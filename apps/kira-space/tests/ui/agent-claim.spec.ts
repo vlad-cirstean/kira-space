@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { adeBoardSnapshot, openPlan, openSessions } from './support/adeV2';
+import { adeBoardSnapshot, adeFixture, openPlan, openSessions } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -11,12 +11,24 @@ import { IPC } from './support/ipcChannels';
 const t = (id: string) => `[data-testid="${id}"]`;
 const claim = contract<{ data: string; end: number }>('agent-claim', 'TerminalService.Claim');
 
+// The task's selected session is b1c2; a reattached agent has a terminal id no window holds.
+const reattached = {
+  channel: IPC.adeTaskSessions,
+  response: (() => {
+    const fx = adeFixture<{ sessions: { id: string; terminalId: string }[] }>('sessions');
+    return {
+      sessions: fx.sessions.map((x) => (x.id === 'b1c2' ? { ...x, terminalId: 'term-b1c2' } : x)),
+    };
+  })(),
+};
+
 test('contract: a reattached agent is claimed, replays what it held and takes input', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.terminalClaim, response: claim },
     { channel: IPC.terminalWrite, response: null },
+    reattached,
   ]);
   await openSessions(page, 'T_bill');
   await expect.poll(() => calls(control, IPC.terminalClaim)).toHaveLength(1);
@@ -37,6 +49,7 @@ test('a terminal another window owns refuses the claim and keeps Show', async ({
       channel: IPC.terminalClaim,
       error: { code: 'E_CONTRACT', message: 'terminal is not waiting for a window' },
     },
+    reattached,
   ]);
   await openSessions(page, 'T_bill');
   await expect.poll(() => calls(control, IPC.terminalClaim)).toHaveLength(1);
@@ -53,6 +66,7 @@ test('a host agent is claimed the same way', async ({ relaunch }) => {
     hosted,
     { channel: IPC.hostsList, response: [{ id: 'h1', name: 'box', state: 'connected' }] },
     { channel: IPC.terminalClaim, response: claim },
+    reattached,
   ]);
   await openSessions(page, 'T_bill');
   await expect.poll(() => calls(control, IPC.terminalClaim)).toHaveLength(1);

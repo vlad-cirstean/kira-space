@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { AGENT_PANEL_ON, type reviewTest } from '../fixtures';
+import type { reviewTest } from '../fixtures';
 import { adeFixture, adeV2Control } from './adeV2';
 import { contract } from './contract';
 import { IPC } from './ipcChannels';
@@ -162,7 +162,6 @@ export async function openDiffWindow(
   extraResults: Record<string, unknown>,
 ): Promise<Page> {
   const { window: page } = await relaunch({
-    storage: AGENT_PANEL_ON,
     control: reviewControl([...webAppRepoControl()]),
     gitStream: {
       ...GIT,

@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/internal/agentcfg"
 	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -83,44 +82,17 @@ func requireNoRunFiles(t *testing.T, root string) {
 	})
 }
 
-// TestAgentSettingsClaude checks the real claude applies agent settings: a headless ADE step and a
-// terminal session both run the user hook and stdio server.
+// TestAgentSettingsClaude checks the real claude applies agent settings: an ad hoc terminal session
+// runs the user hook and stdio server.
 func TestAgentSettingsClaude(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	p := saveAgentSettings(t, f)
-	f.seedClaudeJSON(t, f.repo.Dir)
-	f.saveWorkflow(t, "flow", agentStepYAML+manualStepYAML)
-	task := f.createTask(t, "flow")
-
-	t.Run("headless step", func(t *testing.T) {
-		if run := f.startRun(t, task, "feat/agent-settings"); run.State != "done" {
-			t.Fatalf("run = %+v, want done", run)
-		}
-		p.waitMarked(t, p.hookOut)
-		p.waitMarked(t, p.mcpOut)
-		requireNoRunFiles(t, f.SpaceHome)
-	})
-
-	t.Run("terminal session", func(t *testing.T) {
-		for _, out := range []string{p.hookOut, p.mcpOut} {
-			if err := os.Remove(out); err != nil {
-				t.Fatal(err)
-			}
-		}
-		launch, err := f.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
-		if err != nil {
-			t.Fatal(err)
-		}
-		f.seedClaudeJSON(t, launch.Cwd)
-		mark := f.Events.Mark()
-		f.openAgent(t, launch.TerminalID, launch.Cwd, launch.Command)
-		// Kira's own SessionStart reaches the app beside the user's hook.
-		f.waitAgentEvent(t, mark, launch.TerminalID, "SessionStart", 60*time.Second)
-		p.waitMarked(t, p.hookOut)
-		p.waitMarked(t, p.mcpOut)
-		if err := f.W.Terminal.Close(terminal.CloseArgs{TerminalID: launch.TerminalID}); err != nil {
-			t.Fatal(err)
-		}
-		requireNoRunFiles(t, f.SpaceHome)
-	})
+	task := f.createTask(t, "Real agent settings")
+	launch, _ := f.openOrchestrator(t, task, "feat/agent-settings")
+	p.waitMarked(t, p.hookOut)
+	p.waitMarked(t, p.mcpOut)
+	if err := f.W.Terminal.Close(terminal.CloseArgs{TerminalID: launch.TerminalID}); err != nil {
+		t.Fatal(err)
+	}
+	requireNoRunFiles(t, f.SpaceHome)
 }

@@ -19,9 +19,10 @@ import (
 var adeSessionsSelectColumns = []string{
 	kiraschema.AdeSessions.ID, kiraschema.AdeSessions.AgentSessionID, kiraschema.AdeSessions.Cwd, kiraschema.AdeSessions.State,
 	kiraschema.AdeSessions.TerminalID, kiraschema.AdeSessions.StartedAt, kiraschema.AdeSessions.LastActiveAt,
-	kiraschema.AdeSessions.Mode, kiraschema.AdeSessions.TaskID, kiraschema.AdeSessions.BranchID, kiraschema.AdeSessions.StepID,
-	kiraschema.AdeSessions.RunID, kiraschema.AdeSessions.Resumes, kiraschema.AdeSessions.Purpose, kiraschema.AdeSessions.Provider,
-	kiraschema.AdeSessions.UnseenAt,
+	kiraschema.AdeSessions.Mode, kiraschema.AdeSessions.TaskID, kiraschema.AdeSessions.BranchID,
+	kiraschema.AdeSessions.Resumes, kiraschema.AdeSessions.Provider,
+	kiraschema.AdeSessions.UnseenAt, kiraschema.AdeSessions.Name,
+	kiraschema.AdeSessions.Model, kiraschema.AdeSessions.Effort,
 }
 
 func (r *AdeSessionsRepo) selectSessions() *sqlbuilder.SelectBuilder {
@@ -42,7 +43,7 @@ func scanAdeSessionRow(row rowScanner, extra ...any) (model.AdeSession, error) {
 	dest := append([]any{
 		&rec.ID, &rec.AgentSessionID, &rec.Cwd,
 		&rec.State, &terminalID, &rec.StartedAt, &rec.LastActiveAt,
-		&rec.Mode, &rec.TaskID, &rec.BranchID, &rec.StepID, &rec.RunID, &rec.Resumes, &rec.Purpose, &rec.Provider, &rec.UnseenAt,
+		&rec.Mode, &rec.TaskID, &rec.BranchID, &rec.Resumes, &rec.Provider, &rec.UnseenAt, &rec.Name, &rec.Model, &rec.Effort,
 	}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return model.AdeSession{}, err
@@ -90,18 +91,6 @@ func (r *AdeSessionsRepo) HasTask(taskID string) (bool, error) {
 	return n > 0, nil
 }
 
-// CountRunningHeadless counts headless task sessions still running.
-func (r *AdeSessionsRepo) CountRunningHeadless() (int, error) {
-	c := kiraschema.AdeSessions
-	n, err := adeCount(r.DB, r.Dialect, c.Table, func(sb *sqlbuilder.SelectBuilder) []string {
-		return []string{sb.Equal(c.State, model.AdeSessionStateRunning), sb.Equal(c.Mode, model.AdeSessionModeHeadless)}
-	})
-	if err != nil {
-		return 0, fmt.Errorf("repos: count running headless ade sessions: %w", err)
-	}
-	return n, nil
-}
-
 // ListRunningTUI returns the task rows whose interactive terminal is open.
 func (r *AdeSessionsRepo) ListRunningTUI() ([]model.AdeSession, error) {
 	rows, err := sqlb.Query(r.DB, r.runningTUIQuery())
@@ -131,24 +120,10 @@ func (r *AdeSessionsRepo) ListRunning(taskID string) ([]model.AdeSession, error)
 
 func (r *AdeSessionsRepo) insertSession(rec model.AdeSession) *sqlbuilder.InsertBuilder {
 	c := kiraschema.AdeSessions
-	return r.Dialect.InsertInto(c.Table).Cols(c.ID, c.Mode, c.TaskID, c.BranchID, c.StepID, c.RunID, c.Resumes, c.Purpose,
-		c.AgentSessionID, c.Cwd, c.State, c.TerminalID, c.StartedAt, c.LastActiveAt, c.Provider).
-		Values(rec.ID, rec.Mode, rec.TaskID, rec.BranchID, rec.StepID, rec.RunID, rec.Resumes, rec.Purpose,
-			rec.AgentSessionID, rec.Cwd, rec.State, nullableString(rec.TerminalID), rec.StartedAt, rec.LastActiveAt, rec.Provider)
-}
-
-// InsertHeadless writes a headless task session row (no terminal).
-func (r *AdeSessionsRepo) InsertHeadless(rec model.AdeSession) error {
-	if rec.TaskID == "" {
-		return fmt.Errorf("repos: insert headless ade session %s: taskId is required", rec.ID)
-	}
-	if err := rec.Validate(); err != nil {
-		return fmt.Errorf("repos: %w", err)
-	}
-	if _, err := sqlb.Exec(r.DB, r.insertSession(rec)); err != nil {
-		return fmt.Errorf("repos: insert headless ade session %s: %w", rec.ID, err)
-	}
-	return nil
+	return r.Dialect.InsertInto(c.Table).Cols(c.ID, c.Mode, c.TaskID, c.BranchID, c.Resumes,
+		c.AgentSessionID, c.Cwd, c.State, c.TerminalID, c.StartedAt, c.LastActiveAt, c.Provider, c.Name, c.Model, c.Effort).
+		Values(rec.ID, rec.Mode, rec.TaskID, rec.BranchID, rec.Resumes,
+			rec.AgentSessionID, rec.Cwd, rec.State, nullableString(rec.TerminalID), rec.StartedAt, rec.LastActiveAt, rec.Provider, rec.Name, rec.Model, rec.Effort)
 }
 
 // InsertTUI writes a task session row for an interactive Claude Code terminal.
@@ -163,36 +138,6 @@ func (r *AdeSessionsRepo) InsertTUI(rec model.AdeSession) error {
 		return fmt.Errorf("repos: insert tui ade session %s: %w", rec.ID, err)
 	}
 	return nil
-}
-
-// ClearPurpose turns a review agent row into a plain stopped session once its cwd is gone.
-func (r *AdeSessionsRepo) ClearPurpose(id string) error {
-	c := kiraschema.AdeSessions
-	ub := r.Dialect.Update(c.Table)
-	ub.Set(ub.Assign(c.Purpose, "")).Where(ub.Equal(c.ID, id))
-	res, err := sqlb.Exec(r.DB, ub)
-	if err != nil {
-		return fmt.Errorf("repos: clear ade session purpose %s: %w", id, err)
-	}
-	return sqlitex.RequireOneRow(res, "ade session "+id)
-}
-
-// ReviewAgent returns the task's review agent row, (nil, nil) when it has none.
-func (r *AdeSessionsRepo) ReviewAgent(taskID string) (*model.AdeSession, error) {
-	c := kiraschema.AdeSessions
-	sb := r.selectSessions()
-	sb.Where(sb.Equal(c.TaskID, taskID), sb.Equal(c.Purpose, model.AdeSessionPurposeReview))
-	rec, err := adeOne(r.DB, sb, func(row *sql.Row) (*model.AdeSession, error) {
-		s, err := scanAdeSessionRow(row)
-		if err != nil {
-			return nil, err
-		}
-		return &s, nil
-	})
-	if err != nil {
-		return nil, fmt.Errorf("repos: get review agent of task %s: %w", taskID, err)
-	}
-	return rec, nil
 }
 
 // MarkRunning sets state='running' and terminal_id when Tracker.Compose resumes a stopped session.
@@ -431,4 +376,29 @@ func nullableString(s string) any {
 		return nil
 	}
 	return s
+}
+
+// OrchestratorTasks returns the subset of taskIDs that ever ran an orchestrator: a TUI session with
+// no name.
+func (r *AdeSessionsRepo) OrchestratorTasks(taskIDs []string) (map[string]bool, error) {
+	out := map[string]bool{}
+	if len(taskIDs) == 0 {
+		return out, nil
+	}
+	c := kiraschema.AdeSessions
+	sb := r.Dialect.Select("DISTINCT " + c.TaskID).From(c.Table)
+	sb.Where(sb.In(c.TaskID, sqlb.Args(taskIDs)...), sb.Equal(c.Mode, model.AdeSessionModeTUI), sb.Equal(c.Name, ""))
+	rows, err := sqlb.Query(r.DB, sb)
+	ids, err := sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (string, bool, error) {
+		var id string
+		err := rows.Scan(&id)
+		return id, true, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("repos: orchestrator tasks: %w", err)
+	}
+	for _, id := range ids {
+		out[id] = true
+	}
+	return out, nil
 }

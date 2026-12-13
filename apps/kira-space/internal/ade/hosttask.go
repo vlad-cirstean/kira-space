@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitprepare"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -113,20 +112,6 @@ func notOnHost(feature string) error {
 	return invalid("%s", i18n.T("backend.space.hosts.notOnHost.body", map[string]string{"feature": feature}))
 }
 
-// checkWorkflowHost refuses a workflow with a review step on a host task: the review panes that
-// send and finish a round are not available there, so the step would wait forever.
-func checkWorkflowHost(hostID string, wf adewire.Workflow) error {
-	if hostID == "" {
-		return nil
-	}
-	for _, st := range wf.Steps {
-		if st.Kind == adewire.KindReview {
-			return notOnHost("Review steps")
-		}
-	}
-	return nil
-}
-
 // checkNewTaskHost validates the host of a task being created: it exists, and the kind runs there.
 func (b *TaskBoard) checkNewTaskHost(hostID, kind string) error {
 	if hostID == "" {
@@ -138,10 +123,7 @@ func (b *TaskBoard) checkNewTaskHost(hostID, kind string) error {
 	if _, err := b.deps.Hosts.Name(hostID); err != nil {
 		return invalid("host %q not found", hostID)
 	}
-	switch kind {
-	case model.AdeTaskKindOrchestrator:
-		return notOnHost("Orchestrator tasks")
-	case model.AdeTaskKindReview:
+	if kind == model.AdeTaskKindReview {
 		return notOnHost("Review tasks")
 	}
 	return nil
@@ -277,7 +259,7 @@ func (b *TaskBoard) hostPorts(ctx context.Context, host, provider string) (rh Ru
 		return nil, 0, 0, invalid("Docker hosts are not available")
 	}
 	if p, perr := b.deps.Agent.For(provider); perr == nil {
-		if _, ok := p.(harness.HookDecoder); !ok {
+		if _, ok := p.(harness.HookCodec); !ok {
 			return nil, 0, 0, notOnHost("This agent")
 		}
 	}

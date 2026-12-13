@@ -1,8 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { CAPTURE_LAUNCH, CAPTURE_NOW } from '@workbench/testing/screenshots/capture';
 import { liveItem } from '@workbench/testing/ui/approvals';
-import { AGENT_PANEL_ON } from '../../ui/fixtures';
-import { reviewStep } from '../../ui/support/adeReviewStep';
 import { adeBoard, adeFixture, adeV2Control } from '../../ui/support/adeV2';
 import { contract } from '../../ui/support/contract';
 import type { GitStreamMockArgs } from '../../ui/support/gitStreamMock';
@@ -45,7 +43,6 @@ export function storyBoardFx() {
     if (!task) throw new Error('story task missing from the board fixture');
     task.title = STORY.taskTitle;
     task.branchIds = [STORY.apiBranchId, STORY.webBranchId];
-    task.runs = task.runs.filter((r) => r.branchId !== 'b_bill');
     board.branches = board.branches.filter((b) => b.id !== 'b_bill');
     for (const b of board.branches as Rec[]) {
       if (b.id !== STORY.webBranchId && b.id !== STORY.apiBranchId) continue;
@@ -57,12 +54,27 @@ export function storyBoardFx() {
   });
 }
 
+const PLAYBOOK_PHASES = ['Plan', 'Implement', 'Test', 'Review'];
+
+export const STORY_PLAYBOOK_TEXT = `# ${STORY.workflowName}
+
+Take a task from idea to a reviewed change. Follow the phases in order unless the work calls for another path.
+
+${PLAYBOOK_PHASES.map((p) => `## ${p}\n\nDone when: the ${p.toLowerCase()} phase is finished.\n`).join('\n')}`;
+
 function storyWorkflows() {
-  const fx = adeFixture<{ workflows: { workflow: { name: string } | null }[] }>('workflows');
-  fx.workflows = fx.workflows.filter((w) => w.workflow);
-  const first = fx.workflows[0];
-  if (first?.workflow) first.workflow.name = STORY.workflowName;
-  return fx;
+  return {
+    ...adeFixture<{ dir: string }>('workflows'),
+    playbooks: [
+      {
+        fileName: 'feature.md',
+        path: '~/.kira-space/config/workflows/feature.md',
+        hash: 'hash-feature.md',
+        error: null,
+        playbook: { id: 'feature', name: STORY.workflowName, phases: PLAYBOOK_PHASES },
+      },
+    ],
+  };
 }
 
 export function storyBoard(extra: readonly ControlSnapshot[] = []): ControlSnapshot[] {
@@ -70,6 +82,15 @@ export function storyBoard(extra: readonly ControlSnapshot[] = []): ControlSnaps
     { channel: IPC.codeWorkspaceListRepos, response: STORY_REPOS },
     { channel: IPC.adeTaskBoard, response: storyBoardFx() },
     { channel: IPC.adeTaskWorkflows, response: storyWorkflows() },
+    {
+      channel: IPC.adeTaskPlaybookText,
+      response: {
+        fileName: 'feature.md',
+        path: '~/.kira-space/config/workflows/feature.md',
+        hash: 'hash-feature.md',
+        text: STORY_PLAYBOOK_TEXT,
+      },
+    },
     // Opening the Sessions tab claims the board's running agent.
     { channel: IPC.terminalClaim, response: contract('agent-claim', 'TerminalService.Claim') },
     { channel: IPC.terminalResize, response: null },
@@ -188,8 +209,8 @@ interface HandoverFx extends Rec {
 
 export function storyHandoverDraft(): HandoverFx {
   const board = contract<{ tasks: { handoverDrafts: HandoverFx[] }[] }>(
-    'ade-handover',
-    'AdeTaskService.Board#draft',
+    'ade-notes',
+    'AdeTaskBoard.Board#notes',
   );
   const draft = board.tasks[0]?.handoverDrafts[0];
   if (!draft) throw new Error('contract board has no draft');
@@ -197,10 +218,6 @@ export function storyHandoverDraft(): HandoverFx {
     ...draft,
     id: 'h_draft',
     taskId: STORY.taskId,
-    fromStepId: 'plan',
-    fromStepName: 'Plan from spec',
-    toStepId: 'impl',
-    toStepName: 'Implement',
     body: HANDOVER_BODIES.plan,
     createdAt: CAPTURE_NOW - 3_600_000,
     updatedAt: CAPTURE_NOW - 3_600_000,
@@ -208,19 +225,19 @@ export function storyHandoverDraft(): HandoverFx {
 }
 
 export function storyHandovers(): { handovers: Rec[] } {
-  const { handovers } = contract<{ handovers: Rec[] }>('ade-handover', 'AdeTaskService.Handovers');
-  const [first] = handovers;
+  const { handovers } = contract<{ handovers: (Rec & { state: string })[] }>(
+    'ade-notes',
+    'AdeTaskService.Handovers#chain',
+  );
+  const note = handovers.find((h) => h.state === 'note');
+  if (!note) throw new Error('contract chain has no note');
   return {
     handovers: [
       storyHandoverDraft(),
       {
-        ...first,
+        ...note,
         id: 'h_spec',
         taskId: STORY.taskId,
-        fromStepId: 'spec',
-        fromStepName: 'Spec',
-        toStepId: 'plan',
-        toStepName: 'Plan from spec',
         body: HANDOVER_BODIES.spec,
         createdAt: CAPTURE_NOW - 2 * 3_600_000,
         updatedAt: CAPTURE_NOW - 2 * 3_600_000,
@@ -314,7 +331,6 @@ export function storyArtifacts(): { artifacts: Rec[]; gaps: Rec[] } {
   };
 }
 
-export const REVIEW_AGENT = adeFixture<{ session: { terminalId: string } }>('review-agent');
 const CSV_FILE = 'src/orders/exportCsv.ts';
 const SHA = 'a'.repeat(40);
 
@@ -426,10 +442,9 @@ const REVIEW_FILES = {
   ],
 };
 
-export function storyReview(key = 'answered'): {
+export function storyReview(): {
   control: ControlSnapshot[];
   gitStream: GitStreamMockArgs;
-  storage: Record<string, string>;
 } {
   const target = {
     ...adeFixture<{ codeRepoId: string; gitRepoId: string }>('review-target'),
@@ -437,11 +452,8 @@ export function storyReview(key = 'answered'): {
     worktree: '~/kira-space-wts/acme-web/orders-csv-export',
   };
   return {
-    storage: AGENT_PANEL_ON,
     control: storyBoard([
       { channel: IPC.adeTaskReviewWindowTarget, response: target },
-      { channel: IPC.adeTaskReviewAgent, response: REVIEW_AGENT },
-      { channel: IPC.adeTaskReviewStep, response: reviewStep(key) },
       { channel: IPC.windowsEnsure, response: { mode: 'git' } },
       {
         channel: IPC.codeWorkspaceListRepos,
@@ -594,7 +606,7 @@ export function storyProof(pending = false): ControlSnapshot[] {
   const session: Rec = {
     ...base,
     id,
-    taskId: 'T_orders',
+    taskId: STORY.taskId,
     slug: 'orders-export',
     name: 'Orders export',
     closedAt: CLOSED,
@@ -609,6 +621,7 @@ export function storyProof(pending = false): ControlSnapshot[] {
   return [
     { channel: IPC.proofWindowTarget, response: { sessionId: id } },
     { channel: IPC.proofSession, response: session },
+    { channel: IPC.adeTaskBoard, response: storyBoardFx() },
     ...proofSteps(false).map((s) => step(1, s)),
     ...(pending
       ? proofSteps(true).map((s) =>

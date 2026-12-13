@@ -3,14 +3,9 @@ import { createSharedComposable } from '@vueuse/core';
 import { computed } from 'vue';
 import {
   openReviewWindowKey,
-  useApprove,
   useOpenReviewWindow,
-  useResumeRun,
-  useRetryRun,
   useSetPlan,
   useShelveTask,
-  useStartRun,
-  useStopRun,
   useUpdateTask,
 } from '../queries';
 
@@ -19,12 +14,7 @@ import {
 function buildTaskWrites() {
   const setPlan = useSetPlan();
   const shelve = useShelveTask();
-  const stopRun = useStopRun();
   const update = useUpdateTask();
-  const start = useStartRun();
-  const approve = useApprove();
-  const retry = useRetryRun();
-  const resume = useResumeRun();
   const openReview = useOpenReviewWindow();
   const reviewVariables = useMutationState({
     filters: { mutationKey: openReviewWindowKey, status: 'pending' },
@@ -35,12 +25,7 @@ function buildTaskWrites() {
   return {
     setPlan,
     shelve,
-    stopRun,
     update,
-    start,
-    approve,
-    retry,
-    resume,
     openReview,
     reviewPending,
   };

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N23. Every hit fails; no pending list.
+ * Code convention guard N1-N24. Every hit fails; no pending list.
  *
  * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
  * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
@@ -51,6 +51,10 @@
  *
  * N23 no comment-only line over 100 columns (tab width 4). URL, single-token and directive lines
  * are exempt. Exception: `conventions-allow N23: reason` on the line or the line before.
+ *
+ * N24 no model literal (`haiku`, `sonnet`, `opus` as a word, or `claude-<family>`) in a string of a
+ * tracked Go file under `apps/<app>/tests/claude/`: every real claude run uses `claudeModel`, which
+ * `helpers_test.go` declares once. Comments are not pins. No allow marker.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -79,7 +83,8 @@ export type Rule =
   | 'N20'
   | 'N21'
   | 'N22'
-  | 'N23';
+  | 'N23'
+  | 'N24';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -1434,6 +1439,38 @@ export function wideCommentHits(path: string, source: string): Hit[] {
   return hits;
 }
 
+const N24_PATH = /^apps\/[^/]+\/tests\/claude\/.+\.go$/;
+const N24_DECL_PATH = 'apps/kira-space/tests/claude/helpers_test.go';
+const N24_MODEL = /\b(?:haiku|sonnet|opus)\b|claude-(?:haiku|sonnet|opus)/;
+
+/** N24: model literals in strings of the real claude test module, bar the declaration. */
+export function modelLiteralHits(path: string, source: string): Hit[] {
+  if (!N24_PATH.test(path)) return [];
+  const src = stripGoComments(source);
+  const hits: Hit[] = [];
+  let i = 0;
+  while (i < src.length) {
+    const ch = src[i] ?? '';
+    if (ch !== '"' && ch !== '`' && ch !== "'") {
+      i++;
+      continue;
+    }
+    let j = i + 1;
+    while (j < src.length && src[j] !== ch) j += ch === '`' || src[j] !== '\\' ? 1 : 2;
+    const text = src.slice(i + 1, j);
+    const declared = /\bclaudeModel\s*=\s*$/.test(src.slice(Math.max(0, i - 40), i));
+    if (ch !== "'" && N24_MODEL.test(text) && !(declared && path === N24_DECL_PATH)) {
+      hits.push({
+        rule: 'N24',
+        path: `${path}:${src.slice(0, i).split('\n').length}`,
+        message: `model literal "${text}"; use claudeModel (helpers_test.go)`,
+      });
+    }
+    i = j + 1;
+  }
+  return hits;
+}
+
 function historyHits(): Hit[] {
   const listed = Bun.spawnSync(['git', 'ls-files', '-z'], { cwd: REPO_ROOT, maxBuffer: 1 << 28 });
   const hits: Hit[] = [];
@@ -1447,6 +1484,7 @@ function historyHits(): Hit[] {
     hits.push(...historyCommentHits(path, source));
     if (!path.endsWith('.sql')) hits.push(...brokenCommentHits(path, source));
     hits.push(...wideCommentHits(path, source));
+    hits.push(...modelLiteralHits(path, source));
   }
   return hits;
 }
@@ -1511,7 +1549,7 @@ function main(): number {
     );
     return 1;
   }
-  console.log('check-conventions: every convention holds (N1-N23).');
+  console.log('check-conventions: every convention holds (N1-N24).');
   return 0;
 }
 

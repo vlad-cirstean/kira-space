@@ -193,18 +193,14 @@ func TestHermeticClaude(t *testing.T) {
 	})
 }
 
-// launchArgv starts a task step on the repo and returns the claude TUI argv it opens.
+// launchArgv starts a task session on the repo and returns the claude TUI argv it opens.
 func launchArgv(t *testing.T, app *flowharness.App, rec model.CodeRepo, flow string) []string {
 	t.Helper()
-	saveWorkflow(t, app, flow, "id: "+flow+"\nname: Flow\nsteps:\n  - id: work\n    name: Work\n    kind: manual\n    status: in-progress\n    session: true\n")
-	tk, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix " + flow, CodeRepoIDs: []string{rec.ID}, WorkflowID: flow})
+	tk, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix " + flow, CodeRepoIDs: []string{rec.ID}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	l, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: tk.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
+	l := app.LaunchAgentOn(t, tk.ID, rec.ID, "feat/"+flow)
 	return agentArgv(t, app, func() {
 		if _, err := app.W.Terminal.Open(terminal.OpenArgs{
 			TerminalID: l.TerminalID, WindowKey: window, Cwd: l.Cwd, Cols: 100, Rows: 30,

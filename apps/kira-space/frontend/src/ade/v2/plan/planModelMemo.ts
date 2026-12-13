@@ -1,33 +1,7 @@
 import { replaceEqualDeep } from '@tanstack/vue-query';
-import type { TaskProgress } from '../board/progress';
-import type { Task, Workflow } from '../wire';
 
 // Pure caches behind the plan model: a push touching one task leaves other tasks' derived objects
 // identical, so Vue skips their render.
-
-interface ProgressEntry {
-  workflow: Workflow | null;
-  facts: string;
-  progress: TaskProgress;
-}
-
-export type ProgressCache = WeakMap<Task, ProgressEntry>;
-
-/** A task's progress, reused while the task, its workflow and `facts` are unchanged; runs live on
- * the task, so a run change rebuilds. */
-export function cachedProgress(
-  cache: ProgressCache,
-  task: Task,
-  workflow: Workflow | null,
-  facts: string,
-  build: () => TaskProgress,
-): TaskProgress {
-  const hit = cache.get(task);
-  if (hit && hit.workflow === workflow && hit.facts === facts) return hit.progress;
-  const progress = build();
-  cache.set(task, { workflow, facts, progress });
-  return progress;
-}
 
 /** A model per id, keeping the old object when deeply equal; unlisted ids drop. An incomparable
  * (non-plain) model replaces it: never stale, only unshared. */

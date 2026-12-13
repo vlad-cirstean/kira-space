@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"github.com/kirathecat/kira-studio/internal/ids"
 	"io"
 	"log/slog"
 	"path/filepath"
@@ -17,6 +16,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/kirathecat/kira-studio/internal/ids"
 
 	"go.yaml.in/yaml/v3"
 
@@ -193,8 +194,10 @@ func (df *detailsFiles) hostOf(taskID string) (string, error) {
 }
 
 type detailsSession struct {
-	key, run string
-	role     taskfiles.Role
+	key string
+	// step is the rail step a step agent works on; "" takes the current one.
+	step string
+	role taskfiles.Role
 }
 
 type detailsCtxKey struct{}
@@ -252,13 +255,9 @@ func fileSlug(id string) string {
 	return s
 }
 
-// draftRel is a stage's draft file; slug names the run branch when the step has several ("" for
-// the plain draft).
-func draftRel(stepID, slug string) string {
-	if slug == "" {
-		return "handovers/draft-" + fileSlug(stepID) + ".md"
-	}
-	return "handovers/draft-" + fileSlug(stepID) + "." + slug + ".md"
+// draftRel is a step's draft file.
+func draftRel(stepID string) string {
+	return "handovers/draft-" + fileSlug(stepID) + ".md"
 }
 
 func noteRel(h model.AdeHandover) string {
@@ -710,11 +709,7 @@ func planHandoverFiles(tc *taskCtx, rows []model.AdeHandover, force map[string]b
 		case r.State == model.AdeHandoverNote:
 			w.rel, w.kind = cmpNonEmpty(r.RelPath, noteRel(r)), taskfiles.KindNote
 		case r.State == model.AdeHandoverDraft:
-			slug := ""
-			if tc != nil {
-				slug = tc.draftTargetOf(r.FromStepID, r.TargetBranchID).Slug
-			}
-			w.rel, w.kind = cmpNonEmpty(r.RelPath, draftRel(r.FromStepID, slug)), taskfiles.KindDraft
+			w.rel, w.kind = cmpNonEmpty(r.RelPath, draftRel(r.FromStepID)), taskfiles.KindDraft
 		case r.State == model.AdeHandoverHanded:
 			rel := r.RelPath
 			if rel == "" || strings.HasPrefix(rel, "handovers/draft-") {

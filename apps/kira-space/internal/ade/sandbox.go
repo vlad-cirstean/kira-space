@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -14,13 +13,9 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/agentsandbox"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
-	"github.com/kirathecat/kira-studio/internal/harness"
-	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
 // Confines headless agents: resolves each run's policy, applies the sandbox to the process spec,
@@ -32,7 +27,6 @@ type sandboxRun struct {
 	policy  agentsandbox.Policy
 	tracker agentsandbox.Tracker
 	agent   agentsandbox.Namer
-	grant   *agentmcp.SandboxGrant
 	scratch string
 	notes   []string
 	release func()
@@ -40,215 +34,6 @@ type sandboxRun struct {
 
 type sandboxTarget struct {
 	codeRepoID, branch, worktree string
-}
-
-// sandboxGrantFor is a run's tool grant: nil when no sandbox git tool applies (rebase runs keep
-// `git`; access off is unconfined).
-func sandboxGrantFor(rebase bool, access agentsandbox.Access) *agentmcp.SandboxGrant {
-	if rebase || access == agentsandbox.AccessOff {
-		return nil
-	}
-	return &agentmcp.SandboxGrant{Push: access == agentsandbox.AccessWrite}
-}
-
-func (b *TaskBoard) sandboxInput(run model.AdeRun, l agentLaunch, sd adewire.StepSandbox) (agentsandbox.Input, error) {
-	if agentsandbox.Access(sd.Access) != agentsandbox.AccessOff {
-		if err := b.refuseOnHost(run.TaskID, "The agent sandbox"); err != nil {
-			return agentsandbox.Input{}, err
-		}
-	}
-	in := agentsandbox.Input{
-		RunID: run.ID, Access: agentsandbox.Access(sd.Access), Read: sd.Read, Allow: sd.Allow, Network: sd.Network,
-		Scratch: filepath.Join(b.deps.AgentDir, "sandbox", run.ID), Cache: filepath.Join(b.deps.AgentDir, "sandbox-cache"),
-		ConfigDir: b.deps.AgentDir,
-		Ports:     []int{b.agent.Port()}, RunDir: l.path,
-	}
-	if l.contextFile != "" {
-		in.ContextDir = filepath.Dir(l.contextFile)
-	}
-	if run.Purpose == model.AdeRunPurposeRebase {
-		spec, err := specOf(run)
-		if err != nil {
-			return in, err
-		}
-		in.Access, in.Network = agentsandbox.AccessWrite, true
-		in.Worktrees = rebaseWorktrees(spec)
-		in.Branch = map[string]string{}
-		for _, st := range spec.Stack {
-			if st.Worktree != "" {
-				in.Branch[st.Worktree] = st.Name
-			}
-		}
-		return in, nil
-	}
-	dir, err := b.filesDir(run.TaskID)
-	if err != nil {
-		return in, err
-	}
-	if dir != "" {
-		in.Allow = append(slices.Clone(in.Allow), dir)
-		in.DenyWrite = taskFolderDenyFiles(dir)
-	}
-	var sb model.AdeTaskBranch
-	if run.BranchID != taskTarget {
-		var err error
-		if sb, err = b.deps.Tasks.GetBranch(run.BranchID); err != nil {
-			return in, err
-		}
-		in.Branch = map[string]string{l.worktree: sb.Name}
-	}
-	if run.BranchID != taskTarget && sb.Name == "" {
-		allow, err := b.requestedWorktreeDirs(sb.TaskID)
-		if err != nil {
-			return in, err
-		}
-		in.Allow = append(slices.Clone(in.Allow), allow...)
-		in.GrowDirs = allow
-	}
-	switch {
-	case l.path == l.worktree:
-		in.Worktrees = []string{l.worktree}
-	case in.Access == agentsandbox.AccessWrite: // a smart step writes its own folder and reads the task worktree
-		in.Worktrees, in.ReadWorktrees = []string{l.path}, []string{l.worktree}
-	default:
-		in.Worktrees, in.Read = []string{l.worktree}, append(slices.Clone(in.Read), l.path)
-	}
-	return in, nil
-}
-
-// requestedWorktreeDirs are the folders new worktrees land in, so a run starting at a repo root can
-// reach branches it creates later.
-func (b *TaskBoard) requestedWorktreeDirs(taskID string) ([]string, error) {
-	rows, err := b.deps.Tasks.BranchesOfTask(taskID)
-	if err != nil {
-		return nil, err
-	}
-	var dirs []string
-	for _, row := range rows {
-		if row.Kind != model.AdeBranchKindMine {
-			continue
-		}
-		rec, err := b.deps.CodeRepos.Get(row.CodeRepoID)
-		if err != nil {
-			return nil, err
-		}
-		if rec == nil {
-			continue
-		}
-		dir := filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(rec.Name))
-		if err := fileservice.Host().MkdirAll(dir); err != nil {
-			return nil, err
-		}
-		if !slices.Contains(dirs, dir) {
-			dirs = append(dirs, dir)
-		}
-	}
-	return dirs, nil
-}
-
-// prepareSandbox prepares the run's sandbox and stores its row; nil without an enforcer, and access
-// off applies nothing.
-func (b *TaskBoard) prepareSandbox(ctx context.Context, run model.AdeRun, l agentLaunch) (*sandboxRun, error) {
-	if b.deps.Sandbox == nil {
-		return nil, nil
-	}
-	sd := l.def.Sandbox.Normalized()
-	rebase := run.Purpose == model.AdeRunPurposeRebase
-	if rebase {
-		sd = adewire.WriteSandbox()
-	}
-	agent := l.agent
-	sr := &sandboxRun{access: agentsandbox.Access(sd.Access), agent: agent}
-	if sr.access == agentsandbox.AccessOff {
-		return sr, b.storeSandbox(run.ID, sr, false, "")
-	}
-	in, err := b.sandboxInput(run, l, sd)
-	if err != nil {
-		return nil, err
-	}
-	rt := agentsandbox.DiscoverRuntime(ctx, agent, b.deps.AgentBin)
-	pol, notes, err := agentsandbox.ResolvePolicy(in, rt)
-	if err != nil {
-		return nil, err
-	}
-	prep, err := b.deps.Sandbox.Prepare(pol, rt)
-	if err != nil {
-		_ = fileservice.Host().RemoveAll(pol.Scratch)
-		return nil, err
-	}
-	sr.policy, sr.prep, sr.notes, sr.scratch = pol, prep, notes, pol.Scratch
-	sr.release = func() { b.deps.Sandbox.Release(run.ID) }
-	sr.grant = sandboxGrantFor(rebase, sr.access)
-	if sr.grant != nil && run.BranchID != taskTarget { // no repo to act on
-		sb, err := b.deps.Tasks.GetBranch(run.BranchID)
-		if err != nil {
-			sr.cleanup()
-			return nil, err
-		}
-		b.sandboxTargets.Store(run.ID, sandboxTarget{codeRepoID: sb.CodeRepoID, branch: sb.Name, worktree: l.worktree})
-	}
-	sup := b.deps.Sandbox.Support()
-	if err := b.storeSandbox(run.ID, sr, sup.Enforced, sup.Reason); err != nil {
-		sr.cleanup()
-		return nil, err
-	}
-	return sr, nil
-}
-
-// prepareScriptSandbox prepares a script step's sandbox; nil without an enforcer or when access is
-// off.
-func (b *TaskBoard) prepareScriptSandbox(ctx context.Context, run model.AdeRun, def stepDef, branch, path string) (*sandboxRun, error) {
-	sd := def.Sandbox.Normalized()
-	if b.deps.Sandbox == nil || agentsandbox.Access(sd.Access) == agentsandbox.AccessOff {
-		return nil, nil
-	}
-	if err := b.refuseOnHost(run.TaskID, "The agent sandbox"); err != nil {
-		return nil, err
-	}
-	in := agentsandbox.Input{
-		RunID: run.ID, Access: agentsandbox.Access(sd.Access), Read: sd.Read, Allow: sd.Allow, Network: sd.Network,
-		Worktrees: []string{path}, RunDir: path,
-		Scratch: filepath.Join(b.deps.AgentDir, "sandbox", run.ID), Cache: filepath.Join(b.deps.AgentDir, "sandbox-cache"),
-	}
-	if branch != "" {
-		in.Branch = map[string]string{path: branch}
-	}
-	rt := agentsandbox.ShellRuntime(ctx)
-	pol, notes, err := agentsandbox.ResolvePolicy(in, rt)
-	if err != nil {
-		return nil, err
-	}
-	prep, err := b.deps.Sandbox.Prepare(pol, rt)
-	if err != nil {
-		_ = fileservice.Host().RemoveAll(pol.Scratch)
-		return nil, err
-	}
-	sr := &sandboxRun{access: agentsandbox.Access(sd.Access), prep: prep, policy: pol, notes: notes, scratch: pol.Scratch}
-	sr.release = func() { b.deps.Sandbox.Release(run.ID) }
-	sup := b.deps.Sandbox.Support()
-	if err := b.storeSandbox(run.ID, sr, sup.Enforced, sup.Reason); err != nil {
-		sr.cleanup()
-		return nil, err
-	}
-	return sr, nil
-}
-
-func (b *TaskBoard) storeSandbox(runID string, sr *sandboxRun, enforced bool, reason string) error {
-	if b.deps.RunSandbox == nil {
-		return nil
-	}
-	policy, profile := "{}", ""
-	if sr.access != agentsandbox.AccessOff {
-		raw, err := json.Marshal(sr.policy)
-		if err != nil {
-			return err
-		}
-		policy, profile = string(raw), sr.prep.Profile
-	}
-	return b.deps.RunSandbox.Insert(repos.AdeRunSandbox{
-		RunID: runID, Access: string(sr.access), Enforced: enforced && sr.access != agentsandbox.AccessOff,
-		Reason: reason, PolicyJSON: policy, Profile: profile,
-	})
 }
 
 func (sr *sandboxRun) cleanup() {
@@ -263,54 +48,7 @@ func (sr *sandboxRun) cleanup() {
 	}
 }
 
-func (b *TaskBoard) endSandbox(runID string, sr *sandboxRun) {
-	b.sandboxTargets.Delete(runID)
-	sr.cleanup()
-}
-
-func (sr *sandboxRun) on() bool { return sr != nil && sr.access != agentsandbox.AccessOff }
-
-// applySandbox adds the sandbox to the process spec: launch wrap, environment, flags, tool names,
-// prompt note.
-func (b *TaskBoard) applySandbox(spec harness.HeadlessSpec, sr *sandboxRun, l agentLaunch) harness.HeadlessSpec {
-	if !sr.on() {
-		return spec
-	}
-	spec.Sandbox = sr.prep.Exec
-	spec.Env = agentsandbox.MergeEnv(spec.Env, sr.prep.Env)
-	for _, d := range sr.prep.AddDirs {
-		if !slices.Contains(spec.AddDirs, d) {
-			spec.AddDirs = append(spec.AddDirs, d)
-		}
-	}
-	spec.DisallowedTools = append(slices.Clone(spec.DisallowedTools), sr.prep.Disallowed...)
-	if sr.grant != nil {
-		spec.AllowedTools = append(slices.Clone(spec.AllowedTools), harness.ToolNames(l.agent, agentmcp.SandboxToolIDs...)...)
-	}
-	sd := l.def.Sandbox.Normalized()
-	note := llmprompts.HeadlessSandboxNote.Text(b.prompts(), llmprompts.SandboxNoteVars{
-		Access: string(sr.access), Worktree: sr.policy.RunDir, Read: sd.Read, Network: sr.policy.Network,
-		Enforced: b.deps.Sandbox.Support().Enforced, Tools: sr.grant != nil,
-	})
-	spec.Prompt = strings.TrimRight(spec.Prompt, "\n") + "\n\n" + note
-	return spec
-}
-
 const denialFlushEvery = time.Second
-
-// watchSandbox starts the denial watch for pid and returns the stop function.
-func (b *TaskBoard) watchSandbox(run model.AdeRun, sr *sandboxRun, sink *logSink, pid int) func() {
-	return b.watchDenials(run.ID, sr, pid,
-		func(n int, listJSON string) { b.countDenials(run.ID, n, listJSON) },
-		func(d agentsandbox.Denial) {
-			sink.add(logStdout, fmt.Sprintf("sandbox denied %s %s (%s)", d.Op, d.Target, d.Process))
-		},
-		func() {
-			if cur, err := b.deps.Tasks.GetRun(run.ID); err == nil {
-				b.emitRuns(cur)
-			}
-		})
-}
 
 func (b *TaskBoard) watchDenials(id string, sr *sandboxRun, pid int, count func(n int, listJSON string), onNew func(agentsandbox.Denial), changed func()) func() {
 	var (
@@ -361,24 +99,6 @@ func (b *TaskBoard) watchDenials(id string, sr *sandboxRun, pid int, count func(
 		stop()
 		flush("")
 	}
-}
-
-func (b *TaskBoard) countDenials(runID string, delta int, listJSON string) {
-	if b.deps.RunSandbox == nil || delta == 0 {
-		return
-	}
-	if err := b.deps.RunSandbox.AddDenials(runID, delta, listJSON); err != nil {
-		slog.Warn("ade: count sandbox denial", "scope", "ade", "run", runID, "err", err)
-	}
-}
-
-func (sr *sandboxRun) sandboxOutcome(out outcome) outcome {
-	if !sr.on() || out.state != model.AdeRunFailed {
-		return out
-	}
-	reason := sr.tracker.BlockedReason(out.out.Reason)
-	out.note, out.out.Reason = reason, reason
-	return out
 }
 
 func (b *TaskBoard) sandboxTargetOf(runID string) (sandboxTarget, error) {
@@ -506,38 +226,6 @@ func short(sha string) string {
 	return sha
 }
 
-func (b *TaskBoard) noticeSandbox(sink *logSink, sr *sandboxRun) {
-	if !sr.on() {
-		return
-	}
-	if sup := b.deps.Sandbox.Support(); !sup.Enforced {
-		if sr.agent == nil {
-			sink.add(logStdout, agentsandbox.NotEnforcedScriptText())
-		} else {
-			sink.add(logStdout, agentsandbox.NotEnforcedText(sr.agent))
-		}
-	}
-	for _, n := range sr.notes {
-		sink.add(logStdout, n)
-	}
-}
-
-// sandboxSupport is whether this OS enforces step sandboxes; Reason is the notice when not.
-func (b *TaskBoard) sandboxSupport() adewire.SandboxSupport {
-	if b.deps.Sandbox != nil {
-		if sup := b.deps.Sandbox.Support(); sup.Enforced {
-			return adewire.SandboxSupport{Enforced: true}
-		} else {
-			return adewire.SandboxSupport{Reason: agentsandbox.NotEnforcedText(b.deps.Agent.Active())}
-		}
-	}
-	return adewire.SandboxSupport{Reason: agentsandbox.NotEnforcedText(b.deps.Agent.Active())}
-}
-
-func badgeOf(s repos.AdeRunSandbox) *adewire.RunSandboxBadge {
-	return badgeFrom(s.Access, s.Enforced, s.DenialCount, s.DenialsJSON)
-}
-
 func badgeFrom(access string, enforced bool, denialCount int, denialsJSON string) *adewire.RunSandboxBadge {
 	badge := &adewire.RunSandboxBadge{Access: access, Enforced: enforced, Denials: denialCount}
 	var list []agentsandbox.Denial
@@ -546,84 +234,4 @@ func badgeFrom(access string, enforced bool, denialCount int, denialsJSON string
 		badge.Last = last.Op + " " + last.Target
 	}
 	return badge
-}
-
-func (b *TaskBoard) badgeTasks(tasks []adewire.Task) {
-	if b.deps.RunSandbox == nil {
-		return
-	}
-	var ids []string
-	for _, t := range tasks {
-		for _, r := range t.Runs {
-			ids = append(ids, r.ID)
-		}
-	}
-	rows, err := b.deps.RunSandbox.Badges(ids)
-	if err != nil {
-		slog.Warn("ade: sandbox badges", "scope", "ade", "err", err)
-		return
-	}
-	for _, t := range tasks {
-		for i := range t.Runs {
-			if row, ok := rows[t.Runs[i].ID]; ok {
-				t.Runs[i].Sandbox = badgeOf(row)
-			}
-		}
-	}
-}
-
-// runProvider is the provider a stored run ran under; the active one when it has no session.
-func (b *TaskBoard) runProvider(runID string) harness.Provider {
-	if run, err := b.deps.Tasks.GetRun(runID); err == nil && run.SessionID != "" {
-		if rec, err := b.deps.Sessions.Get(run.SessionID); err == nil && rec != nil {
-			if p, err := b.deps.Agent.For(rec.Provider); err == nil {
-				return p
-			}
-		}
-	}
-	return b.deps.Agent.Active()
-}
-
-func (b *TaskBoard) notEnforcedText(runID string) string {
-	if run, err := b.deps.Tasks.GetRun(runID); err == nil && run.SessionID == "" {
-		return agentsandbox.NotEnforcedScriptText()
-	}
-	return agentsandbox.NotEnforcedText(b.runProvider(runID))
-}
-
-func (b *TaskBoard) RunSandbox(_ context.Context, runID string) (adewire.RunSandboxDetail, error) {
-	if b.deps.RunSandbox == nil {
-		return adewire.RunSandboxDetail{}, invalid("run %s has no sandbox", runID)
-	}
-	row, err := b.deps.RunSandbox.Get(runID)
-	if err != nil {
-		return adewire.RunSandboxDetail{}, err
-	}
-	if row == nil {
-		return adewire.RunSandboxDetail{}, invalid("run %s has no sandbox", runID)
-	}
-	reason := ""
-	if row.Reason != "" {
-		reason = b.notEnforcedText(runID)
-	}
-	return sandboxDetail(row.Access, row.Enforced, reason, row.Profile, row.PolicyJSON, row.DenialsJSON, row.DenialCount), nil
-}
-
-func sandboxDetail(access string, enforced bool, reason, profile, policyJSON, denialsJSON string, denialCount int) adewire.RunSandboxDetail {
-	out := adewire.RunSandboxDetail{
-		Access: access, Enforced: enforced, Reason: reason, Profile: profile, DenialCount: denialCount,
-		Write: []string{}, Read: []string{}, Allow: []string{}, Denials: []adewire.SandboxDenial{},
-	}
-	var pol agentsandbox.Policy
-	if err := json.Unmarshal([]byte(policyJSON), &pol); err == nil {
-		out.Write, out.Read, out.Allow = nonNil(pol.Write), nonNil(pol.Read), nonNil(pol.Allow)
-		out.Network = pol.Network
-	}
-	var list []agentsandbox.Denial
-	if err := json.Unmarshal([]byte(denialsJSON), &list); err == nil {
-		for _, d := range list {
-			out.Denials = append(out.Denials, adewire.SandboxDenial{At: d.At.UnixMilli(), Op: d.Op, Target: d.Target, Process: d.Process})
-		}
-	}
-	return out
 }

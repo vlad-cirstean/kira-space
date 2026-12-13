@@ -60,7 +60,7 @@ func TestMigration0114LegacyColours(t *testing.T) {
 	if _, err := db.Exec(`INSERT INTO ade_task_statuses (id, name, color, position) VALUES ('s1', 'cyan one', 'cyan', 0)`); err != nil {
 		t.Fatal(err)
 	}
-	if err := sqlitex.Migrate(db, all); err != nil {
+	if err := sqlitex.Migrate(db, migrationsBefore(all, 133)); err != nil {
 		t.Fatal(err)
 	}
 	var got string

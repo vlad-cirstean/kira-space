@@ -7,9 +7,9 @@ import { cn } from '@theme/lib/utils';
 import RelativeTime from '@workbench/components/RelativeTime.vue';
 import { computed } from 'vue';
 import AdeEstimateChip from '../plan/AdeEstimateChip.vue';
+import AdeStatusEdit from '../plan/AdeStatusEdit.vue';
 import AdeTaskKey from '../plan/AdeTaskKey.vue';
 import AdeTaskSessions from '../plan/AdeTaskSessions.vue';
-import AdeTaskStatusMenu from '../plan/AdeTaskStatusMenu.vue';
 import AdeTaskTitle from '../plan/AdeTaskTitle.vue';
 import type { CardModel } from '../plan/usePlanModel';
 import { useTaskMenu } from '../plan/useTaskMenu';
@@ -64,7 +64,7 @@ const facts = computed(() =>
       <AdeTaskKey :card="card" />
     </span>
     <AdeEstimateChip :card="card" />
-    <AdeTaskStatusMenu :card="card" />
+    <AdeStatusEdit :card="card" />
     <span
       v-if="facts"
       class="max-w-1/4 shrink-0 truncate text-kira-sm text-subtle"

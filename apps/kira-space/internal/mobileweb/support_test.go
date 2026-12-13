@@ -121,6 +121,10 @@ func (f *fakeReader) Repos(context.Context) (adewire.ReposResult, error) {
 func (f *fakeReader) HostProviders(context.Context) (githost.Providers, error) {
 	return githost.Providers{}, nil
 }
+func (f *fakeReader) Timeline(context.Context, adewire.TaskArgs) (adewire.TaskTimeline, error) {
+	return adewire.TaskTimeline{}, nil
+}
+
 func (f *fakeReader) ArchivedTask(context.Context, adewire.TaskArgs) (adewire.ArchivedTask, error) {
 	return adewire.ArchivedTask{}, nil
 }
@@ -160,17 +164,11 @@ func (f *fakeWriter) CaptureTask(_ context.Context, a adewire.CaptureTaskArgs) (
 func (f *fakeWriter) ShelveTask(_ context.Context, a adewire.ShelveTaskArgs) error {
 	return f.record("ShelveTask", a)
 }
-func (f *fakeWriter) SetTaskStatus(_ context.Context, taskID, statusID string) (adewire.Task, error) {
-	return adewire.Task{ID: taskID, StatusID: statusID}, f.record("SetTaskStatus", [2]string{taskID, statusID})
+func (f *fakeWriter) SetTaskStatus(_ context.Context, taskID, status, waitingOn string) (adewire.Task, error) {
+	return adewire.Task{ID: taskID, Status: status, WaitingOn: waitingOn}, f.record("SetTaskStatus", [3]string{taskID, status, waitingOn})
 }
-func (f *fakeWriter) SetTaskStep(_ context.Context, a adewire.SetTaskStepArgs) (adewire.Task, error) {
-	return adewire.Task{ID: a.TaskID, EntryStepID: a.StepID}, f.record("SetTaskStep", a)
-}
-func (f *fakeWriter) StartRun(_ context.Context, a adewire.StartRunArgs) (adewire.StartRunResult, error) {
-	return adewire.StartRunResult{RunIDs: []string{"run1"}}, f.record("StartRun", a)
-}
-func (f *fakeWriter) LaunchStep(_ context.Context, a adewire.LaunchStepArgs) (LaunchResult, error) {
-	return LaunchResult{SessionID: "sess1"}, f.record("LaunchStep", a)
+func (f *fakeWriter) SetTaskDone(_ context.Context, taskID string, done bool) (adewire.Task, error) {
+	return adewire.Task{ID: taskID, Done: done}, f.record("SetTaskDone", [2]any{taskID, done})
 }
 func (f *fakeWriter) Send(_ context.Context, a adewire.SendArgs) error { return f.record("Send", a) }
 func (f *fakeWriter) TakeOver(_ context.Context, a adewire.TakeOverArgs) (LaunchResult, error) {

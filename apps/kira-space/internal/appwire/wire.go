@@ -20,7 +20,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/buildinfo"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/configsync"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitaskpass"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
@@ -108,7 +107,7 @@ func wireTracker(
 			bridge.EmitAgentEvent(emitter, ev)
 			notifier.HandleEvent(ev)
 		},
-		StatusLine: usageEnabled(repositories), Dir: hookDir,
+		StatusLine: usageEnabled(repositories), Dir: hookDir, Answer: tracker.Answer,
 		OnStatusLine: func(_ string, rl harness.RateLimits) {
 			var five, seven *agentusage.Window
 			if rl.FiveHour != nil {
@@ -125,21 +124,6 @@ func wireTracker(
 	}
 	tracker.SetHooks(hooks.Compose)
 	return tracker, hooks
-}
-
-// agentSessionCount feeds keep-awake: terminal agent tabs plus running headless ade sessions; a
-// read failure counts terminals only.
-func agentSessionCount(repositories *repos.Repos, registry *terminal.Registry) func() int {
-	return func() int {
-		n := len(registry.AgentSessions())
-		headless, err := repositories.AdeSessions.CountRunningHeadless()
-		if err != nil {
-			slog.Warn("keep-awake: count ade sessions", "scope", "keepawake", "err", err)
-			return n
-		}
-		n += headless
-		return n
-	}
 }
 
 // wireWork builds the live-work service over the in-process sources: agent terminals, ADE runs
@@ -169,11 +153,6 @@ func (w *Wired) wireWork(registry *terminal.Registry, runs *scriptruns.Service) 
 				return nil
 			},
 		},
-		livework.Local{
-			Kind: proto.TagRun, IDs: func() []string { return w.AdeBoard.LiveRunIDs() },
-			StopAll: func(ctx context.Context) error { return w.AdeBoard.StopLiveRuns(ctx) },
-			Stop:    func(ctx context.Context, owners []string) error { return w.AdeBoard.StopRuns(ctx, owners) },
-		},
 		livework.Local{Kind: proto.TagScript, IDs: runs.LiveIDs, StopAll: func(context.Context) error { return runs.StopAll() }},
 	)
 	if w.AgentFleet != nil {
@@ -197,7 +176,7 @@ func (w *Wired) quitStatus() shell.QuitStatus {
 func wireAdeTask(
 	repositories *repos.Repos, events *bridge.Events, git gitWired, tracker *ade.Tracker, closeTerminal func(string) error,
 	closeWindow func(key string) bool, credentials *gitcred.Relay, keepAwake *bridge.KeepAwakeService,
-	notifier *agentnotify.Notifier, usage *agentusage.Service, rebaseTimeout, taskRequestWait, callWait time.Duration, updates ade.UpdatesConfig, runs *scriptruns.Service,
+	notifier *agentnotify.Notifier, usage *agentusage.Service, taskRequestWait, callWait time.Duration, updates ade.UpdatesConfig, runs *scriptruns.Service,
 	agents harness.Selector, promptSink prompts.Sink, approvalQueue *approvals.Queue, repoFiles *repocfg.Store,
 	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, runner ade.RunnerHost, hostPlace ade.HostPlace, onReposChanged func(),
 ) *ade.TaskBoard {
@@ -219,17 +198,14 @@ func wireAdeTask(
 		AgentConfig: runs.AgentConfig, Servers: runs.Servers,
 		Ops:     git.opLog,
 		Prompts: runs.LlmPrompts, PromptSink: promptSink, Approvals: approvalQueue,
-		Tasks: repositories.AdeTasks, Statuses: repositories.AdeStatuses, RepoConfig: repositories.AdeRepoConfig,
+		Tasks: repositories.AdeTasks, RepoConfig: repositories.AdeRepoConfig,
 		CodeRepos: repositories.CodeRepos, GitRepoSettings: repoFiles.Settings, RepoFile: repoFile(repoFiles),
 		Registry:  git.registry,
 		GitStatus: func(ctx context.Context) gitclient.GitStatus { return git.discovery.Status(ctx, gitPath()) },
 		Askpass:   git.askpassBroker,
-		Workflows: &adeflow.Reader{Dir: configfs.ModuleDir(config.KiraSpaceHome(), adeflow.WorkflowsFolder), Store: configfs.TableProjection{DB: repositories.CustomScripts.DB, Folder: adeflow.WorkflowsFolder},
-			Journal: filepath.Join(config.KiraSpaceHome(), "ade", "rename.json"),
-			Steps:   &adeflow.StepLibrary{Dir: configfs.ModuleDir(config.KiraSpaceHome(), adeflow.StepsFolder), DB: repositories.CustomScripts.DB}},
-		NamesMarker:  filepath.Join(config.KiraSpaceHome(), "ade", "names-v1.done"),
-		BackupDir:    filepath.Join(config.KiraSpaceHome(), "backups", "readable-names"),
-		KeepStem:     func(module, file string) bool { return configsync.HasBase(config.KiraSpaceHome(), module, file) },
+		Workflows: &adeflow.Reader{Dir: configfs.ModuleDir(config.KiraSpaceHome(), adeflow.WorkflowsFolder),
+			Marker: filepath.Join(config.KiraSpaceHome(), "ade", "playbooks-v1.done"),
+			Steps:  &adeflow.StepLibrary{Dir: configfs.ModuleDir(config.KiraSpaceHome(), "steps")}},
 		OnBoard:      func(ch adewire.BoardChangedEvent) { bridge.AdeTaskBoardChanged(events, ch) },
 		OnUpdates:    func() { bridge.AdeTaskUpdatesChanged(events) },
 		TrackedItems: repositories.AdeTrackedItems, Updates: updates,
@@ -240,17 +216,13 @@ func wireAdeTask(
 		Credentials: credentials,
 		Logs:        repositories.AdeLogs,
 		Sessions:    repositories.AdeSessions,
-		Sandbox:     runs.Sandbox, RunSandbox: repositories.AdeRunSandbox, SessionSandbox: repositories.AdeSessionSandbox,
+		Sandbox:     runs.Sandbox, SessionSandbox: repositories.AdeSessionSandbox,
 		Tracker:       tracker,
 		CloseTerminal: closeTerminal,
 		Windows:       repositories.Windows, ReviewWindows: repositories.AdeReview,
 		CloseWindow: closeWindow,
-		OnRuns: func(ev adewire.RunsChangedEvent) {
-			bridge.AdeTaskRunsChanged(events, ev)
-			notifier.HandleRuns(ev.Runs)
-		},
-		OnLog:    func(ev adewire.LogEvent) { bridge.AdeTaskLogAppended(events, ev) },
-		OnReview: func(ev adewire.ReviewEvent) { bridge.AdeTaskReviewChanged(events, ev) },
+		OnLog:       func(ev adewire.LogEvent) { bridge.AdeTaskLogAppended(events, ev) },
+		OnReview:    func(ev adewire.ReviewEvent) { bridge.AdeTaskReviewChanged(events, ev) },
 		OnRateLimits: func(rl harness.RateLimits) {
 			var five, seven *agentusage.Window
 			if rl.FiveHour != nil {
@@ -272,27 +244,22 @@ func wireAdeTask(
 		TasksDir:     filepath.Join(config.KiraSpaceHome(), "ade", "tasks"),
 		FilesDir:     filepath.Join(config.KiraSpaceHome(), "tasks"),
 		TaskFiles:    repositories.TaskFiles,
-		HeadlessSettingSources: func() string {
-			settings, err := repositories.Settings.GetAll()
-			if err != nil {
-				return ""
-			}
-			return settings.Ade.HeadlessSettingSources
-		},
 		Hermetic: func() bool {
 			settings, err := repositories.Settings.GetAll()
 			return err != nil || settings.Agent.Hermetic
 		},
 		AutofetchMinutes: adeAutofetchMinutes(repositories),
 		HomeDir:          userHome,
-		RebaseTimeout:    rebaseTimeout,
 		CallWait:         callWait,
 		TaskRequestWait:  taskRequestWait,
 		Now:              time.Now,
 	})
 	tracker.SetStoppedHandler(board.OnTUIStopped)
+	tracker.SetCrashHandler(board.OnTUICrashed)
+	tracker.SetMailHandler(board.OnTUIMail)
 	tracker.SetAgentStartedHandler(board.OnTUIAgentStarted)
-	tracker.SetStartedHandler(board.OnTUIStarted)
+	tracker.SetTurnEndHandler(board.OnTurnEnd)
+	tracker.SetAnswerHandlers(board.OnStop, board.OnCompact)
 	board.ReattachRuns(context.Background())
 	board.RestoreRunnerGrants(tracker.Reattached(), runs.AdoptedIDs())
 	if err := board.Recover(tracker.Reattached()...); err != nil {

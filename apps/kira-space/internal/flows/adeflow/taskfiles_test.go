@@ -332,7 +332,7 @@ func TestTaskFileBlame(t *testing.T) {
 
 // A row without a worktree blames its repo's main worktree.
 func TestTaskFileBlameMainWorktree(t *testing.T) {
-	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""))
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
 	app, dir := f.app, f.repo.Dir
 	br := branchOf(t, board(t, app), f.taskID, f.repoID)
 	if br.Worktree != "" {
@@ -347,7 +347,7 @@ func TestTaskFileBlameMainWorktree(t *testing.T) {
 
 // A row without a worktree opens its repo's main worktree; a missing main checkout is refused.
 func TestTaskFilesMainWorktree(t *testing.T) {
-	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""))
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
 	app, dir := f.app, f.repo.Dir
 	br := branchOf(t, board(t, app), f.taskID, f.repoID)
 	if br.Name != "" || br.Worktree != "" {

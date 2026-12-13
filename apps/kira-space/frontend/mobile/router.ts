@@ -3,7 +3,6 @@ import { createRouter, createWebHistory } from 'vue-router';
 import AppShell from './AppShell.vue';
 import ActivityScreen from './screens/ActivityScreen.vue';
 import LaterScreen from './screens/LaterScreen.vue';
-import NeedsScreen from './screens/NeedsScreen.vue';
 import PairScreen from './screens/PairScreen.vue';
 import PlanScreen from './screens/PlanScreen.vue';
 import TaskScreen from './screens/TaskScreen.vue';
@@ -26,9 +25,8 @@ export const router = createRouter({
       path: '/',
       name: 'home',
       component: AppShell,
-      redirect: '/needs',
+      redirect: '/plan',
       children: [
-        { path: 'needs', component: NeedsScreen, meta: { titleKey: 'space.common.needYou.label' } },
         { path: 'plan', component: PlanScreen, meta: { titleKey: 'space.common.plan.label' } },
         { path: 'later', component: LaterScreen, meta: { titleKey: 'common.later.label' } },
         {
@@ -44,6 +42,8 @@ export const router = createRouter({
         },
       ],
     },
+    // Stale or unknown paths land on Plan.
+    { path: '/:pathMatch(.*)*', redirect: '/plan' },
   ],
 });
 

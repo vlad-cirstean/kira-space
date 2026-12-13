@@ -6,8 +6,8 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Task row: agent indicator leads, manual status is small text with a dropdown. Backend half:
-// adeflow TestTaskStatuses.
+// Task row: agent indicator leads, status is small text with an editor. Backend half:
+// adeflow TestTaskStatusText.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
@@ -46,53 +46,43 @@ test('the lead slot holds the agent indicator first and the task colour sits on 
   await expect(none.locator(t('ade-card-sessions'))).toHaveCount(0);
 });
 
-test('contract: the status text opens a dropdown and sends the backend patch', async ({
+test('contract: the status text opens an editor and sends the backend patch', async ({
   relaunch,
 }) => {
-  const args = contract<{ patch: unknown }>('ade-task-statuses', 'args:AdeTaskService.UpdateTask');
+  const args = contract<{ patch: { status: string; waitingOn: string } }>(
+    'ade-task-status',
+    'args:AdeTaskService.UpdateTask',
+  );
   const { window: page, control } = await openPlan(relaunch);
   const status = page.locator(`${head('T_alerts')} ${t('ade-row-status')}`);
-  await expect(status).toHaveText('In progress');
+  await expect(status).toContainText('in progress');
   await status.click();
-  await expect(page.locator(t('ade-row-status-menu'))).toBeVisible();
   await expect(page.locator(card('T_alerts'))).not.toHaveAttribute('aria-current', 'true');
-  await expect(page.locator(t('ade-row-status-option-in-progress'))).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
-  await page.locator(t('ade-row-status-option-in-review')).click();
+  await expect(page.locator(t('ade-status-input'))).toHaveValue('in progress');
+  await page.locator(t('ade-status-input')).fill(args.patch.status);
+  await page.locator(t('ade-waiting-on-input')).fill(args.patch.waitingOn);
+  await page.locator(t('ade-status-save')).click();
   await expect.poll(() => sent(control)).toHaveLength(1);
   expect(sent(control)[0]?.taskId).toBe('T_alerts');
   expect(sent(control)[0]?.patch).toEqual(args.patch);
 });
 
-test('the keyboard opens the dropdown, picks, and Escape writes nothing', async ({ relaunch }) => {
+test('the keyboard opens the editor, Escape writes nothing, Enter saves', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch);
   const status = page.locator(`${head('T_alerts')} ${t('ade-row-status')}`);
   await status.focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator(t('ade-row-status-menu'))).toBeVisible();
+  await expect(page.locator(t('ade-status-input'))).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.locator(t('ade-row-status-menu'))).toHaveCount(0);
+  await expect(page.locator(t('ade-status-input'))).toHaveCount(0);
   expect(sent(control)).toHaveLength(0);
-  await expect(page.locator(card('T_alerts'))).not.toHaveAttribute('aria-current', 'true');
 
   await status.focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator(t('ade-row-status-menu'))).toBeVisible();
-  await page.keyboard.press('End');
-  await expect(page.locator(t('ade-row-status-option-done'))).toBeFocused();
+  await page.locator(t('ade-status-input')).fill('shipped');
   await page.keyboard.press('Enter');
   await expect.poll(() => sent(control)).toHaveLength(1);
   expect(sent(control)[0]?.taskId).toBe('T_alerts');
-});
-
-test('picking the current status writes nothing', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch);
-  await page.locator(`${head('T_alerts')} ${t('ade-row-status')}`).click();
-  await page.locator(t('ade-row-status-option-in-progress')).click();
-  await expect(page.locator(t('ade-row-status-menu'))).toHaveCount(0);
-  expect(sent(control)).toHaveLength(0);
 });
 
 test('a write error selects the task and shows in the panel', async ({ relaunch }) => {
@@ -100,21 +90,17 @@ test('a write error selects the task and shows in the panel', async ({ relaunch 
     { channel: IPC.adeTaskUpdateTask, error: { code: 'failed', message: 'status refused' } },
   ]);
   await page.locator(`${head('T_alerts')} ${t('ade-row-status')}`).click();
-  await page.locator(t('ade-row-status-option-in-review')).click();
-  await expect(page.locator(t('ade-panel-action-error'))).toContainText('status refused');
-  await expect(page.locator(card('T_alerts'))).toHaveAttribute('aria-current', 'true');
+  await page.locator(t('ade-status-input')).fill('reviewing');
+  await page.locator(t('ade-status-save')).click();
+  await expect(page.locator(t('ade-status-edit-error'))).toContainText('status refused');
 });
 
-test('the status glyph is gone but a blocked task keeps its tag beside the status', async ({
-  relaunch,
-}) => {
+test('the status glyph is gone and the status text leads the head', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await expect(
     page.locator(`${t('ade-card-head')} ${t('ade-tag')}[data-kind="status"][data-color]`),
   ).toHaveCount(0);
-  const cart = page.locator(head('T_cart'));
-  await expect(cart.locator(t('ade-row-status'))).toBeVisible();
-  await expect(cart.locator(`${t('ade-tag')}[data-kind="blocked"]`)).toHaveCount(1);
+  await expect(page.locator(head('T_cart')).locator(t('ade-row-status'))).toBeVisible();
 });
 
 test('a Later shelf row leads with the slot, shows status text and sends the patch', async ({
@@ -139,13 +125,8 @@ test('a Later shelf row leads with the slot, shows status text and sends the pat
   const status = row.locator(t('ade-row-status'));
   await expect(status).toBeVisible();
   await status.click();
-  const current = await status.getAttribute('data-status-id');
-  await page
-    .locator(
-      `[data-testid^="ade-row-status-option-"]:not([data-testid="ade-row-status-option-${current}"])`,
-    )
-    .first()
-    .click();
+  await page.locator(t('ade-status-input')).fill('parked');
+  await page.locator(t('ade-status-save')).click();
   await expect.poll(() => sent(control)).toHaveLength(1);
   expect(sent(control)[0]?.taskId).toBe(taskId);
 });
@@ -247,9 +228,7 @@ test('card head buttons stay inside the card with the panel open', async ({ rela
   const overflow = await heads(page).evaluateAll((els) =>
     els.flatMap((h) => {
       const cardEl = h.closest('[data-testid="ade-card"]');
-      const controls = [
-        ...h.querySelectorAll('[data-testid^="ade-task-action-"], [data-testid="ade-card-review"]'),
-      ];
+      const controls = [...h.querySelectorAll('[data-testid="ade-card-review"]')];
       const last = controls.at(-1);
       if (!cardEl || !last) return [];
       const right = cardEl.getBoundingClientRect().right;
@@ -269,9 +248,7 @@ test('card head fits at a narrow plan pane', async ({ relaunch }) => {
   await expect(page.locator(card('T_search'))).toHaveAttribute('aria-current', 'true');
   const bad = await heads(page).evaluateAll((els) =>
     els.flatMap((h) => {
-      const controls = [
-        ...h.querySelectorAll('[data-testid^="ade-task-action-"], [data-testid="ade-card-review"]'),
-      ];
+      const controls = [...h.querySelectorAll('[data-testid="ade-card-review"]')];
       const last = controls.at(-1);
       const gap = last
         ? h.getBoundingClientRect().right - last.getBoundingClientRect().right
@@ -326,9 +303,7 @@ for (const [name, width] of [
     await expect(cart.locator(t('ade-branch-merged'))).toHaveText(['dev ✓']);
     await expect(cart.locator(t('ade-branch-deployed'))).toHaveText(['▲staging ✓', '▲prod ✓']);
     await cart.locator(t('ade-branch-line2')).hover();
-    await expect(
-      page.locator(t('ade-branch-tip')).getByText('Release · Failed').first(),
-    ).toBeVisible();
+    await expect(page.locator(t('ade-branch-tip')).getByText('Deployed to').first()).toBeVisible();
   });
 }
 
@@ -394,7 +369,6 @@ for (const [name, width, height, open] of [
           heads.map((h) => {
             const key = h.querySelector('[data-testid="ade-task-key"]') as HTMLElement | null;
             const title = r(h.querySelector('[data-testid="ade-card-title"]'));
-            const action = r(h.children[1]?.children[0]?.lastElementChild);
             const k = r(key);
             return [
               h.closest('[data-testid="ade-card"]')?.getAttribute('data-task-id') ?? '',
@@ -403,7 +377,6 @@ for (const [name, width, height, open] of [
                 x: k?.x ?? null,
                 right: k ? k.x + k.w : null,
                 titleRight: title ? title.x + title.w : null,
-                actionX: action?.x ?? null,
                 clipped: key ? key.scrollWidth > key.clientWidth : false,
               },
             ];
@@ -411,11 +384,6 @@ for (const [name, width, height, open] of [
         ),
         meta: heads.map((h) => r(h.querySelector('[data-testid="ade-card-meta"]'))?.x),
         headH: heads.map((h) => r(h)?.h),
-        action: heads.map((h) => {
-          const line1 = h.children[1]?.children[0];
-          const b = r(line1?.lastElementChild);
-          return b ? b.x + b.w / 2 : null;
-        }),
         name: rows.map((el) => r(el.querySelector('[data-testid="ade-branch-name"]'))?.x),
         tag: rows.map((el) => {
           const b = r(cell(el, 4));
@@ -458,12 +426,10 @@ for (const [name, width, height, open] of [
     expect(
       Math.abs((geo.keys.T_search?.x ?? 0) - ((geo.keys.T_search?.titleRight ?? 0) + 6)),
     ).toBeLessThanOrEqual(1);
-    expect(geo.keys.T_cart?.right ?? 0).toBeLessThanOrEqual((geo.keys.T_cart?.actionX ?? 0) - 5);
     for (const k of Object.values(geo.keys)) expect(k.clipped).toBe(false);
     same(geo.meta);
     same(geo.name);
-    const tagX = same(geo.tag);
-    expect(Math.abs((tagX ?? 0) - (same(geo.action) ?? 0))).toBeLessThanOrEqual(1);
+    same(geo.tag);
     expect(new Set(geo.headH)).toEqual(new Set([44]));
     for (const h of geo.rowH) expect([28, 44]).toContain(Math.round(h ?? 0));
     expect(geo.overflow).toBe(0);

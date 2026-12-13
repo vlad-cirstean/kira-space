@@ -10,17 +10,12 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/shell"
-	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // panel edit forward; contract ade-panel-forward: tests/ui/ade-v2-panel-forward.spec.ts reads
 // these.
 
 const pfScenario = "ade-panel-forward"
-
-const pfSteps = "  - id: design\n    name: Design\n    kind: manual\n    session: true\n" +
-	"  - id: ship\n    name: Ship\n    kind: manual\n"
 
 var pfMask = flowharness.Mask("at", "key", "sessionId", "taskId")
 
@@ -33,23 +28,11 @@ func pfOffer(t *testing.T, app *flowharness.App, taskID string) adewire.PanelFor
 	return got
 }
 
-func pfPrompts(t *testing.T, app *flowharness.App) string {
-	t.Helper()
-	files, _ := filepath.Glob(filepath.Join(app.FakeDir, "*.prompt"))
-	var sb strings.Builder
-	for _, f := range files {
-		raw, _ := os.ReadFile(f)
-		sb.Write(raw)
-	}
-	return sb.String()
-}
-
 func TestPanelForward(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	f := newRunFixture(t, []fakeagent.Action{{WaitFile: hold}, {WaitFile: hold}}, pfSteps)
+	f := newTaskFixture(t, []fakeagent.Action{{WaitFile: hold}})
 	app, taskID := f.app, f.taskID
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 	task := adewire.TaskArgs{TaskID: taskID}
 
 	// 1. No agent runs: edits record nothing and a forward refuses.
@@ -58,19 +41,15 @@ func TestPanelForward(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := pfOffer(t, app, taskID); len(got.Items) != 0 {
-		t.Fatalf("offer without an agent = %+v, want no items", got)
+	if got := pfOffer(t, app, taskID); len(got.Items) != 1 || len(got.Targets) != 0 {
+		t.Fatalf("offer without an agent = %+v, want the note and no target", got)
 	}
-	if _, err := app.W.AdeTask.ForwardPanelEdits(ctx, task); err == nil || !strings.Contains(err.Error(), "No agent") {
-		t.Fatalf("ForwardPanelEdits without an agent = %v, want the noAgent refusal", err)
+	if err := app.W.AdeTask.DismissPanelEdits(ctx, task); err != nil {
+		t.Fatal(err)
 	}
 
 	// 2. An interactive session runs in the step: each item's net change is offered.
-	launch, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: taskID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	openLaunch(t, app, launch)
+	launch := f.start(t, "feat/api-pf")
 	waitSession(t, app, launch.SessionID, "running")
 
 	for _, b := range []string{"alpha\nbravo EDIT\ncharlie\ndelta\necho\nfoxtrot\ngolf\nSENTINEL-FAR\n", "alpha\nbravo final\ncharlie\ndelta\necho\nfoxtrot\ngolf\nSENTINEL-FAR\n"} {
@@ -92,7 +71,7 @@ func TestPanelForward(t *testing.T) {
 		kinds[i] = it.Kind
 	}
 	if strings.Join(kinds, ",") != "note,link,field" || len(offer.Targets) != 1 || offer.Targets[0].SessionID != launch.SessionID ||
-		offer.Unreachable != 0 || offer.StepID != "design" {
+		offer.Unreachable != 0 {
 		t.Fatalf("offer = %+v, want note, link, field and one target", offer)
 	}
 	for _, want := range []string{"-bravo", "+bravo final", "+ Fix login form", "- Fix login", "https://wiki.example/runbook"} {
@@ -114,8 +93,6 @@ func TestPanelForward(t *testing.T) {
 		t.Fatalf("ForwardPanelEdits = %+v, %v, want the session in sent", res, err)
 	}
 	app.Contract(t, pfScenario, "AdeTaskService.ForwardPanelEdits", res, pfMask)
-	want := strings.TrimSpace(offer.Preview)
-	testx.WaitUntil(t, waitFor, func() bool { return strings.Contains(pfPrompts(t, app), want) })
 	if got := pfOffer(t, app, taskID); len(got.Items) != 0 {
 		t.Fatalf("offer after the forward = %+v, want none", got)
 	}
@@ -130,61 +107,22 @@ func TestPanelForward(t *testing.T) {
 	if err := app.W.AdeTask.CloseSession(ctx, adewire.CloseSessionArgs{SessionID: launch.SessionID}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := app.W.AdeTask.ForwardPanelEdits(ctx, task); err == nil || !strings.Contains(err.Error(), "No agent") {
-		t.Fatalf("ForwardPanelEdits after the agent ended = %v, want the noAgent refusal", err)
+	queued, err := app.W.AdeTask.ForwardPanelEdits(ctx, task)
+	if err != nil || len(queued.Sent) != 0 {
+		t.Fatalf("ForwardPanelEdits with no live agent = %+v, %v, want a queued message and none sent", queued, err)
 	}
 	if got := pfOffer(t, app, taskID); len(got.Items) != 0 {
-		t.Fatalf("offer after the agent ended = %+v, want none", got)
+		t.Fatalf("offer after the queued forward = %+v, want none", got)
 	}
 
-	// 6. A step move drops what is pending.
-	again, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: taskID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	openLaunch(t, app, again)
+	// 5. Dismiss clears a pending set without forwarding it.
+	again := f.start(t, "feat/api-pf-2")
 	waitSession(t, app, again.SessionID, "running")
-	title = "Fix login again"
-	if _, err := app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: taskID, Patch: adewire.TaskPatch{Title: &title}}); err != nil {
+	if _, err := app.W.AdeTask.AddLink(ctx, adewire.AddLinkArgs{TaskID: taskID, Text: "Spec https://wiki.example/spec"}); err != nil {
 		t.Fatal(err)
 	}
 	if got := pfOffer(t, app, taskID); len(got.Items) != 1 {
-		t.Fatalf("offer = %+v, want the title", got)
-	}
-	if _, err := app.W.AdeTask.StepDone(ctx, adewire.StepDoneArgs{TaskID: taskID, CloseSessions: true}); err != nil {
-		t.Fatal(err)
-	}
-	if got := pfOffer(t, app, taskID); len(got.Items) != 0 || got.StepID != "" {
-		t.Fatalf("offer after the step move = %+v, want none", got)
-	}
-}
-
-// A background run takes no message: the edit is offered, the forward refuses, Dismiss clears it.
-func TestPanelForwardHeadless(t *testing.T) {
-	hold := filepath.Join(t.TempDir(), "hold")
-	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	f := newRunFixture(t, []fakeagent.Action{{WaitFile: hold, Name: "done"}}, agentStep("one", "")+manualStep)
-	app, taskID := f.app, f.taskID
-	task := adewire.TaskArgs{TaskID: taskID}
-	f.start(t, "feat/api-pf")
-	run := waitRun(t, app, taskID, "one", "running")
-	waitSession(t, app, run.SessionID, "running")
-
-	added, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: taskID, Body: "use the new endpoint"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	offer := pfOffer(t, app, taskID)
-	if len(offer.Items) != 1 || len(offer.Targets) != 0 || offer.Unreachable != 1 {
-		t.Fatalf("offer = %+v, want one item, no target and one unreachable run", offer)
-	}
-	clock := flowharness.Replace(time.UnixMilli(added.CreatedAt).Format("15:04"), "12:00")
-	app.Contract(t, pfScenario, "AdeTaskService.PanelForward#headless", offer, pfMask, clock)
-	if _, err := app.W.AdeTask.ForwardPanelEdits(ctx, task); err == nil || !strings.Contains(err.Error(), "Background runs") {
-		t.Fatalf("ForwardPanelEdits = %v, want the unreachable refusal", err)
-	}
-	if got := pfOffer(t, app, taskID); len(got.Items) != 1 {
-		t.Fatalf("offer after the refusal = %+v, want the set kept", got)
+		t.Fatalf("offer = %+v, want the spec link", got)
 	}
 	app.Contract(t, pfScenario, "args:AdeTaskService.DismissPanelEdits", task)
 	if err := app.W.AdeTask.DismissPanelEdits(ctx, task); err != nil {

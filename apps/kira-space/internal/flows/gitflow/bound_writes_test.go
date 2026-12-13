@@ -213,7 +213,7 @@ func TestGitServiceBoundWrites(t *testing.T) {
 	})
 
 	// Window close mid-prompt withdraws the credential prompt and frees the op slot.
-	url, _ := smartHTTP(t, app.Work, "ana", "s3cret")
+	url, _ := flowharness.SmartHTTP(t, app.Work, "ana", "s3cret")
 	authBare := app.NewBare("auth-remote")
 	authBare.PushFrom(seed)
 	authLocal := authBare.Clone(filepath.Join(app.Work, "auth-local"))

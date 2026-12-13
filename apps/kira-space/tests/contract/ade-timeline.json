@@ -1,0 +1,661 @@
+{
+  "Divergence#timeline": {
+    "closed": 0,
+    "current": "Ship",
+    "events": [
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "workflow.pick",
+        "reason": "fits",
+        "taskId": "<masked>",
+        "workflow": "ship-book"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "steps.set",
+        "steps": [
+          {
+            "name": "Ship"
+          },
+          {
+            "name": "Extra"
+          },
+          {
+            "name": "Docs"
+          }
+        ],
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.enter",
+        "step": "Ship",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "name": "ship",
+          "role": "step",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "done",
+        "step": "Ship",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "name": "ship",
+          "role": "step",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "finishOf": "<id:1>",
+        "from": "ship",
+        "id": "<masked>",
+        "kind": "message",
+        "taskId": "<masked>",
+        "text": "Step Ship finished: done.\nDecide with state step.decide {name: \"Ship\", decision: accept, sendBack, skip or divergence, reason}. divergence accepts a step that left the playbook.",
+        "to": "orchestrator"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "decision": "accept",
+        "finishOf": "<id:1>",
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "done",
+        "reason": "matches the goal",
+        "step": "Ship",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "decision": "divergence",
+        "id": "<masked>",
+        "kind": "divergence",
+        "reason": "the user asked for it",
+        "step": "Extra",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "decision": "skip",
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "skipped",
+        "reason": "no docs change",
+        "step": "Docs",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "name": "ship",
+          "role": "orchestrator",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "done",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "decision": "sendBack",
+        "finishOf": "<id:1>",
+        "id": "<masked>",
+        "kind": "step.goto",
+        "reason": "validation missing",
+        "taskId": "<masked>",
+        "to": "Ship"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "from": "orchestrator",
+        "id": "<masked>",
+        "kind": "message",
+        "taskId": "<masked>",
+        "text": "Step Ship is back with you: validation missing. Fix it, then call state step.finish again.",
+        "to": "ship"
+      }
+    ],
+    "needsYou": false,
+    "playbook": "ship-book",
+    "playbookFound": true,
+    "status": "",
+    "steps": [
+      {
+        "closed": 0,
+        "mark": "current",
+        "name": "Ship",
+        "reason": "matches the goal",
+        "repeats": 2
+      },
+      {
+        "closed": 0,
+        "divergence": "the user asked for it",
+        "mark": "done",
+        "name": "Extra",
+        "offPlaybook": true,
+        "reason": "the user asked for it",
+        "repeats": 0
+      },
+      {
+        "closed": 0,
+        "mark": "skipped",
+        "name": "Docs",
+        "offPlaybook": true,
+        "reason": "no docs change",
+        "repeats": 0
+      }
+    ],
+    "stepsText": "[>] 1 Ship  x2  (matches the goal)\n[x] 2 Extra  (the user asked for it)\n[-] 3 Docs  (no docs change)",
+    "total": 0,
+    "waitingOn": ""
+  },
+  "Mail#queued": {
+    "Delivered": null,
+    "Queued": [
+      "orchestrator"
+    ]
+  },
+  "State#reply[0]": "[ ] 1 plan\n[ ] 2 build  (if fails: plan)\n[ ] 3 review",
+  "State#reply[10]": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)  (tests red)\n[x] 3 review\n[-] 4 docs  (no docs change)",
+  "State#reply[1]": "[>] 1 plan\n[ ] 2 build  (if fails: plan)\n[ ] 3 review",
+  "State#reply[2]": "[x] 1 plan\n[ ] 2 build  (if fails: plan)\n[ ] 3 review",
+  "State#reply[3]": "[x] 1 plan\n[>] 2 build  (if fails: plan)\n[ ] 3 review",
+  "State#reply[4]": "[x] 1 plan\n[!] 2 build  (if fails: plan)  (tests red)\n[ ] 3 review",
+  "State#reply[5]": "[>] 1 plan  x2\n[!] 2 build  (if fails: plan)  (tests red)\n[ ] 3 review",
+  "State#reply[6]": "[x] 1 plan  x2\n[>] 2 build  x2  (if fails: plan)  (tests red)\n[ ] 3 review",
+  "State#reply[7]": "[x] 1 plan  x2\n[>] 2 build  x2  (if fails: plan)  (tests red)\n[ ] 3 review\n[+] 4 docs",
+  "State#reply[8]": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)  (tests red)\n[>] 3 review\n[+] 4 docs",
+  "State#reply[9]": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)  (tests red)\n[>] 3 review\n[-] 4 docs  (no docs change)",
+  "Substeps#invalid[0]": "you own no step; your orchestrator gave you none. Ask it with message.send.",
+  "Substeps#invalid[1]": "the new substeps list of Build lacks lint. Send them again; to drop one, send it with state skipped and a reason.",
+  "Substeps#invalid[2]": "the new steps list lacks Build. Send them again; to drop one, send it with state skipped and a reason.",
+  "Substeps#invalid[3]": "the new substeps list of Build lacks e2e, lint, docs. Send them again; to drop one, send it with state skipped and a reason.",
+  "Substeps#reply[0]": "[ ] 1 Plan\n[ ] 2 Build  (0/3)\n    [ ] 1 unit tests\n    [ ] 2 e2e\n    [ ] 3 lint\n[ ] 3 Review\nSubsteps: 0/3",
+  "Substeps#reply[1]": "[ ] 1 Plan\n[>] 2 Build  (0/3)\n    [ ] 1 unit tests\n    [ ] 2 e2e\n    [ ] 3 lint\n[ ] 3 Review\nSubsteps: 0/3",
+  "Substeps#reply[2]": "[ ] 1 Plan\n[>] 2 Build  (1/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [ ] 3 lint\n    [+] 4 docs\n[ ] 3 Review\nSubsteps: 1/4",
+  "Substeps#reply[3]": "[ ] 1 Plan\n[>] 2 Build  (2/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [+] 4 docs\n[ ] 3 Review\nSubsteps: 2/4",
+  "Substeps#reply[4]": "[>] 1 Build  (2/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [+] 4 docs\n[ ] 2 Plan\n[ ] 3 Review\nSubsteps: 2/4",
+  "Substeps#reply[5]": "[x] 1 Build  (2/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [+] 4 docs\n[ ] 2 Plan\n[ ] 3 Review\nSubsteps: 2/4",
+  "Substeps#reply[6]": "[x] 1 Build  (2/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [+] 4 docs\n[ ] 2 Plan\n[-] 3 Review  (covered by the e2e run)\nSubsteps: 2/4",
+  "Substeps#timeline": {
+    "closed": 2,
+    "current": "",
+    "events": [
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "steps.set",
+        "steps": [
+          {
+            "name": "Plan"
+          },
+          {
+            "name": "Build",
+            "steps": [
+              {
+                "name": "unit tests"
+              },
+              {
+                "name": "e2e"
+              },
+              {
+                "name": "lint"
+              }
+            ]
+          },
+          {
+            "name": "Review"
+          }
+        ],
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.enter",
+        "step": "Build",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "name": "build",
+          "role": "step"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "steps.set",
+        "step": "Build",
+        "steps": [
+          {
+            "name": "unit tests",
+            "state": "done"
+          },
+          {
+            "name": "e2e",
+            "state": "partial"
+          },
+          {
+            "name": "lint"
+          },
+          {
+            "name": "docs"
+          }
+        ],
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "name": "build",
+          "role": "step"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "steps.set",
+        "step": "Build",
+        "steps": [
+          {
+            "name": "unit tests"
+          },
+          {
+            "name": "e2e"
+          },
+          {
+            "name": "lint",
+            "reason": "no linter in this repo",
+            "state": "skipped"
+          },
+          {
+            "name": "docs"
+          }
+        ],
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "steps.set",
+        "steps": [
+          {
+            "name": "Build"
+          },
+          {
+            "name": "Plan"
+          },
+          {
+            "name": "Review"
+          }
+        ],
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "name": "build",
+          "role": "step"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "done",
+        "step": "Build",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "name": "Build",
+          "role": "step"
+        },
+        "at": 0,
+        "finishOf": "<id:1>",
+        "from": "Build",
+        "id": "<masked>",
+        "kind": "message",
+        "taskId": "<masked>",
+        "text": "Step Build finished: done.\nDecide with state step.decide {name: \"Build\", decision: accept, sendBack, skip or divergence, reason}. divergence accepts a step that left the playbook.",
+        "to": "orchestrator"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "steps.set",
+        "steps": [
+          {
+            "name": "Build"
+          },
+          {
+            "name": "Plan"
+          },
+          {
+            "name": "Review",
+            "reason": "covered by the e2e run",
+            "state": "skipped"
+          }
+        ],
+        "taskId": "<masked>"
+      }
+    ],
+    "needsYou": false,
+    "playbook": "",
+    "playbookFound": false,
+    "status": "",
+    "steps": [
+      {
+        "closed": 2,
+        "mark": "done",
+        "name": "Build",
+        "repeats": 1,
+        "steps": [
+          {
+            "closed": 0,
+            "mark": "done",
+            "name": "unit tests",
+            "repeats": 0
+          },
+          {
+            "closed": 0,
+            "mark": "partial",
+            "name": "e2e",
+            "repeats": 0
+          },
+          {
+            "closed": 0,
+            "mark": "skipped",
+            "name": "lint",
+            "reason": "no linter in this repo",
+            "repeats": 0
+          },
+          {
+            "closed": 0,
+            "mark": "added",
+            "name": "docs",
+            "repeats": 0
+          }
+        ]
+      },
+      {
+        "closed": 0,
+        "mark": "pending",
+        "name": "Plan",
+        "repeats": 0
+      },
+      {
+        "closed": 0,
+        "mark": "skipped",
+        "name": "Review",
+        "reason": "covered by the e2e run",
+        "repeats": 0
+      }
+    ],
+    "stepsText": "[x] 1 Build  (2/4)\n    [x] 1 unit tests\n    [~] 2 e2e\n    [-] 3 lint  (no linter in this repo)\n    [+] 4 docs\n[ ] 2 Plan\n[-] 3 Review  (covered by the e2e run)\nSubsteps: 2/4",
+    "total": 4,
+    "waitingOn": ""
+  },
+  "Task#needsYou": true,
+  "TaskTimeline": {
+    "closed": 0,
+    "current": "",
+    "events": [
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "steps.set",
+        "steps": [
+          {
+            "name": "plan"
+          },
+          {
+            "name": "build",
+            "onFail": "plan"
+          },
+          {
+            "name": "review"
+          }
+        ],
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.enter",
+        "step": "plan",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "done",
+        "step": "plan",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.enter",
+        "step": "build",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "failed",
+        "reason": "tests red",
+        "step": "build",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.goto",
+        "reason": "rethink the approach",
+        "taskId": "<masked>",
+        "to": "plan"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.enter",
+        "step": "build",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "steps.set",
+        "steps": [
+          {
+            "name": "plan"
+          },
+          {
+            "name": "build",
+            "onFail": "plan"
+          },
+          {
+            "name": "review"
+          },
+          {
+            "name": "docs"
+          }
+        ],
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "name": "build",
+          "role": "step"
+        },
+        "at": 0,
+        "from": "build",
+        "id": "<masked>",
+        "kind": "message",
+        "taskId": "<masked>",
+        "text": "build is red, need a plan change",
+        "to": "orchestrator"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "deliveredAt": 0,
+        "from": "orchestrator",
+        "id": "<masked>",
+        "kind": "message",
+        "taskId": "<masked>",
+        "text": "Which login flow do you want?",
+        "to": "user"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.enter",
+        "offRoute": true,
+        "step": "review",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "skipped",
+        "reason": "no docs change",
+        "step": "docs",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "done",
+        "step": "review",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "status.set",
+        "reason": "by name",
+        "status": "reviewing",
+        "taskId": "<masked>"
+      }
+    ],
+    "needsYou": false,
+    "playbook": "",
+    "playbookFound": false,
+    "status": "reviewing",
+    "steps": [
+      {
+        "closed": 0,
+        "mark": "done",
+        "name": "plan",
+        "repeats": 2
+      },
+      {
+        "closed": 0,
+        "mark": "failed",
+        "name": "build",
+        "onFail": "plan",
+        "reason": "tests red",
+        "repeats": 2
+      },
+      {
+        "closed": 0,
+        "mark": "done",
+        "name": "review",
+        "repeats": 1
+      },
+      {
+        "closed": 0,
+        "mark": "skipped",
+        "name": "docs",
+        "reason": "no docs change",
+        "repeats": 0
+      }
+    ],
+    "stepsText": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)  (tests red)\n[x] 3 review\n[-] 4 docs  (no docs change)",
+    "total": 0,
+    "waitingOn": ""
+  }
+}

@@ -37,9 +37,7 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
   Details in "Agent settings (P453)".
 - A missing optional role is handled per caller. Smart scripts refuse: `plan` sets
   `Preview.Blocker` to the `harness.MissingRole` text (`backend.core.agent.missingRole.body`), which covers
-  Start, schedule and resume. ADE steps, smart steps, rebase and review rounds refuse in `superviseAgent`:
-  the run fails with the same text before the sandbox starts. `MissingRole` matches
-  `harness.ErrUnsupported`.
+  Start, schedule and resume. `MissingRole` matches `harness.ErrUnsupported`.
 - `Interactive.InteractiveCommand` returns a `harness.Launch{Command, Env, SessionID}`. `Env` is for a CLI
   that takes config through the environment; it never crosses the bridge. `Tracker.Prepare` keeps it on the
   pending intent and `Compose` returns it ahead of the hooks env. Continue in terminal has no `Compose`:
@@ -102,9 +100,7 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
   | Entry | Provider |
   |---|---|
   | "+" menu (`StartAdHoc`) | `provider` argument, else the Agent setting |
-  | `LaunchStep`, `StartBranch` (ADE Start) | the step's `agent`, else the Agent setting |
-  | Headless step run, review round | the step's `agent`, else the Agent setting (`agentForStep`) |
-  | Review agent's new conversation | the review step's `agent`, else the Agent setting |
+  | `StartBranch` (ADE Start) | the Agent setting |
   | Take over, resume, restart, Continue in terminal | the stored provider |
 - Workflow step key `agent` (agent, review and manual steps with `session: true`; `""` removes it): a
   registered provider id, validated by the parser from `providers.New().IDs()`. The editor shows it in the
@@ -135,7 +131,6 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
   CLI double) beside `opencode`; real-claude tests (`apps/*/tests/claude`) test the Claude provider; the built-in tool
   vocabulary of scripts and the `--allowedTools` argv use Claude's tool names, which a provider translates
   itself (OpenCode: `permissionDoc`, P449); the `--color-agent` CSS token keeps Claude's colour value.
-- Stage settings (P431): `Provider.StageSettings()` declares per-workflow-stage settings (`harness.StageSetting`: key, kind `int`, min, max, i18n label and hint keys). The step's validated values reach the provider as `HeadlessSpec.Stage` and `InteractiveSpec.Stage` (`harness.StageValues`); only the provider maps them onto its CLI. `providers.StageCatalog()` is static, like `ConfigDirs`, and feeds YAML validation and the editor.
 - Claude declares `auto_compact_window` (100000 to 1000000 tokens, CLI 2.1.316) and maps it to `--autocompact <n>` in `Script` and `InteractiveCommand`, ahead of `--setting-sources`. Per process, so tools the agent runs do not inherit it. An old CLI without the flag fails the launch loudly. Measured with `claude -p --debug-file` (effective window = setting minus 20000): the flag alone gives 280000 for 300000. An exported `CLAUDE_CODE_AUTO_COMPACT_WINDOW=150000` wins over `--autocompact 300000` (130000). Kira does not strip the variable; see Known open items.
 - **TUI extra dirs (P708, CLI 2.1.330).** A TUI `--add-dir` path not trusted in `.claude.json` `projects` (itself or a parent) opens a blocking "Adding a new directory" dialog before any hook; the default answer is "No, exit". `permissions.additionalDirectories` in `--settings` grants the same access with no dialog, also under `--setting-sources project,local`; a dir in both the settings and `--add-dir` still prompts. `claude -p --add-dir` never prompts. So `InteractiveCommand` sets `Launch.AddDirs` and writes no flag; the hook listener puts the dirs into the launch's one settings file (`ComposeInto`, else its per-terminal `settings-<id>.json`). Headless keeps `--add-dir`. With no listener the dirs are not granted (logged), never passed as a flag. Kira never writes trust into the user's `.claude.json`.
 - `ContextFile` (P452): neutral field on `InteractiveSpec` and `HeadlessSpec`, path of the agent context snapshot. Only the provider maps it. Claude: `--append-system-prompt-file '<path>'` in both builders, flag name in one constant (`appendSystemPromptFileFlag`). The flag is hidden from `claude --help` but present in CLI 2.1.316 (named in the `--bare` help, strings in the binary). Rejected: `--append-system-prompt` (text in argv, visible in `ps`, size-limited), a generated `CLAUDE.md` plus `--add-dir` (also loads the dir's other files).
@@ -158,7 +153,7 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
   token reuse, the late id and each missing-role path.
 - Test: `flows/harnessflow` `TestSecondProviderRegistered` registers `internal/flowtest/fakeprovider`
   (id `fake`, models `fast`/`deep`, no hooks, no usage; interactive sessions run the `kira-fake-agent`
-  persona) and drives a smart script, an ADE headless step, an interactive session, resume after
+  persona) and drives a smart script, an interactive session, resume after
   a switch, unknown-id fallback and provider-gone. UI half: `tests/ui/agent-provider.spec.ts`.
 
 ## Hermetic launches (P455)
@@ -194,23 +189,23 @@ easier, or its error clearer.
 - One source per fact. `headless.space.instructions` (MCP Instructions): when to call `state`. `headless.space.suffix`:
   git and worktree rules. `headless.space.files`: file rules, README holds the format. Each `state` action line starts
   with when to call it. `worktree.remove` shows one form, `{worktree}`; `{repo, branch}` stays accepted, undocumented.
-- Git through exec. Prompts tell agents to use exec: its `reconcileAfterGit` updates branches and worktrees at once.
-  Bash git is not denied; Kira picks it up from the debounced repo reconcile (`reconcileSoon`) and the post-run
-  `reconcileTask`. exec's grammar covers the read verbs a step
-  needs (status, diff, log, show, blame, grep, rev-parse, ls-files, ...); `show-ref`, `for-each-ref` and `cat-file`
-  are refused. `gitGate` (undeclared repo) names the exact `repo.declare` call (`agentmcp.DeclareCall`); `gitSite`
-  names `repos[].path` and `repos[].nextWorktree`.
+- Git: Bash, exec, state. Prompts tell agents to run local git in Bash, network git through exec and
+  worktrees and branches through `state` (`worktree.add`, `branch.switch`, `branch.rename`, `branch.base`).
+  Space agents carry Bash denies for the bookkeeping and network verbs (`harness.GitBookkeepingDenies`). A folder that
+  moved under a row shows as a drift flag; only state calls rewrite rows.
+  exec's grammar is `fetch`, `pull --ff-only`, `push`, lease push, `push --delete`, `clone`, `ls-remote`, `remote`.
+  `gitGate` (undeclared repo) names the exact `repo.declare` call (`agentmcp.DeclareCall`); `gitSite` names
+  `repos[].path` and `repos[].worktree`. See `ade.md` "Git: Bash, exec, state".
 - Task files. `links.yaml` is always written (`links: []` when empty); its header and the README name the entry shape
   (`taskfiles.LinkEntryExample`). `parseLinks` (agent path only) takes a missing `kind` as `link`, a missing title as
   URL host plus path (or the ref), a bare URL item as a link. Unknown keys and bad kinds name the valid ones
   (`ReportableKinds`). A restored Kira-owned file says where the text goes (`taskfiles.RestoreText`).
-- Post-compaction reminder, prompt `space.compact.reminder` (vars: task folder, static for the launch). Claude: a
-  `SessionStart` hook with matcher `compact`, command `printf '%s\n' '<text>'`, in the app settings file
-  (`AgentSettings.Reminder`; headless `--settings`, interactive `ComposeInto` keeps user entries with matchers). The
-  hook output lands at the tail of the compacted context. Real test `TestCompactReminder`. OpenCode runs no hook
-  commands: the plugin reads `KIRA_COMPACT_REMINDER` and pushes it into `experimental.session.compacting`'s
-  `output.context`, so the compaction summary carries it. Unverified: no OpenCode binary in the dev sandbox; a version
-  without that hook never calls the handler, so there is no equivalent.
+- Post-compaction reminder, prompt `space.compact.reminder` (vars: task folder, live steps). Answered when the
+  session starts after a compaction: the hook listener asks `Tracker.Answer`, whose compact handler
+  (`TaskBoard.OnCompact`) renders it with `stepsBlock`, and the provider codec hands it back (Claude
+  `additionalContext` of the `SessionStart` hook, lands at the tail of the compacted context; OpenCode: the plugin
+  posts `session.compacting` and pushes the text into `output.context`). Any session of a task with a folder
+  gets it; headless runs have no listener and get none. Real test `TestCompactReminder`.
 
 ## App prompts (P271)
 
@@ -218,9 +213,10 @@ easier, or its error clearer.
   descriptions); dynamic reminders append at the tail only (`SessionStart:compact`, tool results). No per-turn hook
   (`UserPromptSubmit`, `PostToolUse`) carries reminder or state text.
 - internal/llmprompts holds every LLM prompt and LLM-facing instruction both apps send; internal/prompts is the P246 popup router, not this package.
-- registry.go is the only file with prompt text; it has 247 entries, accessed via typed handle Prompt[V] with Text(src, vars), and NoVars for entries without variables.
+- registry.go is the only file with prompt text; it has 254 entries, accessed via typed handle Prompt[V] with Text(src, vars), and NoVars for entries without variables.
 - User-authored text (smart-script bodies, workflow step prompts), tool and server names, tool error strings and result data formatting are kept out of the prompt registry.
 - Prompt kinds are system, message, suffix, instructions, tool, argument (one MCP tool property description, with Parent tool and Field), toolResult, and fragment (included via {{template}}).
+- Each agent-facing rule is stated once, as a `space.rule.*` fragment (git local, bookkeeping, network, rebase base, finish, folder, links); composites include it with `{{template}}` and list it in `RequiredFragments`, so an override that drops it falls back to the default. `TestOneRuleSource` fails when another entry restates a rule phrase.
 - InputSchema[T] sets each tool property's description from its argument entry, a mismatch panics at server build, and jsonschema tags are not used.
 - Prompts use text/template, one set per resolve, with only the funcs inc and join; an entry with NoVars and no fragments is literal and never parsed.
 - After an intended default prompt change, regenerate testdata/golden with go test ./internal/llmprompts -run TestGolden -update and review the diff.
@@ -235,7 +231,7 @@ easier, or its error clearer.
 - Gate, reconcile, import, headless suffixes and ADE messages resolve per call, so an edit applies on the next call.
 - dbmcp and agentmcp rebuild their MCP server when Revision() changes.
 - LlmPromptsService (List, Save, Preview) exists in both apps and emits event kira:llmPrompts:changed with {revision}; Save is all-or-nothing with per-id errors returned as an E_BAD_REQUEST payload.
-- Preview with real vars also renders the ADE run dialog and step inspector, so no TypeScript copy of a prompt exists.
+- Preview with real vars renders prompts in the editor, so no TypeScript copy of a prompt exists.
 - Settings has a Prompts section before Advanced in both apps (packages/workbench/src/llmPrompts/) with list, Monaco editor, diff against default, Preview and per-entry reset; drafts live in Pinia store llmPromptDrafts, and dialog Save saves prompts first, then the settings patch.
 - The guard go run ./internal/llmprompts/cmd/checkprompts (part of bun run lint) fails on a jsonschema tag, on an mcp.Tool/Prompt/PromptArgument Description, mcp.ServerOptions Instructions not from llmprompts.
 - The guard also fails a copy of a registry default (first 48 characters; whole text when 24 to 47) in a non-test .go, .ts or .vue file outside internal/llmprompts and internal/flowtest.

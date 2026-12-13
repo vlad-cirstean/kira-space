@@ -39,16 +39,14 @@ func TestHostOffline(t *testing.T) {
 	t.Cleanup(func() { _ = os.WriteFile(gate, nil, 0o644) })
 	f := newHostFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, "")
 	app := f.app
-	f.start(t, "feat/host-offline")
-	waitRun(t, app, f.taskID, "one", "running")
+	l := f.startAgent(t, "feat/host-offline")
 	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: f.taskID, Body: "Written while connected."}); err != nil {
 		t.Fatal(err)
 	}
-	// "running" is set before the runner spawns the child; a cut before the desktop follows the
-	// run leaves it unheld and failed.
+	// A cut before the desktop follows the agent leaves it unheld.
 	testx.WaitUntil(t, waitFor, func() bool {
 		sum, err := app.W.WorkSvc.Live(ctx, bridge.WorkHostArgs{Host: f.hostID})
-		return err == nil && sum.Runs == 1
+		return err == nil && sum.Agents == 1
 	})
 	sb := f.branch(t)
 	// A push that waited in the host's queue while the desktop was away and then failed.
@@ -83,18 +81,21 @@ func TestHostOffline(t *testing.T) {
 	t.Run("launch and stop refuse at once", func(t *testing.T) {
 		start := time.Now()
 		sum, err := app.W.WorkSvc.Live(ctx, bridge.WorkHostArgs{Host: f.hostID})
-		if err != nil || sum.Runs != 1 {
-			t.Fatalf("live while offline = %+v, %v, want the run the desktop holds", sum, err)
+		if err != nil || sum.Agents != 1 {
+			t.Fatalf("live while offline = %+v, %v, want the agent the desktop holds", sum, err)
 		}
 		wantErr(t, app.W.WorkSvc.StopAll(ctx, bridge.WorkHostArgs{Host: f.hostID}), "host is offline")
 		if d := time.Since(start); d > 5*time.Second {
 			t.Fatalf("an offline host held Live and Stop all for %v", d)
 		}
-		other, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Second", CodeRepoIDs: []string{f.repoID}, WorkflowID: "flow", HostID: f.hostID})
+		other, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Second", CodeRepoIDs: []string{f.repoID}, HostID: f.hostID})
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, err = app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: other.ID, BranchNames: map[string]string{branchOf(t, board(t, app), other.ID, f.repoID).ID: "feat/second"}})
+		br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, board(t, app), other.ID, f.repoID).ID, Name: "feat/second"})
+		if err == nil {
+			_, err = app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: br.ID})
+		}
 		wantErr(t, err, "host is offline")
 	})
 
@@ -117,13 +118,7 @@ func TestHostOffline(t *testing.T) {
 	if err := os.WriteFile(gate, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	done := waitRun(t, app, f.taskID, "one", "done")
-	if done.Outcome == nil || done.Outcome.Source != "agent" {
-		t.Fatalf("run = %+v, want done by the agent after the reconnect", done)
-	}
-	if strings.Contains(done.Note, "offline") {
-		t.Fatalf("run note = %q", done.Note)
-	}
+	waitSession(t, app, l.SessionID, "stopped")
 }
 
 // folderText is every file of a host task folder, joined.
@@ -137,4 +132,29 @@ func folderText(work, taskID string) string {
 		return nil
 	})
 	return b.String()
+}
+
+// A push that waited in the host's queue and failed stays listed, blocked, once the link drops. UI
+// half: tests/ui/host-offline.spec.ts (scenario host-offline).
+func TestHostOps(t *testing.T) {
+	f := newHostFixture(t, nil, "")
+	app := f.app
+	sb := f.branch(t)
+	if err := app.W.Repos.HostGitOps.Put(repos.HostGitOp{
+		HostID: f.hostID, OpID: 1, Op: "push", RepoID: f.repoID, Branch: sb.Name, State: "blocked", Replayed: true,
+		Reason: "push origin " + sb.Name + ": rejected (non-fast-forward)", CreatedMs: 1_700_000_000_000, DoneMs: 1_700_000_001_000,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	mark := app.Events.Mark()
+	app.CutHostLink()
+	app.Events.WaitAfter(t, mark, bridge.ChannelHostsChanged, func(e flowharness.Event) bool {
+		var got []bridge.HostView
+		e.Decode(t, &got)
+		return len(got) == 1 && got[0].State == "offline"
+	}, waitFor)
+	ops, err := app.W.HostsSvc.Ops(bridge.HostIDArgs{ID: f.hostID})
+	if err != nil || len(ops) != 1 || ops[0].State != "blocked" || !ops[0].Replayed {
+		t.Fatalf("Ops = %+v, %v, want the one blocked replayed push", ops, err)
+	}
 }

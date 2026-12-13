@@ -22,7 +22,7 @@ func TestTerminalAgentHooks(t *testing.T) {
 	app := newRealApp(t, repo)
 	const id = "agent-hooks"
 	mark := app.Events.Mark()
-	app.openAgent(t, id, repo, "claude --model haiku")
+	app.openAgent(t, id, repo, "claude --model "+claudeModel)
 
 	app.waitAgentEvent(t, mark, id, "SessionStart", 60*time.Second)
 	sessions := app.W.Terminal.AgentSessions().Sessions
@@ -241,31 +241,8 @@ func TestShimInertForPlainClaude(t *testing.T) {
 // reattached agent still reports its hooks: the shim and its settings outlive the temp dir.
 func TestRunnerAgentSurvivesRestart(t *testing.T) {
 	f := newAdeFixtureWith(t, nil, flowharness.WithRunner())
-	f.saveWorkflow(t, "flow", manualStepYAML)
-	task := f.createTask(t, "flow")
-	b, err := f.W.AdeTask.Board(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var row adewire.Branch
-	for _, br := range b.Branches {
-		if br.TaskID == task.ID && br.CodeRepoID == f.repoID {
-			row = br
-		}
-	}
-	br, err := f.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "feat/survive"})
-	if err != nil || br.Worktree == "" {
-		t.Fatalf("SetTaskBranch = %+v, %v", br, err)
-	}
-	launch, err := f.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: br.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	f.seedClaudeJSON(t, f.repo.Dir, launch.Cwd)
-	mark := f.Events.Mark()
-	f.openAgent(t, launch.TerminalID, launch.Cwd, launch.Command)
-	f.waitAgentEvent(t, mark, launch.TerminalID, "SessionStart", 60*time.Second)
-	time.Sleep(2 * time.Second)
+	task := f.createTask(t, "Real survive")
+	launch, mark := f.openOrchestrator(t, task, "feat/survive")
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Reply with the single word pong."}); err != nil {
 		t.Fatalf("Send: %v", err)
 	}

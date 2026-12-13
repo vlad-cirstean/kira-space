@@ -22,9 +22,8 @@ test.describe('paired phone', () => {
     await app();
   });
 
-  test('plan step buttons and the later add row are touch sized', async ({ page }) => {
+  test('the later add row is touch sized', async ({ page }) => {
     await openPlanCard(page);
-    await expectTouch(page, ['plan-step-back', 'plan-step-next']);
     await page.locator(t('tab-later')).click();
     await expectTouch(page, ['later-add', 'later-add-submit']);
   });
@@ -45,22 +44,12 @@ test.describe('paired phone', () => {
     await expect(ctrl).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('Needs badges and Plan chips render the shared pieces', async ({ page }) => {
-    await expect(page.locator(`${t('needs-item')} [data-slot="badge"]`).first()).toBeVisible();
-    await page.locator(t('tab-plan')).click();
+  test('Plan chips render the shared pieces', async ({ page }) => {
     await expect(page.locator(`${t('plan-task')} [data-slot="badge"]`).first()).toBeVisible();
-  });
-
-  test('plan progress renders the shared Progress with a percent label', async ({ page }) => {
-    await page.locator(t('tab-plan')).click();
-    const bar = page.locator(`${t('plan-task')} [data-slot="progress"]`).first();
-    await expect(bar).toBeVisible();
-    await expect(bar.locator('xpath=..')).toContainText('%');
   });
 });
 
 for (const [tab, route, screen] of [
-  ['tab-needs', '**/api/ade/board', 'needs-screen'],
   ['tab-plan', '**/api/ade/board', 'plan-screen'],
   ['tab-later', '**/api/ade/board', 'later-screen'],
 ] as const) {
@@ -79,7 +68,7 @@ for (const [tab, route, screen] of [
       await r.continue();
     });
     await app();
-    if (tab !== 'tab-needs') await page.locator(t(tab)).click();
+    await page.locator(t(tab)).click();
     await expect(page.locator(`${t(screen)} .animate-spin`)).toBeVisible();
     await expect(page.locator(`${t(screen)} p`)).toHaveCount(0);
     release();

@@ -11,25 +11,22 @@
     "branchIds": [],
     "color": 4,
     "createdAt": 0,
-    "entryStepId": "",
+    "done": false,
     "est": "",
     "handoverDrafts": [],
-    "handoverIn": null,
     "hostLink": null,
     "hostUrl": "",
     "id": "<id:1>",
     "jira": null,
     "kind": "task",
     "notes": "",
+    "orchestrator": {
+      "state": "none",
+      "waiting": 0
+    },
     "owner": "",
-    "runs": [],
-    "since": {},
-    "statusBy": "auto",
-    "statusId": "todo",
-    "statusStep": "",
+    "status": "",
     "title": "first",
-    "workflow": null,
-    "workflowId": "",
-    "workflowOutdated": false
+    "waitingOn": ""
   }
 }

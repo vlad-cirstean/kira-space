@@ -28,21 +28,15 @@ const (
 	finishStatusNeed = "needs_input"
 )
 
-// Finish is one finish_step call; Reason, ConflictedFiles, LastGitError and Tried are optional
-// failure detail.
+// Finish is one finish_step call; Reason is optional failure detail.
 type Finish struct {
 	Status, Summary, Reason string // Summary is unset: finish_step takes no summary
-	ConflictedFiles         []string
-	LastGitError, Tried     string
 }
 
 type FinishFunc func(runID string, f Finish)
 
 const (
-	maxFinishText    = 1 << 10
-	maxFinishGitErr  = 4 << 10
-	maxFinishFiles   = 200
-	maxFinishFileLen = 1 << 10
+	maxFinishText = 1 << 10
 )
 
 // Grant is what one registration may do: a run grant reports through finish_step, a Space grant
@@ -53,17 +47,14 @@ type Grant struct {
 	// SessionID is the Kira session record behind the call; "" outside ADE.
 	SessionID string
 	Space     bool
-	// Git, when set, adds the git tool for those worktrees.
-	Git *GitGrant
-	// Results are the step's declared results; finish_step's status is one of their ids or
-	// needs_input; empty means done and failed.
-	Results []ResultSpec
-	// Review, on a run grant, adds the state action review.reply for those comment ids.
-	Review *ReviewGrant
 	// Sandbox, on a run grant, adds the remote.fetch and branch.push actions a sandboxed agent
 	// cannot do.
-	Sandbox      *SandboxGrant
-	Orchestrator bool
+	Sandbox *SandboxGrant
+	// Role is the agent's part: RoleOrchestrator for the task's session with no run, RoleStep for a
+	// run. It keys the orchestrator rows of state.
+	Role string
+	// Spawn adds create_task: a top-level task's orchestrator.
+	Spawn bool
 	// StepID is the stage a task session without a run was opened for.
 	StepID string
 	// Agent is the provider whose CLI the run uses; it writes the grant's MCP config.
@@ -75,32 +66,12 @@ type Grant struct {
 	RunnerPort int
 }
 
-type ResultSpec struct {
-	ID, Description string
-	OK              bool
-}
-
-var implicitResults = []ResultSpec{{ID: finishStatusDone, OK: true}, {ID: finishStatusFail}}
-
-func IsImplicit(results []ResultSpec) bool {
-	return len(results) == 0 || slices.Equal(results, implicitResults)
-}
-
-func resultsOrImplicit(r []ResultSpec) []ResultSpec {
-	if len(r) == 0 {
-		return implicitResults
-	}
-	return r
-}
-
 type registration struct {
 	id         uint64 // unique per registration: one run id may register again before the first releases
 	finished   bool   // a OneShot grant's finish_step was accepted
 	finishing  bool   // a OneShot grant's finish_step is being submitted
 	grant      Grant
 	hash, salt []byte
-	// server carries this run's finish_step schema; nil means the shared server for its flags.
-	server *mcp.Server
 	// ctx ends when the registration is released or the server closes.
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -114,9 +85,7 @@ type Server struct {
 	onFinish     FinishFunc
 	space        SpaceTools
 	orchestrator OrchestratorTools
-	review       ReviewReplier
 	sandbox      SandboxGit
-	git          GitRunner
 	onCall       func(ctx context.Context, c ToolCall) (context.Context, func(isError bool, text string, err error))
 	prompts      llmprompts.Source
 	store        tokenauth.Store
@@ -142,10 +111,7 @@ type Options struct {
 	OnFinish     FinishFunc
 	Space        SpaceTools
 	Orchestrator OrchestratorTools
-	Review       ReviewReplier
 	SandboxGit   SandboxGit
-	// Git runs the git tool's commands; nil refuses git grants.
-	Git GitRunner
 	// OnToolCall records each tools/call: it returns the handler's ctx and the outcome reporter.
 	OnToolCall func(ctx context.Context, c ToolCall) (context.Context, func(isError bool, text string, err error))
 	// Prompts resolves tool and instruction texts; nil means the registry defaults.
@@ -161,72 +127,38 @@ func NewServer(o Options) *Server {
 	if o.Prompts == nil {
 		o.Prompts = llmprompts.Defaults()
 	}
-	return &Server{dir: o.Dir, onFinish: o.OnFinish, space: o.Space, orchestrator: o.Orchestrator, review: o.Review, sandbox: o.SandboxGit, git: o.Git, onCall: o.OnToolCall, prompts: o.Prompts, store: o.Store, provider: o.Provider}
+	return &Server{dir: o.Dir, onFinish: o.OnFinish, space: o.Space, orchestrator: o.Orchestrator, sandbox: o.SandboxGit, onCall: o.OnToolCall, prompts: o.Prompts, store: o.Store, provider: o.Provider}
 }
 
 type finishArgs struct {
-	Status          string   `json:"status"`
-	Reason          string   `json:"reason,omitempty"`
-	ConflictedFiles []string `json:"conflictedFiles,omitempty"`
-	LastGitError    string   `json:"lastGitError,omitempty"`
-	Tried           string   `json:"tried,omitempty"`
+	Status string `json:"status"`
+	Reason string `json:"reason,omitempty"`
 }
 
 // checkFinish bounds the call's text fields; the error names the field.
 func checkFinish(a finishArgs) string {
-	for _, f := range []struct {
-		name string
-		v    string
-		max  int
-	}{{"reason", a.Reason, maxFinishText}, {"tried", a.Tried, maxFinishText}, {"lastGitError", a.LastGitError, maxFinishGitErr}} {
-		if len(f.v) > f.max {
-			return fmt.Sprintf("%s is too long: at most %d bytes", f.name, f.max)
-		}
-	}
-	if len(a.ConflictedFiles) > maxFinishFiles {
-		return fmt.Sprintf("conflictedFiles has too many entries: at most %d", maxFinishFiles)
-	}
-	for _, f := range a.ConflictedFiles {
-		if len(f) > maxFinishFileLen {
-			return fmt.Sprintf("a conflictedFiles entry is too long: at most %d bytes", maxFinishFileLen)
-		}
+	if len(a.Reason) > maxFinishText {
+		return fmt.Sprintf("reason is too long: at most %d bytes", maxFinishText)
 	}
 	return ""
 }
 
-// statusIDs are the values finish_step's status takes for results: their ids, then needs_input.
-func statusIDs(results []ResultSpec) []string {
-	results = resultsOrImplicit(results)
-	ids := make([]string, 0, len(results)+1)
-	for _, r := range results {
-		ids = append(ids, r.ID)
-	}
-	return append(ids, finishStatusNeed)
-}
+// finishStatuses are the values finish_step's status takes.
+var finishStatuses = []string{finishStatusDone, finishStatusFail, finishStatusNeed}
 
-// needsReason reports whether status is needs_input or a not-ok result, which must say why.
-func needsReason(results []ResultSpec, status string) bool {
-	if status == finishStatusNeed {
-		return true
-	}
-	for _, r := range resultsOrImplicit(results) {
-		if r.ID == status {
-			return !r.OK
-		}
-	}
-	return false
-}
+// needsReason reports whether status is failed or needs_input, which must say why.
+func needsReason(status string) bool { return status != finishStatusDone }
 
-func (s *Server) finishSchema(results []ResultSpec) (*jsonschema.Schema, error) {
+func (s *Server) finishSchema() (*jsonschema.Schema, error) {
 	sch := llmprompts.RequireNonEmpty(llmprompts.InputSchema[finishArgs](s.prompts, llmprompts.HeadlessToolFinishStep.ID(), map[string]any{
-		"status": llmprompts.StatusVars{Results: FinishVars(resultsOrImplicit(results)).Results},
+		"status": llmprompts.StatusVars{Results: []llmprompts.ResultVar{{ID: finishStatusDone, OK: true}, {ID: finishStatusFail}}},
 	}), "status")
 	status := sch.Properties["status"]
 	if status == nil {
 		return nil, errors.New("agentmcp: finish_step schema has no status")
 	}
 	status.Enum = nil
-	for _, id := range statusIDs(results) {
+	for _, id := range finishStatuses {
 		status.Enum = append(status.Enum, id)
 	}
 	return sch, nil
@@ -234,30 +166,30 @@ func (s *Server) finishSchema(results []ResultSpec) (*jsonschema.Schema, error) 
 
 // toolSet keys the shared servers; finish is finish_step, for a run with no Space grant.
 type toolSet struct {
-	finish, space, git, review, sandbox, push, orchestrator bool
+	finish, space, sandbox, push, orchestrator, spawn bool
 }
 
-func (ts toolSet) state() bool { return ts.space || ts.review || ts.sandbox }
+func (ts toolSet) state() bool { return ts.space || ts.sandbox }
 
-func (ts toolSet) any() bool { return ts.finish || ts.space || ts.git || ts.state() }
+func (ts toolSet) any() bool { return ts.finish || ts.space || ts.state() }
 
 func (s *Server) toolSetOf(g Grant) toolSet {
 	return toolSet{
-		finish: g.RunID != "" && !g.Space, space: g.Space, git: g.Git != nil,
-		review: g.Review != nil, sandbox: g.Sandbox != nil, push: g.Sandbox != nil && g.Sandbox.Push,
-		orchestrator: g.Space && g.Orchestrator,
+		finish: g.RunID != "" && !g.Space, space: g.Space,
+		sandbox: g.Sandbox != nil, push: g.Sandbox != nil && g.Sandbox.Push,
+		orchestrator: g.Space && g.Role == RoleOrchestrator, spawn: g.Space && g.Spawn,
 	}
 }
 
 // buildMCPServer returns a grant's tool set, so an agent never lists a tool it cannot call.
-func (s *Server) buildMCPServer(ts toolSet, results []ResultSpec) *mcp.Server {
+func (s *Server) buildMCPServer(ts toolSet) *mcp.Server {
 	opts := &mcp.ServerOptions{}
 	if ts.space {
 		opts.Instructions = llmprompts.HeadlessSpaceInstructions.Text(s.prompts, llmprompts.NoVars{})
 	}
 	srv := mcp.NewServer(&mcp.Implementation{Name: ServerName, Title: "Kira Space", Version: "1"}, opts)
 	if ts.finish {
-		schema, err := s.finishSchema(results)
+		schema, err := s.finishSchema()
 		if err != nil {
 			panic(err) // the schema derives from a fixed type: a failure is a programming error
 		}
@@ -270,10 +202,7 @@ func (s *Server) buildMCPServer(ts toolSet, results []ResultSpec) *mcp.Server {
 	if ts.state() {
 		s.addStateTool(srv, ts)
 	}
-	if ts.git {
-		s.addGitTool(srv)
-	}
-	if ts.orchestrator {
+	if ts.spawn {
 		s.addOrchestratorTools(srv)
 	}
 	s.refuseAfterFinish(srv)
@@ -282,6 +211,12 @@ func (s *Server) buildMCPServer(ts toolSet, results []ResultSpec) *mcp.Server {
 }
 
 // stepFinished is the refusal a OneShot grant gets after its accepted finish_step.
+// The agent's part on a task.
+const (
+	RoleOrchestrator = "orchestrator"
+	RoleStep         = "step"
+)
+
 const stepFinished = "step already finished"
 
 const finishBusy = "another finish call of this step is still being processed; do not repeat it, wait for its result"
@@ -423,10 +358,10 @@ func (s *Server) finishRun(ctx context.Context, req *mcp.CallToolRequest, g Gran
 	if req.Extra != nil {
 		info = req.Extra.TokenInfo
 	}
-	if allowed := statusIDs(g.Results); !slices.Contains(allowed, args.Status) {
-		return "", fmt.Sprintf("status must be one of: %s", strings.Join(allowed, ", ")), nil
+	if !slices.Contains(finishStatuses, args.Status) {
+		return "", fmt.Sprintf("status must be one of: %s", strings.Join(finishStatuses, ", ")), nil
 	}
-	if needsReason(g.Results, args.Status) && strings.TrimSpace(args.Reason) == "" {
+	if needsReason(args.Status) && strings.TrimSpace(args.Reason) == "" {
 		return "", fmt.Sprintf("reason is required when status is %q.", args.Status), nil
 	}
 	if msg := checkFinish(args); msg != "" {
@@ -440,44 +375,17 @@ func (s *Server) finishRun(ctx context.Context, req *mcp.CallToolRequest, g Gran
 		// Held through the submit and the record; markFinished then makes the slot permanent.
 		defer release()
 	}
-	var submitted, summary string
-	if g.Space && g.TaskID != "" && s.space != nil {
-		call := SpaceCall{TaskID: g.TaskID, RunID: g.RunID, StepID: g.StepID, SessionID: g.SessionID, Orchestrator: g.Orchestrator}
-		cctx, done := s.callCtx(ctx, req)
-		out, err := s.space.SubmitForFinish(cctx, call, args.Status, isOKStatus(g.Results, args.Status))
-		done()
-		if err != nil {
-			return "", "", err
-		}
-		if out.Refuse != "" {
-			return "", out.Refuse, nil
-		}
-		submitted, summary = out.Reply, out.Summary
-	}
-	if summary == "" && isOKStatus(g.Results, args.Status) {
-		summary = strings.TrimSpace(args.Reason) // no draft (smart script or step, rebase): the reason is the one-line result
+	var summary string
+	if summary == "" && args.Status == finishStatusDone {
+		summary = strings.TrimSpace(args.Reason) // no draft (smart script or step): the reason is the one-line result
 	}
 	if g.OneShot && !s.markFinished(info) {
 		return "", stepFinished, nil
 	}
-	s.onFinish(g.RunID, Finish{
-		Status: args.Status, Reason: args.Reason, Summary: summary, ConflictedFiles: args.ConflictedFiles,
-		LastGitError: args.LastGitError, Tried: args.Tried,
-	})
-	ack = llmprompts.HeadlessFinishStepAck.Text(s.prompts, llmprompts.NoVars{})
-	if submitted != "" {
-		ack = submitted + "\n" + ack
+	if s.onFinish != nil {
+		s.onFinish(g.RunID, Finish{Status: args.Status, Reason: args.Reason, Summary: summary})
 	}
-	return ack, "", nil
-}
-
-func isOKStatus(results []ResultSpec, status string) bool {
-	for _, r := range resultsOrImplicit(results) {
-		if r.ID == status {
-			return r.OK
-		}
-	}
-	return false
+	return llmprompts.HeadlessFinishStepAck.Text(s.prompts, llmprompts.NoVars{}), "", nil
 }
 
 func (s *Server) verify(_ context.Context, token string, _ *http.Request) (*auth.TokenInfo, error) {
@@ -505,9 +413,6 @@ func (s *Server) startLocked() error {
 			if !ok {
 				return nil
 			}
-			if reg.server != nil {
-				return reg.server
-			}
 			return s.sharedServer(s.toolSetOf(reg.grant))
 		},
 		Verify: s.verify,
@@ -531,7 +436,7 @@ func (s *Server) sharedServer(key toolSet) *mcp.Server {
 	}
 	srv := s.shared[key]
 	if srv == nil && key.any() {
-		srv = s.buildMCPServer(key, nil)
+		srv = s.buildMCPServer(key)
 		s.shared[key] = srv
 	}
 	return srv
@@ -551,24 +456,8 @@ func (s *Server) checkGrant(g Grant) (Grant, error) {
 	if g.RunnerPort != 0 && (s.store == nil || persistKey(g) == "") {
 		return g, errors.New("agentmcp: a runner grant needs a grant store and a session or run")
 	}
-	if g.Orchestrator && (!g.Space || s.orchestrator == nil) {
-		return g, errors.New("agentmcp: orchestrator grant needs a space grant and orchestrator tools")
-	}
-	if g.Git != nil {
-		if s.git == nil {
-			return g, errors.New("agentmcp: git grant needs a git runner")
-		}
-		wts := make([]string, len(g.Git.Worktrees))
-		for i, w := range g.Git.Worktrees {
-			wts[i] = filepath.Clean(w)
-		}
-		g.Git = &GitGrant{Worktrees: wts, Push: g.Git.Push}
-	}
-	if g.Review != nil {
-		if g.RunID == "" || s.review == nil {
-			return g, errors.New("agentmcp: review grant needs a run and a review replier")
-		}
-		g.Review = &ReviewGrant{CommentIDs: slices.Clone(g.Review.CommentIDs)}
+	if g.Spawn && (!g.Space || s.orchestrator == nil) {
+		return g, errors.New("agentmcp: spawn grant needs a space grant and orchestrator tools")
 	}
 	if g.Sandbox != nil {
 		if g.RunID == "" || s.sandbox == nil {
@@ -590,7 +479,6 @@ func (s *Server) Register(g Grant) (configPath string, release func(), err error
 	if err != nil {
 		return "", nil, err
 	}
-	perRun := s.perRunServer(g)
 	plain, hash, salt, err := tokenauth.Mint()
 	if err != nil {
 		return "", nil, err
@@ -607,7 +495,7 @@ func (s *Server) Register(g Grant) (configPath string, release func(), err error
 	if g.RunnerPort > 0 {
 		url = runnerURL(g.RunnerPort)
 	}
-	id := s.addLocked(registration{grant: g, hash: hash, salt: salt, server: perRun})
+	id := s.addLocked(registration{grant: g, hash: hash, salt: salt})
 	s.mu.Unlock()
 	if g.RunnerPort > 0 {
 		if err := s.persist(g, hash, salt, false); err != nil {

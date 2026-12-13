@@ -142,13 +142,9 @@ func TestDbAuditTrail(t *testing.T) {
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "audit", flowYAML("audit", "  - id: work\n    name: Work\n    kind: manual\n    session: true\n    db_mcp: true\n"))
-	task := createTask(t, app, "Audit me", "audit", rec.ID)
+	task := createTask(t, app, "Audit me", rec.ID)
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
-	launch, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
+	launch := app.LaunchAgentOn(t, task.ID, rec.ID, "feat/audit")
 	cfgRaw, err := os.ReadFile(mcpConfigPath(t, launch.Command))
 	if err != nil {
 		t.Fatal(err)
@@ -239,8 +235,8 @@ func TestDbAuditTrail(t *testing.T) {
 				t.Fatalf("entry %d approval %d = %s, want %s", i, j, en.Approvals[j].Outcome, o)
 			}
 		}
-		if en.DurationMs == nil || en.StepName != "Work" || en.SessionID != launch.SessionID || en.ConnectionName == "" && en.Tool != "list" {
-			t.Fatalf("entry %d = %+v, want duration, step name Work, the launch session", i, en)
+		if en.DurationMs == nil || en.SessionID != launch.SessionID || en.ConnectionName == "" && en.Tool != "list" {
+			t.Fatalf("entry %d = %+v, want duration, the launch session", i, en)
 		}
 	}
 	if x := got.Entries[0].Approvals[0]; x.Subject != approvals.KindDbExemption || x.Reason != "exemption" || len(x.ExemptionLimits) != 1 || x.ExemptionLimits[0].Name != dbmcp.LimitExpensiveQuery {

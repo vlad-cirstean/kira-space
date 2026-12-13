@@ -55,7 +55,7 @@ func refresh(t *testing.T, app *flowharness.App) {
 
 func TestTrackedUpdates(t *testing.T) {
 	forge := fakehost.New()
-	f := newRunFixtureWith(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", "")+manualStep,
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}},
 		flowharness.WithGitHost(forge), flowharness.WithoutGh(), flowharness.WithTrackerGrace(time.Second))
 	app := f.app
 	gitOut(t, f.repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
@@ -80,8 +80,7 @@ func TestTrackedUpdates(t *testing.T) {
 		}
 	}
 	put(func(*model.GitHostChangeRequest) {})
-	f.start(t, itBranch)
-	waitRun(t, app, f.taskID, "one", "done")
+	f.run(t, itBranch)
 
 	// First observation sets seen = current: nothing is an update yet.
 	refresh(t, app)

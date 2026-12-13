@@ -17,21 +17,6 @@ async function menuIds(page: Page): Promise<string[]> {
     .evaluateAll((els) => els.map((e) => (e.getAttribute('data-testid') ?? '').slice(10)));
 }
 
-test('right-click moves the task to another step', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch);
-  await page.locator(card('T_alerts')).click({ button: 'right', position: { x: 60, y: 30 } });
-  await expect(page.locator(t('ade-panel'))).toBeVisible();
-  await page.locator(item('ade-task-step')).click();
-  await expect(page.locator(item('ade-task-step-spec'))).toBeVisible();
-  await page.locator(item('ade-task-step-review')).click();
-  await page.locator(t('ade-stage-move')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskSetTaskStep)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskSetTaskStep)[0]?.args).toMatchObject({
-    taskId: 'T_alerts',
-    stepId: 'review',
-  });
-});
-
 test('Mark as not merging, Copy task id and Archive call their backends', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch);
   await page.evaluate(() => {

@@ -8,8 +8,8 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/terminal"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -17,6 +17,7 @@ import (
 type adeFixture struct {
 	*realApp
 	repo   *flowharness.Repo
+	bare   *flowharness.Bare
 	repoID string
 }
 
@@ -36,7 +37,7 @@ func newAdeFixtureWith(t *testing.T, files map[string]string, opts ...flowharnes
 	if err != nil {
 		t.Fatalf("ImportRepo: %v", err)
 	}
-	return &adeFixture{realApp: app, repo: clone, repoID: rec.ID}
+	return &adeFixture{realApp: app, repo: clone, bare: bare, repoID: rec.ID}
 }
 
 func mergeFiles(a, b map[string]string) map[string]string {
@@ -46,256 +47,46 @@ func mergeFiles(a, b map[string]string) map[string]string {
 	return a
 }
 
-func (f *adeFixture) saveWorkflow(t *testing.T, id, steps string) {
-	t.Helper()
-	entry, err := f.W.AdeTask.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: id + ".yaml", Yaml: "id: " + id + "\nname: Flow\nsteps:\n" + steps})
-	if err != nil || entry.Error != nil {
-		t.Fatalf("SaveWorkflowYaml: %v %+v", err, entry.Error)
-	}
-}
+// allowShell lets a TUI session run shell commands unasked; the tests have no one to answer a
+// permission prompt.
+var allowShell = map[string]string{".claude/settings.json": `{"permissions":{"allow":["Bash"]}}` + "\n"}
 
-func (f *adeFixture) createTask(t *testing.T, workflow string) adewire.Task {
+// allowTrial lets the trial's sessions run shell, edit files and call both Kira MCP servers
+// unasked; a dialog that still shows is a finding (a tool shape the list missed).
+var allowTrial = map[string]string{".claude/settings.json": `{"permissions":{"allow":["Bash","Read","Write","Edit","mcp__kira-space__*","` + dbmcp.SessionAllowTool + `"]}}` + "\n"}
+
+// createTask makes a task on the fixture's repo.
+func (f *adeFixture) createTask(t *testing.T, title string) adewire.Task {
 	t.Helper()
-	task, err := f.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Real claude", CodeRepoIDs: []string{f.repoID}, WorkflowID: workflow})
+	task, err := f.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: title, CodeRepoIDs: []string{f.repoID}})
 	if err != nil {
 		t.Fatalf("CreateTask: %v", err)
 	}
 	return task
 }
 
-const (
-	agentStepYAML = "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 2m\n" +
-		"    prompt: This step has no work. Call state with action step.finish and args status done.\n"
-	manualStepYAML = "  - id: work\n    name: Work\n    kind: manual\n    status: in-progress\n    session: true\n"
-)
-
-func (f *adeFixture) startRun(t *testing.T, task adewire.Task, branch string) adewire.Run {
+// branchRow is the task's branch row in the fixture's repo.
+func (f *adeFixture) branchRow(t *testing.T, taskID string) adewire.Branch {
 	t.Helper()
 	b, err := f.W.AdeTask.Board(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var branchID string
 	for _, br := range b.Branches {
-		if br.TaskID == task.ID && br.CodeRepoID == f.repoID {
-			branchID = br.ID
+		if br.TaskID == taskID && br.CodeRepoID == f.repoID {
+			return br
 		}
 	}
-	if _, err := f.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{branchID: branch}}); err != nil {
-		t.Fatalf("StartRun: %v", err)
-	}
-	var run adewire.Run
-	testx.WaitUntil(t, testTimeout, func() bool {
-		b, err := f.W.AdeTask.Board(ctx)
-		if err != nil {
-			return false
-		}
-		for _, tk := range b.Tasks {
-			if tk.ID != task.ID {
-				continue
-			}
-			for _, r := range tk.Runs {
-				if r.StepID == "one" && r.State != "running" && r.State != "queued" {
-					run = r
-					return true
-				}
-			}
-		}
-		return false
-	})
-	return run
+	t.Fatalf("task %s has no branch in the repo", taskID)
+	return adewire.Branch{}
 }
 
-func (f *adeFixture) runLog(t *testing.T, runID string) string {
+// openOrchestrator names the task's branch, starts its ad hoc TUI session (the task's
+// orchestrator), opens its terminal and waits for SessionStart. It returns the launch and the
+// event mark taken before the terminal opened.
+func (f *adeFixture) openOrchestrator(t *testing.T, task adewire.Task, branch string) (adewire.Launch, int) {
 	t.Helper()
-	var sb strings.Builder
-	after := 0
-	for {
-		page, err := f.W.AdeTask.ReadLog(ctx, adewire.ReadLogArgs{Kind: "run", ID: runID, AfterSeq: after})
-		if err != nil {
-			t.Fatalf("ReadLog: %v", err)
-		}
-		if len(page.Chunks) == 0 {
-			return sb.String()
-		}
-		for _, c := range page.Chunks {
-			sb.WriteString(c.Text)
-			sb.WriteByte('\n')
-		}
-		after = page.NextSeq
-	}
-}
-
-// allowShell lets a TUI session run shell commands unasked; the tests have no one to answer a
-// permission prompt.
-var allowShell = map[string]string{".claude/settings.json": `{"permissions":{"allow":["Bash"]}}` + "\n"}
-
-var poison = map[string]string{".claude/settings.json": `{"permissions":{"deny":["mcp__kira-space__state"]}}` + "\n"}
-
-// The second case poisons project settings: it passes only if --setting-sources user keeps them
-// out.
-func TestAdeHeadlessRun(t *testing.T) {
-	cases := []struct {
-		name, sources string
-		files         map[string]string
-		wantDone      bool
-	}{
-		{"default sources", "", nil, true},
-		{"default sources load project settings", "", poison, false},
-		{"user sources ignore project settings", "user", poison, true},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			f := newAdeFixture(t, c.files)
-			if c.sources != "" {
-				if _, err := f.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{Ade: &model.AdePatch{HeadlessSettingSources: &c.sources}}}); err != nil {
-					t.Fatal(err)
-				}
-			}
-			f.saveWorkflow(t, "flow", agentStepYAML+manualStepYAML)
-			run := f.startRun(t, f.createTask(t, "flow"), "feat/real-claude")
-			log := f.runLog(t, run.ID)
-			if !c.wantDone {
-				if run.State == "done" {
-					t.Fatalf("run done despite the project setting denying the state tool; log:\n%s", tail(log, 1500))
-				}
-				return
-			}
-			if run.State != "done" {
-				t.Fatalf("run = %+v, want done; log:\n%s", run, tail(log, 1500))
-			}
-			if !strings.Contains(log, "mcp__kira-space__state") {
-				t.Fatalf("run log lacks the state tool call:\n%s", tail(log, 1500))
-			}
-			f.requireCostUnder(t)
-		})
-	}
-}
-
-// TestAdeStepResults runs a step with its own results: the real claude must pick one from the state
-// schema.
-func TestAdeStepResults(t *testing.T) {
-	f := newAdeFixture(t, nil)
-	step := "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 2m\n" +
-		"    prompt: This step has no work. Call state with action step.finish and args status pass.\n" +
-		"    results:\n" +
-		"      - id: pass\n        ok: true\n        description: The step has nothing left to do.\n" +
-		"      - id: retry_later\n        ok: false\n        description: Something is missing.\n"
-	f.saveWorkflow(t, "flow", step+manualStepYAML)
-	run := f.startRun(t, f.createTask(t, "flow"), "feat/real-claude")
-	log := f.runLog(t, run.ID)
-	if run.State != "done" || run.Outcome == nil || run.Outcome.Result != "pass" || run.Outcome.Route != "next" {
-		t.Fatalf("run = %+v, want done with result pass routed next; log:\n%s", run, tail(log, 1500))
-	}
-	f.requireCostUnder(t)
-}
-
-// TestAdeManualSession opens a manual step's TUI session in real claude and drives it with Send.
-func TestAdeManualSession(t *testing.T) {
-	f := newAdeFixture(t, allowShell)
-	f.saveWorkflow(t, "flow", manualStepYAML)
-	task := f.createTask(t, "flow")
-	launch, err := f.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	f.seedClaudeJSON(t, f.repo.Dir, launch.Cwd)
-	mark := f.Events.Mark()
-	if _, err := f.W.Terminal.Open(terminal.OpenArgs{
-		TerminalID: launch.TerminalID, WindowKey: window, Cwd: launch.Cwd, Cols: 120, Rows: 40,
-		Command: launch.Command, LaunchKind: terminal.LaunchKindAgent,
-	}); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = f.W.Terminal.Close(terminal.CloseArgs{TerminalID: launch.TerminalID}) })
-
-	session := func() adewire.Session {
-		res, err := f.W.AdeTask.Sessions(ctx)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, s := range res.Sessions {
-			if s.ID == launch.SessionID {
-				return s
-			}
-		}
-		t.Fatalf("no session %s in %+v", launch.SessionID, res.Sessions)
-		return adewire.Session{}
-	}
-	start := f.waitAgentEvent(t, mark, launch.TerminalID, "SessionStart", 60*time.Second)
-	rec := session()
-	if rec.AgentSessionID == "" || rec.AgentSessionID != start.SessionID {
-		t.Fatalf("recorded claude session %q, SessionStart session %q, want equal", rec.AgentSessionID, start.SessionID)
-	}
-
-	stops := func() int {
-		n := 0
-		for _, e := range f.agentEvents(t, mark, launch.TerminalID) {
-			if e.Event == "Stop" {
-				n++
-			}
-		}
-		return n
-	}
-	waitStops := func(want int) {
-		t.Helper()
-		testx.WaitUntil(t, 90*time.Second, func() bool { return stops() >= want })
-	}
-	time.Sleep(2 * time.Second)
-	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Reply with the single word one."}); err != nil {
-		t.Fatalf("Send: %v", err)
-	}
-	waitStops(1)
-	testx.WaitUntil(t, 10*time.Second, func() bool { return session().LastActiveAt > rec.LastActiveAt })
-
-	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Reply with the single word two."}); err != nil {
-		t.Fatalf("second Send: %v", err)
-	}
-	waitStops(2)
-
-	folder, err := f.W.AdeTask.DetailsFolder(ctx, adewire.DiskChangesArgs{TaskID: task.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{
-		SessionID: launch.SessionID,
-		Message:   "Write the text `manual ok` to " + filepath.Join(folder.Path, "handovers", "draft-work.md") + ", then reply done.",
-	}); err != nil {
-		t.Fatalf("third Send: %v", err)
-	}
-	waitStops(3)
-	var res adewire.HandoversResult
-	ok := false
-	testx.WaitUntil(t, 15*time.Second, func() bool {
-		var err error
-		if res, err = f.W.AdeTask.Handovers(ctx, adewire.TaskArgs{TaskID: task.ID}); err != nil {
-			t.Fatalf("Handovers: %v", err)
-		}
-		for _, h := range res.Handovers {
-			ok = ok || h.State == "draft" && strings.Contains(h.Body, "manual ok")
-		}
-		return ok
-	})
-	f.requireCostUnder(t)
-}
-
-// TestAdeAdHocSession opens an agent session with no first message; the first prompt arrives
-// through Send.
-func TestAdeAdHocSession(t *testing.T) {
-	f := newAdeFixture(t, nil)
-	f.saveWorkflow(t, "flow", manualStepYAML)
-	task := f.createTask(t, "flow")
-	b, err := f.W.AdeTask.Board(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var row adewire.Branch
-	for _, br := range b.Branches {
-		if br.TaskID == task.ID && br.CodeRepoID == f.repoID {
-			row = br
-		}
-	}
-	br, err := f.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "feat/ad-hoc"})
+	br, err := f.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: f.branchRow(t, task.ID).ID, Name: branch})
 	if err != nil || br.Worktree == "" {
 		t.Fatalf("SetTaskBranch = %+v, %v", br, err)
 	}
@@ -303,6 +94,12 @@ func TestAdeAdHocSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return f.openLaunch(t, launch)
+}
+
+// openLaunch opens a launch's terminal as a window would and waits for SessionStart.
+func (f *adeFixture) openLaunch(t *testing.T, launch adewire.Launch) (adewire.Launch, int) {
+	t.Helper()
 	f.seedClaudeJSON(t, f.repo.Dir, launch.Cwd)
 	mark := f.Events.Mark()
 	if _, err := f.W.Terminal.Open(terminal.OpenArgs{
@@ -312,27 +109,87 @@ func TestAdeAdHocSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = f.W.Terminal.Close(terminal.CloseArgs{TerminalID: launch.TerminalID}) })
-
 	f.waitAgentEvent(t, mark, launch.TerminalID, "SessionStart", 60*time.Second)
+	time.Sleep(2 * time.Second)
+	return launch, mark
+}
+
+// waitTurns waits until the session has ended n turns since mark.
+func (f *adeFixture) waitTurns(t *testing.T, mark int, terminalID string, n int) {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Minute)
+	for {
+		stops := 0
+		for _, e := range f.agentEvents(t, mark, terminalID) {
+			if e.Event == "Stop" {
+				stops++
+			}
+		}
+		if stops >= n {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%d of %d turns ended in 3m; hook events %+v\nscreen:\n%s", stops, n, f.agentEvents(t, mark, terminalID), f.screenTail(t, mark, terminalID, 2500))
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+}
+
+func (f *adeFixture) timelineOf(t *testing.T, taskID string) adewire.TaskTimeline {
+	t.Helper()
+	tl, err := f.W.AdeTask.Timeline(ctx, adewire.TaskArgs{TaskID: taskID})
+	if err != nil {
+		t.Fatalf("Timeline: %v", err)
+	}
+	return tl
+}
+
+// session is the recorded session with that id.
+func (f *adeFixture) session(t *testing.T, id string) adewire.Session {
+	t.Helper()
+	res, err := f.W.AdeTask.Sessions(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range res.Sessions {
+		if s.ID == id {
+			return s
+		}
+	}
+	t.Fatalf("no session %s in %+v", id, res.Sessions)
+	return adewire.Session{}
+}
+
+// TestAdeSession drives an ad hoc session in real claude with Send: the recorded session id
+// matches SessionStart, each reply ends a turn, and a draft written to the task folder shows in
+// the handovers.
+func TestAdeSession(t *testing.T) {
+	f := newAdeFixture(t, allowShell)
+	task := f.createTask(t, "Real session")
+	launch, mark := f.openOrchestrator(t, task, "feat/ad-hoc")
+	start := f.waitAgentEvent(t, mark, launch.TerminalID, "SessionStart", time.Second)
+	rec := f.session(t, launch.SessionID)
+	if rec.AgentSessionID == "" || rec.AgentSessionID != start.SessionID {
+		t.Fatalf("recorded claude session %q, SessionStart session %q, want equal", rec.AgentSessionID, start.SessionID)
+	}
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Reply with the single word one."}); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	f.waitTurns(t, mark, launch.TerminalID, 1)
+	testx.WaitUntil(t, 10*time.Second, func() bool { return f.session(t, launch.SessionID).LastActiveAt > rec.LastActiveAt })
+
 	folder, err := f.W.AdeTask.DetailsFolder(ctx, adewire.DiskChangesArgs{TaskID: task.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(2 * time.Second)
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{
 		SessionID: launch.SessionID,
-		Message:   "With the Write tool, write `links:\n  - {kind: doc, title: adhoc ok, ref: adhoc.md}\n` to " + filepath.Join(folder.Path, "links.yaml") + ", then reply done.",
+		Message: "With the Write tool, write `links:\n  - {kind: doc, title: adhoc ok, ref: adhoc.md}\n` to " + filepath.Join(folder.Path, "links.yaml") +
+			", then write the text `session ok` to " + filepath.Join(folder.Path, "handovers", "draft-step.md") + ", then reply done.",
 	}); err != nil {
-		t.Fatalf("Send: %v", err)
+		t.Fatalf("second Send: %v", err)
 	}
-	testx.WaitUntil(t, 90*time.Second, func() bool {
-		for _, e := range f.agentEvents(t, mark, launch.TerminalID) {
-			if e.Event == "Stop" {
-				return true
-			}
-		}
-		return false
-	})
+	f.waitTurns(t, mark, launch.TerminalID, 2)
 	testx.WaitUntil(t, 15*time.Second, func() bool {
 		res, err := f.W.AdeTask.Artifacts(ctx, adewire.TaskArgs{TaskID: task.ID})
 		if err != nil {
@@ -345,124 +202,17 @@ func TestAdeAdHocSession(t *testing.T) {
 		}
 		return false
 	})
-	f.requireCostUnder(t)
-}
-
-// TestAdeRebaseRun rebases a pushed task branch in a background run; git is the judge.
-func TestAdeRebaseRun(t *testing.T) {
-	cases := []struct {
-		name         string
-		mainFile     string
-		mainBody     string
-		branchBody   string
-		mayConflict  bool
-		wantVerified bool
-	}{
-		{"clean", "m.txt", "m\n", "", false, true},
-		{"one-line conflict", "clash.txt", "main\n", "branch\n", true, false},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			f := newAdeFixture(t, nil)
-			f.saveWorkflow(t, "flow", agentStepYAML)
-			f.repo.Git("checkout", "-q", "-b", "feat/a", "main")
-			files := map[string]string{"a.txt": "a\n"}
-			if c.branchBody != "" {
-				files[c.mainFile] = c.branchBody
-			}
-			f.repo.Commit("work a", files)
-			f.repo.Git("push", "-q", "origin", "feat/a")
-			f.repo.Checkout("main")
-			added, err := f.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: f.repoID, Name: "feat/a"})
-			if err != nil {
-				t.Fatalf("AddExistingBranch: %v", err)
-			}
-			f.repo.Commit("main moves", map[string]string{c.mainFile: c.mainBody})
-			f.repo.Git("push", "-q", "origin", "main")
-
-			branch := func() adewire.Branch {
-				b, err := f.W.AdeTask.Board(ctx)
-				if err != nil {
-					t.Fatal(err)
-				}
-				for _, br := range b.Branches {
-					if br.TaskID == added.Task.ID {
-						return br
-					}
-				}
-				t.Fatal("task branch missing")
-				return adewire.Branch{}
-			}
-			br := branch()
-			start, err := f.W.AdeTask.Rebase(ctx, adewire.RebaseArgs{BranchID: br.ID})
-			if err != nil {
-				t.Fatalf("Rebase: %v", err)
-			}
-			var run adewire.Run
-			testx.WaitUntil(t, 4*time.Minute, func() bool {
-				b, err := f.W.AdeTask.Board(ctx)
-				if err != nil {
-					return false
-				}
-				for _, tk := range b.Tasks {
-					for _, r := range tk.Runs {
-						if r.ID == start.RunID {
-							run = r
-							return r.State != "pending" && r.State != "running"
-						}
-					}
-				}
-				return false
-			})
-			o := run.Outcome
-			if o == nil {
-				t.Fatalf("run %+v has no outcome; log:\n%s", run, tail(f.runLog(t, run.ID), 1500))
-			}
-			t.Logf("state=%s status=%s source=%s reason=%q rebase=%+v report=%+v", run.State, o.Status, o.Source, o.Reason, o.Rebase, o.Report)
-			switch {
-			case run.State == "done":
-				if o.Rebase == nil || !o.Rebase.Verified {
-					t.Fatalf("done without a verified rebase: %+v", o.Rebase)
-				}
-			case c.wantVerified:
-				t.Fatalf("clean rebase ended %s: %q; log:\n%s", run.State, o.Reason, tail(f.runLog(t, run.ID), 1500))
-			case c.mayConflict:
-				reported := (o.Report != nil && len(o.Report.ConflictedFiles) > 0) || (o.Rebase != nil && len(o.Rebase.ConflictedFiles) > 0)
-				if !reported && !strings.HasPrefix(o.Reason, "no report") {
-					t.Fatalf("conflict ended %s with neither conflicted files nor a no-report reason: %q", run.State, o.Reason)
-				}
-			}
-			f.requireCostUnder(t)
-		})
-	}
-}
-
-// TestAdeDetailsOnSave runs a step filing a link and a draft: Kira applies both on save, no tool
-// call.
-func TestAdeDetailsOnSave(t *testing.T) {
-	f := newAdeFixture(t, nil)
-	step := "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 3m\n" +
-		"    prompt: Add one link to links.yaml in the task folder, with kind doc, title Notes and ref notes.md. " +
-		"Write your handover to the draft file, then call state with action step.finish and args status pass.\n"
-	f.saveWorkflow(t, "flow", step+manualStepYAML)
-	task := f.createTask(t, "flow")
-	run := f.startRun(t, task, "feat/real-claude")
-	log := f.runLog(t, run.ID)
-	if run.State != "done" {
-		t.Fatalf("run = %+v, want done; log:\n%s", run, tail(log, 1500))
-	}
-	if !strings.Contains(log, "mcp__kira-space__state") {
-		t.Fatalf("run log lacks a state call:\n%s", tail(log, 1500))
-	}
-	res, err := f.W.AdeTask.Artifacts(ctx, adewire.TaskArgs{TaskID: task.ID})
-	if err != nil {
-		t.Fatalf("Artifacts: %v", err)
-	}
-	for _, a := range res.Artifacts {
-		if a.Kind == "doc" && a.Ref == "notes.md" && a.Source == "agent" {
-			f.requireCostUnder(t)
-			return
+	testx.WaitUntil(t, 15*time.Second, func() bool {
+		res, err := f.W.AdeTask.Handovers(ctx, adewire.TaskArgs{TaskID: task.ID})
+		if err != nil {
+			t.Fatalf("Handovers: %v", err)
 		}
-	}
-	t.Fatalf("no agent doc artifact notes.md in %+v; log:\n%s", res.Artifacts, tail(log, 1500))
+		for _, h := range res.Handovers {
+			if h.State == "draft" && strings.Contains(h.Body, "session ok") {
+				return true
+			}
+		}
+		return false
+	})
+	f.requireCostUnder(t)
 }

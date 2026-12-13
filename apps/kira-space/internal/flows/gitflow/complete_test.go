@@ -91,7 +91,7 @@ func TestCredentialPrompt(t *testing.T) {
 	seed := r.app.NewRepo("seed")
 	seed.Commit("seed", map[string]string{"f.txt": "seed\n"})
 	r.app.NewBare("repo").PushFrom(seed)
-	url, _ := smartHTTP(t, r.app.Work, "alice", "s3cret")
+	url, _ := flowharness.SmartHTTP(t, r.app.Work, "alice", "s3cret")
 
 	x := r.app.NewRepo("x")
 	x.Commit("local", map[string]string{"x.txt": "x\n"})

@@ -5,7 +5,6 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -28,23 +27,17 @@ var (
 	ErrTaskNotFound = errors.New("repos: task not found")
 	// ErrTaskNotArchived marks an archived-only call on a live task.
 	ErrTaskNotArchived = errors.New("repos: task is not archived")
-	// ErrStatusUnknown marks a status id missing from the status set.
-	ErrStatusUnknown = errors.New("repos: unknown task status")
 	// ErrShelfTarget marks a Shelve beforeID that is not on the target shelf.
 	ErrShelfTarget = errors.New("repos: before task is not on that shelf")
 	// ErrPlanChanged marks a SetPlan built on a plan order that has since changed.
 	ErrPlanChanged  = errors.New("repos: plan order changed")
 	ErrBranchOnTask = errors.New("repos: branch is already on a task")
 	ErrDraftInRepo  = errors.New("repos: task already has a branch slot waiting for a name in that repo")
-	ErrReviewKind   = errors.New("repos: a task only moves between task and parked or orchestrator, and a review task only becomes a task")
-	// ErrOrchestratorKind marks a refused orchestrator kind change: depth stays 1, and one with
-	// children never parks or becomes a task.
-	ErrOrchestratorKind = errors.New("repos: that task cannot change to or from orchestrator")
-	ErrTaskUnnamed      = errors.New("a task needs a title or a Jira key")
-	ErrBranchMissing    = errors.New("repos: branch not found")
-	ErrRunNotFound      = errors.New("repos: run not found")
-	// ErrBranchHasRuns marks a branch row DeleteFreshBranch refuses because runs reference it.
-	ErrBranchHasRuns = errors.New("repos: the branch has runs")
+	ErrReviewKind   = errors.New("repos: a task only moves between task and parked, and a review task only becomes a task")
+	// ErrChildParent: the parent is not a live top-level work task (depth stays 1).
+	ErrChildParent   = errors.New("repos: a child task needs a live top-level task as its parent")
+	ErrTaskUnnamed   = errors.New("a task needs a title or a Jira key")
+	ErrBranchMissing = errors.New("repos: branch not found")
 	// ErrBranchNameTaken marks a created-branch name already used by a live branch of the repo.
 	ErrBranchNameTaken = errors.New("repos: a live branch in that repo already has that name")
 )
@@ -88,10 +81,9 @@ func EstOverCap(est string) bool {
 var (
 	adeTaskColumns = []string{
 		kiraschema.AdeTasks.ID, kiraschema.AdeTasks.Kind, kiraschema.AdeTasks.Title, kiraschema.AdeTasks.Owner,
-		kiraschema.AdeTasks.JiraKey, kiraschema.AdeTasks.JiraURL, kiraschema.AdeTasks.HostURL, kiraschema.AdeTasks.WorkflowID,
-		kiraschema.AdeTasks.EntryStepID, kiraschema.AdeTasks.SinceJSON, kiraschema.AdeTasks.WorkflowJSON,
-		kiraschema.AdeTasks.WorkflowHash, kiraschema.AdeTasks.Est, kiraschema.AdeTasks.Color, kiraschema.AdeTasks.CreatedAt,
-		kiraschema.AdeTasks.ArchivedAt, kiraschema.AdeTasks.StatusID, kiraschema.AdeTasks.StatusBy, kiraschema.AdeTasks.StatusStep,
+		kiraschema.AdeTasks.JiraKey, kiraschema.AdeTasks.JiraURL, kiraschema.AdeTasks.HostURL,
+		kiraschema.AdeTasks.Est, kiraschema.AdeTasks.Color, kiraschema.AdeTasks.CreatedAt,
+		kiraschema.AdeTasks.ArchivedAt, kiraschema.AdeTasks.DoneAt,
 		kiraschema.AdeTasks.ParentID, kiraschema.AdeTasks.HostID,
 	}
 	adeTaskBranchInsertColumns = []string{
@@ -106,21 +98,10 @@ var (
 		kiraschema.AdeTaskBranches.CrNumber, kiraschema.AdeTaskBranches.CrTitle, kiraschema.AdeTaskBranches.CrState,
 		kiraschema.AdeTaskBranches.CrURL, kiraschema.AdeTaskBranches.ReviewComments, kiraschema.AdeTaskBranches.WorktreeDir,
 		kiraschema.AdeTaskBranches.Adopted, kiraschema.AdeTaskBranches.RecountCommits)
-	adeRunColumns = []string{
-		kiraschema.AdeRuns.ID, kiraschema.AdeRuns.TaskID, kiraschema.AdeRuns.StepID, kiraschema.AdeRuns.BranchID,
-		kiraschema.AdeRuns.Attempt, kiraschema.AdeRuns.State, kiraschema.AdeRuns.Loops, kiraschema.AdeRuns.Note,
-		kiraschema.AdeRuns.Summary, kiraschema.AdeRuns.SessionID, kiraschema.AdeRuns.ExitCode, kiraschema.AdeRuns.StartedAt,
-		kiraschema.AdeRuns.FinishedAt, kiraschema.AdeRuns.OutcomeJSON, kiraschema.AdeRuns.Purpose, kiraschema.AdeRuns.SpecJSON,
-		kiraschema.AdeRuns.LaunchNote, kiraschema.AdeRuns.LaunchResumeID, kiraschema.AdeRuns.LaunchPrompt, kiraschema.AdeRuns.LaunchExtra,
-	}
 )
 
 func (r *AdeTaskRepo) selectTask() *sqlbuilder.SelectBuilder {
 	return r.Dialect.Select(adeTaskColumns...).From(kiraschema.AdeTasks.Table)
-}
-
-func (r *AdeTaskRepo) selectRuns() *sqlbuilder.SelectBuilder {
-	return r.Dialect.Select(adeRunColumns...).From(kiraschema.AdeRuns.Table)
 }
 
 // AdeTaskRepo reads and writes the v2 task store.
@@ -149,17 +130,16 @@ func nullIntPtr(n sql.NullInt64) *int {
 
 func scanAdeTask(row rowScanner) (model.AdeTask, error) {
 	var t model.AdeTask
-	var since, workflow, parent, host sql.NullString
-	var archived sql.NullInt64
-	if err := row.Scan(&t.ID, &t.Kind, &t.Title, &t.Owner, &t.JiraKey, &t.JiraURL, &t.HostURL, &t.WorkflowID,
-		&t.EntryStepID, &since, &workflow, &t.WorkflowHash, &t.Est, &t.Color, &t.CreatedAt, &archived, &t.StatusID, &t.StatusBy, &t.StatusStep,
+	var parent, host sql.NullString
+	var archived, done sql.NullInt64
+	if err := row.Scan(&t.ID, &t.Kind, &t.Title, &t.Owner, &t.JiraKey, &t.JiraURL, &t.HostURL,
+		&t.Est, &t.Color, &t.CreatedAt, &archived, &done,
 		&parent, &host); err != nil {
 		return model.AdeTask{}, err
 	}
 	t.ParentID, t.HostID = parent.String, host.String
-	t.SinceJSON = since.String
-	t.WorkflowJSON = workflow.String
 	t.ArchivedAt = nullInt64Ptr(archived)
+	t.DoneAt = nullInt64Ptr(done)
 	return t, nil
 }
 
@@ -313,31 +293,17 @@ func insertTask(tx *sql.Tx, d sqlb.Dialect, t model.AdeTask, branches []model.Ad
 	}
 	t.Color = pickColorSlot(live)
 
-	var since, parent, host any
-	if t.SinceJSON != "" {
-		since = t.SinceJSON
-	}
+	var parent, host any
 	if t.ParentID != "" {
 		parent = t.ParentID
 	}
 	if t.HostID != "" {
 		host = t.HostID
 	}
-	if t.StatusID == "" {
-		id, err := statusForNew(tx, d, t.Kind == model.AdeTaskKindReview)
-		if err != nil {
-			return model.AdeTask{}, err
-		}
-		t.StatusID = id
-	}
-	if t.StatusBy == "" {
-		t.StatusBy = model.AdeStatusByAuto
-	}
 	c := kiraschema.AdeTasks
-	ib := d.InsertInto(c.Table).Cols(c.ID, c.Kind, c.Title, c.Owner, c.JiraKey, c.JiraURL, c.HostURL, c.WorkflowID, c.EntryStepID,
-		c.SinceJSON, c.Est, c.Color, c.CreatedAt, c.StatusID, c.StatusBy, c.StatusStep, c.ParentID, c.HostID).
-		Values(t.ID, t.Kind, t.Title, t.Owner, t.JiraKey, t.JiraURL, t.HostURL, t.WorkflowID, t.EntryStepID, since, t.Est,
-			t.Color, t.CreatedAt, t.StatusID, t.StatusBy, t.StatusStep, parent, host)
+	ib := d.InsertInto(c.Table).Cols(c.ID, c.Kind, c.Title, c.Owner, c.JiraKey, c.JiraURL, c.HostURL, c.Est, c.Color, c.CreatedAt, c.ParentID, c.HostID).
+		Values(t.ID, t.Kind, t.Title, t.Owner, t.JiraKey, t.JiraURL, t.HostURL, t.Est,
+			t.Color, t.CreatedAt, parent, host)
 	if _, err := sqlb.Exec(tx, ib); err != nil {
 		return model.AdeTask{}, fmt.Errorf("repos: insert ade task %s: %w", t.ID, err)
 	}
@@ -475,10 +441,10 @@ func (r *AdeTaskRepo) CreateTask(t model.AdeTask, branches []model.AdeTaskBranch
 	return out, nil
 }
 
-// Parent must be a live top-level orchestrator, checked in this transaction: depth stays 1.
+// Parent must be a live top-level work task, checked in this transaction: depth stays 1.
 func (r *AdeTaskRepo) CreateChildTask(t model.AdeTask, branches []model.AdeTaskBranch, day *string, brief model.AdeHandover) (model.AdeTask, error) {
-	if t.ParentID == "" || !model.IsWorkKind(t.Kind) || t.Kind == model.AdeTaskKindOrchestrator {
-		return model.AdeTask{}, ErrOrchestratorKind
+	if t.ParentID == "" || !model.IsWorkKind(t.Kind) {
+		return model.AdeTask{}, ErrChildParent
 	}
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -497,8 +463,8 @@ func (r *AdeTaskRepo) CreateChildTask(t model.AdeTask, branches []model.AdeTaskB
 	case err != nil:
 		return model.AdeTask{}, fmt.Errorf("repos: read parent ade task %s: %w", t.ParentID, err)
 	}
-	if kind != model.AdeTaskKindOrchestrator || grand.Valid || archived.Valid {
-		return model.AdeTask{}, ErrOrchestratorKind
+	if !model.IsWorkKind(kind) || grand.Valid || archived.Valid {
+		return model.AdeTask{}, ErrChildParent
 	}
 	out, err := insertTask(tx, r.Dialect, t, branches, day, false, nil, &brief)
 	if err != nil {
@@ -545,23 +511,10 @@ func (r *AdeTaskRepo) UpdateTask(id string, p model.AdeTaskPatch) (model.AdeTask
 		return model.AdeTask{}, fmt.Errorf("repos: select ade task %s: %w", id, err)
 	}
 	prevKind := cur.Kind
-	if err := checkStatusExists(tx, r.Dialect, p.StatusID); err != nil {
-		return model.AdeTask{}, err
-	}
 	if p.Kind != nil && *p.Kind != cur.Kind {
-		if err := moveTaskKind(tx, r.Dialect, &cur, *p.Kind); err != nil {
+		if err := moveTaskKind(&cur, *p.Kind); err != nil {
 			return model.AdeTask{}, err
 		}
-	}
-	if prevKind == model.AdeTaskKindReview && cur.Kind == model.AdeTaskKindTask {
-		id, err := statusForNew(tx, r.Dialect, false)
-		if err != nil {
-			return model.AdeTask{}, err
-		}
-		cur.StatusID, cur.StatusBy, cur.StatusStep = id, model.AdeStatusByAuto, ""
-	}
-	if p.StatusID != nil {
-		cur.StatusID, cur.StatusBy = *p.StatusID, model.AdeStatusByUser
 	}
 	if err := patchLeaves(&cur, p); err != nil {
 		return model.AdeTask{}, err
@@ -578,8 +531,7 @@ func (r *AdeTaskRepo) UpdateTask(id string, p model.AdeTaskPatch) (model.AdeTask
 	c := kiraschema.AdeTasks
 	ub := r.Dialect.Update(c.Table)
 	ub.Set(ub.Assign(c.Kind, cur.Kind), ub.Assign(c.Owner, cur.Owner), ub.Assign(c.Title, cur.Title), ub.Assign(c.JiraKey, cur.JiraKey),
-		ub.Assign(c.JiraURL, cur.JiraURL), ub.Assign(c.HostURL, cur.HostURL), ub.Assign(c.Est, cur.Est), ub.Assign(c.Color, cur.Color),
-		ub.Assign(c.StatusID, cur.StatusID), ub.Assign(c.StatusBy, cur.StatusBy), ub.Assign(c.StatusStep, cur.StatusStep)).
+		ub.Assign(c.JiraURL, cur.JiraURL), ub.Assign(c.HostURL, cur.HostURL), ub.Assign(c.Est, cur.Est), ub.Assign(c.Color, cur.Color)).
 		Where(ub.Equal(c.ID, id))
 	if _, err := sqlb.Exec(tx, ub); err != nil {
 		return model.AdeTask{}, fmt.Errorf("repos: update ade task %s: %w", id, err)
@@ -588,22 +540,6 @@ func (r *AdeTaskRepo) UpdateTask(id string, p model.AdeTaskPatch) (model.AdeTask
 		return model.AdeTask{}, fmt.Errorf("repos: commit update ade task %s: %w", id, err)
 	}
 	return cur, nil
-}
-
-// checkStatusExists refuses a status id outside the set; nil passes.
-func checkStatusExists(tx *sql.Tx, d sqlb.Dialect, statusID *string) error {
-	if statusID == nil {
-		return nil
-	}
-	s := kiraschema.AdeTaskStatuses
-	n, err := adeCount(tx, d, s.Table, func(sb *sqlbuilder.SelectBuilder) []string { return []string{sb.Equal(s.ID, *statusID)} })
-	if err != nil {
-		return fmt.Errorf("repos: check ade task status %s: %w", *statusID, err)
-	}
-	if n == 0 {
-		return ErrStatusUnknown
-	}
-	return nil
 }
 
 // patchLeaves applies the plain text leaves of p to cur.
@@ -632,33 +568,14 @@ func patchLeaves(cur *model.AdeTask, p model.AdeTaskPatch) error {
 	return nil
 }
 
-// An orchestrator never parks or takes a parent (depth stays 1), and becomes a task only without
-// children, archived included.
-func moveTaskKind(tx *sql.Tx, d sqlb.Dialect, cur *model.AdeTask, to string) error {
-	switch {
-	case cur.Kind == model.AdeTaskKindOrchestrator && to == model.AdeTaskKindTask:
-		tk := kiraschema.AdeTasks
-		n, err := adeCount(tx, d, tk.Table, func(sb *sqlbuilder.SelectBuilder) []string { return []string{sb.Equal(tk.ParentID, cur.ID)} })
-		if err != nil {
-			return fmt.Errorf("repos: count children of %s: %w", cur.ID, err)
-		}
-		if n > 0 {
-			return ErrOrchestratorKind
-		}
-	case to == model.AdeTaskKindOrchestrator:
-		if cur.Kind != model.AdeTaskKindTask || cur.ParentID != "" {
-			return ErrOrchestratorKind
-		}
-	case cur.Kind == model.AdeTaskKindOrchestrator:
-		return ErrOrchestratorKind
-	default:
-		toTask := to == model.AdeTaskKindTask
-		if (cur.Kind == model.AdeTaskKindReview && !toTask) || (!toTask && to != model.AdeTaskKindParked) {
-			return ErrReviewKind
-		}
-		if cur.Kind == model.AdeTaskKindReview {
-			cur.Owner = ""
-		}
+// A review task only becomes a task; a task moves between task and parked.
+func moveTaskKind(cur *model.AdeTask, to string) error {
+	toTask := to == model.AdeTaskKindTask
+	if (cur.Kind == model.AdeTaskKindReview && !toTask) || (!toTask && to != model.AdeTaskKindParked) {
+		return ErrReviewKind
+	}
+	if cur.Kind == model.AdeTaskKindReview {
+		cur.Owner = ""
 	}
 	cur.Kind = to
 	return nil
@@ -741,13 +658,7 @@ func (r *AdeTaskRepo) DetachBranch(id string, replacement *model.AdeTaskBranch, 
 	if err != nil {
 		return fmt.Errorf("repos: load ade branch %s: %w", id, err)
 	}
-	runs, err := adeCount(tx, r.Dialect, kiraschema.AdeRuns.Table, func(sb *sqlbuilder.SelectBuilder) []string {
-		return []string{sb.Equal(kiraschema.AdeRuns.BranchID, id)}
-	})
-	if err != nil {
-		return fmt.Errorf("repos: count ade runs of branch %s: %w", id, err)
-	}
-	if old.Name == "" && runs == 0 {
+	if old.Name == "" {
 		del := r.Dialect.DeleteFrom(bc.Table)
 		del.Where(del.Equal(bc.ID, id))
 		_, err = sqlb.Exec(tx, del)
@@ -1218,85 +1129,6 @@ func rowsOf(res sql.Result) int64 {
 	return n
 }
 
-// RunsByLiveTask returns the runs of live (unarchived) tasks grouped by task id, oldest first.
-func (r *AdeTaskRepo) RunsByLiveTask() (map[string][]model.AdeRun, error) {
-	return r.queryRunsByTask(func(sb *sqlbuilder.SelectBuilder) []string {
-		return []string{sb.In(kiraschema.AdeRuns.TaskID, adeLiveTaskIDs(r.Dialect))}
-	})
-}
-
-// RunsOfTask returns one task's runs, oldest first.
-func (r *AdeTaskRepo) RunsOfTask(taskID string) ([]model.AdeRun, error) {
-	by, err := r.queryRunsByTask(func(sb *sqlbuilder.SelectBuilder) []string {
-		return []string{sb.Equal(kiraschema.AdeRuns.TaskID, taskID)}
-	})
-	return by[taskID], err
-}
-
-// LatestStepRun returns the highest-attempt run of a step on a branch, review rounds excluded.
-func (r *AdeTaskRepo) LatestStepRun(taskID, stepID, branchID string) (model.AdeRun, bool, error) {
-	c := kiraschema.AdeRuns
-	sb := r.selectRuns()
-	sb.Where(sb.Equal(c.TaskID, taskID), sb.Equal(c.StepID, stepID), sb.Equal(c.BranchID, branchID),
-		"COALESCE("+c.Purpose+", '') = ''").OrderBy(c.Attempt + " DESC").Limit(1)
-	run, err := scanAdeRun(sqlb.QueryRow(r.DB, sb))
-	if errors.Is(err, sql.ErrNoRows) {
-		return model.AdeRun{}, false, nil
-	}
-	if err != nil {
-		return model.AdeRun{}, false, fmt.Errorf("repos: latest ade step run: %w", err)
-	}
-	return run, true, nil
-}
-
-// RecentRunsOfTask returns up to limit runs, newest first, without review rounds.
-func (r *AdeTaskRepo) RecentRunsOfTask(taskID string, limit int) ([]model.AdeRun, error) {
-	c := kiraschema.AdeRuns
-	sb := r.selectRuns()
-	sb.Where(sb.Equal(c.TaskID, taskID), "COALESCE("+c.Purpose+", '') <> "+sb.Var(model.AdeRunPurposeReview)).
-		OrderBy("COALESCE("+c.StartedAt+", 0) DESC", c.ID+" DESC").Limit(limit)
-	rows, err := sqlb.Query(r.DB, sb)
-	if err != nil {
-		return nil, fmt.Errorf("repos: query recent ade runs: %w", err)
-	}
-	defer rows.Close()
-	var out []model.AdeRun
-	for rows.Next() {
-		run, err := scanAdeRun(rows)
-		if err != nil {
-			return nil, fmt.Errorf("repos: scan ade run: %w", err)
-		}
-		out = append(out, run)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("repos: ade runs rows: %w", err)
-	}
-	return out, nil
-}
-
-func (r *AdeTaskRepo) queryRunsByTask(where func(sb *sqlbuilder.SelectBuilder) []string) (map[string][]model.AdeRun, error) {
-	c := kiraschema.AdeRuns
-	sb := r.selectRuns()
-	sb.Where(where(sb)...).OrderBy("COALESCE("+c.StartedAt+", 0)", c.ID)
-	rows, err := sqlb.Query(r.DB, sb)
-	if err != nil {
-		return nil, fmt.Errorf("repos: query ade runs: %w", err)
-	}
-	defer rows.Close()
-	out := make(map[string][]model.AdeRun)
-	for rows.Next() {
-		run, err := scanAdeRun(rows)
-		if err != nil {
-			return nil, fmt.Errorf("repos: scan ade run: %w", err)
-		}
-		out[run.TaskID] = append(out[run.TaskID], run)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("repos: ade runs rows: %w", err)
-	}
-	return out, nil
-}
-
 // SetupByBranch returns every worktree-setup row keyed by branch id.
 func (r *AdeTaskRepo) SetupByBranch() (map[string]model.AdeWorktreeSetup, error) {
 	rows, err := sqlb.Query(r.DB, r.selectSetup())
@@ -1366,24 +1198,14 @@ func (r *AdeTaskRepo) SetBranchNameShared(id, name string, adopted bool) error {
 	return nil
 }
 
-// DeleteFreshBranch hard-deletes a live row without runs (undo of a failed add); ErrBranchHasRuns
-// otherwise.
+// DeleteFreshBranch hard-deletes a live row (undo of a failed add).
 func (r *AdeTaskRepo) DeleteFreshBranch(id string) error {
 	tx, err := r.DB.Begin()
 	if err != nil {
 		return fmt.Errorf("repos: begin delete fresh ade branch %s: %w", id, err)
 	}
 	defer tx.Rollback() //nolint:errcheck
-	bc, rc := kiraschema.AdeTaskBranches, kiraschema.AdeRuns
-	runs, err := adeCount(tx, r.Dialect, rc.Table, func(sb *sqlbuilder.SelectBuilder) []string {
-		return []string{sb.Equal(rc.BranchID, id)}
-	})
-	if err != nil {
-		return fmt.Errorf("repos: count runs of ade branch %s: %w", id, err)
-	}
-	if runs > 0 {
-		return ErrBranchHasRuns
-	}
+	bc := kiraschema.AdeTaskBranches
 	db := r.Dialect.DeleteFrom(bc.Table)
 	db.Where(db.Equal(bc.ID, id), db.IsNull(bc.ArchivedAt))
 	res, err := sqlb.Exec(tx, db)
@@ -1535,347 +1357,60 @@ func (r *AdeTaskRepo) ReplaceWorktreeDir(branchID, old, next string) error {
 	return nil
 }
 
-// SetEntryStep sets the last entered step ("done" at end); non-nil since replaces the watermark,
-// handoff applies atomically.
-func (r *AdeTaskRepo) SetEntryStep(taskID, stepID string, since map[string]int, handoff *model.AdeHandoff) error {
-	tx, err := r.DB.Begin()
-	if err != nil {
-		return fmt.Errorf("repos: begin set ade task entry step %s: %w", taskID, err)
-	}
-	defer tx.Rollback() //nolint:errcheck
-	var res sql.Result
+// setDoneTx sets or clears done_at and reports that it changed.
+func setDoneTx(tx *sql.Tx, d sqlb.Dialect, taskID string, done bool, now int64) (bool, error) {
 	tk := kiraschema.AdeTasks
-	ub := r.Dialect.Update(tk.Table)
-	ub.Set(ub.Assign(tk.EntryStepID, stepID)).Where(ub.Equal(tk.ID, taskID))
-	if since != nil {
-		var js []byte
-		if js, err = json.Marshal(since); err != nil {
-			return fmt.Errorf("repos: encode ade task since %s: %w", taskID, err)
+	var cur sql.NullInt64
+	q := d.Select(tk.DoneAt).From(tk.Table)
+	q.Where(q.Equal(tk.ID, taskID))
+	if err := sqlb.QueryRow(tx, q).Scan(&cur); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, ErrTaskNotFound
 		}
-		ub.SetMore(ub.Assign(tk.SinceJSON, string(js)))
+		return false, fmt.Errorf("repos: read ade task done %s: %w", taskID, err)
 	}
-	res, err = sqlb.Exec(tx, ub)
-	if err != nil {
-		return fmt.Errorf("repos: set ade task entry step %s: %w", taskID, err)
+	if cur.Valid == done {
+		return false, nil
 	}
-	if err := sqlitex.RequireOneRow(res, "ade task "+taskID); err != nil {
-		return err
+	var at any
+	if done {
+		at = now
 	}
-	var body, fromName string
-	now := kiratime.NowMs()
-	if handoff != nil {
-		if body, _, err = applyHandoff(tx, r.Dialect, taskID, *handoff); err != nil {
-			return err
-		}
-		fromName, now = handoff.FromStepName, handoff.Now
+	ub := d.Update(tk.Table)
+	ub.Set(ub.Assign(tk.DoneAt, at)).Where(ub.Equal(tk.ID, taskID))
+	if _, err := sqlb.Exec(tx, ub); err != nil {
+		return false, fmt.Errorf("repos: set ade task done %s: %w", taskID, err)
 	}
-	if stepID == entryDone {
-		// The run that ended the last automatic step already mirrored this finish.
-		mirrored := false
-		if handoff == nil {
-			if mirrored, err = finishMirrored(tx, r.Dialect, taskID); err != nil {
-				return err
-			}
-		}
-		if !mirrored {
-			if err := mirrorFinish(tx, r.Dialect, taskID, fromName, body, now); err != nil {
-				return err
-			}
-		}
-	}
-	return tx.Commit()
+	return true, nil
 }
 
-// RunsAndLogs counts the task's runs and run logs: what ResetWorkflow would delete.
-func (r *AdeTaskRepo) RunsAndLogs(taskID string) (runs, logs int, err error) {
-	rt, lt := kiraschema.AdeRuns, kiraschema.AdeLogs
-	runs, err = adeCount(r.DB, r.Dialect, rt.Table, func(sb *sqlbuilder.SelectBuilder) []string {
-		return []string{sb.Equal(rt.TaskID, taskID)}
-	})
-	if err != nil {
-		return 0, 0, fmt.Errorf("repos: count ade runs %s: %w", taskID, err)
-	}
-	logs, err = adeCount(r.DB, r.Dialect, lt.Table, func(sb *sqlbuilder.SelectBuilder) []string {
-		ids := r.Dialect.Select(rt.ID).From(rt.Table)
-		ids.Where(ids.Equal(rt.TaskID, taskID))
-		return []string{sb.Equal(lt.Kind, "run"), sb.In(lt.ID, ids)}
-	})
-	if err != nil {
-		return 0, 0, fmt.Errorf("repos: count ade run logs %s: %w", taskID, err)
-	}
-	return runs, logs, nil
-}
-
-// ResetWorkflow switches the workflow and restarts it: deletes the task's runs and logs, sets the
-// entry step, one transaction.
-func (r *AdeTaskRepo) ResetWorkflow(taskID, workflowID, entryStepID string) error {
+// SetDone marks the task done or open again and reports that the flag changed. A child going from
+// open to done mirrors that into its parent's chain.
+func (r *AdeTaskRepo) SetDone(taskID string, done bool) (bool, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {
-		return fmt.Errorf("repos: begin reset ade task workflow %s: %w", taskID, err)
+		return false, fmt.Errorf("repos: begin set ade task done %s: %w", taskID, err)
 	}
 	defer tx.Rollback() //nolint:errcheck
-	runs, chunks, logs, tk := kiraschema.AdeRuns, kiraschema.AdeLogChunks, kiraschema.AdeLogs, kiraschema.AdeTasks
-	runIDs := func() *sqlbuilder.SelectBuilder {
-		sb := r.Dialect.Select(runs.ID).From(runs.Table)
-		sb.Where(sb.Equal(runs.TaskID, taskID))
-		return sb
-	}
-	delChunks := r.Dialect.DeleteFrom(chunks.Table)
-	delChunks.Where(delChunks.Equal(chunks.Kind, "run"), delChunks.In(chunks.ID, runIDs()))
-	if _, err := sqlb.Exec(tx, delChunks); err != nil {
-		return fmt.Errorf("repos: delete ade run log chunks %s: %w", taskID, err)
-	}
-	delLogs := r.Dialect.DeleteFrom(logs.Table)
-	delLogs.Where(delLogs.Equal(logs.Kind, "run"), delLogs.In(logs.ID, runIDs()))
-	if _, err := sqlb.Exec(tx, delLogs); err != nil {
-		return fmt.Errorf("repos: delete ade run logs %s: %w", taskID, err)
-	}
-	delRuns := r.Dialect.DeleteFrom(runs.Table)
-	delRuns.Where(delRuns.Equal(runs.TaskID, taskID))
-	if _, err := sqlb.Exec(tx, delRuns); err != nil {
-		return fmt.Errorf("repos: delete ade runs %s: %w", taskID, err)
-	}
-	reset := r.Dialect.Update(tk.Table)
-	reset.Set(reset.Assign(tk.WorkflowID, workflowID), reset.Assign(tk.EntryStepID, entryStepID), reset.Assign(tk.SinceJSON, nil),
-		reset.Assign(tk.WorkflowJSON, nil), reset.Assign(tk.WorkflowHash, "")).Where(reset.Equal(tk.ID, taskID))
-	res, err := sqlb.Exec(tx, reset)
+	now := kiratime.NowMs()
+	changed, err := setDoneTx(tx, r.Dialect, taskID, done, now)
 	if err != nil {
-		return fmt.Errorf("repos: reset ade task workflow %s: %w", taskID, err)
+		return false, err
 	}
-	if err := sqlitex.RequireOneRow(res, "ade task "+taskID); err != nil {
-		return err
+	if changed && done {
+		if err := mirrorFinish(tx, r.Dialect, taskID, "", "", now); err != nil {
+			return false, err
+		}
 	}
 	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("repos: commit reset ade task workflow %s: %w", taskID, err)
+		return false, fmt.Errorf("repos: commit set ade task done %s: %w", taskID, err)
 	}
-	return nil
-}
-
-// SetAutoStatus stores the status the engine applied for step key `step` (status_by = auto).
-func (r *AdeTaskRepo) SetAutoStatus(taskID, statusID, step string) error {
-	tk := kiraschema.AdeTasks
-	ub := r.Dialect.Update(tk.Table)
-	ub.Set(ub.Assign(tk.StatusID, statusID), ub.Assign(tk.StatusBy, model.AdeStatusByAuto), ub.Assign(tk.StatusStep, step)).
-		Where(ub.Equal(tk.ID, taskID))
-	res, err := sqlb.Exec(r.DB, ub)
-	if err != nil {
-		return fmt.Errorf("repos: set ade task status %s: %w", taskID, err)
-	}
-	return sqlitex.RequireOneRow(res, "ade task "+taskID)
-}
-
-// HasRunning reports whether any run of the task is running.
-func (r *AdeTaskRepo) HasRunning(taskID string) (bool, error) {
-	c := kiraschema.AdeRuns
-	n, err := adeCount(r.DB, r.Dialect, c.Table, func(sb *sqlbuilder.SelectBuilder) []string {
-		return []string{sb.Equal(c.TaskID, taskID), sb.Equal(c.State, model.AdeRunRunning)}
-	})
-	if err != nil {
-		return false, fmt.Errorf("repos: count running ade runs %s: %w", taskID, err)
-	}
-	return n > 0, nil
-}
-
-// SetWorkflowSnapshot stores the workflow a task began with; the first snapshot wins.
-func (r *AdeTaskRepo) SetWorkflowSnapshot(taskID, workflowJSON, hash string) error {
-	tk := kiraschema.AdeTasks
-	ub := r.Dialect.Update(tk.Table)
-	ub.Set(ub.Assign(tk.WorkflowJSON, workflowJSON), ub.Assign(tk.WorkflowHash, hash)).Where(ub.Equal(tk.ID, taskID), ub.IsNull(tk.WorkflowJSON))
-	if _, err := sqlb.Exec(r.DB, ub); err != nil {
-		return fmt.Errorf("repos: set ade task workflow snapshot %s: %w", taskID, err)
-	}
-	return nil
+	return changed, nil
 }
 
 func (r *AdeTaskRepo) selectSetup() *sqlbuilder.SelectBuilder {
 	c := kiraschema.AdeWorktreeSetup
 	return r.Dialect.Select(c.BranchID, c.State, c.StartedAt, c.FinishedAt, c.ExitCode, c.Note).From(c.Table)
-}
-
-func (r *AdeTaskRepo) selectReviews() *sqlbuilder.SelectBuilder {
-	c := kiraschema.AdeReviews
-	return r.Dialect.Select(c.RunID, c.Route, c.TargetRunID, c.DedicatedClaudeID, c.Rounds).From(c.Table)
-}
-
-func scanAdeRun(row rowScanner) (model.AdeRun, error) {
-	var run model.AdeRun
-	var exit, started, finished sql.NullInt64
-	var outcome string
-	if err := row.Scan(&run.ID, &run.TaskID, &run.StepID, &run.BranchID, &run.Attempt, &run.State,
-		&run.Loops, &run.Note, &run.Summary, &run.SessionID, &exit, &started, &finished, &outcome, &run.Purpose, &run.SpecJSON,
-		&run.Launch.Note, &run.Launch.ResumeID, &run.Launch.Prompt, &run.Launch.Extra); err != nil {
-		return model.AdeRun{}, err
-	}
-	if outcome != "" {
-		var o model.AdeRunOutcome
-		if err := json.Unmarshal([]byte(outcome), &o); err != nil {
-			return model.AdeRun{}, fmt.Errorf("repos: decode ade run %s outcome: %w", run.ID, err)
-		}
-		run.Outcome = &o
-	}
-	run.ExitCode = nullIntPtr(exit)
-	run.StartedAt, run.FinishedAt = nullInt64Ptr(started), nullInt64Ptr(finished)
-	return run, nil
-}
-
-func encodeOutcome(o *model.AdeRunOutcome) (string, error) {
-	if o == nil {
-		return "", nil
-	}
-	b, err := json.Marshal(o)
-	if err != nil {
-		return "", fmt.Errorf("repos: encode run outcome: %w", err)
-	}
-	return string(b), nil
-}
-
-// InsertRun writes a new run attempt.
-func (r *AdeTaskRepo) InsertRun(run model.AdeRun) error {
-	if run.ID == "" || run.TaskID == "" || run.Attempt < 1 {
-		return fmt.Errorf("repos: insert ade run: id, taskId and attempt >= 1 are required")
-	}
-	outcome, err := encodeOutcome(run.Outcome)
-	if err != nil {
-		return err
-	}
-	ib := r.Dialect.InsertInto(kiraschema.AdeRuns.Table).Cols(adeRunColumns...).
-		Values(run.ID, run.TaskID, run.StepID, run.BranchID, run.Attempt, run.State,
-			run.Loops, run.Note, run.Summary, run.SessionID, run.ExitCode, run.StartedAt, run.FinishedAt, outcome, run.Purpose, run.SpecJSON,
-			run.Launch.Note, run.Launch.ResumeID, run.Launch.Prompt, run.Launch.Extra)
-	if _, err := sqlb.Exec(r.DB, ib); err != nil {
-		return fmt.Errorf("repos: insert ade run %s: %w", run.ID, err)
-	}
-	return nil
-}
-
-// UpdateRun applies the non-nil leaves of p and returns the stored run.
-func (r *AdeTaskRepo) UpdateRun(id string, p model.AdeRunPatch) (model.AdeRun, error) {
-	tx, err := r.DB.Begin()
-	if err != nil {
-		return model.AdeRun{}, fmt.Errorf("repos: begin update ade run: %w", err)
-	}
-	defer tx.Rollback() //nolint:errcheck
-	curQ := r.selectRuns()
-	curQ.Where(curQ.Equal(kiraschema.AdeRuns.ID, id))
-	cur, err := scanAdeRun(sqlb.QueryRow(tx, curQ))
-	if errors.Is(err, sql.ErrNoRows) {
-		return model.AdeRun{}, ErrRunNotFound
-	}
-	if err != nil {
-		return model.AdeRun{}, fmt.Errorf("repos: select ade run %s: %w", id, err)
-	}
-	if p.State != nil {
-		cur.State = *p.State
-	}
-	if p.Note != nil {
-		cur.Note = *p.Note
-	}
-	if p.Summary != nil {
-		cur.Summary = *p.Summary
-	}
-	if p.SessionID != nil {
-		cur.SessionID = *p.SessionID
-	}
-	if p.ExitCode != nil {
-		cur.ExitCode = p.ExitCode
-	}
-	if p.StartedAt != nil {
-		cur.StartedAt = p.StartedAt
-	}
-	if p.FinishedAt != nil {
-		cur.FinishedAt = p.FinishedAt
-	}
-	if p.Outcome != nil {
-		cur.Outcome = p.Outcome
-	}
-	if p.Launch != nil {
-		cur.Launch = *p.Launch
-	}
-	if p.SpecJSON != nil {
-		cur.SpecJSON = *p.SpecJSON
-	}
-	outcome, err := encodeOutcome(cur.Outcome)
-	if err != nil {
-		return model.AdeRun{}, err
-	}
-	c := kiraschema.AdeRuns
-	ub := r.Dialect.Update(c.Table)
-	ub.Set(ub.Assign(c.State, cur.State), ub.Assign(c.Note, cur.Note), ub.Assign(c.Summary, cur.Summary),
-		ub.Assign(c.SessionID, cur.SessionID), ub.Assign(c.ExitCode, cur.ExitCode), ub.Assign(c.StartedAt, cur.StartedAt),
-		ub.Assign(c.FinishedAt, cur.FinishedAt), ub.Assign(c.OutcomeJSON, outcome), ub.Assign(c.LaunchNote, cur.Launch.Note),
-		ub.Assign(c.LaunchResumeID, cur.Launch.ResumeID), ub.Assign(c.LaunchPrompt, cur.Launch.Prompt),
-		ub.Assign(c.LaunchExtra, cur.Launch.Extra), ub.Assign(c.SpecJSON, cur.SpecJSON)).Where(ub.Equal(c.ID, id))
-	if _, err := sqlb.Exec(tx, ub); err != nil {
-		return model.AdeRun{}, fmt.Errorf("repos: update ade run %s: %w", id, err)
-	}
-	if err := tx.Commit(); err != nil {
-		return model.AdeRun{}, fmt.Errorf("repos: commit update ade run %s: %w", id, err)
-	}
-	return cur, nil
-}
-
-// GetRun returns one run; ErrRunNotFound if absent.
-func (r *AdeTaskRepo) GetRun(id string) (model.AdeRun, error) {
-	sb := r.selectRuns()
-	sb.Where(sb.Equal(kiraschema.AdeRuns.ID, id))
-	run, err := scanAdeRun(sqlb.QueryRow(r.DB, sb))
-	if errors.Is(err, sql.ErrNoRows) {
-		return model.AdeRun{}, ErrRunNotFound
-	}
-	if err != nil {
-		return model.AdeRun{}, fmt.Errorf("repos: get ade run %s: %w", id, err)
-	}
-	return run, nil
-}
-
-// LatestRuns returns the latest attempt of every (step, branch, purpose) of one task.
-func (r *AdeTaskRepo) LatestRuns(taskID string) ([]model.AdeRun, error) {
-	by, err := r.LatestRunsOf([]string{taskID})
-	return by[taskID], err
-}
-
-// LatestRunsOf is LatestRuns for several tasks, grouped by task id.
-func (r *AdeTaskRepo) LatestRunsOf(taskIDs []string) (map[string][]model.AdeRun, error) {
-	out := make(map[string][]model.AdeRun, len(taskIDs))
-	if len(taskIDs) == 0 {
-		return out, nil
-	}
-	args := make([]any, len(taskIDs))
-	for i, id := range taskIDs {
-		args[i] = id
-	}
-	c := kiraschema.AdeRuns
-	newest := r.Dialect.Select("MAX(" + c.Attempt + ")").From(c.Table + " b")
-	newest.Where("b."+c.TaskID+" = a."+c.TaskID, "b."+c.StepID+" = a."+c.StepID, "b."+c.BranchID+" = a."+c.BranchID,
-		"b."+c.Purpose+" = a."+c.Purpose)
-	sb := r.Dialect.Select(adeRunColumns...).From(c.Table + " a")
-	sb.Where(sb.In(c.TaskID, args...), c.Attempt+" = "+sqlb.Sub(sb, newest)).OrderBy("COALESCE("+c.StartedAt+", 0)", c.ID)
-	rows, err := sqlb.Query(r.DB, sb)
-	list, err := sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeRun, bool, error) {
-		run, err := scanAdeRun(rows)
-		return run, true, err
-	})
-	if err != nil {
-		return nil, err
-	}
-	for _, run := range list {
-		out[run.TaskID] = append(out[run.TaskID], run)
-	}
-	return out, nil
-}
-
-// CountReturns counts `back` step runs (no review round, no rebase) of a step on a branch up to
-// attempt upTo.
-func (r *AdeTaskRepo) CountReturns(taskID, stepID, branchID string, upTo int) (int, error) {
-	c := kiraschema.AdeRuns
-	sb := r.Dialect.Select("COUNT(*)").From(c.Table)
-	sb.Where(sb.Equal(c.TaskID, taskID), sb.Equal(c.StepID, stepID), sb.Equal(c.BranchID, branchID),
-		sb.Equal(c.Purpose, ""), sb.Equal(c.State, model.AdeRunBack), sb.LessEqualThan(c.Attempt, upTo))
-	var n int
-	if err := sqlb.QueryRow(r.DB, sb).Scan(&n); err != nil {
-		return 0, fmt.Errorf("repos: count ade returns: %w", err)
-	}
-	return n, nil
 }
 
 // UpsertSetup writes a branch's worktree-setup row.
@@ -1905,183 +1440,6 @@ func (r *AdeTaskRepo) GetSetup(branchID string) (*model.AdeWorktreeSetup, error)
 	}
 	s.FinishedAt, s.ExitCode = nullInt64Ptr(finished), nullIntPtr(exit)
 	return &s, nil
-}
-
-// SetPendingNote rewrites the note of a branch's pending runs and returns them.
-func (r *AdeTaskRepo) SetPendingNote(branchID, note string) ([]model.AdeRun, error) {
-	c := kiraschema.AdeRuns
-	ub := r.Dialect.Update(c.Table)
-	ub.Set(ub.Assign(c.Note, note)).Where(ub.Equal(c.BranchID, branchID), ub.Equal(c.State, model.AdeRunPending))
-	if _, err := sqlb.Exec(r.DB, ub); err != nil {
-		return nil, fmt.Errorf("repos: set pending ade run note %s: %w", branchID, err)
-	}
-	sb := r.selectRuns()
-	sb.Where(sb.Equal(c.BranchID, branchID), sb.Equal(c.State, model.AdeRunPending)).OrderBy(c.ID)
-	rows, err := sqlb.Query(r.DB, sb)
-	return sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeRun, bool, error) {
-		run, err := scanAdeRun(rows)
-		return run, true, err
-	})
-}
-
-// GetReview returns the review run's send state; (nil, nil) when it has none.
-func (r *AdeTaskRepo) GetReview(runID string) (*model.AdeReview, error) {
-	var v model.AdeReview
-	sb := r.selectReviews()
-	sb.Where(sb.Equal(kiraschema.AdeReviews.RunID, runID))
-	err := sqlb.QueryRow(r.DB, sb).Scan(&v.RunID, &v.Route, &v.TargetRunID, &v.DedicatedClaudeID, &v.Rounds)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, fmt.Errorf("repos: get ade review %s: %w", runID, err)
-	}
-	return &v, nil
-}
-
-// UpsertReview writes a review run's route and target; round count and dedicated session stay.
-func (r *AdeTaskRepo) UpsertReview(v model.AdeReview) error {
-	c := kiraschema.AdeReviews
-	ib := r.Dialect.InsertInto(c.Table).Cols(c.RunID, c.Route, c.TargetRunID).Values(v.RunID, v.Route, v.TargetRunID)
-	sqlb.Upsert(ib, []string{c.RunID}, []string{c.Route, c.TargetRunID}, "")
-	if _, err := sqlb.Exec(r.DB, ib); err != nil {
-		return fmt.Errorf("repos: upsert ade review %s: %w", v.RunID, err)
-	}
-	return nil
-}
-
-// BumpReviewRound counts one more round and returns the new count.
-func (r *AdeTaskRepo) BumpReviewRound(runID string) (int, error) {
-	var n int
-	c := kiraschema.AdeReviews
-	ub := r.Dialect.Update(c.Table)
-	ub.Set(c.Rounds + " = " + c.Rounds + " + 1").Where(ub.Equal(c.RunID, runID)).Returning(c.Rounds)
-	if err := sqlb.QueryRow(r.DB, ub).Scan(&n); err != nil {
-		return 0, fmt.Errorf("repos: bump ade review round %s: %w", runID, err)
-	}
-	return n, nil
-}
-
-// SetReviewDedicated stores the dedicated route's Claude session id ("" forgets a lost one).
-func (r *AdeTaskRepo) SetReviewDedicated(runID, claudeID string) error {
-	c := kiraschema.AdeReviews
-	ub := r.Dialect.Update(c.Table)
-	ub.Set(ub.Assign(c.DedicatedClaudeID, claudeID)).Where(ub.Equal(c.RunID, runID))
-	if _, err := sqlb.Exec(r.DB, ub); err != nil {
-		return fmt.Errorf("repos: set ade review session %s: %w", runID, err)
-	}
-	return nil
-}
-
-// Reviews returns the send state of every review run, by run id.
-func (r *AdeTaskRepo) Reviews() (map[string]model.AdeReview, error) {
-	runs := kiraschema.AdeRuns
-	liveRuns := r.Dialect.Select(runs.ID).From(runs.Table)
-	liveRuns.Where(liveRuns.In(runs.TaskID, adeLiveTaskIDs(r.Dialect)))
-	return r.reviewsWhere(liveRuns)
-}
-
-// ReviewsOfTask is Reviews for the runs of one task, live or archived.
-func (r *AdeTaskRepo) ReviewsOfTask(taskID string) (map[string]model.AdeReview, error) {
-	runs := kiraschema.AdeRuns
-	taskRuns := r.Dialect.Select(runs.ID).From(runs.Table)
-	taskRuns.Where(taskRuns.Equal(runs.TaskID, taskID))
-	return r.reviewsWhere(taskRuns)
-}
-
-func (r *AdeTaskRepo) reviewsWhere(runIDs *sqlbuilder.SelectBuilder) (map[string]model.AdeReview, error) {
-	sb := r.selectReviews()
-	sb.Where(sb.In(kiraschema.AdeReviews.RunID, runIDs))
-	rows, err := sqlb.Query(r.DB, sb)
-	list, err := sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeReview, bool, error) {
-		var v model.AdeReview
-		err := rows.Scan(&v.RunID, &v.Route, &v.TargetRunID, &v.DedicatedClaudeID, &v.Rounds)
-		return v, true, err
-	})
-	if err != nil {
-		return nil, fmt.Errorf("repos: ade reviews: %w", err)
-	}
-	out := make(map[string]model.AdeReview, len(list))
-	for _, v := range list {
-		out[v.RunID] = v
-	}
-	return out, nil
-}
-
-// ReviewRounds returns the task's review rounds, oldest first.
-func (r *AdeTaskRepo) ReviewRounds(taskID string) ([]model.AdeRun, error) {
-	rows, err := sqlb.Query(r.DB, r.reviewRoundsQuery(taskID))
-	return sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeRun, bool, error) {
-		run, err := scanAdeRun(rows)
-		return run, true, err
-	})
-}
-
-func (r *AdeTaskRepo) reviewRoundsQuery(taskID string) *sqlbuilder.SelectBuilder {
-	c := kiraschema.AdeRuns
-	sb := r.selectRuns()
-	return sb.Where(sb.Equal(c.TaskID, taskID), sb.Equal(c.Purpose, model.AdeRunPurposeReview)).OrderBy(c.Attempt, c.ID)
-}
-
-// PendingOnBranch lists the pending runs of a branch with the given purpose.
-func (r *AdeTaskRepo) PendingOnBranch(branchID, purpose string) ([]model.AdeRun, error) {
-	rows, err := sqlb.Query(r.DB, r.pendingOnBranchQuery(branchID, purpose))
-	return sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeRun, bool, error) {
-		run, err := scanAdeRun(rows)
-		return run, true, err
-	})
-}
-
-func (r *AdeTaskRepo) pendingOnBranchQuery(branchID, purpose string) *sqlbuilder.SelectBuilder {
-	c := kiraschema.AdeRuns
-	sb := r.selectRuns()
-	return sb.Where(sb.Equal(c.BranchID, branchID), sb.Equal(c.Purpose, purpose), sb.Equal(c.State, model.AdeRunPending)).OrderBy(c.ID)
-}
-
-// CountRunning counts runs in the running state.
-func (r *AdeTaskRepo) CountRunning() (int, error) {
-	c := kiraschema.AdeRuns
-	n, err := adeCount(r.DB, r.Dialect, c.Table, func(sb *sqlbuilder.SelectBuilder) []string {
-		return []string{sb.Equal(c.State, model.AdeRunRunning)}
-	})
-	if err != nil {
-		return 0, fmt.Errorf("repos: count running ade runs: %w", err)
-	}
-	return n, nil
-}
-
-// A step run with a Claude session keeps it as ResumeID so Resume can continue; other launch
-// columns clear. Runs in keep, still held by a kira-runner, stay running.
-func (r *AdeTaskRepo) RecoverRunning(now int64, out model.AdeRunOutcome, keep ...string) ([]model.AdeRun, error) {
-	outcome, err := encodeOutcome(&out)
-	if err != nil {
-		return nil, err
-	}
-	c, s := kiraschema.AdeRuns, kiraschema.AdeSessions
-	ub := r.Dialect.Update(c.Table)
-	resume := c.LaunchResumeID + " = CASE WHEN " + c.Purpose + " IN (" + ub.Var("") + ", " + ub.Var(model.AdeRunPurposeReview) +
-		") AND " + c.SessionID + " <> " + ub.Var("") + " THEN COALESCE((SELECT " + s.AgentSessionID + " FROM " + s.Table +
-		" s WHERE s." + s.ID + " = " + c.Table + "." + c.SessionID + "), " + ub.Var("") + ") ELSE " + ub.Var("") + " END"
-	ub.Set(ub.Assign(c.State, model.AdeRunStuck), ub.Assign(c.Note, out.Reason), ub.Assign(c.FinishedAt, now),
-		ub.Assign(c.OutcomeJSON, outcome), ub.Assign(c.LaunchNote, ""), ub.Assign(c.LaunchPrompt, ""), ub.Assign(c.LaunchExtra, ""), resume).
-		Where(ub.Equal(c.State, model.AdeRunRunning)).Returning(adeRunColumns...)
-	if len(keep) > 0 {
-		ids := make([]any, len(keep))
-		for i, id := range keep {
-			ids[i] = id
-		}
-		ub.Where(ub.NotIn(c.ID, ids...))
-	}
-	rows, err := sqlb.Query(r.DB, ub)
-	runs, err := sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeRun, bool, error) {
-		run, err := scanAdeRun(rows)
-		return run, true, err
-	})
-	if err != nil {
-		return nil, fmt.Errorf("repos: recover ade runs: %w", err)
-	}
-	slices.SortFunc(runs, func(a, b model.AdeRun) int { return strings.Compare(a.ID, b.ID) })
-	return runs, nil
 }
 
 // FailRunningSetups marks running setups failed, returning branches (boot recovery). Branches in
@@ -2125,105 +1483,6 @@ func (r *AdeTaskRepo) FailRunningSetups(now int64, note string, keep ...string) 
 		return nil, fmt.Errorf("repos: commit recover ade setups: %w", err)
 	}
 	return out, nil
-}
-
-// CountRuns counts a step's runs on one branch in the given state, across attempts.
-func (r *AdeTaskRepo) CountRuns(taskID, stepID, branchID, state string) (int, error) {
-	c := kiraschema.AdeRuns
-	n, err := adeCount(r.DB, r.Dialect, c.Table, func(sb *sqlbuilder.SelectBuilder) []string {
-		return []string{sb.Equal(c.TaskID, taskID), sb.Equal(c.StepID, stepID), sb.Equal(c.BranchID, branchID), sb.Equal(c.State, state)}
-	})
-	if err != nil {
-		return 0, fmt.Errorf("repos: count ade runs %s: %w", taskID, err)
-	}
-	return n, nil
-}
-
-// HasRunningOn reports whether a run on the branch is running.
-func (r *AdeTaskRepo) HasRunningOn(branchID string) (bool, error) {
-	c := kiraschema.AdeRuns
-	n, err := adeCount(r.DB, r.Dialect, c.Table, func(sb *sqlbuilder.SelectBuilder) []string {
-		return []string{sb.Equal(c.BranchID, branchID), sb.Equal(c.State, model.AdeRunRunning)}
-	})
-	if err != nil {
-		return false, fmt.Errorf("repos: count running ade runs on %s: %w", branchID, err)
-	}
-	return n > 0, nil
-}
-
-// HasActiveStepRunOn reports a running or pending step run (not a rebase) on the branch.
-func (r *AdeTaskRepo) HasActiveStepRunOn(branchID string) (bool, error) {
-	c := kiraschema.AdeRuns
-	n, err := adeCount(r.DB, r.Dialect, c.Table, func(sb *sqlbuilder.SelectBuilder) []string {
-		return []string{sb.Equal(c.BranchID, branchID), sb.Equal(c.Purpose, ""), sb.In(c.State, model.AdeRunRunning, model.AdeRunPending)}
-	})
-	if err != nil {
-		return false, fmt.Errorf("repos: count active ade step runs on %s: %w", branchID, err)
-	}
-	return n > 0, nil
-}
-
-// RunningRebaseOn returns the running rebase run whose stack holds the branch, nil when none.
-func (r *AdeTaskRepo) RunningRebaseOn(branchID string) (*model.AdeRun, error) {
-	runs, err := r.RunningRebases()
-	if err != nil {
-		return nil, err
-	}
-	for i := range runs {
-		if runs[i].BranchID == branchID {
-			return &runs[i], nil
-		}
-		var spec model.AdeRebaseSpec
-		if json.Unmarshal([]byte(runs[i].SpecJSON), &spec) != nil {
-			continue
-		}
-		for _, st := range spec.Stack {
-			if st.BranchID == branchID {
-				return &runs[i], nil
-			}
-		}
-	}
-	return nil, nil
-}
-
-// RunningRebases lists the rebase runs in state running.
-func (r *AdeTaskRepo) RunningRebases() ([]model.AdeRun, error) {
-	c := kiraschema.AdeRuns
-	sb := r.selectRuns()
-	sb.Where(sb.Equal(c.Purpose, model.AdeRunPurposeRebase), sb.Equal(c.State, model.AdeRunRunning)).OrderBy(c.ID)
-	rows, err := sqlb.Query(r.DB, sb)
-	return sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeRun, bool, error) {
-		run, err := scanAdeRun(rows)
-		return run, true, err
-	})
-}
-
-// LatestRebaseRun returns the newest rebase run rooted at the branch, nil when none.
-func (r *AdeTaskRepo) LatestRebaseRun(branchID string) (*model.AdeRun, error) {
-	c := kiraschema.AdeRuns
-	sb := r.selectRuns()
-	sb.Where(sb.Equal(c.BranchID, branchID), sb.Equal(c.Purpose, model.AdeRunPurposeRebase)).
-		OrderBy(c.Attempt+" DESC", c.ID+" DESC").Limit(1)
-	run, err := scanAdeRun(sqlb.QueryRow(r.DB, sb))
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, fmt.Errorf("repos: latest ade rebase run %s: %w", branchID, err)
-	}
-	return &run, nil
-}
-
-// CountRebaseRuns counts the rebase runs rooted at the branch.
-func (r *AdeTaskRepo) CountRebaseRuns(branchID string) (int, error) {
-	c := kiraschema.AdeRuns
-	n, err := adeCount(r.DB, r.Dialect, c.Table, func(sb *sqlbuilder.SelectBuilder) []string {
-		return []string{sb.Equal(c.BranchID, branchID), sb.Equal(c.Purpose, model.AdeRunPurposeRebase)}
-	})
-	if err != nil {
-		return 0, fmt.Errorf("repos: count ade rebase runs %s: %w", branchID, err)
-	}
-	return n, nil
 }
 
 // SetBranchChangeRequests replaces listed branches' change requests from crs atomically; absent

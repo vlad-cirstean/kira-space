@@ -53,7 +53,7 @@ func (b *TaskBoard) editableRow(ctx context.Context, taskID, branchID string) (*
 	if tr := b.deps.Tracker; tr != nil && tr.hasPending(func(p pendingIntent) bool { return p.BranchID == row.ID }) {
 		return nil, model.AdeTaskBranch{}, invalid("a session is starting on %s", label)
 	}
-	if err := b.checkNoBackgroundRun(row); err != nil {
+	if err := b.checkNoClaim(row); err != nil {
 		return nil, model.AdeTaskBranch{}, err
 	}
 	return tc, row, nil
@@ -68,7 +68,6 @@ func ownKind(kind string) string {
 }
 
 func (b *TaskBoard) detachRow(ctx context.Context, old model.AdeTaskBranch, replacement *model.AdeTaskBranch, discardToken string) (worktreeErr, err error) {
-	defer b.forgetAgentRebase(old.ID)
 	lb, linked, err := b.linkedBranchOf(ctx, old)
 	if err != nil {
 		return nil, err
@@ -278,7 +277,7 @@ func (b *TaskBoard) undoDetach(ctx context.Context, rec model.CodeRepo, old mode
 		if err != nil {
 			slog.Warn("ade: restore detached worktree", "scope", "ade", "branch", old.ID, "err", err)
 		} else if res.Fresh {
-			if err := b.startSetup(rec, old, res.Name, res.Path, b.onSetupReady); err != nil {
+			if err := b.startSetup(rec, old, res.Name, res.Path); err != nil {
 				slog.Warn("ade: restart setup of restored branch", "scope", "ade", "branch", old.ID, "err", err)
 			}
 		}
@@ -295,7 +294,7 @@ func (b *TaskBoard) createNamed(ctx context.Context, tc *taskCtx, rec model.Code
 	row.Name = res.Name
 	if res.Fresh {
 		// The branch exists now: a setup that cannot start is no failed change.
-		if err := b.startSetup(rec, *row, res.Name, res.Path, b.onSetupReady); err != nil {
+		if err := b.startSetup(rec, *row, res.Name, res.Path); err != nil {
 			slog.Warn("ade: start setup of new branch", "scope", "ade", "branch", row.ID, "err", err)
 		}
 	}

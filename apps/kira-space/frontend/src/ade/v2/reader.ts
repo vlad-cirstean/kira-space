@@ -11,6 +11,7 @@ import type {
   Repo,
   SessionsResult,
   TaskArgs,
+  TaskTimeline,
   WorkflowsResult,
 } from './wire';
 
@@ -28,6 +29,7 @@ export interface AdeReader {
   readLog(args: ReadLogArgs): Promise<LogPage>;
   hostProviders(): Promise<HostProviders>;
   archivedTask(args: TaskArgs): Promise<ArchivedTask>;
+  timeline(args: TaskArgs): Promise<TaskTimeline>;
 }
 
 export const adeReaderKey: InjectionKey<AdeReader> = Symbol('adeReader');

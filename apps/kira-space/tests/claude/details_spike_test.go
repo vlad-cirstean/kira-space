@@ -6,7 +6,6 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
-	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -337,30 +336,6 @@ Rollout: ship behind the nav-rail flag, on for internal users first, then a quar
 
 Hand-off: finish with a handover that names the pages done, the audit result per page and anything left open. Review focuses on focus order. REQ-S9 Done means all five pages use NavRail and the audit reports zero serious violations.`
 )
-
-func copyTree(t *testing.T, src, dst string, repl map[string]string) {
-	t.Helper()
-	err := filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		rel, _ := filepath.Rel(src, p)
-		if d.IsDir() {
-			return os.MkdirAll(filepath.Join(dst, rel), 0o755)
-		}
-		b, err := os.ReadFile(p)
-		if err != nil {
-			return err
-		}
-		for k, v := range repl {
-			b = bytes.ReplaceAll(b, []byte(k), []byte(v))
-		}
-		return os.WriteFile(filepath.Join(dst, rel), b, 0o644)
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-}
 
 func writeShot(t *testing.T, path string) {
 	t.Helper()

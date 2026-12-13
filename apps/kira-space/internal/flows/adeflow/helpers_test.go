@@ -2,6 +2,7 @@ package adeflow_test
 
 import (
 	"context"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -61,26 +62,6 @@ func openReviewTarget(t *testing.T, app *flowharness.App, branchID string) *adew
 	return tgt
 }
 
-// workflowYaml reads a workflow file's YAML text through the service.
-func workflowYaml(t *testing.T, app *flowharness.App, file string) string {
-	t.Helper()
-	y, err := app.W.AdeTask.WorkflowYaml(ctx, adewire.FileNameArgs{FileName: file})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return y.Yaml
-}
-
-// saveEntry saves wf over baseHash and fails on a refusal or a validation error.
-func saveEntry(t *testing.T, app *flowharness.App, file string, wf adewire.Workflow, baseHash string) adewire.WorkflowEntry {
-	t.Helper()
-	saved, err := app.W.AdeTask.SaveWorkflow(ctx, adewire.SaveWorkflowArgs{FileName: file, Workflow: wf, BaseHash: baseHash})
-	if err != nil || saved.Error != nil {
-		t.Fatalf("SaveWorkflow = %+v, %v", saved, err)
-	}
-	return saved
-}
-
 // linkTask starts an app with a git host and one task, and returns an AddLink call on that task.
 func linkTask(t *testing.T, title string) (*flowharness.App, adewire.Task, func(text string) adewire.LinkResult) {
 	t.Helper()
@@ -117,17 +98,6 @@ func releaseHolds(t *testing.T, flag func(string) string, names ...string) {
 			_ = os.WriteFile(flag(n), nil, 0o644)
 		}
 	})
-}
-
-// startTaskRun creates a task on the "flow" workflow, starts its run on branch and waits for state.
-func startTaskRun(t *testing.T, app *flowharness.App, repoID, title, branch, state string) adewire.Run {
-	t.Helper()
-	task := createTask(t, app, title, "flow", repoID)
-	row := branchOf(t, board(t, app), task.ID, repoID)
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{row.ID: branch}}); err != nil {
-		t.Fatal(err)
-	}
-	return waitRun(t, app, task.ID, "one", state)
 }
 
 func board(t *testing.T, app *flowharness.App) adewire.Board {
@@ -218,63 +188,13 @@ func taskOf(t *testing.T, b adewire.Board, taskID string) adewire.Task {
 	return adewire.Task{}
 }
 
-func createTask(t *testing.T, app *flowharness.App, title, workflow string, repoIDs ...string) adewire.Task {
+func createTask(t *testing.T, app *flowharness.App, title string, repoIDs ...string) adewire.Task {
 	t.Helper()
-	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: title, CodeRepoIDs: repoIDs, WorkflowID: workflow})
+	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: title, CodeRepoIDs: repoIDs})
 	if err != nil {
 		t.Fatalf("CreateTask: %v", err)
 	}
 	return task
-}
-
-func saveWorkflow(t *testing.T, app *flowharness.App, id, yaml string) {
-	t.Helper()
-	entry, err := app.W.AdeTask.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: id + ".yaml", Yaml: yaml})
-	if err != nil {
-		t.Fatalf("SaveWorkflowYaml: %v", err)
-	}
-	if entry.Error != nil {
-		t.Fatalf("workflow %s invalid: %+v", id, entry.Error)
-	}
-}
-
-func flowYAML(id, steps string) string { return "id: " + id + "\nname: Flow\nsteps:\n" + steps }
-
-func agentStep(id, extra string) string {
-	return "  - id: " + id + "\n    name: " + id + "\n    kind: agent\n    runs_on: each repo\n    timeout: 1m\n    prompt: work on {branch} in {repo}\n" + extra
-}
-
-// latestRun returns the newest run of the task's step on the repo's branch.
-func latestRun(t *testing.T, app *flowharness.App, taskID, stepID string) (adewire.Run, bool) {
-	t.Helper()
-	b := board(t, app)
-	var best adewire.Run
-	found := false
-	for _, r := range taskOf(t, b, taskID).Runs {
-		if r.StepID == stepID && (!found || r.Attempt >= best.Attempt) {
-			best, found = r, true
-		}
-	}
-	return best, found
-}
-
-func waitRun(t *testing.T, app *flowharness.App, taskID, stepID string, states ...string) adewire.Run {
-	t.Helper()
-	var got adewire.Run
-	testx.WaitUntil(t, waitFor, func() bool {
-		r, ok := latestRun(t, app, taskID, stepID)
-		got = r
-		if !ok {
-			return false
-		}
-		for _, s := range states {
-			if r.State == s {
-				return true
-			}
-		}
-		return false
-	})
-	return got
 }
 
 // gitOut runs git in dir with the harness environment and returns trimmed stdout.
@@ -299,16 +219,40 @@ func commitIn(t *testing.T, dir, name string) {
 	gitOut(t, dir, "commit", "-q", "-m", "add "+name)
 }
 
-func mustAbs(t *testing.T, p string) string {
-	t.Helper()
-	abs, err := filepath.Abs(p)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return abs
+// taskFixture is an app with one imported clone "api" and a task on it.
+type taskFixture struct {
+	app    *flowharness.App
+	repo   *flowharness.Repo
+	bare   *flowharness.Bare
+	repoID string
+	taskID string
 }
 
-const manualStep = "  - id: signoff\n    name: Sign off\n    kind: manual\n    status: in-review\n    session: true\n"
+func newTaskFixture(t *testing.T, actions []fakeagent.Action, opts ...flowharness.Opt) *taskFixture {
+	t.Helper()
+	app := flowharness.New(t, append([]flowharness.Opt{flowharness.WithTrackerGrace(time.Second)}, opts...)...)
+	claude(app, map[string][]fakeagent.Action{"*": actions})
+	repo, bare := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	rec := importRepo(t, app, repo.Dir)
+	task := createTask(t, app, "Fix login", rec.ID)
+	return &taskFixture{app: app, repo: repo, bare: bare, repoID: rec.ID, taskID: task.ID}
+}
+
+// run starts a session on branch and waits until it stops, as a fake agent that exits does.
+func (f *taskFixture) run(t *testing.T, branch string) adewire.Launch {
+	t.Helper()
+	l := f.start(t, branch)
+	waitSession(t, f.app, l.SessionID, "stopped")
+	return l
+}
+
+// start names the task's branch in the repo and opens an ad hoc agent session on it.
+func (f *taskFixture) start(t *testing.T, branch string) adewire.Launch {
+	t.Helper()
+	l := f.app.LaunchAgentOn(t, f.taskID, f.repoID, branch)
+	f.app.OpenLaunch(t, l)
+	return l
+}
 
 func logText(t *testing.T, app *flowharness.App, kind, id string) string {
 	t.Helper()
@@ -353,3 +297,7 @@ func setPrepare(t *testing.T, app *flowharness.App, repoID, script string) {
 	t.Helper()
 	setRepoFile(t, app, repoID, func(f *repocfg.File) { f.Worktree = &repocfg.Worktree{PrepareScript: &script} })
 }
+
+const rvImplement = "printf 'one\\ntwo\\nthree\\n' > r.txt && git add r.txt && git commit -q -m implement"
+
+func lineRange(n int) gitreview.LineRange { return gitreview.LineRange{Start: n, End: n} }

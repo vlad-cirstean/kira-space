@@ -8,14 +8,13 @@ import { usePhoneBoard } from './state/usePhoneBoard';
 import { runNeedsYou, usePhoneRuns } from './state/usePhoneStatus';
 
 // Plain links: each tab is its own route, so back and reload work.
-const { model, nowMs } = usePhoneBoard();
+const { nowMs } = usePhoneBoard();
 const runs = usePhoneRuns();
 const { data: approvals } = useApprovals();
-const needsBadge = computed(() => (model.value?.needs.badge ?? 0) + (approvals.value?.length ?? 0));
+const approvalCount = computed(() => approvals.value?.length ?? 0);
 // Amber dot: a script run wants you.
 const runAlert = computed(() => (runs.data.value ?? []).some((r) => runNeedsYou(r, nowMs.value)));
 const TABS = [
-  { to: '/needs', label: 'space.common.needYou.label', id: 'needs' },
   { to: '/later', label: 'common.later.label', id: 'later' },
   { to: '/plan', label: 'space.common.plan.label', id: 'plan' },
   { to: '/activity', label: 'mobile.tabs.activity.label', id: 'activity' },
@@ -36,11 +35,11 @@ const TABS = [
     >
       {{ t(tab.label) }}
       <Badge
-        v-if="tab.id === 'needs' && needsBadge > 0"
+        v-if="tab.id === 'plan' && approvalCount > 0"
         variant="count"
-        data-testid="tab-needs-badge"
+        data-testid="tab-plan-badge"
         >{{
-          needsBadge
+          approvalCount
         }}</Badge
       >
       <StatusDot

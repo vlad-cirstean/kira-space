@@ -19,15 +19,12 @@ import { reviewChoices } from '../board/reviewCode';
 import { shelfIds } from '../board/shelf';
 import { useTaskFileLaunchers } from '../files/useTaskFiles';
 import { useHostLabels } from '../hostLabels';
-import { useSwitchWorkflow } from '../panel/useSwitchWorkflow';
 import { useAddTaskRepo } from '../queries';
 import { useReviewCode } from '../review/useReviewCode';
-import { useTaskAction } from '../run/useTaskAction';
 import { useSessionViews } from '../sessions/useSessionViews';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import { useAdeOpsStore } from '../state/adeOps';
-import { useAdeStageDialogStore } from '../state/adeStageDialog';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { type CardModel, usePlanModel } from './usePlanModel';
 import { useTaskWrites } from './useTaskWrites';
@@ -46,16 +43,13 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
   const contextMenu = useContextMenuStore();
   const { model, today, sessions } = usePlanModel();
   const { view } = useSessionViews();
-  const { perform, startNew } = useTaskAction(card);
-  const stage = useAdeStageDialogStore();
-  const { setPlan, shelve, stopRun, update } = useTaskWrites();
+  const { setPlan, shelve, update } = useTaskWrites();
   const { copy } = useCopy();
   const reviewCode = useReviewCode();
   const automation = useRunAutomation();
   const hostLabels = useHostLabels();
   const addRepo = useAddTaskRepo();
   const launchers = useTaskFileLaunchers();
-  const switchWorkflow = useSwitchWorkflow();
   const addRepos = useProjectOptions(() =>
     toValue(card)
       .rows.filter((r) => r.branch.name === '')
@@ -74,26 +68,6 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
     delete failures.actionError[taskId];
     try {
       switch (cmd.kind) {
-        case 'action':
-          return await perform();
-        case 'startNew':
-          return startNew();
-        case 'moveStep':
-          return stage.open({ taskId, toStepId: cmd.stepId });
-        case 'setStatus':
-          await update.mutateAsync({ taskId, patch: taskPatch({ statusId: cmd.statusId }) });
-          return;
-        case 'stopRuns': {
-          const ok = await ops.run({ id: `stopRuns:${taskId}`, kind: 'stopRuns', taskId }, () =>
-            Promise.all(
-              c.task.runs
-                .filter((r) => r.state === 'running' || r.state === 'pending')
-                .map((r) => stopRun.mutateAsync({ runId: r.id })),
-            ),
-          );
-          if (!ok) ui.select(taskId);
-          return;
-        }
         case 'openSession':
           return ui.openSession({
             taskId,
@@ -128,11 +102,8 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
             patch: taskPatch({ kind: cmd.parked ? 'parked' : 'task' }),
           });
           return;
-        case 'orchestrator':
-          await update.mutateAsync({
-            taskId,
-            patch: taskPatch({ kind: cmd.on ? 'orchestrator' : 'task' }),
-          });
+        case 'done':
+          await update.mutateAsync({ taskId, patch: taskPatch({ done: cmd.done }) });
           return;
         case 'makeTask':
           await update.mutateAsync({ taskId, patch: taskPatch({ kind: 'task' }) });
@@ -156,9 +127,6 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
           return;
         case 'addRepo':
           await addRepo.mutateAsync({ taskId, codeRepoId: cmd.codeRepoId, base: null });
-          return;
-        case 'workflow':
-          await switchWorkflow.switchTo(taskId, cmd.workflowId);
           return;
         case 'archive':
           return dialogs.archive(taskId);
@@ -216,7 +184,6 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
       sessions: sessions.value.filter((s) => s.taskId === c.task.id),
       sessionLabel: (s) => view(s).tabName,
       plan: m.board.plan,
-      statuses: m.board.statuses,
       cal: m.cal,
       archivePending:
         dialogs.pending.has(`archive:${c.task.id}`) ||
@@ -225,7 +192,6 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
       hostLabel:
         hostLabels.infoOf(c.task.hostLink?.provider ?? '')?.label ?? hostLabels.labels.value,
       addRepos: addRepos.options.value.map((o) => ({ id: o.value, label: o.label })),
-      workflows: switchWorkflow.options.value,
       launchers: launchers.data.value ?? null,
       choices: reviewChoices(c, m.view.graph),
       baseChoices: changeBaseChoices(c, {

@@ -121,11 +121,8 @@ function curlItem(id: string, method: 'GET' | 'POST'): ApprovalItem {
 const kubectlRead = (): ApprovalItem => kubectlItem('story-read', 'readCard');
 const kubectlWrite = (): ApprovalItem => kubectlItem('story-write', 'scale');
 const kubectlOutsideNotes = (): ApprovalItem => kubectlItem('story-outside', 'outsideNotes');
-const gitRemove = (): ApprovalItem =>
-  cliCard(
-    contract<ApprovalItem>('ade-git-exec', 'ApprovalsService.List#worktreeRemove'),
-    'story-git',
-  );
+const gitForcePush = (): ApprovalItem =>
+  cliCard(contract<ApprovalItem>('ade-git-exec', 'ApprovalsService.List#forcePush'), 'story-git');
 
 const cliCard = (base: ApprovalItem, id: string): ApprovalItem =>
   liveItem({ ...base, id: `exec.run:${id}`, origin } as ApprovalItem, 1800, CAPTURE_NOW);
@@ -175,7 +172,7 @@ const CARDS: {
   { id: 'exec-review-gh-merge', item: ghMerge, contains: 'Merge method' },
   { id: 'exec-review-kubectl-get', item: kubectlGet, contains: 'Scope' },
   { id: 'exec-review-gh-api', item: ghApi, contains: 'Fields' },
-  { id: 'exec-review-git-remove', item: gitRemove, contains: 'worktree remove' },
+  { id: 'exec-review-git-force-push', item: gitForcePush, contains: 'Force with lease' },
   {
     id: 'exec-review-kubectl-outside-notes',
     item: kubectlOutsideNotes,
@@ -186,7 +183,12 @@ const CARDS: {
   { id: 'exec-review-kubectl-write-raw', item: kubectlWrite, contains: 'Replicas', raw: true },
   { id: 'exec-review-docker-run-raw', item: dockerRun, contains: 'Mounts', raw: true },
   { id: 'exec-review-gh-merge-raw', item: ghMerge, contains: 'Merge method', raw: true },
-  { id: 'exec-review-git-remove-raw', item: gitRemove, contains: 'worktree remove', raw: true },
+  {
+    id: 'exec-review-git-force-push-raw',
+    item: gitForcePush,
+    contains: 'Force with lease',
+    raw: true,
+  },
   {
     id: 'exec-review-curl-write-raw',
     item: () => curlItem('story-post', 'POST'),

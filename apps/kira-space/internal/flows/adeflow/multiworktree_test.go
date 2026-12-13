@@ -16,7 +16,7 @@ func TestMultiWorktree(t *testing.T) {
 	a := importRepo(t, app, repoA.Dir)
 	gitOut(t, repoA.Dir, "branch", "feat/one")
 	gitOut(t, repoA.Dir, "branch", "feat/two")
-	task := createTask(t, app, "Two branches", "")
+	task := createTask(t, app, "Two branches")
 
 	for _, name := range []string{"feat/one", "feat/two"} {
 		if _, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: a.ID, Name: name, TaskID: task.ID}); err != nil {

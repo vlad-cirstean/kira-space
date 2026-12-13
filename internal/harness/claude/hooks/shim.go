@@ -12,8 +12,9 @@ const statusLineThrottleSeconds = 30
 // (KIRA_AGENT_STATUSLINE_*): the runner relay carries hooks only.
 var shimScript = fmt.Sprintf(`#!/bin/sh
 # Kira agent hook. Always exits 0: a non-zero exit from a PreToolUse hook blocks the agent's own
-# tool call. It reports and prints nothing: stderr is discarded for the same reason, so a stale socket
-# must not print into the agent's transcript on every tool call.
+# tool call. It prints only the reply body, empty except for an answer (Stop, compacted
+# SessionStart): stderr is discarded for the same reason, so a stale socket must not print into the
+# agent's transcript on every tool call. An answer waits at most 3 s, then the agent proceeds.
 exec 2>/dev/null
 curl="${KIRA_AGENT_CURL:-$(command -v curl)}"
 if [ "$1" = statusline ]; then
@@ -47,9 +48,10 @@ if [ "$1" = statusline ]; then
   exit 0
 fi
 [ -n "$curl" ] && [ -n "$KIRA_AGENT_HOOK_SOCKET" ] && [ -n "$KIRA_AGENT_HOOK_TOKEN" ] && [ -n "$KIRA_TERMINAL_ID" ] || exit 0
-"$curl" --silent --max-time 2 --output /dev/null \
+"$curl" --silent --max-time 3 \
   --unix-socket "$KIRA_AGENT_HOOK_SOCKET" \
   --header "Authorization: Bearer $KIRA_AGENT_HOOK_TOKEN" \
+  --header "X-Kira-Hook-Timeout: 2" \
   --header "X-Kira-Terminal: $KIRA_TERMINAL_ID" \
   --header "Content-Type: application/json" \
   --data-binary @- \

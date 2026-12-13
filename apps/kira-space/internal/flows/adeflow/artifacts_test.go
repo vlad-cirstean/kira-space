@@ -1,7 +1,6 @@
 package adeflow_test
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -31,15 +30,6 @@ const (
 
 var artMask = flowharness.Mask("id", "createdAt", "ref", "secondary", "taskId", "sessionId")
 
-func reportFiles(items ...map[string]any) map[string]string {
-	return map[string]string{"links.yaml": linksYAML(artSlots, items...)}
-}
-
-// reportCall saves reportFiles with no tool call; the watcher or finish flush applies it.
-func reportCall(items ...map[string]any) fakeagent.MCPCall {
-	return fakeagent.MCPCall{Files: reportFiles(items...)}
-}
-
 // artSlots keeps the Jira and PR slots so a rewrite does not clear them.
 const artSlots = "jira: {key: KIRA-12, url: \"https://jira.test/browse/KIRA-12\"}\npr: " + artIssue + "\n"
 
@@ -63,40 +53,6 @@ func artItem(kind, title, url, ref string) map[string]any {
 	return map[string]any{"kind": kind, "title": title, "url": url, "ref": ref}
 }
 
-func mcpReply(t *testing.T, app *flowharness.App, name string) (text string, list agentmcp.TaskArtifacts) {
-	t.Helper()
-	var raw []byte
-	testx.WaitUntil(t, waitFor, func() bool {
-		var err error
-		raw, err = os.ReadFile(filepath.Join(app.FakeDir, name))
-		return err == nil && json.Valid(raw)
-	})
-	var errRes struct {
-		IsError bool   `json:"isError"`
-		Text    string `json:"text"`
-	}
-	if json.Unmarshal(raw, &errRes) == nil && errRes.IsError {
-		return errRes.Text, list
-	}
-	var blocks []struct {
-		Text string `json:"text"`
-	}
-	if err := json.Unmarshal(raw, &blocks); err != nil {
-		t.Fatalf("%s: %v\n%s", name, err, raw)
-	}
-	texts := make([]string, 0, len(blocks))
-	for _, b := range blocks {
-		if _, body, ok := strings.Cut(b.Text, "\n"); ok && strings.HasPrefix(body, "{") {
-			if err := json.Unmarshal([]byte(body), &list); err != nil {
-				t.Fatalf("%s: listing: %v", name, err)
-			}
-			return b.Text, list
-		}
-		texts = append(texts, b.Text)
-	}
-	return strings.Join(texts, "\n"), list
-}
-
 func artifactsOf(t *testing.T, app *flowharness.App, taskID string) adewire.ArtifactsResult {
 	t.Helper()
 	res, err := app.W.AdeTask.Artifacts(ctx, adewire.TaskArgs{TaskID: taskID})
@@ -117,70 +73,62 @@ func findArtifact(res adewire.ArtifactsResult, kind, title string) (adewire.Arti
 
 func TestTaskArtifacts(t *testing.T) {
 	dir := t.TempDir()
-	ready, hold1, hold2 := filepath.Join(dir, "ready"), filepath.Join(dir, "hold1"), filepath.Join(dir, "hold2")
-	finish := stateCall("step.finish", map[string]any{"status": "done"})
+	hold1, hold2 := filepath.Join(dir, "hold1"), filepath.Join(dir, "hold2")
 	design := artItem("doc", "Design notes", "", "docs/design.md")
 	thePR := artItem("link", "The PR", artPRURL, "")
 	forge := fakehost.New()
 	forge.AddChangeRequest(githost.ChangeRequest{
 		Number: 7, Title: "Fix login", State: "open", HeadRef: artBranch, HeadOwner: "acme", BaseRef: "main", URL: artPRURL,
 	})
-	f := newRunFixtureWith(t, []fakeagent.Action{
-		// The first report is saved before the shell, applied by the watcher; the second renames
-		// the preview, applied by the finish flush.
-		{TaskFiles: reportFiles(design, artItem("deployment", "Preview", artPreview, ""), thePR),
-			Sh: rvImplement + " && until [ -f " + ready + " ]; do sleep 0.1; done", MCP: []fakeagent.MCPCall{
-				reportCall(design, artItem("deployment", "Preview env", artPreview, ""), thePR),
-				finish,
-			}, Name: "nofinish"},
-		{MCP: []fakeagent.MCPCall{sessionCall(false)}, WaitFile: hold1},
-		{MCP: []fakeagent.MCPCall{sessionCall(false)}, WaitFile: hold2},
-	}, agentStep("one", "")+manualStep, flowharness.WithGitHost(forge), flowharness.WithoutGh(), flowharness.WithTrackerGrace(time.Second))
-	app := f.app
-	gitOut(t, f.repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
+	app := flowharness.New(t, flowharness.WithGitHost(anyRemoteForge{forge}), flowharness.WithoutGh(), flowharness.WithTrackerGrace(time.Second))
+	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold1}, {WaitFile: hold2}}})
+	t.Cleanup(func() { _ = os.WriteFile(hold1, nil, 0o644); _ = os.WriteFile(hold2, nil, 0o644) })
+	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	rec := importRepo(t, app, repo.Dir)
+	task := createTask(t, app, "Fix login", rec.ID)
+	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
 	hostURL := artIssue
-	if _, err := app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: f.taskID, Patch: adewire.TaskPatch{
+	if _, err := app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: task.ID, Patch: adewire.TaskPatch{
 		HostURL: &hostURL, Jira: &adewire.Jira{Key: "KIRA-12", URL: "https://jira.test/browse/KIRA-12"},
 	}}); err != nil {
 		t.Fatal(err)
 	}
-	f.start(t, artBranch)
+	first := app.LaunchAgentOn(t, task.ID, rec.ID, artBranch)
+	br := branchOf(t, board(t, app), task.ID, rec.ID)
+	commitIn(t, br.Worktree, "implement.txt")
+	gitOut(t, br.Worktree, "push", "-q", "origin", artBranch)
+	app.OpenLaunch(t, first)
+	waitSession(t, app, first.SessionID, "running")
 	testx.WaitUntil(t, waitFor, func() bool {
-		return branchOf(t, board(t, app), f.taskID, f.repoID).Ahead == 1
+		return branchOf(t, board(t, app), task.ID, rec.ID).Ahead == 1
 	})
-	gitOut(t, f.repo.Dir, "merge", "-q", "--ff-only", artBranch)
-	setRepoFile(t, app, f.repoID, func(rf *repocfg.File) {
+	gitOut(t, repo.Dir, "merge", "-q", "--ff-only", artBranch)
+	setRepoFile(t, app, rec.ID, func(rf *repocfg.File) {
 		rf.Environments = []repocfg.Environment{{Name: "prod", DeployedSHAScript: "git rev-parse HEAD"}}
 	})
 	testx.WaitUntil(t, waitFor, func() bool {
-		br := branchOf(t, board(t, app), f.taskID, f.repoID)
-		return len(br.Deployments) == 1 && br.Deployments[0].Status == "deployed"
+		b := branchOf(t, board(t, app), task.ID, rec.ID)
+		return len(b.Deployments) == 1 && b.Deployments[0].Status == "deployed"
 	})
-	// The panel's gather answers from caches; its confirm warms the change-request cache the quick
-	// finish reply reads.
 	testx.WaitUntil(t, waitFor, func() bool {
-		_, ok := findArtifact(artifactsOf(t, app, f.taskID), "changeRequest", "Fix login")
+		_, ok := findArtifact(artifactsOf(t, app, task.ID), "changeRequest", "Fix login")
 		return ok
 	})
-	if err := os.WriteFile(ready, nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	waitRun(t, app, f.taskID, "one", "done")
 
-	// 1) The finishing reply uses local data: no deployment, no gap; the reported PR folds in.
-	_, list := mcpReply(t, app, "mcp-step.finish-1.json")
-	kinds := map[string]int{}
-	for _, a := range list.Artifacts {
-		kinds[a.Kind]++
+	// The agent reports links by saving the links file; a second save renames the preview.
+	folder := dfFolder(t, app, task.ID)
+	dfWrite(t, folder, "links.yaml", linksYAML(artSlots, design, artItem("deployment", "Preview", artPreview, ""), thePR))
+	if text := dfSync(t, app, task.ID, "links.yaml"); !strings.HasPrefix(text, "accepted 1, pending user 0, invalid 0") {
+		t.Fatalf("links sync = %q", text)
 	}
-	if kinds["changeRequest"] != 1 || kinds["issue"] != 1 || kinds["branch"] != 1 || kinds["deployment"] != 1 || kinds["doc"] != 1 || kinds["link"] != 0 || len(list.Artifacts) != 5 {
-		t.Fatalf("step.finish artifacts = %+v", list.Artifacts)
+	dfWrite(t, folder, "links.yaml", linksYAML(artSlots, design, artItem("deployment", "Preview env", artPreview, ""), thePR))
+	if text := dfSync(t, app, task.ID, "links.yaml"); !strings.HasPrefix(text, "accepted 1, pending user 0, invalid 0") {
+		t.Fatalf("rename sync = %q", text)
 	}
-	if len(list.Gaps) != 0 {
-		t.Fatalf("gaps = %+v, want none: the finish reply makes no host or git call", list.Gaps)
-	}
-	res := artifactsOf(t, app, f.taskID)
+
+	// 1) Detected rows once each; the reported PR folds into the detected one.
+	res := artifactsOf(t, app, task.ID)
 	pr, ok := findArtifact(res, "changeRequest", "Fix login")
 	if !ok || pr.Source != "host" || pr.Status != "open" || pr.URL != artPRURL || pr.Ref != "#7" || pr.ID != "" {
 		t.Fatalf("change request = %+v, want the detected PR #7 once", pr)
@@ -224,17 +172,16 @@ func TestTaskArtifacts(t *testing.T) {
 	}
 
 	// 3) An invalid links file reports invalid and stores nothing.
-	folder := dfFolder(t, app, f.taskID)
 	for _, bad := range []map[string]any{
 		artItem("link", "bad", "javascript:alert(1)", ""), artItem("branch", "b", "", "b"), artItem("doc", "nothing", "", ""),
 	} {
 		dfWrite(t, folder, "links.yaml", linksYAML(artSlots, bad))
-		if text := dfSync(t, app, f.taskID, "links.yaml"); !strings.HasPrefix(text, "accepted 0, pending user 0, invalid 1\nlinks.yaml: invalid") {
+		if text := dfSync(t, app, task.ID, "links.yaml"); !strings.HasPrefix(text, "accepted 0, pending user 0, invalid 1\nlinks.yaml: invalid") {
 			t.Fatalf("sync of %v = %q, want links.yaml invalid", bad, text)
 		}
 	}
 	stored := 0
-	for _, a := range artifactsOf(t, app, f.taskID).Artifacts {
+	for _, a := range artifactsOf(t, app, task.ID).Artifacts {
 		if a.ID != "" {
 			stored++
 		}
@@ -243,7 +190,7 @@ func TestTaskArtifacts(t *testing.T) {
 		t.Fatalf("stored rows = %d, want the doc and the preview; the reported PR folds into the detected one", stored)
 	}
 
-	add := adewire.AddLinkArgs{TaskID: f.taskID, Text: "Runbook https://wiki.example/runbook"}
+	add := adewire.AddLinkArgs{TaskID: task.ID, Text: "Runbook https://wiki.example/runbook"}
 	app.Contract(t, "ade-artifacts", "args:AdeTaskService.AddLink", add)
 	added, err := app.W.AdeTask.AddLink(ctx, add)
 	if err != nil || added.Artifact == nil || added.Artifact.ID == "" || added.Artifact.Source != "user" {
@@ -251,57 +198,46 @@ func TestTaskArtifacts(t *testing.T) {
 	}
 	app.Contract(t, "ade-artifacts", "AdeTaskService.AddLink", added, artMask)
 	for _, bad := range []string{"plain words", "ftp://x.example/f", "https://a.example https://b.example"} {
-		if _, err := app.W.AdeTask.AddLink(ctx, adewire.AddLinkArgs{TaskID: f.taskID, Text: bad}); err == nil {
+		if _, err := app.W.AdeTask.AddLink(ctx, adewire.AddLinkArgs{TaskID: task.ID, Text: bad}); err == nil {
 			t.Fatalf("AddLink accepted %q", bad)
 		}
 	}
-	rm := adewire.RemoveArtifactArgs{TaskID: f.taskID, ID: doc.ID}
+	rm := adewire.RemoveArtifactArgs{TaskID: task.ID, ID: doc.ID}
 	app.Contract(t, "ade-artifacts", "args:AdeTaskService.RemoveArtifact", rm)
 	if err := app.W.AdeTask.RemoveArtifact(ctx, rm); err != nil {
 		t.Fatal(err)
 	}
-	br := branchOf(t, board(t, app), f.taskID, f.repoID)
-	if err := app.W.AdeTask.RemoveArtifact(ctx, adewire.RemoveArtifactArgs{TaskID: f.taskID, ID: br.ID}); err == nil {
+	br = branchOf(t, board(t, app), task.ID, rec.ID)
+	if err := app.W.AdeTask.RemoveArtifact(ctx, adewire.RemoveArtifactArgs{TaskID: task.ID, ID: br.ID}); err == nil {
 		t.Fatal("RemoveArtifact accepted a detected id")
 	}
-	after := artifactsOf(t, app, f.taskID)
+	after := artifactsOf(t, app, task.ID)
 	if _, ok := findArtifact(after, "doc", "Design notes"); ok {
 		t.Fatal("removed doc still listed")
 	}
 	if _, ok := findArtifact(after, "link", "Runbook"); !ok || len(after.Artifacts) != 6 {
 		t.Fatalf("artifacts after add and remove = %+v", after.Artifacts)
 	}
-
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
-	launch, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: f.taskID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	openLaunch(t, app, launch)
-	waitSession(t, app, launch.SessionID, "running")
-	if got := artifactsOf(t, app, f.taskID); len(got.Artifacts) != len(after.Artifacts) {
-		t.Fatalf("artifacts after an idle session = %+v, want %+v", got.Artifacts, after.Artifacts)
-	}
 	if err := os.WriteFile(hold1, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	waitSession(t, app, launch.SessionID, "stopped")
+	waitSession(t, app, first.SessionID, "stopped")
 
-	// 6) A failing host leaves no gap in the agent's reply; the panel shows one.
+	// 6) A failing host: the panel shows one gap.
 	app.Restart()
 	forge.SetOffline(true)
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
-	second, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: f.taskID})
+	second, err := app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: first.SessionID})
 	if err != nil {
 		t.Fatal(err)
 	}
-	openLaunch(t, app, second)
+	app.OpenLaunch(t, second)
 	waitSession(t, app, second.SessionID, "running")
 	// The panel's first answer shows no gap; the confirm learns the host is down and the next
 	// answer has it.
 	var gaps []adewire.ArtifactGap
 	testx.WaitUntil(t, waitFor, func() bool {
-		gaps = artifactsOf(t, app, f.taskID).Gaps
+		gaps = artifactsOf(t, app, task.ID).Gaps
 		return len(gaps) > 0
 	})
 	if len(gaps) != 1 || gaps[0].Source != "host" || gaps[0].Repo != "api" {
@@ -311,11 +247,11 @@ func TestTaskArtifacts(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitSession(t, app, second.SessionID, "stopped")
-	app.Contract(t, "ade-artifacts", "AdeTaskService.Artifacts#gap", artifactsOf(t, app, f.taskID), artMask)
+	app.Contract(t, "ade-artifacts", "AdeTaskService.Artifacts#gap", artifactsOf(t, app, task.ID), artMask)
 
 	// 7) An archived task keeps its archived PR, no deployment, no new row.
 	forge.SetOffline(false)
-	if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: f.taskID}); err != nil {
+	if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: task.ID}); err != nil {
 		t.Fatal(err)
 	}
 	app.Restart()
@@ -324,7 +260,7 @@ func TestTaskArtifacts(t *testing.T) {
 	// the gap.
 	var arch adewire.ArtifactsResult
 	testx.WaitUntil(t, waitFor, func() bool {
-		arch = artifactsOf(t, app, f.taskID)
+		arch = artifactsOf(t, app, task.ID)
 		return len(arch.Gaps) > 0
 	})
 	if a, ok := findArtifact(arch, "changeRequest", "Fix login"); !ok || a.Status != "open" || a.URL != artPRURL {
@@ -350,7 +286,7 @@ func TestTaskArtifactsCapAtTwoHundred(t *testing.T) {
 		items = append(items, artItem("link", "Link "+strconv.Itoa(i), "https://x.example/"+strconv.Itoa(i), ""))
 	}
 	renamed := append([]map[string]any{artItem("link", "Link 0 again", "https://x.example/0", "")}, items[1:capN]...)
-	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""))
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
 	folder := dfFolder(t, f.app, f.taskID)
 	pass := func(links []map[string]any) string {
 		dfWrite(t, folder, "links.yaml", linksYAML("", links...))

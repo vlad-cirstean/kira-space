@@ -5,7 +5,7 @@ import type { OpenSessionEvent } from '../wire';
 import { useAdePanelTabsStore } from './adePanelTabs';
 
 // Board view state. Plan toggles persist per window profile; the rest stays in memory.
-export type AdeView = 'plan' | 'later' | 'needs' | 'agents' | 'workflows' | 'repos';
+export type AdeView = 'plan' | 'later' | 'agents' | 'workflows' | 'repos';
 
 export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
   const tabs = useAdePanelTabsStore();
@@ -21,11 +21,8 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
   /** See error: branch panel scrolls to its Worktree setup block. */
   const focusSetup = ref(false);
   /** See log: branch panel opens its Last rebase log. */
-  const focusRebaseLog = ref(false);
   /** Task whose agent Run dialog is open. */
   const runTaskId = ref<string | null>(null);
-  /** Needs page's All sessions list is open. */
-  const showAllSessions = ref(false);
   const showAllItems = usePersistedState('kira.ade.showAllItems', false);
   const showHistory = usePersistedState('kira.ade.showHistory', false);
 
@@ -72,8 +69,6 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
     runTaskId,
     rowEdit,
     focusSetup,
-    focusRebaseLog,
-    showAllSessions,
     showAllItems,
     showHistory,
     select,

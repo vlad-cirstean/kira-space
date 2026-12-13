@@ -7,8 +7,7 @@ import { HOST_STATE_LABEL, hostLabel, hostLaunchable } from './hostState';
 import { useHostsQuery } from './queries';
 
 // Where a new task runs: Local or a Docker host. Hidden until a host exists. A host that
-// cannot take the task stays listed, disabled, with its state; `blocked` pins the choice to Local.
-const props = defineProps<{ blocked?: string }>();
+// cannot take the task stays listed, disabled, with its state.
 const host = defineModel<string>({ default: '' });
 
 const hosts = useHostsQuery();
@@ -17,7 +16,6 @@ const picked = computed(() => list.value.find((h) => h.id === host.value));
 const id = useId();
 
 const hint = computed(() => {
-  if (props.blocked) return props.blocked;
   const h = picked.value;
   if (!h) return '';
   if (h.state === 'stopped') return t('space.hosts.picker.stopped.hint', { name: h.name });
@@ -29,13 +27,7 @@ const hint = computed(() => {
 <template>
   <Field v-if="list.length" orientation="responsive">
     <FieldLabel :for="id">{{ t('space.hosts.picker.label') }}</FieldLabel>
-    <NativeSelect
-      :id="id"
-      v-model="host"
-      variant="bordered"
-      :disabled="!!blocked"
-      data-testid="host-picker"
-    >
+    <NativeSelect :id="id" v-model="host" variant="bordered" data-testid="host-picker">
       <option value="">{{ t('common.local.label') }}</option>
       <option
         v-for="h in list"

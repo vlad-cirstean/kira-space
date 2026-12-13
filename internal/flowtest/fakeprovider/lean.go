@@ -39,8 +39,6 @@ func (*Lean) HeadlessLabel() string { return fakeagent.Persona + " headless" }
 
 func (*Lean) ModelLabel(alias string) string { return alias }
 
-func (*Lean) StageSettings() []harness.StageSetting { return nil }
-
 func (*Lean) Models() harness.Catalog {
 	return harness.Catalog{Aliases: []string{"lean"}, Default: "lean"}
 }

@@ -1,17 +1,12 @@
 package adeflow_test
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/shell"
-	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // unified notes. Contract ade-notes: tests/ui/ade-v2-notes.spec.ts reads these.
@@ -30,26 +25,13 @@ func states(hs []adewire.Handover) string {
 }
 
 func TestUnifiedNotes(t *testing.T) {
-	dir := t.TempDir()
-	flag := func(n string) string { return filepath.Join(dir, n) }
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
-	// Design runs in the task folder (work), Build in the repo (api).
-	claude(app, map[string][]fakeagent.Action{
-		"work": {{WaitBefore: flag("go"), MCP: []fakeagent.MCPCall{sessionCall(true)}, WaitFile: flag("hold")}},
-		"api":  {{Name: "done"}},
-	})
-	t.Cleanup(func() { _ = os.WriteFile(flag("hold"), nil, 0o644) })
+	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow",
-		"  - id: design\n    name: Design\n    kind: manual\n    session: true\n"+
-			agentStep("build", "")+
-			"  - id: ship\n    name: Ship\n    kind: manual\n"))
-	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
 	first := "Check the error states."
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{
-		Title: "Login form", CodeRepoIDs: []string{rec.ID}, WorkflowID: "flow", Notes: first,
+		Title: "Login form", CodeRepoIDs: []string{rec.ID}, Notes: first,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -57,8 +39,8 @@ func TestUnifiedNotes(t *testing.T) {
 	if task.Notes != first {
 		t.Fatalf("created task notes = %q, want the first note", task.Notes)
 	}
-	if hs := handovers(t, app, task.ID); len(hs) != 1 || hs[0].State != "note" || hs[0].Source != "user" || hs[0].Body != first || hs[0].FromStepID != "design" {
-		t.Fatalf("chain after create = %+v, want one user note during design", hs)
+	if hs := handovers(t, app, task.ID); len(hs) != 1 || hs[0].State != "note" || hs[0].Source != "user" || hs[0].Body != first {
+		t.Fatalf("chain after create = %+v, want one user note", hs)
 	}
 
 	second := "Use the **new** API."
@@ -67,35 +49,17 @@ func TestUnifiedNotes(t *testing.T) {
 		t.Fatal(err)
 	}
 	app.Contract(t, notesScenario, "AdeTaskService.AddNote", added, notesMask)
-	if added.State != "note" || added.Source != "user" || added.FromStepID != "design" || added.FromStepName != "Design" || added.ToStepID != "" || added.Body != second {
+	if added.State != "note" || added.Source != "user" || added.ToStepID != "" || added.Body != second {
 		t.Fatalf("AddNote = %+v", added)
 	}
 
-	// The agent records a draft; the user moves the task and it becomes a handed row.
-	launch, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
-	if err != nil {
-		t.Fatal(err)
+	// The agent records a draft; notes never count as a draft.
+	folder := dfFolder(t, app, task.ID)
+	dfWrite(t, folder, "handovers/draft-step.md", "Form wired.\nValidation missing.")
+	dfSync(t, app, task.ID)
+	if ds := taskOf(t, board(t, app), task.ID).HandoverDrafts; len(ds) != 1 || ds[0].Source != "agent" {
+		t.Fatalf("drafts = %+v, want the agent's one draft", ds)
 	}
-	openLaunch(t, app, launch)
-	waitSession(t, app, launch.SessionID, "running")
-	writeTaskFile(t, app, task.ID, "handovers/draft-design.md", "Form wired.\nValidation missing.")
-	if err := os.WriteFile(flag("go"), nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	testx.WaitUntil(t, waitFor, func() bool {
-		ds := taskOf(t, board(t, app), task.ID).HandoverDrafts
-		return len(ds) == 1 && ds[0].Finished
-	})
-	if len(taskOf(t, board(t, app), task.ID).HandoverDrafts) != 1 || taskOf(t, board(t, app), task.ID).HandoverIn != nil {
-		t.Fatal("notes must not count as a handed handover")
-	}
-	if _, err := app.W.AdeTask.StepDone(ctx, adewire.StepDoneArgs{TaskID: task.ID}); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(flag("hold"), nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	waitSession(t, app, launch.SessionID, "stopped")
 
 	third := "Ship on Friday."
 	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: third}); err != nil {
@@ -103,32 +67,14 @@ func TestUnifiedNotes(t *testing.T) {
 	}
 	hs := handovers(t, app, task.ID)
 	app.Contract(t, notesScenario, "AdeTaskService.Handovers#chain", adewire.HandoversResult{Handovers: hs}, notesMask)
-	if got, want := states(hs), "note/user handed/agent note/user note/user"; got != want {
+	if got, want := states(hs), "note/user draft/agent note/user note/user"; got != want {
 		t.Fatalf("chain = %q, want %q", got, want)
-	}
-	if hs[1].Body != "Form wired.\nValidation missing." || hs[1].FromStepID != "design" || hs[1].ToStepID != "build" {
-		t.Fatalf("handed row = %+v", hs[1])
 	}
 	wantNotes := strings.Join([]string{third, second, first}, "\n\n")
 	tk := taskOf(t, board(t, app), task.ID)
 	app.Contract(t, notesScenario, "AdeTaskBoard.Board#notes", board(t, app), notesMask)
 	if tk.Notes != wantNotes {
 		t.Fatalf("task notes = %q, want %q", tk.Notes, wantNotes)
-	}
-	if tk.HandoverIn == nil || tk.HandoverIn.State != "handed" {
-		t.Fatalf("handoverIn = %+v, want the handed row", tk.HandoverIn)
-	}
-
-	br := branchOf(t, board(t, app), task.ID, rec.ID)
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{br.ID: "feat/login"}}); err != nil {
-		t.Fatal(err)
-	}
-	waitRun(t, app, task.ID, "build", "done")
-	prompt := fakeFile(t, app, "api-1.prompt")
-	for _, want := range []string{wantNotes, "Form wired.", "Validation missing."} {
-		if !strings.Contains(prompt, want) {
-			t.Fatalf("build prompt lacks %q:\n%s", want, prompt)
-		}
 	}
 
 	idsOf := func(hs []adewire.Handover) string {
@@ -156,19 +102,19 @@ func TestUnifiedNotes(t *testing.T) {
 		t.Fatalf("order changed after edit: %q", states(hs))
 	}
 
-	// Limits: a note may reach 1 MiB, handover rows stay at 16 KiB.
+	// Limits: a note may reach 1 MiB, draft rows stay at 16 KiB.
 	long := strings.Repeat("x", 17*1024)
 	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: long}); err != nil {
 		t.Fatalf("17 KiB note refused: %v", err)
 	}
-	var handed adewire.Handover
+	var draft adewire.Handover
 	for _, h := range handovers(t, app, task.ID) {
-		if h.State == "handed" {
-			handed = h
+		if h.State == "draft" {
+			draft = h
 		}
 	}
-	if err := app.W.AdeTask.UpdateHandover(ctx, adewire.UpdateHandoverArgs{ID: handed.ID, Body: long}); err == nil {
-		t.Fatal("17 KiB edit of a handed row accepted")
+	if err := app.W.AdeTask.UpdateHandover(ctx, adewire.UpdateHandoverArgs{ID: draft.ID, Body: long}); err == nil {
+		t.Fatal("17 KiB edit of a draft accepted")
 	}
 	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: strings.Repeat("x", 1<<20+1)}); err == nil {
 		t.Fatal("note over 1 MiB accepted")
@@ -217,8 +163,7 @@ func TestNoteOneMiBByteEqualAfterRestart(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: design\n    name: Design\n    kind: manual\n    session: true\n"))
-	task := createTask(t, app, "Big note", "flow", rec.ID)
+	task := createTask(t, app, "Big note", rec.ID)
 
 	big := noteBody(1 << 20)
 	added, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: big})

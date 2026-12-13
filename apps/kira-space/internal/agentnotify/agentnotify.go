@@ -9,7 +9,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/internal/desknotify"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/runoutcome"
@@ -22,7 +21,6 @@ type Kind string
 const (
 	KindFinished   Kind = "finished"
 	KindNeedsInput Kind = "needs-input"
-	KindRunEnded   Kind = "run-ended"
 	KindAutomation Kind = "automation"
 	KindTest       Kind = "test"
 )
@@ -103,7 +101,6 @@ type Notifier struct {
 	sink  Sink
 	focus map[string]FocusState
 	wake  map[string]bool
-	runs  map[string]adewire.RunState
 	smart map[string]bool
 	last  map[string]time.Time
 }
@@ -117,7 +114,7 @@ func New(d Deps) *Notifier {
 	}
 	return &Notifier{
 		d: d, focus: map[string]FocusState{}, wake: map[string]bool{},
-		runs: map[string]adewire.RunState{}, smart: map[string]bool{}, last: map[string]time.Time{},
+		smart: map[string]bool{}, last: map[string]time.Time{},
 	}
 }
 
@@ -206,51 +203,6 @@ func (n *Notifier) notifyTerminal(kind Kind, ev harness.AgentEvent, message stri
 	n.send(sink, note)
 }
 
-func (n *Notifier) HandleRuns(runs []adewire.Run) {
-	var ended []adewire.Run
-	n.mu.Lock()
-	if len(n.runs) > maxTrackedRuns {
-		n.runs = map[string]adewire.RunState{}
-	}
-	for _, r := range runs {
-		prev, seen := n.runs[r.ID]
-		n.runs[r.ID] = r.State
-		if seen && !runEnded(prev) && runEnded(r.State) {
-			ended = append(ended, r)
-		}
-	}
-	n.mu.Unlock()
-	if len(ended) == 0 {
-		return
-	}
-	p := n.d.Prefs()
-	if !p.Enabled || !p.OnRunEnded {
-		return
-	}
-	for _, r := range ended {
-		name := n.d.TaskTitle(r.TaskID)
-		detail := r.Summary
-		if detail == "" {
-			detail = r.Note
-		}
-		if r.Purpose == "rebase" && r.Outcome != nil && r.Outcome.Reason != "" {
-			detail = r.Outcome.Reason
-		}
-		note := Note{
-			ID: string(KindRunEnded) + ":" + r.ID, Kind: KindRunEnded, TaskID: r.TaskID,
-			Title: runEndedTitle(r, name), Body: body(p, detail, i18n.T("backend.notify.adeRun.body", nil)),
-		}
-		n.mu.Lock()
-		if n.watchedRunLocked(r.TaskID) || !n.admitLocked(note.ID) {
-			n.mu.Unlock()
-			continue
-		}
-		sink := n.sink
-		n.mu.Unlock()
-		n.send(sink, note)
-	}
-}
-
 // HandleScriptRun: a smart run notifies on failed, blocked or done per prefs, never cancelled; a
 // scheduled normal run only on failure.
 func (n *Notifier) HandleScriptRun(r scriptruns.Run) {
@@ -330,45 +282,6 @@ func (n *Notifier) watchedScriptRunLocked(runID string) bool {
 	return false
 }
 
-func runEndedTitle(r adewire.Run, name string) string {
-	if r.Purpose == "rebase" {
-		switch {
-		case r.State == "done":
-			return i18n.T("backend.notify.rebase.done.title", map[string]string{"name": name})
-		case r.State == "failed":
-			return i18n.T("backend.notify.rebase.failed.title", map[string]string{"name": name})
-		case r.Outcome != nil && r.Outcome.Status == "cancelled":
-			return i18n.T("backend.notify.rebase.stopped.title", map[string]string{"name": name})
-		}
-		return i18n.T("backend.notify.rebase.needsYou.title", map[string]string{"name": name})
-	}
-	if res := stepResult(r); res != "" {
-		return i18n.T("backend.notify.adeStep.title", map[string]string{"result": res, "name": name})
-	}
-	switch r.State {
-	case "done":
-		return i18n.T("backend.notify.adeRun.done.title", map[string]string{"name": name})
-	case "failed":
-		return i18n.T("backend.notify.adeRun.failed.title", map[string]string{"name": name})
-	}
-	return i18n.T("backend.notify.adeRun.stuck.title", map[string]string{"name": name})
-}
-
-// stepResult is the agent-reported step result; "" for implicit done and failed.
-func stepResult(r adewire.Run) string {
-	if r.Outcome == nil || r.Purpose == "rebase" {
-		return ""
-	}
-	if id := r.Outcome.Result; id != "done" && id != "failed" {
-		return id
-	}
-	return ""
-}
-
-func runEnded(s adewire.RunState) bool {
-	return s == "done" || s == "failed" || s == "stuck"
-}
-
 func (n *Notifier) SendTest() {
 	if !n.d.Prefs().Enabled {
 		return
@@ -411,15 +324,6 @@ func (n *Notifier) watchedLocked(t Target, terminalID string) bool {
 		return true
 	}
 	return t.TaskID != "" && f.Module == "ade" && f.AdeTaskID == t.TaskID
-}
-
-func (n *Notifier) watchedRunLocked(taskID string) bool {
-	for key, f := range n.focus {
-		if f.Focused && f.Module == "ade" && f.AdeTaskID == taskID && (n.d.Alive == nil || n.d.Alive(key)) {
-			return true
-		}
-	}
-	return false
 }
 
 func (n *Notifier) admitLocked(key string) bool {

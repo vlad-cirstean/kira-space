@@ -14,7 +14,6 @@ import {
 } from '../ui/studio/support/postgresFixture';
 import { openProofWindow, SESSION_ID, session } from '../ui/studio/support/proof';
 import { connectionRow, expandRow, findRow } from '../ui/studio/support/tree';
-import { openWindow } from '../ui/support/adeReviewStep';
 import {
   adeFixture,
   adeV2Control,
@@ -28,6 +27,7 @@ import { dbOp } from '../ui/support/dbOps';
 import { installGitStreamMock } from '../ui/support/gitStreamMock';
 import { IPC } from '../ui/support/ipcChannels';
 import { restoredRepoTabs } from '../ui/support/repoFiles';
+import { openWindow } from '../ui/support/reviewWindow';
 import { settleFonts } from './studio/support/settle';
 
 // Colour band visuals: one element-scoped shot per surface that paints an owner's band, at
@@ -267,7 +267,7 @@ test('ade: plan board, branch chips and tip', async ({ relaunch }) => {
   await expect(page.locator(t('ade-branch-tip'))).toHaveScreenshot('ade-branch-tip.png');
 });
 
-test('ade: later shelf rows, details head and status editor', async ({ relaunch }) => {
+test('ade: later shelf rows', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.locator(t('ade-tab-later')).click();
@@ -275,41 +275,13 @@ test('ade: later shelf rows, details head and status editor', async ({ relaunch 
   await settleFonts(page);
   await page.mouse.move(2, 2);
   await expect(page.locator(t('ade-later'))).toHaveScreenshot('ade-later-shelf.png');
-  await page
-    .locator(t('ade-tab-plan'))
-    .click()
-    .catch(() => undefined);
-  await page.locator(t('ade-tab-workflows')).click();
-  await page.locator(t('ade-workflows')).waitFor();
-  await page.locator(t('ade-wf-tab-statuses')).click();
-  await expect(page.locator(t('ade-status-list'))).toBeVisible();
-  await shot(page, page.locator(t('ade-status-list')), 'ade-status-editor-list');
 });
 
-test('ade: needs rows and all-sessions group heads', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await page.setViewportSize({ width: 1400, height: 1200 });
-  await page.locator(t('ade-tab-needs')).click();
-  await expect(page.locator(t('ade-needs-item'))).toHaveCount(4);
-  await shot(page, page.locator(t('ade-needs-item')).first().locator('xpath=..'), 'ade-needs-rows');
-  await page.locator(t('ade-needs-all')).click();
-  await expect(page.locator(t('ade-all-session'))).toHaveCount(13);
-  await shot(page, page.locator(t('ade-all-sessions')), 'ade-all-sessions-groups');
-});
-
-test('ade: task details head and status menu', async ({ relaunch }) => {
+test('ade: task details head', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.setViewportSize({ width: 1400, height: 900 });
   await openTask(page, 'T_alerts');
   await shot(page, page.locator(t('ade-panel-head')), 'ade-details-head');
-  await page.mouse.move(2, 2);
-  await page.locator(card('T_alerts')).click({ button: 'right', position: { x: 60, y: 30 } });
-  await page.locator(t('menu-item-ade-task-status')).click();
-  await expect(page.locator(t('menu-item-ade-task-status-in-review'))).toBeVisible();
-  await settleFonts(page);
-  await expect(page.locator('[data-slot="dropdown-menu-sub-content"]').last()).toHaveScreenshot(
-    'ade-status-menu.png',
-  );
 });
 
 test('ade: repos page rows and head', async ({ relaunch }) => {
@@ -365,7 +337,7 @@ test('ade: add link target repo chip', async ({ relaunch }) => {
 });
 
 reviewTest('ade: review window title bar with repo chip', async ({ relaunch }) => {
-  const { page } = await openWindow(relaunch, 'answered');
+  const { page } = await openWindow(relaunch);
   await page.setViewportSize({ width: 1400, height: 900 });
   await expect(page.locator(t('ade-task-band'))).toBeVisible();
   await shot(page, page.locator(t('ade-task-band')), 'ade-review-bar');

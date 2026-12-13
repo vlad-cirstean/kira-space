@@ -130,8 +130,6 @@ type Options struct {
 	// SessionRestoreWindow is how long after start the restore dialog may open itself (zero: 2
 	// minutes).
 	SessionRestoreWindow time.Duration
-	// RebaseTimeout bounds one ADE rebase; 0 is 20 minutes.
-	RebaseTimeout time.Duration
 	// TaskRequestWait is how long create_task waits for the user; 0 keeps the default (10 minutes).
 	TaskRequestWait time.Duration
 	// CallWait is how long a state call blocks on unfinished work before answering pending; 0 keeps
@@ -544,7 +542,7 @@ func Build(opts Options) (*Wired, error) {
 	w.CustomScripts = &bridge.CustomScriptsService{}
 	w.ScriptRuns = &bridge.ScriptRunsService{Runs: &scriptruns.Bound{Svc: runs}}
 	w.Terminal = &bridge.TerminalService{BoundService: &terminal.BoundService{
-		Emit: emitter, Registry: terminalRegistry, ComposeAgent: adeTracker.Compose, AbortAgent: adeTracker.Abort, AgentStarted: adeTracker.OnAgentStarted,
+		Emit: emitter, Registry: terminalRegistry, ComposeAgent: adeTracker.Compose, AbortAgent: adeTracker.Abort, AgentStarted: adeTracker.OnAgentStarted, AgentExited: adeTracker.OnAgentExit,
 		Arbiter: termBroker, Scripts: runs, Agent: w.Agents,
 		InHost: inHost(adeTracker, repositories),
 	}}
@@ -553,7 +551,7 @@ func Build(opts Options) (*Wired, error) {
 	w.KeepAwakeCtl = keepawake.New(opts.KeepAwakeDriver)
 	w.KeepAwake = &bridge.KeepAwakeService{
 		Emit: emitter, Toggle: &keepawake.Toggle{Ctl: w.KeepAwakeCtl},
-		AgentCount: agentSessionCount(repositories, terminalRegistry),
+		AgentCount: func() int { return len(terminalRegistry.AgentSessions()) },
 		Settings:   repositories.Settings.GetAll,
 	}
 	w.Settings.OnChanged = func(m model.Settings) {
@@ -569,7 +567,7 @@ func Build(opts Options) (*Wired, error) {
 				return w.AdeTask.CloseWindow(key)
 			}
 			return w.Windows.Close(key)
-		}, credentialRelay, w.KeepAwake, w.AgentNotify, w.AgentUsage, opts.RebaseTimeout, opts.TaskRequestWait, opts.CallWait, opts.TrackedUpdates, runs, w.Agents, w.Prompts, w.Approvals, w.RepoConfig, proofSvc, dbMcpSessions, w.runnerMCP(), w.adeHosts(), func() { w.ConfigSync.RefreshAsync() })
+		}, credentialRelay, w.KeepAwake, w.AgentNotify, w.AgentUsage, opts.TaskRequestWait, opts.CallWait, opts.TrackedUpdates, runs, w.Agents, w.Prompts, w.Approvals, w.RepoConfig, proofSvc, dbMcpSessions, w.runnerMCP(), w.adeHosts(), func() { w.ConfigSync.RefreshAsync() })
 	runs.ADE = w.AdeBoard
 	// StartAdopted empties the queue, so the ids are read first.
 	adoptedRuns := runs.AdoptedIDs()
@@ -623,7 +621,8 @@ func Build(opts Options) (*Wired, error) {
 	if mobileNow == nil {
 		mobileNow = time.Now
 	}
-	mobileLaunches := &bridge.MobileLaunches{Emit: emitter, Window: w.Windows.MainKey}
+	windowLaunches := &bridge.WindowLaunches{Emit: emitter, Window: w.Windows.MainKey}
+	w.AdeBoard.SetLaunchOpener(windowLaunches.OpenBackground)
 	w.Mobile = bridge.NewMobileAccessService(&bridge.MobileAccessService{
 		Deps: deps, Reader: w.AdeTask, Hub: mobileHub, Broker: mobileweb.NewBroker(mobileNow, w.Prompts), Assets: opts.MobileAssets,
 		AgentSessions: func() any { return w.Terminal.AgentSessions() },
@@ -644,8 +643,8 @@ func Build(opts Options) (*Wired, error) {
 		},
 		Computer:  phoneComputer(w),
 		Approvals: w.Approvals,
-		Writer:    &bridge.MobileWriter{Svc: w.AdeTask, Launches: mobileLaunches},
-		Launches:  mobileLaunches,
+		Writer:    &bridge.MobileWriter{Svc: w.AdeTask, Launches: windowLaunches},
+		Launches:  windowLaunches,
 		Terminals: termBroker,
 		Detect:    opts.MobileDetect, Find: opts.MobileFind, Poll: opts.MobilePoll,
 		IsLAN: opts.MobileIsLAN, Now: opts.MobileNow,

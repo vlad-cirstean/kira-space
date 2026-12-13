@@ -28,8 +28,6 @@ const tasksOf = (shelf: 'later' | 'backlog') => {
   const byId = new Map(b.tasks.map((task) => [task.id, task]));
   return shelfIds(b, shelf).flatMap((id) => byId.get(id) ?? []);
 };
-const statuses = computed(() => board.data.value?.statuses ?? []);
-const defaultStatus = computed(() => board.data.value?.statusDefaults.new ?? '');
 const later = computed(() => tasksOf('later'));
 const backlog = computed(() => tasksOf('backlog'));
 
@@ -77,22 +75,8 @@ async function add(): Promise<void> {
           t('mobile.later.loadError.error')
         }}</Alert>
       </template>
-      <LaterShelf
-        shelf="later"
-        :tasks="later"
-        :statuses="statuses"
-        :default-status="defaultStatus"
-        :can-write="canWrite"
-        @run="surface.run"
-      />
-      <LaterShelf
-        shelf="backlog"
-        :tasks="backlog"
-        :statuses="statuses"
-        :default-status="defaultStatus"
-        :can-write="canWrite"
-        @run="surface.run"
-      />
+      <LaterShelf shelf="later" :tasks="later" :can-write="canWrite" @run="surface.run" />
+      <LaterShelf shelf="backlog" :tasks="backlog" :can-write="canWrite" @run="surface.run" />
     </QueryState>
   </section>
 </template>

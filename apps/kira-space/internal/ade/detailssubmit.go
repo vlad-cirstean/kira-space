@@ -196,10 +196,7 @@ func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSes
 	df.mu.Unlock()
 	call := b.taskCallOf(tc)
 	ctx = withDetailsSession(withTaskCall(ctx, call), s)
-	sess := taskfiles.Session{Key: s.key, Role: s.role, LastSync: last, Step: fileSlug(call.step), Targets: tc.draftSlugs(call.step)}
-	if s.role == taskfiles.RoleRun {
-		sess.Target = b.runDraftTarget(tc, s.run, call.step).Slug
-	}
+	sess := taskfiles.Session{Key: s.key, Role: s.role, LastSync: last, Step: fileSlug(cmpNonEmpty(s.step, call.step))}
 	res, err := df.svc.Submit(ctx, taskfiles.Request{TaskID: taskID, Paths: paths, Session: sess})
 	if err != nil {
 		return res, err
@@ -378,20 +375,11 @@ func (b *TaskBoard) SyncTaskFiles(ctx context.Context, call agentmcp.SpaceCall, 
 		return "", nil
 	}
 	sort.Strings(kept)
-	res, err := b.SubmitFiles(ctx, call.TaskID, submitSession(call), kept, watchPass)
+	res, err := b.SubmitFiles(ctx, call.TaskID, b.submitSession(call), kept, watchPass)
 	if err != nil {
 		return "", err
 	}
 	return submitReply(res), nil
-}
-
-func (b *TaskBoard) markSynced(taskID, key string) {
-	if b.files == nil || key == "" {
-		return
-	}
-	b.files.mu.Lock()
-	b.files.lastSync[key] = syncMark{task: taskID, at: b.deps.Now()}
-	b.files.mu.Unlock()
 }
 
 // DiskChanges lists task-folder files that differ from the accepted copy, with a diff per text

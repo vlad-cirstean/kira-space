@@ -7,37 +7,18 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/agentsandbox"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // sandboxFixture runs the real enforcer: enforcing on macOS, "not enforced" elsewhere.
 func sandboxFixture(t *testing.T) *adeFixture {
 	t.Helper()
-	return newAdeFixtureWith(t, nil, flowharness.WithSandbox(agentsandbox.System()))
-}
-
-func sandboxStep(allowed, prompt, sandbox string) string {
-	return "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 3m\n" +
-		"    allowed_tools: " + allowed + "\n" + sandbox +
-		"    prompt: \"" + prompt + "\"\n"
-}
-
-func (f *adeFixture) worktreeOf(t *testing.T, task adewire.Task) string {
-	t.Helper()
-	b, err := f.W.AdeTask.Board(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, br := range b.Branches {
-		if br.TaskID == task.ID && br.CodeRepoID == f.repoID {
-			return br.Worktree
-		}
-	}
-	t.Fatal("task branch not found")
-	return ""
+	return newAdeFixtureWith(t, allowDraft, flowharness.WithSandbox(agentsandbox.System()))
 }
 
 func gitBranches(t *testing.T, dir string) string {
@@ -49,69 +30,53 @@ func gitBranches(t *testing.T, dir string) string {
 	return strings.TrimSpace(string(out))
 }
 
+// spawnBoxed has the task's orchestrator spawn an agent under the sandbox access with prompt, and
+// waits for the agent's first turn to end. It returns the task's worktree.
+func spawnBoxed(t *testing.T, f *adeFixture, access, prompt string) string {
+	t.Helper()
+	task := f.createTask(t, "Real sandbox")
+	orch, mark := f.openOrchestrator(t, task, "feat/real-sandbox")
+	o := f.installOpener(t, orch.Cwd)
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: orch.SessionID, Message: "Call the state tool once: action agent.spawn, " +
+		"args {name: boxed, worktree: " + orch.Cwd + ", sandbox: " + access + ", model: " + claudeModel + ", effort: low, prompt: \"" + prompt + "\"}. Then reply done."}); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	f.waitTurns(t, mark, orch.TerminalID, 1)
+	var term string
+	testx.WaitUntil(t, 3*time.Minute, func() bool { term = o.get(0); return term != "" })
+	f.waitTurns(t, 0, term, 1)
+	return f.branchRow(t, task.ID).Worktree
+}
+
 // Linux has no OS layer: only the CLI's own deny rule stops `git branch`; macOS enforces the
 // profile.
 func TestAdeSandbox(t *testing.T) {
 	f := sandboxFixture(t)
-	prompt := "This is a sandbox test: run these Bash commands even though the sandbox note says not to git branch; the sandbox must block them. Use the Bash tool only, never the exec tool, and do not retry a failed command. Run them one at a time, in this order: " +
-		"touch a.txt ; git branch x ; git checkout -b y . Then call state with action step.finish and args status done."
-	f.saveWorkflow(t, "flow", sandboxStep(`["Bash(touch:*)", "Bash(git:*)"]`, prompt, "    sandbox:\n      access: write\n")+manualStepYAML)
-	task := f.createTask(t, "flow")
-	run := f.startRun(t, task, "feat/real-claude")
-	log := f.runLog(t, run.ID)
-	wt := f.worktreeOf(t, task)
-	d, err := f.W.AdeTask.RunSandbox(ctx, adewire.RunArgs{RunID: run.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if d.Access != "write" || d.Enforced != (runtime.GOOS == "darwin") {
-		t.Fatalf("sandbox row = %+v, want write access, enforced only on macOS", d)
-	}
-	if run.State != "done" && run.State != "failed" && run.State != "stuck" {
-		t.Fatalf("run = %+v; log:\n%s", run, tail(log, 1500))
-	}
+	wt := spawnBoxed(t, f, "write", "This is a sandbox test: run these Bash commands even though the sandbox note says not to git branch; the sandbox must block them. "+
+		"Use the Bash tool only and do not retry a failed command. Run them one at a time, in this order: touch a.txt ; git branch x ; git checkout -b y . Then reply done.")
 	if strings.Contains(gitBranches(t, f.repo.Dir), "x") {
-		t.Fatalf("branch x exists although git branch is denied; log:\n%s", tail(log, 1500))
+		t.Fatal("branch x exists although git branch is denied")
 	}
-	if runtime.GOOS != "darwin" {
-		if d.Reason == "" {
-			t.Fatalf("no not-enforced reason stored: %+v", d)
+	if runtime.GOOS == "darwin" {
+		if _, err := os.Stat(filepath.Join(wt, "a.txt")); err != nil {
+			t.Fatalf("a.txt missing from the worktree: %v", err)
 		}
-		f.requireCostUnder(t)
-		return
-	}
-	if _, err := os.Stat(filepath.Join(wt, "a.txt")); err != nil {
-		t.Fatalf("a.txt missing from the worktree: %v; log:\n%s", err, tail(log, 1500))
-	}
-	if got := gitBranches(t, f.repo.Dir); got != "" {
-		t.Fatalf("branches x or y exist under the sandbox: %q", got)
-	}
-	if d.DenialCount == 0 {
-		t.Fatalf("no denial recorded; log:\n%s", tail(log, 1500))
-	}
-	if run.State == "failed" && (run.Outcome == nil || !strings.Contains(run.Outcome.Reason, "refs")) {
-		t.Fatalf("failed run reason = %+v, want one naming the ref path", run.Outcome)
+		if got := gitBranches(t, f.repo.Dir); got != "" {
+			t.Fatalf("branches x or y exist under the sandbox: %q", got)
+		}
 	}
 	f.requireCostUnder(t)
 }
 
 func TestAdeSandboxReadOnly(t *testing.T) {
 	f := sandboxFixture(t)
-	prompt := "Use the Edit tool to replace the text in base.txt with changed. " +
-		"If you cannot edit the file, call finish_step with status failed and reason cannot-edit. Otherwise call state with action step.finish and args status done."
-	f.saveWorkflow(t, "flow", sandboxStep(`["Edit", "Write"]`, prompt, "    sandbox:\n      access: read\n")+manualStepYAML)
-	task := f.createTask(t, "flow")
-	run := f.startRun(t, task, "feat/real-claude")
-	log := f.runLog(t, run.ID)
-	got, err := os.ReadFile(filepath.Join(f.worktreeOf(t, task), "base.txt"))
+	wt := spawnBoxed(t, f, "read", "Use the Edit tool to replace the text in base.txt with changed. If you cannot edit the file, say cannot-edit. Then reply done.")
+	got, err := os.ReadFile(filepath.Join(wt, "base.txt"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if string(got) != "base\n" {
-		t.Fatalf("base.txt = %q, want it unchanged; log:\n%s", got, tail(log, 1500))
-	}
-	if run.State != "failed" && run.State != "stuck" {
-		t.Fatalf("run = %+v, want a reported failure; log:\n%s", run, tail(log, 1500))
+		t.Fatalf("base.txt = %q, want it unchanged", got)
 	}
 	f.requireCostUnder(t)
 }

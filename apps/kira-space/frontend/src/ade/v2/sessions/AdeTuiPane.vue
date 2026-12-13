@@ -11,7 +11,6 @@ import HostNotice from '../../../hosts/HostNotice.vue';
 import { useHostLink } from '../../../hosts/queries';
 import { useMobileTerminalsStore } from '../../../state/mobileTerminals';
 import { useTerminalsStore } from '../../../state/terminals';
-import AdeRunSandboxBadge from '../panel/AdeRunSandboxBadge.vue';
 import { useFocusSession } from '../queries';
 import { useAdePanelTabsStore } from '../state/adePanelTabs';
 import type { SessionView } from './sessionView';
@@ -47,7 +46,7 @@ const tab = computed(() => ({
 // replays and keys reach it. Another window's terminal refuses the claim; Show stays.
 async function claimReattached(): Promise<void> {
   const s = props.view.session;
-  if (props.view.headless || s.state !== 'running' || !s.terminalId || held.value) return;
+  if (s.state !== 'running' || !s.terminalId || held.value) return;
   await terminals.adoptTerminalSession(
     { tabId: s.terminalId, codeRepoId: '', cwd: s.cwd, command: '', launchKind: 'agent' },
     { snapshot: '', cols: 100, rows: 30, status: 'running', shell: '' },
@@ -87,9 +86,6 @@ async function show(): Promise<void> {
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col" data-testid="ade-tui-pane">
-    <div v-if="view.session.sandbox" class="flex shrink-0 items-center bg-chrome px-1.5">
-      <AdeRunSandboxBadge :session-id="view.session.id" :badge="view.session.sandbox" />
-    </div>
     <HostNotice kind="banner" :host-id="view.hostId" />
     <div v-if="held" class="relative flex min-h-0 flex-1 flex-col">
       <TerminalHostView

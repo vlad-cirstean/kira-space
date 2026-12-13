@@ -53,8 +53,11 @@ type Config struct {
 	Source      string // bundled kira-runner binary
 	KiraVersion string
 	Store       *repos.RunnerSessionsRepo
-	// Decoder returns the hook decoder of a provider; nil means the provider stays on a local PTY.
-	Decoder func(provider string) harness.HookDecoder
+	// Codec returns the hook codec of a provider; nil means the provider stays on a local PTY.
+	Codec func(provider string) harness.HookCodec
+	// Answer is HookOptions.Answer for a relayed hook: it runs once per journal record, since a
+	// record already applied is never applied again.
+	Answer func(harness.AgentEvent) string
 	// Deliver receives each decoded hook event, in journal order.
 	Deliver func(harness.AgentEvent)
 	// MCPAddr is the loopback host:port of this desktop's own MCP server for which (proto.MCPAgent,
@@ -172,7 +175,7 @@ func (h *Host) ServePeer(ctx context.Context, first proto.Message, st pack.HalfC
 // MCPPorts returns the ports of the runner's MCP proxy for a launch of provider; ok is false when
 // the provider's agent does not run on the runner or the runner does not answer.
 func (h *Host) MCPPorts(ctx context.Context, provider string) (agent, db int, ok bool) {
-	if h.cfg.Decoder(provider) == nil {
+	if h.cfg.Codec(provider) == nil {
 		return 0, 0, false
 	}
 	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
@@ -253,7 +256,7 @@ func (h *Host) Compose(next func(provider, terminalID, cwd, command, configFile 
 		if err != nil {
 			return composed, env, err
 		}
-		if h.cfg.Decoder(provider) == nil {
+		if h.cfg.Codec(provider) == nil {
 			h.unmark(terminalID)
 			if rm := h.remote(); rm != nil { // a local terminal would run the agent on this machine
 				return "", nil, hostRefusal("This agent")
@@ -698,7 +701,7 @@ func (h *Host) GC() ([]string, error) {
 func (h *Host) open(cl *client.Client, id string, tag proto.Tag, pid int, cwd string, repaint bool) (*backend, error) {
 	b := &backend{h: h, cl: cl, id: id, pid: pid, cwd: cwd, ready: make(chan struct{}), keep: func() bool { return true }}
 	if tag.Kind == proto.TagAgent {
-		b.decode = h.cfg.Decoder(tag.Title)
+		b.codec = h.cfg.Codec(tag.Title)
 		b.keep = func() bool { return h.cfg.Keep(id) }
 	}
 	open := cl.Open
@@ -750,14 +753,14 @@ func (h *Host) unfollow(cl *client.Client) {
 
 // backend is terminal.Backend over one runner session.
 type backend struct {
-	h      *Host
-	cl     *client.Client
-	ss     *client.Session
-	id     string
-	pid    int
-	cwd    string
-	decode harness.HookDecoder
-	ready  chan struct{} // closed once ss is set; Apply may run while Open returns
+	h     *Host
+	cl    *client.Client
+	ss    *client.Session
+	id    string
+	pid   int
+	cwd   string
+	codec harness.HookCodec
+	ready chan struct{} // closed once ss is set; Apply may run while Open returns
 	// keep reports whether a quit leaves the child running: a tracked agent, any script.
 	keep     func() bool
 	detached atomic.Bool
@@ -863,22 +866,31 @@ func (b *backend) hook(r *proto.Record) {
 		b.h.cfg.Log.Warn("agent runner: undecodable hook record", "scope", "ade", "session", b.id, "seq", r.Seq, "err", err)
 		return
 	}
-	if deny, ok := daemon.DecisionDeny(hp.Body, noDecider); ok {
+	var ev harness.AgentEvent
+	decoded := false
+	if b.codec != nil {
+		var err error
+		var ok bool
+		if ev, ok, err = b.codec.DecodeHook(b.id, hp.Body); err != nil {
+			b.h.cfg.Log.Warn("agent runner: undecodable hook", "scope", "ade", "session", b.id, "seq", r.Seq, "err", err)
+		}
+		decoded = ok && err == nil
+	}
+	reply, waits := daemon.DecisionDeny(hp.Body, noDecider)
+	blocked := false
+	if decoded && waits && harness.Answerable(ev) && b.h.cfg.Answer != nil {
+		if text := b.h.cfg.Answer(ev); text != "" {
+			reply, blocked = b.codec.EncodeAnswer(ev, text), ev.Event == harness.EventTurnEnd
+		}
+	}
+	if waits {
 		<-b.ready
 		// Answered at once; the runner drops a reply for a hook that already timed out (a replay).
-		if err := b.ss.HookReply(r.Seq, deny); err != nil {
+		if err := b.ss.HookReply(r.Seq, reply); err != nil {
 			b.h.cfg.Log.Warn("agent runner: decision reply", "scope", "ade", "session", b.id, "seq", r.Seq, "err", err)
 		}
 	}
-	if b.decode == nil {
-		return
-	}
-	ev, ok, err := b.decode.DecodeHook(b.id, hp.Body)
-	if err != nil {
-		b.h.cfg.Log.Warn("agent runner: undecodable hook", "scope", "ade", "session", b.id, "seq", r.Seq, "err", err)
-		return
-	}
-	if ok {
+	if decoded && !blocked {
 		b.h.cfg.Deliver(ev)
 	}
 }

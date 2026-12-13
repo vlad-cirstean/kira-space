@@ -38,10 +38,9 @@
       "branchIds": [],
       "color": 0,
       "createdAt": 0,
-      "entryStepId": "",
+      "done": false,
       "est": "",
       "handoverDrafts": [],
-      "handoverIn": null,
       "hostLink": {
         "kind": "changeRequest",
         "provider": "github",
@@ -52,16 +51,14 @@
       "jira": null,
       "kind": "task",
       "notes": "",
+      "orchestrator": {
+        "state": "none",
+        "waiting": 0
+      },
       "owner": "",
-      "runs": [],
-      "since": {},
-      "statusBy": "auto",
-      "statusId": "todo",
-      "statusStep": "",
+      "status": "",
       "title": "Fix login",
-      "workflow": null,
-      "workflowId": "",
-      "workflowOutdated": false
+      "waitingOn": ""
     }
   },
   "AdeTaskService.Artifacts#slot": {

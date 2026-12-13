@@ -11,19 +11,19 @@ import {
 } from '@theme/components/ui/dropdown-menu';
 import { t } from '@theme/i18n';
 import { plainText } from '@theme/varText';
-import { formatPercent } from '@workbench/behaviour/format';
 import MenuItems from '@workbench/components/MenuItems.vue';
 import { useShortcut } from '@workbench/shortcuts/useShortcut';
 import type { MenuItem } from '@workbench/state/contextMenu';
 import { computed, useTemplateRef } from 'vue';
 import HostBadge from '../../../hosts/HostBadge.vue';
 import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
+import AdeOrchestratorState from '../AdeOrchestratorState.vue';
 import AdeParentChip from '../AdeParentChip.vue';
+import AdeWaitChips from '../AdeWaitChips.vue';
 import AdeAutomationChip from '../automation/AdeAutomationChip.vue';
 import { changeBaseChoices } from '../board/changeBase';
 import { taskReviewTip } from '../board/reviewCode';
 import { useReviewCode } from '../review/useReviewCode';
-import AdeTaskActionButton from '../run/AdeTaskActionButton.vue';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import AdeUpdatesPopover from '../updates/AdeUpdatesPopover.vue';
@@ -32,14 +32,12 @@ import AdeAttention from './AdeAttention.vue';
 import AdeBranchRow from './AdeBranchRow.vue';
 import AdeEstimateChip from './AdeEstimateChip.vue';
 import AdeOpStatus from './AdeOpStatus.vue';
-import AdeProgressTip from './AdeProgressTip.vue';
-import AdeStepMenu from './AdeStepMenu.vue';
+import AdeStatusEdit from './AdeStatusEdit.vue';
 import AdeTagIcon from './AdeTagIcon.vue';
 import AdeTaskAddMenu from './AdeTaskAddMenu.vue';
 import AdeTaskChildren from './AdeTaskChildren.vue';
 import AdeTaskKey from './AdeTaskKey.vue';
 import AdeTaskSessions from './AdeTaskSessions.vue';
-import AdeTaskStatusMenu from './AdeTaskStatusMenu.vue';
 import AdeTaskTitle from './AdeTaskTitle.vue';
 import { TASK_TAG_GLYPH } from './glyphs';
 import {
@@ -47,12 +45,10 @@ import {
   GROUND_HEAD,
   GROUND_HEAD_SELECTED,
   HOVER_OVERLAY,
-  TASK_ACTION_CELL,
   TASK_EDGE,
   TASK_EDGE_SELECTED,
   TASK_LEAD,
   TASK_STATUS_CELL,
-  TASK_STEP_CELL,
   TASK_TIME_CELL,
 } from './taskGrid';
 import { type BranchRowModel, type CardModel, usePlanModel } from './usePlanModel';
@@ -71,12 +67,8 @@ const reviewCode = useReviewCode();
 const choices = computed(() => reviewCode.choicesOf(props.card));
 const reviewTip = computed(() => taskReviewTip(choices.value));
 
-// Stored status shows as text; "Pass done" has no colour, keeps its glyph.
-const tagGlyph = computed(() =>
-  props.card.tag && !(props.card.tag.kind === 'status' && props.card.tag.color)
-    ? props.card.tag
-    : null,
-);
+// The status cell shows the stored status text, so the status tag adds no glyph.
+const tagGlyph = computed(() => (props.card.tag && !props.card.tag.asText ? props.card.tag : null));
 
 function onRowMenu(at: MouseEvent | HTMLElement): void {
   if (at instanceof HTMLElement) taskMenu.openAt(at);
@@ -112,13 +104,6 @@ const draftRepoIds = computed(() =>
 );
 const selected = computed(() => ui.selectedTaskId === props.card.task.id);
 const headSelected = computed(() => selected.value && ui.selectedBranchId === null);
-const p = computed(() => props.card.progress);
-const segClass = (state: string): string => {
-  if (state === 'done') return 'bg-muted-foreground';
-  if (state === 'todo') return 'bg-border';
-  if (state === 'skipped') return 'bg-field';
-  return p.value.bad ? 'bg-tone-red-solid' : 'bg-fg';
-};
 const boxClass = computed(() => {
   return ['bg-chrome cursor-grab', selected.value ? TASK_EDGE_SELECTED : TASK_EDGE, GROUND_CARD];
 });
@@ -226,50 +211,15 @@ const boxClass = computed(() => {
                 </TooltipIconButton>
               </span>
             </span>
-            <span :class="TASK_ACTION_CELL"><AdeTaskActionButton :card="card" icon /></span>
           </div>
           <div class="flex h-4.5 min-w-0 items-center gap-1.5">
-            <span :class="TASK_STATUS_CELL"><AdeTaskStatusMenu :card="card" /></span>
-            <span :class="TASK_STEP_CELL"
-              ><template v-if="p.hasWorkflow && !card.parked">
-                <AdeProgressTip :card="card">
-                  <span
-                    role="img"
-                    class="inline-flex w-8 shrink-0 items-center gap-0.5 @lg:w-10"
-                    :aria-label="
-                      t('common.dotPair.label', {
-                        first: card.workflow?.name || card.task.workflowId,
-                        second: p.label,
-                      })
-                    "
-                    data-testid="ade-step-segs"
-                  >
-                    <span
-                      v-for="seg in p.segments"
-                      :key="seg.id"
-                      class="h-1.5 flex-1 rounded-kira-sm"
-                      :class="segClass(seg.state)"
-                    />
-                  </span>
-                </AdeProgressTip>
-                <AdeStepMenu :card="card" />
-                <AdeProgressTip v-if="p.showBar" :card="card">
-                  <span
-                    class="shrink-0 text-kira-sm @max-lg:hidden text-muted-foreground"
-                    data-testid="ade-step-percent"
-                    >{{
-                      formatPercent(p.percent)
-                    }}</span
-                  >
-                </AdeProgressTip>
-              </template></span
-            >
+            <span :class="TASK_STATUS_CELL"><AdeStatusEdit :card="card" /></span>
             <span
               class="min-w-0 flex-1 text-kira-sm leading-3.5 text-subtle"
               data-testid="ade-card-meta"
               ><TruncatedText :text="card.meta" /></span
             >
-            <span class="flex shrink-0 items-center gap-1">
+            <span class="flex min-w-0 items-center gap-1 overflow-hidden">
               <AdeTagIcon
                 v-if="tagGlyph"
                 :glyph="TASK_TAG_GLYPH[tagGlyph.kind]"
@@ -277,9 +227,10 @@ const boxClass = computed(() => {
                 :label="tagGlyph.label"
                 :tip="tagGlyph.tip"
                 :tone="tagGlyph.tone"
-                :color="tagGlyph.color"
               />
               <AdeOrchestratorBadge v-if="card.orchestrator" icon-only />
+              <AdeOrchestratorState :task="card.task" />
+              <AdeWaitChips :items="card.waits" :max="2" />
               <HostBadge v-if="card.task.hostId" :host-id="card.task.hostId" class="max-w-24" />
               <AdeOpStatus :task-id="card.task.id" />
               <AdeAttention

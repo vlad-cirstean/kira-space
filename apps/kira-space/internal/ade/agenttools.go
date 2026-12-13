@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
@@ -164,16 +164,7 @@ func (b *TaskBoard) spaceInfoWith(ctx context.Context, tc *taskCtx, includeRegis
 		Repos:      []agentmcp.TaskRepo{},
 		Registered: []agentmcp.RegisteredRepo{},
 	}
-	if tc.wf != nil {
-		info.Workflow = tc.wf.Name
-		if plan, err := b.plan(tc); err == nil {
-			if entry := tc.entryIndex(plan); entry >= 0 {
-				if cur := currentStep(plan, entry); cur >= 0 {
-					info.Step = plan[cur].Def.Name
-				}
-			}
-		}
-	}
+	info.Step = b.currentStepID(tc)
 	for _, br := range tc.branches {
 		r := agentmcp.TaskRepo{Repo: tc.nick[br.CodeRepoID], CodeRepoID: br.CodeRepoID}
 		if br.Name != "" {
@@ -404,50 +395,6 @@ func nonEmpty(in []string) []string {
 		}
 	}
 	return out
-}
-
-type recentRun struct {
-	RunID   string
-	Kind    string
-	Step    string
-	State   string
-	Outcome any
-}
-
-func (b *TaskBoard) recentRuns(taskID string, limit int) ([]recentRun, error) {
-	runs, err := b.deps.Tasks.RecentRunsOfTask(taskID, limit)
-	if err != nil {
-		return nil, err
-	}
-	out := []recentRun{}
-	for _, r := range runs {
-		kind := "step"
-		if r.Purpose == model.AdeRunPurposeRebase {
-			kind = "rebase"
-		}
-		entry := recentRun{RunID: r.ID, Kind: kind, Step: r.StepID, State: r.State}
-		if r.Outcome != nil {
-			entry.Outcome = r.Outcome
-		}
-		out = append(out, entry)
-	}
-	return out, nil
-}
-
-// RunGit runs one checked git command of the agent git tool through the shared runner; stdout then
-// stderr.
-func (b *TaskBoard) RunGit(ctx context.Context, dir string, argv []string) (string, int, error) {
-	status := b.deps.GitStatus(ctx)
-	if status.Kind != "ok" && status.Kind != "tooOld" {
-		return "", 0, fmt.Errorf("git is unavailable: %s", status.Kind)
-	}
-	res, err := gitclient.Run(ctx, b.deps.Runner, status.Path, gitclient.Spec{
-		Dir: dir, Args: append([]string{"--no-pager"}, argv...), Setsid: true,
-	})
-	if err != nil {
-		return "", 0, err
-	}
-	return string(res.Stdout) + string(res.Stderr), res.ExitCode, nil
 }
 
 // ListOperations implements agentmcp.SpaceTools: the task's running git operations that accept a

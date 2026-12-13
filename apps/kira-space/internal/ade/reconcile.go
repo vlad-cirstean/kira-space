@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"path/filepath"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
@@ -20,13 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// Task rows follow what git did in their folders. Reconcile only reads git and writes SQLite, so it
-// never loops with the repo watcher.
-
-const (
-	opAgentReconcile  = "agentReconcile"
-	reconcileDebounce = 700 * time.Millisecond
-)
+const opAgentReconcile = "agentReconcile"
 
 type gitHint struct {
 	cmd     execcmd.GitCmd
@@ -38,103 +31,37 @@ type gitHint struct {
 	merge bool
 }
 
-type reconSched struct {
-	mu     sync.Mutex
-	timers map[string]*time.Timer
-}
-
-func (s *reconSched) schedule(id string, fn func()) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.timers == nil {
-		s.timers = map[string]*time.Timer{}
-	}
-	if t := s.timers[id]; t != nil {
-		t.Stop()
-	}
-	s.timers[id] = time.AfterFunc(reconcileDebounce, fn)
-}
-
-func (s *reconSched) stop() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for _, t := range s.timers {
-		t.Stop()
-	}
-	s.timers = nil
-}
-
-func (b *TaskBoard) reconcileSoon(codeRepoID string) {
-	b.recon.schedule(codeRepoID, func() {
-		b.runTracked(func() { b.reconcileRepoID(b.ctx, codeRepoID, nil) }) // b.ctx carries the ade origin for the op log
-	})
-}
-
-func (b *TaskBoard) reconcileAllSoon() {
-	live, err := b.deps.Tasks.BranchesLive()
-	if err != nil {
-		return
-	}
-	repoIDs, _ := branchesByRepo(live)
-	for _, id := range repoIDs {
-		b.reconcileSoon(id)
-	}
-}
-
-func (b *TaskBoard) reconcileRepoID(ctx context.Context, codeRepoID string, h *gitHint) []string {
-	rec, err := b.deps.CodeRepos.Get(codeRepoID)
-	if err != nil || rec == nil {
-		return nil
-	}
-	return b.reconcileRepo(ctx, *rec, h)
-}
-
-func (b *TaskBoard) reconcileTask(ctx context.Context, taskID string) {
-	tc, err := b.loadTaskCtx(taskID)
-	if err != nil {
-		return
-	}
-	seen := map[string]bool{}
-	for _, br := range tc.branches {
-		if br.Name != "" && !seen[br.CodeRepoID] {
-			seen[br.CodeRepoID] = true
-			b.reconcileRepoID(ctx, br.CodeRepoID, nil)
-		}
-	}
-}
-
-func (b *TaskBoard) reconcileAfterGit(ctx context.Context, p *gitPlanned, stopped bool) []string {
-	return b.reconcileRepo(ctx, p.rec, &gitHint{cmd: p.cmd, taskID: p.tc.task.ID, dir: p.dir, nick: p.nick, stopped: stopped, merge: p.grant != nil})
-}
-
-// reconcileRepo adopts the worktree a hinted `worktree add` made, then moves rows whose folder git
-// left on another branch.
-func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, h *gitHint) (notes []string) {
-	entry, err := b.openRepo(ctx, rec.ID)
+// afterGit follows what a state call did to the task's rows: a `worktree add` becomes a row, a
+// switch or rename re-points the row whose folder moved. Nothing else rewrites rows; a repo change
+// only raises drift flags on the board.
+func (b *TaskBoard) afterGit(ctx context.Context, p *gitPlanned, stopped bool) (notes []string) {
+	h := &gitHint{cmd: p.cmd, taskID: p.tc.task.ID, dir: p.dir, nick: p.nick, stopped: stopped, merge: p.grant != nil}
+	entry, err := b.openRepo(ctx, p.rec.ID)
 	if err != nil {
 		return nil
 	}
-	if h != nil && h.cmd.Op == execcmd.GitWorktreeAdd && !h.merge {
-		if inv, err := b.lockedInventory(ctx, entry, rec.ID); err == nil {
-			notes = append(notes, b.adoptWorktree(ctx, rec, h, entry, inv)...)
+	switch p.cmd.Op {
+	case execcmd.GitWorktreeAdd:
+		if h.merge {
+			return nil
 		}
-	}
-	live, err := b.deps.Tasks.BranchesLive()
-	if err != nil {
-		return notes
-	}
-	// One inventory and one live-row read serve the whole pass; both reload after a row moved.
-	snap := &reconSnap{b: b, entry: entry, repoID: rec.ID, live: live}
-	for _, row := range live {
-		if row.CodeRepoID != rec.ID || row.Name == "" || row.Kind != model.AdeBranchKindMine || !ids.Is(ids.Worktree, row.WorktreeDir) {
-			continue
+		if inv, err := b.lockedInventory(ctx, entry, p.rec.ID); err == nil {
+			notes = b.adoptWorktree(ctx, p.rec, h, entry, inv)
 		}
-		note := b.reconcileRow(ctx, rec, row, h, snap)
-		if note != "" {
-			snap.moved()
+	case execcmd.GitSwitch, execcmd.GitBranchRename:
+		live, err := b.deps.Tasks.BranchesLive()
+		if err != nil {
+			return nil
 		}
-		if note != "" && h != nil && row.TaskID == h.taskID {
-			notes = append(notes, note)
+		snap := &reconSnap{b: b, entry: entry, repoID: p.rec.ID, live: live}
+		for _, row := range live {
+			if row.CodeRepoID != p.rec.ID || row.TaskID != h.taskID || row.Name == "" || row.Kind != model.AdeBranchKindMine || !ids.Is(ids.Worktree, row.WorktreeDir) {
+				continue
+			}
+			if note := b.followRow(ctx, p.rec, row, snap); note != "" {
+				snap.moved()
+				notes = append(notes, note)
+			}
 		}
 	}
 	return notes
@@ -148,9 +75,6 @@ func (b *TaskBoard) setupRunning(rowID string) bool {
 }
 
 func (b *TaskBoard) reconcileBusy(row model.AdeTaskBranch) bool {
-	if r, err := b.deps.Tasks.RunningRebaseOn(row.ID); err != nil || r != nil {
-		return true
-	}
 	return b.setupRunning(row.ID)
 }
 
@@ -197,7 +121,7 @@ func (s *reconSnap) liveRows() ([]model.AdeTaskBranch, error) {
 
 func (s *reconSnap) moved() { s.inv, s.hasInv, s.live = nil, false, nil }
 
-func (b *TaskBoard) reconcileRow(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, h *gitHint, snap *reconSnap) string {
+func (b *TaskBoard) followRow(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, snap *reconSnap) string {
 	mu := b.taskMu(row.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -219,7 +143,7 @@ func (b *TaskBoard) reconcileRow(ctx context.Context, rec model.CodeRepo, row mo
 	}
 	own := b.ownWorktreePath(rec.Name, row)
 	if _, statErr := fileservice.Host().Lstat(own); statErr != nil {
-		return b.reconcileGone(ctx, rec, row, inv, h)
+		return "" // a removed folder shows as branchMissing; the row stays until the user acts
 	}
 	head := headIn(inv, own)
 	if head == "" || head == row.Name {
@@ -268,43 +192,6 @@ func (b *TaskBoard) reconcileRow(ctx context.Context, rec model.CodeRepo, row mo
 	return fmt.Sprintf("the task row of %s %s %s (worktree %s)", from, verb, head, own)
 }
 
-func (b *TaskBoard) reconcileGone(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, inv []porcelain.InventoryRef, h *gitHint) string {
-	if h == nil || h.taskID != row.TaskID || (h.cmd.Op != execcmd.GitWorktreeRm && h.cmd.Op != execcmd.GitBranchDelete) {
-		return ""
-	}
-	if branchExists(inv, row.Name) {
-		return ""
-	}
-	tc, err := b.loadTaskCtx(row.TaskID)
-	if err != nil {
-		return ""
-	}
-	var draft *model.AdeTaskBranch
-	if !hasOtherRow(tc, row) {
-		draft = &model.AdeTaskBranch{
-			ID: ids.NewID(), TaskID: row.TaskID, CodeRepoID: row.CodeRepoID, Kind: ownKind(row.Kind), AddedAt: b.deps.Now().UnixMilli(),
-			Base: row.Base, BaseBranchID: row.BaseBranchID, QueuedAfter: row.QueuedAfter,
-		}
-	}
-	if err := b.deps.Tasks.DetachBranch(row.ID, draft, b.deps.Now().UnixMilli()); err != nil {
-		slog.Warn("ade: reconcile detach row", "scope", "ade", "branch", row.ID, "err", err)
-		return ""
-	}
-	op := b.startAgentOp(ctx, opAgentReconcile, row.TaskID, "removed "+row.Name)
-	op.Finish(oplog.StatusOK, "")
-	b.notifyBoard()
-	return fmt.Sprintf("the task row of %s left the task: its worktree and branch are gone", row.Name)
-}
-
-func hasOtherRow(tc *taskCtx, row model.AdeTaskBranch) bool {
-	for _, br := range tc.branches {
-		if br.CodeRepoID == row.CodeRepoID && br.ID != row.ID {
-			return true
-		}
-	}
-	return false
-}
-
 // adoptWorktree turns the worktree `git worktree add` made into the task's row: the draft row takes
 // the branch name, else a row is added.
 func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gitHint, entry *gitsession.RepoEntry, inv []porcelain.InventoryRef) []string {
@@ -330,7 +217,7 @@ func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gi
 	if !fresh {
 		return []string{fmt.Sprintf("worktree %s is the task's folder of %s", path, name)}
 	}
-	if err := b.startSetup(rec, sb, name, path, b.onSetupReady); err != nil {
+	if err := b.startSetup(rec, sb, name, path); err != nil {
 		return []string{fmt.Sprintf("worktree %s is on the task; its setup could not start: %v", path, err)}
 	}
 	b.notifyBoard()

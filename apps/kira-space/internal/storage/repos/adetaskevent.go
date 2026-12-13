@@ -1,0 +1,175 @@
+package repos
+
+import (
+	"database/sql"
+	"fmt"
+
+	"github.com/huandu/go-sqlbuilder"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/kiraschema"
+	"github.com/kirathecat/kira-studio/internal/sqlb"
+	"github.com/kirathecat/kira-studio/internal/sqlitex"
+)
+
+var eventCols = []string{
+	kiraschema.AdeTaskEvents.ID, kiraschema.AdeTaskEvents.TaskID, kiraschema.AdeTaskEvents.At,
+	kiraschema.AdeTaskEvents.Kind, kiraschema.AdeTaskEvents.ActorRole, kiraschema.AdeTaskEvents.ActorSession,
+	kiraschema.AdeTaskEvents.ActorName, kiraschema.AdeTaskEvents.Data, "COALESCE(" + kiraschema.AdeTaskEvents.DeliveredAt + ", 0)",
+}
+
+func (r *AdeTaskRepo) selectEvents() *sqlbuilder.SelectBuilder {
+	return r.Dialect.Select(eventCols...).From(kiraschema.AdeTaskEvents.Table)
+}
+
+func (r *AdeTaskRepo) queryEvents(b sqlb.Builder) ([]model.AdeTaskEvent, error) {
+	rows, err := sqlb.Query(r.DB, b)
+	return sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (model.AdeTaskEvent, bool, error) {
+		var e model.AdeTaskEvent
+		err := rows.Scan(&e.ID, &e.TaskID, &e.At, &e.Kind, &e.ActorRole, &e.ActorSession, &e.ActorName, &e.Data, &e.DeliveredAt)
+		return e, true, err
+	})
+}
+
+// AppendEvent stores one timeline event. A message with DeliveredAt 0 stays undelivered.
+func (r *AdeTaskRepo) AppendEvent(e model.AdeTaskEvent) error {
+	c := kiraschema.AdeTaskEvents
+	var delivered any
+	if e.DeliveredAt > 0 {
+		delivered = e.DeliveredAt
+	}
+	ib := r.Dialect.InsertInto(c.Table).
+		Cols(c.ID, c.TaskID, c.At, c.Kind, c.ActorRole, c.ActorSession, c.ActorName, c.Data, c.DeliveredAt).
+		Values(e.ID, e.TaskID, e.At, e.Kind, e.ActorRole, e.ActorSession, e.ActorName, e.Data, delivered)
+	if _, err := sqlb.Exec(r.DB, ib); err != nil {
+		return fmt.Errorf("repos: append event %s %s: %w", e.TaskID, e.Kind, err)
+	}
+	return nil
+}
+
+// Events lists the task's events, oldest first.
+func (r *AdeTaskRepo) Events(taskID string) ([]model.AdeTaskEvent, error) {
+	c := kiraschema.AdeTaskEvents
+	sb := r.selectEvents()
+	sb.Where(sb.Equal(c.TaskID, taskID)).OrderBy(c.At, sqlb.RowID)
+	return r.queryEvents(sb)
+}
+
+// UndeliveredMessages lists the task's messages to `to` that no session has received, oldest first.
+func (r *AdeTaskRepo) UndeliveredMessages(taskID, to string) ([]model.AdeTaskEvent, error) {
+	c := kiraschema.AdeTaskEvents
+	sb := r.selectEvents()
+	sb.Where(sb.Equal(c.TaskID, taskID), sb.Equal(c.Kind, model.AdeEventMessage), c.DeliveredAt+" IS NULL",
+		"json_extract("+c.Data+", '$.to') = "+sb.Var(to)).OrderBy(c.At, sqlb.RowID)
+	return r.queryEvents(sb)
+}
+
+// MarkDelivered stamps the messages as received at `at`.
+func (r *AdeTaskRepo) MarkDelivered(ids []string, at int64) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	c := kiraschema.AdeTaskEvents
+	ub := r.Dialect.Update(c.Table)
+	ub.Set(ub.Assign(c.DeliveredAt, at)).Where(ub.In(c.ID, sqlb.Args(ids)...), c.DeliveredAt+" IS NULL")
+	if _, err := sqlb.Exec(r.DB, ub); err != nil {
+		return fmt.Errorf("repos: mark delivered: %w", err)
+	}
+	return nil
+}
+
+// MarkUndelivered clears the delivery stamp of messages a launch took but never ran.
+func (r *AdeTaskRepo) MarkUndelivered(ids []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	c := kiraschema.AdeTaskEvents
+	ub := r.Dialect.Update(c.Table)
+	ub.Set(ub.Assign(c.DeliveredAt, nil)).Where(ub.In(c.ID, sqlb.Args(ids)...))
+	if _, err := sqlb.Exec(r.DB, ub); err != nil {
+		return fmt.Errorf("repos: mark undelivered: %w", err)
+	}
+	return nil
+}
+
+// NeedsYou returns the subset of taskIDs whose latest message to the user has no later event by the
+// orchestrator or the user.
+func (r *AdeTaskRepo) NeedsYou(taskIDs []string) (map[string]bool, error) {
+	out := map[string]bool{}
+	if len(taskIDs) == 0 {
+		return out, nil
+	}
+	c := kiraschema.AdeTaskEvents
+	sb := r.Dialect.Select("DISTINCT m." + c.TaskID).From(c.Table + " m")
+	sb.Where(sb.In("m."+c.TaskID, sqlb.Args(taskIDs)...), sb.Equal("m."+c.Kind, model.AdeEventMessage),
+		"json_extract(m."+c.Data+", '$.to') = 'user'",
+		"NOT EXISTS (SELECT 1 FROM "+c.Table+" e WHERE e."+c.TaskID+" = m."+c.TaskID+" AND e."+sqlb.RowID+" > m."+sqlb.RowID+
+			" AND e."+c.ActorRole+" IN ('"+model.AdeActorOrchestrator+"', '"+model.AdeActorUser+"'))")
+	rows, err := sqlb.Query(r.DB, sb)
+	ids, err := sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (string, bool, error) {
+		var id string
+		err := rows.Scan(&id)
+		return id, true, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("repos: needs you: %w", err)
+	}
+	for _, id := range ids {
+		out[id] = true
+	}
+	return out, nil
+}
+
+// UndeliveredRequests counts, per task, the Kira requests no orchestrator session has received.
+func (r *AdeTaskRepo) UndeliveredRequests(taskIDs []string) (map[string]int, error) {
+	out := map[string]int{}
+	if len(taskIDs) == 0 {
+		return out, nil
+	}
+	c := kiraschema.AdeTaskEvents
+	sb := r.Dialect.Select(c.TaskID, "COUNT(*)").From(c.Table)
+	sb.Where(sb.In(c.TaskID, sqlb.Args(taskIDs)...), sb.Equal(c.Kind, model.AdeEventMessage), sb.Equal(c.ActorRole, model.AdeActorKira),
+		c.DeliveredAt+" IS NULL", "json_extract("+c.Data+", '$.to') = 'orchestrator'", "json_extract("+c.Data+", '$.request') IS NOT NULL").GroupBy(c.TaskID)
+	rows, err := sqlb.Query(r.DB, sb)
+	if err != nil {
+		return nil, fmt.Errorf("repos: undelivered requests: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, fmt.Errorf("repos: undelivered requests: %w", err)
+		}
+		out[id] = n
+	}
+	return out, rows.Err()
+}
+
+// LatestStatuses returns, per task, the text of its newest status.set event; a task with none is
+// absent.
+func (r *AdeTaskRepo) LatestStatuses(taskIDs []string) (map[string]model.AdeStatusText, error) {
+	out := map[string]model.AdeStatusText{}
+	if len(taskIDs) == 0 {
+		return out, nil
+	}
+	c := kiraschema.AdeTaskEvents
+	sb := r.Dialect.Select("e."+c.TaskID, "COALESCE(json_extract(e."+c.Data+", '$.status'), '')",
+		"COALESCE(json_extract(e."+c.Data+", '$.waitingOn'), '')").From(c.Table + " e")
+	sb.Where(sb.In("e."+c.TaskID, sqlb.Args(taskIDs)...), sb.Equal("e."+c.Kind, model.AdeEventStatusSet),
+		"e."+sqlb.RowID+" = (SELECT MAX(x."+sqlb.RowID+") FROM "+c.Table+" x WHERE x."+c.TaskID+" = e."+c.TaskID+" AND x."+c.Kind+" = e."+c.Kind+")")
+	rows, err := sqlb.Query(r.DB, sb)
+	if err != nil {
+		return nil, fmt.Errorf("repos: latest statuses: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var st model.AdeStatusText
+		if err := rows.Scan(&id, &st.Status, &st.WaitingOn); err != nil {
+			return nil, fmt.Errorf("repos: latest statuses: %w", err)
+		}
+		out[id] = st
+	}
+	return out, rows.Err()
+}

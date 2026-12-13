@@ -47,31 +47,23 @@ func (b *TaskBoard) grantProvider(id string) harness.Provider {
 	return p
 }
 
-// RestoreRunnerGrants registers the stored MCP grants of reattached TUI records and adopted runs
+// RestoreRunnerGrants registers the stored MCP grants of reattached TUI records
 // again, so the tokens their agents hold keep working, and drops the grants of every other
 // session. alsoKeep names owners of grants another server restores (script runs): they only
-// survive the prune. Run it after the tracker reattached, ReattachRuns ran and before Recover.
+// survive the prune. Run it after the tracker reattached and before Recover.
 func (b *TaskBoard) RestoreRunnerGrants(recordIDs, alsoKeep []string) {
 	if b.deps.GrantStore == nil {
 		return
 	}
 	keep := slices.Concat(recordIDs, alsoKeep)
 	for _, id := range recordIDs {
-		runID, release, err := b.restoreGrants(id)
+		release, err := b.restoreGrants(id)
 		if err != nil {
 			slog.Warn("ade: restore agent grants", "scope", "ade", "session", id, "err", err)
 			continue
 		}
 		if release != nil {
-			b.bindTUI(id, runID, release)
-		}
-	}
-	for _, id := range b.adoptedSessions() {
-		keep = append(keep, id)
-		if _, release, err := b.restoreGrants(id); err != nil {
-			slog.Warn("ade: restore run grants", "scope", "ade", "session", id, "err", err)
-		} else {
-			b.setAdoptedRelease(id, release)
+			b.bindTUI(id, release)
 		}
 	}
 	if err := b.deps.GrantStore.Prune(keep); err != nil {
@@ -80,19 +72,19 @@ func (b *TaskBoard) RestoreRunnerGrants(recordIDs, alsoKeep []string) {
 }
 
 // restoreGrants registers the stored grants of session id; release is nil when it has none.
-func (b *TaskBoard) restoreGrants(id string) (runID string, release func(), err error) {
+func (b *TaskBoard) restoreGrants(id string) (release func(), err error) {
 	grants, releaseAgent, err := b.agent.Restore(id)
 	if err != nil || len(grants) == 0 {
-		return "", nil, err
+		return nil, err
 	}
 	releaseDb := func() {}
 	if b.deps.DbMcp != nil {
 		if releaseDb, err = b.deps.DbMcp.Restore(id); err != nil {
 			releaseAgent()
-			return "", nil, err
+			return nil, err
 		}
 	}
-	return grants[0].RunID, joinRelease(b.spaceRelease(grants[0], releaseAgent), releaseDb), nil
+	return joinRelease(b.spaceRelease(grants[0], releaseAgent), releaseDb), nil
 }
 
 // MCPPort is the loopback port of this process's own agent MCP server, 0 while it is not running.

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/runner/proto"
@@ -16,10 +17,10 @@ import (
 
 // setupFixture is a task whose prepare script (a Run script with a saved secret) waits for
 // flag("setup") on the runner; the step's agent finishes at once.
-func setupFixture(t *testing.T) (*runFixture, func(string) string) {
+func setupFixture(t *testing.T) (*taskFixture, func(string) string) {
 	t.Helper()
 	flag := holdDir(t)
-	f := newRunFixtureWith(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""), flowharness.WithRunner())
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}}, flowharness.WithRunner())
 	releaseHolds(t, flag, "setup")
 	tok := secretValue
 	normalScript(t, f.app, scripts.CustomScriptFields{
@@ -28,13 +29,20 @@ func setupFixture(t *testing.T) (*runFixture, func(string) string) {
 		Params:  []scripts.Param{{Name: "token", Type: scripts.ParamText, Secret: true}},
 	}, map[string]*string{"token": &tok})
 	setPrepareRun(t, f.app, f.repoID, runRef("Slow install", nil))
-	f.start(t, "feat/api-setup")
+	br, err := f.app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, board(t, f.app), f.taskID, f.repoID).ID, Name: "feat/api-setup"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The launch starts the setup and answers E_PREPARING until it ends.
+	if _, err := f.app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: br.ID}); err == nil || !strings.Contains(err.Error(), "E_PREPARING") {
+		t.Fatalf("StartAdHoc = %v, want E_PREPARING", err)
+	}
 	waitSetup(t, f, "running")
 	testx.WaitUntil(t, waitFor, func() bool { return strings.Contains(logText(t, f.app, "setup", setupBranch(t, f)), "before") })
 	return f, flag
 }
 
-func setupBranch(t *testing.T, f *runFixture) string {
+func setupBranch(t *testing.T, f *taskFixture) string {
 	t.Helper()
 	return branchOf(t, board(t, f.app), f.taskID, f.repoID).ID
 }
@@ -64,10 +72,12 @@ func TestSetupSurvivesUpdate(t *testing.T) {
 			t.Fatalf("setup log = %q, want before and after once and the secret masked", out)
 		}
 		f.app.Contract(t, "setup-reattach", "AdeTaskService.ReadLog#setup-ready", strings.Split(strings.TrimSpace(out), "\n"))
-		done := waitRun(t, f.app, f.taskID, "one", "done")
-		if done.Outcome == nil || done.Outcome.Source != "agent" {
-			t.Fatalf("run = %+v, want the step launched once the setup was ready", done)
+		l, err := f.app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: br.ID})
+		if err != nil {
+			t.Fatalf("StartAdHoc once the setup is ready: %v", err)
 		}
+		f.app.OpenLaunch(t, l)
+		waitSession(t, f.app, l.SessionID, "stopped")
 		testx.WaitUntil(t, waitFor, func() bool { return len(f.app.W.AgentRunner.Held()) == 0 })
 	})
 

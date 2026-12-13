@@ -121,50 +121,19 @@ func TestSecondProviderRegistered(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 3) The ADE: a headless step run, then an interactive session, with no hooks to compose.
+	// 3) The ADE: an interactive session, with no hooks to compose.
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
 	if err != nil {
 		t.Fatal(err)
 	}
-	flow := "id: flow\nname: Flow\nsteps:\n" +
-		"  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 1m\n    prompt: work on {branch} in {repo}\n" +
-		"  - id: work\n    name: Work\n    kind: manual\n    status: in-progress\n    session: true\n"
-	if entry, err := app.W.AdeTask.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: "flow.yaml", Yaml: flow}); err != nil || entry.Error != nil {
-		t.Fatalf("SaveWorkflowYaml: %v %+v", err, entry.Error)
-	}
-	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix login", CodeRepoIDs: []string{repoRec.ID}, WorkflowID: "flow"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	br := branchOf(t, app, task.ID, repoRec.ID)
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{br.ID: "feat/api-work"}}); err != nil {
-		t.Fatal(err)
-	}
-	var run adewire.Run
-	testx.WaitUntil(t, waitFor, func() bool {
-		run = latestRun(t, app, task.ID, "one")
-		return run.State == "done"
-	})
-	headless := sessionByID(t, app, run.SessionID)
-	if headless.Provider != "fake" || headless.Mode != "headless" || headless.AgentSessionID == "" {
-		t.Fatalf("headless session = %+v, want the fake's", headless)
-	}
-
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: window})
-	step, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
+	tk := task(t, app, repoRec.ID, "flow")
+	step := app.LaunchAgentOn(t, tk.ID, repoRec.ID, "feat/api-work")
 	if !strings.HasPrefix(step.Command, fakeagent.Persona+" --session ") || strings.Contains(step.Command, "--settings") {
 		t.Fatalf("interactive command = %q, want the fake's, composed with no hook settings", step.Command)
 	}
-	if _, err := app.W.Terminal.Open(terminal.OpenArgs{
-		TerminalID: step.TerminalID, Cwd: step.Cwd, Cols: 100, Rows: 30, WindowKey: window,
-		Command: step.Command, LaunchKind: terminal.LaunchKindAgent,
-	}); err != nil {
-		t.Fatal(err)
-	}
+	app.OpenLaunch(t, step)
 	testx.WaitUntil(t, waitFor, func() bool { return sessionByID(t, app, step.SessionID).State == "running" })
 	if s := sessionByID(t, app, step.SessionID); s.Provider != "fake" {
 		t.Fatalf("interactive session = %+v, want the fake's", s)
@@ -182,11 +151,16 @@ func TestSecondProviderRegistered(t *testing.T) {
 
 	// 4) Back on claude, stored conversations still resume on the fake; new work runs on claude.
 	setProvider(t, app, "claude")
-	launch, err := app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: headless.ID})
+	if err := app.W.Terminal.Close(terminal.CloseArgs{TerminalID: step.TerminalID}); err != nil {
+		t.Fatal(err)
+	}
+	stored := sessionByID(t, app, step.SessionID)
+	testx.WaitUntil(t, waitFor, func() bool { return sessionByID(t, app, step.SessionID).State == "stopped" })
+	launch, err := app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: step.SessionID})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := fakeagent.Persona + " --resume " + headless.AgentSessionID + " --hermetic"; sansFolderDenies(launch.Command) != want {
+	if want := fakeagent.Persona + " --resume " + stored.AgentSessionID + " --hermetic"; sansFolderDenies(launch.Command) != want {
 		t.Fatalf("take over command = %q, want %q", launch.Command, want)
 	}
 	resume, err := app.W.ScriptRuns.ResumeCommand(scriptruns.ResumeCommandArgs{RunID: smart.ID})
@@ -221,7 +195,7 @@ func TestSecondProviderRegistered(t *testing.T) {
 	}
 	_, err = app.W.ScriptRuns.ResumeCommand(scriptruns.ResumeCommandArgs{RunID: smart.ID})
 	wantGone(t, err)
-	_, err = app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: headless.ID})
+	_, err = app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: step.SessionID})
 	wantGone(t, err)
 }
 
@@ -250,26 +224,6 @@ func branchOf(t *testing.T, app *flowharness.App, taskID, repoID string) adewire
 	return adewire.Branch{}
 }
 
-func latestRun(t *testing.T, app *flowharness.App, taskID, stepID string) adewire.Run {
-	t.Helper()
-	b, err := app.W.AdeTask.Board(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var best adewire.Run
-	for _, tk := range b.Tasks {
-		if tk.ID != taskID {
-			continue
-		}
-		for _, r := range tk.Runs {
-			if r.StepID == stepID && r.Attempt >= best.Attempt {
-				best = r
-			}
-		}
-	}
-	return best
-}
-
 func sessionByID(t *testing.T, app *flowharness.App, id string) adewire.Session {
 	t.Helper()
 	res, err := app.W.AdeTask.Sessions(ctx)
@@ -284,12 +238,9 @@ func sessionByID(t *testing.T, app *flowharness.App, id string) adewire.Session 
 	return adewire.Session{}
 }
 
-func task(t *testing.T, app *flowharness.App, repoID, flowID, yaml string) adewire.Task {
+func task(t *testing.T, app *flowharness.App, repoID, name string) adewire.Task {
 	t.Helper()
-	if entry, err := app.W.AdeTask.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: flowID + ".yaml", Yaml: yaml}); err != nil || entry.Error != nil {
-		t.Fatalf("SaveWorkflowYaml %s: %v %+v", flowID, err, entry.Error)
-	}
-	tk, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Task " + flowID, CodeRepoIDs: []string{repoID}, WorkflowID: flowID})
+	tk, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Task " + name, CodeRepoIDs: []string{repoID}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -328,11 +279,8 @@ func TestLeanProviderSeams(t *testing.T) {
 	setProvider(t, app, fakeprovider.LeanID)
 
 	// Env-carried config: the command line has none, the agent process has it.
-	manual := task(t, app, repoRec.ID, "manual", "id: manual\nname: Manual\nsteps:\n  - id: work\n    name: Work\n    kind: manual\n    status: in-progress\n    session: true\n")
-	step, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: manual.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
+	manual := task(t, app, repoRec.ID, "manual")
+	step := app.LaunchAgentOn(t, manual.ID, repoRec.ID, "feat/lean-manual")
 	if sansFolderDenies(step.Command) != fakeagent.Persona+" lean" {
 		t.Fatalf("interactive command = %q, want the bare lean launch", step.Command)
 	}
@@ -430,28 +378,11 @@ func TestLeanProviderSeams(t *testing.T) {
 		t.Fatalf("second open with the token = %v, want the expired conflict", err)
 	}
 
-	// Missing optional roles, headless: a smart script is blocked and an ADE step run fails with
-	// the same refusal.
+	// Missing optional roles, headless: a smart script is blocked.
 	setProvider(t, app, fakeprovider.LeanID)
 	refusal := (&harness.MissingRole{Agent: lean.Label(), Role: "smart scripts"}).Error()
 	if pv, err := app.W.ScriptRuns.Preview(args); err != nil || pv.Blocker != refusal {
 		t.Fatalf("smart Preview blocker = %q, %v, want %q", pv.Blocker, err, refusal)
-	}
-	flow := "id: flow\nname: Flow\nsteps:\n" +
-		"  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 1m\n    prompt: work on {branch} in {repo}\n"
-	auto := task(t, app, repoRec.ID, "flow", flow)
-	br := branchOf(t, app, auto.ID, repoRec.ID)
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: auto.ID, BranchNames: map[string]string{br.ID: "feat/lean"}}); err != nil {
-		t.Fatal(err)
-	}
-	var run adewire.Run
-	testx.WaitUntil(t, waitFor, func() bool {
-		run = latestRun(t, app, auto.ID, "one")
-		return run.State == "failed"
-	})
-	want := (&harness.MissingRole{Agent: lean.Label(), Role: "headless runs"}).Error()
-	if run.Outcome == nil || !strings.Contains(run.Outcome.Summary+run.Note, want) {
-		t.Fatalf("run = %+v, want a failure naming %q", run, want)
 	}
 }
 
@@ -486,46 +417,46 @@ func TestHermeticToggleReachesEveryLaunch(t *testing.T) {
 			r, _ := app.W.ScriptRuns.Get(scriptruns.IDArgs{ID: started.RunID})
 			return r.State == "done"
 		})
-		flowID := fmt.Sprintf("flow%d", round)
-		tk := task(t, app, repoRec.ID, flowID, "id: "+flowID+"\nname: Flow\nsteps:\n"+
-			"  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 1m\n    prompt: work on {branch} in {repo}\n"+
-			"  - id: work\n    name: Work\n    kind: manual\n    status: in-progress\n    session: true\n")
-		br := branchOf(t, app, tk.ID, repoRec.ID)
-		if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: tk.ID, BranchNames: map[string]string{br.ID: fmt.Sprintf("feat/h-%d", round)}}); err != nil {
-			t.Fatal(err)
-		}
-		testx.WaitUntil(t, waitFor, func() bool { return latestRun(t, app, tk.ID, "one").State == "done" })
-		step, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: tk.ID})
-		if err != nil {
-			t.Fatal(err)
-		}
+		tk := task(t, app, repoRec.ID, fmt.Sprintf("flow%d", round))
+		step := app.LaunchAgentOn(t, tk.ID, repoRec.ID, fmt.Sprintf("feat/h-%d", round))
 		if got := strings.HasSuffix(sansFolderDenies(step.Command), " --hermetic"); got != on {
 			t.Fatalf("round %d interactive command %q: hermetic flag = %v, want %v", round, step.Command, got, on)
 		}
 		head := fake.Headless()
-		if len(head) != 2*(round+1) {
-			t.Fatalf("round %d: fake headless calls = %d, want %d", round, len(head), 2*(round+1))
+		if len(head) != round+1 {
+			t.Fatalf("round %d: fake headless calls = %d, want %d", round, len(head), round+1)
 		}
-		for _, h := range head[2*round:] {
+		for _, h := range head[round:] {
 			if h.Hermetic != on {
 				t.Fatalf("round %d headless call %+v: hermetic = %v, want %v", round, h, h.Hermetic, on)
 			}
 		}
 	}
 	head := fake.Headless()
-	for i, want := range []bool{false, false, true, true, false, false} {
+	for i, want := range []bool{false, true, false} {
 		if head[i].Hermetic != want {
 			t.Fatalf("headless call %d hermetic = %v, want %v", i, head[i].Hermetic, want)
 		}
 	}
 }
 
-var folderDenies = regexp.MustCompile(` --disallowed '(?:Edit|Write)\(//[^']*/(?:README\.md|task\.yaml|state\.yaml)\)'`)
+var folderDenies = regexp.MustCompile(` --disallowed '(?:Bash\(git [^']*\)|(?:Edit|Write)\(//[^']*/(?:README\.md|task\.yaml|state\.yaml)\))'`)
 
 var appConfigFlag = regexp.MustCompile(` --app-config \S+`)
 
-// sansFolderDenies drops the flags every Space launch carries: the task folder's denies and the
-// app settings file (git deny, compaction reminder).
+// sansFolderDenies drops the flags every Space launch carries: the git and task folder denies
+// and the app settings file.
 func sansFolderDenies(cmd string) string {
 	return appConfigFlag.ReplaceAllString(folderDenies.ReplaceAllString(cmd, ""), "")
+}
+
+// freshBranch names the branch of a new task in the repo, so a launch is the only session on it.
+func freshBranch(t *testing.T, app *flowharness.App, repoID, name string) adewire.Branch {
+	t.Helper()
+	tk := task(t, app, repoID, name)
+	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, app, tk.ID, repoID).ID, Name: name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return br
 }

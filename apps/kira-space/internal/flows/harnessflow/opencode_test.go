@@ -27,21 +27,6 @@ import (
 
 const ocSession = "ses_fake01"
 
-func ocWorkflow(id, agent string) string {
-	line := ""
-	if agent != "" {
-		line = "    agent: " + agent + "\n"
-	}
-	return "id: " + id + "\nname: " + id + "\nsteps:\n" +
-		"  - id: work\n    name: Work\n    kind: manual\n    status: in-progress\n    session: true\n" + line
-}
-
-func ocAgentFlow(id, extra string) string {
-	return "id: " + id + "\nname: " + id + "\nsteps:\n" +
-		"  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 1m\n    agent: opencode\n" + extra +
-		"    prompt: work on {branch} in {repo}\n"
-}
-
 func fakeRead(t *testing.T, app *flowharness.App, name string) string {
 	t.Helper()
 	b, _ := os.ReadFile(filepath.Join(app.FakeDir, name))
@@ -114,8 +99,7 @@ func TestOpenCodeNotFound(t *testing.T) {
 	app.Contract(t, "agent", "AgentService.List#no-opencode", list)
 }
 
-// OpenCode registers beside claude, chosen per launch, step or default, runs interactive and
-// headless, and refuses what it cannot do.
+// OpenCode registers beside claude, chosen per launch or default, and refuses what it cannot do.
 func TestOpenCodeProvider(t *testing.T) {
 	app := flowharness.New(t, flowharness.WithOpenCode(), flowharness.WithTrackerGrace(time.Second))
 	app.SetHermetic(t, true) // the env-word launch is hermetic only; hermetic is off by default
@@ -137,7 +121,7 @@ func TestOpenCodeProvider(t *testing.T) {
 	app.Contract(t, "agent", "AgentService.List", list)
 
 	// (b) "+" picks the provider per launch.
-	tk := task(t, app, repoRec.ID, "plus", ocWorkflow("plus", ""))
+	tk := task(t, app, repoRec.ID, "plus")
 	row := branchOf(t, app, tk.ID, repoRec.ID)
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "feat/api-oc"})
 	if err != nil {
@@ -195,7 +179,7 @@ func TestOpenCodeProvider(t *testing.T) {
 	}
 
 	// The same call with claude runs claude.
-	tk2 := task(t, app, repoRec.ID, "plus2", ocWorkflow("plus2", ""))
+	tk2 := task(t, app, repoRec.ID, "plus2")
 	br2, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, app, tk2.ID, repoRec.ID).ID, Name: "feat/api-claude"})
 	if err != nil {
 		t.Fatal(err)
@@ -209,13 +193,9 @@ func TestOpenCodeProvider(t *testing.T) {
 	}
 
 	setProvider(t, app, "opencode")
-	step, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task(t, app, repoRec.ID, "dflt", ocWorkflow("dflt", "")).ID})
-	if err != nil || !strings.HasSuffix(step.Command, " opencode") {
-		t.Fatalf("LaunchStep on the default = %+v, %v, want opencode", step, err)
-	}
-	step, err = app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task(t, app, repoRec.ID, "pick", ocWorkflow("pick", "claude")).ID})
-	if err != nil || !strings.HasPrefix(step.Command, "claude") {
-		t.Fatalf("LaunchStep with agent: claude = %+v, %v, want claude", step, err)
+	dflt, err := app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: freshBranch(t, app, repoRec.ID, "feat/api-dflt").ID})
+	if err != nil || !strings.HasSuffix(dflt.Command, " opencode") {
+		t.Fatalf("StartAdHoc on the default = %+v, %v, want opencode", dflt, err)
 	}
 	setProvider(t, app, "claude")
 
@@ -245,72 +225,10 @@ func TestOpenCodeProvider(t *testing.T) {
 		t.Fatalf("Preview of a no-cap script on opencode = %q, %v, want no blocker", pv.Blocker, err)
 	}
 	setProvider(t, app, "claude")
-
-	badTask := task(t, app, repoRec.ID, "bad", ocAgentFlow("bad", "    allowed_tools: [NotATool]\n"))
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: badTask.ID, BranchNames: map[string]string{branchOf(t, app, badTask.ID, repoRec.ID).ID: "feat/api-bad"}}); err != nil {
-		t.Fatal(err)
-	}
-	var bad adewire.Run
-	testx.WaitUntil(t, waitFor, func() bool {
-		bad = latestRun(t, app, badTask.ID, "one")
-		return bad.State == "failed" || bad.State == "stuck"
-	})
-	if bad.Outcome == nil || !strings.Contains(bad.Outcome.Summary+bad.Outcome.Reason+bad.Note, "NotATool") {
-		t.Fatalf("run = %+v, want a failure naming NotATool", bad)
-	}
-}
-
-// An opencode agent step runs headless, learns its session id from events, resumes with -s after a
-// restart and ends a lost conversation.
-func TestOpenCodeHeadless(t *testing.T) {
-	hold := filepath.Join(t.TempDir(), "hold")
-	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	app := flowharness.New(t, flowharness.WithOpenCode(), flowharness.WithTrackerGrace(time.Second))
-	app.Scenario(fakeagent.Scenario{OpenCode: map[string][]fakeagent.Action{"*": {{WaitFile: hold}, {Name: "lost"}, {Name: "done"}}}})
-	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	repoRec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
-	if err != nil {
-		t.Fatal(err)
-	}
-	tk := task(t, app, repoRec.ID, "head", ocAgentFlow("head", ""))
-	br := branchOf(t, app, tk.ID, repoRec.ID)
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: tk.ID, BranchNames: map[string]string{br.ID: "feat/api-head"}}); err != nil {
-		t.Fatal(err)
-	}
-	var run adewire.Run
-	testx.WaitUntil(t, waitFor, func() bool { run = latestRun(t, app, tk.ID, "one"); return run.State == "running" })
-	args := waitFake(t, app, "opencode-1.args")
-	if !strings.HasPrefix(args, "run\n--format\njson") || strings.Contains(args, "\n-s\n") {
-		t.Fatalf("first call args = %q, want a new run", args)
-	}
-	testx.WaitUntil(t, waitFor, func() bool { return sessionByID(t, app, run.SessionID).AgentSessionID == ocSession })
-	if s := sessionByID(t, app, run.SessionID); s.Provider != "opencode" || s.Mode != "headless" {
-		t.Fatalf("session = %+v, want a headless opencode row", s)
-	}
-
-	app.Restart()
-	testx.WaitUntil(t, waitFor, func() bool { run = latestRun(t, app, tk.ID, "one"); return run.State == "stuck" })
-	if err := app.W.AdeTask.ResumeRun(ctx, adewire.RunArgs{RunID: run.ID}); err != nil {
-		t.Fatalf("ResumeRun: %v", err)
-	}
-	testx.WaitUntil(t, waitFor, func() bool {
-		run = latestRun(t, app, tk.ID, "one")
-		return run.Attempt == 2 && (run.State == "failed" || run.State == "stuck")
-	})
-	if second := waitFake(t, app, "opencode-2.args"); !strings.Contains(second, "\n-s\n"+ocSession) {
-		t.Fatalf("resume args = %q, want -s %s", second, ocSession)
-	}
-	if run.Resumable || run.Outcome == nil || !strings.HasPrefix(run.Outcome.Reason, "could not resume") {
-		t.Fatalf("lost run = %+v, want a failed could-not-resume outcome", run)
-	}
-	if err := app.W.AdeTask.RetryRun(ctx, adewire.RunArgs{RunID: run.ID}); err != nil {
-		t.Fatal(err)
-	}
-	testx.WaitUntil(t, waitFor, func() bool { run = latestRun(t, app, tk.ID, "one"); return run.Attempt == 3 && run.State == "done" })
 }
 
 // The agent context reaches OpenCode as `instructions` in OPENCODE_CONFIG_CONTENT, interactive and
-// headless; the hook plugin rides OPENCODE_CONFIG_DIR.
+// smart scripts; the hook plugin rides OPENCODE_CONFIG_DIR.
 func TestAgentContextOpenCode(t *testing.T) {
 	const marker = "OPENCODE-CONTEXT-MARKER\n"
 	app := flowharness.New(t, flowharness.WithOpenCode(), flowharness.WithTrackerGrace(time.Second))
@@ -329,7 +247,7 @@ func TestAgentContextOpenCode(t *testing.T) {
 		t.Fatalf("Save: %v", err)
 	}
 
-	tk := task(t, app, repoRec.ID, "ctx", ocWorkflow("ctx", ""))
+	tk := task(t, app, repoRec.ID, "ctx")
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, app, tk.ID, repoRec.ID).ID, Name: "feat/api-ctx"})
 	if err != nil {
 		t.Fatal(err)
@@ -347,10 +265,8 @@ func TestAgentContextOpenCode(t *testing.T) {
 		t.Fatalf("interactive env = %v, want hooks on OPENCODE_CONFIG_DIR and context-only OPENCODE_CONFIG_CONTENT", env)
 	}
 
-	hk := task(t, app, repoRec.ID, "ctxrun", ocAgentFlow("ctxrun", ""))
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: hk.ID, BranchNames: map[string]string{branchOf(t, app, hk.ID, repoRec.ID).ID: "feat/api-ctxrun"}}); err != nil {
-		t.Fatal(err)
-	}
+	setProvider(t, app, "opencode")
+	smartRun(t, app, "ask", "default")
 	if got := waitFake(t, app, "opencode-2.context"); got != marker {
 		t.Fatalf("headless context = %q, want %q", got, marker)
 	}

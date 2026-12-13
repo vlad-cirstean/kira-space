@@ -10,44 +10,48 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-func initServers(t *testing.T, tee string) (servers []string, result string) {
+// replyText joins the assistant text of a session's transcript under the temp home.
+func replyText(t *testing.T, home, sessionID string) string {
 	t.Helper()
-	f, err := os.Open(tee)
+	paths, _ := filepath.Glob(filepath.Join(home, ".claude", "projects", "*", sessionID+".jsonl"))
+	if len(paths) != 1 {
+		t.Fatalf("transcripts of session %s = %v, want one", sessionID, paths)
+	}
+	f, err := os.Open(paths[0])
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer f.Close()
+	var out strings.Builder
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 1<<20), 16<<20)
 	for sc.Scan() {
 		var m struct {
-			Type       string `json:"type"`
-			Subtype    string `json:"subtype"`
-			Result     string `json:"result"`
-			MCPServers []struct {
-				Name string `json:"name"`
-			} `json:"mcp_servers"`
+			Type    string `json:"type"`
+			Message struct {
+				Content any `json:"content"`
+			} `json:"message"`
 		}
-		if json.Unmarshal(sc.Bytes(), &m) != nil {
+		if json.Unmarshal(sc.Bytes(), &m) != nil || m.Type != "assistant" {
 			continue
 		}
-		switch {
-		case m.Type == "system" && m.Subtype == "init":
-			servers = nil
-			for _, s := range m.MCPServers {
-				servers = append(servers, s.Name)
+		parts, _ := m.Message.Content.([]any)
+		for _, p := range parts {
+			if b, _ := p.(map[string]any); b["type"] == "text" {
+				out.WriteString(fmt.Sprint(b["text"]) + "\n")
 			}
-		case m.Type == "result":
-			result = m.Result
 		}
 	}
-	return servers, result
+	return out.String()
 }
 
-// TestHermeticSession: a hermetic ADE step sees project config and not the user's; a control run
-// with hermetic off sees both.
+// TestHermeticSession: a hermetic smart script in a task worktree sees project config and not
+// the user's; a control run with hermetic off sees both.
 func TestHermeticSession(t *testing.T) {
 	const prompt = "Reply with every word in your instructions that starts with USER-MARK or PROJECT-MARK, nothing else."
 	for _, hermetic := range []bool{true, false} {
@@ -76,38 +80,31 @@ func TestHermeticSession(t *testing.T) {
 			out, _ := json.Marshal(cfg)
 			writeFile(t, filepath.Join(f.Home, ".claude.json"), string(out))
 			f.SetHermetic(t, hermetic) // hermetic is off by default
-			step := "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 2m\n    prompt: " + prompt + " Then call state with action step.finish and args status done.\n"
-			f.saveWorkflow(t, "flow", step+manualStepYAML)
-			run := f.startRun(t, f.createTask(t, "flow"), "feat/hermetic")
-			log := f.runLog(t, run.ID)
-			if run.State != "done" {
-				t.Fatalf("run = %+v, want done (login works); log:\n%s", run, tail(log, 1500))
+			task := f.createTask(t, "Real hermetic")
+			launch, mark := f.openOrchestrator(t, task, "feat/hermetic")
+			if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: prompt}); err != nil {
+				t.Fatalf("Send: %v", err)
 			}
-			servers, result := initServers(t, f.tee)
-			has := func(n string) bool {
-				for _, s := range servers {
-					if s == n {
-						return true
-					}
-				}
-				return false
-			}
+			f.waitTurns(t, mark, launch.TerminalID, 1)
+			// The Stop hook can fire before the transcript line lands.
+			var result string
+			testx.WaitUntil(t, 15*time.Second, func() bool {
+				result = replyText(t, f.Home, f.session(t, launch.SessionID).AgentSessionID)
+				return strings.TrimSpace(result) != ""
+			})
 			_, hookRan := os.Stat(hookMarker)
-			seen := strings.Contains(result+log, userMark)
+			seen := strings.Contains(result, userMark)
 			if hermetic {
-				if !has("proj-probe") || !has("kira-space") || has("user-probe") {
-					t.Fatalf("MCP servers = %v, want proj-probe and kira-space, not user-probe", servers)
-				}
 				if seen || hookRan == nil {
-					t.Fatalf("user config leaked: marker seen %v, hook ran %v; servers %v; result %q; log:\n%s", seen, hookRan == nil, servers, result, tail(log, 2500))
+					t.Fatalf("user config leaked: marker seen %v, hook ran %v; reply %q", seen, hookRan == nil, result)
 				}
-				if !strings.Contains(result+log, projMark) {
-					t.Fatalf("project marker %s missing from the reply; log:\n%s", projMark, tail(log, 1500))
+				if !strings.Contains(result, projMark) {
+					t.Fatalf("project marker %s missing from the reply %q", projMark, result)
 				}
 				return
 			}
-			if !has("user-probe") || !seen {
-				t.Fatalf("control: servers = %v, user marker seen = %v, want the user config loaded", servers, seen)
+			if !seen || hookRan != nil {
+				t.Fatalf("control: user marker seen = %v, hook ran = %v, want the user config loaded; reply %q", seen, hookRan == nil, result)
 			}
 		})
 	}

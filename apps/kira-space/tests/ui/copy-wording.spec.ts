@@ -81,22 +81,6 @@ test('abort rebase asks with Abort', async ({ relaunch }) => {
   await expect(page.locator(t('ade-confirm-yes'))).toHaveText('Abort');
 });
 
-test('a stuck run offers Take over on the Needs you page', async ({ relaunch }) => {
-  const board = adeBoard((b) => {
-    for (const task of b.tasks) {
-      for (const run of task.runs)
-        if (String(run.id).startsWith('r_T_bill_impl_')) run.state = 'stuck';
-    }
-  });
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
-  ]);
-  await page.locator(t('ade-tab-needs')).click();
-  await expect(page.locator(t('ade-needs-item')).first().locator(t('ade-needs-action'))).toHaveText(
-    'Take over',
-  );
-});
-
 test('the plan board with no repositories says how to add them', async ({ relaunch }) => {
   const { window: page } = await relaunch({
     control: adeV2Control([{ channel: IPC.codeWorkspaceListRepos, response: [] }]),
@@ -104,19 +88,6 @@ test('the plan board with no repositories says how to add them', async ({ relaun
   const view = page.locator(t('ade-view'));
   await expect(view).toContainText('No repositories yet');
   await expect(view).toContainText('Import repositories to start planning agent work.');
-});
-
-test('the needs footer pluralises interactive sessions', async ({ relaunch }) => {
-  const all = adeFixture<{ sessions: { mode: string }[] }>('sessions').sessions;
-  const tui = all.filter((s) => s.mode === 'tui');
-  const withCount = (n: number): ControlSnapshot => ({
-    channel: IPC.adeTaskSessions,
-    response: { sessions: tui.slice(0, n) },
-  });
-
-  const one = await openPlan(relaunch, [withCount(1)]);
-  await one.window.locator(t('ade-tab-needs')).click();
-  await expect(one.window.locator(t('ade-needs-footer'))).toHaveText(/ 1 interactive session$/);
 });
 
 test('a settings field resets with Reset to default', async ({ relaunch }) => {

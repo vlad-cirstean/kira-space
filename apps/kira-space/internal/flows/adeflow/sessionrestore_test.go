@@ -29,49 +29,36 @@ import (
 var restoreMask = flowharness.Mask("hash", "token", "endedAt", "terminalId", "command", "engineId", "context")
 
 type restoreFix struct {
-	app      *flowharness.App
-	repoID   string
-	hold     string
-	script   scripts.CustomScript
-	runTask  string
-	busyTerm string
-	busy     adewire.Launch
-	idle     adewire.Launch
+	app    *flowharness.App
+	repoID string
+	script scripts.CustomScript
+	busy   adewire.Launch
+	task   string
+	idle   adewire.Launch
 }
 
-// newRestoreFix opens calls 1 to 3 (headless run, busy TUI, idle TUI) and a terminal script; later
-// calls are restored agents.
+// newRestoreFix opens a busy and an idle TUI session and a terminal script; later fake claude calls
+// are restored agents.
 func newRestoreFix(t *testing.T, opts ...flowharness.Opt) *restoreFix {
 	t.Helper()
-	hold := filepath.Join(t.TempDir(), "hold")
 	app := flowharness.New(t, append([]flowharness.Opt{flowharness.WithTrackerGrace(time.Second)}, opts...)...)
-	claude(app, map[string][]fakeagent.Action{"*": {
-		{WaitFile: hold}, {WaitFile: hold}, {WaitFile: hold}, {Name: "sleep"}, {Name: "sleep"}, {Name: "sleep"}, {Name: "sleep"},
-	}})
-	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
+	claude(app, map[string][]fakeagent.Action{"*": {{Name: "sleep"}, {Name: "sleep"}, {Name: "sleep"}, {Name: "sleep"}}})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")))
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
-	f := &restoreFix{app: app, repoID: rec.ID, hold: hold}
+	f := &restoreFix{app: app, repoID: rec.ID}
 
-	run := createTask(t, app, "Run work", "flow", rec.ID)
-	f.runTask = run.ID
-	br := branchOf(t, board(t, app), run.ID, rec.ID)
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: run.ID, BranchNames: map[string]string{br.ID: "feat/api-run"}}); err != nil {
-		t.Fatal(err)
-	}
-	waitRun(t, app, run.ID, "one", "running")
-	testx.WaitUntil(t, waitFor, func() bool { _, err := os.Stat(filepath.Join(app.FakeDir, "api-1.args")); return err == nil })
-
-	f.busy = f.adHoc(t, "Busy work", "feat/api-busy")
-	f.idle = f.adHoc(t, "Idle work", "feat/api-idle")
-	f.busyTerm = f.busy.TerminalID
+	f.busy, f.task = f.adHoc(t, "Busy work", "feat/api-busy")
+	f.idle, _ = f.adHoc(t, "Idle work", "feat/api-idle")
 	app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: f.busy.TerminalID, Event: harness.EventPrompt})
 	app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: f.idle.TerminalID, Event: harness.EventPrompt})
 	app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: f.idle.TerminalID, Event: harness.EventTurnEnd})
 
-	f.script = newScript(t, app, scripts.CustomScriptFields{Name: "plain", Command: "sleep 60", Color: "blue"})
+	script, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{Name: "plain", Command: "sleep 60", Color: "blue"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.script = script
 	if _, err := app.W.Terminal.Open(terminal.OpenArgs{
 		TerminalID: "t-plain", WindowKey: sessionWindow, Cols: 80, Rows: 24, LaunchKind: terminal.LaunchKindScript, ScriptID: f.script.ID,
 	}); err != nil {
@@ -84,19 +71,10 @@ func newRestoreFix(t *testing.T, opts ...flowharness.Opt) *restoreFix {
 	return f
 }
 
-func newScript(t *testing.T, app *flowharness.App, f scripts.CustomScriptFields) scripts.CustomScript {
-	t.Helper()
-	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: f})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return rec
-}
-
 // adHoc opens an ad hoc TUI session on a new task's branch, waiting until it runs.
-func (f *restoreFix) adHoc(t *testing.T, title, branch string) adewire.Launch {
+func (f *restoreFix) adHoc(t *testing.T, title, branch string) (adewire.Launch, string) {
 	t.Helper()
-	task := createTask(t, f.app, title, "flow", f.repoID)
+	task := createTask(t, f.app, title, f.repoID)
 	row := branchOf(t, board(t, f.app), task.ID, f.repoID)
 	br, err := f.app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: branch})
 	if err != nil {
@@ -108,7 +86,7 @@ func (f *restoreFix) adHoc(t *testing.T, title, branch string) adewire.Launch {
 	}
 	openLaunch(t, f.app, l)
 	waitSession(t, f.app, l.SessionID, "running")
-	return l
+	return l, task.ID
 }
 
 func (f *restoreFix) state(t *testing.T) sessionrestore.State {
@@ -120,11 +98,11 @@ func (f *restoreFix) state(t *testing.T) sessionrestore.State {
 	return st
 }
 
-// agent finds a session row's offered agent, or a run's when sessionID is empty.
+// agentOf finds a session row's offered agent.
 func agentOf(t *testing.T, st sessionrestore.State, sessionID string) ade.AgentItem {
 	t.Helper()
 	for _, a := range st.Agents {
-		if sessionID == "" && a.Kind == ade.AgentKindRun || sessionID != "" && a.SessionID == sessionID && a.Kind == ade.AgentKindSession {
+		if a.SessionID == sessionID {
 			return a
 		}
 	}
@@ -132,11 +110,9 @@ func agentOf(t *testing.T, st sessionrestore.State, sessionID string) ade.AgentI
 	return ade.AgentItem{}
 }
 
-func (f *restoreFix) restart(t *testing.T) {
-	t.Helper()
+func (f *restoreFix) restart() {
 	f.app.Restart()
 	f.app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
-	waitRun(t, f.app, f.runTask, "one", "stuck")
 }
 
 // continueLineArgs counts the fake claude calls whose argv carries the continue line.
@@ -155,24 +131,24 @@ func continueLineArgs(t *testing.T, app *flowharness.App) int {
 
 func TestSessionRestoreAfterQuit(t *testing.T) {
 	f := newRestoreFix(t)
-	f.restart(t)
+	f.restart()
 
 	st := f.state(t)
-	if !st.Open || len(st.Scripts) != 1 || st.Docker.State != "none" || len(st.Agents) != 3 {
-		t.Fatalf("State = %+v, want open with 1 script, no Docker and 3 agents", st)
+	if !st.Open || len(st.Scripts) != 1 || st.Docker.State != "none" || len(st.Agents) != 2 {
+		t.Fatalf("State = %+v, want open with 1 script, no Docker and 2 agents", st)
 	}
-	run, busy, idle := agentOf(t, st, ""), agentOf(t, st, f.busy.SessionID), agentOf(t, st, f.idle.SessionID)
-	if !run.ContinueDefault || !busy.ContinueDefault || idle.ContinueDefault || !busy.Working || idle.Working {
-		t.Fatalf("continue defaults: run %+v busy %+v idle %+v, want true, true, false", run, busy, idle)
+	busy, idle := agentOf(t, st, f.busy.SessionID), agentOf(t, st, f.idle.SessionID)
+	if !busy.ContinueDefault || idle.ContinueDefault || !busy.Working || idle.Working {
+		t.Fatalf("continue defaults: busy %+v idle %+v, want true, false", busy, idle)
 	}
-	if run.Mode != ade.AgentModeHeadless || busy.Mode != ade.AgentModeTUI || run.State != ade.AgentReady || run.Continue != ade.AgentContinueOptional {
+	if busy.Mode != ade.AgentModeTUI || busy.State != ade.AgentReady || busy.Continue != ade.AgentContinueOptional {
 		t.Fatalf("agents = %+v", st.Agents)
 	}
 	f.app.Contract(t, "session-restore", "SessionRestoreService.State#afterQuit", st, restoreMask)
 
 	args := sessionrestore.Args{
 		Scripts: []scriptruns.RestoreChoice{{RunID: st.Scripts[0].RunID, Hash: st.Scripts[0].Hash}},
-		Agents:  []ade.AgentChoice{{ID: run.ID}, {ID: busy.ID, Continue: true}, {ID: idle.ID}},
+		Agents:  []ade.AgentChoice{{ID: busy.ID, Continue: true}, {ID: idle.ID}},
 	}
 	f.app.Contract(t, "session-restore", "args:SessionRestoreService.Restore#mixed", args, restoreMask)
 	res, err := f.app.W.SessionRestore.Restore(ctx, args)
@@ -183,30 +159,19 @@ func TestSessionRestoreAfterQuit(t *testing.T) {
 	if len(res.Scripts) != 1 || res.Scripts[0].Started == nil || res.Scripts[0].Started.Terminal == nil {
 		t.Fatalf("script outcome = %+v, want a terminal launch", res.Scripts)
 	}
-	if len(res.Agents) != 3 {
+	if len(res.Agents) != 2 {
 		t.Fatalf("agent outcomes = %+v", res.Agents)
 	}
 	for _, a := range res.Agents {
 		if a.Error != "" || a.Launch == nil {
 			t.Fatalf("agent outcome %+v, want a TUI launch", a)
 		}
-	}
-	if res.Agents[0].RunID == "" || res.Agents[1].RunID != "" {
-		t.Fatalf("run ids = %+v, want one on the run's outcome only", res.Agents)
-	}
-	for _, a := range res.Agents {
 		openLaunch(t, f.app, *a.Launch)
 	}
 	testx.WaitUntil(t, waitFor, func() bool { return continueLineArgs(t, f.app) == 1 })
 	time.Sleep(500 * time.Millisecond)
 	if n := continueLineArgs(t, f.app); n != 1 {
 		t.Fatalf("%d sessions got the continue line, want only the busy one", n)
-	}
-
-	for _, r := range taskOf(t, board(t, f.app), f.runTask).Runs {
-		if r.Resumable {
-			t.Fatalf("run %+v still resumable after its conversation opened in a terminal", r)
-		}
 	}
 	if left := f.state(t); len(left.Agents) != 0 {
 		t.Fatalf("agents left in the offer = %+v, want none", left.Agents)
@@ -218,41 +183,21 @@ func TestSessionRestoreAfterCrash(t *testing.T) {
 	snap := f.app.Snapshot()
 	f.app.CrashTo(snap)
 	f.app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
-	waitRun(t, f.app, f.runTask, "one", "stuck")
 
 	st := f.state(t)
-	if len(st.Agents) != 3 {
-		t.Fatalf("State = %+v, want 3 agents", st)
+	if len(st.Agents) != 2 {
+		t.Fatalf("State = %+v, want 2 agents", st)
 	}
-	run, busy, idle := agentOf(t, st, ""), agentOf(t, st, f.busy.SessionID), agentOf(t, st, f.idle.SessionID)
-	if !run.ContinueDefault || busy.ContinueDefault || idle.ContinueDefault || busy.Working {
-		t.Fatalf("after a crash: run %+v busy %+v idle %+v, want Continue off for both TUI rows", run, busy, idle)
+	busy, idle := agentOf(t, st, f.busy.SessionID), agentOf(t, st, f.idle.SessionID)
+	if busy.ContinueDefault || idle.ContinueDefault || busy.Working {
+		t.Fatalf("after a crash: busy %+v idle %+v, want Continue off for both", busy, idle)
 	}
 	f.app.Contract(t, "session-restore", "SessionRestoreService.State#afterCrash", st, restoreMask)
-
-	res, err := f.app.W.SessionRestore.Restore(ctx, sessionrestore.Args{Agents: []ade.AgentChoice{{ID: run.ID, Continue: true}}})
-	if err != nil || len(res.Agents) != 1 || res.Agents[0].Error != "" || res.Agents[0].Launch != nil {
-		t.Fatalf("Restore = %+v, %v, want the run queued in the background", res, err)
-	}
-	next := waitRun(t, f.app, f.runTask, "one", "running")
-	if next.Attempt != 2 {
-		t.Fatalf("resumed run = %+v, want attempt 2", next)
-	}
-	testx.WaitUntil(t, waitFor, func() bool {
-		files, _ := filepath.Glob(filepath.Join(f.app.FakeDir, "api-*.prompt"))
-		for _, p := range files {
-			raw, _ := os.ReadFile(p)
-			if strings.Contains(string(raw), "closed while you worked") {
-				return true
-			}
-		}
-		return false
-	})
 }
 
 func TestSessionRestorePartial(t *testing.T) {
 	f := newRestoreFix(t)
-	f.restart(t)
+	f.restart()
 	st := f.state(t)
 	if err := f.app.W.CustomScripts.Delete(scripts.DeleteArgs{ID: f.script.ID}); err != nil {
 		t.Fatal(err)
@@ -277,7 +222,7 @@ func TestSessionRestorePartial(t *testing.T) {
 
 func TestSessionRestoreClaimAndClose(t *testing.T) {
 	f := newRestoreFix(t, flowharness.WithSessionRestoreWindow(4*time.Second))
-	f.restart(t)
+	f.restart()
 	if !f.state(t).Open {
 		t.Fatal("State.open = false right after start")
 	}
@@ -300,10 +245,6 @@ func TestSessionRestoreClaimAndClose(t *testing.T) {
 	if err != nil || len(runs.Items) != 1 {
 		t.Fatalf("ScriptRuns.RestoreState = %+v, %v, want the banner's offer intact", runs, err)
 	}
-	// The board still resumes the run on its own.
-	if err := f.app.W.AdeTask.ResumeRun(ctx, adewire.RunArgs{RunID: stuckRunID(t, f)}); err != nil {
-		t.Fatalf("ResumeRun after Close: %v", err)
-	}
 
 	// A start older than the window offers nothing, even unclaimed.
 	f.app.Restart()
@@ -316,24 +257,13 @@ func TestSessionRestoreClaimAndClose(t *testing.T) {
 	}
 }
 
-func stuckRunID(t *testing.T, f *restoreFix) string {
-	t.Helper()
-	for _, r := range taskOf(t, board(t, f.app), f.runTask).Runs {
-		if r.State == "stuck" && r.Resumable {
-			return r.ID
-		}
-	}
-	t.Fatal("no resumable stuck run")
-	return ""
-}
-
 func TestSessionRestoreServicesGate(t *testing.T) {
 	f := newRestoreFix(t)
 	setRepoFile(t, f.app, f.repoID, func(rf *repocfg.File) {
 		rf.Services = []model.ScriptRef{{Script: "plain"}}
 	})
-	f.restart(t)
-	taskID := f.runTask
+	f.restart()
+	taskID := f.task
 	services, err := f.app.W.AdeTask.RequiredServices(ctx, adewire.TaskArgs{TaskID: taskID})
 	if err != nil || len(services.Items) != 1 || services.Items[0].State != adewire.ServiceStopped {
 		t.Fatalf("RequiredServices before = %+v, %v, want the script stopped", services, err)
@@ -359,19 +289,13 @@ func TestSessionRestoreServicesGate(t *testing.T) {
 
 func TestSessionRestoreUserStopNotOffered(t *testing.T) {
 	f := newRestoreFix(t)
-	// The user closes the idle session and stops the held run before quitting.
+	// The user closes the idle session before quitting.
 	if err := f.app.W.AdeTask.CloseSession(ctx, adewire.CloseSessionArgs{SessionID: f.idle.SessionID}); err != nil {
 		t.Fatal(err)
 	}
 	waitSession(t, f.app, f.idle.SessionID, "stopped")
-	run := waitRun(t, f.app, f.runTask, "one", "running")
-	if err := f.app.W.AdeTask.StopRun(ctx, adewire.RunArgs{RunID: run.ID}); err != nil {
-		t.Fatal(err)
-	}
-	waitRun(t, f.app, f.runTask, "one", "stuck", "failed")
 
-	f.app.Restart()
-	f.app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
+	f.restart()
 	st := f.state(t)
 	if len(st.Agents) != 1 || st.Agents[0].SessionID != f.busy.SessionID {
 		t.Fatalf("agents = %+v, want only the busy session still open at quit", st.Agents)

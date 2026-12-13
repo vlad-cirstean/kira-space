@@ -18,38 +18,30 @@ import (
 
 const detailsListScenario = "ade-details-list"
 
-var detailsListMask = flowharness.Mask("id", "proofId", "taskId", "sessionId", "runId", "branchId", "createdAt", "updatedAt", "closedAt", "linkedAt", "addedAt", "ref")
+var detailsListMask = flowharness.Mask("id", "startedAt", "finishedAt", "proofId", "taskId", "sessionId", "runId", "branchId", "createdAt", "updatedAt", "closedAt", "linkedAt", "addedAt", "ref")
 
 func TestDetailsList(t *testing.T) {
 	dir := t.TempDir()
 	hold := filepath.Join(dir, "hold")
 	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
-	claude(app, map[string][]fakeagent.Action{"*": {
-		{WaitBefore: hold + ".go", MCP: []fakeagent.MCPCall{sessionCall(false)}, WaitFile: hold},
-	}})
+	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: work\n    name: Work\n    kind: manual\n    status: in-progress\n    session: true\n"))
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 
-	task := createTask(t, app, "Login form", "flow", rec.ID)
+	task := createTask(t, app, "Login form", rec.ID)
+	launch := app.LaunchAgentOn(t, task.ID, rec.ID, "feat/api-list")
+	openLaunch(t, app, launch)
+	waitSession(t, app, launch.SessionID, "running")
 	if _, err := app.W.AdeTask.AddLink(ctx, adewire.AddLinkArgs{TaskID: task.ID, Text: "Runbook " + tpRunbook}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: "Check the error states."}); err != nil {
 		t.Fatal(err)
 	}
-	launch, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	openLaunch(t, app, launch)
-	waitSession(t, app, launch.SessionID, "running")
-	writeTaskFile(t, app, task.ID, "handovers/draft-work.md", "Form wired.")
-	if err := os.WriteFile(hold+".go", nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
+	dfWrite(t, dfFolder(t, app, task.ID), "handovers/draft-step.md", "Form wired.")
+	dfSync(t, app, task.ID)
 	testx.WaitUntil(t, waitFor, func() bool {
 		_, ok := draftOf(handovers(t, app, task.ID))
 		return ok
@@ -79,9 +71,6 @@ func TestDetailsList(t *testing.T) {
 	}
 	if stored == nil || !hasDraft || note == nil || len(ps) != 1 || ps[0].Name != "Login checks" {
 		t.Fatalf("sources: artifact %v, draft %v, note %v, proofs %+v", stored, hasDraft, note, ps)
-	}
-	if draft.State == "note" {
-		t.Fatalf("draft = %+v, want an agent draft, not a note", draft)
 	}
 	times := []struct {
 		name string

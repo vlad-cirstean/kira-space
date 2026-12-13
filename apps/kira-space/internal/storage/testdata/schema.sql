@@ -85,48 +85,6 @@ CREATE TABLE "ade_review_windows" (
   created_at INTEGER NOT NULL CHECK (created_at >= 0)
 ) STRICT;
 
-CREATE TABLE "ade_reviews" (
-  run_id TEXT NOT NULL PRIMARY KEY REFERENCES ade_runs (id) ON DELETE CASCADE,
-  route TEXT NOT NULL CHECK (route IN ('implementer', 'new')),
-  rounds INTEGER NOT NULL DEFAULT 0 CHECK (rounds >= 0),
-  target_run_id TEXT NOT NULL DEFAULT '',
-  dedicated_claude_id TEXT NOT NULL DEFAULT ''
-) STRICT;
-
-CREATE TABLE "ade_run_sandbox" (
-  run_id TEXT NOT NULL PRIMARY KEY REFERENCES ade_runs (id) ON DELETE CASCADE,
-  access TEXT NOT NULL CHECK (access IN ('write', 'read', 'off')),
-  enforced INTEGER NOT NULL DEFAULT 0 CHECK (enforced IN (0, 1)),
-  denial_count INTEGER NOT NULL DEFAULT 0 CHECK (denial_count >= 0),
-  reason TEXT NOT NULL DEFAULT '',
-  profile TEXT NOT NULL DEFAULT '',
-  policy_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(policy_json)),
-  denials_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(denials_json))
-) STRICT;
-
-CREATE TABLE "ade_runs" (
-  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
-  state TEXT NOT NULL CHECK (state IN ('pending', 'running', 'stuck', 'failed', 'back', 'done', 'review')),
-  purpose TEXT NOT NULL DEFAULT '' CHECK (purpose IN ('', 'rebase', 'review')),
-  attempt INTEGER NOT NULL CHECK (attempt >= 1),
-  loops INTEGER NOT NULL DEFAULT 0 CHECK (loops >= 0),
-  exit_code INTEGER,
-  started_at INTEGER CHECK (started_at IS NULL OR started_at >= 0),
-  finished_at INTEGER CHECK (finished_at IS NULL OR finished_at >= 0),
-  step_id TEXT NOT NULL,
-  branch_id TEXT NOT NULL DEFAULT '',
-  session_id TEXT NOT NULL DEFAULT '',
-  note TEXT NOT NULL DEFAULT '',
-  summary TEXT NOT NULL DEFAULT '',
-  launch_note TEXT NOT NULL DEFAULT '',
-  launch_resume_id TEXT NOT NULL DEFAULT '',
-  launch_prompt TEXT NOT NULL DEFAULT '',
-  launch_extra TEXT NOT NULL DEFAULT '',
-  outcome_json TEXT NOT NULL DEFAULT '' CHECK (outcome_json = '' OR json_valid(outcome_json)),
-  spec_json TEXT NOT NULL DEFAULT '' CHECK (spec_json = '' OR json_valid(spec_json))
-) STRICT;
-
 CREATE TABLE "ade_session_sandbox" (
   session_id TEXT NOT NULL PRIMARY KEY REFERENCES ade_sessions (id) ON DELETE CASCADE,
   access TEXT NOT NULL CHECK (access IN ('write', 'read')),
@@ -140,22 +98,22 @@ CREATE TABLE "ade_session_sandbox" (
 
 CREATE TABLE "ade_sessions" (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
-  mode TEXT NOT NULL DEFAULT 'tui' CHECK (mode IN ('tui', 'headless')),
+  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE CHECK (task_id <> ''),
+  mode TEXT NOT NULL DEFAULT 'tui' CHECK (mode = 'tui'),
   state TEXT NOT NULL CHECK (state IN ('running', 'stopped')),
-  purpose TEXT NOT NULL DEFAULT '' CHECK (purpose IN ('', 'review')),
   started_at INTEGER NOT NULL CHECK (started_at >= 0),
   last_active_at INTEGER NOT NULL CHECK (last_active_at >= 0),
   terminal_id TEXT,
   provider TEXT NOT NULL DEFAULT 'claude',
   branch_id TEXT NOT NULL DEFAULT '',
-  step_id TEXT NOT NULL DEFAULT '',
-  run_id TEXT NOT NULL DEFAULT '',
   resumes TEXT NOT NULL DEFAULT '',
   agent_session_id TEXT NOT NULL,
-  cwd TEXT NOT NULL, unseen_at INTEGER NOT NULL DEFAULT 0 CHECK (unseen_at >= 0), restore_pending INTEGER NOT NULL DEFAULT 0, restore_working INTEGER NOT NULL DEFAULT 0,
-  CHECK (task_id <> '' AND (mode = 'tui' OR run_id <> ''))
-) STRICT;
+  cwd TEXT NOT NULL,
+  unseen_at INTEGER NOT NULL DEFAULT 0 CHECK (unseen_at >= 0),
+  restore_pending INTEGER NOT NULL DEFAULT 0,
+  restore_working INTEGER NOT NULL DEFAULT 0,
+  name TEXT NOT NULL DEFAULT ''
+, model TEXT NOT NULL DEFAULT '', effort TEXT NOT NULL DEFAULT '') STRICT;
 
 CREATE TABLE "ade_task_artifacts" (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
@@ -197,6 +155,18 @@ CREATE TABLE "ade_task_branches" (
   review_comments TEXT CHECK (review_comments IS NULL OR json_valid(review_comments))
 , adopted INTEGER NOT NULL DEFAULT 0 CHECK (adopted IN (0, 1)), merged_tip TEXT NOT NULL DEFAULT '', recount_commits INTEGER NOT NULL DEFAULT 0) STRICT;
 
+CREATE TABLE ade_task_events (
+  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
+  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
+  at INTEGER NOT NULL CHECK (at >= 0),
+  kind TEXT NOT NULL CHECK (kind <> ''),
+  actor_role TEXT NOT NULL,
+  actor_session TEXT NOT NULL DEFAULT '',
+  actor_name TEXT NOT NULL DEFAULT '',
+  data TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(data)),
+  delivered_at INTEGER CHECK (delivered_at IS NULL OR delivered_at >= 0)
+) STRICT;
+
 CREATE TABLE ade_task_found_link_dismissals (
   task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
   url TEXT NOT NULL CHECK (url <> ''),
@@ -230,24 +200,9 @@ CREATE TABLE "ade_task_plan" (
   day TEXT CHECK (day IS NULL OR date(day) = day)
 ) STRICT;
 
-CREATE TABLE "ade_task_status_defaults" (
-  slot TEXT NOT NULL PRIMARY KEY CHECK (slot IN ('new', 'step', 'review', 'finished')),
-  status_id TEXT NOT NULL REFERENCES ade_task_statuses (id) ON DELETE NO ACTION DEFERRABLE INITIALLY DEFERRED
-) STRICT;
-
-CREATE TABLE "ade_task_statuses" (
-  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 40),
-  color TEXT NOT NULL CHECK (color IN ('grey', 'red', 'orange', 'amber', 'green', 'cyan', 'blue', 'purple', 'pink')),
-  position INTEGER NOT NULL CHECK (position >= 0)
-) STRICT;
-
 CREATE TABLE "ade_tasks" (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  kind TEXT NOT NULL CHECK (kind IN ('task', 'review', 'parked', 'orchestrator')),
-  status_id TEXT NOT NULL DEFAULT 'todo' REFERENCES ade_task_statuses (id) ON DELETE NO ACTION DEFERRABLE INITIALLY DEFERRED,
-  status_by TEXT NOT NULL DEFAULT 'auto' CHECK (status_by IN ('auto', 'user')),
-  status_step TEXT NOT NULL DEFAULT '',
+  kind TEXT NOT NULL CHECK (kind IN ('task', 'review', 'parked')),
   color INTEGER NOT NULL CHECK (color BETWEEN 0 AND 19),
   created_at INTEGER NOT NULL CHECK (created_at >= 0),
   archived_at INTEGER CHECK (archived_at IS NULL OR archived_at >= 0),
@@ -256,14 +211,11 @@ CREATE TABLE "ade_tasks" (
   jira_key TEXT NOT NULL DEFAULT '',
   jira_url TEXT NOT NULL DEFAULT '',
   host_url TEXT NOT NULL DEFAULT '',
-  workflow_id TEXT NOT NULL DEFAULT '',
-  entry_step_id TEXT NOT NULL DEFAULT '',
   est TEXT NOT NULL DEFAULT '',
-  workflow_hash TEXT NOT NULL DEFAULT '',
-  since_json TEXT CHECK (since_json IS NULL OR json_valid(since_json)),
-  workflow_json TEXT CHECK (workflow_json IS NULL OR json_valid(workflow_json)),
-  parent_id TEXT REFERENCES ade_tasks (id) ON DELETE SET NULL
-, host_id TEXT REFERENCES hosts (id) ON DELETE RESTRICT) STRICT;
+  parent_id TEXT REFERENCES ade_tasks (id) ON DELETE SET NULL,
+  host_id TEXT REFERENCES hosts (id) ON DELETE RESTRICT,
+  done_at INTEGER CHECK (done_at IS NULL OR done_at >= 0)
+) STRICT;
 
 CREATE TABLE "ade_tracked_items" (
   task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
@@ -886,16 +838,6 @@ CREATE INDEX ade_logs_task ON ade_logs (task_id);
 
 CREATE INDEX ade_review_windows_task ON ade_review_windows (task_id);
 
-CREATE INDEX ade_runs_branch ON ade_runs (branch_id, state, purpose);
-
-CREATE INDEX ade_runs_latest ON ade_runs (task_id, step_id, branch_id, purpose, attempt);
-
-CREATE INDEX ade_runs_state ON ade_runs (state);
-
-CREATE INDEX ade_runs_task ON ade_runs (task_id, purpose, attempt);
-
-CREATE UNIQUE INDEX ade_sessions_review ON ade_sessions (task_id) WHERE purpose = 'review';
-
 CREATE INDEX ade_sessions_running ON ade_sessions (task_id) WHERE state = 'running';
 
 CREATE INDEX ade_sessions_task ON ade_sessions (task_id);
@@ -909,6 +851,8 @@ CREATE UNIQUE INDEX ade_task_branches_live_name ON ade_task_branches (code_repo_
 CREATE INDEX ade_task_branches_repo ON ade_task_branches (code_repo_id);
 
 CREATE INDEX ade_task_branches_task ON ade_task_branches (task_id);
+
+CREATE INDEX ade_task_events_task ON ade_task_events (task_id, at);
 
 CREATE UNIQUE INDEX ade_task_handovers_draft ON ade_task_handovers (task_id, from_step_id, target_branch_id) WHERE state = 'draft';
 

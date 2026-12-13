@@ -57,6 +57,9 @@ type Run struct {
 	onGap  func()
 }
 
+// signalCode is the exit code of a child that a signal ended.
+const signalCode = -1
+
 // Run starts argv as a pipe session (stdin is the prompt) and follows it to its end.
 func (r *Run) Run(ctx context.Context, argv []string, o procgroup.Opts) (procgroup.Exit, error) {
 	var prompt []byte
@@ -153,8 +156,10 @@ func (r *Run) follow(ctx context.Context, cl *client.Client, o procgroup.Opts) (
 	timer := time.NewTimer(o.Timeout)
 	defer timer.Stop()
 	var ex procgroup.Exit
+	exitedFirst := false
 	select {
 	case <-ss.Done():
+		exitedFirst = true
 	case <-timer.C:
 		ex.TimedOut = true
 	case <-ctx.Done():
@@ -170,7 +175,13 @@ func (r *Run) follow(ctx context.Context, cl *client.Client, o procgroup.Opts) (
 			return procgroup.Exit{}, fmt.Errorf("agent runner: run %s did not stop", r.id)
 		}
 	}
-	return r.settle(ss, feed, ex)
+	exit, err := r.settle(ss, feed, ex)
+	// The select picks at random when ctx ended and the exit record landed together: a signal death
+	// after the cancel is still a cancel, as procgroup.RunSession reports it.
+	if err == nil && exitedFirst && exit.Code == signalCode && ctx.Err() != nil {
+		exit.Cancelled = true
+	}
+	return exit, err
 }
 
 // stop hangs the child up, then kills it; false when no exit record came.
@@ -205,7 +216,7 @@ func (r *Run) settle(ss *client.Session, feed *lineFeed, ex procgroup.Exit) (pro
 		r.release(ss)
 		ex.Code = exit.Code
 		if exit.Signal != 0 {
-			ex.Code = -1
+			ex.Code = signalCode
 		}
 		return ex, nil
 	case errors.Is(err, client.ErrClosed):

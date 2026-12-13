@@ -4,13 +4,7 @@ import { join } from 'node:path';
 import { phoneBands } from '../../frontend/mobile/state/phonePlan';
 import { buildTimeline } from '../../frontend/src/ade/v2/board/timeline';
 import type { Board } from '../../frontend/src/ade/v2/wire';
-import {
-  DEFAULT_STATUS_DEFAULTS,
-  DEFAULT_STATUSES,
-  mkBranch,
-  mkPlan,
-  mkTask,
-} from './support/adeV2Fixtures';
+import { mkBranch, mkPlan, mkTask } from './support/adeV2Fixtures';
 
 // 2026-09-22 is a Tuesday; the flow test writes the board and settings the phone reads.
 const TODAY = '2026-09-22';
@@ -67,8 +61,6 @@ describe('phone plan bands', () => {
       branches,
       plan: mkPlan({ day: { a: iso(0), b: iso(1) }, order: ids }),
       pairs: [],
-      statuses: DEFAULT_STATUSES,
-      statusDefaults: DEFAULT_STATUS_DEFAULTS,
       repos: [],
       worktreeBasePath: '',
       autofetchMinutes: 0,

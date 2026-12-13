@@ -11,8 +11,6 @@ import type {
   ReviewFileStatus,
 } from '@kira/git-ipc';
 import type { FileStatusCode } from '@shared/domain/repo';
-import type { RunOutcome } from '@shared/domain/runOutcome';
-import type { StatusColour } from '@theme/colour';
 
 /** One folder entry read from disk; a symlink is a file entry. */
 export interface TaskFileEntry {
@@ -93,138 +91,34 @@ export interface FolderImportResult {
   imported: string[] /* codeRepoIds */;
 }
 
-export type StepKind = 'agent' | 'script' | 'review' | 'manual';
-/** A status id from the user's set. */
-export type TaskStatus = string;
-export type RunsOn = 'once' | 'each repo' | `only ${string}` /* nickname */;
-/** A result a step reports through finish_step; `loop` routes back to the step or an earlier
- * one, counted against `maxReturns`. */
-export interface StepResult {
-  id: string;
-  ok: boolean;
-  description: string;
-  next: string;
-  loop: boolean;
-}
-/** One step of a workflow; fields of another `kind` hold their zero value. */
-export interface WorkflowStep {
-  id: string;
-  name: string;
-  kind: StepKind;
-  status: TaskStatus;
-  skip: boolean /* no task enters it by moving forward */;
-  /** Manual: open a Claude Code session. */
-  session: boolean;
-  command: string;
-  /** Agent, script, review; '' on a manual step and on an outside-repo step. */
-  runsOn: RunsOn | '';
-  /** Runs once in the task folder, outside every repo. */
-  outsideRepo: boolean;
-  before: 'auto' | 'approval' | '';
-  results: StepResult[];
-  /** Returns a result may make before the run stops; 0 = no limit (review steps only). */
-  maxReturns: number;
-  timeout: string;
-  /** Agent prompt; manual: the session's first message. */
-  prompt: string;
-  allowedTools: string[] /* [] = none added */;
-  /** The step's agent sessions get the DB MCP tools (not with a smart script). */
-  dbMcp: boolean;
-  /** Name of the smart script that replaces `prompt`; '' = a prompt step. */
-  smartScript: string;
-  /** Smart script values per param name. */
-  params: Record<string, string[]>;
-  review: ReviewStepConfig | null;
-  /** What the agent or script may do; the kind's default when no block. */
-  sandbox: StepSandbox;
-  /** Agent provider id that runs the step's new conversations; '' = the Agent setting. */
-  agent: string;
-  /** Per provider id, setting key to value; `{}` = defaults. */
-  settings: Record<string, Record<string, string>>;
-  /** Referenced library step, absent when inline; other fields hold the effective values. */
-  use?: string;
-  promptExtra?: string;
-}
-/** One setting the editor offers, from the provider catalog. */
-export interface StageSettingSpec {
-  provider: string;
-  providerLabel: string;
-  key: string;
-  kind: 'int';
-  min: number;
-  max: number;
-  label: string;
-  hint: string;
-}
-export type SandboxAccess = 'write' | 'read' | 'off';
-/** A step's sandbox; `off` runs unwrapped. */
-export interface StepSandbox {
-  access: SandboxAccess;
-  /** Extra read-only folders, absolute or `~/`. */
-  read: string[];
-  /** Extra read-write paths, absolute or `~/`. */
-  allow: string[];
-  network: boolean;
-}
-export interface ReviewStepConfig {
-  sendTo: 'implementer' | 'new';
-  /** Earlier prompt step whose session takes the comments; '' = the nearest one. */
-  implementer: string;
-}
-export interface Workflow {
-  id: string;
-  name: string;
-  steps: WorkflowStep[];
-}
 export interface WorkflowError {
   line: number /* 0 = not line-specific */;
   message: string;
 }
-export interface WorkflowEntry {
-  fileName: string /* stable key */;
-  path: string;
-  workflow: Workflow | null /* last valid version; null if never valid */;
-  error: WorkflowError | null /* current file's error */;
-  usedBy: number;
-  hash: string /* identifies the file text; Save sends it back as baseHash */;
-}
 export interface WorkflowsResult {
   dir: string;
-  workflows: WorkflowEntry[];
-  sandbox: SandboxSupport;
-  stageSettings: StageSettingSpec[];
-  steps: StepEntry[];
-  stepsDir: string;
+  /** Markdown playbooks in the same folder. */
+  playbooks: PlaybookEntry[];
 }
-export interface StepEntry {
+/** What Kira parses of a markdown playbook: its title and phase titles. */
+interface Playbook {
+  id: string;
+  name: string;
+  phases: string[];
+}
+export interface PlaybookEntry {
   fileName: string;
   path: string;
-  step: WorkflowStep | null /* last valid version; null if never valid */;
-  error: WorkflowError | null;
-  /** Ids of workflows referencing the step. */
-  usedBy: string[];
   hash: string;
+  playbook: Playbook | null /* null when the file cannot be read as text */;
+  error: WorkflowError | null;
 }
-export interface StepYaml {
+export interface PlaybookText {
   fileName: string;
   path: string;
-  yaml: string;
-  hash: string;
+  text: string;
+  hash: string /* identifies text; Save sends it back as baseHash */;
 }
-export interface StepValidation {
-  step: WorkflowStep | null;
-  error: WorkflowError | null;
-} // exactly one non-null
-export interface WorkflowYaml {
-  fileName: string;
-  path: string;
-  yaml: string;
-  hash: string /* identifies yaml; Save sends it back as baseHash */;
-}
-export interface WorkflowValidation {
-  workflow: Workflow | null;
-  error: WorkflowError | null;
-} // exactly one non-null
 
 export interface WorktreeSetup {
   state: 'running' | 'ready' | 'failed';
@@ -306,6 +200,8 @@ export interface Branch {
   detached?: BranchDetached;
   /** The branch and worktree were removed outside Kira Space. */
   branchMissing?: boolean;
+  /** Folder under Kira's worktree dir that holds the row's branch but is not the row's own. */
+  unadoptedWorktree?: string;
   shared?: BranchPeer[];
   setup: WorktreeSetup | null /* null until a worktree exists */;
   integration: Integration[] /* one per configured target */;
@@ -338,107 +234,13 @@ export interface Pair {
   checkFailed?: boolean;
 }
 
-export type RunState = 'pending' | 'running' | 'stuck' | 'failed' | 'back' | 'done' | 'review';
-export interface Run {
-  id: string;
-  taskId: string;
-  stepId: string;
-  branchId: string /* once: first branch */;
-  attempt: number;
-  state: RunState;
-  loops: number /* send-back round */;
-  note: string;
-  summary: string /* finish_step summary */;
-  sessionId: string /* '' for script */;
-  exitCode: number | null;
-  startedAt: number | null;
-  finishedAt: number | null;
-  /** How the run ended; null while it runs and for older rows. */
-  outcome: AdeRunOutcome | null;
-  /** 'rebase' for a rebase run (outside the workflow), '' for a step run. */
-  purpose: '' | 'rebase' | 'review';
-  returns: number;
-  /** A restart stopped the run mid-session; Resume continues its Claude conversation. */
-  resumable: boolean;
-  /** Where a review step run stands; null otherwise. */
-  review: RunReview | null;
-  /** The run's sandbox badge; null when it ran without one (script runs, older rows). */
-  sandbox: RunSandboxBadge | null;
-}
-export interface RunSandboxBadge {
+type SandboxAccess = 'write' | 'read' | 'off';
+interface RunSandboxBadge {
   access: SandboxAccess;
   /** False when the OS cannot enforce the profile: declared only. */
   enforced: boolean;
   denials: number;
   last: string;
-}
-interface SandboxSupport {
-  enforced: boolean;
-  /** The notice text when not enforced. */
-  reason: string;
-}
-interface SandboxDenial {
-  at: number;
-  op: string;
-  target: string;
-  process: string;
-}
-export interface RunSandboxDetail {
-  access: SandboxAccess;
-  enforced: boolean;
-  reason: string;
-  write: string[];
-  read: string[];
-  allow: string[];
-  network: boolean;
-  /** The SBPL text as written; '' for access off. */
-  profile: string;
-  denials: SandboxDenial[];
-  denialCount: number;
-}
-export type ReviewPhase = 'waiting' | 'sent' | 'working' | 'stuck' | 'done';
-export interface RunReview {
-  phase: ReviewPhase;
-  round: number;
-  route: 'implementer' | 'new';
-  note: string;
-}
-/** An agent run that can take the review comments. */
-interface ReviewCandidate {
-  runId: string;
-  step: string;
-  attempt: number;
-  finishedAt: number | null;
-}
-/** The latest send of a review run. */
-interface ReviewRound {
-  run: Run;
-  n: number;
-  route: 'implementer' | 'new';
-  fallback: boolean;
-  /** Commits the round added; null when unknown or not finished. */
-  commits: number | null;
-}
-/** A branch's review step in its review window; `run` null = none. */
-export interface ReviewStepState {
-  run: Run | null;
-  stepName: string;
-  results: StepResult[];
-  route: 'implementer' | 'new';
-  targetRunId: string;
-  defaultTargetRunId: string;
-  candidates: ReviewCandidate[];
-  round: ReviewRound | null;
-}
-export interface SendReviewArgs {
-  runId: string;
-  route: 'implementer' | 'new' | '';
-  targetRunId: string;
-}
-export interface FinishReviewArgs {
-  runId: string;
-  result: string;
-  note: string;
 }
 export interface ReviewEvent {
   taskId: string;
@@ -447,37 +249,6 @@ export interface ReviewEvent {
   gitRepoId?: string;
   branch?: string;
 }
-/** What the agent reported beyond status and summary. */
-interface AgentReport {
-  conflictedFiles?: string[];
-  lastGitError?: string;
-  tried?: string;
-}
-interface BranchShas {
-  branchId: string;
-  name: string;
-  before: string;
-  after: string;
-  onBase: boolean;
-}
-/** What git showed after a rebase run ended. */
-interface RebaseFacts {
-  verified: boolean;
-  inProgress: boolean;
-  aborted: boolean;
-  ontoRef: string;
-  ontoTip: string;
-  conflictedFiles: string[];
-  branches: BranchShas[];
-  pushed: boolean | null;
-}
-/** `route`: where the result sent the step (`next`, `end`, `stop`, a step id, `back:<id>`,
- * `retry`). */
-type AdeRunOutcome = RunOutcome & {
-  report?: AgentReport;
-  rebase?: RebaseFacts;
-  route?: string;
-};
 /** A code host provider's display text. */
 export type HostInfo = GitHostInfo;
 export interface HostProviders {
@@ -490,33 +261,23 @@ export interface HostLink {
 }
 export interface Task {
   id: string;
-  kind: 'task' | 'review' | 'parked' | 'orchestrator';
+  kind: 'task' | 'review' | 'parked';
   title: string /* '' = default title */;
   owner: string;
   jira: TaskJira | null;
   hostUrl: string;
   hostLink: HostLink | null /* hostUrl as a provider recognises it */;
-  workflowId: string /* '' = none */;
-  entryStepId: string /* the step the task last entered | 'done' | '' without a workflow */;
-  since: Record<
-    string,
-    number
-  > /* '<stepId>/<branchId>' -> attempt; runs at or below it are history */;
-  workflow: Workflow | null /* the version a started task runs; null until it starts */;
-  workflowOutdated: boolean /* the live file differs from `workflow` */;
   est: string /* '' none; extend-only */;
   /** Derived: the task's user notes, newest first, joined by a blank line. */
   notes: string;
   color: number;
   branchIds: string[];
-  runs: Run[];
   createdAt: number;
-  statusId: TaskStatus;
-  /** Who set the status last: a step change ('auto') or the user. */
-  statusBy: 'auto' | 'user';
-  /** The workflow step whose position set the status; '' before the task starts. */
-  statusStep: string;
-  handoverIn: Handover | null;
+  /** The newest status event's text, '' before any (shown as "new"); waitingOn is its line. */
+  status: string;
+  waitingOn: string;
+  /** The orchestrator finished the task, or the user marked it done. */
+  done: boolean;
   handoverDrafts: Handover[];
   /** The orchestrator that spawned the task; may be archived, so not on the board. */
   parentId?: string;
@@ -524,6 +285,17 @@ export interface Task {
   parentArchived?: boolean;
   /** The Docker host the task runs in; absent is Local. */
   hostId?: string;
+  /** Derived: the latest message to the user has no later orchestrator or user event. */
+  needsYou?: boolean;
+  /** Derived: whether an orchestrator can take a Kira request now. */
+  orchestrator: OrchestratorInfo;
+}
+/** live idles, busy takes a request at its turn end, down ran once and is gone, none never ran. */
+type OrchestratorState = 'live' | 'busy' | 'down' | 'none';
+interface OrchestratorInfo {
+  state: OrchestratorState;
+  /** Kira requests the orchestrator has not received. */
+  waiting: number;
 }
 /** The text one stage leaves for the next; a draft has `state: 'draft'` and empty `toStepId`. */
 export interface Handover {
@@ -545,10 +317,6 @@ export interface Handover {
   finished: boolean;
   dismissed: boolean;
   edited: boolean;
-  /** A draft written for one branch of an each-repo step; '' otherwise. */
-  targetBranchId?: string;
-  /** `nick · branch` of that branch. */
-  targetLabel?: string;
   /** The Kira session that wrote it; '' = user or unknown. */
   sessionId: string;
   createdAt: number;
@@ -661,6 +429,109 @@ export interface DetailsFolder {
 export interface HandoversResult {
   handovers: Handover[];
 }
+type TimelineEventKind =
+  | 'steps.set'
+  | 'step.enter'
+  | 'step.goto'
+  | 'step.finish'
+  | 'workflow.pick'
+  | 'status.set'
+  | 'message'
+  | 'divergence'
+  | 'spawn'
+  | 'restart';
+type StepDecision = 'accept' | 'sendBack' | 'skip' | 'divergence';
+type TimelineActorRole = 'orchestrator' | 'step' | 'user' | 'kira';
+type StepOutcome = 'done' | 'failed' | 'skipped';
+export type StepMark = 'current' | 'done' | 'partial' | 'failed' | 'skipped' | 'added' | 'pending';
+type StepEntryState = 'pending' | 'partial' | 'done' | 'skipped';
+/** One entry of a step list, at the top or as a substep; steps are the entry's substeps. */
+interface StepListEntry {
+  name: string;
+  goal?: string;
+  onFail?: string;
+  state?: StepEntryState;
+  reason?: string;
+  steps?: StepListEntry[];
+}
+export interface TimelineActor {
+  role: TimelineActorRole;
+  sessionId?: string;
+  name?: string;
+}
+/** One append-only task record; offRoute is derived, deliveredAt is set on a received message. */
+export interface TimelineEvent {
+  id: string;
+  taskId: string;
+  at: number;
+  kind: TimelineEventKind;
+  actor: TimelineActor;
+  steps?: StepListEntry[];
+  step?: string;
+  from?: string;
+  to?: string;
+  outcome?: StepOutcome;
+  reason?: string;
+  workflow?: string;
+  status?: string;
+  waitingOn?: string;
+  text?: string;
+  deliveredAt?: number;
+  offRoute?: boolean;
+  /** The orchestrator's answer to a finished step. */
+  decision?: StepDecision;
+  /** The finish event id a decision or a forwarded message answers. */
+  finishOf?: string;
+  /** What a spawn event started. */
+  spawn?: Spawned;
+  /** Kira request message: its kind and the branch it concerns. */
+  request?: KiraRequestKind;
+  branchId?: string;
+  branch?: string;
+  /** Restart event: which restart this is. */
+  attempt?: number;
+  /** Review request: the comments it carried. */
+  count?: number;
+}
+type KiraRequestKind = 'rebase' | 'queue' | 'changeBase' | 'review' | 'approve';
+/** An agent the orchestrator started; model and effort are what it asked for. */
+interface Spawned {
+  name: string;
+  provider: string;
+  model?: string;
+  effort?: string;
+  worktree: string;
+}
+/** A rail step or substep; closed counts the substeps that are done or skipped. */
+export interface TimelineStep {
+  name: string;
+  goal?: string;
+  onFail?: string;
+  reason?: string;
+  mark: StepMark;
+  repeats: number;
+  closed: number;
+  steps?: TimelineStep[];
+  /** The task picked a playbook and no phase of it bears this name. */
+  offPlaybook?: boolean;
+  /** The reason an accepted divergence gave. */
+  divergence?: string;
+}
+export interface TaskTimeline {
+  events: TimelineEvent[];
+  steps: TimelineStep[];
+  stepsText: string;
+  /** Substeps closed and in all, over every step. */
+  closed: number;
+  total: number;
+  current: string;
+  status: string;
+  waitingOn: string;
+  needsYou: boolean;
+  /** The latest workflow.pick value; playbookFound says it names a playbook file. */
+  playbook?: string;
+  playbookFound?: boolean;
+}
 /** One step of an attached proof session; data stays in the proof window's store. */
 interface TaskProofStep {
   ordinal: number;
@@ -758,29 +629,6 @@ export interface UpdateHandoverArgs {
   /** The row's `updatedAt` when the edit began; a newer row refuses the write. 0 skips it. */
   updatedAt: number;
 }
-/** `notes` replaces the stage's draft handover; '' drops it; absent keeps it. */
-export interface StepDoneArgs {
-  taskId: string;
-  notes?: string | null;
-  /** Closes the move's stage sessions first. */
-  closeSessions?: boolean;
-}
-/** The 9 task status colours. */
-export type StatusColor = StatusColour;
-/** One status of the user's set; Kira reads no meaning into its name, colour or order. */
-export interface TaskStatusDef {
-  id: TaskStatus;
-  name: string;
-  color: StatusColor;
-}
-/** Status per automatic change, '' keeps the current; `new` is required (new tasks, and tasks
- * back at the first step). */
-export interface StatusDefaults {
-  new: TaskStatus;
-  step: TaskStatus | '';
-  review: TaskStatus | '';
-  finished: TaskStatus | '';
-}
 export interface Plan {
   day: Record<string, string> /* taskId -> ISO date; absent = Later */;
   order: string[] /* taskIds */;
@@ -815,8 +663,6 @@ export interface HistoryResult {
 }
 export interface Board {
   tasks: Task[];
-  statuses: TaskStatusDef[];
-  statusDefaults: StatusDefaults;
   branches: Branch[];
   plan: Plan;
   pairs: Pair[];
@@ -923,9 +769,6 @@ export interface RequiredServices {
   items: RequiredService[];
 }
 
-export interface StartRunResult {
-  runIds: string[];
-}
 export type LogKind = 'run' | 'setup';
 export interface LogChunk {
   seq: number;
@@ -1067,17 +910,13 @@ export interface ReviewWorkingCommentAddArgs {
   kind: ReviewCommentKind;
   contentHash?: string /* E_CONFLICT when the file changed since */;
 }
-export interface ReviewAgentState {
-  session: Session | null;
-  hostWindowKey: string /* '' = not running */;
-}
-export interface ReviewAgentLaunch {
-  launch: Launch;
-  resumed: boolean;
-  note: string /* '' or why a fresh one started */;
-}
 export interface ReviewForwardText {
   text: string;
+}
+/** Approve also approves the branch, with or without comments. */
+export interface ForwardReviewArgs {
+  branchId: string;
+  approve: boolean;
 }
 export interface ForwardReviewResult {
   count: number;
@@ -1093,8 +932,6 @@ interface ForwardTarget {
   badge: string;
 }
 export interface PanelForward {
-  stepId: string;
-  stepName: string;
   items: PanelForwardItem[];
   targets: ForwardTarget[];
   unreachable: number /* running sessions that take no message */;
@@ -1111,9 +948,6 @@ export interface PanelForwardResult {
   failed: PanelForwardFailure[];
 }
 
-export interface RunsChangedEvent {
-  runs: Run[];
-}
 /** What a board push changed; absent on an older backend reads as everything
  * (`normalizeBoardEvent`). */
 export interface BoardChangedEvent {
@@ -1137,10 +971,12 @@ export interface OpenSessionEvent {
 
 /** A phone started this launch; the window opens its terminal and answers with
  * `mobileLaunchOpened`. */
-export interface MobileOpenLaunchEvent {
+export interface WindowOpenLaunchEvent {
   launch: Launch;
   taskId: string;
   branchId: string;
+  /** Kira started the agent: open its terminal and keep the selection. */
+  background?: boolean;
 }
 
 export interface CreateTaskArgs {
@@ -1152,12 +988,9 @@ export interface CreateTaskArgs {
   /** The first note; '' adds none. */
   notes: string;
   codeRepoIds: string[];
-  workflowId: string;
   bases: Record<string, BaseChoice>;
   /** Plan day (YYYY-MM-DD) the task lands on; null lands in Later. */
   day: string | null;
-  /** '' or 'task' creates a task, 'orchestrator' one that spawns child tasks. */
-  kind?: 'task' | 'orchestrator';
   /** Runs the task in this Docker host; absent is Local. Fixed for the task's life. */
   hostId?: string;
 }
@@ -1178,10 +1011,6 @@ export interface OntoArgs {
   queueWith: string;
   push: boolean;
   autostash: boolean;
-}
-export interface RebaseArgs extends OntoArgs {
-  /** '' = the default prompt. */
-  message: string;
 }
 interface RebaseStackItem {
   branchId: string;
@@ -1205,13 +1034,22 @@ export interface RebaseBlocker {
 }
 export interface RebasePreview {
   prompt: string;
-  suffix: string;
   stack: RebaseStackItem[];
   blockers: RebaseBlocker[];
   noOp: boolean;
 }
-export interface RebaseStart {
-  runId: string;
+export interface AskArgs {
+  branchId: string;
+  request: KiraRequestKind;
+  onto: BaseChoice | null;
+  queueWith: string;
+  push: boolean;
+  autostash: boolean;
+  message: string;
+}
+/** delivered: the orchestrator took the request now; noOp: nothing needed doing. */
+export interface AskResult {
+  delivered: boolean;
   noOp: boolean;
 }
 export interface RepoBranchesArgs {
@@ -1242,19 +1080,12 @@ export interface TaskPatch {
   hostUrl: string | null;
   est: string | null;
   color: number | null;
-  kind: 'task' | 'parked' | 'orchestrator' | null;
-  statusId: TaskStatus | null;
-}
-/** `id` '' = a new status; `reassign` moves each removed id's tasks, and `defaults` naming it,
- * to the mapped id. */
-export interface SaveStatusesArgs {
-  statuses: TaskStatusDef[];
-  defaults: StatusDefaults;
-  reassign: Record<string, string>;
-}
-export interface SaveStatusesResult {
-  statuses: TaskStatusDef[];
-  defaults: StatusDefaults;
+  kind: 'task' | 'parked' | null;
+  /** A hand edit appends a status event; waitingOn alone keeps the status text. */
+  status: string | null;
+  waitingOn: string | null;
+  /** Mark the task done or open again. */
+  done: boolean | null;
 }
 export interface UpdateTaskArgs {
   taskId: string;
@@ -1351,45 +1182,17 @@ export interface CaptureTaskArgs {
 export interface FileNameArgs {
   fileName: string;
 }
-export interface SaveWorkflowArgs {
+export interface SavePlaybookArgs {
   fileName: string;
-  workflow: Workflow;
-  baseHash: string /* the entry hash the draft was built on; '' skips the check */;
+  text: string;
+  baseHash: string /* the text hash it was edited from; '' skips the check */;
 }
-export interface SaveWorkflowYamlArgs {
-  fileName: string;
-  yaml: string;
-  baseHash: string /* the yaml hash the text was edited from; '' skips the check */;
-}
-export interface ValidateWorkflowYamlArgs {
-  yaml: string;
-}
-export interface ImportWorkflowArgs {
+/** A .md playbook, or a workflow .yaml file, which is converted. */
+export interface ImportPlaybookArgs {
   path: string;
 }
-export interface NewWorkflowArgs {
+export interface NewPlaybookArgs {
   name: string;
-}
-export interface SaveStepArgs {
-  fileName: string;
-  step: WorkflowStep;
-  baseHash: string;
-}
-export interface SaveStepYamlArgs {
-  fileName: string;
-  yaml: string;
-  baseHash: string;
-}
-export interface ValidateStepYamlArgs {
-  yaml: string;
-}
-export interface NewStepArgs {
-  name: string;
-  kind: StepKind;
-  from: WorkflowStep | null;
-}
-export interface DeleteStepArgs {
-  fileName: string;
 }
 export interface FolderArgs {
   path: string;
@@ -1412,23 +1215,7 @@ export interface BeginMergeArgs {
   push: boolean;
 }
 
-export interface StartRunArgs {
-  taskId: string;
-  branchNames: Record<string, string> /* branchId -> name, '' = derived from the task title */;
-  message: string;
-  fromStepId?: string;
-}
-export interface StepArgs {
-  taskId: string;
-  stepId: string;
-}
-export interface RunArgs {
-  runId: string;
-}
 export interface MarkSessionSeenArgs {
-  sessionId: string;
-}
-export interface SessionSandboxArgs {
   sessionId: string;
 }
 export interface TaskArgs {
@@ -1449,11 +1236,6 @@ export interface RestartSessionArgs {
 export interface CloseSessionArgs {
   sessionId: string;
 }
-export interface LaunchStepArgs {
-  taskId: string;
-  message: string;
-  fromStepId?: string;
-}
 export interface StartAdHocArgs {
   branchId: string;
   /** Provider id; '' = the Agent setting. */
@@ -1462,34 +1244,6 @@ export interface StartAdHocArgs {
 export interface StartBranchArgs {
   branchId: string;
   message: string;
-}
-export interface SetTaskWorkflowArgs {
-  taskId: string;
-  workflowId: string;
-  /* Accepts deleting runs and logs up to the refusal's counts; E_CONFLICT again if more. */
-  confirmed?: boolean;
-  confirmedRuns?: number;
-  confirmedLogs?: number;
-}
-export interface SetTaskStepArgs {
-  taskId: string;
-  stepId: string;
-  fromStepId?: string;
-  notes?: string | null;
-  /** Closes the stage sessions of the move first. */
-  closeSessions?: boolean;
-}
-/** Starts the next pass of a finished orchestrator: back to the first step, `notes` as the
- * user's message. */
-export interface NextPassArgs {
-  taskId: string;
-  fromStepId?: string;
-  notes?: string | null;
-  closeSessions?: boolean;
-}
-export interface NextPassResult {
-  stepId: string;
-  started: boolean;
 }
 export interface SendArgs {
   sessionId: string;

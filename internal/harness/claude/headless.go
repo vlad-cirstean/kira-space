@@ -131,7 +131,6 @@ func Script(s harness.HeadlessSpec) string {
 	if s.MaxBudgetUSD > 0 {
 		words = append(words, "--max-budget-usd", strconv.FormatFloat(s.MaxBudgetUSD, 'f', -1, 64))
 	}
-	words = append(words, stageArgs(s.Stage, loginshell.Quote)...)
 	if s.ContextFile != "" {
 		words = append(words, appendSystemPromptFileFlag, loginshell.Quote(s.ContextFile))
 	}

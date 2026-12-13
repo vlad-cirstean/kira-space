@@ -294,6 +294,16 @@ func TestHookTokenIsPerTerminal(t *testing.T) {
 	}
 }
 
+// A stop with no desktop to answer proceeds with an empty answer at its timeout: fail open.
+func TestHookRelayStopFailsOpen(t *testing.T) {
+	s := startServer(t, func(c *ServerConfig) { c.DecisionTimeout = 100 * time.Millisecond })
+	spawn(t, s.Manager(), sh("t1", proto.ModePipe, "sleep 30"))
+	code, body := postHook(t, s, s.HookToken("t1"), "t1", []byte(`{"hook_event_name":"Stop"}`), nil)
+	if code != http.StatusOK || strings.TrimSpace(string(body)) != "{}" {
+		t.Fatalf("offline stop: %d %s", code, body)
+	}
+}
+
 // With no desktop attached: status hooks are journaled durably and answered at once; a decision
 // hook is journaled, then denied at its timeout (fail closed), and a late reply is dropped.
 func TestHookRelayOffline(t *testing.T) {

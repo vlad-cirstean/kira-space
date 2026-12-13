@@ -3,7 +3,7 @@ import { plainText } from '@theme/varText';
 import type { Tone } from '../board/actions';
 import type { BranchGraph } from '../board/branchGraph';
 import { type RebaseAct, rebaseActs } from '../board/rebaseActions';
-import type { Branch, Run } from '../wire';
+import type { Branch } from '../wire';
 
 // Branch header actions beyond Force push and Retry setup: rebase, re-merge a stale target, start
 // an agent.
@@ -22,7 +22,6 @@ export interface HeaderInput {
   /** `TimelineView.after`: the earlier-merging branch this one shares files with. */
   after: ReadonlyMap<string, { id: string; file: string }>;
   hadSession: boolean;
-  runs: readonly Run[];
   mainName: string;
 }
 
@@ -44,7 +43,6 @@ export function headerActions(i: HeaderInput): HeaderAction[] {
     branch: b,
     graph: i.graph,
     after: i.after,
-    runs: i.runs,
     mainName: i.mainName,
   });
   const asHeader = (a: RebaseAct): HeaderAction => ({

@@ -3,7 +3,6 @@ package ade
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"log/slog"
 	"path/filepath"
 	"slices"
@@ -26,6 +25,8 @@ type tuiSandboxIn struct {
 	runDir          string
 	branch          map[string]string
 	taskDir         string
+	// cloneRoot is read only to the run: a clone's config steers git outside the sandbox.
+	cloneRoot string
 }
 
 type tuiSandboxPlan struct {
@@ -84,65 +85,46 @@ func (b *TaskBoard) manualSandboxPlan(sd adewire.StepSandbox, tc *taskCtx, lines
 	if in.taskDir, err = b.filesDir(tc.task.ID); err != nil {
 		return nil, err
 	}
+	if in.cloneRoot, err = b.ensureCloneRoot(tc.task.ID); err != nil {
+		return nil, err
+	}
 	return &tuiSandboxPlan{sd: sd, in: in}, nil
 }
 
-// resumeSandboxPlan is manualSandboxPlan for a Take over: folders are resolved afresh and the
-// session keeps its cwd. A headless agent step's run resumes under the step's own sandbox, so Take
-// over never widens its policy.
-func (b *TaskBoard) resumeSandboxPlan(ctx context.Context, tc *taskCtx, rec *model.AdeSession, cwd string) (*tuiSandboxPlan, error) {
-	if rec.StepID == "" || tc.wf == nil {
+// resumeSandboxPlan is the sandbox of a Take over: only a spawned agent runs under one; its folders
+// are resolved afresh and the session keeps its cwd.
+func (b *TaskBoard) resumeSandboxPlan(tc *taskCtx, rec *model.AdeSession, cwd string) (*tuiSandboxPlan, error) {
+	if rec.Name == "" {
 		return nil, nil
 	}
-	var step *adewire.WorkflowStep
-	for i := range tc.wf.Steps {
-		if tc.wf.Steps[i].ID == rec.StepID {
-			step = &tc.wf.Steps[i]
-		}
-	}
-	if step == nil || step.ID == reviewStepID {
-		return nil, nil
-	}
-	if rec.Mode == model.AdeSessionModeHeadless {
-		if step.Kind != adewire.KindAgent {
-			return nil, nil
-		}
-		return b.headlessResumePlan(tc, rec, step.Sandbox, cwd)
-	}
-	if rec.Mode != model.AdeSessionModeTUI || step.Kind != adewire.KindManual || !step.Session {
-		return nil, nil
-	}
-	if agentsandbox.Access(step.Sandbox.Normalized().Access) == agentsandbox.AccessOff {
-		return nil, nil
-	}
-	var lines []repoLine
-	var err error
-	if !step.OutsideRepo {
-		lines, _, _, err = b.launchDirs(ctx, tc)
-	}
-	folder := ""
-	if step.OutsideRepo || errors.Is(err, ErrTaskNoRepo) {
-		lines = nil
-		if folder, err = b.taskDir(tc.task.ID); err != nil {
-			return nil, err
-		}
-	} else if err != nil {
-		return nil, err
-	}
-	return b.manualSandboxPlan(step.Sandbox, tc, lines, cwd, folder)
+	return b.agentResumePlan(tc, rec, cwd)
 }
 
-// headlessResumePlan confines a taken-over headless run to its recorded cwd, the folder the run
-// wrote.
-func (b *TaskBoard) headlessResumePlan(tc *taskCtx, rec *model.AdeSession, sd adewire.StepSandbox, cwd string) (*tuiSandboxPlan, error) {
-	if rec.BranchID == "" || rec.BranchID == taskTarget {
-		return b.manualSandboxPlan(sd, tc, nil, cwd, cwd)
+// agentSandboxPlan confines an agent.spawn session to its worktree: write access or read only,
+// network on. Empty access is no sandbox.
+func (b *TaskBoard) agentSandboxPlan(tc *taskCtx, access string, sb model.AdeTaskBranch, cwd string) (*tuiSandboxPlan, error) {
+	if access == "" {
+		return nil, nil
+	}
+	sd := adewire.StepSandbox{Access: access, Network: true}
+	return b.manualSandboxPlan(sd, tc, []repoLine{{Worktree: cwd, Branch: sb.Name, BranchID: sb.ID}}, cwd, "")
+}
+
+// agentResumePlan keeps the access a spawned session started with; a session without a stored
+// sandbox resumes unconfined, as it started.
+func (b *TaskBoard) agentResumePlan(tc *taskCtx, rec *model.AdeSession, cwd string) (*tuiSandboxPlan, error) {
+	if rec.Mode != model.AdeSessionModeTUI || b.deps.SessionSandbox == nil {
+		return nil, nil
+	}
+	row, err := b.deps.SessionSandbox.Get(rec.ID)
+	if err != nil || row == nil {
+		return nil, err
 	}
 	sb, ok := tc.branch(rec.BranchID)
 	if !ok {
 		return nil, invalid("the session's branch is no longer on the task")
 	}
-	return b.manualSandboxPlan(sd, tc, []repoLine{{Worktree: cwd, Branch: sb.Name, BranchID: sb.ID}}, cwd, "")
+	return b.agentSandboxPlan(tc, row.Access, sb, cwd)
 }
 
 // prepareTUISandbox prepares a manual session's sandbox; nil without an enforcer or when access is
@@ -163,6 +145,9 @@ func (b *TaskBoard) prepareTUISandbox(ctx context.Context, recordID string, agen
 	}
 	if files.isolation != "" {
 		in.Allow = append(in.Allow, files.isolation)
+	}
+	if plan.in.cloneRoot != "" {
+		in.Read = append(slices.Clone(in.Read), plan.in.cloneRoot)
 	}
 	if plan.in.taskDir != "" {
 		in.Allow = append(in.Allow, plan.in.taskDir)
@@ -305,7 +290,7 @@ func (b *TaskBoard) badgeSessions(out []adewire.Session) {
 	}
 	var ids []string
 	for _, s := range out {
-		if s.Mode == model.AdeSessionModeTUI && s.StepID != "" {
+		if s.Mode == model.AdeSessionModeTUI {
 			ids = append(ids, s.ID)
 		}
 	}
@@ -319,34 +304,6 @@ func (b *TaskBoard) badgeSessions(out []adewire.Session) {
 			out[i].Sandbox = badgeFrom(row.Access, row.Enforced, row.DenialCount, row.DenialsJSON)
 		}
 	}
-}
-
-func (b *TaskBoard) SessionSandbox(_ context.Context, sessionID string) (adewire.RunSandboxDetail, error) {
-	if b.deps.SessionSandbox == nil {
-		return adewire.RunSandboxDetail{}, invalid("session %s has no sandbox", sessionID)
-	}
-	row, err := b.deps.SessionSandbox.Get(sessionID)
-	if err != nil {
-		return adewire.RunSandboxDetail{}, err
-	}
-	if row == nil {
-		return adewire.RunSandboxDetail{}, invalid("session %s has no sandbox", sessionID)
-	}
-	reason := ""
-	if row.Reason != "" {
-		rec, err := b.deps.Sessions.Get(sessionID)
-		if err != nil {
-			return adewire.RunSandboxDetail{}, err
-		}
-		provider := b.deps.Agent.Active()
-		if rec != nil {
-			if p, err := b.deps.Agent.For(rec.Provider); err == nil {
-				provider = p
-			}
-		}
-		reason = agentsandbox.NotEnforcedText(provider)
-	}
-	return sandboxDetail(row.Access, row.Enforced, reason, row.Profile, row.PolicyJSON, row.DenialsJSON, row.DenialCount), nil
 }
 
 // sandboxTUI confines a manual session launch when its plan asks; a resume that now runs unconfined

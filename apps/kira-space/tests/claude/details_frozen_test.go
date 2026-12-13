@@ -47,21 +47,3 @@ type frozenTaskChainResult struct {
 	More bool             `json:"more,omitempty"`
 	Next string           `json:"next,omitempty"`
 }
-
-type frozenOutcomeQuery struct {
-	RunID  string
-	Branch string
-	Kind   string
-	Limit  int
-}
-
-type frozenRunOutcomeEntry struct {
-	RunID      string `json:"runId"`
-	Kind       string `json:"kind"`
-	Step       string `json:"step"`
-	Repo       string `json:"repo"`
-	Branch     string `json:"branch"`
-	State      string `json:"state"`
-	FinishedAt *int64 `json:"finishedAt"`
-	Outcome    any    `json:"outcome"`
-}

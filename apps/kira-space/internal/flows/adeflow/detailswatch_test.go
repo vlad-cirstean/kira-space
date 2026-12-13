@@ -120,6 +120,23 @@ func dwNotes(t *testing.T, app *flowharness.App, taskID, folder, agentBody strin
 	return older, newer
 }
 
+// dwChange writes files in path order, as the agent saves them; an empty body deletes.
+func dwChange(t *testing.T, folder string, files map[string]string) {
+	t.Helper()
+	rels := make([]string, 0, len(files))
+	for rel := range files {
+		rels = append(rels, rel)
+	}
+	sort.Strings(rels)
+	for _, rel := range rels {
+		if files[rel] == "" {
+			_ = os.Remove(filepath.Join(folder, rel))
+			continue
+		}
+		dfWrite(t, folder, rel, files[rel])
+	}
+}
+
 func dwHold(t *testing.T) string {
 	t.Helper()
 	gate := filepath.Join(t.TempDir(), "gate")
@@ -130,23 +147,21 @@ func dwHold(t *testing.T) string {
 func TestDetailsWatch(t *testing.T) {
 	gate := dwHold(t)
 	hold := []fakeagent.Action{{WaitFile: gate, Name: "done"}}
-	f := newBRFixture(t, hold, onceStepYML, false)
+	f := newBRFixture(t, hold, false)
 	app := f.app
 	folder := dfFolder(t, app, f.task.ID)
 	const olderBody = "Agent note."
 	older, newer := dwNotes(t, app, f.task.ID, folder, olderBody)
 
-	// 1. The run saves four files with no call.
-	claude(app, map[string][]fakeagent.Action{"*": {{
-		TaskFiles: map[string]string{
-			"handovers/draft-one.md": "Draft v1.",
-			newer:                    "Newer note, edited.",
-			"links.yaml":             "links:\n  - {kind: doc\n",
-			older:                    "Agent note, edited.",
-		},
-		WaitFile: gate, Name: "done",
-	}}})
-	f.startRun(t)
+	// 1. The session saves four files with no call.
+	f.start(t, "feat/api-watch")
+	waitSession(t, app, f.sid, "running")
+	dwChange(t, folder, map[string]string{
+		"handovers/draft-step.md": "Draft v1.",
+		newer:                     "Newer note, edited.",
+		"links.yaml":              "links:\n  - {kind: doc\n",
+		older:                     "Agent note, edited.",
+	})
 
 	testx.WaitUntil(t, waitFor, func() bool {
 		var body string
@@ -200,7 +215,7 @@ func TestDetailsWatch(t *testing.T) {
 
 	// 4. The run ends: the watcher stops; a later save is a disk change.
 	_ = os.WriteFile(gate, nil, 0o644)
-	waitRun(t, app, f.task.ID, "one", "done")
+	waitSession(t, app, f.sid, "stopped")
 	stateYAML(t, app, f.task.ID, func(d map[string]any) bool {
 		errs, ok := d["fileErrors"].([]any)
 		return ok && len(errs) == 0
@@ -223,7 +238,7 @@ func TestDetailsWatch(t *testing.T) {
 // The newest proof is free to edit; another agent's older one waits.
 func TestDetailsWatchLatestProof(t *testing.T) {
 	gate := dwHold(t)
-	f := newBRFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, onceStepYML, false)
+	f := newBRFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, false)
 	app := f.app
 	folder := dfFolder(t, app, f.task.ID)
 	proofs := func(n int) []adewire.TaskProof {
@@ -240,8 +255,8 @@ func TestDetailsWatchLatestProof(t *testing.T) {
 		t.Fatalf("session-2 proof reply = %q", reply)
 	}
 	proofs(1)
-	f.startRun(t)
-	waitRun(t, app, f.task.ID, "one", "running")
+	f.start(t, "feat/api-watch")
+	waitSession(t, app, f.sid, "running")
 	writeProof(t, folder, "second", "Second", "markdown", "table")
 	proofs(2)
 
@@ -279,16 +294,16 @@ func TestDetailsWatchLatestProof(t *testing.T) {
 		}
 	}
 	_ = os.WriteFile(gate, nil, 0o644)
-	waitRun(t, app, f.task.ID, "one", "done")
+	waitSession(t, app, f.sid, "stopped")
 }
 
 // A fileErrors entry for a removed path clears on the next pass.
 func TestDetailsWatchGonePathClears(t *testing.T) {
 	gate := dwHold(t)
-	f := newBRFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, onceStepYML, false)
+	f := newBRFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, false)
 	folder := dfFolder(t, f.app, f.task.ID)
-	f.startRun(t)
-	waitRun(t, f.app, f.task.ID, "one", "running")
+	f.start(t, "feat/api-watch")
+	waitSession(t, f.app, f.sid, "running")
 
 	dfWrite(t, folder, "proofs/Orders_1/proof.md", "x")
 	e := dwWaitError(t, f, "proofs/Orders_1/")
@@ -300,7 +315,7 @@ func TestDetailsWatchGonePathClears(t *testing.T) {
 	}
 	dwWaitNoError(t, f, "proofs/Orders_1/")
 	_ = os.WriteFile(gate, nil, 0o644)
-	waitRun(t, f.app, f.task.ID, "one", "done")
+	waitSession(t, f.app, f.sid, "stopped")
 }
 
 // Nine live watchers apply their saves: no cap (macOS had 8).
@@ -308,20 +323,21 @@ func TestDetailsWatchBeyondEight(t *testing.T) {
 	const tasks = 9
 	gate := dwHold(t)
 	hold := []fakeagent.Action{{WaitFile: gate, Name: "done"}}
-	f := newBRFixture(t, hold, onceStepYML, false)
+	f := newBRFixture(t, hold, false)
 	app := f.app
-	claude(app, map[string][]fakeagent.Action{"*": {{
-		TaskFiles: map[string]string{"handovers/draft-one.md": "Draft v1."},
-		WaitFile:  gate, Name: "done",
-	}}})
 	ids := []string{f.task.ID}
 	for i := 1; i < tasks; i++ {
-		ids = append(ids, createTask(t, app, "Fix login "+strconv.Itoa(i), "flow", f.api).ID)
+		ids = append(ids, createTask(t, app, "Fix login "+strconv.Itoa(i), f.api).ID)
 	}
-	for _, id := range ids {
-		if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: id}); err != nil {
-			t.Fatalf("StartRun %s: %v", id, err)
-		}
+	var launches []adewire.Launch
+	for i, id := range ids {
+		l := app.LaunchAgentOn(t, id, f.api, "feat/api-watch-"+strconv.Itoa(i))
+		app.OpenLaunch(t, l)
+		launches = append(launches, l)
+	}
+	for i, id := range ids {
+		waitSession(t, app, launches[i].SessionID, "running")
+		dwChange(t, dfFolder(t, app, id), map[string]string{"handovers/draft-step.md": "Draft v1."})
 	}
 	for _, id := range ids {
 		testx.WaitUntil(t, waitFor, func() bool {

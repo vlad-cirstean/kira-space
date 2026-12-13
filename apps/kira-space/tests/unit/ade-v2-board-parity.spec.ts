@@ -4,30 +4,21 @@ import { branchTag, taskCell } from '../../frontend/src/ade/v2/board/actions';
 import { baseMarker } from '../../frontend/src/ade/v2/board/baseMarker';
 import { buildBranchGraph } from '../../frontend/src/ade/v2/board/branchGraph';
 import { branchLine2 } from '../../frontend/src/ade/v2/board/labels';
-import { buildNeedsYou, NEEDS_RANK } from '../../frontend/src/ade/v2/board/needsYou';
-import { buildTaskProgress, type TaskProgress } from '../../frontend/src/ade/v2/board/progress';
+import { buildNeedsYou, WAIT_RANK } from '../../frontend/src/ade/v2/board/needsYou';
 import { shelfOf } from '../../frontend/src/ade/v2/board/shelf';
-import { blocked as isBlocked, statusOf } from '../../frontend/src/ade/v2/board/status';
+import { statusOf } from '../../frontend/src/ade/v2/board/status';
 import { buildTimeline, type TimelineView } from '../../frontend/src/ade/v2/board/timeline';
 import type {
   Board,
   Branch,
+  ChangeRequest,
   ChangeRequestsResult,
   Pair,
   ReposResult,
   SessionsResult,
-  Workflow,
-  WorkflowsResult,
+  Task,
 } from '../../frontend/src/ade/v2/wire';
-import {
-  DEFAULT_STATUSES,
-  loadFixture,
-  mkBranch,
-  mkPlan,
-  mkRun,
-  mkStep,
-  mkTask,
-} from './support/adeV2Fixtures';
+import { loadFixture, mkBranch, mkPlan, mkTask } from './support/adeV2Fixtures';
 import { type MockupComponent, runMockupV2 } from './support/mockupV2Oracle';
 
 // Parity with the mockup's renderVals() after four normalizations: stuck run, recomputed conflict
@@ -67,8 +58,6 @@ const DIVERGENCE: Record<string, { mockup: string; ours: string; why: string }> 
   b_deps: { mockup: 'CI failing', ours: 'Clean', why: 'D9: no CI badge' },
 };
 
-const ACTION_DIVERGENCE = { mockup: 'done ›', ours: 'next stage ›' };
-
 /** 7-day window; later mockup bands fold into Later. */
 const WINDOW_DIVERGENCE = { windowDays: 7, why: 'P401: 7-day window; later days fold into Later' };
 
@@ -76,11 +65,9 @@ const TAIL_LABEL = 'Further out';
 
 let board: Board;
 let sessions: SessionsResult;
-let workflows: Workflow[];
 let nicks: Map<string, string>;
 let oracle: MockupComponent;
 let timeline: TimelineView;
-let progress: Map<string, TaskProgress>;
 
 const ORACLE_PAIRS: Pair[] = [
   {
@@ -99,31 +86,15 @@ const ORACLE_PAIRS: Pair[] = [
   { a: 'b_search', b: 'b_deps', shared: ['package.json'], conflicts: [] },
 ];
 
-function normalizeBoard(raw: Board, sess: SessionsResult): Board {
-  const runs = (t: Board['tasks'][number]) =>
-    t.runs.map((r) => {
-      const stuck = sess.sessions.some(
-        (s) =>
-          s.mode === 'headless' &&
-          s.state === 'running' &&
-          s.activity === 'input' &&
-          s.taskId === t.id &&
-          s.branchId === r.branchId &&
-          s.stepId === r.stepId,
-      );
-      return r.state === 'running' && stuck ? { ...r, state: 'stuck' as const } : r;
-    });
-  return { ...raw, tasks: raw.tasks.map((t) => ({ ...t, runs: runs(t) })), pairs: ORACLE_PAIRS };
+function normalizeBoard(raw: Board): Board {
+  return { ...raw, pairs: ORACLE_PAIRS };
 }
 
 beforeAll(() => {
   useClaudeAgentText();
   const rawSessions = loadFixture<SessionsResult>('sessions');
   sessions = { sessions: rawSessions.sessions.filter((s) => s.id !== 'tk01') };
-  board = normalizeBoard(loadFixture<Board>('board'), sessions);
-  workflows = loadFixture<WorkflowsResult>('workflows').workflows.flatMap((w) =>
-    w.workflow && w.error === null ? [w.workflow] : [],
-  );
+  board = normalizeBoard(loadFixture<Board>('board'));
   nicks = new Map(
     loadFixture<ReposResult>('repos').repos.map((r) => [r.codeRepoId, r.nickname || r.name]),
   );
@@ -139,18 +110,7 @@ beforeAll(() => {
     showAllItems: true,
     showHistory: false,
   });
-  const byBranch = new Map(board.branches.map((b) => [b.id, b]));
-  progress = new Map(
-    board.tasks.map((t) => [
-      t.id,
-      buildTaskProgress({
-        task: t,
-        workflow: workflows.find((w) => w.id === t.workflowId) ?? null,
-        branch: (id) => byBranch.get(id),
-        repoNick: nick,
-      }),
-    ]),
-  );
+  const _byBranch = new Map(board.branches.map((b) => [b.id, b]));
 });
 
 const nick = (id: string) => nicks.get(id) ?? id;
@@ -220,46 +180,17 @@ describe('per task', () => {
     const t = board.tasks.find((x) => x.id === taskId);
     if (!t) throw new Error(taskId);
     const branches = t.branchIds.flatMap((id) => board.branches.filter((b) => b.id === id));
-    const p = progress.get(t.id) as TaskProgress;
-    const status = statusOf(t, board.statuses);
-    const blocked = isBlocked(t, p, branches);
-    return {
-      status: blocked ? 'Blocked' : status.name,
-      cell: taskCell({
-        task: t,
-        progress: p,
-        status,
-        blocked,
-        branches,
-        sessions: sessions.sessions.filter((s) => s.taskId === t.id),
-      }),
-    };
+    const status = statusOf(t);
+    return { status: status.text, cell: taskCell({ task: t, status, branches }) };
   };
 
-  test('status chip and step action equal the mockup', () => {
+  test('status chip equals the mockup', () => {
     for (const t of tasks()) {
       const box = boxOf(t.id);
       const { cell } = cellOf(t.id);
-      expect([t.id, lc(cell?.tag.label)]).toEqual([t.id, lc(box.cells[0].tag)]);
-      const expected = lcAll(box.cells[0].btns.map((b: MockupComponent) => b.label)).map((l) =>
-        l === ACTION_DIVERGENCE.mockup ? ACTION_DIVERGENCE.ours : l,
-      );
-      expect([t.id, lcAll(cell?.action ? [cell.action.label] : [])]).toEqual([t.id, expected]);
-    }
-  });
-
-  test('derived status equals the mockup row status', () => {
-    for (const t of tasks().filter((x) => x.kind === 'task')) {
-      expect([t.id, cellOf(t.id).status]).toEqual([t.id, boxOf(t.id).rows[0].status]);
-    }
-  });
-
-  test('bar visibility equals the mockup and the label names the current step', () => {
-    for (const t of tasks().filter((x) => x.kind === 'task')) {
-      const p = progress.get(t.id) as TaskProgress;
-      expect([t.id, p.showBar]).toEqual([t.id, boxOf(t.id).rows[0].phase.showBar]);
-      expect(p.segments.length).toBe(p.steps.length);
-      expect([t.id, p.label.startsWith(p.step?.name ?? 'Done')]).toEqual([t.id, true]);
+      // A status tag is the task's free text now, not the mockup's derived name.
+      if (!cell?.tag.asText && lc(box.cells[0].tag) !== 'blocked')
+        expect([t.id, lc(cell?.tag.label)]).toEqual([t.id, lc(box.cells[0].tag)]);
     }
   });
 });
@@ -293,7 +224,6 @@ describe('per branch', () => {
           graph: timeline.graph,
           plan: board.plan,
           after: timeline.after,
-          runs: [],
           nowMs: NOW,
           hadSession: sessions.sessions.some((s) => s.branchId === b.id),
           mainName: 'main',
@@ -376,54 +306,84 @@ describe('branch second line', () => {
   });
 });
 
-describe('Needs you', () => {
-  const ours = () =>
-    buildNeedsYou({
-      board,
-      sessions: sessions.sessions,
-      progress,
-      repoNick: nick,
-      nowMs: NOW,
+describe('Task waits', () => {
+  const NOW_MS = 10_000;
+  const waits = (over: {
+    task?: Partial<Task>;
+    branch?: Partial<Branch>;
+    cr?: Partial<ChangeRequest>;
+    approvals?: string[];
+  }) => {
+    const t = mkTask({ id: 't', branchIds: ['b'], ...over.task });
+    const b = mkBranch({
+      id: 'b',
+      taskId: 't',
+      name: 'feat',
+      setup: null,
+      upstream: 'origin/feat',
+      upstreamAhead: 0,
+      ahead: 0,
+      basePendingFrom: '',
+      ...over.branch,
     });
+    return buildNeedsYou({
+      board: { tasks: [t], branches: [b] },
+      sessions: [],
+      changeRequests: over.cr
+        ? {
+            b: {
+              number: 7,
+              title: '',
+              url: '',
+              baseRef: 'main',
+              state: 'open',
+              checksState: '',
+              ...over.cr,
+            },
+          }
+        : {},
+      approvalTaskIds: new Set(over.approvals ?? []),
+      nowMs: NOW_MS,
+    }).map((n) => n.kind);
+  };
 
-  test('same items (kind, text, action, scope) as the mockup', () => {
-    const key = (kind: string, what: string, action: string, scope: string) =>
-      [kind, what, action, scope].join('|');
-    // Product words differ from the mockup's by style rules: curly quotes, capitalised scope, "Each
-    // repository".
-    const curly = (s: string) => s.replace(/"([^"]*)"/g, '“$1”');
-    const theirs = oracle.needs.items
-      .map((n: MockupComponent) =>
-        key(
-          n.kind,
-          curly(n.what),
-          n.btn,
-          (n.repo ?? '').toLowerCase().replace(/^each repo$/, 'each repository'),
-        ),
-      )
-      .sort();
-    const mine = ours()
-      .items.map((n) => key(n.kind, n.what, n.action, n.scope.toLowerCase()))
-      .sort();
-    expect(mine).toEqual(theirs);
+  test('a task with nothing pending waits on nothing', () => {
+    expect(waits({})).toEqual([]);
   });
 
-  test('ordered by kind rank as SPEC2 §11 lists them, then oldest first', () => {
-    const items = ours().items;
-    const ranks = items.map((n) => NEEDS_RANK.indexOf(n.kind));
-    expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
-    const stuck = items.filter((n) => n.kind === 'stuck run');
-    expect(stuck.map((n) => n.ageMs)).toEqual(
-      [...stuck.map((n) => n.ageMs)].sort((a, b) => (b ?? 0) - (a ?? 0)),
+  test('a pull request is CI failed, CI running or awaiting merge by its checks', () => {
+    expect(waits({ cr: { checksState: 'FAILURE' } })).toEqual(['CI failed']);
+    expect(waits({ cr: { checksState: 'PENDING' } })).toEqual(['CI running']);
+    expect(waits({ cr: { checksState: 'SUCCESS' } })).toEqual(['PR awaiting merge']);
+    expect(waits({ cr: { checksState: '' } })).toEqual(['PR awaiting merge']);
+    expect(waits({ cr: { state: 'draft', checksState: 'SUCCESS' } })).toEqual([]);
+    expect(waits({ cr: { state: 'merged' } })).toEqual([]);
+  });
+
+  test('waits sort by rank, the task level ones first', () => {
+    const kinds = waits({
+      task: { needsYou: true, orchestrator: { state: 'down', waiting: 0 } },
+      branch: { upstreamAhead: 2, basePendingFrom: 'old' },
+      cr: { checksState: 'FAILURE' },
+      approvals: ['t'],
+    });
+    expect(kinds).toEqual([
+      'orchestrator down',
+      'approval',
+      'review requested',
+      'CI failed',
+      'rebase pending',
+      'push pending',
+    ]);
+    expect(kinds.map((k) => WAIT_RANK.indexOf(k))).toEqual(
+      [...kinds.map((k) => WAIT_RANK.indexOf(k))].sort((x, y) => x - y),
     );
   });
 
-  test('badge counts the items; footer drops the CI count', () => {
-    const n = ours();
-    expect(n.badge).toBe(oracle.needs.items.length);
-    const singular = (s: string) =>
-      s.replace(/\b1 (background run|interactive session)s\b/g, '1 $1');
-    expect(n.footer).toBe(singular(oracle.needs.load.replace(/ · \d+ waiting on CI/, '')));
+  test('a branch with no upstream pushes when it has commits ahead', () => {
+    expect(waits({ branch: { upstream: '', ahead: 1 } })).toEqual(['push pending']);
+    expect(waits({ branch: { upstream: '', ahead: 0 } })).toEqual([]);
+    expect(waits({ branch: { upstream: 'origin/feat', upstreamAhead: 0, ahead: 3 } })).toEqual([]);
   });
 });
 
@@ -441,7 +401,6 @@ describe('rebase-conflict check states', () => {
       graph,
       plan: mkPlan(),
       after: new Map(),
-      runs: [],
       nowMs: 0,
       hadSession: true,
       mainName: 'main',
@@ -463,77 +422,5 @@ describe('rebase-conflict check states', () => {
     expect(
       tagFor({ conflictCheck: 'failed', conflictCheckReason: 'git 2.30 is older than 2.38' }),
     ).toEqual(['Conflict check failed', [], 'git 2.30 is older than 2.38']);
-  });
-});
-
-// One task with a single script step `release` and one run of it, `run` overriding the defaults.
-const releaseTask = (run: Partial<Parameters<typeof mkRun>[0]>) => {
-  const script = mkStep({
-    id: 'release',
-    kind: 'script',
-    command: 'make release',
-    runsOn: 'each repo',
-  });
-  const b = mkBranch({ id: 'b', taskId: 't', setup: null });
-  const t = mkTask({
-    id: 't',
-    branchIds: ['b'],
-    workflowId: 'w',
-    entryStepId: 'release',
-    runs: [mkRun({ taskId: 't', stepId: 'release', branchId: 'b', ...run })],
-  });
-  const p = buildTaskProgress({
-    task: t,
-    workflow: { id: 'w', name: 'w', steps: [script] },
-    branch: () => b,
-    repoNick: (id) => id,
-  });
-  return { t, b, p };
-};
-
-describe('script step recovery', () => {
-  const actionFor = (state: 'failed' | 'stuck') => {
-    const { t, b, p } = releaseTask({ state });
-    const status = statusOf(t, DEFAULT_STATUSES);
-    const blocked = isBlocked(t, p, [b]);
-    return taskCell({ task: t, progress: p, status, blocked, branches: [b], sessions: [] })?.action;
-  };
-
-  test('a stuck script run offers Retry like a failed one (R23)', () => {
-    expect(actionFor('failed')?.kind).toBe('retry');
-    expect(actionFor('stuck')?.kind).toBe('retry');
-  });
-});
-
-describe('Needs you extras (R16)', () => {
-  const needsFor = (sessionId: string, finishedAt: number | null) => {
-    const { t, b, p } = releaseTask({
-      id: 'run-1',
-      state: 'stuck',
-      note: 'timed out after 10m',
-      sessionId,
-      finishedAt,
-    });
-    return buildNeedsYou({
-      board: { tasks: [t], branches: [b] },
-      sessions: [],
-      progress: new Map([['t', p]]),
-      repoNick: (id) => id,
-      nowMs: 10_000,
-    }).items.filter((n) => n.kind === 'stuck run');
-  };
-
-  test('a stuck script run is retried, carries its run id and note, and ages from its finish', () => {
-    const [n] = needsFor('', 4_000);
-    expect(n?.action).toBe('Retry');
-    expect(n?.runIds).toEqual(['run-1']);
-    expect(n?.detail).toBe('timed out after 10m');
-    expect(n?.ageMs).toBe(6_000);
-  });
-
-  test('a stuck run with a session is taken over', () => {
-    const [n] = needsFor('s1', 4_000);
-    expect(n?.action).toBe('Take over');
-    expect(n?.sessionId).toBe('s1');
   });
 });

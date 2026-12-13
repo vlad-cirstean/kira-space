@@ -4,27 +4,22 @@
     "defaultChanged": false,
     "field": "",
     "fragments": [],
-    "hash": "fedb30e018380ab348a3298e9d024b9f27af0ea0784ba3edd3c5d26e0382eac7",
-    "id": "ade.sendBack.line",
+    "hash": "9177296b67148846fa29a77a481539fe41293ac8898949915f18ab0a26b5904b",
+    "id": "ade.step.sentBack",
     "invalid": "",
     "kind": "message",
     "name": "",
     "overridden": false,
     "parent": "",
-    "purposeKey": "llmPrompts.entry.adeSendBackLine.description",
+    "purposeKey": "llmPrompts.entry.adeStepSentBack.description",
     "schema": "",
-    "titleKey": "llmPrompts.entry.adeSendBackLine.title",
+    "titleKey": "llmPrompts.entry.adeStepSentBack.title",
     "updatedAt": 0,
-    "usedByKey": "llmPrompts.entry.adeSendBackLine.usedBy.body",
+    "usedByKey": "llmPrompts.entry.adeStepSentBack.usedBy.body",
     "vars": [
       {
-        "example": "Verify",
-        "name": "From",
-        "required": false
-      },
-      {
-        "example": "feat/login",
-        "name": "Branch",
+        "example": "Implement",
+        "name": "Step",
         "required": false
       },
       {
@@ -55,22 +50,17 @@
     "errors": [],
     "parts": [
       {
-        "text": "",
-        "value": "Verify",
-        "var": "From"
-      },
-      {
-        "text": " failed on ",
+        "text": "Step ",
         "value": "",
         "var": ""
       },
       {
         "text": "",
-        "value": "feat/login",
-        "var": "Branch"
+        "value": "Implement",
+        "var": "Step"
       },
       {
-        "text": ": ",
+        "text": " is back with you: ",
         "value": "",
         "var": ""
       },
@@ -91,28 +81,23 @@
     "defaultChanged": false,
     "field": "",
     "fragments": [],
-    "hash": "d0a8f98a845e2b79990ec67e17dac6261089c8ec6c75030787599a49aff2f08b",
-    "id": "ade.sendBack.line",
+    "hash": "595e9e28f1f18fad6c778a275c663565f537279977c8e3ca29a5c882b9e653d7",
+    "id": "ade.step.sentBack",
     "invalid": "",
     "kind": "message",
     "name": "",
     "overridden": true,
     "parent": "",
-    "purposeKey": "llmPrompts.entry.adeSendBackLine.description",
+    "purposeKey": "llmPrompts.entry.adeStepSentBack.description",
     "schema": "",
-    "text": "{{.From}} failed on {{.Branch}}: {{.Reason}}. Redo it.",
-    "titleKey": "llmPrompts.entry.adeSendBackLine.title",
+    "text": "Step {{.Step}} is back with you: {{.Reason}}. Redo it.",
+    "titleKey": "llmPrompts.entry.adeStepSentBack.title",
     "updatedAt": 0,
-    "usedByKey": "llmPrompts.entry.adeSendBackLine.usedBy.body",
+    "usedByKey": "llmPrompts.entry.adeStepSentBack.usedBy.body",
     "vars": [
       {
-        "example": "Verify",
-        "name": "From",
-        "required": false
-      },
-      {
-        "example": "feat/login",
-        "name": "Branch",
+        "example": "Implement",
+        "name": "Step",
         "required": false
       },
       {

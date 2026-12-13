@@ -1,13 +1,18 @@
 import { t } from '@theme/i18n';
-import type { Artifact, Task } from '../wire';
+import type { Artifact, Task, TimelineEvent as TaskEvent, TrackedUpdate } from '../wire';
+import { eventLine } from './timelineLine';
 
 export interface TimelineEvent {
   key: string;
-  type: 'created' | 'branch' | 'artifact';
+  type: 'created' | 'branch' | 'artifact' | TaskEvent['kind'] | 'update';
   at: number;
   label: string;
   url: string;
   sessionId: string;
+  /** Set on a task record. */
+  record?: TaskEvent;
+  /** Set on a tracked update. */
+  update?: TrackedUpdate;
 }
 
 export interface TimelineBranch {
@@ -16,11 +21,13 @@ export interface TimelineBranch {
   addedAt: number;
 }
 
-/** Detected artifacts have no real time. Unsorted; `taskChain` orders them. */
+/** Task events, branches and artifacts as chain events. Detected artifacts have no real time.
+ * Unsorted; `taskChain` orders them. */
 export function timelineEvents(
   task: Task,
   branches: readonly TimelineBranch[],
   artifacts: readonly Artifact[],
+  records: readonly TaskEvent[],
 ): TimelineEvent[] {
   const out: TimelineEvent[] = [
     {
@@ -55,5 +62,32 @@ export function timelineEvents(
       sessionId: a.sessionId,
     });
   }
+  for (const r of records) {
+    out.push({
+      key: `record:${r.id}`,
+      type: r.kind,
+      at: r.at,
+      label: eventLine(r),
+      url: '',
+      sessionId: r.actor.sessionId ?? '',
+      record: r,
+    });
+  }
   return out;
+}
+
+/** Unseen tracked updates as chain events; always shown, not behind the Timeline toggle. */
+export function updateEvents(
+  updates: readonly TrackedUpdate[],
+  describe: (u: TrackedUpdate) => string,
+): TimelineEvent[] {
+  return updates.map((u) => ({
+    key: `update:${u.itemKey}`,
+    type: 'update',
+    at: u.observedAt,
+    label: describe(u),
+    url: '',
+    sessionId: '',
+    update: u,
+  }));
 }

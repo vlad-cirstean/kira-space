@@ -31,7 +31,7 @@
         "server": "<work>/api",
         "stage": {
           "binary": "git",
-          "raw": "git -C <work>/api worktree remove <home>/kira-space-wts/api/<wt>",
+          "raw": "git -C <work>/api push origin --delete feat/p",
           "view": {
             "fields": [
               {
@@ -43,34 +43,56 @@
                     "parts": [
                       {
                         "kind": "verb",
-                        "text": "worktree"
-                      },
-                      {
-                        "kind": "verb",
-                        "text": "remove"
+                        "text": "push"
                       }
                     ]
                   }
                 ]
               },
               {
-                "field": "path",
+                "field": "remote",
                 "group": "subject",
-                "label": "Path",
-                "shape": "path",
+                "label": "Remote",
                 "values": [
                   {
                     "parts": [
                       {
-                        "kind": "path",
-                        "text": "<home>/kira-space-wts/api/<wt>"
+                        "kind": "arg",
+                        "text": "origin"
                       }
                     ]
                   }
                 ]
+              },
+              {
+                "field": "branch",
+                "group": "subject",
+                "label": "Branch",
+                "values": [
+                  {
+                    "parts": [
+                      {
+                        "kind": "arg",
+                        "text": "feat/p"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "field": "delete",
+                "group": "effect",
+                "label": "Delete",
+                "values": [
+                  {
+                    "note": "Removes the branch on the remote.",
+                    "parts": [],
+                    "tone": "error"
+                  }
+                ]
               }
             ],
-            "raw": "git -C <work>/api worktree remove <home>/kira-space-wts/api/<wt>",
+            "raw": "git -C <work>/api push origin --delete feat/p",
             "tokens": [
               {
                 "kind": "bin",
@@ -86,15 +108,21 @@
               },
               {
                 "kind": "verb",
-                "text": "worktree"
+                "text": "push"
               },
               {
-                "kind": "verb",
-                "text": "remove"
+                "kind": "arg",
+                "text": "origin"
               },
               {
-                "kind": "path",
-                "text": "<home>/kira-space-wts/api/<wt>"
+                "kind": "flag",
+                "text": "--delete",
+                "wrap": true
+              },
+              {
+                "kind": "arg",
+                "text": "feat/p",
+                "wrap": true
               }
             ]
           }

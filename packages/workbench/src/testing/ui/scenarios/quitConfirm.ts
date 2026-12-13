@@ -41,7 +41,7 @@ export function registerQuitScenarios(env: Env): void {
     const status = contract<QuitStatus>('quit-confirm', 'LifecycleService.QuitStatus#asking');
     const { control, dialog } = await open(relaunch, status);
     await expect(dialog.locator(testid('confirm-dialog-message'))).toHaveText(
-      '1 agent, 1 task run, and 1 script are running.',
+      '1 agent and 1 script are running.',
     );
     await expect(dialog.locator(testid('confirm-dialog-confirm'))).toHaveText('Stop all');
     await expect(dialog.locator(testid('confirm-dialog-cancel'))).toHaveText('Cancel');

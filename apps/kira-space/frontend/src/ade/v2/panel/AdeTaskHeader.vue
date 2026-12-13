@@ -7,13 +7,15 @@ import { t } from '@theme/i18n';
 import { useInlineEdit } from '@workbench/behaviour/inlineEdit';
 import { computed } from 'vue';
 import HostBadge from '../../../hosts/HostBadge.vue';
-import AdeChip from '../AdeChip.vue';
 import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
+import AdeOrchestratorState from '../AdeOrchestratorState.vue';
+import AdeWaitChips from '../AdeWaitChips.vue';
 import AdeAutomationsBlock from '../automation/AdeAutomationsBlock.vue';
 import { taskPatch } from '../board/panelFacts';
 import type { CardModel } from '../plan/usePlanModel';
 import { useTaskMenu } from '../plan/useTaskMenu';
 import { useUpdateTask } from '../queries';
+import { useTaskLaunch } from '../sessions/useTaskLaunch';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import AdePanelForwardBar from './AdePanelForwardBar.vue';
 
@@ -22,6 +24,7 @@ const props = defineProps<{ card: CardModel }>();
 const failures = useAdeTaskFailuresStore();
 const update = useUpdateTask();
 const taskMenu = useTaskMenu(() => props.card);
+const launch = useTaskLaunch(() => props.card.task.id);
 
 const titleEdit = useInlineEdit({
   source: () => props.card.task.title,
@@ -35,7 +38,7 @@ const titleEdit = useInlineEdit({
 });
 
 const label = computed(() =>
-  props.card.parked ? t('space.ade.board.notMerging.label') : props.card.status.name,
+  props.card.parked ? t('space.ade.board.notMerging.label') : props.card.status.text,
 );
 </script>
 
@@ -43,12 +46,23 @@ const label = computed(() =>
   <DetailHeader flush class="px-3 pt-2 pb-1" @contextmenu="taskMenu.open">
     <template #leading>
       <Badge v-if="card.parked" variant="default">{{ label }}</Badge>
-      <AdeChip v-else :label="label" :color="card.status.color" data-testid="ade-panel-status" />
+      <Badge v-else data-testid="ade-panel-status">{{ label }}</Badge>
+      <span
+        v-if="card.status.waitingOn"
+        class="text-kira-sm text-muted-foreground"
+        data-testid="ade-panel-waiting-on"
+        >{{
+          card.status.waitingOn
+        }}</span
+      >
       <AdeOrchestratorBadge v-if="card.orchestrator" />
+      <AdeOrchestratorState
+        :task="card.task"
+        :can-start="launch.usable.value"
+        @start="launch.startFirst()"
+      />
+      <AdeWaitChips :items="card.waits" />
       <HostBadge :host-id="card.task.hostId" />
-      <Badge v-if="card.blocked" variant="error" data-testid="ade-panel-blocked">{{
-        t('space.common.status.blocked.status')
-      }}</Badge>
     </template>
     <template #control>
       <Input

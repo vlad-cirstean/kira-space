@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -128,9 +129,8 @@ func TestFinishStepServer(t *testing.T) {
 }
 
 type fakeSpace struct {
-	mu     sync.Mutex
-	calls  []string
-	finish SubmitFinish
+	mu    sync.Mutex
+	calls []string
 }
 
 func (f *fakeSpace) rec(s string) {
@@ -146,6 +146,26 @@ func (f *fakeSpace) DeclareRepos(_ context.Context, task string, repos []string)
 
 func (f *fakeSpace) SetAgentBase(ctx context.Context, call SpaceCall, args SetBaseArgs) (SetBaseResult, error) {
 	return SetBaseResult{Repo: args.Repo, Branch: args.Branch, Base: args.Base}, nil
+}
+
+func (f *fakeSpace) AddWorktree(_ context.Context, call SpaceCall, args AddWorktreeArgs) (GitStateResult, error) {
+	f.rec("wtadd|" + call.TaskID + "|" + args.Repo + "|" + args.Branch + "|" + args.Base)
+	return GitStateResult{Repo: "api", Branch: args.Branch, Worktree: "/wt/1"}, nil
+}
+
+func (f *fakeSpace) SwitchBranch(_ context.Context, call SpaceCall, args SwitchBranchArgs) (GitStateResult, error) {
+	f.rec("switch|" + call.TaskID + "|" + args.Worktree + "|" + args.Branch + "|" + args.Base)
+	return GitStateResult{Repo: "api", Branch: args.Branch, Worktree: "/wt/1"}, nil
+}
+
+func (f *fakeSpace) RenameBranch(_ context.Context, call SpaceCall, args RenameBranchArgs) (GitStateResult, error) {
+	f.rec("rename|" + call.TaskID + "|" + args.Repo + "|" + args.Branch + "|" + args.Name)
+	return GitStateResult{Repo: "api", Branch: args.Name}, nil
+}
+
+func (f *fakeSpace) LaunchAgent(_ context.Context, call SpaceCall, args LaunchAgentArgs) (LaunchAgentResult, error) {
+	f.rec("spawn|" + call.TaskID + "|" + args.Name + "|" + args.Model + "|" + args.Effort)
+	return LaunchAgentResult{Name: args.Name, Provider: "claude", Model: args.Model, Effort: args.Effort, Worktree: "/wt/1"}, nil
 }
 
 func (f *fakeSpace) RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error) {
@@ -168,13 +188,49 @@ func (f *fakeSpace) CancelOperation(_ context.Context, task, opID string) (Cance
 	return CancelOperationResult{OpID: opID, Cancelled: true}, nil
 }
 
-func (f *fakeSpace) SubmitForFinish(context.Context, SpaceCall, string, bool) (SubmitFinish, error) {
-	return f.finish, nil
+func (f *fakeSpace) FinishStep(_ context.Context, call SpaceCall, a FinishStepArgs) (string, error) {
+	f.rec("finishstep|" + call.TaskID + "|" + a.Name + "|" + a.Outcome + "|" + a.Reason)
+	return "[x] 1 Plan", nil
 }
 
-func (f *fakeSpace) FinishSession(_ context.Context, call SpaceCall) (string, error) {
-	f.rec("finishsession|" + call.TaskID)
-	return "Stage finished.", nil
+func (f *fakeSpace) SetSteps(_ context.Context, call SpaceCall, steps []StepEntry) (string, error) {
+	f.rec("setsteps|" + call.TaskID + "|" + strconv.Itoa(len(steps)))
+	return "[ ] 1 Plan", nil
+}
+
+func (f *fakeSpace) EnterStep(_ context.Context, call SpaceCall, name string) (string, error) {
+	f.rec("enterstep|" + call.TaskID + "|" + name)
+	return "[>] 1 " + name, nil
+}
+
+func (f *fakeSpace) GotoStep(_ context.Context, call SpaceCall, to, reason string) (string, error) {
+	f.rec("gotostep|" + call.TaskID + "|" + to + "|" + reason)
+	return "[>] 1 " + to, nil
+}
+
+func (f *fakeSpace) DecideStep(_ context.Context, call SpaceCall, name, decision, reason string) (string, error) {
+	f.rec("decidestep|" + call.TaskID + "|" + name + "|" + decision + "|" + reason)
+	return "[x] 1 " + name, nil
+}
+
+func (f *fakeSpace) PickWorkflow(_ context.Context, call SpaceCall, workflow, reason string) error {
+	f.rec("pickworkflow|" + call.TaskID + "|" + workflow + "|" + reason)
+	return nil
+}
+
+func (f *fakeSpace) SetStatus(_ context.Context, call SpaceCall, status, waitingOn, reason string) error {
+	f.rec("setstatus|" + call.TaskID + "|" + status + "|" + waitingOn + "|" + reason)
+	return nil
+}
+
+func (f *fakeSpace) RecordNote(_ context.Context, call SpaceCall, text string) error {
+	f.rec("recordnote|" + call.TaskID + "|" + text)
+	return nil
+}
+
+func (f *fakeSpace) SendMessage(_ context.Context, call SpaceCall, to, text, _ string) (MessageResult, error) {
+	f.rec("sendmessage|" + call.TaskID + "|" + to + "|" + text)
+	return MessageResult{Delivered: []string{to}}, nil
 }
 
 func (f *fakeSpace) ListArtifacts(_ context.Context, task string) (TaskArtifacts, error) {
@@ -187,10 +243,6 @@ type fakeOrchestrator struct{}
 func (fakeOrchestrator) SpawnTask(context.Context, SpaceCall, CreateTaskArgs) (CreateTaskResult, error) {
 	return CreateTaskResult{}, nil
 }
-
-type fakeReviewer struct{}
-
-func (fakeReviewer) Reply(string, string, string, bool) error { return nil }
 
 type fakeSandbox struct{}
 
@@ -365,19 +417,18 @@ func TestStateInvalidCalls(t *testing.T) {
 // Every grant's tools/list stays inside its token budget (bytes/4 of the tools/list JSON): the
 // schema is paid on each turn of every run.
 func TestToolSchemaBudget(t *testing.T) {
-	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}, Orchestrator: fakeOrchestrator{}, Review: fakeReviewer{}, SandboxGit: fakeSandbox{}})
+	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}, Orchestrator: fakeOrchestrator{}, SandboxGit: fakeSandbox{}})
 	t.Cleanup(func() { _ = srv.Close() })
-	review := &ReviewGrant{}
 	for _, c := range []struct {
 		name   string
 		grant  Grant
 		budget int
 	}{
-		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 379},
-		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 379},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Orchestrator: true}, 760},
-		{"review", Grant{RunID: "r", TaskID: "t", Review: review}, 377},
-		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 415},
+		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 351},
+		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 351},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 1013},
+		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 639},
+		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 385},
 	} {
 		g := c.grant
 		g.Agent = claude.New()
@@ -453,28 +504,6 @@ func TestFinishStepStatusEnum(t *testing.T) {
 	defer relI()
 	if e := enum(implicit); !reflect.DeepEqual(e, []any{"done", "failed", "needs_input"}) {
 		t.Fatalf("implicit enum = %v", e)
-	}
-	cfg, rel, err := srv.Register(Grant{Agent: claude.New(), RunID: "run-r", Results: []ResultSpec{{ID: "approved", OK: true}, {ID: "changes"}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer rel()
-	if e := enum(cfg); !reflect.DeepEqual(e, []any{"approved", "changes", "needs_input"}) {
-		t.Fatalf("declared enum = %v", e)
-	}
-	s, err := connect(t, cfg, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	call := func(status string) bool {
-		res, err := s.CallTool(context.Background(), &mcp.CallToolParams{Name: "finish_step", Arguments: map[string]any{"status": status, "reason": "r"}})
-		return err == nil && !res.IsError
-	}
-	if call("done") || call("bogus") {
-		t.Fatal("a status outside the run's results was accepted")
-	}
-	if !call("changes") || !reflect.DeepEqual(got, []string{"changes"}) {
-		t.Fatalf("declared result refused or misrecorded: %v", got)
 	}
 }
 
@@ -583,43 +612,6 @@ func TestStateReportsProgress(t *testing.T) {
 	}
 }
 
-// An ok step.finish the board refuses (no draft) records nothing and is an invalid item; an
-// accepted one carries the submit reply.
-func TestStepFinishImplicitSubmit(t *testing.T) {
-	var mu sync.Mutex
-	var got []string
-	fs := &fakeSpace{finish: SubmitFinish{Refuse: "write handovers/draft-build.md, then call state step.finish"}}
-	srv := NewServer(Options{Dir: t.TempDir(), Space: fs, OnFinish: func(runID string, f Finish) {
-		mu.Lock()
-		got = append(got, f.Status)
-		mu.Unlock()
-	}})
-	t.Cleanup(func() { _ = srv.Close() })
-	cfg, release, err := srv.Register(Grant{Agent: claude.New(), RunID: "run-1", TaskID: "task-1", Space: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer release()
-	sess, err := connect(t, cfg, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	res, reply := stateCall(t, sess, "step.finish", map[string]any{"status": "done"})
-	if it := firstItem(t, reply); res.IsError || it["status"] != "invalid" || !strings.Contains(it["message"].(string), "draft-build.md") {
-		t.Fatalf("ok finish without a draft = %v; want the refusal", reply)
-	}
-	fs.finish = SubmitFinish{Reply: "accepted 1, pending user 0, invalid 0"}
-	res, reply = stateCall(t, sess, "step.finish", map[string]any{"status": "done"})
-	if it := firstItem(t, reply); res.IsError || it["status"] != "done" || !strings.Contains(it["message"].(string), "accepted 1, pending user 0, invalid 0") {
-		t.Fatalf("ok finish with a draft = %v; want done with the reply", reply)
-	}
-	mu.Lock()
-	defer mu.Unlock()
-	if len(got) != 1 || got[0] != "done" {
-		t.Fatalf("finishes = %v, want one done", got)
-	}
-}
-
 func TestNoProofTool(t *testing.T) {
 	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}})
 	t.Cleanup(func() { _ = srv.Close() })
@@ -642,119 +634,5 @@ func TestNoProofTool(t *testing.T) {
 			}
 		}
 		_ = s.Close()
-	}
-}
-
-// On --resume the CLI replays the first-loaded state schema, so a review round resuming the
-// implementer's conversation may not list a newer action.
-func TestReviewRoundStateIsSubsetOfSpaceState(t *testing.T) {
-	for _, c := range []struct {
-		name          string
-		sandbox, push bool
-	}{{"none", false, false}, {"read only", true, false}, {"push", true, true}} {
-		space := actionNames(stateActionsOf(toolSet{space: true, sandbox: c.sandbox, push: c.push}))
-		for _, n := range actionNames(stateActionsOf(toolSet{review: true, sandbox: c.sandbox, push: c.push})) {
-			if !slices.Contains(space, n) {
-				t.Errorf("%s: round action %q missing from the Space state %v", c.name, n, space)
-			}
-		}
-	}
-}
-
-// gatedSpace holds SubmitForFinish until released and counts its calls.
-type gatedSpace struct {
-	*fakeSpace
-	entered chan struct{}
-	proceed chan struct{}
-	mu      sync.Mutex
-	submits int
-	fail    bool
-}
-
-func (g *gatedSpace) SubmitForFinish(context.Context, SpaceCall, string, bool) (SubmitFinish, error) {
-	g.mu.Lock()
-	g.submits++
-	fail := g.fail
-	g.mu.Unlock()
-	g.entered <- struct{}{}
-	<-g.proceed
-	if fail {
-		return SubmitFinish{Refuse: "fix the draft first"}, nil
-	}
-	return SubmitFinish{Reply: "submitted"}, nil
-}
-
-// Two parallel step.finish calls of a OneShot grant submit once: the second is refused before any
-// side effect, and a refused submit frees the slot for the agent's retry.
-func TestStepFinishParallelSubmitsOnce(t *testing.T) {
-	space := &gatedSpace{fakeSpace: &fakeSpace{}, entered: make(chan struct{}, 4), proceed: make(chan struct{})}
-	var mu sync.Mutex
-	finishes := 0
-	srv := NewServer(Options{Dir: t.TempDir(), OnFinish: func(string, Finish) { mu.Lock(); finishes++; mu.Unlock() }, Space: space})
-	t.Cleanup(func() { _ = srv.Close() })
-	cfg, release, err := srv.Register(Grant{Agent: claude.New(), RunID: "run-1", TaskID: "task-1", Space: true, OneShot: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer release()
-	first, err := connect(t, cfg, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	second, err := connect(t, cfg, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	done := make(chan map[string]any, 1)
-	go func() {
-		_, reply := stateCall(t, first, "step.finish", map[string]any{"status": "done"})
-		done <- reply
-	}()
-	<-space.entered
-	_, reply := stateCall(t, second, "step.finish", map[string]any{"status": "done"})
-	if it := firstItem(t, reply); it["status"] != "invalid" || !strings.Contains(it["message"].(string), "still being processed") {
-		t.Fatalf("parallel call = %v; want a busy refusal", reply)
-	}
-	close(space.proceed)
-	if it := firstItem(t, <-done); it["status"] != "done" {
-		t.Fatalf("first call = %v; want done", it)
-	}
-	if res, reply := stateCall(t, second, "step.finish", map[string]any{"status": "done"}); !res.IsError && firstItem(t, reply)["status"] != "invalid" {
-		t.Fatalf("call after the finish = %v; want refused", reply)
-	}
-	space.mu.Lock()
-	defer space.mu.Unlock()
-	mu.Lock()
-	defer mu.Unlock()
-	if space.submits != 1 || finishes != 1 {
-		t.Fatalf("submits = %d, finishes = %d; want one each", space.submits, finishes)
-	}
-}
-
-func TestStepFinishRefusedSubmitFreesSlot(t *testing.T) {
-	space := &gatedSpace{fakeSpace: &fakeSpace{}, entered: make(chan struct{}, 4), proceed: make(chan struct{}), fail: true}
-	close(space.proceed)
-	finishes := 0
-	srv := NewServer(Options{Dir: t.TempDir(), OnFinish: func(string, Finish) { finishes++ }, Space: space})
-	t.Cleanup(func() { _ = srv.Close() })
-	cfg, release, err := srv.Register(Grant{Agent: claude.New(), RunID: "run-1", TaskID: "task-1", Space: true, OneShot: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer release()
-	sess, err := connect(t, cfg, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, reply := stateCall(t, sess, "step.finish", map[string]any{"status": "done"})
-	if it := firstItem(t, reply); it["status"] != "invalid" {
-		t.Fatalf("refused submit = %v; want invalid", reply)
-	}
-	space.mu.Lock()
-	space.fail = false
-	space.mu.Unlock()
-	_, reply = stateCall(t, sess, "step.finish", map[string]any{"status": "done"})
-	if it := firstItem(t, reply); it["status"] != "done" || finishes != 1 {
-		t.Fatalf("retry = %v, finishes %d; want accepted once", reply, finishes)
 	}
 }

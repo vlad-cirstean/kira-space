@@ -41,7 +41,7 @@ func TestMigration0113StatusColours(t *testing.T) {
 	if _, err := db.Exec(`INSERT INTO ade_tasks (id, kind, status_id, color, created_at) VALUES ('t', 'task', 's-indigo', 0, 1)`); err != nil {
 		t.Fatal(err)
 	}
-	if err := sqlitex.Migrate(db, all); err != nil {
+	if err := sqlitex.Migrate(db, migrationsBefore(all, 133)); err != nil {
 		t.Fatal(err)
 	}
 	var got string

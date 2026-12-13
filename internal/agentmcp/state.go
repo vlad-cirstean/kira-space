@@ -26,9 +26,10 @@ const (
 
 // Field kinds of an action.
 const (
-	kindString = 's'
-	kindBool   = 'b'
-	kindList   = 'l'
+	kindString  = 's'
+	kindBool    = 'b'
+	kindList    = 'l'
+	kindObjects = 'o'
 )
 
 type stateField struct {
@@ -47,22 +48,36 @@ type stateAction struct {
 
 func spaceOnly(ts toolSet) bool { return ts.space }
 
-// The CLI keeps the first schema a conversation loads, and a review round resumes the implementer's
-// Space conversation: a Space state lists review.reply too.
-func reviewOrSpace(ts toolSet) bool { return ts.review || ts.space }
+func orchestratorOnly(ts toolSet) bool { return ts.orchestrator }
 
 var stateActions = []stateAction{
 	{"repo.declare", []stateField{{"repos", true, kindList}}, `"repos": ["api", "app"]`, llmprompts.HeadlessStateRepoDeclare, spaceOnly},
+	{"worktree.add", []stateField{{"repo", false, kindString}, {"branch", true, kindString}, {"base", false, kindString}},
+		`"repo": "api", "branch": "feat/x", "base": "main"`, llmprompts.HeadlessStateWorktreeAdd, orchestratorOnly},
+	{"branch.switch", []stateField{{"worktree", false, kindString}, {"branch", true, kindString}, {"base", false, kindString}},
+		`"branch": "feat/y", "base": "main"`, llmprompts.HeadlessStateBranchSwitch, orchestratorOnly},
+	{"branch.rename", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"name", true, kindString}},
+		`"name": "feat/z"`, llmprompts.HeadlessStateBranchRename, orchestratorOnly},
 	{"worktree.remove", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"worktree", false, kindString}},
 		`"worktree": "/work/app/feature-x"`, llmprompts.HeadlessStateWorktreeRemove, spaceOnly},
 	{"operation.cancel", []stateField{{"opId", true, kindString}}, `"opId": "op-7"`, llmprompts.HeadlessStateOperationCancel, spaceOnly},
 	{"remote.fetch", []stateField{{"remote", false, kindString}}, `"remote": "origin"`, llmprompts.HeadlessStateRemoteFetch, func(ts toolSet) bool { return ts.sandbox }},
 	{"branch.push", []stateField{{"force", false, kindBool}}, `"force": false`, llmprompts.HeadlessStateBranchPush, func(ts toolSet) bool { return ts.sandbox && ts.push }},
 	{"branch.base", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"base", true, kindString}},
-		`"repo": "api", "base": "develop"`, llmprompts.HeadlessStateBranchBase, spaceOnly},
-	{"review.reply", []stateField{{"id", true, kindString}, {"reply", true, kindString}, {"resolved", false, kindBool}},
-		`"id": "c-17", "reply": "Done.", "resolved": true`, llmprompts.HeadlessStateReviewReply, reviewOrSpace},
-	{"step.finish", []stateField{{"status", true, kindString}, {"reason", false, kindString}, {"conflictedFiles", false, kindList}, {"lastGitError", false, kindString}, {"tried", false, kindString}},
+		`"repo": "api", "base": "develop"`, llmprompts.HeadlessStateBranchBase, orchestratorOnly},
+	{"steps.set", []stateField{{"steps", true, kindObjects}}, `"steps": [{"name": "Plan", "state": "done"}]`, llmprompts.HeadlessStateStepsSet, spaceOnly},
+	{"step.enter", []stateField{{"name", true, kindString}}, `"name": "Plan"`, llmprompts.HeadlessStateStepEnter, orchestratorOnly},
+	{"step.goto", []stateField{{"to", true, kindString}, {"reason", true, kindString}}, `"to": "Plan", "reason": "the design changed"`, llmprompts.HeadlessStateStepGoto, orchestratorOnly},
+	{"step.decide", []stateField{{"name", true, kindString}, {"decision", true, kindString}, {"reason", true, kindString}},
+		`"name": "Plan", "decision": "accept", "reason": "matches the goal"`, llmprompts.HeadlessStateStepDecide, orchestratorOnly},
+	{"workflow.pick", []stateField{{"workflow", true, kindString}, {"reason", true, kindString}}, `"workflow": "feature", "reason": "new endpoint"`, llmprompts.HeadlessStateWorkflowPick, orchestratorOnly},
+	{"status.set", []stateField{{"status", true, kindString}, {"waitingOn", false, kindString}, {"reason", false, kindString}}, `"status": "wip"`, llmprompts.HeadlessStateStatusSet, orchestratorOnly},
+	{"note.add", []stateField{{"text", true, kindString}}, `"text": "Chose option B: fewer migrations."`, llmprompts.HeadlessStateNoteAdd, spaceOnly},
+	{"agent.spawn", []stateField{{"name", true, kindString}, {"prompt", true, kindString}, {"repo", false, kindString}, {"worktree", false, kindString},
+		{"provider", false, kindString}, {"model", false, kindString}, {"effort", false, kindString}, {"sandbox", false, kindString}},
+		`"name": "reviewer", "prompt": "Review the diff of api.", "repo": "api", "model": "sonnet"`, llmprompts.HeadlessStateAgentSpawn, orchestratorOnly},
+	{"message.send", []stateField{{"to", true, kindString}, {"text", true, kindString}, {"branch", false, kindString}}, `"to": "orchestrator", "text": "Blocked on the API key."`, llmprompts.HeadlessStateMessageSend, spaceOnly},
+	{"step.finish", []stateField{{"status", true, kindString}, {"name", false, kindString}, {"reason", false, kindString}},
 		`"status": "done"`, llmprompts.HeadlessStateStepFinish, spaceOnly},
 }
 
@@ -206,6 +221,9 @@ func decodeState(raw json.RawMessage, actions []stateAction) (stateCallArgs, *st
 		msg := "action is missing."
 		if d.action != "" {
 			msg = "unknown action " + d.action + "."
+			if stateActionByName(stateActions, d.action) != nil {
+				msg = d.action + " is for the orchestrator. Ask it with message.send."
+			}
 		}
 		return d, &stateInvalid{"action", msg + " Actions: " + strings.Join(actionNames(actions), ", ") + ".", fixOf(example, "Pick one action.")}
 	}
@@ -260,6 +278,9 @@ func kindOK(kind byte, raw json.RawMessage) bool {
 		return json.Unmarshal(raw, &v) == nil
 	case kindBool:
 		var v bool
+		return json.Unmarshal(raw, &v) == nil
+	case kindObjects:
+		var v []map[string]json.RawMessage
 		return json.Unmarshal(raw, &v) == nil
 	default:
 		var v []string
@@ -319,7 +340,7 @@ func oneOut(it Item, next string) stateOutcome {
 }
 
 func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant, d stateCallArgs) stateOutcome {
-	call := SpaceCall{TaskID: g.TaskID, RunID: g.RunID, StepID: g.StepID, SessionID: g.SessionID, Orchestrator: g.Orchestrator}
+	call := SpaceCall{TaskID: g.TaskID, RunID: g.RunID, StepID: g.StepID, SessionID: g.SessionID, Role: g.Role}
 	switch d.action {
 	case "repo.declare":
 		return s.stateRepoDeclare(ctx, call, d)
@@ -353,8 +374,12 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 			return oneOut(stateFail(d.action, cmpNonEmpty(d.str("repo"), d.str("branch")), err), "")
 		}
 		return oneOut(Item{ID: res.Repo + "/" + res.Branch, Status: StatusDone, Message: fmt.Sprintf("Base of %s is %s.", res.Branch, res.Base)}, "")
-	case "review.reply":
-		return oneOut(s.reviewState(g, d), "")
+	case "worktree.add", "branch.switch", "branch.rename":
+		return s.stateGitBookkeeping(ctx, call, d)
+	case "agent.spawn":
+		return s.stateAgentLaunch(ctx, call, d)
+	case "steps.set", "step.enter", "step.goto", "step.decide", "workflow.pick", "status.set", "note.add", "message.send":
+		return s.timelineState(ctx, call, d)
 	default: // step.finish
 		return s.finishState(ctx, req, g, d)
 	}
@@ -369,7 +394,65 @@ func (s *Server) stateRepoDeclare(ctx context.Context, call SpaceCall, d stateCa
 	if err != nil {
 		return oneOut(stateFail(d.action, "repos", err), "")
 	}
-	return oneOut(Item{ID: "repos", Status: StatusDone, Message: declaredText(info)}, "Create each branch with git through exec.")
+	return oneOut(Item{ID: "repos", Status: StatusDone, Message: declaredText(info)}, "Create branches with state worktree.add or branch.switch.")
+}
+
+// stateGitBookkeeping runs worktree.add, branch.switch and branch.rename: the git is Kira's, the
+// agent names the branch.
+func (s *Server) stateGitBookkeeping(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
+	var res GitStateResult
+	var err error
+	switch d.action {
+	case "worktree.add":
+		res, err = s.space.AddWorktree(ctx, call, AddWorktreeArgs{Repo: d.str("repo"), Branch: d.str("branch"), Base: d.str("base")})
+	case "branch.switch":
+		res, err = s.space.SwitchBranch(ctx, call, SwitchBranchArgs{Worktree: d.str("worktree"), Branch: d.str("branch"), Base: d.str("base")})
+	default:
+		res, err = s.space.RenameBranch(ctx, call, RenameBranchArgs{Repo: d.str("repo"), Branch: d.str("branch"), Name: d.str("name")})
+	}
+	if err != nil {
+		return oneOut(stateFail(d.action, cmpNonEmpty(d.str("branch"), d.str("name")), err), "")
+	}
+	msg := gitStateText(d.action, res)
+	if len(res.Notes) > 0 {
+		msg += "\n" + strings.Join(res.Notes, "\n")
+	}
+	return oneOut(Item{ID: res.Repo + "/" + res.Branch, Status: StatusDone, Message: msg}, "")
+}
+
+func gitStateText(action string, r GitStateResult) string {
+	switch action {
+	case "worktree.add":
+		return fmt.Sprintf("Added worktree %s on branch %s of %s.", r.Worktree, r.Branch, r.Repo)
+	case "branch.switch":
+		return fmt.Sprintf("Worktree %s is on branch %s of %s.", r.Worktree, r.Branch, r.Repo)
+	}
+	return fmt.Sprintf("Branch is now %s in %s.", r.Branch, r.Repo)
+}
+
+// stateAgentLaunch runs agent.spawn: Kira starts the session, so host, Docker and sandbox stay
+// its own.
+func (s *Server) stateAgentLaunch(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
+	name := d.str("name")
+	prompt := d.raw("prompt")
+	if strings.TrimSpace(prompt) == "" || len(prompt) > MaxHandoverBytes {
+		return oneOut(invalidItem(d.action, "prompt needs 1 to 16384 bytes."), "")
+	}
+	res, err := s.space.LaunchAgent(ctx, call, LaunchAgentArgs{
+		Name: name, Prompt: prompt, Repo: d.str("repo"), Worktree: d.str("worktree"),
+		Provider: d.str("provider"), Model: d.str("model"), Effort: d.str("effort"), Sandbox: d.str("sandbox"),
+	})
+	if err != nil {
+		return oneOut(stateFail(d.action, name, err), "")
+	}
+	msg := fmt.Sprintf("Started %s (%s) in %s.", res.Name, strings.TrimSpace(res.Provider+" "+res.Model+" "+res.Effort), res.Worktree)
+	if res.Sandbox != "" {
+		msg += " Sandbox: " + res.Sandbox + "."
+	}
+	if res.Note != "" {
+		msg += " " + res.Note
+	}
+	return oneOut(Item{ID: res.Name, Status: StatusDone, Message: msg}, "Reach it with message.send {to: \""+res.Name+"\", text}.")
 }
 
 func (s *Server) stateWorktreeRemove(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
@@ -433,46 +516,44 @@ func (s *Server) sandboxState(ctx context.Context, req *mcp.CallToolRequest, d s
 	return stateOutcome{reply: oneItem(Item{ID: d.action, Status: StatusDone, Message: msg}, "")}
 }
 
-func (s *Server) reviewState(g Grant, d stateCallArgs) Item {
-	id := strings.TrimPrefix(d.str("id"), "#")
-	if g.RunID == "" || g.Review == nil || s.review == nil {
-		return Item{ID: id, Status: StatusInvalid, Message: "review.reply works only in a review round: no comments were sent to you."}
-	}
-	if !slices.Contains(g.Review.CommentIDs, id) {
-		return Item{ID: id, Status: StatusInvalid, Message: fmt.Sprintf("comment %s was not sent to you.", id), Fix: exampleCall("review.reply")}
-	}
-	reply := strings.TrimSpace(d.raw("reply"))
-	if reply == "" {
-		return Item{ID: id, Status: StatusInvalid, Message: "reply must not be empty.", Fix: exampleCall("review.reply")}
-	}
-	if len(reply) > MaxReviewReplyBytes {
-		return Item{ID: id, Status: StatusInvalid, Message: fmt.Sprintf("reply is too long: at most %d bytes.", MaxReviewReplyBytes), Fix: exampleCall("review.reply")}
-	}
-	if err := s.review.Reply(g.RunID, id, reply, d.boolean("resolved")); err != nil {
-		return Item{ID: id, Status: StatusInvalid, Message: err.Error(), Fix: exampleCall("review.reply")}
-	}
-	return Item{ID: id, Status: StatusDone, Message: "Saved."}
-}
-
 // finishState is step.finish: a run's finish (outcome goes to Kira) or a session stage's (draft
-// handover finished, task move requested).
+// handover finished, task move requested); either also lands on the task timeline.
 func (s *Server) finishState(ctx context.Context, req *mcp.CallToolRequest, g Grant, d stateCallArgs) stateOutcome {
-	args := finishArgs{Status: d.str("status"), Reason: d.raw("reason"), ConflictedFiles: d.list("conflictedFiles"), LastGitError: d.raw("lastGitError"), Tried: d.raw("tried")}
+	args := finishArgs{Status: d.str("status"), Reason: d.raw("reason")}
 	fail := func(msg string) stateOutcome {
 		return stateOutcome{reply: oneItem(Item{ID: "step", Status: StatusInvalid, Message: msg, Fix: exampleCall("step.finish")}, "")}
 	}
+	name := d.str("name")
+	if msg := tooLong("name", name, maxStepName); msg != "" {
+		return fail(msg)
+	}
+	if args.Status == finishStatusSkipped && strings.TrimSpace(args.Reason) == "" {
+		return fail("reason is required when status is skipped.")
+	}
+	if s.space == nil {
+		return fail("step.finish is not available for this session.")
+	}
+	call := SpaceCall{TaskID: g.TaskID, RunID: g.RunID, StepID: g.StepID, SessionID: g.SessionID, Role: g.Role}
+	record := func(outcome string) (string, error) {
+		return s.space.FinishStep(ctx, call, FinishStepArgs{Name: name, Outcome: outcome, Reason: strings.TrimSpace(args.Reason)})
+	}
 	if g.RunID == "" {
-		if args.Status != finishStatusDone {
-			return fail(`In a session only status "done" ends the step. To ask the user something, say it in your reply.`)
+		outcome := map[string]string{finishStatusDone: "done", "failed": "failed", finishStatusSkipped: "skipped"}[args.Status]
+		if outcome == "" || (args.Status == "failed" && g.Role != RoleOrchestrator) {
+			return fail(`In a session status is "done" or "skipped"; an orchestrator may also use "failed". To ask the user something, say it in your reply.`)
 		}
-		if s.space == nil {
-			return fail("step.finish is not available for this session.")
-		}
-		note, err := s.space.FinishSession(ctx, SpaceCall{TaskID: g.TaskID, StepID: g.StepID, SessionID: g.SessionID, Orchestrator: g.Orchestrator})
+		note, err := record(outcome)
 		if err != nil {
 			return stateOutcome{reply: oneItem(stateFail("step.finish", "step", err), "")}
 		}
 		return stateOutcome{reply: oneItem(Item{ID: "step", Status: StatusDone, Message: note}, "")}
+	}
+	if args.Status == finishStatusSkipped {
+		block, err := record("skipped")
+		if err != nil {
+			return stateOutcome{reply: oneItem(stateFail("step.finish", "step", err), "")}
+		}
+		return stateOutcome{reply: oneItem(Item{ID: "step", Status: StatusDone, Message: "Skip recorded; the run is still open. Call step.finish again with one of the step statuses to end it.\n" + block}, "")}
 	}
 	ack, refuse, err := s.finishRun(ctx, req, g, args)
 	switch {
@@ -480,6 +561,18 @@ func (s *Server) finishState(ctx context.Context, req *mcp.CallToolRequest, g Gr
 		return stateOutcome{reply: oneItem(stateFail("step.finish", "step", err), "")}
 	case refuse != "":
 		return fail(refuse)
+	}
+	outcome := "failed"
+	switch {
+	case args.Status == finishStatusDone:
+		outcome = "done"
+	case args.Status == finishStatusSkipped:
+		outcome = "skipped"
+	}
+	if block, err := record(outcome); err != nil {
+		slog.Warn("agentmcp: record step finish", "scope", "ade", "err", err)
+	} else if block != "" {
+		ack += "\n" + block
 	}
 	return stateOutcome{reply: oneItem(Item{ID: "step", Status: StatusDone, Message: ack}, ""), extra: s.artifactBlocks(ctx, req, g)}
 }

@@ -10,6 +10,7 @@ import {
   bandOfTask,
   FIXED_NOW,
   openPlan,
+  openPlanWithTuiActivity,
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -140,7 +141,12 @@ test('a draft row says no branch once', async ({ relaunch }) => {
 test('a card shows its agent sessions as one state; click opens the Sessions tab', async ({
   relaunch,
 }) => {
-  const { window: page } = await openPlan(relaunch);
+  const { window: page } = await openPlanWithTuiActivity(relaunch, {
+    '9d10': 'Notification',
+    h001: 'UserPromptSubmit',
+    h002: 'UserPromptSubmit',
+    '71b0': 'UserPromptSubmit',
+  });
   const state = (id: string) => card(page, id).locator('[data-testid="ade-card-sessions"]');
   await expect(state('T_bill')).toHaveAttribute('data-state', 'input');
   await expect(
@@ -175,8 +181,6 @@ test('a card shows its step, progress, span and a one-line title with the full t
   ]);
   await page.setViewportSize({ width: 900, height: 900 });
   const search = card(page, 'T_search');
-  await expect(search.locator('[data-testid="ade-step-label"]')).toHaveText('Make CI green 3/6');
-  await expect(search).toContainText('50.0%');
   const meta = search.locator('[data-testid="ade-card-meta"]');
   await expect(meta).toHaveText('3d → Mon 28');
   await expect(meta).not.toContainText('web-app');
@@ -633,9 +637,6 @@ test('plan cards use colour only for the edge, head band, status, problems and t
       '[data-testid="ade-card"] [data-testid="ade-tag"]:not([data-urgent])[class*="-solid"]',
     ),
   ).toHaveCount(0);
-  await expect(card(page, 'T_search').locator('[data-testid="ade-step-label"]')).not.toHaveClass(
-    /tone-amber|tone-green/,
-  );
   const repoBadges = page.locator('[data-testid="ade-branch-repo"]');
   await expect(repoBadges.first()).toHaveClass(/\btext-fg\b/);
   await expect(repoBadges.first()).not.toHaveClass(/text-hue-/);
@@ -670,17 +671,6 @@ test('the Plan has no top bar; Refresh all sits in the sticky header beside Hist
   ]);
   expect(Math.abs((history?.y ?? 0) - (button?.y ?? -99))).toBeLessThan(8);
   expect(button?.x ?? 0).toBeGreaterThan(history?.x ?? 0);
-});
-
-test('a branch row shows its own progress under the name', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  const row = page.locator('[data-testid="ade-branch-row"][data-branch-id="b_meter"]');
-  await expect(row.locator('[data-testid="ade-branch-prog"]')).toHaveText('Implement');
-  await expect(
-    page.locator(
-      '[data-testid="ade-branch-row"][data-branch-id="b_cart"] [data-testid="ade-branch-prog"]',
-    ),
-  ).toHaveText('Release · failed');
 });
 
 test('line 2 shows merged and deployed chips with stale in amber and tooltips', async ({

@@ -1,4 +1,4 @@
-import { AGENT_PANEL_ON, expect, reviewTest } from './fixtures';
+import { expect, reviewTest } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
@@ -64,26 +64,6 @@ const control = (comments: object[] = []) =>
     { channel: IPC.adeTaskReviewWorkingComments, response: { comments } },
     { channel: IPC.adeTaskReviewWorkingCommentAdd, response: added },
   ]);
-
-reviewTest('the agent panel is off by default and the header toggles it', async ({ relaunch }) => {
-  const { window: page } = await relaunch({ control: reviewControl(), gitStream: GIT });
-  await page.locator(t('ade-review-window')).waitFor();
-  await expect(page.locator(t('ade-review-right'))).toHaveCount(0);
-  await page.locator(t('ade-review-toggle-agent')).click();
-  await expect(page.locator(t('ade-review-right'))).toBeVisible();
-  await page.locator(t('ade-review-toggle-agent')).click();
-  await expect(page.locator(t('ade-review-right'))).toHaveCount(0);
-});
-
-reviewTest('a seeded panel preference shows the agent panel', async ({ relaunch }) => {
-  const { window: page } = await relaunch({
-    control: reviewControl(),
-    gitStream: GIT,
-    storage: AGENT_PANEL_ON,
-  });
-  await page.locator(t('ade-review-window')).waitFor();
-  await expect(page.locator(t('ade-review-right'))).toBeVisible();
-});
 
 reviewTest('committed and uncommitted files sit in separate sections', async ({ relaunch }) => {
   const { window: page, control: mock } = await relaunch({ control: control(), gitStream: GIT });

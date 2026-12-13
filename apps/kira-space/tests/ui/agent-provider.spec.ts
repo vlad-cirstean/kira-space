@@ -1,13 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import {
-  adeFixture,
-  openAdvanced,
-  openPlan,
-  openTask,
-  openWorkflows,
-  saved,
-} from './support/adeV2';
+import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -36,17 +29,6 @@ test('a provider without hooks or usage hides those settings', async ({ relaunch
   await expect(page.locator('[data-testid="settings-agent-notify-needs-input"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="settings-agent-usage"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="agent-usage-status"]')).toHaveCount(0);
-});
-
-test('headless session badges carry the provider label', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, info);
-  await page
-    .locator('[data-testid="ade-card"][data-task-id="T_bill"] [data-testid="ade-card-head"]')
-    .click();
-  await page.locator('[data-testid="ade-panel-tab-sessions"]').click();
-  const badges = await page.locator('[data-testid="ade-session-badge"]').allTextContents();
-  expect(badges).toContain(fake.headlessLabel);
-  expect(badges).not.toContain('claude -p');
 });
 
 // OpenCode next to claude: Settings picker, plus menu and step editor. Backend half: harnessflow
@@ -130,19 +112,4 @@ test('the plus menu offers each installed agent and sends the provider', async (
     branchId: 'b_cart',
     provider: 'opencode',
   });
-});
-
-test('the step editor sets the step agent and saves it', async ({ relaunch }) => {
-  const { window: page, control } = await openWorkflows(relaunch, bothList);
-  await page.locator(`${t('ade-wf-node')}[data-step-id="plan"]`).click();
-  await openAdvanced(page);
-  const select = page.locator(t('ade-wf-step-agent'));
-  await expect(select).toHaveValue('');
-  await select.selectOption('opencode');
-  const out = await saved<{ workflow: { steps: { id: string; agent: string }[] } }>(
-    page,
-    control,
-    1,
-  );
-  expect(out.workflow.steps.find((x) => x.id === 'plan')?.agent).toBe('opencode');
 });

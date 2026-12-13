@@ -178,7 +178,7 @@ jobs:
   visual:
     name: visual (Linux)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
@@ -195,6 +195,9 @@ jobs:
         timeout-minutes: 7
       - run: bun run build:test
       - run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=visual
+      - run: bun run build:mobile
+      - name: Site shots (the Pages capture; a console error or fixture miss fails here, not after merge)
+        run: bunx playwright test --config=apps/kira-space/playwright.config.ts --project=screenshots --retries=1
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

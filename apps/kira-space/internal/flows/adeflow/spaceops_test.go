@@ -1,9 +1,9 @@
 package adeflow_test
 
 import (
+	"os"
 	"testing"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -13,8 +13,9 @@ import (
 // tests/ui/operations.spec.ts; contract space-ops-agent-cancel).
 
 func TestAgentCancelsTaskOperation(t *testing.T) {
-	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}},
-		agentStep("one", "")+agentStep("two", "    before: approval\n"))
+	flag := holdDir(t)
+	f := newBRFixture(t, nil, false)
+	releaseHolds(t, flag, "go")
 	log := f.app.W.Ops.Log
 	start := func(taskID, category string) *oplog.Op {
 		op := log.Start(oplog.WithOrigin(ctx, oplog.Origin{Module: oplog.ModuleADE, Trigger: oplog.TriggerMCP, TaskID: taskID}),
@@ -23,13 +24,19 @@ func TestAgentCancelsTaskOperation(t *testing.T) {
 		op.SetCancel(func() bool { go op.Finish(oplog.StatusCancelled, ""); return true })
 		return op
 	}
-	mine := start(f.taskID, oplog.CategoryGit)
+	mine := start(f.task.ID, oplog.CategoryGit)
 	other := start("other-task", oplog.CategoryGit)
-	session := start(f.taskID, oplog.CategorySession)
+	session := start(f.task.ID, oplog.CategorySession)
 
+	cancel := func(id string) fakeagent.MCPCall {
+		return stateCall("operation.cancel", map[string]any{"opId": id})
+	}
+	claude(f.app, map[string][]fakeagent.Action{"*": {{
+		WaitBefore: flag("go"),
+		MCP:        []fakeagent.MCPCall{cancel(mine.ID()), cancel(other.ID()), cancel(session.ID())},
+	}}})
 	f.start(t, "feat/api-work")
-	waitRun(t, f.app, f.taskID, "one", "done")
-	doc := stateYAML(t, f.app, f.taskID, func(d map[string]any) bool {
+	doc := stateYAML(t, f.app, f.task.ID, func(d map[string]any) bool {
 		ops, _ := d["operations"].([]any)
 		return len(ops) > 0
 	})
@@ -37,19 +44,9 @@ func TestAgentCancelsTaskOperation(t *testing.T) {
 	if first, _ := ops[0].(map[string]any); len(ops) != 1 || first["opId"] != mine.ID() {
 		t.Fatalf("state.yaml operations = %v, want only the task's git op %s", ops, mine.ID())
 	}
-
-	// Step two cancels the listed id, then another task's op id and the session op's.
-	cancel := func(id string) fakeagent.MCPCall {
-		return stateCall("operation.cancel", map[string]any{"opId": id})
+	if err := os.WriteFile(flag("go"), nil, 0o644); err != nil {
+		t.Fatal(err)
 	}
-	claude(f.app, map[string][]fakeagent.Action{"*": {{Name: "done"}, {
-		MCP:  []fakeagent.MCPCall{cancel(mine.ID()), cancel(other.ID()), cancel(session.ID())},
-		Name: "done",
-	}}})
-	if err := f.app.W.AdeTask.Approve(ctx, adewire.StepArgs{TaskID: f.taskID, StepID: "two"}); err != nil {
-		t.Fatalf("Approve: %v", err)
-	}
-	waitRun(t, f.app, f.taskID, "two", "done")
 
 	byID := map[string]oplog.Record{}
 	testx.WaitUntil(t, waitFor, func() bool {

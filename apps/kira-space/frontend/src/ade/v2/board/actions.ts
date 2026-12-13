@@ -1,197 +1,31 @@
 import { type MessageKey, t } from '@theme/i18n';
 import type { TextPart } from '@theme/varText';
 import { formatCompactDuration } from '@workbench/behaviour/format';
-import type { Branch, Plan, Run, Session, StatusColor, Task, TaskStatusDef } from '../wire';
+import type { Branch, Plan, Task } from '../wire';
 import { type BranchGraph, shortBranchName } from './branchGraph';
 import { branchParts } from './catalogParts';
-import type { TaskProgress } from './progress';
 import { type RebaseAct, rebaseActs } from './rebaseActions';
+import type { StatusLabel } from './status';
 
-// Task step action and branch tag + action: first-match tables.
+// Task tag and branch tag + action: first-match tables.
 
 export type Tone = 'amber' | 'red' | 'green' | 'blue' | 'purple' | 'grey';
 
-export type TaskActionKind =
-  | 'archive'
-  | 'session'
-  | 'resume'
-  | 'advance'
-  | 'finish'
-  | 'takeOver'
-  | 'approve'
-  | 'run'
-  | 'retry'
-  | 'nextPass';
-
-export interface TaskAction {
-  kind: TaskActionKind;
-  label: string;
-  tip: string;
-  tone: 'agent' | 'red' | 'amber' | 'green' | 'purple';
-  /** Step the action applies to (`approve`, `retry`, `takeOver`). */
-  stepId?: string;
-  /** Session to open for `takeOver` and `resume`. */
-  sessionId?: string;
-}
-
-export type TaskTagKind = 'status' | 'blocked' | 'merged' | 'notMerging';
+export type TaskTagKind = 'status' | 'merged' | 'notMerging';
 
 export interface TaskCell {
-  tag: { kind: TaskTagKind; label: string; tone?: Tone; color?: StatusColor; tip: string };
-  action: TaskAction | null;
+  /** `asText`: the status cell already shows this tag as text, so the head draws no glyph. */
+  tag: { kind: TaskTagKind; label: string; tone?: Tone; tip: string; asText?: boolean };
 }
 
 export interface TaskCellInput {
   task: Task;
-  progress: TaskProgress;
-  status: TaskStatusDef;
-  blocked: boolean;
+  status: StatusLabel;
   branches: readonly Branch[];
-  sessions: readonly Session[];
-}
-
-const archiveTip = (): string => t('space.ade.board.taskAction.archive.hint');
-
-function advanceAction(p: TaskProgress): TaskAction {
-  const rest = p.segments.slice(p.stepIndex + 1).filter((s) => s.state !== 'skipped');
-  const step = p.step?.name ?? '';
-  const next = rest[0]?.name;
-  if (p.stepIndex >= 0 && !next) {
-    return {
-      kind: 'finish',
-      label: t('space.ade.board.taskAction.finish.label'),
-      tip: t('space.ade.board.taskAction.finish.tooltip', { step }),
-      tone: 'green',
-    };
-  }
-  return {
-    kind: 'advance',
-    label: t('space.ade.board.taskAction.advance.label'),
-    tip: t('space.ade.board.taskAction.advance.tooltip', { step, next: next ?? '' }),
-    tone: 'green',
-  };
-}
-
-function resumableSession(sessions: readonly Session[], step: { id: string }): Session | undefined {
-  return sessions
-    .filter(
-      (s) =>
-        s.mode === 'tui' &&
-        s.state === 'stopped' &&
-        s.agentSessionId !== '' &&
-        s.stepId === step.id &&
-        (s.purpose !== 'review' || step.id === 'review'),
-    )
-    .sort((a, b) => b.lastActiveAt - a.lastActiveAt || b.startedAt - a.startedAt)[0];
-}
-
-function manualAction(i: TaskCellInput): TaskAction {
-  const { progress: p, sessions } = i;
-  const step = p.step;
-  // The review agent is the step's session only on the review step, so another step's session never
-  // hides Start.
-  const talking = sessions.some(
-    (s) =>
-      s.mode === 'tui' &&
-      s.state === 'running' &&
-      (s.stepId === '' || s.stepId === step?.id) &&
-      (s.purpose !== 'review' || step?.id === 'review'),
-  );
-  if (step?.session && !talking) {
-    const prior = resumableSession(sessions, step);
-    if (prior) {
-      return {
-        kind: 'resume',
-        label: t('space.ade.board.taskAction.resume.label', { step: step.name }),
-        tip: t('space.ade.board.taskAction.resume.tooltip', { step: step.name }),
-        tone: 'agent',
-        stepId: step.id,
-        sessionId: prior.id,
-      };
-    }
-    return {
-      kind: 'session',
-      label: t('space.ade.board.taskAction.session.label', { step: step.name }),
-      tip: t('space.ade.board.taskAction.session.tooltip', { step: step.name }),
-      tone: 'agent',
-    };
-  }
-  return advanceAction(p);
-}
-
-function automaticAction(p: TaskProgress): TaskAction | null {
-  const s = p.step;
-  if (s?.needsRepo && s.state === 'pending' && !s.approval) {
-    return {
-      kind: 'run',
-      label: t('common.action.run.label'),
-      tip: t('space.ade.board.taskAction.runNeedsRepo.tooltip', { step: s.name }),
-      tone: 'agent',
-      stepId: s.id,
-    };
-  }
-  if (!s?.runs.length) return null; // review or `only` step needs a repository
-  const session = s.runs.find((r) => r.sessionId !== '')?.sessionId;
-  if ((s.state === 'stuck' || s.state === 'failed') && s.kind === 'agent' && session) {
-    return {
-      kind: 'takeOver',
-      label: t('common.action.takeOver.label'),
-      tip: t('space.ade.board.taskAction.takeOver.tooltip', { step: s.name }),
-      tone: 'red',
-      stepId: s.id,
-      sessionId: session,
-    };
-  }
-  if (s.state === 'failed' || s.state === 'stuck') {
-    if (s.kind === 'agent') return null;
-    return {
-      kind: 'retry',
-      label: t('common.action.retry.label'),
-      tip: t(
-        s.state === 'failed'
-          ? 'space.ade.board.taskAction.retryFailed.tooltip'
-          : 'space.ade.board.taskAction.retryStuck.tooltip',
-        { step: s.name },
-      ),
-      tone: 'red',
-      stepId: s.id,
-    };
-  }
-  if (s.approval) {
-    return {
-      kind: 'approve',
-      label: t('common.action.approve.label'),
-      tip: t('space.ade.board.taskAction.approve.tooltip', { step: s.name }),
-      tone: 'amber',
-      stepId: s.id,
-    };
-  }
-  const untouched = !s.runs.some((r) => r.runId !== '');
-  if (s.state === 'pending' && untouched && p.stepIndex === p.entryIndex) {
-    return {
-      kind: 'run',
-      label: t('common.action.run.label'),
-      tip:
-        s.kind === 'script'
-          ? t('space.ade.board.taskAction.runScript.tooltip', { command: s.command })
-          : s.kind === 'review'
-            ? t('space.ade.board.taskAction.runReview.tooltip', { step: s.name })
-            : t('space.ade.board.taskAction.runAgents.tooltip', { step: s.name }),
-      tone: 'agent',
-      stepId: s.id,
-    };
-  }
-  return null;
-}
-
-function stepAction(i: TaskCellInput): TaskAction | null {
-  const step = i.progress.step;
-  if (!step) return null;
-  return step.kind === 'manual' ? manualAction(i) : automaticAction(i.progress);
 }
 
 export function taskCell(i: TaskCellInput): TaskCell | null {
-  const { task, progress } = i;
+  const { task } = i;
   if (task.kind === 'review') return null;
   if (task.kind === 'parked') {
     return {
@@ -201,54 +35,24 @@ export function taskCell(i: TaskCellInput): TaskCell | null {
         tone: 'grey',
         tip: t('space.ade.board.taskParked.tooltip'),
       },
-      action: null,
-    };
-  }
-  if (task.kind === 'orchestrator' && progress.finished) {
-    // A finished pass is no merge state; Archive stays in the task menu.
-    return {
-      tag: {
-        kind: 'status',
-        label: t('space.ade.board.passDone.label'),
-        tone: 'purple',
-        tip: t('space.ade.board.passDone.tooltip'),
-      },
-      action: {
-        kind: 'nextPass',
-        label: t('space.ade.board.taskAction.nextPass.label'),
-        tip: t('space.ade.board.taskAction.nextPass.tooltip', {
-          step: progress.steps.find((s) => !s.skip)?.name ?? '',
-        }),
-        tone: 'agent',
-      },
     };
   }
   const mine = i.branches.filter((b) => b.kind === 'mine');
   const allMerged = mine.length > 0 && mine.every((b) => b.mergedIntoMain);
-  if (progress.finished || (allMerged && !progress.hasWorkflow)) {
+  if (task.done || allMerged) {
     return {
       tag: {
         kind: 'merged',
-        label: t('common.merged.status'),
+        label: allMerged ? t('common.merged.status') : t('common.done.status'),
         tone: 'purple',
-        tip: t('space.ade.board.taskMerged.tooltip'),
-      },
-      action: {
-        kind: 'archive',
-        label: t('space.common.archive.label'),
-        tip: archiveTip(),
-        tone: 'purple',
+        tip: allMerged
+          ? t('space.ade.board.taskMerged.tooltip')
+          : t('space.ade.board.taskDone.tooltip'),
       },
     };
   }
   return {
-    tag: {
-      kind: i.blocked ? 'blocked' : 'status',
-      label: i.blocked ? t('space.common.status.blocked.status') : i.status.name,
-      ...(i.blocked ? { tone: 'red' as const } : { color: i.status.color }),
-      tip: i.blocked ? t('space.ade.board.taskBlocked.tooltip') : '',
-    },
-    action: stepAction(i),
+    tag: { kind: 'status', label: i.status.text, tone: 'grey', tip: '', asText: true },
   };
 }
 
@@ -259,8 +63,6 @@ export type BranchActionKind =
   | 'queue'
   | 'changeBase'
   | 'abortRebase'
-  | 'seeLog'
-  | 'takeOver'
   | 'start';
 
 export interface BranchAction {
@@ -271,8 +73,6 @@ export interface BranchAction {
   disabled?: boolean;
   /** `rebase` / `queue` / `changeBase` / `abortRebase`: what the button runs. */
   act?: RebaseAct;
-  /** `takeOver`: the rebase run's session. */
-  sessionId?: string;
 }
 
 export type BranchTagKind =
@@ -283,9 +83,7 @@ export type BranchTagKind =
   | 'parked'
   | 'review'
   | 'reviewConflict'
-  | 'rebasing'
   | 'rebasePending'
-  | 'rebaseFailed'
   | 'rebaseInProgress'
   | 'baseMissing'
   | 'conflict'
@@ -329,7 +127,6 @@ export interface BranchTagInput {
   hadSession: boolean;
   /** Short name of the repo's main branch, `''` when unresolved. */
   mainName: string;
-  runs: readonly Run[];
 }
 
 type Rule = (i: BranchTagInput) => BranchTag | null;
@@ -491,111 +288,29 @@ function actsOf(i: BranchTagInput, ...ids: string[]): BranchAction[] {
     branch: i.branch,
     graph: i.graph,
     after: i.after,
-    runs: i.runs,
     mainName: i.mainName,
   })
     .filter((a) => ids.includes(a.id))
     .map(actionOf);
 }
 
-function lastRebase(i: BranchTagInput): Run | null {
-  let best: Run | null = null;
-  for (const r of i.runs) {
-    if (
-      r.purpose === 'rebase' &&
-      r.branchId === i.branch.id &&
-      (!best || r.attempt >= best.attempt)
-    ) {
-      best = r;
-    }
-  }
-  return best;
-}
-
-const seeLog = (): BranchAction => ({
-  kind: 'seeLog',
-  label: t('space.ade.board.branchTag.seeLog.label'),
-  tip: t('space.ade.board.branchTag.seeLog.tooltip'),
-});
-
-function takeOverOf(run: Run | null): BranchAction[] {
-  return run && run.sessionId !== ''
-    ? [
-        {
-          kind: 'takeOver',
-          label: t('common.action.takeOver.label'),
-          tip: t('space.ade.board.branchTag.takeOver.tooltip'),
-          sessionId: run.sessionId,
-        },
-      ]
-    : [];
-}
-
-const rebasing: Rule = (i) => {
-  const run = lastRebase(i);
-  return run && (run.state === 'running' || run.state === 'pending')
-    ? tag(
-        'rebasing',
-        t('git.op.inProgress.rebase.label'),
-        'blue',
-        t('space.ade.board.branchTag.rebasing.tooltip'),
-        [seeLog()],
-      )
-    : null;
-};
-
 const rebasePending: Rule = (i) => {
   const b = i.branch;
   if (b.kind !== 'mine' || b.basePendingFrom === '') return null;
-  const run = lastRebase(i);
-  const reason = run?.outcome?.reason ? `\n${run.outcome.reason}` : '';
-  const parts: TextPart[] = [
-    ...branchParts('space.ade.board.branchTag.rebasePendingNote.hint', {
-      from: b.basePendingFrom,
-      to: b.base,
-    }),
-    ...(reason ? [reason] : []),
-  ];
+  const parts: TextPart[] = branchParts('space.ade.board.branchTag.rebasePendingNote.hint', {
+    from: b.basePendingFrom,
+    to: b.base,
+  });
   return {
     ...tag(
       'rebasePending',
       t('space.ade.board.branchTag.rebasePending.label'),
       'amber',
       plain(parts),
-      [
-        ...actsOf(i, 'rebase-retry', 'abort-rebase'),
-        ...(run ? [seeLog()] : []),
-        ...takeOverOf(run && (run.state === 'failed' || run.state === 'stuck') ? run : null),
-      ],
+      actsOf(i, 'rebase-retry', 'abort-rebase'),
     ),
     tipParts: parts,
   };
-};
-
-const rebaseRunFailed: Rule = (i) => {
-  const run = lastRebase(i);
-  if (!run || (run.state !== 'failed' && run.state !== 'stuck')) return null;
-  const stuck = run.state === 'stuck';
-  return tag(
-    'rebaseFailed',
-    t(
-      stuck
-        ? 'space.ade.board.branchTag.rebaseNeedsYou.label'
-        : 'space.ade.board.branchTag.rebaseFailed.label',
-    ),
-    'red',
-    run.outcome?.reason ||
-      t(
-        stuck
-          ? 'space.ade.board.branchTag.rebaseNeedsYou.tooltip'
-          : 'space.ade.board.branchTag.rebaseFailed.tooltip',
-      ),
-    [
-      ...actsOf(i, 'rebase-retry', 'rebase-base', 'rebase-self', 'abort-rebase'),
-      seeLog(),
-      ...takeOverOf(run),
-    ],
-  );
 };
 
 const rebaseInProgress: Rule = (i) =>
@@ -764,9 +479,7 @@ const BRANCH_RULES: readonly Rule[] = [
   merged,
   parked,
   review,
-  rebasing,
   rebasePending,
-  rebaseRunFailed,
   rebaseInProgress,
   baseMissing,
   conflict,

@@ -63,10 +63,9 @@ func TestSessionStatusBackgroundAndUnseen(t *testing.T) {
 	})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")))
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
-	task := createTask(t, app, "Tidy docs", "flow", rec.ID)
+	task := createTask(t, app, "Tidy docs", rec.ID)
 	row := branchOf(t, board(t, app), task.ID, rec.ID)
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "feat/api-docs"})
 	if err != nil {
@@ -175,25 +174,15 @@ func TestSessionStatusBackgroundAndUnseen(t *testing.T) {
 		t.Fatalf("second MarkSessionSeen = %v, %v, want false", again, err)
 	}
 
-	// Headless: a run that finishes is unseen; a run the user stops is not.
-	start := func(title, branch, state string) adewire.Run {
-		tk := createTask(t, app, title, "flow", rec.ID)
-		r := branchOf(t, board(t, app), tk.ID, rec.ID)
-		if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: tk.ID, BranchNames: map[string]string{r.ID: branch}}); err != nil {
-			t.Fatal(err)
-		}
-		return waitRun(t, app, tk.ID, "one", state)
-	}
-	finished := start("Fix login", "feat/api-login", "done")
-	if s := waitSession(t, app, finished.SessionID, "stopped"); !s.Unseen {
-		t.Fatalf("finished run's session %+v, want unseen", s)
-	}
-	held := start("Add search", "feat/api-search", "running")
+	// A session that finishes is unseen; one the user closes is not.
+	_, finished := app.StartAgent(t, "Fix login", rec.ID, "feat/api-login")
+	waitSession(t, app, finished.SessionID, "stopped")
+	_, held := app.StartAgent(t, "Add search", rec.ID, "feat/api-search")
 	waitSession(t, app, held.SessionID, "running")
-	if err := app.W.AdeTask.StopRun(ctx, adewire.RunArgs{RunID: held.ID}); err != nil {
+	if err := app.W.AdeTask.CloseSession(ctx, adewire.CloseSessionArgs{SessionID: held.SessionID}); err != nil {
 		t.Fatal(err)
 	}
 	if s := waitSession(t, app, held.SessionID, "stopped"); s.Unseen {
-		t.Fatalf("user-stopped run's session %+v, want seen", s)
+		t.Fatalf("user-closed session %+v, want seen", s)
 	}
 }

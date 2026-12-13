@@ -137,26 +137,6 @@ func (b *TaskBoard) linkedChangeRequest(ctx context.Context, entry *gitsession.R
 	return 0
 }
 
-// changeRequestURL is the branch's change request link: the task link's if it names this repo, else
-// the host's lookup.
-func (b *TaskBoard) changeRequestURL(ctx context.Context, sb model.AdeTaskBranch, hostURL string) string {
-	if sb.Name == "" || (sb.Kind != model.AdeBranchKindMine && sb.Kind != model.AdeBranchKindReview) {
-		return ""
-	}
-	entry, err := b.openRepo(ctx, sb.CodeRepoID)
-	if err != nil {
-		return ""
-	}
-	if n := b.linkedChangeRequest(ctx, entry, hostURL); n > 0 {
-		url, _ := entry.ChangeRequestURL(ctx, n)
-		return url
-	}
-	if res := entry.ResolveBranchChangeRequest(ctx, sb.Name); res.Kind == "ok" && len(res.ChangeRequests) > 0 {
-		return res.ChangeRequests[0].URL
-	}
-	return ""
-}
-
 func (b *TaskBoard) reviewableBranch(tc *taskCtx, sb model.AdeTaskBranch) error {
 	if sb.ArchivedAt != nil {
 		return invalid("the branch is archived")

@@ -84,31 +84,39 @@ type SpaceCall struct {
 	RunID  string
 	StepID string
 	// SessionID is the Kira session record that made the call, "" when unknown.
-	SessionID    string
-	Orchestrator bool
+	SessionID string
+	// Role is the grant's Role.
+	Role string
 }
 
 const MaxHandoverBytes = 16 << 10
-
-// SubmitFinish is step.finish's task file flush: the reply to append, or the refusal of an ok
-// finish.
-type SubmitFinish struct {
-	Reply  string
-	Refuse string
-	// Summary is the step's draft handover: the run records it as its summary.
-	Summary string
-}
 
 // SpaceTools is what the state tool calls (*ade.TaskBoard implements it); every method acts on one
 // task only.
 type SpaceTools interface {
 	DeclareRepos(ctx context.Context, taskID string, repos []string) (TaskInfo, error)
-	// SubmitForFinish flushes task files on step.finish; an ok finish with no draft is refused
-	// unless a smart step.
-	SubmitForFinish(ctx context.Context, call SpaceCall, status string, ok bool) (SubmitFinish, error)
-	// FinishSession flushes task files, marks the stage's draft finished and asks the user to move
-	// on; the reply is a note.
-	FinishSession(ctx context.Context, call SpaceCall) (string, error)
+	// FinishStep records a step.finish on the task timeline. The reply ends with the step list.
+	FinishStep(ctx context.Context, call SpaceCall, args FinishStepArgs) (string, error)
+	// SetSteps, EnterStep and GotoStep record the orchestrator's step list and moves; each reply is
+	// the canonical step list.
+	SetSteps(ctx context.Context, call SpaceCall, steps []StepEntry) (string, error)
+	EnterStep(ctx context.Context, call SpaceCall, name string) (string, error)
+	GotoStep(ctx context.Context, call SpaceCall, to, reason string) (string, error)
+	// DecideStep records the orchestrator's answer to a finished step: accept, sendBack, skip or
+	// divergence. The reply is the canonical step list.
+	DecideStep(ctx context.Context, call SpaceCall, name, decision, reason string) (string, error)
+	// PickWorkflow records the workflow name as given; there is no lookup.
+	PickWorkflow(ctx context.Context, call SpaceCall, workflow, reason string) error
+	// SetStatus appends a status event; a text over its limits is a ToolError.
+	SetStatus(ctx context.Context, call SpaceCall, status, waitingOn, reason string) error
+	// RecordNote writes a task note file as the caller.
+	RecordNote(ctx context.Context, call SpaceCall, text string) error
+	// SendMessage logs a message and queues it for delivery at the recipient's next turn end; an
+	// unknown recipient is a ToolError naming the task's agents.
+	SendMessage(ctx context.Context, call SpaceCall, to, text, branch string) (MessageResult, error)
+	// LaunchAgent starts a named agent session on a task worktree; model and effort are checked
+	// against what the provider offers, and a bad one is a ToolError naming the valid values.
+	LaunchAgent(ctx context.Context, call SpaceCall, args LaunchAgentArgs) (LaunchAgentResult, error)
 	// ListArtifacts lists the task's artifacts; a failing source is a gap, not an error.
 	ListArtifacts(ctx context.Context, taskID string) (TaskArtifacts, error)
 	// CancelOperation stops one of them; an unknown or finished id is a ToolError.
@@ -116,9 +124,14 @@ type SpaceTools interface {
 	// RemoveWorktree removes a task worktree like the UI's Remove branch; a dirty or busy one
 	// fails, the branch stays.
 	RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error)
-	// SetAgentBase records the base of a branch the agent rebased outside exec git; the branch
-	// must contain it.
+	// SetAgentBase records the base of a branch the agent rebased in Bash; the branch must contain
+	// it.
 	SetAgentBase(ctx context.Context, call SpaceCall, args SetBaseArgs) (SetBaseResult, error)
+	// AddWorktree, SwitchBranch and RenameBranch run the git behind state worktree.add,
+	// branch.switch and branch.rename; Kira tracks branches and worktrees only through them.
+	AddWorktree(ctx context.Context, call SpaceCall, args AddWorktreeArgs) (GitStateResult, error)
+	SwitchBranch(ctx context.Context, call SpaceCall, args SwitchBranchArgs) (GitStateResult, error)
+	RenameBranch(ctx context.Context, call SpaceCall, args RenameBranchArgs) (GitStateResult, error)
 }
 
 // fail turns an engine error into a tool result: ToolError verbatim, else generic.
@@ -145,6 +158,45 @@ type SetBaseArgs struct {
 	Repo   string `json:"repo,omitempty"`
 	Branch string `json:"branch,omitempty"`
 	Base   string `json:"base"`
+}
+
+// AddWorktreeArgs: Base creates Branch from it; without Base Branch must exist.
+type AddWorktreeArgs struct {
+	Repo   string `json:"repo,omitempty"`
+	Branch string `json:"branch"`
+	Base   string `json:"base,omitempty"`
+}
+
+// SwitchBranchArgs: Worktree defaults to the caller's own; Base creates Branch from it.
+type SwitchBranchArgs struct {
+	Worktree string `json:"worktree,omitempty"`
+	Branch   string `json:"branch"`
+	Base     string `json:"base,omitempty"`
+}
+
+type RenameBranchArgs struct {
+	Repo   string `json:"repo,omitempty"`
+	Branch string `json:"branch,omitempty"`
+	Name   string `json:"name"`
+}
+
+// LaunchAgentArgs: exactly one of Repo and Worktree; empty Provider is the caller's provider, empty
+// Model and Effort the provider's defaults, empty Sandbox none (else read or write).
+type LaunchAgentArgs struct {
+	Name, Prompt, Repo, Worktree, Provider, Model, Effort, Sandbox string
+}
+
+// LaunchAgentResult echoes what started; Note says what Kira could not check.
+type LaunchAgentResult struct {
+	Name, Provider, Model, Effort, Worktree, Sandbox, Note string
+}
+
+// GitStateResult is one bookkeeping action's outcome; Notes are what Kira Space did around git.
+type GitStateResult struct {
+	Repo     string   `json:"repo"`
+	Branch   string   `json:"branch"`
+	Worktree string   `json:"worktree,omitempty"`
+	Notes    []string `json:"notes,omitempty"`
 }
 
 type SetBaseResult struct {

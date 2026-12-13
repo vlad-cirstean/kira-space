@@ -7,14 +7,7 @@ import { PG_CONN } from './studio/support/copyScenarios';
 import { openExecPane, settingsWith } from './studio/support/execPane';
 import { openSettings } from './studio/support/settings';
 import { connectionRow } from './studio/support/tree';
-import {
-  adeFixture,
-  adeV2Control,
-  emitLog,
-  FIXED_NOW,
-  openAdeRepos,
-  openPlan,
-} from './support/adeV2';
+import { adeFixture, adeV2Control, FIXED_NOW, openAdeRepos, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent, waitForWailsListener } from './support/mockRuntime';
@@ -154,46 +147,6 @@ test('the estimate unit is a secondary tabs control', async ({ relaunch }) => {
       has: page.locator(t('ade-estimate-unit-d')),
     }),
   ).toBeVisible();
-});
-
-test('a 5000-line run log renders a window of rows and follows the tail', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await page.locator(`${t('ade-card')}[data-task-id="T_bill"] ${t('ade-card-head')}`).click();
-  const line = page
-    .locator(`${t('ade-step-block')}[data-step-id="impl"]`)
-    .locator(`${t('ade-run-line')}[data-branch-id="b_bill"]`);
-  await line.locator(t('ade-run-log-toggle')).click();
-  const log = page.locator(t('ade-run-log'));
-  await expect(log).toBeVisible();
-  await emitLog(
-    page,
-    'run',
-    'r_T_bill_impl_b_bill',
-    Array.from({ length: 5000 }, (_, i) => ({
-      seq: 1000 + i,
-      at: 1790067600000 + i,
-      stream: 'event',
-      text: `line ${i}`,
-    })),
-  );
-  await expect(log).toContainText('line 4999');
-  expect(await log.locator(t('ade-run-log-line')).count()).toBeLessThanOrEqual(80);
-});
-
-test('a stale workflow save shows the same text the backend answers with', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, [
-    {
-      channel: IPC.adeTaskSaveWorkflow,
-      error: { code: 'E_CONFLICT', message: 'The workflow changed. Refresh and retry.' },
-    },
-  ]);
-  await page.locator(t('ade-tab-workflows')).click();
-  await page.locator(t('ade-workflows')).waitFor();
-  await page.locator(t('ade-wf-form-name')).fill('Renamed');
-  await page.locator(t('ade-wf-save')).click();
-  await expect(page.locator(t('ade-wf-save-error'))).toContainText(
-    'The workflow changed. Refresh and retry.',
-  );
 });
 
 test('a repo colour swatch tooltip names the colour', async ({ relaunch }) => {

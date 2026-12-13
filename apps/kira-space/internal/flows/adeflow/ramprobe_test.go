@@ -288,7 +288,6 @@ func TestRAMProbeAgents(t *testing.T) {
 	claude(app, map[string][]fakeagent.Action{"*": {{Emit: ramFrames(t, dir, ramFrameMB), WaitFile: never}}})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")))
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
 	board(t, app)
@@ -296,10 +295,10 @@ func TestRAMProbeAgents(t *testing.T) {
 
 	live := make([]adewire.Task, ramLive)
 	for i := range live {
-		live[i] = createTask(t, app, "Live task "+strconv.Itoa(i), "flow", rec.ID)
+		live[i] = createTask(t, app, "Live task "+strconv.Itoa(i), rec.ID)
 	}
 	for i := 0; i < ramArchived; i++ {
-		tk := createTask(t, app, "Archived task "+strconv.Itoa(i)+": ship the billing export", "flow", rec.ID)
+		tk := createTask(t, app, "Archived task "+strconv.Itoa(i)+": ship the billing export", rec.ID)
 		if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: tk.ID}); err != nil {
 			t.Fatalf("ArchiveTask %d: %v", i, err)
 		}

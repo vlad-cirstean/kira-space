@@ -258,16 +258,27 @@ func benchApp(t *testing.T, sc benchScen) (*realApp, string, *flowharness.HTTPSe
 	return app2, cfg, srv
 }
 
-func TestBenchExecText(t *testing.T) {
-	out := os.Getenv("KIRA_EXEC_BENCH_OUT")
-	if os.Getenv("KIRA_EXEC_BENCH") != "run" || out == "" {
-		t.Skip("P798 benchmark spends real tokens; set KIRA_EXEC_BENCH=run and KIRA_EXEC_BENCH_OUT (see the file comment)")
+// skipUnlessOptIn skips a paid, opt-in test unless the gate variable is "run" and every required
+// variable is set; the one skip site of the opt-in rows.
+func skipUnlessOptIn(t *testing.T, gate, what string, required ...string) {
+	t.Helper()
+	missing := os.Getenv(gate) != "run"
+	for _, name := range required {
+		missing = missing || os.Getenv(name) == ""
 	}
+	if missing {
+		t.Skipf("%s spends real tokens; set %s=run%s (see the file comment)", what, gate, strings.Join(append([]string{""}, required...), " and "))
+	}
+}
+
+func TestBenchExecText(t *testing.T) {
+	skipUnlessOptIn(t, "KIRA_EXEC_BENCH", "P798 benchmark", "KIRA_EXEC_BENCH_OUT")
+	out := os.Getenv("KIRA_EXEC_BENCH_OUT")
 	reps := 3
 	if v, err := strconv.Atoi(os.Getenv("KIRA_EXEC_BENCH_REPS")); err == nil && v > 0 {
 		reps = v
 	}
-	budgetUSD := 1.2
+	budgetUSD := 2.8
 	if v, err := strconv.ParseFloat(os.Getenv("KIRA_EXEC_BENCH_BUDGET"), 64); err == nil && v > 0 {
 		budgetUSD = v
 	}
@@ -287,7 +298,7 @@ loop:
 			if len(only) > 0 && !only[sc.id] {
 				continue
 			}
-			next := 0.05
+			next := 0.10
 			if len(runs) > 0 {
 				next = dearest
 			}
@@ -344,7 +355,7 @@ loop:
 
 func benchReportExec(runs []benchRun, reps int, spentUSD float64, note string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "# P798 exec text benchmark\n\nRuns: %d, reps %d, haiku. Spend: %.4f USD. %s\n\n", len(runs), reps, spentUSD, note)
+	fmt.Fprintf(&b, "# P798 exec text benchmark\n\nRuns: %d, reps %d, %s. Spend: %.4f USD. %s\n\n", len(runs), reps, claudeModel, spentUSD, note)
 	b.WriteString("| Scenario | Runs | ok | first | schema | calls | oneStep | loop | outsideMiss | outsideOk | effectOk | effectRefused | argsOk | confirmNoise | retryAfterDenial | cost |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")
 	var ids []string
 	by := map[string][]benchRun{}

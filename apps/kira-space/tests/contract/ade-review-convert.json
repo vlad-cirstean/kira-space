@@ -6,37 +6,36 @@
     "branchIds": [],
     "color": 0,
     "createdAt": 0,
-    "entryStepId": "",
+    "done": false,
     "est": "",
     "handoverDrafts": [],
-    "handoverIn": null,
     "hostLink": null,
     "hostUrl": "",
     "id": "<masked>",
     "jira": null,
     "kind": "task",
     "notes": "",
+    "orchestrator": {
+      "state": "none",
+      "waiting": 0
+    },
     "owner": "",
-    "runs": [],
-    "since": {},
-    "statusBy": "auto",
-    "statusId": "todo",
-    "statusStep": "",
+    "status": "",
     "title": "",
-    "workflow": null,
-    "workflowId": "",
-    "workflowOutdated": false
+    "waitingOn": ""
   },
   "args:AdeTaskService.UpdateTask": {
     "patch": {
       "clearJira": false,
       "color": null,
+      "done": null,
       "est": null,
       "hostUrl": null,
       "jira": null,
       "kind": "task",
-      "statusId": null,
-      "title": null
+      "status": null,
+      "title": null,
+      "waitingOn": null
     },
     "taskId": "<id:1>"
   }

@@ -17,8 +17,8 @@ import (
 
 const (
 	scenario = "llm-prompts"
-	editID   = llmprompts.ID("ade.sendBack.line")
-	editText = "{{.From}} failed on {{.Branch}}: {{.Reason}}. Redo it."
+	editID   = llmprompts.ID("ade.step.sentBack")
+	editText = "Step {{.Step}} is back with you: {{.Reason}}. Redo it."
 	statusID = llmprompts.ID("headless.tool.finish_step.arg.status")
 	wait     = 5 * time.Second
 )
@@ -64,8 +64,8 @@ func failure(t *testing.T, err error) map[string]any {
 func TestList(t *testing.T) {
 	app := flowharness.New(t)
 	l := list(t, app)
-	if len(l.Prompts) != 130 {
-		t.Fatalf("listed %d prompts, want 130", len(l.Prompts))
+	if len(l.Prompts) != 138 {
+		t.Fatalf("listed %d prompts, want 138", len(l.Prompts))
 	}
 	for _, p := range l.Prompts {
 		if p.Overridden || p.Text != p.DefaultText || p.Hash != llmprompts.Hash(p.Text) {

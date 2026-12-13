@@ -67,35 +67,9 @@ func newRig(t *testing.T, forge *fakehost.Forge, opts ...flowharness.Opt) *rig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	flow := "id: flow\nname: Flow\nsteps:\n  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 1m\n    prompt: work on {branch} in {repo}\n"
-	if entry, err := app.W.AdeTask.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: "flow.yaml", Yaml: flow}); err != nil || entry.Error != nil {
-		t.Fatalf("SaveWorkflowYaml: %+v, %v", entry, err)
-	}
-	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix login", CodeRepoIDs: []string{rec.ID}, WorkflowID: "flow"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	task, _ := app.StartAgent(t, "Fix login", rec.ID, branch)
 	br := branchIn(t, app, task.ID, rec.ID)
-	// finish_step lists artifacts through the host; keep it out of the lookups under test.
-	forge.SetOffline(true)
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{br.ID: branch}}); err != nil {
-		t.Fatal(err)
-	}
-	testx.WaitUntil(t, waitFor, func() bool {
-		b, err := app.W.AdeTask.Board(ctx)
-		if err != nil {
-			return false
-		}
-		for _, tk := range b.Tasks {
-			for _, r := range tk.Runs {
-				if r.StepID == "one" && r.State == "done" {
-					return true
-				}
-			}
-		}
-		return false
-	})
-	forge.SetOffline(false)
+	testx.WaitUntil(t, waitFor, func() bool { return git(t, br.Worktree, "log", "-1", "--format=%s") == "add-a" })
 	forge.ResetCalls()
 	br = branchIn(t, app, task.ID, rec.ID)
 	tip := git(t, br.Worktree, "rev-parse", "HEAD")

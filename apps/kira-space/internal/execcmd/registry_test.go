@@ -207,8 +207,8 @@ func TestFieldLabels(t *testing.T) {
 			}
 		}
 	}
-	for key, tbl := range gitVerbFlags {
-		for _, g := range tbl.groups {
+	for key, flags := range gitVerbFlags {
+		for _, g := range flags {
 			if gitRank(key, g.canon) == "" {
 				t.Errorf("git %s --%s: no rank in gitRanks", key, g.canon)
 			}
@@ -274,7 +274,7 @@ func TestRefusalQuotesVerbForm(t *testing.T) {
 
 // grammarBudget caps the generated exec grammar, in runes; raise it only with a reason in the
 // commit message.
-const grammarBudget = 5550
+const grammarBudget = 4050
 
 func TestGrammarBudget(t *testing.T) {
 	if n := utf8.RuneCountInString(Grammar()); n > grammarBudget {

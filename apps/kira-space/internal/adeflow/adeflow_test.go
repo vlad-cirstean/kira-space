@@ -158,12 +158,6 @@ func TestParse_rules(t *testing.T) {
 		{"settings on manual session", head + manual("u", "    session: true\n    settings:\n      claude:\n        auto_compact_window: 1000000\n"), 0, ""},
 		{"settings empty blocks", head + step("s", "    settings: {}\n") + step("t", "    settings:\n      claude: {}\n"), 0, ""},
 		{"settings not mapping", head + step("s", "    settings: yes\n"), 0, "settings must be a mapping"},
-		{"settings unknown agent", head + step("s", "    settings:\n      gpt:\n        x: 1\n"), 0, "settings: unknown agent \"gpt\" (known: claude)"},
-		{"settings agent not mapping", head + step("s", "    settings:\n      claude: 5\n"), 0, "settings.claude must be a mapping"},
-		{"settings unknown setting", head + step("s", "    settings:\n      claude:\n        x: 1\n"), 0, "settings.claude: unknown setting \"x\""},
-		{"settings below min", head + step("s", "    settings:\n      claude:\n        auto_compact_window: 99999\n"), 0, "settings.claude.auto_compact_window must be a whole number from 100000 to 1000000"},
-		{"settings above max", head + step("s", "    settings:\n      claude:\n        auto_compact_window: 1000001\n"), 0, "must be a whole number from 100000 to 1000000"},
-		{"settings not a number", head + step("s", "    settings:\n      claude:\n        auto_compact_window: lots\n"), 0, "must be a whole number from 100000 to 1000000"},
 		{"settings on script refused", head + scriptStep("r", "    settings: {}\n"), 0, "settings is not allowed on script steps"},
 		{"settings on manual without session", head + manual("u", "    settings: {}\n"), 0, "settings is not allowed on manual steps without a session"},
 		{"script ok", head + scriptStep("r", ""), 0, ""},
@@ -193,57 +187,6 @@ func TestParse_rules(t *testing.T) {
 				t.Fatalf("line %d, want %d (%q)", werr.Line, c.line, werr.Message)
 			}
 		})
-	}
-}
-
-type memStore struct{ m map[string]string }
-
-func (s *memStore) Snapshot() (map[string]string, error) { return s.m, nil }
-func (s *memStore) Record(f, js string, _ int64) error {
-	s.m[f] = js
-	return nil
-}
-
-func (s *memStore) Forget(f string) error {
-	delete(s.m, f)
-	return nil
-}
-
-func TestReader_lastValidSurvivesBreakage(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "workflows")
-	store := &memStore{m: map[string]string{}}
-	r := &Reader{Dir: dir, Store: store}
-	if got := r.List(nil); len(got.Workflows) != 0 || got.Dir != dir {
-		t.Fatalf("missing dir: %+v", got)
-	}
-	if _, err := os.Stat(dir); !os.IsNotExist(err) {
-		t.Fatal("reader created the dir")
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	good := head + manual("u", "")
-	path := filepath.Join(dir, "w.yaml")
-	os.WriteFile(path, []byte(good), 0o644)
-	os.WriteFile(filepath.Join(dir, "ignored.yml"), []byte(good), 0o644)
-	got := r.List(func(id string) int { return 2 })
-	if len(got.Workflows) != 1 || got.Workflows[0].Workflow == nil || got.Workflows[0].UsedBy != 2 || got.Workflows[0].Error != nil {
-		t.Fatalf("%+v", got)
-	}
-	os.WriteFile(path, []byte(good+"    bogus: 1\n"), 0o644)
-	got = r.List(nil)
-	e := got.Workflows[0]
-	if e.Error == nil || e.Workflow == nil || e.Workflow.ID != "w" {
-		t.Fatalf("broken file lost last valid: %+v", e)
-	}
-	os.WriteFile(filepath.Join(dir, "x.yaml"), []byte(good), 0o644)
-	for _, e := range r.List(nil).Workflows {
-		if e.FileName == "x.yaml" && e.Error == nil {
-			t.Fatal("id/stem mismatch accepted")
-		}
-	}
-	if _, ok := r.Get("w"); !ok {
-		t.Fatal("Get w")
 	}
 }
 

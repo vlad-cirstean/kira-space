@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 import { expect, reviewTest, test } from './fixtures';
-import { openWindow } from './support/adeReviewStep';
 import { contract } from './support/contract';
 import {
   gitBoundWindowKeys,
@@ -21,6 +20,7 @@ import {
 import { IPC } from './support/ipcChannels';
 import { repoRowById, repoTab } from './support/repoRows';
 import { GIT, reviewControl, t } from './support/reviewHunkDiff';
+import { openWindow } from './support/reviewWindow';
 
 // Frontend half of gitflow bound_review_test.go: review, change-request and worktree calls leave as
 // bound GitService calls.
@@ -56,23 +56,20 @@ async function openReview(relaunch: Parameters<Parameters<typeof reviewTest>[2]>
 }
 
 reviewTest(
-  'the review window lists and edits comments through GitService',
+  'the review window lists and removes comments through GitService',
   async ({ relaunch }) => {
-    const { page } = await openWindow(relaunch, 'answered');
+    const { page } = await openWindow(relaunch);
     const key = await pageKey(page);
-    await expect(page.locator(t('ade-review-comment'))).not.toHaveCount(0);
+    await page.locator(t('review-pane-comments')).click();
+    await expect(page.locator(t('review-comment-chips'))).toHaveCount(3);
     expect(await count(page, 'repo.open')).toBeGreaterThan(0);
     expect(new Set(await gitBoundWindowKeys(page))).toEqual(new Set([key]));
 
     const listed = await count(page, 'review.comment.list');
-    await page
-      .locator(t('ade-review-comment'))
-      .first()
-      .locator(t('ade-review-comment-state'))
-      .click();
+    await page.getByRole('button', { name: 'Delete comment' }).first().click();
     await expect
-      .poll(() => gitStreamParams(page, 'review.comment.setState'))
-      .toEqual([expect.objectContaining({ id: '1', state: 'open' })]);
+      .poll(() => gitStreamParams(page, 'review.comment.remove'))
+      .toEqual([expect.objectContaining({ id: '1' })]);
     await expect.poll(() => count(page, 'review.comment.list')).toBeGreaterThan(listed);
   },
 );

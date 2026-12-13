@@ -40,13 +40,6 @@ export const SHOT_CAPTURE = {
   'build-start-board': { kind: 'window' },
   'build-start-capture': { kind: 'floating', selector: '[data-testid="ade-add-popover"]' },
   'build-start-workflow': { kind: 'window' },
-  'build-start-step': {
-    kind: 'region',
-    selector: '[data-testid="ade-wf-inspector"]',
-    // Ends at the status row: the sandbox fields below sit under the panel's scroll edge.
-    bottom: 'text=Edit statuses',
-    padding: 0,
-  },
   'build-start-launch': { kind: 'floating', selector: '[data-testid="context-menu"]' },
   'build-db-approval': { kind: 'window' },
   // Approval prompts crop the whole dialog (header, card, actions) at its full content height.
@@ -60,19 +53,12 @@ export const SHOT_CAPTURE = {
   },
   'build-branches-panel': { kind: 'window' },
   'build-branches-add': { kind: 'floating', selector: '[data-testid="ade-add-popover"]' },
-  'build-handover-dialog': { kind: 'floating', selector: '[data-testid="ade-stage-dialog"]' },
   'build-handover-notes': { kind: 'region', selector: '[data-testid="ade-task-chain"]' },
   'build-artifacts-list': { kind: 'region', selector: '[data-testid="ade-links"]' },
-  'build-artifacts-done': { kind: 'floating', selector: '[data-testid="ade-stage-dialog"]' },
   'build-review-window': { kind: 'window' },
   'build-review-thread': {
     kind: 'region',
     selector: '[data-testid="repo-diff-editor"]',
-    padding: 0,
-  },
-  'build-review-agent': {
-    kind: 'region',
-    selector: '[data-testid="ade-review-right"]',
     padding: 0,
   },
   'build-review-forward': {
@@ -93,7 +79,7 @@ export const SHOT_CAPTURE = {
   // Phone app
   'phone-plan': { kind: 'phone' },
   'phone-task': { kind: 'phone' },
-  'phone-needs': { kind: 'phone' },
+  'phone-approvals': { kind: 'phone' },
   'phone-terminal': { kind: 'phone' },
   'phone-activity': { kind: 'phone' },
   // Temporary variables

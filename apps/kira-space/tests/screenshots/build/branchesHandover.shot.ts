@@ -1,4 +1,3 @@
-import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
 import { expect, test } from '../../ui/fixtures';
 import { adeFixture } from '../../ui/support/adeV2';
 import { IPC } from '../../ui/support/ipcChannels';
@@ -57,47 +56,8 @@ test('build handover and artifacts', async ({ relaunch, consoleErrors }) => {
   await win.locator(t('ade-panel-tab-details')).click();
   const chain = win.locator(t('ade-task-chain'));
   await expect(chain.locator(t('ade-handover-draft'))).toContainText('Plan agreed');
-  await expect(chain.locator(t('ade-handover-row'))).toHaveCount(1);
+  await expect(chain.locator(t('ade-note-row'))).toHaveCount(1);
   await shoot(win, 'build-handover-notes', consoleErrors);
   await expect(win.locator(t('ade-links'))).toBeVisible();
   await shoot(win, 'build-artifacts-list', consoleErrors);
-});
-
-test('build handover: stage dialog', async ({ relaunch, consoleErrors }) => {
-  const entry = routed('handover', STORY.taskId);
-  const { window: win } = await relaunch({
-    ...STORY_LAUNCH,
-    control: storyBoard([
-      { channel: IPC.adeTaskBoard, response: storyBoardWithDraft() },
-      { channel: IPC.adeTaskHandovers, response: storyHandovers() },
-      { channel: IPC.adeTaskSessions, response: { sessions: [] } },
-      { channel: IPC.promptsList, response: [entry] },
-    ]),
-  });
-  await win.locator(t('ade-plan')).waitFor();
-  await emitPrompts(win, [entry]);
-  const dialog = win.locator(t('ade-stage-dialog'));
-  await expect(dialog.locator(t('ade-stage-notes')).locator('.ProseMirror')).toContainText(
-    'Plan agreed',
-  );
-  await shoot(win, 'build-handover-dialog', consoleErrors);
-});
-
-test('build artifacts: done dialog', async ({ relaunch, consoleErrors }) => {
-  const { window: win } = await relaunch({
-    ...STORY_LAUNCH,
-    control: storyBoard([
-      { channel: IPC.adeTaskBoard, response: storyBoardWithDraft() },
-      { channel: IPC.adeTaskSessions, response: { sessions: [] } },
-      { channel: IPC.adeTaskArtifacts, response: storyArtifacts() },
-    ]),
-  });
-  await win.locator(t('ade-plan')).waitFor();
-  await win.locator(head).click();
-  await win.locator(t('ade-step-pick')).click();
-  await win.locator(t('ade-step-option-done')).click();
-  const dialog = win.locator(t('ade-stage-dialog'));
-  await expect(dialog.locator(t('ade-stage-links'))).toBeVisible();
-  await expect(dialog.locator(t('ade-links-row')).first()).toBeVisible();
-  await shoot(win, 'build-artifacts-done', consoleErrors);
 });

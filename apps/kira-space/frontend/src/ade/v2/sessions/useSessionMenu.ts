@@ -12,12 +12,10 @@ import type { SessionView } from './sessionView';
 export interface SessionMenuOptions {
   /** Session of an archived task: Resume replaces Take over. */
   archived?: boolean;
-  /** Row-local items, such as the log toggle; placed before Copy session ID. */
-  extra?: MenuItem[];
 }
 
 /** Menu of a session tab or dropdown row: Take over / Resume (stopped), Restart and Close
- * (running), caller `extra`, Copy session ID. */
+ * (running), Copy session ID. */
 export function useSessionMenu(): {
   open: (ev: MouseEvent, view: SessionView, opts?: SessionMenuOptions) => void;
   openFor: (el: Element, view: SessionView, opts?: SessionMenuOptions) => void;
@@ -57,15 +55,13 @@ export function useSessionMenu(): {
     const { id, taskId, agentSessionId } = view.session;
     const list: MenuItem[] = [];
     if (view.session.state === 'running') {
-      const noConversation = view.headless && !agentSessionId;
       list.push(
         {
           type: 'item',
           id: 'ade-session-restart',
           label: t('space.ade.sessionTab.restart.label'),
           icon: 'debug-restart',
-          disabled: ops.isRunning(`restartSession:${id}`) || noConversation,
-          hint: noConversation ? t('space.ade.sessionList.waitingId.status') : undefined,
+          disabled: ops.isRunning(`restartSession:${id}`),
           run: () => restart(view),
         },
         {
@@ -98,7 +94,6 @@ export function useSessionMenu(): {
         run: () => takeOver.request(id),
       });
     }
-    if (opts.extra?.length) list.push(...opts.extra);
     if (list.length) list.push({ type: 'separator' });
     list.push({
       type: 'item',

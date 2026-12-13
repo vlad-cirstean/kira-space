@@ -7,8 +7,10 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // stalledBuilds counts builds and parks the first one after its store read until release.
@@ -107,7 +109,7 @@ func TestBoardPush_coalescesAndMerges(t *testing.T) {
 	for i := range 50 {
 		h.board.notifyBoardWith(taskChanged([]string{"a", "b", "c", "d", "e"}[i%5]))
 	}
-	waitUntil(t, "coalesced push", func() bool { return len(h.pushed()) >= 1 })
+	testx.WaitUntil(t, 5*time.Second, func() bool { return len(h.pushed()) >= 1 })
 	// notifyBoardNow settles the stream: any further timer push would show before it.
 	h.board.notifyBoardNow(taskChanged("z"))
 	got := h.pushed()
@@ -142,7 +144,7 @@ func TestBoardPush_nowEmitsBeforeReturnAndLeavesNoTimerPush(t *testing.T) {
 		t.Fatal("push timer still armed after notifyBoardNow")
 	}
 	h.board.notifyBoardWith(taskChanged("c"))
-	waitUntil(t, "later push", func() bool { return len(h.pushed()) == 2 })
+	testx.WaitUntil(t, 5*time.Second, func() bool { return len(h.pushed()) == 2 })
 	if got := h.pushed(); !eqBoardEvent(got[1], adewire.BoardChangedEvent{TaskIDs: []string{"c"}}) {
 		t.Fatalf("stray timer push: %+v", got)
 	}

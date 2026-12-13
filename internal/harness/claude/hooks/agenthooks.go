@@ -33,6 +33,7 @@ type Server struct {
 	quotedShim      string
 	onEvent         func(harness.AgentEvent)
 	onStatusLine    func(string, harness.RateLimits)
+	answer          func(harness.AgentEvent) string
 	statusLine      func() bool
 	curlPath        string
 	// fileDir holds the shim and the generated settings: the listener temp dir, or HookOptions.Dir.
@@ -94,7 +95,7 @@ func New(opts harness.HookOptions) (*Server, error) {
 
 	s := &Server{
 		hooksPath: hooksPath, quotedHooksPath: quotedHooksPath, shimPath: shimPath,
-		quotedShim: quotedShim, onEvent: opts.OnEvent, onStatusLine: opts.OnStatusLine, statusLine: opts.StatusLine,
+		quotedShim: quotedShim, onEvent: opts.OnEvent, onStatusLine: opts.OnStatusLine, answer: opts.Answer, statusLine: opts.StatusLine,
 		curlPath: curlPath, fileDir: fileDir, ln: ln,
 	}
 	s.http = &http.Server{

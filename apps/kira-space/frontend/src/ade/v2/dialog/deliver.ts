@@ -1,19 +1,17 @@
 import type { TerminalLaunchKind } from '@shared/domain/tabs';
 import { t } from '@theme/i18n';
-import type { Launch, LaunchStepArgs, SendArgs, StartBranchArgs } from '../wire';
+import type { Launch, SendArgs, StartBranchArgs } from '../wire';
 
 // A target's delivery: `Send` to a running TUI session or a fresh launch. `onArmed` fires before
 // `Send`, or after launch.
 
 export type DeliverTarget =
   | { kind: 'send'; sessionId: string; terminalId: string; message: string }
-  | { kind: 'start'; branchId: string; message: string }
-  | { kind: 'session'; taskId: string; message: string };
+  | { kind: 'start'; branchId: string; message: string };
 
 export interface LaunchDeps {
   send: (args: SendArgs) => Promise<void>;
   startBranch: (args: StartBranchArgs) => Promise<Launch>;
-  launchStep: (args: LaunchStepArgs) => Promise<Launch>;
   openTerminalSession: (
     tabId: string,
     codeRepoId: string,
@@ -68,10 +66,7 @@ export async function deliver(
     return null;
   }
   const full = deps as LaunchDeps;
-  const launch =
-    target.kind === 'start'
-      ? await full.startBranch({ branchId: target.branchId, message: target.message })
-      : await full.launchStep({ taskId: target.taskId, message: target.message });
+  const launch = await full.startBranch({ branchId: target.branchId, message: target.message });
   onArmed(launch.terminalId, false);
   await openLaunch(full, launch);
   return launch;

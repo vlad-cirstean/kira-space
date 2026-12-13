@@ -12,7 +12,6 @@ import {
   boardKey,
   historyKey,
   panelForwardPrefix,
-  runSandboxKey,
   sessionsKey,
 } from './readQueries';
 import type {
@@ -21,32 +20,28 @@ import type {
   AddNoteArgs,
   AddTaskRepoArgs,
   ArchiveTaskArgs,
+  AskArgs,
+  AskResult,
   BeginMergeArgs,
   Board,
   BranchArgs,
   CaptureTaskArgs,
   CloseSessionArgs,
   CreateTaskArgs,
-  DeleteStepArgs,
   DismissFoundLinkArgs,
   EditLinkArgs,
-  FinishReviewArgs,
   FocusSessionArgs,
+  ForwardReviewArgs,
   ForwardReviewResult,
   HostLinkArgs,
-  ImportWorkflowArgs,
+  ImportPlaybookArgs,
   Jira,
-  LaunchStepArgs,
   MarkSessionSeenArgs,
-  NewStepArgs,
-  NewWorkflowArgs,
-  NextPassArgs,
+  NewPlaybookArgs,
   OntoArgs,
   PanelForward,
   PanelForwardResult,
-  RebaseArgs,
   RebasePreview,
-  RebaseStart,
   RecordMergeArgs,
   RefreshArgs,
   RemoveArtifactArgs,
@@ -54,29 +49,16 @@ import type {
   RepoBranches,
   RepoBranchesArgs,
   RestartSessionArgs,
-  ReviewAgentLaunch,
   ReviewForwardText,
-  RunArgs,
-  SaveStatusesArgs,
-  SaveStatusesResult,
-  SaveStepArgs,
-  SaveStepYamlArgs,
-  SaveWorkflowArgs,
-  SaveWorkflowYamlArgs,
+  SavePlaybookArgs,
   SendArgs,
-  SendReviewArgs,
   SessionsResult,
   SetBranchBaseArgs,
   SetPlanArgs,
   SetTaskBranchArgs,
-  SetTaskStepArgs,
-  SetTaskWorkflowArgs,
   ShelveTaskArgs,
   StartAdHocArgs,
   StartBranchArgs,
-  StartRunArgs,
-  StepArgs,
-  StepDoneArgs,
   TakeOverArgs,
   Task,
   TaskArgs,
@@ -84,8 +66,6 @@ import type {
   UpdateHandoverArgs,
   UpdateTaskArgs,
   UpdateTaskRepoArgs,
-  ValidateStepYamlArgs,
-  ValidateWorkflowYamlArgs,
 } from './wire';
 
 export {
@@ -101,9 +81,9 @@ export {
 // optimistic write.
 
 export const workflowYamlKey = ['adetask', 'workflowYaml'] as const;
+export const playbookTextKey = ['adetask', 'playbookText'] as const;
 export const stepYamlKey = ['adetask', 'stepYaml'] as const;
 const candidatesKey = (codeRepoId: string) => ['adetask', 'candidates', codeRepoId] as const;
-export const reviewStepPrefix = ['adetask', 'reviewStep'] as const;
 export const handoversPrefix = ['adetask', 'handovers'] as const;
 export const proofsPrefix = ['adetask', 'proofs'] as const;
 export const dbAuditPrefix = ['adetask', 'dbAudit'] as const;
@@ -248,8 +228,8 @@ function withTaskPatch(board: Board, args: UpdateTaskArgs): Board {
       est: p.est ?? t.est,
       color: p.color ?? t.color,
       kind: p.kind ?? t.kind,
-      statusId: p.statusId ?? t.statusId,
-      statusBy: p.statusId ? 'user' : t.statusBy,
+      status: p.status ?? t.status,
+      waitingOn: p.waitingOn ?? t.waitingOn,
     };
   });
   return { ...board, tasks };
@@ -260,47 +240,6 @@ export function useUpdateTask() {
     mutationFn: (args: UpdateTaskArgs) => control.adeTaskUpdateTask(args),
     ...optimisticUpdate<Board, UpdateTaskArgs>(queryClient, boardKey, withTaskPatch),
   });
-}
-
-/** The saved set replaces `board.statuses`; the board push brings the reassigned tasks. */
-function withSavedStatuses(board: Board, args: SaveStatusesArgs): Board {
-  return {
-    ...board,
-    statuses: args.statuses.map((s) => ({
-      ...s,
-      id: s.id || board.statuses.find((o) => o.name === s.name)?.id || s.name,
-    })),
-    statusDefaults: args.defaults,
-  };
-}
-
-export function useSaveStatuses() {
-  const optimistic = optimisticUpdate<Board, SaveStatusesArgs>(
-    queryClient,
-    boardKey,
-    withSavedStatuses,
-  );
-  return useMutation({
-    mutationFn: (args: SaveStatusesArgs) => control.adeTaskSaveStatuses(args),
-    ...optimistic,
-    // The result carries the real ids of new statuses; the board push may land after this resolves.
-    onSuccess: (result, args) => {
-      queryClient.setQueryData<Board>(boardKey, (b) => (b ? withSavedIds(b, args, result) : b));
-    },
-  });
-}
-
-/** Swaps each new status's placeholder id for the backend's; positions line up only while the
- * cache holds the optimistic set. */
-function withSavedIds(board: Board, args: SaveStatusesArgs, result: SaveStatusesResult): Board {
-  const n = args.statuses.length;
-  if (board.statuses.length !== n || result.statuses.length !== n) return board;
-  return {
-    ...board,
-    statuses: board.statuses.map((s, i) =>
-      args.statuses[i]?.id === '' ? { ...s, id: result.statuses[i]?.id ?? s.id } : s,
-    ),
-  };
 }
 
 /** Applies a plan write as the backend does: `order` replaces, a `null` day sends the task to
@@ -334,158 +273,33 @@ export function useCaptureTask() {
   return useMutation({ mutationFn: (args: CaptureTaskArgs) => control.adeTaskCaptureTask(args) });
 }
 
-/** The stored sandbox of a run, for the badge popover and profile dialog. */
-export function useRunSandbox(runId: MaybeRefOrGetter<string>, enabled: MaybeRefOrGetter<boolean>) {
-  return useQuery(() => ({
-    queryKey: [...runSandboxKey, toValue(runId)] as const,
-    queryFn: () => control.adeTaskRunSandbox({ runId: toValue(runId) }),
-    enabled: toValue(enabled) && toValue(runId) !== '',
-  }));
-}
-
-/** The sandbox a manual step session started with. */
-export function useSessionSandbox(
-  sessionId: MaybeRefOrGetter<string>,
-  enabled: MaybeRefOrGetter<boolean>,
-) {
-  return useQuery(() => ({
-    queryKey: [...runSandboxKey, 'session', toValue(sessionId)] as const,
-    queryFn: () => control.adeTaskSessionSandbox({ sessionId: toValue(sessionId) }),
-    enabled: toValue(enabled) && toValue(sessionId) !== '',
-  }));
-}
-
-export function useWorkflowYaml(fileName: MaybeRefOrGetter<string>) {
-  return useQuery(() => ({
-    queryKey: [...workflowYamlKey, toValue(fileName)] as const,
-    queryFn: () => control.adeTaskWorkflowYaml({ fileName: toValue(fileName) }),
-    enabled: toValue(fileName) !== '',
-  }));
-}
-
-export function useValidateWorkflowYaml() {
-  return useMutation({
-    mutationFn: (args: ValidateWorkflowYamlArgs) => control.adeTaskValidateWorkflowYaml(args),
-  });
-}
-
 /** Saves run one at a time, in call order: overlapping saves could land older text last and push
  * it back into the editor. */
 const workflowSaveScope = { id: 'ade-workflow-save' } as const;
 
-const stepSaveScope = { id: 'ade-step-save' } as const;
-
-export function useSaveWorkflow() {
-  return useMutation({
-    mutationFn: (args: SaveWorkflowArgs) => control.adeTaskSaveWorkflow(args),
-    scope: workflowSaveScope,
-  });
-}
-
-export function useSaveWorkflowYaml() {
-  return useMutation({
-    mutationFn: (args: SaveWorkflowYamlArgs) => control.adeTaskSaveWorkflowYaml(args),
-    scope: workflowSaveScope,
-  });
-}
-
-export function useStepYaml(fileName: MaybeRefOrGetter<string>) {
+export function usePlaybookText(fileName: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
-    queryKey: [...stepYamlKey, toValue(fileName)] as const,
-    queryFn: () => control.adeTaskStepYaml({ fileName: toValue(fileName) }),
+    queryKey: [...playbookTextKey, toValue(fileName)] as const,
+    queryFn: () => control.adeTaskPlaybookText({ fileName: toValue(fileName) }),
     enabled: toValue(fileName) !== '',
   }));
 }
 
-export function useValidateStepYaml() {
+export function useSavePlaybook() {
   return useMutation({
-    mutationFn: (args: ValidateStepYamlArgs) => control.adeTaskValidateStepYaml(args),
+    mutationFn: (args: SavePlaybookArgs) => control.adeTaskSavePlaybook(args),
+    scope: workflowSaveScope,
   });
 }
 
-export function useSaveStep() {
+export function useImportPlaybook() {
   return useMutation({
-    mutationFn: (args: SaveStepArgs) => control.adeTaskSaveStep(args),
-    scope: stepSaveScope,
+    mutationFn: (args: ImportPlaybookArgs) => control.adeTaskImportPlaybook(args),
   });
 }
 
-export function useSaveStepYaml() {
-  return useMutation({
-    mutationFn: (args: SaveStepYamlArgs) => control.adeTaskSaveStepYaml(args),
-    scope: stepSaveScope,
-  });
-}
-
-/** Creates a library step, or saves `from` (an inline step) to the library. */
-export function useNewStep() {
-  return useMutation({ mutationFn: (args: NewStepArgs) => control.adeTaskNewStep(args) });
-}
-
-export function useDeleteStep() {
-  return useMutation({ mutationFn: (args: DeleteStepArgs) => control.adeTaskDeleteStep(args) });
-}
-
-export function useImportWorkflow() {
-  return useMutation({
-    mutationFn: (args: ImportWorkflowArgs) => control.adeTaskImportWorkflow(args),
-  });
-}
-
-export function useNewWorkflow() {
-  return useMutation({ mutationFn: (args: NewWorkflowArgs) => control.adeTaskNewWorkflow(args) });
-}
-
-export function useSetTaskWorkflow() {
-  return useMutation({
-    mutationFn: (args: SetTaskWorkflowArgs) => control.adeTaskSetTaskWorkflow(args),
-  });
-}
-
-export function useStartRun() {
-  return useMutation({ mutationFn: (args: StartRunArgs) => control.adeTaskStartRun(args) });
-}
-
-export function useApprove() {
-  return useMutation({ mutationFn: (args: StepArgs) => control.adeTaskApprove(args) });
-}
-
-export function useRetryRun() {
-  return useMutation({ mutationFn: (args: RunArgs) => control.adeTaskRetryRun(args) });
-}
-
-export function useResumeRun() {
-  return useMutation({ mutationFn: (args: RunArgs) => control.adeTaskResumeRun(args) });
-}
-
-export function useStepDone() {
-  return useMutation({ mutationFn: (args: StepDoneArgs) => control.adeTaskStepDone(args) });
-}
-
-/** Applies a step move to a board snapshot; the backend's push reconciles run-derived fields. */
-function withStep(board: Board, args: SetTaskStepArgs): Board {
-  const tasks = board.tasks.map(
-    (t): Task => (t.id === args.taskId ? { ...t, entryStepId: args.stepId } : t),
-  );
-  return { ...board, tasks };
-}
-
-export function useSetTaskStep() {
-  return useMutation({
-    mutationFn: (args: SetTaskStepArgs) => control.adeTaskSetTaskStep(args),
-    ...optimisticUpdate<Board, SetTaskStepArgs>(queryClient, boardKey, withStep),
-  });
-}
-
-export function useNextPass() {
-  return useMutation({
-    mutationFn: (args: NextPassArgs) => control.adeTaskNextPass(args),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: boardKey }),
-        queryClient.invalidateQueries({ queryKey: handoversPrefix }),
-      ]),
-  });
+export function useNewPlaybook() {
+  return useMutation({ mutationFn: (args: NewPlaybookArgs) => control.adeTaskNewPlaybook(args) });
 }
 
 export function useRetrySetup() {
@@ -525,10 +339,6 @@ export function useCloseSession() {
   });
 }
 
-export function useLaunchStep() {
-  return useMutation({ mutationFn: (args: LaunchStepArgs) => control.adeTaskLaunchStep(args) });
-}
-
 export function useStartBranch() {
   return useMutation({ mutationFn: (args: StartBranchArgs) => control.adeTaskStartBranch(args) });
 }
@@ -539,10 +349,6 @@ export function useStartAdHoc() {
 
 export function useSend() {
   return useMutation({ mutationFn: (args: SendArgs) => control.adeTaskSend(args) });
-}
-
-export function useStopRun() {
-  return useMutation({ mutationFn: (args: RunArgs) => control.adeTaskStopRun(args) });
 }
 
 export function useRecordMerge() {
@@ -598,14 +404,6 @@ export function useMarkSessionSeen() {
 
 export function useFocusSession() {
   return useMutation({ mutationFn: (args: FocusSessionArgs) => control.adeTaskFocusSession(args) });
-}
-
-/** The task's review agent and where it runs; a sessions push refetches it. */
-export function useReviewAgent(taskId: MaybeRefOrGetter<string>) {
-  return useQuery({
-    queryKey: ['adetask', 'reviewAgent', taskId] as const,
-    queryFn: () => control.adeTaskReviewAgent({ taskId: toValue(taskId) }),
-  });
 }
 
 /** The task's handover history, newest first; a board push refetches it. */
@@ -704,33 +502,9 @@ export function useUpdateHandover() {
   });
 }
 
-export function useDismissHandover() {
-  return useMutation({ mutationFn: (args: TaskArgs) => control.adeTaskDismissHandover(args) });
-}
-
-/** A branch's review step, keyed by its task so a push names only its own; review, board and runs
- * pushes refetch it. */
-export function useReviewStep(
-  taskId: MaybeRefOrGetter<string>,
-  branchId: MaybeRefOrGetter<string>,
-) {
-  return useQuery({
-    queryKey: [...reviewStepPrefix, taskId, branchId] as const,
-    queryFn: () => control.adeTaskReviewStep({ branchId: toValue(branchId) }),
-  });
-}
-
-export function useSendReview() {
-  return useMutation({ mutationFn: (args: SendReviewArgs) => control.adeTaskSendReview(args) });
-}
-
-export function useFinishReview() {
-  return useMutation({ mutationFn: (args: FinishReviewArgs) => control.adeTaskFinishReview(args) });
-}
-
 export function useForwardReviewComments() {
   return useMutation({
-    mutationFn: (args: BranchArgs): Promise<ForwardReviewResult> =>
+    mutationFn: (args: ForwardReviewArgs): Promise<ForwardReviewResult> =>
       control.adeTaskForwardReviewComments(args),
   });
 }
@@ -766,13 +540,6 @@ export function useReviewForwardText() {
   });
 }
 
-export function useLaunchReviewAgent() {
-  return useMutation({
-    mutationFn: (args: TaskArgs): Promise<ReviewAgentLaunch> =>
-      control.adeTaskLaunchReviewAgent(args),
-  });
-}
-
 /** Bases the picker offers for a repo; read on open (git moves between opens), never pushed. */
 export function useRepoBranches(args: MaybeRefOrGetter<RepoBranchesArgs | null>) {
   return useQuery(() => {
@@ -799,9 +566,9 @@ export function useRebasePreview(args: MaybeRefOrGetter<OntoArgs | null>) {
   });
 }
 
-export function useRebase() {
+export function useAskOrchestrator() {
   return useMutation({
-    mutationFn: (args: RebaseArgs): Promise<RebaseStart> => control.adeTaskRebase(args),
+    mutationFn: (args: AskArgs): Promise<AskResult> => control.adeTaskAskOrchestrator(args),
   });
 }
 

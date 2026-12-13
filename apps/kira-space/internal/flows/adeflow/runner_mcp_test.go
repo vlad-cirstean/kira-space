@@ -57,9 +57,8 @@ func TestAgentMCPSurvivesRestart(t *testing.T) {
 	releaseHolds(t, flag, "agent")
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")))
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
-	task := createTask(t, app, "Fix login", "flow", rec.ID)
+	task := createTask(t, app, "Fix login", rec.ID)
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchOf(t, board(t, app), task.ID, rec.ID).ID, Name: "feat/api-mcp"})
 	if err != nil {
 		t.Fatal(err)

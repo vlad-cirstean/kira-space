@@ -676,11 +676,6 @@ func emitGitFlag(b *builder, fb *fieldBuilder, r Renderer, g *GitCmd, key string
 		name, val, _ := strings.Cut(e, "=")
 		emitGitOne(b, name, val, textParts(val, KindValue))
 		fb.gitFlag(r, key, canon, val, true)
-	case known && rec.Next && i+1 < len(argv):
-		emitGitOne(b, e, "", nil)
-		b.elem(argv[i+1], textParts(argv[i+1], KindValue), elemValue)
-		fb.gitFlag(r, key, canon, argv[i+1], true)
-		return i + 1
 	default:
 		emitGitOne(b, e, "", nil)
 		fb.gitFlag(r, key, canon, "", false)

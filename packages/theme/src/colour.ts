@@ -1,7 +1,7 @@
 import type { OfferedColor } from '@shared/domain/color';
 import { t } from './i18n/index.ts';
 
-// The one colour module: identity (`--kira-hue-*`) and status (`--kira-task-status-*`) palettes;
+// The one colour module: identity (`--kira-hue-*`) palette;
 // class maps stay literal for Tailwind's scan. Mirrors /internal/palette/palette.go.
 
 /** Task slot order: start slot and tie-break only; Go picks the slot farthest from live bands. */
@@ -131,69 +131,6 @@ export function inkTextClass(color: string | null | undefined): string {
   return hue ? HUE_TEXT[hue] : 'text-muted-foreground';
 }
 
-export const STATUS_COLORS = [
-  'grey',
-  'red',
-  'orange',
-  'amber',
-  'green',
-  'cyan',
-  'blue',
-  'purple',
-  'pink',
-] as const;
-export type StatusColour = (typeof STATUS_COLORS)[number];
-
-// Chip: fixed 84px, 16% tint of the ink with the ink as text, so rows of chips align.
-const CHIP = 'w-21 justify-center overflow-hidden font-medium';
-export const STATUS_CHIP_CLASS: Record<StatusColour, string> = {
-  grey: `${CHIP} bg-task-status-grey/16 text-task-status-grey`,
-  red: `${CHIP} bg-task-status-red/16 text-task-status-red`,
-  orange: `${CHIP} bg-task-status-orange/16 text-task-status-orange`,
-  amber: `${CHIP} bg-task-status-amber/16 text-task-status-amber`,
-  green: `${CHIP} bg-task-status-green/16 text-task-status-green`,
-  cyan: `${CHIP} bg-task-status-cyan/16 text-task-status-cyan`,
-  blue: `${CHIP} bg-task-status-blue/16 text-task-status-blue`,
-  purple: `${CHIP} bg-task-status-purple/16 text-task-status-purple`,
-  pink: `${CHIP} bg-task-status-pink/16 text-task-status-pink`,
-};
-
-export const STATUS_TEXT_CLASS: Record<StatusColour, string> = {
-  grey: 'text-task-status-grey',
-  red: 'text-task-status-red',
-  orange: 'text-task-status-orange',
-  amber: 'text-task-status-amber',
-  green: 'text-task-status-green',
-  cyan: 'text-task-status-cyan',
-  blue: 'text-task-status-blue',
-  purple: 'text-task-status-purple',
-  pink: 'text-task-status-pink',
-};
-
-export const STATUS_DOT_CLASS: Record<StatusColour, string> = {
-  grey: 'bg-task-status-grey',
-  red: 'bg-task-status-red',
-  orange: 'bg-task-status-orange',
-  amber: 'bg-task-status-amber',
-  green: 'bg-task-status-green',
-  cyan: 'bg-task-status-cyan',
-  blue: 'bg-task-status-blue',
-  purple: 'bg-task-status-purple',
-  pink: 'bg-task-status-pink',
-};
-
-export const STATUS_SWATCH_CLASS: Record<StatusColour, string> = {
-  grey: 'bg-task-status-grey data-[state=checked]:bg-task-status-grey',
-  red: 'bg-task-status-red data-[state=checked]:bg-task-status-red',
-  orange: 'bg-task-status-orange data-[state=checked]:bg-task-status-orange',
-  amber: 'bg-task-status-amber data-[state=checked]:bg-task-status-amber',
-  green: 'bg-task-status-green data-[state=checked]:bg-task-status-green',
-  cyan: 'bg-task-status-cyan data-[state=checked]:bg-task-status-cyan',
-  blue: 'bg-task-status-blue data-[state=checked]:bg-task-status-blue',
-  purple: 'bg-task-status-purple data-[state=checked]:bg-task-status-purple',
-  pink: 'bg-task-status-pink data-[state=checked]:bg-task-status-pink',
-};
-
-export function colourLabel(color: OfferedColor | StatusColour): string {
+export function colourLabel(color: OfferedColor): string {
   return color === 'none' ? t('common.field.noColour.label') : t(`common.colour.${color}.label`);
 }

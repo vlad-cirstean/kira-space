@@ -13,7 +13,7 @@ sidebar:
 
 import DocShot from '../../../../components/DocShot.astro';
 
-The phone view shows the agents board on a phone, in four tabs: Need You, Later, Plan and Activity. It is off by default.
+The phone view shows the agents board on a phone, in three tabs: Later, Plan and Activity. It is off by default.
 
 <DocShot id="phone-plan" />
 
@@ -39,7 +39,7 @@ Device tokens expire after 30 days. Pair again after that. **Revoke** removes a 
 
 ## What a phone can do
 
-<DocShot id="phone-needs" />
+<DocShot id="phone-approvals" />
 
 Each paired phone has two switches in the device list:
 
@@ -65,6 +65,6 @@ Tap a link in a terminal to open it on the phone.
 The phone shows the same status as the desktop, read-only, and updates by itself:
 
 - **Activity tab**: running agents and their last activity. Script runs show state and failure reason. The computer section shows connection, last fetch per repository and Docker.
-- **Plan tab**: tasks in the desktop Plan's order, grouped by day with the desktop's day labels, off days and hours. Each row shows status, step, sessions, the latest script run and the Jira key. A phone does not plan days; do that on the computer.
-- **Task screen**: tap a task, on Plan, Later or Need You, to see its steps, run reasons and logs, the handover, notes, sessions and branches. Each branch shows state, ahead and behind counts, and pull request state with checks.
+- **Plan tab**: agent requests to approve or deny sit on top, counted on the tab. Below, tasks in the desktop Plan's order, grouped by day with the desktop's day labels, off days and hours. Each row shows status, step, sessions, the latest script run and the Jira key. A phone does not plan days; do that on the computer.
+- **Task screen**: tap a task, on Plan or Later, to see its steps, run reasons and logs, the handover, notes, sessions and branches. Each branch shows state, ahead and behind counts, and pull request state with checks.
 - There is no Refresh button. When the connection drops, the header shows when the phone last heard from the computer. It reconnects when you return to the page or the network is back.

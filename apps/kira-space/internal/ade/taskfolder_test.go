@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
@@ -28,7 +29,7 @@ func TestWithTaskFolder(t *testing.T) {
 	if st, err := os.Stat(filepath.Join(dir, "handovers")); err != nil || !st.IsDir() {
 		t.Fatalf("handovers folder not created: %v", err)
 	}
-	want := []string{"Bash"}
+	want := append([]string{"Bash"}, harness.GitBookkeepingDenies()...)
 	for _, f := range []string{"README.md", "task.yaml", "state.yaml"} {
 		want = append(want, "Edit(/"+dir+"/"+f+")", "Write(/"+dir+"/"+f+")")
 	}
@@ -41,11 +42,26 @@ func TestWithTaskFolder(t *testing.T) {
 		}
 	}
 	pa := PrepareArgs{AddDirs: []string{dir}}
-	if err := b.withTaskFolderArgs(&pa, "t1"); err != nil || len(pa.AddDirs) != 1 || len(pa.DisallowedTools) != 6 {
+	if err := b.withTaskFolderArgs(&pa, "t1"); err != nil || len(pa.AddDirs) != 1 || len(pa.DisallowedTools) != 6+len(harness.GitBookkeepingDenies()) {
 		t.Fatalf("args %+v %v", pa, err)
 	}
 	none := &TaskBoard{}
 	if s, err := none.withTaskFolder(harness.HeadlessSpec{}, "t1"); err != nil || len(s.AddDirs) != 0 {
 		t.Fatalf("no root granted %v %v", s.AddDirs, err)
+	}
+}
+
+// Restarts count inside the window only; older ones age out.
+func TestRestartWindow(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0)
+	b := &TaskBoard{deps: TaskBoardDeps{Now: func() time.Time { return now }}}
+	for i := 1; i <= 3; i++ {
+		if n := b.bumpRestarts("t"); n != i {
+			t.Fatalf("restart %d counted %d", i, n)
+		}
+	}
+	now = now.Add(restartWindow + time.Second)
+	if n := b.bumpRestarts("t"); n != 1 {
+		t.Fatalf("restart after the window counted %d, want 1", n)
 	}
 }

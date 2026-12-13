@@ -25,10 +25,8 @@ function afterPhoneApprove() {
   return adeBoard((board) => {
     const [orch, child] = fx.tasks as [Json, Json];
     orch.id = ORCH;
-    for (const r of orch.runs) Object.assign(r, { id: 'run_orch', taskId: ORCH, stepId: 'plan' });
     child.id = CHILD;
     child.parentId = ORCH;
-    child.handoverIn = { ...child.handoverIn, taskId: CHILD, fromTaskId: ORCH };
     for (const task of [orch, child]) {
       task.createdAt = FIXED_NOW - 864e5;
       task.branchIds = [];

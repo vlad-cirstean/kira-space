@@ -3,10 +3,9 @@ import { expect, type Locator, type Page } from '@playwright/test';
 // Proves chrome text is catalog-sourced: the pseudo-locale wraps messages as `⟦…⟧`, so a letter
 // outside one bypassed `t()`. Test builds only.
 
-/** Data subtrees, not chrome: code, grid cells, editors, terminals, variable chips, and the flow
- * engine's `[id^="vue-flow__"]` hint text. */
+/** Data subtrees, not chrome: code, grid cells, editors, terminals, variable chips. */
 const SKIP_SUBTREE =
-  'pre, code, .font-data, [data-var], .monaco-editor, .ProseMirror, .xterm, .slick-cell, [data-testid$="-shortcut"], [id^="vue-flow__"]';
+  'pre, code, .font-data, [data-var], .monaco-editor, .ProseMirror, .xterm, .slick-cell, [data-testid$="-shortcut"]';
 const SKIP_TAGS = 'script, style, noscript, template';
 const TEXT_ATTRIBUTES = ['aria-label', 'title', 'placeholder'] as const;
 

@@ -387,7 +387,7 @@ func TestDeleteRemoteBranchCredentialCancel(t *testing.T) {
 	bare := app.NewBare("remote")
 	bare.PushFrom(seed)
 	bare.Git("config", "http.receivepack", "true")
-	url, _ := smartHTTP(t, app.Work, "ana", "s3cret")
+	url, _ := flowharness.SmartHTTP(t, app.Work, "ana", "s3cret")
 	local := bare.Clone(filepath.Join(app.Work, "local"))
 	local.Git("remote", "set-url", "origin", strings.Replace(url, "http://", "http://ana@", 1)+"/remote.git")
 	local.Git("branch", "tmp-local")

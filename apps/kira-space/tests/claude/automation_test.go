@@ -9,6 +9,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/scriptruns"
 	"github.com/kirathecat/kira-studio/internal/scripts"
@@ -20,7 +21,7 @@ func smartRun(t *testing.T, app *realApp, prompt string, tools []string, mcp ...
 	t.Helper()
 	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
 		Name: "real", Kind: scripts.KindSmart, Command: prompt, Color: "blue",
-		Smart: &scripts.Smart{Model: "haiku", MaxBudgetUSD: 0.05, Timeout: "3m", Tools: tools, MCP: mcp},
+		Smart: &scripts.Smart{Model: claudeModel, MaxBudgetUSD: 0.25, Timeout: "3m", Tools: tools, MCP: mcp},
 	}})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
@@ -49,7 +50,7 @@ func TestSmartScriptSurvivesUpdate(t *testing.T) {
 	rec, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
 		Name: "real", Kind: scripts.KindSmart, Color: "blue",
 		Command: "With the Bash tool run exactly `sleep 20`, then call finish_step with status done and a one-line summary.",
-		Smart:   &scripts.Smart{Model: "haiku", MaxBudgetUSD: 0.05, Timeout: "3m", Tools: []string{"Bash"}, BashPatterns: []string{"sleep:*"}},
+		Smart:   &scripts.Smart{Model: claudeModel, MaxBudgetUSD: 0.25, Timeout: "3m", Tools: []string{"Bash"}, BashPatterns: []string{"sleep:*"}},
 	}})
 	if err != nil {
 		t.Fatalf("Create: %v", err)
@@ -111,25 +112,16 @@ func TestSmartScriptRun(t *testing.T) {
 
 	t.Run("in task worktree", func(t *testing.T) {
 		f := newAdeFixture(t, nil)
-		f.saveWorkflow(t, "flow", agentStepYAML)
-		task := f.createTask(t, "flow")
-		if r := f.startRun(t, task, "feat/api-auto"); r.State != "done" {
-			t.Fatalf("step run = %s, want done", r.State)
-		}
-		b, err := f.W.AdeTask.Board(ctx)
+		task := f.createTask(t, "Real smart script")
+		br, err := f.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: f.branchRow(t, task.ID).ID, Name: "feat/api-auto"})
 		if err != nil {
-			t.Fatal(err)
+			t.Fatalf("SetTaskBranch: %v", err)
 		}
-		var branchID string
-		for _, br := range b.Branches {
-			if br.TaskID == task.ID && br.CodeRepoID == f.repoID {
-				branchID = br.ID
-			}
-		}
+		branchID := br.ID
 		rec, err := f.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
 			Name: "real", Kind: scripts.KindSmart, Color: "blue", UseAdeDir: true,
-			Command: "Call the state tool with action operation.cancel and args opId none-such (an error is fine), then call finish_step with status done and a one-line summary.",
-			Smart:   &scripts.Smart{Model: "haiku", MaxBudgetUSD: 0.05, Timeout: "3m", Tools: []string{"Read"}},
+			Command: "Call the state tool with action operation.cancel and args opId none-such (an error is fine), then reply with a one-line summary.",
+			Smart:   &scripts.Smart{Model: claudeModel, MaxBudgetUSD: 0.25, Timeout: "3m", Tools: []string{"Read"}},
 		}})
 		if err != nil {
 			t.Fatalf("Create: %v", err)

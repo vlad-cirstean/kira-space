@@ -2,13 +2,10 @@ package bridge
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"regexp"
-	"strconv"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appcore"
@@ -67,11 +64,6 @@ func AdeTaskBoardChanged(ev *Events, payload adewire.BoardChangedEvent) {
 // AdeTaskUpdatesChanged is TaskBoard.OnUpdates' target: every window re-fetches TrackedUpdates.
 func AdeTaskUpdatesChanged(ev *Events) { ev.Broadcast(adewire.ChannelUpdates) }
 
-// AdeTaskRunsChanged is TaskBoard.OnRuns' target: the changed runs ride the event.
-func AdeTaskRunsChanged(ev *Events, payload adewire.RunsChangedEvent) {
-	ev.emit.Emit(adewire.ChannelRuns, payload)
-}
-
 // AdeTaskLogAppended is TaskBoard.OnLog's target: one stored batch of log chunks.
 func AdeTaskLogAppended(ev *Events, payload adewire.LogEvent) {
 	ev.emit.Emit(adewire.ChannelLog, payload)
@@ -81,9 +73,6 @@ func AdeTaskLogAppended(ev *Events, payload adewire.LogEvent) {
 func AdeTaskReviewChanged(ev *Events, payload adewire.ReviewEvent) {
 	ev.emit.Emit(adewire.ChannelReview, payload)
 }
-
-// adeReviewNoteMax bounds the note of FinishReview, in runes.
-const adeReviewNoteMax = 2000
 
 // AdeTaskSessionsChanged is TaskBoard.OnSessions' target: payload-free.
 func AdeTaskSessionsChanged(ev *Events) { ev.Broadcast(adewire.ChannelSessions) }
@@ -109,7 +98,6 @@ var adeTaskCatalog = []struct {
 	{ade.ErrWorkingChanged, ipcerr.CodeConflict, "backend.space.ade.workingChanged.body"},
 	{ade.ErrWorkflowChanged, ipcerr.CodeConflict, "backend.space.ade.workflowChanged.body"},
 	{ade.ErrSetupPending, ipcerr.CodePreparing, "backend.space.ade.setupPending.body"},
-	{ade.ErrTaskNoRepo, ipcerr.CodeTaskNoRepo, "backend.space.ade.taskNoRepo.body"},
 	{repos.ErrBranchOnTask, ipcerr.CodeConflict, "backend.space.ade.branchOnTask.body"},
 	{repos.ErrDraftInRepo, ipcerr.CodeConflict, "backend.space.ade.draftInRepo.body"},
 	{ade.ErrSessionRunning, ipcerr.CodeConflict, "backend.space.ade.sessionRunning.body"},
@@ -117,9 +105,8 @@ var adeTaskCatalog = []struct {
 	{ade.ErrResumeCwdNotDir, ipcerr.CodeConflict, "backend.space.ade.resumeCwdNotDir.body"},
 	{repos.ErrTaskNotFound, ipcerr.CodeNotFound, "backend.space.ade.taskNotFound.body"},
 	{repos.ErrBranchMissing, ipcerr.CodeNotFound, "backend.space.ade.branchMissing.body"},
-	{repos.ErrRunNotFound, ipcerr.CodeNotFound, "backend.space.ade.runNotFound.body"},
 	{ade.ErrSessionNotFound, ipcerr.CodeNotFound, "backend.space.ade.sessionNotFound.body"},
-	{repos.ErrOrchestratorKind, ipcerr.CodeBadRequest, "backend.space.ade.orchestratorKind.body"},
+	{repos.ErrChildParent, ipcerr.CodeBadRequest, "backend.space.ade.childParent.body"},
 	{ade.ErrHandoverChanged, ipcerr.CodeConflict, "backend.space.ade.handoverChanged.body"},
 	{ade.ErrHandoverReadOnly, ipcerr.CodeBadRequest, "backend.space.ade.handoverReadOnly.body"},
 	{ade.ErrNoMainWorktree, ipcerr.CodeNotFound, "backend.space.ade.files.noMainWorktree.body"},
@@ -135,20 +122,12 @@ func adeTaskError(err error) error {
 	if err == nil {
 		return nil
 	}
-	var loses *ade.SwitchLosesWorkError
-	if errors.As(err, &loses) {
-		e := ipcerr.T(ipcerr.CodeConflict, "backend.space.ade.workflowSwitchLoses.body",
-			map[string]string{"runs": strconv.Itoa(loses.Runs), "logs": strconv.Itoa(loses.Logs)})
-		// The counts asked about travel back with the confirmation.
-		e.Details = json.RawMessage(`{"runs":` + strconv.Itoa(loses.Runs) + `,"logs":` + strconv.Itoa(loses.Logs) + `}`)
-		return e
-	}
 	for _, c := range adeTaskCatalog {
 		if errors.Is(err, c.err) {
 			return ipcerr.T(c.code, c.key, nil)
 		}
 	}
-	if errors.Is(err, repos.ErrTaskUnnamed) || errors.Is(err, repos.ErrStatusSet) || errors.Is(err, repos.ErrStatusUnknown) {
+	if errors.Is(err, repos.ErrTaskUnnamed) {
 		return ipcerr.BadRequest(err.Error())
 	}
 	if errors.Is(err, ade.ErrInvalidInput) {
@@ -166,16 +145,6 @@ func adeTaskError(err error) error {
 const adeTaskMaxItemKeys = 64
 
 var adeTrackedItemKeyRe = regexp.MustCompile(`^(cr:[A-Za-z0-9_-]{1,64}|branch:[A-Za-z0-9_-]{1,64})$`)
-
-var adeWorkflowIDRe = regexp.MustCompile(`^[a-z0-9_-]{1,64}$`)
-
-// validateAdeFromStep checks the optional stale-guard step id.
-func validateAdeFromStep(id string) error {
-	if id == "" {
-		return nil
-	}
-	return validateAdeItemID(id, "fromStepId")
-}
 
 func adeTaskInvalid(msg string) error { return ipcerr.Contract("%s", msg) }
 
@@ -201,9 +170,6 @@ func validateAdeTaskRepoIDs(ids []string) error {
 }
 
 func validateCreateTask(a adewire.CreateTaskArgs) error {
-	if a.Kind != "" && a.Kind != "task" && a.Kind != "orchestrator" {
-		return adeTaskInvalid("kind must be task or orchestrator")
-	}
 	if err := validateAdeName(a.Title, "title"); err != nil {
 		return err
 	}
@@ -218,9 +184,6 @@ func validateCreateTask(a adewire.CreateTaskArgs) error {
 	}
 	if err := validateAdeNotes(a.Notes); err != nil {
 		return err
-	}
-	if len(a.WorkflowID) > adeMaxBranchBytes {
-		return adeTaskInvalid("workflowId is too long")
 	}
 	if len(a.Bases) > adeTaskMaxRepoIDs {
 		return adeTaskInvalid("bases is too long")
@@ -298,39 +261,8 @@ func validateUpdateTask(a adewire.UpdateTaskArgs) error {
 	if p.Color != nil && (*p.Color < 0 || *p.Color >= adeTaskMaxColor) {
 		return adeTaskInvalid("color is out of range")
 	}
-	if p.Kind != nil && *p.Kind != "task" && *p.Kind != "parked" && *p.Kind != "orchestrator" {
-		return adeTaskInvalid("kind must be task, parked or orchestrator")
-	}
-	if p.StatusID != nil && !model.ValidAdeStatusID(*p.StatusID) {
-		return adeTaskInvalid("statusId is not a status id")
-	}
-	return nil
-}
-
-func validateSaveStatuses(a adewire.SaveStatusesArgs) error {
-	if len(a.Statuses) < model.AdeStatusMin || len(a.Statuses) > model.AdeStatusMax {
-		return adeTaskInvalid("statuses must hold 1 to 20 entries")
-	}
-	for _, st := range a.Statuses {
-		if err := (model.AdeTaskStatus{ID: st.ID, Name: strings.TrimSpace(st.Name), Color: st.Color}).Validate(); err != nil {
-			return adeTaskInvalid(err.Error())
-		}
-	}
-	for _, id := range []string{a.Defaults.New, a.Defaults.Step, a.Defaults.Review, a.Defaults.Finished} {
-		if id != "" && !model.ValidAdeStatusID(id) {
-			return adeTaskInvalid("defaults must name status ids")
-		}
-	}
-	if a.Defaults.New == "" {
-		return adeTaskInvalid("new tasks need a status")
-	}
-	if len(a.Reassign) > model.AdeStatusMax {
-		return adeTaskInvalid("reassign is too long")
-	}
-	for from, to := range a.Reassign {
-		if !model.ValidAdeStatusID(from) || !model.ValidAdeStatusID(to) {
-			return adeTaskInvalid("reassign must map status ids to status ids")
-		}
+	if p.Kind != nil && *p.Kind != "task" && *p.Kind != "parked" {
+		return adeTaskInvalid("kind must be task or parked")
 	}
 	return nil
 }
@@ -483,16 +415,6 @@ func (s *AdeTaskService) UpdateTask(ctx context.Context, args adewire.UpdateTask
 	return t, adeTaskError(err)
 }
 
-// SaveStatuses rewrites the status set; tasks on a removed status move to its reassign target.
-func (s *AdeTaskService) SaveStatuses(ctx context.Context, args adewire.SaveStatusesArgs) (adewire.SaveStatusesResult, error) {
-	ctx = adeUserCtx(ctx)
-	if err := validateSaveStatuses(args); err != nil {
-		return adewire.SaveStatusesResult{}, err
-	}
-	res, err := s.Engine.SaveStatuses(ctx, args)
-	return res, adeTaskError(err)
-}
-
 func (s *AdeTaskService) AddTaskRepo(ctx context.Context, args adewire.AddTaskRepoArgs) (adewire.Branch, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
@@ -520,15 +442,16 @@ func (s *AdeTaskService) RebasePreview(ctx context.Context, args adewire.OntoArg
 	return p, adeTaskError(err)
 }
 
-func (s *AdeTaskService) Rebase(ctx context.Context, args adewire.RebaseArgs) (adewire.RebaseStart, error) {
+// AskOrchestrator posts a rebase, queue or base-change request to the task's orchestrator.
+func (s *AdeTaskService) AskOrchestrator(ctx context.Context, args adewire.AskArgs) (adewire.AskResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeOnto(adewire.OntoArgs{BranchID: args.BranchID, Onto: args.Onto, QueueWith: args.QueueWith}); err != nil {
-		return adewire.RebaseStart{}, err
+		return adewire.AskResult{}, err
 	}
 	if len(args.Message) > adeMaxMessageBytes {
-		return adewire.RebaseStart{}, adeMessageTooLong()
+		return adewire.AskResult{}, adeMessageTooLong()
 	}
-	r, err := s.Engine.Rebase(ctx, args)
+	r, err := s.Engine.AskOrchestrator(ctx, args)
 	return r, adeTaskError(err)
 }
 
@@ -741,59 +664,42 @@ func validateAdePath(path, field string) error {
 	return nil
 }
 
-func (s *AdeTaskService) WorkflowYaml(ctx context.Context, args adewire.FileNameArgs) (adewire.WorkflowYaml, error) {
+func (s *AdeTaskService) PlaybookText(ctx context.Context, args adewire.FileNameArgs) (adewire.PlaybookText, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeBranchName(args.FileName, "fileName"); err != nil {
-		return adewire.WorkflowYaml{}, err
+		return adewire.PlaybookText{}, err
 	}
-	r, err := s.Engine.WorkflowYaml(ctx, args.FileName)
+	r, err := s.Engine.PlaybookText(ctx, args.FileName)
 	return r, adeTaskError(err)
 }
 
-func (s *AdeTaskService) ValidateWorkflowYaml(ctx context.Context, args adewire.ValidateWorkflowYamlArgs) (adewire.WorkflowValidation, error) {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeYaml(args.Yaml); err != nil {
-		return adewire.WorkflowValidation{}, err
-	}
-	return s.Engine.ValidateWorkflowYaml(ctx, args.Yaml), nil
-}
-
-func (s *AdeTaskService) SaveWorkflow(ctx context.Context, args adewire.SaveWorkflowArgs) (adewire.WorkflowEntry, error) {
+func (s *AdeTaskService) SavePlaybook(ctx context.Context, args adewire.SavePlaybookArgs) (adewire.PlaybookEntry, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeBranchName(args.FileName, "fileName"); err != nil {
-		return adewire.WorkflowEntry{}, err
+		return adewire.PlaybookEntry{}, err
 	}
-	r, err := s.Engine.SaveWorkflow(ctx, args)
+	if err := validateAdeYaml(args.Text); err != nil {
+		return adewire.PlaybookEntry{}, err
+	}
+	r, err := s.Engine.SavePlaybook(ctx, args)
 	return r, adeTaskError(err)
 }
 
-func (s *AdeTaskService) SaveWorkflowYaml(ctx context.Context, args adewire.SaveWorkflowYamlArgs) (adewire.WorkflowEntry, error) {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeBranchName(args.FileName, "fileName"); err != nil {
-		return adewire.WorkflowEntry{}, err
-	}
-	if err := validateAdeYaml(args.Yaml); err != nil {
-		return adewire.WorkflowEntry{}, err
-	}
-	r, err := s.Engine.SaveWorkflowYaml(ctx, args)
-	return r, adeTaskError(err)
-}
-
-func (s *AdeTaskService) ImportWorkflow(ctx context.Context, args adewire.ImportWorkflowArgs) (adewire.WorkflowEntry, error) {
+func (s *AdeTaskService) ImportPlaybook(ctx context.Context, args adewire.ImportPlaybookArgs) (adewire.PlaybookEntry, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdePath(args.Path, "path"); err != nil {
-		return adewire.WorkflowEntry{}, err
+		return adewire.PlaybookEntry{}, err
 	}
-	r, err := s.Engine.ImportWorkflow(ctx, args)
+	r, err := s.Engine.ImportPlaybook(ctx, args)
 	return r, adeTaskError(err)
 }
 
-func (s *AdeTaskService) NewWorkflow(ctx context.Context, args adewire.NewWorkflowArgs) (adewire.WorkflowEntry, error) {
+func (s *AdeTaskService) NewPlaybook(ctx context.Context, args adewire.NewPlaybookArgs) (adewire.PlaybookEntry, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeName(args.Name, "name"); err != nil {
-		return adewire.WorkflowEntry{}, err
+		return adewire.PlaybookEntry{}, err
 	}
-	r, err := s.Engine.NewWorkflow(ctx, args)
+	r, err := s.Engine.NewPlaybook(ctx, args)
 	return r, adeTaskError(err)
 }
 
@@ -861,134 +767,6 @@ func (s *AdeTaskService) EndMerge(ctx context.Context, args adewire.BranchArgs) 
 	return adeTaskError(s.Engine.EndMerge(args.BranchID))
 }
 
-func (s *AdeTaskService) StartRun(ctx context.Context, args adewire.StartRunArgs) (adewire.StartRunResult, error) {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
-		return adewire.StartRunResult{}, err
-	}
-	if len(args.BranchNames) > adeTaskMaxRepoIDs {
-		return adewire.StartRunResult{}, adeTaskInvalid("branchNames is too long")
-	}
-	for id, name := range args.BranchNames {
-		if err := validateAdeItemID(id, "branchNames"); err != nil {
-			return adewire.StartRunResult{}, err
-		}
-		if name == "" {
-			continue
-		}
-		if err := validateAdeBranchName(name, "branchNames"); err != nil {
-			return adewire.StartRunResult{}, err
-		}
-	}
-	if len(args.Message) > adeMaxMessageBytes {
-		return adewire.StartRunResult{}, adeMessageTooLong()
-	}
-	if err := validateAdeFromStep(args.FromStepID); err != nil {
-		return adewire.StartRunResult{}, err
-	}
-	r, err := s.Engine.StartRun(ctx, args)
-	return r, adeTaskError(err)
-}
-
-func (s *AdeTaskService) SetTaskWorkflow(ctx context.Context, args adewire.SetTaskWorkflowArgs) (adewire.Task, error) {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
-		return adewire.Task{}, err
-	}
-	if args.WorkflowID != "" && !adeWorkflowIDRe.MatchString(args.WorkflowID) {
-		return adewire.Task{}, adeTaskInvalid("workflowId must be 1-64 chars of a-z, 0-9, _ or -")
-	}
-	t, err := s.Engine.SetTaskWorkflow(ctx, args)
-	return t, adeTaskError(err)
-}
-
-func (s *AdeTaskService) Approve(ctx context.Context, args adewire.StepArgs) error {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
-		return err
-	}
-	if err := validateAdeItemID(args.StepID, "stepId"); err != nil {
-		return err
-	}
-	return adeTaskError(s.Engine.Approve(ctx, args))
-}
-
-func (s *AdeTaskService) RetryRun(ctx context.Context, args adewire.RunArgs) error {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeItemID(args.RunID, "runId"); err != nil {
-		return err
-	}
-	return adeTaskError(s.Engine.RetryRun(ctx, args.RunID))
-}
-
-func (s *AdeTaskService) ResumeRun(ctx context.Context, args adewire.RunArgs) error {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeItemID(args.RunID, "runId"); err != nil {
-		return err
-	}
-	return adeTaskError(s.Engine.ResumeRun(ctx, args.RunID))
-}
-
-// ReviewStep describes the branch's review step for its review window.
-func (s *AdeTaskService) ReviewStep(ctx context.Context, args adewire.BranchArgs) (adewire.ReviewStepState, error) {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
-		return adewire.ReviewStepState{}, err
-	}
-	st, err := s.Engine.ReviewStep(ctx, args.BranchID)
-	return st, adeTaskError(err)
-}
-
-func (s *AdeTaskService) SendReview(ctx context.Context, args adewire.SendReviewArgs) error {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeItemID(args.RunID, "runId"); err != nil {
-		return err
-	}
-	if args.TargetRunID != "" {
-		if err := validateAdeItemID(args.TargetRunID, "targetRunId"); err != nil {
-			return err
-		}
-	}
-	if args.Route != "" && args.Route != adewire.ReviewSendImplementer && args.Route != adewire.ReviewSendNew {
-		return adeTaskInvalid("route must be implementer or new")
-	}
-	return adeTaskError(s.Engine.SendReview(ctx, args))
-}
-
-func (s *AdeTaskService) FinishReview(ctx context.Context, args adewire.FinishReviewArgs) error {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeItemID(args.RunID, "runId"); err != nil {
-		return err
-	}
-	if err := validateAdeItemID(args.Result, "result"); err != nil {
-		return err
-	}
-	if utf8.RuneCountInString(args.Note) > adeReviewNoteMax {
-		return adeTaskInvalid("note is too long")
-	}
-	return adeTaskError(s.Engine.FinishReview(ctx, args))
-}
-
-func (s *AdeTaskService) StepDone(ctx context.Context, args adewire.StepDoneArgs) (adewire.Task, error) {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
-		return adewire.Task{}, err
-	}
-	if err := validateAdeHandoverNotes(args.Notes); err != nil {
-		return adewire.Task{}, err
-	}
-	t, err := s.Engine.StepDone(ctx, args.TaskID, args.Notes, args.CloseSessions)
-	return t, adeTaskError(err)
-}
-
-// validateAdeHandoverNotes refuses over-limit text; nil keeps the draft.
-func validateAdeHandoverNotes(notes *string) error {
-	if notes != nil && len(*notes) > agentmcp.MaxHandoverBytes {
-		return ipcerr.T(ipcerr.CodeBadRequest, "backend.space.ade.handoverTooLong.body", nil)
-	}
-	return nil
-}
-
 // Handovers lists a task's handover rows, newest first, archived tasks too.
 func (s *AdeTaskService) Handovers(ctx context.Context, args adewire.TaskArgs) (adewire.HandoversResult, error) {
 	ctx = adeUserCtx(ctx)
@@ -997,6 +775,16 @@ func (s *AdeTaskService) Handovers(ctx context.Context, args adewire.TaskArgs) (
 	}
 	rows, err := s.Engine.Handovers(ctx, args.TaskID)
 	return adewire.HandoversResult{Handovers: rows}, adeTaskError(err)
+}
+
+// Timeline returns a task's timeline: the newest events and the step rail derived from them.
+func (s *AdeTaskService) Timeline(ctx context.Context, args adewire.TaskArgs) (adewire.TaskTimeline, error) {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
+		return adewire.TaskTimeline{}, err
+	}
+	v, err := s.Engine.Timeline(ctx, args.TaskID)
+	return v, adeTaskError(err)
 }
 
 // AddNote appends a user note to the task's notes chain.
@@ -1042,15 +830,6 @@ func (s *AdeTaskService) UpdateHandover(ctx context.Context, args adewire.Update
 		return err
 	}
 	return adeTaskError(s.Engine.UpdateHandover(ctx, args.ID, args.Body, args.UpdatedAt))
-}
-
-// DismissHandover hides the "move to next stage" prompt; the draft stays.
-func (s *AdeTaskService) DismissHandover(ctx context.Context, args adewire.TaskArgs) error {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
-		return err
-	}
-	return adeTaskError(s.Engine.DismissHandover(ctx, args.TaskID))
 }
 
 // Artifacts lists a task's detected and stored artifacts, archived tasks too; a failed source shows
@@ -1140,41 +919,6 @@ func (s *AdeTaskService) DismissFoundLink(ctx context.Context, args adewire.Dism
 	return adeTaskError(s.Engine.DismissFoundLink(ctx, args))
 }
 
-func (s *AdeTaskService) SetTaskStep(ctx context.Context, args adewire.SetTaskStepArgs) (adewire.Task, error) {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
-		return adewire.Task{}, err
-	}
-	if err := validateAdeItemID(args.StepID, "stepId"); err != nil {
-		return adewire.Task{}, err
-	}
-	if err := validateAdeFromStep(args.FromStepID); err != nil {
-		return adewire.Task{}, err
-	}
-	if err := validateAdeHandoverNotes(args.Notes); err != nil {
-		return adewire.Task{}, err
-	}
-	t, err := s.Engine.SetTaskStep(ctx, args.TaskID, args.StepID, args.FromStepID, args.Notes, args.CloseSessions)
-	return t, adeTaskError(err)
-}
-
-// NextPass starts an orchestrator's next pass: first step, with the optional message and previous
-// final handover.
-func (s *AdeTaskService) NextPass(ctx context.Context, args adewire.NextPassArgs) (adewire.NextPassResult, error) {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
-		return adewire.NextPassResult{}, err
-	}
-	if err := validateAdeFromStep(args.FromStepID); err != nil {
-		return adewire.NextPassResult{}, err
-	}
-	if err := validateAdeHandoverNotes(args.Notes); err != nil {
-		return adewire.NextPassResult{}, err
-	}
-	res, err := s.Engine.NextPass(ctx, args)
-	return res, adeTaskError(err)
-}
-
 func (s *AdeTaskService) RetrySetup(ctx context.Context, args adewire.BranchArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
@@ -1198,26 +942,6 @@ func (s *AdeTaskService) ReadLog(ctx context.Context, args adewire.ReadLogArgs) 
 	return p, adeTaskError(err)
 }
 
-// RunSandbox returns the sandbox a headless run started with.
-func (s *AdeTaskService) RunSandbox(ctx context.Context, args adewire.RunArgs) (adewire.RunSandboxDetail, error) {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeItemID(args.RunID, "runId"); err != nil {
-		return adewire.RunSandboxDetail{}, err
-	}
-	d, err := s.Engine.RunSandbox(ctx, args.RunID)
-	return d, adeTaskError(err)
-}
-
-// SessionSandbox returns the sandbox a manual step session started with.
-func (s *AdeTaskService) SessionSandbox(ctx context.Context, args adewire.SessionSandboxArgs) (adewire.RunSandboxDetail, error) {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeItemID(args.SessionID, "sessionId"); err != nil {
-		return adewire.RunSandboxDetail{}, err
-	}
-	d, err := s.Engine.SessionSandbox(ctx, args.SessionID)
-	return d, adeTaskError(err)
-}
-
 func (s *AdeTaskService) Sessions(ctx context.Context) (adewire.SessionsResult, error) {
 	ctx = adeUserCtx(ctx)
 	r, err := s.Engine.Sessions(ctx)
@@ -1232,14 +956,6 @@ func (s *AdeTaskService) MarkSessionSeen(ctx context.Context, args adewire.MarkS
 	}
 	changed, err := s.Engine.MarkSessionSeen(ctx, args.SessionID)
 	return changed, adeTaskError(err)
-}
-
-func (s *AdeTaskService) StopRun(ctx context.Context, args adewire.RunArgs) error {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeItemID(args.RunID, "runId"); err != nil {
-		return err
-	}
-	return adeTaskError(s.Engine.StopRun(ctx, args.RunID))
 }
 
 func (s *AdeTaskService) TakeOver(ctx context.Context, args adewire.TakeOverArgs) (adewire.Launch, error) {
@@ -1266,21 +982,6 @@ func (s *AdeTaskService) CloseSession(ctx context.Context, args adewire.CloseSes
 		return err
 	}
 	return adeTaskError(s.Engine.CloseSession(ctx, args))
-}
-
-func (s *AdeTaskService) LaunchStep(ctx context.Context, args adewire.LaunchStepArgs) (adewire.Launch, error) {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
-		return adewire.Launch{}, err
-	}
-	if len(args.Message) > adeMaxMessageBytes {
-		return adewire.Launch{}, adeMessageTooLong()
-	}
-	if err := validateAdeFromStep(args.FromStepID); err != nil {
-		return adewire.Launch{}, err
-	}
-	l, err := s.Engine.LaunchStep(ctx, args)
-	return l, adeTaskError(err)
 }
 
 func (s *AdeTaskService) StartBranch(ctx context.Context, args adewire.StartBranchArgs) (adewire.Launch, error) {
@@ -1492,41 +1193,13 @@ func (s *AdeTaskService) ReviewWorkingDiff(ctx context.Context, args adewire.Rev
 	return d, adeTaskError(err)
 }
 
-// ReviewAgent returns the task's review agent session and, if running, its terminal window.
-func (s *AdeTaskService) ReviewAgent(_ context.Context, args adewire.TaskArgs) (adewire.ReviewAgentState, error) {
-	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
-		return adewire.ReviewAgentState{}, err
-	}
-	sess, err := s.Engine.ReviewAgent(args.TaskID)
-	if err != nil {
-		return adewire.ReviewAgentState{}, adeTaskError(err)
-	}
-	out := adewire.ReviewAgentState{Session: sess}
-	if sess != nil && sess.State == model.AdeSessionStateRunning && sess.TerminalID != "" && s.Registry != nil {
-		if key, ok := s.Registry.WindowOf(sess.TerminalID); ok {
-			out.HostWindowKey = key
-		}
-	}
-	return out, nil
-}
-
-// LaunchReviewAgent starts or resumes the review agent; E_CONFLICT if one runs.
-func (s *AdeTaskService) LaunchReviewAgent(ctx context.Context, args adewire.TaskArgs) (adewire.ReviewAgentLaunch, error) {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
-		return adewire.ReviewAgentLaunch{}, err
-	}
-	l, err := s.Engine.LaunchReviewAgent(ctx, args.TaskID)
-	return l, adeTaskError(err)
-}
-
-// ForwardReviewComments pastes open review comments into the task's running review agent.
-func (s *AdeTaskService) ForwardReviewComments(ctx context.Context, args adewire.BranchArgs) (adewire.ForwardReviewResult, error) {
+// ForwardReviewComments sends open review comments, or an approval, to the task's orchestrator.
+func (s *AdeTaskService) ForwardReviewComments(ctx context.Context, args adewire.ForwardReviewArgs) (adewire.ForwardReviewResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
 		return adewire.ForwardReviewResult{}, err
 	}
-	n, err := s.Engine.ForwardReviewComments(ctx, args.BranchID)
+	n, err := s.Engine.ForwardReviewComments(ctx, args)
 	return adewire.ForwardReviewResult{Count: n}, adeTaskError(err)
 }
 

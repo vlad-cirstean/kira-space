@@ -174,93 +174,6 @@ var AdeReviewWindows = struct {
 	CreatedAt: "created_at",
 }
 
-// AdeReviews names table ade_reviews.
-var AdeReviews = struct {
-	Table             string
-	RunID             string
-	Route             string
-	Rounds            string
-	TargetRunID       string
-	DedicatedClaudeID string
-}{
-	Table:             "ade_reviews",
-	RunID:             "run_id",
-	Route:             "route",
-	Rounds:            "rounds",
-	TargetRunID:       "target_run_id",
-	DedicatedClaudeID: "dedicated_claude_id",
-}
-
-// AdeRunSandbox names table ade_run_sandbox.
-var AdeRunSandbox = struct {
-	Table       string
-	RunID       string
-	Access      string
-	Enforced    string
-	DenialCount string
-	Reason      string
-	Profile     string
-	PolicyJSON  string
-	DenialsJSON string
-}{
-	Table:       "ade_run_sandbox",
-	RunID:       "run_id",
-	Access:      "access",
-	Enforced:    "enforced",
-	DenialCount: "denial_count",
-	Reason:      "reason",
-	Profile:     "profile",
-	PolicyJSON:  "policy_json",
-	DenialsJSON: "denials_json",
-}
-
-// AdeRuns names table ade_runs.
-var AdeRuns = struct {
-	Table          string
-	ID             string
-	TaskID         string
-	State          string
-	Purpose        string
-	Attempt        string
-	Loops          string
-	ExitCode       string
-	StartedAt      string
-	FinishedAt     string
-	StepID         string
-	BranchID       string
-	SessionID      string
-	Note           string
-	Summary        string
-	LaunchNote     string
-	LaunchResumeID string
-	LaunchPrompt   string
-	LaunchExtra    string
-	OutcomeJSON    string
-	SpecJSON       string
-}{
-	Table:          "ade_runs",
-	ID:             "id",
-	TaskID:         "task_id",
-	State:          "state",
-	Purpose:        "purpose",
-	Attempt:        "attempt",
-	Loops:          "loops",
-	ExitCode:       "exit_code",
-	StartedAt:      "started_at",
-	FinishedAt:     "finished_at",
-	StepID:         "step_id",
-	BranchID:       "branch_id",
-	SessionID:      "session_id",
-	Note:           "note",
-	Summary:        "summary",
-	LaunchNote:     "launch_note",
-	LaunchResumeID: "launch_resume_id",
-	LaunchPrompt:   "launch_prompt",
-	LaunchExtra:    "launch_extra",
-	OutcomeJSON:    "outcome_json",
-	SpecJSON:       "spec_json",
-}
-
 // AdeSessionSandbox names table ade_session_sandbox.
 var AdeSessionSandbox = struct {
 	Table       string
@@ -291,40 +204,40 @@ var AdeSessions = struct {
 	TaskID         string
 	Mode           string
 	State          string
-	Purpose        string
 	StartedAt      string
 	LastActiveAt   string
 	TerminalID     string
 	Provider       string
 	BranchID       string
-	StepID         string
-	RunID          string
 	Resumes        string
 	AgentSessionID string
 	Cwd            string
 	UnseenAt       string
 	RestorePending string
 	RestoreWorking string
+	Name           string
+	Model          string
+	Effort         string
 }{
 	Table:          "ade_sessions",
 	ID:             "id",
 	TaskID:         "task_id",
 	Mode:           "mode",
 	State:          "state",
-	Purpose:        "purpose",
 	StartedAt:      "started_at",
 	LastActiveAt:   "last_active_at",
 	TerminalID:     "terminal_id",
 	Provider:       "provider",
 	BranchID:       "branch_id",
-	StepID:         "step_id",
-	RunID:          "run_id",
 	Resumes:        "resumes",
 	AgentSessionID: "agent_session_id",
 	Cwd:            "cwd",
 	UnseenAt:       "unseen_at",
 	RestorePending: "restore_pending",
 	RestoreWorking: "restore_working",
+	Name:           "name",
+	Model:          "model",
+	Effort:         "effort",
 }
 
 // AdeTaskArtifacts names table ade_task_artifacts.
@@ -413,6 +326,31 @@ var AdeTaskBranches = struct {
 	RecountCommits:  "recount_commits",
 }
 
+// AdeTaskEvents names table ade_task_events.
+var AdeTaskEvents = struct {
+	Table        string
+	ID           string
+	TaskID       string
+	At           string
+	Kind         string
+	ActorRole    string
+	ActorSession string
+	ActorName    string
+	Data         string
+	DeliveredAt  string
+}{
+	Table:        "ade_task_events",
+	ID:           "id",
+	TaskID:       "task_id",
+	At:           "at",
+	Kind:         "kind",
+	ActorRole:    "actor_role",
+	ActorSession: "actor_session",
+	ActorName:    "actor_name",
+	Data:         "data",
+	DeliveredAt:  "delivered_at",
+}
+
 // AdeTaskFoundLinkDismissals names table ade_task_found_link_dismissals.
 var AdeTaskFoundLinkDismissals = struct {
 	Table     string
@@ -484,79 +422,39 @@ var AdeTaskPlan = struct {
 	Day:      "day",
 }
 
-// AdeTaskStatusDefaults names table ade_task_status_defaults.
-var AdeTaskStatusDefaults = struct {
-	Table    string
-	Slot     string
-	StatusID string
-}{
-	Table:    "ade_task_status_defaults",
-	Slot:     "slot",
-	StatusID: "status_id",
-}
-
-// AdeTaskStatuses names table ade_task_statuses.
-var AdeTaskStatuses = struct {
-	Table    string
-	ID       string
-	Name     string
-	Color    string
-	Position string
-}{
-	Table:    "ade_task_statuses",
-	ID:       "id",
-	Name:     "name",
-	Color:    "color",
-	Position: "position",
-}
-
 // AdeTasks names table ade_tasks.
 var AdeTasks = struct {
-	Table        string
-	ID           string
-	Kind         string
-	StatusID     string
-	StatusBy     string
-	StatusStep   string
-	Color        string
-	CreatedAt    string
-	ArchivedAt   string
-	Title        string
-	Owner        string
-	JiraKey      string
-	JiraURL      string
-	HostURL      string
-	WorkflowID   string
-	EntryStepID  string
-	Est          string
-	WorkflowHash string
-	SinceJSON    string
-	WorkflowJSON string
-	ParentID     string
-	HostID       string
+	Table      string
+	ID         string
+	Kind       string
+	Color      string
+	CreatedAt  string
+	ArchivedAt string
+	Title      string
+	Owner      string
+	JiraKey    string
+	JiraURL    string
+	HostURL    string
+	Est        string
+	ParentID   string
+	HostID     string
+	DoneAt     string
 }{
-	Table:        "ade_tasks",
-	ID:           "id",
-	Kind:         "kind",
-	StatusID:     "status_id",
-	StatusBy:     "status_by",
-	StatusStep:   "status_step",
-	Color:        "color",
-	CreatedAt:    "created_at",
-	ArchivedAt:   "archived_at",
-	Title:        "title",
-	Owner:        "owner",
-	JiraKey:      "jira_key",
-	JiraURL:      "jira_url",
-	HostURL:      "host_url",
-	WorkflowID:   "workflow_id",
-	EntryStepID:  "entry_step_id",
-	Est:          "est",
-	WorkflowHash: "workflow_hash",
-	SinceJSON:    "since_json",
-	WorkflowJSON: "workflow_json",
-	ParentID:     "parent_id",
-	HostID:       "host_id",
+	Table:      "ade_tasks",
+	ID:         "id",
+	Kind:       "kind",
+	Color:      "color",
+	CreatedAt:  "created_at",
+	ArchivedAt: "archived_at",
+	Title:      "title",
+	Owner:      "owner",
+	JiraKey:    "jira_key",
+	JiraURL:    "jira_url",
+	HostURL:    "host_url",
+	Est:        "est",
+	ParentID:   "parent_id",
+	HostID:     "host_id",
+	DoneAt:     "done_at",
 }
 
 // AdeTrackedItems names table ade_tracked_items.

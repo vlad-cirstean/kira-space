@@ -96,32 +96,19 @@ func TestPhoneWrites(t *testing.T) {
 		t.Fatalf("Backlog after the move = %v, want second", got)
 	}
 
-	// The task sits at its manual step; prev and next walk the workflow.
-	if got := f.taskNow(t).EntryStepID; got != "one" {
-		t.Fatalf("task entry step = %q, want one", got)
+	// A take over asks the desktop window to open the terminal, then waits.
+	live := adewire.Session{ID: f.sessionID}
+	if _, err := app.W.Mobile.SetAgentInputEnabled(bridge.MobileSetAgentInputArgs{Enabled: true}); err != nil {
+		t.Fatal(err)
 	}
-	if r := p.post("/api/ade/tasks/step", map[string]string{"taskId": f.task.ID, "stepId": "one"}); r.Status != http.StatusBadRequest {
-		t.Fatalf("step move without fromStepId = %d %s, want 400", r.Status, r.Body)
+	if err := app.W.Mobile.SetDevicePermissions(bridge.MobileDevicePermissionsArgs{ID: deviceID, Write: true, AgentInput: true}); err != nil {
+		t.Fatal(err)
 	}
-	if r := p.post("/api/ade/tasks/step", map[string]string{"taskId": f.task.ID, "stepId": "one", "fromStepId": "one"}); r.Status == http.StatusOK {
-		t.Fatalf("step move from a stale step succeeded: %s", r.Body)
-	}
-	for _, move := range []struct{ from, to string }{{"review", "one"}, {"one", "review"}} {
-		r := p.post("/api/ade/tasks/step", map[string]string{"taskId": f.task.ID, "stepId": move.to, "fromStepId": move.from})
-		if r.Status != http.StatusOK {
-			t.Fatalf("step %s to %s = %d %s", move.from, move.to, r.Status, r.Body)
-		}
-		if got := f.taskNow(t).EntryStepID; got != move.to {
-			t.Fatalf("task entry step = %q, want %q", got, move.to)
-		}
-	}
-
-	// A launch asks the desktop window to open the terminal, then waits.
 	mark := app.Events.Mark()
-	launched := make(chan bridge.MobileOpenLaunchEvent, 1)
+	launched := make(chan bridge.WindowOpenLaunchEvent, 1)
 	go func() {
 		ev := app.Events.WaitAfter(t, mark, bridge.ChannelMobileOpenLaunch, nil, waitFor)
-		var open bridge.MobileOpenLaunchEvent
+		var open bridge.WindowOpenLaunchEvent
 		ev.Decode(t, &open)
 		if ev.Window != desktopWindow {
 			t.Errorf("open-launch sent to %q, want %s", ev.Window, desktopWindow)
@@ -132,9 +119,9 @@ func TestPhoneWrites(t *testing.T) {
 		}
 		launched <- open
 	}()
-	r = p.post("/api/ade/tasks/launch", map[string]string{"taskId": f.task.ID, "fromStepId": "review"})
+	r = p.post("/api/agent/sessions/"+live.ID+"/take-over", map[string]string{})
 	if r.Status != http.StatusOK {
-		t.Fatalf("launch = %d %s", r.Status, r.Body)
+		t.Fatalf("take over = %d %s", r.Status, r.Body)
 	}
 	open := <-launched
 	var res struct {
@@ -142,7 +129,7 @@ func TestPhoneWrites(t *testing.T) {
 	}
 	r.json(t, &res)
 	if res.SessionID == "" || res.SessionID != open.Launch.SessionID || open.TaskID != f.task.ID {
-		t.Fatalf("launch result %+v for event %+v", res, open)
+		t.Fatalf("take over result %+v for event %+v", res, open)
 	}
 	testx.WaitUntil(t, waitFor, func() bool {
 		sessions, _ := app.W.AdeTask.Sessions(ctx)
@@ -215,16 +202,13 @@ func TestPhonePermissionMatrix(t *testing.T) {
 		}
 		return string(raw)
 	}
-	step := map[string]string{"taskId": f.task.ID, "stepId": "review", "fromStepId": "one"}
 	writes := []struct {
 		path string
 		body any
 	}{
 		{"/api/ade/later/items", map[string]string{"title": "denied"}},
 		{"/api/ade/shelf/move", map[string]string{"taskId": f.task.ID, "shelf": adewire.ShelfBacklog, "beforeId": ""}},
-		{"/api/ade/tasks/step", step},
-		{"/api/ade/tasks/run", step},
-		{"/api/ade/tasks/launch", step},
+		{"/api/ade/tasks/done", map[string]any{"taskId": f.task.ID, "done": true}},
 	}
 	agent := []struct {
 		path string

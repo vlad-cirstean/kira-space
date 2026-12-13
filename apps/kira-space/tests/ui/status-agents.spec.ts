@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { adeV2Control, emitAgentEvent, emitAgentSessions, FIXED_NOW } from './support/adeV2';
 import { contract } from './support/contract';
+import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
@@ -54,6 +55,8 @@ test('contract: the bar counts the running agents in git mode and the tooltip co
 }) => {
   const { window: page } = await relaunch({ control: control(), clockTime: FIXED_NOW });
   await expect(item(page)).toHaveText('2');
+  await emitAgentSessions(page, ['term-qa01']);
+  await emitAgentEvent(page, 'term-qa01', 'UserPromptSubmit');
   await expect(item(page)).toHaveAttribute('data-kind', 'working');
   await expect(item(page)).toHaveAttribute('aria-label', 'Running agents: 2 agents');
   await expect(item(page).locator('.codicon-robot')).toHaveCount(1);
@@ -67,7 +70,9 @@ test('contract: the bar counts the running agents in git mode and the tooltip co
   await expect(tip.locator(`${t('tooltip-details-row')}[data-label="Idle"]`)).toHaveText(
     /Idle\s*1/,
   );
-  await expect(tip.locator(t('tooltip-details-hint'))).toHaveText('Click to show all sessions.');
+  await expect(tip.locator(t('tooltip-details-hint'))).toHaveText(
+    'Click to open the most urgent session.',
+  );
 });
 
 test('contract: an agent asking for input turns the item to a warning', async ({ relaunch }) => {
@@ -92,16 +97,40 @@ test('contract: no running agent hides the item', async ({ relaunch }) => {
   await expect(item(page)).toHaveCount(0);
 });
 
-test('contract: a click opens the Needs page with All sessions, no popover', async ({
-  relaunch,
-}) => {
-  const { window: page } = await relaunch({ control: control(), clockTime: FIXED_NOW });
+test('contract: a click opens the most urgent session', async ({ relaunch }) => {
+  const { window: page, control: ipc } = await relaunch({
+    control: control(),
+    clockTime: FIXED_NOW,
+  });
+  await expect(item(page)).toHaveText('2');
+  await emitAgentSessions(page, ['term-qa01']);
+  await emitAgentEvent(page, 'term-qa01', 'Notification');
+  await expect(item(page)).toHaveAttribute('data-kind', 'input');
   await item(page).click();
   await expect(page.locator(`${t('mode-tab')}[data-mode="ade"]`)).toHaveAttribute(
     'aria-pressed',
     'true',
   );
-  await expect(page.locator(t('ade-needs-page'))).toBeVisible();
-  await expect(page.locator(t('ade-all-sessions'))).toBeVisible();
+  await expect.poll(() => calls(ipc, IPC.adeTaskFocusSession)).toHaveLength(1);
+  expect(calls(ipc, IPC.adeTaskFocusSession)[0]?.args).toMatchObject({
+    sessionId: 'qa01',
+    taskId: 'T_auth',
+  });
   await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0);
+});
+
+test('contract: with no window holding the terminal the click opens it on its task', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({
+    control: control([{ channel: IPC.adeTaskFocusSession, response: false }]),
+    clockTime: FIXED_NOW,
+  });
+  await expect(item(page)).toHaveText('2');
+  await emitAgentSessions(page, ['term-qa01']);
+  await emitAgentEvent(page, 'term-qa01', 'Notification');
+  await expect(item(page)).toHaveAttribute('data-kind', 'input');
+  await item(page).click();
+  await expect(page.locator(t('ade-panel'))).toBeVisible();
+  await expect(page.locator(t('ade-session-tab-qa01'))).toHaveAttribute('data-selected', 'true');
 });

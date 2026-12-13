@@ -24,21 +24,15 @@ func (b *TaskBoard) ArchivedTask(taskID string) (adewire.ArchivedTask, error) {
 	if err != nil {
 		return adewire.ArchivedTask{}, err
 	}
-	runs, err := b.deps.Tasks.RunsOfTask(taskID)
-	if err != nil {
-		return adewire.ArchivedTask{}, err
-	}
-	reviews, err := b.deps.Tasks.ReviewsOfTask(taskID)
-	if err != nil {
-		return adewire.ArchivedTask{}, err
-	}
 	ids := make([]string, 0, len(rows))
 	for _, r := range rows {
 		ids = append(ids, r.ID)
 	}
-	wt := b.toWireTask(t, ids, runs, reviews)
+	wt := b.toWireTask(t, ids)
 	wt.Notes = b.userNotes(taskID)
-	b.decorateTask(&wt, t, b.liveWorkflows())
+	one := []adewire.Task{wt}
+	b.applyStatus(one)
+	wt = one[0]
 
 	out := adewire.ArchivedTask{Task: wt, ArchivedAt: *t.ArchivedAt, Branches: make([]adewire.ArchivedBranch, 0, len(rows))}
 	for _, r := range rows {
@@ -75,20 +69,11 @@ func (b *TaskBoard) RestoreTask(ctx context.Context, taskID string) (adewire.Tas
 		return adewire.Task{}, err
 	}
 	b.restoreReviewComments(ctx, tc.branches)
-	runs, err := b.deps.Tasks.RunsOfTask(taskID)
-	if err != nil {
-		return adewire.Task{}, err
-	}
-	reviews, err := b.deps.Tasks.ReviewsOfTask(taskID)
-	if err != nil {
-		return adewire.Task{}, err
-	}
 	ids := make([]string, 0, len(tc.branches))
 	for _, br := range tc.branches {
 		ids = append(ids, br.ID)
 	}
-	wt := b.toWireTask(tc.task, ids, runs, reviews)
+	wt := b.toWireTask(tc.task, ids)
 	wt.Notes = b.userNotes(taskID)
-	b.decorateTask(&wt, tc.task, b.liveWorkflows())
 	return wt, nil
 }

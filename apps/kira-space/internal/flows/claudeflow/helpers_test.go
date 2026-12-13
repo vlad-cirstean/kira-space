@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
@@ -170,12 +169,4 @@ func importRepo(t *testing.T, app *flowharness.App, dir string) model.CodeRepo {
 		t.Fatalf("ImportRepo %s: %v", dir, err)
 	}
 	return rec
-}
-
-func saveWorkflow(t *testing.T, app *flowharness.App, id, yaml string) {
-	t.Helper()
-	entry, err := app.W.AdeTask.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: id + ".yaml", Yaml: yaml})
-	if err != nil || entry.Error != nil {
-		t.Fatalf("SaveWorkflowYaml: %v %+v", err, entry.Error)
-	}
 }

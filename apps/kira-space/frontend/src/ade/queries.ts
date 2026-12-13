@@ -9,15 +9,15 @@ import { control as studioControl } from '../studio/bridge/control';
 import type { useAgentSessionsStore } from './state';
 import { invalidateTaskFamily } from './v2/boardEvent';
 import { agentContextKey } from './v2/context/queries';
-import { installMobileLaunch } from './v2/dialog/mobileLaunch';
 import { adeTurns } from './v2/dialog/turnWatch';
+import { installWindowLaunch } from './v2/dialog/windowLaunch';
 import {
   artifactsPrefix,
   dbAuditPrefix,
   diskPrefix,
   handoversPrefix,
+  playbookTextKey,
   proofsPrefix,
-  reviewStepPrefix,
   stepYamlKey,
   workflowYamlKey,
 } from './v2/queries';
@@ -25,8 +25,6 @@ import { installAdeReadSignals } from './v2/readSignals';
 import { agentSettingsKey } from './v2/settings/queries';
 import { useAdeBoardUiStore } from './v2/state/adeBoardUi';
 import { trackedUpdatesKey } from './v2/updates/queries';
-
-const reviewAgentPrefix = ['adetask', 'reviewAgent'] as const;
 
 /** Called once from `main.ts`, no teardown: wires session, agent-hook, repos, workflows and
  * sessions pushes beyond the shared read upkeep. */
@@ -45,7 +43,6 @@ export function installAdeSignals(
     onBoard: control.onAdeTaskBoard,
     onWorkflows: control.onAdeTaskWorkflows,
     onSessions: control.onAdeTaskSessions,
-    onRuns: control.onAdeTaskRuns,
     onLog: control.onAdeTaskLog,
   });
   control.onAdeTaskRepos(() => {
@@ -54,10 +51,8 @@ export function installAdeSignals(
   // Desktop-only extras on top of the shared read upkeep.
   control.onAdeTaskWorkflows(() => {
     void queryClient.invalidateQueries({ queryKey: workflowYamlKey });
+    void queryClient.invalidateQueries({ queryKey: playbookTextKey });
     void queryClient.invalidateQueries({ queryKey: stepYamlKey });
-  });
-  control.onAdeTaskSessions(() => {
-    void queryClient.invalidateQueries({ queryKey: reviewAgentPrefix });
   });
   control.onRepoConfigChanged(() => {
     void queryClient.invalidateQueries({ queryKey: repoConfigKey });
@@ -69,15 +64,7 @@ export function installAdeSignals(
   control.onAgentSettingsChanged(() => {
     void queryClient.invalidateQueries({ queryKey: agentSettingsKey });
   });
-  // Review steps are keyed by task: a push refetches only the tasks it names. A comment write
-  // names no task and changes nothing a step shows.
-  control.onAdeTaskReview((event) => {
-    if (event.taskId) {
-      void queryClient.invalidateQueries({ queryKey: [...reviewStepPrefix, event.taskId] });
-    }
-  });
   control.onAdeTaskBoard((change) => {
-    invalidateTaskFamily(queryClient, reviewStepPrefix, change);
     invalidateTaskFamily(queryClient, handoversPrefix, change);
     invalidateTaskFamily(queryClient, artifactsPrefix, change);
     invalidateTaskFamily(queryClient, diskPrefix, change);
@@ -99,11 +86,6 @@ export function installAdeSignals(
     dbAuditTasks.add(event.taskId);
     void refreshDbAudit();
   });
-  control.onAdeTaskRuns((event) => {
-    for (const taskId of new Set(event.runs.map((r) => r.taskId))) {
-      void queryClient.invalidateQueries({ queryKey: [...reviewStepPrefix, taskId] });
-    }
-  });
   control.onAdeTaskUpdates(() => {
     void queryClient.invalidateQueries({ queryKey: trackedUpdatesKey, exact: true });
   });
@@ -111,5 +93,5 @@ export function installAdeSignals(
     useAdeBoardUiStore().openSession(event);
   });
   control.onAgentEvent((event) => adeTurns.onEvent(event));
-  installMobileLaunch();
+  installWindowLaunch();
 }

@@ -1,11 +1,5 @@
 import { ICON } from '@theme/icons';
-import type {
-  BranchAction,
-  BranchActionKind,
-  BranchTagKind,
-  TaskActionKind,
-  TaskTagKind,
-} from '../board/actions';
+import type { BranchAction, BranchActionKind, BranchTagKind, TaskTagKind } from '../board/actions';
 
 // Codicon per tag state and action. Shared with the mobile app (PhoneBranchRow).
 export interface Glyph {
@@ -16,7 +10,6 @@ export interface Glyph {
 
 export const TASK_TAG_GLYPH: Record<TaskTagKind, Glyph> = {
   status: { icon: 'circle-filled' },
-  blocked: { icon: 'error', urgent: true },
   merged: { icon: 'git-merge' },
   notMerging: { icon: 'circle-slash' },
 };
@@ -31,9 +24,7 @@ export const BRANCH_TAG_GLYPH: Record<BranchTagKind, Glyph> = {
   reviewConflict: { icon: 'flame', urgent: true },
   conflict: { icon: 'flame', urgent: true },
   rebaseConflicts: { icon: 'flame', urgent: true },
-  rebasing: { icon: 'sync', rotating: true, urgent: true },
   rebasePending: { icon: 'history', urgent: true },
-  rebaseFailed: { icon: 'sync-ignored', urgent: true },
   rebaseInProgress: { icon: 'debug-pause', urgent: true },
   baseMissing: { icon: 'debug-disconnect', urgent: true },
   notPushed: { icon: 'cloud-upload' },
@@ -51,27 +42,12 @@ export const ATTACH_GLYPH: Record<'detached' | 'shared', Glyph> = {
   shared: { icon: 'link' },
 };
 
-export const TASK_ACTION_ICON: Record<TaskActionKind, string> = {
-  run: 'play',
-  session: 'debug-start',
-  resume: 'debug-continue',
-  advance: 'arrow-right',
-  finish: 'pass',
-  takeOver: 'person',
-  approve: 'check',
-  retry: 'debug-restart',
-  archive: 'archive',
-  nextPass: 'run-all',
-};
-
 export const BRANCH_ACTION_ICON: Record<BranchActionKind, string> = {
   forcePush: 'repo-force-push',
   rebase: 'repo-sync',
   queue: 'list-ordered',
   changeBase: 'git-branch',
   abortRebase: 'debug-stop',
-  seeLog: 'output',
-  takeOver: 'person',
   seeError: 'bug',
   start: 'debug-start',
 };

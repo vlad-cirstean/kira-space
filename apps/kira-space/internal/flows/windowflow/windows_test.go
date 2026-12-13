@@ -116,7 +116,7 @@ func TestTwoWindowsIsolation(t *testing.T) {
 
 func TestFocusSessionAcrossWindows(t *testing.T) {
 	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
-	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": {{Name: "done"}, {Name: "sleep"}}}})
+	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": {{Name: "sleep"}}}})
 	bare := app.NewBare("api-remote")
 	seed := app.NewRepo("api-seed")
 	seed.Commit("base", map[string]string{"base.txt": "base\n"})
@@ -126,11 +126,7 @@ func TestFocusSessionAcrossWindows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const flow = "id: flow\nname: Flow\nsteps:\n  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 1m\n    prompt: work on {branch} in {repo}\n"
-	if entry, err := app.W.AdeTask.SaveWorkflowYaml(ctx, adewire.SaveWorkflowYamlArgs{FileName: "flow.yaml", Yaml: flow}); err != nil || entry.Error != nil {
-		t.Fatalf("SaveWorkflowYaml: %v %+v", err, entry.Error)
-	}
-	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix login", CodeRepoIDs: []string{rec.ID}, WorkflowID: "flow"})
+	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix login", CodeRepoIDs: []string{rec.ID}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,25 +144,16 @@ func TestFocusSessionAcrossWindows(t *testing.T) {
 		ensure(t, app, key)
 		app.WindowMgr.OpenWindow(shell.WindowRecord{Key: key})
 	}
-	// Starting a branch session needs its worktree, which a started run creates.
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{branchID: "feat/api-focus"}}); err != nil {
+	// Starting a branch session needs its worktree, which naming the branch creates.
+	named, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: branchID, Name: "feat/api-focus"})
+	if err != nil {
 		t.Fatal(err)
 	}
-	testx.WaitUntil(t, waitFor, func() bool {
-		bd, _ := app.W.AdeTask.Board(ctx)
-		for _, tk := range bd.Tasks {
-			for _, r := range tk.Runs {
-				if r.State == "done" {
-					return true
-				}
-			}
-		}
-		return false
-	})
+	branchID = named.ID
 	var launch adewire.Launch
 	testx.WaitUntil(t, waitFor, func() bool {
 		var err error
-		launch, err = app.W.AdeTask.StartBranch(ctx, adewire.StartBranchArgs{BranchID: branchID})
+		launch, err = app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: branchID})
 		return err == nil
 	})
 	if _, err := app.W.Terminal.Open(terminal.OpenArgs{

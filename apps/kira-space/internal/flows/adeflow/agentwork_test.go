@@ -10,46 +10,46 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/llmprompts"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// A Space step's settings carry the post-compaction reminder and no git deny; the reminder is
-// a pure function of the task folder, so it never varies per turn (cache rule).
+// A Space session's settings carry no git deny and no compaction hook: the reminder is answered
+// live.
 func TestSpaceRunSettings(t *testing.T) {
-	f := newRunFixture(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""))
-	f.start(t, "feat/api-settings")
-	waitRun(t, f.app, f.taskID, "one", "done")
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
+	f.run(t, "feat/api-settings")
 
 	var doc struct {
 		Permissions struct{ Deny []string } `json:"permissions"`
 		Hooks       map[string][]struct {
-			Matcher string
-			Hooks   []struct{ Command string }
+			Hooks []struct {
+				Command string `json:"command"`
+			} `json:"hooks"`
 		} `json:"hooks"`
 	}
-	if err := json.Unmarshal([]byte(fakeFile(t, f.app, "api-1.settings")), &doc); err != nil {
+	raw := fakeFile(t, f.app, "api-1.settings")
+	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
 		t.Fatal(err)
 	}
 	if slices.ContainsFunc(doc.Permissions.Deny, func(e string) bool { return strings.HasPrefix(e, "Bash(git") }) {
 		t.Errorf("deny = %v, want no git deny", doc.Permissions.Deny)
 	}
-	start := doc.Hooks["SessionStart"]
-	if len(start) != 1 || start[0].Matcher != "compact" || len(start[0].Hooks) != 1 {
-		t.Fatalf("SessionStart hooks = %+v, want one compact hook", start)
-	}
-	want := llmprompts.SpaceCompactReminder.Text(llmprompts.Defaults(), llmprompts.ReminderVars{Folder: dfFolder(t, f.app, f.taskID)})
-	if got := start[0].Hooks[0].Command; got != "printf '%s\\n' '"+want+"'" {
-		t.Errorf("reminder command = %q, want the rendered reminder", got)
+	// Every hook is the event shim; none is a compaction reminder under SessionStart.
+	shim := doc.Hooks["PreToolUse"][0].Hooks[0].Command
+	for _, h := range doc.Hooks["SessionStart"] {
+		for _, c := range h.Hooks {
+			if c.Command != shim {
+				t.Errorf("SessionStart hook %q, want only the event shim %q", c.Command, shim)
+			}
+		}
 	}
 }
 
 func TestAgentCommitReachesBoard(t *testing.T) {
 	commit := "echo agent > agent.txt && git add -A && git commit -q -m 'agent change'"
-	f := newRunFixture(t, []fakeagent.Action{{Name: "done", Sh: commit}}, agentStep("one", ""))
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done", Sh: commit}})
 	app := f.app
-	f.start(t, "feat/api-work")
-	waitRun(t, app, f.taskID, "one", "done")
+	f.run(t, "feat/api-work")
 
 	br := branchOf(t, board(t, app), f.taskID, f.repoID)
 	if br.Ahead != 1 || br.Dirty == nil || len(br.Dirty) != 0 {

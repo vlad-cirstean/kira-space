@@ -40,22 +40,19 @@ const archived = computed(() =>
       :aria-label="t('space.ade.plan.card.open.aria', { title: child.title })"
       data-testid="ade-card-child"
       :data-task-id="child.id"
-      :data-finished="child.finished || undefined"
+      :data-finished="child.done || undefined"
       @click.stop="ui.select(child.id)"
     >
       <CodiconIcon
-        :name="child.finished ? 'pass-filled' : 'circle-outline'"
+        :name="child.done ? 'pass-filled' : 'circle-outline'"
         :size="12"
-        :class="child.finished ? 'text-tone-green' : 'text-muted-foreground'"
+        :class="child.done ? 'text-tone-green' : 'text-muted-foreground'"
         data-testid="ade-card-child-mark"
       />
       <span class="min-w-0 flex-1 truncate text-fg" data-testid="ade-card-child-title">{{
         child.title
       }}</span>
-      <AdeChip :label="child.status.name" :color="child.status.color" />
-      <span v-if="child.step" class="max-w-28 shrink-0 truncate text-muted-foreground">{{
-        child.step
-      }}</span>
+      <AdeChip :label="child.status.text" />
     </Button>
     <Popover v-if="archived.length">
       <PopoverTrigger as-child>

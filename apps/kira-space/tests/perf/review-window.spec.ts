@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { flick, startFrames, stopFrames } from '@workbench/testing/ui/perfProbe';
-import { AGENT_PANEL_ON, reviewTest } from '../ui/fixtures';
+import { reviewTest } from '../ui/fixtures';
 import { IPC } from '../ui/support/ipcChannels';
 import { GIT, reviewControl, t, target } from '../ui/support/reviewHunkDiff';
 
@@ -55,7 +55,6 @@ async function gitCalls(page: Page, label: string, from: number): Promise<number
 reviewTest('review window, big PR', async ({ relaunch }) => {
   const start = Date.now();
   const { window: page } = await relaunch({
-    storage: AGENT_PANEL_ON,
     control: reviewControl([
       { channel: IPC.windowsEnsure, response: { mode: 'git' } },
       {

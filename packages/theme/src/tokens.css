@@ -189,19 +189,6 @@
   /* Hover band lift behind the hex above; no CSS reads it, the unit guard does. */
   --kira-hue-band-l-hover: 0.015;
 
-  /* Task status palette: own family, never identity, never a tone. Chips are the ink tinted 16%
-   * over the ground. Recipe oklch(L 0.21 h) clamped to sRGB. Editing point for every status
-   * colour; guard tests/unit/colour-palette.spec.ts. */
-  --kira-task-status-grey: var(--kira-fg-muted);
-  --kira-task-status-red: #ff544c;
-  --kira-task-status-orange: #ff8a3f;
-  --kira-task-status-amber: #ffbf00;
-  --kira-task-status-green: #3ce169;
-  --kira-task-status-cyan: #00e5f7;
-  --kira-task-status-blue: #2a8eff;
-  --kira-task-status-purple: #b76efe;
-  --kira-task-status-pink: #ff5ca8;
-
   /* Semantic tone palette (ADE tones, approval op classes, button variants, warn/note text,
    * site): oklch(0.78 0.095 h), at least 6.4:1 on --kira-bg-elevated. */
   --kira-status-grey: var(--kira-fg-muted);

@@ -108,7 +108,7 @@ test('contract: the dialog opens at launch with Scripts, Docker and Agents and t
     .locator('[data-testid="restore-group"]')
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-group')));
   expect(groups).toEqual(['Scripts', 'Docker', 'Agents']);
-  await expect(page.locator('[data-testid="restore-selection"]')).toHaveText('5 of 5 selected');
+  await expect(page.locator('[data-testid="restore-selection"]')).toHaveText('4 of 4 selected');
 
   for (const a of state.agents) {
     await expect(check(page, a.id)).toHaveAttribute('data-state', 'checked');
@@ -137,16 +137,16 @@ test('unchecking Resume unchecks and disables Continue; a required Continue stay
   relaunch,
 }) => {
   const state = full();
-  const [run, busy] = state.agents;
-  if (!run || !busy) throw new Error('contract agents missing');
-  const review = { ...run, continue: 'required' as const };
+  const [first, busy] = state.agents;
+  if (!first || !busy) throw new Error('contract agents missing');
+  const required = { ...first, continue: 'required' as const };
   const { window: page } = await relaunch({
-    control: base({ ...state, agents: [review, busy, ...state.agents.slice(2)] }),
+    control: base({ ...state, agents: [required, busy, ...state.agents.slice(2)] }),
   });
   await expect(dialog(page)).toBeVisible();
 
-  await expect(option(page, review.id)).toHaveAttribute('data-state', 'checked');
-  await expect(option(page, review.id)).toBeDisabled();
+  await expect(option(page, required.id)).toHaveAttribute('data-state', 'checked');
+  await expect(option(page, required.id)).toBeDisabled();
   await expect(option(page, busy.id)).toBeEnabled();
 
   await check(page, busy.id).click();
@@ -160,8 +160,6 @@ test('contract: Restore sends the chosen items, starts the script without openin
   relaunch,
 }) => {
   const state = full();
-  const [run] = state.agents;
-  if (!run) throw new Error('contract agents missing');
   const result = withTerminalIds(mixedResult());
   const { window: page, control } = await relaunch({
     control: [
@@ -172,7 +170,6 @@ test('contract: Restore sends the chosen items, starts the script without openin
   });
   await expect(dialog(page)).toBeVisible();
 
-  await option(page, run.id).click();
   for (const c of state.docker.items) {
     const id = c.composeProject ? `project:${c.composeProject}` : c.id;
     await check(page, id).click();
@@ -198,26 +195,26 @@ test('contract: Restore sends the chosen items, starts the script without openin
     .poll(() =>
       calls(control, IPC.terminalOpen).map((c) => (c.args as { terminalId?: string }).terminalId),
     )
-    .toEqual(expect.arrayContaining(['term-restore-1', 'term-restore-2']));
+    .toEqual(expect.arrayContaining(['term-restore-0', 'term-restore-1']));
 });
 
 test('contract: a partial result keeps the dialog open with the row errors and no toast', async ({
   relaunch,
 }) => {
   const state = full();
-  const [run, busy, idle] = state.agents;
+  const [busy, idle] = state.agents;
   const script = state.scripts[0];
   const partial = partialResult();
   const scriptFail = partial.scripts[0];
   const agentFail = partial.agents[1];
-  if (!run || !busy || !idle || !script || !scriptFail || !agentFail)
+  if (!busy || !idle || !script || !scriptFail || !agentFail)
     throw new Error('contract fixtures missing');
   const opened = withTerminalIds(partial).agents[0]?.launch;
   const result: SessionRestoreResult = {
     scripts: [{ ...scriptFail, runId: script.runId }],
     docker: null,
     agents: [
-      { id: busy.id, launch: opened ?? null, runId: '', code: '', error: '' },
+      { id: busy.id, launch: opened ?? null, code: '', error: '' },
       { ...agentFail, id: idle.id },
     ],
   };

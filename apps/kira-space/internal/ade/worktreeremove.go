@@ -112,18 +112,6 @@ func (b *TaskBoard) callerCwd(call agentmcp.SpaceCall) string {
 		}
 		return ""
 	}
-	if call.RunID == "" {
-		return ""
-	}
-	rows, err := b.deps.Sessions.ListRunning(call.TaskID)
-	if err != nil {
-		return ""
-	}
-	for _, s := range rows {
-		if s.RunID == call.RunID {
-			return s.Cwd
-		}
-	}
 	return ""
 }
 

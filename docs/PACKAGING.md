@@ -373,7 +373,7 @@ only through a PR). Only the four aggregates (`ui (Linux)`, `go (Linux)`, `test-
 | `ui (Linux, shard N/10)` | `ubuntu-latest` | Playwright `ui` project in 10 shards, fail-fast off |
 | `ui (Linux)` | `ubuntu-24.04` | Aggregate: fails unless every shard passed. The required-check name for ui |
 | `ui-extra (Linux)` | `ubuntu-latest` | ipc-frontend and ui-clipboard, then ui-timing alone on an idle machine |
-| `visual (Linux)` | `ubuntu-latest` | Playwright `visual` project (webkit) |
+| `visual (Linux)` | `ubuntu-latest` | Playwright `visual` project (webkit), then the `screenshots` project (site shots; a console error or fixture miss fails the PR) |
 | `go-split (Linux)` | `ubuntu-24.04` | Prints the `go-shard` matrix from `scripts/go-test-split.sh --matrix rest`, so the shard list lives only in the script |
 | `go (Linux, <shard>)` | `ubuntu-24.04` | Go packages that start no container, in shards `adeflow1`, `adeflow2` (`flows/adeflow` split by test name, round robin) and `other` (everything else), 12 min, `go test -timeout 7m` |
 | `go (Linux)` | `ubuntu-24.04` | Aggregate: fails unless `go-split` and every shard passed. The required-check name for go |

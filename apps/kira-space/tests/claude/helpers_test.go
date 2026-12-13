@@ -10,14 +10,17 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
 
@@ -26,9 +29,14 @@ var ctx = context.Background()
 const (
 	// testTimeout bounds one test's real claude work.
 	testTimeout = 3 * time.Minute
-	budget      = "0.05"
-	costLimit   = 0.10
-	window      = "w-real"
+	budget      = "0.30"
+	costLimit   = 0.50
+	// claudeModel is the model every real claude test runs on; check-conventions N24 forbids any
+	// other model literal in this module.
+	claudeModel = "sonnet"
+	// preflightBudget covers one fully cold turn (0.15 USD on Sonnet, 1h cache writes).
+	preflightBudget = "0.30"
+	window          = "w-real"
 )
 
 type realApp struct {
@@ -79,7 +87,7 @@ exec %q "$@"
 
 	// CLAUDE_CODE_CHILD_SESSION makes a TUI skip its transcript (CLI 2.1.330), so --resume finds no
 	// conversation.
-	t.Setenv("ANTHROPIC_MODEL", "haiku")
+	t.Setenv("ANTHROPIC_MODEL", claudeModel)
 	for _, k := range []string{"CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_REMOTE_SESSION_ID", "CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION"} {
 		t.Setenv(k, "")
 		_ = os.Unsetenv(k)
@@ -134,7 +142,7 @@ var (
 func preflight(t *testing.T, a *realApp, parentSession string) {
 	t.Helper()
 	preflightOnce.Do(func() {
-		out, errOut, err := a.run(t, a.Work, nil, "-p", "Reply: ok", "--model", "haiku", "--max-budget-usd", "0.02", "--output-format", "json")
+		out, errOut, err := a.run(t, a.Work, nil, "-p", "Reply: ok", "--model", claudeModel, "--max-budget-usd", preflightBudget, "--output-format", "json")
 		if err != nil {
 			preflightSkip = fmt.Sprintf("claude -p does not run under a temp HOME (see docs/DEV_ENVIRONMENT.md \"Real `claude` tests\"): %v\n%s", err, tail(errOut+out, 600))
 			return
@@ -154,12 +162,12 @@ func preflight(t *testing.T, a *realApp, parentSession string) {
 			preflightSkip = "claude -p reports an error under a temp HOME (auth?): " + tail(res.Result, 300)
 			return
 		}
-		haiku := false
+		onModel := false
 		for k := range res.ModelUsage {
-			haiku = haiku || strings.Contains(k, "haiku")
+			onModel = onModel || strings.Contains(k, claudeModel)
 		}
-		if !haiku {
-			preflightFail = fmt.Sprintf("modelUsage has no haiku key: %v", res.ModelUsage)
+		if !onModel {
+			preflightFail = fmt.Sprintf("modelUsage has no %s key: %v", claudeModel, res.ModelUsage)
 		}
 		if parentSession != "" && res.SessionID == parentSession {
 			preflightFail = "child session_id equals the parent agent session's: env leaked"
@@ -196,7 +204,7 @@ func (a *realApp) run(t *testing.T, dir string, extraEnv []string, args ...strin
 
 func (a *realApp) claudeP(t *testing.T, dir string, extraEnv []string, prompt string, flags ...string) (stdout, stderr string) {
 	t.Helper()
-	args := append([]string{"-p", prompt, "--model", "haiku", "--max-budget-usd", budget}, flags...)
+	args := append([]string{"-p", prompt, "--model", claudeModel, "--max-budget-usd", budget}, flags...)
 	if !slices.Contains(flags, "--output-format") {
 		args = append(args, "--output-format", "json")
 	}
@@ -226,15 +234,30 @@ func recordSpend(out string) {
 	spendMu.Unlock()
 }
 
+// tokenUsage is the usage block of an assistant message.
+type tokenUsage struct {
+	In         int `json:"input_tokens"`
+	Out        int `json:"output_tokens"`
+	CacheRead  int `json:"cache_read_input_tokens"`
+	CacheWrite int `json:"cache_creation_input_tokens"`
+}
+
+func (u tokenUsage) total() int { return u.In + u.Out + u.CacheRead + u.CacheWrite }
+
 type streamMsg struct {
 	Type         string  `json:"type"`
 	Subtype      string  `json:"subtype"`
 	SessionID    string  `json:"session_id"`
+	Timestamp    string  `json:"timestamp"`
 	IsError      bool    `json:"is_error"`
 	Result       string  `json:"result"`
 	TotalCostUSD float64 `json:"total_cost_usd"`
+	// StateCostUSD is a transcript cost-state line: the session total so far.
+	StateCostUSD float64 `json:"totalCostUSD"`
 	Message      struct {
+		ID      string          `json:"id"`
 		Content json.RawMessage `json:"content"`
+		Usage   tokenUsage      `json:"usage"`
 	} `json:"message"`
 }
 
@@ -323,6 +346,64 @@ func resultMsg(t *testing.T, msgs []streamMsg) streamMsg {
 	}
 	t.Fatal("stream has no result line")
 	return streamMsg{}
+}
+
+// transcriptPath is the session transcript the TUI wrote under the temp HOME, "" when none.
+func (a *realApp) transcriptPath(agentSessionID string) string {
+	paths, _ := filepath.Glob(filepath.Join(a.Home, ".claude", "projects", "*", agentSessionID+".jsonl"))
+	if len(paths) == 0 {
+		return ""
+	}
+	return paths[0]
+}
+
+// transcript is the parsed transcript of a session, nil when none.
+func (a *realApp) transcript(t *testing.T, agentSessionID string) []streamMsg {
+	t.Helper()
+	path := a.transcriptPath(agentSessionID)
+	if path == "" {
+		return nil
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return parseStream(string(raw))
+}
+
+// answerApprovals answers every pending approval of the kinds (all when none given) until stop,
+// which returns the count answered.
+func answerApprovals(app *realApp, approve bool, kinds ...string) (stop func() int) {
+	done := make(chan struct{})
+	finished := make(chan struct{})
+	var answered atomic.Int32
+	go func() {
+		defer close(finished)
+		for {
+			select {
+			case <-done:
+				return
+			case <-time.After(200 * time.Millisecond):
+			}
+			items, err := app.W.ApprovalsSvc.List()
+			if err != nil {
+				continue
+			}
+			for _, it := range items {
+				if len(kinds) > 0 && !slices.Contains(kinds, it.Kind) {
+					continue
+				}
+				if _, err := app.W.ApprovalsSvc.Answer(approvals.AnswerArgs{IDs: []string{it.ID}, Approve: approve}); err == nil {
+					answered.Add(1)
+				}
+			}
+		}
+	}()
+	return func() int {
+		close(done)
+		<-finished
+		return int(answered.Load())
+	}
 }
 
 func (a *realApp) teeCost(t *testing.T) float64 {
@@ -436,4 +517,35 @@ func flowRepo(t *testing.T) string {
 		}
 	}
 	return repo
+}
+
+var ansiSeq = regexp.MustCompile("\x1b\\[[0-9;?]*[ -/]*[@-~]|\x1b\\][^\x07]*\x07")
+
+// screenTail is the last n bytes of a terminal's output since mark, escape codes stripped: what a
+// stuck session was showing.
+func (a *realApp) screenTail(t *testing.T, mark int, terminalID string, n int) string {
+	t.Helper()
+	var b strings.Builder
+	for _, ev := range a.Events.Since(mark, bridge.ChannelTerminal) {
+		var e terminal.Event
+		ev.Decode(t, &e)
+		if e.TerminalID != terminalID || e.Data == "" {
+			continue
+		}
+		if raw, err := base64.StdEncoding.DecodeString(e.Data); err == nil {
+			b.Write(raw)
+		}
+	}
+	return tail(ansiSeq.ReplaceAllString(b.String(), ""), n)
+}
+
+// waitScreen polls cond until timeout, then fails with the terminal's screen: what a session that
+// never acted was showing.
+func (a *realApp) waitScreen(t *testing.T, timeout time.Duration, mark int, terminalID, what string, cond func() bool) {
+	t.Helper()
+	for deadline := time.Now().Add(timeout); !cond(); time.Sleep(250 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("%s not met within %s; hook events %+v\nscreen:\n%s", what, timeout, a.agentEvents(t, mark, terminalID), a.screenTail(t, mark, terminalID, 2500))
+		}
+	}
 }

@@ -27,7 +27,6 @@ export function changeBaseChoices(card: CardModel, c: Ctx): ChangeBaseChoice[] {
       branch: row.branch,
       graph: c.graph,
       after: c.after,
-      runs: card.task.runs,
       mainName,
     }).find((a) => a.kind === 'changeBase');
     if (!act) return [];

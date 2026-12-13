@@ -40,7 +40,6 @@ func newMergedFx(t *testing.T) *mergedFx {
 	claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})
 	repo, bare := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")))
 	f := &baseFx{app: app, repo: repo, bare: bare, repoID: rec.ID}
 	return &mergedFx{baseFx: f, forge: forge, other: bare.Clone(filepath.Join(app.Work, "other"))}
 }
@@ -65,21 +64,20 @@ func (f *mergedFx) named(t *testing.T, name string) adewire.Branch {
 	return adewire.Branch{}
 }
 
-// started creates a task on base and starts its branch, holding no own commit.
+// started creates a task on base and names its branch, holding no own commit.
 func (f *mergedFx) started(t *testing.T, title, name string, base adewire.BaseChoice) adewire.Branch {
 	t.Helper()
 	task, err := f.app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{
-		Title: title, CodeRepoIDs: []string{f.repoID}, WorkflowID: "flow",
+		Title: title, CodeRepoIDs: []string{f.repoID},
 		Bases: map[string]adewire.BaseChoice{f.repoID: base},
 	})
 	if err != nil {
 		t.Fatalf("CreateTask: %v", err)
 	}
 	br := branchOf(t, board(t, f.app), task.ID, f.repoID)
-	if err := f.startRun(t, task, br, name); err != nil {
-		t.Fatal(err)
+	if _, err := f.app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: br.ID, Name: name}); err != nil {
+		t.Fatalf("SetTaskBranch %s: %v", name, err)
 	}
-	waitRun(t, f.app, task.ID, "one", "done")
 	return f.named(t, name)
 }
 

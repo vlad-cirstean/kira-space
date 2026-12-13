@@ -39,7 +39,6 @@
           "environments",
           "runs",
           "workflows",
-          "steps",
           "agent",
           "prompts",
           "repos"
@@ -57,7 +56,6 @@
           "environments",
           "runs",
           "workflows",
-          "steps",
           "agent",
           "prompts",
           "repos"

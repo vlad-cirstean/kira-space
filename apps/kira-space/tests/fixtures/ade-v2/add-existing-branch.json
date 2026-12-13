@@ -7,22 +7,19 @@
     "jira": null,
     "hostUrl": "",
     "hostLink": null,
-    "workflowId": "",
-    "entryStepId": "",
-    "since": {},
-    "workflow": null,
-    "workflowOutdated": false,
     "est": "",
     "notes": "",
     "color": 3,
     "branchIds": ["p_rate"],
-    "runs": [],
     "createdAt": 1790067540000,
-    "statusId": "todo",
-    "statusBy": "auto",
-    "statusStep": "",
-    "handoverIn": null,
-    "handoverDrafts": []
+    "status": "",
+    "waitingOn": "",
+    "done": false,
+    "handoverDrafts": [],
+    "orchestrator": {
+      "state": "none",
+      "waiting": 0
+    }
   },
   "branch": {
     "id": "p_rate",

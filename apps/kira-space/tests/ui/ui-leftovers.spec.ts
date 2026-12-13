@@ -36,7 +36,6 @@ import {
   openFilesWindow,
   openPlan,
   openTaskFile,
-  openWorkflows,
   taskFilesControl,
 } from './support/adeV2';
 import { gitStreamParams } from './support/gitStreamMock';
@@ -50,17 +49,6 @@ import type { ControlSnapshot } from './support/types';
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
-test('All sessions filter is the shared segmented secondary tabs', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await page.locator(t('ade-tab-needs')).click();
-  await page.locator(t('ade-needs-all')).click();
-  const tabs = page
-    .locator('[data-slot="secondary-tabs"]')
-    .filter({ has: page.locator(t('ade-all-running')) });
-  await expect(tabs).toBeVisible();
-  await expect(tabs.locator(t('ade-all-stopped'))).toBeVisible();
-});
-
 test('the notes toolbar toggles expose aria-pressed', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page
@@ -73,40 +61,6 @@ test('the notes toolbar toggles expose aria-pressed', async ({ relaunch }) => {
   await expect(bold).toHaveAttribute('aria-pressed', 'false');
   await bold.click();
   await expect(bold).toHaveAttribute('aria-pressed', 'true');
-});
-
-interface SavedWorkflow {
-  workflow: { steps: { id: string }[] };
-}
-
-// tree.delete is Cmd+Backspace on a Mac userAgent, which Playwright's WebKit always reports.
-test('workflow graph: Delete removes the selected step, but edits text inside a field', async ({
-  relaunch,
-}) => {
-  const { window: page, control } = await openWorkflows(relaunch);
-  const step = page.locator(`${t('ade-wf-node')}[data-step-id="plan"]`);
-  await step.click();
-
-  await page.locator(t('ade-wf-step-advanced')).click();
-  await page.locator(t('ade-wf-step-tools')).fill('Read, Grep');
-  await page.locator(t('ade-wf-step-tools')).press('Meta+Backspace');
-  await expect(page.locator(t('confirm-dialog-confirm'))).toHaveCount(0);
-  await expect(step).toBeVisible();
-
-  await step.click();
-  await step.press('Meta+Backspace');
-  const confirm = page.locator(t('confirm-dialog-confirm'));
-  // A dialog-danger button rests on no fill; hover fills it.
-  await expect(confirm).toHaveAttribute('data-variant', 'dialog-danger');
-  await expect(confirm).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await confirm.hover();
-  await expect(confirm).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await confirm.click();
-  await expect(step).toHaveCount(0);
-  await page.locator(t('ade-wf-save')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskSaveWorkflow)).toHaveLength(1);
-  const saved = calls(control, IPC.adeTaskSaveWorkflow)[0]?.args as SavedWorkflow;
-  expect(saved.workflow.steps.map((x) => x.id)).not.toContain('plan');
 });
 
 test('the review code event opens the review; a window keydown does not', async ({ relaunch }) => {

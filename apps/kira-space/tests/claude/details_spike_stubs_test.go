@@ -333,11 +333,3 @@ func (s *spikeSpace) SpawnTask(_ context.Context, _ agentmcp.SpaceCall, a agentm
 	return agentmcp.CreateTaskResult{Outcome: agentmcp.TaskCreated, TaskID: fmt.Sprintf("c-%d", len(s.spawned)), Title: a.Title,
 		Next: "The child starts at its first stage with your brief as its first handover. Read its progress with task_chain."}, nil
 }
-
-func (s *spikeSpace) RunOutcomes(context.Context, string, frozenOutcomeQuery) ([]frozenRunOutcomeEntry, error) {
-	return nil, nil
-}
-
-func (s *spikeSpace) ListArtifacts(context.Context, string) (agentmcp.TaskArtifacts, error) {
-	return agentmcp.TaskArtifacts{}, nil
-}

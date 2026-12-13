@@ -6,7 +6,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 
 | Functionality | Owner | Family | Extend when |
 |---|---|---|---|
-| Agent sandbox tool denials | `internal/harness` | `sandbox-denies` | Provider sandbox denial or install prefix: `SandboxDenies`, `InstallPrefix`; providers keep config dirs, protect lists, `QuietEnv`, `APIHosts` |
+| Agent sandbox tool denials | `internal/harness` | `sandbox-denies` | Provider sandbox denial, Space agent Bash git denials or install prefix: `SandboxDenies`, `GitBookkeepingDenies`, `InstallPrefix`; providers keep config dirs, protect lists, `QuietEnv`, `APIHosts` |
 | Byte-budget LRU cache | `internal/bytelru` | `byte-lru` | Any cache bounded by bytes; pick an oversize policy, never a second list |
 | Clipboard | `lib:@vueuse/core` | `clipboard` | Copy or read text; `useClipboard`, never `navigator.clipboard` |
 | Coalesce in-flight calls | `lib:golang.org/x/sync` | `singleflight` | Concurrent identical calls share one result |
@@ -19,6 +19,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Event bus | `lib:@vueuse/core` | `event-bus` | In-process pub/sub: `useEventBus` |
 | File watching | `internal/fswatch` | `file-watch` | Any fs watch; only it imports fsnotify |
 | Git diff and patch | `packages/git-core/src`, `apps/kira-space/internal/gitclient` | `diff` | Diff, patch, hunk logic |
+| Hook endpoint (session events, statusline) | `internal/harness/hookhttp` | `hook-endpoint` | A provider listener route that takes an agent post: `Handler` for events (decode, answer), `Guard` and `ReadBody` for any other route; never method, terminal header and token checks by hand. The runner relay keeps its own endpoint: it journals and answers from a desktop that may be offline |
 | Id generation | `internal/ids`, `packages/shared/ids.ts` | `id-gen` | Any new id |
 | In-memory TS cache | `lib:@tanstack/vue-query` | `cache` | Fetched state: TanStack Query cache. Other TS cache with size or ttl: add `lru-cache` first, never a `Map` with hand-written eviction |
 | List virtualization | `lib:@tanstack/vue-virtual` | `virtualization` | Long lists |
@@ -29,6 +30,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Path match and glob | `lib:path/filepath` | `path-glob` | Path compare or match; never `strings.HasPrefix` on a path |
 | Polling | `lib:@vueuse/core` | `polling` | Repeating timer: `useIntervalFn`, `useTimeoutPoll` |
 | Quote and escape | `lib:strconv` | `quote-escape` | Go string quoting |
+| Real claude test model | `apps/kira-space/tests/claude/helpers_test.go` | - | Any real claude run in a test: `claudeModel`; never a model literal (check-conventions N24) |
 | Resize and intersection observers | `lib:@vueuse/core` | `resize-observe` | Any observer |
 | Retry with backoff | `lib:github.com/cenkalti/backoff/v5` | `retry` | Any retry loop |
 | Run git | `apps/kira-space/internal/gitclient` | - | Any git spawn: through `Runner` |
@@ -37,4 +39,8 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Spawn a process | `internal/shell`, `apps/kira-space/internal/execcmd` | `spawn` | Build and run a command |
 | Studio view runtime | `apps/kira-space/frontend/src/studio/views/shared` | - | Per-view-tab connection gate, runtime and page stores |
 | Supervised process run | `internal/procgroup` | `process-run` | Process in own session with timeout and graceful cancel: `RunSession` |
+| Task timeline (append, derive) | `apps/kira-space/internal/ade/timeline.go` | - | A task event (step list with substeps, step move, status text with `waitingOn`, message): `appendEvent`, never a second log; the rail and the canonical step text come from `deriveTimeline` and `FormatSteps` |
+| Task waits (derived chips) | `apps/kira-space/frontend/src/ade/v2/board/needsYou.ts` | - | A task wait Kira can see from its own facts (orchestrator, approvals, PR checks, branch state): add a `WaitKind` and its derive in `buildNeedsYou`; `AdeWaitChips.vue` draws it on desktop and phone; never a stored wait |
+| Agent mailbox | `apps/kira-space/internal/ade/mailbox.go` | - | Message to a task session: `SendMessage` logs a `message` event, `OnTurnEnd` pastes it at the recipient's turn end, `delivered_at` marks it; no second queue. Kira's own requests (rebase, queue, base change, review, approve), supervision notices and the restart brief use it too: `AskOrchestrator`, `postMessage`, `withWaitingMail`; never a request queue or a run |
+| Open a terminal in a window | `apps/kira-space/internal/bridge/windowlaunch.go` | - | Backend-started launch (phone writer, orchestrator spawn or restart): `WindowLaunches.Open` emits to one window and waits for its ack; PTYs stay window-owned |
 | YAML edit keeping comments | `internal/configfs` | `yaml-edit` | Change YAML keys in place: `ParseMapping`, `SetKey`, `RemoveKey`, `EncodeYAML` |

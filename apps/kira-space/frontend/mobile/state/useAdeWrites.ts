@@ -1,5 +1,5 @@
 import { withShelved } from '@ade/board/shelf';
-import { boardKey, sessionsKey } from '@ade/readQueries';
+import { boardKey } from '@ade/readQueries';
 import type { Board, Shelf } from '@ade/wire';
 import { newUuid } from '@shared/ids';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
@@ -48,41 +48,20 @@ export function useAdeWrites() {
     },
   });
 
-  const setTaskStep = useMutation({
-    mutationFn: (v: {
-      taskId: string;
-      fromStepId: string;
-      stepId: string;
-      key: string;
-      notes?: string;
-    }) => adeWriter.setTaskStep(v.taskId, v.fromStepId, v.stepId, v.key, v.notes),
-    retry,
-    onError,
-    onSettled: () => invalidate(boardKey),
-  });
-
   const setTaskStatus = useMutation({
-    mutationFn: (v: { taskId: string; statusId: string; key: string }) =>
-      adeWriter.setTaskStatus(v.taskId, v.statusId, v.key),
+    mutationFn: (v: { taskId: string; status: string; waitingOn: string; key: string }) =>
+      adeWriter.setTaskStatus(v.taskId, v.status, v.waitingOn, v.key),
     retry,
     onError,
     onSettled: () => invalidate(boardKey),
   });
 
-  const startRun = useMutation({
-    mutationFn: (v: { taskId: string; fromStepId: string; key: string }) =>
-      adeWriter.startRun(v.taskId, v.fromStepId, v.key),
+  const setTaskDone = useMutation({
+    mutationFn: (v: { taskId: string; done: boolean; key: string }) =>
+      adeWriter.setTaskDone(v.taskId, v.done, v.key),
     retry,
     onError,
-    onSettled: () => invalidate(boardKey, sessionsKey),
-  });
-
-  const launchStep = useMutation({
-    mutationFn: (v: { taskId: string; fromStepId: string; key: string }) =>
-      adeWriter.launchStep(v.taskId, v.fromStepId, v.key),
-    retry,
-    onError,
-    onSettled: () => invalidate(boardKey, sessionsKey),
+    onSettled: () => invalidate(boardKey),
   });
 
   const sendReply = useMutation({
@@ -92,21 +71,11 @@ export function useAdeWrites() {
     onError,
   });
 
-  const takeOver = useMutation({
-    mutationFn: (v: { sessionId: string; key: string }) => adeWriter.takeOver(v.sessionId, v.key),
-    retry,
-    onError,
-    onSettled: () => invalidate(boardKey, sessionsKey),
-  });
-
   return {
     captureTask,
     shelveTask,
-    setTaskStep,
     setTaskStatus,
-    startRun,
-    launchStep,
+    setTaskDone,
     sendReply,
-    takeOver,
   };
 }

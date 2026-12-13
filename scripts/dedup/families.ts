@@ -270,7 +270,7 @@ export const FAMILIES: readonly Family[] = [
       body: /"Bash\(git "|filepath\.Base\(\w+\) == "bin"/,
       notIn: /(?:^|\/)internal\/harness\/sandbox\.go$/,
     },
-    lib: { go: /harness\.(?:SandboxDenies|InstallPrefix)\(/ },
+    lib: { go: /harness\.(?:SandboxDenies|GitBookkeepingDenies|InstallPrefix)\(/ },
   },
   {
     id: 'mcp-http',
@@ -279,6 +279,14 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)internal\/mcphttp\//,
     },
     lib: { go: /mcphttp\./ },
+  },
+  {
+    id: 'hook-endpoint',
+    go: {
+      body: /Header\.Get\("X-Kira-Terminal"\)/,
+      notIn: /(?:^|\/)internal\/(?:harness\/hookhttp|runner\/daemon)\//,
+    },
+    lib: { go: /hookhttp\./ },
   },
   {
     id: 'monaco-edit-keys',

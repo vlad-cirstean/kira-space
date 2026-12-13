@@ -12,7 +12,6 @@ import {
   portSnapshots as redisPorts,
 } from '../ipc/redis/redis.fixture';
 import { controlSnapshots as sqsControl, portSnapshots as sqsPorts } from '../ipc/sqs/sqs.fixture';
-import { runPreviewSnapshots } from './adePromptPreview';
 import { apiTest, expect, reviewTest, studioTest, test } from './fixtures';
 import { grpcTab, modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { connectFirst } from './studio/support/connect';
@@ -95,14 +94,12 @@ test('plan board, task card menu and day menu', async ({ relaunch }) => {
   await expectCatalogText(page.locator(t('context-menu')), { allow });
 });
 
-test('later and needs pages', async ({ relaunch }) => {
+test('later page', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await setPseudoLocale(page);
-  const allow = fixtureData();
+  const allow = [...fixtureData(), /^new$/];
   await page.locator(t('ade-tab-later')).click();
   await expectCatalogText(page.locator(t('ade-later')), { allow });
-  await page.locator(t('ade-tab-needs')).click();
-  await expectCatalogText(page.locator(t('ade-needs-page')), { allow });
 });
 
 test('task panel, every tab', async ({ relaunch }) => {
@@ -120,47 +117,19 @@ test('task panel, every tab', async ({ relaunch }) => {
   }
 });
 
-test('workflows page, editor and inspectors', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
+test('workflows page and playbook editor', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [
+    {
+      channel: IPC.adeTaskWorkflows,
+      response: contract('ade-playbooks', 'AdeTaskService.Workflows#playbooks'),
+    },
+  ]);
   await setPseudoLocale(page);
-  const allow = [...fixtureData(), /^broken$/];
+  const allow = [...fixtureData(), /^(alpha|bad|same)\.md$/, /^(Alpha|Same|bad|One › Two)$/];
   await page.locator(t('ade-tab-workflows')).click();
   await expectCatalogText(page.locator(t('ade-workflows')), { allow });
   await page.locator(t('ade-wf-row')).first().click();
   await expectCatalogText(page.locator(t('ade-workflows')), { allow });
-  await page.locator(t('ade-wf-node')).first().click();
-  await expectCatalogText(page.locator(t('ade-workflows')), { allow });
-});
-
-test('run dialog', async ({ relaunch }) => {
-  const board = adeFixture<{
-    tasks: {
-      id: string;
-      workflowId: string;
-      entryStepId: string;
-      runs: unknown[];
-    }[];
-  }>('board');
-  const bill = board.tasks.find((x) => x.id === 'T_bill');
-  const alerts = board.tasks.find((x) => x.id === 'T_alerts');
-  if (!bill || !alerts) throw new Error('fixture tasks missing');
-  alerts.workflowId = 'standard';
-  alerts.entryStepId = 'impl';
-  alerts.runs = [];
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
-    ...runPreviewSnapshots(),
-  ]);
-  await setPseudoLocale(page);
-  const allow = fixtureData();
-  await page
-    .locator(
-      `[data-testid="ade-task"][data-task-id="T_alerts"] ${t('ade-card-head')} ${t('ade-task-action-run')}`,
-    )
-    .click();
-  const dialog = page.locator(t('ade-run-dialog'));
-  await expect(dialog).toBeVisible();
-  await expectCatalogText(dialog, { allow });
 });
 
 reviewTest('review window', async ({ relaunch }) => {

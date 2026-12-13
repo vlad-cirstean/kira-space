@@ -3,6 +3,7 @@ import EmptyState from '@theme/components/EmptyState.vue';
 import { Alert } from '@theme/components/ui/alert';
 import { t } from '@theme/i18n';
 import QueryState from '@workbench/components/QueryState.vue';
+import PhoneApprovals from '../components/PhoneApprovals.vue';
 import PhonePlanBand from '../components/PhonePlanBand.vue';
 import PhoneTaskRow from '../components/PhoneTaskRow.vue';
 import { usePhoneBoard } from '../state/usePhoneBoard';
@@ -14,6 +15,7 @@ const { model, boardQuery, settingsQuery, nowMs } = usePhoneBoard();
 
 <template>
   <section class="flex flex-col" data-testid="plan-screen">
+    <PhoneApprovals />
     <QueryState :query="settingsQuery" variant="inline" :is-empty="() => false">
       <template #loading><span /></template>
       <template #error>

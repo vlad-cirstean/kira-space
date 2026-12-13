@@ -11,11 +11,10 @@ const (
 
 // AdeSessionMode* mirror ade_sessions.mode's CHECK (migrations/0010_p146_ade_runs.sql).
 const (
-	AdeSessionModeTUI      = "tui"
-	AdeSessionModeHeadless = "headless"
+	AdeSessionModeTUI = "tui"
 )
 
-// AdeSession is one `ade_sessions` row: a task's tui or headless Claude Code session, keyed on ID,
+// AdeSession is one `ade_sessions` row: a task's interactive agent session, keyed on ID,
 // not AgentSessionID (changes on /clear).
 type AdeSession struct {
 	ID             string `json:"id"`
@@ -30,17 +29,15 @@ type AdeSession struct {
 	Mode         string `json:"mode"`
 	TaskID       string `json:"taskId"`
 	BranchID     string `json:"branchId"`
-	StepID       string `json:"stepId"`
-	RunID        string `json:"runId"`
 	Resumes      string `json:"resumes"`
-	// Purpose is "" for a step or branch session, "review" for the task's review agent.
-	Purpose string `json:"purpose"`
+	// Name is the name the orchestrator gave a spawned agent; "" for every other session.
+	Name string `json:"name"`
+	// Model and Effort are what a spawned agent was launched with; "" is the provider default.
+	Model  string `json:"model"`
+	Effort string `json:"effort"`
 	// UnseenAt is the ms time the session finished unviewed; 0 = seen.
 	UnseenAt int64 `json:"unseenAt"`
 }
-
-// AdeSessionPurposeReview marks the task's review agent row (ade_sessions.purpose).
-const AdeSessionPurposeReview = "review"
 
 // Validate checks identity and shape fields no SQL constraint covers, failing earlier with a
 // record-naming message.
@@ -51,11 +48,8 @@ func (s AdeSession) Validate() error {
 	if s.TaskID == "" {
 		return fmt.Errorf("model: ade session %q: taskId is required", s.ID)
 	}
-	if s.Mode != AdeSessionModeTUI && s.Mode != AdeSessionModeHeadless {
+	if s.Mode != AdeSessionModeTUI {
 		return fmt.Errorf("model: ade session %q: invalid mode %q", s.ID, s.Mode)
-	}
-	if s.Mode == AdeSessionModeHeadless && s.RunID == "" {
-		return fmt.Errorf("model: ade session %q: a headless session needs a runId", s.ID)
 	}
 	if s.Cwd == "" {
 		return fmt.Errorf("model: ade session %q: cwd is required", s.ID)

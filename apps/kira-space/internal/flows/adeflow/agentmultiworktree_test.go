@@ -95,18 +95,4 @@ func TestAgentMultiWorktree(t *testing.T) {
 			}
 		}
 	})
-
-	t.Run("the tool path", func(t *testing.T) {
-		f := newRemoveFixture(t, []fakeagent.Action{{Name: "done"}})
-		f.agentCreate(t, "api", "feat/one")
-		two := f.agentCreate(t, "api", "feat/two")
-		// The path is known only now: register the run's actions again.
-		claude(f.app, map[string][]fakeagent.Action{"*": {{MCP: []fakeagent.MCPCall{stateCall("worktree.remove", map[string]any{"worktree": two.Worktree})}, Name: "done"}}})
-		f.startRun(t)
-		waitRun(t, f.app, f.task.ID, "one", "done")
-		if got := f.resultOf(t, "worktree.remove", 1); !strings.Contains(got, `"status":"done"`) {
-			t.Fatalf("agent result = %s, want done", got)
-		}
-		gone(t, two.Worktree)
-	})
 }

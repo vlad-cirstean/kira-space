@@ -132,18 +132,7 @@ func (h *detailsHandlers) row(ctx context.Context, tx taskfiles.Tx, taskID, rel 
 		return r, err
 	}
 	step := h.stepOfSlug(ctx, taskID, c.Step)
-	return h.cache().DraftOf(tx.Querier(), taskID, step, h.targetOfSlug(ctx, taskID, step, c.Target))
-}
-
-// targetOfSlug maps a draft file's target slug to its run branch id: "" for the plain draft.
-func (h *detailsHandlers) targetOfSlug(ctx context.Context, taskID, step, slug string) string {
-	if slug == "" {
-		return ""
-	}
-	if c, err := h.taskOf(ctx, taskID); err == nil {
-		return c.tc.draftBranchOf(step, slug)
-	}
-	return ""
+	return h.cache().DraftOf(tx.Querier(), taskID, step)
 }
 
 // stepOfSlug maps a draft file name's step slug back to a step id: current step if it matches, else
@@ -210,7 +199,6 @@ func (h *detailsHandlers) adoptText(ctx context.Context, tx taskfiles.Tx, taskID
 	if err != nil {
 		return err
 	}
-	tc := call.tc
 	n := model.AdeHandover{ID: ids.NewID(), TaskID: taskID, Body: body, RelPath: rel, CreatedAt: now, UpdatedAt: now, SessionID: s.key,
 		Source: model.AdeHandoverSourceAgent}
 	if s.role == taskfiles.RoleUser {
@@ -219,18 +207,13 @@ func (h *detailsHandlers) adoptText(ctx context.Context, tx taskfiles.Tx, taskID
 	switch c.Kind {
 	case taskfiles.KindNote:
 		cur := call.step
-		n.State, n.FromStepID, n.FromStepName = model.AdeHandoverNote, cur, stepName(tc, cur)
+		n.State, n.FromStepID = model.AdeHandoverNote, cur
 	case taskfiles.KindDraft:
 		step := h.stepOfSlug(ctx, taskID, c.Step)
-		n.State, n.FromStepID, n.FromStepName = model.AdeHandoverDraft, step, stepName(tc, step)
-		n.TargetBranchID = tc.draftBranchOf(step, c.Target)
-		if s.role == taskfiles.RoleRun {
-			n.Source = model.AdeHandoverSourceRun
-		}
+		n.State, n.FromStepID = model.AdeHandoverDraft, step
 	case taskfiles.KindHandover:
 		from, to := handedEnds(rel)
 		n.State, n.Finished, n.FromStepID, n.ToStepID = model.AdeHandoverHanded, true, from, to
-		n.FromStepName, n.ToStepName = stepName(tc, from), stepName(tc, to)
 	}
 	return h.cache().InsertHandover(q, n)
 }
@@ -308,7 +291,7 @@ func (df *detailsFiles) readmeText(tc *taskCtx, step string) string {
 		proofs = df.proofIndex(tc.task.ID)
 	}
 	return taskfiles.Readme(taskfiles.ReadmeInput{
-		TaskID: tc.task.ID, Title: taskTitle(tc.task, tc.branches), Step: fileSlug(step), Targets: tc.draftSlugs(step), Proofs: proofs,
+		TaskID: tc.task.ID, Title: taskTitle(tc.task, tc.branches), Step: fileSlug(step), Proofs: proofs,
 	})
 }
 
@@ -397,7 +380,7 @@ func (la *linksApply) entry(ch taskfiles.Change) error {
 			src = model.AdeArtifactSourceUser
 		}
 		a := model.AdeTaskArtifact{ID: ids.NewID(), TaskID: la.taskID, Kind: e.Kind, Title: e.Title, URL: e.URL, Ref: e.Ref, Source: src,
-			RunID: s.run, SessionID: s.key, CreatedAt: la.now, UpdatedAt: la.now}
+			SessionID: s.key, CreatedAt: la.now, UpdatedAt: la.now}
 		if c, err := h.taskOf(la.ctx, la.taskID); err == nil {
 			a.StepID = c.step
 		}

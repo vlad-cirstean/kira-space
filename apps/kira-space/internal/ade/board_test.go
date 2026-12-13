@@ -2,15 +2,15 @@ package ade
 
 import (
 	"context"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
-	"github.com/kirathecat/kira-studio/internal/configfs"
-	"github.com/kirathecat/kira-studio/internal/testx"
 	"path/filepath"
 	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
+	"github.com/kirathecat/kira-studio/internal/testx"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adeflow"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -62,11 +62,11 @@ func newBoardHarnessWith(t testing.TB, wrap func(gitclient.Runner) gitclient.Run
 		Agent:       testAgents,
 		DbMcp:       fakeDbMcp{},
 		Credentials: gitcred.New(),
-		Tasks:       r.AdeTasks, Statuses: r.AdeStatuses, RepoConfig: r.AdeRepoConfig, Facts: r.AdeFacts, CodeRepos: r.CodeRepos, Runner: runner,
+		Tasks:       r.AdeTasks, RepoConfig: r.AdeRepoConfig, Facts: r.AdeFacts, CodeRepos: r.CodeRepos, Runner: runner,
 		GitRepoSettings: h.files.Settings,
 		Registry:        registry,
 		GitStatus:       func(context.Context) gitclient.GitStatus { return h.status.Load().(gitclient.GitStatus) },
-		Workflows:       &adeflow.Reader{Dir: t.TempDir(), Store: configfs.TableProjection{DB: db.DB, Folder: adeflow.WorkflowsFolder}},
+		Workflows:       &adeflow.Reader{Dir: t.TempDir()},
 		OnBoard:         h.onBoard, HomeDir: "/home/u",
 		AutofetchMinutes: func() int { return 5 },
 	})
@@ -265,7 +265,7 @@ func TestTaskBoard_snapshotAssembly(t *testing.T) {
 	if b2.ConflictCheck != conflictDone || len(b2.ConflictsIfRebased) != 0 {
 		t.Fatalf("b2 after refresh: %q %v (%s)", b2.ConflictCheck, b2.ConflictsIfRebased, b2.ConflictCheckReason)
 	}
-	waitUntil(t, "board change after Refresh", func() bool { return h.emitted.Load() > 0 })
+	testx.WaitUntil(t, 5*time.Second, func() bool { return h.emitted.Load() > 0 })
 }
 
 func TestTaskBoard_notCreatedAndTooOldGit(t *testing.T) {

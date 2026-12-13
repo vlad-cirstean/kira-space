@@ -1,4 +1,3 @@
-import { t } from '@theme/i18n';
 import { errorText } from '@workbench/bridge/codedError';
 import { defineStore } from 'pinia';
 import { reactive, ref } from 'vue';
@@ -10,11 +9,6 @@ import { useAdeTaskFailuresStore } from './adeTaskFailures';
 import { useServicesGate } from './useServicesGate';
 import { isPreparing, useSetupWait } from './useSetupWait';
 
-export interface TakeOverConfirm {
-  sessionId: string;
-  text: string;
-}
-
 // Take over: continue a session in an interactive Claude Code terminal. One store: every surface
 // shares its confirm and launch.
 export const useAdeTakeOverStore = defineStore('adeTakeOver', () => {
@@ -23,11 +17,9 @@ export const useAdeTakeOverStore = defineStore('adeTakeOver', () => {
   const launchOpener = useLaunchOpener();
   const takeOverM = useTakeOver();
   const restoreM = useRestoreTask();
-  const { sessions, view } = useSessionViews();
+  const { sessions } = useSessionViews();
   const { ensureServices } = useServicesGate();
 
-  /** Confirm for a session whose run is still running; `null` when none is open. */
-  const confirm = ref<TakeOverConfirm | null>(null);
   /** Session ids with a take over in flight. */
   const pending = reactive(new Set<string>());
 
@@ -81,16 +73,6 @@ export const useAdeTakeOverStore = defineStore('adeTakeOver', () => {
   async function request(sessionId: string): Promise<void> {
     const s = sessions.value.find((x) => x.id === sessionId);
     if (s?.taskId && !(await ensureServices(s.taskId))) return;
-    const v = s ? view(s) : null;
-    if (v?.headless && v.run?.state === 'running') {
-      confirm.value = {
-        sessionId,
-        text: v.branch
-          ? t('space.ade.takeOverConfirm.body', { step: v.step, branch: v.branch })
-          : t('space.ade.takeOverTaskConfirm.body', { step: v.step }),
-      };
-      return;
-    }
     const taskId = s?.taskId ?? '';
     if (taskId) delete failures.actionError[taskId];
     const err = await launch(sessionId);
@@ -114,16 +96,9 @@ export const useAdeTakeOverStore = defineStore('adeTakeOver', () => {
     if (err) failures.actionError[taskId] = err;
   }
 
-  /** The confirm's `Take over`: an error keeps the dialog open. */
-  async function confirmYes(): Promise<string | null> {
-    const c = confirm.value;
-    return c ? launch(c.sessionId) : null;
-  }
-
   function cancel(): void {
-    confirm.value = null;
     cancelWait();
   }
 
-  return { confirm, pending, waitingSession, request, resumeArchived, confirmYes, cancel };
+  return { pending, waitingSession, request, resumeArchived, cancel };
 });

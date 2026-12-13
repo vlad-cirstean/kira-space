@@ -19,8 +19,7 @@ const DbAuditPage = 200
 // DbAudit lists a task's newest limit Kira Studio calls (DbAuditPage when 0), newest first, with
 // their approvals; archived tasks too. total is every call the task holds.
 func (b *TaskBoard) DbAudit(_ context.Context, taskID string, limit int) (out []adewire.DbAuditEntry, total int, err error) {
-	task, err := b.deps.Tasks.GetTask(taskID)
-	if err != nil {
+	if _, err := b.deps.Tasks.GetTask(taskID); err != nil {
 		return nil, 0, err
 	}
 	out = []adewire.DbAuditEntry{}
@@ -34,13 +33,9 @@ func (b *TaskBoard) DbAudit(_ context.Context, taskID string, limit int) (out []
 	if err != nil {
 		return nil, 0, err
 	}
-	tc := &taskCtx{}
-	if wf, ok := b.taskWorkflow(task); ok {
-		tc.wf = &wf
-	}
 	for _, c := range rows {
 		e := adewire.DbAuditEntry{
-			ID: c.ID, SessionID: c.SessionID, StepID: c.StepID, StepName: stepName(tc, c.StepID), Tool: c.Tool,
+			ID: c.ID, SessionID: c.SessionID, StepID: c.StepID, StepName: c.StepID, Tool: c.Tool,
 			ConnectionName: c.ConnectionName, Mode: c.Mode, Target: c.Target, Statement: c.Statement,
 			StatementLen: c.StatementLen, StatementWithheld: c.StatementWithheld, StatementTruncated: c.StatementTruncated,
 			Summary: c.Summary, Status: c.Status, Error: c.Error, StartedAt: c.StartedMs,

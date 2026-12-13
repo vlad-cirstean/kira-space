@@ -66,15 +66,14 @@ func mainOf(res adewire.ArtifactsResult, url string) (adewire.Artifact, bool) {
 
 func TestFoundLinks(t *testing.T) {
 	app := flowharness.New(t, flowharness.WithGitHost(fakehost.New()), flowharness.WithoutGh())
-	saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: work\n    name: Work\n    kind: manual\n    session: true\n  - id: ship\n    name: Ship\n    kind: manual\n"))
-	task := createTask(t, app, "Found links", "flow")
+	task := createTask(t, app, "Found links")
 
 	// 1. D0 is a main link the user filed.
 	if res, err := app.W.AdeTask.AddLink(ctx, adewire.AddLinkArgs{TaskID: task.ID, Text: "Spec " + flD0}); err != nil || res.Filed != "stored" {
 		t.Fatalf("AddLink D0 = %+v, %v", res, err)
 	}
 
-	// 2. A note and a stage-move handover hold links.
+	// 2. A note and an agent draft hold links.
 	noteBody := "See [Design](" + flDesign + "), the PR " + flPR + ". Also javascript:alert(1), <" + flA + ">,\n" +
 		"`https://ex.test/code` and " + flD0 + " again."
 	note, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: noteBody})
@@ -82,9 +81,8 @@ func TestFoundLinks(t *testing.T) {
 		t.Fatal(err)
 	}
 	moveNotes := "Check " + flB + " and " + flA + "."
-	if _, err := app.W.AdeTask.SetTaskStep(ctx, adewire.SetTaskStepArgs{TaskID: task.ID, StepID: "ship", Notes: &moveNotes}); err != nil {
-		t.Fatal(err)
-	}
+	dfWrite(t, dfFolder(t, app, task.ID), "handovers/draft-step.md", moveNotes)
+	dfSync(t, app, task.ID, "handovers/draft-step.md")
 
 	res := artifactsOf(t, app, task.ID)
 	app.Contract(t, flScenario, "AdeTaskService.Artifacts#initial", res, flMask)
@@ -103,8 +101,8 @@ func TestFoundLinks(t *testing.T) {
 	if p := f[flPR]; p.Kind != "changeRequest" || p.Ref == "" || p.ID != "" || p.Category != "changeRequest" {
 		t.Fatalf("PR = %+v, want a change request", p)
 	}
-	if a := f[flA]; len(a.FoundIn) != 2 || a.FoundIn[0].State != "handed" || a.FoundIn[0].ToStep != "Ship" || a.FoundIn[1].State != "note" {
-		t.Fatalf("a = %+v, want the handover then the note", a)
+	if a := f[flA]; len(a.FoundIn) != 2 || a.FoundIn[0].State != "draft" || a.FoundIn[1].State != "note" {
+		t.Fatalf("a = %+v, want the draft then the note", a)
 	}
 	if d0, ok := mainOf(res, flD0); !ok || d0.Source != "user" {
 		t.Fatalf("D0 = %+v, want one main user row", d0)
@@ -153,7 +151,7 @@ func TestFoundLinks(t *testing.T) {
 		}
 	}
 	app.Contract(t, flScenario, "AdeTaskService.Artifacts#dismissed", res, flMask)
-	other := createTask(t, app, "Archived", "flow")
+	other := createTask(t, app, "Archived")
 	if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: other.ID}); err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +162,7 @@ func TestFoundLinks(t *testing.T) {
 		t.Fatal("DismissFoundLink accepted a non-http url")
 	}
 
-	// 6. Edit the note to drop a: a keeps the handover only; delete the note: nothing is left.
+	// 6. Edit the note to drop a: a keeps the draft only; delete the note: nothing is left.
 	var noteID string
 	for _, h := range handovers(t, app, task.ID) {
 		if h.State == "note" {
@@ -177,8 +175,8 @@ func TestFoundLinks(t *testing.T) {
 	if err := app.W.AdeTask.UpdateHandover(ctx, adewire.UpdateHandoverArgs{ID: noteID, Body: "See [Design](" + flDesign + ")."}); err != nil {
 		t.Fatal(err)
 	}
-	if a := found(artifactsOf(t, app, task.ID))[flA]; len(a.FoundIn) != 1 || a.FoundIn[0].State != "handed" {
-		t.Fatalf("a after the note edit = %+v, want the handover only", a)
+	if a := found(artifactsOf(t, app, task.ID))[flA]; len(a.FoundIn) != 1 || a.FoundIn[0].State != "draft" {
+		t.Fatalf("a after the note edit = %+v, want the draft only", a)
 	}
 	if err := app.W.AdeTask.UpdateHandover(ctx, adewire.UpdateHandoverArgs{ID: noteID, Body: ""}); err != nil {
 		t.Fatal(err)

@@ -23,7 +23,7 @@ import type {
 // Pure view model. An unedited message is sent as `''` and the server composes it from the mirrored
 // defaults.
 
-type DialogKind = 'rebase' | 'queue' | 'changeBase' | 'merge' | 'session' | 'start' | 'archive';
+type DialogKind = 'rebase' | 'queue' | 'changeBase' | 'merge' | 'start' | 'archive';
 
 export interface DialogTarget {
   branchId: string;
@@ -44,7 +44,7 @@ export interface DialogSpec {
   stack?: string[];
   /** merge: the integration branch. */
   target?: string;
-  /** session / archive: the task. */
+  /** archive: the task. */
   taskId?: string;
   /** archive: only the branches at risk. */
   risk?: ArchiveRisk;
@@ -71,13 +71,7 @@ export interface DialogCtx {
   repoState: (codeRepoId: string) => { mainName: string; remote: string };
   repo: (codeRepoId: string) => { nick: string; name: string; root: string };
   taskTitle: (taskId: string) => string;
-  /** `''` unless the current step is automatic and not done. */
-  openStep: (taskId: string) => string;
-  currentStep: (taskId: string) => { name: string; prompt: string } | null;
-  /** `null` when it went elsewhere. */
-  handoverInto: (taskId: string) => { from: string; body: string } | null;
   spaceNote: string;
-  handoverLine: string;
 }
 
 interface DialogChip {
@@ -98,10 +92,8 @@ export interface DialogView {
   busyTitle: string;
   overrideLabel: string;
   overridden: boolean;
-  headless: string;
   showMessage: boolean;
   /** The rebase prompt's read-only closing instructions. */
-  suffix: string;
   blockers: RebaseBlocker[];
   /** A dirty blocker the Autostash switch can clear. */
   canAutostash: boolean;
@@ -210,16 +202,6 @@ export function mergeSpec(ctx: DialogCtx, branchId: string, target: string): Dia
   };
 }
 
-export function sessionSpec(ctx: DialogCtx, taskId: string): DialogSpec {
-  const step = ctx.currentStep(taskId)?.name ?? t('space.common.step.label');
-  return {
-    kind: 'session',
-    title: t('space.ade.agentDialog.step.title', { step }),
-    taskId,
-    targets: [],
-  };
-}
-
 export function startSpec(branchId: string): DialogSpec {
   return { kind: 'start', title: t('space.ade.agentDialog.start.title'), branchId, targets: [] };
 }
@@ -275,11 +257,6 @@ function archiveMessage(ctx: DialogCtx, spec: DialogSpec): string {
   return lines.join('\n');
 }
 
-/** One pass, so a placeholder in a value is not expanded again. */
-function substitute(text: string, vars: Record<string, string>): string {
-  return text.replace(/\{(task|jira|repo|branch|worktree)\}/g, (_, k: string) => vars[k] ?? '');
-}
-
 function jiraLine(t: Task | undefined): string {
   return t?.jira ? `- Jira: ${t.jira.key} ${t.jira.url}` : '';
 }
@@ -291,45 +268,6 @@ function repoLine(ctx: DialogCtx, b: Branch): string {
     : `- Repo: ${repo.nick} (read only, in ${repo.root})`;
 }
 
-function handoverLines(ctx: DialogCtx, taskId: string): string[] {
-  const h = ctx.handoverInto(taskId);
-  return [
-    ...(h ? [`Handover from ${h.from}:\n${h.body}`] : []),
-    ...(ctx.spaceNote ? [ctx.spaceNote] : []),
-    ...(ctx.handoverLine ? [ctx.handoverLine] : []),
-  ];
-}
-
-function sessionMessage(ctx: DialogCtx, spec: DialogSpec): string {
-  const taskId = spec.taskId ?? '';
-  const t = taskOf(ctx, taskId);
-  const title = ctx.taskTitle(taskId);
-  const step = ctx.currentStep(taskId);
-  const branches = (t?.branchIds ?? []).flatMap((id) => branchOf(ctx, id) ?? []);
-  const lines = [`${step?.name ?? 'Step'}: ${title}`];
-  const jira = jiraLine(t);
-  if (jira) lines.push(jira);
-  const own = branches.filter((b) => b.kind === 'mine' && b.name !== '');
-  for (const b of branches) lines.push(repoLine(ctx, b));
-  // The server adds the task folder's path to this line.
-  if (!branches.length)
-    lines.push('- No repo yet. Pick repos and branches with the Kira Space tools.');
-  if (t?.notes) lines.push(`- Notes: ${t.notes}`);
-  if (step?.prompt) {
-    lines.push(
-      substitute(step.prompt, {
-        task: title,
-        jira: t?.jira?.key ?? '',
-        repo: own.map((b) => ctx.repo(b.codeRepoId).nick).join(', '),
-        branch: own.map((b) => b.name).join(', '),
-        worktree: own.map((b) => wtOf(ctx, b)).join(', '),
-      }),
-    );
-  }
-  lines.push(...handoverLines(ctx, taskId));
-  return lines.join('\n');
-}
-
 function startMessage(ctx: DialogCtx, spec: DialogSpec): string {
   const b = branchOf(ctx, spec.branchId ?? '') as Branch;
   const t = taskOf(ctx, b.taskId);
@@ -337,9 +275,7 @@ function startMessage(ctx: DialogCtx, spec: DialogSpec): string {
   const jira = jiraLine(t);
   if (jira) lines.push(jira);
   lines.push(repoLine(ctx, b));
-  const step = ctx.openStep(b.taskId);
-  if (step) lines.push(`Step: ${step}`);
-  lines.push(...handoverLines(ctx, b.taskId));
+  if (ctx.spaceNote) lines.push(ctx.spaceNote);
   return lines.join('\n');
 }
 
@@ -353,8 +289,6 @@ export function templateFor(ctx: DialogCtx, spec: DialogSpec, state: DialogState
       return state.mergePrompt;
     case 'archive':
       return archiveMessage(ctx, spec);
-    case 'session':
-      return sessionMessage(ctx, spec);
     default:
       return startMessage(ctx, spec);
   }
@@ -391,18 +325,6 @@ function busyFor(ctx: DialogCtx, spec: DialogSpec): DialogView['busy'] {
   return out;
 }
 
-function headlessFor(ctx: DialogCtx, spec: DialogSpec): string {
-  if (!isRebaseKind(spec) || spec.draft) return '';
-  for (const id of spec.stack ?? []) {
-    if (
-      ctx.sessions.some((s) => s.branchId === id && s.mode === 'headless' && s.state === 'running')
-    ) {
-      return t('space.ade.agentDialog.headless.body', { branch: branchOf(ctx, id)?.name ?? id });
-    }
-  }
-  return '';
-}
-
 function riskText(ctx: DialogCtx, spec: DialogSpec): string {
   if (spec.kind !== 'archive') return '';
   return (spec.risk?.branches ?? [])
@@ -430,9 +352,7 @@ function sendLabel(spec: DialogSpec, overridden: boolean, noOp: boolean): string
     case 'rebase':
     case 'queue':
     case 'changeBase':
-      return t('space.ade.agentDialog.runInBackground.label');
-    case 'session':
-      return t('space.ade.board.taskMenu.openSession.label');
+      return t('space.ade.agentDialog.askOrchestrator.label');
     case 'start':
       return t('common.action.start.label');
     case 'archive':
@@ -446,7 +366,6 @@ export function composeDialog(ctx: DialogCtx, spec: DialogSpec, state: DialogSta
   const template = templateFor(ctx, spec, state);
   const message = state.msg ?? template;
   const busy = busyFor(ctx, spec);
-  const headless = headlessFor(ctx, spec);
   const overridden = busy.length > 0 && state.override;
   const rebase = isRebaseKind(spec);
   const draft = spec.kind === 'changeBase' && spec.draft === true;
@@ -491,7 +410,7 @@ export function composeDialog(ctx: DialogCtx, spec: DialogSpec, state: DialogSta
     message,
     edited: state.msg !== null,
     sendDisabled,
-    blocked: headless !== '' || (busy.length > 0 && !state.override),
+    blocked: busy.length > 0 && !state.override,
     busy,
     busyShown: busy.length > 0,
     busyTitle: t(
@@ -505,9 +424,7 @@ export function composeDialog(ctx: DialogCtx, spec: DialogSpec, state: DialogSta
         : 'space.ade.agentDialog.override.label',
     ),
     overridden,
-    headless,
     showMessage: !draft && !noOp,
-    suffix: rebase && !draft ? (state.preview?.suffix ?? '') : '',
     blockers,
     canAutostash: dirty,
     autostashOn: state.autostash,

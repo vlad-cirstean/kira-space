@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/vue-query';
 import { type BoardChange, invalidateTaskFamily } from './boardEvent';
-import { appendChunks, mergeRuns } from './pushMerge';
+import { appendChunks } from './pushMerge';
 import {
   boardKey,
   changeRequestsKey,
@@ -9,10 +9,11 @@ import {
   panelForwardPrefix,
   runSandboxKey,
   sessionsKey,
+  timelinePrefix,
   workflowsKey,
 } from './readQueries';
 import { createRefetchGate } from './refetchGate';
-import type { Board, LogEvent, LogPage, RunsChangedEvent } from './wire';
+import type { LogEvent, LogPage } from './wire';
 
 /** Where read-side pushes come from: Wails events on desktop, server-sent events on the phone; each
  * `on*` subscribes and returns its unsubscribe. */
@@ -22,7 +23,6 @@ export interface AdeSignalSource {
   onBoard(cb: (change: BoardChange) => void): () => void;
   onWorkflows(cb: () => void): () => void;
   onSessions(cb: () => void): () => void;
-  onRuns(cb: (event: RunsChangedEvent) => void): () => void;
   onLog(cb: (event: LogEvent) => void): () => void;
 }
 
@@ -39,6 +39,7 @@ export function installAdeReadSignals(queryClient: QueryClient, source: AdeSigna
     if (change.refs) changeRequestsGate.signal();
     if (change.history) historyGate.signal();
     invalidateTaskFamily(queryClient, panelForwardPrefix, change);
+    invalidateTaskFamily(queryClient, timelinePrefix, change);
   });
   source.onWorkflows(() => {
     void queryClient.invalidateQueries({ queryKey: workflowsKey, exact: true });
@@ -47,14 +48,6 @@ export function installAdeReadSignals(queryClient: QueryClient, source: AdeSigna
     sessionsGate.signal();
     void queryClient.invalidateQueries({ queryKey: panelForwardPrefix });
     void queryClient.invalidateQueries({ queryKey: [...runSandboxKey, 'session'] });
-  });
-  source.onRuns((event) => {
-    queryClient.setQueryData<Board>(boardKey, (board) => (board ? mergeRuns(board, event) : board));
-    for (const run of event.runs) {
-      if (run.sandbox) {
-        void queryClient.invalidateQueries({ queryKey: [...runSandboxKey, run.id], exact: true });
-      }
-    }
   });
   source.onLog((event) => {
     queryClient.setQueryData<LogPage>(logKey(event.kind, event.id), (page) =>

@@ -4,7 +4,6 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import type { ContractJson } from '@workbench/testing/ui/contract';
 import type { KiraApp, RelaunchOptions } from '../fixtures';
 import { contract } from './contract';
-import { calls } from './ipcCalls';
 import { IPC } from './ipcChannels';
 import { emitWailsEvent } from './mockRuntime';
 import type { ControlSnapshot } from './types';
@@ -43,12 +42,6 @@ export function hueBand(name: string): { rest: string; hover: string } {
   return { rest: pick('band'), hover: pick('band-hover') };
 }
 
-export function statusInk(name: string): string {
-  const m = TOKENS.match(new RegExp(`--kira-task-status-${name}:\\s*(#[0-9a-f]{6});`));
-  if (!m?.[1]) throw new Error(`status colour ${name} missing`);
-  return rgbOf(m[1]);
-}
-
 export function bandOfTask(taskId: string): { rest: string; hover: string } {
   const slot = adeFixture<{ tasks: { id: string; color: number }[] }>('board').tasks.find(
     (x) => x.id === taskId,
@@ -61,8 +54,6 @@ export function bandOfTask(taskId: string): { rest: string; hover: string } {
 export const BAND_RGB = TASK_BAND.map(rgbOf);
 
 const NO_PANEL_FORWARD = {
-  stepId: '',
-  stepName: '',
   items: [],
   targets: [],
   unreachable: 0,
@@ -113,10 +104,6 @@ const REPO_RECORDS = [
   repoRecord('repo-api', 'acme-platform-core-api-service', 2, 'green'),
   repoRecord('repo-mobile', 'acme-mobile-react-native-app', 3, 'violet'),
 ];
-
-function firstWorkflow(): unknown {
-  return adeFixture<{ workflows: unknown[] }>('workflows').workflows[0];
-}
 
 export function archivedTaskFx(taskId = 'H_1', codeRepoId = 'repo-api'): ContractJson {
   const fx = contract<ContractJson>('ade-archived', 'AdeTaskService.ArchivedTask');
@@ -169,31 +156,10 @@ export const adeBoardSnapshot = (edit: (board: AdeBoardFx) => void): ControlSnap
   response: adeBoard(edit),
 });
 
-export function alertsWithoutRepo(step: string, runs: Record<string, unknown>[] = []) {
-  return (b: AdeBoardFx): void => {
-    const alerts = b.tasks.find((x) => x.id === 'T_alerts');
-    if (!alerts) throw new Error('fixture tasks missing');
-    alerts.entryStepId = step;
-    alerts.workflowId = 'standard';
-    alerts.branchIds = [];
-    alerts.runs = runs;
-    b.branches = b.branches.filter((x) => x.taskId !== 'T_alerts');
-  };
-}
-
 export interface AdeBoardFx {
-  tasks: ({
-    id: string;
-    entryStepId: string;
-    workflowId: string;
-    runs: Record<string, unknown>[];
-  } & Record<string, unknown>)[];
+  tasks: ({ id: string } & Record<string, unknown>)[];
   branches: ({ id: string; setup: Record<string, unknown> | null } & Record<string, unknown>)[];
   [key: string]: unknown;
-}
-
-function libraryStep(): unknown {
-  return contract('ade-step-library', 'AdeTaskService.SaveStep#ok');
 }
 
 /**
@@ -205,6 +171,7 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.windowsEnsure, response: { mode: 'ade' } },
     { channel: IPC.codeWorkspaceListRepos, response: REPO_RECORDS },
     { channel: IPC.adeTaskBoard, response: adeFixture('board') },
+    { channel: IPC.approvalsList, response: [] },
     { channel: IPC.adeTaskHistory, response: adeFixture('history') },
     { channel: IPC.adeTaskChangeRequests, response: adeFixture('change-requests') },
     { channel: IPC.gitHostProviders, response: adeFixture('host-providers') },
@@ -218,24 +185,22 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskCaptureTask, response: adeFixture('task') },
     { channel: IPC.adeTaskUpdateTask, response: adeFixture('task') },
     { channel: IPC.adeTaskAddTaskRepo, response: adeFixture('branch') },
-    { channel: IPC.adeTaskWorkflowYaml, response: adeFixture('workflow-yaml') },
-    { channel: IPC.adeTaskValidateWorkflowYaml, response: adeFixture('workflow-validation') },
-    { channel: IPC.adeTaskSaveWorkflow, response: firstWorkflow() },
-    { channel: IPC.adeTaskSaveWorkflowYaml, response: firstWorkflow() },
-    { channel: IPC.adeTaskImportWorkflow, response: firstWorkflow() },
-    { channel: IPC.adeTaskNewWorkflow, response: firstWorkflow() },
     {
-      channel: IPC.adeTaskStepYaml,
-      response: contract('ade-step-library', 'AdeTaskService.StepYaml#implement'),
+      channel: IPC.adeTaskPlaybookText,
+      response: contract('ade-playbooks', 'AdeTaskService.PlaybookText#new'),
     },
     {
-      channel: IPC.adeTaskValidateStepYaml,
-      response: contract('ade-step-library', 'AdeTaskService.ValidateStepYaml#skip'),
+      channel: IPC.adeTaskSavePlaybook,
+      response: contract('ade-playbooks', 'AdeTaskService.SavePlaybook#edited'),
     },
-    { channel: IPC.adeTaskSaveStep, response: libraryStep() },
-    { channel: IPC.adeTaskSaveStepYaml, response: libraryStep() },
-    { channel: IPC.adeTaskNewStep, response: libraryStep() },
-    { channel: IPC.adeTaskDeleteStep },
+    {
+      channel: IPC.adeTaskImportPlaybook,
+      response: contract('ade-playbooks', 'AdeTaskService.ImportPlaybook#markdown'),
+    },
+    {
+      channel: IPC.adeTaskNewPlaybook,
+      response: contract('ade-playbooks', 'AdeTaskService.NewPlaybook'),
+    },
     { channel: IPC.repoConfigList, response: { dir: '~/.kira-space/config/repos', files: [] } },
     {
       channel: IPC.repoConfigFile,
@@ -252,13 +217,19 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     },
     { channel: IPC.adeTaskRemoveFolder },
     { channel: IPC.codeWorkspaceImportRepo, response: REPO_RECORDS[0] },
-    { channel: IPC.adeTaskStartRun, response: adeFixture('start-run') },
-    { channel: IPC.adeTaskSetTaskWorkflow, response: adeFixture('task') },
-    { channel: IPC.adeTaskApprove },
-    { channel: IPC.adeTaskRetryRun },
-    { channel: IPC.adeTaskStepDone, response: adeFixture('task') },
-    { channel: IPC.adeTaskSetTaskStep, response: adeFixture('task') },
     { channel: IPC.adeTaskHandovers, response: { handovers: [] } },
+    {
+      channel: IPC.adeTaskTimeline,
+      response: {
+        events: [],
+        steps: [],
+        stepsText: '',
+        current: '',
+        status: '',
+        waitingOn: '',
+        needsYou: false,
+      },
+    },
     { channel: IPC.adeTaskProofs, response: { proofs: [] } },
     { channel: IPC.adeTaskDbAudit, response: { entries: [], total: 0 } },
     { channel: IPC.adeTaskUpdateHandover },
@@ -277,22 +248,13 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskDetailsAcceptDisk },
     { channel: IPC.adeTaskDetailsDiscardDisk },
     { channel: IPC.adeTaskDetailsFolder, response: { path: '/tmp/kira/tasks/t1' } },
-    {
-      channel: IPC.adeTaskSaveStatuses,
-      response: (() => {
-        const b = adeFixture<{ statuses: unknown[]; statusDefaults: unknown }>('board');
-        return { statuses: b.statuses, defaults: b.statusDefaults };
-      })(),
-    },
     { channel: IPC.adeTaskRetrySetup },
     { channel: IPC.adeTaskReadLog, response: adeFixture('log-page') },
     { channel: IPC.adeTaskSessions, response: adeFixture('sessions') },
-    { channel: IPC.adeTaskStopRun },
     { channel: IPC.adeTaskMarkSessionSeen, response: false },
     { channel: IPC.adeTaskTakeOver, response: adeFixture('launch') },
     { channel: IPC.adeTaskRestartSession, response: adeFixture('launch') },
     { channel: IPC.adeTaskCloseSession, response: null },
-    { channel: IPC.adeTaskLaunchStep, response: adeFixture('launch') },
     { channel: IPC.adeTaskStartBranch, response: adeFixture('launch') },
     { channel: IPC.adeTaskStartAdHoc, response: adeFixture('launch') },
     { channel: IPC.adeTaskSend },
@@ -307,7 +269,7 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskEndMerge },
     { channel: IPC.adeTaskSetQueuedAfter },
     { channel: IPC.adeTaskRebasePreview, response: REBASE_PREVIEW },
-    { channel: IPC.adeTaskRebase, response: { runId: 'run-rebase', noOp: false } },
+    { channel: IPC.adeTaskAskOrchestrator, response: { delivered: false, noOp: false } },
     { channel: IPC.adeTaskAbortRebase },
     { channel: IPC.adeTaskSetBranchBase },
     { channel: IPC.adeTaskSetTaskBranch, response: adeFixture('branch') },
@@ -364,11 +326,6 @@ export async function openSessions(page: Page, taskId: string): Promise<void> {
 
 export function bandOf(page: Page, day: number) {
   return page.locator(`[data-testid="ade-day-band"][data-ade-day="${day}"]`);
-}
-
-/** Pushes `runs` as an `ade:task:runs` event. */
-export async function emitRuns(page: Page, runs: Record<string, unknown>[]): Promise<void> {
-  await emitWailsEvent(page, IPC.adeTaskRunsChanged, { runs });
 }
 
 export async function emitLog(
@@ -495,14 +452,6 @@ function withOverrides(
   return [...defaults.filter((s) => !overridden.has(s.channel)), ...extra];
 }
 
-export function alertsInPlan(b: AdeBoardFx): void {
-  const alerts = b.tasks.find((x) => x.id === 'T_alerts');
-  if (!alerts) throw new Error('fixture tasks missing');
-  alerts.entryStepId = 'plan';
-  alerts.workflowId = 'standard';
-  alerts.runs = [];
-}
-
 export const SMART = script('smart-1', 'Review diff', 'smart', 'Review {branch} of {task}.');
 export const PLAIN = script('plain-1', 'Lint', 'script', 'bun run lint');
 
@@ -526,22 +475,6 @@ export async function openDetails(page: Page, id = 'T_alerts'): Promise<void> {
   await openTask(page, id);
   await page.locator('[data-testid="ade-panel-tab-details"]').click();
   await expect(page.locator('[data-testid="ade-details-tab"]')).toBeVisible();
-}
-
-/** Opens the inspector's collapsed Advanced section. */
-export const openAdvanced = async (page: Page): Promise<void> => {
-  const toggle = page.locator('[data-testid="ade-wf-step-advanced"]');
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-};
-
-export async function saved<T>(
-  page: Page,
-  control: Parameters<typeof calls>[0],
-  n: number,
-): Promise<T> {
-  await page.locator('[data-testid="ade-wf-save"]').click();
-  await expect.poll(() => calls(control, IPC.adeTaskSaveWorkflow)).toHaveLength(n);
-  return calls(control, IPC.adeTaskSaveWorkflow)[n - 1]?.args as T;
 }
 
 export const FILES_TASK = 'T_cart';
@@ -714,4 +647,32 @@ export async function openSetupLog(
   ]);
   await openSetup(page);
   return page.locator(setupId('ade-worktree-setup')).locator(setupId('ade-run-log'));
+}
+
+/** Turns the Details Timeline toggle on; it persists per device, so click only when off. */
+export async function showDetailsTimeline(page: Page): Promise<void> {
+  const toggle = page.locator('[data-testid="ade-details-timeline-toggle"]');
+  if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+}
+
+/**
+ * Boots the plan with these fixture sessions live on a terminal. A TUI session's activity comes
+ * from agent hook events, so each gets one: Notification asks for input, UserPromptSubmit works.
+ */
+export async function openPlanWithTuiActivity(
+  relaunch: Parameters<typeof openPlan>[0],
+  events: Readonly<Record<string, 'Notification' | 'UserPromptSubmit'>>,
+): Promise<KiraApp> {
+  const fx = adeFixture<{ sessions: { id: string; terminalId: string }[] }>('sessions');
+  const sessions = fx.sessions.map((s) =>
+    s.id in events ? { ...s, terminalId: `term-${s.id}` } : s,
+  );
+  const app = await openPlan(relaunch, [{ channel: IPC.adeTaskSessions, response: { sessions } }]);
+  const terminals = sessions.filter((s) => s.id in events).map((s) => s.terminalId);
+  await emitAgentSessions(app.window, terminals);
+  for (const [id, event] of Object.entries(events)) {
+    await emitAgentEvent(app.window, `term-${id}`, event);
+  }
+  return app;
 }

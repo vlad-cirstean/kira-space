@@ -297,9 +297,6 @@ test('space agents board', async ({ relaunch, consoleErrors }) => {
   const { window: win } = await relaunch({ ...CAPTURE_LAUNCH, control: adeV2Control() });
   await win.locator('[data-testid="ade-plan"]').waitFor();
   await expect(win.locator('[data-testid="ade-task"]').first()).toBeVisible();
-  await expect(
-    win.locator('[data-testid="ade-card"][data-task-id="T_search"] [data-testid="ade-step-label"]'),
-  ).toHaveText('Make CI green 3/6');
 
   await shoot(win, 'space-agents-board', consoleErrors);
 });

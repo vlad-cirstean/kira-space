@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../ui/fixtures';
-import { adeBoard, openDetails, openPlan, openTask } from '../ui/support/adeV2';
+import { adeBoard, openDetails, openPlan } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 import { settleFonts } from './studio/support/settle';
 
@@ -251,26 +251,3 @@ test('links: wide Details tab, ten pull requests', async ({ relaunch }) => {
   await expect(page.locator('[data-testid="ade-links-row"]').first()).toBeVisible();
   await shot(page, strip, 'links-wide-details-10pr');
 });
-
-for (const [name, width] of [
-  ['medium', 1100],
-  ['narrow', 420],
-] as const) {
-  test(`links: ${name} dialog`, async ({ relaunch }) => {
-    const { window: page } = await open(relaunch, control('T_auth'), {
-      width,
-      height: 2400,
-    });
-    await openTask(page, 'T_auth');
-    await page.locator('[data-testid="ade-step-back"]').click();
-    const dialog = page.locator('[data-testid="ade-stage-dialog"]');
-    await expect(dialog.locator('[data-testid="ade-stage-links"]')).toBeVisible();
-    const cols = await dialog
-      .locator('[data-testid="ade-links-row"]')
-      .evaluateAll(
-        (els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().left))).size,
-      );
-    console.log(`COLUMNS ${name} ${cols}`);
-    await shot(page, dialog, `links-${name}-dialog`);
-  });
-}

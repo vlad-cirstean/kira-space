@@ -12,23 +12,22 @@ import (
 // mergeGrantTTL bounds a grant whose window never ended it.
 const mergeGrantTTL = 6 * time.Hour
 
-// mergeGrant lets one task's agent merge a branch into an integration branch through exec: a
-// worktree of target, merge and commit in it, and, when push is set, a push of target. The merge
-// dialog begins it; the dialog's turn ending or RecordMerge drops it.
+// mergeGrant lets one task's agent merge a branch into an integration branch: state worktree.add of
+// target, merge and commit in it in Bash, exec fetch and, when push is set, exec push of target.
+// The merge dialog begins it; the dialog's turn ending or RecordMerge drops it.
 type mergeGrant struct {
 	repoID, target string
 	push           bool
 	until          time.Time
 }
 
-// BeginMerge grants the task of branchID the exec git steps of merging that branch into target.
+// BeginMerge grants the task of branchID the git steps of merging that branch into target.
 func (b *TaskBoard) BeginMerge(ctx context.Context, branchID, target string, push bool) error {
 	sb, err := b.mergeRow(ctx, branchID, target)
 	if err != nil {
 		return err
 	}
 	b.mergeGrants.Store(sb.TaskID, mergeGrant{repoID: sb.CodeRepoID, target: target, push: push, until: b.deps.Now().Add(mergeGrantTTL)})
-	b.markStateDirty(sb.TaskID, false) // state.yaml now names a folder for the target's worktree
 	return nil
 }
 
@@ -62,7 +61,7 @@ func (b *TaskBoard) mergeGrantOf(taskID string) (mergeGrant, bool) {
 
 // pushesTarget reports whether c is the granted push of the target branch.
 func (g mergeGrant) pushesTarget(c execcmd.GitCmd) bool {
-	return g.push && c.Op == execcmd.GitPush && c.Branch == g.target && (c.From == "" || c.From == g.target)
+	return g.push && c.Op == execcmd.GitPush && !c.Lease && c.Branch == g.target && (c.From == "" || c.From == g.target)
 }
 
 // mergeFolder is the worktree holding g.target, other than the repo's main checkout.
@@ -87,7 +86,7 @@ func (b *TaskBoard) mergeFolder(ctx context.Context, g mergeGrant, rootPath stri
 func (b *TaskBoard) gateMergeSite(ctx context.Context, p *gitPlanned, g mergeGrant) error {
 	c := p.cmd
 	switch {
-	case c.Op == execcmd.GitRead, c.Op == execcmd.GitTree:
+	case c.Op == execcmd.GitRead:
 		return nil
 	case c.Op == execcmd.GitFetch:
 		return b.sandboxRemoteRefusal(ctx, p)
@@ -100,5 +99,5 @@ func (b *TaskBoard) gateMergeSite(ctx context.Context, p *gitPlanned, g mergeGra
 		}
 		return nil
 	}
-	return errors.New("the merge worktree of " + g.target + " takes merge, add, commit, fetch and push of " + g.target + " only")
+	return errors.New("the merge worktree of " + g.target + " takes fetch and push of " + g.target + " through exec only; merge, add and commit run in Bash")
 }

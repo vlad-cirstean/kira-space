@@ -21,11 +21,9 @@
     "day": "2026-09-22",
     "hostUrl": "",
     "jira": null,
-    "kind": "task",
     "linkText": "https://github.com/acme/api/issues/7",
     "notes": "",
-    "title": "",
-    "workflowId": ""
+    "title": ""
   },
   "args:CaptureService.Confirm#githubIssue": {
     "day": null,

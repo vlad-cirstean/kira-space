@@ -4,31 +4,24 @@ import type { TextPart } from '@theme/varText';
 import type { Settings, SettingsPatch } from '../../../state/settingsDomain';
 import { revealLabelKey } from '../files/useTaskFiles';
 import type { CardModel } from '../plan/usePlanModel';
-import type { Plan, Run, Session, TaskFilesLaunchers, TaskStatusDef } from '../wire';
+import type { Plan, Session, TaskFilesLaunchers } from '../wire';
 import type { BranchGraph } from './branchGraph';
 import { type Calendar, isWeekend, LATER, nextWork, offsetToIso } from './calendar';
 import type { ChangeBaseChoice } from './changeBase';
-import { orchestratorToggle } from './kind';
 import { type RebaseAct, rebaseActs } from './rebaseActions';
 import type { ReviewChoice } from './reviewCode';
-import { nextStepId } from './stepBlocks';
 
 // Task context menu entries and their actions. Pure; `useTaskMenu` maps a command to its call.
 
 export type TaskMenuCmd =
-  | { kind: 'action' }
-  | { kind: 'startNew' }
-  | { kind: 'moveStep'; stepId: string }
-  | { kind: 'setStatus'; statusId: string }
-  | { kind: 'stopRuns' }
   | { kind: 'openSession'; session: Session }
   | { kind: 'showSessions' }
   | { kind: 'automation'; scriptId: string }
   | { kind: 'plan'; day: number }
   | { kind: 'shelve'; shelf: 'later' | 'backlog' }
   | { kind: 'park'; parked: boolean }
+  | { kind: 'done'; done: boolean }
   | { kind: 'makeTask' }
-  | { kind: 'orchestrator'; on: boolean }
   | { kind: 'link'; url: string }
   | { kind: 'copy'; text: string }
   | { kind: 'review'; branchId: string }
@@ -38,7 +31,6 @@ export type TaskMenuCmd =
   | { kind: 'rename' }
   | { kind: 'estimate' }
   | { kind: 'addRepo'; codeRepoId: string }
-  | { kind: 'workflow'; workflowId: string }
   | { kind: 'archive' };
 
 export interface TaskMenuItem {
@@ -81,7 +73,6 @@ export interface TaskMenuInput {
   sessions: readonly Session[];
   sessionLabel: (s: Session) => string;
   plan: Plan;
-  statuses: readonly TaskStatusDef[];
   cal: Calendar;
   archivePending: boolean;
   choices: readonly ReviewChoice[];
@@ -90,11 +81,7 @@ export interface TaskMenuInput {
   automations: readonly TaskMenuItem[];
   hostLabel: string;
   addRepos: readonly { id: string; label: string }[];
-  workflows: readonly { id: string; name: string }[];
 }
-
-const DONE = 'done';
-const liveHint = (): string => t('space.ade.board.taskMenu.liveBlocked.tooltip');
 
 function copyItems(c: CardModel, sessions: readonly Session[]): TaskMenuItem[] {
   const items: TaskMenuItem[] = [];
@@ -137,72 +124,6 @@ function copyItems(c: CardModel, sessions: readonly Session[]): TaskMenuItem[] {
     });
   }
   return items;
-}
-
-function stepEntries(c: CardModel, live: boolean): TaskMenuEntry[] {
-  if (!c.blocks.length) return [];
-  const current = c.progress.step?.id ?? c.task.entryStepId;
-  const skipped = (b: CardModel['blocks'][number]): boolean =>
-    b.state === 'skipped' && b.step.id !== current;
-  const items: TaskRadioOption[] = [
-    ...c.blocks.map((b) => ({
-      id: `ade-task-step-${b.step.id}`,
-      value: b.step.id,
-      label: b.step.name,
-      cmd: { kind: 'moveStep', stepId: b.step.id } as const,
-      disabled: live || skipped(b),
-      hint: live ? liveHint() : skipped(b) ? t('common.skipped.status') : undefined,
-    })),
-    {
-      id: 'ade-task-step-done',
-      value: DONE,
-      label: t('common.done.status'),
-      cmd: { kind: 'moveStep', stepId: DONE },
-      disabled: live,
-      hint: live ? liveHint() : undefined,
-    },
-  ];
-  const out: TaskMenuEntry[] = [
-    {
-      type: 'submenu',
-      id: 'ade-task-step',
-      label: t('space.ade.board.taskMenu.moveToStep.label'),
-      items: [{ type: 'radio', id: 'ade-task-step-radio', value: current, items }],
-    },
-  ];
-  const at = c.blocks.find((b) => b.step.id === current);
-  if (at) {
-    out.push({
-      type: 'item',
-      id: 'ade-task-skip',
-      label: t('space.ade.board.taskMenu.skipStep.label', { step: at.step.name }),
-      cmd: { kind: 'moveStep', stepId: nextStepId(c.blocks, current) },
-      disabled: live,
-      hint: live ? liveHint() : undefined,
-    });
-  }
-  return out;
-}
-
-function statusEntry(c: CardModel, statuses: readonly TaskStatusDef[]): TaskMenuEntry {
-  return {
-    type: 'submenu',
-    id: 'ade-task-status',
-    label: t('common.field.status.label'),
-    items: [
-      {
-        type: 'radio',
-        id: 'ade-task-status-radio',
-        value: c.status.id,
-        items: statuses.map((s) => ({
-          id: `ade-task-status-${s.id}`,
-          value: s.id,
-          label: s.name,
-          cmd: { kind: 'setStatus', statusId: s.id },
-        })),
-      },
-    ],
-  };
 }
 
 interface BranchTarget {
@@ -355,7 +276,6 @@ export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
     ...reviewEntry(i.choices),
     ...launchEntries(i),
   ];
-  const live = c.task.runs.some((r) => r.state === 'running');
   const running = i.sessions.filter((s) => s.state === 'running' && s.mode === 'tui');
 
   if (review) {
@@ -369,31 +289,10 @@ export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
           owner: c.task.owner || t('space.ade.taskPanel.someone.label'),
         }),
       },
-      statusEntry(c, i.statuses),
       { type: 'separator' },
     );
   }
   if (!review) {
-    if (c.action && c.action.kind !== 'archive') {
-      out.push({
-        type: 'item',
-        id: 'ade-task-action',
-        label: c.action.label.replace(/^▶ /, ''),
-        cmd: { kind: 'action' },
-        hint: c.action.tip,
-      });
-    }
-    if (c.action?.kind === 'resume') {
-      const step = c.progress.step?.name ?? '';
-      out.push({
-        type: 'item',
-        id: 'ade-task-start-new',
-        label: t('space.ade.board.taskMenu.startNew.label', { step }),
-        cmd: { kind: 'startNew' },
-        hint: t('space.ade.board.taskMenu.startNew.tooltip', { step }),
-      });
-    }
-    out.push(statusEntry(c, i.statuses), ...stepEntries(c, live));
     out.push(
       {
         type: 'item',
@@ -407,6 +306,12 @@ export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
         label: t('space.ade.board.taskMenu.estimate.label'),
         cmd: { kind: 'estimate' },
       },
+      {
+        type: 'item',
+        id: 'ade-task-done',
+        label: t(c.task.done ? 'common.action.reopen.label' : 'common.action.markDone.label'),
+        cmd: { kind: 'done', done: !c.task.done },
+      },
     );
     if (i.addRepos.length) {
       out.push({
@@ -418,34 +323,6 @@ export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
           label: r.label,
           cmd: { kind: 'addRepo', codeRepoId: r.id },
         })),
-      });
-    }
-    if (i.workflows.length) {
-      out.push({
-        type: 'submenu',
-        id: 'ade-task-workflow',
-        label: t('space.common.workflow.label'),
-        items: [
-          {
-            type: 'radio',
-            id: 'ade-task-workflow-radio',
-            value: c.task.workflowId || null,
-            items: i.workflows.map((w) => ({
-              id: `ade-task-workflow-${w.id}`,
-              value: w.id,
-              label: w.name,
-              cmd: { kind: 'workflow', workflowId: w.id },
-            })),
-          },
-        ],
-      });
-    }
-    if (c.task.runs.some((r) => r.state === 'running' || r.state === 'pending')) {
-      out.push({
-        type: 'item',
-        id: 'ade-task-stop',
-        label: t('space.ade.board.taskMenu.stopRuns.label'),
-        cmd: { kind: 'stopRuns' },
       });
     }
     out.push({ type: 'separator' });
@@ -487,21 +364,6 @@ export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
           : 'space.ade.board.taskMenu.markNotMerging.label',
       ),
       cmd: { kind: 'park', parked: !c.parked },
-      disabled: c.orchestrator,
-      hint: c.orchestrator ? t('space.ade.orchestrator.parkRefused.tooltip') : undefined,
-    });
-    const toggle = orchestratorToggle(c);
-    out.push({
-      type: 'item',
-      id: 'ade-task-orchestrator',
-      label: t(
-        c.orchestrator
-          ? 'space.ade.orchestrator.menu.plainTask.label'
-          : 'space.ade.orchestrator.menu.makeOrchestrator.label',
-      ),
-      cmd: { kind: 'orchestrator', on: !c.orchestrator },
-      disabled: toggle.disabled,
-      hint: toggle.why || undefined,
     });
     out.push(...changeBaseEntry(i.baseChoices));
   }
@@ -616,7 +478,6 @@ export interface FixInput {
   /** `TimelineView.after`: earlier-merging branch this one shares files with. */
   after: ReadonlyMap<string, { id: string; file: string }>;
   unpushed: Readonly<Record<string, boolean>>;
-  runs: readonly Run[];
   mainName: string;
 }
 
@@ -647,7 +508,6 @@ export function fixItems(i: FixInput): FixItem[] | null {
     branch: b,
     graph: i.graph,
     after: i.after,
-    runs: i.runs,
     mainName: i.mainName,
   });
   for (const act of acts) {

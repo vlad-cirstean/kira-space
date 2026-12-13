@@ -2,8 +2,8 @@ package ade
 
 import (
 	"context"
-	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -18,8 +18,8 @@ import (
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
-// Collects the user's task panel edits and forwards them, as diffs, to the agents in the task's
-// current step.
+// Collects the user's task panel edits and forwards them, as diffs, to the task's
+// orchestrator.
 
 const (
 	panelItemKindNote     = "note"
@@ -41,7 +41,6 @@ type pendingItem struct {
 }
 
 type pendingSet struct {
-	stepID  string
 	items   map[string]*pendingItem
 	order   []string
 	dropped int
@@ -52,30 +51,18 @@ type panelEdits struct {
 	byTask map[string]*pendingSet
 }
 
-// forwardTargets lists the sessions running in the task's current step; reachable ones hold a bound
-// terminal. Mirrors stageSessions.
-func (b *TaskBoard) forwardTargets(tc *taskCtx, step string) (reach, unreach []model.AdeSession, err error) {
-	if step == "" || step == entryDone {
-		return nil, nil, nil
-	}
-	match := func(r model.AdeSession) bool {
-		if r.TaskID != tc.task.ID || r.State != model.AdeSessionStateRunning {
-			return false
-		}
-		if r.Purpose == model.AdeSessionPurposeReview {
-			return step == reviewStepID
-		}
-		return r.StepID == step
-	}
+// forwardTargets lists the task's running orchestrator sessions; reachable ones hold a bound
+// terminal.
+func (b *TaskBoard) forwardTargets(tc *taskCtx) (reach, unreach []model.AdeSession, err error) {
 	running, err := b.deps.Sessions.ListRunning(tc.task.ID)
 	if err != nil {
 		return nil, nil, err
 	}
 	for _, r := range running {
-		if !match(r) {
+		if r.TaskID != tc.task.ID || !orchestratorSession(r) {
 			continue
 		}
-		if r.Mode == model.AdeSessionModeTUI && b.deps.Tracker != nil {
+		if b.deps.Tracker != nil {
 			if _, ok := b.deps.Tracker.TerminalOf(r.ID); ok {
 				reach = append(reach, r)
 				continue
@@ -96,15 +83,11 @@ func (b *TaskBoard) forwardTargets(tc *taskCtx, step string) (reach, unreach []m
 	return reach, unreach, nil
 }
 
-func panelBadge(tc *taskCtx, r model.AdeSession) string {
-	name := "Review agent"
-	if r.Purpose != model.AdeSessionPurposeReview {
-		name = cmpNonEmpty(stepName(tc, r.StepID), r.StepID)
-	}
+func panelBadge(r model.AdeSession) string {
 	if r.Provider != "" {
-		return name + " · " + r.Provider
+		return "Orchestrator · " + r.Provider
 	}
-	return name
+	return "Orchestrator"
 }
 
 func userTrigger(ctx context.Context) bool {
@@ -119,11 +102,6 @@ func (b *TaskBoard) recordPanelEdit(taskID, key, kind, label, before, after stri
 	if err != nil || tc.task.Kind == model.AdeTaskKindReview {
 		return
 	}
-	step := b.currentStepID(tc)
-	reach, unreach, err := b.forwardTargets(tc, step)
-	if err != nil || len(reach)+len(unreach) == 0 {
-		return
-	}
 	pe := &b.panelEdits
 	pe.mu.Lock()
 	defer pe.mu.Unlock()
@@ -131,8 +109,8 @@ func (b *TaskBoard) recordPanelEdit(taskID, key, kind, label, before, after stri
 		pe.byTask = map[string]*pendingSet{}
 	}
 	set := pe.byTask[taskID]
-	if set == nil || set.stepID != step {
-		set = &pendingSet{stepID: step, items: map[string]*pendingItem{}}
+	if set == nil {
+		set = &pendingSet{items: map[string]*pendingItem{}}
 		pe.byTask[taskID] = set
 	}
 	now := b.deps.Now().UnixMilli()
@@ -165,20 +143,6 @@ func removeString(s []string, v string) []string {
 		}
 	}
 	return out
-}
-
-// pendingFor returns the pending set when it still matches the step and a session runs in it; else
-// it drops it. Caller holds panelEdits.mu.
-func (b *TaskBoard) pendingFor(taskID, step string, running bool) *pendingSet {
-	set := b.panelEdits.byTask[taskID]
-	if set == nil {
-		return nil
-	}
-	if set.stepID != step || !running {
-		delete(b.panelEdits.byTask, taskID)
-		return nil
-	}
-	return set
 }
 
 func (b *TaskBoard) clearPending(taskID string) {
@@ -250,24 +214,23 @@ func (b *TaskBoard) composePanelMessage(set *pendingSet) string {
 	return llmprompts.AdePanelForwardMessage.Text(b.prompts(), vars)
 }
 
-func toWireTargets(tc *taskCtx, rows []model.AdeSession) []adewire.ForwardTarget {
+func toWireTargets(rows []model.AdeSession) []adewire.ForwardTarget {
 	out := make([]adewire.ForwardTarget, len(rows))
 	for i, r := range rows {
-		out[i] = adewire.ForwardTarget{SessionID: r.ID, Badge: panelBadge(tc, r)}
+		out[i] = adewire.ForwardTarget{SessionID: r.ID, Badge: panelBadge(r)}
 	}
 	return out
 }
 
-// PanelForward lists the panel edits not yet sent, the agents that would take them, and the exact
-// message.
+// PanelForward lists the panel edits not yet sent, the orchestrator sessions that would take them,
+// and the exact message.
 func (b *TaskBoard) PanelForward(_ context.Context, taskID string) (adewire.PanelForward, error) {
 	out := adewire.PanelForward{Items: []adewire.PanelForwardItem{}, Targets: []adewire.ForwardTarget{}}
 	tc, err := b.loadTaskCtx(taskID)
 	if err != nil {
 		return out, nil // archived or gone: nothing to offer
 	}
-	step := b.currentStepID(tc)
-	reach, unreach, err := b.forwardTargets(tc, step)
+	reach, unreach, err := b.forwardTargets(tc)
 	if err != nil {
 		return out, err
 	}
@@ -277,24 +240,23 @@ func (b *TaskBoard) PanelForward(_ context.Context, taskID string) (adewire.Pane
 		delete(b.panelEdits.byTask, taskID)
 		return out, nil
 	}
-	set := b.pendingFor(taskID, step, len(reach)+len(unreach) > 0)
+	set := b.panelEdits.byTask[taskID]
 	if set == nil || len(set.order) == 0 {
 		return out, nil
 	}
-	out.StepID, out.StepName = step, cmpNonEmpty(stepName(tc, step), step)
 	for _, k := range set.order {
 		it := set.items[k]
 		out.Items = append(out.Items, adewire.PanelForwardItem{Key: it.key, Kind: it.kind, Label: it.label, At: it.at})
 	}
-	out.Targets = toWireTargets(tc, reach)
+	out.Targets = toWireTargets(reach)
 	out.Unreachable = len(unreach)
 	out.Dropped = set.dropped
 	out.Preview = b.composePanelMessage(set)
 	return out, nil
 }
 
-// ForwardPanelEdits pastes the pending panel edits into every reachable agent of the step; one
-// delivery clears the set.
+// ForwardPanelEdits posts the pending panel edits to the orchestrator's mailbox: a live session
+// gets them pasted, with none live they queue like any message. One delivery clears the set.
 func (b *TaskBoard) ForwardPanelEdits(_ context.Context, taskID string) (adewire.PanelForwardResult, error) {
 	mu := b.taskMu(taskID)
 	mu.Lock()
@@ -304,53 +266,29 @@ func (b *TaskBoard) ForwardPanelEdits(_ context.Context, taskID string) (adewire
 	if err != nil {
 		return res, err
 	}
-	step := b.currentStepID(tc)
-	reach, unreach, err := b.forwardTargets(tc, step)
+	reach, unreach, err := b.forwardTargets(tc)
 	if err != nil {
 		return res, err
 	}
 	b.panelEdits.mu.Lock()
-	set := b.pendingFor(taskID, step, len(reach)+len(unreach) > 0)
 	var message string
-	if set != nil && len(set.order) > 0 {
+	if set := b.panelEdits.byTask[taskID]; set != nil && len(set.order) > 0 {
 		message = b.composePanelMessage(set)
 	}
 	b.panelEdits.mu.Unlock()
-	switch {
-	case len(reach)+len(unreach) == 0:
-		return res, invalid("%s", i18n.T("backend.space.ade.panelForward.noAgent.body", nil))
-	case message == "":
+	if message == "" {
 		return res, invalid("%s", i18n.T("backend.space.ade.panelForward.empty.body", nil))
-	case len(reach) == 0:
-		return res, invalid("%s", i18n.T("backend.space.ade.panelForward.unreachable.body", nil))
 	}
-	tr, err := b.tracker()
-	if err != nil {
+	targets := append(slices.Clone(reach), unreach...)
+	if _, err := b.postMessage(taskID, eventActor{role: model.AdeActorUser}, mailOrchestrator, eventData{Text: message}, targets); err != nil {
 		return res, err
 	}
-	var errs []error
 	for _, r := range reach {
-		switch err := tr.Send(r.ID, message); {
-		case err == nil:
-			res.Sent = append(res.Sent, r.ID)
-		case errors.Is(err, ErrSessionNotRunning):
-			res.Ended = append(res.Ended, r.ID)
-		default:
-			res.Failed = append(res.Failed, adewire.PanelForwardFailure{SessionID: r.ID, Error: err.Error()})
-			errs = append(errs, fmt.Errorf("%s: %w", panelBadge(tc, r), err))
-		}
+		res.Sent = append(res.Sent, r.ID)
 	}
-	switch {
-	case len(res.Sent) > 0:
-		b.clearPending(taskID)
-		b.notifyBoardWith(taskChanged(taskID))
-		return res, nil
-	case len(errs) == 0:
-		b.clearPending(taskID)
-		b.notifyBoardWith(taskChanged(taskID))
-		return res, invalid("%s", i18n.T("backend.space.ade.panelForward.noAgent.body", nil))
-	}
-	return res, errors.Join(errs...)
+	b.clearPending(taskID)
+	b.notifyBoardWith(taskChanged(taskID))
+	return res, nil
 }
 
 func (b *TaskBoard) DismissPanelEdits(_ context.Context, taskID string) error {
@@ -369,14 +307,14 @@ func withPath(label, rel string) string {
 }
 
 func noteLabel(h model.AdeHandover) string {
-	return withPath("note", h.RelPath) + fmt.Sprintf(" (%s, %s)", cmpNonEmpty(h.FromStepName, h.FromStepID), panelTime(h.CreatedAt))
+	return withPath("note", h.RelPath) + fmt.Sprintf(" (%s)", panelTime(h.CreatedAt))
 }
 
 func handoverLabel(h model.AdeHandover) string {
 	if h.State == model.AdeHandoverDraft {
 		return withPath("handover draft", h.RelPath) + fmt.Sprintf(" (%s)", cmpNonEmpty(h.FromStepName, h.FromStepID))
 	}
-	return withPath("handover", h.RelPath) + fmt.Sprintf(" (%s to %s)", cmpNonEmpty(h.FromStepName, h.FromStepID), cmpNonEmpty(h.ToStepName, h.ToStepID))
+	return withPath("handover", h.RelPath)
 }
 
 func (b *TaskBoard) recordHandover(h model.AdeHandover, before, after string) {

@@ -48,7 +48,7 @@ test('contract: the chain lists notes and the agent handover newest first, marke
   await expect(entries.first()).toContainText('Ship on Friday.');
   await expect(entries.nth(1)).toContainText('Form wired.');
   await expect(entries.nth(2).locator('strong')).toHaveText('new');
-  await expect(entries.nth(2).locator(t('ade-note-stage'))).toContainText('During Design');
+  await expect(entries.nth(2).locator(t('ade-note-stage'))).toHaveCount(0);
   await expect(page.locator(t('ade-note-composer'))).toHaveCount(0);
   await expect(page.locator(t('ade-notes-toolbar-btn'))).toHaveCount(0);
 });
@@ -87,12 +87,12 @@ test('the composer draft survives a switch to the Sessions tab and back', async 
   await expect(page.locator(`${t('ade-note-composer')} .ProseMirror`)).toHaveText('half a thought');
 });
 
-test('editing the handed agent row uses the same editor and sends UpdateHandover', async ({
+test('editing the agent handover row uses the same editor and sends UpdateHandover', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, [chainSnapshot('T_alerts')]);
   await openDetails(page);
-  const row = page.locator(`${t('ade-task-chain')} ${t('ade-handover-row')}`);
+  const row = page.locator(`${t('ade-task-chain')} ${t('ade-handover-draft')}`);
   await row.locator(t('ade-handover-edit')).click();
   await expect(page.locator(t('ade-notes-toolbar-btn')).first()).toBeVisible();
   await row.locator('.ProseMirror').fill('Corrected handover.');
@@ -113,7 +113,7 @@ test('a save refused for a changed row keeps the text and the next save resends'
     { channel: IPC.adeTaskUpdateHandover, error: { code: 'conflict', message: 'entry changed' } },
   ]);
   await openDetails(page);
-  const row = page.locator(`${t('ade-task-chain')} ${t('ade-handover-row')}`);
+  const row = page.locator(`${t('ade-task-chain')} ${t('ade-handover-draft')}`);
   await row.locator(t('ade-handover-edit')).click();
   await row.locator('.ProseMirror').fill('Corrected handover.');
   await row.locator(t('ade-handover-save')).click();

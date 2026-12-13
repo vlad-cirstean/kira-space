@@ -14,6 +14,7 @@ import {
   idRegistryHits,
   menuShortcutHits,
   migrationHits,
+  modelLiteralHits,
   neutralTokenHits,
   oversizeVueHit,
   piniaHits,
@@ -591,5 +592,27 @@ describe('N23 wide comments', () => {
   });
   test('conventions-allow N23 exempts the line', () => {
     expect(wideCommentHits('a.ts', `// conventions-allow N23: table\n// ${pad(51)}`)).toEqual([]);
+  });
+});
+
+describe('N24 real claude model', () => {
+  const helpers = 'apps/kira-space/tests/claude/helpers_test.go';
+  const other = 'apps/kira-space/tests/claude/a_test.go';
+  test('a literal in a call or a backtick string hits, with its line', () => {
+    const hits = modelLiteralHits(other, 'x := 1\nrun("--model", "sonnet")\nf(`claude-opus-4`)\n');
+    expect(hits.map((h) => h.path)).toEqual([`${other}:2`, `${other}:3`]);
+  });
+  test('comments, prose casing and other paths pass', () => {
+    expect(
+      modelLiteralHits(other, '// made haiku pick\n/* sonnet */\nx := "Opus review"\n'),
+    ).toEqual([]);
+    expect(modelLiteralHits('apps/kira-space/internal/a.go', 'x := "sonnet"')).toEqual([]);
+    expect(modelLiteralHits(other, 'r := \'h\'\nx := "sonnetry"')).toEqual([]);
+  });
+  test('the claudeModel declaration passes in helpers only', () => {
+    const decl = 'const claudeModel = "sonnet"\n';
+    expect(modelLiteralHits(helpers, decl)).toEqual([]);
+    expect(modelLiteralHits(other, decl)).toHaveLength(1);
+    expect(modelLiteralHits(helpers, `${decl}f("sonnet")`)).toHaveLength(1);
   });
 });

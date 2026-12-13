@@ -36,11 +36,6 @@ export const EXEMPTIONS: readonly Exemption[] = [
   },
   {
     rule: 'U208',
-    path: 'apps/kira-space/frontend/src/ade/v2/board/setupGate.ts',
-    reason: 'mirrors Go run notes (internal/ade/runs.go), matched with includes, never shown',
-  },
-  {
-    rule: 'U208',
     path: 'apps/kira-space/frontend/src/ade/v2/dialog/compose.ts',
     reason: 'agent prompt text sent to the agent, English by design',
   },

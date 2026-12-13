@@ -1,0 +1,149 @@
+{
+  "Board#gaveUp": {
+    "branchIds": [],
+    "color": 0,
+    "createdAt": 0,
+    "done": false,
+    "est": "",
+    "handoverDrafts": [],
+    "hostLink": null,
+    "hostUrl": "",
+    "id": "<masked>",
+    "jira": null,
+    "kind": "task",
+    "needsYou": true,
+    "notes": "",
+    "orchestrator": {
+      "state": "down",
+      "waiting": 0
+    },
+    "owner": "",
+    "status": "",
+    "title": "Supervised",
+    "waitingOn": ""
+  },
+  "Board#waiting": {
+    "state": "none",
+    "waiting": 1
+  },
+  "Timeline#requests": {
+    "closed": 0,
+    "current": "",
+    "events": [
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/a",
+        "branchId": "<masked>",
+        "deliveredAt": 0,
+        "from": "kira",
+        "id": "<masked>",
+        "kind": "message",
+        "request": "rebase",
+        "taskId": "<masked>",
+        "text": "Kira asks you to rebase feat/a.\n\nRebase feat/a (repo api) onto main:\n1. In <home>/kira-space-wts/api/<wt>: exec: git fetch origin, then in Bash: git rebase origin/main\nResolve conflicts by editing files, then git add and git rebase --continue.\nDo not push.\n\nDo the work with your own tools, then answer with state message.send to kira.",
+        "to": "orchestrator"
+      }
+    ],
+    "needsYou": false,
+    "playbook": "",
+    "playbookFound": false,
+    "status": "",
+    "steps": [],
+    "stepsText": "No steps yet.",
+    "total": 0,
+    "waitingOn": ""
+  },
+  "Timeline#restarts": {
+    "closed": 0,
+    "current": "",
+    "events": [
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "attempt": 1,
+        "id": "<masked>",
+        "kind": "restart",
+        "reason": "exit code 1",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "attempt": 2,
+        "id": "<masked>",
+        "kind": "restart",
+        "reason": "exit code 1",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "attempt": 3,
+        "id": "<masked>",
+        "kind": "restart",
+        "reason": "exit code 1",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "deliveredAt": 0,
+        "from": "kira",
+        "id": "<masked>",
+        "kind": "message",
+        "taskId": "<masked>",
+        "text": "The orchestrator stopped and Kira could not restart it (exit code 1). Start it again or check its terminal.",
+        "to": "user"
+      }
+    ],
+    "needsYou": true,
+    "playbook": "",
+    "playbookFound": false,
+    "status": "",
+    "steps": [],
+    "stepsText": "No steps yet.",
+    "total": 0,
+    "waitingOn": ""
+  },
+  "Timeline#spawn": {
+    "closed": 0,
+    "current": "",
+    "events": [
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "spawn",
+        "spawn": {
+          "effort": "high",
+          "model": "sonnet",
+          "name": "helper",
+          "provider": "claude",
+          "worktree": "<home>/kira-space-wts/api/<wt>"
+        },
+        "taskId": "<masked>"
+      }
+    ],
+    "needsYou": false,
+    "playbook": "",
+    "playbookFound": false,
+    "status": "",
+    "steps": [],
+    "stepsText": "No steps yet.",
+    "total": 0,
+    "waitingOn": ""
+  }
+}

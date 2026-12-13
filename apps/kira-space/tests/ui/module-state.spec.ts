@@ -85,7 +85,7 @@ test('Automations: search bar, text and list scroll survive a module round trip'
   await expect.poll(() => scrollTop(page.locator(`${t('automations-body')} > div`))).toBe(scrolled);
 });
 
-test('Agents: plan scroll, All sessions filter and picked file survive page and module switches', async ({
+test('Agents: plan scroll and picked file survive page and module switches', async ({
   relaunch,
 }) => {
   const dup = contract<{ file: string; path: string; problem: unknown; repo: string }>(
@@ -104,13 +104,6 @@ test('Agents: plan scroll, All sessions filter and picked file survive page and 
   await scrollTo(plan, 200);
   const scrolled = await scrollTop(plan);
 
-  await page.locator(t('ade-tab-needs')).click();
-  await page.locator(t('ade-needs-all')).click();
-  await page.locator(t('ade-all-stopped')).click();
-  await expect(page.locator(t('ade-all-session'))).toHaveCount(7);
-  await page.locator(t('ade-tab-plan')).click();
-  await expect.poll(() => scrollTop(page.locator(t('ade-plan')))).toBe(scrolled);
-
   await page.locator(t('ade-tab-repos')).click();
   await page.locator(t('ade-repos-tab-files')).click();
   await page.locator(t('ade-repos-file-second.yaml')).click();
@@ -119,8 +112,6 @@ test('Agents: plan scroll, All sessions filter and picked file survive page and 
   await roundTrip(page, 'git', 'ade');
 
   await expectOn(page.locator(t('ade-repos-file-second.yaml')));
-  await page.locator(t('ade-tab-needs')).click();
-  await expect(page.locator(t('ade-all-session'))).toHaveCount(7);
   await page.locator(t('ade-tab-plan')).click();
   await expect.poll(() => scrollTop(page.locator(t('ade-plan')))).toBe(scrolled);
 });

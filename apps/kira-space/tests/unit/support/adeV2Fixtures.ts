@@ -1,30 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { defaultResults } from '../../../frontend/src/ade/v2/board/stepResults';
-import { defaultSandbox } from '../../../frontend/src/ade/v2/board/stepSandbox';
-import type {
-  Branch,
-  Plan,
-  Run,
-  StatusDefaults,
-  Task,
-  TaskStatusDef,
-  WorkflowStep,
-} from '../../../frontend/src/ade/v2/wire';
-
-export const DEFAULT_STATUSES: TaskStatusDef[] = [
-  { id: 'todo', name: 'To do', color: 'grey' },
-  { id: 'in-progress', name: 'In progress', color: 'amber' },
-  { id: 'in-review', name: 'In review', color: 'blue' },
-  { id: 'done', name: 'Done', color: 'green' },
-];
-
-export const DEFAULT_STATUS_DEFAULTS: StatusDefaults = {
-  new: 'todo',
-  step: 'in-progress',
-  review: 'in-review',
-  finished: 'done',
-};
+import type { Branch, Plan, Task } from '../../../frontend/src/ade/v2/wire';
 
 export function mkBranch(over: Partial<Branch> & Pick<Branch, 'id' | 'taskId'>): Branch {
   return {
@@ -70,44 +46,16 @@ export function mkTask(over: Partial<Task> & Pick<Task, 'id'>): Task {
     jira: null,
     hostUrl: '',
     hostLink: null,
-    workflowId: '',
-    entryStepId: '',
-    since: {},
-    workflow: null,
-    workflowOutdated: false,
     est: '',
     notes: '',
     color: 0,
     branchIds: [],
-    runs: [],
     createdAt: 0,
-    statusId: 'todo',
-    statusBy: 'auto',
-    statusStep: '',
-    handoverIn: null,
+    status: '',
+    waitingOn: '',
+    done: false,
     handoverDrafts: [],
-    ...over,
-  };
-}
-
-export function mkRun(over: Partial<Run> & Pick<Run, 'taskId' | 'stepId' | 'branchId'>): Run {
-  return {
-    id: `${over.taskId}:${over.stepId}:${over.branchId}:${over.attempt ?? 1}`,
-    attempt: 1,
-    state: 'pending',
-    loops: 0,
-    returns: 0,
-    note: '',
-    summary: '',
-    sessionId: '',
-    exitCode: null,
-    startedAt: null,
-    finishedAt: null,
-    outcome: null,
-    purpose: '',
-    resumable: false,
-    review: null,
-    sandbox: null,
+    orchestrator: { state: 'none', waiting: 0 },
     ...over,
   };
 }
@@ -122,47 +70,6 @@ export function mkPlan(over: Partial<Plan> = {}): Plan {
     orderRev: 'rev-1',
     ...over,
   };
-}
-
-export function mkStep(over: Partial<WorkflowStep> & Pick<WorkflowStep, 'id'>): WorkflowStep {
-  return {
-    name: over.id,
-    kind: 'agent',
-    status: 'in-progress',
-    skip: false,
-    session: false,
-    command: '',
-    runsOn: 'each repo',
-    outsideRepo: false,
-    before: 'auto',
-    results: defaultResults(),
-    maxReturns: 3,
-    timeout: '1h',
-    prompt: 'p',
-    allowedTools: [],
-    dbMcp: false,
-    smartScript: '',
-    params: {},
-    review: null,
-    sandbox: defaultSandbox(),
-    agent: '',
-    settings: {},
-    ...over,
-  };
-}
-
-/** A manual step: no runs, no results. */
-export function mkManual(over: Partial<WorkflowStep> & Pick<WorkflowStep, 'id'>): WorkflowStep {
-  return mkStep({
-    kind: 'manual',
-    runsOn: '',
-    before: '',
-    results: [],
-    maxReturns: 0,
-    timeout: '',
-    prompt: '',
-    ...over,
-  });
 }
 
 /**

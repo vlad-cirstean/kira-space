@@ -12,8 +12,12 @@ const payload = computed(() => taskCreatePayloadSchema.parse(props.item.payload)
 
 <template>
   <ApprovalDetails>
-    <ApprovalDetailItem :label="t('space.common.workflow.label')" testid="ade-task-create-workflow">
-      {{ payload.workflow.name }}
+    <ApprovalDetailItem
+      v-if="payload.workflow"
+      :label="t('space.common.workflow.label')"
+      testid="ade-task-create-workflow"
+    >
+      {{ payload.workflow }}
     </ApprovalDetailItem>
     <ApprovalDetailItem :label="t('space.repo.config.repository.label')">
       <span class="flex flex-col gap-0.5" data-testid="ade-task-create-repos">

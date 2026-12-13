@@ -1,0 +1,13 @@
+Kira asks you to rebase feat/login.
+
+Rebase onto origin/main.
+
+A rebase is in progress in the worktree.
+
+Conflicted files:
+- a.go
+
+Earlier requests for this branch:
+- rebase
+
+Do the work with your own tools, then answer with state message.send to kira.

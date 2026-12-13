@@ -348,7 +348,7 @@ func benchPassTable(recs []spikeRec, flows, arms []string) string {
 				if p == "both" {
 					key = f
 				}
-				g := spikeAggregate(recs, key, a, "sonnet")
+				g := spikeAggregate(recs, key, a, claudeModel)
 				if g.runs == 0 {
 					continue
 				}
@@ -369,7 +369,7 @@ func benchPassTable(recs []spikeRec, flows, arms []string) string {
 			if p == "both" {
 				key = f
 			}
-			t, r := spikeAggregate(recs, key, "T", "sonnet"), spikeAggregate(recs, key, "R", "sonnet")
+			t, r := spikeAggregate(recs, key, "T", claudeModel), spikeAggregate(recs, key, "R", claudeModel)
 			if t.runs == 0 || r.runs == 0 {
 				continue
 			}
@@ -391,7 +391,7 @@ func benchPassTable(recs []spikeRec, flows, arms []string) string {
 func TestDetailsBenchReviseServes(t *testing.T) {
 	base := loadBenchBaseline(t)
 	defer func() { benchSetup = nil }()
-	for _, tc := range []struct{ flow, arm string }{{"F1b", "T"}, {"F3b", "T"}, {"F1b", "R"}, {"F3b", "R"}} {
+	for _, tc := range []struct{ flow, arm string }{{"F1b", "T"}, {"F3b", "T"}} {
 		t.Run(tc.flow+tc.arm, func(t *testing.T) {
 			benchSetup = benchArmSetups[tc.arm](t, base)
 			r := &spikeRun{t: t, flow: tc.flow, arm: tc.arm, lib: loadSpikeLib(t)}

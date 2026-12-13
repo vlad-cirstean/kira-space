@@ -1,7 +1,5 @@
-import { t } from '@theme/i18n';
 import type { TextPart } from '@theme/varText';
 import type { BranchRowModel, CardModel } from '../plan/usePlanModel';
-import type { Task } from '../wire';
 import type { BranchGraph } from './branchGraph';
 import { branchParts } from './catalogParts';
 
@@ -37,11 +35,7 @@ function enabledTip(
   return branchParts('space.ade.board.reviewChoice.review.tooltip', vars);
 }
 
-export function reviewChoice(
-  row: BranchRowModel,
-  task: Task,
-  graph: BranchGraph,
-): ReviewChoice | null {
+export function reviewChoice(row: BranchRowModel, graph: BranchGraph): ReviewChoice | null {
   const b = row.branch;
   if (b.kind === 'parked') return null;
   const vars = { base: baseNameOf(row, graph), branch: b.name };
@@ -60,14 +54,12 @@ export function reviewChoice(
   if (b.ahead === 0 && dirty === 0) {
     return choice(true, branchParts('space.ade.board.reviewChoice.nothing.tooltip', vars));
   }
-  const working = task.runs.some((r) => r.branchId === row.id && r.state === 'running');
   const tip = enabledTip(b.ahead, dirty, vars);
-  if (working) tip.push(`\n${t('space.ade.board.reviewChoice.working.tooltip')}`);
   return choice(false, tip);
 }
 
 export function reviewChoices(card: CardModel, graph: BranchGraph): ReviewChoice[] {
-  return card.rows.flatMap((row) => reviewChoice(row, card.task, graph) ?? []);
+  return card.rows.flatMap((row) => reviewChoice(row, graph) ?? []);
 }
 
 export function taskReviewTip(choices: readonly ReviewChoice[]): readonly TextPart[] {

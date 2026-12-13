@@ -1,4 +1,3 @@
-import { useAgentInfo } from '@workbench/agent/agentInfo';
 import { computed } from 'vue';
 import { usePlanModel } from '../plan/usePlanModel';
 import type { ArchivedTask, Session } from '../wire';
@@ -7,7 +6,6 @@ import { reuseView, type SessionLookup, type SessionView, sessionView } from './
 /** `archived` supplies the task and branches the board no longer lists. */
 export function useSessionViews(archived?: () => ArchivedTask | undefined) {
   const { model, sessions, repoLabel } = usePlanModel();
-  const { info } = useAgentInfo();
 
   const lookup = computed<SessionLookup>(() => {
     const m = model.value;
@@ -18,8 +16,6 @@ export function useSessionViews(archived?: () => ArchivedTask | undefined) {
       task: (id) => tasks.get(id) ?? (a?.task.id === id ? a.task : undefined),
       branch: (id) => branches?.get(id) ?? a?.branches.find((b) => b.id === id),
       repoLabel,
-      workflow: (id) => m?.workflows.get(id),
-      headlessLabel: info.value.headlessLabel,
     };
   });
 

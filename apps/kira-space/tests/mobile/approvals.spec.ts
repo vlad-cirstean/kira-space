@@ -2,7 +2,7 @@ import type { ApprovalItem } from '@shared/domain/approvals';
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 
-// The phone's agent requests on Need You. Contract mobile-approvals; backend half:
+// The phone's agent requests on Plan. Contract mobile-approvals; backend half:
 // flows/mobileflow TestPhoneApprovals (approvals_test.go).
 
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -39,7 +39,7 @@ function pair(
   server.state.agentInputGlobal = agentInput;
 }
 
-test('contract: pending requests render on Need You with the brief and count', async ({
+test('contract: pending requests render on Plan with the brief and count', async ({
   app,
   page,
   server,
@@ -59,9 +59,9 @@ test('contract: pending requests render on Need You with the brief and count', a
     'Hand back the endpoint list.',
   );
   await card.locator(t('approval-details-toggle')).click();
-  await expect(card.locator(t('ade-task-create-workflow'))).toContainText('Flow');
+  await expect(card.locator(t('ade-task-create-workflow'))).toContainText('flow');
   await expect(page.locator(t('phone-approvals-count'))).toHaveText('1');
-  await expect(page.locator(t('tab-needs-badge'))).toHaveText('5');
+  await expect(page.locator(t('tab-plan-badge'))).toHaveText('1');
 });
 
 test('contract: Approve sends the answer once with a key, then the push removes the card', async ({
@@ -103,7 +103,7 @@ test('contract: the last answered request leaves no approvals section', async ({
   await expect.poll(() => answers(server).length).toBe(1);
   server.emit('kira:approvals:changed', []);
   await expect(page.locator(t('phone-approvals'))).toHaveCount(0);
-  await expect(page.locator(t('tab-needs-badge'))).toHaveText('4');
+  await expect(page.locator(t('tab-plan-badge'))).toHaveCount(0);
 });
 
 test('contract: Deny sends approve false', async ({ app, page, server }) => {

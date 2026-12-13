@@ -4,28 +4,37 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// proofRun runs one agent step with prompt, which must end in finish_step, and returns the task and
-// its proofs.
+// allowDraft lets a session write files in the task folder and call state unasked.
+var allowDraft = map[string]string{".claude/settings.json": `{"permissions":{"allow":["Bash","Write","Edit","mcp__kira-space__state"]}}` + "\n"}
+
+// proofRun has an ad hoc session do prompt, which writes a proof in the task folder, and returns
+// the task's proofs.
 func proofRun(t *testing.T, prompt string) (*adeFixture, adewire.Task, []adewire.TaskProof) {
 	t.Helper()
-	f := newAdeFixture(t, nil)
-	step := "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 4m\n    prompt: |\n      " + prompt + "\n"
-	f.saveWorkflow(t, "flow", step+manualStepYAML)
-	task := f.createTask(t, "flow")
-	run := f.startRun(t, task, "feat/proof")
-	if run.State != "done" {
-		t.Fatalf("run = %+v, want done; log:\n%s", run, tail(f.runLog(t, run.ID), 1500))
+	f := newAdeFixture(t, allowDraft)
+	task := f.createTask(t, "Real proof")
+	launch, mark := f.openOrchestrator(t, task, "feat/proof")
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: prompt + " Then reply done."}); err != nil {
+		t.Fatalf("Send: %v", err)
 	}
-	res, err := f.W.AdeTask.TaskProofs(ctx, adewire.TaskArgs{TaskID: task.ID})
-	if err != nil {
-		t.Fatalf("TaskProofs: %v", err)
-	}
-	return f, task, res.Proofs
+	f.waitTurns(t, mark, launch.TerminalID, 1)
+	var proofs []adewire.TaskProof
+	testx.WaitUntil(t, 30*time.Second, func() bool {
+		res, err := f.W.AdeTask.TaskProofs(ctx, adewire.TaskArgs{TaskID: task.ID})
+		if err != nil {
+			t.Fatalf("TaskProofs: %v", err)
+		}
+		proofs = res.Proofs
+		return len(proofs) > 0
+	})
+	return f, task, proofs
 }
 
 // TestProofMcpThroughClaude has the real claude write a validation proof in the task folder, then
@@ -33,8 +42,7 @@ func proofRun(t *testing.T, prompt string) (*adeFixture, adewire.Task, []adewire
 func TestProofMcpThroughClaude(t *testing.T) {
 	f, _, proofs := proofRun(t, `Write a validation proof named "Claude proof" in the task folder with two steps: `+
 		`first a table step (description "Two rows", columns id and label, rows 1 a and 2 b), `+
-		`then a document step (description "One doc", one document with body ok true). `+
-		`Then call finish_step with status done.`)
+		`then a document step (description "One doc", one document with body ok true). `)
 	if len(proofs) != 1 || proofs[0].Name != "Claude proof" || proofs[0].Slug != "claude-proof" {
 		t.Fatalf("proofs = %+v, want one named %q in folder claude-proof", proofs, "Claude proof")
 	}
@@ -49,8 +57,7 @@ func TestProofMcpThroughClaude(t *testing.T) {
 // checks the stored text.
 func TestProofMarkdownThroughClaude(t *testing.T) {
 	f, _, proofs := proofRun(t, `Write a validation proof named "Markdown proof" in the task folder with one step: `+
-		`a markdown step with description "Errors by service" showing errors per service as a bar chart: api 3, web 5, worker 0. `+
-		`Then call finish_step with status done.`)
+		`a markdown step with description "Errors by service" showing errors per service as a bar chart: api 3, web 5, worker 0. `)
 	if len(proofs) != 1 || proofs[0].Name != "Markdown proof" || len(proofs[0].Steps) != 1 || proofs[0].Steps[0].View != "markdown" || proofs[0].Steps[0].Description != "Errors by service" {
 		t.Fatalf("proofs = %+v, want one markdown step %q", proofs, "Errors by service")
 	}

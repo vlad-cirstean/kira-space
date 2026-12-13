@@ -4,11 +4,12 @@
 package adewire
 
 import (
+	"strings"
+
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
 // MaxTaskNameBytes bounds a task title, typed or taken from a host link.
@@ -16,6 +17,10 @@ const MaxTaskNameBytes = 500
 
 // StepKind is 'agent' | 'script' | 'review' | 'manual'.
 type StepKind = string
+
+type RunsOn = string
+
+type LogKind = string
 
 // Step kinds.
 const (
@@ -25,17 +30,8 @@ const (
 	KindManual StepKind = "manual"
 )
 
-// TaskStatus is a status id from the user's status set.
-type TaskStatus = string
-
-// RunsOn is 'once' | 'each repo' | `only ${string}`.
-type RunsOn = string
-
 // RunState is 'pending' | 'running' | 'stuck' | 'failed' | 'back' | 'done' | 'review'.
 type RunState = string
-
-// LogKind is 'run' | 'setup'.
-type LogKind = string
 
 type Jira struct {
 	Key string `json:"key"`
@@ -117,14 +113,14 @@ type StepResult struct {
 
 // WorkflowStep is one workflow step; fields of other kinds hold zero values.
 type WorkflowStep struct {
-	ID      string     `json:"id"`
-	Name    string     `json:"name"`
-	Kind    StepKind   `json:"kind"`
-	Status  TaskStatus `json:"status"` // '' uses the default of the step's kind
-	Skip    bool       `json:"skip"`
-	Session bool       `json:"session"` // manual: open a Claude Code session
-	Command string     `json:"command"` // script
-	RunsOn  RunsOn     `json:"runsOn"`  // agent, script, review; '' on an outside-repo step
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	Kind    StepKind `json:"kind"`
+	Status  string   `json:"status"`
+	Skip    bool     `json:"skip"`
+	Session bool     `json:"session"` // manual: open a Claude Code session
+	Command string   `json:"command"` // script
+	RunsOn  RunsOn   `json:"runsOn"`  // agent, script, review; '' on an outside-repo step
 	// OutsideRepo runs the step once in the task folder, outside every repo.
 	OutsideRepo bool         `json:"outsideRepo"`
 	Before      string       `json:"before"` // 'auto' | 'approval'
@@ -144,26 +140,12 @@ type WorkflowStep struct {
 	Review *ReviewStepConfig `json:"review"`
 	// Sandbox is what the step may do on the machine; always set, default off.
 	Sandbox StepSandbox `json:"sandbox"`
-	// Settings are stage settings per agent provider id; empty means provider defaults.
-	Settings map[string]map[string]string `json:"settings"`
 	// Agent is the provider id for the step's new conversations; "" uses the Agent setting.
 	Agent string `json:"agent"`
 	// Use is the library step id ("" = inline); other fields hold the effective, overridden value.
 	Use string `json:"use,omitempty"`
 	// PromptExtra is workflow text appended to Prompt; set on a reference only.
 	PromptExtra string `json:"promptExtra,omitempty"`
-}
-
-// StageSettingSpec is one setting the editor offers, from the provider catalog.
-type StageSettingSpec struct {
-	Provider      string `json:"provider"`
-	ProviderLabel string `json:"providerLabel"`
-	Key           string `json:"key"`
-	Kind          string `json:"kind"` // "int"
-	Min           int    `json:"min"`
-	Max           int    `json:"max"`
-	Label         string `json:"label"`
-	Hint          string `json:"hint"`
 }
 
 // Sandbox access levels.
@@ -237,39 +219,52 @@ type WorkflowError struct {
 	Message string `json:"message"`
 }
 
-type WorkflowEntry struct {
+type WorkflowsResult struct {
+	Dir string `json:"dir"`
+	// Playbooks are the markdown playbooks in the same folder.
+	Playbooks []PlaybookEntry `json:"playbooks"`
+}
+
+// Playbook is what Kira parses of a markdown playbook: its title and phase titles.
+type Playbook struct {
+	ID     string   `json:"id"`
+	Name   string   `json:"name"`
+	Phases []string `json:"phases"`
+	// Bodies hold each phase's text for the stop gate; never on the wire.
+	Bodies []PhaseBody `json:"-"`
+}
+
+// Phase is the body of the phase titled title, ignoring case; false when none has that title.
+func (p Playbook) Phase(title string) (PhaseBody, bool) {
+	for _, b := range p.Bodies {
+		if strings.EqualFold(b.Title, title) {
+			return b, true
+		}
+	}
+	return PhaseBody{}, false
+}
+
+// PhaseBody is one playbook phase: its first paragraph and its "Done when:" lines.
+type PhaseBody struct {
+	Title    string
+	Intro    string
+	DoneWhen []string
+}
+
+type PlaybookEntry struct {
 	FileName string         `json:"fileName"`
 	Path     string         `json:"path"`
-	Workflow *Workflow      `json:"workflow"`
+	Hash     string         `json:"hash"`
+	Playbook *Playbook      `json:"playbook"`
 	Error    *WorkflowError `json:"error"`
-	UsedBy   int            `json:"usedBy"`
-	// Hash identifies the file's current text; Save refuses a draft built on another one.
-	Hash string `json:"hash"`
 }
 
-type WorkflowsResult struct {
-	Dir       string          `json:"dir"`
-	Workflows []WorkflowEntry `json:"workflows"`
-	// Sandbox says whether step sandboxes are enforced on this OS.
-	Sandbox SandboxSupport `json:"sandbox"`
-	// StageSettings is every stage setting the registered providers take, in catalog order.
-	StageSettings []StageSettingSpec `json:"stageSettings"`
-	// Steps is the step library; StepsDir is its folder.
-	Steps    []StepEntry `json:"steps"`
-	StepsDir string      `json:"stepsDir"`
-}
-
-type WorkflowYaml struct {
+type PlaybookText struct {
 	FileName string `json:"fileName"`
 	Path     string `json:"path"`
-	Yaml     string `json:"yaml"`
-	// Hash identifies Yaml; SaveWorkflowYamlArgs.BaseHash sends it back.
+	Text     string `json:"text"`
+	// Hash identifies Text; SavePlaybookArgs.BaseHash sends it back.
 	Hash string `json:"hash"`
-}
-
-type WorkflowValidation struct {
-	Workflow *Workflow      `json:"workflow"`
-	Error    *WorkflowError `json:"error"`
 }
 
 type WorktreeSetup struct {
@@ -352,6 +347,9 @@ type Branch struct {
 	Detached *BranchDetached `json:"detached,omitempty"`
 	// BranchMissing: the row's branch and worktree folder were removed outside Kira Space.
 	BranchMissing bool `json:"branchMissing,omitempty"`
+	// UnadoptedWorktree: a folder under Kira's worktree dir holds the row's branch but is not the
+	// row's own.
+	UnadoptedWorktree string `json:"unadoptedWorktree,omitempty"`
 	// Shared lists the other live rows of the repo and branch name.
 	Shared []BranchPeer `json:"shared,omitempty"`
 }
@@ -367,71 +365,6 @@ type Pair struct {
 	CheckFailed bool `json:"checkFailed,omitempty"`
 }
 
-type Run struct {
-	ID         string   `json:"id"`
-	TaskID     string   `json:"taskId"`
-	StepID     string   `json:"stepId"`
-	BranchID   string   `json:"branchId"`
-	Attempt    int      `json:"attempt"`
-	State      RunState `json:"state"`
-	Loops      int      `json:"loops"`
-	Note       string   `json:"note"`
-	Summary    string   `json:"summary"`
-	SessionID  string   `json:"sessionId"`
-	ExitCode   *int     `json:"exitCode"`
-	StartedAt  *int64   `json:"startedAt"`
-	FinishedAt *int64   `json:"finishedAt"`
-	Purpose    string   `json:"purpose"` // '' step run | 'rebase'
-	// Returns counts how many times this branch's step went back, up to this attempt.
-	Returns int `json:"returns"`
-	// Resumable says a restart stopped the run mid-session; ResumeRun continues it.
-	Resumable bool `json:"resumable"`
-	// Review is set on a review step run only.
-	Review *RunReview `json:"review"`
-	// Sandbox is the badge of a headless run's sandbox; null if none.
-	Sandbox *RunSandboxBadge `json:"sandbox"`
-
-	Outcome *model.AdeRunOutcome `json:"outcome"`
-}
-
-// RunSandboxBadge summarises a run's sandbox for the run line.
-type RunSandboxBadge struct {
-	Access   string `json:"access"`
-	Enforced bool   `json:"enforced"`
-	Denials  int    `json:"denials"`
-	// Last is the last kept denial as "op target"; "" when none.
-	Last string `json:"last"`
-}
-
-// SandboxSupport says whether this OS enforces step sandboxes; Reason explains when not.
-type SandboxSupport struct {
-	Enforced bool   `json:"enforced"`
-	Reason   string `json:"reason"`
-}
-
-// SandboxDenial is one operation the sandbox blocked.
-type SandboxDenial struct {
-	At      int64  `json:"at"`
-	Op      string `json:"op"`
-	Target  string `json:"target"`
-	Process string `json:"process"`
-}
-
-// RunSandboxDetail is what the sandbox popover and profile dialog show for a run.
-type RunSandboxDetail struct {
-	Access   string   `json:"access"`
-	Enforced bool     `json:"enforced"`
-	Reason   string   `json:"reason"`
-	Write    []string `json:"write"`
-	Read     []string `json:"read"`
-	Allow    []string `json:"allow"`
-	Network  bool     `json:"network"`
-	Profile  string   `json:"profile"`
-	// Denials are the first distinct denials; DenialCount counts every one.
-	Denials     []SandboxDenial `json:"denials"`
-	DenialCount int             `json:"denialCount"`
-}
-
 // Review phases of RunReview.Phase.
 const (
 	ReviewPhaseWaiting = "waiting"
@@ -440,56 +373,6 @@ const (
 	ReviewPhaseStuck   = "stuck"
 	ReviewPhaseDone    = "done"
 )
-
-// RunReview is where a review run stands: waiting, a pending, working or stuck round, or finished.
-type RunReview struct {
-	Phase string `json:"phase"`
-	Round int    `json:"round"`
-	Route string `json:"route"`
-	Note  string `json:"note"`
-}
-
-// ReviewCandidate is an agent run that can take the review comments.
-type ReviewCandidate struct {
-	RunID      string `json:"runId"`
-	Step       string `json:"step"`
-	Attempt    int    `json:"attempt"`
-	FinishedAt *int64 `json:"finishedAt"`
-}
-
-// ReviewRound is the latest send of a review run.
-type ReviewRound struct {
-	Run      Run    `json:"run"`
-	N        int    `json:"n"`
-	Route    string `json:"route"`
-	Fallback bool   `json:"fallback"`
-	// Commits counts the commits the round added; nil when unknown or unfinished.
-	Commits *int `json:"commits"`
-}
-
-// ReviewStepState is a branch's review step; Run nil means none.
-type ReviewStepState struct {
-	Run                *Run              `json:"run"`
-	StepName           string            `json:"stepName"`
-	Results            []StepResult      `json:"results"`
-	Route              string            `json:"route"`
-	TargetRunID        string            `json:"targetRunId"`
-	DefaultTargetRunID string            `json:"defaultTargetRunId"`
-	Candidates         []ReviewCandidate `json:"candidates"`
-	Round              *ReviewRound      `json:"round"`
-}
-
-type SendReviewArgs struct {
-	RunID       string `json:"runId"`
-	Route       string `json:"route"`
-	TargetRunID string `json:"targetRunId"`
-}
-
-type FinishReviewArgs struct {
-	RunID  string `json:"runId"`
-	Result string `json:"result"`
-	Note   string `json:"note"`
-}
 
 // ReviewEvent is the payload of ChannelReview. A comment write names its review session in
 // GitRepoID and Branch instead, with TaskID and BranchID empty.
@@ -502,37 +385,26 @@ type ReviewEvent struct {
 
 type Task struct {
 	ID      string    `json:"id"`
-	Kind    string    `json:"kind"` // 'task' | 'review' | 'parked' | 'orchestrator'
+	Kind    string    `json:"kind"` // 'task' | 'review' | 'parked'
 	Title   string    `json:"title"`
 	Owner   string    `json:"owner"`
 	Jira    *TaskJira `json:"jira"`
 	HostURL string    `json:"hostUrl"`
 	// HostLink names HostURL when a registered provider recognises it.
-	HostLink   *githost.Link `json:"hostLink"`
-	WorkflowID string        `json:"workflowId"`
-	// EntryStepID is the task's last entered step; 'done' when finished, '' without a workflow.
-	EntryStepID string `json:"entryStepId"`
-	// Since is the pass watermark, "<stepId>/<branchId>" to attempt; runs at or below are history.
-	Since map[string]int `json:"since"`
-	// Workflow is the version a started task runs, nil until it starts; WorkflowOutdated: the live
-	// file differs.
-	Workflow         *Workflow `json:"workflow"`
-	WorkflowOutdated bool      `json:"workflowOutdated"`
-	Est              string    `json:"est"`
+	HostLink *githost.Link `json:"hostLink"`
+	Est      string        `json:"est"`
 	// Notes is derived: the task's user notes, newest first, joined by a blank line.
 	Notes     string   `json:"notes"`
 	Color     int      `json:"color"`
 	BranchIDs []string `json:"branchIds"`
-	Runs      []Run    `json:"runs"`
 	CreatedAt int64    `json:"createdAt"`
-	// StatusID is the task's status; StatusBy is who set it last: 'auto' or 'user'.
-	StatusID string `json:"statusId"`
-	StatusBy string `json:"statusBy"`
-	// StatusStep is the workflow step whose position set the status; empty before start.
-	StatusStep string `json:"statusStep"`
-	// HandoverIn is the newest handed handover, nil before any; HandoverDrafts are open drafts,
-	// never nil.
-	HandoverIn     *Handover  `json:"handoverIn"`
+	// Status is the text of the newest status event, "" before any; WaitingOn is that event's
+	// waiting line.
+	Status    string `json:"status"`
+	WaitingOn string `json:"waitingOn"`
+	// Done is set when the orchestrator finished the task or the user marked it done.
+	Done bool `json:"done"`
+	// HandoverDrafts are open drafts, never nil.
 	HandoverDrafts []Handover `json:"handoverDrafts"`
 	// ParentID is the spawning orchestrator; ParentTitle and ParentArchived describe it, even if
 	// archived.
@@ -541,6 +413,25 @@ type Task struct {
 	ParentArchived bool   `json:"parentArchived,omitempty"`
 	// HostID is the Docker host the task runs in; empty is Local.
 	HostID string `json:"hostId,omitempty"`
+	// NeedsYou is derived: the latest message to the user has no later orchestrator or user event.
+	NeedsYou bool `json:"needsYou,omitempty"`
+	// Orchestrator is derived: whether an orchestrator can take a Kira request now.
+	Orchestrator OrchestratorInfo `json:"orchestrator"`
+}
+
+// Orchestrator states: live idles and takes a request at once, busy takes it at its turn end, down
+// ran once and has no running session, none never ran.
+const (
+	OrchestratorLive = "live"
+	OrchestratorBusy = "busy"
+	OrchestratorDown = "down"
+	OrchestratorNone = "none"
+)
+
+// OrchestratorInfo is the orchestrator's state; Waiting counts Kira requests it has not received.
+type OrchestratorInfo struct {
+	State   string `json:"state"`
+	Waiting int    `json:"waiting"`
 }
 
 // BranchHolder names where a branch is checked out: 'task' (TaskID, BranchID), 'main', 'other' or
@@ -588,14 +479,138 @@ type Handover struct {
 	// brief).
 	FromTaskID    string `json:"fromTaskId,omitempty"`
 	FromTaskTitle string `json:"fromTaskTitle,omitempty"`
-	// TargetBranchID and TargetLabel ("repo · branch") name the run branch of an open draft when
-	// the step runs on several.
-	TargetBranchID string `json:"targetBranchId,omitempty"`
-	TargetLabel    string `json:"targetLabel,omitempty"`
 }
 
 type HandoversResult struct {
 	Handovers []Handover `json:"handovers"`
+}
+
+// Timeline event kinds, actor roles and step marks (the timeline contract).
+const (
+	EventStepsSet     = "steps.set"
+	EventStepEnter    = "step.enter"
+	EventStepGoto     = "step.goto"
+	EventStepFinish   = "step.finish"
+	EventWorkflowPick = "workflow.pick"
+	EventStatusSet    = "status.set"
+	EventMessage      = "message"
+	EventDivergence   = "divergence"
+	EventSpawn        = "spawn"
+	EventRestart      = "restart"
+
+	DecisionAccept     = "accept"
+	DecisionSendBack   = "sendBack"
+	DecisionSkip       = "skip"
+	DecisionDivergence = "divergence"
+
+	MarkCurrent = "current"
+	MarkDone    = "done"
+	MarkPartial = "partial"
+	MarkFailed  = "failed"
+	MarkSkipped = "skipped"
+	MarkAdded   = "added"
+	MarkPending = "pending"
+)
+
+// StepListEntry is one entry of a step list, at the top or one level down as a substep; OnFail is
+// text, never resolved. State is empty or pending|partial|done|skipped; a nil Steps leaves the
+// entry's substeps as they are.
+type StepListEntry struct {
+	Name   string           `json:"name"`
+	Goal   string           `json:"goal,omitempty"`
+	OnFail string           `json:"onFail,omitempty"`
+	State  string           `json:"state,omitempty"`
+	Reason string           `json:"reason,omitempty"`
+	Steps  *[]StepListEntry `json:"steps,omitempty"`
+}
+
+// TimelineActor says who wrote an event: role is orchestrator, step, user or kira.
+type TimelineActor struct {
+	Role      string `json:"role"`
+	SessionID string `json:"sessionId,omitempty"`
+	Name      string `json:"name,omitempty"`
+}
+
+// TimelineEvent is one append-only record of a task; the fields a kind does not use are empty.
+// OffRoute is derived: the event left the declared route.
+type TimelineEvent struct {
+	ID          string          `json:"id"`
+	TaskID      string          `json:"taskId"`
+	At          int64           `json:"at"`
+	Kind        string          `json:"kind"`
+	Actor       TimelineActor   `json:"actor"`
+	Steps       []StepListEntry `json:"steps,omitempty"`
+	Step        string          `json:"step,omitempty"`
+	From        string          `json:"from,omitempty"`
+	To          string          `json:"to,omitempty"`
+	Outcome     string          `json:"outcome,omitempty"`
+	Reason      string          `json:"reason,omitempty"`
+	Workflow    string          `json:"workflow,omitempty"`
+	Status      string          `json:"status,omitempty"`
+	WaitingOn   string          `json:"waitingOn,omitempty"`
+	Text        string          `json:"text,omitempty"`
+	DeliveredAt int64           `json:"deliveredAt,omitempty"`
+	OffRoute    bool            `json:"offRoute,omitempty"`
+	// Decision is the orchestrator's answer to a finished step: accept, sendBack, skip or
+	// divergence. FinishOf is the finish event id a decision or a forwarded message answers.
+	Decision string `json:"decision,omitempty"`
+	FinishOf string `json:"finishOf,omitempty"`
+	// Spawn is what a spawn event started.
+	Spawn *Spawned `json:"spawn,omitempty"`
+	// Request is the kind of a Kira request message: rebase, queue or changeBase; Branch names the
+	// branch it concerns.
+	Request  string `json:"request,omitempty"`
+	BranchID string `json:"branchId,omitempty"`
+	Branch   string `json:"branch,omitempty"`
+	// Attempt numbers a restart event; Count is the comments a review request carried.
+	Attempt int `json:"attempt,omitempty"`
+	Count   int `json:"count,omitempty"`
+}
+
+// Spawned is an agent the orchestrator started: Model and Effort are what it asked for, "" for the
+// provider default.
+type Spawned struct {
+	Name     string `json:"name"`
+	Provider string `json:"provider"`
+	Model    string `json:"model,omitempty"`
+	Effort   string `json:"effort,omitempty"`
+	Worktree string `json:"worktree"`
+}
+
+// TimelineStep is one step of the rail, or one of its substeps; Mark is the
+// current|done|partial|failed|skipped|added|pending enum and Repeats counts entries into the step.
+// Closed counts the substeps that are done or skipped.
+type TimelineStep struct {
+	Name    string         `json:"name"`
+	Goal    string         `json:"goal,omitempty"`
+	OnFail  string         `json:"onFail,omitempty"`
+	Reason  string         `json:"reason,omitempty"`
+	Mark    string         `json:"mark"`
+	Repeats int            `json:"repeats"`
+	Closed  int            `json:"closed"`
+	Steps   []TimelineStep `json:"steps,omitempty"`
+	// OffPlaybook is derived: the task picked a playbook and no phase of it bears this name.
+	// Divergence is the reason an accepted divergence gave, "" for none.
+	OffPlaybook bool   `json:"offPlaybook,omitempty"`
+	Divergence  string `json:"divergence,omitempty"`
+}
+
+// TaskTimeline is a task's timeline: the newest events (oldest first), the derived rail, its
+// canonical text, the current step, the status shown and the needs-you flag.
+type TaskTimeline struct {
+	Events    []TimelineEvent `json:"events"`
+	Steps     []TimelineStep  `json:"steps"`
+	StepsText string          `json:"stepsText"`
+	Closed    int             `json:"closed"`
+	Total     int             `json:"total"`
+	Current   string          `json:"current"`
+	Status    string          `json:"status"`
+	WaitingOn string          `json:"waitingOn"`
+	NeedsYou  bool            `json:"needsYou"`
+	// Playbook is the latest workflow.pick value; PlaybookFound says it names a playbook file
+	// (off-playbook marks need it).
+	Playbook      string `json:"playbook"`
+	PlaybookFound bool   `json:"playbookFound"`
 }
 
 // AddNoteArgs appends a user note to a task's chain.
@@ -701,30 +716,6 @@ type UpdateHandoverArgs struct {
 	UpdatedAt int64 `json:"updatedAt"`
 }
 
-// StepDoneArgs ends the current manual step; non-empty Notes replace the stage's draft handover,
-// empty drops it.
-type StepDoneArgs struct {
-	TaskID string  `json:"taskId"`
-	Notes  *string `json:"notes,omitempty"`
-	// CloseSessions closes the stage sessions of the move first.
-	CloseSessions bool `json:"closeSessions,omitempty"`
-}
-
-// TaskStatusDef is one status of the user's set; Color is one of 16 status colours.
-type TaskStatusDef struct {
-	ID    string `json:"id"`
-	Name  string `json:"name"`
-	Color string `json:"color"`
-}
-
-// StatusDefaults names the status of each automatic change; empty keeps the current one.
-type StatusDefaults struct {
-	New      string `json:"new"`
-	Step     string `json:"step"`
-	Review   string `json:"review"`
-	Finished string `json:"finished"`
-}
-
 type Plan struct {
 	Day         map[string]string `json:"day"`
 	Order       []string          `json:"order"`
@@ -776,15 +767,13 @@ type RepoState struct {
 }
 
 type Board struct {
-	Tasks            []Task          `json:"tasks"`
-	Statuses         []TaskStatusDef `json:"statuses"`
-	StatusDefaults   StatusDefaults  `json:"statusDefaults"`
-	Branches         []Branch        `json:"branches"`
-	Plan             Plan            `json:"plan"`
-	Pairs            []Pair          `json:"pairs"`
-	Repos            []RepoState     `json:"repos"`
-	WorktreeBasePath string          `json:"worktreeBasePath"`
-	AutofetchMinutes int             `json:"autofetchMinutes"`
+	Tasks            []Task      `json:"tasks"`
+	Branches         []Branch    `json:"branches"`
+	Plan             Plan        `json:"plan"`
+	Pairs            []Pair      `json:"pairs"`
+	Repos            []RepoState `json:"repos"`
+	WorktreeBasePath string      `json:"worktreeBasePath"`
+	AutofetchMinutes int         `json:"autofetchMinutes"`
 }
 
 type RepoHost struct {
@@ -893,10 +882,6 @@ type RequiredServices struct {
 	Items []RequiredService `json:"items"`
 }
 
-type StartRunResult struct {
-	RunIDs []string `json:"runIds"`
-}
-
 type LogChunk struct {
 	Seq    int    `json:"seq"`
 	At     int64  `json:"at"`
@@ -917,16 +902,13 @@ type Session struct {
 	ID             string `json:"id"`
 	AgentSessionID string `json:"agentSessionId"`
 	Provider       string `json:"provider"`
-	Mode           string `json:"mode"`     // 'tui' | 'headless'
+	Mode           string `json:"mode"`     // 'tui'
 	State          string `json:"state"`    // 'running' | 'stopped'
 	Activity       string `json:"activity"` // '' | 'input' | 'working' | 'waiting' | 'idle'
 	TerminalID     string `json:"terminalId"`
 	TaskID         string `json:"taskId"`
 	BranchID       string `json:"branchId"`
-	StepID         string `json:"stepId"`
-	RunID          string `json:"runId"`
 	Resumes        string `json:"resumes"`
-	Purpose        string `json:"purpose"` // '' | 'review'
 	Cwd            string `json:"cwd"`
 	StartedAt      int64  `json:"startedAt"`
 	LastActiveAt   int64  `json:"lastActiveAt"`
@@ -934,8 +916,17 @@ type Session struct {
 	Background int `json:"background"`
 	// Unseen: the session finished and the user has not viewed it since.
 	Unseen bool `json:"unseen"`
-	// Sandbox is the badge of a manual step session's sandbox; null if none.
+	// Sandbox is the badge of the session's sandbox; null if none.
 	Sandbox *RunSandboxBadge `json:"sandbox"`
+}
+
+// RunSandboxBadge summarises a session's sandbox for its line.
+type RunSandboxBadge struct {
+	Access   string `json:"access"`
+	Enforced bool   `json:"enforced"`
+	Denials  int    `json:"denials"`
+	// Last is the last kept denial as "op target"; "" when none.
+	Last string `json:"last"`
 }
 
 type SessionsResult struct {
@@ -962,10 +953,6 @@ type HistoryResult struct {
 	History []HistoryEntry `json:"history"`
 }
 
-type RunsChangedEvent struct {
-	Runs []Run `json:"runs"`
-}
-
 type LogEvent struct {
 	Kind   LogKind    `json:"kind"`
 	ID     string     `json:"id"`
@@ -979,8 +966,6 @@ type OpenSessionEvent struct {
 }
 
 type CreateTaskArgs struct {
-	// Kind is 'task' (also '') or 'orchestrator'.
-	Kind  string `json:"kind,omitempty"`
 	Title string `json:"title"`
 	Jira  *Jira  `json:"jira"`
 	// LinkText is a pasted tracker link or Jira key: a code host issue or change request link in
@@ -990,7 +975,6 @@ type CreateTaskArgs struct {
 	HostURL     string   `json:"hostUrl"`
 	Notes       string   `json:"notes"` // first note; '' adds none
 	CodeRepoIDs []string `json:"codeRepoIds"`
-	WorkflowID  string   `json:"workflowId"`
 	// Bases maps a code repo id to its branch base; a missing repo starts from main.
 	Bases map[string]BaseChoice `json:"bases"`
 	// Day is the plan day (YYYY-MM-DD); nil lands in Later.
@@ -1006,22 +990,12 @@ type TaskPatch struct {
 	HostURL   *string `json:"hostUrl"`
 	Est       *string `json:"est"`
 	Color     *int    `json:"color"`
-	Kind      *string `json:"kind"` // 'task' | 'parked' | 'orchestrator'
-	// StatusID moves the task to that status by hand.
-	StatusID *string `json:"statusId"`
-}
-
-// SaveStatusesArgs rewrites the status set in order and the defaults; a status with an empty ID is
-// new.
-type SaveStatusesArgs struct {
-	Statuses []TaskStatusDef   `json:"statuses"`
-	Defaults StatusDefaults    `json:"defaults"`
-	Reassign map[string]string `json:"reassign"`
-}
-
-type SaveStatusesResult struct {
-	Statuses []TaskStatusDef `json:"statuses"`
-	Defaults StatusDefaults  `json:"defaults"`
+	Kind      *string `json:"kind"` // 'task' | 'parked'
+	// Status and WaitingOn append a status event by hand; WaitingOn alone keeps the status text.
+	Status    *string `json:"status"`
+	WaitingOn *string `json:"waitingOn"`
+	// Done marks the task done or open again by hand.
+	Done *bool `json:"done"`
 }
 
 type UpdateTaskArgs struct {
@@ -1152,29 +1126,19 @@ type FileNameArgs struct {
 	FileName string `json:"fileName"`
 }
 
-type SaveWorkflowArgs struct {
-	FileName string   `json:"fileName"`
-	Workflow Workflow `json:"workflow"`
-	// BaseHash is the WorkflowEntry.Hash the draft was built on; "" skips the check.
-	BaseHash string `json:"baseHash"`
-}
-
-type SaveWorkflowYamlArgs struct {
+type SavePlaybookArgs struct {
 	FileName string `json:"fileName"`
-	Yaml     string `json:"yaml"`
-	// BaseHash is the WorkflowYaml.Hash the text was edited from; "" skips the check.
+	Text     string `json:"text"`
+	// BaseHash is the PlaybookText.Hash the text was edited from; "" skips the check.
 	BaseHash string `json:"baseHash"`
 }
 
-type ValidateWorkflowYamlArgs struct {
-	Yaml string `json:"yaml"`
-}
-
-type ImportWorkflowArgs struct {
+// ImportPlaybookArgs names a .md playbook or a workflow .yaml file, which is converted.
+type ImportPlaybookArgs struct {
 	Path string `json:"path"`
 }
 
-type NewWorkflowArgs struct {
+type NewPlaybookArgs struct {
 	Name string `json:"name"`
 }
 
@@ -1197,30 +1161,12 @@ type RecordMergeArgs struct {
 	Target   string `json:"target"`
 }
 
-// BeginMergeArgs grants the branch's task the exec git steps of merging it into Target; Push adds
+// BeginMergeArgs grants the branch's task the git steps of merging it into Target; Push adds
 // the push of Target.
 type BeginMergeArgs struct {
 	BranchID string `json:"branchId"`
 	Target   string `json:"target"`
 	Push     bool   `json:"push"`
-}
-
-// StartRunArgs.BranchNames: branchId -> name; "" = derived from the task title.
-type StartRunArgs struct {
-	TaskID      string            `json:"taskId"`
-	BranchNames map[string]string `json:"branchNames"`
-	Message     string            `json:"message"`
-	// FromStepID, when set, is the caller's seen step; ErrStale if the task moved on.
-	FromStepID string `json:"fromStepId,omitempty"`
-}
-
-type StepArgs struct {
-	TaskID string `json:"taskId"`
-	StepID string `json:"stepId"`
-}
-
-type RunArgs struct {
-	RunID string `json:"runId"`
 }
 
 type TaskArgs struct {
@@ -1374,7 +1320,14 @@ type ReviewAgentLaunch struct {
 	Note    string `json:"note"`
 }
 
-// ForwardReviewResult counts the open review comments pasted into the review agent.
+// ForwardReviewArgs sends a branch's open review comments to the orchestrator; Approve also
+// approves the branch, with or without comments.
+type ForwardReviewArgs struct {
+	BranchID string `json:"branchId"`
+	Approve  bool   `json:"approve"`
+}
+
+// ForwardReviewResult counts the open review comments sent to the orchestrator.
 type ForwardReviewResult struct {
 	Count int `json:"count"`
 }
@@ -1395,8 +1348,6 @@ type ForwardTarget struct {
 
 // PanelForward offers to send pending panel edits to the agents running in the task's step.
 type PanelForward struct {
-	StepID      string             `json:"stepId"`
-	StepName    string             `json:"stepName"`
 	Items       []PanelForwardItem `json:"items"`
 	Targets     []ForwardTarget    `json:"targets"`
 	Unreachable int                `json:"unreachable"`
@@ -1445,57 +1396,9 @@ type MarkSessionSeenArgs struct {
 	SessionID string `json:"sessionId"`
 }
 
-type SessionSandboxArgs struct {
-	SessionID string `json:"sessionId"`
-}
-
-type LaunchStepArgs struct {
-	TaskID  string `json:"taskId"`
-	Message string `json:"message"`
-	// FromStepID, when set, is the caller's seen step; ErrStale if the task moved on.
-	FromStepID string `json:"fromStepId,omitempty"`
-}
-
 type StartBranchArgs struct {
 	BranchID string `json:"branchId"`
 	Message  string `json:"message"`
-}
-
-type SetTaskWorkflowArgs struct {
-	TaskID     string `json:"taskId"`
-	WorkflowID string `json:"workflowId"`
-	// Confirmed accepts deleting up to ConfirmedRuns runs and ConfirmedLogs logs, the refused
-	// counts; more is E_CONFLICT with current counts.
-	Confirmed     bool `json:"confirmed,omitempty"`
-	ConfirmedRuns int  `json:"confirmedRuns,omitempty"`
-	ConfirmedLogs int  `json:"confirmedLogs,omitempty"`
-}
-
-type SetTaskStepArgs struct {
-	TaskID string `json:"taskId"`
-	StepID string `json:"stepId"`
-	// FromStepID, when set, is the caller's seen step; ErrStale if the task moved on.
-	FromStepID string `json:"fromStepId,omitempty"`
-	// Notes, when set, replace the stage's draft handover; empty drops it, nil keeps it.
-	Notes *string `json:"notes,omitempty"`
-	// CloseSessions closes the stage sessions of the move first.
-	CloseSessions bool `json:"closeSessions,omitempty"`
-}
-
-// NextPassArgs starts a finished orchestrator task's next pass at its first step; FromStepID, when
-// set, is the caller's seen step.
-type NextPassArgs struct {
-	TaskID        string  `json:"taskId"`
-	FromStepID    string  `json:"fromStepId,omitempty"`
-	Notes         *string `json:"notes,omitempty"`
-	CloseSessions bool    `json:"closeSessions,omitempty"`
-}
-
-// NextPassResult names the entered step; Started is false when it is manual or its run did not
-// start.
-type NextPassResult struct {
-	StepID  string `json:"stepId"`
-	Started bool   `json:"started"`
 }
 
 type SendArgs struct {
@@ -1556,15 +1459,36 @@ type RebaseBlocker struct {
 
 type RebasePreview struct {
 	Prompt   string            `json:"prompt"`
-	Suffix   string            `json:"suffix"`
 	Stack    []RebaseStackItem `json:"stack"`
 	Blockers []RebaseBlocker   `json:"blockers"`
 	NoOp     bool              `json:"noOp"`
 }
 
-type RebaseStart struct {
-	RunID string `json:"runId"`
-	NoOp  bool   `json:"noOp"`
+// Kira request kinds.
+const (
+	RequestRebase     = "rebase"
+	RequestQueue      = "queue"
+	RequestChangeBase = "changeBase"
+	RequestReview     = "review"
+	RequestApprove    = "approve"
+)
+
+// AskArgs asks the orchestrator to run a git operation. Onto, QueueWith, Push, Autostash and
+// Message are the rebase fields; Message "" = the default prompt.
+type AskArgs struct {
+	BranchID  string      `json:"branchId"`
+	Request   string      `json:"request"`
+	Onto      *BaseChoice `json:"onto"`
+	QueueWith string      `json:"queueWith"`
+	Push      bool        `json:"push"`
+	Autostash bool        `json:"autostash"`
+	Message   string      `json:"message"`
+}
+
+// AskResult: Delivered says the orchestrator took the request now, NoOp that nothing needed doing.
+type AskResult struct {
+	Delivered bool `json:"delivered"`
+	NoOp      bool `json:"noOp"`
 }
 
 type RepoBranchesArgs struct {

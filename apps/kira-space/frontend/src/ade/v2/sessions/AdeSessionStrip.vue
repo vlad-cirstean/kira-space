@@ -8,12 +8,11 @@ import { onMounted, ref, watch } from 'vue';
 import { useMobileTerminalsStore } from '../../../state/mobileTerminals';
 import AdeActivityIcon from '../AdeActivityIcon.vue';
 import AdeOpStatus from '../plan/AdeOpStatus.vue';
-import AdeSessionBadge from './AdeSessionBadge.vue';
 import AdeSessionTabTip from './AdeSessionTabTip.vue';
 import type { SessionView } from './sessionView';
 import { useSessionMenu } from './useSessionMenu';
 
-// Tab strip of running sessions in scope: glyph, TUI / headless badge, name; right-click for
+// Tab strip of running sessions in scope: glyph, name; right-click for
 // Restart, Close and Copy session ID.
 const props = defineProps<{ views: SessionView[]; selectedId: string | null }>();
 const emit = defineEmits<{ select: [id: string] }>();
@@ -53,7 +52,6 @@ watch(() => props.selectedId, revealSelected, { flush: 'post' });
           @contextmenu="(ev: MouseEvent) => menu.open(ev, v)"
         >
           <AdeActivityIcon :kind="v.kind" bare />
-          <AdeSessionBadge :view="v" />
           <span class="min-w-0 truncate">{{ v.tabName }}</span>
           <AdeOpStatus :session-id="v.session.id" />
           <CodiconIcon

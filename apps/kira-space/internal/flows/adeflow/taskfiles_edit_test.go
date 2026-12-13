@@ -84,7 +84,7 @@ func TestTaskFileEdit(t *testing.T) {
 	})
 
 	t.Run("a row without a worktree writes the main checkout", func(t *testing.T) {
-		m := newRunFixture(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""))
+		m := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
 		mb := branchOf(t, board(t, m.app), m.taskID, m.repoID)
 		commitIn(t, m.repo.Dir, "main.txt")
 		base := read(m.app, mb.ID, "main.txt")

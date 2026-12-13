@@ -177,8 +177,7 @@ func TestDetailsFiles(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: work\n    name: Work\n    kind: manual\n    session: true\n"))
-	task := createTask(t, app, "Login form", "flow", rec.ID)
+	task := createTask(t, app, "Login form", rec.ID)
 	folder := dfFolder(t, app, task.ID)
 
 	const first = "Check the error states."
@@ -213,20 +212,17 @@ func TestDetailsFiles(t *testing.T) {
 	}
 	app.Contract(t, dfScenario, "AdeTaskService.Artifacts#link", arts, dfMask)
 
-	// 3. The agent writes the handover and says done: a draft row.
-	dfWrite(t, folder, "handovers/draft-work.md", "Form wired; validation missing.")
+	// 3. The agent writes the handover: a draft row.
+	dfWrite(t, folder, "handovers/draft-step.md", "Form wired; validation missing.")
 	reply = dfSync(t, app, task.ID)
 	if !strings.HasPrefix(reply, "accepted 1, pending user 0, invalid 0") {
 		t.Fatalf("draft submit reply = %q", reply)
 	}
-	if note, err := app.W.AdeBoard.FinishSession(ctx, agentmcp.SpaceCall{TaskID: task.ID, SessionID: "session-1"}); err != nil || !strings.Contains(note, "The user was asked to move the task on") {
-		t.Fatalf("session step.finish = %q, %v", note, err)
-	}
 	if got := dfHandoverBodies(t, app, task.ID); len(got) != 2 || got[0] != "draft: Form wired; validation missing." {
 		t.Fatalf("chain = %q, want the draft, then the note", got)
 	}
-	if d := taskOf(t, board(t, app), task.ID).HandoverDrafts; len(d) != 1 || !d[0].Finished || d[0].Source != "agent" {
-		t.Fatalf("drafts = %+v, want one finished agent draft", d)
+	if d := taskOf(t, board(t, app), task.ID).HandoverDrafts; len(d) != 1 || d[0].Source != "agent" {
+		t.Fatalf("drafts = %+v, want one agent draft", d)
 	}
 	app.Contract(t, dfScenario, "AdeTaskService.Handovers#draft", adewire.HandoversResult{Handovers: handovers(t, app, task.ID)}, dfMask)
 
@@ -339,8 +335,7 @@ func TestDetailsFirstTry(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: work\n    name: Work\n    kind: manual\n    session: true\n"))
-	task := createTask(t, app, "Login form", "flow", rec.ID)
+	task := createTask(t, app, "Login form", rec.ID)
 	folder := dfFolder(t, app, task.ID)
 
 	links := dfRead(t, folder, "links.yaml")

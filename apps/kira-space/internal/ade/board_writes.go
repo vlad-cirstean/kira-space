@@ -34,9 +34,6 @@ var ErrPlanChanged = repos.ErrPlanChanged
 // E_CONFLICT.
 var ErrWorkingChanged = errors.New("ade: working file changed")
 
-// ErrTaskNoRepo marks a work start on a task with no repo; maps to E_TASK_NO_REPO.
-var ErrTaskNoRepo = errors.New("ade: the task has no repo")
-
 func invalid(format string, args ...any) error {
 	return fmt.Errorf("%w: %s", ErrInvalidInput, fmt.Sprintf(format, args...))
 }
@@ -54,32 +51,18 @@ func (b *TaskBoard) wireTask(t model.AdeTask) (adewire.Task, error) {
 	for _, br := range branches {
 		ids = append(ids, br.ID)
 	}
-	runs, err := b.deps.Tasks.RunsOfTask(t.ID)
-	if err != nil {
-		return adewire.Task{}, err
-	}
-	reviews, err := b.deps.Tasks.ReviewsOfTask(t.ID)
-	if err != nil {
-		return adewire.Task{}, err
-	}
-	out := b.toWireTask(t, ids, runs, reviews)
-	b.decorateTask(&out, t, b.liveWorkflows())
+	out := b.toWireTask(t, ids)
 	bh, err := b.deps.Tasks.BoardHandoversOf(t.ID)
 	if err != nil {
 		return adewire.Task{}, err
 	}
-	b.applyHandovers(&out, bh, branches)
-	b.badgeTasks([]adewire.Task{out})
+	b.applyHandovers(&out, bh)
 	one := []adewire.Task{out}
 	b.applyParents(one)
+	b.applyNeedsYou(one)
+	b.applyStatus(one)
+	b.applyOrchestrator(one)
 	return one[0], nil
-}
-
-func firstStepID(wf adewire.Workflow) string {
-	if i, ok := firstStep(wf); ok {
-		return wf.Steps[i].ID
-	}
-	return ""
 }
 
 func (b *TaskBoard) requireRepos(ids []string) error {
@@ -161,9 +144,8 @@ func checkTaskName(title string) error {
 }
 
 type newTask struct {
-	task      model.AdeTask
-	branches  []model.AdeTaskBranch
-	entryName string
+	task     model.AdeTask
+	branches []model.AdeTaskBranch
 }
 
 func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArgs, kind, parentID string) (newTask, error) {
@@ -180,28 +162,9 @@ func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArg
 	if err := b.checkNewTaskHost(args.HostID, kind); err != nil {
 		return newTask{}, err
 	}
-	var entryName string
 	task := model.AdeTask{
 		ID: ids.NewID(), Kind: kind, Title: title, JiraKey: jiraKey, JiraURL: jiraURL,
 		HostURL: hostURL, CreatedAt: b.deps.Now().UnixMilli(), ParentID: parentID, HostID: args.HostID,
-	}
-	if args.WorkflowID != "" {
-		if b.deps.Workflows == nil {
-			return newTask{}, invalid("workflow %q not found", args.WorkflowID)
-		}
-		wf, ok := b.deps.Workflows.Get(args.WorkflowID)
-		if !ok {
-			return newTask{}, invalid("workflow %q not found", args.WorkflowID)
-		}
-		if err := checkWorkflowHost(args.HostID, wf); err != nil {
-			return newTask{}, err
-		}
-		task.WorkflowID, task.EntryStepID = wf.ID, firstStepID(wf)
-		for _, st := range wf.Steps {
-			if st.ID == task.EntryStepID {
-				entryName = cmpNonEmpty(st.Name, st.ID)
-			}
-		}
 	}
 	for id := range args.Bases {
 		if !slices.Contains(args.CodeRepoIDs, id) {
@@ -219,27 +182,19 @@ func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArg
 			Position: i, AddedAt: task.CreatedAt, Base: base, BaseBranchID: baseBranchID,
 		}
 	}
-	return newTask{task: task, branches: branches, entryName: entryName}, nil
+	return newTask{task: task, branches: branches}, nil
 }
 
 // CreateTask creates a task with one not-created branch per repo, on `Day` (Later when nil).
 func (b *TaskBoard) CreateTask(ctx context.Context, args adewire.CreateTaskArgs) (adewire.Task, error) {
-	kind := model.AdeTaskKindTask
-	switch args.Kind {
-	case "", model.AdeTaskKindTask:
-	case model.AdeTaskKindOrchestrator:
-		kind = model.AdeTaskKindOrchestrator
-	default:
-		return adewire.Task{}, invalid("kind %q cannot be created", args.Kind)
-	}
-	nt, err := b.buildNewTask(ctx, args, kind, "")
+	nt, err := b.buildNewTask(ctx, args, model.AdeTaskKindTask, "")
 	if err != nil {
 		return adewire.Task{}, err
 	}
 	var note *model.AdeHandover
 	if strings.TrimSpace(args.Notes) != "" {
 		note = &model.AdeHandover{
-			ID: ids.NewID(), TaskID: nt.task.ID, FromStepID: nt.task.EntryStepID, FromStepName: nt.entryName, Body: args.Notes, CreatedAt: nt.task.CreatedAt,
+			ID: ids.NewID(), TaskID: nt.task.ID, Body: args.Notes, CreatedAt: nt.task.CreatedAt,
 		}
 	}
 	stored, err := b.deps.Tasks.CreateTask(nt.task, nt.branches, args.Day, note)
@@ -258,7 +213,7 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 	if p.Jira != nil && p.ClearJira {
 		return adewire.Task{}, invalid("jira and clearJira are mutually exclusive")
 	}
-	patch := model.AdeTaskPatch{Title: p.Title, HostURL: p.HostURL, Est: p.Est, Color: p.Color, Kind: p.Kind, StatusID: p.StatusID}
+	patch := model.AdeTaskPatch{Title: p.Title, HostURL: p.HostURL, Est: p.Est, Color: p.Color, Kind: p.Kind}
 	if p.Title != nil {
 		trimmed := strings.TrimSpace(*p.Title)
 		patch.Title = &trimmed
@@ -283,15 +238,17 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 			prevTask = &t
 		}
 	}
-	// A status write orders against the automatic status sync, which runs under the task lock.
-	task, err := func() (model.AdeTask, error) {
-		if patch.StatusID != nil {
-			mu := b.taskMu(args.TaskID)
-			mu.Lock()
-			defer mu.Unlock()
+	if p.Status != nil || p.WaitingOn != nil {
+		if err := b.setStatusByHand(args.TaskID, p.Status, p.WaitingOn); err != nil {
+			return adewire.Task{}, err
 		}
-		return b.deps.Tasks.UpdateTask(args.TaskID, patch)
-	}()
+	}
+	if p.Done != nil {
+		if err := b.setDoneByHand(args.TaskID, *p.Done); err != nil {
+			return adewire.Task{}, err
+		}
+	}
+	task, err := b.deps.Tasks.UpdateTask(args.TaskID, patch)
 	b.touchHistory()
 	if err != nil {
 		return adewire.Task{}, err
@@ -468,7 +425,7 @@ func (b *TaskBoard) prepareAttached(ctx context.Context, sb model.AdeTaskBranch)
 	if !res.Fresh {
 		return
 	}
-	if err := b.startSetup(*rec, sb, res.Name, res.Path, b.onSetupReady); err != nil {
+	if err := b.startSetup(*rec, sb, res.Name, res.Path); err != nil {
 		slog.Warn("ade: attached branch setup", "scope", "ade", "branch", sb.ID, "err", err)
 		b.recordSetupFailure(sb, "could not start the prepare script: "+trimInvalid(err))
 	}
@@ -775,18 +732,7 @@ func (b *TaskBoard) SetQueuedAfter(_ context.Context, args adewire.SetQueuedAfte
 }
 
 func (b *TaskBoard) Workflows(_ context.Context) (adewire.WorkflowsResult, error) {
-	usedBy, err := b.workflowUsage()
-	if err != nil {
-		return adewire.WorkflowsResult{}, err
-	}
-	res := b.deps.Workflows.List(usedBy)
-	res.Steps = b.stepList()
-	if b.deps.Workflows.Steps != nil {
-		res.StepsDir = b.deps.Workflows.Steps.Dir
-	}
-	res.Sandbox = b.sandboxSupport()
-	res.StageSettings = stageCatalog()
-	return res, nil
+	return b.deps.Workflows.List(), nil
 }
 
 func (b *TaskBoard) Repos(_ context.Context) (adewire.ReposResult, error) {

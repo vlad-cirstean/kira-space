@@ -43,41 +43,26 @@ func TestTaskPanelOrigins(t *testing.T) {
 		Number: 7, Title: "Fix login", State: "open", HeadRef: "feat/api-work", HeadOwner: "acme", BaseRef: "main", URL: artPRURL,
 	})
 	forge.SetChecksState(7, "FAILURE")
-	app := flowharness.New(t, flowharness.WithGitHost(forge), flowharness.WithoutGh(), flowharness.WithTrackerGrace(time.Second))
-	// Call 1 is run `one`; 2 the first work session; 3 its resume.
+	app := flowharness.New(t, flowharness.WithGitHost(anyRemoteForge{forge}), flowharness.WithoutGh(), flowharness.WithTrackerGrace(time.Second))
+	// Call 1 is the first session; 2 its resume.
 	claude(app, map[string][]fakeagent.Action{"*": {
-		{Name: "done"},
-		{WaitBefore: flag("go1"), MCP: []fakeagent.MCPCall{sessionCall(false)}, WaitFile: flag("hold1")},
-		{WaitBefore: flag("go2"), MCP: []fakeagent.MCPCall{sessionCall(false)}, WaitFile: flag("hold2")},
+		{WaitBefore: flag("go1"), WaitFile: flag("hold1")},
+		{WaitBefore: flag("go2"), WaitFile: flag("hold2")},
 	}})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
-	gitOut(t, repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")+
-		"  - id: work\n    name: Work\n    kind: manual\n    status: in-progress\n    session: true\n"))
-	task := createTask(t, app, "Fix login", "flow", rec.ID)
-	br := branchOf(t, board(t, app), task.ID, rec.ID)
-	if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{br.ID: "feat/api-work"}}); err != nil {
-		t.Fatal(err)
-	}
-	run := waitRun(t, app, task.ID, "one", "done")
+	task := createTask(t, app, "Fix login", rec.ID)
 	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
 
-	// A finished run's handover names the run's session.
-	hs := handovers(t, app, task.ID)
-	if len(hs) != 1 || hs[0].Source != "run" || run.SessionID == "" || hs[0].SessionID != run.SessionID {
-		t.Fatalf("run handover = %+v, want sessionId %q", hs, run.SessionID)
-	}
-
 	// A TUI session's handover draft and reported artifact name that session.
-	first, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
+	first := app.LaunchAgentOn(t, task.ID, rec.ID, "feat/api-work")
+	// The branch exists on the remote the fake host answers for.
+	br := branchOf(t, board(t, app), task.ID, rec.ID)
+	gitOut(t, br.Worktree, "push", "-q", "origin", "feat/api-work")
 	openLaunch(t, app, first)
 	waitSession(t, app, first.SessionID, "running")
-	writeTaskFile(t, app, task.ID, "handovers/draft-work.md", "Form wired.")
-	writeTaskFile(t, app, task.ID, "links.yaml", linksYAML("", artItem("link", "Runbook", tpRunbook, "")))
+	dfWrite(t, dfFolder(t, app, task.ID), "handovers/draft-step.md", "Form wired.")
+	dfWrite(t, dfFolder(t, app, task.ID), "links.yaml", linksYAML("", artItem("link", "Runbook", tpRunbook, "")))
 	if err := os.WriteFile(flag("go1"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +98,7 @@ func TestTaskPanelOrigins(t *testing.T) {
 	}
 	openLaunch(t, app, again)
 	waitSession(t, app, again.SessionID, "running")
-	writeTaskFile(t, app, task.ID, "handovers/draft-work.md", "Form wired; tests missing.")
+	dfWrite(t, dfFolder(t, app, task.ID), "handovers/draft-step.md", "Form wired; tests missing.")
 	if err := os.WriteFile(flag("go2"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +110,7 @@ func TestTaskPanelOrigins(t *testing.T) {
 	if draft.SessionID != first.SessionID {
 		t.Fatalf("resumed draft sessionId = %q, want %q", draft.SessionID, first.SessionID)
 	}
-	hs = handovers(t, app, task.ID)
+	hs := handovers(t, app, task.ID)
 	app.Contract(t, tpScenario, "AdeTaskService.Handovers", adewire.HandoversResult{Handovers: hs}, tpMask)
 
 	// A user add of a reported URL is known, leaving the agent row; another URL has no session.

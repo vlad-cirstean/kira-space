@@ -1,4 +1,3 @@
-import { usePersistedState } from '@workbench/behaviour/persisted';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import type { ReviewWindowTarget } from '../wire';
@@ -14,13 +13,5 @@ export const useAdeReviewWindowStore = defineStore('adeReviewWindow', () => {
     epoch.value += 1;
   }
 
-  const rightTab = ref<'workflow' | 'ask' | null>(null);
-
-  // Off until opened; per device like pane widths, since review windows are not restored.
-  const agentPanelVisible = usePersistedState('kira.ade.review.agentPanel', false);
-  function toggleAgentPanel(): void {
-    agentPanelVisible.value = !agentPanelVisible.value;
-  }
-
-  return { target, epoch, replaceTarget, rightTab, agentPanelVisible, toggleAgentPanel };
+  return { target, epoch, replaceTarget };
 });

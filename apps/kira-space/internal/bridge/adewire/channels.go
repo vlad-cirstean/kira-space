@@ -5,8 +5,7 @@ const (
 	ChannelBoard       = "kira:adetask:board" // BoardChangedEvent
 	ChannelWorkflows   = "kira:adetask:workflows"
 	ChannelRepos       = "kira:adetask:repos"
-	ChannelRuns        = "kira:adetask:runs" // RunsChangedEvent
-	ChannelLog         = "kira:adetask:log"  // LogEvent
+	ChannelLog         = "kira:adetask:log" // LogEvent
 	ChannelSessions    = "kira:adetask:sessions"
 	ChannelOpenSession = "kira:adetask:openSession" // OpenSessionEvent, EmitTo
 	ChannelReview      = "kira:adetask:review"      // ReviewEvent

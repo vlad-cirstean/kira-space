@@ -77,16 +77,7 @@ const q = ref('');
 const title = ref('');
 const linkText = ref('');
 const notes = ref('');
-const kind = ref<'task' | 'orchestrator'>('task');
 const hostId = ref('');
-const kindItems = computed(() => [
-  { value: 'task', label: t('common.task.label'), testid: 'ade-nw-kind-task' },
-  {
-    value: 'orchestrator',
-    label: t('space.ade.orchestrator.badge.label'),
-    testid: 'ade-nw-kind-orchestrator',
-  },
-]);
 const createTask = useCreateTask();
 const { model, today } = usePlanModel();
 
@@ -112,17 +103,14 @@ async function createFrom(taskTitle: string, link: string): Promise<void> {
       hostUrl: '',
       notes: notes.value,
       codeRepoIds: [],
-      workflowId: '',
       bases: {},
       day: model.value ? offsetToIso(today.value, firstWork(model.value.cal, 0)) : today.value,
-      kind: kind.value,
-      hostId: kind.value === 'task' && hostId.value ? hostId.value : undefined,
+      hostId: hostId.value || undefined,
     });
     ui.select(task.id);
     title.value = '';
     linkText.value = '';
     notes.value = '';
-    kind.value = 'task';
     hostId.value = '';
     q.value = '';
     open.value = false;
@@ -273,25 +261,7 @@ async function pick(value: string): Promise<void> {
             data-testid="ade-nw-notes"
           />
         </Field>
-        <Field orientation="responsive">
-          <FieldLabel>{{ t('common.field.kind.label') }}</FieldLabel>
-          <SecondaryTabs
-            variant="choice"
-            size="kira-lg"
-            :aria-label="t('common.field.kind.label')"
-            :items="kindItems"
-            :model-value="kind"
-            data-testid="ade-nw-kind"
-            @update:model-value="(v) => (kind = v === 'orchestrator' ? 'orchestrator' : 'task')"
-          />
-          <FieldDescription v-if="kind === 'orchestrator'" data-testid="ade-nw-kind-hint">{{
-            t('space.ade.orchestrator.kind.orchestrator.hint')
-          }}</FieldDescription>
-        </Field>
-        <HostPicker
-          v-model="hostId"
-          :blocked="kind === 'orchestrator' ? t('space.hosts.picker.orchestrator.hint') : ''"
-        />
+        <HostPicker v-model="hostId" />
         <Field orientation="responsive">
           <div class="flex items-center gap-3">
             <Button

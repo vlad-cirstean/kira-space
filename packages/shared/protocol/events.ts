@@ -103,7 +103,6 @@ export const CHANNEL = {
   // Repo settings file changed or saved, or file errors changed; empty payload (Kira Space only).
   repoConfigChanged: 'kira:repoConfig:changed',
   adeTaskRepos: 'kira:adetask:repos',
-  adeTaskRuns: 'kira:adetask:runs',
   adeTaskLog: 'kira:adetask:log',
   adeTaskSessions: 'kira:adetask:sessions',
   adeTaskOpenSession: 'kira:adetask:openSession',

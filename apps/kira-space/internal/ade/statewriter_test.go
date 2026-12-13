@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -70,31 +69,10 @@ func TestStateWriterIdleKeepsLiveAgent(t *testing.T) {
 func TestArchiveWaitsForInFlightRender(t *testing.T) {
 	h, statePath := stateBoard(t)
 	b := h.board
-	// Statuses read from a one-connection database the test holds; the render blocks inside
-	// Statuses.List.
-	db2, err := storage.OpenAt(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db2.Close() })
-	db2.DB.SetMaxOpenConns(1)
-	blocked := *h.repos.AdeStatuses
-	blocked.DB = db2.DB
-	b.deps.Statuses = &blocked
-	held, err := db2.DB.Conn(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-
 	b.markStateDirty("t1", true)
 	w := b.stateWriterOf("t1")
-	eventually(t, "the render to hold the writer lock", func() bool {
-		if w.mu.TryLock() {
-			w.mu.Unlock()
-			return false
-		}
-		return true
-	})
+	// The test holds the writer lock as a render in flight would.
+	w.mu.Lock()
 	if err := h.repos.AdeTasks.ArchiveTask("t1", 5); err != nil {
 		t.Fatal(err)
 	}
@@ -108,9 +86,7 @@ func TestArchiveWaitsForInFlightRender(t *testing.T) {
 		t.Fatal("archive finished while a render was in flight")
 	case <-time.After(150 * time.Millisecond):
 	}
-	if err := held.Close(); err != nil {
-		t.Fatal(err)
-	}
+	w.mu.Unlock()
 	<-done
 	got, err := os.ReadFile(statePath)
 	if err != nil {

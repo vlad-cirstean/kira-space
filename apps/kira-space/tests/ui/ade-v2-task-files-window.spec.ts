@@ -138,6 +138,10 @@ test('a task with several branches gets a submenu per launcher, one item per bra
   await page.locator(item('ade-task-reveal')).click();
   await expect(page.locator(item('ade-task-reveal-b_meter'))).toBeVisible();
   await expect(page.locator(item('ade-task-reveal-b_bill'))).toBeVisible();
+  // A jump from the trigger closes the submenu; a stepped move stays inside its grace area.
+  const box = await page.locator(item('ade-task-reveal-b_bill')).boundingBox();
+  if (!box) throw new Error('submenu item has no box');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
   await page.locator(item('ade-task-reveal-b_bill')).click();
   await expect.poll(() => calls(control, IPC.adeTaskFileReveal)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskFileReveal)[0]?.args).toEqual({ branchId: 'b_bill', path: '' });

@@ -1,0 +1,92 @@
+{
+  "AdeTaskService.ImportPlaybook#markdown": {
+    "error": null,
+    "fileName": "ship-checklist.md",
+    "hash": "68b452782bf8b058149f4c6fe66a555d9ee8d8cd799607654a3afd02eca964d8",
+    "path": "<space>/config/workflows/ship-checklist.md",
+    "playbook": {
+      "id": "ship-checklist",
+      "name": "ship-checklist",
+      "phases": [
+        "Plan",
+        "Ship"
+      ]
+    }
+  },
+  "AdeTaskService.NewPlaybook": {
+    "error": null,
+    "fileName": "release-check.md",
+    "hash": "36a873009336c256bd996d11b8b9e6e840af439f5bafa778eb4a09491b77cba4",
+    "path": "<space>/config/workflows/release-check.md",
+    "playbook": {
+      "id": "release-check",
+      "name": "Release check",
+      "phases": [
+        "First phase"
+      ]
+    }
+  },
+  "AdeTaskService.PlaybookText#new": {
+    "fileName": "release-check.md",
+    "hash": "36a873009336c256bd996d11b8b9e6e840af439f5bafa778eb4a09491b77cba4",
+    "path": "<space>/config/workflows/release-check.md",
+    "text": "# Release check\n\nWhat this playbook is for and when to use it.\n\n## First phase\n\nWhat to do and why.\n\nDone when: the outcome that ends this phase.\n"
+  },
+  "AdeTaskService.SavePlaybook#edited": {
+    "error": null,
+    "fileName": "release-check.md",
+    "hash": "24ef95b1f63e1782702694efd79ad105d9a4221e62396b146bf3af54d93df4cf",
+    "path": "<space>/config/workflows/release-check.md",
+    "playbook": {
+      "id": "release-check",
+      "name": "Release gate",
+      "phases": [
+        "Verify",
+        "Tag"
+      ]
+    }
+  },
+  "AdeTaskService.Workflows#playbooks": {
+    "dir": "<space>/config/workflows",
+    "playbooks": [
+      {
+        "error": null,
+        "fileName": "alpha.md",
+        "hash": "52ac2bd55d629efdc5771de71f034e46fc04e262799f8680f1aa683e250de3aa",
+        "path": "<space>/config/workflows/alpha.md",
+        "playbook": {
+          "id": "alpha",
+          "name": "Alpha",
+          "phases": [
+            "One",
+            "Two"
+          ]
+        }
+      },
+      {
+        "error": {
+          "line": 0,
+          "message": "The playbook is not UTF-8 text."
+        },
+        "fileName": "bad.md",
+        "hash": "d2ad9277baaee14856d20ec2b21f87a0cb8a7f86c6ef090fd5a082b1e85135ac",
+        "path": "<space>/config/workflows/bad.md",
+        "playbook": null
+      },
+      {
+        "error": null,
+        "fileName": "same.md",
+        "hash": "f031d1f0785a9071765aa4fb9b8c8171e93aa61348602493367e912993ff96c3",
+        "path": "<space>/config/workflows/same.md",
+        "playbook": {
+          "id": "same",
+          "name": "Same",
+          "phases": []
+        }
+      }
+    ]
+  },
+  "error:AdeTaskService.ImportPlaybook#badext": "{\"code\":\"E_BAD_REQUEST\",\"message\":\"notes.txt is not a .md, .yaml or .yml file\"}",
+  "error:AdeTaskService.ImportPlaybook#badyaml": "{\"code\":\"E_BAD_REQUEST\",\"message\":\"fix line 6 of the workflow first: step 1: kind must be agent, script, review or manual\"}",
+  "error:AdeTaskService.SavePlaybook#conflict": "{\"code\":\"E_CONFLICT\",\"message\":\"The workflow changed. Refresh and retry.\"}"
+}

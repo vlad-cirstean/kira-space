@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strings"
 
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
@@ -28,8 +29,6 @@ type Provider interface {
 	HeadlessLabel() string
 	ModelLabel(alias string) string
 	Models() Catalog
-	// StageSettings are the per-stage settings the provider takes; empty means none.
-	StageSettings() []StageSetting
 	Locator
 	Interactive
 	Sandboxed
@@ -47,9 +46,63 @@ type Locator interface {
 type Catalog struct {
 	Aliases []string
 	Default string
+	// Efforts are the effort levels the provider's interactive launch takes; empty means it takes
+	// none.
+	Efforts []string
+	// FullIDPrefix marks a full model id the provider resolves itself ("claude-"); "" means only
+	// Aliases are valid.
+	FullIDPrefix string
 }
 
 func (c Catalog) Valid(m string) bool { return slices.Contains(c.Aliases, m) }
+
+// CheckModel refuses a model that is neither an alias nor a full id; "" means the provider default.
+func (c Catalog) CheckModel(m string) error {
+	if m == "" || c.Valid(m) || (c.FullIDPrefix != "" && strings.HasPrefix(m, c.FullIDPrefix)) {
+		return nil
+	}
+	return fmt.Errorf("unknown model %q; valid: %s", m, strings.Join(c.Aliases, ", "))
+}
+
+// CheckEffort refuses an effort the provider does not take; "" means the provider default.
+func (c Catalog) CheckEffort(e string) error {
+	if e == "" || slices.Contains(c.Efforts, e) {
+		return nil
+	}
+	if len(c.Efforts) == 0 {
+		return fmt.Errorf("effort %q refused: this provider takes no effort level on an interactive launch", e)
+	}
+	return fmt.Errorf("unknown effort %q; valid: %s", e, strings.Join(c.Efforts, ", "))
+}
+
+// ModelLister is a provider whose model ids depend on the user's logins and are listed by its CLI.
+type ModelLister interface {
+	ListModels(ctx context.Context, bin string) ([]string, error)
+}
+
+// CheckLaunch checks model and effort against what p offers. checked is false when the provider
+// lists its models and the list was unavailable, so the model was accepted as given.
+func CheckLaunch(ctx context.Context, p Provider, bin, model, effort string) (checked bool, err error) {
+	c := p.Models()
+	if err := c.CheckEffort(effort); err != nil {
+		return false, err
+	}
+	if model == "" || c.Valid(model) {
+		return true, nil
+	}
+	if l, ok := p.(ModelLister); ok {
+		ids, lerr := l.ListModels(ctx, bin)
+		if lerr != nil || len(ids) == 0 {
+			slog.Warn("agent: model list unavailable", "scope", "harness", "provider", p.ID(), "err", lerr)
+			return false, nil
+		}
+		if slices.Contains(ids, model) {
+			return true, nil
+		}
+		return true, fmt.Errorf("unknown model %q; valid: %s", model, strings.Join(append(slices.Clone(c.Aliases), ids...), ", "))
+	}
+	return true, c.CheckModel(model)
+}
 
 type Registry struct {
 	byID map[string]Provider
@@ -152,8 +205,6 @@ type MissingRole struct{ Agent, Role string }
 func (e *MissingRole) Error() string {
 	return i18n.T("backend.core.agent.missingRole.body", map[string]string{"agent": e.Agent, "role": e.Role})
 }
-
-func (e *MissingRole) Is(target error) bool { return target == ErrUnsupported }
 
 func HeadlessOf(p Provider) (Headless, bool) {
 	h, ok := p.(Headless)

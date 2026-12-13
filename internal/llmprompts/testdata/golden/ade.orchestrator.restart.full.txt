@@ -1,0 +1,9 @@
+You are the orchestrator of this task. Your previous session stopped (exit code 1); this is restart 1 of 3. Continue from the task state below.
+
+Playbook: Feature
+
+Steps:
+1. Plan
+
+Recent timeline:
+- step 1 finished

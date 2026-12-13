@@ -2,27 +2,21 @@ package taskfiles
 
 import (
 	"fmt"
-	"slices"
-	"strings"
 	"time"
 )
 
 // Role is who writes: agent roles go through the decision matrix; the user and Kira are accepted.
 type Role string
 
-// Writer roles: headless run, step session, review agent, orchestrator, the user and Kira.
+// Writer roles: a step agent (run or session), the task's orchestrator, the user and Kira.
 const (
-	RoleRun    Role = "run"
-	RoleManual Role = "manual"
-	RoleReview Role = "review"
-	RoleOrch   Role = "orch"
-	RoleUser   Role = "user"
-	RoleKira   Role = "kira"
+	RoleStep         Role = "step"
+	RoleOrchestrator Role = "orchestrator"
+	RoleUser         Role = "user"
+	RoleKira         Role = "kira"
 )
 
-func (r Role) Agent() bool {
-	return r == RoleRun || r == RoleManual || r == RoleReview || r == RoleOrch
-}
+func (r Role) Agent() bool { return r == RoleStep || r == RoleOrchestrator }
 
 type Op string
 
@@ -57,7 +51,6 @@ const (
 	CauseProofDelete  Cause = "proofdelete"
 	CauseCollision    Cause = "collision"
 	CauseWrongStage   Cause = "stage"
-	CauseWrongTarget  Cause = "target"
 	CauseKiraReadOnly Cause = "readonly"
 )
 
@@ -97,10 +90,6 @@ type Input struct {
 	Slot bool
 	// Step is a draft file's step id; CurrentStep is the task's current one.
 	Step, CurrentStep string
-	// Target is a draft file's branch slug; Targets are the valid slugs of the current step, nil
-	// when it has fewer than two.
-	Target  string
-	Targets []string
 	// ProofAccepted is true when the proof folder already has an accepted proof.md.
 	ProofAccepted bool
 	// Latest is the newest note, handover or proof: an agent edit of it needs no approval.
@@ -124,10 +113,7 @@ func Decide(rel string, in Input) Decision {
 		return Decision{Outcome: Restore, Cause: CauseKiraReadOnly, Message: RestoreText(rel, in.Kind)}
 	case in.Kind == KindDraft && in.CurrentStep != "" && in.Step != in.CurrentStep:
 		return Decision{Outcome: Reject, Cause: CauseWrongStage,
-			Message: fmt.Sprintf("%s: the task moved on to %s. Write %s instead.", rel, in.CurrentStep, draftPaths(in.CurrentStep, in.Targets, in.Target))}
-	case in.Kind == KindDraft && in.Target != "" && !slices.Contains(in.Targets, in.Target):
-		return Decision{Outcome: Reject, Cause: CauseWrongTarget,
-			Message: fmt.Sprintf("%s: no branch %s runs this step. Write %s.", rel, in.Target, draftPaths(in.Step, in.Targets, ""))}
+			Message: fmt.Sprintf("%s: the task moved on to %s. Write %s instead.", rel, in.CurrentStep, draftPath(in.CurrentStep))}
 	}
 	cause := approvalCause(in)
 	if cause == CauseNone && in.Collision != nil {
@@ -139,20 +125,9 @@ func Decide(rel string, in Input) Decision {
 	return Decision{Outcome: Pending, Cause: cause, Collision: in.Collision}
 }
 
-// draftPaths names the draft files a step accepts: its plain path, or one per target. The caller's
-// own target alone when the step has it.
-func draftPaths(step string, targets []string, own string) string {
-	if len(targets) == 0 {
-		return fmt.Sprintf("handovers/draft-%s.md", step)
-	}
-	if own != "" && slices.Contains(targets, own) {
-		return fmt.Sprintf("handovers/draft-%s.%s.md", step, own)
-	}
-	paths := make([]string, len(targets))
-	for i, t := range targets {
-		paths[i] = fmt.Sprintf("handovers/draft-%s.%s.md", step, t)
-	}
-	return strings.Join(paths, " or ")
+// draftPath is the draft file a step accepts.
+func draftPath(step string) string {
+	return fmt.Sprintf("handovers/draft-%s.md", step)
 }
 
 // approvalCause puts an agent change behind the user; only another agent's content asks.

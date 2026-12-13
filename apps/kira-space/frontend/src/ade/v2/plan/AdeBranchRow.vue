@@ -34,14 +34,12 @@ import { useReviewCode } from '../review/useReviewCode';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import { useAdePanelTabsStore } from '../state/adePanelTabs';
-import { useAdeTakeOverStore } from '../state/adeTakeOver';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { TONE_TEXT_CLASS } from '../tones';
 import AdeAttachTip from './AdeAttachTip.vue';
 import AdeAttention from './AdeAttention.vue';
 import AdeBranchChips from './AdeBranchChips.vue';
 import AdeBranchPr from './AdeBranchPr.vue';
-import AdeBranchProg from './AdeBranchProg.vue';
 import AdeBranchTip from './AdeBranchTip.vue';
 import AdeOpStatus from './AdeOpStatus.vue';
 import AdeTagIcon from './AdeTagIcon.vue';
@@ -71,7 +69,6 @@ const failures = useAdeTaskFailuresStore();
 const dialogs = useAdeDialogsStore();
 const contextMenu = useContextMenuStore();
 const tabs = useAdePanelTabsStore();
-const takeOver = useAdeTakeOverStore();
 const { model, liveNow } = usePlanModel();
 const repos = useSharedRepos();
 const repoLinks = useRepoLinksStore();
@@ -88,7 +85,7 @@ watch(focused, (f) => {
 const hasChips = computed(
   () => props.row.chips.merged.length + props.row.chips.deployed.length > 0,
 );
-const twoLine = computed(() => !panel.value && (props.row.prog !== null || hasChips.value));
+const twoLine = computed(() => !panel.value && hasChips.value);
 const selected = computed(() =>
   props.taskRow
     ? ui.selectedTaskId === props.row.branch.taskId && ui.selectedBranchId === null
@@ -107,8 +104,6 @@ const VARIANT: Record<BranchAction['kind'], 'dialog' | 'dialog-danger'> = {
   queue: 'dialog-danger',
   changeBase: 'dialog',
   abortRebase: 'dialog-danger',
-  seeLog: 'dialog',
-  takeOver: 'dialog-danger',
   seeError: 'dialog-danger',
   start: 'dialog',
 };
@@ -118,13 +113,11 @@ const TESTID: Record<BranchAction['kind'], string> = {
   queue: 'ade-queue-after',
   changeBase: 'ade-change-base',
   abortRebase: 'ade-abort-rebase',
-  seeLog: 'ade-see-log',
-  takeOver: 'ade-take-over',
   seeError: 'ade-see-error',
   start: 'ade-start',
 };
 // Rebase acts and force push are in the fix items; the overflow adds the rest.
-const MENU_KINDS: readonly BranchAction['kind'][] = ['seeError', 'seeLog', 'takeOver', 'start'];
+const MENU_KINDS: readonly BranchAction['kind'][] = ['seeError', 'start'];
 
 const tagText = computed(() => tagLabel(props.row.tag, liveNow.value.getTime()));
 const split = computed(() => rowActionSplit(props.row.tag.actions));
@@ -142,13 +135,6 @@ function act(a: BranchAction): void {
     ui.selectBranch(row.branch.taskId, row.id);
     tabs.setBranchTab(row.id, 'details');
     ui.focusSetup = true;
-  } else if (a.kind === 'seeLog') {
-    ui.selectBranch(row.branch.taskId, row.id);
-    tabs.setBranchTab(row.id, 'details');
-    ui.focusRebaseLog = true;
-  } else if (a.kind === 'takeOver') {
-    delete failures.actionError[row.branch.taskId];
-    takeOver.request(a.sessionId ?? '').catch((err: unknown) => failAction(row.branch.taskId, err));
   } else if (a.kind === 'start') {
     dialogs.start(row.id).catch((err: unknown) => failAction(row.branch.taskId, err));
   }
@@ -165,7 +151,6 @@ function menuItems(): MenuItem[] {
             ?.integrationBranches ?? [],
         after: m.view.after,
         unpushed: m.board.plan.unpushed,
-        runs: m.view.graph.byTask.get(props.row.branch.taskId)?.runs ?? [],
         mainName:
           m.board.repos.find((r) => r.codeRepoId === props.row.branch.codeRepoId)?.mainName ?? '',
       })
@@ -355,10 +340,9 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
               </AdeAttachTip>
             </span>
             <span
-              v-if="row.context || row.prog || hasChips"
+              v-if="row.context || hasChips"
               class="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap"
             >
-              <AdeBranchProg v-if="row.prog" :prog="row.prog" />
               <span
                 v-if="row.context"
                 class="truncate"
@@ -573,7 +557,6 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
             class="col-start-2 col-end-[-1] flex h-4.5 min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap"
             data-testid="ade-branch-line2"
           >
-            <AdeBranchProg v-if="row.prog" :prog="row.prog" />
             <span class="flex-1" />
             <span class="flex shrink-0 items-center gap-1"
               ><AdeBranchChips :chips="row.chips" /></span

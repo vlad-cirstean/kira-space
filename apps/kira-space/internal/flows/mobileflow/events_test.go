@@ -49,20 +49,4 @@ func TestPhoneEventStream(t *testing.T) {
 	if r := p.get("/api/ade/board"); !strings.Contains(string(r.Body), "Seen on the phone") {
 		t.Fatalf("board after the event = %s", r.Body)
 	}
-
-	if _, err := app.W.AdeTask.StepDone(ctx, adewire.StepDoneArgs{TaskID: f.task.ID}); err != nil {
-		t.Fatal(err)
-	}
-	stream.wait(t, adewire.ChannelBoard, waitFor)
-	var board adewire.Board
-	p.get("/api/ade/board").json(t, &board)
-	var entry string
-	for _, tk := range board.Tasks {
-		if tk.ID == f.task.ID {
-			entry = tk.EntryStepID
-		}
-	}
-	if entry != "done" {
-		t.Fatalf("board after the event shows task entry %q, want done", entry)
-	}
 }

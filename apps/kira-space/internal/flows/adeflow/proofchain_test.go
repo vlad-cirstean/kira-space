@@ -50,9 +50,8 @@ func TestProofChain(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: design\n    name: Design\n    kind: manual\n    session: true\n"))
-	login := createTask(t, app, "Login form", "flow", rec.ID)
-	other := createTask(t, app, "Other", "flow", rec.ID)
+	login := createTask(t, app, "Login form", rec.ID)
+	other := createTask(t, app, "Other", rec.ID)
 	folder := dfFolder(t, app, login.ID)
 
 	writeProof(t, folder, "login-checks", "Login checks", "markdown", "table")
@@ -105,13 +104,12 @@ func TestProofChain(t *testing.T) {
 	}
 }
 
-// J-PRF-020: a task's proof survives a stage move and an archive/restore: rows and folder stay.
-func TestProofSurvivesStageMoveAndArchive(t *testing.T) {
+// J-PRF-020: a task's proof survives an archive/restore: rows and folder stay.
+func TestProofSurvivesArchive(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: a\n    name: A\n    kind: manual\n"+"  - id: b\n    name: B\n    kind: manual\n"))
-	task := createTask(t, app, "Proofed", "flow", rec.ID)
+	task := createTask(t, app, "Proofed", rec.ID)
 	folder := dfFolder(t, app, task.ID)
 	writeProof(t, folder, "checks", "Checks", "markdown", "table")
 	dfSync(t, app, task.ID)
@@ -131,10 +129,6 @@ func TestProofSurvivesStageMoveAndArchive(t *testing.T) {
 		}
 	}
 	check("before")
-	if _, err := app.W.AdeTask.StepDone(ctx, adewire.StepDoneArgs{TaskID: task.ID}); err != nil {
-		t.Fatal(err)
-	}
-	check("after the stage move")
 	if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: task.ID}); err != nil {
 		t.Fatal(err)
 	}

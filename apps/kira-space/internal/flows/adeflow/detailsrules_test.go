@@ -16,7 +16,7 @@ const drScenario = "ade-details-rules"
 const drLinks = "links:\n  - {kind: doc, title: Design notes, ref: docs/design.md}\n"
 
 func TestDetailsEditRules(t *testing.T) {
-	f := newBRFixture(t, nil, onceStepYML, false)
+	f := newBRFixture(t, nil, false)
 	app := f.app
 	id := f.task.ID
 	folder := dfFolder(t, app, id)

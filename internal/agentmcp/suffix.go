@@ -2,35 +2,9 @@ package agentmcp
 
 import "github.com/kirathecat/kira-studio/internal/llmprompts"
 
-func FinishVars(results []ResultSpec) llmprompts.FinishVars {
-	out := llmprompts.FinishVars{Implicit: IsImplicit(results), Results: make([]llmprompts.ResultVar, len(results))}
-	for i, r := range results {
-		out.Results[i] = llmprompts.ResultVar{ID: r.ID, Description: r.Description, OK: r.OK}
-	}
-	return out
-}
-
-// FinishInstruction ends every agent step prompt; it is not in the workflow YAML and cannot be
-// removed.
-func FinishInstruction(src llmprompts.Source, results []ResultSpec) string {
-	return llmprompts.HeadlessFinishStepSuffix.Text(src, FinishVars(results))
-}
-
-// PlainFinishInstruction is FinishInstruction for a run with no Space grant, which ends with
-// finish_step.
-func PlainFinishInstruction(src llmprompts.Source, results []ResultSpec) string {
-	v := FinishVars(results)
-	v.Plain = true
-	return llmprompts.HeadlessFinishStepSuffix.Text(src, v)
-}
-
-// SpaceNote tells an agent to use git through exec for branches and worktrees.
+// SpaceNote tells an agent where each kind of git runs: Bash, state or exec.
 func SpaceNote(src llmprompts.Source) string {
 	return llmprompts.HeadlessSpaceSuffix.Text(src, llmprompts.NoVars{})
-}
-
-func RebaseReport(src llmprompts.Source) string {
-	return llmprompts.HeadlessRebaseReportSuffix.Text(src, llmprompts.NoVars{})
 }
 
 func ScriptReport(src llmprompts.Source) string {

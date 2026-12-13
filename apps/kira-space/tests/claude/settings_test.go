@@ -11,9 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/internal/scripts"
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
 
@@ -68,7 +65,7 @@ func TestRealClaudeSettingsUntouched(t *testing.T) {
 	t.Run("terminal agent session", func(t *testing.T) {
 		const id = "settings-agent"
 		mark := f.Events.Mark()
-		f.openAgent(t, id, f.repo.Dir, "claude --model haiku")
+		f.openAgent(t, id, f.repo.Dir, "claude --model "+claudeModel)
 		f.waitAgentEvent(t, mark, id, "SessionStart", 60*time.Second)
 		time.Sleep(2 * time.Second)
 		f.typeLine(t, id, "Reply with the single word pong.")
@@ -78,33 +75,13 @@ func TestRealClaudeSettingsUntouched(t *testing.T) {
 		check(t, "terminal agent session")
 	})
 
-	f.saveWorkflow(t, "flow", agentStepYAML+manualStepYAML)
-	task := f.createTask(t, "flow")
+	task := f.createTask(t, "Real settings")
 
-	t.Run("ade headless run", func(t *testing.T) {
-		if run := f.startRun(t, task, "feat/settings"); run.State != "done" {
-			t.Fatalf("run = %+v, want done", run)
-		}
-		check(t, "ade headless run")
-	})
-
-	t.Run("ade manual step", func(t *testing.T) {
-		launch, err := f.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
-		if err != nil {
-			t.Fatal(err)
-		}
-		f.seedClaudeJSON(t, launch.Cwd)
-		mark := f.Events.Mark()
-		if _, err := f.W.Terminal.Open(terminal.OpenArgs{
-			TerminalID: launch.TerminalID, WindowKey: window, Cwd: launch.Cwd, Cols: 120, Rows: 40,
-			Command: launch.Command, LaunchKind: terminal.LaunchKindAgent,
-		}); err != nil {
-			t.Fatal(err)
-		}
-		f.waitAgentEvent(t, mark, launch.TerminalID, "SessionStart", 60*time.Second)
+	t.Run("ad hoc session", func(t *testing.T) {
+		launch, _ := f.openOrchestrator(t, task, "feat/settings")
 		_ = f.W.Terminal.Close(terminal.CloseArgs{TerminalID: launch.TerminalID})
 		time.Sleep(time.Second)
-		check(t, "ade manual step")
+		check(t, "ad hoc session")
 	})
 
 	t.Run("smart script run", func(t *testing.T) {
@@ -112,21 +89,6 @@ func TestRealClaudeSettingsUntouched(t *testing.T) {
 			t.Fatalf("run = %s, want done", run.State)
 		}
 		check(t, "smart script run")
-	})
-
-	t.Run("ade smart step", func(t *testing.T) {
-		if _, err := f.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
-			Name: "settings-lint", Kind: scripts.KindSmart, Color: "blue", UseAdeDir: true,
-			Command: "Call state with action step.finish and args status done.",
-			Smart:   &scripts.Smart{Model: "haiku", MaxBudgetUSD: 0.05, Timeout: "3m", Tools: []string{"Read"}},
-		}}); err != nil {
-			t.Fatal(err)
-		}
-		f.saveWorkflow(t, "smartflow", "  - id: one\n    name: one\n    kind: agent\n    runs_on: each repo\n    timeout: 2m\n    smart_script: settings-lint\n"+manualStepYAML)
-		if r := f.startRun(t, f.createTask(t, "smartflow"), "feat/settings-smart"); r.State != "done" {
-			t.Fatalf("smart step run = %s, want done", r.State)
-		}
-		check(t, "ade smart step")
 	})
 
 	f.Restart()

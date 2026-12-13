@@ -155,12 +155,12 @@ func grammarNeed(r Renderer, v Verb) (string, map[string]bool) {
 func gitFlagText(v Verb, have string, seen map[string]bool) string {
 	var b strings.Builder
 	for _, k := range gitVerbKeys(v) {
-		t, ok := gitVerbFlags[k]
+		flags, ok := gitVerbFlags[k]
 		if !ok || seen[k] {
 			continue
 		}
 		seen[k] = true
-		for _, f := range t.grammar() {
+		for _, f := range gitGrammar(flags) {
 			if !strings.Contains(have+b.String(), f) {
 				b.WriteString(" " + f)
 			}

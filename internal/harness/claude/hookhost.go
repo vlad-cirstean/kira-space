@@ -1,8 +1,6 @@
 package claude
 
 import (
-	"errors"
-
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/harness/claude/hooks"
 )
@@ -22,9 +20,10 @@ func (*Provider) UsageWindows() bool { return true }
 // DecodeHook is how a runner-relayed hook body becomes an event; an event Kira does not track
 // reports false.
 func (*Provider) DecodeHook(terminalID string, body []byte) (harness.AgentEvent, bool, error) {
-	ev, err := hooks.DecodeEvent(terminalID, body)
-	if errors.Is(err, hooks.ErrUnknownEvent) {
-		return harness.AgentEvent{}, false, nil
-	}
-	return ev, err == nil, err
+	return hooks.Codec{}.DecodeHook(terminalID, body)
+}
+
+// EncodeAnswer is the reply body that hands text back to the agent for ev.
+func (*Provider) EncodeAnswer(ev harness.AgentEvent, text string) []byte {
+	return hooks.Codec{}.EncodeAnswer(ev, text)
 }

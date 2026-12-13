@@ -36,9 +36,7 @@ type ReadmeChild struct {
 type ReadmeInput struct {
 	TaskID, Title string
 	// Step is the current step id naming the draft file; "" prints the <step> placeholder.
-	Step string
-	// Targets are the draft slugs of Step when it runs on several branches; nil otherwise.
-	Targets  []string
+	Step     string
 	Proofs   []ReadmeProof
 	Children []ReadmeChild
 }
@@ -65,10 +63,10 @@ func Readme(in ReadmeInput) string {
 		step = "<step>"
 	}
 	lines := append(make([]string, 0, MaxReadmeLines), []string{
-		fmt.Sprintf("# Task %s: %s", oneLine(in.TaskID, maxReadmeTitle), oneLine(in.Title, maxReadmeTitle)),
+		fmt.Sprintf("# Task %s: %s", OneLine(in.TaskID, maxReadmeTitle), OneLine(in.Title, maxReadmeTitle)),
 		"Kira applies your edits on save; read state.yaml fileErrors after each edit.",
 		"Read-only, Kira rewrites: README.md, task.yaml, state.yaml (step, repos, setup, runs, children). State changes: call state.",
-		fmt.Sprintf("Write: %s proofs/<slug>/proof.md (format below).", draftLine(oneLine(step, 80), in.Targets)),
+		fmt.Sprintf("Write: %s proofs/<slug>/proof.md (format below).", draftLine(OneLine(step, 80))),
 		"links.yaml: add every PR, issue, deployment or doc you create or use, one line each: - {kind: changeRequest, title: Fix login, url: https://...}.",
 		"Another agent's notes, handovers, proofs and links: editing an older one or deleting any waits for the user's approval; Kira asks.",
 		"Write a proof for any checkable result before finishing.",
@@ -80,12 +78,9 @@ func Readme(in ReadmeInput) string {
 	return strings.Join(lines, "\n") + "\n"
 }
 
-// draftLine is the README's draft entry: one file per branch when the step runs on several.
-func draftLine(step string, targets []string) string {
-	if len(targets) == 0 {
-		return fmt.Sprintf("handovers/draft-%s.md (your stage's handover, Markdown, <=16 KiB).", step)
-	}
-	return fmt.Sprintf("handovers/draft-%s.<%s>.md (your branch's handover, Markdown, <=16 KiB).", step, strings.Join(targets, "|"))
+// draftLine is the README's draft entry.
+func draftLine(step string) string {
+	return fmt.Sprintf("handovers/draft-%s.md (your stage's handover, Markdown, <=16 KiB).", step)
 }
 
 func proofLines(proofs []ReadmeProof) []string {
@@ -109,7 +104,7 @@ func ProofSummary(p ReadmeProof) string {
 	for j, s := range p.Steps {
 		steps[j] = fmt.Sprintf("%s (%s)", s.ID, s.View)
 	}
-	return fmt.Sprintf("%s %q: %s", p.Slug, oneLine(p.Name, 80), strings.Join(steps, ", "))
+	return fmt.Sprintf("%s %q: %s", p.Slug, OneLine(p.Name, 80), strings.Join(steps, ", "))
 }
 
 // PromptProofLines are a prompt's proof lines: at most maxReadmeProofs, each cut to the byte cap.
@@ -135,7 +130,7 @@ func childLines(children []ReadmeChild, room int) []string {
 	}
 	out := make([]string, 0, shown+1)
 	for i, c := range children[:shown] {
-		text := fmt.Sprintf("%s %q ../%s/", c.ID, oneLine(c.Title, 80), c.ID)
+		text := fmt.Sprintf("%s %q ../%s/", c.ID, OneLine(c.Title, 80), c.ID)
 		if c.LatestHandover != "" {
 			text += fmt.Sprintf(" (latest handover: %s)", c.LatestHandover)
 		}
@@ -156,8 +151,8 @@ func indexLine(i int, label, text string) string {
 	return capBytes(prefix+text, maxReadmeLineBytes)
 }
 
-// oneLine collapses whitespace and control characters to single spaces and cuts to max runes.
-func oneLine(s string, max int) string {
+// OneLine collapses whitespace and control characters to single spaces and cuts to max runes.
+func OneLine(s string, max int) string {
 	s = strings.Join(strings.FieldsFunc(s, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }), " ")
 	if utf8.RuneCountInString(s) > max {
 		r := []rune(s)

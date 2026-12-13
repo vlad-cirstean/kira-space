@@ -37,7 +37,7 @@ Global environments, independent of the Api module. Package `apps/kira-space/int
 - Order: environment variables first, then params and built-ins, so `KIRA_*` always wins. A secret value joins the masker (`secrets.Masker`) and never appears in command text; the preview shows it by name, masked. Preview rows use `FromVar` `env:<name>`; `Preview.EnvSkipped` and `Preview.EnvSecret` feed the skipped line. A pinned stem naming no environment is the preview blocker "environment <id> no longer exists."
 - `scriptruns.Begin` without a launch token (a script with no params starts a terminal directly) plans the run itself when the script is bound, so its environment reaches the process.
 - MCP `run_script` of a script whose environment holds a secret always asks approval (`ScriptPlan.EnvSecret`), even with `mcp.run: allow`.
-- ADE `resolveScriptRef` (prepare_run, deployed_sha_run, smart steps) inherits the referenced script's own `environment` through the same seam (`ade/scriptref.go`, `referenceEnv`).
+- ADE `resolveScriptRef` (prepare_run, deployed_sha_run) inherits the referenced script's own `environment` through the same seam (`ade/scriptref.go`, `referenceEnv`).
 - Tests: flows `envflow.TestRunsEnvironment` (contract `runs-environment.json`, read by `tests/ui/automations-environment.spec.ts`), `dbmcpflow.TestDbMcpScriptEnvironmentApproval`, `adeflow.TestRepoScriptPrepareRunEnvironment`; unit `environments.TestExportable`.
 
 ## Config sync

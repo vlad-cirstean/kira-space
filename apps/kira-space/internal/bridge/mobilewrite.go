@@ -11,7 +11,7 @@ import (
 // rules and errors match; never bound to Wails.
 type MobileWriter struct {
 	Svc      *AdeTaskService
-	Launches *MobileLaunches
+	Launches *WindowLaunches
 }
 
 var _ mobileweb.Writer = (*MobileWriter)(nil)
@@ -24,17 +24,14 @@ func (w *MobileWriter) ShelveTask(ctx context.Context, args adewire.ShelveTaskAr
 	return w.Svc.ShelveTask(ctx, args)
 }
 
-// SetTaskStatus builds the patch itself: the phone can set a status and nothing else.
-func (w *MobileWriter) SetTaskStatus(ctx context.Context, taskID, statusID string) (adewire.Task, error) {
-	return w.Svc.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: taskID, Patch: adewire.TaskPatch{StatusID: &statusID}})
+// SetTaskStatus builds the patch itself: the phone sets a status and its waiting line only.
+func (w *MobileWriter) SetTaskStatus(ctx context.Context, taskID, status, waitingOn string) (adewire.Task, error) {
+	return w.Svc.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: taskID, Patch: adewire.TaskPatch{Status: &status, WaitingOn: &waitingOn}})
 }
 
-func (w *MobileWriter) SetTaskStep(ctx context.Context, args adewire.SetTaskStepArgs) (adewire.Task, error) {
-	return w.Svc.SetTaskStep(ctx, args)
-}
-
-func (w *MobileWriter) StartRun(ctx context.Context, args adewire.StartRunArgs) (adewire.StartRunResult, error) {
-	return w.Svc.StartRun(ctx, args)
+// SetTaskDone builds the patch itself: Mark done and Reopen change the flag and nothing else.
+func (w *MobileWriter) SetTaskDone(ctx context.Context, taskID string, done bool) (adewire.Task, error) {
+	return w.Svc.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: taskID, Patch: adewire.TaskPatch{Done: &done}})
 }
 
 func (w *MobileWriter) MarkSessionSeen(ctx context.Context, args adewire.MarkSessionSeenArgs) (bool, error) {
@@ -43,16 +40,6 @@ func (w *MobileWriter) MarkSessionSeen(ctx context.Context, args adewire.MarkSes
 
 func (w *MobileWriter) Send(ctx context.Context, args adewire.SendArgs) error {
 	return w.Svc.Send(ctx, args)
-}
-
-// LaunchStep opens the task's interactive step session, then waits for a desktop window to open
-// its terminal.
-func (w *MobileWriter) LaunchStep(ctx context.Context, args adewire.LaunchStepArgs) (mobileweb.LaunchResult, error) {
-	l, err := w.Svc.LaunchStep(ctx, args)
-	if err != nil {
-		return mobileweb.LaunchResult{}, err
-	}
-	return w.open(ctx, l, args.TaskID, "")
 }
 
 // TakeOver continues a session in an interactive terminal, opened in a desktop window.

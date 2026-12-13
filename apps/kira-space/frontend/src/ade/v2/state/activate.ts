@@ -4,8 +4,6 @@ import { useAdeBoardUiStore } from './adeBoardUi';
 import { useAdeDetailsListStore } from './adeDetailsList';
 import { useAdeDialogsStore } from './adeDialogs';
 import { useAdeOpsStore } from './adeOps';
-import { useAdeRepoGateStore } from './adeRepoGate';
-import { useAdeStageDialogStore } from './adeStageDialog';
 import { useAdeTakeOverStore } from './adeTakeOver';
 import { useAdeTerminalsStore } from './adeTerminals';
 
@@ -22,9 +20,7 @@ export function activateAdeStores(app: App): void {
     useAdeDetailsListStore();
     useAdeOpsStore();
     useAdeDialogsStore();
-    useAdeStageDialogStore();
     useAdeTakeOverStore();
-    useAdeRepoGateStore();
     useAdeTerminalsStore();
   });
 }

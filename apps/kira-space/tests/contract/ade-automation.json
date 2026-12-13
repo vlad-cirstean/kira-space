@@ -1,25 +1,4 @@
 {
-  "AdeTaskService.Run#waiting": {
-    "attempt": 1,
-    "branchId": "<id:1>",
-    "exitCode": null,
-    "finishedAt": null,
-    "id": "<id:2>",
-    "loops": 0,
-    "note": "waiting for script run audit",
-    "outcome": null,
-    "purpose": "",
-    "resumable": false,
-    "returns": 0,
-    "review": null,
-    "sandbox": null,
-    "sessionId": "<masked>",
-    "startedAt": null,
-    "state": "pending",
-    "stepId": "two",
-    "summary": "",
-    "taskId": "<id:3>"
-  },
   "CustomScriptsService.Create": {
     "collection": "",
     "color": "blue",
@@ -72,7 +51,7 @@
       "summary": "summary-done"
     },
     "params": [],
-    "prompt": "Audit feat/api-login on main in <home>/kira-space-wts/api/<wt> for Fix login\n\nRun every git command through the exec tool, never in Bash: Kira records branches and worktrees only from exec.\nYour working directory may be a repo root: read it, change nothing there.\nNew worktree: git worktree add PATH -b NAME BASE, PATH = repos[].nextWorktree in state.yaml.\nNever rewrite history. Work in your worktrees.\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
+    "prompt": "Audit feat/api-login on main in <home>/kira-space-wts/api/<wt> for Fix login\n\nGit: run local git in Bash in your worktree (commit, amend, reset, rebase -i, cherry-pick, stash).\nAfter you rebase onto another branch, call state branch.base; Kira never detects it.\nWorktrees and branches only through state: worktree.add, branch.switch, branch.rename, worktree.remove. Never git worktree, switch, checkout -b or branch -m in Bash.\nfetch, pull --ff-only, push, push --force-with-lease (asks the user), clone, ls-remote: exec tool, else state remote.fetch, branch.push. Not in Bash.\nYour working directory may be a repo root: read it, change nothing there.\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
     "provider": "claude",
     "resumable": false,
     "resumedFrom": "",
@@ -113,7 +92,7 @@
     "model": "sonnet",
     "outcome": null,
     "params": [],
-    "prompt": "Audit feat/api-login on main in <home>/kira-space-wts/api/<wt> for Fix login\n\nRun every git command through the exec tool, never in Bash: Kira records branches and worktrees only from exec.\nYour working directory may be a repo root: read it, change nothing there.\nNew worktree: git worktree add PATH -b NAME BASE, PATH = repos[].nextWorktree in state.yaml.\nNever rewrite history. Work in your worktrees.\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
+    "prompt": "Audit feat/api-login on main in <home>/kira-space-wts/api/<wt> for Fix login\n\nGit: run local git in Bash in your worktree (commit, amend, reset, rebase -i, cherry-pick, stash).\nAfter you rebase onto another branch, call state branch.base; Kira never detects it.\nWorktrees and branches only through state: worktree.add, branch.switch, branch.rename, worktree.remove. Never git worktree, switch, checkout -b or branch -m in Bash.\nfetch, pull --ff-only, push, push --force-with-lease (asks the user), clone, ls-remote: exec tool, else state remote.fetch, branch.push. Not in Bash.\nYour working directory may be a repo root: read it, change nothing there.\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
     "provider": "claude",
     "resumable": false,
     "resumedFrom": "",
@@ -264,7 +243,7 @@
       }
     ],
     "secretIssue": "",
-    "suffix": "Run every git command through the exec tool, never in Bash: Kira records branches and worktrees only from exec.\nYour working directory may be a repo root: read it, change nothing there.\nNew worktree: git worktree add PATH -b NAME BASE, PATH = repos[].nextWorktree in state.yaml.\nNever rewrite history. Work in your worktrees.\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
+    "suffix": "Git: run local git in Bash in your worktree (commit, amend, reset, rebase -i, cherry-pick, stash).\nAfter you rebase onto another branch, call state branch.base; Kira never detects it.\nWorktrees and branches only through state: worktree.add, branch.switch, branch.rename, worktree.remove. Never git worktree, switch, checkout -b or branch -m in Bash.\nfetch, pull --ff-only, push, push --force-with-lease (asks the user), clone, ls-remote: exec tool, else state remote.fetch, branch.push. Not in Bash.\nYour working directory may be a repo root: read it, change nothing there.\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
     "timeout": "15m",
     "tools": [
       "Read",

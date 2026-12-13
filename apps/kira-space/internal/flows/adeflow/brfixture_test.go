@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
@@ -19,9 +20,8 @@ import (
 // brFixture: two repos (api, web) and a task on them, for flows needing a task with branches.
 
 var (
-	brMask      = flowharness.Mask("id", "taskId", "createdAt", "expiresAt", "codeRepoId")
-	nanoFolder  = regexp.MustCompile(`^wt_[0-9a-hjkmnp-tv-z]{10}$`)
-	onceStepYML = "  - id: one\n    name: one\n    kind: agent\n    runs_on: once\n    timeout: 1m\n    prompt: ask for branches\n"
+	brMask     = flowharness.Mask("id", "taskId", "createdAt", "expiresAt", "codeRepoId")
+	nanoFolder = regexp.MustCompile(`^wt_[0-9a-hjkmnp-tv-z]{10}$`)
 )
 
 type brFixture struct {
@@ -30,43 +30,31 @@ type brFixture struct {
 	api  string
 	web  string
 	task adewire.Task
-	// gitSessions counts the git-scope sessions agentCreate opened.
-	gitSessions int
+	sid  string // last session started
 }
 
 // newBRFixture registers api and web and makes a task on both (or api alone).
-func newBRFixture(t *testing.T, actions []fakeagent.Action, steps string, both bool, opts ...flowharness.Opt) *brFixture {
+func newBRFixture(t *testing.T, actions []fakeagent.Action, both bool, opts ...flowharness.Opt) *brFixture {
 	t.Helper()
-	app := flowharness.New(t, opts...)
+	app := flowharness.New(t, append([]flowharness.Opt{flowharness.WithTrackerGrace(time.Second)}, opts...)...)
 	claude(app, map[string][]fakeagent.Action{"*": actions})
 	apiRepo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	webRepo, _ := cloneWithMain(app, filepath.Join(app.Work, "web"))
 	api, web := importRepo(t, app, apiRepo.Dir), importRepo(t, app, webRepo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", steps))
 	ids := []string{api.ID}
 	if both {
 		ids = append(ids, web.ID)
 	}
-	return &brFixture{app: app, repo: apiRepo, api: api.ID, web: web.ID, task: createTask(t, app, "Fix login", "flow", ids...)}
+	return &brFixture{app: app, repo: apiRepo, api: api.ID, web: web.ID, task: createTask(t, app, "Fix login", ids...)}
 }
 
-func (f *brFixture) startRun(t *testing.T) {
+// start names the task's api branch and opens an ad hoc agent session on it.
+func (f *brFixture) start(t *testing.T, branch string) adewire.Launch {
 	t.Helper()
-	if _, err := f.app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: f.task.ID}); err != nil {
-		t.Fatalf("StartRun: %v", err)
-	}
-}
-
-// resultOf waits for the n-th reply of a state action and returns its recorded JSON.
-func (f *brFixture) resultOf(t *testing.T, action string, n int) string {
-	t.Helper()
-	var raw []byte
-	testx.WaitUntil(t, waitFor, func() bool {
-		var err error
-		raw, err = os.ReadFile(filepath.Join(f.app.FakeDir, "mcp-"+action+"-"+strconv.Itoa(n)+".json"))
-		return err == nil && len(raw) > 0
-	})
-	return string(raw)
+	l := f.app.LaunchAgentOn(t, f.task.ID, f.api, branch)
+	f.app.OpenLaunch(t, l)
+	f.sid = l.SessionID
+	return l
 }
 
 // branchNamed is the task's branch row with that name.
@@ -90,11 +78,6 @@ func headOf(t *testing.T, dir string) string {
 	return strings.TrimSpace(string(out))
 }
 
-func headRef(t *testing.T, dir string) string {
-	t.Helper()
-	return gitOut(t, dir, "rev-parse", "--abbrev-ref", "HEAD")
-}
-
 // noApproval checks that the task never raised an approval: no item, no approval op.
 func (f *brFixture) noApproval(t *testing.T) {
 	t.Helper()
@@ -108,4 +91,21 @@ func (f *brFixture) noApproval(t *testing.T) {
 	if op, ok := findOp(opsNow(t, f.app), oplog.CategoryAgent, "agentApproval"); ok {
 		t.Fatalf("approval op %+v, want none", op)
 	}
+}
+
+func headRef(t *testing.T, dir string) string {
+	t.Helper()
+	return gitOut(t, dir, "rev-parse", "--abbrev-ref", "HEAD")
+}
+
+// resultOf waits for the n-th reply of a state action and returns its recorded JSON.
+func (f *brFixture) resultOf(t *testing.T, action string, n int) string {
+	t.Helper()
+	var raw []byte
+	testx.WaitUntil(t, waitFor, func() bool {
+		var err error
+		raw, err = os.ReadFile(filepath.Join(f.app.FakeDir, "mcp-"+action+"-"+strconv.Itoa(n)+".json"))
+		return err == nil && len(raw) > 0
+	})
+	return string(raw)
 }

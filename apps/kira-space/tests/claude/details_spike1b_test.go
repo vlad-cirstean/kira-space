@@ -129,43 +129,6 @@ func (r *spikeRun) inline() string {
 	return b.String()
 }
 
-// seedHistory copies a folder's handovers and notes per file, or folds them into handovers.md and
-// notes.md.
-func seedHistory(t *testing.T, src, dst string, cons bool) string {
-	t.Helper()
-	if !cons {
-		copyTree(t, filepath.Join(src, "handovers"), filepath.Join(dst, "handovers"), nil)
-		if _, err := os.Stat(filepath.Join(src, "notes")); err == nil {
-			copyTree(t, filepath.Join(src, "notes"), filepath.Join(dst, "notes"), nil)
-		} else {
-			_ = os.MkdirAll(filepath.Join(dst, "notes"), 0o755)
-		}
-		return ""
-	}
-	var h strings.Builder
-	for _, x := range loadHandovers(t, filepath.Join(src, "handovers")) {
-		num, _, _ := strings.Cut(x.name, "-")
-		fmt.Fprintf(&h, "## %s %s to %s\n\n", num, x.from, x.to)
-		_, body, _ := strings.Cut(x.body, "\n")
-		for _, line := range strings.Split(strings.TrimSpace(body), "\n") {
-			if strings.HasPrefix(line, "## ") {
-				line = "#" + line
-			}
-			h.WriteString(line + "\n")
-		}
-		h.WriteString("\n")
-	}
-	writeFile(t, filepath.Join(dst, "handovers.md"), h.String())
-	var n strings.Builder
-	if ents, err := os.ReadDir(filepath.Join(src, "notes")); err == nil {
-		for _, e := range ents {
-			fmt.Fprintf(&n, "## %s\n\n%s\n", strings.TrimSuffix(e.Name(), ".md"), strings.TrimSpace(string(mustRead(t, filepath.Join(src, "notes", e.Name())))))
-		}
-	}
-	writeFile(t, filepath.Join(dst, "notes.md"), n.String())
-	return h.String()
-}
-
 func flowByID(id string) spikeFlow {
 	for _, f := range spikeFlows {
 		if f.id == id {

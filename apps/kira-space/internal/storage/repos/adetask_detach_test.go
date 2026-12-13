@@ -15,14 +15,12 @@ func TestAdeTaskRepo_DetachBranch(t *testing.T) {
 	tests := []struct {
 		name      string
 		detach    string
-		withRun   bool
 		replace   *model.AdeTaskBranch
 		wantRow   bool // old row still in the table (archived)
 		wantStack string
 	}{
-		{name: "never created and run-less is deleted", detach: "d"},
+		{name: "never created is deleted", detach: "d"},
 		{name: "created is archived and dependents fall back to its name", detach: "c", wantRow: true, wantStack: "feat/c"},
-		{name: "never created with a run is archived", detach: "d", withRun: true, wantRow: true},
 		{name: "replacement takes the position", detach: "d", replace: ptr(br("n", "r3", "", model.AdeBranchKindMine, 9))},
 	}
 	for _, tc := range tests {
@@ -46,11 +44,6 @@ func TestAdeTaskRepo_DetachBranch(t *testing.T) {
 			queued.QueuedAfter = tc.detach
 			if _, err := tasks.CreateTask(model.AdeTask{ID: "T", Kind: model.AdeTaskKindTask, Title: "t", CreatedAt: 1}, []model.AdeTaskBranch{c, d, stacked, queued}, nil, nil); err != nil {
 				t.Fatalf("create: %v", err)
-			}
-			if tc.withRun {
-				if err := tasks.InsertRun(model.AdeRun{ID: "run", TaskID: "T", BranchID: "d", Attempt: 1, State: model.AdeRunDone}); err != nil {
-					t.Fatalf("run: %v", err)
-				}
 			}
 			if err := tasks.DetachBranch(tc.detach, tc.replace, 5); err != nil {
 				t.Fatalf("DetachBranch: %v", err)

@@ -45,15 +45,11 @@ func TestClaudeSettingsUntouched(t *testing.T) {
 
 	t.Run("ade_session_start", func(t *testing.T) {
 		rec := importRepo(t, app, repo.Dir)
-		saveWorkflow(t, app, "flow", "id: flow\nname: Flow\nsteps:\n  - id: work\n    name: Work\n    kind: manual\n    status: in-progress\n    session: true\n")
-		task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix login", CodeRepoIDs: []string{rec.ID}, WorkflowID: "flow"})
+		task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Fix login", CodeRepoIDs: []string{rec.ID}})
 		if err != nil {
 			t.Fatal(err)
 		}
-		launch, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: task.ID})
-		if err != nil {
-			t.Fatal(err)
-		}
+		launch := app.LaunchAgentOn(t, task.ID, rec.ID, "feat/login")
 		argv := agentArgv(t, app, func() {
 			if _, err := app.W.Terminal.Open(terminal.OpenArgs{
 				TerminalID: launch.TerminalID, WindowKey: window, Cwd: launch.Cwd, Cols: 100, Rows: 30,
@@ -104,57 +100,6 @@ func TestClaudeSettingsUntouched(t *testing.T) {
 		})
 		isolated(t, argv)
 		check(t, "smart_script_run")
-	})
-
-	t.Run("ade_smart_step", func(t *testing.T) {
-		claude(app, map[string][]fakeagent.Action{"*": {{Name: "done"}}})
-		bare := app.NewBare("api-remote")
-		seed := app.NewRepo("api-seed")
-		seed.Commit("base", map[string]string{"base.txt": "base\n"})
-		bare.PushFrom(seed)
-		clone := bare.Clone(filepath.Join(app.Work, "api"))
-		rec := importRepo(t, app, clone.Dir)
-		if _, err := app.W.CustomScripts.Create(bridge.CustomScriptsCreateArgs{Fields: scripts.CustomScriptFields{
-			Name: "lint", Kind: scripts.KindSmart, Command: "Lint {branch}.", Color: "blue",
-			Smart: &scripts.Smart{Tools: []string{"Read"}}, UseAdeDir: true,
-		}}); err != nil {
-			t.Fatal(err)
-		}
-		saveWorkflow(t, app, "smartflow", "id: smartflow\nname: Flow\nsteps:\n  - id: s1\n    name: s1\n    kind: agent\n    runs_on: each repo\n    timeout: 2m\n    smart_script: lint\n")
-		task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Lint it", CodeRepoIDs: []string{rec.ID}, WorkflowID: "smartflow"})
-		if err != nil {
-			t.Fatal(err)
-		}
-		b, err := app.W.AdeTask.Board(ctx)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var branchID string
-		for _, br := range b.Branches {
-			if br.TaskID == task.ID {
-				branchID = br.ID
-			}
-		}
-		argv := agentArgv(t, app, func() {
-			if _, err := app.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: task.ID, BranchNames: map[string]string{branchID: "feat/lint"}}); err != nil {
-				t.Fatal(err)
-			}
-			testx.WaitUntil(t, waitFor, func() bool {
-				b, _ := app.W.AdeTask.Board(ctx)
-				for _, tk := range b.Tasks {
-					if tk.ID == task.ID {
-						for _, r := range tk.Runs {
-							if r.StepID == "s1" && r.State == "done" {
-								return true
-							}
-						}
-					}
-				}
-				return false
-			})
-		})
-		isolated(t, argv)
-		check(t, "ade_smart_step")
 	})
 
 	app.Restart()

@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { adeBoard, adeFixture, openPlan, revealHead } from './support/adeV2';
+import { adeFixture, openPlan, revealHead } from './support/adeV2';
 import { pick } from './support/branchMenu';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -81,44 +81,6 @@ test('the estimate chip writes the estimate and the task menu opens the same pop
   await expect(page.locator(t('ade-estimate-num'))).toBeVisible();
 });
 
-// Backend half: adeflow stagemove_test.go.
-test('the step label opens the step menu; Next opens the stage dialog, a live step is disabled', async ({
-  relaunch,
-}) => {
-  // T_notif's agents finish, so its step can move; T_search keeps a running one.
-  const { window: page } = await openPlan(relaunch, [
-    {
-      channel: IPC.adeTaskBoard,
-      response: adeBoard((b) => {
-        for (const r of b.tasks.find((x) => x.id === 'T_notif')?.runs ?? []) r.state = 'done';
-      }),
-    },
-  ]);
-  await page.locator(`${card('T_notif')} ${t('ade-step-label')}`).click();
-  const menu = page.locator(t('ade-row-step-menu'));
-  await expect(menu).toBeVisible();
-  const ids = await menu.locator('[data-testid^="ade-row-step-option-"]').evaluateAll((els) =>
-    els.map((e) => ({
-      id: (e.getAttribute('data-testid') ?? '').slice('ade-row-step-option-'.length),
-      on: e.getAttribute('aria-checked') === 'true',
-    })),
-  );
-  const at = ids.findIndex((o) => o.on);
-  expect(at).toBeGreaterThanOrEqual(0);
-  await menu.getByRole('menuitem', { name: 'Next step' }).click();
-  await expect(page.locator(t('ade-stage-dialog'))).toBeVisible();
-  await expect(page.locator(t('ade-stage-target'))).toHaveValue(ids[at + 1]?.id ?? '');
-  await page.keyboard.press('Escape');
-
-  await page.locator(`${card('T_search')} ${t('ade-step-label')}`).click();
-  const live = page.locator(t('ade-row-step-menu'));
-  await expect(live).toContainText('Stop its running agents first');
-  await expect(live.getByRole('menuitem', { name: 'Next step' })).toHaveAttribute(
-    'data-disabled',
-    '',
-  );
-});
-
 // Backend half: adeflow panelforward_test.go, ids_test.go (Title).
 test('a double-click renames the task in place; Escape writes nothing; the task menu opens it', async ({
   relaunch,
@@ -144,37 +106,6 @@ test('a double-click renames the task in place; Escape writes nothing; the task 
   await expect(page.locator(t('ade-card-title-input'))).toBeVisible();
 });
 
-// Backend half: adeflow workflow_switch_test.go (contract ade-workflow-switch).
-test('the card menu switches the workflow; a refusal opens the confirm and Yes resends', async ({
-  relaunch,
-}) => {
-  const refusal = JSON.parse(
-    contract<string>('ade-workflow-switch', 'error:AdeTaskService.SetTaskWorkflow#loses-work'),
-  ) as { code: string; message: string; details: { runs: number; logs: number } };
-  const first = { taskId: 'T_bill', workflowId: 'bugfix' };
-  const { runs, logs } = refusal.details;
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskSetTaskWorkflow, args: first, error: refusal },
-    {
-      channel: IPC.adeTaskSetTaskWorkflow,
-      args: { ...first, confirmed: true, confirmedRuns: runs, confirmedLogs: logs },
-      response: adeFixture('task'),
-    },
-  ]);
-  await page.locator(`${card('T_bill')} ${t('ade-card-head')}`).click({ button: 'right' });
-  await page.locator(item('ade-task-workflow')).hover();
-  await page.locator(item('ade-task-workflow-bugfix')).click();
-  await expect(page.locator(t('confirm-dialog-message'))).toContainText('runs (1)');
-  await page.locator(t('confirm-dialog-confirm')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskSetTaskWorkflow)).toHaveLength(2);
-  expect(calls(control, IPC.adeTaskSetTaskWorkflow)[1]?.args).toEqual({
-    ...first,
-    confirmed: true,
-    confirmedRuns: runs,
-    confirmedLogs: logs,
-  });
-});
-
 test('the PR glyph opens the change request and marks its pending update seen', async ({
   relaunch,
 }) => {
@@ -195,9 +126,9 @@ test('the PR glyph opens the change request and marks its pending update seen', 
     { channel: IPC.adeTaskMarkTrackedSeen, hold: true },
     { channel: IPC.linkOpenExternal, response: null },
   ]);
-  // The glyph marks the update seen only once the updates have loaded; the panel lists them.
+  // The glyph marks the update seen only once the updates have loaded; the card dot shows them.
   await page.locator(`${card('T_cart')} ${t('ade-card-head')}`).click();
-  await expect(page.locator(t('ade-task-update-cr:b_cart'))).toBeVisible();
+  await expect(page.locator(`${card('T_cart')} ${t('ade-task-updated')}`)).toBeVisible();
   await page
     .locator(`${t('ade-branch-row')}[data-branch-id="b_cart"] ${t('ade-branch-pr')}`)
     .click();

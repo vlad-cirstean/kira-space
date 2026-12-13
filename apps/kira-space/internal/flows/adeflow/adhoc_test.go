@@ -10,6 +10,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
@@ -22,8 +23,7 @@ func TestAdHocSession(t *testing.T) {
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
-	saveWorkflow(t, app, "flow", flowYAML("flow", agentStep("one", "")+manualStep))
-	task := createTask(t, app, "Fix login", "flow", rec.ID)
+	task := createTask(t, app, "Fix login", rec.ID)
 	row := branchOf(t, board(t, app), task.ID, rec.ID)
 
 	// An unnamed branch has nothing to open a session on.
@@ -51,8 +51,8 @@ func TestAdHocSession(t *testing.T) {
 	}
 	openLaunch(t, app, launch)
 	s := waitSession(t, app, launch.SessionID, "running")
-	if s.Mode != "tui" || s.TaskID != task.ID || s.BranchID != br.ID || s.StepID != "" {
-		t.Fatalf("session = %+v, want a tui on the task branch with no step", s)
+	if s.Mode != "tui" || s.TaskID != task.ID || s.BranchID != br.ID {
+		t.Fatalf("session = %+v, want a tui on the task branch ", s)
 	}
 	// The task folder is granted in the launch's settings file; a TUI `--add-dir` would stop the
 	// real CLI at its trust dialog.
@@ -122,5 +122,39 @@ func TestAdHocSession(t *testing.T) {
 	}
 	if _, err := app.W.AdeTask.StartAdHoc(ctx, args); err == nil {
 		t.Fatal("StartAdHoc on an archived task succeeded")
+	}
+}
+
+// A task runs one orchestrator: a second unnamed session on another branch is refused.
+func TestOneOrchestratorPerTask(t *testing.T) {
+	dir := t.TempDir()
+	hold := filepath.Join(dir, "hold")
+	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}, {Name: "sleep"}}})
+	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
+	api, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	web, _ := cloneWithMain(app, filepath.Join(app.Work, "web"))
+	apiRec, webRec := importRepo(t, app, api.Dir), importRepo(t, app, web.Dir)
+	task := createTask(t, app, "Two repos", apiRec.ID, webRec.ID)
+	var rows []adewire.Branch
+	for _, rec := range []model.CodeRepo{apiRec, webRec} {
+		row := branchOf(t, board(t, app), task.ID, rec.ID)
+		br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "feat/" + rec.Name})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rows = append(rows, br)
+	}
+	launch, err := app.W.AdeTask.StartBranch(ctx, adewire.StartBranchArgs{BranchID: rows[0].ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	openLaunch(t, app, launch)
+	waitSession(t, app, launch.SessionID, "running")
+	if _, err := app.W.AdeTask.StartBranch(ctx, adewire.StartBranchArgs{BranchID: rows[1].ID}); errCode(err) != "E_BAD_REQUEST" {
+		t.Fatalf("StartBranch on a second branch = %v, want E_BAD_REQUEST", err)
+	}
+	if _, err := app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: rows[1].ID}); errCode(err) != "E_BAD_REQUEST" {
+		t.Fatalf("StartAdHoc on a second branch = %v, want E_BAD_REQUEST", err)
 	}
 }

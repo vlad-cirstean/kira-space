@@ -13,7 +13,7 @@ import (
 type KeepAwakeService struct {
 	Emit   appcore.Emitter
 	Toggle *keepawake.Toggle
-	// AgentCount reports live agent tabs plus running headless ade sessions; Settings reads the
+	// AgentCount reports live agent tabs; Settings reads the
 	// stored setting fresh.
 	AgentCount func() int
 	Settings   func() (model.Settings, error)

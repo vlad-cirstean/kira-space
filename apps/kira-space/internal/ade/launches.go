@@ -4,9 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
-	"path/filepath"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
@@ -19,10 +17,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
-// tuiBinding ties a TUI record to the agent MCP grant its launch registered; runID is the
-// taken-over run it may finish.
+// tuiBinding ties a TUI record to the agent MCP grant its launch registered.
 type tuiBinding struct {
-	runID   string
 	release func()
 }
 
@@ -61,7 +57,7 @@ func (b *TaskBoard) launchGate(ctx context.Context, tc *taskCtx, sb model.AdeTas
 		return "", err
 	}
 	if res.Fresh {
-		if err := b.startSetup(*rec, sb, res.Name, res.Path, b.onSetupReady); err != nil {
+		if err := b.startSetup(*rec, sb, res.Name, res.Path); err != nil {
 			return "", err
 		}
 		if s, err := b.deps.Tasks.GetSetup(sb.ID); err != nil {
@@ -69,9 +65,6 @@ func (b *TaskBoard) launchGate(ctx context.Context, tc *taskCtx, sb model.AdeTas
 		} else if s != nil && s.State != model.AdeSetupReady {
 			return "", setupGateError(sb, *s)
 		}
-		// Ready at once (no prepare script): no onReady fires, so release runs held as "worktree
-		// missing".
-		b.launchHeldLocked(sb)
 	}
 	return res.Path, nil
 }
@@ -124,8 +117,7 @@ func launchOf(res PrepareResult) adewire.Launch {
 	return adewire.Launch{TerminalID: res.TerminalID, SessionID: res.RecordID, Command: res.Command, Cwd: res.Cwd}
 }
 
-// TakeOver opens a task session in Claude Code: a headless run's conversation continues in a TUI
-// (`claude --resume`), or a stopped TUI record resumes.
+// TakeOver resumes a stopped TUI record in Claude Code (`claude --resume`).
 func (b *TaskBoard) TakeOver(ctx context.Context, args adewire.TakeOverArgs) (adewire.Launch, error) {
 	tr, err := b.tracker()
 	if err != nil {
@@ -139,7 +131,11 @@ func (b *TaskBoard) TakeOver(ctx context.Context, args adewire.TakeOverArgs) (ad
 	mu := b.taskMu(rec.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
-	return b.takeOverLocked(ctx, tr, rec, opTakeOver, "")
+	launch, err := b.takeOverLocked(ctx, tr, rec, opTakeOver, "")
+	if err == nil && orchestratorSession(*rec) {
+		b.resetRestarts(rec.TaskID)
+	}
+	return launch, err
 }
 
 // takeOverLocked opens the row's conversation in a TUI, task lock held; a message is submitted at
@@ -153,12 +149,12 @@ func (b *TaskBoard) takeOverLocked(ctx context.Context, tr *Tracker, rec *model.
 	if err != nil {
 		return adewire.Launch{}, err
 	}
-	if rec.Purpose == model.AdeSessionPurposeReview {
-		l, _, _, err := b.launchReviewAgent(ctx, tc, tr, message, nil)
-		return l, err
-	}
-	if err := b.snapshotWorkflow(&tc.task); err != nil {
-		return adewire.Launch{}, err
+	// The row is stopped here, so it never matches itself; a supervised restart leaves the crashed
+	// record takeable beside its successor.
+	if orchestratorSession(*rec) {
+		if err := b.checkSingleOrchestrator(tr, tc, rec.TaskID); err != nil {
+			return adewire.Launch{}, err
+		}
 	}
 	cwd, moved, err := b.takeOverCwd(ctx, tc, rec)
 	if err != nil {
@@ -175,10 +171,7 @@ func (b *TaskBoard) takeOverLocked(ctx context.Context, tr *Tracker, rec *model.
 		rec.AgentSessionID = id
 	}
 
-	pa := PrepareArgs{TaskID: rec.TaskID, BranchID: rec.BranchID, StepID: rec.StepID, Cwd: cwd, Message: message}
-	if rec.StepID != "" {
-		pa.Settings = stepSettingsOf(tc, rec.StepID)
-	}
+	pa := PrepareArgs{TaskID: rec.TaskID, BranchID: rec.BranchID, Name: rec.Name, Model: rec.Model, Effort: rec.Effort, Cwd: cwd, Message: message}
 	// Resume pins the recorded cwd, so a TUI record whose directory moved resumes by conversation
 	// id.
 	if rec.Mode == model.AdeSessionModeTUI && !moved {
@@ -187,15 +180,11 @@ func (b *TaskBoard) takeOverLocked(ctx context.Context, tr *Tracker, rec *model.
 		pa.Resumes = rec.AgentSessionID
 	}
 	pa.Provider = rec.Provider
-	runID := ""
-	if rec.Mode == model.AdeSessionModeHeadless {
-		runID = b.finishableRun(tc, rec)
-	}
-	plan, err := b.resumeSandboxPlan(ctx, tc, rec, cwd)
+	plan, err := b.resumeSandboxPlan(tc, rec, cwd)
 	if err != nil {
 		return adewire.Launch{}, err
 	}
-	return b.prepareWithGrant(ctx, tr, tc, pa, kind, runID, rec.StepID, plan)
+	return b.prepareWithGrant(ctx, tr, tc, pa, kind, plan)
 }
 
 var errSessionGone = invalid("the session is not running")
@@ -221,9 +210,8 @@ func (b *TaskBoard) closeTUILocked(tr *Tracker, rec *model.AdeSession) error {
 	return nil
 }
 
-// CloseSession ends a running session and keeps its history: an interactive one resumes by Take
-// over, a background one stops its run.
-func (b *TaskBoard) CloseSession(ctx context.Context, args adewire.CloseSessionArgs) error {
+// CloseSession ends a running session and keeps its history; Take over resumes it.
+func (b *TaskBoard) CloseSession(_ context.Context, args adewire.CloseSessionArgs) error {
 	rec, err := b.deps.Sessions.Get(args.SessionID)
 	if err != nil {
 		return err
@@ -235,10 +223,7 @@ func (b *TaskBoard) CloseSession(ctx context.Context, args adewire.CloseSessionA
 		return invalid("the session is not running")
 	}
 	if rec.Mode != model.AdeSessionModeTUI {
-		if rec.RunID == "" {
-			return invalid("the session is not running")
-		}
-		return b.StopRun(ctx, rec.RunID)
+		return invalid("the session is not running")
 	}
 	tr, err := b.tracker()
 	if err != nil {
@@ -256,8 +241,7 @@ func (b *TaskBoard) CloseSession(ctx context.Context, args adewire.CloseSessionA
 	return b.closeTUILocked(tr, rec)
 }
 
-// RestartSession closes a running session and continues its conversation: an interactive one
-// resumes as Take over does, a background run queues its next attempt.
+// RestartSession closes a running session and resumes its conversation as Take over does.
 func (b *TaskBoard) RestartSession(ctx context.Context, args adewire.RestartSessionArgs) (adewire.Launch, error) {
 	tr, err := b.tracker()
 	if err != nil {
@@ -269,9 +253,6 @@ func (b *TaskBoard) RestartSession(ctx context.Context, args adewire.RestartSess
 	}
 	if rec == nil || rec.TaskID == "" {
 		return adewire.Launch{}, invalid("session %s is not a task session", args.SessionID)
-	}
-	if rec.Mode != model.AdeSessionModeTUI {
-		return b.restartHeadless(ctx, rec)
 	}
 	// Held across Stop, close and resume: a concurrent Take over would resume while the old process
 	// still writes the conversation.
@@ -321,8 +302,7 @@ func (b *TaskBoard) ensureNotOpen(tr *Tracker, rec *model.AdeSession) error {
 	return nil
 }
 
-// takeOverSession loads the row and rejects one that is not takeable; a running headless run is
-// stopped when args allow.
+// takeOverSession loads the row and rejects one that is not takeable.
 func (b *TaskBoard) takeOverSession(tr *Tracker, args adewire.TakeOverArgs) (*model.AdeSession, error) {
 	rec, err := b.deps.Sessions.Get(args.SessionID)
 	if err != nil {
@@ -333,11 +313,6 @@ func (b *TaskBoard) takeOverSession(tr *Tracker, args adewire.TakeOverArgs) (*mo
 	}
 	if err := b.ensureNotOpen(tr, rec); err != nil {
 		return nil, err
-	}
-	if rec.Mode == model.AdeSessionModeHeadless {
-		if err := b.stopForTakeOver(rec, args.StopIfRunning); err != nil {
-			return nil, err
-		}
 	}
 	return rec, nil
 }
@@ -364,45 +339,9 @@ func (b *TaskBoard) takeOverCwd(ctx context.Context, tc *taskCtx, rec *model.Ade
 	return rec.Cwd, false, nil
 }
 
-func (b *TaskBoard) stopForTakeOver(rec *model.AdeSession, stop bool) error {
-	run, err := b.deps.Tasks.GetRun(rec.RunID)
-	if err != nil || run.State != model.AdeRunRunning {
-		return nil //nolint:nilerr // a run deleted by a workflow switch leaves its conversation takeable
-	}
-	if !stop {
-		return invalid("the run is still running; stop it first")
-	}
-	agent, err := b.agentFor(rec.Provider)
-	if err != nil {
-		return err
-	}
-	done := b.cancelLive(b.live, run.ID, takenOver{product: agent.ProductLabel()})
-	return b.awaitEnd(done)
-}
-
-// finishableRun is the taken-over run when it is its step's latest attempt awaiting a decision,
-// else "": its TUI can report through finish_step.
-func (b *TaskBoard) finishableRun(tc *taskCtx, rec *model.AdeSession) string {
-	run, err := b.deps.Tasks.GetRun(rec.RunID)
-	if err != nil || run.State != model.AdeRunStuck && run.State != model.AdeRunFailed {
-		return ""
-	}
-	if run.Purpose == model.AdeRunPurposeRebase {
-		latest, err := b.deps.Tasks.LatestRebaseRun(run.BranchID)
-		if err != nil || latest == nil || latest.ID != run.ID {
-			return ""
-		}
-		return run.ID
-	}
-	if !b.isLatestInPass(tc, run) {
-		return ""
-	}
-	return run.ID
-}
-
 // prepareWithGrant registers the agent MCP grant every task TUI launch carries and prepares the
-// launch; grantStep is the stage opened for, "" for none.
-func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskCtx, pa PrepareArgs, kind, runID, grantStep string, plan *tuiSandboxPlan) (_ adewire.Launch, err error) {
+// launch.
+func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskCtx, pa PrepareArgs, kind string, plan *tuiSandboxPlan) (_ adewire.Launch, err error) {
 	agent, err := b.agentFor(pa.Provider)
 	if err != nil {
 		return adewire.Launch{}, err
@@ -420,20 +359,14 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	if pa.Resume == "" && pa.RecordID == "" {
 		pa.RecordID = ids.NewID()
 	}
-	grant := agentmcp.Grant{RunID: runID, TaskID: tc.task.ID, SessionID: cmpNonEmpty(pa.Resume, pa.RecordID), Space: true, Orchestrator: tc.task.Kind == model.AdeTaskKindOrchestrator, Agent: agent}
+	grant := agentmcp.Grant{TaskID: tc.task.ID, SessionID: cmpNonEmpty(pa.Resume, pa.RecordID), Space: true, Role: roleOf(pa.Name), Spawn: pa.Name == "" && tc.task.ParentID == "", Agent: agent}
 	var dbPort int
 	grant.RunnerPort, dbPort, err = b.runnerPortsOf(ctx, tc.task.ID, agent.ID())
 	if err != nil {
 		return adewire.Launch{}, err
 	}
 	var tools []harness.MCPTool
-	if runID != "" {
-		grant.Results = resultSpecs(stepResultsOf(tc, pa.StepID))
-	} else {
-		grant.StepID = grantStep
-	}
-	sdef := tuiStepDef(tc, cmpNonEmpty(pa.StepID, grantStep))
-	releaseDb, err := b.grantDbMcp(sdef, dbmcp.SessionIdentity{SessionID: grant.SessionID, TaskID: tc.task.ID, RunID: runID, Cwd: pa.Cwd, RunnerPort: dbPort}, &grant)
+	releaseDb, err := b.grantDbMcp(dbmcp.SessionIdentity{SessionID: grant.SessionID, TaskID: tc.task.ID, Cwd: pa.Cwd, RunnerPort: dbPort}, &grant)
 	if err != nil {
 		return adewire.Launch{}, err
 	}
@@ -444,20 +377,15 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	}
 	release = joinRelease(release, releaseDb)
 	tools = append(tools, agentmcp.SpaceToolIDs...)
-	if grant.Orchestrator {
+	if grant.Spawn {
 		tools = append(tools, agentmcp.OrchestratorToolIDs...)
 	}
-	pa.MCPConfig, pa.AllowedTools = cfg, withDbMcpTool(sdef, true, harness.ToolNames(agent, tools...))
+	pa.MCPConfig, pa.AllowedTools = cfg, withDbMcpTool(harness.ToolNames(agent, tools...))
 	if dir, derr := b.filesDir(tc.task.ID); derr == nil && dir != "" {
 		pa.AllowedTools = appendMissing(pa.AllowedTools, taskFolderAllows(dir)...)
 	}
 	stem := ids.New(ids.TUI)
-	launch, err := b.withSpaceSettings(agentcfg.Launch{Provider: agent, Kind: harness.LaunchInteractive, Dir: b.deps.AgentDir, Stem: stem}, tc.task.ID)
-	if err != nil {
-		release()
-		return adewire.Launch{}, err
-	}
-	prep, err := b.prepareApp(ctx, launch)
+	prep, err := b.prepareApp(ctx, agentcfg.Launch{Provider: agent, Kind: harness.LaunchInteractive, Dir: b.deps.AgentDir, Stem: stem})
 	if err != nil {
 		release()
 		return adewire.Launch{}, err
@@ -482,6 +410,9 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	} else if sr != nil {
 		releaseSandbox = b.holdTUISandbox(recordID, sr)
 	}
+	if pa.Resume == "" && pa.Name == "" {
+		pa.Message, pa.MailIDs = b.withWaitingMail(pa.TaskID, pa.Message)
+	}
 	res, err := tr.Prepare(pa)
 	if err != nil {
 		release()
@@ -491,43 +422,14 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 		return adewire.Launch{}, err
 	}
 	pa.Op.SetCommand(res.Command)
-	b.bindTUI(res.RecordID, runID, func() { release(); prep.Release(); releaseIso(); releaseSandbox() })
+	b.bindTUI(res.RecordID, func() { release(); prep.Release(); releaseIso(); releaseSandbox() })
 	return launchOf(res), nil
 }
 
-// stepResultsOf are the results of a step of the task's workflow; none without that step.
-func stepResultsOf(tc *taskCtx, stepID string) []adewire.StepResult {
-	if tc.wf == nil {
-		return nil
-	}
-	for _, d := range workflowSteps(*tc.wf) {
-		if d.ID == stepID {
-			return d.Results
-		}
-	}
-	return nil
-}
-
-func (b *TaskBoard) isLatestInPass(tc *taskCtx, run model.AdeRun) bool {
-	if tc.wf == nil || !tc.inPass(run) {
-		return false
-	}
-	plan, err := b.plan(tc)
-	if err != nil {
-		return false
-	}
-	idx := stepIndex(plan, run.StepID)
-	if idx < 0 {
-		return false
-	}
-	latest, ok := plan[idx].Runs[run.BranchID]
-	return ok && latest.ID == run.ID
-}
-
-func (b *TaskBoard) bindTUI(record, runID string, release func()) {
+func (b *TaskBoard) bindTUI(record string, release func()) {
 	b.runMu.Lock()
 	prev := b.tuiGrants[record]
-	b.tuiGrants[record] = tuiBinding{runID: runID, release: release}
+	b.tuiGrants[record] = tuiBinding{release: release}
 	b.runMu.Unlock()
 	if prev.release != nil {
 		prev.release()
@@ -545,205 +447,14 @@ func (b *TaskBoard) OnTUIStopped(recordID string) {
 	}
 }
 
-func (b *TaskBoard) tuiBound(runID string) bool {
-	b.runMu.Lock()
-	defer b.runMu.Unlock()
-	for _, bind := range b.tuiGrants {
-		if bind.runID == runID {
-			return true
-		}
-	}
-	return false
-}
-
-// taskTUIBound says a live session is bound to any run of the task.
-func (b *TaskBoard) taskTUIBound(taskID string) (bool, error) {
-	runs, err := b.deps.Tasks.RunsOfTask(taskID)
-	if err != nil {
-		return false, err
-	}
-	for _, r := range runs {
-		if b.tuiBound(r.ID) {
-			return true, nil
-		}
-	}
-	return false, nil
-}
-
-func (b *TaskBoard) applyTUIFinish(runID string, f agentmcp.Finish) {
-	if b.ctx.Err() != nil {
-		return
-	}
-	run, err := b.deps.Tasks.GetRun(runID)
-	if err != nil {
-		slog.Warn("ade: taken-over finish", "scope", "ade", "run", runID, "err", err)
-		return
-	}
-	if run.Purpose == model.AdeRunPurposeRebase {
-		b.applyRebaseFinish(run, f) // verifies in git before it takes the task mutex
-		return
-	}
-	mu := b.taskMu(run.TaskID)
-	mu.Lock()
-	defer mu.Unlock()
-	if run, err = b.deps.Tasks.GetRun(runID); err != nil || (run.State != model.AdeRunStuck && run.State != model.AdeRunFailed) {
-		return
-	}
-	tc, err := b.loadTaskCtx(run.TaskID)
-	if err != nil || !b.isLatestInPass(tc, run) {
-		return
-	}
-	switch f.Status {
-	case "needs_input":
-		stuck := model.AdeRunStuck
-		summary := cmpNonEmpty(f.Reason, f.Summary)
-		updated, err := b.deps.Tasks.UpdateRun(runID, model.AdeRunPatch{State: &stuck, Note: &summary, Summary: &summary})
-		if err != nil {
-			slog.Warn("ade: taken-over finish", "scope", "ade", "run", runID, "err", err)
-			return
-		}
-		b.emitRuns(updated)
-	default:
-		b.recordOutcomeLocked(run, "", fromFinish(f, nil, stepResultsOf(tc, run.StepID)))
-	}
-}
-
-func (b *TaskBoard) LaunchStep(ctx context.Context, args adewire.LaunchStepArgs) (adewire.Launch, error) {
-	tr, err := b.tracker()
-	if err != nil {
-		return adewire.Launch{}, err
-	}
-	mu := b.taskMu(args.TaskID)
-	mu.Lock()
-	defer mu.Unlock()
-	tc, err := b.loadTaskCtx(args.TaskID)
-	if err != nil {
-		return adewire.Launch{}, err
-	}
-	if err := b.staleStep(tc, args.FromStepID); err != nil {
-		return adewire.Launch{}, err
-	}
-	plan, err := b.plan(tc)
-	if err != nil {
-		return adewire.Launch{}, err
-	}
-	entry := tc.entryIndex(plan)
-	cur := -1
-	if entry >= 0 {
-		cur = currentStep(plan, entry)
-	}
-	if cur < 0 || !plan[cur].Def.manual() || !plan[cur].Def.Session {
-		return adewire.Launch{}, invalid("the current step has no interactive session")
-	}
-	step := tc.wf.Steps[cur]
-	if step.ID == reviewStepID {
-		l, _, _, err := b.launchReviewAgent(ctx, tc, tr, args.Message, &step)
-		return l, err
-	}
-	if open, err := b.runningTUI(func(s model.AdeSession) bool { return s.TaskID == tc.task.ID && s.StepID == step.ID }); err != nil {
-		return adewire.Launch{}, err
-	} else if open != nil {
-		return adewire.Launch{}, invalid("a %s session is already running", step.Name)
-	}
-	if tr.hasPending(func(p pendingIntent) bool { return p.TaskID == tc.task.ID && p.StepID == step.ID && p.Purpose == "" }) {
-		return adewire.Launch{}, invalid("a %s launch is already starting", step.Name)
-	}
-
-	if err := b.snapshotWorkflow(&tc.task); err != nil {
-		return adewire.Launch{}, err
-	}
-	var lines []repoLine
-	var cwd string
-	var extra []string
-	if !step.OutsideRepo {
-		lines, cwd, extra, err = b.launchDirs(ctx, tc)
-	}
-	folder := ""
-	if step.OutsideRepo || (errors.Is(err, ErrTaskNoRepo) && tc.task.Kind == model.AdeTaskKindOrchestrator) { // outside the repos, or no repo: the task folder
-		lines, extra = nil, nil
-		if cwd, err = b.taskDir(tc.task.ID); err != nil {
-			return adewire.Launch{}, err
-		}
-		folder = cwd
-		err = nil
-	}
-	if err != nil {
-		return adewire.Launch{}, err
-	}
-	message := args.Message
-	if message != "" {
-		actual := map[string]string{}
-		for _, l := range lines {
-			actual[l.BranchID] = l.Worktree
-		}
-		message = b.fixPredicted(message, tc.branches, actual)
-	} else {
-		message = composeManualMessage(b.prompts(), step, taskTitle(tc.task, tc.branches), tc.task.JiraKey, tc.task.JiraURL, b.userNotes(tc.task.ID), lines, folder, b.handoverFor(tc, step.ID),
-			b.filesVarsFor(tc, step.ID, "", step.Agent, tc.task.Kind == model.AdeTaskKindOrchestrator))
-	}
-	pa := PrepareArgs{TaskID: tc.task.ID, StepID: step.ID, Cwd: cwd, Message: message, Settings: step.Settings, Provider: step.Agent}
-	if len(extra) > 0 {
-		pa.AddDirs = extra
-	}
-	sbPlan, err := b.manualSandboxPlan(step.Sandbox, tc, lines, cwd, folder)
-	if err != nil {
-		return adewire.Launch{}, err
-	}
-	return b.prepareWithGrant(ctx, tr, tc, pa, opManual, "", step.ID, sbPlan)
-}
-
-// launchDirs gathers a task-level session's repos: the first writable branch's worktree is the cwd
-// (else the first repo root); the rest join via --add-dir.
-func (b *TaskBoard) launchDirs(ctx context.Context, tc *taskCtx) (lines []repoLine, cwd string, extra []string, err error) {
-	var dirs []string
-	firstOwn := -1
-	for _, sb := range tc.branches {
-		nick := b.repoNick(tc, sb)
-		if sb.Kind == model.AdeBranchKindMine && sb.Name != "" {
-			path, err := b.launchGate(ctx, tc, sb)
-			if err != nil {
-				return nil, "", nil, err
-			}
-			lines = append(lines, repoLine{Nick: nick, Branch: sb.Name, Base: sb.Base, Worktree: path, BranchID: sb.ID})
-			if firstOwn < 0 {
-				firstOwn = len(dirs)
-			}
-			dirs = append(dirs, path)
-			continue
-		}
-		rec, err := b.deps.CodeRepos.Get(sb.CodeRepoID)
-		if err != nil {
-			return nil, "", nil, err
-		}
-		if rec == nil {
-			return nil, "", nil, invalid("code repo %s not found", sb.CodeRepoID)
-		}
-		lines = append(lines, repoLine{Nick: nick, ReadOnlyRoot: rec.Root, BranchID: sb.ID})
-		dirs = append(dirs, rec.Root)
-	}
-	if len(dirs) == 0 {
-		return nil, "", nil, ErrTaskNoRepo
-	}
-	if firstOwn < 0 {
-		firstOwn = 0
-	}
-	cwd = dirs[firstOwn]
-	for i, d := range dirs {
-		if i != firstOwn && filepath.Clean(d) != filepath.Clean(cwd) {
-			extra = append(extra, d)
-		}
-	}
-	return lines, cwd, extra, nil
-}
-
 func (b *TaskBoard) StartBranch(ctx context.Context, args adewire.StartBranchArgs) (adewire.Launch, error) {
-	return b.startBranch(ctx, args.BranchID, opStart, func(tc *taskCtx) string { return stepAgentOf(tc, b.currentStepID(tc)) }, func(tc *taskCtx, sb model.AdeTaskBranch, path string) string {
+	return b.startBranch(ctx, args.BranchID, opStart, func(*taskCtx) string { return "" }, func(tc *taskCtx, sb model.AdeTaskBranch, path string) string {
 		if args.Message != "" {
 			return b.fixPredicted(args.Message, []model.AdeTaskBranch{sb}, map[string]string{sb.ID: path})
 		}
 		return composeStartMessage(b.prompts(), taskTitle(tc.task, tc.branches), tc.task.JiraKey, tc.task.JiraURL,
-			repoLine{Nick: b.repoNick(tc, sb), Branch: sb.Name, Worktree: path}, b.firstOpenStep(tc), b.rebaseContext(tc), b.handoverFor(tc, b.currentStepID(tc)),
-			b.filesVarsFor(tc, b.currentStepID(tc), "", stepAgentOf(tc, b.currentStepID(tc)), tc.task.Kind == model.AdeTaskKindOrchestrator))
+			repoLine{Nick: b.repoNick(tc, sb), Branch: sb.Name, Worktree: path},
+			b.filesVarsFor(tc, "", "", tc.task.ParentID == ""))
 	})
 }
 
@@ -763,7 +474,6 @@ func (b *TaskBoard) startBranch(ctx context.Context, branchID, kind string, prov
 	if err != nil {
 		return adewire.Launch{}, err
 	}
-	b.reconcileTask(ctx, sb.TaskID)
 	mu := b.taskMu(sb.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -785,52 +495,59 @@ func (b *TaskBoard) startBranch(ctx context.Context, branchID, kind string, prov
 	if tr.hasPending(func(p pendingIntent) bool { return p.BranchID == sb.ID }) {
 		return adewire.Launch{}, invalid("a launch is already starting on %s", sb.Name)
 	}
-	if err := b.checkNoBackgroundRun(sb); err != nil {
+	if err := b.checkSingleOrchestrator(tr, tc, sb.TaskID); err != nil {
 		return adewire.Launch{}, err
 	}
-	if err := b.snapshotWorkflow(&tc.task); err != nil {
+	if err := b.checkNoClaim(sb); err != nil {
 		return adewire.Launch{}, err
 	}
 	path, err := b.launchGate(ctx, tc, sb)
 	if err != nil {
 		return adewire.Launch{}, err
 	}
-	if err := b.checkNoBackgroundRun(sb); err != nil {
+	if err := b.checkNoClaim(sb); err != nil {
 		return adewire.Launch{}, err
 	}
-	return b.prepareWithGrant(ctx, tr, tc, PrepareArgs{TaskID: tc.task.ID, BranchID: sb.ID, Cwd: path, Message: message(tc, sb, path), Provider: provider(tc)}, kind, "", "", nil)
+	launch, err := b.prepareWithGrant(ctx, tr, tc, PrepareArgs{TaskID: tc.task.ID, BranchID: sb.ID, Cwd: path, Message: message(tc, sb, path), Provider: provider(tc)}, kind, nil)
+	if err == nil {
+		b.resetRestarts(sb.TaskID)
+	}
+	return launch, err
 }
 
-// checkNoBackgroundRun refuses a session on a worktree a run or rebase is working in.
-func (b *TaskBoard) checkNoBackgroundRun(sb model.AdeTaskBranch) error {
-	has, err := b.deps.Tasks.HasRunningOn(sb.ID)
+// checkSingleOrchestrator refuses a second unnamed session: a task has one orchestrator, whichever
+// branch it runs in.
+func (b *TaskBoard) checkSingleOrchestrator(tr *Tracker, tc *taskCtx, taskID string) error {
+	open, err := b.runningTUI(func(s model.AdeSession) bool { return s.TaskID == taskID && orchestratorSession(s) })
 	if err != nil {
 		return err
 	}
-	if r, err := b.deps.Tasks.RunningRebaseOn(sb.ID); err != nil {
-		return err
-	} else if has || r != nil {
-		return invalid("a background run is working on %s", sb.Name)
+	where := ""
+	switch {
+	case open != nil:
+		where = open.BranchID
+	case tr.hasPending(func(p pendingIntent) bool {
+		if p.TaskID != taskID || p.Name != "" {
+			return false
+		}
+		where = p.BranchID
+		return true
+	}):
+	default:
+		return nil
 	}
+	if sb, _ := tc.branch(where); sb.Name != "" {
+		return invalid("the orchestrator is already running in %s; open it", sb.Name)
+	}
+	return invalid("the orchestrator is already running; open it")
+}
+
+// checkNoClaim refuses a session on a worktree a script run is working in.
+func (b *TaskBoard) checkNoClaim(sb model.AdeTaskBranch) error {
 	if name := b.claimOn(sb.ID); name != "" {
 		return invalid("script run %s is running in %s", name, sb.Name)
 	}
 	return nil
-}
-
-func (b *TaskBoard) firstOpenStep(tc *taskCtx) string {
-	plan, err := b.plan(tc)
-	if err != nil {
-		return ""
-	}
-	entry := tc.entryIndex(plan)
-	if entry < 0 {
-		return ""
-	}
-	if cur := currentStep(plan, entry); cur >= 0 && !plan[cur].Def.manual() {
-		return plan[cur].Def.Name
-	}
-	return ""
 }
 
 func (b *TaskBoard) Send(_ context.Context, args adewire.SendArgs) error {
@@ -845,9 +562,6 @@ func (b *TaskBoard) Send(_ context.Context, args adewire.SendArgs) error {
 	if rec == nil || rec.TaskID == "" {
 		return ErrSessionNotFound
 	}
-	if rec.Mode == model.AdeSessionModeHeadless {
-		return invalid("a background run takes no input; use Take over")
-	}
 	return tr.Send(args.SessionID, args.Message)
 }
 
@@ -858,4 +572,13 @@ func (b *TaskBoard) TUISession(sessionID string) (*model.AdeSession, error) {
 		return nil, err
 	}
 	return rec, nil
+}
+
+// roleOf is the grant role of a launch: a named (spawned) session is a step agent; any other task
+// session is the task's orchestrator.
+func roleOf(name string) string {
+	if name != "" {
+		return agentmcp.RoleStep
+	}
+	return agentmcp.RoleOrchestrator
 }

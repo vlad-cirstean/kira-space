@@ -35,8 +35,6 @@ export interface RelaunchOptions extends UiFixturesOptions {
   storage?: Readonly<Record<string, string>>;
 }
 
-export const AGENT_PANEL_ON = { 'kira.ade.review.agentPanel': 'true' } as const;
-
 export type Relaunch = RelaunchOf<KiraAppExtra, RelaunchOptions>;
 
 const installMocks = async (page: Page, options?: RelaunchOptions): Promise<KiraAppExtra> => {

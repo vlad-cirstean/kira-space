@@ -3,7 +3,6 @@ package ade
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -12,6 +11,7 @@ import (
 	"strconv"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"go.yaml.in/yaml/v3"
 
@@ -26,16 +26,12 @@ import (
 // state.yaml and task.yaml are Kira-written read-only mirrors of a task.
 
 const (
-	stateCoalesce = 150 * time.Millisecond
-	maxStateRuns  = 3
-	maxRunOutcome = 2 << 10
+	lastHandoverBytes = 500
+	stateCoalesce     = 150 * time.Millisecond
 )
 
 type stateStep struct {
-	ID       string `yaml:"id"`
-	Name     string `yaml:"name,omitempty"`
-	Position int    `yaml:"position,omitempty"`
-	Of       int    `yaml:"of,omitempty"`
+	Name string `yaml:"name,omitempty"`
 }
 
 type stateTaskInfo struct {
@@ -44,6 +40,7 @@ type stateTaskInfo struct {
 	Status   string    `yaml:"status"`
 	Step     stateStep `yaml:"step"`
 	Workflow string    `yaml:"workflow,omitempty"`
+	Steps    string    `yaml:"steps,omitempty"` // the step list as FormatSteps prints it
 }
 
 type stateSetup struct {
@@ -58,9 +55,6 @@ type stateRepo struct {
 	Worktree string                     `yaml:"worktree,omitempty"`
 	Setup    *stateSetup                `yaml:"setup,omitempty"`
 	Mismatch *agentmcp.WorktreeMismatch `yaml:"mismatch,omitempty"`
-	// NextWorktree is a fresh folder for git worktree add when the repo has none yet, or while the
-	// task holds a merge grant.
-	NextWorktree string `yaml:"nextWorktree,omitempty"`
 }
 
 type stateRegistered struct {
@@ -77,14 +71,6 @@ type stateOp struct {
 	StartedAt string `yaml:"startedAt"`
 }
 
-type stateRun struct {
-	RunID   string `yaml:"runId"`
-	Kind    string `yaml:"kind"`
-	Step    string `yaml:"step,omitempty"`
-	Status  string `yaml:"status"`
-	Outcome string `yaml:"outcome,omitempty"`
-}
-
 type stateParent struct {
 	ID    string `yaml:"id"`
 	Title string `yaml:"title"`
@@ -96,7 +82,7 @@ type stateChild struct {
 	Title        string `yaml:"title"`
 	Status       string `yaml:"status"`
 	Step         string `yaml:"step,omitempty"`
-	Finished     bool   `yaml:"finished"`
+	Done         bool   `yaml:"done"`
 	Archived     bool   `yaml:"archived"`
 	LastHandover string `yaml:"lastHandover,omitempty"`
 	Preview      string `yaml:"preview,omitempty"`
@@ -129,7 +115,6 @@ type stateDoc struct {
 	Repos      []stateRepo       `yaml:"repos"`
 	Registered []stateRegistered `yaml:"registered"`
 	Operations []stateOp         `yaml:"operations"`
-	Runs       []stateRun        `yaml:"runs"`
 	Chain      *stateChain       `yaml:"chain,omitempty"`
 	Pending    []statePending    `yaml:"pending"`
 }
@@ -384,8 +369,8 @@ func (b *TaskBoard) writeArchivedState(taskID string) {
 	b.files.mu.Lock()
 	delete(b.files.fileErrs, taskID)
 	b.files.mu.Unlock()
-	doc := stateDoc{Rev: rev + 1, Task: stateTaskInfo{ID: t.ID, Kind: t.Kind, Status: "archived", Step: stateStep{ID: t.EntryStepID}}, FileErrors: []stateFileError{},
-		Repos: []stateRepo{}, Registered: []stateRegistered{}, Operations: []stateOp{}, Runs: []stateRun{},
+	doc := stateDoc{Rev: rev + 1, Task: stateTaskInfo{ID: t.ID, Kind: t.Kind, Status: "archived", Step: stateStep{}}, FileErrors: []stateFileError{},
+		Repos: []stateRepo{}, Registered: []stateRegistered{}, Operations: []stateOp{},
 		Pending: []statePending{}}
 	full, err := yaml.Marshal(doc)
 	if err != nil {
@@ -480,20 +465,21 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 	if err != nil {
 		return stateDoc{}, err
 	}
-	statuses, err := b.deps.Statuses.List()
+	statusOf, err := b.statusTexts([]string{taskID})
 	if err != nil {
 		return stateDoc{}, err
 	}
-	statusName := make(map[string]string, len(statuses))
-	for _, st := range statuses {
-		statusName[st.ID] = st.Name
-	}
 	doc := stateDoc{
-		Task:  stateTaskInfo{ID: tc.task.ID, Kind: tc.task.Kind, Status: cmpNonEmpty(statusName[tc.task.StatusID], tc.task.StatusID), Workflow: info.Workflow},
+		Task:  stateTaskInfo{ID: tc.task.ID, Kind: tc.task.Kind, Status: statusOf[taskID]},
 		Repos: make([]stateRepo, 0, len(info.Repos)), Registered: make([]stateRegistered, 0, len(info.Registered)),
-		Operations: []stateOp{}, Runs: []stateRun{},
+		Operations: []stateOp{},
 	}
-	doc.Task.Step = b.stateStepOf(tc)
+	if v, err := b.timelineOf(taskID); err == nil {
+		doc.Task.Step, doc.Task.Workflow = stateStep{Name: v.current}, v.picked
+		if len(v.steps) > 0 {
+			doc.Task.Steps = FormatSteps(v.steps)
+		}
+	}
 	for i, r := range info.Repos {
 		sr := stateRepo{Repo: r.Repo, Worktree: r.Worktree, Mismatch: r.Mismatch}
 		if r.Branch != nil {
@@ -503,12 +489,6 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 			sr.Base = tc.branches[i].Base
 		}
 		sr.Setup = setupOfInfo(r.Setup)
-		_, merging := b.mergeGrantOf(tc.task.ID)
-		if (r.Worktree == "" || merging) && i < len(tc.branches) { // a merge adds a worktree of the target
-			if rec, err := b.deps.CodeRepos.Get(tc.branches[i].CodeRepoID); err == nil && rec != nil {
-				sr.NextWorktree = b.NextWorktreePath(rec.Name)
-			}
-		}
 		doc.Repos = append(doc.Repos, sr)
 	}
 	for _, r := range info.Registered {
@@ -518,35 +498,11 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 	for _, o := range ops {
 		doc.Operations = append(doc.Operations, stateOp{OpID: o.OpID, Kind: o.Kind, Subject: o.Subject, Status: "waiting", StartedAt: o.StartedAt})
 	}
-	if runs, err := b.recentRuns(taskID, maxStateRuns); err == nil {
-		for _, r := range runs {
-			doc.Runs = append(doc.Runs, stateRun{RunID: r.RunID, Kind: r.Kind, Step: r.Step, Status: runStatus(r.State), Outcome: outcomeText(r.Outcome)})
-		}
-	}
 	if doc.Chain, err = b.stateChain(tc); err != nil {
 		return stateDoc{}, err
 	}
 	doc.Pending = b.statePending(taskID)
 	return doc, nil
-}
-
-func (b *TaskBoard) stateStepOf(tc *taskCtx) stateStep {
-	if tc.wf == nil {
-		return stateStep{ID: cmpNonEmpty(tc.task.EntryStepID, "")}
-	}
-	plan, err := b.plan(tc)
-	if err != nil {
-		return stateStep{}
-	}
-	entry := tc.entryIndex(plan)
-	if entry < 0 {
-		return stateStep{}
-	}
-	cur := currentStep(plan, entry)
-	if cur < 0 {
-		return stateStep{ID: entryDone, Of: len(plan)}
-	}
-	return stateStep{ID: plan[cur].Def.ID, Name: plan[cur].Def.Name, Position: cur + 1, Of: len(plan)}
 }
 
 func setupOfInfo(s agentmcp.SetupInfo) *stateSetup {
@@ -559,29 +515,6 @@ func setupOfInfo(s agentmcp.SetupInfo) *stateSetup {
 		return &stateSetup{Status: agentmcp.StatusFailed, Note: s.Note}
 	}
 	return nil
-}
-
-func runStatus(state string) string {
-	switch state {
-	case model.AdeRunDone, model.AdeRunBack:
-		return agentmcp.StatusDone
-	case model.AdeRunFailed:
-		return agentmcp.StatusFailed
-	case model.AdeRunReview:
-		return agentmcp.StatusPending
-	}
-	return agentmcp.StatusWaiting
-}
-
-func outcomeText(o any) string {
-	if o == nil {
-		return ""
-	}
-	raw, err := json.Marshal(o)
-	if err != nil {
-		return ""
-	}
-	return capBytes(string(raw), maxRunOutcome)
 }
 
 func (b *TaskBoard) stateChain(tc *taskCtx) (*stateChain, error) {
@@ -609,34 +542,22 @@ func (b *TaskBoard) stateChain(tc *taskCtx) (*stateChain, error) {
 }
 
 func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error) {
-	statuses, err := b.deps.Statuses.List()
-	if err != nil {
-		return nil, err
-	}
-	statusName := make(map[string]string, len(statuses))
-	for _, s := range statuses {
-		statusName[s.ID] = s.Name
-	}
-	facts, err := b.loadSpaceFacts()
-	if err != nil {
-		return nil, err
-	}
 	taskIDs := make([]string, len(children))
 	for i, t := range children {
 		taskIDs[i] = t.ID
+	}
+	statusOf, err := b.statusTexts(taskIDs)
+	if err != nil {
+		return nil, err
 	}
 	lastByTask, err := b.deps.Tasks.LatestHandovers(taskIDs)
 	if err != nil {
 		return nil, err
 	}
-	runsByTask, err := b.deps.Tasks.LatestRunsOf(taskIDs)
-	if err != nil {
-		return nil, err
-	}
 	out := make([]stateChild, 0, len(children))
 	for _, t := range children {
-		c := stateChild{ID: t.ID, Title: cmpNonEmpty(cmpNonEmpty(t.Title, t.JiraKey), "New task"), Status: cmpNonEmpty(statusName[t.StatusID], t.StatusID), Archived: t.ArchivedAt != nil}
-		c.Step, c.Finished = b.childStep(t, facts, runsByTask[t.ID])
+		c := stateChild{ID: t.ID, Title: cmpNonEmpty(cmpNonEmpty(t.Title, t.JiraKey), "New task"), Status: statusOf[t.ID], Archived: t.ArchivedAt != nil}
+		c.Step, c.Done = b.currentStepIDOf(t.ID), t.DoneAt != nil
 		if last, ok := lastByTask[t.ID]; ok {
 			if last.RelPath != "" {
 				c.LastHandover = "../" + pathSegment(t.ID) + "/" + last.RelPath
@@ -646,28 +567,6 @@ func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error
 		out = append(out, c)
 	}
 	return out, nil
-}
-
-func (b *TaskBoard) childStep(t model.AdeTask, facts spaceFacts, runs []model.AdeRun) (step string, finished bool) {
-	if t.ArchivedAt != nil {
-		if finished = t.EntryStepID == entryDone; !finished {
-			step = t.EntryStepID
-			if wf, ok := b.taskWorkflow(t); ok {
-				step = cmpNonEmpty(stepName(&taskCtx{wf: &wf}, t.EntryStepID), t.EntryStepID)
-			}
-		}
-		return step, finished
-	}
-	tc, err := b.buildTaskCtx(t, facts)
-	if err != nil {
-		return "", false
-	}
-	tc.runs = &runs
-	cur := b.currentStepID(tc)
-	if finished = cur == entryDone; !finished {
-		step = cmpNonEmpty(stepName(tc, cur), cur)
-	}
-	return step, finished
 }
 
 func (b *TaskBoard) statePending(taskID string) []statePending {
@@ -724,8 +623,8 @@ func (df *detailsFiles) taskYAML(tc *taskCtx) []byte {
 		ID: tc.task.ID, Title: taskTitle(tc.task, tc.branches), Kind: tc.task.Kind, Parent: tc.task.ParentID,
 		Repos: []repo{}, Created: kiratime.MsToISO(tc.task.CreatedAt),
 	}
-	if tc.wf != nil {
-		doc.Workflow = tc.wf.Name
+	if v, err := df.b.timelineOf(tc.task.ID); err == nil {
+		doc.Workflow = v.picked
 	}
 	for _, br := range tc.branches {
 		doc.Repos = append(doc.Repos, repo{Repo: tc.nick[br.CodeRepoID], Base: br.Base, Branch: br.Name})
@@ -735,4 +634,16 @@ func (df *detailsFiles) taskYAML(tc *taskCtx) []byte {
 		panic(fmt.Sprintf("ade: task.yaml: %v", err)) // plain strings only: a failure is a programming error
 	}
 	return append([]byte(taskfiles.Header(taskfiles.KindTask)), raw...)
+}
+
+// capBytes cuts s to n bytes on a rune boundary.
+func capBytes(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	cut := s[:n]
+	for !utf8.ValidString(cut) {
+		cut = cut[:len(cut)-1]
+	}
+	return cut
 }

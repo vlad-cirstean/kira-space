@@ -14,6 +14,15 @@ import (
 
 // Contract ade-required-services: tests/ui/ade-v2-required-services.spec.ts reads these.
 
+func (f *autoFixture) start(t *testing.T, args scriptruns.RunArgs) scriptruns.Started {
+	t.Helper()
+	started, err := f.app.W.ScriptRuns.Start(scriptruns.StartArgs{RunArgs: args, Hash: f.preview(t, args).Hash})
+	if err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	return started
+}
+
 func requiredServices(t *testing.T, f *autoFixture, taskID string) adewire.RequiredServices {
 	t.Helper()
 	got, err := f.app.W.AdeTask.RequiredServices(ctx, adewire.TaskArgs{TaskID: taskID})
@@ -63,7 +72,7 @@ func startInTerminal(t *testing.T, f *autoFixture, rec scripts.CustomScript, arg
 }
 
 func TestRequiredServices(t *testing.T) {
-	f := newAutoFixture(t, "", false)
+	f := newAutoFixture(t)
 	db := f.script(t, scripts.CustomScriptFields{
 		Name: "Dev DB", Command: `echo "db up"; read x`,
 		Params: []scripts.Param{{Name: "port", Type: scripts.ParamText}},
@@ -107,7 +116,7 @@ func TestRequiredServices(t *testing.T) {
 	f.app.Contract(t, "ade-required-services", "AdeTaskService.RequiredServices#running", running)
 
 	// Another task with a branch not created yet: the DB is shared, the server has no worktree.
-	other := createTask(t, f.app, "Other work", "flow", f.api)
+	other := createTask(t, f.app, "Other work", f.api)
 	var draft adewire.Branch
 	for _, br := range board(t, f.app).Branches {
 		if br.TaskID == other.ID && br.CodeRepoID == f.api {

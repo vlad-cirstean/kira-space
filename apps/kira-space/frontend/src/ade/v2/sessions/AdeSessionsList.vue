@@ -37,7 +37,7 @@ function matches(v: SessionView): boolean {
   const q = query.value;
   if (!q) return true;
   const s = v.session;
-  return [v.tabName, v.branch, v.repo, v.step, v.shortId, s.agentSessionId].some((f) =>
+  return [v.tabName, v.branch, v.repo, v.shortId, s.agentSessionId].some((f) =>
     matchesQuery(f ?? '', q),
   );
 }
@@ -96,7 +96,7 @@ function onKeydown(ev: KeyboardEvent): void {
         v-if="shownRunning.length"
         :heading="
           grouped
-            ? t('space.ade.allSessions.running.label', { count: shownRunning.length })
+            ? t('space.ade.sessionList.runningCount.label', { count: shownRunning.length })
             : undefined
         "
       >
@@ -114,7 +114,7 @@ function onKeydown(ev: KeyboardEvent): void {
         v-if="shownStopped.length"
         :heading="
           grouped
-            ? t('space.ade.allSessions.stopped.label', { count: shownStopped.length })
+            ? t('space.ade.sessionList.stoppedCount.label', { count: shownStopped.length })
             : undefined
         "
       >

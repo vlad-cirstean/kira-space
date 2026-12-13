@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -14,7 +15,6 @@ import (
 type scriptUse struct{ kind, file string }
 
 var (
-	workflowUse = scriptUse{scripts.KindSmart, "workflow file"}
 	repoFileUse = scriptUse{scripts.KindScript, "repo file"}
 )
 
@@ -35,7 +35,7 @@ func (r refReason) Error() string { return string(r) }
 func refFail(format string, a ...any) error { return refReason(fmt.Sprintf(format, a...)) }
 
 // resolveScriptRef finds the one script of use.kind named name and resolves its params, env and
-// folder as a workflow step does.
+// folder for a repo file's reference.
 func (b *TaskBoard) resolveScriptRef(all []scripts.CustomScript, use scriptUse, name string, given map[string][]string, vars map[string]string, adeDir string) (*resolvedScript, error) {
 	if b.deps.CustomScripts == nil {
 		return nil, refFail("scripts are not available")
@@ -144,4 +144,43 @@ func (b *TaskBoard) listScripts() ([]scripts.CustomScript, error) {
 		return nil, nil
 	}
 	return b.deps.CustomScripts.List()
+}
+
+// secretParams is the given param values with saved secrets filled from the sealed value; the repo
+// file that gave them (named by file) never carries a secret.
+func (b *TaskBoard) secretParams(script scripts.CustomScript, given map[string][]string, file string) (map[string][]string, error) {
+	out := make(map[string][]string, len(given))
+	maps.Copy(out, given)
+	for _, p := range script.Params {
+		if p.Secret && len(given[p.Name]) == 0 {
+			delete(out, p.Name)
+		}
+	}
+	var want []string
+	for _, p := range script.Params {
+		if !p.Secret {
+			continue
+		}
+		if len(given[p.Name]) > 0 {
+			return nil, fmt.Errorf("%s is a secret param: save its value in the script, not in the %s", p.Name, file)
+		}
+		if slices.Contains(script.SavedSecrets, p.Name) {
+			want = append(want, p.Name)
+		}
+	}
+	if len(want) == 0 {
+		return out, nil
+	}
+	vals, unreadable, err := b.deps.CustomScripts.SecretValues(script.ID)
+	if err != nil {
+		return nil, err
+	}
+	for _, n := range want {
+		if v, ok := vals[n]; ok {
+			out[n] = []string{v}
+		} else if e, bad := unreadable[n]; bad {
+			return nil, fmt.Errorf("the saved value of %s cannot be read, set it again in the script: %w", n, e)
+		}
+	}
+	return out, nil
 }

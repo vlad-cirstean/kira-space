@@ -1,34 +1,50 @@
 package adeflow
 
 import (
-	"database/sql"
-	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
-	"time"
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-const StepsFolder = "steps"
-
-// StepLibrary lists, resolves and writes library steps over a configfs.Folder; a workflow
-// references one by id.
+// StepLibrary resolves step references of old YAML workflows from <home>/config/steps while they
+// are converted to playbooks. It is read only.
 type StepLibrary struct {
 	Dir string
-	// DB holds each file's last valid version (config_last_valid); nil keeps it in memory.
-	DB  *sql.DB
-	Now func() time.Time
+}
 
-	wmu  sync.Mutex // serializes the writer methods
-	once sync.Once
-	f    *configfs.Folder[adewire.WorkflowStep]
+func (l *StepLibrary) lookup() StepLookup {
+	if l == nil {
+		return nil
+	}
+	return l.Lookup
+}
+
+// Lookup is the StepLookup over current file text: a broken file is an error, so a workflow
+// referencing it fails as a whole.
+func (l *StepLibrary) Lookup(id string) (*yaml.Node, string) {
+	if !fileNamePattern.MatchString(id + ".yaml") {
+		return nil, "does not exist"
+	}
+	src, _, err := fileservice.Host().Read(filepath.Join(l.Dir, id+".yaml"), configfs.MaxFileBytes)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, "does not exist"
+		}
+		return nil, "cannot be read"
+	}
+	step, node, werr := ParseStep(src)
+	switch {
+	case werr != nil:
+		return nil, "is invalid: " + werr.Message
+	case step.ID != id:
+		return nil, "is invalid: id must equal the file name without .yaml"
+	}
+	return node, ""
 }
 
 type memProjection struct {
@@ -58,276 +74,4 @@ func (p *memProjection) Forget(file string) error {
 	defer p.mu.Unlock()
 	delete(p.m, file)
 	return nil
-}
-
-func (l *StepLibrary) folder() *configfs.Folder[adewire.WorkflowStep] {
-	l.once.Do(func() {
-		var proj configfs.Projection = &memProjection{m: map[string]string{}}
-		if l.DB != nil {
-			proj = configfs.TableProjection{DB: l.DB, Folder: StepsFolder}
-		}
-		l.f = &configfs.Folder[adewire.WorkflowStep]{
-			Dir:        l.Dir,
-			Ext:        ".yaml",
-			Name:       fileNamePattern,
-			Decode:     decodeLibraryStep,
-			Projection: proj,
-			Now:        l.Now,
-		}
-	})
-	return l.f
-}
-
-func decodeLibraryStep(file string, src []byte) (adewire.WorkflowStep, *configfs.Problem) {
-	step, _, werr := ParseStep(src)
-	if werr == nil && step.ID != strings.TrimSuffix(file, ".yaml") {
-		werr = &adewire.WorkflowError{Message: "the ID can’t be edited; change the name instead"}
-	}
-	if werr != nil {
-		return adewire.WorkflowStep{}, &configfs.Problem{Line: werr.Line, Message: werr.Message}
-	}
-	return step, nil
-}
-
-func (l *StepLibrary) path(file string) (string, error) {
-	if !fileNamePattern.MatchString(file) {
-		return "", invalidf("file name %q must be lowercase letters, digits, - or _ and end in .yaml", file)
-	}
-	return filepath.Join(l.Dir, file), nil
-}
-
-func stepEntry(e configfs.Entry[adewire.WorkflowStep]) adewire.StepEntry {
-	out := adewire.StepEntry{FileName: e.File, Path: e.Path, Hash: e.Hash, Step: e.Value, UsedBy: []string{}}
-	if e.Problem != nil {
-		out.Error = &adewire.WorkflowError{Line: e.Problem.Line, Message: e.Problem.Message}
-	}
-	return out
-}
-
-func (l *StepLibrary) Watch(onChange func()) (stop func(), err error) {
-	return l.folder().Watch(onChange)
-}
-
-func (l *StepLibrary) WriteDocs() error { return l.folder().WriteDocs(StepDocModel()) }
-
-// List reads every library file, sorted by name; usedBy reports workflow ids referencing a step id.
-func (l *StepLibrary) List(usedBy func(id string) []string) []adewire.StepEntry {
-	entries := l.folder().List()
-	out := make([]adewire.StepEntry, 0, len(entries))
-	for _, e := range entries {
-		entry := stepEntry(e)
-		if usedBy != nil {
-			if ids := usedBy(strings.TrimSuffix(e.File, ".yaml")); ids != nil {
-				entry.UsedBy = ids
-			}
-		}
-		out = append(out, entry)
-	}
-	return out
-}
-
-// Get returns the library step with id: the file's current version when valid, else the last valid
-// one.
-func (l *StepLibrary) Get(id string) (adewire.WorkflowStep, bool) {
-	if l == nil || id == "" {
-		return adewire.WorkflowStep{}, false
-	}
-	if e, ok := l.folder().Get(id + ".yaml"); ok && e.Value != nil && e.Value.ID == id {
-		return *e.Value, true
-	}
-	return adewire.WorkflowStep{}, false
-}
-
-func (l *StepLibrary) lookup() StepLookup {
-	if l == nil {
-		return nil
-	}
-	return l.Lookup
-}
-
-// Lookup is the StepLookup over current file text: a broken file is an error, so a workflow
-// referencing it falls back as a whole.
-func (l *StepLibrary) Lookup(id string) (*yaml.Node, string) {
-	p, err := l.path(id + ".yaml")
-	if err != nil {
-		return nil, "does not exist"
-	}
-	src, _, err := fileservice.Host().Read(p, configfs.MaxFileBytes)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil, "does not exist"
-		}
-		return nil, "cannot be read"
-	}
-	step, node, werr := ParseStep(src)
-	switch {
-	case werr != nil:
-		return nil, "is invalid: " + werr.Message
-	case step.ID != id:
-		return nil, "is invalid: id must equal the file name without .yaml"
-	}
-	return node, ""
-}
-
-func (l *StepLibrary) ReadYaml(file string) (adewire.StepYaml, error) {
-	p, src, err := readYamlFile(l.path, file, "step")
-	if err != nil {
-		return adewire.StepYaml{}, err
-	}
-	return adewire.StepYaml{FileName: file, Path: p, Yaml: string(src), Hash: configfs.TextHash(src)}, nil
-}
-
-func ValidateStepYaml(src string) adewire.StepValidation {
-	step, _, werr := ParseStep([]byte(src))
-	if werr != nil {
-		return adewire.StepValidation{Error: werr}
-	}
-	return adewire.StepValidation{Step: &step}
-}
-
-func (l *StepLibrary) SaveYaml(file, baseHash, src string) (adewire.StepEntry, error) {
-	e, err := saveYamlFile(l.path, &l.wmu, l.folder, "step", file, baseHash, src)
-	if err != nil {
-		return adewire.StepEntry{}, err
-	}
-	return stepEntry(e), nil
-}
-
-// Save rewrites the file from the structured step, keeping comments and key order; st.ID must equal
-// the file stem.
-func (l *StepLibrary) Save(file, baseHash string, st adewire.WorkflowStep) (adewire.StepEntry, error) {
-	p, err := l.path(file)
-	if err != nil {
-		return adewire.StepEntry{}, err
-	}
-	if st.ID != strings.TrimSuffix(file, ".yaml") {
-		return adewire.StepEntry{}, invalidf("id must equal the file name without .yaml")
-	}
-	l.wmu.Lock()
-	defer l.wmu.Unlock()
-	if err := rewriteDoc(p, file, baseHash, func(doc *yaml.Node) ([]byte, error) { return encodeStep(doc, st) }); err != nil {
-		return adewire.StepEntry{}, err
-	}
-	return l.entry(file)
-}
-
-// New creates a library step named name (file name the slug, -2, -3 if taken); from set copies that
-// step.
-func (l *StepLibrary) New(name string, kind adewire.StepKind, from *adewire.WorkflowStep) (adewire.StepEntry, error) {
-	name = strings.TrimSpace(name)
-	if name == "" || len(name) > 80 || strings.ContainsAny(name, "\r\n") {
-		return adewire.StepEntry{}, invalidf("name must be 1 to 80 characters on one line")
-	}
-	st, err := newStepBody(name, kind, from)
-	if err != nil {
-		return adewire.StepEntry{}, err
-	}
-	l.wmu.Lock()
-	defer l.wmu.Unlock()
-	id := freeStem(slug(name, "step"), stepTakenIn(l.Dir))
-	st.ID, st.Name = id, name
-	out, err := encodeStep(&yaml.Node{}, st)
-	if err != nil {
-		return adewire.StepEntry{}, err
-	}
-	file := id + ".yaml"
-	if err := fileservice.Host().WriteFile(filepath.Join(l.Dir, file), out, 0o644); err != nil {
-		return adewire.StepEntry{}, err
-	}
-	return l.entry(file)
-}
-
-func newStepBody(name string, kind adewire.StepKind, from *adewire.WorkflowStep) (adewire.WorkflowStep, error) {
-	if from != nil {
-		return libraryForm(*from), nil
-	}
-	switch kind {
-	case adewire.KindManual:
-		return adewire.WorkflowStep{Kind: kind, Results: []adewire.StepResult{}}, nil
-	case adewire.KindAgent:
-		return withTimeout(adewire.WorkflowStep{Kind: kind, RunsOn: "each repo", Prompt: name, Results: adewire.DefaultResults()}, kind), nil
-	case adewire.KindScript:
-		return withTimeout(adewire.WorkflowStep{Kind: kind, RunsOn: "once", Command: "true", Results: adewire.DefaultResults()}, kind), nil
-	case adewire.KindReview:
-		return withTimeout(adewire.WorkflowStep{Kind: kind, RunsOn: "each repo", Results: adewire.DefaultResults(), Review: &adewire.ReviewStepConfig{SendTo: adewire.ReviewSendImplementer}}, kind), nil
-	}
-	return adewire.WorkflowStep{}, invalidf("kind must be %s", oneOf(kinds))
-}
-
-func withTimeout(st adewire.WorkflowStep, kind adewire.StepKind) adewire.WorkflowStep {
-	st.Timeout = "30m"
-	st.Before = beforeValues[0]
-	st.MaxReturns = adewire.DefaultLimit(kind == adewire.KindReview)
-	st.Sandbox = adewire.DefaultSandbox()
-	st.DbMcp = kind == adewire.KindAgent || kind == adewire.KindReview
-	return st
-}
-
-// libraryForm is st as a library file holds it: no skip, review implementer or workflow reference;
-// named result routes become default.
-func libraryForm(st adewire.WorkflowStep) adewire.WorkflowStep {
-	st.Skip, st.Use, st.PromptExtra = false, "", ""
-	if st.Review != nil {
-		rv := *st.Review
-		rv.Implementer = ""
-		st.Review = &rv
-	}
-	in := st.Results
-	st.Results = make([]adewire.StepResult, len(in))
-	for i, r := range in {
-		r.Loop = false
-		switch r.Next {
-		case adewire.RouteNext, adewire.RouteEnd, adewire.RouteStop, "":
-		default:
-			r.Next = adewire.DefaultRoute(r.OK)
-		}
-		st.Results[i] = r
-	}
-	return st
-}
-
-// Delete removes one library file; the caller checks no workflow uses it.
-func (l *StepLibrary) Delete(file string) error {
-	p, err := l.path(file)
-	if err != nil {
-		return err
-	}
-	l.wmu.Lock()
-	defer l.wmu.Unlock()
-	if err := fileservice.Host().Remove(p); err != nil {
-		if os.IsNotExist(err) {
-			return invalidf("step %s does not exist", file)
-		}
-		return fmt.Errorf("adeflow: delete %s: %w", file, err)
-	}
-	return nil
-}
-
-func (l *StepLibrary) entry(file string) (adewire.StepEntry, error) {
-	e, ok := l.folder().Get(file)
-	if !ok {
-		return adewire.StepEntry{}, fmt.Errorf("adeflow: %s vanished after write", file)
-	}
-	return stepEntry(e), nil
-}
-
-// encodeStep applies st onto doc, encodes and re-parses the bytes; a result that does not parse is
-// refused.
-func encodeStep(doc *yaml.Node, st adewire.WorkflowStep) ([]byte, error) {
-	if doc.Kind == 0 || len(doc.Content) == 0 || doc.Content[0].Kind != yaml.MappingNode {
-		*doc = yaml.Node{Kind: yaml.DocumentNode, Content: []*yaml.Node{{Kind: yaml.MappingNode, Tag: "!!map"}}}
-	}
-	st = libraryForm(st)
-	applyStep(doc.Content[0], st)
-	out, err := configfs.EncodeYAML(doc)
-	if err != nil {
-		return nil, err
-	}
-	if _, _, werr := ParseStep(out); werr != nil {
-		if werr.Line > 0 {
-			return nil, invalidf("%s (line %d)", werr.Message, werr.Line)
-		}
-		return nil, invalidf("%s", werr.Message)
-	}
-	return out, nil
 }

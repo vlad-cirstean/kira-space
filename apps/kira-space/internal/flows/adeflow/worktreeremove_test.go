@@ -4,18 +4,15 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
-	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
 
@@ -25,16 +22,12 @@ const removeScenario = "ade-worktree-remove"
 
 var rowMask = flowharness.Mask("id", "taskId", "codeRepoId", "worktree", "addedAt", "tip", "base", "setup", "createdAt", "dirtyToken")
 
-// agentCreate creates name for the task as the agent does, via git worktree add through exec, and
+// agentCreate creates name for the task as the agent does, via state worktree.add, and
 // returns its row.
 func (f *brFixture) agentCreate(t *testing.T, repo, name string) adewire.Branch {
 	t.Helper()
-	f.gitSessions++
-	sess := grantGit(t, f.app, "agent-git-"+strconv.Itoa(f.gitSessions), f.task.ID, filepath.Join(f.app.Work, repo))
-	wt := filepath.Join(ade.WorktreesBase(f.app.Home), repo, ids.New(ids.Worktree))
-	res := await(t, callTool(sess, "exec", map[string]any{"command": "git worktree add " + wt + " -b " + name, "intent": "flow test", "effect": "write"}))
-	if res.IsError {
-		t.Fatalf("git worktree add %s = %s", name, resultText(res))
+	if _, err := f.app.W.AdeBoard.AddWorktree(ctx, agentmcp.SpaceCall{TaskID: f.task.ID}, agentmcp.AddWorktreeArgs{Repo: repo, Branch: name, Base: "main"}); err != nil {
+		t.Fatalf("worktree.add %s: %v", name, err)
 	}
 	return f.branchNamed(t, name)
 }
@@ -59,7 +52,7 @@ func (f *brFixture) refusedRemove(t *testing.T, branch, want string) {
 
 func newRemoveFixture(t *testing.T, actions []fakeagent.Action, opts ...flowharness.Opt) *brFixture {
 	t.Helper()
-	return newBRFixture(t, actions, onceStepYML, true, opts...)
+	return newBRFixture(t, actions, true, opts...)
 }
 
 func TestAgentWorktreeRemove(t *testing.T) {
@@ -136,7 +129,7 @@ func TestAgentWorktreeRemove(t *testing.T) {
 		}
 		row := f.branchNamed(t, "feat/main-held")
 		if row.Worktree != "" && row.Worktree != f.repo.Dir {
-			t.Skipf("AddExistingBranch moved the branch to %s; the main-checkout refusal needs a row without a Kira worktree", row.Worktree)
+			t.Fatalf("AddExistingBranch moved the branch to %s; want a row without a Kira worktree", row.Worktree)
 		}
 		f.refusedRemove(t, "feat/main-held", "no Kira worktree")
 		if head := headRef(t, f.repo.Dir); head != "feat/main-held" {
@@ -171,11 +164,10 @@ func TestAgentWorktreeRemove(t *testing.T) {
 		claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
 		repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 		rec := importRepo(t, app, repo.Dir)
-		saveWorkflow(t, app, "flow", flowYAML("flow", "  - id: work\n    name: Work\n    kind: manual\n    session: true\n"))
-		f := &brFixture{app: app, repo: repo, api: rec.ID, task: createTask(t, app, "Fix login", "flow", rec.ID)}
+		f := &brFixture{app: app, repo: repo, api: rec.ID, task: createTask(t, app, "Fix login", rec.ID)}
 		row := f.agentCreate(t, "api", "feat/open")
 		app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
-		launch, err := app.W.AdeTask.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: f.task.ID})
+		launch, err := app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: row.ID})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -195,8 +187,11 @@ func TestAgentWorktreeRemove(t *testing.T) {
 		own.Tolerate = true
 		f := newRemoveFixture(t, []fakeagent.Action{{MCP: []fakeagent.MCPCall{own}, Name: "done"}})
 		row := f.agentCreate(t, "api", "feat/own")
-		f.startRun(t)
-		waitRun(t, f.app, f.task.ID, "one", "done")
+		launch, err := f.app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: row.ID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.app.OpenLaunch(t, launch)
 		if got := f.resultOf(t, "worktree.remove", 1); !strings.Contains(got, "your working directory") {
 			t.Fatalf("agent result = %s, want the working-directory refusal", got)
 		}

@@ -22,7 +22,7 @@ const archivedBranch = "feat/api-keep"
 
 func TestArchivedTaskKeepsData(t *testing.T) {
 	forge := fakehost.New()
-	f := newRunFixtureWith(t, []fakeagent.Action{{Name: "done", Sh: rvImplement}}, agentStep("one", ""),
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done", Sh: rvImplement}},
 		flowharness.WithGitHost(forge), flowharness.WithoutGh())
 	app := f.app
 	gitOut(t, f.repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
@@ -37,18 +37,12 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: f.taskID, Body: notes}); err != nil {
 		t.Fatalf("AddNote: %v", err)
 	}
-	f.start(t, archivedBranch)
-	run := waitRun(t, app, f.taskID, "one", "done")
-	// The run finishing precedes the task's own status advance; snapshot only once it settled.
-	testx.WaitUntil(t, waitFor, func() bool { return taskOf(t, board(t, app), f.taskID).StatusID == "done" })
+	first := f.start(t, archivedBranch)
+	waitSession(t, app, first.SessionID, "stopped")
 	br := branchOf(t, board(t, app), f.taskID, f.repoID)
 	before := taskOf(t, board(t, app), f.taskID)
 	if before.HostLink == nil || before.Jira == nil {
 		t.Fatalf("task before archive = %+v, want jira and host link", before)
-	}
-	runLog := logText(t, app, "run", run.ID)
-	if runLog == "" {
-		t.Fatal("run wrote no log")
 	}
 
 	// A review comment through the review window's git stream; opening the window pins the session.
@@ -99,7 +93,7 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 	}
 	wt := got.Task
 	if wt.Notes != notes || wt.Est != est || wt.Jira == nil || wt.Jira.Key != jira.Key || wt.Jira.URL != jira.URL || wt.HostLink == nil || *wt.HostLink != *before.HostLink ||
-		wt.StatusID != before.StatusID || wt.Title != before.Title {
+		wt.Status != before.Status || wt.Title != before.Title {
 		t.Fatalf("archived task = %+v, want the pre-archive notes, jira, link, estimate and status of %+v", wt, before)
 	}
 	if len(got.Branches) != 1 {
@@ -108,18 +102,10 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 	if ab := got.Branches[0]; ab.Name != archivedBranch || ab.Removed || ab.CodeRepoID != f.repoID {
 		t.Fatalf("archived branch = %+v, want the named, attached row of repo %s", ab, f.repoID)
 	}
-	if len(wt.Runs) != 1 || wt.Runs[0].ID != run.ID {
-		t.Fatalf("archived runs = %+v, want %s", wt.Runs, run.ID)
-	}
 	app.Contract(t, "ade-archived", "AdeTaskService.ArchivedTask", got, flowharness.Mask(
 		"id", "taskId", "branchId", "codeRepoId", "runId", "sessionId", "createdAt", "addedAt", "archivedAt", "startedAt", "finishedAt",
 		"exitCode", "since", "color"))
 	app.Contract(t, "ade-archived", "AdeTaskService.History", adewire.HistoryResult{History: hist}, flowharness.Mask("archivedAt"))
-
-	// Nothing is purged with time: the run log stays.
-	if again := logText(t, app, "run", run.ID); again != runLog {
-		t.Fatalf("run log after archive = %q, want %q", again, runLog)
-	}
 
 	restored, err := app.W.AdeTask.RestoreTask(ctx, args)
 	if err != nil || restored.ID != f.taskID || len(restored.BranchIDs) != 1 {
@@ -145,7 +131,7 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 	if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: args.TaskID}); err != nil {
 		t.Fatalf("second archive: %v", err)
 	}
-	other := createTask(t, app, "Other", "flow", f.repoID)
+	other := createTask(t, app, "Other", f.repoID)
 	row := branchOf(t, board(t, app), other.ID, f.repoID)
 	if _, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: archivedBranch, Existing: true}); err != nil {
 		t.Fatalf("SetTaskBranch: %v", err)
@@ -167,25 +153,22 @@ func TestArchivedTaskKeepsData(t *testing.T) {
 // Resume of an archived task's session: Restore brings the task back, Take over continues the
 // conversation in a recreated worktree; contract ade-archived: tests/ui/ade-v2-archived.spec.ts.
 func TestResumeArchivedSession(t *testing.T) {
-	f := newRunFixtureWith(t, []fakeagent.Action{{Name: "done"}}, agentStep("one", ""),
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}},
 		flowharness.WithTrackerGrace(time.Second))
 	app := f.app
-	f.start(t, archivedBranch)
-	run := waitRun(t, app, f.taskID, "one", "done")
-	if run.SessionID == "" {
-		t.Fatalf("run %+v has no session", run)
-	}
+	sess := f.start(t, archivedBranch)
+	waitSession(t, app, sess.SessionID, "stopped")
 	args := adewire.TaskArgs{TaskID: f.taskID}
 	if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: args.TaskID}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: run.SessionID}); err == nil {
+	if _, err := app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: sess.SessionID}); err == nil {
 		t.Fatal("TakeOver of an archived task's session succeeded")
 	}
 	if _, err := app.W.AdeTask.RestoreTask(ctx, args); err != nil {
 		t.Fatal(err)
 	}
-	takeArgs := adewire.TakeOverArgs{SessionID: run.SessionID, StopIfRunning: true}
+	takeArgs := adewire.TakeOverArgs{SessionID: sess.SessionID, StopIfRunning: true}
 	app.Contract(t, "ade-archived", "args:AdeTaskService.TakeOver", takeArgs)
 	var launch adewire.Launch
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -198,7 +181,7 @@ func TestResumeArchivedSession(t *testing.T) {
 	if br.Worktree == "" || launch.Cwd != br.Worktree || !strings.Contains(launch.Command, "--resume") {
 		t.Fatalf("resume launch = %+v, want a --resume in the restored worktree %q", launch, br.Worktree)
 	}
-	if got := sessionByID(t, app, run.SessionID); got.TaskID != f.taskID || got.Cwd != br.Worktree {
+	if got := sessionByID(t, app, sess.SessionID); got.TaskID != f.taskID || got.Cwd != br.Worktree {
 		t.Fatalf("session after restore = %+v, want task %s in %q", got, f.taskID, br.Worktree)
 	}
 }

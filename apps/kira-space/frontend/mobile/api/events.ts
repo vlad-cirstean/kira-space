@@ -1,6 +1,6 @@
 import { normalizeBoardEvent } from '@ade/boardEvent';
 import type { AdeSignalSource } from '@ade/readSignals';
-import type { BoardChangedEvent, LogEvent, RunsChangedEvent } from '@ade/wire';
+import type { BoardChangedEvent, LogEvent } from '@ade/wire';
 import { CHANNEL } from '@shared/protocol/events';
 import { useDocumentVisibility, useEventSource, useOnline } from '@vueuse/core';
 import { TIMING } from '@workbench/behaviour/timing';
@@ -14,7 +14,6 @@ const CHANNELS = [
   CHANNEL.adeTaskBoard,
   CHANNEL.adeTaskWorkflows,
   CHANNEL.adeTaskRepos,
-  CHANNEL.adeTaskRuns,
   CHANNEL.adeTaskLog,
   CHANNEL.adeTaskSessions,
   CHANNEL.agentSessions,
@@ -55,7 +54,6 @@ export const sseSignalSource: AdeSignalSource = {
     onChannel(CHANNEL.adeTaskBoard, (d) => cb(normalizeBoardEvent(d as BoardChangedEvent | null))),
   onWorkflows: (cb) => onChannel(CHANNEL.adeTaskWorkflows, () => cb()),
   onSessions: (cb) => onChannel(CHANNEL.adeTaskSessions, () => cb()),
-  onRuns: (cb) => onChannel(CHANNEL.adeTaskRuns, (d) => cb(d as RunsChangedEvent)),
   onLog: (cb) => onChannel(CHANNEL.adeTaskLog, (d) => cb(d as LogEvent)),
 };
 

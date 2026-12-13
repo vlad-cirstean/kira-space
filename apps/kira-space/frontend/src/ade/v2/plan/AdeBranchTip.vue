@@ -25,7 +25,6 @@ const hasDetails = computed(
     props.row.isReview ||
     props.row.base !== null ||
     props.row.attach !== null ||
-    props.row.prog !== null ||
     props.row.chips.merged.length + props.row.chips.deployed.length > 0,
 );
 const staleClass = (tone: string): string => (tone === 'stale' ? 'text-tone-amber' : '');
@@ -82,20 +81,6 @@ const staleClass = (tone: string): string => (tone === 'stale' ? 'text-tone-ambe
           <dd class="flex flex-col">
             <span>{{ row.attach.title }}</span>
             <span class="text-muted-foreground">{{ row.attach.tip }}</span>
-          </dd>
-        </template>
-        <template v-if="row.prog">
-          <dt>{{ t('space.common.step.label') }}</dt>
-          <dd class="flex flex-col">
-            <span
-              v-for="r in row.prog.tipRows"
-              :key="r.id"
-              :class="r.current ? 'font-medium text-fg' : undefined"
-              data-testid="ade-branch-tip-step"
-              >{{
-                t('common.dotPair.label', { first: r.label, second: r.value })
-              }}</span
-            >
           </dd>
         </template>
         <template v-if="row.chips.merged.length">

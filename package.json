@@ -89,6 +89,7 @@
     "test:go:containers": "sh scripts/go-test-split.sh containers",
     "test:claude": "cd apps/kira-space/tests/claude && CGO_ENABLED=1 go test -v -timeout 40m ./...",
     "test:claude:details": "cd apps/kira-space/tests/claude && CGO_ENABLED=1 KIRA_BENCH=run go test -v -timeout 40m -run 'TestDetailsBench$' ./...",
+    "test:claude:trial": "cd apps/kira-space/tests/claude && CGO_ENABLED=1 KIRA_TRIAL=run go test -v -timeout 30m -run '^TestAgentTrial$' ./...",
     "test:claude:exec": "cd apps/kira-space/tests/claude && CGO_ENABLED=1 KIRA_EXEC_BENCH=run go test -v -timeout 40m -run 'TestBenchExecText$' ./...",
     "test:claude:db": "cd apps/kira-space/tests/claude && CGO_ENABLED=1 go test -v -timeout 15m -run 'TestDbMcp|TestExec|TestStudioMcp|TestProofMcpThroughClaude|TestProofMarkdownThroughClaude|TestSmartScriptRun' ./...",
     "lint:claude": "sh scripts/install-golangci-lint.sh && cd apps/kira-space/tests/claude && \"$(go env GOPATH)/bin/golangci-lint\" run",
@@ -125,7 +126,6 @@
     "typescript": "6.0.3"
   },
   "dependencies": {
-    "@dagrejs/dagre": "3.1.4",
     "@leeoniya/ufuzzy": "1.0.19",
     "@lucide/vue": "1.86.0",
     "@tailwindcss/vite": "4.3.5",
@@ -139,7 +139,6 @@
     "@tiptap/vue-3": "3.35.1",
     "@vitejs/plugin-vue": "6.1.1",
     "@vscode/codicons": "0.0.46-24",
-    "@vue-flow/core": "1.48.2",
     "@vueuse/core": "15.1.0",
     "@wailsio/runtime": "3.1.0",
     "@xterm/addon-fit": "0.11.0",

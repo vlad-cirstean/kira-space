@@ -35,7 +35,7 @@ const ROUTES: readonly Route[] = [
       'space-git-graph',
       'studio-sql-console',
       'studio-api',
-      'phone-needs',
+      'phone-approvals',
       'phone-plan',
       'phone-task',
       'phone-terminal',

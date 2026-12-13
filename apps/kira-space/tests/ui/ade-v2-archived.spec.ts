@@ -129,7 +129,7 @@ test('an archived task opens on Details, read-only', async ({ relaunch }) => {
   );
 
   await expect(page.locator(t('ade-panel-title'))).toHaveText('Fix login');
-  await expect(page.locator(t('ade-panel-status'))).toHaveText('Done');
+  await expect(page.locator(t('ade-panel-status'))).toHaveText('new');
   await expect(page.locator(t('ade-panel-facts'))).not.toBeEmpty();
   await expect(page.locator(t('ade-panel-tab-main'))).toHaveCount(0);
   await expect(page.locator(t('ade-details-tab'))).toBeVisible();

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { TIMING } from '@workbench/behaviour/timing';
 import { expect, test } from './fixtures';
-import { emitOpenSession, openPlan, openSessions } from './support/adeV2';
+import { emitAgentEvent, emitOpenSession, openPlan, openSessions } from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
@@ -25,7 +25,7 @@ test('the trigger counts every session; the popover groups Running, then Stopped
   await expect(page.locator(t('ade-sessions-menu-count'))).toHaveText('6');
   await page.locator(t('ade-sessions-menu-trigger')).click();
   await expect(page.locator(t('ade-sessions-menu-popover'))).toBeVisible();
-  expect(await rowIds(page)).toEqual(['tk01', 'b1c2', 'm111', '9d10', 'rv01', 'sp11']);
+  expect(await rowIds(page)).toEqual(['b1c2', 'tk01', 'm111', '9d10', 'rv01', 'sp11']);
   await expect(page.locator('[data-slot="command-group-heading"]')).toHaveText([
     'Running 4',
     'Stopped 2',
@@ -141,25 +141,12 @@ test('the row menu opens by right-click and Shift+F10', async ({ relaunch }) => 
   await expect(page.locator(t('menu-item-ade-session-takeover-menu'))).toBeVisible();
 });
 
-test('a headless row toggles its log below the row', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await openSessions(page, 'T_bill');
-  await page.locator(t('ade-sessions-menu-trigger')).click();
-  const popover = page.locator(t('ade-sessions-menu-popover'));
-  const toggle = popover.locator(`${t('ade-sessions-row-log')}[data-session-id="b1c2"]`);
-  await expect(popover.locator(t('ade-run-log-line'))).toHaveCount(0);
-  await page.locator(rowOf('b1c2')).hover();
-  await toggle.click();
-  await expect(popover.locator(t('ade-run-log-line')).first()).toBeVisible();
-  await toggle.click();
-  await expect(popover.locator(t('ade-run-log-line'))).toHaveCount(0);
-});
-
 test('a running session that needs input flags the trigger until its tab is open', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
+  await emitAgentEvent(page, 'term-9d10', 'Notification');
   await expect(page.locator(t('ade-sessions-menu-attention'))).toBeVisible();
   await page.locator(t('ade-session-tab-9d10')).click();
   await expect(page.locator(t('ade-sessions-menu-attention'))).toHaveCount(0);

@@ -2,6 +2,7 @@ package claude
 
 import (
 	"encoding/json"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -11,21 +12,23 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// TestAdeOrchestrator runs a headless orchestrator step: create_task, wait for approval, then read
-// state.yaml.
+// TestAdeOrchestrator drives a task's TUI orchestrator: create_task and its approval, then the
+// step list through state, then state.yaml.
 func TestAdeOrchestrator(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	const brief = "Create hello.txt containing hi, commit it and hand back the file name."
-	f.saveWorkflow(t, "flow", agentStepYAML+manualStepYAML)
-	f.saveWorkflow(t, "orch", "  - id: plan\n    name: Plan\n    kind: agent\n    runs_on: once\n    timeout: 6m\n"+
-		"    prompt: \"You orchestrate. Call create_task once with title Hello child, workflow flow, repos [{repo: api, base: main}] and brief: "+brief+" "+
-		"Wait for the answer. Then read state.yaml in the task folder; do not wait for the child. Then call state with action step.finish and args status done.\"\n")
-	orch, err := f.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Real orchestrator", WorkflowID: "orch", Kind: "orchestrator"})
+	orch := f.createTask(t, "Real orchestrator")
+	launch, mark := f.openOrchestrator(t, orch, "feat/real-orchestrator")
+	folder, err := f.W.AdeTask.DetailsFolder(ctx, adewire.DiskChangesArgs{TaskID: orch.ID})
 	if err != nil {
-		t.Fatalf("CreateTask: %v", err)
+		t.Fatal(err)
 	}
-	if _, err := f.W.AdeTask.StartRun(ctx, adewire.StartRunArgs{TaskID: orch.ID}); err != nil {
-		t.Fatalf("StartRun: %v", err)
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "You orchestrate this task. " +
+		"1. Call create_task once with title Hello child, repos [{repo: api, base: main}] and brief: " + brief + " Wait for the answer. " +
+		"2. Call state with action steps.set and args {steps: [{name: Spawn}, {name: Wait}]}. " +
+		"3. Call state with action step.enter and args {name: Spawn}. " +
+		"4. Read " + filepath.Join(folder.Path, "state.yaml") + " and reply done. Do not wait for the child."}); err != nil {
+		t.Fatalf("Send: %v", err)
 	}
 
 	var item approvals.Item
@@ -45,10 +48,7 @@ func TestAdeOrchestrator(t *testing.T) {
 	var pl struct {
 		ParentTaskID string `json:"parentTaskId"`
 		Title        string `json:"title"`
-		Workflow     struct {
-			ID string `json:"id"`
-		} `json:"workflow"`
-		Repos []struct {
+		Repos        []struct {
 			Name string `json:"name"`
 			Base string `json:"base"`
 		} `json:"repos"`
@@ -57,7 +57,7 @@ func TestAdeOrchestrator(t *testing.T) {
 	if err := json.Unmarshal(item.Payload, &pl); err != nil {
 		t.Fatal(err)
 	}
-	if pl.ParentTaskID != orch.ID || pl.Title != "Hello child" || pl.Workflow.ID != "flow" || len(pl.Repos) != 1 || pl.Repos[0].Name != "api" || pl.Repos[0].Base != "main" || !strings.Contains(pl.Brief, "hello.txt") {
+	if pl.ParentTaskID != orch.ID || pl.Title != "Hello child" || len(pl.Repos) != 1 || pl.Repos[0].Name != "api" || pl.Repos[0].Base != "main" || !strings.Contains(pl.Brief, "hello.txt") {
 		t.Fatalf("payload = %+v, want the child the prompt describes", pl)
 	}
 	res, err := f.W.ApprovalsSvc.Answer(approvals.AnswerArgs{IDs: []string{item.ID}, Approve: true})
@@ -65,30 +65,10 @@ func TestAdeOrchestrator(t *testing.T) {
 		t.Fatalf("Approve = %+v, %v", res, err)
 	}
 
-	var run adewire.Run
-	testx.WaitUntil(t, 4*time.Minute, func() bool {
-		b, err := f.W.AdeTask.Board(ctx)
-		if err != nil {
-			return false
-		}
-		for _, tk := range b.Tasks {
-			for _, r := range tk.Runs {
-				if tk.ID == orch.ID && r.StepID == "plan" && r.State != "running" && r.State != "queued" {
-					run = r
-					return true
-				}
-			}
-		}
-		return false
-	})
-	log := f.runLog(t, run.ID)
-	if run.State != "done" {
-		t.Fatalf("run = %+v, want done; log:\n%s", run, tail(log, 2500))
-	}
-	for _, tool := range []string{"mcp__kira-space__create_task", "state.yaml"} {
-		if !strings.Contains(log, tool) {
-			t.Fatalf("run log lacks %s:\n%s", tool, tail(log, 2500))
-		}
+	f.waitTurns(t, mark, launch.TerminalID, 1)
+	tl := f.timelineOf(t, orch.ID)
+	if got := stepNames(tl); got != "Spawn,Wait" || tl.Current != "Spawn" {
+		t.Fatalf("timeline steps = %q current = %q, want Spawn,Wait on Spawn:\n%s", got, tl.Current, tl.StepsText)
 	}
 
 	b, err := f.W.AdeTask.Board(ctx)
@@ -109,4 +89,12 @@ func TestAdeOrchestrator(t *testing.T) {
 		t.Fatalf("child handovers = %+v, %v, want the brief", hs, err)
 	}
 	f.requireCostUnder(t)
+}
+
+func stepNames(tl adewire.TaskTimeline) string {
+	names := make([]string, len(tl.Steps))
+	for i, s := range tl.Steps {
+		names[i] = s.Name
+	}
+	return strings.Join(names, ",")
 }

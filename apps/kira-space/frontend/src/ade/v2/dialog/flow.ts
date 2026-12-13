@@ -5,11 +5,11 @@ import { isPreparing } from '../state/useSetupWait';
 import type {
   ArchiveRisk,
   ArchiveTaskArgs,
+  AskArgs,
   BeginMergeArgs,
   BranchArgs,
   Launch,
   OpenSessionEvent,
-  RebaseArgs,
   RecordMergeArgs,
   SetBranchBaseArgs,
   TaskArgs,
@@ -32,8 +32,8 @@ export interface FlowDeps {
   ctx: DialogCtx;
   launch: LaunchDeps;
   turns: { watch: (terminalId: string, opts: { requireSubmit: boolean }) => TurnWatch };
-  /** Resolves once the server accepts (it runs in the background); a refusal rejects. */
-  rebase: (args: RebaseArgs) => Promise<unknown>;
+  /** Posts the request to the orchestrator; a refusal rejects. */
+  ask: (args: AskArgs) => Promise<unknown>;
   setBranchBase: (args: SetBranchBaseArgs) => Promise<void>;
   recordMerge: (args: RecordMergeArgs) => Promise<void>;
   /** Lets the branch's agent run the merge's git steps through exec. */
@@ -120,8 +120,8 @@ async function deliverToBranch(
   }
 }
 
-/** The rebase runs in the background, so the dialog closes on accept; a refusal stays inline. A
- * draft only stores its base. */
+/** The orchestrator does the git work, so the dialog closes once the request posts; a refusal
+ * stays inline. A draft only stores its base. */
 async function sendRebase(deps: FlowDeps, spec: DialogSpec, state: DialogState): Promise<void> {
   const branchId = spec.branchId ?? '';
   const key = `rebase:${branchId}`;
@@ -130,8 +130,10 @@ async function sendRebase(deps: FlowDeps, spec: DialogSpec, state: DialogState):
     if (spec.draft) {
       await deps.setBranchBase({ branchId, base: spec.onto ?? { ref: '', branchId: '' } });
     } else {
-      await deps.rebase({
+      await deps.ask({
         branchId,
+        request:
+          spec.kind === 'queue' ? 'queue' : spec.kind === 'changeBase' ? 'changeBase' : 'rebase',
         onto: spec.onto ?? null,
         queueWith: spec.queueWith ?? '',
         push: state.push,
@@ -188,20 +190,9 @@ async function sendLaunch(deps: FlowDeps, spec: DialogSpec, state: DialogState):
   // An unedited message goes as `''`: the server composes its own default.
   const message = state.msg ?? '';
   try {
-    const launch =
-      spec.kind === 'session'
-        ? await deliver(
-            deps.launch,
-            { kind: 'session', taskId: spec.taskId ?? '', message },
-            () => {},
-          )
-        : await deliver(
-            deps.launch,
-            { kind: 'start', branchId: spec.branchId ?? '', message },
-            () => {},
-          );
-    if (spec.kind === 'session') announce(deps, launch, spec.taskId ?? '', '');
-    else announce(deps, launch, taskOfBranch(deps, spec.branchId ?? ''), spec.branchId ?? '');
+    const branchId = spec.branchId ?? '';
+    const launch = await deliver(deps.launch, { kind: 'start', branchId, message }, () => {});
+    announce(deps, launch, taskOfBranch(deps, branchId), branchId);
     deps.closeDialog();
   } catch (err) {
     failInDialog(deps, err);

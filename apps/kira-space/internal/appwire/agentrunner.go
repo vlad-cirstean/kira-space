@@ -75,15 +75,16 @@ func (w *Wired) wireAgentRunner(
 	host := agentrunner.New(agentrunner.Config{
 		Home: home, Version: version, Source: o.Source, KiraVersion: buildinfo.Version,
 		Store: repositories.RunnerSessions,
-		Decoder: func(provider string) harness.HookDecoder {
+		Codec: func(provider string) harness.HookCodec {
 			p, ok := agents.Registry.Get(provider)
 			if !ok {
 				return nil
 			}
-			d, _ := p.(harness.HookDecoder)
+			d, _ := p.(harness.HookCodec)
 			return d
 		},
 		Deliver: hooks.Deliver,
+		Answer:  tracker.Answer,
 		MCPAddr: w.mcpAddr,
 		Keep:    func(terminalID string) bool { _, ok := tracker.RecordOf(terminalID); return ok },
 	})

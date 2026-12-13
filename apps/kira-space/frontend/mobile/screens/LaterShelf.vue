@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import AdeChip from '@ade/AdeChip.vue';
-import { statusOf } from '@ade/board/status';
 import { useHostLabels } from '@ade/hostLabels';
-import type { Shelf, Task, TaskStatusDef } from '@ade/wire';
+import type { Shelf, Task } from '@ade/wire';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import SectionHeading from '@theme/components/SectionHeading.vue';
+import { Badge } from '@theme/components/ui/badge';
 import { t } from '@theme/i18n';
 import { moveId, useSortableReorder } from '@workbench/behaviour/sortableReorder';
 import RelativeTime from '@workbench/components/RelativeTime.vue';
@@ -15,8 +14,6 @@ import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
 const props = defineProps<{
   shelf: Shelf;
   tasks: readonly Task[];
-  statuses: readonly TaskStatusDef[];
-  defaultStatus: string;
   canWrite: boolean;
 }>();
 // The parent runs the write on its error surface.
@@ -26,8 +23,6 @@ const hostLabels = useHostLabels();
 const writes = useAdeWrites();
 const list = useTemplateRef<HTMLElement>('list');
 const ids = computed(() => props.tasks.map((task) => task.id));
-
-const status = (task: Task): TaskStatusDef => statusOf(task, props.statuses);
 
 function facts(task: Task): string {
   const link = task.hostLink;
@@ -87,12 +82,7 @@ useSortableReorder(
             <span class="flex min-w-0 flex-1 flex-col gap-0.5">
               <span class="text-kira-md">{{ task.title }}</span>
               <span class="flex flex-wrap items-center gap-x-2 text-kira-sm text-subtle">
-                <AdeChip
-                  v-if="status(task).id !== defaultStatus"
-                  :label="status(task).name"
-                  :color="status(task).color"
-                  data-testid="later-status"
-                />
+                <Badge v-if="task.status" data-testid="later-status">{{ task.status }}</Badge>
                 <span v-if="facts(task)">{{ facts(task) }}</span>
                 <RelativeTime :at="task.createdAt" />
               </span>

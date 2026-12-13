@@ -53,10 +53,21 @@ type TrackerDeps struct {
 	OnChange func()
 	// OnStopped receives a record id after Reconcile marks it stopped; never under the lock.
 	OnStopped func(recordID string)
+	// OnCrashed receives a record id after Reconcile marks it stopped because its process ended
+	// by itself with a non-zero exit code; never under the lock.
+	OnCrashed func(recordID string, code int)
+	// OnMail receives the mail ids a launch carried: delivered once Compose recorded the launch,
+	// not delivered when Abort undoes it; never under the lock.
+	OnMail func(taskID string, mailIDs []string, delivered bool)
 	// OnAgentStarted receives a record id and shell pid once spawned; never under the lock.
 	OnAgentStarted func(recordID string, pid int)
-	// OnStarted receives a new task-level record's task id; never under the lock.
-	OnStarted func(taskID string)
+	// OnTurnEnd receives a record id when its main turn ends with no background work; never under
+	// the lock.
+	OnTurnEnd func(recordID string)
+	// OnStop and OnCompact answer a main-session stop and a compacted start with text for the
+	// agent, "" for none; never under the lock. Set through SetAnswerHandlers.
+	OnStop    func(recordID string) string
+	OnCompact func(recordID string) string
 	// Grace and PendingTTL default when zero; tests shorten Grace.
 	Grace      time.Duration
 	PendingTTL time.Duration
@@ -72,16 +83,17 @@ type TrackerDeps struct {
 
 // pendingIntent is one Prepare call's record, keyed by terminalId and consumed once by Compose.
 type pendingIntent struct {
-	RecordID                          string
-	AgentSessionID                    string
-	Cwd                               string
-	Env                               []string // launch env; Compose returns it ahead of the hooks'
-	Command                           string   // the base command Prepare returned; Compose refuses a mismatch
-	Message                           string
-	Resume                            bool
-	CreatedAt                         time.Time
-	TaskID, BranchID, StepID, Resumes string
-	Purpose                           string
+	RecordID                  string
+	AgentSessionID            string
+	Cwd                       string
+	Env                       []string // launch env; Compose returns it ahead of the hooks'
+	Command                   string   // the base command Prepare returned; Compose refuses a mismatch
+	Message                   string
+	Resume                    bool
+	CreatedAt                 time.Time
+	TaskID, BranchID, Resumes string
+	// Name is the spawned agent's name; Model and Effort are what it launched with.
+	Name, Model, Effort string
 	// Provider is the id of the provider that composed Command.
 	Provider string
 	// ConfigFile is the Kira-written provider config the listener extends in place; "" for none.
@@ -90,6 +102,8 @@ type pendingIntent struct {
 	AddDirs []string
 	// Op is Prepare's session op; Compose ends it ok, an expired intent ends it failed.
 	Op *oplog.Op
+	// MailIDs are the mailbox messages folded into Message; Compose marks them delivered.
+	MailIDs []string
 }
 
 // PrepareArgs is Prepare's argument: TaskID required, BranchID "" means task level, Cwd an existing
@@ -102,14 +116,10 @@ type PrepareArgs struct {
 	// Provider is the launch's provider; empty means the active one; ignored with Resume.
 	Provider string
 	// Resumes is the agent session id a new record continues.
-	TaskID, BranchID, StepID, Resumes string
-	AddDirs                           []string
-	MCPConfig                         string
-	AllowedTools                      []string
-	// Purpose is "" or model.AdeSessionPurposeReview for the review agent.
-	Purpose string
-	// Settings are the step's stage settings per provider id; nil means defaults.
-	Settings map[string]map[string]string
+	TaskID, BranchID, Resumes string
+	AddDirs                   []string
+	MCPConfig                 string
+	AllowedTools              []string
 	// Op is the launch's op-log entry; nil records nothing.
 	Op *oplog.Op
 	// App is the app's agent settings for this launch; nil means none.
@@ -127,6 +137,11 @@ type PrepareArgs struct {
 	DisallowedTools []string
 	// ContextFile is the caller's resolved agent context path; "" means look it up.
 	ContextFile string
+	// Name, Model and Effort describe a spawned agent: its name on the task, and the model and
+	// effort it asked for ("" is the provider default).
+	Name, Model, Effort string
+	// MailIDs are the undelivered messages the caller folded into Message.
+	MailIDs []string
 }
 
 // PrepareResult is Prepare's return: SessionID is the agent session id, stable across Compose but
@@ -163,9 +178,13 @@ type Tracker struct {
 	wake       map[string]bool
 	// fresh marks records Compose inserted, so Abort deletes rather than stops them.
 	fresh map[string]bool
+	// mailed holds the mail a composed launch consumed, which Abort puts back.
+	mailed map[string]mailedLaunch
 	// turn is each record's busy/idle state from hook events, memory only; missing means
 	// turnUnknown.
 	turn map[string]turnState
+	// gated marks records whose last stop was blocked with a reminder: the next stop passes.
+	gated map[string]bool
 	// tools holds started, unended tool calls; MarkQuit counts an open call as work.
 	tools map[string]openTools
 	// toolAt is each record's last tool event time; memory only. Missing means no hook signal.
@@ -180,6 +199,8 @@ type Tracker struct {
 	detaches   func(terminalID string) bool
 	detached   map[string]bool
 	reattached []string
+	// exits holds how a live terminal's process ended until Reconcile settles its record.
+	exits map[string]agentExit
 
 	// graceTimers are pending Reconcile timers, stopped by Close; graceWG waits for a running one.
 	graceTimers map[string]*time.Timer
@@ -190,6 +211,11 @@ type Tracker struct {
 	learnWG  sync.WaitGroup
 	// learnCwd stripes learnSessionID by cwd hash: one per cwd, stripe sharers wait.
 	learnCwd [learnStripes]sync.Mutex
+}
+
+type mailedLaunch struct {
+	taskID string
+	ids    []string
 }
 
 const learnStripes = 64
@@ -222,20 +248,30 @@ func NewTracker(deps TrackerDeps) *Tracker {
 		background:     map[string]int{},
 		wake:           map[string]bool{},
 		fresh:          map[string]bool{},
+		mailed:         map[string]mailedLaunch{},
 		detached:       map[string]bool{},
 		turn:           map[string]turnState{},
 		tools:          map[string]openTools{},
+		gated:          map[string]bool{},
 		toolAt:         map[string]time.Time{},
 		graceTimers:    map[string]*time.Timer{},
+		exits:          map[string]agentExit{},
 		learning:       map[string]bool{},
 	}
 }
 
-// SetStartedHandler installs TrackerDeps.OnStarted after construction.
-func (t *Tracker) SetStartedHandler(fn func(taskID string)) {
+// SetTurnEndHandler installs TrackerDeps.OnTurnEnd after construction.
+func (t *Tracker) SetTurnEndHandler(fn func(recordID string)) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	t.deps.OnStarted = fn
+	t.deps.OnTurnEnd = fn
+}
+
+// SetAnswerHandlers installs TrackerDeps.OnStop and OnCompact after construction.
+func (t *Tracker) SetAnswerHandlers(onStop, onCompact func(recordID string) string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.deps.OnStop, t.deps.OnCompact = onStop, onCompact
 }
 
 // SetAgentStartedHandler installs TrackerDeps.OnAgentStarted after construction.
@@ -254,6 +290,35 @@ func (t *Tracker) OnAgentStarted(terminalID string, pid int) {
 	if ok && fn != nil {
 		fn(recordID, pid)
 	}
+}
+
+type agentExit struct {
+	code  int
+	cause terminal.CloseCause
+}
+
+// OnAgentExit notes how a live agent terminal's process ended; Reconcile reads it when it stops
+// the terminal's record.
+func (t *Tracker) OnAgentExit(terminalID string, code int, cause terminal.CloseCause) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if _, ok := t.live[terminalID]; ok {
+		t.exits[terminalID] = agentExit{code: code, cause: cause}
+	}
+}
+
+// SetCrashHandler installs TrackerDeps.OnCrashed after construction.
+func (t *Tracker) SetCrashHandler(fn func(recordID string, code int)) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.deps.OnCrashed = fn
+}
+
+// SetMailHandler installs TrackerDeps.OnMail after construction.
+func (t *Tracker) SetMailHandler(fn func(taskID string, mailIDs []string, delivered bool)) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.deps.OnMail = fn
 }
 
 // SetStoppedHandler installs TrackerDeps.OnStopped; call before any window exists, as the engine is
@@ -309,26 +374,6 @@ func (t *Tracker) pruneExpiredPendingLocked(now time.Time) []string {
 		}
 	}
 	return expired
-}
-
-// dropPending removes a task's prepared-but-uncomposed intents that drop selects by step id and
-// purpose, releasing what each launch registered.
-func (t *Tracker) dropPending(taskID string, drop func(stepID, purpose string) bool) {
-	var ops []*oplog.Op
-	var records []string
-	t.mu.Lock()
-	for id, p := range t.pending {
-		if p.TaskID == taskID && drop(p.StepID, p.Purpose) {
-			delete(t.pending, id)
-			ops = append(ops, p.Op)
-			records = append(records, p.RecordID)
-		}
-	}
-	t.mu.Unlock()
-	for _, op := range ops {
-		op.Finish(oplog.StatusError, opLaunchSuperseded)
-	}
-	t.releaseExpired(records)
 }
 
 // releaseExpired tells OnStopped about intents that never composed; mu must not be held.
@@ -390,9 +435,9 @@ func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 	launch := agent.InteractiveCommand(harness.InteractiveSpec{
 		Bin: agentBin, SessionID: agentSessionID, Resume: args.Resume != "" || args.Resumes != "",
 		AddDirs: args.AddDirs, MCPConfig: args.MCPConfig, AllowedTools: args.AllowedTools,
-		Stage: stageValues(args.Settings, agent), ContextFile: contextFile, App: args.App,
+		ContextFile: contextFile, App: args.App,
 		Hermetic: args.Hermetic, IsolationDir: args.IsolationDir,
-		Sandbox: args.Sandbox, DisallowedTools: args.DisallowedTools,
+		Sandbox: args.Sandbox, DisallowedTools: args.DisallowedTools, Model: args.Model, Effort: args.Effort,
 	})
 	launch.Env = append(launch.Env, args.Env...)
 	command, agentSessionID := launch.Command, launch.SessionID
@@ -401,8 +446,8 @@ func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 	intent := pendingIntent{
 		RecordID: recordID, AgentSessionID: agentSessionID, Env: launch.Env, ConfigFile: launch.ConfigFile, AddDirs: launch.AddDirs, Cwd: cwd, Command: command, Message: args.Message,
 		Resume: args.Resume != "", CreatedAt: now,
-		TaskID: args.TaskID, BranchID: args.BranchID, StepID: args.StepID, Resumes: args.Resumes, Purpose: args.Purpose,
-		Provider: agent.ID(), Op: args.Op,
+		TaskID: args.TaskID, BranchID: args.BranchID, Resumes: args.Resumes, Name: args.Name, Model: args.Model, Effort: args.Effort,
+		Provider: agent.ID(), Op: args.Op, MailIDs: args.MailIDs,
 	}
 
 	var superseded []*oplog.Op
@@ -645,19 +690,20 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 		return "", nil, err
 	}
 	t.registerLive(intent, terminalID, now)
+	if len(intent.MailIDs) > 0 {
+		t.mu.Lock()
+		t.mailed[intent.RecordID] = mailedLaunch{taskID: intent.TaskID, ids: intent.MailIDs}
+		onMail := t.deps.OnMail
+		t.mu.Unlock()
+		if onMail != nil {
+			onMail(intent.TaskID, intent.MailIDs, true)
+		}
+	}
 
 	// Compose runs before the PTY registers, so a racing Reconcile must not stop a new record.
 
 	if t.deps.OnChange != nil {
 		t.deps.OnChange()
-	}
-	if !intent.Resume && intent.TaskID != "" {
-		t.mu.Lock()
-		onStarted := t.deps.OnStarted
-		t.mu.Unlock()
-		if onStarted != nil {
-			onStarted(intent.TaskID)
-		}
 	}
 
 	return composed, env, nil
@@ -715,7 +761,7 @@ func (t *Tracker) recordLaunch(intent pendingIntent, terminalID string, now time
 		State: model.AdeSessionStateRunning, TerminalID: terminalID,
 		StartedAt: now.UnixMilli(), LastActiveAt: now.UnixMilli(),
 		Mode: model.AdeSessionModeTUI, TaskID: intent.TaskID, BranchID: intent.BranchID,
-		StepID: intent.StepID, Resumes: intent.Resumes, Purpose: intent.Purpose, Provider: intent.Provider,
+		Resumes: intent.Resumes, Provider: intent.Provider, Name: intent.Name, Model: intent.Model, Effort: intent.Effort,
 	}
 	if err := t.deps.Store.InsertTUI(rec); err != nil {
 		return fmt.Errorf("ade: compose: %w", err)
@@ -747,7 +793,10 @@ func (t *Tracker) Abort(terminalID string) {
 		return
 	}
 	fresh := t.fresh[recordID]
+	mail, mailed := t.mailed[recordID]
+	delete(t.mailed, recordID)
 	delete(t.live, terminalID)
+	delete(t.exits, terminalID)
 	delete(t.byRecord, recordID)
 	delete(t.spawnedAt, recordID)
 	delete(t.lastActive, recordID)
@@ -763,6 +812,14 @@ func (t *Tracker) Abort(terminalID string) {
 	now := t.deps.Now().UnixMilli()
 	t.mu.Unlock()
 	t.recordSessionEnd(recordID, oplog.TriggerAuto, oplog.StatusError, opTerminalLost)
+	if mailed {
+		t.mu.Lock()
+		onMail := t.deps.OnMail
+		t.mu.Unlock()
+		if onMail != nil {
+			onMail(mail.taskID, mail.ids, false)
+		}
+	}
 
 	var err error
 	if fresh {
@@ -820,6 +877,7 @@ func (t *Tracker) forgetLocked(recordID string, now time.Time) (lastActive int64
 	}
 	delete(t.byRecord, recordID)
 	delete(t.live, terminalID)
+	delete(t.exits, terminalID)
 	delete(t.spawnedAt, recordID)
 	lastActive, kept := t.lastActive[recordID]
 	if kept {
@@ -829,7 +887,9 @@ func (t *Tracker) forgetLocked(recordID string, now time.Time) (lastActive int64
 	}
 	delete(t.agentSessionID, recordID)
 	delete(t.toolAt, recordID)
+	delete(t.gated, recordID)
 	delete(t.fresh, recordID)
+	delete(t.mailed, recordID)
 	t.clearTurnLocked(recordID)
 	delete(t.wake, recordID)
 	delete(t.background, recordID)
@@ -898,7 +958,13 @@ func (t *Tracker) Reconcile() {
 		toStop = append(toStop, recordID)
 	}
 	flushed := make(map[string]int64, len(toStop))
+	crashed := map[string]int{}
 	for _, recordID := range toStop {
+		terminalID := t.byRecord[recordID]
+		if x, ok := t.exits[terminalID]; ok && x.cause == terminal.CauseNone && x.code != 0 {
+			crashed[recordID] = x.code
+		}
+		delete(t.exits, terminalID)
 		flushed[recordID], _ = t.forgetLocked(recordID, now)
 	}
 	t.mu.Unlock()
@@ -919,13 +985,54 @@ func (t *Tracker) Reconcile() {
 		t.deps.OnChange()
 	}
 	t.mu.Lock()
-	onStopped := t.deps.OnStopped
+	onStopped, onCrashed := t.deps.OnStopped, t.deps.OnCrashed
 	t.mu.Unlock()
-	if onStopped != nil {
-		for _, recordID := range stopped {
+	for _, recordID := range stopped {
+		if onStopped != nil {
 			onStopped(recordID)
 		}
+		if code, ok := crashed[recordID]; ok && onCrashed != nil {
+			onCrashed(recordID, code)
+		}
 	}
+}
+
+// Answer is the hooks listener's Answer target for an Answerable event: text goes back to the
+// agent.
+// A stop that follows a blocked one passes, so the agent is stopped at most once per reminder; the
+// handlers run outside the lock.
+func (t *Tracker) Answer(ev harness.AgentEvent) string {
+	t.mu.Lock()
+	recordID, ok := t.live[ev.TerminalID]
+	onStop, onCompact := t.deps.OnStop, t.deps.OnCompact
+	passing := false
+	if ok && ev.Event == harness.EventTurnEnd && t.gated[recordID] {
+		delete(t.gated, recordID)
+		passing = true
+	}
+	t.mu.Unlock()
+	if !ok {
+		return ""
+	}
+	var text string
+	switch {
+	case ev.Event == harness.EventSessionStart && onCompact != nil:
+		text = onCompact(recordID)
+	case ev.Event == harness.EventTurnEnd && onStop != nil:
+		// A passing stop still reaches the board, which forwards a finished step then.
+		text = onStop(recordID)
+		if passing {
+			text = ""
+		}
+		if text != "" {
+			t.mu.Lock()
+			if _, live := t.byRecord[recordID]; live {
+				t.gated[recordID] = true
+			}
+			t.mu.Unlock()
+		}
+	}
+	return text
 }
 
 // HandleEvent is the hooks listener's OnEvent target; events for unknown terminals are ignored.
@@ -948,6 +1055,13 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	}
 	flushNow := ev.Event == harness.EventTurnEnd || ev.Event == harness.EventSessionEnd
 	backgroundChanged, markUnseen := t.trackStatusLocked(recordID, ev)
+	// A resumed session sits idle at its prompt: mail queued while it was down is due now. A
+	// compaction also starts a session, mid-turn.
+	resumedIdle := ev.Event == harness.EventSessionStart && ev.AgentID == "" && ev.Source != "compact" && !t.fresh[recordID]
+	if resumedIdle {
+		t.turn[recordID] = turnIdle
+	}
+	onTurnEnd := t.deps.OnTurnEnd
 	t.mu.Unlock()
 
 	if sessionChanged {
@@ -967,6 +1081,9 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	}
 	if (sessionChanged || backgroundChanged || markUnseen) && t.deps.OnChange != nil {
 		t.deps.OnChange()
+	}
+	if (markUnseen || resumedIdle) && onTurnEnd != nil {
+		onTurnEnd(recordID)
 	}
 }
 
@@ -998,6 +1115,9 @@ func (t *Tracker) trackStatusLocked(recordID string, ev harness.AgentEvent) (bac
 			t.turn[recordID] = turnInput
 		}
 	case harness.EventSessionEnd, harness.EventSessionStart:
+		if ev.Event == harness.EventSessionStart && ev.Source == "compact" {
+			return false, false // the session goes on: turn, wake and background tasks stay
+		}
 		t.clearTurnLocked(recordID)
 		if ev.AgentID == "" {
 			delete(t.wake, recordID)
@@ -1039,6 +1159,14 @@ func (t *Tracker) Background(recordID string) int {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return t.background[recordID]
+}
+
+// Idle reports a live record whose last turn ended with no background work.
+func (t *Tracker) Idle(recordID string) bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	_, live := t.byRecord[recordID]
+	return live && t.turn[recordID] == turnIdle
 }
 
 // Send pastes message into a record's live terminal plus Enter; the record id is stable across

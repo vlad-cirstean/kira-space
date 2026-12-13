@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AdeActivityIcon from '@ade/AdeActivityIcon.vue';
 import { activityKind, activityLabel } from '@ade/activity';
-import { statusWhy } from '@ade/board/panelFacts';
+import AdeTaskSteps from '@ade/details/AdeTaskSteps.vue';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { BAND, bandStyle } from '@theme/colour';
 import DetailHeader from '@theme/components/DetailHeader.vue';
@@ -16,21 +16,24 @@ import QueryState from '@workbench/components/QueryState.vue';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import PermissionHint from '../components/PermissionHint.vue';
 import PhoneBranchRow from '../components/PhoneBranchRow.vue';
+import PhoneKiraAsks from '../components/PhoneKiraAsks.vue';
 import PhoneNeedsButtons from '../components/PhoneNeedsButtons.vue';
 import PhoneNeedsPrompts from '../components/PhoneNeedsPrompts.vue';
 import PhoneRunRow from '../components/PhoneRunRow.vue';
-import PhoneStepList from '../components/PhoneStepList.vue';
 import PhoneTaskActions from '../components/PhoneTaskActions.vue';
 import PhoneTaskChips from '../components/PhoneTaskChips.vue';
 import PhoneTaskFacts from '../components/PhoneTaskFacts.vue';
 import PhoneTaskRow from '../components/PhoneTaskRow.vue';
+import PhoneTimeline from '../components/PhoneTimeline.vue';
 import { useAuthStore } from '../state/auth';
 import { useNeedsActions } from '../state/useNeedsActions';
 import { usePhoneBoard } from '../state/usePhoneBoard';
 import { usePhoneRuns } from '../state/usePhoneStatus';
 
-// One task, all of it on one scrolling page, in the desktop panel's order.
+// One task, all of it on one scrolling page: rail first, as on the desktop Main tab; task events
+// after notes, as in Details.
 const route = useRoute();
 const router = useRouter();
 const { model, boardQuery, nowMs } = usePhoneBoard();
@@ -40,9 +43,6 @@ const runsQuery = usePhoneRuns();
 
 const taskId = computed(() => String(route.params.taskId ?? ''));
 const card = computed(() => model.value?.cards.get(taskId.value) ?? null);
-const why = computed(() =>
-  card.value ? statusWhy(card.value.task, card.value.blocked, card.value.progress) : '',
-);
 const parent = computed(() => {
   const id = card.value?.task.parentId;
   const title = id ? model.value?.cards.get(id)?.title : undefined;
@@ -51,8 +51,10 @@ const parent = computed(() => {
 const subtasks = computed(() =>
   [...(model.value?.cards.values() ?? [])].filter((c) => c.task.parentId === taskId.value),
 );
-const needs = computed(
-  () => model.value?.needs.items.filter((n) => n.taskId === taskId.value) ?? [],
+const needs = computed(() => model.value?.needs.filter((n) => n.taskId === taskId.value) ?? []);
+const needsAgentInput = computed(
+  () =>
+    !permissions.value.agentInput && needs.value.some((n) => n.sessionId && n.kind === 'question'),
 );
 const issueKey = computed(() =>
   card.value?.jira && card.value.jira !== card.value.title ? card.value.jira : '',
@@ -64,8 +66,6 @@ const hostUrl = computed(() => {
 const taskRuns = computed(() =>
   (runsQuery.data.value ?? []).filter((r) => r.taskId === taskId.value),
 );
-const statuses = computed(() => boardQuery.data.value?.statuses ?? []);
-const handover = computed(() => card.value?.task.handoverIn ?? null);
 const notes = computed(() => card.value?.task.notes ?? '');
 
 function back(): void {
@@ -135,11 +135,13 @@ function back(): void {
           </DetailHeader>
         </header>
 
-        <PhoneTaskFacts :task="card" :why="why" :parent="parent" />
-        <PhoneTaskActions :task="card" :statuses="statuses" />
+        <AdeTaskSteps :task-id="taskId" class="px-3 py-2" />
+        <PhoneTaskFacts :task="card" :parent="parent" />
+        <PhoneTaskActions :task="card" />
 
         <template v-if="needs.length">
           <SectionHeading :label="t('common.needsYou.status')" />
+          <PermissionHint v-if="needsAgentInput" :what="t('mobile.needs.replyOff.hint')" />
           <div
             v-for="item in needs"
             :key="item.id"
@@ -158,26 +160,12 @@ function back(): void {
               @reply="
                 needsActions.replying.value = { sessionId: item.sessionId, context: item.what }
               "
-              @take-over="needsActions.askTakeOver(item.sessionId, item.what)"
             />
           </div>
           <PhoneNeedsPrompts :actions="needsActions" />
         </template>
 
-        <template v-if="handover">
-          <SectionHeading :label="t('mobile.task.handover.title')" />
-          <div class="flex flex-col gap-1 px-3 py-2" data-testid="task-handover">
-            <span class="text-kira-sm text-subtle">{{
-              t('mobile.task.handoverFrom.label', { step: handover.fromStepName })
-            }}</span>
-            <p class="m-0 whitespace-pre-wrap text-kira-md" data-testid="task-handover-body">{{
-              handover.body
-            }}</p>
-          </div>
-        </template>
-
-        <SectionHeading :label="t('space.common.workflow.label')" />
-        <PhoneStepList :task="card" :now-ms="nowMs" />
+        <PhoneKiraAsks :task-id="taskId" />
 
         <template v-if="card.sessionViews.length">
           <SectionHeading :label="t('space.common.sessions.label')" />
@@ -250,6 +238,8 @@ function back(): void {
             notes || t('mobile.task.notes.empty')
           }}</p
         >
+
+        <PhoneTimeline :task-id="taskId" />
 
         <template v-if="taskRuns.length">
           <SectionHeading :label="t('common.scriptRuns.label')" />

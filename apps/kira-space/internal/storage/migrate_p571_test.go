@@ -41,7 +41,7 @@ func TestMigrateP571(t *testing.T) {
 	} {
 		exec(q)
 	}
-	if err := sqlitex.Migrate(db, all); err != nil {
+	if err := sqlitex.Migrate(db, migrationsBefore(all, 135)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -68,7 +68,7 @@ func TestMigrateP571(t *testing.T) {
 	}
 
 	for _, q := range []string{
-		`INSERT INTO ade_tasks (id, kind, color, created_at) VALUES ('orc', 'orchestrator', 2, 3)`,
+		`INSERT INTO ade_tasks (id, kind, color, created_at) VALUES ('orc', 'task', 2, 3)`,
 		`INSERT INTO ade_tasks (id, kind, color, created_at, parent_id) VALUES ('kid', 'task', 3, 4, 'orc')`,
 		`INSERT INTO ade_task_handovers (id, task_id, source, state, created_at, updated_at, from_step_id, from_step_name, body, from_task_id)
 			VALUES ('brief', 'kid', 'orchestrator', 'handed', 8, 8, '', 'orc', 'do it', 'orc'),

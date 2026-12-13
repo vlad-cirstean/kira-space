@@ -212,7 +212,7 @@ useShortcut(root, ['form.submit', 'form.cancel'], (id) => {
               />
               {{
                 current.state === 'addressed'
-                  ? t('git.review.comments.reopen.label')
+                  ? t('common.action.reopen.label')
                   : t('git.review.comments.markAddressed.label')
               }}
             </Button>

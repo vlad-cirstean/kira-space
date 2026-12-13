@@ -54,15 +54,15 @@
         "foundIn": [
           {
             "createdAt": 0,
-            "fromStep": "Work",
+            "fromStep": "",
             "fromTask": "",
             "handoverId": "<masked>",
-            "state": "handed",
-            "toStep": "Ship"
+            "state": "draft",
+            "toStep": ""
           },
           {
             "createdAt": 0,
-            "fromStep": "Work",
+            "fromStep": "",
             "fromTask": "",
             "handoverId": "<masked>",
             "state": "note",
@@ -117,7 +117,7 @@
         "foundIn": [
           {
             "createdAt": 0,
-            "fromStep": "Work",
+            "fromStep": "",
             "fromTask": "",
             "handoverId": "<masked>",
             "state": "note",
@@ -167,7 +167,7 @@
         "foundIn": [
           {
             "createdAt": 0,
-            "fromStep": "Work",
+            "fromStep": "",
             "fromTask": "",
             "handoverId": "<masked>",
             "state": "note",
@@ -197,15 +197,15 @@
         "foundIn": [
           {
             "createdAt": 0,
-            "fromStep": "Work",
+            "fromStep": "",
             "fromTask": "",
             "handoverId": "<masked>",
-            "state": "handed",
-            "toStep": "Ship"
+            "state": "draft",
+            "toStep": ""
           },
           {
             "createdAt": 0,
-            "fromStep": "Work",
+            "fromStep": "",
             "fromTask": "",
             "handoverId": "<masked>",
             "state": "note",
@@ -235,11 +235,11 @@
         "foundIn": [
           {
             "createdAt": 0,
-            "fromStep": "Work",
+            "fromStep": "",
             "fromTask": "",
             "handoverId": "<masked>",
-            "state": "handed",
-            "toStep": "Ship"
+            "state": "draft",
+            "toStep": ""
           }
         ],
         "id": "<masked>",
@@ -270,7 +270,7 @@
         "foundIn": [
           {
             "createdAt": 0,
-            "fromStep": "Work",
+            "fromStep": "",
             "fromTask": "",
             "handoverId": "<masked>",
             "state": "note",
@@ -340,15 +340,15 @@
         "foundIn": [
           {
             "createdAt": 0,
-            "fromStep": "Work",
+            "fromStep": "",
             "fromTask": "",
             "handoverId": "<masked>",
-            "state": "handed",
-            "toStep": "Ship"
+            "state": "draft",
+            "toStep": ""
           },
           {
             "createdAt": 0,
-            "fromStep": "Work",
+            "fromStep": "",
             "fromTask": "",
             "handoverId": "<masked>",
             "state": "note",

@@ -55,8 +55,8 @@ const CASES: { file: string; key: string; order: string[] }[] = [
   { file: 'dbmcp-exec', key: 'cardOrderCurl', order: ['maxTime', 'followRedirects'] },
   {
     file: 'ade-git-exec',
-    key: 'ApprovalsService.List#worktreeRemove',
-    order: ['action', 'path', 'force'],
+    key: 'ApprovalsService.List#forcePush',
+    order: ['action', 'remote', 'branch', 'forceWithLease'],
   },
 ];
 
