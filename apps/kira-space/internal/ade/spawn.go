@@ -49,7 +49,7 @@ func (b *TaskBoard) LaunchAgent(ctx context.Context, call agentmcp.SpaceCall, ar
 	if open == nil {
 		return agentmcp.LaunchAgentResult{}, agentmcp.ToolError("E_NO_WINDOW: Kira Space has no window to open the agent in. Ask the user to open Kira Space on their computer, then call agent.spawn again.")
 	}
-	if err := validateLaunchArgs(args); err != nil {
+	if err := checkLaunchArgs(args); err != nil {
 		return agentmcp.LaunchAgentResult{}, err
 	}
 	agent, err := b.agentProvider(call, args.Provider)
@@ -128,8 +128,8 @@ func (b *TaskBoard) LaunchAgent(ctx context.Context, call agentmcp.SpaceCall, ar
 	return agentmcp.LaunchAgentResult{Name: args.Name, Provider: agent.ID(), Model: mdl, Effort: effort, Worktree: cwd, Sandbox: args.Sandbox, Note: note}, nil
 }
 
-// validateLaunchArgs checks the spawn arguments that need no task state.
-func validateLaunchArgs(args agentmcp.LaunchAgentArgs) error {
+// checkLaunchArgs rejects the spawn arguments that need no task state.
+func checkLaunchArgs(args agentmcp.LaunchAgentArgs) error {
 	if !agentNameRe.MatchString(args.Name) || slices.Contains(reservedAgentNames, args.Name) {
 		return agentmcp.ToolError("name is lowercase letters, digits and dashes, starts with a letter, at most 32 characters, and is not orchestrator, user or kira.")
 	}
