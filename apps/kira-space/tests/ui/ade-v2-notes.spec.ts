@@ -48,7 +48,7 @@ test('contract: the chain lists notes and the agent handover newest first, marke
   await expect(entries.first()).toContainText('Ship on Friday.');
   await expect(entries.nth(1)).toContainText('Form wired.');
   await expect(entries.nth(2).locator('strong')).toHaveText('new');
-  await expect(entries.nth(2).locator(t('ade-note-stage'))).toContainText('During Design');
+  await expect(entries.nth(2).locator(t('ade-note-stage'))).toHaveCount(0);
   await expect(page.locator(t('ade-note-composer'))).toHaveCount(0);
   await expect(page.locator(t('ade-notes-toolbar-btn'))).toHaveCount(0);
 });
