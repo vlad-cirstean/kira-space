@@ -324,7 +324,7 @@ func (b *TaskBoard) finishName(call agentmcp.SpaceCall, name string) (string, er
 	if own == "" {
 		return "", agentmcp.ToolError("you own no step; your orchestrator gave you none. Ask it with message.send.")
 	}
-	if name != "" && name != own && name != v.current {
+	if name != "" && name != own {
 		return "", agentmcp.ToolError(fmt.Sprintf("name must be your own step (%s).", own))
 	}
 	return cmpNonEmpty(name, own), nil

@@ -117,6 +117,25 @@ func TestStopGateHelperOwnsNoStep(t *testing.T) {
 	}
 }
 
+// A named step agent finishes only its own step, not the one the orchestrator has entered.
+func TestStopGateNamedAgentFinishesOnlyOwnStep(t *testing.T) {
+	f, _, _ := stopGateFixture(t)
+	b := f.app.W.AdeBoard
+	if err := f.app.W.Repos.AdeSessions.InsertTUI(model.AdeSession{ID: "ship-1", Mode: model.AdeSessionModeTUI, State: model.AdeSessionStateRunning, TaskID: f.task.ID, Name: "ship", Cwd: f.app.Work}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Ship", Goal: "Login form works"}, {Name: "Review", Goal: "Reviewed"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.EnterStep(ctx, f.orch, "Review"); err != nil {
+		t.Fatal(err)
+	}
+	named := agentmcp.SpaceCall{TaskID: f.task.ID, SessionID: "ship-1", Role: agentmcp.RoleStep}
+	if _, err := b.FinishStep(ctx, named, agentmcp.FinishStepArgs{Name: "Review", Outcome: "done"}); err == nil || !strings.Contains(err.Error(), "your own step (Ship)") {
+		t.Fatalf("finish of the orchestrator's step err = %v, want own step Ship", err)
+	}
+}
+
 const shipBook = "# Ship book\n\nHow shipping goes.\n\n## Ship\n\nShip the login form.\n\nDone when: the form submits.\n\n## Review\n\nReview it.\n"
 
 func (f *tlFixture) pickPlaybook(t *testing.T, text string) {
