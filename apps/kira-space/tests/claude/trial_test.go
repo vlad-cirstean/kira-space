@@ -32,6 +32,9 @@ const (
 	trialWall  = 15 * time.Minute
 	trialQuiet = 30 * time.Second
 	trialPoll  = 5 * time.Second
+	// trialGrace is how long a mailbox event may stay undelivered once every session is quiet; the
+	// report names it.
+	trialGrace = 150 * time.Second
 	// trialDefaultTokens caps the tokens of every session; 0 is no cap.
 	trialDefaultTokens = 0
 )
@@ -117,11 +120,14 @@ func trialOutDir(t *testing.T) string {
 	return abs
 }
 
-// trialLogs reads every trial session's transcript: the orchestrator, then each spawned agent in
-// the order the window opened it, named after the spawn events.
-func (f *adeFixture) trialLogs(t *testing.T, orch adewire.Launch, o *opened, spawnNames []string) []trialLog {
+// trialSess is one trial session: the orchestrator, then each spawned agent in the order the window
+// opened it, named after the spawn events. Taken while the terminals are open: a stopped session
+// loses its terminal id.
+type trialSess struct{ Name, TerminalID, AgentSessionID string }
+
+func (f *adeFixture) trialSessions(t *testing.T, orch adewire.Launch, o *opened, spawnNames []string) []trialSess {
 	t.Helper()
-	logs := []trialLog{{Name: "orchestrator", Msgs: f.transcript(t, f.session(t, orch.SessionID).AgentSessionID)}}
+	out := []trialSess{{Name: "orchestrator", TerminalID: orch.TerminalID, AgentSessionID: f.session(t, orch.SessionID).AgentSessionID}}
 	res, err := f.W.AdeTask.Sessions(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -132,10 +138,19 @@ func (f *adeFixture) trialLogs(t *testing.T, orch adewire.Launch, o *opened, spa
 			name = spawnNames[i]
 		}
 		for _, s := range res.Sessions {
-			if s.TerminalID == term && s.AgentSessionID != "" {
-				logs = append(logs, trialLog{Name: name, Msgs: f.transcript(t, s.AgentSessionID)})
+			if s.TerminalID == term {
+				out = append(out, trialSess{Name: name, TerminalID: term, AgentSessionID: s.AgentSessionID})
 			}
 		}
+	}
+	return out
+}
+
+func (f *adeFixture) trialLogs(t *testing.T, sess []trialSess) []trialLog {
+	t.Helper()
+	var logs []trialLog
+	for _, s := range sess {
+		logs = append(logs, trialLog{Name: s.Name, Msgs: f.transcript(t, s.AgentSessionID)})
 	}
 	return logs
 }
@@ -248,16 +263,22 @@ func TestAgentTrial(t *testing.T) {
 		for ; watched < len(o.all()); watched++ {
 			dialogs = append(dialogs, f.approvePrompts(t, 0, o.all()[watched]))
 		}
-		all := f.agentEvents(t, 0, "")
-		if len(all) != lastEvents {
-			lastEvents, lastChange = len(all), time.Now()
+		// A Notification is the CLI's idle nudge or a dialog the test presses: not progress.
+		n := 0
+		for _, e := range f.agentEvents(t, 0, "") {
+			if e.Event != "Notification" {
+				n++
+			}
+		}
+		if n != lastEvents {
+			lastEvents, lastChange = n, time.Now()
 		}
 		switch {
 		case time.Since(start) > trialWall:
 			stop = "wall stop"
-		case tokenCap > 0 && totalTokens(f.trialLogs(t, orch, o, f.spawnNames(t, task.ID))) > tokenCap:
+		case tokenCap > 0 && totalTokens(f.trialLogs(t, f.trialSessions(t, orch, o, f.spawnNames(t, task.ID)))) > tokenCap:
 			stop = "budget stop"
-		case time.Since(lastChange) >= trialQuiet && f.trialQuiescent(t, task.ID, orch.TerminalID):
+		case time.Since(lastChange) >= trialQuiet && f.trialQuiescent(t, task.ID, orch.TerminalID, time.Since(lastChange) >= trialGrace):
 			stop = "quiescent"
 		}
 	}
@@ -285,7 +306,7 @@ func TestAgentTrial(t *testing.T) {
 		}
 	}
 	stateYAML, _ := os.ReadFile(filepath.Join(folder.Path, "state.yaml"))
-	spawnNames := f.spawnNames(t, task.ID)
+	sess := f.trialSessions(t, orch, o, f.spawnNames(t, task.ID))
 
 	approved = stopApprovals()
 	pressed := 0
@@ -297,7 +318,7 @@ func TestAgentTrial(t *testing.T) {
 	}
 	time.Sleep(3 * time.Second)
 
-	logs := f.trialLogs(t, orch, o, spawnNames)
+	logs := f.trialLogs(t, sess)
 	in := trialInput{
 		Model: model, Wall: wall, Stop: stop, Logs: logs, Ops: ops, Events: events.Events, TaskDir: folder.Path,
 		StepsText: events.StepsText, Dialogs: pressed, Approvals: approved, Checklist: trialChecklist,
@@ -305,13 +326,14 @@ func TestAgentTrial(t *testing.T) {
 	if cost := trialLastCost(f.Home); cost > 0 {
 		in.Notes = append(in.Notes, "CLI lastCost under the temp HOME: "+strconv.FormatFloat(cost, 'f', 4, 64)+" USD")
 	}
+	in.Notes = append(in.Notes, f.trialDiagnostics(t, sess, events, ops)...)
 	sum := analyzeTrial(in)
 	in.Notes = append(in.Notes, "token cap "+strconv.Itoa(tokenCap)+" (0 is none)")
 	if err := writeTrialReport(outDir, in, sum); err != nil {
 		t.Fatalf("write report: %v", err)
 	}
 	if dump := os.Getenv("KIRA_TRIAL_DUMP"); dump != "" {
-		f.dumpTranscripts(t, dump, orch, o, spawnNames)
+		f.dumpTranscripts(t, dump, sess)
 	}
 	t.Logf("trial: stop %s, wall %s, tokens %d %v, %d calls, report %s", stop, wall.Round(time.Second), sum.TotalTokens, sum.Tokens, len(sum.Calls), outDir)
 
@@ -328,41 +350,73 @@ func TestAgentTrial(t *testing.T) {
 	f.assertTrialState(t, sum, events, handovers.Handovers, artifacts.Artifacts, board.Branches, string(stateYAML), stop, folder.Path, task.ID)
 }
 
-// trialQuiescent: the orchestrator's last hook event is a Stop and no mailbox event waits.
-func (f *adeFixture) trialQuiescent(t *testing.T, taskID, orchTerminal string) bool {
+// trialQuiescent: the orchestrator's last hook event is a Stop and no mailbox event waits, or the
+// grace for one is over.
+func (f *adeFixture) trialQuiescent(t *testing.T, taskID, orchTerminal string, graceOver bool) bool {
 	t.Helper()
-	evs := f.agentEvents(t, 0, orchTerminal)
+	var evs []agentEvent
+	for _, e := range f.agentEvents(t, 0, orchTerminal) {
+		if e.Event != "Notification" {
+			evs = append(evs, e)
+		}
+	}
 	if len(evs) == 0 || evs[len(evs)-1].Event != "Stop" || !slices.ContainsFunc(evs, func(e agentEvent) bool { return e.Event == "UserPromptSubmit" }) {
 		return false
 	}
 	for _, e := range f.timelineOf(t, taskID).Events {
-		if e.Kind == adewire.EventMessage && e.DeliveredAt == 0 {
+		if e.Kind == adewire.EventMessage && e.DeliveredAt == 0 && !graceOver {
 			return false
 		}
 	}
 	return true
 }
 
-func (f *adeFixture) dumpTranscripts(t *testing.T, dir string, orch adewire.Launch, o *opened, spawnNames []string) {
+// trialDiagnostics names what the report cannot see from the transcripts: each session's record and
+// transcript, the last hook events per terminal, undelivered mailbox events and op rows by kind.
+func (f *adeFixture) trialDiagnostics(t *testing.T, sess []trialSess, tl adewire.TaskTimeline, ops []oplog.Record) []string {
+	t.Helper()
+	var notes []string
+	for _, s := range sess {
+		var last []string
+		for _, e := range f.agentEvents(t, 0, s.TerminalID) {
+			last = append(last, e.Event)
+		}
+		notes = append(notes, "session "+s.Name+" agent session "+s.AgentSessionID+" transcript "+f.transcriptPath(s.AgentSessionID)+
+			"; hook events: "+strings.Join(last[max(0, len(last)-12):], " "))
+	}
+	for _, e := range tl.Events {
+		if e.Kind == adewire.EventMessage && e.DeliveredAt == 0 {
+			notes = append(notes, "undelivered message event "+e.ID+" from "+e.Actor.Role+" "+e.Actor.Name+": "+tail(e.Text, 120))
+		}
+	}
+	kinds := map[string]int{}
+	for _, r := range ops {
+		kinds[r.Category+"/"+r.Kind]++
+	}
+	keys := make([]string, 0, len(kinds))
+	for k := range kinds {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	for _, k := range keys {
+		notes = append(notes, "op rows "+k+": "+strconv.Itoa(kinds[k]))
+	}
+	return notes
+}
+
+func (f *adeFixture) dumpTranscripts(t *testing.T, dir string, sess []trialSess) {
 	t.Helper()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	res, err := f.W.AdeTask.Sessions(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, s := range res.Sessions {
-		if s.AgentSessionID == "" || (s.ID != orch.SessionID && !slices.Contains(o.all(), s.TerminalID)) {
-			continue
-		}
+	for _, s := range sess {
 		if path := f.transcriptPath(s.AgentSessionID); path != "" {
 			if raw, err := os.ReadFile(path); err == nil {
-				_ = os.WriteFile(filepath.Join(dir, s.AgentSessionID+".jsonl"), raw, 0o644)
+				_ = os.WriteFile(filepath.Join(dir, s.Name+"-"+s.AgentSessionID+".jsonl"), raw, 0o644)
 			}
 		}
 	}
-	t.Logf("transcripts of %d spawned agents dumped to %s", len(spawnNames), dir)
+	t.Logf("%d session transcripts dumped to %s", len(sess), dir)
 }
 
 // assertTrialState checks the call log against what Kira holds; each check runs only when the log

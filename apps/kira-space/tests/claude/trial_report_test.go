@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -102,8 +103,9 @@ func trialShort(tool string) string {
 	return tool
 }
 
-// trialRefused reports whether a tool result is a refusal: an error result, or a state reply whose
-// summary line counts an item that is not done, pending or waiting.
+// trialRefused reports whether a tool result is a refusal: an error result, or a state reply (JSON
+// with a summary, or text whose first line is the summary) that counts an item not done, pending
+// or waiting.
 func trialRefused(isKiraState bool, text string, isError bool) bool {
 	if isError {
 		return true
@@ -112,6 +114,14 @@ func trialRefused(isKiraState bool, text string, isError bool) bool {
 		return false
 	}
 	summary, _, _ := strings.Cut(text, "\n")
+	if strings.HasPrefix(text, "{") {
+		var reply struct {
+			Summary string `json:"summary"`
+		}
+		if json.Unmarshal([]byte(text), &reply) == nil {
+			summary = reply.Summary
+		}
+	}
 	for _, part := range strings.Split(summary, ", ") {
 		fields := strings.Fields(part)
 		if len(fields) == 2 && !slices.Contains([]string{"done", "pending", "waiting"}, fields[1]) {
@@ -396,6 +406,8 @@ func deref(p *string) string {
 	return *p
 }
 
+var trialShellWrites = regexp.MustCompile(`>|\btee\b|\bsed\s+-i|\bmv\b|\bcp\b|\brm\b|\btouch\b`)
+
 // trialEditedFile is the task-folder file a Write, Edit or Bash call touches, "" for any other
 // call.
 func trialEditedFile(c trialCall, taskDir string) string {
@@ -413,6 +425,9 @@ func trialEditedFile(c trialCall, taskDir string) string {
 			return in.FilePath
 		}
 	case "Bash":
+		if !trialShellWrites.MatchString(in.Command) {
+			return ""
+		}
 		if i := strings.Index(in.Command, taskDir); i >= 0 {
 			rest := in.Command[i:]
 			if j := strings.IndexAny(rest, " \t\"'`;|&)"); j > 0 {
