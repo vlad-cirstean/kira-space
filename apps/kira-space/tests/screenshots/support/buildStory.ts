@@ -44,7 +44,6 @@ export function storyBoardFx() {
     if (!task) throw new Error('story task missing from the board fixture');
     task.title = STORY.taskTitle;
     task.branchIds = [STORY.apiBranchId, STORY.webBranchId];
-    task.runs = task.runs.filter((r) => r.branchId !== 'b_bill');
     board.branches = board.branches.filter((b) => b.id !== 'b_bill');
     for (const b of board.branches as Rec[]) {
       if (b.id !== STORY.webBranchId && b.id !== STORY.apiBranchId) continue;

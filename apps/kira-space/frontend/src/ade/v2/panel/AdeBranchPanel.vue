@@ -121,7 +121,6 @@ const setupFailed = computed(() => branch.value.setup?.state === 'failed');
 async function onRetrySetup(): Promise<void> {
   await surface.run(() => retrySetup.mutateAsync({ branchId: branch.value.id }));
 }
-const runs = computed(() => props.card.task.runs);
 const mainName = computed(
   () =>
     props.model.board.repos.find((r) => r.codeRepoId === branch.value.codeRepoId)?.mainName ?? '',
@@ -132,7 +131,6 @@ const actions = computed(() =>
     graph: graph.value,
     after: props.model.view.after,
     hadSession: sessions.value.some((x) => x.branchId === branch.value.id),
-    runs: runs.value,
     mainName: mainName.value,
   }),
 );

@@ -84,7 +84,6 @@ export const workflowYamlKey = ['adetask', 'workflowYaml'] as const;
 export const playbookTextKey = ['adetask', 'playbookText'] as const;
 export const stepYamlKey = ['adetask', 'stepYaml'] as const;
 const candidatesKey = (codeRepoId: string) => ['adetask', 'candidates', codeRepoId] as const;
-export const reviewStepPrefix = ['adetask', 'reviewStep'] as const;
 export const handoversPrefix = ['adetask', 'handovers'] as const;
 export const proofsPrefix = ['adetask', 'proofs'] as const;
 export const dbAuditPrefix = ['adetask', 'dbAudit'] as const;

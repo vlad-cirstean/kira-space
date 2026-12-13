@@ -32,13 +32,8 @@ function orchestratorBoard(edit: (orch: Json, child: Json) => void = () => {}) {
   return adeBoard((board) => {
     const [orch, child] = fx.tasks as [Json, Json];
     orch.id = ORCH;
-    orch.workflowId = 'orch';
-    orch.workflow = { ...orch.workflow, id: 'orch' };
-    orch.workflow.steps[0].id = 'plan';
-    for (const r of orch.runs) Object.assign(r, { id: 'run_orch', taskId: ORCH, stepId: 'plan' });
     child.id = CHILD;
     child.parentId = ORCH;
-    child.handoverIn = { ...child.handoverIn, taskId: CHILD, fromTaskId: ORCH };
     for (const task of [orch, child]) {
       task.createdAt = FIXED_NOW - 864e5;
       task.branchIds = [];
@@ -141,7 +136,6 @@ test('orchestrator card groups children and child links to parent', async ({ rel
 test('a done orchestrator shows Done', async ({ relaunch }) => {
   const board = orchestratorBoard((orch) => {
     orch.done = true;
-    orch.runs = [];
   });
   const { window: page } = await openPlan(relaunch, [boardSnapshot(board)]);
   const orch = page.locator(`${t('ade-card')}[data-task-id="${ORCH}"]`);

@@ -1466,53 +1466,9 @@ type SessionSandboxArgs struct {
 	SessionID string `json:"sessionId"`
 }
 
-type LaunchStepArgs struct {
-	TaskID  string `json:"taskId"`
-	Message string `json:"message"`
-	// FromStepID, when set, is the caller's seen step; ErrStale if the task moved on.
-	FromStepID string `json:"fromStepId,omitempty"`
-}
-
 type StartBranchArgs struct {
 	BranchID string `json:"branchId"`
 	Message  string `json:"message"`
-}
-
-type SetTaskWorkflowArgs struct {
-	TaskID     string `json:"taskId"`
-	WorkflowID string `json:"workflowId"`
-	// Confirmed accepts deleting up to ConfirmedRuns runs and ConfirmedLogs logs, the refused
-	// counts; more is E_CONFLICT with current counts.
-	Confirmed     bool `json:"confirmed,omitempty"`
-	ConfirmedRuns int  `json:"confirmedRuns,omitempty"`
-	ConfirmedLogs int  `json:"confirmedLogs,omitempty"`
-}
-
-type SetTaskStepArgs struct {
-	TaskID string `json:"taskId"`
-	StepID string `json:"stepId"`
-	// FromStepID, when set, is the caller's seen step; ErrStale if the task moved on.
-	FromStepID string `json:"fromStepId,omitempty"`
-	// Notes, when set, replace the stage's draft handover; empty drops it, nil keeps it.
-	Notes *string `json:"notes,omitempty"`
-	// CloseSessions closes the stage sessions of the move first.
-	CloseSessions bool `json:"closeSessions,omitempty"`
-}
-
-// NextPassArgs starts a finished orchestrator task's next pass at its first step; FromStepID, when
-// set, is the caller's seen step.
-type NextPassArgs struct {
-	TaskID        string  `json:"taskId"`
-	FromStepID    string  `json:"fromStepId,omitempty"`
-	Notes         *string `json:"notes,omitempty"`
-	CloseSessions bool    `json:"closeSessions,omitempty"`
-}
-
-// NextPassResult names the entered step; Started is false when it is manual or its run did not
-// start.
-type NextPassResult struct {
-	StepID  string `json:"stepId"`
-	Started bool   `json:"started"`
 }
 
 type SendArgs struct {
@@ -1603,11 +1559,6 @@ type AskArgs struct {
 type AskResult struct {
 	Delivered bool `json:"delivered"`
 	NoOp      bool `json:"noOp"`
-}
-
-type RebaseStart struct {
-	RunID string `json:"runId"`
-	NoOp  bool   `json:"noOp"`
 }
 
 type RepoBranchesArgs struct {

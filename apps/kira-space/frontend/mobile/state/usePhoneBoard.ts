@@ -153,7 +153,6 @@ export const usePhoneBoard = createSharedComposable(() => {
             nowMs: nowMs.value,
             hadSession: sessions.value.some((x) => x.branchId === br.id),
             mainName: mainName.get(br.codeRepoId) ?? '',
-            runs: task.runs,
           });
           return {
             id: br.id,

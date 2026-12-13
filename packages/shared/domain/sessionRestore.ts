@@ -1,20 +1,17 @@
 import { z } from 'zod';
 import { scriptRunRestoreItemSchema, scriptRunRestoreResultSchema } from './scriptRuns';
 
-// Mirrors ade.AgentItem: one agent a quit or crash cut. `id` is `run:<runId>` or
-// `session:<sessionId>`.
+// Mirrors ade.AgentItem: one TUI agent a quit or crash cut. `id` is `session:<sessionId>`.
 export const sessionRestoreAgentSchema = /*#__PURE__*/ z.object({
   id: z.string(),
-  kind: z.enum(['run', 'session']),
-  runId: z.string(),
+  kind: z.literal('session'),
   sessionId: z.string(),
   taskId: z.string(),
   taskTitle: z.string(),
   branchId: z.string(),
   branchLabel: z.string(),
-  step: z.string(),
   provider: z.string(),
-  mode: z.enum(['headless', 'tui']),
+  mode: z.literal('tui'),
   working: z.boolean(),
   continue: z.enum(['optional', 'required']),
   continueDefault: z.boolean(),
@@ -78,7 +75,6 @@ export const sessionRestoreResultSchema = /*#__PURE__*/ z.object({
           cwd: z.string(),
         })
         .nullable(),
-      runId: z.string(),
       code: z.string(),
       error: z.string(),
     }),

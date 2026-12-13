@@ -1,5 +1,5 @@
 import type { TextPart } from '@theme/varText';
-import type { BaseChoice, Branch, Run } from '../wire';
+import type { BaseChoice, Branch } from '../wire';
 import type { BranchGraph } from './branchGraph';
 import { branchParts } from './catalogParts';
 
@@ -26,7 +26,6 @@ export interface RebaseActInput {
   graph: BranchGraph;
   /** `TimelineView.after`: earlier-merging branch this one shares files with. */
   after: ReadonlyMap<string, { id: string; file: string }>;
-  runs: readonly Run[];
   /** Short name of the repo's main branch, `''` when unresolved. */
   mainName: string;
 }
@@ -56,18 +55,8 @@ export function stackIds(graph: BranchGraph, rootId: string): string[] {
   return out;
 }
 
-function workingOn(i: RebaseActInput, rootId: string): Branch | null {
-  const ids = new Set(stackIds(i.graph, rootId));
-  const run = i.runs.find(
-    (r) => ids.has(r.branchId) && (r.state === 'running' || r.state === 'pending'),
-  );
-  return run ? (i.graph.byBranch.get(run.branchId) ?? null) : null;
-}
-
 /** Why an act on `rootId` cannot start now, `null` when it can. */
 function blocker(i: RebaseActInput, rootId: string, needsBase: boolean): TextPart[] | null {
-  const busy = workingOn(i, rootId);
-  if (busy) return branchParts('space.ade.rebase.busy.tooltip', { branch: busy.name });
   if (needsBase) {
     const b = i.graph.byBranch.get(rootId);
     if (b?.baseMissing)
@@ -216,7 +205,7 @@ function baseActs(i: RebaseActInput): RebaseAct[] {
       label: branchParts('space.ade.rebase.abort.label'),
       branchId: b.id,
       tip: branchParts('space.ade.rebase.abort.tooltip', { branch: b.name }),
-      disabled: workingOn(i, b.id) !== null,
+      disabled: false,
     });
   }
   return out;

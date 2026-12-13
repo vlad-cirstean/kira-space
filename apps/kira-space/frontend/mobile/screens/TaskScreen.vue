@@ -66,7 +66,6 @@ const hostUrl = computed(() => {
 const taskRuns = computed(() =>
   (runsQuery.data.value ?? []).filter((r) => r.taskId === taskId.value),
 );
-const handover = computed(() => card.value?.task.handoverIn ?? null);
 const notes = computed(() => card.value?.task.notes ?? '');
 
 function back(): void {
@@ -167,18 +166,6 @@ function back(): void {
         </template>
 
         <PhoneKiraAsks :task-id="taskId" />
-
-        <template v-if="handover">
-          <SectionHeading :label="t('mobile.task.handover.title')" />
-          <div class="flex flex-col gap-1 px-3 py-2" data-testid="task-handover">
-            <span class="text-kira-sm text-subtle">{{
-              t('mobile.task.handoverFrom.label', { step: handover.fromStepName })
-            }}</span>
-            <p class="m-0 whitespace-pre-wrap text-kira-md" data-testid="task-handover-body">{{
-              handover.body
-            }}</p>
-          </div>
-        </template>
 
         <template v-if="card.sessionViews.length">
           <SectionHeading :label="t('space.common.sessions.label')" />

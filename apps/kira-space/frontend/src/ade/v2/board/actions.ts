@@ -1,7 +1,7 @@
 import { type MessageKey, t } from '@theme/i18n';
 import type { TextPart } from '@theme/varText';
 import { formatCompactDuration } from '@workbench/behaviour/format';
-import type { Branch, Plan, Run, Task } from '../wire';
+import type { Branch, Plan, Task } from '../wire';
 import { type BranchGraph, shortBranchName } from './branchGraph';
 import { branchParts } from './catalogParts';
 import { type RebaseAct, rebaseActs } from './rebaseActions';
@@ -127,7 +127,6 @@ export interface BranchTagInput {
   hadSession: boolean;
   /** Short name of the repo's main branch, `''` when unresolved. */
   mainName: string;
-  runs: readonly Run[];
 }
 
 type Rule = (i: BranchTagInput) => BranchTag | null;
@@ -289,7 +288,6 @@ function actsOf(i: BranchTagInput, ...ids: string[]): BranchAction[] {
     branch: i.branch,
     graph: i.graph,
     after: i.after,
-    runs: i.runs,
     mainName: i.mainName,
   })
     .filter((a) => ids.includes(a.id))

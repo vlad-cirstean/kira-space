@@ -162,25 +162,8 @@ export const adeBoardSnapshot = (edit: (board: AdeBoardFx) => void): ControlSnap
   response: adeBoard(edit),
 });
 
-export function alertsWithoutRepo(step: string, runs: Record<string, unknown>[] = []) {
-  return (b: AdeBoardFx): void => {
-    const alerts = b.tasks.find((x) => x.id === 'T_alerts');
-    if (!alerts) throw new Error('fixture tasks missing');
-    alerts.entryStepId = step;
-    alerts.workflowId = 'standard';
-    alerts.branchIds = [];
-    alerts.runs = runs;
-    b.branches = b.branches.filter((x) => x.taskId !== 'T_alerts');
-  };
-}
-
 export interface AdeBoardFx {
-  tasks: ({
-    id: string;
-    entryStepId: string;
-    workflowId: string;
-    runs: Record<string, unknown>[];
-  } & Record<string, unknown>)[];
+  tasks: ({ id: string } & Record<string, unknown>)[];
   branches: ({ id: string; setup: Record<string, unknown> | null } & Record<string, unknown>)[];
   [key: string]: unknown;
 }
@@ -260,12 +243,6 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     },
     { channel: IPC.adeTaskRemoveFolder },
     { channel: IPC.codeWorkspaceImportRepo, response: REPO_RECORDS[0] },
-    { channel: IPC.adeTaskStartRun, response: adeFixture('start-run') },
-    { channel: IPC.adeTaskSetTaskWorkflow, response: adeFixture('task') },
-    { channel: IPC.adeTaskApprove },
-    { channel: IPC.adeTaskRetryRun },
-    { channel: IPC.adeTaskStepDone, response: adeFixture('task') },
-    { channel: IPC.adeTaskSetTaskStep, response: adeFixture('task') },
     { channel: IPC.adeTaskHandovers, response: { handovers: [] } },
     {
       channel: IPC.adeTaskTimeline,
@@ -300,12 +277,10 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskRetrySetup },
     { channel: IPC.adeTaskReadLog, response: adeFixture('log-page') },
     { channel: IPC.adeTaskSessions, response: adeFixture('sessions') },
-    { channel: IPC.adeTaskStopRun },
     { channel: IPC.adeTaskMarkSessionSeen, response: false },
     { channel: IPC.adeTaskTakeOver, response: adeFixture('launch') },
     { channel: IPC.adeTaskRestartSession, response: adeFixture('launch') },
     { channel: IPC.adeTaskCloseSession, response: null },
-    { channel: IPC.adeTaskLaunchStep, response: adeFixture('launch') },
     { channel: IPC.adeTaskStartBranch, response: adeFixture('launch') },
     { channel: IPC.adeTaskStartAdHoc, response: adeFixture('launch') },
     { channel: IPC.adeTaskSend },
@@ -501,14 +476,6 @@ function withOverrides(
 ): ControlSnapshot[] {
   const overridden = new Set(extra.map((s) => s.channel));
   return [...defaults.filter((s) => !overridden.has(s.channel)), ...extra];
-}
-
-export function alertsInPlan(b: AdeBoardFx): void {
-  const alerts = b.tasks.find((x) => x.id === 'T_alerts');
-  if (!alerts) throw new Error('fixture tasks missing');
-  alerts.entryStepId = 'plan';
-  alerts.workflowId = 'standard';
-  alerts.runs = [];
 }
 
 export const SMART = script('smart-1', 'Review diff', 'smart', 'Review {branch} of {task}.');

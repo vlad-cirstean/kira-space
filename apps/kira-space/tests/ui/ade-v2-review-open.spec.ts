@@ -38,7 +38,6 @@ test('the card button opens the only branch and previews branch and base', async
   const tooltip = page.locator(tip);
   await expect(tooltip.locator('[data-var="branch"]')).toHaveText('chore/deps-bump');
   await expect(tooltip.locator('[data-var="base"]')).toHaveText('main');
-  await expect(tooltip).toContainText('Updates as the working agent commits');
   await btn.click();
   await expect.poll(() => calls(control)).toHaveLength(1);
   expect(calls(control)[0]?.args).toEqual({ branchId: 'b_deps' });
@@ -229,7 +228,6 @@ for (const phase of ['uncommitted', 'committed'] as const) {
       {
         channel: IPC.adeTaskBoard,
         response: adeBoard((b) => {
-          for (const r of b.tasks.find((x) => x.id === 'T_deps')?.runs ?? []) r.state = 'done';
           const br = b.branches.find((x) => x.id === 'b_deps');
           if (!br) throw new Error('fixture branch missing');
           const { name, ahead, base, dirty } = facts;

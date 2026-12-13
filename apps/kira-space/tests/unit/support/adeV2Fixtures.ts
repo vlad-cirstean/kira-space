@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Branch, Plan, Run, Task } from '../../../frontend/src/ade/v2/wire';
+import type { Branch, Plan, Task } from '../../../frontend/src/ade/v2/wire';
 
 export function mkBranch(over: Partial<Branch> & Pick<Branch, 'id' | 'taskId'>): Branch {
   return {
@@ -46,45 +46,16 @@ export function mkTask(over: Partial<Task> & Pick<Task, 'id'>): Task {
     jira: null,
     hostUrl: '',
     hostLink: null,
-    workflowId: '',
-    entryStepId: '',
-    since: {},
-    workflow: null,
-    workflowOutdated: false,
     est: '',
     notes: '',
     color: 0,
     branchIds: [],
-    runs: [],
     createdAt: 0,
     status: '',
     waitingOn: '',
     done: false,
-    handoverIn: null,
     handoverDrafts: [],
     orchestrator: { state: 'none', waiting: 0, restarts: 0 },
-    ...over,
-  };
-}
-
-export function mkRun(over: Partial<Run> & Pick<Run, 'taskId' | 'stepId' | 'branchId'>): Run {
-  return {
-    id: `${over.taskId}:${over.stepId}:${over.branchId}:${over.attempt ?? 1}`,
-    attempt: 1,
-    state: 'pending',
-    loops: 0,
-    returns: 0,
-    note: '',
-    summary: '',
-    sessionId: '',
-    exitCode: null,
-    startedAt: null,
-    finishedAt: null,
-    outcome: null,
-    purpose: '',
-    resumable: false,
-    review: null,
-    sandbox: null,
     ...over,
   };
 }

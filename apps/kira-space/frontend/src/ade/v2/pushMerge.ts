@@ -1,18 +1,4 @@
-import type { Board, LogChunk, LogPage, RunsChangedEvent } from './wire';
-
-/** Unknown runs append to their task; the board push that follows reconciles. */
-export function mergeRuns(board: Board, event: RunsChangedEvent): Board {
-  const tasks = board.tasks.map((t) => {
-    const incoming = event.runs.filter((r) => r.taskId === t.id);
-    if (!incoming.length) return t;
-    const byId = new Map(incoming.map((r) => [r.id, r]));
-    const runs = t.runs.map((r) => byId.get(r.id) ?? r);
-    const known = new Set(t.runs.map((r) => r.id));
-    for (const r of incoming) if (!known.has(r.id)) runs.push(r);
-    return { ...t, runs };
-  });
-  return { ...board, tasks };
-}
+import type { LogChunk, LogPage } from './wire';
 
 /** A longer run drops its oldest chunks, bounding the cache. */
 const LOG_RETAIN_CHARS = 2_000_000;

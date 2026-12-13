@@ -7024,12 +7024,6 @@
         },
         "title": "Task not on the board"
       },
-      "handover": {
-        "title": "Handover"
-      },
-      "handoverFrom": {
-        "label": "Handover from step {step}"
-      },
       "loadError": {
         "error": "Couldn’t load the task."
       },
@@ -7757,9 +7751,6 @@
           },
           "reviewUncommitted": {
             "tooltip": "Review {count} uncommitted change on {branch}, no commits yet | Review {count} uncommitted changes on {branch}, no commits yet"
-          },
-          "working": {
-            "tooltip": "Updates as the working agent commits"
           }
         },
         "setup": {
@@ -8912,9 +8903,6 @@
         },
         "baseMissing": {
           "tooltip": "Base {base} is gone, change the base first"
-        },
-        "busy": {
-          "tooltip": "A run is working on {branch}"
         },
         "changeBase": {
           "label": "Change base…",

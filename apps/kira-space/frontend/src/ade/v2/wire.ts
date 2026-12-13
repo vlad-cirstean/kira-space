@@ -11,7 +11,6 @@ import type {
   ReviewFileStatus,
 } from '@kira/git-ipc';
 import type { FileStatusCode } from '@shared/domain/repo';
-import type { RunOutcome } from '@shared/domain/runOutcome';
 
 /** One folder entry read from disk; a symlink is a file entry. */
 export interface TaskFileEntry {
@@ -141,17 +140,6 @@ interface WorkflowStep {
   /** Referenced library step, absent when inline; other fields hold the effective values. */
   use?: string;
   promptExtra?: string;
-}
-/** One setting the editor offers, from the provider catalog. */
-interface StageSettingSpec {
-  provider: string;
-  providerLabel: string;
-  key: string;
-  kind: 'int';
-  min: number;
-  max: number;
-  label: string;
-  hint: string;
 }
 type SandboxAccess = 'write' | 'read' | 'off';
 /** A step's sandbox; `off` runs unwrapped. */
@@ -337,33 +325,6 @@ export interface Pair {
   checkFailed?: boolean;
 }
 
-type RunState = 'pending' | 'running' | 'stuck' | 'failed' | 'back' | 'done' | 'review';
-export interface Run {
-  id: string;
-  taskId: string;
-  stepId: string;
-  branchId: string /* once: first branch */;
-  attempt: number;
-  state: RunState;
-  loops: number /* send-back round */;
-  note: string;
-  summary: string /* finish_step summary */;
-  sessionId: string /* '' for script */;
-  exitCode: number | null;
-  startedAt: number | null;
-  finishedAt: number | null;
-  /** How the run ended; null while it runs and for older rows. */
-  outcome: AdeRunOutcome | null;
-  /** 'review' for a review round, '' for a step run. */
-  purpose: '' | 'review';
-  returns: number;
-  /** A restart stopped the run mid-session; Resume continues its Claude conversation. */
-  resumable: boolean;
-  /** Where a review step run stands; null otherwise. */
-  review: RunReview | null;
-  /** The run's sandbox badge; null when it ran without one (script runs, older rows). */
-  sandbox: RunSandboxBadge | null;
-}
 interface RunSandboxBadge {
   access: SandboxAccess;
   /** False when the OS cannot enforce the profile: declared only. */
@@ -395,29 +356,6 @@ export interface RunSandboxDetail {
   denials: SandboxDenial[];
   denialCount: number;
 }
-type ReviewPhase = 'waiting' | 'sent' | 'working' | 'stuck' | 'done';
-interface RunReview {
-  phase: ReviewPhase;
-  round: number;
-  route: 'implementer' | 'new';
-  note: string;
-}
-/** An agent run that can take the review comments. */
-interface ReviewCandidate {
-  runId: string;
-  step: string;
-  attempt: number;
-  finishedAt: number | null;
-}
-/** The latest send of a review run. */
-interface ReviewRound {
-  run: Run;
-  n: number;
-  route: 'implementer' | 'new';
-  fallback: boolean;
-  /** Commits the round added; null when unknown or not finished. */
-  commits: number | null;
-}
 export interface ReviewEvent {
   taskId: string;
   branchId: string;
@@ -425,11 +363,6 @@ export interface ReviewEvent {
   gitRepoId?: string;
   branch?: string;
 }
-/** `route`: where the result sent the step (`next`, `end`, `stop`, a step id, `back:<id>`,
- * `retry`). */
-type AdeRunOutcome = RunOutcome & {
-  route?: string;
-};
 /** A code host provider's display text. */
 export type HostInfo = GitHostInfo;
 export interface HostProviders {
@@ -448,27 +381,17 @@ export interface Task {
   jira: TaskJira | null;
   hostUrl: string;
   hostLink: HostLink | null /* hostUrl as a provider recognises it */;
-  workflowId: string /* '' = none */;
-  entryStepId: string /* the step the task last entered | 'done' | '' without a workflow */;
-  since: Record<
-    string,
-    number
-  > /* '<stepId>/<branchId>' -> attempt; runs at or below it are history */;
-  workflow: Workflow | null /* the version a started task runs; null until it starts */;
-  workflowOutdated: boolean /* the live file differs from `workflow` */;
   est: string /* '' none; extend-only */;
   /** Derived: the task's user notes, newest first, joined by a blank line. */
   notes: string;
   color: number;
   branchIds: string[];
-  runs: Run[];
   createdAt: number;
   /** The newest status event's text, '' before any (shown as "new"); waitingOn is its line. */
   status: string;
   waitingOn: string;
   /** The orchestrator finished the task, or the user marked it done. */
   done: boolean;
-  handoverIn: Handover | null;
   handoverDrafts: Handover[];
   /** The orchestrator that spawned the task; may be archived, so not on the board. */
   parentId?: string;
@@ -1147,9 +1070,6 @@ export interface PanelForwardResult {
   failed: PanelForwardFailure[];
 }
 
-export interface RunsChangedEvent {
-  runs: Run[];
-}
 /** What a board push changed; absent on an older backend reads as everything
  * (`normalizeBoardEvent`). */
 export interface BoardChangedEvent {

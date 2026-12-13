@@ -89,8 +89,7 @@ export function useReviewCode() {
   };
   const choiceOf = (row: BranchRowModel): ReviewChoice | null => {
     const graph = view.value?.graph;
-    const task = graph?.byTask.get(row.branch.taskId);
-    return graph && task ? reviewChoice(row, task, graph) : null;
+    return graph ? reviewChoice(row, graph) : null;
   };
 
   const pendingFor = (branchIds: readonly string[]): boolean =>

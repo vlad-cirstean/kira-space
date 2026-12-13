@@ -101,24 +101,13 @@ const archivedParent = computed<ParentModel | null>(() => {
     ? { id: parentId, title: parentTitle ?? '', archived: parentArchived ?? true }
     : null;
 });
-const stepText = computed(() => {
-  const wf = task.value.workflow;
-  if (!wf) return '';
-  const step =
-    task.value.entryStepId === 'done'
-      ? t('common.done.status')
-      : (wf.steps.find((x) => x.id === task.value.entryStepId)?.name ?? '');
-  return step ? `${wf.name} · ${step}` : wf.name;
-});
 const facts = computed(() => {
   const a = props.archived;
   if (!a) return '';
   const repos = [
     ...new Set(a.branches.filter((b) => !b.removed).map((b) => repoLabel(b.codeRepoId))),
   ].join(' · ');
-  return [repos, stepText.value, task.value.est, formatDateTime(a.archivedAt)]
-    .filter(Boolean)
-    .join(' · ');
+  return [repos, task.value.est, formatDateTime(a.archivedAt)].filter(Boolean).join(' · ');
 });
 </script>
 

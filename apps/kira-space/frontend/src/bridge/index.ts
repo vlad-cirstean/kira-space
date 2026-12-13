@@ -799,8 +799,6 @@ const spaceControl = {
     ),
   onAdeTaskWorkflows: (cb: () => void): (() => void) => on(CHANNEL.adeTaskWorkflows, cb),
   onAdeTaskRepos: (cb: () => void): (() => void) => on(CHANNEL.adeTaskRepos, cb),
-  onAdeTaskRuns: (cb: (event: V2.RunsChangedEvent) => void): (() => void) =>
-    on(CHANNEL.adeTaskRuns, cb),
   onAdeTaskLog: (cb: (event: V2.LogEvent) => void): (() => void) => on(CHANNEL.adeTaskLog, cb),
   onAdeTaskSessions: (cb: () => void): (() => void) => on(CHANNEL.adeTaskSessions, cb),
   onAdeTaskReview: (cb: (event: V2.ReviewEvent) => void): (() => void) =>

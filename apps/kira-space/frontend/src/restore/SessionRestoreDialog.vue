@@ -61,7 +61,6 @@ function agentRow(a: SessionRestoreAgent): RestoreRow {
   return {
     id: a.id,
     label: a.taskTitle,
-    detail: a.step || undefined,
     badges,
     state: a.state === 'ready' ? 'ready' : 'unavailable',
     status: a.state,

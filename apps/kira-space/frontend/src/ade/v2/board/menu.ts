@@ -4,7 +4,7 @@ import type { TextPart } from '@theme/varText';
 import type { Settings, SettingsPatch } from '../../../state/settingsDomain';
 import { revealLabelKey } from '../files/useTaskFiles';
 import type { CardModel } from '../plan/usePlanModel';
-import type { Plan, Run, Session, TaskFilesLaunchers } from '../wire';
+import type { Plan, Session, TaskFilesLaunchers } from '../wire';
 import type { BranchGraph } from './branchGraph';
 import { type Calendar, isWeekend, LATER, nextWork, offsetToIso } from './calendar';
 import type { ChangeBaseChoice } from './changeBase';
@@ -478,7 +478,6 @@ export interface FixInput {
   /** `TimelineView.after`: earlier-merging branch this one shares files with. */
   after: ReadonlyMap<string, { id: string; file: string }>;
   unpushed: Readonly<Record<string, boolean>>;
-  runs: readonly Run[];
   mainName: string;
 }
 
@@ -509,7 +508,6 @@ export function fixItems(i: FixInput): FixItem[] | null {
     branch: b,
     graph: i.graph,
     after: i.after,
-    runs: i.runs,
     mainName: i.mainName,
   });
   for (const act of acts) {

@@ -125,6 +125,9 @@ func WithChangeRequestSync(c gitsession.CRSyncConfig) Opt { return func(o *optio
 // WithWayland makes the capture hotkey report a Wayland session.
 func WithWayland() Opt { return func(o *options) { o.wayland = true } }
 
+// WithSessionRestoreWindow shortens how long after boot the restore dialog may open itself.
+func WithSessionRestoreWindow(d time.Duration) Opt { return func(o *options) { o.restoreWindow = d } }
+
 // WithOpenCode puts the fake opencode on PATH; else AgentService.List reports it not found.
 func WithOpenCode() Opt { return func(o *options) { o.openCode = true } }
 

@@ -14,10 +14,6 @@ type Edit = (b: AdeBoardFx) => void;
 const branch = (b: AdeBoardFx, id: string) =>
   b.branches.find((x) => x.id === id) as Record<string, unknown>;
 
-const idleNotif: Edit = (b) => {
-  for (const r of b.tasks.find((x) => x.id === 'T_notif')?.runs ?? []) r.state = 'done';
-};
-
 const onDevelop: Edit = (b) => {
   Object.assign(branch(b, 'b_auth'), { base: 'develop', behind: 2 });
 };
@@ -157,7 +153,7 @@ test('the same act from the panel header, fix menu and task menu has one label a
 test('the card base button opens the dialog for one branch and a menu for several', async ({
   relaunch,
 }) => {
-  const { window: page } = await open(relaunch, idleNotif);
+  const { window: page } = await open(relaunch, () => {});
   const notif = page.locator(`${t('ade-card')}[data-task-id="T_notif"]`);
   await revealHead(page, 'T_notif', 'ade-card-change-base');
   await notif.locator(t('ade-card-change-base')).click();
@@ -173,7 +169,7 @@ test('the card base button opens the dialog for one branch and a menu for severa
 test('Change base on a created branch refetches the preview with onto and runs Rebase', async ({
   relaunch,
 }) => {
-  const { window: page, control } = await open(relaunch, idleNotif, [
+  const { window: page, control } = await open(relaunch, () => {}, [
     { channel: IPC.adeTaskSessions, response: { sessions: [] } },
   ] as never);
   await revealHead(page, 'T_notif', 'ade-card-change-base');
@@ -231,14 +227,6 @@ test('a dirty worktree blocks Send until Autostash is on', async ({ relaunch }) 
   await expect(page.locator(t('ade-dialog-send'))).toBeDisabled();
   await page.locator(t('ade-dialog-autostash')).click();
   await expect(page.locator(t('ade-dialog-send'))).toBeEnabled();
-});
-
-test('a run working on the stack disables the act with a tip', async ({ relaunch }) => {
-  const { window: page } = await open(relaunch, (b) => {
-    Object.assign(branch(b, 'b_bill'), { base: 'develop', behind: 2 });
-  });
-  await page.locator(row('b_bill')).click();
-  await expect(page.locator(t('ade-panel-action-rebase-base'))).toBeDisabled();
 });
 
 test('a pending base shows its tag, Retry rebase, and Abort rebase asks first', async ({

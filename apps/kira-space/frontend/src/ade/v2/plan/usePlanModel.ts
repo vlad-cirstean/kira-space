@@ -192,7 +192,6 @@ function buildRow(c: Ctx, task: Task, bid: string, depth: number): BranchRowMode
       nowMs: c.nowMs,
       hadSession: c.index.branchesWithSession.has(bid),
       mainName: main,
-      runs: task.runs,
     }),
     chips: { merged: line2.merged, deployed: line2.deployed, divider: line2.divider },
     attention: attn?.what ?? '',

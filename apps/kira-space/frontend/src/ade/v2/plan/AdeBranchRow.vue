@@ -151,7 +151,6 @@ function menuItems(): MenuItem[] {
             ?.integrationBranches ?? [],
         after: m.view.after,
         unpushed: m.board.plan.unpushed,
-        runs: m.view.graph.byTask.get(props.row.branch.taskId)?.runs ?? [],
         mainName:
           m.board.repos.find((r) => r.codeRepoId === props.row.branch.codeRepoId)?.mainName ?? '',
       })

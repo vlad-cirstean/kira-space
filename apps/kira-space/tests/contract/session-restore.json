@@ -4,38 +4,24 @@
       {
         "code": "",
         "error": "",
-        "id": "run:<id:2>",
+        "id": "session:<id:2>",
         "launch": {
           "command": "<masked>",
           "cwd": "<home>/kira-space-wts/api/<wt>",
-          "sessionId": "<id:12>",
+          "sessionId": "<id:2>",
           "terminalId": "<masked>"
-        },
-        "runId": "<id:2>"
+        }
       },
       {
         "code": "",
         "error": "",
-        "id": "session:<id:6>",
+        "id": "session:<id:5>",
         "launch": {
           "command": "<masked>",
           "cwd": "<home>/kira-space-wts/api/<wt>",
-          "sessionId": "<id:6>",
+          "sessionId": "<id:5>",
           "terminalId": "<masked>"
-        },
-        "runId": ""
-      },
-      {
-        "code": "",
-        "error": "",
-        "id": "session:<id:9>",
-        "launch": {
-          "command": "<masked>",
-          "cwd": "<home>/kira-space-wts/api/<wt>",
-          "sessionId": "<id:9>",
-          "terminalId": "<masked>"
-        },
-        "runId": ""
+        }
       }
     ],
     "docker": null,
@@ -43,7 +29,7 @@
       {
         "code": "",
         "error": "",
-        "runId": "<id:11>",
+        "runId": "<id:7>",
         "started": {
           "runId": "",
           "terminal": {
@@ -65,15 +51,13 @@
           "cwd": "<home>/kira-space-wts/api/<wt>",
           "sessionId": "<id:1>",
           "terminalId": "<masked>"
-        },
-        "runId": ""
+        }
       },
       {
         "code": "E_BAD_REQUEST",
         "error": "That agent isn’t on the restore list.",
         "id": "session:missing",
-        "launch": null,
-        "runId": ""
+        "launch": null
       }
     ],
     "docker": null,
@@ -90,55 +74,33 @@
     "agents": [
       {
         "branchId": "<id:1>",
-        "branchLabel": "feat/api-run",
-        "continue": "optional",
-        "continueDefault": true,
-        "id": "run:<id:2>",
-        "kind": "run",
-        "mode": "headless",
-        "provider": "Claude",
-        "reason": "",
-        "runId": "<id:2>",
-        "sessionId": "<id:3>",
-        "state": "ready",
-        "step": "one",
-        "taskId": "<id:4>",
-        "taskTitle": "Run work",
-        "working": true
-      },
-      {
-        "branchId": "<id:5>",
         "branchLabel": "feat/api-busy",
         "continue": "optional",
         "continueDefault": false,
-        "id": "session:<id:6>",
+        "id": "session:<id:2>",
         "kind": "session",
         "mode": "tui",
         "provider": "Claude",
         "reason": "",
-        "runId": "",
-        "sessionId": "<id:6>",
+        "sessionId": "<id:2>",
         "state": "ready",
-        "step": "",
-        "taskId": "<id:7>",
+        "taskId": "<id:3>",
         "taskTitle": "Busy work",
         "working": false
       },
       {
-        "branchId": "<id:8>",
+        "branchId": "<id:4>",
         "branchLabel": "feat/api-idle",
         "continue": "optional",
         "continueDefault": false,
-        "id": "session:<id:9>",
+        "id": "session:<id:5>",
         "kind": "session",
         "mode": "tui",
         "provider": "Claude",
         "reason": "",
-        "runId": "",
-        "sessionId": "<id:9>",
+        "sessionId": "<id:5>",
         "state": "ready",
-        "step": "",
-        "taskId": "<id:10>",
+        "taskId": "<id:6>",
         "taskTitle": "Idle work",
         "working": false
       }
@@ -166,7 +128,7 @@
         "params": [],
         "reason": "",
         "resume": false,
-        "runId": "<id:11>",
+        "runId": "<id:7>",
         "scriptId": "plain",
         "scriptName": "plain",
         "status": "ready",
@@ -180,55 +142,33 @@
     "agents": [
       {
         "branchId": "<id:1>",
-        "branchLabel": "feat/api-run",
-        "continue": "optional",
-        "continueDefault": true,
-        "id": "run:<id:2>",
-        "kind": "run",
-        "mode": "headless",
-        "provider": "Claude",
-        "reason": "",
-        "runId": "<id:2>",
-        "sessionId": "<id:3>",
-        "state": "ready",
-        "step": "one",
-        "taskId": "<id:4>",
-        "taskTitle": "Run work",
-        "working": true
-      },
-      {
-        "branchId": "<id:5>",
         "branchLabel": "feat/api-busy",
         "continue": "optional",
         "continueDefault": true,
-        "id": "session:<id:6>",
+        "id": "session:<id:2>",
         "kind": "session",
         "mode": "tui",
         "provider": "Claude",
         "reason": "",
-        "runId": "",
-        "sessionId": "<id:6>",
+        "sessionId": "<id:2>",
         "state": "ready",
-        "step": "",
-        "taskId": "<id:7>",
+        "taskId": "<id:3>",
         "taskTitle": "Busy work",
         "working": true
       },
       {
-        "branchId": "<id:8>",
+        "branchId": "<id:4>",
         "branchLabel": "feat/api-idle",
         "continue": "optional",
         "continueDefault": false,
-        "id": "session:<id:9>",
+        "id": "session:<id:5>",
         "kind": "session",
         "mode": "tui",
         "provider": "Claude",
         "reason": "",
-        "runId": "",
-        "sessionId": "<id:9>",
+        "sessionId": "<id:5>",
         "state": "ready",
-        "step": "",
-        "taskId": "<id:10>",
+        "taskId": "<id:6>",
         "taskTitle": "Idle work",
         "working": false
       }
@@ -256,7 +196,7 @@
         "params": [],
         "reason": "",
         "resume": false,
-        "runId": "<id:11>",
+        "runId": "<id:7>",
         "scriptId": "plain",
         "scriptName": "plain",
         "status": "ready",
@@ -269,23 +209,19 @@
   "args:SessionRestoreService.Restore#mixed": {
     "agents": [
       {
-        "continue": false,
-        "id": "run:<id:2>"
-      },
-      {
         "continue": true,
-        "id": "session:<id:6>"
+        "id": "session:<id:2>"
       },
       {
         "continue": false,
-        "id": "session:<id:9>"
+        "id": "session:<id:5>"
       }
     ],
     "docker": null,
     "scripts": [
       {
         "hash": "<masked>",
-        "runId": "<id:11>"
+        "runId": "<id:7>"
       }
     ]
   }
