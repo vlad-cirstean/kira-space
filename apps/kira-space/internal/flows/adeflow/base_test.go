@@ -53,6 +53,13 @@ func (f *baseFx) task(t *testing.T, title string, base adewire.BaseChoice) (adew
 	return task, branchOf(t, board(t, f.app), task.ID, f.repoID)
 }
 
+func (f *baseFx) refresh(t *testing.T) {
+	t.Helper()
+	if _, err := f.app.W.AdeTask.Refresh(ctx, adewire.RefreshArgs{CodeRepoIDs: []string{f.repoID}}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestTaskBase(t *testing.T) {
 	t.Run("picker lists remote-only branches and the planner branches", func(t *testing.T) {
 		f := newBaseFx(t)
