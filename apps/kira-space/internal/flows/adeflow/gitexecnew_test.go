@@ -64,8 +64,10 @@ func TestExecGitClone(t *testing.T) {
 	if _, rest, ok := strings.Cut(out, "Cloning into '"); ok {
 		dest, _, _ = strings.Cut(rest, "'")
 	}
-	if dest == "" || filepath.Base(filepath.Dir(dest)) != "clones" {
-		t.Fatalf("clone result = %s, want a clones/theirs folder", out)
+	// Outside the task folder: a sandboxed agent writes that folder, and the clone's git config
+	// steers git run unsandboxed.
+	if dest == "" || filepath.Base(filepath.Dir(dest)) != f.task.ID || filepath.Base(filepath.Dir(filepath.Dir(dest))) != ".clones" {
+		t.Fatalf("clone result = %s, want .clones/%s/theirs under the task folders' root", out, f.task.ID)
 	}
 	if _, err := os.Stat(filepath.Join(dest, "base.txt")); err != nil {
 		t.Fatalf("clone has no checkout: %v", err)
@@ -76,6 +78,24 @@ func TestExecGitClone(t *testing.T) {
 		}
 	}
 	f.noApprovalItems(t)
+}
+
+// A clone's own config cannot widen the transports of exec fetch: the env allowlist wins over an
+// `ext::` remote.
+func TestExecGitCloneFetchPinsTransports(t *testing.T) {
+	f := newGateFixture(t)
+	url, _ := flowharness.SmartHTTP(t, f.app.Work, "", "")
+	f.bare.Git("config", "http.receivepack", "true")
+	out := f.mustGit(t, "git clone "+url+"/"+filepath.Base(f.bare.Dir)+" theirs")
+	dest, _, _ := strings.Cut(strings.SplitN(out, "Cloning into '", 2)[1], "'")
+	ran := filepath.Join(f.app.Work, "ext-ran")
+	gitIn(t, dest, "config", "remote.origin.url", "ext::sh -c 'touch "+ran+"'")
+	if out, _ := f.git(t, "git -C "+dest+" fetch"); !strings.Contains(out, "transport 'ext' not allowed") {
+		t.Fatalf("fetch over ext:: = %s, want the transport refused", out)
+	}
+	if _, err := os.Stat(ran); err == nil {
+		t.Fatal("ext:: remote command ran")
+	}
 }
 
 // Space agents get Bash for local git and none of the bookkeeping or network verbs; Docker host

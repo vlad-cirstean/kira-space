@@ -705,17 +705,29 @@ func (b *TaskBoard) gateLease(ctx context.Context, p *gitPlanned, live []model.A
 	return nil
 }
 
-// cloneRoot is the folder under the task's files that holds its clones; "" when the task has no
-// local files folder.
+// cloneRoot is the folder that holds the task's clones; "" when the task has no local files folder.
+// It sits beside the task folders, not in one: a sandboxed agent writes its task folder, and a
+// clone's `.git/config` steers the git Kira runs unsandboxed.
 func (b *TaskBoard) cloneRoot(taskID string) string {
 	if b.deps.FilesDir == "" {
 		return ""
 	}
-	return filepath.Join(b.deps.FilesDir, pathSegment(taskID), cloneDirName)
+	return filepath.Join(b.deps.FilesDir, cloneDirName, pathSegment(taskID))
 }
 
-// cloneDirName is the clones folder inside a task folder.
-const cloneDirName = "clones"
+// cloneDirName is the dot folder of FilesDir that holds every task's clones; the idle watch skips
+// top-level dot folders.
+const cloneDirName = ".clones"
+
+// ensureCloneRoot creates the task's clone folder so a sandbox can grant its read before the
+// first clone.
+func (b *TaskBoard) ensureCloneRoot(taskID string) (string, error) {
+	root := b.cloneRoot(taskID)
+	if root == "" {
+		return "", nil
+	}
+	return root, fileservice.HostPrivate().MkdirAll(root)
+}
 
 // removeClones drops the task's clones; they are scratch copies, best effort.
 func (b *TaskBoard) removeClones(taskID string) {
@@ -741,7 +753,7 @@ func (b *TaskBoard) planClone(ctx context.Context, tc *taskCtx, call agentmcp.Sp
 	}
 	dest := filepath.Join(root, cmd.Path)
 	if ok, err := fileservice.Host().Exists(dest); err != nil || ok {
-		return nil, fmt.Errorf("clones/%s exists. Pass another NAME", cmd.Path)
+		return nil, fmt.Errorf("clone %s exists. Pass another NAME", cmd.Path)
 	}
 	if err := fileservice.HostPrivate().MkdirAll(root); err != nil {
 		return nil, fmt.Errorf("create the clones folder: %w", err)
@@ -759,20 +771,20 @@ func (b *TaskBoard) gitBinary(ctx context.Context) (string, error) {
 	return status.Path, nil
 }
 
-// runLoose runs a command of a clone site: no repo entry, no repo lock, no hooks, and for a clone
-// only the transports the URL spelled.
+// runLoose runs a command of a clone site: no repo entry, no repo lock, no hooks, and only the
+// transports a clone URL may spell. The env allowlist beats any config in the clone.
 func (b *TaskBoard) runLoose(ctx context.Context, p *gitPlanned, args, env, notes []string) (dbmcp.GitOutcome, error) {
 	git, err := b.gitBinary(ctx)
 	if err != nil {
 		return dbmcp.GitOutcome{}, err
 	}
-	pre := []string{"-c", "core.hooksPath=" + hooksOff}
-	if p.cmd.Op == execcmd.GitClone {
-		pre = append(pre, "-c", "protocol.allow=never", "-c", "protocol.https.allow=always", "-c", "protocol.ssh.allow=always")
-		if strings.HasPrefix(p.cmd.URL, "http://") {
-			pre = append(pre, "-c", "protocol.http.allow=always")
-		}
+	pre := []string{"-c", "core.hooksPath=" + hooksOff, "-c", "core.sshCommand=ssh"}
+	protocols := "https:ssh"
+	// A clone made over loopback http keeps that remote; fetch and pull read the URL Kira wrote.
+	if p.cmd.Op != execcmd.GitClone || strings.HasPrefix(p.cmd.URL, "http://") {
+		protocols += ":http"
 	}
+	env = append(slices.Clone(env), "GIT_ALLOW_PROTOCOL="+protocols)
 	res, err := gitclient.Run(ctx, b.deps.Runner, git, gitclient.Spec{
 		Dir: p.dir, Args: append(pre, args...), Env: env, Setsid: true, ReadOnly: p.cmd.Op == execcmd.GitRead, StdoutTail: gitsession.GitStdoutTail,
 	})

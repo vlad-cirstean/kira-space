@@ -25,6 +25,8 @@ type tuiSandboxIn struct {
 	runDir          string
 	branch          map[string]string
 	taskDir         string
+	// cloneRoot is read only to the run: a clone's config steers git outside the sandbox.
+	cloneRoot string
 }
 
 type tuiSandboxPlan struct {
@@ -81,6 +83,9 @@ func (b *TaskBoard) manualSandboxPlan(sd adewire.StepSandbox, tc *taskCtx, lines
 	}
 	var err error
 	if in.taskDir, err = b.filesDir(tc.task.ID); err != nil {
+		return nil, err
+	}
+	if in.cloneRoot, err = b.ensureCloneRoot(tc.task.ID); err != nil {
 		return nil, err
 	}
 	return &tuiSandboxPlan{sd: sd, in: in}, nil
@@ -140,6 +145,9 @@ func (b *TaskBoard) prepareTUISandbox(ctx context.Context, recordID string, agen
 	}
 	if files.isolation != "" {
 		in.Allow = append(in.Allow, files.isolation)
+	}
+	if plan.in.cloneRoot != "" {
+		in.Read = append(slices.Clone(in.Read), plan.in.cloneRoot)
 	}
 	if plan.in.taskDir != "" {
 		in.Allow = append(in.Allow, plan.in.taskDir)
