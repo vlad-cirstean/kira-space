@@ -242,6 +242,8 @@ type tokenUsage struct {
 	CacheWrite int `json:"cache_creation_input_tokens"`
 }
 
+func (u tokenUsage) total() int { return u.In + u.Out + u.CacheRead + u.CacheWrite }
+
 type streamMsg struct {
 	Type         string  `json:"type"`
 	Subtype      string  `json:"subtype"`
