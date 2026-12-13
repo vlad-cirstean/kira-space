@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -62,5 +63,33 @@ func TestSetTaskBranchFailureKeepsOldBranch(t *testing.T) {
 	}
 	if _, err := os.Stat(got.Worktree); err != nil {
 		t.Fatalf("old worktree not restored: %v", err)
+	}
+}
+
+// Archive stops a running agent first, then compares the token once: an agent save after the dialog
+// opened does not refuse.
+func TestArchiveWithRunningAgentEditing(t *testing.T) {
+	f := newBRFixture(t, []fakeagent.Action{{Sh: "echo wip > wip.txt", WaitFile: filepath.Join(t.TempDir(), "never")}}, false)
+	app := f.app
+	f.start(t, "feat/api-live")
+	waitSession(t, app, f.sid, "running")
+	br := branchOf(t, board(t, app), f.task.ID, f.api)
+	wip := filepath.Join(br.Worktree, "wip.txt")
+	testx.WaitUntil(t, waitFor, func() bool { _, err := os.Stat(wip); return err == nil })
+
+	risk, err := app.W.AdeTask.ArchiveRisk(ctx, adewire.TaskArgs{TaskID: f.task.ID})
+	if err != nil || len(risk.Branches) != 1 || risk.Branches[0].DirtyToken == "" {
+		t.Fatalf("ArchiveRisk = %+v, %v, want the dirty worktree", risk, err)
+	}
+	// The agent saves again after the dialog listed wip.txt.
+	if err := os.WriteFile(wip, []byte("wip, saved again by the agent\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tokens := map[string]string{risk.Branches[0].BranchID: risk.Branches[0].DirtyToken}
+	if err := app.W.AdeTask.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: f.task.ID, DiscardTokens: tokens}); err != nil {
+		t.Fatalf("ArchiveTask with a live agent: %v", err)
+	}
+	if _, err := os.Stat(br.Worktree); !os.IsNotExist(err) {
+		t.Fatalf("worktree after archive: %v, want gone", err)
 	}
 }

@@ -111,10 +111,8 @@
     "color": 0,
     "createdAt": 0,
     "done": false,
-    "entryStepId": "one",
     "est": "",
     "handoverDrafts": [],
-    "handoverIn": null,
     "hostLink": null,
     "hostUrl": "",
     "id": "<masked>",
@@ -127,14 +125,9 @@
       "waiting": 0
     },
     "owner": "",
-    "runs": [],
-    "since": {},
     "status": "",
     "title": "Fix login",
-    "waitingOn": "",
-    "workflow": null,
-    "workflowId": "flow",
-    "workflowOutdated": false
+    "waitingOn": ""
   },
   "AdeTaskService.Board#dirty": {
     "addedAt": 0,
