@@ -34,30 +34,12 @@ func (w *MobileWriter) SetTaskDone(ctx context.Context, taskID string, done bool
 	return w.Svc.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: taskID, Patch: adewire.TaskPatch{Done: &done}})
 }
 
-func (w *MobileWriter) SetTaskStep(ctx context.Context, args adewire.SetTaskStepArgs) (adewire.Task, error) {
-	return w.Svc.SetTaskStep(ctx, args)
-}
-
-func (w *MobileWriter) StartRun(ctx context.Context, args adewire.StartRunArgs) (adewire.StartRunResult, error) {
-	return w.Svc.StartRun(ctx, args)
-}
-
 func (w *MobileWriter) MarkSessionSeen(ctx context.Context, args adewire.MarkSessionSeenArgs) (bool, error) {
 	return w.Svc.MarkSessionSeen(ctx, args)
 }
 
 func (w *MobileWriter) Send(ctx context.Context, args adewire.SendArgs) error {
 	return w.Svc.Send(ctx, args)
-}
-
-// LaunchStep opens the task's interactive step session, then waits for a desktop window to open
-// its terminal.
-func (w *MobileWriter) LaunchStep(ctx context.Context, args adewire.LaunchStepArgs) (mobileweb.LaunchResult, error) {
-	l, err := w.Svc.LaunchStep(ctx, args)
-	if err != nil {
-		return mobileweb.LaunchResult{}, err
-	}
-	return w.open(ctx, l, args.TaskID, "")
 }
 
 // TakeOver continues a session in an interactive terminal, opened in a desktop window.

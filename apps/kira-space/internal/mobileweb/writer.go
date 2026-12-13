@@ -21,9 +21,6 @@ type Writer interface {
 	ShelveTask(ctx context.Context, args adewire.ShelveTaskArgs) error
 	SetTaskStatus(ctx context.Context, taskID, status, waitingOn string) (adewire.Task, error)
 	SetTaskDone(ctx context.Context, taskID string, done bool) (adewire.Task, error)
-	SetTaskStep(ctx context.Context, args adewire.SetTaskStepArgs) (adewire.Task, error)
-	StartRun(ctx context.Context, args adewire.StartRunArgs) (adewire.StartRunResult, error)
-	LaunchStep(ctx context.Context, args adewire.LaunchStepArgs) (LaunchResult, error)
 	Send(ctx context.Context, args adewire.SendArgs) error
 	TakeOver(ctx context.Context, args adewire.TakeOverArgs) (LaunchResult, error)
 	// MarkSessionSeen clears the finished-not-viewed marker; attaching a terminal is the phone's

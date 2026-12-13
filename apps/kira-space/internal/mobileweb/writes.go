@@ -186,23 +186,9 @@ func writeRoute[Req, Res any](s *Server, call func(ctx context.Context, wr Write
 
 type empty struct{}
 
-// taskStepRequest carries the step the phone saw, so a moved task is refused; required.
-type taskStepRequest struct {
-	TaskID     string `json:"taskId"`
-	FromStepID string `json:"fromStepId"`
-}
-
 var (
-	errFromStep     = errors.New("fromStepId is required")
 	errStatusFields = errors.New("taskId and status are required")
 )
-
-func (q taskStepRequest) validate() error {
-	if q.FromStepID == "" {
-		return errFromStep
-	}
-	return nil
-}
 
 // taskStatusRequest is a hand status change: a label only, so it needs the write flag alone.
 type taskStatusRequest struct {
@@ -253,15 +239,6 @@ func (s *Server) handleTaskDone(w http.ResponseWriter, r *http.Request, d repos.
 	})(w, r, d)
 }
 
-type taskStepResult struct {
-	TaskID string `json:"taskId"`
-	StepID string `json:"stepId"`
-}
-
-type runResult struct {
-	RunIDs []string `json:"runIds"`
-}
-
 type sendRequest struct {
 	Message string `json:"message"`
 }
@@ -284,57 +261,6 @@ func (s *Server) handleShelfMove(w http.ResponseWriter, r *http.Request, d repos
 	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req adewire.ShelveTaskArgs) (empty, error) {
 		auditAdd(r, "task", req.TaskID, "shelf", req.Shelf)
 		return empty{}, wr.ShelveTask(ctx, req)
-	})(w, r, d)
-}
-
-// stepMoveRequest is the phone's step move. It omits closeSessions: closing a live terminal is
-// agent control, so the field answers 400 here.
-type stepMoveRequest struct {
-	TaskID     string  `json:"taskId"`
-	StepID     string  `json:"stepId"`
-	FromStepID string  `json:"fromStepId"`
-	Notes      *string `json:"notes,omitempty"`
-}
-
-// handleTaskStep: notes become the next agent's prompt, so they need the agent input pair.
-func (s *Server) handleTaskStep(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
-	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req stepMoveRequest) (taskStepResult, error) {
-		if req.FromStepID == "" {
-			return taskStepResult{}, badRequest(errFromStep)
-		}
-		if req.Notes != nil {
-			if body, off := s.agentInputRefusal(d); off {
-				return taskStepResult{}, agentInputRefused{body}
-			}
-		}
-		auditAdd(r, "task", req.TaskID, "from", req.FromStepID, "to", req.StepID)
-		t, err := wr.SetTaskStep(ctx, adewire.SetTaskStepArgs{
-			TaskID: req.TaskID, StepID: req.StepID, FromStepID: req.FromStepID, Notes: req.Notes,
-		})
-		return taskStepResult{TaskID: t.ID, StepID: t.EntryStepID}, err
-	})(w, r, d)
-}
-
-func (s *Server) handleTaskRun(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
-	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req taskStepRequest) (runResult, error) {
-		if err := req.validate(); err != nil {
-			return runResult{}, badRequest(err)
-		}
-		auditAdd(r, "task", req.TaskID, "step", req.FromStepID)
-		res, err := wr.StartRun(ctx, adewire.StartRunArgs{
-			TaskID: req.TaskID, FromStepID: req.FromStepID, BranchNames: map[string]string{},
-		})
-		return runResult{RunIDs: res.RunIDs}, err
-	})(w, r, d)
-}
-
-func (s *Server) handleTaskLaunch(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
-	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req taskStepRequest) (LaunchResult, error) {
-		if err := req.validate(); err != nil {
-			return LaunchResult{}, badRequest(err)
-		}
-		auditAdd(r, "task", req.TaskID, "step", req.FromStepID)
-		return wr.LaunchStep(ctx, adewire.LaunchStepArgs{TaskID: req.TaskID, FromStepID: req.FromStepID})
 	})(w, r, d)
 }
 

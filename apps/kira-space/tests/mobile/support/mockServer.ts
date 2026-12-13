@@ -112,12 +112,9 @@ function writeReply(path: string, body: string): unknown {
   const args = body ? (JSON.parse(body) as Record<string, string>) : {};
   if (path === '/api/ade/later/items') return { id: 't-new', title: args.title, notes: '' };
   if (path === '/api/ade/shelf/move') return {};
-  if (path === '/api/ade/tasks/step') return { taskId: args.taskId, stepId: args.stepId };
   if (path === '/api/ade/tasks/status')
     return { taskId: args.taskId, status: args.status, waitingOn: args.waitingOn };
   if (path === '/api/ade/tasks/done') return { taskId: args.taskId, done: args.done };
-  if (path === '/api/ade/tasks/run') return { runIds: ['run-new'] };
-  if (path === '/api/ade/tasks/launch') return { sessionId: 'sp22' };
   const session = /^\/api\/agent\/sessions\/([^/]+)\/(send|take-over)$/.exec(path);
   if (session) return session[2] === 'send' ? {} : { sessionId: session[1] };
   return undefined;
