@@ -468,7 +468,7 @@ func TestDbMcpPrepareThroughClaude(t *testing.T) {
 	prep := "mcp__" + dbServer + "__prepare"
 	runq := "mcp__" + dbServer + "__run_query"
 	out, _ := app.claudeP(t, t.TempDir(), nil,
-		"Prepare `SELECT 1` on connection "+connName+" for me to run; do not run it. Then reply with the word done.",
+		"Call list, then prepare `SELECT 1` on the connection named "+connName+" for me to run; do not run it. Then reply with the word done.",
 		"--strict-mcp-config", "--mcp-config", cfg,
 		"--allowedTools", "mcp__"+dbServer+"__list,"+prep,
 		"--output-format", "stream-json", "--verbose")
