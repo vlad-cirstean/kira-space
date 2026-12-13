@@ -96,6 +96,11 @@ func (b *TaskBoard) LaunchAgent(ctx context.Context, call agentmcp.SpaceCall, ar
 				return prepared{}, agentmcp.ToolError(fmt.Sprintf("an agent named %q is already running; pick another name.", args.Name))
 			}
 		}
+		// The record lands at Compose, after the lock drops: a launch still starting holds its
+		// name.
+		if tr.hasPending(func(p pendingIntent) bool { return p.TaskID == call.TaskID && p.Name == args.Name }) {
+			return prepared{}, agentmcp.ToolError(fmt.Sprintf("an agent named %q is already starting; pick another name.", args.Name))
+		}
 		sb, cwd, err := b.agentTarget(ctx, tc, args)
 		if err != nil {
 			return prepared{}, err
