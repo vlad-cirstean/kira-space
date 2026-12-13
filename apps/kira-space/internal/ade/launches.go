@@ -149,6 +149,13 @@ func (b *TaskBoard) takeOverLocked(ctx context.Context, tr *Tracker, rec *model.
 	if err != nil {
 		return adewire.Launch{}, err
 	}
+	// The row is stopped here, so it never matches itself; a supervised restart leaves the crashed
+	// record takeable beside its successor.
+	if orchestratorSession(*rec) {
+		if err := b.checkSingleOrchestrator(tr, tc, rec.TaskID); err != nil {
+			return adewire.Launch{}, err
+		}
+	}
 	cwd, moved, err := b.takeOverCwd(ctx, tc, rec)
 	if err != nil {
 		return adewire.Launch{}, err
@@ -403,9 +410,8 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	} else if sr != nil {
 		releaseSandbox = b.holdTUISandbox(recordID, sr)
 	}
-	var mailIDs []string
 	if pa.Resume == "" && pa.Name == "" {
-		pa.Message, mailIDs = b.withWaitingMail(pa.TaskID, pa.Message)
+		pa.Message, pa.MailIDs = b.withWaitingMail(pa.TaskID, pa.Message)
 	}
 	res, err := tr.Prepare(pa)
 	if err != nil {
@@ -415,7 +421,6 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 		releaseSandbox()
 		return adewire.Launch{}, err
 	}
-	b.markMailDelivered(tc.task.ID, mailIDs)
 	pa.Op.SetCommand(res.Command)
 	b.bindTUI(res.RecordID, func() { release(); prep.Release(); releaseIso(); releaseSandbox() })
 	return launchOf(res), nil

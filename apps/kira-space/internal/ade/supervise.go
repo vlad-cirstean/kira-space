@@ -40,12 +40,6 @@ func (b *TaskBoard) recentRestarts(taskID string) []time.Time {
 	return kept
 }
 
-func (b *TaskBoard) restartCount(taskID string) int {
-	b.restartMu.Lock()
-	defer b.restartMu.Unlock()
-	return len(b.recentRestarts(taskID))
-}
-
 func (b *TaskBoard) bumpRestarts(taskID string) int {
 	b.restartMu.Lock()
 	defer b.restartMu.Unlock()
@@ -102,16 +96,12 @@ func (b *TaskBoard) superviseCrash(recordID string, code int) {
 	if err != nil {
 		return
 	}
-	if running, err := b.deps.Sessions.ListRunning(taskID); err == nil {
-		for _, r := range running {
-			if orchestratorSession(r) {
-				return // the user already started another
-			}
-		}
+	tr, terr := b.tracker()
+	if terr == nil && b.checkSingleOrchestrator(tr, tc, taskID) != nil {
+		return // the user already started another, or one is starting
 	}
 	reason := fmt.Sprintf("exit code %d", code)
 	open := b.launchOpener()
-	tr, terr := b.tracker()
 	n := b.bumpRestarts(taskID)
 	if open == nil || terr != nil || n > maxOrchestratorRestarts || b.restartsExhausted(taskID) {
 		b.giveUpOrchestrator(taskID, reason)

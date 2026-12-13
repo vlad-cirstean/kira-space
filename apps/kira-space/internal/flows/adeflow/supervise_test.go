@@ -148,25 +148,48 @@ func TestOrchestratorTakeOverResetsRestartBudget(t *testing.T) {
 	}
 }
 
-// A clean turn end after a restart keeps the count: a crash on the next turn still counts toward
-// the cap.
+// A clean turn end after a restart keeps the count: the next crash is attempt 2, not a fresh 1.
 func TestOrchestratorCleanTurnKeepsRestarts(t *testing.T) {
-	hold := filepath.Join(t.TempDir(), "hold")
-	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
-	f := newSupFixture(t, []fakeagent.Action{crashAgent(hold), {WaitFile: filepath.Join(t.TempDir(), "never")}})
+	dir := t.TempDir()
+	hold, hold2 := filepath.Join(dir, "hold"), filepath.Join(dir, "hold2")
+	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644); _ = os.WriteFile(hold2, nil, 0o644) })
+	f := newSupFixture(t, []fakeagent.Action{crashAgent(hold), crashAgent(hold2), {WaitFile: filepath.Join(dir, "never")}})
 	f.start(t)
 	if err := os.WriteFile(hold, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
 	testx.WaitUntil(t, 30*time.Second, func() bool { return f.openedCount() == 1 })
-	testx.WaitUntil(t, waitFor, func() bool { return taskByID(t, f.app, f.task.ID).Orchestrator.Restarts == 1 })
 	f.mu.Lock()
 	term := f.opened[0]
 	f.mu.Unlock()
 	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: term, Event: harness.EventPrompt})
 	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: term, Event: harness.EventTurnEnd})
 	time.Sleep(500 * time.Millisecond) // the turn end is delivered off the hook goroutine
-	if n := taskByID(t, f.app, f.task.ID).Orchestrator.Restarts; n != 1 {
-		t.Fatalf("restarts after a turn end = %d, want 1", n)
+	if err := os.WriteFile(hold2, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, 30*time.Second, func() bool { return len(f.restarts(t)) == 2 })
+	if evs := f.restarts(t); evs[1].Attempt != 2 {
+		t.Fatalf("restart after a turn end = %+v, want attempt 2", evs[1])
+	}
+}
+
+// After a supervised restart the crashed record stays takeable in the list but cannot open beside
+// its successor.
+func TestOrchestratorTakeOverRefusedBesideRestart(t *testing.T) {
+	hold := filepath.Join(t.TempDir(), "hold")
+	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
+	f := newSupFixture(t, []fakeagent.Action{crashAgent(hold), {WaitFile: filepath.Join(t.TempDir(), "never")}})
+	first := f.start(t)
+	if err := os.WriteFile(hold, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, 30*time.Second, func() bool { return f.openedCount() == 1 })
+	f.mu.Lock()
+	term := f.opened[0]
+	f.mu.Unlock()
+	testx.WaitUntil(t, waitFor, func() bool { return f.app.W.Tracker.PendingTaskOf(term) == "" && len(f.restarts(t)) == 1 })
+	if _, err := f.app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: first.SessionID}); err == nil {
+		t.Fatal("Take over of the crashed orchestrator was accepted beside its restart")
 	}
 }

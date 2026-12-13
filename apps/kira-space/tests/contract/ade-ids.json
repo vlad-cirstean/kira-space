@@ -115,7 +115,6 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "restarts": 0,
           "state": "down",
           "waiting": 0
         },
@@ -140,7 +139,6 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "restarts": 0,
           "state": "none",
           "waiting": 0
         },
@@ -163,7 +161,6 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "restarts": 0,
           "state": "none",
           "waiting": 0
         },

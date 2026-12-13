@@ -432,8 +432,6 @@ const (
 type OrchestratorInfo struct {
 	State   string `json:"state"`
 	Waiting int    `json:"waiting"`
-	// Restarts counts Kira's restarts of a crashed orchestrator in the last 30 minutes.
-	Restarts int `json:"restarts"`
 }
 
 // BranchHolder names where a branch is checked out: 'task' (TaskID, BranchID), 'main', 'other' or

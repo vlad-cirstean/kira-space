@@ -14,7 +14,6 @@
     "needsYou": true,
     "notes": "",
     "orchestrator": {
-      "restarts": 4,
       "state": "down",
       "waiting": 0
     },
@@ -24,7 +23,6 @@
     "waitingOn": ""
   },
   "Board#waiting": {
-    "restarts": 0,
     "state": "none",
     "waiting": 1
   },

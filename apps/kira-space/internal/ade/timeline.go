@@ -518,7 +518,7 @@ func (b *TaskBoard) applyOrchestrator(tasks []adewire.Task) {
 	tr, _ := b.tracker()
 	for i := range tasks {
 		id := tasks[i].ID
-		info := adewire.OrchestratorInfo{State: adewire.OrchestratorNone, Waiting: waiting[id], Restarts: b.restartCount(id)}
+		info := adewire.OrchestratorInfo{State: adewire.OrchestratorNone, Waiting: waiting[id]}
 		if ever[id] {
 			info.State = adewire.OrchestratorDown
 			for _, rec := range live[id] {

@@ -56,6 +56,9 @@ type TrackerDeps struct {
 	// OnCrashed receives a record id after Reconcile marks it stopped because its process ended
 	// by itself with a non-zero exit code; never under the lock.
 	OnCrashed func(recordID string, code int)
+	// OnMail receives the mail ids a launch carried: delivered once Compose recorded the launch,
+	// not delivered when Abort undoes it; never under the lock.
+	OnMail func(taskID string, mailIDs []string, delivered bool)
 	// OnAgentStarted receives a record id and shell pid once spawned; never under the lock.
 	OnAgentStarted func(recordID string, pid int)
 	// OnTurnEnd receives a record id when its main turn ends with no background work; never under
@@ -99,6 +102,8 @@ type pendingIntent struct {
 	AddDirs []string
 	// Op is Prepare's session op; Compose ends it ok, an expired intent ends it failed.
 	Op *oplog.Op
+	// MailIDs are the mailbox messages folded into Message; Compose marks them delivered.
+	MailIDs []string
 }
 
 // PrepareArgs is Prepare's argument: TaskID required, BranchID "" means task level, Cwd an existing
@@ -135,6 +140,8 @@ type PrepareArgs struct {
 	// Name, Model and Effort describe a spawned agent: its name on the task, and the model and
 	// effort it asked for ("" is the provider default).
 	Name, Model, Effort string
+	// MailIDs are the undelivered messages the caller folded into Message.
+	MailIDs []string
 }
 
 // PrepareResult is Prepare's return: SessionID is the agent session id, stable across Compose but
@@ -171,6 +178,8 @@ type Tracker struct {
 	wake       map[string]bool
 	// fresh marks records Compose inserted, so Abort deletes rather than stops them.
 	fresh map[string]bool
+	// mailed holds the mail a composed launch consumed, which Abort puts back.
+	mailed map[string]mailedLaunch
 	// turn is each record's busy/idle state from hook events, memory only; missing means
 	// turnUnknown.
 	turn map[string]turnState
@@ -204,6 +213,11 @@ type Tracker struct {
 	learnCwd [learnStripes]sync.Mutex
 }
 
+type mailedLaunch struct {
+	taskID string
+	ids    []string
+}
+
 const learnStripes = 64
 
 func (t *Tracker) learnLock(cwd string) *sync.Mutex {
@@ -234,6 +248,7 @@ func NewTracker(deps TrackerDeps) *Tracker {
 		background:     map[string]int{},
 		wake:           map[string]bool{},
 		fresh:          map[string]bool{},
+		mailed:         map[string]mailedLaunch{},
 		detached:       map[string]bool{},
 		turn:           map[string]turnState{},
 		tools:          map[string]openTools{},
@@ -297,6 +312,13 @@ func (t *Tracker) SetCrashHandler(fn func(recordID string, code int)) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.deps.OnCrashed = fn
+}
+
+// SetMailHandler installs TrackerDeps.OnMail after construction.
+func (t *Tracker) SetMailHandler(fn func(taskID string, mailIDs []string, delivered bool)) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.deps.OnMail = fn
 }
 
 // SetStoppedHandler installs TrackerDeps.OnStopped; call before any window exists, as the engine is
@@ -425,7 +447,7 @@ func (t *Tracker) Prepare(args PrepareArgs) (PrepareResult, error) {
 		RecordID: recordID, AgentSessionID: agentSessionID, Env: launch.Env, ConfigFile: launch.ConfigFile, AddDirs: launch.AddDirs, Cwd: cwd, Command: command, Message: args.Message,
 		Resume: args.Resume != "", CreatedAt: now,
 		TaskID: args.TaskID, BranchID: args.BranchID, Resumes: args.Resumes, Name: args.Name, Model: args.Model, Effort: args.Effort,
-		Provider: agent.ID(), Op: args.Op,
+		Provider: agent.ID(), Op: args.Op, MailIDs: args.MailIDs,
 	}
 
 	var superseded []*oplog.Op
@@ -668,6 +690,15 @@ func (t *Tracker) Compose(terminalID, cwd, command string) (_ string, _ []string
 		return "", nil, err
 	}
 	t.registerLive(intent, terminalID, now)
+	if len(intent.MailIDs) > 0 {
+		t.mu.Lock()
+		t.mailed[intent.RecordID] = mailedLaunch{taskID: intent.TaskID, ids: intent.MailIDs}
+		onMail := t.deps.OnMail
+		t.mu.Unlock()
+		if onMail != nil {
+			onMail(intent.TaskID, intent.MailIDs, true)
+		}
+	}
 
 	// Compose runs before the PTY registers, so a racing Reconcile must not stop a new record.
 
@@ -762,6 +793,8 @@ func (t *Tracker) Abort(terminalID string) {
 		return
 	}
 	fresh := t.fresh[recordID]
+	mail, mailed := t.mailed[recordID]
+	delete(t.mailed, recordID)
 	delete(t.live, terminalID)
 	delete(t.exits, terminalID)
 	delete(t.byRecord, recordID)
@@ -779,6 +812,14 @@ func (t *Tracker) Abort(terminalID string) {
 	now := t.deps.Now().UnixMilli()
 	t.mu.Unlock()
 	t.recordSessionEnd(recordID, oplog.TriggerAuto, oplog.StatusError, opTerminalLost)
+	if mailed {
+		t.mu.Lock()
+		onMail := t.deps.OnMail
+		t.mu.Unlock()
+		if onMail != nil {
+			onMail(mail.taskID, mail.ids, false)
+		}
+	}
 
 	var err error
 	if fresh {
@@ -848,6 +889,7 @@ func (t *Tracker) forgetLocked(recordID string, now time.Time) (lastActive int64
 	delete(t.toolAt, recordID)
 	delete(t.gated, recordID)
 	delete(t.fresh, recordID)
+	delete(t.mailed, recordID)
 	t.clearTurnLocked(recordID)
 	delete(t.wake, recordID)
 	delete(t.background, recordID)

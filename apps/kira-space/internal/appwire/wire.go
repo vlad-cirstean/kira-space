@@ -256,6 +256,7 @@ func wireAdeTask(
 	})
 	tracker.SetStoppedHandler(board.OnTUIStopped)
 	tracker.SetCrashHandler(board.OnTUICrashed)
+	tracker.SetMailHandler(board.OnTUIMail)
 	tracker.SetAgentStartedHandler(board.OnTUIAgentStarted)
 	tracker.SetTurnEndHandler(board.OnTurnEnd)
 	tracker.SetAnswerHandlers(board.OnStop, board.OnCompact)

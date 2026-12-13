@@ -142,7 +142,6 @@
         "kind": "task",
         "notes": "Check the error states.",
         "orchestrator": {
-          "restarts": 0,
           "state": "busy",
           "waiting": 0
         },

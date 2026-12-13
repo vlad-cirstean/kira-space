@@ -205,7 +205,7 @@ func (b *TaskBoard) mailText(rows []model.AdeTaskEvent) (string, []string) {
 }
 
 // withWaitingMail appends the orchestrator's undelivered messages to a new orchestrator's first
-// message and returns their ids; the caller marks them delivered once the launch is prepared.
+// message and returns their ids; Compose marks them delivered once the launch records.
 func (b *TaskBoard) withWaitingMail(taskID, message string) (string, []string) {
 	rows, err := b.deps.Tasks.UndeliveredMessages(taskID, mailOrchestrator)
 	if err != nil || len(rows) == 0 {
@@ -218,12 +218,21 @@ func (b *TaskBoard) withWaitingMail(taskID, message string) (string, []string) {
 	return strings.TrimRight(message, "\n") + "\n\n" + mail, msgIDs
 }
 
-func (b *TaskBoard) markMailDelivered(taskID string, msgIDs []string) {
+// OnTUIMail is Tracker.OnMail's target: messages folded into a launch count delivered once it
+// composed, and queued again when the launch is aborted. An expired launch never composes and
+// leaves them queued.
+func (b *TaskBoard) OnTUIMail(taskID string, msgIDs []string, delivered bool) {
 	if len(msgIDs) == 0 {
 		return
 	}
-	if err := b.deps.Tasks.MarkDelivered(msgIDs, b.deps.Now().UnixMilli()); err != nil {
-		slog.Warn("ade: mark mail delivered", "scope", "ade", "task", taskID, "err", err)
+	var err error
+	if delivered {
+		err = b.deps.Tasks.MarkDelivered(msgIDs, b.deps.Now().UnixMilli())
+	} else {
+		err = b.deps.Tasks.MarkUndelivered(msgIDs)
+	}
+	if err != nil {
+		slog.Warn("ade: update mail delivery", "scope", "ade", "task", taskID, "err", err)
 		return
 	}
 	b.notifyBoardWith(taskChanged(taskID))

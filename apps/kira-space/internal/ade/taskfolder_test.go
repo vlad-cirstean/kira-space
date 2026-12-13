@@ -61,9 +61,6 @@ func TestRestartWindow(t *testing.T) {
 		}
 	}
 	now = now.Add(restartWindow + time.Second)
-	if n := b.restartCount("t"); n != 0 {
-		t.Fatalf("count after the window = %d, want 0", n)
-	}
 	if n := b.bumpRestarts("t"); n != 1 {
 		t.Fatalf("restart after the window counted %d, want 1", n)
 	}

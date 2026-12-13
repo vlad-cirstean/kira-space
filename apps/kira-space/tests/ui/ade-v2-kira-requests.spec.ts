@@ -15,7 +15,6 @@ const t = (id: string) => `[data-testid="${id}"]`;
 interface Orchestrator {
   state: string;
   waiting: number;
-  restarts: number;
 }
 
 interface TimelineFx {

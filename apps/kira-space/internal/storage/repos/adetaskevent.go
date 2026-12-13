@@ -78,6 +78,20 @@ func (r *AdeTaskRepo) MarkDelivered(ids []string, at int64) error {
 	return nil
 }
 
+// MarkUndelivered clears the delivery stamp of messages a launch took but never ran.
+func (r *AdeTaskRepo) MarkUndelivered(ids []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	c := kiraschema.AdeTaskEvents
+	ub := r.Dialect.Update(c.Table)
+	ub.Set(ub.Assign(c.DeliveredAt, nil)).Where(ub.In(c.ID, sqlb.Args(ids)...))
+	if _, err := sqlb.Exec(r.DB, ub); err != nil {
+		return fmt.Errorf("repos: mark undelivered: %w", err)
+	}
+	return nil
+}
+
 // NeedsYou returns the subset of taskIDs whose latest message to the user has no later event by the
 // orchestrator or the user.
 func (r *AdeTaskRepo) NeedsYou(taskIDs []string) (map[string]bool, error) {

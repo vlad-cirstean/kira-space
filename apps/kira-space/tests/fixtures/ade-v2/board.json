@@ -29,8 +29,7 @@
       "handoverDrafts": [],
       "orchestrator": {
         "state": "none",
-        "waiting": 0,
-        "restarts": 0
+        "waiting": 0
       }
     },
     {
@@ -62,8 +61,7 @@
       "handoverDrafts": [],
       "orchestrator": {
         "state": "none",
-        "waiting": 0,
-        "restarts": 0
+        "waiting": 0
       }
     },
     {
@@ -95,8 +93,7 @@
       "handoverDrafts": [],
       "orchestrator": {
         "state": "none",
-        "waiting": 0,
-        "restarts": 0
+        "waiting": 0
       }
     },
     {
@@ -128,8 +125,7 @@
       "handoverDrafts": [],
       "orchestrator": {
         "state": "none",
-        "waiting": 0,
-        "restarts": 0
+        "waiting": 0
       }
     },
     {
@@ -161,8 +157,7 @@
       "handoverDrafts": [],
       "orchestrator": {
         "state": "none",
-        "waiting": 0,
-        "restarts": 0
+        "waiting": 0
       }
     },
     {
@@ -184,8 +179,7 @@
       "handoverDrafts": [],
       "orchestrator": {
         "state": "none",
-        "waiting": 0,
-        "restarts": 0
+        "waiting": 0
       }
     },
     {
@@ -207,8 +201,7 @@
       "handoverDrafts": [],
       "orchestrator": {
         "state": "none",
-        "waiting": 0,
-        "restarts": 0
+        "waiting": 0
       }
     },
     {
@@ -240,8 +233,7 @@
       "handoverDrafts": [],
       "orchestrator": {
         "state": "none",
-        "waiting": 0,
-        "restarts": 0
+        "waiting": 0
       }
     },
     {
@@ -273,8 +265,7 @@
       "handoverDrafts": [],
       "orchestrator": {
         "state": "none",
-        "waiting": 0,
-        "restarts": 0
+        "waiting": 0
       }
     },
     {
@@ -306,8 +297,7 @@
       "handoverDrafts": [],
       "orchestrator": {
         "state": "none",
-        "waiting": 0,
-        "restarts": 0
+        "waiting": 0
       }
     },
     {
@@ -329,8 +319,7 @@
       "handoverDrafts": [],
       "orchestrator": {
         "state": "none",
-        "waiting": 0,
-        "restarts": 0
+        "waiting": 0
       }
     },
     {
@@ -352,8 +341,7 @@
       "handoverDrafts": [],
       "orchestrator": {
         "state": "none",
-        "waiting": 0,
-        "restarts": 0
+        "waiting": 0
       }
     },
     {
@@ -375,8 +363,7 @@
       "handoverDrafts": [],
       "orchestrator": {
         "state": "none",
-        "waiting": 0,
-        "restarts": 0
+        "waiting": 0
       }
     }
   ],

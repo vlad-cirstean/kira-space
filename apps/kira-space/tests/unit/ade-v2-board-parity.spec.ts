@@ -362,7 +362,7 @@ describe('Task waits', () => {
 
   test('waits sort by rank, the task level ones first', () => {
     const kinds = waits({
-      task: { needsYou: true, orchestrator: { state: 'down', waiting: 0, restarts: 0 } },
+      task: { needsYou: true, orchestrator: { state: 'down', waiting: 0 } },
       branch: { upstreamAhead: 2, basePendingFrom: 'old' },
       cr: { checksState: 'FAILURE' },
       approvals: ['t'],
