@@ -127,8 +127,9 @@ func TestOrchestratorRestartsThenGivesUp(t *testing.T) {
 	f.app.Contract(t, krScenario, "Board#gaveUp", taskByID(t, f.app, f.task.ID), krMask)
 }
 
-// A clean turn end after a restart resets the counter.
-func TestOrchestratorCleanTurnResetsRestarts(t *testing.T) {
+// A clean turn end after a restart keeps the count: a crash on the next turn still counts toward
+// the cap.
+func TestOrchestratorCleanTurnKeepsRestarts(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
 	f := newSupFixture(t, []fakeagent.Action{crashAgent(hold), {WaitFile: filepath.Join(t.TempDir(), "never")}})
@@ -143,5 +144,8 @@ func TestOrchestratorCleanTurnResetsRestarts(t *testing.T) {
 	f.mu.Unlock()
 	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: term, Event: harness.EventPrompt})
 	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: term, Event: harness.EventTurnEnd})
-	testx.WaitUntil(t, waitFor, func() bool { return taskByID(t, f.app, f.task.ID).Orchestrator.Restarts == 0 })
+	time.Sleep(500 * time.Millisecond) // the turn end is delivered off the hook goroutine
+	if n := taskByID(t, f.app, f.task.ID).Orchestrator.Restarts; n != 1 {
+		t.Fatalf("restarts after a turn end = %d, want 1", n)
+	}
 }

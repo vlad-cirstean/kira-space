@@ -160,7 +160,7 @@ func (b *TaskBoard) takeOverLocked(ctx context.Context, tr *Tracker, rec *model.
 		rec.AgentSessionID = id
 	}
 
-	pa := PrepareArgs{TaskID: rec.TaskID, BranchID: rec.BranchID, Name: rec.Name, Cwd: cwd, Message: message}
+	pa := PrepareArgs{TaskID: rec.TaskID, BranchID: rec.BranchID, Name: rec.Name, Model: rec.Model, Effort: rec.Effort, Cwd: cwd, Message: message}
 	// Resume pins the recorded cwd, so a TUI record whose directory moved resumes by conversation
 	// id.
 	if rec.Mode == model.AdeSessionModeTUI && !moved {
@@ -489,6 +489,7 @@ func (b *TaskBoard) startBranch(ctx context.Context, branchID, kind string, prov
 	if err := b.checkNoClaim(sb); err != nil {
 		return adewire.Launch{}, err
 	}
+	b.resetRestarts(sb.TaskID)
 	path, err := b.launchGate(ctx, tc, sb)
 	if err != nil {
 		return adewire.Launch{}, err

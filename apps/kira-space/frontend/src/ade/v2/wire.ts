@@ -296,7 +296,7 @@ interface OrchestratorInfo {
   state: OrchestratorState;
   /** Kira requests the orchestrator has not received. */
   waiting: number;
-  /** Restarts of a crashed orchestrator since its last clean turn, at most 3. */
+  /** Restarts of a crashed orchestrator in the last 30 minutes, at most 3. */
   restarts: number;
 }
 /** The text one stage leaves for the next; a draft has `state: 'draft'` and empty `toStepId`. */

@@ -161,10 +161,9 @@ type TaskBoard struct {
 	// opener opens a backend-started launch in a window; set once wiring has a window seam.
 	opener   LaunchOpener
 	openerMu sync.Mutex
-	// restarts counts supervised orchestrator restarts per task; memory only, cleared at a clean
-	// turn end.
+	// restarts holds the times of supervised orchestrator restarts per task; memory only.
 	restartMu sync.Mutex
-	restarts  map[string]int
+	restarts  map[string][]time.Time
 	conn      *gitsession.Conn
 	checker   *rebaseChecker
 	ctx       context.Context

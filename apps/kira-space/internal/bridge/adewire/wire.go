@@ -432,7 +432,7 @@ const (
 type OrchestratorInfo struct {
 	State   string `json:"state"`
 	Waiting int    `json:"waiting"`
-	// Restarts counts Kira's restarts of a crashed orchestrator since its last clean turn.
+	// Restarts counts Kira's restarts of a crashed orchestrator in the last 30 minutes.
 	Restarts int `json:"restarts"`
 }
 

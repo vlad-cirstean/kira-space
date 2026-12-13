@@ -4,36 +4,55 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// maxOrchestratorRestarts is how many times Kira relaunches a crashed orchestrator before it
-// hands the task to the user.
+// maxOrchestratorRestarts is how many times Kira relaunches a crashed orchestrator within
+// restartWindow before it hands the task to the user. A turn end clears nothing: a restarted
+// orchestrator always ends its brief turn, so a crash loop would never reach the cap.
 const maxOrchestratorRestarts = 3
+
+const restartWindow = 30 * time.Minute
 
 // restartTimelineLines is how many of the newest events a restart brief carries.
 const restartTimelineLines = 30
 
+// recentRestarts drops restarts older than the window and returns the rest; restartMu held.
+func (b *TaskBoard) recentRestarts(taskID string) []time.Time {
+	cut := b.deps.Now().Add(-restartWindow)
+	kept := slices.DeleteFunc(slices.Clone(b.restarts[taskID]), func(at time.Time) bool { return at.Before(cut) })
+	if len(kept) == 0 {
+		delete(b.restarts, taskID)
+	} else {
+		b.restarts[taskID] = kept
+	}
+	return kept
+}
+
 func (b *TaskBoard) restartCount(taskID string) int {
 	b.restartMu.Lock()
 	defer b.restartMu.Unlock()
-	return b.restarts[taskID]
+	return len(b.recentRestarts(taskID))
 }
 
 func (b *TaskBoard) bumpRestarts(taskID string) int {
 	b.restartMu.Lock()
 	defer b.restartMu.Unlock()
 	if b.restarts == nil {
-		b.restarts = map[string]int{}
+		b.restarts = map[string][]time.Time{}
 	}
-	b.restarts[taskID]++
-	return b.restarts[taskID]
+	b.restarts[taskID] = append(b.recentRestarts(taskID), b.deps.Now())
+	return len(b.restarts[taskID])
 }
 
+// resetRestarts clears the count when the user starts the orchestrator by hand.
 func (b *TaskBoard) resetRestarts(taskID string) {
 	b.restartMu.Lock()
 	defer b.restartMu.Unlock()
@@ -87,7 +106,7 @@ func (b *TaskBoard) superviseCrash(recordID string, code int) {
 		return
 	}
 	ctx := context.Background()
-	pa := PrepareArgs{TaskID: taskID, BranchID: rec.BranchID, Cwd: rec.Cwd, Provider: rec.Provider, Message: b.restartBrief(tc, n, reason)}
+	pa := PrepareArgs{TaskID: taskID, BranchID: rec.BranchID, Cwd: rec.Cwd, Provider: rec.Provider, Model: rec.Model, Effort: rec.Effort, Message: b.restartBrief(tc, n, reason)}
 	launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opRestart, nil)
 	unlock()
 	if err == nil {
@@ -142,17 +161,9 @@ func timelineSummary(events []adewire.TimelineEvent, n int) string {
 			line += " (" + ev.Outcome + ")"
 		}
 		if ev.Text != "" {
-			line += ": " + shortText(ev.Text, 120)
+			line += ": " + taskfiles.OneLine(ev.Text, 120)
 		}
 		lines[i] = line
 	}
 	return strings.Join(lines, "\n")
-}
-
-func shortText(s string, n int) string {
-	s = strings.Join(strings.Fields(s), " ")
-	if r := []rune(s); len(r) > n {
-		return string(r[:n]) + "..."
-	}
-	return s
 }

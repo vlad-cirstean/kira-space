@@ -155,9 +155,6 @@ func (b *TaskBoard) deliverMail(recordID string) {
 	if err != nil || rec == nil || rec.Mode != model.AdeSessionModeTUI {
 		return
 	}
-	if orchestratorSession(*rec) {
-		b.resetRestarts(rec.TaskID)
-	}
 	tr, err := b.tracker()
 	if err != nil {
 		return
@@ -184,14 +181,8 @@ func (b *TaskBoard) pasteMail(tr *Tracker, rec model.AdeSession) {
 		return
 	}
 	slices.SortStableFunc(rows, func(x, y model.AdeTaskEvent) int { return int(x.At - y.At) })
-	vars := llmprompts.MailboxVars{Messages: make([]llmprompts.MailMessage, len(rows))}
-	msgIDs := make([]string, len(rows))
-	for i, r := range rows {
-		ev := decodeEvent(r)
-		vars.Messages[i] = llmprompts.MailMessage{From: ev.From, Text: ev.Text}
-		msgIDs[i] = r.ID
-	}
-	if err := tr.Send(rec.ID, llmprompts.AdeMailboxDelivery.Text(b.prompts(), vars)); err != nil {
+	mail, msgIDs := b.mailText(rows)
+	if err := tr.Send(rec.ID, mail); err != nil {
 		return // the session ended; the messages stay queued
 	}
 	if err := b.deps.Tasks.MarkDelivered(msgIDs, b.deps.Now().UnixMilli()); err != nil {
@@ -201,13 +192,8 @@ func (b *TaskBoard) pasteMail(tr *Tracker, rec model.AdeSession) {
 	b.notifyBoardWith(taskChanged(rec.TaskID))
 }
 
-// withWaitingMail appends the orchestrator's undelivered messages to a new orchestrator's first
-// message and returns their ids; the caller marks them delivered once the launch is prepared.
-func (b *TaskBoard) withWaitingMail(taskID, message string) (string, []string) {
-	rows, err := b.deps.Tasks.UndeliveredMessages(taskID, mailOrchestrator)
-	if err != nil || len(rows) == 0 {
-		return message, nil
-	}
+// mailText renders messages as one delivery paste and returns their ids.
+func (b *TaskBoard) mailText(rows []model.AdeTaskEvent) (string, []string) {
 	vars := llmprompts.MailboxVars{Messages: make([]llmprompts.MailMessage, len(rows))}
 	msgIDs := make([]string, len(rows))
 	for i, r := range rows {
@@ -215,7 +201,17 @@ func (b *TaskBoard) withWaitingMail(taskID, message string) (string, []string) {
 		vars.Messages[i] = llmprompts.MailMessage{From: ev.From, Text: ev.Text}
 		msgIDs[i] = r.ID
 	}
-	mail := llmprompts.AdeMailboxDelivery.Text(b.prompts(), vars)
+	return llmprompts.AdeMailboxDelivery.Text(b.prompts(), vars), msgIDs
+}
+
+// withWaitingMail appends the orchestrator's undelivered messages to a new orchestrator's first
+// message and returns their ids; the caller marks them delivered once the launch is prepared.
+func (b *TaskBoard) withWaitingMail(taskID, message string) (string, []string) {
+	rows, err := b.deps.Tasks.UndeliveredMessages(taskID, mailOrchestrator)
+	if err != nil || len(rows) == 0 {
+		return message, nil
+	}
+	mail, msgIDs := b.mailText(rows)
 	if message == "" {
 		return mail, msgIDs
 	}

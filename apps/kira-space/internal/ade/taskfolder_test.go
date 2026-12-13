@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
@@ -47,5 +48,23 @@ func TestWithTaskFolder(t *testing.T) {
 	none := &TaskBoard{}
 	if s, err := none.withTaskFolder(harness.HeadlessSpec{}, "t1"); err != nil || len(s.AddDirs) != 0 {
 		t.Fatalf("no root granted %v %v", s.AddDirs, err)
+	}
+}
+
+// Restarts count inside the window only; older ones age out.
+func TestRestartWindow(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0)
+	b := &TaskBoard{deps: TaskBoardDeps{Now: func() time.Time { return now }}}
+	for i := 1; i <= 3; i++ {
+		if n := b.bumpRestarts("t"); n != i {
+			t.Fatalf("restart %d counted %d", i, n)
+		}
+	}
+	now = now.Add(restartWindow + time.Second)
+	if n := b.restartCount("t"); n != 0 {
+		t.Fatalf("count after the window = %d, want 0", n)
+	}
+	if n := b.bumpRestarts("t"); n != 1 {
+		t.Fatalf("restart after the window counted %d, want 1", n)
 	}
 }
