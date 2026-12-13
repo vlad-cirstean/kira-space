@@ -6551,6 +6551,13 @@
           "body": "Included in the post-compaction reminder."
         }
       },
+      "spaceRulePlaybooks": {
+        "description": "Tells an orchestrator where its playbooks live.",
+        "title": "Playbooks rule",
+        "usedBy": {
+          "body": "Included in the orchestrator’s task files line and the post-compaction reminder."
+        }
+      },
       "spaceRuleRebaseBase": {
         "description": "Tells an agent to record a new base with state after a rebase onto another branch.",
         "title": "Base rule",

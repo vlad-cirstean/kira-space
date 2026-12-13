@@ -22,7 +22,11 @@ func (b *TaskBoard) OnCompact(recordID string) string {
 	if err != nil || dir == "" {
 		return ""
 	}
-	return llmprompts.SpaceCompactReminder.Text(b.prompts(), llmprompts.ReminderVars{Folder: dir, Steps: b.stepsBlock(rec.TaskID)})
+	v := llmprompts.ReminderVars{Folder: dir, Steps: b.stepsBlock(rec.TaskID)}
+	if orchestratorSession(*rec) && b.deps.Workflows != nil {
+		v.Orchestrator, v.Playbooks = true, b.deps.Workflows.Dir
+	}
+	return llmprompts.SpaceCompactReminder.Text(b.prompts(), v)
 }
 
 // OnStop is Tracker.OnStop's target. A step session that stops with its step open gets the gate

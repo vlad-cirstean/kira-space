@@ -205,7 +205,7 @@ easier, or its error clearer.
   (`TaskBoard.OnCompact`) renders it with `stepsBlock`, and the provider codec hands it back (Claude
   `additionalContext` of the `SessionStart` hook, lands at the tail of the compacted context; OpenCode: the plugin
   posts `session.compacting` and pushes the text into `output.context`). Any session of a task with a folder
-  gets it; headless runs have no listener and get none. Real test `TestCompactReminder`.
+  gets it; headless runs have no listener and get none. An orchestrator session also gets the playbooks folder and an `agent.spawn` line (vars `Orchestrator`, `Playbooks`); the same folder rides the task-files line at its start. Real test `TestCompactReminder`.
 
 ## App prompts (P271)
 

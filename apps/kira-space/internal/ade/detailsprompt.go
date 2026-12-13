@@ -31,6 +31,9 @@ func (b *TaskBoard) filesVars(tc *taskCtx, stepID string, agent harness.Provider
 	if stepID != "" {
 		v.Draft = draftRel(stepID)
 	}
+	if orchestrator && b.deps.Workflows != nil {
+		v.Playbooks = b.deps.Workflows.Dir
+	}
 	if l, ok := agent.(harness.ToolLoader); ok {
 		v.Load = l.LoadHint(sessionTools(orchestrator)...)
 	}

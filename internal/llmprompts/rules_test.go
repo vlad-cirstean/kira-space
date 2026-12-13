@@ -12,10 +12,11 @@ var oneRuleSource = map[ID][]string{
 	"space.rule.gitBookkeeping": {"Never git worktree", "worktree.add, branch.switch"},
 	"space.rule.gitNetwork":     {"(asks the user), clone", "else state remote.fetch"},
 	"space.rule.rebaseBase":     {"Kira never detects", "call state branch.base"},
-	"space.rule.finish":         {"handover draft first", "call state step.finish once"},
-	"space.rule.folder":         {"see README.md there", "read state.yaml fileErrors"},
+	"space.rule.finish":         {"handover draft, then", "state step.finish once"},
+	"space.rule.folder":         {"README.md there has the format", "check state.yaml fileErrors"},
 	"space.rule.links":          {"links.yaml"},
-	"space.rule.status":         {"state status.set takes free text"},
+	"space.rule.playbooks":      {"(state workflow.pick)"},
+	"space.rule.status":         {"state status.set, free text"},
 }
 
 func TestOneRuleSource(t *testing.T) {

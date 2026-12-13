@@ -113,6 +113,13 @@ type FilesVars struct {
 	Load  string `json:"load"`
 	// Proofs are the task's proofs, one index line each, at most 5.
 	Proofs []string `json:"proofs"`
+	// Playbooks is the playbooks folder, set only for an orchestrator.
+	Playbooks string `json:"playbooks"`
+}
+
+// PlaybooksVars fills the playbooks rule.
+type PlaybooksVars struct {
+	Playbooks string `json:"playbooks"`
 }
 
 // FolderVars fills the task folder rule; any vars with a Folder field fit.
@@ -153,6 +160,9 @@ type ReminderVars struct {
 	Folder string `json:"folder"`
 	// Steps is the live step list; empty when the task has none.
 	Steps string `json:"steps"`
+	// Orchestrator adds the playbooks and agent.spawn line; Playbooks is the playbooks folder.
+	Orchestrator bool   `json:"orchestrator"`
+	Playbooks    string `json:"playbooks"`
 }
 
 // StartVars fills the Start message; StepName is empty when the workflow has no open step.
@@ -276,7 +286,7 @@ var SpaceRuleFinish = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleFinish.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleFinish.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleFinish.usedBy.body",
-	Default:    `Write your handover draft first, then call state step.finish once, status "done" when the work is complete.`,
+	Default:    `Write your handover draft, then call state step.finish once with status done, failed or skipped.`,
 }, NoVars{})
 
 var SpaceRuleFolder = define(Entry{
@@ -284,7 +294,7 @@ var SpaceRuleFolder = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleFolder.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleFolder.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleFolder.usedBy.body",
-	Default:    `This task's Details files live in {{.Folder}}; see README.md there for the format. Kira applies your edits on save; read state.yaml fileErrors after each edit.`,
+	Default:    `Task files: {{.Folder}}; README.md there has the format. Kira applies edits on save; check state.yaml fileErrors after each.`,
 }, FolderVars{Folder: "/home/me/.kira-space/tasks/t1"})
 
 var SpaceRuleLinks = define(Entry{
@@ -295,12 +305,20 @@ var SpaceRuleLinks = define(Entry{
 	Default:    `List each PR, issue, deployment or doc you create in links.yaml.`,
 }, NoVars{})
 
+var SpaceRulePlaybooks = define(Entry{
+	ID: "space.rule.playbooks", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.spaceRulePlaybooks.title",
+	PurposeKey: "llmPrompts.entry.spaceRulePlaybooks.description",
+	UsedByKey:  "llmPrompts.entry.spaceRulePlaybooks.usedBy.body",
+	Default:    `Playbooks: {{.Playbooks}} (state workflow.pick).`,
+}, PlaybooksVars{Playbooks: "/home/me/.kira-space/config/workflows"})
+
 var SpaceRuleStatus = define(Entry{
 	ID: "space.rule.status", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.spaceRuleStatus.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleStatus.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleStatus.usedBy.body",
-	Default:    `Status: state status.set takes free text, 20 chars max, e.g. "reviewing", "fixing tests". waitingOn (40): only a wait Kira can't see, like a reply or a customer.`,
+	Default:    `Task status: state status.set, free text, 20 chars max. waitingOn (40): only a wait Kira can't see.`,
 }, NoVars{})
 
 var HeadlessSpaceSuffix = define(Entry{
@@ -321,10 +339,10 @@ var HeadlessSpaceFiles = define(Entry{
 	TitleKey:          "llmPrompts.entry.headlessSpaceFiles.title",
 	PurposeKey:        "llmPrompts.entry.headlessSpaceFiles.description",
 	UsedByKey:         "llmPrompts.entry.headlessSpaceFiles.usedBy.body",
-	RequiredFragments: []ID{"space.rule.folder"},
-	Default: `{{template "space.rule.folder" .}}{{if .Draft}} Write your handover to {{.Draft}} before you finish.{{end}}{{range $i, $p := .Proofs}}
+	RequiredFragments: []ID{"space.rule.folder", "space.rule.playbooks"},
+	Default: `{{template "space.rule.folder" .}}{{if .Draft}} Write your handover to {{.Draft}} before you finish.{{end}}{{if .Playbooks}} {{template "space.rule.playbooks" .}}{{end}}{{range $i, $p := .Proofs}}
 {{if eq $i 0}}Proofs: {{else}}  {{end}}{{$p}}{{end}}{{if .Load}} {{.Load}}{{end}}`,
-}, FilesVars{Folder: "/home/me/.kira-space/tasks/t1", Draft: "handovers/draft-implement.md", Load: `Load the tools first: ToolSearch with query "select:mcp__kira-space__state".`})
+}, FilesVars{Folder: "/home/me/.kira-space/tasks/t1", Playbooks: "/home/me/.kira-space/config/workflows", Load: `Load the tools first: ToolSearch with query "select:mcp__kira-space__state".`})
 
 var HeadlessSandboxNote = define(Entry{
 	ID: "headless.sandbox.note", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
@@ -745,7 +763,7 @@ var SpaceCompactReminder = define(Entry{
 	UsedByKey:  "llmPrompts.entry.spaceCompactReminder.usedBy.body",
 	RequiredFragments: []ID{
 		"space.rule.folder", "space.rule.gitLocal", "space.rule.gitBookkeeping", "space.rule.gitNetwork",
-		"space.rule.rebaseBase", "space.rule.links", "space.rule.finish", "space.rule.status",
+		"space.rule.rebaseBase", "space.rule.links", "space.rule.finish", "space.rule.status", "space.rule.playbooks",
 	},
 	Default: `Kira reminder (after compaction):
 {{template "space.rule.folder" .}}
@@ -755,10 +773,11 @@ var SpaceCompactReminder = define(Entry{
 {{template "space.rule.rebaseBase"}}
 {{template "space.rule.links"}}
 {{template "space.rule.finish"}}
-{{template "space.rule.status"}}{{if .Steps}}
-Steps (current list in state.yaml):
+{{template "space.rule.status"}}{{if .Orchestrator}}
+{{template "space.rule.playbooks" .}} Agents: state agent.spawn.{{end}}{{if .Steps}}
+Steps (state.yaml; change with state steps.set):
 {{.Steps}}{{end}}`,
-}, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Steps: "[x] 1 Plan\n[>] 2 Build"})
+}, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Steps: "[x] 1 Plan\n[>] 2 Build", Orchestrator: true, Playbooks: "/home/me/.kira-space/config/workflows"})
 
 var DbmcpInstructions = define(Entry{
 	ID: "dbmcp.instructions", Kind: KindInstructions, Apps: studioApp, Applies: NextCall,
