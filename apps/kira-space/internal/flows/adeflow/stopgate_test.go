@@ -89,6 +89,34 @@ func TestStopGate(t *testing.T) {
 	f.app.Contract(t, gateScenario, "Forward#finished", msgs[0].Text)
 }
 
+// A spawned helper whose name spells no rail step owns none: no gate, no finish, no substeps.
+func TestStopGateHelperOwnsNoStep(t *testing.T) {
+	f, _, _ := stopGateFixture(t)
+	b := f.app.W.AdeBoard
+	if err := f.app.W.Repos.AdeSessions.InsertTUI(model.AdeSession{ID: "helper-1", Mode: model.AdeSessionModeTUI, State: model.AdeSessionStateRunning, TaskID: f.task.ID, Name: "explorer", Cwd: f.app.Work}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Ship", Goal: "Login form works"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.EnterStep(ctx, f.orch, "Ship"); err != nil {
+		t.Fatal(err)
+	}
+	helper := agentmcp.SpaceCall{TaskID: f.task.ID, SessionID: "helper-1", Role: agentmcp.RoleStep}
+	if got := b.OnStop("helper-1"); got != "" {
+		t.Fatalf("helper gated: %q", got)
+	}
+	if _, err := b.FinishStep(ctx, helper, agentmcp.FinishStepArgs{Outcome: "done"}); err == nil || !strings.Contains(err.Error(), "own no step") {
+		t.Fatalf("helper finish err = %v, want own no step", err)
+	}
+	if _, err := b.SetSteps(ctx, helper, []agentmcp.StepEntry{{Name: "x"}}); err == nil || !strings.Contains(err.Error(), "own no step") {
+		t.Fatalf("helper steps err = %v, want own no step", err)
+	}
+	if n := len(finishMessages(t, f)); n != 0 {
+		t.Fatalf("%d finish messages from a helper", n)
+	}
+}
+
 const shipBook = "# Ship book\n\nHow shipping goes.\n\n## Ship\n\nShip the login form.\n\nDone when: the form submits.\n\n## Review\n\nReview it.\n"
 
 func (f *tlFixture) pickPlaybook(t *testing.T, text string) {

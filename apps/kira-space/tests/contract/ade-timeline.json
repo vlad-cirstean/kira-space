@@ -200,7 +200,7 @@
   "State#reply[7]": "[x] 1 plan  x2\n[>] 2 build  x2  (if fails: plan)  (tests red)\n[ ] 3 review\n[+] 4 docs",
   "State#reply[8]": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)  (tests red)\n[>] 3 review\n[+] 4 docs",
   "State#reply[9]": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)  (tests red)\n[>] 3 review\n[-] 4 docs  (no docs change)",
-  "Substeps#invalid[0]": "you have no step yet; ask the orchestrator with message.send.",
+  "Substeps#invalid[0]": "you own no step; your orchestrator gave you none. Ask it with message.send.",
   "Substeps#invalid[1]": "the new substeps list of Build lacks lint. Send them again; to drop one, send it with state skipped and a reason.",
   "Substeps#invalid[2]": "the new steps list lacks Build. Send them again; to drop one, send it with state skipped and a reason.",
   "Substeps#invalid[3]": "the new substeps list of Build lacks e2e, lint, docs. Send them again; to drop one, send it with state skipped and a reason.",

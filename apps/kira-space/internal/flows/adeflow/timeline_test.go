@@ -230,7 +230,7 @@ func TestSubsteps(t *testing.T) {
 	reply(b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Plan"}, {Name: "Build", Steps: sub("unit tests", "e2e", "lint")}, {Name: "Review"}}))
 	// A step agent before any step is entered has no step to hold substeps.
 	_, err := b.SetSteps(ctx, f.step, []agentmcp.StepEntry{{Name: "x"}})
-	refused("no own step", []string{"no step yet", "message.send"}, err)
+	refused("no own step", []string{"own no step", "message.send"}, err)
 
 	reply(b.EnterStep(ctx, f.orch, "Build"))
 	got := reply(b.SetSteps(ctx, f.step, []agentmcp.StepEntry{

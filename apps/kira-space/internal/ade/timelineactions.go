@@ -106,7 +106,7 @@ func (b *TaskBoard) SetSteps(_ context.Context, call agentmcp.SpaceCall, steps [
 	}
 	own := b.ownStep(call, v)
 	if own == "" {
-		return "", agentmcp.ToolError("you have no step yet; ask the orchestrator with message.send.")
+		return "", agentmcp.ToolError("you own no step; your orchestrator gave you none. Ask it with message.send.")
 	}
 	d.Step = own
 	return b.recordStepEvent(call, adewire.EventStepsSet, d, func(v timelineView) error {
@@ -321,24 +321,24 @@ func (b *TaskBoard) finishName(call agentmcp.SpaceCall, name string) (string, er
 		return cmpNonEmpty(name, v.current), nil
 	}
 	own := b.ownStep(call, v)
+	if own == "" {
+		return "", agentmcp.ToolError("you own no step; your orchestrator gave you none. Ask it with message.send.")
+	}
 	if name != "" && name != own && name != v.current {
 		return "", agentmcp.ToolError(fmt.Sprintf("name must be your own step (%s).", own))
 	}
 	return cmpNonEmpty(name, own), nil
 }
 
-// ownStep is the step a step agent works on: its session's step by name, else the current one;
-// "" when the task has none yet.
+// ownStep is the step a step agent works on: a named (spawned) session owns the rail step its name
+// spells and none else; an unnamed session works on the current one. "" for none.
 func (b *TaskBoard) ownStep(call agentmcp.SpaceCall, v timelineView) string {
-	own := v.current
 	if call.SessionID != "" {
 		if rec, err := b.deps.Sessions.Get(call.SessionID); err == nil && rec != nil && rec.Name != "" {
-			if named := railStepNamed(v, rec.Name); named != "" {
-				return named
-			}
+			return railStepNamed(v, rec.Name)
 		}
 	}
-	return own
+	return v.current
 }
 
 // railStepNamed is the rail step a spawned agent's name spells, "" for none: case folded, spaces as
