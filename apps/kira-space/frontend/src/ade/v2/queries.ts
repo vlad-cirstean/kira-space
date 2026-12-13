@@ -449,11 +449,17 @@ export function useTaskArtifacts(
   taskId: MaybeRefOrGetter<string>,
   enabled: MaybeRefOrGetter<boolean> = true,
 ) {
-  return useQuery(() => ({
-    queryKey: [...artifactsPrefix, toValue(taskId)] as const,
-    queryFn: () => control.adeTaskArtifacts({ taskId: toValue(taskId) }),
-    enabled: toValue(enabled),
-  }));
+  return useQuery(() => taskArtifactsOptions(toValue(taskId), toValue(enabled)));
+}
+
+// Built outside the hook: the cached Query keeps `queryFn` for its gcTime, and a closure made
+// inside the hook would pin the caller's getters, so the unmounted component with them.
+function taskArtifactsOptions(taskId: string, enabled: boolean) {
+  return {
+    queryKey: [...artifactsPrefix, taskId] as const,
+    queryFn: () => control.adeTaskArtifacts({ taskId }),
+    enabled,
+  };
 }
 
 const refetchArtifacts = () => queryClient.invalidateQueries({ queryKey: artifactsPrefix });
