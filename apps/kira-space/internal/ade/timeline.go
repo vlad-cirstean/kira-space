@@ -505,21 +505,26 @@ func (b *TaskBoard) applyOrchestrator(tasks []adewire.Task) {
 		slog.Warn("ade board: orchestrator tasks", "scope", "ade", "err", err)
 		return
 	}
+	running, err := b.deps.Sessions.ListRunningTUI()
+	if err != nil {
+		slog.Warn("ade board: running sessions", "scope", "ade", "err", err)
+	}
+	live := map[string][]model.AdeSession{}
+	for _, rec := range running {
+		if orchestratorSession(rec) {
+			live[rec.TaskID] = append(live[rec.TaskID], rec)
+		}
+	}
 	tr, _ := b.tracker()
 	for i := range tasks {
 		id := tasks[i].ID
 		info := adewire.OrchestratorInfo{State: adewire.OrchestratorNone, Waiting: waiting[id], Restarts: b.restartCount(id)}
 		if ever[id] {
 			info.State = adewire.OrchestratorDown
-			if running, err := b.deps.Sessions.ListRunning(id); err == nil {
-				for _, rec := range running {
-					if !orchestratorSession(rec) {
-						continue
-					}
-					info.State = adewire.OrchestratorBusy
-					if tr != nil && tr.Idle(rec.ID) {
-						info.State = adewire.OrchestratorLive
-					}
+			for _, rec := range live[id] {
+				info.State = adewire.OrchestratorBusy
+				if tr != nil && tr.Idle(rec.ID) {
+					info.State = adewire.OrchestratorLive
 				}
 			}
 		}
