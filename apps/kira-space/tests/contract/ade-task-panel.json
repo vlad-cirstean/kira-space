@@ -86,10 +86,10 @@
   },
   "AdeTaskService.ChangeRequests": {
     "branchUrls": {
-      "<id:3>": "https://forge.test/acme/api/-/tree/feat/api-work"
+      "<id:2>": "https://forge.test/acme/api/-/tree/feat/api-work"
     },
     "branches": {
-      "<id:3>": {
+      "<id:2>": {
         "baseRef": "main",
         "checksState": "FAILURE",
         "number": 7,
@@ -100,7 +100,7 @@
     },
     "repos": [
       {
-        "codeRepoId": "<id:4>",
+        "codeRepoId": "<id:3>",
         "host": {
           "changeRequest": "Merge request",
           "changeRequestNoun": "merge request",
@@ -121,8 +121,8 @@
         "dismissed": false,
         "edited": false,
         "finished": false,
-        "fromStepId": "work",
-        "fromStepName": "Work",
+        "fromStepId": "",
+        "fromStepName": "",
         "id": "<masked>",
         "sessionId": "<id:1>",
         "source": "agent",
@@ -130,23 +130,6 @@
         "taskId": "<masked>",
         "toStepId": "",
         "toStepName": "",
-        "updatedAt": 0
-      },
-      {
-        "body": "summary-done",
-        "createdAt": 0,
-        "dismissed": false,
-        "edited": false,
-        "finished": false,
-        "fromStepId": "one",
-        "fromStepName": "one",
-        "id": "<masked>",
-        "sessionId": "<id:2>",
-        "source": "run",
-        "state": "handed",
-        "taskId": "<masked>",
-        "toStepId": "work",
-        "toStepName": "Work",
         "updatedAt": 0
       }
     ]
