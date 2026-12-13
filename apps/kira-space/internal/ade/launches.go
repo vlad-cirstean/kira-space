@@ -131,7 +131,11 @@ func (b *TaskBoard) TakeOver(ctx context.Context, args adewire.TakeOverArgs) (ad
 	mu := b.taskMu(rec.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
-	return b.takeOverLocked(ctx, tr, rec, opTakeOver, "")
+	launch, err := b.takeOverLocked(ctx, tr, rec, opTakeOver, "")
+	if err == nil && orchestratorSession(*rec) {
+		b.resetRestarts(rec.TaskID)
+	}
+	return launch, err
 }
 
 // takeOverLocked opens the row's conversation in a TUI, task lock held; a message is submitted at
@@ -486,10 +490,12 @@ func (b *TaskBoard) startBranch(ctx context.Context, branchID, kind string, prov
 	if tr.hasPending(func(p pendingIntent) bool { return p.BranchID == sb.ID }) {
 		return adewire.Launch{}, invalid("a launch is already starting on %s", sb.Name)
 	}
+	if err := b.checkSingleOrchestrator(tr, tc, sb.TaskID); err != nil {
+		return adewire.Launch{}, err
+	}
 	if err := b.checkNoClaim(sb); err != nil {
 		return adewire.Launch{}, err
 	}
-	b.resetRestarts(sb.TaskID)
 	path, err := b.launchGate(ctx, tc, sb)
 	if err != nil {
 		return adewire.Launch{}, err
@@ -497,7 +503,38 @@ func (b *TaskBoard) startBranch(ctx context.Context, branchID, kind string, prov
 	if err := b.checkNoClaim(sb); err != nil {
 		return adewire.Launch{}, err
 	}
-	return b.prepareWithGrant(ctx, tr, tc, PrepareArgs{TaskID: tc.task.ID, BranchID: sb.ID, Cwd: path, Message: message(tc, sb, path), Provider: provider(tc)}, kind, nil)
+	launch, err := b.prepareWithGrant(ctx, tr, tc, PrepareArgs{TaskID: tc.task.ID, BranchID: sb.ID, Cwd: path, Message: message(tc, sb, path), Provider: provider(tc)}, kind, nil)
+	if err == nil {
+		b.resetRestarts(sb.TaskID)
+	}
+	return launch, err
+}
+
+// checkSingleOrchestrator refuses a second unnamed session: a task has one orchestrator, whichever
+// branch it runs in.
+func (b *TaskBoard) checkSingleOrchestrator(tr *Tracker, tc *taskCtx, taskID string) error {
+	open, err := b.runningTUI(func(s model.AdeSession) bool { return s.TaskID == taskID && orchestratorSession(s) })
+	if err != nil {
+		return err
+	}
+	where := ""
+	switch {
+	case open != nil:
+		where = open.BranchID
+	case tr.hasPending(func(p pendingIntent) bool {
+		if p.TaskID != taskID || p.Name != "" {
+			return false
+		}
+		where = p.BranchID
+		return true
+	}):
+	default:
+		return nil
+	}
+	if sb, _ := tc.branch(where); sb.Name != "" {
+		return invalid("the orchestrator is already running in %s; open it", sb.Name)
+	}
+	return invalid("the orchestrator is already running; open it")
 }
 
 // checkNoClaim refuses a session on a worktree a script run is working in.

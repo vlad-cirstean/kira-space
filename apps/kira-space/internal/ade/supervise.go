@@ -21,6 +21,10 @@ const maxOrchestratorRestarts = 3
 
 const restartWindow = 30 * time.Minute
 
+// maxRestartsSinceStart caps restarts between two user starts, so a crash every few minutes, never
+// three in one window, still ends.
+const maxRestartsSinceStart = 6
+
 // restartTimelineLines is how many of the newest events a restart brief carries.
 const restartTimelineLines = 30
 
@@ -48,15 +52,27 @@ func (b *TaskBoard) bumpRestarts(taskID string) int {
 	if b.restarts == nil {
 		b.restarts = map[string][]time.Time{}
 	}
+	if b.restartTotal == nil {
+		b.restartTotal = map[string]int{}
+	}
 	b.restarts[taskID] = append(b.recentRestarts(taskID), b.deps.Now())
+	b.restartTotal[taskID]++
 	return len(b.restarts[taskID])
 }
 
-// resetRestarts clears the count when the user starts the orchestrator by hand.
+// restartsExhausted reports the since-start cap is spent.
+func (b *TaskBoard) restartsExhausted(taskID string) bool {
+	b.restartMu.Lock()
+	defer b.restartMu.Unlock()
+	return b.restartTotal[taskID] > maxRestartsSinceStart
+}
+
+// resetRestarts clears the counts when the user starts or takes over the orchestrator by hand.
 func (b *TaskBoard) resetRestarts(taskID string) {
 	b.restartMu.Lock()
 	defer b.restartMu.Unlock()
 	delete(b.restarts, taskID)
+	delete(b.restartTotal, taskID)
 }
 
 // OnTUICrashed is Tracker's crash handler: an orchestrator that exited non-zero on its own is
@@ -97,7 +113,7 @@ func (b *TaskBoard) superviseCrash(recordID string, code int) {
 	open := b.launchOpener()
 	tr, terr := b.tracker()
 	n := b.bumpRestarts(taskID)
-	if open == nil || terr != nil || n > maxOrchestratorRestarts {
+	if open == nil || terr != nil || n > maxOrchestratorRestarts || b.restartsExhausted(taskID) {
 		b.giveUpOrchestrator(taskID, reason)
 		return
 	}

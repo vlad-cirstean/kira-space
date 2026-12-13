@@ -9240,6 +9240,9 @@
           "noWorktree": {
             "label": "No worktree yet"
           },
+          "orchestratorOpen": {
+            "label": "Orchestrator running"
+          },
           "sessionOpen": {
             "label": "Session open"
           }

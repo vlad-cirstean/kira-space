@@ -164,10 +164,12 @@ type TaskBoard struct {
 	// restarts holds the times of supervised orchestrator restarts per task; memory only.
 	restartMu sync.Mutex
 	restarts  map[string][]time.Time
-	conn      *gitsession.Conn
-	checker   *rebaseChecker
-	ctx       context.Context
-	cancel    context.CancelFunc
+	// restartTotal counts restarts since the user last started the orchestrator.
+	restartTotal map[string]int
+	conn         *gitsession.Conn
+	checker      *rebaseChecker
+	ctx          context.Context
+	cancel       context.CancelFunc
 
 	// taskFiles holds each task branch worktree's file session, keyed by branch row id.
 	taskFiles *codeworkspace.Registry

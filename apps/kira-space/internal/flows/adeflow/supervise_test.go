@@ -127,6 +127,27 @@ func TestOrchestratorRestartsThenGivesUp(t *testing.T) {
 	f.app.Contract(t, krScenario, "Board#gaveUp", taskByID(t, f.app, f.task.ID), krMask)
 }
 
+// Take over after the give-up starts a fresh restart budget: the next crash restarts again.
+func TestOrchestratorTakeOverResetsRestartBudget(t *testing.T) {
+	hold := filepath.Join(t.TempDir(), "hold")
+	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
+	f := newSupFixture(t, []fakeagent.Action{crashAgent(hold), crashAgent(hold), crashAgent(hold), crashAgent(hold), crashAgent(hold), crashAgent(hold)})
+	first := f.start(t)
+	if err := os.WriteFile(hold, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, 60*time.Second, func() bool { return taskByID(t, f.app, f.task.ID).NeedsYou })
+	back, err := f.app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: first.SessionID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	openLaunch(t, f.app, back)
+	testx.WaitUntil(t, 60*time.Second, func() bool { return len(f.restarts(t)) == 4 })
+	if evs := f.restarts(t); evs[3].Attempt != 1 {
+		t.Fatalf("restart after Take over = %+v, want attempt 1", evs[3])
+	}
+}
+
 // A clean turn end after a restart keeps the count: a crash on the next turn still counts toward
 // the cap.
 func TestOrchestratorCleanTurnKeepsRestarts(t *testing.T) {

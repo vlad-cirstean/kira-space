@@ -10,6 +10,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 )
 
@@ -121,5 +122,39 @@ func TestAdHocSession(t *testing.T) {
 	}
 	if _, err := app.W.AdeTask.StartAdHoc(ctx, args); err == nil {
 		t.Fatal("StartAdHoc on an archived task succeeded")
+	}
+}
+
+// A task runs one orchestrator: a second unnamed session on another branch is refused.
+func TestOneOrchestratorPerTask(t *testing.T) {
+	dir := t.TempDir()
+	hold := filepath.Join(dir, "hold")
+	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}, {Name: "sleep"}}})
+	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
+	api, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	web, _ := cloneWithMain(app, filepath.Join(app.Work, "web"))
+	apiRec, webRec := importRepo(t, app, api.Dir), importRepo(t, app, web.Dir)
+	task := createTask(t, app, "Two repos", apiRec.ID, webRec.ID)
+	var rows []adewire.Branch
+	for _, rec := range []model.CodeRepo{apiRec, webRec} {
+		row := branchOf(t, board(t, app), task.ID, rec.ID)
+		br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "feat/" + rec.Name})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rows = append(rows, br)
+	}
+	launch, err := app.W.AdeTask.StartBranch(ctx, adewire.StartBranchArgs{BranchID: rows[0].ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	openLaunch(t, app, launch)
+	waitSession(t, app, launch.SessionID, "running")
+	if _, err := app.W.AdeTask.StartBranch(ctx, adewire.StartBranchArgs{BranchID: rows[1].ID}); errCode(err) != "E_BAD_REQUEST" {
+		t.Fatalf("StartBranch on a second branch = %v, want E_BAD_REQUEST", err)
+	}
+	if _, err := app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: rows[1].ID}); errCode(err) != "E_BAD_REQUEST" {
+		t.Fatalf("StartAdHoc on a second branch = %v, want E_BAD_REQUEST", err)
 	}
 }
