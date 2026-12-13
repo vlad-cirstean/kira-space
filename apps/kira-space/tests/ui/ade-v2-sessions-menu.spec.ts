@@ -141,20 +141,6 @@ test('the row menu opens by right-click and Shift+F10', async ({ relaunch }) => 
   await expect(page.locator(t('menu-item-ade-session-takeover-menu'))).toBeVisible();
 });
 
-test('a headless row toggles its log below the row', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await openSessions(page, 'T_bill');
-  await page.locator(t('ade-sessions-menu-trigger')).click();
-  const popover = page.locator(t('ade-sessions-menu-popover'));
-  const toggle = popover.locator(`${t('ade-sessions-row-log')}[data-session-id="b1c2"]`);
-  await expect(popover.locator(t('ade-run-log-line'))).toHaveCount(0);
-  await page.locator(rowOf('b1c2')).hover();
-  await toggle.click();
-  await expect(popover.locator(t('ade-run-log-line')).first()).toBeVisible();
-  await toggle.click();
-  await expect(popover.locator(t('ade-run-log-line'))).toHaveCount(0);
-});
-
 test('a running session that needs input flags the trigger until its tab is open', async ({
   relaunch,
 }) => {

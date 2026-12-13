@@ -672,17 +672,6 @@ test('the Plan has no top bar; Refresh all sits in the sticky header beside Hist
   expect(button?.x ?? 0).toBeGreaterThan(history?.x ?? 0);
 });
 
-test('a branch row shows its own progress under the name', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  const row = page.locator('[data-testid="ade-branch-row"][data-branch-id="b_meter"]');
-  await expect(row.locator('[data-testid="ade-branch-prog"]')).toHaveText('Implement');
-  await expect(
-    page.locator(
-      '[data-testid="ade-branch-row"][data-branch-id="b_cart"] [data-testid="ade-branch-prog"]',
-    ),
-  ).toHaveText('Release · failed');
-});
-
 test('line 2 shows merged and deployed chips with stale in amber and tooltips', async ({
   relaunch,
 }) => {

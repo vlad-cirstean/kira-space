@@ -1,5 +1,5 @@
 import { expect, test } from '../ui/fixtures';
-import { openDetails, openPlan, openTask } from '../ui/support/adeV2';
+import { openDetails, openPlan } from '../ui/support/adeV2';
 import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
 import { openCard } from '../ui/support/links';
@@ -73,15 +73,4 @@ test('the link sections of a realistic task, wide', async ({ relaunch }) => {
   const strip = page.locator('[data-testid="ade-links"]');
   await expect(strip.locator('[data-testid="ade-links-section"]').first()).toBeVisible();
   await expect(strip).toHaveScreenshot('ade-links-sections-wide.png');
-});
-
-test('the link sections of a realistic task, narrow stage dialog', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskArtifacts, response: { artifacts: sample(), gaps: [] } },
-  ]);
-  await openTask(page, 'T_auth');
-  await page.locator('[data-testid="ade-step-back"]').click();
-  const links = page.locator('[data-testid="ade-stage-dialog"] [data-testid="ade-stage-links"]');
-  await expect(links.locator('[data-testid="ade-links-section"]').first()).toBeVisible();
-  await expect(links).toHaveScreenshot('ade-links-sections-narrow.png');
 });

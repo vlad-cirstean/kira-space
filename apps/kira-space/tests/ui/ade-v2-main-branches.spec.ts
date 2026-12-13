@@ -8,12 +8,9 @@ const t = (id: string) => `[data-testid="${id}"]`;
 const mine = (id: string) => `${t('ade-task-branch')}[data-branch-id="${id}"]`;
 const BRANCHES = ['b_meter', 'b_bill', 'b_billdash'];
 
-test('branches come first, stacks together, and stacked rows indent', async ({ relaunch }) => {
+test('branches stack together, and stacked rows indent', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openTask(page, 'T_bill');
-  const first = await page.locator(t('ade-task-branch')).first().boundingBox();
-  const flow = await page.locator(t('ade-workflow-block')).boundingBox();
-  expect(first && flow && first.y < flow.y).toBe(true);
   await expect(page.locator(t('ade-task-branch'))).toHaveCount(3);
   const ids = await page
     .locator(t('ade-task-branch'))
@@ -56,27 +53,6 @@ test('the PR line shows state, base and checks under its branch only', async ({ 
   await expect(page.locator(`${t('ade-task-branch-pr')}[data-branch-id="b_billdash"]`)).toHaveCount(
     0,
   );
-});
-
-test('run lines name their branch only where a repo repeats', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await openTask(page, 'T_bill');
-  const lines = page.locator(`${t('ade-step-block')}[data-step-id="impl"] ${t('ade-run-line')}`);
-  const ids = await lines.evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.branchId));
-  expect(ids).toEqual(BRANCHES);
-  const named = (id: string) =>
-    lines.and(page.locator(`[data-branch-id="${id}"]`)).locator(t('ade-run-branch'));
-  await expect(named('b_bill')).toHaveText('feat/usage-billing');
-  await expect(named('b_billdash')).toHaveText('feat/billing-dashboard');
-  await expect(named('b_meter')).toHaveCount(0);
-});
-
-test('step blocks hold no branch rows', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await openTask(page, 'T_bill');
-  await expect(page.locator(`${t('ade-step-block')} ${t('ade-task-branch')}`)).toHaveCount(0);
-  await expect(page.locator(t('ade-release-row'))).toHaveCount(0);
-  await expect(page.locator(t('ade-review-row'))).toHaveCount(0);
 });
 
 test('the edit menu opens and a click selects the branch', async ({ relaunch }) => {

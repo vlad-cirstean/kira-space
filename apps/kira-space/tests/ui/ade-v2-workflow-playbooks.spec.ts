@@ -17,18 +17,14 @@ const text = (key: string) => contract<{ text: string }>(SCENARIO, key).text;
 const refused = (key: string) =>
   JSON.parse(contract<string>(SCENARIO, `error:${key}`)) as { code: string; message: string };
 
-test('the list shows playbooks with their phases above the old engine workflows', async ({
-  relaunch,
-}) => {
+test('the list shows playbooks with their phases', async ({ relaunch }) => {
   const { window: page } = await openWorkflows(relaunch, [withPlaybooks]);
   const playbooks = page.locator(t('ade-wf-playbooks'));
   await expect(playbooks).toBeVisible();
-  await expect(page.locator(t('ade-wf-old-engine'))).toBeVisible();
   await expect(page.locator(row('alpha.md')).locator(t('ade-wf-row-steps'))).toHaveText(
     'One › Two',
   );
   await expect(page.locator(row('bad.md')).locator(t('ade-wf-row-error'))).toHaveCount(1);
-  await expect(page.locator(row('flow.yaml'))).toHaveCount(1);
   await expect(page.locator(row('README.md'))).toHaveCount(0);
   await expect(page.locator(t('ade-wf-row'))).toHaveCount(5);
 });
@@ -70,32 +66,6 @@ test('a save refused for a changed file offers Reload and Overwrite', async ({ r
   await page.locator(t('ade-wf-reload')).click();
   await expect(page.locator(t('ade-wf-save-error'))).toHaveCount(0);
   await expect(page.locator(t('ade-wf-save'))).toBeDisabled();
-});
-
-test('Convert sends the entry path and opens the new playbook; it is off when the .md exists', async ({
-  relaunch,
-}) => {
-  const converted = contract(SCENARIO, 'AdeTaskService.ImportPlaybook#converted');
-  const { window: page, control } = await openWorkflows(relaunch, [
-    withPlaybooks,
-    { channel: IPC.adeTaskImportPlaybook, response: converted },
-  ]);
-  await page.locator(row('same.yaml')).click();
-  await expect(page.locator(t('ade-wf-convert'))).toBeDisabled();
-  await page.locator(row('flow.yaml')).click();
-  await expect(page.locator(t('ade-wf-convert'))).toBeEnabled();
-  control.respond(
-    IPC.adeTaskPlaybookText,
-    contract(SCENARIO, 'AdeTaskService.PlaybookText#converted'),
-  );
-  await page.locator(t('ade-wf-convert')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskImportPlaybook)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskImportPlaybook)[0]?.args).toEqual({
-    path: '/home/test/.kira-space/config/workflows/flow.yaml',
-  });
-  await expect
-    .poll(() => codeEditorText(page.locator(t('ade-wf-md'))))
-    .toBe(text('AdeTaskService.PlaybookText#converted'));
 });
 
 test('Import sends the typed path and shows the backend error for a bad extension', async ({

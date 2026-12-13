@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { adeBoard, adeFixture, openPlan, revealHead } from './support/adeV2';
+import { adeFixture, openPlan, revealHead } from './support/adeV2';
 import { pick } from './support/branchMenu';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -79,44 +79,6 @@ test('the estimate chip writes the estimate and the task menu opens the same pop
   await page.locator(card('T_notif')).click({ button: 'right', position: { x: 60, y: 30 } });
   await page.locator(item('ade-task-estimate')).click();
   await expect(page.locator(t('ade-estimate-num'))).toBeVisible();
-});
-
-// Backend half: adeflow stagemove_test.go.
-test('the step label opens the step menu; Next opens the stage dialog, a live step is disabled', async ({
-  relaunch,
-}) => {
-  // T_notif's agents finish, so its step can move; T_search keeps a running one.
-  const { window: page } = await openPlan(relaunch, [
-    {
-      channel: IPC.adeTaskBoard,
-      response: adeBoard((b) => {
-        for (const r of b.tasks.find((x) => x.id === 'T_notif')?.runs ?? []) r.state = 'done';
-      }),
-    },
-  ]);
-  await page.locator(`${card('T_notif')} ${t('ade-step-label')}`).click();
-  const menu = page.locator(t('ade-row-step-menu'));
-  await expect(menu).toBeVisible();
-  const ids = await menu.locator('[data-testid^="ade-row-step-option-"]').evaluateAll((els) =>
-    els.map((e) => ({
-      id: (e.getAttribute('data-testid') ?? '').slice('ade-row-step-option-'.length),
-      on: e.getAttribute('aria-checked') === 'true',
-    })),
-  );
-  const at = ids.findIndex((o) => o.on);
-  expect(at).toBeGreaterThanOrEqual(0);
-  await menu.getByRole('menuitem', { name: 'Next step' }).click();
-  await expect(page.locator(t('ade-stage-dialog'))).toBeVisible();
-  await expect(page.locator(t('ade-stage-target'))).toHaveValue(ids[at + 1]?.id ?? '');
-  await page.keyboard.press('Escape');
-
-  await page.locator(`${card('T_search')} ${t('ade-step-label')}`).click();
-  const live = page.locator(t('ade-row-step-menu'));
-  await expect(live).toContainText('Stop its running agents first');
-  await expect(live.getByRole('menuitem', { name: 'Next step' })).toHaveAttribute(
-    'data-disabled',
-    '',
-  );
 });
 
 // Backend half: adeflow panelforward_test.go, ids_test.go (Title).

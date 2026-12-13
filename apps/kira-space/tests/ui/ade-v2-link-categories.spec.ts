@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openDetails, openPlan, openTask } from './support/adeV2';
+import { openDetails, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { linkSnapshots, row, section } from './support/links';
 
@@ -190,19 +190,4 @@ test('ten pull requests make two whole boxes and stretch nothing', async ({ rela
     expect(b.height, b.category).toBeLessThanOrEqual(b.content + 28);
     expect(b.height, b.category).toBeLessThan(tallest);
   }
-});
-
-test('the stage dialog caps its links and scrolls them', async ({ relaunch }) => {
-  const { window: page } = await openPlan(
-    (options) => relaunch({ ...options, viewport: { width: 560, height: 1400 } }),
-    linkSnapshots({ jira: taskJira }, artifacts as never),
-  );
-  await openTask(page, 'T_auth');
-  await page.locator(t('ade-step-back')).click();
-  const group = page.locator(`${t('ade-stage-links')} [data-capped="true"]`);
-  await expect(group).toBeVisible();
-  const box = await group.evaluate((e) => ({ h: e.clientHeight, s: e.scrollHeight }));
-  expect(box.h).toBeLessThanOrEqual(288);
-  expect(box.s).toBeGreaterThan(box.h);
-  await expect(page.locator(`${t('ade-stage-links')} ${t('ade-links-title')}`)).toBeVisible();
 });

@@ -138,7 +138,7 @@ test('orchestrator card groups children and child links to parent', async ({ rel
   await expect(page.locator(t('ade-task-parent-row'))).toContainText('Ship login');
 });
 
-test('a done orchestrator offers Archive and no pass button', async ({ relaunch }) => {
+test('a done orchestrator shows Done', async ({ relaunch }) => {
   const board = orchestratorBoard((orch) => {
     orch.done = true;
     orch.runs = [];
@@ -146,8 +146,6 @@ test('a done orchestrator offers Archive and no pass button', async ({ relaunch 
   const { window: page } = await openPlan(relaunch, [boardSnapshot(board)]);
   const orch = page.locator(`${t('ade-card')}[data-task-id="${ORCH}"]`);
   await expect(orch.locator(`${t('ade-tag')}[data-kind="merged"]`)).toHaveAccessibleName('Done');
-  await expect(orch.locator(t('ade-task-action-nextPass'))).toHaveCount(0);
-  await expect(orch.locator(t('ade-task-action-archive'))).toBeVisible();
   await expect(orch.locator(`${t('ade-card-child')}[data-finished]`)).toHaveCount(0);
 });
 

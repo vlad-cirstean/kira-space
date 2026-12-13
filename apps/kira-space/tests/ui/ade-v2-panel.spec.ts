@@ -275,7 +275,6 @@ test("the panel has no toolbar; actions sit at the tab row's right end", async (
   await expect(panel.locator('[data-slot="panel-header"]')).toHaveCount(0);
   const actions = panel.locator('[data-testid="ade-panel-actions"]');
   await expect(actions.locator('[data-testid="ade-panel-more"]')).toBeVisible();
-  await expect(actions.locator('[data-testid^="ade-task-action-"]').first()).toBeVisible();
   const box = await actions.boundingBox();
   const panelBox = await panel.boundingBox();
   const tab = await panel.locator('[data-testid="ade-panel-tab-main"]').boundingBox();
@@ -481,88 +480,6 @@ test('a ready setup shows its status without a log', async ({ relaunch }) => {
   await expect(setup.locator('[data-testid="ade-run-log"]')).toHaveCount(0);
 });
 
-test('the step mover goes back, picks any step and is off while a run is live', async ({
-  relaunch,
-}) => {
-  const { window: page, control } = await openPlan(relaunch);
-  const moves = () => control.log().filter((e) => e.channel === IPC.adeTaskSetTaskStep);
-
-  await openTask(page, 'T_auth');
-  await page.locator('[data-testid="ade-step-back"]').click();
-  await page.locator('[data-testid="ade-stage-move"]').click();
-  await expect.poll(moves).toHaveLength(1);
-  expect(moves()[0]?.args).toMatchObject({ taskId: 'T_auth', stepId: 'pr' });
-
-  await page.locator('[data-testid="ade-step-pick"]').click();
-  await page.locator('[data-testid="ade-step-option-done"]').click();
-  await page.locator('[data-testid="ade-stage-move"]').click();
-  await expect.poll(moves).toHaveLength(2);
-  expect(moves()[1]?.args).toMatchObject({ taskId: 'T_auth', stepId: 'done' });
-
-  await openTask(page, 'T_alerts');
-  await expect(page.locator('[data-testid="ade-step-back"]')).toBeDisabled();
-  await expect(page.locator('[data-testid="ade-step-next"]')).toBeEnabled();
-
-  await openTask(page, 'T_bill');
-  await expect(page.locator('[data-testid="ade-step-pick"]')).toBeDisabled();
-  await expect(page.locator('[data-testid="ade-step-next"]')).toBeDisabled();
-});
-
-test('a started task on an older workflow version says so', async ({ relaunch }) => {
-  const workflow = adeFixture<{ workflows: { workflow: unknown }[] }>('workflows').workflows[0]
-    ?.workflow;
-  const board = adeBoard((b) => {
-    const task = b.tasks.find((x) => x.id === 'T_bill');
-    if (task) Object.assign(task, { workflow, workflowOutdated: true });
-  });
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
-  ]);
-  await openTask(page, 'T_bill');
-  await expect(page.locator('[data-testid="ade-workflow-outdated"]')).toHaveText(
-    'Updated, applies to new work only',
-  );
-  await openTask(page, 'T_auth');
-  await expect(page.locator('[data-testid="ade-workflow-outdated"]')).toHaveCount(0);
-});
-
-test('a skipped step is dimmed, cannot be entered, and Skip this step jumps past it', async ({
-  relaunch,
-}) => {
-  const workflows = adeFixture<{
-    workflows: { workflow: { steps: { id: string; skip: boolean }[] } | null }[];
-  }>('workflows');
-  for (const s of workflows.workflows[0]?.workflow?.steps ?? []) s.skip = s.id === 'plan';
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskWorkflows, response: workflows },
-  ]);
-  const moves = () => control.log().filter((e) => e.channel === IPC.adeTaskSetTaskStep);
-
-  await openTask(page, 'T_alerts');
-  const skipped = page.locator('[data-testid="ade-step-block"][data-step-id="plan"]');
-  await expect(skipped).toHaveAttribute('data-state', 'skipped');
-  await expect(skipped).toContainText('Skipped');
-
-  await page.locator('[data-testid="ade-step-pick"]').click();
-  await expect(page.locator('[data-testid="ade-step-option-plan"]')).toHaveAttribute(
-    'data-disabled',
-    '',
-  );
-  await page.keyboard.press('Escape');
-
-  await page
-    .locator(
-      '[data-testid="ade-step-block"][data-step-id="spec"] [data-testid="ade-step-block-head"]',
-    )
-    .click({ button: 'right', position: { x: 200, y: 8 } });
-  await page.locator('[data-testid="menu-item-ade-step-skip-this"]').click();
-  await page.locator('[data-testid="ade-stage-move"]').click();
-  await expect
-    .poll(() => control.log().filter((e) => e.channel === IPC.adeTaskStepDone))
-    .toHaveLength(1);
-  expect(moves()).toHaveLength(0);
-});
-
 test('agent-made branches carry a sparkle', async ({ relaunch }) => {
   const board = adeBoard((b) => {
     const task = b.tasks.find((x) => x.id === 'T_bill');
@@ -573,7 +490,6 @@ test('agent-made branches carry a sparkle', async ({ relaunch }) => {
     { channel: IPC.adeTaskBoard, response: board },
   ]);
   await openTask(page, 'T_bill');
-  await expect(page.locator('[data-testid="ade-workflow-space"]')).toHaveCount(0);
   const sparkle = page.locator('[data-testid="ade-task-branch"] [data-testid="ade-branch-agent"]');
   await expect(sparkle).toHaveCount(1);
   await sparkle.hover();

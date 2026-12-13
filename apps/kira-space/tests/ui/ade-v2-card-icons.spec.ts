@@ -32,7 +32,7 @@ test('the left action column is gone', async ({ relaunch }) => {
   await expect(page.locator(t('ade-action-cell'))).toHaveCount(0);
 });
 
-test('the task tag and step action are icons in the head line', async ({ relaunch }) => {
+test('the task tag is an icon in the head line', async ({ relaunch }) => {
   const sessions = adeFixture<{ sessions: { id: string }[] }>('sessions');
   const { window: page } = await openPlan(relaunch, [
     {
@@ -51,21 +51,6 @@ test('the task tag and step action are icons in the head line', async ({ relaunc
   });
   expect(order.tag).toBeGreaterThanOrEqual(0);
   expect(order.tag).toBeLessThan(order.meta);
-  const action = head.locator(t('ade-task-action-session'));
-  await expect(action).toHaveText('');
-  const last = await head
-    .locator('> div > div')
-    .first()
-    .locator('button')
-    .last()
-    .getAttribute('data-testid');
-  expect(last).toBe('ade-task-action-session');
-  await action.hover();
-  await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
-    (await action.getAttribute('aria-label')) ?? '',
-  );
-  await action.click();
-  await expect(page.locator(t('ade-dialog'))).toBeVisible();
 });
 
 test('each branch row has one tag; kinds map to glyphs and urgent ones are solid', async ({
@@ -160,11 +145,11 @@ test('hover actions sit right', async ({ relaunch }) => {
   const actions = head.locator(t('ade-card-actions'));
   await expect(actions).toBeVisible();
   const title = await head.locator(t('ade-card-title')).boundingBox();
-  const action = await head.locator('[data-testid^="ade-task-action-"]').first().boundingBox();
+  const headBox = await head.boundingBox();
   const box = await actions.boundingBox();
-  if (!title || !action || !box) throw new Error('no box');
-  // The cluster overlays the end of the title cell, left of the action column.
-  expect(box.x + box.width).toBeLessThanOrEqual(action.x + 1);
+  if (!title || !headBox || !box) throw new Error('no box');
+  // The cluster overlays the end of the title cell, inside the head.
+  expect(box.x + box.width).toBeLessThanOrEqual(headBox.x + headBox.width + 1);
   expect(title).toEqual(titleBefore);
 
   const r = page.locator(row('b_auth'));
@@ -195,9 +180,9 @@ test('right-click on the status text or a branch tag opens the matching menu', a
   await page
     .locator(`${task('T_auth')} ${t('ade-card-head')} ${t('ade-row-status')}`)
     .click({ button: 'right' });
-  await expect(page.locator(item('ade-task-step'))).toBeVisible();
+  await expect(page.locator(item('ade-task-copy-title'))).toBeVisible();
   await page.keyboard.press('Escape');
   await page.locator(`${row('b_auth')} ${t('ade-tag')}`).click({ button: 'right' });
   await expect(fixItem(page)).toBeVisible();
-  await expect(page.locator(item('ade-task-step'))).toHaveCount(0);
+  await expect(page.locator(item('ade-task-copy-title'))).toHaveCount(0);
 });

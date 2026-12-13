@@ -267,7 +267,7 @@ test('ade: plan board, branch chips and tip', async ({ relaunch }) => {
   await expect(page.locator(t('ade-branch-tip'))).toHaveScreenshot('ade-branch-tip.png');
 });
 
-test('ade: later shelf rows, details head and status editor', async ({ relaunch }) => {
+test('ade: later shelf rows', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.locator(t('ade-tab-later')).click();
@@ -275,15 +275,6 @@ test('ade: later shelf rows, details head and status editor', async ({ relaunch 
   await settleFonts(page);
   await page.mouse.move(2, 2);
   await expect(page.locator(t('ade-later'))).toHaveScreenshot('ade-later-shelf.png');
-  await page
-    .locator(t('ade-tab-plan'))
-    .click()
-    .catch(() => undefined);
-  await page.locator(t('ade-tab-workflows')).click();
-  await page.locator(t('ade-workflows')).waitFor();
-  await page.locator(t('ade-wf-tab-statuses')).click();
-  await expect(page.locator(t('ade-status-list'))).toBeVisible();
-  await shot(page, page.locator(t('ade-status-list')), 'ade-status-editor-list');
 });
 
 test('ade: task details head and status menu', async ({ relaunch }) => {

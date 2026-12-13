@@ -10,7 +10,7 @@ import {
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { dragSelect, longLog, longLogText, stubClipboard } from './support/logSpecs';
+import { longLog, longLogText, stubClipboard } from './support/logSpecs';
 import { emitWailsEvent } from './support/mockRuntime';
 
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -27,8 +27,6 @@ test('the task strip lists interactive sessions first, then the most recent runs
     els.map((e) => e.getAttribute('data-testid')?.replace('ade-session-tab-', '')),
   );
   expect(ids).toEqual(['tk01', 'b1c2', 'm111', '9d10']);
-  const badges = await page.locator(t('ade-session-badge')).allTextContents();
-  expect(badges).toEqual(['TUI', 'claude -p', 'claude -p', 'claude -p']);
   await expect(page.locator(t('ade-session-tab-tk01'))).toContainText('(resumed)');
   await expect(page.locator(t('ade-session-tab-tk01'))).toHaveAttribute('data-selected', 'true');
 });
@@ -172,21 +170,6 @@ test('a branch scope shows only that branch', async ({ relaunch }) => {
   await expect(page.locator(t('ade-session-tab-tk01'))).toBeVisible();
 });
 
-test('a headless tab shows its status on hover, its log, and Stop sends the run id', async ({
-  relaunch,
-}) => {
-  const { window: page, control } = await openPlan(relaunch);
-  await openSessions(page, 'T_bill');
-  await page.locator(t('ade-session-tab-b1c2')).click();
-  await page.mouse.move(0, 0);
-  await page.locator(t('ade-session-tab-b1c2')).hover();
-  await expect(page.locator(t('ade-session-tip'))).toContainText('Background run · step');
-  await expect(page.locator(t('ade-run-log-line')).first()).toBeVisible();
-  await page.locator(t('ade-session-stop')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskStopRun)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskStopRun)[0]?.args).toEqual({ runId: 'r_T_bill_impl_b_bill' });
-});
-
 async function openHeadlessLog(relaunch: Parameters<typeof openPlan>[0]) {
   const { window: page } = await openPlan(relaunch, [
     {
@@ -208,24 +191,6 @@ async function openHeadlessLog(relaunch: Parameters<typeof openPlan>[0]) {
   return { page, log };
 }
 
-test("a headless session's log scrolls and its text selects", async ({ relaunch }) => {
-  const { page, log } = await openHeadlessLog(relaunch);
-  const pane = (await page.locator(t('ade-headless-pane')).boundingBox())!;
-  const box = (await log.boundingBox())!;
-  expect(box.y + box.height).toBeLessThanOrEqual(pane.y + pane.height + 1);
-  await log.hover();
-  await page.mouse.wheel(0, 2000);
-  await expect.poll(() => log.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-  await log.evaluate((el) => {
-    el.scrollTop = 0;
-  });
-  const rows = log.locator(t('ade-run-log-line'));
-  await expect(rows.nth(2)).toBeVisible();
-  const text = await dragSelect(page, rows);
-  expect(text).toContain('line 2 of the log');
-  expect(text).toContain('line 3 of the log');
-});
-
 test('Copy log copies the whole headless session log as plain text', async ({ relaunch }) => {
   const { page } = await openHeadlessLog(relaunch);
   const clipboard = await stubClipboard(page);
@@ -234,34 +199,6 @@ test('Copy log copies the whole headless session log as plain text', async ({ re
   await expect.poll(async () => (await clipboard()).length).toBe(1);
   expect((await clipboard())[0]).toBe(longLogText(300));
   await expect(button).toHaveText('Copied log');
-});
-
-test('Copy log pages through a headless log past 500 chunks and notes a dropped head', async ({
-  relaunch,
-}) => {
-  const all = longLog(620);
-  const page1 = { kind: 'run', id: 'r_T_bill_impl_b_bill', done: false, truncated: true };
-  const { window: page } = await openPlan(relaunch, [
-    {
-      channel: IPC.adeTaskReadLog,
-      args: { kind: 'run', id: 'r_T_bill_impl_b_bill', afterSeq: 0 },
-      response: { ...page1, chunks: all.slice(0, 500), nextSeq: 500 },
-    },
-    {
-      channel: IPC.adeTaskReadLog,
-      args: { kind: 'run', id: 'r_T_bill_impl_b_bill', afterSeq: 500 },
-      response: { ...page1, chunks: all.slice(500), nextSeq: 620 },
-    },
-  ]);
-  await openSessions(page, 'T_bill');
-  await page.locator(t('ade-session-tab-b1c2')).click();
-  await expect(page.locator(t('ade-headless-pane')).locator(t('ade-run-log'))).toContainText(
-    'line 2 of the log',
-  );
-  const clipboard = await stubClipboard(page);
-  await page.locator(t('ade-headless-copy-log')).click();
-  await expect.poll(async () => (await clipboard()).length).toBe(1);
-  expect((await clipboard())[0]).toBe(`[Earlier output was dropped.]\n${longLogText(620)}`);
 });
 
 test('Take over of a running run confirms, stops it and selects the resumed session', async ({

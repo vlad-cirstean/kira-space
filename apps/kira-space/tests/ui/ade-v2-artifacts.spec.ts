@@ -134,24 +134,6 @@ test('an empty task shows the hint', async ({ relaunch }) => {
   await expect(page.locator(t('ade-links-empty')).first()).toBeVisible();
 });
 
-test('moving a task to Done lists its artifacts, read-only', async ({ relaunch }) => {
-  const res = withIds(recorded('AdeTaskService.Artifacts'));
-  const { window: page } = await openPlan(relaunch, [
-    snapshot(res),
-    { channel: IPC.adeTaskBoard, response: adeBoard(() => undefined) },
-  ]);
-  await openTask(page, 'T_alerts');
-  await page.locator(t('ade-step-pick')).click();
-  await page.locator(t('ade-step-option-done')).click();
-  const dialog = page.locator(t('ade-stage-dialog'));
-  await expect(dialog).toBeVisible();
-  const list = dialog.locator(t('ade-stage-links'));
-  await expect(list.locator(t('ade-links'))).toHaveAttribute('data-mode', 'add');
-  await expect(list.locator(t('ade-links-row'))).toHaveCount(res.artifacts.length + 1);
-  await openCard(list, 'Design notes');
-  await expect(page.locator(t('ade-links-card-remove'))).toHaveCount(0);
-});
-
 test('an archived task shows the links read-only', async ({ relaunch }) => {
   const res = withIds(recorded('AdeTaskService.Artifacts#archived'));
   const { window: page } = await openPlan(relaunch, [

@@ -56,8 +56,6 @@ reviewTest('the title bar follows the task window structure', async ({ relaunch 
     meta: true,
     actions: true,
   });
-  const last = page.locator('[data-slot="window-actions"] > *').last();
-  await expect(last).toHaveAttribute('data-testid', 'ade-review-toggle-agent');
 });
 
 reviewTest('at 640px the facts clip and the actions stay', async ({ relaunch }) => {
@@ -65,33 +63,36 @@ reviewTest('at 640px the facts clip and the actions stay', async ({ relaunch }) 
   await page.setViewportSize({ width: 640, height: 800 });
   const bar = page.locator('.wails-drag');
   expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  const toggle = await page.locator(t('ade-review-toggle-agent')).boundingBox();
-  expect((toggle?.x ?? 0) + (toggle?.width ?? 0)).toBeLessThanOrEqual(640);
+  const actions = await page.locator('[data-slot="window-actions"]').boundingBox();
+  expect((actions?.x ?? 0) + (actions?.width ?? 0)).toBeLessThanOrEqual(640);
   await expect(page.locator(t('ade-review-title'))).toBeVisible();
 });
 
-reviewTest('a review window boots three panes for its branch', async ({ relaunch }) => {
-  const page = await openReview(relaunch);
-  await expect(page.locator(t('ade-review-branch'))).toHaveText('feat/billing-dashboard');
-  await expect(page.locator(t('ade-review-base'))).toHaveText('Base main');
-  await expect(page.locator(t('ade-review-left'))).toBeVisible();
-  await expect(page.locator(t('ade-review-centre'))).toBeVisible();
-  await expect(page.locator(t('ade-review-right'))).toBeVisible();
-  await expect(page.locator(t('ade-review-empty'))).toBeVisible();
-  const bar = page.locator('.wails-drag');
-  await expect(bar.locator(t('ade-review-header'))).toBeVisible();
-  await expect(bar.locator(t('ade-review-title'))).toBeVisible();
-  await expect(bar.locator(t('ade-review-branch'))).toBeVisible();
-  expect((await bar.boundingBox())?.height).toBe(34);
-  await expect(bar).toHaveCSS('padding-left', '84px');
-  const band = page.locator(t('ade-task-band'));
-  expect(BAND_RGB).toContain(await band.evaluate((el) => getComputedStyle(el).backgroundColor));
-  await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  const [barBox, bandBox] = await Promise.all([bar.boundingBox(), band.boundingBox()]);
-  expect(bandBox?.height).toBe(barBox?.height);
-  await expect(page.locator(t('ade-task-line'))).toHaveCount(0);
-  await expect(page.getByText('Review · ')).toHaveCount(0);
-});
+reviewTest(
+  'a review window boots two panes and the send bar for its branch',
+  async ({ relaunch }) => {
+    const page = await openReview(relaunch);
+    await expect(page.locator(t('ade-review-branch'))).toHaveText('feat/billing-dashboard');
+    await expect(page.locator(t('ade-review-base'))).toHaveText('Base main');
+    await expect(page.locator(t('ade-review-left'))).toBeVisible();
+    await expect(page.locator(t('ade-review-centre'))).toBeVisible();
+    await expect(page.locator(t('ade-review-forward-bar'))).toBeVisible();
+    await expect(page.locator(t('ade-review-empty'))).toBeVisible();
+    const bar = page.locator('.wails-drag');
+    await expect(bar.locator(t('ade-review-header'))).toBeVisible();
+    await expect(bar.locator(t('ade-review-title'))).toBeVisible();
+    await expect(bar.locator(t('ade-review-branch'))).toBeVisible();
+    expect((await bar.boundingBox())?.height).toBe(34);
+    await expect(bar).toHaveCSS('padding-left', '84px');
+    const band = page.locator(t('ade-task-band'));
+    expect(BAND_RGB).toContain(await band.evaluate((el) => getComputedStyle(el).backgroundColor));
+    await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    const [barBox, bandBox] = await Promise.all([bar.boundingBox(), band.boundingBox()]);
+    expect(bandBox?.height).toBe(barBox?.height);
+    await expect(page.locator(t('ade-task-line'))).toHaveCount(0);
+    await expect(page.getByText('Review · ')).toHaveCount(0);
+  },
+);
 
 test('any other window boots the normal workbench', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
@@ -568,25 +569,6 @@ reviewTest('a file already marked reviewed still opens its diff', async ({ relau
   await expect(editor.locator('.monaco-diff-editor .editor.modified')).toBeVisible();
 });
 
-reviewTest('the agent panel hides and returns', async ({ relaunch }) => {
-  const page = await openReview(relaunch);
-  const right = page.locator(t('ade-review-right'));
-  const toggle = page.locator(t('ade-review-toggle-agent'));
-  await expect(right).toBeVisible();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await toggle.click();
-  await expect(right).toHaveCount(0);
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-  await emitWailsEvent(page, IPC.toggleOperationsPanel, undefined);
-  await expect(right).toBeVisible();
-});
-
-reviewTest('with no review agent the panel offers to start one', async ({ relaunch }) => {
-  const page = await openReview(relaunch);
-  await expect(page.locator(t('ade-review-start'))).toHaveText('Start review agent');
-  await expect(page.locator(t('ade-review-compose'))).toHaveCount(0);
-});
-
 const openComment = (id: number, state: 'open' | 'addressed' = 'open') => ({
   id,
   path: 'src/billing.ts',
@@ -624,26 +606,6 @@ async function openForward(
   await emitAgentSessions(page, [agent.session.terminalId]);
   return { page, control };
 }
-
-reviewTest('the running review agent is a plain terminal', async ({ relaunch }) => {
-  const { page } = await openForward(
-    relaunch,
-    [],
-    [{ channel: IPC.mobileLaunchOpened, response: null }],
-  );
-  await emitWailsEvent(page, IPC.mobileOpenLaunch, {
-    launch: {
-      ...adeFixture<object>('launch'),
-      terminalId: agent.session.terminalId,
-      sessionId: 'rv01',
-    },
-    taskId: 'T_bill',
-    branchId: 'b_billdash',
-  });
-  await expect(page.locator(t('ade-tui-pane'))).toBeVisible();
-  await expect(page.locator(t('ade-review-question'))).toHaveCount(0);
-  await expect(page.locator(t('ade-review-compose'))).toHaveCount(0);
-});
 
 // Contract ade-review-forward, backend half: adeflow TestReviewForwardComments.
 reviewTest('contract: forward review comments', async ({ relaunch }) => {
@@ -758,43 +720,6 @@ reviewTest(
     await page.mouse.move(x + 60, y, { steps: 6 });
     await page.mouse.up();
     await expect.poll(stored).toBe(String(Math.round(start + 60)));
-  },
-);
-
-reviewTest('the agent pane widens past the old cap', async ({ relaunch }) => {
-  const { page } = await openForward(relaunch, []);
-  await page.setViewportSize({ width: 2000, height: 900 });
-  const right = page.locator(t('ade-review-right'));
-  const centre = page.locator(t('ade-review-centre'));
-  const handle = page.locator(t('ade-panel-resize-handle')).nth(1);
-  const box = await handle.boundingBox();
-  if (!box) throw new Error('no handle');
-  const x = box.x + box.width / 2;
-  const y = box.y + 200;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x - 500, y, { steps: 10 });
-  await page.mouse.up();
-  await expect.poll(async () => (await right.boundingBox())?.width ?? 0).toBeGreaterThan(720);
-  const stored = await page.evaluate(() => localStorage.getItem('kira.ade.review.rightWidth'));
-  expect(Number(stored)).toBeGreaterThan(720);
-  expect((await centre.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(320);
-});
-
-reviewTest(
-  'a stored width wider than the window leaves the centre its minimum',
-  async ({ relaunch }) => {
-    const { page } = await openForward(relaunch, []);
-    await page.evaluate(() => localStorage.setItem('kira.ade.review.rightWidth', '5000'));
-    await page.reload();
-    await page.locator(t('ade-review-window')).waitFor();
-    const centre = page.locator(t('ade-review-centre'));
-    await expect
-      .poll(async () => (await centre.boundingBox())?.width ?? 0)
-      .toBeGreaterThanOrEqual(320);
-    expect(await page.evaluate(() => localStorage.getItem('kira.ade.review.rightWidth'))).toBe(
-      '5000',
-    );
   },
 );
 
@@ -1094,19 +1019,6 @@ reviewTest('a branch with no change request shows why Review is off', async ({ r
     'No CR found for this branch.',
   );
 });
-
-reviewTest(
-  'the agent panel button sits at the far right of the title bar',
-  async ({ relaunch }) => {
-    const page = await openReview(relaunch, [], actionsGit());
-    await page.locator(t('ade-review-actions-trigger')).waitFor();
-    const bar = await boxOf(page.locator('.wails-drag'));
-    const comment = await boxOf(page.locator(t('ade-review-cr-comment')));
-    const toggle = await boxOf(page.locator(t('ade-review-toggle-agent')));
-    expect(toggle.x).toBeGreaterThanOrEqual(comment.x + comment.width);
-    expect(bar.x + bar.width - (toggle.x + toggle.width)).toBeLessThanOrEqual(8);
-  },
-);
 
 const openCommentDialog = async (
   relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'],

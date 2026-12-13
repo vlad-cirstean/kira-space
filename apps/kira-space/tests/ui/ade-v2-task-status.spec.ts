@@ -73,12 +73,6 @@ test('an empty status cannot be saved', async ({ relaunch }) => {
   expect(calls(control, IPC.adeTaskUpdateTask)).toHaveLength(0);
 });
 
-test('a stuck task shows Blocked beside its status', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await openTask(page, 'T_cart');
-  await expect(page.locator(t('ade-task-blocked'))).toBeVisible();
-});
-
 const item = (id: string) => t(`menu-item-${id}`);
 const menuOf = async (page: Page, id: string) =>
   page.locator(card(id)).click({ button: 'right', position: { x: 60, y: 30 } });

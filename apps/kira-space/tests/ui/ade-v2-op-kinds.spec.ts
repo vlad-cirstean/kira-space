@@ -62,32 +62,3 @@ test('refresh: a failing fetch also toasts the repo and the error', async ({ rel
   await expect(toast(page).first()).toContainText('network down');
   await expect(toast(page).first()).toContainText(/(web-app|mobile) — network down/);
 });
-
-test('stopRuns: the card shows a chip and no toast even past 2 s', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskStopRun, response: undefined, hold: true },
-  ]);
-  await page
-    .locator('[data-testid="ade-card"][data-task-id="T_deps"]')
-    .click({ button: 'right', position: { x: 60, y: 30 } });
-  await page.clock.install();
-  await page.locator('[data-testid="menu-item-ade-task-stop"]').click();
-  await expect(chip(page, 'stopRuns').first()).toBeVisible();
-  await page.clock.runFor(TIMING.slowOp + 500);
-  await expect(toast(page)).toHaveCount(0);
-  control.release(IPC.adeTaskStopRun);
-  await expect(chip(page, 'stopRuns')).toHaveCount(0);
-  await expect(toast(page)).toHaveCount(0);
-  expect(calls(control, IPC.adeTaskStopRun)).toHaveLength(1);
-});
-
-test('stopRuns: a refusal toasts the error', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskStopRun, error: { code: 'E_INTERNAL', message: 'run already ended' } },
-  ]);
-  await page
-    .locator('[data-testid="ade-card"][data-task-id="T_deps"]')
-    .click({ button: 'right', position: { x: 60, y: 30 } });
-  await page.locator('[data-testid="menu-item-ade-task-stop"]').click();
-  await expect(toast(page)).toContainText('run already ended');
-});

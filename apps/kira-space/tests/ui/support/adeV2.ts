@@ -4,7 +4,6 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import type { ContractJson } from '@workbench/testing/ui/contract';
 import type { KiraApp, RelaunchOptions } from '../fixtures';
 import { contract } from './contract';
-import { calls } from './ipcCalls';
 import { IPC } from './ipcChannels';
 import { emitWailsEvent } from './mockRuntime';
 import type { ControlSnapshot } from './types';
@@ -540,76 +539,6 @@ export async function openDetails(page: Page, id = 'T_alerts'): Promise<void> {
   await openTask(page, id);
   await page.locator('[data-testid="ade-panel-tab-details"]').click();
   await expect(page.locator('[data-testid="ade-details-tab"]')).toBeVisible();
-}
-
-/** Opens the inspector's collapsed Advanced section. */
-export const openAdvanced = async (page: Page): Promise<void> => {
-  const toggle = page.locator('[data-testid="ade-wf-step-advanced"]');
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-};
-
-export interface LibraryFx {
-  workflows: { workflow: { steps: { id: string }[] } | null }[];
-  [key: string]: unknown;
-}
-
-/**
- * Workflows answer whose Steps tab lists one library step per id, each a copy of the step with
- * that id in the fixture workflows (file `<id>.yaml`).
- */
-export function libraryListing(
-  ids: readonly string[],
-  base: LibraryFx = adeFixture<LibraryFx>('workflows'),
-): ControlSnapshot {
-  const all = base.workflows.flatMap((w) => w.workflow?.steps ?? []);
-  const steps = ids.map((id) => {
-    const step = all.find((s) => s.id === id);
-    if (!step) throw new Error(`no fixture step ${id}`);
-    return {
-      fileName: `${id}.yaml`,
-      path: `~/.kira-space/config/steps/${id}.yaml`,
-      step: { ...step, use: '' },
-      error: null,
-      usedBy: [],
-      hash: `hash-${id}.yaml`,
-    };
-  });
-  return { channel: IPC.adeTaskWorkflows, response: { ...base, steps } };
-}
-
-/** Opens the Steps tab; the first library step is selected. */
-export async function openLibraryStep(
-  relaunch: Parameters<typeof openPlan>[0],
-  ids: readonly string[],
-  extra: readonly ControlSnapshot[] = [],
-  base?: LibraryFx,
-) {
-  const app = await openPlan(relaunch, [libraryListing(ids, base), ...extra]);
-  await app.window.locator('[data-testid="ade-tab-workflows"]').click();
-  await app.window.locator('[data-testid="ade-wf-tab-steps"]').click();
-  await app.window.locator('[data-testid="ade-step-form"]').waitFor();
-  return app;
-}
-
-/** Selects the library step with this id. */
-export async function pickLibraryStep(page: Page, id: string): Promise<void> {
-  await page.locator(`[data-testid="ade-step-row"][data-file="${id}.yaml"]`).click();
-  await expect(page.locator('[data-testid="ade-wf-step"]')).toHaveAttribute('data-step-id', id);
-}
-
-/** Clicks Save and returns the nth SaveStep call's arguments. */
-export async function savedStep<T>(
-  page: Page,
-  control: Parameters<typeof calls>[0],
-  n: number,
-): Promise<{ fileName: string; baseHash: string; step: T }> {
-  await page.locator('[data-testid="ade-wf-save"]').click();
-  await expect.poll(() => calls(control, IPC.adeTaskSaveStep)).toHaveLength(n);
-  return calls(control, IPC.adeTaskSaveStep)[n - 1]?.args as {
-    fileName: string;
-    baseHash: string;
-    step: T;
-  };
 }
 
 export const FILES_TASK = 'T_cart';

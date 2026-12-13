@@ -1,13 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import {
-  adeBoard,
-  emitAgentEvent,
-  emitAgentSessions,
-  openPlan,
-  revealHead,
-  revealRow,
-} from './support/adeV2';
+import { adeBoard, emitAgentEvent, emitAgentSessions, openPlan, revealRow } from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
@@ -39,35 +32,6 @@ test('action tooltips stack title above hint', async ({ relaunch }) => {
     (await btn.getAttribute('aria-label')) ?? '',
   );
   await stacked(details);
-
-  await page.mouse.move(0, 0);
-  const action = page.locator(`${card('T_alerts')} [data-testid^="ade-task-action-"]`).first();
-  await revealHead(page, 'T_alerts', 'ade-card-actions');
-  await action.hover();
-  await expect(tip(page).locator(t('tooltip-details-title'))).toHaveText(
-    (await action.getAttribute('aria-label')) ?? '',
-  );
-  await stacked(tip(page));
-});
-
-test('workflow tip lists each step with its state', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  const segs = page.locator(`${card('T_search')} ${t('ade-step-segs')}`);
-  await segs.hover();
-  const rows = tip(page).locator(t('tooltip-details-row'));
-  await expect(rows.first()).toBeVisible();
-  const labels = await rows.evaluateAll((els) => els.map((e) => e.getAttribute('data-label')));
-  expect(labels.length).toBeGreaterThan(2);
-  await expect(tip(page).locator(t('tooltip-details-title'))).toHaveText(/\S/);
-  await expect(
-    tip(page)
-      .locator('dd', { hasText: /^Done$/ })
-      .first(),
-  ).toBeVisible();
-  const current = tip(page).locator('dd.font-medium');
-  await expect(current).toHaveCount(1);
-  await expect(current).toContainText('In progress');
-  await expect(tip(page).locator('dd', { hasText: 'Not started yet' }).first()).toBeVisible();
 });
 
 test('sessions indicator says what a click does', async ({ relaunch }) => {
