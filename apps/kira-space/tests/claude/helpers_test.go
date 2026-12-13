@@ -14,11 +14,13 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
 
@@ -232,15 +234,26 @@ func recordSpend(out string) {
 	spendMu.Unlock()
 }
 
+// tokenUsage is the usage block of an assistant message.
+type tokenUsage struct {
+	In         int `json:"input_tokens"`
+	Out        int `json:"output_tokens"`
+	CacheRead  int `json:"cache_read_input_tokens"`
+	CacheWrite int `json:"cache_creation_input_tokens"`
+}
+
 type streamMsg struct {
 	Type         string  `json:"type"`
 	Subtype      string  `json:"subtype"`
 	SessionID    string  `json:"session_id"`
+	Timestamp    string  `json:"timestamp"`
 	IsError      bool    `json:"is_error"`
 	Result       string  `json:"result"`
 	TotalCostUSD float64 `json:"total_cost_usd"`
 	Message      struct {
+		ID      string          `json:"id"`
 		Content json.RawMessage `json:"content"`
+		Usage   tokenUsage      `json:"usage"`
 	} `json:"message"`
 }
 
@@ -329,6 +342,41 @@ func resultMsg(t *testing.T, msgs []streamMsg) streamMsg {
 	}
 	t.Fatal("stream has no result line")
 	return streamMsg{}
+}
+
+// answerApprovals answers every pending approval of the kinds (all when none given) until stop,
+// which returns the count answered.
+func answerApprovals(app *realApp, approve bool, kinds ...string) (stop func() int) {
+	done := make(chan struct{})
+	finished := make(chan struct{})
+	var answered atomic.Int32
+	go func() {
+		defer close(finished)
+		for {
+			select {
+			case <-done:
+				return
+			case <-time.After(200 * time.Millisecond):
+			}
+			items, err := app.W.ApprovalsSvc.List()
+			if err != nil {
+				continue
+			}
+			for _, it := range items {
+				if len(kinds) > 0 && !slices.Contains(kinds, it.Kind) {
+					continue
+				}
+				if _, err := app.W.ApprovalsSvc.Answer(approvals.AnswerArgs{IDs: []string{it.ID}, Approve: approve}); err == nil {
+					answered.Add(1)
+				}
+			}
+		}
+	}()
+	return func() int {
+		close(done)
+		<-finished
+		return int(answered.Load())
+	}
 }
 
 func (a *realApp) teeCost(t *testing.T) float64 {

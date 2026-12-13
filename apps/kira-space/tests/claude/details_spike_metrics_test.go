@@ -59,11 +59,7 @@ func parseSpikeStream(raw string, rec *spikeRec) spikeResultLine {
 			Message struct {
 				ID      string          `json:"id"`
 				Content json.RawMessage `json:"content"`
-				Usage   struct {
-					In         int `json:"input_tokens"`
-					CacheRead  int `json:"cache_read_input_tokens"`
-					CacheWrite int `json:"cache_creation_input_tokens"`
-				} `json:"usage"`
+				Usage   tokenUsage      `json:"usage"`
 			} `json:"message"`
 		}
 		if json.Unmarshal([]byte(line), &head) != nil {

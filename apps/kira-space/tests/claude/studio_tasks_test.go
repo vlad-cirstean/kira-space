@@ -6,9 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
@@ -74,43 +72,6 @@ func runStudioTask(t *testing.T, app *realApp, cfg, prompt string) studioRun {
 }
 
 func (r studioRun) answer(t *testing.T) string { return resultMsg(t, r.msgs).Result }
-
-func answerApprovals(app *realApp, approve bool, kinds ...string) (stop func() int) {
-	done := make(chan struct{})
-	finished := make(chan struct{})
-	var answered atomic.Int32
-	go func() {
-		defer close(finished)
-		for {
-			select {
-			case <-done:
-				return
-			case <-time.After(200 * time.Millisecond):
-			}
-			items, err := app.W.ApprovalsSvc.List()
-			if err != nil {
-				continue
-			}
-			for _, it := range items {
-				match := len(kinds) == 0
-				for _, k := range kinds {
-					match = match || it.Kind == k
-				}
-				if !match {
-					continue
-				}
-				if _, err := app.W.ApprovalsSvc.Answer(approvals.AnswerArgs{IDs: []string{it.ID}, Approve: approve}); err == nil {
-					answered.Add(1)
-				}
-			}
-		}
-	}()
-	return func() int {
-		close(done)
-		<-finished
-		return int(answered.Load())
-	}
-}
 
 func seedNotes(t *testing.T, dbFile string, stmts string) {
 	t.Helper()
