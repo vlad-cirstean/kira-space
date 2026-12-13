@@ -790,6 +790,38 @@ reviewTest(
   },
 );
 
+// Contract git-review-refresh, backend half: reviewflow TestCommentRefresh.
+reviewTest(
+  'contract: a ref change shows a refresh indicator on the comment list, then the new anchors',
+  async ({ relaunch }) => {
+    type Listed = { at: string; comments: { range: { start: number }; path: string }[] };
+    const sha = 'a'.repeat(40);
+    const fixed = (l: Listed): Listed => ({ ...l, at: sha });
+    const before = fixed(contract<Listed>('git-review-refresh', 'git:review.comment.list#before'));
+    const after = fixed(
+      contract<Listed>('git-review-refresh', 'git:review.comment.list#afterRefs'),
+    );
+    const page = await openReview(relaunch, [], {
+      'review.comment.list': {
+        __delayMs: 1500,
+        __afterCall: { method: 'repo.changed', before, after },
+      },
+    });
+    await page.locator(t('review-pane-comments')).click();
+    const count = page.locator(t('review-comments-count'));
+    await expect(count).toHaveText('1 comment', { timeout: 15_000 });
+    const rows = page.locator(t('ade-review-window')).getByText(/^L\d+$/);
+    await expect(rows).toHaveText(`L${before.comments[0]?.range.start}`);
+    const refreshing = page.locator(t('review-comments-refreshing'));
+    await expect(refreshing).toHaveCount(0);
+
+    await gitStreamEmit(page, 'repo.changed', { repoId: target.gitRepoId, kind: 'refsChanged' });
+    await expect(refreshing).toBeVisible();
+    await expect(rows).toHaveText(`L${after.comments[0]?.range.start}`, { timeout: 15_000 });
+    await expect(refreshing).toHaveCount(0);
+  },
+);
+
 reviewTest('a ref change of the repo rechecks the head', async ({ relaunch }) => {
   const page = await openReview(relaunch, [], actionsGit());
   const checks = async () =>

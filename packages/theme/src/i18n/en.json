@@ -5877,6 +5877,9 @@
         "open": {
           "aria": "Open {path} {line}"
         },
+        "refreshing": {
+          "status": "Refreshing comments"
+        },
         "state": {
           "addressed": {
             "label": "Addressed"

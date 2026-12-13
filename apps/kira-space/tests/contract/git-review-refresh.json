@@ -1,0 +1,48 @@
+{
+  "git:review.comment.list#afterRefs": {
+    "at": "<masked>",
+    "comments": [
+      {
+        "anchor": "projected",
+        "anchorSha": "<masked>",
+        "body": "note",
+        "createdAt": 0,
+        "id": "<id:1>",
+        "kind": "change",
+        "origin": "commit",
+        "path": "a.txt",
+        "range": {
+          "end": 3,
+          "start": 3
+        },
+        "repliedAt": null,
+        "reply": "",
+        "sentAt": null,
+        "state": "open"
+      }
+    ]
+  },
+  "git:review.comment.list#before": {
+    "at": "<masked>",
+    "comments": [
+      {
+        "anchor": "exact",
+        "anchorSha": "<masked>",
+        "body": "note",
+        "createdAt": 0,
+        "id": "<id:1>",
+        "kind": "change",
+        "origin": "commit",
+        "path": "a.txt",
+        "range": {
+          "end": 2,
+          "start": 2
+        },
+        "repliedAt": null,
+        "reply": "",
+        "sentAt": null,
+        "state": "open"
+      }
+    ]
+  }
+}

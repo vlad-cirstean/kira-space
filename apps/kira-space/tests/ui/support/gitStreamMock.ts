@@ -133,6 +133,8 @@ function installInBrowser({
   let streamOpenCount = 0;
   const cancelled = new Set<string>();
   const seqCounts: Record<string, number> = {};
+  // Server events pushed so far; `__afterCall` may name one.
+  const emitted: string[] = [];
   let releaseHeld: (() => void) | undefined;
   (window as unknown as { __kiraGitRelease: () => void }).__kiraGitRelease = () => releaseHeld?.();
   let releaseOne: (() => void) | undefined;
@@ -144,6 +146,7 @@ function installInBrowser({
       __kiraGitEmit: (method: string, payload: unknown) => Promise<void>;
     }
   ).__kiraGitEmit = (method, payload) => {
+    emitted.push(method);
     (
       window as unknown as {
         _wails: { dispatchWailsEvent(e: { name: string; data: unknown }): void };
@@ -219,7 +222,9 @@ function installInBrowser({
   function answerRequest(
     method: string | undefined,
     params: unknown,
-  ): { failure?: { code: string; message: string }; result?: unknown } | undefined {
+  ):
+    | { failure?: { code: string; message: string }; result?: unknown; delayMs?: number }
+    | undefined {
     if (method !== undefined) {
       (window as unknown as { __kiraGitRequests: string[] }).__kiraGitRequests.push(method);
       (window as unknown as { __kiraGitParams: unknown[] }).__kiraGitParams.push({
@@ -259,7 +264,11 @@ function installInBrowser({
       ...extraResults,
     };
     if (method === undefined || !(method in resultByMethod)) return undefined;
-    let answer = resultByMethod[method] as { __sequence?: unknown[] } | undefined;
+    let answer = resultByMethod[method] as
+      | { __sequence?: unknown[]; __delayMs?: number }
+      | undefined;
+    // Holds every reply of this method, so a test can observe the pending state.
+    const delayMs = answer && typeof answer === 'object' ? answer.__delayMs : undefined;
     if (answer && typeof answer === 'object' && Array.isArray(answer.__sequence)) {
       const n = seqCounts[method] ?? 0;
       seqCounts[method] = n + 1;
@@ -270,11 +279,13 @@ function installInBrowser({
     )?.__afterCall;
     if (gate) {
       const seen = (window as unknown as { __kiraGitRequests: string[] }).__kiraGitRequests;
-      answer = (seen.includes(gate.method) ? gate.after : gate.before) as typeof answer;
+      answer = (
+        seen.includes(gate.method) || emitted.includes(gate.method) ? gate.after : gate.before
+      ) as typeof answer;
     }
     const failure = (answer as { __error?: { code: string; message: string } } | undefined)
       ?.__error;
-    return failure ? { failure } : { result: answer };
+    return failure ? { failure, delayMs } : { result: answer, delayMs };
   }
 
   // A /wails/runtime POST naming a GitService method is answered here; the rest falls through to
@@ -322,7 +333,7 @@ function installInBrowser({
             ),
           );
         }
-        await new Promise((resolve) => nativeSetTimeout(resolve, 0));
+        await new Promise((resolve) => nativeSetTimeout(resolve, outcome.delayMs ?? 0));
         const json = { 'Content-Type': 'application/json' };
         if (outcome.failure) {
           const body = { code: outcome.failure.code, message: outcome.failure.message };

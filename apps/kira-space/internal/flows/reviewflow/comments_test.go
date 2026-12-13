@@ -191,6 +191,32 @@ func TestRefsChangedKeepsComments(t *testing.T) {
 	}
 }
 
+// A landed commit moves the tip: refsChanged fires and the next list answers at the new tip with
+// the comment re-anchored. Contract git-review-refresh: tests/ui/ade-v2-review.spec.ts.
+func TestCommentRefresh(t *testing.T) {
+	app := flowharness.New(t)
+	gs := app.OpenGitStream()
+	repo, tip := twoFileFeature(app)
+	id := openRepo(t, gs, repo.Dir)
+	mask := flowharness.Mask("at", "createdAt", "anchorSha")
+	list := func() gitsession.CommentListResult {
+		return flowharness.GitCall[gitsession.CommentListResult](t, gs, "review.comment.list", gitrpc.ReviewCommentListParams{RepoID: id, Branch: "feature"})
+	}
+
+	addComment(t, gs, id, "feature", "a.txt", tip, lr(2, 2), "note")
+	before := list()
+	app.Contract(t, "git-review-refresh", "git:review.comment.list#before", before, mask)
+
+	external(t, gs, func() {
+		repo.Commit("outside commit", map[string]string{"a.txt": "line0\nline1\nline2\nline3\nline4\nline5\nline6\n"})
+	})
+	after := list()
+	app.Contract(t, "git-review-refresh", "git:review.comment.list#afterRefs", after, mask)
+	if after.At == before.At || len(after.Comments) != 1 || after.Comments[0].Range != lr(3, 3) {
+		t.Fatalf("list after the outside commit = %+v (before %+v), want the tip moved and the comment on line 3", after, before)
+	}
+}
+
 // Guards kind, state and export markers: questions list as open, setState addresses them, Copy for
 // AI marks both.
 func TestCommentKindStateExport(t *testing.T) {
