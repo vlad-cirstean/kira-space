@@ -31,8 +31,8 @@ const (
 	// claudeModel is the model every real claude test runs on; check-conventions N24 forbids any
 	// other model literal in this module.
 	claudeModel = "sonnet"
-	// preflightBudget covers one cold turn (0.035 USD on Sonnet).
-	preflightBudget = "0.10"
+	// preflightBudget covers one fully cold turn (0.15 USD on Sonnet, 1h cache writes).
+	preflightBudget = "0.30"
 	window          = "w-real"
 )
 

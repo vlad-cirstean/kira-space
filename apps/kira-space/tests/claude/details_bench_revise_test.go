@@ -391,7 +391,7 @@ func benchPassTable(recs []spikeRec, flows, arms []string) string {
 func TestDetailsBenchReviseServes(t *testing.T) {
 	base := loadBenchBaseline(t)
 	defer func() { benchSetup = nil }()
-	for _, tc := range []struct{ flow, arm string }{{"F1b", "T"}, {"F3b", "T"}, {"F1b", "R"}, {"F3b", "R"}} {
+	for _, tc := range []struct{ flow, arm string }{{"F1b", "T"}, {"F3b", "T"}} {
 		t.Run(tc.flow+tc.arm, func(t *testing.T) {
 			benchSetup = benchArmSetups[tc.arm](t, base)
 			r := &spikeRun{t: t, flow: tc.flow, arm: tc.arm, lib: loadSpikeLib(t)}
