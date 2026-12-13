@@ -1,6 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, emitAgentEvent, emitAgentSessions, openPlan, revealRow } from './support/adeV2';
+import {
+  adeBoard,
+  emitAgentEvent,
+  emitAgentSessions,
+  openPlan,
+  openPlanWithTuiActivity,
+  revealRow,
+} from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
@@ -35,7 +42,7 @@ test('action tooltips stack title above hint', async ({ relaunch }) => {
 });
 
 test('sessions indicator says what a click does', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
+  const { window: page } = await openPlanWithTuiActivity(relaunch, { aa12: 'Notification' });
   const btn = page.locator(`${card('T_deps')} ${t('ade-card-sessions')}`);
   await expect(btn).toHaveAttribute('data-state', 'input');
   await btn.hover();

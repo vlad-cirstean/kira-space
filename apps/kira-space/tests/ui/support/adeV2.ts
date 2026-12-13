@@ -655,3 +655,24 @@ export async function showDetailsTimeline(page: Page): Promise<void> {
   if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
 }
+
+/**
+ * Boots the plan with these fixture sessions live on a terminal. A TUI session's activity comes
+ * from agent hook events, so each gets one: Notification asks for input, UserPromptSubmit works.
+ */
+export async function openPlanWithTuiActivity(
+  relaunch: Parameters<typeof openPlan>[0],
+  events: Readonly<Record<string, 'Notification' | 'UserPromptSubmit'>>,
+): Promise<KiraApp> {
+  const fx = adeFixture<{ sessions: { id: string; terminalId: string }[] }>('sessions');
+  const sessions = fx.sessions.map((s) =>
+    s.id in events ? { ...s, terminalId: `term-${s.id}` } : s,
+  );
+  const app = await openPlan(relaunch, [{ channel: IPC.adeTaskSessions, response: { sessions } }]);
+  const terminals = sessions.filter((s) => s.id in events).map((s) => s.terminalId);
+  await emitAgentSessions(app.window, terminals);
+  for (const [id, event] of Object.entries(events)) {
+    await emitAgentEvent(app.window, `term-${id}`, event);
+  }
+  return app;
+}

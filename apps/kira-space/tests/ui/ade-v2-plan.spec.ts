@@ -10,6 +10,7 @@ import {
   bandOfTask,
   FIXED_NOW,
   openPlan,
+  openPlanWithTuiActivity,
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -140,7 +141,12 @@ test('a draft row says no branch once', async ({ relaunch }) => {
 test('a card shows its agent sessions as one state; click opens the Sessions tab', async ({
   relaunch,
 }) => {
-  const { window: page } = await openPlan(relaunch);
+  const { window: page } = await openPlanWithTuiActivity(relaunch, {
+    '9d10': 'Notification',
+    h001: 'UserPromptSubmit',
+    h002: 'UserPromptSubmit',
+    '71b0': 'UserPromptSubmit',
+  });
   const state = (id: string) => card(page, id).locator('[data-testid="ade-card-sessions"]');
   await expect(state('T_bill')).toHaveAttribute('data-state', 'input');
   await expect(
