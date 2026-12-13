@@ -172,7 +172,7 @@ const CARDS: {
   { id: 'exec-review-gh-merge', item: ghMerge, contains: 'Merge method' },
   { id: 'exec-review-kubectl-get', item: kubectlGet, contains: 'Scope' },
   { id: 'exec-review-gh-api', item: ghApi, contains: 'Fields' },
-  { id: 'exec-review-git-force-push', item: gitForcePush, contains: 'force-with-lease' },
+  { id: 'exec-review-git-force-push', item: gitForcePush, contains: 'Force with lease' },
   {
     id: 'exec-review-kubectl-outside-notes',
     item: kubectlOutsideNotes,
@@ -186,7 +186,7 @@ const CARDS: {
   {
     id: 'exec-review-git-force-push-raw',
     item: gitForcePush,
-    contains: 'force-with-lease',
+    contains: 'Force with lease',
     raw: true,
   },
   {

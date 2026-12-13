@@ -26,7 +26,7 @@ test('build review window', async ({ relaunch, consoleErrors }) => {
   await expect(modified.locator('.kira-review-ln-comment').first()).toBeVisible({
     timeout: 15_000,
   });
-  await expect(win.locator(t('ade-review-comment'))).toHaveCount(3);
+  await expect(modified.locator('.kira-review-ln-comment')).toHaveCount(2);
   await expect(win.locator(t('repo-diff-editor')).locator('.monaco-diff-editor')).not.toHaveClass(
     /side-by-side/,
   );
