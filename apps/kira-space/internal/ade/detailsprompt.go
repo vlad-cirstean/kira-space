@@ -7,18 +7,17 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// filesVars is the prompt's task-files fragment: the folder, the step's draft file when its route
-// continues, and a tool-loading sentence. A run passes its branch id, so a step on several branches
-// names that branch's draft file; a session passes "".
-func (b *TaskBoard) filesVarsFor(tc *taskCtx, stepID, agentID string, orchestrator bool) llmprompts.FilesVars {
+// filesVarsFor is the orchestrator start message's task-files fragment: the folder, the playbooks
+// folder and a tool-loading sentence; stepID names a draft file when set.
+func (b *TaskBoard) filesVarsFor(tc *taskCtx, stepID, agentID string) llmprompts.FilesVars {
 	agent, err := b.agentFor(agentID)
 	if err != nil {
 		agent = nil
 	}
-	return b.filesVars(tc, stepID, agent, orchestrator)
+	return b.filesVars(tc, stepID, agent)
 }
 
-func (b *TaskBoard) filesVars(tc *taskCtx, stepID string, agent harness.Provider, orchestrator bool) llmprompts.FilesVars {
+func (b *TaskBoard) filesVars(tc *taskCtx, stepID string, agent harness.Provider) llmprompts.FilesVars {
 	taskID := tc.task.ID
 	if b.files == nil {
 		return llmprompts.FilesVars{}
@@ -31,11 +30,11 @@ func (b *TaskBoard) filesVars(tc *taskCtx, stepID string, agent harness.Provider
 	if stepID != "" {
 		v.Draft = draftRel(stepID)
 	}
-	if orchestrator && b.deps.Workflows != nil {
+	if b.deps.Workflows != nil {
 		v.Playbooks = b.deps.Workflows.Dir
 	}
 	if l, ok := agent.(harness.ToolLoader); ok {
-		v.Load = l.LoadHint(sessionTools(orchestrator && tc.task.ParentID == "")...)
+		v.Load = l.LoadHint(sessionTools(tc.task.ParentID == "")...)
 	}
 	return v
 }
