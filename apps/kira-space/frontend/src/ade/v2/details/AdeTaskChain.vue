@@ -72,10 +72,6 @@ const add = useAddNote();
 const timeline = useTaskTimeline(() => taskId.value);
 const { byTask, describe } = useTaskUpdates();
 
-function statusName(text: string): string {
-  return text;
-}
-
 const entries = computed(() =>
   taskChain({
     handovers: handovers.data.value?.handovers ?? [],
@@ -86,7 +82,6 @@ const entries = computed(() =>
           props.branches,
           artifacts.data.value?.artifacts ?? [],
           timeline.data.value?.events ?? [],
-          statusName,
         )
       : [],
     updates: updateEvents(byTask.value.get(taskId.value) ?? [], describe),

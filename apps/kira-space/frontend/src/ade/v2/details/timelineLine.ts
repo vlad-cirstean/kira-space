@@ -29,7 +29,7 @@ function finishLine(e: TimelineEvent): string {
 }
 
 /** One line per event; the same text on desktop and phone. */
-export function eventLine(e: TimelineEvent, statusName?: (id: string) => string): string {
+export function eventLine(e: TimelineEvent): string {
   switch (e.kind) {
     case 'steps.set':
       if (e.step)
@@ -54,7 +54,7 @@ export function eventLine(e: TimelineEvent, statusName?: (id: string) => string)
       return t('space.ade.timeline.kind.workflowPick.label', { workflow: e.workflow ?? '' });
     case 'status.set':
       return t('space.ade.timeline.kind.statusSet.label', {
-        status: statusName?.(e.status ?? '') ?? e.status ?? '',
+        status: e.status ?? '',
       });
     case 'spawn':
       return t('space.ade.timeline.kind.spawn.label', {

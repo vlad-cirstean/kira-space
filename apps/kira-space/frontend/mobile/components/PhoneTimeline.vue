@@ -15,10 +15,6 @@ const query = useTaskTimeline(() => props.taskId);
 const data = computed(() => query.data.value);
 const list = useAdeDetailsListStore();
 const events = computed(() => [...(data.value?.events ?? [])].reverse());
-
-function statusName(text: string): string {
-  return text;
-}
 </script>
 
 <template>
@@ -47,7 +43,7 @@ function statusName(text: string): string {
           :data-kind="e.kind"
           :data-off-route="e.offRoute ? 'true' : undefined"
         >
-          <span>{{ eventLine(e, statusName) }}</span>
+          <span>{{ eventLine(e) }}</span>
           <span class="text-subtle"
             >{{ actorLabel(e.actor) }} · <RelativeTime :at="e.at" /><template v-if="e.offRoute">
               · {{ t('space.ade.timeline.offRoute.label') }}:

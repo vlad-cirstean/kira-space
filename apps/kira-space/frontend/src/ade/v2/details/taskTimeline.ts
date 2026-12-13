@@ -28,7 +28,6 @@ export function timelineEvents(
   branches: readonly TimelineBranch[],
   artifacts: readonly Artifact[],
   records: readonly TaskEvent[],
-  statusName: (id: string) => string,
 ): TimelineEvent[] {
   const out: TimelineEvent[] = [
     {
@@ -68,7 +67,7 @@ export function timelineEvents(
       key: `record:${r.id}`,
       type: r.kind,
       at: r.at,
-      label: eventLine(r, statusName),
+      label: eventLine(r),
       url: '',
       sessionId: r.actor.sessionId ?? '',
       record: r,
