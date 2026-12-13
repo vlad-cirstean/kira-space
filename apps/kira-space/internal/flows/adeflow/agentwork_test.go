@@ -1,7 +1,10 @@
 package adeflow_test
 
 import (
+	"encoding/json"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -9,6 +12,38 @@ import (
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
+
+// A Space session's settings carry no git deny and no compaction hook: the reminder is answered
+// live.
+func TestSpaceRunSettings(t *testing.T) {
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
+	f.run(t, "feat/api-settings")
+
+	var doc struct {
+		Permissions struct{ Deny []string } `json:"permissions"`
+		Hooks       map[string][]struct {
+			Hooks []struct {
+				Command string `json:"command"`
+			} `json:"hooks"`
+		} `json:"hooks"`
+	}
+	raw := fakeFile(t, f.app, "api-1.settings")
+	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
+		t.Fatal(err)
+	}
+	if slices.ContainsFunc(doc.Permissions.Deny, func(e string) bool { return strings.HasPrefix(e, "Bash(git") }) {
+		t.Errorf("deny = %v, want no git deny", doc.Permissions.Deny)
+	}
+	// Every hook is the event shim; none is a compaction reminder under SessionStart.
+	shim := doc.Hooks["PreToolUse"][0].Hooks[0].Command
+	for _, h := range doc.Hooks["SessionStart"] {
+		for _, c := range h.Hooks {
+			if c.Command != shim {
+				t.Errorf("SessionStart hook %q, want only the event shim %q", c.Command, shim)
+			}
+		}
+	}
+}
 
 func TestAgentCommitReachesBoard(t *testing.T) {
 	commit := "echo agent > agent.txt && git add -A && git commit -q -m 'agent change'"
