@@ -35,16 +35,16 @@ func (b *TaskBoard) filesVars(tc *taskCtx, stepID string, agent harness.Provider
 		v.Playbooks = b.deps.Workflows.Dir
 	}
 	if l, ok := agent.(harness.ToolLoader); ok {
-		v.Load = l.LoadHint(sessionTools(orchestrator)...)
+		v.Load = l.LoadHint(sessionTools(orchestrator && tc.task.ParentID == "")...)
 	}
 	return v
 }
 
-// sessionTools are the Kira tools a stage needs at once: state, plus the orchestrator's
+// sessionTools are the Kira tools a stage needs at once: state, plus the top-level orchestrator's
 // create_task.
-func sessionTools(orchestrator bool) []harness.MCPTool {
+func sessionTools(topLevel bool) []harness.MCPTool {
 	tools := []harness.MCPTool{agentmcp.State}
-	if orchestrator {
+	if topLevel {
 		tools = append(tools, agentmcp.CreateTask)
 	}
 	return tools
