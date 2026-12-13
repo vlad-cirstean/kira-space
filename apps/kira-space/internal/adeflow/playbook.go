@@ -288,7 +288,7 @@ func (p *Playbooks) Import(srcPath string) (adewire.PlaybookEntry, error) {
 	case ".md":
 		stem, text = slug(strings.TrimSuffix(base, filepath.Ext(base)), "playbook"), string(src)
 	case ".yaml", ".yml":
-		wf, werr := ParseWith(src, p.r.lookup())
+		wf, werr := ParseWith(src, p.r.Steps.lookup())
 		if werr != nil {
 			if werr.Line > 0 {
 				return adewire.PlaybookEntry{}, invalidf("fix line %d of the workflow first: %s", werr.Line, werr.Message)

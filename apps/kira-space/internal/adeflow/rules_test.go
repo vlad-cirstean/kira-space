@@ -15,7 +15,6 @@ func TestRuleDocsEnforced(t *testing.T) {
 	}
 	const ref = head + "  - step: lib\n"
 	fix := map[string]fixture{
-		"stem":           {file: "other.yaml", src: head + agent},
 		"steps":          {src: head + manual + "    skip: true\n"},
 		"unique-step":    {src: head + agent + agent},
 		"kind-keys":      {src: head + manual + "    runs_on: once\n"},
@@ -45,14 +44,7 @@ func TestRuleDocsEnforced(t *testing.T) {
 		delete(fix, r.ID)
 		_, perr := Parse([]byte(f.src))
 		if f.ref {
-			_, perr = ParseWith([]byte(f.src), libReader(t, map[string]string{"lib.yaml": "id: lib\nname: L\nkind: agent\nruns_on: once\ntimeout: 5m\nprompt: p\n"}).lookup())
-		}
-		if r.ID == "stem" {
-			_, p := decodeWorkflow(f.file, []byte(f.src), nil)
-			if p == nil {
-				t.Errorf("rule %q: file %s accepted", r.ID, f.file)
-			}
-			continue
+			_, perr = ParseWith([]byte(f.src), libReader(t, map[string]string{"lib.yaml": "id: lib\nname: L\nkind: agent\nruns_on: once\ntimeout: 5m\nprompt: p\n"}).Steps.lookup())
 		}
 		switch {
 		case f.accepted && perr != nil:

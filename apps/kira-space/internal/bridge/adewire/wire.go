@@ -221,24 +221,8 @@ type WorkflowError struct {
 	Message string `json:"message"`
 }
 
-type WorkflowEntry struct {
-	FileName string         `json:"fileName"`
-	Path     string         `json:"path"`
-	Workflow *Workflow      `json:"workflow"`
-	Error    *WorkflowError `json:"error"`
-	UsedBy   int            `json:"usedBy"`
-	// Hash identifies the file's current text; Save refuses a draft built on another one.
-	Hash string `json:"hash"`
-}
-
 type WorkflowsResult struct {
-	Dir       string          `json:"dir"`
-	Workflows []WorkflowEntry `json:"workflows"`
-	// Sandbox says whether step sandboxes are enforced on this OS.
-	Sandbox SandboxSupport `json:"sandbox"`
-	// Steps is the step library; StepsDir is its folder.
-	Steps    []StepEntry `json:"steps"`
-	StepsDir string      `json:"stepsDir"`
+	Dir string `json:"dir"`
 	// Playbooks are the markdown playbooks in the same folder.
 	Playbooks []PlaybookEntry `json:"playbooks"`
 }
@@ -283,19 +267,6 @@ type PlaybookText struct {
 	Text     string `json:"text"`
 	// Hash identifies Text; SavePlaybookArgs.BaseHash sends it back.
 	Hash string `json:"hash"`
-}
-
-type WorkflowYaml struct {
-	FileName string `json:"fileName"`
-	Path     string `json:"path"`
-	Yaml     string `json:"yaml"`
-	// Hash identifies Yaml; SaveWorkflowYamlArgs.BaseHash sends it back.
-	Hash string `json:"hash"`
-}
-
-type WorkflowValidation struct {
-	Workflow *Workflow      `json:"workflow"`
-	Error    *WorkflowError `json:"error"`
 }
 
 type WorktreeSetup struct {
@@ -394,12 +365,6 @@ type Pair struct {
 	Checking bool `json:"checking,omitempty"`
 	// CheckFailed is set when the check failed after retries; conflicts is empty, unknown.
 	CheckFailed bool `json:"checkFailed,omitempty"`
-}
-
-// SandboxSupport says whether this OS enforces step sandboxes; Reason explains when not.
-type SandboxSupport struct {
-	Enforced bool   `json:"enforced"`
-	Reason   string `json:"reason"`
 }
 
 // SandboxDenial is one operation the sandbox blocked.

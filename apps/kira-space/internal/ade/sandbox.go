@@ -227,18 +227,6 @@ func short(sha string) string {
 	return sha
 }
 
-// sandboxSupport is whether this OS enforces step sandboxes; Reason is the notice when not.
-func (b *TaskBoard) sandboxSupport() adewire.SandboxSupport {
-	if b.deps.Sandbox != nil {
-		if sup := b.deps.Sandbox.Support(); sup.Enforced {
-			return adewire.SandboxSupport{Enforced: true}
-		} else {
-			return adewire.SandboxSupport{Reason: agentsandbox.NotEnforcedText(b.deps.Agent.Active())}
-		}
-	}
-	return adewire.SandboxSupport{Reason: agentsandbox.NotEnforcedText(b.deps.Agent.Active())}
-}
-
 func badgeFrom(access string, enforced bool, denialCount int, denialsJSON string) *adewire.RunSandboxBadge {
 	badge := &adewire.RunSandboxBadge{Access: access, Enforced: enforced, Denials: denialCount}
 	var list []agentsandbox.Denial

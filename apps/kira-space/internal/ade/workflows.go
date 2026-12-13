@@ -46,7 +46,7 @@ func (b *TaskBoard) scheduleWorkflows() {
 
 // List records valid files as last-valid before the channel fires.
 func (b *TaskBoard) workflowsFileChanged() {
-	b.deps.Workflows.List(nil)
+	b.deps.Workflows.List()
 	b.scheduleWorkflows()
 }
 
@@ -83,7 +83,9 @@ func (b *TaskBoard) NewPlaybook(_ context.Context, args adewire.NewPlaybookArgs)
 func (b *TaskBoard) Start() {
 	b.startOnce.Do(func() {
 		if b.deps.Workflows != nil {
-			b.settleNames()
+			if err := b.deps.Workflows.ConvertWorkflows(); err != nil {
+				slog.Warn("ade workflows: convert to playbooks", "scope", "ade", "err", err)
+			}
 			if err := b.deps.Workflows.WriteDocs(); err != nil {
 				slog.Warn("ade workflows: write AGENTS.md", "scope", "ade", "err", err)
 			}
@@ -124,16 +126,5 @@ func (b *TaskBoard) stopWatchers() {
 	}
 	for _, w := range watchers {
 		w.stop()
-	}
-}
-
-// settleNames finishes a crash-interrupted rename, then runs the one-time names migration.
-func (b *TaskBoard) settleNames() {
-	b.deps.Workflows.RecoverRename(nil)
-	err := b.deps.Workflows.MigrateNames(adeflow.MigrateOptions{
-		Marker: b.deps.NamesMarker, BackupDir: b.deps.BackupDir, Keep: b.deps.KeepStem, Now: b.deps.Now,
-	})
-	if err != nil {
-		slog.Warn("ade names migration", "scope", "ade", "err", err)
 	}
 }

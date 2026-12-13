@@ -91,103 +91,12 @@ export interface FolderImportResult {
   imported: string[] /* codeRepoIds */;
 }
 
-type StepKind = 'agent' | 'script' | 'review' | 'manual';
-type RunsOn = 'once' | 'each repo' | `only ${string}` /* nickname */;
-/** A result a step reports through finish_step; `loop` routes back to the step or an earlier
- * one, counted against `maxReturns`. */
-interface StepResult {
-  id: string;
-  ok: boolean;
-  description: string;
-  next: string;
-  loop: boolean;
-}
-/** One step of a workflow; fields of another `kind` hold their zero value. */
-interface WorkflowStep {
-  id: string;
-  name: string;
-  kind: StepKind;
-  status: string;
-  skip: boolean /* no task enters it by moving forward */;
-  /** Manual: open a Claude Code session. */
-  session: boolean;
-  command: string;
-  /** Agent, script, review; '' on a manual step and on an outside-repo step. */
-  runsOn: RunsOn | '';
-  /** Runs once in the task folder, outside every repo. */
-  outsideRepo: boolean;
-  before: 'auto' | 'approval' | '';
-  results: StepResult[];
-  /** Returns a result may make before the run stops; 0 = no limit (review steps only). */
-  maxReturns: number;
-  timeout: string;
-  /** Agent prompt; manual: the session's first message. */
-  prompt: string;
-  allowedTools: string[] /* [] = none added */;
-  /** The step's agent sessions get the DB MCP tools (not with a smart script). */
-  dbMcp: boolean;
-  /** Name of the smart script that replaces `prompt`; '' = a prompt step. */
-  smartScript: string;
-  /** Smart script values per param name. */
-  params: Record<string, string[]>;
-  review: ReviewStepConfig | null;
-  /** What the agent or script may do; the kind's default when no block. */
-  sandbox: StepSandbox;
-  /** Agent provider id that runs the step's new conversations; '' = the Agent setting. */
-  agent: string;
-  /** Per provider id, setting key to value; `{}` = defaults. */
-  settings: Record<string, Record<string, string>>;
-  /** Referenced library step, absent when inline; other fields hold the effective values. */
-  use?: string;
-  promptExtra?: string;
-}
-type SandboxAccess = 'write' | 'read' | 'off';
-/** A step's sandbox; `off` runs unwrapped. */
-interface StepSandbox {
-  access: SandboxAccess;
-  /** Extra read-only folders, absolute or `~/`. */
-  read: string[];
-  /** Extra read-write paths, absolute or `~/`. */
-  allow: string[];
-  network: boolean;
-}
-interface ReviewStepConfig {
-  sendTo: 'implementer' | 'new';
-  /** Earlier prompt step whose session takes the comments; '' = the nearest one. */
-  implementer: string;
-}
-export interface Workflow {
-  id: string;
-  name: string;
-  steps: WorkflowStep[];
-}
 export interface WorkflowError {
   line: number /* 0 = not line-specific */;
   message: string;
 }
-interface WorkflowEntry {
-  fileName: string /* stable key */;
-  path: string;
-  workflow: Workflow | null /* last valid version; null if never valid */;
-  error: WorkflowError | null /* current file's error */;
-  usedBy: number;
-  hash: string /* identifies the file text; Save sends it back as baseHash */;
-}
-interface StepEntry {
-  fileName: string;
-  path: string;
-  step: WorkflowStep | null /* last valid version; null if never valid */;
-  error: WorkflowError | null;
-  /** Ids of workflows referencing the step. */
-  usedBy: string[];
-  hash: string;
-}
 export interface WorkflowsResult {
   dir: string;
-  workflows: WorkflowEntry[];
-  sandbox: SandboxSupport;
-  steps: StepEntry[];
-  stepsDir: string;
   /** Markdown playbooks in the same folder. */
   playbooks: PlaybookEntry[];
 }
@@ -325,17 +234,13 @@ export interface Pair {
   checkFailed?: boolean;
 }
 
+type SandboxAccess = 'write' | 'read' | 'off';
 interface RunSandboxBadge {
   access: SandboxAccess;
   /** False when the OS cannot enforce the profile: declared only. */
   enforced: boolean;
   denials: number;
   last: string;
-}
-interface SandboxSupport {
-  enforced: boolean;
-  /** The notice text when not enforced. */
-  reason: string;
 }
 interface SandboxDenial {
   at: number;

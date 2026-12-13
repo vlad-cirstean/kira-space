@@ -22,8 +22,6 @@ func TestFixturesMatchWireTypes(t *testing.T) {
 		"history.json":             func() any { return new(HistoryResult) },
 		"host-providers.json":      func() any { return new(githost.Providers) },
 		"workflows.json":           func() any { return new(WorkflowsResult) },
-		"workflow-yaml.json":       func() any { return new(WorkflowYaml) },
-		"workflow-validation.json": func() any { return new(WorkflowValidation) },
 		"repos.json":               func() any { return new(ReposResult) },
 		"folder-import.json":       func() any { return new(FolderImportResult) },
 		"candidates.json":          func() any { return new(CandidateBranchesResult) },

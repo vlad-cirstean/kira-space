@@ -196,57 +196,6 @@ func TestParse_rules(t *testing.T) {
 	}
 }
 
-type memStore struct{ m map[string]string }
-
-func (s *memStore) Snapshot() (map[string]string, error) { return s.m, nil }
-func (s *memStore) Record(f, js string, _ int64) error {
-	s.m[f] = js
-	return nil
-}
-
-func (s *memStore) Forget(f string) error {
-	delete(s.m, f)
-	return nil
-}
-
-func TestReader_lastValidSurvivesBreakage(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "workflows")
-	store := &memStore{m: map[string]string{}}
-	r := &Reader{Dir: dir, Store: store}
-	if got := r.List(nil); len(got.Workflows) != 0 || got.Dir != dir {
-		t.Fatalf("missing dir: %+v", got)
-	}
-	if _, err := os.Stat(dir); !os.IsNotExist(err) {
-		t.Fatal("reader created the dir")
-	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	good := head + manual("u", "")
-	path := filepath.Join(dir, "w.yaml")
-	os.WriteFile(path, []byte(good), 0o644)
-	os.WriteFile(filepath.Join(dir, "ignored.yml"), []byte(good), 0o644)
-	got := r.List(func(id string) int { return 2 })
-	if len(got.Workflows) != 1 || got.Workflows[0].Workflow == nil || got.Workflows[0].UsedBy != 2 || got.Workflows[0].Error != nil {
-		t.Fatalf("%+v", got)
-	}
-	os.WriteFile(path, []byte(good+"    bogus: 1\n"), 0o644)
-	got = r.List(nil)
-	e := got.Workflows[0]
-	if e.Error == nil || e.Workflow == nil || e.Workflow.ID != "w" {
-		t.Fatalf("broken file lost last valid: %+v", e)
-	}
-	os.WriteFile(filepath.Join(dir, "x.yaml"), []byte(good), 0o644)
-	for _, e := range r.List(nil).Workflows {
-		if e.FileName == "x.yaml" && e.Error == nil {
-			t.Fatal("id/stem mismatch accepted")
-		}
-	}
-	if _, ok := r.Get("w"); !ok {
-		t.Fatal("Get w")
-	}
-}
-
 func TestParse_returnLimits(t *testing.T) {
 	loopTo := resultsBlock("a", "true", "") + resultsBlock("b", "false", "s")
 	cases := []struct {

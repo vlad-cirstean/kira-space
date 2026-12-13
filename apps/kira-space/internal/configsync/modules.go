@@ -8,7 +8,7 @@ import (
 
 // syncModules are the module names a sync can carry. repos syncs by origin URL, entry by entry;
 // only repocfg's shared keys apply.
-var syncModules = []string{"connections", "api", "environments", "runs", "workflows", "steps", "agent", "prompts", "repos"}
+var syncModules = []string{"connections", "api", "environments", "runs", "workflows", "agent", "prompts", "repos"}
 
 // Modes of a module.
 const (
@@ -61,7 +61,7 @@ func modesOf(module string) []string {
 
 // runsCommands marks modules whose content starts processes.
 func runsCommands(module string) bool {
-	return module == "runs" || module == "steps" || module == "workflows"
+	return module == "runs" || module == "workflows"
 }
 
 var fileNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)

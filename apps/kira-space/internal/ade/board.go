@@ -65,10 +65,6 @@ type TaskBoardDeps struct {
 	GitStatus func(ctx context.Context) gitclient.GitStatus
 	Askpass   *gitaskpass.Broker
 	Workflows *adeflow.Reader
-	// NamesMarker, BackupDir and KeepStem drive the one-time names migration at Start.
-	NamesMarker string
-	BackupDir   string
-	KeepStem    func(module, file string) bool
 	// Proofs attaches proof sessions to tasks; nil disables the proof tools.
 	Proofs ProofLinks
 	// DbMcp mints the per-session Kira Studio server entry; nil fails db_mcp launches.

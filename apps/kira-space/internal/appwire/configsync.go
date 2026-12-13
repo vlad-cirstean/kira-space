@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adeflow"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/configsync"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitaskpass"
@@ -36,15 +35,8 @@ func (w *Wired) wireConfigSync(git gitWired, repositories *repos.Repos, home str
 			}
 			return st.Path, nil
 		},
-		Validate: map[string]configsync.ValidateFunc{
-			"steps": func(_ string, data []byte) string {
-				if v := adeflow.ValidateStepYaml(string(data)); v.Error != nil {
-					return v.Error.Message
-				}
-				return ""
-			},
-		},
-		Emit: func(st configsync.Status) { emitter.Emit(bridge.ChannelConfigSyncChanged, st) },
+		Validate: map[string]configsync.ValidateFunc{},
+		Emit:     func(st configsync.Status) { emitter.Emit(bridge.ChannelConfigSyncChanged, st) },
 	}
 	if w.RepoConfig != nil {
 		o.Repos = repoSyncFiles{store: w.RepoConfig, repos: repositories}

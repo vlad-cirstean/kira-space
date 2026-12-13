@@ -1844,9 +1844,6 @@
         "workflowEmpty": {
           "body": "The workflow is empty."
         },
-        "workflowIdMismatch": {
-          "body": "The ID can’t be edited. Change the name instead."
-        },
         "workingChanged": {
           "body": "The file changed while you reviewed it. Refresh the diff."
         },

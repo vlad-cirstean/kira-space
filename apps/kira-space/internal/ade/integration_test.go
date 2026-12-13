@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
-	"github.com/kirathecat/kira-studio/internal/configfs"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adeflow"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -70,7 +69,7 @@ func newIntegFixture(t *testing.T) *integFixture {
 		GitRepoSettings: h.files.Settings,
 		Runner:          cr, Registry: registry,
 		GitStatus: func(context.Context) gitclient.GitStatus { return h.status.Load().(gitclient.GitStatus) },
-		Workflows: &adeflow.Reader{Dir: t.TempDir(), Store: configfs.TableProjection{DB: db.DB, Folder: adeflow.WorkflowsFolder}},
+		Workflows: &adeflow.Reader{Dir: t.TempDir()},
 		OnBoard:   func(adewire.BoardChangedEvent) { h.emitted.Add(1) }, HomeDir: "/home/u",
 		AutofetchMinutes: func() int { return 5 },
 	})

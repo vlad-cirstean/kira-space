@@ -107,10 +107,6 @@ const REPO_RECORDS = [
   repoRecord('repo-mobile', 'acme-mobile-react-native-app', 3, 'violet'),
 ];
 
-function firstWorkflow(): unknown {
-  return adeFixture<{ workflows: unknown[] }>('workflows').workflows[0];
-}
-
 export function archivedTaskFx(taskId = 'H_1', codeRepoId = 'repo-api'): ContractJson {
   const fx = contract<ContractJson>('ade-archived', 'AdeTaskService.ArchivedTask');
   fx.task.id = taskId;
@@ -168,10 +164,6 @@ export interface AdeBoardFx {
   [key: string]: unknown;
 }
 
-function libraryStep(): unknown {
-  return contract('ade-step-library', 'AdeTaskService.SaveStep#ok');
-}
-
 /**
  * Boots into the ade mode with the committed fixtures; `extra` snapshots replace same-channel
  * defaults.
@@ -195,10 +187,6 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskCaptureTask, response: adeFixture('task') },
     { channel: IPC.adeTaskUpdateTask, response: adeFixture('task') },
     { channel: IPC.adeTaskAddTaskRepo, response: adeFixture('branch') },
-    { channel: IPC.adeTaskWorkflowYaml, response: adeFixture('workflow-yaml') },
-    { channel: IPC.adeTaskValidateWorkflowYaml, response: adeFixture('workflow-validation') },
-    { channel: IPC.adeTaskSaveWorkflow, response: firstWorkflow() },
-    { channel: IPC.adeTaskSaveWorkflowYaml, response: firstWorkflow() },
     {
       channel: IPC.adeTaskPlaybookText,
       response: contract('ade-playbooks', 'AdeTaskService.PlaybookText#new'),
@@ -215,18 +203,6 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
       channel: IPC.adeTaskNewPlaybook,
       response: contract('ade-playbooks', 'AdeTaskService.NewPlaybook'),
     },
-    {
-      channel: IPC.adeTaskStepYaml,
-      response: contract('ade-step-library', 'AdeTaskService.StepYaml#implement'),
-    },
-    {
-      channel: IPC.adeTaskValidateStepYaml,
-      response: contract('ade-step-library', 'AdeTaskService.ValidateStepYaml#skip'),
-    },
-    { channel: IPC.adeTaskSaveStep, response: libraryStep() },
-    { channel: IPC.adeTaskSaveStepYaml, response: libraryStep() },
-    { channel: IPC.adeTaskNewStep, response: libraryStep() },
-    { channel: IPC.adeTaskDeleteStep },
     { channel: IPC.repoConfigList, response: { dir: '~/.kira-space/config/repos', files: [] } },
     {
       channel: IPC.repoConfigFile,

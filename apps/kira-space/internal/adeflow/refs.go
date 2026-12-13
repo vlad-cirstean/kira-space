@@ -193,7 +193,19 @@ func resultsList(results []adewire.StepResult) *yaml.Node {
 	seq := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
 	for _, r := range results {
 		item := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
-		applyResult(item, r)
+		add := func(k, tag, v string) {
+			item.Content = append(item.Content,
+				&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: k},
+				&yaml.Node{Kind: yaml.ScalarNode, Tag: tag, Value: v})
+		}
+		add("id", "!!str", r.ID)
+		add("ok", "!!bool", fmt.Sprint(r.OK))
+		if r.Description != "" {
+			add("description", "!!str", r.Description)
+		}
+		if r.Next != "" && r.Next != adewire.DefaultRoute(r.OK) {
+			add("next", "!!str", r.Next)
+		}
 		seq.Content = append(seq.Content, item)
 	}
 	return seq

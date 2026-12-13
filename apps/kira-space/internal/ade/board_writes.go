@@ -735,9 +735,7 @@ func (b *TaskBoard) SetQueuedAfter(_ context.Context, args adewire.SetQueuedAfte
 }
 
 func (b *TaskBoard) Workflows(_ context.Context) (adewire.WorkflowsResult, error) {
-	res := b.deps.Workflows.List(nil)
-	res.Sandbox = b.sandboxSupport()
-	return res, nil
+	return b.deps.Workflows.List(), nil
 }
 
 func (b *TaskBoard) Repos(_ context.Context) (adewire.ReposResult, error) {

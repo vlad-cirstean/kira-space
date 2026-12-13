@@ -17,8 +17,6 @@ import type {
   ReposResult,
   SessionsResult,
   Task,
-  Workflow,
-  WorkflowsResult,
 } from '../../frontend/src/ade/v2/wire';
 import { loadFixture, mkBranch, mkPlan, mkTask } from './support/adeV2Fixtures';
 import { type MockupComponent, runMockupV2 } from './support/mockupV2Oracle';
@@ -67,7 +65,6 @@ const TAIL_LABEL = 'Further out';
 
 let board: Board;
 let sessions: SessionsResult;
-let _workflows: Workflow[];
 let nicks: Map<string, string>;
 let oracle: MockupComponent;
 let timeline: TimelineView;
@@ -98,9 +95,6 @@ beforeAll(() => {
   const rawSessions = loadFixture<SessionsResult>('sessions');
   sessions = { sessions: rawSessions.sessions.filter((s) => s.id !== 'tk01') };
   board = normalizeBoard(loadFixture<Board>('board'));
-  _workflows = loadFixture<WorkflowsResult>('workflows').workflows.flatMap((w) =>
-    w.workflow && w.error === null ? [w.workflow] : [],
-  );
   nicks = new Map(
     loadFixture<ReposResult>('repos').repos.map((r) => [r.codeRepoId, r.nickname || r.name]),
   );

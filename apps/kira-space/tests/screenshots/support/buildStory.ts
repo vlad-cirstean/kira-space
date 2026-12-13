@@ -64,13 +64,8 @@ Take a task from idea to a reviewed change. Follow the phases in order unless th
 ${PLAYBOOK_PHASES.map((p) => `## ${p}\n\nDone when: the ${p.toLowerCase()} phase is finished.\n`).join('\n')}`;
 
 function storyWorkflows() {
-  const fx = adeFixture<{
-    workflows: { workflow: { name: string; steps: { id: string }[] } | null }[];
-  }>('workflows');
-  fx.workflows = fx.workflows.filter((w) => w.workflow);
-  const impl = fx.workflows[0]?.workflow?.steps.find((s) => s.id === 'impl');
   return {
-    ...fx,
+    ...adeFixture<{ dir: string }>('workflows'),
     playbooks: [
       {
         fileName: 'feature.md',
@@ -80,18 +75,6 @@ function storyWorkflows() {
         playbook: { id: 'feature', name: STORY.workflowName, phases: PLAYBOOK_PHASES },
       },
     ],
-    steps: impl
-      ? [
-          {
-            fileName: 'impl.yaml',
-            path: '~/.kira-space/config/steps/impl.yaml',
-            hash: 'hash-impl.yaml',
-            error: null,
-            usedBy: [],
-            step: impl,
-          },
-        ]
-      : [],
   };
 }
 

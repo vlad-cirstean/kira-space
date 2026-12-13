@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitcred"
-	"github.com/kirathecat/kira-studio/internal/configfs"
 	"github.com/kirathecat/kira-studio/internal/testx"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/adeflow"
@@ -67,7 +66,7 @@ func newBoardHarnessWith(t testing.TB, wrap func(gitclient.Runner) gitclient.Run
 		GitRepoSettings: h.files.Settings,
 		Registry:        registry,
 		GitStatus:       func(context.Context) gitclient.GitStatus { return h.status.Load().(gitclient.GitStatus) },
-		Workflows:       &adeflow.Reader{Dir: t.TempDir(), Store: configfs.TableProjection{DB: db.DB, Folder: adeflow.WorkflowsFolder}},
+		Workflows:       &adeflow.Reader{Dir: t.TempDir()},
 		OnBoard:         h.onBoard, HomeDir: "/home/u",
 		AutofetchMinutes: func() int { return 5 },
 	})
