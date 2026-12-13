@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { archivedTaskFx, FIXED_NOW, openPlan, openTask } from './support/adeV2';
+import {
+  archivedTaskFx,
+  FIXED_NOW,
+  openArchivedActivity,
+  openPlan,
+  openTask,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -319,9 +325,7 @@ test('an archived task shows its proof with no delete button', async ({ relaunch
     proofsSnapshot(proofs()),
     markdownStep,
   ]);
-  await page.locator(t('ade-archived-find')).click();
-  await page.locator(t('ade-archived-find-option-H_1')).click();
-  await page.locator(t('ade-panel-tab-activity')).click();
+  await openArchivedActivity(page);
   await expect(page.locator(t('ade-proof-entry'))).toHaveCount(1);
   await expect(page.locator(t('ade-proof-remove'))).toHaveCount(0);
 });

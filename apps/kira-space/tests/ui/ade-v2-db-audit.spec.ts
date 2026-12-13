@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, archivedTaskFx, FIXED_NOW, openPlan, openTask } from './support/adeV2';
+import {
+  adeBoard,
+  archivedTaskFx,
+  FIXED_NOW,
+  openArchivedActivity,
+  openPlan,
+  openTask,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -169,9 +176,7 @@ test('an archived task shows the trail read-only', async ({ relaunch }) => {
     ...snapshots(),
     { channel: IPC.adeTaskArchivedTask, response: archivedTaskFx() },
   ]);
-  await page.locator(t('ade-archived-find')).click();
-  await page.locator(t('ade-archived-find-option-H_1')).click();
-  await page.locator(t('ade-panel-tab-activity')).click();
+  await openArchivedActivity(page);
   await expect(rows(page).first()).toBeVisible();
   await expect(page.locator(t('ade-note-add'))).toHaveCount(0);
 });

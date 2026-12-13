@@ -477,6 +477,13 @@ export async function openActivity(page: Page, id = 'T_alerts'): Promise<void> {
   await expect(page.locator('[data-testid="ade-activity-tab"]')).toBeVisible();
 }
 
+/** Finds archived task `H_1` and opens its Activity tab. */
+export async function openArchivedActivity(page: Page): Promise<void> {
+  await page.locator('[data-testid="ade-archived-find"]').click();
+  await page.locator('[data-testid="ade-archived-find-option-H_1"]').click();
+  await page.locator('[data-testid="ade-panel-tab-activity"]').click();
+}
+
 export const FILES_TASK = 'T_cart';
 export const FILES_BRANCH = 'b_cart';
 

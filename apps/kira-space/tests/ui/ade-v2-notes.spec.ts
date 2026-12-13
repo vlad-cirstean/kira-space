@@ -1,7 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
-import { adeFixture, archivedTaskFx, openPlan, openTask } from './support/adeV2';
+import {
+  adeFixture,
+  archivedTaskFx,
+  openArchivedActivity,
+  openPlan,
+  openTask,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -131,9 +137,7 @@ test('an archived task shows the chain read-only: no Add, no editor controls', a
     { channel: IPC.adeTaskArchivedTask, response: archivedTaskFx('H_1') },
     chainSnapshot('H_1'),
   ]);
-  await page.locator(t('ade-archived-find')).click();
-  await page.locator(t('ade-archived-find-option-H_1')).click();
-  await page.locator(t('ade-panel-tab-activity')).click();
+  await openArchivedActivity(page);
   await expect(page.locator(`${t('ade-task-chain')} [data-author]`)).toHaveCount(4);
   await expect(page.locator(t('ade-note-add'))).toHaveCount(0);
   await expect(page.locator(t('ade-handover-edit'))).toHaveCount(0);

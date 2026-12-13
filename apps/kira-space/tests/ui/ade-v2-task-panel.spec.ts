@@ -5,6 +5,7 @@ import {
   BAND_RGB,
   bandOfTask,
   FIXED_NOW,
+  openArchivedActivity,
   openPlan,
   openTask,
 } from './support/adeV2';
@@ -201,9 +202,7 @@ test('an archived task opens Activity read-only', async ({ relaunch }) => {
     ...panel(),
     { channel: IPC.adeTaskArchivedTask, response: archivedTaskFx() },
   ]);
-  await page.locator(t('ade-archived-find')).click();
-  await page.locator(t('ade-archived-find-option-H_1')).click();
-  await page.locator(t('ade-panel-tab-activity')).click();
+  await openArchivedActivity(page);
   await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
   await expect(page.locator(t('ade-links-add'))).toHaveCount(0);
   const card = await openCard(page, 'Runbook');

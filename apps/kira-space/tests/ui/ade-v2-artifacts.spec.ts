@@ -1,5 +1,11 @@
 import { expect, test } from './fixtures';
-import { adeBoard, archivedTaskFx, openPlan, openTask } from './support/adeV2';
+import {
+  adeBoard,
+  archivedTaskFx,
+  openArchivedActivity,
+  openPlan,
+  openTask,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -139,9 +145,7 @@ test('an archived task shows the links read-only', async ({ relaunch }) => {
     snapshot(res),
     { channel: IPC.adeTaskArchivedTask, response: archivedTaskFx() },
   ]);
-  await page.locator(t('ade-archived-find')).click();
-  await page.locator(t('ade-archived-find-option-H_1')).click();
-  await page.locator(t('ade-panel-tab-activity')).click();
+  await openArchivedActivity(page);
   await expect(page.locator(t('ade-links-row'))).not.toHaveCount(0);
   await expect(page.locator(t('ade-links-add'))).toHaveCount(0);
   const card = await openCard(page, 'Runbook');

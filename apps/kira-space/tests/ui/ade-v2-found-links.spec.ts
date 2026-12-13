@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openPlan, openTask } from './support/adeV2';
+import { openArchivedActivity, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -107,9 +107,7 @@ test('contract: dismiss sends DismissFoundLink and the link leaves the list', as
 
 test('an archived task shows found links with no promote or dismiss', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [initial()]);
-  await page.locator(t('ade-archived-find')).click();
-  await page.locator(t('ade-archived-find-option-H_1')).click();
-  await page.locator(t('ade-panel-tab-activity')).click();
+  await openArchivedActivity(page);
   await expect(found(page)).toHaveCount(4);
   const card = await openCard(page, 'Design');
   await expect(card.locator(t('ade-links-card-found'))).toBeVisible();
