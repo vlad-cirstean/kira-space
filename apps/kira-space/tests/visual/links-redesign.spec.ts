@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '../ui/fixtures';
-import { adeBoard, openActivity, openPlan } from '../ui/support/adeV2';
+import { adeBoard, openPlan, openTask } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 import { settleFonts } from './studio/support/settle';
 
@@ -226,7 +226,7 @@ test('links: wide Details tab', async ({ relaunch }) => {
     width: 1500,
     height: 1000,
   });
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   const strip = page.locator('[data-testid="ade-links"]');
   await expect(strip).toBeVisible();
   await expect(
@@ -245,7 +245,7 @@ test('links: wide Details tab, ten pull requests', async ({ relaunch }) => {
     width: 1500,
     height: 1000,
   });
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   const strip = page.locator('[data-testid="ade-links"]');
   await expect(strip).toBeVisible();
   await expect(page.locator('[data-testid="ade-links-row"]').first()).toBeVisible();

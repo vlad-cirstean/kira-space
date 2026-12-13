@@ -6,7 +6,7 @@ import { IPC } from './support/ipcChannels';
 import { addLine, openCard, section } from './support/links';
 import type { ControlSnapshot } from './support/types';
 
-// Task artifacts: Details tab links, manual add and remove, gap warnings, the Done dialog list, the
+// Task artifacts: Main tab links, manual add and remove, gap warnings, the Done dialog list, the
 // read-only archived tab.
 
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -44,11 +44,10 @@ function snapshot(res: ResultFx): ControlSnapshot {
   return { channel: IPC.adeTaskArtifacts, response: res };
 }
 
-test('contract: the Details tab lists every link with kind and status', async ({ relaunch }) => {
+test('contract: the Main tab lists every link with kind and status', async ({ relaunch }) => {
   const res = withIds(recorded('AdeTaskService.Artifacts'));
   const { window: page, control } = await openPlan(relaunch, [snapshot(res)]);
   await openTask(page, 'T_alerts');
-  await page.locator(t('ade-panel-tab-activity')).click();
   await expect.poll(() => calls(control, IPC.adeTaskArtifacts)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskArtifacts)[0]?.args).toEqual({ taskId: 'T_alerts' });
 
@@ -82,7 +81,6 @@ test('contract: submitting a link line sends AddLink with the text as typed', as
     snapshot(withIds(recorded('AdeTaskService.Artifacts'))),
   ]);
   await openTask(page, 'T_alerts');
-  await page.locator(t('ade-panel-tab-activity')).click();
   await addLine(page, sent.text);
   await expect.poll(() => calls(control, IPC.adeTaskAddLink)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskAddLink)[0]?.args).toEqual({ ...sent, taskId: 'T_alerts' });
@@ -97,7 +95,6 @@ test('contract: remove on a stored row sends RemoveArtifact; detected rows have 
   const res = withIds(recorded('AdeTaskService.Artifacts'));
   const { window: page, control } = await openPlan(relaunch, [snapshot(res)]);
   await openTask(page, 'T_alerts');
-  await page.locator(t('ade-panel-tab-activity')).click();
   const doc = await openCard(page, 'Design notes');
   await doc.locator(t('ade-links-card-remove')).click();
   await expect.poll(() => calls(control, IPC.adeTaskRemoveArtifact)).toHaveLength(1);
@@ -112,7 +109,6 @@ test('contract: a failed source shows a warning above the list', async ({ relaun
   expect(res.gaps).toHaveLength(1);
   const { window: page } = await openPlan(relaunch, [snapshot(res)]);
   await openTask(page, 'T_alerts');
-  await page.locator(t('ade-panel-tab-activity')).click();
   const gaps = page.locator(t('ade-links-gap'));
   await expect(gaps).toHaveCount(1);
   const host = res.gaps[0];
@@ -130,7 +126,6 @@ test('an empty task shows the hint', async ({ relaunch }) => {
     { channel: IPC.adeTaskBoard, response: bare },
   ]);
   await openTask(page, 'T_alerts');
-  await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-links-empty')).first()).toBeVisible();
 });
 

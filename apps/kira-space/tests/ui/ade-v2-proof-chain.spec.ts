@@ -90,7 +90,7 @@ const kinds = (page: Page) =>
     .locator(`${t('ade-task-chain')} [data-kind]`)
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-kind')));
 
-test('Details order: links, then the task chain with the Timeline toggle in its header', async ({
+test('Activity holds the task chain, not the links, with the Timeline toggle in its header', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), markdownStep]);
@@ -98,7 +98,7 @@ test('Details order: links, then the task chain with the Timeline toggle in its 
   const order = await page
     .locator(`${t('ade-activity-tab')} > :is(${t('ade-links')}, ${t('ade-task-chain')})`)
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
-  expect(order).toEqual(['ade-links', 'ade-task-chain']);
+  expect(order).toEqual(['ade-task-chain']);
   await expect(
     page.locator(`${t('ade-task-chain')} ${t('ade-details-timeline-toggle')}`),
   ).toBeVisible();

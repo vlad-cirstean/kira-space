@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { adeFixture, openActivity, openPlan } from './support/adeV2';
+import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -100,7 +100,7 @@ test('eight links stack in category sections; only the task own links sit in a c
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, base());
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   const strip = page.locator(t('ade-links'));
   await expect(
     strip.locator(t('ade-links-section')).evaluateAll((els) => els.map((e) => e.dataset.category)),
@@ -112,7 +112,7 @@ test('eight links stack in category sections; only the task own links sit in a c
   await expect(section(page, 'issue').locator(t('ade-links-main'))).toHaveCount(1);
   await expect(section(page, 'docs').locator(t('ade-links-main'))).toHaveCount(0);
   await expect(section(page, 'docs').locator(t('ade-links-related'))).toHaveCount(1);
-  const panel = await page.locator(t('ade-activity-tab')).boundingBox();
+  const panel = await page.locator(t('ade-main-tab')).boundingBox();
   expect(panel?.width ?? 0).toBeGreaterThanOrEqual(340);
 });
 
@@ -129,7 +129,7 @@ test('nine docs all show: no fold, no card', async ({ relaunch }) => {
     source: 'user',
   }));
   const { window: page } = await openPlan(relaunch, base(docs));
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   const docsSection = section(page, 'docs');
   await expect(docsSection.locator(t('ade-links-row'))).toHaveCount(9);
   await expect(docsSection.locator(t('ade-links-main'))).toHaveCount(0);
@@ -140,7 +140,7 @@ test('rows are one tab stop; arrows, Home and End move focus through the section
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, base());
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   await page.locator(t('ade-links-add')).focus();
   await page.keyboard.press('Tab');
   await expect(row(page, 'api!7')).toBeFocused();
@@ -177,7 +177,7 @@ test('contract: opening a pasted link sends the URL the backend opens', async ({
     source: 'user',
   };
   const { window: page, control } = await openPlan(relaunch, base([image]));
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   await row(page, 'Base image').focus();
   await page.keyboard.press('Enter');
   await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
@@ -186,7 +186,7 @@ test('contract: opening a pasted link sends the URL the backend opens', async ({
 
 test('Enter opens in the browser; Space opens the card, Esc closes it', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, base());
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   const runbook = listed().find((a) => a.title === 'Runbook');
   const mr = listed().find((a) => a.title === 'api!9');
   await row(page, 'Runbook').focus();
@@ -217,7 +217,7 @@ test('a click opens the link in the browser, per kind; a link with no url shows 
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, base());
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   const urlOf = (title: string) => listed().find((a) => a.title === title)?.url ?? '';
   const table: { text: string; url: string }[] = [
     { text: 'PAY-130', url: 'https://acme.atlassian.net/browse/PAY-130' },
@@ -238,7 +238,7 @@ test('a click opens the link in the browser, per kind; a link with no url shows 
 
 test('a link with nothing to open shows its card', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, base([...listed(), DEPLOYMENT]));
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   await openIn(page, 'staging');
   await expect(page.locator(t('ade-links-card'))).toBeVisible();
   expect(calls(control, IPC.linkOpenExternal)).toHaveLength(0);
@@ -246,7 +246,7 @@ test('a link with nothing to open shows its card', async ({ relaunch }) => {
 
 test('right-click opens the card and opens nothing', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, base());
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   await openCard(page, 'Runbook');
   expect(calls(control, IPC.linkOpenExternal)).toHaveLength(0);
   await expect(row(page, 'Runbook')).toHaveAttribute('aria-expanded', 'true');
@@ -256,7 +256,7 @@ test('right-click opens the card and opens nothing', async ({ relaunch }) => {
 
 test('every row points at the hint', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, base());
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   const hint = page.locator(t('ade-links-hint'));
   await expect(hint).toContainText('opens the link in the browser');
   const id = await hint.getAttribute('id');
@@ -270,7 +270,7 @@ test('F2 opens the editor, Esc cancels it; Delete removes a stored link, not a d
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, base());
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   await row(page, 'Runbook').focus();
   await page.keyboard.press('F2');
   const input = page.locator(t('ade-links-edit-input'));
@@ -297,7 +297,7 @@ test('F2 opens the editor, Esc cancels it; Delete removes a stored link, not a d
 
 test('+ on a focused row opens the add popover', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, base());
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   await row(page, 'Runbook').focus();
   await page.keyboard.press('+');
   await expect(page.locator(t('ade-links-add-popover'))).toBeVisible();
@@ -312,7 +312,7 @@ test('slot rows show while artifacts load, then the rest join', async ({ relaunc
       hold: true,
     },
   ]);
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   await expect(page.locator(t('ade-links-skeleton'))).toHaveCount(1);
   // The Jira and host slots come from the task, not from Artifacts.
   const slots = page.locator(
@@ -330,7 +330,7 @@ test('slot rows show while artifacts load, then the rest join', async ({ relaunc
 
 test('own Jira and PR links lead their sections', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, ownPrControl());
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   await expect(row(section(page, 'changeRequest'), 'Own PR')).toBeVisible();
   const texts = (category: string) =>
     section(page, category).locator(t('ade-links-row')).allTextContents();

@@ -11,7 +11,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// Link recognition rules for the Details tab live here only; the frontend sends text.
+// Link recognition rules for the link strip live here only; the frontend sends text.
 
 // Refusal causes of parseLinkText and classifyLink; links.go words them.
 const (
@@ -76,7 +76,7 @@ func parseLinkText(text string, norm func(string) string) (p parsedLink, errCode
 	return p, ""
 }
 
-// Link categories (wire values, Details tab sections).
+// Link categories (wire values, link strip sections).
 const (
 	linkCatChangeRequest = "changeRequest"
 	linkCatIssue         = "issue"

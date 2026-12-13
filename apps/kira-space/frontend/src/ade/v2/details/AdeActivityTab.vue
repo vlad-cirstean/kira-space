@@ -33,10 +33,12 @@ useKeptScroll(() => `ade:activity:${props.task.id}`, bodyEl);
     data-testid="ade-activity-tab"
   >
     <AdeDetailsDiskBanner :task-id="task.id" :readonly="readonly" :active="active" />
+    <!-- An archived task has no Main tab, so its links show here. -->
     <AdeLinkStrip
+      v-if="readonly"
       :task="props.task"
-      :mode="readonly ? 'view' : 'edit'"
-      :archived="readonly"
+      mode="view"
+      archived
       :active="active"
       @open-session="emit('openSession', $event)"
     />

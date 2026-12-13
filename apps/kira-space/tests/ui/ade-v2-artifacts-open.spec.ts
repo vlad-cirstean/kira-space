@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { openActivity, openPlan } from './support/adeV2';
+import { openActivity, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -31,13 +31,13 @@ function storedIds(res: ResultFx): ResultFx {
 const cold = () => storedIds(contract<ResultFx>(SCENARIO, 'AdeTaskService.Artifacts#cold'));
 const warm = () => storedIds(contract<ResultFx>(SCENARIO, 'AdeTaskService.Artifacts#warm'));
 
-test('contract: Details shows the stored and notes links before the host answered, the PR joins on the push', async ({
+test('contract: Main shows the stored and notes links before the host answered, the PR joins on the push', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskArtifacts, response: cold() },
   ]);
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   await expect(row(page, 'Runbook')).toBeVisible();
   await expect(row(page, 'https://notes.example/design')).toBeVisible();
   await expect(section(page, 'changeRequest')).toHaveCount(0);
@@ -59,26 +59,24 @@ test('contract: Details shows the stored and notes links before the host answere
     .toBeGreaterThan(prFacts);
 });
 
-test('returning to Details keeps the links and restats the disk once', async ({ relaunch }) => {
+test('returning to Activity keeps the links and restats the disk once', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskArtifacts, response: warm() },
     { channel: IPC.adeTaskDetailsDiskChanges, response: [] },
   ]);
   await openActivity(page);
-  await expect(row(page, 'Fix login')).toBeVisible();
   await expect.poll(() => calls(control, IPC.adeTaskDetailsDiskChanges)).toHaveLength(1);
-  const artifacts = calls(control, IPC.adeTaskArtifacts).length;
 
   await page.locator(t('ade-panel-tab-main')).click();
   await expect(page.locator(t('ade-main-tab'))).toBeVisible();
   await expect(page.locator(t('ade-activity-tab'))).toBeHidden();
+  await expect(row(page, 'Fix login')).toBeVisible();
+  const artifacts = calls(control, IPC.adeTaskArtifacts).length;
   await page.waitForTimeout(500);
   expect(calls(control, IPC.adeTaskDetailsDiskChanges)).toHaveLength(1);
 
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
-  await expect(page.locator(t('ade-links-skeleton'))).toHaveCount(0);
-  await expect(row(page, 'Fix login')).toBeVisible();
   await expect.poll(() => calls(control, IPC.adeTaskDetailsDiskChanges)).toHaveLength(2);
   expect(calls(control, IPC.adeTaskArtifacts)).toHaveLength(artifacts);
 });

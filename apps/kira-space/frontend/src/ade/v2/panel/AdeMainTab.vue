@@ -11,6 +11,7 @@ import { computed, useTemplateRef } from 'vue';
 import AdeParentChip from '../AdeParentChip.vue';
 import { taskPatch } from '../board/panelFacts';
 import AdeTaskSteps from '../details/AdeTaskSteps.vue';
+import AdeLinkStrip from '../links/AdeLinkStrip.vue';
 import AdeStatusEdit from '../plan/AdeStatusEdit.vue';
 import AdeTaskChildren from '../plan/AdeTaskChildren.vue';
 import type { CardModel } from '../plan/usePlanModel';
@@ -21,8 +22,9 @@ import AdeEstimateField from './AdeEstimateField.vue';
 import AdeMainBranches from './AdeMainBranches.vue';
 import { useEstimateWrite } from './useEstimateWrite';
 
-// Main tab: the step rail, the editable fields, then the branches.
+// Main tab: the step rail, the editable fields, the branches, then the links.
 const props = defineProps<{ card: CardModel }>();
+const emit = defineEmits<{ openSession: [sessionId: string] }>();
 
 const update = useUpdateTask();
 const boardUi = useAdeBoardUiStore();
@@ -103,5 +105,12 @@ useKeptScroll(() => `ade:task:${props.card.task.id}:main`, bodyEl);
     </div>
 
     <AdeMainBranches :card="card" @error="surface.fail" />
+
+    <AdeLinkStrip
+      :task="task"
+      mode="edit"
+      class="px-1.5"
+      @open-session="emit('openSession', $event)"
+    />
   </div>
 </template>

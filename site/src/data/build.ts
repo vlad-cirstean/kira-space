@@ -49,7 +49,7 @@ export const BUILD_SECTIONS: readonly BuildSection[] = [
     name: 'Branches, handover and artifacts',
     pitch:
       'Work spreads over repositories and stages. Kira keeps the branches, the notes and the links of a task in one place.',
-    body: 'Add one branch per repository to the task. Moving a task to the next stage opens a handover dialog with a note for the next agent. The Notes tab keeps the chain of handovers. The Details tab lists the pull request, the issue and the proof. A done task keeps them read-only.',
+    body: 'Add one branch per repository to the task. Moving a task to the next stage opens a handover dialog with a note for the next agent. The Main tab lists the pull request, the issue and other links. The Activity tab keeps the chain of handovers and the proof. A done task keeps them read-only.',
     shots: [
       'build-branches-panel',
       'build-branches-add',
@@ -77,7 +77,7 @@ export const BUILD_SECTIONS: readonly BuildSection[] = [
     name: 'Prove it works',
     pitch:
       'A claim that it works needs evidence. The agent records proof, and you read it in a window of its own.',
-    body: 'A proof session holds ordered steps: tables, markdown with charts and diagrams, and key values from your databases. An agent edit to a proof waits for you, with a compare view. The proof joins the task Details tab, next to the handover notes.',
+    body: 'A proof session holds ordered steps: tables, markdown with charts and diagrams, and key values from your databases. An agent edit to a proof waits for you, with a compare view. The proof joins the task Activity tab, next to the handover notes.',
     shots: [
       'build-proof-window',
       'build-proof-markdown',

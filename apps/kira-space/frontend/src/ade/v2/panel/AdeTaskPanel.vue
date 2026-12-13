@@ -154,7 +154,7 @@ const facts = computed(() => {
         >
       </DetailHeader>
     </template>
-    <AdeMainTab v-if="card && tab === 'main'" :card="card" />
+    <AdeMainTab v-if="card && tab === 'main'" :card="card" @open-session="showSession" />
     <AdeSessionsTab v-else-if="tab === 'sessions'" :task-id="task.id" :archived="archived" />
     <AdeActivityTab
       v-if="activityMounted"

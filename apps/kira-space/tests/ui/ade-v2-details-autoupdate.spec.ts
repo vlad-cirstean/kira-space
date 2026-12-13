@@ -156,13 +156,13 @@ test('contract: an AddNote push refetches this task handovers and artifacts, not
   expect([handovers(), artifacts()]).toEqual([h1, a1]);
 });
 
-test('a hidden Details tab skips the push and refetches the artifacts when shown again', async ({
+test('a hidden Activity tab skips the push and refetches the artifacts when shown again', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch);
   await openActivity(page, TASK);
   await expect.poll(() => calls(control, IPC.adeTaskArtifacts).length).toBeGreaterThan(0);
-  await page.locator(t('ade-panel-tab-main')).click();
+  await page.locator(t('ade-panel-tab-sessions')).click();
   const artifacts = () => calls(control, IPC.adeTaskArtifacts).length;
   const hidden = artifacts();
 

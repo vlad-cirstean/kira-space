@@ -58,6 +58,7 @@ test('build handover and artifacts', async ({ relaunch, consoleErrors }) => {
   await expect(chain.locator(t('ade-handover-draft'))).toContainText('Plan agreed');
   await expect(chain.locator(t('ade-note-row'))).toHaveCount(1);
   await shoot(win, 'build-handover-notes', consoleErrors);
+  await win.locator(t('ade-panel-tab-main')).click();
   await expect(win.locator(t('ade-links'))).toBeVisible();
   await shoot(win, 'build-artifacts-list', consoleErrors);
 });

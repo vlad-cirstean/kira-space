@@ -183,7 +183,7 @@ test('+ Add branch attaches an existing branch to this task', async ({ relaunch 
   });
 });
 
-test('Main tab has no link or notes rows; notes live in the Details tab', async ({ relaunch }) => {
+test('Main tab has no notes rows; notes live in the Activity tab', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     {
       channel: IPC.adeTaskHandovers,

@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { adeFixture, openActivity, openPlan } from './support/adeV2';
+import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -42,7 +42,7 @@ test('contract: a PR, merge request or Jira pill opens the link in the browser',
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, snapshots());
-  await openActivity(page);
+  await openTask(page, 'T_alerts');
   await openIn(page, '#12');
   await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
   expect(calls(control, IPC.linkOpenExternal)[0]?.args).toEqual(openArgs('pr12'));

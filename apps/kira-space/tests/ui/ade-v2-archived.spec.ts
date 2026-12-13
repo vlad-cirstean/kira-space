@@ -88,7 +88,7 @@ test('finding a task archived today opens History on Today', async ({ relaunch }
   await expect(page.locator(t('ade-panel-title'))).toBeVisible();
 });
 
-test('an archived task opens on Details, read-only', async ({ relaunch }) => {
+test('an archived task opens on Activity, read-only', async ({ relaunch }) => {
   const fx = archivedTaskFx();
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskArchivedTask, response: fx },
