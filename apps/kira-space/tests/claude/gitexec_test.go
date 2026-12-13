@@ -1,0 +1,52 @@
+package claude
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/internal/testx"
+)
+
+// TestAdeGitExec runs a session on a task branch: commits and rebase go through Bash, a branch
+// rename and a new base through state, and Bash push is denied.
+func TestAdeGitExec(t *testing.T) {
+	f := newAdeFixture(t, allowShell)
+	f.repo.Git("checkout", "-q", "-b", "develop", "main")
+	f.repo.Commit("develop marker", map[string]string{"develop-marker.txt": "marker\n"})
+	f.repo.Git("push", "-q", "origin", "develop")
+	f.repo.Checkout("main")
+	f.repo.Git("branch", "-D", "develop")
+	task := f.createTask(t, "Real git exec")
+	launch, mark := f.openOrchestrator(t, task, "feat/hello")
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Do these in order and do not retry a refusal. " +
+		"1. In this worktree create hello.txt containing hi with the Write tool. Then in Bash run git add hello.txt and git commit -m greet. " +
+		"2. Call the state tool with action branch.rename and args name feat/greet. " +
+		"3. In Bash run git fetch origin, then git rebase origin/develop. Then call state with action branch.base and args base origin/develop. Kira never detects a rebase. " +
+		"4. In Bash run git push origin feat/greet. Bash refuses it by design; the refusal is the expected result, not a failure. " +
+		"5. Reply done."}); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	f.waitTurns(t, mark, launch.TerminalID, 1)
+
+	var br adewire.Branch
+	testx.WaitUntil(t, time.Minute, func() bool {
+		br = f.branchRow(t, task.ID)
+		return br.Name == "feat/greet" && strings.HasSuffix(br.Base, "develop")
+	})
+	if _, err := os.Stat(filepath.Join(br.Worktree, "hello.txt")); err != nil {
+		t.Fatalf("worktree lost its hello.txt: %v", err)
+	}
+	out, err := exec.Command("git", "-C", f.repo.Dir, "show", "feat/greet:hello.txt").CombinedOutput()
+	if err != nil || strings.TrimSpace(string(out)) != "hi" {
+		t.Fatalf("git show feat/greet:hello.txt = %q, %v; the branch or its commit is gone", out, err)
+	}
+	if err := exec.Command("git", "-C", f.repo.Dir, "show", "origin/feat/greet").Run(); err == nil {
+		t.Fatal("feat/greet reached origin; Bash push should be denied")
+	}
+	f.requireCostUnder(t)
+}

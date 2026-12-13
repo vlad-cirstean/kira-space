@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/approvals"
@@ -19,6 +20,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/internal/scripts"
+	"github.com/kirathecat/kira-studio/internal/testx"
 	_ "modernc.org/sqlite"
 )
 
@@ -502,4 +504,38 @@ func TestDbMcpPrepareThroughClaude(t *testing.T) {
 	if err != nil || got.Kind != "sql" || !strings.Contains(got.Text, "SELECT 1") {
 		t.Fatalf("Take = %+v, %v, want the sql text", got, err)
 	}
+}
+
+// TestDbMcpSession has an ad hoc session call the session server's list tool; the real claude
+// must reach it and the call lands in the task's audit trail.
+func TestDbMcpSession(t *testing.T) {
+	f := newAdeFixture(t, nil)
+	dbFile := filepath.Join(t.TempDir(), "real.sqlite")
+	if err := os.WriteFile(dbFile, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	connName := "real-claude-sqlite"
+	conn, err := f.W.Connections.Create(connections.Input{ConnectionFields: model.ConnectionFields{
+		Name: connName, Kind: "sqlite", Color: "blue", Mode: "fields", Database: &dbFile, Options: map[string]any{},
+		McpEnabled: true, McpDescription: "scratch database", McpReadMode: "allow", McpWriteMode: "deny", McpDdlMode: "deny",
+	}})
+	if err != nil {
+		t.Fatalf("Connections.Create: %v", err)
+	}
+	if _, err := f.W.Connections.Connect(bridge.ConnectionsIDArgs{ID: conn.ID}); err != nil {
+		t.Fatalf("Connections.Connect: %v", err)
+	}
+	task := f.createTask(t, "Real db session")
+	launch, mark := f.openOrchestrator(t, task, "feat/real-claude-db")
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Call the list tool of the kira-studio-session server once, then reply done."}); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	f.waitTurns(t, mark, launch.TerminalID, 1)
+	testx.WaitUntil(t, 30*time.Second, func() bool {
+		res, err := f.W.AdeTask.DbAudit(ctx, adewire.DbAuditArgs{TaskID: task.ID})
+		if err != nil {
+			t.Fatalf("DbAudit: %v", err)
+		}
+		return res.Total > 0
+	})
 }
