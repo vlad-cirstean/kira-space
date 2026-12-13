@@ -429,7 +429,6 @@ var (
 	HeadlessStateRemoteFetch     = defineStateAction("remote.fetch", `remote.fetch: {remote?}: call instead of git fetch.`)
 	HeadlessStateBranchPush      = defineStateAction("branch.push", `branch.push: {force?}: call instead of git push.`)
 	HeadlessStateBranchBase      = defineStateAction("branch.base", `branch.base: {repo?, branch?, base}: record the base after a rebase onto another branch; Kira checks the branch holds base.`)
-	HeadlessStateReviewReply     = defineStateAction("review.reply", `review.reply: {id, reply, resolved?}: answer one review comment.`)
 	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?}: ends your step; applies file edits first. Status: see step prompt, or skipped with reason. name: other step.`)
 	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped + reason.`)
 	HeadlessStateStepEnter       = defineStateAction("step.enter", `step.enter: {name}: mark the step you work on now. A move off the list order: use step.goto.`)

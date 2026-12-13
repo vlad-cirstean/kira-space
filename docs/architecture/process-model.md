@@ -51,8 +51,7 @@ independent, level-shaped reasons onto one `Controller`, a set of held reasons r
 refcount (a refcount double-acquires the moment either source re-asserts a level it already holds).
 The titlebar toggle is the manual reason in both apps. The agent reason is Kira Space only (P188):
 Settings leaf `agent.keepAwakeWithAgents` (Agent pane), applied by the package-level
-`bridge.KeepAwakeRecompute` against the live count of terminal-registry agent sessions plus `ade`
-sessions running headless. It emits `ChannelKeepAwake` only when the agent reason flips. Triggers:
+`bridge.KeepAwakeRecompute` against the live count of terminal-registry agent sessions. It emits `ChannelKeepAwake` only when the agent reason flips. Triggers:
 terminal `Registry.OnChange`, ade board `OnSessions`, `SettingsService.OnChanged`, boot. Kira Studio
 has no agent reason and no such setting (migration `0032` deletes the stored row). While the set is
 non-empty, macOS runs

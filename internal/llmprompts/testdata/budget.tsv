@@ -113,7 +113,6 @@ headless.tool.state.action.operation.cancel	100
 headless.tool.state.action.remote.fetch	58
 headless.tool.state.action.branch.push	56
 headless.tool.state.action.branch.base	133
-headless.tool.state.action.review.reply	85
 headless.tool.state.action.step.finish	207
 headless.tool.state.action.steps.set	161
 headless.tool.state.action.step.enter	92

@@ -28,7 +28,7 @@ Server name `kira-studio`. Workflow steps with `db_mcp` reach the same tools as 
 
 ## Agent tools (Kira Space)
 
-Server name `kira-space`. A run or session on a task has `state`. A rebase run has `finish_step` and `git`. See [Agents](../../space/agents/).
+Server name `kira-space`. A session on a task has `state`. A smart script run has `finish_step`. See [Agents](../../space/agents/).
 
 Files in the task folder need no tool: Kira watches the folder and applies saves, such as the handover draft, notes, links and proofs. An edit of another agent's note, link or proof waits for the user's approval. See [Proof](../../space/proof/).
 
@@ -41,10 +41,8 @@ Actions of `state`:
 - `operation.cancel`: stop one running git operation of the task, such as a slow fetch or push. Args: `opId` from `state.yaml`.
 - `remote.fetch`: fetch one remote, in the app. Sandboxed runs only. Args: `remote` (default `origin`).
 - `branch.push`: push the task branch to the same-named remote branch, in the app. Sandboxed write runs only. Never a protected branch. Args: `force`.
-- `review.reply`: answer one review comment. Only in a workflow review round. Args: `id`, `reply`, `resolved`.
 - `step.finish`: report how the step ended. Call it once, last. In a session only `done`. The reply lists the task's artifacts. Args: `status`, `reason`, `conflictedFiles`, `lastGitError`, `tried`.
-- `finish_step`: the same report, for a rebase run or a review round. Arguments: `status`, `summary`, `reason`, `conflictedFiles`, `lastGitError`, `tried`.
-- `git`: run restricted git in a named worktree. Used by rebase runs. Arguments: `worktree`, `args`.
+- `finish_step`: the same report, for a smart script run. Arguments: `status`, `summary`, `reason`, `conflictedFiles`, `lastGitError`, `tried`.
 
 ### Orchestrator tools
 

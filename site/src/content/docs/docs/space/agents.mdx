@@ -42,8 +42,7 @@ A conversation keeps its agent. Resume, Take over, Restart and Continue in termi
 
 | Feature | Claude Code | OpenCode |
 |---|---|---|
-| Interactive sessions, Take over, review rounds | Yes | Yes |
-| Headless workflow steps | Yes | Yes |
+| Interactive sessions and Take over | Yes | Yes |
 | Smart scripts and smart steps | Yes | No: OpenCode can't cap cost |
 | Usage limits in the status bar | Yes | No |
 | Activity and notifications | Hooks | A Kira plugin, no waiting-on-monitor state |
@@ -90,39 +89,29 @@ Open any file in the viewer. Markdown files have a reading view. Right-click a f
 
 ## Base branch and stacking
 
-A task picks its base branch per repository: the repository's main, any branch, or another planner branch to stack on. A headless run rebases the branch when the base changes. **Change base…** and **Rebase onto** start that run.
+A task picks its base branch per repository: the repository's main, any branch, or another planner branch to stack on. **Change base…** and **Rebase onto** rebase the branch onto the new base.
 
 No rebase starts on its own when a base moves.
 
-## Runs
+## Agent tools
 
-A headless run starts `claude -p` or `opencode run` in the branch worktree. The agent reports through the `state` tool, action `step.finish`. A run that ends without calling it fails with `no report: <agent> ended without calling finish_step`.
-
-A run that came back shows `↩ n/N`: returns used of the limit. A step with no limit shows `↩ n`. The chip turns red when the limit stops the run.
-
-Each run line shows its sandbox badge. See [Sandbox](../workflows/#sandbox).
-
-### Agent tools
-
-Runs and task sessions get extra tools on the `kira-space` MCP server. An agent creates branches, worktrees and tags with `git` through the `exec` tool. Kira checks the command against your exec rules, refuses history rewrites, and moves the task's rows to follow what git did. A branch held by another task is refused. `worktree.remove` removes a worktree of the task's own branch and never discards uncommitted changes. An agent records what it made in `links.yaml`; Kira applies the save. An edit of another agent's notes, links or proofs waits for your approval. Finishing a step or a task returns every artifact of the task. Kira keeps `state.yaml` in the task folder up to date for the agent to read. See [MCP tools](../../reference/mcp-tools/).
+Task sessions get extra tools on the `kira-space` MCP server. An agent creates branches, worktrees and tags with `git` through the `exec` tool. Kira checks the command against your exec rules, refuses history rewrites, and moves the task's rows to follow what git did. A branch held by another task is refused. `worktree.remove` removes a worktree of the task's own branch and never discards uncommitted changes. An agent records what it made in `links.yaml`; Kira applies the save. An edit of another agent's notes, links or proofs waits for your approval. Finishing a step or a task returns every artifact of the task. Kira keeps `state.yaml` in the task folder up to date for the agent to read. See [MCP tools](../../reference/mcp-tools/).
 
 Branches and repositories an agent adds carry an `agent` chip.
 
 ## Interactive sessions
 
-Task worktrees live in `~/kira-space-wts/<repo>/`, one folder per branch. Start an agent session in a branch worktree from the board. **Take over** turns a headless run into an interactive session. A taken-over run can still call `finish_step`.
-
-A branch holds one session at a time.
+Task worktrees live in `~/kira-space-wts/<repo>/`, one folder per branch. Start an agent session in a branch worktree from the board. A branch holds one session at a time.
 
 Hover a session tab for its state and last activity. Right-click it to copy the agent's session ID, or to **Restart** an interactive session: Kira closes its terminal and resumes the same conversation.
 
-Finished and stopped sessions sit behind the **Finished or stopped** dropdown at the right of the session tabs. Each keeps **Take over**; a background run's label opens its log. An archived task lists them inline.
+Finished and stopped sessions sit behind the **Finished or stopped** dropdown at the right of the session tabs. Each keeps **Take over**. An archived task lists them inline.
 
 ## Agent context
 
 The **Context** sub-tab of **Agent config** edits one Markdown file that every agent gets as extra system prompt: `~/.kira-space/config/agent/context.md`.
 
-- Every module uses it: sessions, Take over, resume, headless steps, smart scripts and Continue in terminal.
+- Every module uses it: sessions, Take over, resume, smart scripts and Continue in terminal.
 - Up to 32 KiB. Empty or missing means no context. A broken file gives agents the last good text.
 - A save applies to agents started after it. A running session keeps its text.
 - A resumed Claude Code conversation keeps the context it started with until it compacts. OpenCode reads the new text on resume.
@@ -177,8 +166,8 @@ The **Secrets** section lists the secrets the file references. **Set value** sto
 **Result** shows per agent the exact config it receives, with references as written, plus what Kira adds at launch. For OpenCode that is one JSON document in `OPENCODE_CONFIG_CONTENT`. No file is written.
 
 - Kira's own hooks always run. Yours run in addition. `skip_hooks` drops a common hook for one agent. OpenCode applies no common hook yet.
-- Settings apply to every terminal session, Continue in terminal, headless agent steps and review rounds. Smart scripts, smart steps and rebase runs choose their tools themselves.
-- Resolved values live in a per-run file or the environment, removed when the agent exits. Headless step logs mask them. A live terminal shows what the agent prints.
+- Settings apply to every terminal session and Continue in terminal. Smart scripts choose their tools themselves.
+- Resolved values live in a per-run file or the environment, removed when the agent exits. A live terminal shows what the agent prints.
 
 ## Import and export
 
@@ -206,7 +195,7 @@ Export writes your user-level agent config. Kira keeps a backup beside each chan
 
 **Hermetic agent launches** is off by default. Turn it on in Settings, Agent. When on, agents that Kira starts skip your own user-level agent config. Kira's agent settings and context apply instead. Project files still load.
 
-It covers every launch: interactive, Take over, resume, workflow steps, headless runs and smart scripts.
+It covers every launch: interactive, Take over, resume and smart scripts.
 
 Claude Code drops:
 
@@ -245,7 +234,7 @@ Workflows and agent config are plain files in `~/.kira-space/config`, in the `wo
 
 The title bar's **Review** menu comments on, approves or requests changes on the branch's pull request, yours or a teammate's. GitHub does not let you approve your own. **Comment on PR** posts to the conversation. The button at the far right hides the agent pane (`Cmd+J`).
 
-The right pane has two tabs when the branch has a review step: **Workflow review** and **Ask agent**. Without a review step it shows the review agent only.
+**Send to the orchestrator** sends the open comments to the task's orchestrator and clears them.
 
 ## Notifications
 
