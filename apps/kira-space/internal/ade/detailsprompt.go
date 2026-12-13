@@ -8,13 +8,13 @@ import (
 )
 
 // filesVarsFor is the orchestrator start message's task-files fragment: the folder, the playbooks
-// folder and a tool-loading sentence; stepID names a draft file when set.
-func (b *TaskBoard) filesVarsFor(tc *taskCtx, stepID, agentID string) llmprompts.FilesVars {
-	agent, err := b.agentFor(agentID)
+// folder and a tool-loading sentence for the active provider.
+func (b *TaskBoard) filesVarsFor(tc *taskCtx) llmprompts.FilesVars {
+	agent, err := b.agentFor("")
 	if err != nil {
 		agent = nil
 	}
-	return b.filesVars(tc, stepID, agent)
+	return b.filesVars(tc, "", agent)
 }
 
 func (b *TaskBoard) filesVars(tc *taskCtx, stepID string, agent harness.Provider) llmprompts.FilesVars {
