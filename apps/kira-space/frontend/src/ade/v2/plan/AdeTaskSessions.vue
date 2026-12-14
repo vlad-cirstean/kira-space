@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/to
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import AdeActivityIcon from '../AdeActivityIcon.vue';
-import type { TaskSessions } from '../board/taskSessions';
+import { TASK_SESSIONS_GLYPH, TASK_SESSIONS_TIP, type TaskSessions } from '../board/taskSessions';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 
 // Card indicator of agent sessions: needs input, working, finished unseen, idle, or all stopped; a
@@ -22,15 +22,11 @@ const SIZE = {
 } as const;
 const sz = computed(() => SIZE[props.size]);
 const ui = useAdeBoardUiStore();
+const glyph = computed(() => TASK_SESSIONS_GLYPH[props.sessions.state]);
 
 function tip(): string {
   const { state, running } = props.sessions;
-  if (state === 'input') return t('space.ade.plan.card.sessionsInput.tooltip');
-  if (state === 'unseen') return t('space.ade.plan.card.sessionsUnseen.tooltip');
-  if (state === 'running')
-    return t('space.ade.plan.card.sessionsRunning.tooltip', { count: running });
-  if (state === 'idle') return t('space.ade.plan.card.sessionsIdle.tooltip', { count: running });
-  return t('space.ade.plan.card.sessionsFinished.tooltip');
+  return t(TASK_SESSIONS_TIP[state], { count: running });
 }
 
 function clickHint(): string {
@@ -55,22 +51,18 @@ function clickHint(): string {
         data-testid="ade-card-sessions"
         @click.stop="ui.openSessions(taskId)"
       >
-        <AdeActivityIcon v-if="sessions.state === 'input'" kind="input" :size="sz.icon" bare />
-        <AdeActivityIcon
-          v-else-if="sessions.state === 'unseen'"
-          kind="unseen"
-          :size="sz.icon"
-          bare
-        />
-        <template v-else-if="sessions.state === 'running' || sessions.state === 'idle'">
-          <AdeActivityIcon
-            :kind="sessions.state === 'idle' ? 'idle' : 'working'"
-            :size="sz.icon"
-            bare
-          />
-          <span v-if="sessions.running > 1" class="tabular-nums" :class="sz.count">{{
-            sessions.running
-          }}</span>
+        <template v-if="glyph">
+          <AdeActivityIcon :kind="glyph" :size="sz.icon" bare />
+          <span
+            v-if="
+              (sessions.state === 'running' || sessions.state === 'idle') && sessions.running > 1
+            "
+            class="tabular-nums"
+            :class="sz.count"
+            >{{
+              sessions.running
+            }}</span
+          >
         </template>
         <CodiconIcon v-else name="check" :size="sz.icon" class="text-tone-green" />
       </Button>
