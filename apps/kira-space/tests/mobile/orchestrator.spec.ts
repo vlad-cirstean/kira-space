@@ -45,7 +45,7 @@ test('a queued Kira request shows the waiting chip on the task', async ({ page, 
   );
 });
 
-test('a stopped orchestrator shows the down chip and offers no Start', async ({
+test('a stopped orchestrator shows the down chip, and the Start hint when agent input is off', async ({
   page,
   server,
   app,
@@ -56,7 +56,8 @@ test('a stopped orchestrator shows the down chip and offers no Start', async ({
   await expect(page.locator(`${t('ade-wait')}[data-kind="orchestrator down"]`)).toHaveText(
     'Orchestrator down',
   );
-  await expect(page.locator(t('ade-orchestrator-start'))).toHaveCount(0);
+  await expect(page.locator(t('task-orchestrator-start'))).toHaveCount(0);
+  await expect(page.locator(t('permission-hint'))).toContainText('Starting agents is off');
 });
 
 test('a given-up orchestrator shows the down and review requested chips', async ({

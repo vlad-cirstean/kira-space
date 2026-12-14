@@ -22,6 +22,8 @@ export const adeWriter = {
       { taskId, done },
       { idempotencyKey: key },
     ),
+  startTask: (taskId: string, key: string) =>
+    postJson<{ sessionId: string }>('/api/ade/tasks/start', { taskId }, { idempotencyKey: key }),
   sendReply: (sessionId: string, message: string, key: string) =>
     postJson<Record<string, never>>(
       `/api/agent/sessions/${encodeURIComponent(sessionId)}/send`,
