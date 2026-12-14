@@ -57,9 +57,8 @@ export function launchTargets(
     });
 }
 
-/** A work task's orchestrator can be started when it never ran or is down. A review task is another
- * owner's PR, worked by review sessions. */
+/** A work task's orchestrator can be started while it is off. A review task is another owner's PR,
+ * worked by review sessions. */
 export function orchestratorStartable(task: Pick<Task, 'kind' | 'orchestrator'>): boolean {
-  const { state } = task.orchestrator;
-  return task.kind !== 'review' && (state === 'none' || state === 'down');
+  return task.kind !== 'review' && task.orchestrator.state === 'off';
 }

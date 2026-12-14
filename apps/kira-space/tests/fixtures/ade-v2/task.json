@@ -26,7 +26,7 @@
   "done": false,
   "handoverDrafts": [],
   "orchestrator": {
-    "state": "none",
+    "state": "off",
     "waiting": 0
   }
 }

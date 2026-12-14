@@ -14,9 +14,7 @@ const props = defineProps<{ task: Task; canStart?: boolean }>();
 const emit = defineEmits<{ start: [] }>();
 
 const showStart = computed(() => props.canStart === true && orchestratorStartable(props.task));
-const showWaiting = computed(
-  () => props.task.orchestrator.waiting > 0 && props.task.orchestrator.state !== 'down',
-);
+const showWaiting = computed(() => props.task.orchestrator.waiting > 0);
 </script>
 
 <template>

@@ -552,7 +552,7 @@ func (b *TaskBoard) applyOrchestrator(tasks []adewire.Task) {
 	taskIDs := make([]string, len(tasks))
 	for i, t := range tasks {
 		taskIDs[i] = t.ID
-		tasks[i].Orchestrator = adewire.OrchestratorInfo{State: adewire.OrchestratorNone}
+		tasks[i].Orchestrator = adewire.OrchestratorInfo{State: adewire.OrchestratorOff}
 	}
 	if len(tasks) == 0 || b.deps.Sessions == nil {
 		return
@@ -560,11 +560,6 @@ func (b *TaskBoard) applyOrchestrator(tasks []adewire.Task) {
 	waiting, err := b.deps.Tasks.UndeliveredRequests(taskIDs)
 	if err != nil {
 		slog.Warn("ade board: kira requests", "scope", "ade", "err", err)
-		return
-	}
-	ever, err := b.deps.Sessions.OrchestratorTasks(taskIDs)
-	if err != nil {
-		slog.Warn("ade board: orchestrator tasks", "scope", "ade", "err", err)
 		return
 	}
 	running, err := b.deps.Sessions.ListRunningTUI()
@@ -580,14 +575,11 @@ func (b *TaskBoard) applyOrchestrator(tasks []adewire.Task) {
 	tr, _ := b.tracker()
 	for i := range tasks {
 		id := tasks[i].ID
-		info := adewire.OrchestratorInfo{State: adewire.OrchestratorNone, Waiting: waiting[id]}
-		if ever[id] {
-			info.State = adewire.OrchestratorDown
-			for _, rec := range live[id] {
-				info.State = adewire.OrchestratorBusy
-				if tr != nil && tr.Idle(rec.ID) {
-					info.State = adewire.OrchestratorLive
-				}
+		info := adewire.OrchestratorInfo{State: adewire.OrchestratorOff, Waiting: waiting[id]}
+		for _, rec := range live[id] {
+			info.State = adewire.OrchestratorBusy
+			if tr != nil && tr.Idle(rec.ID) {
+				info.State = adewire.OrchestratorLive
 			}
 		}
 		tasks[i].Orchestrator = info

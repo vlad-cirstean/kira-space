@@ -17,8 +17,8 @@ const launch = {
   ...adeFixture<Record<string, unknown>>('launch'),
 };
 
-/** The fixture board plus the flow test's fresh task: one unnamed row, orchestrator none. */
-function freshBoard(state = 'none') {
+/** The fixture board plus the flow test's fresh task: one unnamed row, orchestrator off. */
+function freshBoard(state = 'off') {
   const fresh = contract<{
     task: Record<string, unknown>;
     branches: { setup: null }[];
@@ -100,12 +100,11 @@ test('the card Start starts the same and does not open another task', async ({ r
   await expect(page.locator(card('T_cart'))).not.toHaveAttribute('data-selected', 'true');
 });
 
-test('Start shows for none and down, never for a running orchestrator or a review task', async ({
+test('Start shows while the orchestrator is off, never for a running orchestrator or a review task', async ({
   relaunch,
 }) => {
   for (const [state, shown] of [
-    ['none', 1],
-    ['down', 1],
+    ['off', 1],
     ['live', 0],
     ['busy', 0],
   ] as const) {

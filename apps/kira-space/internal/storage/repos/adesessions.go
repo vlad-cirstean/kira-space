@@ -377,28 +377,3 @@ func nullableString(s string) any {
 	}
 	return s
 }
-
-// OrchestratorTasks returns the subset of taskIDs that ever ran an orchestrator: a TUI session with
-// no name.
-func (r *AdeSessionsRepo) OrchestratorTasks(taskIDs []string) (map[string]bool, error) {
-	out := map[string]bool{}
-	if len(taskIDs) == 0 {
-		return out, nil
-	}
-	c := kiraschema.AdeSessions
-	sb := r.Dialect.Select("DISTINCT " + c.TaskID).From(c.Table)
-	sb.Where(sb.In(c.TaskID, sqlb.Args(taskIDs)...), sb.Equal(c.Mode, model.AdeSessionModeTUI), sb.Equal(c.Name, ""))
-	rows, err := sqlb.Query(r.DB, sb)
-	ids, err := sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (string, bool, error) {
-		var id string
-		err := rows.Scan(&id)
-		return id, true, err
-	})
-	if err != nil {
-		return nil, fmt.Errorf("repos: orchestrator tasks: %w", err)
-	}
-	for _, id := range ids {
-		out[id] = true
-	}
-	return out, nil
-}

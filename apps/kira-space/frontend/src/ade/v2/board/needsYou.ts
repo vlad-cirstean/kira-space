@@ -6,7 +6,7 @@ import type { Board, Branch, ChangeRequest, Session, Task } from '../wire';
 // What a task waits on, derived from facts Kira already holds; no wait is stored.
 
 export type WaitKind =
-  | 'orchestrator down'
+  | 'request queued'
   | 'setup failed'
   | 'approval'
   | 'question'
@@ -20,7 +20,7 @@ export type WaitKind =
 
 /** Most urgent first; ties break oldest first. */
 export const WAIT_RANK: readonly WaitKind[] = [
-  'orchestrator down',
+  'request queued',
   'setup failed',
   'approval',
   'question',
@@ -36,7 +36,7 @@ export const WAIT_RANK: readonly WaitKind[] = [
 export type WaitTone = 'error' | 'warn' | 'info';
 
 export const WAIT_TONE: Record<WaitKind, WaitTone> = {
-  'orchestrator down': 'error',
+  'request queued': 'warn',
   'setup failed': 'error',
   approval: 'warn',
   question: 'warn',
@@ -52,7 +52,7 @@ export const WAIT_TONE: Record<WaitKind, WaitTone> = {
 type NeedsAction = 'Open' | 'Approve' | 'See error' | 'Re-merge';
 
 const ACTION: Record<WaitKind, NeedsAction> = {
-  'orchestrator down': 'Open',
+  'request queued': 'Open',
   'setup failed': 'See error',
   approval: 'Approve',
   question: 'Open',
@@ -66,7 +66,7 @@ const ACTION: Record<WaitKind, NeedsAction> = {
 };
 
 const KIND_LABEL = {
-  'orchestrator down': 'space.ade.orchestrator.down.label',
+  'request queued': 'space.ade.needs.kind.requestQueued.label',
   'setup failed': 'space.ade.needs.kind.setupFailed.label',
   approval: 'space.ade.needs.kind.approval.label',
   question: 'common.kind.question.label',
@@ -153,12 +153,12 @@ interface Ctx {
 
 function taskItems(c: Ctx, task: Task): NeedsItem[] {
   const out: NeedsItem[] = [];
-  if (task.orchestrator.state === 'down') {
+  if (task.orchestrator.state === 'off' && task.orchestrator.waiting > 0) {
     out.push(
-      item('orchestrator down', {
-        id: `down:${task.id}`,
+      item('request queued', {
+        id: `requests:${task.id}`,
         taskId: task.id,
-        what: t('space.ade.orchestrator.down.tooltip'),
+        what: t('space.ade.needs.what.requestQueued.label', { count: task.orchestrator.waiting }),
       }),
     );
   }

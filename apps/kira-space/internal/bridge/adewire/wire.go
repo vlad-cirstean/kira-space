@@ -419,13 +419,12 @@ type Task struct {
 	Orchestrator OrchestratorInfo `json:"orchestrator"`
 }
 
-// Orchestrator states: live idles and takes a request at once, busy takes it at its turn end, down
-// ran once and has no running session, none never ran.
+// Orchestrator states: live idles and takes a request at once, busy takes it at its turn end, off
+// has no running session.
 const (
 	OrchestratorLive = "live"
 	OrchestratorBusy = "busy"
-	OrchestratorDown = "down"
-	OrchestratorNone = "none"
+	OrchestratorOff  = "off"
 )
 
 // OrchestratorInfo is the orchestrator's state; Waiting counts Kira requests it has not received.

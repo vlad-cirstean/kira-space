@@ -91,7 +91,7 @@
         "kind": "task",
         "notes": "Ship on Friday.\n\nUse the **new** API.\n\nCheck the error states.",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",

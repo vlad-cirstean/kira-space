@@ -57,8 +57,8 @@ func TestStartTaskNoBranch(t *testing.T) {
 	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
 
 	bd := board(t, app)
-	if got := orchestratorOf(t, app, task.ID); got != adewire.OrchestratorNone {
-		t.Fatalf("fresh orchestrator = %q, want none", got)
+	if got := orchestratorOf(t, app, task.ID); got != adewire.OrchestratorOff {
+		t.Fatalf("fresh orchestrator = %q, want off", got)
 	}
 	app.Contract(t, startScenario, "Board#fresh", map[string]any{"task": taskOf(t, bd, task.ID), "branches": rows},
 		flowharness.Mask("id", "taskId", "codeRepoId", "createdAt", "updatedAt", "addedAt", "orderRev", "position"))
@@ -174,6 +174,7 @@ func TestStartTaskTakeOver(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitSession(t, app, launch.SessionID, "stopped")
+	testx.WaitUntil(t, waitFor, func() bool { return orchestratorOf(t, app, task.ID) == adewire.OrchestratorOff })
 	back, err := app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: launch.SessionID})
 	if err != nil || back.Cwd != launch.Cwd || !strings.Contains(back.Command, "--resume") {
 		t.Fatalf("TakeOver = %+v, %v, want a resume in %s", back, err, launch.Cwd)

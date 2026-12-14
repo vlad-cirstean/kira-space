@@ -146,7 +146,7 @@
         "kind": "task",
         "notes": "check the cache layer",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",

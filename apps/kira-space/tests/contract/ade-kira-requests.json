@@ -14,7 +14,7 @@
     "needsYou": true,
     "notes": "",
     "orchestrator": {
-      "state": "down",
+      "state": "off",
       "waiting": 0
     },
     "owner": "",
@@ -23,7 +23,7 @@
     "waitingOn": ""
   },
   "Board#waiting": {
-    "state": "none",
+    "state": "off",
     "waiting": 1
   },
   "Timeline#requests": {

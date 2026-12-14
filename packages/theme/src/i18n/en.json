@@ -8293,6 +8293,9 @@
           "rebasePending": {
             "label": "Rebase pending"
           },
+          "requestQueued": {
+            "label": "Request queued"
+          },
           "reviewRequested": {
             "label": "Review requested"
           },
@@ -8332,6 +8335,9 @@
           },
           "rebasePending": {
             "label": "Rebase of {branch} pending"
+          },
+          "requestQueued": {
+            "label": "A Kira request waits until you start the orchestrator | {count} Kira requests wait until you start the orchestrator"
           },
           "reviewRequested": {
             "label": "The orchestrator asked for your review"
@@ -8509,10 +8515,6 @@
         },
         "children": {
           "label": "Child tasks"
-        },
-        "down": {
-          "label": "Orchestrator down",
-          "tooltip": "No orchestrator session is running; requests wait until you start one"
         },
         "parent": {
           "archived": {
