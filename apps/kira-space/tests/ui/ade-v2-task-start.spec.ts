@@ -46,6 +46,20 @@ function freshBoard(state = 'off') {
   });
 }
 
+/** A fresh task whose StartTask launches a task-level session (no branch). */
+function startedMocks() {
+  const fx = adeFixture<{ sessions: { id: string }[] }>('sessions');
+  const base = fx.sessions.find((x) => x.id === launch.sessionId);
+  return [
+    { channel: IPC.adeTaskBoard, response: freshBoard() },
+    { channel: IPC.adeTaskStartTask, response: launch },
+    {
+      channel: IPC.adeTaskSessions,
+      response: { sessions: [{ ...base, taskId: 'T_fresh', branchId: '' }] },
+    },
+  ];
+}
+
 test('a fresh task shows Start on the header and the card, the Sessions plus stays off', async ({
   relaunch,
 }) => {
@@ -62,10 +76,7 @@ test('a fresh task shows Start on the header and the card, the Sessions plus sta
 test('the header Start calls StartTask once and opens the agent in the Sessions tab', async ({
   relaunch,
 }) => {
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: freshBoard() },
-    { channel: IPC.adeTaskStartTask, response: launch },
-  ]);
+  const { window: page, control } = await openPlan(relaunch, startedMocks());
   await page.locator(`${card('T_fresh')} ${t('ade-card-head')}`).click();
   await page.locator(`${t('ade-panel')} ${start}`).click();
   await expect.poll(() => calls(control, IPC.adeTaskStartTask)).toHaveLength(1);
@@ -82,14 +93,12 @@ test('the header Start calls StartTask once and opens the agent in the Sessions 
     command: launch.command,
   });
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
+  await expect(page.locator(`${t('repo-terminal-host')} textarea`)).toBeFocused();
   expect(calls(control, IPC.adeTaskStartAdHoc)).toHaveLength(0);
 });
 
 test('the card Start starts the same and does not open another task', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: freshBoard() },
-    { channel: IPC.adeTaskStartTask, response: launch },
-  ]);
+  const { window: page, control } = await openPlan(relaunch, startedMocks());
   await page.locator(`${card('T_fresh')} ${start}`).click();
   await expect.poll(() => calls(control, IPC.adeTaskStartTask)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskStartTask)[0]?.args).toEqual({
@@ -97,6 +106,7 @@ test('the card Start starts the same and does not open another task', async ({ r
     provider: '',
   });
   await expect.poll(() => calls(control, IPC.terminalOpen)).toHaveLength(1);
+  await expect(page.locator(`${t('repo-terminal-host')} textarea`)).toBeFocused();
   await expect(page.locator(card('T_cart'))).not.toHaveAttribute('data-selected', 'true');
 });
 
