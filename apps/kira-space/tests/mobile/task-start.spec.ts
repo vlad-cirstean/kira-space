@@ -1,6 +1,6 @@
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
-import { boardWith, idOf, openTaskByRoute } from './support/taskRoute';
+import { boardWith, idOf, openTaskByRoute, posts } from './support/taskRoute';
 
 // Frontend half of mobileflow TestPhoneStartTask: the same start, from the phone's task screen.
 
@@ -9,6 +9,11 @@ const FIX = 'Fix login';
 const start = t('task-orchestrator-start');
 
 const board = (state: string) => boardWith(FIX, state);
+
+test.beforeEach(async ({ server, app: _app }) => {
+  server.state.auth = 'ok';
+  server.state.permissions = { write: true, agentInput: true };
+});
 
 test('contract: Start posts the flow test args once with a key and opens the terminal', async ({
   page,

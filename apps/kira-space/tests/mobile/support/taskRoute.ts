@@ -29,3 +29,9 @@ export function boardWith(title: string, state: string, waiting = 0): Orchestrat
   }
   return b;
 }
+
+/** POSTs the phone sent to `path`, with their body and idempotency key. */
+export const posts = (
+  server: { state: { requests: { method: string; path: string; body: string; key: string }[] } },
+  path: string,
+) => server.state.requests.filter((r) => r.method === 'POST' && r.path === path);

@@ -1,15 +1,10 @@
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
-import { idOf, openTaskByRoute } from './support/taskRoute';
+import { idOf, openTaskByRoute, posts } from './support/taskRoute';
 
 // Frontend half of mobileflow TestPhoneTaskStatus: the same status write, from the phone.
 
 const t = (id: string) => `[data-testid="${id}"]`;
-
-const posts = (
-  server: { state: { requests: { method: string; path: string; body: string; key: string }[] } },
-  path: string,
-) => server.state.requests.filter((r) => r.method === 'POST' && r.path === path);
 
 test.beforeEach(async ({ server, app: _app }) => {
   server.state.auth = 'ok';
