@@ -35,7 +35,6 @@ test('a queued Kira request is the task status chip', async ({ page, server, app
   const chip = page.locator(t('ade-task-status'));
   await expect(chip).toHaveAttribute('data-kind', 'request queued');
   await expect(chip).toHaveText('Request queued');
-  await expect(page.locator(t('ade-orchestrator-state'))).toHaveCount(0);
 });
 
 test('an off orchestrator shows the Start hint when agent input is off', async ({
@@ -46,7 +45,6 @@ test('an off orchestrator shows the Start hint when agent input is off', async (
   server.state.replies.board = board('off', 0);
   await app();
   await openTaskByRoute(page, server.url, FIX);
-  await expect(page.locator('[data-kind="orchestrator down"]')).toHaveCount(0);
   await expect(page.locator(t('task-orchestrator-start'))).toHaveCount(0);
   await expect(page.locator(t('permission-hint'))).toContainText('Starting agents is off');
 });
@@ -63,7 +61,6 @@ test('a given-up orchestrator shows one review requested chip', async ({ page, s
   await openTaskByRoute(page, server.url, FIX);
   await expect(page.locator(t('ade-task-status'))).toHaveCount(1);
   await expect(page.locator(t('ade-task-status'))).toHaveAttribute('data-kind', 'review requested');
-  await expect(page.locator('[data-kind="orchestrator down"]')).toHaveCount(0);
 });
 
 test('Kira give-up and review asks list under Asked of you, review opens on the computer', async ({

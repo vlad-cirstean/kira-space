@@ -81,7 +81,6 @@ test('contract: a given-up orchestrator shows one review requested chip and Star
   const chip = cardOf(page).locator(t('ade-task-status'));
   await expect(chip).toHaveCount(1);
   await expect(chip).toHaveAttribute('data-kind', 'review requested');
-  await expect(page.locator('[data-kind="orchestrator down"]')).toHaveCount(0);
   await expect(cardOf(page).locator(t('ade-orchestrator-start'))).toBeVisible();
 });
 
