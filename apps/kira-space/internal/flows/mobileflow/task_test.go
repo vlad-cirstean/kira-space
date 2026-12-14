@@ -187,6 +187,13 @@ func TestPhoneStartTask(t *testing.T) {
 	if err := app.W.Mobile.SetDevicePermissions(bridge.MobileDevicePermissionsArgs{ID: deviceID, Write: true, AgentInput: true}); err != nil {
 		t.Fatal(err)
 	}
+	// With every window closed the start is refused before anything is prepared, so a retry once a
+	// window is open is not blocked by a leftover launch.
+	app.W.Windows.RemoveAndCount(desktopWindow)
+	if r := p.post("/api/ade/tasks/start", args); r.Status == http.StatusOK {
+		t.Fatalf("start with no window = %d %s", r.Status, r.Body)
+	}
+	app.W.Windows.Add(desktopWindow, 0, nil, func() {})
 	mark := app.Events.Mark()
 	launched := make(chan bridge.WindowOpenLaunchEvent, 1)
 	go func() {

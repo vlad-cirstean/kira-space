@@ -46,10 +46,23 @@ func (m *WindowLaunches) OpenBackground(ctx context.Context, launch adewire.Laun
 	return m.open(ctx, launch, taskID, branchID, true)
 }
 
+// Require fails when no window is open. A caller checks it before preparing a launch, so a refusal
+// leaves no pending intent behind.
+func (m *WindowLaunches) Require() error {
+	if _, ok := m.Window(); !ok {
+		return errNoWindow()
+	}
+	return nil
+}
+
+func errNoWindow() error {
+	return ipcerr.T(ipcerr.CodeUnavailable, "backend.space.windowLaunch.noWindow.body", nil)
+}
+
 func (m *WindowLaunches) open(ctx context.Context, launch adewire.Launch, taskID, branchID string, background bool) error {
 	key, ok := m.Window()
 	if !ok {
-		return ipcerr.T(ipcerr.CodeUnavailable, "backend.space.windowLaunch.noWindow.body", nil)
+		return errNoWindow()
 	}
 	ch := make(chan string, 1)
 	m.mu.Lock()
