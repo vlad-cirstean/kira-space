@@ -180,3 +180,47 @@ func TestStartTaskTakeOver(t *testing.T) {
 		t.Fatalf("TakeOver = %+v, %v, want a resume in %s", back, err, launch.Cwd)
 	}
 }
+
+// Start works while a spawned agent runs on the orchestrator's row: only a second orchestrator is
+// refused.
+func TestStartTaskBesideSpawnedAgent(t *testing.T) {
+	f := newSupFixture(t, []fakeagent.Action{{WaitFile: filepath.Join(t.TempDir(), "never")}})
+	f.app.W.Windows.Add(sessionWindow, 0, nil, func() {})
+	orch := f.start(t)
+	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
+	if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "impl", Worktree: wt, Prompt: "go"}); err != nil {
+		t.Fatalf("agent.spawn: %v", err)
+	}
+	if err := f.app.W.AdeTask.CloseSession(ctx, adewire.CloseSessionArgs{SessionID: orch.SessionID}); err != nil {
+		t.Fatal(err)
+	}
+	testx.WaitUntil(t, waitFor, func() bool { return orchestratorOf(t, f.app, f.task.ID) == adewire.OrchestratorOff })
+	launch, err := f.app.W.AdeTask.StartTask(ctx, adewire.StartTaskArgs{TaskID: f.task.ID})
+	if err != nil {
+		t.Fatalf("StartTask beside a running agent = %v", err)
+	}
+	if launch.Cwd != wt {
+		t.Fatalf("launch cwd = %q, want the row worktree %q", launch.Cwd, wt)
+	}
+}
+
+// A review task has no orchestrator to start.
+func TestStartTaskReviewRefused(t *testing.T) {
+	app := flowharness.New(t)
+	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
+	repo := app.NewRepo("api")
+	repo.Commit("base", map[string]string{"a.txt": "base\n"})
+	repo.Git("checkout", "-q", "-b", "sara/topic", "main")
+	repo.Commit("topic", map[string]string{"b.txt": "topic\n"})
+	repo.Checkout("main")
+	repo.Git("config", "user.email", "me@example.com")
+	rec := importRepo(t, app, repo.Dir)
+	res, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: rec.ID, Name: "sara/topic"})
+	if err != nil || res.Task.Kind != "review" {
+		t.Fatalf("review task = %+v, %v", res.Task, err)
+	}
+	_, err = app.W.AdeTask.StartTask(ctx, adewire.StartTaskArgs{TaskID: res.Task.ID})
+	if errCode(err) != "E_BAD_REQUEST" || !strings.Contains(err.Error(), "review task") {
+		t.Fatalf("StartTask on a review task = %v, want E_BAD_REQUEST", err)
+	}
+}

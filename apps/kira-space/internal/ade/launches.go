@@ -330,6 +330,20 @@ func (b *TaskBoard) takeOverCwd(ctx context.Context, tc *taskCtx, rec *model.Ade
 			return "", false, err
 		}
 	}
+	if rec.BranchID == "" {
+		// A host task's folder lives in the host: the local disk never holds it.
+		host, err := b.hostOfTask(rec.TaskID)
+		if err != nil {
+			return "", false, err
+		}
+		if host != "" {
+			dir, err := b.hostTaskFolder(ctx, host, rec.TaskID)
+			if err != nil {
+				return "", false, err
+			}
+			return dir, dir != rec.Cwd, nil
+		}
+	}
 	if info, statErr := fileservice.Host().Stat(rec.Cwd); statErr != nil || !info.Dir {
 		if gatePath == "" {
 			return "", false, invalid("%s no longer exists", rec.Cwd)
@@ -500,6 +514,11 @@ func (b *TaskBoard) startBranchLocked(ctx context.Context, tr *Tracker, tc *task
 	if tr.hasPending(func(p pendingIntent) bool { return p.BranchID == sb.ID }) {
 		return adewire.Launch{}, invalid("a launch is already starting on %s", sb.Name)
 	}
+	return b.launchOnBranchLocked(ctx, tr, tc, sb, kind, provider, message)
+}
+
+// launchOnBranchLocked is the rest of Start once the row is free to host a session.
+func (b *TaskBoard) launchOnBranchLocked(ctx context.Context, tr *Tracker, tc *taskCtx, sb model.AdeTaskBranch, kind string, provider func(tc *taskCtx) string, message func(tc *taskCtx, sb model.AdeTaskBranch, path string) string) (adewire.Launch, error) {
 	if err := b.checkSingleOrchestrator(tr, tc, sb.TaskID); err != nil {
 		return adewire.Launch{}, err
 	}

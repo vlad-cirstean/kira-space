@@ -24,6 +24,9 @@ func (b *TaskBoard) StartTask(ctx context.Context, args adewire.StartTaskArgs) (
 	if err != nil {
 		return adewire.Launch{}, err
 	}
+	if tc.task.Kind == model.AdeTaskKindReview {
+		return adewire.Launch{}, invalid("a review task has no orchestrator")
+	}
 	if err := b.checkNotArchiving(tc.task.ID); err != nil {
 		return adewire.Launch{}, err
 	}
@@ -40,7 +43,9 @@ func (b *TaskBoard) StartTask(ctx context.Context, args adewire.StartTaskArgs) (
 		if path, err := b.worktreeIn(ctx, cache, sb); err != nil {
 			return adewire.Launch{}, err
 		} else if path != "" {
-			return b.startBranchLocked(ctx, tr, tc, sb, opStart, provider, noMessage)
+			// Spawned agents may hold the row; checkSingleOrchestrator already refuses a second
+			// orchestrator.
+			return b.launchOnBranchLocked(ctx, tr, tc, sb, opStart, provider, noMessage)
 		}
 	}
 	cwd, err := b.startCwd(ctx, tc)
@@ -54,15 +59,12 @@ func (b *TaskBoard) StartTask(ctx context.Context, args adewire.StartTaskArgs) (
 	return launch, err
 }
 
-// worktreeIn is worktreeOf over a shared cache: one inventory per repo for a loop of rows.
-func (b *TaskBoard) worktreeIn(ctx context.Context, cache *attachCache, sb model.AdeTaskBranch) (string, error) {
-	if host, err := b.hostOfTask(sb.TaskID); err != nil {
+// hostTaskFolder is a host task's folder in its host, made to exist (the store creates it).
+func (b *TaskBoard) hostTaskFolder(ctx context.Context, host, taskID string) (string, error) {
+	if _, err := b.hostStore(ctx, host, taskID); err != nil {
 		return "", err
-	} else if host != "" {
-		return b.hostWorktreeOf(sb), nil
 	}
-	at, err := cache.worktree(ctx, sb)
-	return at.attached, err
+	return b.filesDir(taskID)
 }
 
 // startCwd is where a task with no worktree starts: the first row's repo main checkout, else the
@@ -74,10 +76,7 @@ func (b *TaskBoard) startCwd(ctx context.Context, tc *taskCtx) (string, error) {
 		return "", err
 	}
 	if host != "" {
-		if _, err := b.hostStore(ctx, host, tc.task.ID); err != nil {
-			return "", err
-		}
-		return b.filesDir(tc.task.ID)
+		return b.hostTaskFolder(ctx, host, tc.task.ID)
 	}
 	if len(tc.branches) > 0 {
 		entry, err := b.openRepo(ctx, tc.branches[0].CodeRepoID)

@@ -160,3 +160,31 @@ func TestHostStartTaskNoBranch(t *testing.T) {
 		t.Fatalf("host task folder %s: %v", want, err)
 	}
 }
+
+// Take over of a stopped branchless host orchestrator resumes in the host's task folder, which the
+// desktop disk does not hold.
+func TestHostStartTaskTakeOver(t *testing.T) {
+	gate := filepath.Join(t.TempDir(), "gate")
+	t.Cleanup(func() { _ = os.WriteFile(gate, nil, 0o644) })
+	f := newHostFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}, {Name: "sleep"}}, "")
+	app := f.app
+	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
+	launch, err := app.W.AdeTask.StartTask(ctx, adewire.StartTaskArgs{TaskID: f.taskID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	openLaunch(t, app, launch)
+	waitSession(t, app, launch.SessionID, "running")
+	if err := os.WriteFile(gate, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	waitSession(t, app, launch.SessionID, "stopped")
+	// The folder is absent from the desktop disk, as it is for a container path.
+	if err := os.RemoveAll(launch.Cwd); err != nil {
+		t.Fatal(err)
+	}
+	back, err := app.W.AdeTask.TakeOver(ctx, adewire.TakeOverArgs{SessionID: launch.SessionID})
+	if err != nil || back.Cwd != launch.Cwd || !strings.Contains(back.Command, "--resume") {
+		t.Fatalf("TakeOver = %+v, %v, want a resume in %s", back, err, launch.Cwd)
+	}
+}
