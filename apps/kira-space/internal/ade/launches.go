@@ -341,7 +341,8 @@ func (b *TaskBoard) takeOverCwd(ctx context.Context, tc *taskCtx, rec *model.Ade
 			if err != nil {
 				return "", false, err
 			}
-			return dir, dir != rec.Cwd, nil
+			// Resume by conversation id: Resume pins a recorded cwd the local disk lacks.
+			return dir, true, nil
 		}
 	}
 	if info, statErr := fileservice.Host().Stat(rec.Cwd); statErr != nil || !info.Dir {
