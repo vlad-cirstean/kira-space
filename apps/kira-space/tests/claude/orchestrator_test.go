@@ -91,6 +91,31 @@ func TestAdeOrchestrator(t *testing.T) {
 	f.requireCostUnder(t)
 }
 
+// TestAdeStartTask starts a task's orchestrator with a repo and no branch: it works in the repo's
+// main checkout and makes its own branch through state worktree.add.
+func TestAdeStartTask(t *testing.T) {
+	f := newAdeFixture(t, nil)
+	task := f.createTask(t, "Start without a branch")
+	launch, err := f.W.AdeTask.StartTask(ctx, adewire.StartTaskArgs{TaskID: task.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if launch.Cwd != f.repo.Dir {
+		t.Fatalf("launch cwd = %q, want the repo main checkout %q", launch.Cwd, f.repo.Dir)
+	}
+	launch, mark := f.openLaunch(t, launch)
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Call state with action worktree.add and args " +
+		"{repo: api, branch: feat/start-task, base: main}, then reply done."}); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	f.waitTurns(t, mark, launch.TerminalID, 1)
+	row := f.branchRow(t, task.ID)
+	if row.Name != "feat/start-task" || row.Worktree == "" {
+		t.Fatalf("row = %q at %q, want feat/start-task with a worktree", row.Name, row.Worktree)
+	}
+	f.requireCostUnder(t)
+}
+
 func stepNames(tl adewire.TaskTimeline) string {
 	names := make([]string, len(tl.Steps))
 	for i, s := range tl.Steps {
