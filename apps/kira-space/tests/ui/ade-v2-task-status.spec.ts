@@ -73,6 +73,7 @@ test('contract: a wait replaces the status text on the card chip, the tooltip ke
   ]);
   const trigger = page.locator(`${card('T_alerts')} ${t('ade-row-status')}`);
   await expect(trigger.locator(t('ade-task-status'))).toHaveText('Review requested');
+  await expect(trigger).toHaveAccessibleName('Status: Review requested');
   await trigger.locator(t('ade-task-status')).hover();
   const tip = page.locator(t('tooltip-details'));
   await expect(tip).toContainText(task.status);

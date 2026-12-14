@@ -91,6 +91,13 @@ export function needsKindLabel(kind: WaitKind): string {
   return t(KIND_LABEL[kind]);
 }
 
+/** What a status chip shows: its most urgent wait, else the status text. `waits` arrive most urgent
+ * first. */
+export function statusChipLabel(text: string, waits: readonly NeedsItem[]): string {
+  const top = waits[0];
+  return top ? needsKindLabel(top.kind) : text;
+}
+
 export function needsActionLabel(action: NeedsItem['action']): string {
   return t(ACTION_LABEL[action]);
 }

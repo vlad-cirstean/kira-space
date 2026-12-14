@@ -4,8 +4,9 @@ import { Field, FieldError, FieldLabel } from '@theme/components/ui/field';
 import { Input } from '@theme/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@theme/components/ui/popover';
 import { t } from '@theme/i18n';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import AdeTaskStatus from '../AdeTaskStatus.vue';
+import { statusChipLabel } from '../board/needsYou';
 import { taskPatch } from '../board/panelFacts';
 import { AdeStatusMax, AdeWaitingOnMax } from '../board/status';
 import { useUpdateTask } from '../queries';
@@ -14,6 +15,11 @@ import type { CardModel } from './usePlanModel';
 // Free-text status and what the task waits on; a save appends a user `status.set` event. `plain`
 // shows the status text alone, with no wait.
 const props = defineProps<{ card: CardModel; plain?: boolean }>();
+
+// The accessible name is the visible chip label, so a wait is announced too.
+const chipLabel = computed(() =>
+  statusChipLabel(props.card.status.text, props.plain ? [] : props.card.waits),
+);
 
 const update = useUpdateTask();
 const open = ref(false);
@@ -53,7 +59,7 @@ async function save(): Promise<void> {
         variant="toolbar"
         size="inline"
         class="max-w-full min-w-0 justify-start gap-1.5 truncate"
-        :aria-label="t('space.ade.plan.card.status.aria', { value: card.status.text })"
+        :aria-label="t('space.ade.plan.card.status.aria', { value: chipLabel })"
         data-testid="ade-row-status"
         @click.stop
       >
