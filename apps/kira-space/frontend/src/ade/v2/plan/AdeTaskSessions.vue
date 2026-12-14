@@ -9,8 +9,8 @@ import AdeActivityIcon from '../AdeActivityIcon.vue';
 import type { TaskSessions } from '../board/taskSessions';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 
-// Card indicator of agent sessions: needs input, working, finished unseen, or all finished; a click
-// opens the Sessions tab.
+// Card indicator of agent sessions: needs input, working, finished unseen, idle, or all stopped; a
+// click opens the Sessions tab.
 const props = withDefaults(
   defineProps<{ taskId: string; sessions: TaskSessions; size?: 'md' | 'lg' }>(),
   { size: 'md' },
@@ -29,6 +29,7 @@ function tip(): string {
   if (state === 'unseen') return t('space.ade.plan.card.sessionsUnseen.tooltip');
   if (state === 'running')
     return t('space.ade.plan.card.sessionsRunning.tooltip', { count: running });
+  if (state === 'idle') return t('space.ade.plan.card.sessionsIdle.tooltip', { count: running });
   return t('space.ade.plan.card.sessionsFinished.tooltip');
 }
 
@@ -61,8 +62,12 @@ function clickHint(): string {
           :size="sz.icon"
           bare
         />
-        <template v-else-if="sessions.state === 'running'">
-          <AdeActivityIcon kind="working" :size="sz.icon" bare />
+        <template v-else-if="sessions.state === 'running' || sessions.state === 'idle'">
+          <AdeActivityIcon
+            :kind="sessions.state === 'idle' ? 'idle' : 'working'"
+            :size="sz.icon"
+            bare
+          />
           <span v-if="sessions.running > 1" class="tabular-nums" :class="sz.count">{{
             sessions.running
           }}</span>

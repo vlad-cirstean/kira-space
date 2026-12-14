@@ -112,5 +112,11 @@ test('contract: a finished session nobody viewed shows unseen everywhere until i
   control.respond(IPC.adeTaskSessions, sessionsAt('seen'));
   await emitSessions(page);
   await expect(tabIcon(page)).toHaveAttribute('data-activity', 'idle');
+  await expect(cardState(page)).toHaveAttribute('data-state', 'idle');
+
+  const stopped = sessionsAt('seen') as { sessions: WireSession[] };
+  for (const sess of stopped.sessions) sess.state = 'stopped';
+  control.respond(IPC.adeTaskSessions, stopped);
+  await emitSessions(page);
   await expect(cardState(page)).toHaveAttribute('data-state', 'finished');
 });

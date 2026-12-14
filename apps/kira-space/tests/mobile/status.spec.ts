@@ -88,13 +88,15 @@ test('Docker counts show when the backend reports an engine', async ({ app, page
   await expect(page.locator(t('activity-docker'))).toContainText('2 running, 1 stopped');
 });
 
-test('Plan rows show sessions; the task shows branch rows with their tag', async ({
+test('Plan rows show sessions, running ones idle; the task shows branch rows with their tag', async ({
   app,
   page,
 }) => {
   await app();
   await page.locator(t('tab-plan')).click();
   await expect(page.locator(t('plan-sessions')).first()).toBeVisible();
+  // No hook reports on a running session: idle, not finished.
+  await expect(page.locator(`${t('plan-sessions')}[data-state="idle"]`).first()).toBeVisible();
   await page
     .locator(t('plan-task'))
     .filter({ has: page.locator(t('plan-sessions')) })

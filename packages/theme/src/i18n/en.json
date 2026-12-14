@@ -8644,6 +8644,9 @@
           "sessionsFinished": {
             "tooltip": "Agents finished"
           },
+          "sessionsIdle": {
+            "tooltip": "Agent idle | {count} agents idle"
+          },
           "sessionsInput": {
             "tooltip": "Agent needs your input"
           },
