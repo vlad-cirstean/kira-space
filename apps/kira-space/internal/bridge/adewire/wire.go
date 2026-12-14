@@ -1098,6 +1098,13 @@ type StartAdHocArgs struct {
 	Provider string `json:"provider"`
 }
 
+// StartTaskArgs starts the task's orchestrator with no branch required; Provider "" uses the Agent
+// setting.
+type StartTaskArgs struct {
+	TaskID   string `json:"taskId"`
+	Provider string `json:"provider"`
+}
+
 // Shelf names are the targets of ShelveTask.
 const (
 	ShelfLater   = "later"

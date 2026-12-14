@@ -174,6 +174,9 @@ func (f *fakeWriter) Send(_ context.Context, a adewire.SendArgs) error { return 
 func (f *fakeWriter) TakeOver(_ context.Context, a adewire.TakeOverArgs) (LaunchResult, error) {
 	return LaunchResult{SessionID: a.SessionID}, f.record("TakeOver", a)
 }
+func (f *fakeWriter) StartTask(_ context.Context, taskID string) (LaunchResult, error) {
+	return LaunchResult{SessionID: "s-" + taskID}, f.record("StartTask", taskID)
+}
 
 type fakeTerminals struct {
 	mu       sync.Mutex

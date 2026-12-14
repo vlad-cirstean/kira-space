@@ -1008,6 +1008,18 @@ func (s *AdeTaskService) StartAdHoc(ctx context.Context, args adewire.StartAdHoc
 	return l, adeTaskError(err)
 }
 
+func (s *AdeTaskService) StartTask(ctx context.Context, args adewire.StartTaskArgs) (adewire.Launch, error) {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeItemID(args.TaskID, "taskId"); err != nil {
+		return adewire.Launch{}, err
+	}
+	if args.Provider != "" && !appsettings.ValidProviderID(args.Provider) {
+		return adewire.Launch{}, adeTaskInvalid("provider is not a valid agent id")
+	}
+	l, err := s.Engine.StartTask(ctx, args)
+	return l, adeTaskError(err)
+}
+
 func (s *AdeTaskService) Send(ctx context.Context, args adewire.SendArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.SessionID, "sessionId"); err != nil {

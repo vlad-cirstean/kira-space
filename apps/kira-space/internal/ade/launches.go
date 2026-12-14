@@ -484,6 +484,11 @@ func (b *TaskBoard) startBranch(ctx context.Context, branchID, kind string, prov
 	if sb, _ = tc.branch(branchID); sb.ID == "" {
 		return adewire.Launch{}, invalid("branch %s is not on a live task", branchID)
 	}
+	return b.startBranchLocked(ctx, tr, tc, sb, kind, provider, message)
+}
+
+// startBranchLocked is startBranch after the task lock: the caller holds it and loaded tc.
+func (b *TaskBoard) startBranchLocked(ctx context.Context, tr *Tracker, tc *taskCtx, sb model.AdeTaskBranch, kind string, provider func(tc *taskCtx) string, message func(tc *taskCtx, sb model.AdeTaskBranch, path string) string) (adewire.Launch, error) {
 	if sb.Name == "" {
 		return adewire.Launch{}, invalid("the branch is not created yet")
 	}
