@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, adeFixture, openPlan } from './support/adeV2';
+import { adeBoard, adeFixture, HEAD_AIM, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -21,7 +21,7 @@ const card = (page: Page, id: string) =>
   page.locator(`[data-testid="ade-card"][data-task-id="${id}"] [data-testid="ade-card-head"]`);
 
 async function openTask(page: Page, id: string): Promise<void> {
-  await card(page, id).click();
+  await card(page, id).click({ position: HEAD_AIM });
   await expect(page.locator(`[data-testid="ade-card"][data-task-id="${id}"]`)).toHaveAttribute(
     'aria-current',
     'true',

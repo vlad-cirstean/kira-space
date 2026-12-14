@@ -1,5 +1,5 @@
 import type { MessageKey } from '@theme/i18n';
-import type { Branch, Session } from '../wire';
+import type { Branch, Session, Task } from '../wire';
 
 export interface Gate {
   disabled: boolean;
@@ -55,4 +55,11 @@ export function launchTargets(
         agent,
       };
     });
+}
+
+/** A work task's orchestrator can be started when it never ran or is down. A review task is another
+ * owner's PR, worked by review sessions. */
+export function orchestratorStartable(task: Pick<Task, 'kind' | 'orchestrator'>): boolean {
+  const { state } = task.orchestrator;
+  return task.kind !== 'review' && (state === 'none' || state === 'down');
 }

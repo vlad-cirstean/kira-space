@@ -15,7 +15,7 @@ import { taskPatch } from '../board/panelFacts';
 import type { CardModel } from '../plan/usePlanModel';
 import { useTaskMenu } from '../plan/useTaskMenu';
 import { useUpdateTask } from '../queries';
-import { useTaskLaunch } from '../sessions/useTaskLaunch';
+import { useAgentStart } from '../sessions/useAgentStart';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import AdePanelForwardBar from './AdePanelForwardBar.vue';
 
@@ -24,7 +24,7 @@ const props = defineProps<{ card: CardModel }>();
 const failures = useAdeTaskFailuresStore();
 const update = useUpdateTask();
 const taskMenu = useTaskMenu(() => props.card);
-const launch = useTaskLaunch(() => props.card.task.id);
+const agentStart = useAgentStart();
 
 const titleEdit = useInlineEdit({
   source: () => props.card.task.title,
@@ -58,8 +58,8 @@ const label = computed(() =>
       <AdeOrchestratorBadge v-if="card.orchestrator" />
       <AdeOrchestratorState
         :task="card.task"
-        :can-start="launch.usable.value"
-        @start="launch.startFirst()"
+        can-start
+        @start="agentStart.startTask(card.task.id)"
       />
       <AdeWaitChips :items="card.waits" />
       <HostBadge :host-id="card.task.hostId" />

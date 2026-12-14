@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeFixture, archivedTaskFx, emitAgentEvent, openPlan } from './support/adeV2';
+import { adeFixture, archivedTaskFx, emitAgentEvent, HEAD_AIM, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -10,7 +10,7 @@ const t = (id: string) => `[data-testid="${id}"]`;
 async function openArchive(page: Page): Promise<void> {
   await page
     .locator('[data-testid="ade-card"][data-task-id="T_cart"] [data-testid="ade-card-head"]')
-    .click();
+    .click({ position: HEAD_AIM });
   await page.locator(t('ade-panel-more')).click();
   await page.locator(t('menu-item-ade-task-archive')).click();
 }

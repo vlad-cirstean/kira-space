@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { type AdeBoardFx, adeBoard, adeFixture, openPlan } from './support/adeV2';
+import { type AdeBoardFx, adeBoard, adeFixture, HEAD_AIM, openPlan } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 
 // The Plan card's icon row: tag and step action in the head line, tag and up to two actions per
@@ -124,7 +124,7 @@ test('state glyphs and danger actions stay visible; the action cluster shows on 
 
   await page.mouse.move(0, 0);
   await expect(headCluster).toBeHidden();
-  await head.click();
+  await head.click({ position: HEAD_AIM });
   await page.mouse.move(0, 0);
   await expect(headCluster).toBeHidden();
   for (const el of idleVisible) await expect(el).toBeVisible();

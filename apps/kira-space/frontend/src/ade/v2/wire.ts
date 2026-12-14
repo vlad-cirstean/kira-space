@@ -1241,6 +1241,11 @@ export interface StartAdHocArgs {
   /** Provider id; '' = the Agent setting. */
   provider: string;
 }
+export interface StartTaskArgs {
+  taskId: string;
+  /** Provider id; '' = the Agent setting. */
+  provider: string;
+}
 export interface StartBranchArgs {
   branchId: string;
   message: string;

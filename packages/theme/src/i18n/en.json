@@ -6981,6 +6981,11 @@
       "notes": {
         "empty": "No notes"
       },
+      "start": {
+        "agentInputOff": {
+          "hint": "Starting agents is off for this phone."
+        }
+      },
       "status": {
         "aria": "Change status"
       }
@@ -8521,6 +8526,9 @@
             "aria": "Open orchestrator {title}"
           },
           "tooltip": "Orchestrator that created this task"
+        },
+        "start": {
+          "tooltip": "Start the orchestrator"
         },
         "waiting": {
           "label": "Waiting for the orchestrator",

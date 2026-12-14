@@ -1,5 +1,12 @@
 import { expect, test } from './fixtures';
-import { adeFixture, emitOpenSession, openPlan, openSessions, openTask } from './support/adeV2';
+import {
+  adeFixture,
+  emitOpenSession,
+  HEAD_AIM,
+  openPlan,
+  openSessions,
+  openTask,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -218,8 +225,8 @@ test('opening the Sessions tab gives the keyboard to the agent terminal; reselec
 
   const head = (id: string) =>
     page.locator(`${t('ade-card')}[data-task-id="${id}"] ${t('ade-card-head')}`);
-  await head('T_cart').click();
-  await head('T_bill').click();
+  await head('T_cart').click({ position: HEAD_AIM });
+  await head('T_bill').click({ position: HEAD_AIM });
   await expect(page.locator(t('repo-terminal-host'))).toBeVisible();
   await expect(input).not.toBeFocused();
 });
