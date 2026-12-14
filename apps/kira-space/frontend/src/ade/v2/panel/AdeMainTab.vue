@@ -57,7 +57,7 @@ useKeptScroll(() => `ade:task:${props.card.task.id}:main`, bodyEl);
       <Field orientation="responsive">
         <FieldLabel>{{ t('common.field.status.label') }}</FieldLabel>
         <div class="flex min-w-0 items-center gap-1.5">
-          <AdeStatusEdit :card="card" />
+          <AdeStatusEdit :card="card" plain />
         </div>
       </Field>
       <Field orientation="responsive">

@@ -31,45 +31,58 @@ function timeline(key: string, edit: (tl: TimelineFx) => void = () => {}): Contr
 const entries = (page: Page, kind: string) =>
   page.locator(`${t('ade-details-timeline-entry')}[data-event="${kind}"]`);
 
-test('contract: a request waits for an orchestrator that is not listening', async ({
-  relaunch,
-}) => {
-  const orchestrator = contract<Orchestrator>('ade-kira-requests', 'Board#waiting');
+async function openOrchestrator(
+  relaunch: Parameters<typeof openPlan>[0],
+  orchestrator: Orchestrator,
+  extra: Record<string, unknown> = {},
+): Promise<Page> {
   const board = adeBoard((b) => {
-    const task = b.tasks.find((x) => x.id === TASK) as unknown as { orchestrator: Orchestrator };
+    const task = b.tasks.find((x) => x.id === TASK) as unknown as Record<string, unknown>;
     task.orchestrator = orchestrator;
+    Object.assign(task, extra);
   });
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
-  ]);
-  await openTask(page, TASK);
-  await expect(page.locator(t('ade-orchestrator-state')).first()).toHaveText(
-    'Waiting for the orchestrator',
+  const { window } = await openPlan(relaunch, [{ channel: IPC.adeTaskBoard, response: board }]);
+  return window;
+}
+
+const cardOf = (page: Page) => page.locator(`${t('ade-card')}[data-task-id="${TASK}"]`);
+
+test('contract: a request waits for an orchestrator that is off', async ({ relaunch }) => {
+  const page = await openOrchestrator(
+    relaunch,
+    contract<Orchestrator>('ade-kira-requests', 'Board#waiting'),
   );
+  const chip = cardOf(page).locator(t('ade-task-status'));
+  await expect(chip).toHaveAttribute('data-kind', 'request queued');
+  await expect(chip).toHaveAttribute('data-tone', 'warn');
+  await expect(chip).toHaveText('Request queued');
+  await expect(cardOf(page).locator(t('ade-orchestrator-start'))).toBeVisible();
+  await openTask(page, TASK);
+  const head = page.locator(`${t('ade-panel')} ${t('ade-task-status')}`).first();
+  await expect(head).toHaveAttribute('data-kind', 'request queued');
+  await expect(page.locator(`${t('ade-panel')} ${t('ade-orchestrator-start')}`)).toBeVisible();
 });
 
-test('contract: a given-up orchestrator shows the down and review requested chips', async ({
+test('contract: a request for a running orchestrator is no wait', async ({ relaunch }) => {
+  const queued = contract<Orchestrator>('ade-kira-requests', 'Board#waiting');
+  const page = await openOrchestrator(relaunch, { ...queued, state: 'busy' });
+  await expect(cardOf(page).locator(t('ade-task-status'))).toHaveAttribute('data-kind', 'status');
+  await expect(cardOf(page).locator(t('ade-orchestrator-start'))).toHaveCount(0);
+});
+
+test('contract: a given-up orchestrator shows one review requested chip and Start', async ({
   relaunch,
 }) => {
   const gaveUp = contract<{ needsYou: boolean; orchestrator: Orchestrator }>(
     'ade-kira-requests',
     'Board#gaveUp',
   );
-  const board = adeBoard((b) => {
-    const task = b.tasks.find((x) => x.id === TASK) as unknown as Record<string, unknown>;
-    task.orchestrator = gaveUp.orchestrator;
-    task.needsYou = gaveUp.needsYou;
-  });
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
-  ]);
-  const card = page.locator(`${t('ade-card')}[data-task-id="${TASK}"]`);
-  await expect(card.locator(`${t('ade-wait')}[data-kind="orchestrator down"]`)).toHaveText(
-    'Orchestrator down',
-  );
-  await expect(card.locator(`${t('ade-wait')}[data-kind="review requested"]`)).toHaveText(
-    'Review requested',
-  );
+  const page = await openOrchestrator(relaunch, gaveUp.orchestrator, { needsYou: gaveUp.needsYou });
+  const chip = cardOf(page).locator(t('ade-task-status'));
+  await expect(chip).toHaveCount(1);
+  await expect(chip).toHaveAttribute('data-kind', 'review requested');
+  await expect(page.locator('[data-kind="orchestrator down"]')).toHaveCount(0);
+  await expect(cardOf(page).locator(t('ade-orchestrator-start'))).toBeVisible();
 });
 
 test('contract: a request is a message to the orchestrator, queued until it takes it', async ({

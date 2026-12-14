@@ -5,13 +5,15 @@ import { Input } from '@theme/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@theme/components/ui/popover';
 import { t } from '@theme/i18n';
 import { ref, watch } from 'vue';
+import AdeTaskStatus from '../AdeTaskStatus.vue';
 import { taskPatch } from '../board/panelFacts';
 import { AdeStatusMax, AdeWaitingOnMax } from '../board/status';
 import { useUpdateTask } from '../queries';
 import type { CardModel } from './usePlanModel';
 
-// Free-text status and what the task waits on; a save appends a user `status.set` event.
-const props = defineProps<{ card: CardModel }>();
+// Free-text status and what the task waits on; a save appends a user `status.set` event. `plain`
+// shows the status text alone, with no wait.
+const props = defineProps<{ card: CardModel; plain?: boolean }>();
 
 const update = useUpdateTask();
 const open = ref(false);
@@ -55,15 +57,7 @@ async function save(): Promise<void> {
         data-testid="ade-row-status"
         @click.stop
       >
-        <span class="truncate" data-testid="ade-task-status">{{ card.status.text }}</span>
-        <span
-          v-if="card.status.waitingOn"
-          class="truncate text-muted-foreground"
-          data-testid="ade-task-waiting-on"
-          >{{
-            card.status.waitingOn
-          }}</span
-        >
+        <AdeTaskStatus :status="card.status" :waits="plain ? [] : card.waits" />
       </Button>
     </PopoverTrigger>
     <PopoverContent align="start" class="w-auto" @click.stop>

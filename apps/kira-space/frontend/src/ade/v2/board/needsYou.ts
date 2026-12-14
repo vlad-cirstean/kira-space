@@ -115,12 +115,6 @@ export function isAsk(n: NeedsItem): n is AskItem {
   return n.kind === 'question';
 }
 
-/** One chip per kind, in rank order: what a card or row shows for a task. */
-export function waitKinds(items: readonly NeedsItem[]): WaitKind[] {
-  const seen = new Set(items.map((n) => n.kind));
-  return WAIT_RANK.filter((k) => seen.has(k));
-}
-
 export interface NeedsYouInput {
   board: Pick<Board, 'tasks' | 'branches'>;
   sessions: readonly Session[];

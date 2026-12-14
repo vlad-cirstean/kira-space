@@ -186,7 +186,7 @@ test('a board task flagged needsYou shows the review requested chip on its card'
   ]);
   await expect(
     page.locator(
-      `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-wait')}[data-kind="review requested"]`,
+      `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-task-status')}[data-kind="review requested"]`,
     ),
   ).toBeVisible();
 });

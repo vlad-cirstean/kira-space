@@ -12,8 +12,7 @@ import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
 import type { PhoneTask } from '../state/usePhoneBoard';
 import PermissionHint from './PermissionHint.vue';
 
-// Start for a task whose orchestrator never ran or is down; the terminal opens on the computer and
-// here.
+// Start for a task whose orchestrator is off; the terminal opens on the computer and here.
 const props = defineProps<{ task: PhoneTask }>();
 
 const router = useRouter();

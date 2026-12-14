@@ -31,28 +31,59 @@ test('contract: the status editor sends the backend patch', async ({ relaunch })
   expect(sent.patch).toEqual(args.patch);
 });
 
+type StatusFx = { status: string; waitingOn: string };
+
+const statusFx = (): StatusFx =>
+  contract<StatusFx>('ade-task-status', 'AdeTaskService.Board#orchestrator');
+
+const statusBoard = (
+  task: StatusFx,
+  edit: (b: ReturnType<typeof adeBoard>) => void = () => {},
+) => ({
+  channel: IPC.adeTaskBoard,
+  response: adeBoard((b) => {
+    for (const x of b.tasks) {
+      x.status = task.status;
+      x.waitingOn = task.waitingOn;
+    }
+    edit(b);
+  }),
+});
+
 test('contract: the panel shows the status text and what it waits on', async ({ relaunch }) => {
-  const task = contract<{ id: string; status: string; waitingOn: string }>(
-    'ade-task-status',
-    'AdeTaskService.Board#orchestrator',
-  );
-  const { window: page } = await openPlan(relaunch, [
-    {
-      channel: IPC.adeTaskBoard,
-      response: adeBoard((b) => {
-        for (const x of b.tasks) {
-          x.status = task.status;
-          x.waitingOn = task.waitingOn;
-        }
-      }),
-    },
-  ]);
+  const task = statusFx();
+  const { window: page } = await openPlan(relaunch, [statusBoard(task)]);
   await openTask(page, 'T_alerts');
   await expect(page.locator(`${t('ade-main-tab')} ${t('ade-row-status')}`)).toContainText(
     task.status,
   );
   await expect(page.locator(`${t('ade-main-tab')} ${t('ade-task-waiting-on')}`)).toContainText(
     task.waitingOn,
+  );
+});
+
+test('contract: a wait replaces the status text on the card chip, the tooltip keeps both', async ({
+  relaunch,
+}) => {
+  const task = statusFx();
+  const { window: page } = await openPlan(relaunch, [
+    statusBoard(task, (b) => {
+      Object.assign(b.tasks.find((x) => x.id === 'T_alerts') ?? {}, { needsYou: true });
+    }),
+  ]);
+  const trigger = page.locator(`${card('T_alerts')} ${t('ade-row-status')}`);
+  await expect(trigger.locator(t('ade-task-status'))).toHaveText('Review requested');
+  await trigger.locator(t('ade-task-status')).hover();
+  const tip = page.locator(t('tooltip-details'));
+  await expect(tip).toContainText(task.status);
+  await expect(tip).toContainText(task.waitingOn);
+  await expect(tip).toContainText('The orchestrator asked for your review');
+  await trigger.click();
+  await expect(page.locator(t('ade-status-input'))).toHaveValue(task.status);
+  await page.keyboard.press('Escape');
+  await openTask(page, 'T_alerts');
+  await expect(page.locator(`${t('ade-main-tab')} ${t('ade-row-status')}`)).toContainText(
+    task.status,
   );
 });
 

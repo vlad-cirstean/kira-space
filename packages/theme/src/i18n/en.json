@@ -3767,9 +3767,6 @@
     "moreActions": {
       "tooltip": "More actions"
     },
-    "moreCount": {
-      "label": "+{count}"
-    },
     "moreWaiting": {
       "status": "{count} more waiting"
     },
@@ -8531,10 +8528,6 @@
         },
         "start": {
           "tooltip": "Start the orchestrator"
-        },
-        "waiting": {
-          "label": "Waiting for the orchestrator",
-          "tooltip": "The request reaches the orchestrator at its next turn end"
         }
       },
       "panel": {

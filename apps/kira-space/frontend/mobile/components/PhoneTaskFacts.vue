@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import AdeOrchestratorState from '@ade/AdeOrchestratorState.vue';
 import KeyValueList from '@theme/components/KeyValueList.vue';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
@@ -52,10 +51,6 @@ const schedule = computed(() => {
             }}</RouterLink
           >
         </dd>
-      </template>
-      <template v-if="task.task.orchestrator.waiting">
-        <dt class="text-muted-foreground">{{ t('space.ade.orchestrator.badge.label') }}</dt>
-        <dd class="m-0"><AdeOrchestratorState :task="task.task" /></dd>
       </template>
       <template v-if="task.repos.length">
         <dt class="text-muted-foreground">{{ t('common.module.repositories.label') }}</dt>

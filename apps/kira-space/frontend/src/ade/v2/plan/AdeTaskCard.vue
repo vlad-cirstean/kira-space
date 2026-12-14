@@ -17,9 +17,8 @@ import type { MenuItem } from '@workbench/state/contextMenu';
 import { computed, useTemplateRef } from 'vue';
 import HostBadge from '../../../hosts/HostBadge.vue';
 import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
-import AdeOrchestratorState from '../AdeOrchestratorState.vue';
+import AdeOrchestratorStart from '../AdeOrchestratorStart.vue';
 import AdeParentChip from '../AdeParentChip.vue';
-import AdeWaitChips from '../AdeWaitChips.vue';
 import AdeAutomationChip from '../automation/AdeAutomationChip.vue';
 import { changeBaseChoices } from '../board/changeBase';
 import { taskReviewTip } from '../board/reviewCode';
@@ -231,12 +230,7 @@ const boxClass = computed(() => {
                 :tone="tagGlyph.tone"
               />
               <AdeOrchestratorBadge v-if="card.orchestrator" icon-only />
-              <AdeOrchestratorState
-                :task="card.task"
-                can-start
-                @start="agentStart.startTask(card.task.id)"
-              />
-              <AdeWaitChips :items="card.waits" :max="2" />
+              <AdeOrchestratorStart :task="card.task" @start="agentStart.startTask(card.task.id)" />
               <HostBadge v-if="card.task.hostId" :host-id="card.task.hostId" class="max-w-24" />
               <AdeOpStatus :task-id="card.task.id" />
               <AdeAttention

@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import DetailHeader from '@theme/components/DetailHeader.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
-import { Badge } from '@theme/components/ui/badge';
 import { Input } from '@theme/components/ui/input';
 import { t } from '@theme/i18n';
 import { useInlineEdit } from '@workbench/behaviour/inlineEdit';
-import { computed } from 'vue';
 import HostBadge from '../../../hosts/HostBadge.vue';
 import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
-import AdeOrchestratorState from '../AdeOrchestratorState.vue';
-import AdeWaitChips from '../AdeWaitChips.vue';
+import AdeOrchestratorStart from '../AdeOrchestratorStart.vue';
+import AdeTaskStatus from '../AdeTaskStatus.vue';
 import AdeAutomationsBlock from '../automation/AdeAutomationsBlock.vue';
 import { taskPatch } from '../board/panelFacts';
 import type { CardModel } from '../plan/usePlanModel';
@@ -36,32 +34,14 @@ const titleEdit = useInlineEdit({
     return Boolean(props.card.task.jira);
   },
 });
-
-const label = computed(() =>
-  props.card.parked ? t('space.ade.board.notMerging.label') : props.card.status.text,
-);
 </script>
 
 <template>
   <DetailHeader flush class="px-3 pt-2 pb-1" @contextmenu="taskMenu.open">
     <template #leading>
-      <Badge v-if="card.parked" variant="default">{{ label }}</Badge>
-      <Badge v-else data-testid="ade-panel-status">{{ label }}</Badge>
-      <span
-        v-if="card.status.waitingOn"
-        class="text-kira-sm text-muted-foreground"
-        data-testid="ade-panel-waiting-on"
-        >{{
-          card.status.waitingOn
-        }}</span
-      >
+      <AdeTaskStatus :status="card.status" :waits="card.waits" :parked="card.parked" />
       <AdeOrchestratorBadge v-if="card.orchestrator" />
-      <AdeOrchestratorState
-        :task="card.task"
-        can-start
-        @start="agentStart.startTask(card.task.id)"
-      />
-      <AdeWaitChips :items="card.waits" />
+      <AdeOrchestratorStart :task="card.task" @start="agentStart.startTask(card.task.id)" />
       <HostBadge :host-id="card.task.hostId" />
     </template>
     <template #control>
