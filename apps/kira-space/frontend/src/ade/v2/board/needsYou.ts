@@ -2,6 +2,7 @@ import { type MessageKey, t } from '@theme/i18n';
 import { formatDuration } from '@workbench/behaviour/format';
 import { prGlyph } from '../pr/prGlyph';
 import type { Board, Branch, ChangeRequest, Session, Task } from '../wire';
+import { orchestratorStartable } from './taskLaunch';
 
 // What a task waits on, derived from facts Kira already holds; no wait is stored.
 
@@ -147,7 +148,7 @@ interface Ctx {
 
 function taskItems(c: Ctx, task: Task): NeedsItem[] {
   const out: NeedsItem[] = [];
-  if (task.orchestrator.state === 'off' && task.orchestrator.waiting > 0) {
+  if (orchestratorStartable(task) && task.orchestrator.waiting > 0) {
     out.push(
       item('request queued', {
         id: `requests:${task.id}`,
