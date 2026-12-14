@@ -308,6 +308,7 @@ export const IPC = {
   adeTaskCloseSession: 'kira:adetask:closeSession',
   adeTaskStartBranch: 'kira:adetask:startBranch',
   adeTaskStartAdHoc: 'kira:adetask:startAdHoc',
+  adeTaskStartTask: 'kira:adetask:startTask',
   adeTaskSend: 'kira:adetask:send',
   adeTaskFocusSession: 'kira:adetask:focusSession',
   adeTaskForwardReviewComments: 'kira:adetask:forwardReviewComments',

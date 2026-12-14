@@ -5,7 +5,7 @@ import {
   openDock,
 } from '../../../../packages/workbench/src/testing/ui/panelResize';
 import { expect, test } from './fixtures';
-import { openPlan } from './support/adeV2';
+import { HEAD_AIM, openPlan } from './support/adeV2';
 
 const PROJECT_HANDLE = '.workbench-shell [data-slot="resizable-handle"]';
 const DOCK_HANDLE = '.workbench-shell [role="separator"][aria-label="Resize operations panel"]';
@@ -107,7 +107,7 @@ test.describe('ade panel handle', () => {
       const { window: page } = await openPlan(relaunch);
       await page
         .locator('[data-testid="ade-card"][data-task-id="T_bill"] [data-testid="ade-card-head"]')
-        .click();
+        .click({ position: HEAD_AIM });
       const handle = page.locator('[data-testid="ade-panel-resize-handle"]');
       await expect(handle).toBeVisible();
       await release(page, await center(handle), 'x');

@@ -3,6 +3,9 @@
     "done": true,
     "taskId": "<id:1>"
   },
+  "args:POST /api/ade/tasks/start": {
+    "taskId": "<id:1>"
+  },
   "args:POST /api/ade/tasks/status": {
     "status": "reviewing",
     "taskId": "<id:1>",
@@ -143,7 +146,7 @@
         "kind": "task",
         "notes": "check the cache layer",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",
@@ -210,6 +213,9 @@
   "http:POST /api/ade/tasks/done": {
     "done": true,
     "taskId": "<id:1>"
+  },
+  "http:POST /api/ade/tasks/start": {
+    "sessionId": "<masked>"
   },
   "http:POST /api/ade/tasks/status": {
     "status": "reviewing",

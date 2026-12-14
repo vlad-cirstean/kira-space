@@ -304,12 +304,17 @@ func (b *TaskBoard) addWorktree(ctx context.Context, entry *gitsession.RepoEntry
 // worktreeOf is where the row's branch is checked out for it; "" when nowhere or another task's
 // worktree holds it.
 func (b *TaskBoard) worktreeOf(ctx context.Context, sb model.AdeTaskBranch) (string, error) {
+	return b.worktreeIn(ctx, b.newAttachCache(), sb)
+}
+
+// worktreeIn is worktreeOf over a shared cache: one inventory per repo for a loop of rows.
+func (b *TaskBoard) worktreeIn(ctx context.Context, cache *attachCache, sb model.AdeTaskBranch) (string, error) {
 	if host, err := b.hostOfTask(sb.TaskID); err != nil {
 		return "", err
 	} else if host != "" {
 		return b.hostWorktreeOf(sb), nil
 	}
-	at, err := b.rowWorktree(ctx, sb)
+	at, err := cache.worktree(ctx, sb)
 	return at.attached, err
 }
 

@@ -161,3 +161,64 @@ func TestPhoneTaskDone(t *testing.T) {
 		t.Fatalf("reopen = %d %s, task done = %v", r.Status, r.Body, f.taskNow(t).Done)
 	}
 }
+
+// A phone starts a task's orchestrator with the agent-input flags; the desktop window opens the
+// terminal. Contract mobile-task: tests/mobile/task-start.spec.ts posts the same args.
+func TestPhoneStartTask(t *testing.T) {
+	f := newFixture(t)
+	app := f.app
+	loose, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Loose end"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, deviceID := pairedPhone(t, f)
+	args := map[string]string{"taskId": loose.ID}
+
+	if err := app.W.Mobile.SetDevicePermissions(bridge.MobileDevicePermissionsArgs{ID: deviceID, Write: true}); err != nil {
+		t.Fatal(err)
+	}
+	if r := p.post("/api/ade/tasks/start", args); r.Status != http.StatusForbidden || r.code(t) != "E_AGENT_INPUT_OFF/global" {
+		t.Fatalf("start with agent input off = %d %s", r.Status, r.Body)
+	}
+
+	if _, err := app.W.Mobile.SetAgentInputEnabled(bridge.MobileSetAgentInputArgs{Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := app.W.Mobile.SetDevicePermissions(bridge.MobileDevicePermissionsArgs{ID: deviceID, Write: true, AgentInput: true}); err != nil {
+		t.Fatal(err)
+	}
+	// With every window closed the start is refused before anything is prepared, so a retry once a
+	// window is open is not blocked by a leftover launch.
+	app.W.Windows.RemoveAndCount(desktopWindow)
+	if r := p.post("/api/ade/tasks/start", args); r.Status == http.StatusOK {
+		t.Fatalf("start with no window = %d %s", r.Status, r.Body)
+	}
+	app.W.Windows.Add(desktopWindow, 0, nil, func() {})
+	mark := app.Events.Mark()
+	launched := make(chan bridge.WindowOpenLaunchEvent, 1)
+	go func() {
+		ev := app.Events.WaitAfter(t, mark, bridge.ChannelMobileOpenLaunch, nil, waitFor)
+		var open bridge.WindowOpenLaunchEvent
+		ev.Decode(t, &open)
+		f.openLaunch(t, open.Launch)
+		if err := app.W.Mobile.LaunchOpened(bridge.MobileLaunchOpenedArgs{TerminalID: open.Launch.TerminalID}); err != nil {
+			t.Errorf("LaunchOpened: %v", err)
+		}
+		launched <- open
+	}()
+	r := p.post("/api/ade/tasks/start", args)
+	if r.Status != http.StatusOK {
+		t.Fatalf("start = %d %s", r.Status, r.Body)
+	}
+	open := <-launched
+	var res struct {
+		SessionID string `json:"sessionId"`
+	}
+	r.json(t, &res)
+	if res.SessionID == "" || res.SessionID != open.Launch.SessionID || open.TaskID != loose.ID || open.BranchID != "" {
+		t.Fatalf("start result %+v for event %+v", res, open)
+	}
+	app.Contract(t, taskScenario, "args:POST /api/ade/tasks/start", args)
+	app.Contract(t, taskScenario, "http:POST /api/ade/tasks/start", r.raw(t), taskMasks)
+	f.release(t)
+}

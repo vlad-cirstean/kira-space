@@ -21,6 +21,7 @@ import PhoneBranchRow from '../components/PhoneBranchRow.vue';
 import PhoneKiraAsks from '../components/PhoneKiraAsks.vue';
 import PhoneNeedsButtons from '../components/PhoneNeedsButtons.vue';
 import PhoneNeedsPrompts from '../components/PhoneNeedsPrompts.vue';
+import PhoneOrchestratorStart from '../components/PhoneOrchestratorStart.vue';
 import PhoneRunRow from '../components/PhoneRunRow.vue';
 import PhoneTaskActions from '../components/PhoneTaskActions.vue';
 import PhoneTaskChips from '../components/PhoneTaskChips.vue';
@@ -137,6 +138,7 @@ function back(): void {
 
         <AdeTaskSteps :task-id="taskId" class="px-3 py-2" />
         <PhoneTaskFacts :task="card" :parent="parent" />
+        <PhoneOrchestratorStart :task="card" />
         <PhoneTaskActions :task="card" />
 
         <template v-if="needs.length">

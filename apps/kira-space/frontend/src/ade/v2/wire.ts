@@ -290,8 +290,8 @@ export interface Task {
   /** Derived: whether an orchestrator can take a Kira request now. */
   orchestrator: OrchestratorInfo;
 }
-/** live idles, busy takes a request at its turn end, down ran once and is gone, none never ran. */
-type OrchestratorState = 'live' | 'busy' | 'down' | 'none';
+/** live idles, busy takes a request at its turn end, off has no running session. */
+type OrchestratorState = 'live' | 'busy' | 'off';
 interface OrchestratorInfo {
   state: OrchestratorState;
   /** Kira requests the orchestrator has not received. */
@@ -1238,6 +1238,11 @@ export interface CloseSessionArgs {
 }
 export interface StartAdHocArgs {
   branchId: string;
+  /** Provider id; '' = the Agent setting. */
+  provider: string;
+}
+export interface StartTaskArgs {
+  taskId: string;
   /** Provider id; '' = the Agent setting. */
   provider: string;
 }

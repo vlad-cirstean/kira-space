@@ -89,7 +89,11 @@ test('without agent input a waiting agent shows the hint, not Reply', async ({
     server,
     page.locator(t('task-needs')).filter({ hasText: 'waiting for your answer' }),
   );
-  await expect(page.locator(`${t('task-screen')} ${t('permission-hint')}`)).toBeVisible();
+  await expect(
+    page
+      .locator(`${t('task-screen')} ${t('permission-hint')}`)
+      .filter({ hasText: 'Replying to agents' }),
+  ).toBeVisible();
   await expect(page.locator(t('needs-reply'))).toHaveCount(0);
 });
 

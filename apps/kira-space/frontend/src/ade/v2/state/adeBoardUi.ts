@@ -46,7 +46,7 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
     view.value = 'plan';
     if (e.branchId) selectBranch(e.taskId, e.branchId);
     else select(e.taskId);
-    tabs.requestAgentFocus(e.branchId ?? e.taskId);
+    tabs.requestAgentFocus(e.branchId || e.taskId);
     if (e.branchId) tabs.setBranchTab(e.branchId, 'sessions');
     else tabs.setTaskTab(e.taskId, 'sessions');
     tabs.selectSession(e.taskId, e.sessionId);

@@ -14,3 +14,24 @@ export async function openTaskByRoute(page: Page, serverUrl: string, title: stri
   await page.goto(`${serverUrl}task/${encodeURIComponent(idOf(title))}`);
   await expect(page.locator('[data-testid="task-title"]')).toHaveText(title);
 }
+
+type OrchestratorBoard = {
+  tasks: { id: string; orchestrator: { state: string; waiting: number } }[];
+};
+
+/** The task-detail board with one task's orchestrator state and waiting count set. */
+export function boardWith(title: string, state: string, waiting = 0): OrchestratorBoard {
+  const b = structuredClone(
+    contract<OrchestratorBoard>('mobile-task', 'http:GET /api/ade/board#task-detail'),
+  );
+  for (const task of b.tasks) {
+    if (task.id === idOf(title)) task.orchestrator = { ...task.orchestrator, state, waiting };
+  }
+  return b;
+}
+
+/** POSTs the phone sent to `path`, with their body and idempotency key. */
+export const posts = (
+  server: { state: { requests: { method: string; path: string; body: string; key: string }[] } },
+  path: string,
+) => server.state.requests.filter((r) => r.method === 'POST' && r.path === path);

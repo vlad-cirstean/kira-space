@@ -1,6 +1,6 @@
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
-import { idOf, openTaskByRoute } from './support/taskRoute';
+import { boardWith, idOf, openTaskByRoute } from './support/taskRoute';
 
 // The phone shows where a Kira request stands and what waits for the user; it never rebases or
 // opens a diff. Backend half: flows/adeflow TestKiraRequest*.
@@ -8,16 +8,8 @@ import { idOf, openTaskByRoute } from './support/taskRoute';
 const t = (id: string) => `[data-testid="${id}"]`;
 const FIX = 'Fix login';
 
-type Board = { tasks: { id: string; orchestrator: { state: string; waiting: number } }[] };
+const board = (state: string, waiting: number) => boardWith(FIX, state, waiting);
 type Timeline = { events: Record<string, unknown>[] };
-
-const board = (state: string, waiting: number): Board => {
-  const b = structuredClone(contract<Board>('mobile-task', 'http:GET /api/ade/board#task-detail'));
-  for (const task of b.tasks) {
-    if (task.id === idOf(FIX)) task.orchestrator = { ...task.orchestrator, state, waiting };
-  }
-  return b;
-};
 
 const message = (id: string, text: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -36,34 +28,28 @@ test.beforeEach(async ({ server, app: _app }) => {
   server.state.permissions = { write: true, agentInput: false };
 });
 
-test('a queued Kira request shows the waiting chip on the task', async ({ page, server, app }) => {
-  server.state.replies.board = board('none', 1);
+test('a queued Kira request is the task status chip', async ({ page, server, app }) => {
+  server.state.replies.board = board('off', 1);
   await app();
   await openTaskByRoute(page, server.url, FIX);
-  await expect(page.locator(`${t('task-facts')} ${t('ade-orchestrator-state')}`)).toHaveText(
-    'Waiting for the orchestrator',
-  );
+  const chip = page.locator(t('ade-task-status'));
+  await expect(chip).toHaveAttribute('data-kind', 'request queued');
+  await expect(chip).toHaveText('Request queued');
 });
 
-test('a stopped orchestrator shows the down chip and offers no Start', async ({
+test('an off orchestrator shows the Start hint when agent input is off', async ({
   page,
   server,
   app,
 }) => {
-  server.state.replies.board = board('down', 0);
+  server.state.replies.board = board('off', 0);
   await app();
   await openTaskByRoute(page, server.url, FIX);
-  await expect(page.locator(`${t('ade-wait')}[data-kind="orchestrator down"]`)).toHaveText(
-    'Orchestrator down',
-  );
-  await expect(page.locator(t('ade-orchestrator-start'))).toHaveCount(0);
+  await expect(page.locator(t('task-orchestrator-start'))).toHaveCount(0);
+  await expect(page.locator(t('permission-hint'))).toContainText('Starting agents is off');
 });
 
-test('a given-up orchestrator shows the down and review requested chips', async ({
-  page,
-  server,
-  app,
-}) => {
+test('a given-up orchestrator shows one review requested chip', async ({ page, server, app }) => {
   const gaveUp = contract<{ needsYou: boolean; orchestrator: { state: string } }>(
     'ade-kira-requests',
     'Board#gaveUp',
@@ -73,8 +59,8 @@ test('a given-up orchestrator shows the down and review requested chips', async 
   server.state.replies.board = b;
   await app();
   await openTaskByRoute(page, server.url, FIX);
-  await expect(page.locator(`${t('ade-wait')}[data-kind="orchestrator down"]`)).toHaveCount(1);
-  await expect(page.locator(`${t('ade-wait')}[data-kind="review requested"]`)).toHaveCount(1);
+  await expect(page.locator(t('ade-task-status'))).toHaveCount(1);
+  await expect(page.locator(t('ade-task-status'))).toHaveAttribute('data-kind', 'review requested');
 });
 
 test('Kira give-up and review asks list under Asked of you, review opens on the computer', async ({
@@ -82,7 +68,7 @@ test('Kira give-up and review asks list under Asked of you, review opens on the 
   server,
   app,
 }) => {
-  server.state.replies.board = board('down', 0);
+  server.state.replies.board = board('off', 0);
   const base = structuredClone(contract<Timeline>('ade-timeline', 'TaskTimeline'));
   base.events = [
     {

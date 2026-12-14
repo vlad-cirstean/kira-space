@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import AdeOrchestratorState from '@ade/AdeOrchestratorState.vue';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { BAND, bandStyle } from '@theme/colour';
 import { Badge } from '@theme/components/ui/badge';
@@ -36,10 +35,9 @@ defineProps<{ task: PhoneTask; nowMs: number }>();
       <span class="flex min-w-0 flex-1 flex-col gap-1">
         <span class="text-kira-md" data-testid="plan-task-title">{{ task.title }}</span>
         <span class="flex flex-wrap items-center gap-1.5 text-kira-sm">
-          <PhoneTaskChips :task="task" :max="2" />
+          <PhoneTaskChips :task="task" />
           <span v-if="task.meta" class="text-subtle" data-testid="plan-meta">{{ task.meta }}</span>
           <Badge v-for="repo in task.repos" :key="repo">{{ repo }}</Badge>
-          <AdeOrchestratorState :task="task.task" />
           <Badge v-if="task.jira" variant="info" data-testid="plan-jira">{{ task.jira }}</Badge>
         </span>
         <PhoneTaskPrs :branch-ids="task.task.branchIds" />

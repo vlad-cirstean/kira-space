@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { TIMING } from '@workbench/behaviour/timing';
 import { expect, test } from './fixtures';
-import { adeFixture, openPlan, revealRow } from './support/adeV2';
+import { adeFixture, HEAD_AIM, openPlan, revealRow } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
@@ -123,7 +123,7 @@ test('a force push from the panel branch list shows the chip on that row', async
   ]);
   await page
     .locator('[data-testid="ade-card"][data-task-id="T_deps"] [data-testid="ade-card-head"]')
-    .click();
+    .click({ position: HEAD_AIM });
   const row = page.locator(
     '[data-testid="ade-task-branch-item"][data-branch-id="b_deps"] [data-testid="ade-force-push"]',
   );

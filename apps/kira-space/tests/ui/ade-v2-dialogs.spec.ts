@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, emitAgentEvent, emitAgentSessions, openPlan, revealRow } from './support/adeV2';
+import {
+  adeBoard,
+  emitAgentEvent,
+  emitAgentSessions,
+  HEAD_AIM,
+  openPlan,
+  revealRow,
+} from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
@@ -12,7 +19,7 @@ const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id
 async function openCard(page: Page, taskId: string): Promise<void> {
   await page
     .locator(`[data-testid="ade-card"][data-task-id="${taskId}"] [data-testid="ade-card-head"]`)
-    .click();
+    .click({ position: HEAD_AIM });
   await expect(page.locator(t('ade-panel'))).toBeVisible();
 }
 

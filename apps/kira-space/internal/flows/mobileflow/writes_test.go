@@ -216,6 +216,7 @@ func TestPhonePermissionMatrix(t *testing.T) {
 	}{
 		{"/api/agent/sessions/" + launch.SessionID + "/send", map[string]string{"message": "hi"}},
 		{"/api/agent/sessions/" + launch.SessionID + "/take-over", map[string]string{}},
+		{"/api/ade/tasks/start", map[string]string{"taskId": f.task.ID}},
 		{"/api/approvals/answer", map[string]any{"ids": []string{"task.create:none"}, "approve": true}},
 	}
 

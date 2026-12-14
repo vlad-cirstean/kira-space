@@ -2,11 +2,12 @@ import { type MessageKey, t } from '@theme/i18n';
 import { formatDuration } from '@workbench/behaviour/format';
 import { prGlyph } from '../pr/prGlyph';
 import type { Board, Branch, ChangeRequest, Session, Task } from '../wire';
+import { orchestratorStartable } from './taskLaunch';
 
 // What a task waits on, derived from facts Kira already holds; no wait is stored.
 
 export type WaitKind =
-  | 'orchestrator down'
+  | 'request queued'
   | 'setup failed'
   | 'approval'
   | 'question'
@@ -20,7 +21,7 @@ export type WaitKind =
 
 /** Most urgent first; ties break oldest first. */
 export const WAIT_RANK: readonly WaitKind[] = [
-  'orchestrator down',
+  'request queued',
   'setup failed',
   'approval',
   'question',
@@ -36,7 +37,7 @@ export const WAIT_RANK: readonly WaitKind[] = [
 export type WaitTone = 'error' | 'warn' | 'info';
 
 export const WAIT_TONE: Record<WaitKind, WaitTone> = {
-  'orchestrator down': 'error',
+  'request queued': 'warn',
   'setup failed': 'error',
   approval: 'warn',
   question: 'warn',
@@ -52,7 +53,7 @@ export const WAIT_TONE: Record<WaitKind, WaitTone> = {
 type NeedsAction = 'Open' | 'Approve' | 'See error' | 'Re-merge';
 
 const ACTION: Record<WaitKind, NeedsAction> = {
-  'orchestrator down': 'Open',
+  'request queued': 'Open',
   'setup failed': 'See error',
   approval: 'Approve',
   question: 'Open',
@@ -66,7 +67,7 @@ const ACTION: Record<WaitKind, NeedsAction> = {
 };
 
 const KIND_LABEL = {
-  'orchestrator down': 'space.ade.orchestrator.down.label',
+  'request queued': 'space.ade.needs.kind.requestQueued.label',
   'setup failed': 'space.ade.needs.kind.setupFailed.label',
   approval: 'space.ade.needs.kind.approval.label',
   question: 'common.kind.question.label',
@@ -88,6 +89,13 @@ const ACTION_LABEL = {
 
 export function needsKindLabel(kind: WaitKind): string {
   return t(KIND_LABEL[kind]);
+}
+
+/** What a status chip shows: its most urgent wait, else the status text. `waits` arrive most urgent
+ * first. */
+export function statusChipLabel(text: string, waits: readonly NeedsItem[]): string {
+  const top = waits[0];
+  return top ? needsKindLabel(top.kind) : text;
 }
 
 export function needsActionLabel(action: NeedsItem['action']): string {
@@ -113,12 +121,6 @@ export type AskItem = NeedsItem & { kind: 'question'; action: 'Open' };
 
 export function isAsk(n: NeedsItem): n is AskItem {
   return n.kind === 'question';
-}
-
-/** One chip per kind, in rank order: what a card or row shows for a task. */
-export function waitKinds(items: readonly NeedsItem[]): WaitKind[] {
-  const seen = new Set(items.map((n) => n.kind));
-  return WAIT_RANK.filter((k) => seen.has(k));
 }
 
 export interface NeedsYouInput {
@@ -153,12 +155,12 @@ interface Ctx {
 
 function taskItems(c: Ctx, task: Task): NeedsItem[] {
   const out: NeedsItem[] = [];
-  if (task.orchestrator.state === 'down') {
+  if (orchestratorStartable(task) && task.orchestrator.waiting > 0) {
     out.push(
-      item('orchestrator down', {
-        id: `down:${task.id}`,
+      item('request queued', {
+        id: `requests:${task.id}`,
         taskId: task.id,
-        what: t('space.ade.orchestrator.down.tooltip'),
+        what: t('space.ade.needs.what.requestQueued.label', { count: task.orchestrator.waiting }),
       }),
     );
   }

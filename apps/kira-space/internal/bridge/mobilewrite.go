@@ -44,6 +44,9 @@ func (w *MobileWriter) Send(ctx context.Context, args adewire.SendArgs) error {
 
 // TakeOver continues a session in an interactive terminal, opened in a desktop window.
 func (w *MobileWriter) TakeOver(ctx context.Context, args adewire.TakeOverArgs) (mobileweb.LaunchResult, error) {
+	if err := w.Launches.Require(); err != nil {
+		return mobileweb.LaunchResult{}, err
+	}
 	l, err := w.Svc.TakeOver(ctx, args)
 	if err != nil {
 		return mobileweb.LaunchResult{}, err
@@ -60,6 +63,18 @@ func (w *MobileWriter) TakeOver(ctx context.Context, args adewire.TakeOverArgs) 
 		}
 	}
 	return w.open(ctx, l, taskID, branchID)
+}
+
+// StartTask starts the task's orchestrator, opened in a desktop window selecting the task.
+func (w *MobileWriter) StartTask(ctx context.Context, taskID string) (mobileweb.LaunchResult, error) {
+	if err := w.Launches.Require(); err != nil {
+		return mobileweb.LaunchResult{}, err
+	}
+	l, err := w.Svc.StartTask(ctx, adewire.StartTaskArgs{TaskID: taskID})
+	if err != nil {
+		return mobileweb.LaunchResult{}, err
+	}
+	return w.open(ctx, l, taskID, "")
 }
 
 func (w *MobileWriter) open(ctx context.Context, l adewire.Launch, taskID, branchID string) (mobileweb.LaunchResult, error) {

@@ -1,32 +1,23 @@
 import { t } from '@theme/i18n';
 import { useAgentInfo, useAgentList } from '@workbench/agent/agentInfo';
-import { errorText } from '@workbench/bridge/codedError';
 import type { MenuItem } from '@workbench/state/contextMenu';
 import { computed, type MaybeRefOrGetter, toValue } from 'vue';
 import { openRepoTerminalTab } from '../../../state/repoTabs';
 import { type Gate, type LaunchTarget, launchTargets } from '../board/taskLaunch';
-import { useLaunchOpener } from '../dialog/useLaunchOpener';
 import { usePlanModel } from '../plan/usePlanModel';
 import { useStartAdHoc } from '../queries';
-import { useAdeBoardUiStore } from '../state/adeBoardUi';
-import { useAdeOpsStore } from '../state/adeOps';
-import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
-import { useServicesGate } from '../state/useServicesGate';
+import { useAgentStart } from './useAgentStart';
 
 /** A branch-worktree terminal in the Git module, or an agent session with no first message. */
 export function useTaskLaunch(
   taskId: MaybeRefOrGetter<string>,
   branchId?: MaybeRefOrGetter<string | undefined>,
 ) {
-  const ui = useAdeBoardUiStore();
-  const failures = useAdeTaskFailuresStore();
-  const ops = useAdeOpsStore();
   const { model, sessions } = usePlanModel();
-  const opener = useLaunchOpener();
+  const agentStart = useAgentStart();
   const start = useStartAdHoc();
   const { info } = useAgentInfo();
   const { list } = useAgentList();
-  const { ensureServices } = useServicesGate();
 
   const card = computed(() => model.value?.cardFor(toValue(taskId)) ?? null);
   const targets = computed(() => {
@@ -46,29 +37,10 @@ export function useTaskLaunch(
   }
 
   /** `provider` "" runs the Agent setting's provider. */
-  async function startAgent(target: LaunchTarget, provider = ''): Promise<void> {
-    const id = toValue(taskId);
-    try {
-      if (!(await ensureServices(id))) return;
-    } catch (err) {
-      failures.actionError[id] = errorText(err);
-      ui.select(id);
-      return;
-    }
-    const ok = await ops.run(
-      {
-        id: `launch:${target.branchId}`,
-        kind: 'launch',
-        taskId: id,
-        branchId: target.branchId,
-      },
-      async () => {
-        const launch = await start.mutateAsync({ branchId: target.branchId, provider });
-        await opener.open(launch);
-        ui.openSession({ taskId: id, branchId: target.branchId, sessionId: launch.sessionId });
-      },
+  function startAgent(target: LaunchTarget, provider = ''): Promise<void> {
+    return agentStart.run(toValue(taskId), target.branchId, () =>
+      start.mutateAsync({ branchId: target.branchId, provider }),
     );
-    if (!ok) ui.select(id);
   }
 
   const usable = computed(() => targets.value.some((x) => x.worktree !== ''));
@@ -142,11 +114,5 @@ export function useTaskLaunch(
       : [terminal, agentItem(first, agentLabelOf(info.value.productLabel))];
   }
 
-  /** Starts the Agent setting's provider on the first branch with a worktree. */
-  async function startFirst(): Promise<void> {
-    const first = targets.value.find((x) => x.worktree !== '');
-    if (first) await startAgent(first);
-  }
-
-  return { usable, items, startFirst };
+  return { usable, items };
 }

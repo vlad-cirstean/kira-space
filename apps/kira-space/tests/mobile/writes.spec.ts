@@ -97,5 +97,7 @@ test('without write access the controls are replaced by a hint', async ({ page, 
   await page.locator(t('tab-plan')).click();
   await openPlanCard(page);
   await expect(page.locator(t('task-status-input'))).toHaveCount(0);
-  await expect(page.locator(t('permission-hint'))).toBeVisible();
+  await expect(
+    page.locator(t('permission-hint')).filter({ hasText: 'Changing tasks is off' }),
+  ).toBeVisible();
 });

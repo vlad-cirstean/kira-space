@@ -3767,9 +3767,6 @@
     "moreActions": {
       "tooltip": "More actions"
     },
-    "moreCount": {
-      "label": "+{count}"
-    },
     "moreWaiting": {
       "status": "{count} more waiting"
     },
@@ -6981,6 +6978,11 @@
       "notes": {
         "empty": "No notes"
       },
+      "start": {
+        "agentInputOff": {
+          "hint": "Starting agents is off for this phone."
+        }
+      },
       "status": {
         "aria": "Change status"
       }
@@ -8288,6 +8290,9 @@
           "rebasePending": {
             "label": "Rebase pending"
           },
+          "requestQueued": {
+            "label": "Request queued"
+          },
           "reviewRequested": {
             "label": "Review requested"
           },
@@ -8327,6 +8332,9 @@
           },
           "rebasePending": {
             "label": "Rebase of {branch} pending"
+          },
+          "requestQueued": {
+            "label": "A Kira request waits until you start the orchestrator | {count} Kira requests wait until you start the orchestrator"
           },
           "reviewRequested": {
             "label": "The orchestrator asked for your review"
@@ -8505,10 +8513,6 @@
         "children": {
           "label": "Child tasks"
         },
-        "down": {
-          "label": "Orchestrator down",
-          "tooltip": "No orchestrator session is running; requests wait until you start one"
-        },
         "parent": {
           "archived": {
             "tooltip": "Orchestrator that created this task, now archived"
@@ -8522,9 +8526,8 @@
           },
           "tooltip": "Orchestrator that created this task"
         },
-        "waiting": {
-          "label": "Waiting for the orchestrator",
-          "tooltip": "The request reaches the orchestrator at its next turn end"
+        "start": {
+          "tooltip": "Start the orchestrator"
         }
       },
       "panel": {
@@ -8640,6 +8643,9 @@
           },
           "sessionsFinished": {
             "tooltip": "Agents finished"
+          },
+          "sessionsIdle": {
+            "tooltip": "Agent idle | {count} agents idle"
           },
           "sessionsInput": {
             "tooltip": "Agent needs your input"

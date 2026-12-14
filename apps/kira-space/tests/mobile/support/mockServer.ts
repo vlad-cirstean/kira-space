@@ -115,6 +115,7 @@ function writeReply(path: string, body: string): unknown {
   if (path === '/api/ade/tasks/status')
     return { taskId: args.taskId, status: args.status, waitingOn: args.waitingOn };
   if (path === '/api/ade/tasks/done') return { taskId: args.taskId, done: args.done };
+  if (path === '/api/ade/tasks/start') return { sessionId: `s-${args.taskId}` };
   const session = /^\/api\/agent\/sessions\/([^/]+)\/(send|take-over)$/.exec(path);
   if (session) return session[2] === 'send' ? {} : { sessionId: session[1] };
   return undefined;

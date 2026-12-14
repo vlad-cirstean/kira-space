@@ -23,6 +23,8 @@ type Writer interface {
 	SetTaskDone(ctx context.Context, taskID string, done bool) (adewire.Task, error)
 	Send(ctx context.Context, args adewire.SendArgs) error
 	TakeOver(ctx context.Context, args adewire.TakeOverArgs) (LaunchResult, error)
+	// StartTask starts the task's orchestrator, opened in a desktop window.
+	StartTask(ctx context.Context, taskID string) (LaunchResult, error)
 	// MarkSessionSeen clears the finished-not-viewed marker; attaching a terminal is the phone's
 	// view.
 	MarkSessionSeen(ctx context.Context, args adewire.MarkSessionSeenArgs) (bool, error)

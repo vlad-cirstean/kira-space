@@ -59,7 +59,9 @@ test('contract: pending requests render on Plan with the brief and count', async
     'Hand back the endpoint list.',
   );
   await card.locator(t('approval-details-toggle')).click();
-  await expect(card.locator(t('ade-task-create-workflow'))).toContainText('flow');
+  await expect(card.locator(t('ade-task-create-workflow'))).toContainText(
+    String((it.payload as { workflow: string }).workflow),
+  );
   await expect(page.locator(t('phone-approvals-count'))).toHaveText('1');
   await expect(page.locator(t('tab-plan-badge'))).toHaveText('1');
 });

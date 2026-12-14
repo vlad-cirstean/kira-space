@@ -30,7 +30,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",
@@ -52,7 +52,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",
@@ -105,7 +105,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",
@@ -127,7 +127,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",
@@ -149,7 +149,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",
@@ -171,7 +171,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",
@@ -193,7 +193,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",
@@ -215,7 +215,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",
@@ -237,7 +237,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",
@@ -259,7 +259,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",
@@ -281,7 +281,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",
@@ -303,7 +303,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",
@@ -325,7 +325,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",
@@ -347,7 +347,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",
@@ -369,7 +369,7 @@
         "kind": "task",
         "notes": "",
         "orchestrator": {
-          "state": "none",
+          "state": "off",
           "waiting": 0
         },
         "owner": "",

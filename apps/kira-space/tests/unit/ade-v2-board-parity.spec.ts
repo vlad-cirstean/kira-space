@@ -362,13 +362,13 @@ describe('Task waits', () => {
 
   test('waits sort by rank, the task level ones first', () => {
     const kinds = waits({
-      task: { needsYou: true, orchestrator: { state: 'down', waiting: 0 } },
+      task: { needsYou: true, orchestrator: { state: 'off', waiting: 1 } },
       branch: { upstreamAhead: 2, basePendingFrom: 'old' },
       cr: { checksState: 'FAILURE' },
       approvals: ['t'],
     });
     expect(kinds).toEqual([
-      'orchestrator down',
+      'request queued',
       'approval',
       'review requested',
       'CI failed',
@@ -378,6 +378,11 @@ describe('Task waits', () => {
     expect(kinds.map((k) => WAIT_RANK.indexOf(k))).toEqual(
       [...kinds.map((k) => WAIT_RANK.indexOf(k))].sort((x, y) => x - y),
     );
+  });
+
+  test('queued requests wait only while the orchestrator is off', () => {
+    expect(waits({ task: { orchestrator: { state: 'busy', waiting: 2 } } })).toEqual([]);
+    expect(waits({ task: { orchestrator: { state: 'off', waiting: 0 } } })).toEqual([]);
   });
 
   test('a branch with no upstream pushes when it has commits ahead', () => {

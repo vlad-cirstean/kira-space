@@ -17,6 +17,9 @@ export function adeFixture<T = unknown>(name: string): T {
   return JSON.parse(readFileSync(resolve(FIXTURE_DIR, `${name}.json`), 'utf8')) as T;
 }
 
+/** Where a test clicks a card head: its top-left padding, clear of the Start button and chips. */
+export const HEAD_AIM = { x: 8, y: 8 };
+
 export function rgbOf(hex: string): string {
   const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
   return `rgb(${r}, ${g}, ${b})`;
@@ -257,6 +260,7 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskCloseSession, response: null },
     { channel: IPC.adeTaskStartBranch, response: adeFixture('launch') },
     { channel: IPC.adeTaskStartAdHoc, response: adeFixture('launch') },
+    { channel: IPC.adeTaskStartTask, response: adeFixture('launch') },
     { channel: IPC.adeTaskSend },
     { channel: IPC.adeTaskFocusSession, response: true },
     { channel: IPC.adeTaskArchiveRisk, response: adeFixture('archive-risk') },
@@ -314,7 +318,7 @@ export async function revealRow(
 
 export async function selectTask(page: Page, id: string): Promise<void> {
   const card = page.locator(`[data-testid="ade-card"][data-task-id="${id}"]`);
-  await card.locator('[data-testid="ade-card-head"]').click();
+  await card.locator('[data-testid="ade-card-head"]').click({ position: HEAD_AIM });
   await expect(card).toHaveAttribute('aria-current', 'true');
 }
 

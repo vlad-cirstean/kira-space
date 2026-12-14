@@ -272,6 +272,21 @@ func (s *Server) handleSessionSend(w http.ResponseWriter, r *http.Request, d rep
 	})(w, r, d)
 }
 
+// taskStartRequest names the task whose orchestrator starts.
+type taskStartRequest struct {
+	TaskID string `json:"taskId"`
+}
+
+func (s *Server) handleTaskStart(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
+	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req taskStartRequest) (LaunchResult, error) {
+		if req.TaskID == "" {
+			return LaunchResult{}, badRequest(errors.New("taskId is required"))
+		}
+		auditAdd(r, "task", req.TaskID, "start")
+		return wr.StartTask(ctx, req.TaskID)
+	})(w, r, d)
+}
+
 func (s *Server) handleSessionTakeOver(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
 	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, _ takeOverRequest) (LaunchResult, error) {
 		id := r.PathValue("id")

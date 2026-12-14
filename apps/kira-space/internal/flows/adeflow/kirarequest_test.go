@@ -97,8 +97,8 @@ func TestKiraRequestQueuesWithoutOrchestrator(t *testing.T) {
 	if !strings.Contains(evs[0].Text, "feat/a") || !strings.Contains(evs[0].Text, "origin/main") {
 		t.Fatalf("request text = %q, want the branch and its base", evs[0].Text)
 	}
-	if o := taskOf(t, board(t, f.app), task.ID).Orchestrator; o.State != adewire.OrchestratorNone || o.Waiting != 1 {
-		t.Fatalf("orchestrator = %+v, want none with 1 waiting", o)
+	if o := taskOf(t, board(t, f.app), task.ID).Orchestrator; o.State != adewire.OrchestratorOff || o.Waiting != 1 {
+		t.Fatalf("orchestrator = %+v, want off with 1 waiting", o)
 	}
 	if _, err := f.app.W.AdeTask.AskOrchestrator(ctx, adewire.AskArgs{BranchID: br.ID, Request: adewire.RequestRebase}); err == nil {
 		t.Fatal("a second identical request was accepted")

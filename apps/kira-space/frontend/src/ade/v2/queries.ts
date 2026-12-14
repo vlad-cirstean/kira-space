@@ -59,6 +59,7 @@ import type {
   ShelveTaskArgs,
   StartAdHocArgs,
   StartBranchArgs,
+  StartTaskArgs,
   TakeOverArgs,
   Task,
   TaskArgs,
@@ -345,6 +346,10 @@ export function useStartBranch() {
 
 export function useStartAdHoc() {
   return useMutation({ mutationFn: (args: StartAdHocArgs) => control.adeTaskStartAdHoc(args) });
+}
+
+export function useStartTask() {
+  return useMutation({ mutationFn: (args: StartTaskArgs) => control.adeTaskStartTask(args) });
 }
 
 export function useSend() {

@@ -17,13 +17,13 @@ import type { MenuItem } from '@workbench/state/contextMenu';
 import { computed, useTemplateRef } from 'vue';
 import HostBadge from '../../../hosts/HostBadge.vue';
 import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
-import AdeOrchestratorState from '../AdeOrchestratorState.vue';
+import AdeOrchestratorStart from '../AdeOrchestratorStart.vue';
 import AdeParentChip from '../AdeParentChip.vue';
-import AdeWaitChips from '../AdeWaitChips.vue';
 import AdeAutomationChip from '../automation/AdeAutomationChip.vue';
 import { changeBaseChoices } from '../board/changeBase';
 import { taskReviewTip } from '../board/reviewCode';
 import { useReviewCode } from '../review/useReviewCode';
+import { useAgentStart } from '../sessions/useAgentStart';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import AdeUpdatesPopover from '../updates/AdeUpdatesPopover.vue';
@@ -64,6 +64,7 @@ const { byTask } = useTaskUpdates();
 const taskUpdates = computed(() => byTask.value.get(props.card.task.id) ?? []);
 const taskMenu = useTaskMenu(() => props.card);
 const reviewCode = useReviewCode();
+const agentStart = useAgentStart();
 const choices = computed(() => reviewCode.choicesOf(props.card));
 const reviewTip = computed(() => taskReviewTip(choices.value));
 
@@ -229,8 +230,7 @@ const boxClass = computed(() => {
                 :tone="tagGlyph.tone"
               />
               <AdeOrchestratorBadge v-if="card.orchestrator" icon-only />
-              <AdeOrchestratorState :task="card.task" />
-              <AdeWaitChips :items="card.waits" :max="2" />
+              <AdeOrchestratorStart :task="card.task" @start="agentStart.startTask(card.task.id)" />
               <HostBadge v-if="card.task.hostId" :host-id="card.task.hostId" class="max-w-24" />
               <AdeOpStatus :task-id="card.task.id" />
               <AdeAttention
