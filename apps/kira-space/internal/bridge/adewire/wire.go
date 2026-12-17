@@ -290,6 +290,11 @@ type Branch struct {
 	UnadoptedWorktree string `json:"unadoptedWorktree,omitempty"`
 	// Shared lists the other live rows of the repo and branch name.
 	Shared []BranchPeer `json:"shared,omitempty"`
+
+	// WorktreeOp is the create or remove of the row's worktree in flight: 'creating' | 'removing'.
+	WorktreeOp string `json:"worktreeOp,omitempty"`
+	// WorktreeError is why the last create or remove of the row's worktree failed; '' = none.
+	WorktreeError string `json:"worktreeError,omitempty"`
 }
 
 type Pair struct {

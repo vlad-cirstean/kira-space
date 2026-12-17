@@ -94,7 +94,13 @@ type options struct {
 	runner          bool
 	hosts           bool
 	loginShell      bool
+	gitGate         string
 }
+
+// WithGitGate puts a git wrapper first on PATH: `worktree add` and `worktree remove` log
+// `start <repo>` to dir/log, wait for dir/release, log `end <repo>`, then run real git. A file
+// dir/fail-<repo dir name> makes that repo's `worktree remove` exit 1. Other commands run at once.
+func WithGitGate(dir string) Opt { return func(o *options) { o.gitGate = dir } }
 
 // WithoutSecretStore boots with an unavailable cipher on every OS.
 func WithoutSecretStore() Opt { return func(o *options) { o.noSecretStore = true } }
@@ -354,6 +360,9 @@ func (a *App) writeBin(o options) {
 		if err := os.Symlink(self, filepath.Join(a.BinDir, tool)); err != nil {
 			a.t.Fatal(err)
 		}
+	}
+	if o.gitGate != "" {
+		a.writeGitGate(o.gitGate)
 	}
 }
 

@@ -15,6 +15,8 @@ export const TASK_TAG_GLYPH: Record<TaskTagKind, Glyph> = {
 };
 
 export const BRANCH_TAG_GLYPH: Record<BranchTagKind, Glyph> = {
+  worktreeBusy: { icon: ICON.settings },
+  worktreeFailed: { icon: 'error', urgent: true },
   notCreated: { icon: 'circle-large-outline' },
   preparing: { icon: ICON.settings },
   setupFailed: { icon: 'error', urgent: true },

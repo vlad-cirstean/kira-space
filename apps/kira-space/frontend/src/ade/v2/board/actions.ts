@@ -76,6 +76,8 @@ export interface BranchAction {
 }
 
 export type BranchTagKind =
+  | 'worktreeBusy'
+  | 'worktreeFailed'
   | 'notCreated'
   | 'preparing'
   | 'setupFailed'
@@ -162,6 +164,34 @@ function baseLabel(i: BranchTagInput): string {
 function rebaseConflict(i: BranchTagInput): string[] {
   return i.branch.conflictCheck === 'done' ? i.branch.conflictsIfRebased : [];
 }
+
+const worktreeBusy: Rule = (i) =>
+  !i.branch.worktreeOp
+    ? null
+    : tag(
+        'worktreeBusy',
+        t(
+          i.branch.worktreeOp === 'creating'
+            ? 'space.ade.board.branchTag.worktreeCreating.label'
+            : 'space.ade.board.branchTag.worktreeRemoving.label',
+        ),
+        'blue',
+        t(
+          i.branch.worktreeOp === 'creating'
+            ? 'space.ade.board.branchTag.worktreeCreating.tooltip'
+            : 'space.ade.board.branchTag.worktreeRemoving.tooltip',
+        ),
+      );
+
+const worktreeFailed: Rule = (i) =>
+  !i.branch.worktreeError
+    ? null
+    : tag(
+        'worktreeFailed',
+        t('space.ade.board.branchTag.worktreeFailed.label'),
+        'red',
+        i.branch.worktreeError,
+      );
 
 const notCreated: Rule = (i) =>
   i.branch.name === ''
@@ -473,6 +503,8 @@ const clean: Rule = () =>
 
 // First match wins; `clean` is the unconditional last rung.
 const BRANCH_RULES: readonly Rule[] = [
+  worktreeBusy,
+  worktreeFailed,
   notCreated,
   preparing,
   setupFailed,

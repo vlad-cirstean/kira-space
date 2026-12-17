@@ -204,6 +204,10 @@ export interface Branch {
   unadoptedWorktree?: string;
   shared?: BranchPeer[];
   setup: WorktreeSetup | null /* null until a worktree exists */;
+  /** The create or remove of the row's worktree in flight. */
+  worktreeOp?: 'creating' | 'removing';
+  /** Why the last create or remove of the row's worktree failed. */
+  worktreeError?: string;
   integration: Integration[] /* one per configured target */;
   deployments: Deployment[];
   conflictsIfRebased: string[] /* paths conflicting if rebased onto latest base */;

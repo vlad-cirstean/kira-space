@@ -237,6 +237,7 @@ type TaskBoard struct {
 	setupLive    map[string]*liveRun        // by branch id; running prepare script
 	archiving    map[string]int             // archives in progress per task; blocks launches
 	provisioning map[string]*sync.WaitGroup // worktree creates running outside the task lock, per task
+	wtops        wtOps                      // worktree op state per branch row
 	taskMus      map[string]*sync.Mutex     // per task: serializes run transitions
 	envScriptMus sync.Map                   // one env-script pass per repo
 	claims       map[string]string          // smart script working in a branch's worktree
@@ -627,7 +628,7 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 		if !ok {
 			continue
 		}
-		branches = append(branches, wb)
+		branches = append(branches, b.withWorktreeOp(wb))
 		branchByTask[sb.TaskID] = append(branchByTask[sb.TaskID], sb.ID)
 	}
 

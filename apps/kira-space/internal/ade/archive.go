@@ -374,7 +374,9 @@ func (b *TaskBoard) removeWorktree(ctx context.Context, lb linkedBranch, discard
 
 // removeWorktreeLocked is removeWorktree for a caller holding the repo lock; uncommitted changes go
 // only with discardToken, rechecked by the op's preflight.
-func (b *TaskBoard) removeWorktreeLocked(ctx context.Context, lb linkedBranch, discardToken string) error {
+func (b *TaskBoard) removeWorktreeLocked(ctx context.Context, lb linkedBranch, discardToken string) (err error) {
+	end := b.beginWorktreeOp(lb.sb.ID, wtRemoving)
+	defer func() { end(err) }()
 	req := gitsession.OpRequest{Kind: "worktreeRemove", Path: lb.path}
 	if discardToken != "" {
 		req.ConfirmToken = &discardToken

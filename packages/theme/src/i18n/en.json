@@ -7633,6 +7633,17 @@
           "waiting": {
             "label": "Waits for {owner}",
             "tooltip": "Based on {branch}"
+          },
+          "worktreeCreating": {
+            "label": "Creating worktree",
+            "tooltip": "Git is creating this branch’s worktree"
+          },
+          "worktreeFailed": {
+            "label": "Worktree failed"
+          },
+          "worktreeRemoving": {
+            "label": "Removing worktree",
+            "tooltip": "Git is removing this branch’s worktree"
           }
         },
         "chip": {

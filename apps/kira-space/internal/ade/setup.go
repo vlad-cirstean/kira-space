@@ -110,10 +110,12 @@ type worktreeResult struct {
 
 // ensureWorktree makes the branch's worktree exist: a checked-out branch runs there, a created one
 // gets an existingBranch worktree, else a newBranch from its base.
-func (b *TaskBoard) ensureWorktree(ctx context.Context, rec model.CodeRepo, sb model.AdeTaskBranch, naming newBranchName) (worktreeResult, error) {
+func (b *TaskBoard) ensureWorktree(ctx context.Context, rec model.CodeRepo, sb model.AdeTaskBranch, naming newBranchName) (res worktreeResult, err error) {
 	if err := b.checkNotArchiving(sb.TaskID); err != nil {
 		return worktreeResult{}, err
 	}
+	end := b.beginWorktreeOp(sb.ID, wtCreating)
+	defer func() { end(err) }()
 	// A host seed streams the repo for minutes: it takes the repo lock only for its git parts.
 	if host, err := b.hostOfTask(sb.TaskID); err != nil {
 		return worktreeResult{}, err
