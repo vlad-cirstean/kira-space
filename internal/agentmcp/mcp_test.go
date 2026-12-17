@@ -414,9 +414,9 @@ func TestToolSchemaBudget(t *testing.T) {
 		grant  Grant
 		budget int
 	}{
-		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 351},
-		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 351},
-		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 402},
+		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 448},
+		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 448},
+		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 489},
 		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 1013},
 		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 639},
 	} {
@@ -658,5 +658,31 @@ func TestAgentSpawnListing(t *testing.T) {
 			t.Errorf("%s: agent.spawn listed = %v, want %v", name, got, c.want)
 		}
 		rel()
+	}
+}
+
+// Every task agent lists the git state actions: worktrees and branches are no orchestrator
+// privilege.
+func TestStateGitActionsListed(t *testing.T) {
+	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}, Orchestrator: fakeOrchestrator{}})
+	t.Cleanup(func() { _ = srv.Close() })
+	cfg, rel, err := srv.Register(Grant{Agent: claude.New(), TaskID: "t", SessionID: "s", Space: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rel()
+	sess, err := connect(t, cfg, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := sess.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(res.Tools)
+	for _, a := range []string{"worktree.add", "branch.switch", "branch.rename", "branch.base"} {
+		if !strings.Contains(string(raw), a) {
+			t.Errorf("a step session does not list state %s", a)
+		}
 	}
 }

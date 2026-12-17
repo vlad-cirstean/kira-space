@@ -200,3 +200,21 @@ func TestStepAgentSpawnGrant(t *testing.T) {
 		})
 	}
 }
+
+// A step agent switches its worktree's branch through state: the git actions are no orchestrator
+// privilege.
+func TestStepAgentStateBranchSwitch(t *testing.T) {
+	sw := stateCall("branch.switch", map[string]any{"branch": "feat/step-switch", "base": "main"})
+	f := newSupFixture(t, []fakeagent.Action{{MCP: []fakeagent.MCPCall{sw}}, {WaitFile: filepath.Join(t.TempDir(), "never")}})
+	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
+	if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "impl", Worktree: wt, Prompt: "go"}); err != nil {
+		t.Fatalf("agent.spawn impl: %v", err)
+	}
+	reply, errText := stateReply(t, f.app, "mcp-branch.switch-1.json")
+	if errText != "" || replyItem(t, reply)["status"] != "done" {
+		t.Fatalf("step agent branch.switch = %v %q, want done", reply, errText)
+	}
+	if got := gitOut(t, wt, "rev-parse", "--abbrev-ref", "HEAD"); got != "feat/step-switch" {
+		t.Fatalf("worktree branch = %s, want feat/step-switch", got)
+	}
+}
