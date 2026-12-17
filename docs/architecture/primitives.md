@@ -19,7 +19,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Event bus | `lib:@vueuse/core` | `event-bus` | In-process pub/sub: `useEventBus` |
 | File watching | `internal/fswatch` | `file-watch` | Any fs watch; only it imports fsnotify |
 | Git diff and patch | `packages/git-core/src`, `apps/kira-space/internal/gitclient` | `diff` | Diff, patch, hunk logic |
-| Hook endpoint (session events, statusline) | `internal/harness/hookhttp` | `hook-endpoint` | A provider listener route that takes an agent post: `Handler` for events (decode, answer), `Guard` and `ReadBody` for any other route; never method, terminal header and token checks by hand. The runner relay keeps its own endpoint: it journals and answers from a desktop that may be offline |
+| Hook endpoint (session events, usage) | `internal/harness/hookhttp` | `hook-endpoint` | A provider listener route that takes an agent post: `Handler` for events (decode, answer), `Guard` and `ReadBody` for any other route; never method, terminal header and token checks by hand. The runner relay keeps its own endpoint: it journals and answers from a desktop that may be offline |
 | Id generation | `internal/ids`, `packages/shared/ids.ts` | `id-gen` | Any new id |
 | In-memory TS cache | `lib:@tanstack/vue-query` | `cache` | Fetched state: TanStack Query cache. Other TS cache with size or ttl: add `lru-cache` first, never a `Map` with hand-written eviction |
 | List virtualization | `lib:@tanstack/vue-virtual` | `virtualization` | Long lists |

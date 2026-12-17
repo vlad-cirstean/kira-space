@@ -108,7 +108,7 @@ func wireTracker(
 			notifier.HandleEvent(ev)
 		},
 		StatusLine: usageEnabled(repositories), Dir: hookDir, Answer: tracker.Answer,
-		OnStatusLine: func(_ string, rl harness.RateLimits) {
+		OnUsage: func(_ string, rl harness.RateLimits) {
 			var five, seven *agentusage.Window
 			if rl.FiveHour != nil {
 				five = agentusage.FromSession(rl.FiveHour.UsedPercent, rl.FiveHour.ResetsAt)

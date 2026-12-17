@@ -4,45 +4,13 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/google/renameio/v2"
-
-	"github.com/kirathecat/kira-studio/internal/harness"
-	"github.com/kirathecat/kira-studio/internal/harness/hookhttp"
 )
-
-// maxStatusLineBytes bounds one /statusline body; a statusline payload is a few KiB.
-const maxStatusLineBytes = 64 * 1024
-
-// rateWindow is one Claude Code rate-limit window as its statusline reports it.
-type rateWindow struct {
-	UsedPercentage float64 `json:"used_percentage"`
-	ResetsAt       int64   `json:"resets_at"`
-}
-
-// rateLimits is the only statusline payload part decoded; a window is absent when Claude Code has
-// no data for it.
-type rateLimits struct {
-	FiveHour *rateWindow `json:"five_hour"`
-	SevenDay *rateWindow `json:"seven_day"`
-}
-
-func (w *rateWindow) window() *harness.RateWindow {
-	if w == nil {
-		return nil
-	}
-	return &harness.RateWindow{UsedPercent: w.UsedPercentage, ResetsAt: w.ResetsAt}
-}
-
-type statusLineRequest struct {
-	RateLimits *rateLimits `json:"rate_limits"`
-}
 
 // statusLineEntry is the settings `statusLine` object.
 type statusLineEntry struct {
@@ -50,30 +18,6 @@ type statusLineEntry struct {
 	Command         string `json:"command"`
 	Padding         *int   `json:"padding,omitempty"`
 	RefreshInterval *int   `json:"refreshInterval,omitempty"`
-}
-
-// handleStatusLine is POST /statusline: same token and terminal checks as /hook, then a bounded
-// body of which only rate_limits is kept.
-func (s *Server) handleStatusLine(w http.ResponseWriter, r *http.Request) {
-	terminalID, ok := hookhttp.Guard(w, r, s.ln.ValidFor)
-	if !ok {
-		return
-	}
-
-	var req statusLineRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxStatusLineBytes)).Decode(&req); err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
-			w.WriteHeader(http.StatusRequestEntityTooLarge)
-			return
-		}
-		w.WriteHeader(http.StatusBadRequest)
-		return
-	}
-	if s.onStatusLine != nil && req.RateLimits != nil && (req.RateLimits.FiveHour != nil || req.RateLimits.SevenDay != nil) {
-		s.onStatusLine(terminalID, harness.RateLimits{FiveHour: req.RateLimits.FiveHour.window(), SevenDay: req.RateLimits.SevenDay.window()})
-	}
-	w.WriteHeader(http.StatusOK)
 }
 
 // wrapStatusLine is the statusLine Kira installs: a usage-feed wrapper around the user's own, nil

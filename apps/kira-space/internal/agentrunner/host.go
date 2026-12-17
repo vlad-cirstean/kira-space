@@ -290,7 +290,7 @@ func (h *Host) Compose(next func(provider, terminalID, cwd, command, configFile 
 }
 
 // desktopOnly are the hook variables whose values name files or sockets of this machine.
-var desktopOnly = []string{"KIRA_AGENT_STATUSLINE_SOCKET=", "KIRA_AGENT_STATUSLINE_TOKEN=", "KIRA_AGENT_CURL="}
+var desktopOnly = []string{"KIRA_AGENT_CURL="}
 
 func withoutDesktopPaths(env []string) []string {
 	return slices.DeleteFunc(slices.Clone(env), func(e string) bool {

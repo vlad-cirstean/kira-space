@@ -101,10 +101,12 @@ func setUsage(t *testing.T, app *flowharness.App, on bool) {
 	}
 }
 
-// newApp boots the app with CLAUDE_CONFIG_DIR cleared so the isolated HOME supplies the statusline.
+// newApp boots the app with CLAUDE_CONFIG_DIR cleared so the isolated HOME supplies the statusline,
+// and TMPDIR per test so the shim's throttle stamps never cross tests.
 func newApp(t *testing.T, opts ...flowharness.Opt) *flowharness.App {
 	t.Helper()
 	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	t.Setenv("TMPDIR", t.TempDir())
 	return flowharness.New(t, opts...)
 }
 

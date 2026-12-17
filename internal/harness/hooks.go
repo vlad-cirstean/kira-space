@@ -17,9 +17,10 @@ type HookHost interface {
 type HookOptions struct {
 	// OnEvent runs once per accepted event through Hooks on a per-terminal lane, in arrival order,
 	// never after Hooks.Stop returns (the hub guarantees that).
-	OnEvent      func(AgentEvent)
-	OnStatusLine func(terminalID string, rl RateLimits)
-	StatusLine   func() bool
+	OnEvent func(AgentEvent)
+	// OnUsage gets a usage reading (EventUsage) instead of OnEvent.
+	OnUsage    func(terminalID string, rl RateLimits)
+	StatusLine func() bool
 	// Answer runs synchronously for an Answerable event; non-empty text goes back to the agent
 	// through the provider's codec. nil or "" answers nothing.
 	Answer func(AgentEvent) string
@@ -77,6 +78,9 @@ const (
 	EventNotification EventKind = "Notification"
 	EventTurnEnd      EventKind = "Stop"
 	EventSubagentEnd  EventKind = "SubagentStop"
+	// EventUsage is Kira's own name, never a provider hook name: the status line shim carries a
+	// rate-limit reading through the hook endpoint.
+	EventUsage EventKind = "KiraUsage"
 )
 
 // AgentEvent is one session event: TerminalID from the launch, the rest from the agent's payload.
@@ -99,6 +103,8 @@ type AgentEvent struct {
 	// Wakes: a tool start that arms a self-wake, so the next turn end is not "finished".
 	Wakes      bool `json:"-"`
 	NeedsInput bool `json:"-"`
+	// Usage is the reading of an EventUsage.
+	Usage *RateLimits `json:"-"`
 }
 
 // Answerable reports whether the agent can take text back from ev: a main-session turn end (it
@@ -146,9 +152,6 @@ func (h *Hooks) Start() error {
 		if opts.Dir != "" {
 			opts.Dir = filepath.Join(opts.Dir, id)
 		}
-		if !ReportsUsage(p) {
-			opts.OnStatusLine = nil
-		}
 		l, err := host.StartHooks(opts)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", id, err))
@@ -159,14 +162,28 @@ func (h *Hooks) Start() error {
 	return errors.Join(errs...)
 }
 
-// queued returns the options handed to listeners, OnEvent feeding the per-terminal lanes; caller
-// holds h.mu.
+// queued returns the options handed to listeners: OnEvent routes through accept; caller holds h.mu.
+// The lane queue is captured, so a handler running during Stop never takes h.mu.
 func (h *Hooks) queued() HookOptions {
 	opts := h.opts
-	if h.q != nil {
-		opts.OnEvent = h.q.enqueue
-	}
+	opts.OnUsage = nil
+	q := h.q
+	opts.OnEvent = func(ev AgentEvent) { h.accept(q, ev) }
 	return opts
+}
+
+// accept routes one event: a usage reading goes to OnUsage, anything else to the per-terminal
+// lanes.
+func (h *Hooks) accept(q *eventQueue, ev AgentEvent) {
+	if ev.Event == EventUsage {
+		if ev.Usage != nil && h.opts.OnUsage != nil {
+			h.opts.OnUsage(ev.TerminalID, *ev.Usage)
+		}
+		return
+	}
+	if q != nil {
+		q.enqueue(ev)
+	}
 }
 
 // PruneSettings drops the per-terminal files of every terminal not in keep from the stable dir.
@@ -186,9 +203,7 @@ func (h *Hooks) Deliver(ev AgentEvent) {
 	h.mu.Lock()
 	q := h.q
 	h.mu.Unlock()
-	if q != nil {
-		q.enqueue(ev)
-	}
+	h.accept(q, ev)
 }
 
 // Flush returns once every accepted event is handled; tests use it as a sync point.

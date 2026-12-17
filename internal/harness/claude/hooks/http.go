@@ -19,6 +19,34 @@ const maxHookPayloadBytes = 4 * 1024 * 1024
 // on a rune boundary so a multi-byte character is never split.
 const maxHookMessageBytes = 200
 
+// rateWindow is one Claude Code rate-limit window as its statusline reports it.
+type rateWindow struct {
+	UsedPercentage float64 `json:"used_percentage"`
+	ResetsAt       int64   `json:"resets_at"`
+}
+
+// rateLimits is the only statusline payload part decoded; a window is absent when Claude Code has
+// no data for it.
+type rateLimits struct {
+	FiveHour *rateWindow `json:"five_hour"`
+	SevenDay *rateWindow `json:"seven_day"`
+}
+
+func (w *rateWindow) window() *harness.RateWindow {
+	if w == nil {
+		return nil
+	}
+	return &harness.RateWindow{UsedPercent: w.UsedPercentage, ResetsAt: w.ResetsAt}
+}
+
+// usageRequest is the body the statusline shim posts: Kira's own event name around the statusline
+// payload.
+type usageRequest struct {
+	Statusline struct {
+		RateLimits *rateLimits `json:"rate_limits"`
+	} `json:"statusline"`
+}
+
 type hookRequest struct {
 	HookEventName        string           `json:"hook_event_name"`
 	SessionID            string           `json:"session_id"`
@@ -89,7 +117,6 @@ func needsInput(req hookRequest) bool {
 func (s *Server) mux() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/hook", s.hookHandler())
-	mux.HandleFunc("/statusline", s.handleStatusLine)
 	return mux
 }
 
@@ -146,6 +173,21 @@ func DecodeEvent(terminalID string, body []byte) (harness.AgentEvent, error) {
 	var req hookRequest
 	if err := json.Unmarshal(body, &req); err != nil {
 		return harness.AgentEvent{}, fmt.Errorf("claude hooks: decode hook: %w", err)
+	}
+	if req.HookEventName == string(harness.EventUsage) {
+		var u usageRequest
+		if err := json.Unmarshal(body, &u); err != nil {
+			return harness.AgentEvent{}, fmt.Errorf("claude hooks: decode usage: %w", err)
+		}
+		rl := u.Statusline.RateLimits
+		if rl == nil || (rl.FiveHour == nil && rl.SevenDay == nil) {
+			return harness.AgentEvent{}, ErrUnknownEvent
+		}
+		return harness.AgentEvent{
+			TerminalID: terminalID,
+			Event:      harness.EventUsage,
+			Usage:      &harness.RateLimits{FiveHour: rl.FiveHour.window(), SevenDay: rl.SevenDay.window()},
+		}, nil
 	}
 	kind, known := eventKinds[req.HookEventName]
 	if !known {
