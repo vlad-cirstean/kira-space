@@ -2,42 +2,39 @@
 
 How ADE runs agents: sandbox, launch check, notifications, prompt routing, usage limits, worktree setup, services.
 
-### Agent sandbox (P287)
+### Agent sandbox (P287, P905)
 
-- The agent sandbox lives in package internal/agentsandbox, shared by apps/kira-space/internal/ade and internal/scriptruns.
+- The sandbox is one setting per task, chosen by the owner by hand in the launch menu (Sandbox submenu: off, read only, write, and a Harden checkbox). It lives on the task row (`ade_tasks.sandbox_access` `off|read|write`, `sandbox_harden`; wire `Task.sandbox`, written by `AdeTaskService.UpdateTask` `TaskPatch.Sandbox`). Default off.
+- Every agent of the task reads it at launch: orchestrator, spawned agents, step agents, Take over and a restart. `prepareWithGrant` computes the plan from the task row (`taskSandboxPlan`). A running session keeps its sandbox until it restarts. `ade_session_sandbox` is only the copy of the setting a session launched with, for the badge and denials.
+- Kira offers no tool, state action, spawn parameter or prompt text to change it. `agent.spawn` has no `sandbox` parameter. Smart scripts and script steps run unsandboxed. Workflow step YAML `sandbox` keys are accepted and ignored.
+- The agent sandbox lives in package internal/agentsandbox, shared by apps/kira-space/internal/ade.
 - ResolvePolicy expands ~/, canonicalizes paths with EvalSymlinks because Seatbelt matches real paths, and probes each worktree's git layout (ProbeGit: linked or main).
 - Profile renders SBPL text with golden files in testdata/*.sb (regenerate with -update); paths enter the profile as escaped string literals, never regex.
 - `Input.ContextDir` (P452) adds a `(subpath ...)` read allow for the agent context snapshot dir. Never an `--add-dir`.
 - The config-file read allow (P453) is `<ConfigDir>/<run>-<n>.mcp.json` or `<run>-app.<role>.json`: the grant's MCP file and the app settings files of a smart-script run.
-- The TUI side of the sandbox is in ade/sandbox_tui.go (`prepareTUISandbox`); smart scripts use `scriptruns` `prepareSandbox` and `watchSandbox`.
+- The TUI side of the sandbox is in ade/sandbox_tui.go (`prepareTUISandbox`, `taskSandboxPlan`).
 - The sandbox profile starts with (allow default) then denies and re-allows; the last matching rule wins.
-- Sandbox `state` `remote.fetch` and `branch.push` hold `repoMutex` only for the repo open, worktree and preflight checks; the network step runs after the lock drops and queues on a per-repo ADE remote slot (`TaskBoard.runRemote`, also used by Refresh's fetch, `ForcePush`, `ReviewFetch`, host-link fetch and the rename push), because `gitsession` refuses a second remote op with `OperationInProgress` rather than waiting. A holder outside ADE (Git panel, auto-fetch) still gets the refusal. Lock order: slot before `repoMutex`. Refresh's fetch, `ForcePush`, host-link fetch and the rename push take the slot first (`holdRemoteSlot`, which marks the ctx so `runRemote` skips a second wait), so a queued caller waits without the repo lock. Sandbox push/fetch and `ReviewFetch` take the slot alone and lock `repoMutex` after releasing it. Nothing waits for the slot while holding `repoMutex`.
 - Profile reads are restricted through file-read-data, never file-read-metadata, because realpath of ancestors must work.
-- The profile denies file writes outside the policy, keychain writes, AppleEvents, LaunchServices, the SSH agent socket, signals to other processes, and ~/.claude config and extension writes.
+- The profile denies file writes outside the policy, AppleEvents, LaunchServices, signals to other processes, the Docker socket paths and ~/.claude config and extension writes. These stay for every sandboxed run.
+- Harden (opt-in, off by default) adds: credential file read denies (`~/.cargo/credentials*`, `~/.docker/config.json`, `~/.config/git/credentials`), the SSH agent socket deny with `SSH_AUTH_SOCK` unset, keychain write denies, and git hooks off for exec git (`Policy.Harden`, `agentsandbox.HardenUnset`).
 - The profile never allows the Space home itself: kira.db and the tokens stay denied.
 - Git rules: the worktree is read-write except its .git file; the linked gitdir is read-write except gitdir, commondir, locked, config.worktree; common objects are append-only; the run's own branch ref, lock and reflog are writable.
 - The rest of the git common dir is read-only, so branch, worktree, tag, stash, remote-ref, config and hook writes fail with EPERM; allow entries never open these because the protections come last.
 - The read allow takes a PATH entry's parent as toolchain root, except for entries in `~/.local`, `~/.docker` and `~/.config`, which grant the entry only. Credential files (`~/.cargo/credentials*`, `~/.docker/config.json`, `~/.config/git/credentials`) are denied after the allows, and `~/.config/git` is readable as the `config`, `ignore` and `attributes` literals only (P866).
 - Sandboxed agents always read the macOS keychain; the CLI signs in from it. Keychain writes stay denied (P341).
-- A step without a sandbox block defaults to access off, for every kind (`adewire.DefaultSandbox()`, P588; agent and review steps defaulted to write with network on before). A `sandbox` block without `access` starts from `adewire.WriteSandbox()` (write, network on), and rebase runs always use it. Task snapshots store the resolved access, so running tasks keep their old behavior; `workflowOutdated` shows for them until they end. Migrations 0067 (script) and 0069 (manual) rewrote those steps in stored task snapshots to off. `decorateTask` compares the live workflow hash with the hash of the re-marshalled snapshot, so a snapshot rewritten by a migration stays current.
-- The sandbox covers TUI sessions with access read or write (a manual session, an `agent.spawn` session) and scriptruns smart runs in dir mode worktree.
-- The sandbox does not cover setup scripts, or folder-mode scripts.
-- A script step with access read or write runs under the sandbox (P510): `superviseScript` calls `prepareScriptSandbox`, wraps the command with `ExecArgv` (`gitprepare.Spec.Wrap`, `Spec.OnStart` feeds `watchSandbox`) and records the outcome through `sandboxOutcome`. A profile failure ends the run with `EndStartErr`. Without enforcement the notice uses `NotEnforcedScriptText`. A sandboxed step stays in process (`watchSandbox` needs its pid here) and ends at the quit.
+- The sandbox covers TUI sessions of a task with access read or write. It does not cover setup scripts, folder-mode scripts, smart runs or script steps.
 - The Enforcer interface has Support, Prepare and Watch; System() is real only on darwin, elsewhere Support is Enforced:false with Reason NotEnforcedKey and Prepare still builds profile, flags and env but no wrapper.
-- A manual step session with access read or write runs its TUI under the sandbox (P511); Take over of such a session re-prepares it. `InteractiveSpec.Sandbox` and `DisallowedTools` carry the wrapper: claude prefixes the sandbox words before the binary, opencode joins them with its env words. `Input.ReadFiles` lets the profile read the launch files (MCP config, context file) by literal path. `Tracker.Prepare` takes the plan from `prepareWithGrant`; the renderer still opens the PTY, and `BoundService.AgentStarted(terminalID, pid)` feeds the denial watch after `Compose`. The release is chained into `bindTUI`.
-- A sandboxed TUI has no sandbox git tools: it cannot push or fetch, change agent settings or sign in again. Keychain and `~/.claude` writes are denied. The login shell rc files run before the wrapper, unconfined.
-- Manual session sandbox data is stored in table ade_session_sandbox (migration 0069), keyed by session id. Access off keeps no row. `AdeTaskService.Sessions[].sandbox` carries the badge; `SessionSandbox` returns the detail. The chip sits in the TUI pane header (`ade-session-sandbox-badge`).
+- `InteractiveSpec.Sandbox` and `DisallowedTools` carry the wrapper: claude prefixes the sandbox words before the binary, opencode joins them with its env words. `Input.ReadFiles` lets the profile read the launch files (MCP config, context file) by literal path. `Tracker.Prepare` takes the plan from `prepareWithGrant`; the renderer still opens the PTY, and `BoundService.AgentStarted(terminalID, pid)` feeds the denial watch after `Compose`. The release is chained into `bindTUI`.
+- A sandboxed TUI cannot change agent settings or sign in again. Network git runs through `exec` outside the sandbox; sandboxed git network commands are refused with a pointer to it. The login shell rc files run before the wrapper, unconfined.
+- Session sandbox copy is stored in table ade_session_sandbox, keyed by session id. Access off keeps no row. `AdeTaskService.Sessions[].sandbox` carries the badge; `SessionSandbox` returns the detail. The chip sits in the TUI pane header (`ade-session-sandbox-badge`).
 - sandboxtest.Fake stands in for flow tests; the flow harness defaults to a not-enforced fake so contracts do not depend on the host OS.
-- With agentmcp.Spec.Sandbox, Script emits exec /usr/bin/env -u … K=V /usr/bin/sandbox-exec -f <profile> claude … after the login shell sources the user profile.
-- The profile is checked with sandbox-exec -f <profile> /usr/bin/true first; a failure fails the run before claude starts.
+- The profile is checked with sandbox-exec -f <profile> /usr/bin/true first; a failure fails the launch before claude starts.
 - The sandbox env redirects build caches to <AgentDir>/sandbox-cache/ and sets TMPDIR to the run scratch.
-- The second sandbox layer uses --add-dir (runs; TUI: `permissions.additionalDirectories`) and --disallowedTools (Bash(git branch:*), Bash(git worktree:*), edit tools for read); it is the only layer on Linux, where the notice says it does not stop shell commands.
+- The second sandbox layer uses TUI `permissions.additionalDirectories` and --disallowedTools (edit tools for read, web tools with network off); it is the only layer on Linux, where the notice says it does not stop shell commands.
 - With network off, Seatbelt allows outbound loopback only to `Policy.Ports` (the MCP server and the allowlist proxy, whose port `prepare` adds) and no unix-socket connect. Docker's socket paths are denied with network on too. The path-literal and port filters are unverified on macOS (P866). HTTPS_PROXY points at an in-app goproxy CONNECT proxy that passes the Claude API hosts, chaining an upstream proxy from the environment.
 - One shared /usr/bin/log stream child runs while a sandboxed run is live; events map to a run by pid ancestry (Handler.OnStart gives the root pid).
 - Tracker keeps the first 50 distinct denials and counts all of them.
 - A failed run with denials gets reason 'Sandbox blocked <op> <path>.'; denial and notice lines go to the run log on stdout.
-- `remote.fetch` and `branch.push` run in the app, unsandboxed (TaskBoard implements agentmcp.SandboxGit via Grant.Sandbox).
-- `branch.push` pushes the run's branch to the same-named remote branch (RemoteOpParams.RemoteBranch), refuses protected branches, and is refused for read steps.
 - `git worktree add` through `exec` is the way to create a branch and its worktree (P775).
 
 ### Agent launch check and folder-scan hiding (P277)

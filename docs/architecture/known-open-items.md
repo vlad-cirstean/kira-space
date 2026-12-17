@@ -122,7 +122,7 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
 - **The sandbox is unverified on a real Mac (P287, P510, P511).** Linux checks the generator and flows only. The sandboxed TUI launch (`$SHELL -l -i -c` wrapper, `Input.ReadFiles`, denial watch by pid) has not run under Seatbelt. Delete once
   the Mac checklist in `docs/DEV_ENVIRONMENT.md` passes.
 
-- **Work outside the runner ends with the app (P279, P701).** Plain shell terminals, sandboxed smart scripts, scripts with a prompt over 512 KiB, providers that cannot stream output, prepare scripts of host tasks stay local: a quit or crash stops them. The restore dialog resumes the session with `claude --resume`; the turn in flight is lost. Agent terminals survive on the runner (`docs/architecture/runner.md`).
+- **Work outside the runner ends with the app (P279, P701).** Plain shell terminals, scripts with a prompt over 512 KiB, providers that cannot stream output, prepare scripts of host tasks stay local: a quit or crash stops them. The restore dialog resumes the session with `claude --resume`; the turn in flight is lost. Agent terminals survive on the runner (`docs/architecture/runner.md`).
 
 - **Quit discards staged grid edits and dirty edit buffers (P267).** Tab close and dialogs guard unsaved edits; app quit does not. Accepted by the user (P266 decision).
 - **Backend and git-core text is English-only (P265).** Accepted by the user. Go errors outside the catalog and `packages/git-core` strings stay English.

@@ -31,8 +31,8 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
   terminalID, cwd, command, configFile)` returns the command, the hook env and an error. Claude's `ComposeInto`
   prepends Kira's entry to every event and wraps `statusLine`; a read or write error fails the launch.
 - Claude maps `RenderSettings` to `--mcp-config` (app file joins the grant's), `--settings` (hooks, permissions,
-  `model`, `statusLine`) and env. A headless render drops `defaultMode`, `allow` and `statusLine`: an unattended run
-  must not enter plan mode or widen its tools, and `claude -p` never runs a status line; `deny` still applies.
+  `model`, `statusLine`) and env. A headless render keeps the owner's `defaultMode`, `allow` and `deny` and drops `statusLine`
+  (`claude -p` never runs one). A smart run takes the app settings file but never its `mcp` role: the ticked MCP set stays the owner's per-script choice. An isolated run with user MCP servers and app settings gets one merged `--settings` file.
   `disableAllHooks` stays only on isolated runs that tick a user CLI server with hermetic off (P444); hermetic runs tick app servers and take app settings.
   Details in "Agent settings (P453)".
 - A missing optional role is handled per caller. Smart scripts refuse: `plan` sets
@@ -219,7 +219,7 @@ Owner-set rules pass through unchanged. Owner-set means one of:
   Kira reads them, never writes them;
 - Kira's agent settings file `settings.yaml` (`internal/agentcfg`): `permissions.deny`, `permission_mode` and tool
   lists render verbatim;
-- a confinement the owner picked: a step's `sandbox` block (default `off`), a smart script's ticked tool list;
+- a confinement the owner picked: the task's sandbox (launch menu, default `off`), a smart script's ticked tool list (none ticked: the provider's default tools);
 - approval policy on Kira's own tools (connection MCP modes, `dbMcp.execRules`, approval cards): the owner decides.
 
 A literal rule built in Kira code is Kira-originated and forbidden. Refusals of a request to Kira's own MCP tools
@@ -228,7 +228,7 @@ passes (`ade.Tracker.Answer`); it refuses no tool.
 
 History: `Bash(git:*)` dropped in v0.3.31, re-added as `GitBookkeepingDenies` through `--disallowedTools` in v0.3.36,
 removed in v0.3.39. Guard N25 (`scripts/check-conventions.ts`) fails a deny-list write, block flag or refusing hook
-answer (Claude flags `--disallowedTools`, `--disallowed-tools`, `--tools`; OpenCode `"deny"` rule entries) outside the owner-set files and exact lines it lists. An owner instruction that a path goes through a Kira tool is prompt text,
+answer (Claude flags `--disallowedTools`, `--disallowed-tools`, `--tools`; OpenCode `"deny"` rule entries; tool rules built by concat; denial functions with a bare tool literal slice) outside the exact lines it lists (`AGENT_BLOCK_LINE_ALLOW`, no whole-file allow). An owner instruction that a path goes through a Kira tool is prompt text,
 never a deny.
 
 ## App prompts (P271)
