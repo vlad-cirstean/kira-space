@@ -11,7 +11,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/agentcfg"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
-	"github.com/kirathecat/kira-studio/internal/agentsandbox"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -60,9 +59,7 @@ type Service struct {
 	// none.
 	Prompts prompts.Sink
 	// LlmPrompts resolves the report suffixes and server texts; nil means the registry defaults.
-	LlmPrompts llmprompts.Source
-	// Sandbox confines smart runs in dir mode worktrees; nil means none, as in Studio.
-	Sandbox         agentsandbox.Enforcer
+	LlmPrompts      llmprompts.Source
 	ScheduleTimeout time.Duration
 	// Runner is the local kira-runner background scripts run on, so they outlive an app update; nil
 	// runs them in this process. Masks seals each such run's secret values, GrantStore keeps the

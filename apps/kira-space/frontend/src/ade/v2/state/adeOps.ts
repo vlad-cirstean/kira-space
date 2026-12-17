@@ -29,8 +29,6 @@ export type AdeOpKind =
   // Backend ops mirrored from the op log (`adeOpMirror.ts`).
   | 'agentApproval'
   | 'agentWorktreeRemove'
-  | 'agentFetch'
-  | 'agentPush'
   | 'agentReconcile';
 
 export interface AdeOp {
@@ -86,12 +84,8 @@ export function opLoadingText(kind: AdeOpKind): string {
       return t('space.ade.ops.agentApproval.loading');
     case 'agentWorktreeRemove':
       return t('space.ade.ops.agentWorktreeRemove.loading');
-    case 'agentFetch':
-      return t('space.ade.ops.agentFetch.loading');
     case 'agentReconcile':
       return t('space.ade.ops.agentReconcile.loading');
-    case 'agentPush':
-      return t('space.ade.ops.agentPush.loading');
   }
 }
 

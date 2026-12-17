@@ -2,7 +2,6 @@
 headless.space.suffix	573
 headless.script.reportSuffix	269
 headless.space.instructions	591
-headless.sandbox.note	442
 headless.tool.finish_step	78
 headless.tool.finish_step.arg.status	86
 headless.tool.finish_step.arg.reason	79
@@ -110,8 +109,6 @@ headless.tool.state.action.branch.switch	103
 headless.tool.state.action.branch.rename	58
 headless.tool.state.action.worktree.remove	177
 headless.tool.state.action.operation.cancel	100
-headless.tool.state.action.remote.fetch	58
-headless.tool.state.action.branch.push	56
 headless.tool.state.action.branch.base	133
 headless.tool.state.action.step.finish	207
 headless.tool.state.action.steps.set	161

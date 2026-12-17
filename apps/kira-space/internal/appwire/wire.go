@@ -33,6 +33,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
+	"github.com/kirathecat/kira-studio/internal/agentsandbox"
 	"github.com/kirathecat/kira-studio/internal/appevent"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/configfs"
@@ -178,7 +179,7 @@ func wireAdeTask(
 	closeWindow func(key string) bool, credentials *gitcred.Relay, keepAwake *bridge.KeepAwakeService,
 	notifier *agentnotify.Notifier, usage *agentusage.Service, taskRequestWait, callWait time.Duration, taskNow func() time.Time, updates ade.UpdatesConfig, runs *scriptruns.Service,
 	agents harness.Selector, promptSink prompts.Sink, approvalQueue *approvals.Queue, repoFiles *repocfg.Store,
-	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, runner ade.RunnerHost, hostPlace ade.HostPlace, onReposChanged func(),
+	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, runner ade.RunnerHost, hostPlace ade.HostPlace, onReposChanged func(), sandbox agentsandbox.Enforcer,
 ) *ade.TaskBoard {
 	userHome, err := os.UserHomeDir()
 	if err != nil {
@@ -216,7 +217,7 @@ func wireAdeTask(
 		Credentials: credentials,
 		Logs:        repositories.AdeLogs,
 		Sessions:    repositories.AdeSessions,
-		Sandbox:     runs.Sandbox, SessionSandbox: repositories.AdeSessionSandbox,
+		Sandbox:     sandbox, SessionSandbox: repositories.AdeSessionSandbox,
 		Tracker:       tracker,
 		CloseTerminal: closeTerminal,
 		Windows:       repositories.Windows, ReviewWindows: repositories.AdeReview,

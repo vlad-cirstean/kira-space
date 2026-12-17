@@ -649,7 +649,7 @@ func (b *TaskBoard) gateWorktreeAdd(ctx context.Context, p *gitPlanned, live []m
 // sandboxRemoteRefusal refuses a remote command while a sandboxed run holds any branch of the task.
 func (b *TaskBoard) sandboxRemoteRefusal(ctx context.Context, p *gitPlanned) error {
 	if b.taskSandboxed(ctx, p.tc) {
-		return errors.New("a sandboxed run cannot fetch, pull, push or clone. Use state remote.fetch or branch.push")
+		return errors.New("a sandboxed run cannot fetch, pull, push or clone")
 	}
 	return nil
 }

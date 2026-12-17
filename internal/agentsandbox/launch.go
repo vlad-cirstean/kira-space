@@ -2,7 +2,6 @@ package agentsandbox
 
 import (
 	"path/filepath"
-	"strings"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
 )
@@ -47,21 +46,4 @@ func Env(p Policy, rt Runtime, proxyURL string) []string {
 		env = append(env, rt.Agent.QuietEnv...)
 	}
 	return env
-}
-
-// MergeEnv appends overrides to environ, dropping what they replace and the SSH agent socket.
-func MergeEnv(environ, overrides []string) []string {
-	drop := map[string]bool{"SSH_AUTH_SOCK": true}
-	for _, kv := range overrides {
-		k, _, _ := strings.Cut(kv, "=")
-		drop[k] = true
-	}
-	out := make([]string, 0, len(environ)+len(overrides))
-	for _, kv := range environ {
-		k, _, _ := strings.Cut(kv, "=")
-		if !drop[k] {
-			out = append(out, kv)
-		}
-	}
-	return append(out, overrides...)
 }

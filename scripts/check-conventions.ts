@@ -1483,7 +1483,6 @@ const AGENT_BLOCK_ALLOW: ReadonlyArray<{ path: string; reason: string }> = [
   { path: 'internal/agentcfg/build.go', reason: "owner's settings.yaml" },
   { path: 'internal/agentport/claude_export.go', reason: "owner's own agent config files" },
   { path: 'internal/agentport/claude_import.go', reason: "owner's own agent config files" },
-  { path: 'internal/scriptruns/sandbox.go', reason: 'owner-picked sandbox' },
   { path: 'apps/kira-space/internal/ade/sandbox_tui.go', reason: 'owner-picked sandbox' },
 ];
 /** Exact lines in otherwise guarded files; each is an owner rule pass-through or a reminder. */

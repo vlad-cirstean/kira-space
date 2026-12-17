@@ -196,23 +196,22 @@ type TaskBoard struct {
 	mu      sync.Mutex
 	repoMus map[string]*sync.Mutex
 	// tailRunning counts Refresh tails per repo; the board shows such a repo updating.
-	tailRunning    map[string]int
-	remoteSlots    map[string]chan struct{}
-	sandboxTargets sync.Map
-	byGitRepoID    map[string]string // gitclient RepoID to codeRepoID, set on open
-	gitRepoIDOf    map[string]string // codeRepoID to gitclient RepoID
-	caches         map[string]*repoCaches
-	rebase         map[string]*rebaseCache
-	boardTimer     *time.Timer
-	boardSched     boardChanges // changes the debounced scheduleBoard timer will announce
-	bcache         boardCache
-	artHost        artifactHost // last host kind per repo; Artifacts confirm jobs
-	repoCfg        repoConfigCache
-	facts          boardFacts
-	ops            singleflight.Group // identical in-flight operations join
-	refreshTails   sync.WaitGroup     // background tails of Refresh calls
-	history        historyMemo
-	updates        *updateWatcher
+	tailRunning  map[string]int
+	remoteSlots  map[string]chan struct{}
+	byGitRepoID  map[string]string // gitclient RepoID to codeRepoID, set on open
+	gitRepoIDOf  map[string]string // codeRepoID to gitclient RepoID
+	caches       map[string]*repoCaches
+	rebase       map[string]*rebaseCache
+	boardTimer   *time.Timer
+	boardSched   boardChanges // changes the debounced scheduleBoard timer will announce
+	bcache       boardCache
+	artHost      artifactHost // last host kind per repo; Artifacts confirm jobs
+	repoCfg      repoConfigCache
+	facts        boardFacts
+	ops          singleflight.Group // identical in-flight operations join
+	refreshTails sync.WaitGroup     // background tails of Refresh calls
+	history      historyMemo
+	updates      *updateWatcher
 
 	files *detailsFiles // nil without FilesDir and TaskFiles
 
@@ -262,7 +261,7 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 		deps.Approvals.Register(approvals.KindTaskCreate, taskCreateOwner{b})
 		deps.Approvals.Register(approvals.KindDetailsEdit, detailsOwner{b})
 	}
-	b.agent = agentmcp.NewServer(agentmcp.Options{Dir: deps.AgentDir, Space: b, SandboxGit: b, Orchestrator: b, Prompts: b.prompts(), OnToolCall: b.mcpRecorder, Store: deps.GrantStore, Provider: b.grantProvider})
+	b.agent = agentmcp.NewServer(agentmcp.Options{Dir: deps.AgentDir, Space: b, Orchestrator: b, Prompts: b.prompts(), OnToolCall: b.mcpRecorder, Store: deps.GrantStore, Provider: b.grantProvider})
 	if deps.Tracker != nil {
 		deps.Tracker.deps.Ops, deps.Tracker.deps.OpSubject = deps.Ops, b.opSubject
 	}

@@ -70,12 +70,6 @@ test('the approval wait is its own chip and never toasts', async ({ relaunch }) 
   await expect(toast(page)).toHaveCount(0);
 });
 
-test('a remote tool call mirrors as a push chip', async ({ relaunch }) => {
-  const page = await open(relaunch);
-  await push(page, opRecord({ id: 'op-push', category: 'mcp', kind: 'branch.push' }));
-  await expect(chip(page)).toHaveAttribute('data-op', 'agentPush');
-});
-
 test('a finish past 2 s does not toast; a slow failure toasts the error', async ({ relaunch }) => {
   const page = await open(relaunch);
   await push(page, opRecord({}));

@@ -6456,13 +6456,6 @@
           "body": "Returned to the agent after it calls finish_step."
         }
       },
-      "headlessSandboxNote": {
-        "description": "Tells a sandboxed agent where it may write and to stop when the sandbox blocks an action.",
-        "title": "Sandbox notice",
-        "usedBy": {
-          "body": "Added to the prompt of every agent run under the sandbox."
-        }
-      },
       "headlessScriptReportSuffix": {
         "description": "Tells a smart script agent how to report its result with finish_step.",
         "title": "Script report instruction",
@@ -8424,12 +8417,6 @@
       "ops": {
         "agentApproval": {
           "loading": "Waiting for your approval…"
-        },
-        "agentFetch": {
-          "loading": "Fetching remote…"
-        },
-        "agentPush": {
-          "loading": "Pushing branch…"
         },
         "agentReconcile": {
           "loading": "Updating the task rows…"

@@ -61,8 +61,6 @@ var stateActions = []stateAction{
 	{"worktree.remove", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"worktree", false, kindString}},
 		`"worktree": "/work/app/feature-x"`, llmprompts.HeadlessStateWorktreeRemove, spaceOnly},
 	{"operation.cancel", []stateField{{"opId", true, kindString}}, `"opId": "op-7"`, llmprompts.HeadlessStateOperationCancel, spaceOnly},
-	{"remote.fetch", []stateField{{"remote", false, kindString}}, `"remote": "origin"`, llmprompts.HeadlessStateRemoteFetch, func(ts toolSet) bool { return ts.sandbox }},
-	{"branch.push", []stateField{{"force", false, kindBool}}, `"force": false`, llmprompts.HeadlessStateBranchPush, func(ts toolSet) bool { return ts.sandbox && ts.push }},
 	{"branch.base", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"base", true, kindString}},
 		`"repo": "api", "base": "develop"`, llmprompts.HeadlessStateBranchBase, orchestratorOnly},
 	{"steps.set", []stateField{{"steps", true, kindObjects}}, `"steps": [{"name": "Plan", "state": "done"}]`, llmprompts.HeadlessStateStepsSet, spaceOnly},
@@ -353,21 +351,6 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 			return oneOut(stateFail(d.action, opID, err), "")
 		}
 		return oneOut(Item{ID: opID, Status: StatusDone, Message: fmt.Sprintf("Cancelled the %s operation.", res.Kind)}, "")
-	case "remote.fetch":
-		return s.sandboxState(ctx, req, d, func(ctx context.Context, g Grant) (RemoteResult, error) {
-			remote := remoteName(d.str("remote"))
-			if len(remote) > 255 || strings.HasPrefix(remote, "-") {
-				return RemoteResult{}, ToolError("remote must be a remote name of your repo.")
-			}
-			return s.sandbox.FetchRemote(ctx, g.RunID, remote)
-		})
-	case "branch.push":
-		return s.sandboxState(ctx, req, d, func(ctx context.Context, g Grant) (RemoteResult, error) {
-			if !g.Sandbox.Push {
-				return RemoteResult{}, ToolError("push is not allowed in a read-only step.")
-			}
-			return s.sandbox.PushBranch(ctx, g.RunID, d.boolean("force"))
-		})
 	case "branch.base":
 		res, err := s.space.SetAgentBase(ctx, call, SetBaseArgs{Repo: d.str("repo"), Branch: d.str("branch"), Base: d.str("base")})
 		if err != nil {
@@ -495,25 +478,6 @@ func removedItem(id, outcome, next string) Item {
 		return Item{ID: id, Status: StatusDenied, Message: next}
 	}
 	return Item{ID: id, Status: StatusFailed, Message: next}
-}
-
-func (s *Server) sandboxState(ctx context.Context, req *mcp.CallToolRequest, d stateCallArgs, run func(context.Context, Grant) (RemoteResult, error)) stateOutcome {
-	g, ok := s.runGrant(req)
-	if !ok || s.sandbox == nil {
-		return stateOutcome{reply: oneItem(Item{ID: d.action, Status: StatusInvalid, Message: d.action + " is not available for this session."}, "")}
-	}
-	res, err := run(ctx, g)
-	if err != nil {
-		return stateOutcome{reply: oneItem(stateFail(d.action, d.action, err), "")}
-	}
-	msg := fmt.Sprintf("%s %s.", map[string]string{"remote.fetch": "Fetched", "branch.push": "Pushed"}[d.action], res.Remote)
-	if res.Branch != "" && d.action == "branch.push" {
-		msg = fmt.Sprintf("Pushed %s to %s.", res.Branch, res.Remote)
-	}
-	if out := trimRemoteOutput(res.Output); out != "" {
-		msg += "\n" + out
-	}
-	return stateOutcome{reply: oneItem(Item{ID: d.action, Status: StatusDone, Message: msg}, "")}
 }
 
 // finishState is step.finish: a run's finish (outcome goes to Kira) or a session stage's (draft

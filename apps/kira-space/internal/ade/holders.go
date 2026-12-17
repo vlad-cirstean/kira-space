@@ -125,15 +125,6 @@ func (b *TaskBoard) rowBusyRefusal(ctx context.Context, sb model.AdeTaskBranch, 
 }
 
 func (b *TaskBoard) branchSandboxed(ctx context.Context, sb model.AdeTaskBranch) bool {
-	found := false
-	b.sandboxTargets.Range(func(_, v any) bool {
-		t, ok := v.(sandboxTarget)
-		found = ok && t.codeRepoID == sb.CodeRepoID && t.branch == sb.Name
-		return !found
-	})
-	if found {
-		return true
-	}
 	wt := b.worktreePath(ctx, sb)
 	b.runMu.Lock()
 	defer b.runMu.Unlock()

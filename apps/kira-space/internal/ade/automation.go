@@ -210,16 +210,3 @@ func (b *TaskBoard) releaseClaim(sb model.AdeTaskBranch) {
 
 // Tools implements scriptruns.ADE.
 func (b *TaskBoard) Tools() agentmcp.SpaceTools { return b }
-
-// SandboxGit serves state remote.fetch and branch.push to a sandboxed smart run.
-func (b *TaskBoard) SandboxGit() agentmcp.SandboxGit { return b }
-
-// SandboxTarget points sandbox git tools at a branch's worktree.
-func (b *TaskBoard) SandboxTarget(runID, branchID, worktree string) (func(), error) {
-	sb, err := b.deps.Tasks.GetBranch(branchID)
-	if err != nil {
-		return nil, err
-	}
-	b.sandboxTargets.Store(runID, sandboxTarget{codeRepoID: sb.CodeRepoID, branch: sb.Name, worktree: worktree})
-	return func() { b.sandboxTargets.Delete(runID) }, nil
-}

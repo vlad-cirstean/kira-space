@@ -10,7 +10,7 @@ import (
 var oneRuleSource = map[ID][]string{
 	"space.rule.gitLocal":       {"run local git in Bash"},
 	"space.rule.gitBookkeeping": {"Never git worktree", "worktree.add, branch.switch"},
-	"space.rule.gitNetwork":     {"(asks the user), clone", "else state remote.fetch"},
+	"space.rule.gitNetwork":     {"(asks the user), clone", "ls-remote: exec tool"},
 	"space.rule.rebaseBase":     {"Kira never detects", "call state branch.base"},
 	"space.rule.finish":         {"handover draft, then", "state step.finish once"},
 	"space.rule.folder":         {"README.md there has the format", "check state.yaml fileErrors"},

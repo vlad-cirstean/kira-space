@@ -528,9 +528,9 @@ func Build(opts Options) (*Wired, error) {
 	if opts.Clock != nil {
 		runs.Now = opts.Clock.Now
 	}
-	runs.Sandbox = opts.Sandbox
-	if runs.Sandbox == nil {
-		runs.Sandbox = agentsandbox.System()
+	sandbox := opts.Sandbox
+	if sandbox == nil {
+		sandbox = agentsandbox.System()
 	}
 	if w.AgentFleet != nil {
 		runs.Runner, runs.Masks, runs.GrantStore = w.AgentFleet.Local, repositories.CustomScripts.Secrets, repositories.RunnerGrants
@@ -569,7 +569,7 @@ func Build(opts Options) (*Wired, error) {
 				return w.AdeTask.CloseWindow(key)
 			}
 			return w.Windows.Close(key)
-		}, credentialRelay, w.KeepAwake, w.AgentNotify, w.AgentUsage, opts.TaskRequestWait, opts.CallWait, opts.TaskNow, opts.TrackedUpdates, runs, w.Agents, w.Prompts, w.Approvals, w.RepoConfig, proofSvc, dbMcpSessions, w.runnerMCP(), w.adeHosts(), func() { w.ConfigSync.RefreshAsync() })
+		}, credentialRelay, w.KeepAwake, w.AgentNotify, w.AgentUsage, opts.TaskRequestWait, opts.CallWait, opts.TaskNow, opts.TrackedUpdates, runs, w.Agents, w.Prompts, w.Approvals, w.RepoConfig, proofSvc, dbMcpSessions, w.runnerMCP(), w.adeHosts(), func() { w.ConfigSync.RefreshAsync() }, sandbox)
 	runs.ADE = w.AdeBoard
 	// StartAdopted empties the queue, so the ids are read first.
 	adoptedRuns := runs.AdoptedIDs()

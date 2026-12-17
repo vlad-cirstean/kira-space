@@ -66,7 +66,7 @@ func (e *enforceEnv) sh(t *testing.T, script string) (string, error) {
 	mustWrite(t, profile, Profile(e.pol, e.rt))
 	cmd := exec.Command("/usr/bin/sandbox-exec", "-f", profile, "/bin/sh", "-c", script)
 	cmd.Dir = e.pol.RunDir
-	cmd.Env = append(MergeEnv(os.Environ(), Env(e.pol, e.rt, "")), "HOME="+e.home)
+	cmd.Env = append(append(os.Environ(), Env(e.pol, e.rt, "")...), "HOME="+e.home)
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
@@ -152,7 +152,7 @@ func TestEnforceWatcher(t *testing.T) {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "/usr/bin/sandbox-exec", "-f", profile, "/bin/sh", "-c", "sleep 2; git branch x; sleep 1")
 	cmd.Dir = e.pol.RunDir
-	cmd.Env = append(MergeEnv(os.Environ(), Env(e.pol, e.rt, "")), "HOME="+e.home)
+	cmd.Env = append(append(os.Environ(), Env(e.pol, e.rt, "")...), "HOME="+e.home)
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}

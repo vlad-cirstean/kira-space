@@ -244,16 +244,6 @@ func (fakeOrchestrator) SpawnTask(context.Context, SpaceCall, CreateTaskArgs) (C
 	return CreateTaskResult{}, nil
 }
 
-type fakeSandbox struct{}
-
-func (fakeSandbox) FetchRemote(context.Context, string, string) (RemoteResult, error) {
-	return RemoteResult{}, nil
-}
-
-func (fakeSandbox) PushBranch(context.Context, string, bool) (RemoteResult, error) {
-	return RemoteResult{}, nil
-}
-
 func toolNames(t *testing.T, s *mcp.ClientSession) map[string]bool {
 	t.Helper()
 	res, err := s.ListTools(context.Background(), nil)
@@ -417,7 +407,7 @@ func TestStateInvalidCalls(t *testing.T) {
 // Every grant's tools/list stays inside its token budget (bytes/4 of the tools/list JSON): the
 // schema is paid on each turn of every run.
 func TestToolSchemaBudget(t *testing.T) {
-	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}, Orchestrator: fakeOrchestrator{}, SandboxGit: fakeSandbox{}})
+	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}, Orchestrator: fakeOrchestrator{}})
 	t.Cleanup(func() { _ = srv.Close() })
 	for _, c := range []struct {
 		name   string
@@ -428,7 +418,6 @@ func TestToolSchemaBudget(t *testing.T) {
 		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 351},
 		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 1013},
 		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 639},
-		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 385},
 	} {
 		g := c.grant
 		g.Agent = claude.New()

@@ -278,7 +278,7 @@ var SpaceRuleGitNetwork = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleGitNetwork.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleGitNetwork.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleGitNetwork.usedBy.body",
-	Default:    `fetch, pull --ff-only, push, push --force-with-lease (asks the user), clone, ls-remote: exec tool, else state remote.fetch, branch.push. Not in Bash.`,
+	Default:    `fetch, pull --ff-only, push, push --force-with-lease (asks the user), clone, ls-remote: exec tool. Not in Bash.`,
 }, NoVars{})
 
 var SpaceRuleRebaseBase = define(Entry{
@@ -359,21 +359,6 @@ var HeadlessSpaceFiles = define(Entry{
 	Default: `{{template "space.rule.folder" .}}{{if .Draft}} Write your handover to {{.Draft}} before you finish.{{end}}{{if .Playbooks}} {{template "space.rule.playbooks" .}}{{end}}{{range $i, $p := .Proofs}}
 {{if eq $i 0}}Proofs: {{else}}  {{end}}{{$p}}{{end}}{{if .Load}} {{.Load}}{{end}}`,
 }, FilesVars{Folder: "/home/me/.kira-space/tasks/t1", Playbooks: "/home/me/.kira-space/config/workflows", Load: `Load the tools first: ToolSearch with query "select:mcp__kira-space__state".`})
-
-var HeadlessSandboxNote = define(Entry{
-	ID: "headless.sandbox.note", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
-	TitleKey:          "llmPrompts.entry.headlessSandboxNote.title",
-	PurposeKey:        "llmPrompts.entry.headlessSandboxNote.description",
-	UsedByKey:         "llmPrompts.entry.headlessSandboxNote.usedBy.body",
-	RequiredFragments: []ID{"space.rule.gitNetwork"},
-	Default: `Sandbox{{if not .Enforced}} (declared, not enforced){{end}}: {{if eq .Access "write"}}write only in {{.Worktree}} and $TMPDIR{{else}}read only; write only in $TMPDIR{{end}}.{{range .Read}}
-Read also: {{.}}{{end}}{{if not .Network}}
-Network: Claude API only.{{end}}{{if .Tools}}
-No git stash in Bash. {{template "space.rule.gitNetwork"}}{{end}}
-"Operation not permitted" means the sandbox blocked it. Do not retry. Finish with status failed (state step.finish, or finish_step); name the path in reason.`,
-}, SandboxNoteVars{
-	Access: "write", Worktree: "/work/kira-space/feat-login", Read: []string{"/work/specs"}, Network: false, Enforced: true, Tools: true,
-})
 
 var HostOps = define(Entry{
 	ID: "host.ops", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
@@ -460,8 +445,6 @@ var (
 	HeadlessStateBranchRename    = defineStateAction("branch.rename", `branch.rename: {repo?, branch?, name}: rename your branch.`)
 	HeadlessStateWorktreeRemove  = defineStateAction("worktree.remove", `worktree.remove: {worktree}: remove a finished worktree; branch stays. Refused if dirty or in use.`)
 	HeadlessStateOperationCancel = defineStateAction("operation.cancel", `operation.cancel: {opId}: stop a running operation (state.yaml operations).`)
-	HeadlessStateRemoteFetch     = defineStateAction("remote.fetch", `remote.fetch: {remote?}: call instead of git fetch.`)
-	HeadlessStateBranchPush      = defineStateAction("branch.push", `branch.push: {force?}: call instead of git push.`)
 	HeadlessStateBranchBase      = defineStateAction("branch.base", `branch.base: {repo?, branch?, base}: record the base after a rebase onto another branch; Kira checks the branch holds base.`)
 	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?}: ends your step; applies file edits first. Status: see step prompt, or skipped with reason. name: other step.`)
 	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped + reason.`)

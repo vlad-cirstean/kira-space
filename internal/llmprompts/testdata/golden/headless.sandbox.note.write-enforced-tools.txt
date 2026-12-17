@@ -1,3 +1,0 @@
-Sandbox: write only in /wt/kira-space/feat-login and $TMPDIR.
-No git stash in Bash. fetch, pull --ff-only, push, push --force-with-lease (asks the user), clone, ls-remote: exec tool, else state remote.fetch, branch.push. Not in Bash.
-"Operation not permitted" means the sandbox blocked it. Do not retry. Finish with status failed (state step.finish, or finish_step); name the path in reason.

@@ -19,7 +19,6 @@ type grantDoc struct {
 	TaskID    string
 	SessionID string
 	Space     bool
-	Sandbox   *SandboxGrant
 	// Orchestrator is the previous shape of Spawn; read only.
 	Orchestrator bool `json:",omitempty"`
 	Role         string
@@ -58,7 +57,7 @@ func (s *Server) persist(g Grant, hash, salt []byte, finished bool) error {
 	}
 	doc, err := json.Marshal(grantDoc{
 		RunID: g.RunID, TaskID: g.TaskID, SessionID: g.SessionID, Space: g.Space,
-		Sandbox: g.Sandbox, Role: g.Role, Spawn: g.Spawn, StepID: g.StepID, Agent: agent,
+		Role: g.Role, Spawn: g.Spawn, StepID: g.StepID, Agent: agent,
 		OneShot: g.OneShot, RunnerPort: g.RunnerPort, Finished: finished,
 	})
 	if err != nil {
@@ -153,7 +152,7 @@ func (s *Server) decodeGrant(raw []byte) (Grant, bool, error) {
 	}
 	g := Grant{
 		RunID: d.RunID, TaskID: d.TaskID, SessionID: d.SessionID, Space: d.Space,
-		Sandbox: d.Sandbox, Role: cmpRole(d), Spawn: d.Spawn || d.Orchestrator, StepID: d.StepID, Agent: agent,
+		Role: cmpRole(d), Spawn: d.Spawn || d.Orchestrator, StepID: d.StepID, Agent: agent,
 		OneShot: d.OneShot, RunnerPort: d.RunnerPort,
 	}
 	g, err := s.checkGrant(g)
