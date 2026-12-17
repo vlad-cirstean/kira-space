@@ -34,6 +34,7 @@ if [ "$1" = statusline ]; then
           case "$last" in ''|*[!0-9]*) last=0 ;; esac
           if [ $((now - last)) -ge %d ]; then
             printf '%%s' "$now" > "$stamp"
+            find "$d" -type f -mtime +1 -exec rm -f {} + 2>/dev/null
             (printf '{"hook_event_name":"KiraUsage","statusline":%%s}' "$payload" | "$curl" --silent --max-time 1 --output /dev/null \
               --unix-socket "$KIRA_AGENT_HOOK_SOCKET" \
               --header "Authorization: Bearer $KIRA_AGENT_HOOK_TOKEN" \

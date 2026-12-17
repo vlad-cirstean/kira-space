@@ -73,17 +73,26 @@ func New(deps Deps) *Service {
 	return s
 }
 
-// Ingest merges a reading: a non-nil window replaces the stored one.
+// newer reports whether w should replace cur: an older reset time is a stale replay, an equal one
+// keeps the higher percent.
+func newer(cur, w *Window) bool {
+	if cur == nil || w.ResetsAt > cur.ResetsAt {
+		return true
+	}
+	return w.ResetsAt == cur.ResetsAt && w.UsedPercent > cur.UsedPercent
+}
+
+// Ingest merges a reading: a non-nil window replaces the stored one unless it is stale.
 func (s *Service) Ingest(five, seven *Window) {
 	if !s.deps.Enabled() || (five == nil && seven == nil) {
 		return
 	}
 	s.mu.Lock()
 	changed := false
-	if five != nil && (s.five == nil || *s.five != *five) {
+	if five != nil && newer(s.five, five) {
 		s.five, changed = five, true
 	}
-	if seven != nil && (s.seven == nil || *s.seven != *seven) {
+	if seven != nil && newer(s.seven, seven) {
 		s.seven, changed = seven, true
 	}
 	if !changed {

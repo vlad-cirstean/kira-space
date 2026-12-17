@@ -89,6 +89,12 @@ func TestUsageAfterRestart(t *testing.T) {
 	}
 	app.Contract(t, "agent-usage", "AgentUsageService.Get#session", snap, flowharness.Mask("resetsAt", "updatedAt"))
 
+	// A replayed reading from an older window must not replace the newer one.
+	app.W.AgentUsage.Ingest(agentusage.FromSession(5, fiveReset-3600), agentusage.FromSession(5, sevenReset-3600))
+	if got, err := app.W.AgentUsageSvc.Get(); err != nil || got.FiveHour.UsedPercent != 23.5 || got.SevenDay.UsedPercent != 41.2 {
+		t.Fatalf("after stale replay snapshot = %+v (%v), want 23.5%% and 41.2%%", got, err)
+	}
+
 	if err := os.WriteFile(flag("agent"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}

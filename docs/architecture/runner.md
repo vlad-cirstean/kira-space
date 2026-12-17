@@ -165,7 +165,7 @@ Kira runner: static Go daemon that owns agent processes, survives desktop restar
 - Decision hooks: the runner holds a `Stop` or `SessionStart` hook until a `HookReply` or the timeout. The desktop answers: `backend.hook` calls `daemon.DecisionFallback` and replies `{}` at once; for an answerable `Stop` or compacted `SessionStart` it asks `Config.Answer` first and replies `EncodeAnswer(text)`, and does not deliver a blocked `Stop`. Kira never answers a `PermissionRequest`. A replayed record's late reply is dropped by the runner.
 - Approvals: the DB tools' approvals (`dbmcp.ApprovalBroker`) ride the DB proxy. Offline the call gets 503 (fail closed); a desktop restart abandons pending approvals as before.
 - Not here: host grants whose config is written inside a Docker host (Part 15).
-- Tests: `runnertest.TestMCPProxy` (offline 503, relay, ports kept across a daemon restart); `agentmcp.TestRunnerGrantRestore` (token and OneShot state survive a new server); flow `adeflow.TestAgentMCPSurvivesRestart` (both endpoints are proxy ports, same tokens work after a restart, 503 while the desktop is down, release ends the grant and the rows, `PermissionRequest` denied promptly). No UI spec: no frontend surface changes.
+- Tests: `runnertest.TestMCPProxy` (offline 503, relay, ports kept across a daemon restart); `agentmcp.TestRunnerGrantRestore` (token and OneShot state survive a new server); flow `adeflow.TestAgentMCPSurvivesRestart` (both endpoints are proxy ports, same tokens work after a restart, 503 while the desktop is down, release ends the grant and the rows, a `Stop` fails open with `{}`, a `PermissionRequest` gets no deny). No UI spec: no frontend surface changes.
 
 ## Pipe sessions on the local runner (P842 Part 14)
 

@@ -203,6 +203,9 @@ func (h *Hooks) Deliver(ev AgentEvent) {
 	h.mu.Lock()
 	q := h.q
 	h.mu.Unlock()
+	if q == nil {
+		return
+	}
 	h.accept(q, ev)
 }
 
