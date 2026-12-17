@@ -1496,7 +1496,7 @@ const AGENT_BLOCK_LINE_ALLOW: ReadonlyArray<{ path: string; line: RegExp; reason
   },
   {
     path: 'internal/agentport/claude_export.go',
-    line: /DefaultMode string\s+`json:\"defaultMode\"`/,
+    line: /DefaultMode string\s+`json:"defaultMode"`/,
     reason: "owner's own agent config files",
   },
   {
@@ -1506,7 +1506,7 @@ const AGENT_BLOCK_LINE_ALLOW: ReadonlyArray<{ path: string; line: RegExp; reason
   },
   {
     path: 'internal/agentport/claude_import.go',
-    line: /DefaultMode string\s+`json:\"defaultMode\"`/,
+    line: /DefaultMode string\s+`json:"defaultMode"`/,
     reason: "owner's own agent config files",
   },
   {

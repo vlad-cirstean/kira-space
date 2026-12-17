@@ -568,6 +568,9 @@
       },
       "tools": {
         "label": "Tools"
+      },
+      "toolsNone": {
+        "hint": "No tool ticked. The run gets every tool."
       }
     },
     "start": {

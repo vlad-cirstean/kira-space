@@ -66,8 +66,15 @@ func TestSmartScriptRules(t *testing.T) {
 		})
 		s := rec.Smart
 		if rec.Kind != "smart" || s == nil || s.Model != "sonnet" || s.MaxBudgetUSD != 1 || s.Timeout != "15m" ||
-			strings.Join(s.Tools, ",") != "Read,Grep,Glob" || len(s.BashPatterns) != 0 || len(s.MCP) != 0 {
+			strings.Join(s.Tools, ",") != "Read,Grep,Glob,Edit,Write,NotebookEdit,Bash" || len(s.BashPatterns) != 0 || len(s.MCP) != 0 {
 			t.Fatalf("defaults = %+v", rec)
+		}
+		none := newSmart(t, app, "Look", func(f *scripts.CustomScriptFields) {
+			f.Name = "none"
+			f.Smart = &scripts.Smart{Tools: []string{}}
+		})
+		if got := strings.Join(none.Smart.Tools, ","); got != "Read,Grep,Glob,Edit,Write,NotebookEdit,Bash" {
+			t.Fatalf("no ticked tools saved as %q, want every built-in", got)
 		}
 		for _, c := range []struct {
 			name string
@@ -108,8 +115,8 @@ func TestSmartScriptRules(t *testing.T) {
 		})
 		args := scriptruns.RunArgs{ScriptID: rec.ID, Params: map[string][]string{"topic": {"the build"}}}
 		pv := previewOf(t, app, args)
-		if strings.Join(pv.Tools, " ") != "Read Grep Glob" ||
-			strings.Join(pv.Allowed, " ") != "Read Grep Glob mcp__kira-space__finish_step" {
+		if strings.Join(pv.Tools, " ") != "Read Grep Glob Edit Write NotebookEdit Bash" ||
+			strings.Join(pv.Allowed, " ") != "Read Grep Glob Edit Write NotebookEdit Bash mcp__kira-space__finish_step" {
 			t.Fatalf("tools = %v, allowed = %v", pv.Tools, pv.Allowed)
 		}
 		if got := scripts.PlainText(pv.Prompt); got != "Fix the build in {branch} using low" {
@@ -177,7 +184,7 @@ func TestSmartScriptRules(t *testing.T) {
 		}
 		argv := callFile(t, app, 1, ".args")
 		for _, want := range []string{
-			"--model\nsonnet\n--max-budget-usd\n1\n--setting-sources\n\n--strict-mcp-config\n--permission-prompts\nnone\n--tools\nRead,Grep,Glob\n--allowedTools\nRead\nGrep\nGlob\nmcp__kira-space__finish_step",
+			"--model\nsonnet\n--max-budget-usd\n1\n--setting-sources\n\n--strict-mcp-config\n--permission-prompts\nnone\n--tools\nRead,Grep,Glob,Edit,Write,NotebookEdit,Bash\n--allowedTools\nRead\nGrep\nGlob\nEdit\nWrite\nNotebookEdit\nBash\nmcp__kira-space__finish_step",
 		} {
 			if !strings.Contains(argv, want) {
 				t.Errorf("argv lacks %q:\n%s", want, argv)

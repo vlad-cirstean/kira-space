@@ -23,7 +23,11 @@
       "tools": [
         "Read",
         "Grep",
-        "Glob"
+        "Glob",
+        "Edit",
+        "Write",
+        "NotebookEdit",
+        "Bash"
       ]
     },
     "sortOrder": 0,
@@ -68,13 +72,21 @@
         "Read",
         "Grep",
         "Glob",
+        "Edit",
+        "Write",
+        "NotebookEdit",
+        "Bash",
         "mcp__kira-space__state"
       ],
       "mcpServers": [],
       "tools": [
         "Read",
         "Grep",
-        "Glob"
+        "Glob",
+        "Edit",
+        "Write",
+        "NotebookEdit",
+        "Bash"
       ]
     },
     "trigger": "ade"
@@ -109,13 +121,21 @@
         "Read",
         "Grep",
         "Glob",
+        "Edit",
+        "Write",
+        "NotebookEdit",
+        "Bash",
         "mcp__kira-space__state"
       ],
       "mcpServers": [],
       "tools": [
         "Read",
         "Grep",
-        "Glob"
+        "Glob",
+        "Edit",
+        "Write",
+        "NotebookEdit",
+        "Bash"
       ]
     },
     "trigger": "ade"
@@ -131,6 +151,10 @@
       "Read",
       "Grep",
       "Glob",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "Bash",
       "mcp__kira-space__state"
     ],
     "blocker": "",
@@ -248,7 +272,11 @@
     "tools": [
       "Read",
       "Grep",
-      "Glob"
+      "Glob",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "Bash"
     ]
   }
 }

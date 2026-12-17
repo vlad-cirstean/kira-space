@@ -104,7 +104,7 @@
         "tools": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "Claude tools the run may use. Absent takes Read, Grep, Glob."
+          "description": "Claude tools the run may use. Absent or empty takes every built-in tool."
         },
         "bash_patterns": {
           "type": "array",
