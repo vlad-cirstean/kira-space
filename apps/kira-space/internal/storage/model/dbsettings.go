@@ -38,8 +38,8 @@ type DbMcpSettings struct {
 	KeptRetentionMinutes int `json:"keptRetentionMinutes"`
 	// ExecTool lists the exec tool to agents; off by default.
 	ExecTool bool `json:"execTool"`
-	// ExecUnknown is exec's action for commands outside the list: ask raises the card, deny
-	// refuses.
+	// ExecUnknown is exec's action for commands outside the list: allow runs it, ask raises the
+	// card, deny refuses.
 	ExecUnknown string `json:"execUnknown"`
 }
 
@@ -87,7 +87,7 @@ type DbMcpPatch struct {
 	// KeptRetentionMinutes is range checked, 5 to 240.
 	KeptRetentionMinutes *int  `json:"keptRetentionMinutes,omitempty"`
 	ExecTool             *bool `json:"execTool,omitempty"`
-	// ExecUnknown is ask or deny.
+	// ExecUnknown is allow, ask or deny.
 	ExecUnknown *string `json:"execUnknown,omitempty"`
 }
 

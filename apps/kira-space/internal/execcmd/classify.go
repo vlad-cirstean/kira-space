@@ -104,7 +104,7 @@ func Outside(s Script, raw string) (Plan, error) {
 			}
 		}
 	}
-	return Plan{Effect: Destructive, Prompt: true, Outside: true, Raw: raw, View: view, Notes: notes}, nil
+	return Plan{Effect: Destructive, Outside: true, Raw: raw, View: view, Notes: notes}, nil
 }
 
 // CheckDeclared refuses a declared effect below the classified one; a higher one is allowed.

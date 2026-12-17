@@ -26,23 +26,25 @@ watch(
 );
 const list = computed(() => tools.data.value?.tools ?? []);
 
-const execUnknown = useAsyncAction((value: 'ask' | 'deny') =>
+const execUnknown = useAsyncAction((value: 'allow' | 'ask' | 'deny') =>
   settingsStore.patchSettings({ dbMcp: { execUnknown: value } }),
 );
+const execUnknownLabel = {
+  allow: () => t('studio.project.connectionDialog.mcp.allow.label'),
+  ask: () => t('studio.project.connectionDialog.mcp.prompt.label'),
+  deny: () => t('common.action.deny.label'),
+};
 const execUnknownItems = computed(() =>
-  (['ask', 'deny'] as const).map((value) => ({
+  (['allow', 'ask', 'deny'] as const).map((value) => ({
     value,
-    label:
-      value === 'ask'
-        ? t('studio.project.connectionDialog.mcp.prompt.label')
-        : t('common.action.deny.label'),
+    label: execUnknownLabel[value](),
     disabled: execUnknown.pending.value,
     testid: `settings-db-mcp-exec-unknown-${value}`,
   })),
 );
 async function onExecUnknown(value: unknown): Promise<void> {
   execUnknown.reset();
-  await execUnknown.run(value === 'deny' ? 'deny' : 'ask');
+  await execUnknown.run(value === 'deny' || value === 'ask' ? value : 'allow');
 }
 </script>
 

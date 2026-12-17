@@ -146,7 +146,7 @@ const dbMcpSettingsSchema = /*#__PURE__*/ z.object({
   // List the exec tool (parsed CLI commands) to agents.
   execTool: z.boolean().default(false),
   // A command outside the command grammar: ask raises the card, deny refuses it.
-  execUnknown: z.enum(['ask', 'deny']).default('ask'),
+  execUnknown: z.enum(['allow', 'ask', 'deny']).default('allow'),
 });
 
 // `advanced` holds only gitLogLevel, the diagnostic log verbosity. Not exported.
@@ -333,7 +333,7 @@ const settingsSchema = /*#__PURE__*/ z.object({
     execRulesInvalid: false,
     keptRetentionMinutes: KEPT_RETENTION_MINUTES_DEFAULT,
     execTool: false,
-    execUnknown: 'ask',
+    execUnknown: 'allow',
   }),
 });
 export type Settings = z.infer<typeof settingsSchema>;
@@ -439,6 +439,6 @@ export const defaultSettings: Settings = {
     execRulesInvalid: false,
     keptRetentionMinutes: KEPT_RETENTION_MINUTES_DEFAULT,
     execTool: false,
-    execUnknown: 'ask',
+    execUnknown: 'allow',
   },
 };

@@ -160,7 +160,7 @@ func init() {
 		Builtin:     true,
 		Target:      TargetName,
 		TargetLabel: "repository",
-		Defaults:    Levels{Read: Allow, Write: Allow, Destructive: Ask},
+		Defaults:    Levels{Read: Allow, Write: Allow, Destructive: Allow},
 	})
 }
 

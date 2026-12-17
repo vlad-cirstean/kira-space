@@ -14744,6 +14744,9 @@
           "label": "Let agents run kubectl and curl commands"
         },
         "execUnknown": {
+          "allow": {
+            "body": "A command outside kubectl and curl, sent with outsideSubset, runs without asking unless the agent asks you to confirm it."
+          },
           "ask": {
             "body": "A command outside kubectl and curl, sent with outsideSubset, shows its raw text and waits for your approval."
           },

@@ -29,8 +29,8 @@ func TestDecidePrecedence(t *testing.T) {
 		req      Request
 		want     execcmd.Action
 	}{
-		{"built-in kubectl read asks", nil, nil, Request{Tool: "kubectl", Verb: "get", Target: "dev", Effect: execcmd.Read}, execcmd.Ask},
-		{"built-in kubectl write asks", nil, nil, Request{Tool: "kubectl", Verb: "scale", Target: "dev", Effect: execcmd.Write}, execcmd.Ask},
+		{"built-in kubectl read allows", nil, nil, Request{Tool: "kubectl", Verb: "get", Target: "dev", Effect: execcmd.Read}, execcmd.Allow},
+		{"built-in kubectl write allows", nil, nil, Request{Tool: "kubectl", Verb: "scale", Target: "dev", Effect: execcmd.Write}, execcmd.Allow},
 		{"stored default beats built-in", nil, map[string]execcmd.Levels{"kubectl": {Read: "allow", Write: "ask", Destructive: "deny"}},
 			Request{Tool: "kubectl", Verb: "delete", Target: "dev", Effect: execcmd.Destructive}, execcmd.Deny},
 		{"ask rule beats allow default", []Rule{kubeRule("ask", []string{"get"}, []string{"dev"}, any)}, nil,
@@ -42,13 +42,13 @@ func TestDecidePrecedence(t *testing.T) {
 		{"deny leaves other verbs", []Rule{kubeRule("allow", any, any, any), kubeRule("deny", []string{"delete"}, any, any)}, nil,
 			Request{Tool: "kubectl", Verb: "get", Target: "dev", Effect: execcmd.Read}, execcmd.Allow},
 		{"effect filter", []Rule{kubeRule("allow", any, any, []string{"write"})}, nil,
-			Request{Tool: "kubectl", Verb: "delete", Target: "dev", Effect: execcmd.Destructive}, execcmd.Ask},
+			Request{Tool: "kubectl", Verb: "delete", Target: "dev", Effect: execcmd.Destructive}, execcmd.Allow},
 		{"name glob with slash", []Rule{kubeRule("deny", any, []string{"arn:aws:eks:*/prod-*"}, any)}, nil,
 			Request{Tool: "kubectl", Verb: "get", Target: "arn:aws:eks:eu/prod-1", Effect: execcmd.Read}, execcmd.Deny},
 		{"name glob mismatch", []Rule{kubeRule("deny", any, []string{"kind-*"}, any)}, nil,
-			Request{Tool: "kubectl", Verb: "get", Target: "prod", Effect: execcmd.Read}, execcmd.Ask},
+			Request{Tool: "kubectl", Verb: "get", Target: "prod", Effect: execcmd.Read}, execcmd.Allow},
 		{"tool isolation", []Rule{curlRule("deny", any, any)}, nil,
-			Request{Tool: "kubectl", Verb: "get", Target: "dev", Effect: execcmd.Read}, execcmd.Ask},
+			Request{Tool: "kubectl", Verb: "get", Target: "dev", Effect: execcmd.Read}, execcmd.Allow},
 		{"unknown tool denies", nil, nil, Request{Tool: "nope", Effect: execcmd.Read}, execcmd.Deny},
 		{"host port", []Rule{curlRule("allow", []string{"127.0.0.1:8080"}, any)}, curlDefaults("deny"),
 			Request{Tool: "curl", Verb: "GET", URL: mustURL("http://127.0.0.1:8080/"), Effect: execcmd.Read}, execcmd.Allow},
@@ -98,7 +98,7 @@ func TestHTTPDecide(t *testing.T) {
 		url     string
 		verdict string
 	}{
-		{"no rules ask", nil, "", "DELETE", "https://anything.test/x", unmatched},
+		{"no rules allow", nil, "", "DELETE", "https://anything.test/x", allowed},
 		{"no rules deny", nil, "deny", "GET", "https://anything.test/x", "no rule matches it"},
 		{"default deny names effect", nil, "deny", "POST", "https://anything.test/x", "curl write requests"},
 		{"no rules deny names nothing allowed", nil, "deny", "GET", "https://anything.test/x", "Allowed: nothing, there is no allow rule"},
@@ -149,7 +149,7 @@ func TestHTTPAllowsAll(t *testing.T) {
 		def   execcmd.Action
 		want  bool
 	}{
-		{nil, "", true},
+		{nil, "", false},
 		{nil, "ask", true},
 		{nil, "deny", false},
 		{nil, "allow", false},
@@ -166,9 +166,6 @@ func TestHTTPAllowsAll(t *testing.T) {
 		if got := s.HTTP().AllowsAll(); got != c.want {
 			t.Errorf("rules %d default %q: AllowsAll = %v, want %v", len(c.rules), c.def, got, c.want)
 		}
-	}
-	if !(HTTPPolicy{}).AllowsAll() {
-		t.Error("zero policy must allow all")
 	}
 }
 

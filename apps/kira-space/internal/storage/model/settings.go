@@ -221,7 +221,7 @@ func DefaultSettings() Settings {
 			MaxRedirects:     10,
 			DisableCookieJar: true,
 		},
-		DbMcp: DbMcpSettings{ServerEnabled: false, PreviewResponses: false, FocusOnApproval: true, ExecRules: []execrules.Rule{}, ExecDefaults: map[string]execcmd.Levels{}, ExecReview: map[string]execcmd.ReviewClasses{}, ExecUnknown: string(execcmd.Ask), KeptRetentionMinutes: 60},
+		DbMcp: DbMcpSettings{ServerEnabled: false, PreviewResponses: false, FocusOnApproval: true, ExecRules: []execrules.Rule{}, ExecDefaults: map[string]execcmd.Levels{}, ExecReview: map[string]execcmd.ReviewClasses{}, ExecUnknown: string(execcmd.Allow), KeptRetentionMinutes: 60},
 	}
 }
 

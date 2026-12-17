@@ -39,7 +39,7 @@ func TestClassifyKubectl(t *testing.T) {
 		{"kubectl --context dev apply -f d.yaml -n web", Write, "kubectl apply", false},
 		{"kubectl --context dev delete deployment api -n web", Destructive, "kubectl delete deployment api", false},
 		{"kubectl --context dev delete deployment api --dry-run=client -n web", Read, "kubectl delete deployment api", false},
-		{"kubectl --context dev exec api-1 -n web -c app -- ls -la /", Write, "kubectl exec api-1", true},
+		{"kubectl --context dev exec api-1 -n web -c app -- ls -la /", Write, "kubectl exec api-1", false},
 	}
 	for _, c := range cases {
 		p, err := classify(t, c.src, wt)
@@ -234,7 +234,7 @@ func TestCheckDeclared(t *testing.T) {
 
 func TestOutsideRefusesTemplates(t *testing.T) {
 	s, _ := Parse("kubectl --context dev cp a b", "")
-	if p, err := Outside(s, "kubectl --context dev cp a b"); err != nil || !p.Prompt || p.Effect != Destructive || p.Raw == "" {
+	if p, err := Outside(s, "kubectl --context dev cp a b"); err != nil || p.Prompt || p.Effect != Destructive || p.Raw == "" {
 		t.Fatalf("outside plan: %+v %v", p, err)
 	}
 	s, _ = Parse("tool {{secret.x}}", "")

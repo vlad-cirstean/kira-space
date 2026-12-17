@@ -537,7 +537,7 @@ test('contract: the unknown-command control sends execUnknown deny', async ({ re
     ],
   });
   await openExecPane(page);
-  await expectOn(page.locator(t('settings-db-mcp-exec-unknown-ask')));
+  await expectOn(page.locator(t('settings-db-mcp-exec-unknown-allow')));
   await page.click(t('settings-db-mcp-exec-unknown-deny'));
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.settingsSet)?.args)

@@ -26,11 +26,11 @@ func TestDockerRunKeepsCommandFlags(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !res.Prompt || res.Effect != Write || res.Context != "colima" || res.Verb != "run" {
+	if res.Prompt || res.Effect != Write || res.Context != "colima" || res.Verb != "run" {
 		t.Fatalf("%+v", res)
 	}
 	ex, err := dockerRender(t, wt, "docker --context colima exec -u root web sh -c 'id; ls'")
-	if err != nil || !ex.Prompt {
+	if err != nil || ex.Prompt {
 		t.Fatalf("%+v %v", ex, err)
 	}
 }

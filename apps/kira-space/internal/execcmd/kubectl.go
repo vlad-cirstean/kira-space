@@ -90,7 +90,7 @@ func init() {
 		VersionArgs: []string{"version", "--client"},
 		Target:      TargetName,
 		TargetLabel: "context",
-		Defaults:    Levels{Read: Ask, Write: Ask, Destructive: Ask},
+		Defaults:    Levels{Read: Allow, Write: Allow, Destructive: Allow},
 	})
 }
 
@@ -183,7 +183,6 @@ func renderKubectlCall(r Renderer, p Parsed, v Verb, rest, remote, argv []string
 	if _, ok := p.Get("dry-run"); ok {
 		// A dry run changes nothing.
 		res.Effect = Read
-		res.Prompt = false
 	}
 	return res, nil
 }
@@ -204,10 +203,7 @@ func renderKubectlVerb(r Renderer, p Parsed, rc RenderCtx, verb string, rest []s
 	case "apply":
 		return renderApply(r, p, rc, res)
 	case "exec":
-		if err := checkRef(r, rest[0]); err != nil {
-			return err
-		}
-		res.Prompt = true
+		return checkRef(r, rest[0])
 	}
 	return nil
 }
