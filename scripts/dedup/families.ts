@@ -267,7 +267,7 @@ export const FAMILIES: readonly Family[] = [
   {
     id: 'sandbox-denies',
     go: {
-      body: /"Bash\(git "|filepath\.Base\(\w+\) == "bin"/,
+      body: /"(?:Edit|Bash)\([^"]*"\s*\+|filepath\.Base\(\w+\) == "bin"/,
       notIn: /(?:^|\/)internal\/harness\/sandbox\.go$/,
     },
     lib: { go: /harness\.(?:SandboxDenies|InstallPrefix)\(/ },

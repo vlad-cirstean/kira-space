@@ -29,8 +29,7 @@ type SandboxNeeds struct {
 }
 
 // SandboxDenies are the tool denials both providers return, in Kira's vocabulary (Claude's tool
-// names): all edits when readOnly, else edits under readDirs; ref-changing git commands; the web
-// tools when network is off.
+// names): all edits when readOnly, else edits under readDirs; the web tools when network is off.
 func SandboxDenies(readOnly bool, readDirs []string, network bool) []string {
 	var out []string
 	if readOnly {
@@ -40,18 +39,8 @@ func SandboxDenies(readOnly bool, readDirs []string, network bool) []string {
 			out = append(out, "Edit(/"+filepath.ToSlash(r)+"/**)")
 		}
 	}
-	out = append(out, gitDenies("branch", "worktree", "checkout -b", "switch -c", "push", "fetch", "tag", "stash")...)
 	if !network {
 		out = append(out, "WebFetch", "WebSearch")
-	}
-	return out
-}
-
-// gitDenies spells each git subcommand prefix as a Bash deny rule.
-func gitDenies(subs ...string) []string {
-	out := make([]string, len(subs))
-	for i, sub := range subs {
-		out[i] = "Bash(git " + sub + ":*)"
 	}
 	return out
 }
