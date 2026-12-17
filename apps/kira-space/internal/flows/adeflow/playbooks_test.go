@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -72,16 +71,6 @@ func TestPlaybookImportMarkdown(t *testing.T) {
 		t.Fatal("a .txt import succeeded")
 	}
 	app.Contract(t, pbScenario, "error:AdeTaskService.ImportPlaybook#badext", err.Error())
-
-	badPath := filepath.Join(t.TempDir(), "bad.yaml")
-	if err := os.WriteFile(badPath, []byte("id: bad\nname: Bad\nsteps:\n  - id: a\n    name: A\n    kind: nonsense\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	_, err = svc.ImportPlaybook(ctx, adewire.ImportPlaybookArgs{Path: badPath})
-	if err == nil || !strings.Contains(err.Error(), "fix line 6 of the workflow first") {
-		t.Fatalf("bad yaml import = %v, want line 6", err)
-	}
-	app.Contract(t, pbScenario, "error:AdeTaskService.ImportPlaybook#badyaml", err.Error())
 }
 
 func TestPlaybookNewEditConflict(t *testing.T) {

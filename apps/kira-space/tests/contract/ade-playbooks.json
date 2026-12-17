@@ -86,7 +86,6 @@
       }
     ]
   },
-  "error:AdeTaskService.ImportPlaybook#badext": "{\"code\":\"E_BAD_REQUEST\",\"message\":\"notes.txt is not a .md, .yaml or .yml file\"}",
-  "error:AdeTaskService.ImportPlaybook#badyaml": "{\"code\":\"E_BAD_REQUEST\",\"message\":\"fix line 6 of the workflow first: step 1: kind must be agent, script, review or manual\"}",
+  "error:AdeTaskService.ImportPlaybook#badext": "{\"code\":\"E_BAD_REQUEST\",\"message\":\"notes.txt is not a .md file\"}",
   "error:AdeTaskService.SavePlaybook#conflict": "{\"code\":\"E_CONFLICT\",\"message\":\"The workflow changed. Refresh and retry.\"}"
 }
