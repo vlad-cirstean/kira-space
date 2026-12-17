@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"slices"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -132,7 +133,7 @@ func (b *TaskBoard) branchSandboxed(ctx context.Context, sb model.AdeTaskBranch)
 		if live.sr == nil || live.done {
 			continue
 		}
-		if name, ok := live.sr.policy.Branch[wt]; ok && wt != "" && name == sb.Name {
+		if wt != "" && (slices.Contains(live.sr.policy.Write, wt) || slices.Contains(live.sr.policy.Read, wt)) {
 			return true
 		}
 	}

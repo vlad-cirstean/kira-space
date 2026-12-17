@@ -61,37 +61,8 @@
   (subpath "/Users/ada/src/app"))
 
 ;; git
-(deny file-write*
+(allow file-write*
   (subpath "/Users/ada/src/app/.git"))
-(allow file-write*
-  (literal "/Users/ada/src/app/.git/index")
-  (literal "/Users/ada/src/app/.git/index.lock")
-  (literal "/Users/ada/src/app/.git/HEAD")
-  (literal "/Users/ada/src/app/.git/HEAD.lock")
-  (literal "/Users/ada/src/app/.git/ORIG_HEAD")
-  (literal "/Users/ada/src/app/.git/ORIG_HEAD.lock")
-  (literal "/Users/ada/src/app/.git/AUTO_MERGE")
-  (literal "/Users/ada/src/app/.git/MERGE_HEAD")
-  (literal "/Users/ada/src/app/.git/MERGE_MSG")
-  (literal "/Users/ada/src/app/.git/MERGE_MODE")
-  (literal "/Users/ada/src/app/.git/CHERRY_PICK_HEAD")
-  (literal "/Users/ada/src/app/.git/REVERT_HEAD")
-  (literal "/Users/ada/src/app/.git/COMMIT_EDITMSG")
-  (literal "/Users/ada/src/app/.git/logs/HEAD")
-  (literal "/Users/ada/src/app/.git/logs/HEAD.lock")
-  (subpath "/Users/ada/src/app/.git/rebase-merge")
-  (subpath "/Users/ada/src/app/.git/rebase-apply")
-  (subpath "/Users/ada/src/app/.git/sequencer"))
-(allow file-write*
-  (subpath "/Users/ada/src/app/.git/objects"))
-(allow file-write*
-  (literal "/Users/ada/src/app/.git/refs/heads/main")
-  (literal "/Users/ada/src/app/.git/refs/heads/main.lock")
-  (literal "/Users/ada/src/app/.git/logs/refs/heads/main")
-  (literal "/Users/ada/src/app/.git/logs/refs/heads/main.lock"))
-(deny file-write-unlink file-write-data file-write-mode
-  (regex #"^/Users/ada/src/app/\.git/objects/[0-9a-f]{2}/[0-9a-f]{38,62}$")
-  (regex #"^/Users/ada/src/app/\.git/objects/pack/pack-[0-9a-f]+\.(pack|idx|rev|bitmap|keep)$"))
 
 ;; protections
 (deny file-write*

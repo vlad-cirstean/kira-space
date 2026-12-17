@@ -12,15 +12,6 @@ import (
 
 var shellRC = []string{".zshenv", ".zprofile", ".zshrc", ".zlogin", ".bashrc", ".bash_profile", ".profile"}
 
-// Per-worktree state files inside a main worktree's .git that commit, merge and rebase write.
-var mainStateFiles = []string{
-	"index", "index.lock", "HEAD", "HEAD.lock", "ORIG_HEAD", "ORIG_HEAD.lock", "AUTO_MERGE",
-	"MERGE_HEAD", "MERGE_MSG", "MERGE_MODE", "CHERRY_PICK_HEAD", "REVERT_HEAD", "COMMIT_EDITMSG",
-	"logs/HEAD", "logs/HEAD.lock",
-}
-
-var mainStateDirs = []string{"rebase-merge", "rebase-apply", "sequencer"}
-
 // readAllows lists every path the profile re-admits for reading under the broad home deny.
 func readAllows(p Policy, rt Runtime) []string {
 	var allowRead []string
@@ -116,17 +107,6 @@ func Profile(p Policy, rt Runtime) string {
 		b.rule("allow", "file-write*", subs(p.Allow)...)
 	}
 
-	if len(p.GrowDirs) > 0 {
-		// A new worktree's own `.git` pointer stays read-only too: git follows it unsandboxed.
-		b.section("worktree dirs")
-		b.rule("deny", "file-write*", subs(p.Frozen)...)
-		ptrs := make([]string, len(p.GrowDirs))
-		for i, g := range p.GrowDirs {
-			ptrs[i] = rx("^" + regexp.QuoteMeta(g) + `/[^/]+/\.git$`)
-		}
-		b.rule("deny", "file-write*", ptrs...)
-	}
-
 	if p.Access == AccessWrite {
 		b.section("worktrees")
 		b.rule("allow", "file-write*", subs(p.Write)...)
@@ -206,73 +186,15 @@ func protectWrites(b *sbpl, rt Runtime, harden bool) {
 	b.rule("deny", "file-write*", protect...)
 }
 
-// gitRules emits the minimal git write set per worktree, protections last so no allow path reopens
-// the common dir.
-func gitRules(b *sbpl, p Policy) {
-	var writable []GitLayout
-	for _, g := range p.Git {
-		if containsPath(p.Write, g.Worktree) {
-			writable = append(writable, g)
-		}
-	}
-	if len(writable) == 0 {
-		return
-	}
-	b.section("git")
-	var commons []string
-	for _, g := range writable {
-		commons = appendUnique(commons, g.CommonDir)
-	}
-	for _, c := range commons {
-		b.rule("deny", "file-write*", sub(c))
-	}
-	for _, g := range writable {
-		c := g.CommonDir
-		if g.Linked() {
-			b.rule("allow", "file-write*", sub(g.GitDir))
-		} else {
-			var state []string
-			for _, f := range mainStateFiles {
-				state = append(state, lit(filepath.Join(c, f)))
-			}
-			for _, d := range mainStateDirs {
-				state = append(state, sub(filepath.Join(c, d)))
-			}
-			b.rule("allow", "file-write*", state...)
-		}
-		b.rule("allow", "file-write*", sub(filepath.Join(c, "objects")))
-		if br := p.Branch[g.Worktree]; br != "" {
-			ownRef(b, c, br)
-		}
-	}
-	for _, g := range writable {
-		if !g.Linked() {
-			continue
-		}
-		var files []string
-		for _, f := range g.linkedProtected() {
-			files = append(files, lit(f))
-		}
-		b.rule("deny", "file-write*", files...)
-		b.rule("deny", "file-write-unlink", lit(g.GitDir))
-	}
-	for _, c := range commons {
-		qc := regexp.QuoteMeta(c)
-		b.rule("deny", "file-write-unlink file-write-data file-write-mode",
-			rx("^"+qc+`/objects/[0-9a-f]{2}/[0-9a-f]{38,62}$`),
-			rx("^"+qc+`/objects/pack/pack-[0-9a-f]+\.(pack|idx|rev|bitmap|keep)$`))
-	}
-}
-
-// linkedProtected are the files of a linked worktree the profile denies writes to: the pointer and
-// the gitdir's own link files.
+// linkedProtected are the files of a linked worktree the exec redirect refuses writes to: the
+// pointer and the gitdir's own link files.
 func (g GitLayout) linkedProtected() []string {
 	return []string{filepath.Join(g.Worktree, ".git"), filepath.Join(g.GitDir, "gitdir"), filepath.Join(g.GitDir, "commondir"),
 		filepath.Join(g.GitDir, "locked"), filepath.Join(g.GitDir, "config.worktree")}
 }
 
-// WriteProtected reports whether the profile bars writing path (the common git dir, a linked
-// worktree's pointer files); agent-writing callers refuse these too.
+// WriteProtected reports whether path is the common git dir or a linked worktree's pointer files;
+// the exec redirect refuses writes there. The profile does not use it.
 func (g GitLayout) WriteProtected(path string) bool {
 	if under(path, g.CommonDir) {
 		return true
@@ -280,21 +202,19 @@ func (g GitLayout) WriteProtected(path string) bool {
 	return g.Linked() && slices.Contains(g.linkedProtected(), path)
 }
 
-// ownRef lets the run advance its own branch: the loose ref, its lock and reflog, and the
-// directories a slashed name needs.
-func ownRef(b *sbpl, common, branch string) {
-	files := make([]string, 0, 4)
-	var dirs []string
-	for _, root := range []string{filepath.Join(common, "refs", "heads"), filepath.Join(common, "logs", "refs", "heads")} {
-		ref := filepath.Join(root, filepath.FromSlash(branch))
-		files = append(files, lit(ref), lit(ref+".lock"))
-		for d := filepath.Dir(ref); d != root && strings.HasPrefix(d, root); d = filepath.Dir(d) {
-			dirs = append(dirs, lit(d))
-		}
+// gitRules lets the run write each writable worktree's git common dir whole; harden keeps the hook
+// and config files, which git runs or reads outside the sandbox, read-only.
+func gitRules(b *sbpl, p Policy) {
+	if len(p.GitCommon) == 0 {
+		return
 	}
-	b.rule("allow", "file-write*", files...)
-	if len(dirs) > 0 {
-		b.rule("allow", "file-write-create", dirs...)
+	b.section("git")
+	b.rule("allow", "file-write*", subs(p.GitCommon)...)
+	if !p.Harden {
+		return
+	}
+	for _, c := range p.GitCommon {
+		b.rule("deny", "file-write*", sub(filepath.Join(c, "hooks")), lit(filepath.Join(c, "config")))
 	}
 }
 

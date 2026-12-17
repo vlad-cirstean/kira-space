@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// enforceEnv is a fake home with a repo, a linked worktree on task/a and a second branch.
+// enforceEnv is a fake home with a repo, a linked worktree on task/a.
 type enforceEnv struct {
 	home, repo, wt string
 	pol            Policy
@@ -47,7 +47,7 @@ func newEnforceEnv(t *testing.T) *enforceEnv {
 	gitIn(t, e.repo, "worktree", "add", "-q", "-b", "task/a", e.wt)
 	in := Input{
 		RunID: "r1", Access: AccessWrite, Worktrees: []string{e.wt}, Read: []string{filepath.Join(e.home, "specs")}, Network: true,
-		Scratch: filepath.Join(root, "scratch"), Cache: filepath.Join(root, "cache"), Branch: map[string]string{e.wt: "task/a"},
+		Scratch: filepath.Join(root, "scratch"), Cache: filepath.Join(root, "cache"),
 	}
 	e.rt = testRuntime(e.home)
 	e.rt.UserTemp = filepath.Join(root, "usertemp")
@@ -94,21 +94,8 @@ func TestEnforceWriteAccess(t *testing.T) {
 	e.mustDeny(t, "cat "+filepath.Join(e.home, "secret.txt"))
 	e.mustPass(t, "cat "+filepath.Join(e.home, "specs", "a.md"))
 	e.mustDeny(t, "echo x > "+filepath.Join(e.home, "specs", "b.md"))
-	for _, script := range []string{
-		"git branch x",
-		"git checkout -q -b y",
-		"git worktree add -q ../wt2",
-		"git update-ref refs/heads/main HEAD",
-		"git update-ref refs/heads/other HEAD",
-		"git tag v1",
-		"git stash -q -u",
-		"git config core.bare false",
-		"echo x >> " + filepath.Join(e.repo, ".git", "hooks", "pre-commit"),
-		"echo x > .git",
-	} {
-		e.mustDeny(t, script)
-	}
-	e.mustDeny(t, "f=$(find "+filepath.Join(e.repo, ".git", "objects")+" -type f -path '*/??/*' | head -1); rm -f \"$f\"; test ! -e \"$f\"")
+	e.mustPass(t, "git branch x && git checkout -q -b y && git tag v1")
+	e.mustDeny(t, "echo x > "+filepath.Join(e.home, "denied.txt"))
 }
 
 func TestEnforceReadAccess(t *testing.T) {
@@ -150,7 +137,7 @@ func TestEnforceWatcher(t *testing.T) {
 	got := make(chan Denial, 8)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "/usr/bin/sandbox-exec", "-f", profile, "/bin/sh", "-c", "sleep 2; git branch x; sleep 1")
+	cmd := exec.CommandContext(ctx, "/usr/bin/sandbox-exec", "-f", profile, "/bin/sh", "-c", "sleep 2; echo x > "+filepath.Join(e.home, "denied.txt")+"; sleep 1")
 	cmd.Dir = e.pol.RunDir
 	cmd.Env = append(append(os.Environ(), Env(e.pol, e.rt, "")...), "HOME="+e.home)
 	if err := cmd.Start(); err != nil {
@@ -161,7 +148,7 @@ func TestEnforceWatcher(t *testing.T) {
 	_ = cmd.Wait()
 	select {
 	case d := <-got:
-		if !strings.Contains(d.Target, "refs/heads/x") {
+		if !strings.Contains(d.Target, "denied.txt") {
 			t.Fatalf("unexpected denial %+v", d)
 		}
 	case <-time.After(5 * time.Second):
