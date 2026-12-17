@@ -226,6 +226,7 @@
       "worktree": "<masked>"
     }
   ],
+  "ApprovalsService.List#execPush": [],
   "ApprovalsService.List#forcePush": {
     "agentNote": "flow test",
     "createdAt": 0,

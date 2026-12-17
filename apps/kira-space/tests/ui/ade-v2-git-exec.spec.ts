@@ -8,7 +8,7 @@ import { IPC } from './support/ipcChannels';
 
 // Contract ade-git-exec; backend half: flows/adeflow gitexec_test.go (TestStateGitBookkeeping,
 // TestGitBashChange), gitexecrebase_test.go (TestBashRebaseBase) and gitexecnew_test.go
-// (TestExecForcePush).
+// (TestExecForcePush), gitexecpush_test.go (TestExecPushNoCard).
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
@@ -94,6 +94,17 @@ test('contract: a branch removed outside Kira Space is flagged missing', async (
   await expect(line).toHaveAttribute('data-mismatch', 'true');
   await expect(line).toContainText('Branch missing');
   await expect(line).toContainText('feat/ext');
+});
+
+test('contract: an exec push raises no approval card', async ({ relaunch }) => {
+  const items = contract<ApprovalItem[]>('ade-git-exec', 'ApprovalsService.List#execPush');
+  expect(items).toEqual([]);
+  const { window: page } = await relaunch({});
+  await pushApprovals(
+    page,
+    items.map((i) => liveItem(i)),
+  );
+  await expect(page.locator(t('approval-operation'))).toHaveCount(0);
 });
 
 test('contract: a force-with-lease push card is destructive', async ({ relaunch }) => {

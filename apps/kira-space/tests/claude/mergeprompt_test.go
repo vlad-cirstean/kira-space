@@ -45,9 +45,8 @@ func TestAdeMergePrompt(t *testing.T) {
 	if err := f.W.AdeTask.BeginMerge(ctx, adewire.BeginMergeArgs{BranchID: br.ID, Target: "develop", Push: true}); err != nil {
 		t.Fatalf("BeginMerge: %v", err)
 	}
-	// The push is a write the user approves in the dialog's session; the test answers for them.
+	// The push raises no card: it follows the owner's exec rules, and none ask. Any card counts.
 	stop := answerApprovals(f.realApp, true)
-	defer stop()
 	launch, err := f.W.AdeTask.StartBranch(ctx, adewire.StartBranchArgs{BranchID: br.ID, Message: prompt})
 	if err != nil {
 		t.Fatalf("StartBranch: %v", err)
@@ -58,5 +57,8 @@ func TestAdeMergePrompt(t *testing.T) {
 		f.repo.Git("fetch", "-q", "origin")
 		return strings.TrimSpace(f.repo.Git("show", "origin/develop:a.txt")) == "a"
 	})
+	if n := stop(); n != 0 {
+		t.Fatalf("approvals answered = %d, want none for the merge push", n)
+	}
 	f.requireCostUnder(t)
 }
