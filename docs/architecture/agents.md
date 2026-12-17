@@ -189,13 +189,12 @@ easier, or its error clearer.
 - One source per fact. `headless.space.instructions` (MCP Instructions): when to call `state`. `headless.space.suffix`:
   git and worktree rules. `headless.space.files`: file rules, README holds the format. Each `state` action line starts
   with when to call it. `worktree.remove` shows one form, `{worktree}`; `{repo, branch}` stays accepted, undocumented.
-- Git: Bash, exec, state. Prompts tell agents to run local git in Bash, network git through exec and
-  worktrees and branches through `state` (`worktree.add`, `branch.switch`, `branch.rename`, `branch.base`).
-  Bash git is not denied; Kira follows HEAD moves (drift flags). A folder that moved under a row shows as a drift
-  flag; only state calls rewrite rows.
+- Git: Bash, exec, state. Prompts tell agents to run local git (and `git worktree add`) in Bash, network git through exec
+  and branch bookkeeping through `state` (`worktree.add`, `branch.switch`, `branch.rename`, `branch.base`), open to
+  every task agent. Kira refuses none of it: results carry `note:` lines. Bash git is not denied; Kira follows HEAD
+  moves (drift flags) and adopts a worktree added in Bash. Only the owner's exec rules ask or deny.
   exec's grammar is `fetch`, `pull --ff-only`, `push`, lease push, `push --delete`, `clone`, `ls-remote`, `remote`.
-  `gitGate` (undeclared repo) names the exact `repo.declare` call (`agentmcp.DeclareCall`); `gitSite` names
-  `repos[].path` and `repos[].worktree`. See `ade.md` "Git: Bash, exec, state".
+  An undeclared registered repo is declared on its first git use. See `ade.md` "Git: Bash, exec, state".
 - Task files. `links.yaml` is always written (`links: []` when empty); its header and the README name the entry shape
   (`taskfiles.LinkEntryExample`). `parseLinks` (agent path only) takes a missing `kind` as `link`, a missing title as
   URL host plus path (or the ref), a bare URL item as a link. Unknown keys and bad kinds name the valid ones

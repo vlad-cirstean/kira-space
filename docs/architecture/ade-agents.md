@@ -38,7 +38,7 @@ How ADE runs agents: sandbox, launch check, notifications, prompt routing, usage
 - One shared /usr/bin/log stream child runs while a sandboxed run is live; events map to a run by pid ancestry (Handler.OnStart gives the root pid).
 - Tracker keeps the first 50 distinct denials and counts all of them.
 - A failed run with denials gets reason 'Sandbox blocked <op> <path>.'; denial and notice lines go to the run log on stdout.
-- `git worktree add` through `exec` is the way to create a branch and its worktree (P775).
+- Bash `git worktree add` or `state worktree.add` creates a branch and its worktree.
 
 ### Agent launch check and folder-scan hiding (P277)
 
