@@ -56,8 +56,9 @@
  * tracked Go file under `apps/<app>/tests/claude/`: every real claude run uses `claudeModel`, which
  * `helpers_test.go` declares once. Comments are not pins. No allow marker.
  *
- * N25 Kira adds no block on an agent's tools: no deny-list write, block flag or key, refusing hook
- * answer or deny tool rule literal in tracked non-test Go under `apps/` and `internal/`, outside
+ * N25 Kira adds no rule, gate, refusal or sandbox the owner did not configure: no deny-list write, block flag or key, refusing hook
+ * answer, deny tool rule literal or hard-coded sandbox (`agentsandbox.Input{`, `AccessWrite`,
+ * `AccessRead`, `LaunchSandbox{`, `.WriteSandbox()`) in tracked non-test Go under `apps/` and `internal/`, outside
  * the line allows of `AGENT_BLOCK_LINE_ALLOW` (owner-set rules rendered verbatim, owner-chosen
  * sandbox, the `Stop` reminder). No allow marker: a new entry is a visible edit of this file.
  */
@@ -1609,12 +1610,19 @@ const AGENT_BLOCK_LINE_ALLOW: ReadonlyArray<{ path: string; line: RegExp; reason
     line: /r\.entries = append\(\[\]ruleEntry\{\{"\*", "deny"\}\}, r\.entries\.\.\.\)/,
     reason: 'isolated smart-script permission doc: allow list without star denies the rest',
   },
+  {
+    path: 'apps/kira-space/internal/ade/sandbox_tui.go',
+    line: /adewire\.LaunchSandbox\{Access: string\(o\.Access\)/,
+    reason: 'converter of the owner setting to its wire shape',
+  },
 ];
 const N25_DENIAL_FUNC = /Den(?:y|ies|ial)|Disallow/;
 const N25_FUNC = /^func (?:\([^)]*\)\s*)?(\w+)\(/;
 const N25_TOOL_LITERAL = /"(?:Bash|Edit|Write|NotebookEdit|Read|WebFetch|WebSearch)"/;
 const N25_PATH = /^(?:apps|internal)\/.+\.go$/;
 const N25_SKIP = /_test\.go$|(?:^|\/)tests\/|(?:^|\/)testdata\//;
+const N25_SANDBOX_LITERAL =
+  /\bagentsandbox\.(?:Input\{|Access(?:Write|Read)\b)|\badewire\.LaunchSandbox\{|\.WriteSandbox\(\)/;
 const N25_PATTERNS: readonly [RegExp, string, RegExp?][] = [
   [/\bDisallowedTools\s*(?::|=(?!=))/, 'writes a disallowed-tools list'],
   [/\.Deny\s*=(?!=)|\bDeny:\s/, 'writes a deny list'],
@@ -1632,6 +1640,7 @@ const N25_PATTERNS: readonly [RegExp, string, RegExp?][] = [
     /"(?:Bash|Edit|Write|NotebookEdit|Read|WebFetch|WebSearch|mcp__[\w-]*)\([^"]*"\s*\+/,
     'tool rule built by concat',
   ],
+  [N25_SANDBOX_LITERAL, 'hard-coded sandbox'],
   [
     /\{[^{}]*,\s*"deny"\s*\}|\btranslateRules\(.*"deny"/,
     'opencode deny rule',
@@ -1641,7 +1650,8 @@ const N25_PATTERNS: readonly [RegExp, string, RegExp?][] = [
 
 /** N25: Kira-originated blocks on agent tools. */
 export function agentBlockHits(path: string, source: string): Hit[] {
-  if (!N25_PATH.test(path) || N25_SKIP.test(path)) return [];
+  if (!N25_PATH.test(path) || N25_SKIP.test(path) || path.startsWith('internal/agentsandbox/'))
+    return [];
   const lineAllow = AGENT_BLOCK_LINE_ALLOW.filter((a) => a.path === path);
   const hits: Hit[] = [];
   let inDenial = false;

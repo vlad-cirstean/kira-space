@@ -7,6 +7,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Functionality | Owner | Family | Extend when |
 |---|---|---|---|
 | Agent sandbox tool denials (read-only edits, network-off web tools) | `internal/harness` | `sandbox-denies` | Provider sandbox denial or install prefix: `SandboxDenies`, `InstallPrefix`; only for an owner-picked sandbox, Kira adds no deny of its own (N25); providers keep config dirs, protect lists, `QuietEnv`, `APIHosts` |
+| Owner sandbox resolver and allowlist proxy (access, harden, network, hosts to a launch policy) | `internal/agentsandbox` | `owner-sandbox` | Every agent launch sandbox: `OwnerPolicy`, `HostAllowlist`, `StartProxy`; Kira sets no sandbox the owner did not configure (N25) |
 | Byte-budget LRU cache | `internal/bytelru` | `byte-lru` | Any cache bounded by bytes; pick an oversize policy, never a second list |
 | Clipboard | `lib:@vueuse/core` | `clipboard` | Copy or read text; `useClipboard`, never `navigator.clipboard` |
 | Coalesce in-flight calls | `lib:golang.org/x/sync` | `singleflight` | Concurrent identical calls share one result |

@@ -703,6 +703,17 @@ describe('N25 Kira never blocks agent tools', () => {
     expect(agentBlockHits(ex, 'DefaultMode string `json:"defaultMode"`')).toEqual([]);
     expect(agentBlockHits(ex, 'DisallowedTools: x')).toHaveLength(1);
   });
+  test('a hard-coded sandbox hits, the owner converter passes', () => {
+    const [hit] = agentBlockHits(p, 'in := agentsandbox.Input{Network: agentsandbox.NetworkOff}');
+    expect(hit?.message).toContain('hard-coded sandbox');
+    expect(agentBlockHits(p, 'x := t.WriteSandbox()')).toHaveLength(1);
+    expect(agentBlockHits('internal/agentsandbox/x.go', 'agentsandbox.Input{}')).toEqual([]);
+    const sb = 'apps/kira-space/internal/ade/sandbox_tui.go';
+    const conv =
+      'return adewire.LaunchSandbox{Access: string(o.Access), Harden: o.Harden}.Normalized()';
+    expect(agentBlockHits(sb, conv)).toEqual([]);
+    expect(agentBlockHits(sb, 'return adewire.LaunchSandbox{Access: "write"}')).toHaveLength(1);
+  });
   test('the failure names the rule and the owner-set sources', () => {
     const [hit] = agentBlockHits(p, 'x.Deny = d');
     expect(hit?.rule).toBe('N25');

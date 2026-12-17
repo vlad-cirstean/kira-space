@@ -273,6 +273,11 @@ export const FAMILIES: readonly Family[] = [
     lib: { go: /harness\.(?:SandboxDenies|InstallPrefix)\(/ },
   },
   {
+    id: 'owner-sandbox',
+    go: { body: /agentsandbox\.Input\{/, notIn: /(?:^|\/)internal\/agentsandbox\// },
+    lib: { go: /agentsandbox\.OwnerPolicy\(/ },
+  },
+  {
     id: 'mcp-http',
     go: {
       body: /mcp\.NewStreamableHTTPHandler\(|auth\.RequireBearerToken\(/,
