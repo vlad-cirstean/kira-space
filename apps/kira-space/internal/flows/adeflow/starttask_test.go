@@ -224,3 +224,26 @@ func TestStartTaskReviewRefused(t *testing.T) {
 		t.Fatalf("StartTask on a review task = %v, want E_BAD_REQUEST", err)
 	}
 }
+
+// A session starts on a draft row: Kira names the branch from the task title, creates the worktree
+// in the legacy layout and opens the session.
+func TestStartOnDraftRow(t *testing.T) {
+	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
+	draft := branchOf(t, board(t, f.app), f.taskID, f.repoID)
+	if draft.Name != "" {
+		t.Fatalf("row = %+v, want a draft", draft)
+	}
+	l, err := f.app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: draft.ID})
+	if err != nil {
+		t.Fatalf("StartAdHoc on a draft row: %v", err)
+	}
+	f.app.OpenLaunch(t, l)
+	row := branchOf(t, board(t, f.app), f.taskID, f.repoID)
+	if row.ID != draft.ID || row.Name == "" || row.Worktree != l.Cwd {
+		t.Fatalf("row = %+v, want the draft named, with its worktree at %s", row, l.Cwd)
+	}
+	if !strings.Contains(l.Cwd, "kira-space-wts") || !strings.Contains(filepath.Base(l.Cwd), "wt_") {
+		t.Fatalf("cwd = %s, want a wt_ folder under the worktrees folder", l.Cwd)
+	}
+	waitSession(t, f.app, l.SessionID, "stopped")
+}

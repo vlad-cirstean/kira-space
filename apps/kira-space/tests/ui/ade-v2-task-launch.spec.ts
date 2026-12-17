@@ -86,7 +86,8 @@ test('several worktrees: grouped items, one per branch, and a busy one says why'
   }
   await expect(page.locator(item('agent-b_auth'))).toContainText('Session open');
   await expect(page.locator(item('agent-b_auth'))).toHaveAttribute('data-disabled', '');
-  await expect(page.locator(item('agent-b_authcb'))).toContainText('No worktree yet');
+  await expect(page.locator(item('agent-b_authcb'))).not.toHaveAttribute('data-disabled', '');
+  await expect(page.locator(item('agent-b_authcb'))).not.toContainText('No worktree yet');
   await expect(page.locator(item('terminal-b_authcb'))).toContainText('No worktree yet');
   await expect(page.locator(item('terminal-b_auth'))).not.toHaveAttribute('data-disabled', '');
   await page.locator(item('agent-b_authui')).click();

@@ -48,12 +48,12 @@ export function useTaskLaunch(
     );
   }
 
-  const usable = computed(() => targets.value.some((x) => x.worktree !== ''));
+  const usable = computed(() => targets.value.length > 0);
   // Two or more installed providers: one entry per provider; one keeps the plain menu.
   const providers = computed(() => list.value.filter((e) => e.available));
 
   const where = (x: LaunchTarget): string =>
-    t('common.dotPair.label', { first: x.repo, second: x.branch });
+    t('common.dotPair.label', { first: x.repo, second: x.branch || t('common.newBranch.label') });
   const agentLabelOf = (product: string): string =>
     t('space.ade.taskLaunch.agent.label', { agent: product });
   const hint = (g: Gate): string | undefined => (g.reason ? t(g.reason) : undefined);

@@ -178,7 +178,7 @@ func (b *TaskBoard) agentTarget(ctx context.Context, tc *taskCtx, args agentmcp.
 	if err != nil {
 		return sb, "", err
 	}
-	path, err := b.launchGate(ctx, tc, sb)
+	path, _, err := b.launchGate(ctx, tc, sb)
 	if err != nil {
 		return sb, "", toolErrOf(err)
 	}

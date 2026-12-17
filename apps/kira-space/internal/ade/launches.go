@@ -23,50 +23,49 @@ type tuiBinding struct {
 }
 
 // launchGate makes the branch's worktree exist and its setup finish before a session opens,
-// returning the worktree path; the task mutex is held.
-func (b *TaskBoard) launchGate(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch) (string, error) {
-	if sb.Name == "" {
-		return "", invalid("the branch of %s is not created yet", b.repoNick(tc, sb))
-	}
+// returning the worktree path and the branch name: a draft row gets its branch named and created
+// here. The task mutex is held.
+func (b *TaskBoard) launchGate(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch) (path, name string, err error) {
 	if err := b.checkNotArchiving(tc.task.ID); err != nil {
-		return "", err
+		return "", "", err
 	}
 	setups, err := b.deps.Tasks.SetupByBranch()
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if s, ok := setups[sb.ID]; ok && s.State != model.AdeSetupReady {
-		return "", setupGateError(sb, s)
+		return "", "", setupGateError(sb, s)
 	}
-	path, err := b.worktreeOf(ctx, sb)
+	path, err = b.worktreeOf(ctx, sb)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if path != "" {
-		return path, nil
+		return path, sb.Name, nil
 	}
 	rec, err := b.deps.CodeRepos.Get(sb.CodeRepoID)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if rec == nil {
-		return "", invalid("code repo %s not found", sb.CodeRepoID)
+		return "", "", invalid("code repo %s not found", sb.CodeRepoID)
 	}
 	res, err := b.ensureWorktree(ctx, *rec, sb, newBranchName{title: taskTitle(tc.task, tc.branches)})
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
+	sb.Name = res.Name
 	if res.Fresh {
 		if err := b.startSetup(*rec, sb, res.Name, res.Path); err != nil {
-			return "", err
+			return "", "", err
 		}
 		if s, err := b.deps.Tasks.GetSetup(sb.ID); err != nil {
-			return "", err
+			return "", "", err
 		} else if s != nil && s.State != model.AdeSetupReady {
-			return "", setupGateError(sb, *s)
+			return "", "", setupGateError(sb, *s)
 		}
 	}
-	return res.Path, nil
+	return res.Path, res.Name, nil
 }
 
 // ErrSetupPending marks a launch refused while a worktree's prepare script runs; the bridge maps it
@@ -322,7 +321,7 @@ func (b *TaskBoard) takeOverCwd(ctx context.Context, tc *taskCtx, rec *model.Ade
 		if !ok {
 			return "", false, invalid("the session's branch is no longer on the task")
 		}
-		if gatePath, err = b.launchGate(ctx, tc, sb); err != nil {
+		if gatePath, _, err = b.launchGate(ctx, tc, sb); err != nil {
 			return "", false, err
 		}
 	}
@@ -507,16 +506,13 @@ func (b *TaskBoard) startBranch(ctx context.Context, branchID, kind string, prov
 
 // startBranchLocked is startBranch after the task lock: the caller holds it and loaded tc.
 func (b *TaskBoard) startBranchLocked(ctx context.Context, tr *Tracker, tc *taskCtx, sb model.AdeTaskBranch, kind string, provider func(tc *taskCtx) string, message func(tc *taskCtx, sb model.AdeTaskBranch, path string) string) (adewire.Launch, error) {
-	if sb.Name == "" {
-		return adewire.Launch{}, invalid("the branch is not created yet")
-	}
 	if open, err := b.runningTUI(func(s model.AdeSession) bool { return s.BranchID == sb.ID }); err != nil {
 		return adewire.Launch{}, err
 	} else if open != nil {
-		return adewire.Launch{}, invalid("a session is already open on %s", sb.Name)
+		return adewire.Launch{}, invalid("a session is already open on %s", cmpNonEmpty(sb.Name, b.repoNick(tc, sb)))
 	}
 	if tr.hasPending(func(p pendingIntent) bool { return p.BranchID == sb.ID }) {
-		return adewire.Launch{}, invalid("a launch is already starting on %s", sb.Name)
+		return adewire.Launch{}, invalid("a launch is already starting on %s", cmpNonEmpty(sb.Name, b.repoNick(tc, sb)))
 	}
 	return b.launchOnBranchLocked(ctx, tr, tc, sb, kind, provider, message)
 }
@@ -529,10 +525,11 @@ func (b *TaskBoard) launchOnBranchLocked(ctx context.Context, tr *Tracker, tc *t
 	if err := b.checkNoClaim(sb); err != nil {
 		return adewire.Launch{}, err
 	}
-	path, err := b.launchGate(ctx, tc, sb)
+	path, name, err := b.launchGate(ctx, tc, sb)
 	if err != nil {
 		return adewire.Launch{}, err
 	}
+	sb.Name = name
 	if err := b.checkNoClaim(sb); err != nil {
 		return adewire.Launch{}, err
 	}

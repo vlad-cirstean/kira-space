@@ -5,6 +5,7 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeOpsStore } from '../state/adeOps';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { useServicesGate } from '../state/useServicesGate';
+import { isPreparing, useSetupWait } from '../state/useSetupWait';
 import type { Launch } from '../wire';
 
 /** The one launch-and-open sequence for a task agent: services gate, op row, terminal open,
@@ -16,6 +17,29 @@ export function useAgentStart() {
   const opener = useLaunchOpener();
   const startTaskCall = useStartTask();
   const { ensureServices } = useServicesGate();
+
+  /** A start behind a fresh worktree's prepare script repeats until the worktree is ready. */
+  async function whenPrepared(call: () => Promise<Launch>): Promise<Launch> {
+    try {
+      return await call();
+    } catch (err) {
+      if (!isPreparing(err)) throw err;
+    }
+    return new Promise<Launch>((resolve, reject) => {
+      const wait = useSetupWait(async () => {
+        try {
+          const launch = await call();
+          wait.stop();
+          resolve(launch);
+        } catch (err) {
+          if (isPreparing(err)) return;
+          wait.stop();
+          reject(err);
+        }
+      });
+      wait.start();
+    });
+  }
 
   async function run(
     taskId: string,
@@ -31,7 +55,7 @@ export function useAgentStart() {
       return;
     }
     const ok = await ops.run({ id: opId, kind: 'launch', taskId, branchId }, async () => {
-      const launch = await call();
+      const launch = await whenPrepared(call);
       await opener.open(launch);
       ui.openSession({ taskId, branchId, sessionId: launch.sessionId });
     });

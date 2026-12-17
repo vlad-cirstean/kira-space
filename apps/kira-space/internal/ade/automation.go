@@ -189,7 +189,7 @@ func (b *TaskBoard) ClaimWorktree(ctx context.Context, branchID, script string) 
 	if err != nil {
 		return nil, errors.New(trimInvalid(err))
 	}
-	if _, err := b.launchGate(ctx, tc, sb); err != nil {
+	if _, _, err := b.launchGate(ctx, tc, sb); err != nil {
 		return nil, errors.New(trimInvalid(err))
 	}
 	b.runMu.Lock()

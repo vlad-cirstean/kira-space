@@ -191,7 +191,7 @@ func (b *TaskBoard) gateOwnStack(ctx context.Context, tc *taskCtx, p *rebasePlan
 			}
 			continue
 		}
-		path, err := b.launchGate(ctx, tc, n.sb)
+		path, _, err := b.launchGate(ctx, tc, n.sb)
 		if err != nil {
 			return err
 		}
@@ -233,7 +233,7 @@ func (b *TaskBoard) gateOfTask(ctx context.Context, sb model.AdeTaskBranch) erro
 	if err != nil {
 		return err
 	}
-	_, err = b.launchGate(ctx, tc, sb)
+	_, _, err = b.launchGate(ctx, tc, sb)
 	return err
 }
 

@@ -61,7 +61,7 @@ function startedMocks() {
   ];
 }
 
-test('a fresh task shows Start in the panel action bar, not the card; the Sessions plus stays off', async ({
+test('a fresh task shows Start in the panel action bar, not the card; the Sessions plus offers an agent on the new branch', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
@@ -72,7 +72,15 @@ test('a fresh task shows Start in the panel action bar, not the card; the Sessio
   await selectTask(page, 'T_fresh');
   await expect(page.locator(`${t('ade-panel')} ${start}`)).toBeEnabled();
   await page.locator(t('ade-panel-tab-sessions')).click();
-  await expect(page.locator(`${t('ade-session-bar-row')} ${t('ade-task-launch')}`)).toBeDisabled();
+  const plus = page.locator(`${t('ade-session-bar-row')} ${t('ade-task-launch')}`);
+  await expect(plus).toBeEnabled();
+  await plus.click();
+  await expect(
+    page.locator('[data-testid^="menu-item-ade-task-launch-agent-"]').first(),
+  ).not.toHaveAttribute('data-disabled', '');
+  await expect(
+    page.locator('[data-testid^="menu-item-ade-task-launch-terminal-"]').first(),
+  ).toHaveAttribute('data-disabled', '');
 });
 
 test('Start sits before Archive, Files and the more menu in the action bar', async ({
