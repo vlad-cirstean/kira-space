@@ -26,7 +26,7 @@ type fixture struct {
 	hold      string
 }
 
-func newFixture(t *testing.T) *fixture {
+func newFixture(t *testing.T, opts ...flowharness.Opt) *fixture {
 	t.Helper()
 	dir := t.TempDir()
 	f := &fixture{banner: "fake agent ready\n", hold: filepath.Join(dir, "hold")}
@@ -34,7 +34,7 @@ func newFixture(t *testing.T) *fixture {
 	if err := os.WriteFile(bannerFile, []byte(f.banner), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	app := flowharness.New(t, append([]flowharness.Opt{flowharness.WithTrackerGrace(time.Second)}, opts...)...)
 	f.app = app
 	app.Scenario(fakeagent.Scenario{Claude: map[string][]fakeagent.Action{"*": {
 		{Name: "done"}, {Emit: bannerFile, WaitFile: f.hold},

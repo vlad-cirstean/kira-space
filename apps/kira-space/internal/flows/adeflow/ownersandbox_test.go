@@ -123,15 +123,17 @@ func TestSandboxNetworkAllowlist(t *testing.T) {
 	if !fake.Inject(run, agentsandbox.Denial{Op: "network", Target: "evil.test:443"}) {
 		t.Fatal("denial not injected")
 	}
-	denied := func() *adewire.SandboxDenial {
+	taskNow := func() adewire.Task {
 		for _, tk := range board(t, f.app).Tasks {
 			if tk.ID == f.task.ID {
-				return tk.SandboxDenial
+				return tk
 			}
 		}
-		return nil
+		return adewire.Task{}
 	}
+	denied := func() *adewire.SandboxDenial { return taskNow().SandboxDenial }
 	testx.WaitUntil(t, waitFor, func() bool { return denied() != nil })
+	f.app.Contract(t, "ade-sandbox-network", "Task#denied", taskNow(), krMask)
 	if d := denied(); d.Op != "network" || d.Target != "evil.test:443" || d.SessionID != run {
 		t.Fatalf("standing denial = %+v, want the network refusal of %s", d, run)
 	}
@@ -146,10 +148,13 @@ func TestSandboxNetworkAllowlist(t *testing.T) {
 	}
 	f.app.Contract(t, "ade-sandbox-network", "Timeline#denied", f.timeline(t), krMask)
 
-	if err := f.app.W.AdeTask.AckSandboxDenial(ctx, adewire.AckSandboxDenialArgs{TaskID: f.task.ID}); err != nil {
+	ack := adewire.AckSandboxDenialArgs{TaskID: f.task.ID}
+	if err := f.app.W.AdeTask.AckSandboxDenial(ctx, ack); err != nil {
 		t.Fatalf("AckSandboxDenial: %v", err)
 	}
 	if d := denied(); d != nil {
 		t.Fatalf("denial after ack = %+v, want none", d)
 	}
+	f.app.Contract(t, "ade-sandbox-network", "args:AdeTaskService.AckSandboxDenial", ack)
+	f.app.Contract(t, "ade-sandbox-network", "Task#acked", taskNow(), krMask)
 }

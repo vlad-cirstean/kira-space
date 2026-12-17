@@ -1,0 +1,113 @@
+{
+  "args:POST /api/ade/tasks/sandbox/ack": {
+    "taskId": "<id:3>"
+  },
+  "http:GET /api/ade/board#denied": {
+    "autofetchMinutes": 0,
+    "branches": [
+      {
+        "addedAt": 0,
+        "ahead": 0,
+        "base": "main",
+        "baseBranchId": "",
+        "baseMissing": false,
+        "baseOwner": "",
+        "basePendingFrom": "",
+        "behind": 0,
+        "codeRepoId": "<id:1>",
+        "conflictCheck": "done",
+        "conflictCheckReason": "",
+        "conflictsIfRebased": [],
+        "deployments": [],
+        "dirty": [],
+        "dirtyToken": "",
+        "id": "<id:2>",
+        "integration": [],
+        "kind": "mine",
+        "lastCommitAt": 1700000060000,
+        "mergedAt": null,
+        "mergedIntoMain": false,
+        "name": "feat/api-work",
+        "origin": "",
+        "owner": "",
+        "rebaseInProgress": false,
+        "setup": {
+          "exitCode": 0,
+          "finishedAt": 0,
+          "note": "",
+          "startedAt": 0,
+          "state": "ready"
+        },
+        "taskId": "<id:3>",
+        "tip": "830d8e73920f72affd2a107f3089df1478bd539f",
+        "upstream": "refs/remotes/origin/main",
+        "upstreamAhead": 0,
+        "upstreamBehind": 0,
+        "worktree": "<home>/kira-space-wts/api/<wt>"
+      }
+    ],
+    "pairs": [],
+    "plan": {
+      "backlog": [],
+      "day": {},
+      "order": [
+        "<id:3>"
+      ],
+      "orderRev": "<masked>",
+      "queuedAfter": {},
+      "unpushed": {}
+    },
+    "repos": [
+      {
+        "codeRepoId": "<id:1>",
+        "lastFetchAt": null,
+        "mainName": "main",
+        "remote": "origin"
+      }
+    ],
+    "sandboxCoverage": {
+      "access": "enforced",
+      "harden": "enforced",
+      "network": "enforced"
+    },
+    "tasks": [
+      {
+        "branchIds": [],
+        "color": 0,
+        "createdAt": 0,
+        "done": false,
+        "est": "",
+        "handoverDrafts": [],
+        "hostLink": null,
+        "hostUrl": "",
+        "id": "<id:3>",
+        "jira": null,
+        "kind": "task",
+        "notes": "",
+        "orchestrator": {
+          "state": "busy",
+          "waiting": 0
+        },
+        "owner": "",
+        "sandbox": {
+          "access": "write",
+          "harden": false,
+          "hosts": [
+            "example.com"
+          ],
+          "network": "allowlist"
+        },
+        "sandboxDenial": {
+          "at": 0,
+          "op": "network",
+          "sessionId": "<masked>",
+          "target": "evil.test:443"
+        },
+        "status": "",
+        "title": "Fix login",
+        "waitingOn": ""
+      }
+    ],
+    "worktreeBasePath": "<home>/kira-space-wts"
+  }
+}

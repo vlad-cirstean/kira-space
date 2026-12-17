@@ -11,11 +11,11 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
-	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Backend only: TestExecStop's UI half covers the panel.
+// Backend only: TestExecStop's UI half covers the panel. Exec git runs unasked by default, so the
+// push needs no approval.
 func TestGitExecStop(t *testing.T) {
 	f := newGateFixture(t)
 	wt := f.addWorktree(t, "feat/slow", "main")
@@ -40,16 +40,6 @@ func TestGitExecStop(t *testing.T) {
 		t.Fatal(err)
 	}
 	ch := callTool(f.sess, "exec", map[string]any{"command": cmd, "intent": "flow test", "effect": string(c.Effect)})
-	testx.WaitUntil(t, waitFor, func() bool {
-		items, _ := f.app.W.ApprovalsSvc.List()
-		for _, i := range items {
-			if i.Kind == approvals.KindExecRun {
-				answerItem(t, f.app, i, true)
-				return true
-			}
-		}
-		return false
-	})
 	var row oplog.Record
 	testx.WaitUntil(t, waitFor, func() bool {
 		recs, _ := f.app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 200})
