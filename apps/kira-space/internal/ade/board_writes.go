@@ -225,6 +225,10 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 		empty := ""
 		patch.JiraKey, patch.JiraURL = &empty, &empty
 	}
+	if p.Sandbox != nil {
+		sd := p.Sandbox.Normalized()
+		patch.SandboxAccess, patch.SandboxHarden = &sd.Access, &sd.Harden
+	}
 	var converted []model.AdeTaskBranch
 	if p.Kind != nil && *p.Kind == model.AdeTaskKindTask {
 		var err error

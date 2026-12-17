@@ -258,6 +258,13 @@ func validateUpdateTask(a adewire.UpdateTaskArgs) error {
 			return err
 		}
 	}
+	if p.Sandbox != nil {
+		switch p.Sandbox.Normalized().Access {
+		case adewire.SandboxOff, adewire.SandboxRead, adewire.SandboxWrite:
+		default:
+			return adeTaskInvalid("sandbox access is off, read or write")
+		}
+	}
 	if p.Color != nil && (*p.Color < 0 || *p.Color >= adeTaskMaxColor) {
 		return adeTaskInvalid("color is out of range")
 	}

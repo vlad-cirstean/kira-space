@@ -45,6 +45,10 @@ type AdeTask struct {
 	ParentID string
 	// HostID is the Docker host the task runs in; "" is Local. Set at creation, never changed.
 	HostID string
+	// SandboxAccess is the owner's sandbox choice for every agent of the task: off, read or write.
+	SandboxAccess string
+	// SandboxHarden adds the hardening extras to a sandboxed session.
+	SandboxHarden bool
 }
 
 // Validate asserts what no SQL constraint covers.
@@ -67,6 +71,9 @@ type AdeTaskPatch struct {
 	Est     *string
 	Color   *int
 	Kind    *string
+	// SandboxAccess and SandboxHarden set the owner's sandbox choice.
+	SandboxAccess *string
+	SandboxHarden *bool
 }
 
 // AdeTaskBranch is one row of ade_task_branches; Name "" means not created yet.

@@ -9266,6 +9266,18 @@
             "label": "Session open"
           }
         },
+        "sandbox": {
+          "harden": {
+            "label": "Harden (credentials, SSH agent, git hooks)"
+          },
+          "label": "Sandbox",
+          "read": {
+            "label": "Read only"
+          },
+          "write": {
+            "label": "Write access"
+          }
+        },
         "trigger": {
           "tooltip": "New terminal or agent session"
         }

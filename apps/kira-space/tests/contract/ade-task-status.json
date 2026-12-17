@@ -17,6 +17,10 @@
       "waiting": 0
     },
     "owner": "",
+    "sandbox": {
+      "access": "off",
+      "harden": false
+    },
     "status": "",
     "title": "Ship login",
     "waitingOn": ""
@@ -39,6 +43,10 @@
       "waiting": 0
     },
     "owner": "",
+    "sandbox": {
+      "access": "off",
+      "harden": false
+    },
     "status": "",
     "title": "Ship login",
     "waitingOn": ""
@@ -61,6 +69,10 @@
       "waiting": 0
     },
     "owner": "",
+    "sandbox": {
+      "access": "off",
+      "harden": false
+    },
     "status": "reviewing",
     "title": "Ship login",
     "waitingOn": "the customer's reply"
@@ -83,6 +95,10 @@
       "waiting": 0
     },
     "owner": "",
+    "sandbox": {
+      "access": "off",
+      "harden": false
+    },
     "status": "blocked",
     "title": "Ship login",
     "waitingOn": "legal"
@@ -97,6 +113,7 @@
       "hostUrl": null,
       "jira": null,
       "kind": null,
+      "sandbox": null,
       "status": "blocked",
       "title": null,
       "waitingOn": "legal"
@@ -112,6 +129,7 @@
       "hostUrl": null,
       "jira": null,
       "kind": null,
+      "sandbox": null,
       "status": null,
       "title": null,
       "waitingOn": null
@@ -127,6 +145,7 @@
       "hostUrl": null,
       "jira": null,
       "kind": null,
+      "sandbox": null,
       "status": null,
       "title": null,
       "waitingOn": null

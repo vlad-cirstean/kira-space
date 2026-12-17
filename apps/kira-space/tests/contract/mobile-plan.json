@@ -49,6 +49,10 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "Ship login",
         "waitingOn": ""
@@ -71,6 +75,10 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "Fix cart",
         "waitingOn": ""
@@ -93,6 +101,10 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "Write docs",
         "waitingOn": ""
@@ -115,6 +127,10 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "Plan the sprint",
         "waitingOn": ""
@@ -137,6 +153,10 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "Old bug",
         "waitingOn": ""
@@ -159,6 +179,10 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "Spike",
         "waitingOn": ""
@@ -181,6 +205,10 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "Triage",
         "waitingOn": ""
@@ -203,6 +231,10 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "Someday",
         "waitingOn": ""

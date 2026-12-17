@@ -76,6 +76,10 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "Ship login",
         "waitingOn": ""
@@ -100,6 +104,10 @@
         "owner": "",
         "parentId": "<masked>",
         "parentTitle": "Ship login",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "API login",
         "waitingOn": ""

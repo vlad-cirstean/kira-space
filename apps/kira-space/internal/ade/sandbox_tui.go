@@ -30,7 +30,7 @@ type tuiSandboxIn struct {
 }
 
 type tuiSandboxPlan struct {
-	sd adewire.StepSandbox
+	sd adewire.LaunchSandbox
 	in tuiSandboxIn
 }
 
@@ -49,9 +49,9 @@ type liveTUISandbox struct {
 	done    bool
 }
 
-// manualSandboxPlan builds a manual session step's plan from the launch's resolved folders; nil
+// manualSandboxPlan builds a session's plan from the launch's resolved folders; nil
 // when off.
-func (b *TaskBoard) manualSandboxPlan(sd adewire.StepSandbox, tc *taskCtx, lines []repoLine, cwd, folder string) (*tuiSandboxPlan, error) {
+func (b *TaskBoard) manualSandboxPlan(sd adewire.LaunchSandbox, tc *taskCtx, lines []repoLine, cwd, folder string) (*tuiSandboxPlan, error) {
 	sd = sd.Normalized()
 	if agentsandbox.Access(sd.Access) == agentsandbox.AccessOff {
 		return nil, nil
@@ -91,40 +91,15 @@ func (b *TaskBoard) manualSandboxPlan(sd adewire.StepSandbox, tc *taskCtx, lines
 	return &tuiSandboxPlan{sd: sd, in: in}, nil
 }
 
-// resumeSandboxPlan is the sandbox of a Take over: only a spawned agent runs under one; its folders
-// are resolved afresh and the session keeps its cwd.
-func (b *TaskBoard) resumeSandboxPlan(tc *taskCtx, rec *model.AdeSession, cwd string) (*tuiSandboxPlan, error) {
-	if rec.Name == "" {
-		return nil, nil
+// taskSandboxPlan is the plan of the task's own sandbox choice for a launch in cwd; nil when the
+// task has none. Every agent of the task, spawned, resumed and restarted ones included, reads it.
+func (b *TaskBoard) taskSandboxPlan(tc *taskCtx, cwd, branchID string) (*tuiSandboxPlan, error) {
+	sd := adewire.LaunchSandbox{Access: tc.task.SandboxAccess, Harden: tc.task.SandboxHarden}.Normalized()
+	line := repoLine{Worktree: cwd}
+	if sb, ok := tc.branch(branchID); ok {
+		line.Branch, line.BranchID = sb.Name, sb.ID
 	}
-	return b.agentResumePlan(tc, rec, cwd)
-}
-
-// agentSandboxPlan confines an agent.spawn session to its worktree: write access or read only,
-// network on. Empty access is no sandbox.
-func (b *TaskBoard) agentSandboxPlan(tc *taskCtx, access string, sb model.AdeTaskBranch, cwd string) (*tuiSandboxPlan, error) {
-	if access == "" {
-		return nil, nil
-	}
-	sd := adewire.StepSandbox{Access: access, Network: true}
-	return b.manualSandboxPlan(sd, tc, []repoLine{{Worktree: cwd, Branch: sb.Name, BranchID: sb.ID}}, cwd, "")
-}
-
-// agentResumePlan keeps the access a spawned session started with; a session without a stored
-// sandbox resumes unconfined, as it started.
-func (b *TaskBoard) agentResumePlan(tc *taskCtx, rec *model.AdeSession, cwd string) (*tuiSandboxPlan, error) {
-	if rec.Mode != model.AdeSessionModeTUI || b.deps.SessionSandbox == nil {
-		return nil, nil
-	}
-	row, err := b.deps.SessionSandbox.Get(rec.ID)
-	if err != nil || row == nil {
-		return nil, err
-	}
-	sb, ok := tc.branch(rec.BranchID)
-	if !ok {
-		return nil, invalid("the session's branch is no longer on the task")
-	}
-	return b.agentSandboxPlan(tc, row.Access, sb, cwd)
+	return b.manualSandboxPlan(sd, tc, []repoLine{line}, cwd, "")
 }
 
 // prepareTUISandbox prepares a manual session's sandbox; nil without an enforcer or when access is
@@ -138,7 +113,7 @@ func (b *TaskBoard) prepareTUISandbox(ctx context.Context, recordID string, agen
 		return nil, nil
 	}
 	in := agentsandbox.Input{
-		RunID: recordID, Access: agentsandbox.Access(sd.Access), Read: sd.Read, Allow: slices.Clone(sd.Allow), Network: sd.Network,
+		RunID: recordID, Access: agentsandbox.Access(sd.Access), Network: true,
 		Worktrees: plan.in.worktrees, ReadWorktrees: plan.in.read, RunDir: plan.in.runDir, Branch: plan.in.branch,
 		Scratch: filepath.Join(b.deps.AgentDir, "sandbox", recordID+"-"+ids.New(ids.Sandbox)), Cache: filepath.Join(b.deps.AgentDir, "sandbox-cache"),
 		Ports: append([]int{b.agent.Port()}, files.ports...), ReadFiles: files.read,
@@ -173,7 +148,7 @@ func (b *TaskBoard) prepareTUISandbox(ctx context.Context, recordID string, agen
 
 // applyTUISandbox puts the prepared sandbox on the launch: wrapper, permission flags, env, and the
 // note on a new session's first message.
-func (b *TaskBoard) applyTUISandbox(pa *PrepareArgs, sr *sandboxRun, sd adewire.StepSandbox) {
+func (b *TaskBoard) applyTUISandbox(pa *PrepareArgs, sr *sandboxRun) {
 	pa.Sandbox = sr.prep.Exec
 	if sr.prep.Exec == nil {
 		pa.Env = append(pa.Env, sr.prep.Env...)
@@ -186,7 +161,7 @@ func (b *TaskBoard) applyTUISandbox(pa *PrepareArgs, sr *sandboxRun, sd adewire.
 	pa.DisallowedTools = append(slices.Clone(pa.DisallowedTools), sr.prep.Disallowed...)
 	if pa.Resume == "" && pa.Resumes == "" && pa.Message != "" {
 		note := llmprompts.AdeManualSandboxNote.Text(b.prompts(), llmprompts.SandboxNoteVars{
-			Access: string(sr.access), Worktree: strings.Join(sr.policy.Write, ", "), Read: sd.Read, Network: sr.policy.Network,
+			Access: string(sr.access), Worktree: strings.Join(sr.policy.Write, ", "), Network: sr.policy.Network,
 			Enforced: b.deps.Sandbox.Support().Enforced,
 		})
 		pa.Message = strings.TrimRight(pa.Message, "\n") + "\n\n" + note
@@ -337,6 +312,6 @@ func (b *TaskBoard) sandboxTUI(ctx context.Context, pa *PrepareArgs, recordID st
 		}
 		return nil, nil
 	}
-	b.applyTUISandbox(pa, sr, plan.sd)
+	b.applyTUISandbox(pa, sr)
 	return sr, nil
 }

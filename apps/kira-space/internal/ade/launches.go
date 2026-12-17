@@ -180,11 +180,7 @@ func (b *TaskBoard) takeOverLocked(ctx context.Context, tr *Tracker, rec *model.
 		pa.Resumes = rec.AgentSessionID
 	}
 	pa.Provider = rec.Provider
-	plan, err := b.resumeSandboxPlan(tc, rec, cwd)
-	if err != nil {
-		return adewire.Launch{}, err
-	}
-	return b.prepareWithGrant(ctx, tr, tc, pa, kind, plan)
+	return b.prepareWithGrant(ctx, tr, tc, pa, kind)
 }
 
 var errSessionGone = invalid("the session is not running")
@@ -355,8 +351,8 @@ func (b *TaskBoard) takeOverCwd(ctx context.Context, tc *taskCtx, rec *model.Ade
 }
 
 // prepareWithGrant registers the agent MCP grant every task TUI launch carries and prepares the
-// launch.
-func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskCtx, pa PrepareArgs, kind string, plan *tuiSandboxPlan) (_ adewire.Launch, err error) {
+// launch under the task's sandbox.
+func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskCtx, pa PrepareArgs, kind string) (_ adewire.Launch, err error) {
 	agent, err := b.agentFor(pa.Provider)
 	if err != nil {
 		return adewire.Launch{}, err
@@ -417,6 +413,13 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	}
 	recordID := cmpNonEmpty(pa.Resume, pa.RecordID)
 	releaseSandbox := func() {}
+	plan, err := b.taskSandboxPlan(tc, pa.Cwd, pa.BranchID)
+	if err != nil {
+		release()
+		prep.Release()
+		releaseIso()
+		return adewire.Launch{}, err
+	}
 	if sr, err := b.sandboxTUI(ctx, &pa, recordID, agent, plan, prep.App, cfg); err != nil {
 		release()
 		prep.Release()
@@ -533,7 +536,7 @@ func (b *TaskBoard) launchOnBranchLocked(ctx context.Context, tr *Tracker, tc *t
 	if err := b.checkNoClaim(sb); err != nil {
 		return adewire.Launch{}, err
 	}
-	launch, err := b.prepareWithGrant(ctx, tr, tc, PrepareArgs{TaskID: tc.task.ID, BranchID: sb.ID, Cwd: path, Message: message(tc, sb, path), Provider: provider(tc)}, kind, nil)
+	launch, err := b.prepareWithGrant(ctx, tr, tc, PrepareArgs{TaskID: tc.task.ID, BranchID: sb.ID, Cwd: path, Message: message(tc, sb, path), Provider: provider(tc)}, kind)
 	if err == nil {
 		b.resetRestarts(sb.TaskID)
 	}

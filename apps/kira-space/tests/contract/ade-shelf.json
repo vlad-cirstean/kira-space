@@ -81,6 +81,10 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "planned",
         "waitingOn": ""
@@ -103,6 +107,10 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "one",
         "waitingOn": ""
@@ -125,6 +133,10 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "two",
         "waitingOn": ""

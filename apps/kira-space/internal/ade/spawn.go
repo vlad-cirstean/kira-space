@@ -103,11 +103,7 @@ func (b *TaskBoard) LaunchAgent(ctx context.Context, call agentmcp.SpaceCall, ar
 			TaskID: tc.task.ID, BranchID: sb.ID, Cwd: cwd, Message: args.Prompt, Provider: agent.ID(),
 			Name: args.Name, Model: mdl, Effort: effort,
 		}
-		plan, err := b.agentSandboxPlan(tc, args.Sandbox, sb, cwd)
-		if err != nil {
-			return prepared{}, toolErrOf(err)
-		}
-		launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opSpawn, plan)
+		launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opSpawn)
 		if err != nil {
 			return prepared{}, toolErrOf(err)
 		}
@@ -125,7 +121,7 @@ func (b *TaskBoard) LaunchAgent(ctx context.Context, call agentmcp.SpaceCall, ar
 	if err := b.appendEvent(tc.task.ID, adewire.EventSpawn, b.actorOf(call), eventData{Spawn: &spawned}); err != nil {
 		return agentmcp.LaunchAgentResult{}, err
 	}
-	return agentmcp.LaunchAgentResult{Name: args.Name, Provider: agent.ID(), Model: mdl, Effort: effort, Worktree: cwd, Sandbox: args.Sandbox, Note: note}, nil
+	return agentmcp.LaunchAgentResult{Name: args.Name, Provider: agent.ID(), Model: mdl, Effort: effort, Worktree: cwd, Note: note}, nil
 }
 
 // checkLaunchArgs rejects the spawn arguments that need no task state.
@@ -141,9 +137,6 @@ func checkLaunchArgs(args agentmcp.LaunchAgentArgs) error {
 	}
 	if (args.Repo == "") == (args.Worktree == "") {
 		return agentmcp.ToolError("Give exactly one of repo and worktree.")
-	}
-	if args.Sandbox != "" && args.Sandbox != adewire.SandboxRead && args.Sandbox != adewire.SandboxWrite {
-		return agentmcp.ToolError("sandbox is read or write; leave it out for none.")
 	}
 	return nil
 }

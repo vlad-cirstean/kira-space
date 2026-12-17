@@ -2,6 +2,7 @@ package adeflow_test
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -86,9 +87,9 @@ func TestAgentSpawn(t *testing.T) {
 	}
 }
 
-// agent.spawn sandbox confines the session to its worktree; take over keeps it; an unknown access
-// starts nothing.
-func TestAgentSpawnSandbox(t *testing.T) {
+// A spawned agent has no sandbox of its own: it takes the task's, the owner's choice; take over
+// reads the task's setting again.
+func TestAgentSpawnTaskSandbox(t *testing.T) {
 	fake := &sandboxtest.Fake{Dir: t.TempDir()}
 	f := newSupFixture(t, []fakeagent.Action{{WaitFile: t.TempDir() + "/never"}}, flowharness.WithSandbox(fake))
 	f.start(t)
@@ -97,52 +98,49 @@ func TestAgentSpawnSandbox(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	spawn := func(name, sandbox string) (agentmcp.LaunchAgentResult, error) {
-		return f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: name, Worktree: wt, Prompt: "look", Sandbox: sandbox})
-	}
-
-	if _, err := spawn("bad", "off"); err == nil || !strings.Contains(err.Error(), "read or write") {
-		t.Fatalf("sandbox off = %v, want a read or write refusal", err)
-	}
-	if n := f.openedCount(); n != 0 || len(fake.Policies()) != 0 {
-		t.Fatalf("refused spawn opened %d windows and prepared %d sandboxes", n, len(fake.Policies()))
-	}
-
-	sessionOf := func(terminal string) adewire.Session {
+	setSandbox := func(access string) {
 		t.Helper()
-		res, err := f.app.W.AdeTask.Sessions(ctx)
-		if err != nil {
-			t.Fatal(err)
+		sd := adewire.LaunchSandbox{Access: access}
+		if _, err := f.app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: f.task.ID, Patch: adewire.TaskPatch{Sandbox: &sd}}); err != nil {
+			t.Fatalf("UpdateTask sandbox %s: %v", access, err)
 		}
-		for _, s := range res.Sessions {
-			if s.TerminalID == terminal {
-				return s
-			}
-		}
-		t.Fatalf("no session on terminal %s", terminal)
-		return adewire.Session{}
 	}
-	spawned := func(name, sandbox string) adewire.Session {
+	spawned := func(name string) adewire.Session {
 		t.Helper()
-		if _, err := spawn(name, sandbox); err != nil {
+		if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: name, Worktree: wt, Prompt: "look"}); err != nil {
 			t.Fatalf("agent.spawn %s: %v", name, err)
 		}
 		f.mu.Lock()
 		term := f.opened[len(f.opened)-1]
 		f.mu.Unlock()
-		s := sessionOf(term)
-		waitSession(t, f.app, s.ID, "running")
-		return s
+		res, err := f.app.W.AdeTask.Sessions(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, s := range res.Sessions {
+			if s.TerminalID == term {
+				waitSession(t, f.app, s.ID, "running")
+				return s
+			}
+		}
+		t.Fatalf("no session on terminal %s", term)
+		return adewire.Session{}
 	}
 
-	w := spawned("writer", adewire.SandboxWrite)
+	plain := spawned("plain")
+	if len(fake.Policies()) != 0 || sessionByID(t, f.app, plain.ID).Sandbox != nil {
+		t.Fatalf("a task with no sandbox prepared %d policies", len(fake.Policies()))
+	}
+
+	setSandbox(adewire.SandboxWrite)
+	w := spawned("writer")
 	var pol agentsandbox.Policy
 	for _, p := range fake.Policies() {
 		if p.RunID == w.ID {
 			pol = p
 		}
 	}
-	if pol.Access != agentsandbox.AccessWrite || len(pol.Write) != 1 || pol.Write[0] != real || !pol.Network {
+	if pol.Access != agentsandbox.AccessWrite || !slices.Contains(pol.Write, real) || !pol.Network {
 		t.Fatalf("write policy = %+v, want %s writable, network on", pol, real)
 	}
 	testx.WaitUntil(t, waitFor, func() bool {
@@ -150,17 +148,7 @@ func TestAgentSpawnSandbox(t *testing.T) {
 		return b != nil && b.Access == "write"
 	})
 
-	r := spawned("reader", adewire.SandboxRead)
-	testx.WaitUntil(t, waitFor, func() bool {
-		b := sessionByID(t, f.app, r.ID).Sandbox
-		return b != nil && b.Access == "read"
-	})
-
-	plain := spawned("plain", "")
-	if sessionByID(t, f.app, plain.ID).Sandbox != nil {
-		t.Fatal("a spawn without sandbox got a badge")
-	}
-
+	setSandbox(adewire.SandboxRead)
 	if err := f.app.W.AdeTask.CloseSession(ctx, adewire.CloseSessionArgs{SessionID: w.ID}); err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +161,7 @@ func TestAgentSpawnSandbox(t *testing.T) {
 		t.Fatalf("take over prepared %d sandboxes, want 1", len(fake.Policies())-before)
 	}
 	last := fake.Policies()[len(fake.Policies())-1]
-	if last.RunID != w.ID || last.Access != agentsandbox.AccessWrite {
-		t.Fatalf("take over policy = %+v, want write for %s", last, w.ID)
+	if last.RunID != w.ID || last.Access != agentsandbox.AccessRead {
+		t.Fatalf("take over policy = %+v, want the task's read for %s", last, w.ID)
 	}
 }

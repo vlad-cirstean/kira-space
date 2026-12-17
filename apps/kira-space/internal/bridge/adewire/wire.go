@@ -155,6 +155,21 @@ const (
 	SandboxOff   = "off"
 )
 
+// LaunchSandbox is the owner's sandbox choice for a task: Access off, read or write; Harden adds
+// the credential, SSH agent, keychain and git hook extras. It covers every agent of the task.
+type LaunchSandbox struct {
+	Access string `json:"access"`
+	Harden bool   `json:"harden"`
+}
+
+// Normalized makes an empty access off.
+func (s LaunchSandbox) Normalized() LaunchSandbox {
+	if s.Access == "" {
+		s.Access = SandboxOff
+	}
+	return s
+}
+
 // StepSandbox is a step's agent policy; Read and Allow are extra read-only and read-write paths,
 // absolute or ~/.
 type StepSandbox struct {
@@ -413,6 +428,8 @@ type Task struct {
 	ParentArchived bool   `json:"parentArchived,omitempty"`
 	// HostID is the Docker host the task runs in; empty is Local.
 	HostID string `json:"hostId,omitempty"`
+	// Sandbox is the owner's sandbox choice, applied to every agent session the task starts.
+	Sandbox LaunchSandbox `json:"sandbox"`
 	// NeedsYou is derived: the latest message to the user has no later orchestrator or user event.
 	NeedsYou bool `json:"needsYou,omitempty"`
 	// Orchestrator is derived: whether an orchestrator can take a Kira request now.
@@ -995,6 +1012,8 @@ type TaskPatch struct {
 	WaitingOn *string `json:"waitingOn"`
 	// Done marks the task done or open again by hand.
 	Done *bool `json:"done"`
+	// Sandbox sets the task's sandbox, for the sessions started after it.
+	Sandbox *LaunchSandbox `json:"sandbox"`
 }
 
 type UpdateTaskArgs struct {

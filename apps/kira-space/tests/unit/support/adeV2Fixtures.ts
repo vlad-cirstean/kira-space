@@ -55,6 +55,7 @@ export function mkTask(over: Partial<Task> & Pick<Task, 'id'>): Task {
     waitingOn: '',
     done: false,
     handoverDrafts: [],
+    sandbox: { access: 'off', harden: false },
     orchestrator: { state: 'off', waiting: 0 },
     ...over,
   };

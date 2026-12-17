@@ -119,6 +119,10 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "Fix login",
         "waitingOn": ""
@@ -143,6 +147,10 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "Second",
         "waitingOn": ""
@@ -165,6 +173,10 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "Legacy",
         "waitingOn": ""

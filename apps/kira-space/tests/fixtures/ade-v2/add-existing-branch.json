@@ -16,6 +16,7 @@
     "waitingOn": "",
     "done": false,
     "handoverDrafts": [],
+    "sandbox": { "access": "off", "harden": false },
     "orchestrator": {
       "state": "off",
       "waiting": 0

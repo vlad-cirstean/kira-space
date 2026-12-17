@@ -95,6 +95,10 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false
+        },
         "status": "",
         "title": "Login form",
         "waitingOn": ""

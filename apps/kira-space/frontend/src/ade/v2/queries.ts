@@ -231,6 +231,7 @@ function withTaskPatch(board: Board, args: UpdateTaskArgs): Board {
       kind: p.kind ?? t.kind,
       status: p.status ?? t.status,
       waitingOn: p.waitingOn ?? t.waitingOn,
+      sandbox: p.sandbox ?? t.sandbox,
     };
   });
   return { ...board, tasks };

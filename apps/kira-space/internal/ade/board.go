@@ -688,6 +688,7 @@ func (b *TaskBoard) toWireTask(t model.AdeTask, branchIDs []string) adewire.Task
 		ID: t.ID, Kind: t.Kind, Title: t.Title, Owner: t.Owner, HostURL: t.HostURL, HostLink: b.hostLink(t.HostURL),
 		Est: t.Est, Color: t.Color, CreatedAt: t.CreatedAt,
 		ParentID: t.ParentID, HostID: t.HostID, Done: t.DoneAt != nil,
+		Sandbox:        adewire.LaunchSandbox{Access: t.SandboxAccess, Harden: t.SandboxHarden}.Normalized(),
 		BranchIDs:      make([]string, 0, len(branchIDs)),
 		HandoverDrafts: []adewire.Handover{},
 	}

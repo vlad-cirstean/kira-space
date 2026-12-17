@@ -259,6 +259,11 @@ export interface HostLink {
   kind: 'changeRequest' | 'issue';
   ref: string;
 }
+export interface LaunchSandbox {
+  access: 'off' | 'read' | 'write';
+  /** Credential reads, SSH agent, keychain and git hooks off, on top of the access. */
+  harden: boolean;
+}
 export interface Task {
   id: string;
   kind: 'task' | 'review' | 'parked';
@@ -285,6 +290,8 @@ export interface Task {
   parentArchived?: boolean;
   /** The Docker host the task runs in; absent is Local. */
   hostId?: string;
+  /** The owner's sandbox for every agent session of the task. */
+  sandbox: LaunchSandbox;
   /** Derived: the latest message to the user has no later orchestrator or user event. */
   needsYou?: boolean;
   /** Derived: whether an orchestrator can take a Kira request now. */
@@ -1086,6 +1093,8 @@ export interface TaskPatch {
   waitingOn: string | null;
   /** Mark the task done or open again. */
   done: boolean | null;
+  /** The task's sandbox, for the sessions started after it; absent = unchanged. */
+  sandbox?: LaunchSandbox | null;
 }
 export interface UpdateTaskArgs {
   taskId: string;
