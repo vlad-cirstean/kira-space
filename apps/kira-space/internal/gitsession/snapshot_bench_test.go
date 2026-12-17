@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
 )
 
 func benchGit(b *testing.B, dir, stdin string, args ...string) string {
@@ -80,10 +79,6 @@ func BenchmarkPassiveSnapshot(b *testing.B) {
 	}
 	_, entry := newTestEntry(b, "bench", dir, testEntryOpts{})
 	ctx := context.Background()
-	lean := []string{
-		"for-each-ref", "--format=%(refname)%00%(objectname)%00%(worktreepath)%00%(upstream)%00",
-		"--exclude=refs/remotes/*/HEAD", "refs/heads", "refs/remotes",
-	}
 	b.Run("inventory", func(b *testing.B) {
 		for i := 0; i < b.N; i++ {
 			if _, err := entry.BranchInventory(ctx); err != nil {
@@ -93,10 +88,7 @@ func BenchmarkPassiveSnapshot(b *testing.B) {
 	})
 	b.Run("lean", func(b *testing.B) {
 		for i := 0; i < b.N; i++ {
-			if _, err := entry.runOne(ctx, lean); err != nil {
-				b.Fatal(err)
-			}
-			if _, err := entry.rawWorktreeList(ctx); err != nil {
+			if _, _, err := entry.RefSnapshot(ctx); err != nil {
 				b.Fatal(err)
 			}
 		}

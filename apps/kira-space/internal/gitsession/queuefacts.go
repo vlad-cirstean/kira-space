@@ -55,6 +55,26 @@ func (e *RepoEntry) BranchList(ctx context.Context) ([]porcelain.BranchListRow, 
 	return rows, nil
 }
 
+// RefSnapshot is the passive reconcile's read: lean ref rows plus the worktree records, one spawn
+// each, never cached. A branch checked out in a worktree has WorktreePath set; rebasing
+// (detached) worktrees are folded in like BranchInventory.
+func (e *RepoEntry) RefSnapshot(ctx context.Context) ([]porcelain.InventoryRef, []porcelain.WorktreeRecord, error) {
+	records, err := e.rawWorktreeList(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	raw, err := e.runOne(ctx, porcelain.SnapshotArgs())
+	if err != nil {
+		return nil, nil, err
+	}
+	refs, err := porcelain.ParseSnapshot(raw)
+	if err != nil {
+		return nil, nil, err
+	}
+	fillRebasingFrom(records, refs)
+	return refs, records, nil
+}
+
 // fillRebasingWorktrees sets the worktree of a branch being rebased: it is detached, so
 // for-each-ref misses it.
 func (e *RepoEntry) fillRebasingWorktrees(ctx context.Context, refs []porcelain.InventoryRef) error {
@@ -62,6 +82,11 @@ func (e *RepoEntry) fillRebasingWorktrees(ctx context.Context, refs []porcelain.
 	if err != nil {
 		return err
 	}
+	fillRebasingFrom(records, refs)
+	return nil
+}
+
+func fillRebasingFrom(records []porcelain.WorktreeRecord, refs []porcelain.InventoryRef) {
 	rebasing := map[string]string{}
 	for _, r := range records {
 		if !r.Detached {
@@ -76,7 +101,6 @@ func (e *RepoEntry) fillRebasingWorktrees(ctx context.Context, refs []porcelain.
 			refs[i].WorktreePath = path
 		}
 	}
-	return nil
 }
 
 func rebaseHeadName(gitDir string) string {
