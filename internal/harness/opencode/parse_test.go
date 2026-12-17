@@ -162,3 +162,22 @@ func permissionKeys(t *testing.T, doc, key string) []string {
 	}
 	return keys
 }
+
+// The run's own tool rules come after the owner's, so they win.
+func TestAppPermissionsGoFirst(t *testing.T) {
+	doc, err := permissionDoc(harness.HeadlessSpec{Isolated: true, DisallowedTools: []string{"Bash(rm:*)"}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := &harness.AppConfig{Inline: map[string][]byte{configRole: []byte(`{"permission":{"bash":{"*":"allow"},"read":"allow"}}`)}}
+	if err := withAppConfig(doc, app); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := json.Marshal(doc)
+	if got := permissionKeys(t, string(b), "bash"); !reflect.DeepEqual(got, []string{"*", "rm*"}) {
+		t.Errorf("bash rule order = %v in %s, want the owner's * first and the run's rm* last", got, b)
+	}
+	if !contains(string(b), `"read":"deny"`) {
+		t.Errorf("read = %s, want the run's isolate deny to win over the owner's allow", b)
+	}
+}

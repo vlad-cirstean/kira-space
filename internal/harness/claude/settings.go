@@ -67,8 +67,8 @@ type statusLineDoc struct {
 	RefreshInterval *int   `json:"refreshInterval,omitempty"`
 }
 
-// A headless run gets no permission_mode, allow or status_line, as an unattended run must not enter
-// plan mode or widen tools; deny still applies.
+// Every launch kind gets the owner's allow, deny and permission_mode; the status line is
+// interactive only.
 func (p *Provider) RenderSettings(s harness.AgentSettings, kind harness.LaunchKind) (harness.NativeConfig, error) {
 	var sec section
 	if len(s.Section) > 0 {
@@ -108,10 +108,8 @@ func buildSettings(s harness.AgentSettings, sec section, kind harness.LaunchKind
 	if s.Hermetic {
 		doc.ClaudeMdExcludes = homeClaudeMd()
 	}
-	perm := permissionsDoc{Deny: s.Deny}
+	perm := permissionsDoc{Deny: s.Deny, Allow: s.Allow, DefaultMode: sec.PermissionMode}
 	if kind == harness.LaunchInteractive {
-		perm.Allow = s.Allow
-		perm.DefaultMode = sec.PermissionMode
 		if sl := sec.StatusLine; sl != nil {
 			doc.StatusLine = &statusLineDoc{Type: "command", Command: sl.Command, Padding: sl.Padding, RefreshInterval: sl.RefreshInterval}
 		}

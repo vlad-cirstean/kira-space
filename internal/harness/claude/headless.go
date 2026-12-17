@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"os"
 	"slices"
@@ -80,6 +81,41 @@ func userMCPSettings(s harness.HeadlessSpec) string {
 	return string(b)
 }
 
+// mergedSettingsPath is where an isolated run's app settings and user-MCP keys are written as one
+// file.
+func mergedSettingsPath(appFile string) string {
+	return strings.TrimSuffix(appFile, ".json") + ".isolated.json"
+}
+
+// writeMergedSettings writes the file Script points at when an isolated run has both app settings
+// and user MCP servers; the user-MCP keys win.
+func writeMergedSettings(s harness.HeadlessSpec) (string, error) {
+	if s.App == nil || !s.Isolated || len(s.UserMCP) == 0 || s.App.Files["settings"] == "" {
+		return "", nil
+	}
+	src, err := os.ReadFile(s.App.Files["settings"])
+	if err != nil {
+		return "", fmt.Errorf("claude: read app settings: %w", err)
+	}
+	doc := map[string]json.RawMessage{}
+	if err := json.Unmarshal(src, &doc); err != nil {
+		return "", fmt.Errorf("claude: app settings: %w", err)
+	}
+	extra := map[string]json.RawMessage{}
+	if err := json.Unmarshal([]byte(userMCPSettings(s)), &extra); err != nil {
+		return "", err
+	}
+	for k, v := range extra {
+		doc[k] = v
+	}
+	b, err := json.Marshal(doc)
+	if err != nil {
+		return "", err
+	}
+	path := mergedSettingsPath(s.App.Files["settings"])
+	return path, os.WriteFile(path, b, 0o600)
+}
+
 // sandboxWords is the env and sandbox-exec wrapper put in front of the agent; none without a
 // sandbox.
 func sandboxWords(sb *harness.SandboxExec) []string {
@@ -130,12 +166,21 @@ func Script(s harness.HeadlessSpec) string {
 		words = append(words, appendSystemPromptFileFlag, loginshell.Quote(s.ContextFile))
 	}
 	words = append(words, "--setting-sources", loginshell.Quote(settingSources(s)))
-	if s.App != nil && s.App.Files["settings"] != "" {
-		words = append(words, "--settings", loginshell.Quote(s.App.Files["settings"]))
+	appSettings := ""
+	if s.App != nil {
+		appSettings = s.App.Files["settings"]
+	}
+	if s.Isolated && len(s.UserMCP) > 0 && appSettings != "" {
+		// One --settings only: the merge order of repeated flags is not documented.
+		words = append(words, "--settings", loginshell.Quote(mergedSettingsPath(appSettings)))
+	} else if appSettings != "" {
+		words = append(words, "--settings", loginshell.Quote(appSettings))
 	}
 	if s.Isolated {
 		if len(s.UserMCP) > 0 {
-			words = append(words, "--settings", loginshell.Quote(userMCPSettings(s)))
+			if appSettings == "" {
+				words = append(words, "--settings", loginshell.Quote(userMCPSettings(s)))
+			}
 		} else {
 			words = append(words, "--strict-mcp-config")
 		}
@@ -171,8 +216,13 @@ func (p *Provider) RunHeadless(ctx context.Context, spec harness.HeadlessSpec, h
 	if spec.Timeout <= 0 {
 		return harness.Exit{}, errors.New("claude: HeadlessSpec.Timeout must be positive")
 	}
-	if spec.Isolated && spec.App != nil {
-		return harness.Exit{}, errors.New("claude: an isolated run takes no app settings")
+	if spec.Isolated && spec.App != nil && spec.App.Files["mcp"] != "" {
+		return harness.Exit{}, errors.New("claude: an isolated run takes no app mcp file")
+	}
+	if merged, err := writeMergedSettings(spec); err != nil {
+		return harness.Exit{}, err
+	} else if merged != "" {
+		defer os.Remove(merged)
 	}
 	if spec.Hermetic && len(spec.UserMCP) > 0 {
 		return harness.Exit{}, errors.New("claude: a hermetic run loads no user MCP servers")

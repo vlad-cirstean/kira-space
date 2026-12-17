@@ -153,7 +153,7 @@ func (s *Service) ResumeCommand(id string) (ResumeLaunch, error) {
 		return ResumeLaunch{}, ipcerr.InternalErr(err)
 	}
 	stem := ids.New(ids.TUI)
-	prep, err := s.prepareApp(prov, stem)
+	prep, err := s.prepareApp(prov, stem, harness.LaunchInteractive)
 	if err != nil {
 		return ResumeLaunch{}, ipcerr.BadRequest(err.Error())
 	}
@@ -181,14 +181,14 @@ func (s *Service) ResumeCommand(id string) (ResumeLaunch, error) {
 	return out, nil
 }
 
-// prepareApp prepares the app's agent settings for Continue in terminal, none without a preparer; a
+// prepareApp prepares the app's agent settings for a launch of kind, none without a preparer; a
 // failure names the unresolved reference, never a value.
-func (s *Service) prepareApp(prov harness.Provider, stem string) (agentcfg.Prepared, error) {
+func (s *Service) prepareApp(prov harness.Provider, stem string, kind harness.LaunchKind) (agentcfg.Prepared, error) {
 	if s.AgentConfig == nil {
 		return agentcfg.Prepared{Release: func() {}}, nil
 	}
 	return s.AgentConfig(context.Background(), agentcfg.Launch{
-		Provider: prov, Kind: harness.LaunchInteractive, Dir: filepath.Join(s.Home, "automations-mcp"), Stem: stem,
+		Provider: prov, Kind: kind, Dir: filepath.Join(s.Home, "automations-mcp"), Stem: stem,
 	})
 }
 

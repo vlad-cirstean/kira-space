@@ -150,7 +150,17 @@ func (s *Service) launchSmart(p *planned, run Run, existing bool) (Started, erro
 		abandon()
 		return Started{}, ipcerr.BadRequest(err.Error())
 	}
-	maskVals := append(slices.Clone(p.secretVals), ticked.Secrets...)
+	app, err := s.prepareApp(p.agent, runID+"-cfg", harness.LaunchHeadless)
+	if err != nil {
+		ticked.Release()
+		abandon()
+		return Started{}, ipcerr.BadRequest(err.Error())
+	}
+	release := func() {
+		ticked.Release()
+		app.Release()
+	}
+	maskVals := append(append(slices.Clone(p.secretVals), ticked.Secrets...), app.Secrets...)
 	port, placed := s.smartPlacement(ctx, p)
 	placed = placed && s.sealMask(runID, maskVals)
 	grant := agentmcp.Grant{RunID: runID, TaskID: run.TaskID, Space: run.TaskID != "", Role: agentmcp.RoleStep, Agent: p.agent}
@@ -160,20 +170,20 @@ func (s *Service) launchSmart(p *planned, run Run, existing bool) (Started, erro
 	cfg, releaseGrant, err := srv.Register(grant)
 	if err != nil {
 		s.dropMask(runID)
-		ticked.Release()
+		release()
 		abandon()
 		return Started{}, ipcerr.InternalErr(err)
 	}
 	if err := s.begin(run, existing); err != nil {
 		s.dropMask(runID)
-		ticked.Release()
+		release()
 		releaseGrant()
 		abandon()
 		return Started{}, err
 	}
 
 	agent := p.agent
-	spec, timeoutText := s.smartSpec(p, sessionID, cfg, contextFile, ticked)
+	spec, timeoutText := s.smartSpec(p, sessionID, cfg, contextFile, ticked, app.App)
 	mask := secrets.NewMasker(maskVals...)
 	go func() {
 		defer s.smartWait.Done()
@@ -203,7 +213,7 @@ func (s *Service) launchSmart(p *planned, run Run, existing bool) (Started, erro
 			s.leaveSmart(runID)
 			return
 		}
-		ticked.Release()
+		release()
 		releaseGrant()
 		out := decide(decision{
 			finish: s.takeFinishPtr(runID), res: res, exit: exit, runErr: runErr, end: sr.endedBy(),
@@ -216,7 +226,7 @@ func (s *Service) launchSmart(p *planned, run Run, existing bool) (Started, erro
 }
 
 // smartSpec is the headless launch of a smart run and the text of its timeout.
-func (s *Service) smartSpec(p *planned, sessionID, cfg, contextFile string, ticked agentcfg.Ticked) (harness.HeadlessSpec, string) {
+func (s *Service) smartSpec(p *planned, sessionID, cfg, contextFile string, ticked agentcfg.Ticked, app *harness.AppConfig) (harness.HeadlessSpec, string) {
 	pv := p.preview
 	timeout, timeoutText := p.smart.TimeoutDuration(), p.smart.Timeout
 	if s.SmartTimeout > 0 {
@@ -230,6 +240,13 @@ func (s *Service) smartSpec(p *planned, sessionID, cfg, contextFile string, tick
 		Model: p.smart.Model, MaxBudgetUSD: p.smart.MaxBudgetUSD, Tools: pv.Tools, AllowedTools: pv.Allowed,
 		Isolated: true, UserMCP: ticked.UserMCP, GrantMCP: []string{agentmcp.ServerName}, Timeout: timeout, Env: env,
 		ContextFile: contextFile, Hermetic: s.hermetic() && len(ticked.UserMCP) == 0,
+	}
+	if app != nil {
+		// The ticked MCP set stays the owner's per-script choice, never the app's mcp file.
+		own := *app
+		own.Files = maps.Clone(app.Files)
+		delete(own.Files, "mcp")
+		spec.App = &own
 	}
 	if ticked.MCPConfig != "" {
 		spec.MCPConfigs = append(spec.MCPConfigs, ticked.MCPConfig)
