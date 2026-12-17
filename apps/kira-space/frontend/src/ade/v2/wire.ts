@@ -1186,6 +1186,9 @@ export interface RemoveTaskRowArgs {
   /** The `Branch.dirtyToken` the user saw; deletes exactly that set. '' discards nothing. */
   discardToken: string;
 }
+export interface AckSandboxDenialArgs {
+  taskId: string;
+}
 export interface ArchiveTaskArgs {
   taskId: string;
   /** Branch id to the confirmed `BranchRisk.dirtyToken`; a dirty worktree without a matching

@@ -2,6 +2,7 @@ import { type MessageKey, t } from '@theme/i18n';
 import { formatDuration } from '@workbench/behaviour/format';
 import { prGlyph } from '../pr/prGlyph';
 import type { Board, Branch, ChangeRequest, Session, Task } from '../wire';
+import { denialText } from './sandboxChip';
 import { orchestratorStartable } from './taskLaunch';
 
 // What a task waits on, derived from facts Kira already holds; no wait is stored.
@@ -11,6 +12,7 @@ export type WaitKind =
   | 'setup failed'
   | 'approval'
   | 'question'
+  | 'sandbox blocked'
   | 'review requested'
   | 'CI failed'
   | 'rebase pending'
@@ -26,6 +28,7 @@ export const WAIT_RANK: readonly WaitKind[] = [
   'setup failed',
   'approval',
   'question',
+  'sandbox blocked',
   'review requested',
   'CI failed',
   'rebase pending',
@@ -43,6 +46,7 @@ export const WAIT_TONE: Record<WaitKind, WaitTone> = {
   'setup failed': 'error',
   approval: 'warn',
   question: 'warn',
+  'sandbox blocked': 'warn',
   'review requested': 'warn',
   'CI failed': 'error',
   'rebase pending': 'warn',
@@ -53,13 +57,14 @@ export const WAIT_TONE: Record<WaitKind, WaitTone> = {
   stopped: 'info',
 };
 
-type NeedsAction = 'Open' | 'Approve' | 'See error' | 'Re-merge';
+type NeedsAction = 'Open' | 'Approve' | 'See error' | 'Re-merge' | 'Acknowledge';
 
 const ACTION: Record<WaitKind, NeedsAction> = {
   'request queued': 'Open',
   'setup failed': 'See error',
   approval: 'Approve',
   question: 'Open',
+  'sandbox blocked': 'Acknowledge',
   'review requested': 'Open',
   'CI failed': 'Open',
   'rebase pending': 'Open',
@@ -75,6 +80,7 @@ const KIND_LABEL = {
   'setup failed': 'space.ade.needs.kind.setupFailed.label',
   approval: 'space.ade.needs.kind.approval.label',
   question: 'common.kind.question.label',
+  'sandbox blocked': 'space.ade.needs.kind.sandboxBlocked.label',
   'review requested': 'space.ade.needs.kind.reviewRequested.label',
   'CI failed': 'space.ade.needs.kind.ciFailed.label',
   'rebase pending': 'space.ade.needs.kind.rebasePending.label',
@@ -90,6 +96,7 @@ const ACTION_LABEL = {
   Approve: 'common.action.approve.label',
   'See error': 'space.ade.needs.action.seeError.label',
   'Re-merge': 'space.ade.needs.action.reMerge.label',
+  Acknowledge: 'space.ade.needs.action.acknowledge.label',
 } as const satisfies Record<NeedsAction, MessageKey>;
 
 export function needsKindLabel(kind: WaitKind): string {
@@ -175,6 +182,18 @@ function taskItems(c: Ctx, task: Task): NeedsItem[] {
         id: `approval:${task.id}`,
         taskId: task.id,
         what: t('space.ade.needs.what.approval.label'),
+      }),
+    );
+  }
+  const d = task.sandboxDenial;
+  if (d) {
+    out.push(
+      item('sandbox blocked', {
+        id: `sandbox:${task.id}`,
+        taskId: task.id,
+        sessionId: d.sessionId,
+        what: denialText(d),
+        ageMs: c.age(d.at),
       }),
     );
   }

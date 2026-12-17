@@ -333,6 +333,7 @@ export const IPC = {
   adeTaskReviewWorkingCommentAdd: 'kira:adetask:reviewWorkingCommentAdd',
   adeTaskArchiveRisk: 'kira:adetask:archiveRisk',
   adeTaskRequiredServices: 'kira:adetask:requiredServices',
+  adeTaskAckSandboxDenial: 'kira:adetask:ackSandboxDenial',
   adeTaskArchiveTask: 'kira:adetask:archiveTask',
   adeTaskArchivedTask: 'kira:adetask:archivedTask',
   adeTaskRestoreTask: 'kira:adetask:restoreTask',

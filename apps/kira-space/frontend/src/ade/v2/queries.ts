@@ -15,6 +15,7 @@ import {
   sessionsKey,
 } from './readQueries';
 import type {
+  AckSandboxDenialArgs,
   AddExistingBranchArgs,
   AddLinkArgs,
   AddNoteArgs,
@@ -242,6 +243,17 @@ export function useUpdateTask() {
   return useMutation({
     mutationFn: (args: UpdateTaskArgs) => control.adeTaskUpdateTask(args),
     ...optimisticUpdate<Board, UpdateTaskArgs>(queryClient, boardKey, withTaskPatch),
+  });
+}
+
+/** Acknowledging clears the task's standing sandbox denial; the board push confirms. */
+export function useAckSandboxDenial() {
+  return useMutation({
+    mutationFn: (args: AckSandboxDenialArgs) => control.adeTaskAckSandboxDenial(args),
+    ...optimisticUpdate<Board, AckSandboxDenialArgs>(queryClient, boardKey, (b, a) => ({
+      ...b,
+      tasks: b.tasks.map((t) => (t.id === a.taskId ? { ...t, sandboxDenial: null } : t)),
+    })),
   });
 }
 

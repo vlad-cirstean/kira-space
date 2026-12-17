@@ -1,4 +1,5 @@
 import { t } from '@theme/i18n';
+import { denialText } from '../board/sandboxChip';
 import type { TimelineActor, TimelineEvent } from '../wire';
 
 export function actorLabel(a: TimelineActor): string {
@@ -52,11 +53,7 @@ function messageLine(e: TimelineEvent): string {
 }
 
 function sandboxLine(e: TimelineEvent): string {
-  if (e.kind === 'sandbox.denied')
-    return t('space.ade.timeline.kind.sandboxDenied.label', {
-      op: e.op ?? '',
-      target: e.target ?? '',
-    });
+  if (e.kind === 'sandbox.denied') return denialText({ op: e.op ?? '', target: e.target ?? '' });
   if (e.kind === 'sandbox.set')
     return t('space.ade.timeline.kind.sandboxSet.label', {
       access: e.sandbox?.access ?? 'off',

@@ -16,6 +16,9 @@ import AdeCaptureBox from './AdeCaptureBox.vue';
 
 // Dialog state lives in stores, so one mounted before its chunk lands opens when it arrives.
 const AdeAbortRebaseDialog = defineAsyncComponent(() => import('../AdeAbortRebaseDialog.vue'));
+const AdeSandboxHostsDialog = defineAsyncComponent(
+  () => import('../sandbox/AdeSandboxHostsDialog.vue'),
+);
 const AdeAgentsPage = defineAsyncComponent(() => import('../agents/AdeAgentsPage.vue'));
 const AdeAgentDialog = defineAsyncComponent(() => import('../dialog/AdeAgentDialog.vue'));
 const AdeLaterPage = defineAsyncComponent(() => import('../later/AdeLaterPage.vue'));
@@ -167,5 +170,6 @@ onScopeDispose(() => offReviewCode?.());
     <AdeServicesGateDialog />
     <AdeAgentDialog />
     <AdeAbortRebaseDialog />
+    <AdeSandboxHostsDialog />
   </Tabs>
 </template>

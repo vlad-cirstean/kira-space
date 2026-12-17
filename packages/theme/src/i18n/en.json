@@ -8255,6 +8255,9 @@
       },
       "needs": {
         "action": {
+          "acknowledge": {
+            "label": "Acknowledge"
+          },
           "reMerge": {
             "label": "Re-merge"
           },
@@ -8291,6 +8294,9 @@
           },
           "reviewRequested": {
             "label": "Review requested"
+          },
+          "sandboxBlocked": {
+            "label": "Sandbox blocked"
           },
           "setupFailed": {
             "label": "Setup failed"
@@ -9149,6 +9155,48 @@
           "label": "Waiting since"
         }
       },
+      "sandbox": {
+        "chip": {
+          "advisory": {
+            "label": "Advisory"
+          },
+          "aria": "Sandbox: {value}",
+          "hosts": {
+            "label": "{count} host | {count} hosts"
+          },
+          "noNetwork": {
+            "label": "No network"
+          }
+        },
+        "coverage": {
+          "advisory": {
+            "label": "Advisory (asked, not forced)"
+          },
+          "enforced": {
+            "label": "Enforced"
+          }
+        },
+        "hosts": {
+          "aria": "Allowed hosts",
+          "hint": "Use a host like {host} or {wildcard}. HTTPS (port 443) only. The model API stays reachable.",
+          "placeholder": "Add a host",
+          "title": "Network allowlist"
+        },
+        "restartHint": {
+          "body": "Changes apply to sessions started after the change."
+        },
+        "rows": {
+          "access": {
+            "label": "Access"
+          },
+          "harden": {
+            "label": "Harden"
+          },
+          "on": {
+            "label": "On"
+          }
+        }
+      },
       "servicesGate": {
         "allRunning": {
           "hint": "Every service is running. Continue to start work."
@@ -9273,10 +9321,28 @@
           }
         },
         "sandbox": {
+          "editHosts": {
+            "label": "Edit hosts…"
+          },
           "harden": {
             "label": "Harden (credentials, SSH agent, git hooks)"
           },
+          "hostsMore": {
+            "label": "{hosts} +{count}"
+          },
           "label": "Sandbox",
+          "networkAllowlist": {
+            "label": "Allowlist"
+          },
+          "networkNeedsAccess": {
+            "hint": "Turn on sandbox access first."
+          },
+          "networkOff": {
+            "label": "Model API only"
+          },
+          "networkOn": {
+            "label": "All hosts"
+          },
           "read": {
             "label": "Read only"
           },
