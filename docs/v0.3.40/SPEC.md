@@ -23,13 +23,13 @@ Decisions (owner, 2026-12-17):
   zero refusals.
 
 Streams (cap 3, per `docs/WORKING_AGREEMENT.md` "Streams"), each its own worktree; table order stays the phase
-order. Dependencies: P906 after P905; P907 after P906; P908 after P906; P910 after P905; P911 after P910; P912 after
+order. Dependencies: P906 after P905; P907 after P906; P908 after P906; P914 after P906; P910 after P905; P911 after P910; P912 after
 P907; P913 after P912. Wave 1: stream A P905, stream B P909. Later waves start as dependencies land: A continues
 P906, P908; C P910, P911; B continues after P909 with P907, P912, P913 once P906 has landed. Shared files (small,
 additive hunks): `ade/tracker.go`, `storage/model/settings.go`, `AgentPane.vue`, `needsYou.ts`,
 `scripts/check-conventions.ts`, docs.
 
-Chapter end: last phase, 1 review round, close phase, PR. No local non-UI full run (owner 2026-12-17; PR CI covers
+Chapter end: last phase, 2 review rounds (owner 2026-12-17), close phase, PR. No local non-UI full run (owner 2026-12-17; PR CI covers
 it). Owner 2026-12-17: close the chapter itself when its phases are done, no approval step.
 
 Owner rule 2026-12-11 (standing): after a chapter PR opens, also watch the post-merge workflows. Only a failed
@@ -49,4 +49,5 @@ user-visible change ships on desktop and mobile; each plan names its phone surfa
 | P911: Sandbox UI | The launch menu's sandbox choice gains network rules and the host allowlist; a task chip shows the active sandbox, enforced or advisory; a denial shows as a wait; the phone shows a read-only chip and the denial prompt. Shadcn-vue, Tailwind, a Pinia store, TanStack Query. Tests: UI spec and phone spec on a shared contract; visual baselines from the CI artifact. | Pending |
 | P912: Timeline of what Kira observes | Timeline events with actor `kira`: session start and end, finished, needs input, compaction, push, PR open and merge, CI change, sandbox denial, reminder sent; the last tool per session persisted. Desktop and phone. Tests: flow (a scenario emits the events in order); UI spec and phone spec on a shared contract. | Pending |
 | P913: Status at a glance | New wait kinds (finished and unseen, sandbox blocked, uncommitted work after the session ended, idle for long); several status chips on a task; per-branch diffstat on the branch wire (`adewire/wire.go`); phone parity. Tests: flow (the branch wire carries the diffstat; a session that ends with a dirty tree raises a wait); UI spec and phone spec. | Pending |
-| P914: Close the chapter | Per root `CLAUDE.md` "Closing a chapter": mark this row Done and write its Result, append the `<!-- chapter v0.3.40 -->` history block, `git rm -r docs/v0.3.40/`, push, open the PR. Done by one Sonnet implementer, no plan. | Pending |
+| P914: Parallel worktree create and delete | Owner 2026-12-17: creating or deleting a worktree takes too long; run them in parallel. Find where time goes (git `worktree add` and `remove`, per-repo setup, dependency install, branch and base checks, waits on approvals or locks, serial loops over a task's repos, archive and delete paths) with a measurement first, then run independent repos' creates and deletes concurrently (bounded, errors per repo, no shared lock held across repos), keep the board responsive (each worktree row shows its own progress and failure), and keep ordering where a dependency exists (same repo). Reuse the existing bounded-concurrency primitive if one exists. Runs after P906 (same worktree code). Tests: flow (a task with several repos creates and deletes its worktrees concurrently, wall time below the serial sum, one failure leaves the others intact); UI spec and phone spec (per-row progress and failure). | Pending |
+| P915: Close the chapter | Per root `CLAUDE.md` "Closing a chapter": mark this row Done and write its Result, append the `<!-- chapter v0.3.40 -->` history block, `git rm -r docs/v0.3.40/`, push, open the PR. Done by one Sonnet implementer, no plan. | Pending |
