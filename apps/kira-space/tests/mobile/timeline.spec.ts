@@ -123,3 +123,19 @@ test('contract: badges and decision lines on the phone', async ({ page, server }
   await expect(events.filter({ hasText: 'Ship accepted' })).toHaveCount(1);
   await expect(events.filter({ hasText: 'Finish forwarded to orchestrator' })).toHaveCount(1);
 });
+
+test('contract: a stop reminder shows its line on the phone', async ({ page, server }) => {
+  const event = contract<{ id: string; kind: string; step: string }>(
+    'ade-stop-reminder',
+    'Event#reminder',
+  );
+  server.state.replies.timeline = {
+    ...contract<object>('ade-timeline', 'TaskTimeline'),
+    events: [{ ...event, taskId: 'T', at: Date.now() }],
+  };
+  await openTaskByRoute(page, server.url, FIX);
+  await openTimeline(page);
+  await expect(page.locator(t('task-timeline-event'))).toContainText(
+    `Stopped with ${event.step} unfinished`,
+  );
+});

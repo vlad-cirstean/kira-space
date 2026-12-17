@@ -41,6 +41,7 @@ const ICONS: Record<TimelineEvent['type'], string> = {
   divergence: 'git-compare',
   spawn: 'rocket',
   restart: 'refresh',
+  'stop.reminder': 'bell',
   message: 'mail',
 };
 

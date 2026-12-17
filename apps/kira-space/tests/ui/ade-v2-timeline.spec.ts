@@ -235,3 +235,36 @@ test('no playbook file means no off playbook badge', async ({ relaunch }) => {
   await openTask(page, TASK);
   await expect(page.locator(t('ade-step-rail-off-playbook'))).toHaveCount(0);
 });
+
+test('contract: a stop reminder shows a timeline line and a stopped chip on the card', async ({
+  relaunch,
+}) => {
+  const event = contract<TimelineFx['events'][number] & { reminder: string }>(
+    'ade-stop-reminder',
+    'Event#reminder',
+  );
+  const reminder = contract<{ kind: string; step: string; at: number }>(
+    'ade-stop-reminder',
+    'Task#reminder',
+  );
+  const board = adeBoard((b) => {
+    const task = b.tasks.find((x) => x.id === TASK);
+    if (task) Object.assign(task, { reminder: { ...reminder, at: Date.now() } });
+  });
+  const { window: page } = await openPlan(relaunch, [
+    timelineSnapshot((tl) => {
+      tl.events = [{ ...event, id: 'e_rem', taskId: TASK, at: Date.now() }];
+    }),
+    { channel: IPC.adeTaskBoard, response: board },
+  ]);
+  await expect(
+    page.locator(
+      `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-task-status')}[data-kind="stopped"]`,
+    ),
+  ).toBeVisible();
+  await openActivity(page, TASK);
+  await showDetailsTimeline(page);
+  await expect(
+    page.locator(`${t('ade-details-timeline-entry')}[data-event="stop.reminder"]`),
+  ).toContainText(`Stopped with ${event.step} unfinished`);
+});

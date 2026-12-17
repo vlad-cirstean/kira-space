@@ -63,6 +63,21 @@ test('a given-up orchestrator shows one review requested chip', async ({ page, s
   await expect(page.locator(t('ade-task-status'))).toHaveAttribute('data-kind', 'review requested');
 });
 
+test('a standing stop reminder is the task status chip', async ({ page, server, app }) => {
+  const reminder = contract<{ kind: string; step: string; at: number }>(
+    'ade-stop-reminder',
+    'Task#reminder',
+  );
+  const b = board('live', 0);
+  Object.assign(b.tasks.find((x) => x.id === idOf(FIX)) ?? {}, {
+    reminder: { ...reminder, at: Date.now() },
+  });
+  server.state.replies.board = b;
+  await app();
+  await openTaskByRoute(page, server.url, FIX);
+  await expect(page.locator(t('ade-task-status'))).toHaveAttribute('data-kind', 'stopped');
+});
+
 test('Kira give-up and review asks list under Asked of you, review opens on the computer', async ({
   page,
   server,

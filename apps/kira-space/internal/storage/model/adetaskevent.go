@@ -9,6 +9,7 @@ const (
 	AdeEventWorkflowPick = "workflow.pick"
 	AdeEventStatusSet    = "status.set"
 	AdeEventMessage      = "message"
+	AdeEventStopReminder = "stop.reminder"
 )
 
 // AdeOutcome* are a step.finish event's outcome values.

@@ -50,7 +50,8 @@ export const KiraHooks = async ({ client } = {}) => {
         const props = event.properties || {};
         switch (event.type) {
           case 'session.idle': {
-            // A turn end Kira answers continues the session with the answer as its next prompt.
+            // A turn end Kira answers continues the session with the answer as its next prompt; Kira
+            // answers only with the owner's stop setting on.
             const sessionID = sessionOf(props);
             const text = await post({ type: event.type, sessionID }, true);
             if (text && client) {

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
@@ -346,3 +347,74 @@ func TestStepDecisions(t *testing.T) {
 	f.app.Contract(t, gateScenario, "Message#sentBack", told.Text)
 	f.app.Contract(t, tlScenario, "Divergence#timeline", f.timeline(t), tlMask)
 }
+
+const reminderScenario = "ade-stop-reminder"
+
+func setAgentRules(t *testing.T, f *tlFixture, p model.AgentPatch) {
+	t.Helper()
+	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{Agent: &p}}); err != nil {
+		t.Fatalf("Settings.Set: %v", err)
+	}
+}
+
+func stopReminders(t *testing.T, f *tlFixture) []adewire.TimelineEvent {
+	t.Helper()
+	var out []adewire.TimelineEvent
+	for _, e := range f.timeline(t).Events {
+		if e.Kind == adewire.EventStopReminder {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// With the stop gate off the stop passes and the board carries one reminder; on, the stop gets the
+// gate text once and the next stop passes.
+func TestStopGateSetting(t *testing.T) {
+	f, _, step := stopGateFixture(t)
+	b := f.app.W.AdeBoard
+	if _, err := b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Ship", Goal: "Login form works"}, {Name: "review"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.EnterStep(ctx, f.orch, "Ship"); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := b.StopAnswer(step); got != "" {
+		t.Fatalf("StopAnswer with the gate off = %q, want none", got)
+	}
+	b.StopAnswer(step)
+	rems := stopReminders(t, f)
+	if len(rems) != 1 || rems[0].Reminder != adewire.ReminderStep || rems[0].Step != "Ship" || rems[0].Actor.Role != model.AdeActorKira {
+		t.Fatalf("reminders = %+v, want one step reminder for Ship by kira", rems)
+	}
+	task := taskByID(t, f.app, f.task.ID)
+	if task.Reminder == nil || task.Reminder.Kind != adewire.ReminderStep || task.Reminder.Step != "Ship" {
+		t.Fatalf("task reminder = %+v, want the Ship step reminder", task.Reminder)
+	}
+	f.app.Contract(t, reminderScenario, "Task#reminder", task.Reminder, tlMask)
+	f.app.Contract(t, reminderScenario, "Event#reminder", rems[0], tlMask)
+
+	// A write by the orchestrator ends the standing reminder; the next stop writes a new one.
+	if err := b.SetStatus(ctx, f.orch, "building", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	if taskByID(t, f.app, f.task.ID).Reminder != nil {
+		t.Fatal("reminder still stands after the orchestrator wrote")
+	}
+	b.StopAnswer(step)
+	if n := len(stopReminders(t, f)); n != 2 {
+		t.Fatalf("%d reminders after a new stop, want 2", n)
+	}
+
+	setAgentRules(t, f, model.AgentPatch{StopGate: ptr(true)})
+	gate := b.StopAnswer(step)
+	if !strings.Contains(gate, "Login form works") {
+		t.Fatalf("StopAnswer with the gate on = %q, want the gate text", gate)
+	}
+	if n := len(stopReminders(t, f)); n != 2 {
+		t.Fatalf("%d reminders with the gate on, want no new one", n)
+	}
+}
+
+func ptr[T any](v T) *T { return &v }

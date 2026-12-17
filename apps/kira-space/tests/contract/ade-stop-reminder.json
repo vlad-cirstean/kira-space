@@ -1,0 +1,18 @@
+{
+  "Event#reminder": {
+    "actor": {
+      "role": "kira"
+    },
+    "at": 0,
+    "id": "<masked>",
+    "kind": "stop.reminder",
+    "reminder": "step",
+    "step": "Ship",
+    "taskId": "<masked>"
+  },
+  "Task#reminder": {
+    "at": 0,
+    "kind": "step",
+    "step": "Ship"
+  }
+}

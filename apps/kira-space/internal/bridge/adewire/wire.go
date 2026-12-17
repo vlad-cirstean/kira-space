@@ -280,6 +280,13 @@ type ReviewEvent struct {
 	Branch    string `json:"branch,omitempty"`
 }
 
+// TaskReminder is a standing stop reminder: Kind step or sync, Step the open step, At its time.
+type TaskReminder struct {
+	Kind string `json:"kind"`
+	Step string `json:"step,omitempty"`
+	At   int64  `json:"at"`
+}
+
 type Task struct {
 	ID      string    `json:"id"`
 	Kind    string    `json:"kind"` // 'task' | 'review' | 'parked'
@@ -314,6 +321,8 @@ type Task struct {
 	Sandbox LaunchSandbox `json:"sandbox"`
 	// NeedsYou is derived: the latest message to the user has no later orchestrator or user event.
 	NeedsYou bool `json:"needsYou,omitempty"`
+	// Reminder is derived: the newest stop reminder nobody but Kira wrote after.
+	Reminder *TaskReminder `json:"reminder,omitempty"`
 	// Orchestrator is derived: whether an orchestrator can take a Kira request now.
 	Orchestrator OrchestratorInfo `json:"orchestrator"`
 }
@@ -395,6 +404,12 @@ const (
 	EventDivergence   = "divergence"
 	EventSpawn        = "spawn"
 	EventRestart      = "restart"
+	EventStopReminder = "stop.reminder"
+
+	// Stop reminder kinds: a step session stopped with its step open, or the orchestrator with
+	// unrecorded work.
+	ReminderStep = "step"
+	ReminderSync = "sync"
 
 	DecisionAccept     = "accept"
 	DecisionSendBack   = "sendBack"
@@ -463,6 +478,8 @@ type TimelineEvent struct {
 	// Attempt numbers a restart event; Count is the comments a review request carried.
 	Attempt int `json:"attempt,omitempty"`
 	Count   int `json:"count,omitempty"`
+	// Reminder is a stop.reminder event's kind: step or sync.
+	Reminder string `json:"reminder,omitempty"`
 }
 
 // Spawned is an agent the orchestrator started: Model and Effort are what it asked for, "" for the

@@ -29,31 +29,79 @@ func (b *TaskBoard) OnCompact(recordID string) string {
 	return llmprompts.SpaceCompactReminder.Text(b.prompts(), v)
 }
 
-// OnStop is Tracker.OnStop's target. A step session that stops with its step open gets the gate
-// text; once its step is closed, the stop forwards the step's finish to the orchestrator. The
-// orchestrator gets the sync reminder when Kira's state shows work it has not recorded. "" lets
-// the stop through; sessions of a task with no step list are never gated.
+// OnStop is the stop text before the owner setting: see StopAnswer. A step session that stops with
+// its step open gets the gate text; once its step is closed, the stop forwards the step's finish to
+// the orchestrator. The orchestrator gets the sync reminder when Kira's state shows work it has not
+// recorded. "" lets the stop through; sessions of a task with no step list are never gated.
 func (b *TaskBoard) OnStop(recordID string) string {
+	return b.stopOf(recordID).text
+}
+
+// stopResult is what a stop yields: the text, and where it applies for the board reminder.
+type stopResult struct {
+	text, taskID, step, kind string
+}
+
+func (b *TaskBoard) stopOf(recordID string) stopResult {
 	rec, err := b.deps.Sessions.Get(recordID)
 	if err != nil || rec == nil || rec.Mode != model.AdeSessionModeTUI || rec.TaskID == "" {
-		return ""
+		return stopResult{}
 	}
 	v, err := b.timelineOf(rec.TaskID)
 	if err != nil || !v.inUse() {
-		return ""
+		return stopResult{}
 	}
 	if orchestratorSession(*rec) {
-		return b.syncText(rec.TaskID, v)
+		return stopResult{text: b.syncText(rec.TaskID, v), taskID: rec.TaskID, kind: adewire.ReminderSync}
 	}
 	own := b.ownStep(agentmcp.SpaceCall{TaskID: rec.TaskID, SessionID: rec.ID, Role: agentmcp.RoleStep}, v)
 	if own == "" {
-		return ""
+		return stopResult{}
 	}
 	if v.current == own {
-		return b.gateText(*rec, v, own)
+		return stopResult{text: b.gateText(*rec, v, own), taskID: rec.TaskID, step: own, kind: adewire.ReminderStep}
 	}
 	b.forwardFinish(rec.TaskID, rec.ID, own)
+	return stopResult{}
+}
+
+// StopAnswer is Tracker.OnStop's target: the stop text only when the owner turned the stop gate
+// on. Off, the stop passes and the board shows a reminder instead.
+func (b *TaskBoard) StopAnswer(recordID string) string {
+	r := b.stopOf(recordID)
+	if r.text == "" {
+		return ""
+	}
+	if b.rules().StopGate {
+		return r.text
+	}
+	b.remindStop(r)
 	return ""
+}
+
+// remindStop records a stop.reminder for the stopped step, unless the latest one for it still
+// stands: nobody but Kira wrote since, so a looping agent writes one row.
+func (b *TaskBoard) remindStop(r stopResult) {
+	mu := b.taskMu(r.taskID)
+	mu.Lock()
+	defer mu.Unlock()
+	v, err := b.timelineOf(r.taskID)
+	if err != nil {
+		slog.Warn("ade: stop reminder", "scope", "ade", "task", r.taskID, "err", err)
+		return
+	}
+	for i := len(v.events) - 1; i >= 0; i-- {
+		ev := v.events[i]
+		if ev.Actor.Role != model.AdeActorKira {
+			break
+		}
+		if ev.Kind == adewire.EventStopReminder && ev.Step == r.step && ev.Reminder == r.kind {
+			return
+		}
+	}
+	if err := b.appendEvent(r.taskID, model.AdeEventStopReminder, kiraActor, eventData{Step: r.step, Reminder: r.kind}); err != nil {
+		slog.Warn("ade: stop reminder", "scope", "ade", "task", r.taskID, "err", err)
+	}
 }
 
 // syncText reminds the orchestrator of a delivered finish nobody decided and of a status older

@@ -17,7 +17,8 @@ export type WaitKind =
   | 'push pending'
   | 'CI running'
   | 'PR awaiting merge'
-  | 'stale merge';
+  | 'stale merge'
+  | 'stopped';
 
 /** Most urgent first; ties break oldest first. */
 export const WAIT_RANK: readonly WaitKind[] = [
@@ -32,6 +33,7 @@ export const WAIT_RANK: readonly WaitKind[] = [
   'CI running',
   'PR awaiting merge',
   'stale merge',
+  'stopped',
 ];
 
 export type WaitTone = 'error' | 'warn' | 'info';
@@ -48,6 +50,7 @@ export const WAIT_TONE: Record<WaitKind, WaitTone> = {
   'CI running': 'info',
   'PR awaiting merge': 'info',
   'stale merge': 'warn',
+  stopped: 'info',
 };
 
 type NeedsAction = 'Open' | 'Approve' | 'See error' | 'Re-merge';
@@ -64,6 +67,7 @@ const ACTION: Record<WaitKind, NeedsAction> = {
   'CI running': 'Open',
   'PR awaiting merge': 'Open',
   'stale merge': 'Re-merge',
+  stopped: 'Open',
 };
 
 const KIND_LABEL = {
@@ -78,6 +82,7 @@ const KIND_LABEL = {
   'CI running': 'space.ade.needs.kind.ciRunning.label',
   'PR awaiting merge': 'space.ade.needs.kind.prAwaitingMerge.label',
   'stale merge': 'space.ade.needs.kind.staleMerge.label',
+  stopped: 'space.ade.needs.kind.stopped.label',
 } as const satisfies Record<WaitKind, MessageKey>;
 
 const ACTION_LABEL = {
@@ -179,6 +184,21 @@ function taskItems(c: Ctx, task: Task): NeedsItem[] {
         id: `review:${task.id}`,
         taskId: task.id,
         what: t('space.ade.needs.what.reviewRequested.label'),
+      }),
+    );
+  }
+  if (task.reminder) {
+    out.push(
+      item('stopped', {
+        id: `stopped:${task.id}`,
+        taskId: task.id,
+        what:
+          task.reminder.kind === 'sync'
+            ? t('space.ade.timeline.kind.stopReminderSync.label')
+            : t('space.ade.timeline.kind.stopReminderStep.label', {
+                step: task.reminder.step ?? '',
+              }),
+        ageMs: c.age(task.reminder.at),
       }),
     );
   }

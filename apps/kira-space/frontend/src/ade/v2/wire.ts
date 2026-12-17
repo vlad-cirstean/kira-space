@@ -294,6 +294,8 @@ export interface Task {
   sandbox: LaunchSandbox;
   /** Derived: the latest message to the user has no later orchestrator or user event. */
   needsYou?: boolean;
+  /** Derived: the newest stop reminder nobody but Kira wrote after. */
+  reminder?: TaskReminder;
   /** Derived: whether an orchestrator can take a Kira request now. */
   orchestrator: OrchestratorInfo;
 }
@@ -446,7 +448,8 @@ type TimelineEventKind =
   | 'message'
   | 'divergence'
   | 'spawn'
-  | 'restart';
+  | 'restart'
+  | 'stop.reminder';
 type StepDecision = 'accept' | 'sendBack' | 'skip' | 'divergence';
 type TimelineActorRole = 'orchestrator' | 'step' | 'user' | 'kira';
 type StepOutcome = 'done' | 'failed' | 'skipped';
@@ -499,6 +502,15 @@ export interface TimelineEvent {
   attempt?: number;
   /** Review request: the comments it carried. */
   count?: number;
+  /** Stop reminder: step or sync. */
+  reminder?: StopReminderKind;
+}
+type StopReminderKind = 'step' | 'sync';
+/** A standing stop reminder: the open step and when the agent stopped. */
+export interface TaskReminder {
+  kind: StopReminderKind;
+  step?: string;
+  at: number;
 }
 type KiraRequestKind = 'rebase' | 'queue' | 'changeBase' | 'review' | 'approve';
 /** An agent the orchestrator started; model and effort are what it asked for. */

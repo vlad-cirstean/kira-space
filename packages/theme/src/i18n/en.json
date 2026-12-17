@@ -8297,6 +8297,9 @@
           },
           "staleMerge": {
             "label": "Stale merge"
+          },
+          "stopped": {
+            "label": "Stopped early"
           }
         },
         "scope": {
@@ -9426,6 +9429,12 @@
           },
           "stepsSet": {
             "label": "Steps set: {names}"
+          },
+          "stopReminderStep": {
+            "label": "Stopped with {step} unfinished"
+          },
+          "stopReminderSync": {
+            "label": "Stopped before syncing"
           },
           "substepsSet": {
             "label": "{step} substeps: {names}"

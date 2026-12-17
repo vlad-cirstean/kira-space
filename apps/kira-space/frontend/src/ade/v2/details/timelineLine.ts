@@ -28,6 +28,13 @@ function finishLine(e: TimelineEvent): string {
   return t('space.ade.timeline.kind.stepDone.label', { step: e.step });
 }
 
+function messageLine(e: TimelineEvent): string {
+  if (e.request) return t(REQUEST_KEYS[e.request], { branch: e.branch ?? '', count: e.count ?? 0 });
+  if (e.finishOf)
+    return t('space.ade.timeline.kind.messageFinish.label', { to: e.to ?? '', text: e.text ?? '' });
+  return t('space.ade.timeline.kind.message.label', { to: e.to ?? '', text: e.text ?? '' });
+}
+
 /** One line per event; the same text on desktop and phone. */
 export function eventLine(e: TimelineEvent): string {
   switch (e.kind) {
@@ -63,16 +70,13 @@ export function eventLine(e: TimelineEvent): string {
       });
     case 'restart':
       return t('space.ade.timeline.kind.restart.label', { attempt: e.attempt ?? 1 });
+    case 'stop.reminder':
+      return e.reminder === 'sync'
+        ? t('space.ade.timeline.kind.stopReminderSync.label')
+        : t('space.ade.timeline.kind.stopReminderStep.label', { step: e.step ?? '' });
     case 'divergence':
       return t('space.ade.timeline.decision.divergence.label', { step: e.step ?? '' });
     case 'message':
-      if (e.request)
-        return t(REQUEST_KEYS[e.request], { branch: e.branch ?? '', count: e.count ?? 0 });
-      if (e.finishOf)
-        return t('space.ade.timeline.kind.messageFinish.label', {
-          to: e.to ?? '',
-          text: e.text ?? '',
-        });
-      return t('space.ade.timeline.kind.message.label', { to: e.to ?? '', text: e.text ?? '' });
+      return messageLine(e);
   }
 }

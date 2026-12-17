@@ -41,6 +41,7 @@ type eventData struct {
 	Branch    string                  `json:"branch,omitempty"`
 	Attempt   int                     `json:"attempt,omitempty"`
 	Count     int                     `json:"count,omitempty"`
+	Reminder  string                  `json:"reminder,omitempty"`
 }
 
 // eventActor is who wrote an event.
@@ -79,7 +80,7 @@ func decodeEvent(e model.AdeTaskEvent) adewire.TimelineEvent {
 		Workflow: d.Workflow, Status: d.Status, WaitingOn: d.WaitingOn, Text: d.Text, DeliveredAt: e.DeliveredAt,
 		Decision: d.Decision, FinishOf: d.FinishOf, Spawn: d.Spawn,
 		Request: d.Request, BranchID: d.BranchID, Branch: d.Branch, Attempt: d.Attempt,
-		Count: d.Count,
+		Count: d.Count, Reminder: d.Reminder,
 	}
 }
 
@@ -544,6 +545,28 @@ func (b *TaskBoard) applyNeedsYou(tasks []adewire.Task) {
 	}
 	for i := range tasks {
 		tasks[i].NeedsYou = needs[tasks[i].ID]
+	}
+}
+
+// applyReminders sets each task's standing stop reminder with one grouped query.
+func (b *TaskBoard) applyReminders(tasks []adewire.Task) {
+	if len(tasks) == 0 {
+		return
+	}
+	taskIDs := make([]string, len(tasks))
+	for i, t := range tasks {
+		taskIDs[i] = t.ID
+	}
+	rem, err := b.deps.Tasks.Reminders(taskIDs)
+	if err != nil {
+		slog.Warn("ade board: reminders", "scope", "ade", "err", err)
+		return
+	}
+	for i := range tasks {
+		if e, ok := rem[tasks[i].ID]; ok {
+			ev := decodeEvent(e)
+			tasks[i].Reminder = &adewire.TaskReminder{Kind: ev.Reminder, Step: ev.Step, At: ev.At}
+		}
 	}
 }
 
