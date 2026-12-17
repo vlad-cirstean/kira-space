@@ -13,7 +13,6 @@ const HOUR = 3_600_000;
 function snapshot(five: number | null, seven: number | null, extra: Record<string, unknown> = {}) {
   return {
     state: 'ok',
-    source: 'session',
     fiveHour: five === null ? null : { usedPercent: five, resetsAt: FIXED_NOW + 2 * HOUR },
     sevenDay: seven === null ? null : { usedPercent: seven, resetsAt: FIXED_NOW + 50 * HOUR },
     updatedAt: FIXED_NOW - 5 * 60_000,
@@ -32,7 +31,6 @@ function fromContract(key: string) {
   const snap = contract<{
     fiveHour: UsageWindow | null;
     sevenDay: UsageWindow | null;
-    source: string;
     state: string;
   }>('agent-usage', key);
   return {
@@ -63,7 +61,7 @@ test('hidden outside the ADE module', async ({ relaunch }) => {
   await expect(item(page)).toHaveCount(0);
 });
 
-test('shows both windows, and the tooltip lists both reset times and the source', async ({
+test('shows both windows, and the tooltip lists both reset times and the source line', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(23.4, 41.2)));
@@ -87,6 +85,45 @@ test('shows both windows, and the tooltip lists both reset times and the source'
   );
 });
 
+test('label and value read apart', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, usageControl(snapshot(85, 41)));
+  await expect(text(page)).toHaveText('5h 85% \u00b7 7d 41%');
+  const style = (selector: string, nth: number) =>
+    page
+      .locator(selector)
+      .nth(nth)
+      .evaluate((el) => {
+        const s = getComputedStyle(el);
+        return { color: s.color, weight: Number(s.fontWeight) };
+      });
+  const label = await style('[data-testid="agent-usage-label"]', 1);
+  const value = await style('[data-testid="agent-usage-value"]', 1);
+  expect(value.color).not.toBe(label.color);
+  expect(value.weight).toBeGreaterThanOrEqual(500);
+  // A warn window colours its value, its label stays muted.
+  const warnLabel = await style('[data-testid="agent-usage-label"]', 0);
+  const warnValue = await style('[data-testid="agent-usage-value"]', 0);
+  expect(warnLabel.color).toBe(label.color);
+  expect(warnValue.color).not.toBe(value.color);
+  expect(warnValue.color).not.toBe(warnLabel.color);
+
+  await item(page).hover();
+  const tip = page.locator('[data-testid="agent-usage-tooltip"]');
+  const dt = await tip
+    .locator('dt')
+    .first()
+    .evaluate((el) => getComputedStyle(el).color);
+  const dd = await tip
+    .locator('dd')
+    .nth(1)
+    .evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { color: s.color, weight: Number(s.fontWeight) };
+    });
+  expect(dd.color).not.toBe(dt);
+  expect(dd.weight).toBeGreaterThanOrEqual(500);
+});
+
 test('the readout uses the interface font like the rest of the bar', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(23, 41)));
   const family = (selector: string) =>
@@ -97,23 +134,13 @@ test('the readout uses the interface font like the rest of the bar', async ({ re
   expect(await family('[data-testid="agent-usage-text"]')).toBe(await family('body'));
 });
 
-test('contract: a session snapshot shows its windows and source', async ({ relaunch }) => {
+test('contract: a session snapshot shows its windows', async ({ relaunch }) => {
   const snap = fromContract('AgentUsageService.Get#session');
   const { window: page } = await openPlan(relaunch, usageControl(snap));
   await expect(text(page)).toHaveText(headline(snap));
   await item(page).hover();
   await expect(page.locator('[data-testid="agent-usage-tooltip"]')).toContainText(
     'From a Claude Code session',
-  );
-});
-
-test('contract: a run snapshot names the run source', async ({ relaunch }) => {
-  const snap = fromContract('AgentUsageService.Get#run');
-  const { window: page } = await openPlan(relaunch, usageControl(snap));
-  await expect(text(page)).toHaveText(headline(snap));
-  await item(page).hover();
-  await expect(page.locator('[data-testid="agent-usage-tooltip"]')).toContainText(
-    'From a background ADE run',
   );
 });
 
@@ -150,7 +177,6 @@ test('shows a dash and the hint before any session reported', async ({ relaunch 
     relaunch,
     usageControl({
       state: 'waiting',
-      source: '',
       fiveHour: null,
       sevenDay: null,
       updatedAt: 0,

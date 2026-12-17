@@ -108,7 +108,7 @@ func wireTracker(
 			notifier.HandleEvent(ev)
 		},
 		StatusLine: usageEnabled(repositories), Dir: hookDir, Answer: tracker.Answer,
-		OnStatusLine: func(_ string, rl harness.RateLimits) {
+		OnUsage: func(_ string, rl harness.RateLimits) {
 			var five, seven *agentusage.Window
 			if rl.FiveHour != nil {
 				five = agentusage.FromSession(rl.FiveHour.UsedPercent, rl.FiveHour.ResetsAt)
@@ -116,7 +116,7 @@ func wireTracker(
 			if rl.SevenDay != nil {
 				seven = agentusage.FromSession(rl.SevenDay.UsedPercent, rl.SevenDay.ResetsAt)
 			}
-			usage.Ingest(agentusage.SourceSession, five, seven)
+			usage.Ingest(five, seven)
 		},
 	})
 	if err := hooks.Start(); err != nil {
@@ -223,16 +223,6 @@ func wireAdeTask(
 		CloseWindow: closeWindow,
 		OnLog:       func(ev adewire.LogEvent) { bridge.AdeTaskLogAppended(events, ev) },
 		OnReview:    func(ev adewire.ReviewEvent) { bridge.AdeTaskReviewChanged(events, ev) },
-		OnRateLimits: func(rl harness.RateLimits) {
-			var five, seven *agentusage.Window
-			if rl.FiveHour != nil {
-				five = agentusage.FromSession(rl.FiveHour.UsedPercent, rl.FiveHour.ResetsAt)
-			}
-			if rl.SevenDay != nil {
-				seven = agentusage.FromSession(rl.SevenDay.UsedPercent, rl.SevenDay.ResetsAt)
-			}
-			usage.Ingest(agentusage.SourceRun, five, seven)
-		},
 		OnSessions: func() {
 			bridge.AdeTaskSessionsChanged(events)
 			bridge.KeepAwakeRecompute(keepAwake)

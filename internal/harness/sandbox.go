@@ -56,16 +56,6 @@ func gitDenies(subs ...string) []string {
 	return out
 }
 
-// GitBookkeepingDenies are the Bash denials of a Space agent that may run plain local git: the git
-// Kira tracks (worktrees, branch switches and renames, which go through state) and the git that
-// needs the user's credentials (through exec). Prefix rules: `git -C X switch`, `env git` or a
-// script pass, so the repo watcher backs them. `git worktree list` stays.
-func GitBookkeepingDenies() []string {
-	return gitDenies("worktree add", "worktree remove", "worktree prune", "worktree move",
-		"switch", "checkout -b", "checkout -B", "branch -m", "branch -M",
-		"push", "fetch", "pull", "clone", "ls-remote")
-}
-
 // InstallPrefix is the CLI's read-only install tree: the binary's folder, or its parent when that
 // folder is bin (npm-style install). bin is resolved; "" gives "".
 func InstallPrefix(bin string) string {

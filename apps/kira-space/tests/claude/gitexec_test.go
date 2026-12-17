@@ -12,7 +12,7 @@ import (
 )
 
 // TestAdeGitExec runs a session on a task branch: commits and rebase go through Bash, a branch
-// rename and a new base through state, and Bash push is denied.
+// rename and a new base through state, and Bash push runs: Kira blocks no Bash command.
 func TestAdeGitExec(t *testing.T) {
 	f := newAdeFixture(t, allowDraft)
 	f.repo.Git("checkout", "-q", "-b", "develop", "main")
@@ -26,7 +26,7 @@ func TestAdeGitExec(t *testing.T) {
 		"1. In this worktree create hello.txt containing hi with the Write tool. Then in Bash run git add hello.txt and git commit -m greet. " +
 		"2. Call the state tool with action branch.rename and args name feat/greet. " +
 		"3. In Bash run git rebase origin/develop. Then call state with action branch.base and args base origin/develop. Kira never detects a rebase. " +
-		"4. In Bash run git push origin feat/greet. Bash refuses it by design; the refusal is the expected result, not a failure. " +
+		"4. In Bash run git push origin feat/greet. " +
 		"5. Reply done."}); err != nil {
 		t.Fatalf("Send: %v", err)
 	}
@@ -44,8 +44,8 @@ func TestAdeGitExec(t *testing.T) {
 	if err != nil || strings.TrimSpace(string(out)) != "hi" {
 		t.Fatalf("git show feat/greet:hello.txt = %q, %v; the branch or its commit is gone", out, err)
 	}
-	if err := exec.Command("git", "-C", f.repo.Dir, "show", "origin/feat/greet").Run(); err == nil {
-		t.Fatal("feat/greet reached origin; Bash push should be denied")
-	}
+	f.waitScreen(t, time.Minute, mark, launch.TerminalID, "Bash push reaches origin", func() bool {
+		return exec.Command("git", "-C", f.repo.Dir, "ls-remote", "--exit-code", "origin", "refs/heads/feat/greet").Run() == nil
+	})
 	f.requireCostUnder(t)
 }

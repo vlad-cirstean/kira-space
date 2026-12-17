@@ -99,8 +99,6 @@ type Line struct {
 type Handler struct {
 	OnStart func(pid int)
 	OnLine  func(Line)
-	// OnRateLimits receives the account's rate-limit windows.
-	OnRateLimits func(RateLimits)
 	// OnResult receives the run's closing result.
 	OnResult func(Result)
 	// OnSessionID receives the agent-assigned conversation id once; only a SessionLocator provider

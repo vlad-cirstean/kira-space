@@ -18,12 +18,6 @@ const (
 	StateOff     = "off"
 )
 
-// Feed names.
-const (
-	SourceSession = "session"
-	SourceRun     = "run"
-)
-
 const emitInterval = 10 * time.Second
 
 type Window struct {
@@ -33,7 +27,6 @@ type Window struct {
 
 type Snapshot struct {
 	State     string  `json:"state"`
-	Source    string  `json:"source"`
 	FiveHour  *Window `json:"fiveHour"`
 	SevenDay  *Window `json:"sevenDay"`
 	UpdatedAt int64   `json:"updatedAt"`
@@ -64,7 +57,6 @@ type Service struct {
 	mu       sync.Mutex
 	five     *Window
 	seven    *Window
-	source   string
 	updated  int64
 	lastEmit time.Time
 }
@@ -81,17 +73,26 @@ func New(deps Deps) *Service {
 	return s
 }
 
-// Ingest merges a reading: a non-nil window replaces the stored one.
-func (s *Service) Ingest(source string, five, seven *Window) {
+// newer reports whether w should replace cur: an older reset time is a stale replay, an equal one
+// keeps the higher percent.
+func newer(cur, w *Window) bool {
+	if cur == nil || w.ResetsAt > cur.ResetsAt {
+		return true
+	}
+	return w.ResetsAt == cur.ResetsAt && w.UsedPercent > cur.UsedPercent
+}
+
+// Ingest merges a reading: a non-nil window replaces the stored one unless it is stale.
+func (s *Service) Ingest(five, seven *Window) {
 	if !s.deps.Enabled() || (five == nil && seven == nil) {
 		return
 	}
 	s.mu.Lock()
 	changed := false
-	if five != nil && (s.five == nil || *s.five != *five) {
+	if five != nil && newer(s.five, five) {
 		s.five, changed = five, true
 	}
-	if seven != nil && (s.seven == nil || *s.seven != *seven) {
+	if seven != nil && newer(s.seven, seven) {
 		s.seven, changed = seven, true
 	}
 	if !changed {
@@ -99,7 +100,7 @@ func (s *Service) Ingest(source string, five, seven *Window) {
 		return
 	}
 	now := s.deps.Now()
-	s.source, s.updated = source, now.UnixMilli()
+	s.updated = now.UnixMilli()
 	s.persistLocked()
 	emit := s.deps.OnChange != nil && now.Sub(s.lastEmit) >= emitInterval
 	if emit {
@@ -119,7 +120,7 @@ func (s *Service) Get() Snapshot {
 	nowMs := s.deps.Now().UnixMilli()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	snap := Snapshot{Source: s.source, UpdatedAt: s.updated}
+	snap := Snapshot{UpdatedAt: s.updated}
 	if s.five != nil && s.five.ResetsAt > nowMs {
 		w := *s.five
 		snap.FiveHour = &w
@@ -138,7 +139,6 @@ func (s *Service) Get() Snapshot {
 type stored struct {
 	FiveHour  *Window `json:"fiveHour"`
 	SevenDay  *Window `json:"sevenDay"`
-	Source    string  `json:"source"`
 	UpdatedAt int64   `json:"updatedAt"`
 }
 
@@ -154,7 +154,7 @@ func (s *Service) load() {
 	if json.Unmarshal(raw, &st) != nil {
 		return
 	}
-	s.five, s.seven, s.source, s.updated = st.FiveHour, st.SevenDay, st.Source, st.UpdatedAt
+	s.five, s.seven, s.updated = st.FiveHour, st.SevenDay, st.UpdatedAt
 }
 
 // persistLocked writes the numbers atomically; a failure only costs the restart carry-over.
@@ -162,7 +162,7 @@ func (s *Service) persistLocked() {
 	if s.deps.Path == "" {
 		return
 	}
-	raw, err := json.Marshal(stored{FiveHour: s.five, SevenDay: s.seven, Source: s.source, UpdatedAt: s.updated})
+	raw, err := json.Marshal(stored{FiveHour: s.five, SevenDay: s.seven, UpdatedAt: s.updated})
 	if err != nil {
 		return
 	}

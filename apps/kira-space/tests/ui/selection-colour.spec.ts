@@ -14,7 +14,7 @@ import { connectFirst } from './studio/support/connect';
 import { gutterCell } from './studio/support/grid';
 import { openSettings } from './studio/support/settings';
 import { expandRow, findRow } from './studio/support/tree';
-import { bandOfTask, FIXED_NOW, HEAD_AIM, openPlan } from './support/adeV2';
+import { bandOfTask, FIXED_NOW, openPlan } from './support/adeV2';
 import { detailsEditItem, seedApprovals } from './support/approvals';
 import { IPC } from './support/ipcChannels';
 
@@ -37,7 +37,7 @@ test('a selected plan card holds its hover band inside a same-width fg edge, hov
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch);
-  await page.locator(head('T_search')).click({ position: HEAD_AIM });
+  await page.locator(head('T_search')).click();
   await expect(page.locator('[data-testid="ade-card"][data-task-id="T_search"]')).toHaveAttribute(
     'aria-current',
     'true',

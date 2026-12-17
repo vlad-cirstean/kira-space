@@ -123,23 +123,19 @@ role (`harness.UsageReporter`): only a provider that reports it feeds the servic
 `AgentService.Info.usage` hides the item for a provider that does not. Windows are `harness.RateWindow`
 (`UsedPercent` 0..100).
 
-| Feed | Source | Units |
-|---|---|---|
-| `session` | interactive tab: statusline `rate_limits.five_hour` and `seven_day` | `used_percentage` 0-100, `resets_at` epoch s |
-| `run` | headless run: stream-json `rate_limit_event.rate_limit_info.unifiedWindows` | `utilization` 0..1, `resetsAt` epoch s |
+One feed: the interactive tab's statusline `rate_limits.five_hour` and `seven_day` (`used_percentage` 0-100, `resets_at` epoch s). `claude -p` never invokes a statusLine, and Kira starts no headless usage reader.
 
-- claude -p never invokes a statusLine (checked on claude 2.1.295), so headless runs feed usage limits through their output instead, via `harness.Headless.OnRateLimits` wired in appwire.
-- For usage readings, the newest reading wins per window; the tooltip shows the source and its age.
+- For usage readings, the newest reading wins per window; the tooltip shows its age.
 - hooks.Server.Compose(provider, terminalID, cwd, command, configFile) writes <server dir>/settings-<12 hex>.json (0600; hooks plus a statusLine pointing at the shim in statusline mode) and passes it to --settings. With an app settings file (P453) `ComposeInto` merges into that file instead.
 - Claude Code replaces the user's own statusline for the session, so the shim runs the user's statusline command and prints its output. The command comes from `claude.status_line` in the agent settings only (P453), passed as KIRA_USER_STATUSLINE. No Claude settings file is read or written.
-- The shim forwards a payload containing rate_limits at most once per 30 s per terminal, in the background, to POST /statusline (same token and terminal checks as /hook, 64 KiB cap).
-- The /statusline listener decodes rate_limits only; nothing else of the payload is kept.
+- The shim forwards a payload containing rate_limits at most once per 30 s per terminal, in the background, as a `KiraUsage` body (`{"hook_event_name":"KiraUsage","statusline":<payload>}`) to POST /hook at `KIRA_AGENT_HOOK_SOCKET`: the local listener, or the runner relay for a runner or host agent. The relay journals it and replays it after a desktop restart, so a running agent keeps reporting across restarts. The throttle stamp lives in `${TMPDIR:-/tmp}/kira-usage-<uid>/<terminal id>`.
+- The codec decodes `statusline.rate_limits` only; nothing else of the payload is kept. `harness.Hooks` routes the resulting `EventUsage` to `HookOptions.OnUsage`, never to the tracker or the event push.
 - Usage states are ok, waiting (nothing yet: Usage: –, hint "Start a Claude Code session to see usage") and off.
 - A usage window whose reset time has passed is dropped on read.
 - The last usage numbers persist atomically to <KIRA_SPACE_HOME>/agent-usage.json (0600) and reload at start.
 - Setting agent.usageEnabled (default on): when off, no statusLine is injected into new launches, the usage item is hidden, and Get returns off; it applies only to launches after the change.
-- Frontend usage display: state/agentUsage.ts (TanStack Query, 60 s poll, push replaces the cache) and workbench/AgentUsageItem.vue (StatusBarItem; tooltip rows for session window and weekly, tones at 80 and 95 percent), shown in ADE mode only, in the status bar left group; the bar labels are `5h` and `7d` from `format.relative.*`, the long names stay in the aria-label and tooltip.
-- Usage limit tests: flows/usageflow (statusline through the real shim and socket, run stream through the board) and tests/ui/agent-usage.spec.ts.
+- Frontend usage display: state/agentUsage.ts (TanStack Query, 60 s poll, push replaces the cache) and workbench/AgentUsageItem.vue (StatusBarItem; tooltip rows for session window and weekly, tones at 80 and 95 percent), shown in ADE mode only, in the status bar left group; the bar labels are `5h` and `7d` from `format.relative.*`, the long names stay in the aria-label and tooltip. The bar splits label (muted) from value (medium weight, `text-fg`, tone colour at 80 and 95 percent) with a subtle `·`; tooltip values use the same weight and tone.
+- Usage limit tests: flows/usageflow (statusline through the real shim and socket), `TestUsageAfterRestart` (runner agent keeps reporting after a desktop restart) and tests/ui/agent-usage.spec.ts.
 
 ### Worktree setup
 

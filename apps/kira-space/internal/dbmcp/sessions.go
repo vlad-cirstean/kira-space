@@ -21,8 +21,6 @@ const (
 	SessionServerName = "kira-studio-session"
 	// SessionAllowTool allows every tool of the session server (server-level allow rule).
 	SessionAllowTool = "mcp__" + SessionServerName
-	// ExternalDenyTool denies every tool of the user-scope "kira-studio" server.
-	ExternalDenyTool = "mcp__kira-studio"
 )
 
 // Scope is which tools a session server lists to one agent session.

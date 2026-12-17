@@ -2,6 +2,7 @@
 import TooltipDetails from '@theme/components/TooltipDetails.vue';
 import { joinList, t } from '@theme/i18n';
 import { TONE_TEXT } from '@theme/lib/statusTone';
+import { cn } from '@theme/lib/utils';
 import { useIntervalFn, useNow } from '@vueuse/core';
 import { formatCompactDuration, formatDateTime, formatRelative } from '@workbench/behaviour/format';
 import { TIMING } from '@workbench/behaviour/timing';
@@ -45,10 +46,17 @@ function percentText(w: { window: AgentUsageWindow }, label: string): string {
   });
 }
 
-const text = computed(() =>
-  windows.value.length === 0
-    ? t('space.settings.agentUsage.noData.status')
-    : windows.value.map((w) => percentText(w, w.short)).join(' \u00b7 '),
+const noData = computed(() => t('space.settings.agentUsage.noData.status'));
+
+const readout = computed(() =>
+  windows.value.map((w) => {
+    const percent = toneOf(w.window.usedPercent);
+    return {
+      short: w.short,
+      value: `${Math.round(w.window.usedPercent)}%`,
+      valueClass: cn('font-medium', percent ? TONE_TEXT[percent] : 'text-fg'),
+    };
+  }),
 );
 
 const ariaLabel = computed(() =>
@@ -81,7 +89,7 @@ const rows = computed(() =>
         when: formatDateTime(w.window.resetsAt),
         left,
       }),
-      class: percent ? TONE_TEXT[percent] : undefined,
+      class: cn('font-medium text-fg', percent && TONE_TEXT[percent]),
     };
   }),
 );
@@ -90,12 +98,7 @@ const sourceLine = computed(() => {
   const d = data.value;
   if (d?.state !== 'ok') return '';
   const when = formatRelative(d.updatedAt, now.value.getTime());
-  return t(
-    d.source === 'run'
-      ? 'space.settings.agentUsage.sourceRun.hint'
-      : 'space.settings.agentUsage.sourceSession.hint',
-    { when },
-  );
+  return t('space.settings.agentUsage.sourceSession.hint', { when });
 });
 
 const detail = computed(() => {
@@ -109,7 +112,15 @@ const hint = computed(() => sourceLine.value || detail.value || undefined);
 
 <template>
   <StatusBarItem icon="dashboard" :label="ariaLabel" :tone="tone" data-testid="agent-usage-status">
-    <span data-testid="agent-usage-text">{{ text }}</span>
+    <span data-testid="agent-usage-text"
+      ><template v-if="readout.length === 0">{{ noData }}</template
+      ><template v-for="(w, i) in readout" :key="w.short"
+        ><template v-if="i > 0">{{ ' ' }}<span class="text-subtle">·</span>{{ ' ' }}</template
+        ><span class="text-muted-foreground" data-testid="agent-usage-label">{{ w.short }}</span>{{
+          ' '
+        }}<span :class="w.valueClass" data-testid="agent-usage-value">{{ w.value }}</span></template
+      ></span
+    >
     <template #tip>
       <div data-testid="agent-usage-tooltip">
         <TooltipDetails

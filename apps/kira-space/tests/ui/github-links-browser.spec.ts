@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { adeFixture, HEAD_AIM, openPlan, openTask } from './support/adeV2';
+import { adeFixture, openPlan, openTask, selectTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -84,9 +84,7 @@ test('the branch panel PR link marks its pending update seen, the branch link do
     { channel: IPC.adeTaskMarkTrackedSeen, hold: true },
     { channel: IPC.linkOpenExternal, response: null },
   ]);
-  await page
-    .locator(`${t('ade-card')}[data-task-id="T_auth"] ${t('ade-card-head')}`)
-    .click({ position: HEAD_AIM });
+  await selectTask(page, 'T_auth');
   await page.locator(t('ade-panel-tab-main')).click();
   await page.locator(`${t('ade-task-branch')}[data-branch-id="b_auth"]`).click();
   await expect(page.locator(t('ade-pr-view'))).toHaveCount(0);

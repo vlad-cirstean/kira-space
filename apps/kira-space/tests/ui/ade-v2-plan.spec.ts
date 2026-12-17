@@ -9,9 +9,9 @@ import {
   bandOf,
   bandOfTask,
   FIXED_NOW,
-  HEAD_AIM,
   openPlan,
   openPlanWithTuiActivity,
+  selectTask,
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -157,7 +157,7 @@ test('a card shows its agent sessions as one state; click opens the Sessions tab
   await expect(state('T_hooks')).toContainText('2');
   await expect(state('T_notif')).toHaveAttribute('data-state', 'running');
   await expect(state('T_notif')).not.toContainText('1');
-  await expect(state('T_cart')).toHaveAttribute('data-state', 'finished');
+  await expect(state('T_cart')).toHaveAttribute('data-state', 'none');
   await state('T_hooks').click();
   await expect(page.locator('[data-testid="ade-sessions-tab"]')).toBeVisible();
 });
@@ -517,9 +517,7 @@ test('the task open in the panel is marked on its card, spans and branch rows', 
     });
   const unselected = await frame(card(page, 'T_push'));
 
-  await card(page, 'T_search')
-    .locator('[data-testid="ade-card-head"]')
-    .click({ position: HEAD_AIM });
+  await selectTask(page, 'T_search');
   await expect(card(page, 'T_search')).toHaveAttribute('aria-current', 'true');
   await expect(marked).toHaveCount(1);
   const searchFrame = await frame(card(page, 'T_search'));
@@ -528,7 +526,7 @@ test('the task open in the panel is marked on its card, spans and branch rows', 
   expect(searchFrame.outline).toBe('none');
   expect(searchFrame.color).toBe(fgColor);
 
-  await card(page, 'T_push').locator('[data-testid="ade-card-head"]').click({ position: HEAD_AIM });
+  await selectTask(page, 'T_push');
   await expect(card(page, 'T_push')).toHaveAttribute('aria-current', 'true');
   const searchAfter = await frame(card(page, 'T_search'));
   expect(searchAfter.outline).toBe('none');
@@ -607,7 +605,7 @@ test('pressing a card shows no ring, border or outline; keyboard focus still rin
     task.locator('[data-testid="ade-card-title"]'),
     task.locator('[data-testid="ade-branch-row"]').first(),
   ];
-  await head.click({ position: HEAD_AIM });
+  await head.click();
   const before = await cardFrame();
   for (const target of targets) {
     await target.hover();

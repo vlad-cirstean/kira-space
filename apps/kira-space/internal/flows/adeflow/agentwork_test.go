@@ -9,39 +9,67 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
+	"github.com/kirathecat/kira-studio/internal/agentcfg"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// A Space session's settings carry no git deny and no compaction hook: the reminder is answered
-// live.
-func TestSpaceRunSettings(t *testing.T) {
-	f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
-	f.run(t, "feat/api-settings")
-
-	var doc struct {
-		Permissions struct{ Deny []string } `json:"permissions"`
-		Hooks       map[string][]struct {
-			Hooks []struct {
-				Command string `json:"command"`
-			} `json:"hooks"`
-		} `json:"hooks"`
-	}
-	raw := fakeFile(t, f.app, "api-1.settings")
-	if err := json.Unmarshal([]byte(raw), &doc); err != nil {
-		t.Fatal(err)
-	}
-	if slices.ContainsFunc(doc.Permissions.Deny, func(e string) bool { return strings.HasPrefix(e, "Bash(git") }) {
-		t.Errorf("deny = %v, want no git deny", doc.Permissions.Deny)
-	}
-	// Every hook is the event shim; none is a compaction reminder under SessionStart.
-	shim := doc.Hooks["PreToolUse"][0].Hooks[0].Command
-	for _, h := range doc.Hooks["SessionStart"] {
-		for _, c := range h.Hooks {
-			if c.Command != shim {
-				t.Errorf("SessionStart hook %q, want only the event shim %q", c.Command, shim)
+// A Space launch carries no block of Kira's on any channel (flag or settings): the only deny is
+// the owner's own settings.yaml rule. Hooks are the event shim; no compaction reminder under
+// SessionStart.
+func TestSpaceLaunchNoKiraBlocks(t *testing.T) {
+	for _, tc := range []struct {
+		name, yaml string
+		wantDeny   []string
+	}{
+		{name: "no owner settings"},
+		{name: "owner deny passes through", yaml: "permissions:\n  deny: [\"Bash(rm:*)\"]\n", wantDeny: []string{"Bash(rm:*)"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newTaskFixture(t, []fakeagent.Action{{Name: "done"}})
+			if tc.yaml != "" {
+				svc := f.app.W.AgentSettingsSvc
+				cur, err := svc.Get()
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err := svc.Save(agentcfg.SaveArgs{Text: tc.yaml, BaseHash: cur.Hash}); err != nil {
+					t.Fatalf("Save: %v", err)
+				}
 			}
-		}
+			f.run(t, "feat/api-settings")
+
+			for _, flag := range []string{"--disallowedTools", "--permission-mode", "--dangerously-skip-permissions"} {
+				if args := fakeFile(t, f.app, "api-1.args"); strings.Contains(args, flag) {
+					t.Errorf("launch args = %q, want no %s", args, flag)
+				}
+			}
+			var doc struct {
+				Permissions struct {
+					Deny        []string `json:"deny"`
+					DefaultMode string   `json:"defaultMode"`
+				} `json:"permissions"`
+				Hooks map[string][]struct {
+					Hooks []struct {
+						Command string `json:"command"`
+					} `json:"hooks"`
+				} `json:"hooks"`
+			}
+			if err := json.Unmarshal([]byte(fakeFile(t, f.app, "api-1.settings")), &doc); err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(doc.Permissions.Deny, tc.wantDeny) || doc.Permissions.DefaultMode != "" {
+				t.Errorf("permissions = %+v, want deny %v and no defaultMode", doc.Permissions, tc.wantDeny)
+			}
+			shim := doc.Hooks["PreToolUse"][0].Hooks[0].Command
+			for _, h := range doc.Hooks["SessionStart"] {
+				for _, c := range h.Hooks {
+					if c.Command != shim {
+						t.Errorf("SessionStart hook %q, want only the event shim %q", c.Command, shim)
+					}
+				}
+			}
+		})
 	}
 }
 

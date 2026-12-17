@@ -37,7 +37,7 @@ async function start(): Promise<void> {
       v-if="!permissions.agentInput"
       :what="t('mobile.task.start.agentInputOff.hint')"
     />
-    <div v-else class="flex flex-col gap-2 px-3 py-3" data-testid="task-orchestrator-start-bar">
+    <div v-else class="flex flex-col gap-2" data-testid="task-orchestrator-start-bar">
       <Button
         size="touch"
         variant="dialog"

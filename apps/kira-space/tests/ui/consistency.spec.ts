@@ -11,9 +11,9 @@ import {
   adeFixture,
   adeV2Control,
   FIXED_NOW,
-  HEAD_AIM,
   openAdeRepos,
   openPlan,
+  selectTask,
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -106,9 +106,7 @@ test('the ADE panel width comes back from the stored layout', async ({ relaunch 
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.layoutGetAll, response: layout },
   ]);
-  await page
-    .locator(`${t('ade-card')}[data-task-id="T_bill"] ${t('ade-card-head')}`)
-    .click({ position: HEAD_AIM });
+  await selectTask(page, 'T_bill');
   await expect(page.locator(t('ade-panel-resize-handle'))).toHaveAttribute('aria-valuenow', '520');
 });
 
@@ -150,9 +148,7 @@ test('the estimate unit is a secondary tabs control', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: board },
   ]);
-  await page
-    .locator(`${t('ade-card')}[data-task-id="T_notif"] ${t('ade-card-head')}`)
-    .click({ position: HEAD_AIM });
+  await selectTask(page, 'T_notif');
   await expect(
     page.locator(t('ade-panel')).locator('[data-slot="secondary-tabs"]', {
       has: page.locator(t('ade-estimate-unit-d')),

@@ -25,7 +25,7 @@ func TestStatusLineFeed(t *testing.T) {
 		t.Fatalf("wrapper printed %q with no user statusline, want nothing", out)
 	}
 	snap := waitState(t, app, func(s agentusage.Snapshot) bool { return s.State == agentusage.StateOK })
-	if snap.Source != agentusage.SourceSession || snap.FiveHour == nil || snap.SevenDay == nil {
+	if snap.FiveHour == nil || snap.SevenDay == nil {
 		t.Fatalf("snapshot = %+v, want session source and both windows", snap)
 	}
 	if snap.FiveHour.UsedPercent != 23.5 || snap.FiveHour.ResetsAt != fiveReset*1000 {

@@ -44,9 +44,9 @@ import {
   adeFixture,
   adeV2Control,
   bandOf,
-  HEAD_AIM,
   openAdeRepos,
   openPlan,
+  selectTask,
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -113,9 +113,7 @@ test('task panel, every tab', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await setPseudoLocale(page);
   const allow = fixtureData();
-  await page
-    .locator('[data-testid="ade-card"][data-task-id="T_bill"] [data-testid="ade-card-head"]')
-    .click({ position: HEAD_AIM });
+  await selectTask(page, 'T_bill');
   const panel = page.locator(t('ade-panel'));
   await expect(panel).toBeVisible();
   for (const tab of ['main', 'activity', 'sessions']) {

@@ -1,18 +1,28 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeFixture, archivedTaskFx, emitAgentEvent, HEAD_AIM, openPlan } from './support/adeV2';
+import { adeFixture, archivedTaskFx, emitAgentEvent, openPlan, selectTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
+import type { ControlMockHandle } from './support/mockRuntime';
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
 async function openArchive(page: Page): Promise<void> {
-  await page
-    .locator('[data-testid="ade-card"][data-task-id="T_cart"] [data-testid="ade-card-head"]')
-    .click({ position: HEAD_AIM });
+  await selectTask(page, 'T_cart');
   await page.locator(t('ade-panel-more')).click();
   await page.locator(t('menu-item-ade-task-archive')).click();
+}
+
+async function expectArchived(
+  control: ControlMockHandle,
+  discardTokens: Record<string, string> = {},
+) {
+  await expect.poll(() => calls(control, IPC.adeTaskArchiveTask)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskArchiveTask)[0]?.args).toEqual({
+    taskId: 'T_cart',
+    discardTokens,
+  });
 }
 
 const branchRisk = (over: Record<string, unknown> = {}) => ({
@@ -37,12 +47,21 @@ test('nothing at risk asks to confirm, then archives', async ({ relaunch }) => {
   ]);
   await openArchive(page);
   await page.locator(t('confirm-dialog-confirm')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskArchiveTask)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskArchiveTask)[0]?.args).toEqual({
-    taskId: 'T_cart',
-    discardTokens: {},
-  });
+  await expectArchived(control);
   await expect(page.locator(t('ade-dialog'))).toHaveCount(0);
+});
+
+test('the Archive button in the action bar opens the same confirm and archives', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskArchiveRisk, response: risk([branchRisk()]) },
+  ]);
+  await selectTask(page, 'T_cart');
+  const bar = page.locator(`${t('ade-panel')} ${t('ade-panel-archive')}`);
+  await bar.click();
+  await page.locator(t('confirm-dialog-confirm')).click();
+  await expectArchived(control);
 });
 
 test('work at risk opens the dialog and Delete anyway archives', async ({ relaunch }) => {
@@ -56,11 +75,7 @@ test('work at risk opens the dialog and Delete anyway archives', async ({ relaun
   );
   expect(calls(control, IPC.adeTaskArchiveTask)).toHaveLength(0);
   await page.locator(t('ade-dialog-delete')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskArchiveTask)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskArchiveTask)[0]?.args).toEqual({
-    taskId: 'T_cart',
-    discardTokens: { b_cart: 'tok-cart' },
-  });
+  await expectArchived(control, { b_cart: 'tok-cart' });
   await expect(page.locator(t('ade-dialog'))).toBeHidden();
 });
 

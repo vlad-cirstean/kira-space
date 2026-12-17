@@ -5,7 +5,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/appevent"
 )
 
-// ChannelAgentUsage is push: a Kira-started session or run reported new limits; payload is the
+// ChannelAgentUsage is push: a Kira-started session reported new limits; payload is the
 // Snapshot; Space only.
 const ChannelAgentUsage = "kira:agent:usage"
 

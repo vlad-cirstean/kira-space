@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeFixture, HEAD_AIM, openPlan } from './support/adeV2';
+import { adeFixture, openPlan, selectTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -132,9 +132,7 @@ test('attach mode sends the task id', async ({ relaunch }) => {
     { channel: IPC.adeTaskResolveHostLink, response: target },
     { channel: IPC.adeTaskAddHostLink, response: added() },
   ]);
-  await page
-    .locator('[data-testid="ade-card"][data-task-id="T_bill"] [data-testid="ade-card-head"]')
-    .click({ position: HEAD_AIM });
+  await selectTask(page, 'T_bill');
   await expect(page.locator(t('ade-panel'))).toBeVisible();
   await page.locator(t('ade-add-branch')).click();
   const url = 'https://github.com/acme/api/pull/11';

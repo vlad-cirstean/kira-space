@@ -100,7 +100,8 @@ func TestAgentMCPSurvivesRestart(t *testing.T) {
 			t.Fatalf("%s wrong token = %d, want 401", name, code)
 		}
 	}
-	// A hook that wants a decision is denied at once with the reason, not left to time out.
+	// A decision hook (Stop) with no desktop answer path fails open at once; a permission request
+	// is never answered with a deny.
 	envRaw, err := os.ReadFile(filepath.Join(app.FakeDir, "api-1.env"))
 	if err != nil {
 		t.Fatal(err)
@@ -108,9 +109,14 @@ func TestAgentMCPSurvivesRestart(t *testing.T) {
 	env := envOf(t, string(envRaw))
 	started := time.Now()
 	body := postDecision(t, env["KIRA_AGENT_HOOK_SOCKET"], env["KIRA_AGENT_HOOK_TOKEN"], launch.TerminalID,
+		`{"hook_event_name":"Stop","session_id":"s1"}`)
+	if strings.TrimSpace(body) != "{}" || time.Since(started) > 10*time.Second {
+		t.Fatalf("decision hook answered %q after %v, want a prompt {}", body, time.Since(started))
+	}
+	body = postDecision(t, env["KIRA_AGENT_HOOK_SOCKET"], env["KIRA_AGENT_HOOK_TOKEN"], launch.TerminalID,
 		`{"hook_event_name":"PermissionRequest","session_id":"s1","tool_name":"Bash"}`)
-	if !strings.Contains(body, `"behavior":"deny"`) || !strings.Contains(body, "no approval path") || time.Since(started) > 10*time.Second {
-		t.Fatalf("decision hook answered %q after %v, want a prompt deny with the desktop's reason", body, time.Since(started))
+	if strings.Contains(body, "deny") {
+		t.Fatalf("permission request answered %q, want no deny", body)
 	}
 	if n := grantRows(t, app); n == 0 {
 		t.Fatal("no persisted grant for the runner agent")

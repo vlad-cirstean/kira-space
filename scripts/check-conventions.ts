@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N24. Every hit fails; no pending list.
+ * Code convention guard N1-N25. Every hit fails; no pending list.
  *
  * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
  * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
@@ -55,6 +55,11 @@
  * N24 no model literal (`haiku`, `sonnet`, `opus` as a word, or `claude-<family>`) in a string of a
  * tracked Go file under `apps/<app>/tests/claude/`: every real claude run uses `claudeModel`, which
  * `helpers_test.go` declares once. Comments are not pins. No allow marker.
+ *
+ * N25 Kira adds no block on an agent's tools: no deny-list write, block flag or key, refusing hook
+ * answer or deny tool rule literal in tracked non-test Go under `apps/` and `internal/`, outside
+ * the paths of `AGENT_BLOCK_ALLOW` (owner-set rules rendered verbatim, owner-picked sandbox, the
+ * `Stop` reminder). No allow marker: a new entry is a visible edit of this file.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -84,7 +89,8 @@ export type Rule =
   | 'N21'
   | 'N22'
   | 'N23'
-  | 'N24';
+  | 'N24'
+  | 'N25';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -1471,6 +1477,122 @@ export function modelLiteralHits(path: string, source: string): Hit[] {
   return hits;
 }
 
+/** Files where a deny, block flag or refusing hook answer is an owner rule or a reminder. */
+const AGENT_BLOCK_ALLOW: ReadonlyArray<{ path: string; reason: string }> = [
+  { path: 'internal/harness/claude/settings.go', reason: 'renders owner settings.yaml' },
+  { path: 'internal/agentcfg/build.go', reason: "owner's settings.yaml" },
+  { path: 'internal/agentport/claude_export.go', reason: "owner's own agent config files" },
+  { path: 'internal/agentport/claude_import.go', reason: "owner's own agent config files" },
+  { path: 'internal/scriptruns/sandbox.go', reason: 'owner-picked sandbox' },
+  { path: 'apps/kira-space/internal/ade/sandbox_tui.go', reason: 'owner-picked sandbox' },
+];
+/** Exact lines in otherwise guarded files; each is an owner rule pass-through or a reminder. */
+const AGENT_BLOCK_LINE_ALLOW: ReadonlyArray<{ path: string; line: RegExp; reason: string }> = [
+  {
+    path: 'apps/kira-space/internal/ade/tracker.go',
+    line: /DisallowedTools:\s*args\.DisallowedTools/,
+    reason: 'passes the owner-picked sandbox denies to the spec',
+  },
+  {
+    path: 'internal/harness/claude/headless.go',
+    line: /"--permission-prompts", "none"/,
+    reason: 'headless run asks nobody, refuses nothing',
+  },
+  {
+    path: 'internal/harness/claude/headless.go',
+    line: /"--tools", loginshell\.Quote\(strings\.Join\(s\.Tools,/,
+    reason: 'renders the spec tool list of an owner smart script',
+  },
+  {
+    path: 'internal/harness/claude/headless.go',
+    line: /words = append\(words, "--disallowedTools"\)/,
+    reason: 'flag renderer of spec field',
+  },
+  {
+    path: 'internal/harness/claude/interactive.go',
+    line: /word\("--disallowedTools"\)/,
+    reason: 'flag renderer of spec field',
+  },
+  {
+    path: 'internal/harness/claude/hooks/http.go',
+    line: /"decision": "block", "reason": text/,
+    reason: 'Stop hands the owner a reminder once',
+  },
+  {
+    path: 'internal/harness/opencode/interactive.go',
+    line: /translateRules\(s\.DisallowedTools, "deny"\)/,
+    reason: 'renderer of spec field',
+  },
+  {
+    path: 'internal/harness/opencode/port.go',
+    line: /translateRules\(\[\]string\{e\}, "deny"\)/,
+    reason: "owner's deny list on port",
+  },
+  {
+    path: 'internal/harness/opencode/settings.go',
+    line: /translateRules\(\[\]string\{e\}, "deny"\)/,
+    reason: "owner's settings.yaml deny",
+  },
+  {
+    path: 'internal/harness/opencode/tools.go',
+    line: /translateRules\(s\.DisallowedTools, "deny"\)/,
+    reason: 'renderer of spec field',
+  },
+  {
+    path: 'internal/harness/opencode/tools.go',
+    line: /(?:perm\["doom_loop"\] =|dirs :=|perm\[id\] =) &ruleSet\{entries: \[\]ruleEntry\{\{"\*", "deny"\}\}\}/,
+    reason: 'isolated smart-script permission doc: tool list narrowed by the script file',
+  },
+  {
+    path: 'internal/harness/opencode/tools.go',
+    line: /r\.entries = append\(\[\]ruleEntry\{\{"\*", "deny"\}\}, r\.entries\.\.\.\)/,
+    reason: 'isolated smart-script permission doc: allow list without star denies the rest',
+  },
+];
+const N25_PATH = /^(?:apps|internal)\/.+\.go$/;
+const N25_SKIP = /_test\.go$|(?:^|\/)tests\/|(?:^|\/)testdata\//;
+const N25_PATTERNS: readonly [RegExp, string, RegExp?][] = [
+  [/\bDisallowedTools\s*(?::|=(?!=))/, 'writes a disallowed-tools list'],
+  [/\.Deny\s*=(?!=)|\bDeny:\s/, 'writes a deny list'],
+  [
+    /"--(?:disallowedTools|permission-mode|permission-prompts)"|"(?:defaultMode|permissionDecision)"/,
+    'block flag or key',
+  ],
+  [/"behavior"\s*:\s*"deny"|"decision"\s*:\s*"block"/, 'refusing hook answer'],
+  [
+    /(?:[Dd]isallowed|[Dd]eny)\b.*"(?:(?:Bash|Edit|Write|NotebookEdit|WebFetch|WebSearch|Read)\(|mcp__[\w-]+")/,
+    'deny tool rule literal',
+  ],
+  [/"--(?:disallowed-tools|tools)"/, 'block flag or key'],
+  [
+    /\{[^{}]*,\s*"deny"\s*\}|\btranslateRules\(.*"deny"/,
+    'opencode deny rule',
+    /^internal\/harness\/opencode\//,
+  ],
+];
+
+/** N25: Kira-originated blocks on agent tools. */
+export function agentBlockHits(path: string, source: string): Hit[] {
+  if (!N25_PATH.test(path) || N25_SKIP.test(path)) return [];
+  if (AGENT_BLOCK_ALLOW.some((a) => a.path === path)) return [];
+  const lineAllow = AGENT_BLOCK_LINE_ALLOW.filter((a) => a.path === path);
+  const hits: Hit[] = [];
+  stripGoComments(source)
+    .split('\n')
+    .forEach((line, i) => {
+      const found = N25_PATTERNS.find(
+        ([re, , scope]) => re.test(line) && (!scope || scope.test(path)),
+      );
+      if (!found || lineAllow.some((a) => a.line.test(line))) return;
+      hits.push({
+        rule: 'N25',
+        path: `${path}:${i + 1}`,
+        message: `Kira never blocks agent tools (${found[1]}). Owner rule: agents may use any tool the owner did not deny (docs/architecture/agents.md "Kira never blocks agent tools"). Owner-set rules come from settings.yaml, the owner's config files or a sandbox block.`,
+      });
+    });
+  return hits;
+}
+
 function historyHits(): Hit[] {
   const listed = Bun.spawnSync(['git', 'ls-files', '-z'], { cwd: REPO_ROOT, maxBuffer: 1 << 28 });
   const hits: Hit[] = [];
@@ -1485,6 +1607,7 @@ function historyHits(): Hit[] {
     if (!path.endsWith('.sql')) hits.push(...brokenCommentHits(path, source));
     hits.push(...wideCommentHits(path, source));
     hits.push(...modelLiteralHits(path, source));
+    hits.push(...agentBlockHits(path, source));
   }
   return hits;
 }
@@ -1549,7 +1672,7 @@ function main(): number {
     );
     return 1;
   }
-  console.log('check-conventions: every convention holds (N1-N24).');
+  console.log('check-conventions: every convention holds (N1-N25).');
   return 0;
 }
 

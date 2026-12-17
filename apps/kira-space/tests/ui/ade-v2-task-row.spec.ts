@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { defaultLayout } from '@shared/domain/layout';
 import { expect, test } from './fixtures';
-import { adeBoard, bandOfTask, HEAD_AIM, openPlan } from './support/adeV2';
+import { adeBoard, bandOfTask, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -43,7 +43,7 @@ test('the lead slot holds the agent indicator first and the task colour sits on 
   await page.locator(t('ade-load-all')).click();
   const none = page.locator(`${head('T_csv')} ${t('ade-row-lead')}`);
   await expect(none).toHaveCount(1);
-  await expect(none.locator(t('ade-card-sessions'))).toHaveCount(0);
+  await expect(none.locator(t('ade-card-sessions'))).toHaveAttribute('data-state', 'none');
 });
 
 test('contract: the status text opens an editor and sends the backend patch', async ({
@@ -204,7 +204,7 @@ test('a task card has a 1px edge in its colour (no left rail) and a head band in
     'background-color',
     bandOfTask('T_bill').hover,
   );
-  await page.locator(head('T_bill')).click({ position: HEAD_AIM });
+  await page.locator(head('T_bill')).click();
   await expect(page.locator(card('T_bill'))).toHaveAttribute('aria-current', 'true');
   const after = (await read()).find((c) => c.id === 'T_bill');
   expect(before?.topColor).toBe(bandOfTask('T_bill').rest);
@@ -223,7 +223,7 @@ test('a task card has a 1px edge in its colour (no left rail) and a head band in
 test('card head buttons stay inside the card with the panel open', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.locator(head('T_search')).click({ position: HEAD_AIM });
+  await page.locator(head('T_search')).click();
   await expect(page.locator(card('T_search'))).toHaveAttribute('aria-current', 'true');
   const overflow = await heads(page).evaluateAll((els) =>
     els.flatMap((h) => {
@@ -244,7 +244,7 @@ test('card head buttons stay inside the card with the panel open', async ({ rela
 test('card head fits at a narrow plan pane', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.setViewportSize({ width: 960, height: 900 });
-  await page.locator(head('T_search')).click({ position: HEAD_AIM });
+  await page.locator(head('T_search')).click();
   await expect(page.locator(card('T_search'))).toHaveAttribute('aria-current', 'true');
   const bad = await heads(page).evaluateAll((els) =>
     els.flatMap((h) => {
@@ -290,7 +290,7 @@ for (const [name, width] of [
   test(`branch row line 2 fits at ${name}`, async ({ relaunch }) => {
     const { window: page } = await openPlan(relaunch);
     await page.setViewportSize({ width, height: 900 });
-    await page.locator(head('T_cart')).click({ position: HEAD_AIM });
+    await page.locator(head('T_cart')).click();
     await expect(page.locator(card('T_cart'))).toHaveAttribute('aria-current', 'true');
     const plan = await page.locator(t('ade-plan')).boundingBox();
     expect(plan?.width ?? 0).toBeGreaterThanOrEqual(360);
@@ -327,7 +327,7 @@ for (const [name, width, height, open] of [
     ]);
     await page.setViewportSize({ width, height });
     await page.locator(t('ade-load-all')).click();
-    if (open) await page.locator(head(open)).click({ position: HEAD_AIM });
+    if (open) await page.locator(head(open)).click();
 
     const geo = await page.evaluate(() => {
       const r = (el: Element | null | undefined) => {

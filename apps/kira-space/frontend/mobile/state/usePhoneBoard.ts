@@ -141,7 +141,7 @@ export const usePhoneBoard = createSharedComposable(() => {
         attention: needs.find((n) => n.taskId === task.id && isAsk(n))?.what ?? '',
         waits: needs.filter((n) => n.taskId === task.id),
         repos: [...new Set(branches.map((br) => repoLabel(br.codeRepoId)))],
-        sessions: taskSessionsOf(taskSessions),
+        sessions: taskSessionsOf(task, taskSessions),
         sessionViews: [...taskSessions].sort(byRecent).map((s) => sessionView(s, lookup)),
         jira: task.jira?.key ?? '',
         branches: branches.map((br) => {

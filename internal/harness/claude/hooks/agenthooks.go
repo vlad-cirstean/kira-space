@@ -32,7 +32,6 @@ type Server struct {
 	shimPath        string
 	quotedShim      string
 	onEvent         func(harness.AgentEvent)
-	onStatusLine    func(string, harness.RateLimits)
 	answer          func(harness.AgentEvent) string
 	statusLine      func() bool
 	curlPath        string
@@ -95,7 +94,7 @@ func New(opts harness.HookOptions) (*Server, error) {
 
 	s := &Server{
 		hooksPath: hooksPath, quotedHooksPath: quotedHooksPath, shimPath: shimPath,
-		quotedShim: quotedShim, onEvent: opts.OnEvent, onStatusLine: opts.OnStatusLine, answer: opts.Answer, statusLine: opts.StatusLine,
+		quotedShim: quotedShim, onEvent: opts.OnEvent, answer: opts.Answer, statusLine: opts.StatusLine,
 		curlPath: curlPath, fileDir: fileDir, ln: ln,
 	}
 	s.http = &http.Server{
@@ -190,15 +189,13 @@ func (s *Server) SettingsPath() string {
 }
 
 // Env is what a launch's shell needs: the tab id, the shim's hook socket and token (a runner
-// replaces the pair with its own endpoint), the statusline pair, which always names this listener,
-// and the curl the shim runs.
+// replaces the pair with its own endpoint; the statusline reading rides it too) and the curl the
+// shim runs.
 func (s *Server) Env(terminalID string) []string {
 	return []string{
 		"KIRA_TERMINAL_ID=" + terminalID,
 		EnvHookSocket + "=" + s.ln.SockPath,
 		EnvHookToken + "=" + s.ln.TokenFor(terminalID),
-		"KIRA_AGENT_STATUSLINE_SOCKET=" + s.ln.SockPath,
-		"KIRA_AGENT_STATUSLINE_TOKEN=" + s.ln.TokenFor(terminalID),
 		"KIRA_AGENT_CURL=" + s.curlPath,
 		MCPToolTimeoutEnv,
 	}

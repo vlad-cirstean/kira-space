@@ -175,6 +175,13 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
     return e;
   }
 
+  function archivePending(): boolean {
+    const id = toValue(card).task.id;
+    return (
+      dialogs.pending.has(`archive:${id}`) || ops.forTask(id).some((o) => o.kind === 'archive')
+    );
+  }
+
   function items(): MenuItem[] | null {
     const m = model.value;
     const c = toValue(card);
@@ -185,9 +192,7 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
       sessionLabel: (s) => view(s).tabName,
       plan: m.board.plan,
       cal: m.cal,
-      archivePending:
-        dialogs.pending.has(`archive:${c.task.id}`) ||
-        ops.forTask(c.task.id).some((o) => o.kind === 'archive'),
+      archivePending: archivePending(),
       automations: automation.items(),
       hostLabel:
         hostLabels.infoOf(c.task.hostLink?.provider ?? '')?.label ?? hostLabels.labels.value,
@@ -221,5 +226,5 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
     contextMenu.openContextMenuAt(r.left, r.bottom, list);
   }
 
-  return { open, openAt };
+  return { open, openAt, archivePending };
 }

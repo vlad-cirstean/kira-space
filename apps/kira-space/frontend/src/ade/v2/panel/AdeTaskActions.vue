@@ -5,17 +5,22 @@ import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import { errorText } from '@workbench/bridge/codedError';
 import { computed } from 'vue';
+import AdeOrchestratorStart from '../AdeOrchestratorStart.vue';
 import { taskReviewTip } from '../board/reviewCode';
 import type { CardModel } from '../plan/usePlanModel';
 import { useTaskMenu } from '../plan/useTaskMenu';
 import { useOpenFilesWindow } from '../queries';
 import { useReviewCode } from '../review/useReviewCode';
+import { useAgentStart } from '../sessions/useAgentStart';
+import { useAdeDialogsStore } from '../state/adeDialogs';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 
 const props = defineProps<{ card: CardModel }>();
 
 const failures = useAdeTaskFailuresStore();
 const taskMenu = useTaskMenu(() => props.card);
+const agentStart = useAgentStart();
+const dialogs = useAdeDialogsStore();
 function openMore(ev: MouseEvent): void {
   if (ev.currentTarget instanceof Element) taskMenu.openAt(ev.currentTarget);
 }
@@ -50,6 +55,16 @@ function openFilesWindow(ev: MouseEvent): void {
 </script>
 
 <template>
+  <AdeOrchestratorStart :task="card.task" @start="agentStart.startTask(card.task.id)" />
+  <TooltipIconButton
+    icon="archive"
+    :text="t('space.common.archive.label')"
+    :label="t('space.common.archive.label')"
+    disabled-trigger
+    :disabled="taskMenu.archivePending()"
+    data-testid="ade-panel-archive"
+    @click="dialogs.archive(card.task.id)"
+  />
   <TooltipIconButton
     v-if="choices.length"
     :icon="ICON.reviewCode"

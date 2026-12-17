@@ -6,7 +6,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 
 | Functionality | Owner | Family | Extend when |
 |---|---|---|---|
-| Agent sandbox tool denials | `internal/harness` | `sandbox-denies` | Provider sandbox denial, Space agent Bash git denials or install prefix: `SandboxDenies`, `GitBookkeepingDenies`, `InstallPrefix`; providers keep config dirs, protect lists, `QuietEnv`, `APIHosts` |
+| Agent sandbox tool denials | `internal/harness` | `sandbox-denies` | Provider sandbox denial or install prefix: `SandboxDenies`, `InstallPrefix`; only for an owner-picked sandbox, Kira adds no deny of its own (N25); providers keep config dirs, protect lists, `QuietEnv`, `APIHosts` |
 | Byte-budget LRU cache | `internal/bytelru` | `byte-lru` | Any cache bounded by bytes; pick an oversize policy, never a second list |
 | Clipboard | `lib:@vueuse/core` | `clipboard` | Copy or read text; `useClipboard`, never `navigator.clipboard` |
 | Coalesce in-flight calls | `lib:golang.org/x/sync` | `singleflight` | Concurrent identical calls share one result |
@@ -19,7 +19,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Event bus | `lib:@vueuse/core` | `event-bus` | In-process pub/sub: `useEventBus` |
 | File watching | `internal/fswatch` | `file-watch` | Any fs watch; only it imports fsnotify |
 | Git diff and patch | `packages/git-core/src`, `apps/kira-space/internal/gitclient` | `diff` | Diff, patch, hunk logic |
-| Hook endpoint (session events, statusline) | `internal/harness/hookhttp` | `hook-endpoint` | A provider listener route that takes an agent post: `Handler` for events (decode, answer), `Guard` and `ReadBody` for any other route; never method, terminal header and token checks by hand. The runner relay keeps its own endpoint: it journals and answers from a desktop that may be offline |
+| Hook endpoint (session events, usage) | `internal/harness/hookhttp` | `hook-endpoint` | A provider listener route that takes an agent post: `Handler` for events (decode, answer), `Guard` and `ReadBody` for any other route; never method, terminal header and token checks by hand. The runner relay keeps its own endpoint: it journals and answers from a desktop that may be offline |
 | Id generation | `internal/ids`, `packages/shared/ids.ts` | `id-gen` | Any new id |
 | In-memory TS cache | `lib:@tanstack/vue-query` | `cache` | Fetched state: TanStack Query cache. Other TS cache with size or ttl: add `lru-cache` first, never a `Map` with hand-written eviction |
 | List virtualization | `lib:@tanstack/vue-virtual` | `virtualization` | Long lists |
