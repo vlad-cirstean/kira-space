@@ -439,12 +439,12 @@ var HeadlessFinishStepAck = define(Entry{
 // line.
 var HeadlessToolState = define(Entry{
 	ID: "headless.tool.state", Kind: KindTool, Apps: spaceApp, Applies: NextCall, Name: "state",
-	Default: `Task state changes: pick action; fields go in args. Waits end within 10 minutes. Item status: done, pending, waiting, denied, failed or invalid (has fix).`,
+	Default: `Task state: pick action, its fields in args. Waits end within 10 minutes. Item status: done, pending, waiting, denied, failed or invalid (has fix).`,
 }, NoVars{})
 
 var (
 	_ = arg(HeadlessToolState.id, "action", spaceApp, NextCall, `Action name.`, NoVars{})
-	_ = arg(HeadlessToolState.id, "args", spaceApp, NextCall, `Action fields, an object.`, NoVars{})
+	_ = arg(HeadlessToolState.id, "args", spaceApp, NextCall, `Action fields.`, NoVars{})
 )
 
 func defineStateAction(name, text string) Prompt[NoVars] {
@@ -456,14 +456,14 @@ func defineStateAction(name, text string) Prompt[NoVars] {
 
 // The state action lines: one entry per action, named in a grant's state description.
 var (
-	HeadlessStateRepoDeclare     = defineStateAction("repo.declare", `repo.declare: {repos}: declare a repo state.yaml repos lacks before git in it.`)
-	HeadlessStateWorktreeAdd     = defineStateAction("worktree.add", `worktree.add: {repo?, branch, base?, path?}: new worktree; base creates branch, else must exist. Reply: path.`)
-	HeadlessStateBranchSwitch    = defineStateAction("branch.switch", `branch.switch: {worktree?, branch, base?}: switch a worktree's branch (default yours); base creates it.`)
-	HeadlessStateBranchRename    = defineStateAction("branch.rename", `branch.rename: {repo?, branch?, name}: rename your branch.`)
-	HeadlessStateWorktreeRemove  = defineStateAction("worktree.remove", `worktree.remove: {worktree}: remove a finished worktree; branch stays. Refused if dirty or in use.`)
-	HeadlessStateOperationCancel = defineStateAction("operation.cancel", `operation.cancel: {opId}: stop a running operation (state.yaml operations).`)
-	HeadlessStateBranchBase      = defineStateAction("branch.base", `branch.base: {repo?, branch?, base}: record the base after a rebase onto another branch; Kira checks the branch holds base.`)
-	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?}: ends your step; applies file edits first. Status: see step prompt, or skipped with reason. name: other step.`)
+	HeadlessStateRepoDeclare     = defineStateAction("repo.declare", `repo.declare: {repos}: add repos to this task.`)
+	HeadlessStateWorktreeAdd     = defineStateAction("worktree.add", `worktree.add: {repo?, branch, base?, path?}: new worktree; base creates the branch.`)
+	HeadlessStateBranchSwitch    = defineStateAction("branch.switch", `branch.switch: {worktree?, branch, base?}: switch a worktree's branch; base creates it.`)
+	HeadlessStateBranchRename    = defineStateAction("branch.rename", `branch.rename: {repo?, branch?, name}: rename a branch.`)
+	HeadlessStateWorktreeRemove  = defineStateAction("worktree.remove", `worktree.remove: {worktree}: remove a clean worktree; branch stays.`)
+	HeadlessStateOperationCancel = defineStateAction("operation.cancel", `operation.cancel: {opId}: stop an operation in state.yaml.`)
+	HeadlessStateBranchBase      = defineStateAction("branch.base", `branch.base: {repo?, branch?, base}: record a new base after a rebase.`)
+	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?}: ends your step. Status: see step prompt, or skipped with reason. name: other step.`)
 	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped + reason.`)
 	HeadlessStateStepEnter       = defineStateAction("step.enter", `step.enter: {name}: mark the step you work on now. A move off the list order: use step.goto.`)
 	HeadlessStateStepDecide      = defineStateAction("step.decide", `step.decide: {name, decision, reason}: accept, sendBack, skip, or divergence (accepts off playbook).`)

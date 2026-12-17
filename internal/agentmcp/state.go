@@ -138,14 +138,11 @@ func actionNames(actions []stateAction) []string {
 
 func (s *Server) stateTool(ts toolSet) *mcp.Tool {
 	actions := stateActionsOf(ts)
-	enum := make([]any, len(actions))
 	var desc strings.Builder
-	for i, a := range actions {
-		enum[i] = a.name
+	for _, a := range actions {
 		desc.WriteString("\n- " + a.line.Text(s.prompts, llmprompts.NoVars{}))
 	}
 	sch := llmprompts.InputSchema[stateArgs](s.prompts, llmprompts.HeadlessToolState.ID(), nil)
-	sch.Properties["action"].Enum = enum
 	return &mcp.Tool{Name: "state", Description: llmprompts.HeadlessToolState.Text(s.prompts, llmprompts.NoVars{}) + desc.String(), InputSchema: sch}
 }
 
