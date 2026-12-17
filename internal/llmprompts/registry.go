@@ -1,6 +1,7 @@
 package llmprompts
 
-// Text is a Go text/template: an entry without variables and fragments is literal and never parsed.
+// Text is a Go text/template: an entry without variables and without {{template}} in its default is
+// literal and never parsed.
 
 var (
 	spaceApp  = []App{Space}
