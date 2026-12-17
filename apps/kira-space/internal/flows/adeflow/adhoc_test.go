@@ -26,14 +26,9 @@ func TestAdHocSession(t *testing.T) {
 	task := createTask(t, app, "Fix login", rec.ID)
 	row := branchOf(t, board(t, app), task.ID, rec.ID)
 
-	// An unnamed branch has nothing to open a session on.
+	// An unnamed branch is started by StartAdHoc itself (TestStartOnDraftRow); this flow names it.
 	args := adewire.StartAdHocArgs{BranchID: row.ID}
 	app.Contract(t, "ade-adhoc", "args:AdeTaskService.StartAdHoc", args)
-	_, err := app.W.AdeTask.StartAdHoc(ctx, args)
-	if errCode(err) != "E_BAD_REQUEST" {
-		t.Fatalf("StartAdHoc on an unnamed branch = %v, want E_BAD_REQUEST", err)
-	}
-	app.Contract(t, "ade-adhoc", "error:AdeTaskService.StartAdHoc#not-created", err.Error())
 
 	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "feat/api-adhoc"})
 	if err != nil || br.Worktree == "" {
