@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, adeFixture, openPlan } from './support/adeV2';
+import { adeBoard, adeFixture, openPlan, selectTask } from './support/adeV2';
 import {
   COMMIT_DETAIL,
   openPortGraph,
@@ -129,7 +129,7 @@ test('the branch panel and the task link use the host words', async ({ relaunch 
       }),
     },
   ]);
-  await page.locator(`${t('ade-card')}[data-task-id="T_auth"] ${t('ade-card-head')}`).click();
+  await selectTask(page, 'T_auth');
   await expect(
     page.locator(`${t('ade-links-row')}[data-origin="host"] ${t('ade-links-row-primary')}`),
   ).toHaveText('web-app!7');

@@ -7,7 +7,7 @@ import { computed } from 'vue';
 const props = defineProps<{ sessions: TaskSessions }>();
 
 const tip = computed(() =>
-  t(TASK_SESSIONS_TIP[props.sessions.state], { count: props.sessions.open }),
+  t(TASK_SESSIONS_TIP[props.sessions.state], { count: props.sessions.count }),
 );
 </script>
 

@@ -11,7 +11,7 @@ const props = defineProps<{ sessions: TaskSessions; size: 12 | 16 }>();
 const showCount = computed(
   () =>
     (props.sessions.state === 'running' || props.sessions.state === 'open') &&
-    props.sessions.open > 1,
+    props.sessions.count > 1,
 );
 const ACTIVITY = { input: 'input', running: 'working', unseen: 'unseen' } as const;
 const activity = computed(() => {
@@ -36,7 +36,7 @@ const glyph = computed(() => {
       class="tabular-nums"
       :class="size === 16 ? 'text-kira-md' : 'text-kira-sm'"
       >{{
-        sessions.open
+        sessions.count
       }}</span
     >
   </span>

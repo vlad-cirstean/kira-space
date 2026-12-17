@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { adeBoard, adeFixture, openPlan } from './support/adeV2';
+import { adeBoard, adeFixture, openPlan, selectTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -69,7 +69,7 @@ test('a fresh task shows Start in the panel action bar, not the card; the Sessio
   ]);
   await expect(page.locator(card('T_fresh'))).toBeVisible();
   await expect(page.locator(`${card('T_fresh')} ${start}`)).toHaveCount(0);
-  await page.locator(`${card('T_fresh')} ${t('ade-card-head')}`).click();
+  await selectTask(page, 'T_fresh');
   await expect(page.locator(`${t('ade-panel')} ${start}`)).toBeEnabled();
   await page.locator(t('ade-panel-tab-sessions')).click();
   await expect(page.locator(`${t('ade-session-bar-row')} ${t('ade-task-launch')}`)).toBeDisabled();
@@ -81,7 +81,7 @@ test('Start sits before Archive, Files and the more menu in the action bar', asy
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: freshBoard() },
   ]);
-  await page.locator(`${card('T_fresh')} ${t('ade-card-head')}`).click();
+  await selectTask(page, 'T_fresh');
   const xs: number[] = [];
   for (const sel of [start, t('ade-panel-archive'), t('ade-panel-files'), t('ade-panel-more')]) {
     const box = await page.locator(`${t('ade-panel')} ${sel}`).boundingBox();
@@ -95,7 +95,7 @@ test('the header Start calls StartTask once and opens the agent in the Sessions 
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, startedMocks());
-  await page.locator(`${card('T_fresh')} ${t('ade-card-head')}`).click();
+  await selectTask(page, 'T_fresh');
   await page.locator(`${t('ade-panel')} ${start}`).click();
   await expect.poll(() => calls(control, IPC.adeTaskStartTask)).toHaveLength(1);
   const sent = calls(control, IPC.adeTaskStartTask)[0]?.args as Record<string, unknown>;
@@ -126,7 +126,7 @@ test('Start shows in the panel while the orchestrator is off, never for a runnin
     const { window: page } = await openPlan(relaunch, [
       { channel: IPC.adeTaskBoard, response: freshBoard(state) },
     ]);
-    await page.locator(`${card('T_fresh')} ${t('ade-card-head')}`).click();
+    await selectTask(page, 'T_fresh');
     await expect(page.locator(t('ade-panel'))).toBeVisible();
     await expect(page.locator(`${t('ade-panel')} ${start}`)).toHaveCount(shown);
     await expect(page.locator(`${card('T_fresh')} ${start}`)).toHaveCount(0);
@@ -151,7 +151,7 @@ test('a refusal lands in the panel action error and a toast; no terminal opens',
     { channel: IPC.adeTaskBoard, response: freshBoard() },
     { channel: IPC.adeTaskStartTask, error: refusal },
   ]);
-  await page.locator(`${card('T_fresh')} ${t('ade-card-head')}`).click();
+  await selectTask(page, 'T_fresh');
   await page.locator(`${t('ade-panel')} ${start}`).click();
   await expect.poll(() => calls(control, IPC.adeTaskStartTask)).toHaveLength(1);
   const text = 'the orchestrator is already running; open it';

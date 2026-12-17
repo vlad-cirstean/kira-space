@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openPlan, openTask } from './support/adeV2';
+import { openPlan, openTask, selectTask } from './support/adeV2';
 import { pick } from './support/branchMenu';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -76,9 +76,7 @@ test('Delete anyway closes the dialog and archives behind a chip, with no toast'
     },
     { channel: IPC.adeTaskArchiveTask, hold: true },
   ]);
-  await page
-    .locator('[data-testid="ade-card"][data-task-id="T_cart"] [data-testid="ade-card-head"]')
-    .click();
+  await selectTask(page, 'T_cart');
   await page.locator(t('ade-panel-more')).click();
   await page.locator(t('menu-item-ade-task-archive')).click();
   await page.locator(t('ade-dialog-delete')).click();

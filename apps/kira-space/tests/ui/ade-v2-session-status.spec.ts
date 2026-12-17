@@ -1,6 +1,11 @@
 // Contract ade-session-status, backend half: adeflow TestSessionStatusBackgroundAndUnseen.
-import type { Locator, Page } from '@playwright/test';
-import { AGENT_CASES, type AgentCase, sessionsOf } from '../support/taskAgentState';
+import type { Page } from '@playwright/test';
+import {
+  AGENT_CASES,
+  type AgentCase,
+  expectAgentMark,
+  sessionsOf,
+} from '../support/taskAgentState';
 import { expect, test } from './fixtures';
 import {
   adeBoard,
@@ -137,19 +142,11 @@ test('the task agent indicator follows the shared table on the card and the shel
     });
     await emitSessions(page);
   };
-  const expectMark = async (where: Locator, c: AgentCase) => {
-    await expect(where, c.name).toHaveAttribute('data-state', c.state);
-    await expect(where, c.name).toHaveAttribute('aria-label', c.tip);
-    await expect(where.locator('[data-glyph]'), c.name).toHaveAttribute('data-glyph', c.glyph);
-    const count = where.locator(t('task-sessions-count'));
-    if (c.count) await expect(count, c.name).toHaveText(c.count);
-    else await expect(count, c.name).toHaveCount(0);
-  };
   await page.locator(t('ade-load-all')).click();
   const csv = page.locator(`${t('ade-card')}[data-task-id="T_csv"] ${t('ade-card-sessions')}`);
   for (const c of AGENT_CASES) {
     await show(c);
-    await expectMark(csv, c);
+    await expectAgentMark(csv, c);
   }
   await page.locator(t('ade-tab-later')).click();
   const shelf = page.locator(
@@ -157,7 +154,7 @@ test('the task agent indicator follows the shared table on the card and the shel
   );
   for (const c of AGENT_CASES.filter((x) => x.state === 'open' || x.state === 'none')) {
     await show(c);
-    await expectMark(shelf, c);
+    await expectAgentMark(shelf, c);
   }
 });
 

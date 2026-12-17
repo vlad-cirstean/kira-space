@@ -23,8 +23,8 @@ const sz = computed(() => SIZE[props.size]);
 const ui = useAdeBoardUiStore();
 
 function tip(): string {
-  const { state, open } = props.sessions;
-  return t(TASK_SESSIONS_TIP[state], { count: open });
+  const { state, count } = props.sessions;
+  return t(TASK_SESSIONS_TIP[state], { count });
 }
 
 function clickHint(): string {

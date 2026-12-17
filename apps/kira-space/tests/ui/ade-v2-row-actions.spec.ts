@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { adeFixture, openPlan, revealHead } from './support/adeV2';
+import { adeFixture, openPlan, revealHead, selectTask } from './support/adeV2';
 import { pick } from './support/branchMenu';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -127,7 +127,7 @@ test('the PR glyph opens the change request and marks its pending update seen', 
     { channel: IPC.linkOpenExternal, response: null },
   ]);
   // The glyph marks the update seen only once the updates have loaded; the card dot shows them.
-  await page.locator(`${card('T_cart')} ${t('ade-card-head')}`).click();
+  await selectTask(page, 'T_cart');
   await expect(page.locator(`${card('T_cart')} ${t('ade-task-updated')}`)).toBeVisible();
   await page
     .locator(`${t('ade-branch-row')}[data-branch-id="b_cart"] ${t('ade-branch-pr')}`)

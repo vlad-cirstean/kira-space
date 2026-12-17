@@ -1,5 +1,5 @@
 import { expect, reviewTest, test } from './fixtures';
-import { adeBoard, openPlan, revealHead } from './support/adeV2';
+import { adeBoard, openPlan, revealHead, selectTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -42,7 +42,7 @@ test('Review code opens a branch with only uncommitted changes', async ({ relaun
   await expect(tooltip.locator('[data-var="branch"]')).toHaveText(facts.name);
   await page.mouse.move(0, 0);
 
-  await page.locator(`${card('T_deps')} ${t('ade-card-head')}`).click();
+  await selectTask(page, 'T_deps');
   await expect(page.locator(t('ade-panel-review'))).toBeEnabled();
   await revealHead(page, 'T_deps', 'ade-card-review');
   await btn.click();

@@ -1,4 +1,4 @@
-import { AGENT_CASES, sessionsOf } from '../support/taskAgentState';
+import { AGENT_CASES, expectAgentMark, sessionsOf } from '../support/taskAgentState';
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 
@@ -131,10 +131,6 @@ test('the task agent indicator follows the shared table', async ({ app, page, se
     await page.locator(t('tab-plan')).click();
     const row = page.locator(`${t('plan-task')}[data-task-id="T_csv"]`);
     const mark = row.locator(t('plan-sessions'));
-    await expect(mark, c.name).toHaveAttribute('data-state', c.state);
-    await expect(mark, c.name).toHaveAttribute('aria-label', c.tip);
-    await expect(mark.locator('[data-glyph]'), c.name).toHaveAttribute('data-glyph', c.glyph);
-    if (c.count) await expect(mark.locator(t('task-sessions-count')), c.name).toHaveText(c.count);
-    else await expect(mark.locator(t('task-sessions-count')), c.name).toHaveCount(0);
+    await expectAgentMark(mark, c);
   }
 });

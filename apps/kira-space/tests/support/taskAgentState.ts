@@ -1,5 +1,8 @@
+import { expect, type Locator } from '@playwright/test';
+
 // Task agent indicator both surfaces assert: an empty grey circle is no agent open, a check is an
-// agent open and none running; input, working and unseen win in that order. The sessions are the
+// agent open and none running; input, working and unseen win in that order. The running tip and
+// count name the working agents only. The sessions are the
 // wire rows; the state is derived in the frontend, so the table is shared by the desktop card and
 // the phone row. Backend half for the wire fields: adeflow TestSessionStatusBackgroundAndUnseen.
 export interface AgentCase {
@@ -52,6 +55,18 @@ export const AGENT_CASES: AgentCase[] = [
   {
     name: 'one working, one idle',
     sessions: [{ state: 'running', activity: 'working' }, OPEN],
+    state: 'running',
+    glyph: 'working',
+    tip: 'Agent working',
+    count: '',
+  },
+  {
+    name: 'two working, one idle',
+    sessions: [
+      { state: 'running', activity: 'working' },
+      { state: 'running', activity: 'working' },
+      OPEN,
+    ],
     state: 'running',
     glyph: 'working',
     tip: '2 agents working',
@@ -110,4 +125,14 @@ export function sessionsOf(taskId: string, c: AgentCase): Record<string, unknown
     lastActiveAt: 1_790_067_600_000,
     ...over,
   }));
+}
+
+/** Asserts one indicator against its case: state, tooltip, glyph and count. */
+export async function expectAgentMark(mark: Locator, c: AgentCase): Promise<void> {
+  await expect(mark, c.name).toHaveAttribute('data-state', c.state);
+  await expect(mark, c.name).toHaveAttribute('aria-label', c.tip);
+  await expect(mark.locator('[data-glyph]'), c.name).toHaveAttribute('data-glyph', c.glyph);
+  const count = mark.locator('[data-testid="task-sessions-count"]');
+  if (c.count) await expect(count, c.name).toHaveText(c.count);
+  else await expect(count, c.name).toHaveCount(0);
 }

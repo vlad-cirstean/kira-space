@@ -11,6 +11,7 @@ import {
   FIXED_NOW,
   openPlan,
   openPlanWithTuiActivity,
+  selectTask,
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -516,7 +517,7 @@ test('the task open in the panel is marked on its card, spans and branch rows', 
     });
   const unselected = await frame(card(page, 'T_push'));
 
-  await card(page, 'T_search').locator('[data-testid="ade-card-head"]').click();
+  await selectTask(page, 'T_search');
   await expect(card(page, 'T_search')).toHaveAttribute('aria-current', 'true');
   await expect(marked).toHaveCount(1);
   const searchFrame = await frame(card(page, 'T_search'));
@@ -525,7 +526,7 @@ test('the task open in the panel is marked on its card, spans and branch rows', 
   expect(searchFrame.outline).toBe('none');
   expect(searchFrame.color).toBe(fgColor);
 
-  await card(page, 'T_push').locator('[data-testid="ade-card-head"]').click();
+  await selectTask(page, 'T_push');
   await expect(card(page, 'T_push')).toHaveAttribute('aria-current', 'true');
   const searchAfter = await frame(card(page, 'T_search'));
   expect(searchAfter.outline).toBe('none');
