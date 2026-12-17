@@ -36,6 +36,9 @@ func TestClassify(t *testing.T) {
 		{"another worktree's own HEAD (detached add, the G5-era gap)", "/repo/.git/worktrees/other/HEAD", SignalRefsChanged, true},
 		{"another worktree's own gitdir file", "/repo/.git/worktrees/other/gitdir", SignalRefsChanged, true},
 		{"the worktrees root directory itself (a new worktree's own top-level entry)", "/repo/.git/worktrees/other", SignalRefsChanged, true},
+		{"reftable stack file", "/repo/.git/reftable/tables.list", SignalRefsChanged, true},
+		{"reftable directory", "/repo/.git/reftable", SignalRefsChanged, true},
+		{"linked worktree reftable stack", "/repo/.git/worktrees/other/reftable/tables.list", SignalRefsChanged, true},
 		{"config", "/repo/.git/config", SignalRefsChanged, true},
 		{"config, in-flight write", "/repo/.git/config.lock", SignalRefsChanged, true},
 	}
