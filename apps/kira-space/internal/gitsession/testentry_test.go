@@ -15,7 +15,7 @@ type testEntryOpts struct {
 	opLog  *oplog.Log       // wired as registry.OpLog when non-nil (oplog_test.go)
 }
 
-func newTestEntry(t *testing.T, connID ConnID, repoDir string, opts testEntryOpts) (*Conn, *RepoEntry) {
+func newTestEntry(t testing.TB, connID ConnID, repoDir string, opts testEntryOpts) (*Conn, *RepoEntry) {
 	t.Helper()
 	runner := opts.runner
 	if runner == nil {
