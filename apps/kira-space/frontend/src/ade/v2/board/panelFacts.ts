@@ -35,6 +35,7 @@ export function taskPatch(over: Partial<TaskPatch>): TaskPatch {
     status: null,
     waitingOn: null,
     done: null,
+    sandbox: null,
     ...over,
   };
 }

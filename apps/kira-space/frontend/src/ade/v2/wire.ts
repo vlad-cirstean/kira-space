@@ -1133,7 +1133,7 @@ export interface TaskPatch {
   /** Mark the task done or open again. */
   done: boolean | null;
   /** The task's sandbox, for the sessions started after it; absent = unchanged. */
-  sandbox?: LaunchSandbox | null;
+  sandbox: LaunchSandbox | null;
 }
 export interface UpdateTaskArgs {
   taskId: string;
