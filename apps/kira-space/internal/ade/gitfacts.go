@@ -94,6 +94,23 @@ func resolveQueuedRef(inventory []porcelain.InventoryRef, short, defaultRemote s
 	return porcelain.InventoryRef{}, false
 }
 
+// remoteRefOf is the remote ref a local branch tracks: its upstream when set, else the default
+// remote's branch of the same name. Facts and push recording share it.
+func remoteRefOf(inv []porcelain.InventoryRef, row porcelain.InventoryRef, defaultRemote string) (porcelain.InventoryRef, bool) {
+	if row.Upstream != "" {
+		for _, r := range inv {
+			if r.Ref == row.Upstream {
+				return r, true
+			}
+		}
+		return porcelain.InventoryRef{}, false
+	}
+	if defaultRemote == "" {
+		return porcelain.InventoryRef{}, false
+	}
+	return findRemoteRow(inv, defaultRemote, row.Short)
+}
+
 func dirtyCode(e porcelain.StatusEntry) (string, bool) {
 	if e.Kind == "ignored" {
 		return "", false

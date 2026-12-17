@@ -439,6 +439,9 @@ func (sc *boardCtx) mergedFacts(sb model.AdeTaskBranch, row porcelain.InventoryR
 
 func (sc *boardCtx) fillUpstream(ctx context.Context, wb *adewire.Branch, sb model.AdeTaskBranch, row porcelain.InventoryRef) error {
 	wb.Upstream, wb.UpstreamAhead, wb.UpstreamBehind = row.Upstream, row.UpstreamAhead, row.UpstreamBehind
+	if remote, ok := remoteRefOf(sc.inv, row, sc.remote); ok {
+		wb.RemoteTip = remote.Tip
+	}
 	if row.Upstream != "" {
 		return nil
 	}

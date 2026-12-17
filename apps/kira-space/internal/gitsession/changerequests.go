@@ -484,6 +484,18 @@ func (e *RepoEntry) fetchCommitChangeRequests(ctx context.Context, p githost.Pro
 	return okResult(crs)
 }
 
+// RefreshChangeRequests asks the host again after a push or at a turn end, when a change request
+// may have appeared without a ref moving (`gh pr create`): cached facts turn stale and the sync
+// runs within its min gap; without a sync the held boards refetch.
+func (e *RepoEntry) RefreshChangeRequests() {
+	e.host.markStale()
+	if e.crSync != nil {
+		e.crSync.onRefsChanged()
+		return
+	}
+	e.noteChangeRequests()
+}
+
 // ResolveBranchChangeRequest: a snapshot hit on head ref == branch needs no call, else the
 // per-branch query; closed or merged purges that branch's review session.
 func (e *RepoEntry) ResolveBranchChangeRequest(ctx context.Context, branch string) ChangeRequestLookup {

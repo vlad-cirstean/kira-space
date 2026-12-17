@@ -249,18 +249,20 @@ type ChangeRequest struct {
 }
 
 type Branch struct {
-	ID                  string         `json:"id"`
-	TaskID              string         `json:"taskId"`
-	CodeRepoID          string         `json:"codeRepoId"`
-	Name                string         `json:"name"`
-	Kind                string         `json:"kind"` // 'mine' | 'review' | 'parked'
-	Owner               string         `json:"owner"`
-	Base                string         `json:"base"`
-	BaseBranchID        string         `json:"baseBranchId"`
-	BaseOwner           string         `json:"baseOwner"`
-	BaseMissing         bool           `json:"baseMissing"`
-	BasePendingFrom     string         `json:"basePendingFrom"`
-	BaseInferred        bool           `json:"baseInferred,omitempty"`
+	ID              string `json:"id"`
+	TaskID          string `json:"taskId"`
+	CodeRepoID      string `json:"codeRepoId"`
+	Name            string `json:"name"`
+	Kind            string `json:"kind"` // 'mine' | 'review' | 'parked'
+	Owner           string `json:"owner"`
+	Base            string `json:"base"`
+	BaseBranchID    string `json:"baseBranchId"`
+	BaseOwner       string `json:"baseOwner"`
+	BaseMissing     bool   `json:"baseMissing"`
+	BasePendingFrom string `json:"basePendingFrom"`
+	BaseInferred    bool   `json:"baseInferred,omitempty"`
+	// RemoteTip is the tip of the branch's remote ref ("" = none), whether or not upstream is set.
+	RemoteTip           string         `json:"remoteTip,omitempty"`
 	RebaseInProgress    bool           `json:"rebaseInProgress"`
 	Tip                 string         `json:"tip"`
 	Ahead               int            `json:"ahead"`
@@ -457,6 +459,7 @@ const (
 	EventAutoAccept   = "auto.accept"
 	EventAutoUndo     = "auto.undo"
 	EventKindChange   = "kind.change"
+	EventPush         = "push"
 
 	// Auto-accept causes besides the task file ones (taskfiles.Cause*).
 	CauseTaskCreate = "task.create"

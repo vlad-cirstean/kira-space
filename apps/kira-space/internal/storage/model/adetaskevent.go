@@ -13,6 +13,7 @@ const (
 	AdeEventAutoAccept   = "auto.accept"
 	AdeEventAutoUndo     = "auto.undo"
 	AdeEventKindChange   = "kind.change"
+	AdeEventPush         = "push"
 	// AdeEventSandboxDenied is a sandbox refusal; the owner's sandbox change or acknowledgement
 	// (by a user actor) clears it.
 	AdeEventSandboxDenied = "sandbox.denied"

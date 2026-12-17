@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
@@ -77,7 +78,74 @@ func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, c rec
 			notes = append(notes, note)
 		}
 	}
+	b.recordPushes(ctx, rec, entry, snap)
 	return notes
+}
+
+// pushBaseline is the last remote tip seen per row; the first pass of a repo after start only
+// seeds it, so a restart records no push.
+type pushBaseline struct {
+	tips   map[string]string
+	seeded map[string]bool
+}
+
+// recordPushes logs a push when a row's remote tip moved to the row's own tip. A fetch moves the
+// remote tip to commits the row lacks, so it never matches. Exec push and Bash push look the same
+// here: the remote moved.
+func (b *TaskBoard) recordPushes(ctx context.Context, rec model.CodeRepo, entry *gitsession.RepoEntry, snap *reconSnap) {
+	inv, err := snap.inventory(ctx)
+	if err != nil {
+		return
+	}
+	live, err := snap.liveRows()
+	if err != nil {
+		return
+	}
+	defaultRemote, _ := entry.DefaultRemote(ctx)
+	b.mu.Lock()
+	if b.pushes.tips == nil {
+		b.pushes = pushBaseline{tips: map[string]string{}, seeded: map[string]bool{}}
+	}
+	seeded := b.pushes.seeded[rec.ID]
+	b.pushes.seeded[rec.ID] = true
+	b.mu.Unlock()
+	pushed := false
+	for _, row := range live {
+		if row.CodeRepoID != rec.ID || row.Name == "" || row.Kind != model.AdeBranchKindMine {
+			continue
+		}
+		local, ok := localBranch(inv, row.Name)
+		if !ok {
+			continue
+		}
+		remote, _ := remoteRefOf(inv, local, defaultRemote)
+		b.mu.Lock()
+		prev, known := b.pushes.tips[row.ID]
+		b.pushes.tips[row.ID] = remote.Tip
+		b.mu.Unlock()
+		if !seeded || !known && remote.Tip != "" || remote.Tip == "" || remote.Tip == prev || remote.Tip != local.Tip {
+			continue
+		}
+		if b.recordPush(row, remote, local.Tip) {
+			pushed = true
+		}
+	}
+	if pushed {
+		entry.RefreshChangeRequests()
+	}
+}
+
+func (b *TaskBoard) recordPush(row model.AdeTaskBranch, remote porcelain.InventoryRef, tip string) bool {
+	mu := b.taskMu(row.TaskID)
+	mu.Lock()
+	defer mu.Unlock()
+	target := remote.Remote + "/" + remote.Short
+	err := b.appendEvent(row.TaskID, adewire.EventPush, kiraActor, eventData{BranchID: row.ID, Branch: row.Name, Target: target, To: tip[:min(12, len(tip))]})
+	if err != nil {
+		slog.Warn("ade: record push", "scope", "ade", "branch", row.ID, "err", err)
+		return false
+	}
+	return true
 }
 
 func (b *TaskBoard) reconMutex(codeRepoID string) *sync.Mutex {
