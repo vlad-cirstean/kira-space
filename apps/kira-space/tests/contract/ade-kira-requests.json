@@ -20,8 +20,11 @@
     "owner": "",
     "sandbox": {
       "access": "off",
-      "harden": false
+      "harden": false,
+      "hosts": [],
+      "network": "on"
     },
+    "sandboxDenial": null,
     "status": "",
     "title": "Supervised",
     "waitingOn": ""

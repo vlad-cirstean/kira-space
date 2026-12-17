@@ -50,6 +50,7 @@ function board(specs: TaskSpec[], extra: Partial<Board> = {}): Board {
     repos: [],
     worktreeBasePath: '',
     autofetchMinutes: 0,
+    sandboxCoverage: { access: 'advisory', network: 'advisory', harden: 'advisory' },
     ...extra,
   };
 }

@@ -60,6 +60,7 @@ func TestGolden(t *testing.T) {
 		{"space.compact.reminder.step", SpaceCompactReminder.id, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Steps: "[x] 1 Plan\n[>] 2 Build"}},
 
 		{"host.ops", HostOps.id, HostOpsVars{Host: "dev-box", Work: "/kira/work"}},
+		{"ade.manual.sandboxNote.write-allowlist", AdeManualSandboxNote.id, SandboxNoteVars{Access: "write", Worktree: "/wt/kira-space/feat-login", Hosts: []string{"example.com", "*.pkg.dev"}, Enforced: true}},
 		{"ade.manual.sandboxNote.write-netoff", AdeManualSandboxNote.id, SandboxNoteVars{Access: "write", Worktree: "/wt/kira-space/feat-login", Read: []string{"/specs/payments"}, Enforced: true}},
 	}
 	files, err := filepath.Glob("testdata/golden/*.txt")

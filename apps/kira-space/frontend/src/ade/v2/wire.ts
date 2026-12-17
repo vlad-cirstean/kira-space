@@ -263,6 +263,23 @@ export interface LaunchSandbox {
   access: 'off' | 'read' | 'write';
   /** Credential reads, SSH agent, keychain and git hooks off, on top of the access. */
   harden: boolean;
+  /** on is open, off reaches the model API only, allowlist adds the hosts. */
+  network: 'on' | 'off' | 'allowlist';
+  /** "example.com" or "*.example.com"; read only with the allowlist network. */
+  hosts: string[];
+}
+/** Whether this machine enforces a sandbox setting or only asks the agent to comply. */
+export interface SandboxCoverage {
+  access: 'enforced' | 'advisory';
+  network: 'enforced' | 'advisory';
+  harden: 'enforced' | 'advisory';
+}
+/** The sandbox refusal a task waits on, until the owner acknowledges it or changes the sandbox. */
+export interface SandboxDenial {
+  sessionId: string;
+  op: string;
+  target: string;
+  at: number;
 }
 export interface Task {
   id: string;
@@ -292,6 +309,8 @@ export interface Task {
   hostId?: string;
   /** The owner's sandbox for every agent session of the task. */
   sandbox: LaunchSandbox;
+  /** The standing sandbox refusal; null when none. */
+  sandboxDenial: SandboxDenial | null;
   /** Derived: the latest message to the user has no later orchestrator or user event. */
   needsYou?: boolean;
   /** Derived: the newest stop reminder nobody but Kira wrote after. */
@@ -452,7 +471,10 @@ type TimelineEventKind =
   | 'stop.reminder'
   | 'auto.accept'
   | 'auto.undo'
-  | 'kind.change';
+  | 'kind.change'
+  | 'sandbox.denied'
+  | 'sandbox.set'
+  | 'sandbox.ack';
 type StepDecision = 'accept' | 'sendBack' | 'skip' | 'divergence';
 type TimelineActorRole = 'orchestrator' | 'step' | 'user' | 'kira';
 type StepOutcome = 'done' | 'failed' | 'skipped';
@@ -518,6 +540,11 @@ export interface TimelineEvent {
   undoable?: boolean;
   undone?: boolean;
   undoOf?: string;
+  /** sandbox.denied: the refused operation and its path or host. */
+  op?: string;
+  target?: string;
+  /** sandbox.set: the choice the owner made. */
+  sandbox?: LaunchSandbox;
 }
 type AutoAcceptCause =
   | 'task.create'
@@ -715,6 +742,8 @@ export interface Board {
   repos: RepoState[] /* repos used by tasks only */;
   worktreeBasePath: string;
   autofetchMinutes: number;
+  /** How this machine applies each sandbox setting. */
+  sandboxCoverage: SandboxCoverage;
 }
 interface RepoHost {
   codeRepoId: string;

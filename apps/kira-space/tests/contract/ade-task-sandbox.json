@@ -10,7 +10,9 @@
       "kind": null,
       "sandbox": {
         "access": "write",
-        "harden": true
+        "harden": true,
+        "hosts": [],
+        "network": "on"
       },
       "status": null,
       "title": null,

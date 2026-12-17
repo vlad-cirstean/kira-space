@@ -639,6 +639,7 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 	b.applyParents(tasks)
 	b.applyNeedsYou(tasks)
 	b.applyReminders(tasks)
+	b.applySandboxDenial(tasks)
 	b.applyStatus(tasks)
 	b.applyOrchestrator(tasks)
 
@@ -691,6 +692,7 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 	return adewire.Board{
 		Tasks: tasks, Branches: branches, Plan: plan, Pairs: pairs,
 		Repos: states, WorktreeBasePath: WorktreesBase(b.deps.HomeDir), AutofetchMinutes: autofetch,
+		SandboxCoverage: b.sandboxCoverage(),
 	}
 }
 
@@ -699,7 +701,7 @@ func (b *TaskBoard) toWireTask(t model.AdeTask, branchIDs []string) adewire.Task
 		ID: t.ID, Kind: t.Kind, Title: t.Title, Owner: t.Owner, HostURL: t.HostURL, HostLink: b.hostLink(t.HostURL),
 		Est: t.Est, Color: t.Color, CreatedAt: t.CreatedAt,
 		ParentID: t.ParentID, HostID: t.HostID, Done: t.DoneAt != nil,
-		Sandbox:        adewire.LaunchSandbox{Access: t.SandboxAccess, Harden: t.SandboxHarden}.Normalized(),
+		Sandbox:        wireSandbox(taskOwner(t)),
 		BranchIDs:      make([]string, 0, len(branchIDs)),
 		HandoverDrafts: []adewire.Handover{},
 	}

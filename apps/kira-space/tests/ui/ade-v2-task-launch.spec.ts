@@ -200,14 +200,14 @@ test('the Sandbox submenu saves the task setting through UpdateTask', async ({ r
   await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskUpdateTask)[0]?.args).toMatchObject({
     taskId: 'T_cart',
-    patch: { sandbox: { access: 'write', harden: false } },
+    patch: { sandbox: { access: 'write', harden: false, network: 'on', hosts: [] } },
   });
 });
 
 test('Harden saves the same patch the backend flow pins', async ({ relaunch }) => {
   const board = adeBoard((b) => {
     const task = b.tasks.find((x) => x.id === 'T_cart');
-    if (task) task.sandbox = { access: 'write', harden: false };
+    if (task) task.sandbox = { access: 'write', harden: false, network: 'on', hosts: [] };
   });
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: board },

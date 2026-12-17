@@ -51,6 +51,20 @@ function messageLine(e: TimelineEvent): string {
   return t('space.ade.timeline.kind.message.label', { to: e.to ?? '', text: e.text ?? '' });
 }
 
+function sandboxLine(e: TimelineEvent): string {
+  if (e.kind === 'sandbox.denied')
+    return t('space.ade.timeline.kind.sandboxDenied.label', {
+      op: e.op ?? '',
+      target: e.target ?? '',
+    });
+  if (e.kind === 'sandbox.set')
+    return t('space.ade.timeline.kind.sandboxSet.label', {
+      access: e.sandbox?.access ?? 'off',
+      network: e.sandbox?.network ?? 'on',
+    });
+  return t('space.ade.timeline.kind.sandboxAck.label');
+}
+
 /** One line per event; the same text on desktop and phone. */
 export function eventLine(e: TimelineEvent): string {
   switch (e.kind) {
@@ -96,6 +110,10 @@ export function eventLine(e: TimelineEvent): string {
       return t('space.ade.timeline.kind.kindChange.label');
     case 'auto.undo':
       return t('space.ade.timeline.kind.autoUndo.label', { path: e.path ?? '' });
+    case 'sandbox.denied':
+    case 'sandbox.set':
+    case 'sandbox.ack':
+      return sandboxLine(e);
     case 'divergence':
       return t('space.ade.timeline.decision.divergence.label', { step: e.step ?? '' });
     case 'message':

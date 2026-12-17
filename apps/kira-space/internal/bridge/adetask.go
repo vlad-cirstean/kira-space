@@ -16,6 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/internal/agentsandbox"
 	"github.com/kirathecat/kira-studio/internal/appsettings"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -259,10 +260,19 @@ func validateUpdateTask(a adewire.UpdateTaskArgs) error {
 		}
 	}
 	if p.Sandbox != nil {
-		switch p.Sandbox.Normalized().Access {
+		sd := p.Sandbox.Normalized()
+		switch sd.Access {
 		case adewire.SandboxOff, adewire.SandboxRead, adewire.SandboxWrite:
 		default:
 			return adeTaskInvalid("sandbox access is off, read or write")
+		}
+		switch sd.Network {
+		case adewire.SandboxNetworkOn, adewire.SandboxNetworkOff, adewire.SandboxNetworkAllowlist:
+		default:
+			return adeTaskInvalid("sandbox network is on, off or allowlist")
+		}
+		if err := agentsandbox.ValidHosts(sd.Hosts); err != nil {
+			return adeTaskInvalid("sandbox " + err.Error())
 		}
 	}
 	if p.Color != nil && (*p.Color < 0 || *p.Color >= adeTaskMaxColor) {
@@ -1103,6 +1113,15 @@ func (s *AdeTaskService) RequiredServices(ctx context.Context, args adewire.Task
 	}
 	r, err := s.Engine.RequiredServices(ctx, args.TaskID)
 	return r, adeTaskError(err)
+}
+
+// AckSandboxDenial clears the task's standing sandbox denial.
+func (s *AdeTaskService) AckSandboxDenial(ctx context.Context, args adewire.AckSandboxDenialArgs) error {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
+		return err
+	}
+	return adeTaskError(s.Engine.AckSandboxDenial(ctx, args.TaskID))
 }
 
 func (s *AdeTaskService) ArchiveTask(ctx context.Context, args adewire.ArchiveTaskArgs) error {

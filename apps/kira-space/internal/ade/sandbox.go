@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -23,6 +24,8 @@ type sandboxRun struct {
 	scratch string
 	notes   []string
 	release func()
+	// denialEvents counts the timeline events the session wrote.
+	denialEvents atomic.Int32
 }
 
 func (sr *sandboxRun) cleanup() {

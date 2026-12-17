@@ -76,7 +76,7 @@ type AdeTaskPatch struct {
 	Color   *int
 	Kind    *string
 	// SandboxAccess and SandboxHarden set the owner's sandbox choice.
-	SandboxAccess *string
+	SandboxAccess  *string
 	SandboxHarden  *bool
 	SandboxNetwork *string
 	SandboxHosts   *[]string

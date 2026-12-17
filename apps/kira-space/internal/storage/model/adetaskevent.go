@@ -13,6 +13,11 @@ const (
 	AdeEventAutoAccept   = "auto.accept"
 	AdeEventAutoUndo     = "auto.undo"
 	AdeEventKindChange   = "kind.change"
+	// AdeEventSandboxDenied is a sandbox refusal; the owner's sandbox change or acknowledgement
+	// (by a user actor) clears it.
+	AdeEventSandboxDenied = "sandbox.denied"
+	AdeEventSandboxSet    = "sandbox.set"
+	AdeEventSandboxAck    = "sandbox.ack"
 )
 
 // AdeOutcome* are a step.finish event's outcome values.

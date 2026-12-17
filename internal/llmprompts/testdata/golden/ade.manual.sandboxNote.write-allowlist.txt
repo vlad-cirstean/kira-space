@@ -1,0 +1,4 @@
+Sandbox: write only in /wt/kira-space/feat-login and $TMPDIR.
+Network: Claude API, example.com, *.pkg.dev.
+No git push or fetch here; the user pushes from Kira Space.
+"Operation not permitted" means the sandbox blocked it. Do not retry. Tell the user the path.

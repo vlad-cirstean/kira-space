@@ -48,11 +48,14 @@ type eventData struct {
 	Title     string                  `json:"title,omitempty"`
 	// Path, Prior, After and Stale describe an auto.accept of a task file; UndoOf names the
 	// auto.accept an auto.undo reverts. Prior and After never reach the wire.
-	Path   string              `json:"path,omitempty"`
-	Prior  []taskfiles.BlobRef `json:"prior,omitempty"`
-	After  []taskfiles.BlobRef `json:"after,omitempty"`
-	Stale  bool                `json:"stale,omitempty"`
-	UndoOf string              `json:"undoOf,omitempty"`
+	Path    string                 `json:"path,omitempty"`
+	Prior   []taskfiles.BlobRef    `json:"prior,omitempty"`
+	After   []taskfiles.BlobRef    `json:"after,omitempty"`
+	Stale   bool                   `json:"stale,omitempty"`
+	UndoOf  string                 `json:"undoOf,omitempty"`
+	Op      string                 `json:"op,omitempty"`
+	Target  string                 `json:"target,omitempty"`
+	Sandbox *adewire.LaunchSandbox `json:"sandbox,omitempty"`
 }
 
 // eventActor is who wrote an event.
@@ -93,6 +96,7 @@ func decodeEvent(e model.AdeTaskEvent) adewire.TimelineEvent {
 		Request: d.Request, BranchID: d.BranchID, Branch: d.Branch, Attempt: d.Attempt,
 		Count: d.Count, Reminder: d.Reminder, Cause: d.Cause, ChildID: d.ChildID, Title: d.Title, Path: d.Path, Stale: d.Stale,
 		Undoable: len(d.Prior) > 0, UndoOf: d.UndoOf,
+		Op: d.Op, Target: d.Target, Sandbox: d.Sandbox,
 	}
 }
 

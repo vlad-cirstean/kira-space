@@ -96,19 +96,60 @@ const (
 	SandboxOff   = "off"
 )
 
+// Sandbox network modes: on is open, off reaches the model API only, allowlist adds the owner's
+// hosts.
+const (
+	SandboxNetworkOn        = "on"
+	SandboxNetworkOff       = "off"
+	SandboxNetworkAllowlist = "allowlist"
+)
+
+// Sandbox coverage: whether the platform enforces a setting or only asks the agent to comply.
+const (
+	SandboxEnforced = "enforced"
+	SandboxAdvisory = "advisory"
+)
+
 // LaunchSandbox is the owner's sandbox choice for a task: Access off, read or write; Harden adds
-// the credential, SSH agent, keychain and git hook extras. It covers every agent of the task.
+// the credential, SSH agent, keychain and git hook extras; Network is on, off or allowlist, Hosts
+// the allowlist ("example.com" or "*.example.com"). It covers every agent of the task.
 type LaunchSandbox struct {
-	Access string `json:"access"`
-	Harden bool   `json:"harden"`
+	Access  string   `json:"access"`
+	Harden  bool     `json:"harden"`
+	Network string   `json:"network"`
+	Hosts   []string `json:"hosts"`
 }
 
-// Normalized makes an empty access off.
+// Normalized fills the defaults: an empty access is off, an empty network on, no hosts is [].
 func (s LaunchSandbox) Normalized() LaunchSandbox {
 	if s.Access == "" {
 		s.Access = SandboxOff
 	}
+	if s.Network == "" {
+		s.Network = SandboxNetworkOn
+	}
+	if s.Hosts == nil {
+		s.Hosts = []string{}
+	}
 	return s
+}
+
+// SandboxCoverage is how each setting is applied on this machine; the same for every task.
+type SandboxCoverage struct {
+	Access  string `json:"access"`
+	Network string `json:"network"`
+	Harden  string `json:"harden"`
+}
+
+// SandboxDenial is the sandbox refusal a task waits on until the owner acknowledges it or changes
+// the sandbox.
+type SandboxDenial struct {
+	SessionID string `json:"sessionId"`
+	// Op is the refused operation: file-write, file-read, network or another the profile names.
+	Op string `json:"op"`
+	// Target is the path or host.
+	Target string `json:"target"`
+	At     int64  `json:"at"`
 }
 
 type WorkflowError struct {
@@ -319,6 +360,8 @@ type Task struct {
 	HostID string `json:"hostId,omitempty"`
 	// Sandbox is the owner's sandbox choice, applied to every agent session the task starts.
 	Sandbox LaunchSandbox `json:"sandbox"`
+	// SandboxDenial is the standing sandbox refusal; nil when none.
+	SandboxDenial *SandboxDenial `json:"sandboxDenial"`
 	// NeedsYou is derived: the latest message to the user has no later orchestrator or user event.
 	NeedsYou bool `json:"needsYou,omitempty"`
 	// Reminder is derived: the newest stop reminder nobody but Kira wrote after.
@@ -416,6 +459,11 @@ const (
 	// unrecorded work.
 	ReminderStep = "step"
 	ReminderSync = "sync"
+	// EventSandboxDenied is a sandbox refusal (Op, Target); EventSandboxSet is the owner's sandbox
+	// change (Sandbox); EventSandboxAck is the owner's acknowledgement of a refusal.
+	EventSandboxDenied = "sandbox.denied"
+	EventSandboxSet    = "sandbox.set"
+	EventSandboxAck    = "sandbox.ack"
 
 	DecisionAccept     = "accept"
 	DecisionSendBack   = "sendBack"
@@ -499,6 +547,10 @@ type TimelineEvent struct {
 	Undoable bool   `json:"undoable,omitempty"`
 	Undone   bool   `json:"undone,omitempty"`
 	UndoOf   string `json:"undoOf,omitempty"`
+	// Op and Target describe a sandbox refusal; Sandbox is the choice a sandbox.set event wrote.
+	Op      string         `json:"op,omitempty"`
+	Target  string         `json:"target,omitempty"`
+	Sandbox *LaunchSandbox `json:"sandbox,omitempty"`
 }
 
 // Spawned is an agent the orchestrator started: Model and Effort are what it asked for, "" for the
@@ -714,6 +766,8 @@ type Board struct {
 	Repos            []RepoState `json:"repos"`
 	WorktreeBasePath string      `json:"worktreeBasePath"`
 	AutofetchMinutes int         `json:"autofetchMinutes"`
+	// SandboxCoverage is how this machine applies each sandbox setting.
+	SandboxCoverage SandboxCoverage `json:"sandboxCoverage"`
 }
 
 type RepoHost struct {
@@ -972,6 +1026,10 @@ type RemoveTaskRowArgs struct {
 type ArchiveTaskArgs struct {
 	TaskID        string            `json:"taskId"`
 	DiscardTokens map[string]string `json:"discardTokens"`
+}
+
+type AckSandboxDenialArgs struct {
+	TaskID string `json:"taskId"`
 }
 
 // UpdateTaskRepoArgs swaps the repo of a row whose branch is not created.

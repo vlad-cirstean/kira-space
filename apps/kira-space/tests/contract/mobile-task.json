@@ -109,6 +109,11 @@
         "remote": "origin"
       }
     ],
+    "sandboxCoverage": {
+      "access": "advisory",
+      "harden": "advisory",
+      "network": "advisory"
+    },
     "tasks": [
       {
         "branchIds": [],
@@ -130,8 +135,11 @@
         "owner": "",
         "sandbox": {
           "access": "off",
-          "harden": false
+          "harden": false,
+          "hosts": [],
+          "network": "on"
         },
+        "sandboxDenial": null,
         "status": "",
         "title": "Fix login",
         "waitingOn": ""
@@ -156,8 +164,11 @@
         "owner": "",
         "sandbox": {
           "access": "off",
-          "harden": false
+          "harden": false,
+          "hosts": [],
+          "network": "on"
         },
+        "sandboxDenial": null,
         "status": "",
         "title": "Noted task",
         "waitingOn": ""

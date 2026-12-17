@@ -11,7 +11,6 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
@@ -182,7 +181,7 @@ var hooksOff = func() string {
 
 // taskHardened is the owner's opt-in: a sandboxed task whose sandbox asks for the hardening extras.
 func taskHardened(tc *taskCtx) bool {
-	return tc.task.SandboxHarden && tc.task.SandboxAccess != adewire.SandboxOff
+	return taskOwner(tc.task).Hardened()
 }
 
 func (b *TaskBoard) taskSandboxed(ctx context.Context, tc *taskCtx) bool {

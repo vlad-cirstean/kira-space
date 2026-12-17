@@ -413,7 +413,7 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 	}
 	recordID := cmpNonEmpty(pa.Resume, pa.RecordID)
 	releaseSandbox := func() {}
-	plan, err := b.taskSandboxPlan(tc, pa.Cwd, pa.BranchID)
+	plan, err := b.taskSandbox(tc, pa.Cwd)
 	if err != nil {
 		release()
 		prep.Release()
@@ -426,7 +426,7 @@ func (b *TaskBoard) prepareWithGrant(ctx context.Context, tr *Tracker, tc *taskC
 		releaseIso()
 		return adewire.Launch{}, err
 	} else if sr != nil {
-		releaseSandbox = b.holdTUISandbox(recordID, sr)
+		releaseSandbox = b.holdTUISandbox(recordID, tc.task.ID, sr)
 	}
 	if pa.Resume == "" && pa.Name == "" {
 		pa.Message, pa.MailIDs = b.withWaitingMail(pa.TaskID, pa.Message)

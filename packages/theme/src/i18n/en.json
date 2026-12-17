@@ -9430,6 +9430,15 @@
           "restart": {
             "label": "Kira restarted the orchestrator ({attempt}/3)"
           },
+          "sandboxAck": {
+            "label": "Sandbox refusal acknowledged"
+          },
+          "sandboxDenied": {
+            "label": "Sandbox refused {op}: {target}"
+          },
+          "sandboxSet": {
+            "label": "Sandbox set: {access}, network {network}"
+          },
           "spawn": {
             "label": "Spawned {name} ({agent})"
           },

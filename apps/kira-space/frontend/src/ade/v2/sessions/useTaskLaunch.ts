@@ -82,7 +82,7 @@ export function useTaskLaunch(
   }
 
   const sandbox = computed<LaunchSandbox>(
-    () => card.value?.task.sandbox ?? { access: 'off', harden: false },
+    () => card.value?.task.sandbox ?? { access: 'off', harden: false, network: 'on', hosts: [] },
   );
 
   function setSandbox(next: LaunchSandbox): Promise<unknown> {

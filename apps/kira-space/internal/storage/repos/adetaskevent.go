@@ -211,3 +211,28 @@ func (r *AdeTaskRepo) LatestStatuses(taskIDs []string) (map[string]model.AdeStat
 	}
 	return out, rows.Err()
 }
+
+// SandboxDenials returns, per task, the newest sandbox.denied event that no later user
+// sandbox.set or sandbox.ack event clears.
+func (r *AdeTaskRepo) SandboxDenials(taskIDs []string) (map[string]model.AdeTaskEvent, error) {
+	out := map[string]model.AdeTaskEvent{}
+	if len(taskIDs) == 0 {
+		return out, nil
+	}
+	c := kiraschema.AdeTaskEvents
+	sb := r.Dialect.Select(
+		"d."+c.ID, "d."+c.TaskID, "d."+c.At, "d."+c.Kind, "d."+c.ActorRole, "d."+c.ActorSession, "d."+c.ActorName, "d."+c.Data,
+		"COALESCE(d."+c.DeliveredAt+", 0)").From(c.Table + " d")
+	sb.Where(sb.In("d."+c.TaskID, sqlb.Args(taskIDs)...), sb.Equal("d."+c.Kind, model.AdeEventSandboxDenied),
+		"d."+sqlb.RowID+" = (SELECT MAX(x."+sqlb.RowID+") FROM "+c.Table+" x WHERE x."+c.TaskID+" = d."+c.TaskID+" AND x."+c.Kind+" = d."+c.Kind+")",
+		"NOT EXISTS (SELECT 1 FROM "+c.Table+" e WHERE e."+c.TaskID+" = d."+c.TaskID+" AND e."+sqlb.RowID+" > d."+sqlb.RowID+
+			" AND e."+c.ActorRole+" = '"+model.AdeActorUser+"' AND e."+c.Kind+" IN ('"+model.AdeEventSandboxSet+"', '"+model.AdeEventSandboxAck+"'))")
+	rows, err := r.queryEvents(sb)
+	if err != nil {
+		return nil, fmt.Errorf("repos: sandbox denials: %w", err)
+	}
+	for _, e := range rows {
+		out[e.TaskID] = e
+	}
+	return out, nil
+}

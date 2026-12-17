@@ -17,6 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
+	"github.com/kirathecat/kira-studio/internal/agentsandbox"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
@@ -61,6 +62,7 @@ func (b *TaskBoard) wireTask(t model.AdeTask) (adewire.Task, error) {
 	b.applyParents(one)
 	b.applyNeedsYou(one)
 	b.applyReminders(one)
+	b.applySandboxDenial(one)
 	b.applyStatus(one)
 	b.applyOrchestrator(one)
 	return one[0], nil
@@ -226,9 +228,12 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 		empty := ""
 		patch.JiraKey, patch.JiraURL = &empty, &empty
 	}
+	var setSandbox *agentsandbox.Owner
 	if p.Sandbox != nil {
-		sd := p.Sandbox.Normalized()
-		patch.SandboxAccess, patch.SandboxHarden = &sd.Access, &sd.Harden
+		o := ownerFromWire(*p.Sandbox)
+		access, network := string(o.Access), string(o.Network)
+		patch.SandboxAccess, patch.SandboxHarden, patch.SandboxNetwork, patch.SandboxHosts = &access, &o.Harden, &network, &o.Hosts
+		setSandbox = &o
 	}
 	var converted []model.AdeTaskBranch
 	if p.Kind != nil && *p.Kind == model.AdeTaskKindTask {
@@ -253,10 +258,21 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 			return adewire.Task{}, err
 		}
 	}
+	var prevOwner agentsandbox.Owner
+	if setSandbox != nil {
+		if t, err := b.deps.Tasks.GetTask(args.TaskID); err == nil {
+			prevOwner = taskOwner(t)
+		}
+	}
 	task, err := b.deps.Tasks.UpdateTask(args.TaskID, patch)
 	b.touchHistory()
 	if err != nil {
 		return adewire.Task{}, err
+	}
+	if setSandbox != nil && !sameOwner(prevOwner, *setSandbox) {
+		if err := b.recordSandboxSet(args.TaskID, *setSandbox); err != nil {
+			return adewire.Task{}, err
+		}
 	}
 	if prevTask != nil {
 		b.recordTaskEdit(*prevTask, task)

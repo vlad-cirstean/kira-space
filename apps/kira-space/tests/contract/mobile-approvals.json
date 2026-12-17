@@ -15,6 +15,11 @@
       "unpushed": {}
     },
     "repos": [],
+    "sandboxCoverage": {
+      "access": "advisory",
+      "harden": "advisory",
+      "network": "advisory"
+    },
     "tasks": [
       {
         "branchIds": [],
@@ -36,8 +41,11 @@
         "owner": "",
         "sandbox": {
           "access": "off",
-          "harden": false
+          "harden": false,
+          "hosts": [],
+          "network": "on"
         },
+        "sandboxDenial": null,
         "status": "",
         "title": "Ship login",
         "waitingOn": ""
@@ -64,8 +72,11 @@
         "parentTitle": "Ship login",
         "sandbox": {
           "access": "off",
-          "harden": false
+          "harden": false,
+          "hosts": [],
+          "network": "on"
         },
+        "sandboxDenial": null,
         "status": "",
         "title": "API login",
         "waitingOn": ""

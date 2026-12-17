@@ -30,6 +30,11 @@
       "unpushed": {}
     },
     "repos": [],
+    "sandboxCoverage": {
+      "access": "advisory",
+      "harden": "advisory",
+      "network": "advisory"
+    },
     "tasks": [
       {
         "branchIds": [],
@@ -51,8 +56,11 @@
         "owner": "",
         "sandbox": {
           "access": "off",
-          "harden": false
+          "harden": false,
+          "hosts": [],
+          "network": "on"
         },
+        "sandboxDenial": null,
         "status": "",
         "title": "Ship login",
         "waitingOn": ""
@@ -77,8 +85,11 @@
         "owner": "",
         "sandbox": {
           "access": "off",
-          "harden": false
+          "harden": false,
+          "hosts": [],
+          "network": "on"
         },
+        "sandboxDenial": null,
         "status": "",
         "title": "Fix cart",
         "waitingOn": ""
@@ -103,8 +114,11 @@
         "owner": "",
         "sandbox": {
           "access": "off",
-          "harden": false
+          "harden": false,
+          "hosts": [],
+          "network": "on"
         },
+        "sandboxDenial": null,
         "status": "",
         "title": "Write docs",
         "waitingOn": ""
@@ -129,8 +143,11 @@
         "owner": "",
         "sandbox": {
           "access": "off",
-          "harden": false
+          "harden": false,
+          "hosts": [],
+          "network": "on"
         },
+        "sandboxDenial": null,
         "status": "",
         "title": "Plan the sprint",
         "waitingOn": ""
@@ -155,8 +172,11 @@
         "owner": "",
         "sandbox": {
           "access": "off",
-          "harden": false
+          "harden": false,
+          "hosts": [],
+          "network": "on"
         },
+        "sandboxDenial": null,
         "status": "",
         "title": "Old bug",
         "waitingOn": ""
@@ -181,8 +201,11 @@
         "owner": "",
         "sandbox": {
           "access": "off",
-          "harden": false
+          "harden": false,
+          "hosts": [],
+          "network": "on"
         },
+        "sandboxDenial": null,
         "status": "",
         "title": "Spike",
         "waitingOn": ""
@@ -207,8 +230,11 @@
         "owner": "",
         "sandbox": {
           "access": "off",
-          "harden": false
+          "harden": false,
+          "hosts": [],
+          "network": "on"
         },
+        "sandboxDenial": null,
         "status": "",
         "title": "Triage",
         "waitingOn": ""
@@ -233,8 +259,11 @@
         "owner": "",
         "sandbox": {
           "access": "off",
-          "harden": false
+          "harden": false,
+          "hosts": [],
+          "network": "on"
         },
+        "sandboxDenial": null,
         "status": "",
         "title": "Someday",
         "waitingOn": ""

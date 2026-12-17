@@ -20,6 +20,11 @@ const WorktreesDir = "kira-space-wts"
 
 func WorktreesBase(home string) string { return filepath.Join(home, WorktreesDir) }
 
+// taskWorktreeRoot is where a sandboxed agent of the task may create its own worktrees.
+func taskWorktreeRoot(home, taskID string) string {
+	return filepath.Join(WorktreesBase(home), pathSegment(taskID))
+}
+
 // worktreeDirFor returns <home>/kira-space-wts/<repo>/<wt_id>, reserving the name on first use; a
 // path owned elsewhere is taken.
 func (b *TaskBoard) worktreeDirFor(sb model.AdeTaskBranch, repoName, owned string) (string, error) {

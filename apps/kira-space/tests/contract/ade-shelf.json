@@ -60,6 +60,11 @@
         "remote": ""
       }
     ],
+    "sandboxCoverage": {
+      "access": "advisory",
+      "harden": "advisory",
+      "network": "advisory"
+    },
     "tasks": [
       {
         "branchIds": [
@@ -83,8 +88,11 @@
         "owner": "",
         "sandbox": {
           "access": "off",
-          "harden": false
+          "harden": false,
+          "hosts": [],
+          "network": "on"
         },
+        "sandboxDenial": null,
         "status": "",
         "title": "planned",
         "waitingOn": ""
@@ -109,8 +117,11 @@
         "owner": "",
         "sandbox": {
           "access": "off",
-          "harden": false
+          "harden": false,
+          "hosts": [],
+          "network": "on"
         },
+        "sandboxDenial": null,
         "status": "",
         "title": "one",
         "waitingOn": ""
@@ -135,8 +146,11 @@
         "owner": "",
         "sandbox": {
           "access": "off",
-          "harden": false
+          "harden": false,
+          "hosts": [],
+          "network": "on"
         },
+        "sandboxDenial": null,
         "status": "",
         "title": "two",
         "waitingOn": ""

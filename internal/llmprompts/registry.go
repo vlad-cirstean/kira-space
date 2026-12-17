@@ -36,6 +36,8 @@ type SandboxNoteVars struct {
 	Worktree string   `json:"worktree"`
 	Read     []string `json:"read"`
 	Network  bool     `json:"network"`
+	// Hosts are the owner's allowlist beside the model API, set when Network is false.
+	Hosts    []string `json:"hosts"`
 	Enforced bool     `json:"enforced"`
 	Tools    bool     `json:"tools"`
 }
@@ -536,7 +538,7 @@ var AdeManualSandboxNote = define(Entry{
 	UsedByKey:  "llmPrompts.entry.adeManualSandboxNote.usedBy.body",
 	Default: `Sandbox{{if not .Enforced}} (declared, not enforced){{end}}: {{if eq .Access "write"}}write only in {{.Worktree}} and $TMPDIR{{else}}read only; write only in $TMPDIR{{end}}.{{range .Read}}
 Read also: {{.}}{{end}}{{if not .Network}}
-Network: Claude API only.{{end}}
+Network: Claude API{{range .Hosts}}, {{.}}{{end}}{{if not .Hosts}} only{{end}}.{{end}}
 No git push or fetch here; the user pushes from Kira Space.
 "Operation not permitted" means the sandbox blocked it. Do not retry. Tell the user the path.`,
 }, SandboxNoteVars{
