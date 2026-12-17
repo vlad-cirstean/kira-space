@@ -210,6 +210,7 @@ easier, or its error clearer.
 ## Kira never blocks agent tools (P901)
 
 Owner 2026-12-17: Kira only tracks what happens. An agent may use any tool or command the owner has not denied.
+Kira adds no rule, gate, refusal or sandbox the owner did not configure (N25).
 Kira adds no deny, disallow, permission mode or refusing hook answer to an agent's own tools (Bash, Edit, Write,
 WebFetch, MCP servers, any built-in) on any launch.
 
@@ -219,7 +220,7 @@ Owner-set rules pass through unchanged. Owner-set means one of (`Agent rules` se
   Kira reads them, never writes them;
 - Kira's agent settings file `settings.yaml` (`internal/agentcfg`): `permissions.deny`, `permission_mode` and tool
   lists render verbatim;
-- a confinement the owner picked: the task's sandbox (launch menu, default `off`), a smart script's ticked tool list (none ticked: the provider's default tools);
+- a confinement the owner picked: the task's sandbox (launch menu: access, harden, network, hosts; default access `off`, network `on`), a smart script's ticked tool list (none ticked: the provider's default tools);
 - approval policy on Kira's own tools (connection MCP modes, `dbMcp.execRules`, approval cards): the owner decides.
 
 A literal rule built in Kira code is Kira-originated and forbidden. Refusals of a request to Kira's own MCP tools
@@ -228,7 +229,7 @@ passes (`ade.Tracker.Answer`, answered by `TaskBoard.StopAnswer`); it refuses no
 
 History: `Bash(git:*)` dropped in v0.3.31, re-added as `GitBookkeepingDenies` through `--disallowedTools` in v0.3.36,
 removed in v0.3.39. Guard N25 (`scripts/check-conventions.ts`) fails a deny-list write, block flag or refusing hook
-answer (Claude flags `--disallowedTools`, `--disallowed-tools`, `--tools`; OpenCode `"deny"` rule entries; tool rules built by concat; denial functions with a bare tool literal slice) outside the exact lines it lists (`AGENT_BLOCK_LINE_ALLOW`, no whole-file allow). It also fails a stop answer that skips `StopAnswer` or ignores `StopGate`, an exec default of Ask or Deny, a forced exec prompt and an exec-unknown default of ask or deny (`ownerSettingHits`). An owner instruction that a path goes through a Kira tool is prompt text,
+answer (Claude flags `--disallowedTools`, `--disallowed-tools`, `--tools`; OpenCode `"deny"` rule entries; tool rules built by concat; denial functions with a bare tool literal slice) and a hard-coded sandbox (`agentsandbox.Input{`, `AccessWrite`, `AccessRead`, `adewire.LaunchSandbox{`, `.WriteSandbox()` outside `internal/agentsandbox/`) outside the exact lines it lists (`AGENT_BLOCK_LINE_ALLOW`, no whole-file allow). It also fails a stop answer that skips `StopAnswer` or ignores `StopGate`, an exec default of Ask or Deny, a forced exec prompt and an exec-unknown default of ask or deny (`ownerSettingHits`). An owner instruction that a path goes through a Kira tool is prompt text,
 never a deny.
 
 ## App prompts (P271)

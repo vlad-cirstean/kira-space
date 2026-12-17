@@ -2,24 +2,27 @@
 
 How ADE runs agents: sandbox, launch check, notifications, prompt routing, usage limits, worktree setup, services.
 
-### Agent sandbox (P287, P905)
+### Agent sandbox (P287, P905, P910)
 
-- The sandbox is one setting per task, chosen by the owner by hand in the launch menu (Sandbox submenu: off, read only, write, and a Harden checkbox). It lives on the task row (`ade_tasks.sandbox_access` `off|read|write`, `sandbox_harden`; wire `Task.sandbox`, written by `AdeTaskService.UpdateTask` `TaskPatch.Sandbox`). Default off.
-- Every agent of the task reads it at launch: orchestrator, spawned agents, step agents, Take over and a restart. `prepareWithGrant` computes the plan from the task row (`taskSandboxPlan`). A running session keeps its sandbox until it restarts. `ade_session_sandbox` is only the copy of the setting a session launched with, for the badge and denials.
+- The sandbox is one setting per task, chosen by the owner by hand in the launch menu (access off, read only or write; Harden; network on, off or allowlist with hosts). It lives on the task row (`ade_tasks.sandbox_access` `off|read|write`, `sandbox_harden`, `sandbox_network` `on|off|allowlist` default `on`, `sandbox_hosts` JSON array; wire `Task.sandbox`, written by `AdeTaskService.UpdateTask` `TaskPatch.Sandbox`). Default off. Hosts are exact or `*.domain`, port 443 only, at most 64, checked by `agentsandbox.ValidHosts`. Network rules apply only with access read or write.
+- Every agent of the task reads it at launch: orchestrator, spawned agents, step agents, Take over and a restart. `prepareWithGrant` computes the plan from the task row (`taskSandbox` in `ade/sandbox_tui.go`, which calls `agentsandbox.OwnerPolicy`). A running session keeps its sandbox until it restarts. `ade_session_sandbox` is only the copy of the setting a session launched with, for the badge and denials.
 - Kira offers no tool, state action, spawn parameter or prompt text to change it. `agent.spawn` has no `sandbox` parameter. Smart scripts and script steps run unsandboxed. Workflow step YAML `sandbox` keys are accepted and ignored.
 - The agent sandbox lives in package internal/agentsandbox, shared by apps/kira-space/internal/ade.
+- `OwnerPolicy(owner, places)` is the one resolver: the owner's four values become an `Input`. Auto-allowed places: access write puts the task folder and the task worktree root (`<home>/kira-space-wts/<task>`) in Allow (a worktree an agent adds there, and its commits, work); access read puts the task worktrees in Read and the task folder in Allow; the clone root is readable. Kira's own files (`taskFolderDenyFiles`) stay write-denied.
+- Coverage: darwin enforces every setting (`CoverageEnforced`); Linux and Windows are advisory (`CoverageAdvisory`): flags and a note only, no OS layer. The board carries `sandboxCoverage` per setting.
+- Network: mode `on` passes everything. `off` and `allowlist` start a loopback CONNECT-only proxy on every platform (`HostAllowlist`, `StartProxy`); `HTTPS_PROXY` points at it and it passes the agent's API hosts plus the owner's hosts. On darwin the profile also denies direct outbound.
+- Denials: a denied op writes a `sandbox.denied` timeline event (op, target, session; at most 10 per session) and the task shows a standing denial (`Task.sandboxDenial`, newest `sandbox.denied` not cleared by a later `sandbox.set` or `sandbox.ack`). A change of the owner's setting writes `sandbox.set`; `AdeTaskService.AckSandboxDenial` writes `sandbox.ack`. The denial blocks nothing and gates no step.
 - ResolvePolicy expands ~/, canonicalizes paths with EvalSymlinks because Seatbelt matches real paths, and probes each worktree's git layout (ProbeGit: linked or main).
 - Profile renders SBPL text with golden files in testdata/*.sb (regenerate with -update); paths enter the profile as escaped string literals, never regex.
 - `Input.ContextDir` (P452) adds a `(subpath ...)` read allow for the agent context snapshot dir. Never an `--add-dir`.
 - The config-file read allow (P453) is `<ConfigDir>/<run>-<n>.mcp.json` or `<run>-app.<role>.json`: the grant's MCP file and the app settings files of a smart-script run.
-- The TUI side of the sandbox is in ade/sandbox_tui.go (`prepareTUISandbox`, `taskSandboxPlan`).
+- The TUI side of the sandbox is in ade/sandbox_tui.go (`prepareTUISandbox`, `taskSandbox`).
 - The sandbox profile starts with (allow default) then denies and re-allows; the last matching rule wins.
 - Profile reads are restricted through file-read-data, never file-read-metadata, because realpath of ancestors must work.
 - The profile denies file writes outside the policy, AppleEvents, LaunchServices, signals to other processes, the Docker socket paths and ~/.claude config and extension writes. These stay for every sandboxed run.
 - Harden (opt-in, off by default) adds: credential file read denies (`~/.cargo/credentials*`, `~/.docker/config.json`, `~/.config/git/credentials`), the SSH agent socket deny with `SSH_AUTH_SOCK` unset, keychain write denies, and git hooks off for exec git (`Policy.Harden`, `agentsandbox.HardenUnset`).
 - The profile never allows the Space home itself: kira.db and the tokens stay denied.
-- Git rules: the worktree is read-write except its .git file; the linked gitdir is read-write except gitdir, commondir, locked, config.worktree; common objects are append-only; the run's own branch ref, lock and reflog are writable.
-- The rest of the git common dir is read-only, so branch, worktree, tag, stash, remote-ref, config and hook writes fail with EPERM; allow entries never open these because the protections come last.
+- Git: no profile git confinement. A writable worktree also allows writes in the repo's git common dir (`Policy.GitCommon`), so branch, worktree, tag, stash and ref writes work; harden denies writes to `hooks` and `config` there.
 - The read allow takes a PATH entry's parent as toolchain root, except for entries in `~/.local`, `~/.docker` and `~/.config`, which grant the entry only. Credential files (`~/.cargo/credentials*`, `~/.docker/config.json`, `~/.config/git/credentials`) are denied after the allows, and `~/.config/git` is readable as the `config`, `ignore` and `attributes` literals only (P866).
 - Sandboxed agents always read the macOS keychain; the CLI signs in from it. Keychain writes stay denied (P341).
 - The sandbox covers TUI sessions of a task with access read or write. It does not cover setup scripts, folder-mode scripts, smart runs or script steps.

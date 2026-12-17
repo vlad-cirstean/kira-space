@@ -155,3 +155,25 @@ func TestEnforceWatcher(t *testing.T) {
 		t.Skip("no denial in the unified log within 5 s; `log stream` may need an admin user")
 	}
 }
+
+// A task worktree added under the task folder commits under the profile; harden keeps the repo
+// hooks and config read-only.
+func TestEnforceWorktreeInTaskFolder(t *testing.T) {
+	e := newEnforceEnv(t)
+	task := filepath.Join(filepath.Dir(e.home), "task")
+	mustMkdir(t, task)
+	in := Input{
+		RunID: "r2", Access: AccessWrite, Allow: []string{task}, Worktrees: []string{e.wt}, Network: NetworkOn, Harden: true,
+		Scratch: e.pol.Scratch, Cache: e.pol.Cache,
+	}
+	var err error
+	if e.pol, _, err = ResolvePolicy(in, e.rt); err != nil {
+		t.Fatal(err)
+	}
+	common := filepath.Join(e.repo, ".git")
+	e.mustPass(t, "cd "+e.wt+" && git worktree add -q -b task/b "+filepath.Join(task, "wt2")+
+		" && cd "+filepath.Join(task, "wt2")+" && echo x > n.txt && git add n.txt && "+
+		"git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q -m n")
+	e.mustDeny(t, "echo '#' > "+filepath.Join(common, "hooks", "pre-commit"))
+	e.mustDeny(t, "echo '[x]' >> "+filepath.Join(common, "config"))
+}

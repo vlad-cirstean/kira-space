@@ -115,7 +115,9 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
 - **Toolchain presets grant writes to toolchain binaries (P287, P292).** The Node, Go, Rust and Python presets add
   write paths such as `~/.nvm`, `~/go` and `~/.cargo`, so an agent can replace a binary the user runs later.
   Narrowing the presets to cache dirs is a user decision (P287 plan).
-- **A network-off profile allows every loopback port (P287).** Local dev servers and test DBs need it, so a local forward proxy or tunnel on `localhost` lets a `network: false` run bypass the allowlist. Restricting remote loopback to `Policy.Ports` needs an opt-in for runs that bind local servers. `Policy.Ports` only feeds the profile header comment.
+- **Sandbox on Linux and Windows is advisory (P910).** Only macOS enforces the profile. Elsewhere the owner's setting reaches the agent as flags and a note, and the allowlist proxy is a request, not a wall: a process that ignores `HTTPS_PROXY` reaches any host. The board shows `sandboxCoverage` per setting.
+- **Smart runs run unsandboxed (P910).** The task sandbox covers a task's TUI sessions, not smart scripts or script steps.
+- **The macOS profile and its tests are unverified on a real Mac (P910).** The network allowlist profile, the git common dir rules and `TestEnforceWorktreeInTaskFolder` are vet-checked on darwin only; the macOS CI job does not run `internal/agentsandbox`. Delete once the Mac checklist in `docs/DEV_ENVIRONMENT.md` passes and the package joins the macOS job.
 - **A short-lived process of a sandboxed run can lose its denial (P292).** The system-wide denial stream names a pid, and an exited pid is attributed only when its process name matches an earlier denial of the run.
 - **Hooks and build scripts an agent edits run unsandboxed later (P287).** Kira's own git operations and the
   user run them outside the sandbox.
