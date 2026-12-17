@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
@@ -16,6 +17,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
+	"github.com/kirathecat/kira-studio/internal/fswatch"
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
@@ -31,40 +33,131 @@ type gitHint struct {
 	merge bool
 }
 
-// afterGit follows what a state call did to the task's rows: a `worktree add` becomes a row, a
-// switch or rename re-points the row whose folder moved. Nothing else rewrites rows; a repo change
-// only raises drift flags on the board.
-func (b *TaskBoard) afterGit(ctx context.Context, p *gitPlanned, stopped bool) (notes []string) {
+// reconCause is why a reconcile pass runs: hint is the exec or state git command that made it,
+// trigger is "exec", "watch", "tool" or "stop".
+type reconCause struct {
+	hint    *gitHint
+	trigger string
+}
+
+// afterGit runs the reconcile pass for what a state call did.
+func (b *TaskBoard) afterGit(ctx context.Context, p *gitPlanned, stopped bool) []string {
 	h := &gitHint{cmd: p.cmd, taskID: p.tc.task.ID, dir: p.dir, nick: p.nick, stopped: stopped, merge: p.grant != nil}
-	entry, err := b.openRepo(ctx, p.rec.ID)
+	return b.reconcileRepo(ctx, p.rec, reconCause{hint: h, trigger: "exec"})
+}
+
+// reconcileRepo is the one path that moves task rows from git state, whatever ran git: exec,
+// `state`, the agent's own shell or a person. Passes are serialised per repo. Notes are for an exec
+// caller's result.
+func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, c reconCause) (notes []string) {
+	mu := b.reconMutex(rec.ID)
+	mu.Lock()
+	defer mu.Unlock()
+	entry, err := b.openRepo(ctx, rec.ID)
 	if err != nil {
 		return nil
 	}
-	switch p.cmd.Op {
-	case execcmd.GitWorktreeAdd:
-		if h.merge {
-			return nil
+	snap := &reconSnap{b: b, entry: entry, repoID: rec.ID}
+	if h := c.hint; h != nil && h.cmd.Op == execcmd.GitWorktreeAdd && !h.merge {
+		if inv, err := snap.inventory(ctx); err == nil {
+			notes = b.adoptWorktree(ctx, rec, h, entry, inv)
+			snap.moved()
 		}
-		if inv, err := b.lockedInventory(ctx, entry, p.rec.ID); err == nil {
-			notes = b.adoptWorktree(ctx, p.rec, h, entry, inv)
+	}
+	live, err := snap.liveRows()
+	if err != nil {
+		return notes
+	}
+	for _, row := range live {
+		if row.CodeRepoID != rec.ID || row.Name == "" || row.Kind != model.AdeBranchKindMine || !ownsFolder(row) {
+			continue
 		}
-	case execcmd.GitSwitch, execcmd.GitBranchRename:
-		live, err := b.deps.Tasks.BranchesLive()
-		if err != nil {
-			return nil
-		}
-		snap := &reconSnap{b: b, entry: entry, repoID: p.rec.ID, live: live}
-		for _, row := range live {
-			if row.CodeRepoID != p.rec.ID || row.TaskID != h.taskID || row.Name == "" || row.Kind != model.AdeBranchKindMine || !ownsFolder(row) {
-				continue
-			}
-			if note := b.followRow(ctx, p.rec, row, snap); note != "" {
-				snap.moved()
-				notes = append(notes, note)
-			}
+		if note := b.followRow(ctx, rec, row, snap); note != "" {
+			snap.moved()
+			notes = append(notes, note)
 		}
 	}
 	return notes
+}
+
+func (b *TaskBoard) reconMutex(codeRepoID string) *sync.Mutex {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.reconMus == nil {
+		b.reconMus = map[string]*sync.Mutex{}
+	}
+	m, ok := b.reconMus[codeRepoID]
+	if !ok {
+		m = &sync.Mutex{}
+		b.reconMus[codeRepoID] = m
+	}
+	return m
+}
+
+// reconTimer debounces one repo's passes and remembers why they were asked.
+type reconTimer struct {
+	d        *fswatch.Debouncer
+	mu       sync.Mutex
+	triggers map[string]bool
+}
+
+// reconPriority orders triggers: the pass runs as the strongest one asked since the last pass.
+var reconPriority = []string{"stop", "tool", "watch"}
+
+func (t *reconTimer) take() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	got := "watch"
+	for _, name := range reconPriority {
+		if t.triggers[name] {
+			got = name
+			break
+		}
+	}
+	t.triggers = map[string]bool{}
+	return got
+}
+
+// scheduleReconcile arms the repo's debounced pass (quiet 300 ms, at most 2 s late).
+func (b *TaskBoard) scheduleReconcile(codeRepoID, trigger string) {
+	if b.ctx.Err() != nil {
+		return
+	}
+	b.mu.Lock()
+	if b.recon == nil {
+		b.recon = map[string]*reconTimer{}
+	}
+	t, ok := b.recon[codeRepoID]
+	if !ok {
+		t = &reconTimer{triggers: map[string]bool{}}
+		t.d = fswatch.NewDebouncer(300*time.Millisecond, 2*time.Second, func() {
+			b.runTracked(func() { b.reconcileScheduled(codeRepoID, t.take()) })
+		})
+		b.recon[codeRepoID] = t
+	}
+	b.mu.Unlock()
+	t.mu.Lock()
+	t.triggers[trigger] = true
+	t.mu.Unlock()
+	t.d.Schedule()
+}
+
+func (b *TaskBoard) reconcileScheduled(codeRepoID, trigger string) {
+	rec, err := b.deps.CodeRepos.Get(codeRepoID)
+	if err != nil || rec == nil {
+		return
+	}
+	b.reconcileRepo(b.ctx, *rec, reconCause{trigger: trigger})
+}
+
+func (b *TaskBoard) stopReconcilers() {
+	b.mu.Lock()
+	timers := b.recon
+	b.recon = nil
+	b.mu.Unlock()
+	for _, t := range timers {
+		t.d.Stop()
+	}
 }
 
 func (b *TaskBoard) setupRunning(rowID string) bool {
@@ -78,16 +171,8 @@ func (b *TaskBoard) reconcileBusy(row model.AdeTaskBranch) bool {
 	return b.setupRunning(row.ID)
 }
 
-// lockedInventory reads the inventory under the repo lock, so a mid-update git command is never
-// read half done; callers hold no repo lock.
-func (b *TaskBoard) lockedInventory(ctx context.Context, entry *gitsession.RepoEntry, repoID string) ([]porcelain.InventoryRef, error) {
-	mu := b.repoMutex(repoID)
-	mu.Lock()
-	defer mu.Unlock()
-	return entry.BranchInventory(ctx)
-}
-
-// reconSnap is the repo state one reconcile pass reads; a row that changed anything calls moved.
+// reconSnap is the repo state one reconcile pass reads (the lean ref snapshot);
+// a row that changed anything calls moved.
 type reconSnap struct {
 	b      *TaskBoard
 	entry  *gitsession.RepoEntry
@@ -99,7 +184,10 @@ type reconSnap struct {
 
 func (s *reconSnap) inventory(ctx context.Context) ([]porcelain.InventoryRef, error) {
 	if !s.hasInv {
-		inv, err := s.b.lockedInventory(ctx, s.entry, s.repoID)
+		mu := s.b.repoMutex(s.repoID)
+		mu.Lock()
+		inv, _, err := s.entry.RefSnapshot(ctx)
+		mu.Unlock()
 		if err != nil {
 			return nil, err
 		}

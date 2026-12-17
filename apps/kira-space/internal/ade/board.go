@@ -203,8 +203,10 @@ type TaskBoard struct {
 	wfTimer    *time.Timer
 	startOnce  sync.Once
 
-	mu      sync.Mutex
-	repoMus map[string]*sync.Mutex
+	mu       sync.Mutex
+	repoMus  map[string]*sync.Mutex
+	reconMus map[string]*sync.Mutex // per repo: one reconcile pass at a time
+	recon    map[string]*reconTimer // per repo: debounced passes
 	// tailRunning counts Refresh tails per repo; the board shows such a repo updating.
 	tailRunning  map[string]int
 	remoteSlots  map[string]chan struct{}
@@ -359,6 +361,7 @@ func (b *TaskBoard) Close() {
 	b.mu.Unlock()
 	b.stopBoardPush()
 	b.stopWatchers()
+	b.stopReconcilers()
 	b.stopTaskWatches()
 	b.updates.close()
 	b.checker.close()
@@ -379,6 +382,9 @@ func (b *TaskBoard) handleEmit(method string, payload any) {
 		b.mu.Unlock()
 		if codeID != "" {
 			b.repoMoved(codeID)
+			if ev.Kind == "refsChanged" || ev.Kind == "worktreeChanged" {
+				b.scheduleReconcile(codeID, "watch")
+			}
 		}
 	}
 }
