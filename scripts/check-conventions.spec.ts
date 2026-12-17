@@ -642,7 +642,6 @@ describe('N25 Kira never blocks agent tools', () => {
     expect(agentBlockHits(p.replace('x.go', 'x_test.go'), 'spec.Deny = rules')).toEqual([]);
     expect(agentBlockHits('apps/kira-space/tests/claude/a.go', 'spec.Deny = rules')).toEqual([]);
     expect(agentBlockHits('scripts/x.go', 'spec.Deny = rules')).toEqual([]);
-    expect(agentBlockHits('internal/harness/claude/settings.go', 'spec.Deny = rules')).toEqual([]);
   });
   test('the alias flags and the OpenCode deny rules hit', () => {
     const oc = 'internal/harness/opencode/x.go';
@@ -677,6 +676,31 @@ describe('N25 Kira never blocks agent tools', () => {
     expect(
       agentBlockHits(oc, 'perm["bash"] = &ruleSet{entries: []ruleEntry{{"*", "deny"}}}'),
     ).toHaveLength(1);
+  });
+  test('a tool rule built by concat hits', () => {
+    const [hit] = agentBlockHits(p, 'out[i] = "Bash(git " + sub + ":*)"');
+    expect(hit?.message).toContain('tool rule built by concat');
+  });
+  test('a denial function with a bare tool literal slice hits', () => {
+    const slice = 'func extraDenies() []string {\n\treturn []string{"Edit", "Write"}\n}';
+    const [hit] = agentBlockHits(p, slice);
+    expect(hit?.path).toBe(`${p}:2`);
+    expect(hit?.message).toContain('denial literal slice');
+    expect(agentBlockHits(p, slice.replace('extraDenies', 'toolNames'))).toEqual([]);
+  });
+  test('the sandbox file passes its three lines only, no whole-file allow remains', () => {
+    const sb = 'internal/harness/sandbox.go';
+    const allowed = [
+      'func SandboxDenies() []string {',
+      'out = append(out, "Edit", "Write", "NotebookEdit")',
+      'out = append(out, "Edit(/"+filepath.ToSlash(r)+"/**)")',
+      'out = append(out, "WebFetch", "WebSearch")',
+    ].join('\n');
+    expect(agentBlockHits(sb, allowed)).toEqual([]);
+    expect(agentBlockHits(sb, `${allowed}\nout = append(out, "Bash")`)).toHaveLength(1);
+    const ex = 'internal/agentport/claude_export.go';
+    expect(agentBlockHits(ex, 'DefaultMode string `json:"defaultMode"`')).toEqual([]);
+    expect(agentBlockHits(ex, 'DisallowedTools: x')).toHaveLength(1);
   });
   test('the failure names the rule and the owner-set sources', () => {
     const [hit] = agentBlockHits(p, 'x.Deny = d');

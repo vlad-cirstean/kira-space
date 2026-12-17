@@ -58,8 +58,8 @@
  *
  * N25 Kira adds no block on an agent's tools: no deny-list write, block flag or key, refusing hook
  * answer or deny tool rule literal in tracked non-test Go under `apps/` and `internal/`, outside
- * the paths of `AGENT_BLOCK_ALLOW` (owner-set rules rendered verbatim, owner-picked sandbox, the
- * `Stop` reminder). No allow marker: a new entry is a visible edit of this file.
+ * the line allows of `AGENT_BLOCK_LINE_ALLOW` (owner-set rules rendered verbatim, owner-chosen
+ * sandbox, the `Stop` reminder). No allow marker: a new entry is a visible edit of this file.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -1477,20 +1477,77 @@ export function modelLiteralHits(path: string, source: string): Hit[] {
   return hits;
 }
 
-/** Files where a deny, block flag or refusing hook answer is an owner rule or a reminder. */
-const AGENT_BLOCK_ALLOW: ReadonlyArray<{ path: string; reason: string }> = [
-  { path: 'internal/harness/claude/settings.go', reason: 'renders owner settings.yaml' },
-  { path: 'internal/agentcfg/build.go', reason: "owner's settings.yaml" },
-  { path: 'internal/agentport/claude_export.go', reason: "owner's own agent config files" },
-  { path: 'internal/agentport/claude_import.go', reason: "owner's own agent config files" },
-  { path: 'apps/kira-space/internal/ade/sandbox_tui.go', reason: 'owner-picked sandbox' },
-];
 /** Exact lines in otherwise guarded files; each is an owner rule pass-through or a reminder. */
 const AGENT_BLOCK_LINE_ALLOW: ReadonlyArray<{ path: string; line: RegExp; reason: string }> = [
   {
+    path: 'apps/kira-space/internal/ade/sandbox_tui.go',
+    line: /pa\.DisallowedTools = append\(slices\.Clone\(pa\.DisallowedTools\), sr\.prep\.Disallowed\.\.\.\)/,
+    reason: 'owner-chosen launch sandbox',
+  },
+  {
+    path: 'apps/kira-space/internal/ade/taskfolder.go',
+    line: /return \[\]string\{"Edit\(" \+ g \+ "\)", "Write\(" \+ g \+ "\)"\}/,
+    reason: 'allow rules for the task folder, not a block',
+  },
+  {
+    path: 'internal/agentcfg/build.go',
+    line: /out\.Allow, out\.Deny = s\.Permissions\.Allow, s\.Permissions\.Deny/,
+    reason: "owner's settings.yaml",
+  },
+  {
+    path: 'internal/agentport/claude_export.go',
+    line: /DefaultMode string\s+`json:\"defaultMode\"`/,
+    reason: "owner's own agent config files",
+  },
+  {
+    path: 'internal/agentport/claude_export.go',
+    line: /p\.set\(\[\]string\{"permissions", "defaultMode"\}, perm\.DefaultMode\)/,
+    reason: "owner's own agent config files",
+  },
+  {
+    path: 'internal/agentport/claude_import.go',
+    line: /DefaultMode string\s+`json:\"defaultMode\"`/,
+    reason: "owner's own agent config files",
+  },
+  {
+    path: 'internal/harness/claude/mcp.go',
+    line: /add\("Bash\(" \+ bp \+ "\)"\)/,
+    reason: 'allow rule of an owner smart script',
+  },
+  {
+    path: 'internal/harness/claude/settings.go',
+    line: /perm := permissionsDoc\{Deny: s\.Deny, Allow: s\.Allow, DefaultMode: sec\.PermissionMode\}/,
+    reason: 'renders owner settings.yaml',
+  },
+  {
+    path: 'internal/harness/opencode/port.go',
+    line: /return "(?:Bash|Edit)\(/,
+    reason: "translates the owner's own rules",
+  },
+  {
+    path: 'internal/harness/opencode/tools.go',
+    line: /add\("Bash\(" \+ bp \+ "\)"\)/,
+    reason: 'allow rule of an owner smart script',
+  },
+  {
+    path: 'internal/harness/sandbox.go',
+    line: /out = append\(out, "Edit", "Write", "NotebookEdit"\)/,
+    reason: 'owner sandbox: read only',
+  },
+  {
+    path: 'internal/harness/sandbox.go',
+    line: /"Edit\(\/"\+filepath\.ToSlash\(r\)\+"\/\*\*\)"/,
+    reason: 'owner sandbox: read dirs',
+  },
+  {
+    path: 'internal/harness/sandbox.go',
+    line: /out = append\(out, "WebFetch", "WebSearch"\)/,
+    reason: 'owner sandbox: network off',
+  },
+  {
     path: 'apps/kira-space/internal/ade/tracker.go',
     line: /DisallowedTools:\s*args\.DisallowedTools/,
-    reason: 'passes the owner-picked sandbox denies to the spec',
+    reason: 'passes the owner-chosen sandbox denies to the spec',
   },
   {
     path: 'internal/harness/claude/headless.go',
@@ -1548,6 +1605,9 @@ const AGENT_BLOCK_LINE_ALLOW: ReadonlyArray<{ path: string; line: RegExp; reason
     reason: 'isolated smart-script permission doc: allow list without star denies the rest',
   },
 ];
+const N25_DENIAL_FUNC = /Den(?:y|ies|ial)|Disallow/;
+const N25_FUNC = /^func (?:\([^)]*\)\s*)?(\w+)\(/;
+const N25_TOOL_LITERAL = /"(?:Bash|Edit|Write|NotebookEdit|Read|WebFetch|WebSearch)"/;
 const N25_PATH = /^(?:apps|internal)\/.+\.go$/;
 const N25_SKIP = /_test\.go$|(?:^|\/)tests\/|(?:^|\/)testdata\//;
 const N25_PATTERNS: readonly [RegExp, string, RegExp?][] = [
@@ -1564,6 +1624,10 @@ const N25_PATTERNS: readonly [RegExp, string, RegExp?][] = [
   ],
   [/"--(?:disallowed-tools|tools)"/, 'block flag or key'],
   [
+    /"(?:Bash|Edit|Write|NotebookEdit|Read|WebFetch|WebSearch|mcp__[\w-]*)\([^"]*"\s*\+/,
+    'tool rule built by concat',
+  ],
+  [
     /\{[^{}]*,\s*"deny"\s*\}|\btranslateRules\(.*"deny"/,
     'opencode deny rule',
     /^internal\/harness\/opencode\//,
@@ -1573,15 +1637,19 @@ const N25_PATTERNS: readonly [RegExp, string, RegExp?][] = [
 /** N25: Kira-originated blocks on agent tools. */
 export function agentBlockHits(path: string, source: string): Hit[] {
   if (!N25_PATH.test(path) || N25_SKIP.test(path)) return [];
-  if (AGENT_BLOCK_ALLOW.some((a) => a.path === path)) return [];
   const lineAllow = AGENT_BLOCK_LINE_ALLOW.filter((a) => a.path === path);
   const hits: Hit[] = [];
+  let inDenial = false;
   stripGoComments(source)
     .split('\n')
     .forEach((line, i) => {
-      const found = N25_PATTERNS.find(
-        ([re, , scope]) => re.test(line) && (!scope || scope.test(path)),
-      );
+      const fn = N25_FUNC.exec(line);
+      if (fn) inDenial = N25_DENIAL_FUNC.test(fn[1] ?? '');
+      const found: readonly [RegExp, string, RegExp?] | undefined =
+        N25_PATTERNS.find(([re, , scope]) => re.test(line) && (!scope || scope.test(path))) ??
+        (inDenial && N25_TOOL_LITERAL.test(line)
+          ? [N25_TOOL_LITERAL, 'denial literal slice']
+          : undefined);
       if (!found || lineAllow.some((a) => a.line.test(line))) return;
       hits.push({
         rule: 'N25',
