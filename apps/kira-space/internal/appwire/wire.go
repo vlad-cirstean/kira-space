@@ -251,6 +251,7 @@ func wireAdeTask(
 	tracker.SetMailHandler(board.OnTUIMail)
 	tracker.SetAgentStartedHandler(board.OnTUIAgentStarted)
 	tracker.SetTurnEndHandler(board.OnTurnEnd)
+	tracker.SetShellHandler(board.OnShell)
 	tracker.SetAnswerHandlers(board.StopAnswer, board.OnCompact)
 	board.ReattachRuns(context.Background())
 	board.RestoreRunnerGrants(tracker.Reattached(), runs.AdoptedIDs())

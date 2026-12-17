@@ -317,12 +317,10 @@ func (b *TaskBoard) gitSite(ctx context.Context, p *gitPlanned) error {
 	if found, err := b.gitSiteForeign(ctx, p, byID); found || err != nil {
 		return err
 	}
-	for _, rec := range recs {
-		if within(p.dir, rec.Root) {
-			return b.setRepoSite(p, rec)
-		}
+	if rec, ok := b.repoOfDir(ctx, p.dir, recs); ok {
+		return b.setRepoSite(p, rec)
 	}
-	return b.gitSiteWorktree(ctx, p, recs)
+	return fmt.Errorf("folder %s is not a registered repo or a clone. exec git runs in a registered repo or your clones, run git in Bash here", p.dir)
 }
 
 // setRepoSite makes p a command in a folder of rec that is no row of this task.
@@ -332,9 +330,14 @@ func (b *TaskBoard) setRepoSite(p *gitPlanned, rec model.CodeRepo) error {
 	return nil
 }
 
-// gitSiteWorktree finds the registered repo that holds p.dir as one of its worktrees, wherever
-// that worktree lives.
-func (b *TaskBoard) gitSiteWorktree(ctx context.Context, p *gitPlanned, recs []model.CodeRepo) error {
+// repoOfDir is the registered repo holding dir: its root, else one of its worktrees wherever that
+// lives.
+func (b *TaskBoard) repoOfDir(ctx context.Context, dir string, recs []model.CodeRepo) (model.CodeRepo, bool) {
+	for _, rec := range recs {
+		if within(dir, rec.Root) {
+			return rec, true
+		}
+	}
 	for _, rec := range recs {
 		entry, err := b.openRepo(ctx, rec.ID)
 		if err != nil {
@@ -344,11 +347,11 @@ func (b *TaskBoard) gitSiteWorktree(ctx context.Context, p *gitPlanned, recs []m
 		if err != nil {
 			continue
 		}
-		if slices.ContainsFunc(list, func(w gitsession.WorktreeEntry) bool { return within(p.dir, w.Path) }) {
-			return b.setRepoSite(p, rec)
+		if slices.ContainsFunc(list, func(w gitsession.WorktreeEntry) bool { return within(dir, w.Path) }) {
+			return rec, true
 		}
 	}
-	return fmt.Errorf("folder %s is not a registered repo or a clone. exec git runs in a registered repo or your clones, run git in Bash here", p.dir)
+	return model.CodeRepo{}, false
 }
 
 // gitSiteForeign sets the site when the folder is another task's worktree or this task's merge

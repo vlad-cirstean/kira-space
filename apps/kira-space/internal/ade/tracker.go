@@ -64,6 +64,9 @@ type TrackerDeps struct {
 	// OnTurnEnd receives a record id when its main turn ends with no background work; never under
 	// the lock.
 	OnTurnEnd func(recordID string)
+	// OnShell receives a main or sub session's shell tool start (done false) and end (done true)
+	// with the hook's cwd, "" when it carried none; never under the lock.
+	OnShell func(recordID, cwd string, done bool)
 	// OnStop and OnCompact answer a main-session stop and a compacted start with text for the
 	// agent, "" for none; never under the lock. Set through SetAnswerHandlers.
 	OnStop    func(recordID string) string
@@ -265,6 +268,13 @@ func (t *Tracker) SetTurnEndHandler(fn func(recordID string)) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.deps.OnTurnEnd = fn
+}
+
+// SetShellHandler installs TrackerDeps.OnShell after construction.
+func (t *Tracker) SetShellHandler(fn func(recordID, cwd string, done bool)) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.deps.OnShell = fn
 }
 
 // SetAnswerHandlers installs TrackerDeps.OnStop and OnCompact after construction.
@@ -1062,6 +1072,7 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 		t.turn[recordID] = turnIdle
 	}
 	onTurnEnd := t.deps.OnTurnEnd
+	onShell := t.deps.OnShell
 	t.mu.Unlock()
 
 	if sessionChanged {
@@ -1084,6 +1095,14 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	}
 	if (markUnseen || resumedIdle) && onTurnEnd != nil {
 		onTurnEnd(recordID)
+	}
+	if onShell != nil && harness.IsShellTool(ev.ToolName) {
+		switch ev.Event {
+		case harness.EventToolStart:
+			onShell(recordID, ev.Cwd, false)
+		case harness.EventToolEnd:
+			onShell(recordID, ev.Cwd, true)
+		}
 	}
 }
 

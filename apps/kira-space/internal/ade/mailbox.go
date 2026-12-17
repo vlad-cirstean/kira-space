@@ -140,6 +140,7 @@ func (b *TaskBoard) deliverIfIdle(rec model.AdeSession) {
 // OnTurnEnd is Tracker.OnTurnEnd's target: it pastes the session's queued messages without holding
 // up the hook that reported the turn end.
 func (b *TaskBoard) OnTurnEnd(recordID string) {
+	b.scheduleSessionRepos(recordID, "stop")
 	if !b.track() {
 		return
 	}

@@ -37,7 +37,10 @@ export const FAMILIES: readonly Family[] = [
       name: n('debounce|throttle|coalesce'),
       body: /setTimeout[\s\S]*clearTimeout|clearTimeout[\s\S]*setTimeout/,
     },
-    lib: { ts: /useDebounceFn|useThrottleFn|watchDebounced|refDebounced|useTimeoutFn/ },
+    lib: {
+      go: /fswatch\.NewDebouncer/,
+      ts: /useDebounceFn|useThrottleFn|watchDebounced|refDebounced|useTimeoutFn/,
+    },
   },
   {
     id: 'retry',

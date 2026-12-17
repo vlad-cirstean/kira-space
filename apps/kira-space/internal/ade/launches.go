@@ -517,6 +517,7 @@ func (b *TaskBoard) bindTUI(record string, release func()) {
 
 // OnTUIStopped is Tracker.OnStopped's target: it releases the record's agent MCP grant.
 func (b *TaskBoard) OnTUIStopped(recordID string) {
+	b.scheduleSessionRepos(recordID, "stop")
 	b.runMu.Lock()
 	bind, ok := b.tuiGrants[recordID]
 	delete(b.tuiGrants, recordID)

@@ -14,6 +14,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Config file edit | `internal/configfs` | `config-edit` | Read-modify-save of one config file: `Folder.Edit` (decode check, one conflict retry) |
 | Config folder store | `internal/configfs` | - | A folder of config files with list, read, save, hash, watch: `Folder[T]` |
 | Debounce and throttle | `lib:@vueuse/core` | `debounce` | Any delayed or rate-limited call in Vue |
+| Debounce and throttle (Go) | `internal/fswatch` | `debounce` | Quiet-plus-max-wait timer in Go: `Debouncer`; never `time.AfterFunc` by hand |
 | Dialog and modal | `packages/theme/src/components/ui/dialog` | `dialog` | Any modal surface: shadcn-vue `Dialog`, `AlertDialog` |
 | DOM event listener | `lib:@vueuse/core` | `listener` | Add/remove listener pair: `useEventListener` |
 | Error to IPC code | `internal/ipcerr` | `error-map` | Map a Go error to an IPC code; never a local `errors.As` ladder |
@@ -28,6 +29,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Loopback MCP HTTP server | `internal/mcphttp` | `mcp-http` | Any MCP endpoint on 127.0.0.1: `mcphttp.Listen` (bearer check, body cap, cross-origin guard, timeouts) |
 | Monaco edit keys and undoable replace | `packages/workbench/src/editor` | `monaco-edit-keys` | Select All, Undo, Redo on a Monaco model; programmatic replace as one undo step: `attachModelEditKeys`, `replaceAsUndoableEdit` |
 | Number, date, size format | `lib:Intl`, `packages/workbench/src/behaviour/format.ts` | `format` | Display formats |
+| Passive git reconcile | `apps/kira-space/internal/ade/reconcile.go` | - | Any change to task rows from git state: `reconcileRepo`; never a second follow or adopt path |
 | Path match and glob | `lib:path/filepath` | `path-glob` | Path compare or match; never `strings.HasPrefix` on a path |
 | Per-repo fan-out of task rows | `apps/kira-space/internal/ade/perrepo.go` | - | Work over several task rows where one repo's rows must stay serial: `perRepo` (bounded by `boardFanOut`, errors by branch id) |
 | Polling | `lib:@vueuse/core` | `polling` | Repeating timer: `useIntervalFn`, `useTimeoutPoll` |

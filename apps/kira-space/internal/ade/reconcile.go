@@ -78,21 +78,22 @@ func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, c rec
 			notes = append(notes, note)
 		}
 	}
-	b.recordPushes(ctx, rec, entry, snap)
+	b.recordPushes(ctx, rec, entry, snap, c.trigger)
 	return notes
 }
 
 // pushBaseline is the last remote tip seen per row; the first pass of a repo after start only
 // seeds it, so a restart records no push.
 type pushBaseline struct {
-	tips   map[string]string
-	seeded map[string]bool
+	tips      map[string]string
+	seeded    map[string]bool
+	refreshed map[string]time.Time // last PR refresh per repo
 }
 
 // recordPushes logs a push when a row's remote tip moved to the row's own tip. A fetch moves the
 // remote tip to commits the row lacks, so it never matches. Exec push and Bash push look the same
 // here: the remote moved.
-func (b *TaskBoard) recordPushes(ctx context.Context, rec model.CodeRepo, entry *gitsession.RepoEntry, snap *reconSnap) {
+func (b *TaskBoard) recordPushes(ctx context.Context, rec model.CodeRepo, entry *gitsession.RepoEntry, snap *reconSnap, trigger string) {
 	inv, err := snap.inventory(ctx)
 	if err != nil {
 		return
@@ -109,7 +110,7 @@ func (b *TaskBoard) recordPushes(ctx context.Context, rec model.CodeRepo, entry 
 	seeded := b.pushes.seeded[rec.ID]
 	b.pushes.seeded[rec.ID] = true
 	b.mu.Unlock()
-	pushed := false
+	pushed, hasPushed := false, false
 	for _, row := range live {
 		if row.CodeRepoID != rec.ID || row.Name == "" || row.Kind != model.AdeBranchKindMine {
 			continue
@@ -119,6 +120,7 @@ func (b *TaskBoard) recordPushes(ctx context.Context, rec model.CodeRepo, entry 
 			continue
 		}
 		remote, _ := remoteRefOf(inv, local, defaultRemote)
+		hasPushed = hasPushed || remote.Tip != "" && remote.Tip == local.Tip
 		b.mu.Lock()
 		prev, known := b.pushes.tips[row.ID]
 		b.pushes.tips[row.ID] = remote.Tip
@@ -130,9 +132,26 @@ func (b *TaskBoard) recordPushes(ctx context.Context, rec model.CodeRepo, entry 
 			pushed = true
 		}
 	}
-	if pushed {
+	// `gh pr create` moves no ref: a pushed row asks the host again at a tool end or stop, at most
+	// once per prRefreshGap.
+	if pushed || hasPushed && (trigger == "stop" || trigger == "tool") && b.prRefreshDue(rec.ID) {
 		entry.RefreshChangeRequests()
 	}
+}
+
+const prRefreshGap = 20 * time.Second
+
+func (b *TaskBoard) prRefreshDue(codeRepoID string) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.pushes.refreshed == nil {
+		b.pushes.refreshed = map[string]time.Time{}
+	}
+	if time.Since(b.pushes.refreshed[codeRepoID]) < prRefreshGap {
+		return false
+	}
+	b.pushes.refreshed[codeRepoID] = time.Now()
+	return true
 }
 
 func (b *TaskBoard) recordPush(row model.AdeTaskBranch, remote porcelain.InventoryRef, tip string) bool {
