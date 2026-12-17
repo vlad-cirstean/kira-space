@@ -1480,22 +1480,78 @@ export function modelLiteralHits(path: string, source: string): Hit[] {
 /** Files where a deny, block flag or refusing hook answer is an owner rule or a reminder. */
 const AGENT_BLOCK_ALLOW: ReadonlyArray<{ path: string; reason: string }> = [
   { path: 'internal/harness/claude/settings.go', reason: 'renders owner settings.yaml' },
-  { path: 'internal/harness/claude/interactive.go', reason: 'flag renderer of spec fields' },
-  { path: 'internal/harness/claude/headless.go', reason: 'flag renderer of spec fields' },
-  { path: 'internal/harness/claude/hooks/http.go', reason: 'Stop block hands a reminder once' },
   { path: 'internal/agentcfg/build.go', reason: "owner's settings.yaml" },
   { path: 'internal/agentport/claude_export.go', reason: "owner's own agent config files" },
   { path: 'internal/agentport/claude_import.go', reason: "owner's own agent config files" },
   { path: 'internal/scriptruns/sandbox.go', reason: 'owner-picked sandbox' },
   { path: 'apps/kira-space/internal/ade/sandbox_tui.go', reason: 'owner-picked sandbox' },
+];
+/** Exact lines in otherwise guarded files; each is an owner rule pass-through or a reminder. */
+const AGENT_BLOCK_LINE_ALLOW: ReadonlyArray<{ path: string; line: RegExp; reason: string }> = [
   {
     path: 'apps/kira-space/internal/ade/tracker.go',
-    reason: 'passes the sandbox denies to the spec',
+    line: /DisallowedTools:\s*args\.DisallowedTools/,
+    reason: 'passes the owner-picked sandbox denies to the spec',
+  },
+  {
+    path: 'internal/harness/claude/headless.go',
+    line: /"--permission-prompts", "none"/,
+    reason: 'headless run asks nobody, refuses nothing',
+  },
+  {
+    path: 'internal/harness/claude/headless.go',
+    line: /"--tools", loginshell\.Quote\(strings\.Join\(s\.Tools,/,
+    reason: 'renders the spec tool list of an owner smart script',
+  },
+  {
+    path: 'internal/harness/claude/headless.go',
+    line: /words = append\(words, "--disallowedTools"\)/,
+    reason: 'flag renderer of spec field',
+  },
+  {
+    path: 'internal/harness/claude/interactive.go',
+    line: /word\("--disallowedTools"\)/,
+    reason: 'flag renderer of spec field',
+  },
+  {
+    path: 'internal/harness/claude/hooks/http.go',
+    line: /"decision": "block", "reason": text/,
+    reason: 'Stop hands the owner a reminder once',
+  },
+  {
+    path: 'internal/harness/opencode/interactive.go',
+    line: /translateRules\(s\.DisallowedTools, "deny"\)/,
+    reason: 'renderer of spec field',
+  },
+  {
+    path: 'internal/harness/opencode/port.go',
+    line: /translateRules\(\[\]string\{e\}, "deny"\)/,
+    reason: "owner's deny list on port",
+  },
+  {
+    path: 'internal/harness/opencode/settings.go',
+    line: /translateRules\(\[\]string\{e\}, "deny"\)/,
+    reason: "owner's settings.yaml deny",
+  },
+  {
+    path: 'internal/harness/opencode/tools.go',
+    line: /translateRules\(s\.DisallowedTools, "deny"\)/,
+    reason: 'renderer of spec field',
+  },
+  {
+    path: 'internal/harness/opencode/tools.go',
+    line: /(?:perm\["doom_loop"\] =|dirs :=|perm\[id\] =) &ruleSet\{entries: \[\]ruleEntry\{\{"\*", "deny"\}\}\}/,
+    reason: 'isolated smart-script permission doc: tool list narrowed by the script file',
+  },
+  {
+    path: 'internal/harness/opencode/tools.go',
+    line: /r\.entries = append\(\[\]ruleEntry\{\{"\*", "deny"\}\}, r\.entries\.\.\.\)/,
+    reason: 'isolated smart-script permission doc: allow list without star denies the rest',
   },
 ];
 const N25_PATH = /^(?:apps|internal)\/.+\.go$/;
 const N25_SKIP = /_test\.go$|(?:^|\/)tests\/|(?:^|\/)testdata\//;
-const N25_PATTERNS: readonly [RegExp, string][] = [
+const N25_PATTERNS: readonly [RegExp, string, RegExp?][] = [
   [/\bDisallowedTools\s*(?::|=(?!=))/, 'writes a disallowed-tools list'],
   [/\.Deny\s*=(?!=)|\bDeny:\s/, 'writes a deny list'],
   [
@@ -1507,18 +1563,27 @@ const N25_PATTERNS: readonly [RegExp, string][] = [
     /(?:[Dd]isallowed|[Dd]eny)\b.*"(?:(?:Bash|Edit|Write|NotebookEdit|WebFetch|WebSearch|Read)\(|mcp__[\w-]+")/,
     'deny tool rule literal',
   ],
+  [/"--(?:disallowed-tools|tools)"/, 'block flag or key'],
+  [
+    /\{[^{}]*,\s*"deny"\s*\}|\btranslateRules\(.*"deny"/,
+    'opencode deny rule',
+    /^internal\/harness\/opencode\//,
+  ],
 ];
 
 /** N25: Kira-originated blocks on agent tools. */
 export function agentBlockHits(path: string, source: string): Hit[] {
   if (!N25_PATH.test(path) || N25_SKIP.test(path)) return [];
   if (AGENT_BLOCK_ALLOW.some((a) => a.path === path)) return [];
+  const lineAllow = AGENT_BLOCK_LINE_ALLOW.filter((a) => a.path === path);
   const hits: Hit[] = [];
   stripGoComments(source)
     .split('\n')
     .forEach((line, i) => {
-      const found = N25_PATTERNS.find(([re]) => re.test(line));
-      if (!found) return;
+      const found = N25_PATTERNS.find(
+        ([re, , scope]) => re.test(line) && (!scope || scope.test(path)),
+      );
+      if (!found || lineAllow.some((a) => a.line.test(line))) return;
       hits.push({
         rule: 'N25',
         path: `${path}:${i + 1}`,

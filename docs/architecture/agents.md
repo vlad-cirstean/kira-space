@@ -228,7 +228,7 @@ passes (`ade.Tracker.Answer`); it refuses no tool.
 
 History: `Bash(git:*)` dropped in v0.3.31, re-added as `GitBookkeepingDenies` through `--disallowedTools` in v0.3.36,
 removed in v0.3.39. Guard N25 (`scripts/check-conventions.ts`) fails a deny-list write, block flag or refusing hook
-answer outside the owner-set paths it lists. An owner instruction that a path goes through a Kira tool is prompt text,
+answer (Claude flags `--disallowedTools`, `--disallowed-tools`, `--tools`; OpenCode `"deny"` rule entries) outside the owner-set files and exact lines it lists. An owner instruction that a path goes through a Kira tool is prompt text,
 never a deny.
 
 ## App prompts (P271)

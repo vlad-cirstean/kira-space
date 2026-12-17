@@ -644,6 +644,40 @@ describe('N25 Kira never blocks agent tools', () => {
     expect(agentBlockHits('scripts/x.go', 'spec.Deny = rules')).toEqual([]);
     expect(agentBlockHits('internal/harness/claude/settings.go', 'spec.Deny = rules')).toEqual([]);
   });
+  test('the alias flags and the OpenCode deny rules hit', () => {
+    const oc = 'internal/harness/opencode/x.go';
+    expect(
+      agentBlockHits(
+        p,
+        'words = append(words, "--disallowed-tools", x)\nwords = append(words, "--tools", y)',
+      ).length,
+    ).toBe(2);
+    const src = [
+      'perm["bash"] = &ruleSet{entries: []ruleEntry{{"*", "deny"}}}',
+      'rules, err := translateRules(list, "deny")',
+    ].join('\n');
+    expect(agentBlockHits(oc, src).map((h) => h.path)).toEqual([`${oc}:1`, `${oc}:2`]);
+    expect(agentBlockHits(p, 'for _, list := range []string{"allow", "deny"} {')).toEqual([]);
+  });
+  test('a guarded file passes only its listed lines', () => {
+    const http = 'internal/harness/claude/hooks/http.go';
+    const reminder = 'body = map[string]string{"decision": "block", "reason": text}';
+    expect(agentBlockHits(http, reminder)).toEqual([]);
+    expect(
+      agentBlockHits(http, `${reminder}\nout := map[string]any{"permissionDecision": "deny"}`).map(
+        (h) => h.path,
+      ),
+    ).toEqual([`${http}:2`]);
+    const tracker = 'apps/kira-space/internal/ade/tracker.go';
+    expect(agentBlockHits(tracker, 'DisallowedTools: args.DisallowedTools,')).toEqual([]);
+    expect(agentBlockHits(tracker, 'DisallowedTools: []string{"Bash(git push:*)"},')).toHaveLength(
+      1,
+    );
+    const oc = 'internal/harness/opencode/tools.go';
+    expect(
+      agentBlockHits(oc, 'perm["bash"] = &ruleSet{entries: []ruleEntry{{"*", "deny"}}}'),
+    ).toHaveLength(1);
+  });
   test('the failure names the rule and the owner-set sources', () => {
     const [hit] = agentBlockHits(p, 'x.Deny = d');
     expect(hit?.rule).toBe('N25');
