@@ -49,3 +49,10 @@ test('a live orchestrator shows nothing', async ({ page, server, app }) => {
   await expect(page.locator(start)).toHaveCount(0);
   await expect(page.locator(t('permission-hint'))).toHaveCount(0);
 });
+
+test('Start sits inside the task head', async ({ page, server, app }) => {
+  server.state.replies.board = board('off');
+  await app();
+  await openTaskByRoute(page, server.url, FIX);
+  await expect(page.locator(`${t('task-head')} ${start}`)).toBeVisible();
+});

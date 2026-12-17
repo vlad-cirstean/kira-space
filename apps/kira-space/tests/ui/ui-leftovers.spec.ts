@@ -33,7 +33,6 @@ import { openRedisBrowse, REDIS_DB0 } from './studio/support/redisFixture';
 import { expandRow, findRow, openBrowseLeaf } from './studio/support/tree';
 import {
   FIXED_NOW,
-  HEAD_AIM,
   openFilesWindow,
   openPlan,
   openTaskFile,
@@ -54,7 +53,7 @@ test('the notes toolbar toggles expose aria-pressed', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page
     .locator('[data-testid="ade-card"][data-task-id="T_notif"] [data-testid="ade-card-head"]')
-    .click({ position: HEAD_AIM });
+    .click();
   await page.locator(t('ade-panel-tab-activity')).click();
   await page.locator(t('ade-note-add')).click();
   await page.locator(`${t('ade-note-composer')} .ProseMirror`).click();
@@ -69,7 +68,7 @@ test('the review code event opens the review; a window keydown does not', async 
   const { window: page, control } = await openPlan(relaunch, [OPEN]);
   await page
     .locator('[data-testid="ade-card"][data-task-id="T_deps"] [data-testid="ade-card-head"]')
-    .click({ position: HEAD_AIM });
+    .click();
   await page.keyboard.press('Control+Shift+R');
   await page.keyboard.press('Meta+Shift+R');
   expect(calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(0);

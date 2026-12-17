@@ -7,14 +7,7 @@ import { PG_CONN } from './studio/support/copyScenarios';
 import { openExecPane, settingsWith } from './studio/support/execPane';
 import { openSettings } from './studio/support/settings';
 import { connectionRow } from './studio/support/tree';
-import {
-  adeFixture,
-  adeV2Control,
-  FIXED_NOW,
-  HEAD_AIM,
-  openAdeRepos,
-  openPlan,
-} from './support/adeV2';
+import { adeFixture, adeV2Control, FIXED_NOW, openAdeRepos, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent, waitForWailsListener } from './support/mockRuntime';
@@ -106,9 +99,7 @@ test('the ADE panel width comes back from the stored layout', async ({ relaunch 
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.layoutGetAll, response: layout },
   ]);
-  await page
-    .locator(`${t('ade-card')}[data-task-id="T_bill"] ${t('ade-card-head')}`)
-    .click({ position: HEAD_AIM });
+  await page.locator(`${t('ade-card')}[data-task-id="T_bill"] ${t('ade-card-head')}`).click();
   await expect(page.locator(t('ade-panel-resize-handle'))).toHaveAttribute('aria-valuenow', '520');
 });
 
@@ -150,9 +141,7 @@ test('the estimate unit is a secondary tabs control', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: board },
   ]);
-  await page
-    .locator(`${t('ade-card')}[data-task-id="T_notif"] ${t('ade-card-head')}`)
-    .click({ position: HEAD_AIM });
+  await page.locator(`${t('ade-card')}[data-task-id="T_notif"] ${t('ade-card-head')}`).click();
   await expect(
     page.locator(t('ade-panel')).locator('[data-slot="secondary-tabs"]', {
       has: page.locator(t('ade-estimate-unit-d')),

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, HEAD_AIM, openPlan, revealHead, revealRow } from './support/adeV2';
+import { adeBoard, openPlan, revealHead, revealRow } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -135,7 +135,7 @@ test('a review card opens from its menu and its row', async ({ relaunch }) => {
 test('Cmd/Ctrl+Shift+R reviews the focused or selected target', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [OPEN]);
   const head = page.locator(`${card('T_deps')} ${t('ade-card-head')}`);
-  await head.click({ position: HEAD_AIM });
+  await head.click();
   await pressReview(page);
   await expect.poll(() => calls(control)).toHaveLength(1);
   expect(calls(control)[0]?.args).toEqual({ branchId: 'b_deps' });
@@ -147,14 +147,14 @@ test('Cmd/Ctrl+Shift+R reviews the focused or selected target', async ({ relaunc
   expect(calls(control)[1]?.args).toEqual({ branchId: 'b_billdash' });
   await expect(page.locator(t('context-menu'))).toHaveCount(0);
 
-  await page.locator(`${card('T_bill')} ${t('ade-card-head')}`).click({ position: HEAD_AIM });
+  await page.locator(`${card('T_bill')} ${t('ade-card-head')}`).click();
   await pressReview(page);
   expect(await pickerIds(page)).toHaveLength(3);
 });
 
 test('the task panel header opens the review', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [OPEN]);
-  await page.locator(`${card('T_deps')} ${t('ade-card-head')}`).click({ position: HEAD_AIM });
+  await page.locator(`${card('T_deps')} ${t('ade-card-head')}`).click();
   await expect(page.locator(t('ade-panel-review')).locator('.codicon-git-compare')).toBeVisible();
   await page.locator(t('ade-panel-review')).click();
   await expect.poll(() => calls(control)).toHaveLength(1);
@@ -169,7 +169,7 @@ test('an open failure shows in the panel', async ({ relaunch }) => {
   await page.locator(`${card('T_deps')} ${t('ade-card-review')}`).click();
   await expect(page.locator(t('ade-panel-action-error'))).toContainText('no window');
 
-  await page.locator(`${card('T_auth')} ${t('ade-card-head')}`).click({ position: HEAD_AIM });
+  await page.locator(`${card('T_auth')} ${t('ade-card-head')}`).click();
   await revealRow(page, 'b_auth', 'panel', 'ade-branch-review');
   await page
     .locator(`${t('ade-task-branch')}[data-branch-id="b_auth"] ${t('ade-branch-review')}`)
@@ -189,7 +189,7 @@ test('the earlier entry points still open their branch', async ({ relaunch }) =>
   await expect.poll(() => calls(control)).toHaveLength(2);
   expect(calls(control)[1]?.args).toEqual({ branchId: 'b_deps' });
 
-  await page.locator(`${card('T_auth')} ${t('ade-card-head')}`).click({ position: HEAD_AIM });
+  await page.locator(`${card('T_auth')} ${t('ade-card-head')}`).click();
   await revealRow(page, 'b_auth', 'panel', 'ade-branch-review');
   await page
     .locator(`${t('ade-task-branch')}[data-branch-id="b_auth"] ${t('ade-branch-review')}`)

@@ -133,12 +133,12 @@ function back(): void {
                 }}</a
               >
             </span>
+            <PhoneOrchestratorStart :task="card" />
           </DetailHeader>
         </header>
 
         <AdeTaskSteps :task-id="taskId" class="px-3 py-2" />
         <PhoneTaskFacts :task="card" :parent="parent" />
-        <PhoneOrchestratorStart :task="card" />
         <PhoneTaskActions :task="card" />
 
         <template v-if="needs.length">

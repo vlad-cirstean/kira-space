@@ -4,9 +4,10 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Start on the task itself (panel header, card): the orchestrator starts with no branch or
-// worktree. Contract ade-start-task. Backend half: adeflow TestStartTaskNoBranch,
-// TestStartTaskRepoless, TestStartTaskWorktree, TestStartTaskTakeOver, TestHostStartTaskNoBranch.
+// Start on the task detail's action bar (beside Archive), never the card: the orchestrator
+// starts with no branch or worktree. Contract ade-start-task. Backend half: adeflow
+// TestStartTaskNoBranch, TestStartTaskRepoless, TestStartTaskWorktree, TestStartTaskTakeOver,
+// TestHostStartTaskNoBranch.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
@@ -60,17 +61,34 @@ function startedMocks() {
   ];
 }
 
-test('a fresh task shows Start on the header and the card, the Sessions plus stays off', async ({
+test('a fresh task shows Start in the panel action bar, not the card; the Sessions plus stays off', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: freshBoard() },
   ]);
-  await expect(page.locator(`${card('T_fresh')} ${start}`)).toBeEnabled();
+  await expect(page.locator(card('T_fresh'))).toBeVisible();
+  await expect(page.locator(`${card('T_fresh')} ${start}`)).toHaveCount(0);
   await page.locator(`${card('T_fresh')} ${t('ade-card-head')}`).click();
   await expect(page.locator(`${t('ade-panel')} ${start}`)).toBeEnabled();
   await page.locator(t('ade-panel-tab-sessions')).click();
   await expect(page.locator(`${t('ade-session-bar-row')} ${t('ade-task-launch')}`)).toBeDisabled();
+});
+
+test('Start sits before Archive, Files and the more menu in the action bar', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: freshBoard() },
+  ]);
+  await page.locator(`${card('T_fresh')} ${t('ade-card-head')}`).click();
+  const xs: number[] = [];
+  for (const sel of [start, t('ade-panel-archive'), t('ade-panel-files'), t('ade-panel-more')]) {
+    const box = await page.locator(`${t('ade-panel')} ${sel}`).boundingBox();
+    expect(box).not.toBeNull();
+    xs.push(box?.x ?? 0);
+  }
+  expect(xs).toEqual([...xs].sort((x, y) => x - y));
 });
 
 test('the header Start calls StartTask once and opens the agent in the Sessions tab', async ({
@@ -97,20 +115,7 @@ test('the header Start calls StartTask once and opens the agent in the Sessions 
   expect(calls(control, IPC.adeTaskStartAdHoc)).toHaveLength(0);
 });
 
-test('the card Start starts the same and does not open another task', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch, startedMocks());
-  await page.locator(`${card('T_fresh')} ${start}`).click();
-  await expect.poll(() => calls(control, IPC.adeTaskStartTask)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskStartTask)[0]?.args).toEqual({
-    taskId: 'T_fresh',
-    provider: '',
-  });
-  await expect.poll(() => calls(control, IPC.terminalOpen)).toHaveLength(1);
-  await expect(page.locator(`${t('repo-terminal-host')} textarea`)).toBeFocused();
-  await expect(page.locator(card('T_cart'))).not.toHaveAttribute('data-selected', 'true');
-});
-
-test('Start shows while the orchestrator is off, never for a running orchestrator or a review task', async ({
+test('Start shows in the panel while the orchestrator is off, never for a running orchestrator or a review task', async ({
   relaunch,
 }) => {
   for (const [state, shown] of [
@@ -121,8 +126,10 @@ test('Start shows while the orchestrator is off, never for a running orchestrato
     const { window: page } = await openPlan(relaunch, [
       { channel: IPC.adeTaskBoard, response: freshBoard(state) },
     ]);
-    await expect(page.locator(card('T_fresh'))).toBeVisible();
-    await expect(page.locator(`${card('T_fresh')} ${start}`)).toHaveCount(shown);
+    await page.locator(`${card('T_fresh')} ${t('ade-card-head')}`).click();
+    await expect(page.locator(t('ade-panel'))).toBeVisible();
+    await expect(page.locator(`${t('ade-panel')} ${start}`)).toHaveCount(shown);
+    await expect(page.locator(`${card('T_fresh')} ${start}`)).toHaveCount(0);
   }
   const withReview = adeBoard((b) => {
     (b.plan as { day: Record<string, string> }).day.R_sara = '2026-09-24';

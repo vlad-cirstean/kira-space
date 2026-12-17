@@ -6,14 +6,12 @@ import { t } from '@theme/i18n';
 import { useInlineEdit } from '@workbench/behaviour/inlineEdit';
 import HostBadge from '../../../hosts/HostBadge.vue';
 import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
-import AdeOrchestratorStart from '../AdeOrchestratorStart.vue';
 import AdeTaskStatus from '../AdeTaskStatus.vue';
 import AdeAutomationsBlock from '../automation/AdeAutomationsBlock.vue';
 import { taskPatch } from '../board/panelFacts';
 import type { CardModel } from '../plan/usePlanModel';
 import { useTaskMenu } from '../plan/useTaskMenu';
 import { useUpdateTask } from '../queries';
-import { useAgentStart } from '../sessions/useAgentStart';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import AdePanelForwardBar from './AdePanelForwardBar.vue';
 
@@ -22,7 +20,6 @@ const props = defineProps<{ card: CardModel }>();
 const failures = useAdeTaskFailuresStore();
 const update = useUpdateTask();
 const taskMenu = useTaskMenu(() => props.card);
-const agentStart = useAgentStart();
 
 const titleEdit = useInlineEdit({
   source: () => props.card.task.title,
@@ -41,7 +38,6 @@ const titleEdit = useInlineEdit({
     <template #leading>
       <AdeTaskStatus :status="card.status" :waits="card.waits" :parked="card.parked" />
       <AdeOrchestratorBadge v-if="card.orchestrator" />
-      <AdeOrchestratorStart :task="card.task" @start="agentStart.startTask(card.task.id)" />
       <HostBadge :host-id="card.task.hostId" />
     </template>
     <template #control>

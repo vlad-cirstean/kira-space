@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
 import { expect, test } from './fixtures';
-import { HEAD_AIM, openPlan, SCRIPTS, SMART } from './support/adeV2';
+import { openPlan, SCRIPTS, SMART } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -223,7 +223,7 @@ test('the task panel lists the task automations and stops a running one', async 
       { channel: IPC.scriptRunsStop },
     ),
   );
-  await page.locator(`${card('T_alerts')} ${t('ade-card-head')}`).click({ position: HEAD_AIM });
+  await page.locator(`${card('T_alerts')} ${t('ade-card-head')}`).click();
   const block = page.locator(t('ade-automations'));
   await expect(block.locator(t('ade-automation-row'))).toHaveCount(2);
   await expect(block.locator(`${t('ade-automation-row')}[data-state="running"]`)).toContainText(

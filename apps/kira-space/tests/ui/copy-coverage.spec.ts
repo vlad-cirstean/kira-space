@@ -40,14 +40,7 @@ import {
 import { APP_PATH, COMPOSITE_PK_PATH } from './studio/support/postgresFixture';
 import { openSettings } from './studio/support/settings';
 import { expandRow, findRow, openBrowseLeaf, openRowMenu } from './studio/support/tree';
-import {
-  adeFixture,
-  adeV2Control,
-  bandOf,
-  HEAD_AIM,
-  openAdeRepos,
-  openPlan,
-} from './support/adeV2';
+import { adeFixture, adeV2Control, bandOf, openAdeRepos, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -115,7 +108,7 @@ test('task panel, every tab', async ({ relaunch }) => {
   const allow = fixtureData();
   await page
     .locator('[data-testid="ade-card"][data-task-id="T_bill"] [data-testid="ade-card-head"]')
-    .click({ position: HEAD_AIM });
+    .click();
   const panel = page.locator(t('ade-panel'));
   await expect(panel).toBeVisible();
   for (const tab of ['main', 'activity', 'sessions']) {

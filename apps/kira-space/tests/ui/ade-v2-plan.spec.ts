@@ -9,7 +9,6 @@ import {
   bandOf,
   bandOfTask,
   FIXED_NOW,
-  HEAD_AIM,
   openPlan,
   openPlanWithTuiActivity,
 } from './support/adeV2';
@@ -517,9 +516,7 @@ test('the task open in the panel is marked on its card, spans and branch rows', 
     });
   const unselected = await frame(card(page, 'T_push'));
 
-  await card(page, 'T_search')
-    .locator('[data-testid="ade-card-head"]')
-    .click({ position: HEAD_AIM });
+  await card(page, 'T_search').locator('[data-testid="ade-card-head"]').click();
   await expect(card(page, 'T_search')).toHaveAttribute('aria-current', 'true');
   await expect(marked).toHaveCount(1);
   const searchFrame = await frame(card(page, 'T_search'));
@@ -528,7 +525,7 @@ test('the task open in the panel is marked on its card, spans and branch rows', 
   expect(searchFrame.outline).toBe('none');
   expect(searchFrame.color).toBe(fgColor);
 
-  await card(page, 'T_push').locator('[data-testid="ade-card-head"]').click({ position: HEAD_AIM });
+  await card(page, 'T_push').locator('[data-testid="ade-card-head"]').click();
   await expect(card(page, 'T_push')).toHaveAttribute('aria-current', 'true');
   const searchAfter = await frame(card(page, 'T_search'));
   expect(searchAfter.outline).toBe('none');
@@ -607,7 +604,7 @@ test('pressing a card shows no ring, border or outline; keyboard focus still rin
     task.locator('[data-testid="ade-card-title"]'),
     task.locator('[data-testid="ade-branch-row"]').first(),
   ];
-  await head.click({ position: HEAD_AIM });
+  await head.click();
   const before = await cardFrame();
   for (const target of targets) {
     await target.hover();

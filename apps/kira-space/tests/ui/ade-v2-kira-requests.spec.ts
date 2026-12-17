@@ -56,7 +56,7 @@ test('contract: a request waits for an orchestrator that is off', async ({ relau
   await expect(chip).toHaveAttribute('data-kind', 'request queued');
   await expect(chip).toHaveAttribute('data-tone', 'warn');
   await expect(chip).toHaveText('Request queued');
-  await expect(cardOf(page).locator(t('ade-orchestrator-start'))).toBeVisible();
+  await expect(cardOf(page).locator(t('ade-orchestrator-start'))).toHaveCount(0);
   await openTask(page, TASK);
   const head = page.locator(`${t('ade-panel')} ${t('ade-task-status')}`).first();
   await expect(head).toHaveAttribute('data-kind', 'request queued');
@@ -81,7 +81,8 @@ test('contract: a given-up orchestrator shows one review requested chip and Star
   const chip = cardOf(page).locator(t('ade-task-status'));
   await expect(chip).toHaveCount(1);
   await expect(chip).toHaveAttribute('data-kind', 'review requested');
-  await expect(cardOf(page).locator(t('ade-orchestrator-start'))).toBeVisible();
+  await openTask(page, TASK);
+  await expect(page.locator(`${t('ade-panel')} ${t('ade-orchestrator-start')}`)).toBeVisible();
 });
 
 test('contract: a request is a message to the orchestrator, queued until it takes it', async ({

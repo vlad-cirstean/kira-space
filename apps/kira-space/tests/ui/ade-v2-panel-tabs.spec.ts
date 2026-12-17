@@ -1,6 +1,6 @@
 import { ACTIVITY, ACTIVITY_LABEL, MAIN } from '../support/taskLayout';
 import { expect, test } from './fixtures';
-import { HEAD_AIM, openPlan, openTask } from './support/adeV2';
+import { openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -14,23 +14,23 @@ const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id
 
 test('each task reopens on the tab it was left on', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch);
-  await page.locator(head('T_bill')).click({ position: HEAD_AIM });
+  await page.locator(head('T_bill')).click();
   await page.locator(t('ade-panel-tab-sessions')).click();
   await page.locator(t('ade-session-tab-b1c2')).click();
   await expect(page.locator(t('ade-session-tab-b1c2'))).toHaveAttribute('data-selected', 'true');
   const boards = calls(control, IPC.adeTaskBoard).length;
   const sessions = calls(control, IPC.adeTaskSessions).length;
 
-  await page.locator(head('T_notif')).click({ position: HEAD_AIM });
+  await page.locator(head('T_notif')).click();
   await expect(page.locator(t('ade-main-tab'))).toBeVisible();
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
 
-  await page.locator(head('T_bill')).click({ position: HEAD_AIM });
+  await page.locator(head('T_bill')).click();
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
   await expect(page.locator(t('ade-session-tab-b1c2'))).toHaveAttribute('data-selected', 'true');
 
-  await page.locator(head('T_notif')).click({ position: HEAD_AIM });
+  await page.locator(head('T_notif')).click();
   await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
 
   expect(calls(control, IPC.adeTaskBoard)).toHaveLength(boards);
@@ -79,7 +79,7 @@ test('each branch reopens on the tab it was left on', async ({ relaunch }) => {
 test('tab counts show in a grey circle badge', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   const badge = (id: string) => page.locator(`${t(id)} [data-slot="badge"][data-variant="count"]`);
-  await page.locator(head('T_bill')).click({ position: HEAD_AIM });
+  await page.locator(head('T_bill')).click();
   const sessions = badge('ade-panel-tab-sessions');
   await expect(sessions).toHaveText('4');
   const box = await sessions.boundingBox();

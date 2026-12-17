@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeFixture, HEAD_AIM, openPlan } from './support/adeV2';
+import { adeFixture, openPlan } from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
@@ -15,7 +15,7 @@ interface BoardFx {
 async function openTask(page: Page, id: string): Promise<void> {
   await page
     .locator(`[data-testid="ade-card"][data-task-id="${id}"] [data-testid="ade-card-head"]`)
-    .click({ position: HEAD_AIM });
+    .click();
   await expect(page.locator(t('ade-panel'))).toBeVisible();
 }
 
