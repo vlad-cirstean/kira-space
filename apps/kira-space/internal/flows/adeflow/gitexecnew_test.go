@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
 // A lease push always asks, and git's own lease check still refuses a remote commit the agent
@@ -123,24 +122,4 @@ func TestExecGitCloneSiteNeedsClone(t *testing.T) {
 		t.Fatal("fetch ran in the repo above the clones folder")
 	}
 	f.mustGit(t, "git -C "+dest+" fetch")
-}
-
-// Space agents get Bash for local git and none of the bookkeeping or network verbs; Docker host
-// tasks keep plain git.
-func TestAgentGitDenies(t *testing.T) {
-	denies := harness.GitBookkeepingDenies()
-	for _, want := range []string{"Bash(git worktree add:*)", "Bash(git switch:*)", "Bash(git branch -m:*)", "Bash(git push:*)", "Bash(git fetch:*)", "Bash(git clone:*)"} {
-		found := false
-		for _, d := range denies {
-			found = found || d == want
-		}
-		if !found {
-			t.Fatalf("denies %v lack %q", denies, want)
-		}
-	}
-	for _, d := range denies {
-		if strings.Contains(d, "git rebase") || strings.Contains(d, "git commit") || strings.Contains(d, "git add") {
-			t.Fatalf("deny %q blocks local git the agent runs in Bash", d)
-		}
-	}
 }

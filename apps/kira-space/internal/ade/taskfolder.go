@@ -8,11 +8,10 @@ import (
 	"strings"
 
 	"github.com/kirathecat/kira-studio/internal/fileservice"
-	"github.com/kirathecat/kira-studio/internal/harness"
 )
 
-// Grants an agent its task's file folder: --add-dir, a sandbox write allow, and deny rules on
-// Kira-owned files; nothing else under the tasks root.
+// Grants an agent its task's file folder: --add-dir and a sandbox write allow; nothing else under
+// the tasks root. Kira adds no deny rule.
 
 // kiraOwnedFiles are the task folder files only Kira writes; submit undoes edits to them.
 var kiraOwnedFiles = []string{"README.md", "task.yaml", "state.yaml"}
@@ -69,69 +68,13 @@ func taskFolderDenyFiles(dir string) []string {
 	return out
 }
 
-// taskFolderDenies back the sandbox on a host without Seatbelt; Claude's absolute-path form is
-// "//<abs>"; Submit restores what a rule misses.
-func taskFolderDenies(dirs ...string) []string {
-	out := make([]string, 0, 2*len(kiraOwnedFiles)*len(dirs))
-	for _, dir := range dirs {
-		for _, f := range taskFolderDenyFiles(dir) {
-			out = append(out, "Edit(/"+filepath.ToSlash(f)+")", "Write(/"+filepath.ToSlash(f)+")")
-		}
-	}
-	return out
-}
-
-// taskFolderAllows let a headless run write its draft and files with no prompt; Kira-owned denies
-// win.
+// taskFolderAllows let a run write its draft and files with no prompt.
 func taskFolderAllows(dir string) []string {
 	g := "/" + filepath.ToSlash(dir) + "/**"
 	return []string{"Edit(" + g + ")", "Write(" + g + ")"}
 }
 
-func (b *TaskBoard) withTaskFolder(spec harness.HeadlessSpec, taskID string) (harness.HeadlessSpec, error) {
-	note, err := b.hostOpsNote(taskID)
-	if err != nil {
-		return spec, err
-	}
-	if note != "" {
-		spec.Prompt = strings.TrimRight(spec.Prompt, "\n") + "\n\n" + note
-	}
-	denies, err := b.bashGitDenies(taskID)
-	if err != nil {
-		return spec, err
-	}
-	spec.DisallowedTools = appendMissing(slices.Clone(spec.DisallowedTools), denies...)
-	dir, err := b.filesDir(taskID)
-	if err != nil || dir == "" {
-		return spec, err
-	}
-	if err := b.makeHandovers(taskID, dir); err != nil {
-		return spec, err
-	}
-	b.writeStateNow(taskID)
-	children := b.childFolders(taskID)
-	spec.AddDirs = appendMissing(slices.Clone(spec.AddDirs), append([]string{dir}, children...)...)
-	spec.AllowedTools = appendMissing(slices.Clone(spec.AllowedTools), taskFolderAllows(dir)...)
-	spec.DisallowedTools = appendMissing(slices.Clone(spec.DisallowedTools), taskFolderDenies(append([]string{dir}, children...)...)...)
-	return spec, nil
-}
-
-// bashGitDenies are the Bash git rules of a local Space task; a Docker host task keeps plain Bash
-// git, its credentials never reach the host.
-func (b *TaskBoard) bashGitDenies(taskID string) ([]string, error) {
-	host, err := b.hostOfTask(taskID)
-	if err != nil || host != "" {
-		return nil, err
-	}
-	return harness.GitBookkeepingDenies(), nil
-}
-
 func (b *TaskBoard) withTaskFolderArgs(pa *PrepareArgs, taskID string) error {
-	denies, err := b.bashGitDenies(taskID)
-	if err != nil {
-		return err
-	}
-	pa.DisallowedTools = appendMissing(slices.Clone(pa.DisallowedTools), denies...)
 	if pa.Resume == "" && pa.Resumes == "" && pa.Message != "" {
 		note, err := b.hostOpsNote(taskID)
 		if err != nil {
@@ -151,7 +94,6 @@ func (b *TaskBoard) withTaskFolderArgs(pa *PrepareArgs, taskID string) error {
 	b.writeStateNow(taskID)
 	children := b.childFolders(taskID)
 	pa.AddDirs = appendMissing(slices.Clone(pa.AddDirs), append([]string{dir}, children...)...)
-	pa.DisallowedTools = appendMissing(slices.Clone(pa.DisallowedTools), taskFolderDenies(append([]string{dir}, children...)...)...)
 	return nil
 }
 

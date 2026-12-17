@@ -191,8 +191,8 @@ easier, or its error clearer.
   with when to call it. `worktree.remove` shows one form, `{worktree}`; `{repo, branch}` stays accepted, undocumented.
 - Git: Bash, exec, state. Prompts tell agents to run local git in Bash, network git through exec and
   worktrees and branches through `state` (`worktree.add`, `branch.switch`, `branch.rename`, `branch.base`).
-  Space agents carry Bash denies for the bookkeeping and network verbs (`harness.GitBookkeepingDenies`). A folder that
-  moved under a row shows as a drift flag; only state calls rewrite rows.
+  Bash git is not denied; Kira follows HEAD moves (drift flags). A folder that moved under a row shows as a drift
+  flag; only state calls rewrite rows.
   exec's grammar is `fetch`, `pull --ff-only`, `push`, lease push, `push --delete`, `clone`, `ls-remote`, `remote`.
   `gitGate` (undeclared repo) names the exact `repo.declare` call (`agentmcp.DeclareCall`); `gitSite` names
   `repos[].path` and `repos[].worktree`. See `ade.md` "Git: Bash, exec, state".
@@ -206,6 +206,30 @@ easier, or its error clearer.
   `additionalContext` of the `SessionStart` hook, lands at the tail of the compacted context; OpenCode: the plugin
   posts `session.compacting` and pushes the text into `output.context`). Any session of a task with a folder
   gets it; headless runs have no listener and get none. An orchestrator session also gets the playbooks folder and an `agent.spawn` line (vars `Orchestrator`, `Playbooks`); the same folder rides the task-files line at its start. Real test `TestCompactReminder`.
+
+## Kira never blocks agent tools (P901)
+
+Owner 2026-12-17: Kira only tracks what happens. An agent may use any tool or command the owner has not denied.
+Kira adds no deny, disallow, permission mode or refusing hook answer to an agent's own tools (Bash, Edit, Write,
+WebFetch, MCP servers, any built-in) on any launch.
+
+Owner-set rules pass through unchanged. Owner-set means one of:
+
+- the owner's own agent config files (`~/.claude/settings*.json`, project `.claude/settings*.json`, OpenCode config):
+  Kira reads them, never writes them;
+- Kira's agent settings file `settings.yaml` (`internal/agentcfg`): `permissions.deny`, `permission_mode` and tool
+  lists render verbatim;
+- a confinement the owner picked: a step's `sandbox` block (default `off`), a smart script's ticked tool list;
+- approval policy on Kira's own tools (connection MCP modes, `dbMcp.execRules`, approval cards): the owner decides.
+
+A literal rule built in Kira code is Kira-originated and forbidden. Refusals of a request to Kira's own MCP tools
+(exec grammar, `state` checks) stay; they name the fix. The `Stop` hook `block` hands a reminder once and the next stop
+passes (`ade.Tracker.Answer`); it refuses no tool.
+
+History: `Bash(git:*)` dropped in v0.3.31, re-added as `GitBookkeepingDenies` through `--disallowedTools` in v0.3.36,
+removed in v0.3.39. Guard N25 (`scripts/check-conventions.ts`) fails a deny-list write, block flag or refusing hook
+answer outside the owner-set paths it lists. An owner instruction that a path goes through a Kira tool is prompt text,
+never a deny.
 
 ## App prompts (P271)
 
