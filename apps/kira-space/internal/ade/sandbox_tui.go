@@ -70,7 +70,7 @@ func (b *TaskBoard) taskSandbox(tc *taskCtx, cwd string) (*tuiSandboxPlan, error
 	if tc.task.HostID != "" {
 		return nil, notOnHost("The agent sandbox")
 	}
-	pl := agentsandbox.Places{Worktrees: []string{cwd}, TaskWorktrees: taskWorktreeRoot(b.deps.HomeDir, tc.task.ID)}
+	pl := agentsandbox.Places{Worktrees: []string{cwd}, TaskWorktrees: TaskWorktreeRoot(b.deps.HomeDir, tc.task.ID)}
 	if err := fileservice.HostPrivate().MkdirAll(pl.TaskWorktrees); err != nil {
 		return nil, fmt.Errorf("create task worktree folder: %w", err)
 	}

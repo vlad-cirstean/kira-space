@@ -254,10 +254,10 @@
       "request": null,
       "reviewOffered": false,
       "reviewResult": false,
-      "server": "<home>/kira-space-wts/api/<wt>",
+      "server": "<home>/kira-space-wts/<id:1>/api/<wt>",
       "stage": {
         "binary": "git",
-        "raw": "git -C <home>/kira-space-wts/api/<wt> push --force-with-lease origin feat/lease",
+        "raw": "git -C <home>/kira-space-wts/<id:1>/api/<wt> push --force-with-lease origin feat/lease",
         "view": {
           "fields": [
             {
@@ -318,7 +318,7 @@
               ]
             }
           ],
-          "raw": "git -C <home>/kira-space-wts/api/<wt> push --force-with-lease origin feat/lease",
+          "raw": "git -C <home>/kira-space-wts/<id:1>/api/<wt> push --force-with-lease origin feat/lease",
           "tokens": [
             {
               "kind": "bin",
@@ -330,7 +330,7 @@
             },
             {
               "kind": "path",
-              "text": "<home>/kira-space-wts/api/<wt>"
+              "text": "<home>/kira-space-wts/<id:1>/api/<wt>"
             },
             {
               "kind": "verb",
@@ -359,7 +359,7 @@
     "target": {
       "color": "",
       "kind": "git",
-      "location": "<home>/kira-space-wts/api/<wt>",
+      "location": "<home>/kira-space-wts/<id:1>/api/<wt>",
       "name": "api",
       "readOnly": false
     }

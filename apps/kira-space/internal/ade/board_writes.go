@@ -205,6 +205,7 @@ func (b *TaskBoard) CreateTask(ctx context.Context, args adewire.CreateTaskArgs)
 		return adewire.Task{}, err
 	}
 	b.mirrorTask(stored.ID, userMirror)
+	b.ensureTaskWorktreeRootLogged(stored.ID)
 	b.notifyBoard()
 	return b.wireTask(stored)
 }
@@ -555,6 +556,7 @@ func (b *TaskBoard) attachExistingBranch(ctx context.Context, args adewire.AddEx
 			return adewire.AddExistingBranchResult{}, err
 		}
 		b.mirrorTask(task.ID, userMirror)
+		b.ensureTaskWorktreeRootLogged(task.ID)
 	} else {
 		sb = model.AdeTaskBranch{ID: ids.NewID(), TaskID: task.ID, CodeRepoID: args.CodeRepoID, Name: args.Name, Kind: target.kind, AddedAt: now}
 		draft, err := b.draftOf(task.ID, args.CodeRepoID)

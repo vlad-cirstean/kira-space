@@ -160,11 +160,13 @@ type SetBaseArgs struct {
 	Base   string `json:"base"`
 }
 
-// AddWorktreeArgs: Base creates Branch from it; without Base Branch must exist.
+// AddWorktreeArgs: Base creates Branch from it; without Base Branch must exist. Path is the
+// worktree folder, default a fresh one in the task's worktree folder.
 type AddWorktreeArgs struct {
 	Repo   string `json:"repo,omitempty"`
 	Branch string `json:"branch"`
 	Base   string `json:"base,omitempty"`
+	Path   string `json:"path,omitempty"`
 }
 
 // SwitchBranchArgs: Worktree defaults to the caller's own; Base creates Branch from it.

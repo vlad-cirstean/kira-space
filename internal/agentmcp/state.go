@@ -54,7 +54,7 @@ func agentsSpawn(ts toolSet) bool { return ts.agents }
 
 var stateActions = []stateAction{
 	{"repo.declare", []stateField{{"repos", true, kindList}}, `"repos": ["api", "app"]`, llmprompts.HeadlessStateRepoDeclare, spaceOnly},
-	{"worktree.add", []stateField{{"repo", false, kindString}, {"branch", true, kindString}, {"base", false, kindString}},
+	{"worktree.add", []stateField{{"repo", false, kindString}, {"branch", true, kindString}, {"base", false, kindString}, {"path", false, kindString}},
 		`"repo": "api", "branch": "feat/x", "base": "main"`, llmprompts.HeadlessStateWorktreeAdd, orchestratorOnly},
 	{"branch.switch", []stateField{{"worktree", false, kindString}, {"branch", true, kindString}, {"base", false, kindString}},
 		`"branch": "feat/y", "base": "main"`, llmprompts.HeadlessStateBranchSwitch, orchestratorOnly},
@@ -383,7 +383,7 @@ func (s *Server) stateGitBookkeeping(ctx context.Context, call SpaceCall, d stat
 	var err error
 	switch d.action {
 	case "worktree.add":
-		res, err = s.space.AddWorktree(ctx, call, AddWorktreeArgs{Repo: d.str("repo"), Branch: d.str("branch"), Base: d.str("base")})
+		res, err = s.space.AddWorktree(ctx, call, AddWorktreeArgs{Repo: d.str("repo"), Branch: d.str("branch"), Base: d.str("base"), Path: d.str("path")})
 	case "branch.switch":
 		res, err = s.space.SwitchBranch(ctx, call, SwitchBranchArgs{Worktree: d.str("worktree"), Branch: d.str("branch"), Base: d.str("base")})
 	default:

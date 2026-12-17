@@ -4,7 +4,7 @@
       "background": false,
       "cancellable": false,
       "category": "exec",
-      "command": "git -C <home>/kira-space-wts/api/<wt> push origin feat/hook",
+      "command": "git -C <home>/kira-space-wts/<id:1>/api/<wt> push origin feat/hook",
       "commandTruncated": false,
       "connectionId": null,
       "durationMs": 0,

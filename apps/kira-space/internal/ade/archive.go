@@ -219,6 +219,7 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 		slog.Warn("ade: archive: clear unseen", "scope", "ade", "task", taskID, "err", err)
 	}
 	b.removeTaskDir(taskID)
+	b.removeTaskWorktreeRoot(taskID)
 	if b.files != nil {
 		b.files.forgetTask(taskID)
 	}

@@ -3,6 +3,7 @@ package ade
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
@@ -16,7 +17,7 @@ import (
 // directly.
 
 // AddWorktree implements agentmcp.SpaceTools: a worktree on a new branch (base given) or an
-// existing one, at a fresh path Kira picks.
+// existing one, at the path given, else a fresh folder in the task's worktree folder.
 func (b *TaskBoard) AddWorktree(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.AddWorktreeArgs) (agentmcp.GitStateResult, error) {
 	tc, err := b.stateGitTask(ctx, call)
 	if err != nil {
@@ -27,7 +28,10 @@ func (b *TaskBoard) AddWorktree(ctx context.Context, call agentmcp.SpaceCall, ar
 		return agentmcp.GitStateResult{}, err
 	}
 	branch, base := strings.TrimSpace(args.Branch), strings.TrimSpace(args.Base)
-	path := b.newWorktreePath(rec.Name)
+	path, err := b.stateWorktreePath(ctx, call, tc, rec, args.Path)
+	if err != nil {
+		return agentmcp.GitStateResult{}, err
+	}
 	cmd := execcmd.GitCmd{Verb: "worktree", Sub: "add", Op: execcmd.GitWorktreeAdd, Branch: branch, From: base, Path: path, New: base != ""}
 	cmd.Argv = []string{"worktree", "add", path, branch}
 	if base != "" {
@@ -41,6 +45,22 @@ func (b *TaskBoard) AddWorktree(ctx context.Context, call agentmcp.SpaceCall, ar
 		return agentmcp.GitStateResult{}, err
 	}
 	return agentmcp.GitStateResult{Repo: p.nick, Branch: branch, Worktree: path, Notes: append(declared, out.Notes...)}, nil
+}
+
+// stateWorktreePath is where worktree.add puts the worktree: the folder the agent named, else a
+// fresh folder in the task's worktree folder.
+func (b *TaskBoard) stateWorktreePath(_ context.Context, call agentmcp.SpaceCall, tc *taskCtx, rec model.CodeRepo, given string) (string, error) {
+	if given = strings.TrimSpace(given); given != "" {
+		if !filepath.IsAbs(given) {
+			given = filepath.Join(b.callerCwd(call), given)
+		}
+		return filepath.Clean(given), nil
+	}
+	root, err := b.ensureTaskWorktreeRoot(tc.task.ID)
+	if err != nil {
+		return "", agentmcp.ToolError("Cannot create the task's worktree folder: " + err.Error())
+	}
+	return b.freshWorktreePath(filepath.Join(root, pathSegment(rec.Name))), nil
 }
 
 // SwitchBranch implements agentmcp.SpaceTools: a worktree of the task moves to another branch.

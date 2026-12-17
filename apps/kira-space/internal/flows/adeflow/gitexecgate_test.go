@@ -8,6 +8,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
@@ -67,7 +68,14 @@ func TestGitExecGate(t *testing.T) {
 
 	var wt1 string
 	t.Run("worktree.add runs unasked and adds no approval item", func(t *testing.T) {
+		root := ade.TaskWorktreeRoot(f.app.Home, f.task.ID)
+		if _, err := os.Stat(root); err != nil {
+			t.Fatalf("task worktree folder after CreateTask: %v", err)
+		}
 		wt1 = f.addWorktree(t, "feat/one", "main")
+		if got := filepath.Dir(filepath.Dir(wt1)); got != root {
+			t.Fatalf("worktree %s is not under the task folder %s", wt1, root)
+		}
 		f.noApprovalItems(t)
 	})
 
@@ -86,6 +94,24 @@ func TestGitExecGate(t *testing.T) {
 		path := f.addWorktree(t, "feat/existing", "")
 		if row := f.rows(t)["feat/existing"]; row.Worktree != path || row.Origin != "agent" {
 			t.Fatalf("row = %+v, want agent row at %s", row, path)
+		}
+	})
+
+	t.Run("worktree.add at a custom path is adopted", func(t *testing.T) {
+		custom := filepath.Join(f.app.Work, "custom-wt")
+		res, err := f.app.W.AdeBoard.AddWorktree(ctx, f.call(), agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/custom", Base: "main", Path: custom})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if row := f.rows(t)["feat/custom"]; res.Worktree != custom || row.Worktree != custom || row.Origin != "agent" {
+			t.Fatalf("row = %+v (worktree %s), want an agent row at %s", row, res.Worktree, custom)
+		}
+		sw, err := f.app.W.AdeBoard.SwitchBranch(ctx, f.call(), agentmcp.SwitchBranchArgs{Worktree: custom, Branch: "feat/custom-2", Base: "main"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if row := f.rows(t)["feat/custom-2"]; row.Worktree != custom {
+			t.Fatalf("rows = %v, notes %v, want the row re-pointed to feat/custom-2 at %s", f.rows(t), sw.Notes, custom)
 		}
 	})
 
@@ -256,8 +282,11 @@ func TestGitExecGate(t *testing.T) {
 
 func TestStateWorktreeTwenty(t *testing.T) {
 	f := newGateFixture(t)
+	root := ade.TaskWorktreeRoot(f.app.Home, f.task.ID)
 	for i := range 20 {
-		f.addWorktree(t, fmt.Sprintf("feat/n-%d", i), "main")
+		if wt := f.addWorktree(t, fmt.Sprintf("feat/n-%d", i), "main"); filepath.Dir(filepath.Dir(wt)) != root {
+			t.Fatalf("worktree %s is not under the task folder %s", wt, root)
+		}
 	}
 	if n := len(f.rows(t)); n != 20 {
 		t.Fatalf("rows = %d, want 20", n)

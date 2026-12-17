@@ -3,6 +3,7 @@ package ade
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -20,14 +21,61 @@ const WorktreesDir = "kira-space-wts"
 
 func WorktreesBase(home string) string { return filepath.Join(home, WorktreesDir) }
 
-// taskWorktreeRoot is where a sandboxed agent of the task may create its own worktrees.
-func taskWorktreeRoot(home, taskID string) string {
+// TaskWorktreeRoot is the folder Kira offers for the worktrees of one task: <wt root>/<task id>.
+func TaskWorktreeRoot(home, taskID string) string {
 	return filepath.Join(WorktreesBase(home), pathSegment(taskID))
+}
+
+// ensureTaskWorktreeRoot creates the task's worktree folder.
+func (b *TaskBoard) ensureTaskWorktreeRoot(taskID string) (string, error) {
+	root := TaskWorktreeRoot(b.deps.HomeDir, taskID)
+	return root, fileservice.HostPrivate().MkdirAll(root)
+}
+
+// ensureTaskWorktreeRootLogged is the create-time form: a missing folder is made again on the first
+// worktree, so a failure only logs.
+func (b *TaskBoard) ensureTaskWorktreeRootLogged(taskID string) {
+	if _, err := b.ensureTaskWorktreeRoot(taskID); err != nil {
+		slog.Warn("ade: create task worktree folder", "scope", "ade", "task", taskID, "err", err)
+	}
+}
+
+// removeTaskWorktreeRoot drops the task's worktree folder and its repo folders while empty;
+// worktrees left in it are the user's.
+func (b *TaskBoard) removeTaskWorktreeRoot(taskID string) {
+	root := TaskWorktreeRoot(b.deps.HomeDir, taskID)
+	ents, err := fileservice.Host().ReadDir(root)
+	if err != nil {
+		return
+	}
+	for _, e := range ents {
+		_ = fileservice.Host().Remove(filepath.Join(root, e.Name))
+	}
+	_ = fileservice.Host().Remove(root)
+}
+
+// ownsFolder reports a row whose WorktreeDir names the folder Kira tracks: a wt_ id under the
+// legacy layout, or an absolute path anywhere.
+func ownsFolder(sb model.AdeTaskBranch) bool {
+	return filepath.IsAbs(sb.WorktreeDir) || ids.Is(ids.Worktree, sb.WorktreeDir)
+}
+
+// worktreeDirOf is what a row stores for a worktree at path: the wt_ id under the legacy layout,
+// else the absolute path.
+func (b *TaskBoard) worktreeDirOf(repoName, path string) string {
+	path = filepath.Clean(path)
+	if filepath.Dir(path) == filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(repoName)) && ids.Is(ids.Worktree, filepath.Base(path)) {
+		return filepath.Base(path)
+	}
+	return path
 }
 
 // worktreeDirFor returns <home>/kira-space-wts/<repo>/<wt_id>, reserving the name on first use; a
 // path owned elsewhere is taken.
 func (b *TaskBoard) worktreeDirFor(sb model.AdeTaskBranch, repoName, owned string) (string, error) {
+	if filepath.IsAbs(sb.WorktreeDir) {
+		return sb.WorktreeDir, nil
+	}
 	parent := filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(repoName))
 	dir := sb.WorktreeDir
 	for range maxWorktreeDirTry {
@@ -92,6 +140,9 @@ func (b *TaskBoard) fixPredicted(message string, branches []model.AdeTaskBranch,
 }
 
 func (b *TaskBoard) ownWorktreePath(repoName string, sb model.AdeTaskBranch) string {
+	if filepath.IsAbs(sb.WorktreeDir) {
+		return filepath.Clean(sb.WorktreeDir)
+	}
 	if !ids.Is(ids.Worktree, sb.WorktreeDir) {
 		return ""
 	}

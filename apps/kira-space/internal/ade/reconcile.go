@@ -55,7 +55,7 @@ func (b *TaskBoard) afterGit(ctx context.Context, p *gitPlanned, stopped bool) (
 		}
 		snap := &reconSnap{b: b, entry: entry, repoID: p.rec.ID, live: live}
 		for _, row := range live {
-			if row.CodeRepoID != p.rec.ID || row.TaskID != h.taskID || row.Name == "" || row.Kind != model.AdeBranchKindMine || !ids.Is(ids.Worktree, row.WorktreeDir) {
+			if row.CodeRepoID != p.rec.ID || row.TaskID != h.taskID || row.Name == "" || row.Kind != model.AdeBranchKindMine || !ownsFolder(row) {
 				continue
 			}
 			if note := b.followRow(ctx, p.rec, row, snap); note != "" {
@@ -200,7 +200,7 @@ func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gi
 		path = filepath.Join(h.dir, path)
 	}
 	path = filepath.Clean(path)
-	seg, name := filepath.Base(path), h.cmd.Branch
+	seg, name := b.worktreeDirOf(rec.Name, path), h.cmd.Branch
 	// A stopped git may be killed before it registers the worktree: adopt only what git holds.
 	if headIn(inv, path) != name && headIn(inv, evalDir(path)) != name {
 		return nil
@@ -286,8 +286,15 @@ func (b *TaskBoard) adoptRow(rec model.CodeRepo, h *gitHint, seg, name, base str
 		AddedAt: b.deps.Now().UnixMilli(), Origin: model.AdeBranchOriginAgent, WorktreeDir: seg,
 	}
 	row.Base, row.BaseBranchID = base, baseRowID(tc, rec.ID, base, name)
-	sb, err = b.deps.Tasks.AddBranch(row)
-	return sb, err == nil, err
+	if sb, err = b.deps.Tasks.AddBranch(row); err != nil {
+		return sb, false, err
+	}
+	// AddBranch does not store the folder.
+	if _, err = b.deps.Tasks.ReserveWorktreeDir(sb.ID, seg); err != nil {
+		return sb, false, err
+	}
+	sb.WorktreeDir = seg
+	return sb, true, nil
 }
 
 func (b *TaskBoard) awaitRowSetup(ctx context.Context, sb model.AdeTaskBranch, name, path string) string {

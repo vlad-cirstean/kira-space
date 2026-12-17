@@ -442,7 +442,7 @@ func defineStateAction(name, text string) Prompt[NoVars] {
 // The state action lines: one entry per action, named in a grant's state description.
 var (
 	HeadlessStateRepoDeclare     = defineStateAction("repo.declare", `repo.declare: {repos}: declare a repo state.yaml repos lacks before git in it.`)
-	HeadlessStateWorktreeAdd     = defineStateAction("worktree.add", `worktree.add: {repo?, branch, base?}: new worktree; base creates the branch, else it must exist. Reply: path.`)
+	HeadlessStateWorktreeAdd     = defineStateAction("worktree.add", `worktree.add: {repo?, branch, base?, path?}: new worktree; base creates branch, else must exist. Reply: path.`)
 	HeadlessStateBranchSwitch    = defineStateAction("branch.switch", `branch.switch: {worktree?, branch, base?}: switch a worktree's branch (default yours); base creates it.`)
 	HeadlessStateBranchRename    = defineStateAction("branch.rename", `branch.rename: {repo?, branch?, name}: rename your branch.`)
 	HeadlessStateWorktreeRemove  = defineStateAction("worktree.remove", `worktree.remove: {worktree}: remove a finished worktree; branch stays. Refused if dirty or in use.`)

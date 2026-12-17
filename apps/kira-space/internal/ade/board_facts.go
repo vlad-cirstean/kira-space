@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -15,7 +16,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
-	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
 // repoResult is one repo's computed branch facts; jobs holds each visible branch's rebase-conflict
@@ -549,7 +549,7 @@ func putByName(m map[string]model.AdeTaskBranch, sb model.AdeTaskBranch) {
 
 // branchMissing: the row's own worktree has no branch and no folder, removed outside Kira Space.
 func (b *TaskBoard) branchMissing(sc *boardCtx, sb model.AdeTaskBranch, resolved bool) bool {
-	if !resolved || sb.Kind != model.AdeBranchKindMine || sb.Name == "" || !ids.Is(ids.Worktree, sb.WorktreeDir) || branchExists(sc.inv, sb.Name) {
+	if !resolved || sb.Kind != model.AdeBranchKindMine || sb.Name == "" || !ownsFolder(sb) || branchExists(sc.inv, sb.Name) {
 		return false
 	}
 	if _, err := fileservice.Host().Lstat(b.ownWorktreePath(sc.repoName, sb)); err == nil {
@@ -564,10 +564,13 @@ func (b *TaskBoard) fillDrift(sc *boardCtx, wb *adewire.Branch, sb model.AdeTask
 		return
 	}
 	own := b.ownWorktreePath(sc.repoName, sb)
-	base := filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(sc.repoName))
+	bases := []string{
+		filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(sc.repoName)),
+		filepath.Join(TaskWorktreeRoot(b.deps.HomeDir, sb.TaskID), pathSegment(sc.repoName)),
+	}
 	for _, r := range sc.inv {
 		path := filepath.Clean(r.WorktreePath)
-		if r.Remote != "" || r.Short != sb.Name || r.WorktreePath == "" || filepath.Dir(path) != base || path == own {
+		if r.Remote != "" || r.Short != sb.Name || r.WorktreePath == "" || !slices.Contains(bases, filepath.Dir(path)) || path == own {
 			continue
 		}
 		if _, owned := sc.owners[path]; !owned {
