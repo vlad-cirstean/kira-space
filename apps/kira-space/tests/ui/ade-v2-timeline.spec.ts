@@ -320,3 +320,19 @@ test('contract: an auto-accepted note edit shows its line and Undo calls undoAcc
   await entry.locator(t('ade-timeline-undo')).click();
   await expect(entry.locator(t('ade-timeline-undo-error'))).toHaveCount(0);
 });
+
+test('contract: a review task that became a task shows its kind.change line', async ({
+  relaunch,
+}) => {
+  const event = contract<TimelineFx['events'][number]>('ade-review-task-write', 'Event#kindChange');
+  const { window: page } = await openPlan(relaunch, [
+    timelineSnapshot((tl) => {
+      tl.events = [{ ...event, id: 'e_kind', taskId: TASK, at: Date.now() }];
+    }),
+  ]);
+  await openActivity(page, TASK);
+  await showDetailsTimeline(page);
+  await expect(
+    page.locator(`${t('ade-details-timeline-entry')}[data-event="kind.change"]`),
+  ).toContainText('Review task became a task so an agent could write to it');
+});

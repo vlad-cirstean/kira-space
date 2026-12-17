@@ -115,13 +115,14 @@ func TestReviewTaskAgentWrite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := 0
+	var changes []adewire.TimelineEvent
 	for _, e := range tl.Events {
 		if e.Kind == adewire.EventKindChange && e.From == "review" && e.To == "task" {
-			n++
+			changes = append(changes, e)
 		}
 	}
-	if n != 1 {
-		t.Fatalf("kind.change events = %d, want 1", n)
+	if len(changes) != 1 {
+		t.Fatalf("kind.change events = %d, want 1", len(changes))
 	}
+	app.Contract(t, "ade-review-task-write", "Event#kindChange", changes[0], flowharness.Mask("id", "taskId", "at"))
 }
