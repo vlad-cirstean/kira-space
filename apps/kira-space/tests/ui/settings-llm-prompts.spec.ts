@@ -21,6 +21,9 @@ const listed = contract<ContractJson>(SCENARIO, 'LlmPromptsService.List#entry');
 const saved = contract<ContractJson>(SCENARIO, 'LlmPromptsService.Save#entry');
 const parts = contract<ContractJson>(SCENARIO, 'LlmPromptsService.Preview#parts');
 const findings = contract<ContractJson>(SCENARIO, 'LlmPromptsService.Preview#errors');
+const suffixListed = contract<ContractJson>(SCENARIO, 'LlmPromptsService.List#suffix');
+const suffixParts = contract<ContractJson>(SCENARIO, 'LlmPromptsService.Preview#suffixNoGit');
+const suffixSaved = contract<ContractJson>(SCENARIO, 'LlmPromptsService.Save#suffixNoGit');
 const refused = contract<ContractJson>(SCENARIO, 'LlmPromptsService.Save#invalid');
 
 const DEFAULT_TEXT = 'Default send-back text.';
@@ -78,6 +81,11 @@ const status = {
   defaultText: STATUS_DEFAULT,
   text: STATUS_DEFAULT,
 };
+
+const SUFFIX_DEFAULT = 'Git: run any git or gh command in Bash.';
+const suffix = { ...suffixListed, defaultText: SUFFIX_DEFAULT, text: SUFFIX_DEFAULT };
+const suffixEdited = { ...suffixSaved, defaultText: SUFFIX_DEFAULT };
+const NO_GIT: string = suffixSaved.text;
 
 const promptList = (...prompts: ContractJson[]) => ({ prompts, storeError: '', revision: 0 });
 const fresh = promptList(gate, sendBack, finishStep, status);
@@ -241,4 +249,38 @@ test('a conflict shows the error and keeps the draft', async ({ relaunch }) => {
   await expect(window.locator('[data-testid="settings-save-error"]')).toHaveText(CONFLICT.message);
   await expect(window.locator('[data-testid="settings-dialog"]')).toBeVisible();
   await expect.poll(() => promptEditorText(promptEditor(window))).toBe(editText);
+});
+
+test('an override of the tools notice without the git fragments saves', async ({ relaunch }) => {
+  const list = promptList(gate, sendBack, finishStep, status, suffix);
+  const { window, control } = await relaunch({
+    control: [
+      { channel: IPC.llmPromptsList, response: list },
+      {
+        channel: IPC.llmPromptsList,
+        response: promptList(gate, sendBack, finishStep, status, suffixEdited),
+      },
+      previewOf(suffixListed.id, undefined, noFindings),
+      previewOf(suffixListed.id, NO_GIT, suffixParts),
+      {
+        channel: IPC.llmPromptsSave,
+        response: promptList(gate, sendBack, finishStep, status, suffixEdited),
+      },
+    ],
+  });
+  await openPrompts(window);
+  await promptRow(window, suffixListed.id).click();
+  await typeDraft(window, NO_GIT);
+
+  await expect(window.locator('[data-testid="llm-prompt-error"]')).toHaveCount(0);
+  await expect(window.locator('[data-testid="settings-save"]')).toBeEnabled();
+  await window.locator('[data-testid="settings-save"]').click();
+  await expect(window.locator('[data-testid="settings-dialog"]')).toHaveCount(0);
+  const [save] = calls(control, IPC.llmPromptsSave);
+  expect(save.args).toEqual({
+    changes: [{ id: suffixListed.id, text: NO_GIT, baseHash: suffixListed.hash }],
+  });
+
+  await openPrompts(window);
+  await expect(promptBadges(window, suffixListed.id)).toHaveText('Edited');
 });
