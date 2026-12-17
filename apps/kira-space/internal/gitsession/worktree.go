@@ -359,7 +359,25 @@ func prepareWorktreeRemove(ctx context.Context, e *RepoEntry, op OpRequest) (pre
 		}
 		force = true
 	}
-	return prepared{argvList: [][]string{gitops.WorktreeRemoveArgs(op.Path, force)}}, nil
+	prep := prepared{argvList: [][]string{gitops.WorktreeRemoveArgs(op.Path, force)}}
+	if op.MoveAsideTo != "" {
+		prep.beforeWrite = func() func() { return moveAside(op.Path, op.MoveAsideTo) }
+	}
+	return prep, nil
+}
+
+// moveAside renames the worktree folder to dest; the returned undo renames it back. A failed
+// rename (another filesystem) returns nil: git removes the folder in place.
+func moveAside(path, dest string) func() {
+	if err := fileservice.Host().Rename(path, dest, fileservice.RenameOptions{NoReplace: true}); err != nil {
+		slog.Debug("worktree remove: move aside failed, removing in place", "scope", "git", "path", path, "err", err)
+		return nil
+	}
+	return func() {
+		if err := fileservice.Host().Rename(dest, path, fileservice.RenameOptions{NoReplace: true}); err != nil {
+			slog.Warn("worktree remove: restore after failed remove", "scope", "git", "path", path, "err", err)
+		}
+	}
 }
 
 // ParsePrepareTimeout parses the per-repo worktreePrepareTimeout; an invalid stored value falls

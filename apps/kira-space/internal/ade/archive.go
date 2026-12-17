@@ -322,11 +322,20 @@ func (b *TaskBoard) removeWorktreeLocked(ctx context.Context, lb linkedBranch, d
 	if discardToken != "" {
 		req.ConfirmToken = &discardToken
 	}
+	trash, err := b.trashPath()
+	if err != nil {
+		return err
+	}
+	req.MoveAsideTo = trash
 	res, err := lb.entry.RunOp(ctx, b.conn.ID, boardConnLabel, req)
 	if err != nil {
 		return err
 	}
-	if !res.OK {
+	if res.OK {
+		// The folder left its place under the gate; the recursive delete runs off it. Nothing is
+		// there when git could not move it and removed it in place.
+		b.goTracked(func() { b.dropTrash(trash) })
+	} else {
 		if res.Error != nil && res.Error.Kind == "ConfirmationRequired" {
 			return b.refuseDiscard(lb.sb.Name, 0, "", discardToken)
 		}

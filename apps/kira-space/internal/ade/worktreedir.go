@@ -26,6 +26,37 @@ func TaskWorktreeRoot(home, taskID string) string {
 	return filepath.Join(WorktreesBase(home), pathSegment(taskID))
 }
 
+// TrashDir holds worktree folders moved aside by a removal until the background delete ends.
+func TrashDir(home string) string { return filepath.Join(WorktreesBase(home), ".trash") }
+
+// trashPath is a fresh folder name under TrashDir; the dir is created.
+func (b *TaskBoard) trashPath() (string, error) {
+	dir := TrashDir(b.deps.HomeDir)
+	if err := fileservice.HostPrivate().MkdirAll(dir); err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, ids.New(ids.Worktree)), nil
+}
+
+// dropTrash deletes a moved-aside folder; it runs off every lock.
+func (b *TaskBoard) dropTrash(path string) {
+	if err := fileservice.Host().RemoveAll(path); err != nil {
+		slog.Warn("ade: delete removed worktree", "scope", "ade", "path", path, "err", err)
+	}
+}
+
+// sweepTrash deletes what a quit left in TrashDir mid-delete.
+func (b *TaskBoard) sweepTrash() {
+	dir := TrashDir(b.deps.HomeDir)
+	ents, err := fileservice.Host().ReadDir(dir)
+	if err != nil {
+		return
+	}
+	for _, e := range ents {
+		b.dropTrash(filepath.Join(dir, e.Name))
+	}
+}
+
 // ensureTaskWorktreeRoot creates the task's worktree folder.
 func (b *TaskBoard) ensureTaskWorktreeRoot(taskID string) (string, error) {
 	root := TaskWorktreeRoot(b.deps.HomeDir, taskID)

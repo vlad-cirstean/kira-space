@@ -68,6 +68,11 @@ type OpRequest struct {
 	// Path is worktreeAdd's target and worktreeRemove's worktree, absolute; Mode, Branch,
 	// StartPoint, Force are reused, and worktreeRemove recomputes Force.
 	Path string `json:"path,omitempty"` // worktreeAdd, worktreeRemove
+
+	// MoveAsideTo (worktreeRemove, Go callers) renames the worktree folder there first, so git
+	// removes only its admin entry and the caller deletes the folder off the write gate. A failed
+	// rename removes in place.
+	MoveAsideTo string `json:"-"`
 }
 
 // OpError mirrors @kira/git-ipc's op.run per-op error shape.
@@ -103,6 +108,8 @@ type prepared struct {
 	// partialNote names what landed when a later argv fails (failedAt > 0); empty means a generic
 	// sentence.
 	partialNote string
+	// beforeWrite runs first inside the write gate; undo restores what it did when the write fails.
+	beforeWrite func() (undo func())
 }
 
 type opSpec struct {
@@ -352,9 +359,18 @@ func reclassifyStashPop(opErr *OpError, status porcelain.StatusResult, _ *gitpre
 
 // runWriteArgvList runs all argv under one Repo.Write so no window opens between `stash push` and
 // `switch`; stops at the first classified failure.
-func (e *RepoEntry) runWriteArgvList(ctx context.Context, argvList [][]string) (opErr *OpError, failedAt int, err error) {
+func (e *RepoEntry) runWriteArgvList(ctx context.Context, argvList [][]string, beforeWrite func() (undo func())) (opErr *OpError, failedAt int, err error) {
 	failedAt = -1
-	err = e.Repo.Write(ctx, func(ctx context.Context) error {
+	err = e.Repo.Write(ctx, func(ctx context.Context) (ferr error) {
+		var undo func()
+		if beforeWrite != nil {
+			undo = beforeWrite()
+		}
+		defer func() {
+			if undo != nil && (opErr != nil || ferr != nil) {
+				undo()
+			}
+		}()
 		for i, argv := range argvList {
 			res, rerr := gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{
 				Dir: repoWorkingDir(e.Summary), Args: argv, ReadOnly: false,
@@ -409,7 +425,7 @@ func (e *RepoEntry) RunOp(ctx context.Context, conn ConnID, connLabel string, op
 	// as much.
 	defer e.invalidateAfterWrite()
 
-	opErr, failedAt, werr := e.runWriteArgvList(ctx, prep.argvList)
+	opErr, failedAt, werr := e.runWriteArgvList(ctx, prep.argvList, prep.beforeWrite)
 	if werr != nil {
 		return OpResult{}, werr
 	}
