@@ -416,6 +416,7 @@ func TestToolSchemaBudget(t *testing.T) {
 	}{
 		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 351},
 		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 351},
+		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 402},
 		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 1013},
 		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 639},
 	} {
@@ -623,5 +624,39 @@ func TestNoProofTool(t *testing.T) {
 			}
 		}
 		_ = s.Close()
+	}
+}
+
+// A step session lists agent.spawn only with the SpawnAgents grant; an orchestrator always does.
+func TestAgentSpawnListing(t *testing.T) {
+	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}, Orchestrator: fakeOrchestrator{}})
+	t.Cleanup(func() { _ = srv.Close() })
+	for name, c := range map[string]struct {
+		grant Grant
+		want  bool
+	}{
+		"step off":     {Grant{TaskID: "t", SessionID: "s", Space: true}, false},
+		"step on":      {Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, true},
+		"orchestrator": {Grant{TaskID: "t", SessionID: "s", Space: true, Role: RoleOrchestrator}, true},
+	} {
+		g := c.grant
+		g.Agent = claude.New()
+		cfg, rel, err := srv.Register(g)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		sess, err := connect(t, cfg, "")
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		res, err := sess.ListTools(context.Background(), nil)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		raw, _ := json.Marshal(res.Tools)
+		if got := strings.Contains(string(raw), "agent.spawn"); got != c.want {
+			t.Errorf("%s: agent.spawn listed = %v, want %v", name, got, c.want)
+		}
+		rel()
 	}
 }

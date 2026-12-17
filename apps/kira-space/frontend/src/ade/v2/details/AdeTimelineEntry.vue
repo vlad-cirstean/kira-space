@@ -58,6 +58,7 @@ const ICONS: Record<TimelineEvent['type'], string> = {
   'stop.reminder': 'bell',
   'auto.accept': 'check-all',
   'auto.undo': 'discard',
+  'kind.change': 'git-pull-request',
   message: 'mail',
 };
 

@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -40,10 +42,27 @@ func (b *TaskBoard) spaceCtx(taskID string) (*taskCtx, error) {
 	return tc, nil
 }
 
-func (b *TaskBoard) spaceWritable(tc *taskCtx) error {
-	if tc.task.Kind == model.AdeTaskKindReview {
+// spaceWritable lets a review task become a task under agent.reviewTaskWrites, so the call
+// proceeds on its own branches; off, a review task refuses writes. The caller holds the task lock.
+func (b *TaskBoard) spaceWritable(ctx context.Context, tc *taskCtx) error {
+	if tc.task.Kind != model.AdeTaskKindReview {
+		return nil
+	}
+	if !b.rules().ReviewTaskWrites {
 		return agentmcp.ToolError("This is a review task. Branches cannot be declared or created on it.")
 	}
+	kind := model.AdeTaskKindTask
+	if _, err := b.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: tc.task.ID, Patch: adewire.TaskPatch{Kind: &kind}}); err != nil {
+		return toolErr(err)
+	}
+	if err := b.appendEvent(tc.task.ID, model.AdeEventKindChange, kiraActor, eventData{From: model.AdeTaskKindReview, To: model.AdeTaskKindTask}); err != nil {
+		slog.Warn("ade: record review conversion", "scope", "ade", "task", tc.task.ID, "err", err)
+	}
+	fresh, err := b.loadTaskCtx(tc.task.ID)
+	if err != nil {
+		return toolErr(err)
+	}
+	*tc = *fresh
 	return nil
 }
 
@@ -202,7 +221,7 @@ func (b *TaskBoard) DeclareRepos(ctx context.Context, taskID string, refs []stri
 	if err != nil {
 		return agentmcp.TaskInfo{}, err
 	}
-	if err := b.spaceWritable(tc); err != nil {
+	if err := b.spaceWritable(ctx, tc); err != nil {
 		return agentmcp.TaskInfo{}, err
 	}
 	cands, _, err := b.registeredCandidates()

@@ -391,7 +391,7 @@ func (b *TaskBoard) gitGate(ctx context.Context, p *gitPlanned) error {
 	}
 	switch c.Op {
 	case execcmd.GitWorktreeAdd, execcmd.GitSwitch:
-		if err := b.spaceWritable(p.tc); err != nil {
+		if err := b.spaceWritable(ctx, p.tc); err != nil {
 			return err
 		}
 	}

@@ -451,7 +451,8 @@ type TimelineEventKind =
   | 'restart'
   | 'stop.reminder'
   | 'auto.accept'
-  | 'auto.undo';
+  | 'auto.undo'
+  | 'kind.change';
 type StepDecision = 'accept' | 'sendBack' | 'skip' | 'divergence';
 type TimelineActorRole = 'orchestrator' | 'step' | 'user' | 'kira';
 type StepOutcome = 'done' | 'failed' | 'skipped';

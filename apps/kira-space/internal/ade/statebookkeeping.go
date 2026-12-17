@@ -18,7 +18,7 @@ import (
 // AddWorktree implements agentmcp.SpaceTools: a worktree on a new branch (base given) or an
 // existing one, at a fresh path Kira picks.
 func (b *TaskBoard) AddWorktree(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.AddWorktreeArgs) (agentmcp.GitStateResult, error) {
-	tc, err := b.stateGitTask(call)
+	tc, err := b.stateGitTask(ctx, call)
 	if err != nil {
 		return agentmcp.GitStateResult{}, err
 	}
@@ -45,7 +45,7 @@ func (b *TaskBoard) AddWorktree(ctx context.Context, call agentmcp.SpaceCall, ar
 
 // SwitchBranch implements agentmcp.SpaceTools: a worktree of the task moves to another branch.
 func (b *TaskBoard) SwitchBranch(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.SwitchBranchArgs) (agentmcp.GitStateResult, error) {
-	if _, err := b.stateGitTask(call); err != nil {
+	if _, err := b.stateGitTask(ctx, call); err != nil {
 		return agentmcp.GitStateResult{}, err
 	}
 	dir := strings.TrimSpace(args.Worktree)
@@ -69,7 +69,7 @@ func (b *TaskBoard) SwitchBranch(ctx context.Context, call agentmcp.SpaceCall, a
 
 // RenameBranch implements agentmcp.SpaceTools: the task's own branch gets another name.
 func (b *TaskBoard) RenameBranch(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.RenameBranchArgs) (agentmcp.GitStateResult, error) {
-	tc, err := b.stateGitTask(call)
+	tc, err := b.stateGitTask(ctx, call)
 	if err != nil {
 		return agentmcp.GitStateResult{}, err
 	}
@@ -96,7 +96,7 @@ func (b *TaskBoard) RenameBranch(ctx context.Context, call agentmcp.SpaceCall, a
 
 // stateGitTask loads the task and refuses one that runs in a Docker host: its git is plain Bash
 // there.
-func (b *TaskBoard) stateGitTask(call agentmcp.SpaceCall) (*taskCtx, error) {
+func (b *TaskBoard) stateGitTask(ctx context.Context, call agentmcp.SpaceCall) (*taskCtx, error) {
 	tc, err := b.spaceCtx(call.TaskID)
 	if err != nil {
 		return nil, err
@@ -106,7 +106,7 @@ func (b *TaskBoard) stateGitTask(call agentmcp.SpaceCall) (*taskCtx, error) {
 	} else if host != "" {
 		return nil, agentmcp.ToolError("This task runs in a Docker host: use git in Bash there for worktrees and branches.")
 	}
-	if err := b.spaceWritable(tc); err != nil {
+	if err := b.spaceWritable(ctx, tc); err != nil {
 		return nil, err
 	}
 	return tc, nil

@@ -26,7 +26,7 @@ func (b *TaskBoard) RemoveWorktree(ctx context.Context, call agentmcp.SpaceCall,
 	if err != nil {
 		return agentmcp.RemoveWorktreeResult{}, err
 	}
-	if err := b.spaceWritable(tc); err != nil {
+	if err := b.spaceWritable(ctx, tc); err != nil {
 		return agentmcp.RemoveWorktreeResult{}, err
 	}
 	_, cfgs, err := b.registeredCandidates()

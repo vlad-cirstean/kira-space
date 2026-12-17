@@ -407,6 +407,7 @@ const (
 	EventStopReminder = "stop.reminder"
 	EventAutoAccept   = "auto.accept"
 	EventAutoUndo     = "auto.undo"
+	EventKindChange   = "kind.change"
 
 	// Auto-accept causes besides the task file ones (taskfiles.Cause*).
 	CauseTaskCreate = "task.create"

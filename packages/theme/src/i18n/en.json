@@ -9403,6 +9403,9 @@
           "autoUndo": {
             "label": "Put {path} back to its earlier copy"
           },
+          "kindChange": {
+            "label": "Review task became a task so an agent could write to it"
+          },
           "kiraRequestApprove": {
             "label": "Approved {branch}"
           },
