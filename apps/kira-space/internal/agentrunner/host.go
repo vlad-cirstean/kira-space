@@ -857,9 +857,6 @@ func (b *backend) output(data []byte) {
 	b.onData(data)
 }
 
-// noDecider is the reason a decision hook is denied: this desktop has no approval path for it.
-const noDecider = "Kira has no approval path for this request"
-
 func (b *backend) hook(r *proto.Record) {
 	var hp proto.HookPayload
 	if err := proto.Decode(r.Payload, &hp); err != nil {
@@ -876,7 +873,7 @@ func (b *backend) hook(r *proto.Record) {
 		}
 		decoded = ok && err == nil
 	}
-	reply, waits := daemon.DecisionDeny(hp.Body, noDecider)
+	reply, waits := daemon.DecisionFallback(hp.Body)
 	blocked := false
 	if decoded && waits && harness.Answerable(ev) && b.h.cfg.Answer != nil {
 		if text := b.h.cfg.Answer(ev); text != "" {

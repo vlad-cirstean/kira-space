@@ -259,17 +259,7 @@ func hookBodies(t *testing.T, recs []proto.Record) [][]byte {
 	return out
 }
 
-func permissionDenied(body []byte) bool {
-	var v struct {
-		Out struct {
-			Decision struct {
-				Behavior string `json:"behavior"`
-				Message  string `json:"message"`
-			} `json:"decision"`
-		} `json:"hookSpecificOutput"`
-	}
-	return json.Unmarshal(body, &v) == nil && v.Out.Decision.Behavior == "deny" && v.Out.Decision.Message == OfflineReason
-}
+func failsOpen(body []byte) bool { return strings.TrimSpace(string(body)) == "{}" }
 
 // One agent's token authenticates its own terminal only: a hook under another terminal's id with
 // a token minted for a different terminal is refused and never reaches that session's journal.
@@ -328,12 +318,12 @@ func TestHookRelayOffline(t *testing.T) {
 	}
 
 	start := time.Now()
-	code, body := postHook(t, s, tok, "t1", []byte(`{"hook_event_name":"PermissionRequest","tool_name":"Bash"}`), nil)
-	if code != http.StatusOK || !permissionDenied(body) {
+	code, body := postHook(t, s, tok, "t1", []byte(`{"hook_event_name":"Stop"}`), nil)
+	if code != http.StatusOK || !failsOpen(body) {
 		t.Fatalf("offline decision: %d %s", code, body)
 	}
 	if d := time.Since(start); d < 100*time.Millisecond {
-		t.Fatalf("denied after %v, before the timeout", d)
+		t.Fatalf("answered after %v, before the timeout", d)
 	}
 	seq := sess.Info().LastSeq
 	s.hooks.reply("t1", seq, []byte(`{"late":true}`)) // nobody waits: must not block or panic
@@ -368,7 +358,7 @@ func TestHookRelayDecision(t *testing.T) {
 	if err := proto.WriteFrame(st, &proto.Attach{Session: "t2", FromSeq: 1}); err != nil {
 		t.Fatal(err)
 	}
-	// The desktop answers every PermissionRequest record it sees.
+	// The desktop answers every Stop record it sees.
 	go func() {
 		br := bufio.NewReader(st)
 		for {
@@ -383,14 +373,31 @@ func TestHookRelayDecision(t *testing.T) {
 			_ = proto.WriteFrame(l.ctl, &proto.HookReply{Session: "t2", Seq: r.Seq, Body: []byte(`{"allow":true}`)})
 		}
 	}()
-	code, body := postHook(t, s, env.Token, "t2", []byte(`{"hook_event_name":"PermissionRequest"}`), map[string]string{HeaderHookTimeout: "20"})
+	code, body := postHook(t, s, env.Token, "t2", []byte(`{"hook_event_name":"Stop"}`), map[string]string{HeaderHookTimeout: "20"})
 	if code != http.StatusOK || string(body) != `{"allow":true}` {
 		t.Fatalf("decision: %d %s", code, body)
 	}
 }
 
+// Kira never answers a permission request: the hook is journaled like a status hook and returns
+// at once with no body, so the agent's own permission flow decides.
+func TestHookRelayPermissionRequest(t *testing.T) {
+	s := startServer(t, nil)
+	sess := spawn(t, s.Manager(), sh("t4", proto.ModePipe, "sleep 30"))
+	start := time.Now()
+	code, body := postHook(t, s, s.HookToken("t4"), "t4", []byte(`{"hook_event_name":"PermissionRequest","tool_name":"Bash"}`), nil)
+	if code != http.StatusOK || len(bytes.TrimSpace(body)) != 0 || time.Since(start) > 5*time.Second {
+		t.Fatalf("permission request: %d %q after %v, want an immediate empty 200", code, body, time.Since(start))
+	}
+	_ = sess.Kill()
+	recs, _, _ := startAttach(t, sess, 1).finish(t)
+	if bodies := hookBodies(t, recs); len(bodies) != 1 {
+		t.Fatalf("journaled %d hooks, want the permission request", len(bodies))
+	}
+}
+
 // A body over the journal's hook limit but inside the endpoint's 4 MiB is slimmed to the fields
-// the desktop decodes; a decision hook that stays too large is denied, not dropped.
+// the desktop decodes; a decision hook that stays too large fails open, not dropped.
 func TestHookRelayOversize(t *testing.T) {
 	s := startServer(t, nil)
 	sess := spawn(t, s.Manager(), sh("t3", proto.ModePipe, "sleep 30"))
@@ -406,9 +413,9 @@ func TestHookRelayOversize(t *testing.T) {
 	if code, _ := postHook(t, s, tok, "t3", big, nil); code != http.StatusOK {
 		t.Fatalf("oversize status hook: %d", code)
 	}
-	huge, _ := json.Marshal(map[string]any{"hook_event_name": "PermissionRequest", "tool_input": pad})
+	huge, _ := json.Marshal(map[string]any{"hook_event_name": "Stop", "tool_input": pad})
 	code, body := postHook(t, s, tok, "t3", huge, nil)
-	if code != http.StatusOK || !bytes.Contains(body, []byte(`"deny"`)) {
+	if code != http.StatusOK || !failsOpen(body) {
 		t.Fatalf("oversize decision: %d %s", code, body)
 	}
 	tooBig := bytes.Repeat([]byte("x"), MaxHookRequest+1)

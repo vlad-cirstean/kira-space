@@ -33,46 +33,27 @@ const DefaultDecisionTimeout = 60 * time.Second
 
 const maxDecisionTimeout = time.Hour
 
-// OfflineReason is the reason a decision hook gets when the desktop does not answer.
-const OfflineReason = "Kira desktop offline"
+// decisionEvents are the hook events that wait for the desktop. No reply in time, or none
+// possible, answers fallbackBody: proceed with no added text. Kira never answers a permission
+// request, so that event is journaled like any status hook.
+var decisionEvents = map[string]struct{}{"Stop": {}, "SessionStart": {}}
 
-// decisionEvents are the hook events that wait for the desktop. The value builds the body answered
-// when no desktop replies: a permission request is denied (fail closed, never silent proceed), a
-// stop or compacted start proceeds with no added text.
-var decisionEvents = map[string]func(reason string) []byte{
-	"Stop":         func(string) []byte { return []byte("{}") },
-	"SessionStart": func(string) []byte { return []byte("{}") },
-	"PermissionRequest": func(reason string) []byte {
-		return denyBody(map[string]any{
-			"hookEventName": "PermissionRequest",
-			"decision":      map[string]any{"behavior": "deny", "message": reason},
-		})
-	},
-}
+var fallbackBody = []byte("{}")
 
-// DecisionDeny returns the body that denies a hook that waits for the desktop's decision, with
-// reason; false for any other hook body. A desktop with no way to decide answers with it at once
-// instead of leaving the agent to wait for the timeout.
-func DecisionDeny(body []byte, reason string) ([]byte, bool) {
+// DecisionFallback returns the body that lets a hook that waits for the desktop's decision proceed;
+// false for any other hook body. A desktop with no answer replies with it at once instead of
+// leaving the agent to wait for the timeout.
+func DecisionFallback(body []byte) ([]byte, bool) {
 	var ev struct {
 		Name string `json:"hook_event_name"`
 	}
 	if json.Unmarshal(body, &ev) != nil {
 		return nil, false
 	}
-	deny, ok := decisionEvents[ev.Name]
-	if !ok {
+	if _, ok := decisionEvents[ev.Name]; !ok {
 		return nil, false
 	}
-	return deny(reason), true
-}
-
-func denyBody(specific map[string]any) []byte {
-	b, err := json.Marshal(map[string]any{"hookSpecificOutput": specific})
-	if err != nil {
-		panic(err) // plain maps of strings: cannot fail
-	}
-	return b
+	return fallbackBody, true
 }
 
 // slimKeys are the top-level fields of a hook body that the desktop's event decoder reads.
@@ -196,7 +177,7 @@ func (h *hookRelay) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
-	deny, decision := decisionEvents[head.Event]
+	_, decision := decisionEvents[head.Event]
 	sess, ok := h.mgr.Session(terminal)
 	if !ok {
 		w.WriteHeader(http.StatusNotFound)
@@ -206,7 +187,7 @@ func (h *hookRelay) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		slimmed, ok := slim(body, decision)
 		if !ok {
 			if decision {
-				writeJSON(w, deny("hook body too large"))
+				writeJSON(w, fallbackBody)
 				return
 			}
 			w.WriteHeader(http.StatusRequestEntityTooLarge)
@@ -244,7 +225,7 @@ func (h *hookRelay) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, reply)
 	case <-timer.C:
 		h.forget(sess.ID(), seq)
-		writeJSON(w, deny(OfflineReason))
+		writeJSON(w, fallbackBody)
 	case <-r.Context().Done():
 		h.forget(sess.ID(), seq)
 	}
