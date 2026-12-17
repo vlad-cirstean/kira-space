@@ -49,6 +49,10 @@ type AdeTask struct {
 	SandboxAccess string
 	// SandboxHarden adds the hardening extras to a sandboxed session.
 	SandboxHarden bool
+	// SandboxNetwork is the owner's network choice: on, off or allowlist; SandboxHosts is the
+	// allowlist.
+	SandboxNetwork string
+	SandboxHosts   []string
 }
 
 // Validate asserts what no SQL constraint covers.
@@ -73,7 +77,9 @@ type AdeTaskPatch struct {
 	Kind    *string
 	// SandboxAccess and SandboxHarden set the owner's sandbox choice.
 	SandboxAccess *string
-	SandboxHarden *bool
+	SandboxHarden  *bool
+	SandboxNetwork *string
+	SandboxHosts   *[]string
 }
 
 // AdeTaskBranch is one row of ade_task_branches; Name "" means not created yet.

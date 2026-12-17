@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -86,6 +87,7 @@ var (
 		kiraschema.AdeTasks.ArchivedAt, kiraschema.AdeTasks.DoneAt,
 		kiraschema.AdeTasks.ParentID, kiraschema.AdeTasks.HostID,
 		kiraschema.AdeTasks.SandboxAccess, kiraschema.AdeTasks.SandboxHarden,
+		kiraschema.AdeTasks.SandboxNetwork, kiraschema.AdeTasks.SandboxHosts,
 	}
 	adeTaskBranchInsertColumns = []string{
 		kiraschema.AdeTaskBranches.ID, kiraschema.AdeTaskBranches.TaskID, kiraschema.AdeTaskBranches.CodeRepoID,
@@ -134,10 +136,14 @@ func scanAdeTask(row rowScanner) (model.AdeTask, error) {
 	var parent, host sql.NullString
 	var archived, done sql.NullInt64
 	var harden int
+	var hosts string
 	if err := row.Scan(&t.ID, &t.Kind, &t.Title, &t.Owner, &t.JiraKey, &t.JiraURL, &t.HostURL,
 		&t.Est, &t.Color, &t.CreatedAt, &archived, &done,
-		&parent, &host, &t.SandboxAccess, &harden); err != nil {
+		&parent, &host, &t.SandboxAccess, &harden, &t.SandboxNetwork, &hosts); err != nil {
 		return model.AdeTask{}, err
+	}
+	if err := json.Unmarshal([]byte(hosts), &t.SandboxHosts); err != nil {
+		return model.AdeTask{}, fmt.Errorf("repos: task %s sandbox hosts: %w", t.ID, err)
 	}
 	t.SandboxHarden = harden != 0
 	t.ParentID, t.HostID = parent.String, host.String
@@ -531,11 +537,16 @@ func (r *AdeTaskRepo) UpdateTask(id string, p model.AdeTaskPatch) (model.AdeTask
 			return model.AdeTask{}, err
 		}
 	}
+	hosts, err := json.Marshal(slices.Concat([]string{}, cur.SandboxHosts))
+	if err != nil {
+		return model.AdeTask{}, err
+	}
 	c := kiraschema.AdeTasks
 	ub := r.Dialect.Update(c.Table)
 	ub.Set(ub.Assign(c.Kind, cur.Kind), ub.Assign(c.Owner, cur.Owner), ub.Assign(c.Title, cur.Title), ub.Assign(c.JiraKey, cur.JiraKey),
 		ub.Assign(c.JiraURL, cur.JiraURL), ub.Assign(c.HostURL, cur.HostURL), ub.Assign(c.Est, cur.Est), ub.Assign(c.Color, cur.Color),
-		ub.Assign(c.SandboxAccess, cur.SandboxAccess), ub.Assign(c.SandboxHarden, boolInt(cur.SandboxHarden))).
+		ub.Assign(c.SandboxAccess, cur.SandboxAccess), ub.Assign(c.SandboxHarden, boolInt(cur.SandboxHarden)),
+		ub.Assign(c.SandboxNetwork, cur.SandboxNetwork), ub.Assign(c.SandboxHosts, string(hosts))).
 		Where(ub.Equal(c.ID, id))
 	if _, err := sqlb.Exec(tx, ub); err != nil {
 		return model.AdeTask{}, fmt.Errorf("repos: update ade task %s: %w", id, err)
@@ -565,6 +576,12 @@ func patchLeaves(cur *model.AdeTask, p model.AdeTaskPatch) error {
 	}
 	if p.SandboxHarden != nil {
 		cur.SandboxHarden = *p.SandboxHarden
+	}
+	if p.SandboxNetwork != nil {
+		cur.SandboxNetwork = *p.SandboxNetwork
+	}
+	if p.SandboxHosts != nil {
+		cur.SandboxHosts = *p.SandboxHosts
 	}
 	if p.HostURL != nil {
 		cur.HostURL = *p.HostURL

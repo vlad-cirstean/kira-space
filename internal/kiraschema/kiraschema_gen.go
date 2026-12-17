@@ -424,41 +424,45 @@ var AdeTaskPlan = struct {
 
 // AdeTasks names table ade_tasks.
 var AdeTasks = struct {
-	Table         string
-	ID            string
-	Kind          string
-	Color         string
-	CreatedAt     string
-	ArchivedAt    string
-	Title         string
-	Owner         string
-	JiraKey       string
-	JiraURL       string
-	HostURL       string
-	Est           string
-	ParentID      string
-	HostID        string
-	DoneAt        string
-	SandboxAccess string
-	SandboxHarden string
+	Table          string
+	ID             string
+	Kind           string
+	Color          string
+	CreatedAt      string
+	ArchivedAt     string
+	Title          string
+	Owner          string
+	JiraKey        string
+	JiraURL        string
+	HostURL        string
+	Est            string
+	ParentID       string
+	HostID         string
+	DoneAt         string
+	SandboxAccess  string
+	SandboxHarden  string
+	SandboxNetwork string
+	SandboxHosts   string
 }{
-	Table:         "ade_tasks",
-	ID:            "id",
-	Kind:          "kind",
-	Color:         "color",
-	CreatedAt:     "created_at",
-	ArchivedAt:    "archived_at",
-	Title:         "title",
-	Owner:         "owner",
-	JiraKey:       "jira_key",
-	JiraURL:       "jira_url",
-	HostURL:       "host_url",
-	Est:           "est",
-	ParentID:      "parent_id",
-	HostID:        "host_id",
-	DoneAt:        "done_at",
-	SandboxAccess: "sandbox_access",
-	SandboxHarden: "sandbox_harden",
+	Table:          "ade_tasks",
+	ID:             "id",
+	Kind:           "kind",
+	Color:          "color",
+	CreatedAt:      "created_at",
+	ArchivedAt:     "archived_at",
+	Title:          "title",
+	Owner:          "owner",
+	JiraKey:        "jira_key",
+	JiraURL:        "jira_url",
+	HostURL:        "host_url",
+	Est:            "est",
+	ParentID:       "parent_id",
+	HostID:         "host_id",
+	DoneAt:         "done_at",
+	SandboxAccess:  "sandbox_access",
+	SandboxHarden:  "sandbox_harden",
+	SandboxNetwork: "sandbox_network",
+	SandboxHosts:   "sandbox_hosts",
 }
 
 // AdeTrackedItems names table ade_tracked_items.

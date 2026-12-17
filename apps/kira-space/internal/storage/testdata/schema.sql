@@ -215,7 +215,7 @@ CREATE TABLE "ade_tasks" (
   parent_id TEXT REFERENCES ade_tasks (id) ON DELETE SET NULL,
   host_id TEXT REFERENCES hosts (id) ON DELETE RESTRICT,
   done_at INTEGER CHECK (done_at IS NULL OR done_at >= 0)
-, sandbox_access TEXT NOT NULL DEFAULT 'off' CHECK (sandbox_access IN ('off', 'read', 'write')), sandbox_harden INTEGER NOT NULL DEFAULT 0 CHECK (sandbox_harden IN (0, 1))) STRICT;
+, sandbox_access TEXT NOT NULL DEFAULT 'off' CHECK (sandbox_access IN ('off', 'read', 'write')), sandbox_harden INTEGER NOT NULL DEFAULT 0 CHECK (sandbox_harden IN (0, 1)), sandbox_network TEXT NOT NULL DEFAULT 'on' CHECK (sandbox_network IN ('on', 'off', 'allowlist')), sandbox_hosts TEXT NOT NULL DEFAULT '[]') STRICT;
 
 CREATE TABLE "ade_tracked_items" (
   task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
