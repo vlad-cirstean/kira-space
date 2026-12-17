@@ -182,12 +182,19 @@ test('an archived task panel has no plus', async ({ relaunch }) => {
   await expect(page.locator(`${t('ade-sessions-tab')} ${t('ade-task-launch')}`)).toHaveCount(0);
 });
 
-/** Opens the Sandbox submenu and steps the pointer onto a child, as a hand does. */
-async function pickSandbox(page: Page, id: string): Promise<void> {
-  await page.locator(item('sandbox')).click();
+/** Moves the pointer to the centre of `id` in steps, as a hand does. */
+async function pointAt(page: Page, id: string): Promise<void> {
   const box = await page.locator(item(id)).boundingBox();
   if (!box) throw new Error(`${id} has no box`);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+}
+
+/** Opens the Sandbox submenu and steps the pointer onto a child, first into the submenu's top row
+ * so the path stays inside the submenu's grace area, then down to the child. */
+async function pickSandbox(page: Page, id: string): Promise<void> {
+  await page.locator(item('sandbox')).click();
+  await pointAt(page, 'sandbox-off');
+  await pointAt(page, id);
   await page.locator(item(id)).click();
 }
 
@@ -220,4 +227,95 @@ test('Harden saves the same patch the backend flow pins', async ({ relaunch }) =
     taskId: 'T_cart',
     patch: pinned.patch,
   });
+});
+
+test('the network choice is disabled until the sandbox has access', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await openMenu(page, 'T_cart');
+  await page.locator(item('sandbox')).click();
+  for (const id of ['sandbox-network-on', 'sandbox-network-off', 'sandbox-network-allowlist']) {
+    await expect(page.locator(item(id))).toHaveAttribute('data-disabled', '');
+  }
+  await expect(page.locator(item('sandbox-hosts'))).toHaveAttribute('data-disabled', '');
+});
+
+test('Model API only saves the network off', async ({ relaunch }) => {
+  const board = adeBoard((b) => {
+    const task = b.tasks.find((x) => x.id === 'T_cart');
+    if (task) task.sandbox = { access: 'write', harden: false, network: 'on', hosts: [] };
+  });
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: board },
+  ]);
+  await openMenu(page, 'T_cart');
+  await pickSandbox(page, 'sandbox-network-off');
+  await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskUpdateTask)[0]?.args).toMatchObject({
+    taskId: 'T_cart',
+    patch: { sandbox: { access: 'write', harden: false, network: 'off', hosts: [] } },
+  });
+});
+
+test('contract: Allowlist with no hosts opens the editor and saves the flow test patch', async ({
+  relaunch,
+}) => {
+  const board = adeBoard((b) => {
+    const task = b.tasks.find((x) => x.id === 'T_cart');
+    if (task) task.sandbox = { access: 'write', harden: false, network: 'on', hosts: [] };
+  });
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: board },
+  ]);
+  await openMenu(page, 'T_cart');
+  await pickSandbox(page, 'sandbox-network-allowlist');
+  const dialog = page.locator(t('ade-sandbox-hosts-dialog'));
+  await expect(dialog).toBeVisible();
+  expect(calls(control, IPC.adeTaskUpdateTask)).toHaveLength(0);
+  const hosts = contract<{ patch: { sandbox: { hosts: string[] } } }>(
+    'ade-sandbox-network',
+    'args:AdeTaskService.UpdateTask',
+  ).patch.sandbox.hosts;
+  const input = dialog.locator(`${t('ade-sandbox-hosts-input')} input`);
+  for (const host of hosts) {
+    await input.fill(host);
+    await input.press('Enter');
+  }
+  await page.locator(t('ade-sandbox-hosts-save')).click();
+  await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);
+  const pinned = contract<{ patch: unknown }>(
+    'ade-sandbox-network',
+    'args:AdeTaskService.UpdateTask',
+  );
+  expect(calls(control, IPC.adeTaskUpdateTask)[0]?.args).toEqual({
+    taskId: 'T_cart',
+    patch: pinned.patch,
+  });
+  await expect(dialog).toBeHidden();
+});
+
+test('Edit hosts reopens the editor with the saved hosts and shows the backend refusal', async ({
+  relaunch,
+}) => {
+  const saved = contract<{ sandbox: unknown; sandboxDenial: unknown }>(
+    'ade-sandbox-network',
+    'Task#allowlist',
+  ).sandbox as { hosts: string[] };
+  const board = adeBoard((b) => {
+    const task = b.tasks.find((x) => x.id === 'T_cart');
+    if (task) task.sandbox = saved;
+  });
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: board },
+    {
+      channel: IPC.adeTaskUpdateTask,
+      error: { code: 'E_BAD_REQUEST', message: 'bad host: evil host' },
+    },
+  ]);
+  await openMenu(page, 'T_cart');
+  await pickSandbox(page, 'sandbox-hosts');
+  const dialog = page.locator(t('ade-sandbox-hosts-dialog'));
+  for (const host of saved.hosts) await expect(dialog).toContainText(host);
+  await page.locator(t('ade-sandbox-hosts-save')).click();
+  await expect(page.locator(t('ade-sandbox-hosts-error'))).toContainText('bad host');
+  await expect(dialog).toBeVisible();
 });
