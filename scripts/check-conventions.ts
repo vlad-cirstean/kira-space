@@ -61,6 +61,7 @@
  * `AccessRead`, `LaunchSandbox{`, `.WriteSandbox()`) in tracked non-test Go under `apps/` and `internal/`, outside
  * the line allows of `AGENT_BLOCK_LINE_ALLOW` (owner-set rules rendered verbatim, owner-chosen
  * sandbox, the `Stop` reminder). No allow marker: a new entry is a visible edit of this file.
+ * Prompt text that forbids is caught by `checkprompts` (`offerProblems`), which sees each registry entry with its apps.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

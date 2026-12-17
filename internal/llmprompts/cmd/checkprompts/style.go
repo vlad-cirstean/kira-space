@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -16,6 +17,7 @@ const budgetFile = "internal/llmprompts/testdata/budget.tsv"
 
 var (
 	protectedRe = regexp.MustCompile("(?s)\\{\\{.*?\\}\\}|`[^`]*`|\"[^\"\\n]*\"")
+	offerRe     = regexp.MustCompile(`(?i)\bnever\b|only through|not in bash|change nothing`)
 	fillerRe    = regexp.MustCompile(`(?i)\b(please|just|simply|basically|actually|really|very|of course|certainly|kindly|in order to|make sure|note that|it is important|you should|feel free)\b|→`)
 )
 
@@ -27,6 +29,22 @@ func styleProblems() []string {
 		text := protectedRe.ReplaceAllString(in.Default, " ")
 		for _, m := range fillerRe.FindAllString(text, -1) {
 			out = append(out, fmt.Sprintf("%s: filler %q (docs/WORKING_AGREEMENT.md Communication style)", in.ID, strings.ToLower(m)))
+		}
+	}
+	return out
+}
+
+// offerProblems flags a prohibition in a Space default, outside template actions, backticks and
+// double-quoted spans: Space prompts offer paths and forbid none.
+func offerProblems() []string {
+	var out []string
+	for _, in := range llmprompts.All() {
+		if !slices.Contains(in.Apps, llmprompts.Space) {
+			continue
+		}
+		text := protectedRe.ReplaceAllString(in.Default, " ")
+		for _, m := range offerRe.FindAllString(text, -1) {
+			out = append(out, fmt.Sprintf("%s: %q forbids; Space prompts offer (docs/architecture/agents.md \"Kira never blocks agent tools\")", in.ID, strings.ToLower(m)))
 		}
 	}
 	return out
