@@ -148,9 +148,19 @@ type TaskBoardDeps struct {
 	// Credentials receives remote ops' credential prompts.
 	Credentials      *gitcred.Relay
 	AutofetchMinutes func() int
+	// AgentRules reads the owner's agent rule settings fresh; nil means defaults.
+	AgentRules func() model.AgentSettings
 	// HomeDir is the user home; worktrees go under WorktreesBase(HomeDir).
 	HomeDir string
 	Now     func() time.Time
+}
+
+// rules returns the owner's agent rule settings, defaults when no dep is wired.
+func (b *TaskBoard) rules() model.AgentSettings {
+	if b.deps.AgentRules == nil {
+		return model.DefaultAgentSettings()
+	}
+	return b.deps.AgentRules()
 }
 
 // TaskBoard is the v2 engine: one gitsession.Conn, per-repo write mutexes and fact caches.

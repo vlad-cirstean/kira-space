@@ -10404,6 +10404,33 @@
             "label": "{agent} (not found)"
           }
         },
+        "rules": {
+          "confirmTaskCreate": {
+            "description": "When off, an agent creates a sub-task at once and the timeline lets you undo it. When on, each sub-task waits for your approval.",
+            "label": "Ask before an agent creates a sub-task"
+          },
+          "rejectStaleDrafts": {
+            "description": "When off, a draft written for an earlier stage is kept and marked stale. When on, it is rejected and removed.",
+            "label": "Reject drafts written for an earlier stage"
+          },
+          "reviewDetailsEdits": {
+            "description": "When off, notes, links and proof from other agents, handovers and collisions are accepted at once and the timeline lets you undo them. When on, each waits for your approval.",
+            "label": "Review edits to task details"
+          },
+          "reviewTaskWrites": {
+            "description": "When on, an agent that declares a branch on a review task turns it into a regular task. When off, the agent is refused.",
+            "label": "Let agents write to review tasks"
+          },
+          "stepAgentsSpawn": {
+            "description": "When on, an agent running a workflow step can start other agents. When off, only the orchestrator can.",
+            "label": "Let step agents start other agents"
+          },
+          "stopGate": {
+            "description": "When on, an agent that stops with steps unfinished or unsynced is sent back once. When off, the stop passes and the board shows a reminder.",
+            "label": "Send agents back when they stop early"
+          },
+          "title": "Agent rules"
+        },
         "usage": {
           "description": "Shows the 5-hour and weekly limits that {product} sessions started from Kira Space report. {product} hands the numbers to a status-line hook on this Mac. Nothing is sent anywhere, and no login or token is read. Applies to sessions started after you change it. Available on {agent} subscription plans only.",
           "label": "Show {product} usage limits in the ADE status bar"

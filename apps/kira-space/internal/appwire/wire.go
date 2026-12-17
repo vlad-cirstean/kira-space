@@ -240,6 +240,7 @@ func wireAdeTask(
 			return err != nil || settings.Agent.Hermetic
 		},
 		AutofetchMinutes: adeAutofetchMinutes(repositories),
+		AgentRules:       agentRules(repositories),
 		HomeDir:          userHome,
 		CallWait:         callWait,
 		TaskRequestWait:  taskRequestWait,
@@ -395,6 +396,18 @@ func usageEnabled(repositories *repos.Repos) func() bool {
 			return true
 		}
 		return s.Agent.UsageEnabled
+	}
+}
+
+// agentRules reads the agent rule settings fresh; a read failure counts as defaults.
+func agentRules(repositories *repos.Repos) func() model.AgentSettings {
+	return func() model.AgentSettings {
+		s, err := repositories.Settings.GetAll()
+		if err != nil {
+			slog.Warn("agent rules: read settings", "scope", "ade", "err", err)
+			return model.DefaultAgentSettings()
+		}
+		return s.Agent
 	}
 }
 

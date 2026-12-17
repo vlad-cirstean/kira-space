@@ -417,6 +417,12 @@ func agentLeaves(c *model.AgentSettings, p model.AgentPatch) []agentLeaf {
 		{"notifyOnRunEnded", &c.NotifyOnRunEnded, p.NotifyOnRunEnded},
 		{"notifyIncludeMessage", &c.NotifyIncludeMessage, p.NotifyIncludeMessage},
 		{"usageEnabled", &c.UsageEnabled, p.UsageEnabled},
+		{"stopGate", &c.StopGate, p.StopGate},
+		{"confirmTaskCreate", &c.ConfirmTaskCreate, p.ConfirmTaskCreate},
+		{"rejectStaleDrafts", &c.RejectStaleDrafts, p.RejectStaleDrafts},
+		{"reviewDetailsEdits", &c.ReviewDetailsEdits, p.ReviewDetailsEdits},
+		{"reviewTaskWrites", &c.ReviewTaskWrites, p.ReviewTaskWrites},
+		{"stepAgentsSpawn", &c.StepAgentsSpawn, p.StepAgentsSpawn},
 	}
 }
 

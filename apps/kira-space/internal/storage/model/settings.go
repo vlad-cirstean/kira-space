@@ -68,13 +68,20 @@ type AgentSettings struct {
 	// UsageEnabled gives new sessions the statusline wrapper and shows the 5-hour and weekly
 	// windows in the ADE status bar.
 	UsageEnabled bool `json:"usageEnabled"`
+	// Owner rules: Kira adds no gate or approval the owner did not turn on.
+	StopGate           bool `json:"stopGate"`
+	ConfirmTaskCreate  bool `json:"confirmTaskCreate"`
+	RejectStaleDrafts  bool `json:"rejectStaleDrafts"`
+	ReviewDetailsEdits bool `json:"reviewDetailsEdits"`
+	ReviewTaskWrites   bool `json:"reviewTaskWrites"`
+	StepAgentsSpawn    bool `json:"stepAgentsSpawn"`
 }
 
 // DefaultAgentSettings mirrors settingsDomain.ts's agentSettingsSchema defaults.
 func DefaultAgentSettings() AgentSettings {
 	return AgentSettings{
 		Agent: appsettings.DefaultAgent(), NotifyEnabled: true, NotifyOnFinished: true, NotifyOnNeedsInput: true, NotifyOnRunEnded: true,
-		NotifyIncludeMessage: true, UsageEnabled: true,
+		NotifyIncludeMessage: true, UsageEnabled: true, ReviewTaskWrites: true, StepAgentsSpawn: true,
 	}
 }
 
@@ -268,6 +275,12 @@ type AgentPatch struct {
 	NotifyOnRunEnded     *bool `json:"notifyOnRunEnded,omitempty"`
 	NotifyIncludeMessage *bool `json:"notifyIncludeMessage,omitempty"`
 	UsageEnabled         *bool `json:"usageEnabled,omitempty"`
+	StopGate             *bool `json:"stopGate,omitempty"`
+	ConfirmTaskCreate    *bool `json:"confirmTaskCreate,omitempty"`
+	RejectStaleDrafts    *bool `json:"rejectStaleDrafts,omitempty"`
+	ReviewDetailsEdits   *bool `json:"reviewDetailsEdits,omitempty"`
+	ReviewTaskWrites     *bool `json:"reviewTaskWrites,omitempty"`
+	StepAgentsSpawn      *bool `json:"stepAgentsSpawn,omitempty"`
 }
 
 // MobilePatch mirrors MobileSettings' own `.partial()` shape.

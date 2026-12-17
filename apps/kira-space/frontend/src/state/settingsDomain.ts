@@ -224,6 +224,13 @@ const appAgentSettingsSchema = /*#__PURE__*/ agentSettingsSchema.extend({
   notifyIncludeMessage: z.boolean().default(true),
   // Agent usage limits in the ADE status bar.
   usageEnabled: z.boolean().default(true),
+  // Owner rules; Kira adds no gate or approval the owner did not turn on.
+  stopGate: z.boolean().default(false),
+  confirmTaskCreate: z.boolean().default(false),
+  rejectStaleDrafts: z.boolean().default(false),
+  reviewDetailsEdits: z.boolean().default(false),
+  reviewTaskWrites: z.boolean().default(true),
+  stepAgentsSpawn: z.boolean().default(true),
 });
 
 // Mobile agents web server. Off until enabled; unprivileged port. Changed via MobileAccessService.
@@ -288,6 +295,12 @@ const settingsSchema = /*#__PURE__*/ z.object({
     notifyOnRunEnded: true,
     notifyIncludeMessage: true,
     usageEnabled: true,
+    stopGate: false,
+    confirmTaskCreate: false,
+    rejectStaleDrafts: false,
+    reviewDetailsEdits: false,
+    reviewTaskWrites: true,
+    stepAgentsSpawn: true,
   }),
   mobile: mobileSettingsSchema.default({
     enabled: false,
@@ -381,6 +394,12 @@ export const defaultSettings: Settings = {
     notifyOnRunEnded: true,
     notifyIncludeMessage: true,
     usageEnabled: true,
+    stopGate: false,
+    confirmTaskCreate: false,
+    rejectStaleDrafts: false,
+    reviewDetailsEdits: false,
+    reviewTaskWrites: true,
+    stepAgentsSpawn: true,
   },
   mobile: {
     enabled: false,
