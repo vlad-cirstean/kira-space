@@ -113,7 +113,7 @@ func (b *TaskBoard) prepareTUISandbox(ctx context.Context, recordID string, agen
 		return nil, nil
 	}
 	in := agentsandbox.Input{
-		RunID: recordID, Access: agentsandbox.Access(sd.Access), Network: true, Harden: sd.Harden,
+		RunID: recordID, Access: agentsandbox.Access(sd.Access), Network: agentsandbox.NetworkOn, Harden: sd.Harden,
 		Worktrees: plan.in.worktrees, ReadWorktrees: plan.in.read, RunDir: plan.in.runDir,
 		Scratch: filepath.Join(b.deps.AgentDir, "sandbox", recordID+"-"+ids.New(ids.Sandbox)), Cache: filepath.Join(b.deps.AgentDir, "sandbox-cache"),
 		Ports: append([]int{b.agent.Port()}, files.ports...), ReadFiles: files.read,
@@ -161,7 +161,7 @@ func (b *TaskBoard) applyTUISandbox(pa *PrepareArgs, sr *sandboxRun) {
 	pa.DisallowedTools = append(slices.Clone(pa.DisallowedTools), sr.prep.Disallowed...)
 	if pa.Resume == "" && pa.Resumes == "" && pa.Message != "" {
 		note := llmprompts.AdeManualSandboxNote.Text(b.prompts(), llmprompts.SandboxNoteVars{
-			Access: string(sr.access), Worktree: strings.Join(sr.policy.Write, ", "), Network: sr.policy.Network,
+			Access: string(sr.access), Worktree: strings.Join(sr.policy.Write, ", "), Network: sr.policy.NetworkOn(),
 			Enforced: b.deps.Sandbox.Support().Enforced,
 		})
 		pa.Message = strings.TrimRight(pa.Message, "\n") + "\n\n" + note

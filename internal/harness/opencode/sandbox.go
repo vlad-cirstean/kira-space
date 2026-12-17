@@ -35,8 +35,8 @@ func (*Provider) SandboxNeeds(home, bin string) harness.SandboxNeeds {
 }
 
 // SandboxDenies returns tool denials in Kira's (Claude's) names for RunHeadless to translate.
-func (*Provider) SandboxDenies(readOnly bool, readDirs []string, network bool) []string {
-	return harness.SandboxDenies(readOnly, readDirs, network)
+func (*Provider) SandboxDenies(in harness.SandboxDenyInput) []string {
+	return harness.SandboxDenies(in)
 }
 
 // APIHosts: the model API suffixes only (U16); the base-URL variables of each provider are unknown.

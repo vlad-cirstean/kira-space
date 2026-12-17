@@ -1,5 +1,5 @@
 (version 1)
-;; kira-sbpl/1 run=run-1 access=write network=true
+;; kira-sbpl/1 run=run-1 access=write network=on
 ;; loopback ports: 4100
 (allow default)
 
@@ -41,9 +41,13 @@
   (subpath "/Users/ada/Library/Application Support/Kira/agent/sandbox-cache")
   (regex #"^/Users/ada/Library/Application Support/Kira/agent/run-1-([0-9]+\.mcp|app\.[a-z]+)\.json$"))
 (deny file-read-data
+  (subpath "/Users/ada/.ssh")
+  (subpath "/Users/ada/.aws")
+  (subpath "/Users/ada/.config/gcloud")
+  (subpath "/Users/ada/.kube")
+  (literal "/Users/ada/.docker/config.json")
   (literal "/Users/ada/.cargo/credentials")
   (literal "/Users/ada/.cargo/credentials.toml")
-  (literal "/Users/ada/.docker/config.json")
   (literal "/Users/ada/.config/git/credentials"))
 
 ;; writes

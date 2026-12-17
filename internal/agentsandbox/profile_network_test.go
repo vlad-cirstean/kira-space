@@ -9,7 +9,7 @@ import (
 // Network off admits loopback only on the run's ports and no blanket unix-socket connect.
 func TestProfileNetworkOffNarrow(t *testing.T) {
 	p := basePolicy()
-	p.Network, p.Ports = false, []int{4100, 4200}
+	p.Network, p.Ports = NetworkOff, []int{4100, 4200}
 	out := Profile(p, fakeRuntime())
 	for _, bad := range []string{`(remote unix-socket))`, `"localhost:*") (remote ip`} {
 		if strings.Contains(out, bad) {

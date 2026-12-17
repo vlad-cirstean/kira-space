@@ -32,7 +32,9 @@ type Policy struct {
 	Read      []string
 	Allow     []string
 	DenyWrite []string
-	Network   bool
+	Network   NetworkMode
+	// Hosts are the owner's allowlist hosts, set only with the allowlist mode.
+	Hosts []string
 	// Harden adds the credential read denies, the SSH agent deny and the keychain write deny.
 	Harden bool
 	Git    []GitLayout
@@ -60,6 +62,9 @@ type GitLayout struct {
 
 func (g GitLayout) Linked() bool { return g.GitDir != g.CommonDir }
 
+// NetworkOn reports whether the profile leaves the network open.
+func (p Policy) NetworkOn() bool { return p.Network == NetworkOn }
+
 type Input struct {
 	RunID  string
 	Access Access
@@ -74,7 +79,8 @@ type Input struct {
 	// DenyWrite are files (they need not exist yet) the profile denies writes to, after every
 	// allow.
 	DenyWrite []string
-	Network   bool
+	Network   NetworkMode
+	Hosts     []string
 	// Harden is the owner's opt-in for the extra denies; see Policy.Harden.
 	Harden  bool
 	Scratch string
@@ -119,7 +125,7 @@ func ResolvePolicy(in Input, rt Runtime) (Policy, []string, error) {
 	if len(in.Worktrees) == 0 {
 		return Policy{}, nil, errors.New("agentsandbox: a policy needs a worktree")
 	}
-	p := Policy{RunID: in.RunID, Access: in.Access, Network: in.Network, Harden: in.Harden, Ports: in.Ports}
+	p := Policy{RunID: in.RunID, Access: in.Access, Network: in.Network, Hosts: in.Hosts, Harden: in.Harden, Ports: in.Ports}
 	real := func(path string) (string, error) {
 		abs, err := ExpandHome(path, rt.Home)
 		if err != nil {

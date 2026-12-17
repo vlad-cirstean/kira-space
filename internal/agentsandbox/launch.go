@@ -8,19 +8,23 @@ import (
 
 // Flags are the permission flags backing the profile everywhere, the only layer on Linux; the CLI
 // refuses early.
-func Flags(p Policy, agent harness.Sandboxed) (addDirs, disallowed []string) {
+func Flags(p Policy, rt Runtime) (addDirs, disallowed []string) {
+	agent := rt.Provider
 	addDirs = appendUnique(addDirs, p.Read...)
 	addDirs = appendUnique(addDirs, p.Allow...)
 	addDirs = appendUnique(addDirs, p.Scratch)
 	if agent != nil {
 		// A read run must edit its allowed task folder, but a blanket tool deny beats --add-dir, so
 		// it denies only the read folders.
-		disallowed = agent.SandboxDenies(p.Access == AccessRead && len(p.Allow) == 0, p.Read, p.Network)
+		disallowed = agent.SandboxDenies(harness.SandboxDenyInput{
+			ReadOnly: p.Access == AccessRead && len(p.Allow) == 0, Read: p.Read, NetworkOn: p.Network != NetworkOff,
+			Harden: p.Harden, Home: rt.Home,
+		})
 	}
 	return addDirs, disallowed
 }
 
-// Env is the sandboxed run's environment overrides. proxyURL is set when the network is off.
+// Env is the sandboxed run's environment overrides. proxyURL is set when the network is not on.
 func Env(p Policy, rt Runtime, proxyURL string) []string {
 	cache := func(name string) string { return filepath.Join(p.Cache, name) }
 	env := []string{
@@ -39,6 +43,9 @@ func Env(p Policy, rt Runtime, proxyURL string) []string {
 	}
 	if p.Access == AccessRead {
 		env = append(env, "GIT_OPTIONAL_LOCKS=0")
+	}
+	for _, k := range HardenUnset(p) {
+		env = append(env, k+"=")
 	}
 	if proxyURL != "" {
 		env = append(env, "HTTPS_PROXY="+proxyURL, "HTTP_PROXY="+proxyURL, "https_proxy="+proxyURL, "http_proxy="+proxyURL,

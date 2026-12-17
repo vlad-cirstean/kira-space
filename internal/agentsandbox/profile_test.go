@@ -46,7 +46,7 @@ func linked(wt, name string) GitLayout {
 func basePolicy() Policy {
 	wt := "/Users/ada/src/app-wt/feat"
 	return Policy{
-		RunID: "run-1", Access: AccessWrite, Write: []string{wt}, RunDir: wt, Network: true,
+		RunID: "run-1", Access: AccessWrite, Write: []string{wt}, RunDir: wt, Network: NetworkOn,
 		Git: []GitLayout{linked(wt, "feat")}, GitCommon: []string{"/Users/ada/src/app/.git"}, Scratch: scratch, Cache: cache, ConfigDir: configDir, Ports: []int{4100},
 	}
 }
@@ -73,7 +73,7 @@ func TestProfileGolden(t *testing.T) {
 		},
 		"network_off": func() (Policy, Runtime) {
 			p := basePolicy()
-			p.Network, p.Ports = false, []int{4100, 4200}
+			p.Network, p.Ports = NetworkOff, []int{4100, 4200}
 			return p, rt
 		},
 		"smart_run_dir": func() (Policy, Runtime) {

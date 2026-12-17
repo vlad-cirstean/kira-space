@@ -29,8 +29,8 @@ func (s *system) Prepare(p Policy, rt Runtime) (Prepared, error) {
 func (s *system) prepare(p Policy, rt Runtime) (Prepared, error) {
 	enforced := s.Support().Enforced
 	proxyURL := ""
-	if enforced && !p.Network {
-		u, err := s.proxyURL(p.RunID, rt.Provider)
+	if !p.NetworkOn() {
+		u, err := s.proxyURL(p, rt.Provider)
 		if err != nil {
 			return Prepared{}, err
 		}
@@ -39,7 +39,7 @@ func (s *system) prepare(p Policy, rt Runtime) (Prepared, error) {
 		p.Ports = append(slices.Clone(p.Ports), s.proxy.p.Load().Port())
 	}
 	pr := Prepared{Profile: Profile(p, rt), Env: Env(p, rt, proxyURL)}
-	pr.AddDirs, pr.Disallowed = Flags(p, rt.Provider)
+	pr.AddDirs, pr.Disallowed = Flags(p, rt)
 	if !enforced {
 		return pr, nil
 	}

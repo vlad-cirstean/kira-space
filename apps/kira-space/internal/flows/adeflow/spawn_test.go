@@ -145,7 +145,7 @@ func TestAgentSpawnTaskSandbox(t *testing.T) {
 			pol = p
 		}
 	}
-	if pol.Access != agentsandbox.AccessWrite || !slices.Contains(pol.Write, real) || !pol.Network {
+	if pol.Access != agentsandbox.AccessWrite || !slices.Contains(pol.Write, real) || !pol.NetworkOn() {
 		t.Fatalf("write policy = %+v, want %s writable, network on", pol, real)
 	}
 	testx.WaitUntil(t, waitFor, func() bool {

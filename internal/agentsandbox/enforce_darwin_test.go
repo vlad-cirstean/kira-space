@@ -46,7 +46,7 @@ func newEnforceEnv(t *testing.T) *enforceEnv {
 	gitIn(t, e.repo, "branch", "other")
 	gitIn(t, e.repo, "worktree", "add", "-q", "-b", "task/a", e.wt)
 	in := Input{
-		RunID: "r1", Access: AccessWrite, Worktrees: []string{e.wt}, Read: []string{filepath.Join(e.home, "specs")}, Network: true,
+		RunID: "r1", Access: AccessWrite, Worktrees: []string{e.wt}, Read: []string{filepath.Join(e.home, "specs")}, Network: NetworkOn,
 		Scratch: filepath.Join(root, "scratch"), Cache: filepath.Join(root, "cache"),
 	}
 	e.rt = testRuntime(e.home)
@@ -123,7 +123,7 @@ func TestEnforceNetworkOff(t *testing.T) {
 			c.Close()
 		}
 	}()
-	e.pol.Network = false
+	e.pol.Network = NetworkOff
 	_, port, _ := net.SplitHostPort(ln.Addr().String())
 	e.mustPass(t, "/usr/bin/nc -z 127.0.0.1 "+port)
 	e.mustDeny(t, "/usr/bin/nc -z -w 3 1.1.1.1 443")

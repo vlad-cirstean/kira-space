@@ -59,7 +59,7 @@ func readAllows(p Policy, rt Runtime) []string {
 func Profile(p Policy, rt Runtime) string {
 	b := &sbpl{}
 	b.line("(version 1)")
-	b.line(fmt.Sprintf(";; %s run=%s access=%s network=%t", GeneratorVersion, p.RunID, p.Access, p.Network))
+	b.line(fmt.Sprintf(";; %s run=%s access=%s network=%s", GeneratorVersion, p.RunID, p.Access, p.Network))
 	if len(p.Ports) > 0 {
 		b.line(";; loopback ports: " + joinInts(p.Ports))
 	}
@@ -81,9 +81,14 @@ func Profile(p Policy, rt Runtime) string {
 	b.rule("allow", "file-read-data", dedupe(allowRead)...)
 	if p.Harden && rt.Home != "" {
 		// A toolchain tree granted by its bin dir (rustup, Docker Desktop) still holds secrets.
-		b.rule("deny", "file-read-data",
-			lit(filepath.Join(rt.Home, ".cargo", "credentials")), lit(filepath.Join(rt.Home, ".cargo", "credentials.toml")),
-			lit(filepath.Join(rt.Home, ".docker", "config.json")), lit(filepath.Join(rt.Home, ".config", "git", "credentials")))
+		var deny []string
+		for _, d := range harness.HardenReadDirs(rt.Home) {
+			deny = append(deny, sub(d))
+		}
+		for _, f := range harness.HardenReadFiles(rt.Home) {
+			deny = append(deny, lit(f))
+		}
+		b.rule("deny", "file-read-data", deny...)
 	}
 
 	b.section("writes")
@@ -125,7 +130,7 @@ func Profile(p Policy, rt Runtime) string {
 	protectWrites(b, rt, p.Harden)
 
 	b.section("network")
-	if !p.Network {
+	if !p.NetworkOn() {
 		b.line("(deny network*)")
 		// Loopback only on the run's own ports: a blanket localhost or unix-socket allow reaches
 		// Docker's socket, the runner's socket and any local service without auth.

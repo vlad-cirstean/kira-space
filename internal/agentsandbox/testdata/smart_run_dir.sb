@@ -1,5 +1,5 @@
 (version 1)
-;; kira-sbpl/1 run=run-1 access=write network=true
+;; kira-sbpl/1 run=run-1 access=write network=on
 ;; loopback ports: 4100
 (allow default)
 

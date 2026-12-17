@@ -1541,6 +1541,11 @@ const AGENT_BLOCK_LINE_ALLOW: ReadonlyArray<{ path: string; line: RegExp; reason
   },
   {
     path: 'internal/harness/sandbox.go',
+    line: /out = append\(out, "Read\(\/"\+filepath\.ToSlash\([df]\)\+"(?:\/\*\*)?\)"\)/,
+    reason: 'owner sandbox: harden credential reads',
+  },
+  {
+    path: 'internal/harness/sandbox.go',
     line: /out = append\(out, "WebFetch", "WebSearch"\)/,
     reason: 'owner sandbox: network off',
   },
