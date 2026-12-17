@@ -101,8 +101,12 @@ func TestAgentSpawnTaskSandbox(t *testing.T) {
 	setSandbox := func(access string, harden ...bool) {
 		t.Helper()
 		sd := adewire.LaunchSandbox{Access: access, Harden: len(harden) > 0 && harden[0]}
-		if _, err := f.app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: f.task.ID, Patch: adewire.TaskPatch{Sandbox: &sd}}); err != nil {
+		args := adewire.UpdateTaskArgs{TaskID: f.task.ID, Patch: adewire.TaskPatch{Sandbox: &sd}}
+		if _, err := f.app.W.AdeTask.UpdateTask(ctx, args); err != nil {
 			t.Fatalf("UpdateTask sandbox %s: %v", access, err)
+		}
+		if sd.Harden {
+			f.app.Contract(t, "ade-task-sandbox", "args:AdeTaskService.UpdateTask", args)
 		}
 	}
 	spawned := func(name string) adewire.Session {

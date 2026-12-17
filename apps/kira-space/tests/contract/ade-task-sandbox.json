@@ -1,0 +1,21 @@
+{
+  "args:AdeTaskService.UpdateTask": {
+    "patch": {
+      "clearJira": false,
+      "color": null,
+      "done": null,
+      "est": null,
+      "hostUrl": null,
+      "jira": null,
+      "kind": null,
+      "sandbox": {
+        "access": "write",
+        "harden": true
+      },
+      "status": null,
+      "title": null,
+      "waitingOn": null
+    },
+    "taskId": "<id:1>"
+  }
+}

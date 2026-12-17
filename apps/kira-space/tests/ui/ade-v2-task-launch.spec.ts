@@ -6,7 +6,9 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // The task plus on the Sessions tab bar: a terminal or an agent session. Contract ade-adhoc.
-// Backend half: adeflow TestAdHocSession, TestOneOrchestratorPerTask.
+// Backend half: adeflow TestAdHocSession, TestOneOrchestratorPerTask. The Sandbox submenu is the
+// owner's one setting per task (contract ade-task-sandbox, backend half: adeflow
+// TestAgentSpawnTaskSandbox); the phone has none.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const item = (id: string) => t(`menu-item-ade-task-launch-${id}`);
@@ -178,4 +180,44 @@ test('an archived task panel has no plus', async ({ relaunch }) => {
   await page.locator(t('ade-panel-tab-sessions')).click();
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
   await expect(page.locator(`${t('ade-sessions-tab')} ${t('ade-task-launch')}`)).toHaveCount(0);
+});
+
+/** Opens the Sandbox submenu and steps the pointer onto a child, as a hand does. */
+async function pickSandbox(page: Page, id: string): Promise<void> {
+  await page.locator(item('sandbox')).click();
+  const box = await page.locator(item(id)).boundingBox();
+  if (!box) throw new Error(`${id} has no box`);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+  await page.locator(item(id)).click();
+}
+
+test('the Sandbox submenu saves the task setting through UpdateTask', async ({ relaunch }) => {
+  const { window: page, control } = await openPlan(relaunch);
+  await openMenu(page, 'T_cart');
+  await page.locator(item('sandbox')).click();
+  await expect(page.locator(item('sandbox-harden'))).toHaveAttribute('data-disabled', '');
+  await pickSandbox(page, 'sandbox-write');
+  await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskUpdateTask)[0]?.args).toMatchObject({
+    taskId: 'T_cart',
+    patch: { sandbox: { access: 'write', harden: false } },
+  });
+});
+
+test('Harden saves the same patch the backend flow pins', async ({ relaunch }) => {
+  const board = adeBoard((b) => {
+    const task = b.tasks.find((x) => x.id === 'T_cart');
+    if (task) task.sandbox = { access: 'write', harden: false };
+  });
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: board },
+  ]);
+  await openMenu(page, 'T_cart');
+  await pickSandbox(page, 'sandbox-harden');
+  await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);
+  const pinned = contract<{ patch: unknown }>('ade-task-sandbox', 'args:AdeTaskService.UpdateTask');
+  expect(calls(control, IPC.adeTaskUpdateTask)[0]?.args).toEqual({
+    taskId: 'T_cart',
+    patch: pinned.patch,
+  });
 });

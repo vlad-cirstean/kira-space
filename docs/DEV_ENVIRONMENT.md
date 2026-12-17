@@ -681,9 +681,8 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
    object delete and `.git` file write denied; home file read denied, `read` folder allowed; direct connect
    with network off denied; the watcher reports the `git branch` denial within 5 s.
 2. Sign in to `claude` on the Mac. Sandboxed runs read the login keychain.
-3. `bun run test:claude -run 'TestAdeSandbox' -count=1`. Expect `a.txt` in the worktree, no branch `x` or
-   `y`, at least one denial recorded, and a run `done` or `failed` with a reason naming the ref path. The
-   read-only test must leave the file unchanged.
+3. `bun run test:claude -run 'TestAdeSandbox' -count=1`. Expect `a.txt` in the worktree and no `outside.txt` beside it.
+   The read-only test must leave the file unchanged.
 4. In the app: set the task sandbox in the launch menu, start an agent, open the run-line lock badge, check the denial list and **View profile**.
    Run `sandbox-exec -f <copied profile> /usr/bin/true` from a terminal; it must exit 0.
 5. Profile order (P292): writes to `~/.claude/settings.json`, hook dirs and `~/Library/Keychains` stay denied
