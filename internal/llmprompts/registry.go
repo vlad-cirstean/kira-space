@@ -169,6 +169,8 @@ type StepFinishedVars struct {
 // ReminderVars fills the post-compaction reminder.
 type ReminderVars struct {
 	Folder string `json:"folder"`
+	// Worktrees is the task's worktree folder; empty for a Docker host task.
+	Worktrees string `json:"worktrees"`
 	// Steps is the live step list; empty when the task has none.
 	Steps string `json:"steps"`
 	// Orchestrator adds the playbooks and agent.spawn line; Playbooks is the playbooks folder.
@@ -189,6 +191,8 @@ type StartVars struct {
 	Handover     string    `json:"handover"`
 	HandoverFrom string    `json:"handoverFrom"`
 	Files        FilesVars `json:"files"`
+	// Worktrees is the task's worktree folder; empty for a Docker host task.
+	Worktrees string `json:"worktrees"`
 }
 
 type KiraRequestVars struct {
@@ -258,14 +262,14 @@ func arg[V any](parent ID, field string, apps []App, applies Applies, text strin
 	}, example)
 }
 
-// The space.rule.* fragments state each rule an agent gets once; every composite that needs a rule
+// The space.rule.* fragments state each offer an agent gets once; every composite that needs a rule
 // includes its fragment (TestOneRuleSource keeps the phrases out of the others).
 var SpaceRuleGitLocal = define(Entry{
 	ID: "space.rule.gitLocal", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.spaceRuleGitLocal.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleGitLocal.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleGitLocal.usedBy.body",
-	Default:    `Git: run local git in Bash in your worktree (commit, amend, reset, rebase -i, cherry-pick, stash).`,
+	Default:    `Git: run any git or gh command in Bash.`,
 }, NoVars{})
 
 var SpaceRuleGitBookkeeping = define(Entry{
@@ -273,7 +277,7 @@ var SpaceRuleGitBookkeeping = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleGitBookkeeping.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleGitBookkeeping.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleGitBookkeeping.usedBy.body",
-	Default:    `Worktrees and branches only through state: worktree.add, branch.switch, branch.rename, worktree.remove. Never git worktree, switch, checkout -b or branch -m in Bash.`,
+	Default:    `Helpers: state worktree.add (default folder: the task's worktree folder), branch.switch and branch.rename run the git and update the task board.`,
 }, NoVars{})
 
 var SpaceRuleGitNetwork = define(Entry{
@@ -281,7 +285,7 @@ var SpaceRuleGitNetwork = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleGitNetwork.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleGitNetwork.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleGitNetwork.usedBy.body",
-	Default:    `fetch, pull --ff-only, push, push --force-with-lease (asks the user), clone, ls-remote: exec tool. Not in Bash.`,
+	Default:    `exec git runs fetch, pull, push and clone outside any sandbox and records the push.`,
 }, NoVars{})
 
 var SpaceRuleRebaseBase = define(Entry{
@@ -289,7 +293,7 @@ var SpaceRuleRebaseBase = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleRebaseBase.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleRebaseBase.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleRebaseBase.usedBy.body",
-	Default:    `After you rebase onto another branch, call state branch.base; Kira never detects it.`,
+	Default:    `After a rebase onto another branch, state branch.base records the new base.`,
 }, NoVars{})
 
 var SpaceRuleFinish = define(Entry{
@@ -315,6 +319,19 @@ var SpaceRuleFolder = define(Entry{
 	UsedByKey:  "llmPrompts.entry.spaceRuleFolder.usedBy.body",
 	Default:    `Task files: {{.Folder}}; README.md there has the format. Kira applies edits on save; check state.yaml fileErrors after each.`,
 }, FolderVars{Folder: "/home/me/.kira-space/tasks/t1"})
+
+// WorktreesVars fills the worktree folder offer; any vars with a Worktrees field fit.
+type WorktreesVars struct {
+	Worktrees string `json:"worktrees"`
+}
+
+var SpaceRuleWorktrees = define(Entry{
+	ID: "space.rule.worktrees", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.spaceRuleWorktrees.title",
+	PurposeKey: "llmPrompts.entry.spaceRuleWorktrees.description",
+	UsedByKey:  "llmPrompts.entry.spaceRuleWorktrees.usedBy.body",
+	Default:    `Task worktree folder: {{.Worktrees}} (state worktree.add puts new worktrees there).`,
+}, WorktreesVars{Worktrees: "/home/me/kira-space-wts/t1"})
 
 var SpaceRuleLinks = define(Entry{
 	ID: "space.rule.links", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
@@ -342,15 +359,13 @@ var SpaceRuleStatus = define(Entry{
 
 var HeadlessSpaceSuffix = define(Entry{
 	ID: "headless.space.suffix", Kind: KindSuffix, Apps: spaceApp, Applies: NextCall,
-	TitleKey:          "llmPrompts.entry.headlessSpaceSuffix.title",
-	PurposeKey:        "llmPrompts.entry.headlessSpaceSuffix.description",
-	UsedByKey:         "llmPrompts.entry.headlessSpaceSuffix.usedBy.body",
-	RequiredFragments: []ID{"space.rule.gitLocal", "space.rule.rebaseBase", "space.rule.gitBookkeeping", "space.rule.gitNetwork"},
+	TitleKey:   "llmPrompts.entry.headlessSpaceSuffix.title",
+	PurposeKey: "llmPrompts.entry.headlessSpaceSuffix.description",
+	UsedByKey:  "llmPrompts.entry.headlessSpaceSuffix.usedBy.body",
 	Default: `{{template "space.rule.gitLocal"}}
 {{template "space.rule.rebaseBase"}}
 {{template "space.rule.gitBookkeeping"}}
-{{template "space.rule.gitNetwork"}}
-Your working directory may be a repo root: read it, change nothing there.`,
+{{template "space.rule.gitNetwork"}}`,
 }, NoVars{})
 
 var HeadlessSpaceFiles = define(Entry{
@@ -392,11 +407,10 @@ var HeadlessSpaceInstructions = define(Entry{
 	TitleKey:          "llmPrompts.entry.headlessSpaceInstructions.title",
 	PurposeKey:        "llmPrompts.entry.headlessSpaceInstructions.description",
 	UsedByKey:         "llmPrompts.entry.headlessSpaceInstructions.usedBy.body",
-	RequiredFragments: []ID{"space.rule.finish", "space.rule.status", "space.rule.gitBookkeeping"},
+	RequiredFragments: []ID{"space.rule.finish", "space.rule.status"},
 	Default: `Kira tracks this task through the state tool and the task folder.
 {{template "space.rule.finish"}}
 {{template "space.rule.status"}}
-Call state repo.declare before your first git command in a repo that state.yaml repos does not list.
 {{template "space.rule.gitBookkeeping"}}
 Bad call: the reply's fix field holds the exact call to send.`,
 }, NoVars{})
@@ -540,7 +554,6 @@ var AdeManualSandboxNote = define(Entry{
 	Default: `Sandbox{{if not .Enforced}} (declared, not enforced){{end}}: {{if eq .Access "write"}}write only in {{.Worktree}} and $TMPDIR{{else}}read only; write only in $TMPDIR{{end}}.{{range .Read}}
 Read also: {{.}}{{end}}{{if not .Network}}
 Network: Claude API{{range .Hosts}}, {{.}}{{end}}{{if not .Hosts}} only{{end}}.{{end}}
-No git push or fetch here; the user pushes from Kira Space.
 "Operation not permitted" means the sandbox blocked it. Do not retry. Tell the user the path.`,
 }, SandboxNoteVars{
 	Access: "write", Worktree: "/work/kira-space/feat-login", Read: []string{"/work/specs"}, Network: false, Enforced: true,
@@ -592,13 +605,15 @@ var AdeStartMessage = define(Entry{
 {{template "ade.repoLine" .}}{{if .StepName}}
 Step: {{.StepName}}{{end}}{{if .Handover}}
 {{template "ade.handoverBlock" .}}{{end}}
-{{template "headless.space.suffix"}}{{if .Files.Folder}}
+{{template "headless.space.suffix"}}{{if .Worktrees}}
+{{template "space.rule.worktrees" .}}{{end}}{{if .Files.Folder}}
 {{template "headless.space.files" .Files}}{{end}}{{if not .Files.Draft}}
 {{template "ade.handoverLine"}}{{end}}`,
 }, StartVars{
 	Title: "Add login form", JiraKey: "KIRA-42", JiraURL: "https://jira.example.com/browse/KIRA-42",
 	Repo: "kira-space", Branch: "feat/login", Worktree: "/work/kira-space/feat-login", StepName: "Implement",
 	Handover: "Form wired; validation still missing.", HandoverFrom: "Design",
+	Worktrees: "/home/me/kira-space-wts/t1",
 })
 
 var AdeHandoverBlock = define(Entry{
@@ -777,11 +792,11 @@ var SpaceCompactReminder = define(Entry{
 	PurposeKey: "llmPrompts.entry.spaceCompactReminder.description",
 	UsedByKey:  "llmPrompts.entry.spaceCompactReminder.usedBy.body",
 	RequiredFragments: []ID{
-		"space.rule.folder", "space.rule.gitLocal", "space.rule.gitBookkeeping", "space.rule.gitNetwork",
-		"space.rule.rebaseBase", "space.rule.links", "space.rule.finish", "space.rule.status", "space.rule.playbooks",
+		"space.rule.folder", "space.rule.links", "space.rule.finish", "space.rule.status", "space.rule.playbooks",
 	},
 	Default: `Kira reminder (after compaction):
-{{template "space.rule.folder" .}}
+{{template "space.rule.folder" .}}{{if .Worktrees}}
+{{template "space.rule.worktrees" .}}{{end}}
 {{template "space.rule.gitLocal"}}
 {{template "space.rule.gitBookkeeping"}}
 {{template "space.rule.gitNetwork"}}
@@ -792,7 +807,7 @@ var SpaceCompactReminder = define(Entry{
 {{template "space.rule.playbooks" .}} Agents: state agent.spawn.{{end}}{{if .Steps}}
 Steps (state.yaml; change with state steps.set):
 {{.Steps}}{{end}}`,
-}, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Steps: "[x] 1 Plan\n[>] 2 Build", Orchestrator: true, Playbooks: "/home/me/.kira-space/config/workflows"})
+}, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Worktrees: "/home/me/kira-space-wts/t1", Steps: "[x] 1 Plan\n[>] 2 Build", Orchestrator: true, Playbooks: "/home/me/.kira-space/config/workflows"})
 
 var DbmcpInstructions = define(Entry{
 	ID: "dbmcp.instructions", Kind: KindInstructions, Apps: studioApp, Applies: NextCall,

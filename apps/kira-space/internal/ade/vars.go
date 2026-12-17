@@ -229,9 +229,19 @@ type repoLine struct {
 }
 
 // composeStartMessage is the first message of a branch-level Start session.
-func composeStartMessage(src llmprompts.Source, title, jiraKey, jiraURL string, repo repoLine, files llmprompts.FilesVars) string {
+func composeStartMessage(src llmprompts.Source, title, jiraKey, jiraURL string, repo repoLine, files llmprompts.FilesVars, worktrees string) string {
 	return llmprompts.AdeStartMessage.Text(src, llmprompts.StartVars{
 		Title: title, JiraKey: jiraKey, JiraURL: jiraURL,
 		Repo: repo.Nick, Branch: repo.Branch, Worktree: repo.Worktree, ReadOnlyRoot: repo.ReadOnlyRoot, Files: files,
+		Worktrees: worktrees,
 	})
+}
+
+// worktreeOffer is the task's worktree folder for the prompts that offer it; "" for a host task,
+// whose host owns its checkout.
+func (b *TaskBoard) worktreeOffer(taskID string) string {
+	if host, err := b.hostOfTask(taskID); err != nil || host != "" {
+		return ""
+	}
+	return TaskWorktreeRoot(b.deps.HomeDir, taskID)
 }

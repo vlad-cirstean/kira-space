@@ -1,9 +1,10 @@
 Kira reminder (after compaction):
 Task files: /home/me/.kira-space/tasks/t1; README.md there has the format. Kira applies edits on save; check state.yaml fileErrors after each.
-Git: run local git in Bash in your worktree (commit, amend, reset, rebase -i, cherry-pick, stash).
-Worktrees and branches only through state: worktree.add, branch.switch, branch.rename, worktree.remove. Never git worktree, switch, checkout -b or branch -m in Bash.
-fetch, pull --ff-only, push, push --force-with-lease (asks the user), clone, ls-remote: exec tool. Not in Bash.
-After you rebase onto another branch, call state branch.base; Kira never detects it.
+Task worktree folder: /wt/t1 (state worktree.add puts new worktrees there).
+Git: run any git or gh command in Bash.
+Helpers: state worktree.add (default folder: the task's worktree folder), branch.switch and branch.rename run the git and update the task board.
+exec git runs fetch, pull, push and clone outside any sandbox and records the push.
+After a rebase onto another branch, state branch.base records the new base.
 List each PR, issue, deployment or doc you create in links.yaml.
 Write your handover draft, then call state step.finish once with status done or skipped.
 Task status: state status.set, free text, 20 chars max. waitingOn (40): only a wait Kira can't see.

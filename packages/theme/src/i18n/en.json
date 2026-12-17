@@ -6474,14 +6474,14 @@
         }
       },
       "headlessSpaceInstructions": {
-        "description": "Tells the agent to create and change branches only through the Kira Space tools, and that Kira applies task file edits on save, with errors listed in the task state file.",
+        "description": "Says Kira tracks the task through the state tool and the task folder, how to finish and set status, offers the worktree and branch helpers, and where a bad call’s fix is.",
         "title": "Kira Space tools instructions",
         "usedBy": {
           "body": "Sent to {agent} when a run connects to the Kira Space tools server."
         }
       },
       "headlessSpaceSuffix": {
-        "description": "Tells the agent to run git only through the exec tool and how to add a worktree.",
+        "description": "Offers the git paths: Bash for any git or gh command, the state helpers for worktrees and branches, exec git outside a sandbox, and recording a new base.",
         "title": "Kira Space tools notice",
         "usedBy": {
           "body": "Added before the finish instruction of every agent step and smart step, and to the first message of manual, review and start sessions."
@@ -6509,7 +6509,7 @@
         }
       },
       "spaceCompactReminder": {
-        "description": "Reminds the agent of the task folder, git through exec, links and finishing, after the agent compacts its context.",
+        "description": "Reminds the agent of the task folder, the task worktree folder, the git offers, links, finishing and status, after the agent compacts its context.",
         "title": "Reminder after compaction",
         "usedBy": {
           "body": "Task runs and sessions. Claude re-reads it after compaction; OpenCode adds it to the compaction summary when its version supports that."
@@ -6530,24 +6530,24 @@
         }
       },
       "spaceRuleGitBookkeeping": {
-        "description": "Tells an agent to manage worktrees and branches only through state.",
-        "title": "Worktree rule",
+        "description": "Offers the state helpers for worktrees and branches and names the default worktree folder.",
+        "title": "Worktree helpers",
         "usedBy": {
-          "body": "Included in the headless space suffix and the post-compaction reminder, for worktrees and branches."
+          "body": "Included in the headless space suffix, the Kira Space tools instructions and the post-compaction reminder."
         }
       },
       "spaceRuleGitLocal": {
-        "description": "Tells an agent to run local git in Bash in its worktree.",
-        "title": "Local git rule",
+        "description": "Says any git or gh command runs in Bash.",
+        "title": "Git offer",
         "usedBy": {
           "body": "Included in the headless space suffix and the post-compaction reminder, for local git."
         }
       },
       "spaceRuleGitNetwork": {
-        "description": "Tells an agent how to fetch, pull, push and clone.",
-        "title": "Network git rule",
+        "description": "Offers exec git for fetch, pull, push and clone outside any sandbox.",
+        "title": "Exec git offer",
         "usedBy": {
-          "body": "Included in the headless space suffix, the sandbox note and the post-compaction reminder."
+          "body": "Included in the headless space suffix and the post-compaction reminder."
         }
       },
       "spaceRuleLinks": {
@@ -6565,8 +6565,8 @@
         }
       },
       "spaceRuleRebaseBase": {
-        "description": "Tells an agent to record a new base with state after a rebase onto another branch.",
-        "title": "Base rule",
+        "description": "Offers the state base action to record a new base after a rebase onto another branch.",
+        "title": "Base offer",
         "usedBy": {
           "body": "Included in the headless space suffix and the post-compaction reminder, for the base after a rebase."
         }
@@ -6583,6 +6583,13 @@
         "title": "Stop again rule",
         "usedBy": {
           "body": "Included in the step and orchestrator stop reminders."
+        }
+      },
+      "spaceRuleWorktrees": {
+        "description": "Names the task’s worktree folder, where new worktrees go by default.",
+        "title": "Worktree folder offer",
+        "usedBy": {
+          "body": "Included in the start message and the post-compaction reminder."
         }
       }
     },
