@@ -279,9 +279,10 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 		b.recordTaskEdit(*prevTask, task)
 	}
 	b.notifyBoard()
-	for _, sb := range converted {
+	b.perRepo(converted, func(sb model.AdeTaskBranch) error {
 		b.prepareAttached(ctx, sb)
-	}
+		return nil
+	})
 	return b.wireTask(task)
 }
 

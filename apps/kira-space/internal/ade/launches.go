@@ -36,6 +36,12 @@ func (b *TaskBoard) launchGate(ctx context.Context, tc *taskCtx, sb model.AdeTas
 	if s, ok := setups[sb.ID]; ok && s.State != model.AdeSetupReady {
 		return "", "", setupGateError(sb, s)
 	}
+	return b.makeWorktree(ctx, tc, sb)
+}
+
+// makeWorktree returns the row's worktree, creating it (and its branch for a draft row) and
+// starting its setup when missing.
+func (b *TaskBoard) makeWorktree(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch) (path, name string, err error) {
 	path, err = b.worktreeOf(ctx, sb)
 	if err != nil {
 		return "", "", err
@@ -66,6 +72,62 @@ func (b *TaskBoard) launchGate(ctx context.Context, tc *taskCtx, sb model.AdeTas
 		}
 	}
 	return res.Path, res.Name, nil
+}
+
+// provisionBefore creates the row's worktree before the caller takes the task lock, so rows of
+// different repos create at once. free is the caller's own refusal checks under the lock: a
+// refusal skips the create and the locked path reports it.
+func (b *TaskBoard) provisionBefore(ctx context.Context, sb model.AdeTaskBranch, free func(tc *taskCtx, sb model.AdeTaskBranch) error) error {
+	mu := b.taskMu(sb.TaskID)
+	mu.Lock()
+	tc, err := b.loadTaskCtx(sb.TaskID)
+	if err == nil {
+		cur, ok := tc.branch(sb.ID)
+		if !ok {
+			err = invalid("branch %s is not on a live task", sb.ID)
+		} else {
+			err = free(tc, cur)
+		}
+	}
+	mu.Unlock()
+	if err != nil {
+		return nil
+	}
+	_, err = joinOp(ctx, b, "provision:"+sb.ID, func(ctx context.Context) (struct{}, error) {
+		return struct{}{}, b.provision(ctx, sb.ID)
+	})
+	return err
+}
+
+// provision is launchGate's create step without the task lock; a setup still running or failed is
+// left for the gate to report.
+func (b *TaskBoard) provision(ctx context.Context, branchID string) error {
+	sb, err := b.deps.Tasks.GetBranch(branchID)
+	if err != nil {
+		return err
+	}
+	done, err := b.beginProvision(sb.TaskID)
+	if err != nil {
+		return err
+	}
+	defer done()
+	tc, err := b.loadTaskCtx(sb.TaskID)
+	if err != nil {
+		return err
+	}
+	if sb, _ = tc.branch(branchID); sb.ID == "" {
+		return nil
+	}
+	if s, err := b.deps.Tasks.GetSetup(sb.ID); err != nil || (s != nil && s.State != model.AdeSetupReady) {
+		return err
+	}
+	if _, _, err := b.makeWorktree(ctx, tc, sb); err != nil {
+		if errors.Is(err, ErrSetupPending) {
+			return nil
+		}
+		return err
+	}
+	return nil
 }
 
 // ErrSetupPending marks a launch refused while a worktree's prepare script runs; the bridge maps it
@@ -491,6 +553,11 @@ func (b *TaskBoard) startBranch(ctx context.Context, branchID, kind string, prov
 	if err != nil {
 		return adewire.Launch{}, err
 	}
+	if err := b.provisionBefore(ctx, sb, func(tc *taskCtx, sb model.AdeTaskBranch) error {
+		return b.startRefusal(tr, tc, sb)
+	}); err != nil {
+		return adewire.Launch{}, err
+	}
 	mu := b.taskMu(sb.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -506,15 +573,34 @@ func (b *TaskBoard) startBranch(ctx context.Context, branchID, kind string, prov
 
 // startBranchLocked is startBranch after the task lock: the caller holds it and loaded tc.
 func (b *TaskBoard) startBranchLocked(ctx context.Context, tr *Tracker, tc *taskCtx, sb model.AdeTaskBranch, kind string, provider func(tc *taskCtx) string, message func(tc *taskCtx, sb model.AdeTaskBranch, path string) string) (adewire.Launch, error) {
-	if open, err := b.runningTUI(func(s model.AdeSession) bool { return s.BranchID == sb.ID }); err != nil {
+	if err := b.checkRowFree(tr, tc, sb); err != nil {
 		return adewire.Launch{}, err
-	} else if open != nil {
-		return adewire.Launch{}, invalid("a session is already open on %s", cmpNonEmpty(sb.Name, b.repoNick(tc, sb)))
-	}
-	if tr.hasPending(func(p pendingIntent) bool { return p.BranchID == sb.ID }) {
-		return adewire.Launch{}, invalid("a launch is already starting on %s", cmpNonEmpty(sb.Name, b.repoNick(tc, sb)))
 	}
 	return b.launchOnBranchLocked(ctx, tr, tc, sb, kind, provider, message)
+}
+
+// checkRowFree refuses a row that already hosts or is about to host a session.
+func (b *TaskBoard) checkRowFree(tr *Tracker, tc *taskCtx, sb model.AdeTaskBranch) error {
+	if open, err := b.runningTUI(func(s model.AdeSession) bool { return s.BranchID == sb.ID }); err != nil {
+		return err
+	} else if open != nil {
+		return invalid("a session is already open on %s", cmpNonEmpty(sb.Name, b.repoNick(tc, sb)))
+	}
+	if tr.hasPending(func(p pendingIntent) bool { return p.BranchID == sb.ID }) {
+		return invalid("a launch is already starting on %s", cmpNonEmpty(sb.Name, b.repoNick(tc, sb)))
+	}
+	return nil
+}
+
+// startRefusal is every check a start makes before its worktree step, in order.
+func (b *TaskBoard) startRefusal(tr *Tracker, tc *taskCtx, sb model.AdeTaskBranch) error {
+	if err := b.checkRowFree(tr, tc, sb); err != nil {
+		return err
+	}
+	if err := b.checkSingleOrchestrator(tr, tc, sb.TaskID); err != nil {
+		return err
+	}
+	return b.checkNoClaim(sb)
 }
 
 // launchOnBranchLocked is the rest of Start once the row is free to host a session.

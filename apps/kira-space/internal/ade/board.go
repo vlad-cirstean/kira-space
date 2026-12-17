@@ -236,6 +236,7 @@ type TaskBoard struct {
 	tuiSandbox   map[string]*liveTUISandbox // by TUI record id
 	setupLive    map[string]*liveRun        // by branch id; running prepare script
 	archiving    map[string]int             // archives in progress per task; blocks launches
+	provisioning map[string]*sync.WaitGroup // worktree creates running outside the task lock, per task
 	taskMus      map[string]*sync.Mutex     // per task: serializes run transitions
 	envScriptMus sync.Map                   // one env-script pass per repo
 	claims       map[string]string          // smart script working in a branch's worktree
@@ -265,7 +266,7 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 		deps: deps, ctx: ctx, cancel: cancel, taskFiles: codeworkspace.NewRegistry(), folderW: map[string]*folderWatcher{},
 		repoMus: map[string]*sync.Mutex{}, remoteSlots: map[string]chan struct{}{}, tailRunning: map[string]int{}, facts: boardFacts{last: map[string]*repoLast{}, flight: map[string]*repoFlight{}}, byGitRepoID: map[string]string{}, gitRepoIDOf: map[string]string{},
 		caches: map[string]*repoCaches{}, rebase: map[string]*rebaseCache{}, live: map[string]*liveRun{}, tuiGrants: map[string]tuiBinding{}, tuiSandbox: map[string]*liveTUISandbox{}, setupLive: map[string]*liveRun{},
-		taskMus: map[string]*sync.Mutex{}, archiving: map[string]int{}, claims: map[string]string{},
+		taskMus: map[string]*sync.Mutex{}, archiving: map[string]int{}, provisioning: map[string]*sync.WaitGroup{}, claims: map[string]string{},
 	}
 	if deps.Approvals != nil {
 		deps.Approvals.Register(approvals.KindTaskCreate, taskCreateOwner{b})

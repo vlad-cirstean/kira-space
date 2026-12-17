@@ -172,6 +172,7 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 	barrier := b.taskMu(taskID)
 	barrier.Lock()
 	barrier.Unlock() //nolint:staticcheck // empty critical section drains in-flight launches
+	b.awaitProvisions(taskID)
 	tc, err := b.loadTaskCtx(taskID)
 	if err != nil {
 		return err

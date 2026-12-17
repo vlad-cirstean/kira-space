@@ -123,6 +123,21 @@ func (b *TaskBoard) ensureWorktree(ctx context.Context, rec model.CodeRepo, sb m
 	mu := b.repoMutex(sb.CodeRepoID)
 	mu.Lock()
 	defer mu.Unlock()
+	// Creates run outside the task lock: the row may have been named, detached or archived since
+	// the caller read it.
+	cur, err := b.deps.Tasks.GetBranch(sb.ID)
+	if err != nil {
+		return worktreeResult{}, err
+	}
+	if cur.ArchivedAt != nil {
+		return worktreeResult{}, invalid("branch %s is no longer on the task", cmpNonEmpty(cur.Name, sb.ID))
+	}
+	if sb.Name == "" {
+		sb.Name = cur.Name
+	}
+	if sb.WorktreeDir == "" {
+		sb.WorktreeDir = cur.WorktreeDir
+	}
 	entry, err := b.openRepo(ctx, sb.CodeRepoID)
 	if err != nil {
 		return worktreeResult{}, err

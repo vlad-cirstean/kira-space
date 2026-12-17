@@ -177,6 +177,15 @@ func (b *TaskBoard) ClaimWorktree(ctx context.Context, branchID, script string) 
 	if err := b.refuseOnHost(sb.TaskID, "Script runs"); err != nil {
 		return nil, err
 	}
+	if err := b.provisionBefore(ctx, sb, func(_ *taskCtx, sb model.AdeTaskBranch) error {
+		why, err := b.busyLocked(sb)
+		if err == nil && why != "" {
+			err = errors.New(why)
+		}
+		return err
+	}); err != nil {
+		return nil, errors.New(trimInvalid(err))
+	}
 	mu := b.taskMu(sb.TaskID)
 	mu.Lock()
 	defer mu.Unlock()

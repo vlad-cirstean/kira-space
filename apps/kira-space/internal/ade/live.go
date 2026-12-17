@@ -3,6 +3,7 @@ package ade
 import (
 	"context"
 	"errors"
+	"sync"
 	"time"
 )
 
@@ -82,4 +83,33 @@ func (b *TaskBoard) checkNotArchiving(taskID string) error {
 		return invalid("task is being archived")
 	}
 	return nil
+}
+
+// beginProvision registers a worktree create running outside the task lock; it refuses while the
+// task archives, and ArchiveTask waits for the ones already running.
+func (b *TaskBoard) beginProvision(taskID string) (func(), error) {
+	b.runMu.Lock()
+	defer b.runMu.Unlock()
+	if b.archiving[taskID] > 0 {
+		return nil, invalid("task is being archived")
+	}
+	wg := b.provisioning[taskID]
+	if wg == nil {
+		wg = &sync.WaitGroup{}
+		b.provisioning[taskID] = wg
+	}
+	wg.Add(1)
+	return wg.Done, nil
+}
+
+// awaitProvisions waits for the creates beginProvision registered; call it after beginArchive,
+// which stops new ones.
+func (b *TaskBoard) awaitProvisions(taskID string) {
+	b.runMu.Lock()
+	wg := b.provisioning[taskID]
+	delete(b.provisioning, taskID)
+	b.runMu.Unlock()
+	if wg != nil {
+		wg.Wait()
+	}
 }
