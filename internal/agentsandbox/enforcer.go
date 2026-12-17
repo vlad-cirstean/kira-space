@@ -7,15 +7,10 @@ import (
 	"sync/atomic"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
-	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
 // NotEnforcedKey is the catalog key shown when the OS cannot enforce a profile.
 const NotEnforcedKey = "backend.space.ade.sandbox.notEnforced.body"
-
-func NotEnforcedText(a Namer) string {
-	return i18n.T("backend.space.ade.sandbox.notEnforced.body", map[string]string{"agent": a.Label()})
-}
 
 // NotEnforcedScriptKey is the catalog key shown when the OS cannot enforce a script's profile.
 const NotEnforcedScriptKey = "backend.space.ade.sandbox.notEnforcedScript.body"

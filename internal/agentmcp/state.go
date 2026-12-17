@@ -175,12 +175,6 @@ func (d stateCallArgs) raw(k string) string {
 	return v
 }
 
-func (d stateCallArgs) boolean(k string) bool {
-	var v bool
-	_ = json.Unmarshal(d.fields[k], &v)
-	return v
-}
-
 func (d stateCallArgs) list(k string) []string {
 	var v []string
 	_ = json.Unmarshal(d.fields[k], &v)

@@ -460,13 +460,6 @@ func (v *validator) legacySettings(n *yaml.Node, sp string) {
 	}
 }
 
-func truncate(s string, n int) string {
-	if len(s) > n {
-		return s[:n]
-	}
-	return s
-}
-
 func (v *validator) reviewConfig(n *yaml.Node, sp string, candidates map[string]bool) *ReviewStepConfig {
 	if n.Kind != yaml.MappingNode {
 		v.fail(n, sp, "review must be a mapping")
