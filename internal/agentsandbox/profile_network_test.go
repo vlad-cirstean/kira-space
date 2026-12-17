@@ -41,11 +41,18 @@ func TestPathPrefixesSharedHomeDirs(t *testing.T) {
 	}
 }
 
-// The read allow never covers credential files the cargo, docker and git helpers keep.
+// A hardened run never reads credential files the cargo, docker and git helpers keep; a plain one
+// has no such deny.
 func TestProfileCredentialReadsDenied(t *testing.T) {
 	rt := fakeRuntime()
 	rt.PathPrefixes = []string{"/Users/ada/.cargo"}
-	out := Profile(basePolicy(), rt)
+	plain := Profile(basePolicy(), rt)
+	hard := basePolicy()
+	hard.Harden = true
+	out := Profile(hard, rt)
+	if strings.Contains(plain, ".docker/config.json") || strings.Count(plain, "Keychains") >= strings.Count(out, "Keychains") {
+		t.Fatal("an unhardened profile carries the hardening denies")
+	}
 	if strings.Contains(out, `(subpath "/Users/ada/.config/git")`) {
 		t.Fatal("whole ~/.config/git is readable")
 	}

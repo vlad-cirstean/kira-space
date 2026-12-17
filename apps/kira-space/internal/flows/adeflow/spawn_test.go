@@ -98,9 +98,9 @@ func TestAgentSpawnTaskSandbox(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	setSandbox := func(access string) {
+	setSandbox := func(access string, harden ...bool) {
 		t.Helper()
-		sd := adewire.LaunchSandbox{Access: access}
+		sd := adewire.LaunchSandbox{Access: access, Harden: len(harden) > 0 && harden[0]}
 		if _, err := f.app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: f.task.ID, Patch: adewire.TaskPatch{Sandbox: &sd}}); err != nil {
 			t.Fatalf("UpdateTask sandbox %s: %v", access, err)
 		}
@@ -164,4 +164,13 @@ func TestAgentSpawnTaskSandbox(t *testing.T) {
 	if last.RunID != w.ID || last.Access != agentsandbox.AccessRead {
 		t.Fatalf("take over policy = %+v, want the task's read for %s", last, w.ID)
 	}
+
+	setSandbox(adewire.SandboxWrite, true)
+	h := spawned("hardened")
+	for _, p := range fake.Policies() {
+		if p.RunID == h.ID && !p.Harden {
+			t.Fatalf("hardened task policy = %+v, want Harden", p)
+		}
+	}
+	testx.WaitUntil(t, waitFor, func() bool { return sessionByID(t, f.app, h.ID).Sandbox != nil })
 }

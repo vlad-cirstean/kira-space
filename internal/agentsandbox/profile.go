@@ -88,7 +88,7 @@ func Profile(p Policy, rt Runtime) string {
 	b.rule("deny", "file-read-data", denyRead...)
 	allowRead := readAllows(p, rt)
 	b.rule("allow", "file-read-data", dedupe(allowRead)...)
-	if rt.Home != "" {
+	if p.Harden && rt.Home != "" {
 		// A toolchain tree granted by its bin dir (rustup, Docker Desktop) still holds secrets.
 		b.rule("deny", "file-read-data",
 			lit(filepath.Join(rt.Home, ".cargo", "credentials")), lit(filepath.Join(rt.Home, ".cargo", "credentials.toml")),
@@ -142,7 +142,7 @@ func Profile(p Policy, rt Runtime) string {
 		b.rule("deny", "file-write*", lits...)
 	}
 
-	protectWrites(b, rt)
+	protectWrites(b, rt, p.Harden)
 
 	b.section("network")
 	if !p.Network {
@@ -156,7 +156,7 @@ func Profile(p Policy, rt Runtime) string {
 	}
 	// Docker's engine socket is a root-equivalent API for the user: closed with network on too.
 	b.rule("deny", "network-outbound", dockerSockets(rt)...)
-	if rt.SSHAuthSock != "" {
+	if p.Harden && rt.SSHAuthSock != "" {
 		b.line(fmt.Sprintf("(deny network-outbound (remote unix-socket (path-literal %s)))", q(rt.SSHAuthSock)))
 	}
 	return b.String()
@@ -185,7 +185,7 @@ func agentConfig(n harness.SandboxNeeds) []string {
 	return out
 }
 
-func protectWrites(b *sbpl, rt Runtime) {
+func protectWrites(b *sbpl, rt Runtime, harden bool) {
 	if rt.Home == "" {
 		return
 	}
@@ -199,7 +199,9 @@ func protectWrites(b *sbpl, rt Runtime) {
 			protect = append(protect, sub(filepath.Join(n.ConfigDirs[0], d)))
 		}
 	}
-	protect = append(protect, sub(filepath.Join(rt.Home, "Library", "Keychains")))
+	if harden {
+		protect = append(protect, sub(filepath.Join(rt.Home, "Library", "Keychains")))
+	}
 	b.section("protections")
 	b.rule("deny", "file-write*", protect...)
 }

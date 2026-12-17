@@ -36,7 +36,9 @@ type Policy struct {
 	// them, which the run may not write. Pointer `.git` files under GrowDirs are write-denied.
 	GrowDirs, Frozen []string
 	Network          bool
-	Git              []GitLayout
+	// Harden adds the credential read denies, the SSH agent deny and the keychain write deny.
+	Harden bool
+	Git    []GitLayout
 	// Scratch is TMPDIR's parent: <AgentDir>/sandbox/<runID>.
 	Scratch string
 	// Cache is the shared build-cache root, <AgentDir>/sandbox-cache.
@@ -75,8 +77,10 @@ type Input struct {
 	// allow.
 	DenyWrite []string
 	Network   bool
-	Scratch   string
-	Cache     string
+	// Harden is the owner's opt-in for the extra denies; see Policy.Harden.
+	Harden  bool
+	Scratch string
+	Cache   string
 	// ConfigDir is the folder the run's MCP config files are written to: <run>-<n>.mcp.json and the
 	// app settings files <run>-app.<role>.json.
 	ConfigDir  string
@@ -120,7 +124,7 @@ func ResolvePolicy(in Input, rt Runtime) (Policy, []string, error) {
 	if len(in.Worktrees) == 0 {
 		return Policy{}, nil, errors.New("agentsandbox: a policy needs a worktree")
 	}
-	p := Policy{RunID: in.RunID, Access: in.Access, Network: in.Network, Ports: in.Ports}
+	p := Policy{RunID: in.RunID, Access: in.Access, Network: in.Network, Harden: in.Harden, Ports: in.Ports}
 	real := func(path string) (string, error) {
 		abs, err := ExpandHome(path, rt.Home)
 		if err != nil {

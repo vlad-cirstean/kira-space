@@ -113,7 +113,7 @@ func (b *TaskBoard) prepareTUISandbox(ctx context.Context, recordID string, agen
 		return nil, nil
 	}
 	in := agentsandbox.Input{
-		RunID: recordID, Access: agentsandbox.Access(sd.Access), Network: true,
+		RunID: recordID, Access: agentsandbox.Access(sd.Access), Network: true, Harden: sd.Harden,
 		Worktrees: plan.in.worktrees, ReadWorktrees: plan.in.read, RunDir: plan.in.runDir, Branch: plan.in.branch,
 		Scratch: filepath.Join(b.deps.AgentDir, "sandbox", recordID+"-"+ids.New(ids.Sandbox)), Cache: filepath.Join(b.deps.AgentDir, "sandbox-cache"),
 		Ports: append([]int{b.agent.Port()}, files.ports...), ReadFiles: files.read,

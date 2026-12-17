@@ -47,3 +47,11 @@ func Env(p Policy, rt Runtime, proxyURL string) []string {
 	}
 	return env
 }
+
+// HardenUnset names the environment a hardened run loses: the SSH agent socket.
+func HardenUnset(p Policy) []string {
+	if !p.Harden {
+		return nil
+	}
+	return []string{"SSH_AUTH_SOCK"}
+}

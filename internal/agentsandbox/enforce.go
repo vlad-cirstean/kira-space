@@ -56,6 +56,6 @@ func (s *system) prepare(p Policy, rt Runtime) (Prepared, error) {
 		return Prepared{}, ipcerr.T(ipcerr.CodeInternal, "backend.space.ade.sandbox.profileInvalid.body", map[string]string{"detail": toolexec.FirstLineBounded(string(out), 300)})
 	}
 	pr.ProfilePath = path
-	pr.Exec = &harness.SandboxExec{Profile: path, Env: pr.Env, Unset: []string{"SSH_AUTH_SOCK"}}
+	pr.Exec = &harness.SandboxExec{Profile: path, Env: pr.Env, Unset: HardenUnset(p)}
 	return pr, nil
 }

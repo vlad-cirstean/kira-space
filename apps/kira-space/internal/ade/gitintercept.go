@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient"
@@ -135,7 +136,7 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOut
 	env := []string{"GIT_EDITOR=true", "GIT_MERGE_AUTOEDIT=no"}
 	args := p.cmd.Argv
 	var notes []string
-	if b.taskSandboxed(ctx, p.tc) {
+	if taskHardened(p.tc) {
 		// A hook is repo-controlled code a sandboxed agent can write, and exec runs it outside the
 		// sandbox.
 		args = append([]string{"-c", "core.hooksPath=" + hooksOff}, args...)
@@ -170,7 +171,7 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOut
 }
 
 // hooksOffNote tells the agent a skipped hook is not a passed one.
-const hooksOffNote = "repo hooks did not run: this task has a sandboxed run, and exec runs git outside the sandbox"
+const hooksOffNote = "repo hooks did not run: this task's sandbox is hardened, and exec runs git outside the sandbox"
 
 var hooksOff = func() string {
 	if runtime.GOOS == "windows" {
@@ -178,6 +179,11 @@ var hooksOff = func() string {
 	}
 	return "/dev/null"
 }()
+
+// taskHardened is the owner's opt-in: a sandboxed task whose sandbox asks for the hardening extras.
+func taskHardened(tc *taskCtx) bool {
+	return tc.task.SandboxHarden && tc.task.SandboxAccess != adewire.SandboxOff
+}
 
 func (b *TaskBoard) taskSandboxed(ctx context.Context, tc *taskCtx) bool {
 	return slices.ContainsFunc(tc.branches, func(br model.AdeTaskBranch) bool {

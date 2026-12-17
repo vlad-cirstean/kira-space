@@ -1,8 +1,6 @@
 package adeflow_test
 
 import (
-	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -15,7 +13,7 @@ import (
 )
 
 // An agent under the task's sandbox holds one branch of the task: no remote command runs through
-// exec, since exec spawns git outside the sandbox, and no repo hook runs.
+// exec, since exec spawns git outside the sandbox.
 func TestGitExecSandboxedTask(t *testing.T) {
 	fake := &sandboxtest.Fake{Dir: t.TempDir()}
 	sf := newSupFixture(t, []fakeagent.Action{{WaitFile: filepath.Join(t.TempDir(), "never")}}, flowharness.WithSandbox(fake))
@@ -25,17 +23,6 @@ func TestGitExecSandboxedTask(t *testing.T) {
 	f := &gitFixture{app: app, api: sf.repoID, task: sf.task, sess: grantGit(t, app, "git-session", sf.task.ID, repoDir)}
 	path := f.addWorktree(t, "feat/held", "main")
 
-	marker := filepath.Join(app.Work, "hook-ran")
-	hooks := filepath.Join(app.Work, "hooks")
-	if err := os.MkdirAll(hooks, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(hooks, "pre-push"), []byte("#!/bin/sh\ntouch "+marker+"\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if out, err := exec.Command("git", "-C", repoDir, "config", "core.hooksPath", hooks).CombinedOutput(); err != nil {
-		t.Fatalf("git config: %v\n%s", err, out)
-	}
 	wt := branchOf(t, board(t, app), sf.task.ID, sf.repoID).Worktree
 	sd := adewire.LaunchSandbox{Access: adewire.SandboxWrite}
 	if _, err := app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: sf.task.ID, Patch: adewire.TaskPatch{Sandbox: &sd}}); err != nil {
@@ -44,15 +31,6 @@ func TestGitExecSandboxedTask(t *testing.T) {
 	if _, err := app.W.AdeBoard.LaunchAgent(ctx, sf.orch, agentmcp.LaunchAgentArgs{Name: "writer", Worktree: wt, Prompt: "look"}); err != nil {
 		t.Fatalf("agent.spawn: %v", err)
 	}
-
-	t.Run("a hook never runs through exec", func(t *testing.T) {
-		if out, bad := f.git(t, "git -C "+path+" push origin feat/held"); !bad || strings.Contains(out, "hook ran") {
-			t.Fatalf("sandboxed push = %q (error %v), want a refusal", out, bad)
-		}
-		if _, err := os.Stat(marker); err == nil {
-			t.Fatal("a repo hook ran through exec for a sandboxed task")
-		}
-	})
 
 	t.Run("remote commands refuse from the main checkout too", func(t *testing.T) {
 		for _, c := range []string{"fetch origin", "push origin feat/held", "push origin --delete feat/held"} {
