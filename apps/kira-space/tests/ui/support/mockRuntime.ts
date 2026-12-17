@@ -603,7 +603,6 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.agentNotifySendTest]: 'null',
   [IPC.agentUsageGet]: JSON.stringify({
     state: 'waiting',
-    source: '',
     fiveHour: null,
     sevenDay: null,
     updatedAt: 0,

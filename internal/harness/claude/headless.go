@@ -27,11 +27,6 @@ var gracefulStopDelay = 2 * time.Second
 var killGroup = procgroup.Kill
 
 func onStdout(h harness.Handler, line string, emit func(harness.Line)) {
-	if h.OnRateLimits != nil {
-		if rl, ok := parseRateLimits(line); ok {
-			h.OnRateLimits(rl)
-		}
-	}
 	if h.OnResult != nil {
 		if r, ok := parseResult(line); ok {
 			h.OnResult(r)

@@ -89,8 +89,6 @@ type TaskBoardDeps struct {
 	// Sessions stores headless session rows; OnSessions fires on change.
 	Sessions   *repos.AdeSessionsRepo
 	OnSessions func()
-	// OnRateLimits receives headless-run rate-limit windows; nil ignores them.
-	OnRateLimits func(harness.RateLimits)
 	// OnReview pushes a review step's change on kira:adetask:review.
 	OnReview func(adewire.ReviewEvent)
 	// AgentDir holds each run's MCP config file (0700 dir, 0600 files).

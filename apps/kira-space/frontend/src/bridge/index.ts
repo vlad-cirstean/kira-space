@@ -834,8 +834,6 @@ export interface AgentUsageWindow {
 export interface AgentUsageSnapshot {
   /** ok, waiting or off. */
   state: string;
-  /** session or run; empty until a reading arrives. */
-  source: string;
   fiveHour: AgentUsageWindow | null;
   sevenDay: AgentUsageWindow | null;
   /** Unix milliseconds. */

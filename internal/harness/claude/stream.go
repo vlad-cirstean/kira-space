@@ -140,44 +140,6 @@ func shortInput(name string, raw json.RawMessage) string {
 	return " " + arg
 }
 
-// parseRateLimits reads a `rate_limit_event` stream line; ok is false for any other line or one
-// without a five_hour or seven_day window.
-func parseRateLimits(raw string) (harness.RateLimits, bool) {
-	if !strings.Contains(raw, `"rate_limit_event"`) {
-		return harness.RateLimits{}, false
-	}
-	var msg struct {
-		Type          string `json:"type"`
-		RateLimitInfo struct {
-			UnifiedWindows struct {
-				FiveHour *streamWindow `json:"five_hour"`
-				SevenDay *streamWindow `json:"seven_day"`
-			} `json:"unifiedWindows"`
-		} `json:"rate_limit_info"`
-	}
-	if json.Unmarshal([]byte(raw), &msg) != nil || msg.Type != "rate_limit_event" {
-		return harness.RateLimits{}, false
-	}
-	w := msg.RateLimitInfo.UnifiedWindows
-	if w.FiveHour == nil && w.SevenDay == nil {
-		return harness.RateLimits{}, false
-	}
-	return harness.RateLimits{FiveHour: w.FiveHour.window(), SevenDay: w.SevenDay.window()}, true
-}
-
-// streamWindow is one window as the stream reports it: utilization is a 0..1 fraction.
-type streamWindow struct {
-	Utilization float64 `json:"utilization"`
-	ResetsAt    int64   `json:"resetsAt"`
-}
-
-func (w *streamWindow) window() *harness.RateWindow {
-	if w == nil {
-		return nil
-	}
-	return &harness.RateWindow{UsedPercent: w.Utilization * 100, ResetsAt: w.ResetsAt}
-}
-
 const maxResultText = 1 << 10
 
 func resultEnd(subtype string, isError bool) harness.ResultEnd {

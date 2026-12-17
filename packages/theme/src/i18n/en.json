@@ -10429,9 +10429,6 @@
         "sessionWindow": {
           "label": "Session (5-hour)"
         },
-        "sourceRun": {
-          "hint": "From a background ADE run, {when}."
-        },
         "sourceSession": {
           "hint": "From a {product} session, {when}."
         },

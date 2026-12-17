@@ -13,7 +13,6 @@ const HOUR = 3_600_000;
 function snapshot(five: number | null, seven: number | null, extra: Record<string, unknown> = {}) {
   return {
     state: 'ok',
-    source: 'session',
     fiveHour: five === null ? null : { usedPercent: five, resetsAt: FIXED_NOW + 2 * HOUR },
     sevenDay: seven === null ? null : { usedPercent: seven, resetsAt: FIXED_NOW + 50 * HOUR },
     updatedAt: FIXED_NOW - 5 * 60_000,
@@ -32,7 +31,6 @@ function fromContract(key: string) {
   const snap = contract<{
     fiveHour: UsageWindow | null;
     sevenDay: UsageWindow | null;
-    source: string;
     state: string;
   }>('agent-usage', key);
   return {
@@ -63,7 +61,7 @@ test('hidden outside the ADE module', async ({ relaunch }) => {
   await expect(item(page)).toHaveCount(0);
 });
 
-test('shows both windows, and the tooltip lists both reset times and the source', async ({
+test('shows both windows, and the tooltip lists both reset times and the source line', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(23.4, 41.2)));
@@ -97,23 +95,13 @@ test('the readout uses the interface font like the rest of the bar', async ({ re
   expect(await family('[data-testid="agent-usage-text"]')).toBe(await family('body'));
 });
 
-test('contract: a session snapshot shows its windows and source', async ({ relaunch }) => {
+test('contract: a session snapshot shows its windows', async ({ relaunch }) => {
   const snap = fromContract('AgentUsageService.Get#session');
   const { window: page } = await openPlan(relaunch, usageControl(snap));
   await expect(text(page)).toHaveText(headline(snap));
   await item(page).hover();
   await expect(page.locator('[data-testid="agent-usage-tooltip"]')).toContainText(
     'From a Claude Code session',
-  );
-});
-
-test('contract: a run snapshot names the run source', async ({ relaunch }) => {
-  const snap = fromContract('AgentUsageService.Get#run');
-  const { window: page } = await openPlan(relaunch, usageControl(snap));
-  await expect(text(page)).toHaveText(headline(snap));
-  await item(page).hover();
-  await expect(page.locator('[data-testid="agent-usage-tooltip"]')).toContainText(
-    'From a background ADE run',
   );
 });
 
@@ -150,7 +138,6 @@ test('shows a dash and the hint before any session reported', async ({ relaunch 
     relaunch,
     usageControl({
       state: 'waiting',
-      source: '',
       fiveHour: null,
       sevenDay: null,
       updatedAt: 0,

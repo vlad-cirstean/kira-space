@@ -90,12 +90,7 @@ const sourceLine = computed(() => {
   const d = data.value;
   if (d?.state !== 'ok') return '';
   const when = formatRelative(d.updatedAt, now.value.getTime());
-  return t(
-    d.source === 'run'
-      ? 'space.settings.agentUsage.sourceRun.hint'
-      : 'space.settings.agentUsage.sourceSession.hint',
-    { when },
-  );
+  return t('space.settings.agentUsage.sourceSession.hint', { when });
 });
 
 const detail = computed(() => {
