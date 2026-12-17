@@ -1,5 +1,7 @@
 package adeflow
 
+// Drop at v0.4.0: converts pre-v0.3.36 workflow YAML.
+
 import (
 	"os"
 	"path/filepath"

@@ -1196,7 +1196,7 @@ export interface SavePlaybookArgs {
   text: string;
   baseHash: string /* the text hash it was edited from; '' skips the check */;
 }
-/** A .md playbook, or a workflow .yaml file, which is converted. */
+/** A .md playbook file. */
 export interface ImportPlaybookArgs {
   path: string;
 }

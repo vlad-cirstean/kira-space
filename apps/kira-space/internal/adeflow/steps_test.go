@@ -43,11 +43,11 @@ func libReader(t *testing.T, files map[string]string) *Reader {
 	return &Reader{Dir: filepath.Join(root, "workflows"), Steps: lib}
 }
 
-func parseRef(t *testing.T, r *Reader, items string) (adewire.Workflow, *adewire.WorkflowError) {
+func parseRef(t *testing.T, r *Reader, items string) (Workflow, *adewire.WorkflowError) {
 	t.Helper()
 	wf, werr := ParseWith([]byte(head+items), r.Steps.lookup())
 	if werr != nil {
-		return adewire.Workflow{}, werr
+		return Workflow{}, werr
 	}
 	return wf, nil
 }

@@ -3,7 +3,6 @@ package adeflow
 
 import (
 	"fmt"
-	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -14,7 +13,6 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/internal/harness/providers"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
@@ -34,25 +32,25 @@ var (
 )
 
 // Parse decodes and validates one workflow file; the Reader checks the stem.
-func Parse(src []byte) (adewire.Workflow, *adewire.WorkflowError) { return ParseWith(src, nil) }
+func Parse(src []byte) (Workflow, *adewire.WorkflowError) { return ParseWith(src, nil) }
 
 // StepLookup resolves a library step id to its validated node; msg is set when it is missing or
 // invalid.
 type StepLookup func(id string) (node *yaml.Node, msg string)
 
 // ParseWith is Parse with a step library; nil lookup refuses every `step:` reference.
-func ParseWith(src []byte, lookup StepLookup) (adewire.Workflow, *adewire.WorkflowError) {
+func ParseWith(src []byte, lookup StepLookup) (Workflow, *adewire.WorkflowError) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(src, &doc); err != nil {
-		return adewire.Workflow{}, &adewire.WorkflowError{Line: yamlErrLineOf(err), Message: syntaxMessage}
+		return Workflow{}, &adewire.WorkflowError{Line: yamlErrLineOf(err), Message: syntaxMessage}
 	}
 	if doc.Kind == 0 || len(doc.Content) == 0 {
-		return adewire.Workflow{}, &adewire.WorkflowError{Message: i18n.T("backend.space.ade.workflowEmpty.body", nil)}
+		return Workflow{}, &adewire.WorkflowError{Message: i18n.T("backend.space.ade.workflowEmpty.body", nil)}
 	}
 	v := &validator{lookup: lookup}
 	wf := v.workflow(doc.Content[0])
 	if v.err != nil {
-		return adewire.Workflow{}, v.err
+		return Workflow{}, v.err
 	}
 	return wf, nil
 }
@@ -144,8 +142,8 @@ func (v *validator) boolean(m map[string]*yaml.Node, prefix, key string) bool {
 	return n.Value == "true"
 }
 
-func (v *validator) workflow(root *yaml.Node) adewire.Workflow {
-	wf := adewire.Workflow{Steps: make([]adewire.WorkflowStep, 0)}
+func (v *validator) workflow(root *yaml.Node) Workflow {
+	wf := Workflow{Steps: make([]WorkflowStep, 0)}
 	m := v.fields(root, "", topKeys...)
 	if v.err != nil {
 		return wf
@@ -178,14 +176,14 @@ func (v *validator) workflow(root *yaml.Node) adewire.Workflow {
 			return wf
 		}
 		earlier[step.ID] = true
-		if step.Kind == adewire.KindAgent && step.SmartScript == "" {
+		if step.Kind == KindAgent && step.SmartScript == "" {
 			candidates[step.ID] = true
 		}
 		wf.Steps = append(wf.Steps, step)
 		nodes = append(nodes, rn)
 		prefixes = append(prefixes, sp)
 	}
-	if !slices.ContainsFunc(wf.Steps, func(s adewire.WorkflowStep) bool { return !s.Skip }) {
+	if !slices.ContainsFunc(wf.Steps, func(s WorkflowStep) bool { return !s.Skip }) {
 		v.fail(list, "", "at least one step must not be skipped")
 		return wf
 	}
@@ -193,8 +191,8 @@ func (v *validator) workflow(root *yaml.Node) adewire.Workflow {
 	return wf
 }
 
-func (v *validator) step(sn *yaml.Node, sp string, earlier, candidates map[string]bool) (adewire.WorkflowStep, *resultNodes) {
-	step := adewire.WorkflowStep{Results: []adewire.StepResult{}, AllowedTools: make([]string, 0), Params: map[string][]string{}, Sandbox: adewire.DefaultSandbox()}
+func (v *validator) step(sn *yaml.Node, sp string, earlier, candidates map[string]bool) (WorkflowStep, *resultNodes) {
+	step := WorkflowStep{Results: []StepResult{}, AllowedTools: make([]string, 0), Params: map[string][]string{}}
 	sm := v.fields(sn, sp, stepOrder...)
 	if v.err == nil && v.library {
 		v.libraryKeys(sm, sp)
@@ -210,7 +208,7 @@ func (v *validator) step(sn *yaml.Node, sp string, earlier, candidates map[strin
 	if v.err != nil {
 		return step, nil
 	}
-	if step.Kind == adewire.KindManual {
+	if step.Kind == KindManual {
 		v.manualStep(&step, sm, sp)
 		return step, nil
 	}
@@ -232,7 +230,7 @@ func (v *validator) step(sn *yaml.Node, sp string, earlier, candidates map[strin
 	var rn *resultNodes
 	if n, has := sm["results"]; has {
 		rn = v.results(n, sp)
-		if v.err == nil && step.Kind == adewire.KindScript {
+		if v.err == nil && step.Kind == KindScript {
 			v.scriptResults(rn, sp)
 		}
 		if v.err == nil && v.library {
@@ -240,17 +238,17 @@ func (v *validator) step(sn *yaml.Node, sp string, earlier, candidates map[strin
 		}
 		step.Results = rn.list
 	} else {
-		step.Results = adewire.DefaultResults()
+		step.Results = DefaultResults()
 	}
 	step.Timeout = v.timeout(sm, sp)
 	switch step.Kind {
-	case adewire.KindScript:
+	case KindScript:
 		step.Command = v.str(sm, sp, "command", true)
-	case adewire.KindReview:
+	case KindReview:
 		if rv, has := sm["review"]; has {
 			step.Review = v.reviewConfig(rv, sp, candidates)
 		} else {
-			step.Review = &adewire.ReviewStepConfig{SendTo: adewire.ReviewSendImplementer}
+			step.Review = &ReviewStepConfig{SendTo: ReviewSendImplementer}
 		}
 	default:
 		v.agentBody(sm, sp, &step)
@@ -259,19 +257,16 @@ func (v *validator) step(sn *yaml.Node, sp string, earlier, candidates map[strin
 	if step.OutsideRepo && v.err == nil {
 		v.outsideVars(sm, sp, &step)
 	}
-	if n, has := sm["sandbox"]; has && v.err == nil {
-		step.Sandbox = v.sandbox(n, sp)
-	}
 	step.Agent = v.agent(sm, sp)
 	v.stepExtras(&step, sm, sp)
 	return step, rn
 }
 
-func (v *validator) stepExtras(step *adewire.WorkflowStep, sm map[string]*yaml.Node, sp string) {
+func (v *validator) stepExtras(step *WorkflowStep, sm map[string]*yaml.Node, sp string) {
 	if n, has := sm["settings"]; has && v.err == nil {
 		v.legacySettings(n, sp)
 	}
-	if step.Kind != adewire.KindScript && step.SmartScript == "" {
+	if step.Kind != KindScript && step.SmartScript == "" {
 		step.DbMcp = true // absent db_mcp means on
 	}
 	if _, has := sm["db_mcp"]; has && v.err == nil {
@@ -280,9 +275,9 @@ func (v *validator) stepExtras(step *adewire.WorkflowStep, sm map[string]*yaml.N
 }
 
 // outsideVars rejects {repo} and {branch} in an outside-repo step: they would expand empty.
-func (v *validator) outsideVars(sm map[string]*yaml.Node, sp string, step *adewire.WorkflowStep) {
+func (v *validator) outsideVars(sm map[string]*yaml.Node, sp string, step *WorkflowStep) {
 	key, text := "prompt", step.Prompt
-	if step.Kind == adewire.KindScript {
+	if step.Kind == KindScript {
 		key, text = "command", step.Command
 	}
 	for _, tok := range []string{"{repo}", "{branch}"} {
@@ -293,7 +288,7 @@ func (v *validator) outsideVars(sm map[string]*yaml.Node, sp string, step *adewi
 	}
 }
 
-func (v *validator) stepHead(step *adewire.WorkflowStep, sm map[string]*yaml.Node, sp string, earlier map[string]bool) bool {
+func (v *validator) stepHead(step *WorkflowStep, sm map[string]*yaml.Node, sp string, earlier map[string]bool) bool {
 	step.ID = v.str(sm, sp, "id", true)
 	if v.err == nil && !idPattern.MatchString(step.ID) {
 		v.fail(sm["id"], sp, "id must be lowercase letters, digits, - or _")
@@ -320,7 +315,7 @@ func (v *validator) stepHead(step *adewire.WorkflowStep, sm map[string]*yaml.Nod
 	return true
 }
 
-func (v *validator) manualStep(step *adewire.WorkflowStep, sm map[string]*yaml.Node, sp string) {
+func (v *validator) manualStep(step *WorkflowStep, sm map[string]*yaml.Node, sp string) {
 	step.Session = v.boolean(sm, sp, "session")
 	if v.err != nil {
 		return
@@ -330,14 +325,6 @@ func (v *validator) manualStep(step *adewire.WorkflowStep, sm map[string]*yaml.N
 			step.OutsideRepo = v.boolean(sm, sp, "outside_repo")
 		} else {
 			v.fail(n, sp, "outside_repo is not allowed on %s steps without a session", step.Kind)
-			return
-		}
-	}
-	if n, has := sm["sandbox"]; has && v.err == nil {
-		if step.Session {
-			step.Sandbox = v.sandbox(n, sp)
-		} else {
-			v.fail(n, sp, "sandbox is not allowed on %s steps without a session", step.Kind)
 			return
 		}
 	}
@@ -366,7 +353,7 @@ func (v *validator) manualStep(step *adewire.WorkflowStep, sm map[string]*yaml.N
 	v.manualDbMcp(step, sm, sp)
 }
 
-func (v *validator) manualDbMcp(step *adewire.WorkflowStep, sm map[string]*yaml.Node, sp string) {
+func (v *validator) manualDbMcp(step *WorkflowStep, sm map[string]*yaml.Node, sp string) {
 	if step.Session {
 		step.DbMcp = true // absent db_mcp means on
 	}
@@ -406,18 +393,18 @@ func (v *validator) status(sm map[string]*yaml.Node, sp string) string {
 func (v *validator) scriptResults(rn *resultNodes, sp string) {
 	if len(rn.list) == 2 {
 		d, f := rn.list[0], rn.list[1]
-		if d.ID == adewire.ResultDone && d.OK && f.ID == adewire.ResultFailed && !f.OK {
+		if d.ID == ResultDone && d.OK && f.ID == ResultFailed && !f.OK {
 			return
 		}
 	}
 	v.fail(rn.node, sp, "results of a script step must be done (ok: true) and failed (ok: false), in that order")
 }
 
-func (v *validator) maxReturns(sm map[string]*yaml.Node, sp string, step *adewire.WorkflowStep) {
-	review := step.Kind == adewire.KindReview
+func (v *validator) maxReturns(sm map[string]*yaml.Node, sp string, step *WorkflowStep) {
+	review := step.Kind == KindReview
 	n, has := sm["max_returns"]
 	if !has {
-		step.MaxReturns = adewire.DefaultLimit(review)
+		step.MaxReturns = DefaultLimit(review)
 		return
 	}
 	lo, rule := 1, "from 1 to %d"
@@ -425,8 +412,8 @@ func (v *validator) maxReturns(sm map[string]*yaml.Node, sp string, step *adewir
 		lo, rule = 0, "from 0 to %d on a review step"
 	}
 	val, err := strconv.Atoi(n.Value)
-	if n.Kind != yaml.ScalarNode || err != nil || val < lo || val > adewire.MaxMaxReturns {
-		v.fail(n, sp, "max_returns must be a whole number "+rule, adewire.MaxMaxReturns)
+	if n.Kind != yaml.ScalarNode || err != nil || val < lo || val > MaxMaxReturns {
+		v.fail(n, sp, "max_returns must be a whole number "+rule, MaxMaxReturns)
 		return
 	}
 	step.MaxReturns = val
@@ -443,7 +430,7 @@ func (v *validator) before(sm map[string]*yaml.Node, sp string) string {
 	return b
 }
 
-func (v *validator) agentBody(sm map[string]*yaml.Node, sp string, step *adewire.WorkflowStep) {
+func (v *validator) agentBody(sm map[string]*yaml.Node, sp string, step *WorkflowStep) {
 	if _, smart := sm["smart_script"]; !smart {
 		if n, has := sm["params"]; has {
 			v.fail(n, sp, "params is only allowed with smart_script")
@@ -466,111 +453,11 @@ func (v *validator) agentBody(sm map[string]*yaml.Node, sp string, step *adewire
 	step.Params = v.stepParams(sm, sp)
 }
 
-const (
-	maxSandboxPaths = 32
-	maxSandboxPath  = 4096
-)
-
-func (v *validator) sandbox(n *yaml.Node, sp string) adewire.StepSandbox {
-	sb := adewire.WriteSandbox()
-	if n.Kind != yaml.MappingNode {
-		v.fail(n, sp, "sandbox must be a mapping")
-		return sb
-	}
-	m := v.fields(n, sp, sandboxKeys...)
-	if v.err != nil {
-		return sb
-	}
-	if _, has := m["access"]; has {
-		sb.Access = v.str(m, sp, "access", true)
-		if v.err == nil && !slices.Contains(accessValues, sb.Access) {
-			v.fail(m["access"], sp, "access must be %s", oneOf(accessValues))
-		}
-	}
-	sb.Read = v.sandboxPaths(m, sp, "read")
-	sb.Allow = v.sandboxPaths(m, sp, "allow")
-	if _, has := m["network"]; has {
-		sb.Network = v.boolean(m, sp, "network")
-	}
-	if v.err == nil && sb.Access == adewire.SandboxOff && (len(sb.Read) > 0 || len(sb.Allow) > 0 || m["network"] != nil) {
-		v.fail(n, sp, "sandbox off takes no other keys")
-	}
-	return sb
-}
-
 // legacySettings accepts the retired `settings:` block of older files and ignores it.
 func (v *validator) legacySettings(n *yaml.Node, sp string) {
 	if n.Kind != yaml.MappingNode {
 		v.fail(n, sp, "settings must be a mapping")
 	}
-}
-
-func (v *validator) sandboxPaths(m map[string]*yaml.Node, sp, key string) []string {
-	out := make([]string, 0)
-	n, has := m[key]
-	if !has {
-		return out
-	}
-	if n.Kind != yaml.SequenceNode {
-		v.fail(n, sp, "%s must be a list of paths", key)
-		return out
-	}
-	if len(n.Content) > maxSandboxPaths {
-		v.fail(n, sp, "%s has too many entries: at most %d", key, maxSandboxPaths)
-		return out
-	}
-	for _, e := range n.Content {
-		if e.Kind != yaml.ScalarNode || e.Tag == "!!null" {
-			v.fail(e, sp, "%s entries must be text", key)
-			return out
-		}
-		switch p := e.Value; {
-		case len(p) > maxSandboxPath || strings.ContainsAny(p, "\x00\r\n"):
-			v.fail(e, sp, "path %q is not allowed", truncate(p, 80))
-		case p != "~" && !strings.HasPrefix(p, "~/") && !strings.HasPrefix(p, "/"):
-			v.fail(e, sp, "path %q must be absolute or start with ~/", p)
-		case protectedSandboxPath(p):
-			v.fail(e, sp, "path %q is not allowed", p)
-		default:
-			out = append(out, p)
-		}
-		if v.err != nil {
-			return out
-		}
-	}
-	return out
-}
-
-// protectedSandboxPath reports whether p is the root, home, an ancestor, an agent config or
-// keychain path.
-func protectedSandboxPath(p string) bool {
-	c := path.Clean(p)
-	switch c {
-	case "/", "~", "~/Library", ".":
-		return true
-	}
-	if slices.Contains(agentConfigDirs, strings.TrimPrefix(c, "~/")) && strings.HasPrefix(c, "~/") {
-		return true
-	}
-	return strings.HasPrefix(c, "..") || strings.HasPrefix(c+"/", "~/Library/Keychains/") || protectedAbsoluteHome(c)
-}
-
-var agentConfigDirs = providers.ConfigDirs()
-
-// protectedAbsoluteHome catches absolute spellings of the protected paths: /Users, /home, Library,
-// keychain.
-func protectedAbsoluteHome(c string) bool {
-	seg := strings.Split(strings.TrimPrefix(c, "/"), "/")
-	if !strings.HasPrefix(c, "/") || (seg[0] != "Users" && seg[0] != "home") {
-		return false
-	}
-	switch {
-	case len(seg) <= 2:
-		return true
-	case len(seg) == 3:
-		return seg[2] == "Library" || slices.Contains(agentConfigDirs, seg[2])
-	}
-	return seg[2] == "Library" && seg[3] == "Keychains"
 }
 
 func truncate(s string, n int) string {
@@ -580,7 +467,7 @@ func truncate(s string, n int) string {
 	return s
 }
 
-func (v *validator) reviewConfig(n *yaml.Node, sp string, candidates map[string]bool) *adewire.ReviewStepConfig {
+func (v *validator) reviewConfig(n *yaml.Node, sp string, candidates map[string]bool) *ReviewStepConfig {
 	if n.Kind != yaml.MappingNode {
 		v.fail(n, sp, "review must be a mapping")
 		return nil
@@ -589,7 +476,7 @@ func (v *validator) reviewConfig(n *yaml.Node, sp string, candidates map[string]
 	if v.err != nil {
 		return nil
 	}
-	cfg := &adewire.ReviewStepConfig{SendTo: adewire.ReviewSendImplementer}
+	cfg := &ReviewStepConfig{SendTo: ReviewSendImplementer}
 	if _, has := m["send_to"]; has {
 		cfg.SendTo = v.str(m, sp, "send_to", true)
 		if v.err == nil && !slices.Contains(sendToValues, cfg.SendTo) {
@@ -717,13 +604,13 @@ const (
 // resultNodes keeps a step's declared result nodes so routes are checked once all step ids are
 // known.
 type resultNodes struct {
-	list []adewire.StepResult
+	list []StepResult
 	next []*yaml.Node
 	node *yaml.Node
 }
 
 func (v *validator) results(n *yaml.Node, sp string) *resultNodes {
-	rn := &resultNodes{node: n, list: make([]adewire.StepResult, 0)}
+	rn := &resultNodes{node: n, list: make([]StepResult, 0)}
 	if n.Kind != yaml.SequenceNode || len(n.Content) == 0 || len(n.Content) > maxResults {
 		v.fail(n, sp, "results must be a list of 1 to %d results", maxResults)
 		return rn
@@ -735,7 +622,7 @@ func (v *validator) results(n *yaml.Node, sp string) *resultNodes {
 		if v.err != nil {
 			return rn
 		}
-		r := adewire.StepResult{ID: v.str(m, rp, "id", true)}
+		r := StepResult{ID: v.str(m, rp, "id", true)}
 		if v.err == nil {
 			switch {
 			case !idPattern.MatchString(r.ID):
@@ -755,7 +642,7 @@ func (v *validator) results(n *yaml.Node, sp string) *resultNodes {
 		if v.err == nil && (strings.ContainsAny(r.Description, "\r\n") || utf8.RuneCountInString(r.Description) > maxResultDescription) {
 			v.fail(m["description"], rp, "description must be one line of at most %d characters", maxResultDescription)
 		}
-		r.Next = adewire.DefaultRoute(r.OK)
+		r.Next = DefaultRoute(r.OK)
 		if _, has := m["next"]; has {
 			r.Next = v.str(m, rp, "next", true)
 		}
@@ -770,7 +657,7 @@ func (v *validator) results(n *yaml.Node, sp string) *resultNodes {
 
 // resolveRoutes checks every declared result's route against the workflow's step ids and marks
 // returns.
-func (v *validator) resolveRoutes(steps []adewire.WorkflowStep, nodes []*resultNodes, prefixes []string) {
+func (v *validator) resolveRoutes(steps []WorkflowStep, nodes []*resultNodes, prefixes []string) {
 	if v.err != nil {
 		return
 	}
@@ -788,7 +675,7 @@ func (v *validator) resolveRoutes(steps []adewire.WorkflowStep, nodes []*resultN
 	}
 }
 
-func (v *validator) resolveStepRoutes(steps []adewire.WorkflowStep, index map[string]int, si int, rn *resultNodes, sp string) bool {
+func (v *validator) resolveStepRoutes(steps []WorkflowStep, index map[string]int, si int, rn *resultNodes, sp string) bool {
 	forward := false
 	for ri := range rn.list {
 		r := &rn.list[ri]
@@ -796,8 +683,8 @@ func (v *validator) resolveStepRoutes(steps []adewire.WorkflowStep, index map[st
 		node := cmpNode(rn.next[ri], rn.node)
 		loop := false
 		switch r.Next {
-		case adewire.RouteNext, adewire.RouteEnd:
-		case adewire.RouteStop:
+		case RouteNext, RouteEnd:
+		case RouteStop:
 			if r.OK {
 				v.fail(node, rp, "stop is only allowed on a result that is not ok")
 				return false
@@ -809,7 +696,7 @@ func (v *validator) resolveStepRoutes(steps []adewire.WorkflowStep, index map[st
 				return false
 			}
 			loop = target <= si
-			if loop && (steps[target].Kind == adewire.KindManual || steps[target].Skip) {
+			if loop && (steps[target].Kind == KindManual || steps[target].Skip) {
 				v.fail(node, rp, "next cannot return to a manual or skipped step, which never runs")
 				return false
 			}

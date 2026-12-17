@@ -15,20 +15,7 @@ import (
 // MaxTaskNameBytes bounds a task title, typed or taken from a host link.
 const MaxTaskNameBytes = 500
 
-// StepKind is 'agent' | 'script' | 'review' | 'manual'.
-type StepKind = string
-
-type RunsOn = string
-
 type LogKind = string
-
-// Step kinds.
-const (
-	KindAgent  StepKind = "agent"
-	KindScript StepKind = "script"
-	KindReview StepKind = "review"
-	KindManual StepKind = "manual"
-)
 
 // RunState is 'pending' | 'running' | 'stuck' | 'failed' | 'back' | 'done' | 'review'.
 type RunState = string
@@ -102,52 +89,6 @@ type FolderImportResult struct {
 	Imported []string `json:"imported"`
 }
 
-// StepResult is one result a step may report through finish_step.
-type StepResult struct {
-	ID          string `json:"id"`
-	OK          bool   `json:"ok"`
-	Description string `json:"description"`
-	Next        string `json:"next"`
-	Loop        bool   `json:"loop"`
-}
-
-// WorkflowStep is one workflow step; fields of other kinds hold zero values.
-type WorkflowStep struct {
-	ID      string   `json:"id"`
-	Name    string   `json:"name"`
-	Kind    StepKind `json:"kind"`
-	Status  string   `json:"status"`
-	Skip    bool     `json:"skip"`
-	Session bool     `json:"session"` // manual: open a Claude Code session
-	Command string   `json:"command"` // script
-	RunsOn  RunsOn   `json:"runsOn"`  // agent, script, review; '' on an outside-repo step
-	// OutsideRepo runs the step once in the task folder, outside every repo.
-	OutsideRepo bool         `json:"outsideRepo"`
-	Before      string       `json:"before"` // 'auto' | 'approval'
-	Results     []StepResult `json:"results"`
-	// MaxReturns caps returns to this or an earlier step before the run stops; 0 means none (review
-	// steps).
-	MaxReturns   int      `json:"maxReturns"`
-	Timeout      string   `json:"timeout"`
-	Prompt       string   `json:"prompt"` // agent prompt; manual: first session message
-	AllowedTools []string `json:"allowedTools"`
-	// DbMcp gives the step's agent sessions the Kira Studio tools.
-	DbMcp bool `json:"dbMcp"`
-	// SmartScript runs the named smart script instead of Prompt; Params map names to values.
-	SmartScript string              `json:"smartScript"`
-	Params      map[string][]string `json:"params"`
-	// Review marks steps that wait for the user instead of running an agent.
-	Review *ReviewStepConfig `json:"review"`
-	// Sandbox is what the step may do on the machine; always set, default off.
-	Sandbox StepSandbox `json:"sandbox"`
-	// Agent is the provider id for the step's new conversations; "" uses the Agent setting.
-	Agent string `json:"agent"`
-	// Use is the library step id ("" = inline); other fields hold the effective, overridden value.
-	Use string `json:"use,omitempty"`
-	// PromptExtra is workflow text appended to Prompt; set on a reference only.
-	PromptExtra string `json:"promptExtra,omitempty"`
-}
-
 // Sandbox access levels.
 const (
 	SandboxWrite = "write"
@@ -168,65 +109,6 @@ func (s LaunchSandbox) Normalized() LaunchSandbox {
 		s.Access = SandboxOff
 	}
 	return s
-}
-
-// StepSandbox is a step's agent policy; Read and Allow are extra read-only and read-write paths,
-// absolute or ~/.
-type StepSandbox struct {
-	Access  string   `json:"access"`
-	Read    []string `json:"read"`
-	Allow   []string `json:"allow"`
-	Network bool     `json:"network"`
-}
-
-// DefaultSandbox is the policy without a sandbox block: unconfined, network on.
-func DefaultSandbox() StepSandbox {
-	return StepSandbox{Access: SandboxOff, Read: []string{}, Allow: []string{}, Network: true}
-}
-
-// WriteSandbox writes the worktree with network on; blocks without access and rebase runs use it.
-func WriteSandbox() StepSandbox {
-	return StepSandbox{Access: SandboxWrite, Read: []string{}, Allow: []string{}, Network: true}
-}
-
-// Normalized fills the default into a zero value.
-func (s StepSandbox) Normalized() StepSandbox {
-	if s.Access == "" {
-		return DefaultSandbox()
-	}
-	if s.Read == nil {
-		s.Read = []string{}
-	}
-	if s.Allow == nil {
-		s.Allow = []string{}
-	}
-	return s
-}
-
-// IsDefault reports whether s equals the default policy.
-func (s StepSandbox) IsDefault() bool {
-	s = s.Normalized()
-	d := DefaultSandbox()
-	return s.Access == d.Access && len(s.Read) == 0 && len(s.Allow) == 0 && s.Network == d.Network
-}
-
-// Review step routes.
-const (
-	ReviewSendImplementer = "implementer"
-	ReviewSendNew         = "new"
-)
-
-// ReviewStepConfig: Implementer names the earlier prompt step whose session takes comments; "" is
-// the nearest.
-type ReviewStepConfig struct {
-	SendTo      string `json:"sendTo"` // ReviewSendImplementer | ReviewSendNew
-	Implementer string `json:"implementer"`
-}
-
-type Workflow struct {
-	ID    string         `json:"id"`
-	Name  string         `json:"name"`
-	Steps []WorkflowStep `json:"steps"`
 }
 
 type WorkflowError struct {

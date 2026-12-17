@@ -1,5 +1,7 @@
 package adeflow
 
+// Drop at v0.4.0: converts pre-v0.3.36 workflow YAML.
+
 import (
 	"fmt"
 	"slices"
@@ -21,15 +23,15 @@ func hasKey(m *yaml.Node, key string) bool {
 }
 
 // item reads one workflow step: a library reference (`step:` key) or an inline step.
-func (v *validator) item(sn *yaml.Node, sp string, earlier, candidates map[string]bool) (adewire.WorkflowStep, *resultNodes) {
+func (v *validator) item(sn *yaml.Node, sp string, earlier, candidates map[string]bool) (WorkflowStep, *resultNodes) {
 	if sn.Kind == yaml.MappingNode && hasKey(sn, "step") {
 		return v.reference(sn, sp, earlier, candidates)
 	}
 	return v.step(sn, sp, earlier, candidates)
 }
 
-func (v *validator) reference(sn *yaml.Node, sp string, earlier, candidates map[string]bool) (adewire.WorkflowStep, *resultNodes) {
-	none := adewire.WorkflowStep{Results: []adewire.StepResult{}}
+func (v *validator) reference(sn *yaml.Node, sp string, earlier, candidates map[string]bool) (WorkflowStep, *resultNodes) {
+	none := WorkflowStep{Results: []StepResult{}}
 	fm := v.fields(sn, sp, refKeys...)
 	libID := v.str(fm, sp, "step", true)
 	if v.err == nil && !idPattern.MatchString(libID) {
@@ -63,7 +65,7 @@ func (v *validator) reference(sn *yaml.Node, sp string, earlier, candidates map[
 		v.markLibrary(sp, libID)
 		return step, rn
 	}
-	if extra != "" && !(step.Kind == adewire.KindAgent && step.SmartScript == "" || step.Kind == adewire.KindManual && step.Session) {
+	if extra != "" && !(step.Kind == KindAgent && step.SmartScript == "" || step.Kind == KindManual && step.Session) {
 		v.fail(fm["prompt_extra"], sp, "prompt_extra needs an agent step with a prompt or a manual step with a session")
 		return step, rn
 	}
@@ -163,7 +165,7 @@ func (v *validator) applyRoutes(merged, routes *yaml.Node, sp string) {
 	}
 	_, list := find(merged, "results")
 	if list == nil {
-		list = resultsList(adewire.DefaultResults())
+		list = resultsList(DefaultResults())
 		put(merged, "results", list, stepOrder)
 	}
 	for i := 0; i+1 < len(routes.Content); i += 2 {
@@ -186,7 +188,7 @@ func (v *validator) applyRoutes(merged, routes *yaml.Node, sp string) {
 	}
 }
 
-func resultsList(results []adewire.StepResult) *yaml.Node {
+func resultsList(results []StepResult) *yaml.Node {
 	seq := &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
 	for _, r := range results {
 		item := &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
@@ -200,7 +202,7 @@ func resultsList(results []adewire.StepResult) *yaml.Node {
 		if r.Description != "" {
 			add("description", "!!str", r.Description)
 		}
-		if r.Next != "" && r.Next != adewire.DefaultRoute(r.OK) {
+		if r.Next != "" && r.Next != DefaultRoute(r.OK) {
 			add("next", "!!str", r.Next)
 		}
 		seq.Content = append(seq.Content, item)
@@ -231,8 +233,8 @@ func (v *validator) libraryRoutes(rn *resultNodes, sp string) {
 		rp := fmt.Sprintf("%sresult %d: ", sp, i+1)
 		node := cmpNode(rn.next[i], rn.node)
 		switch r.Next {
-		case adewire.RouteNext, adewire.RouteEnd:
-		case adewire.RouteStop:
+		case RouteNext, RouteEnd:
+		case RouteStop:
 			if r.OK {
 				v.fail(node, rp, "stop is only allowed on a result that is not ok")
 				return
@@ -245,18 +247,18 @@ func (v *validator) libraryRoutes(rn *resultNodes, sp string) {
 }
 
 // ParseStep decodes and validates a library step file, returning the step and its mapping node.
-func ParseStep(src []byte) (adewire.WorkflowStep, *yaml.Node, *adewire.WorkflowError) {
+func ParseStep(src []byte) (WorkflowStep, *yaml.Node, *adewire.WorkflowError) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal(src, &doc); err != nil {
-		return adewire.WorkflowStep{}, nil, &adewire.WorkflowError{Line: yamlErrLineOf(err), Message: syntaxMessage}
+		return WorkflowStep{}, nil, &adewire.WorkflowError{Line: yamlErrLineOf(err), Message: syntaxMessage}
 	}
 	if doc.Kind == 0 || len(doc.Content) == 0 {
-		return adewire.WorkflowStep{}, nil, &adewire.WorkflowError{Message: "the step is empty"}
+		return WorkflowStep{}, nil, &adewire.WorkflowError{Message: "the step is empty"}
 	}
 	v := &validator{library: true}
 	step, _ := v.step(doc.Content[0], "", map[string]bool{}, map[string]bool{})
 	if v.err != nil {
-		return adewire.WorkflowStep{}, nil, v.err
+		return WorkflowStep{}, nil, v.err
 	}
 	return step, doc.Content[0], nil
 }

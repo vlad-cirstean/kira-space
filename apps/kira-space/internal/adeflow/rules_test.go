@@ -27,8 +27,6 @@ func TestValidatorRules(t *testing.T) {
 		"returns":        {src: head + manual + agent + "    results:\n      - id: r\n        ok: true\n      - id: back\n        ok: false\n        next: m\n"},
 		"forward":        {src: head + agent + "    results:\n      - id: r\n        ok: true\n        next: a\n"},
 		"implementer":    {src: head + "  - id: r\n    name: R\n    kind: review\n    runs_on: once\n    timeout: 5m\n    review:\n      implementer: nope\n" + agent},
-		"sandbox-off":    {src: head + agent + "    sandbox:\n      access: off\n      network: true\n"},
-		"sandbox-paths":  {src: head + agent + "    sandbox:\n      read:\n        - /\n"},
 		"reference":      {src: head + "  - step: nope\n", ref: true},
 		"overrides":      {src: ref + "    timeout: 1h\n    settings: {}\n", accepted: true, ref: true},
 		"ref-routes":     {src: ref + "    routes: {done: end}\n    results:\n      - id: done\n        ok: true\n", ref: true},
@@ -46,8 +44,5 @@ func TestValidatorRules(t *testing.T) {
 		case !f.accepted && perr == nil:
 			t.Errorf("rule %q: fixture accepted", id)
 		}
-	}
-	if _, perr := Parse([]byte(head + manual + "    sandbox:\n      access: read\n")); perr == nil {
-		t.Error("sandbox on a manual step without a session accepted")
 	}
 }
