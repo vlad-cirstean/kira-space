@@ -43,7 +43,7 @@ test('the lead slot holds the agent indicator first and the task colour sits on 
   await page.locator(t('ade-load-all')).click();
   const none = page.locator(`${head('T_csv')} ${t('ade-row-lead')}`);
   await expect(none).toHaveCount(1);
-  await expect(none.locator(t('ade-card-sessions'))).toHaveCount(0);
+  await expect(none.locator(t('ade-card-sessions'))).toHaveAttribute('data-state', 'none');
 });
 
 test('contract: the status text opens an editor and sends the backend patch', async ({

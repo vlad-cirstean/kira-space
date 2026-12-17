@@ -8641,17 +8641,17 @@
           "sessionsAnswer": {
             "tooltip": "Click to open the session and answer"
           },
-          "sessionsFinished": {
-            "tooltip": "Agents finished"
-          },
-          "sessionsIdle": {
-            "tooltip": "Agent idle | {count} agents idle"
-          },
           "sessionsInput": {
             "tooltip": "Agent needs your input"
           },
           "sessionsList": {
             "tooltip": "Click to see this task’s sessions"
+          },
+          "sessionsNone": {
+            "tooltip": "No agent open"
+          },
+          "sessionsOpen": {
+            "tooltip": "Agent open, not running | {count} agents open, none running"
           },
           "sessionsResult": {
             "tooltip": "Click to open the session and see the result"

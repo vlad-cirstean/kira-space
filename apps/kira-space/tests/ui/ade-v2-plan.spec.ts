@@ -156,7 +156,7 @@ test('a card shows its agent sessions as one state; click opens the Sessions tab
   await expect(state('T_hooks')).toContainText('2');
   await expect(state('T_notif')).toHaveAttribute('data-state', 'running');
   await expect(state('T_notif')).not.toContainText('1');
-  await expect(state('T_cart')).toHaveAttribute('data-state', 'finished');
+  await expect(state('T_cart')).toHaveAttribute('data-state', 'none');
   await state('T_hooks').click();
   await expect(page.locator('[data-testid="ade-sessions-tab"]')).toBeVisible();
 });

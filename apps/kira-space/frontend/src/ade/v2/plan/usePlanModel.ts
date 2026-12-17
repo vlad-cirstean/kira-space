@@ -264,7 +264,7 @@ function buildCard(c: Ctx, id: string): CardModel | null {
     attention: needsOf?.what ?? '',
     attentionItem: needsOf ?? null,
     waits: c.index.waitsByTask.get(id) ?? [],
-    sessions: taskSessionsOf(sessions),
+    sessions: taskSessionsOf(task, sessions),
     rows: c.view.branchRows(id).map(({ id: bid, depth }) => buildRow(c, task, bid, depth)),
     review: task.kind === 'review',
     parked: task.kind === 'parked',

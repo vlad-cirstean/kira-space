@@ -1,3 +1,4 @@
+import { AGENT_CASES, sessionsOf } from '../support/taskAgentState';
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 
@@ -95,8 +96,8 @@ test('Plan rows show sessions, running ones idle; the task shows branch rows wit
   await app();
   await page.locator(t('tab-plan')).click();
   await expect(page.locator(t('plan-sessions')).first()).toBeVisible();
-  // No hook reports on a running session: idle, not finished.
-  await expect(page.locator(`${t('plan-sessions')}[data-state="idle"]`).first()).toBeVisible();
+  // No hook reports on a running session: open and not running, not finished.
+  await expect(page.locator(`${t('plan-sessions')}[data-state="open"]`).first()).toBeVisible();
   await page
     .locator(t('plan-task'))
     .filter({ has: page.locator(t('plan-sessions')) })
@@ -120,4 +121,20 @@ test('a dropped stream shows the update age instead of a Refresh button', async 
   server.dropStreams();
   await expect(page.locator(t('shell-updated'))).toContainText('Updated');
   await expect(page.getByRole('button', { name: 'Refresh' })).toHaveCount(0);
+});
+
+test('the task agent indicator follows the shared table', async ({ app, page, server }) => {
+  await app();
+  for (const c of AGENT_CASES) {
+    server.state.replies.sessions = { sessions: sessionsOf('T_csv', c) };
+    await page.reload();
+    await page.locator(t('tab-plan')).click();
+    const row = page.locator(`${t('plan-task')}[data-task-id="T_csv"]`);
+    const mark = row.locator(t('plan-sessions'));
+    await expect(mark, c.name).toHaveAttribute('data-state', c.state);
+    await expect(mark, c.name).toHaveAttribute('aria-label', c.tip);
+    await expect(mark.locator('[data-glyph]'), c.name).toHaveAttribute('data-glyph', c.glyph);
+    if (c.count) await expect(mark.locator(t('task-sessions-count')), c.name).toHaveText(c.count);
+    else await expect(mark.locator(t('task-sessions-count')), c.name).toHaveCount(0);
+  }
 });

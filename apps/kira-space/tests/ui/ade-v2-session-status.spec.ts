@@ -1,7 +1,9 @@
 // Contract ade-session-status, backend half: adeflow TestSessionStatusBackgroundAndUnseen.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { AGENT_CASES, type AgentCase, sessionsOf } from '../support/taskAgentState';
 import { expect, test } from './fixtures';
 import {
+  adeBoard,
   adeFixture,
   emitAgentEvent,
   emitAgentSessions,
@@ -112,11 +114,62 @@ test('contract: a finished session nobody viewed shows unseen everywhere until i
   control.respond(IPC.adeTaskSessions, sessionsAt('seen'));
   await emitSessions(page);
   await expect(tabIcon(page)).toHaveAttribute('data-activity', 'idle');
-  await expect(cardState(page)).toHaveAttribute('data-state', 'idle');
+  await expect(cardState(page)).toHaveAttribute('data-state', 'open');
 
   const stopped = sessionsAt('seen') as { sessions: WireSession[] };
   for (const sess of stopped.sessions) sess.state = 'stopped';
   control.respond(IPC.adeTaskSessions, stopped);
   await emitSessions(page);
-  await expect(cardState(page)).toHaveAttribute('data-state', 'finished');
+  await expect(cardState(page)).toHaveAttribute('data-state', 'none');
+});
+
+test('the task agent indicator follows the shared table on the card and the shelf row', async ({
+  relaunch,
+}) => {
+  const first = AGENT_CASES[0];
+  if (!first) throw new Error('no cases');
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskSessions, response: { sessions: sessionsOf('T_csv', first) } },
+  ]);
+  const show = async (c: AgentCase) => {
+    control.respond(IPC.adeTaskSessions, {
+      sessions: [...sessionsOf('T_csv', c), ...sessionsOf('T_spike', c)],
+    });
+    await emitSessions(page);
+  };
+  const expectMark = async (where: Locator, c: AgentCase) => {
+    await expect(where, c.name).toHaveAttribute('data-state', c.state);
+    await expect(where, c.name).toHaveAttribute('aria-label', c.tip);
+    await expect(where.locator('[data-glyph]'), c.name).toHaveAttribute('data-glyph', c.glyph);
+    const count = where.locator(t('task-sessions-count'));
+    if (c.count) await expect(count, c.name).toHaveText(c.count);
+    else await expect(count, c.name).toHaveCount(0);
+  };
+  await page.locator(t('ade-load-all')).click();
+  const csv = page.locator(`${t('ade-card')}[data-task-id="T_csv"] ${t('ade-card-sessions')}`);
+  for (const c of AGENT_CASES) {
+    await show(c);
+    await expectMark(csv, c);
+  }
+  await page.locator(t('ade-tab-later')).click();
+  const shelf = page.locator(
+    `${t('ade-shelf-row')}[data-task-id="T_spike"] ${t('ade-card-sessions')}`,
+  );
+  for (const c of AGENT_CASES.filter((x) => x.state === 'open' || x.state === 'none')) {
+    await show(c);
+    await expectMark(shelf, c);
+  }
+});
+
+test('a review task has no agent indicator', async ({ relaunch }) => {
+  const withReview = adeBoard((b) => {
+    (b.plan as { day: Record<string, string> }).day.R_sara = '2026-09-24';
+  });
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: withReview },
+  ]);
+  await expect(page.locator(`${t('ade-card')}[data-task-id="R_sara"]`)).toBeVisible();
+  await expect(
+    page.locator(`${t('ade-card')}[data-task-id="R_sara"] ${t('ade-card-sessions')}`),
+  ).toHaveCount(0);
 });
