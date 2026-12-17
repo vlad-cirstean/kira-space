@@ -260,6 +260,7 @@ type Branch struct {
 	BaseOwner           string         `json:"baseOwner"`
 	BaseMissing         bool           `json:"baseMissing"`
 	BasePendingFrom     string         `json:"basePendingFrom"`
+	BaseInferred        bool           `json:"baseInferred,omitempty"`
 	RebaseInProgress    bool           `json:"rebaseInProgress"`
 	Tip                 string         `json:"tip"`
 	Ahead               int            `json:"ahead"`

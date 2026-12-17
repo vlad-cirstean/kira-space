@@ -95,9 +95,11 @@ type AdeTaskBranch struct {
 	// BasePendingFrom is the previous base's display name while a Change base awaits a verified
 	// rebase.
 	BasePendingFrom string
-	QueuedAfter     string
-	Position        int
-	HadCommits      bool
+	// BaseInferred marks a Base Kira worked out from git on adoption; an explicit set clears it.
+	BaseInferred bool
+	QueuedAfter  string
+	Position     int
+	HadCommits   bool
 	// RecountCommits marks a had_commits counted against main on an upgraded row; the next board
 	// build recounts it.
 	RecountCommits bool

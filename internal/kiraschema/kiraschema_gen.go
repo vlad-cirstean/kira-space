@@ -298,6 +298,7 @@ var AdeTaskBranches = struct {
 	Adopted         string
 	MergedTip       string
 	RecountCommits  string
+	BaseInferred    string
 }{
 	Table:           "ade_task_branches",
 	ID:              "id",
@@ -324,6 +325,7 @@ var AdeTaskBranches = struct {
 	Adopted:         "adopted",
 	MergedTip:       "merged_tip",
 	RecountCommits:  "recount_commits",
+	BaseInferred:    "base_inferred",
 }
 
 // AdeTaskEvents names table ade_task_events.

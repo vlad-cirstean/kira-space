@@ -100,7 +100,8 @@ var (
 	adeTaskBranchColumns = append(slices.Clone(adeTaskBranchInsertColumns),
 		kiraschema.AdeTaskBranches.CrNumber, kiraschema.AdeTaskBranches.CrTitle, kiraschema.AdeTaskBranches.CrState,
 		kiraschema.AdeTaskBranches.CrURL, kiraschema.AdeTaskBranches.ReviewComments, kiraschema.AdeTaskBranches.WorktreeDir,
-		kiraschema.AdeTaskBranches.Adopted, kiraschema.AdeTaskBranches.RecountCommits)
+		kiraschema.AdeTaskBranches.Adopted, kiraschema.AdeTaskBranches.RecountCommits,
+		kiraschema.AdeTaskBranches.BaseInferred)
 )
 
 func (r *AdeTaskRepo) selectTask() *sqlbuilder.SelectBuilder {
@@ -154,11 +155,11 @@ func scanAdeTask(row rowScanner) (model.AdeTask, error) {
 
 func scanAdeTaskBranch(row rowScanner) (model.AdeTaskBranch, error) {
 	var b model.AdeTaskBranch
-	var had, adopted, recount int
+	var had, adopted, recount, inferred int
 	var merged, archived, crNumber sql.NullInt64
 	var crTitle, crState, crURL, comments sql.NullString
 	if err := row.Scan(&b.ID, &b.TaskID, &b.CodeRepoID, &b.Name, &b.Kind, &b.Base, &b.BaseBranchID, &b.BasePendingFrom, &b.QueuedAfter, &b.Position,
-		&had, &b.AddedAt, &merged, &b.MergedTip, &archived, &b.Origin, &crNumber, &crTitle, &crState, &crURL, &comments, &b.WorktreeDir, &adopted, &recount); err != nil {
+		&had, &b.AddedAt, &merged, &b.MergedTip, &archived, &b.Origin, &crNumber, &crTitle, &crState, &crURL, &comments, &b.WorktreeDir, &adopted, &recount, &inferred); err != nil {
 		return model.AdeTaskBranch{}, err
 	}
 	if crNumber.Valid {
@@ -168,6 +169,7 @@ func scanAdeTaskBranch(row rowScanner) (model.AdeTaskBranch, error) {
 	b.HadCommits = had != 0
 	b.Adopted = adopted != 0
 	b.RecountCommits = recount != 0
+	b.BaseInferred = inferred != 0
 	b.MergedAt = nullInt64Ptr(merged)
 	b.ArchivedAt = nullInt64Ptr(archived)
 	return b, nil
@@ -1060,9 +1062,20 @@ func (r *AdeTaskRepo) SetQueuedAfter(branchID, after string) error {
 // SetBranchBase stores the base ref, the stacked planner branch and, while a rebase is pending,
 // the previous base's name.
 func (r *AdeTaskRepo) SetBranchBase(id, base, baseBranchID, pendingFrom string) error {
+	return r.setBranchBase(id, base, baseBranchID, pendingFrom, false)
+}
+
+// SetBranchBaseInferred is SetBranchBase for a base Kira worked out from git: it shows as inferred
+// until anyone sets one.
+func (r *AdeTaskRepo) SetBranchBaseInferred(id, base, baseBranchID string) error {
+	return r.setBranchBase(id, base, baseBranchID, "", true)
+}
+
+func (r *AdeTaskRepo) setBranchBase(id, base, baseBranchID, pendingFrom string, inferred bool) error {
 	bc := kiraschema.AdeTaskBranches
 	ub := r.Dialect.Update(bc.Table)
-	ub.Set(ub.Assign(bc.Base, base), ub.Assign(bc.BaseBranchID, baseBranchID), ub.Assign(bc.BasePendingFrom, pendingFrom)).
+	ub.Set(ub.Assign(bc.Base, base), ub.Assign(bc.BaseBranchID, baseBranchID), ub.Assign(bc.BasePendingFrom, pendingFrom),
+		ub.Assign(bc.BaseInferred, boolInt(inferred))).
 		Where(ub.Equal(bc.ID, id))
 	res, err := sqlb.Exec(r.DB, ub)
 	if err != nil {

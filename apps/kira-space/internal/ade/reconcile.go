@@ -296,7 +296,7 @@ func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gi
 	mu := b.taskMu(h.taskID)
 	mu.Lock()
 	base := b.startBase(ctx, entry, inv, h.cmd.From, name)
-	sb, fresh, err := b.adoptRow(rec, h, seg, name, base)
+	sb, fresh, err := b.adoptRow(rec, h.taskID, seg, name, base, false)
 	mu.Unlock()
 	if err != nil {
 		slog.Warn("ade: adopt worktree", "scope", "ade", "task", h.taskID, "path", path, "err", err)
@@ -315,8 +315,10 @@ func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gi
 	return []string{b.awaitRowSetup(ctx, sb, name, path)}
 }
 
-func (b *TaskBoard) adoptRow(rec model.CodeRepo, h *gitHint, seg, name, base string) (sb model.AdeTaskBranch, fresh bool, err error) {
-	tc, err := b.loadTaskCtx(h.taskID)
+// adoptRow gives the task a row for the worktree at seg: a draft row takes the name, else a row is
+// added. inferred marks a base Kira worked out from git rather than git's own start point.
+func (b *TaskBoard) adoptRow(rec model.CodeRepo, taskID, seg, name, base string, inferred bool) (sb model.AdeTaskBranch, fresh bool, err error) {
+	tc, err := b.loadTaskCtx(taskID)
 	if err != nil {
 		return sb, false, err
 	}
@@ -356,10 +358,10 @@ func (b *TaskBoard) adoptRow(rec model.CodeRepo, h *gitHint, seg, name, base str
 		}
 		if draft.Base == "" && base != "" {
 			parent := baseRowID(tc, rec.ID, base, name)
-			if err := b.deps.Tasks.SetBranchBase(draft.ID, base, parent, ""); err != nil {
+			if err := b.setAdoptedBase(draft.ID, base, parent, inferred); err != nil {
 				return sb, false, err
 			}
-			draft.Base, draft.BaseBranchID = base, parent
+			draft.Base, draft.BaseBranchID, draft.BaseInferred = base, parent, inferred
 		}
 		sb = *draft
 		sb.Name, sb.Origin, sb.WorktreeDir = name, model.AdeBranchOriginAgent, seg
@@ -370,12 +372,18 @@ func (b *TaskBoard) adoptRow(rec model.CodeRepo, h *gitHint, seg, name, base str
 		kind = model.AdeBranchKindParked
 	}
 	row := model.AdeTaskBranch{
-		ID: ids.NewID(), TaskID: h.taskID, CodeRepoID: rec.ID, Kind: kind, Name: name,
+		ID: ids.NewID(), TaskID: taskID, CodeRepoID: rec.ID, Kind: kind, Name: name,
 		AddedAt: b.deps.Now().UnixMilli(), Origin: model.AdeBranchOriginAgent, WorktreeDir: seg,
 	}
 	row.Base, row.BaseBranchID = base, baseRowID(tc, rec.ID, base, name)
 	if sb, err = b.deps.Tasks.AddBranch(row); err != nil {
 		return sb, false, err
+	}
+	if inferred && base != "" {
+		if err = b.deps.Tasks.SetBranchBaseInferred(sb.ID, base, row.BaseBranchID); err != nil {
+			return sb, false, err
+		}
+		sb.BaseInferred = true
 	}
 	// AddBranch does not store the folder.
 	if _, err = b.deps.Tasks.ReserveWorktreeDir(sb.ID, seg); err != nil {
@@ -383,6 +391,47 @@ func (b *TaskBoard) adoptRow(rec model.CodeRepo, h *gitHint, seg, name, base str
 	}
 	sb.WorktreeDir = seg
 	return sb, true, nil
+}
+
+func (b *TaskBoard) setAdoptedBase(id, base, parent string, inferred bool) error {
+	if inferred {
+		return b.deps.Tasks.SetBranchBaseInferred(id, base, parent)
+	}
+	return b.deps.Tasks.SetBranchBase(id, base, parent, "")
+}
+
+// inferBase picks the base of a row adopted without git's start point: the task's own row tip or
+// the repo's main that is an ancestor of tip with the fewest commits since. "" means main by
+// default, which carries no mark.
+func (b *TaskBoard) inferBase(ctx context.Context, entry *gitsession.RepoEntry, rec model.CodeRepo, tc *taskCtx, inv []porcelain.InventoryRef, name string) string {
+	me, ok := localBranch(inv, name)
+	if !ok {
+		return ""
+	}
+	caches, _ := b.cachesFor(rec.ID)
+	best, bestN := "", -1
+	if _, mainTip, ok, err := entry.MainRef(ctx); err == nil && ok {
+		if ahead, behind, err := aheadBehind(ctx, entry, caches, mainTip, me.Tip); err == nil && ahead == 0 {
+			bestN = behind
+		}
+	}
+	for _, br := range tc.branches {
+		if br.CodeRepoID != rec.ID || br.Name == "" || br.Name == name || br.ArchivedAt != nil {
+			continue
+		}
+		row, ok := localBranch(inv, br.Name)
+		if !ok {
+			continue
+		}
+		ahead, behind, err := aheadBehind(ctx, entry, caches, row.Tip, me.Tip)
+		if err != nil || ahead != 0 {
+			continue
+		}
+		if bestN < 0 || behind < bestN {
+			best, bestN = br.Name, behind
+		}
+	}
+	return best
 }
 
 func (b *TaskBoard) awaitRowSetup(ctx context.Context, sb model.AdeTaskBranch, name, path string) string {
