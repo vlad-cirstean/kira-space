@@ -8,6 +8,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/agentsandbox"
 	"github.com/kirathecat/kira-studio/internal/agentsandbox/sandboxtest"
@@ -177,4 +178,25 @@ func TestAgentSpawnTaskSandbox(t *testing.T) {
 		}
 	}
 	testx.WaitUntil(t, waitFor, func() bool { return sessionByID(t, f.app, h.ID).Sandbox != nil })
+}
+
+// A step agent launched by the board carries agent.spawn only while the owner's stepAgentsSpawn is
+// on (the default).
+func TestStepAgentSpawnGrant(t *testing.T) {
+	for name, on := range map[string]bool{"on": true, "off": false} {
+		t.Run(name, func(t *testing.T) {
+			spawn := stateCall("agent.spawn", map[string]any{"name": "helper", "repo": "api", "prompt": "go"})
+			f := newSupFixture(t, []fakeagent.Action{{MCP: []fakeagent.MCPCall{spawn}}, {WaitFile: filepath.Join(t.TempDir(), "never")}})
+			setAgentRules(t, f.app, model.AgentPatch{StepAgentsSpawn: ptr(on)})
+			wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
+			if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "impl", Worktree: wt, Prompt: "go"}); err != nil {
+				t.Fatalf("agent.spawn impl: %v", err)
+			}
+			reply, errText := stateReply(t, f.app, "mcp-agent.spawn-1.json")
+			refused := errText != "" || replyItem(t, reply)["status"] == "invalid"
+			if on == refused {
+				t.Fatalf("step agent spawn = %v %q, refused = %v, want refused = %v", reply, errText, refused, !on)
+			}
+		})
+	}
 }
