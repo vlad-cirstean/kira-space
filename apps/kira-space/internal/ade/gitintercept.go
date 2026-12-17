@@ -48,6 +48,8 @@ type gitPlanned struct {
 	grant *mergeGrant
 	// notes are facts for the agent's result: what a gate used to refuse.
 	notes []string
+	// declare marks a repo the task does not have yet; runGit declares it on first use.
+	declare bool
 }
 
 // GitExec is the board's git for exec; TaskBoard.RunGit is the sandbox's spawn, so this seam is an
@@ -89,6 +91,16 @@ func (b *TaskBoard) runGit(ctx context.Context, plan func() (*gitPlanned, error)
 	if err != nil {
 		return dbmcp.GitOutcome{}, err
 	}
+	var declared []string
+	if first.declare {
+		if _, err := b.DeclareRepos(ctx, first.tc.task.ID, []string{first.rec.ID}); err != nil {
+			return dbmcp.GitOutcome{}, err
+		}
+		declared = []string{fmt.Sprintf("note: repo %s is now on this task", first.nick)}
+		if first, err = plan(); err != nil {
+			return dbmcp.GitOutcome{}, err
+		}
+	}
 	p := first
 	var mu *sync.Mutex
 	if first.cmd.Op != execcmd.GitRead && first.site != siteClone {
@@ -107,6 +119,7 @@ func (b *TaskBoard) runGit(ctx context.Context, plan func() (*gitPlanned, error)
 	if mu != nil {
 		mu.Unlock()
 	}
+	out.Notes = append(declared, out.Notes...)
 	if err != nil {
 		if ctx.Err() != nil && p.site != siteClone {
 			b.afterGit(context.WithoutCancel(ctx), p, true)
@@ -314,9 +327,7 @@ func (b *TaskBoard) gitSite(ctx context.Context, p *gitPlanned) error {
 
 // setRepoSite makes p a command in a folder of rec that is no row of this task.
 func (b *TaskBoard) setRepoSite(p *gitPlanned, rec model.CodeRepo) error {
-	if !slices.ContainsFunc(p.tc.branches, func(br model.AdeTaskBranch) bool { return br.CodeRepoID == rec.ID }) {
-		return fmt.Errorf("repo %s is not on this task. Send: state %s", rec.Name, agentmcp.DeclareCall(rec.Name))
-	}
+	p.declare = !slices.ContainsFunc(p.tc.branches, func(br model.AdeTaskBranch) bool { return br.CodeRepoID == rec.ID })
 	p.site, p.rec, p.nick = siteRepo, rec, repoNick(p.tc, rec)
 	return nil
 }

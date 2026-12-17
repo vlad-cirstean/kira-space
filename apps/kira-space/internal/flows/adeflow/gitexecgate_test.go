@@ -89,17 +89,31 @@ func TestGitExecGate(t *testing.T) {
 		}
 	})
 
-	t.Run("a repo off the task is refused until it is declared", func(t *testing.T) {
-		args := agentmcp.AddWorktreeArgs{Repo: "web", Branch: "feat/web", Base: "main"}
-		if _, err := f.app.W.AdeBoard.AddWorktree(ctx, f.call(), args); err == nil || !strings.Contains(err.Error(), "web") {
-			t.Fatalf("err = %v, want a refusal naming the repo", err)
+	t.Run("an undeclared repo is declared on first git use", func(t *testing.T) {
+		docsRepo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "docs"))
+		docs := importRepo(t, f.app, docsRepo.Dir)
+		hasRow := func(repoID string) bool {
+			for _, br := range board(t, f.app).Branches {
+				if br.TaskID == f.task.ID && br.CodeRepoID == repoID {
+					return true
+				}
+			}
+			return false
 		}
-		if _, err := f.app.W.AdeBoard.DeclareRepos(ctx, f.task.ID, []string{"web"}); err != nil {
-			t.Fatalf("declare: %v", err)
+		out := f.mustGit(t, "git -C "+docsRepo.Dir+" fetch origin")
+		if !strings.Contains(out, "is now on this task") || !hasRow(docs.ID) {
+			t.Fatalf("fetch in an undeclared repo = %s, want the repo declared with a note", out)
+		}
+		args := agentmcp.AddWorktreeArgs{Repo: "web", Branch: "feat/web", Base: "main"}
+		if hasRow(f.web) {
+			t.Fatal("web is on the task before its first use")
 		}
 		res, err := f.app.W.AdeBoard.AddWorktree(ctx, f.call(), args)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if !strings.Contains(strings.Join(res.Notes, " "), "is now on this task") {
+			t.Fatalf("notes = %v, want the declare note", res.Notes)
 		}
 		if row := f.rows(t)["feat/web"]; row.CodeRepoID != f.web || row.Worktree != res.Worktree {
 			t.Fatalf("row = %+v, want web row at %s", row, res.Worktree)
