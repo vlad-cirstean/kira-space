@@ -311,7 +311,7 @@
               "label": "Force with lease",
               "values": [
                 {
-                  "note": "Overwrites remote history unless the remote moved since your last fetch. Always asks.",
+                  "note": "Overwrites remote history unless the remote moved since your last fetch.",
                   "parts": [],
                   "tone": "error"
                 }

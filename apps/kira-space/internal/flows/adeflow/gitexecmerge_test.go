@@ -74,7 +74,7 @@ func TestGitExecMerge(t *testing.T) {
 	if out, bad := f.git(t, "git -C "+mergeWT+" push origin main"); !bad {
 		t.Fatalf("push of another branch from the merge worktree = %s, want a refusal", out)
 	}
-	if out, bad := f.ask(t, "git -C "+mergeWT+" push origin develop", "", true); bad {
+	if out, bad := f.git(t, "git -C "+mergeWT+" push origin develop"); bad {
 		t.Fatalf("push of develop = %s, want it to run", out)
 	}
 	if got := f.bare.Git("rev-parse", "refs/heads/develop"); got != gitIn(t, mergeWT, "rev-parse", "HEAD") {
@@ -93,7 +93,7 @@ func TestGitExecMerge(t *testing.T) {
 	if err := f.app.W.AdeTask.BeginMerge(ctx, adewire.BeginMergeArgs{BranchID: branch.ID, Target: "develop", Push: true}); err != nil {
 		t.Fatal(err)
 	}
-	if out, bad := f.ask(t, "git -C "+mergeWT+" push origin develop", "", true); bad {
+	if out, bad := f.git(t, "git -C "+mergeWT+" push origin develop"); bad {
 		t.Fatalf("push under a fresh grant = %s, want it to run", out)
 	}
 	if err := f.app.W.AdeTask.EndMerge(ctx, adewire.BranchArgs{BranchID: branch.ID}); err != nil {

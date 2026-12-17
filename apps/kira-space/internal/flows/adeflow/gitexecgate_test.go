@@ -113,7 +113,6 @@ func TestGitExecGate(t *testing.T) {
 			"branch -D feat/one":             "is local",
 			"worktree remove " + wt1:         "state worktree.add",
 			"switch main":                    "state worktree.add",
-			"push --force origin main":       "--force-with-lease",
 			"config --get remote.origin.url": "Nothing ran",
 		} {
 			out, bad := f.git(t, "git -C "+wt1+" "+c)
@@ -124,7 +123,8 @@ func TestGitExecGate(t *testing.T) {
 		f.noApprovalItems(t)
 	})
 
-	t.Run("a push --delete asks and a denial runs nothing", func(t *testing.T) {
+	t.Run("an owner rule makes a push --delete ask and a denial runs nothing", func(t *testing.T) {
+		f.askOnPush(t)
 		f.repo.Git("push", "-q", "origin", "feat/existing")
 		out, bad := f.ask(t, "git -C "+f.repo.Dir+" push origin --delete feat/existing", "", false)
 		if !bad {
@@ -146,7 +146,7 @@ func TestGitExecGate(t *testing.T) {
 	})
 
 	t.Run("branch.rename keeps the upstream the way git does and push carries it to the remote", func(t *testing.T) {
-		if out, bad := f.ask(t, "git -C "+wt1+" push -u origin feat/one:feat/one", "", true); bad {
+		if out, bad := f.git(t, "git -C "+wt1+" push -u origin feat/one:feat/one"); bad {
 			t.Fatalf("push = %s", out)
 		}
 		if _, err := f.app.W.AdeBoard.RenameBranch(ctx, f.call(), agentmcp.RenameBranchArgs{Branch: "feat/one", Name: "feat/one-renamed"}); err != nil {
@@ -158,10 +158,10 @@ func TestGitExecGate(t *testing.T) {
 		if up := gitIn(t, wt1, "rev-parse", "--abbrev-ref", "feat/one-renamed@{upstream}"); up != "origin/feat/one" {
 			t.Fatalf("upstream = %q, want origin/feat/one kept", up)
 		}
-		if out, bad := f.ask(t, "git -C "+wt1+" push origin feat/one-renamed:feat/one-renamed", "", true); bad {
+		if out, bad := f.git(t, "git -C "+wt1+" push origin feat/one-renamed:feat/one-renamed"); bad {
 			t.Fatalf("push renamed = %s", out)
 		}
-		if out, _ := f.ask(t, "git -C "+wt1+" push origin --delete feat/one", "", true); strings.Contains(out, "refused") {
+		if out, _ := f.git(t, "git -C "+wt1+" push origin --delete feat/one"); strings.Contains(out, "refused") {
 			t.Fatalf("push --delete = %s", out)
 		}
 		if got := f.bare.Git("branch", "--list"); strings.Contains(got, "feat/one\n") || !strings.Contains(got, "feat/one-renamed") {
@@ -323,6 +323,7 @@ func TestGitExecApprovalItem(t *testing.T) {
 	f.repo.Branch("feat/p", "main")
 	f.repo.Git("push", "-q", "origin", "feat/p")
 	f.addWorktree(t, "feat/p", "")
+	f.askOnPush(t)
 	ch := callTool(f.sess, "exec", map[string]any{"command": "git -C " + f.repo.Dir + " push origin --delete feat/p", "intent": "x", "effect": "destructive"})
 	var it approvals.Item
 	testx.WaitUntil(t, waitFor, func() bool {

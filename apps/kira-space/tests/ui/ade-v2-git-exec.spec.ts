@@ -96,14 +96,12 @@ test('contract: a branch removed outside Kira Space is flagged missing', async (
   await expect(line).toContainText('feat/ext');
 });
 
-test('contract: a force-with-lease push card is destructive and always asks', async ({
-  relaunch,
-}) => {
+test('contract: a force-with-lease push card is destructive', async ({ relaunch }) => {
   const it = contract<ApprovalItem>('ade-git-exec', 'ApprovalsService.List#forcePush');
   const { window: page } = await relaunch({});
   await pushApprovals(page, [liveItem(it)]);
   await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
-  // The action, remote and branch lead; the lease flag follows with its always-asks note.
+  // The action, remote and branch lead; the lease flag follows with its note.
   const headline = page.locator(t('exec-approval-headline'));
   await expect(headline).toContainText('push');
   await expect(page.locator(t('exec-approval-field-action'))).toContainText('push');
@@ -112,7 +110,9 @@ test('contract: a force-with-lease push card is destructive and always asks', as
   await expect(page.locator(t('exec-approval-field-forceWithLease'))).toContainText(
     'Force with lease',
   );
-  await expect(page.locator(t('exec-approval-field-note'))).toContainText('Always asks');
+  await expect(page.locator(t('exec-approval-field-note'))).toContainText(
+    'Overwrites remote history',
+  );
   await expect(page.locator(t('exec-approval-fields'))).not.toContainText('git -C');
   await page.locator(t('exec-approval-raw-toggle')).click();
   await expect(page.locator(t('exec-approval-raw-line')).first()).toContainText('git -C');

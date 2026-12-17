@@ -70,7 +70,7 @@ func TestGitExecPushScope(t *testing.T) {
 	if got := f.bare.Git("rev-parse", "main"); got != tip {
 		t.Fatalf("origin main moved from %s to %s", tip, got)
 	}
-	if out, bad := f.ask(t, "git -C "+f.repo.Dir+" push origin feat/mine", "", true); bad {
+	if out, bad := f.git(t, "git -C "+f.repo.Dir+" push origin feat/mine"); bad {
 		t.Fatalf("push of the task's own branch from the main checkout = %s", out)
 	}
 }

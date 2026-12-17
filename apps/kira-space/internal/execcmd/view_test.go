@@ -285,7 +285,7 @@ func TestViewNotes(t *testing.T) {
 		{"gh pr merge 12 --squash -R acme/api", "mergeMethod", "one commit"},
 		{"kubectl --context c scale deployment/a --replicas 0", "replicas", "Scales to zero"},
 		{"kubectl --context c scale deployment/a --replicas 3", "replicas", ""},
-		{"git push --force-with-lease origin feat", "forceWithLease", "Always asks"},
+		{"git push --force-with-lease origin feat", "forceWithLease", "Overwrites remote history"},
 		{"git push --delete origin feat", "delete", "Removes the branch"},
 	} {
 		if got := note(tc.line, tc.id); !strings.Contains(got, tc.want) || (tc.want == "" && got != "") {
