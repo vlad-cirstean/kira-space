@@ -18,6 +18,7 @@ import {
   modelLiteralHits,
   neutralTokenHits,
   oversizeVueHit,
+  ownerSettingHits,
   piniaHits,
   rawIdHits,
   rawSqlHits,
@@ -706,5 +707,46 @@ describe('N25 Kira never blocks agent tools', () => {
     const [hit] = agentBlockHits(p, 'x.Deny = d');
     expect(hit?.rule).toBe('N25');
     expect(hit?.message).toContain('settings.yaml');
+  });
+});
+
+describe('N25 owner settings', () => {
+  const wire = 'apps/kira-space/internal/appwire/wire.go';
+  const stop = 'apps/kira-space/internal/ade/stopgate.go';
+  const exec = 'apps/kira-space/internal/execcmd/x.go';
+  test('the stop answer must come from StopAnswer, which reads the setting', () => {
+    expect(
+      ownerSettingHits(wire, 'tracker.SetAnswerHandlers(board.OnStop, board.OnCompact)'),
+    ).toHaveLength(1);
+    expect(
+      ownerSettingHits(wire, 'tracker.SetAnswerHandlers(board.StopAnswer, board.OnCompact)'),
+    ).toEqual([]);
+    const body = (g: string) =>
+      `func (b *TaskBoard) StopAnswer(id string) string {\n${g}\n\treturn ""\n}\n`;
+    expect(ownerSettingHits(stop, body('\tx := 1'))).toHaveLength(1);
+    expect(ownerSettingHits(stop, body('\tif b.rules().StopGate {}'))).toEqual([]);
+  });
+  test('exec defaults and forced prompts hit only in their trees', () => {
+    const ask = 'Defaults: Levels{Read: Allow, Write: Ask, Destructive: Allow},';
+    expect(ownerSettingHits(exec, ask)).toHaveLength(1);
+    expect(
+      ownerSettingHits(exec, 'Defaults: Levels{Read: Allow, Write: Allow, Destructive: Allow},'),
+    ).toEqual([]);
+    expect(ownerSettingHits('apps/kira-space/internal/ade/x.go', ask)).toEqual([]);
+    expect(ownerSettingHits(exec, 'res.Prompt = true\nPrompt: true,')).toHaveLength(2);
+    expect(ownerSettingHits(exec, 'Prompt: g.Lease,')).toEqual([]);
+    const db = 'apps/kira-space/internal/dbmcp/x.go';
+    expect(ownerSettingHits(db, 'r.ask(req, true, nil)')).toHaveLength(1);
+    expect(ownerSettingHits(db, 'r.ask(req, confirm, nil)')).toEqual([]);
+  });
+  test('the exec unknown default must allow; the unreadable row fails closed', () => {
+    const model = 'apps/kira-space/internal/storage/model/settings.go';
+    expect(ownerSettingHits(model, 'ExecUnknown: string(execcmd.Ask),')).toHaveLength(1);
+    expect(
+      ownerSettingHits(
+        'apps/kira-space/internal/storage/repos/settings.go',
+        'return string(execcmd.Deny)',
+      ),
+    ).toEqual([]);
   });
 });

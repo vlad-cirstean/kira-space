@@ -1572,7 +1572,7 @@ const AGENT_BLOCK_LINE_ALLOW: ReadonlyArray<{ path: string; line: RegExp; reason
   {
     path: 'internal/harness/claude/hooks/http.go',
     line: /"decision": "block", "reason": text/,
-    reason: 'Stop hands the owner a reminder once',
+    reason: 'Stop hands the owner-enabled stop gate text once',
   },
   {
     path: 'internal/harness/opencode/interactive.go',
@@ -1660,6 +1660,76 @@ export function agentBlockHits(path: string, source: string): Hit[] {
   return hits;
 }
 
+const OWNER_SETTING_RULES: ReadonlyArray<{
+  path: RegExp;
+  re: RegExp;
+  label: string;
+}> = [
+  {
+    path: /(?:^|\/)internal\/appwire\//,
+    re: /SetAnswerHandlers\((?![\w.]*\bStopAnswer\b)/,
+    label: 'stop answer bypasses the owner stop setting',
+  },
+  {
+    path: /(?:^|\/)internal\/execcmd\//,
+    re: /\bDefaults:\s*Levels\{[^}]*\b(?:Ask|Deny)\b/,
+    label: 'exec default asks or denies',
+  },
+  {
+    path: /(?:^|\/)internal\/execcmd\//,
+    re: /\bPrompt\s*=\s*true\b|\bPrompt:\s*true\b/,
+    label: 'forced exec prompt',
+  },
+  {
+    path: /(?:^|\/)internal\/dbmcp\//,
+    re: /\br\.ask\([^,]+,\s*true\b/,
+    label: 'forced exec prompt',
+  },
+  {
+    path: /(?:^|\/)internal\/storage\//,
+    re: /ExecUnknown\s*[:=]\s*string\(execcmd\.(?:Ask|Deny)\)/,
+    label: 'exec unknown default asks or denies',
+  },
+];
+const OWNER_SETTING_LINE_ALLOW: ReadonlyArray<{
+  path: RegExp;
+  line: RegExp;
+  reason: string;
+}> = [
+  {
+    path: /(?:^|\/)repos\/settings\.go$/,
+    line: /(?:return|ExecUnknown =) string\(execcmd\.Deny\)/,
+    reason: 'unreadable stored value fails closed',
+  },
+];
+
+/** N25: Kira adds no gate the owner did not set (stop answer, exec defaults, forced prompts). */
+export function ownerSettingHits(path: string, source: string): Hit[] {
+  if (!N25_PATH.test(path) || N25_SKIP.test(path)) return [];
+  const hits: Hit[] = [];
+  const src = stripGoComments(source);
+  const push = (where: string, label: string) =>
+    hits.push({
+      rule: 'N25',
+      path: where,
+      message: `Kira adds no rule the owner did not set (${label}). Owner settings gate it (docs/architecture/agents.md "Kira never blocks agent tools").`,
+    });
+  src.split('\n').forEach((line, i) => {
+    for (const r of OWNER_SETTING_RULES) {
+      if (!r.path.test(path) || !r.re.test(line)) continue;
+      if (OWNER_SETTING_LINE_ALLOW.some((a) => a.path.test(path) && a.line.test(line))) continue;
+      push(`${path}:${i + 1}`, r.label);
+    }
+  });
+  if (/(?:^|\/)internal\/ade\/stopgate\.go$/.test(path)) {
+    const at = src.indexOf('func (b *TaskBoard) StopAnswer(');
+    const end = at < 0 ? -1 : src.indexOf('\n}\n', at);
+    const body = at < 0 || end < 0 ? '' : src.slice(at, end);
+    if (!/\bStopGate\b/.test(body)) push(path, 'stop answer ignores the owner stop setting');
+  }
+  return hits;
+}
+
 function historyHits(): Hit[] {
   const listed = Bun.spawnSync(['git', 'ls-files', '-z'], { cwd: REPO_ROOT, maxBuffer: 1 << 28 });
   const hits: Hit[] = [];
@@ -1675,6 +1745,7 @@ function historyHits(): Hit[] {
     hits.push(...wideCommentHits(path, source));
     hits.push(...modelLiteralHits(path, source));
     hits.push(...agentBlockHits(path, source));
+    hits.push(...ownerSettingHits(path, source));
   }
   return hits;
 }
