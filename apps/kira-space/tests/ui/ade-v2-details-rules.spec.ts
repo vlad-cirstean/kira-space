@@ -5,7 +5,7 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
-// Edit approvals by author: an agent edit asks only for another agent's content; an outside save is
+// Edit approvals by author: an agent edit asks only for another agent’s content; an outside save is
 // a disk banner row.
 
 const t = (id: string) => `[data-testid="${id}"]`;

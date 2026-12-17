@@ -12,6 +12,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
@@ -42,6 +43,16 @@ type eventData struct {
 	Attempt   int                     `json:"attempt,omitempty"`
 	Count     int                     `json:"count,omitempty"`
 	Reminder  string                  `json:"reminder,omitempty"`
+	Cause     string                  `json:"cause,omitempty"`
+	ChildID   string                  `json:"childId,omitempty"`
+	Title     string                  `json:"title,omitempty"`
+	// Path, Prior, After and Stale describe an auto.accept of a task file; UndoOf names the
+	// auto.accept an auto.undo reverts. Prior and After never reach the wire.
+	Path   string              `json:"path,omitempty"`
+	Prior  []taskfiles.BlobRef `json:"prior,omitempty"`
+	After  []taskfiles.BlobRef `json:"after,omitempty"`
+	Stale  bool                `json:"stale,omitempty"`
+	UndoOf string              `json:"undoOf,omitempty"`
 }
 
 // eventActor is who wrote an event.
@@ -80,7 +91,8 @@ func decodeEvent(e model.AdeTaskEvent) adewire.TimelineEvent {
 		Workflow: d.Workflow, Status: d.Status, WaitingOn: d.WaitingOn, Text: d.Text, DeliveredAt: e.DeliveredAt,
 		Decision: d.Decision, FinishOf: d.FinishOf, Spawn: d.Spawn,
 		Request: d.Request, BranchID: d.BranchID, Branch: d.Branch, Attempt: d.Attempt,
-		Count: d.Count, Reminder: d.Reminder,
+		Count: d.Count, Reminder: d.Reminder, Cause: d.Cause, ChildID: d.ChildID, Title: d.Title, Path: d.Path, Stale: d.Stale,
+		Undoable: len(d.Prior) > 0, UndoOf: d.UndoOf,
 	}
 }
 
@@ -330,6 +342,15 @@ func deriveTimeline(rows []model.AdeTaskEvent) timelineView {
 			v.status, v.waitingOn, v.statusAt = ev.Status, ev.WaitingOn, ev.At
 		}
 		v.events[i] = ev
+	}
+	undone := map[string]bool{}
+	for _, ev := range v.events {
+		if ev.Kind == adewire.EventAutoUndo {
+			undone[ev.UndoOf] = true
+		}
+	}
+	for i := range v.events {
+		v.events[i].Undone = undone[v.events[i].ID]
 	}
 	v.settle(rs.list, railSteps(top, shown, v.current, firstEnter))
 	return v

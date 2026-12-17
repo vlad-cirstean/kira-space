@@ -449,7 +449,9 @@ type TimelineEventKind =
   | 'divergence'
   | 'spawn'
   | 'restart'
-  | 'stop.reminder';
+  | 'stop.reminder'
+  | 'auto.accept'
+  | 'auto.undo';
 type StepDecision = 'accept' | 'sendBack' | 'skip' | 'divergence';
 type TimelineActorRole = 'orchestrator' | 'step' | 'user' | 'kira';
 type StepOutcome = 'done' | 'failed' | 'skipped';
@@ -504,7 +506,27 @@ export interface TimelineEvent {
   count?: number;
   /** Stop reminder: step or sync. */
   reminder?: StopReminderKind;
+  /** Auto-accept: what was accepted, and for a task.create the sub-task made. */
+  cause?: AutoAcceptCause;
+  childId?: string;
+  title?: string;
+  /** Auto-accept of a task file: its path, whether it was kept as a stale draft, and whether the
+   * earlier copy was kept (undoable) or already put back (undone). */
+  path?: string;
+  stale?: boolean;
+  undoable?: boolean;
+  undone?: boolean;
+  undoOf?: string;
 }
+type AutoAcceptCause =
+  | 'task.create'
+  | 'note'
+  | 'link'
+  | 'handover'
+  | 'proof'
+  | 'proofdelete'
+  | 'collision'
+  | 'stage';
 type StopReminderKind = 'step' | 'sync';
 /** A standing stop reminder: the open step and when the agent stopped. */
 export interface TaskReminder {
@@ -636,6 +658,10 @@ export interface DbAuditResult {
 }
 export interface DbAuditEvent {
   taskId: string;
+}
+export interface UndoAcceptArgs {
+  taskId: string;
+  eventId: string;
 }
 export interface AddNoteArgs {
   taskId: string;

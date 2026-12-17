@@ -12,6 +12,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
@@ -149,6 +150,7 @@ func TestDetailsWatch(t *testing.T) {
 	hold := []fakeagent.Action{{WaitFile: gate, Name: "done"}}
 	f := newBRFixture(t, hold, false)
 	app := f.app
+	setAgentRules(t, app, model.AgentPatch{ReviewDetailsEdits: ptr(true), RejectStaleDrafts: ptr(true)})
 	folder := dfFolder(t, app, f.task.ID)
 	const olderBody = "Agent note."
 	older, newer := dwNotes(t, app, f.task.ID, folder, olderBody)
@@ -240,6 +242,7 @@ func TestDetailsWatchLatestProof(t *testing.T) {
 	gate := dwHold(t)
 	f := newBRFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, false)
 	app := f.app
+	setAgentRules(t, app, model.AgentPatch{ReviewDetailsEdits: ptr(true), RejectStaleDrafts: ptr(true)})
 	folder := dfFolder(t, app, f.task.ID)
 	proofs := func(n int) []adewire.TaskProof {
 		var got []adewire.TaskProof

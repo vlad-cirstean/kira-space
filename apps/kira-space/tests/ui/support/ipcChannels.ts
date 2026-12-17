@@ -283,6 +283,7 @@ export const IPC = {
   adeTaskHandovers: 'kira:adetask:handovers',
   adeTaskTimeline: 'kira:adetask:timeline',
   adeTaskAddNote: 'kira:adetask:addNote',
+  adeTaskUndoAccept: 'kira:adetask:undoAccept',
   adeTaskProofs: 'kira:adetask:proofs',
   adeTaskDbAudit: 'kira:adetask:dbAuditList',
   adeTaskUpdateHandover: 'kira:adetask:updateHandover',

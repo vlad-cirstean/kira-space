@@ -268,3 +268,55 @@ test('contract: a stop reminder shows a timeline line and a stopped chip on the 
     page.locator(`${t('ade-details-timeline-entry')}[data-event="stop.reminder"]`),
   ).toContainText(`Stopped with ${event.step} unfinished`);
 });
+
+test('contract: a sub-task made without approval shows its line and Undo archives it', async ({
+  relaunch,
+}) => {
+  const event = contract<TimelineFx['events'][number] & { title: string }>(
+    'ade-task-auto-create',
+    'Event#autoCreate',
+  );
+  const { window: page } = await openPlan(relaunch, [
+    timelineSnapshot((tl) => {
+      tl.events = [
+        { ...event, id: 'e_auto', taskId: TASK, at: Date.now(), childId: TASK } as never,
+      ];
+    }),
+    {
+      channel: IPC.adeTaskArchiveRisk,
+      response: {
+        taskId: TASK,
+        branches: [
+          { branchId: 'b', worktree: '', dirty: [], unmerged: 0, blocked: '', dirtyToken: '' },
+        ],
+      },
+    },
+  ]);
+  await openActivity(page, TASK);
+  await showDetailsTimeline(page);
+  const entry = page.locator(`${t('ade-details-timeline-entry')}[data-event="auto.accept"]`);
+  await expect(entry).toContainText(`Created sub-task ${event.title} without asking`);
+  await entry.locator(t('ade-timeline-undo')).click();
+  await expect(page.locator(t('confirm-dialog'))).toBeVisible();
+});
+
+test('contract: an auto-accepted note edit shows its line and Undo calls undoAccept', async ({
+  relaunch,
+}) => {
+  const event = contract<TimelineFx['events'][number] & { path: string }>(
+    'ade-auto-accept-undo',
+    'Event#note',
+  );
+  const { window: page } = await openPlan(relaunch, [
+    timelineSnapshot((tl) => {
+      tl.events = [{ ...event, id: 'e_note', taskId: TASK, at: Date.now() } as never];
+    }),
+    { channel: IPC.adeTaskUndoAccept, response: null },
+  ]);
+  await openActivity(page, TASK);
+  await showDetailsTimeline(page);
+  const entry = page.locator(`${t('ade-details-timeline-entry')}[data-event="auto.accept"]`);
+  await expect(entry).toContainText(`Accepted another agent’s change to note ${event.path}`);
+  await entry.locator(t('ade-timeline-undo')).click();
+  await expect(entry.locator(t('ade-timeline-undo-error'))).toHaveCount(0);
+});

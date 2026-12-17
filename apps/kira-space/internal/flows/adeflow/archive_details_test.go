@@ -6,11 +6,13 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
 // Archiving a task closes its open details.edit approval.
 func TestArchiveClearsDetailsApproval(t *testing.T) {
 	app := flowharness.New(t)
+	setAgentRules(t, app, model.AgentPatch{ReviewDetailsEdits: ptr(true), RejectStaleDrafts: ptr(true)})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	task := createTask(t, app, "Login form", rec.ID)

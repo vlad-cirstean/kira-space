@@ -9376,6 +9376,33 @@
           "label": "Divergence accepted"
         },
         "kind": {
+          "autoCollision": {
+            "label": "Accepted a change to {path} made after the agent’s last read"
+          },
+          "autoCreate": {
+            "label": "Created sub-task {title} without asking"
+          },
+          "autoHandover": {
+            "label": "Accepted another agent’s change to handover {path}"
+          },
+          "autoLink": {
+            "label": "Accepted another agent’s change to links in {path}"
+          },
+          "autoNote": {
+            "label": "Accepted another agent’s change to note {path}"
+          },
+          "autoProof": {
+            "label": "Accepted another agent’s change to proof {path}"
+          },
+          "autoProofDelete": {
+            "label": "Accepted deleting another agent’s proof {path}"
+          },
+          "autoStage": {
+            "label": "Kept {path} as a stale draft"
+          },
+          "autoUndo": {
+            "label": "Put {path} back to its earlier copy"
+          },
           "kiraRequestApprove": {
             "label": "Approved {branch}"
           },
@@ -9475,6 +9502,9 @@
         },
         "total": {
           "label": "Substeps {closed}/{total}"
+        },
+        "undo": {
+          "label": "Undo this change"
         }
       },
       "tui": {

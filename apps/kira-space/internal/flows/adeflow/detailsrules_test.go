@@ -1,6 +1,7 @@
 package adeflow_test
 
 import (
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +19,7 @@ const drLinks = "links:\n  - {kind: doc, title: Design notes, ref: docs/design.m
 func TestDetailsEditRules(t *testing.T) {
 	f := newBRFixture(t, nil, false)
 	app := f.app
+	setAgentRules(t, app, model.AgentPatch{ReviewDetailsEdits: ptr(true), RejectStaleDrafts: ptr(true)})
 	id := f.task.ID
 	folder := dfFolder(t, app, id)
 	const olderBody = "Agent note."

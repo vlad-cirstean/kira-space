@@ -405,6 +405,11 @@ const (
 	EventSpawn        = "spawn"
 	EventRestart      = "restart"
 	EventStopReminder = "stop.reminder"
+	EventAutoAccept   = "auto.accept"
+	EventAutoUndo     = "auto.undo"
+
+	// Auto-accept causes besides the task file ones (taskfiles.Cause*).
+	CauseTaskCreate = "task.create"
 
 	// Stop reminder kinds: a step session stopped with its step open, or the orchestrator with
 	// unrecorded work.
@@ -480,6 +485,19 @@ type TimelineEvent struct {
 	Count   int `json:"count,omitempty"`
 	// Reminder is a stop.reminder event's kind: step or sync.
 	Reminder string `json:"reminder,omitempty"`
+	// Cause says what an auto.accept event accepted (Cause*); ChildID and Title name the sub-task
+	// of a task.create cause.
+	Cause   string `json:"cause,omitempty"`
+	ChildID string `json:"childId,omitempty"`
+	Title   string `json:"title,omitempty"`
+	// Path is the task file an auto.accept took; Stale marks a draft kept for an earlier stage;
+	// Undoable says Kira kept the replaced copy; Undone says an auto.undo reverted it (UndoOf on
+	// the auto.undo names it).
+	Path     string `json:"path,omitempty"`
+	Stale    bool   `json:"stale,omitempty"`
+	Undoable bool   `json:"undoable,omitempty"`
+	Undone   bool   `json:"undone,omitempty"`
+	UndoOf   string `json:"undoOf,omitempty"`
 }
 
 // Spawned is an agent the orchestrator started: Model and Effort are what it asked for, "" for the
@@ -526,6 +544,12 @@ type TaskTimeline struct {
 	// (off-playbook marks need it).
 	Playbook      string `json:"playbook"`
 	PlaybookFound bool   `json:"playbookFound"`
+}
+
+// UndoAcceptArgs names the auto.accept event to revert.
+type UndoAcceptArgs struct {
+	TaskID  string `json:"taskId"`
+	EventID string `json:"eventId"`
 }
 
 // AddNoteArgs appends a user note to a task's chain.

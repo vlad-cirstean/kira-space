@@ -7,6 +7,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
@@ -350,9 +351,9 @@ func TestStepDecisions(t *testing.T) {
 
 const reminderScenario = "ade-stop-reminder"
 
-func setAgentRules(t *testing.T, f *tlFixture, p model.AgentPatch) {
+func setAgentRules(t *testing.T, app *flowharness.App, p model.AgentPatch) {
 	t.Helper()
-	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{Agent: &p}}); err != nil {
+	if _, err := app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{Agent: &p}}); err != nil {
 		t.Fatalf("Settings.Set: %v", err)
 	}
 }
@@ -407,7 +408,7 @@ func TestStopGateSetting(t *testing.T) {
 		t.Fatalf("%d reminders after a new stop, want 2", n)
 	}
 
-	setAgentRules(t, f, model.AgentPatch{StopGate: ptr(true)})
+	setAgentRules(t, f.app, model.AgentPatch{StopGate: ptr(true)})
 	gate := b.StopAnswer(step)
 	if !strings.Contains(gate, "Login form works") {
 		t.Fatalf("StopAnswer with the gate on = %q, want the gate text", gate)

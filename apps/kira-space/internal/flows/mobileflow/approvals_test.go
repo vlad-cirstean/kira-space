@@ -13,6 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
@@ -139,8 +140,19 @@ func apAnswer(t *testing.T, p *phone, ids []string, approve bool) (reply, []appr
 	return r, res
 }
 
+// ownerRules turns on the approvals Kira no longer raises by default.
+func ownerRules(t *testing.T, app *flowharness.App) {
+	t.Helper()
+	on := true
+	p := model.AgentPatch{ConfirmTaskCreate: &on, ReviewDetailsEdits: &on, RejectStaleDrafts: &on}
+	if _, err := app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{Agent: &p}}); err != nil {
+		t.Fatalf("Settings.Set: %v", err)
+	}
+}
+
 func TestPhoneApprovals(t *testing.T) {
 	app := flowharness.New(t)
+	ownerRules(t, app)
 	orch, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Ship login"})
 	if err != nil {
 		t.Fatal(err)
@@ -337,6 +349,7 @@ func TestPhoneApprovals(t *testing.T) {
 // A phone answers details.edit: Approve keeps the agent's edit.
 func TestPhoneDetailsEdit(t *testing.T) {
 	app := flowharness.New(t)
+	ownerRules(t, app)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Login form"})
 	if err != nil {
 		t.Fatal(err)

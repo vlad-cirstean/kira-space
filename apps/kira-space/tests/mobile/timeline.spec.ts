@@ -139,3 +139,22 @@ test('contract: a stop reminder shows its line on the phone', async ({ page, ser
     `Stopped with ${event.step} unfinished`,
   );
 });
+
+test('contract: an auto-accepted note edit shows its line on the phone', async ({
+  page,
+  server,
+}) => {
+  const event = contract<{ id: string; kind: string; path: string }>(
+    'ade-auto-accept-undo',
+    'Event#note',
+  );
+  server.state.replies.timeline = {
+    ...contract<object>('ade-timeline', 'TaskTimeline'),
+    events: [{ ...event, taskId: 'T', at: Date.now() }],
+  };
+  await openTaskByRoute(page, server.url, FIX);
+  await openTimeline(page);
+  await expect(page.locator(t('task-timeline-event'))).toContainText(
+    `Accepted another agent’s change to note ${event.path}`,
+  );
+});

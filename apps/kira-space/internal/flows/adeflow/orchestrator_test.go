@@ -10,6 +10,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
@@ -46,6 +47,8 @@ func newORFixture(t *testing.T, tasks, api []fakeagent.Action, opts ...flowharne
 	if err != nil {
 		t.Fatalf("CreateTask: %v", err)
 	}
+	// The approval path is the owner's opt-in; tests of the default turn it back off.
+	setAgentRules(t, app, model.AgentPatch{ConfirmTaskCreate: ptr(true)})
 	return &orFixture{app: app, api: rec.ID, orch: orch}
 }
 
@@ -481,5 +484,39 @@ func TestOrchestratorChildDoneMirror(t *testing.T) {
 	}
 	if got := len(mirrors()); got != 2 {
 		t.Fatalf("second finish mirrors = %d, want 2", got)
+	}
+}
+
+// With the default (no approval), create_task makes the child at once and the parent's timeline
+// records an auto.accept naming it.
+func TestOrchestratorAutoCreate(t *testing.T) {
+	f := newORFixture(t, []fakeagent.Action{{Name: "done"}}, []fakeagent.Action{{Name: "done"}})
+	setAgentRules(t, f.app, model.AgentPatch{ConfirmTaskCreate: ptr(false)})
+	res := wantSpawn(t, f.spawn(createArgs("API login", "flow", "Wire it.", agentmcp.CreateTaskRepo{Repo: "api"})))
+	if res.Outcome != "created" || res.TaskID == "" {
+		t.Fatalf("result = %+v, want created", res)
+	}
+	if n := len(taskItems(f.app)); n != 0 {
+		t.Fatalf("%d task.create approvals, want none", n)
+	}
+	tl, err := f.app.W.AdeTask.Timeline(ctx, adewire.TaskArgs{TaskID: f.orch.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var auto []adewire.TimelineEvent
+	for _, e := range tl.Events {
+		if e.Kind == adewire.EventAutoAccept {
+			auto = append(auto, e)
+		}
+	}
+	if len(auto) != 1 || auto[0].Cause != adewire.CauseTaskCreate || auto[0].ChildID != res.TaskID || auto[0].Title != "API login" {
+		t.Fatalf("auto.accept events = %+v, want one naming the child", auto)
+	}
+	f.app.Contract(t, "ade-task-auto-create", "Event#autoCreate", auto[0], flowharness.Mask("id", "taskId", "at", "childId"))
+	// The cap guards the approval path only.
+	for i := 0; i < 4; i++ {
+		if r := wantSpawn(t, f.spawn(createArgs("More "+string(rune('A'+i)), "flow", "x"))); r.Outcome != "created" {
+			t.Fatalf("create %d = %+v, want created", i, r)
+		}
 	}
 }

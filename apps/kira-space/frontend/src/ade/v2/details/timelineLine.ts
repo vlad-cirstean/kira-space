@@ -28,6 +28,22 @@ function finishLine(e: TimelineEvent): string {
   return t('space.ade.timeline.kind.stepDone.label', { step: e.step });
 }
 
+const ACCEPT_KEYS = {
+  note: 'space.ade.timeline.kind.autoNote.label',
+  link: 'space.ade.timeline.kind.autoLink.label',
+  handover: 'space.ade.timeline.kind.autoHandover.label',
+  proof: 'space.ade.timeline.kind.autoProof.label',
+  proofdelete: 'space.ade.timeline.kind.autoProofDelete.label',
+  collision: 'space.ade.timeline.kind.autoCollision.label',
+  stage: 'space.ade.timeline.kind.autoStage.label',
+} as const;
+
+function autoAcceptLine(e: TimelineEvent): string {
+  if (!e.cause || e.cause === 'task.create')
+    return t('space.ade.timeline.kind.autoCreate.label', { title: e.title ?? '' });
+  return t(ACCEPT_KEYS[e.cause], { path: e.path ?? '' });
+}
+
 function messageLine(e: TimelineEvent): string {
   if (e.request) return t(REQUEST_KEYS[e.request], { branch: e.branch ?? '', count: e.count ?? 0 });
   if (e.finishOf)
@@ -74,6 +90,10 @@ export function eventLine(e: TimelineEvent): string {
       return e.reminder === 'sync'
         ? t('space.ade.timeline.kind.stopReminderSync.label')
         : t('space.ade.timeline.kind.stopReminderStep.label', { step: e.step ?? '' });
+    case 'auto.accept':
+      return autoAcceptLine(e);
+    case 'auto.undo':
+      return t('space.ade.timeline.kind.autoUndo.label', { path: e.path ?? '' });
     case 'divergence':
       return t('space.ade.timeline.decision.divergence.label', { step: e.step ?? '' });
     case 'message':

@@ -10,6 +10,8 @@ const (
 	AdeEventStatusSet    = "status.set"
 	AdeEventMessage      = "message"
 	AdeEventStopReminder = "stop.reminder"
+	AdeEventAutoAccept   = "auto.accept"
+	AdeEventAutoUndo     = "auto.undo"
 )
 
 // AdeOutcome* are a step.finish event's outcome values.

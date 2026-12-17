@@ -807,6 +807,18 @@ func (s *AdeTaskService) AddNote(ctx context.Context, args adewire.AddNoteArgs) 
 	return h, adeTaskError(err)
 }
 
+// UndoAccept reverts a change Kira accepted without asking.
+func (s *AdeTaskService) UndoAccept(ctx context.Context, args adewire.UndoAcceptArgs) error {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
+		return err
+	}
+	if err := validateAdeItemID(args.EventID, "eventId"); err != nil {
+		return err
+	}
+	return adeTaskError(s.Engine.UndoAccept(ctx, args.TaskID, args.EventID))
+}
+
 // TaskProofs lists a task's proof sessions, newest first, archived tasks too.
 func (s *AdeTaskService) TaskProofs(ctx context.Context, args adewire.TaskArgs) (adewire.TaskProofsResult, error) {
 	ctx = adeUserCtx(ctx)
