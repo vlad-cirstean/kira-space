@@ -239,6 +239,16 @@ func (s *Server) handleTaskDone(w http.ResponseWriter, r *http.Request, d repos.
 	})(w, r, d)
 }
 
+func (s *Server) handleSandboxAck(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
+	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req adewire.AckSandboxDenialArgs) (empty, error) {
+		if req.TaskID == "" {
+			return empty{}, badRequest(errors.New("taskId is required"))
+		}
+		auditAdd(r, "task", req.TaskID, "sandbox-ack")
+		return empty{}, wr.AckSandboxDenial(ctx, req)
+	})(w, r, d)
+}
+
 type sendRequest struct {
 	Message string `json:"message"`
 }

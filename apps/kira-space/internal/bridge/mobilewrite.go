@@ -34,6 +34,10 @@ func (w *MobileWriter) SetTaskDone(ctx context.Context, taskID string, done bool
 	return w.Svc.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: taskID, Patch: adewire.TaskPatch{Done: &done}})
 }
 
+func (w *MobileWriter) AckSandboxDenial(ctx context.Context, args adewire.AckSandboxDenialArgs) error {
+	return w.Svc.AckSandboxDenial(ctx, args)
+}
+
 func (w *MobileWriter) MarkSessionSeen(ctx context.Context, args adewire.MarkSessionSeenArgs) (bool, error) {
 	return w.Svc.MarkSessionSeen(ctx, args)
 }

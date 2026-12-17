@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { coverageText } from '@ade/board/sandboxChip';
 import KeyValueList from '@theme/components/KeyValueList.vue';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
@@ -40,6 +41,17 @@ const schedule = computed(() => {
       <dd class="m-0" data-testid="task-fact-estimate">
         {{ task.task.est || t('common.state.none.option') }}
       </dd>
+      <template v-if="task.sandbox">
+        <dt class="text-muted-foreground">{{ t('space.ade.taskLaunch.sandbox.label') }}</dt>
+        <dd class="m-0 flex flex-col gap-1" data-testid="task-fact-sandbox">
+          <span v-for="row in task.sandbox.rows" :key="row.label" class="flex flex-col">
+            <span><span class="text-muted-foreground">{{ row.label }}</span> {{ row.value }}</span>
+            <span v-if="row.coverage" class="text-kira-sm text-subtle">{{
+              coverageText(row.coverage)
+            }}</span>
+          </span>
+        </dd>
+      </template>
       <template v-if="parent">
         <dt class="text-muted-foreground">{{ t('mobile.task.facts.parent.label') }}</dt>
         <dd class="m-0">

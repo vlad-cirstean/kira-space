@@ -4,6 +4,7 @@ import { buildBranchGraph, isDraft } from '@ade/board/branchGraph';
 import { buildCalendar, type Calendar } from '@ade/board/calendar';
 import { taskTitle } from '@ade/board/labels';
 import { buildNeedsYou, isAsk, type NeedsItem } from '@ade/board/needsYou';
+import { type SandboxChipModel, sandboxChip } from '@ade/board/sandboxChip';
 import { shelfOf, type TaskShelf } from '@ade/board/shelf';
 import { type StatusLabel, statusOf } from '@ade/board/status';
 import { type TaskSessions, taskSessionsOf } from '@ade/board/taskSessions';
@@ -61,6 +62,8 @@ export interface PhoneTask {
   meta: string;
   /** Label of the band the task sits in; '' when it sits on a shelf. */
   bandLabel: string;
+  /** The owner's sandbox; null when off and no denial. */
+  sandbox: SandboxChipModel | null;
 }
 
 /** Derived from the cached read queries; one instance serves every screen. The Plan comes from the
@@ -170,6 +173,7 @@ export const usePhoneBoard = createSharedComposable(() => {
         entry,
         meta: entry ? entryMeta(cal, entry) : '',
         bandLabel: bandOf.get(task.id)?.label ?? '',
+        sandbox: sandboxChip(task.sandbox, b.sandboxCoverage, task.sandboxDenial),
       });
     }
 

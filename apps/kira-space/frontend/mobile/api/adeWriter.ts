@@ -22,6 +22,12 @@ export const adeWriter = {
       { taskId, done },
       { idempotencyKey: key },
     ),
+  ackSandboxDenial: (taskId: string, key: string) =>
+    postJson<Record<string, never>>(
+      '/api/ade/tasks/sandbox/ack',
+      { taskId },
+      { idempotencyKey: key },
+    ),
   startTask: (taskId: string, key: string) =>
     postJson<{ sessionId: string }>('/api/ade/tasks/start', { taskId }, { idempotencyKey: key }),
   sendReply: (sessionId: string, message: string, key: string) =>

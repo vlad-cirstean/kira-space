@@ -21,6 +21,8 @@ type Writer interface {
 	ShelveTask(ctx context.Context, args adewire.ShelveTaskArgs) error
 	SetTaskStatus(ctx context.Context, taskID, status, waitingOn string) (adewire.Task, error)
 	SetTaskDone(ctx context.Context, taskID string, done bool) (adewire.Task, error)
+	// AckSandboxDenial clears the standing sandbox denial; the phone never edits the sandbox.
+	AckSandboxDenial(ctx context.Context, args adewire.AckSandboxDenialArgs) error
 	Send(ctx context.Context, args adewire.SendArgs) error
 	TakeOver(ctx context.Context, args adewire.TakeOverArgs) (LaunchResult, error)
 	// StartTask starts the task's orchestrator, opened in a desktop window.

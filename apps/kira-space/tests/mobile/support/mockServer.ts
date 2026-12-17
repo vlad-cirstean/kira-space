@@ -111,7 +111,7 @@ async function serveFile(res: ServerResponse, pathname: string): Promise<void> {
 function writeReply(path: string, body: string): unknown {
   const args = body ? (JSON.parse(body) as Record<string, string>) : {};
   if (path === '/api/ade/later/items') return { id: 't-new', title: args.title, notes: '' };
-  if (path === '/api/ade/shelf/move') return {};
+  if (path === '/api/ade/shelf/move' || path === '/api/ade/tasks/sandbox/ack') return {};
   if (path === '/api/ade/tasks/status')
     return { taskId: args.taskId, status: args.status, waitingOn: args.waitingOn };
   if (path === '/api/ade/tasks/done') return { taskId: args.taskId, done: args.done };

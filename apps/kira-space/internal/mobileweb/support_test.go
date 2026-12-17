@@ -167,6 +167,10 @@ func (f *fakeWriter) ShelveTask(_ context.Context, a adewire.ShelveTaskArgs) err
 func (f *fakeWriter) SetTaskStatus(_ context.Context, taskID, status, waitingOn string) (adewire.Task, error) {
 	return adewire.Task{ID: taskID, Status: status, WaitingOn: waitingOn}, f.record("SetTaskStatus", [3]string{taskID, status, waitingOn})
 }
+func (f *fakeWriter) AckSandboxDenial(_ context.Context, args adewire.AckSandboxDenialArgs) error {
+	return f.record("AckSandboxDenial", args.TaskID)
+}
+
 func (f *fakeWriter) SetTaskDone(_ context.Context, taskID string, done bool) (adewire.Task, error) {
 	return adewire.Task{ID: taskID, Done: done}, f.record("SetTaskDone", [2]any{taskID, done})
 }

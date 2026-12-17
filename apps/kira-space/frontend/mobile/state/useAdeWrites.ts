@@ -64,6 +64,13 @@ export function useAdeWrites() {
     onSettled: () => invalidate(boardKey),
   });
 
+  const ackSandboxDenial = useMutation({
+    mutationFn: (v: { taskId: string; key: string }) => adeWriter.ackSandboxDenial(v.taskId, v.key),
+    retry,
+    onError,
+    onSettled: () => invalidate(boardKey),
+  });
+
   const startTask = useMutation({
     mutationFn: (v: { taskId: string; key: string }) => adeWriter.startTask(v.taskId, v.key),
     retry,
@@ -83,6 +90,7 @@ export function useAdeWrites() {
     shelveTask,
     setTaskStatus,
     setTaskDone,
+    ackSandboxDenial,
     startTask,
     sendReply,
   };
