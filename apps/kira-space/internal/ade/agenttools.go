@@ -298,22 +298,40 @@ func (b *TaskBoard) branchNameRefusal(ctx context.Context, rec model.CodeRepo, n
 	return "", nil
 }
 
-// reservedBranchText says why a branch name belongs to the repo itself, "" when free.
-func (b *TaskBoard) reservedBranchText(ctx context.Context, codeRepoID, name string) (string, error) {
+const (
+	reservedMain        = "main"
+	reservedIntegration = "integration"
+)
+
+// reservedBranch says whether a branch name belongs to the repo itself: its main branch, an
+// integration branch, or "" when free.
+func (b *TaskBoard) reservedBranch(ctx context.Context, codeRepoID, name string) (string, error) {
 	if main := b.mainShortName(ctx, codeRepoID); main != "" && name == main {
-		return fmt.Sprintf("%q is the repo's main branch. Pick a new feature branch name.", name), nil
+		return reservedMain, nil
 	}
 	cfgs, err := b.deps.RepoConfig.List()
 	if err != nil {
 		return "", err
 	}
 	for _, c := range cfgs {
-		if c.CodeRepoID != codeRepoID {
-			continue
+		if c.CodeRepoID == codeRepoID && slices.Contains(c.IntegrationBranches, name) {
+			return reservedIntegration, nil
 		}
-		if slices.Contains(c.IntegrationBranches, name) {
-			return fmt.Sprintf("%q is an integration branch of the repo. Pick a new feature branch name.", name), nil
-		}
+	}
+	return "", nil
+}
+
+// reservedBranchText is the owner form's refusal text for a name that belongs to the repo, "" when
+// free.
+func (b *TaskBoard) reservedBranchText(ctx context.Context, codeRepoID, name string) (string, error) {
+	kind, err := b.reservedBranch(ctx, codeRepoID, name)
+	switch {
+	case err != nil:
+		return "", err
+	case kind == reservedMain:
+		return fmt.Sprintf("%q is the repo's main branch. Pick a new feature branch name.", name), nil
+	case kind == reservedIntegration:
+		return fmt.Sprintf("%q is an integration branch of the repo. Pick a new feature branch name.", name), nil
 	}
 	return "", nil
 }

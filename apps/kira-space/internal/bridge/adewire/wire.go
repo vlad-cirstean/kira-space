@@ -1168,8 +1168,8 @@ type RecordMergeArgs struct {
 	Target   string `json:"target"`
 }
 
-// BeginMergeArgs grants the branch's task the git steps of merging it into Target; Push adds
-// the push of Target.
+// BeginMergeArgs grants the branch's task the git steps of merging it into Target. Push is read
+// by the merge prompt; Kira grants nothing for it.
 type BeginMergeArgs struct {
 	BranchID string `json:"branchId"`
 	Target   string `json:"target"`

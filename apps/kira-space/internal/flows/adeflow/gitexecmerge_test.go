@@ -13,8 +13,7 @@ import (
 )
 
 // The merge prompt names fetch and push through exec, merge in Bash and the target worktree through
-// state; each exec and state step passes the gate while the dialog's grant holds, and none does
-// without it.
+// state; every step runs, the grant only marks the target worktree as no task's branch.
 func TestGitExecMerge(t *testing.T) {
 	f := newGateFixture(t)
 	other := f.bare.Clone(filepath.Join(f.app.Work, "other"))
@@ -49,10 +48,6 @@ func TestGitExecMerge(t *testing.T) {
 		return f.app.W.AdeBoard.AddWorktree(ctx, f.call(), agentmcp.AddWorktreeArgs{Repo: "api", Branch: "develop"})
 	}
 
-	// Without a grant the integration branch is the repo's: no worktree, no push.
-	if _, err := addTarget(); err == nil {
-		t.Fatal("worktree.add of develop without a grant ran, want a refusal")
-	}
 	if err := f.app.W.AdeTask.BeginMerge(ctx, adewire.BeginMergeArgs{BranchID: branch.ID, Target: "main", Push: true}); err == nil {
 		t.Fatal("BeginMerge accepted a target that is not an integration branch")
 	}
@@ -71,8 +66,8 @@ func TestGitExecMerge(t *testing.T) {
 	}
 	gitIn(t, mergeWT, "merge", "--ff-only", "origin/develop")
 	gitIn(t, mergeWT, "-c", "user.name=t", "-c", "user.email=t@example.com", "merge", "feat/merge")
-	if out, bad := f.git(t, "git -C "+mergeWT+" push origin main"); !bad {
-		t.Fatalf("push of another branch from the merge worktree = %s, want a refusal", out)
+	if out, bad := f.git(t, "git -C "+mergeWT+" push origin main"); bad || !strings.Contains(out, "main branch") {
+		t.Fatalf("push of another branch from the merge worktree = %s, want it to run with a note", out)
 	}
 	if out, bad := f.git(t, "git -C "+mergeWT+" push origin develop"); bad {
 		t.Fatalf("push of develop = %s, want it to run", out)
@@ -84,9 +79,9 @@ func TestGitExecMerge(t *testing.T) {
 	if err := f.app.W.AdeTask.RecordMerge(ctx, adewire.RecordMergeArgs{BranchID: branch.ID, Target: "develop"}); err != nil {
 		t.Fatal(err)
 	}
-	// RecordMerge ends the grant.
-	if out, bad := f.git(t, "git -C "+mergeWT+" push origin develop"); !bad {
-		t.Fatalf("push after the grant ended = %s, want a refusal", out)
+	// RecordMerge ends the grant; the merge folder stays a repo folder.
+	if out, bad := f.git(t, "git -C "+mergeWT+" push origin develop"); bad {
+		t.Fatalf("push after the grant ended = %s, want it to run", out)
 	}
 
 	// EndMerge drops a live grant without recording a merge; ending again with none is fine.
@@ -99,8 +94,8 @@ func TestGitExecMerge(t *testing.T) {
 	if err := f.app.W.AdeTask.EndMerge(ctx, adewire.BranchArgs{BranchID: branch.ID}); err != nil {
 		t.Fatal(err)
 	}
-	if out, bad := f.git(t, "git -C "+mergeWT+" push origin develop"); !bad {
-		t.Fatalf("push after EndMerge = %s, want a refusal", out)
+	if out, bad := f.git(t, "git -C "+mergeWT+" push origin develop"); bad {
+		t.Fatalf("push after EndMerge = %s, want it to run", out)
 	}
 	if err := f.app.W.AdeTask.EndMerge(ctx, adewire.BranchArgs{BranchID: branch.ID}); err != nil {
 		t.Fatalf("EndMerge without a grant: %v", err)

@@ -774,7 +774,7 @@ func (s *AdeTaskService) BeginMerge(ctx context.Context, args adewire.BeginMerge
 	if err := validateAdeBranchName(args.Target, "target"); err != nil {
 		return err
 	}
-	return adeTaskError(s.Engine.BeginMerge(ctx, args.BranchID, args.Target, args.Push))
+	return adeTaskError(s.Engine.BeginMerge(ctx, args.BranchID, args.Target))
 }
 
 func (s *AdeTaskService) EndMerge(ctx context.Context, args adewire.BranchArgs) error {

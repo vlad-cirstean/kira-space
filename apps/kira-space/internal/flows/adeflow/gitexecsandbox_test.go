@@ -32,20 +32,19 @@ func TestGitExecSandboxedTask(t *testing.T) {
 		t.Fatalf("agent.spawn: %v", err)
 	}
 
-	t.Run("remote commands refuse from the main checkout too", func(t *testing.T) {
+	t.Run("remote commands run in a sandboxed task", func(t *testing.T) {
 		for _, c := range []string{"fetch origin", "push origin feat/held", "push origin --delete feat/held"} {
 			for _, dir := range []string{repoDir, path} {
 				out, bad := f.git(t, "git -C "+dir+" "+c)
-				if !bad || !strings.Contains(out, "sandboxed run cannot") {
-					t.Fatalf("%s in %s = %q (error %v), want a sandbox refusal", c, dir, out, bad)
+				if bad || strings.Contains(out, "Nothing ran") {
+					t.Fatalf("%s in %s = %q (error %v), want it to run", c, dir, out, bad)
 				}
 			}
 		}
 	})
 }
 
-// A push from any folder names a branch on this task, never a name the repo reserves or another
-// task owns.
+// A push from any folder runs; a name the repo reserves or another task owns only adds a note.
 func TestGitExecPushScope(t *testing.T) {
 	f := newGateFixture(t)
 	f.repo.Branch("feat/other", "main")
@@ -53,17 +52,17 @@ func TestGitExecPushScope(t *testing.T) {
 	path := f.addWorktree(t, "feat/mine", "main")
 	tip := f.bare.Git("rev-parse", "main")
 
-	for _, c := range []struct{ cmd, want string }{
-		{"push origin main", "push needs a branch on this task"},
-		{"push origin feat/other", "push needs a branch on this task"},
-		{"push origin feat/mine:main", "belongs to the repo"},
-		{"push origin feat/mine:refs/heads/main", "belongs to the repo"},
-		{"push origin heads/main", "push needs a branch on this task"},
+	for _, c := range []struct{ cmd, note string }{
+		{"push origin main", "main branch"},
+		{"push origin feat/other", ""},
+		{"push origin feat/mine:main", "main branch"},
+		{"push origin feat/mine:refs/heads/main", "main branch"},
+		{"push origin heads/main", "main branch"},
 	} {
 		for _, dir := range []string{f.repo.Dir, path} {
 			out, bad := f.git(t, "git -C "+dir+" "+c.cmd)
-			if !bad || !strings.Contains(out, c.want) {
-				t.Fatalf("%s in %s = %q (error %v), want %q", c.cmd, dir, out, bad, c.want)
+			if bad || strings.Contains(out, "Nothing ran") || (c.note != "") != strings.Contains(out, "note:") || !strings.Contains(out, c.note) {
+				t.Fatalf("%s in %s = %q (error %v), want it to run with note %q", c.cmd, dir, out, bad, c.note)
 			}
 		}
 	}
