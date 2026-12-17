@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N24. Every hit fails; no pending list.
+ * Code convention guard N1-N25. Every hit fails; no pending list.
  *
  * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
  * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
@@ -55,6 +55,11 @@
  * N24 no model literal (`haiku`, `sonnet`, `opus` as a word, or `claude-<family>`) in a string of a
  * tracked Go file under `apps/<app>/tests/claude/`: every real claude run uses `claudeModel`, which
  * `helpers_test.go` declares once. Comments are not pins. No allow marker.
+ *
+ * N25 Kira adds no block on an agent's tools: no deny-list write, block flag or key, refusing hook
+ * answer or deny tool rule literal in tracked non-test Go under `apps/` and `internal/`, outside
+ * the paths of `AGENT_BLOCK_ALLOW` (owner-set rules rendered verbatim, owner-picked sandbox, the
+ * `Stop` reminder). No allow marker: a new entry is a visible edit of this file.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -84,7 +89,8 @@ export type Rule =
   | 'N21'
   | 'N22'
   | 'N23'
-  | 'N24';
+  | 'N24'
+  | 'N25';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -1471,6 +1477,57 @@ export function modelLiteralHits(path: string, source: string): Hit[] {
   return hits;
 }
 
+/** Files where a deny, block flag or refusing hook answer is an owner rule or a reminder. */
+const AGENT_BLOCK_ALLOW: ReadonlyArray<{ path: string; reason: string }> = [
+  { path: 'internal/harness/claude/settings.go', reason: 'renders owner settings.yaml' },
+  { path: 'internal/harness/claude/interactive.go', reason: 'flag renderer of spec fields' },
+  { path: 'internal/harness/claude/headless.go', reason: 'flag renderer of spec fields' },
+  { path: 'internal/harness/claude/hooks/http.go', reason: 'Stop block hands a reminder once' },
+  { path: 'internal/agentcfg/build.go', reason: "owner's settings.yaml" },
+  { path: 'internal/agentport/claude_export.go', reason: "owner's own agent config files" },
+  { path: 'internal/agentport/claude_import.go', reason: "owner's own agent config files" },
+  { path: 'internal/scriptruns/sandbox.go', reason: 'owner-picked sandbox' },
+  { path: 'apps/kira-space/internal/ade/sandbox_tui.go', reason: 'owner-picked sandbox' },
+  {
+    path: 'apps/kira-space/internal/ade/tracker.go',
+    reason: 'passes the sandbox denies to the spec',
+  },
+];
+const N25_PATH = /^(?:apps|internal)\/.+\.go$/;
+const N25_SKIP = /_test\.go$|(?:^|\/)tests\/|(?:^|\/)testdata\//;
+const N25_PATTERNS: readonly [RegExp, string][] = [
+  [/\bDisallowedTools\s*(?::|=(?!=))/, 'writes a disallowed-tools list'],
+  [/\.Deny\s*=(?!=)|\bDeny:\s/, 'writes a deny list'],
+  [
+    /"--(?:disallowedTools|permission-mode|permission-prompts)"|"(?:defaultMode|permissionDecision)"/,
+    'block flag or key',
+  ],
+  [/"behavior"\s*:\s*"deny"|"decision"\s*:\s*"block"/, 'refusing hook answer'],
+  [
+    /(?:[Dd]isallowed|[Dd]eny)\b.*"(?:(?:Bash|Edit|Write|NotebookEdit|WebFetch|WebSearch|Read)\(|mcp__[\w-]+")/,
+    'deny tool rule literal',
+  ],
+];
+
+/** N25: Kira-originated blocks on agent tools. */
+export function agentBlockHits(path: string, source: string): Hit[] {
+  if (!N25_PATH.test(path) || N25_SKIP.test(path)) return [];
+  if (AGENT_BLOCK_ALLOW.some((a) => a.path === path)) return [];
+  const hits: Hit[] = [];
+  stripGoComments(source)
+    .split('\n')
+    .forEach((line, i) => {
+      const found = N25_PATTERNS.find(([re]) => re.test(line));
+      if (!found) return;
+      hits.push({
+        rule: 'N25',
+        path: `${path}:${i + 1}`,
+        message: `Kira never blocks agent tools (${found[1]}). Owner rule: agents may use any tool the owner did not deny (docs/architecture/agents.md "Kira never blocks agent tools"). Owner-set rules come from settings.yaml, the owner's config files or a sandbox block.`,
+      });
+    });
+  return hits;
+}
+
 function historyHits(): Hit[] {
   const listed = Bun.spawnSync(['git', 'ls-files', '-z'], { cwd: REPO_ROOT, maxBuffer: 1 << 28 });
   const hits: Hit[] = [];
@@ -1485,6 +1542,7 @@ function historyHits(): Hit[] {
     if (!path.endsWith('.sql')) hits.push(...brokenCommentHits(path, source));
     hits.push(...wideCommentHits(path, source));
     hits.push(...modelLiteralHits(path, source));
+    hits.push(...agentBlockHits(path, source));
   }
   return hits;
 }
@@ -1549,7 +1607,7 @@ function main(): number {
     );
     return 1;
   }
-  console.log('check-conventions: every convention holds (N1-N24).');
+  console.log('check-conventions: every convention holds (N1-N25).');
   return 0;
 }
 

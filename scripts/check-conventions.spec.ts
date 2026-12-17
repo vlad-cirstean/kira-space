@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import {
+  agentBlockHits,
   brokenCommentHits,
   buttonVariantHits,
   codeParityHits,
@@ -614,5 +615,38 @@ describe('N24 real claude model', () => {
     expect(modelLiteralHits(helpers, decl)).toEqual([]);
     expect(modelLiteralHits(other, decl)).toHaveLength(1);
     expect(modelLiteralHits(helpers, `${decl}f("sonnet")`)).toHaveLength(1);
+  });
+});
+
+describe('N25 Kira never blocks agent tools', () => {
+  const p = 'apps/kira-space/internal/ade/x.go';
+  test('a deny-list write, block flag or refusing hook answer hits with its line', () => {
+    const src = [
+      'pa.DisallowedTools = append(pa.DisallowedTools, d...)',
+      'spec.Deny = rules',
+      'args = append(args, "--permission-mode", "plan")',
+      'out := map[string]any{"behavior": "deny"}',
+      'deny := []string{"Bash(git push:*)"}',
+    ].join('\n');
+    expect(agentBlockHits(p, src).map((h) => h.path)).toEqual(
+      [1, 2, 3, 4, 5].map((n) => `${p}:${n}`),
+    );
+  });
+  test('declarations, comments, tests, other trees and listed paths pass', () => {
+    expect(
+      agentBlockHits(
+        p,
+        'DisallowedTools []string\nAllow, Deny []string\n// pa.Deny = x\nif a.Deny == b {}',
+      ),
+    ).toEqual([]);
+    expect(agentBlockHits(p.replace('x.go', 'x_test.go'), 'spec.Deny = rules')).toEqual([]);
+    expect(agentBlockHits('apps/kira-space/tests/claude/a.go', 'spec.Deny = rules')).toEqual([]);
+    expect(agentBlockHits('scripts/x.go', 'spec.Deny = rules')).toEqual([]);
+    expect(agentBlockHits('internal/harness/claude/settings.go', 'spec.Deny = rules')).toEqual([]);
+  });
+  test('the failure names the rule and the owner-set sources', () => {
+    const [hit] = agentBlockHits(p, 'x.Deny = d');
+    expect(hit?.rule).toBe('N25');
+    expect(hit?.message).toContain('settings.yaml');
   });
 });
