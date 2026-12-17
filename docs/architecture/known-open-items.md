@@ -13,7 +13,7 @@ Known open items: real, currently-true limitations, one list.
 - **A truncated hold loses output (P722).** Over 1 MiB produced while a terminal moves drops the middle; the target shows a notice.
 - **Overlapping windows resolve to the most recently focused (P722).** No z-order API exists.
 
-- **An outside-editor save is credited to the live agent (P703).** With one live Space grant on a task the watcher cannot tell the agent's save from the user's own editor save. A user edit of another agent's older note, link or proof made in an outside editor while that agent runs is attributed to the agent and raises a `details.edit` approval. The row shows the diff; Deny restores the file and loses that edit. With no live agent the save is only a disk banner row.
+- **An outside-editor save is credited to the live agent (P703).** With one live Space grant on a task the watcher cannot tell the agent's save from the user's own editor save. A user edit of another agent's older note, link or proof made in an outside editor while that agent runs is attributed to the agent. By default it is auto-accepted with an Undo; with `agent.reviewDetailsEdits` on it raises a `details.edit` approval, and Deny restores the file and loses that edit. With no live agent the save is only a disk banner row.
 - **Non-NFC file names on Linux are reported in NFC (P699).** `fswatch` reports Clean, NFC paths; the backend watches the on-disk spelling. A task file or watched folder whose on-disk name is NFD on Linux (a macOS-made archive) is reported under a spelling that does not exist there, so its task-file pass fails to read it. macOS is unaffected (APFS is normalisation-insensitive).
 - **Temporary variables: non-secret values are not masked when a server echoes them (P678).** Only secret entries are masked in a response; a plain value a server returns reaches the agent. The same holds for a value bound into SQL: a database echo in rows or an error message is not masked (P680).
 - **Orphaned connection secrets (P670).** Deleting a connection, or removing its `password:`/`uri:` line, leaves the sealed value in `secret_values`. No UI deletes it.
@@ -30,7 +30,7 @@ Known open items: real, currently-true limitations, one list.
 - **Kafka and SQS composers send one message with a required body (v0.3.13).** No FIFO group or dedup fields, no batch.
 - **Browse offset paging can duplicate or skip rows (v0.3.13).** Rows inserted or deleted ahead of the cursor shift the offset window.
 - **Moving a request between collection files is not journalled (v0.3.13).** A crash between the write to the target and the delete from the source can leave the request in both files.
-- **`create_task` has no duplicate guard (v0.3.13).** A second orchestrator pass can create a child with the same title under one parent.
+- **`create_task` has no duplicate guard (v0.3.13).** A second orchestrator pass can create a child with the same title under one parent; with `agent.confirmTaskCreate` off (default) no open-request cap applies.
 - **In-place container edit is partial (v0.3.13).** It stops at the first failed step and keeps earlier ones; the error carries `step` and `applied`. No rollback.
 - **No out-of-process crash harness (v0.3.13).** `flowharness.Snapshot`/`CrashTo` model lost post-snapshot writes and WAL recovery only, not a torn single-file write or a mid-operation kill. A true SIGKILL test needs the composition root in a subprocess.
 - **A fetched but not integrated remote branch shows no state beyond ahead/behind (v0.3.13).**
