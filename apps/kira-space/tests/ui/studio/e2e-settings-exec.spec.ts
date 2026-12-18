@@ -47,6 +47,8 @@ test('contract: the review and exec switches send the patches the flow applies',
       .filter((e) => e.channel === IPC.settingsSet)
       .map((e) => e.args);
 
+  // Git output is never held: its section shows no review switch.
+  await expect(page.locator('[data-testid^="settings-exec-review-git-"]')).toHaveCount(0);
   await read.click();
   await expect(read).toBeChecked();
   await read.click();

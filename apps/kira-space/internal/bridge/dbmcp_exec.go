@@ -28,6 +28,8 @@ type ExecTool struct {
 	Effects []string       `json:"effects"` // effects the table can produce, in rank order
 	// Defaults is the built-in action per effect.
 	Defaults execcmd.Levels `json:"defaults"`
+	// Review is false for a CLI whose output is never held (git).
+	Review bool `json:"review"`
 }
 
 // ExecToolsResult is ExecTools' result.
@@ -48,7 +50,7 @@ func (s *DbMcpService) ExecTools(ctx context.Context, _ ExecToolsArgs) (ExecTool
 	for i, e := range entries {
 		tools[i] = ExecTool{
 			Binary: e.Binary, Label: e.Label, Builtin: e.Builtin, Setup: e.Setup,
-			Verbs: e.RuleVerbs(), Target: string(e.Target), Effects: effectNames(e.Effects()), Defaults: e.Defaults,
+			Verbs: e.RuleVerbs(), Target: string(e.Target), Effects: effectNames(e.Effects()), Defaults: e.Defaults, Review: !e.NoReview,
 		}
 		if tools[i].Setup.Steps == nil {
 			tools[i].Setup.Steps = []clisetup.Step{}
