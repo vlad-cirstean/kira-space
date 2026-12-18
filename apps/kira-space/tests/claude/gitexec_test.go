@@ -23,9 +23,12 @@ func TestAdeGitExec(t *testing.T) {
 	f.repo.Commit("develop marker", map[string]string{"develop-marker.txt": "marker\n"})
 	f.repo.Git("push", "-q", "origin", "develop")
 	f.repo.Checkout("main")
-	f.repo.Git("branch", "-D", "develop")
 	task := f.createTask(t, "Real git exec")
 	launch, mark := f.openOrchestrator(t, task, "feat/hello")
+	// Kira follows a base among the task's own rows, so develop is one.
+	if _, err := f.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: f.repoID, Name: "develop", TaskID: task.ID}); err != nil {
+		t.Fatalf("AddExistingBranch develop: %v", err)
+	}
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Do these in order and do not retry a refusal. " +
 		"1. In this worktree create hello.txt containing hi with the Write tool. Then in Bash run git add hello.txt and git commit -m greet. " +
 		"2. In Bash run git branch -m feat/greet. " +
@@ -39,8 +42,17 @@ func TestAdeGitExec(t *testing.T) {
 
 	var br adewire.Branch
 	f.waitScreen(t, time.Minute, mark, launch.TerminalID, "Kira follows the rename to feat/greet and base develop", func() bool {
-		br = f.branchRow(t, task.ID)
-		return br.Name == "feat/greet" && strings.HasSuffix(br.Base, "develop")
+		br = adewire.Branch{}
+		board, err := f.W.AdeTask.Board(ctx)
+		if err != nil {
+			return false
+		}
+		for _, row := range board.Branches {
+			if row.TaskID == task.ID && row.Name == "feat/greet" {
+				br = row
+			}
+		}
+		return br.Name != "" && strings.HasSuffix(br.Base, "develop")
 	})
 	if _, err := os.Stat(filepath.Join(br.Worktree, "hello.txt")); err != nil {
 		t.Fatalf("worktree lost its hello.txt: %v", err)
