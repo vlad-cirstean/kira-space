@@ -62,7 +62,6 @@ const SHOT_PAGES: Record<string, readonly ShotId[]> = {
     'build-proof-window',
     'build-proof-markdown',
     'build-proof-diagram',
-    'build-proof-compare',
     'build-proof-chain',
   ],
 };

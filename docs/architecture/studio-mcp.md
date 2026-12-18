@@ -6,7 +6,7 @@ Shared approvals queue and the Studio MCP server: tools, exec, permissions, limi
 
 One queue and one dialog per app hold every pending agent approval. Tools stay synchronous; each call returns when its own item is answered.
 
-- Go: `internal/approvals` is the shared queue. An `Item` has `Kind`, `Target` (name, kind, colour, read-only), `Operation` (class, tone), `Origin` (client, task, step, source), `CreatedAt`, `ExpiresAt` and an opaque `Payload`. Kinds: `db.query`, `db.response`, `db.exemption`, `script.run`, `proof.review` (Studio), `exec.run` (P769) and `exec.response` (P769) and `task.create` (Space). `Kind` is the subject; an optional `Subject` refines it.
+- Go: `internal/approvals` is the shared queue. An `Item` has `Kind`, `Target` (name, kind, colour, read-only), `Operation` (class, tone), `Origin` (client, task, step, source), `CreatedAt`, `ExpiresAt` and an opaque `Payload`. Kinds: `db.query`, `db.response`, `db.exemption`, `script.run`, `exec.run` (P769) and `exec.response` (P769) and `task.create` (Space). `Kind` is the subject; an optional `Subject` refines it.
 - Item id is `<kind>:<request id>`. Each item opens router prompt `approval:<item id>` (kind `approval`, ref = item id), so the router picks the window.
 - Bound as `ApprovalsService`: `List` and `Answer({IDs, Approve, Options})`. `Options` maps item id to owner-specific JSON. `Answer` returns one `{id, code, error}` per id. The push `kira:approvals:changed` carries the whole list.
 - Each owner registers a resolver; expiry is the owner's (`ApprovalTimeout` for DB MCP, an alias of `prompts.AnswerWait`, 10 min), and the item leaves the queue on answer, expiry or caller disconnect.

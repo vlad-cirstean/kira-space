@@ -30,7 +30,7 @@ Server name `kira-studio`. Workflow steps with `db_mcp` reach the same tools as 
 
 Server name `kira-space`. A session on a task has `state`. A smart script run has `finish_step`. See [Agents](../../space/agents/).
 
-Files in the task folder need no tool: Kira watches the folder and applies saves, such as the handover draft, notes, links and proofs. An edit of another agent's note, link or proof waits for the user's approval. See [Proof](../../space/proof/).
+Files in the task folder need no tool: Kira watches the folder and applies saves, such as the handover draft, notes, links and proofs. Every save lands as written, another agent's note, link or proof included. See [Proof](../../space/proof/).
 
 - `state`: ask Kira for something, or finish the step. Arguments: `action` and `args`. Every reply lists items, each with a status. Statuses: `done`, `pending` (awaiting the user), `waiting` (Kira is working), `denied`, `failed` and `invalid` (the call is wrong; the item shows a fixed example). Read `state.yaml` in the task folder for what Kira knows: repositories, setup, operations, runs and late answers.
 
