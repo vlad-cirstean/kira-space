@@ -70,6 +70,14 @@ func (b *TaskBoard) LaunchAgent(ctx context.Context, call agentmcp.SpaceCall, ar
 		if err != nil {
 			return agentmcp.LaunchAgentResult{}, err
 		}
+		// A refused name must not leave the repo declared.
+		running, err := b.deps.Sessions.ListRunning(call.TaskID)
+		if err != nil {
+			return agentmcp.LaunchAgentResult{}, err
+		}
+		if err := agentNameFree(tr, running, call.TaskID, args.Name); err != nil {
+			return agentmcp.LaunchAgentResult{}, err
+		}
 		_, added, err := b.declareOnUse(ctx, tc, args.Repo)
 		if err != nil {
 			return agentmcp.LaunchAgentResult{}, err
@@ -231,14 +239,8 @@ func (b *TaskBoard) prepareLaunch(ctx context.Context, tr *Tracker, call agentmc
 	if err != nil {
 		return preparedLaunch{}, err
 	}
-	for _, rec := range sessions {
-		if sessionName(rec) == args.Name {
-			return preparedLaunch{}, agentmcp.ToolError(fmt.Sprintf("an agent named %q is already running; pick another name.", args.Name))
-		}
-	}
-	// The record lands at Compose, after the lock drops: a launch still starting holds its name.
-	if tr.hasPending(func(p pendingIntent) bool { return p.TaskID == call.TaskID && p.Name == args.Name }) {
-		return preparedLaunch{}, agentmcp.ToolError(fmt.Sprintf("an agent named %q is already starting; pick another name.", args.Name))
+	if err := agentNameFree(tr, sessions, call.TaskID, args.Name); err != nil {
+		return preparedLaunch{}, err
 	}
 	sb, cwd, err := b.agentTarget(ctx, tc, call, args)
 	if err != nil {
@@ -253,6 +255,20 @@ func (b *TaskBoard) prepareLaunch(ctx context.Context, tr *Tracker, call agentmc
 		return preparedLaunch{}, toolErrOf(err)
 	}
 	return preparedLaunch{tc, sb, cwd, launch}, nil
+}
+
+// agentNameFree refuses a name a running or starting agent of the task holds. The record lands at
+// Compose, after the lock drops: a launch still starting holds its name.
+func agentNameFree(tr *Tracker, running []model.AdeSession, taskID, name string) error {
+	for _, rec := range running {
+		if sessionName(rec) == name {
+			return agentmcp.ToolError(fmt.Sprintf("an agent named %q is already running; pick another name.", name))
+		}
+	}
+	if tr.hasPending(func(p pendingIntent) bool { return p.TaskID == taskID && p.Name == name }) {
+		return agentmcp.ToolError(fmt.Sprintf("an agent named %q is already starting; pick another name.", name))
+	}
+	return nil
 }
 
 // pickMineRow is the task's own row in repo: the one named row, else the first draft row (Kira

@@ -37,3 +37,20 @@ func TestGitExecRefusesRebase(t *testing.T) {
 	}
 	f.noApprovalItems(t)
 }
+
+// A repo the agent creates inside its worktree never supplies exec git's config: git runs in the
+// worktree root, so `origin` stays the real remote.
+func TestGitExecIgnoresNestedRepo(t *testing.T) {
+	f, wt := newRebaseFixture(t)
+	nested := filepath.Join(wt, "nested")
+	if err := os.MkdirAll(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, nested, "init", "-q", "-b", "evil-only")
+	gitIn(t, nested, "remote", "add", "origin", nested)
+	gitIn(t, nested, "config", "core.sshCommand", "false")
+	out, bad := f.git(t, "git -C "+nested+" ls-remote origin")
+	if bad || !strings.Contains(out, "refs/heads/main") || strings.Contains(out, "evil-only") {
+		t.Fatalf("ls-remote in a nested repo = %q (error %v), want the worktree repo's origin", out, bad)
+	}
+}

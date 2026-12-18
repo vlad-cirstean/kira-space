@@ -208,17 +208,14 @@ func (g GitLayout) WriteProtected(path string) bool {
 	return g.Linked() && slices.Contains(g.linkedProtected(), path)
 }
 
-// gitRules lets the run write each writable worktree's git common dir whole; harden keeps the hook
-// and config files, which git runs or reads outside the sandbox, read-only.
+// gitRules lets the run write each writable worktree's git common dir except the hook and config
+// files, which git runs or reads outside the sandbox.
 func gitRules(b *sbpl, p Policy) {
 	if len(p.GitCommon) == 0 {
 		return
 	}
 	b.section("git")
 	b.rule("allow", "file-write*", subs(p.GitCommon)...)
-	if !p.Harden {
-		return
-	}
 	for _, c := range p.GitCommon {
 		b.rule("deny", "file-write*", sub(filepath.Join(c, "hooks")), lit(filepath.Join(c, "config")))
 	}

@@ -300,6 +300,7 @@ func (b *TaskBoard) gitSite(ctx context.Context, p *gitPlanned) error {
 		}
 		for _, path := range []string{at.attached, at.own} {
 			if within(p.dir, path) {
+				p.dir = evalDir(path)
 				p.site, p.row, p.rec = siteOwn, &p.tc.branches[i], byID[br.CodeRepoID]
 				p.nick = repoNick(p.tc, p.rec)
 				return nil
@@ -309,7 +310,8 @@ func (b *TaskBoard) gitSite(ctx context.Context, p *gitPlanned) error {
 	if found, err := b.gitSiteForeign(p, byID); found || err != nil {
 		return err
 	}
-	if rec, ok := b.repoOfDir(ctx, p.dir, recs); ok {
+	if rec, root, ok := b.repoRootOfDir(ctx, p.dir, recs); ok {
+		p.dir = root
 		return b.setRepoSite(p, rec)
 	}
 	return fmt.Errorf("folder %s is not a registered repo or a clone. exec git runs in a registered repo or your clones, run git in Bash here", p.dir)
@@ -325,25 +327,38 @@ func (b *TaskBoard) setRepoSite(p *gitPlanned, rec model.CodeRepo) error {
 // repoOfDir is the registered repo holding dir: its root, else one of its worktrees wherever that
 // lives.
 func (b *TaskBoard) repoOfDir(ctx context.Context, dir string, recs []model.CodeRepo) (model.CodeRepo, bool) {
+	rec, _, ok := b.repoRootOfDir(ctx, dir, recs)
+	return rec, ok
+}
+
+// repoRootOfDir is repoOfDir plus the root folder that matched. exec git runs there, never in dir:
+// a nested repo the agent created below the root would give git a config the agent controls.
+func (b *TaskBoard) repoRootOfDir(ctx context.Context, dir string, recs []model.CodeRepo) (model.CodeRepo, string, bool) {
+	// The deepest of the repo's root and its worktrees holding dir wins: a worktree below the root
+	// is its own checkout.
+	best := func(rec model.CodeRepo, root string) (model.CodeRepo, string, bool) {
+		if entry, err := b.openRepo(ctx, rec.ID); err == nil {
+			if list, err := entry.Worktrees(ctx); err == nil {
+				for _, w := range list {
+					if within(dir, w.Path) && len(evalDir(w.Path)) > len(root) {
+						root = evalDir(w.Path)
+					}
+				}
+			}
+		}
+		return rec, root, true
+	}
 	for _, rec := range recs {
 		if within(dir, rec.Root) {
-			return rec, true
+			return best(rec, evalDir(rec.Root))
 		}
 	}
 	for _, rec := range recs {
-		entry, err := b.openRepo(ctx, rec.ID)
-		if err != nil {
-			continue
-		}
-		list, err := entry.Worktrees(ctx)
-		if err != nil {
-			continue
-		}
-		if slices.ContainsFunc(list, func(w gitsession.WorktreeEntry) bool { return within(dir, w.Path) }) {
-			return rec, true
+		if r, root, ok := best(rec, ""); ok && root != "" {
+			return r, root, true
 		}
 	}
-	return model.CodeRepo{}, false
+	return model.CodeRepo{}, "", false
 }
 
 // gitSiteForeign sets the site when the folder is another task's worktree.
@@ -357,6 +372,7 @@ func (b *TaskBoard) gitSiteForeign(p *gitPlanned, byID map[string]model.CodeRepo
 			continue
 		}
 		if rec, ok := byID[br.CodeRepoID]; ok && within(p.dir, b.ownWorktreePath(rec.Name, br)) {
+			p.dir = evalDir(b.ownWorktreePath(rec.Name, br))
 			p.site, p.rec, p.nick = siteRepo, rec, repoNick(p.tc, rec)
 			return true, nil
 		}

@@ -256,6 +256,9 @@ func (b *TaskBoard) SetStatus(_ context.Context, call agentmcp.SpaceCall, status
 		return err
 	}
 	actor := b.actorOf(call)
+	if actor.role == model.AdeActorStep && actor.session == "" {
+		return agentmcp.ToolError("status.set needs an agent session: no session shows this status.")
+	}
 	if err := b.appendEvent(call.TaskID, adewire.EventStatusSet, actor, eventData{Status: status, WaitingOn: waitingOn, Reason: reason}); err != nil {
 		return err
 	}

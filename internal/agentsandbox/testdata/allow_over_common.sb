@@ -72,6 +72,9 @@
 ;; git
 (allow file-write*
   (subpath "/Users/ada/src/app/.git"))
+(deny file-write*
+  (subpath "/Users/ada/src/app/.git/hooks")
+  (literal "/Users/ada/src/app/.git/config"))
 
 ;; protections
 (deny file-write*
