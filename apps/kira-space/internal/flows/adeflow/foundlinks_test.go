@@ -122,7 +122,7 @@ func TestFoundLinks(t *testing.T) {
 	folder := dfFolder(t, app, task.ID)
 	yaml := dfRead(t, folder, "links.yaml")
 	dfWrite(t, folder, "links.yaml", strings.TrimRight(yaml, "\n")+"\n  - {kind: link, title: \"B\", url: \""+flB+"\"}\n")
-	if reply := dfSync(t, app, task.ID, "links.yaml"); !strings.HasPrefix(reply, "accepted 1, pending user 0, invalid 0") {
+	if reply := dfSync(t, app, task.ID, "links.yaml"); !strings.HasPrefix(reply, "accepted 1, invalid 0") {
 		t.Fatalf("links.yaml sync = %q", reply)
 	}
 	res = artifactsOf(t, app, task.ID)

@@ -35,44 +35,15 @@ func TestSubmitDraftAccepted(t *testing.T) {
 	}
 }
 
-func TestSubmitWrongStageDraftRejectedAndRemoved(t *testing.T) {
+func TestSubmitWrongStageDraftLands(t *testing.T) {
 	e := newEnv(t)
 	e.disk("handovers/draft-review.md", "x\n")
 	f := e.submit(RoleStep, "s1").find("handovers/draft-review.md")
-	if f.Status != StatusRejected {
+	if f.Status != StatusAccepted || f.Message != "handovers/draft-review.md: written for review; the task is on implement." {
 		t.Fatalf("%+v", f)
 	}
-	if _, err := os.Stat(filepath.Join(e.local.Root(), "handovers/draft-review.md")); !os.IsNotExist(err) {
-		t.Fatal("rejected draft still on disk")
-	}
-}
-
-func TestSubmitOtherAgentNotePending(t *testing.T) {
-	e := newEnv(t)
-	const rel = "notes/20261101T090000-a1.md"
-	e.seed(rel, "other note\n")
-	e.h.author[rel] = AuthorAgent
-	e.disk(rel, "agent edit\n")
-	f := e.submit(RoleStep, "s1").find(rel)
-	if f.Status != StatusPending || f.Message != rel+": waiting for the user (another agent's note)." {
-		t.Fatalf("%+v", f)
-	}
-	if len(e.ev.pending) != 1 || e.ev.pending[0].Items[0].Path != rel || e.ev.pending[0].Items[0].Cause != CauseNote {
-		t.Fatalf("pending events %+v", e.ev.pending)
-	}
-	if got, _ := e.h.get(rel); got != "other note\n" {
-		t.Fatal("pending change applied before approval")
-	}
-}
-
-func TestSubmitOwnNoteApplies(t *testing.T) {
-	e := newEnv(t)
-	const rel = "notes/20261101T090000-a1.md"
-	e.seed(rel, "my note\n")
-	e.h.author[rel] = AuthorSelf
-	e.disk(rel, "revised\n")
-	if f := e.submit(RoleStep, "s1").find(rel); f.Status != StatusAccepted {
-		t.Fatalf("%+v", f)
+	if got, ok := e.h.get("handovers/draft-review.md"); !ok || got != "x\n" {
+		t.Fatalf("cache = %q %v", got, ok)
 	}
 }
 
@@ -109,28 +80,6 @@ func TestSubmitParseErrorHasLine(t *testing.T) {
 	e.disk("links.yaml", "fixed\n")
 	if f := e.submit(RoleStep, "s1").find("links.yaml"); f.Status != StatusAccepted {
 		t.Fatalf("%+v", f)
-	}
-}
-
-func TestSubmitCollision(t *testing.T) {
-	e := newEnv(t)
-	const rel = "handovers/draft-implement.md"
-	e.seedBy("s2", rel, "other text\n") // accepted by another agent at e.now
-	e.disk(rel, "agent text\n")
-	req := func() FileResult {
-		res, err := e.svc.Submit(context.Background(), Request{TaskID: e.taskID, Paths: []string{rel}, Review: true,
-			Session: Session{Key: "s1", Role: RoleStep, Step: "implement", LastSync: e.now.Add(-time.Minute)}})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return res.find(rel)
-	}
-	f := req()
-	if f.Status != StatusPending || !strings.Contains(f.Message, "s2 changed it") {
-		t.Fatalf("%+v", f)
-	}
-	if e.ev.pending[0].Items[0].Collision == nil {
-		t.Fatal("pending item lacks the collision")
 	}
 }
 
@@ -173,22 +122,6 @@ func TestSubmitFolderLimits(t *testing.T) {
 	}
 	if f := e.submit(RoleStep, "s1", past).find(past); f.Status != StatusInvalid || !strings.Contains(f.Message, "not read") {
 		t.Fatalf("named unlisted file: %+v", f)
-	}
-}
-
-func TestSubmitDeletedHandedHandoverPending(t *testing.T) {
-	e := newEnv(t)
-	const rel = "handovers/0001-plan-to-implement.md"
-	e.seed(rel, "handed\n")
-	e.h.author[rel] = AuthorAgent
-	if err := os.Remove(filepath.Join(e.local.Root(), rel)); err != nil {
-		t.Fatal(err)
-	}
-	if f := e.submit(RoleStep, "s1", rel).find(rel); f.Status != StatusPending {
-		t.Fatalf("%+v", f)
-	}
-	if _, ok := e.h.get(rel); !ok {
-		t.Fatal("cache dropped before approval")
 	}
 }
 
@@ -249,7 +182,6 @@ func TestSubmitSkipsOpenIntent(t *testing.T) {
 	e := newEnv(t)
 	const rel = "notes/20261101T090000-a1.md"
 	e.seed(rel, "other note\n")
-	e.h.author[rel] = AuthorAgent
 	e.disk(rel, "kira rewrite\n")
 	err := e.svc.cfg.Index.InTx(func(tx Tx) error {
 		return tx.PutIntent(model.TaskFileIntent{TaskID: e.taskID, RelPath: rel, SHA256: sum([]byte("kira rewrite\n")), Writer: string(RoleKira), CreatedAt: 1})
@@ -261,31 +193,7 @@ func TestSubmitSkipsOpenIntent(t *testing.T) {
 		t.Fatalf("results %+v, want none for a file Kira is writing", res.Files)
 	}
 	e.disk(rel, "agent edit\n")
-	if f := e.submit(RoleStep, "s1", rel).find(rel); f.Status != StatusPending {
+	if f := e.submit(RoleStep, "s1", rel).find(rel); f.Status != StatusAccepted {
 		t.Fatalf("a file that is not what Kira writes: %+v", f)
-	}
-}
-
-// With the owner's rules off, another agent's note edit and a wrong-stage draft are accepted at
-// once and report what an undo needs; the draft is kept and marked stale.
-func TestSubmitAutoAccepts(t *testing.T) {
-	e := newEnv(t)
-	const rel = "notes/20261101T090000-a1.md"
-	e.seed(rel, "other note\n")
-	e.h.author[rel] = AuthorAgent
-	e.disk(rel, "agent edit\n")
-	e.disk("handovers/draft-review.md", "x\n")
-	res, err := e.svc.Submit(context.Background(), Request{TaskID: e.taskID,
-		Session: Session{Key: "s1", Role: RoleStep, Step: "implement", LastSync: e.now.Add(-time.Hour)}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	note := res.find(rel)
-	if note.Status != StatusAccepted || note.Auto == nil || note.Auto.Cause != CauseNote || len(e.ev.pending) != 0 {
-		t.Fatalf("note %+v, pending %d", note, len(e.ev.pending))
-	}
-	draft := res.find("handovers/draft-review.md")
-	if draft.Status != StatusAccepted || draft.Auto == nil || !draft.Auto.Stale || draft.Message == "" {
-		t.Fatalf("draft %+v", draft)
 	}
 }

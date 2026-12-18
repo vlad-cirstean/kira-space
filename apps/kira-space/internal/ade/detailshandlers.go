@@ -42,7 +42,6 @@ func (h *detailsHandlers) Parse(rel string, c taskfiles.Class, raw []byte) (task
 }
 
 func (h *detailsHandlers) Diff(ctx context.Context, tx taskfiles.Tx, taskID, rel string, c taskfiles.Class, parsed taskfiles.Parsed) ([]taskfiles.Change, error) {
-	s := detailsSessionOf(ctx)
 	switch c.Kind {
 	case taskfiles.KindLinks:
 		cur, err := h.df.linksIn(tx, taskID)
@@ -53,22 +52,7 @@ func (h *detailsHandlers) Diff(ctx context.Context, tx taskfiles.Tx, taskID, rel
 		if parsed != nil {
 			next = parsed.(linksDoc).Links
 		}
-		changes := taskfiles.DiffLinks(cur.Links, next)
-		arts, err := h.cache().Artifacts(tx.Querier(), taskID)
-		if err != nil {
-			return nil, err
-		}
-		author := map[string]taskfiles.Author{}
-		for _, a := range arts {
-			author[entryOfArtifact(a).Key()] = taskfiles.AuthorOf(a.Source == model.AdeArtifactSourceAgent, a.SessionID, s.key)
-		}
-		for i := range changes {
-			ch := &changes[i]
-			if !ch.Slot && ch.Op != taskfiles.OpCreate {
-				ch.Author = author[ch.Key]
-			}
-		}
-		return changes, nil
+		return taskfiles.DiffLinks(cur.Links, next), nil
 	case taskfiles.KindReadme, taskfiles.KindTask, taskfiles.KindState:
 		want, err := h.kiraText(ctx, taskID, rel, c)
 		if err != nil || parsed == nil {
@@ -87,41 +71,13 @@ func (h *detailsHandlers) Diff(ctx context.Context, tx taskfiles.Tx, taskID, rel
 	case parsed == nil && row == nil:
 		return nil, nil
 	case parsed == nil:
-		return []taskfiles.Change{{Op: taskfiles.OpDelete, Author: authorOfRow(row, s), Text: taskfiles.TextDiff(rel, row.Body, "")}}, nil
+		return []taskfiles.Change{{Op: taskfiles.OpDelete, Text: taskfiles.TextDiff(rel, row.Body, "")}}, nil
 	case row == nil:
 		return []taskfiles.Change{{Op: taskfiles.OpCreate, Text: taskfiles.TextDiff(rel, "", string(parsed.(textBody)))}}, nil
 	case row.Body != string(parsed.(textBody)):
-		latest, err := h.isLatest(tx, taskID, rel, c)
-		if err != nil {
-			return nil, err
-		}
-		return []taskfiles.Change{{Op: taskfiles.OpEdit, Author: authorOfRow(row, s), Latest: latest, Text: taskfiles.TextDiff(rel, row.Body, string(parsed.(textBody)))}}, nil
+		return []taskfiles.Change{{Op: taskfiles.OpEdit, Text: taskfiles.TextDiff(rel, row.Body, string(parsed.(textBody)))}}, nil
 	}
 	return nil, nil
-}
-
-// isLatest reports whether rel is the task's newest note or handed handover.
-func (h *detailsHandlers) isLatest(tx taskfiles.Tx, taskID, rel string, c taskfiles.Class) (bool, error) {
-	var state string
-	switch c.Kind {
-	case taskfiles.KindNote:
-		state = model.AdeHandoverNote
-	case taskfiles.KindHandover:
-		state = model.AdeHandoverHanded
-	default:
-		return false, nil
-	}
-	latest, err := h.cache().LatestRel(tx.Querier(), taskID, state)
-	return err == nil && latest == rel, err
-}
-
-// authorOfRow names a row's writer from the calling session's view.
-func authorOfRow(r *model.AdeHandover, s detailsSession) taskfiles.Author {
-	switch r.Source {
-	case model.AdeHandoverSourceUser, model.AdeHandoverSourcePass:
-		return taskfiles.AuthorNone
-	}
-	return taskfiles.AuthorOf(true, r.SessionID, s.key)
 }
 
 // row finds the handover row by path, for a draft also by step: a row written before its file has

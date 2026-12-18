@@ -119,11 +119,11 @@ func TestTaskArtifacts(t *testing.T) {
 	// The agent reports links by saving the links file; a second save renames the preview.
 	folder := dfFolder(t, app, task.ID)
 	dfWrite(t, folder, "links.yaml", linksYAML(artSlots, design, artItem("deployment", "Preview", artPreview, ""), thePR))
-	if text := dfSync(t, app, task.ID, "links.yaml"); !strings.HasPrefix(text, "accepted 1, pending user 0, invalid 0") {
+	if text := dfSync(t, app, task.ID, "links.yaml"); !strings.HasPrefix(text, "accepted 1, invalid 0") {
 		t.Fatalf("links sync = %q", text)
 	}
 	dfWrite(t, folder, "links.yaml", linksYAML(artSlots, design, artItem("deployment", "Preview env", artPreview, ""), thePR))
-	if text := dfSync(t, app, task.ID, "links.yaml"); !strings.HasPrefix(text, "accepted 1, pending user 0, invalid 0") {
+	if text := dfSync(t, app, task.ID, "links.yaml"); !strings.HasPrefix(text, "accepted 1, invalid 0") {
 		t.Fatalf("rename sync = %q", text)
 	}
 
@@ -176,7 +176,7 @@ func TestTaskArtifacts(t *testing.T) {
 		artItem("link", "bad", "javascript:alert(1)", ""), artItem("branch", "b", "", "b"), artItem("doc", "nothing", "", ""),
 	} {
 		dfWrite(t, folder, "links.yaml", linksYAML(artSlots, bad))
-		if text := dfSync(t, app, task.ID, "links.yaml"); !strings.HasPrefix(text, "accepted 0, pending user 0, invalid 1\nlinks.yaml: invalid") {
+		if text := dfSync(t, app, task.ID, "links.yaml"); !strings.HasPrefix(text, "accepted 0, invalid 1\nlinks.yaml: invalid") {
 			t.Fatalf("sync of %v = %q, want links.yaml invalid", bad, text)
 		}
 	}
@@ -293,13 +293,13 @@ func TestTaskArtifactsCapAtTwoHundred(t *testing.T) {
 		return dfSync(t, f.app, f.taskID, "links.yaml")
 	}
 
-	if text := pass(items[:capN]); !strings.Contains(text, "accepted 1, pending user 0, invalid 0") {
+	if text := pass(items[:capN]); !strings.Contains(text, "accepted 1, invalid 0") {
 		t.Fatalf("first 200 links reply = %q, want accepted", text)
 	}
 	if text := pass(items); !strings.Contains(text, "at most 200 links") {
 		t.Fatalf("201st link reply = %q, want the cap message", text)
 	}
-	if text := pass(renamed); !strings.Contains(text, "accepted 1, pending user 0, invalid 0") {
+	if text := pass(renamed); !strings.Contains(text, "accepted 1, invalid 0") {
 		t.Fatalf("rename at the cap = %q, want accepted", text)
 	}
 	var stored, hasFirst, hasLast int

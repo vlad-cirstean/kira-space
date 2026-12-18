@@ -11,7 +11,6 @@ const (
 	AdeEventMessage      = "message"
 	AdeEventStopReminder = "stop.reminder"
 	AdeEventAutoAccept   = "auto.accept"
-	AdeEventAutoUndo     = "auto.undo"
 	AdeEventKindChange   = "kind.change"
 	AdeEventPush         = "push"
 	// Kira-observed events: session facts from hooks and launch bookkeeping, tracked change request

@@ -3,7 +3,6 @@ package proof
 import (
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -11,9 +10,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
-	"github.com/kirathecat/kira-studio/internal/approvals"
-	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
 // WindowKeyPrefix marks the proof window's key.
@@ -37,12 +33,8 @@ type Deps struct {
 	Repo *repos.ProofRepo
 	// Blobs holds the accepted and proposed bytes of proof files.
 	Blobs *store.Blobs
-	// OnEditResolved runs after a pending edit is accepted or rejected, so files follow.
-	OnEditResolved func(sessionID string, accepted bool) error
 	// DeleteFiles removes a proof's folder and rows; Delete calls it when a folder exists.
 	DeleteFiles func(taskID, slug string) error
-	// Approvals receives a pending edit for review; nil drops it.
-	Approvals *approvals.Queue
 	// Emit broadcasts an app-wide event; nil drops it.
 	Emit func(channel string, payload any)
 	Now  func() time.Time
@@ -56,30 +48,7 @@ func New(d Deps) *Service {
 	if d.Now == nil {
 		d.Now = time.Now
 	}
-	s := &Service{d: d}
-	if d.Approvals != nil {
-		d.Approvals.Register(approvals.KindProofReview, reviewOwner{s})
-	}
-	return s
-}
-
-// reviewOwner answers proof.review items: approve accepts the agent's edit, deny rejects it.
-type reviewOwner struct{ s *Service }
-
-func (o reviewOwner) Answer(ref string, a approvals.Answer) error {
-	if a.Approve {
-		// The dialog names the edit it showed; an approve without it cannot be tied to one.
-		var opt struct {
-			Token string `json:"token"`
-		}
-		if len(a.Options) > 0 {
-			if err := json.Unmarshal(a.Options, &opt); err != nil {
-				return ipcerr.Contract("proof review options are malformed")
-			}
-		}
-		return o.s.AcceptEdit(ref, opt.Token)
-	}
-	return o.s.RejectEdit(ref)
+	return &Service{d: d}
 }
 
 // Changed is the kira:proof:changed payload; SessionID is empty when several sessions changed.
@@ -96,74 +65,7 @@ func (s *Service) emit(sessionID string) {
 // NotifyChanged announces an accepted change of the proof's files.
 func (s *Service) NotifyChanged(id string) { s.emit(id) }
 
-func reviewID(sessionID string) string { return approvals.KindProofReview + ":" + sessionID }
-
-func (s *Service) withdrawReviewItem(sessionID string) {
-	if s.d.Approvals != nil {
-		s.d.Approvals.Remove(reviewID(sessionID))
-	}
-}
-
-type reviewStep struct {
-	Ordinal     int    `json:"ordinal"`
-	Description string `json:"description"`
-	Diff        string `json:"diff"`
-}
-
-type reviewPayload struct {
-	SessionID string `json:"sessionId"`
-	TaskID    string `json:"taskId"`
-	Slug      string `json:"slug"`
-	Name      string `json:"name"`
-	Revision  int    `json:"revision"`
-	// Token names the edit shown; the approving answer must carry it back.
-	Token  string       `json:"token"`
-	Reason string       `json:"reason"`
-	Steps  []reviewStep `json:"steps"`
-}
-
-func (s *Service) putReview(id, name string) {
-	if s.d.Approvals == nil {
-		return
-	}
-	pl := reviewPayload{SessionID: id, Name: name, Steps: []reviewStep{}}
-	if d, err := s.Session(id); err == nil && d.Pending != nil {
-		pl.TaskID, pl.Slug = d.TaskID, d.Slug
-		pl.Revision, pl.Reason, pl.Token = d.Pending.Rev, d.Pending.Reason, d.Pending.Token
-		for _, st := range d.Pending.Steps {
-			pl.Steps = append(pl.Steps, reviewStep{Ordinal: st.Ordinal, Description: st.Description, Diff: st.Diff})
-		}
-	} else if err != nil {
-		slog.Warn("proof: read pending edit", "scope", "proof", "session", id, "err", err)
-	}
-	raw, err := json.Marshal(pl)
-	if err != nil {
-		slog.Warn("proof: encode pending edit", "scope", "proof", "session", id, "err", err)
-		return
-	}
-	s.d.Approvals.Put(approvals.Item{
-		ID: reviewID(id), Kind: approvals.KindProofReview, CreatedAt: s.d.Now().UnixMilli(),
-		Target:    approvals.Target{Name: name, Kind: "proof"},
-		Operation: approvals.Operation{Class: "review", Tone: "caution"},
-		Reason:    "review", Payload: raw,
-		Title: i18n.T("backend.prompt.proofEdit.title", map[string]string{"name": name}),
-	})
-}
-
-// RaisePendingReviews re-raises reviews of closed sessions with a pending edit; a restart loses the
-// approvals queue.
-func (s *Service) RaisePendingReviews() {
-	list, err := s.d.Repo.PendingReviews()
-	if err != nil {
-		slog.Warn("proof: list pending reviews", "scope", "proof", "err", err)
-		return
-	}
-	for _, p := range list {
-		s.putReview(p.ID, p.Name)
-	}
-}
-
-// StepMeta is a step without its data; a pending step's Diff is relative to the current revision.
+// StepMeta is a step without its data; Diff and OriginOrdinal relate it to the previous revision.
 type StepMeta struct {
 	Ordinal       int    `json:"ordinal"`
 	ID            string `json:"id"`
@@ -182,28 +84,20 @@ type Revision struct {
 	Reason    string     `json:"reason"`
 	CreatedAt int64      `json:"createdAt"`
 	Steps     []StepMeta `json:"steps"`
-	// Token fingerprints a pending edit's content; AcceptEdit refuses an answer for another.
-	Token string `json:"token,omitempty"`
 }
 
-// Detail is a session with its current revision, plus the pending edit and the steps it drops.
+// Detail is a session with its current revision.
 type Detail struct {
 	ID string `json:"id"`
 	// TaskID and Slug name the proof's folder: tasks/<TaskID>/proofs/<Slug>.
-	TaskID   string     `json:"taskId"`
-	Slug     string     `json:"slug"`
-	Name     string     `json:"name"`
-	Summary  string     `json:"summary"`
-	ClosedAt int64      `json:"closedAt"`
-	Current  Revision   `json:"current"`
-	Pending  *Revision  `json:"pending"`
-	Removed  []StepMeta `json:"removed"`
+	TaskID   string   `json:"taskId"`
+	Slug     string   `json:"slug"`
+	Name     string   `json:"name"`
+	Summary  string   `json:"summary"`
+	ClosedAt int64    `json:"closedAt"`
+	Current  Revision `json:"current"`
 	// Version changes on every content write, so a window can detect a stale copy.
 	Version string `json:"version"`
-}
-
-func staleEdit() error {
-	return ipcerr.T(ipcerr.CodeConflict, "backend.studio.proof.changed.body", nil)
 }
 
 func notFound() error {
@@ -235,11 +129,7 @@ func (s *Service) revision(id string, rev int) (Revision, error) {
 }
 
 func version(row repos.ProofSessionRow) string {
-	var pend int
-	if row.PendingRev != nil {
-		pend = *row.PendingRev
-	}
-	return fmt.Sprintf("%d.%d.%d", *row.CurrentRev, pend, row.UpdatedAt)
+	return fmt.Sprintf("%d.%d", *row.CurrentRev, row.UpdatedAt)
 }
 
 // Session returns one closed session.
@@ -259,31 +149,7 @@ func (s *Service) Session(id string) (Detail, error) {
 	if err != nil {
 		return Detail{}, err
 	}
-	d := Detail{ID: row.ID, TaskID: taskID, Slug: slug, Name: row.Name, Summary: row.Summary, ClosedAt: *row.ClosedAt, Current: cur, Removed: []StepMeta{}, Version: version(row)}
-	if row.PendingRev == nil {
-		return d, nil
-	}
-	pend, err := s.revision(id, *row.PendingRev)
-	if err != nil {
-		return Detail{}, err
-	}
-	if pend.Token, err = s.d.Repo.PendingToken(id); err != nil {
-		return Detail{}, err
-	}
-	d.Pending = &pend
-	referenced := map[int]bool{}
-	for _, st := range pend.Steps {
-		if st.OriginOrdinal != nil {
-			referenced[*st.OriginOrdinal] = true
-		}
-	}
-	for _, st := range cur.Steps {
-		if !referenced[st.Ordinal] {
-			st.Diff = "removed"
-			d.Removed = append(d.Removed, st)
-		}
-	}
-	return d, nil
+	return Detail{ID: row.ID, TaskID: taskID, Slug: slug, Name: row.Name, Summary: row.Summary, ClosedAt: *row.ClosedAt, Current: cur, Version: version(row)}, nil
 }
 
 // StepDetail is one step with its query and data.
@@ -381,45 +247,7 @@ func (s *Service) SetViewState(id string, rev, ordinal int, state ViewState) err
 	return s.d.Repo.SetViewState(id, rev, ordinal, string(raw), s.d.Now())
 }
 
-// AcceptEdit makes the agent's pending revision current, but only the edit token names: an agent
-// that resubmitted after the user opened the review leaves the answer stale (E_CONFLICT).
-func (s *Service) AcceptEdit(id, token string) error {
-	if token == "" {
-		return staleEdit()
-	}
-	if err := s.d.Repo.AcceptEdit(id, token, s.d.Now()); err != nil {
-		var pe *repos.ProofError
-		if errors.As(err, &pe) && pe.Code == repos.ProofStale {
-			return staleEdit()
-		}
-		return err
-	}
-	if s.d.OnEditResolved != nil {
-		if err := s.d.OnEditResolved(id, true); err != nil {
-			return err
-		}
-	}
-	s.withdrawReviewItem(id)
-	s.emit(id)
-	return nil
-}
-
-// RejectEdit drops the agent's pending revision.
-func (s *Service) RejectEdit(id string) error {
-	if err := s.d.Repo.RejectEdit(id, s.d.Now()); err != nil {
-		return err
-	}
-	if s.d.OnEditResolved != nil {
-		if err := s.d.OnEditResolved(id, false); err != nil {
-			return err
-		}
-	}
-	s.withdrawReviewItem(id)
-	s.emit(id)
-	return nil
-}
-
-// Delete removes a closed session and withdraws its review.
+// Delete removes a closed session.
 func (s *Service) Delete(id string) error {
 	if taskID, slug, ok, err := s.d.Repo.LinkOf(id); err != nil {
 		return err
@@ -427,7 +255,6 @@ func (s *Service) Delete(id string) error {
 		if err := s.d.DeleteFiles(taskID, slug); err != nil {
 			return err
 		}
-		s.withdrawReviewItem(id)
 		s.emit(id)
 		return nil
 	}
@@ -438,19 +265,12 @@ func (s *Service) Delete(id string) error {
 	if !ok {
 		return notFound()
 	}
-	s.withdrawReviewItem(id)
 	s.emit(id)
 	return nil
 }
 
 // Blobs is the store holding the bytes of proof files.
 func (s *Service) Blobs() *store.Blobs { return s.d.Blobs }
-
-// SetOnEditResolved registers the files-follow-edit hook; the task board owns the files and exists
-// after the service.
-func (s *Service) SetOnEditResolved(fn func(sessionID string, accepted bool) error) {
-	s.d.OnEditResolved = fn
-}
 
 // SessionOf returns the proof session of a task folder.
 func (s *Service) SessionOf(taskID, slug string) (id string, ok bool, err error) {
@@ -459,20 +279,6 @@ func (s *Service) SessionOf(taskID, slug string) (id string, ok bool, err error)
 		return "", false, err
 	}
 	return u.Session.ID, true, nil
-}
-
-// RaiseReview puts the review of a pending edit in the approvals queue, replacing an earlier one.
-func (s *Service) RaiseReview(id string) {
-	if row, ok, err := s.d.Repo.Session(id); err == nil && ok {
-		s.putReview(id, row.Name)
-	}
-	s.emit(id)
-}
-
-// WithdrawReview removes the review of an edit that no longer exists.
-func (s *Service) WithdrawReview(id string) {
-	s.withdrawReviewItem(id)
-	s.emit(id)
 }
 
 // LinkOf returns the task and proof folder of a session.

@@ -82,7 +82,7 @@ func TestDetailsAutoUpdateIdleSave(t *testing.T) {
 	app.Contract(t, duScenario, "AdeTaskService.DetailsDiskChanges#idle", disk, opts...)
 	var seen bool
 	for _, c := range disk {
-		seen = seen || c.Path == noteRel && c.State == "edited" && !c.Pending
+		seen = seen || c.Path == noteRel && c.State == "edited"
 	}
 	if !seen {
 		t.Fatalf("disk changes = %+v, want %s edited", disk, noteRel)
@@ -117,7 +117,7 @@ func TestDetailsAutoUpdateAgentProofEdit(t *testing.T) {
 	writeProof(t, folder, "second", "Second", "markdown", "table")
 	testx.WaitUntil(t, waitFor, func() bool {
 		for _, p := range taskProofs(t, app, f.task.ID) {
-			if p.Slug == "second" && len(p.Steps) == 2 && !p.Pending {
+			if p.Slug == "second" && len(p.Steps) == 2 {
 				return true
 			}
 		}
@@ -131,7 +131,7 @@ func TestDetailsAutoUpdateAgentProofEdit(t *testing.T) {
 	writeProof(t, folder, "second", "Second", "table")
 	testx.WaitUntil(t, waitFor, func() bool {
 		for _, p := range taskProofs(t, app, f.task.ID) {
-			if p.Slug == "second" && len(p.Steps) == 1 && !p.Pending {
+			if p.Slug == "second" && len(p.Steps) == 1 {
 				return true
 			}
 		}

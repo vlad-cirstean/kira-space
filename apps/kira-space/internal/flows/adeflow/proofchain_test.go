@@ -63,7 +63,7 @@ func TestProofChain(t *testing.T) {
 		t.Fatalf("proofs = %+v, want one", got)
 	}
 	p := got[0]
-	if p.Name != "Login checks" || p.Slug != "login-checks" || p.ClosedAt == 0 || p.Rev != 1 || p.Pending {
+	if p.Name != "Login checks" || p.Slug != "login-checks" || p.ClosedAt == 0 || p.Rev != 1 {
 		t.Fatalf("proof = %+v", p)
 	}
 	if len(p.Steps) != 2 || p.Steps[0].ID != "s1" || p.Steps[0].View != "markdown" || p.Steps[0].Source != "mermaid" || p.Steps[1].View != "table" || p.Steps[1].Ordinal != 2 {

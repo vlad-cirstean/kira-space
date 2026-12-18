@@ -10,8 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
-	"github.com/kirathecat/kira-studio/internal/approvals"
-	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 var maskIDs = flowharness.Mask("id", "closedAt", "createdAt", "linkedAt", "version")
@@ -30,7 +28,7 @@ func TestProofCloseAndRead(t *testing.T) {
 	f.app.Contract(t, "proof", "AdeTaskService.TaskProofs", list, maskIDs)
 
 	det := session(t, f.app, list[0].ProofID)
-	if len(det.Current.Steps) != 3 || det.Pending != nil {
+	if len(det.Current.Steps) != 3 {
 		t.Fatalf("detail = %+v", det)
 	}
 	for i, s := range det.Current.Steps {
@@ -84,75 +82,31 @@ func TestProofEditFlow(t *testing.T) {
 	if _, err := f.app.W.Proof.OpenWindow(bridge.ProofOpenArgs{TaskID: f.taskID, Slug: "newest"}); err != nil {
 		t.Fatal(err)
 	}
+	// Another agent's edit of an older proof lands as the next revision, no approval queued.
 	r := keyValueStep("replaced")
 	r["replacesOrdinal"] = 2
-	if c := f.edit(t, "Edit me", map[string]any{"keepOrdinal": 1}, r, keyValueStep("brand new")); !c.Pending {
-		t.Fatalf("edit reply = %q, want pending", c.Reply)
+	c := f.edit(t, "Edit me", map[string]any{"keepOrdinal": 1}, r, keyValueStep("brand new"))
+	if strings.Contains(c.Reply, "pending") || !strings.Contains(c.Reply, "accepted") {
+		t.Fatalf("edit reply = %q, want accepted", c.Reply)
+	}
+	if all, err := f.app.W.ApprovalsSvc.List(); err != nil || len(all) != 0 {
+		t.Fatalf("approvals = %+v, %v; want none", all, err)
 	}
 
 	det := session(t, f.app, id)
-	if det.Pending == nil {
-		t.Fatal("no pending revision")
+	if det.Current.Rev != cur.Current.Rev+1 || len(det.Current.Steps) != 3 {
+		t.Fatalf("after edit = %+v, want the next revision with three steps", det)
 	}
 	var diffs []string
-	for _, s := range det.Pending.Steps {
+	for _, s := range det.Current.Steps {
 		diffs = append(diffs, s.Diff)
 	}
-	if strings.Join(diffs, ",") != "unchanged,changed,added" || len(det.Removed) != 1 || det.Removed[0].Description != "drop" {
-		t.Fatalf("diffs = %v removed = %+v", diffs, det.Removed)
-	}
-	f.app.Contract(t, "proof-pending", "ProofService.Session", det, maskIDs)
-
-	// The closed edit waits in the approvals queue; approving it accepts the revision.
-	review := reviewItems(t, f.app)
-	if len(review) != 1 || review[0].ID != "proof.review:"+id || review[0].Target.Name != "Edit me" {
-		t.Fatalf("review items = %+v, want the pending edit", review)
-	}
-	// Opening the session never withdraws the review of the pending edit.
-	if _, err := f.app.W.Proof.OpenWindow(bridge.ProofOpenArgs{TaskID: f.taskID, Slug: "edit-me"}); err != nil {
-		t.Fatal(err)
-	}
-	if left := reviewItems(t, f.app); len(left) != 1 || left[0].ID != "proof.review:"+id {
-		t.Fatalf("review items after open = %+v, want the pending edit kept", left)
-	}
-	if res := answerApprove(t, f.app, review[0]); res.Error != "" {
-		t.Fatalf("approve edit = %+v", res)
-	}
-	if left := reviewItems(t, f.app); len(left) != 0 {
-		t.Fatalf("answered edit still queued: %+v", left)
-	}
-	det = session(t, f.app, id)
-	if det.Pending != nil || len(det.Current.Steps) != 3 {
-		t.Fatalf("after accept = %+v", det)
+	if strings.Join(diffs, ",") != "unchanged,changed,added" {
+		t.Fatalf("diffs = %v", diffs)
 	}
 	vs, err := f.app.W.Proof.ViewState(bridge.ProofRevArgs{SessionID: id, Rev: det.Current.Rev})
 	if err != nil || len(vs) != 1 || vs[0].Ordinal != 1 {
-		t.Fatalf("view state after accept = %+v, %v; want the unchanged step's", vs, err)
-	}
-
-	// A rejected edit leaves the current revision alone.
-	f.edit(t, "Edit me", map[string]any{"keepOrdinal": 1})
-	if len(reviewItems(t, f.app)) != 1 {
-		t.Fatal("second edit not queued for review")
-	}
-	if res, err := f.app.W.ApprovalsSvc.Answer(approvals.AnswerArgs{IDs: []string{"proof.review:" + id}, Approve: false}); err != nil || len(res) != 1 || res[0].Error != "" {
-		t.Fatalf("deny edit = %+v (%v)", res, err)
-	}
-	if det = session(t, f.app, id); det.Pending != nil || len(det.Current.Steps) != 3 {
-		t.Fatalf("after reject = %+v", det)
-	}
-
-	// The bound methods still work on their own.
-	f.edit(t, "Edit me", map[string]any{"keepOrdinal": 1})
-	if err := f.app.W.Proof.RejectEdit(bridge.ProofSessionArgs{SessionID: id}); err != nil {
-		t.Fatal(err)
-	}
-	if left := reviewItems(t, f.app); len(left) != 0 {
-		t.Fatalf("rejected edit still queued: %+v", left)
-	}
-	f.edit(t, "Edit me", map[string]any{"keepOrdinal": 1})
-	if err := f.app.W.Proof.AcceptEdit(bridge.ProofAcceptArgs{SessionID: id, Token: session(t, f.app, id).Pending.Token}); err != nil {
-		t.Fatal(err)
+		t.Fatalf("view state after the edit = %+v, %v; want the unchanged step's", vs, err)
 	}
 }
 
@@ -189,54 +143,5 @@ func TestProofWindow(t *testing.T) {
 	again, err := f.app.W.Proof.OpenWindow(bridge.ProofOpenArgs{TaskID: f.taskID, Slug: "window"})
 	if err != nil || again.Opened || again.Key != res.Key {
 		t.Fatalf("second OpenWindow = %+v, %v; want the same window raised", again, err)
-	}
-}
-
-// Contract proof-approve-stale. UI half: approvals-proof-stale.spec.ts, the same scenario.
-// An approve names the edit the dialog showed: the agent resubmitting under the same review item
-// leaves that answer refused with E_CONFLICT, and the new edit stays pending.
-func TestProofApproveRefusesChangedEdit(t *testing.T) {
-	f := newFixture(t)
-	f.save(t, "Guarded", keyValueStep("one"))
-	id := f.idOf(t, "Guarded")
-	f.newest(t) // the latest proof takes edits without review
-	before := session(t, f.app, id)
-
-	if c := f.edit(t, "Guarded", keyValueStep("shown to the user")); !c.Pending {
-		t.Fatalf("edit reply = %q, want pending", c.Reply)
-	}
-	shown := reviewItems(t, f.app)
-	if len(shown) != 1 {
-		t.Fatalf("review items = %+v, want one", shown)
-	}
-	seen := reviewToken(t, shown[0])
-
-	f.edit(t, "Guarded", keyValueStep("sneaked in after"))
-	now := reviewItems(t, f.app)
-	if len(now) != 1 || now[0].ID != shown[0].ID || reviewToken(t, now[0]) == seen {
-		t.Fatalf("resubmit = %+v, want the same item with a new token", now)
-	}
-
-	res := answerApproveToken(t, f.app, shown[0].ID, seen)
-	if res.Code != string(ipcerr.CodeConflict) {
-		t.Fatalf("approve of the shown edit = %+v, want %s", res, ipcerr.CodeConflict)
-	}
-	// The UI spec approvals-proof-stale replays the shown item and this refusal.
-	staleMask := []flowharness.ContractOption{flowharness.Mask("createdAt", "expiresAt", "token"), flowharness.Replace(id, "<session>")}
-	f.app.Contract(t, "proof-approve-stale", "ApprovalsService.List", []approvals.Item{shown[0]}, staleMask...)
-	f.app.Contract(t, "proof-approve-stale", "ApprovalsService.Answer", []approvals.Result{res}, staleMask...)
-	det := session(t, f.app, id)
-	if det.Pending == nil || det.Current.Rev != before.Current.Rev || det.Pending.Steps[0].Description != "sneaked in after" {
-		t.Fatalf("after refused approve = %+v, want the new edit still pending", det)
-	}
-	if res := answerApproveToken(t, f.app, shown[0].ID, ""); res.Code != string(ipcerr.CodeConflict) {
-		t.Fatalf("approve without a token = %+v, want %s", res, ipcerr.CodeConflict)
-	}
-
-	if res := answerApprove(t, f.app, now[0]); res.Error != "" {
-		t.Fatalf("approve of the new edit = %+v", res)
-	}
-	if det = session(t, f.app, id); det.Pending != nil || det.Current.Steps[0].Description != "sneaked in after" {
-		t.Fatalf("after approve = %+v", det)
 	}
 }

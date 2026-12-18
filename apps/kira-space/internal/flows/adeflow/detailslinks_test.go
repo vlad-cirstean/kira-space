@@ -212,7 +212,7 @@ func TestLinkCategories(t *testing.T) {
 	dfWrite(t, folder, "links.yaml", strings.TrimRight(yaml, "\n")+"\n"+
 		"  - {kind: doc, title: \"Spec board\", url: \"https://www.figma.com/file/spec\"}\n"+
 		"  - {kind: doc, title: \"Checklist\", ref: \"ops/checklist.md\"}\n")
-	if reply := dfSync(t, app, task.ID, "links.yaml"); !strings.HasPrefix(reply, "accepted 1, pending user 0, invalid 0") {
+	if reply := dfSync(t, app, task.ID, "links.yaml"); !strings.HasPrefix(reply, "accepted 1, invalid 0") {
 		t.Fatalf("links.yaml sync = %q", reply)
 	}
 	add("https://github.com/acme/api/tree/feat/x") // after the sync: links.yaml holds no branch rows

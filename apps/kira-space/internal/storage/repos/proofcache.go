@@ -1,10 +1,7 @@
 package repos
 
 import (
-	"crypto/sha256"
 	"database/sql"
-	"encoding/binary"
-	"encoding/hex"
 	"errors"
 	"fmt"
 
@@ -20,20 +17,17 @@ type ProofUnit struct {
 	Session ProofSessionRow
 	TaskID  string
 	Slug    string
-	// LinkSource and LinkSession name the writer: agent or user, plus session key.
-	LinkSource, LinkSession string
 }
 
 // ByTaskSlug returns the proof of a task folder; nil when none.
 func (c ProofCache) ByTaskSlug(q sqlb.Querier, taskID, slug string) (*ProofUnit, error) {
 	ps, tl := kiraschema.ProofSessions, kiraschema.ProofTaskLinks
-	cols := append(proofAlias("s", proofSessionCols...), "l."+tl.Source, "l."+tl.KiraSessionID)
-	sb := c.Dialect.Select(cols...).From(tl.Table + " l")
+	sb := c.Dialect.Select(proofAlias("s", proofSessionCols...)...).From(tl.Table + " l")
 	sb.Join(ps.Table+" s", "s."+ps.ID+" = l."+tl.SessionID)
 	sb.Where(sb.Equal("l."+tl.TaskID, taskID), sb.Equal("l."+tl.Slug, slug))
 	u := &ProofUnit{TaskID: taskID, Slug: slug}
 	var err error
-	u.Session, err = scanProofSession(withExtra{sqlb.QueryRow(q, sb), []any{&u.LinkSource, &u.LinkSession}})
+	u.Session, err = scanProofSession(sqlb.QueryRow(q, sb))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -42,14 +36,6 @@ func (c ProofCache) ByTaskSlug(q sqlb.Querier, taskID, slug string) (*ProofUnit,
 	}
 	return u, nil
 }
-
-// withExtra scans trailing columns after the ones the wrapped scanner reads.
-type withExtra struct {
-	rowScanner
-	extra []any
-}
-
-func (w withExtra) Scan(dest ...any) error { return w.rowScanner.Scan(append(dest, w.extra...)...) }
 
 // SlugsOfTask lists the slugs of a task's proofs.
 func (c ProofCache) SlugsOfTask(q sqlb.Querier, taskID string) ([]string, error) {
@@ -61,20 +47,6 @@ func (c ProofCache) SlugsOfTask(q sqlb.Querier, taskID string) ([]string, error)
 		var s string
 		return s, rows.Scan(&s)
 	})
-}
-
-// LatestSlug is the folder slug of the task's newest proof, "" when it has none.
-func (c ProofCache) LatestSlug(q sqlb.Querier, taskID string) (string, error) {
-	ps, tl := kiraschema.ProofSessions, kiraschema.ProofTaskLinks
-	sb := c.Dialect.Select("l." + tl.Slug).From(tl.Table + " l")
-	sb.Join(ps.Table+" s", "s."+ps.ID+" = l."+tl.SessionID)
-	sb.Where(sb.Equal("l."+tl.TaskID, taskID), sb.NotEqual("l."+tl.Slug, "")).OrderBy("s."+ps.CreatedAt+" DESC", "s."+ps.ID+" DESC").Limit(1)
-	var slug string
-	err := sqlb.QueryRow(q, sb).Scan(&slug)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil
-	}
-	return slug, err
 }
 
 // Steps lists a revision's steps with payload, in ordinal order.
@@ -144,7 +116,7 @@ type ProofEdit struct {
 	Now    int64
 }
 
-// Propose stores a pending revision, replacing any earlier one; AcceptEdit copies name and summary.
+// Propose stores a pending revision, replacing any earlier one; Accept copies name and summary.
 func (c ProofCache) Propose(q sqlb.Querier, e ProofEdit) error {
 	if err := c.DropPending(q, e.SessionID, e.Now); err != nil {
 		return err
@@ -286,63 +258,4 @@ func (c ProofCache) SetRevisionText(q sqlb.Querier, sessionID string, rev int, n
 	up.Set(up.Assign(pr.Name, name), up.Assign(pr.Summary, summary)).Where(up.Equal(pr.SessionID, sessionID), up.Equal(pr.Rev, rev))
 	_, err := sqlb.Exec(q, up)
 	return err
-}
-
-// PendingToken fingerprints the pending edit's content (name, summary, steps and their payload
-// bytes), so an answer can name the edit it was shown. Empty when no edit is pending.
-func (r *ProofRepo) PendingToken(id string) (string, error) {
-	var pend sql.NullInt64
-	ps := kiraschema.ProofSessions
-	sel := r.Dialect.Select(ps.PendingRev).From(ps.Table)
-	sel.Where(sel.Equal(ps.ID, id))
-	if err := sqlb.QueryRow(r.DB, sel).Scan(&pend); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", nil
-		}
-		return "", err
-	}
-	if !pend.Valid {
-		return "", nil
-	}
-	return ProofCache{r.Dialect}.pendingToken(r.DB, id, int(pend.Int64))
-}
-
-func (c ProofCache) pendingToken(q sqlb.Querier, id string, rev int) (string, error) {
-	h := sha256.New()
-	put := func(v ...string) {
-		var n [8]byte
-		for _, x := range v {
-			binary.BigEndian.PutUint64(n[:], uint64(len(x)))
-			h.Write(n[:])
-			h.Write([]byte(x))
-		}
-	}
-	pr, st := kiraschema.ProofRevisions, kiraschema.ProofSteps
-	var name, summary, reason string
-	rq := c.Dialect.Select(pr.Name, pr.Summary, pr.Reason).From(pr.Table)
-	rq.Where(rq.Equal(pr.SessionID, id), rq.Equal(pr.Rev, rev))
-	if err := sqlb.QueryRow(q, rq).Scan(&name, &summary, &reason); err != nil {
-		return "", err
-	}
-	put(fmt.Sprint(rev), name, summary, reason)
-	sq := c.Dialect.Select(st.Ordinal, st.StepKey, st.Description, st.Query, st.Language, st.Source, st.View, st.Diff, st.Payload).From(st.Table)
-	sq.Where(sq.Equal(st.SessionID, id), sq.Equal(st.Rev, rev)).OrderBy(st.Ordinal)
-	rows, err := sqlb.Query(q, sq)
-	if err != nil {
-		return "", err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var ord int
-		var key, desc, query, lang, src, view, diff string
-		var payload []byte
-		if err := rows.Scan(&ord, &key, &desc, &query, &lang, &src, &view, &diff, &payload); err != nil {
-			return "", err
-		}
-		put(fmt.Sprint(ord), key, desc, query, lang, src, view, diff, string(payload))
-	}
-	if err := rows.Err(); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(h.Sum(nil)[:16]), nil
 }

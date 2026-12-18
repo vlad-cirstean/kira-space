@@ -113,30 +113,7 @@ func (r *TaskFilesRepo) LiveBlobKeys() (map[string]struct{}, error) {
 			live[m.SHA256] = struct{}{}
 		}
 	}
-	undo, err := r.undoBlobKeys()
-	if err != nil {
-		return nil, err
-	}
-	for _, k := range undo {
-		live[k] = struct{}{}
-	}
 	return live, nil
-}
-
-// undoBlobKeys lists the replaced copies of auto-accepts nobody undid yet; they live as long as
-// the task's events.
-func (r *TaskFilesRepo) undoBlobKeys() ([]string, error) {
-	e := kiraschema.AdeTaskEvents
-	query := "SELECT json_extract(p.value, '$.sha256') FROM " + e.Table + " a, json_each(a." + e.Data + ", '$.prior') p" +
-		" WHERE a." + e.Kind + " = '" + model.AdeEventAutoAccept + "'" +
-		" AND NOT EXISTS (SELECT 1 FROM " + e.Table + " u WHERE u." + e.TaskID + " = a." + e.TaskID +
-		" AND u." + e.Kind + " = '" + model.AdeEventAutoUndo + "' AND json_extract(u." + e.Data + ", '$.undoOf') = a." + e.ID + ")"
-	rows, err := r.DB.Query(query)
-	return sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (string, bool, error) {
-		var k sql.NullString
-		err := rows.Scan(&k)
-		return k.String, k.Valid && k.String != "", err
-	})
 }
 
 // Intents lists every unfinished write intent, oldest first.

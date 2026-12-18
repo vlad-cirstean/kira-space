@@ -91,19 +91,16 @@ func TestProofMarkdown(t *testing.T) {
 	f.newest(t)
 	f.edit(t, "Error report", edited...)
 	det = session(t, f.app, id)
-	if det.Pending == nil {
-		t.Fatal("no pending revision")
+	if det.Current.Rev != rev+1 {
+		t.Fatalf("rev = %d, want %d: the edit landed", det.Current.Rev, rev+1)
 	}
-	f.app.Contract(t, "proof-markdown", "ProofService.Session#pending", det, maskIDs)
-	st, text := stepText(t, f, id, det.Pending.Rev, 1)
+	f.app.Contract(t, "proof-markdown", "ProofService.Session#edited", det, maskIDs)
+	st, text := stepText(t, f, id, det.Current.Rev, 1)
 	if !strings.Contains(text, "| worker | 0 |") {
-		t.Fatalf("pending text = %q, want the new row", text)
+		t.Fatalf("edited text = %q, want the new row", text)
 	}
 	f.app.Contract(t, "proof-markdown", "ProofService.Step#table-bar-new", st, maskIDs)
 
-	if err := f.app.W.Proof.AcceptEdit(bridge.ProofAcceptArgs{SessionID: id, Token: det.Pending.Token}); err != nil {
-		t.Fatal(err)
-	}
 	det = session(t, f.app, id)
 	vs, err = f.app.W.Proof.ViewState(bridge.ProofRevArgs{SessionID: id, Rev: det.Current.Rev})
 	if err != nil || len(vs) != 1 || vs[0].Ordinal != 2 || vs[0].State.ResultScrollTop != 40 {

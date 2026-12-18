@@ -27,7 +27,7 @@ func (b *TaskBoard) submitSession(call agentmcp.SpaceCall) detailsSession {
 func submitReply(res taskfiles.Result) string {
 	c := res.Counts()
 	var sb strings.Builder
-	fmt.Fprintf(&sb, "accepted %d, pending user %d, invalid %d", c.Accepted, c.Pending, c.Invalid)
+	fmt.Fprintf(&sb, "accepted %d, invalid %d", c.Accepted, c.Invalid)
 	for _, f := range res.Files {
 		if f.Status == taskfiles.StatusUnchanged || f.Status == taskfiles.StatusIgnored {
 			continue
@@ -57,13 +57,6 @@ func proofLine(sb *strings.Builder, f taskfiles.FileResult) bool {
 		for _, l := range p.Problems {
 			sb.WriteString("\n" + l)
 		}
-		return true
-	case taskfiles.StatusPending:
-		if p.Changed != nil && len(p.Changed.Fields) == 1 && p.Changed.Fields[0] == "delete" {
-			fmt.Fprintf(sb, "\n%s: pending user, delete of %q", folder, p.Name)
-			return true
-		}
-		fmt.Fprintf(sb, "\n%s: pending user, change to %q: %s", folder, p.Name, changeText(p.Changed))
 		return true
 	case taskfiles.StatusAccepted:
 		if p.New {

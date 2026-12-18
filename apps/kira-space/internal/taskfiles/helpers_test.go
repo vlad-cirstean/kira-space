@@ -17,13 +17,12 @@ import (
 
 // textHandler treats every file as text cached in memory: a stand-in for the Part 3 handlers.
 type textHandler struct {
-	mu     sync.Mutex
-	cache  map[string]string
-	author map[string]Author // rel -> who wrote the target
+	mu    sync.Mutex
+	cache map[string]string
 }
 
 func newTextHandler() *textHandler {
-	return &textHandler{cache: map[string]string{}, author: map[string]Author{}}
+	return &textHandler{cache: map[string]string{}}
 }
 
 func (h *textHandler) Parse(rel string, _ Class, raw []byte) (Parsed, error) {
@@ -41,13 +40,13 @@ func (h *textHandler) Diff(_ context.Context, _ Tx, _, rel string, _ Class, pars
 	old, had := h.cache[rel]
 	switch {
 	case parsed == nil && had:
-		return []Change{{Op: OpDelete, Author: h.author[rel]}}, nil
+		return []Change{{Op: OpDelete}}, nil
 	case parsed == nil:
 		return nil, nil
 	case !had:
 		return []Change{{Op: OpCreate, Text: TextDiff(rel, "", parsed.(string))}}, nil
 	case old != parsed.(string):
-		return []Change{{Op: OpEdit, Author: h.author[rel], Text: TextDiff(rel, old, parsed.(string))}}, nil
+		return []Change{{Op: OpEdit, Text: TextDiff(rel, old, parsed.(string))}}, nil
 	}
 	return nil, nil
 }
@@ -84,15 +83,6 @@ func (h *textHandler) get(rel string) (string, bool) {
 	return s, ok
 }
 
-type fakeEvents struct {
-	pending []PendingSubmit
-}
-
-func (e *fakeEvents) Pending(_ context.Context, p PendingSubmit) error {
-	e.pending = append(e.pending, p)
-	return nil
-}
-
 // countStore counts reads, to prove an unchanged file is never read.
 type countStore struct {
 	store.Store
@@ -108,7 +98,6 @@ type env struct {
 	t      *testing.T
 	svc    *Service
 	h      *textHandler
-	ev     *fakeEvents
 	st     *countStore
 	local  *store.Local
 	repo   *repos.TaskFilesRepo
@@ -132,14 +121,14 @@ func newEnv(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := &env{t: t, h: newTextHandler(), ev: &fakeEvents{}, st: &countStore{Store: local}, local: local,
+	e := &env{t: t, h: newTextHandler(), st: &countStore{Store: local}, local: local,
 		repo: &repos.TaskFilesRepo{DB: db.DB}, now: time.UnixMilli(1_000_000), taskID: testTask}
 	handlers := map[Kind]Handler{}
 	for _, k := range []Kind{KindReadme, KindTask, KindState, KindLinks, KindNote, KindDraft, KindHandover, KindProof, KindProofData, KindProofImage} {
 		handlers[k] = e.h
 	}
 	e.svc = New(Config{Index: RepoIndex(e.repo), Open: func(string) (store.Store, error) { return e.st, nil },
-		Handlers: handlers, Events: e.ev, Now: func() time.Time { return e.now }})
+		Handlers: handlers, Now: func() time.Time { return e.now }})
 	return e
 }
 
@@ -182,8 +171,7 @@ func (e *env) read(rel string) string {
 
 func (e *env) submit(role Role, key string, paths ...string) Result {
 	e.t.Helper()
-	res, err := e.svc.Submit(context.Background(), Request{TaskID: e.taskID, Paths: paths, Review: true, RejectStale: true,
-		Session: Session{Key: key, Role: role, Step: "implement", LastSync: e.now.Add(-time.Hour)}})
+	res, err := e.svc.Submit(context.Background(), Request{TaskID: e.taskID, Paths: paths, Session: Session{Key: key, Role: role, Step: "implement"}})
 	if err != nil {
 		e.t.Fatal(err)
 	}

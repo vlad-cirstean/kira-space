@@ -27,8 +27,6 @@ const (
 	ProofBadState  ProofCode = "badState"
 	ProofLimit     ProofCode = "limit"
 	ProofBadRef    ProofCode = "badRef"
-	// ProofStale marks an answer given for a pending edit that has since changed.
-	ProofStale ProofCode = "stale"
 )
 
 // ProofError is a caller-correctable failure; Msg is agent-facing English.
@@ -150,9 +148,6 @@ func (r *ProofRepo) tx(fn func(tx *sql.Tx) error) error {
 	return nil
 }
 
-// ProofSummary names one closed session.
-type ProofSummary struct{ ID, Name string }
-
 // Session returns one session; ok is false when absent or still open.
 func (r *ProofRepo) Session(id string) (ProofSessionRow, bool, error) {
 	ps := kiraschema.ProofSessions
@@ -249,27 +244,12 @@ func (r *ProofRepo) SetViewState(id string, rev, ordinal int, state string, now 
 	})
 }
 
-// AcceptEdit makes the pending revision current, carrying unchanged steps' view state and deleting
-// the old revision.
-func (r *ProofRepo) AcceptEdit(id, token string, now time.Time) error {
-	return r.tx(func(tx *sql.Tx) error { return ProofCache{r.Dialect}.Accept(tx, id, token, now) })
-}
-
-// Accept is AcceptEdit inside the caller's transaction. A non-empty token must match the pending
-// edit's PendingToken, else it fails with ProofStale; empty skips the check (the user's own edit).
-func (c ProofCache) Accept(tx sqlb.Querier, id, token string, now time.Time) error {
+// Accept makes the pending revision current, carrying unchanged steps' view state and deleting the
+// old revision.
+func (c ProofCache) Accept(tx sqlb.Querier, id string, now time.Time) error {
 	cur, pend, err := revs(tx, c.Dialect, id)
 	if err != nil {
 		return err
-	}
-	if token != "" {
-		got, err := c.pendingToken(tx, id, pend)
-		if err != nil {
-			return err
-		}
-		if got != token {
-			return proofErr(ProofStale, "the pending edit changed since it was shown")
-		}
 	}
 	ts := now.UnixMilli()
 	vs, st, pr, ps := kiraschema.ProofViewState, kiraschema.ProofSteps, kiraschema.ProofRevisions, kiraschema.ProofSessions
@@ -318,26 +298,6 @@ func (c ProofCache) Accept(tx sqlb.Querier, id, token string, now time.Time) err
 // ProofNameKey is a proof name's uniqueness key: names are unique per task, case-insensitively.
 func ProofNameKey(taskID, name string) string { return taskID + "\x00" + strings.ToLower(name) }
 
-// RejectEdit drops the pending revision.
-func (r *ProofRepo) RejectEdit(id string, now time.Time) error {
-	return r.tx(func(tx *sql.Tx) error {
-		_, pend, err := revs(tx, r.Dialect, id)
-		if err != nil {
-			return err
-		}
-		pr, ps := kiraschema.ProofRevisions, kiraschema.ProofSessions
-		del := r.Dialect.DeleteFrom(pr.Table)
-		del.Where(del.Equal(pr.SessionID, id), del.Equal(pr.Rev, pend))
-		if _, err := sqlb.Exec(tx, del); err != nil {
-			return err
-		}
-		sess := r.Dialect.Update(ps.Table)
-		sess.Set(ps.PendingRev+" = NULL", sess.Assign(ps.UpdatedAt, now.UnixMilli())).Where(sess.Equal(ps.ID, id))
-		_, err = sqlb.Exec(tx, sess)
-		return err
-	})
-}
-
 func revs(tx sqlb.Querier, d sqlb.Dialect, id string) (cur, pend int, err error) {
 	var c, p sql.NullInt64
 	ps := kiraschema.ProofSessions
@@ -367,19 +327,6 @@ func (r *ProofRepo) Delete(id string) (bool, error) {
 	}
 	n, _ := res.RowsAffected()
 	return n > 0, nil
-}
-
-// PendingReviews lists closed sessions with a pending edit, oldest first, for a restart to
-// re-raise.
-func (r *ProofRepo) PendingReviews() ([]ProofSummary, error) {
-	ps := kiraschema.ProofSessions
-	sb := r.Dialect.Select(ps.ID, ps.Name).From(ps.Table)
-	sb.Where(sb.Equal(ps.State, "closed"), sb.IsNotNull(ps.PendingRev)).OrderBy(ps.ClosedAt, sqlb.RowID)
-	rows, err := sqlb.Query(r.DB, sb)
-	return queryAll(rows, err, func(rows *sql.Rows) (ProofSummary, error) {
-		var p ProofSummary
-		return p, rows.Scan(&p.ID, &p.Name)
-	})
 }
 
 func queryAll[T any](rows *sql.Rows, err error, scan func(*sql.Rows) (T, error)) ([]T, error) {

@@ -6,8 +6,8 @@ package taskfiles
 const LinkEntryExample = "- {kind: changeRequest|issue|deployment|doc|link, title: <text>, url: https://...}"
 
 const (
-	headerLinks = "Kira links. Entry: " + LinkEntryExample + ". Kira applies edits on save; editing another agent's link waits for the user's approval."
-	headerProof = "Kira proof. Kira applies edits on save; editing another agent's older proof waits for the user's approval."
+	headerLinks = "Kira links. Entry: " + LinkEntryExample + ". Kira applies edits on save."
+	headerProof = "Kira proof. Kira applies edits on save."
 	headerState = "Read-only. Kira rewrites this file. State changes: call state. status is done, pending (the user must answer), waiting (Kira or a queue is on it), denied or failed (see note). Your text goes in notes/<name>.md."
 	headerTask  = "Read-only. Kira rewrites this file. State changes: call state. Your text goes in notes/<name>.md or your handover draft."
 )

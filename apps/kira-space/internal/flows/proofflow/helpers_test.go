@@ -16,10 +16,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
-	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
 var ctx = context.Background()
@@ -38,11 +36,6 @@ type fixture struct {
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
 	app := flowharness.New(t)
-	// These flows cover the review path; the shipped default accepts another agent's edit at once.
-	review := true
-	if _, err := app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{Agent: &model.AgentPatch{ReviewDetailsEdits: &review}}}); err != nil {
-		t.Fatalf("Settings.Set: %v", err)
-	}
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Login form"})
 	if err != nil {
 		t.Fatalf("CreateTask: %v", err)
@@ -56,9 +49,8 @@ func newFixture(t *testing.T) *fixture {
 
 type saved struct {
 	ID, Slug, Name string
-	// Reply is the whole submit reply; Pending: edit waits for review.
-	Reply   string
-	Pending bool
+	// Reply is the whole submit reply.
+	Reply string
 }
 
 func slugOf(name string) string { return taskfiles.SuggestSlug(name) }
@@ -203,12 +195,12 @@ func (f *fixture) saveFail(t *testing.T, name string, steps ...map[string]any) s
 	return reply
 }
 
-// edit rewrites an accepted proof as agent session-2; an older proof's edit waits for review.
+// edit rewrites an accepted proof as agent session-2; the edit lands as the current revision.
 func (f *fixture) edit(t *testing.T, name string, steps ...map[string]any) saved {
 	t.Helper()
 	slug := f.write(t, name, steps)
 	reply := f.submitAs(t, "session-2")
-	return saved{ID: f.idOf(t, name), Slug: slug, Name: name, Reply: reply, Pending: strings.Contains(reply, "pending user 1")}
+	return saved{ID: f.idOf(t, name), Slug: slug, Name: name, Reply: reply}
 }
 
 // newest saves a later proof, so every earlier one is older.
@@ -268,21 +260,6 @@ func keyValueStep(desc string) map[string]any {
 	}
 }
 
-func reviewItems(t *testing.T, app *flowharness.App) []approvals.Item {
-	t.Helper()
-	all, err := app.W.ApprovalsSvc.List()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var out []approvals.Item
-	for _, it := range all {
-		if it.Kind == approvals.KindProofReview {
-			out = append(out, it)
-		}
-	}
-	return out
-}
-
 func session(t *testing.T, app *flowharness.App, id string) proof.Detail {
 	t.Helper()
 	d, err := app.W.Proof.Session(bridge.ProofSessionArgs{SessionID: id})
@@ -290,36 +267,4 @@ func session(t *testing.T, app *flowharness.App, id string) proof.Detail {
 		t.Fatalf("Session(%s): %v", id, err)
 	}
 	return d
-}
-
-// answerApprove approves it with the token its payload shows, as the dialog does.
-func answerApprove(t *testing.T, app *flowharness.App, it approvals.Item) approvals.Result {
-	t.Helper()
-	return answerApproveToken(t, app, it.ID, reviewToken(t, it))
-}
-
-func reviewToken(t *testing.T, it approvals.Item) string {
-	t.Helper()
-	var pl struct {
-		Token string `json:"token"`
-	}
-	if err := json.Unmarshal(it.Payload, &pl); err != nil || pl.Token == "" {
-		t.Fatalf("review payload token = %q (%v)", pl.Token, err)
-	}
-	return pl.Token
-}
-
-func answerApproveToken(t *testing.T, app *flowharness.App, id, token string) approvals.Result {
-	t.Helper()
-	opts, err := json.Marshal(map[string]string{"token": token})
-	if err != nil {
-		t.Fatal(err)
-	}
-	res, err := app.W.ApprovalsSvc.Answer(approvals.AnswerArgs{
-		IDs: []string{id}, Approve: true, Options: map[string]json.RawMessage{id: opts},
-	})
-	if err != nil || len(res) != 1 {
-		t.Fatalf("answer %s = %+v (%v)", id, res, err)
-	}
-	return res[0]
 }

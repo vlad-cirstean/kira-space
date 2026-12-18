@@ -467,7 +467,6 @@ const (
 	EventRestart      = "restart"
 	EventStopReminder = "stop.reminder"
 	EventAutoAccept   = "auto.accept"
-	EventAutoUndo     = "auto.undo"
 	EventKindChange   = "kind.change"
 	EventPush         = "push"
 
@@ -491,7 +490,7 @@ const (
 	CIPassed = "passed"
 	CIFailed = "failed"
 
-	// Auto-accept causes besides the task file ones (taskfiles.Cause*).
+	// Auto-accept cause: a sub-task Kira created for an agent.
 	CauseTaskCreate = "task.create"
 
 	// Stop reminder kinds: a step session stopped with its step open, or the orchestrator with
@@ -585,19 +584,11 @@ type TimelineEvent struct {
 	Ended   string `json:"ended,omitempty"`
 	Code    int    `json:"code,omitempty"`
 	Number  int    `json:"number,omitempty"`
-	// Cause says what an auto.accept event accepted (Cause*); ChildID and Title name the sub-task
-	// of a task.create cause.
+	// Cause says what an auto.accept event accepted (CauseTaskCreate); ChildID and Title name the
+	// sub-task.
 	Cause   string `json:"cause,omitempty"`
 	ChildID string `json:"childId,omitempty"`
 	Title   string `json:"title,omitempty"`
-	// Path is the task file an auto.accept took; Stale marks a draft kept for an earlier stage;
-	// Undoable says Kira kept the replaced copy; Undone says an auto.undo reverted it (UndoOf on
-	// the auto.undo names it).
-	Path     string `json:"path,omitempty"`
-	Stale    bool   `json:"stale,omitempty"`
-	Undoable bool   `json:"undoable,omitempty"`
-	Undone   bool   `json:"undone,omitempty"`
-	UndoOf   string `json:"undoOf,omitempty"`
 	// Op and Target describe a sandbox refusal; Sandbox is the choice a sandbox.set event wrote.
 	Op      string         `json:"op,omitempty"`
 	Target  string         `json:"target,omitempty"`
@@ -650,12 +641,6 @@ type TaskTimeline struct {
 	PlaybookFound bool   `json:"playbookFound"`
 }
 
-// UndoAcceptArgs names the auto.accept event to revert.
-type UndoAcceptArgs struct {
-	TaskID  string `json:"taskId"`
-	EventID string `json:"eventId"`
-}
-
 // AddNoteArgs appends a user note to a task's chain.
 type AddNoteArgs struct {
 	TaskID string `json:"taskId"`
@@ -681,7 +666,6 @@ type TaskProof struct {
 	Slug      string          `json:"slug"`
 	SessionID string          `json:"sessionId"`
 	Rev       int             `json:"rev"`
-	Pending   bool            `json:"pending"`
 	Steps     []TaskProofStep `json:"steps"`
 }
 

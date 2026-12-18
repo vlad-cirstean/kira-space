@@ -35,25 +35,4 @@ type Handler interface {
 	Render(ctx context.Context, tx Tx, taskID, rel string, class Class) ([]byte, bool, error)
 }
 
-type PendingItem struct {
-	Path      string
-	Kind      Kind
-	Cause     Cause
-	Changes   []Change
-	Collision *Collision
-}
-
-// PendingSubmit is the approval one submit raises: every pending file of the call.
-type PendingSubmit struct {
-	TaskID  string
-	Session Session
-	Items   []PendingItem
-}
-
-type Events interface {
-	// Pending raises the approval of pending files; a later submit of the same file replaces its
-	// item.
-	Pending(ctx context.Context, p PendingSubmit) error
-}
-
 var ErrNoHandler = errors.New("taskfiles: no handler for the kind")

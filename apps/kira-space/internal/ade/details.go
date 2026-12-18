@@ -33,8 +33,7 @@ import (
 // Details content lives in files under <home>/tasks/<taskId>/; SQLite keeps cache and state. The
 // mirror never overwrites an unsettled file.
 
-// detailsFiles is a board's file layer: submit service, cache writer and open approvals; nil
-// without a files root.
+// detailsFiles is a board's file layer: submit service and cache writer; nil without a files root.
 type detailsFiles struct {
 	b          *TaskBoard
 	svc        *taskfiles.Service
@@ -44,9 +43,7 @@ type detailsFiles struct {
 	cache      repos.DetailsCache
 	root       string
 
-	mu       sync.Mutex
-	pending  map[string]map[string]detailsPending // task id -> path -> open item
-	lastSync map[string]syncMark                  // session key -> launch or last accepted submit
+	mu sync.Mutex
 	// fileErrs holds open problems of agent writes, by task and path.
 	fileErrs map[string]map[string]fileError
 
@@ -58,44 +55,23 @@ type detailsFiles struct {
 	hostMemo sync.Map // task id -> host id
 }
 
-// syncMark is a session's last sync time; task lets a task leaving the board drop it.
-type syncMark struct {
-	task string
-	at   time.Time
-}
-
-// forgetTask drops the per-task state of a task leaving the board: open edit approval, file
-// errors, disk answer, host memo and session sync marks.
+// forgetTask drops the per-task state of a task leaving the board: file errors, disk answer and
+// host memo.
 func (df *detailsFiles) forgetTask(taskID string) {
 	df.mu.Lock()
-	delete(df.pending, taskID)
 	delete(df.fileErrs, taskID)
-	for k, m := range df.lastSync {
-		if m.task == taskID {
-			delete(df.lastSync, k)
-		}
-	}
 	df.mu.Unlock()
 	df.diskMu.Lock()
 	delete(df.disk, taskID)
 	delete(df.diskGen, taskID)
 	df.diskMu.Unlock()
 	df.hostMemo.Delete(taskID)
-	if df.b.deps.Approvals != nil {
-		df.b.deps.Approvals.Remove(detailsItemID(taskID))
-	}
 }
 
-// fileError is the last invalid or rejected agent write of one path.
+// fileError is the last invalid agent write of one path.
 type fileError struct {
 	line int
 	msg  string
-}
-
-type detailsPending struct {
-	at   int64 // unix ms the approval opened
-	item taskfiles.PendingItem
-	by   string
 }
 
 func (b *TaskBoard) initDetails() {
@@ -105,8 +81,8 @@ func (b *TaskBoard) initDetails() {
 	}
 	df := &detailsFiles{
 		b: b, idx: taskfiles.RepoIndex(d.TaskFiles), cache: repos.DetailsCache{Dialect: d.Tasks.Dialect}, root: d.FilesDir,
-		pending: map[string]map[string]detailsPending{}, lastSync: map[string]syncMark{}, fileErrs: map[string]map[string]fileError{},
-		disk: map[string][]adewire.DiskChange{}, diskGen: map[string]uint64{},
+		fileErrs: map[string]map[string]fileError{},
+		disk:     map[string][]adewire.DiskChange{}, diskGen: map[string]uint64{},
 	}
 	h := &detailsHandlers{b: b, df: df}
 	cfg := taskfiles.Config{
@@ -121,10 +97,8 @@ func (b *TaskBoard) initDetails() {
 	}
 	if d.Proofs != nil && d.Proofs.Blobs() != nil {
 		cfg.Proof = &taskfiles.ProofConfig{Cache: repos.ProofCache{Dialect: d.Tasks.Dialect}, Blobs: d.Proofs.Blobs(), NewID: ids.NewID}
-		d.Proofs.SetOnEditResolved(b.proofEditResolved)
 		d.Proofs.SetOnDelete(b.proofDelete)
 		df.blobs = d.Proofs.Blobs()
-		cfg.Blobs = df.blobs
 	}
 	df.proofIndex = b.proofIndex
 	df.svc = taskfiles.New(cfg)

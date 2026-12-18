@@ -285,7 +285,6 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 	}
 	if deps.Approvals != nil {
 		deps.Approvals.Register(approvals.KindTaskCreate, taskCreateOwner{b})
-		deps.Approvals.Register(approvals.KindDetailsEdit, detailsOwner{b})
 	}
 	b.agent = agentmcp.NewServer(agentmcp.Options{Dir: deps.AgentDir, Space: b, Orchestrator: b, Prompts: b.prompts(), OnToolCall: b.mcpRecorder, Store: deps.GrantStore, Provider: b.grantProvider})
 	if deps.Tracker != nil {

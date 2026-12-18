@@ -21,8 +21,6 @@ type Status string
 // Statuses of FileResult.
 const (
 	StatusAccepted  Status = "accepted"
-	StatusPending   Status = "pending"
-	StatusRejected  Status = "rejected"
 	StatusInvalid   Status = "invalid"
 	StatusRestored  Status = "restored"
 	StatusUnchanged Status = "unchanged"
@@ -33,30 +31,12 @@ type FileResult struct {
 	Path   string
 	Status Status
 	// Message says why for every status but accepted and unchanged; invalid ends in what to change.
-	// An auto-accepted stale draft carries its note.
+	// An accepted draft written for another step carries a note.
 	Message string
 	// Line is the 1-based line of an invalid file's problem, 0 when unknown.
 	Line int
 	// Proof is set once per proof unit, on its proof.md entry.
 	Proof *ProofResult
-	// Auto is set when an agent change that needs approval was accepted at once.
-	Auto *AutoAccept
-}
-
-// BlobRef names a file's bytes in the blob store; SHA256 is empty for a file that did not exist.
-type BlobRef struct {
-	Path   string `json:"path"`
-	SHA256 string `json:"sha256"`
-}
-
-// AutoAccept is what an undo needs: for each touched path, the accepted bytes before and the bytes
-// accepted now.
-type AutoAccept struct {
-	Cause  Cause
-	Prior  []BlobRef
-	After  []BlobRef
-	Stale  bool
-	Reason string
 }
 
 type Result struct {
@@ -64,7 +44,7 @@ type Result struct {
 }
 
 type Counts struct {
-	Accepted, Pending, Invalid int
+	Accepted, Invalid int
 }
 
 // Counts tallies the files that count in the summary: ignored, unchanged and restored do not.
@@ -74,9 +54,7 @@ func (r Result) Counts() Counts {
 		switch f.Status {
 		case StatusAccepted:
 			c.Accepted++
-		case StatusPending:
-			c.Pending++
-		case StatusInvalid, StatusRejected:
+		case StatusInvalid:
 			c.Invalid++
 		}
 	}
@@ -97,8 +75,6 @@ type Session struct {
 	// Key identifies the session; it is recorded as the accepting writer of each file.
 	Key  string
 	Role Role
-	// LastSync is the last launch or accepted submit; zero falls back to plain classification.
-	LastSync time.Time
 	// Step is the task's current step id, which the draft file must carry.
 	Step string
 }
@@ -108,8 +84,6 @@ type Request struct {
 	// Paths limits the call to these paths; empty scans the whole task folder.
 	Paths   []string
 	Session Session
-	// Review and RejectStale are the owner's rules: see Input.
-	Review, RejectStale bool
 }
 
 type Config struct {
@@ -118,11 +92,8 @@ type Config struct {
 	Open     func(taskID string) (store.Store, error)
 	Handlers map[Kind]Handler
 	// Proof wires the proof unit; nil leaves proof paths unhandled.
-	Proof *ProofConfig
-	// Blobs keeps the accepted bytes an auto-accept replaces, so the user can undo it; nil keeps
-	// none.
-	Blobs  *store.Blobs
-	Events Events
+	Proof  *ProofConfig
+	Events ProofEvents
 	Now    func() time.Time
 }
 
@@ -155,8 +126,8 @@ func writerName(r Role, key string) string {
 	return string(r)
 }
 
-// Submit validates and diffs each changed task file, applies the accepted, restores the refused,
-// raises one approval.
+// Submit validates and diffs each changed task file, applies every change and restores the files
+// Kira owns.
 func (s *Service) Submit(ctx context.Context, req Request) (Result, error) {
 	st, err := s.cfg.Open(req.TaskID)
 	if err != nil {
@@ -170,8 +141,7 @@ func (s *Service) Submit(ctx context.Context, req Request) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	run := &submitRun{s: s, ctx: ctx, st: st, req: req, byPath: make(map[string]model.TaskFile, len(rows)), intents: map[string]string{},
-		pend: PendingSubmit{TaskID: req.TaskID, Session: req.Session}}
+	run := &submitRun{s: s, ctx: ctx, st: st, req: req, byPath: make(map[string]model.TaskFile, len(rows)), intents: map[string]string{}}
 	for _, in := range intents {
 		if in.TaskID == req.TaskID {
 			run.intents[in.RelPath] = in.SHA256
@@ -189,9 +159,6 @@ func (s *Service) Submit(ctx context.Context, req Request) (Result, error) {
 	run.over = s.sizeProblems(entries)
 	units := run.units(paths)
 	run.files(paths, units)
-	if err := run.finish(); err != nil {
-		return Result{}, err
-	}
 	return Result{Files: run.out}, nil
 }
 
@@ -208,7 +175,6 @@ type submitRun struct {
 	// truncated: listing stopped at the file cap, so a path missing from present is unknown.
 	truncated bool
 	out       []FileResult
-	pend      PendingSubmit
 }
 
 // list reads the folder; one over the file cap is an invalid result, not an error.
@@ -228,14 +194,11 @@ func (r *submitRun) list() ([]store.Entry, error) {
 	return entries, nil
 }
 
-func (r *submitRun) add(fr FileResult, item *PendingItem) {
+func (r *submitRun) add(fr FileResult) {
 	if fr.Path == "" {
 		return
 	}
 	r.out = append(r.out, fr)
-	if item != nil {
-		r.pend.Items = append(r.pend.Items, *item)
-	}
 }
 
 func (r *submitRun) units(paths []string) map[string]bool {
@@ -274,7 +237,7 @@ func (r *submitRun) files(paths []string, units map[string]bool) {
 			continue
 		}
 		e, ok := r.present[rel]
-		fr, item := r.s.one(r.ctx, r.st, r.req, rel, e, ok, r.byPath[rel], r.over, r.intents)
+		fr := r.s.one(r.ctx, r.st, r.req, rel, e, ok, r.byPath[rel], r.over, r.intents)
 		if fr.Status == StatusInvalid && hinted[fr.Path] {
 			continue
 		}
@@ -286,25 +249,11 @@ func (r *submitRun) files(paths []string, units map[string]bool) {
 				continue
 			}
 		}
-		r.add(fr, item)
+		r.add(fr)
 	}
 	if ignored > maxIgnoredReported {
 		r.out = append(r.out, FileResult{Path: ".", Status: StatusIgnored, Message: fmt.Sprintf("and %d more files that are not task files.", ignored-maxIgnoredReported)})
 	}
-}
-
-// finish raises the approval for what waits on the user.
-func (r *submitRun) finish() error {
-	ev := r.s.cfg.Events
-	if ev == nil {
-		return nil
-	}
-	if len(r.pend.Items) > 0 {
-		if err := ev.Pending(r.ctx, r.pend); err != nil {
-			return fmt.Errorf("taskfiles: raise approval: %w", err)
-		}
-	}
-	return nil
 }
 
 // targets lists the paths a call looks at in path order, plus an invalid result per unusable named
@@ -399,28 +348,28 @@ func (s *Service) sizeProblems(entries []store.Entry) map[string]string {
 	return out
 }
 
-// one processes a single path; the pending item is nil unless the file waits on the user.
-func (s *Service) one(ctx context.Context, st store.Store, req Request, rel string, e store.Entry, exists bool, row model.TaskFile, over map[string]string, intents map[string]string) (FileResult, *PendingItem) {
+// one processes a single path.
+func (s *Service) one(ctx context.Context, st store.Store, req Request, rel string, e store.Entry, exists bool, row model.TaskFile, over map[string]string, intents map[string]string) FileResult {
 	hasRow := row.TaskID != ""
 	class := Classify(rel)
 	h := s.cfg.Handlers[class.Kind]
 	if res, done := skipPath(rel, e, exists, class, h); done {
-		return res, nil
+		return res
 	}
-	fail := func(msg string, line int) (FileResult, *PendingItem) {
-		return s.markInvalid(req, rel, class, row, hasRow, e, msg, line), nil
+	fail := func(msg string, line int) FileResult {
+		return s.markInvalid(req, rel, class, row, hasRow, e, msg, line)
 	}
 	if res, done := settledFile(rel, e, exists, row); done {
-		return res, nil
+		return res
 	}
 	if msg, tooBig := over[rel]; tooBig && exists {
 		return fail(rel+": "+msg, 0)
 	}
 	if !exists {
 		if hash, open := intents[rel]; open && hash == "" {
-			return FileResult{}, nil // Kira is deleting it
+			return FileResult{} // Kira is deleting it
 		}
-		return s.gone(ctx, st, req, rel, class, h, row, hasRow)
+		return s.gone(ctx, req, rel, class, h, row, hasRow)
 	}
 	raw, info, err := st.Read(ctx, rel, MaxBytes(class.Kind, rel))
 	switch {
@@ -431,7 +380,7 @@ func (s *Service) one(ctx context.Context, st store.Store, req Request, rel stri
 	}
 	hash := sum(raw)
 	if want, open := intents[rel]; open && want == hash {
-		return FileResult{}, nil // Kira is mid-write: its own transaction records the file
+		return FileResult{} // Kira is mid-write: its own transaction records the file
 	}
 	if hasRow && hash == row.AcceptedSHA256 {
 		row.Size, row.Version, row.SHA256 = info.Size, string(info.Version), hash
@@ -439,11 +388,7 @@ func (s *Service) one(ctx context.Context, st store.Store, req Request, rel stri
 		if err := s.cfg.Index.InTx(func(tx Tx) error { return tx.PutFile(row) }); err != nil {
 			return fail(rel+": "+err.Error(), 0)
 		}
-		return FileResult{Path: rel, Status: StatusUnchanged}, nil
-	}
-	if hasRow && row.Review == model.TaskFilePending && hash == row.SHA256 {
-		// Pending content waits on the user: a later pass must not decide it again.
-		return FileResult{Path: rel, Status: StatusPending, Message: row.Problem}, nil
+		return FileResult{Path: rel, Status: StatusUnchanged}
 	}
 	if class.Kind.KiraOwned() {
 		return s.restoreResult(ctx, req.TaskID, rel)
@@ -456,7 +401,7 @@ func (s *Service) one(ctx context.Context, st store.Store, req Request, rel stri
 		}
 		return fail(fmt.Sprintf("%s: %v", rel, err), 0)
 	}
-	return s.decide(ctx, st, req, rel, class, h, parsed, info, hash, row, hasRow)
+	return s.decide(ctx, req, rel, class, h, parsed, info, hash, row, hasRow)
 }
 
 // skipPath short-circuits a path that is no task file.
@@ -505,54 +450,40 @@ func (s *Service) markInvalid(req Request, rel string, class Class, row model.Ta
 }
 
 // gone handles a path with an index row and no file.
-func (s *Service) gone(ctx context.Context, st store.Store, req Request, rel string, class Class, h Handler, row model.TaskFile, hasRow bool) (FileResult, *PendingItem) {
+func (s *Service) gone(ctx context.Context, req Request, rel string, class Class, h Handler, row model.TaskFile, hasRow bool) FileResult {
 	if !hasRow {
-		return FileResult{}, nil
+		return FileResult{}
 	}
 	if class.Kind.KiraOwned() {
 		return s.restoreResult(ctx, req.TaskID, rel)
 	}
-	return s.decide(ctx, st, req, rel, class, h, nil, store.Info{}, "", row, hasRow)
+	return s.decide(ctx, req, rel, class, h, nil, store.Info{}, "", row, hasRow)
 }
 
-// decide diffs, decides per change and applies in one transaction.
-func (s *Service) decide(ctx context.Context, st store.Store, req Request, rel string, class Class, h Handler, parsed Parsed, info store.Info, hash string, row model.TaskFile, hasRow bool) (FileResult, *PendingItem) {
+// decide diffs and applies every change in one transaction. A draft written for another step lands
+// with a note.
+func (s *Service) decide(ctx context.Context, req Request, rel string, class Class, h Handler, parsed Parsed, info store.Info, hash string, row model.TaskFile, hasRow bool) FileResult {
 	var res FileResult
-	var item *PendingItem
 	err := s.cfg.Index.InTx(func(tx Tx) error {
 		changes, err := h.Diff(ctx, tx, req.TaskID, rel, class, parsed)
 		if err != nil {
 			return err
 		}
-		coll := s.collisionOf(req, row, hasRow)
-		v := s.judge(req, rel, class, changes, coll, s.proofAccepted(req.TaskID, class, tx))
-		pending, reject, cause := v.pending, v.reject, v.cause
-		switch {
-		case len(reject) > 0:
-			res = FileResult{Path: rel, Status: StatusRejected, Message: reject[0].Message}
-			return nil
-		case len(changes) == 0:
+		if len(changes) == 0 {
 			res = FileResult{Path: rel, Status: StatusUnchanged}
 			return s.putRow(tx, req, rel, class, row, hasRow, info, hash, model.TaskFileAccepted, "", true)
 		}
-		var auto *AutoAccept
-		if v.auto != CauseNone && len(pending) == 0 && len(v.accepted) > 0 {
-			if auto, err = s.capture(ctx, tx, h, req.TaskID, rel, class, hash, v); err != nil {
-				return err
-			}
+		if parsed != nil {
+			err = h.Apply(ctx, tx, req.TaskID, rel, class, parsed, changes)
+		} else {
+			err = h.Remove(ctx, tx, req.TaskID, rel, class)
 		}
-		if err := applyAccepted(ctx, tx, h, req.TaskID, rel, class, parsed, v); err != nil {
+		if err != nil {
 			return err
 		}
-		if len(pending) > 0 {
-			msg := pendingMessage(rel, cause, coll)
-			res = FileResult{Path: rel, Status: StatusPending, Message: msg}
-			item = &PendingItem{Path: rel, Kind: class.Kind, Cause: cause, Changes: pending, Collision: coll}
-			return s.putRow(tx, req, rel, class, row, hasRow, info, hash, model.TaskFilePending, msg, false)
-		}
-		res = FileResult{Path: rel, Status: StatusAccepted, Auto: auto}
-		if auto != nil && auto.Stale {
-			res.Message = auto.Reason
+		res = FileResult{Path: rel, Status: StatusAccepted}
+		if stale := req.Session.Role.Agent() && class.Kind == KindDraft && req.Session.Step != "" && class.Step != req.Session.Step; stale {
+			res.Message = fmt.Sprintf("%s: written for %s; the task is on %s.", rel, class.Step, req.Session.Step)
 		}
 		if parsed == nil {
 			return tx.DeleteFile(req.TaskID, rel)
@@ -560,99 +491,9 @@ func (s *Service) decide(ctx context.Context, st store.Store, req Request, rel s
 		return s.putRow(tx, req, rel, class, row, hasRow, info, hash, model.TaskFileAccepted, "", true)
 	})
 	if err != nil {
-		return FileResult{Path: rel, Status: StatusInvalid, Message: fmt.Sprintf("%s: could not apply: %v", rel, err)}, nil
+		return FileResult{Path: rel, Status: StatusInvalid, Message: fmt.Sprintf("%s: could not apply: %v", rel, err)}
 	}
-	if res.Status == StatusRejected && Classify(rel).Kind == KindDraft {
-		if err := st.Remove(ctx, rel); err != nil {
-			slog.Warn("taskfiles: remove rejected draft", "scope", "ade", "task", req.TaskID, "path", rel, "err", err)
-		}
-	}
-	return res, item
-}
-
-// capture keeps the accepted copy an auto-accept replaces; with no blob store it records the
-// accept without undo data.
-func (s *Service) capture(ctx context.Context, tx Tx, h Handler, taskID, rel string, class Class, hash string, v verdict) (*AutoAccept, error) {
-	a := &AutoAccept{Cause: v.auto, Stale: v.auto == CauseWrongStage, Reason: v.autoMsg}
-	if s.cfg.Blobs == nil {
-		return a, nil
-	}
-	prior := ""
-	data, ok, err := h.Render(ctx, tx, taskID, rel, class)
-	if err != nil {
-		return nil, err
-	}
-	if ok {
-		if prior, err = s.cfg.Blobs.Put(data); err != nil {
-			return nil, err
-		}
-	}
-	a.Prior = []BlobRef{{Path: rel, SHA256: prior}}
-	a.After = []BlobRef{{Path: rel, SHA256: hash}}
-	return a, nil
-}
-
-// applyAccepted caches accepted changes; a delete applies only when nothing else of the file waits.
-func applyAccepted(ctx context.Context, tx Tx, h Handler, taskID, rel string, class Class, parsed Parsed, v verdict) error {
-	switch {
-	case len(v.accepted) == 0:
-		return nil
-	case parsed != nil:
-		return h.Apply(ctx, tx, taskID, rel, class, parsed, v.accepted)
-	case len(v.pending) == 0:
-		return h.Remove(ctx, tx, taskID, rel, class)
-	}
-	return nil
-}
-
-func pendingMessage(rel string, cause Cause, coll *Collision) string {
-	if coll != nil {
-		return fmt.Sprintf("%s: %s changed it at %s after your last read; waiting for the user.", rel, coll.By, coll.At.UTC().Format("15:04:05"))
-	}
-	return fmt.Sprintf("%s: waiting for the user (%s).", rel, causeText[cause])
-}
-
-// collisionOf is set when another agent accepted the file after the session's last sync.
-func (s *Service) collisionOf(req Request, row model.TaskFile, hasRow bool) *Collision {
-	if hasRow && !req.Session.LastSync.IsZero() && row.AcceptedBy != "" && row.AcceptedBy != string(RoleKira) && row.AcceptedBy != string(RoleUser) && row.AcceptedBy != writerName(req.Session.Role, req.Session.Key) &&
-		row.AcceptedAt > req.Session.LastSync.UnixMilli() {
-		return &Collision{By: row.AcceptedBy, At: time.UnixMilli(row.AcceptedAt)}
-	}
-	return nil
-}
-
-// verdict sorts the changes of one file by their decision.
-type verdict struct {
-	accepted, pending []Change
-	reject            []Decision
-	cause             Cause
-	// auto is the cause of an accepted change that needed approval; autoMsg its note, if any.
-	auto    Cause
-	autoMsg string
-}
-
-func (s *Service) judge(req Request, rel string, class Class, changes []Change, coll *Collision, proofAccepted bool) verdict {
-	var v verdict
-	for _, c := range changes {
-		d := Decide(rel, Input{
-			Role: req.Session.Role, Kind: class.Kind, Op: c.Op, Author: c.Author, Slot: c.Slot,
-			Step: class.Step, CurrentStep: req.Session.Step, ProofAccepted: proofAccepted, Latest: c.Latest,
-			Collision: coll, Review: req.Review, RejectStale: req.RejectStale,
-		})
-		switch d.Outcome {
-		case Accept:
-			v.accepted = append(v.accepted, c)
-			if d.Cause != CauseNone && v.auto == CauseNone {
-				v.auto, v.autoMsg = d.Cause, d.Message
-			}
-		case Pending:
-			v.pending = append(v.pending, c)
-			v.cause = d.Cause
-		case Reject:
-			v.reject = append(v.reject, d)
-		}
-	}
-	return v
+	return res
 }
 
 // putRow writes the index row; accept moves the accepted copy to this hash.
@@ -666,15 +507,6 @@ func (s *Service) putRow(tx Tx, req Request, rel string, class Class, row model.
 		row.AcceptedSHA256, row.AcceptedBy, row.AcceptedAt = hash, writerName(req.Session.Role, req.Session.Key), s.nowMs()
 	}
 	return tx.PutFile(row)
-}
-
-// proofAccepted is whether the proof folder of class already has an accepted proof.md.
-func (s *Service) proofAccepted(taskID string, class Class, tx Tx) bool {
-	if class.Slug == "" {
-		return false
-	}
-	r, err := tx.File(taskID, "proofs/"+class.Slug+"/"+ProofFile)
-	return err == nil && r != nil && r.AcceptedSHA256 != ""
 }
 
 // Changed lists paths whose size or version differ from the index, without reading files.

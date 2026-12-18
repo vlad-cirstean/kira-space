@@ -274,7 +274,7 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 		Emit: func(taskID string) { emitter.Emit(adewire.ChannelDbAudit, adewire.DbAuditEvent{TaskID: taskID}) },
 	})
 	proofDeps := proof.Deps{
-		Repo: repositories.Proof, Approvals: w.Approvals,
+		Repo: repositories.Proof,
 		Emit: func(channel string, payload any) { emitter.Emit(channel, payload) },
 	}
 	if opts.Clock != nil {
@@ -286,7 +286,6 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 		proofDeps.Blobs = blobs
 	}
 	proofSvc := proof.New(proofDeps)
-	proofSvc.RaisePendingReviews()
 	proofTargets := &bridge.ProofWindowTargets{}
 	shellForProof := &registryShell{windows: w.Windows}
 
