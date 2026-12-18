@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -116,16 +115,6 @@ func exampleCall(action string) string {
 		}
 	}
 	return exampleCall("repo.declare")
-}
-
-// DeclareCall is the repo.declare call for one repo, for refusals that name the fix.
-func DeclareCall(repo string) string {
-	for _, a := range stateActions {
-		if a.name == "repo.declare" {
-			return strings.Replace(exampleCall(a.name), a.example, `"repos": [`+strconv.Quote(repo)+`]`, 1)
-		}
-	}
-	return ""
 }
 
 func actionNames(actions []stateAction) []string {

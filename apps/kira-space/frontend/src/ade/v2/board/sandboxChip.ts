@@ -6,7 +6,7 @@ import type { LaunchSandbox, SandboxCoverage, SandboxDenial } from '../wire';
 
 type Coverage = SandboxCoverage['access'];
 
-export interface SandboxRow {
+interface SandboxRow {
   label: string;
   value: string;
   /** `null` for a setting that is not active. */

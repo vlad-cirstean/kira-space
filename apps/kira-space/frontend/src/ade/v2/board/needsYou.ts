@@ -50,9 +50,9 @@ export const WAIT_RANK: readonly WaitKind[] = [
   'stopped',
 ];
 
-export type WaitTone = 'error' | 'warn' | 'info';
+type WaitTone = 'error' | 'warn' | 'info';
 
-export const WAIT_TONE: Record<WaitKind, WaitTone> = {
+const WAIT_TONE: Record<WaitKind, WaitTone> = {
   'request queued': 'warn',
   'setup failed': 'error',
   approval: 'warn',
@@ -128,12 +128,12 @@ export function needsKindLabel(kind: WaitKind): string {
 }
 
 /** Most chips a task shows; the rest fold into `+N`. */
-export const MAX_STATUS_CHIPS = 3;
+const MAX_STATUS_CHIPS = 3;
 
 /** A busy session with no hook event (tool start or end, notification, stop) for 30 minutes. One
  * tool call (full test suite, build, install) normally ends well within it, so a shorter value
  * flags healthy work. */
-export const IDLE_LONG_MS = 30 * 60_000;
+const IDLE_LONG_MS = 30 * 60_000;
 
 export interface StatusChip {
   kind: WaitKind;

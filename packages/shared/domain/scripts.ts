@@ -20,7 +20,6 @@ export const BUILTIN_TOOLS = [
   'NotebookEdit',
   'Bash',
 ] as const;
-export const DEFAULT_TOOLS: readonly string[] = BUILTIN_TOOLS;
 export const BUILTIN_VARS = ['task', 'jira', 'repo', 'branch', 'base', 'worktree'] as const;
 export const DEFAULT_SMART = { maxBudgetUsd: 1, noCostCap: false, timeout: '15m' } as const;
 

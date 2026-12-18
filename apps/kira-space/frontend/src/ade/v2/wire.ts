@@ -587,7 +587,7 @@ type AutoAcceptCause =
   | 'stage';
 type StopReminderKind = 'step' | 'sync' | 'compact';
 /** A standing stop reminder: the open step and when the agent stopped. */
-export interface TaskReminder {
+interface TaskReminder {
   kind: StopReminderKind;
   step?: string;
   at: number;
@@ -777,7 +777,7 @@ export interface Board {
   /** Worktrees found in git that no task owns, with the tasks that may. */
   unattached?: UnattachedWorktree[];
 }
-export interface UnattachedWorktree {
+interface UnattachedWorktree {
   codeRepoId: string;
   path: string;
   branch: string;

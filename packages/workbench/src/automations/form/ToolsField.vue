@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BUILTIN_TOOLS, DEFAULT_TOOLS, type SmartSettings } from '@shared/domain/scripts';
+import { BUILTIN_TOOLS, type SmartSettings } from '@shared/domain/scripts';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import InlineState from '@theme/components/InlineState.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
@@ -56,7 +56,7 @@ function removePattern(p: string): void {
 }
 
 function resetTools(): void {
-  patch({ tools: [...DEFAULT_TOOLS], bashPatterns: [] });
+  patch({ tools: [...BUILTIN_TOOLS], bashPatterns: [] });
 }
 </script>
 
