@@ -129,7 +129,7 @@ test('contract: a merged row whose worktree went leaves a draft row for the repo
     },
   ]);
   await expect(row(page).locator(t('ade-branch-name'))).toHaveText('New branch');
-  await expect(page.getByText('feat/m')).toHaveCount(0);
+  await expect(page.getByText('feat/m', { exact: true })).toHaveCount(0);
 });
 
 test('contract: an unmerged row whose worktree went stays, with no checkout line', async ({

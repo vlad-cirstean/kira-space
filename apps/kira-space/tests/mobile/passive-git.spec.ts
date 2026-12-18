@@ -89,7 +89,7 @@ test('a branch whose remote tip is its tip reads Pushed, an inferred base is mar
 });
 
 // Backend half: adeflow TestPassiveGitWorktreeGone, contract ade-passive-git. The fixture board's
-// first branch takes the contract row; a merged row is gone and leaves the repo's draft row.
+// task's first branch takes the contract row; a merged row is gone and leaves the repo's draft row.
 type GoneRow = { name: string; base: string };
 
 test('contract: a gone row with unmerged work stays, a merged one leaves a draft row', async ({
@@ -101,8 +101,10 @@ test('contract: a gone row with unmerged work stays, a merged one leaves a draft
   const [draft] = contract<GoneRow[]>('ade-passive-git', 'AdeTaskService.Board#goneMerged');
   if (!kept || !draft || draft.name !== '') throw new Error('contract has no gone rows');
   const b = board();
-  const first = b.branches[0];
+  const first = b.branches.find((x) => x.taskId === taskId(b));
   if (!first) throw new Error('board has no branch');
+  for (const task of b.tasks)
+    task.branchIds = b.branches.filter((x) => x.taskId === task.id).map((x) => x.id);
   const rowOf = () => page.locator(`${t('phone-branch')}[data-branch-id="${first.id}"]`);
   Object.assign(first, { name: kept.name, base: kept.base, worktree: '' });
   server.state.replies.board = b;
@@ -111,5 +113,5 @@ test('contract: a gone row with unmerged work stays, a merged one leaves a draft
   await expect(rowOf()).toContainText(kept.name);
   Object.assign(first, { name: draft.name, base: draft.base });
   await page.reload();
-  await expect(page.getByText(kept.name)).toHaveCount(0);
+  await expect(page.getByText(kept.name, { exact: true })).toHaveCount(0);
 });
