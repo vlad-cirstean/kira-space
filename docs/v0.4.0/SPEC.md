@@ -23,16 +23,21 @@ Decisions (owner, 2026-12-18):
   must allow what git needs in the task's repo.
 - Git prompt fragments become follow-only (IDs kept); `TestToolSchemaBudget` budgets go down; doc drift fixed
   (`ade.md:217`, `ade.md:206`, `agentmcp/space.go:130-131`, site `mcp-tools.md:40`); known open item P199 deleted.
+- Added by owner 2026-12-18 (agent-friction audit; task manipulation stays out of scope: agents still cannot register
+  repos, retitle or change `create_task`): git `exec` keeps only commands needing auth (P921); orchestrator and child
+  agents set their own status and step state simply (P922); notes and handovers lose all review machinery (P923); dead
+  `OneShot` code, false prompt texts, text caps (P924).
 - Cleanup is ONE phase: legacy YAML workflow converter (`adeflow` `ConvertWorkflows`, `WorkflowToPlaybook`, step
   parser/types, marker `playbooks-v1.done`), DB migrations and every other path older than the previous minor's last
   patch per `docs/architecture/process-model.md` "Updates step one minor at a time", and any path an audit lists.
 
 Streams (cap 3, per `docs/WORKING_AGREEMENT.md` "Streams"), each its own worktree; table order stays the phase order.
-Dependencies: P917 after P916; P918 after P917; P919 after P918; P920 has none. Stream A runs P916 to P919 in order;
-stream B runs P920 alongside. Shared files (small, additive hunks): docs, `ade/reconcile.go` only in stream A.
+Dependencies: P917 after P916; P918 after P917; P919 after P918; P920 has none; P921 after P919 (schema and prompt
+budgets); P922 after P921; P923 has none (task files); P924 after P922 (prompt texts). Stream A runs P916 to P919, then
+P921, P922, P924 in order; stream B runs P920 then P923 alongside. Shared files (small, additive hunks): docs, `ade/reconcile.go` only in stream A.
 
-Chapter end: last implementation phase, one non-UI full run with fixes plus review round 1 in parallel, review round 2
-(2 rounds in total, as in v0.3.40), close phase, PR. Owner 2026-12-17 (standing): close the chapter itself when its phases are
+Chapter end: last implementation phase, one non-UI full run with fixes plus review round 1 in parallel, review rounds 2
+and 3 (3 rounds in total, owner 2026-12-18), close phase, PR. Owner 2026-12-17 (standing): close the chapter itself when its phases are
 done, no approval step; continue without stopping to ask.
 
 Owner rule 2026-12-11 (standing): after a chapter PR opens, also watch the post-merge workflows. Only a failed
@@ -48,7 +53,11 @@ user-visible change ships on desktop and mobile; each plan names its phone surfa
 | P918: Drop branch and repo actions | Remove `branch.switch`, `branch.rename`, `branch.base`, `repo.declare` from the `state` tool; `agent.spawn {repo}` auto-declares (`repo` and `worktree` both optional, default the caller's worktree); delete `space.rule.rebaseBase`; git prompt fragments follow-only with IDs kept; lower `TestToolSchemaBudget` budgets; fix tests. | Pending |
 | P919: Drop worktree actions | Remove `worktree.add` and `worktree.remove` from the `state` tool and their code (`statebookkeeping.go`, `reconcile.go` setup wait); harness helper replaces the roughly 30 flow-test fixture call sites; real `claude` rows and UI contracts move to Bash; fix doc drift (`ade.md:217`, `ade.md:206`, `space.go:130-131`, site `mcp-tools.md:40`), delete open item P199. | Pending |
 | P920: Drop legacy code | Minor-bump cleanup: remove the legacy YAML workflow converter and step parser/types (`ConvertWorkflows`, `WorkflowToPlaybook`, marker `playbooks-v1.done`), DB migrations and every migration or backward-compat path older than the previous minor's last patch (audit lists them; plan cites `codegraph_explore` hits), plus the tests and docs that covered them. | Pending |
-| P921: Close the chapter | Per root `CLAUDE.md` "Closing a chapter": mark this row Done and write its Result, append the `<!-- chapter v0.4.0 -->` history block, `git rm -r docs/v0.4.0/`, push, open the PR. Done by one Sonnet implementer, no plan. | Pending |
+| P921: Git exec keeps auth-only commands | `exec` keeps only git commands that need auth (fetch, pull, push, clone, ls-remote and kin; used in Docker where the sandbox holds no credentials). Local commands go to Bash; code, schema (inputs, confirm, review), prompt fragments and approvals for them are deleted. Flags pass through; no refusal of a declared `effect`. Lower `TestToolSchemaBudget` and prompt budgets; fix tests, contracts, docs. | Pending |
+| P922: Simple agent status and step actions | Orchestrator and child or step agents may call `status.set`, `step.enter`, `step.goto`, `step.decide`, `workflow.pick` and finish as failed; an agent controls only its own status. Status is a visual indicator: `reason` optional, over-long text truncated with a note instead of refused, actor recorded on each event. Desktop and phone surfaces follow. | Pending |
+| P923: Drop task file review | Notes and handovers have no reviewer: delete hold and reject (`taskfiles.Decide` path), `reviewDetailsEdits` and `rejectStaleDrafts` settings, review UI, auto-accept and `UndoAccept` machinery; writes land and keep who wrote what. Re-check `reviewTaskWrites` afterwards. Desktop and phone. | Pending |
+| P924: Agent friction leftovers | Delete dead `OneShot` finish code (`agentmcp/mcp.go`, `persist.go`); fix false prompt texts (`registry.go:581`, `timeline.go:277`, rebase and merge "through exec", `ade.md:206` `sandbox?`); raise text caps. Keeps: restart caps, one orchestrator per task, `stepAgentsSpawn`, sandbox choice, folder caps, model and effort checks, 100-child cap. | Pending |
+| P925: Close the chapter | Per root `CLAUDE.md` "Closing a chapter": mark this row Done and write its Result, append the `<!-- chapter v0.4.0 -->` history block, `git rm -r docs/v0.4.0/`, push, open the PR. Done by one Sonnet implementer, no plan. | Pending |
 
 ### P916 Result
 
