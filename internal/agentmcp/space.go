@@ -3,6 +3,7 @@ package agentmcp
 import (
 	"context"
 	"errors"
+	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"log/slog"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -83,8 +84,17 @@ type SpaceCall struct {
 const MaxHandoverBytes = 16 << 10
 
 // MaxMessageBytes caps a message.send text, an agent.spawn prompt and the owner's launch or send.
-// A launch goes into one command line, under terminal.MaxCommandBytes when quoted.
 const MaxMessageBytes = 32 << 10
+
+// MaxLaunchQuotedBytes caps a launch message once shell-quoted: it goes into one command line under
+// terminal.MaxCommandBytes (64 KiB), and the rest of the line (flags, sandbox note) keeps the
+// remaining 16 KiB.
+const MaxLaunchQuotedBytes = 48 << 10
+
+// LaunchMessageFits reports whether a launch message stays under MaxLaunchQuotedBytes quoted.
+func LaunchMessageFits(text string) bool {
+	return len(loginshell.Quote(text)) <= MaxLaunchQuotedBytes
+}
 
 // MaxNoteBytes caps a note.add text, the size of a notes file (taskfiles.MaxNoteBytes).
 const MaxNoteBytes = 1 << 20

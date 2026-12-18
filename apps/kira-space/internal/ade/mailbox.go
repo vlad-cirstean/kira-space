@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"sort"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -218,7 +219,7 @@ func (b *TaskBoard) mailText(rows []model.AdeTaskEvent) (string, []string) {
 // withWaitingMail appends the orchestrator's undelivered messages, oldest first, to a new
 // orchestrator's first message and returns their ids; Compose marks them delivered once the launch
 // records. The launch goes into one command line, so only the messages that keep it within
-// agentmcp.MaxMessageBytes fold in; the rest stay queued for OnTurnEnd.
+// agentmcp.MaxLaunchQuotedBytes quoted fold in; the rest stay queued for OnTurnEnd.
 func (b *TaskBoard) withWaitingMail(taskID, message string) (string, []string) {
 	rows, err := b.deps.Tasks.UndeliveredMessages(taskID, mailOrchestrator)
 	if err != nil || len(rows) == 0 {
@@ -228,20 +229,13 @@ func (b *TaskBoard) withWaitingMail(taskID, message string) (string, []string) {
 	if head != "" {
 		head += "\n\n"
 	}
-	var (
-		mail string
-		ids  []string
-	)
-	for n := 1; n <= len(rows); n++ {
-		m, i := b.mailText(rows[:n])
-		if len(head)+len(m) > agentmcp.MaxMessageBytes {
-			break
-		}
-		mail, ids = m, i
-	}
-	if len(ids) == 0 {
+	// The text only grows with each message: binary search the longest prefix that fits.
+	fits := func(n int) bool { m, _ := b.mailText(rows[:n]); return agentmcp.LaunchMessageFits(head + m) }
+	n := sort.Search(len(rows), func(i int) bool { return !fits(i + 1) })
+	if n == 0 {
 		return message, nil
 	}
+	mail, ids := b.mailText(rows[:n])
 	return head + mail, ids
 }
 

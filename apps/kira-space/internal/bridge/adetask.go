@@ -1006,7 +1006,7 @@ func (s *AdeTaskService) StartBranch(ctx context.Context, args adewire.StartBran
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
 		return adewire.Launch{}, err
 	}
-	if len(args.Message) > adeMaxMessageBytes {
+	if len(args.Message) > adeMaxMessageBytes || !agentmcp.LaunchMessageFits(args.Message) {
 		return adewire.Launch{}, adeMessageTooLong()
 	}
 	l, err := s.Engine.StartBranch(ctx, args)

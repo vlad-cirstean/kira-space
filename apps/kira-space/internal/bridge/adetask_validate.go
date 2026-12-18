@@ -12,8 +12,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// adeMaxMessageBytes bounds a message sent to or launched in a session: generous for a prompt,
-// under MaxCommandBytes when quoted.
+// adeMaxMessageBytes bounds a message sent to or launched in a session: generous for a prompt. A
+// launch message is also held to agentmcp.MaxLaunchQuotedBytes quoted.
 const adeMaxMessageBytes = agentmcp.MaxMessageBytes
 
 // adeMaxBranchBytes bounds a branch or item id.

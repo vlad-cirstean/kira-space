@@ -335,6 +335,9 @@ func (s *Server) stateAgentLaunch(ctx context.Context, call SpaceCall, d stateCa
 	if strings.TrimSpace(prompt) == "" || len(prompt) > MaxMessageBytes {
 		return oneOut(invalidItem(d.action, fmt.Sprintf("prompt needs 1 to %d bytes.", MaxMessageBytes)), "")
 	}
+	if !LaunchMessageFits(prompt) {
+		return oneOut(invalidItem(d.action, fmt.Sprintf("prompt is too long once quoted for the command line (limit %d bytes; each ' and \\ counts 4).", MaxLaunchQuotedBytes)), "")
+	}
 	res, err := s.space.LaunchAgent(ctx, call, LaunchAgentArgs{
 		Name: name, Prompt: prompt, Repo: d.str("repo"), Worktree: d.str("worktree"),
 		Provider: d.str("provider"), Model: d.str("model"), Effort: d.str("effort"),
