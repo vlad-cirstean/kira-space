@@ -42,6 +42,18 @@ export function taskSessionsOf(
   return { state, count: state === 'running' ? working.length : live.length };
 }
 
+/** The own session that spoke last: newest `lastMessageAt` with text, ties by recent activity;
+ * null when none has. */
+export function lastSaidOf(sessions: readonly Session[]): Session | null {
+  return sessions
+    .filter((s) => s.purpose !== 'review' && s.lastMessage)
+    .reduce<Session | null>((a, b) => {
+      if (!a) return b;
+      const d = (b.lastMessageAt ?? 0) - (a.lastMessageAt ?? 0);
+      return d > 0 || (d === 0 && b.lastActiveAt > a.lastActiveAt) ? b : a;
+    }, null);
+}
+
 /** The session a click on the indicator opens: the one that set its state (input, else most recent
  * working, else most recent unseen, else most recent live); `''` when none. */
 export function leadSessionOf(sessions: readonly Session[]): string {

@@ -19,7 +19,12 @@ import { type BranchLine2, branchLine2, taskTitle } from '../board/labels';
 import { type AskItem, buildNeedsYou, isAsk, type NeedsItem } from '../board/needsYou';
 import { shelfOf, type TaskShelf } from '../board/shelf';
 import { type StatusLabel, statusOf } from '../board/status';
-import { leadSessionOf, type TaskSessions, taskSessionsOf } from '../board/taskSessions';
+import {
+  lastSaidOf,
+  leadSessionOf,
+  type TaskSessions,
+  taskSessionsOf,
+} from '../board/taskSessions';
 import { buildTimeline, entryMeta, type TimelineEntry, type TimelineView } from '../board/timeline';
 import { localIso, localIsoOfMs } from '../localDay';
 import { useBoard, useChangeRequests, useSessions } from '../queries';
@@ -89,6 +94,8 @@ export interface CardModel {
   /** Every wait of the task, most urgent first. */
   waits: NeedsItem[];
   sessions: TaskSessions | null;
+  /** The own session that spoke last; null when none has. */
+  lastSaid: Session | null;
   rows: BranchRowModel[];
   review: boolean;
   parked: boolean;
@@ -272,6 +279,7 @@ function buildCard(c: Ctx, id: string): CardModel | null {
     attentionItem: needsOf ?? null,
     waits: c.index.waitsByTask.get(id) ?? [],
     sessions: taskSessionsOf(task, sessions),
+    lastSaid: lastSaidOf(sessions),
     rows: c.view.branchRows(id).map(({ id: bid, depth }) => buildRow(c, task, bid, depth)),
     review: task.kind === 'review',
     parked: task.kind === 'parked',

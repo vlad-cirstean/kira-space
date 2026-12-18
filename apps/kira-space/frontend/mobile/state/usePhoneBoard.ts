@@ -8,7 +8,7 @@ import { buildNeedsYou, isAsk, type NeedsItem } from '@ade/board/needsYou';
 import { type SandboxChipModel, sandboxChip } from '@ade/board/sandboxChip';
 import { shelfOf, type TaskShelf } from '@ade/board/shelf';
 import { type StatusLabel, statusOf } from '@ade/board/status';
-import { type TaskSessions, taskSessionsOf } from '@ade/board/taskSessions';
+import { lastSaidOf, type TaskSessions, taskSessionsOf } from '@ade/board/taskSessions';
 import { buildTimeline, entryMeta, type TimelineEntry } from '@ade/board/timeline';
 import { localIso, localIsoOfMs } from '@ade/localDay';
 import { useBoard, useChangeRequests, useRepoNames, useSessions } from '@ade/readQueries';
@@ -18,7 +18,7 @@ import {
   type SessionView,
   sessionView,
 } from '@ade/sessions/sessionView';
-import type { Branch, ChangeRequest, RepoState, Task } from '@ade/wire';
+import type { Branch, ChangeRequest, RepoState, Session, Task } from '@ade/wire';
 import { type Hue, hueOfSlot } from '@theme/colour';
 import { t } from '@theme/i18n';
 import { createSharedComposable, useIntervalFn } from '@vueuse/core';
@@ -61,6 +61,8 @@ export interface PhoneTask {
   waits: NeedsItem[];
   repos: string[];
   sessions: TaskSessions | null;
+  /** The own session that spoke last; null when none has. */
+  lastSaid: Session | null;
   sessionViews: SessionView[];
   jira: string;
   branches: PhoneBranch[];
@@ -154,6 +156,7 @@ export const usePhoneBoard = createSharedComposable(() => {
         waits: needs.filter((n) => n.taskId === task.id),
         repos: [...new Set(branches.map((br) => repoLabel(br.codeRepoId)))],
         sessions: taskSessionsOf(task, taskSessions),
+        lastSaid: lastSaidOf(taskSessions),
         sessionViews: [...taskSessions].sort(byRecent).map((s) => sessionView(s, lookup)),
         jira: task.jira?.key ?? '',
         branches: branches.map((br) => {

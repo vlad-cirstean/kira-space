@@ -902,6 +902,10 @@ export interface Session {
   background: number /* running tui: live background task count */;
   lastTool?: string /* last tool name the session ran */;
   lastToolAt?: number;
+  /** Newest Stop text at lastMessageAt ms; lastMessageSub when a subagent said it. */
+  lastMessage?: string;
+  lastMessageAt?: number;
+  lastMessageSub?: boolean;
   unseen: boolean /* finished, not viewed since */;
   /** The session's own newest status and wait; absent before any. */
   status?: string;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AdeLastSaid from '@ade/sessions/AdeLastSaid.vue';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { BAND, bandStyle } from '@theme/colour';
 import { Badge } from '@theme/components/ui/badge';
@@ -44,6 +45,7 @@ defineProps<{ task: PhoneTask; nowMs: number }>();
         <span v-if="task.sessions" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-kira-sm">
           <PhoneSessionsMark :sessions="task.sessions" />
         </span>
+        <AdeLastSaid v-if="task.lastSaid" :session="task.lastSaid" testid="plan-last-said" />
         <span v-if="task.attention" class="text-kira-sm text-warn" data-testid="plan-attention">{{
           task.attention
         }}</span>

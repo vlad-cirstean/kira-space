@@ -9170,14 +9170,26 @@
         "filter": {
           "placeholder": "Filter sessions"
         },
+        "lastSaid": {
+          "label": "Last said"
+        },
+        "lastSaidSub": {
+          "label": "Last said (subagent)"
+        },
         "lastTool": {
           "label": "Last tool {tool}"
+        },
+        "noReply": {
+          "label": "No reply yet"
         },
         "resumed": {
           "label": "{name} (resumed)"
         },
         "runningCount": {
           "label": "Running {count}"
+        },
+        "showAll": {
+          "label": "Show all {count} sessions"
         },
         "stopped": {
           "label": "Finished or stopped"

@@ -23,6 +23,7 @@ import { changeBaseChoices } from '../board/changeBase';
 import { taskReviewTip } from '../board/reviewCode';
 import { useReviewCode } from '../review/useReviewCode';
 import AdeSandboxChip from '../sandbox/AdeSandboxChip.vue';
+import AdeLastSaid from '../sessions/AdeLastSaid.vue';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import AdeUpdatesPopover from '../updates/AdeUpdatesPopover.vue';
@@ -250,6 +251,12 @@ const boxClass = computed(() => {
           </div>
         </div>
       </div>
+      <AdeLastSaid
+        v-if="card.lastSaid"
+        :session="card.lastSaid"
+        testid="ade-card-last-said"
+        class="px-2 pb-1"
+      />
       <AdeBranchRow
         v-for="row in card.rows"
         :key="row.id"
