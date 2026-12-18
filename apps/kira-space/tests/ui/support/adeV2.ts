@@ -547,6 +547,12 @@ export async function openTask(page: Page, id: string): Promise<void> {
   await page.locator('[data-testid="ade-main-tab"]').waitFor();
 }
 
+/** Opens the task, then the branch's panel. */
+export async function openBranchPanel(page: Page, taskId: string, branchId: string): Promise<void> {
+  await openTask(page, taskId);
+  await page.locator(`[data-testid="ade-task-branch"][data-branch-id="${branchId}"]`).click();
+}
+
 export async function openActivity(page: Page, id = 'T_alerts'): Promise<void> {
   await openTask(page, id);
   await page.locator('[data-testid="ade-panel-tab-activity"]').click();

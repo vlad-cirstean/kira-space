@@ -97,6 +97,7 @@
       "ahead": 0,
       "base": "<masked>",
       "baseBranchId": "",
+      "baseInferred": true,
       "baseMissing": false,
       "baseOwner": "",
       "basePendingFrom": "",

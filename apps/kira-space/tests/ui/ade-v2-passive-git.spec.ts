@@ -5,6 +5,7 @@ import {
   adeBoard,
   adeBoardRow,
   adeFixture,
+  openBranchPanel,
   openPlan,
   openTask,
 } from './support/adeV2';
@@ -48,11 +49,6 @@ function boardWith(key: 'pushed' | 'inferred', edit?: (b: AdeBoardFx) => void): 
   );
 }
 
-async function openPanel(page: Page): Promise<void> {
-  await openTask(page, TASK);
-  await page.locator(`${t('ade-task-branch')}[data-branch-id="${ROW}"]`).click();
-}
-
 test('contract: a pushed branch shows Pushed on its row and in the panel', async ({ relaunch }) => {
   const cr = contract<Record<string, unknown>>(SCENARIO, 'AdeTaskService.ChangeRequests#pushed');
   const fx = adeFixture<{ branches: Record<string, unknown> }>('change-requests');
@@ -65,7 +61,7 @@ test('contract: a pushed branch shows Pushed on its row and in the panel', async
   ]);
   await expect(row(page).locator(t('ade-branch-pushed'))).toHaveText('Pushed');
   await expect(row(page).locator(t('ade-branch-pr'))).toHaveAttribute('data-pr-state', 'open');
-  await openPanel(page);
+  await openBranchPanel(page, TASK, ROW);
   await expect(page.locator(t('ade-panel-pushed'))).toBeVisible();
 });
 
@@ -87,7 +83,7 @@ test('contract: an inferred base is marked in the panel', async ({ relaunch }) =
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: boardWith('inferred') },
   ]);
-  await openPanel(page);
+  await openBranchPanel(page, TASK, ROW);
   await expect(page.locator(t('ade-panel-facts'))).toContainText('base feat/parent');
   await expect(page.locator(t('ade-panel-base-inferred'))).toHaveText('Base inferred');
 });
