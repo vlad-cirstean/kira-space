@@ -13,6 +13,7 @@ import (
 	"github.com/jellydator/ttlcache/v3"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
@@ -237,8 +238,33 @@ func (b *TaskBoard) placeWorktrees(ctx context.Context, rec model.CodeRepo, entr
 	if b.pruneUnattached(rec.ID, present) {
 		changed = true
 	}
+	b.prunePlaced(rec.ID, snap.wts)
 	if changed {
 		b.notifyBoard()
+	}
+}
+
+// prunePlaced forgets decisions for worktrees git no longer lists, and shell entries too old to
+// count.
+func (b *TaskBoard) prunePlaced(codeRepoID string, wts []porcelain.WorktreeRecord) {
+	held := make(map[string]bool, len(wts))
+	for _, w := range wts {
+		held[placeKey(codeRepoID, filepath.Clean(w.Path), strings.TrimPrefix(w.Branch, "refs/heads/"))] = true
+	}
+	prefix := codeRepoID + "\x00"
+	t := &b.passive
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.init()
+	for key := range t.placed {
+		if strings.HasPrefix(key, prefix) && !held[key] {
+			delete(t.placed, key)
+		}
+	}
+	for task, a := range t.activity[codeRepoID] {
+		if time.Since(a.at) > runningMax {
+			delete(t.activity[codeRepoID], task)
+		}
 	}
 }
 

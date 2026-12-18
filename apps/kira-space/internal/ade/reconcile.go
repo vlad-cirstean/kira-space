@@ -125,6 +125,7 @@ func (b *TaskBoard) recordPushes(ctx context.Context, rec model.CodeRepo, entry 
 	seeded := b.pushes.seeded[rec.ID]
 	b.pushes.seeded[rec.ID] = true
 	b.mu.Unlock()
+	b.prunePushTips(live)
 	pushed, hasPushed := false, false
 	for _, row := range live {
 		if row.CodeRepoID != rec.ID || row.Name == "" || row.Kind != model.AdeBranchKindMine {
@@ -151,6 +152,21 @@ func (b *TaskBoard) recordPushes(ctx context.Context, rec model.CodeRepo, entry 
 	// once per prRefreshGap.
 	if pushed || hasPushed && (trigger == "stop" || trigger == "tool") && b.prRefreshDue(rec.ID) {
 		entry.RefreshChangeRequests()
+	}
+}
+
+// prunePushTips drops baselines of rows no longer live.
+func (b *TaskBoard) prunePushTips(live []model.AdeTaskBranch) {
+	ids := make(map[string]bool, len(live))
+	for _, row := range live {
+		ids[row.ID] = true
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for id := range b.pushes.tips {
+		if !ids[id] {
+			delete(b.pushes.tips, id)
+		}
 	}
 }
 

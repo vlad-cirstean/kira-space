@@ -48,3 +48,19 @@ func (b *TaskBoard) withWorktreeOp(wb adewire.Branch) adewire.Branch {
 	wb.WorktreeOp, wb.WorktreeError = b.wtops.op[wb.ID], b.wtops.fail[wb.ID]
 	return wb
 }
+
+// forgetRows drops the in-memory worktree op, failure and push baseline of rows that left the
+// board.
+func (b *TaskBoard) forgetRows(rowIDs ...string) {
+	b.wtops.mu.Lock()
+	for _, id := range rowIDs {
+		delete(b.wtops.op, id)
+		delete(b.wtops.fail, id)
+	}
+	b.wtops.mu.Unlock()
+	b.mu.Lock()
+	for _, id := range rowIDs {
+		delete(b.pushes.tips, id)
+	}
+	b.mu.Unlock()
+}

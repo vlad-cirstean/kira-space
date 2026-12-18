@@ -83,18 +83,24 @@ func (b *TaskBoard) ArchiveRisk(ctx context.Context, taskID string) (adewire.Arc
 		return adewire.ArchiveRisk{}, err
 	}
 	risks := make([]adewire.BranchRisk, len(linked))
-	g, gctx := errgroup.WithContext(ctx)
-	g.SetLimit(boardFanOut)
-	for i, lb := range linked {
-		g.Go(func() (err error) {
-			risks[i], err = b.branchRisk(gctx, lb)
-			return err
-		})
-	}
-	if err := g.Wait(); err != nil {
+	at := linkedIndex(linked)
+	err = eachLinked(ctx, linked, func(ctx context.Context, lb linkedBranch) (err error) {
+		risks[at[lb.sb.ID]], err = b.branchRisk(ctx, lb)
+		return err
+	})
+	if err != nil {
 		return adewire.ArchiveRisk{}, err
 	}
 	return adewire.ArchiveRisk{TaskID: taskID, Branches: risks}, nil
+}
+
+// linkedIndex maps each linked row to its slot, for a callback that fills a result slice.
+func linkedIndex(linked []linkedBranch) map[string]int {
+	at := make(map[string]int, len(linked))
+	for i, lb := range linked {
+		at[lb.sb.ID] = i
+	}
+	return at
 }
 
 // eachLinked runs fn over the linked worktrees concurrently, bounded; the first error cancels the
@@ -182,18 +188,15 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 		return err
 	}
 	blockedKind := make([]string, len(linked))
-	g, gctx := errgroup.WithContext(ctx)
-	g.SetLimit(boardFanOut)
-	for i, lb := range linked {
-		g.Go(func() error {
-			pf, err := lb.entry.WorktreeRemovePreflight(gctx, lb.path)
-			if err == nil && pf.Verdict == "blocked" && len(pf.Blockers) > 0 {
-				blockedKind[i] = pf.Blockers[0].Kind
-			}
-			return err
-		})
-	}
-	if err := g.Wait(); err != nil {
+	at := linkedIndex(linked)
+	err = eachLinked(ctx, linked, func(ctx context.Context, lb linkedBranch) error {
+		pf, err := lb.entry.WorktreeRemovePreflight(ctx, lb.path)
+		if err == nil && pf.Verdict == "blocked" && len(pf.Blockers) > 0 {
+			blockedKind[at[lb.sb.ID]] = pf.Blockers[0].Kind
+		}
+		return err
+	})
+	if err != nil {
 		return err
 	}
 	var blocked []string
@@ -235,6 +238,9 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 	b.snapshotChangeRequests(ctx, taskID, tc.branches)
 	err = b.deps.Tasks.ArchiveTask(taskID, b.deps.Now().UnixMilli())
 	if err == nil {
+		for _, br := range tc.branches {
+			b.forgetRows(br.ID)
+		}
 		b.removeClones(taskID)
 		b.writeArchivedState(taskID)
 	}
