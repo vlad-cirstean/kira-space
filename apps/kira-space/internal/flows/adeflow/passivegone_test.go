@@ -1,6 +1,7 @@
 package adeflow_test
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -82,6 +83,36 @@ func TestPassiveGitWorktreeGone(t *testing.T) {
 			t.Fatalf("row = %+v (found %v), want live, no worktree, branch present", row, ok)
 		}
 		f.app.Contract(t, passiveScenario, "AdeTaskService.Board#goneKept", []adewire.Branch{row}, passiveMask)
+	})
+
+	// rm -rf leaves the worktree registered: git keeps reporting its path until a prune, which Kira
+	// never runs.
+	t.Run("a folder removed with rm leaves the task once merged", func(t *testing.T) {
+		f := newPassiveFixture(t, fakehost.New())
+		task := createTask(t, f.app, "Gone", f.rec)
+		f.open(t)
+		wt := f.adopted(t, task.ID, "api-rm", "feat/rm")
+		if err := os.RemoveAll(wt); err != nil {
+			t.Fatal(err)
+		}
+		gitOut(t, f.repo.Dir, "merge", "-q", "--ff-only", "feat/rm")
+		f.rowGone(t, task.ID, "feat/rm")
+	})
+
+	t.Run("a folder removed with rm keeps an unmerged row", func(t *testing.T) {
+		f := newPassiveFixture(t, fakehost.New())
+		task := createTask(t, f.app, "Gone", f.rec)
+		f.open(t)
+		wt := f.adopted(t, task.ID, "api-rmu", "feat/rmu")
+		if err := os.RemoveAll(wt); err != nil {
+			t.Fatal(err)
+		}
+		gitOut(t, f.repo.Dir, "branch", "poke")
+		f.waitRow(t, task.ID, "feat/rmu", func(b adewire.Branch) bool { return b.Worktree == "" })
+		settle()
+		if row, ok := f.rowNamed(t, task.ID, "feat/rmu"); !ok || row.BranchMissing {
+			t.Fatalf("row = %+v (found %v), want live with its branch", row, ok)
+		}
 	})
 
 	t.Run("a row with a running session waits", func(t *testing.T) {

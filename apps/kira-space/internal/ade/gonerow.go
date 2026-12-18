@@ -10,6 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
 // dropGoneRow takes a row whose own worktree folder is gone off the task when its branch is merged
@@ -55,8 +56,11 @@ func (b *TaskBoard) goneVerdict(ctx context.Context, entry *gitsession.RepoEntry
 		return "deleted"
 	}
 	if i := slices.IndexFunc(inv, func(r porcelain.InventoryRef) bool { return r.Remote == "" && r.Short == row.Name }); i >= 0 && inv[i].WorktreePath != "" {
-		// Checked out in another folder: the worktree moved, it is not gone.
-		return ""
+		// Git reports a worktree path until `git worktree prune`, so a folder removed with plain
+		// rm still shows: only a folder on disk means the branch moved.
+		if _, err := fileservice.Host().Lstat(inv[i].WorktreePath); err == nil {
+			return ""
+		}
 	}
 	// Merged work sits in the main ref or in the local branch of the same name, whichever moved.
 	var into []string
