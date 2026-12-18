@@ -146,6 +146,8 @@ test('a running session that needs input flags the trigger until its tab is open
 }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
+  // A live event makes its session the most recent, which the strip opens by default: pin another.
+  await page.locator(t('ade-session-tab-b1c2')).click();
   await emitAgentEvent(page, 'term-9d10', 'Notification');
   await expect(page.locator(t('ade-sessions-menu-attention'))).toBeVisible();
   await page.locator(t('ade-session-tab-9d10')).click();
