@@ -64,6 +64,21 @@ export function useAdeWrites() {
     onSettled: () => invalidate(boardKey),
   });
 
+  const ackSandboxDenial = useMutation({
+    mutationFn: (v: { taskId: string; key: string }) => adeWriter.ackSandboxDenial(v.taskId, v.key),
+    retry,
+    onError,
+    onSettled: () => invalidate(boardKey),
+  });
+
+  const attachWorktree = useMutation({
+    mutationFn: (v: { taskId: string; codeRepoId: string; path: string; key: string }) =>
+      adeWriter.attachWorktree(v.taskId, v.codeRepoId, v.path, v.key),
+    retry,
+    onError,
+    onSettled: () => invalidate(boardKey),
+  });
+
   const startTask = useMutation({
     mutationFn: (v: { taskId: string; key: string }) => adeWriter.startTask(v.taskId, v.key),
     retry,
@@ -83,6 +98,8 @@ export function useAdeWrites() {
     shelveTask,
     setTaskStatus,
     setTaskDone,
+    ackSandboxDenial,
+    attachWorktree,
     startTask,
     sendReply,
   };

@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -50,21 +49,21 @@ func spaceOnly(ts toolSet) bool { return ts.space }
 
 func orchestratorOnly(ts toolSet) bool { return ts.orchestrator }
 
+func agentsOnly(ts toolSet) bool { return ts.agents }
+
 var stateActions = []stateAction{
 	{"repo.declare", []stateField{{"repos", true, kindList}}, `"repos": ["api", "app"]`, llmprompts.HeadlessStateRepoDeclare, spaceOnly},
-	{"worktree.add", []stateField{{"repo", false, kindString}, {"branch", true, kindString}, {"base", false, kindString}},
-		`"repo": "api", "branch": "feat/x", "base": "main"`, llmprompts.HeadlessStateWorktreeAdd, orchestratorOnly},
+	{"worktree.add", []stateField{{"repo", false, kindString}, {"branch", true, kindString}, {"base", false, kindString}, {"path", false, kindString}},
+		`"repo": "api", "branch": "feat/x", "base": "main"`, llmprompts.HeadlessStateWorktreeAdd, spaceOnly},
 	{"branch.switch", []stateField{{"worktree", false, kindString}, {"branch", true, kindString}, {"base", false, kindString}},
-		`"branch": "feat/y", "base": "main"`, llmprompts.HeadlessStateBranchSwitch, orchestratorOnly},
+		`"branch": "feat/y", "base": "main"`, llmprompts.HeadlessStateBranchSwitch, spaceOnly},
 	{"branch.rename", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"name", true, kindString}},
-		`"name": "feat/z"`, llmprompts.HeadlessStateBranchRename, orchestratorOnly},
+		`"name": "feat/z"`, llmprompts.HeadlessStateBranchRename, spaceOnly},
 	{"worktree.remove", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"worktree", false, kindString}},
 		`"worktree": "/work/app/feature-x"`, llmprompts.HeadlessStateWorktreeRemove, spaceOnly},
 	{"operation.cancel", []stateField{{"opId", true, kindString}}, `"opId": "op-7"`, llmprompts.HeadlessStateOperationCancel, spaceOnly},
-	{"remote.fetch", []stateField{{"remote", false, kindString}}, `"remote": "origin"`, llmprompts.HeadlessStateRemoteFetch, func(ts toolSet) bool { return ts.sandbox }},
-	{"branch.push", []stateField{{"force", false, kindBool}}, `"force": false`, llmprompts.HeadlessStateBranchPush, func(ts toolSet) bool { return ts.sandbox && ts.push }},
 	{"branch.base", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"base", true, kindString}},
-		`"repo": "api", "base": "develop"`, llmprompts.HeadlessStateBranchBase, orchestratorOnly},
+		`"repo": "api", "base": "develop"`, llmprompts.HeadlessStateBranchBase, spaceOnly},
 	{"steps.set", []stateField{{"steps", true, kindObjects}}, `"steps": [{"name": "Plan", "state": "done"}]`, llmprompts.HeadlessStateStepsSet, spaceOnly},
 	{"step.enter", []stateField{{"name", true, kindString}}, `"name": "Plan"`, llmprompts.HeadlessStateStepEnter, orchestratorOnly},
 	{"step.goto", []stateField{{"to", true, kindString}, {"reason", true, kindString}}, `"to": "Plan", "reason": "the design changed"`, llmprompts.HeadlessStateStepGoto, orchestratorOnly},
@@ -74,8 +73,8 @@ var stateActions = []stateAction{
 	{"status.set", []stateField{{"status", true, kindString}, {"waitingOn", false, kindString}, {"reason", false, kindString}}, `"status": "wip"`, llmprompts.HeadlessStateStatusSet, orchestratorOnly},
 	{"note.add", []stateField{{"text", true, kindString}}, `"text": "Chose option B: fewer migrations."`, llmprompts.HeadlessStateNoteAdd, spaceOnly},
 	{"agent.spawn", []stateField{{"name", true, kindString}, {"prompt", true, kindString}, {"repo", false, kindString}, {"worktree", false, kindString},
-		{"provider", false, kindString}, {"model", false, kindString}, {"effort", false, kindString}, {"sandbox", false, kindString}},
-		`"name": "reviewer", "prompt": "Review the diff of api.", "repo": "api", "model": "sonnet"`, llmprompts.HeadlessStateAgentSpawn, orchestratorOnly},
+		{"provider", false, kindString}, {"model", false, kindString}, {"effort", false, kindString}},
+		`"name": "reviewer", "prompt": "Review the diff of api.", "repo": "api", "model": "sonnet"`, llmprompts.HeadlessStateAgentSpawn, agentsOnly},
 	{"message.send", []stateField{{"to", true, kindString}, {"text", true, kindString}, {"branch", false, kindString}}, `"to": "orchestrator", "text": "Blocked on the API key."`, llmprompts.HeadlessStateMessageSend, spaceOnly},
 	{"step.finish", []stateField{{"status", true, kindString}, {"name", false, kindString}, {"reason", false, kindString}},
 		`"status": "done"`, llmprompts.HeadlessStateStepFinish, spaceOnly},
@@ -118,16 +117,6 @@ func exampleCall(action string) string {
 	return exampleCall("repo.declare")
 }
 
-// DeclareCall is the repo.declare call for one repo, for refusals that name the fix.
-func DeclareCall(repo string) string {
-	for _, a := range stateActions {
-		if a.name == "repo.declare" {
-			return strings.Replace(exampleCall(a.name), a.example, `"repos": [`+strconv.Quote(repo)+`]`, 1)
-		}
-	}
-	return ""
-}
-
 func actionNames(actions []stateAction) []string {
 	n := make([]string, len(actions))
 	for i, a := range actions {
@@ -138,14 +127,11 @@ func actionNames(actions []stateAction) []string {
 
 func (s *Server) stateTool(ts toolSet) *mcp.Tool {
 	actions := stateActionsOf(ts)
-	enum := make([]any, len(actions))
 	var desc strings.Builder
-	for i, a := range actions {
-		enum[i] = a.name
+	for _, a := range actions {
 		desc.WriteString("\n- " + a.line.Text(s.prompts, llmprompts.NoVars{}))
 	}
 	sch := llmprompts.InputSchema[stateArgs](s.prompts, llmprompts.HeadlessToolState.ID(), nil)
-	sch.Properties["action"].Enum = enum
 	return &mcp.Tool{Name: "state", Description: llmprompts.HeadlessToolState.Text(s.prompts, llmprompts.NoVars{}) + desc.String(), InputSchema: sch}
 }
 
@@ -173,12 +159,6 @@ func (d stateCallArgs) str(k string) string {
 
 func (d stateCallArgs) raw(k string) string {
 	var v string
-	_ = json.Unmarshal(d.fields[k], &v)
-	return v
-}
-
-func (d stateCallArgs) boolean(k string) bool {
-	var v bool
 	_ = json.Unmarshal(d.fields[k], &v)
 	return v
 }
@@ -353,21 +333,6 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 			return oneOut(stateFail(d.action, opID, err), "")
 		}
 		return oneOut(Item{ID: opID, Status: StatusDone, Message: fmt.Sprintf("Cancelled the %s operation.", res.Kind)}, "")
-	case "remote.fetch":
-		return s.sandboxState(ctx, req, d, func(ctx context.Context, g Grant) (RemoteResult, error) {
-			remote := remoteName(d.str("remote"))
-			if len(remote) > 255 || strings.HasPrefix(remote, "-") {
-				return RemoteResult{}, ToolError("remote must be a remote name of your repo.")
-			}
-			return s.sandbox.FetchRemote(ctx, g.RunID, remote)
-		})
-	case "branch.push":
-		return s.sandboxState(ctx, req, d, func(ctx context.Context, g Grant) (RemoteResult, error) {
-			if !g.Sandbox.Push {
-				return RemoteResult{}, ToolError("push is not allowed in a read-only step.")
-			}
-			return s.sandbox.PushBranch(ctx, g.RunID, d.boolean("force"))
-		})
 	case "branch.base":
 		res, err := s.space.SetAgentBase(ctx, call, SetBaseArgs{Repo: d.str("repo"), Branch: d.str("branch"), Base: d.str("base")})
 		if err != nil {
@@ -404,7 +369,7 @@ func (s *Server) stateGitBookkeeping(ctx context.Context, call SpaceCall, d stat
 	var err error
 	switch d.action {
 	case "worktree.add":
-		res, err = s.space.AddWorktree(ctx, call, AddWorktreeArgs{Repo: d.str("repo"), Branch: d.str("branch"), Base: d.str("base")})
+		res, err = s.space.AddWorktree(ctx, call, AddWorktreeArgs{Repo: d.str("repo"), Branch: d.str("branch"), Base: d.str("base"), Path: d.str("path")})
 	case "branch.switch":
 		res, err = s.space.SwitchBranch(ctx, call, SwitchBranchArgs{Worktree: d.str("worktree"), Branch: d.str("branch"), Base: d.str("base")})
 	default:
@@ -430,8 +395,7 @@ func gitStateText(action string, r GitStateResult) string {
 	return fmt.Sprintf("Branch is now %s in %s.", r.Branch, r.Repo)
 }
 
-// stateAgentLaunch runs agent.spawn: Kira starts the session, so host, Docker and sandbox stay
-// its own.
+// stateAgentLaunch runs agent.spawn: Kira starts the session, so host and Docker stay its own.
 func (s *Server) stateAgentLaunch(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
 	name := d.str("name")
 	prompt := d.raw("prompt")
@@ -440,15 +404,12 @@ func (s *Server) stateAgentLaunch(ctx context.Context, call SpaceCall, d stateCa
 	}
 	res, err := s.space.LaunchAgent(ctx, call, LaunchAgentArgs{
 		Name: name, Prompt: prompt, Repo: d.str("repo"), Worktree: d.str("worktree"),
-		Provider: d.str("provider"), Model: d.str("model"), Effort: d.str("effort"), Sandbox: d.str("sandbox"),
+		Provider: d.str("provider"), Model: d.str("model"), Effort: d.str("effort"),
 	})
 	if err != nil {
 		return oneOut(stateFail(d.action, name, err), "")
 	}
 	msg := fmt.Sprintf("Started %s (%s) in %s.", res.Name, strings.TrimSpace(res.Provider+" "+res.Model+" "+res.Effort), res.Worktree)
-	if res.Sandbox != "" {
-		msg += " Sandbox: " + res.Sandbox + "."
-	}
 	if res.Note != "" {
 		msg += " " + res.Note
 	}
@@ -495,25 +456,6 @@ func removedItem(id, outcome, next string) Item {
 		return Item{ID: id, Status: StatusDenied, Message: next}
 	}
 	return Item{ID: id, Status: StatusFailed, Message: next}
-}
-
-func (s *Server) sandboxState(ctx context.Context, req *mcp.CallToolRequest, d stateCallArgs, run func(context.Context, Grant) (RemoteResult, error)) stateOutcome {
-	g, ok := s.runGrant(req)
-	if !ok || s.sandbox == nil {
-		return stateOutcome{reply: oneItem(Item{ID: d.action, Status: StatusInvalid, Message: d.action + " is not available for this session."}, "")}
-	}
-	res, err := run(ctx, g)
-	if err != nil {
-		return stateOutcome{reply: oneItem(stateFail(d.action, d.action, err), "")}
-	}
-	msg := fmt.Sprintf("%s %s.", map[string]string{"remote.fetch": "Fetched", "branch.push": "Pushed"}[d.action], res.Remote)
-	if res.Branch != "" && d.action == "branch.push" {
-		msg = fmt.Sprintf("Pushed %s to %s.", res.Branch, res.Remote)
-	}
-	if out := trimRemoteOutput(res.Output); out != "" {
-		msg += "\n" + out
-	}
-	return stateOutcome{reply: oneItem(Item{ID: d.action, Status: StatusDone, Message: msg}, "")}
 }
 
 // finishState is step.finish: a run's finish (outcome goes to Kira) or a session stage's (draft

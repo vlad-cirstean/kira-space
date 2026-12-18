@@ -27,7 +27,7 @@ func TestResolvePolicy(t *testing.T) {
 	rt := testRuntime(home)
 	p, notes, err := ResolvePolicy(Input{
 		RunID: "r", Access: AccessWrite, Worktrees: []string{link}, Read: []string{"~/specs", "~/nope"},
-		Scratch: filepath.Join(real, "scratch"), Cache: filepath.Join(real, "cache"), Branch: map[string]string{link: "b"},
+		Scratch: filepath.Join(real, "scratch"), Cache: filepath.Join(real, "cache"),
 		DenyWrite: []string{filepath.Join(link, "state.yaml")},
 	}, rt)
 	if err != nil {
@@ -48,8 +48,8 @@ func TestResolvePolicy(t *testing.T) {
 	if len(p.DenyWrite) != 1 || p.DenyWrite[0] != filepath.Join(wt, "state.yaml") {
 		t.Fatalf("deny write: %v", p.DenyWrite)
 	}
-	if p.Branch[wt] != "b" {
-		t.Fatalf("branch: %v", p.Branch)
+	if len(p.GitCommon) != 1 || p.GitCommon[0] != filepath.Join(repo, ".git") {
+		t.Fatalf("git common: %v", p.GitCommon)
 	}
 	if _, _, err := ResolvePolicy(Input{Access: AccessWrite, Worktrees: []string{filepath.Join(real, "gone")}, Scratch: p.Scratch, Cache: p.Cache}, rt); err == nil {
 		t.Fatal("missing worktree must fail")

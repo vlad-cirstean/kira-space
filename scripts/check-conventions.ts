@@ -56,10 +56,12 @@
  * tracked Go file under `apps/<app>/tests/claude/`: every real claude run uses `claudeModel`, which
  * `helpers_test.go` declares once. Comments are not pins. No allow marker.
  *
- * N25 Kira adds no block on an agent's tools: no deny-list write, block flag or key, refusing hook
- * answer or deny tool rule literal in tracked non-test Go under `apps/` and `internal/`, outside
- * the paths of `AGENT_BLOCK_ALLOW` (owner-set rules rendered verbatim, owner-picked sandbox, the
- * `Stop` reminder). No allow marker: a new entry is a visible edit of this file.
+ * N25 Kira adds no rule, gate, refusal or sandbox the owner did not configure: no deny-list write, block flag or key, refusing hook
+ * answer, deny tool rule literal or hard-coded sandbox (`agentsandbox.Input{`, `AccessWrite`,
+ * `AccessRead`, `LaunchSandbox{`, `.WriteSandbox()`) in tracked non-test Go under `apps/` and `internal/`, outside
+ * the line allows of `AGENT_BLOCK_LINE_ALLOW` (owner-set rules rendered verbatim, owner-chosen
+ * sandbox, the `Stop` reminder). No allow marker: a new entry is a visible edit of this file.
+ * Prompt text that forbids is caught by `checkprompts` (`offerProblems`), which sees each registry entry with its apps.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -1477,21 +1479,82 @@ export function modelLiteralHits(path: string, source: string): Hit[] {
   return hits;
 }
 
-/** Files where a deny, block flag or refusing hook answer is an owner rule or a reminder. */
-const AGENT_BLOCK_ALLOW: ReadonlyArray<{ path: string; reason: string }> = [
-  { path: 'internal/harness/claude/settings.go', reason: 'renders owner settings.yaml' },
-  { path: 'internal/agentcfg/build.go', reason: "owner's settings.yaml" },
-  { path: 'internal/agentport/claude_export.go', reason: "owner's own agent config files" },
-  { path: 'internal/agentport/claude_import.go', reason: "owner's own agent config files" },
-  { path: 'internal/scriptruns/sandbox.go', reason: 'owner-picked sandbox' },
-  { path: 'apps/kira-space/internal/ade/sandbox_tui.go', reason: 'owner-picked sandbox' },
-];
 /** Exact lines in otherwise guarded files; each is an owner rule pass-through or a reminder. */
 const AGENT_BLOCK_LINE_ALLOW: ReadonlyArray<{ path: string; line: RegExp; reason: string }> = [
   {
+    path: 'apps/kira-space/internal/ade/sandbox_tui.go',
+    line: /pa\.DisallowedTools = append\(slices\.Clone\(pa\.DisallowedTools\), sr\.prep\.Disallowed\.\.\.\)/,
+    reason: 'owner-chosen launch sandbox',
+  },
+  {
+    path: 'apps/kira-space/internal/ade/taskfolder.go',
+    line: /return \[\]string\{"Edit\(" \+ g \+ "\)", "Write\(" \+ g \+ "\)"\}/,
+    reason: 'allow rules for the task folder, not a block',
+  },
+  {
+    path: 'internal/agentcfg/build.go',
+    line: /out\.Allow, out\.Deny = s\.Permissions\.Allow, s\.Permissions\.Deny/,
+    reason: "owner's settings.yaml",
+  },
+  {
+    path: 'internal/agentport/claude_export.go',
+    line: /DefaultMode string\s+`json:"defaultMode"`/,
+    reason: "owner's own agent config files",
+  },
+  {
+    path: 'internal/agentport/claude_export.go',
+    line: /p\.set\(\[\]string\{"permissions", "defaultMode"\}, perm\.DefaultMode\)/,
+    reason: "owner's own agent config files",
+  },
+  {
+    path: 'internal/agentport/claude_import.go',
+    line: /DefaultMode string\s+`json:"defaultMode"`/,
+    reason: "owner's own agent config files",
+  },
+  {
+    path: 'internal/harness/claude/mcp.go',
+    line: /add\("Bash\(" \+ bp \+ "\)"\)/,
+    reason: 'allow rule of an owner smart script',
+  },
+  {
+    path: 'internal/harness/claude/settings.go',
+    line: /perm := permissionsDoc\{Deny: s\.Deny, Allow: s\.Allow, DefaultMode: sec\.PermissionMode\}/,
+    reason: 'renders owner settings.yaml',
+  },
+  {
+    path: 'internal/harness/opencode/port.go',
+    line: /return "(?:Bash|Edit)\(/,
+    reason: "translates the owner's own rules",
+  },
+  {
+    path: 'internal/harness/opencode/tools.go',
+    line: /add\("Bash\(" \+ bp \+ "\)"\)/,
+    reason: 'allow rule of an owner smart script',
+  },
+  {
+    path: 'internal/harness/sandbox.go',
+    line: /out = append\(out, "Edit", "Write", "NotebookEdit"\)/,
+    reason: 'owner sandbox: read only',
+  },
+  {
+    path: 'internal/harness/sandbox.go',
+    line: /"Edit\(\/"\+filepath\.ToSlash\(r\)\+"\/\*\*\)"/,
+    reason: 'owner sandbox: read dirs',
+  },
+  {
+    path: 'internal/harness/sandbox.go',
+    line: /out = append\(out, "Read\(\/"\+filepath\.ToSlash\([df]\)\+"(?:\/\*\*)?\)"\)/,
+    reason: 'owner sandbox: harden credential reads',
+  },
+  {
+    path: 'internal/harness/sandbox.go',
+    line: /out = append\(out, "WebFetch", "WebSearch"\)/,
+    reason: 'owner sandbox: network off',
+  },
+  {
     path: 'apps/kira-space/internal/ade/tracker.go',
     line: /DisallowedTools:\s*args\.DisallowedTools/,
-    reason: 'passes the owner-picked sandbox denies to the spec',
+    reason: 'passes the owner-chosen sandbox denies to the spec',
   },
   {
     path: 'internal/harness/claude/headless.go',
@@ -1516,7 +1579,7 @@ const AGENT_BLOCK_LINE_ALLOW: ReadonlyArray<{ path: string; line: RegExp; reason
   {
     path: 'internal/harness/claude/hooks/http.go',
     line: /"decision": "block", "reason": text/,
-    reason: 'Stop hands the owner a reminder once',
+    reason: 'Stop hands the owner-enabled stop gate text once',
   },
   {
     path: 'internal/harness/opencode/interactive.go',
@@ -1548,9 +1611,19 @@ const AGENT_BLOCK_LINE_ALLOW: ReadonlyArray<{ path: string; line: RegExp; reason
     line: /r\.entries = append\(\[\]ruleEntry\{\{"\*", "deny"\}\}, r\.entries\.\.\.\)/,
     reason: 'isolated smart-script permission doc: allow list without star denies the rest',
   },
+  {
+    path: 'apps/kira-space/internal/ade/sandbox_tui.go',
+    line: /adewire\.LaunchSandbox\{Access: string\(o\.Access\)/,
+    reason: 'converter of the owner setting to its wire shape',
+  },
 ];
+const N25_DENIAL_FUNC = /Den(?:y|ies|ial)|Disallow/;
+const N25_FUNC = /^func (?:\([^)]*\)\s*)?(\w+)\(/;
+const N25_TOOL_LITERAL = /"(?:Bash|Edit|Write|NotebookEdit|Read|WebFetch|WebSearch)"/;
 const N25_PATH = /^(?:apps|internal)\/.+\.go$/;
 const N25_SKIP = /_test\.go$|(?:^|\/)tests\/|(?:^|\/)testdata\//;
+const N25_SANDBOX_LITERAL =
+  /\bagentsandbox\.(?:Input\{|Access(?:Write|Read)\b)|\badewire\.LaunchSandbox\{|\.WriteSandbox\(\)/;
 const N25_PATTERNS: readonly [RegExp, string, RegExp?][] = [
   [/\bDisallowedTools\s*(?::|=(?!=))/, 'writes a disallowed-tools list'],
   [/\.Deny\s*=(?!=)|\bDeny:\s/, 'writes a deny list'],
@@ -1565,6 +1638,11 @@ const N25_PATTERNS: readonly [RegExp, string, RegExp?][] = [
   ],
   [/"--(?:disallowed-tools|tools)"/, 'block flag or key'],
   [
+    /"(?:Bash|Edit|Write|NotebookEdit|Read|WebFetch|WebSearch|mcp__[\w-]*)\([^"]*"\s*\+/,
+    'tool rule built by concat',
+  ],
+  [N25_SANDBOX_LITERAL, 'hard-coded sandbox'],
+  [
     /\{[^{}]*,\s*"deny"\s*\}|\btranslateRules\(.*"deny"/,
     'opencode deny rule',
     /^internal\/harness\/opencode\//,
@@ -1573,16 +1651,21 @@ const N25_PATTERNS: readonly [RegExp, string, RegExp?][] = [
 
 /** N25: Kira-originated blocks on agent tools. */
 export function agentBlockHits(path: string, source: string): Hit[] {
-  if (!N25_PATH.test(path) || N25_SKIP.test(path)) return [];
-  if (AGENT_BLOCK_ALLOW.some((a) => a.path === path)) return [];
+  if (!N25_PATH.test(path) || N25_SKIP.test(path) || path.startsWith('internal/agentsandbox/'))
+    return [];
   const lineAllow = AGENT_BLOCK_LINE_ALLOW.filter((a) => a.path === path);
   const hits: Hit[] = [];
+  let inDenial = false;
   stripGoComments(source)
     .split('\n')
     .forEach((line, i) => {
-      const found = N25_PATTERNS.find(
-        ([re, , scope]) => re.test(line) && (!scope || scope.test(path)),
-      );
+      const fn = N25_FUNC.exec(line);
+      if (fn) inDenial = N25_DENIAL_FUNC.test(fn[1] ?? '');
+      const found: readonly [RegExp, string, RegExp?] | undefined =
+        N25_PATTERNS.find(([re, , scope]) => re.test(line) && (!scope || scope.test(path))) ??
+        (inDenial && N25_TOOL_LITERAL.test(line)
+          ? [N25_TOOL_LITERAL, 'denial literal slice']
+          : undefined);
       if (!found || lineAllow.some((a) => a.line.test(line))) return;
       hits.push({
         rule: 'N25',
@@ -1590,6 +1673,76 @@ export function agentBlockHits(path: string, source: string): Hit[] {
         message: `Kira never blocks agent tools (${found[1]}). Owner rule: agents may use any tool the owner did not deny (docs/architecture/agents.md "Kira never blocks agent tools"). Owner-set rules come from settings.yaml, the owner's config files or a sandbox block.`,
       });
     });
+  return hits;
+}
+
+const OWNER_SETTING_RULES: ReadonlyArray<{
+  path: RegExp;
+  re: RegExp;
+  label: string;
+}> = [
+  {
+    path: /(?:^|\/)internal\/appwire\//,
+    re: /SetAnswerHandlers\((?![\w.]*\bStopAnswer\b)/,
+    label: 'stop answer bypasses the owner stop setting',
+  },
+  {
+    path: /(?:^|\/)internal\/execcmd\//,
+    re: /\bDefaults:\s*Levels\{[^}]*\b(?:Ask|Deny)\b/,
+    label: 'exec default asks or denies',
+  },
+  {
+    path: /(?:^|\/)internal\/execcmd\//,
+    re: /\bPrompt\s*=\s*true\b|\bPrompt:\s*true\b/,
+    label: 'forced exec prompt',
+  },
+  {
+    path: /(?:^|\/)internal\/dbmcp\//,
+    re: /\br\.ask\([^,]+,\s*true\b/,
+    label: 'forced exec prompt',
+  },
+  {
+    path: /(?:^|\/)internal\/storage\//,
+    re: /ExecUnknown\s*[:=]\s*string\(execcmd\.(?:Ask|Deny)\)/,
+    label: 'exec unknown default asks or denies',
+  },
+];
+const OWNER_SETTING_LINE_ALLOW: ReadonlyArray<{
+  path: RegExp;
+  line: RegExp;
+  reason: string;
+}> = [
+  {
+    path: /(?:^|\/)repos\/settings\.go$/,
+    line: /(?:return|ExecUnknown =) string\(execcmd\.Deny\)/,
+    reason: 'unreadable stored value fails closed',
+  },
+];
+
+/** N25: Kira adds no gate the owner did not set (stop answer, exec defaults, forced prompts). */
+export function ownerSettingHits(path: string, source: string): Hit[] {
+  if (!N25_PATH.test(path) || N25_SKIP.test(path)) return [];
+  const hits: Hit[] = [];
+  const src = stripGoComments(source);
+  const push = (where: string, label: string) =>
+    hits.push({
+      rule: 'N25',
+      path: where,
+      message: `Kira adds no rule the owner did not set (${label}). Owner settings gate it (docs/architecture/agents.md "Kira never blocks agent tools").`,
+    });
+  src.split('\n').forEach((line, i) => {
+    for (const r of OWNER_SETTING_RULES) {
+      if (!r.path.test(path) || !r.re.test(line)) continue;
+      if (OWNER_SETTING_LINE_ALLOW.some((a) => a.path.test(path) && a.line.test(line))) continue;
+      push(`${path}:${i + 1}`, r.label);
+    }
+  });
+  if (/(?:^|\/)internal\/ade\/stopgate\.go$/.test(path)) {
+    const at = src.indexOf('func (b *TaskBoard) StopAnswer(');
+    const end = at < 0 ? -1 : src.indexOf('\n}\n', at);
+    const body = at < 0 || end < 0 ? '' : src.slice(at, end);
+    if (!/\bStopGate\b/.test(body)) push(path, 'stop answer ignores the owner stop setting');
+  }
   return hits;
 }
 
@@ -1608,6 +1761,7 @@ function historyHits(): Hit[] {
     hits.push(...wideCommentHits(path, source));
     hits.push(...modelLiteralHits(path, source));
     hits.push(...agentBlockHits(path, source));
+    hits.push(...ownerSettingHits(path, source));
   }
   return hits;
 }

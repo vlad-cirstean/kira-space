@@ -13,6 +13,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/flowtest"
@@ -139,8 +140,19 @@ func apAnswer(t *testing.T, p *phone, ids []string, approve bool) (reply, []appr
 	return r, res
 }
 
+// ownerRules turns on the approvals Kira no longer raises by default.
+func ownerRules(t *testing.T, app *flowharness.App) {
+	t.Helper()
+	on := true
+	p := model.AgentPatch{ConfirmTaskCreate: &on, ReviewDetailsEdits: &on, RejectStaleDrafts: &on}
+	if _, err := app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{Agent: &p}}); err != nil {
+		t.Fatalf("Settings.Set: %v", err)
+	}
+}
+
 func TestPhoneApprovals(t *testing.T) {
 	app := flowharness.New(t)
+	ownerRules(t, app)
 	orch, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Ship login"})
 	if err != nil {
 		t.Fatal(err)
@@ -337,6 +349,7 @@ func TestPhoneApprovals(t *testing.T) {
 // A phone answers details.edit: Approve keeps the agent's edit.
 func TestPhoneDetailsEdit(t *testing.T) {
 	app := flowharness.New(t)
+	ownerRules(t, app)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Login form"})
 	if err != nil {
 		t.Fatal(err)
@@ -408,5 +421,60 @@ func TestPhoneDetailsEdit(t *testing.T) {
 	raw, err := os.ReadFile(older)
 	if err != nil || string(raw) != changed {
 		t.Fatalf("note after the phone approved = %q, %v", raw, err)
+	}
+}
+
+// With the default settings another agent's note edit is accepted at once: no details.edit card
+// reaches the phone.
+func TestPhoneNoDetailsEditByDefault(t *testing.T) {
+	app := flowharness.New(t)
+	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Login form"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	where, err := app.W.AdeTask.DetailsFolder(ctx, adewire.DiskChangesArgs{TaskID: task.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const rel = "notes/20261101T100000-s2.md"
+	sync := func(session string) string {
+		reply, err := app.W.AdeBoard.SyncTaskFiles(ctx, agentmcp.SpaceCall{TaskID: task.ID, SessionID: session}, []string{rel})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return reply
+	}
+	path := filepath.Join(where.Path, rel)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("Check the error states."), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if reply := sync("session-2"); !strings.HasPrefix(reply, "accepted 1") {
+		t.Fatalf("session-2 note = %q", reply)
+	}
+	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: "Newer note."}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("Check the error states and the empty form."), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if reply := sync("session-1"); !strings.HasPrefix(reply, "accepted 1, pending user 0") {
+		t.Fatalf("session-1 edit = %q, want accepted at once", reply)
+	}
+	st := serve(t, app)
+	p := newPhone(t, st.AppURL)
+	deviceID := p.pair(app, "Ana's phone")
+	if err := app.W.Mobile.SetDevicePermissions(bridge.MobileDevicePermissionsArgs{ID: deviceID, AgentInput: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.W.Mobile.SetAgentInputEnabled(bridge.MobileSetAgentInputArgs{Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	var listed []approvals.Item
+	p.get("/api/approvals").json(t, &listed)
+	if len(listed) != 0 {
+		t.Fatalf("phone approvals = %v, want none", apIDs(listed))
 	}
 }

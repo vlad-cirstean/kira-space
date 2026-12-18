@@ -110,10 +110,12 @@ type worktreeResult struct {
 
 // ensureWorktree makes the branch's worktree exist: a checked-out branch runs there, a created one
 // gets an existingBranch worktree, else a newBranch from its base.
-func (b *TaskBoard) ensureWorktree(ctx context.Context, rec model.CodeRepo, sb model.AdeTaskBranch, naming newBranchName) (worktreeResult, error) {
+func (b *TaskBoard) ensureWorktree(ctx context.Context, rec model.CodeRepo, sb model.AdeTaskBranch, naming newBranchName) (res worktreeResult, err error) {
 	if err := b.checkNotArchiving(sb.TaskID); err != nil {
 		return worktreeResult{}, err
 	}
+	end := b.beginWorktreeOp(sb.ID, wtCreating)
+	defer func() { end(err) }()
 	// A host seed streams the repo for minutes: it takes the repo lock only for its git parts.
 	if host, err := b.hostOfTask(sb.TaskID); err != nil {
 		return worktreeResult{}, err
@@ -123,6 +125,21 @@ func (b *TaskBoard) ensureWorktree(ctx context.Context, rec model.CodeRepo, sb m
 	mu := b.repoMutex(sb.CodeRepoID)
 	mu.Lock()
 	defer mu.Unlock()
+	// Creates run outside the task lock: the row may have been named, detached or archived since
+	// the caller read it.
+	cur, err := b.deps.Tasks.GetBranch(sb.ID)
+	if err != nil {
+		return worktreeResult{}, err
+	}
+	if cur.ArchivedAt != nil {
+		return worktreeResult{}, invalid("branch %s is no longer on the task", cmpNonEmpty(cur.Name, sb.ID))
+	}
+	if sb.Name == "" {
+		sb.Name = cur.Name
+	}
+	if sb.WorktreeDir == "" {
+		sb.WorktreeDir = cur.WorktreeDir
+	}
 	entry, err := b.openRepo(ctx, sb.CodeRepoID)
 	if err != nil {
 		return worktreeResult{}, err

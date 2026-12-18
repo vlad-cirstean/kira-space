@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/environments"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/keptvars"
 )
@@ -192,15 +193,20 @@ func TestRedirectGuardBindsUserValueToOrigin(t *testing.T) {
 	if err := bound(hop("https://A.example/next")); err != nil {
 		t.Fatalf("same origin hop: %v", err)
 	}
-	// The default rule set asks first; an approved request still may not hop to another host.
-	def := redirectGuard("GET", nil, execrules.HTTPPolicy{}, origin, true, "")
+	// An owner who asks on every request: an approved request still may not hop to another host.
+	ask := execcmd.Levels{Read: execcmd.Ask, Write: execcmd.Ask, Destructive: execcmd.Ask}
+	set, err := execrules.Compile(nil, map[string]execcmd.Levels{"curl": ask})
+	if err != nil {
+		t.Fatal(err)
+	}
+	def := redirectGuard("GET", nil, set.HTTP(), origin, true, "")
 	if def == nil {
-		t.Fatal("the default rule set needs a guard")
+		t.Fatal("an ask rule set needs a guard")
 	}
 	if err := def(hop("https://a.example/next")); err != nil {
 		t.Fatalf("same host hop: %v", err)
 	}
 	if err := def(hop("http://127.0.0.1:8080/admin")); err == nil {
-		t.Fatal("a hop to another host passed under the default rule set")
+		t.Fatal("a hop to another host passed under an ask rule set")
 	}
 }

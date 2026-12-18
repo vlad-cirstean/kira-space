@@ -77,6 +77,7 @@ func (f *fixture) execSetup(t *testing.T, hosts string, autoReads bool) (*server
 		}
 	}
 	f.setExecTool(t, true)
+	f.setDefaults(t, nil)
 	envs, err := f.app.W.Environments.List()
 	if err != nil || len(envs) != 1 {
 		t.Fatalf("EnvironmentList = %+v, %v", envs, err)

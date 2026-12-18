@@ -54,7 +54,7 @@ func TestTerminalAgentHooks(t *testing.T) {
 }
 
 // hookEvents copies internal/harness/claude/hooks/config.go's hookEvents for the same reason.
-var hookEvents = []string{"SessionStart", "SessionEnd", "PreToolUse", "PostToolUse", "Notification", "Stop", "UserPromptSubmit", "SubagentStop"}
+var hookEvents = []string{"SessionStart", "SessionEnd", "PreToolUse", "PostToolUse", "PostToolUseFailure", "Notification", "Stop", "UserPromptSubmit", "SubagentStop"}
 
 func captureSettings(t *testing.T, dir, capture string) string {
 	t.Helper()
@@ -145,6 +145,29 @@ func TestHookPayloadContract(t *testing.T) {
 			t.Errorf("SessionStart payload lacks %q: %v", "source", p)
 		}
 	}
+}
+
+// TestHookToolFailure pins that a failed Bash call ends with PostToolUseFailure, not PostToolUse:
+// the board treats it as the end of a running shell tool.
+func TestHookToolFailure(t *testing.T) {
+	repo := flowRepo(t)
+	app := newRealApp(t, repo)
+	dir := t.TempDir()
+	capture := filepath.Join(dir, "capture.jsonl")
+	settings := captureSettings(t, dir, capture)
+
+	app.claudeP(t, repo, nil,
+		"Use the Bash tool to run exactly: false. Then reply with the word done.",
+		"--settings", settings, "--allowedTools", "Bash(false)")
+	for _, p := range readPayloads(t, capture) {
+		if p["hook_event_name"] == "PostToolUseFailure" {
+			if s, _ := p["tool_use_id"].(string); s == "" {
+				t.Errorf("PostToolUseFailure lacks tool_use_id: %v", p)
+			}
+			return
+		}
+	}
+	t.Fatalf("no PostToolUseFailure payload captured for a failing Bash call")
 }
 
 // TestHookBackgroundTasks pins the payload facts background status relies on: Stop lists running

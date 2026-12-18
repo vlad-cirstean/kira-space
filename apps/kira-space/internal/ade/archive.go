@@ -2,11 +2,14 @@ package ade
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"golang.org/x/sync/errgroup"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
@@ -78,15 +81,36 @@ func (b *TaskBoard) ArchiveRisk(ctx context.Context, taskID string) (adewire.Arc
 	if err != nil {
 		return adewire.ArchiveRisk{}, err
 	}
-	out := adewire.ArchiveRisk{TaskID: taskID, Branches: []adewire.BranchRisk{}}
-	for _, lb := range linked {
-		risk, err := b.branchRisk(ctx, lb)
-		if err != nil {
-			return adewire.ArchiveRisk{}, err
-		}
-		out.Branches = append(out.Branches, risk)
+	risks := make([]adewire.BranchRisk, len(linked))
+	at := linkedIndex(linked)
+	err = eachLinked(ctx, linked, func(ctx context.Context, lb linkedBranch) (err error) {
+		risks[at[lb.sb.ID]], err = b.branchRisk(ctx, lb)
+		return err
+	})
+	if err != nil {
+		return adewire.ArchiveRisk{}, err
 	}
-	return out, nil
+	return adewire.ArchiveRisk{TaskID: taskID, Branches: risks}, nil
+}
+
+// linkedIndex maps each linked row to its slot, for a callback that fills a result slice.
+func linkedIndex(linked []linkedBranch) map[string]int {
+	at := make(map[string]int, len(linked))
+	for i, lb := range linked {
+		at[lb.sb.ID] = i
+	}
+	return at
+}
+
+// eachLinked runs fn over the linked worktrees concurrently, bounded; the first error cancels the
+// rest, as a read should.
+func eachLinked(ctx context.Context, linked []linkedBranch, fn func(context.Context, linkedBranch) error) error {
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(boardFanOut)
+	for _, lb := range linked {
+		g.Go(func() error { return fn(gctx, lb) })
+	}
+	return g.Wait()
 }
 
 func (b *TaskBoard) branchRisk(ctx context.Context, lb linkedBranch) (adewire.BranchRisk, error) {
@@ -153,6 +177,7 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 	barrier := b.taskMu(taskID)
 	barrier.Lock()
 	barrier.Unlock() //nolint:staticcheck // empty critical section drains in-flight launches
+	b.awaitProvisions(taskID)
 	tc, err := b.loadTaskCtx(taskID)
 	if err != nil {
 		return err
@@ -161,17 +186,23 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 	if err != nil {
 		return err
 	}
+	blockedKind := make([]string, len(linked))
+	at := linkedIndex(linked)
+	err = eachLinked(ctx, linked, func(ctx context.Context, lb linkedBranch) error {
+		pf, err := lb.entry.WorktreeRemovePreflight(ctx, lb.path)
+		if err == nil && pf.Verdict == "blocked" && len(pf.Blockers) > 0 {
+			blockedKind[at[lb.sb.ID]] = pf.Blockers[0].Kind
+		}
+		return err
+	})
+	if err != nil {
+		return err
+	}
 	var blocked []string
-	var risks []adewire.BranchRisk
-	for _, lb := range linked {
-		risk, err := b.branchRisk(ctx, lb)
-		if err != nil {
-			return err
+	for i, lb := range linked {
+		if blockedKind[i] != "" {
+			blocked = append(blocked, fmt.Sprintf("%s (%s)", lb.sb.Name, blockedKind[i]))
 		}
-		if risk.Blocked != "" {
-			blocked = append(blocked, fmt.Sprintf("%s (%s)", lb.sb.Name, risk.Blocked))
-		}
-		risks = append(risks, risk)
 	}
 	if len(blocked) > 0 {
 		return invalid("cannot archive: worktree of %s cannot be removed", strings.Join(blocked, ", "))
@@ -194,20 +225,21 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 	}
 	// Work is stopped, so dirty sets no longer move: compare every token once before any removal,
 	// so a refusal never leaves worktrees gone.
-	for _, lb := range linked {
-		if err := b.checkDiscard(ctx, lb, discardTokens[lb.sb.ID]); err != nil {
-			return err
-		}
+	if err := eachLinked(ctx, linked, func(ctx context.Context, lb linkedBranch) error {
+		return b.checkDiscard(ctx, lb, discardTokens[lb.sb.ID])
+	}); err != nil {
+		return err
 	}
-	for _, lb := range linked {
-		if err := b.removeWorktree(ctx, lb, discardTokens[lb.sb.ID]); err != nil {
-			return err
-		}
+	if err := b.removeLinked(ctx, linked, discardTokens); err != nil {
+		return err
 	}
 	b.closeTaskWindows(tc)
 	b.snapshotChangeRequests(ctx, taskID, tc.branches)
 	err = b.deps.Tasks.ArchiveTask(taskID, b.deps.Now().UnixMilli())
 	if err == nil {
+		for _, br := range tc.branches {
+			b.forgetRows(br.ID)
+		}
 		b.removeClones(taskID)
 		b.writeArchivedState(taskID)
 	}
@@ -219,6 +251,7 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 		slog.Warn("ade: archive: clear unseen", "scope", "ade", "task", taskID, "err", err)
 	}
 	b.removeTaskDir(taskID)
+	b.removeTaskWorktreeRoot(taskID)
 	if b.files != nil {
 		b.files.forgetTask(taskID)
 	}
@@ -228,6 +261,27 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 	b.notifyBoard()
 	b.notifySessions()
 	return nil
+}
+
+// removeLinked removes the worktrees, repos concurrently and one repo's rows in order. Every repo
+// is tried; the failed rows come back joined, in branch order, and removed ones stay removed.
+func (b *TaskBoard) removeLinked(ctx context.Context, linked []linkedBranch, discardTokens map[string]string) error {
+	rows := make([]model.AdeTaskBranch, len(linked))
+	byID := make(map[string]linkedBranch, len(linked))
+	for i, lb := range linked {
+		rows[i] = lb.sb
+		byID[lb.sb.ID] = lb
+	}
+	errs := b.perRepo(rows, func(sb model.AdeTaskBranch) error {
+		return b.removeWorktree(ctx, byID[sb.ID], discardTokens[sb.ID])
+	})
+	var out []error
+	for _, lb := range linked {
+		if err := errs[lb.sb.ID]; err != nil {
+			out = append(out, err)
+		}
+	}
+	return errors.Join(out...)
 }
 
 func (b *TaskBoard) checkDiscard(ctx context.Context, lb linkedBranch, token string) error {
@@ -251,23 +305,29 @@ func (b *TaskBoard) snapshotChangeRequests(ctx context.Context, taskID string, r
 	ctx, cancel := context.WithTimeout(ctx, archiveSnapshotTimeout)
 	defer cancel()
 	repoIDs, byRepo := branchesByRepo(rows)
-	crs := map[string]model.AdeChangeRequest{}
+	var crs collector[model.AdeChangeRequest]
+	var g errgroup.Group
+	g.SetLimit(boardFanOut)
 	for _, id := range repoIDs {
-		entry, err := b.openRepo(ctx, id)
-		if err != nil {
-			slog.Warn("ade: archive snapshot: open repo", "scope", "ade", "repo", id, "err", err)
-			continue
-		}
-		_, _, found, _ := resolveRepoHost(ctx, entry, byRepo[id])
-		for branchID, cr := range found {
-			crs[branchID] = model.AdeChangeRequest{Number: cr.Number, Title: cr.Title, State: cr.State, URL: cr.URL}
-		}
+		g.Go(func() error {
+			entry, err := b.openRepo(ctx, id)
+			if err != nil {
+				slog.Warn("ade: archive snapshot: open repo", "scope", "ade", "repo", id, "err", err)
+				return nil
+			}
+			_, _, found, _ := resolveRepoHost(ctx, entry, byRepo[id])
+			for branchID, cr := range found {
+				crs.put(branchID, model.AdeChangeRequest{Number: cr.Number, Title: cr.Title, State: cr.State, URL: cr.URL})
+			}
+			return nil
+		})
 	}
+	_ = g.Wait()
 	ids := make([]string, 0, len(rows))
 	for _, r := range rows {
 		ids = append(ids, r.ID)
 	}
-	if err := b.deps.Tasks.SetBranchChangeRequests(ids, crs); err != nil {
+	if err := b.deps.Tasks.SetBranchChangeRequests(ids, crs.all()); err != nil {
 		slog.Warn("ade: archive snapshot: store", "scope", "ade", "task", taskID, "err", err)
 	}
 }
@@ -316,16 +376,30 @@ func (b *TaskBoard) removeWorktree(ctx context.Context, lb linkedBranch, discard
 
 // removeWorktreeLocked is removeWorktree for a caller holding the repo lock; uncommitted changes go
 // only with discardToken, rechecked by the op's preflight.
-func (b *TaskBoard) removeWorktreeLocked(ctx context.Context, lb linkedBranch, discardToken string) error {
+func (b *TaskBoard) removeWorktreeLocked(ctx context.Context, lb linkedBranch, discardToken string) (err error) {
+	end := b.beginWorktreeOp(lb.sb.ID, wtRemoving)
+	defer func() { end(err) }()
 	req := gitsession.OpRequest{Kind: "worktreeRemove", Path: lb.path}
 	if discardToken != "" {
 		req.ConfirmToken = &discardToken
 	}
-	res, err := lb.entry.RunOp(ctx, b.conn.ID, boardConnLabel, req)
+	trash, err := b.trashPath()
 	if err != nil {
 		return err
 	}
-	if !res.OK {
+	req.MoveAsideTo = trash
+	res, err := lb.entry.RunOp(ctx, b.conn.ID, boardConnLabel, req)
+	if err != nil || !res.OK {
+		b.trashLive.Delete(trash)
+	}
+	if err != nil {
+		return err
+	}
+	if res.OK {
+		// The folder left its place under the gate; the recursive delete runs off it. Nothing is
+		// there when git could not move it and removed it in place.
+		b.goTracked(func() { b.dropTrash(trash) })
+	} else {
 		if res.Error != nil && res.Error.Kind == "ConfirmationRequired" {
 			return b.refuseDiscard(lb.sb.Name, 0, "", discardToken)
 		}

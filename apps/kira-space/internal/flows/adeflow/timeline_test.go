@@ -1,6 +1,7 @@
 package adeflow_test
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -9,6 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // task timeline. Contract ade-timeline: tests/ui/ade-v2-timeline.spec.ts and
@@ -40,6 +42,17 @@ func newTLFixtureWith(t *testing.T, actions map[string][]fakeagent.Action) *tlFi
 		orch: agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleOrchestrator},
 		step: agentmcp.SpaceCall{TaskID: task.ID, StepID: "build"},
 	}
+}
+
+// waitAgentStarted waits for the agent's session.start fact, which the fact queue writes after the
+// launch returns; a contract read before it would race it.
+func (f *tlFixture) waitAgentStarted(t *testing.T, agent string) {
+	t.Helper()
+	testx.WaitUntil(t, waitFor, func() bool {
+		return slices.ContainsFunc(f.timeline(t).Events, func(e adewire.TimelineEvent) bool {
+			return e.Kind == adewire.EventSessionStart && e.Agent == agent
+		})
+	})
 }
 
 func (f *tlFixture) timeline(t *testing.T) adewire.TaskTimeline {

@@ -45,6 +45,14 @@ type AdeTask struct {
 	ParentID string
 	// HostID is the Docker host the task runs in; "" is Local. Set at creation, never changed.
 	HostID string
+	// SandboxAccess is the owner's sandbox choice for every agent of the task: off, read or write.
+	SandboxAccess string
+	// SandboxHarden adds the hardening extras to a sandboxed session.
+	SandboxHarden bool
+	// SandboxNetwork is the owner's network choice: on, off or allowlist; SandboxHosts is the
+	// allowlist.
+	SandboxNetwork string
+	SandboxHosts   []string
 }
 
 // Validate asserts what no SQL constraint covers.
@@ -67,6 +75,11 @@ type AdeTaskPatch struct {
 	Est     *string
 	Color   *int
 	Kind    *string
+	// SandboxAccess and SandboxHarden set the owner's sandbox choice.
+	SandboxAccess  *string
+	SandboxHarden  *bool
+	SandboxNetwork *string
+	SandboxHosts   *[]string
 }
 
 // AdeTaskBranch is one row of ade_task_branches; Name "" means not created yet.
@@ -82,9 +95,11 @@ type AdeTaskBranch struct {
 	// BasePendingFrom is the previous base's display name while a Change base awaits a verified
 	// rebase.
 	BasePendingFrom string
-	QueuedAfter     string
-	Position        int
-	HadCommits      bool
+	// BaseInferred marks a Base Kira worked out from git on adoption; an explicit set clears it.
+	BaseInferred bool
+	QueuedAfter  string
+	Position     int
+	HadCommits   bool
 	// RecountCommits marks a had_commits counted against main on an upgraded row; the next board
 	// build recounts it.
 	RecountCommits bool

@@ -16,6 +16,10 @@
       "Read",
       "Grep",
       "Glob",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "Bash",
       "mcp__user-srv__echo",
       "mcp__kira-space__finish_step"
     ],
@@ -58,7 +62,11 @@
     "tools": [
       "Read",
       "Grep",
-      "Glob"
+      "Glob",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "Bash"
     ]
   }
 }

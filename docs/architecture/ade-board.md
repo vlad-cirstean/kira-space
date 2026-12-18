@@ -42,6 +42,7 @@ Every SecondaryTabs `count` renders `Badge variant="count"`, in ADE and elsewher
 
 ### Frontend
 
+- `Branch.worktreeOp` (`creating`, `removing`) and `Branch.worktreeError` (last create or remove failure) are memory only (`ade/wtops.go`), overlaid at board assembly, never in cached facts. The branch tag shows them first (`worktreeBusy`, `worktreeFailed`); the phone reads the same tag.
 - Pure logic of the ADE frontend lives in frontend/src/ade/v2/board/ (status, actions, needs-you rank, timeline, drop plan, fix menu); components use <script setup>.
 - ADE Pinia stores each have one concern: adeBoardUi (selection, view), adeReposUi (Repositories page tab, picked repo, unsaved-edit guard; in memory), adePanelTabs (last tab per task and branch, picked session per task; in memory, pruned against the board), adeDialogs (dialog flow and pending keys such as merge:<branch>:<target>), adeTakeOver, adeTerminals.
 - ADE server state goes through TanStack Query (queries.ts), invalidated by the push channels.
@@ -139,3 +140,9 @@ A handover is text an agent leaves for the next one. Table `ade_task_handovers` 
 - Variants: `button` (branch row, opens the PR), `tooltip` (task panel PR line), `inline` (phone plan cards: lines as text, since hover does not reach). Every reported part gets its own line, one element each.
 - Root attributes for specs: `data-pr-state`, `data-tone`, `data-checks`, `data-review`, `data-mergeable`, `data-auto-merge`.
 
+
+### Passive git facts (P907)
+
+- `Branch.remoteTip` is the tip of the branch's remote ref, set or not an upstream. `pushState(branch)` (`ade/v2/board/branchState.ts`) is the one rule: `none` without a remote tip, `pushed` when it equals `tip`, else `ahead`. A pushed row shows a Pushed badge (`ade-branch-pushed`, panel `ade-panel-pushed`, phone `phone-branch-pushed`) and is not push pending.
+- `Branch.baseInferred` marks a base Kira guessed when it adopted a worktree from git; the panel facts line adds "Base inferred" (`ade-panel-base-inferred`, phone `phone-branch-inferred`). Setting the base clears it.
+- `Board.unattached` lists worktrees that wait for a person: `{codeRepoId, path, branch, candidates, seenAt}`. `needsYou` raises a `worktree unattached` wait with action Attach on each candidate task; the desktop shows it in the task header (`AdeUnattachedBar`, `useAttachWorktree`), the phone in the needs list behind the write permission. A `push` timeline event renders as `Pushed <branch> to <remote>`.

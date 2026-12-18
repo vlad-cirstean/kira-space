@@ -160,11 +160,13 @@ type SetBaseArgs struct {
 	Base   string `json:"base"`
 }
 
-// AddWorktreeArgs: Base creates Branch from it; without Base Branch must exist.
+// AddWorktreeArgs: Base creates Branch from it; without Base Branch must exist. Path is the
+// worktree folder, default a fresh one in the task's worktree folder.
 type AddWorktreeArgs struct {
 	Repo   string `json:"repo,omitempty"`
 	Branch string `json:"branch"`
 	Base   string `json:"base,omitempty"`
+	Path   string `json:"path,omitempty"`
 }
 
 // SwitchBranchArgs: Worktree defaults to the caller's own; Base creates Branch from it.
@@ -181,14 +183,14 @@ type RenameBranchArgs struct {
 }
 
 // LaunchAgentArgs: exactly one of Repo and Worktree; empty Provider is the caller's provider, empty
-// Model and Effort the provider's defaults, empty Sandbox none (else read or write).
+// Model and Effort the provider's defaults.
 type LaunchAgentArgs struct {
-	Name, Prompt, Repo, Worktree, Provider, Model, Effort, Sandbox string
+	Name, Prompt, Repo, Worktree, Provider, Model, Effort string
 }
 
 // LaunchAgentResult echoes what started; Note says what Kira could not check.
 type LaunchAgentResult struct {
-	Name, Provider, Model, Effort, Worktree, Sandbox, Note string
+	Name, Provider, Model, Effort, Worktree, Note string
 }
 
 // GitStateResult is one bookkeeping action's outcome; Notes are what Kira Space did around git.

@@ -3,22 +3,17 @@ import { useOpsStore } from '../../../state/ops';
 import type { SpaceOpRecord } from '../../../state/opsDomain';
 import { type AdeOpKind, useAdeOpsStore } from './adeOps';
 
-// The one mapping from backend kinds (agent ops, remote-touching `mcp` git tools) to client kinds;
+// The one mapping from backend agent op kinds to client kinds;
 // a new op is one row.
 const AGENT_KINDS: Record<string, AdeOpKind> = {
   agentApproval: 'agentApproval',
   agentWorktreeRemove: 'agentWorktreeRemove',
   agentReconcile: 'agentReconcile',
 };
-const MCP_KINDS: Record<string, AdeOpKind> = {
-  'remote.fetch': 'agentFetch',
-  'branch.push': 'agentPush',
-};
 
 function mirrorKind(rec: SpaceOpRecord): AdeOpKind | null {
   if (!rec.taskId) return null;
   if (rec.category === 'agent') return AGENT_KINDS[rec.kind] ?? null;
-  if (rec.category === 'mcp' && rec.module === 'ade') return MCP_KINDS[rec.kind] ?? null;
   return null;
 }
 

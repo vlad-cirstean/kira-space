@@ -9,12 +9,16 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
 )
+
+// allowGitExec lets the session write, edit, call state and call exec unasked.
+var allowGitExec = map[string]string{".claude/settings.json": `{"permissions":{"allow":["Bash","Write","Edit","mcp__kira-space__state","` + dbmcp.SessionAllowTool + `"]}}` + "\n"}
 
 // TestAdeGitExec runs a session on a task branch: commits and rebase go through Bash, a branch
 // rename and a new base through state, and Bash push runs: Kira blocks no Bash command.
 func TestAdeGitExec(t *testing.T) {
-	f := newAdeFixture(t, allowDraft)
+	f := newAdeFixture(t, allowGitExec)
 	f.repo.Git("checkout", "-q", "-b", "develop", "main")
 	f.repo.Commit("develop marker", map[string]string{"develop-marker.txt": "marker\n"})
 	f.repo.Git("push", "-q", "origin", "develop")
@@ -27,7 +31,8 @@ func TestAdeGitExec(t *testing.T) {
 		"2. Call the state tool with action branch.rename and args name feat/greet. " +
 		"3. In Bash run git rebase origin/develop. Then call state with action branch.base and args base origin/develop. Kira never detects a rebase. " +
 		"4. In Bash run git push origin feat/greet. " +
-		"5. Reply done."}); err != nil {
+		"5. In Bash run git branch feat/greet-exec. Then call the exec tool with command git push origin feat/greet-exec, intent publish, effect destructive. " +
+		"6. Reply done."}); err != nil {
 		t.Fatalf("Send: %v", err)
 	}
 	f.waitTurns(t, mark, launch.TerminalID, 1)
@@ -47,5 +52,11 @@ func TestAdeGitExec(t *testing.T) {
 	f.waitScreen(t, time.Minute, mark, launch.TerminalID, "Bash push reaches origin", func() bool {
 		return exec.Command("git", "-C", f.repo.Dir, "ls-remote", "--exit-code", "origin", "refs/heads/feat/greet").Run() == nil
 	})
+	f.waitScreen(t, time.Minute, mark, launch.TerminalID, "exec push reaches origin", func() bool {
+		return exec.Command("git", "-C", f.repo.Dir, "ls-remote", "--exit-code", "origin", "refs/heads/feat/greet-exec").Run() == nil
+	})
+	if items, err := f.W.ApprovalsSvc.List(); err != nil || len(items) != 0 {
+		t.Fatalf("approval items = %v (error %v), want none: an exec push follows the owner rules and none ask", items, err)
+	}
 	f.requireCostUnder(t)
 }

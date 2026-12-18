@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"strings"
 	"sync"
 )
 
@@ -106,6 +107,10 @@ type AgentEvent struct {
 	// Usage is the reading of an EventUsage.
 	Usage *RateLimits `json:"-"`
 }
+
+// IsShellTool reports whether a hook's tool name is the agent's shell: Claude `Bash`, OpenCode
+// `bash`.
+func IsShellTool(name string) bool { return strings.EqualFold(name, "bash") }
 
 // Answerable reports whether the agent can take text back from ev: a main-session turn end (it
 // continues instead of stopping) or the start of a compacted session (the text joins its context).

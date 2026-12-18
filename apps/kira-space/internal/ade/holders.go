@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"slices"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -99,8 +100,6 @@ func (b *TaskBoard) donorBusy(ctx context.Context, row model.AdeTaskBranch) (str
 	return fmt.Sprintf("Branch %s is checked out in task %q, where %s. Try again when that ends.", row.Name, b.taskTitleOf(row.TaskID), why), nil
 }
 
-const reservedExistingText = "Branch %s belongs to the repo itself (its main or an integration branch). A task cannot check it out."
-
 func toolMessageOf(err error) string {
 	var te agentmcp.ToolError
 	if errors.As(toolErr(err), &te) {
@@ -125,15 +124,6 @@ func (b *TaskBoard) rowBusyRefusal(ctx context.Context, sb model.AdeTaskBranch, 
 }
 
 func (b *TaskBoard) branchSandboxed(ctx context.Context, sb model.AdeTaskBranch) bool {
-	found := false
-	b.sandboxTargets.Range(func(_, v any) bool {
-		t, ok := v.(sandboxTarget)
-		found = ok && t.codeRepoID == sb.CodeRepoID && t.branch == sb.Name
-		return !found
-	})
-	if found {
-		return true
-	}
 	wt := b.worktreePath(ctx, sb)
 	b.runMu.Lock()
 	defer b.runMu.Unlock()
@@ -141,7 +131,7 @@ func (b *TaskBoard) branchSandboxed(ctx context.Context, sb model.AdeTaskBranch)
 		if live.sr == nil || live.done {
 			continue
 		}
-		if name, ok := live.sr.policy.Branch[wt]; ok && wt != "" && name == sb.Name {
+		if wt != "" && (slices.Contains(live.sr.policy.Write, wt) || slices.Contains(live.sr.policy.Read, wt)) {
 			return true
 		}
 	}
@@ -162,11 +152,11 @@ func (b *TaskBoard) followTaskLink(ctx context.Context, tc *taskCtx, entry *gits
 }
 
 // otherWorkOn says why the row's folder is in use by someone else, "" when free: a switch would
-// swap files under that work.
+// swap files under that work. The text is a fact for a note.
 func (b *TaskBoard) otherWorkOn(call agentmcp.SpaceCall, sb model.AdeTaskBranch) (string, error) {
 	why := ""
 	if name := b.claimOn(sb.ID); name != "" {
-		why = fmt.Sprintf("script run %s is running in its worktree", name)
+		why = fmt.Sprintf("script run %s runs in this worktree", name)
 	}
 	if why == "" {
 		// A task-level session (step, review agent) has no BranchID and works in every own
@@ -178,13 +168,10 @@ func (b *TaskBoard) otherWorkOn(call agentmcp.SpaceCall, sb model.AdeTaskBranch)
 			return "", err
 		}
 		if other != nil {
-			why = "another agent session is open on it"
+			why = "another agent session works in this worktree"
 		}
 	}
-	if why == "" {
-		return "", nil
-	}
-	return fmt.Sprintf("Branch %s cannot change now: %s. Try again when that ends.", sb.Name, why), nil
+	return why, nil
 }
 
 // taskRepoRows are the task's live rows in the repo: the named branch, and the first row of the

@@ -14,22 +14,13 @@ import (
 )
 
 func (b *TaskBoard) taskMu(id string) *sync.Mutex {
-	b.runMu.Lock()
-	defer b.runMu.Unlock()
-	m, ok := b.taskMus[id]
-	if !ok {
-		m = &sync.Mutex{}
-		b.taskMus[id] = m
-	}
-	return m
+	return b.taskMus.get(id)
 }
 
 // releaseTask drops the lock entry of a task that left the board; a late waiter on the old lock
 // fails on the archived task before it writes.
 func (b *TaskBoard) releaseTask(id string) {
-	b.runMu.Lock()
-	delete(b.taskMus, id)
-	b.runMu.Unlock()
+	b.taskMus.drop(id)
 }
 
 // taskCtx is a task with its live branches.
@@ -182,6 +173,9 @@ func (b *TaskBoard) Sessions(_ context.Context) (adewire.SessionsResult, error) 
 		out.Sessions[i] = toWireSession(s)
 		if s.Mode == model.AdeSessionModeTUI && s.State == model.AdeSessionStateRunning && b.deps.Tracker != nil {
 			out.Sessions[i].Background = b.deps.Tracker.Background(s.ID)
+			if tool, at := b.deps.Tracker.LastTool(s.ID); tool != "" {
+				out.Sessions[i].LastTool, out.Sessions[i].LastToolAt = tool, at
+			}
 		}
 	}
 	b.badgeSessions(out.Sessions)
@@ -205,6 +199,7 @@ func toWireSession(s model.AdeSession) adewire.Session {
 		ID: s.ID, AgentSessionID: s.AgentSessionID, Provider: s.Provider, Mode: s.Mode, State: s.State, TerminalID: s.TerminalID,
 		TaskID: s.TaskID, BranchID: s.BranchID, Resumes: s.Resumes,
 		Cwd: s.Cwd, StartedAt: s.StartedAt, LastActiveAt: s.LastActiveAt, Unseen: s.UnseenAt > 0,
+		LastTool: s.LastTool, LastToolAt: s.LastToolAt,
 	}
 	return w
 }

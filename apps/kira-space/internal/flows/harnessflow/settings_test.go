@@ -242,11 +242,12 @@ func TestAgentSettingsReachEveryLaunch(t *testing.T) {
 	testx.WaitUntil(t, waitFor, func() bool { return sessionByID(t, app, adhoc.SessionID).State == "stopped" })
 	testx.WaitUntil(t, waitFor, func() bool { return len(appFiles(t, app.SpaceHome)) == 0 })
 
+	saveSettings(t, app, strings.Replace(settingsYAML, "claude:\n", "permissions:\n  allow: [Read]\nclaude:\n  permission_mode: acceptEdits\n", 1))
 	smart := smartRun(t, app, "ask", "sonnet")
 	stem = rec.nextStem()
 	noMCPWith(t, stem, `"gh"`)
-	if b, _ := os.ReadFile(stem + ".settings"); strings.Contains(string(b), "statusLine") || strings.Contains(string(b), "defaultMode") {
-		t.Fatalf("headless --settings = %s, want no status line or permission mode", b)
+	if b, _ := os.ReadFile(stem + ".settings"); strings.Contains(string(b), "statusLine") || !strings.Contains(string(b), `"defaultMode": "acceptEdits"`) || !strings.Contains(string(b), `"Read"`) {
+		t.Fatalf("headless --settings = %s, want the owner allow and permission mode, no status line", b)
 	}
 	if _, err := os.Stat(stem + ".appenv"); err == nil {
 		t.Fatal("an isolated smart script got the app env")

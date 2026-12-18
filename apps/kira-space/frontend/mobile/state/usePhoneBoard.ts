@@ -1,9 +1,11 @@
 import { withTuiActivity } from '@ade/activity';
 import { type BranchTag, branchTag, tagLabel } from '@ade/board/actions';
 import { buildBranchGraph, isDraft } from '@ade/board/branchGraph';
+import { changeSizeText, pushState } from '@ade/board/branchState';
 import { buildCalendar, type Calendar } from '@ade/board/calendar';
 import { taskTitle } from '@ade/board/labels';
 import { buildNeedsYou, isAsk, type NeedsItem } from '@ade/board/needsYou';
+import { type SandboxChipModel, sandboxChip } from '@ade/board/sandboxChip';
 import { shelfOf, type TaskShelf } from '@ade/board/shelf';
 import { type StatusLabel, statusOf } from '@ade/board/status';
 import { type TaskSessions, taskSessionsOf } from '@ade/board/taskSessions';
@@ -36,6 +38,10 @@ export interface PhoneBranch {
   ahead: number;
   behind: number;
   dirty: number;
+  /** Committed change since the base, `''` when none. */
+  changes: string;
+  pushed: boolean;
+  baseInferred: boolean;
   pr: ChangeRequest | null;
 }
 
@@ -61,6 +67,8 @@ export interface PhoneTask {
   meta: string;
   /** Label of the band the task sits in; '' when it sits on a shelf. */
   bandLabel: string;
+  /** The owner's sandbox; null when off and no denial. */
+  sandbox: SandboxChipModel | null;
 }
 
 /** Derived from the cached read queries; one instance serves every screen. The Plan comes from the
@@ -163,6 +171,9 @@ export const usePhoneBoard = createSharedComposable(() => {
             ahead: br.ahead,
             behind: br.behind,
             dirty: br.dirty.length,
+            changes: changeSizeText(br.diffStat),
+            pushed: pushState(br) === 'pushed',
+            baseInferred: br.baseInferred === true,
             pr: prs[br.id] ?? null,
           };
         }),
@@ -170,6 +181,7 @@ export const usePhoneBoard = createSharedComposable(() => {
         entry,
         meta: entry ? entryMeta(cal, entry) : '',
         bandLabel: bandOf.get(task.id)?.label ?? '',
+        sandbox: sandboxChip(task.sandbox, b.sandboxCoverage, task.sandboxDenial),
       });
     }
 

@@ -386,6 +386,13 @@
       "waiting": 0
     },
     "owner": "",
+    "sandbox": {
+      "access": "off",
+      "harden": false,
+      "hosts": [],
+      "network": "on"
+    },
+    "sandboxDenial": null,
     "status": "",
     "title": "Categories",
     "waitingOn": ""

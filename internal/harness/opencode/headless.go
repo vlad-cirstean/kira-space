@@ -249,8 +249,8 @@ func (p *Provider) RunHeadless(ctx context.Context, spec harness.HeadlessSpec, h
 	if spec.Timeout <= 0 {
 		return harness.Exit{}, errors.New("opencode: HeadlessSpec.Timeout must be positive")
 	}
-	if spec.Isolated && spec.App != nil {
-		return harness.Exit{}, errors.New("opencode: an isolated run takes no app settings")
+	if spec.Isolated && appMCPFile(spec.App) != "" {
+		return harness.Exit{}, errors.New("opencode: an isolated run takes no app mcp file")
 	}
 	if spec.Hermetic && len(spec.UserMCP) > 0 {
 		return harness.Exit{}, errors.New("opencode: a hermetic run loads no user MCP servers")

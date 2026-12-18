@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -15,7 +16,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
-	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
 // repoResult is one repo's computed branch facts; jobs holds each visible branch's rebase-conflict
@@ -35,7 +35,7 @@ type repoResult struct {
 func zeroBranch(sb model.AdeTaskBranch, base string, setup *adewire.WorktreeSetup) adewire.Branch {
 	return adewire.Branch{
 		ID: sb.ID, TaskID: sb.TaskID, CodeRepoID: sb.CodeRepoID, Name: sb.Name, Kind: sb.Kind, Base: base,
-		BaseBranchID: sb.BaseBranchID, BasePendingFrom: sb.BasePendingFrom,
+		BaseBranchID: sb.BaseBranchID, BasePendingFrom: sb.BasePendingFrom, BaseInferred: sb.BaseInferred,
 		Setup: setup, Integration: []adewire.Integration{}, Deployments: []adewire.Deployment{},
 		ConflictsIfRebased: []string{}, ConflictCheck: conflictDone, Dirty: []adewire.DirtyEntry{}, AddedAt: sb.AddedAt, Origin: sb.Origin,
 	}
@@ -353,7 +353,7 @@ func (b *TaskBoard) computeBranch(ctx context.Context, sc *boardCtx, sb model.Ad
 	if base.name != "" {
 		baseName, wb.Base = base.name, base.name
 	}
-	var files []porcelain.FileChange
+	var files []porcelain.NumstatEntry
 	if base.ok {
 		rf, err := rangeFacts(ctx, sc.entry, sc.caches, base.tip, row.Tip)
 		if err != nil {
@@ -361,6 +361,8 @@ func (b *TaskBoard) computeBranch(ctx context.Context, sc *boardCtx, sb model.Ad
 		}
 		wb.Ahead, wb.Behind = rf.Ahead, rf.Behind
 		files = rf.Files
+		c := changeSize(rf.Files)
+		wb.DiffStat = &c
 	}
 	depth, err := sc.mainDepth(ctx, sb, row, wb.Ahead)
 	if err != nil {
@@ -439,6 +441,9 @@ func (sc *boardCtx) mergedFacts(sb model.AdeTaskBranch, row porcelain.InventoryR
 
 func (sc *boardCtx) fillUpstream(ctx context.Context, wb *adewire.Branch, sb model.AdeTaskBranch, row porcelain.InventoryRef) error {
 	wb.Upstream, wb.UpstreamAhead, wb.UpstreamBehind = row.Upstream, row.UpstreamAhead, row.UpstreamBehind
+	if remote, ok := remoteRefOf(sc.inv, row, sc.remote); ok {
+		wb.RemoteTip = remote.Tip
+	}
 	if row.Upstream != "" {
 		return nil
 	}
@@ -549,7 +554,7 @@ func putByName(m map[string]model.AdeTaskBranch, sb model.AdeTaskBranch) {
 
 // branchMissing: the row's own worktree has no branch and no folder, removed outside Kira Space.
 func (b *TaskBoard) branchMissing(sc *boardCtx, sb model.AdeTaskBranch, resolved bool) bool {
-	if !resolved || sb.Kind != model.AdeBranchKindMine || sb.Name == "" || !ids.Is(ids.Worktree, sb.WorktreeDir) || branchExists(sc.inv, sb.Name) {
+	if !resolved || sb.Kind != model.AdeBranchKindMine || sb.Name == "" || !ownsFolder(sb) || branchExists(sc.inv, sb.Name) {
 		return false
 	}
 	if _, err := fileservice.Host().Lstat(b.ownWorktreePath(sc.repoName, sb)); err == nil {
@@ -564,10 +569,13 @@ func (b *TaskBoard) fillDrift(sc *boardCtx, wb *adewire.Branch, sb model.AdeTask
 		return
 	}
 	own := b.ownWorktreePath(sc.repoName, sb)
-	base := filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(sc.repoName))
+	bases := []string{
+		filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(sc.repoName)),
+		filepath.Join(TaskWorktreeRoot(b.deps.HomeDir, sb.TaskID), pathSegment(sc.repoName)),
+	}
 	for _, r := range sc.inv {
 		path := filepath.Clean(r.WorktreePath)
-		if r.Remote != "" || r.Short != sb.Name || r.WorktreePath == "" || filepath.Dir(path) != base || path == own {
+		if r.Remote != "" || r.Short != sb.Name || r.WorktreePath == "" || !slices.Contains(bases, filepath.Dir(path)) || path == own {
 			continue
 		}
 		if _, owned := sc.owners[path]; !owned {

@@ -2,32 +2,27 @@ package ade
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"time"
-
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 )
 
 // mergeGrantTTL bounds a grant whose window never ended it.
 const mergeGrantTTL = 6 * time.Hour
 
 // mergeGrant lets one task's agent merge a branch into an integration branch: state worktree.add of
-// target, merge and commit in it in Bash, exec fetch and, when push is set, exec push of target.
-// The merge dialog begins it; the dialog's turn ending or RecordMerge drops it.
+// target; the merge itself runs in Bash. The merge dialog begins it; the dialog's turn ending or
+// RecordMerge drops it.
 type mergeGrant struct {
 	repoID, target string
-	push           bool
 	until          time.Time
 }
 
 // BeginMerge grants the task of branchID the git steps of merging that branch into target.
-func (b *TaskBoard) BeginMerge(ctx context.Context, branchID, target string, push bool) error {
+func (b *TaskBoard) BeginMerge(ctx context.Context, branchID, target string) error {
 	sb, err := b.mergeRow(ctx, branchID, target)
 	if err != nil {
 		return err
 	}
-	b.mergeGrants.Store(sb.TaskID, mergeGrant{repoID: sb.CodeRepoID, target: target, push: push, until: b.deps.Now().Add(mergeGrantTTL)})
+	b.mergeGrants.Store(sb.TaskID, mergeGrant{repoID: sb.CodeRepoID, target: target, until: b.deps.Now().Add(mergeGrantTTL)})
 	return nil
 }
 
@@ -59,11 +54,6 @@ func (b *TaskBoard) mergeGrantOf(taskID string) (mergeGrant, bool) {
 	return g, true
 }
 
-// pushesTarget reports whether c is the granted push of the target branch.
-func (g mergeGrant) pushesTarget(c execcmd.GitCmd) bool {
-	return g.push && c.Op == execcmd.GitPush && !c.Lease && c.Branch == g.target && (c.From == "" || c.From == g.target)
-}
-
 // mergeFolder is the worktree holding g.target, other than the repo's main checkout.
 func (b *TaskBoard) mergeFolder(ctx context.Context, g mergeGrant, rootPath string) (string, error) {
 	entry, err := b.openRepo(ctx, g.repoID)
@@ -80,24 +70,4 @@ func (b *TaskBoard) mergeFolder(ctx context.Context, g mergeGrant, rootPath stri
 		}
 	}
 	return "", nil
-}
-
-// gateMergeSite allows what merging into the granted target needs in its worktree.
-func (b *TaskBoard) gateMergeSite(ctx context.Context, p *gitPlanned, g mergeGrant) error {
-	c := p.cmd
-	switch {
-	case c.Op == execcmd.GitRead:
-		return nil
-	case c.Op == execcmd.GitFetch:
-		return b.sandboxRemoteRefusal(ctx, p)
-	case c.Op == execcmd.GitPush:
-		if err := b.sandboxRemoteRefusal(ctx, p); err != nil {
-			return err
-		}
-		if !g.pushesTarget(c) {
-			return fmt.Errorf("this merge pushes only %s: git push REMOTE %s", g.target, g.target)
-		}
-		return nil
-	}
-	return errors.New("the merge worktree of " + g.target + " takes fetch and push of " + g.target + " through exec only; merge, add and commit run in Bash")
 }

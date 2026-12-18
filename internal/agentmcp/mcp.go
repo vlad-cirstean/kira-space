@@ -47,14 +47,13 @@ type Grant struct {
 	// SessionID is the Kira session record behind the call; "" outside ADE.
 	SessionID string
 	Space     bool
-	// Sandbox, on a run grant, adds the remote.fetch and branch.push actions a sandboxed agent
-	// cannot do.
-	Sandbox *SandboxGrant
 	// Role is the agent's part: RoleOrchestrator for the task's session with no run, RoleStep for a
 	// run. It keys the orchestrator rows of state.
 	Role string
 	// Spawn adds create_task: a top-level task's orchestrator.
 	Spawn bool
+	// SpawnAgents adds agent.spawn to a step agent; an orchestrator always has it.
+	SpawnAgents bool
 	// StepID is the stage a task session without a run was opened for.
 	StepID string
 	// Agent is the provider whose CLI the run uses; it writes the grant's MCP config.
@@ -85,7 +84,6 @@ type Server struct {
 	onFinish     FinishFunc
 	space        SpaceTools
 	orchestrator OrchestratorTools
-	sandbox      SandboxGit
 	onCall       func(ctx context.Context, c ToolCall) (context.Context, func(isError bool, text string, err error))
 	prompts      llmprompts.Source
 	store        tokenauth.Store
@@ -111,7 +109,6 @@ type Options struct {
 	OnFinish     FinishFunc
 	Space        SpaceTools
 	Orchestrator OrchestratorTools
-	SandboxGit   SandboxGit
 	// OnToolCall records each tools/call: it returns the handler's ctx and the outcome reporter.
 	OnToolCall func(ctx context.Context, c ToolCall) (context.Context, func(isError bool, text string, err error))
 	// Prompts resolves tool and instruction texts; nil means the registry defaults.
@@ -127,7 +124,7 @@ func NewServer(o Options) *Server {
 	if o.Prompts == nil {
 		o.Prompts = llmprompts.Defaults()
 	}
-	return &Server{dir: o.Dir, onFinish: o.OnFinish, space: o.Space, orchestrator: o.Orchestrator, sandbox: o.SandboxGit, onCall: o.OnToolCall, prompts: o.Prompts, store: o.Store, provider: o.Provider}
+	return &Server{dir: o.Dir, onFinish: o.OnFinish, space: o.Space, orchestrator: o.Orchestrator, onCall: o.OnToolCall, prompts: o.Prompts, store: o.Store, provider: o.Provider}
 }
 
 type finishArgs struct {
@@ -166,18 +163,16 @@ func (s *Server) finishSchema() (*jsonschema.Schema, error) {
 
 // toolSet keys the shared servers; finish is finish_step, for a run with no Space grant.
 type toolSet struct {
-	finish, space, sandbox, push, orchestrator, spawn bool
+	finish, space, orchestrator, spawn, agents bool
 }
 
-func (ts toolSet) state() bool { return ts.space || ts.sandbox }
-
-func (ts toolSet) any() bool { return ts.finish || ts.space || ts.state() }
+func (ts toolSet) any() bool { return ts.finish || ts.space }
 
 func (s *Server) toolSetOf(g Grant) toolSet {
 	return toolSet{
 		finish: g.RunID != "" && !g.Space, space: g.Space,
-		sandbox: g.Sandbox != nil, push: g.Sandbox != nil && g.Sandbox.Push,
 		orchestrator: g.Space && g.Role == RoleOrchestrator, spawn: g.Space && g.Spawn,
+		agents: g.Space && (g.Role == RoleOrchestrator || g.SpawnAgents),
 	}
 }
 
@@ -199,7 +194,7 @@ func (s *Server) buildMCPServer(ts toolSet) *mcp.Server {
 			InputSchema: schema,
 		}, s.finishStep)
 	}
-	if ts.state() {
+	if ts.space {
 		s.addStateTool(srv, ts)
 	}
 	if ts.spawn {
@@ -458,12 +453,6 @@ func (s *Server) checkGrant(g Grant) (Grant, error) {
 	}
 	if g.Spawn && (!g.Space || s.orchestrator == nil) {
 		return g, errors.New("agentmcp: spawn grant needs a space grant and orchestrator tools")
-	}
-	if g.Sandbox != nil {
-		if g.RunID == "" || s.sandbox == nil {
-			return g, errors.New("agentmcp: sandbox grant needs a run and sandbox git tools")
-		}
-		g.Sandbox = &SandboxGrant{Push: g.Sandbox.Push}
 	}
 	return g, nil
 }

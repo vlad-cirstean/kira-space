@@ -41,7 +41,7 @@ func (f *Fake) Prepare(p agentsandbox.Policy, rt agentsandbox.Runtime) (agentsan
 	f.policies = append(f.policies, p)
 	f.mu.Unlock()
 	pr := agentsandbox.Prepared{Profile: agentsandbox.Profile(p, rt), Env: agentsandbox.Env(p, rt, "")}
-	pr.AddDirs, pr.Disallowed = agentsandbox.Flags(p, rt.Provider)
+	pr.AddDirs, pr.Disallowed = agentsandbox.Flags(p, rt)
 	if f.NotEnforced {
 		return pr, nil
 	}
@@ -57,7 +57,7 @@ func (f *Fake) Prepare(p agentsandbox.Policy, rt agentsandbox.Runtime) (agentsan
 		return agentsandbox.Prepared{}, err
 	}
 	pr.ProfilePath = path
-	pr.Exec = &harness.SandboxExec{Bin: shim, Profile: path, Env: pr.Env, Unset: []string{"SSH_AUTH_SOCK"}}
+	pr.Exec = &harness.SandboxExec{Bin: shim, Profile: path, Env: pr.Env, Unset: agentsandbox.HardenUnset(p)}
 	return pr, nil
 }
 

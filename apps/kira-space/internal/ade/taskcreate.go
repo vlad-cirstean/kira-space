@@ -142,7 +142,7 @@ func (b *TaskBoard) abandonAllTaskRequests() {
 }
 
 // maxOpenTaskRequests caps the create_task approvals one orchestrator holds open at once, so a
-// looping or parallel agent cannot flood the queue.
+// looping or parallel agent cannot flood the queue. Only agent.confirmTaskCreate opens approvals.
 const maxOpenTaskRequests = 3
 
 func (b *TaskBoard) openTaskRequest(parentID string, p childPlan, expires time.Time) (*taskRequest, error) {
@@ -197,6 +197,13 @@ func (b *TaskBoard) SpawnTask(ctx context.Context, call agentmcp.SpaceCall, args
 	if err != nil {
 		return agentmcp.CreateTaskResult{}, err
 	}
+	if !b.rules().ConfirmTaskCreate {
+		res, err := b.createChild(call, plan, agentmcp.CreateTaskResult{Title: plan.title})
+		if err == nil && res.Outcome == agentmcp.TaskCreated {
+			b.recordAutoCreate(call.TaskID, res.TaskID, plan.title)
+		}
+		return res, err
+	}
 	wait := b.taskRequestWait()
 	req, err := b.openTaskRequest(call.TaskID, plan, b.deps.Now().Add(wait))
 	if err != nil {
@@ -228,6 +235,17 @@ func (b *TaskBoard) SpawnTask(ctx context.Context, call agentmcp.SpaceCall, args
 		res.Outcome, res.Next = agentmcp.TaskFailed, "The request was withdrawn before the user answered."
 	}
 	return res, nil
+}
+
+// recordAutoCreate marks a sub-task created without approval on the parent's timeline; the UI
+// offers Undo while the child lives.
+func (b *TaskBoard) recordAutoCreate(parentID, childID, title string) {
+	mu := b.taskMu(parentID)
+	mu.Lock()
+	defer mu.Unlock()
+	if err := b.appendEvent(parentID, model.AdeEventAutoAccept, kiraActor, eventData{Cause: adewire.CauseTaskCreate, ChildID: childID, Title: title}); err != nil {
+		slog.Warn("ade: record auto-created task", "scope", "ade", "task", parentID, "err", err)
+	}
 }
 
 // finishWait withdraws a call whose wait ended; the verdict is the raced-in answer, if any.

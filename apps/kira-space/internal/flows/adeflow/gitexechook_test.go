@@ -56,7 +56,7 @@ func TestGitExecHookLoginPath(t *testing.T) {
 
 	t.Run("hook runs with the login shell PATH", func(t *testing.T) {
 		stage("a.txt")
-		if out, bad := f.ask(t, "git -C "+path+" push origin feat/hook", "", true); bad {
+		if out, bad := f.git(t, "git -C "+path+" push origin feat/hook"); bad {
 			t.Fatalf("push = %s", out)
 		}
 		if _, err := os.Stat(marker); err != nil {
@@ -69,7 +69,7 @@ func TestGitExecHookLoginPath(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(path, ".block"), nil, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		out, _ := f.ask(t, "git -C "+path+" push origin feat/hook", "", true)
+		out, _ := f.git(t, "git -C "+path+" push origin feat/hook")
 		if !strings.Contains(out, `"exitCode":1`) && !strings.Contains(out, "pre-push blocked by hooktool") {
 			t.Fatalf("blocked push = %s, want a failure", out)
 		}
@@ -111,7 +111,7 @@ func TestGitExecHookLoginPath(t *testing.T) {
 		t.Cleanup(func() { app.W.DbMcp.ExecTimeCapScale = 0 })
 		write(filepath.Join(hooks, "pre-push"), "#!/usr/bin/env sh\nsleep 3\n")
 		stage("c.txt")
-		out, _ := f.ask(t, "git -C "+path+" push origin feat/hook", "", true)
+		out, _ := f.git(t, "git -C "+path+" push origin feat/hook")
 		if strings.Contains(out, "time cap") {
 			t.Fatalf("slow hook push = %s, want no time cap", out)
 		}

@@ -47,6 +47,15 @@ defineProps<{ branch: PhoneBranch }>();
           t('mobile.plan.branchFacts.label', { ahead: branch.ahead, behind: branch.behind })
         }}</span
       >
+      <span v-if="branch.changes" class="font-data" data-testid="phone-branch-diffstat">{{
+        branch.changes
+      }}</span>
+      <span v-if="branch.pushed" data-testid="phone-branch-pushed">{{
+        t('space.ade.artifacts.status.pushed.status')
+      }}</span>
+      <span v-if="branch.baseInferred" data-testid="phone-branch-inferred">{{
+        t('space.ade.branchPanel.baseInferred.label')
+      }}</span>
       <span v-if="branch.dirty" data-testid="phone-branch-dirty">{{
         t('space.ade.agentDialog.riskUncommitted.label', { count: branch.dirty })
       }}</span>

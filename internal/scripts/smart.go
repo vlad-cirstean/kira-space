@@ -3,6 +3,7 @@ package scripts
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -47,7 +48,8 @@ const (
 
 var BuiltinTools = []string{"Read", "Grep", "Glob", "Edit", "Write", "NotebookEdit", "Bash"}
 
-var DefaultTools = []string{"Read", "Grep", "Glob"}
+// DefaultTools is what a script with no ticked built-in gets: every one.
+var DefaultTools = slices.Clone(BuiltinTools)
 
 // BuiltinVars are the variables a workflow run has; reserved as param names in both apps.
 var BuiltinVars = []string{"task", "jira", "repo", "branch", "base", "worktree"}
@@ -273,8 +275,8 @@ func validSmart(s *Smart, models harness.Catalog) (*Smart, error) {
 	if err != nil || d < MinTimeout || d > MaxTimeout {
 		return nil, invalid("/smart/timeout", "backend.core.runs.smartTimeout.body")
 	}
-	if out.Tools == nil {
-		out.Tools = append([]string{}, DefaultTools...)
+	if len(out.Tools) == 0 {
+		out.Tools = slices.Clone(DefaultTools)
 	}
 	picked := map[string]bool{}
 	for i, t := range out.Tools {

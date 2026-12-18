@@ -22,6 +22,7 @@ import AdeAutomationChip from '../automation/AdeAutomationChip.vue';
 import { changeBaseChoices } from '../board/changeBase';
 import { taskReviewTip } from '../board/reviewCode';
 import { useReviewCode } from '../review/useReviewCode';
+import AdeSandboxChip from '../sandbox/AdeSandboxChip.vue';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import AdeUpdatesPopover from '../updates/AdeUpdatesPopover.vue';
@@ -228,6 +229,7 @@ const boxClass = computed(() => {
               />
               <AdeOrchestratorBadge v-if="card.orchestrator" icon-only />
               <HostBadge v-if="card.task.hostId" :host-id="card.task.hostId" class="max-w-24" />
+              <AdeSandboxChip :task="card.task" />
               <AdeOpStatus :task-id="card.task.id" />
               <AdeAttention
                 v-if="card.attention"

@@ -1,0 +1,3 @@
+Sandbox: write only in /wt/kira-space/feat-login and $TMPDIR.
+Network: Claude API, example.com, *.pkg.dev.
+"Operation not permitted" means the sandbox blocked it. Do not retry. Tell the user the path.

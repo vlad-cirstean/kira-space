@@ -244,16 +244,6 @@ func (fakeOrchestrator) SpawnTask(context.Context, SpaceCall, CreateTaskArgs) (C
 	return CreateTaskResult{}, nil
 }
 
-type fakeSandbox struct{}
-
-func (fakeSandbox) FetchRemote(context.Context, string, string) (RemoteResult, error) {
-	return RemoteResult{}, nil
-}
-
-func (fakeSandbox) PushBranch(context.Context, string, bool) (RemoteResult, error) {
-	return RemoteResult{}, nil
-}
-
 func toolNames(t *testing.T, s *mcp.ClientSession) map[string]bool {
 	t.Helper()
 	res, err := s.ListTools(context.Background(), nil)
@@ -417,7 +407,7 @@ func TestStateInvalidCalls(t *testing.T) {
 // Every grant's tools/list stays inside its token budget (bytes/4 of the tools/list JSON): the
 // schema is paid on each turn of every run.
 func TestToolSchemaBudget(t *testing.T) {
-	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}, Orchestrator: fakeOrchestrator{}, SandboxGit: fakeSandbox{}})
+	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}, Orchestrator: fakeOrchestrator{}})
 	t.Cleanup(func() { _ = srv.Close() })
 	for _, c := range []struct {
 		name   string
@@ -426,9 +416,9 @@ func TestToolSchemaBudget(t *testing.T) {
 	}{
 		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 351},
 		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 351},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 1013},
-		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 639},
-		{"push", Grant{RunID: "r", TaskID: "t", Space: true, Sandbox: &SandboxGrant{Push: true}}, 385},
+		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 387},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 881},
+		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 507},
 	} {
 		g := c.grant
 		g.Agent = claude.New()
@@ -634,5 +624,65 @@ func TestNoProofTool(t *testing.T) {
 			}
 		}
 		_ = s.Close()
+	}
+}
+
+// A step session lists agent.spawn only with the SpawnAgents grant; an orchestrator always does.
+func TestAgentSpawnListing(t *testing.T) {
+	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}, Orchestrator: fakeOrchestrator{}})
+	t.Cleanup(func() { _ = srv.Close() })
+	for name, c := range map[string]struct {
+		grant Grant
+		want  bool
+	}{
+		"step off":     {Grant{TaskID: "t", SessionID: "s", Space: true}, false},
+		"step on":      {Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, true},
+		"orchestrator": {Grant{TaskID: "t", SessionID: "s", Space: true, Role: RoleOrchestrator}, true},
+	} {
+		g := c.grant
+		g.Agent = claude.New()
+		cfg, rel, err := srv.Register(g)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		sess, err := connect(t, cfg, "")
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		res, err := sess.ListTools(context.Background(), nil)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		raw, _ := json.Marshal(res.Tools)
+		if got := strings.Contains(string(raw), "agent.spawn"); got != c.want {
+			t.Errorf("%s: agent.spawn listed = %v, want %v", name, got, c.want)
+		}
+		rel()
+	}
+}
+
+// Every task agent lists the git state actions: worktrees and branches are no orchestrator
+// privilege.
+func TestStateGitActionsListed(t *testing.T) {
+	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}, Orchestrator: fakeOrchestrator{}})
+	t.Cleanup(func() { _ = srv.Close() })
+	cfg, rel, err := srv.Register(Grant{Agent: claude.New(), TaskID: "t", SessionID: "s", Space: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rel()
+	sess, err := connect(t, cfg, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := sess.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(res.Tools)
+	for _, a := range []string{"worktree.add", "branch.switch", "branch.rename", "branch.base"} {
+		if !strings.Contains(string(raw), a) {
+			t.Errorf("a step session does not list state %s", a)
+		}
 	}
 }

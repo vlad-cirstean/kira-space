@@ -15,20 +15,7 @@ import (
 // MaxTaskNameBytes bounds a task title, typed or taken from a host link.
 const MaxTaskNameBytes = 500
 
-// StepKind is 'agent' | 'script' | 'review' | 'manual'.
-type StepKind = string
-
-type RunsOn = string
-
 type LogKind = string
-
-// Step kinds.
-const (
-	KindAgent  StepKind = "agent"
-	KindScript StepKind = "script"
-	KindReview StepKind = "review"
-	KindManual StepKind = "manual"
-)
 
 // RunState is 'pending' | 'running' | 'stuck' | 'failed' | 'back' | 'done' | 'review'.
 type RunState = string
@@ -102,52 +89,6 @@ type FolderImportResult struct {
 	Imported []string `json:"imported"`
 }
 
-// StepResult is one result a step may report through finish_step.
-type StepResult struct {
-	ID          string `json:"id"`
-	OK          bool   `json:"ok"`
-	Description string `json:"description"`
-	Next        string `json:"next"`
-	Loop        bool   `json:"loop"`
-}
-
-// WorkflowStep is one workflow step; fields of other kinds hold zero values.
-type WorkflowStep struct {
-	ID      string   `json:"id"`
-	Name    string   `json:"name"`
-	Kind    StepKind `json:"kind"`
-	Status  string   `json:"status"`
-	Skip    bool     `json:"skip"`
-	Session bool     `json:"session"` // manual: open a Claude Code session
-	Command string   `json:"command"` // script
-	RunsOn  RunsOn   `json:"runsOn"`  // agent, script, review; '' on an outside-repo step
-	// OutsideRepo runs the step once in the task folder, outside every repo.
-	OutsideRepo bool         `json:"outsideRepo"`
-	Before      string       `json:"before"` // 'auto' | 'approval'
-	Results     []StepResult `json:"results"`
-	// MaxReturns caps returns to this or an earlier step before the run stops; 0 means none (review
-	// steps).
-	MaxReturns   int      `json:"maxReturns"`
-	Timeout      string   `json:"timeout"`
-	Prompt       string   `json:"prompt"` // agent prompt; manual: first session message
-	AllowedTools []string `json:"allowedTools"`
-	// DbMcp gives the step's agent sessions the Kira Studio tools.
-	DbMcp bool `json:"dbMcp"`
-	// SmartScript runs the named smart script instead of Prompt; Params map names to values.
-	SmartScript string              `json:"smartScript"`
-	Params      map[string][]string `json:"params"`
-	// Review marks steps that wait for the user instead of running an agent.
-	Review *ReviewStepConfig `json:"review"`
-	// Sandbox is what the step may do on the machine; always set, default off.
-	Sandbox StepSandbox `json:"sandbox"`
-	// Agent is the provider id for the step's new conversations; "" uses the Agent setting.
-	Agent string `json:"agent"`
-	// Use is the library step id ("" = inline); other fields hold the effective, overridden value.
-	Use string `json:"use,omitempty"`
-	// PromptExtra is workflow text appended to Prompt; set on a reference only.
-	PromptExtra string `json:"promptExtra,omitempty"`
-}
-
 // Sandbox access levels.
 const (
 	SandboxWrite = "write"
@@ -155,63 +96,60 @@ const (
 	SandboxOff   = "off"
 )
 
-// StepSandbox is a step's agent policy; Read and Allow are extra read-only and read-write paths,
-// absolute or ~/.
-type StepSandbox struct {
+// Sandbox network modes: on is open, off reaches the model API only, allowlist adds the owner's
+// hosts.
+const (
+	SandboxNetworkOn        = "on"
+	SandboxNetworkOff       = "off"
+	SandboxNetworkAllowlist = "allowlist"
+)
+
+// Sandbox coverage: whether the platform enforces a setting or only asks the agent to comply.
+const (
+	SandboxEnforced = "enforced"
+	SandboxAdvisory = "advisory"
+)
+
+// LaunchSandbox is the owner's sandbox choice for a task: Access off, read or write; Harden adds
+// the credential, SSH agent, keychain and git hook extras; Network is on, off or allowlist, Hosts
+// the allowlist ("example.com" or "*.example.com"). It covers every agent of the task.
+type LaunchSandbox struct {
 	Access  string   `json:"access"`
-	Read    []string `json:"read"`
-	Allow   []string `json:"allow"`
-	Network bool     `json:"network"`
+	Harden  bool     `json:"harden"`
+	Network string   `json:"network"`
+	Hosts   []string `json:"hosts"`
 }
 
-// DefaultSandbox is the policy without a sandbox block: unconfined, network on.
-func DefaultSandbox() StepSandbox {
-	return StepSandbox{Access: SandboxOff, Read: []string{}, Allow: []string{}, Network: true}
-}
-
-// WriteSandbox writes the worktree with network on; blocks without access and rebase runs use it.
-func WriteSandbox() StepSandbox {
-	return StepSandbox{Access: SandboxWrite, Read: []string{}, Allow: []string{}, Network: true}
-}
-
-// Normalized fills the default into a zero value.
-func (s StepSandbox) Normalized() StepSandbox {
+// Normalized fills the defaults: an empty access is off, an empty network on, no hosts is [].
+func (s LaunchSandbox) Normalized() LaunchSandbox {
 	if s.Access == "" {
-		return DefaultSandbox()
+		s.Access = SandboxOff
 	}
-	if s.Read == nil {
-		s.Read = []string{}
+	if s.Network == "" {
+		s.Network = SandboxNetworkOn
 	}
-	if s.Allow == nil {
-		s.Allow = []string{}
+	if s.Hosts == nil {
+		s.Hosts = []string{}
 	}
 	return s
 }
 
-// IsDefault reports whether s equals the default policy.
-func (s StepSandbox) IsDefault() bool {
-	s = s.Normalized()
-	d := DefaultSandbox()
-	return s.Access == d.Access && len(s.Read) == 0 && len(s.Allow) == 0 && s.Network == d.Network
+// SandboxCoverage is how each setting is applied on this machine; the same for every task.
+type SandboxCoverage struct {
+	Access  string `json:"access"`
+	Network string `json:"network"`
+	Harden  string `json:"harden"`
 }
 
-// Review step routes.
-const (
-	ReviewSendImplementer = "implementer"
-	ReviewSendNew         = "new"
-)
-
-// ReviewStepConfig: Implementer names the earlier prompt step whose session takes comments; "" is
-// the nearest.
-type ReviewStepConfig struct {
-	SendTo      string `json:"sendTo"` // ReviewSendImplementer | ReviewSendNew
-	Implementer string `json:"implementer"`
-}
-
-type Workflow struct {
-	ID    string         `json:"id"`
-	Name  string         `json:"name"`
-	Steps []WorkflowStep `json:"steps"`
+// SandboxDenial is the sandbox refusal a task waits on until the owner acknowledges it or changes
+// the sandbox.
+type SandboxDenial struct {
+	SessionID string `json:"sessionId"`
+	// Op is the refused operation: file-write, file-read, network or another the profile names.
+	Op string `json:"op"`
+	// Target is the path or host.
+	Target string `json:"target"`
+	At     int64  `json:"at"`
 }
 
 type WorkflowError struct {
@@ -310,18 +248,28 @@ type ChangeRequest struct {
 	AutoMerge bool `json:"autoMerge,omitempty"`
 }
 
+// BranchChanges totals a branch's committed changes: files and lines.
+type BranchChanges struct {
+	Files   int `json:"files"`
+	Added   int `json:"added"`
+	Deleted int `json:"deleted"`
+}
+
 type Branch struct {
-	ID                  string         `json:"id"`
-	TaskID              string         `json:"taskId"`
-	CodeRepoID          string         `json:"codeRepoId"`
-	Name                string         `json:"name"`
-	Kind                string         `json:"kind"` // 'mine' | 'review' | 'parked'
-	Owner               string         `json:"owner"`
-	Base                string         `json:"base"`
-	BaseBranchID        string         `json:"baseBranchId"`
-	BaseOwner           string         `json:"baseOwner"`
-	BaseMissing         bool           `json:"baseMissing"`
-	BasePendingFrom     string         `json:"basePendingFrom"`
+	ID              string `json:"id"`
+	TaskID          string `json:"taskId"`
+	CodeRepoID      string `json:"codeRepoId"`
+	Name            string `json:"name"`
+	Kind            string `json:"kind"` // 'mine' | 'review' | 'parked'
+	Owner           string `json:"owner"`
+	Base            string `json:"base"`
+	BaseBranchID    string `json:"baseBranchId"`
+	BaseOwner       string `json:"baseOwner"`
+	BaseMissing     bool   `json:"baseMissing"`
+	BasePendingFrom string `json:"basePendingFrom"`
+	BaseInferred    bool   `json:"baseInferred,omitempty"`
+	// RemoteTip is the tip of the branch's remote ref ("" = none), whether or not upstream is set.
+	RemoteTip           string         `json:"remoteTip,omitempty"`
 	RebaseInProgress    bool           `json:"rebaseInProgress"`
 	Tip                 string         `json:"tip"`
 	Ahead               int            `json:"ahead"`
@@ -341,8 +289,11 @@ type Branch struct {
 	Dirty               []DirtyEntry   `json:"dirty"`
 	DirtyToken          string         `json:"dirtyToken"` // fingerprint of Dirty, "" when clean
 	LastCommitAt        *int64         `json:"lastCommitAt"`
-	AddedAt             int64          `json:"addedAt"`
-	Origin              string         `json:"origin"` // '' user | 'agent'
+	// DiffStat is the committed change since the merge base with the base branch (PR-shaped); nil
+	// while the base does not resolve.
+	DiffStat *BranchChanges `json:"diffStat,omitempty"`
+	AddedAt  int64          `json:"addedAt"`
+	Origin   string         `json:"origin"` // '' user | 'agent'
 	// Detached: worktree on a detached commit as its branch is checked out elsewhere.
 	Detached *BranchDetached `json:"detached,omitempty"`
 	// BranchMissing: the row's branch and worktree folder were removed outside Kira Space.
@@ -352,6 +303,11 @@ type Branch struct {
 	UnadoptedWorktree string `json:"unadoptedWorktree,omitempty"`
 	// Shared lists the other live rows of the repo and branch name.
 	Shared []BranchPeer `json:"shared,omitempty"`
+
+	// WorktreeOp is the create or remove of the row's worktree in flight: 'creating' | 'removing'.
+	WorktreeOp string `json:"worktreeOp,omitempty"`
+	// WorktreeError is why the last create or remove of the row's worktree failed; '' = none.
+	WorktreeError string `json:"worktreeError,omitempty"`
 }
 
 type Pair struct {
@@ -381,6 +337,13 @@ type ReviewEvent struct {
 	BranchID  string `json:"branchId"`
 	GitRepoID string `json:"gitRepoId,omitempty"`
 	Branch    string `json:"branch,omitempty"`
+}
+
+// TaskReminder is a standing stop reminder: Kind step or sync, Step the open step, At its time.
+type TaskReminder struct {
+	Kind string `json:"kind"`
+	Step string `json:"step,omitempty"`
+	At   int64  `json:"at"`
 }
 
 type Task struct {
@@ -413,8 +376,14 @@ type Task struct {
 	ParentArchived bool   `json:"parentArchived,omitempty"`
 	// HostID is the Docker host the task runs in; empty is Local.
 	HostID string `json:"hostId,omitempty"`
+	// Sandbox is the owner's sandbox choice, applied to every agent session the task starts.
+	Sandbox LaunchSandbox `json:"sandbox"`
+	// SandboxDenial is the standing sandbox refusal; nil when none.
+	SandboxDenial *SandboxDenial `json:"sandboxDenial"`
 	// NeedsYou is derived: the latest message to the user has no later orchestrator or user event.
 	NeedsYou bool `json:"needsYou,omitempty"`
+	// Reminder is derived: the newest stop reminder nobody but Kira wrote after.
+	Reminder *TaskReminder `json:"reminder,omitempty"`
 	// Orchestrator is derived: whether an orchestrator can take a Kira request now.
 	Orchestrator OrchestratorInfo `json:"orchestrator"`
 }
@@ -496,6 +465,46 @@ const (
 	EventDivergence   = "divergence"
 	EventSpawn        = "spawn"
 	EventRestart      = "restart"
+	EventStopReminder = "stop.reminder"
+	EventAutoAccept   = "auto.accept"
+	EventAutoUndo     = "auto.undo"
+	EventKindChange   = "kind.change"
+	EventPush         = "push"
+
+	// Kira-observed events (actor kira). SessionEnd carries Ended, Code and Tool; ReminderSent
+	// carries Reminder and Step; CIChange carries Status (CIPassed or CIFailed).
+	EventSessionStart    = "session.start"
+	EventSessionEnd      = "session.end"
+	EventSessionFinished = "session.finished"
+	EventSessionInput    = "session.input"
+	EventSessionCompact  = "session.compact"
+	EventReminderSent    = "reminder.sent"
+	EventPROpen          = "pr.open"
+	EventPRMerge         = "pr.merge"
+	EventCIChange        = "ci.change"
+
+	// SessionEnd Ended values.
+	SessionClosed  = "closed"
+	SessionExited  = "exited"
+	SessionCrashed = "crashed"
+	// CIChange Status values.
+	CIPassed = "passed"
+	CIFailed = "failed"
+
+	// Auto-accept causes besides the task file ones (taskfiles.Cause*).
+	CauseTaskCreate = "task.create"
+
+	// Stop reminder kinds: a step session stopped with its step open, or the orchestrator with
+	// unrecorded work.
+	ReminderStep = "step"
+	ReminderSync = "sync"
+	// ReminderCompact marks a session.compact event whose compact text was sent.
+	ReminderCompact = "compact"
+	// EventSandboxDenied is a sandbox refusal (Op, Target); EventSandboxSet is the owner's sandbox
+	// change (Sandbox); EventSandboxAck is the owner's acknowledgement of a refusal.
+	EventSandboxDenied = "sandbox.denied"
+	EventSandboxSet    = "sandbox.set"
+	EventSandboxAck    = "sandbox.ack"
 
 	DecisionAccept     = "accept"
 	DecisionSendBack   = "sendBack"
@@ -564,6 +573,35 @@ type TimelineEvent struct {
 	// Attempt numbers a restart event; Count is the comments a review request carried.
 	Attempt int `json:"attempt,omitempty"`
 	Count   int `json:"count,omitempty"`
+	// Reminder is a stop.reminder or reminder.sent event's kind: step or sync; compact on a
+	// session.compact event that sent the compact text.
+	Reminder string `json:"reminder,omitempty"`
+	// Agent names the session's agent ("" for the orchestrator); Tool is its last tool; Resumed
+	// marks a session.start that resumed; Ended and Code describe a session.end; Number is a PR
+	// number.
+	Agent   string `json:"agent,omitempty"`
+	Tool    string `json:"tool,omitempty"`
+	Resumed bool   `json:"resumed,omitempty"`
+	Ended   string `json:"ended,omitempty"`
+	Code    int    `json:"code,omitempty"`
+	Number  int    `json:"number,omitempty"`
+	// Cause says what an auto.accept event accepted (Cause*); ChildID and Title name the sub-task
+	// of a task.create cause.
+	Cause   string `json:"cause,omitempty"`
+	ChildID string `json:"childId,omitempty"`
+	Title   string `json:"title,omitempty"`
+	// Path is the task file an auto.accept took; Stale marks a draft kept for an earlier stage;
+	// Undoable says Kira kept the replaced copy; Undone says an auto.undo reverted it (UndoOf on
+	// the auto.undo names it).
+	Path     string `json:"path,omitempty"`
+	Stale    bool   `json:"stale,omitempty"`
+	Undoable bool   `json:"undoable,omitempty"`
+	Undone   bool   `json:"undone,omitempty"`
+	UndoOf   string `json:"undoOf,omitempty"`
+	// Op and Target describe a sandbox refusal; Sandbox is the choice a sandbox.set event wrote.
+	Op      string         `json:"op,omitempty"`
+	Target  string         `json:"target,omitempty"`
+	Sandbox *LaunchSandbox `json:"sandbox,omitempty"`
 }
 
 // Spawned is an agent the orchestrator started: Model and Effort are what it asked for, "" for the
@@ -610,6 +648,12 @@ type TaskTimeline struct {
 	// (off-playbook marks need it).
 	Playbook      string `json:"playbook"`
 	PlaybookFound bool   `json:"playbookFound"`
+}
+
+// UndoAcceptArgs names the auto.accept event to revert.
+type UndoAcceptArgs struct {
+	TaskID  string `json:"taskId"`
+	EventID string `json:"eventId"`
 }
 
 // AddNoteArgs appends a user note to a task's chain.
@@ -773,6 +817,27 @@ type Board struct {
 	Repos            []RepoState `json:"repos"`
 	WorktreeBasePath string      `json:"worktreeBasePath"`
 	AutofetchMinutes int         `json:"autofetchMinutes"`
+	// SandboxCoverage is how this machine applies each sandbox setting.
+	SandboxCoverage SandboxCoverage `json:"sandboxCoverage"`
+	// Unattached are worktrees Kira found in git that no task row owns, with the tasks that may
+	// own them.
+	Unattached []UnattachedWorktree `json:"unattached,omitempty"`
+}
+
+// UnattachedWorktree is a worktree of a registered repo that Kira could not place.
+type UnattachedWorktree struct {
+	CodeRepoID string   `json:"codeRepoId"`
+	Path       string   `json:"path"`
+	Branch     string   `json:"branch"`
+	Candidates []string `json:"candidates"`
+	SeenAt     int64    `json:"seenAt"`
+}
+
+// AttachWorktreeArgs gives an unattached worktree to a task.
+type AttachWorktreeArgs struct {
+	TaskID     string `json:"taskId"`
+	CodeRepoID string `json:"codeRepoId"`
+	Path       string `json:"path"`
 }
 
 type RepoHost struct {
@@ -913,6 +978,9 @@ type Session struct {
 	LastActiveAt   int64  `json:"lastActiveAt"`
 	// Background is a running TUI session's live background task count.
 	Background int `json:"background"`
+	// LastTool is the last tool name the session ran and LastToolAt its ms time.
+	LastTool   string `json:"lastTool,omitempty"`
+	LastToolAt int64  `json:"lastToolAt,omitempty"`
 	// Unseen: the session finished and the user has not viewed it since.
 	Unseen bool `json:"unseen"`
 	// Sandbox is the badge of the session's sandbox; null if none.
@@ -995,6 +1063,8 @@ type TaskPatch struct {
 	WaitingOn *string `json:"waitingOn"`
 	// Done marks the task done or open again by hand.
 	Done *bool `json:"done"`
+	// Sandbox sets the task's sandbox, for the sessions started after it.
+	Sandbox *LaunchSandbox `json:"sandbox"`
 }
 
 type UpdateTaskArgs struct {
@@ -1029,6 +1099,10 @@ type RemoveTaskRowArgs struct {
 type ArchiveTaskArgs struct {
 	TaskID        string            `json:"taskId"`
 	DiscardTokens map[string]string `json:"discardTokens"`
+}
+
+type AckSandboxDenialArgs struct {
+	TaskID string `json:"taskId"`
 }
 
 // UpdateTaskRepoArgs swaps the repo of a row whose branch is not created.
@@ -1167,8 +1241,8 @@ type RecordMergeArgs struct {
 	Target   string `json:"target"`
 }
 
-// BeginMergeArgs grants the branch's task the git steps of merging it into Target; Push adds
-// the push of Target.
+// BeginMergeArgs grants the branch's task the git steps of merging it into Target. Push is read
+// by the merge prompt; Kira grants nothing for it.
 type BeginMergeArgs struct {
 	BranchID string `json:"branchId"`
 	Target   string `json:"target"`

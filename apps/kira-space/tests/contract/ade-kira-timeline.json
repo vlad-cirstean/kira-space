@@ -1,0 +1,148 @@
+{
+  "KiraTimeline#sessions": {
+    "sessions": [
+      {
+        "activity": "",
+        "agentSessionId": "<masked>",
+        "background": 0,
+        "branchId": "<masked>",
+        "cwd": "<masked>",
+        "id": "<masked>",
+        "lastActiveAt": 0,
+        "lastTool": "Bash",
+        "lastToolAt": 0,
+        "mode": "tui",
+        "provider": "claude",
+        "resumes": "",
+        "sandbox": null,
+        "startedAt": 0,
+        "state": "stopped",
+        "taskId": "<masked>",
+        "terminalId": "<masked>",
+        "unseen": true
+      }
+    ]
+  },
+  "KiraTimeline#timeline": {
+    "closed": 0,
+    "current": "",
+    "events": [
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.start",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.input",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.compact",
+        "reminder": "compact",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.finished",
+        "taskId": "<masked>",
+        "tool": "Bash"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/KIRA-12-login",
+        "branchId": "<masked>",
+        "id": "<masked>",
+        "kind": "pr.open",
+        "number": 7,
+        "taskId": "<masked>",
+        "title": "Fix login"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/KIRA-12-login",
+        "branchId": "<masked>",
+        "id": "<masked>",
+        "kind": "ci.change",
+        "number": 7,
+        "status": "failed",
+        "taskId": "<masked>",
+        "title": "Fix login"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/KIRA-12-login",
+        "branchId": "<masked>",
+        "id": "<masked>",
+        "kind": "ci.change",
+        "number": 7,
+        "status": "passed",
+        "taskId": "<masked>",
+        "title": "Fix login"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/KIRA-12-login",
+        "branchId": "<masked>",
+        "id": "<masked>",
+        "kind": "pr.merge",
+        "number": 7,
+        "taskId": "<masked>",
+        "title": "Fix login"
+      },
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "ended": "closed",
+        "id": "<masked>",
+        "kind": "session.end",
+        "taskId": "<masked>",
+        "tool": "Bash"
+      }
+    ],
+    "needsYou": false,
+    "playbook": "",
+    "playbookFound": false,
+    "status": "",
+    "steps": [],
+    "stepsText": "No steps yet.",
+    "total": 0,
+    "waitingOn": ""
+  }
+}

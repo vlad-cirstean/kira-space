@@ -102,9 +102,9 @@ func readExecRules(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
 	}
 }
 
-// readExecUnknown fails closed: unreadable reads as deny, absent as ask.
+// readExecUnknown fails closed: unreadable reads as deny, absent as allow.
 func readExecUnknown(stored map[string]json.RawMessage, dm *model.DbMcpSettings) {
-	dm.ExecUnknown = string(execcmd.Ask)
+	dm.ExecUnknown = string(execcmd.Allow)
 	raw, ok := stored["dbMcp.execUnknown"]
 	if !ok {
 		return
@@ -417,6 +417,12 @@ func agentLeaves(c *model.AgentSettings, p model.AgentPatch) []agentLeaf {
 		{"notifyOnRunEnded", &c.NotifyOnRunEnded, p.NotifyOnRunEnded},
 		{"notifyIncludeMessage", &c.NotifyIncludeMessage, p.NotifyIncludeMessage},
 		{"usageEnabled", &c.UsageEnabled, p.UsageEnabled},
+		{"stopGate", &c.StopGate, p.StopGate},
+		{"confirmTaskCreate", &c.ConfirmTaskCreate, p.ConfirmTaskCreate},
+		{"rejectStaleDrafts", &c.RejectStaleDrafts, p.RejectStaleDrafts},
+		{"reviewDetailsEdits", &c.ReviewDetailsEdits, p.ReviewDetailsEdits},
+		{"reviewTaskWrites", &c.ReviewTaskWrites, p.ReviewTaskWrites},
+		{"stepAgentsSpawn", &c.StepAgentsSpawn, p.StepAgentsSpawn},
 	}
 }
 

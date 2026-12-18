@@ -23,6 +23,7 @@ var adeSessionsSelectColumns = []string{
 	kiraschema.AdeSessions.Resumes, kiraschema.AdeSessions.Provider,
 	kiraschema.AdeSessions.UnseenAt, kiraschema.AdeSessions.Name,
 	kiraschema.AdeSessions.Model, kiraschema.AdeSessions.Effort,
+	kiraschema.AdeSessions.LastTool, kiraschema.AdeSessions.LastToolAt,
 }
 
 func (r *AdeSessionsRepo) selectSessions() *sqlbuilder.SelectBuilder {
@@ -43,7 +44,7 @@ func scanAdeSessionRow(row rowScanner, extra ...any) (model.AdeSession, error) {
 	dest := append([]any{
 		&rec.ID, &rec.AgentSessionID, &rec.Cwd,
 		&rec.State, &terminalID, &rec.StartedAt, &rec.LastActiveAt,
-		&rec.Mode, &rec.TaskID, &rec.BranchID, &rec.Resumes, &rec.Provider, &rec.UnseenAt, &rec.Name, &rec.Model, &rec.Effort,
+		&rec.Mode, &rec.TaskID, &rec.BranchID, &rec.Resumes, &rec.Provider, &rec.UnseenAt, &rec.Name, &rec.Model, &rec.Effort, &rec.LastTool, &rec.LastToolAt,
 	}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return model.AdeSession{}, err
@@ -175,6 +176,18 @@ func (r *AdeSessionsRepo) SetUnseen(id string, at int64) error {
 	res, err := sqlb.Exec(r.DB, ub)
 	if err != nil {
 		return fmt.Errorf("repos: set ade session unseen %s: %w", id, err)
+	}
+	return sqlitex.RequireOneRow(res, "ade session "+id)
+}
+
+// SetLastTool records the session's last tool name and its ms time.
+func (r *AdeSessionsRepo) SetLastTool(id, tool string, at int64) error {
+	c := kiraschema.AdeSessions
+	ub := r.Dialect.Update(c.Table)
+	ub.Set(ub.Assign(c.LastTool, tool), ub.Assign(c.LastToolAt, at)).Where(ub.Equal(c.ID, id))
+	res, err := sqlb.Exec(r.DB, ub)
+	if err != nil {
+		return fmt.Errorf("repos: set ade session last tool %s: %w", id, err)
 	}
 	return sqlitex.RequireOneRow(res, "ade session "+id)
 }

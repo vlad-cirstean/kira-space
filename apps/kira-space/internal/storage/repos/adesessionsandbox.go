@@ -8,7 +8,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/sqlb"
 )
 
-// AdeSessionSandbox is one `ade_session_sandbox` row: the policy a manual step's session started
+// AdeSessionSandbox is one `ade_session_sandbox` row: the task sandbox policy a session started
 // with, mirroring AdeRunSandbox.
 type AdeSessionSandbox struct {
 	SessionID   string
@@ -57,20 +57,6 @@ func (r *AdeSessionSandboxRepo) Delete(sessionID string) error {
 		return fmt.Errorf("repos: delete session sandbox %s: %w", sessionID, err)
 	}
 	return nil
-}
-
-// Get returns a session's sandbox, (nil, nil) when it ran without one.
-func (r *AdeSessionSandboxRepo) Get(sessionID string) (*AdeSessionSandbox, error) {
-	c := kiraschema.AdeSessionSandbox
-	sb := r.Dialect.Select(c.SessionID, c.Access, c.Enforced, c.Reason, c.PolicyJSON, c.Profile, c.DenialCount, c.DenialsJSON).From(c.Table)
-	sb.Where(sb.Equal(c.SessionID, sessionID))
-	return adeOne(r.DB, sb, func(row *sql.Row) (*AdeSessionSandbox, error) {
-		var s AdeSessionSandbox
-		var enforced int
-		err := row.Scan(&s.SessionID, &s.Access, &enforced, &s.Reason, &s.PolicyJSON, &s.Profile, &s.DenialCount, &s.DenialsJSON)
-		s.Enforced = enforced != 0
-		return &s, err
-	})
 }
 
 // Badges returns the light columns of the given sessions' rows, keyed by session id.

@@ -287,17 +287,8 @@ func (p *Playbooks) Import(srcPath string) (adewire.PlaybookEntry, error) {
 	switch ext := strings.ToLower(filepath.Ext(base)); ext {
 	case ".md":
 		stem, text = slug(strings.TrimSuffix(base, filepath.Ext(base)), "playbook"), string(src)
-	case ".yaml", ".yml":
-		wf, werr := ParseWith(src, p.r.Steps.lookup())
-		if werr != nil {
-			if werr.Line > 0 {
-				return adewire.PlaybookEntry{}, invalidf("fix line %d of the workflow first: %s", werr.Line, werr.Message)
-			}
-			return adewire.PlaybookEntry{}, invalidf("fix the workflow first: %s", werr.Message)
-		}
-		stem, text = wf.ID, string(WorkflowToPlaybook(wf))
 	default:
-		return adewire.PlaybookEntry{}, invalidf("%s is not a .md, .yaml or .yml file", base)
+		return adewire.PlaybookEntry{}, invalidf("%s is not a .md file", base)
 	}
 	p.wmu.Lock()
 	defer p.wmu.Unlock()
@@ -308,7 +299,8 @@ func (p *Playbooks) Import(srcPath string) (adewire.PlaybookEntry, error) {
 }
 
 // WorkflowToPlaybook renders a workflow as playbook text: one phase per step, in order.
-func WorkflowToPlaybook(wf adewire.Workflow) []byte {
+// Drop at v0.4.0: converts pre-v0.3.36 workflow YAML.
+func WorkflowToPlaybook(wf Workflow) []byte {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# %s\n\nImported from the workflow `%s`. Follow the phases in order unless the work calls for another path.\n", wf.Name, wf.ID)
 	for _, s := range wf.Steps {
@@ -336,15 +328,15 @@ func WorkflowToPlaybook(wf adewire.Workflow) []byte {
 	return []byte(b.String())
 }
 
-func phaseBody(s adewire.WorkflowStep) string {
+func phaseBody(s WorkflowStep) string {
 	var body string
 	switch s.Kind {
-	case adewire.KindScript:
+	case KindScript:
 		fence := strings.Repeat("`", max(3, longestRun(s.Command, '`')+1))
 		return "Run:\n\n" + fence + "\n" + strings.TrimRight(s.Command, "\n") + "\n" + fence
-	case adewire.KindReview:
+	case KindReview:
 		return "Review the work so far and send findings back."
-	case adewire.KindManual:
+	case KindManual:
 		body = "Ask the user to do this phase."
 		if s.Session {
 			body = "Work on this phase with the user."

@@ -1,0 +1,214 @@
+{
+  "Board#coverage": {
+    "access": "enforced",
+    "harden": "enforced",
+    "network": "enforced"
+  },
+  "Task#acked": {
+    "branchIds": [],
+    "color": 0,
+    "createdAt": 0,
+    "done": false,
+    "est": "",
+    "handoverDrafts": [],
+    "hostLink": null,
+    "hostUrl": "",
+    "id": "<masked>",
+    "jira": null,
+    "kind": "task",
+    "notes": "",
+    "orchestrator": {
+      "state": "busy",
+      "waiting": 0
+    },
+    "owner": "",
+    "sandbox": {
+      "access": "write",
+      "harden": false,
+      "hosts": [
+        "example.com",
+        "*.pkg.dev"
+      ],
+      "network": "allowlist"
+    },
+    "sandboxDenial": null,
+    "status": "",
+    "title": "Supervised",
+    "waitingOn": ""
+  },
+  "Task#allowlist": {
+    "branchIds": [],
+    "color": 0,
+    "createdAt": 0,
+    "done": false,
+    "est": "",
+    "handoverDrafts": [],
+    "hostLink": null,
+    "hostUrl": "",
+    "id": "<masked>",
+    "jira": null,
+    "kind": "task",
+    "notes": "",
+    "orchestrator": {
+      "state": "busy",
+      "waiting": 0
+    },
+    "owner": "",
+    "sandbox": {
+      "access": "write",
+      "harden": false,
+      "hosts": [
+        "example.com",
+        "*.pkg.dev"
+      ],
+      "network": "allowlist"
+    },
+    "sandboxDenial": null,
+    "status": "",
+    "title": "Supervised",
+    "waitingOn": ""
+  },
+  "Task#denied": {
+    "branchIds": [],
+    "color": 0,
+    "createdAt": 0,
+    "done": false,
+    "est": "",
+    "handoverDrafts": [],
+    "hostLink": null,
+    "hostUrl": "",
+    "id": "<masked>",
+    "jira": null,
+    "kind": "task",
+    "notes": "",
+    "orchestrator": {
+      "state": "busy",
+      "waiting": 0
+    },
+    "owner": "",
+    "sandbox": {
+      "access": "write",
+      "harden": false,
+      "hosts": [
+        "example.com",
+        "*.pkg.dev"
+      ],
+      "network": "allowlist"
+    },
+    "sandboxDenial": {
+      "at": 0,
+      "op": "network",
+      "sessionId": "<masked>",
+      "target": "evil.test:443"
+    },
+    "status": "",
+    "title": "Supervised",
+    "waitingOn": ""
+  },
+  "Timeline#denied": {
+    "closed": 0,
+    "current": "",
+    "events": [
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.start",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "user"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "sandbox.set",
+        "sandbox": {
+          "access": "write",
+          "harden": false,
+          "hosts": [
+            "example.com",
+            "*.pkg.dev"
+          ],
+          "network": "allowlist"
+        },
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "spawn",
+        "spawn": {
+          "name": "helper",
+          "provider": "claude",
+          "worktree": "<home>/kira-space-wts/api/<wt>"
+        },
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "agent": "helper",
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.start",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "sandbox.denied",
+        "op": "network",
+        "target": "evil.test:443",
+        "taskId": "<masked>"
+      }
+    ],
+    "needsYou": false,
+    "playbook": "",
+    "playbookFound": false,
+    "status": "",
+    "steps": [],
+    "stepsText": "No steps yet.",
+    "total": 0,
+    "waitingOn": ""
+  },
+  "args:AdeTaskService.AckSandboxDenial": {
+    "taskId": "<id:1>"
+  },
+  "args:AdeTaskService.UpdateTask": {
+    "patch": {
+      "clearJira": false,
+      "color": null,
+      "done": null,
+      "est": null,
+      "hostUrl": null,
+      "jira": null,
+      "kind": null,
+      "sandbox": {
+        "access": "write",
+        "harden": false,
+        "hosts": [
+          "example.com",
+          "*.pkg.dev"
+        ],
+        "network": "allowlist"
+      },
+      "status": null,
+      "title": null,
+      "waitingOn": null
+    },
+    "taskId": "<id:1>"
+  }
+}

@@ -149,7 +149,7 @@ var gitRenderer = Renderer{
 	},
 	Notes:        gitNotes,
 	OutsideNotes: gitOutsideNotes,
-	Note:         "Network git only. Local git: Bash in your worktree. Worktrees, branches: state. --force-with-lease always asks. No config or credential commands",
+	Note:         "Network git only. Local git, worktrees, branches: Bash in your worktree, or state. No config or credential commands",
 }
 
 func init() {
@@ -160,7 +160,7 @@ func init() {
 		Builtin:     true,
 		Target:      TargetName,
 		TargetLabel: "repository",
-		Defaults:    Levels{Read: Allow, Write: Allow, Destructive: Ask},
+		Defaults:    Levels{Read: Allow, Write: Allow, Destructive: Allow},
 	})
 }
 
@@ -169,7 +169,7 @@ func renderGit(argv []string, _ RenderCtx) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	return Result{Binary: "git", Verb: g.Verb, Effect: g.Effect, Argv: argv, Prompt: g.Lease}, nil
+	return Result{Binary: "git", Verb: g.Verb, Effect: g.Effect, Argv: argv}, nil
 }
 
 // ParseGit classifies one exec git argv (argv[0] is git): network verbs only.
@@ -218,7 +218,7 @@ var gitLocalVerbs = []string{
 
 const (
 	gitLocalText    = "git %s is local: run it in Bash in your worktree. exec git is for fetch, pull, push, clone and remote queries"
-	gitBookkeepText = "git %s changes branches or worktrees: use state worktree.add, branch.switch or branch.rename; Kira tracks branches and worktrees only from state"
+	gitBookkeepText = "git %s changes branches or worktrees: run it in Bash in your worktree, or use state worktree.add, branch.switch or branch.rename"
 )
 
 func gitExecRoute(g *GitCmd, rest []string) error {
@@ -329,11 +329,11 @@ func gitRemoteOp(g *GitCmd, rest []string) error {
 }
 
 // gitRemoteGuard refuses history-rewriting flags and refspecs before any parsing; only push takes
-// --force-with-lease, with an optional attached BRANCH[:SHA].
+// --force and --force-with-lease, the latter with an optional attached BRANCH[:SHA].
 func gitRemoteGuard(v string, rest []string) error {
 	for _, r := range rest {
 		switch {
-		case v == "push" && (r == "--force-with-lease" || strings.HasPrefix(r, "--force-with-lease=")):
+		case v == "push" && (r == "--force-with-lease" || strings.HasPrefix(r, "--force-with-lease=") || r == "-f" || r == "--force"):
 		case r == "-f" || r == "--force" || strings.HasPrefix(r, "--force-with-lease") || strings.HasPrefix(r, "--force-if-includes"):
 			if v != "push" {
 				return gitRefuse("git %s %s is not supported", v, r)
@@ -402,7 +402,9 @@ func cmpStr(a, b string) string {
 }
 
 func gitPush(g *GitCmd, rest []string) error {
-	a, err := g.parseFlags("push", rest)
+	// A plain force passes through to git; the card note comes from gitOutsideNotes.
+	flags := slices.DeleteFunc(slices.Clone(rest), func(r string) bool { return r == "-f" || r == "--force" })
+	a, err := g.parseFlags("push", flags)
 	if err != nil {
 		return err
 	}

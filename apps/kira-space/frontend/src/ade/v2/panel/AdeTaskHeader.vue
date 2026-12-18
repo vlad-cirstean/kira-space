@@ -14,6 +14,7 @@ import { useTaskMenu } from '../plan/useTaskMenu';
 import { useUpdateTask } from '../queries';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import AdePanelForwardBar from './AdePanelForwardBar.vue';
+import AdeUnattachedBar from './AdeUnattachedBar.vue';
 
 const props = defineProps<{ card: CardModel }>();
 
@@ -64,6 +65,7 @@ const titleEdit = useInlineEdit({
       ><AlertDescription>{{ failures.actionError[card.task.id] }}</AlertDescription></Alert
     >
     <AdePanelForwardBar v-if="!card.review" :task-id="card.task.id" />
+    <AdeUnattachedBar v-if="!card.review" :task-id="card.task.id" />
     <AdeAutomationsBlock :task-id="card.task.id" />
     <Alert v-if="card.review" variant="info" data-testid="ade-panel-review-note"
       ><AlertDescription>{{

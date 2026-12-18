@@ -12,6 +12,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
@@ -41,6 +42,26 @@ type eventData struct {
 	Branch    string                  `json:"branch,omitempty"`
 	Attempt   int                     `json:"attempt,omitempty"`
 	Count     int                     `json:"count,omitempty"`
+	Reminder  string                  `json:"reminder,omitempty"`
+	Cause     string                  `json:"cause,omitempty"`
+	ChildID   string                  `json:"childId,omitempty"`
+	Title     string                  `json:"title,omitempty"`
+	Agent     string                  `json:"agent,omitempty"`
+	Tool      string                  `json:"tool,omitempty"`
+	Resumed   bool                    `json:"resumed,omitempty"`
+	Ended     string                  `json:"ended,omitempty"`
+	Code      int                     `json:"code,omitempty"`
+	Number    int                     `json:"number,omitempty"`
+	// Path, Prior, After and Stale describe an auto.accept of a task file; UndoOf names the
+	// auto.accept an auto.undo reverts. Prior and After never reach the wire.
+	Path    string                 `json:"path,omitempty"`
+	Prior   []taskfiles.BlobRef    `json:"prior,omitempty"`
+	After   []taskfiles.BlobRef    `json:"after,omitempty"`
+	Stale   bool                   `json:"stale,omitempty"`
+	UndoOf  string                 `json:"undoOf,omitempty"`
+	Op      string                 `json:"op,omitempty"`
+	Target  string                 `json:"target,omitempty"`
+	Sandbox *adewire.LaunchSandbox `json:"sandbox,omitempty"`
 }
 
 // eventActor is who wrote an event.
@@ -79,7 +100,10 @@ func decodeEvent(e model.AdeTaskEvent) adewire.TimelineEvent {
 		Workflow: d.Workflow, Status: d.Status, WaitingOn: d.WaitingOn, Text: d.Text, DeliveredAt: e.DeliveredAt,
 		Decision: d.Decision, FinishOf: d.FinishOf, Spawn: d.Spawn,
 		Request: d.Request, BranchID: d.BranchID, Branch: d.Branch, Attempt: d.Attempt,
-		Count: d.Count,
+		Count: d.Count, Reminder: d.Reminder, Cause: d.Cause, ChildID: d.ChildID, Title: d.Title, Path: d.Path, Stale: d.Stale,
+		Undoable: len(d.Prior) > 0, UndoOf: d.UndoOf,
+		Op: d.Op, Target: d.Target, Sandbox: d.Sandbox,
+		Agent: d.Agent, Tool: d.Tool, Resumed: d.Resumed, Ended: d.Ended, Code: d.Code, Number: d.Number,
 	}
 }
 
@@ -241,97 +265,134 @@ func applyList(old []*stepNode, given []adewire.StepListEntry, i int, adopt func
 	return out
 }
 
+// timelineFold is the state deriveTimeline carries while it folds the events.
+type timelineFold struct {
+	v          timelineView
+	rs         routeState
+	top, shown []*stepNode
+	extras     map[string]*stepNode
+	firstEnter int
+}
+
+func (f *timelineFold) extra(name string) *stepNode {
+	if n := f.extras[name]; n != nil {
+		return n
+	}
+	n := &stepNode{name: name, seen: -1}
+	f.extras[name] = n
+	return n
+}
+
+// show finds a step by name, listed or not, and marks it seen; unlisted ones follow the list.
+func (f *timelineFold) show(name string, i int) *stepNode {
+	n := nodeNamed(f.top, name)
+	if n == nil {
+		n = f.extra(name)
+		if !slices.Contains(f.shown, n) {
+			f.shown = append(f.shown, n)
+		}
+	}
+	if n.seen < 0 {
+		n.seen = i
+	}
+	return n
+}
+
+// finish ends a step with outcome, listed or not, and makes it the last one touched.
+func (f *timelineFold) finish(name, outcome, reason string) *stepNode {
+	n := nodeNamed(f.top, name)
+	if n == nil {
+		n = f.extra(name)
+	}
+	n.setState(outcome, reason)
+	if f.v.current == name {
+		f.v.current, f.v.currentAt = "", 0
+	}
+	f.rs.last = name
+	return n
+}
+
+// enter reports whether the step left the declared route.
+func (f *timelineFold) enter(ev *adewire.TimelineEvent, i int) bool {
+	f.v.currentAt = ev.At
+	target := cmpNonEmpty(ev.Step, ev.To)
+	next, declared := f.rs.declared()
+	if ev.Kind == adewire.EventStepEnter {
+		f.v.enters++
+		if f.firstEnter < 0 {
+			f.firstEnter = i
+		}
+	}
+	f.show(target, i).repeats++
+	f.rs.last, f.v.current = target, target
+	return ev.OffRoute || declared && next != target
+}
+
+// stepsSet applies a steps list: the top list, or the substeps of one step.
+func (f *timelineFold) stepsSet(ev *adewire.TimelineEvent, i int) {
+	if ev.Step != "" {
+		n := f.show(ev.Step, i)
+		n.steps = applyList(n.steps, ev.Steps, i, nil)
+		return
+	}
+	f.rs.list, f.v.hasStepsList = ev.Steps, true
+	f.top = applyList(f.top, ev.Steps, i, func(name string) *stepNode { return f.extras[name] })
+}
+
+// apply folds one event into the state and marks it off-route where it left the declared route.
+func (f *timelineFold) apply(ev *adewire.TimelineEvent, i int) {
+	switch ev.Kind {
+	case adewire.EventStepsSet:
+		f.stepsSet(ev, i)
+	case adewire.EventStepEnter, adewire.EventStepGoto:
+		ev.OffRoute = f.enter(ev, i)
+	case adewire.EventStepFinish:
+		if ev.Step == "" {
+			_, ev.OffRoute = f.rs.declared()
+			break
+		}
+		f.rs.outcomes[ev.Step] = ev.Outcome
+		f.finish(ev.Step, ev.Outcome, ev.Reason)
+	case adewire.EventDivergence:
+		// An accepted divergence closes the step as done; its reason stays on the rail.
+		f.finish(ev.Step, model.AdeOutcomeDone, ev.Reason).divergence = cmpNonEmpty(ev.Reason, "accepted")
+		f.rs.outcomes[ev.Step] = model.AdeOutcomeDone
+	case adewire.EventWorkflowPick:
+		f.v.picked = ev.Workflow
+	case adewire.EventStatusSet:
+		f.v.status, f.v.waitingOn, f.v.statusAt = ev.Status, ev.WaitingOn, ev.At
+	}
+}
+
+// markUndone flags the events an auto-undo reverted.
+func markUndone(events []adewire.TimelineEvent) {
+	undone := map[string]bool{}
+	for _, ev := range events {
+		if ev.Kind == adewire.EventAutoUndo {
+			undone[ev.UndoOf] = true
+		}
+	}
+	for i := range events {
+		events[i].Undone = undone[events[i].ID]
+	}
+}
+
 // deriveTimeline folds the events into the rail, the current step and the status.
 func deriveTimeline(rows []model.AdeTaskEvent) timelineView {
-	var v timelineView
-	rs := routeState{outcomes: map[string]string{}}
-	var top, shown []*stepNode
-	extras := map[string]*stepNode{}
-	firstEnter := -1
-	extra := func(name string) *stepNode {
-		if n := extras[name]; n != nil {
-			return n
-		}
-		n := &stepNode{name: name, seen: -1}
-		extras[name] = n
-		return n
+	f := &timelineFold{
+		rs:         routeState{outcomes: map[string]string{}},
+		extras:     map[string]*stepNode{},
+		firstEnter: -1,
 	}
-	// show finds a step by name, listed or not, and marks it seen; unlisted ones follow the list.
-	show := func(name string, i int) *stepNode {
-		n := nodeNamed(top, name)
-		if n == nil {
-			n = extra(name)
-			if !slices.Contains(shown, n) {
-				shown = append(shown, n)
-			}
-		}
-		if n.seen < 0 {
-			n.seen = i
-		}
-		return n
-	}
-	// finish ends a step with outcome, listed or not, and makes it the last one touched.
-	finish := func(name, outcome, reason string) *stepNode {
-		n := nodeNamed(top, name)
-		if n == nil {
-			n = extra(name)
-		}
-		n.setState(outcome, reason)
-		if v.current == name {
-			v.current, v.currentAt = "", 0
-		}
-		rs.last = name
-		return n
-	}
-	// enter reports whether the step left the declared route.
-	enter := func(ev *adewire.TimelineEvent, i int) bool {
-		v.currentAt = ev.At
-		target := cmpNonEmpty(ev.Step, ev.To)
-		next, declared := rs.declared()
-		if ev.Kind == adewire.EventStepEnter {
-			v.enters++
-			if firstEnter < 0 {
-				firstEnter = i
-			}
-		}
-		show(target, i).repeats++
-		rs.last, v.current = target, target
-		return ev.OffRoute || declared && next != target
-	}
-	v.events = make([]adewire.TimelineEvent, len(rows))
+	f.v.events = make([]adewire.TimelineEvent, len(rows))
 	for i, row := range rows {
 		ev := decodeEvent(row)
-		switch ev.Kind {
-		case adewire.EventStepsSet:
-			if ev.Step != "" {
-				n := show(ev.Step, i)
-				n.steps = applyList(n.steps, ev.Steps, i, nil)
-				break
-			}
-			rs.list, v.hasStepsList = ev.Steps, true
-			top = applyList(top, ev.Steps, i, func(name string) *stepNode { return extras[name] })
-		case adewire.EventStepEnter, adewire.EventStepGoto:
-			ev.OffRoute = enter(&ev, i)
-		case adewire.EventStepFinish:
-			if ev.Step == "" {
-				_, ev.OffRoute = rs.declared()
-				break
-			}
-			rs.outcomes[ev.Step] = ev.Outcome
-			finish(ev.Step, ev.Outcome, ev.Reason)
-		case adewire.EventDivergence:
-			// An accepted divergence closes the step as done; its reason stays on the rail.
-			finish(ev.Step, model.AdeOutcomeDone, ev.Reason).divergence = cmpNonEmpty(ev.Reason, "accepted")
-			rs.outcomes[ev.Step] = model.AdeOutcomeDone
-		case adewire.EventWorkflowPick:
-			v.picked = ev.Workflow
-		case adewire.EventStatusSet:
-			v.status, v.waitingOn, v.statusAt = ev.Status, ev.WaitingOn, ev.At
-		}
-		v.events[i] = ev
+		f.apply(&ev, i)
+		f.v.events[i] = ev
 	}
-	v.settle(rs.list, railSteps(top, shown, v.current, firstEnter))
-	return v
+	markUndone(f.v.events)
+	f.v.settle(f.rs.list, railSteps(f.top, f.shown, f.v.current, f.firstEnter))
+	return f.v
 }
 
 // settle records the latest list's names, the rail and its closed and total counts.
@@ -544,6 +605,28 @@ func (b *TaskBoard) applyNeedsYou(tasks []adewire.Task) {
 	}
 	for i := range tasks {
 		tasks[i].NeedsYou = needs[tasks[i].ID]
+	}
+}
+
+// applyReminders sets each task's standing stop reminder with one grouped query.
+func (b *TaskBoard) applyReminders(tasks []adewire.Task) {
+	if len(tasks) == 0 {
+		return
+	}
+	taskIDs := make([]string, len(tasks))
+	for i, t := range tasks {
+		taskIDs[i] = t.ID
+	}
+	rem, err := b.deps.Tasks.Reminders(taskIDs)
+	if err != nil {
+		slog.Warn("ade board: reminders", "scope", "ade", "err", err)
+		return
+	}
+	for i := range tasks {
+		if e, ok := rem[tasks[i].ID]; ok {
+			ev := decodeEvent(e)
+			tasks[i].Reminder = &adewire.TaskReminder{Kind: ev.Reminder, Step: ev.Step, At: ev.At}
+		}
 	}
 }
 

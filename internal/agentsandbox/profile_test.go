@@ -46,9 +46,8 @@ func linked(wt, name string) GitLayout {
 func basePolicy() Policy {
 	wt := "/Users/ada/src/app-wt/feat"
 	return Policy{
-		RunID: "run-1", Access: AccessWrite, Write: []string{wt}, RunDir: wt, Network: true,
-		Git: []GitLayout{linked(wt, "feat")}, Scratch: scratch, Cache: cache, ConfigDir: configDir, Ports: []int{4100},
-		Branch: map[string]string{wt: "task/feat"},
+		RunID: "run-1", Access: AccessWrite, Write: []string{wt}, RunDir: wt, Network: NetworkOn,
+		Git: []GitLayout{linked(wt, "feat")}, GitCommon: []string{"/Users/ada/src/app/.git"}, Scratch: scratch, Cache: cache, ConfigDir: configDir, Ports: []int{4100},
 	}
 }
 
@@ -61,7 +60,7 @@ func TestProfileGolden(t *testing.T) {
 			wt := "/Users/ada/src/app"
 			p.Write, p.RunDir = []string{wt}, wt
 			p.Git = []GitLayout{{Worktree: wt, GitDir: wt + "/.git", CommonDir: wt + "/.git"}}
-			p.Branch = map[string]string{wt: "main"}
+			p.GitCommon = []string{wt + "/.git"}
 			return p, rt
 		},
 		"read_folders": func() (Policy, Runtime) {
@@ -74,15 +73,7 @@ func TestProfileGolden(t *testing.T) {
 		},
 		"network_off": func() (Policy, Runtime) {
 			p := basePolicy()
-			p.Network, p.Ports = false, []int{4100, 4200}
-			return p, rt
-		},
-		"rebase_stack": func() (Policy, Runtime) {
-			p := basePolicy()
-			a, b := p.Write[0], "/Users/ada/src/app-wt/feat2"
-			p.Write = []string{a, b}
-			p.Git = []GitLayout{linked(a, "feat"), linked(b, "feat2")}
-			p.Branch = map[string]string{a: "task/feat", b: "task/feat2"}
+			p.Network, p.Ports = NetworkOff, []int{4100, 4200}
 			return p, rt
 		},
 		"smart_run_dir": func() (Policy, Runtime) {
@@ -90,12 +81,17 @@ func TestProfileGolden(t *testing.T) {
 			dir, wt := "/Users/ada/scripts/nightly", p.Write[0]
 			p.Write, p.RunDir, p.Read = []string{dir}, dir, []string{wt}
 			p.Git = []GitLayout{linked(wt, "feat")}
-			p.Branch = nil
+			p.GitCommon = nil
 			return p, rt
 		},
 		"allow_over_common": func() (Policy, Runtime) {
 			p := basePolicy()
 			p.Allow = []string{"/Users/ada/src/app/.git", "/Users/ada/.cache/my-tool", "/Users/ada/.claude/hooks"}
+			return p, rt
+		},
+		"write_hardened": func() (Policy, Runtime) {
+			p := basePolicy()
+			p.Harden = true
 			return p, rt
 		},
 		"read_files": func() (Policy, Runtime) {

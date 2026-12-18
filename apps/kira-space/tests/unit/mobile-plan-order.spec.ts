@@ -64,6 +64,7 @@ describe('phone plan bands', () => {
       repos: [],
       worktreeBasePath: '',
       autofetchMinutes: 0,
+      sandboxCoverage: { access: 'advisory', network: 'advisory', harden: 'advisory' },
     };
     const settings = {
       historyDays: 14,

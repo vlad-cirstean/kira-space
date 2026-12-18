@@ -29,7 +29,8 @@ const (
 type Outcome string
 
 const (
-	// Accept applies the change to the cache at once.
+	// Accept applies the change to the cache at once; one with a Cause was an approval Kira did not
+	// hold, so the user can undo it.
 	Accept Outcome = "accept"
 	// Pending holds the change for the user's approval.
 	Pending Outcome = "pending"
@@ -95,6 +96,11 @@ type Input struct {
 	// Latest is the newest note, handover or proof: an agent edit of it needs no approval.
 	Latest    bool
 	Collision *Collision
+	// Review holds an agent change that needs approval until the user answers; off, it is accepted
+	// at once with its Cause and the user can undo it.
+	Review bool
+	// RejectStale refuses a draft written for an earlier stage; off, it is kept and marked stale.
+	RejectStale bool
 }
 
 type Decision struct {
@@ -112,6 +118,10 @@ func Decide(rel string, in Input) Decision {
 	case in.Kind.KiraOwned():
 		return Decision{Outcome: Restore, Cause: CauseKiraReadOnly, Message: RestoreText(rel, in.Kind)}
 	case in.Kind == KindDraft && in.CurrentStep != "" && in.Step != in.CurrentStep:
+		if !in.RejectStale {
+			return Decision{Outcome: Accept, Cause: CauseWrongStage,
+				Message: fmt.Sprintf("%s: written for %s; the task is on %s. Kept as a stale draft.", rel, in.Step, in.CurrentStep)}
+		}
 		return Decision{Outcome: Reject, Cause: CauseWrongStage,
 			Message: fmt.Sprintf("%s: the task moved on to %s. Write %s instead.", rel, in.CurrentStep, draftPath(in.CurrentStep))}
 	}
@@ -121,6 +131,9 @@ func Decide(rel string, in Input) Decision {
 	}
 	if cause == CauseNone {
 		return Decision{Outcome: Accept}
+	}
+	if !in.Review {
+		return Decision{Outcome: Accept, Cause: cause, Collision: in.Collision}
 	}
 	return Decision{Outcome: Pending, Cause: cause, Collision: in.Collision}
 }

@@ -93,7 +93,7 @@ func define[V any](e Entry, example V) Prompt[V] {
 		panic(fmt.Sprintf("llmprompts: %s vars must be a struct", e.ID))
 	}
 	en := &entry{Entry: e, varsType: t, example: example}
-	en.literal = t == reflect.TypeFor[NoVars]() && len(e.RequiredFragments) == 0
+	en.literal = t == reflect.TypeFor[NoVars]() && len(e.RequiredFragments) == 0 && len(directIncludes(e.Default)) == 0
 	for i := range t.NumField() {
 		f := t.Field(i)
 		if !f.IsExported() {

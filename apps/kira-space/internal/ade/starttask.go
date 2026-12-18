@@ -52,7 +52,7 @@ func (b *TaskBoard) StartTask(ctx context.Context, args adewire.StartTaskArgs) (
 	if err != nil {
 		return adewire.Launch{}, err
 	}
-	launch, err := b.prepareWithGrant(ctx, tr, tc, PrepareArgs{TaskID: tc.task.ID, Cwd: cwd, Provider: args.Provider}, opStart, nil)
+	launch, err := b.prepareWithGrant(ctx, tr, tc, PrepareArgs{TaskID: tc.task.ID, Cwd: cwd, Provider: args.Provider}, opStart)
 	if err == nil {
 		b.resetRestarts(tc.task.ID)
 	}

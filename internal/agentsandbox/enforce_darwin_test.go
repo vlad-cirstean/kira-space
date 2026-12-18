@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// enforceEnv is a fake home with a repo, a linked worktree on task/a and a second branch.
+// enforceEnv is a fake home with a repo, a linked worktree on task/a.
 type enforceEnv struct {
 	home, repo, wt string
 	pol            Policy
@@ -46,8 +46,8 @@ func newEnforceEnv(t *testing.T) *enforceEnv {
 	gitIn(t, e.repo, "branch", "other")
 	gitIn(t, e.repo, "worktree", "add", "-q", "-b", "task/a", e.wt)
 	in := Input{
-		RunID: "r1", Access: AccessWrite, Worktrees: []string{e.wt}, Read: []string{filepath.Join(e.home, "specs")}, Network: true,
-		Scratch: filepath.Join(root, "scratch"), Cache: filepath.Join(root, "cache"), Branch: map[string]string{e.wt: "task/a"},
+		RunID: "r1", Access: AccessWrite, Worktrees: []string{e.wt}, Read: []string{filepath.Join(e.home, "specs")}, Network: NetworkOn,
+		Scratch: filepath.Join(root, "scratch"), Cache: filepath.Join(root, "cache"),
 	}
 	e.rt = testRuntime(e.home)
 	e.rt.UserTemp = filepath.Join(root, "usertemp")
@@ -66,7 +66,7 @@ func (e *enforceEnv) sh(t *testing.T, script string) (string, error) {
 	mustWrite(t, profile, Profile(e.pol, e.rt))
 	cmd := exec.Command("/usr/bin/sandbox-exec", "-f", profile, "/bin/sh", "-c", script)
 	cmd.Dir = e.pol.RunDir
-	cmd.Env = append(MergeEnv(os.Environ(), Env(e.pol, e.rt, "")), "HOME="+e.home)
+	cmd.Env = append(append(os.Environ(), Env(e.pol, e.rt, "")...), "HOME="+e.home)
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
@@ -94,21 +94,8 @@ func TestEnforceWriteAccess(t *testing.T) {
 	e.mustDeny(t, "cat "+filepath.Join(e.home, "secret.txt"))
 	e.mustPass(t, "cat "+filepath.Join(e.home, "specs", "a.md"))
 	e.mustDeny(t, "echo x > "+filepath.Join(e.home, "specs", "b.md"))
-	for _, script := range []string{
-		"git branch x",
-		"git checkout -q -b y",
-		"git worktree add -q ../wt2",
-		"git update-ref refs/heads/main HEAD",
-		"git update-ref refs/heads/other HEAD",
-		"git tag v1",
-		"git stash -q -u",
-		"git config core.bare false",
-		"echo x >> " + filepath.Join(e.repo, ".git", "hooks", "pre-commit"),
-		"echo x > .git",
-	} {
-		e.mustDeny(t, script)
-	}
-	e.mustDeny(t, "f=$(find "+filepath.Join(e.repo, ".git", "objects")+" -type f -path '*/??/*' | head -1); rm -f \"$f\"; test ! -e \"$f\"")
+	e.mustPass(t, "git branch x && git checkout -q -b y && git tag v1")
+	e.mustDeny(t, "echo x > "+filepath.Join(e.home, "denied.txt"))
 }
 
 func TestEnforceReadAccess(t *testing.T) {
@@ -136,7 +123,7 @@ func TestEnforceNetworkOff(t *testing.T) {
 			c.Close()
 		}
 	}()
-	e.pol.Network = false
+	e.pol.Network = NetworkOff
 	_, port, _ := net.SplitHostPort(ln.Addr().String())
 	e.mustPass(t, "/usr/bin/nc -z 127.0.0.1 "+port)
 	e.mustDeny(t, "/usr/bin/nc -z -w 3 1.1.1.1 443")
@@ -150,9 +137,9 @@ func TestEnforceWatcher(t *testing.T) {
 	got := make(chan Denial, 8)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "/usr/bin/sandbox-exec", "-f", profile, "/bin/sh", "-c", "sleep 2; git branch x; sleep 1")
+	cmd := exec.CommandContext(ctx, "/usr/bin/sandbox-exec", "-f", profile, "/bin/sh", "-c", "sleep 2; echo x > "+filepath.Join(e.home, "denied.txt")+"; sleep 1")
 	cmd.Dir = e.pol.RunDir
-	cmd.Env = append(MergeEnv(os.Environ(), Env(e.pol, e.rt, "")), "HOME="+e.home)
+	cmd.Env = append(append(os.Environ(), Env(e.pol, e.rt, "")...), "HOME="+e.home)
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -161,10 +148,32 @@ func TestEnforceWatcher(t *testing.T) {
 	_ = cmd.Wait()
 	select {
 	case d := <-got:
-		if !strings.Contains(d.Target, "refs/heads/x") {
+		if !strings.Contains(d.Target, "denied.txt") {
 			t.Fatalf("unexpected denial %+v", d)
 		}
 	case <-time.After(5 * time.Second):
 		t.Skip("no denial in the unified log within 5 s; `log stream` may need an admin user")
 	}
+}
+
+// A task worktree added under the task folder commits under the profile; harden keeps the repo
+// hooks and config read-only.
+func TestEnforceWorktreeInTaskFolder(t *testing.T) {
+	e := newEnforceEnv(t)
+	task := filepath.Join(filepath.Dir(e.home), "task")
+	mustMkdir(t, task)
+	in := Input{
+		RunID: "r2", Access: AccessWrite, Allow: []string{task}, Worktrees: []string{e.wt}, Network: NetworkOn, Harden: true,
+		Scratch: e.pol.Scratch, Cache: e.pol.Cache,
+	}
+	var err error
+	if e.pol, _, err = ResolvePolicy(in, e.rt); err != nil {
+		t.Fatal(err)
+	}
+	common := filepath.Join(e.repo, ".git")
+	e.mustPass(t, "cd "+e.wt+" && git worktree add -q -b task/b "+filepath.Join(task, "wt2")+
+		" && cd "+filepath.Join(task, "wt2")+" && echo x > n.txt && git add n.txt && "+
+		"git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q -m n")
+	e.mustDeny(t, "echo '#' > "+filepath.Join(common, "hooks", "pre-commit"))
+	e.mustDeny(t, "echo '[x]' >> "+filepath.Join(common, "config"))
 }

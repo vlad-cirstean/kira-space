@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
@@ -64,10 +65,16 @@ type TrackerDeps struct {
 	// OnTurnEnd receives a record id when its main turn ends with no background work; never under
 	// the lock.
 	OnTurnEnd func(recordID string)
+	// OnShell receives a main or sub session's shell tool start (done false) and end (done true)
+	// with the hook's cwd, "" when it carried none; never under the lock.
+	OnShell func(recordID, cwd string, done bool)
 	// OnStop and OnCompact answer a main-session stop and a compacted start with text for the
 	// agent, "" for none; never under the lock. Set through SetAnswerHandlers.
 	OnStop    func(recordID string) string
 	OnCompact func(recordID string) string
+	// OnFact receives each session fact (start, finished, input, compact, end); never under the
+	// lock. Set through SetFactHandler.
+	OnFact func(SessionFact)
 	// Grace and PendingTTL default when zero; tests shorten Grace.
 	Grace      time.Duration
 	PendingTTL time.Duration
@@ -189,6 +196,11 @@ type Tracker struct {
 	tools map[string]openTools
 	// toolAt is each record's last tool event time; memory only. Missing means no hook signal.
 	toolAt map[string]time.Time
+	// lastTool is each record's last started tool; memory, flushed at turn end, session end, stop.
+	lastTool map[string]toolMark
+	// compactSent marks records whose compact text was just answered: the next compact start
+	// folds a reminder into its fact.
+	compactSent map[string]bool
 
 	hooks func(provider, terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error)
 	// placer says which host serves a launch; nil keeps every launch local.
@@ -211,6 +223,13 @@ type Tracker struct {
 	learnWG  sync.WaitGroup
 	// learnCwd stripes learnSessionID by cwd hash: one per cwd, stripe sharers wait.
 	learnCwd [learnStripes]sync.Mutex
+}
+
+// toolMark is a record's last started tool; flushed is true once the store holds it.
+type toolMark struct {
+	name    string
+	at      int64
+	flushed bool
 }
 
 type mailedLaunch struct {
@@ -254,6 +273,8 @@ func NewTracker(deps TrackerDeps) *Tracker {
 		tools:          map[string]openTools{},
 		gated:          map[string]bool{},
 		toolAt:         map[string]time.Time{},
+		lastTool:       map[string]toolMark{},
+		compactSent:    map[string]bool{},
 		graceTimers:    map[string]*time.Timer{},
 		exits:          map[string]agentExit{},
 		learning:       map[string]bool{},
@@ -265,6 +286,29 @@ func (t *Tracker) SetTurnEndHandler(fn func(recordID string)) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.deps.OnTurnEnd = fn
+}
+
+// SetFactHandler installs TrackerDeps.OnFact after construction.
+func (t *Tracker) SetFactHandler(fn func(SessionFact)) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.deps.OnFact = fn
+}
+
+func (t *Tracker) emitFact(f SessionFact) {
+	t.mu.Lock()
+	fn := t.deps.OnFact
+	t.mu.Unlock()
+	if fn != nil {
+		fn(f)
+	}
+}
+
+// SetShellHandler installs TrackerDeps.OnShell after construction.
+func (t *Tracker) SetShellHandler(fn func(recordID, cwd string, done bool)) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.deps.OnShell = fn
 }
 
 // SetAnswerHandlers installs TrackerDeps.OnStop and OnCompact after construction.
@@ -286,9 +330,13 @@ func (t *Tracker) OnAgentStarted(terminalID string, pid int) {
 	t.mu.Lock()
 	recordID, ok := t.live[terminalID]
 	fn := t.deps.OnAgentStarted
+	resumed := !t.fresh[recordID]
 	t.mu.Unlock()
 	if ok && fn != nil {
 		fn(recordID, pid)
+	}
+	if ok {
+		t.emitFact(SessionFact{Kind: FactStarted, RecordID: recordID, Resumed: resumed})
 	}
 }
 
@@ -800,6 +848,8 @@ func (t *Tracker) Abort(terminalID string) {
 	delete(t.byRecord, recordID)
 	delete(t.spawnedAt, recordID)
 	delete(t.lastActive, recordID)
+	delete(t.lastTool, recordID)
+	delete(t.compactSent, recordID)
 	delete(t.agentSessionID, recordID)
 	delete(t.background, recordID)
 	delete(t.wake, recordID)
@@ -887,6 +937,8 @@ func (t *Tracker) forgetLocked(recordID string, now time.Time) (lastActive int64
 	}
 	delete(t.agentSessionID, recordID)
 	delete(t.toolAt, recordID)
+	delete(t.lastTool, recordID)
+	delete(t.compactSent, recordID)
 	delete(t.gated, recordID)
 	delete(t.fresh, recordID)
 	delete(t.mailed, recordID)
@@ -917,13 +969,16 @@ func (t *Tracker) Stop(recordID string) error {
 		return fmt.Errorf("ade: stop: mark stopped: %w", err)
 	}
 	t.mu.Lock()
+	mark := t.lastTool[recordID]
 	t.forgetLocked(recordID, t.deps.Now())
 	t.mu.Unlock()
+	t.flushTool(recordID, mark)
 	t.learnAsync(recordID)
 	t.recordSessionEnd(recordID, oplog.TriggerUser, oplog.StatusOK, "")
 	if t.deps.OnChange != nil {
 		t.deps.OnChange()
 	}
+	t.emitFact(SessionFact{Kind: FactEnded, RecordID: recordID, Tool: mark.name, Ended: adewire.SessionClosed})
 	t.mu.Lock()
 	onStopped := t.deps.OnStopped
 	t.mu.Unlock()
@@ -959,7 +1014,9 @@ func (t *Tracker) Reconcile() {
 	}
 	flushed := make(map[string]int64, len(toStop))
 	crashed := map[string]int{}
+	marks := make(map[string]toolMark, len(toStop))
 	for _, recordID := range toStop {
+		marks[recordID] = t.lastTool[recordID]
 		terminalID := t.byRecord[recordID]
 		if x, ok := t.exits[terminalID]; ok && x.cause == terminal.CauseNone && x.code != 0 {
 			crashed[recordID] = x.code
@@ -976,6 +1033,7 @@ func (t *Tracker) Reconcile() {
 			continue
 		}
 		stopped = append(stopped, recordID)
+		t.flushTool(recordID, marks[recordID])
 	}
 	t.learnAsync(stopped...)
 	for _, recordID := range stopped {
@@ -988,6 +1046,11 @@ func (t *Tracker) Reconcile() {
 	onStopped, onCrashed := t.deps.OnStopped, t.deps.OnCrashed
 	t.mu.Unlock()
 	for _, recordID := range stopped {
+		f := SessionFact{Kind: FactEnded, RecordID: recordID, Tool: marks[recordID].name, Ended: adewire.SessionExited}
+		if code, ok := crashed[recordID]; ok {
+			f.Ended, f.Code = adewire.SessionCrashed, code
+		}
+		t.emitFact(f)
 		if onStopped != nil {
 			onStopped(recordID)
 		}
@@ -1018,6 +1081,13 @@ func (t *Tracker) Answer(ev harness.AgentEvent) string {
 	switch {
 	case ev.Event == harness.EventSessionStart && onCompact != nil:
 		text = onCompact(recordID)
+		if text != "" {
+			t.mu.Lock()
+			if _, live := t.byRecord[recordID]; live {
+				t.compactSent[recordID] = true
+			}
+			t.mu.Unlock()
+		}
 	case ev.Event == harness.EventTurnEnd && onStop != nil:
 		// A passing stop still reaches the board, which forwards a finished step then.
 		text = onStop(recordID)
@@ -1054,7 +1124,12 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 		sessionChanged = true
 	}
 	flushNow := ev.Event == harness.EventTurnEnd || ev.Event == harness.EventSessionEnd
-	backgroundChanged, markUnseen := t.trackStatusLocked(recordID, ev)
+	backgroundChanged, markUnseen, fact := t.trackStatusLocked(recordID, ev)
+	out := t.sessionFactLocked(recordID, fact)
+	var toolFlush toolMark
+	if flushNow {
+		toolFlush = t.takeUnflushedToolLocked(recordID)
+	}
 	// A resumed session sits idle at its prompt: mail queued while it was down is due now. A
 	// compaction also starts a session, mid-turn.
 	resumedIdle := ev.Event == harness.EventSessionStart && ev.AgentID == "" && ev.Source != "compact" && !t.fresh[recordID]
@@ -1062,39 +1137,106 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 		t.turn[recordID] = turnIdle
 	}
 	onTurnEnd := t.deps.OnTurnEnd
+	onShell := t.deps.OnShell
 	t.mu.Unlock()
 
-	if sessionChanged {
-		if err := t.deps.Store.SetAgentSessionID(recordID, ev.SessionID); err != nil {
-			slog.Warn("ade: handle event: set agent session id", "scope", "ade", "recordId", recordID, "err", err)
-		}
-	}
-	if flushNow {
-		if err := t.deps.Store.SetLastActive(recordID, nowMs); err != nil {
-			slog.Warn("ade: handle event: set last active", "scope", "ade", "recordId", recordID, "err", err)
-		}
-	}
-	if markUnseen {
-		if err := t.deps.Store.SetUnseen(recordID, nowMs); err != nil {
-			slog.Warn("ade: handle event: set unseen", "scope", "ade", "recordId", recordID, "err", err)
-		}
-	}
+	t.persistEvent(recordID, ev, nowMs, eventWrites{sessionChanged: sessionChanged, flushNow: flushNow, markUnseen: markUnseen, toolFlush: toolFlush})
 	if (sessionChanged || backgroundChanged || markUnseen) && t.deps.OnChange != nil {
 		t.deps.OnChange()
 	}
 	if (markUnseen || resumedIdle) && onTurnEnd != nil {
 		onTurnEnd(recordID)
 	}
+	if fact != "" {
+		t.emitFact(out)
+	}
+	notifyShell(onShell, recordID, ev)
+}
+
+// sessionFactLocked is the fact an event raised (mu held); the zero fact when none.
+func (t *Tracker) sessionFactLocked(recordID string, fact SessionFactKind) SessionFact {
+	if fact == "" {
+		return SessionFact{}
+	}
+	out := SessionFact{Kind: fact, RecordID: recordID}
+	switch fact {
+	case FactFinished:
+		out.Tool = t.lastTool[recordID].name
+	case FactCompact:
+		if t.compactSent[recordID] {
+			out.Reminder = adewire.ReminderCompact
+			delete(t.compactSent, recordID)
+		}
+	}
+	return out
+}
+
+// takeUnflushedToolLocked marks the last tool flushed and returns it; zero when none is due (mu
+// held).
+func (t *Tracker) takeUnflushedToolLocked(recordID string) toolMark {
+	m := t.lastTool[recordID]
+	if m.name == "" || m.flushed {
+		return toolMark{}
+	}
+	m.flushed = true
+	t.lastTool[recordID] = m
+	return m
+}
+
+// eventWrites are the store writes one event calls for.
+type eventWrites struct {
+	sessionChanged, flushNow, markUnseen bool
+	toolFlush                            toolMark
+}
+
+// persistEvent applies the store writes of an event; a failed write only logs.
+func (t *Tracker) persistEvent(recordID string, ev harness.AgentEvent, nowMs int64, w eventWrites) {
+	if w.sessionChanged {
+		if err := t.deps.Store.SetAgentSessionID(recordID, ev.SessionID); err != nil {
+			slog.Warn("ade: handle event: set agent session id", "scope", "ade", "recordId", recordID, "err", err)
+		}
+	}
+	if w.flushNow {
+		if err := t.deps.Store.SetLastActive(recordID, nowMs); err != nil {
+			slog.Warn("ade: handle event: set last active", "scope", "ade", "recordId", recordID, "err", err)
+		}
+	}
+	if w.toolFlush.name != "" {
+		if err := t.deps.Store.SetLastTool(recordID, w.toolFlush.name, w.toolFlush.at); err != nil {
+			slog.Warn("ade: handle event: set last tool", "scope", "ade", "recordId", recordID, "err", err)
+		}
+	}
+	if w.markUnseen {
+		if err := t.deps.Store.SetUnseen(recordID, nowMs); err != nil {
+			slog.Warn("ade: handle event: set unseen", "scope", "ade", "recordId", recordID, "err", err)
+		}
+	}
+}
+
+// notifyShell tells onShell about a shell tool starting or ending.
+func notifyShell(onShell func(recordID, cwd string, done bool), recordID string, ev harness.AgentEvent) {
+	if onShell == nil || !harness.IsShellTool(ev.ToolName) {
+		return
+	}
+	switch ev.Event {
+	case harness.EventToolStart:
+		onShell(recordID, ev.Cwd, false)
+	case harness.EventToolEnd:
+		onShell(recordID, ev.Cwd, true)
+	}
 }
 
 // trackStatusLocked updates the background count and wake flag (mu held); subagent events never arm
 // a wake.
-func (t *Tracker) trackStatusLocked(recordID string, ev harness.AgentEvent) (backgroundChanged, markUnseen bool) {
+func (t *Tracker) trackStatusLocked(recordID string, ev harness.AgentEvent) (backgroundChanged, markUnseen bool, fact SessionFactKind) {
 	switch ev.Event {
 	case harness.EventToolStart:
 		t.turn[recordID] = turnBusy
 		t.tools[recordID] = t.tools[recordID].start(ev.ToolUseID)
 		t.toolAt[recordID] = t.deps.Now()
+		if ev.ToolName != "" {
+			t.lastTool[recordID] = toolMark{name: ev.ToolName, at: t.deps.Now().UnixMilli()}
+		}
 		if ev.Wakes && ev.AgentID == "" {
 			t.wake[recordID] = true
 		}
@@ -1112,11 +1254,17 @@ func (t *Tracker) trackStatusLocked(recordID string, ev harness.AgentEvent) (bac
 		}
 	case harness.EventNotification:
 		if ev.NeedsInput {
+			if t.turn[recordID] != turnInput && ev.AgentID == "" {
+				fact = FactInput
+			}
 			t.turn[recordID] = turnInput
 		}
 	case harness.EventSessionEnd, harness.EventSessionStart:
 		if ev.Event == harness.EventSessionStart && ev.Source == "compact" {
-			return false, false // the session goes on: turn, wake and background tasks stay
+			if ev.AgentID == "" {
+				fact = FactCompact
+			}
+			return false, false, fact // the session goes on: turn, wake and background tasks stay
 		}
 		t.clearTurnLocked(recordID)
 		if ev.AgentID == "" {
@@ -1127,7 +1275,7 @@ func (t *Tracker) trackStatusLocked(recordID string, ev harness.AgentEvent) (bac
 		backgroundChanged = t.setBackgroundLocked(recordID, ev.Background)
 	case harness.EventTurnEnd:
 		if ev.AgentID != "" {
-			return false, false
+			return false, false, ""
 		}
 		armed := t.wake[recordID]
 		delete(t.wake, recordID)
@@ -1137,9 +1285,10 @@ func (t *Tracker) trackStatusLocked(recordID string, ev harness.AgentEvent) (bac
 		t.turn[recordID] = turnBusy
 		if markUnseen {
 			t.turn[recordID] = turnIdle
+			fact = FactFinished
 		}
 	}
-	return backgroundChanged, markUnseen
+	return backgroundChanged, markUnseen, fact
 }
 
 func (t *Tracker) setBackgroundLocked(recordID string, n int) bool {
@@ -1152,6 +1301,24 @@ func (t *Tracker) setBackgroundLocked(recordID string, n int) bool {
 		t.background[recordID] = n
 	}
 	return true
+}
+
+// flushTool stores a record's unflushed last tool when it is stopped.
+func (t *Tracker) flushTool(recordID string, m toolMark) {
+	if m.name == "" || m.flushed {
+		return
+	}
+	if err := t.deps.Store.SetLastTool(recordID, m.name, m.at); err != nil {
+		slog.Warn("ade: set last tool", "scope", "ade", "recordId", recordID, "err", err)
+	}
+}
+
+// LastTool is a running record's live last tool name and ms time, "" and 0 when none.
+func (t *Tracker) LastTool(recordID string) (string, int64) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	m := t.lastTool[recordID]
+	return m.name, m.at
 }
 
 // Background is a running record's live background task count, 0 when none or unknown.

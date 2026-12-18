@@ -33,11 +33,30 @@ type FileResult struct {
 	Path   string
 	Status Status
 	// Message says why for every status but accepted and unchanged; invalid ends in what to change.
+	// An auto-accepted stale draft carries its note.
 	Message string
 	// Line is the 1-based line of an invalid file's problem, 0 when unknown.
 	Line int
 	// Proof is set once per proof unit, on its proof.md entry.
 	Proof *ProofResult
+	// Auto is set when an agent change that needs approval was accepted at once.
+	Auto *AutoAccept
+}
+
+// BlobRef names a file's bytes in the blob store; SHA256 is empty for a file that did not exist.
+type BlobRef struct {
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+}
+
+// AutoAccept is what an undo needs: for each touched path, the accepted bytes before and the bytes
+// accepted now.
+type AutoAccept struct {
+	Cause  Cause
+	Prior  []BlobRef
+	After  []BlobRef
+	Stale  bool
+	Reason string
 }
 
 type Result struct {
@@ -89,6 +108,8 @@ type Request struct {
 	// Paths limits the call to these paths; empty scans the whole task folder.
 	Paths   []string
 	Session Session
+	// Review and RejectStale are the owner's rules: see Input.
+	Review, RejectStale bool
 }
 
 type Config struct {
@@ -97,7 +118,10 @@ type Config struct {
 	Open     func(taskID string) (store.Store, error)
 	Handlers map[Kind]Handler
 	// Proof wires the proof unit; nil leaves proof paths unhandled.
-	Proof  *ProofConfig
+	Proof *ProofConfig
+	// Blobs keeps the accepted bytes an auto-accept replaces, so the user can undo it; nil keeps
+	// none.
+	Blobs  *store.Blobs
 	Events Events
 	Now    func() time.Time
 }
@@ -511,6 +535,12 @@ func (s *Service) decide(ctx context.Context, st store.Store, req Request, rel s
 			res = FileResult{Path: rel, Status: StatusUnchanged}
 			return s.putRow(tx, req, rel, class, row, hasRow, info, hash, model.TaskFileAccepted, "", true)
 		}
+		var auto *AutoAccept
+		if v.auto != CauseNone && len(pending) == 0 && len(v.accepted) > 0 {
+			if auto, err = s.capture(ctx, tx, h, req.TaskID, rel, class, hash, v); err != nil {
+				return err
+			}
+		}
 		if err := applyAccepted(ctx, tx, h, req.TaskID, rel, class, parsed, v); err != nil {
 			return err
 		}
@@ -520,7 +550,10 @@ func (s *Service) decide(ctx context.Context, st store.Store, req Request, rel s
 			item = &PendingItem{Path: rel, Kind: class.Kind, Cause: cause, Changes: pending, Collision: coll}
 			return s.putRow(tx, req, rel, class, row, hasRow, info, hash, model.TaskFilePending, msg, false)
 		}
-		res = FileResult{Path: rel, Status: StatusAccepted}
+		res = FileResult{Path: rel, Status: StatusAccepted, Auto: auto}
+		if auto != nil && auto.Stale {
+			res.Message = auto.Reason
+		}
 		if parsed == nil {
 			return tx.DeleteFile(req.TaskID, rel)
 		}
@@ -535,6 +568,28 @@ func (s *Service) decide(ctx context.Context, st store.Store, req Request, rel s
 		}
 	}
 	return res, item
+}
+
+// capture keeps the accepted copy an auto-accept replaces; with no blob store it records the
+// accept without undo data.
+func (s *Service) capture(ctx context.Context, tx Tx, h Handler, taskID, rel string, class Class, hash string, v verdict) (*AutoAccept, error) {
+	a := &AutoAccept{Cause: v.auto, Stale: v.auto == CauseWrongStage, Reason: v.autoMsg}
+	if s.cfg.Blobs == nil {
+		return a, nil
+	}
+	prior := ""
+	data, ok, err := h.Render(ctx, tx, taskID, rel, class)
+	if err != nil {
+		return nil, err
+	}
+	if ok {
+		if prior, err = s.cfg.Blobs.Put(data); err != nil {
+			return nil, err
+		}
+	}
+	a.Prior = []BlobRef{{Path: rel, SHA256: prior}}
+	a.After = []BlobRef{{Path: rel, SHA256: hash}}
+	return a, nil
 }
 
 // applyAccepted caches accepted changes; a delete applies only when nothing else of the file waits.
@@ -571,6 +626,9 @@ type verdict struct {
 	accepted, pending []Change
 	reject            []Decision
 	cause             Cause
+	// auto is the cause of an accepted change that needed approval; autoMsg its note, if any.
+	auto    Cause
+	autoMsg string
 }
 
 func (s *Service) judge(req Request, rel string, class Class, changes []Change, coll *Collision, proofAccepted bool) verdict {
@@ -579,11 +637,14 @@ func (s *Service) judge(req Request, rel string, class Class, changes []Change, 
 		d := Decide(rel, Input{
 			Role: req.Session.Role, Kind: class.Kind, Op: c.Op, Author: c.Author, Slot: c.Slot,
 			Step: class.Step, CurrentStep: req.Session.Step, ProofAccepted: proofAccepted, Latest: c.Latest,
-			Collision: coll,
+			Collision: coll, Review: req.Review, RejectStale: req.RejectStale,
 		})
 		switch d.Outcome {
 		case Accept:
 			v.accepted = append(v.accepted, c)
+			if d.Cause != CauseNone && v.auto == CauseNone {
+				v.auto, v.autoMsg = d.Cause, d.Message
+			}
 		case Pending:
 			v.pending = append(v.pending, c)
 			v.cause = d.Cause

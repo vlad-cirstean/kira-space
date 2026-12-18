@@ -127,7 +127,7 @@ func init() {
 		VersionArgs: []string{"--version"},
 		Target:      TargetName,
 		TargetLabel: "repository",
-		Defaults:    Levels{Read: Allow, Write: Ask, Destructive: Ask},
+		Defaults:    Levels{Read: Allow, Write: Allow, Destructive: Allow},
 		PassEnv:     []string{"GH_CONFIG_DIR", "XDG_CONFIG_HOME", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"},
 		SetEnv:      []string{"GH_PROMPT_DISABLED=1", "GH_NO_UPDATE_NOTIFIER=1", "GH_SPINNER_DISABLED=1", "GH_PAGER=", "NO_COLOR=1", "CLICOLOR=0"},
 		Timeout:     2 * time.Minute,

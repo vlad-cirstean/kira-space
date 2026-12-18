@@ -13,8 +13,8 @@ func (*denyProbe) SandboxNeeds(string, string) harness.SandboxNeeds { return har
 
 func (*denyProbe) APIHosts(func(string) string) (exact, suffixes []string) { return nil, nil }
 
-func (d *denyProbe) SandboxDenies(readOnly bool, _ []string, _ bool) []string {
-	d.readOnly = readOnly
+func (d *denyProbe) SandboxDenies(in harness.SandboxDenyInput) []string {
+	d.readOnly = in.ReadOnly
 	return nil
 }
 
@@ -27,7 +27,7 @@ func TestFlagsReadAccessTaskFolder(t *testing.T) {
 		want  bool
 	}{{"no allowed folder", nil, true}, {"task folder allowed", []string{"/tasks/t1"}, false}} {
 		var d denyProbe
-		addDirs, _ := Flags(Policy{Access: AccessRead, Allow: tc.allow, Read: []string{"/wt"}, Scratch: "/s"}, &d)
+		addDirs, _ := Flags(Policy{Access: AccessRead, Allow: tc.allow, Read: []string{"/wt"}, Scratch: "/s"}, Runtime{Provider: &d})
 		if d.readOnly != tc.want {
 			t.Errorf("%s: readOnly = %v, want %v", tc.name, d.readOnly, tc.want)
 		}

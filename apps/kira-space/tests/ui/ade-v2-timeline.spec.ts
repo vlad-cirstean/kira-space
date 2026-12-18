@@ -1,7 +1,14 @@
 import { compareNatural } from '@workbench/behaviour/match';
 import { parseStepsText, renderedSteps } from '../support/stepsText';
 import { expect, test } from './fixtures';
-import { adeBoard, openActivity, openPlan, openTask, showDetailsTimeline } from './support/adeV2';
+import {
+  adeBoard,
+  openActivity,
+  openPlan,
+  openSessionsMenu,
+  openTask,
+  showDetailsTimeline,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -234,4 +241,162 @@ test('no playbook file means no off playbook badge', async ({ relaunch }) => {
   ]);
   await openTask(page, TASK);
   await expect(page.locator(t('ade-step-rail-off-playbook'))).toHaveCount(0);
+});
+
+test('contract: a stop reminder shows a timeline line and a stopped chip on the card', async ({
+  relaunch,
+}) => {
+  const event = contract<TimelineFx['events'][number] & { reminder: string }>(
+    'ade-stop-reminder',
+    'Event#reminder',
+  );
+  const reminder = contract<{ kind: string; step: string; at: number }>(
+    'ade-stop-reminder',
+    'Task#reminder',
+  );
+  const board = adeBoard((b) => {
+    const task = b.tasks.find((x) => x.id === TASK);
+    if (task) Object.assign(task, { reminder: { ...reminder, at: Date.now() } });
+  });
+  const { window: page } = await openPlan(relaunch, [
+    timelineSnapshot((tl) => {
+      tl.events = [{ ...event, id: 'e_rem', taskId: TASK, at: Date.now() }];
+    }),
+    { channel: IPC.adeTaskBoard, response: board },
+  ]);
+  await expect(
+    page.locator(
+      `${t('ade-card')}[data-task-id="${TASK}"] ${t('ade-task-status')}[data-kind="stopped"]`,
+    ),
+  ).toBeVisible();
+  await openActivity(page, TASK);
+  await showDetailsTimeline(page);
+  await expect(
+    page.locator(`${t('ade-details-timeline-entry')}[data-event="stop.reminder"]`),
+  ).toContainText(`Stopped with ${event.step} unfinished`);
+});
+
+test('contract: a sub-task made without approval shows its line and Undo archives it', async ({
+  relaunch,
+}) => {
+  const event = contract<TimelineFx['events'][number] & { title: string }>(
+    'ade-task-auto-create',
+    'Event#autoCreate',
+  );
+  const { window: page } = await openPlan(relaunch, [
+    timelineSnapshot((tl) => {
+      tl.events = [
+        { ...event, id: 'e_auto', taskId: TASK, at: Date.now(), childId: TASK } as never,
+      ];
+    }),
+    {
+      channel: IPC.adeTaskArchiveRisk,
+      response: {
+        taskId: TASK,
+        branches: [
+          { branchId: 'b', worktree: '', dirty: [], unmerged: 0, blocked: '', dirtyToken: '' },
+        ],
+      },
+    },
+  ]);
+  await openActivity(page, TASK);
+  await showDetailsTimeline(page);
+  const entry = page.locator(`${t('ade-details-timeline-entry')}[data-event="auto.accept"]`);
+  await expect(entry).toContainText(`Created sub-task ${event.title} without asking`);
+  await entry.locator(t('ade-timeline-undo')).click();
+  await expect(page.locator(t('confirm-dialog'))).toBeVisible();
+});
+
+test('contract: an auto-accepted note edit shows its line and Undo calls undoAccept', async ({
+  relaunch,
+}) => {
+  const event = contract<TimelineFx['events'][number] & { path: string }>(
+    'ade-auto-accept-undo',
+    'Event#note',
+  );
+  const { window: page } = await openPlan(relaunch, [
+    timelineSnapshot((tl) => {
+      tl.events = [{ ...event, id: 'e_note', taskId: TASK, at: Date.now() } as never];
+    }),
+    { channel: IPC.adeTaskUndoAccept, response: null },
+  ]);
+  await openActivity(page, TASK);
+  await showDetailsTimeline(page);
+  const entry = page.locator(`${t('ade-details-timeline-entry')}[data-event="auto.accept"]`);
+  await expect(entry).toContainText(`Accepted another agent’s change to note ${event.path}`);
+  await entry.locator(t('ade-timeline-undo')).click();
+  await expect(entry.locator(t('ade-timeline-undo-error'))).toHaveCount(0);
+});
+
+test('contract: a review task that became a task shows its kind.change line', async ({
+  relaunch,
+}) => {
+  const event = contract<TimelineFx['events'][number]>('ade-review-task-write', 'Event#kindChange');
+  const { window: page } = await openPlan(relaunch, [
+    timelineSnapshot((tl) => {
+      tl.events = [{ ...event, id: 'e_kind', taskId: TASK, at: Date.now() }];
+    }),
+  ]);
+  await openActivity(page, TASK);
+  await showDetailsTimeline(page);
+  await expect(
+    page.locator(`${t('ade-details-timeline-entry')}[data-event="kind.change"]`),
+  ).toContainText('Review task became a task so an agent could write to it');
+});
+
+// Contract ade-kira-timeline; backend half: flows/adeflow TestKiraTimeline. Lines in its order.
+const KIRA_LINES = [
+  'Orchestrator started',
+  'Orchestrator needs your input',
+  'Orchestrator compacted its context · reminder sent',
+  'Orchestrator finished · last tool Bash',
+  'PR #7 opened on feat/KIRA-12-login',
+  'CI failed on feat/KIRA-12-login',
+  'CI passed on feat/KIRA-12-login',
+  'PR #7 merged',
+  'Orchestrator closed',
+];
+
+test('contract: Kira events show their lines, icons and the failed CI status', async ({
+  relaunch,
+}) => {
+  const kira = contract<{ events: TimelineFx['events'] }>(
+    'ade-kira-timeline',
+    'KiraTimeline#timeline',
+  );
+  const now = Date.now();
+  const { window: page } = await openPlan(relaunch, [
+    timelineSnapshot((tl) => {
+      tl.events = kira.events.map((e, i) => ({
+        ...e,
+        id: `k_${i}`,
+        taskId: TASK,
+        at: now - (kira.events.length - i) * 60_000,
+      }));
+    }),
+  ]);
+  await openActivity(page, TASK);
+  await showDetailsTimeline(page);
+  const records = page.locator(
+    `${t('ade-details-timeline-entry')}:not([data-event="created"]):not([data-event="branch"]):not([data-event="artifact"])`,
+  );
+  await expect(records).toHaveCount(KIRA_LINES.length);
+  const newestFirst = [...KIRA_LINES].reverse();
+  for (const [i, line] of newestFirst.entries()) await expect(records.nth(i)).toContainText(line);
+  await expect(
+    page.locator(`${t('ade-details-timeline-entry')}[data-status="failed"]`),
+  ).toHaveCount(1);
+  await expect(
+    page.locator(`${t('ade-details-timeline-entry')}[data-status="failed"]`),
+  ).toContainText('CI failed on');
+});
+
+test('contract: a session row shows its last tool', async ({ relaunch }) => {
+  const kira = contract<{ sessions: Record<string, unknown>[] }>(
+    'ade-kira-timeline',
+    'KiraTimeline#sessions',
+  );
+  const sessions = kira.sessions.map((s) => ({ ...s, taskId: 'T_bill', state: 'running' }));
+  const page = await openSessionsMenu(relaunch, sessions);
+  await expect(page.locator(t('ade-session-last-tool'))).toHaveText('Last tool Bash');
 });

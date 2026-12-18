@@ -27,6 +27,8 @@
       "waitingOn": "",
       "done": false,
       "handoverDrafts": [],
+      "sandbox": { "access": "off", "harden": false, "network": "on", "hosts": [] },
+      "sandboxDenial": null,
       "orchestrator": {
         "state": "off",
         "waiting": 0
@@ -59,6 +61,8 @@
       "waitingOn": "",
       "done": false,
       "handoverDrafts": [],
+      "sandbox": { "access": "off", "harden": false, "network": "on", "hosts": [] },
+      "sandboxDenial": null,
       "orchestrator": {
         "state": "off",
         "waiting": 0
@@ -91,6 +95,8 @@
       "waitingOn": "",
       "done": false,
       "handoverDrafts": [],
+      "sandbox": { "access": "off", "harden": false, "network": "on", "hosts": [] },
+      "sandboxDenial": null,
       "orchestrator": {
         "state": "off",
         "waiting": 0
@@ -123,6 +129,8 @@
       "waitingOn": "",
       "done": false,
       "handoverDrafts": [],
+      "sandbox": { "access": "off", "harden": false, "network": "on", "hosts": [] },
+      "sandboxDenial": null,
       "orchestrator": {
         "state": "off",
         "waiting": 0
@@ -155,6 +163,8 @@
       "waitingOn": "",
       "done": false,
       "handoverDrafts": [],
+      "sandbox": { "access": "off", "harden": false, "network": "on", "hosts": [] },
+      "sandboxDenial": null,
       "orchestrator": {
         "state": "off",
         "waiting": 0
@@ -177,6 +187,8 @@
       "waitingOn": "",
       "done": false,
       "handoverDrafts": [],
+      "sandbox": { "access": "off", "harden": false, "network": "on", "hosts": [] },
+      "sandboxDenial": null,
       "orchestrator": {
         "state": "off",
         "waiting": 0
@@ -199,6 +211,8 @@
       "waitingOn": "",
       "done": false,
       "handoverDrafts": [],
+      "sandbox": { "access": "off", "harden": false, "network": "on", "hosts": [] },
+      "sandboxDenial": null,
       "orchestrator": {
         "state": "off",
         "waiting": 0
@@ -231,6 +245,8 @@
       "waitingOn": "",
       "done": false,
       "handoverDrafts": [],
+      "sandbox": { "access": "off", "harden": false, "network": "on", "hosts": [] },
+      "sandboxDenial": null,
       "orchestrator": {
         "state": "off",
         "waiting": 0
@@ -263,6 +279,8 @@
       "waitingOn": "",
       "done": false,
       "handoverDrafts": [],
+      "sandbox": { "access": "off", "harden": false, "network": "on", "hosts": [] },
+      "sandboxDenial": null,
       "orchestrator": {
         "state": "off",
         "waiting": 0
@@ -295,6 +313,8 @@
       "waitingOn": "",
       "done": false,
       "handoverDrafts": [],
+      "sandbox": { "access": "off", "harden": false, "network": "on", "hosts": [] },
+      "sandboxDenial": null,
       "orchestrator": {
         "state": "off",
         "waiting": 0
@@ -317,6 +337,8 @@
       "waitingOn": "",
       "done": false,
       "handoverDrafts": [],
+      "sandbox": { "access": "off", "harden": false, "network": "on", "hosts": [] },
+      "sandboxDenial": null,
       "orchestrator": {
         "state": "off",
         "waiting": 0
@@ -339,6 +361,8 @@
       "waitingOn": "",
       "done": false,
       "handoverDrafts": [],
+      "sandbox": { "access": "off", "harden": false, "network": "on", "hosts": [] },
+      "sandboxDenial": null,
       "orchestrator": {
         "state": "off",
         "waiting": 0
@@ -361,6 +385,8 @@
       "waitingOn": "",
       "done": false,
       "handoverDrafts": [],
+      "sandbox": { "access": "off", "harden": false, "network": "on", "hosts": [] },
+      "sandboxDenial": null,
       "orchestrator": {
         "state": "off",
         "waiting": 0
@@ -1536,5 +1562,6 @@
     }
   ],
   "worktreeBasePath": "~/kira-space-wts",
-  "autofetchMinutes": 5
+  "autofetchMinutes": 5,
+  "sandboxCoverage": { "access": "advisory", "network": "advisory", "harden": "advisory" }
 }

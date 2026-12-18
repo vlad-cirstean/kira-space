@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { parseStepsText, renderedSteps } from '../support/stepsText';
-import { ACTIVITY, ACTIVITY_LABEL, MAIN } from '../support/taskLayout';
+import { ACTIVITY, ACTIVITY_LABEL, expectStackedInOrder, MAIN } from '../support/taskLayout';
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 import { openTaskByRoute } from './support/taskRoute';
@@ -49,13 +49,9 @@ test('contract: the task screen shows Main sections, then Activity with notes be
     const main = await box.boundingBox();
     expect(main && activity && main.y < activity.y).toBe(true);
   }
-  const tops: number[] = [];
-  for (const id of ACTIVITY.phone) {
-    const box = page.locator(`${t('task-activity')} ${t(id)}`);
-    await expect(box).toBeVisible();
-    tops.push((await box.boundingBox())?.y ?? -1);
-  }
-  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  await expectStackedInOrder(
+    ACTIVITY.phone.map((id) => page.locator(`${t('task-activity')} ${t(id)}`)),
+  );
 });
 
 test('contract: the task screen nests substeps and shows the total', async ({ page, server }) => {
@@ -122,4 +118,78 @@ test('contract: badges and decision lines on the phone', async ({ page, server }
   await expect(events.filter({ hasText: 'Ship sent back' })).toHaveCount(1);
   await expect(events.filter({ hasText: 'Ship accepted' })).toHaveCount(1);
   await expect(events.filter({ hasText: 'Finish forwarded to orchestrator' })).toHaveCount(1);
+});
+
+type LineEvent = { id: string; kind: string; step?: string; path?: string };
+const EVENT_LINES = [
+  {
+    what: 'a stop reminder',
+    name: 'ade-stop-reminder',
+    ref: 'Event#reminder',
+    line: (e: LineEvent) => `Stopped with ${e.step} unfinished`,
+  },
+  {
+    what: 'an auto-accepted note edit',
+    name: 'ade-auto-accept-undo',
+    ref: 'Event#note',
+    line: (e: LineEvent) => `Accepted another agent’s change to note ${e.path}`,
+  },
+];
+for (const c of EVENT_LINES) {
+  test(`contract: ${c.what} shows its line on the phone`, async ({ page, server }) => {
+    const event = contract<LineEvent>(c.name, c.ref);
+    server.state.replies.timeline = {
+      ...contract<object>('ade-timeline', 'TaskTimeline'),
+      events: [{ ...event, taskId: 'T', at: Date.now() }],
+    };
+    await openTaskByRoute(page, server.url, FIX);
+    await openTimeline(page);
+    await expect(page.locator(t('task-timeline-event'))).toContainText(c.line(event));
+  });
+}
+
+// Contract ade-kira-timeline; backend half: flows/adeflow TestKiraTimeline.
+test('contract: Kira events and the last tool show on the phone', async ({ page, server }) => {
+  const kira = contract<{ events: { kind: string; status?: string; ended?: string }[] }>(
+    'ade-kira-timeline',
+    'KiraTimeline#timeline',
+  );
+  const now = Date.now();
+  server.state.replies.timeline = {
+    ...contract<object>('ade-timeline', 'TaskTimeline'),
+    events: kira.events.map((e, i) => ({
+      ...e,
+      id: `k_${i}`,
+      taskId: 'T',
+      at: now - (kira.events.length - i) * 60_000,
+    })),
+  };
+  await openTaskByRoute(page, server.url, FIX);
+  await openTimeline(page);
+  const events = page.locator(t('task-timeline-event'));
+  await expect(events).toHaveCount(kira.events.length);
+  expect(await events.evaluateAll((els) => els.map((el) => el.getAttribute('data-kind')))).toEqual(
+    kira.events.map((e) => e.kind).reverse(),
+  );
+  await expect(events.first()).toContainText('Orchestrator closed');
+  await expect(events.filter({ hasText: 'CI failed on' })).toHaveAttribute('data-status', 'failed');
+  await expect(events.filter({ hasText: 'PR #7 merged' })).toHaveCount(1);
+});
+
+test('contract: a session line shows its last tool on the phone', async ({ page, server }) => {
+  const kira = contract<{ sessions: Record<string, unknown>[] }>(
+    'ade-kira-timeline',
+    'KiraTimeline#sessions',
+  );
+  const mobile = contract<{ sessions: Record<string, unknown>[] }>(
+    'mobile-task',
+    'http:GET /api/ade/sessions#task-detail',
+  );
+  const [first, ...rest] = mobile.sessions;
+  server.state.replies.sessions = {
+    sessions: [{ ...first, lastTool: kira.sessions[0]?.lastTool }, ...rest],
+  };
+  server.state.replies.log = contract('mobile-task', 'http:GET /api/ade/log#task-detail');
+  await openTaskByRoute(page, server.url, FIX);
+  await expect(page.locator(t('plan-session-last-tool'))).toHaveText('Last tool Bash');
 });

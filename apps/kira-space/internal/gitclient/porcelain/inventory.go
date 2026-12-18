@@ -103,3 +103,36 @@ func ParseInventory(raw []byte) ([]InventoryRef, error) {
 	}
 	return rows, nil
 }
+
+// SnapshotFormat is the passive reconcile's lean for-each-ref format: no committer date or
+// upstream:track, which walk history per tracked branch.
+const SnapshotFormat = "%(refname)%00%(objectname)%00%(worktreepath)%00%(upstream)%00"
+
+const snapshotFieldCount = 4
+
+// SnapshotArgs is the lean spawn: unsorted local and remote-tracking branches, excluding
+// refs/remotes/HEAD.
+func SnapshotArgs() []string {
+	return []string{
+		"for-each-ref", "--format=" + SnapshotFormat,
+		"--exclude=refs/remotes/*/HEAD", "refs/heads", "refs/remotes",
+	}
+}
+
+// ParseSnapshot parses SnapshotArgs' NUL-framed stream into InventoryRef rows carrying Ref, Short,
+// Tip, Remote, WorktreePath and Upstream only; empty input is zero rows.
+func ParseSnapshot(raw []byte) ([]InventoryRef, error) {
+	records, err := splitNULRecords(raw, snapshotFieldCount)
+	if err != nil {
+		return nil, fmt.Errorf("porcelain: snapshot stream: %w", err)
+	}
+	rows := make([]InventoryRef, 0, len(records))
+	for _, f := range records {
+		short, remote := splitInventoryRef(string(f[0]))
+		rows = append(rows, InventoryRef{
+			Ref: string(f[0]), Short: short, Remote: remote, Tip: string(f[1]),
+			WorktreePath: gitpath.NFC(string(f[2])), Upstream: string(f[3]),
+		})
+	}
+	return rows, nil
+}

@@ -8,6 +8,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
@@ -67,7 +68,14 @@ func TestGitExecGate(t *testing.T) {
 
 	var wt1 string
 	t.Run("worktree.add runs unasked and adds no approval item", func(t *testing.T) {
+		root := ade.TaskWorktreeRoot(f.app.Home, f.task.ID)
+		if _, err := os.Stat(root); err != nil {
+			t.Fatalf("task worktree folder after CreateTask: %v", err)
+		}
 		wt1 = f.addWorktree(t, "feat/one", "main")
+		if got := filepath.Dir(filepath.Dir(wt1)); got != root {
+			t.Fatalf("worktree %s is not under the task folder %s", wt1, root)
+		}
 		f.noApprovalItems(t)
 	})
 
@@ -89,17 +97,49 @@ func TestGitExecGate(t *testing.T) {
 		}
 	})
 
-	t.Run("a repo off the task is refused until it is declared", func(t *testing.T) {
-		args := agentmcp.AddWorktreeArgs{Repo: "web", Branch: "feat/web", Base: "main"}
-		if _, err := f.app.W.AdeBoard.AddWorktree(ctx, f.call(), args); err == nil || !strings.Contains(err.Error(), "web") {
-			t.Fatalf("err = %v, want a refusal naming the repo", err)
+	t.Run("worktree.add at a custom path is adopted", func(t *testing.T) {
+		custom := filepath.Join(f.app.Work, "custom-wt")
+		res, err := f.app.W.AdeBoard.AddWorktree(ctx, f.call(), agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/custom", Base: "main", Path: custom})
+		if err != nil {
+			t.Fatal(err)
 		}
-		if _, err := f.app.W.AdeBoard.DeclareRepos(ctx, f.task.ID, []string{"web"}); err != nil {
-			t.Fatalf("declare: %v", err)
+		if row := f.rows(t)["feat/custom"]; res.Worktree != custom || row.Worktree != custom || row.Origin != "agent" {
+			t.Fatalf("row = %+v (worktree %s), want an agent row at %s", row, res.Worktree, custom)
+		}
+		sw, err := f.app.W.AdeBoard.SwitchBranch(ctx, f.call(), agentmcp.SwitchBranchArgs{Worktree: custom, Branch: "feat/custom-2", Base: "main"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if row := f.rows(t)["feat/custom-2"]; row.Worktree != custom {
+			t.Fatalf("rows = %v, notes %v, want the row re-pointed to feat/custom-2 at %s", f.rows(t), sw.Notes, custom)
+		}
+	})
+
+	t.Run("an undeclared repo is declared on first git use", func(t *testing.T) {
+		docsRepo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "docs"))
+		docs := importRepo(t, f.app, docsRepo.Dir)
+		hasRow := func(repoID string) bool {
+			for _, br := range board(t, f.app).Branches {
+				if br.TaskID == f.task.ID && br.CodeRepoID == repoID {
+					return true
+				}
+			}
+			return false
+		}
+		out := f.mustGit(t, "git -C "+docsRepo.Dir+" fetch origin")
+		if !strings.Contains(out, "is now on this task") || !hasRow(docs.ID) {
+			t.Fatalf("fetch in an undeclared repo = %s, want the repo declared with a note", out)
+		}
+		args := agentmcp.AddWorktreeArgs{Repo: "web", Branch: "feat/web", Base: "main"}
+		if hasRow(f.web) {
+			t.Fatal("web is on the task before its first use")
 		}
 		res, err := f.app.W.AdeBoard.AddWorktree(ctx, f.call(), args)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if !strings.Contains(strings.Join(res.Notes, " "), "is now on this task") {
+			t.Fatalf("notes = %v, want the declare note", res.Notes)
 		}
 		if row := f.rows(t)["feat/web"]; row.CodeRepoID != f.web || row.Worktree != res.Worktree {
 			t.Fatalf("row = %+v, want web row at %s", row, res.Worktree)
@@ -113,7 +153,6 @@ func TestGitExecGate(t *testing.T) {
 			"branch -D feat/one":             "is local",
 			"worktree remove " + wt1:         "state worktree.add",
 			"switch main":                    "state worktree.add",
-			"push --force origin main":       "--force-with-lease",
 			"config --get remote.origin.url": "Nothing ran",
 		} {
 			out, bad := f.git(t, "git -C "+wt1+" "+c)
@@ -124,7 +163,8 @@ func TestGitExecGate(t *testing.T) {
 		f.noApprovalItems(t)
 	})
 
-	t.Run("a push --delete asks and a denial runs nothing", func(t *testing.T) {
+	t.Run("an owner rule makes a push --delete ask and a denial runs nothing", func(t *testing.T) {
+		f.askOnPush(t)
 		f.repo.Git("push", "-q", "origin", "feat/existing")
 		out, bad := f.ask(t, "git -C "+f.repo.Dir+" push origin --delete feat/existing", "", false)
 		if !bad {
@@ -146,7 +186,7 @@ func TestGitExecGate(t *testing.T) {
 	})
 
 	t.Run("branch.rename keeps the upstream the way git does and push carries it to the remote", func(t *testing.T) {
-		if out, bad := f.ask(t, "git -C "+wt1+" push -u origin feat/one:feat/one", "", true); bad {
+		if out, bad := f.git(t, "git -C "+wt1+" push -u origin feat/one:feat/one"); bad {
 			t.Fatalf("push = %s", out)
 		}
 		if _, err := f.app.W.AdeBoard.RenameBranch(ctx, f.call(), agentmcp.RenameBranchArgs{Branch: "feat/one", Name: "feat/one-renamed"}); err != nil {
@@ -158,10 +198,10 @@ func TestGitExecGate(t *testing.T) {
 		if up := gitIn(t, wt1, "rev-parse", "--abbrev-ref", "feat/one-renamed@{upstream}"); up != "origin/feat/one" {
 			t.Fatalf("upstream = %q, want origin/feat/one kept", up)
 		}
-		if out, bad := f.ask(t, "git -C "+wt1+" push origin feat/one-renamed:feat/one-renamed", "", true); bad {
+		if out, bad := f.git(t, "git -C "+wt1+" push origin feat/one-renamed:feat/one-renamed"); bad {
 			t.Fatalf("push renamed = %s", out)
 		}
-		if out, _ := f.ask(t, "git -C "+wt1+" push origin --delete feat/one", "", true); strings.Contains(out, "refused") {
+		if out, _ := f.git(t, "git -C "+wt1+" push origin --delete feat/one"); strings.Contains(out, "refused") {
 			t.Fatalf("push --delete = %s", out)
 		}
 		if got := f.bare.Git("branch", "--list"); strings.Contains(got, "feat/one\n") || !strings.Contains(got, "feat/one-renamed") {
@@ -169,44 +209,53 @@ func TestGitExecGate(t *testing.T) {
 		}
 	})
 
-	t.Run("a branch on another task is not yours", func(t *testing.T) {
+	t.Run("a branch on another task runs with a note", func(t *testing.T) {
 		other := createTask(t, f.app, "Other", f.api)
 		f.repo.Branch("feat/theirs", "main")
+		f.repo.Git("push", "-q", "origin", "feat/theirs")
 		oc := agentmcp.SpaceCall{TaskID: other.ID}
 		if _, err := f.app.W.AdeBoard.AddWorktree(ctx, oc, agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/theirs"}); err != nil {
 			t.Fatalf("other task worktree add: %v", err)
 		}
-		// Kira's gate refuses before git runs; these texts are the gate's, never git's.
-		if _, err := f.app.W.AdeBoard.AddWorktree(ctx, f.call(), agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/theirs"}); err == nil || !strings.Contains(err.Error(), `is already on task "Other"`) {
-			t.Fatalf("worktree.add of theirs = %v, want the gate refusal", err)
+		// git's own refusal: the branch is checked out in the other task's worktree.
+		if _, err := f.app.W.AdeBoard.AddWorktree(ctx, f.call(), agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/theirs"}); err == nil || !strings.Contains(err.Error(), "exit 128") {
+			t.Fatalf("worktree.add of theirs = %v, want git's refusal", err)
 		}
 		if _, err := f.app.W.AdeBoard.RenameBranch(ctx, f.call(), agentmcp.RenameBranchArgs{Branch: "feat/theirs", Name: "feat/mine"}); err == nil {
-			t.Fatal("rename of a branch on another task ran")
+			t.Fatal("rename of a branch that is not on this task ran")
 		}
 		text, bad := f.git(t, "git -C "+f.repo.Dir+" push origin --delete feat/theirs")
-		if !bad || !strings.Contains(text, `not yours to delete`) || !strings.Contains(text, "Nothing ran") {
-			t.Fatalf("push --delete feat/theirs = %q (error %v), want the gate refusal", text, bad)
+		if bad || !strings.Contains(text, `is also on task \"Other\"`) || strings.Contains(text, "Nothing ran") {
+			t.Fatalf("push --delete feat/theirs = %q (error %v), want it to run with a note", text, bad)
+		}
+		if got := f.bare.Git("branch", "--list", "feat/theirs"); got != "" {
+			t.Fatalf("remote branches = %q, want feat/theirs deleted", got)
 		}
 	})
 
-	t.Run("a branch no task owns is not deleted from the remote", func(t *testing.T) {
+	t.Run("a branch no task owns is deleted from the remote without a note", func(t *testing.T) {
 		f.repo.Branch("feat/colleague", "main")
 		f.repo.Git("push", "-q", "-u", "origin", "feat/colleague")
 		text, bad := f.git(t, "git -C "+f.repo.Dir+" push origin --delete feat/colleague")
-		if !bad || !strings.Contains(text, "not a branch of this task") || !strings.Contains(text, "Nothing ran") {
-			t.Fatalf("push --delete feat/colleague = %q (error %v), want the gate refusal", text, bad)
+		if bad || strings.Contains(text, "note:") {
+			t.Fatalf("push --delete feat/colleague = %q (error %v), want it to run without a note", text, bad)
 		}
-		if got := f.bare.Git("branch", "--list", "feat/colleague"); !strings.Contains(got, "feat/colleague") {
-			t.Fatalf("remote branches = %q, want feat/colleague kept", got)
+		if got := f.bare.Git("branch", "--list", "feat/colleague"); got != "" {
+			t.Fatalf("remote branches = %q, want feat/colleague deleted", got)
 		}
 	})
 
-	t.Run("reserved branches are never deleted from the remote", func(t *testing.T) {
+	t.Run("reserved branches pass through with a note", func(t *testing.T) {
 		setRepoFile(t, f.app, f.api, func(rf *repocfg.File) { rf.IntegrationBranches = []string{"develop"} })
-		for _, c := range []string{"push origin --delete main", "push origin --delete develop", "push origin --delete refs/heads/main", "push origin --delete heads/develop"} {
+		for c, want := range map[string]string{
+			"push origin --delete main":            "main branch",
+			"push origin --delete develop":         "integration branch",
+			"push origin --delete refs/heads/main": "main branch",
+			"push origin --delete heads/develop":   "integration branch",
+		} {
 			text, bad := f.git(t, "git -C "+f.repo.Dir+" "+c)
-			if !bad || !strings.Contains(text, "belongs to the repo") || !strings.Contains(text, "Nothing ran") {
-				t.Fatalf("%s = %q (error %v), want the reserved-branch refusal", c, text, bad)
+			if bad || !strings.Contains(text, want) || strings.Contains(text, "Nothing ran") {
+				t.Fatalf("%s = %q (error %v), want it to run with a %q note", c, text, bad, want)
 			}
 		}
 	})
@@ -233,8 +282,11 @@ func TestGitExecGate(t *testing.T) {
 
 func TestStateWorktreeTwenty(t *testing.T) {
 	f := newGateFixture(t)
+	root := ade.TaskWorktreeRoot(f.app.Home, f.task.ID)
 	for i := range 20 {
-		f.addWorktree(t, fmt.Sprintf("feat/n-%d", i), "main")
+		if wt := f.addWorktree(t, fmt.Sprintf("feat/n-%d", i), "main"); filepath.Dir(filepath.Dir(wt)) != root {
+			t.Fatalf("worktree %s is not under the task folder %s", wt, root)
+		}
 	}
 	if n := len(f.rows(t)); n != 20 {
 		t.Fatalf("rows = %d, want 20", n)
@@ -274,24 +326,28 @@ func TestStateWorktreeDraftBaseWins(t *testing.T) {
 	}
 }
 
-// branch.switch refuses a reserved branch or one another task holds.
-func TestStateSwitchRefusals(t *testing.T) {
+// branch.switch goes where git lets it: git's own refusals stand, the repo's reserved names pass
+// with a note.
+func TestStateSwitchNotes(t *testing.T) {
 	f := newGateFixture(t)
 	f.repo.Branch("feat/free", "main")
 	f.repo.Branch("feat/taken", "main")
+	f.repo.Branch("develop", "main")
+	setRepoFile(t, f.app, f.api, func(rf *repocfg.File) { rf.IntegrationBranches = []string{"develop"} })
 	path := f.addWorktree(t, "feat/own", "main")
 	other := createTask(t, f.app, "Other", f.api)
 	if _, err := f.app.W.AdeBoard.AddWorktree(ctx, agentmcp.SpaceCall{TaskID: other.ID}, agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/taken"}); err != nil {
 		t.Fatalf("other task adds feat/taken: %v", err)
 	}
-	for _, c := range []struct{ branch, want string }{
-		{"main", "belongs to the repo"},
-		{"feat/taken", "already on task"},
-	} {
-		_, err := f.app.W.AdeBoard.SwitchBranch(ctx, f.call(), agentmcp.SwitchBranchArgs{Worktree: path, Branch: c.branch})
-		if err == nil || !strings.Contains(err.Error(), c.want) {
-			t.Fatalf("switch %s = %v, want %q", c.branch, err, c.want)
+	for _, branch := range []string{"main", "feat/taken"} {
+		_, err := f.app.W.AdeBoard.SwitchBranch(ctx, f.call(), agentmcp.SwitchBranchArgs{Worktree: path, Branch: branch})
+		if err == nil || !strings.Contains(err.Error(), "exit 128") {
+			t.Fatalf("switch %s = %v, want git's own refusal", branch, err)
 		}
+	}
+	res, err := f.app.W.AdeBoard.SwitchBranch(ctx, f.call(), agentmcp.SwitchBranchArgs{Worktree: path, Branch: "develop"})
+	if err != nil || !strings.Contains(strings.Join(res.Notes, " "), "integration branch") {
+		t.Fatalf("switch develop = %+v, %v, want it to run with the integration note", res, err)
 	}
 	if _, err := f.app.W.AdeBoard.SwitchBranch(ctx, f.call(), agentmcp.SwitchBranchArgs{Worktree: path, Branch: "feat/free"}); err != nil {
 		t.Fatal(err)
@@ -323,6 +379,7 @@ func TestGitExecApprovalItem(t *testing.T) {
 	f.repo.Branch("feat/p", "main")
 	f.repo.Git("push", "-q", "origin", "feat/p")
 	f.addWorktree(t, "feat/p", "")
+	f.askOnPush(t)
 	ch := callTool(f.sess, "exec", map[string]any{"command": "git -C " + f.repo.Dir + " push origin --delete feat/p", "intent": "x", "effect": "destructive"})
 	var it approvals.Item
 	testx.WaitUntil(t, waitFor, func() bool {

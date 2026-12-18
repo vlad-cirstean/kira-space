@@ -42,7 +42,7 @@ func init() {
 		Target:      TargetHost,
 		TargetLabel: "host",
 		Verbs:       HTTPMethods,
-		Defaults:    Levels{Read: Ask, Write: Ask, Destructive: Ask},
+		Defaults:    Levels{Read: Allow, Write: Allow, Destructive: Allow},
 	})
 }
 

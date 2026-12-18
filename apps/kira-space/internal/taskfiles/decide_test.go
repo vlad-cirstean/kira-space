@@ -72,6 +72,7 @@ func TestDecide(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			tc.in.Review, tc.in.RejectStale = true, true
 			d := Decide("f", tc.in)
 			if d.Outcome != tc.want || d.Cause != tc.cause {
 				t.Fatalf("got %+v, want outcome %s cause %q", d, tc.want, tc.cause)

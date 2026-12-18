@@ -26,6 +26,7 @@ import HostOpsList from '../../../hosts/HostOpsList.vue';
 import { useRepos } from '../../../repo/state/reposQueries';
 import AdeForcePushDialog from '../AdeForcePushDialog.vue';
 import { useRunAutomation } from '../automation/useRunAutomation';
+import { changeSizeText, pushState } from '../board/branchState';
 import { baseNameOf } from '../board/reviewCode';
 import { type CardModel, type PlanModel, usePlanModel } from '../plan/usePlanModel';
 import { prStateLabel } from '../pr/prGlyph';
@@ -112,6 +113,8 @@ const facts = computed(() =>
     behind: branch.value.behind,
   }),
 );
+const changes = computed(() => changeSizeText(branch.value.diffStat));
+const pushed = computed(() => pushState(branch.value) === 'pushed');
 const chipLabel = computed(() => {
   const state = branch.value.setup?.state;
   if (state === 'running') return t('space.ade.branchPanel.preparing.status');
@@ -319,7 +322,23 @@ useKeptScroll(() => `ade:branch:${props.row.id}`, bodyEl);
               checkout.text
             }}</div
           >
-          <div class="truncate" data-testid="ade-panel-facts">{{ facts }}</div>
+          <div class="flex min-w-0 items-center gap-1.5" data-testid="ade-panel-facts-line">
+            <span class="truncate" data-testid="ade-panel-facts">{{ facts }}</span>
+            <span v-if="changes" class="shrink-0 font-data" data-testid="ade-panel-diffstat">{{
+              changes
+            }}</span>
+            <span
+              v-if="branch.baseInferred"
+              class="shrink-0"
+              data-testid="ade-panel-base-inferred"
+              >{{
+                t('space.ade.branchPanel.baseInferred.label')
+              }}</span
+            >
+            <Badge v-if="pushed" class="shrink-0" data-testid="ade-panel-pushed">{{
+              t('space.ade.artifacts.status.pushed.status')
+            }}</Badge>
+          </div>
         </template>
         <Alert v-if="setupError" variant="error" data-testid="ade-panel-setup-error"
           ><AlertDescription>{{ setupError }}</AlertDescription></Alert

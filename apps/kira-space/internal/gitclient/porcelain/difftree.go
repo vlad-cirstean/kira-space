@@ -19,6 +19,13 @@ func RangeNameStatusArgs(from *string, to string) []string {
 	return appendRevPair(args, from, to)
 }
 
+// RangeNumstatArgs lists a range's per-file line counts with the same `-M -C` as NameStatusArgs,
+// so the path set matches it.
+func RangeNumstatArgs(from *string, to string) []string {
+	args := []string{"diff-tree", "-r", "--no-commit-id", "--numstat", "-M", "-C", "-z"}
+	return appendRevPair(args, from, to)
+}
+
 func appendRevPair(args []string, from *string, to string) []string {
 	if from == nil {
 		return append(args, "--root", to)
@@ -48,11 +55,13 @@ type FileChange struct {
 	Similarity   *int           `json:"similarity,omitempty"`
 }
 
-// NumstatEntry is one `--numstat` row keyed by its new path; only stash list reads it, for record
-// framing and file count.
+// NumstatEntry is one `--numstat` row keyed by its new path; a Binary row (counts `-`) has 0 lines.
 type NumstatEntry struct {
 	Path         string
 	OriginalPath string // set for a rename/copy row
+	Added        int
+	Deleted      int
+	Binary       bool
 }
 
 // ParseNumstatRecords parses NUL-split numstat records; a rename/copy row has an empty third field
@@ -70,33 +79,35 @@ func ParseNumstatRecords(records [][]byte) ([]NumstatEntry, error) {
 			if i+2 >= len(records) {
 				return nil, fmt.Errorf("porcelain: numstat record set ends mid-rename at index %d", i)
 			}
-			if err := checkCounts(addStr, delStr); err != nil {
+			added, deleted, binary, err := parseCounts(addStr, delStr)
+			if err != nil {
 				return nil, err
 			}
-			out = append(out, NumstatEntry{OriginalPath: string(records[i+1]), Path: string(records[i+2])})
+			out = append(out, NumstatEntry{OriginalPath: string(records[i+1]), Path: string(records[i+2]), Added: added, Deleted: deleted, Binary: binary})
 			i += 2
 			continue
 		}
 
-		if err := checkCounts(addStr, delStr); err != nil {
+		added, deleted, binary, err := parseCounts(addStr, delStr)
+		if err != nil {
 			return nil, err
 		}
-		out = append(out, NumstatEntry{Path: path})
+		out = append(out, NumstatEntry{Path: path, Added: added, Deleted: deleted, Binary: binary})
 	}
 	return out, nil
 }
 
-func checkCounts(addStr, delStr string) error {
+func parseCounts(addStr, delStr string) (added, deleted int, binary bool, err error) {
 	if addStr == "-" && delStr == "-" {
-		return nil
+		return 0, 0, true, nil
 	}
-	if _, err := strconv.Atoi(addStr); err != nil {
-		return fmt.Errorf("porcelain: numstat additions %q: %w", addStr, err)
+	if added, err = strconv.Atoi(addStr); err != nil {
+		return 0, 0, false, fmt.Errorf("porcelain: numstat additions %q: %w", addStr, err)
 	}
-	if _, err := strconv.Atoi(delStr); err != nil {
-		return fmt.Errorf("porcelain: numstat deletions %q: %w", delStr, err)
+	if deleted, err = strconv.Atoi(delStr); err != nil {
+		return 0, 0, false, fmt.Errorf("porcelain: numstat deletions %q: %w", delStr, err)
 	}
-	return nil
+	return added, deleted, false, nil
 }
 
 // ParseNameStatusRecords parses `--name-status -M -C -z`: a type letter, then one path (A/M/D/T/U)

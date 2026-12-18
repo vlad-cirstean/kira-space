@@ -611,6 +611,8 @@ const spaceControl = {
     unwrap(AdeTaskService.Timeline(args)).then((r) => trust<V2.TaskTimeline>(r)),
   adeTaskAddNote: (args: V2.AddNoteArgs): Promise<V2.Handover> =>
     unwrap(AdeTaskService.AddNote(args)).then((r) => trust<V2.Handover>(r)),
+  adeTaskUndoAccept: (args: V2.UndoAcceptArgs): Promise<void> =>
+    unwrap(AdeTaskService.UndoAccept(args)),
   adeTaskProofs: (args: V2.TaskArgs): Promise<V2.TaskProofsResult> =>
     unwrap(AdeTaskService.TaskProofs(args)).then((r) => trust<V2.TaskProofsResult>(r)),
   adeTaskDbAudit: (args: V2.DbAuditArgs): Promise<V2.DbAuditResult> =>
@@ -787,6 +789,10 @@ const spaceControl = {
     unwrap(AdeTaskService.ArchiveRisk(args)).then((r) => trust<V2.ArchiveRisk>(r)),
   adeTaskRequiredServices: (args: V2.TaskArgs): Promise<V2.RequiredServices> =>
     unwrap(AdeTaskService.RequiredServices(args)).then((r) => trust<V2.RequiredServices>(r)),
+  adeTaskAckSandboxDenial: (args: V2.AckSandboxDenialArgs): Promise<void> =>
+    unwrap(AdeTaskService.AckSandboxDenial(args)),
+  adeTaskAttachWorktree: (args: V2.AttachWorktreeArgs): Promise<void> =>
+    unwrap(AdeTaskService.AttachWorktree(args)),
   adeTaskArchiveTask: (args: V2.ArchiveTaskArgs): Promise<void> =>
     unwrap(AdeTaskService.ArchiveTask(args)),
   adeTaskArchivedTask: (args: V2.TaskArgs): Promise<V2.ArchivedTask> =>

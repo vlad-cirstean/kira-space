@@ -434,7 +434,7 @@ func (a *unitTx) edit(u *repos.ProofUnit, before ProofHead, changes []Change) er
 	if err != nil {
 		return err
 	}
-	d := Decide(a.md, Input{Role: a.req.Session.Role, Kind: KindProof, Op: OpEdit, ProofAccepted: true, Latest: latest == a.slug, Author: proofAuthor(u, a.req.Session.Key)})
+	d := Decide(a.md, Input{Role: a.req.Session.Role, Kind: KindProof, Op: OpEdit, ProofAccepted: true, Latest: latest == a.slug, Author: proofAuthor(u, a.req.Session.Key), Review: a.req.Review})
 	pr := &ProofResult{Slug: a.slug, Name: a.doc.Name, Steps: a.steps, Counts: a.counts, Changed: changedOf(changes)}
 	if d.Outcome == Pending {
 		if err := a.propose(u, before); err != nil {
@@ -465,7 +465,48 @@ func (a *unitTx) edit(u *repos.ProofUnit, before ProofHead, changes []Change) er
 	a.changed = u.Session.ID
 	pr.Status = string(StatusAccepted)
 	a.result(StatusAccepted, pr)
+	if d.Cause != CauseNone {
+		a.res.Auto = a.s.proofAuto(d.Cause, a.rows, a.read)
+	}
 	return nil
+}
+
+// proofAuto records an auto-accepted proof edit: the unit's files as accepted before and as read
+// now; "" marks a file absent on that side. nil without a blob store, which holds both copies.
+func (s *Service) proofAuto(cause Cause, old []model.TaskFile, read []unitFile) *AutoAccept {
+	a := &AutoAccept{Cause: cause}
+	if s.cfg.Blobs == nil && s.cfg.Proof.Blobs == nil {
+		return a
+	}
+	before := map[string]string{}
+	for _, r := range old {
+		before[r.RelPath] = r.AcceptedSHA256
+	}
+	after := map[string]string{}
+	for _, f := range read {
+		after[f.rel] = f.hash
+	}
+	a.Prior, a.After = refsOf(before, after)
+	return a
+}
+
+// refsOf pairs the two sides over the union of their paths, in path order.
+func refsOf(before, after map[string]string) (prior, now []BlobRef) {
+	paths := make([]string, 0, len(before)+len(after))
+	for p := range before {
+		paths = append(paths, p)
+	}
+	for p := range after {
+		if _, ok := before[p]; !ok {
+			paths = append(paths, p)
+		}
+	}
+	sort.Strings(paths)
+	for _, p := range paths {
+		prior = append(prior, BlobRef{Path: p, SHA256: before[p]})
+		now = append(now, BlobRef{Path: p, SHA256: after[p]})
+	}
+	return prior, now
 }
 
 func diffRows(doc proofDoc, before ProofHead) []repos.ProofStepRow {
@@ -572,7 +613,7 @@ func (s *Service) unitGone(ctx context.Context, req Request, slug string, rows [
 			res = FileResult{Path: md, Status: StatusAccepted}
 			return nil
 		}
-		d := Decide(md, Input{Role: req.Session.Role, Kind: KindProof, Op: OpDelete, ProofAccepted: true, Author: proofAuthor(u, req.Session.Key)})
+		d := Decide(md, Input{Role: req.Session.Role, Kind: KindProof, Op: OpDelete, ProofAccepted: true, Author: proofAuthor(u, req.Session.Key), Review: req.Review})
 		pr := &ProofResult{Slug: slug, Name: u.Session.Name}
 		if d.Outcome == Pending {
 			for _, r := range rows {
@@ -594,6 +635,9 @@ func (s *Service) unitGone(ctx context.Context, req Request, slug string, rows [
 		gone = u.Session.ID
 		pr.Status = string(StatusAccepted)
 		res = FileResult{Path: md, Status: StatusAccepted, Proof: pr}
+		if d.Cause != CauseNone {
+			res.Auto = s.proofAuto(d.Cause, rows, nil)
+		}
 		return nil
 	})
 	if err != nil {

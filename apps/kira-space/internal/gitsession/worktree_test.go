@@ -3,7 +3,9 @@ package gitsession
 import (
 	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -242,5 +244,45 @@ func TestRunOp_WorktreeAdd_BlockedNeverSpawns(t *testing.T) {
 	}
 	if _, statErr := os.Stat(wtPath); statErr == nil {
 		t.Fatal("the target path was created despite the blocked preflight")
+	}
+}
+
+// A moved-aside folder skips git's own checks, so the gate repeats them: changes after the
+// preflight refuse a discard, and a plain remove with changes or a submodule is left to git.
+func TestRecheckWorktreeRemove(t *testing.T) {
+	t.Parallel()
+	skipWithoutGitQueries(t)
+	dir := initWorktreeTestRepo(t)
+	out, err := exec.Command("git", "-C", dir, "rev-parse", "HEAD").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	runGitQ(t, dir, "update-index", "--add", "--cacheinfo", "160000,"+strings.TrimSpace(string(out))+",sub")
+	runGitQ(t, dir, "commit", "-q", "-m", "gitlink")
+	entry := newWorktreeTestEntry(t, dir)
+	ctx := context.Background()
+
+	plain := filepath.Join(t.TempDir(), "plain")
+	runGitQ(t, dir, "worktree", "add", "-q", "-b", "plain", plain)
+	runGitQ(t, plain, "rm", "-q", "--cached", "sub")
+	runGitQ(t, plain, "commit", "-q", "-m", "drop gitlink")
+	if refuse, ok := entry.recheckWorktreeRemove(ctx, OpRequest{Path: plain}, false); refuse != nil || !ok {
+		t.Fatalf("clean worktree: refuse %v ok %v, want move aside", refuse, ok)
+	}
+	if err := os.WriteFile(filepath.Join(plain, "late.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if refuse, ok := entry.recheckWorktreeRemove(ctx, OpRequest{Path: plain}, false); refuse != nil || ok {
+		t.Fatalf("dirty plain remove: refuse %v ok %v, want git's in-place check", refuse, ok)
+	}
+	stale := "stale"
+	if refuse, ok := entry.recheckWorktreeRemove(ctx, OpRequest{Path: plain, ConfirmToken: &stale}, true); refuse == nil || refuse.Kind != "ConfirmationRequired" || ok {
+		t.Fatalf("stale discard: refuse %v ok %v, want ConfirmationRequired", refuse, ok)
+	}
+
+	withSub := filepath.Join(t.TempDir(), "withsub")
+	runGitQ(t, dir, "worktree", "add", "-q", "-b", "withsub", withSub)
+	if refuse, ok := entry.recheckWorktreeRemove(ctx, OpRequest{Path: withSub}, false); refuse != nil || ok {
+		t.Fatalf("submodule worktree: refuse %v ok %v, want git's in-place check", refuse, ok)
 	}
 }

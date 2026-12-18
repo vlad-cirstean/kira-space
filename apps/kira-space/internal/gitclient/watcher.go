@@ -55,8 +55,11 @@ func classify(summary RepoSummary, path string) (Signal, bool) {
 	gitDir := gitpath.CleanNFC(summary.GitDir)
 	path = gitpath.CleanNFC(path)
 
-	if refsRoot := filepath.Join(commonDir, "refs"); path == refsRoot || strings.HasPrefix(path, refsRoot+string(filepath.Separator)) {
-		return SignalRefsChanged, true
+	for _, name := range []string{"refs", "reftable"} {
+		root := filepath.Join(commonDir, name)
+		if path == root || strings.HasPrefix(path, root+string(filepath.Separator)) {
+			return SignalRefsChanged, true
+		}
 	}
 
 	dir, base := filepath.Split(path)
@@ -96,8 +99,9 @@ type RepoWatcher struct {
 	closeOnce sync.Once
 }
 
-// NewRepoWatcher watches commonDir's top, refs/**, worktrees and each worktrees/<name>, plus
-// gitDir's top when it differs; paths keep the spelling passed here.
+// NewRepoWatcher watches commonDir's top (HEAD, packed-refs, config), refs/**, reftable/,
+// worktrees and each worktrees/<name> with its reftable/, plus gitDir's top when it
+// differs; paths keep the spelling passed here.
 func NewRepoWatcher(summary RepoSummary) (*RepoWatcher, error) {
 	commonDir := gitpath.CleanNFC(summary.CommonDir)
 	gitDir := gitpath.CleanNFC(summary.GitDir)
@@ -117,8 +121,13 @@ func NewRepoWatcher(summary RepoSummary) (*RepoWatcher, error) {
 				return true
 			}
 			rel = filepath.ToSlash(rel)
-			return !(rel == "worktrees" || rel == "refs" || strings.HasPrefix(rel, "refs/") ||
-				(strings.HasPrefix(rel, "worktrees/") && !strings.Contains(strings.TrimPrefix(rel, "worktrees/"), "/")))
+			if rel == "worktrees" || rel == "refs" || strings.HasPrefix(rel, "refs/") || rel == "reftable" {
+				return false
+			}
+			if linked, ok := strings.CutPrefix(rel, "worktrees/"); ok {
+				return strings.Contains(linked, "/") && !strings.HasSuffix(linked, "/reftable")
+			}
+			return true
 		},
 	})
 	if err != nil {

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -85,6 +86,8 @@ var (
 		kiraschema.AdeTasks.Est, kiraschema.AdeTasks.Color, kiraschema.AdeTasks.CreatedAt,
 		kiraschema.AdeTasks.ArchivedAt, kiraschema.AdeTasks.DoneAt,
 		kiraschema.AdeTasks.ParentID, kiraschema.AdeTasks.HostID,
+		kiraschema.AdeTasks.SandboxAccess, kiraschema.AdeTasks.SandboxHarden,
+		kiraschema.AdeTasks.SandboxNetwork, kiraschema.AdeTasks.SandboxHosts,
 	}
 	adeTaskBranchInsertColumns = []string{
 		kiraschema.AdeTaskBranches.ID, kiraschema.AdeTaskBranches.TaskID, kiraschema.AdeTaskBranches.CodeRepoID,
@@ -97,7 +100,8 @@ var (
 	adeTaskBranchColumns = append(slices.Clone(adeTaskBranchInsertColumns),
 		kiraschema.AdeTaskBranches.CrNumber, kiraschema.AdeTaskBranches.CrTitle, kiraschema.AdeTaskBranches.CrState,
 		kiraschema.AdeTaskBranches.CrURL, kiraschema.AdeTaskBranches.ReviewComments, kiraschema.AdeTaskBranches.WorktreeDir,
-		kiraschema.AdeTaskBranches.Adopted, kiraschema.AdeTaskBranches.RecountCommits)
+		kiraschema.AdeTaskBranches.Adopted, kiraschema.AdeTaskBranches.RecountCommits,
+		kiraschema.AdeTaskBranches.BaseInferred)
 )
 
 func (r *AdeTaskRepo) selectTask() *sqlbuilder.SelectBuilder {
@@ -132,11 +136,17 @@ func scanAdeTask(row rowScanner) (model.AdeTask, error) {
 	var t model.AdeTask
 	var parent, host sql.NullString
 	var archived, done sql.NullInt64
+	var harden int
+	var hosts string
 	if err := row.Scan(&t.ID, &t.Kind, &t.Title, &t.Owner, &t.JiraKey, &t.JiraURL, &t.HostURL,
 		&t.Est, &t.Color, &t.CreatedAt, &archived, &done,
-		&parent, &host); err != nil {
+		&parent, &host, &t.SandboxAccess, &harden, &t.SandboxNetwork, &hosts); err != nil {
 		return model.AdeTask{}, err
 	}
+	if err := json.Unmarshal([]byte(hosts), &t.SandboxHosts); err != nil {
+		return model.AdeTask{}, fmt.Errorf("repos: task %s sandbox hosts: %w", t.ID, err)
+	}
+	t.SandboxHarden = harden != 0
 	t.ParentID, t.HostID = parent.String, host.String
 	t.ArchivedAt = nullInt64Ptr(archived)
 	t.DoneAt = nullInt64Ptr(done)
@@ -145,11 +155,11 @@ func scanAdeTask(row rowScanner) (model.AdeTask, error) {
 
 func scanAdeTaskBranch(row rowScanner) (model.AdeTaskBranch, error) {
 	var b model.AdeTaskBranch
-	var had, adopted, recount int
+	var had, adopted, recount, inferred int
 	var merged, archived, crNumber sql.NullInt64
 	var crTitle, crState, crURL, comments sql.NullString
 	if err := row.Scan(&b.ID, &b.TaskID, &b.CodeRepoID, &b.Name, &b.Kind, &b.Base, &b.BaseBranchID, &b.BasePendingFrom, &b.QueuedAfter, &b.Position,
-		&had, &b.AddedAt, &merged, &b.MergedTip, &archived, &b.Origin, &crNumber, &crTitle, &crState, &crURL, &comments, &b.WorktreeDir, &adopted, &recount); err != nil {
+		&had, &b.AddedAt, &merged, &b.MergedTip, &archived, &b.Origin, &crNumber, &crTitle, &crState, &crURL, &comments, &b.WorktreeDir, &adopted, &recount, &inferred); err != nil {
 		return model.AdeTaskBranch{}, err
 	}
 	if crNumber.Valid {
@@ -159,6 +169,7 @@ func scanAdeTaskBranch(row rowScanner) (model.AdeTaskBranch, error) {
 	b.HadCommits = had != 0
 	b.Adopted = adopted != 0
 	b.RecountCommits = recount != 0
+	b.BaseInferred = inferred != 0
 	b.MergedAt = nullInt64Ptr(merged)
 	b.ArchivedAt = nullInt64Ptr(archived)
 	return b, nil
@@ -528,10 +539,16 @@ func (r *AdeTaskRepo) UpdateTask(id string, p model.AdeTaskPatch) (model.AdeTask
 			return model.AdeTask{}, err
 		}
 	}
+	hosts, err := json.Marshal(slices.Concat([]string{}, cur.SandboxHosts))
+	if err != nil {
+		return model.AdeTask{}, err
+	}
 	c := kiraschema.AdeTasks
 	ub := r.Dialect.Update(c.Table)
 	ub.Set(ub.Assign(c.Kind, cur.Kind), ub.Assign(c.Owner, cur.Owner), ub.Assign(c.Title, cur.Title), ub.Assign(c.JiraKey, cur.JiraKey),
-		ub.Assign(c.JiraURL, cur.JiraURL), ub.Assign(c.HostURL, cur.HostURL), ub.Assign(c.Est, cur.Est), ub.Assign(c.Color, cur.Color)).
+		ub.Assign(c.JiraURL, cur.JiraURL), ub.Assign(c.HostURL, cur.HostURL), ub.Assign(c.Est, cur.Est), ub.Assign(c.Color, cur.Color),
+		ub.Assign(c.SandboxAccess, cur.SandboxAccess), ub.Assign(c.SandboxHarden, boolInt(cur.SandboxHarden)),
+		ub.Assign(c.SandboxNetwork, cur.SandboxNetwork), ub.Assign(c.SandboxHosts, string(hosts))).
 		Where(ub.Equal(c.ID, id))
 	if _, err := sqlb.Exec(tx, ub); err != nil {
 		return model.AdeTask{}, fmt.Errorf("repos: update ade task %s: %w", id, err)
@@ -555,6 +572,18 @@ func patchLeaves(cur *model.AdeTask, p model.AdeTaskPatch) error {
 	}
 	if p.JiraURL != nil {
 		cur.JiraURL = *p.JiraURL
+	}
+	if p.SandboxAccess != nil {
+		cur.SandboxAccess = *p.SandboxAccess
+	}
+	if p.SandboxHarden != nil {
+		cur.SandboxHarden = *p.SandboxHarden
+	}
+	if p.SandboxNetwork != nil {
+		cur.SandboxNetwork = *p.SandboxNetwork
+	}
+	if p.SandboxHosts != nil {
+		cur.SandboxHosts = *p.SandboxHosts
 	}
 	if p.HostURL != nil {
 		cur.HostURL = *p.HostURL
@@ -1033,9 +1062,20 @@ func (r *AdeTaskRepo) SetQueuedAfter(branchID, after string) error {
 // SetBranchBase stores the base ref, the stacked planner branch and, while a rebase is pending,
 // the previous base's name.
 func (r *AdeTaskRepo) SetBranchBase(id, base, baseBranchID, pendingFrom string) error {
+	return r.setBranchBase(id, base, baseBranchID, pendingFrom, false)
+}
+
+// SetBranchBaseInferred is SetBranchBase for a base Kira worked out from git: it shows as inferred
+// until anyone sets one.
+func (r *AdeTaskRepo) SetBranchBaseInferred(id, base, baseBranchID string) error {
+	return r.setBranchBase(id, base, baseBranchID, "", true)
+}
+
+func (r *AdeTaskRepo) setBranchBase(id, base, baseBranchID, pendingFrom string, inferred bool) error {
 	bc := kiraschema.AdeTaskBranches
 	ub := r.Dialect.Update(bc.Table)
-	ub.Set(ub.Assign(bc.Base, base), ub.Assign(bc.BaseBranchID, baseBranchID), ub.Assign(bc.BasePendingFrom, pendingFrom)).
+	ub.Set(ub.Assign(bc.Base, base), ub.Assign(bc.BaseBranchID, baseBranchID), ub.Assign(bc.BasePendingFrom, pendingFrom),
+		ub.Assign(bc.BaseInferred, boolInt(inferred))).
 		Where(ub.Equal(bc.ID, id))
 	res, err := sqlb.Exec(r.DB, ub)
 	if err != nil {

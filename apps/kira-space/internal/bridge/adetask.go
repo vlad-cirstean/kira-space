@@ -16,6 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/internal/agentsandbox"
 	"github.com/kirathecat/kira-studio/internal/appsettings"
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
@@ -256,6 +257,22 @@ func validateUpdateTask(a adewire.UpdateTaskArgs) error {
 	if p.Est != nil {
 		if err := validateAdeEst(*p.Est); err != nil {
 			return err
+		}
+	}
+	if p.Sandbox != nil {
+		sd := p.Sandbox.Normalized()
+		switch sd.Access {
+		case adewire.SandboxOff, adewire.SandboxRead, adewire.SandboxWrite:
+		default:
+			return adeTaskInvalid("sandbox access is off, read or write")
+		}
+		switch sd.Network {
+		case adewire.SandboxNetworkOn, adewire.SandboxNetworkOff, adewire.SandboxNetworkAllowlist:
+		default:
+			return adeTaskInvalid("sandbox network is on, off or allowlist")
+		}
+		if err := agentsandbox.ValidHosts(sd.Hosts); err != nil {
+			return adeTaskInvalid("sandbox " + err.Error())
 		}
 	}
 	if p.Color != nil && (*p.Color < 0 || *p.Color >= adeTaskMaxColor) {
@@ -757,7 +774,7 @@ func (s *AdeTaskService) BeginMerge(ctx context.Context, args adewire.BeginMerge
 	if err := validateAdeBranchName(args.Target, "target"); err != nil {
 		return err
 	}
-	return adeTaskError(s.Engine.BeginMerge(ctx, args.BranchID, args.Target, args.Push))
+	return adeTaskError(s.Engine.BeginMerge(ctx, args.BranchID, args.Target))
 }
 
 func (s *AdeTaskService) EndMerge(ctx context.Context, args adewire.BranchArgs) error {
@@ -798,6 +815,18 @@ func (s *AdeTaskService) AddNote(ctx context.Context, args adewire.AddNoteArgs) 
 	}
 	h, err := s.Engine.AddNote(ctx, args.TaskID, args.Body)
 	return h, adeTaskError(err)
+}
+
+// UndoAccept reverts a change Kira accepted without asking.
+func (s *AdeTaskService) UndoAccept(ctx context.Context, args adewire.UndoAcceptArgs) error {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
+		return err
+	}
+	if err := validateAdeItemID(args.EventID, "eventId"); err != nil {
+		return err
+	}
+	return adeTaskError(s.Engine.UndoAccept(ctx, args.TaskID, args.EventID))
 }
 
 // TaskProofs lists a task's proof sessions, newest first, archived tasks too.
@@ -1084,6 +1113,31 @@ func (s *AdeTaskService) RequiredServices(ctx context.Context, args adewire.Task
 	}
 	r, err := s.Engine.RequiredServices(ctx, args.TaskID)
 	return r, adeTaskError(err)
+}
+
+// AckSandboxDenial clears the task's standing sandbox denial.
+func (s *AdeTaskService) AckSandboxDenial(ctx context.Context, args adewire.AckSandboxDenialArgs) error {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
+		return err
+	}
+	return adeTaskError(s.Engine.AckSandboxDenial(ctx, args.TaskID))
+}
+
+// AttachWorktree gives a worktree Kira found in git, and no task owns, to the task the owner
+// picked.
+func (s *AdeTaskService) AttachWorktree(ctx context.Context, args adewire.AttachWorktreeArgs) error {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
+		return err
+	}
+	if err := validateAdeItemID(args.CodeRepoID, "codeRepoId"); err != nil {
+		return err
+	}
+	if err := validateAdePath(args.Path, "path"); err != nil {
+		return err
+	}
+	return adeTaskError(s.Engine.AttachWorktree(ctx, args))
 }
 
 func (s *AdeTaskService) ArchiveTask(ctx context.Context, args adewire.ArchiveTaskArgs) error {

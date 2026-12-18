@@ -37,6 +37,9 @@ type AdeSession struct {
 	Effort string `json:"effort"`
 	// UnseenAt is the ms time the session finished unviewed; 0 = seen.
 	UnseenAt int64 `json:"unseenAt"`
+	// LastTool is the last tool name the session ran, LastToolAt its ms time; "" and 0 when none.
+	LastTool   string `json:"lastTool"`
+	LastToolAt int64  `json:"lastToolAt"`
 }
 
 // Validate checks identity and shape fields no SQL constraint covers, failing earlier with a

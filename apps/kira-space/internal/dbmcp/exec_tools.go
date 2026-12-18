@@ -25,7 +25,7 @@ type ExecConfig struct {
 	// Enabled is the user's switch (dbMcp.execTool), read fresh per call.
 	Enabled func() bool
 	// Unknown is dbMcp.execUnknown, read per call: "deny" refuses a command outside the subset
-	// before any prompt.
+	// before any prompt, "allow" runs it unasked unless the caller sets confirm.
 	Unknown func() string
 	// Rules is the exec rule set, read per decision; an error makes every kubectl decision refuse;
 	// nil means defaults.
@@ -549,7 +549,11 @@ func (r execRun) outsideGate() string {
 
 func (r execRun) outside() (*mcp.CallToolResult, any, error) {
 	s := r.s
-	if u := s.cfg.Exec.Unknown; u != nil && u() == "deny" {
+	unknown := string(execcmd.Ask)
+	if u := s.cfg.Exec.Unknown; u != nil {
+		unknown = u()
+	}
+	if unknown == string(execcmd.Deny) {
 		return errResult("commands outside the exec list (" + execList() + ") are denied in Settings. " + execNothingRan)
 	}
 	if msg := r.outsideGate(); msg != "" {
@@ -560,19 +564,21 @@ func (r execRun) outside() (*mcp.CallToolResult, any, error) {
 	if err != nil {
 		return errResult(fmt.Sprintf("%q was not found on the PATH. %s", r.cmd.Argv[0], execNothingRan))
 	}
-	req := r.request(ApprovalRequest{
-		ConnectionName: "Unclassified command", Kind: "exec", Statement: r.raw,
-		Exec: &ApprovalExec{Plan: r.plan, Declared: r.declared},
-	})
-	if _, res := r.ask(req, true, nil); res != nil {
-		return res, nil, nil
-	}
-	if !s.execEnabled() {
-		return errResult(execOff + ". " + execNothingRan)
-	}
-	// The wait can be long: a rule or context changed meanwhile wins.
-	if msg := r.outsideGate(); msg != "" {
-		return errResult(msg)
+	if unknown != string(execcmd.Allow) || r.confirm != "" {
+		req := r.request(ApprovalRequest{
+			ConnectionName: "Unclassified command", Kind: "exec", Statement: r.raw,
+			Exec: &ApprovalExec{Plan: r.plan, Declared: r.declared},
+		})
+		if _, res := r.ask(req, unknown != string(execcmd.Allow), nil); res != nil {
+			return res, nil, nil
+		}
+		if !s.execEnabled() {
+			return errResult(execOff + ". " + execNothingRan)
+		}
+		// The wait can be long: a rule or context changed meanwhile wins.
+		if msg := r.outsideGate(); msg != "" {
+			return errResult(msg)
+		}
 	}
 	return r.spawn(bin, execcmd.MinimalEnv(pathVar, ""), false)
 }

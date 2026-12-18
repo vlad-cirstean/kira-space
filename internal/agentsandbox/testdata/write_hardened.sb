@@ -1,5 +1,5 @@
 (version 1)
-;; kira-sbpl/1 run=run-1 access=write network=true
+;; kira-sbpl/1 run=run-1 access=write network=on
 ;; loopback ports: 4100
 (allow default)
 
@@ -35,17 +35,19 @@
   (subpath "/Users/ada/go")
   (subpath "/Users/ada/.local/share/claude")
   (subpath "/Users/ada/src/app-wt/feat")
-  (subpath "/Users/ada/src/app-wt/feat2")
   (subpath "/Users/ada/src/app/.git/worktrees/feat")
   (subpath "/Users/ada/src/app/.git")
-  (subpath "/Users/ada/src/app/.git/worktrees/feat2")
   (subpath "/Users/ada/Library/Application Support/Kira/agent/sandbox/run-1")
   (subpath "/Users/ada/Library/Application Support/Kira/agent/sandbox-cache")
   (regex #"^/Users/ada/Library/Application Support/Kira/agent/run-1-([0-9]+\.mcp|app\.[a-z]+)\.json$"))
 (deny file-read-data
+  (subpath "/Users/ada/.ssh")
+  (subpath "/Users/ada/.aws")
+  (subpath "/Users/ada/.config/gcloud")
+  (subpath "/Users/ada/.kube")
+  (literal "/Users/ada/.docker/config.json")
   (literal "/Users/ada/.cargo/credentials")
   (literal "/Users/ada/.cargo/credentials.toml")
-  (literal "/Users/ada/.docker/config.json")
   (literal "/Users/ada/.config/git/credentials"))
 
 ;; writes
@@ -66,55 +68,14 @@
 
 ;; worktrees
 (allow file-write*
-  (subpath "/Users/ada/src/app-wt/feat")
-  (subpath "/Users/ada/src/app-wt/feat2"))
+  (subpath "/Users/ada/src/app-wt/feat"))
 
 ;; git
-(deny file-write*
+(allow file-write*
   (subpath "/Users/ada/src/app/.git"))
-(allow file-write*
-  (subpath "/Users/ada/src/app/.git/worktrees/feat"))
-(allow file-write*
-  (subpath "/Users/ada/src/app/.git/objects"))
-(allow file-write*
-  (literal "/Users/ada/src/app/.git/refs/heads/task/feat")
-  (literal "/Users/ada/src/app/.git/refs/heads/task/feat.lock")
-  (literal "/Users/ada/src/app/.git/logs/refs/heads/task/feat")
-  (literal "/Users/ada/src/app/.git/logs/refs/heads/task/feat.lock"))
-(allow file-write-create
-  (literal "/Users/ada/src/app/.git/refs/heads/task")
-  (literal "/Users/ada/src/app/.git/logs/refs/heads/task"))
-(allow file-write*
-  (subpath "/Users/ada/src/app/.git/worktrees/feat2"))
-(allow file-write*
-  (subpath "/Users/ada/src/app/.git/objects"))
-(allow file-write*
-  (literal "/Users/ada/src/app/.git/refs/heads/task/feat2")
-  (literal "/Users/ada/src/app/.git/refs/heads/task/feat2.lock")
-  (literal "/Users/ada/src/app/.git/logs/refs/heads/task/feat2")
-  (literal "/Users/ada/src/app/.git/logs/refs/heads/task/feat2.lock"))
-(allow file-write-create
-  (literal "/Users/ada/src/app/.git/refs/heads/task")
-  (literal "/Users/ada/src/app/.git/logs/refs/heads/task"))
 (deny file-write*
-  (literal "/Users/ada/src/app-wt/feat/.git")
-  (literal "/Users/ada/src/app/.git/worktrees/feat/gitdir")
-  (literal "/Users/ada/src/app/.git/worktrees/feat/commondir")
-  (literal "/Users/ada/src/app/.git/worktrees/feat/locked")
-  (literal "/Users/ada/src/app/.git/worktrees/feat/config.worktree"))
-(deny file-write-unlink
-  (literal "/Users/ada/src/app/.git/worktrees/feat"))
-(deny file-write*
-  (literal "/Users/ada/src/app-wt/feat2/.git")
-  (literal "/Users/ada/src/app/.git/worktrees/feat2/gitdir")
-  (literal "/Users/ada/src/app/.git/worktrees/feat2/commondir")
-  (literal "/Users/ada/src/app/.git/worktrees/feat2/locked")
-  (literal "/Users/ada/src/app/.git/worktrees/feat2/config.worktree"))
-(deny file-write-unlink
-  (literal "/Users/ada/src/app/.git/worktrees/feat2"))
-(deny file-write-unlink file-write-data file-write-mode
-  (regex #"^/Users/ada/src/app/\.git/objects/[0-9a-f]{2}/[0-9a-f]{38,62}$")
-  (regex #"^/Users/ada/src/app/\.git/objects/pack/pack-[0-9a-f]+\.(pack|idx|rev|bitmap|keep)$"))
+  (subpath "/Users/ada/src/app/.git/hooks")
+  (literal "/Users/ada/src/app/.git/config"))
 
 ;; protections
 (deny file-write*

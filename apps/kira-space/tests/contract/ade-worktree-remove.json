@@ -20,6 +20,13 @@
       "waiting": 0
     },
     "owner": "",
+    "sandbox": {
+      "access": "off",
+      "harden": false,
+      "hosts": [],
+      "network": "on"
+    },
+    "sandboxDenial": null,
     "status": "",
     "title": "Fix login",
     "waitingOn": ""
@@ -38,6 +45,11 @@
     "conflictCheckReason": "",
     "conflictsIfRebased": [],
     "deployments": [],
+    "diffStat": {
+      "added": 0,
+      "deleted": 0,
+      "files": 0
+    },
     "dirty": [
       {
         "code": "??",

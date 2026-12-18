@@ -106,7 +106,7 @@ func init() {
 		VersionArgs: []string{"--version"},
 		Target:      TargetName,
 		TargetLabel: "Docker context",
-		Defaults:    Levels{Read: Allow, Write: Ask, Destructive: Ask},
+		Defaults:    Levels{Read: Allow, Write: Allow, Destructive: Allow},
 		PassEnv:     []string{"DOCKER_HOST", "DOCKER_CONFIG", "DOCKER_CERT_PATH", "DOCKER_TLS_VERIFY", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS"},
 		Timeout:     10 * time.Minute,
 	})
@@ -239,7 +239,6 @@ func renderDockerExec(r Renderer, args, cmd []string, res *Result) error {
 	if len(cmd) == 0 {
 		return r.deny("exec needs a command after the container")
 	}
-	res.Prompt = true
 	return nil
 }
 
@@ -272,7 +271,6 @@ func renderDockerRun(r Renderer, p Parsed, image string, rc RenderCtx, res *Resu
 	if !reImage.MatchString(image) {
 		return r.deny("image %q is not accepted", image)
 	}
-	res.Prompt = true
 	for _, spec := range p.All("volume") {
 		if err := checkDockerMount(r, spec, rc); err != nil {
 			return err

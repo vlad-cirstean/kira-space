@@ -55,6 +55,22 @@ func (r *AdeTaskRepo) Events(taskID string) ([]model.AdeTaskEvent, error) {
 	return r.queryEvents(sb)
 }
 
+func (r *AdeTaskRepo) latestEventQuery(taskID string) *sqlbuilder.SelectBuilder {
+	c := kiraschema.AdeTaskEvents
+	sb := r.selectEvents()
+	sb.Where(sb.Equal(c.TaskID, taskID)).OrderBy(c.At+" DESC", sqlb.RowID+" DESC").Limit(1)
+	return sb
+}
+
+// LatestEvent returns the task's newest event; false when it has none.
+func (r *AdeTaskRepo) LatestEvent(taskID string) (model.AdeTaskEvent, bool, error) {
+	evs, err := r.queryEvents(r.latestEventQuery(taskID))
+	if err != nil || len(evs) == 0 {
+		return model.AdeTaskEvent{}, false, err
+	}
+	return evs[0], true, nil
+}
+
 // EventsOf lists, per task, its events of the given kinds, oldest first; one query for all tasks.
 func (r *AdeTaskRepo) EventsOf(taskIDs, kinds []string) (map[string][]model.AdeTaskEvent, error) {
 	out := map[string][]model.AdeTaskEvent{}
@@ -111,30 +127,49 @@ func (r *AdeTaskRepo) MarkUndelivered(ids []string) error {
 	return nil
 }
 
+// standing lists the events of kind (and extra, a SQL condition on alias m) with no later event by
+// the orchestrator or the user in the same task, oldest first; one query for all tasks.
+func (r *AdeTaskRepo) standing(taskIDs []string, kind, extra string) ([]model.AdeTaskEvent, error) {
+	if len(taskIDs) == 0 {
+		return nil, nil
+	}
+	c := kiraschema.AdeTaskEvents
+	sb := r.Dialect.Select(eventCols...).From(c.Table + " m")
+	sb.Where(sb.In("m."+c.TaskID, sqlb.Args(taskIDs)...), sb.Equal("m."+c.Kind, kind),
+		"NOT EXISTS (SELECT 1 FROM "+c.Table+" e WHERE e."+c.TaskID+" = m."+c.TaskID+" AND e."+sqlb.RowID+" > m."+sqlb.RowID+
+			" AND e."+c.ActorRole+" IN ('"+model.AdeActorOrchestrator+"', '"+model.AdeActorUser+"'))")
+	if extra != "" {
+		sb.Where(extra)
+	}
+	sb.OrderBy("m."+c.At, "m."+sqlb.RowID)
+	return r.queryEvents(sb)
+}
+
 // NeedsYou returns the subset of taskIDs whose latest message to the user has no later event by the
 // orchestrator or the user.
 func (r *AdeTaskRepo) NeedsYou(taskIDs []string) (map[string]bool, error) {
 	out := map[string]bool{}
-	if len(taskIDs) == 0 {
-		return out, nil
-	}
-	c := kiraschema.AdeTaskEvents
-	sb := r.Dialect.Select("DISTINCT m." + c.TaskID).From(c.Table + " m")
-	sb.Where(sb.In("m."+c.TaskID, sqlb.Args(taskIDs)...), sb.Equal("m."+c.Kind, model.AdeEventMessage),
-		"json_extract(m."+c.Data+", '$.to') = 'user'",
-		"NOT EXISTS (SELECT 1 FROM "+c.Table+" e WHERE e."+c.TaskID+" = m."+c.TaskID+" AND e."+sqlb.RowID+" > m."+sqlb.RowID+
-			" AND e."+c.ActorRole+" IN ('"+model.AdeActorOrchestrator+"', '"+model.AdeActorUser+"'))")
-	rows, err := sqlb.Query(r.DB, sb)
-	ids, err := sqlitex.QueryAll(rows, err, func(rows *sql.Rows) (string, bool, error) {
-		var id string
-		err := rows.Scan(&id)
-		return id, true, err
-	})
+	evs, err := r.standing(taskIDs, model.AdeEventMessage,
+		"json_extract(m."+kiraschema.AdeTaskEvents.Data+", '$.to') = 'user'")
 	if err != nil {
 		return nil, fmt.Errorf("repos: needs you: %w", err)
 	}
-	for _, id := range ids {
-		out[id] = true
+	for _, e := range evs {
+		out[e.TaskID] = true
+	}
+	return out, nil
+}
+
+// Reminders returns, per task, its newest stop reminder with no later event by the orchestrator or
+// the user.
+func (r *AdeTaskRepo) Reminders(taskIDs []string) (map[string]model.AdeTaskEvent, error) {
+	out := map[string]model.AdeTaskEvent{}
+	evs, err := r.standing(taskIDs, model.AdeEventStopReminder, "")
+	if err != nil {
+		return nil, fmt.Errorf("repos: reminders: %w", err)
+	}
+	for _, e := range evs {
+		out[e.TaskID] = e
 	}
 	return out, nil
 }
@@ -191,4 +226,29 @@ func (r *AdeTaskRepo) LatestStatuses(taskIDs []string) (map[string]model.AdeStat
 		out[id] = st
 	}
 	return out, rows.Err()
+}
+
+// SandboxDenials returns, per task, the newest sandbox.denied event that no later user
+// sandbox.set or sandbox.ack event clears.
+func (r *AdeTaskRepo) SandboxDenials(taskIDs []string) (map[string]model.AdeTaskEvent, error) {
+	out := map[string]model.AdeTaskEvent{}
+	if len(taskIDs) == 0 {
+		return out, nil
+	}
+	c := kiraschema.AdeTaskEvents
+	sb := r.Dialect.Select(
+		"d."+c.ID, "d."+c.TaskID, "d."+c.At, "d."+c.Kind, "d."+c.ActorRole, "d."+c.ActorSession, "d."+c.ActorName, "d."+c.Data,
+		"COALESCE(d."+c.DeliveredAt+", 0)").From(c.Table + " d")
+	sb.Where(sb.In("d."+c.TaskID, sqlb.Args(taskIDs)...), sb.Equal("d."+c.Kind, model.AdeEventSandboxDenied),
+		"d."+sqlb.RowID+" = (SELECT MAX(x."+sqlb.RowID+") FROM "+c.Table+" x WHERE x."+c.TaskID+" = d."+c.TaskID+" AND x."+c.Kind+" = d."+c.Kind+")",
+		"NOT EXISTS (SELECT 1 FROM "+c.Table+" e WHERE e."+c.TaskID+" = d."+c.TaskID+" AND e."+sqlb.RowID+" > d."+sqlb.RowID+
+			" AND e."+c.ActorRole+" = '"+model.AdeActorUser+"' AND e."+c.Kind+" IN ('"+model.AdeEventSandboxSet+"', '"+model.AdeEventSandboxAck+"'))")
+	rows, err := r.queryEvents(sb)
+	if err != nil {
+		return nil, fmt.Errorf("repos: sandbox denials: %w", err)
+	}
+	for _, e := range rows {
+		out[e.TaskID] = e
+	}
+	return out, nil
 }

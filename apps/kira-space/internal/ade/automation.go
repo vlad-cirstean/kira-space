@@ -177,6 +177,15 @@ func (b *TaskBoard) ClaimWorktree(ctx context.Context, branchID, script string) 
 	if err := b.refuseOnHost(sb.TaskID, "Script runs"); err != nil {
 		return nil, err
 	}
+	if err := b.provisionBefore(ctx, sb, func(_ *taskCtx, sb model.AdeTaskBranch) error {
+		why, err := b.busyLocked(sb)
+		if err == nil && why != "" {
+			err = errors.New(why)
+		}
+		return err
+	}); err != nil {
+		return nil, errors.New(trimInvalid(err))
+	}
 	mu := b.taskMu(sb.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -189,7 +198,7 @@ func (b *TaskBoard) ClaimWorktree(ctx context.Context, branchID, script string) 
 	if err != nil {
 		return nil, errors.New(trimInvalid(err))
 	}
-	if _, err := b.launchGate(ctx, tc, sb); err != nil {
+	if _, _, err := b.launchGate(ctx, tc, sb); err != nil {
 		return nil, errors.New(trimInvalid(err))
 	}
 	b.runMu.Lock()
@@ -210,16 +219,3 @@ func (b *TaskBoard) releaseClaim(sb model.AdeTaskBranch) {
 
 // Tools implements scriptruns.ADE.
 func (b *TaskBoard) Tools() agentmcp.SpaceTools { return b }
-
-// SandboxGit serves state remote.fetch and branch.push to a sandboxed smart run.
-func (b *TaskBoard) SandboxGit() agentmcp.SandboxGit { return b }
-
-// SandboxTarget points sandbox git tools at a branch's worktree.
-func (b *TaskBoard) SandboxTarget(runID, branchID, worktree string) (func(), error) {
-	sb, err := b.deps.Tasks.GetBranch(branchID)
-	if err != nil {
-		return nil, err
-	}
-	b.sandboxTargets.Store(runID, sandboxTarget{codeRepoID: sb.CodeRepoID, branch: sb.Name, worktree: worktree})
-	return func() { b.sandboxTargets.Delete(runID) }, nil
-}

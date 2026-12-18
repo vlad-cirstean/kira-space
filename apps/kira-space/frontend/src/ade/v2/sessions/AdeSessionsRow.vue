@@ -11,6 +11,7 @@ import { splitMatches } from '@workbench/behaviour/match';
 import { computed, useTemplateRef } from 'vue';
 import AdeActivityIcon from '../AdeActivityIcon.vue';
 import { activityLabel } from '../activity';
+import { toolLabel } from '../details/timelineLine';
 import AdeOpStatus from '../plan/AdeOpStatus.vue';
 import { useAdeTakeOverStore } from '../state/adeTakeOver';
 import { useSharedNow } from '../useSharedNow';
@@ -99,6 +100,14 @@ defineExpose({ openMenu });
           <span class="min-w-0 truncate"
             ><HighlightedText :parts="marks(where)" />
             · <HighlightedText :parts="marks(view.shortId)" /></span
+          >
+          <span
+            v-if="view.session.lastTool"
+            class="min-w-0 truncate"
+            data-testid="ade-session-last-tool"
+            >{{
+              t('space.ade.sessionList.lastTool.label', { tool: toolLabel(view.session.lastTool) })
+            }}</span
           >
           <AdeOpStatus :session-id="id" />
           <Spinner v-if="pending" :size="12" label="" />

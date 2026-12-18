@@ -204,6 +204,10 @@ export interface Branch {
   unadoptedWorktree?: string;
   shared?: BranchPeer[];
   setup: WorktreeSetup | null /* null until a worktree exists */;
+  /** The create or remove of the row's worktree in flight. */
+  worktreeOp?: 'creating' | 'removing';
+  /** Why the last create or remove of the row's worktree failed. */
+  worktreeError?: string;
   integration: Integration[] /* one per configured target */;
   deployments: Deployment[];
   conflictsIfRebased: string[] /* paths conflicting if rebased onto latest base */;
@@ -213,6 +217,8 @@ export interface Branch {
   /** Fingerprint of `dirty`; '' when nothing is uncommitted. Discard sends the one it showed. */
   dirtyToken: string;
   lastCommitAt: number | null;
+  /** Committed change since the base's merge base; absent while the base does not resolve. */
+  diffStat?: { files: number; added: number; deleted: number };
   addedAt: number;
   /** '' user-made, 'agent' declared or named by an agent through the Kira Space tools. */
   origin: '' | 'agent';
@@ -220,6 +226,10 @@ export interface Branch {
   baseMissing: boolean;
   /** Previous base's display name while a Change base awaits a verified rebase; '' otherwise. */
   basePendingFrom: string;
+  /** The base was worked out from git when Kira adopted the row; any explicit set clears it. */
+  baseInferred?: boolean;
+  /** Tip of the branch's remote ref, upstream set or not; '' or absent when none. */
+  remoteTip?: string;
   /** A rebase, merge or cherry-pick is left half-done in the worktree. */
   rebaseInProgress: boolean;
 }
@@ -259,6 +269,28 @@ export interface HostLink {
   kind: 'changeRequest' | 'issue';
   ref: string;
 }
+export interface LaunchSandbox {
+  access: 'off' | 'read' | 'write';
+  /** Credential reads, SSH agent, keychain and git hooks off, on top of the access. */
+  harden: boolean;
+  /** on is open, off reaches the model API only, allowlist adds the hosts. */
+  network: 'on' | 'off' | 'allowlist';
+  /** "example.com" or "*.example.com"; read only with the allowlist network. */
+  hosts: string[];
+}
+/** Whether this machine enforces a sandbox setting or only asks the agent to comply. */
+export interface SandboxCoverage {
+  access: 'enforced' | 'advisory';
+  network: 'enforced' | 'advisory';
+  harden: 'enforced' | 'advisory';
+}
+/** The sandbox refusal a task waits on, until the owner acknowledges it or changes the sandbox. */
+export interface SandboxDenial {
+  sessionId: string;
+  op: string;
+  target: string;
+  at: number;
+}
 export interface Task {
   id: string;
   kind: 'task' | 'review' | 'parked';
@@ -285,8 +317,14 @@ export interface Task {
   parentArchived?: boolean;
   /** The Docker host the task runs in; absent is Local. */
   hostId?: string;
+  /** The owner's sandbox for every agent session of the task. */
+  sandbox: LaunchSandbox;
+  /** The standing sandbox refusal; null when none. */
+  sandboxDenial: SandboxDenial | null;
   /** Derived: the latest message to the user has no later orchestrator or user event. */
   needsYou?: boolean;
+  /** Derived: the newest stop reminder nobody but Kira wrote after. */
+  reminder?: TaskReminder;
   /** Derived: whether an orchestrator can take a Kira request now. */
   orchestrator: OrchestratorInfo;
 }
@@ -439,7 +477,25 @@ type TimelineEventKind =
   | 'message'
   | 'divergence'
   | 'spawn'
-  | 'restart';
+  | 'restart'
+  | 'stop.reminder'
+  | 'auto.accept'
+  | 'auto.undo'
+  | 'kind.change'
+  | 'push'
+  | 'sandbox.denied'
+  | 'sandbox.set'
+  | 'sandbox.ack'
+  | 'session.start'
+  | 'session.end'
+  | 'session.finished'
+  | 'session.input'
+  | 'session.compact'
+  | 'reminder.sent'
+  | 'pr.open'
+  | 'pr.merge'
+  | 'ci.change';
+type SessionEnded = 'closed' | 'exited' | 'crashed';
 type StepDecision = 'accept' | 'sendBack' | 'skip' | 'divergence';
 type TimelineActorRole = 'orchestrator' | 'step' | 'user' | 'kira';
 type StepOutcome = 'done' | 'failed' | 'skipped';
@@ -492,6 +548,49 @@ export interface TimelineEvent {
   attempt?: number;
   /** Review request: the comments it carried. */
   count?: number;
+  /** Stop reminder: step or sync; compact on a session.compact that sent the compact text. */
+  reminder?: StopReminderKind;
+  /** Kira session events: the agent name ('' for the orchestrator), its last tool, a resumed
+   * start, how it ended with its exit code. */
+  agent?: string;
+  tool?: string;
+  resumed?: boolean;
+  ended?: SessionEnded;
+  code?: number;
+  /** pr.open and pr.merge: the pull request number. */
+  number?: number;
+  /** Auto-accept: what was accepted, and for a task.create the sub-task made. */
+  cause?: AutoAcceptCause;
+  childId?: string;
+  title?: string;
+  /** Auto-accept of a task file: its path, whether it was kept as a stale draft, and whether the
+   * earlier copy was kept (undoable) or already put back (undone). */
+  path?: string;
+  stale?: boolean;
+  undoable?: boolean;
+  undone?: boolean;
+  undoOf?: string;
+  /** sandbox.denied: the refused operation and its path or host. */
+  op?: string;
+  target?: string;
+  /** sandbox.set: the choice the owner made. */
+  sandbox?: LaunchSandbox;
+}
+type AutoAcceptCause =
+  | 'task.create'
+  | 'note'
+  | 'link'
+  | 'handover'
+  | 'proof'
+  | 'proofdelete'
+  | 'collision'
+  | 'stage';
+type StopReminderKind = 'step' | 'sync' | 'compact';
+/** A standing stop reminder: the open step and when the agent stopped. */
+interface TaskReminder {
+  kind: StopReminderKind;
+  step?: string;
+  at: number;
 }
 type KiraRequestKind = 'rebase' | 'queue' | 'changeBase' | 'review' | 'approve';
 /** An agent the orchestrator started; model and effort are what it asked for. */
@@ -618,6 +717,10 @@ export interface DbAuditResult {
 export interface DbAuditEvent {
   taskId: string;
 }
+export interface UndoAcceptArgs {
+  taskId: string;
+  eventId: string;
+}
 export interface AddNoteArgs {
   taskId: string;
   body: string;
@@ -669,6 +772,17 @@ export interface Board {
   repos: RepoState[] /* repos used by tasks only */;
   worktreeBasePath: string;
   autofetchMinutes: number;
+  /** How this machine applies each sandbox setting. */
+  sandboxCoverage: SandboxCoverage;
+  /** Worktrees found in git that no task owns, with the tasks that may. */
+  unattached?: UnattachedWorktree[];
+}
+interface UnattachedWorktree {
+  codeRepoId: string;
+  path: string;
+  branch: string;
+  candidates: string[];
+  seenAt: number;
 }
 interface RepoHost {
   codeRepoId: string;
@@ -808,6 +922,8 @@ export interface Session {
   startedAt: number;
   lastActiveAt: number;
   background: number /* running tui: live background task count */;
+  lastTool?: string /* last tool name the session ran */;
+  lastToolAt?: number;
   unseen: boolean /* finished, not viewed since */;
 }
 export interface SessionsResult {
@@ -1086,6 +1202,8 @@ export interface TaskPatch {
   waitingOn: string | null;
   /** Mark the task done or open again. */
   done: boolean | null;
+  /** The task's sandbox, for the sessions started after it; absent = unchanged. */
+  sandbox: LaunchSandbox | null;
 }
 export interface UpdateTaskArgs {
   taskId: string;
@@ -1108,6 +1226,14 @@ export interface RemoveTaskRowArgs {
   branchId: string;
   /** The `Branch.dirtyToken` the user saw; deletes exactly that set. '' discards nothing. */
   discardToken: string;
+}
+export interface AckSandboxDenialArgs {
+  taskId: string;
+}
+export interface AttachWorktreeArgs {
+  taskId: string;
+  codeRepoId: string;
+  path: string;
 }
 export interface ArchiveTaskArgs {
   taskId: string;
@@ -1187,7 +1313,7 @@ export interface SavePlaybookArgs {
   text: string;
   baseHash: string /* the text hash it was edited from; '' skips the check */;
 }
-/** A .md playbook, or a workflow .yaml file, which is converted. */
+/** A .md playbook file. */
 export interface ImportPlaybookArgs {
   path: string;
 }

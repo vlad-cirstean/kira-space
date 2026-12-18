@@ -1,0 +1,14 @@
+{
+  "Event#autoCreate": {
+    "actor": {
+      "role": "kira"
+    },
+    "at": 0,
+    "cause": "task.create",
+    "childId": "<masked>",
+    "id": "<masked>",
+    "kind": "auto.accept",
+    "taskId": "<masked>",
+    "title": "API login"
+  }
+}

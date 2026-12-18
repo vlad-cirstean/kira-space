@@ -20,8 +20,10 @@ const (
 
 var reName = regexp.MustCompile(`^[A-Za-z0-9@._:/*-]+$`)
 
-// ValidUnknown reports whether v is a dbMcp.execUnknown value: ask or deny.
-func ValidUnknown(v string) bool { return v == string(execcmd.Ask) || v == string(execcmd.Deny) }
+// ValidUnknown reports whether v is a dbMcp.execUnknown value: allow, ask or deny.
+func ValidUnknown(v string) bool {
+	return v == string(execcmd.Allow) || v == string(execcmd.Ask) || v == string(execcmd.Deny)
+}
 
 // Rule is one stored rule; Verbs, Targets and Effects hold "*" or entries of the tool's vocabulary.
 type Rule struct {

@@ -4,6 +4,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import type { ContractJson } from '@workbench/testing/ui/contract';
 import type { KiraApp, RelaunchOptions } from '../fixtures';
 import { contract } from './contract';
+import { calls } from './ipcCalls';
 import { IPC } from './ipcChannels';
 import { emitWailsEvent } from './mockRuntime';
 import type { ControlSnapshot } from './types';
@@ -124,6 +125,47 @@ export function adeBoard(edit: (board: AdeBoardFx) => void): AdeBoardFx {
   const board = adeFixture<AdeBoardFx>('board');
   edit(board);
   return board;
+}
+
+/** The fixture board with branch row `rowId` replaced by `edit` of it; `after` edits it last. */
+export function adeBoardRow(
+  rowId: string,
+  edit: (cur: AdeBoardFx['branches'][number]) => AdeBoardFx['branches'][number],
+  after?: (board: AdeBoardFx) => void,
+): AdeBoardFx {
+  return adeBoard((b) => {
+    const at = b.branches.findIndex((x) => x.id === rowId);
+    const cur = b.branches[at];
+    if (!cur) throw new Error(`${rowId} missing`);
+    b.branches[at] = edit(cur);
+    after?.(b);
+  });
+}
+
+/**
+ * The fixture board with task T_alerts's repo-api branches replaced by `rows`: the first takes the
+ * seeded `d_alerts_api` row, the rest are added after it.
+ */
+export function alertsApiBoard(rows: AdeBoardFx['branches']): AdeBoardFx {
+  return adeBoard((b) => {
+    const task = b.tasks.find((x) => x.id === 'T_alerts');
+    const api = b.branches.find((x) => x.id === 'd_alerts_api');
+    if (!task || !api) throw new Error('T_alerts rows missing');
+    const [first, ...rest] = rows;
+    if (!first) throw new Error('contract lacks a branch');
+    const own = { taskId: 'T_alerts', codeRepoId: 'repo-api' };
+    Object.assign(api, { ...first, ...own, id: 'd_alerts_api' });
+    task.branchIds = (task.branchIds as string[]).filter(
+      (id) =>
+        !b.branches.some(
+          (x) => x.id === id && x.codeRepoId === 'repo-api' && id !== 'd_alerts_api',
+        ),
+    );
+    for (const row of rest) {
+      (task.branchIds as string[]).push(row.id);
+      b.branches.push({ ...row, ...own });
+    }
+  });
 }
 
 /** Pads the board to `count` tasks with titled copies of its own, for size-scaled probes. */
@@ -323,6 +365,39 @@ export async function openSessions(page: Page, taskId: string): Promise<void> {
   await selectTask(page, taskId);
   await page.locator('[data-testid="ade-panel-tab-sessions"]').click();
   await expect(page.locator('[data-testid="ade-sessions-tab"]')).toBeVisible();
+}
+
+type CallLog = Parameters<typeof calls>[0];
+
+/** The launch opened one agent terminal running `command`, and the Sessions tab shows. */
+export async function expectAgentLaunched(page: Page, control: CallLog, command: unknown) {
+  await expect.poll(() => calls(control, IPC.terminalOpen)).toHaveLength(1);
+  expect(calls(control, IPC.terminalOpen)[0]?.args).toMatchObject({
+    launchKind: 'agent',
+    command,
+  });
+  await expect(page.locator('[data-testid="ade-sessions-tab"]')).toBeVisible();
+}
+
+/** A refused launch shows `text` in the panel action error and a toast, and opens no terminal. */
+export async function expectLaunchRefused(page: Page, control: CallLog, text: string) {
+  await expect(page.getByTestId('ade-panel-action-error')).toContainText(text);
+  await expect(page.locator('[data-sonner-toast]')).toContainText(text);
+  expect(calls(control, IPC.terminalOpen)).toHaveLength(0);
+}
+
+/** The plan with `sessions` on the task's Sessions tab and its sessions menu open. */
+export async function openSessionsMenu(
+  relaunch: Parameters<typeof openPlan>[0],
+  sessions: unknown[],
+  taskId = 'T_bill',
+): Promise<Page> {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskSessions, response: { sessions } },
+  ]);
+  await openSessions(page, taskId);
+  await page.locator('[data-testid="ade-sessions-menu-trigger"]').click();
+  return page;
 }
 
 export function bandOf(page: Page, day: number) {

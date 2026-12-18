@@ -29,6 +29,25 @@
       }
     ]
   },
+  "LlmPromptsService.List#suffix": {
+    "applies": "nextCall",
+    "defaultChanged": false,
+    "field": "",
+    "fragments": [],
+    "hash": "0cd6c66358285b224c8ba2eac78ac3ce0442b92298102b11f88810322636f8e8",
+    "id": "headless.space.suffix",
+    "invalid": "",
+    "kind": "suffix",
+    "name": "",
+    "overridden": false,
+    "parent": "",
+    "purposeKey": "llmPrompts.entry.headlessSpaceSuffix.description",
+    "schema": "",
+    "titleKey": "llmPrompts.entry.headlessSpaceSuffix.title",
+    "updatedAt": 0,
+    "usedByKey": "llmPrompts.entry.headlessSpaceSuffix.usedBy.body",
+    "vars": []
+  },
   "LlmPromptsService.Preview#errors": {
     "errors": [
       {
@@ -71,6 +90,16 @@
       },
       {
         "text": ". Redo it.",
+        "value": "",
+        "var": ""
+      }
+    ]
+  },
+  "LlmPromptsService.Preview#suffixNoGit": {
+    "errors": [],
+    "parts": [
+      {
+        "text": "Use git and gh as you see fit.",
         "value": "",
         "var": ""
       }
@@ -120,6 +149,26 @@
       ]
     },
     "message": "Some prompts are invalid. Nothing was saved."
+  },
+  "LlmPromptsService.Save#suffixNoGit": {
+    "applies": "nextCall",
+    "defaultChanged": false,
+    "field": "",
+    "fragments": [],
+    "hash": "ba831b41cc6915abcd4d0597ad780b71fe510c7efbfeaafcb0b7c994fd3b313d",
+    "id": "headless.space.suffix",
+    "invalid": "",
+    "kind": "suffix",
+    "name": "",
+    "overridden": true,
+    "parent": "",
+    "purposeKey": "llmPrompts.entry.headlessSpaceSuffix.description",
+    "schema": "",
+    "text": "Use git and gh as you see fit.",
+    "titleKey": "llmPrompts.entry.headlessSpaceSuffix.title",
+    "updatedAt": 0,
+    "usedByKey": "llmPrompts.entry.headlessSpaceSuffix.usedBy.body",
+    "vars": []
   },
   "event:kira:llmPrompts:changed": {
     "revision": 1

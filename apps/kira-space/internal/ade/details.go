@@ -124,6 +124,7 @@ func (b *TaskBoard) initDetails() {
 		d.Proofs.SetOnEditResolved(b.proofEditResolved)
 		d.Proofs.SetOnDelete(b.proofDelete)
 		df.blobs = d.Proofs.Blobs()
+		cfg.Blobs = df.blobs
 	}
 	df.proofIndex = b.proofIndex
 	df.svc = taskfiles.New(cfg)

@@ -5,16 +5,14 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/internal/harness/providers"
 )
 
 // Shared enums for the validator, option table and AGENTS.md.
 var (
-	kinds        = []string{adewire.KindAgent, adewire.KindScript, adewire.KindReview, adewire.KindManual}
+	kinds        = []string{KindAgent, KindScript, KindReview, KindManual}
 	beforeValues = []string{"auto", "approval"}
-	accessValues = []string{adewire.SandboxWrite, adewire.SandboxRead, adewire.SandboxOff}
-	sendToValues = []string{adewire.ReviewSendImplementer, adewire.ReviewSendNew}
+	sendToValues = []string{ReviewSendImplementer, ReviewSendNew}
 	// agentValues are the registered agent ids; static, so parsing needs no registry.
 	agentValues = providers.New().IDs()
 )
@@ -24,9 +22,9 @@ var (
 type option struct {
 	Path       string // dotted; [] for list items, * for any key
 	Type       string
-	Kinds      []adewire.StepKind // steps[] keys only; nil = every kind
+	Kinds      []StepKind // steps[] keys only; nil = every kind
 	Required   bool
-	RequiredOn []adewire.StepKind
+	RequiredOn []StepKind
 	Default    string
 	Enum       []string
 	Range      string
@@ -34,13 +32,13 @@ type option struct {
 }
 
 var (
-	autoKinds   = []adewire.StepKind{adewire.KindAgent, adewire.KindScript, adewire.KindReview}
-	agentOnly   = []adewire.StepKind{adewire.KindAgent}
-	scriptOnly  = []adewire.StepKind{adewire.KindScript}
-	reviewOnly  = []adewire.StepKind{adewire.KindReview}
-	manualOnly  = []adewire.StepKind{adewire.KindManual}
-	withScript  = []adewire.StepKind{adewire.KindAgent, adewire.KindScript, adewire.KindManual}
-	withSession = []adewire.StepKind{adewire.KindAgent, adewire.KindReview, adewire.KindManual}
+	autoKinds   = []StepKind{KindAgent, KindScript, KindReview}
+	agentOnly   = []StepKind{KindAgent}
+	scriptOnly  = []StepKind{KindScript}
+	reviewOnly  = []StepKind{KindReview}
+	manualOnly  = []StepKind{KindManual}
+	withScript  = []StepKind{KindAgent, KindScript, KindManual}
+	withSession = []StepKind{KindAgent, KindReview, KindManual}
 )
 
 var options = []option{
@@ -58,23 +56,19 @@ var options = []option{
 	{Path: "steps[].runs_on", Type: "text", Kinds: autoKinds, RequiredOn: autoKinds, Range: "`once`, `each repo` or `only <repo>`", Doc: "Where the step runs. Required unless `outside_repo: true`, which refuses it."},
 	{Path: "steps[].before", Type: "text", Kinds: autoKinds, Default: "auto", Enum: beforeValues, Doc: "`approval` waits for a person before the step starts."},
 	{Path: "steps[].results", Type: "list", Kinds: autoKinds, Range: fmt.Sprintf("1 to %d results", maxResults), Doc: "Outcomes the step can report. Default: `done` (ok) and `failed` (not ok)."},
-	{Path: "steps[].max_returns", Type: "whole number", Kinds: autoKinds, Default: fmt.Sprint(adewire.DefaultMaxReturns), Range: fmt.Sprintf("1 to %d, review steps 0 to %d (0 is no limit)", adewire.MaxMaxReturns, adewire.MaxMaxReturns), Doc: "How often results may route back to this or an earlier step. Review steps default to 0."},
+	{Path: "steps[].max_returns", Type: "whole number", Kinds: autoKinds, Default: fmt.Sprint(DefaultMaxReturns), Range: fmt.Sprintf("1 to %d, review steps 0 to %d (0 is no limit)", MaxMaxReturns, MaxMaxReturns), Doc: "How often results may route back to this or an earlier step. Review steps default to 0."},
 	{Path: "steps[].timeout", Type: "duration", Kinds: autoKinds, RequiredOn: autoKinds, Range: fmt.Sprintf("Go duration such as `30m` or `2h`, at most %s", maxStepTimeout), Doc: "Longest the step may run."},
 	{Path: "steps[].command", Type: "text", Kinds: scriptOnly, RequiredOn: scriptOnly, Doc: "Shell command. Runs in the task worktree."},
 	{Path: "steps[].smart_script", Type: "text", Kinds: agentOnly, Range: fmt.Sprintf("at most %d characters", maxSmartScriptName), Doc: "Name of a smart script to run instead of a prompt."},
 	{Path: "steps[].params", Type: "mapping", Kinds: agentOnly, Doc: "Smart script parameters. Only with `smart_script`."},
 	{Path: "steps[].params.*", Type: "text or list of text", Range: "name pattern `" + paramNamePattern.String() + "`", Doc: "One parameter: a text value or a list of them."},
 	{Path: "steps[].review", Type: "mapping", Kinds: reviewOnly, Doc: "Review settings. An empty mapping takes the defaults."},
-	{Path: "steps[].review.send_to", Type: "text", Default: adewire.ReviewSendImplementer, Enum: sendToValues, Doc: "Who gets the review findings."},
+	{Path: "steps[].review.send_to", Type: "text", Default: ReviewSendImplementer, Enum: sendToValues, Doc: "Who gets the review findings."},
 	{Path: "steps[].review.implementer", Type: "text", Doc: "Id of an earlier agent step without `smart_script`. The review resumes that step's session."},
-	{Path: "steps[].sandbox", Type: "mapping", Doc: "File and network limits. An empty mapping takes the defaults. Without the block: `write` for agent and review steps, `off` for script and manual steps. Manual steps: only with `session: true`."},
-	{Path: "steps[].sandbox.access", Type: "text", Default: adewire.SandboxWrite, Enum: accessValues, Doc: "`write` writes the task worktree (the task folder on an outside-repo step), `read` only reads, `off` turns the sandbox off."},
-	{Path: "steps[].sandbox.read", Type: "list of text", Range: fmt.Sprintf("at most %d paths", maxSandboxPaths), Doc: "Extra paths the step may read."},
-	{Path: "steps[].sandbox.allow", Type: "list of text", Range: fmt.Sprintf("at most %d paths", maxSandboxPaths), Doc: "Extra paths the step may write."},
-	{Path: "steps[].sandbox.network", Type: "boolean", Default: "true", Doc: "Allow network access."},
+	{Path: "steps[].sandbox", Type: "mapping", Doc: "Retired: accepted in older files, ignored. The sandbox is the owner's choice per task."},
 	{Path: "steps[].agent", Type: "text", Kinds: withSession, Enum: agentValues, Default: "the Agent setting", Doc: "Agent that runs the step's new conversations. Resumes keep the agent that started them. Manual steps: only with `session: true`."},
 	{Path: "steps[].settings", Type: "mapping", Kinds: withSession, Doc: "Retired: accepted in older files, ignored. Manual steps: only with `session: true`."},
-	{Path: "steps[].prompt", Type: "text", Kinds: []adewire.StepKind{adewire.KindAgent, adewire.KindManual}, RequiredOn: agentOnly, Doc: "What the agent does. On an agent step, required unless `smart_script` is set."},
+	{Path: "steps[].prompt", Type: "text", Kinds: []StepKind{KindAgent, KindManual}, RequiredOn: agentOnly, Doc: "What the agent does. On an agent step, required unless `smart_script` is set."},
 	{Path: "steps[].allowed_tools", Type: "list of text", Kinds: agentOnly, Doc: "Tools the agent may use without asking, such as `Bash(git *)` or `mcp__server__tool`. Not with `smart_script`."},
 	{Path: "steps[].db_mcp", Type: "boolean", Kinds: withSession, Default: "false", Doc: "Give the step's agent sessions the Kira Studio tools (MCP server `kira-studio-session`), for that session only. Works with the Studio MCP server off in Settings. Not with `smart_script`. Manual steps: only with `session: true`."},
 	{Path: "steps[].results[]", Type: "mapping", Doc: "One outcome."},
@@ -108,7 +102,6 @@ var (
 	stepOrder   = childKeys("steps[]", nil)
 	resultKeys  = childKeys("steps[].results[]", nil)
 	resultOrder = resultKeys
-	sandboxKeys = childKeys("steps[].sandbox", nil)
 	reviewKeys  = childKeys("steps[].review", nil)
 	// bodyKeys are the step keys beyond the head; kinds allow subsets.
 	bodyKeys = slices.DeleteFunc(slices.Clone(stepOrder), func(k string) bool { return slices.Contains(headKeys, k) })

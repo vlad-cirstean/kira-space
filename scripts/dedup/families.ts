@@ -37,7 +37,10 @@ export const FAMILIES: readonly Family[] = [
       name: n('debounce|throttle|coalesce'),
       body: /setTimeout[\s\S]*clearTimeout|clearTimeout[\s\S]*setTimeout/,
     },
-    lib: { ts: /useDebounceFn|useThrottleFn|watchDebounced|refDebounced|useTimeoutFn/ },
+    lib: {
+      go: /fswatch\.NewDebouncer/,
+      ts: /useDebounceFn|useThrottleFn|watchDebounced|refDebounced|useTimeoutFn/,
+    },
   },
   {
     id: 'retry',
@@ -267,10 +270,15 @@ export const FAMILIES: readonly Family[] = [
   {
     id: 'sandbox-denies',
     go: {
-      body: /"Bash\(git "|filepath\.Base\(\w+\) == "bin"/,
+      body: /"(?:Edit|Bash)\([^"]*"\s*\+|filepath\.Base\(\w+\) == "bin"/,
       notIn: /(?:^|\/)internal\/harness\/sandbox\.go$/,
     },
     lib: { go: /harness\.(?:SandboxDenies|InstallPrefix)\(/ },
+  },
+  {
+    id: 'owner-sandbox',
+    go: { body: /agentsandbox\.Input\{/, notIn: /(?:^|\/)internal\/agentsandbox\// },
+    lib: { go: /agentsandbox\.OwnerPolicy\(/ },
   },
   {
     id: 'mcp-http',

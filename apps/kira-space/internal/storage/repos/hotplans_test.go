@@ -44,6 +44,7 @@ func TestHotQueryPlans(t *testing.T) {
 	sessions := &AdeSessionsRepo{DB: db}
 	saved := &SavedQueriesRepo{DB: db}
 	crs := &GitHostChangeRequestsRepo{DB: db}
+	tasks := &AdeTaskRepo{DB: db}
 	category := func(c *sqlbuilder.Cond) string { return c.Equal("category", "git") }
 
 	cases := []struct {
@@ -57,6 +58,7 @@ func TestHotQueryPlans(t *testing.T) {
 		{"ade_sessions running TUI", sessions.runningTUIQuery(), "SCAN ade_sessions USING INDEX ade_sessions_running", false},
 		{"script_runs recent", (&scriptruns.Repo{DB: db}).ListQuery(10), "SCAN script_runs USING INDEX script_runs_created", true},
 		{"saved queries list", saved.listByKindQuery("c", "p", "filter"), "USING INDEX connection_saved_queries_path (connection_id=? AND path=? AND kind=?)", true},
+		{"ade task latest event", tasks.latestEventQuery("t"), "USING INDEX ade_task_events_task (task_id=?)", true},
 		{"change requests by head", crs.byHeadQuery("r", "o", "h"), "USING INDEX git_host_change_requests_head (repo_key=? AND head_owner=? AND head_ref=?)", false},
 		{"change requests open", crs.openQuery("r"), "USING INDEX git_host_change_requests_open (repo_key=?)", false},
 	}

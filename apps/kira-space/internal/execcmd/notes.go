@@ -66,7 +66,7 @@ var curlNotes = []FlagNote{
 // gitNotes name flags by canonical name (first spelling of the table entry, dashes stripped).
 var gitNotes = []FlagNote{
 	{Long: "delete", Verbs: []string{"push"}, Text: "Removes the branch on the remote.", Tone: ToneError},
-	{Long: "force-with-lease", Verbs: []string{"push"}, Text: "Overwrites remote history unless the remote moved since your last fetch. Always asks.", Tone: ToneError},
+	{Long: "force-with-lease", Verbs: []string{"push"}, Text: "Overwrites remote history unless the remote moved since your last fetch.", Tone: ToneError},
 	{Long: "set-upstream", Verbs: []string{"push"}, Text: "The local branch tracks the pushed one."},
 }
 

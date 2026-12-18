@@ -53,7 +53,18 @@ func nonEmpty(s string) *string {
 // rawWorktreeList spawns WorktreeListArgs and parses it: the one spawn shared by worktree.list,
 // preflights and the remove re-check; never cached.
 func (e *RepoEntry) rawWorktreeList(ctx context.Context) ([]porcelain.WorktreeRecord, error) {
-	raw, err := e.runOne(ctx, porcelain.WorktreeListArgs())
+	var out []porcelain.WorktreeRecord
+	err := e.Repo.Read(ctx, func(ctx context.Context) (rerr error) {
+		out, rerr = e.worktreeListCore(ctx)
+		return rerr
+	})
+	return out, err
+}
+
+// worktreeListCore is rawWorktreeList without the read gate, for a caller already holding the write
+// gate.
+func (e *RepoEntry) worktreeListCore(ctx context.Context) ([]porcelain.WorktreeRecord, error) {
+	raw, err := e.readIn(ctx, repoWorkingDir(e.Summary), porcelain.WorktreeListArgs())
 	if err != nil {
 		return nil, err
 	}
@@ -191,17 +202,20 @@ func (e *RepoEntry) WorktreeAddPreflight(ctx context.Context, p WorktreeAddParam
 // under one `.git` share the object store.
 func (e *RepoEntry) runOneInDir(ctx context.Context, dir string, args []string) ([]byte, error) {
 	var out []byte
-	err := e.Repo.Read(ctx, func(ctx context.Context) error {
-		res, rerr := gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{
-			Dir: dir, Args: args, ReadOnly: true,
-		})
-		if cerr := gitclient.Classify(ctx, args, res, rerr); cerr != nil {
-			return cerr
-		}
-		out = res.Stdout
-		return nil
+	err := e.Repo.Read(ctx, func(ctx context.Context) (rerr error) {
+		out, rerr = e.readIn(ctx, dir, args)
+		return rerr
 	})
 	return out, err
+}
+
+// readIn is the read-only spawn without any gate; callers hold the read or write gate.
+func (e *RepoEntry) readIn(ctx context.Context, dir string, args []string) ([]byte, error) {
+	res, rerr := gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{Dir: dir, Args: args, ReadOnly: true})
+	if cerr := gitclient.Classify(ctx, args, res, rerr); cerr != nil {
+		return nil, cerr
+	}
+	return res.Stdout, nil
 }
 
 // DirtyToken fingerprints the uncommitted set the user saw (kind, status, path), "" when clean;
@@ -359,8 +373,81 @@ func prepareWorktreeRemove(ctx context.Context, e *RepoEntry, op OpRequest) (pre
 		}
 		force = true
 	}
-	return prepared{argvList: [][]string{gitops.WorktreeRemoveArgs(op.Path, force)}}, nil
+	prep := prepared{argvList: [][]string{gitops.WorktreeRemoveArgs(op.Path, force)}}
+	if op.MoveAsideTo != "" {
+		prep.beforeWrite = func(ctx context.Context) (func(), *OpError) {
+			refuse, ok := e.recheckWorktreeRemove(ctx, op, force)
+			if refuse != nil || !ok {
+				return nil, refuse
+			}
+			return moveAside(op.Path, op.MoveAsideTo), nil
+		}
+	}
+	return prep, nil
 }
+
+// recheckWorktreeRemove repeats, inside the write gate, the checks `git worktree remove` makes
+// itself, because a moved-aside folder is never checked by git: lock, uncommitted changes and
+// populated submodules. A change after the preflight refuses a discard; for a plain remove, or a
+// check that cannot run, ok is false and git removes the folder in place, where its own checks
+// decide.
+func (e *RepoEntry) recheckWorktreeRemove(ctx context.Context, op OpRequest, force bool) (refuse *OpError, ok bool) {
+	records, err := e.worktreeListCore(ctx)
+	if err != nil {
+		return nil, false
+	}
+	if target, found := findWorktree(records, op.Path); !found || target.Locked {
+		return nil, false
+	}
+	status, err := e.statusCore(ctx, op.Path)
+	if err != nil {
+		return nil, false
+	}
+	token := DirtyToken(status.Entries)
+	if force {
+		if op.ConfirmToken == nil || token != *op.ConfirmToken {
+			return &OpError{
+				Kind:    "ConfirmationRequired",
+				Message: "The uncommitted changes in this worktree changed since you reviewed them. Review them again before discarding.",
+			}, false
+		}
+		return nil, true
+	}
+	if token != "" {
+		return nil, false
+	}
+	raw, err := e.readIn(ctx, op.Path, []string{"ls-files", "--stage"})
+	if err != nil {
+		return nil, false
+	}
+	for _, line := range strings.Split(string(raw), "\n") {
+		if strings.HasPrefix(line, "160000 ") {
+			return nil, false
+		}
+	}
+	return nil, true
+}
+
+// moveAside renames the worktree folder to dest; the returned undo renames it back. A failed
+// rename (another filesystem) returns nil: git removes the folder in place.
+func moveAside(path, dest string) func() {
+	if err := fileservice.Host().Rename(path, dest, fileservice.RenameOptions{NoReplace: true}); err != nil {
+		slog.Debug("worktree remove: move aside failed, removing in place", "scope", "git", "path", path, "err", err)
+		return nil
+	}
+	return func() {
+		if err := fileservice.Host().Rename(dest, path, fileservice.RenameOptions{NoReplace: true}); err != nil {
+			slog.Error("worktree remove failed and the folder could not move back; it stays in the trash folder", "scope", "git", "path", path, "trash", dest, "err", err)
+			if werr := fileservice.Host().WriteFile(filepath.Join(dest, TrashKeepMarker), nil, 0o600); werr != nil {
+				slog.Error("worktree remove: mark the kept folder", "scope", "git", "trash", dest, "err", werr)
+			}
+		}
+	}
+}
+
+// TrashKeepMarker is the file moveAside leaves in a folder it could not restore; the trash sweep
+// skips a folder holding it.
+const TrashKeepMarker = ".kira-keep"
 
 // ParsePrepareTimeout parses the per-repo worktreePrepareTimeout; an invalid stored value falls
 // back to the default and is logged.

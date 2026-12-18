@@ -1,0 +1,15 @@
+{
+  "Event#note": {
+    "actor": {
+      "role": "kira"
+    },
+    "at": 0,
+    "cause": "note",
+    "id": "<masked>",
+    "kind": "auto.accept",
+    "path": "notes/<time>-s2.md",
+    "step": "step",
+    "taskId": "<masked>",
+    "undoable": true
+  }
+}

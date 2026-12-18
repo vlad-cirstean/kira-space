@@ -1,6 +1,6 @@
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
-import { openTaskByRoute } from './support/taskRoute';
+import { openTaskByRoute, pairedWithBoard } from './support/taskRoute';
 
 // Frontend half of mobileflow TestPhoneTaskDetail: the task screen shows what the flow test built.
 
@@ -9,9 +9,7 @@ const board = () => contract('mobile-task', 'http:GET /api/ade/board#task-detail
 const FIX = 'Fix login';
 
 test.beforeEach(async ({ server, app: _app }) => {
-  server.state.auth = 'ok';
-  server.state.permissions = { write: true, agentInput: false };
-  server.state.replies.board = board();
+  pairedWithBoard(server, board());
   server.state.replies.sessions = contract('mobile-task', 'http:GET /api/ade/sessions#task-detail');
   server.state.replies.log = contract('mobile-task', 'http:GET /api/ade/log#task-detail');
 });

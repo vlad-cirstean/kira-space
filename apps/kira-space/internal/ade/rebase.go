@@ -111,10 +111,6 @@ func (b *TaskBoard) planRebase(ctx context.Context, tc *taskCtx, args adewire.On
 	switch {
 	case !ok:
 		return nil, invalid("branch %s is not on a live task", args.BranchID)
-	case tc.task.Kind == model.AdeTaskKindReview:
-		return nil, invalid("a review task has no branch to rebase")
-	case root.Kind != model.AdeBranchKindMine:
-		return nil, invalid("only your own branch can be rebased")
 	case root.Name == "":
 		return nil, invalid("the branch of %s is not created yet", b.repoNick(tc, root))
 	}
@@ -195,7 +191,7 @@ func (b *TaskBoard) gateOwnStack(ctx context.Context, tc *taskCtx, p *rebasePlan
 			}
 			continue
 		}
-		path, err := b.launchGate(ctx, tc, n.sb)
+		path, _, err := b.launchGate(ctx, tc, n.sb)
 		if err != nil {
 			return err
 		}
@@ -237,7 +233,7 @@ func (b *TaskBoard) gateOfTask(ctx context.Context, sb model.AdeTaskBranch) erro
 	if err != nil {
 		return err
 	}
-	_, err = b.launchGate(ctx, tc, sb)
+	_, _, err = b.launchGate(ctx, tc, sb)
 	return err
 }
 

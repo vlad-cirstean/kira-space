@@ -13,6 +13,11 @@
     "conflictCheckReason": "",
     "conflictsIfRebased": [],
     "deployments": [],
+    "diffStat": {
+      "added": 1,
+      "deleted": 0,
+      "files": 1
+    },
     "dirty": [
       {
         "code": "??",
@@ -30,6 +35,7 @@
     "origin": "",
     "owner": "",
     "rebaseInProgress": false,
+    "remoteTip": "830d8e73920f72affd2a107f3089df1478bd539f",
     "setup": {
       "exitCode": 0,
       "finishedAt": 0,
@@ -58,6 +64,11 @@
     "conflictCheckReason": "",
     "conflictsIfRebased": [],
     "deployments": [],
+    "diffStat": {
+      "added": 0,
+      "deleted": 0,
+      "files": 0
+    },
     "dirty": [
       {
         "code": "??",
@@ -75,6 +86,7 @@
     "origin": "",
     "owner": "",
     "rebaseInProgress": false,
+    "remoteTip": "830d8e73920f72affd2a107f3089df1478bd539f",
     "setup": {
       "exitCode": 0,
       "finishedAt": 0,

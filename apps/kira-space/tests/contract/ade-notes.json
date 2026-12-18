@@ -56,6 +56,11 @@
         "remote": "origin"
       }
     ],
+    "sandboxCoverage": {
+      "access": "advisory",
+      "harden": "advisory",
+      "network": "advisory"
+    },
     "tasks": [
       {
         "branchIds": [
@@ -95,6 +100,13 @@
           "waiting": 0
         },
         "owner": "",
+        "sandbox": {
+          "access": "off",
+          "harden": false,
+          "hosts": [],
+          "network": "on"
+        },
+        "sandboxDenial": null,
         "status": "",
         "title": "Login form",
         "waitingOn": ""

@@ -182,7 +182,7 @@ func (e *env) read(rel string) string {
 
 func (e *env) submit(role Role, key string, paths ...string) Result {
 	e.t.Helper()
-	res, err := e.svc.Submit(context.Background(), Request{TaskID: e.taskID, Paths: paths,
+	res, err := e.svc.Submit(context.Background(), Request{TaskID: e.taskID, Paths: paths, Review: true, RejectStale: true,
 		Session: Session{Key: key, Role: role, Step: "implement", LastSync: e.now.Add(-time.Hour)}})
 	if err != nil {
 		e.t.Fatal(err)

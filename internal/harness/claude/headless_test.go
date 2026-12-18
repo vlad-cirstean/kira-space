@@ -1,6 +1,9 @@
 package claude
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
@@ -95,5 +98,28 @@ func TestInteractiveSandbox(t *testing.T) {
 	want := "/usr/bin/env -u 'SSH_AUTH_SOCK' 'TMPDIR=/s/tmp' '/usr/bin/sandbox-exec' -f '/p/profile.sb' claude --session-id 's-1' '--disallowedTools' 'WebFetch'"
 	if l.Command != want {
 		t.Fatalf("got %s want %s", l.Command, want)
+	}
+}
+
+func TestIsolatedAppSettingsMerge(t *testing.T) {
+	dir := t.TempDir()
+	app := filepath.Join(dir, "run-app.settings.json")
+	if err := os.WriteFile(app, []byte(`{"permissions":{"allow":["Read"],"defaultMode":"acceptEdits"},"disableAllHooks":false}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := harness.HeadlessSpec{Bin: "claude", SessionID: "s-1", Isolated: true, GrantMCP: []string{"kira-space"}, UserMCP: []string{"fake"},
+		App: &harness.AppConfig{Files: map[string]string{"settings": app}}}
+	merged, err := writeMergedSettings(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(merged)
+	for _, want := range []string{`"defaultMode":"acceptEdits"`, `"disableAllHooks":true`, `"serverName":"fake"`} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("merged settings = %s, want %s", b, want)
+		}
+	}
+	if got := Script(s); strings.Count(got, "--settings") != 1 || !strings.Contains(got, "--settings '"+merged+"'") {
+		t.Errorf("Script = %s, want one --settings naming the merged file", got)
 	}
 }

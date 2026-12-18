@@ -113,7 +113,7 @@ CREATE TABLE "ade_sessions" (
   restore_pending INTEGER NOT NULL DEFAULT 0,
   restore_working INTEGER NOT NULL DEFAULT 0,
   name TEXT NOT NULL DEFAULT ''
-, model TEXT NOT NULL DEFAULT '', effort TEXT NOT NULL DEFAULT '') STRICT;
+, model TEXT NOT NULL DEFAULT '', effort TEXT NOT NULL DEFAULT '', last_tool TEXT NOT NULL DEFAULT '', last_tool_at INTEGER NOT NULL DEFAULT 0) STRICT;
 
 CREATE TABLE "ade_task_artifacts" (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
@@ -153,7 +153,7 @@ CREATE TABLE "ade_task_branches" (
   cr_state TEXT,
   cr_url TEXT,
   review_comments TEXT CHECK (review_comments IS NULL OR json_valid(review_comments))
-, adopted INTEGER NOT NULL DEFAULT 0 CHECK (adopted IN (0, 1)), merged_tip TEXT NOT NULL DEFAULT '', recount_commits INTEGER NOT NULL DEFAULT 0) STRICT;
+, adopted INTEGER NOT NULL DEFAULT 0 CHECK (adopted IN (0, 1)), merged_tip TEXT NOT NULL DEFAULT '', recount_commits INTEGER NOT NULL DEFAULT 0, base_inferred INTEGER NOT NULL DEFAULT 0) STRICT;
 
 CREATE TABLE ade_task_events (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
@@ -215,7 +215,7 @@ CREATE TABLE "ade_tasks" (
   parent_id TEXT REFERENCES ade_tasks (id) ON DELETE SET NULL,
   host_id TEXT REFERENCES hosts (id) ON DELETE RESTRICT,
   done_at INTEGER CHECK (done_at IS NULL OR done_at >= 0)
-) STRICT;
+, sandbox_access TEXT NOT NULL DEFAULT 'off' CHECK (sandbox_access IN ('off', 'read', 'write')), sandbox_harden INTEGER NOT NULL DEFAULT 0 CHECK (sandbox_harden IN (0, 1)), sandbox_network TEXT NOT NULL DEFAULT 'on' CHECK (sandbox_network IN ('on', 'off', 'allowlist')), sandbox_hosts TEXT NOT NULL DEFAULT '[]') STRICT;
 
 CREATE TABLE "ade_tracked_items" (
   task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,

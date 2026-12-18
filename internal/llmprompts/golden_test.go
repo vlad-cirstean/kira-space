@@ -38,7 +38,7 @@ func TestGolden(t *testing.T) {
 
 		{"ade.start.message.step", AdeStartMessage.id, StartVars{
 			Title: "Add login form", JiraKey: jiraKey, JiraURL: jiraURL, Repo: "kira-space", Branch: "feat/a",
-			Worktree: "/wt/kira-space/feat-a", StepName: "Implement",
+			Worktree: "/wt/kira-space/feat-a", StepName: "Implement", Worktrees: "/wt/t1",
 		}},
 		{"ade.start.message.handover", AdeStartMessage.id, StartVars{
 			Title: "Add login form", Repo: "kira-space", Branch: "feat/a", Worktree: "/wt/kira-space/feat-a",
@@ -56,12 +56,11 @@ func TestGolden(t *testing.T) {
 
 		{"run.resume.line.space", RunResumeLine.id, ResumeVars{App: "Space"}},
 		{"restore.continue.line", RestoreContinueLine.id, NoVars{}},
-		{"space.compact.reminder", SpaceCompactReminder.id, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Steps: "[x] 1 Plan\n[>] 2 Build", Orchestrator: true, Playbooks: "/home/me/.kira-space/config/workflows"}},
-		{"space.compact.reminder.step", SpaceCompactReminder.id, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Steps: "[x] 1 Plan\n[>] 2 Build"}},
+		{"space.compact.reminder", SpaceCompactReminder.id, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Worktrees: "/wt/t1", Steps: "[x] 1 Plan\n[>] 2 Build", Orchestrator: true, Playbooks: "/home/me/.kira-space/config/workflows"}},
+		{"space.compact.reminder.step", SpaceCompactReminder.id, ReminderVars{Folder: "/home/me/.kira-space/tasks/t1", Worktrees: "/wt/t1", Steps: "[x] 1 Plan\n[>] 2 Build"}},
 
-		{"headless.sandbox.note.write-enforced-tools", HeadlessSandboxNote.id, SandboxNoteVars{Access: "write", Worktree: "/wt/kira-space/feat-login", Network: true, Enforced: true, Tools: true}},
-		{"headless.sandbox.note.read-netoff-notenforced", HeadlessSandboxNote.id, SandboxNoteVars{Access: "read", Read: []string{"/specs/payments", "/wt/kira-space/feat-login"}}},
 		{"host.ops", HostOps.id, HostOpsVars{Host: "dev-box", Work: "/kira/work"}},
+		{"ade.manual.sandboxNote.write-allowlist", AdeManualSandboxNote.id, SandboxNoteVars{Access: "write", Worktree: "/wt/kira-space/feat-login", Hosts: []string{"example.com", "*.pkg.dev"}, Enforced: true}},
 		{"ade.manual.sandboxNote.write-netoff", AdeManualSandboxNote.id, SandboxNoteVars{Access: "write", Worktree: "/wt/kira-space/feat-login", Read: []string{"/specs/payments"}, Enforced: true}},
 	}
 	files, err := filepath.Glob("testdata/golden/*.txt")

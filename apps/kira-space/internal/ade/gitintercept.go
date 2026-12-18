@@ -23,15 +23,15 @@ import (
 )
 
 // Network git for task sessions through exec, and the git behind the state bookkeeping actions:
-// planGitCmd refuses what the task may not do; runGit runs under the repo lock.
+// planGitCmd resolves where a command runs and what to tell the agent; runGit runs under the repo
+// lock. Kira refuses no git action the owner did not configure: what a gate used to check is a
+// note.
 
 type gitSite int
 
 const (
 	siteOwn   gitSite = iota // a folder of one of this task's rows
-	siteMain                 // the repo's main checkout
-	siteOther                // a worktree of another task
-	siteMerge                // the worktree of the integration branch a merge grant names
+	siteRepo                 // any other folder of a registered repo: main checkout, another task's worktree, the merge folder
 	siteClone                // a clone of the task's clones folder; no repo of Kira's
 )
 
@@ -46,6 +46,10 @@ type gitPlanned struct {
 	call agentmcp.SpaceCall
 	// grant is the task's merge grant when this command rides on it.
 	grant *mergeGrant
+	// notes are facts for the agent's result: what a gate used to refuse.
+	notes []string
+	// declare marks a repo the task does not have yet; runGit declares it on first use.
+	declare bool
 }
 
 // GitExec is the board's git for exec; TaskBoard.RunGit is the sandbox's spawn, so this seam is an
@@ -87,6 +91,16 @@ func (b *TaskBoard) runGit(ctx context.Context, plan func() (*gitPlanned, error)
 	if err != nil {
 		return dbmcp.GitOutcome{}, err
 	}
+	var declared string
+	if first.declare {
+		if _, err := b.DeclareRepos(ctx, first.tc.task.ID, []string{first.rec.ID}); err != nil {
+			return dbmcp.GitOutcome{}, err
+		}
+		declared = fmt.Sprintf("note: repo %s is now on this task", first.nick)
+		if first, err = plan(); err != nil {
+			return dbmcp.GitOutcome{}, err
+		}
+	}
 	p := first
 	var mu *sync.Mutex
 	if first.cmd.Op != execcmd.GitRead && first.site != siteClone {
@@ -104,6 +118,9 @@ func (b *TaskBoard) runGit(ctx context.Context, plan func() (*gitPlanned, error)
 	out, err := b.runPlanned(ctx, p)
 	if mu != nil {
 		mu.Unlock()
+	}
+	if declared != "" {
+		out.Notes = append([]string{declared}, out.Notes...)
 	}
 	if err != nil {
 		if ctx.Err() != nil && p.site != siteClone {
@@ -134,8 +151,8 @@ func gitOrigin(ctx context.Context, o dbmcp.ApprovalOrigin) context.Context {
 func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOutcome, error) {
 	env := []string{"GIT_EDITOR=true", "GIT_MERGE_AUTOEDIT=no"}
 	args := p.cmd.Argv
-	var notes []string
-	if b.taskSandboxed(ctx, p.tc) {
+	notes := slices.Clone(p.notes)
+	if taskHardened(p.tc) {
 		// A hook is repo-controlled code a sandboxed agent can write, and exec runs it outside the
 		// sandbox.
 		args = append([]string{"-c", "core.hooksPath=" + hooksOff}, args...)
@@ -170,7 +187,7 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOut
 }
 
 // hooksOffNote tells the agent a skipped hook is not a passed one.
-const hooksOffNote = "repo hooks did not run: this task has a sandboxed run, and exec runs git outside the sandbox"
+const hooksOffNote = "repo hooks did not run: this task's sandbox is hardened, and exec runs git outside the sandbox"
 
 var hooksOff = func() string {
 	if runtime.GOOS == "windows" {
@@ -179,10 +196,9 @@ var hooksOff = func() string {
 	return "/dev/null"
 }()
 
-func (b *TaskBoard) taskSandboxed(ctx context.Context, tc *taskCtx) bool {
-	return slices.ContainsFunc(tc.branches, func(br model.AdeTaskBranch) bool {
-		return br.Name != "" && b.branchSandboxed(ctx, br)
-	})
+// taskHardened is the owner's opt-in: a sandboxed task whose sandbox asks for the hardening extras.
+func taskHardened(tc *taskCtx) bool {
+	return taskOwner(tc.task).Hardened()
 }
 
 func (b *TaskBoard) planGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []string) (*gitPlanned, error) {
@@ -193,8 +209,8 @@ func (b *TaskBoard) planGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []
 	return b.planGitCmd(ctx, o, cmd)
 }
 
-// planGitCmd resolves the site of a parsed command and gates it; exec parses agent argv, state
-// actions build their own.
+// planGitCmd resolves the site of a parsed command and collects its notes; exec parses agent argv,
+// state actions build their own.
 func (b *TaskBoard) planGitCmd(ctx context.Context, o dbmcp.ApprovalOrigin, cmd execcmd.GitCmd) (*gitPlanned, error) {
 	tc, err := b.spaceCtx(o.TaskID)
 	if err != nil {
@@ -212,7 +228,7 @@ func (b *TaskBoard) planGitCmd(ctx context.Context, o dbmcp.ApprovalOrigin, cmd 
 	if err := b.gitSite(ctx, p); err != nil {
 		return nil, err
 	}
-	if err := b.gitGate(ctx, p); err != nil {
+	if err := b.gitPrepare(ctx, p); err != nil {
 		return nil, err
 	}
 	return p, nil
@@ -303,17 +319,41 @@ func (b *TaskBoard) gitSite(ctx context.Context, p *gitPlanned) error {
 	if found, err := b.gitSiteForeign(ctx, p, byID); found || err != nil {
 		return err
 	}
+	if rec, ok := b.repoOfDir(ctx, p.dir, recs); ok {
+		return b.setRepoSite(p, rec)
+	}
+	return fmt.Errorf("folder %s is not a registered repo or a clone. exec git runs in a registered repo or your clones, run git in Bash here", p.dir)
+}
+
+// setRepoSite makes p a command in a folder of rec that is no row of this task.
+func (b *TaskBoard) setRepoSite(p *gitPlanned, rec model.CodeRepo) error {
+	p.declare = !slices.ContainsFunc(p.tc.branches, func(br model.AdeTaskBranch) bool { return br.CodeRepoID == rec.ID })
+	p.site, p.rec, p.nick = siteRepo, rec, repoNick(p.tc, rec)
+	return nil
+}
+
+// repoOfDir is the registered repo holding dir: its root, else one of its worktrees wherever that
+// lives.
+func (b *TaskBoard) repoOfDir(ctx context.Context, dir string, recs []model.CodeRepo) (model.CodeRepo, bool) {
 	for _, rec := range recs {
-		if !within(p.dir, rec.Root) {
+		if within(dir, rec.Root) {
+			return rec, true
+		}
+	}
+	for _, rec := range recs {
+		entry, err := b.openRepo(ctx, rec.ID)
+		if err != nil {
 			continue
 		}
-		if !slices.ContainsFunc(p.tc.branches, func(br model.AdeTaskBranch) bool { return br.CodeRepoID == rec.ID }) {
-			return fmt.Errorf("repo %s is not on this task. Send: state %s", rec.Name, agentmcp.DeclareCall(rec.Name))
+		list, err := entry.Worktrees(ctx)
+		if err != nil {
+			continue
 		}
-		p.site, p.rec, p.nick = siteMain, rec, repoNick(p.tc, rec)
-		return nil
+		if slices.ContainsFunc(list, func(w gitsession.WorktreeEntry) bool { return within(dir, w.Path) }) {
+			return rec, true
+		}
 	}
-	return fmt.Errorf("folder %s is not a registered repo or a task worktree. Run git in a repos[].path or repos[].worktree folder of state.yaml, or a folder of your clones", p.dir)
+	return model.CodeRepo{}, false
 }
 
 // gitSiteForeign sets the site when the folder is another task's worktree or this task's merge
@@ -328,7 +368,7 @@ func (b *TaskBoard) gitSiteForeign(ctx context.Context, p *gitPlanned, byID map[
 			continue
 		}
 		if rec, ok := byID[br.CodeRepoID]; ok && within(p.dir, b.ownWorktreePath(rec.Name, br)) {
-			p.site, p.rec, p.nick = siteOther, rec, repoNick(p.tc, rec)
+			p.site, p.rec, p.nick = siteRepo, rec, repoNick(p.tc, rec)
 			return true, nil
 		}
 	}
@@ -344,7 +384,7 @@ func (b *TaskBoard) gitSiteForeign(ctx context.Context, p *gitPlanned, byID map[
 	if err != nil || folder == "" || !within(p.dir, folder) {
 		return false, err
 	}
-	p.site, p.rec, p.nick, p.grant = siteMerge, rec, repoNick(p.tc, rec), &g
+	p.site, p.rec, p.nick, p.grant = siteRepo, rec, repoNick(p.tc, rec), &g
 	return true, nil
 }
 
@@ -355,37 +395,16 @@ func repoNick(tc *taskCtx, rec model.CodeRepo) string {
 	return rec.Name
 }
 
-func (b *TaskBoard) gitGate(ctx context.Context, p *gitPlanned) error {
+// gitPrepare marks the merge target for a worktree add and collects the notes; it refuses nothing
+// except what the owner's settings do.
+func (b *TaskBoard) gitPrepare(ctx context.Context, p *gitPlanned) error {
 	c := p.cmd
-	switch p.site {
-	case siteClone:
-		return b.gateCloneSite(ctx, p)
-	case siteMerge:
-		return b.gateMergeSite(ctx, p, *p.grant)
-	}
-	if c.Op == execcmd.GitRead {
+	if p.site == siteClone || c.Op == execcmd.GitRead {
 		return nil
-	}
-	switch p.site {
-	case siteOther:
-		return fmt.Errorf("%s is a worktree of another task; it is read-only here", p.dir)
-	case siteMain:
-		switch c.Op {
-		case execcmd.GitWorktreeAdd, execcmd.GitFetch, execcmd.GitPushDelete:
-		case execcmd.GitPush:
-			if c.Branch == "" {
-				return errors.New("push from the main checkout needs REMOTE BRANCH of a branch on this task")
-			}
-			if c.Lease {
-				return fmt.Errorf("force push runs in your own worktree of the branch, not in the main checkout of %s", p.nick)
-			}
-		default:
-			return fmt.Errorf("the main checkout of %s stays on its branch. Add a worktree with state worktree.add", p.nick)
-		}
 	}
 	switch c.Op {
 	case execcmd.GitWorktreeAdd, execcmd.GitSwitch:
-		if err := b.spaceWritable(p.tc); err != nil {
+		if err := b.spaceWritable(ctx, p.tc); err != nil {
 			return err
 		}
 	}
@@ -393,36 +412,12 @@ func (b *TaskBoard) gitGate(ctx context.Context, p *gitPlanned) error {
 	if err != nil {
 		return err
 	}
-	switch c.Op {
-	case execcmd.GitSwitch:
-		return b.gateSwitch(ctx, p, live)
-	case execcmd.GitBranchRename:
-		return b.gateRename(ctx, p, live)
-	case execcmd.GitPushDelete:
-		if err := b.sandboxRemoteRefusal(ctx, p); err != nil {
-			return err
-		}
-		return b.gatePushDelete(ctx, p, live)
-	case execcmd.GitWorktreeAdd:
-		return b.gateWorktreeAdd(ctx, p, live)
-	case execcmd.GitFetch, execcmd.GitPull, execcmd.GitPush:
-		if err := b.gateRemote(ctx, p, live); err != nil {
-			return err
-		}
+	if g, ok := b.mergeGrantOf(p.tc.task.ID); ok && c.Op == execcmd.GitWorktreeAdd && g.repoID == p.rec.ID && c.Branch == g.target {
+		// The merge's own worktree: adopted as nobody's branch row.
+		p.grant = &g
 	}
+	p.notes = b.gitNotes(ctx, p, live)
 	return nil
-}
-
-// gateCloneSite lets a clone take reads, fetch and pull only; the agent works on a repo by
-// declaring it.
-func (b *TaskBoard) gateCloneSite(ctx context.Context, p *gitPlanned) error {
-	switch p.cmd.Op {
-	case execcmd.GitRead:
-		return nil
-	case execcmd.GitFetch, execcmd.GitPull:
-		return b.sandboxRemoteRefusal(ctx, p)
-	}
-	return errors.New("a clone is read only; declare it with state repo.declare to work on it")
 }
 
 func liveRowNamed(live []model.AdeTaskBranch, codeRepoID, name string) (model.AdeTaskBranch, bool) {
@@ -432,112 +427,6 @@ func liveRowNamed(live []model.AdeTaskBranch, codeRepoID, name string) (model.Ad
 		}
 	}
 	return model.AdeTaskBranch{}, false
-}
-
-func (b *TaskBoard) takenText(live []model.AdeTaskBranch, p *gitPlanned, name string) string {
-	other, ok := liveRowNamed(live, p.rec.ID, name)
-	if !ok || (p.row != nil && other.ID == p.row.ID) {
-		return ""
-	}
-	return fmt.Sprintf("branch %s is already on task %q", name, b.taskTitleOf(other.TaskID))
-}
-
-func (b *TaskBoard) gateSwitch(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error {
-	c, sb := p.cmd, p.row
-	if sb == nil {
-		return errors.New("switch runs in a task worktree")
-	}
-	if c.Branch == sb.Name {
-		return nil
-	}
-	if sb.Kind != model.AdeBranchKindMine {
-		return fmt.Errorf("the branch %s of %s on this task is not yours to change", sb.Name, p.nick)
-	}
-	if !c.New {
-		if text, err := b.reservedBranchText(ctx, p.rec.ID, c.Branch); err != nil {
-			return err
-		} else if text != "" {
-			return fmt.Errorf(reservedExistingText, c.Branch)
-		}
-	} else if text, err := b.checkNewBranchName(ctx, p.rec, c.Branch); err != nil {
-		return err
-	} else if text != "" {
-		return errors.New(text)
-	}
-	if text := b.takenText(live, p, c.Branch); text != "" {
-		return errors.New(text)
-	}
-	if text := b.rowBusyRefusal(ctx, *sb, "its branch is fixed"); text != "" {
-		return errors.New(text)
-	}
-	if text, err := b.otherWorkOn(p.call, *sb); err != nil {
-		return err
-	} else if text != "" {
-		return errors.New(text)
-	}
-	return b.openCRRefusal(ctx, p, sb.Name, "switching")
-}
-
-func (b *TaskBoard) openCRRefusal(ctx context.Context, p *gitPlanned, branch, what string) error {
-	entry, err := b.openRepo(ctx, p.rec.ID)
-	if err != nil {
-		return err
-	}
-	if res := entry.ResolveBranchChangeRequest(ctx, branch); res.Kind == "ok" {
-		for _, cr := range res.ChangeRequests {
-			if cr.State == "open" {
-				return fmt.Errorf("branch %s has an open change request (#%d). %s it would orphan the request; close or retarget it first", branch, cr.Number, capFirst(what))
-			}
-		}
-	}
-	return nil
-}
-
-func capFirst(s string) string {
-	if s == "" {
-		return s
-	}
-	return strings.ToUpper(s[:1]) + s[1:]
-}
-
-func (b *TaskBoard) gateRename(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error {
-	c, sb := p.cmd, p.row
-	from := c.From
-	if from == "" && sb != nil {
-		from = sb.Name
-	}
-	if text, err := b.checkNewBranchName(ctx, p.rec, c.Branch); err != nil {
-		return err
-	} else if text != "" {
-		return errors.New(text)
-	}
-	if text, err := b.reservedBranchText(ctx, p.rec.ID, from); err != nil {
-		return err
-	} else if text != "" {
-		return fmt.Errorf("%q cannot be renamed: it belongs to the repo", from)
-	}
-	if text := b.takenText(live, p, c.Branch); text != "" {
-		return errors.New(text)
-	}
-	row, ok := liveRowNamed(live, p.rec.ID, from)
-	if !ok {
-		return nil
-	}
-	if row.TaskID != p.tc.task.ID || row.Kind != model.AdeBranchKindMine {
-		return fmt.Errorf("branch %s is on task %q; it is not yours to rename", from, b.taskTitleOf(row.TaskID))
-	}
-	if n := countNamed(live, p.rec.ID, from); n > 1 {
-		return fmt.Errorf("branch %s is also on another task; it cannot be renamed while shared", from)
-	}
-	if text := b.rowBusyRefusal(ctx, row, "its name is fixed"); text != "" {
-		return errors.New(text)
-	}
-	if text, err := b.otherWorkOn(p.call, row); err != nil {
-		return err
-	} else if text != "" {
-		return errors.New(text)
-	}
-	return b.openCRRefusal(ctx, p, from, "renaming")
 }
 
 func countNamed(live []model.AdeTaskBranch, codeRepoID, name string) int {
@@ -550,49 +439,111 @@ func countNamed(live []model.AdeTaskBranch, codeRepoID, name string) int {
 	return n
 }
 
-// gatePushDelete lets a task delete on the remote only its own branch, or the upstream of one.
-func (b *TaskBoard) gatePushDelete(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error {
-	if text, err := b.reservedBranchText(ctx, p.rec.ID, p.cmd.Branch); err != nil {
-		return err
-	} else if text != "" {
-		return fmt.Errorf("%q belongs to the repo; it is never deleted", p.cmd.Branch)
+func capFirst(s string) string {
+	if s == "" {
+		return s
 	}
-	r, ok := liveRowNamed(live, p.rec.ID, p.cmd.Branch)
-	switch {
-	case ok && r.TaskID != p.tc.task.ID:
-		return fmt.Errorf("branch %s is on task %q; it is not yours to delete", p.cmd.Branch, b.taskTitleOf(r.TaskID))
-	case ok && r.Kind == model.AdeBranchKindMine:
-		return nil
-	}
-	return b.gateRemoteDelete(ctx, p, live)
+	return strings.ToUpper(s[:1]) + s[1:]
 }
 
-// gateRemoteDelete lets a remote branch go only when it is the upstream of one of this task's own
-// branches: a renamed branch keeps its old remote name as upstream.
-func (b *TaskBoard) gateRemoteDelete(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error {
-	entry, err := b.openRepo(ctx, p.rec.ID)
-	if err != nil {
-		return err
-	}
-	inv, err := entry.BranchInventory(ctx)
-	if err != nil {
-		return err
-	}
-	for _, ref := range inv {
-		if ref.Remote != "" || ref.Upstream == "" {
-			continue
-		}
-		if r, ok := liveRowNamed(live, p.rec.ID, ref.Short); ok && r.TaskID == p.tc.task.ID && r.Kind == model.AdeBranchKindMine &&
-			strings.HasSuffix(ref.Upstream, "/"+p.cmd.Remote+"/"+p.cmd.Branch) {
-			return nil
+// gitNotes are the facts a gate used to refuse on, one line each: the agent may still be right to
+// go on. A failed lookup drops its note and never fails the call.
+func (b *TaskBoard) gitNotes(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) []string {
+	var notes []string
+	add := func(s string) {
+		if s != "" && !slices.Contains(notes, s) {
+			notes = append(notes, s)
 		}
 	}
-	return fmt.Errorf("branch %s is not a branch of this task; only a task's own branch is deleted on the remote", p.cmd.Branch)
+	names, row := gitNoteTargets(p, live, add)
+	for _, name := range names {
+		if name != "" {
+			b.branchNameNotes(ctx, p, live, name, add)
+		}
+	}
+	if row != nil {
+		for _, n := range b.rowNotes(ctx, p, *row) {
+			add(n)
+		}
+	}
+	return notes
 }
 
-// newWorktreePath is a fresh folder for a worktree of repoName.
-func (b *TaskBoard) newWorktreePath(repoName string) string {
-	return b.freshWorktreePath(filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(repoName)))
+// gitNoteTargets are the branch names a command touches and the task's row whose branch it moves.
+func gitNoteTargets(p *gitPlanned, live []model.AdeTaskBranch, add func(string)) (names []string, row *model.AdeTaskBranch) {
+	c := p.cmd
+	switch c.Op {
+	case execcmd.GitPush:
+		names = []string{c.Branch, c.From}
+		if c.Lease && p.row != nil && p.row.Name == c.Branch && (p.row.Adopted || countNamed(live, p.rec.ID, c.Branch) != 1) {
+			add(fmt.Sprintf("note: branch %s is on several rows", c.Branch))
+		}
+	case execcmd.GitPushDelete:
+		names = []string{c.Branch}
+	case execcmd.GitWorktreeAdd:
+		if p.grant == nil {
+			names = []string{c.Branch}
+		}
+	case execcmd.GitSwitch:
+		names = []string{c.Branch}
+		if p.row != nil && p.row.Name != c.Branch {
+			row = p.row
+		}
+	case execcmd.GitBranchRename:
+		from := c.From
+		if from == "" && p.row != nil {
+			from = p.row.Name
+		}
+		names = []string{from, c.Branch}
+		if r, ok := liveRowNamed(live, p.rec.ID, from); ok && r.TaskID == p.tc.task.ID {
+			row = &r
+			if countNamed(live, p.rec.ID, from) > 1 {
+				add(fmt.Sprintf("note: branch %s is on several rows", from))
+			}
+		}
+	}
+	return names, row
+}
+
+// branchNameNotes are the facts about one branch name a command touches.
+func (b *TaskBoard) branchNameNotes(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch, name string, add func(string)) {
+	kind, err := b.reservedBranch(ctx, p.rec.ID, name)
+	if err != nil {
+		slog.Debug("ade: reserved branch note", "scope", "ade", "err", err)
+	}
+	switch kind {
+	case reservedMain:
+		add(fmt.Sprintf("note: %s is the repo's main branch", name))
+	case reservedIntegration:
+		add(fmt.Sprintf("note: %s is an integration branch of the repo", name))
+	}
+	if other, ok := liveRowNamed(live, p.rec.ID, name); ok && other.TaskID != p.tc.task.ID {
+		add(fmt.Sprintf("note: branch %s is also on task %q", name, b.taskTitleOf(other.TaskID)))
+	}
+}
+
+// rowNotes are the facts about the row whose branch a switch or rename moves.
+func (b *TaskBoard) rowNotes(ctx context.Context, p *gitPlanned, row model.AdeTaskBranch) []string {
+	var notes []string
+	if b.setupRunning(row.ID) {
+		notes = append(notes, "note: the prepare script still runs in this worktree")
+	}
+	if why, err := b.otherWorkOn(p.call, row); err != nil {
+		slog.Debug("ade: other work note", "scope", "ade", "err", err)
+	} else if why != "" {
+		notes = append(notes, "note: "+why)
+	}
+	if entry, err := b.openRepo(ctx, p.rec.ID); err == nil {
+		if res := entry.ResolveBranchChangeRequest(ctx, row.Name); res.Kind == "ok" {
+			for _, cr := range res.ChangeRequests {
+				if cr.State == "open" {
+					notes = append(notes, fmt.Sprintf("note: branch %s has open change request #%d; it stays on the old name", row.Name, cr.Number))
+					break
+				}
+			}
+		}
+	}
+	return notes
 }
 
 func (b *TaskBoard) freshWorktreePath(parent string) string {
@@ -603,125 +554,6 @@ func (b *TaskBoard) freshWorktreePath(parent string) string {
 		}
 	}
 	return filepath.Join(parent, ids.New(ids.Worktree))
-}
-
-func (b *TaskBoard) gateWorktreeAdd(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error {
-	c := p.cmd
-	path := c.Path
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(p.dir, path)
-	}
-	path = filepath.Clean(path)
-	parent := filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(p.rec.Name))
-	if filepath.Dir(path) != parent || !ids.Is(ids.Worktree, filepath.Base(path)) {
-		return fmt.Errorf("worktree path must be a fresh %s/wt_XXXXXXXXXX", parent)
-	}
-	if ok, err := fileservice.Host().Exists(path); err == nil && ok {
-		return fmt.Errorf("%s exists", path)
-	}
-	if c.Branch == "" {
-		return errors.New("worktree.add needs a branch")
-	}
-	if c.New {
-		if text, err := b.checkNewBranchName(ctx, p.rec, c.Branch); err != nil {
-			return err
-		} else if text != "" {
-			return errors.New(text)
-		}
-		return nil
-	}
-	if g, ok := b.mergeGrantOf(p.tc.task.ID); ok && g.repoID == p.rec.ID && c.Branch == g.target {
-		// The merge's own worktree: adopted as nobody's branch row.
-		p.grant = &g
-		return nil
-	}
-	if text, err := b.reservedBranchText(ctx, p.rec.ID, c.Branch); err != nil {
-		return err
-	} else if text != "" {
-		return fmt.Errorf(reservedExistingText, c.Branch)
-	}
-	if r, ok := liveRowNamed(live, p.rec.ID, c.Branch); ok && r.TaskID != p.tc.task.ID {
-		return fmt.Errorf("branch %s is already on task %q", c.Branch, b.taskTitleOf(r.TaskID))
-	}
-	return nil
-}
-
-// sandboxRemoteRefusal refuses a remote command while a sandboxed run holds any branch of the task.
-func (b *TaskBoard) sandboxRemoteRefusal(ctx context.Context, p *gitPlanned) error {
-	if b.taskSandboxed(ctx, p.tc) {
-		return errors.New("a sandboxed run cannot fetch, pull, push or clone. Use state remote.fetch or branch.push")
-	}
-	return nil
-}
-
-// gateRemote refuses fetch, pull and push for a sandboxed task, and pushes of other tasks' or
-// reserved branches. A force push (lease) also needs an unshared branch of this task, run from its
-// own worktree.
-func (b *TaskBoard) gateRemote(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error {
-	if err := b.sandboxRemoteRefusal(ctx, p); err != nil {
-		return err
-	}
-	if p.cmd.Op != execcmd.GitPush || p.cmd.Branch == "" {
-		return nil
-	}
-	if g, ok := b.mergeGrantOf(p.tc.task.ID); ok && g.repoID == p.rec.ID && g.pushesTarget(p.cmd) {
-		return nil
-	}
-	if p.cmd.Lease {
-		if err := b.gateLease(ctx, p, live); err != nil {
-			return err
-		}
-	}
-	src := p.cmd.Branch
-	if r, ok := liveRowNamed(live, p.rec.ID, src); !ok || r.TaskID != p.tc.task.ID {
-		return fmt.Errorf("push needs a branch on this task; %s is not one", src)
-	}
-	for _, name := range []string{src, p.cmd.From} {
-		if name == "" {
-			continue
-		}
-		if text, err := b.reservedBranchText(ctx, p.rec.ID, name); err != nil {
-			return err
-		} else if text != "" {
-			return fmt.Errorf("%q belongs to the repo; it is never pushed to", name)
-		}
-		if r, ok := liveRowNamed(live, p.rec.ID, name); ok && r.TaskID != p.tc.task.ID {
-			return fmt.Errorf("branch %s is on task %q; it is not yours to push", name, b.taskTitleOf(r.TaskID))
-		}
-	}
-	return nil
-}
-
-// sharedRow reports a row whose branch another row, or an adopted branch, also holds.
-func sharedRow(live []model.AdeTaskBranch, rec model.CodeRepo, row *model.AdeTaskBranch) bool {
-	return row.Adopted || countNamed(live, rec.ID, row.Name) != 1
-}
-
-// gateLease lets a force push (--force-with-lease) rewrite only the unshared, own branch of the
-// task, pushed from the worktree that holds it; Bash rewrites stay local until this gate.
-func (b *TaskBoard) gateLease(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) error {
-	c := p.cmd
-	if p.site != siteOwn || p.row == nil || p.row.Name != c.Branch {
-		return fmt.Errorf("force push runs in your own worktree of %s, with that branch checked out", c.Branch)
-	}
-	if p.row.Kind != model.AdeBranchKindMine {
-		return fmt.Errorf("the branch %s of %s on this task is not yours to force push", p.row.Name, p.nick)
-	}
-	if sharedRow(live, p.rec, p.row) {
-		return fmt.Errorf("branch %s is shared with another row; it is never force pushed here", p.row.Name)
-	}
-	if text, err := b.reservedBranchText(ctx, p.rec.ID, p.row.Name); err != nil {
-		return err
-	} else if text != "" {
-		return fmt.Errorf("%q belongs to the repo; it is never force pushed", p.row.Name)
-	}
-	if g, ok := b.mergeGrantOf(p.tc.task.ID); ok && g.repoID == p.rec.ID && g.target == c.From {
-		return fmt.Errorf("%s is the merge target; it is never force pushed", c.From)
-	}
-	if c.From != "" && c.From != c.Branch {
-		return fmt.Errorf("force push of %s goes to the same branch name on the remote", c.Branch)
-	}
-	return nil
 }
 
 // cloneRoot is the folder that holds the task's clones; "" when the task has no local files folder.
@@ -767,9 +599,6 @@ func (b *TaskBoard) planClone(ctx context.Context, tc *taskCtx, call agentmcp.Sp
 		return nil, errors.New("this task has no local folder for clones")
 	}
 	p := &gitPlanned{cmd: cmd, tc: tc, dir: root, site: siteClone, nick: cmd.Target, call: call}
-	if err := b.sandboxRemoteRefusal(ctx, p); err != nil {
-		return nil, err
-	}
 	dest := filepath.Join(root, cmd.Path)
 	if ok, err := fileservice.Host().Exists(dest); err != nil || ok {
 		return nil, fmt.Errorf("clone %s exists. Pass another NAME", cmd.Path)

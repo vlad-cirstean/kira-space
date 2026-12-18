@@ -5,6 +5,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -64,8 +66,8 @@ func failure(t *testing.T, err error) map[string]any {
 func TestList(t *testing.T) {
 	app := flowharness.New(t)
 	l := list(t, app)
-	if len(l.Prompts) != 141 {
-		t.Fatalf("listed %d prompts, want 141", len(l.Prompts))
+	if len(l.Prompts) != 139 {
+		t.Fatalf("listed %d prompts, want 139", len(l.Prompts))
 	}
 	for _, p := range l.Prompts {
 		if p.Overridden || p.Text != p.DefaultText || p.Hash != llmprompts.Hash(p.Text) {
@@ -183,6 +185,100 @@ func TestLLMPromptsPruneUnknown(t *testing.T) {
 	}
 	if strings.Contains(string(b), "kube_read") || strings.Contains(string(b), "api_request") || !strings.Contains(string(b), string(editID)) {
 		t.Fatalf("file after load = %s", b)
+	}
+	var d struct {
+		Overrides map[string]struct{ Text string }
+	}
+	if err := json.Unmarshal(b, &d); err != nil {
+		t.Fatal(err)
+	}
+	texts := map[string]string{}
+	for id, r := range d.Overrides {
+		texts[id] = r.Text
+	}
+	if msg := llmprompts.ValidateOverrides(texts); msg != "" {
+		t.Fatalf("sync validation = %q", msg)
+	}
+}
+
+func previewText(t *testing.T, app *flowharness.App, args llmprompts.PreviewArgs) string {
+	t.Helper()
+	got, err := app.W.LlmPromptsSvc.Preview(args)
+	if err != nil || len(got.Errors) != 0 {
+		t.Fatalf("preview %s = %+v, %v", args.ID, got, err)
+	}
+	var b strings.Builder
+	for _, p := range got.Parts {
+		b.WriteString(p.Text)
+		b.WriteString(p.Value)
+	}
+	return b.String()
+}
+
+var forbids = regexp.MustCompile(`(?i)\bnever\b|only through|not in bash|change nothing`)
+
+// Space prompts offer paths and forbid none; the task worktree folder is offered where a task
+// starts or an agent compacts.
+func TestSpacePromptsOffer(t *testing.T) {
+	app := flowharness.New(t)
+	for _, in := range llmprompts.All() {
+		if !slices.Contains(in.Apps, llmprompts.Space) {
+			continue
+		}
+		if hit := forbids.FindString(previewText(t, app, llmprompts.PreviewArgs{ID: in.ID})); hit != "" {
+			t.Errorf("%s forbids: %q", in.ID, hit)
+		}
+	}
+	for id, want := range map[llmprompts.ID]bool{
+		"headless.space.suffix": false, "space.compact.reminder": true, "ade.start.message": true,
+	} {
+		if got := strings.Contains(previewText(t, app, llmprompts.PreviewArgs{ID: id}), "Task worktree folder:"); got != want {
+			t.Errorf("%s offers the worktree folder = %v, want %v", id, got, want)
+		}
+	}
+}
+
+// The git fragments are offers, not requirements: an override of the notice, the instructions and
+// the reminder without them is accepted and stored valid.
+func TestOverrideWithoutGitFragments(t *testing.T) {
+	app := flowharness.New(t)
+	const (
+		suffixID = llmprompts.ID("headless.space.suffix")
+		instrID  = llmprompts.ID("headless.space.instructions")
+		remindID = llmprompts.ID("space.compact.reminder")
+		suffix   = "Use git and gh as you see fit."
+		instr    = "{{template \"space.rule.finish\"}}\n{{template \"space.rule.status\"}}"
+		remind   = "{{template \"space.rule.folder\" .}}\n{{template \"space.rule.links\"}}\n{{template \"space.rule.finish\"}}\n" +
+			"{{template \"space.rule.status\"}}\n{{template \"space.rule.playbooks\" .}}"
+	)
+	l := list(t, app)
+	app.Contract(t, scenario, "LlmPromptsService.List#suffix", find(t, l, suffixID), flowharness.Omit("defaultText", "text"))
+	draft := suffix
+	got, err := app.W.LlmPromptsSvc.Preview(llmprompts.PreviewArgs{ID: suffixID, Text: &draft})
+	if err != nil || len(got.Errors) != 0 {
+		t.Fatalf("preview = %+v, %v", got, err)
+	}
+	app.Contract(t, scenario, "LlmPromptsService.Preview#suffixNoGit", got)
+	saved, err := app.W.LlmPromptsSvc.Save(llmprompts.SaveArgs{Changes: []llmprompts.Change{
+		{ID: suffixID, Text: suffix, BaseHash: find(t, l, suffixID).Hash},
+		{ID: instrID, Text: instr, BaseHash: find(t, l, instrID).Hash},
+		{ID: remindID, Text: remind, BaseHash: find(t, l, remindID).Hash},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []llmprompts.ID{suffixID, instrID, remindID} {
+		if p := find(t, saved, id); !p.Overridden || p.Invalid != "" {
+			t.Fatalf("%s = %+v", id, p)
+		}
+	}
+	app.Contract(t, scenario, "LlmPromptsService.Save#suffixNoGit", find(t, saved, suffixID), flowharness.Mask("updatedAt"), flowharness.Omit("defaultText"))
+	if got := previewText(t, app, llmprompts.PreviewArgs{ID: suffixID}); got != suffix {
+		t.Fatalf("suffix renders %q", got)
+	}
+	b, err := os.ReadFile(filepath.Join(app.ConfigDir(llmprompts.Folder), llmprompts.File))
+	if err != nil {
+		t.Fatal(err)
 	}
 	var d struct {
 		Overrides map[string]struct{ Text string }

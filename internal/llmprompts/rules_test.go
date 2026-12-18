@@ -8,10 +8,11 @@ import (
 // oneRuleSource: each agent-facing rule reads as one phrase in exactly one fragment; every other
 // entry includes the fragment instead of restating it.
 var oneRuleSource = map[ID][]string{
-	"space.rule.gitLocal":       {"run local git in Bash"},
-	"space.rule.gitBookkeeping": {"Never git worktree", "worktree.add, branch.switch"},
-	"space.rule.gitNetwork":     {"(asks the user), clone", "else state remote.fetch"},
-	"space.rule.rebaseBase":     {"Kira never detects", "call state branch.base"},
+	"space.rule.gitLocal":       {"any git or gh command"},
+	"space.rule.gitBookkeeping": {"update the task board"},
+	"space.rule.gitNetwork":     {"outside any sandbox"},
+	"space.rule.rebaseBase":     {"state branch.base records"},
+	"space.rule.worktrees":      {"Task worktree folder:"},
 	"space.rule.finish":         {"handover draft, then", "state step.finish once"},
 	"space.rule.folder":         {"README.md there has the format", "check state.yaml fileErrors"},
 	"space.rule.links":          {"links.yaml"},

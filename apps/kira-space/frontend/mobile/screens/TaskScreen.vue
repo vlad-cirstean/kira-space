@@ -2,6 +2,7 @@
 import AdeActivityIcon from '@ade/AdeActivityIcon.vue';
 import { activityKind, activityLabel } from '@ade/activity';
 import AdeTaskSteps from '@ade/details/AdeTaskSteps.vue';
+import { toolLabel } from '@ade/details/timelineLine';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { BAND, bandStyle } from '@theme/colour';
 import DetailHeader from '@theme/components/DetailHeader.vue';
@@ -156,9 +157,15 @@ function back(): void {
               item.detail
             }}</span>
             <PhoneNeedsButtons
-              v-if="permissions.agentInput && item.sessionId"
+              v-if="
+                item.kind === 'sandbox blocked' || item.kind === 'worktree unattached'
+                  ? permissions.write
+                  : permissions.agentInput && item.sessionId
+              "
               :kind="item.kind"
               :session-id="item.sessionId"
+              :task-id="item.taskId"
+              :worktree="item.worktree"
               @reply="
                 needsActions.replying.value = { sessionId: item.sessionId, context: item.what }
               "
@@ -180,13 +187,25 @@ function back(): void {
               :data-kind="view.kind"
             >
               <AdeActivityIcon :kind="view.kind" :size="14" bare />
-              <span class="min-w-0 flex-1 truncate text-muted-foreground">{{
-                t('mobile.plan.sessionMeta.label', {
-                  where: view.tabName,
-                  activity: activityLabel(view.kind),
-                  ago: formatRelative(view.session.lastActiveAt, nowMs),
-                })
-              }}</span>
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="min-w-0 truncate text-muted-foreground">{{
+                  t('mobile.plan.sessionMeta.label', {
+                    where: view.tabName,
+                    activity: activityLabel(view.kind),
+                    ago: formatRelative(view.session.lastActiveAt, nowMs),
+                  })
+                }}</span>
+                <span
+                  v-if="view.session.lastTool"
+                  class="truncate text-muted-foreground"
+                  data-testid="plan-session-last-tool"
+                  >{{
+                    t('space.ade.sessionList.lastTool.label', {
+                      tool: toolLabel(view.session.lastTool),
+                    })
+                  }}</span
+                >
+              </span>
               <Button
                 v-if="
                   permissions.agentInput &&

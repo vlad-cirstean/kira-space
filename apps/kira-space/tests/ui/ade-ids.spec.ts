@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { adeFixture, openPlan, openSessions } from './support/adeV2';
+import { adeFixture, openPlan, openSessionsMenu } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
@@ -29,11 +29,7 @@ test('two v7 sessions sharing a timestamp head show distinct short ids', async (
     agentSessionId: head + tail,
     state: 'running',
   }));
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskSessions, response: { sessions } },
-  ]);
-  await openSessions(page, 'T_bill');
-  await page.locator(t('ade-sessions-menu-trigger')).click();
+  const page = await openSessionsMenu(relaunch, sessions);
   const rows = page.locator(`${t('ade-sessions-menu-popover')} ${t('ade-sessions-row')}`);
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText('aaaa');

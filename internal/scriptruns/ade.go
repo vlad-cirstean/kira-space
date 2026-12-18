@@ -21,9 +21,6 @@ type ADE interface {
 	// Busy says why a smart run cannot claim the branch now, "" when it can.
 	Busy(branchID string) string
 	Tools() agentmcp.SpaceTools
-	SandboxGit() agentmcp.SandboxGit
-	// SandboxTarget points those tools at branchID's worktree for one run; release drops it.
-	SandboxTarget(runID, branchID, worktree string) (release func(), err error)
 }
 
 type TaskChoice struct {

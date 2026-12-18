@@ -1,0 +1,13 @@
+{
+  "Event#kindChange": {
+    "actor": {
+      "role": "kira"
+    },
+    "at": 0,
+    "from": "review",
+    "id": "<masked>",
+    "kind": "kind.change",
+    "taskId": "<masked>",
+    "to": "task"
+  }
+}

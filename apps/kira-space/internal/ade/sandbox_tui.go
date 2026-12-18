@@ -3,6 +3,7 @@ package ade
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"path/filepath"
 	"slices"
@@ -18,20 +19,10 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// tuiSandboxIn is where a manual session works: writable folders, read-only repo roots, its cwd and
-// each worktree's advancing branch.
-type tuiSandboxIn struct {
-	worktrees, read []string
-	runDir          string
-	branch          map[string]string
-	taskDir         string
-	// cloneRoot is read only to the run: a clone's config steers git outside the sandbox.
-	cloneRoot string
-}
-
+// tuiSandboxPlan is a launch's sandbox: the owner's choice resolved against the launch's folders.
 type tuiSandboxPlan struct {
-	sd adewire.StepSandbox
-	in tuiSandboxIn
+	owner agentsandbox.Owner
+	in    agentsandbox.Input
 }
 
 type launchFiles struct {
@@ -44,114 +35,72 @@ type launchFiles struct {
 
 type liveTUISandbox struct {
 	sr      *sandboxRun
+	taskID  string
 	stop    func()
 	started bool
 	done    bool
 }
 
-// manualSandboxPlan builds a manual session step's plan from the launch's resolved folders; nil
-// when off.
-func (b *TaskBoard) manualSandboxPlan(sd adewire.StepSandbox, tc *taskCtx, lines []repoLine, cwd, folder string) (*tuiSandboxPlan, error) {
-	sd = sd.Normalized()
-	if agentsandbox.Access(sd.Access) == agentsandbox.AccessOff {
+// taskOwner is the task's sandbox choice, the one place that reads its columns.
+func taskOwner(t model.AdeTask) agentsandbox.Owner {
+	return agentsandbox.Owner{
+		Access: agentsandbox.Access(t.SandboxAccess), Harden: t.SandboxHarden,
+		Network: agentsandbox.NetworkMode(t.SandboxNetwork), Hosts: t.SandboxHosts,
+	}.Normalized()
+}
+
+func wireSandbox(o agentsandbox.Owner) adewire.LaunchSandbox {
+	return adewire.LaunchSandbox{Access: string(o.Access), Harden: o.Harden, Network: string(o.Network), Hosts: o.Hosts}.Normalized()
+}
+
+func ownerFromWire(sd adewire.LaunchSandbox) agentsandbox.Owner {
+	return agentsandbox.Owner{
+		Access: agentsandbox.Access(sd.Access), Harden: sd.Harden,
+		Network: agentsandbox.NetworkMode(sd.Network), Hosts: sd.Hosts,
+	}.Normalized()
+}
+
+// taskSandbox is the plan of the task sandbox for a launch in cwd; nil when none.
+// Every agent of the task, spawned, resumed and restarted ones included, reads it.
+func (b *TaskBoard) taskSandbox(tc *taskCtx, cwd string) (*tuiSandboxPlan, error) {
+	owner := taskOwner(tc.task)
+	if owner.Access == agentsandbox.AccessOff {
 		return nil, nil
 	}
 	if tc.task.HostID != "" {
 		return nil, notOnHost("The agent sandbox")
 	}
-	in := tuiSandboxIn{runDir: cwd, branch: map[string]string{}}
-	if folder != "" {
-		in.worktrees, in.runDir = []string{folder}, folder
-	}
-	for _, l := range lines {
-		switch {
-		case l.Worktree != "":
-			in.worktrees = append(in.worktrees, l.Worktree)
-			if l.Branch != "" {
-				in.branch[l.Worktree] = l.Branch
-			}
-		case l.ReadOnlyRoot != "":
-			in.read = append(in.read, l.ReadOnlyRoot)
-		}
-	}
-	if len(in.worktrees) == 0 { // only read-only repo roots: the session writes the task folder alone
-		dir, err := b.taskDir(tc.task.ID)
-		if err != nil {
-			return nil, err
-		}
-		in.worktrees = []string{dir}
+	pl := agentsandbox.Places{Worktrees: []string{cwd}, TaskWorktrees: TaskWorktreeRoot(b.deps.HomeDir, tc.task.ID)}
+	if err := fileservice.HostPrivate().MkdirAll(pl.TaskWorktrees); err != nil {
+		return nil, fmt.Errorf("create task worktree folder: %w", err)
 	}
 	var err error
-	if in.taskDir, err = b.filesDir(tc.task.ID); err != nil {
+	if pl.TaskFolder, err = b.filesDir(tc.task.ID); err != nil {
 		return nil, err
 	}
-	if in.cloneRoot, err = b.ensureCloneRoot(tc.task.ID); err != nil {
+	if pl.TaskFolder != "" {
+		pl.DenyWrite = taskFolderDenyFiles(pl.TaskFolder)
+	}
+	if pl.CloneRoot, err = b.ensureCloneRoot(tc.task.ID); err != nil {
 		return nil, err
 	}
-	return &tuiSandboxPlan{sd: sd, in: in}, nil
+	in, _ := agentsandbox.OwnerPolicy(owner, pl)
+	return &tuiSandboxPlan{owner: owner, in: in}, nil
 }
 
-// resumeSandboxPlan is the sandbox of a Take over: only a spawned agent runs under one; its folders
-// are resolved afresh and the session keeps its cwd.
-func (b *TaskBoard) resumeSandboxPlan(tc *taskCtx, rec *model.AdeSession, cwd string) (*tuiSandboxPlan, error) {
-	if rec.Name == "" {
-		return nil, nil
-	}
-	return b.agentResumePlan(tc, rec, cwd)
-}
-
-// agentSandboxPlan confines an agent.spawn session to its worktree: write access or read only,
-// network on. Empty access is no sandbox.
-func (b *TaskBoard) agentSandboxPlan(tc *taskCtx, access string, sb model.AdeTaskBranch, cwd string) (*tuiSandboxPlan, error) {
-	if access == "" {
-		return nil, nil
-	}
-	sd := adewire.StepSandbox{Access: access, Network: true}
-	return b.manualSandboxPlan(sd, tc, []repoLine{{Worktree: cwd, Branch: sb.Name, BranchID: sb.ID}}, cwd, "")
-}
-
-// agentResumePlan keeps the access a spawned session started with; a session without a stored
-// sandbox resumes unconfined, as it started.
-func (b *TaskBoard) agentResumePlan(tc *taskCtx, rec *model.AdeSession, cwd string) (*tuiSandboxPlan, error) {
-	if rec.Mode != model.AdeSessionModeTUI || b.deps.SessionSandbox == nil {
-		return nil, nil
-	}
-	row, err := b.deps.SessionSandbox.Get(rec.ID)
-	if err != nil || row == nil {
-		return nil, err
-	}
-	sb, ok := tc.branch(rec.BranchID)
-	if !ok {
-		return nil, invalid("the session's branch is no longer on the task")
-	}
-	return b.agentSandboxPlan(tc, row.Access, sb, cwd)
-}
-
-// prepareTUISandbox prepares a manual session's sandbox; nil without an enforcer or when access is
-// off.
+// prepareTUISandbox prepares a manual session's sandbox; nil without an enforcer or a plan.
 func (b *TaskBoard) prepareTUISandbox(ctx context.Context, recordID string, agent harness.Provider, plan *tuiSandboxPlan, files launchFiles) (*sandboxRun, error) {
 	if b.deps.Sandbox == nil || plan == nil {
 		return nil, nil
 	}
-	sd := plan.sd.Normalized()
-	if agentsandbox.Access(sd.Access) == agentsandbox.AccessOff {
-		return nil, nil
-	}
-	in := agentsandbox.Input{
-		RunID: recordID, Access: agentsandbox.Access(sd.Access), Read: sd.Read, Allow: slices.Clone(sd.Allow), Network: sd.Network,
-		Worktrees: plan.in.worktrees, ReadWorktrees: plan.in.read, RunDir: plan.in.runDir, Branch: plan.in.branch,
-		Scratch: filepath.Join(b.deps.AgentDir, "sandbox", recordID+"-"+ids.New(ids.Sandbox)), Cache: filepath.Join(b.deps.AgentDir, "sandbox-cache"),
-		Ports: append([]int{b.agent.Port()}, files.ports...), ReadFiles: files.read,
-	}
+	in := plan.in
+	in.RunID = recordID
+	in.Scratch = filepath.Join(b.deps.AgentDir, "sandbox", recordID+"-"+ids.New(ids.Sandbox))
+	in.Cache = filepath.Join(b.deps.AgentDir, "sandbox-cache")
+	in.Ports = append([]int{b.agent.Port()}, files.ports...)
+	in.ReadFiles = files.read
 	if files.isolation != "" {
-		in.Allow = append(in.Allow, files.isolation)
-	}
-	if plan.in.cloneRoot != "" {
-		in.Read = append(slices.Clone(in.Read), plan.in.cloneRoot)
-	}
-	if plan.in.taskDir != "" {
-		in.Allow = append(in.Allow, plan.in.taskDir)
-		in.DenyWrite = taskFolderDenyFiles(plan.in.taskDir)
+		in.Allow = append(slices.Clone(in.Allow), files.isolation)
 	}
 	if files.contextFile != "" {
 		in.ContextDir = filepath.Dir(files.contextFile)
@@ -166,14 +115,14 @@ func (b *TaskBoard) prepareTUISandbox(ctx context.Context, recordID string, agen
 		_ = fileservice.Host().RemoveAll(pol.Scratch)
 		return nil, err
 	}
-	sr := &sandboxRun{access: agentsandbox.Access(sd.Access), prep: prep, policy: pol, notes: notes, agent: agent, scratch: pol.Scratch}
+	sr := &sandboxRun{access: pol.Access, prep: prep, policy: pol, notes: notes, agent: agent, scratch: pol.Scratch}
 	sr.release = func() { b.deps.Sandbox.Release(recordID) }
 	return sr, nil
 }
 
 // applyTUISandbox puts the prepared sandbox on the launch: wrapper, permission flags, env, and the
 // note on a new session's first message.
-func (b *TaskBoard) applyTUISandbox(pa *PrepareArgs, sr *sandboxRun, sd adewire.StepSandbox) {
+func (b *TaskBoard) applyTUISandbox(pa *PrepareArgs, sr *sandboxRun) {
 	pa.Sandbox = sr.prep.Exec
 	if sr.prep.Exec == nil {
 		pa.Env = append(pa.Env, sr.prep.Env...)
@@ -186,15 +135,15 @@ func (b *TaskBoard) applyTUISandbox(pa *PrepareArgs, sr *sandboxRun, sd adewire.
 	pa.DisallowedTools = append(slices.Clone(pa.DisallowedTools), sr.prep.Disallowed...)
 	if pa.Resume == "" && pa.Resumes == "" && pa.Message != "" {
 		note := llmprompts.AdeManualSandboxNote.Text(b.prompts(), llmprompts.SandboxNoteVars{
-			Access: string(sr.access), Worktree: strings.Join(sr.policy.Write, ", "), Read: sd.Read, Network: sr.policy.Network,
-			Enforced: b.deps.Sandbox.Support().Enforced,
+			Access: string(sr.access), Worktree: strings.Join(sr.policy.Write, ", "), Network: sr.policy.NetworkOn(),
+			Hosts: sr.policy.Hosts, Enforced: b.deps.Sandbox.Support().Enforced,
 		})
 		pa.Message = strings.TrimRight(pa.Message, "\n") + "\n\n" + note
 	}
 }
 
-func (b *TaskBoard) holdTUISandbox(recordID string, sr *sandboxRun) func() {
-	live := &liveTUISandbox{sr: sr}
+func (b *TaskBoard) holdTUISandbox(recordID, taskID string, sr *sandboxRun) func() {
+	live := &liveTUISandbox{sr: sr, taskID: taskID}
 	b.runMu.Lock()
 	prev := b.tuiSandbox[recordID]
 	b.tuiSandbox[recordID] = live
@@ -248,7 +197,7 @@ func (b *TaskBoard) OnTUIAgentStarted(recordID string, pid int) {
 	b.notifySessions()
 	stop := b.watchDenials(recordID, live.sr, pid,
 		func(n int, listJSON string) { b.countSessionDenials(recordID, n, listJSON) },
-		func(agentsandbox.Denial) {},
+		func(d agentsandbox.Denial) { b.recordDenial(live.taskID, recordID, live.sr, d) },
 		b.notifySessions)
 	b.runMu.Lock()
 	if b.tuiSandbox[recordID] == live {
@@ -337,6 +286,6 @@ func (b *TaskBoard) sandboxTUI(ctx context.Context, pa *PrepareArgs, recordID st
 		}
 		return nil, nil
 	}
-	b.applyTUISandbox(pa, sr, plan.sd)
+	b.applyTUISandbox(pa, sr)
 	return sr, nil
 }

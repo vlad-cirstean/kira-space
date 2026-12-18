@@ -55,6 +55,26 @@ func (e *RepoEntry) BranchList(ctx context.Context) ([]porcelain.BranchListRow, 
 	return rows, nil
 }
 
+// RefSnapshot is the passive reconcile's read: lean ref rows plus the worktree records, one spawn
+// each, never cached. A branch checked out in a worktree has WorktreePath set; rebasing
+// (detached) worktrees are folded in like BranchInventory.
+func (e *RepoEntry) RefSnapshot(ctx context.Context) ([]porcelain.InventoryRef, []porcelain.WorktreeRecord, error) {
+	records, err := e.rawWorktreeList(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	raw, err := e.runOne(ctx, porcelain.SnapshotArgs())
+	if err != nil {
+		return nil, nil, err
+	}
+	refs, err := porcelain.ParseSnapshot(raw)
+	if err != nil {
+		return nil, nil, err
+	}
+	fillRebasingFrom(records, refs)
+	return refs, records, nil
+}
+
 // fillRebasingWorktrees sets the worktree of a branch being rebased: it is detached, so
 // for-each-ref misses it.
 func (e *RepoEntry) fillRebasingWorktrees(ctx context.Context, refs []porcelain.InventoryRef) error {
@@ -62,6 +82,11 @@ func (e *RepoEntry) fillRebasingWorktrees(ctx context.Context, refs []porcelain.
 	if err != nil {
 		return err
 	}
+	fillRebasingFrom(records, refs)
+	return nil
+}
+
+func fillRebasingFrom(records []porcelain.WorktreeRecord, refs []porcelain.InventoryRef) {
 	rebasing := map[string]string{}
 	for _, r := range records {
 		if !r.Detached {
@@ -76,7 +101,6 @@ func (e *RepoEntry) fillRebasingWorktrees(ctx context.Context, refs []porcelain.
 			refs[i].WorktreePath = path
 		}
 	}
-	return nil
 }
 
 func rebaseHeadName(gitDir string) string {
@@ -168,16 +192,20 @@ func (e *RepoEntry) AheadBehind(ctx context.Context, left, right string) (ahead,
 	return porcelain.ParseLeftRightCount(out)
 }
 
-// RangeChanges is a branch's file changes since it diverged from base: PR-shaped, from the merge
-// base, not `base..tip`.
-func (e *RepoEntry) RangeChanges(ctx context.Context, base, tip string) ([]porcelain.FileChange, error) {
+// RangeChanges is a branch's per-file line counts since it diverged from base: PR-shaped, from the
+// merge base, not `base..tip`.
+func (e *RepoEntry) RangeChanges(ctx context.Context, base, tip string) ([]porcelain.NumstatEntry, error) {
 	from := base
 	if sha, ok, err := e.mergeBase(ctx, base, tip); err != nil {
 		return nil, err
 	} else if ok {
 		from = sha
 	}
-	return e.fileChanges(ctx, porcelain.NameStatusArgs(&from, tip))
+	recs, err := e.runRecords(ctx, porcelain.RangeNumstatArgs(&from, tip))
+	if err != nil {
+		return nil, err
+	}
+	return porcelain.ParseNumstatRecords(recs)
 }
 
 // Ancestors reports which of among are ancestors of tip (`for-each-ref --merged=<tip>`).
@@ -216,19 +244,25 @@ func (e *RepoEntry) MergeTreeConflicts(ctx context.Context, a, b string) (porcel
 
 // WorktreeStatus is a worktree's dirty entries, parsed in full.
 func (e *RepoEntry) WorktreeStatus(ctx context.Context, dir string) ([]porcelain.StatusEntry, error) {
-	raw, err := e.runOneInDir(ctx, dir, porcelain.StatusArgs())
+	var out porcelain.StatusResult
+	err := e.Repo.Read(ctx, func(ctx context.Context) (rerr error) {
+		out, rerr = e.statusCore(ctx, dir)
+		return rerr
+	})
+	return out.Entries, err
+}
+
+// statusCore is WorktreeStatus without the read gate, for a caller already holding the write gate.
+func (e *RepoEntry) statusCore(ctx context.Context, dir string) (porcelain.StatusResult, error) {
+	raw, err := e.readIn(ctx, dir, porcelain.StatusArgs())
 	if err != nil {
-		return nil, err
+		return porcelain.StatusResult{}, err
 	}
 	recs, err := allRecords(raw)
 	if err != nil {
-		return nil, err
+		return porcelain.StatusResult{}, err
 	}
-	result, err := porcelain.ParseStatus(recs)
-	if err != nil {
-		return nil, err
-	}
-	return result.Entries, nil
+	return porcelain.ParseStatus(recs)
 }
 
 // ConfigValue is `git config --get <key>`; exit 1 (unset) is the common case.

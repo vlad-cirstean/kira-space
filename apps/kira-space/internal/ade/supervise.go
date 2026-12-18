@@ -113,7 +113,7 @@ func (b *TaskBoard) superviseCrash(recordID string, code int) {
 	}
 	ctx := context.Background()
 	pa := PrepareArgs{TaskID: taskID, BranchID: rec.BranchID, Cwd: rec.Cwd, Provider: rec.Provider, Model: rec.Model, Effort: rec.Effort, Message: b.restartBrief(tc, n, reason)}
-	launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opRestart, nil)
+	launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opRestart)
 	unlock()
 	if err == nil {
 		if err = open(ctx, launch, taskID, rec.BranchID); err != nil {

@@ -18,6 +18,16 @@ export async function pushApprovals(page: Page, items: ApprovalItem[]): Promise<
   );
 }
 
+/** Launches the app and queues `item` live; returns the window. */
+export async function relaunchWithApproval(
+  relaunch: (options: Record<string, never>) => Promise<{ window: Page }>,
+  item: ApprovalItem,
+): Promise<Page> {
+  const { window: page } = await relaunch({});
+  await pushApprovals(page, [liveItem(item)]);
+  return page;
+}
+
 /** The mock answer for an ApprovalsService.Answer call: every id accepted. */
 export function answeredOk(ids: string[]): { id: string; code: string; error: string }[] {
   return ids.map((id) => ({ id, code: '', error: '' }));

@@ -3,19 +3,15 @@ package agentsandbox
 import (
 	"fmt"
 	"runtime"
+	"slices"
 	"sync"
 	"sync/atomic"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
-	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
 
 // NotEnforcedKey is the catalog key shown when the OS cannot enforce a profile.
 const NotEnforcedKey = "backend.space.ade.sandbox.notEnforced.body"
-
-func NotEnforcedText(a Namer) string {
-	return i18n.T("backend.space.ade.sandbox.notEnforced.body", map[string]string{"agent": a.Label()})
-}
 
 // NotEnforcedScriptKey is the catalog key shown when the OS cannot enforce a script's profile.
 const NotEnforcedScriptKey = "backend.space.ade.sandbox.notEnforcedScript.body"
@@ -81,7 +77,10 @@ func (s *system) Support() Support {
 func (s *system) Watch(pid int, runID string, on func(Denial)) func() {
 	stopHub := s.hub.add(runID, on)
 	if s.goos != "darwin" {
-		return stopHub
+		return func() {
+			stopHub()
+			s.proxy.release(runID)
+		}
 	}
 	stopWatch := s.watch.watch(pid, runID)
 	return func() {
@@ -93,7 +92,8 @@ func (s *system) Watch(pid int, runID string, on func(Denial)) func() {
 
 func (s *system) Release(runID string) { s.proxy.release(runID) }
 
-func (s *system) proxyURL(runID string, agent harness.Sandboxed) (string, error) {
+// proxyURL registers the run: the agent's model API hosts plus the owner's, when it set any.
+func (s *system) proxyURL(p Policy, agent harness.Sandboxed) (string, error) {
 	s.proxy.once.Do(func() {
 		p, err := StartProxy(s.hub)
 		s.proxy.p.Store(p)
@@ -102,11 +102,15 @@ func (s *system) proxyURL(runID string, agent harness.Sandboxed) (string, error)
 	if s.proxy.err != nil {
 		return "", fmt.Errorf("agentsandbox: proxy: %w", s.proxy.err)
 	}
-	var allow Allowlist = func(string) bool { return false }
+	var exact, suffixes []string
 	if agent != nil {
-		allow = HostAllowlist(agent.APIHosts(osGetenv))
+		exact, suffixes = agent.APIHosts(osGetenv)
 	}
-	return s.proxy.p.Load().Register(runID, allow), nil
+	if p.Network == NetworkAllowlist {
+		e, sfx := SplitHosts(p.Hosts)
+		exact, suffixes = append(slices.Clone(exact), e...), append(slices.Clone(suffixes), sfx...)
+	}
+	return s.proxy.p.Load().Register(p.RunID, HostAllowlist(exact, suffixes)), nil
 }
 
 type hub struct {

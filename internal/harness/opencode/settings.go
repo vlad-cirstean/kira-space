@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -38,7 +39,6 @@ type appDoc struct {
 	Plugin     []string            `json:"plugin,omitempty"`
 }
 
-// A headless run gets deny rules only: an unattended run must not widen the tools its step grants.
 func (p *Provider) RenderSettings(s harness.AgentSettings, kind harness.LaunchKind) (harness.NativeConfig, error) {
 	var sec section
 	if len(s.Section) > 0 {
@@ -49,15 +49,13 @@ func (p *Provider) RenderSettings(s harness.AgentSettings, kind harness.LaunchKi
 	var out harness.NativeConfig
 	doc := appDoc{Model: sec.Model, Plugin: sec.Plugins}
 	perm := map[string]*ruleSet{}
-	if kind == harness.LaunchInteractive {
-		for _, e := range s.Allow {
-			rules, err := translateRules([]string{e}, "allow")
-			if err != nil {
-				out.Notes = append(out.Notes, i18n.T("backend.core.agentSettings.opencode.allowNotApplied.body", map[string]string{"entry": e}))
-				continue
-			}
-			mergeRules(perm, rules)
+	for _, e := range s.Allow {
+		rules, err := translateRules([]string{e}, "allow")
+		if err != nil {
+			out.Notes = append(out.Notes, i18n.T("backend.core.agentSettings.opencode.allowNotApplied.body", map[string]string{"entry": e}))
+			continue
 		}
+		mergeRules(perm, rules)
 	}
 	// Deny goes last: OpenCode's last matching rule wins.
 	for _, e := range s.Deny {
@@ -145,7 +143,16 @@ func withAppConfig(doc map[string]any, app *harness.AppConfig) error {
 		if perm == nil {
 			perm = map[string]*ruleSet{}
 		}
-		mergeRules(perm, in.Permission)
+		// The run's own tool rules go last, so they win over the owner's.
+		for k, r := range in.Permission {
+			if dst := perm[k]; dst != nil {
+				kept := slices.DeleteFunc(slices.Clone(r.entries), func(e ruleEntry) bool {
+					return slices.ContainsFunc(dst.entries, func(d ruleEntry) bool { return d.pattern == e.pattern })
+				})
+				r = &ruleSet{entries: append(kept, dst.entries...)}
+			}
+			perm[k] = r
+		}
 		doc["permission"] = perm
 	}
 	return nil

@@ -1,4 +1,4 @@
-import { ACTIVITY, ACTIVITY_LABEL, MAIN } from '../support/taskLayout';
+import { ACTIVITY, ACTIVITY_LABEL, expectStackedInOrder, MAIN } from '../support/taskLayout';
 import { expect, test } from './fixtures';
 import { openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
@@ -44,13 +44,7 @@ test('contract: Main holds the links, Activity holds notes, proof and timeline',
     { channel: IPC.adeTaskTimeline, response: contract('ade-timeline', 'TaskTimeline') },
   ]);
   await openTask(page, 'T_alerts');
-  const tops: number[] = [];
-  for (const id of MAIN.desktop) {
-    const box = page.locator(t(id));
-    await expect(box).toBeVisible();
-    tops.push((await box.boundingBox())?.y ?? -1);
-  }
-  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  await expectStackedInOrder(MAIN.desktop.map((id) => page.locator(t(id))));
   await expect(page.locator(t('ade-activity-tab'))).toHaveCount(0);
 
   await page.locator(t('ade-panel-tab-activity')).click();

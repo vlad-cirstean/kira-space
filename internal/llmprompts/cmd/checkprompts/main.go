@@ -1,5 +1,5 @@
-// Command checkprompts fails on a prompt outside internal/llmprompts, filler words in a default, or
-// an entry over its budget.tsv line; run from the repo root.
+// Command checkprompts fails on a prompt outside internal/llmprompts, filler words or a prohibition
+// (offerProblems) in a default, or an entry over its budget.tsv line; run from the repo root.
 package main
 
 import (
@@ -72,6 +72,7 @@ func main() {
 		os.Exit(2)
 	}
 	problems = append(problems, styleProblems()...)
+	problems = append(problems, offerProblems()...)
 	problems = append(problems, budgetProblems(root)...)
 	if len(problems) > 0 {
 		sort.Strings(problems)

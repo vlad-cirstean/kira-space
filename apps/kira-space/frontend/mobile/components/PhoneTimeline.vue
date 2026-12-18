@@ -41,6 +41,7 @@ const events = computed(() => [...(data.value?.events ?? [])].reverse());
           class="flex flex-col"
           data-testid="task-timeline-event"
           :data-kind="e.kind"
+          :data-status="e.status ?? e.ended"
           :data-off-route="e.offRoute ? 'true' : undefined"
         >
           <span>{{ eventLine(e) }}</span>

@@ -4,19 +4,23 @@ import { Badge } from '@theme/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
-import { type NeedsItem, needsKindLabel, statusChipLabel, WAIT_TONE } from './board/needsYou';
+import { type NeedsItem, needsKindLabel, statusChips } from './board/needsYou';
 import type { StatusLabel } from './board/status';
 
-// A task's one status chip: its most urgent wait, else it is parked, else the status text. The
-// tooltip lists every wait. `waits` arrive most urgent first.
+// A task's status chips: up to three distinct waits, most urgent first, then `+N`; with no wait
+// it is parked, else the status text. The tooltip lists every wait. `waits` arrive most urgent
+// first.
 const props = defineProps<{ status: StatusLabel; waits: readonly NeedsItem[]; parked?: boolean }>();
 
 const top = computed(() => props.waits[0]);
 const notMerging = computed(() => (props.parked ? t('space.ade.board.notMerging.label') : ''));
 const text = computed(() => notMerging.value || props.status.text);
-const label = computed(() => statusChipLabel(text.value, props.waits));
-const kind = computed(() => top.value?.kind ?? (props.parked ? 'parked' : 'status'));
-const tone = computed(() => (top.value ? WAIT_TONE[top.value.kind] : undefined));
+const shown = computed(() => statusChips(props.waits));
+const first = computed(() => shown.value.chips[0]);
+const kind = computed(() => first.value?.kind ?? (props.parked ? 'parked' : 'status'));
+const tone = computed(() => first.value?.tone);
+const label = computed(() => first.value?.label ?? text.value);
+const extra = computed(() => shown.value.chips.slice(1));
 const waitingOn = computed(() => (top.value || props.parked ? '' : props.status.waitingOn));
 const rows = computed(() =>
   props.waits.map((w) => ({ label: needsKindLabel(w.kind), value: w.what })),
@@ -27,16 +31,33 @@ const rows = computed(() =>
   <span class="inline-flex min-w-0 items-center gap-1.5">
     <Tooltip :disabled="!waits.length">
       <TooltipTrigger as-child>
-        <Badge
-          :variant="tone ?? 'default'"
-          class="max-w-full truncate"
-          data-testid="ade-task-status"
-          :data-kind="kind"
-          :data-tone="tone ?? ''"
-          >{{
-            label
-          }}</Badge
-        >
+        <span class="flex min-w-0 items-center gap-1">
+          <Badge
+            :variant="tone ?? 'default'"
+            class="min-w-0 truncate"
+            data-testid="ade-task-status"
+            :data-kind="kind"
+            :data-tone="tone ?? ''"
+            >{{
+              label
+            }}</Badge
+          >
+          <Badge
+            v-for="c in extra"
+            :key="c.kind"
+            :variant="c.tone"
+            class="min-w-0 truncate"
+            data-testid="ade-task-status-extra"
+            :data-kind="c.kind"
+            :data-tone="c.tone"
+            >{{
+              c.label
+            }}</Badge
+          >
+          <Badge v-if="shown.more" class="shrink-0" data-testid="ade-task-status-more"
+            >+{{ shown.more }}</Badge
+          >
+        </span>
       </TooltipTrigger>
       <TooltipContent>
         <TooltipDetails :title="text" :hint="status.waitingOn" :rows="rows" />

@@ -209,6 +209,8 @@ func TestPhonePermissionMatrix(t *testing.T) {
 		{"/api/ade/later/items", map[string]string{"title": "denied"}},
 		{"/api/ade/shelf/move", map[string]string{"taskId": f.task.ID, "shelf": adewire.ShelfBacklog, "beforeId": ""}},
 		{"/api/ade/tasks/done", map[string]any{"taskId": f.task.ID, "done": true}},
+		{"/api/ade/tasks/sandbox/ack", map[string]string{"taskId": f.task.ID}},
+		{"/api/ade/worktrees/attach", map[string]string{"taskId": f.task.ID, "codeRepoId": "r", "path": "/p"}},
 	}
 	agent := []struct {
 		path string

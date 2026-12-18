@@ -15,6 +15,7 @@ import {
   sessionsKey,
 } from './readQueries';
 import type {
+  AckSandboxDenialArgs,
   AddExistingBranchArgs,
   AddLinkArgs,
   AddNoteArgs,
@@ -22,6 +23,7 @@ import type {
   ArchiveTaskArgs,
   AskArgs,
   AskResult,
+  AttachWorktreeArgs,
   BeginMergeArgs,
   Board,
   BranchArgs,
@@ -64,6 +66,7 @@ import type {
   Task,
   TaskArgs,
   TaskJira,
+  UndoAcceptArgs,
   UpdateHandoverArgs,
   UpdateTaskArgs,
   UpdateTaskRepoArgs,
@@ -231,6 +234,7 @@ function withTaskPatch(board: Board, args: UpdateTaskArgs): Board {
       kind: p.kind ?? t.kind,
       status: p.status ?? t.status,
       waitingOn: p.waitingOn ?? t.waitingOn,
+      sandbox: p.sandbox ?? t.sandbox,
     };
   });
   return { ...board, tasks };
@@ -240,6 +244,30 @@ export function useUpdateTask() {
   return useMutation({
     mutationFn: (args: UpdateTaskArgs) => control.adeTaskUpdateTask(args),
     ...optimisticUpdate<Board, UpdateTaskArgs>(queryClient, boardKey, withTaskPatch),
+  });
+}
+
+/** Acknowledging clears the task's standing sandbox denial; the board push confirms. */
+export function useAckSandboxDenial() {
+  return useMutation({
+    mutationFn: (args: AckSandboxDenialArgs) => control.adeTaskAckSandboxDenial(args),
+    ...optimisticUpdate<Board, AckSandboxDenialArgs>(queryClient, boardKey, (b, a) => ({
+      ...b,
+      tasks: b.tasks.map((t) => (t.id === a.taskId ? { ...t, sandboxDenial: null } : t)),
+    })),
+  });
+}
+
+/** Attaching gives an unattached worktree to a task; the board push shows the new row. */
+export function useAttachWorktree() {
+  return useMutation({
+    mutationFn: (args: AttachWorktreeArgs) => control.adeTaskAttachWorktree(args),
+    ...optimisticUpdate<Board, AttachWorktreeArgs>(queryClient, boardKey, (b, a) => ({
+      ...b,
+      unattached: (b.unattached ?? []).filter(
+        (w) => !(w.codeRepoId === a.codeRepoId && w.path === a.path),
+      ),
+    })),
   });
 }
 
@@ -501,6 +529,14 @@ export function useAddNote() {
   return useMutation({
     mutationFn: (args: AddNoteArgs) => control.adeTaskAddNote(args),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: handoversPrefix }),
+  });
+}
+
+/** Puts a file Kira accepted without asking back to the copy it replaced. */
+export function useUndoAccept() {
+  return useMutation({
+    mutationFn: (args: UndoAcceptArgs) => control.adeTaskUndoAccept(args),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['adetask'] }),
   });
 }
 

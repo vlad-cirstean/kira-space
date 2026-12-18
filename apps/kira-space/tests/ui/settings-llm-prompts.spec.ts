@@ -21,6 +21,9 @@ const listed = contract<ContractJson>(SCENARIO, 'LlmPromptsService.List#entry');
 const saved = contract<ContractJson>(SCENARIO, 'LlmPromptsService.Save#entry');
 const parts = contract<ContractJson>(SCENARIO, 'LlmPromptsService.Preview#parts');
 const findings = contract<ContractJson>(SCENARIO, 'LlmPromptsService.Preview#errors');
+const suffixListed = contract<ContractJson>(SCENARIO, 'LlmPromptsService.List#suffix');
+const suffixParts = contract<ContractJson>(SCENARIO, 'LlmPromptsService.Preview#suffixNoGit');
+const suffixSaved = contract<ContractJson>(SCENARIO, 'LlmPromptsService.Save#suffixNoGit');
 const refused = contract<ContractJson>(SCENARIO, 'LlmPromptsService.Save#invalid');
 
 const DEFAULT_TEXT = 'Default send-back text.';
@@ -79,12 +82,30 @@ const status = {
   text: STATUS_DEFAULT,
 };
 
+const SUFFIX_DEFAULT = 'Git: run any git or gh command in Bash.';
+const suffix = { ...suffixListed, defaultText: SUFFIX_DEFAULT, text: SUFFIX_DEFAULT };
+const suffixEdited = { ...suffixSaved, defaultText: SUFFIX_DEFAULT };
+const NO_GIT: string = suffixSaved.text;
+
 const promptList = (...prompts: ContractJson[]) => ({ prompts, storeError: '', revision: 0 });
 const fresh = promptList(gate, sendBack, finishStep, status);
 const afterSave = promptList(gate, sendBackEdited, finishStep, status);
 const afterReset = fresh;
 
 const noFindings = { errors: [], parts: [] };
+
+/** Saves the settings dialog, expects the one change sent, and reopens the prompts. */
+async function saveExpecting(
+  window: Page,
+  control: Parameters<typeof calls>[0],
+  change: { id: string; text: string; baseHash: string },
+): Promise<void> {
+  await window.locator('[data-testid="settings-save"]').click();
+  await expect(window.locator('[data-testid="settings-dialog"]')).toHaveCount(0);
+  const [save] = calls(control, IPC.llmPromptsSave);
+  expect(save.args).toEqual({ changes: [change] });
+  await openPrompts(window);
+}
 
 async function openPrompts(page: Page): Promise<void> {
   await emitWailsEvent(page, IPC.openSettings, undefined);
@@ -162,12 +183,7 @@ test('a valid draft previews with variable chips and saves the contract payload'
     parts.parts.map((p: ContractJson) => (p.var === '' ? p.text : p.value)).join(''),
   );
 
-  await window.locator('[data-testid="settings-save"]').click();
-  await expect(window.locator('[data-testid="settings-dialog"]')).toHaveCount(0);
-  const [save] = calls(control, IPC.llmPromptsSave);
-  expect(save.args).toEqual({ changes: [{ id: editID, text: editText, baseHash: listed.hash }] });
-
-  await openPrompts(window);
+  await saveExpecting(window, control, { id: editID, text: editText, baseHash: listed.hash });
   await expect(promptBadges(window, editID)).toHaveText('Edited');
 });
 
@@ -214,14 +230,7 @@ test('reset restores the default; saving it clears the badge', async ({ relaunch
 
   await expect.poll(() => promptEditorText(promptEditor(window))).toBe(DEFAULT_TEXT);
   await expect(promptBadges(window, editID)).toHaveCount(0);
-  await window.locator('[data-testid="settings-save"]').click();
-  await expect(window.locator('[data-testid="settings-dialog"]')).toHaveCount(0);
-  const [save] = calls(control, IPC.llmPromptsSave);
-  expect(save.args).toEqual({
-    changes: [{ id: editID, text: DEFAULT_TEXT, baseHash: saved.hash }],
-  });
-
-  await openPrompts(window);
+  await saveExpecting(window, control, { id: editID, text: DEFAULT_TEXT, baseHash: saved.hash });
   await expect(promptBadges(window, editID)).toHaveCount(0);
 });
 
@@ -241,4 +250,35 @@ test('a conflict shows the error and keeps the draft', async ({ relaunch }) => {
   await expect(window.locator('[data-testid="settings-save-error"]')).toHaveText(CONFLICT.message);
   await expect(window.locator('[data-testid="settings-dialog"]')).toBeVisible();
   await expect.poll(() => promptEditorText(promptEditor(window))).toBe(editText);
+});
+
+test('an override of the tools notice without the git fragments saves', async ({ relaunch }) => {
+  const list = promptList(gate, sendBack, finishStep, status, suffix);
+  const { window, control } = await relaunch({
+    control: [
+      { channel: IPC.llmPromptsList, response: list },
+      {
+        channel: IPC.llmPromptsList,
+        response: promptList(gate, sendBack, finishStep, status, suffixEdited),
+      },
+      previewOf(suffixListed.id, undefined, noFindings),
+      previewOf(suffixListed.id, NO_GIT, suffixParts),
+      {
+        channel: IPC.llmPromptsSave,
+        response: promptList(gate, sendBack, finishStep, status, suffixEdited),
+      },
+    ],
+  });
+  await openPrompts(window);
+  await promptRow(window, suffixListed.id).click();
+  await typeDraft(window, NO_GIT);
+
+  await expect(window.locator('[data-testid="llm-prompt-error"]')).toHaveCount(0);
+  await expect(window.locator('[data-testid="settings-save"]')).toBeEnabled();
+  await saveExpecting(window, control, {
+    id: suffixListed.id,
+    text: NO_GIT,
+    baseHash: suffixListed.hash,
+  });
+  await expect(promptBadges(window, suffixListed.id)).toHaveText('Edited');
 });

@@ -568,6 +568,9 @@
       },
       "tools": {
         "label": "Tools"
+      },
+      "toolsNone": {
+        "hint": "No tool ticked. The run gets every tool."
       }
     },
     "start": {
@@ -6456,13 +6459,6 @@
           "body": "Returned to the agent after it calls finish_step."
         }
       },
-      "headlessSandboxNote": {
-        "description": "Tells a sandboxed agent where it may write and to stop when the sandbox blocks an action.",
-        "title": "Sandbox notice",
-        "usedBy": {
-          "body": "Added to the prompt of every agent run under the sandbox."
-        }
-      },
       "headlessScriptReportSuffix": {
         "description": "Tells a smart script agent how to report its result with finish_step.",
         "title": "Script report instruction",
@@ -6478,14 +6474,14 @@
         }
       },
       "headlessSpaceInstructions": {
-        "description": "Tells the agent to create and change branches only through the Kira Space tools, and that Kira applies task file edits on save, with errors listed in the task state file.",
+        "description": "Says Kira tracks the task through the state tool and the task folder, how to finish and set status, offers the worktree and branch helpers, and where a bad call’s fix is.",
         "title": "Kira Space tools instructions",
         "usedBy": {
           "body": "Sent to {agent} when a run connects to the Kira Space tools server."
         }
       },
       "headlessSpaceSuffix": {
-        "description": "Tells the agent to run git only through the exec tool and how to add a worktree.",
+        "description": "Offers the git paths: Bash for any git or gh command, the state helpers for worktrees and branches, exec git outside a sandbox, and recording a new base.",
         "title": "Kira Space tools notice",
         "usedBy": {
           "body": "Added before the finish instruction of every agent step and smart step, and to the first message of manual, review and start sessions."
@@ -6513,7 +6509,7 @@
         }
       },
       "spaceCompactReminder": {
-        "description": "Reminds the agent of the task folder, git through exec, links and finishing, after the agent compacts its context.",
+        "description": "Reminds the agent of the task folder, the task worktree folder, the git offers, links, finishing and status, after the agent compacts its context.",
         "title": "Reminder after compaction",
         "usedBy": {
           "body": "Task runs and sessions. Claude re-reads it after compaction; OpenCode adds it to the compaction summary when its version supports that."
@@ -6534,24 +6530,24 @@
         }
       },
       "spaceRuleGitBookkeeping": {
-        "description": "Tells an agent to manage worktrees and branches only through state.",
-        "title": "Worktree rule",
+        "description": "Offers the state helpers for worktrees and branches and names the default worktree folder.",
+        "title": "Worktree helpers",
         "usedBy": {
-          "body": "Included in the headless space suffix and the post-compaction reminder, for worktrees and branches."
+          "body": "Included in the headless space suffix, the Kira Space tools instructions and the post-compaction reminder."
         }
       },
       "spaceRuleGitLocal": {
-        "description": "Tells an agent to run local git in Bash in its worktree.",
-        "title": "Local git rule",
+        "description": "Says any git or gh command runs in Bash.",
+        "title": "Git offer",
         "usedBy": {
           "body": "Included in the headless space suffix and the post-compaction reminder, for local git."
         }
       },
       "spaceRuleGitNetwork": {
-        "description": "Tells an agent how to fetch, pull, push and clone.",
-        "title": "Network git rule",
+        "description": "Offers exec git for fetch, pull, push and clone outside any sandbox.",
+        "title": "Exec git offer",
         "usedBy": {
-          "body": "Included in the headless space suffix, the sandbox note and the post-compaction reminder."
+          "body": "Included in the headless space suffix and the post-compaction reminder."
         }
       },
       "spaceRuleLinks": {
@@ -6569,8 +6565,8 @@
         }
       },
       "spaceRuleRebaseBase": {
-        "description": "Tells an agent to record a new base with state after a rebase onto another branch.",
-        "title": "Base rule",
+        "description": "Offers the state base action to record a new base after a rebase onto another branch.",
+        "title": "Base offer",
         "usedBy": {
           "body": "Included in the headless space suffix and the post-compaction reminder, for the base after a rebase."
         }
@@ -6587,6 +6583,13 @@
         "title": "Stop again rule",
         "usedBy": {
           "body": "Included in the step and orchestrator stop reminders."
+        }
+      },
+      "spaceRuleWorktrees": {
+        "description": "Names the task’s worktree folder, where new worktrees go by default.",
+        "title": "Worktree folder offer",
+        "usedBy": {
+          "body": "Included in the start message and the post-compaction reminder."
         }
       }
     },
@@ -7630,6 +7633,17 @@
           "waiting": {
             "label": "Waits for {owner}",
             "tooltip": "Based on {branch}"
+          },
+          "worktreeCreating": {
+            "label": "Creating worktree",
+            "tooltip": "Git is creating this branch’s worktree"
+          },
+          "worktreeFailed": {
+            "label": "Worktree failed"
+          },
+          "worktreeRemoving": {
+            "label": "Removing worktree",
+            "tooltip": "Git is removing this branch’s worktree"
           }
         },
         "chip": {
@@ -7787,6 +7801,12 @@
       "branchPanel": {
         "back": {
           "label": "← {title}"
+        },
+        "baseInferred": {
+          "label": "Base inferred"
+        },
+        "changes": {
+          "label": "{count} file, +{added} −{deleted} | {count} files, +{added} −{deleted}"
         },
         "copyBranchLink": {
           "tooltip": "Copy branch link"
@@ -8259,6 +8279,9 @@
       },
       "needs": {
         "action": {
+          "acknowledge": {
+            "label": "Acknowledge"
+          },
           "reMerge": {
             "label": "Re-merge"
           },
@@ -8281,6 +8304,12 @@
           "ciRunning": {
             "label": "CI running"
           },
+          "finished": {
+            "label": "Newly finished"
+          },
+          "idleLong": {
+            "label": "No recent activity"
+          },
           "prAwaitingMerge": {
             "label": "PR awaiting merge"
           },
@@ -8296,11 +8325,23 @@
           "reviewRequested": {
             "label": "Review requested"
           },
+          "sandboxBlocked": {
+            "label": "Sandbox blocked"
+          },
           "setupFailed": {
             "label": "Setup failed"
           },
           "staleMerge": {
             "label": "Stale merge"
+          },
+          "stopped": {
+            "label": "Stopped early"
+          },
+          "uncommitted": {
+            "label": "Uncommitted work"
+          },
+          "worktreeUnattached": {
+            "label": "Worktree unattached"
           }
         },
         "scope": {
@@ -8317,6 +8358,12 @@
           },
           "ciRunning": {
             "label": "CI is running on {branch} (PR #{number})"
+          },
+          "finished": {
+            "label": "{product} finished on {branch}; not viewed yet"
+          },
+          "idleLong": {
+            "label": "{product} on {branch} shows no activity for {duration}"
           },
           "prAwaitingMerge": {
             "label": "PR #{number} of {branch} awaits merge"
@@ -8344,6 +8391,12 @@
           },
           "staleMerge": {
             "label": "{branch} is stale in {target}"
+          },
+          "uncommitted": {
+            "label": "{branch} has an uncommitted file since the session ended | {branch} has {count} uncommitted files since the session ended"
+          },
+          "worktreeUnattached": {
+            "label": "Worktree {path} ({branch}) may belong to this task"
           }
         }
       },
@@ -8424,12 +8477,6 @@
       "ops": {
         "agentApproval": {
           "loading": "Waiting for your approval…"
-        },
-        "agentFetch": {
-          "loading": "Fetching remote…"
-        },
-        "agentPush": {
-          "loading": "Pushing branch…"
         },
         "agentReconcile": {
           "loading": "Updating the task rows…"
@@ -9156,6 +9203,51 @@
           "label": "Waiting since"
         }
       },
+      "sandbox": {
+        "chip": {
+          "advisory": {
+            "label": "Advisory"
+          },
+          "aria": "Sandbox: {value}",
+          "hosts": {
+            "label": "{count} host | {count} hosts"
+          },
+          "noNetwork": {
+            "label": "No network"
+          }
+        },
+        "coverage": {
+          "advisory": {
+            "label": "Advisory (asked, not forced)"
+          },
+          "enforced": {
+            "label": "Enforced"
+          }
+        },
+        "execNote": {
+          "body": "Exec and Kira’s own tools run outside the sandbox. Access and network limits cover the agent’s shell only."
+        },
+        "hosts": {
+          "aria": "Allowed hosts",
+          "hint": "Use a host like {host} or {wildcard}. HTTPS (port 443) only. The model API stays reachable.",
+          "placeholder": "Add a host",
+          "title": "Network allowlist"
+        },
+        "restartHint": {
+          "body": "Changes apply to sessions started after the change."
+        },
+        "rows": {
+          "access": {
+            "label": "Access"
+          },
+          "harden": {
+            "label": "Harden"
+          },
+          "on": {
+            "label": "On"
+          }
+        }
+      },
       "servicesGate": {
         "allRunning": {
           "hint": "Every service is running. Continue to start work."
@@ -9183,6 +9275,9 @@
         },
         "filter": {
           "placeholder": "Filter sessions"
+        },
+        "lastTool": {
+          "label": "Last tool {tool}"
         },
         "resumed": {
           "label": "{name} (resumed)"
@@ -9279,6 +9374,36 @@
             "label": "Session open"
           }
         },
+        "sandbox": {
+          "editHosts": {
+            "label": "Edit hosts…"
+          },
+          "harden": {
+            "label": "Harden (credentials, SSH agent, git hooks)"
+          },
+          "hostsMore": {
+            "label": "{hosts} +{count}"
+          },
+          "label": "Sandbox",
+          "networkAllowlist": {
+            "label": "Allowlist"
+          },
+          "networkNeedsAccess": {
+            "hint": "Turn on sandbox access first."
+          },
+          "networkOff": {
+            "label": "Model API only"
+          },
+          "networkOn": {
+            "label": "All hosts"
+          },
+          "read": {
+            "label": "Read only"
+          },
+          "write": {
+            "label": "Write access"
+          }
+        },
         "trigger": {
           "tooltip": "New terminal or agent session"
         }
@@ -9371,6 +9496,42 @@
           "label": "Divergence accepted"
         },
         "kind": {
+          "autoCollision": {
+            "label": "Accepted a change to {path} made after the agent’s last read"
+          },
+          "autoCreate": {
+            "label": "Created sub-task {title} without asking"
+          },
+          "autoHandover": {
+            "label": "Accepted another agent’s change to handover {path}"
+          },
+          "autoLink": {
+            "label": "Accepted another agent’s change to links in {path}"
+          },
+          "autoNote": {
+            "label": "Accepted another agent’s change to note {path}"
+          },
+          "autoProof": {
+            "label": "Accepted another agent’s change to proof {path}"
+          },
+          "autoProofDelete": {
+            "label": "Accepted deleting another agent’s proof {path}"
+          },
+          "autoStage": {
+            "label": "Kept {path} as a stale draft"
+          },
+          "autoUndo": {
+            "label": "Put {path} back to its earlier copy"
+          },
+          "ciFailed": {
+            "label": "CI failed on {branch}"
+          },
+          "ciPassed": {
+            "label": "CI passed on {branch}"
+          },
+          "kindChange": {
+            "label": "Review task became a task so an agent could write to it"
+          },
           "kiraRequestApprove": {
             "label": "Approved {branch}"
           },
@@ -9392,8 +9553,59 @@
           "messageFinish": {
             "label": "Finish forwarded to {to}: {text}"
           },
+          "prMerge": {
+            "label": "PR #{number} merged"
+          },
+          "prOpen": {
+            "label": "PR #{number} opened on {branch}"
+          },
+          "reminderSentStep": {
+            "label": "Step reminder sent for {step}"
+          },
+          "reminderSentSync": {
+            "label": "Sync reminder sent"
+          },
           "restart": {
             "label": "Kira restarted the orchestrator ({attempt}/3)"
+          },
+          "sandboxAck": {
+            "label": "Sandbox refusal acknowledged"
+          },
+          "sandboxDenied": {
+            "label": "Sandbox refused {op}: {target}"
+          },
+          "sandboxSet": {
+            "label": "Sandbox set: {access}, network {network}"
+          },
+          "sessionClosed": {
+            "label": "{who} closed"
+          },
+          "sessionCompact": {
+            "label": "{who} compacted its context"
+          },
+          "sessionCompactReminder": {
+            "label": "{who} compacted its context · reminder sent"
+          },
+          "sessionCrashed": {
+            "label": "{who} crashed (exit {code})"
+          },
+          "sessionEnded": {
+            "label": "{who} ended"
+          },
+          "sessionFinished": {
+            "label": "{who} finished"
+          },
+          "sessionFinishedTool": {
+            "label": "{who} finished · last tool {tool}"
+          },
+          "sessionInput": {
+            "label": "{who} needs your input"
+          },
+          "sessionResume": {
+            "label": "{who} resumed"
+          },
+          "sessionStart": {
+            "label": "{who} started"
           },
           "spawn": {
             "label": "Spawned {name} ({agent})"
@@ -9424,6 +9636,12 @@
           },
           "stepsSet": {
             "label": "Steps set: {names}"
+          },
+          "stopReminderStep": {
+            "label": "Stopped with {step} unfinished"
+          },
+          "stopReminderSync": {
+            "label": "Stopped before syncing"
           },
           "substepsSet": {
             "label": "{step} substeps: {names}"
@@ -9464,6 +9682,9 @@
         },
         "total": {
           "label": "Substeps {closed}/{total}"
+        },
+        "undo": {
+          "label": "Undo this change"
         }
       },
       "tui": {
@@ -10401,6 +10622,33 @@
           "notFound": {
             "label": "{agent} (not found)"
           }
+        },
+        "rules": {
+          "confirmTaskCreate": {
+            "description": "When off, an agent creates a sub-task at once and the timeline lets you undo it. When on, each sub-task waits for your approval.",
+            "label": "Ask before an agent creates a sub-task"
+          },
+          "rejectStaleDrafts": {
+            "description": "When off, a draft written for an earlier stage is kept and marked stale. When on, it is rejected and removed.",
+            "label": "Reject drafts written for an earlier stage"
+          },
+          "reviewDetailsEdits": {
+            "description": "When off, notes, links and proof from other agents, handovers and collisions are accepted at once and the timeline lets you undo them. When on, each waits for your approval.",
+            "label": "Review edits to task details"
+          },
+          "reviewTaskWrites": {
+            "description": "When on, an agent that declares a branch on a review task turns it into a regular task. When off, the agent is refused.",
+            "label": "Let agents write to review tasks"
+          },
+          "stepAgentsSpawn": {
+            "description": "When on, an agent running a workflow step can start other agents. When off, only the orchestrator can.",
+            "label": "Let step agents start other agents"
+          },
+          "stopGate": {
+            "description": "When on, an agent that stops with steps unfinished or unsynced is sent back once. When off, the stop passes and the board shows a reminder.",
+            "label": "Send agents back when they stop early"
+          },
+          "title": "Agent rules"
         },
         "usage": {
           "description": "Shows the 5-hour and weekly limits that {product} sessions started from Kira Space report. {product} hands the numbers to a status-line hook on this Mac. Nothing is sent anywhere, and no login or token is read. Applies to sessions started after you change it. Available on {agent} subscription plans only.",
@@ -14673,6 +14921,9 @@
           "label": "Let agents run kubectl and curl commands"
         },
         "execUnknown": {
+          "allow": {
+            "body": "A command outside kubectl and curl, sent with outsideSubset, runs without asking unless the agent asks you to confirm it."
+          },
           "ask": {
             "body": "A command outside kubectl and curl, sent with outsideSubset, shows its raw text and waits for your approval."
           },

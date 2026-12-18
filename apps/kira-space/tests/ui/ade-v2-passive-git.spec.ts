@@ -1,0 +1,126 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import {
+  type AdeBoardFx,
+  adeBoard,
+  adeBoardRow,
+  adeFixture,
+  openPlan,
+  openTask,
+} from './support/adeV2';
+import { contract } from './support/contract';
+import { calls } from './support/ipcCalls';
+import { IPC } from './support/ipcChannels';
+
+// Git moves the rows: a pushed branch, an inferred base and an unattached worktree with Attach.
+// Contract ade-passive-git; backend half: flows/adeflow passivegit_test.go
+// (TestPassiveGitBranchPushPR, TestPassiveGitWorktreePlacement).
+
+const SCENARIO = 'ade-passive-git';
+const TASK = 'T_cart';
+const ROW = 'b_cart';
+const TIP = 'c0ffee0000000000000000000000000000000000';
+const t = (id: string) => `[data-testid="${id}"]`;
+const row = (page: Page) => page.locator(`${t('ade-branch-row')}[data-branch-id="${ROW}"]`);
+
+interface Fx extends Record<string, unknown> {
+  name: string;
+  base: string;
+  baseInferred?: boolean;
+}
+
+function boardWith(key: 'pushed' | 'inferred', edit?: (b: AdeBoardFx) => void): AdeBoardFx {
+  const [fx] = contract<Fx[]>(SCENARIO, `AdeTaskService.Board#${key}`);
+  if (!fx) throw new Error('contract has no row');
+  return adeBoardRow(
+    ROW,
+    (cur) => ({
+      ...cur,
+      name: fx.name,
+      base: fx.base,
+      baseBranchId: '',
+      basePendingFrom: '',
+      baseInferred: fx.baseInferred,
+      tip: TIP,
+      remoteTip: key === 'pushed' ? TIP : undefined,
+    }),
+    edit,
+  );
+}
+
+async function openPanel(page: Page): Promise<void> {
+  await openTask(page, TASK);
+  await page.locator(`${t('ade-task-branch')}[data-branch-id="${ROW}"]`).click();
+}
+
+test('contract: a pushed branch shows Pushed on its row and in the panel', async ({ relaunch }) => {
+  const cr = contract<Record<string, unknown>>(SCENARIO, 'AdeTaskService.ChangeRequests#pushed');
+  const fx = adeFixture<{ branches: Record<string, unknown> }>('change-requests');
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: boardWith('pushed') },
+    {
+      channel: IPC.adeTaskChangeRequests,
+      response: { ...fx, branches: { ...fx.branches, [ROW]: cr } },
+    },
+  ]);
+  await expect(row(page).locator(t('ade-branch-pushed'))).toHaveText('Pushed');
+  await expect(row(page).locator(t('ade-branch-pr'))).toHaveAttribute('data-pr-state', 'open');
+  await openPanel(page);
+  await expect(page.locator(t('ade-panel-pushed'))).toBeVisible();
+});
+
+test('contract: a branch whose remote ref lags shows no Pushed', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [
+    {
+      channel: IPC.adeTaskBoard,
+      response: boardWith('pushed', (b) => {
+        const br = b.branches.find((x) => x.id === ROW);
+        if (br) br.remoteTip = 'older';
+      }),
+    },
+  ]);
+  await expect(row(page)).toBeVisible();
+  await expect(row(page).locator(t('ade-branch-pushed'))).toHaveCount(0);
+});
+
+test('contract: an inferred base is marked in the panel', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: boardWith('inferred') },
+  ]);
+  await openPanel(page);
+  await expect(page.locator(t('ade-panel-facts'))).toContainText('base feat/parent');
+  await expect(page.locator(t('ade-panel-base-inferred'))).toHaveText('Base inferred');
+});
+
+test('contract: an unattached worktree waits on each candidate and Attach posts its args', async ({
+  relaunch,
+}) => {
+  const [un] = contract<
+    { branch: string; candidates: string[]; codeRepoId: string; path: string; seenAt: number }[]
+  >(SCENARIO, 'AdeTaskService.Board#unattached');
+  if (!un) throw new Error('contract has no unattached worktree');
+  const withIt = adeBoard((b) => {
+    b.unattached = [{ ...un, codeRepoId: 'repo-web-app', candidates: [TASK], seenAt: Date.now() }];
+  });
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: withIt },
+  ]);
+  await expect(
+    page.locator(`[data-testid="ade-card"][data-task-id="${TASK}"] ${t('ade-task-status')}`),
+  ).toHaveAttribute('data-kind', 'worktree unattached');
+  await openTask(page, TASK);
+  const bar = page.locator(t('ade-unattached-row'));
+  await expect(bar).toContainText(un.branch);
+  control.respond(
+    IPC.adeTaskBoard,
+    adeBoard(() => {}),
+  );
+  await bar.locator(t('ade-unattached-attach')).click();
+  await expect.poll(() => calls(control, IPC.adeTaskAttachWorktree)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskAttachWorktree)[0]?.args).toEqual({
+    taskId: TASK,
+    codeRepoId: 'repo-web-app',
+    path: un.path,
+  });
+  await expect(page.locator(t('ade-unattached-row'))).toHaveCount(0);
+});

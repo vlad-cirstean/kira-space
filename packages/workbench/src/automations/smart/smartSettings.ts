@@ -2,7 +2,6 @@ import {
   BUILTIN_TOOLS,
   BUILTIN_VARS,
   DEFAULT_SMART,
-  DEFAULT_TOOLS,
   type McpChoice,
   type SmartSettings,
 } from '@shared/domain/scripts';
@@ -14,7 +13,7 @@ export function defaultSmart(model: string): SmartSettings {
     maxBudgetUsd: DEFAULT_SMART.maxBudgetUsd,
     noCostCap: DEFAULT_SMART.noCostCap,
     timeout: DEFAULT_SMART.timeout,
-    tools: [...DEFAULT_TOOLS],
+    tools: [...BUILTIN_TOOLS],
     bashPatterns: [],
     mcp: [],
   };

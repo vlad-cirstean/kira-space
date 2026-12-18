@@ -84,6 +84,7 @@ func (b *TaskBoard) detachRow(ctx context.Context, old model.AdeTaskBranch, repl
 		b.snapshotChangeRequests(ctx, old.TaskID, []model.AdeTaskBranch{old})
 		b.snapshotReviewComments(ctx, []model.AdeTaskBranch{old})
 	}
+	b.forgetRows(old.ID)
 	return worktreeErr, nil
 }
 

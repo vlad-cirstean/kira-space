@@ -5,11 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"sort"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
@@ -197,10 +199,12 @@ func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSes
 	call := b.taskCallOf(tc)
 	ctx = withDetailsSession(withTaskCall(ctx, call), s)
 	sess := taskfiles.Session{Key: s.key, Role: s.role, LastSync: last, Step: fileSlug(cmpNonEmpty(s.step, call.step))}
-	res, err := df.svc.Submit(ctx, taskfiles.Request{TaskID: taskID, Paths: paths, Session: sess})
+	rules := b.rules()
+	res, err := df.svc.Submit(ctx, taskfiles.Request{TaskID: taskID, Paths: paths, Session: sess, Review: rules.ReviewDetailsEdits, RejectStale: rules.RejectStaleDrafts})
 	if err != nil {
 		return res, err
 	}
+	b.recordAutoAccepts(taskID, sess.Step, res)
 	errsMoved := false
 	if s.role.Agent() {
 		errsMoved = df.recordFileErrors(taskID, paths, res)
@@ -220,6 +224,21 @@ func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSes
 	}
 	b.notifyBoardNow(taskChanged(taskID))
 	return res, nil
+}
+
+// recordAutoAccepts puts each change accepted without approval on the timeline; the event keeps
+// the replaced copy for UndoAccept.
+func (b *TaskBoard) recordAutoAccepts(taskID, step string, res taskfiles.Result) {
+	for _, f := range res.Files {
+		a := f.Auto
+		if a == nil {
+			continue
+		}
+		d := eventData{Step: step, Path: f.Path, Cause: string(a.Cause), Prior: a.Prior, After: a.After, Stale: a.Stale}
+		if err := b.appendEvent(taskID, model.AdeEventAutoAccept, kiraActor, d); err != nil {
+			slog.Warn("ade: record auto-accept", "scope", "ade", "task", taskID, "path", f.Path, "err", err)
+		}
+	}
 }
 
 // recordFileErrors keeps invalid and rejected agent-write results for state.yaml, dropping paths a

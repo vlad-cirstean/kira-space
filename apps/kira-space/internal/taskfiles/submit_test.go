@@ -118,7 +118,7 @@ func TestSubmitCollision(t *testing.T) {
 	e.seedBy("s2", rel, "other text\n") // accepted by another agent at e.now
 	e.disk(rel, "agent text\n")
 	req := func() FileResult {
-		res, err := e.svc.Submit(context.Background(), Request{TaskID: e.taskID, Paths: []string{rel},
+		res, err := e.svc.Submit(context.Background(), Request{TaskID: e.taskID, Paths: []string{rel}, Review: true,
 			Session: Session{Key: "s1", Role: RoleStep, Step: "implement", LastSync: e.now.Add(-time.Minute)}})
 		if err != nil {
 			t.Fatal(err)
@@ -263,5 +263,29 @@ func TestSubmitSkipsOpenIntent(t *testing.T) {
 	e.disk(rel, "agent edit\n")
 	if f := e.submit(RoleStep, "s1", rel).find(rel); f.Status != StatusPending {
 		t.Fatalf("a file that is not what Kira writes: %+v", f)
+	}
+}
+
+// With the owner's rules off, another agent's note edit and a wrong-stage draft are accepted at
+// once and report what an undo needs; the draft is kept and marked stale.
+func TestSubmitAutoAccepts(t *testing.T) {
+	e := newEnv(t)
+	const rel = "notes/20261101T090000-a1.md"
+	e.seed(rel, "other note\n")
+	e.h.author[rel] = AuthorAgent
+	e.disk(rel, "agent edit\n")
+	e.disk("handovers/draft-review.md", "x\n")
+	res, err := e.svc.Submit(context.Background(), Request{TaskID: e.taskID,
+		Session: Session{Key: "s1", Role: RoleStep, Step: "implement", LastSync: e.now.Add(-time.Hour)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	note := res.find(rel)
+	if note.Status != StatusAccepted || note.Auto == nil || note.Auto.Cause != CauseNote || len(e.ev.pending) != 0 {
+		t.Fatalf("note %+v, pending %d", note, len(e.ev.pending))
+	}
+	draft := res.find("handovers/draft-review.md")
+	if draft.Status != StatusAccepted || draft.Auto == nil || !draft.Auto.Stale || draft.Message == "" {
+		t.Fatalf("draft %+v", draft)
 	}
 }

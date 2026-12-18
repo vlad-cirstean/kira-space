@@ -6,22 +6,39 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// A lease push always asks, and git's own lease check still refuses a remote commit the agent
-// never fetched. Contract ade-git-exec: tests/ui/ade-v2-git-exec.spec.ts reads #forcePush.
+// askOnPush sets the owner exec rule that makes every git push ask, until the test ends.
+func (f *gitFixture) askOnPush(t *testing.T) {
+	t.Helper()
+	set := func(rules []execrules.Rule) {
+		if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecRules: &rules}}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set([]execrules.Rule{{Action: execcmd.Ask, Tool: "git", Verbs: []string{"push"}, Targets: []string{"*"}, Effects: []string{"*"}}})
+	t.Cleanup(func() { set([]execrules.Rule{}) })
+}
+
+// A push follows the owner's exec rules (here: git push asks), a plain --force passes through
+// to git, and git's own lease check still refuses a remote commit the agent never fetched.
+// Contract ade-git-exec: tests/ui/ade-v2-git-exec.spec.ts reads #forcePush.
 func TestExecForcePush(t *testing.T) {
 	f := newGateFixture(t)
+	f.askOnPush(t)
 	wt := f.addWorktree(t, "feat/lease", "main")
 	gitIn(t, wt, "push", "-q", "-u", "origin", "feat/lease")
 	gitIn(t, wt, "commit", "-q", "--amend", "-m", "amended")
 	local := gitIn(t, wt, "rev-parse", "HEAD")
 
-	// A plain push of the amended branch is refused by git, and --force is not offered.
-	out, bad := f.git(t, "git -C "+wt+" push --force origin feat/lease")
-	if !bad || !strings.Contains(out, "--force-with-lease") || !strings.Contains(out, "Nothing ran") {
-		t.Fatalf("push --force = %q (error %v), want the lease hint", out, bad)
+	// A plain --force reaches git, after the owner's rule asks.
+	if out, bad := f.ask(t, "git -C "+wt+" push --force origin feat/lease", "", true); bad || f.bare.Git("rev-parse", "feat/lease") != local {
+		t.Fatalf("push --force = %q (error %v), want the amended tip on the remote", out, bad)
 	}
 
 	// Another clone moves the branch: the lease still names the old tip, so git refuses.
@@ -31,7 +48,7 @@ func TestExecForcePush(t *testing.T) {
 	mate.Git("push", "-q", "origin", "feat/lease")
 	mateTip := f.bare.Git("rev-parse", "feat/lease")
 	gitIn(t, wt, "fetch", "-q", "origin")
-	out, _ = f.ask(t, "git -C "+wt+" push --force-with-lease origin feat/lease", "ApprovalsService.List#forcePush", true)
+	out, _ := f.ask(t, "git -C "+wt+" push --force-with-lease origin feat/lease", "ApprovalsService.List#forcePush", true)
 	if strings.Contains(out, `"exitCode":0`) || f.bare.Git("rev-parse", "feat/lease") != mateTip {
 		t.Fatalf("lease push over a moved remote = %s, want git to refuse and keep %s", out, mateTip)
 	}

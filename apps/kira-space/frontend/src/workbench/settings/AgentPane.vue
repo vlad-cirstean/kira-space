@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ResetToDefaultButton from '@theme/components/ResetToDefaultButton.vue';
+import SectionHeading from '@theme/components/SectionHeading.vue';
 import { Button } from '@theme/components/ui/button';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@theme/components/ui/field';
 import { NativeSelect } from '@theme/components/ui/native-select';
@@ -20,10 +21,63 @@ const { info } = useAgentInfo();
 const { list } = useAgentList();
 const providerId = useId();
 
-type NotifyLeaf = Exclude<
+type NotifyLeaf =
+  | 'notifyEnabled'
+  | 'notifyOnFinished'
+  | 'notifyOnNeedsInput'
+  | 'notifyOnRunEnded'
+  | 'notifyIncludeMessage';
+
+type RuleLeaf = Extract<
   keyof Settings['agent'],
-  'provider' | 'hermetic' | 'keepAwakeWithAgents' | 'usageEnabled'
+  | 'stopGate'
+  | 'confirmTaskCreate'
+  | 'rejectStaleDrafts'
+  | 'reviewDetailsEdits'
+  | 'reviewTaskWrites'
+  | 'stepAgentsSpawn'
 >;
+
+const rules = computed<{ leaf: RuleLeaf; testid: string; label: string; description: string }[]>(
+  () => [
+    {
+      leaf: 'stopGate',
+      testid: 'settings-agent-stop-gate',
+      label: t('space.settings.agent.rules.stopGate.label'),
+      description: t('space.settings.agent.rules.stopGate.description'),
+    },
+    {
+      leaf: 'confirmTaskCreate',
+      testid: 'settings-agent-confirm-task-create',
+      label: t('space.settings.agent.rules.confirmTaskCreate.label'),
+      description: t('space.settings.agent.rules.confirmTaskCreate.description'),
+    },
+    {
+      leaf: 'rejectStaleDrafts',
+      testid: 'settings-agent-reject-stale-drafts',
+      label: t('space.settings.agent.rules.rejectStaleDrafts.label'),
+      description: t('space.settings.agent.rules.rejectStaleDrafts.description'),
+    },
+    {
+      leaf: 'reviewDetailsEdits',
+      testid: 'settings-agent-review-details-edits',
+      label: t('space.settings.agent.rules.reviewDetailsEdits.label'),
+      description: t('space.settings.agent.rules.reviewDetailsEdits.description'),
+    },
+    {
+      leaf: 'reviewTaskWrites',
+      testid: 'settings-agent-review-task-writes',
+      label: t('space.settings.agent.rules.reviewTaskWrites.label'),
+      description: t('space.settings.agent.rules.reviewTaskWrites.description'),
+    },
+    {
+      leaf: 'stepAgentsSpawn',
+      testid: 'settings-agent-step-agents-spawn',
+      label: t('space.settings.agent.rules.stepAgentsSpawn.label'),
+      description: t('space.settings.agent.rules.stepAgentsSpawn.description'),
+    },
+  ],
+);
 
 // Master first; the rest are disabled while it is off.
 const notifyLeaves = computed<{ leaf: NotifyLeaf; testid: string; label: string }[]>(() => [
@@ -79,6 +133,10 @@ function sendTest(): void {
 
 function setUsage(on: boolean): void {
   props.draft.agent.usageEnabled = on;
+}
+
+function setRule(leaf: RuleLeaf, on: boolean): void {
+  props.draft.agent[leaf] = on;
 }
 
 function setKeepAwake(on: boolean): void {
@@ -228,5 +286,29 @@ function setKeepAwake(on: boolean): void {
         @click="resetLeaf('agent', 'usageEnabled')"
       />
     </Field>
+
+    <div class="flex flex-col gap-3 border-t pt-4" data-testid="settings-agent-rules">
+      <SectionHeading :label="t('space.settings.agent.rules.title')" />
+      <Field v-for="r in rules" :key="r.leaf" orientation="horizontal">
+        <Switch
+          :id="`${switchId}-${r.leaf}`"
+          :model-value="draft.agent[r.leaf]"
+          :data-testid="r.testid"
+          @update:model-value="(v) => setRule(r.leaf, v === true)"
+        />
+        <FieldContent>
+          <FieldLabel :for="`${switchId}-${r.leaf}`">{{ r.label }}</FieldLabel>
+          <FieldDescription>
+            {{ r.description }}
+          </FieldDescription>
+        </FieldContent>
+        <ResetToDefaultButton
+          class="ml-auto"
+          :data-testid="`settings-reset-agent-${r.leaf}`"
+          :at-default="isAtDefault('agent', r.leaf)"
+          @click="resetLeaf('agent', r.leaf)"
+        />
+      </Field>
+    </div>
   </div>
 </template>

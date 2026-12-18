@@ -40,7 +40,11 @@
       "tools": [
         "Read",
         "Grep",
-        "Glob"
+        "Glob",
+        "Edit",
+        "Write",
+        "NotebookEdit",
+        "Bash"
       ]
     },
     "sortOrder": 0,
@@ -72,7 +76,11 @@
       "tools": [
         "Read",
         "Grep",
-        "Glob"
+        "Glob",
+        "Edit",
+        "Write",
+        "NotebookEdit",
+        "Bash"
       ]
     },
     "sortOrder": 0,
@@ -122,6 +130,10 @@
         "Read",
         "Grep",
         "Glob",
+        "Edit",
+        "Write",
+        "NotebookEdit",
+        "Bash",
         "mcp__fake__echo",
         "mcp__kira-space__finish_step"
       ],
@@ -131,7 +143,11 @@
       "tools": [
         "Read",
         "Grep",
-        "Glob"
+        "Glob",
+        "Edit",
+        "Write",
+        "NotebookEdit",
+        "Bash"
       ]
     },
     "trigger": "manual"
@@ -172,13 +188,21 @@
         "Read",
         "Grep",
         "Glob",
+        "Edit",
+        "Write",
+        "NotebookEdit",
+        "Bash",
         "mcp__kira-space__finish_step"
       ],
       "mcpServers": [],
       "tools": [
         "Read",
         "Grep",
-        "Glob"
+        "Glob",
+        "Edit",
+        "Write",
+        "NotebookEdit",
+        "Bash"
       ]
     },
     "trigger": "manual"
@@ -189,6 +213,10 @@
       "Read",
       "Grep",
       "Glob",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "Bash",
       "mcp__fake__echo",
       "mcp__kira-space__finish_step"
     ],
@@ -244,7 +272,11 @@
     "tools": [
       "Read",
       "Grep",
-      "Glob"
+      "Glob",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "Bash"
     ]
   },
   "ScriptRunsService.ReadLog": {

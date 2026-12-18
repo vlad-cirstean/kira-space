@@ -1,25 +1,19 @@
 package ade
 
 import (
-	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"log/slog"
-	"slices"
-	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/agentsandbox"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
 // Confines headless agents: resolves each run's policy, applies the sandbox to the process spec,
-// records denials, serves sandbox git tools.
+// records denials.
 
 type sandboxRun struct {
 	access  agentsandbox.Access
@@ -30,10 +24,8 @@ type sandboxRun struct {
 	scratch string
 	notes   []string
 	release func()
-}
-
-type sandboxTarget struct {
-	codeRepoID, branch, worktree string
+	// denialEvents counts the timeline events the session wrote.
+	denialEvents atomic.Int32
 }
 
 func (sr *sandboxRun) cleanup() {
@@ -99,131 +91,6 @@ func (b *TaskBoard) watchDenials(id string, sr *sandboxRun, pid int, count func(
 		stop()
 		flush("")
 	}
-}
-
-func (b *TaskBoard) sandboxTargetOf(runID string) (sandboxTarget, error) {
-	v, ok := b.sandboxTargets.Load(runID)
-	if !ok {
-		return sandboxTarget{}, errors.New("this run has no sandbox git access")
-	}
-	return v.(sandboxTarget), nil
-}
-
-// FetchRemote implements agentmcp.SandboxGit: it fetches one remote of the run's repo.
-func (b *TaskBoard) FetchRemote(ctx context.Context, runID, remote string) (agentmcp.RemoteResult, error) {
-	t, err := b.sandboxTargetOf(runID)
-	if err != nil {
-		return agentmcp.RemoteResult{}, err
-	}
-	entry, err := b.fetchTarget(ctx, t, remote)
-	if err != nil {
-		return agentmcp.RemoteResult{}, err
-	}
-	// The network step runs outside repoMutex but queues behind other ADE remote ops on the repo.
-	res, err := b.runRemote(ctx, t.codeRepoID, entry, gitsession.RemoteOpParams{Kind: "fetch", Remote: remote})
-	if err != nil {
-		return agentmcp.RemoteResult{}, err
-	}
-	return remoteResult(remote, t.branch, res)
-}
-
-func (b *TaskBoard) fetchTarget(ctx context.Context, t sandboxTarget, remote string) (*gitsession.RepoEntry, error) {
-	mu := b.repoMutex(t.codeRepoID)
-	mu.Lock()
-	defer mu.Unlock()
-	entry, err := b.openRepo(ctx, t.codeRepoID)
-	if err != nil {
-		return nil, err
-	}
-	names, err := entry.Remotes(ctx)
-	if err != nil {
-		return nil, err
-	}
-	if !slices.Contains(names, remote) {
-		return nil, agentmcp.ToolError("remote must be one of: " + strings.Join(names, ", "))
-	}
-	return entry, nil
-}
-
-func (b *TaskBoard) PushBranch(ctx context.Context, runID string, force bool) (agentmcp.RemoteResult, error) {
-	t, err := b.sandboxTargetOf(runID)
-	if err != nil {
-		return agentmcp.RemoteResult{}, err
-	}
-	entry, remote, params, err := b.pushTarget(ctx, t, force)
-	if err != nil {
-		return agentmcp.RemoteResult{}, err
-	}
-	res, err := b.runRemote(ctx, t.codeRepoID, entry, params)
-	if err != nil {
-		return agentmcp.RemoteResult{}, err
-	}
-	out, err := remoteResult(remote, t.branch, res)
-	b.notifyBoard()
-	return out, err
-}
-
-// pushTarget checks the worktree and preflights the push under the repo lock; the push runs after
-// it drops.
-func (b *TaskBoard) pushTarget(ctx context.Context, t sandboxTarget, force bool) (*gitsession.RepoEntry, string, gitsession.RemoteOpParams, error) {
-	mu := b.repoMutex(t.codeRepoID)
-	mu.Lock()
-	defer mu.Unlock()
-	entry, err := b.openRepo(ctx, t.codeRepoID)
-	if err != nil {
-		return nil, "", gitsession.RemoteOpParams{}, err
-	}
-	head, err := entry.WorktreeHeadRef(ctx, t.worktree)
-	if err != nil {
-		return nil, "", gitsession.RemoteOpParams{}, err
-	}
-	if head != "refs/heads/"+t.branch {
-		return nil, "", gitsession.RemoteOpParams{}, agentmcp.ToolError("your worktree is not on " + t.branch)
-	}
-	remote := forcePushRemote(ctx, entry, t.branch)
-	if remote == "" {
-		return nil, "", gitsession.RemoteOpParams{}, agentmcp.ToolError("the repo has no remote to push to")
-	}
-	pf, err := entry.PushPreflightTo(ctx, remote, t.branch, t.branch)
-	if err != nil {
-		return nil, "", gitsession.RemoteOpParams{}, err
-	}
-	if pf.ProtectedBy != nil {
-		return nil, "", gitsession.RemoteOpParams{}, agentmcp.ToolError(t.branch + " is a protected branch")
-	}
-	params := gitsession.RemoteOpParams{Kind: "push", Remote: remote, Branch: t.branch, RemoteBranch: t.branch, SetUpstream: pf.Upstream == nil}
-	if force {
-		params = gitsession.RemoteOpParams{Kind: "forcePush", Remote: remote, Branch: t.branch, RemoteBranch: t.branch, ExpectedRemoteTip: pf.RemoteTip}
-	}
-	return entry, remote, params, nil
-}
-
-func remoteResult(remote, branch string, res gitsession.RemoteOpResult) (agentmcp.RemoteResult, error) {
-	if res.Error != nil {
-		return agentmcp.RemoteResult{}, agentmcp.ToolError(res.Error.Message)
-	}
-	var lines []string
-	for _, u := range res.Updates {
-		from, to := "none", "none"
-		if u.From != nil {
-			from = short(*u.From)
-		}
-		if u.To != nil {
-			to = short(*u.To)
-		}
-		lines = append(lines, fmt.Sprintf("%s %s..%s", u.Ref, from, to))
-	}
-	if len(lines) == 0 {
-		lines = append(lines, "up to date")
-	}
-	return agentmcp.RemoteResult{Remote: remote, Branch: branch, Output: strings.Join(lines, "\n")}, nil
-}
-
-func short(sha string) string {
-	if len(sha) > 8 {
-		return sha[:8]
-	}
-	return sha
 }
 
 func badgeFrom(access string, enforced bool, denialCount int, denialsJSON string) *adewire.RunSandboxBadge {

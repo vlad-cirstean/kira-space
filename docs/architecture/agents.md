@@ -31,8 +31,8 @@ The agent CLI sits behind one interface, so a second provider needs no caller ch
   terminalID, cwd, command, configFile)` returns the command, the hook env and an error. Claude's `ComposeInto`
   prepends Kira's entry to every event and wraps `statusLine`; a read or write error fails the launch.
 - Claude maps `RenderSettings` to `--mcp-config` (app file joins the grant's), `--settings` (hooks, permissions,
-  `model`, `statusLine`) and env. A headless render drops `defaultMode`, `allow` and `statusLine`: an unattended run
-  must not enter plan mode or widen its tools, and `claude -p` never runs a status line; `deny` still applies.
+  `model`, `statusLine`) and env. A headless render keeps the owner's `defaultMode`, `allow` and `deny` and drops `statusLine`
+  (`claude -p` never runs one). A smart run takes the app settings file but never its `mcp` role: the ticked MCP set stays the owner's per-script choice. An isolated run with user MCP servers and app settings gets one merged `--settings` file.
   `disableAllHooks` stays only on isolated runs that tick a user CLI server with hermetic off (P444); hermetic runs tick app servers and take app settings.
   Details in "Agent settings (P453)".
 - A missing optional role is handled per caller. Smart scripts refuse: `plan` sets
@@ -186,21 +186,20 @@ config, project files.
 Kira derives nothing from agent content (links, notes, status). Every change here makes the agent's own call or edit
 easier, or its error clearer.
 
-- One source per fact. `headless.space.instructions` (MCP Instructions): when to call `state`. `headless.space.suffix`:
-  git and worktree rules. `headless.space.files`: file rules, README holds the format. Each `state` action line starts
+- One source per fact. `headless.space.instructions` (MCP Instructions): when to call `state`, names the worktree helpers.
+  `headless.space.suffix`: the git offers. `headless.space.files`: file rules, README holds the format. Each `state` action line starts
   with when to call it. `worktree.remove` shows one form, `{worktree}`; `{repo, branch}` stays accepted, undocumented.
-- Git: Bash, exec, state. Prompts tell agents to run local git in Bash, network git through exec and
-  worktrees and branches through `state` (`worktree.add`, `branch.switch`, `branch.rename`, `branch.base`).
-  Bash git is not denied; Kira follows HEAD moves (drift flags). A folder that moved under a row shows as a drift
-  flag; only state calls rewrite rows.
+- Git: Bash, exec, state. Prompts offer Bash for any git or gh command, the `state` helpers (`worktree.add` with the
+  task worktree folder as default, `branch.switch`, `branch.rename`), exec git outside a sandbox and `branch.base`
+  after a rebase, open to every task agent. Kira refuses none of it: results carry `note:` lines. Bash git is not denied; Kira follows HEAD
+  moves (drift flags) and adopts a worktree added in Bash. Only the owner's exec rules ask or deny.
   exec's grammar is `fetch`, `pull --ff-only`, `push`, lease push, `push --delete`, `clone`, `ls-remote`, `remote`.
-  `gitGate` (undeclared repo) names the exact `repo.declare` call (`agentmcp.DeclareCall`); `gitSite` names
-  `repos[].path` and `repos[].worktree`. See `ade.md` "Git: Bash, exec, state".
+  An undeclared registered repo is declared on its first git use. See `ade.md` "Git: Bash, exec, state".
 - Task files. `links.yaml` is always written (`links: []` when empty); its header and the README name the entry shape
   (`taskfiles.LinkEntryExample`). `parseLinks` (agent path only) takes a missing `kind` as `link`, a missing title as
   URL host plus path (or the ref), a bare URL item as a link. Unknown keys and bad kinds name the valid ones
   (`ReportableKinds`). A restored Kira-owned file says where the text goes (`taskfiles.RestoreText`).
-- Post-compaction reminder, prompt `space.compact.reminder` (vars: task folder, live steps). Answered when the
+- Post-compaction reminder, prompt `space.compact.reminder` (vars: task folder, task worktree folder, live steps). Answered when the
   session starts after a compaction: the hook listener asks `Tracker.Answer`, whose compact handler
   (`TaskBoard.OnCompact`) renders it with `stepsBlock`, and the provider codec hands it back (Claude
   `additionalContext` of the `SessionStart` hook, lands at the tail of the compacted context; OpenCode: the plugin
@@ -209,26 +208,29 @@ easier, or its error clearer.
 
 ## Kira never blocks agent tools (P901)
 
-Owner 2026-12-17: Kira only tracks what happens. An agent may use any tool or command the owner has not denied.
+Owner 2026-12-17: Kira only tracks what happens. Prompts offer, never forbid: `checkprompts` (`offerProblems`) fails
+a Space default with never, only through, not in Bash or change nothing; `TestSpacePromptsOffer` checks the rendered
+prompts. An agent may use any tool or command the owner has not denied.
+Kira adds no rule, gate, refusal or sandbox the owner did not configure (N25).
 Kira adds no deny, disallow, permission mode or refusing hook answer to an agent's own tools (Bash, Edit, Write,
 WebFetch, MCP servers, any built-in) on any launch.
 
-Owner-set rules pass through unchanged. Owner-set means one of:
+Owner-set rules pass through unchanged. Owner-set means one of (`Agent rules` settings, `agent.stopGate`, `confirmTaskCreate`, `rejectStaleDrafts`, `reviewDetailsEdits`, `reviewTaskWrites`, `stepAgentsSpawn`, count too):
 
 - the owner's own agent config files (`~/.claude/settings*.json`, project `.claude/settings*.json`, OpenCode config):
   Kira reads them, never writes them;
 - Kira's agent settings file `settings.yaml` (`internal/agentcfg`): `permissions.deny`, `permission_mode` and tool
   lists render verbatim;
-- a confinement the owner picked: a step's `sandbox` block (default `off`), a smart script's ticked tool list;
+- a confinement the owner picked: the task's sandbox (launch menu: access, harden, network, hosts; default access `off`, network `on`), a smart script's ticked tool list (none ticked: the provider's default tools);
 - approval policy on Kira's own tools (connection MCP modes, `dbMcp.execRules`, approval cards): the owner decides.
 
 A literal rule built in Kira code is Kira-originated and forbidden. Refusals of a request to Kira's own MCP tools
-(exec grammar, `state` checks) stay; they name the fix. The `Stop` hook `block` hands a reminder once and the next stop
-passes (`ade.Tracker.Answer`); it refuses no tool.
+(exec grammar, `state` checks) stay; they name the fix. The `Stop` hook `block` exists only with the owner setting `agent.stopGate` on (default off): it hands the gate text once and the next stop
+passes (`ade.Tracker.Answer`, answered by `TaskBoard.StopAnswer`); it refuses no tool. Off, the stop passes and the board shows a reminder.
 
 History: `Bash(git:*)` dropped in v0.3.31, re-added as `GitBookkeepingDenies` through `--disallowedTools` in v0.3.36,
 removed in v0.3.39. Guard N25 (`scripts/check-conventions.ts`) fails a deny-list write, block flag or refusing hook
-answer (Claude flags `--disallowedTools`, `--disallowed-tools`, `--tools`; OpenCode `"deny"` rule entries) outside the owner-set files and exact lines it lists. An owner instruction that a path goes through a Kira tool is prompt text,
+answer (Claude flags `--disallowedTools`, `--disallowed-tools`, `--tools`; OpenCode `"deny"` rule entries; tool rules built by concat; denial functions with a bare tool literal slice) and a hard-coded sandbox (`agentsandbox.Input{`, `AccessWrite`, `AccessRead`, `adewire.LaunchSandbox{`, `.WriteSandbox()` outside `internal/agentsandbox/`) outside the exact lines it lists (`AGENT_BLOCK_LINE_ALLOW`, no whole-file allow). It also fails a stop answer that skips `StopAnswer` or ignores `StopGate`, an exec default of Ask or Deny, a forced exec prompt and an exec-unknown default of ask or deny (`ownerSettingHits`). An owner instruction that a path goes through a Kira tool is prompt text,
 never a deny.
 
 ## App prompts (P271)
@@ -237,12 +239,12 @@ never a deny.
   descriptions); dynamic reminders append at the tail only (`SessionStart:compact`, tool results). No per-turn hook
   (`UserPromptSubmit`, `PostToolUse`) carries reminder or state text.
 - internal/llmprompts holds every LLM prompt and LLM-facing instruction both apps send; internal/prompts is the P246 popup router, not this package.
-- registry.go is the only file with prompt text; it has 254 entries, accessed via typed handle Prompt[V] with Text(src, vars), and NoVars for entries without variables.
+- registry.go is the only file with prompt text; it has 139 entries, accessed via typed handle Prompt[V] with Text(src, vars), and NoVars for entries without variables.
 - User-authored text (smart-script bodies, workflow step prompts), tool and server names, tool error strings and result data formatting are kept out of the prompt registry.
 - Prompt kinds are system, message, suffix, instructions, tool, argument (one MCP tool property description, with Parent tool and Field), toolResult, and fragment (included via {{template}}).
-- Each agent-facing rule is stated once, as a `space.rule.*` fragment (git local, bookkeeping, network, rebase base, finish, folder, links); composites include it with `{{template}}` and list it in `RequiredFragments`, so an override that drops it falls back to the default. `TestOneRuleSource` fails when another entry restates a rule phrase.
+- Each agent-facing rule is stated once, as a `space.rule.*` fragment (git local, bookkeeping, network, rebase base, finish, folder, links); composites include it with `{{template}}`. `RequiredFragments` keep only finish, status, folder, links, playbooks and stopAgain where listed; the git fragments are optional in an override, so one that drops them is accepted. `TestOneRuleSource` fails when another entry restates a rule phrase.
 - InputSchema[T] sets each tool property's description from its argument entry, a mismatch panics at server build, and jsonschema tags are not used.
-- Prompts use text/template, one set per resolve, with only the funcs inc and join; an entry with NoVars and no fragments is literal and never parsed.
+- Prompts use text/template, one set per resolve, with only the funcs inc and join; an entry with NoVars and no `{{template}}` in its default is literal and never parsed.
 - After an intended default prompt change, regenerate testdata/golden with go test ./internal/llmprompts -run TestGolden -update and review the diff.
 - RenderParts wraps each string variable in marker runes and splits, so Settings Preview marks resolved values with VarText; a failed self-check returns one literal part.
 - Prompt overrides are stored in <home>/config/prompts/llm-prompts.json (~/.kira-space/), written through `internal/fileservice` at mode 0600, shaped {version, revision, overrides: {id: {text, defaultHash, updatedAt}}}.

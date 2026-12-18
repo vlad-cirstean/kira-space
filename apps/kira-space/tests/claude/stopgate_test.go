@@ -5,16 +5,28 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
+
+// stopGateOn turns on the owner's stop setting; off, Kira only records a reminder.
+func stopGateOn(t *testing.T, f *adeFixture) {
+	t.Helper()
+	on := true
+	if _, err := f.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{Agent: &model.AgentPatch{StopGate: &on}}}); err != nil {
+		t.Fatalf("Settings.Set stopGate: %v", err)
+	}
+}
 
 // TestAdeStopGate stops a spawned step agent with its step open: Kira answers the Stop with the
 // gate, the agent finishes the step, and the orchestrator receives one forwarded message with the
 // finish.
 func TestAdeStopGate(t *testing.T) {
 	f := newAdeFixture(t, allowDraft)
+	stopGateOn(t, f)
 	task := f.createTask(t, "Real stop gate")
 	orch, orchMark := f.openOrchestrator(t, task, "feat/real-stop-gate")
 	o := f.installOpener(t, orch.Cwd)
@@ -89,6 +101,7 @@ func TestAdeStopGate(t *testing.T) {
 // Stop with the sync reminder and the agent sets the status.
 func TestAdeSyncReminder(t *testing.T) {
 	f := newAdeFixture(t, allowDraft)
+	stopGateOn(t, f)
 	task := f.createTask(t, "Real sync reminder")
 	orch, orchMark := f.openOrchestrator(t, task, "feat/real-sync-reminder")
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: orch.SessionID, Message: "Reply with the single word ready."}); err != nil {

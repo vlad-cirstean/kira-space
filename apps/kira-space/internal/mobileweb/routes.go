@@ -112,6 +112,8 @@ func (s *Server) routes() []route {
 		write("/api/ade/shelf/move", "shelf.move", permWrite, s.handleShelfMove),
 		write("/api/ade/tasks/status", "task.status", permWrite, s.handleTaskStatus),
 		write("/api/ade/tasks/done", "task.done", permWrite, s.handleTaskDone),
+		write("/api/ade/tasks/sandbox/ack", "task.sandboxAck", permWrite, s.handleSandboxAck),
+		write("/api/ade/worktrees/attach", "worktree.attach", permWrite, s.handleAttachWorktree),
 		write("/api/ade/tasks/start", "task.start", permAgentInput, s.handleTaskStart),
 		write("/api/agent/sessions/{id}/send", "session.send", permAgentInput, s.handleSessionSend),
 		write("/api/agent/sessions/{id}/take-over", "session.takeOver", permAgentInput, s.handleSessionTakeOver),

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { BUILTIN_TOOLS, DEFAULT_TOOLS, type SmartSettings } from '@shared/domain/scripts';
+import { BUILTIN_TOOLS, type SmartSettings } from '@shared/domain/scripts';
 import CodiconIcon from '@theme/CodiconIcon.vue';
+import InlineState from '@theme/components/InlineState.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Button } from '@theme/components/ui/button';
 import { Checkbox } from '@theme/components/ui/checkbox';
@@ -55,7 +56,7 @@ function removePattern(p: string): void {
 }
 
 function resetTools(): void {
-  patch({ tools: [...DEFAULT_TOOLS], bashPatterns: [] });
+  patch({ tools: [...BUILTIN_TOOLS], bashPatterns: [] });
 }
 </script>
 
@@ -74,6 +75,9 @@ function resetTools(): void {
         </Button>
       </template>
     </FieldLegend>
+    <InlineState v-if="smart.tools.length === 0" kind="empty" data-testid="smart-tools-none">{{
+      t('automations.smart.toolsNone.hint')
+    }}</InlineState>
     <div class="flex flex-wrap gap-x-4 gap-y-1">
       <Field v-for="tool in BUILTIN_TOOLS" :key="tool" orientation="horizontal" class="w-auto">
         <Checkbox

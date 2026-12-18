@@ -197,12 +197,18 @@ func (w *updateWatcher) pass(ctx context.Context, fresh bool) error {
 			deletes = append(deletes, k)
 		}
 	}
+	// The merge closure runs in a transaction and only collects; events follow after Observe.
+	transitions := map[model.AdeTrackedKey]crTransition{}
 	changed, err := store.Observe(obs, deletes, func(old model.AdeTrackedItem, had bool, o model.AdeTrackedObservation) (model.AdeTrackedItem, bool) {
+		if had && o.Kind == updates.KindChangeRequest && old.CurrentJSON != o.Snap {
+			transitions[model.AdeTrackedKey{TaskID: o.TaskID, ItemKey: o.ItemKey}] = crTransition{prev: old.CurrentJSON, cur: o.Snap}
+		}
 		return mergeObservation(old, had, o, now)
 	})
 	if err != nil {
 		return err
 	}
+	b.recordCRTransitions(created, transitions)
 	if changed {
 		b.notifyUpdates()
 	}
@@ -232,6 +238,43 @@ func mergeObservation(old model.AdeTrackedItem, had bool, o model.AdeTrackedObse
 		it.ChangedAt = now
 	}
 	return it, true
+}
+
+// crTransition is a tracked change request's snapshots before and after a pass.
+type crTransition struct{ prev, cur string }
+
+// recordCRTransitions writes pr.open, pr.merge and ci.change events for the change requests whose
+// snapshot moved; a first observation is a baseline and has no transition. Other concepts stay
+// tracked updates.
+func (b *TaskBoard) recordCRTransitions(created []model.AdeTaskBranch, transitions map[model.AdeTrackedKey]crTransition) {
+	for _, br := range created {
+		tr, ok := transitions[model.AdeTrackedKey{TaskID: br.TaskID, ItemKey: "cr:" + br.ID}]
+		if !ok {
+			continue
+		}
+		var snap updates.CRSnap
+		if !updates.DecodeCR(tr.cur, &snap) {
+			continue
+		}
+		d := eventData{BranchID: br.ID, Branch: br.Name, Number: snap.Number, Title: snap.Title}
+		for _, concept := range updates.Diff(updates.KindChangeRequest, tr.prev, tr.cur).Concepts {
+			switch concept {
+			case "opened":
+				b.appendKiraEvent(br.TaskID, model.AdeEventPROpen, kiraActor, d, nil)
+			case "merged":
+				b.appendKiraEvent(br.TaskID, model.AdeEventPRMerge, kiraActor, d, nil)
+			case "checksFailed", "checksPassed":
+				ci := d
+				ci.Status = adewire.CIPassed
+				if concept == "checksFailed" {
+					ci.Status = adewire.CIFailed
+				}
+				b.appendKiraEvent(br.TaskID, model.AdeEventCIChange, kiraActor, ci, func(p adewire.TimelineEvent) bool {
+					return p.BranchID == br.ID && p.Status == ci.Status
+				})
+			}
+		}
+	}
 }
 
 func (b *TaskBoard) notifyUpdates() {

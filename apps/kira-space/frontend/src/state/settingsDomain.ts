@@ -146,7 +146,7 @@ const dbMcpSettingsSchema = /*#__PURE__*/ z.object({
   // List the exec tool (parsed CLI commands) to agents.
   execTool: z.boolean().default(false),
   // A command outside the command grammar: ask raises the card, deny refuses it.
-  execUnknown: z.enum(['ask', 'deny']).default('ask'),
+  execUnknown: z.enum(['allow', 'ask', 'deny']).default('allow'),
 });
 
 // `advanced` holds only gitLogLevel, the diagnostic log verbosity. Not exported.
@@ -224,6 +224,13 @@ const appAgentSettingsSchema = /*#__PURE__*/ agentSettingsSchema.extend({
   notifyIncludeMessage: z.boolean().default(true),
   // Agent usage limits in the ADE status bar.
   usageEnabled: z.boolean().default(true),
+  // Owner rules; Kira adds no gate or approval the owner did not turn on.
+  stopGate: z.boolean().default(false),
+  confirmTaskCreate: z.boolean().default(false),
+  rejectStaleDrafts: z.boolean().default(false),
+  reviewDetailsEdits: z.boolean().default(false),
+  reviewTaskWrites: z.boolean().default(true),
+  stepAgentsSpawn: z.boolean().default(true),
 });
 
 // Mobile agents web server. Off until enabled; unprivileged port. Changed via MobileAccessService.
@@ -254,6 +261,24 @@ const trackingSettingsSchema = /*#__PURE__*/ z.object({
   branch: trackingKindSchema('branch'),
 });
 
+const AGENT_DEFAULTS: z.infer<typeof appAgentSettingsSchema> = {
+  provider: DEFAULT_AGENT_PROVIDER,
+  hermetic: false,
+  keepAwakeWithAgents: false,
+  notifyEnabled: true,
+  notifyOnFinished: true,
+  notifyOnNeedsInput: true,
+  notifyOnRunEnded: true,
+  notifyIncludeMessage: true,
+  usageEnabled: true,
+  stopGate: false,
+  confirmTaskCreate: false,
+  rejectStaleDrafts: false,
+  reviewDetailsEdits: false,
+  reviewTaskWrites: true,
+  stepAgentsSpawn: true,
+};
+
 // `.default(...)` on every section is load-bearing: older rows lack `advanced`/`git`/`ade`/`agent`
 // and must still parse.
 const settingsSchema = /*#__PURE__*/ z.object({
@@ -278,17 +303,7 @@ const settingsSchema = /*#__PURE__*/ z.object({
     spanDayShare: 0.5,
     headlessSettingSources: 'all',
   }),
-  agent: appAgentSettingsSchema.default({
-    provider: DEFAULT_AGENT_PROVIDER,
-    hermetic: false,
-    keepAwakeWithAgents: false,
-    notifyEnabled: true,
-    notifyOnFinished: true,
-    notifyOnNeedsInput: true,
-    notifyOnRunEnded: true,
-    notifyIncludeMessage: true,
-    usageEnabled: true,
-  }),
+  agent: appAgentSettingsSchema.default(AGENT_DEFAULTS),
   mobile: mobileSettingsSchema.default({
     enabled: false,
     port: 7790,
@@ -320,7 +335,7 @@ const settingsSchema = /*#__PURE__*/ z.object({
     execRulesInvalid: false,
     keptRetentionMinutes: KEPT_RETENTION_MINUTES_DEFAULT,
     execTool: false,
-    execUnknown: 'ask',
+    execUnknown: 'allow',
   }),
 });
 export type Settings = z.infer<typeof settingsSchema>;
@@ -371,17 +386,7 @@ export const defaultSettings: Settings = {
     spanDayShare: 0.5,
     headlessSettingSources: 'all',
   },
-  agent: {
-    provider: DEFAULT_AGENT_PROVIDER,
-    hermetic: false,
-    keepAwakeWithAgents: false,
-    notifyEnabled: true,
-    notifyOnFinished: true,
-    notifyOnNeedsInput: true,
-    notifyOnRunEnded: true,
-    notifyIncludeMessage: true,
-    usageEnabled: true,
-  },
+  agent: AGENT_DEFAULTS,
   mobile: {
     enabled: false,
     port: 7790,
@@ -420,6 +425,6 @@ export const defaultSettings: Settings = {
     execRulesInvalid: false,
     keptRetentionMinutes: KEPT_RETENTION_MINUTES_DEFAULT,
     execTool: false,
-    execUnknown: 'ask',
+    execUnknown: 'allow',
   },
 };

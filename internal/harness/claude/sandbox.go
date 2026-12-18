@@ -32,8 +32,8 @@ func (*Provider) SandboxNeeds(home, bin string) harness.SandboxNeeds {
 }
 
 // SandboxDenies is Kira's shared denials.
-func (*Provider) SandboxDenies(readOnly bool, readDirs []string, network bool) []string {
-	return harness.SandboxDenies(readOnly, readDirs, network)
+func (*Provider) SandboxDenies(in harness.SandboxDenyInput) []string {
+	return harness.SandboxDenies(in)
 }
 
 // APIHosts is anthropic.com, claude.ai and claude.com with subdomains, the base-URL variables'

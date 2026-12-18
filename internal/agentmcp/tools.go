@@ -16,9 +16,4 @@ var (
 
 	// OrchestratorToolIDs are the tools only an orchestrator task carries, next to SpaceToolIDs.
 	OrchestratorToolIDs = []harness.MCPTool{CreateTask}
-
-	// StateToolIDs is the state tool alone: a sandboxed run without Space.
-	StateToolIDs = []harness.MCPTool{State}
-
-	SandboxToolIDs = StateToolIDs
 )

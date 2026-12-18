@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/jellydator/ttlcache/v3"
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/singleflight"
 
@@ -148,9 +149,19 @@ type TaskBoardDeps struct {
 	// Credentials receives remote ops' credential prompts.
 	Credentials      *gitcred.Relay
 	AutofetchMinutes func() int
+	// AgentRules reads the owner's agent rule settings fresh; nil means defaults.
+	AgentRules func() model.AgentSettings
 	// HomeDir is the user home; worktrees go under WorktreesBase(HomeDir).
 	HomeDir string
 	Now     func() time.Time
+}
+
+// rules returns the owner's agent rule settings, defaults when no dep is wired.
+func (b *TaskBoard) rules() model.AgentSettings {
+	if b.deps.AgentRules == nil {
+		return model.DefaultAgentSettings()
+	}
+	return b.deps.AgentRules()
 }
 
 // TaskBoard is the v2 engine: one gitsession.Conn, per-repo write mutexes and fact caches.
@@ -193,26 +204,38 @@ type TaskBoard struct {
 	wfTimer    *time.Timer
 	startOnce  sync.Once
 
-	mu      sync.Mutex
-	repoMus map[string]*sync.Mutex
+	mu       sync.Mutex
+	repoMus  keyedMus
+	reconMus keyedMus               // per repo: one reconcile pass at a time
+	recon    map[string]*reconTimer // per repo: debounced passes
+	pushes   pushBaseline
+	// trashLive holds the moved-aside folders a removal in this run still needs; the startup sweep
+	// leaves them.
+	trashLive sync.Map
+	passive   tracking
 	// tailRunning counts Refresh tails per repo; the board shows such a repo updating.
-	tailRunning    map[string]int
-	remoteSlots    map[string]chan struct{}
-	sandboxTargets sync.Map
-	byGitRepoID    map[string]string // gitclient RepoID to codeRepoID, set on open
-	gitRepoIDOf    map[string]string // codeRepoID to gitclient RepoID
-	caches         map[string]*repoCaches
-	rebase         map[string]*rebaseCache
-	boardTimer     *time.Timer
-	boardSched     boardChanges // changes the debounced scheduleBoard timer will announce
-	bcache         boardCache
-	artHost        artifactHost // last host kind per repo; Artifacts confirm jobs
-	repoCfg        repoConfigCache
-	facts          boardFacts
-	ops            singleflight.Group // identical in-flight operations join
-	refreshTails   sync.WaitGroup     // background tails of Refresh calls
-	history        historyMemo
-	updates        *updateWatcher
+	tailRunning map[string]int
+	remoteSlots map[string]chan struct{}
+	byGitRepoID map[string]string // gitclient RepoID to codeRepoID, set on open
+	gitRepoIDOf map[string]string // codeRepoID to gitclient RepoID
+	caches      map[string]*repoCaches
+	rebase      map[string]*rebaseCache
+	boardTimer  *time.Timer
+	boardSched  boardChanges // changes the debounced scheduleBoard timer will announce
+	bcache      boardCache
+	artHost     artifactHost // last host kind per repo; Artifacts confirm jobs
+	repoCfg     repoConfigCache
+	facts       boardFacts
+	// factQ feeds the one worker writing Kira-observed session events in order; factSeen holds each
+	// (record, kind) gap and factCount the per-record cap, both touched only by that worker.
+	factQ        chan factItem
+	factSeen     *ttlcache.Cache[string, struct{}]
+	factCount    map[string]int
+	factClose    sync.Once
+	ops          singleflight.Group // identical in-flight operations join
+	refreshTails sync.WaitGroup     // background tails of Refresh calls
+	history      historyMemo
+	updates      *updateWatcher
 
 	files *detailsFiles // nil without FilesDir and TaskFiles
 
@@ -221,13 +244,15 @@ type TaskBoard struct {
 	restore restoreOffer  // agents a restart cut, offered once per boot
 	adopted adoptedSetups // prepare scripts the runner kept through the quit, followed from Recover
 
-	runMu        sync.Mutex                 // guards live, setupLive, archiving, taskMus
+	runMu        sync.Mutex                 // guards live, setupLive, archiving
 	live         map[string]*liveRun        // by run id
 	tuiGrants    map[string]tuiBinding      // by TUI record id; launch's MCP grant
 	tuiSandbox   map[string]*liveTUISandbox // by TUI record id
 	setupLive    map[string]*liveRun        // by branch id; running prepare script
 	archiving    map[string]int             // archives in progress per task; blocks launches
-	taskMus      map[string]*sync.Mutex     // per task: serializes run transitions
+	provisioning map[string]*sync.WaitGroup // worktree creates running outside the task lock, per task
+	wtops        wtOps                      // worktree op state per branch row
+	taskMus      keyedMus                   // per task: serializes run transitions
 	envScriptMus sync.Map                   // one env-script pass per repo
 	claims       map[string]string          // smart script working in a branch's worktree
 	agent        *agentmcp.Server
@@ -254,15 +279,15 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 	ctx, cancel := context.WithCancel(oplog.WithOrigin(context.Background(), oplog.Origin{Module: oplog.ModuleADE, Trigger: oplog.TriggerAuto}))
 	b := &TaskBoard{
 		deps: deps, ctx: ctx, cancel: cancel, taskFiles: codeworkspace.NewRegistry(), folderW: map[string]*folderWatcher{},
-		repoMus: map[string]*sync.Mutex{}, remoteSlots: map[string]chan struct{}{}, tailRunning: map[string]int{}, facts: boardFacts{last: map[string]*repoLast{}, flight: map[string]*repoFlight{}}, byGitRepoID: map[string]string{}, gitRepoIDOf: map[string]string{},
+		remoteSlots: map[string]chan struct{}{}, tailRunning: map[string]int{}, facts: boardFacts{last: map[string]*repoLast{}, flight: map[string]*repoFlight{}}, byGitRepoID: map[string]string{}, gitRepoIDOf: map[string]string{},
 		caches: map[string]*repoCaches{}, rebase: map[string]*rebaseCache{}, live: map[string]*liveRun{}, tuiGrants: map[string]tuiBinding{}, tuiSandbox: map[string]*liveTUISandbox{}, setupLive: map[string]*liveRun{},
-		taskMus: map[string]*sync.Mutex{}, archiving: map[string]int{}, claims: map[string]string{},
+		archiving: map[string]int{}, provisioning: map[string]*sync.WaitGroup{}, claims: map[string]string{},
 	}
 	if deps.Approvals != nil {
 		deps.Approvals.Register(approvals.KindTaskCreate, taskCreateOwner{b})
 		deps.Approvals.Register(approvals.KindDetailsEdit, detailsOwner{b})
 	}
-	b.agent = agentmcp.NewServer(agentmcp.Options{Dir: deps.AgentDir, Space: b, SandboxGit: b, Orchestrator: b, Prompts: b.prompts(), OnToolCall: b.mcpRecorder, Store: deps.GrantStore, Provider: b.grantProvider})
+	b.agent = agentmcp.NewServer(agentmcp.Options{Dir: deps.AgentDir, Space: b, Orchestrator: b, Prompts: b.prompts(), OnToolCall: b.mcpRecorder, Store: deps.GrantStore, Provider: b.grantProvider})
 	if deps.Tracker != nil {
 		deps.Tracker.deps.Ops, deps.Tracker.deps.OpSubject = deps.Ops, b.opSubject
 	}
@@ -274,6 +299,11 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 	b.checker = newRebaseChecker(ctx, deps.GitStatus, b.checkDone)
 	b.updates = newUpdateWatcher(b, deps.Updates)
 	b.initDetails()
+	b.passive.since = time.Now()
+	b.factQ = make(chan factItem, factQueueSize)
+	b.factSeen = newFactGap()
+	b.factCount = map[string]int{}
+	go b.factWorker()
 	return b
 }
 
@@ -348,10 +378,12 @@ func (b *TaskBoard) Close() {
 	b.mu.Unlock()
 	b.stopBoardPush()
 	b.stopWatchers()
+	b.stopReconcilers()
 	b.stopTaskWatches()
 	b.updates.close()
 	b.checker.close()
 	b.wg.Wait()
+	b.factClose.Do(func() { close(b.factQ) })
 	b.taskFiles.CloseAll()
 	b.conn.Close()
 }
@@ -368,6 +400,9 @@ func (b *TaskBoard) handleEmit(method string, payload any) {
 		b.mu.Unlock()
 		if codeID != "" {
 			b.repoMoved(codeID)
+			if ev.Kind == "refsChanged" || ev.Kind == "worktreeChanged" {
+				b.scheduleReconcile(codeID, "watch")
+			}
 		}
 	}
 }
@@ -400,14 +435,7 @@ func (b *TaskBoard) scheduleBoardWith(ch adewire.BoardChangedEvent) {
 }
 
 func (b *TaskBoard) repoMutex(codeRepoID string) *sync.Mutex {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	m, ok := b.repoMus[codeRepoID]
-	if !ok {
-		m = &sync.Mutex{}
-		b.repoMus[codeRepoID] = m
-	}
-	return m
+	return b.repoMus.get(codeRepoID)
 }
 
 func (b *TaskBoard) cachesFor(codeRepoID string) (*repoCaches, *rebaseCache) {
@@ -617,7 +645,7 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 		if !ok {
 			continue
 		}
-		branches = append(branches, wb)
+		branches = append(branches, b.withWorktreeOp(wb))
 		branchByTask[sb.TaskID] = append(branchByTask[sb.TaskID], sb.ID)
 	}
 
@@ -629,6 +657,8 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 	}
 	b.applyParents(tasks)
 	b.applyNeedsYou(tasks)
+	b.applyReminders(tasks)
+	b.applySandboxDenial(tasks)
 	b.applyStatus(tasks)
 	b.applyOrchestrator(tasks)
 
@@ -681,6 +711,7 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 	return adewire.Board{
 		Tasks: tasks, Branches: branches, Plan: plan, Pairs: pairs,
 		Repos: states, WorktreeBasePath: WorktreesBase(b.deps.HomeDir), AutofetchMinutes: autofetch,
+		SandboxCoverage: b.sandboxCoverage(), Unattached: b.unattachedList(),
 	}
 }
 
@@ -689,6 +720,7 @@ func (b *TaskBoard) toWireTask(t model.AdeTask, branchIDs []string) adewire.Task
 		ID: t.ID, Kind: t.Kind, Title: t.Title, Owner: t.Owner, HostURL: t.HostURL, HostLink: b.hostLink(t.HostURL),
 		Est: t.Est, Color: t.Color, CreatedAt: t.CreatedAt,
 		ParentID: t.ParentID, HostID: t.HostID, Done: t.DoneAt != nil,
+		Sandbox:        wireSandbox(taskOwner(t)),
 		BranchIDs:      make([]string, 0, len(branchIDs)),
 		HandoverDrafts: []adewire.Handover{},
 	}
