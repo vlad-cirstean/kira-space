@@ -142,6 +142,36 @@ export function adeBoardRow(
   });
 }
 
+/** The fixture board with `rowId` named, based and tipped from contract row `key` of `scenario`. */
+export function contractBoardRow(
+  scenario: string,
+  key: string,
+  rowId: string,
+  tip: string,
+  extra: Partial<AdeBoardFx['branches'][number]> = {},
+  after?: (board: AdeBoardFx) => void,
+): AdeBoardFx {
+  const [fx] = contract<{ name: string; base: string; baseInferred?: boolean }[]>(
+    scenario,
+    `AdeTaskService.Board#${key}`,
+  );
+  if (!fx) throw new Error('contract has no row');
+  return adeBoardRow(
+    rowId,
+    (cur) => ({
+      ...cur,
+      name: fx.name,
+      base: fx.base,
+      baseBranchId: '',
+      basePendingFrom: '',
+      baseInferred: fx.baseInferred,
+      tip,
+      ...extra,
+    }),
+    after,
+  );
+}
+
 /**
  * The fixture board with task T_alerts's repo-api branches replaced by `rows`: the first takes the
  * seeded `d_alerts_api` row, the rest are added after it.

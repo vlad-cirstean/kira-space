@@ -1,6 +1,5 @@
 import { expect, test } from './fixtures';
-import { type AdeBoardFx, adeBoardRow, openBranchPanel, openPlan } from './support/adeV2';
-import { contract } from './support/contract';
+import { type AdeBoardFx, contractBoardRow, openBranchPanel, openPlan } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 
 // A rebase moves a row's base with no tool call: the panel names the new base and marks it as
@@ -13,25 +12,8 @@ const ROW = 'b_cart';
 const TIP = 'c0ffee0000000000000000000000000000000000';
 const t = (id: string) => `[data-testid="${id}"]`;
 
-interface Fx extends Record<string, unknown> {
-  name: string;
-  base: string;
-  baseInferred?: boolean;
-}
-
-function boardWith(key: 'rebased' | 'onMain'): AdeBoardFx {
-  const [fx] = contract<Fx[]>(SCENARIO, `AdeTaskService.Board#${key}`);
-  if (!fx) throw new Error('contract has no row');
-  return adeBoardRow(ROW, (cur) => ({
-    ...cur,
-    name: fx.name,
-    base: fx.base,
-    baseBranchId: '',
-    basePendingFrom: '',
-    baseInferred: fx.baseInferred,
-    tip: TIP,
-  }));
-}
+const boardWith = (key: 'rebased' | 'onMain'): AdeBoardFx =>
+  contractBoardRow(SCENARIO, key, ROW, TIP);
 
 test('contract: a branch rebased onto another row names it as its inferred base', async ({
   relaunch,

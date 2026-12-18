@@ -3,8 +3,8 @@ import { expect, test } from './fixtures';
 import {
   type AdeBoardFx,
   adeBoard,
-  adeBoardRow,
   adeFixture,
+  contractBoardRow,
   openBranchPanel,
   openPlan,
   openTask,
@@ -24,29 +24,9 @@ const TIP = 'c0ffee0000000000000000000000000000000000';
 const t = (id: string) => `[data-testid="${id}"]`;
 const row = (page: Page) => page.locator(`${t('ade-branch-row')}[data-branch-id="${ROW}"]`);
 
-interface Fx extends Record<string, unknown> {
-  name: string;
-  base: string;
-  baseInferred?: boolean;
-}
-
 function boardWith(key: 'pushed' | 'inferred', edit?: (b: AdeBoardFx) => void): AdeBoardFx {
-  const [fx] = contract<Fx[]>(SCENARIO, `AdeTaskService.Board#${key}`);
-  if (!fx) throw new Error('contract has no row');
-  return adeBoardRow(
-    ROW,
-    (cur) => ({
-      ...cur,
-      name: fx.name,
-      base: fx.base,
-      baseBranchId: '',
-      basePendingFrom: '',
-      baseInferred: fx.baseInferred,
-      tip: TIP,
-      remoteTip: key === 'pushed' ? TIP : undefined,
-    }),
-    edit,
-  );
+  const extra = key === 'pushed' ? { remoteTip: TIP } : {};
+  return contractBoardRow(SCENARIO, key, ROW, TIP, extra, edit);
 }
 
 test('contract: a pushed branch shows Pushed on its row and in the panel', async ({ relaunch }) => {
