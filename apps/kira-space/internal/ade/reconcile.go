@@ -79,6 +79,7 @@ func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, c rec
 	}
 	snap.moved()
 	b.placeWorktrees(ctx, rec, entry, snap)
+	b.followBases(ctx, rec, entry, snap)
 	b.recordPushes(ctx, rec, entry, snap, c.trigger)
 	return notes
 }
@@ -352,6 +353,9 @@ func (b *TaskBoard) followRow(ctx context.Context, rec model.CodeRepo, row model
 	switch {
 	case oldExists:
 		err, verb = b.deps.Tasks.ChangeBranch(row.ID, from, head), "switched to"
+		if err == nil {
+			b.followSwitchBase(ctx, entry, inv, row, head)
+		}
 	default:
 		_, err = b.deps.Tasks.RenameBranch(row.ID, from, head)
 		verb = "renamed to"
@@ -393,7 +397,7 @@ func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gi
 	}
 	mu := b.taskMu(h.taskID)
 	mu.Lock()
-	base := b.startBase(ctx, entry, inv, h.cmd.From, name)
+	base, _ := b.startBase(ctx, entry, inv, h.cmd.From, name)
 	sb, fresh, err := b.adoptRow(rec, h.taskID, seg, name, base, false)
 	mu.Unlock()
 	if err != nil {
@@ -467,7 +471,7 @@ func (b *TaskBoard) adoptDraftRow(tc *taskCtx, rec model.CodeRepo, draft *model.
 	if _, err := b.deps.Tasks.ReserveWorktreeDir(draft.ID, seg); err != nil {
 		return model.AdeTaskBranch{}, false, err
 	}
-	if draft.Base == "" && base != "" {
+	if draft.Base == "" && base != "" && (draft.BaseInferred || !inferred) {
 		parent := baseRowID(tc, rec.ID, base, name)
 		if err := b.setAdoptedBase(draft.ID, base, parent, inferred); err != nil {
 			return model.AdeTaskBranch{}, false, err
@@ -489,15 +493,9 @@ func (b *TaskBoard) addAdoptedRow(tc *taskCtx, rec model.CodeRepo, seg, name, ba
 		ID: ids.NewID(), TaskID: tc.task.ID, CodeRepoID: rec.ID, Kind: kind, Name: name,
 		AddedAt: b.deps.Now().UnixMilli(), Origin: model.AdeBranchOriginAgent, WorktreeDir: seg,
 	}
-	row.Base, row.BaseBranchID = base, baseRowID(tc, rec.ID, base, name)
+	row.Base, row.BaseBranchID, row.BaseInferred = base, baseRowID(tc, rec.ID, base, name), inferred
 	if sb, err = b.deps.Tasks.AddBranch(row); err != nil {
 		return sb, false, err
-	}
-	if inferred && base != "" {
-		if err = b.deps.Tasks.SetBranchBaseInferred(sb.ID, base, row.BaseBranchID); err != nil {
-			return sb, false, err
-		}
-		sb.BaseInferred = true
 	}
 	// AddBranch does not store the folder.
 	if _, err = b.deps.Tasks.ReserveWorktreeDir(sb.ID, seg); err != nil {
@@ -514,38 +512,14 @@ func (b *TaskBoard) setAdoptedBase(id, base, parent string, inferred bool) error
 	return b.deps.Tasks.SetBranchBase(id, base, parent, "")
 }
 
-// inferBase picks the base of a row adopted without git's start point: the task's own row tip or
-// the repo's main that is an ancestor of tip with the fewest commits since. "" means main by
-// default, which carries no mark.
-func (b *TaskBoard) inferBase(ctx context.Context, entry *gitsession.RepoEntry, rec model.CodeRepo, tc *taskCtx, inv []porcelain.InventoryRef, name string) string {
+// inferBase picks the base of a row adopted without git's start point: the closest of main and the
+// task's other rows. "" means main.
+func (b *TaskBoard) inferBase(ctx context.Context, entry *gitsession.RepoEntry, rec model.CodeRepo, tc *taskCtx, inv []porcelain.InventoryRef, name, current string) string {
 	me, ok := localBranch(inv, name)
 	if !ok {
-		return ""
+		return current
 	}
-	caches, _ := b.cachesFor(rec.ID)
-	best, bestN := "", -1
-	if _, mainTip, ok, err := entry.MainRef(ctx); err == nil && ok {
-		if ahead, behind, err := aheadBehind(ctx, entry, caches, mainTip, me.Tip); err == nil && ahead == 0 {
-			bestN = behind
-		}
-	}
-	for _, br := range tc.branches {
-		if br.CodeRepoID != rec.ID || br.Name == "" || br.Name == name || br.ArchivedAt != nil {
-			continue
-		}
-		row, ok := localBranch(inv, br.Name)
-		if !ok {
-			continue
-		}
-		ahead, behind, err := aheadBehind(ctx, entry, caches, row.Tip, me.Tip)
-		if err != nil || ahead != 0 {
-			continue
-		}
-		if bestN < 0 || behind < bestN {
-			best, bestN = br.Name, behind
-		}
-	}
-	return best
+	return pickBase(current, b.baseCands(ctx, entry, rec, tc, inv, me, name, current))
 }
 
 func (b *TaskBoard) awaitRowSetup(ctx context.Context, sb model.AdeTaskBranch, name, path string) string {
@@ -574,24 +548,25 @@ func (b *TaskBoard) awaitRowSetup(ctx context.Context, sb model.AdeTaskBranch, n
 }
 
 // startBase is the base a new worktree's row gets from git's start point: another row's branch,
-// else a named branch, else the default.
-func (b *TaskBoard) startBase(ctx context.Context, entry *gitsession.RepoEntry, inv []porcelain.InventoryRef, from, name string) string {
+// else a named branch, else the default. known is false when the start point names no branch
+// (empty, HEAD, the branch itself, a commit id, a missing ref).
+func (b *TaskBoard) startBase(ctx context.Context, entry *gitsession.RepoEntry, inv []porcelain.InventoryRef, from, name string) (base string, known bool) {
 	if from == "" {
-		return ""
+		return "", false
 	}
 	short := strings.TrimPrefix(from, "origin/")
 	if short == name || short == "HEAD" {
-		return ""
+		return "", false
 	}
-	if mainRef, _, ok, err := entry.MainRef(ctx); err == nil && ok {
+	if mainRef, _, ok, err := entry.MainRefIn(ctx, inv); err == nil && ok {
 		if mainName, _ := mainDisplay(mainRef); mainName == short {
-			return ""
+			return "", true
 		}
 	}
 	if branchExists(inv, short) || branchExists(inv, from) {
-		return short
+		return short, true
 	}
-	return ""
+	return "", false
 }
 
 func baseRowID(tc *taskCtx, codeRepoID, base, name string) string {

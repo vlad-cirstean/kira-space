@@ -160,7 +160,7 @@ func (b *TaskBoard) removeRowBranch(ctx context.Context, tc *taskCtx, old model.
 	if !slices.ContainsFunc(tc.branches, func(br model.AdeTaskBranch) bool { return br.CodeRepoID == old.CodeRepoID && br.ID != old.ID }) {
 		draft = &model.AdeTaskBranch{
 			ID: ids.NewID(), TaskID: old.TaskID, CodeRepoID: old.CodeRepoID, Kind: ownKind(old.Kind), AddedAt: b.deps.Now().UnixMilli(),
-			Base: old.Base, BaseBranchID: old.BaseBranchID, QueuedAfter: old.QueuedAfter,
+			Base: old.Base, BaseBranchID: old.BaseBranchID, BaseInferred: old.BaseInferred, QueuedAfter: old.QueuedAfter,
 		}
 	}
 	return b.detachRow(ctx, old, draft, discardToken)
@@ -230,7 +230,7 @@ func (b *TaskBoard) setTaskBranch(ctx context.Context, args adewire.SetTaskBranc
 	if rec == nil {
 		return adewire.Branch{}, invalid("code repo %s not found", old.CodeRepoID)
 	}
-	next := model.AdeTaskBranch{ID: ids.NewID(), TaskID: old.TaskID, CodeRepoID: old.CodeRepoID, Kind: ownKind(old.Kind), AddedAt: b.deps.Now().UnixMilli()}
+	next := model.AdeTaskBranch{ID: ids.NewID(), TaskID: old.TaskID, CodeRepoID: old.CodeRepoID, Kind: ownKind(old.Kind), AddedAt: b.deps.Now().UnixMilli(), BaseInferred: true}
 	if args.Existing {
 		rmu := b.repoMutex(old.CodeRepoID)
 		rmu.Lock()
@@ -398,7 +398,7 @@ func (b *TaskBoard) UpdateTaskRepo(ctx context.Context, args adewire.UpdateTaskR
 	}) {
 		return adewire.Branch{}, repos.ErrDraftInRepo
 	}
-	next := model.AdeTaskBranch{ID: ids.NewID(), TaskID: old.TaskID, CodeRepoID: args.CodeRepoID, Kind: old.Kind, AddedAt: b.deps.Now().UnixMilli()}
+	next := model.AdeTaskBranch{ID: ids.NewID(), TaskID: old.TaskID, CodeRepoID: args.CodeRepoID, Kind: old.Kind, AddedAt: b.deps.Now().UnixMilli(), BaseInferred: true}
 	if _, err := b.detachRow(ctx, old, &next, ""); err != nil {
 		return adewire.Branch{}, err
 	}

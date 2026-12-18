@@ -35,7 +35,7 @@ type repoResult struct {
 func zeroBranch(sb model.AdeTaskBranch, base string, setup *adewire.WorktreeSetup) adewire.Branch {
 	return adewire.Branch{
 		ID: sb.ID, TaskID: sb.TaskID, CodeRepoID: sb.CodeRepoID, Name: sb.Name, Kind: sb.Kind, Base: base,
-		BaseBranchID: sb.BaseBranchID, BasePendingFrom: sb.BasePendingFrom, BaseInferred: sb.BaseInferred,
+		BaseBranchID: sb.BaseBranchID, BasePendingFrom: sb.BasePendingFrom, BaseInferred: sb.BaseInferred && sb.Base != "",
 		Setup: setup, Integration: []adewire.Integration{}, Deployments: []adewire.Deployment{},
 		ConflictsIfRebased: []string{}, ConflictCheck: conflictDone, Dirty: []adewire.DirtyEntry{}, AddedAt: sb.AddedAt, Origin: sb.Origin,
 	}

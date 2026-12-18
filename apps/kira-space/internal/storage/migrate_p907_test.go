@@ -31,7 +31,7 @@ func TestMigration0139BaseInferred(t *testing.T) {
 	if _, err := db.Exec(`INSERT INTO ade_task_branches (id, task_id, code_repo_id, name, kind, position, added_at) VALUES ('b1', 't1', 'r1', 'x', 'mine', 0, 1)`); err != nil {
 		t.Fatal(err)
 	}
-	if err := sqlitex.Migrate(db, all); err != nil {
+	if err := sqlitex.Migrate(db, migrationsBefore(all, 141)); err != nil {
 		t.Fatal(err)
 	}
 	var inferred int

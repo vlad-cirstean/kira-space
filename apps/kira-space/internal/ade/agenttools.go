@@ -248,7 +248,7 @@ func (b *TaskBoard) DeclareRepos(ctx context.Context, taskID string, refs []stri
 		on[id] = true
 		if _, err := b.deps.Tasks.AddBranch(model.AdeTaskBranch{
 			ID: ids.NewID(), TaskID: taskID, CodeRepoID: id, Kind: model.AdeBranchKindMine,
-			AddedAt: b.deps.Now().UnixMilli(), Origin: model.AdeBranchOriginAgent,
+			AddedAt: b.deps.Now().UnixMilli(), Origin: model.AdeBranchOriginAgent, BaseInferred: true,
 		}); err != nil {
 			return agentmcp.TaskInfo{}, toolErr(err)
 		}

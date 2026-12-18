@@ -55,6 +55,16 @@ func (e *RepoEntry) BranchList(ctx context.Context) ([]porcelain.BranchListRow, 
 	return rows, nil
 }
 
+// BranchCreatedFrom is the start point git recorded when it created the local branch; false when
+// unknown (no reflog, expired, branch gone).
+func (e *RepoEntry) BranchCreatedFrom(ctx context.Context, branch string) (string, bool) {
+	res, err := e.runAllowingExit(ctx, porcelain.CreatedFromArgs(branch), 0, 128)
+	if err != nil || res.ExitCode != 0 {
+		return "", false
+	}
+	return porcelain.ParseCreatedFrom(res.Stdout)
+}
+
 // RefSnapshot is the passive reconcile's read: lean ref rows plus the worktree records, one spawn
 // each, never cached. A branch checked out in a worktree has WorktreePath set; rebasing
 // (detached) worktrees are folded in like BranchInventory.
@@ -125,6 +135,24 @@ func (e *RepoEntry) MainRef(ctx context.Context) (ref, tip string, ok bool, err 
 	return e.mainRefIn(ctx, func(short string) (string, string, bool) {
 		r, found := findBranchRef(snapshot, short)
 		return r.Refname, r.ObjectID, found
+	})
+}
+
+// MainRefIn is MainRef over the lean inventory: no refs snapshot, so a reconcile pass after a ref
+// move spawns nothing extra.
+func (e *RepoEntry) MainRefIn(ctx context.Context, inv []porcelain.InventoryRef) (ref, tip string, ok bool, err error) {
+	return e.mainRefIn(ctx, func(short string) (string, string, bool) {
+		for _, r := range inv {
+			if r.Remote == "" && r.Short == short {
+				return r.Ref, r.Tip, true
+			}
+		}
+		for _, r := range inv {
+			if r.Remote != "" && r.Remote+"/"+r.Short == short {
+				return r.Ref, r.Tip, true
+			}
+		}
+		return "", "", false
 	})
 }
 

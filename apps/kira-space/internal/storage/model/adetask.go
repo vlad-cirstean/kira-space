@@ -95,7 +95,7 @@ type AdeTaskBranch struct {
 	// BasePendingFrom is the previous base's display name while a Change base awaits a verified
 	// rebase.
 	BasePendingFrom string
-	// BaseInferred marks a Base Kira worked out from git on adoption; an explicit set clears it.
+	// BaseInferred: Kira follows the base from git; any explicit set clears it.
 	BaseInferred bool
 	QueuedAfter  string
 	Position     int

@@ -418,9 +418,9 @@ func insertTaskBranch(tx *sql.Tx, d sqlb.Dialect, b model.AdeTaskBranch) error {
 	}
 	c := kiraschema.AdeTaskBranches
 	ib := d.InsertInto(c.Table).Cols(c.ID, c.TaskID, c.CodeRepoID, c.Name, c.Kind, c.Base, c.BaseBranchID, c.BasePendingFrom,
-		c.QueuedAfter, c.Position, c.HadCommits, c.AddedAt, c.Origin, c.Adopted).
+		c.QueuedAfter, c.Position, c.HadCommits, c.AddedAt, c.Origin, c.Adopted, c.BaseInferred).
 		Values(b.ID, b.TaskID, b.CodeRepoID, b.Name, b.Kind, b.Base, b.BaseBranchID, b.BasePendingFrom, b.QueuedAfter,
-			b.Position, boolInt(b.HadCommits), b.AddedAt, b.Origin, boolInt(b.Adopted))
+			b.Position, boolInt(b.HadCommits), b.AddedAt, b.Origin, boolInt(b.Adopted), boolInt(b.BaseInferred))
 	if _, err := sqlb.Exec(tx, ib); err != nil {
 		if isUniqueViolation(err) {
 			return ErrBranchOnTask
