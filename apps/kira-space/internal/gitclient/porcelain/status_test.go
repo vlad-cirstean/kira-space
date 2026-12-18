@@ -1,6 +1,7 @@
 package porcelain_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
@@ -171,5 +172,16 @@ func TestParseStatus_RenamedMissingOriginalPathChunk(t *testing.T) {
 		"0c2aa38e0600e0d2df09c2f84664d8a14f899879 0c2aa38e0600e0d2df09c2f84664d8a14f899879 R100 renamed.txt")
 	if _, err := porcelain.ParseStatus([][]byte{rec}); err == nil {
 		t.Fatal("expected an error when a '2' record has no following originalPath chunk")
+	}
+}
+
+// A submodule's config is agent-written; a working-tree read must never run git inside it.
+func TestWorkingTreeReadsIgnoreSubmodules(t *testing.T) {
+	for name, args := range map[string][]string{
+		"status": porcelain.StatusArgs(), "workingNameStatus": porcelain.WorkingNameStatusArgs("HEAD"), "worktreeDiff": porcelain.WorktreeDiffArgs("HEAD", "a"),
+	} {
+		if !slices.Contains(args, "--ignore-submodules=all") {
+			t.Errorf("%s args %v lack --ignore-submodules=all", name, args)
+		}
 	}
 }

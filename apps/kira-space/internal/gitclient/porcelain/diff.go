@@ -28,7 +28,7 @@ func FileDiffArgs(from *string, to, path string, originalPath *string) []string 
 // --no-optional-locks, it exits 129 there.
 func WorktreeDiffArgs(rev, path string) []string {
 	return []string{
-		"diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "-z", "--unified=3",
+		"diff", "--no-color", "--no-ext-diff", "--no-textconv", "--ignore-submodules=all", "--no-renames", "-z", "--unified=3",
 		rev, "--", path,
 	}
 }

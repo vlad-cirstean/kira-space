@@ -14,7 +14,8 @@ func ParseEmptyTreeHash(stdout []byte) string {
 }
 
 // WorkingNameStatusArgs is NameStatusArgs for the working tree: plain `git diff` over staged and
-// unstaged changes; base is "HEAD", or the empty-tree hash when unborn.
+// unstaged changes; base is "HEAD", or the empty-tree hash when unborn. --ignore-submodules=all, as
+// in StatusArgs.
 func WorkingNameStatusArgs(base string) []string {
-	return []string{"diff", "--name-status", "-M", "-C", "-z", base, "--"}
+	return []string{"diff", "--name-status", "--ignore-submodules=all", "-M", "-C", "-z", base, "--"}
 }
