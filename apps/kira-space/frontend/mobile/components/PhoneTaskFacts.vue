@@ -50,6 +50,9 @@ const schedule = computed(() => {
               coverageText(row.coverage)
             }}</span>
           </span>
+          <span class="text-kira-sm text-subtle" data-testid="task-fact-sandbox-exec">{{
+            t('space.ade.sandbox.execNote.body')
+          }}</span>
         </dd>
       </template>
       <template v-if="parent">

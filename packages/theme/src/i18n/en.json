@@ -9224,6 +9224,9 @@
             "label": "Enforced"
           }
         },
+        "execNote": {
+          "body": "Exec and Kira’s own tools run outside the sandbox. Access and network limits cover the agent’s shell only."
+        },
         "hosts": {
           "aria": "Allowed hosts",
           "hint": "Use a host like {host} or {wildcard}. HTTPS (port 443) only. The model API stays reachable.",

@@ -50,6 +50,7 @@ test('contract: the chip shows the sandbox, its coverage and the denial wait', a
   const pop = page.locator(t('ade-sandbox-popover'));
   await expect(pop).toContainText('example.com');
   await expect(pop).toContainText('Enforced');
+  await expect(pop.locator(t('ade-sandbox-exec-note'))).toContainText('outside the sandbox');
   await expect(pop.locator(t('ade-sandbox-denial'))).toContainText('evil.test:443');
 });
 

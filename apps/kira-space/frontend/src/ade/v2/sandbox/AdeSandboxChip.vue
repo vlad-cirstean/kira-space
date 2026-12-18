@@ -67,6 +67,9 @@ function acknowledge(): void {
             </dd>
           </template>
         </KeyValueList>
+        <FieldDescription data-testid="ade-sandbox-exec-note">{{
+          t('space.ade.sandbox.execNote.body')
+        }}</FieldDescription>
         <FieldDescription>{{ t('space.ade.sandbox.restartHint.body') }}</FieldDescription>
         <Alert v-if="surface.error.value" variant="error" data-testid="ade-sandbox-ack-error">
           <AlertDescription>{{ surface.error.value }}</AlertDescription>

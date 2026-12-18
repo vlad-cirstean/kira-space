@@ -36,6 +36,7 @@ test('contract: the task shows the sandbox chip, its facts and the denial', asyn
   const facts = page.locator(t('task-fact-sandbox'));
   await expect(facts).toContainText('example.com');
   await expect(facts).toContainText('Enforced');
+  await expect(facts.locator(t('task-fact-sandbox-exec'))).toContainText('outside the sandbox');
   const need = page.locator(`${t('task-needs')}[data-kind="sandbox blocked"]`);
   await expect(need).toContainText('evil.test:443');
   await expect(page.locator(t('ade-task-launch'))).toHaveCount(0);
