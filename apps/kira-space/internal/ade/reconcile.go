@@ -428,45 +428,61 @@ func (b *TaskBoard) adoptRow(rec model.CodeRepo, taskID, seg, name, base string,
 	}
 	switch {
 	case named != nil:
-		if own := b.ownWorktreePath(rec.Name, *named); own != "" {
-			if _, serr := fileservice.Host().Lstat(own); serr == nil {
-				return *named, false, nil
-			}
-		}
-		if named.WorktreeDir == "" {
-			_, err = b.deps.Tasks.ReserveWorktreeDir(named.ID, seg)
-		} else {
-			err = b.deps.Tasks.ReplaceWorktreeDir(named.ID, named.WorktreeDir, seg)
-		}
-		named.WorktreeDir = seg
-		return *named, err == nil, err
+		return b.adoptNamedRow(rec, named, seg)
 	case draft != nil:
-		if err := b.deps.Tasks.SetBranchName(draft.ID, name); err != nil {
-			return sb, false, err
-		}
-		if err := b.deps.Tasks.SetBranchOrigin(draft.ID, model.AdeBranchOriginAgent); err != nil {
-			return sb, false, err
-		}
-		if _, err := b.deps.Tasks.ReserveWorktreeDir(draft.ID, seg); err != nil {
-			return sb, false, err
-		}
-		if draft.Base == "" && base != "" {
-			parent := baseRowID(tc, rec.ID, base, name)
-			if err := b.setAdoptedBase(draft.ID, base, parent, inferred); err != nil {
-				return sb, false, err
-			}
-			draft.Base, draft.BaseBranchID, draft.BaseInferred = base, parent, inferred
-		}
-		sb = *draft
-		sb.Name, sb.Origin, sb.WorktreeDir = name, model.AdeBranchOriginAgent, seg
-		return sb, true, nil
+		return b.adoptDraftRow(tc, rec, draft, seg, name, base, inferred)
 	}
+	return b.addAdoptedRow(tc, rec, seg, name, base, inferred)
+}
+
+// adoptNamedRow points the task's row already named name at the worktree folder seg.
+func (b *TaskBoard) adoptNamedRow(rec model.CodeRepo, named *model.AdeTaskBranch, seg string) (model.AdeTaskBranch, bool, error) {
+	if own := b.ownWorktreePath(rec.Name, *named); own != "" {
+		if _, serr := fileservice.Host().Lstat(own); serr == nil {
+			return *named, false, nil
+		}
+	}
+	var err error
+	if named.WorktreeDir == "" {
+		_, err = b.deps.Tasks.ReserveWorktreeDir(named.ID, seg)
+	} else {
+		err = b.deps.Tasks.ReplaceWorktreeDir(named.ID, named.WorktreeDir, seg)
+	}
+	named.WorktreeDir = seg
+	return *named, err == nil, err
+}
+
+// adoptDraftRow names the task's draft row after the worktree at seg.
+func (b *TaskBoard) adoptDraftRow(tc *taskCtx, rec model.CodeRepo, draft *model.AdeTaskBranch, seg, name, base string, inferred bool) (model.AdeTaskBranch, bool, error) {
+	if err := b.deps.Tasks.SetBranchName(draft.ID, name); err != nil {
+		return model.AdeTaskBranch{}, false, err
+	}
+	if err := b.deps.Tasks.SetBranchOrigin(draft.ID, model.AdeBranchOriginAgent); err != nil {
+		return model.AdeTaskBranch{}, false, err
+	}
+	if _, err := b.deps.Tasks.ReserveWorktreeDir(draft.ID, seg); err != nil {
+		return model.AdeTaskBranch{}, false, err
+	}
+	if draft.Base == "" && base != "" {
+		parent := baseRowID(tc, rec.ID, base, name)
+		if err := b.setAdoptedBase(draft.ID, base, parent, inferred); err != nil {
+			return model.AdeTaskBranch{}, false, err
+		}
+		draft.Base, draft.BaseBranchID, draft.BaseInferred = base, parent, inferred
+	}
+	sb := *draft
+	sb.Name, sb.Origin, sb.WorktreeDir = name, model.AdeBranchOriginAgent, seg
+	return sb, true, nil
+}
+
+// addAdoptedRow adds a new row for the worktree at seg.
+func (b *TaskBoard) addAdoptedRow(tc *taskCtx, rec model.CodeRepo, seg, name, base string, inferred bool) (sb model.AdeTaskBranch, fresh bool, err error) {
 	kind := model.AdeBranchKindMine
 	if tc.task.Kind == model.AdeTaskKindParked {
 		kind = model.AdeBranchKindParked
 	}
 	row := model.AdeTaskBranch{
-		ID: ids.NewID(), TaskID: taskID, CodeRepoID: rec.ID, Kind: kind, Name: name,
+		ID: ids.NewID(), TaskID: tc.task.ID, CodeRepoID: rec.ID, Kind: kind, Name: name,
 		AddedAt: b.deps.Now().UnixMilli(), Origin: model.AdeBranchOriginAgent, WorktreeDir: seg,
 	}
 	row.Base, row.BaseBranchID = base, baseRowID(tc, rec.ID, base, name)

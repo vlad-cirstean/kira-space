@@ -449,15 +449,29 @@ func capFirst(s string) string {
 // gitNotes are the facts a gate used to refuse on, one line each: the agent may still be right to
 // go on. A failed lookup drops its note and never fails the call.
 func (b *TaskBoard) gitNotes(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) []string {
-	c := p.cmd
 	var notes []string
 	add := func(s string) {
 		if s != "" && !slices.Contains(notes, s) {
 			notes = append(notes, s)
 		}
 	}
-	var names []string
-	var row *model.AdeTaskBranch // the task's row whose branch changes
+	names, row := gitNoteTargets(p, live, add)
+	for _, name := range names {
+		if name != "" {
+			b.branchNameNotes(ctx, p, live, name, add)
+		}
+	}
+	if row != nil {
+		for _, n := range b.rowNotes(ctx, p, *row) {
+			add(n)
+		}
+	}
+	return notes
+}
+
+// gitNoteTargets are the branch names a command touches and the task's row whose branch it moves.
+func gitNoteTargets(p *gitPlanned, live []model.AdeTaskBranch, add func(string)) (names []string, row *model.AdeTaskBranch) {
+	c := p.cmd
 	switch c.Op {
 	case execcmd.GitPush:
 		names = []string{c.Branch, c.From}
@@ -488,30 +502,24 @@ func (b *TaskBoard) gitNotes(ctx context.Context, p *gitPlanned, live []model.Ad
 			}
 		}
 	}
-	for _, name := range names {
-		if name == "" {
-			continue
-		}
-		kind, err := b.reservedBranch(ctx, p.rec.ID, name)
-		if err != nil {
-			slog.Debug("ade: reserved branch note", "scope", "ade", "err", err)
-		}
-		switch kind {
-		case reservedMain:
-			add(fmt.Sprintf("note: %s is the repo's main branch", name))
-		case reservedIntegration:
-			add(fmt.Sprintf("note: %s is an integration branch of the repo", name))
-		}
-		if other, ok := liveRowNamed(live, p.rec.ID, name); ok && other.TaskID != p.tc.task.ID {
-			add(fmt.Sprintf("note: branch %s is also on task %q", name, b.taskTitleOf(other.TaskID)))
-		}
+	return names, row
+}
+
+// branchNameNotes are the facts about one branch name a command touches.
+func (b *TaskBoard) branchNameNotes(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch, name string, add func(string)) {
+	kind, err := b.reservedBranch(ctx, p.rec.ID, name)
+	if err != nil {
+		slog.Debug("ade: reserved branch note", "scope", "ade", "err", err)
 	}
-	if row != nil {
-		for _, n := range b.rowNotes(ctx, p, *row) {
-			add(n)
-		}
+	switch kind {
+	case reservedMain:
+		add(fmt.Sprintf("note: %s is the repo's main branch", name))
+	case reservedIntegration:
+		add(fmt.Sprintf("note: %s is an integration branch of the repo", name))
 	}
-	return notes
+	if other, ok := liveRowNamed(live, p.rec.ID, name); ok && other.TaskID != p.tc.task.ID {
+		add(fmt.Sprintf("note: branch %s is also on task %q", name, b.taskTitleOf(other.TaskID)))
+	}
 }
 
 // rowNotes are the facts about the row whose branch a switch or rename moves.

@@ -1125,26 +1125,10 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	}
 	flushNow := ev.Event == harness.EventTurnEnd || ev.Event == harness.EventSessionEnd
 	backgroundChanged, markUnseen, fact := t.trackStatusLocked(recordID, ev)
-	var out SessionFact
-	if fact != "" {
-		out = SessionFact{Kind: fact, RecordID: recordID}
-		switch fact {
-		case FactFinished:
-			out.Tool = t.lastTool[recordID].name
-		case FactCompact:
-			if t.compactSent[recordID] {
-				out.Reminder = adewire.ReminderCompact
-				delete(t.compactSent, recordID)
-			}
-		}
-	}
+	out := t.sessionFactLocked(recordID, fact)
 	var toolFlush toolMark
 	if flushNow {
-		if m := t.lastTool[recordID]; m.name != "" && !m.flushed {
-			m.flushed = true
-			t.lastTool[recordID] = m
-			toolFlush = m
-		}
+		toolFlush = t.takeUnflushedToolLocked(recordID)
 	}
 	// A resumed session sits idle at its prompt: mail queued while it was down is due now. A
 	// compaction also starts a session, mid-turn.
@@ -1156,26 +1140,7 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	onShell := t.deps.OnShell
 	t.mu.Unlock()
 
-	if sessionChanged {
-		if err := t.deps.Store.SetAgentSessionID(recordID, ev.SessionID); err != nil {
-			slog.Warn("ade: handle event: set agent session id", "scope", "ade", "recordId", recordID, "err", err)
-		}
-	}
-	if flushNow {
-		if err := t.deps.Store.SetLastActive(recordID, nowMs); err != nil {
-			slog.Warn("ade: handle event: set last active", "scope", "ade", "recordId", recordID, "err", err)
-		}
-	}
-	if toolFlush.name != "" {
-		if err := t.deps.Store.SetLastTool(recordID, toolFlush.name, toolFlush.at); err != nil {
-			slog.Warn("ade: handle event: set last tool", "scope", "ade", "recordId", recordID, "err", err)
-		}
-	}
-	if markUnseen {
-		if err := t.deps.Store.SetUnseen(recordID, nowMs); err != nil {
-			slog.Warn("ade: handle event: set unseen", "scope", "ade", "recordId", recordID, "err", err)
-		}
-	}
+	t.persistEvent(recordID, ev, nowMs, eventWrites{sessionChanged: sessionChanged, flushNow: flushNow, markUnseen: markUnseen, toolFlush: toolFlush})
 	if (sessionChanged || backgroundChanged || markUnseen) && t.deps.OnChange != nil {
 		t.deps.OnChange()
 	}
@@ -1185,13 +1150,79 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	if fact != "" {
 		t.emitFact(out)
 	}
-	if onShell != nil && harness.IsShellTool(ev.ToolName) {
-		switch ev.Event {
-		case harness.EventToolStart:
-			onShell(recordID, ev.Cwd, false)
-		case harness.EventToolEnd:
-			onShell(recordID, ev.Cwd, true)
+	notifyShell(onShell, recordID, ev)
+}
+
+// sessionFactLocked is the fact an event raised (mu held); the zero fact when none.
+func (t *Tracker) sessionFactLocked(recordID string, fact SessionFactKind) SessionFact {
+	if fact == "" {
+		return SessionFact{}
+	}
+	out := SessionFact{Kind: fact, RecordID: recordID}
+	switch fact {
+	case FactFinished:
+		out.Tool = t.lastTool[recordID].name
+	case FactCompact:
+		if t.compactSent[recordID] {
+			out.Reminder = adewire.ReminderCompact
+			delete(t.compactSent, recordID)
 		}
+	}
+	return out
+}
+
+// takeUnflushedToolLocked marks the last tool flushed and returns it; zero when none is due (mu
+// held).
+func (t *Tracker) takeUnflushedToolLocked(recordID string) toolMark {
+	m := t.lastTool[recordID]
+	if m.name == "" || m.flushed {
+		return toolMark{}
+	}
+	m.flushed = true
+	t.lastTool[recordID] = m
+	return m
+}
+
+// eventWrites are the store writes one event calls for.
+type eventWrites struct {
+	sessionChanged, flushNow, markUnseen bool
+	toolFlush                            toolMark
+}
+
+// persistEvent applies the store writes of an event; a failed write only logs.
+func (t *Tracker) persistEvent(recordID string, ev harness.AgentEvent, nowMs int64, w eventWrites) {
+	if w.sessionChanged {
+		if err := t.deps.Store.SetAgentSessionID(recordID, ev.SessionID); err != nil {
+			slog.Warn("ade: handle event: set agent session id", "scope", "ade", "recordId", recordID, "err", err)
+		}
+	}
+	if w.flushNow {
+		if err := t.deps.Store.SetLastActive(recordID, nowMs); err != nil {
+			slog.Warn("ade: handle event: set last active", "scope", "ade", "recordId", recordID, "err", err)
+		}
+	}
+	if w.toolFlush.name != "" {
+		if err := t.deps.Store.SetLastTool(recordID, w.toolFlush.name, w.toolFlush.at); err != nil {
+			slog.Warn("ade: handle event: set last tool", "scope", "ade", "recordId", recordID, "err", err)
+		}
+	}
+	if w.markUnseen {
+		if err := t.deps.Store.SetUnseen(recordID, nowMs); err != nil {
+			slog.Warn("ade: handle event: set unseen", "scope", "ade", "recordId", recordID, "err", err)
+		}
+	}
+}
+
+// notifyShell tells onShell about a shell tool starting or ending.
+func notifyShell(onShell func(recordID, cwd string, done bool), recordID string, ev harness.AgentEvent) {
+	if onShell == nil || !harness.IsShellTool(ev.ToolName) {
+		return
+	}
+	switch ev.Event {
+	case harness.EventToolStart:
+		onShell(recordID, ev.Cwd, false)
+	case harness.EventToolEnd:
+		onShell(recordID, ev.Cwd, true)
 	}
 }
 

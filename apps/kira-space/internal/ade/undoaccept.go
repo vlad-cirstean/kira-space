@@ -30,8 +30,38 @@ func (b *TaskBoard) UndoAccept(ctx context.Context, taskID, eventID string) erro
 	if err != nil {
 		return err
 	}
+	d, err := acceptedEvent(rows, eventID)
+	if err != nil {
+		return err
+	}
+	if len(d.Prior) == 0 || b.files.blobs == nil {
+		return invalid("no earlier copy was kept")
+	}
+	if err := df.checkUnchanged(taskID, d.After); err != nil {
+		return err
+	}
+	st, err := df.open(taskID)
+	if err != nil {
+		return err
+	}
+	ctx = withDetailsSession(b.ctxWithTask(ctx, taskID), detailsSession{role: taskfiles.RoleUser})
+	if err := b.restorePrior(ctx, st, d.Prior); err != nil {
+		return err
+	}
+	if err := adoptPrior(ctx, df, taskID, d.Prior); err != nil {
+		return err
+	}
+	if err := b.appendEvent(taskID, model.AdeEventAutoUndo, eventActor{role: model.AdeActorUser}, eventData{Path: d.Path, UndoOf: eventID}); err != nil {
+		return err
+	}
+	b.mirrorTask(taskID, userMirror)
+	b.notifyBoardNow(taskChanged(taskID))
+	return nil
+}
+
+// acceptedEvent is the data of the auto.accept event eventID; it refuses one already undone.
+func acceptedEvent(rows []model.AdeTaskEvent, eventID string) (eventData, error) {
 	var ev *model.AdeTaskEvent
-	var d eventData
 	for i := range rows {
 		switch {
 		case rows[i].ID == eventID && rows[i].Kind == model.AdeEventAutoAccept:
@@ -39,19 +69,22 @@ func (b *TaskBoard) UndoAccept(ctx context.Context, taskID, eventID string) erro
 		case rows[i].Kind == model.AdeEventAutoUndo:
 			var u eventData
 			if json.Unmarshal([]byte(rows[i].Data), &u) == nil && u.UndoOf == eventID {
-				return invalid("already undone")
+				return eventData{}, invalid("already undone")
 			}
 		}
 	}
 	if ev == nil {
-		return ipcerr.NotFoundNamed("event")
+		return eventData{}, ipcerr.NotFoundNamed("event")
 	}
+	var d eventData
 	if err := json.Unmarshal([]byte(ev.Data), &d); err != nil {
-		return fmt.Errorf("ade: undo accept: %w", err)
+		return eventData{}, fmt.Errorf("ade: undo accept: %w", err)
 	}
-	if len(d.Prior) == 0 || b.files.blobs == nil {
-		return invalid("no earlier copy was kept")
-	}
+	return d, nil
+}
+
+// checkUnchanged refuses when a file of after no longer holds the accepted copy.
+func (df *detailsFiles) checkUnchanged(taskID string, after []taskfiles.BlobRef) error {
 	index, err := df.idx.Files(taskID)
 	if err != nil {
 		return err
@@ -60,17 +93,17 @@ func (b *TaskBoard) UndoAccept(ctx context.Context, taskID, eventID string) erro
 	for _, r := range index {
 		current[r.RelPath] = r.AcceptedSHA256
 	}
-	for _, a := range d.After {
+	for _, a := range after {
 		if current[a.Path] != a.SHA256 {
 			return fmt.Errorf("%w: %s changed since; open the file", ErrWorkingChanged, a.Path)
 		}
 	}
-	st, err := df.open(taskID)
-	if err != nil {
-		return err
-	}
-	ctx = withDetailsSession(b.ctxWithTask(ctx, taskID), detailsSession{role: taskfiles.RoleUser})
-	for _, p := range d.Prior {
+	return nil
+}
+
+// restorePrior writes each earlier copy back, or removes a file the accept created.
+func (b *TaskBoard) restorePrior(ctx context.Context, st store.Store, prior []taskfiles.BlobRef) error {
+	for _, p := range prior {
 		if p.SHA256 == "" {
 			if err := st.Remove(ctx, p.Path); err != nil && !isNotExist(err) {
 				return err
@@ -88,8 +121,13 @@ func (b *TaskBoard) UndoAccept(ctx context.Context, taskID, eventID string) erro
 			return err
 		}
 	}
+	return nil
+}
+
+// adoptPrior makes the restored files the accepted ones, one adopt per proof slug.
+func adoptPrior(ctx context.Context, df *detailsFiles, taskID string, prior []taskfiles.BlobRef) error {
 	adopted := map[string]bool{}
-	for _, p := range d.Prior {
+	for _, p := range prior {
 		key := p.Path
 		if c := taskfiles.Classify(p.Path); c.Slug != "" {
 			key = "proofs/" + c.Slug
@@ -102,11 +140,6 @@ func (b *TaskBoard) UndoAccept(ctx context.Context, taskID, eventID string) erro
 			return fmt.Errorf("%s: %w", p.Path, err)
 		}
 	}
-	if err := b.appendEvent(taskID, model.AdeEventAutoUndo, eventActor{role: model.AdeActorUser}, eventData{Path: d.Path, UndoOf: eventID}); err != nil {
-		return err
-	}
-	b.mirrorTask(taskID, userMirror)
-	b.notifyBoardNow(taskChanged(taskID))
 	return nil
 }
 

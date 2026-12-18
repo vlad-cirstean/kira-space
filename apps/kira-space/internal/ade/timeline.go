@@ -265,106 +265,134 @@ func applyList(old []*stepNode, given []adewire.StepListEntry, i int, adopt func
 	return out
 }
 
-// deriveTimeline folds the events into the rail, the current step and the status.
-func deriveTimeline(rows []model.AdeTaskEvent) timelineView {
-	var v timelineView
-	rs := routeState{outcomes: map[string]string{}}
-	var top, shown []*stepNode
-	extras := map[string]*stepNode{}
-	firstEnter := -1
-	extra := func(name string) *stepNode {
-		if n := extras[name]; n != nil {
-			return n
-		}
-		n := &stepNode{name: name, seen: -1}
-		extras[name] = n
+// timelineFold is the state deriveTimeline carries while it folds the events.
+type timelineFold struct {
+	v          timelineView
+	rs         routeState
+	top, shown []*stepNode
+	extras     map[string]*stepNode
+	firstEnter int
+}
+
+func (f *timelineFold) extra(name string) *stepNode {
+	if n := f.extras[name]; n != nil {
 		return n
 	}
-	// show finds a step by name, listed or not, and marks it seen; unlisted ones follow the list.
-	show := func(name string, i int) *stepNode {
-		n := nodeNamed(top, name)
-		if n == nil {
-			n = extra(name)
-			if !slices.Contains(shown, n) {
-				shown = append(shown, n)
-			}
+	n := &stepNode{name: name, seen: -1}
+	f.extras[name] = n
+	return n
+}
+
+// show finds a step by name, listed or not, and marks it seen; unlisted ones follow the list.
+func (f *timelineFold) show(name string, i int) *stepNode {
+	n := nodeNamed(f.top, name)
+	if n == nil {
+		n = f.extra(name)
+		if !slices.Contains(f.shown, n) {
+			f.shown = append(f.shown, n)
 		}
-		if n.seen < 0 {
-			n.seen = i
-		}
-		return n
 	}
-	// finish ends a step with outcome, listed or not, and makes it the last one touched.
-	finish := func(name, outcome, reason string) *stepNode {
-		n := nodeNamed(top, name)
-		if n == nil {
-			n = extra(name)
-		}
-		n.setState(outcome, reason)
-		if v.current == name {
-			v.current, v.currentAt = "", 0
-		}
-		rs.last = name
-		return n
+	if n.seen < 0 {
+		n.seen = i
 	}
-	// enter reports whether the step left the declared route.
-	enter := func(ev *adewire.TimelineEvent, i int) bool {
-		v.currentAt = ev.At
-		target := cmpNonEmpty(ev.Step, ev.To)
-		next, declared := rs.declared()
-		if ev.Kind == adewire.EventStepEnter {
-			v.enters++
-			if firstEnter < 0 {
-				firstEnter = i
-			}
-		}
-		show(target, i).repeats++
-		rs.last, v.current = target, target
-		return ev.OffRoute || declared && next != target
+	return n
+}
+
+// finish ends a step with outcome, listed or not, and makes it the last one touched.
+func (f *timelineFold) finish(name, outcome, reason string) *stepNode {
+	n := nodeNamed(f.top, name)
+	if n == nil {
+		n = f.extra(name)
 	}
-	v.events = make([]adewire.TimelineEvent, len(rows))
-	for i, row := range rows {
-		ev := decodeEvent(row)
-		switch ev.Kind {
-		case adewire.EventStepsSet:
-			if ev.Step != "" {
-				n := show(ev.Step, i)
-				n.steps = applyList(n.steps, ev.Steps, i, nil)
-				break
-			}
-			rs.list, v.hasStepsList = ev.Steps, true
-			top = applyList(top, ev.Steps, i, func(name string) *stepNode { return extras[name] })
-		case adewire.EventStepEnter, adewire.EventStepGoto:
-			ev.OffRoute = enter(&ev, i)
-		case adewire.EventStepFinish:
-			if ev.Step == "" {
-				_, ev.OffRoute = rs.declared()
-				break
-			}
-			rs.outcomes[ev.Step] = ev.Outcome
-			finish(ev.Step, ev.Outcome, ev.Reason)
-		case adewire.EventDivergence:
-			// An accepted divergence closes the step as done; its reason stays on the rail.
-			finish(ev.Step, model.AdeOutcomeDone, ev.Reason).divergence = cmpNonEmpty(ev.Reason, "accepted")
-			rs.outcomes[ev.Step] = model.AdeOutcomeDone
-		case adewire.EventWorkflowPick:
-			v.picked = ev.Workflow
-		case adewire.EventStatusSet:
-			v.status, v.waitingOn, v.statusAt = ev.Status, ev.WaitingOn, ev.At
-		}
-		v.events[i] = ev
+	n.setState(outcome, reason)
+	if f.v.current == name {
+		f.v.current, f.v.currentAt = "", 0
 	}
+	f.rs.last = name
+	return n
+}
+
+// enter reports whether the step left the declared route.
+func (f *timelineFold) enter(ev *adewire.TimelineEvent, i int) bool {
+	f.v.currentAt = ev.At
+	target := cmpNonEmpty(ev.Step, ev.To)
+	next, declared := f.rs.declared()
+	if ev.Kind == adewire.EventStepEnter {
+		f.v.enters++
+		if f.firstEnter < 0 {
+			f.firstEnter = i
+		}
+	}
+	f.show(target, i).repeats++
+	f.rs.last, f.v.current = target, target
+	return ev.OffRoute || declared && next != target
+}
+
+// stepsSet applies a steps list: the top list, or the substeps of one step.
+func (f *timelineFold) stepsSet(ev *adewire.TimelineEvent, i int) {
+	if ev.Step != "" {
+		n := f.show(ev.Step, i)
+		n.steps = applyList(n.steps, ev.Steps, i, nil)
+		return
+	}
+	f.rs.list, f.v.hasStepsList = ev.Steps, true
+	f.top = applyList(f.top, ev.Steps, i, func(name string) *stepNode { return f.extras[name] })
+}
+
+// apply folds one event into the state and marks it off-route where it left the declared route.
+func (f *timelineFold) apply(ev *adewire.TimelineEvent, i int) {
+	switch ev.Kind {
+	case adewire.EventStepsSet:
+		f.stepsSet(ev, i)
+	case adewire.EventStepEnter, adewire.EventStepGoto:
+		ev.OffRoute = f.enter(ev, i)
+	case adewire.EventStepFinish:
+		if ev.Step == "" {
+			_, ev.OffRoute = f.rs.declared()
+			break
+		}
+		f.rs.outcomes[ev.Step] = ev.Outcome
+		f.finish(ev.Step, ev.Outcome, ev.Reason)
+	case adewire.EventDivergence:
+		// An accepted divergence closes the step as done; its reason stays on the rail.
+		f.finish(ev.Step, model.AdeOutcomeDone, ev.Reason).divergence = cmpNonEmpty(ev.Reason, "accepted")
+		f.rs.outcomes[ev.Step] = model.AdeOutcomeDone
+	case adewire.EventWorkflowPick:
+		f.v.picked = ev.Workflow
+	case adewire.EventStatusSet:
+		f.v.status, f.v.waitingOn, f.v.statusAt = ev.Status, ev.WaitingOn, ev.At
+	}
+}
+
+// markUndone flags the events an auto-undo reverted.
+func markUndone(events []adewire.TimelineEvent) {
 	undone := map[string]bool{}
-	for _, ev := range v.events {
+	for _, ev := range events {
 		if ev.Kind == adewire.EventAutoUndo {
 			undone[ev.UndoOf] = true
 		}
 	}
-	for i := range v.events {
-		v.events[i].Undone = undone[v.events[i].ID]
+	for i := range events {
+		events[i].Undone = undone[events[i].ID]
 	}
-	v.settle(rs.list, railSteps(top, shown, v.current, firstEnter))
-	return v
+}
+
+// deriveTimeline folds the events into the rail, the current step and the status.
+func deriveTimeline(rows []model.AdeTaskEvent) timelineView {
+	f := &timelineFold{
+		rs:         routeState{outcomes: map[string]string{}},
+		extras:     map[string]*stepNode{},
+		firstEnter: -1,
+	}
+	f.v.events = make([]adewire.TimelineEvent, len(rows))
+	for i, row := range rows {
+		ev := decodeEvent(row)
+		f.apply(&ev, i)
+		f.v.events[i] = ev
+	}
+	markUndone(f.v.events)
+	f.v.settle(f.rs.list, railSteps(f.top, f.shown, f.v.current, f.firstEnter))
+	return f.v
 }
 
 // settle records the latest list's names, the rail and its closed and total counts.
