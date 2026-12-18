@@ -71,7 +71,7 @@ type gitFlag struct {
 }
 
 // gitVerbFlags are the known flags of exec git: each verb key maps to the flags the card labels by
-// canonical name. Any other flag passes through unless gitDeniedFlags names it.
+// canonical name. Other flags pass per gitFlagSpecs unless gitDeniedFlags names them.
 var gitVerbFlags = map[string][]gitFlag{
 	"ls-remote": {{"heads", []string{"--heads"}, false}, {"tags", []string{"--tags"}, false}},
 	"fetch": {
@@ -95,6 +95,79 @@ var gitDeniedFlags = map[string]struct{ long, short string }{
 	"*":         {long: "upload-pack receive-pack exec repo config"},
 	"clone":     {long: "template separate-git-dir reference reference-if-able bundle-uri", short: "cu"},
 	"ls-remote": {short: "u"},
+}
+
+// gitFlagSpec lists one verb's flags by how git reads them. Kira and git must split argv the same
+// way, so a flag outside the lists is refused unless its value is attached (`--x=v`): a value
+// flag given a separate argument would otherwise shift the positionals Kira checks.
+type gitFlagSpec struct{ boolLong, valLong, boolShort, valShort string }
+
+var gitFlagSpecs = map[string]gitFlagSpec{
+	"ls-remote": {
+		boolLong: "heads tags refs quiet get-url symref exit-code", valLong: "sort server-option",
+		boolShort: "htq", valShort: "o",
+	},
+	"fetch": {
+		boolLong: "all append atomic dry-run force keep multiple prune prune-tags progress quiet tags verbose unshallow " +
+			"update-shallow update-head-ok set-upstream auto-gc auto-maintenance write-fetch-head recurse-submodules " +
+			"show-forced-updates ipv4 ipv6 stdin refetch",
+		valLong:   "depth deepen shallow-since shallow-exclude jobs server-option refmap negotiation-tip filter",
+		boolShort: "afpkmnqvtu46", valShort: "oj",
+	},
+	"pull": {
+		boolLong: "rebase ff ff-only squash commit edit autostash verify-signatures verify stat summary log all append atomic " +
+			"dry-run force keep prune progress quiet tags verbose unshallow update-shallow set-upstream recurse-submodules " +
+			"gpg-sign signoff ipv4 ipv6 show-forced-updates allow-unrelated-histories",
+		valLong:   "strategy strategy-option depth deepen shallow-since shallow-exclude jobs server-option refmap negotiation-tip cleanup",
+		boolShort: "ersvqfpanktu46", valShort: "sXj",
+	},
+	"push": {
+		boolLong: "all branches mirror prune delete tags follow-tags dry-run porcelain force force-with-lease force-if-includes " +
+			"set-upstream thin atomic verify progress quiet verbose ipv4 ipv6 signed",
+		valLong:   "push-option recurse-submodules",
+		boolShort: "nfduvq46", valShort: "o",
+	},
+	"clone": {
+		boolLong: "bare mirror no-checkout single-branch tags shallow-submodules recurse-submodules quiet verbose progress local " +
+			"no-hardlinks shared sparse dissociate ipv4 ipv6 remote-submodules reject-shallow also-filter-submodules",
+		valLong:   "depth branch origin jobs filter shallow-since shallow-exclude server-option revision",
+		boolShort: "lsnqv46", valShort: "boj",
+	},
+}
+
+// gitFlagValue classifies flag element s of verb: 0 when it stands alone or carries its value
+// attached, 1 when git reads the next argument as its value, -1 when Kira cannot tell which.
+func gitFlagValue(verb, s string) int {
+	sp := gitFlagSpecs[verb]
+	has := func(list, n string) bool { return slices.Contains(strings.Fields(list), n) }
+	if long, ok := strings.CutPrefix(s, "--"); ok {
+		name, _, attached := strings.Cut(long, "=")
+		bare := strings.TrimPrefix(name, "no-")
+		switch {
+		case attached:
+			return 0
+		case has(sp.valLong, name) || has(sp.valLong, bare):
+			return 1
+		case has(sp.boolLong, name) || has(sp.boolLong, bare):
+			return 0
+		}
+		if _, known := gitKnown(verb, s); known {
+			return 0
+		}
+		return -1
+	}
+	for i, r := range s[1:] {
+		switch {
+		case strings.ContainsRune(sp.valShort, r):
+			if i+2 < len(s) {
+				return 0
+			}
+			return 1
+		case !strings.ContainsRune(sp.boolShort, r):
+			return -1
+		}
+	}
+	return 0
 }
 
 // gitShortValue are short flags that take the rest of their cluster as a value (`-bmain`).
@@ -156,11 +229,13 @@ type gitArgs struct {
 func (a gitArgs) has(n string) bool { _, ok := a.f[n]; return ok }
 
 // parseFlags splits args into positionals and flags. A denied flag is refused; a known one is
-// recorded by canonical name for the card and the classifier; any other passes through.
+// recorded by canonical name for the card and the classifier; a flag whose value is a separate
+// argument takes it; one Kira cannot classify is refused.
 func (g *GitCmd) parseFlags(verb string, args []string) (gitArgs, error) {
 	a := gitArgs{f: map[string]string{}}
 	afterDD := false
-	for _, s := range args {
+	for i := 0; i < len(args); i++ {
+		s := args[i]
 		switch {
 		case strings.ContainsRune(s, 0):
 			return a, gitRefuse("git %s: argument holds a NUL byte", verb)
@@ -174,6 +249,17 @@ func (g *GitCmd) parseFlags(verb string, args []string) (gitArgs, error) {
 			return a, gitRefuse("git %s %s runs a program or names a URL outside the repo's remotes; Kira never passes it", verb, s)
 		}
 		g.Flags = append(g.Flags, s)
+		switch gitFlagValue(verb, s) {
+		case -1:
+			return a, gitRefuse("git %s: option %s is not known: attach its value with =, as --depth=1", verb, s)
+		case 1:
+			if i+1 >= len(args) || strings.ContainsRune(args[i+1], 0) {
+				return a, gitRefuse("git %s: option %s needs a value", verb, s)
+			}
+			i++
+			g.Flags = append(g.Flags, args[i])
+			continue
+		}
 		name, val, hasVal := strings.Cut(s, "=")
 		if f, ok := gitKnown(verb, name); ok && (!hasVal || f.attached) {
 			if _, seen := a.f[f.canon]; seen {
@@ -225,7 +311,7 @@ var gitRenderer = Renderer{
 	},
 	Notes:        gitNotes,
 	OutsideNotes: gitOutsideNotes,
-	Note:         "Auth git only: fetch, pull, push, clone, ls-remote, remote show. Any flag passes; attach values with =. Local git: Bash in your worktree. No config or credential commands",
+	Note:         "Auth git only: fetch, pull, push, clone, ls-remote, remote show. Common flags pass; attach values of other flags with =. Local git: Bash in your worktree. No config or credential commands",
 }
 
 func init() {

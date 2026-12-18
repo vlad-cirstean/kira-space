@@ -679,9 +679,15 @@ func emitGitFlag(b *builder, fb *fieldBuilder, r Renderer, g *GitCmd, key string
 	}
 	if known {
 		fb.gitFlag(r, key, canon, val, hasVal)
-	} else {
-		fb.gitOption(r, key, canon, val, e)
+		return i
 	}
+	if !hasVal && i+1 < len(argv) && gitFlagValue(g.Verb, e) == 1 {
+		i++
+		b.elem(argv[i], textParts(argv[i], KindValue), elemValue)
+		fb.gitOption(r, key, canon, argv[i], e+" "+argv[i])
+		return i
+	}
+	fb.gitOption(r, key, canon, val, e)
 	return i
 }
 
