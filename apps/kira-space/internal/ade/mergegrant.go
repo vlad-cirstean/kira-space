@@ -15,7 +15,8 @@ type mergeGrant struct {
 	until          time.Time
 }
 
-// BeginMerge grants the task of branchID the git steps of merging that branch into target.
+// BeginMerge keeps the target worktree of merging branchID into target out of passive placement
+// while the merge runs in Bash.
 func (b *TaskBoard) BeginMerge(ctx context.Context, branchID, target string) error {
 	sb, err := b.mergeRow(ctx, branchID, target)
 	if err != nil {

@@ -6322,10 +6322,10 @@
         }
       },
       "adeMailboxDelivery": {
-        "description": "Messages other agents or the orchestrator sent to a session, pasted when its turn ends.",
+        "description": "Messages other agents or the orchestrator sent to a session, pasted into an idle session at once, a busy one when its turn ends.",
         "title": "Mailbox delivery",
         "usedBy": {
-          "body": "Pasted into a running interactive session at its next turn end; a queued message waits for that."
+          "body": "Pasted into an idle interactive session at once, a busy one at its next turn end. Mail for an orchestrator with no session is added to the next orchestrator’s first message."
         }
       },
       "adeManualSandboxNote": {

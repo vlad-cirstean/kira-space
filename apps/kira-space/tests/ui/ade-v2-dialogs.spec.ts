@@ -89,8 +89,8 @@ test('a TUI session at work lists a busy block with an override', async ({ relau
   await expect(page.locator(t('ade-dialog'))).toBeVisible();
 });
 
-// What the Go registry renders for `ade.merge.prompt`; the backend half runs the same commands
-// through exec (adeflow TestGitExecMerge).
+// What the Go registry renders for `ade.merge.prompt`; the backend half checks the same prompt
+// (adeflow TestGitExecMerge).
 const MERGE_PROMPT = [
   'Merge feat/auth into develop (repo web).',
   '1. git fetch origin',

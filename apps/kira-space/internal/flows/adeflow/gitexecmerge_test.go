@@ -12,7 +12,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// The merge prompt names fetch and push through exec and does the rest, the target worktree
+// The merge prompt names fetch and push and does the rest, the target worktree
 // included, in Bash; every step runs, the grant only marks the target worktree as no task's branch.
 func TestGitExecMerge(t *testing.T) {
 	f := newGateFixture(t)
@@ -34,7 +34,7 @@ func TestGitExecMerge(t *testing.T) {
 		Repo: "api", Branch: "feat/merge", Target: "develop", Remote: "origin", Push: true,
 	})
 	for _, s := range []string{
-		"exec: git fetch origin",
+		"git fetch origin",
 		"git worktree add",
 		"git worktree remove",
 		"git merge --ff-only origin/develop",
@@ -44,6 +44,9 @@ func TestGitExecMerge(t *testing.T) {
 		if !strings.Contains(prompt, s) {
 			t.Fatalf("prompt lacks %q:\n%s", s, prompt)
 		}
+	}
+	if strings.Contains(prompt, "exec") {
+		t.Fatalf("prompt names the exec tool:\n%s", prompt)
 	}
 	if err := f.app.W.AdeTask.BeginMerge(ctx, adewire.BeginMergeArgs{BranchID: branch.ID, Target: "main", Push: true}); err == nil {
 		t.Fatal("BeginMerge accepted a target that is not an integration branch")

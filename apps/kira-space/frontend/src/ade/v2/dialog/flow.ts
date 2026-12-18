@@ -36,7 +36,7 @@ export interface FlowDeps {
   ask: (args: AskArgs) => Promise<unknown>;
   setBranchBase: (args: SetBranchBaseArgs) => Promise<void>;
   recordMerge: (args: RecordMergeArgs) => Promise<void>;
-  /** Lets the branch's agent run the merge's git steps through exec. */
+  /** Keeps the merge target's worktree out of passive placement while the agent merges in Bash. */
   beginMerge: (args: BeginMergeArgs) => Promise<void>;
   endMerge: (args: BranchArgs) => Promise<void>;
   /** The merge prompt rendered in Go. */

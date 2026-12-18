@@ -457,7 +457,7 @@ var (
 	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, waitingOn?, reason?}: own status; waitingOn: wait Kira can't see.`)
 	HeadlessStateNoteAdd         = defineStateAction("note.add", `note.add: {text}: add a task note the user sees.`)
 	HeadlessStateAgentSpawn      = defineStateAction("agent.spawn", `agent.spawn: {name, prompt, repo?, worktree?, provider?, model?, effort?}: start a named agent; default your worktree, a new repo is added.`)
-	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text, branch?}: to orchestrator, user or an agent name; delivered at its next turn end. branch (to user) asks a review.`)
+	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text, branch?}: to orchestrator, user or an agent name. branch (to user) asks a review.`)
 )
 
 var HeadlessArtifactsHeader = define(Entry{
@@ -505,10 +505,10 @@ var AdeRebasePrompt = define(Entry{
 	UsedByKey:  "llmPrompts.entry.adeRebasePrompt.usedBy.body",
 	Default: `{{if .Stack}}Rebase {{(index .Stack 0).Name}} (repo {{.Repo}}) onto {{.Onto}}{{if gt (len .Stack) 1}}, then restack branches built on it{{end}}:
 {{range $i, $s := .Stack}}{{inc $i}}. In {{$s.Worktree}}: {{if $i}}git rebase {{if $.Autostash}}--autostash {{end}}--onto {{$s.ParentName}} {{$s.ParentBefore}}
-{{else}}{{if $.Remote}}exec: git fetch {{$.Remote}}, then in Bash: {{end}}git rebase {{if $.Autostash}}--autostash {{end}}{{$s.ParentRef}}
+{{else}}{{if $.Remote}}git fetch {{$.Remote}}, then {{end}}git rebase {{if $.Autostash}}--autostash {{end}}{{$s.ParentRef}}
 {{end}}{{end}}{{if .Review}}Do not modify {{.Review}}.
 {{end}}Resolve conflicts by editing files, then git add and git rebase --continue.
-{{if .Push}}Then push each rebased branch through exec: git push --force-with-lease.{{else}}Do not push.{{end}}{{end}}`,
+{{if .Push}}Then push each rebased branch: git push --force-with-lease.{{else}}Do not push.{{end}}{{end}}`,
 }, RebaseVars{
 	Repo: "kira-space", Onto: "origin/main", Remote: "origin", Autostash: true,
 	Stack: []RebaseStackVar{
@@ -522,12 +522,12 @@ var AdeMergePrompt = define(Entry{
 	TitleKey:   "llmPrompts.entry.adeMergePrompt.title",
 	PurposeKey: "llmPrompts.entry.adeMergePrompt.description",
 	UsedByKey:  "llmPrompts.entry.adeMergePrompt.usedBy.body",
-	Default: `Merge {{.Branch}} into {{.Target}} (repo {{.Repo}}). Fetch and push: exec tool. Everything else: Bash.
-1. exec: git fetch {{.Remote}}
+	Default: `Merge {{.Branch}} into {{.Target}} (repo {{.Repo}}).
+1. git fetch {{.Remote}}
 2. Use the {{.Target}} worktree (git worktree list), else git worktree add <task worktree folder>/<name> {{.Target}} and git worktree remove it when done.
 3. In it: git merge --ff-only {{.Remote}}/{{.Target}}, then git merge {{.Branch}}
 Resolve conflicts in files, then git add and git commit.
-{{if .Push}}Then exec: git push {{.Remote}} {{.Target}}{{else}}Do not push.{{end}}
+{{if .Push}}Then git push {{.Remote}} {{.Target}}{{else}}Do not push.{{end}}
 If unclear, ask me before changing anything.`,
 }, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin", Push: true})
 
@@ -563,7 +563,7 @@ var AdeReviewForwardMessage = define(Entry{
 	Default: `{{if .Approve}}I approve {{.Repo}} {{.Branch}} (base {{.Base}}).{{if .Comments}} Settle these comments first:{{end}}{{else}}My review comments on {{.Repo}} {{.Branch}} (base {{.Base}}):{{end}}
 {{range .Comments}}id {{.ID}} {{.Kind}} {{.Path}}:{{.Lines}}{{if .Uncommitted}} (uncommitted){{end}}{{if .Stale}} (code moved or removed; locate by the text){{end}}
 {{.Body}}
-{{end}}{{if .Comments}}Answer each question. Make the change a change comment asks for.{{else}}Carry on.{{end}} Host posts stay exec calls I approve.`,
+{{end}}{{if .Comments}}Answer each question. Make the change a change comment asks for.{{else}}Carry on.{{end}}`,
 }, reviewRoundExample)
 
 var AdePanelForwardMessage = define(Entry{

@@ -13,7 +13,7 @@ import (
 )
 
 // TestAdeMergePrompt gives a real agent the Merge dialog's prompt under the merge grant: it merges
-// the task branch into the integration branch in Bash and pushes it through exec.
+// the task branch into the integration branch in Bash and pushes it.
 func TestAdeMergePrompt(t *testing.T) {
 	f := newAdeFixture(t, allowShell)
 	f.repo.Git("checkout", "-q", "-b", "develop", "main")

@@ -268,7 +268,10 @@ func (s *Server) messageSend(ctx context.Context, call SpaceCall, d stateCallArg
 	}
 	if len(res.Queued) > 0 {
 		return oneOut(Item{ID: to, Status: StatusPending, Message: "Queued for " + strings.Join(res.Queued, ", ") +
-			": no open session takes it now; it is delivered at that session's next turn end."}, "")
+			": no session is open; the next session gets it when it starts."}, "")
 	}
-	return stateDone(to, "Delivered at the next turn end.")
+	if to == "user" {
+		return stateDone(to, "Sent.")
+	}
+	return stateDone(to, "Sent: an idle session gets it now, a busy one at its turn end.")
 }

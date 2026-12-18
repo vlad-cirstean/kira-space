@@ -1,7 +1,7 @@
 Rebase feat/a (repo kira-space) onto origin/main, then restack branches built on it:
-1. In /wt/kira-space/feat-a: exec: git fetch origin, then in Bash: git rebase origin/main
+1. In /wt/kira-space/feat-a: git fetch origin, then git rebase origin/main
 2. In /wt/kira-space/feat-b: git rebase --onto feat/a 1a2b3c4
 3. In /wt/kira-space/feat-c: git rebase --onto feat/b 5d6e7f8
 Do not modify review/feat-c.
 Resolve conflicts by editing files, then git add and git rebase --continue.
-Then push each rebased branch through exec: git push --force-with-lease.
+Then push each rebased branch: git push --force-with-lease.
