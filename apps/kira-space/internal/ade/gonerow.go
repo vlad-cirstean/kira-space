@@ -3,6 +3,7 @@ package ade
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
@@ -51,21 +52,25 @@ func (b *TaskBoard) goneVerdict(ctx context.Context, entry *gitsession.RepoEntry
 	if !ok {
 		return "deleted"
 	}
-	_, mainTip, hasMain, _ := entry.MainRefIn(ctx, inv)
-	baseTip := ""
-	if base, ok := resolveBaseRow(inv, row.Base, remote); ok && row.Base != "" {
-		baseTip = base.Tip
+	// Merged work sits in the main ref or in the local branch of the same name, whichever moved.
+	var into []string
+	if mainRef, mainTip, ok, _ := entry.MainRefIn(ctx, inv); ok {
+		into = append(into, mainTip)
+		name, _ := mainDisplay(mainRef)
+		if local, ok := localBranch(inv, name); ok {
+			into = append(into, local.Tip)
+		}
 	}
-	key := ref.Tip + "\x00" + mainTip + "\x00" + baseTip
+	if base, ok := resolveBaseRow(inv, row.Base, remote); ok && row.Base != "" {
+		into = append(into, base.Tip)
+	}
+	key := ref.Tip + "\x00" + strings.Join(into, "\x00")
 	if b.seenIs(seenGone, row.ID, key) {
 		return ""
 	}
 	b.setSeen(seenGone, row.ID, key)
-	for _, into := range []string{mainTip, baseTip} {
-		if into == "" || (into == mainTip && !hasMain) {
-			continue
-		}
-		if in, err := entry.IsAncestor(ctx, ref.Tip, into); err == nil && in {
+	for _, tip := range into {
+		if in, err := entry.IsAncestor(ctx, ref.Tip, tip); err == nil && in {
 			return "merged"
 		}
 	}

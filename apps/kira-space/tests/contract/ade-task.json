@@ -12,7 +12,7 @@
         ],
         "dirtyToken": "<masked>",
         "unmerged": 1,
-        "worktree": "<home>/kira-space-wts/api/<wt>"
+        "worktree": "<home>/kira-space-wts/<id:2>/api/<wt>"
       }
     ],
     "taskId": "<id:2>"
@@ -25,7 +25,7 @@
         "dirty": [],
         "dirtyToken": "",
         "unmerged": 0,
-        "worktree": "<home>/kira-space-wts/api/<wt>"
+        "worktree": "<home>/kira-space-wts/<id:2>/api/<wt>"
       }
     ],
     "taskId": "<id:2>"

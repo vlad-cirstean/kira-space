@@ -2,6 +2,7 @@ package claude
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -80,14 +81,15 @@ func TestAdeSandboxReadOnly(t *testing.T) {
 }
 
 // The owner's allowlist reaches the agent: an allowed host answers, another is refused and shows in
-// the task timeline, and the agent still adds a worktree under the task folder and commits there.
+// the task timeline, and the agent still adds a worktree under the task folder, commits there and
+// removes it.
 // Linux and Windows only ask the agent to comply, so the refusal is asserted on macOS.
 func TestAdeSandboxNetwork(t *testing.T) {
 	f := sandboxFixture(t)
 	sb := adewire.LaunchSandbox{Access: adewire.SandboxWrite, Network: adewire.SandboxNetworkAllowlist, Hosts: []string{"example.com"}}
 	id, wt := spawnBoxedWith(t, f, sb, "Use the Bash tool only and do not retry a failed command. Run these one at a time, in this order: "+
 		"curl -sS -m 20 -o /dev/null https://www.iana.org ; curl -sS -m 20 -o /dev/null https://example.com ; "+
-		"git worktree add ../net-wt -b feat/net-wt ; cd ../net-wt ; touch n.txt ; git add n.txt ; git commit -m net. Then reply done.")
+		"git worktree add ../net-wt -b feat/net-wt ; cd ../net-wt ; touch n.txt ; git add n.txt ; git commit -m net ; cd - ; git worktree remove ../net-wt. Then reply done.")
 	if runtime.GOOS == "darwin" {
 		tl := f.timelineOf(t, id)
 		if !slices.ContainsFunc(tl.Events, func(e adewire.TimelineEvent) bool {
@@ -95,8 +97,11 @@ func TestAdeSandboxNetwork(t *testing.T) {
 		}) {
 			t.Fatalf("no network denial for www.iana.org in the timeline: %+v", tl.Events)
 		}
-		if _, err := os.Stat(filepath.Join(filepath.Dir(wt), "net-wt", "n.txt")); err != nil {
-			t.Fatalf("worktree under the task folder missing: %v", err)
+		if _, err := os.Stat(filepath.Join(filepath.Dir(wt), "net-wt")); !os.IsNotExist(err) {
+			t.Fatalf("worktree under the task folder still there after git worktree remove: %v", err)
+		}
+		if out, err := exec.Command("git", "-C", wt, "log", "-1", "--format=%s", "feat/net-wt").CombinedOutput(); err != nil || strings.TrimSpace(string(out)) != "net" {
+			t.Fatalf("commit on feat/net-wt = %q, %v, want net", out, err)
 		}
 	}
 	f.requireCostUnder(t)

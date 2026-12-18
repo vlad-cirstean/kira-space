@@ -139,6 +139,17 @@
       },
       {
         "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "agent": "helper",
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.start",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
           "role": "orchestrator"
         },
         "at": 0,
@@ -147,19 +158,8 @@
         "spawn": {
           "name": "helper",
           "provider": "claude",
-          "worktree": "<home>/kira-space-wts/api/<wt>"
+          "worktree": "<home>/kira-space-wts/<id:1>/api/<wt>"
         },
-        "taskId": "<masked>"
-      },
-      {
-        "actor": {
-          "role": "kira",
-          "sessionId": "<masked>"
-        },
-        "agent": "helper",
-        "at": 0,
-        "id": "<masked>",
-        "kind": "session.start",
         "taskId": "<masked>"
       },
       {

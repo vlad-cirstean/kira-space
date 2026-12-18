@@ -43,7 +43,7 @@
     "upstream": "refs/remotes/origin/feat/follow",
     "upstreamAhead": 1,
     "upstreamBehind": 0,
-    "worktree": "<home>/kira-space-wts/api/<wt>"
+    "worktree": "<home>/kira-space-wts/<id:3>/api/<wt>"
   },
   "AdeTaskService.Branch#develop-into-main": {
     "addedAt": 0,
@@ -90,7 +90,7 @@
     "upstream": "refs/remotes/origin/develop",
     "upstreamAhead": 0,
     "upstreamBehind": 0,
-    "worktree": "<home>/kira-space-wts/api/<wt>"
+    "worktree": "<home>/kira-space-wts/<id:3>/api/<wt>"
   },
   "AdeTaskService.Branch#merged": {
     "addedAt": 0,
@@ -136,7 +136,7 @@
     "upstream": "refs/remotes/origin/feat/done",
     "upstreamAhead": 0,
     "upstreamBehind": 0,
-    "worktree": "<home>/kira-space-wts/api/<wt>"
+    "worktree": "<home>/kira-space-wts/<id:3>/api/<wt>"
   },
   "AdeTaskService.Branch#pr-other-head": {
     "addedAt": 0,
@@ -182,7 +182,7 @@
     "upstream": "refs/remotes/origin/feat/reused",
     "upstreamAhead": 0,
     "upstreamBehind": 0,
-    "worktree": "<home>/kira-space-wts/api/<wt>"
+    "worktree": "<home>/kira-space-wts/<id:3>/api/<wt>"
   },
   "AdeTaskService.Branch#squash-pr-head": {
     "addedAt": 0,
@@ -228,7 +228,7 @@
     "upstream": "refs/remotes/origin/feat/squash",
     "upstreamAhead": 0,
     "upstreamBehind": 0,
-    "worktree": "<home>/kira-space-wts/api/<wt>"
+    "worktree": "<home>/kira-space-wts/<id:3>/api/<wt>"
   },
   "AdeTaskService.Branch#stacked-parent-merged": {
     "addedAt": 0,
@@ -274,6 +274,6 @@
     "upstream": "",
     "upstreamAhead": 0,
     "upstreamBehind": 0,
-    "worktree": "<home>/kira-space-wts/api/<wt>"
+    "worktree": "<home>/kira-space-wts/<id:4>/api/<wt>"
   }
 }

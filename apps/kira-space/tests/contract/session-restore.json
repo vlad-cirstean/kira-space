@@ -7,7 +7,7 @@
         "id": "session:<id:2>",
         "launch": {
           "command": "<masked>",
-          "cwd": "<home>/kira-space-wts/api/<wt>",
+          "cwd": "<home>/kira-space-wts/<id:3>/api/<wt>",
           "sessionId": "<id:2>",
           "terminalId": "<masked>"
         }
@@ -18,7 +18,7 @@
         "id": "session:<id:5>",
         "launch": {
           "command": "<masked>",
-          "cwd": "<home>/kira-space-wts/api/<wt>",
+          "cwd": "<home>/kira-space-wts/<id:6>/api/<wt>",
           "sessionId": "<id:5>",
           "terminalId": "<masked>"
         }
@@ -48,7 +48,7 @@
         "id": "session:<id:1>",
         "launch": {
           "command": "<masked>",
-          "cwd": "<home>/kira-space-wts/api/<wt>",
+          "cwd": "<home>/kira-space-wts/<id:2>/api/<wt>",
           "sessionId": "<id:1>",
           "terminalId": "<masked>"
         }
@@ -65,7 +65,7 @@
       {
         "code": "E_NOT_FOUND",
         "error": "This script no longer exists.",
-        "runId": "<id:2>",
+        "runId": "<id:3>",
         "started": null
       }
     ]

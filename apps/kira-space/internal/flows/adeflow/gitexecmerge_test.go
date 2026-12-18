@@ -6,14 +6,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
-// The merge prompt names fetch and push through exec, merge in Bash and the target worktree through
-// state; every step runs, the grant only marks the target worktree as no task's branch.
+// The merge prompt names fetch and push through exec and does the rest, the target worktree
+// included, in Bash; every step runs, the grant only marks the target worktree as no task's branch.
 func TestGitExecMerge(t *testing.T) {
 	f := newGateFixture(t)
 	other := f.bare.Clone(filepath.Join(f.app.Work, "other"))
@@ -35,7 +35,8 @@ func TestGitExecMerge(t *testing.T) {
 	})
 	for _, s := range []string{
 		"exec: git fetch origin",
-		"state worktree.add with branch develop",
+		"git worktree add",
+		"git worktree remove",
 		"git merge --ff-only origin/develop",
 		"git merge feat/merge",
 		"git push origin develop",
@@ -44,10 +45,6 @@ func TestGitExecMerge(t *testing.T) {
 			t.Fatalf("prompt lacks %q:\n%s", s, prompt)
 		}
 	}
-	addTarget := func() (agentmcp.GitStateResult, error) {
-		return f.app.W.AdeBoard.AddWorktree(ctx, f.call(), agentmcp.AddWorktreeArgs{Repo: "api", Branch: "develop"})
-	}
-
 	if err := f.app.W.AdeTask.BeginMerge(ctx, adewire.BeginMergeArgs{BranchID: branch.ID, Target: "main", Push: true}); err == nil {
 		t.Fatal("BeginMerge accepted a target that is not an integration branch")
 	}
@@ -56,11 +53,9 @@ func TestGitExecMerge(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.mustGit(t, "git -C "+f.repo.Dir+" fetch origin")
-	res, err := addTarget()
-	if err != nil {
-		t.Fatalf("worktree.add of develop under a grant: %v", err)
-	}
-	mergeWT := res.Worktree
+	mergeWT := filepath.Join(ade.TaskWorktreeRoot(f.app.Home, f.call().TaskID), "api-develop")
+	gitIn(t, f.repo.Dir, "worktree", "add", "-q", mergeWT, "develop")
+	settle()
 	if _, ok := f.rows(t)["develop"]; ok {
 		t.Fatal("the merge worktree became a branch row of the task")
 	}
@@ -99,5 +94,11 @@ func TestGitExecMerge(t *testing.T) {
 	}
 	if err := f.app.W.AdeTask.EndMerge(ctx, adewire.BranchArgs{BranchID: branch.ID}); err != nil {
 		t.Fatalf("EndMerge without a grant: %v", err)
+	}
+
+	gitIn(t, f.repo.Dir, "worktree", "remove", mergeWT)
+	settle()
+	if _, ok := f.rows(t)["develop"]; ok || len(board(t, f.app).Unattached) != 0 {
+		t.Fatalf("removing the merge worktree left a row or an unattached entry: %+v", board(t, f.app).Unattached)
 	}
 }
