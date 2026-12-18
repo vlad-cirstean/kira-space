@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -73,6 +74,9 @@ type Input struct {
 	// ReadWorktrees are always read-only (a smart step reads the task worktree while it writes its
 	// own script folder).
 	ReadWorktrees []string
+	// GitRoots are repo roots outside Worktrees whose git common dirs the run writes; one that
+	// is gone or not a repo is skipped.
+	GitRoots []string
 	// RunDir is the cwd; empty means Worktrees[0].
 	RunDir      string
 	Read, Allow []string
@@ -189,6 +193,20 @@ func ResolvePolicy(in Input, rt Runtime) (Policy, []string, error) {
 		if containsPath(p.Write, g.Worktree) {
 			p.GitCommon = appendUnique(p.GitCommon, g.CommonDir)
 		}
+	}
+	for _, root := range in.GitRoots {
+		r, err := real(root)
+		if err != nil {
+			continue
+		}
+		g, ok, err := ProbeGit(r)
+		if err != nil || !ok {
+			continue
+		}
+		if !slices.ContainsFunc(p.Git, func(l GitLayout) bool { return l.Worktree == g.Worktree }) {
+			p.Git = append(p.Git, g)
+		}
+		p.GitCommon = appendUnique(p.GitCommon, g.CommonDir)
 	}
 	return p, notes, nil
 }

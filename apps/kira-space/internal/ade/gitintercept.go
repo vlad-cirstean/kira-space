@@ -19,7 +19,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
-	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
 // Network git for task sessions through exec, and the git behind the state bookkeeping actions:
@@ -544,16 +543,6 @@ func (b *TaskBoard) rowNotes(ctx context.Context, p *gitPlanned, row model.AdeTa
 		}
 	}
 	return notes
-}
-
-func (b *TaskBoard) freshWorktreePath(parent string) string {
-	for range maxWorktreeDirTry {
-		path := filepath.Join(parent, ids.New(ids.Worktree))
-		if ok, err := fileservice.Host().Exists(path); err == nil && !ok {
-			return path
-		}
-	}
-	return filepath.Join(parent, ids.New(ids.Worktree))
 }
 
 // cloneRoot is the folder that holds the task's clones; "" when the task has no local files folder.

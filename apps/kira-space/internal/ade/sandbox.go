@@ -22,8 +22,10 @@ type sandboxRun struct {
 	tracker agentsandbox.Tracker
 	agent   agentsandbox.Namer
 	scratch string
-	notes   []string
-	release func()
+	// taskWorktrees is the task's worktree folder, for the agent's sandbox note.
+	taskWorktrees string
+	notes         []string
+	release       func()
 	// denialEvents counts the timeline events the session wrote.
 	denialEvents atomic.Int32
 }

@@ -94,7 +94,7 @@ test('a TUI session at work lists a busy block with an override', async ({ relau
 const MERGE_PROMPT = [
   'Merge feat/auth into develop (repo web).',
   '1. git fetch origin',
-  '2. Use the worktree of develop from git worktree list.',
+  '2. Use the develop worktree (git worktree list), else git worktree add <task worktree folder>/<name> develop and git worktree remove it when done.',
 ].join('\n');
 const mergePreview = {
   channel: IPC.llmPromptsPreview,

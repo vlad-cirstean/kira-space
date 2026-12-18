@@ -537,13 +537,13 @@ var AdeMergePrompt = define(Entry{
 	TitleKey:   "llmPrompts.entry.adeMergePrompt.title",
 	PurposeKey: "llmPrompts.entry.adeMergePrompt.description",
 	UsedByKey:  "llmPrompts.entry.adeMergePrompt.usedBy.body",
-	Default: `Merge {{.Branch}} into {{.Target}} (repo {{.Repo}}). Fetch and push go through the exec tool; merge in Bash.
+	Default: `Merge {{.Branch}} into {{.Target}} (repo {{.Repo}}). Fetch and push: exec tool. Everything else: Bash.
 1. exec: git fetch {{.Remote}}
-2. Use the worktree of {{.Target}} from git worktree list. If none: state worktree.add with branch {{.Target}}.
-3. In it, in Bash: git merge --ff-only {{.Remote}}/{{.Target}}, then git merge {{.Branch}}
-Resolve conflicts by editing files, then git add and git commit.
-{{if .Push}}Then push through exec: git push {{.Remote}} {{.Target}}{{else}}Do not push.{{end}}
-If anything is unclear, ask me before changing anything.`,
+2. Use the {{.Target}} worktree (git worktree list), else git worktree add <task worktree folder>/<name> {{.Target}} and git worktree remove it when done.
+3. In it: git merge --ff-only {{.Remote}}/{{.Target}}, then git merge {{.Branch}}
+Resolve conflicts in files, then git add and git commit.
+{{if .Push}}Then exec: git push {{.Remote}} {{.Target}}{{else}}Do not push.{{end}}
+If unclear, ask me before changing anything.`,
 }, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin", Push: true})
 
 var AdeManualSandboxNote = define(Entry{
@@ -551,7 +551,7 @@ var AdeManualSandboxNote = define(Entry{
 	TitleKey:   "llmPrompts.entry.adeManualSandboxNote.title",
 	PurposeKey: "llmPrompts.entry.adeManualSandboxNote.description",
 	UsedByKey:  "llmPrompts.entry.adeManualSandboxNote.usedBy.body",
-	Default: `Sandbox{{if not .Enforced}} (declared, not enforced){{end}}: {{if eq .Access "write"}}write only in {{.Worktree}} and $TMPDIR{{else}}read only; write only in $TMPDIR{{end}}.{{range .Read}}
+	Default: `Sandbox{{if not .Enforced}} (declared, not enforced){{end}}: {{if eq .Access "write"}}write only in {{.Worktree}} and $TMPDIR{{else}}read only, so git that writes fails; write only in $TMPDIR{{end}}.{{range .Read}}
 Read also: {{.}}{{end}}{{if not .Network}}
 Network: Claude API{{range .Hosts}}, {{.}}{{end}}{{if not .Hosts}} only{{end}}.{{end}}
 "Operation not permitted" means the sandbox blocked it. Do not retry. Tell the user the path.`,

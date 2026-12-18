@@ -23,6 +23,8 @@ import (
 type tuiSandboxPlan struct {
 	owner agentsandbox.Owner
 	in    agentsandbox.Input
+	// taskWorktrees is the task's worktree folder, named in the agent's sandbox note.
+	taskWorktrees string
 }
 
 type launchFiles struct {
@@ -74,6 +76,12 @@ func (b *TaskBoard) taskSandbox(tc *taskCtx, cwd string) (*tuiSandboxPlan, error
 	if err := fileservice.HostPrivate().MkdirAll(pl.TaskWorktrees); err != nil {
 		return nil, fmt.Errorf("create task worktree folder: %w", err)
 	}
+	for _, br := range tc.branches {
+		rec, err := b.deps.CodeRepos.Get(br.CodeRepoID)
+		if err == nil && rec != nil && !slices.Contains(pl.GitRoots, rec.Root) {
+			pl.GitRoots = append(pl.GitRoots, rec.Root)
+		}
+	}
 	var err error
 	if pl.TaskFolder, err = b.filesDir(tc.task.ID); err != nil {
 		return nil, err
@@ -85,7 +93,7 @@ func (b *TaskBoard) taskSandbox(tc *taskCtx, cwd string) (*tuiSandboxPlan, error
 		return nil, err
 	}
 	in, _ := agentsandbox.OwnerPolicy(owner, pl)
-	return &tuiSandboxPlan{owner: owner, in: in}, nil
+	return &tuiSandboxPlan{owner: owner, in: in, taskWorktrees: pl.TaskWorktrees}, nil
 }
 
 // prepareTUISandbox prepares a manual session's sandbox; nil without an enforcer or a plan.
@@ -116,6 +124,9 @@ func (b *TaskBoard) prepareTUISandbox(ctx context.Context, recordID string, agen
 		return nil, err
 	}
 	sr := &sandboxRun{access: pol.Access, prep: prep, policy: pol, notes: notes, agent: agent, scratch: pol.Scratch}
+	if len(pol.Write) > 0 {
+		sr.taskWorktrees = plan.taskWorktrees
+	}
 	sr.release = func() { b.deps.Sandbox.Release(recordID) }
 	return sr, nil
 }
@@ -134,8 +145,13 @@ func (b *TaskBoard) applyTUISandbox(pa *PrepareArgs, sr *sandboxRun) {
 	}
 	pa.DisallowedTools = append(slices.Clone(pa.DisallowedTools), sr.prep.Disallowed...)
 	if pa.Resume == "" && pa.Resumes == "" && pa.Message != "" {
+		// The task worktree folder is writable too, so git worktree add and remove work there.
+		writable := sr.policy.Write
+		if sr.taskWorktrees != "" {
+			writable = append(slices.Clone(writable), sr.taskWorktrees)
+		}
 		note := llmprompts.AdeManualSandboxNote.Text(b.prompts(), llmprompts.SandboxNoteVars{
-			Access: string(sr.access), Worktree: strings.Join(sr.policy.Write, ", "), Network: sr.policy.NetworkOn(),
+			Access: string(sr.access), Worktree: strings.Join(writable, ", "), Network: sr.policy.NetworkOn(),
 			Hosts: sr.policy.Hosts, Enforced: b.deps.Sandbox.Support().Enforced,
 		})
 		pa.Message = strings.TrimRight(pa.Message, "\n") + "\n\n" + note

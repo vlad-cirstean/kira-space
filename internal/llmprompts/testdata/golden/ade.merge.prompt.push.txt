@@ -1,7 +1,7 @@
-Merge feat/login into develop (repo kira-space). Fetch and push go through the exec tool; merge in Bash.
+Merge feat/login into develop (repo kira-space). Fetch and push: exec tool. Everything else: Bash.
 1. exec: git fetch origin
-2. Use the worktree of develop from git worktree list. If none: state worktree.add with branch develop.
-3. In it, in Bash: git merge --ff-only origin/develop, then git merge feat/login
-Resolve conflicts by editing files, then git add and git commit.
-Then push through exec: git push origin develop
-If anything is unclear, ask me before changing anything.
+2. Use the develop worktree (git worktree list), else git worktree add <task worktree folder>/<name> develop and git worktree remove it when done.
+3. In it: git merge --ff-only origin/develop, then git merge feat/login
+Resolve conflicts in files, then git add and git commit.
+Then exec: git push origin develop
+If unclear, ask me before changing anything.
