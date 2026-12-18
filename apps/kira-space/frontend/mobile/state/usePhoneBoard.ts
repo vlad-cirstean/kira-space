@@ -45,6 +45,8 @@ export interface PhoneBranch {
   /** The base branch name, the wire `base`. */
   base: string;
   pr: ChangeRequest | null;
+  /** This branch's agent sessions; null for a review task. */
+  sessions: TaskSessions | null;
 }
 
 export interface PhoneTask {
@@ -178,6 +180,10 @@ export const usePhoneBoard = createSharedComposable(() => {
             baseInferred: br.baseInferred === true,
             base: br.base,
             pr: prs[br.id] ?? null,
+            sessions: taskSessionsOf(
+              task,
+              taskSessions.filter((s) => s.branchId === br.id),
+            ),
           };
         }),
         shelf: shelfOf(b, task.id),

@@ -103,7 +103,6 @@ U101 packages/theme/src/components/SecondaryTabs.vue # countBadge opt-in renders
 U101 apps/kira-space/frontend/mobile/TabBar.vue # count badge marks pending approvals, not a tab count
 U101 apps/kira-space/frontend/mobile/components/PhoneApprovals.vue # count marks agent requests awaiting the person
 U34 apps/kira-space/frontend/src/workbench/settings/MobileQr.vue # QR needs a white ground for scanner contrast
-U37 apps/kira-space/frontend/src/ade/v2/plan/AdeBranchRow.vue # plan board branch row selected fill, board visual exempt
 U37 apps/kira-space/frontend/src/ade/v2/plan/AdeDayBand.vue # plan board history and span row selected fill, board visual exempt
 U37 apps/kira-space/frontend/src/studio/views/shared/DateTimePicker.vue # picker cell selection fill, not a list row
 U37 packages/theme/src/components/SecondaryTabs.vue # choice variant selected fill, a toggle not a list row

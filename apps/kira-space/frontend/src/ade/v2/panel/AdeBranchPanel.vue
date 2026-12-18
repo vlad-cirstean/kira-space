@@ -81,7 +81,7 @@ const checkout = computed(() => {
   if (props.row.branch.branchMissing)
     return {
       mismatch: true,
-      text: t('space.ade.panel.checkout.missing.label', { branch: props.row.branch.name }),
+      text: t('space.ade.branch.checkout.missing.label', { branch: props.row.branch.name }),
     };
   const held = props.row.checkedOut;
   if (held === 'HEAD')
@@ -253,7 +253,7 @@ const DEPLOY_TONE: Record<Deployment['status'], StatusTone> = {
   unknown: 'neutral',
 };
 const DEPLOY_STATUS = {
-  deployed: 'space.ade.branchPanel.state.deployed.status',
+  deployed: 'space.ade.branch.state.deployed.status',
   stale: 'common.stale.status',
   'not deployed': 'space.ade.branchPanel.state.notDeployed.status',
   unknown: 'space.ade.branchPanel.state.unknown.status',
@@ -332,7 +332,7 @@ useKeptScroll(() => `ade:branch:${props.row.id}`, bodyEl);
               class="shrink-0"
               data-testid="ade-panel-base-inferred"
               >{{
-                t('space.ade.branchPanel.baseInferred.label')
+                t('space.ade.branch.baseInferred.label')
               }}</span
             >
             <Badge v-if="pushed" class="shrink-0" data-testid="ade-panel-pushed">{{
@@ -450,7 +450,7 @@ useKeptScroll(() => `ade:branch:${props.row.id}`, bodyEl);
             <span class="flex-1" />
             <CopyIconButton
               :text="branchUrl || branch.name"
-              :label="t('space.ade.branchPanel.copyBranchLink.tooltip')"
+              :label="t('space.ade.branch.copyLink.tooltip')"
               class="shrink-0"
             />
           </template>
@@ -484,7 +484,7 @@ useKeptScroll(() => `ade:branch:${props.row.id}`, bodyEl);
       <AdeWorktreeSetup :row="row" />
 
       <div class="flex flex-col gap-0.5">
-        <SectionHeading flush :label="t('space.ade.branchPanel.mergedInto.label')" />
+        <SectionHeading flush :label="t('space.ade.branch.mergedInto.label')" />
         <Card v-if="intoRows.length" variant="list">
           <div
             v-for="i in intoRows"
@@ -524,7 +524,7 @@ useKeptScroll(() => `ade:branch:${props.row.id}`, bodyEl);
       </div>
 
       <div class="flex flex-col gap-0.5">
-        <SectionHeading flush :label="t('space.ade.branchPanel.deployedTo.label')" />
+        <SectionHeading flush :label="t('space.ade.branch.deployedTo.label')" />
         <Card v-if="deployRows.length" variant="list">
           <div
             v-for="d in deployRows"

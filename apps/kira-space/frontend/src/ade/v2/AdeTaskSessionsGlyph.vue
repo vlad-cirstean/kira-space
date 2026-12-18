@@ -4,8 +4,9 @@ import { computed } from 'vue';
 import AdeActivityIcon from './AdeActivityIcon.vue';
 import type { TaskSessions } from './board/taskSessions';
 
-// Task-level agent glyph: `!` input, green dot running, ringed blue dot unseen, green check open
-// and none running, empty grey circle no agent open. The count shows for running and open.
+// Agent glyph of a set of sessions, a task's or one branch's: `!` input, green dot running, ringed
+// blue dot unseen, green check open and none running, empty grey circle no agent open. The count
+// shows for running and open.
 const props = defineProps<{ sessions: TaskSessions; size: 12 | 16 }>();
 
 const showCount = computed(

@@ -6881,9 +6881,6 @@
       "baseInferred": {
         "label": "Base {base}, inferred"
       },
-      "branchFacts": {
-        "label": "↑{ahead} ↓{behind}"
-      },
       "list": {
         "empty": "No tasks planned",
         "emptyHint": "Tasks added in Kira Space appear here."
@@ -7782,9 +7779,9 @@
           "tooltip": "Its branches stay out of the merge order"
         }
       },
-      "branchPanel": {
-        "back": {
-          "label": "← {title}"
+      "branch": {
+        "aheadBehind": {
+          "label": "↑{ahead} ↓{behind}"
         },
         "baseInferred": {
           "label": "Base inferred"
@@ -7792,11 +7789,29 @@
         "changes": {
           "label": "{count} file, +{added} −{deleted} | {count} files, +{added} −{deleted}"
         },
-        "copyBranchLink": {
+        "checkout": {
+          "missing": {
+            "label": "Branch missing: {branch} and its worktree were removed outside Kira Space"
+          }
+        },
+        "copyLink": {
           "tooltip": "Copy branch link"
         },
         "deployedTo": {
           "label": "Deployed to"
+        },
+        "mergedInto": {
+          "label": "Merged into"
+        },
+        "state": {
+          "deployed": {
+            "status": "Deployed"
+          }
+        }
+      },
+      "branchPanel": {
+        "back": {
+          "label": "← {title}"
         },
         "draftTitle": {
           "title": "New branch ({repo})"
@@ -7806,9 +7821,6 @@
         },
         "hasChangesNotIn": {
           "status": "Has changes not in {target}"
-        },
-        "mergedInto": {
-          "label": "Merged into"
         },
         "noEnvironments": {
           "emptyHint": "No environments configured for this repository."
@@ -7826,9 +7838,6 @@
           "status": "Runs {sha}"
         },
         "state": {
-          "deployed": {
-            "status": "Deployed"
-          },
           "notDeployed": {
             "status": "Not deployed"
           },
@@ -8537,9 +8546,6 @@
           },
           "mismatch": {
             "label": "Assigned {assigned}, worktree has {checkedOut}"
-          },
-          "missing": {
-            "label": "Branch missing: {branch} and its worktree were removed outside Kira Space"
           }
         },
         "empty": "No tasks yet",
@@ -8605,6 +8611,9 @@
           },
           "menuTitle": {
             "label": "{name} in {repo}"
+          },
+          "openBranchPage": {
+            "label": "Open branch page"
           },
           "shared": {
             "tooltip": "Checked out here, also on {tasks}"

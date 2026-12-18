@@ -11,6 +11,7 @@ import { computed } from 'vue';
 import AdeChip from '../AdeChip.vue';
 import AdeRepoTag from '../AdeRepoTag.vue';
 import { tagLabel } from '../board/actions';
+import { changeSizeText } from '../board/branchState';
 import type { BranchRowModel } from './usePlanModel';
 import { usePlanModel } from './usePlanModel';
 
@@ -20,9 +21,15 @@ const { liveNow } = usePlanModel();
 
 const label = computed(() => tagLabel(props.row.tag, liveNow.value.getTime()));
 const tagParts = computed(() => props.row.tag.tipParts ?? [props.row.tag.tip]);
+const changes = computed(() => changeSizeText(props.row.branch.diffStat));
+const commits = computed(
+  () => props.row.branch.name !== '' && (props.row.branch.ahead > 0 || props.row.branch.behind > 0),
+);
 const hasDetails = computed(
   () =>
     props.row.isReview ||
+    commits.value ||
+    changes.value !== '' ||
     props.row.base !== null ||
     props.row.attach !== null ||
     props.row.chips.merged.length + props.row.chips.deployed.length > 0,
@@ -66,15 +73,38 @@ const staleClass = (tone: string): string => (tone === 'stale' ? 'text-tone-ambe
         </template>
         <template v-if="row.base">
           <dt>{{ t('space.common.base.label') }}</dt>
-          <dd class="flex items-center gap-1">
-            <ColourChip
-              v-if="row.base.hue"
-              :hue="row.base.hue"
-              class="h-auto py-0.5 whitespace-normal"
-              ><VarText :parts="row.base.tip" /></ColourChip
+          <dd class="flex flex-col">
+            <span class="flex items-center gap-1">
+              <ColourChip
+                v-if="row.base.hue"
+                :hue="row.base.hue"
+                class="h-auto py-0.5 whitespace-normal"
+                ><VarText :parts="row.base.tip" /></ColourChip
+              >
+              <VarText v-else :parts="row.base.tip" />
+            </span>
+            <span
+              v-if="row.branch.baseInferred"
+              class="text-muted-foreground"
+              data-testid="ade-branch-tip-base-inferred"
+              >{{
+                t('space.ade.branch.baseInferred.label')
+              }}</span
             >
-            <VarText v-else :parts="row.base.tip" />
           </dd>
+        </template>
+        <template v-if="commits">
+          <dt>{{ t('common.module.commits.label') }}</dt>
+          <dd data-testid="ade-branch-tip-commits">{{
+            t('space.ade.branch.aheadBehind.label', {
+              ahead: row.branch.ahead,
+              behind: row.branch.behind,
+            })
+          }}</dd>
+        </template>
+        <template v-if="changes">
+          <dt>{{ t('common.changes.label') }}</dt>
+          <dd class="font-data" data-testid="ade-branch-tip-changes">{{ changes }}</dd>
         </template>
         <template v-if="row.attach">
           <dt>{{ t('common.worktree.label') }}</dt>
@@ -84,7 +114,7 @@ const staleClass = (tone: string): string => (tone === 'stale' ? 'text-tone-ambe
           </dd>
         </template>
         <template v-if="row.chips.merged.length">
-          <dt>{{ t('space.ade.branchPanel.mergedInto.label') }}</dt>
+          <dt>{{ t('space.ade.branch.mergedInto.label') }}</dt>
           <dd class="flex flex-col">
             <span v-for="c in row.chips.merged" :key="c.label" class="flex flex-col">
               <span :class="staleClass(c.tone)">{{ c.label }}</span>
@@ -93,7 +123,7 @@ const staleClass = (tone: string): string => (tone === 'stale' ? 'text-tone-ambe
           </dd>
         </template>
         <template v-if="row.chips.deployed.length">
-          <dt>{{ t('space.ade.branchPanel.deployedTo.label') }}</dt>
+          <dt>{{ t('space.ade.branch.deployedTo.label') }}</dt>
           <dd class="flex flex-col">
             <span v-for="c in row.chips.deployed" :key="c.label" class="flex flex-col">
               <span :class="staleClass(c.tone)">{{ c.label }}</span>

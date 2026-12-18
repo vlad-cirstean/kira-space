@@ -11,7 +11,7 @@ export function pushState(b: Pick<Branch, 'remoteTip' | 'tip'>): 'none' | 'pushe
 /** `2 files, +3 −1` for a branch's committed change; `''` when absent or empty. */
 export function changeSizeText(s: Branch['diffStat']): string {
   if (!s || s.files === 0) return '';
-  return t('space.ade.branchPanel.changes.label', {
+  return t('space.ade.branch.changes.label', {
     count: s.files,
     added: s.added,
     deleted: s.deleted,

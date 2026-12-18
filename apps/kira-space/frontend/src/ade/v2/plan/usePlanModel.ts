@@ -19,7 +19,7 @@ import { type BranchLine2, branchLine2, taskTitle } from '../board/labels';
 import { type AskItem, buildNeedsYou, isAsk, type NeedsItem } from '../board/needsYou';
 import { shelfOf, type TaskShelf } from '../board/shelf';
 import { type StatusLabel, statusOf } from '../board/status';
-import { type TaskSessions, taskSessionsOf } from '../board/taskSessions';
+import { leadSessionOf, type TaskSessions, taskSessionsOf } from '../board/taskSessions';
 import { buildTimeline, entryMeta, type TimelineEntry, type TimelineView } from '../board/timeline';
 import { localIso, localIsoOfMs } from '../localDay';
 import { useBoard, useChangeRequests, useSessions } from '../queries';
@@ -50,6 +50,10 @@ export interface BranchRowModel {
   attach: AttachFact | null;
   /** 'HEAD' = detached commit; null when it matches the row's own branch. */
   checkedOut: string | null;
+  /** This branch's agent sessions; null for a review task. */
+  sessions: TaskSessions | null;
+  /** Session the sessions glyph opens; `''` when none. */
+  leadSessionId: string;
 }
 
 interface ChildModel {
@@ -173,6 +177,7 @@ function buildRow(c: Ctx, task: Task, bid: string, depth: number): BranchRowMode
   const attn = c.index.askByBranch.get(bid);
   const main = c.mainName.get(br.codeRepoId) ?? '';
   const line2 = branchLine2(br, graph, c.prTitle(bid));
+  const own = (c.index.sessionsByTask.get(task.id) ?? []).filter((x) => x.branchId === bid);
   const context = line2.context;
   return {
     id: bid,
@@ -201,6 +206,8 @@ function buildRow(c: Ctx, task: Task, bid: string, depth: number): BranchRowMode
       return other ? titleOfTask(c, other) : t('space.ade.board.newTask.label');
     }),
     checkedOut: br.detached && br.detached.head !== br.name ? br.detached.head || 'HEAD' : null,
+    sessions: taskSessionsOf(task, own),
+    leadSessionId: leadSessionOf(own),
   };
 }
 

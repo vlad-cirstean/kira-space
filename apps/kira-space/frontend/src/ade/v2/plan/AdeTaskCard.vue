@@ -102,7 +102,6 @@ const draftRepoIds = computed(() =>
   props.card.rows.filter((r) => r.branch.name === '').map((r) => r.branch.codeRepoId),
 );
 const selected = computed(() => ui.selectedTaskId === props.card.task.id);
-const headSelected = computed(() => selected.value && ui.selectedBranchId === null);
 const boxClass = computed(() => {
   return ['bg-chrome cursor-grab', selected.value ? TASK_EDGE_SELECTED : TASK_EDGE, GROUND_CARD];
 });
@@ -131,7 +130,7 @@ const boxClass = computed(() => {
         v-if="!card.review"
         ref="head"
         class="group/head box-border flex h-board-row w-full items-center gap-1.5 px-2"
-        :class="headSelected ? GROUND_HEAD_SELECTED : GROUND_HEAD"
+        :class="selected ? GROUND_HEAD_SELECTED : GROUND_HEAD"
         role="button"
         tabindex="0"
         :aria-label="t('space.ade.plan.card.open.aria', { title: card.title })"

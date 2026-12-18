@@ -18,9 +18,8 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
   const historyReach = ref<number | null>(null);
   /** Inline edit open on a task row; the task menu sets it too. */
   const rowEdit = ref<{ taskId: string; field: 'title' | 'estimate' } | null>(null);
-  /** See error: branch panel scrolls to its Worktree setup block. */
-  const focusSetup = ref(false);
-  /** See log: branch panel opens its Last rebase log. */
+  /** Main tab Branches section scrolls to this row, or to its Worktree setup block. */
+  const revealBranch = ref<{ branchId: string; setup: boolean } | null>(null);
   /** Task whose agent Run dialog is open. */
   const runTaskId = ref<string | null>(null);
   const showAllItems = usePersistedState('kira.ade.showAllItems', false);
@@ -34,6 +33,14 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
   function selectBranch(taskId: string, branchId: string): void {
     selectedTaskId.value = taskId;
     selectedBranchId.value = branchId;
+  }
+
+  /** Opens the task's Main tab at one of its branch rows. */
+  function showBranch(taskId: string, branchId: string, setup = false): void {
+    view.value = 'plan';
+    select(taskId);
+    tabs.setTaskTab(taskId, 'main');
+    revealBranch.value = { branchId, setup };
   }
 
   function openTask(taskId: string): void {
@@ -66,11 +73,12 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
     historyReach,
     runTaskId,
     rowEdit,
-    focusSetup,
+    revealBranch,
     showAllItems,
     showHistory,
     select,
     selectBranch,
+    showBranch,
     openTask,
     openSession,
     openSessions,

@@ -7,6 +7,7 @@ import { Badge } from '@theme/components/ui/badge';
 import { t } from '@theme/i18n';
 import { TONE_TEXT } from '@theme/lib/statusTone';
 import type { PhoneBranch } from '../state/usePhoneBoard';
+import PhoneSessionsMark from './PhoneSessionsMark.vue';
 
 defineProps<{ branch: PhoneBranch }>();
 </script>
@@ -34,6 +35,11 @@ defineProps<{ branch: PhoneBranch }>();
         }}</span
       >
       <Badge>{{ branch.repo }}</Badge>
+      <PhoneSessionsMark
+        v-if="branch.sessions && branch.sessions.state !== 'none'"
+        :sessions="branch.sessions"
+        testid="phone-branch-sessions"
+      />
     </span>
     <span class="flex flex-wrap items-center gap-x-3 gap-y-1 pl-7 text-muted-foreground">
       <span data-testid="phone-branch-tag" :class="TONE_TEXT[THEME_TONE[branch.tag.tone]]">{{
@@ -44,7 +50,7 @@ defineProps<{ branch: PhoneBranch }>();
         class="font-data"
         data-testid="phone-branch-facts"
         >{{
-          t('mobile.plan.branchFacts.label', { ahead: branch.ahead, behind: branch.behind })
+          t('space.ade.branch.aheadBehind.label', { ahead: branch.ahead, behind: branch.behind })
         }}</span
       >
       <span v-if="branch.changes" class="font-data" data-testid="phone-branch-diffstat">{{
