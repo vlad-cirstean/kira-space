@@ -352,15 +352,20 @@ func (b *TaskBoard) repoRootOfDir(ctx context.Context, dir string, recs []model.
 		}
 		return rec, root, true
 	}
+	// The deepest match across repos wins: a repo registered inside another owns its own folder.
+	var found model.CodeRepo
+	var foundRoot string
 	for _, rec := range recs {
+		root := ""
 		if within(dir, rec.Root) {
-			return best(rec, evalDir(rec.Root))
+			root = evalDir(rec.Root)
+		}
+		if r, rt, _ := best(rec, root); rt != "" && len(rt) > len(foundRoot) {
+			found, foundRoot = r, rt
 		}
 	}
-	for _, rec := range recs {
-		if r, root, ok := best(rec, ""); ok && root != "" {
-			return r, root, true
-		}
+	if foundRoot != "" {
+		return found, foundRoot, true
 	}
 	return model.CodeRepo{}, "", false
 }
