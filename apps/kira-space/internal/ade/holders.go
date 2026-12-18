@@ -2,7 +2,6 @@ package ade
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"path/filepath"
@@ -100,14 +99,6 @@ func (b *TaskBoard) donorBusy(ctx context.Context, row model.AdeTaskBranch) (str
 	return fmt.Sprintf("Branch %s is checked out in task %q, where %s. Try again when that ends.", row.Name, b.taskTitleOf(row.TaskID), why), nil
 }
 
-func toolMessageOf(err error) string {
-	var te agentmcp.ToolError
-	if errors.As(toolErr(err), &te) {
-		return te.Error()
-	}
-	return err.Error()
-}
-
 func (b *TaskBoard) branchSandboxed(ctx context.Context, sb model.AdeTaskBranch) bool {
 	wt := b.worktreePath(ctx, sb)
 	b.runMu.Lock()
@@ -134,23 +125,6 @@ func (b *TaskBoard) followTaskLink(ctx context.Context, tc *taskCtx, entry *gits
 	if _, err := b.deps.Tasks.UpdateTask(tc.task.ID, model.AdeTaskPatch{HostURL: &next}); err != nil {
 		slog.Warn("ade: rename task link", "scope", "ade", "task", tc.task.ID, "err", err)
 	}
-}
-
-// taskRepoRows are the task's live rows in the repo: the named branch, and the first row of the
-// agent's kind awaiting a name.
-func taskRepoRows(tc *taskCtx, codeRepoID, branch string) (named, draft *model.AdeTaskBranch) {
-	for i, br := range tc.branches {
-		if br.CodeRepoID != codeRepoID {
-			continue
-		}
-		switch {
-		case br.Name == branch:
-			named = &tc.branches[i]
-		case br.Name == "" && br.Kind == model.AdeBranchKindMine && draft == nil:
-			draft = &tc.branches[i]
-		}
-	}
-	return named, draft
 }
 
 func (b *TaskBoard) callSource(tc *taskCtx, call agentmcp.SpaceCall) (source, step string) {

@@ -427,13 +427,6 @@ func countNamed(live []model.AdeTaskBranch, codeRepoID, name string) int {
 	return n
 }
 
-func capFirst(s string) string {
-	if s == "" {
-		return s
-	}
-	return strings.ToUpper(s[:1]) + s[1:]
-}
-
 // gitNotes are the facts a gate used to refuse on, one line each: the agent may still be right to
 // go on. A failed lookup drops its note and never fails the call.
 func (b *TaskBoard) gitNotes(ctx context.Context, p *gitPlanned, live []model.AdeTaskBranch) []string {
