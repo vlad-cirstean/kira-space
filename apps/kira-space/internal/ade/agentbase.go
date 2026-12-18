@@ -114,20 +114,24 @@ func shortSHA(s string) string {
 }
 
 // SetAgentBase implements agentmcp.SpaceTools: state branch.base after a rebase in Bash.
-func (b *TaskBoard) SetAgentBase(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.SetBaseArgs) (agentmcp.SetBaseResult, error) {
-	tc, err := b.spaceCtx(call.TaskID)
-	if err != nil {
-		return agentmcp.SetBaseResult{}, err
-	}
-	row, err := b.pickMineRow(tc, args.Repo, args.Branch, "No created branch of yours matches on this task. A branch not yet in git gets its base from state worktree.add {base}.", "")
-	if err != nil {
-		return agentmcp.SetBaseResult{}, err
-	}
-	shown, _, err := b.recordAgentBase(ctx, call.TaskID, row.ID, args.Base)
-	if err != nil {
-		return agentmcp.SetBaseResult{}, toolErr(err)
-	}
-	return agentmcp.SetBaseResult{Repo: tc.nick[row.CodeRepoID], Branch: row.Name, Base: shown}, nil
+func (b *TaskBoard) SetAgentBase(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.SetBaseArgs) (res agentmcp.SetBaseResult, err error) {
+	err = b.retryMiss(ctx, call, missHint{repo: args.Repo}, func() error {
+		tc, err := b.spaceCtx(call.TaskID)
+		if err != nil {
+			return err
+		}
+		row, err := b.pickMineRow(tc, args.Repo, args.Branch, "No created branch of yours matches on this task. A branch not yet in git gets its base from state worktree.add {base}.", "")
+		if err != nil {
+			return err
+		}
+		shown, _, err := b.recordAgentBase(ctx, call.TaskID, row.ID, args.Base)
+		if err != nil {
+			return toolErr(err)
+		}
+		res = agentmcp.SetBaseResult{Repo: tc.nick[row.CodeRepoID], Branch: row.Name, Base: shown}
+		return nil
+	})
+	return res, err
 }
 
 // pickMineRow is the one created branch of the task's own that repo and branch name; both may be
@@ -152,7 +156,7 @@ func (b *TaskBoard) pickMineRow(tc *taskCtx, repo, branch, none, several string)
 	}
 	switch {
 	case len(rows) == 0:
-		return model.AdeTaskBranch{}, agentmcp.ToolError(none)
+		return model.AdeTaskBranch{}, rowMiss{none}
 	case len(rows) > 1 && branch != "":
 		return model.AdeTaskBranch{}, agentmcp.ToolError(fmt.Sprintf("Branch %q is on several repos of this task; name the repo.", branch))
 	case len(rows) > 1 && repoID != "" && several != "":

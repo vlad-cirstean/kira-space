@@ -37,7 +37,13 @@ func (b *TaskBoard) followBases(ctx context.Context, rec model.CodeRepo, entry *
 			changed = true
 		}
 	}
-	b.pruneBaseSeen(live, rec.ID, followed)
+	var keep []string
+	for _, row := range live {
+		if row.CodeRepoID != rec.ID || slices.Contains(followed, row.ID) {
+			keep = append(keep, row.ID)
+		}
+	}
+	b.pruneSeen(seenBase, keep)
 	if changed {
 		snap.live = nil
 		b.repoMoved(rec.ID)
@@ -55,7 +61,7 @@ func (b *TaskBoard) wantedBase(ctx context.Context, rec model.CodeRepo, entry *g
 		return "", false
 	}
 	key := me.Tip + "\x00" + row.Base
-	if b.baseSeenIs(row.ID, key) {
+	if b.seenIs(seenBase, row.ID, key) {
 		return "", false
 	}
 	tc, err := b.loadTaskCtx(row.TaskID)
@@ -63,7 +69,7 @@ func (b *TaskBoard) wantedBase(ctx context.Context, rec model.CodeRepo, entry *g
 		return "", false
 	}
 	want := pickBase(row.Base, b.baseCands(ctx, entry, rec, tc, inv, me, row.Name, row.Base))
-	b.setBaseSeen(row.ID, key)
+	b.setSeen(seenBase, row.ID, key)
 	return want, true
 }
 
@@ -150,37 +156,39 @@ func (b *TaskBoard) followSwitchBase(ctx context.Context, entry *gitsession.Repo
 	b.markStateDirty(row.TaskID, false)
 }
 
-func (b *TaskBoard) baseSeenIs(rowID, key string) bool {
+// seenKind names one per-row memo of the passive passes.
+type seenKind int
+
+const (
+	seenBase seenKind = iota
+	seenGone
+)
+
+func (b *TaskBoard) seenIs(kind seenKind, rowID, key string) bool {
 	t := &b.passive
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.init()
-	return t.baseSeen[rowID] == key
+	return t.seen[kind][rowID] == key
 }
 
-func (b *TaskBoard) setBaseSeen(rowID, key string) {
+func (b *TaskBoard) setSeen(kind seenKind, rowID, key string) {
 	t := &b.passive
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.init()
-	t.baseSeen[rowID] = key
+	t.seen[kind][rowID] = key
 }
 
-// pruneBaseSeen forgets rows that are gone or no longer followed in this repo.
-func (b *TaskBoard) pruneBaseSeen(live []model.AdeTaskBranch, repoID string, followed []string) {
+// pruneSeen forgets the rows of kind that are not in keep.
+func (b *TaskBoard) pruneSeen(kind seenKind, keep []string) {
 	t := &b.passive
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.init()
-	var keep []string
-	for _, row := range live {
-		if row.CodeRepoID != repoID || slices.Contains(followed, row.ID) {
-			keep = append(keep, row.ID)
-		}
-	}
-	for id := range t.baseSeen {
+	for id := range t.seen[kind] {
 		if !slices.Contains(keep, id) {
-			delete(t.baseSeen, id)
+			delete(t.seen[kind], id)
 		}
 	}
 }

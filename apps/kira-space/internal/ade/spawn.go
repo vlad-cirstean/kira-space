@@ -73,42 +73,47 @@ func (b *TaskBoard) LaunchAgent(ctx context.Context, call agentmcp.SpaceCall, ar
 		cwd    string
 		launch adewire.Launch
 	}
-	prep, err := func() (prepared, error) {
-		mu := b.taskMu(call.TaskID)
-		mu.Lock()
-		defer mu.Unlock()
-		tc, err := b.spaceCtx(call.TaskID)
-		if err != nil {
-			return prepared{}, err
-		}
-		sessions, err := b.deps.Sessions.ListRunning(call.TaskID)
-		if err != nil {
-			return prepared{}, err
-		}
-		for _, rec := range sessions {
-			if sessionName(rec) == args.Name {
-				return prepared{}, agentmcp.ToolError(fmt.Sprintf("an agent named %q is already running; pick another name.", args.Name))
+	var prep prepared
+	err = b.retryMiss(ctx, call, missHint{repo: args.Repo, dir: args.Worktree}, func() error {
+		var err error
+		prep, err = func() (prepared, error) {
+			mu := b.taskMu(call.TaskID)
+			mu.Lock()
+			defer mu.Unlock()
+			tc, err := b.spaceCtx(call.TaskID)
+			if err != nil {
+				return prepared{}, err
 			}
-		}
-		// The record lands at Compose, after the lock drops: a launch still starting holds its
-		// name.
-		if tr.hasPending(func(p pendingIntent) bool { return p.TaskID == call.TaskID && p.Name == args.Name }) {
-			return prepared{}, agentmcp.ToolError(fmt.Sprintf("an agent named %q is already starting; pick another name.", args.Name))
-		}
-		sb, cwd, err := b.agentTarget(ctx, tc, args)
-		if err != nil {
-			return prepared{}, err
-		}
-		pa := PrepareArgs{
-			TaskID: tc.task.ID, BranchID: sb.ID, Cwd: cwd, Message: args.Prompt, Provider: agent.ID(),
-			Name: args.Name, Model: mdl, Effort: effort,
-		}
-		launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opSpawn)
-		if err != nil {
-			return prepared{}, toolErrOf(err)
-		}
-		return prepared{tc, sb, cwd, launch}, nil
-	}()
+			sessions, err := b.deps.Sessions.ListRunning(call.TaskID)
+			if err != nil {
+				return prepared{}, err
+			}
+			for _, rec := range sessions {
+				if sessionName(rec) == args.Name {
+					return prepared{}, agentmcp.ToolError(fmt.Sprintf("an agent named %q is already running; pick another name.", args.Name))
+				}
+			}
+			// The record lands at Compose, after the lock drops: a launch still starting holds its
+			// name.
+			if tr.hasPending(func(p pendingIntent) bool { return p.TaskID == call.TaskID && p.Name == args.Name }) {
+				return prepared{}, agentmcp.ToolError(fmt.Sprintf("an agent named %q is already starting; pick another name.", args.Name))
+			}
+			sb, cwd, err := b.agentTarget(ctx, tc, args)
+			if err != nil {
+				return prepared{}, err
+			}
+			pa := PrepareArgs{
+				TaskID: tc.task.ID, BranchID: sb.ID, Cwd: cwd, Message: args.Prompt, Provider: agent.ID(),
+				Name: args.Name, Model: mdl, Effort: effort,
+			}
+			launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opSpawn)
+			if err != nil {
+				return prepared{}, toolErrOf(err)
+			}
+			return prepared{tc, sb, cwd, launch}, nil
+		}()
+		return err
+	})
 	if err != nil {
 		return agentmcp.LaunchAgentResult{}, err
 	}
@@ -157,7 +162,7 @@ func (b *TaskBoard) agentProvider(call agentmcp.SpaceCall, id string) (harness.P
 
 // agentTarget resolves the task branch row and the worktree the agent starts in.
 func (b *TaskBoard) agentTarget(ctx context.Context, tc *taskCtx, args agentmcp.LaunchAgentArgs) (model.AdeTaskBranch, string, error) {
-	none := agentmcp.ToolError("No worktree of this task matches. Create one first with state worktree.add, then call agent.spawn again.")
+	none := rowMiss{"No worktree of this task matches. Create one first with state worktree.add, then call agent.spawn again."}
 	if args.Worktree != "" {
 		want := filepath.Clean(args.Worktree)
 		for _, sb := range tc.branches {

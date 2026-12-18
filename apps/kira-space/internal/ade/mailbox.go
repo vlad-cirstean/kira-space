@@ -58,7 +58,16 @@ func mailTargets(sessions []model.AdeSession, to string) []model.AdeSession {
 }
 
 // SendMessage implements agentmcp.SpaceTools.
-func (b *TaskBoard) SendMessage(_ context.Context, call agentmcp.SpaceCall, to, text, branch string) (agentmcp.MessageResult, error) {
+func (b *TaskBoard) SendMessage(ctx context.Context, call agentmcp.SpaceCall, to, text, branch string) (res agentmcp.MessageResult, err error) {
+	err = b.retryMiss(ctx, call, missHint{}, func() error {
+		var err error
+		res, err = b.sendMessage(call, to, text, branch)
+		return err
+	})
+	return res, err
+}
+
+func (b *TaskBoard) sendMessage(call agentmcp.SpaceCall, to, text, branch string) (agentmcp.MessageResult, error) {
 	mu := b.taskMu(call.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -73,7 +82,7 @@ func (b *TaskBoard) SendMessage(_ context.Context, call agentmcp.SpaceCall, to, 
 		}
 		i := slices.IndexFunc(tc.branches, func(sb model.AdeTaskBranch) bool { return sb.Name == branch })
 		if i < 0 {
-			return agentmcp.MessageResult{}, agentmcp.ToolError(fmt.Sprintf("no branch named %q on this task.", branch))
+			return agentmcp.MessageResult{}, rowMiss{fmt.Sprintf("no branch named %q on this task.", branch)}
 		}
 		d.BranchID, d.Branch = tc.branches[i].ID, branch
 	}

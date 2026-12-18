@@ -54,16 +54,16 @@ type tracking struct {
 	// wait for a click. Both live in memory.
 	placed     map[string]bool
 	unattached map[string]adewire.UnattachedWorktree
-	// baseSeen holds each followed row's tip and base (NUL-joined) as of its last ancestry
-	// evaluation, so a pass re-evaluates only a row that moved.
-	baseSeen map[string]string
+	// seen holds, per memo kind and row, the NUL-joined git state as of its last evaluation, so a
+	// pass re-evaluates only a row that moved.
+	seen map[seenKind]map[string]string
 }
 
 func (t *tracking) init() {
 	if t.activity == nil {
 		t.placed = map[string]bool{}
 		t.unattached = map[string]adewire.UnattachedWorktree{}
-		t.baseSeen = map[string]string{}
+		t.seen = map[seenKind]map[string]string{seenBase: {}, seenGone: {}}
 		t.activity = map[string]map[string]shellActivity{}
 		t.sessions = map[string]map[string]bool{}
 		t.dirs = ttlcache.New[string, string](ttlcache.WithCapacity[string, string](dirRepoCap), ttlcache.WithTTL[string, string](dirRepoTTL))
@@ -152,24 +152,29 @@ func (b *TaskBoard) OnShell(recordID, cwd string, done bool) {
 	}
 }
 
-// scheduleSessionRepos schedules the repos of the session's task rows and of its shell calls.
-func (b *TaskBoard) scheduleSessionRepos(recordID, trigger string) {
-	rec, err := b.deps.Sessions.Get(recordID)
-	if err != nil || rec == nil {
-		return
-	}
+// sessionRepoSet is the repos of the session's shell calls and of the task's named rows.
+func (b *TaskBoard) sessionRepoSet(recordID, taskID string) map[string]bool {
 	seen := map[string]bool{}
 	for _, id := range b.passive.sessionRepoIDs(recordID) {
 		seen[id] = true
 	}
 	if live, err := b.deps.Tasks.BranchesLive(); err == nil {
 		for _, row := range live {
-			if row.TaskID == rec.TaskID && row.Name != "" {
+			if row.TaskID == taskID && row.Name != "" {
 				seen[row.CodeRepoID] = true
 			}
 		}
 	}
-	for id := range seen {
+	return seen
+}
+
+// scheduleSessionRepos schedules the repos of the session's task rows and of its shell calls.
+func (b *TaskBoard) scheduleSessionRepos(recordID, trigger string) {
+	rec, err := b.deps.Sessions.Get(recordID)
+	if err != nil || rec == nil {
+		return
+	}
+	for id := range b.sessionRepoSet(recordID, rec.TaskID) {
 		b.scheduleReconcile(id, trigger)
 	}
 }

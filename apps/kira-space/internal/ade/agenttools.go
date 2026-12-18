@@ -106,7 +106,7 @@ func resolveRepoRef(ref string, cands []repoCandidate, kind string) (string, err
 		return "", agentmcp.ToolError(fmt.Sprintf("Repo %q is not registered in Kira Space. Registered: %s. Ask the user to import it from Agents > Repositories, then try again.",
 			ref, joinOrNone(names)))
 	}
-	return "", agentmcp.ToolError(fmt.Sprintf("Repo %q is not on this task. On the task: %s. Declare it first with state repo.declare.", ref, joinOrNone(names)))
+	return "", rowMiss{fmt.Sprintf("Repo %q is not on this task. On the task: %s. Declare it first with state repo.declare.", ref, joinOrNone(names))}
 }
 
 func joinOrNone(s []string) string {
