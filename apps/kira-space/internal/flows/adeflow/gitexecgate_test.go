@@ -220,7 +220,7 @@ func TestGitExecApprovalItem(t *testing.T) {
 	f.repo.Git("push", "-q", "origin", "feat/p")
 	f.addWorktree(t, "feat/p", "")
 	f.askOnPush(t)
-	ch := callTool(f.sess, "exec", map[string]any{"command": "git -C " + f.repo.Dir + " push origin --delete feat/p", "intent": "x", "effect": "destructive"})
+	ch := callTool(f.sess, "exec", map[string]any{"command": "git -C " + f.repo.Dir + " push origin --delete feat/p", "intent": "x"})
 	var it approvals.Item
 	testx.WaitUntil(t, waitFor, func() bool {
 		items, _ := f.app.W.ApprovalsSvc.List()
@@ -248,7 +248,7 @@ func TestGitExecApprovalItem(t *testing.T) {
 func TestGitExecRedirect(t *testing.T) {
 	f := newGateFixture(t)
 	redirect := func(target string) (string, bool) {
-		res := await(t, callTool(f.sess, "exec", map[string]any{"command": "git -C " + f.repo.Dir + " ls-remote origin > " + target, "intent": "flow test", "effect": "write"}))
+		res := await(t, callTool(f.sess, "exec", map[string]any{"command": "git -C " + f.repo.Dir + " ls-remote origin > " + target, "intent": "flow test"}))
 		return resultText(res), res.IsError
 	}
 	out, bad := redirect("log.txt")
@@ -273,15 +273,18 @@ func TestGitExecRedirect(t *testing.T) {
 	}
 }
 
-// Flags pass through to git except the few that run a program or name a URL; the declared effect
-// is not checked and git takes no confirm. Contract ade-git-exec: tests/ui/ade-v2-git-exec.spec.ts
-// reads #flagPush.
+// Flags pass through to git except the few that run a program or name a URL; git takes no effect
+// (an old client's is ignored) and no confirm. Contract ade-git-exec:
+// tests/ui/ade-v2-git-exec.spec.ts reads #flagPush.
 func TestGitExecPassThrough(t *testing.T) {
 	f := newGateFixture(t)
 	f.bare.Git("config", "receive.advertisePushOptions", "true")
 	wt := f.addWorktree(t, "feat/p", "main")
 	exec := func(command, effect string, extra map[string]any) *mcp.CallToolResult {
-		args := map[string]any{"command": command, "intent": "flow test", "effect": effect}
+		args := map[string]any{"command": command, "intent": "flow test"}
+		if effect != "" {
+			args["effect"] = effect
+		}
 		for k, v := range extra {
 			args[k] = v
 		}
@@ -293,14 +296,14 @@ func TestGitExecPassThrough(t *testing.T) {
 	g := "git -C " + wt + " "
 
 	f.mustGit(t, g+"push -u --no-verify origin feat/p")
-	if res := exec(g+"pull", "write", nil); !ran(res) {
+	if res := exec(g+"pull", "", nil); !ran(res) {
 		t.Fatalf("pull without --ff-only = %s", resultText(res))
 	}
-	if res := exec(g+"fetch --prune --tags origin", "write", nil); !ran(res) {
+	if res := exec(g+"fetch --prune --tags origin", "", nil); !ran(res) {
 		t.Fatalf("fetch --prune --tags = %s", resultText(res))
 	}
 	if res := exec(g+"push origin feat/p", "read", nil); !ran(res) {
-		t.Fatalf("push declared read = %s", resultText(res))
+		t.Fatalf("push with an old client's effect read = %s", resultText(res))
 	}
 
 	for _, c := range []string{"fetch --upload-pack=true origin", "fetch --upload-p=true origin", "push --receive-pack=true origin feat/p"} {
@@ -315,7 +318,7 @@ func TestGitExecPassThrough(t *testing.T) {
 			t.Fatalf("%s = %q (error %v), want the Bash text", c, out, bad)
 		}
 	}
-	res := exec(g+"fetch origin", "write", map[string]any{"confirm": "refresh"})
+	res := exec(g+"fetch origin", "", map[string]any{"confirm": "refresh"})
 	// The git scope's schema has no confirm; a full-scope session answers "do not apply to git".
 	if !res.IsError || !strings.Contains(resultText(res), "confirm") {
 		t.Fatalf("git with confirm = %s, want the refusal", resultText(res))

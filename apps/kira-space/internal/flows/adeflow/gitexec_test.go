@@ -9,7 +9,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/approvals"
@@ -65,11 +64,7 @@ func grantGit(t *testing.T, app *flowharness.App, id, taskID, cwd string) *mcp.C
 // git runs one command through exec and returns its result text and refusal or failure.
 func (f *gitFixture) git(t *testing.T, command string) (string, bool) {
 	t.Helper()
-	effect := "write"
-	if c, err := execcmd.ParseGit(strings.Fields(command)); err == nil {
-		effect = string(c.Effect)
-	}
-	res := await(t, callTool(f.sess, "exec", map[string]any{"command": command, "intent": "flow test", "effect": effect}))
+	res := await(t, callTool(f.sess, "exec", map[string]any{"command": command, "intent": "flow test"}))
 	return resultText(res), res.IsError
 }
 
@@ -85,11 +80,7 @@ func (f *gitFixture) mustGit(t *testing.T, command string) string {
 // ask answers a rule-gated command's exec.run item, optionally recording it as contract key.
 func (f *gitFixture) ask(t *testing.T, command, key string, approve bool) (string, bool) {
 	t.Helper()
-	effect := "write"
-	if c, err := execcmd.ParseGit(strings.Fields(command)); err == nil {
-		effect = string(c.Effect)
-	}
-	ch := callTool(f.sess, "exec", map[string]any{"command": command, "intent": "flow test", "effect": effect})
+	ch := callTool(f.sess, "exec", map[string]any{"command": command, "intent": "flow test"})
 	var it approvals.Item
 	testx.WaitUntil(t, waitFor, func() bool {
 		items, _ := f.app.W.ApprovalsSvc.List()

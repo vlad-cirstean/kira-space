@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -110,14 +111,28 @@ func (s *Server) addExecTools(srv *mcp.Server, src llmprompts.Source, scope Scop
 	vars := map[string]any{"command": llmprompts.ExecVars{Grammar: grammar, Caps: execcmd.CapsText()}}
 	sch := llmprompts.RequireNonEmpty(llmprompts.InputSchema[execArgs](src, llmprompts.DbmcpToolExec.ID(), vars), "command", "intent", "effect")
 	if gitOnly {
-		for _, k := range []string{"environmentId", "select", "keep", "outsideSubset", "inputs", "confirm", "review"} {
+		for _, k := range []string{"effect", "environmentId", "select", "keep", "outsideSubset", "inputs", "confirm", "review"} {
 			delete(sch.Properties, k)
 		}
 	}
-	sch.Properties["effect"].Enum = []any{string(execcmd.Read), string(execcmd.Write), string(execcmd.Destructive)}
+	if gitOnly {
+		sch.Required = slices.DeleteFunc(sch.Required, func(k string) bool { return k == "effect" })
+		// An old client still sends effect, and execArgFit refuses the other dropped fields.
+		sch.AdditionalProperties = nil
+	} else {
+		sch.Properties["effect"].Enum = []any{string(execcmd.Read), string(execcmd.Write), string(execcmd.Destructive)}
+	}
 	mcp.AddTool(srv, &mcp.Tool{
 		Name: "exec", Description: llmprompts.DbmcpToolExec.Text(src, llmprompts.NoVars{}), InputSchema: sch,
 	}, withPanicRecovery(s, "exec", s.exec))
+}
+
+// declaredEffect is the effect a card shows: git ignores a declared one.
+func declaredEffect(a execArgs, isGit bool) string {
+	if isGit {
+		return ""
+	}
+	return a.Effect
 }
 
 func (s *Server) exec(ctx context.Context, _ *mcp.CallToolRequest, a execArgs) (*mcp.CallToolResult, any, error) {
@@ -147,23 +162,19 @@ func refusal(text string) *mcp.CallToolResult {
 	return res
 }
 
-func execCheckArgs(a execArgs) (intent, confirm string, declared execcmd.Effect, refused *mcp.CallToolResult) {
+func execCheckArgs(a execArgs) (intent, confirm string, refused *mcp.CallToolResult) {
 	intent, msg := confirmText(a.Intent, execNothingRan)
 	if msg != "" {
-		return "", "", "", refusal(strings.Replace(msg, "confirm is", "intent is", 1))
+		return "", "", refusal(strings.Replace(msg, "confirm is", "intent is", 1))
 	}
 	if intent == "" {
-		return "", "", "", refusal("intent is required: one sentence for the user. " + execNothingRan)
+		return "", "", refusal("intent is required: one sentence for the user. " + execNothingRan)
 	}
 	confirm, msg = confirmText(a.Confirm, execNothingRan)
 	if msg != "" {
-		return "", "", "", refusal(msg)
+		return "", "", refusal(msg)
 	}
-	declared = execcmd.Effect(a.Effect)
-	if !declared.Valid() {
-		return "", "", "", refusal("effect must be read, write or destructive. " + execNothingRan)
-	}
-	return intent, confirm, declared, nil
+	return intent, confirm, nil
 }
 
 // compileFilters compiles select and keep before any approval; nothing is the refusal's closing
@@ -249,7 +260,7 @@ func (s *Server) prepareExec(ctx context.Context, a execArgs) (run execRun, isGi
 	if !othersOn && !gitOn {
 		return run, false, refusal(execOff)
 	}
-	intent, confirm, declared, refused := execCheckArgs(a)
+	intent, confirm, refused := execCheckArgs(a)
 	if refused != nil {
 		return run, false, refused
 	}
@@ -281,7 +292,7 @@ func (s *Server) prepareExec(ctx context.Context, a execArgs) (run execRun, isGi
 		}
 	}
 	cmd := script.Stages[0][0]
-	plan, refused := execClassify(a, script, declared, origin.Cwd, isGit)
+	plan, refused := execClassify(a, script, execcmd.Effect(a.Effect), origin.Cwd, isGit)
 	if refused == nil {
 		refused = execArgFit(a, plan, filtered, isGit)
 	}
@@ -293,7 +304,7 @@ func (s *Server) prepareExec(ctx context.Context, a execArgs) (run execRun, isGi
 		cmd.Argv, redact = execcmd.SecretOutput(cmd.Argv, filtered)
 		plan.Stages[0][0].Argv = cmd.Argv
 	}
-	run = execRun{redact: redact, s: s, ctx: ctx, plan: plan, cmd: cmd, intent: intent, declared: a.Effect, origin: origin, raw: a.Command, environmentID: a.EnvironmentID, inputs: a.Inputs, confirm: confirm, review: a.Review, sel: sel, selectExpr: a.Select, keeps: keeps}
+	run = execRun{redact: redact, s: s, ctx: ctx, plan: plan, cmd: cmd, intent: intent, declared: declaredEffect(a, isGit), origin: origin, raw: a.Command, environmentID: a.EnvironmentID, inputs: a.Inputs, confirm: confirm, review: a.Review, sel: sel, selectExpr: a.Select, keeps: keeps}
 	return run, isGit, nil
 }
 

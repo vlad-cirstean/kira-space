@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -23,7 +24,7 @@ const (
 	// ceil(runes/3) tokens.
 	toolListTokenBudget = 4659
 	// gitScopeTokenBudget caps the git-only session list: exec with the auth-git grammar.
-	gitScopeTokenBudget = 449
+	gitScopeTokenBudget = 376
 	toolDescriptionMax  = 300
 )
 
@@ -131,4 +132,18 @@ func TestGitScopeWithinBudget(t *testing.T) {
 		t.Errorf("git scope lists %d tools, %d tokens, budget %d", len(list.Tools), total, gitScopeTokenBudget)
 	}
 	t.Logf("git scope: %d tokens", total)
+	raw, err := json.Marshal(list.Tools[0].InputSchema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var schema struct {
+		Required   []string       `json:"required"`
+		Properties map[string]any `json:"properties"`
+	}
+	if err := json.Unmarshal(raw, &schema); err != nil {
+		t.Fatal(err)
+	}
+	if _, has := schema.Properties["effect"]; has || !slices.Equal(schema.Required, []string{"command", "intent"}) {
+		t.Errorf("git exec schema requires %v and lists effect=%v, want command and intent only", schema.Required, has)
+	}
 }
