@@ -193,7 +193,7 @@ easier, or its error clearer.
   worktrees made there; the task worktree folder is the default place) and exec git
   outside a sandbox, open to every task agent. Kira refuses none of it: results carry `note:` lines. Bash git is not denied;
   Kira follows HEAD moves and adopts a worktree added in Bash. Only the owner's exec rules ask or deny.
-  exec's grammar is `fetch`, `pull`, `push`, `push --delete`, `clone`, `ls-remote`, `remote show`; any flag passes except a few that run a program or name a URL.
+  exec's grammar is `fetch`, `pull`, `push`, `push --delete`, `clone`, `ls-remote`, `remote show`; known flags pass (`gitFlagSpecs`; a separate value argument is consumed as git reads it); a flag Kira cannot classify must attach its value (`--depth=1`), and a few that run a program or name a URL are denied. Git runs in the registered repo's or worktree's root, never in a nested repo below it.
   An undeclared registered repo is declared on its first git use. See `ade.md` "Git: Bash and exec".
 - Task files. `links.yaml` is always written (`links: []` when empty); its header and the README name the entry shape
   (`taskfiles.LinkEntryExample`). `parseLinks` (agent path only) takes a missing `kind` as `link`, a missing title as

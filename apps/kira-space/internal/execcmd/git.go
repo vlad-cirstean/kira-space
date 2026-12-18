@@ -311,7 +311,7 @@ var gitRenderer = Renderer{
 	},
 	Notes:        gitNotes,
 	OutsideNotes: gitOutsideNotes,
-	Note:         "Auth git only: fetch, pull, push, clone, ls-remote, remote show. Common flags pass; attach values of other flags with =. Local git: Bash in your worktree. No config or credential commands",
+	Note:         "Auth git only: fetch, pull, push, clone, ls-remote, remote show. Attach flag values with =. Local git: Bash in your worktree. No config or credential commands",
 }
 
 func init() {

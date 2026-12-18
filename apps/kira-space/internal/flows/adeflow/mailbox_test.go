@@ -87,8 +87,8 @@ func TestAgentMailbox(t *testing.T) {
 }
 
 // Mail for an orchestrator with no session queues; the next orchestrator's launch message holds
-// only the oldest messages that fit under agentmcp.MaxMessageBytes, and the rest wait for its first
-// turn end.
+// only the oldest messages that fit under agentmcp.MaxLaunchQuotedBytes quoted, and the rest wait
+// for its first turn end.
 func TestOrchestratorMailFold(t *testing.T) {
 	hold := filepath.Join(t.TempDir(), "hold")
 	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
@@ -99,7 +99,7 @@ func TestOrchestratorMailFold(t *testing.T) {
 	f := &tlFixture{app: app, task: task}
 	from := agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleStep}
 	for _, marker := range []string{"MAILFOLD-ONE", "MAILFOLD-TWO"} {
-		res, err := app.W.AdeBoard.SendMessage(ctx, from, "orchestrator", marker+" "+strings.Repeat("x", 20<<10), "")
+		res, err := app.W.AdeBoard.SendMessage(ctx, from, "orchestrator", marker+" "+strings.Repeat("x", 30<<10), "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -126,7 +126,7 @@ func TestOrchestratorMailFold(t *testing.T) {
 		return false
 	})
 	if strings.Contains(args, "MAILFOLD-TWO") {
-		t.Fatal("the launch message holds both messages, over agentmcp.MaxMessageBytes")
+		t.Fatal("the launch message holds both messages, over agentmcp.MaxLaunchQuotedBytes")
 	}
 	testx.WaitUntil(t, waitFor, func() bool {
 		evs := messageEvents(t, f)
