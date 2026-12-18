@@ -31,10 +31,10 @@ const rows = computed(() =>
   <span class="inline-flex min-w-0 items-center gap-1.5">
     <Tooltip :disabled="!waits.length">
       <TooltipTrigger as-child>
-        <span class="flex min-w-0 flex-wrap items-center gap-1">
+        <span class="flex min-w-0 items-center gap-1">
           <Badge
             :variant="tone ?? 'default'"
-            class="max-w-full truncate"
+            class="min-w-0 truncate"
             data-testid="ade-task-status"
             :data-kind="kind"
             :data-tone="tone ?? ''"
@@ -46,7 +46,7 @@ const rows = computed(() =>
             v-for="c in extra"
             :key="c.kind"
             :variant="c.tone"
-            class="max-w-full truncate"
+            class="min-w-0 truncate"
             data-testid="ade-task-status-extra"
             :data-kind="c.kind"
             :data-tone="c.tone"
@@ -54,7 +54,9 @@ const rows = computed(() =>
               c.label
             }}</Badge
           >
-          <Badge v-if="shown.more" data-testid="ade-task-status-more">+{{ shown.more }}</Badge>
+          <Badge v-if="shown.more" class="shrink-0" data-testid="ade-task-status-more"
+            >+{{ shown.more }}</Badge
+          >
         </span>
       </TooltipTrigger>
       <TooltipContent>
