@@ -384,28 +384,36 @@ func (t *taskWatch) queue(rel string) {
 	t.deb.Schedule()
 }
 
-// writer is the live agent that plausibly wrote a save seen now: one whose tool call is open or
-// just ended, else one with no hook signal. A save outside every window is the user's external
-// edit: it stays for the disk banner, never applies as an agent's (mu held).
+// writer is the live agent that plausibly wrote a save seen now: the one whose tool call is open
+// or just ended, else one with no hook signal. Two agents inside a tool window at once leave the
+// writer unknown, so the save stays on the disk banner instead of naming a guess. A save outside
+// every window is the user's external edit: it stays for the banner, never applies as an agent's
+// (mu held).
 func (t *taskWatch) writer() (agentmcp.SpaceCall, bool) {
 	keys := make([]string, 0, len(t.callers))
 	for k := range t.callers {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	var silent *agentmcp.SpaceCall
+	var silent, active *agentmcp.SpaceCall
 	for _, k := range keys {
 		ref := t.callers[k]
-		known, active := false, false
+		known, in := false, false
 		if t.b.deps.Tracker != nil {
-			known, active = t.b.deps.Tracker.ToolWindow(ref.call.SessionID, toolWindowGrace)
+			known, in = t.b.deps.Tracker.ToolWindow(ref.call.SessionID, toolWindowGrace)
 		}
 		switch {
-		case known && active:
-			return ref.call, true
+		case known && in:
+			if active != nil {
+				return agentmcp.SpaceCall{}, false
+			}
+			active = &ref.call
 		case !known && silent == nil:
 			silent = &ref.call
 		}
+	}
+	if active != nil {
+		return *active, true
 	}
 	if silent != nil {
 		return *silent, true
