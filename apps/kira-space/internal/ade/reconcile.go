@@ -18,7 +18,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
-	"github.com/kirathecat/kira-studio/internal/fswatch"
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
@@ -189,7 +188,7 @@ func (b *TaskBoard) recordPush(row model.AdeTaskBranch, remote porcelain.Invento
 
 // reconTimer debounces one repo's passes and remembers why they were asked.
 type reconTimer struct {
-	d        *fswatch.Debouncer
+	d        *fileservice.Debouncer
 	mu       sync.Mutex
 	triggers map[string]bool
 }
@@ -220,7 +219,7 @@ func (b *TaskBoard) reconTimerFor(codeRepoID string) *reconTimer {
 	t, ok := b.recon[codeRepoID]
 	if !ok {
 		t = &reconTimer{triggers: map[string]bool{}}
-		t.d = fswatch.NewDebouncer(300*time.Millisecond, 2*time.Second, func() {
+		t.d = fileservice.NewDebouncer(300*time.Millisecond, 2*time.Second, func() {
 			b.runTracked(func() { b.reconcileScheduled(codeRepoID, t.take()) })
 		})
 		b.recon[codeRepoID] = t
