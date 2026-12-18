@@ -7809,49 +7809,6 @@
           }
         }
       },
-      "branchPanel": {
-        "back": {
-          "label": "← {title}"
-        },
-        "draftTitle": {
-          "title": "New branch ({repo})"
-        },
-        "facts": {
-          "label": "{repo} · base {base} · ↑{ahead} ↓{behind}"
-        },
-        "hasChangesNotIn": {
-          "status": "Has changes not in {target}"
-        },
-        "noEnvironments": {
-          "emptyHint": "No environments configured for this repository."
-        },
-        "noIntegration": {
-          "emptyHint": "This repository has no integration branches besides main."
-        },
-        "preparing": {
-          "status": "Preparing"
-        },
-        "runs": {
-          "status": "Runs {sha}, contains this branch"
-        },
-        "runsStale": {
-          "status": "Runs {sha}"
-        },
-        "state": {
-          "notDeployed": {
-            "status": "Not deployed"
-          },
-          "notMerged": {
-            "status": "Not merged"
-          },
-          "unknown": {
-            "status": "Unknown"
-          }
-        },
-        "upToDate": {
-          "status": "Up to date"
-        }
-      },
       "context": {
         "applies": {
           "hint": "Agents started after you save get the new text. That covers new sessions, headless steps and smart scripts. Running sessions keep theirs."
@@ -8141,14 +8098,6 @@
         },
         "fromTo": {
           "label": "{from} to {to}"
-        }
-      },
-      "header": {
-        "created": {
-          "label": "Created when the pipeline runs"
-        },
-        "startAgent": {
-          "label": "Start agent"
         }
       },
       "later": {
@@ -8536,17 +8485,6 @@
       "panel": {
         "archived": {
           "label": "Archived"
-        },
-        "checkout": {
-          "detachedCommit": {
-            "label": "Worktree is on a detached commit"
-          },
-          "match": {
-            "label": "Checked out: {branch}"
-          },
-          "mismatch": {
-            "label": "Assigned {assigned}, worktree has {checkedOut}"
-          }
         },
         "empty": "No tasks yet",
         "emptyHint": "Type one in the capture box above, or use the plus button.",

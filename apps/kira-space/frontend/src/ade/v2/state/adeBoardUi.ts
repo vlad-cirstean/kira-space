@@ -11,7 +11,6 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
   const tabs = useAdePanelTabsStore();
   const view = ref<AdeView>('plan');
   const selectedTaskId = ref<string | null>(null);
-  const selectedBranchId = ref<string | null>(null);
   /** Explicit open: Sessions tab shows this session, even if stopped. */
   const revealSessionId = ref<string | null>(null);
   /** Days of history shown beyond the settings window after a Go to. */
@@ -27,12 +26,6 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
 
   function select(taskId: string | null): void {
     selectedTaskId.value = taskId;
-    selectedBranchId.value = null;
-  }
-
-  function selectBranch(taskId: string, branchId: string): void {
-    selectedTaskId.value = taskId;
-    selectedBranchId.value = branchId;
   }
 
   /** Opens the task's Main tab at one of its branch rows. */
@@ -68,7 +61,6 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
   return {
     view,
     selectedTaskId,
-    selectedBranchId,
     revealSessionId,
     historyReach,
     runTaskId,
@@ -77,7 +69,6 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
     showAllItems,
     showHistory,
     select,
-    selectBranch,
     showBranch,
     openTask,
     openSession,

@@ -55,7 +55,6 @@ apps/kira-space/frontend/src/ade/v2/review/AdeReviewFiles.vue
 apps/kira-space/frontend/src/ade/v2/panel/AdePanel.vue
 apps/kira-space/frontend/src/ade/v2/panel/AdePanelFrame.vue
 apps/kira-space/frontend/src/ade/v2/panel/AdeTaskPanel.vue
-apps/kira-space/frontend/src/ade/v2/panel/AdeBranchPanel.vue
 apps/kira-space/frontend/src/ade/v2/later/AdeLaterPage.vue
 apps/kira-space/frontend/src/ade/v2/later/AdeShelfSection.vue
 apps/kira-space/frontend/src/ade/v2/later/AdeShelfRow.vue

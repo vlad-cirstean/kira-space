@@ -13,18 +13,13 @@ import AdeTuiPane from './AdeTuiPane.vue';
 import { byRecent } from './sessionView';
 import { useSessionViews } from './useSessionViews';
 
-const props = defineProps<{ taskId: string; branchId?: string; archived?: ArchivedTask }>();
+const props = defineProps<{ taskId: string; archived?: ArchivedTask }>();
 
 const ui = useAdeBoardUiStore();
 const tabs = useAdePanelTabsStore();
 const { sessions, view } = useSessionViews(() => props.archived);
 
-const scoped = computed(() =>
-  sessions.value.filter(
-    (s) =>
-      s.taskId === props.taskId && (props.branchId === undefined || s.branchId === props.branchId),
-  ),
-);
+const scoped = computed(() => sessions.value.filter((s) => s.taskId === props.taskId));
 const running = computed(() =>
   scoped.value
     .filter((s) => s.state === 'running')
@@ -42,13 +37,12 @@ const current = computed(
     running.value.find((v) => v.session.id === tabs.sessionOf(props.taskId)) ?? running.value[0],
 );
 const pane = useTemplateRef<InstanceType<typeof AdeTuiPane>>('pane');
-const scope = computed(() => props.branchId ?? props.taskId);
 
 // Only requests move focus: reselecting a task with the tab already open leaves it.
 watch(
   [current, () => tabs.agentFocus],
   async ([cur]) => {
-    if (!cur || props.archived || !tabs.takeAgentFocus(scope.value)) return;
+    if (!cur || props.archived || !tabs.takeAgentFocus(props.taskId)) return;
     await nextTick();
     pane.value?.focusTerminal();
   },
@@ -56,7 +50,7 @@ watch(
 );
 function pick(id: string): void {
   tabs.selectSession(props.taskId, id);
-  tabs.requestAgentFocus(scope.value);
+  tabs.requestAgentFocus(props.taskId);
 }
 const menuOpen = ref(false);
 const revealed = ref<string | null>(null);
@@ -104,7 +98,7 @@ watch(menuOpen, (open) => {
         :current-id="current?.session.id ?? null"
       />
       <span class="ml-auto flex shrink-0 items-center">
-        <AdeTaskLaunchMenu :task-id="taskId" :branch-id="branchId" />
+        <AdeTaskLaunchMenu :task-id="taskId" />
       </span>
     </div>
     <template v-if="current">

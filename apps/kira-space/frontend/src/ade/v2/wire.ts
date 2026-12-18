@@ -128,7 +128,7 @@ export interface WorktreeSetup {
   /** Why it failed, '' otherwise. */
   note: string;
 }
-export interface Deployment {
+interface Deployment {
   env: string;
   deployedSha: string;
   checkedAt: number;
@@ -137,7 +137,7 @@ export interface Deployment {
   note: string;
   error: string;
 }
-export interface Integration {
+interface Integration {
   target: string;
   status: 'merged' | 'stale' | 'not merged';
   note: string;

@@ -12,10 +12,7 @@ import type { LaunchSandbox } from '../wire';
 import { useAgentStart } from './useAgentStart';
 
 /** A branch-worktree terminal in the Git module, or an agent session with no first message. */
-export function useTaskLaunch(
-  taskId: MaybeRefOrGetter<string>,
-  branchId?: MaybeRefOrGetter<string | undefined>,
-) {
+export function useTaskLaunch(taskId: MaybeRefOrGetter<string>) {
   const { model, sessions } = usePlanModel();
   const agentStart = useAgentStart();
   const start = useStartAdHoc();
@@ -26,8 +23,7 @@ export function useTaskLaunch(
 
   const card = computed(() => model.value?.cardFor(toValue(taskId)) ?? null);
   const targets = computed(() => {
-    const only = branchId ? toValue(branchId) : undefined;
-    const rows = (card.value?.rows ?? []).filter((r) => only === undefined || r.id === only);
+    const rows = card.value?.rows ?? [];
     const state = card.value?.task.orchestrator.state;
     return launchTargets(rows, sessions.value, state === 'live' || state === 'busy');
   });

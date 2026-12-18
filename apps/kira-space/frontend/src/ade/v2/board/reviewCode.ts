@@ -14,7 +14,7 @@ export interface ReviewChoice {
 }
 
 /** The branch the review diffs against: its stacking parent, else its base, else `main`. */
-export function baseNameOf(row: BranchRowModel, graph: BranchGraph): string {
+function baseNameOf(row: BranchRowModel, graph: BranchGraph): string {
   const parent = graph.parentOf.get(row.branch.id);
   return (parent ? graph.byBranch.get(parent)?.name : '') || row.branch.base || 'main';
 }
