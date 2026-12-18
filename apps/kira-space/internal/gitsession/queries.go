@@ -42,18 +42,7 @@ func repoWorkingDir(s gitclient.RepoSummary) string {
 // runOne runs one read-only git spawn through Repo.Read and returns raw stdout, classifying a
 // non-zero exit or spawn failure via gitclient.Classify.
 func (e *RepoEntry) runOne(ctx context.Context, args []string) ([]byte, error) {
-	var out []byte
-	err := e.Repo.Read(ctx, func(ctx context.Context) error {
-		res, rerr := gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{
-			Dir: repoWorkingDir(e.Summary), Args: args, ReadOnly: true,
-		})
-		if cerr := gitclient.Classify(ctx, args, res, rerr); cerr != nil {
-			return cerr
-		}
-		out = res.Stdout
-		return nil
-	})
-	return out, err
+	return e.runOneInDir(ctx, repoWorkingDir(e.Summary), args)
 }
 
 // runAllowingExit classifies only when ExitCode is outside ok: merge-tree (0 or 1) and `rev-parse

@@ -244,19 +244,25 @@ func (e *RepoEntry) MergeTreeConflicts(ctx context.Context, a, b string) (porcel
 
 // WorktreeStatus is a worktree's dirty entries, parsed in full.
 func (e *RepoEntry) WorktreeStatus(ctx context.Context, dir string) ([]porcelain.StatusEntry, error) {
-	raw, err := e.runOneInDir(ctx, dir, porcelain.StatusArgs())
+	var out porcelain.StatusResult
+	err := e.Repo.Read(ctx, func(ctx context.Context) (rerr error) {
+		out, rerr = e.statusCore(ctx, dir)
+		return rerr
+	})
+	return out.Entries, err
+}
+
+// statusCore is WorktreeStatus without the read gate, for a caller already holding the write gate.
+func (e *RepoEntry) statusCore(ctx context.Context, dir string) (porcelain.StatusResult, error) {
+	raw, err := e.spawnIn(ctx, dir, porcelain.StatusArgs())
 	if err != nil {
-		return nil, err
+		return porcelain.StatusResult{}, err
 	}
 	recs, err := allRecords(raw)
 	if err != nil {
-		return nil, err
+		return porcelain.StatusResult{}, err
 	}
-	result, err := porcelain.ParseStatus(recs)
-	if err != nil {
-		return nil, err
-	}
-	return result.Entries, nil
+	return porcelain.ParseStatus(recs)
 }
 
 // ConfigValue is `git config --get <key>`; exit 1 (unset) is the common case.

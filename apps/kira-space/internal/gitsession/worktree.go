@@ -53,7 +53,18 @@ func nonEmpty(s string) *string {
 // rawWorktreeList spawns WorktreeListArgs and parses it: the one spawn shared by worktree.list,
 // preflights and the remove re-check; never cached.
 func (e *RepoEntry) rawWorktreeList(ctx context.Context) ([]porcelain.WorktreeRecord, error) {
-	raw, err := e.runOne(ctx, porcelain.WorktreeListArgs())
+	var out []porcelain.WorktreeRecord
+	err := e.Repo.Read(ctx, func(ctx context.Context) (rerr error) {
+		out, rerr = e.worktreeListCore(ctx)
+		return rerr
+	})
+	return out, err
+}
+
+// worktreeListCore is rawWorktreeList without the read gate, for a caller already holding the write
+// gate.
+func (e *RepoEntry) worktreeListCore(ctx context.Context) ([]porcelain.WorktreeRecord, error) {
+	raw, err := e.spawnIn(ctx, repoWorkingDir(e.Summary), porcelain.WorktreeListArgs())
 	if err != nil {
 		return nil, err
 	}
@@ -191,17 +202,20 @@ func (e *RepoEntry) WorktreeAddPreflight(ctx context.Context, p WorktreeAddParam
 // under one `.git` share the object store.
 func (e *RepoEntry) runOneInDir(ctx context.Context, dir string, args []string) ([]byte, error) {
 	var out []byte
-	err := e.Repo.Read(ctx, func(ctx context.Context) error {
-		res, rerr := gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{
-			Dir: dir, Args: args, ReadOnly: true,
-		})
-		if cerr := gitclient.Classify(ctx, args, res, rerr); cerr != nil {
-			return cerr
-		}
-		out = res.Stdout
-		return nil
+	err := e.Repo.Read(ctx, func(ctx context.Context) (rerr error) {
+		out, rerr = e.spawnIn(ctx, dir, args)
+		return rerr
 	})
 	return out, err
+}
+
+// spawnIn is the read-only spawn without any gate; callers hold the read or write gate.
+func (e *RepoEntry) spawnIn(ctx context.Context, dir string, args []string) ([]byte, error) {
+	res, rerr := gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{Dir: dir, Args: args, ReadOnly: true})
+	if cerr := gitclient.Classify(ctx, args, res, rerr); cerr != nil {
+		return nil, cerr
+	}
+	return res.Stdout, nil
 }
 
 // DirtyToken fingerprints the uncommitted set the user saw (kind, status, path), "" when clean;
@@ -372,41 +386,20 @@ func prepareWorktreeRemove(ctx context.Context, e *RepoEntry, op OpRequest) (pre
 	return prep, nil
 }
 
-// gateGit runs one read-only spawn in dir from inside the write gate.
-func (e *RepoEntry) gateGit(ctx context.Context, dir string, args []string) ([]byte, error) {
-	res, rerr := gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{Dir: dir, Args: args, ReadOnly: true})
-	if cerr := gitclient.Classify(ctx, args, res, rerr); cerr != nil {
-		return nil, cerr
-	}
-	return res.Stdout, nil
-}
-
 // recheckWorktreeRemove repeats, inside the write gate, the checks `git worktree remove` makes
 // itself, because a moved-aside folder is never checked by git: lock, uncommitted changes and
 // populated submodules. A change after the preflight refuses a discard; for a plain remove, or a
 // check that cannot run, ok is false and git removes the folder in place, where its own checks
 // decide.
 func (e *RepoEntry) recheckWorktreeRemove(ctx context.Context, op OpRequest, force bool) (refuse *OpError, ok bool) {
-	raw, err := e.gateGit(ctx, repoWorkingDir(e.Summary), porcelain.WorktreeListArgs())
-	if err != nil {
-		return nil, false
-	}
-	records, err := porcelain.ParseWorktreeList(raw)
+	records, err := e.worktreeListCore(ctx)
 	if err != nil {
 		return nil, false
 	}
 	if target, found := findWorktree(records, op.Path); !found || target.Locked {
 		return nil, false
 	}
-	raw, err = e.gateGit(ctx, op.Path, porcelain.StatusArgs())
-	if err != nil {
-		return nil, false
-	}
-	recs, err := allRecords(raw)
-	if err != nil {
-		return nil, false
-	}
-	status, err := porcelain.ParseStatus(recs)
+	status, err := e.statusCore(ctx, op.Path)
 	if err != nil {
 		return nil, false
 	}
@@ -423,7 +416,7 @@ func (e *RepoEntry) recheckWorktreeRemove(ctx context.Context, op OpRequest, for
 	if token != "" {
 		return nil, false
 	}
-	raw, err = e.gateGit(ctx, op.Path, []string{"ls-files", "--stage"})
+	raw, err := e.spawnIn(ctx, op.Path, []string{"ls-files", "--stage"})
 	if err != nil {
 		return nil, false
 	}
