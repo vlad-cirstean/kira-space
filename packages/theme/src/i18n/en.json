@@ -1835,9 +1835,6 @@
         "workflowChanged": {
           "body": "The workflow changed. Refresh and retry."
         },
-        "workflowEmpty": {
-          "body": "The workflow is empty."
-        },
         "workingChanged": {
           "body": "The file changed while you reviewed it. Refresh the diff."
         },
@@ -9821,17 +9818,17 @@
       "workflows": {
         "page": {
           "empty": {
-            "emptyHint": "No playbooks or workflows yet."
+            "emptyHint": "No playbooks yet."
           },
           "import": {
             "label": "Import playbook"
           },
           "importPath": {
-            "aria": "Playbook or workflow file path",
+            "aria": "Playbook file path",
             "example": "~/…/playbook.md"
           },
           "intro": {
-            "body": "A playbook is a markdown file the orchestrator reads and follows by judgment. Each “##” heading is a suggested phase; add a completion criterion and hints as plain text. Kira stores and lists playbooks and never runs them. Workflows below belong to the old engine; convert one to keep its steps as a playbook."
+            "body": "A playbook is a markdown file the orchestrator reads and follows by judgment. Each “##” heading is a suggested phase; add a completion criterion and hints as plain text. Kira stores and lists playbooks and never runs them."
           },
           "new": {
             "label": "New playbook"

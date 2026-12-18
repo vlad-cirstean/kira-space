@@ -9,15 +9,10 @@ import (
 
 const WorkflowsFolder = "workflows"
 
-// Reader lists the playbooks in the workflows folder and converts the old YAML workflows into
-// playbooks once.
+// Reader lists the playbooks in the workflows folder.
 type Reader struct {
 	Dir string
 	Now func() time.Time
-	// Steps resolves library step references of old YAML workflows during the conversion.
-	Steps *StepLibrary
-	// Marker is the file written once a conversion run converted every workflow without failure.
-	Marker string
 
 	pbOnce sync.Once
 	pb     *Playbooks

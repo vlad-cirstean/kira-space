@@ -97,12 +97,11 @@ and `docs/HISTORY.md (v2.0)`.
 ### Playbooks
 
 - A playbook is a markdown file `<id>.md` in `<home>/config/workflows`. Kira parses only the first level-1 heading (name, else the stem) and the document-level level-2 headings (phase titles) with the goldmark AST, so a `##` line inside a fence is not a phase. Only non-UTF-8 text is a problem. `AGENTS.md` and `README.md` are not playbooks. No playbook is seeded.
-- Playbooks never run: Kira stores, lists, edits, imports and converts them; the orchestrator agent reads one by judgment. The stop gate quotes a phase's `Done when:` lines (see Task timeline and mailbox).
+- Playbooks never run: Kira stores, lists, edits and imports them; the orchestrator agent reads one by judgment. The stop gate quotes a phase's `Done when:` lines (see Task timeline and mailbox).
 - The folder is a `configfs.Folder` (P450, see Config files): watched, debounced 200 ms; a broken edit keeps the last valid version. Saves are atomic with a baseHash check. `adeflow/playbook.go` projects the `.md` entries in memory; `WorkflowsResult` is the folder path and the playbook entries, pushed on the workflows channel.
-- `ImportPlaybook`: a `.md` is copied verbatim under the stem `slug(base)`; another extension, `.yaml` included, is refused, as is an existing `<stem>.md`. The YAML parser stays only for the one-time conversion below (drop at v0.4.0); a `settings:` or `sandbox:` block of an old file is accepted and ignored.
+- `ImportPlaybook`: a `.md` is copied verbatim under the stem `slug(base)`; another extension, `.yaml` included, is refused, as is an existing `<stem>.md`.
 - `NewPlaybook` writes a template with one phase under a free stem (`-2`, `-3`); `SavePlaybook` writes the text with a base hash (conflict as for any config file); title and phases follow the text and the stem stays.
 - The Workflows page is one playbook list with a markdown editor (`AdeFilePane`). Saves are explicit: Save and Discard, Cmd/Ctrl+S, no autosave.
-- Old YAML workflows convert once at `Start` (`Reader.ConvertWorkflows`, marker `<home>/ade/playbooks-v1.done`, written only when nothing failed): each `<id>.yaml` without a same-stem `.md` becomes a playbook through `WorkflowToPlaybook`, library step references resolved from `<home>/config/steps/`. A file that fails is logged with its name and retried next start. The YAML and step files stay on disk, unread afterwards; nothing writes them. The converter (`convert.go`, `legacy.go`, `steps.go`, `refs.go`, `ParseWith`, `WorkflowToPlaybook`) goes at v0.4.0.
 - A task has no workflow snapshot, position key or step engine. The orchestrator's `workflow.pick` event names the playbook (see Task timeline and mailbox); `create_task` records the parent's `workflow` argument as a `workflow.pick` event on the child (reason `from parent`) without a lookup.
 
 ### Agent tools and launches
