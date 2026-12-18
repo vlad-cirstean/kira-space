@@ -44,7 +44,7 @@ func unseenAt(t *testing.T, app *flowharness.App, id string) int64 {
 	return at
 }
 
-var statusMask = flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "stepId", "runId", "resumes", "cwd", "startedAt", "lastActiveAt")
+var statusMask = flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "stepId", "runId", "resumes", "cwd", "startedAt", "lastActiveAt", "lastToolAt")
 
 // session status; Contract ade-session-status: tests/ui/ade-v2-session-status.spec.ts reads the
 // list after each Stop and the view.

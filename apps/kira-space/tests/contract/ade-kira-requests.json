@@ -52,6 +52,16 @@
         "taskId": "<masked>",
         "text": "Kira asks you to rebase feat/a.\n\nRebase feat/a (repo api) onto main:\n1. In <home>/kira-space-wts/api/<wt>: exec: git fetch origin, then in Bash: git rebase origin/main\nResolve conflicts by editing files, then git add and git rebase --continue.\nDo not push.\n\nDo the work with your own tools, then answer with state message.send to kira.",
         "to": "orchestrator"
+      },
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.start",
+        "taskId": "<masked>"
       }
     ],
     "needsYou": false,
@@ -69,6 +79,28 @@
     "events": [
       {
         "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.start",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "code": 1,
+        "ended": "crashed",
+        "id": "<masked>",
+        "kind": "session.end",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
           "role": "kira"
         },
         "at": 0,
@@ -76,6 +108,28 @@
         "id": "<masked>",
         "kind": "restart",
         "reason": "exit code 1",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.start",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "code": 1,
+        "ended": "crashed",
+        "id": "<masked>",
+        "kind": "session.end",
         "taskId": "<masked>"
       },
       {
@@ -91,6 +145,28 @@
       },
       {
         "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.start",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "code": 1,
+        "ended": "crashed",
+        "id": "<masked>",
+        "kind": "session.end",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
           "role": "kira"
         },
         "at": 0,
@@ -98,6 +174,28 @@
         "id": "<masked>",
         "kind": "restart",
         "reason": "exit code 1",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.start",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "code": 1,
+        "ended": "crashed",
+        "id": "<masked>",
+        "kind": "session.end",
         "taskId": "<masked>"
       },
       {
@@ -127,6 +225,16 @@
     "closed": 0,
     "current": "",
     "events": [
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.start",
+        "taskId": "<masked>"
+      },
       {
         "actor": {
           "role": "orchestrator"

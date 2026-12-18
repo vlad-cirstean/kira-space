@@ -111,6 +111,16 @@
     "events": [
       {
         "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.start",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
           "role": "user"
         },
         "at": 0,
@@ -139,6 +149,17 @@
           "provider": "claude",
           "worktree": "<home>/kira-space-wts/api/<wt>"
         },
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "agent": "helper",
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.start",
         "taskId": "<masked>"
       },
       {

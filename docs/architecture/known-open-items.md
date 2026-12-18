@@ -365,3 +365,4 @@ Performance:
 - **A TUI step finish reaches the orchestrator at the next stop.** The forward waits for the stop so the handover draft exists; a session that finishes and never stops again, or a Kira restart between the two, sends nothing. The orchestrator still sees the finish on the rail.
 - **Effort is refused for opencode agents (v0.3.36).** `agent.spawn` with `effort` on opencode answers an error: the opencode TUI has no effort flag (only `opencode run --variant` does). Delete once the TUI takes one.
 - **The orchestrator restart counter lives in memory (v0.3.36).** A Kira restart resets it to 0, so a crash loop across restarts can exceed 3 restarts in total.
+- **A PR already open when Kira first observes a task branch gets no `pr.open` (P912).** The first observation is the baseline. The timeline gap and cap counts live in memory and reset on restart.
