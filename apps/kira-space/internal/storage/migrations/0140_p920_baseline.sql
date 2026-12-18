@@ -1,14 +1,4 @@
--- Kira Space v0.3.1 baseline (schema_version 90).
-
-CREATE TABLE schema_quarantine (
-  id          INTEGER PRIMARY KEY,
-  table_name  TEXT NOT NULL,
-  row_json    TEXT NOT NULL CHECK (json_valid(row_json)),
-  reason      TEXT NOT NULL,
-  action      TEXT NOT NULL CHECK (action IN ('repaired', 'removed')),
-  migration   INTEGER NOT NULL,
-  recorded_at INTEGER NOT NULL CHECK (recorded_at >= 0)
-) STRICT;
+-- Kira Space v0.3.40 baseline (schema_version 140).
 
 CREATE TABLE "settings" (
   key TEXT NOT NULL PRIMARY KEY CHECK (key <> ''),
@@ -105,18 +95,6 @@ CREATE TABLE "connection_mask_reviewed" (
   PRIMARY KEY (connection_id, column_ref)
 ) STRICT;
 
-CREATE TABLE connection_saved_queries (
-  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  connection_id TEXT NOT NULL REFERENCES connections (id) ON DELETE CASCADE,
-  path TEXT NOT NULL,
-  name TEXT NOT NULL,
-  kind TEXT NOT NULL CHECK (kind IN ('filter', 'console', 'discover')),
-  pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
-  created_at INTEGER NOT NULL CHECK (created_at >= 0),
-  used_at INTEGER CHECK (used_at IS NULL OR used_at >= 0),
-  body TEXT NOT NULL
-) STRICT;
-
 CREATE TABLE connection_filter_history (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
   connection_id TEXT NOT NULL REFERENCES connections (id) ON DELETE CASCADE,
@@ -200,7 +178,7 @@ CREATE TABLE "connections" (
   options_json TEXT CHECK (options_json IS NULL OR json_valid(options_json)),
   mcp_tables_json TEXT CHECK (mcp_tables_json IS NULL OR json_valid(mcp_tables_json)),
   config_json TEXT NOT NULL DEFAULT '' CHECK (config_json = '' OR json_valid(config_json))
-) STRICT;
+, explain_threshold_rows INTEGER NOT NULL DEFAULT 0 CHECK (explain_threshold_rows >= 0)) STRICT;
 
 CREATE TABLE "api_collections" (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
@@ -211,18 +189,6 @@ CREATE TABLE "api_collections" (
   created_at INTEGER NOT NULL CHECK (created_at >= 0),
   updated_at INTEGER NOT NULL CHECK (updated_at >= 0),
   origin_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(origin_json))
-) STRICT;
-
-CREATE TABLE "api_environments" (
-  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  name TEXT NOT NULL,
-  sort_order INTEGER NOT NULL CHECK (sort_order >= 0),
-  is_active INTEGER NOT NULL DEFAULT 0 CHECK (is_active IN (0, 1)),
-  color TEXT NOT NULL DEFAULT 'none',
-  stem TEXT,
-  created_at INTEGER NOT NULL CHECK (created_at >= 0),
-  updated_at INTEGER NOT NULL CHECK (updated_at >= 0),
-  description TEXT NOT NULL DEFAULT ''
 ) STRICT;
 
 CREATE TABLE "api_items" (
@@ -240,23 +206,6 @@ CREATE TABLE "api_items" (
   updated_at INTEGER NOT NULL CHECK (updated_at >= 0),
   request_json TEXT NOT NULL DEFAULT '' CHECK (request_json = '' OR json_valid(request_json)),
   origin_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(origin_json))
-) STRICT;
-
-CREATE TABLE "api_variables" (
-  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  collection_id TEXT REFERENCES api_collections (id) ON DELETE CASCADE,
-  environment_id TEXT REFERENCES api_environments (id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  sort_order INTEGER NOT NULL CHECK (sort_order >= 0),
-  is_secret INTEGER NOT NULL DEFAULT 0 CHECK (is_secret IN (0, 1)),
-  value TEXT NOT NULL DEFAULT '',
-  description TEXT NOT NULL DEFAULT '',
-  secret_ref TEXT,
-  created_at INTEGER NOT NULL CHECK (created_at >= 0),
-  updated_at INTEGER NOT NULL CHECK (updated_at >= 0),
-  secret_value TEXT,
-  CHECK ((collection_id IS NULL) <> (environment_id IS NULL)),
-  CHECK ((is_secret = 0 AND secret_value IS NULL) OR (is_secret = 1 AND value = ''))
 ) STRICT;
 
 CREATE TABLE "api_variable_history" (
@@ -333,40 +282,6 @@ CREATE TABLE "ade_env_state" (
   PRIMARY KEY (code_repo_id, env)
 ) STRICT;
 
-CREATE TABLE "ade_task_statuses" (
-  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 40),
-  color TEXT NOT NULL CHECK (color IN ('grey', 'brown', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'pink')),
-  position INTEGER NOT NULL CHECK (position >= 0)
-) STRICT;
-
-CREATE TABLE "ade_task_status_defaults" (
-  slot TEXT NOT NULL PRIMARY KEY CHECK (slot IN ('new', 'step', 'review', 'finished')),
-  status_id TEXT NOT NULL REFERENCES ade_task_statuses (id) ON DELETE NO ACTION DEFERRABLE INITIALLY DEFERRED
-) STRICT;
-
-CREATE TABLE "ade_tasks" (
-  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  kind TEXT NOT NULL CHECK (kind IN ('task', 'review', 'parked')),
-  status_id TEXT NOT NULL DEFAULT 'todo' REFERENCES ade_task_statuses (id) ON DELETE NO ACTION DEFERRABLE INITIALLY DEFERRED,
-  status_by TEXT NOT NULL DEFAULT 'auto' CHECK (status_by IN ('auto', 'user')),
-  status_step TEXT NOT NULL DEFAULT '',
-  color INTEGER NOT NULL CHECK (color BETWEEN 0 AND 19),
-  created_at INTEGER NOT NULL CHECK (created_at >= 0),
-  archived_at INTEGER CHECK (archived_at IS NULL OR archived_at >= 0),
-  title TEXT NOT NULL DEFAULT '',
-  owner TEXT NOT NULL DEFAULT '',
-  jira_key TEXT NOT NULL DEFAULT '',
-  jira_url TEXT NOT NULL DEFAULT '',
-  host_url TEXT NOT NULL DEFAULT '',
-  workflow_id TEXT NOT NULL DEFAULT '',
-  entry_step_id TEXT NOT NULL DEFAULT '',
-  est TEXT NOT NULL DEFAULT '',
-  workflow_hash TEXT NOT NULL DEFAULT '',
-  since_json TEXT CHECK (since_json IS NULL OR json_valid(since_json)),
-  workflow_json TEXT CHECK (workflow_json IS NULL OR json_valid(workflow_json))
-) STRICT;
-
 CREATE TABLE "ade_task_plan" (
   task_id TEXT NOT NULL PRIMARY KEY REFERENCES ade_tasks (id) ON DELETE CASCADE,
   position INTEGER NOT NULL,
@@ -396,7 +311,7 @@ CREATE TABLE "ade_task_branches" (
   cr_state TEXT,
   cr_url TEXT,
   review_comments TEXT CHECK (review_comments IS NULL OR json_valid(review_comments))
-) STRICT;
+, adopted INTEGER NOT NULL DEFAULT 0 CHECK (adopted IN (0, 1)), merged_tip TEXT NOT NULL DEFAULT '', recount_commits INTEGER NOT NULL DEFAULT 0, base_inferred INTEGER NOT NULL DEFAULT 0) STRICT;
 
 CREATE TABLE "ade_branch_marks" (
   branch_id TEXT NOT NULL REFERENCES ade_task_branches (id) ON DELETE CASCADE,
@@ -427,67 +342,6 @@ CREATE TABLE "ade_review_windows" (
 CREATE TABLE "ade_repo_config" (
   code_repo_id TEXT NOT NULL PRIMARY KEY REFERENCES code_repos (id) ON DELETE CASCADE,
   source TEXT NOT NULL DEFAULT 'added'
-) STRICT;
-
-CREATE TABLE "ade_runs" (
-  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
-  state TEXT NOT NULL CHECK (state IN ('pending', 'running', 'stuck', 'failed', 'back', 'done', 'review')),
-  purpose TEXT NOT NULL DEFAULT '' CHECK (purpose IN ('', 'rebase', 'review')),
-  attempt INTEGER NOT NULL CHECK (attempt >= 1),
-  loops INTEGER NOT NULL DEFAULT 0 CHECK (loops >= 0),
-  exit_code INTEGER,
-  started_at INTEGER CHECK (started_at IS NULL OR started_at >= 0),
-  finished_at INTEGER CHECK (finished_at IS NULL OR finished_at >= 0),
-  step_id TEXT NOT NULL,
-  branch_id TEXT NOT NULL DEFAULT '',
-  session_id TEXT NOT NULL DEFAULT '',
-  note TEXT NOT NULL DEFAULT '',
-  summary TEXT NOT NULL DEFAULT '',
-  launch_note TEXT NOT NULL DEFAULT '',
-  launch_resume_id TEXT NOT NULL DEFAULT '',
-  launch_prompt TEXT NOT NULL DEFAULT '',
-  launch_extra TEXT NOT NULL DEFAULT '',
-  outcome_json TEXT NOT NULL DEFAULT '' CHECK (outcome_json = '' OR json_valid(outcome_json)),
-  spec_json TEXT NOT NULL DEFAULT '' CHECK (spec_json = '' OR json_valid(spec_json))
-) STRICT;
-
-CREATE TABLE "ade_reviews" (
-  run_id TEXT NOT NULL PRIMARY KEY REFERENCES ade_runs (id) ON DELETE CASCADE,
-  route TEXT NOT NULL CHECK (route IN ('implementer', 'new')),
-  rounds INTEGER NOT NULL DEFAULT 0 CHECK (rounds >= 0),
-  target_run_id TEXT NOT NULL DEFAULT '',
-  dedicated_claude_id TEXT NOT NULL DEFAULT ''
-) STRICT;
-
-CREATE TABLE "ade_run_sandbox" (
-  run_id TEXT NOT NULL PRIMARY KEY REFERENCES ade_runs (id) ON DELETE CASCADE,
-  access TEXT NOT NULL CHECK (access IN ('write', 'read', 'off')),
-  enforced INTEGER NOT NULL DEFAULT 0 CHECK (enforced IN (0, 1)),
-  denial_count INTEGER NOT NULL DEFAULT 0 CHECK (denial_count >= 0),
-  reason TEXT NOT NULL DEFAULT '',
-  profile TEXT NOT NULL DEFAULT '',
-  policy_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(policy_json)),
-  denials_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(denials_json))
-) STRICT;
-
-CREATE TABLE "ade_sessions" (
-  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
-  mode TEXT NOT NULL DEFAULT 'tui' CHECK (mode IN ('tui', 'headless')),
-  state TEXT NOT NULL CHECK (state IN ('running', 'stopped')),
-  purpose TEXT NOT NULL DEFAULT '' CHECK (purpose IN ('', 'review')),
-  started_at INTEGER NOT NULL CHECK (started_at >= 0),
-  last_active_at INTEGER NOT NULL CHECK (last_active_at >= 0),
-  terminal_id TEXT,
-  provider TEXT NOT NULL DEFAULT 'claude',
-  branch_id TEXT NOT NULL DEFAULT '',
-  step_id TEXT NOT NULL DEFAULT '',
-  run_id TEXT NOT NULL DEFAULT '',
-  resumes TEXT NOT NULL DEFAULT '',
-  agent_session_id TEXT NOT NULL,
-  cwd TEXT NOT NULL,
-  CHECK (task_id <> '' AND (mode = 'tui' OR run_id <> ''))
 ) STRICT;
 
 CREATE TABLE "ade_session_sandbox" (
@@ -538,36 +392,6 @@ CREATE TABLE "ade_task_artifacts" (
   CHECK (url <> '' OR ref <> '')
 ) STRICT;
 
-CREATE TABLE "ade_task_handovers" (
-  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
-  source TEXT NOT NULL CHECK (source IN ('agent', 'run', 'user')),
-  state TEXT NOT NULL CHECK (state IN ('draft', 'handed', 'note')),
-  finished INTEGER NOT NULL DEFAULT 0 CHECK (finished IN (0, 1)),
-  dismissed INTEGER NOT NULL DEFAULT 0 CHECK (dismissed IN (0, 1)),
-  edited INTEGER NOT NULL DEFAULT 0 CHECK (edited IN (0, 1)),
-  created_at INTEGER NOT NULL CHECK (created_at >= 0),
-  updated_at INTEGER NOT NULL CHECK (updated_at >= 0),
-  from_step_id TEXT NOT NULL,
-  from_step_name TEXT NOT NULL,
-  to_step_id TEXT NOT NULL DEFAULT '',
-  to_step_name TEXT NOT NULL DEFAULT '',
-  session_id TEXT NOT NULL DEFAULT '',
-  body TEXT NOT NULL
-) STRICT;
-
-CREATE TABLE "ade_tracked_items" (
-  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
-  item_key TEXT NOT NULL,
-  kind TEXT NOT NULL CHECK (kind IN ('changeRequest', 'issue', 'branch')),
-  seen_at INTEGER NOT NULL CHECK (seen_at >= 0),
-  observed_at INTEGER NOT NULL CHECK (observed_at >= 0),
-  changed_at INTEGER NOT NULL DEFAULT 0 CHECK (changed_at >= 0),
-  seen_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(seen_json)),
-  current_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(current_json)),
-  PRIMARY KEY (task_id, item_key)
-) STRICT;
-
 CREATE TABLE "ade_db_audit" (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
   task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
@@ -603,7 +427,6 @@ CREATE TABLE "proof_sessions" (
   pending_rev INTEGER CHECK (pending_rev IS NULL OR pending_rev >= 0),
   created_at INTEGER NOT NULL CHECK (created_at >= 0),
   closed_at INTEGER CHECK (closed_at IS NULL OR closed_at >= 0),
-  seen_at INTEGER CHECK (seen_at IS NULL OR seen_at >= 0),
   updated_at INTEGER NOT NULL CHECK (updated_at >= 0),
   name TEXT NOT NULL,
   name_key TEXT NOT NULL UNIQUE,
@@ -617,35 +440,8 @@ CREATE TABLE "proof_revisions" (
   created_at INTEGER NOT NULL CHECK (created_at >= 0),
   closed_at INTEGER CHECK (closed_at IS NULL OR closed_at >= 0),
   draft_id TEXT UNIQUE,
-  reason TEXT NOT NULL DEFAULT '',
+  reason TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', summary TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (session_id, rev)
-) STRICT;
-
-CREATE TABLE "proof_steps" (
-  session_id TEXT NOT NULL,
-  rev INTEGER NOT NULL CHECK (rev >= 0),
-  ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
-  view TEXT NOT NULL CHECK (view IN ('table', 'document', 'keyvalue', 'chart', 'diagram')),
-  diff TEXT NOT NULL DEFAULT 'added' CHECK (diff IN ('added', 'unchanged', 'changed')),
-  payload_bytes INTEGER NOT NULL CHECK (payload_bytes >= 0),
-  origin_ordinal INTEGER CHECK (origin_ordinal IS NULL OR origin_ordinal >= 0),
-  description TEXT NOT NULL,
-  query TEXT NOT NULL DEFAULT '',
-  language TEXT NOT NULL DEFAULT 'text',
-  source TEXT NOT NULL DEFAULT '',
-  payload BLOB NOT NULL,
-  PRIMARY KEY (session_id, rev, ordinal),
-  FOREIGN KEY (session_id, rev) REFERENCES proof_revisions (session_id, rev) ON DELETE CASCADE
-) STRICT;
-
-CREATE TABLE "proof_view_state" (
-  session_id TEXT NOT NULL,
-  rev INTEGER NOT NULL CHECK (rev >= 0),
-  ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
-  updated_at INTEGER NOT NULL CHECK (updated_at >= 0),
-  state TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(state)),
-  PRIMARY KEY (session_id, rev, ordinal),
-  FOREIGN KEY (session_id, rev, ordinal) REFERENCES proof_steps (session_id, rev, ordinal) ON DELETE CASCADE
 ) STRICT;
 
 CREATE TABLE "proof_task_links" (
@@ -656,7 +452,7 @@ CREATE TABLE "proof_task_links" (
   kira_session_id TEXT NOT NULL DEFAULT '',
   step_id TEXT NOT NULL DEFAULT '',
   step_name TEXT NOT NULL DEFAULT ''
-) STRICT;
+, slug TEXT NOT NULL DEFAULT '') STRICT;
 
 CREATE TABLE scripts (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
@@ -712,7 +508,7 @@ CREATE TABLE "script_runs" (
   params_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(params_json)),
   tools_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(tools_json)),
   outcome_json TEXT NOT NULL DEFAULT '' CHECK (outcome_json = '' OR json_valid(outcome_json))
-) STRICT;
+, finish_json TEXT NOT NULL DEFAULT '' CHECK (finish_json = '' OR json_valid(finish_json))) STRICT;
 
 CREATE TABLE "script_run_logs" (
   run_id TEXT NOT NULL REFERENCES script_runs (id) ON DELETE CASCADE,
@@ -739,7 +535,7 @@ CREATE TABLE "git_host_change_requests" (
   url TEXT NOT NULL,
   review_decision TEXT NOT NULL DEFAULT '',
   checks_state TEXT NOT NULL DEFAULT '',
-  assignees TEXT CHECK (assignees IS NULL OR json_valid(assignees)),
+  assignees TEXT CHECK (assignees IS NULL OR json_valid(assignees)), mergeable TEXT NOT NULL DEFAULT '', auto_merge INTEGER NOT NULL DEFAULT 0 CHECK (auto_merge IN (0, 1)),
   PRIMARY KEY (repo_key, number)
 ) STRICT;
 
@@ -783,30 +579,262 @@ CREATE TABLE "docker_restore_containers" (
   PRIMARY KEY (engine_id, container_id)
 ) STRICT;
 
-CREATE TABLE "kube_clusters" (
+CREATE TABLE "ade_task_handovers" (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
-  sort_order INTEGER CHECK (sort_order IS NULL OR sort_order >= 0),
+  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
+  source TEXT NOT NULL CHECK (source IN ('agent', 'run', 'user', 'orchestrator', 'pass', 'child')),
+  state TEXT NOT NULL CHECK (state IN ('draft', 'handed', 'note')),
+  finished INTEGER NOT NULL DEFAULT 0 CHECK (finished IN (0, 1)),
+  dismissed INTEGER NOT NULL DEFAULT 0 CHECK (dismissed IN (0, 1)),
+  edited INTEGER NOT NULL DEFAULT 0 CHECK (edited IN (0, 1)),
   created_at INTEGER NOT NULL CHECK (created_at >= 0),
-  last_seen_at INTEGER NOT NULL CHECK (last_seen_at >= 0),
-  context TEXT NOT NULL,
-  server TEXT NOT NULL,
-  mcp_description TEXT NOT NULL DEFAULT '',
-  mcp_discover_mode TEXT NOT NULL DEFAULT 'prompt',
-  mcp_list_mode TEXT NOT NULL DEFAULT 'prompt',
-  mcp_describe_mode TEXT NOT NULL DEFAULT 'prompt',
-  mcp_logs_mode TEXT NOT NULL DEFAULT 'prompt',
-  UNIQUE (context, server)
+  updated_at INTEGER NOT NULL CHECK (updated_at >= 0),
+  from_step_id TEXT NOT NULL,
+  from_step_name TEXT NOT NULL,
+  to_step_id TEXT NOT NULL DEFAULT '',
+  to_step_name TEXT NOT NULL DEFAULT '',
+  session_id TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  from_task_id TEXT REFERENCES ade_tasks (id) ON DELETE SET NULL
+, rel_path TEXT NOT NULL DEFAULT '', target_branch_id TEXT NOT NULL DEFAULT '') STRICT;
+
+CREATE TABLE task_files (
+  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
+  rel_path TEXT NOT NULL CHECK (rel_path <> ''),
+  kind TEXT NOT NULL,
+  size INTEGER NOT NULL DEFAULT 0 CHECK (size >= 0),
+  version TEXT NOT NULL DEFAULT '',
+  sha256 TEXT NOT NULL DEFAULT '',
+  accepted_sha256 TEXT NOT NULL DEFAULT '',
+  accepted_by TEXT NOT NULL DEFAULT '',
+  accepted_at INTEGER NOT NULL DEFAULT 0 CHECK (accepted_at >= 0),
+  review TEXT NOT NULL DEFAULT 'accepted' CHECK (review IN ('accepted', 'pending', 'invalid')),
+  problem TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (task_id, rel_path)
 ) STRICT;
+
+CREATE TABLE task_file_intents (
+  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
+  rel_path TEXT NOT NULL CHECK (rel_path <> ''),
+  sha256 TEXT NOT NULL,
+  writer TEXT NOT NULL,
+  created_at INTEGER NOT NULL CHECK (created_at >= 0),
+  PRIMARY KEY (task_id, rel_path)
+) STRICT;
+
+CREATE TABLE task_files_migration (
+  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
+  part TEXT NOT NULL CHECK (part <> ''),
+  state TEXT NOT NULL CHECK (state IN ('running', 'done', 'failed')),
+  done_at INTEGER NOT NULL DEFAULT 0 CHECK (done_at >= 0),
+  verify_json TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (task_id, part)
+) STRICT;
+
+CREATE TABLE ade_task_found_link_dismissals (
+  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
+  url TEXT NOT NULL CHECK (url <> ''),
+  created_at INTEGER NOT NULL CHECK (created_at >= 0),
+  PRIMARY KEY (task_id, url)
+) STRICT;
+
+CREATE TABLE "ade_tracked_items" (
+  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
+  item_key TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('changeRequest', 'branch')),
+  seen_at INTEGER NOT NULL CHECK (seen_at >= 0),
+  observed_at INTEGER NOT NULL CHECK (observed_at >= 0),
+  changed_at INTEGER NOT NULL DEFAULT 0 CHECK (changed_at >= 0),
+  seen_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(seen_json)),
+  current_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(current_json)),
+  PRIMARY KEY (task_id, item_key)
+) STRICT;
+
+CREATE TABLE "connection_saved_queries" (
+  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
+  connection_id TEXT NOT NULL REFERENCES connections (id) ON DELETE CASCADE,
+  path TEXT NOT NULL,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('filter', 'console')),
+  pinned INTEGER NOT NULL DEFAULT 0 CHECK (pinned IN (0, 1)),
+  created_at INTEGER NOT NULL CHECK (created_at >= 0),
+  used_at INTEGER CHECK (used_at IS NULL OR used_at >= 0),
+  body TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE "proof_steps" (
+  session_id TEXT NOT NULL,
+  rev INTEGER NOT NULL CHECK (rev >= 0),
+  ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
+  view TEXT NOT NULL CHECK (view IN ('table', 'document', 'keyvalue', 'markdown', 'image')),
+  diff TEXT NOT NULL DEFAULT 'added' CHECK (diff IN ('added', 'unchanged', 'changed')),
+  payload_bytes INTEGER NOT NULL CHECK (payload_bytes >= 0),
+  origin_ordinal INTEGER CHECK (origin_ordinal IS NULL OR origin_ordinal >= 0),
+  description TEXT NOT NULL,
+  query TEXT NOT NULL DEFAULT '',
+  language TEXT NOT NULL DEFAULT 'text',
+  source TEXT NOT NULL DEFAULT '',
+  payload BLOB NOT NULL,
+  step_key TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (session_id, rev, ordinal),
+  FOREIGN KEY (session_id, rev) REFERENCES proof_revisions (session_id, rev) ON DELETE CASCADE
+) STRICT;
+
+CREATE TABLE "proof_view_state" (
+  session_id TEXT NOT NULL,
+  rev INTEGER NOT NULL CHECK (rev >= 0),
+  ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
+  updated_at INTEGER NOT NULL CHECK (updated_at >= 0),
+  state TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(state)),
+  PRIMARY KEY (session_id, rev, ordinal),
+  FOREIGN KEY (session_id, rev, ordinal) REFERENCES "proof_steps" (session_id, rev, ordinal) ON DELETE CASCADE
+) STRICT;
+
+CREATE TABLE runner_sessions (
+  session_id TEXT NOT NULL PRIMARY KEY CHECK (session_id <> ''),
+  host_id TEXT NOT NULL,
+  runner_ver TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('pty', 'pipe')),
+  owner TEXT NOT NULL,
+  last_seq INTEGER NOT NULL DEFAULT 0 CHECK (last_seq >= 0)
+) STRICT;
+
+CREATE TABLE hosts (
+  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
+  name TEXT NOT NULL UNIQUE CHECK (length(name) BETWEEN 1 AND 64),
+  kind TEXT NOT NULL CHECK (kind = 'docker'),
+  image TEXT NOT NULL CHECK (json_valid(image)),
+  seed_depth INTEGER CHECK (seed_depth IS NULL OR seed_depth > 0),
+  created_at INTEGER NOT NULL CHECK (created_at >= 0),
+  updated_at INTEGER NOT NULL CHECK (updated_at >= 0)
+) STRICT;
+
+CREATE TABLE runner_grants (
+  session_id TEXT NOT NULL CHECK (session_id <> ''),
+  kind TEXT NOT NULL CHECK (kind IN ('agent', 'db')),
+  token_hash BLOB NOT NULL,
+  salt BLOB NOT NULL,
+  grant_json TEXT NOT NULL,
+  PRIMARY KEY (session_id, kind, token_hash)
+) STRICT;
+
+CREATE TABLE host_git_ops (
+  host_id TEXT NOT NULL CHECK (host_id <> ''),
+  runner_ver TEXT NOT NULL DEFAULT '',
+  op_id INTEGER NOT NULL CHECK (op_id > 0),
+  op TEXT NOT NULL CHECK (op IN ('push', 'pull', 'fetch')),
+  repo_id TEXT NOT NULL,
+  branch TEXT NOT NULL DEFAULT '',
+  state TEXT NOT NULL CHECK (state IN ('running', 'done', 'blocked')),
+  reason TEXT NOT NULL DEFAULT '',
+  replayed INTEGER NOT NULL DEFAULT 0 CHECK (replayed IN (0, 1)),
+  created_ms INTEGER NOT NULL CHECK (created_ms >= 0),
+  done_ms INTEGER NOT NULL DEFAULT 0 CHECK (done_ms >= 0),
+  PRIMARY KEY (host_id, runner_ver, op_id)
+) STRICT;
+
+CREATE TABLE environments (
+  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  color TEXT NOT NULL DEFAULT 'none',
+  stem TEXT,
+  sort_order INTEGER NOT NULL CHECK (sort_order >= 0),
+  is_active INTEGER NOT NULL DEFAULT 0 CHECK (is_active IN (0, 1)),
+  created_at INTEGER NOT NULL CHECK (created_at >= 0),
+  updated_at INTEGER NOT NULL CHECK (updated_at >= 0)
+) STRICT;
+
+CREATE TABLE environment_variables (
+  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
+  environment_id TEXT NOT NULL REFERENCES environments (id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  sort_order INTEGER NOT NULL CHECK (sort_order >= 0),
+  is_secret INTEGER NOT NULL DEFAULT 0 CHECK (is_secret IN (0, 1)),
+  value TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  secret_ref TEXT,
+  created_at INTEGER NOT NULL CHECK (created_at >= 0),
+  updated_at INTEGER NOT NULL CHECK (updated_at >= 0),
+  CHECK ((is_secret = 0 AND secret_ref IS NULL) OR (is_secret = 1 AND value = ''))
+) STRICT;
+
+CREATE TABLE environment_variable_history (
+  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
+  variable_id TEXT NOT NULL REFERENCES environment_variables (id) ON DELETE CASCADE,
+  is_secret INTEGER NOT NULL DEFAULT 0 CHECK (is_secret IN (0, 1)),
+  recorded_at INTEGER NOT NULL CHECK (recorded_at >= 0),
+  value TEXT NOT NULL DEFAULT '',
+  secret_value TEXT
+) STRICT;
+
+CREATE TABLE "api_variables" (
+  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
+  collection_id TEXT NOT NULL REFERENCES api_collections (id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  sort_order INTEGER NOT NULL CHECK (sort_order >= 0),
+  is_secret INTEGER NOT NULL DEFAULT 0 CHECK (is_secret IN (0, 1)),
+  value TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  secret_ref TEXT,
+  created_at INTEGER NOT NULL CHECK (created_at >= 0),
+  updated_at INTEGER NOT NULL CHECK (updated_at >= 0),
+  CHECK ((is_secret = 0 AND secret_ref IS NULL) OR (is_secret = 1 AND value = ''))
+) STRICT;
+
+CREATE TABLE ade_task_events (
+  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
+  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
+  at INTEGER NOT NULL CHECK (at >= 0),
+  kind TEXT NOT NULL CHECK (kind <> ''),
+  actor_role TEXT NOT NULL,
+  actor_session TEXT NOT NULL DEFAULT '',
+  actor_name TEXT NOT NULL DEFAULT '',
+  data TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(data)),
+  delivered_at INTEGER CHECK (delivered_at IS NULL OR delivered_at >= 0)
+) STRICT;
+
+CREATE TABLE "ade_sessions" (
+  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
+  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE CHECK (task_id <> ''),
+  mode TEXT NOT NULL DEFAULT 'tui' CHECK (mode = 'tui'),
+  state TEXT NOT NULL CHECK (state IN ('running', 'stopped')),
+  started_at INTEGER NOT NULL CHECK (started_at >= 0),
+  last_active_at INTEGER NOT NULL CHECK (last_active_at >= 0),
+  terminal_id TEXT,
+  provider TEXT NOT NULL DEFAULT 'claude',
+  branch_id TEXT NOT NULL DEFAULT '',
+  resumes TEXT NOT NULL DEFAULT '',
+  agent_session_id TEXT NOT NULL,
+  cwd TEXT NOT NULL,
+  unseen_at INTEGER NOT NULL DEFAULT 0 CHECK (unseen_at >= 0),
+  restore_pending INTEGER NOT NULL DEFAULT 0,
+  restore_working INTEGER NOT NULL DEFAULT 0,
+  name TEXT NOT NULL DEFAULT ''
+, model TEXT NOT NULL DEFAULT '', effort TEXT NOT NULL DEFAULT '', last_tool TEXT NOT NULL DEFAULT '', last_tool_at INTEGER NOT NULL DEFAULT 0) STRICT;
+
+CREATE TABLE "ade_tasks" (
+  id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
+  kind TEXT NOT NULL CHECK (kind IN ('task', 'review', 'parked')),
+  color INTEGER NOT NULL CHECK (color BETWEEN 0 AND 19),
+  created_at INTEGER NOT NULL CHECK (created_at >= 0),
+  archived_at INTEGER CHECK (archived_at IS NULL OR archived_at >= 0),
+  title TEXT NOT NULL DEFAULT '',
+  owner TEXT NOT NULL DEFAULT '',
+  jira_key TEXT NOT NULL DEFAULT '',
+  jira_url TEXT NOT NULL DEFAULT '',
+  host_url TEXT NOT NULL DEFAULT '',
+  est TEXT NOT NULL DEFAULT '',
+  parent_id TEXT REFERENCES ade_tasks (id) ON DELETE SET NULL,
+  host_id TEXT REFERENCES hosts (id) ON DELETE RESTRICT,
+  done_at INTEGER CHECK (done_at IS NULL OR done_at >= 0)
+, sandbox_access TEXT NOT NULL DEFAULT 'off' CHECK (sandbox_access IN ('off', 'read', 'write')), sandbox_harden INTEGER NOT NULL DEFAULT 0 CHECK (sandbox_harden IN (0, 1)), sandbox_network TEXT NOT NULL DEFAULT 'on' CHECK (sandbox_network IN ('on', 'off', 'allowlist')), sandbox_hosts TEXT NOT NULL DEFAULT '[]') STRICT;
 
 CREATE INDEX tabs_window ON tabs (window_key, sort_order);
 
 CREATE INDEX tabs_connection ON tabs (connection_id);
 
 CREATE UNIQUE INDEX connection_mask_rules_unique ON connection_mask_rules (connection_id, lower(table_name), lower(column_name));
-
-CREATE INDEX connection_saved_queries_path ON connection_saved_queries (connection_id, path, kind, pinned DESC, used_at DESC, name);
-
-CREATE UNIQUE INDEX connection_saved_queries_discover_name ON connection_saved_queries (connection_id, lower(name)) WHERE kind = 'discover';
 
 CREATE INDEX connection_filter_history_target ON connection_filter_history (connection_id, path, used_at);
 
@@ -822,19 +850,11 @@ CREATE UNIQUE INDEX connections_stem ON connections (stem) WHERE stem IS NOT NUL
 
 CREATE UNIQUE INDEX api_collections_stem ON api_collections (stem) WHERE stem IS NOT NULL;
 
-CREATE UNIQUE INDEX api_environments_stem ON api_environments (stem) WHERE stem IS NOT NULL;
-
-CREATE UNIQUE INDEX api_environments_active ON api_environments (is_active) WHERE is_active = 1;
-
 CREATE UNIQUE INDEX api_items_key ON api_items (collection_id, item_key) WHERE item_key IS NOT NULL;
 
 CREATE INDEX api_items_parent ON api_items (parent_id);
 
 CREATE INDEX api_items_tree ON api_items (collection_id, parent_id, sort_order);
-
-CREATE INDEX api_variables_collection ON api_variables (collection_id, sort_order);
-
-CREATE INDEX api_variables_environment ON api_variables (environment_id, sort_order);
 
 CREATE INDEX api_variable_history_var ON api_variable_history (variable_id, recorded_at);
 
@@ -860,37 +880,17 @@ CREATE INDEX api_grpc_history_tab ON api_grpc_history (tab_id);
 
 CREATE UNIQUE INDEX code_repos_repo ON code_repos (repo_id);
 
-CREATE INDEX ade_tasks_archived ON ade_tasks (archived_at) WHERE archived_at IS NOT NULL;
-
-CREATE UNIQUE INDEX ade_task_branches_live_name ON ade_task_branches (code_repo_id, name) WHERE name <> '' AND archived_at IS NULL;
-
 CREATE INDEX ade_task_branches_task ON ade_task_branches (task_id);
 
 CREATE INDEX ade_task_branches_repo ON ade_task_branches (code_repo_id);
 
 CREATE INDEX ade_review_windows_task ON ade_review_windows (task_id);
 
-CREATE INDEX ade_runs_branch ON ade_runs (branch_id, state, purpose);
-
-CREATE INDEX ade_runs_state ON ade_runs (state);
-
-CREATE INDEX ade_runs_task ON ade_runs (task_id, purpose, attempt);
-
-CREATE UNIQUE INDEX ade_sessions_review ON ade_sessions (task_id) WHERE purpose = 'review';
-
-CREATE INDEX ade_sessions_task ON ade_sessions (task_id);
-
-CREATE INDEX ade_sessions_running ON ade_sessions (task_id) WHERE state = 'running';
-
 CREATE INDEX ade_logs_task ON ade_logs (task_id);
 
 CREATE INDEX ade_task_artifacts_task ON ade_task_artifacts (task_id, created_at);
 
 CREATE UNIQUE INDEX ade_task_artifacts_url ON ade_task_artifacts (task_id, url) WHERE url <> '';
-
-CREATE UNIQUE INDEX ade_task_handovers_draft ON ade_task_handovers (task_id, from_step_id) WHERE state = 'draft';
-
-CREATE INDEX ade_task_handovers_task ON ade_task_handovers (task_id, created_at);
 
 CREATE INDEX ade_db_audit_call ON ade_db_audit (call_id) WHERE call_id IS NOT NULL;
 
@@ -912,12 +912,43 @@ CREATE INDEX git_host_change_requests_head ON git_host_change_requests (repo_key
 
 CREATE INDEX git_host_change_requests_open ON git_host_change_requests (repo_key, updated_at) WHERE state = 'open';
 
-INSERT INTO "ade_task_statuses" ("id", "name", "color", "position") VALUES ('todo', 'To do', 'grey', 0);
-INSERT INTO "ade_task_statuses" ("id", "name", "color", "position") VALUES ('in-progress', 'In progress', 'amber', 1);
-INSERT INTO "ade_task_statuses" ("id", "name", "color", "position") VALUES ('in-review', 'In review', 'blue', 2);
-INSERT INTO "ade_task_statuses" ("id", "name", "color", "position") VALUES ('done', 'Done', 'green', 3);
+CREATE INDEX ade_task_handovers_task ON ade_task_handovers (task_id, created_at);
 
-INSERT INTO "ade_task_status_defaults" ("slot", "status_id") VALUES ('new', 'todo');
-INSERT INTO "ade_task_status_defaults" ("slot", "status_id") VALUES ('step', 'in-progress');
-INSERT INTO "ade_task_status_defaults" ("slot", "status_id") VALUES ('review', 'in-review');
-INSERT INTO "ade_task_status_defaults" ("slot", "status_id") VALUES ('finished', 'done');
+CREATE INDEX ade_task_handovers_from_task ON ade_task_handovers (from_task_id) WHERE from_task_id IS NOT NULL;
+
+CREATE UNIQUE INDEX ade_task_branches_live_name ON ade_task_branches (code_repo_id, name) WHERE name <> '' AND archived_at IS NULL AND adopted = 0;
+
+CREATE INDEX task_files_review ON task_files (task_id, review);
+
+CREATE UNIQUE INDEX proof_task_links_slug ON proof_task_links (task_id, slug) WHERE slug <> '';
+
+CREATE INDEX connection_saved_queries_path ON connection_saved_queries (connection_id, path, kind, pinned DESC, used_at DESC, name);
+
+CREATE UNIQUE INDEX ade_task_handovers_draft ON ade_task_handovers (task_id, from_step_id, target_branch_id) WHERE state = 'draft';
+
+CREATE INDEX runner_sessions_host ON runner_sessions (host_id, runner_ver);
+
+CREATE INDEX host_git_ops_state ON host_git_ops (host_id, state);
+
+CREATE UNIQUE INDEX environments_active ON environments (is_active) WHERE is_active = 1;
+
+CREATE UNIQUE INDEX environments_stem ON environments (stem) WHERE stem IS NOT NULL;
+
+CREATE INDEX environment_variables_environment ON environment_variables (environment_id, sort_order);
+
+CREATE INDEX environment_variable_history_var ON environment_variable_history (variable_id, recorded_at);
+
+CREATE INDEX api_variables_collection ON api_variables (collection_id, sort_order);
+
+CREATE INDEX ade_task_events_task ON ade_task_events (task_id, at);
+
+CREATE INDEX ade_sessions_running ON ade_sessions (task_id) WHERE state = 'running';
+
+CREATE INDEX ade_sessions_task ON ade_sessions (task_id);
+
+CREATE INDEX ade_tasks_archived ON ade_tasks (archived_at) WHERE archived_at IS NOT NULL;
+
+CREATE INDEX ade_tasks_host ON ade_tasks (host_id) WHERE host_id IS NOT NULL;
+
+CREATE INDEX ade_tasks_parent ON ade_tasks (parent_id) WHERE parent_id IS NOT NULL;
+

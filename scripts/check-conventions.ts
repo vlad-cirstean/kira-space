@@ -124,7 +124,7 @@ const TS_IDS_PATH = 'packages/shared/ids.ts';
 const EVENT_NAME = /^kira:[a-z][a-zA-Z]*:[a-z][a-zA-Z]*$/;
 const MIGRATION_SETS: ReadonlyArray<{ dir: string; baseline: number; strictFrom?: number }> = [
   { dir: 'apps/kira-space/internal/gitreview/migrations', baseline: 8 },
-  { dir: 'apps/kira-space/internal/storage/migrations', baseline: 90, strictFrom: 83 },
+  { dir: 'apps/kira-space/internal/storage/migrations', baseline: 140, strictFrom: 83 },
 ];
 const MIGRATION_NAME = /^(\d{4})_[a-z]\d+[a-z]?_[a-z0-9]+(?:_[a-z0-9]+)*\.sql$/;
 const BAD_FOLDERS = new Set(['util', 'utils', 'helpers']);
