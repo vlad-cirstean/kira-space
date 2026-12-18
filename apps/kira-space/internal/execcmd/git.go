@@ -146,9 +146,12 @@ func gitFlagValue(verb, s string) int {
 		switch {
 		case attached:
 			return 0
-		case has(sp.valLong, name) || has(sp.valLong, bare):
+		case has(sp.valLong, name):
 			return 1
-		case has(sp.boolLong, name) || has(sp.boolLong, bare):
+		case has(sp.boolLong, name):
+			return 0
+		// Git reads every --no-X without a value, so a negation never consumes the next argument.
+		case bare != name && (has(sp.valLong, bare) || has(sp.boolLong, bare)):
 			return 0
 		}
 		if _, known := gitKnown(verb, s); known {
@@ -170,9 +173,6 @@ func gitFlagValue(verb, s string) int {
 	return 0
 }
 
-// gitShortValue are short flags that take the rest of their cluster as a value (`-bmain`).
-const gitShortValue = "boj"
-
 // gitDenied reports whether flag element s is denied for verb. Git accepts unique abbreviations of
 // long flags, so any prefix of a denied name counts; a short cluster is scanned up to the first
 // letter that starts a value.
@@ -190,7 +190,7 @@ func gitDenied(verb, s string) bool {
 			if strings.ContainsRune(d.short, r) {
 				return true
 			}
-			if strings.ContainsRune(gitShortValue, r) {
+			if strings.ContainsRune(gitFlagSpecs[verb].valShort, r) {
 				break
 			}
 		}
@@ -257,10 +257,22 @@ func (g *GitCmd) parseFlags(verb string, args []string) (gitArgs, error) {
 				return a, gitRefuse("git %s: option %s needs a value", verb, s)
 			}
 			i++
+			// A value is never a flag or a URL: re-check it in case a misread consumed an
+			// argument git reads as a flag or the remote.
+			if v := args[i]; strings.Contains(v, "://") || (len(v) > 1 && v[0] == '-' && gitDenied(verb, v)) {
+				return a, gitRefuse("git %s: value %q of %s runs a program or names a URL outside the repo's remotes; Kira never passes it", verb, v, s)
+			}
 			g.Flags = append(g.Flags, args[i])
 			continue
 		}
 		name, val, hasVal := strings.Cut(s, "=")
+		if neg, ok := strings.CutPrefix(name, "--no-"); ok && !hasVal {
+			// A negation resets the flag it names, as git does.
+			if f, ok := gitKnown(verb, "--"+neg); ok {
+				delete(a.f, f.canon)
+			}
+			continue
+		}
 		if f, ok := gitKnown(verb, name); ok && (!hasVal || f.attached) {
 			if _, seen := a.f[f.canon]; seen {
 				return a, gitRefuse("git %s: option %s given twice", verb, name)
@@ -290,7 +302,7 @@ func gitCluster(verb, s string) []gitFlag {
 		if f, ok := gitKnown(verb, "-"+string(r)); ok && !f.attached {
 			out = append(out, f)
 		}
-		if strings.ContainsRune(gitShortValue, r) {
+		if strings.ContainsRune(gitFlagSpecs[verb].valShort, r) {
 			break
 		}
 	}

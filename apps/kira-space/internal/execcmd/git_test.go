@@ -106,6 +106,13 @@ func TestParseGit(t *testing.T) {
 		{"git fetch --depth", "needs a value"},
 		{"git clone https://example.com/o/r a/b", "not a valid name"},
 		{"git clone https://example.com/o/r ..", "not a valid name"},
+		{"git push --no-recurse-submodules --receive-pack=CMD origin main", denied},
+		{"git push --no-recurse-submodules --exec=CMD origin main", denied},
+		{"git fetch --no-filter --upload-pack=CMD origin", denied},
+		{"git push --no-recurse-submodules https://attacker.example/x origin main", "takes REMOTE BRANCH"},
+		{"git clone --no-depth --reference=/any/repo https://example.com/o/r", denied},
+		{"git fetch --depth --upload-pack=CMD origin", denied},
+		{"git fetch --depth https://attacker.example/x origin", denied},
 	}
 	for _, c := range refused {
 		_, err := ParseGit(strings.Fields(c.cmd))
@@ -114,7 +121,15 @@ func TestParseGit(t *testing.T) {
 			t.Errorf("%s: err %v, want a non-escapable refusal with %q", c.cmd, err, c.want)
 		}
 	}
-	g, err := ParseGit(strings.Fields("git clone git@github.com:o/r.git"))
+	g, err := ParseGit(strings.Fields("git push --delete --no-delete origin x"))
+	if err != nil || g.Op != GitPush {
+		t.Errorf("negated delete: %+v %v", g, err)
+	}
+	g, err = ParseGit(strings.Fields("git push --force-with-lease --no-force-with-lease origin x"))
+	if err != nil || g.Lease {
+		t.Errorf("negated lease: %+v %v", g, err)
+	}
+	g, err = ParseGit(strings.Fields("git clone git@github.com:o/r.git"))
 	if err != nil || g.Target != "github.com/o/r" || g.Path != "r" || g.URL != "git@github.com:o/r.git" {
 		t.Errorf("clone target: %+v %v", g, err)
 	}
@@ -129,5 +144,31 @@ func TestParseGit(t *testing.T) {
 	g, err = ParseGit(strings.Fields("git push origin +fix:main"))
 	if err != nil || !g.PlusRef || g.Branch != "fix" || g.From != "main" {
 		t.Errorf("plus refspec: %+v %v", g, err)
+	}
+}
+
+// A --no- form takes no value in git, so it must never swallow the next argument, whatever the
+// verb's value flags are.
+func TestParseGitNegationSweep(t *testing.T) {
+	tail := map[string]string{
+		"ls-remote": "origin", "fetch": "origin", "pull": "origin", "push": "origin main",
+		"clone": "https://example.com/o/r",
+	}
+	for verb, sp := range gitFlagSpecs {
+		for _, f := range strings.Fields(sp.valLong) {
+			for _, bad := range []string{"--upload-pack=CMD", "--receive-pack=CMD", "--exec=CMD", "--repo=https://h/r"} {
+				argv := append([]string{"git", verb, "--no-" + f, bad}, strings.Fields(tail[verb])...)
+				if _, err := ParseGit(argv); err == nil || !strings.Contains(err.Error(), "runs a program or names a URL") {
+					t.Errorf("%v: err %v, want denied", argv, err)
+				}
+			}
+			// The negation consumes nothing: the URL stays a positional and fails the shape check.
+			if verb == "push" {
+				argv := []string{"git", verb, "--no-" + f, "https://attacker.example/x", "origin", "main"}
+				if _, err := ParseGit(argv); err == nil {
+					t.Errorf("%v accepted", argv)
+				}
+			}
+		}
 	}
 }
