@@ -70,7 +70,6 @@ func TestAgentSpawn(t *testing.T) {
 	if ev.Spawn == nil || ev.Spawn.Name != "helper" || ev.Spawn.Model != "sonnet" || ev.Spawn.Effort != "high" {
 		t.Fatalf("spawn event = %+v, want helper on sonnet/high", ev)
 	}
-	f.waitAgentStarted(t, "helper")
 	f.app.Contract(t, krScenario, "Timeline#spawn", f.timeline(t), krMask)
 
 	// A second worktree of the same repo makes a repo target ambiguous.

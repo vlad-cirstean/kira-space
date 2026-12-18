@@ -60,14 +60,14 @@ func newSupFixture(t *testing.T, actions []fakeagent.Action, opts ...flowharness
 	}
 	f.branch = br
 	f.app.W.AdeBoard.SetLaunchOpener(func(_ context.Context, l adewire.Launch, _, _ string) error {
-		_, err := f.app.W.Terminal.Open(terminal.OpenArgs{
+		f.app.OpenAgent(t, terminal.OpenArgs{
 			TerminalID: l.TerminalID, Cwd: l.Cwd, Cols: 100, Rows: 30, WindowKey: sessionWindow,
 			Command: l.Command, LaunchKind: terminal.LaunchKindAgent,
 		})
 		f.mu.Lock()
 		f.opened = append(f.opened, l.TerminalID)
 		f.mu.Unlock()
-		return err
+		return nil
 	})
 	return f
 }
