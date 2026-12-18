@@ -309,22 +309,3 @@ export const STUDIO_TAB_KINDS: TabKindRegistry<
     parseState: parseStateWith(environmentsTabStateSchema),
   },
 };
-
-// Restore only: a saved `variable-set` or `environments` row comes back as the environments editor.
-// Drop at v0.4.0 (minor bump rule).
-export function restoreLegacyVariableTabs<T extends { kind: string; path: string; state: unknown }>(
-  rows: readonly T[],
-): T[] {
-  const out: T[] = [];
-  let seen = rows.some((r) => r.kind === 'environments-editor');
-  for (const row of rows) {
-    if (row.kind !== 'variable-set' && row.kind !== 'environments') {
-      out.push(row);
-      continue;
-    }
-    if (seen) continue;
-    seen = true;
-    out.push({ ...row, kind: 'environments-editor', path: 'environments', state: {} } as T);
-  }
-  return out;
-}

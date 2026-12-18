@@ -4,7 +4,6 @@ import { createTabsStore } from '@workbench/state/createTabsStore';
 import { useTabSelectionStore } from '@workbench/state/tabSelection';
 import { control } from '../bridge/control';
 import { studioTabsExtension, studioTabsHooks } from '../studio/state/studioTabs';
-import { restoreLegacyVariableTabs } from '../studio/state/tabKinds';
 import { useOpenedFilesWindowStore } from './openedFilesWindow';
 import {
   defaultRepoGraphTabState,
@@ -52,11 +51,7 @@ export const WORKBENCH_TAB_SCOPE = 'workbench';
 export const useTabsStore = createTabsStore({
   kinds: TAB_KINDS,
   workspaceKeyOf,
-  // Delegates through the prototype, not a spread copy, so a later swap of a `control` method still
-  // reaches the store.
-  control: Object.assign(Object.create(control) as typeof control, {
-    tabsList: async () => restoreLegacyVariableTabs(await control.tabsList()),
-  }),
+  control,
   // No explicit workspaceId: a database or API kind opens in its module, anything else in the
   // shared unscoped slot.
   fallbackWorkspaceKey: (kind) =>

@@ -1157,7 +1157,7 @@ test('the Variables grid: name and value cells of three consecutive rows share l
     id: 'tab-vs-1',
     connectionId: null,
     path: 'environments',
-    kind: 'environments',
+    kind: 'environments-editor',
     order: 0,
     active: true,
     state: {},
