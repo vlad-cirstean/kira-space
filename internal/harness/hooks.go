@@ -7,28 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"unicode/utf8"
 )
-
-// MaxHookMessageBytes bounds a hook's free-text message before it reaches HookOptions.OnEvent.
-const MaxHookMessageBytes = 200
-
-// TruncateHookMessage cuts s to MaxHookMessageBytes on a rune boundary so a multi-byte character
-// is never split.
-func TruncateHookMessage(s string) string {
-	if len(s) <= MaxHookMessageBytes {
-		return s
-	}
-	b := s[:MaxHookMessageBytes]
-	for len(b) > 0 {
-		r, size := utf8.DecodeLastRuneInString(b)
-		if r != utf8.RuneError || size != 1 {
-			break
-		}
-		b = b[:len(b)-size]
-	}
-	return b
-}
 
 // HookHost is a provider with a session-event listener for interactive sessions; without it a
 // provider reports no activity.
