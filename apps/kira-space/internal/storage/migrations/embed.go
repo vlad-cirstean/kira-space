@@ -15,6 +15,7 @@ var files embed.FS
 var names = []sqlitex.MigrationSource{
 	{Version: 140, Name: "p920_baseline", File: "0140_p920_baseline.sql"},
 	{Version: 141, Name: "p916_base_follow", File: "0141_p916_base_follow.sql"},
+	{Version: 142, Name: "p920_drop_legacy", File: "0142_p920_drop_legacy.sql"},
 }
 
 // All returns every migration in ascending version order.

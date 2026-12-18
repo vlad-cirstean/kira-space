@@ -153,7 +153,7 @@ CREATE TABLE "ade_task_branches" (
   cr_state TEXT,
   cr_url TEXT,
   review_comments TEXT CHECK (review_comments IS NULL OR json_valid(review_comments))
-, adopted INTEGER NOT NULL DEFAULT 0 CHECK (adopted IN (0, 1)), merged_tip TEXT NOT NULL DEFAULT '', recount_commits INTEGER NOT NULL DEFAULT 0, base_inferred INTEGER NOT NULL DEFAULT 0) STRICT;
+, adopted INTEGER NOT NULL DEFAULT 0 CHECK (adopted IN (0, 1)), merged_tip TEXT NOT NULL DEFAULT '', base_inferred INTEGER NOT NULL DEFAULT 0) STRICT;
 
 CREATE TABLE ade_task_events (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),
@@ -807,15 +807,6 @@ CREATE TABLE task_files (
   review TEXT NOT NULL DEFAULT 'accepted' CHECK (review IN ('accepted', 'pending', 'invalid')),
   problem TEXT NOT NULL DEFAULT '',
   PRIMARY KEY (task_id, rel_path)
-) STRICT;
-
-CREATE TABLE task_files_migration (
-  task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
-  part TEXT NOT NULL CHECK (part <> ''),
-  state TEXT NOT NULL CHECK (state IN ('running', 'done', 'failed')),
-  done_at INTEGER NOT NULL DEFAULT 0 CHECK (done_at >= 0),
-  verify_json TEXT NOT NULL DEFAULT '',
-  PRIMARY KEY (task_id, part)
 ) STRICT;
 
 CREATE TABLE "ui_layout" (

@@ -100,8 +100,7 @@ var (
 	adeTaskBranchColumns = append(slices.Clone(adeTaskBranchInsertColumns),
 		kiraschema.AdeTaskBranches.CrNumber, kiraschema.AdeTaskBranches.CrTitle, kiraschema.AdeTaskBranches.CrState,
 		kiraschema.AdeTaskBranches.CrURL, kiraschema.AdeTaskBranches.ReviewComments, kiraschema.AdeTaskBranches.WorktreeDir,
-		kiraschema.AdeTaskBranches.Adopted, kiraschema.AdeTaskBranches.RecountCommits,
-		kiraschema.AdeTaskBranches.BaseInferred)
+		kiraschema.AdeTaskBranches.Adopted, kiraschema.AdeTaskBranches.BaseInferred)
 )
 
 func (r *AdeTaskRepo) selectTask() *sqlbuilder.SelectBuilder {
@@ -155,11 +154,11 @@ func scanAdeTask(row rowScanner) (model.AdeTask, error) {
 
 func scanAdeTaskBranch(row rowScanner) (model.AdeTaskBranch, error) {
 	var b model.AdeTaskBranch
-	var had, adopted, recount, inferred int
+	var had, adopted, inferred int
 	var merged, archived, crNumber sql.NullInt64
 	var crTitle, crState, crURL, comments sql.NullString
 	if err := row.Scan(&b.ID, &b.TaskID, &b.CodeRepoID, &b.Name, &b.Kind, &b.Base, &b.BaseBranchID, &b.BasePendingFrom, &b.QueuedAfter, &b.Position,
-		&had, &b.AddedAt, &merged, &b.MergedTip, &archived, &b.Origin, &crNumber, &crTitle, &crState, &crURL, &comments, &b.WorktreeDir, &adopted, &recount, &inferred); err != nil {
+		&had, &b.AddedAt, &merged, &b.MergedTip, &archived, &b.Origin, &crNumber, &crTitle, &crState, &crURL, &comments, &b.WorktreeDir, &adopted, &inferred); err != nil {
 		return model.AdeTaskBranch{}, err
 	}
 	if crNumber.Valid {
@@ -168,7 +167,6 @@ func scanAdeTaskBranch(row rowScanner) (model.AdeTaskBranch, error) {
 	b.ReviewCommentsJSON = comments.String
 	b.HadCommits = had != 0
 	b.Adopted = adopted != 0
-	b.RecountCommits = recount != 0
 	b.BaseInferred = inferred != 0
 	b.MergedAt = nullInt64Ptr(merged)
 	b.ArchivedAt = nullInt64Ptr(archived)
@@ -1107,7 +1105,7 @@ func (r *AdeTaskRepo) ClearBasePending(ids []string) error {
 // Unmerged clears a record only while merged_tip equals the stale tip it saw, so a concurrent
 // re-record survives.
 func (r *AdeTaskRepo) MarkBranchFacts(w model.AdeBranchFactWrites) (changed int64, err error) {
-	if len(w.HadCommits) == 0 && len(w.Recounted) == 0 && len(w.Merged) == 0 && len(w.Unmerged) == 0 {
+	if len(w.HadCommits) == 0 && len(w.Merged) == 0 && len(w.Unmerged) == 0 {
 		return 0, nil
 	}
 	tx, err := r.DB.Begin()
@@ -1122,16 +1120,6 @@ func (r *AdeTaskRepo) MarkBranchFacts(w model.AdeBranchFactWrites) (changed int6
 		res, err := sqlb.Exec(tx, ub)
 		if err != nil {
 			return 0, fmt.Errorf("repos: mark ade branch had commits %s: %w", id, err)
-		}
-		changed += rowsOf(res)
-	}
-	for id, had := range w.Recounted {
-		ub := r.Dialect.Update(bc.Table)
-		ub.Set(ub.Assign(bc.HadCommits, boolInt(had)), ub.Assign(bc.RecountCommits, 0)).
-			Where(ub.Equal(bc.ID, id), ub.Equal(bc.RecountCommits, 1))
-		res, err := sqlb.Exec(tx, ub)
-		if err != nil {
-			return 0, fmt.Errorf("repos: mark ade branch recount %s: %w", id, err)
 		}
 		changed += rowsOf(res)
 	}
@@ -1295,7 +1283,7 @@ func (r *AdeTaskRepo) renameBranch(id, from, to string, resetFacts bool) ([]stri
 	nameUp := r.Dialect.Update(bc.Table)
 	assigns := []string{nameUp.Assign(bc.Name, to)}
 	if resetFacts {
-		assigns = append(assigns, nameUp.Assign(bc.MergedAt, nil), nameUp.Assign(bc.MergedTip, ""), nameUp.Assign(bc.HadCommits, 0), nameUp.Assign(bc.RecountCommits, 0))
+		assigns = append(assigns, nameUp.Assign(bc.MergedAt, nil), nameUp.Assign(bc.MergedTip, ""), nameUp.Assign(bc.HadCommits, 0))
 	}
 	nameUp.Set(assigns...).Where(nameUp.Equal(bc.ID, id))
 	if _, err := sqlb.Exec(tx, nameUp); err != nil {
