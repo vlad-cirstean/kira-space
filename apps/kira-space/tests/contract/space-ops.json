@@ -116,7 +116,7 @@
         "stderr": null
       },
       {
-        "argv": "git status --porcelain=v2 --branch --untracked-files=normal -z",
+        "argv": "git status --porcelain=v2 --branch --untracked-files=normal --ignore-submodules=all -z",
         "durationMs": 0,
         "exitCode": 0,
         "readOnly": true,
