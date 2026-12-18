@@ -8301,6 +8301,12 @@
           "ciRunning": {
             "label": "CI running"
           },
+          "finished": {
+            "label": "Newly finished"
+          },
+          "idleLong": {
+            "label": "No recent activity"
+          },
           "prAwaitingMerge": {
             "label": "PR awaiting merge"
           },
@@ -8328,6 +8334,9 @@
           "stopped": {
             "label": "Stopped early"
           },
+          "uncommitted": {
+            "label": "Uncommitted work"
+          },
           "worktreeUnattached": {
             "label": "Worktree unattached"
           }
@@ -8346,6 +8355,12 @@
           },
           "ciRunning": {
             "label": "CI is running on {branch} (PR #{number})"
+          },
+          "finished": {
+            "label": "{product} finished on {branch}; not viewed yet"
+          },
+          "idleLong": {
+            "label": "{product} on {branch} shows no activity for {duration}"
           },
           "prAwaitingMerge": {
             "label": "PR #{number} of {branch} awaits merge"
@@ -8373,6 +8388,9 @@
           },
           "staleMerge": {
             "label": "{branch} is stale in {target}"
+          },
+          "uncommitted": {
+            "label": "{branch} has an uncommitted file since the session ended | {branch} has {count} uncommitted files since the session ended"
           },
           "worktreeUnattached": {
             "label": "Worktree {path} ({branch}) may belong to this task"

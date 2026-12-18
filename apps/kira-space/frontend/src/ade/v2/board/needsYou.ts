@@ -1,5 +1,7 @@
-import { type MessageKey, t } from '@theme/i18n';
+import { joinList, type MessageKey, t } from '@theme/i18n';
 import { formatDuration } from '@workbench/behaviour/format';
+import { activityKind } from '../activity';
+import { toolLabel } from '../details/timelineLine';
 import { prGlyph } from '../pr/prGlyph';
 import type { Board, Branch, ChangeRequest, Session, Task } from '../wire';
 import { pushState } from './branchState';
@@ -17,7 +19,10 @@ export type WaitKind =
   | 'review requested'
   | 'CI failed'
   | 'rebase pending'
+  | 'uncommitted'
   | 'push pending'
+  | 'idle long'
+  | 'finished'
   | 'worktree unattached'
   | 'CI running'
   | 'PR awaiting merge'
@@ -34,7 +39,10 @@ export const WAIT_RANK: readonly WaitKind[] = [
   'review requested',
   'CI failed',
   'rebase pending',
+  'uncommitted',
   'push pending',
+  'idle long',
+  'finished',
   'worktree unattached',
   'CI running',
   'PR awaiting merge',
@@ -53,7 +61,10 @@ export const WAIT_TONE: Record<WaitKind, WaitTone> = {
   'review requested': 'warn',
   'CI failed': 'error',
   'rebase pending': 'warn',
+  uncommitted: 'warn',
   'push pending': 'warn',
+  'idle long': 'warn',
+  finished: 'info',
   'worktree unattached': 'info',
   'CI running': 'info',
   'PR awaiting merge': 'info',
@@ -72,7 +83,10 @@ const ACTION: Record<WaitKind, NeedsAction> = {
   'review requested': 'Open',
   'CI failed': 'Open',
   'rebase pending': 'Open',
+  uncommitted: 'Open',
   'push pending': 'Open',
+  'idle long': 'Open',
+  finished: 'Open',
   'worktree unattached': 'Attach',
   'CI running': 'Open',
   'PR awaiting merge': 'Open',
@@ -89,7 +103,10 @@ const KIND_LABEL = {
   'review requested': 'space.ade.needs.kind.reviewRequested.label',
   'CI failed': 'space.ade.needs.kind.ciFailed.label',
   'rebase pending': 'space.ade.needs.kind.rebasePending.label',
+  uncommitted: 'space.ade.needs.kind.uncommitted.label',
   'push pending': 'space.ade.needs.kind.pushPending.label',
+  'idle long': 'space.ade.needs.kind.idleLong.label',
+  finished: 'space.ade.needs.kind.finished.label',
   'worktree unattached': 'space.ade.needs.kind.worktreeUnattached.label',
   'CI running': 'space.ade.needs.kind.ciRunning.label',
   'PR awaiting merge': 'space.ade.needs.kind.prAwaitingMerge.label',
@@ -110,11 +127,39 @@ export function needsKindLabel(kind: WaitKind): string {
   return t(KIND_LABEL[kind]);
 }
 
-/** What a status chip shows: its most urgent wait, else the status text. `waits` arrive most urgent
- * first. */
+/** Most chips a task shows; the rest fold into `+N`. */
+export const MAX_STATUS_CHIPS = 3;
+
+/** A busy session with no hook event (tool start or end, notification, stop) for 30 minutes. One
+ * tool call (full test suite, build, install) normally ends well within it, so a shorter value
+ * flags healthy work. */
+export const IDLE_LONG_MS = 30 * 60_000;
+
+export interface StatusChip {
+  kind: WaitKind;
+  tone: WaitTone;
+  label: string;
+}
+
+/** Distinct wait kinds, most urgent first, capped at `max`; `more` counts the kinds left out.
+ * `waits` arrive most urgent first. */
+export function statusChips(
+  waits: readonly NeedsItem[],
+  max = MAX_STATUS_CHIPS,
+): { chips: StatusChip[]; more: number } {
+  const kinds = [...new Set(waits.map((w) => w.kind))];
+  return {
+    chips: kinds
+      .slice(0, max)
+      .map((kind) => ({ kind, tone: WAIT_TONE[kind], label: needsKindLabel(kind) })),
+    more: Math.max(0, kinds.length - max),
+  };
+}
+
+/** What a status chip reads as a whole: the labels of its chips, else the status text. */
 export function statusChipLabel(text: string, waits: readonly NeedsItem[]): string {
-  const top = waits[0];
-  return top ? needsKindLabel(top.kind) : text;
+  const { chips } = statusChips(waits);
+  return chips.length ? joinList(chips.map((c) => c.label)) : text;
 }
 
 export function needsActionLabel(action: NeedsItem['action']): string {
@@ -171,6 +216,8 @@ function item(kind: WaitKind, o: Extra): NeedsItem {
 interface Ctx {
   i: NeedsYouInput;
   nameOf(branchId: string): string;
+  /** Non-review sessions by branch id. */
+  sessionsOf: ReadonlyMap<string, Session[]>;
   age(at: number | null | undefined): number | null;
 }
 
@@ -248,28 +295,57 @@ function taskItems(c: Ctx, task: Task): NeedsItem[] {
   return out;
 }
 
-function questionItems(c: Ctx): NeedsItem[] {
+function sessionItems(c: Ctx): NeedsItem[] {
   const taskIds = new Set(c.i.board.tasks.map((t) => t.id));
-  return c.i.sessions
-    .filter(
-      (s) =>
-        s.mode === 'tui' &&
-        s.state === 'running' &&
-        s.activity === 'input' &&
-        taskIds.has(s.taskId),
-    )
-    .map((s) =>
-      item('question', {
-        id: `question:${s.id}`,
-        taskId: s.taskId,
-        branchId: s.branchId,
-        sessionId: s.id,
-        what: s.branchId
-          ? t('space.ade.needs.what.question.label', { branch: c.nameOf(s.branchId) })
-          : t('space.ade.needs.what.questionSpec.label'),
-        ageMs: c.age(s.lastActiveAt),
-      }),
-    );
+  const out: NeedsItem[] = [];
+  for (const s of c.i.sessions) {
+    if (s.purpose === 'review' || !taskIds.has(s.taskId)) continue;
+    const base = { taskId: s.taskId, branchId: s.branchId, sessionId: s.id };
+    const kind = activityKind(s);
+    const running = s.mode === 'tui' && s.state === 'running';
+    if (running && s.activity === 'input') {
+      out.push(
+        item('question', {
+          ...base,
+          id: `question:${s.id}`,
+          what: s.branchId
+            ? t('space.ade.needs.what.question.label', { branch: c.nameOf(s.branchId) })
+            : t('space.ade.needs.what.questionSpec.label'),
+          ageMs: c.age(s.lastActiveAt),
+        }),
+      );
+    }
+    if (kind === 'unseen') {
+      out.push(
+        item('finished', {
+          ...base,
+          id: `finished:${s.id}`,
+          what: t('space.ade.needs.what.finished.label', { branch: c.nameOf(s.branchId) }),
+          ageMs: c.age(s.lastActiveAt),
+        }),
+      );
+    }
+    const lastSeen = Math.max(s.lastActiveAt, s.lastToolAt ?? 0);
+    if (
+      running &&
+      (kind === 'working' || kind === 'waiting') &&
+      c.i.nowMs - lastSeen >= IDLE_LONG_MS
+    ) {
+      out.push(
+        item('idle long', {
+          ...base,
+          id: `idle:${s.id}`,
+          what: t('space.ade.needs.what.idleLong.label', {
+            branch: c.nameOf(s.branchId),
+            duration: formatDuration(c.i.nowMs - lastSeen),
+          }),
+          detail: s.lastTool ? toolLabel(s.lastTool) : '',
+          ageMs: c.age(lastSeen),
+        }),
+      );
+    }
+  }
+  return out;
 }
 
 function rebaseItem(c: Ctx, b: Branch): NeedsItem | null {
@@ -279,6 +355,26 @@ function rebaseItem(c: Ctx, b: Branch): NeedsItem | null {
     taskId: b.taskId,
     branchId: b.id,
     what: t('space.ade.needs.what.rebasePending.label', { branch: c.nameOf(b.id) }),
+  });
+}
+
+/** Dirty files on a branch whose sessions all ended; hand work that never had a session is not
+ * "after the session ended". */
+function uncommittedItem(c: Ctx, b: Branch): NeedsItem | null {
+  if (b.dirty.length === 0) return null;
+  const sessions = c.sessionsOf.get(b.id) ?? [];
+  if (sessions.length === 0 || sessions.some((s) => s.state === 'running')) return null;
+  const last = sessions.reduce((a, s) => (s.lastActiveAt > a.lastActiveAt ? s : a));
+  return item('uncommitted', {
+    id: `uncommitted:${b.id}`,
+    taskId: b.taskId,
+    branchId: b.id,
+    sessionId: last.id,
+    what: t('space.ade.needs.what.uncommitted.label', {
+      branch: c.nameOf(b.id),
+      count: b.dirty.length,
+    }),
+    ageMs: c.age(last.lastActiveAt),
   });
 }
 
@@ -327,7 +423,8 @@ function branchItems(c: Ctx): NeedsItem[] {
   const out: NeedsItem[] = [];
   for (const b of c.i.board.branches) {
     if (b.kind === 'mine') {
-      for (const x of [rebaseItem(c, b), pushItem(c, b), prItem(c, b)]) if (x) out.push(x);
+      for (const x of [rebaseItem(c, b), uncommittedItem(c, b), pushItem(c, b), prItem(c, b)])
+        if (x) out.push(x);
     }
     if (b.setup?.state === 'failed') {
       out.push(
@@ -366,8 +463,14 @@ function branchItems(c: Ctx): NeedsItem[] {
 
 export function buildNeedsYou(i: NeedsYouInput): NeedsItem[] {
   const branches = new Map(i.board.branches.map((b) => [b.id, b]));
+  const sessionsOf = new Map<string, Session[]>();
+  for (const s of i.sessions) {
+    if (s.purpose === 'review' || !s.branchId) continue;
+    sessionsOf.set(s.branchId, [...(sessionsOf.get(s.branchId) ?? []), s]);
+  }
   const c: Ctx = {
     i,
+    sessionsOf,
     nameOf: (id) =>
       id
         ? branches.get(id)?.name || t('common.newBranch.label')
@@ -377,7 +480,7 @@ export function buildNeedsYou(i: NeedsYouInput): NeedsItem[] {
   const rank = (k: WaitKind): number => WAIT_RANK.indexOf(k);
   return [
     ...i.board.tasks.flatMap((x) => taskItems(c, x)),
-    ...questionItems(c),
+    ...sessionItems(c),
     ...branchItems(c),
   ].sort((a, b) => rank(a.kind) - rank(b.kind) || (b.ageMs ?? -1) - (a.ageMs ?? -1));
 }

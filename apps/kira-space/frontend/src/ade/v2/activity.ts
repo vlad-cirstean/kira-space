@@ -44,17 +44,22 @@ const PHASE: Record<AgentActivity['phase'], Session['activity']> = {
 };
 
 /** TUI activity comes from the agent-hook store, not the server: no hook reads `idle`, idle with
- * background tasks `working`, an armed wake `waiting`. */
+ * background tasks `working`, an armed wake `waiting`. `at` is the live receipt time; the wire
+ * `lastActiveAt` flushes only at turn end. */
 export function withTuiActivity(
   sessions: readonly Session[],
-  activity: ReadonlyMap<string, Pick<AgentActivity, 'phase' | 'background'>>,
+  activity: ReadonlyMap<string, Pick<AgentActivity, 'phase' | 'background'> & { at?: number }>,
 ): Session[] {
   return sessions.map((s) => {
     if (s.mode !== 'tui' || s.state !== 'running') return s;
     const entry = activity.get(s.terminalId);
     const phase = entry ? PHASE[entry.phase] : 'idle';
     const background = entry ? entry.background : s.background;
-    return { ...s, activity: phase === 'idle' && background > 0 ? 'working' : phase };
+    return {
+      ...s,
+      activity: phase === 'idle' && background > 0 ? 'working' : phase,
+      lastActiveAt: entry?.at ? Math.max(s.lastActiveAt, entry.at) : s.lastActiveAt,
+    };
   });
 }
 

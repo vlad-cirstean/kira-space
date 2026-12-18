@@ -316,24 +316,25 @@ function buildPlanModel() {
   );
   const today = computed(() => localIso(now.value));
   // Value-compared key: the store writes on every hook event, but `sessions` rebuilds only when
-  // phase or background changes.
+  // phase, background or the minute of the last event changes.
   const phaseKey = computed(() =>
     (sessionsQuery.data.value?.sessions ?? [])
       .filter((s) => s.mode === 'tui' && s.state === 'running')
       .map((s) => {
         const a = agentStore.activity.get(s.terminalId);
-        return `${s.terminalId}\t${a?.phase ?? ''}\t${a?.background ?? 0}`;
+        return `${s.terminalId}\t${a?.phase ?? ''}\t${a?.background ?? 0}\t${Math.floor((a?.at ?? 0) / 60_000)}`;
       })
       .join('\n'),
   );
   const sessions = computed(() => {
-    const phases = new Map<string, Pick<AgentActivity, 'phase' | 'background'>>();
+    const phases = new Map<string, Pick<AgentActivity, 'phase' | 'background'> & { at: number }>();
     for (const line of phaseKey.value.split('\n')) {
-      const [terminalId, phase, background] = line.split('\t');
+      const [terminalId, phase, background, minute] = line.split('\t');
       if (terminalId && phase)
         phases.set(terminalId, {
           phase: phase as AgentActivity['phase'],
           background: Number(background),
+          at: Number(minute) * 60_000,
         });
     }
     return withTuiActivity(sessionsQuery.data.value?.sessions ?? [], phases);
