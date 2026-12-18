@@ -1,5 +1,5 @@
 {
-  "base": "dea2e566c7cb4bfbfc4de2d1db5c0bac69f8c1fa",
+  "base": "dd78d70fdfcf2f4b4956c60dc4dcb346e0b6c3da",
   "metrics": {
     "family.abort": 75,
     "family.cache": 110,
@@ -9,7 +9,7 @@
     "family.dialog": 78,
     "family.diff": 98,
     "family.error-map": 31,
-    "family.event-bus": 27,
+    "family.event-bus": 26,
     "family.file-watch": 51,
     "family.form-validate": 123,
     "family.format": 17,
