@@ -329,6 +329,7 @@ func (b *TaskBoard) attach(ctx context.Context, rec model.CodeRepo, entry *gitse
 		slog.Warn("ade: attach worktree", "scope", "ade", "task", taskID, "path", path, "err", err)
 		return false
 	}
+	b.seedPushBaseline(sb.ID)
 	if fresh {
 		if err := b.startSetup(rec, sb, branch, path); err != nil {
 			slog.Warn("ade: attach worktree setup", "scope", "ade", "task", taskID, "path", path, "err", err)

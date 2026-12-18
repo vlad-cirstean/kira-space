@@ -138,6 +138,26 @@ func TestPassiveGitBranchPushPR(t *testing.T) {
 	}
 }
 
+// A push made before the pass that adopts the row still records and refreshes the change request.
+func TestPassiveGitPushInAdoptionWindow(t *testing.T) {
+	forge := fakehost.New()
+	f := newPassiveFixture(t, forge)
+	task := createTask(t, f.app, "Passive git", f.rec)
+	root := ade.TaskWorktreeRoot(f.app.Home, task.ID)
+	f.open(t)
+	// A first pass seeds the repo, so a later one records.
+	warm := filepath.Join(root, "warm", "api")
+	f.addWorktree(t, warm, "feat/warm", "main")
+	f.waitRow(t, task.ID, "feat/warm", func(b adewire.Branch) bool { return b.Worktree == warm })
+
+	wt := filepath.Join(root, "feat-y", "api")
+	f.addWorktree(t, wt, "feat/y", "main")
+	commitIn(t, wt, "a.txt")
+	gitOut(t, wt, "push", "-q", "origin", "feat/y")
+	f.waitRow(t, task.ID, "feat/y", func(b adewire.Branch) bool { return b.Worktree == wt })
+	testx.WaitUntil(t, waitFor, func() bool { return len(pushEvents(t, f.app, task.ID)) == 1 })
+}
+
 // The path rule, the inferred base, and the strong and ambiguous cases.
 func TestPassiveGitWorktreePlacement(t *testing.T) {
 	t.Run("a worktree stacked on another row infers its base", func(t *testing.T) {

@@ -92,6 +92,19 @@ type pushBaseline struct {
 	refreshed map[string]time.Time // last PR refresh per repo
 }
 
+// seedPushBaseline gives a row adopted in this pass an empty baseline, so a push made before the
+// pass saw the row still records. A row with a baseline keeps it.
+func (b *TaskBoard) seedPushBaseline(rowID string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.pushes.tips == nil {
+		b.pushes = pushBaseline{tips: map[string]string{}, seeded: map[string]bool{}}
+	}
+	if _, ok := b.pushes.tips[rowID]; !ok {
+		b.pushes.tips[rowID] = ""
+	}
+}
+
 // recordPushes logs a push when a row's remote tip moved to the row's own tip. A fetch moves the
 // remote tip to commits the row lacks, so it never matches. Exec push and Bash push look the same
 // here: the remote moved.
@@ -392,6 +405,7 @@ func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gi
 		slog.Warn("ade: adopt worktree", "scope", "ade", "task", h.taskID, "path", path, "err", err)
 		return []string{"the worktree exists but Kira Space could not add it to the task: " + err.Error()}
 	}
+	b.seedPushBaseline(sb.ID)
 	if !fresh {
 		return []string{fmt.Sprintf("worktree %s is the task's folder of %s", path, name)}
 	}
