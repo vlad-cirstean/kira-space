@@ -180,7 +180,7 @@
     "title": "Passive git",
     "url": "https://forge.test/acme/api/pull/9"
   },
-  "Board#reviewUnattached": [
+  "AdeTaskService.Board#reviewUnattached": [
     {
       "branch": "feat/off",
       "candidates": [

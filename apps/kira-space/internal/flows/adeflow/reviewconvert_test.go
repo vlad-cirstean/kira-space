@@ -118,7 +118,7 @@ func TestReviewTaskAgentWrite(t *testing.T) {
 			t.Fatalf("row %+v added with the setting off", br)
 		}
 	}
-	app.Contract(t, "ade-passive-git", "Board#reviewUnattached", board(t, app).Unattached, passiveMask)
+	app.Contract(t, "ade-passive-git", "AdeTaskService.Board#reviewUnattached", board(t, app).Unattached, passiveMask)
 
 	setAgentRules(t, app, model.AgentPatch{ReviewTaskWrites: ptr(true)})
 	bashWorktree(t, app, repo.Dir, id, "feat/x", "main")
