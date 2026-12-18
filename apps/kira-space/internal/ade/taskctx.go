@@ -201,6 +201,7 @@ func toWireSession(s model.AdeSession) adewire.Session {
 		TaskID: s.TaskID, BranchID: s.BranchID, Resumes: s.Resumes,
 		Cwd: s.Cwd, StartedAt: s.StartedAt, LastActiveAt: s.LastActiveAt, Unseen: s.UnseenAt > 0,
 		LastTool: s.LastTool, LastToolAt: s.LastToolAt,
+		LastMessage: s.LastMessage, LastMessageAt: s.LastMessageAt, LastMessageSub: s.LastMessageSub,
 	}
 	return w
 }

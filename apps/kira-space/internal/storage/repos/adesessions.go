@@ -24,6 +24,7 @@ var adeSessionsSelectColumns = []string{
 	kiraschema.AdeSessions.UnseenAt, kiraschema.AdeSessions.Name,
 	kiraschema.AdeSessions.Model, kiraschema.AdeSessions.Effort,
 	kiraschema.AdeSessions.LastTool, kiraschema.AdeSessions.LastToolAt,
+	kiraschema.AdeSessions.LastMessage, kiraschema.AdeSessions.LastMessageAt, kiraschema.AdeSessions.LastMessageSub,
 }
 
 func (r *AdeSessionsRepo) selectSessions() *sqlbuilder.SelectBuilder {
@@ -41,15 +42,18 @@ type AdeSessionsRepo struct {
 func scanAdeSessionRow(row rowScanner, extra ...any) (model.AdeSession, error) {
 	var rec model.AdeSession
 	var terminalID sql.NullString
+	var lastSub int64
 	dest := append([]any{
 		&rec.ID, &rec.AgentSessionID, &rec.Cwd,
 		&rec.State, &terminalID, &rec.StartedAt, &rec.LastActiveAt,
 		&rec.Mode, &rec.TaskID, &rec.BranchID, &rec.Resumes, &rec.Provider, &rec.UnseenAt, &rec.Name, &rec.Model, &rec.Effort, &rec.LastTool, &rec.LastToolAt,
+		&rec.LastMessage, &rec.LastMessageAt, &lastSub,
 	}, extra...)
 	if err := row.Scan(dest...); err != nil {
 		return model.AdeSession{}, err
 	}
 	rec.TerminalID = terminalID.String
+	rec.LastMessageSub = lastSub != 0
 	return rec, nil
 }
 
@@ -188,6 +192,22 @@ func (r *AdeSessionsRepo) SetLastTool(id, tool string, at int64) error {
 	res, err := sqlb.Exec(r.DB, ub)
 	if err != nil {
 		return fmt.Errorf("repos: set ade session last tool %s: %w", id, err)
+	}
+	return sqlitex.RequireOneRow(res, "ade session "+id)
+}
+
+// SetLastMessage stores the session's newest Stop text, its ms time and whether a subagent said it.
+func (r *AdeSessionsRepo) SetLastMessage(id, text string, at int64, sub bool) error {
+	c := kiraschema.AdeSessions
+	subInt := 0
+	if sub {
+		subInt = 1
+	}
+	ub := r.Dialect.Update(c.Table)
+	ub.Set(ub.Assign(c.LastMessage, text), ub.Assign(c.LastMessageAt, at), ub.Assign(c.LastMessageSub, subInt)).Where(ub.Equal(c.ID, id))
+	res, err := sqlb.Exec(r.DB, ub)
+	if err != nil {
+		return fmt.Errorf("repos: set ade session last message %s: %w", id, err)
 	}
 	return sqlitex.RequireOneRow(res, "ade session "+id)
 }

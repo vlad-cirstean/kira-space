@@ -967,6 +967,10 @@ type Session struct {
 	// LastTool is the last tool name the session ran and LastToolAt its ms time.
 	LastTool   string `json:"lastTool,omitempty"`
 	LastToolAt int64  `json:"lastToolAt,omitempty"`
+	// LastMessage is the newest Stop text at LastMessageAt ms; LastMessageSub marks a subagent's.
+	LastMessage    string `json:"lastMessage,omitempty"`
+	LastMessageAt  int64  `json:"lastMessageAt,omitempty"`
+	LastMessageSub bool   `json:"lastMessageSub,omitempty"`
 	// Unseen: the session finished and the user has not viewed it since.
 	Unseen bool `json:"unseen"`
 	// Status and WaitingOn are the session's own newest status event; "" before any.
