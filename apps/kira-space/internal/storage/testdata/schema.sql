@@ -843,6 +843,8 @@ CREATE INDEX ade_task_branches_repo ON ade_task_branches (code_repo_id);
 
 CREATE INDEX ade_task_branches_task ON ade_task_branches (task_id);
 
+CREATE INDEX ade_task_events_session ON ade_task_events (actor_session, kind);
+
 CREATE INDEX ade_task_events_task ON ade_task_events (task_id, at);
 
 CREATE UNIQUE INDEX ade_task_handovers_draft ON ade_task_handovers (task_id, from_step_id, target_branch_id) WHERE state = 'draft';

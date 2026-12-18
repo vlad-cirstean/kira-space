@@ -218,18 +218,7 @@ func (r *AdeTaskRepo) latestStatuses(keyCol string, keys []string, stepOnly bool
 	if len(keys) == 0 {
 		return out, nil
 	}
-	c := kiraschema.AdeTaskEvents
-	role := func(alias string) string {
-		op := " <> "
-		if stepOnly {
-			op = " = "
-		}
-		return alias + "." + c.ActorRole + op + "'" + model.AdeActorStep + "'"
-	}
-	sb := r.Dialect.Select("e."+keyCol, "COALESCE(json_extract(e."+c.Data+", '$.status'), '')",
-		"COALESCE(json_extract(e."+c.Data+", '$.waitingOn'), '')", "e."+c.ActorRole, "e."+c.ActorSession, "e."+c.ActorName).From(c.Table + " e")
-	sb.Where(sb.In("e."+keyCol, sqlb.Args(keys)...), sb.Equal("e."+c.Kind, model.AdeEventStatusSet), role("e"),
-		"e."+sqlb.RowID+" = (SELECT MAX(x."+sqlb.RowID+") FROM "+c.Table+" x WHERE x."+keyCol+" = e."+keyCol+" AND x."+c.Kind+" = e."+c.Kind+" AND "+role("x")+")")
+	sb := r.latestStatusesQuery(keyCol, keys, stepOnly)
 	rows, err := sqlb.Query(r.DB, sb)
 	if err != nil {
 		return nil, fmt.Errorf("repos: latest statuses: %w", err)
@@ -244,6 +233,22 @@ func (r *AdeTaskRepo) latestStatuses(keyCol string, keys []string, stepOnly bool
 		out[key] = st
 	}
 	return out, rows.Err()
+}
+
+func (r *AdeTaskRepo) latestStatusesQuery(keyCol string, keys []string, stepOnly bool) *sqlbuilder.SelectBuilder {
+	c := kiraschema.AdeTaskEvents
+	role := func(alias string) string {
+		op := " <> "
+		if stepOnly {
+			op = " = "
+		}
+		return alias + "." + c.ActorRole + op + "'" + model.AdeActorStep + "'"
+	}
+	sb := r.Dialect.Select("e."+keyCol, "COALESCE(json_extract(e."+c.Data+", '$.status'), '')",
+		"COALESCE(json_extract(e."+c.Data+", '$.waitingOn'), '')", "e."+c.ActorRole, "e."+c.ActorSession, "e."+c.ActorName).From(c.Table + " e")
+	sb.Where(sb.In("e."+keyCol, sqlb.Args(keys)...), sb.Equal("e."+c.Kind, model.AdeEventStatusSet), role("e"),
+		"e."+sqlb.RowID+" = (SELECT MAX(x."+sqlb.RowID+") FROM "+c.Table+" x WHERE x."+keyCol+" = e."+keyCol+" AND x."+c.Kind+" = e."+c.Kind+" AND "+role("x")+")")
+	return sb
 }
 
 // SandboxDenials returns, per task, the newest sandbox.denied event that no later user
