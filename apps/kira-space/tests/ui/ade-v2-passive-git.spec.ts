@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { type AdeBoardFx, adeBoard, adeFixture, openPlan, openTask } from './support/adeV2';
+import {
+  type AdeBoardFx,
+  adeBoard,
+  adeBoardRow,
+  adeFixture,
+  openPlan,
+  openTask,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -25,11 +32,9 @@ interface Fx extends Record<string, unknown> {
 function boardWith(key: 'pushed' | 'inferred', edit?: (b: AdeBoardFx) => void): AdeBoardFx {
   const [fx] = contract<Fx[]>(SCENARIO, `AdeTaskService.Board#${key}`);
   if (!fx) throw new Error('contract has no row');
-  return adeBoard((b) => {
-    const at = b.branches.findIndex((x) => x.id === ROW);
-    const cur = b.branches[at];
-    if (!cur) throw new Error(`${ROW} missing`);
-    b.branches[at] = {
+  return adeBoardRow(
+    ROW,
+    (cur) => ({
       ...cur,
       name: fx.name,
       base: fx.base,
@@ -38,9 +43,9 @@ function boardWith(key: 'pushed' | 'inferred', edit?: (b: AdeBoardFx) => void): 
       baseInferred: fx.baseInferred,
       tip: TIP,
       remoteTip: key === 'pushed' ? TIP : undefined,
-    };
-    edit?.(b);
-  });
+    }),
+    edit,
+  );
 }
 
 async function openPanel(page: Page): Promise<void> {

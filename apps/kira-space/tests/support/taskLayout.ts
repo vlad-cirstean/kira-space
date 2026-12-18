@@ -1,4 +1,16 @@
+import { expect, type Locator } from '@playwright/test';
+
 // Task layout both surfaces assert: Main sections first, then Activity (notes, then task events).
+/** Each locator is visible, and they sit top to bottom in the given order. */
+export async function expectStackedInOrder(boxes: Locator[]): Promise<void> {
+  const tops: number[] = [];
+  for (const box of boxes) {
+    await expect(box).toBeVisible();
+    tops.push((await box.boundingBox())?.y ?? -1);
+  }
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+}
+
 export const ACTIVITY_LABEL = 'Activity';
 /** Synthesized timeline event types hidden until Show all; the phone lists none. */
 export const HIDDEN_UNTIL_SHOW_ALL = ['branch'] as const;

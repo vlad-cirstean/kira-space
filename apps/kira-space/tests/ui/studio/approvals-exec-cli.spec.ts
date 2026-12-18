@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
-import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
+import { relaunchWithApproval } from '@workbench/testing/ui/approvals';
 import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
 import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
@@ -19,8 +19,7 @@ test('contract: a docker run card shows the image, command, mounts, endpoint and
   relaunch,
 }) => {
   const it = item('dockerRunMount');
-  const { window: page } = await relaunch({});
-  await pushApprovals(page, [liveItem(it)]);
+  const page = await relaunchWithApproval(relaunch, it);
   await expect(page.locator(t('approval-operation'))).toContainText('Write');
   const field = (id: string) => page.locator(t(`exec-approval-field-${id}`));
   await expect(field('action')).toContainText('run');
@@ -75,8 +74,7 @@ test('contract: a gh merge card is destructive and names the repository and host
   relaunch,
 }) => {
   const it = item('ghMerge');
-  const { window: page } = await relaunch({});
-  await pushApprovals(page, [liveItem(it)]);
+  const page = await relaunchWithApproval(relaunch, it);
   await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
   const headline = page.locator(t('exec-approval-headline'));
   await expect(headline).toContainText('pr merge');
@@ -105,8 +103,7 @@ test('contract: a gh merge card is destructive and names the repository and host
 
 test('contract: a docker rm -f card shows force as an error pill', async ({ relaunch }) => {
   const it = item('dockerRmForce');
-  const { window: page } = await relaunch({});
-  await pushApprovals(page, [liveItem(it)]);
+  const page = await relaunchWithApproval(relaunch, it);
   await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
   await expect(page.locator(t('exec-approval-headline'))).toContainText('rm');
   const force = page.locator(t('exec-approval-field-force'));

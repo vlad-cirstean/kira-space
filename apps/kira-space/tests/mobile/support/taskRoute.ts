@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { contract } from '../../ui/support/contract';
 import { expect } from '../fixtures';
+import type { MobileServer } from './mockServer';
 
 /** The id the flow test gave a task on the task-detail board. */
 export const idOf = (title: string): string =>
@@ -28,6 +29,13 @@ export function boardWith(title: string, state: string, waiting = 0): Orchestrat
     if (task.id === idOf(title)) task.orchestrator = { ...task.orchestrator, state, waiting };
   }
   return b;
+}
+
+/** A paired phone with write access, no agent input, showing `board`. */
+export function pairedWithBoard(server: MobileServer, board: unknown): void {
+  server.state.auth = 'ok';
+  server.state.permissions = { write: true, agentInput: false };
+  server.state.replies.board = board;
 }
 
 /** POSTs the phone sent to `path`, with their body and idempotency key. */

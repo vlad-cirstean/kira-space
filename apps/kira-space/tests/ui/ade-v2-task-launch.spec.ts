@@ -1,6 +1,14 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, adeFixture, archivedTaskFx, openPlan, selectTask } from './support/adeV2';
+import {
+  adeBoard,
+  adeFixture,
+  archivedTaskFx,
+  expectAgentLaunched,
+  expectLaunchRefused,
+  openPlan,
+  selectTask,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -49,24 +57,37 @@ test('one worktree: Terminal opens a shell there', async ({ relaunch }) => {
   expect(calls(control, IPC.adeTaskStartAdHoc)).toHaveLength(0);
 });
 
+/** Picks T_cart's Agent item with StartAdHoc answering `reply`, once it was called. */
+async function startCartAgent(
+  relaunch: Parameters<typeof openPlan>[0],
+  reply: { response: unknown } | { error: { code: string; message: string } },
+) {
+  const app = await openPlan(relaunch, [{ channel: IPC.adeTaskStartAdHoc, ...reply }]);
+  await openMenu(app.window, 'T_cart');
+  await app.window.locator(item('agent-b_cart')).click();
+  await expect.poll(() => calls(app.control, IPC.adeTaskStartAdHoc)).toHaveLength(1);
+  return app;
+}
+
+/** The plan with T_cart's sandbox at write access and its launch menu open. */
+async function openWriteSandboxMenu(relaunch: Parameters<typeof openPlan>[0]) {
+  const board = adeBoard((b) => {
+    const task = b.tasks.find((x) => x.id === 'T_cart');
+    if (task) task.sandbox = { access: 'write', harden: false, network: 'on', hosts: [] };
+  });
+  const app = await openPlan(relaunch, [{ channel: IPC.adeTaskBoard, response: board }]);
+  await openMenu(app.window, 'T_cart');
+  return app;
+}
+
 test('Agent session starts with no message and opens in the branch panel', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskStartAdHoc, response: launch },
-  ]);
-  await openMenu(page, 'T_cart');
-  await page.locator(item('agent-b_cart')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskStartAdHoc)).toHaveLength(1);
+  const { window: page, control } = await startCartAgent(relaunch, { response: launch });
   const sent = calls(control, IPC.adeTaskStartAdHoc)[0]?.args as Record<string, unknown>;
   expect(sent).toEqual({ branchId: 'b_cart', provider: '' });
   expect(Object.keys(sent)).toEqual(
     Object.keys(contract<Record<string, unknown>>('ade-adhoc', 'args:AdeTaskService.StartAdHoc')),
   );
-  await expect.poll(() => calls(control, IPC.terminalOpen)).toHaveLength(1);
-  expect(calls(control, IPC.terminalOpen)[0]?.args).toMatchObject({
-    launchKind: 'agent',
-    command: launch.command,
-  });
-  await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
+  await expectAgentLaunched(page, control, launch.command);
 });
 
 test('several worktrees: grouped items, one per branch, and a busy one says why', async ({
@@ -137,16 +158,9 @@ test('a refusal lands in the panel action error', async ({ relaunch }) => {
   const refusal = JSON.parse(
     contract<string>('ade-adhoc', 'error:AdeTaskService.StartAdHoc#open'),
   ) as { code: string; message: string };
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskStartAdHoc, error: refusal },
-  ]);
-  await openMenu(page, 'T_cart');
-  await page.locator(item('agent-b_cart')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskStartAdHoc)).toHaveLength(1);
+  const { window: page, control } = await startCartAgent(relaunch, { error: refusal });
   const text = 'a session is already open on feat/api-adhoc';
-  await expect(page.getByTestId('ade-panel-action-error')).toContainText(text);
-  await expect(page.locator('[data-sonner-toast]')).toContainText(text);
-  expect(calls(control, IPC.terminalOpen)).toHaveLength(0);
+  await expectLaunchRefused(page, control, text);
 });
 
 test('no card in the plan has a plus', async ({ relaunch }) => {
@@ -213,14 +227,7 @@ test('the Sandbox submenu saves the task setting through UpdateTask', async ({ r
 });
 
 test('Harden saves the same patch the backend flow pins', async ({ relaunch }) => {
-  const board = adeBoard((b) => {
-    const task = b.tasks.find((x) => x.id === 'T_cart');
-    if (task) task.sandbox = { access: 'write', harden: false, network: 'on', hosts: [] };
-  });
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
-  ]);
-  await openMenu(page, 'T_cart');
+  const { window: page, control } = await openWriteSandboxMenu(relaunch);
   await pickSandbox(page, 'sandbox-harden');
   await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);
   const pinned = contract<{ patch: unknown }>('ade-task-sandbox', 'args:AdeTaskService.UpdateTask');
@@ -241,14 +248,7 @@ test('the network choice is disabled until the sandbox has access', async ({ rel
 });
 
 test('Model API only saves the network off', async ({ relaunch }) => {
-  const board = adeBoard((b) => {
-    const task = b.tasks.find((x) => x.id === 'T_cart');
-    if (task) task.sandbox = { access: 'write', harden: false, network: 'on', hosts: [] };
-  });
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
-  ]);
-  await openMenu(page, 'T_cart');
+  const { window: page, control } = await openWriteSandboxMenu(relaunch);
   await pickSandbox(page, 'sandbox-network-off');
   await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskUpdateTask)[0]?.args).toMatchObject({
@@ -260,14 +260,7 @@ test('Model API only saves the network off', async ({ relaunch }) => {
 test('contract: Allowlist with no hosts opens the editor and saves the flow test patch', async ({
   relaunch,
 }) => {
-  const board = adeBoard((b) => {
-    const task = b.tasks.find((x) => x.id === 'T_cart');
-    if (task) task.sandbox = { access: 'write', harden: false, network: 'on', hosts: [] };
-  });
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
-  ]);
-  await openMenu(page, 'T_cart');
+  const { window: page, control } = await openWriteSandboxMenu(relaunch);
   await pickSandbox(page, 'sandbox-network-allowlist');
   const dialog = page.locator(t('ade-sandbox-hosts-dialog'));
   await expect(dialog).toBeVisible();

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { parseStepsText, renderedSteps } from '../support/stepsText';
-import { ACTIVITY, ACTIVITY_LABEL, MAIN } from '../support/taskLayout';
+import { ACTIVITY, ACTIVITY_LABEL, expectStackedInOrder, MAIN } from '../support/taskLayout';
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 import { openTaskByRoute } from './support/taskRoute';
@@ -49,13 +49,9 @@ test('contract: the task screen shows Main sections, then Activity with notes be
     const main = await box.boundingBox();
     expect(main && activity && main.y < activity.y).toBe(true);
   }
-  const tops: number[] = [];
-  for (const id of ACTIVITY.phone) {
-    const box = page.locator(`${t('task-activity')} ${t(id)}`);
-    await expect(box).toBeVisible();
-    tops.push((await box.boundingBox())?.y ?? -1);
-  }
-  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  await expectStackedInOrder(
+    ACTIVITY.phone.map((id) => page.locator(`${t('task-activity')} ${t(id)}`)),
+  );
 });
 
 test('contract: the task screen nests substeps and shows the total', async ({ page, server }) => {
@@ -124,40 +120,33 @@ test('contract: badges and decision lines on the phone', async ({ page, server }
   await expect(events.filter({ hasText: 'Finish forwarded to orchestrator' })).toHaveCount(1);
 });
 
-test('contract: a stop reminder shows its line on the phone', async ({ page, server }) => {
-  const event = contract<{ id: string; kind: string; step: string }>(
-    'ade-stop-reminder',
-    'Event#reminder',
-  );
-  server.state.replies.timeline = {
-    ...contract<object>('ade-timeline', 'TaskTimeline'),
-    events: [{ ...event, taskId: 'T', at: Date.now() }],
-  };
-  await openTaskByRoute(page, server.url, FIX);
-  await openTimeline(page);
-  await expect(page.locator(t('task-timeline-event'))).toContainText(
-    `Stopped with ${event.step} unfinished`,
-  );
-});
-
-test('contract: an auto-accepted note edit shows its line on the phone', async ({
-  page,
-  server,
-}) => {
-  const event = contract<{ id: string; kind: string; path: string }>(
-    'ade-auto-accept-undo',
-    'Event#note',
-  );
-  server.state.replies.timeline = {
-    ...contract<object>('ade-timeline', 'TaskTimeline'),
-    events: [{ ...event, taskId: 'T', at: Date.now() }],
-  };
-  await openTaskByRoute(page, server.url, FIX);
-  await openTimeline(page);
-  await expect(page.locator(t('task-timeline-event'))).toContainText(
-    `Accepted another agent’s change to note ${event.path}`,
-  );
-});
+type LineEvent = { id: string; kind: string; step?: string; path?: string };
+const EVENT_LINES = [
+  {
+    what: 'a stop reminder',
+    name: 'ade-stop-reminder',
+    ref: 'Event#reminder',
+    line: (e: LineEvent) => `Stopped with ${e.step} unfinished`,
+  },
+  {
+    what: 'an auto-accepted note edit',
+    name: 'ade-auto-accept-undo',
+    ref: 'Event#note',
+    line: (e: LineEvent) => `Accepted another agent’s change to note ${e.path}`,
+  },
+];
+for (const c of EVENT_LINES) {
+  test(`contract: ${c.what} shows its line on the phone`, async ({ page, server }) => {
+    const event = contract<LineEvent>(c.name, c.ref);
+    server.state.replies.timeline = {
+      ...contract<object>('ade-timeline', 'TaskTimeline'),
+      events: [{ ...event, taskId: 'T', at: Date.now() }],
+    };
+    await openTaskByRoute(page, server.url, FIX);
+    await openTimeline(page);
+    await expect(page.locator(t('task-timeline-event'))).toContainText(c.line(event));
+  });
+}
 
 // Contract ade-kira-timeline; backend half: flows/adeflow TestKiraTimeline.
 test('contract: Kira events and the last tool show on the phone', async ({ page, server }) => {

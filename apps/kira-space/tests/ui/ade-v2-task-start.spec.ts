@@ -1,5 +1,12 @@
 import { expect, test } from './fixtures';
-import { adeBoard, adeFixture, openPlan, selectTask } from './support/adeV2';
+import {
+  adeBoard,
+  adeFixture,
+  expectAgentLaunched,
+  expectLaunchRefused,
+  openPlan,
+  selectTask,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -113,12 +120,7 @@ test('the header Start calls StartTask once and opens the agent in the Sessions 
       contract<Record<string, unknown>>('ade-start-task', 'args:AdeTaskService.StartTask'),
     ).sort(),
   );
-  await expect.poll(() => calls(control, IPC.terminalOpen)).toHaveLength(1);
-  expect(calls(control, IPC.terminalOpen)[0]?.args).toMatchObject({
-    launchKind: 'agent',
-    command: launch.command,
-  });
-  await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
+  await expectAgentLaunched(page, control, launch.command);
   await expect(page.locator(`${t('repo-terminal-host')} textarea`)).toBeFocused();
   expect(calls(control, IPC.adeTaskStartAdHoc)).toHaveLength(0);
 });
@@ -163,7 +165,5 @@ test('a refusal lands in the panel action error and a toast; no terminal opens',
   await page.locator(`${t('ade-panel')} ${start}`).click();
   await expect.poll(() => calls(control, IPC.adeTaskStartTask)).toHaveLength(1);
   const text = 'the orchestrator is already running; open it';
-  await expect(page.getByTestId('ade-panel-action-error')).toContainText(text);
-  await expect(page.locator('[data-sonner-toast]')).toContainText(text);
-  expect(calls(control, IPC.terminalOpen)).toHaveLength(0);
+  await expectLaunchRefused(page, control, text);
 });

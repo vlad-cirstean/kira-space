@@ -1,5 +1,7 @@
+import type { Locator, Page } from '@playwright/test';
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
+import type { MobileServer } from './support/mockServer';
 import { idOf } from './support/taskRoute';
 
 // Frontend half of adeflow TestStatusGlanceEndedDirty: the same ended-and-dirty branch, read on
@@ -51,10 +53,19 @@ test.beforeEach(async ({ server, app: _app }) => {
   server.state.agentInputGlobal = true;
   const b = board();
   server.state.replies.board = b;
-  server.state.replies.sessions = {
-    sessions: [session(b.branches.find((x) => x.taskId === taskId)?.id ?? '', {})],
-  };
+  withSession(server, {});
 });
+
+function withSession(server: MobileServer, patch: Wire): void {
+  const br = board().branches.find((x) => x.taskId === taskId)?.id ?? '';
+  server.state.replies.sessions = { sessions: [session(br, patch)] };
+}
+
+/** Opens the task and returns its wait row of `kind`. */
+async function needOf(page: Page, url: string, kind: string): Promise<Locator> {
+  await page.goto(`${url}task/${encodeURIComponent(taskId)}`);
+  return page.locator(`${t('task-needs')}[data-kind="${kind}"]`);
+}
 
 test('contract: dirty files after the session ended wait as uncommitted work, without a button, and the branch row shows its diffstat', async ({
   page,
@@ -62,8 +73,7 @@ test('contract: dirty files after the session ended wait as uncommitted work, wi
   app,
 }) => {
   await app();
-  await page.goto(`${server.url}task/${encodeURIComponent(taskId)}`);
-  const need = page.locator(`${t('task-needs')}[data-kind="uncommitted"]`);
+  const need = await needOf(page, server.url, 'uncommitted');
   await expect(need).toContainText('uncommitted file');
   await expect(need.locator(t('needs-terminal'))).toHaveCount(0);
   await expect(need.locator(t('needs-reply'))).toHaveCount(0);
@@ -76,11 +86,9 @@ test('a finished session nobody viewed waits as finished, with a Terminal link',
   server,
   app,
 }) => {
-  const br = board().branches.find((x) => x.taskId === taskId)?.id ?? '';
-  server.state.replies.sessions = { sessions: [session(br, { unseen: true })] };
+  withSession(server, { unseen: true });
   await app();
-  await page.goto(`${server.url}task/${encodeURIComponent(taskId)}`);
-  const need = page.locator(`${t('task-needs')}[data-kind="finished"]`);
+  const need = await needOf(page, server.url, 'finished');
   await expect(need).toContainText('not viewed yet');
   await expect(need.locator(t('needs-terminal'))).toBeVisible();
 });
@@ -90,14 +98,10 @@ test('a busy session with no hook event for 30 minutes waits as no recent activi
   server,
   app,
 }) => {
-  const br = board().branches.find((x) => x.taskId === taskId)?.id ?? '';
-  server.state.replies.sessions = {
-    sessions: [session(br, { state: 'running', mode: 'tui', unseen: false })],
-  };
+  withSession(server, { state: 'running', mode: 'tui', unseen: false });
   server.state.agentSessions = [{ terminalId: TERMINAL, cwd: '' }];
   await app();
-  await page.goto(`${server.url}task/${encodeURIComponent(taskId)}`);
-  const need = page.locator(`${t('task-needs')}[data-kind="idle long"]`);
+  const need = await needOf(page, server.url, 'idle long');
   await expect(page.locator(t('task-title'))).toBeVisible();
   const prompt = {
     terminalId: TERMINAL,

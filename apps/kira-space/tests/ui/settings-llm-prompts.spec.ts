@@ -94,6 +94,19 @@ const afterReset = fresh;
 
 const noFindings = { errors: [], parts: [] };
 
+/** Saves the settings dialog, expects the one change sent, and reopens the prompts. */
+async function saveExpecting(
+  window: Page,
+  control: Parameters<typeof calls>[0],
+  change: { id: string; text: string; baseHash: string },
+): Promise<void> {
+  await window.locator('[data-testid="settings-save"]').click();
+  await expect(window.locator('[data-testid="settings-dialog"]')).toHaveCount(0);
+  const [save] = calls(control, IPC.llmPromptsSave);
+  expect(save.args).toEqual({ changes: [change] });
+  await openPrompts(window);
+}
+
 async function openPrompts(page: Page): Promise<void> {
   await emitWailsEvent(page, IPC.openSettings, undefined);
   await page.locator('[data-testid="settings-section-Prompts"]').click();
@@ -170,12 +183,7 @@ test('a valid draft previews with variable chips and saves the contract payload'
     parts.parts.map((p: ContractJson) => (p.var === '' ? p.text : p.value)).join(''),
   );
 
-  await window.locator('[data-testid="settings-save"]').click();
-  await expect(window.locator('[data-testid="settings-dialog"]')).toHaveCount(0);
-  const [save] = calls(control, IPC.llmPromptsSave);
-  expect(save.args).toEqual({ changes: [{ id: editID, text: editText, baseHash: listed.hash }] });
-
-  await openPrompts(window);
+  await saveExpecting(window, control, { id: editID, text: editText, baseHash: listed.hash });
   await expect(promptBadges(window, editID)).toHaveText('Edited');
 });
 
@@ -222,14 +230,7 @@ test('reset restores the default; saving it clears the badge', async ({ relaunch
 
   await expect.poll(() => promptEditorText(promptEditor(window))).toBe(DEFAULT_TEXT);
   await expect(promptBadges(window, editID)).toHaveCount(0);
-  await window.locator('[data-testid="settings-save"]').click();
-  await expect(window.locator('[data-testid="settings-dialog"]')).toHaveCount(0);
-  const [save] = calls(control, IPC.llmPromptsSave);
-  expect(save.args).toEqual({
-    changes: [{ id: editID, text: DEFAULT_TEXT, baseHash: saved.hash }],
-  });
-
-  await openPrompts(window);
+  await saveExpecting(window, control, { id: editID, text: DEFAULT_TEXT, baseHash: saved.hash });
   await expect(promptBadges(window, editID)).toHaveCount(0);
 });
 
@@ -274,13 +275,10 @@ test('an override of the tools notice without the git fragments saves', async ({
 
   await expect(window.locator('[data-testid="llm-prompt-error"]')).toHaveCount(0);
   await expect(window.locator('[data-testid="settings-save"]')).toBeEnabled();
-  await window.locator('[data-testid="settings-save"]').click();
-  await expect(window.locator('[data-testid="settings-dialog"]')).toHaveCount(0);
-  const [save] = calls(control, IPC.llmPromptsSave);
-  expect(save.args).toEqual({
-    changes: [{ id: suffixListed.id, text: NO_GIT, baseHash: suffixListed.hash }],
+  await saveExpecting(window, control, {
+    id: suffixListed.id,
+    text: NO_GIT,
+    baseHash: suffixListed.hash,
   });
-
-  await openPrompts(window);
   await expect(promptBadges(window, suffixListed.id)).toHaveText('Edited');
 });

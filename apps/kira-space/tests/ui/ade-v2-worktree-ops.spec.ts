@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { adeBoard, openPlan, openTask } from './support/adeV2';
+import { alertsApiBoard, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
@@ -23,25 +23,11 @@ test('rows show creating, removing and the failure of their own worktree', async
   const { window: page } = await openPlan(relaunch, [
     {
       channel: IPC.adeTaskBoard,
-      response: adeBoard((b) => {
-        const task = b.tasks.find((x) => x.id === 'T_alerts');
-        const api = b.branches.find((x) => x.id === ids.failed);
-        if (!task || !api) throw new Error('T_alerts rows missing');
-        Object.assign(api, {
-          ...failed,
-          id: ids.failed,
-          taskId: 'T_alerts',
-          codeRepoId: 'repo-api',
-        });
-        const extra = [
-          { ...creating, id: ids.creating, worktreeOp: 'creating' },
-          { ...removing, id: ids.removing, worktreeOp: 'removing' },
-        ];
-        for (const row of extra) {
-          (task.branchIds as string[]).push(row.id);
-          b.branches.push({ ...row, taskId: 'T_alerts', codeRepoId: 'repo-api', base: 'main' });
-        }
-      }),
+      response: alertsApiBoard([
+        { ...failed, id: ids.failed },
+        { ...creating, id: ids.creating, worktreeOp: 'creating', base: 'main' },
+        { ...removing, id: ids.removing, worktreeOp: 'removing', base: 'main' },
+      ]),
     },
   ]);
   await openTask(page, 'T_alerts');

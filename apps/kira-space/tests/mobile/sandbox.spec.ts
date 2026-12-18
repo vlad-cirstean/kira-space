@@ -1,6 +1,6 @@
 import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
-import { posts } from './support/taskRoute';
+import { pairedWithBoard, posts } from './support/taskRoute';
 
 // Frontend half of mobileflow TestPhoneSandboxDenial: the phone shows the owner's sandbox, its
 // coverage and a standing denial, and may only acknowledge the denial.
@@ -11,9 +11,7 @@ const board = () => contract<{ tasks: { id: string; title: string }[] }>('mobile
 const taskId = () => board().tasks.find((x) => x.title === 'Fix login')?.id ?? '';
 
 test.beforeEach(async ({ server, app: _app }) => {
-  server.state.auth = 'ok';
-  server.state.permissions = { write: true, agentInput: false };
-  server.state.replies.board = board();
+  pairedWithBoard(server, board());
 });
 
 async function openTask(page: import('@playwright/test').Page, url: string): Promise<void> {

@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
-import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
+import { liveItem, pushApprovals, relaunchWithApproval } from '@workbench/testing/ui/approvals';
 import { expect, test } from './fixtures';
-import { adeBoard, openPlan, openTask } from './support/adeV2';
+import { adeBoardRow, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
@@ -28,27 +28,22 @@ interface Fx extends Record<string, unknown> {
 function boardWith(key: 'followed' | 'detached' | 'missing' | 'rebased' | 'rebased-main') {
   const [fx] = contract<Fx[]>('ade-git-exec', `AdeTaskService.Board#${key}`);
   if (!fx) throw new Error('contract has no row');
-  return adeBoard((b) => {
-    const at = b.branches.findIndex((x) => x.id === ROW);
-    const cur = b.branches[at];
-    if (!cur) throw new Error(`${ROW} missing`);
-    b.branches[at] = {
-      ...cur,
-      name: fx.name,
-      base: fx.base,
-      baseBranchId: '',
-      basePendingFrom: fx.basePendingFrom,
-      worktree: fx.detached || fx.branchMissing ? '' : TREE,
-      branchMissing: fx.branchMissing,
-      detached: fx.detached
-        ? {
-            head: fx.detached.head,
-            worktree: TREE,
-            holder: { kind: 'none', taskId: '', branchId: '', worktree: '' },
-          }
-        : undefined,
-    };
-  });
+  return adeBoardRow(ROW, (cur) => ({
+    ...cur,
+    name: fx.name,
+    base: fx.base,
+    baseBranchId: '',
+    basePendingFrom: fx.basePendingFrom,
+    worktree: fx.detached || fx.branchMissing ? '' : TREE,
+    branchMissing: fx.branchMissing,
+    detached: fx.detached
+      ? {
+          head: fx.detached.head,
+          worktree: TREE,
+          holder: { kind: 'none', taskId: '', branchId: '', worktree: '' },
+        }
+      : undefined,
+  }));
 }
 
 const rowOf = (page: Page, testid: string) => page.locator(`${t(testid)}[data-branch-id="${ROW}"]`);
@@ -109,8 +104,7 @@ test('contract: an exec push raises no approval card', async ({ relaunch }) => {
 
 test('contract: a force-with-lease push card is destructive', async ({ relaunch }) => {
   const it = contract<ApprovalItem>('ade-git-exec', 'ApprovalsService.List#forcePush');
-  const { window: page } = await relaunch({});
-  await pushApprovals(page, [liveItem(it)]);
+  const page = await relaunchWithApproval(relaunch, it);
   await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
   // The action, remote and branch lead; the lease flag follows with its note.
   const headline = page.locator(t('exec-approval-headline'));

@@ -5,7 +5,7 @@ import {
   adeBoard,
   openActivity,
   openPlan,
-  openSessions,
+  openSessionsMenu,
   openTask,
   showDetailsTimeline,
 } from './support/adeV2';
@@ -397,10 +397,6 @@ test('contract: a session row shows its last tool', async ({ relaunch }) => {
     'KiraTimeline#sessions',
   );
   const sessions = kira.sessions.map((s) => ({ ...s, taskId: 'T_bill', state: 'running' }));
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskSessions, response: { sessions } },
-  ]);
-  await openSessions(page, 'T_bill');
-  await page.locator(t('ade-sessions-menu-trigger')).click();
+  const page = await openSessionsMenu(relaunch, sessions);
   await expect(page.locator(t('ade-session-last-tool'))).toHaveText('Last tool Bash');
 });

@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { adeBoard, openPlan, openTask } from './support/adeV2';
+import { alertsApiBoard, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
@@ -22,27 +22,10 @@ test('two branches of one repository show as two rows and the repository stays p
   const { window: page } = await openPlan(relaunch, [
     {
       channel: IPC.adeTaskBoard,
-      response: adeBoard((b) => {
-        const task = b.tasks.find((x) => x.id === 'T_alerts');
-        if (!task) throw new Error('T_alerts missing');
-        const api = b.branches.find((x) => x.id === 'd_alerts_api');
-        if (!api) throw new Error('d_alerts_api missing');
-        Object.assign(api, {
-          ...one,
-          id: 'd_alerts_api',
-          taskId: 'T_alerts',
-          codeRepoId: 'repo-api',
-          base: 'main',
-        });
-        (task.branchIds as string[]).push('b_alerts_api2');
-        b.branches.push({
-          ...two,
-          id: 'b_alerts_api2',
-          taskId: 'T_alerts',
-          codeRepoId: 'repo-api',
-          base: 'main',
-        });
-      }),
+      response: alertsApiBoard([
+        { ...one, id: 'd_alerts_api', base: 'main' },
+        { ...two, id: 'b_alerts_api2', base: 'main' },
+      ]),
     },
   ]);
   await openTask(page, 'T_alerts');
