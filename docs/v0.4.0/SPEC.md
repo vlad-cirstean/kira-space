@@ -167,4 +167,17 @@ Budgets (all lowered, none raised): `TestToolSchemaBudget` run 257 to 247, sessi
 
 Verified: go vet, `lint:go`, `lint:dup`, `lint:dead`, `lint:dead:go`, `lint:cycles`, `lint:rules` (hooks), biome, typecheck, `agentmcp`, `llmprompts`, `dbmcp`, `execcmd`, `ade`, `bridge`; full adeflow and mobileflow after the last code edit (one contract drift, `ade-git-exec#forcePush` `declared`, regenerated and rerun); desktop `ade-v2-git-exec` and `ade-v2-dialogs` 16 passed; no phone surface touched. Real `claude` (Sonnet, login probe `ok`): `TestAdeMergePrompt`, `TestAdeKiraRequest`, `TestAdeGitExec`, `TestAdeAgentSpawn`, `TestAdeOrchestrator`, `TestAdeOrchestratorRestart`, `TestAdeTimelineActions`, `TestAdeStopGate`, `TestAdeMailboxDelivery`, `TestCompactReminder` passed (0.12 USD of `claude -p`); `test:claude:trial` passed: 1 refused `agent.spawn` (capitalised name, retry accepted), 1 refused Read, 0 permission dialogs.
 
-Deviations: none from the plan beyond the added git exec group and the two comment/doc fixes above. Noted, not changed: with several live grants on one task the watcher pushes the board only and an agent's file edits are not applied until a later pass.
+Deviations: none from the plan beyond the added git exec group and the two comment/doc fixes above. 
+
+### Review round 1
+
+11 findings (2 important, 1 pre-existing, 8 nits) plus the reviewer's nested-repo concern; all fixed, none declined.
+
+- Exec git (`execcmd/git.go`): `gitFlagSpecs` lists each verb's boolean and value flags; a value flag's separate argument is consumed as git reads it, a flag outside the lists must attach its value (`--x=v`) or is refused. Cases `push -o x host:repo`, `ls-remote --sort refname URL`, `fetch --depth 1 host:x` in `TestParseGit`. The card (`emitGitFlag`) shows the separate value with its flag. Exec git runs in the matched repo root or worktree folder (`repoRootOfDir`, `gitSite`), never in a repo the agent made below it (`TestGitExecIgnoresNestedRepo`, fails on the old code).
+- Sandbox: `hooks` and `config` of every granted git common dir are denied in all profiles, not only Harden (goldens, `ade-agents.md`, P917 Result reworded). Rows without a task row still get no grant.
+- `agent.spawn` checks the name before `declareOnUse`; step `status.set` without a session is refused; `withWaitingMail` binary-searches the fold; `agentmcp.LaunchMessageFits` caps a spawn prompt, a launch message and the mail fold at 48 KiB quoted (`MaxLaunchQuotedBytes`), leaving 16 KiB under `terminal.MaxCommandBytes` for flags and the sandbox note. `MaxMessageBytes` stays 32 KiB for sends.
+- Gone rows: a branch checked out in another folder is not gone; "merged" needs `HadCommits`; the memo is set only when no verdict drops the row. Base follow keys its memo on every ref tip.
+- Task watcher: each queued path carries its writer (`taskWatch.writer`: the open tool window, else a grant with no hook signal); `run` applies one batch per writer, so several grants no longer leave edits as disk drift (`TestTaskWatchSeveralWriters`, flow `TestTaskFileEditWithSeveralAgents`, fails on the old code). With no live grant an edit is still the user's.
+- Storage: migration `0144_r1_event_session_index.sql` adds `ade_task_events (actor_session, kind)`, plan test in `TestHotQueryPlans`; unshipped `0143` now sets a `problem` on the files it invalidates.
+
+Deviations: one commit (`b40977b55`) carries the sandbox, spawn-name and status fixes besides the nested-repo fix (a failed hook left them staged). The git exec note shrank to stay inside the unchanged tool-list budgets. Target refusals after the repo is declared (no matching row) still leave the repo declared: row lookup needs it.
