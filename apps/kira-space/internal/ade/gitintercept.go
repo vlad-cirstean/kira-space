@@ -21,10 +21,9 @@ import (
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
-// Network git for task sessions through exec, and the git behind the state bookkeeping actions:
-// planGitCmd resolves where a command runs and what to tell the agent; runGit runs under the repo
-// lock. Kira refuses no git action the owner did not configure: what a gate used to check is a
-// note.
+// Auth git for task sessions through exec: planGit resolves where a command runs and what to
+// tell the agent; runGit runs under the repo lock. Kira refuses no git action the owner did not
+// configure: what a gate used to check is a note.
 
 type gitSite int
 
@@ -43,8 +42,6 @@ type gitPlanned struct {
 	nick string
 	row  *model.AdeTaskBranch // siteOwn
 	call agentmcp.SpaceCall
-	// grant is the task's merge grant when this command rides on it.
-	grant *mergeGrant
 	// notes are facts for the agent's result: what a gate used to refuse.
 	notes []string
 	// declare marks a repo the task does not have yet; runGit declares it on first use.
@@ -205,12 +202,6 @@ func (b *TaskBoard) planGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []
 	if err != nil {
 		return nil, err
 	}
-	return b.planGitCmd(ctx, o, cmd)
-}
-
-// planGitCmd resolves the site of a parsed command and collects its notes; exec parses agent argv,
-// state actions build their own.
-func (b *TaskBoard) planGitCmd(ctx context.Context, o dbmcp.ApprovalOrigin, cmd execcmd.GitCmd) (*gitPlanned, error) {
 	tc, err := b.spaceCtx(o.TaskID)
 	if err != nil {
 		return nil, err
@@ -315,7 +306,7 @@ func (b *TaskBoard) gitSite(ctx context.Context, p *gitPlanned) error {
 			}
 		}
 	}
-	if found, err := b.gitSiteForeign(ctx, p, byID); found || err != nil {
+	if found, err := b.gitSiteForeign(p, byID); found || err != nil {
 		return err
 	}
 	if rec, ok := b.repoOfDir(ctx, p.dir, recs); ok {
@@ -355,9 +346,8 @@ func (b *TaskBoard) repoOfDir(ctx context.Context, dir string, recs []model.Code
 	return model.CodeRepo{}, false
 }
 
-// gitSiteForeign sets the site when the folder is another task's worktree or this task's merge
-// folder.
-func (b *TaskBoard) gitSiteForeign(ctx context.Context, p *gitPlanned, byID map[string]model.CodeRepo) (bool, error) {
+// gitSiteForeign sets the site when the folder is another task's worktree.
+func (b *TaskBoard) gitSiteForeign(p *gitPlanned, byID map[string]model.CodeRepo) (bool, error) {
 	live, err := b.deps.Tasks.BranchesLive()
 	if err != nil {
 		return false, err
@@ -371,20 +361,7 @@ func (b *TaskBoard) gitSiteForeign(ctx context.Context, p *gitPlanned, byID map[
 			return true, nil
 		}
 	}
-	g, ok := b.mergeGrantOf(p.tc.task.ID)
-	if !ok {
-		return false, nil
-	}
-	rec, ok := byID[g.repoID]
-	if !ok {
-		return false, nil
-	}
-	folder, err := b.mergeFolder(ctx, g, rec.Root)
-	if err != nil || folder == "" || !within(p.dir, folder) {
-		return false, err
-	}
-	p.site, p.rec, p.nick, p.grant = siteRepo, rec, repoNick(p.tc, rec), &g
-	return true, nil
+	return false, nil
 }
 
 func repoNick(tc *taskCtx, rec model.CodeRepo) string {
@@ -451,6 +428,9 @@ func gitNoteTargets(p *gitPlanned, live []model.AdeTaskBranch, add func(string))
 	switch c.Op {
 	case execcmd.GitPush:
 		names = []string{c.Branch, c.From}
+		if c.PlusRef {
+			add("note: +refspec force-updates the remote branch")
+		}
 		if c.Lease && p.row != nil && p.row.Name == c.Branch && (p.row.Adopted || countNamed(live, p.rec.ID, c.Branch) != 1) {
 			add(fmt.Sprintf("note: branch %s is on several rows", c.Branch))
 		}
@@ -527,7 +507,7 @@ func (b *TaskBoard) planClone(ctx context.Context, tc *taskCtx, call agentmcp.Sp
 	if err := fileservice.HostPrivate().MkdirAll(root); err != nil {
 		return nil, fmt.Errorf("create the clones folder: %w", err)
 	}
-	p.cmd.Argv = []string{"clone", "--", cmd.URL, dest}
+	p.cmd.Argv = slices.Concat([]string{"clone"}, cmd.Flags, []string{"--", cmd.URL, dest})
 	return p, nil
 }
 

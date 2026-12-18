@@ -338,7 +338,7 @@ func (b *TaskBoard) placeOne(ctx context.Context, rec model.CodeRepo, entry *git
 func (b *TaskBoard) mergeTarget(codeRepoID, branch string) bool {
 	hit := false
 	b.mergeGrants.Range(func(_, v any) bool {
-		if g, ok := v.(mergeGrant); ok && g.repoID == codeRepoID && g.target == branch {
+		if g, ok := v.(mergeGrant); ok && g.repoID == codeRepoID && g.target == branch && b.deps.Now().Before(g.until) {
 			hit = true
 		}
 		return !hit
