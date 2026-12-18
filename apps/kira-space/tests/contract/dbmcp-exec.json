@@ -664,9 +664,9 @@
         "binary": "curl",
         "builtin": true,
         "defaults": {
-          "destructive": "ask",
-          "read": "ask",
-          "write": "ask"
+          "destructive": "allow",
+          "read": "allow",
+          "write": "allow"
         },
         "effects": [
           "read",
@@ -696,9 +696,9 @@
         "binary": "kubectl",
         "builtin": false,
         "defaults": {
-          "destructive": "ask",
-          "read": "ask",
-          "write": "ask"
+          "destructive": "allow",
+          "read": "allow",
+          "write": "allow"
         },
         "effects": [
           "read",
@@ -758,9 +758,9 @@
         "binary": "curl",
         "builtin": true,
         "defaults": {
-          "destructive": "ask",
-          "read": "ask",
-          "write": "ask"
+          "destructive": "allow",
+          "read": "allow",
+          "write": "allow"
         },
         "effects": [
           "read",
@@ -790,9 +790,9 @@
         "binary": "kubectl",
         "builtin": false,
         "defaults": {
-          "destructive": "ask",
-          "read": "ask",
-          "write": "ask"
+          "destructive": "allow",
+          "read": "allow",
+          "write": "allow"
         },
         "effects": [
           "read",

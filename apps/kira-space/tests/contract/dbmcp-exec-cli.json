@@ -801,9 +801,9 @@
         "binary": "curl",
         "builtin": true,
         "defaults": {
-          "destructive": "ask",
-          "read": "ask",
-          "write": "ask"
+          "destructive": "allow",
+          "read": "allow",
+          "write": "allow"
         },
         "effects": [
           "read",
@@ -833,9 +833,9 @@
         "binary": "docker",
         "builtin": false,
         "defaults": {
-          "destructive": "ask",
+          "destructive": "allow",
           "read": "allow",
-          "write": "ask"
+          "write": "allow"
         },
         "effects": [
           "read",
@@ -905,9 +905,9 @@
         "binary": "gh",
         "builtin": false,
         "defaults": {
-          "destructive": "ask",
+          "destructive": "allow",
           "read": "allow",
-          "write": "ask"
+          "write": "allow"
         },
         "effects": [
           "read",
@@ -963,7 +963,7 @@
         "binary": "git",
         "builtin": true,
         "defaults": {
-          "destructive": "ask",
+          "destructive": "allow",
           "read": "allow",
           "write": "allow"
         },
@@ -994,9 +994,9 @@
         "binary": "kubectl",
         "builtin": false,
         "defaults": {
-          "destructive": "ask",
-          "read": "ask",
-          "write": "ask"
+          "destructive": "allow",
+          "read": "allow",
+          "write": "allow"
         },
         "effects": [
           "read",

@@ -14,8 +14,18 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// kubectlLevels lets these flows' kubectl runs go unasked; the shipped default asks for reads.
+// kubectlLevels lets these flows' kubectl runs go unasked; writes and deletes still ask.
 var kubectlLevels = execcmd.Levels{Read: execcmd.Allow, Write: execcmd.Ask, Destructive: execcmd.Ask}
+
+// askLevels are the owner's stored defaults for these flows: every tool asks except reads of git,
+// docker and gh. The shipped default allows everything, so the card flows set this explicitly.
+var askLevels = map[string]execcmd.Levels{
+	"curl":    {Read: execcmd.Ask, Write: execcmd.Ask, Destructive: execcmd.Ask},
+	"docker":  {Read: execcmd.Allow, Write: execcmd.Ask, Destructive: execcmd.Ask},
+	"gh":      {Read: execcmd.Allow, Write: execcmd.Ask, Destructive: execcmd.Ask},
+	"git":     {Read: execcmd.Allow, Write: execcmd.Allow, Destructive: execcmd.Ask},
+	"kubectl": kubectlLevels,
+}
 
 // execFixture adds a kubeconfig path to the fixture; the fake kubectl answers by scenario rule.
 type execFixture struct {
@@ -42,11 +52,15 @@ func newExecFixture(t *testing.T, opts ...flowharness.Opt) *execFixture {
 // setDefaults stores the kubectl flow defaults beside extra tool defaults.
 func (f *fixture) setDefaults(t *testing.T, extra map[string]execcmd.Levels) {
 	t.Helper()
-	defaults := map[string]execcmd.Levels{"kubectl": kubectlLevels}
+	defaults := map[string]execcmd.Levels{}
+	for tool, l := range askLevels {
+		defaults[tool] = l
+	}
 	for tool, l := range extra {
 		defaults[tool] = l
 	}
-	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecDefaults: &defaults}}}); err != nil {
+	unknown := string(execcmd.Ask)
+	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecDefaults: &defaults, ExecUnknown: &unknown}}}); err != nil {
 		t.Fatal(err)
 	}
 }

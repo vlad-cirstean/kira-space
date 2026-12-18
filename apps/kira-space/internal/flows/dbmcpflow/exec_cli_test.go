@@ -69,6 +69,7 @@ func newCLIFixture(t *testing.T) *cliFixture {
 	if _, err := f.app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{DbMcp: &model.DbMcpPatch{ExecTool: &on}}}); err != nil {
 		t.Fatal(err)
 	}
+	f.setDefaults(t, nil)
 	sess, _ := f.studioSession(t, "exec-cli")
 	return &cliFixture{fixture: f, sess: sess}
 }
@@ -192,13 +193,12 @@ func TestExecCLI(t *testing.T) {
 		}
 	})
 
-	t.Run("dockerRunAlwaysAsks", func(t *testing.T) {
+	t.Run("dockerRunAllowRule", func(t *testing.T) {
 		c.setRules(t, "", execRule("allow", "docker", anyOf, anyOf, anyOf))
-		ch := callToolAsync(c.sess, "exec", execCall("docker --context colima run --rm alpine true", "write", false))
-		p := c.pending(t)
-		c.answerItems(t, false, p.Item.ID)
-		if res := wait(t, ch); !res.IsError {
-			t.Fatalf("denied run executed: %s", text(res))
+		before := c.ran("docker")
+		res := callTool(t, c.sess, "exec", execCall("docker --context colima run --rm alpine true", "write", false))
+		if res.IsError || c.ran("docker") != before+1 || c.queueLen(t) != 0 {
+			t.Fatalf("allowed run = error %v %q ran %d queue %d, want it to run unasked", res.IsError, text(res), c.ran("docker")-before, c.queueLen(t))
 		}
 	})
 
