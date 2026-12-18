@@ -735,7 +735,6 @@ const SQL_FILES = [
   'apps/kira-space/internal/environments/store.go',
   'apps/kira-space/internal/environments/lifecycle.go',
   'apps/kira-space/internal/environments/project.go',
-  'apps/kira-space/internal/environments/migrate.go',
   'apps/kira-space/internal/apifiles/order.go',
   'apps/kira-space/internal/bridge/collections.go',
 ];
