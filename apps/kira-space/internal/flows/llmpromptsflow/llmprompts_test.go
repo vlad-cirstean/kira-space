@@ -216,9 +216,9 @@ func previewText(t *testing.T, app *flowharness.App, args llmprompts.PreviewArgs
 }
 
 var forbids = regexp.MustCompile(`(?i)\bnever\b|only through|not in bash|change nothing`)
+
 // Space prompts offer paths and forbid none; the task worktree folder is offered where a task
 // starts or an agent compacts.
-// or an agent compacts.
 func TestSpacePromptsOffer(t *testing.T) {
 	app := flowharness.New(t)
 	for _, in := range llmprompts.All() {

@@ -81,11 +81,12 @@ func Profile(p Policy, rt Runtime) string {
 	b.rule("allow", "file-read-data", dedupe(allowRead)...)
 	if p.Harden && rt.Home != "" {
 		// A toolchain tree granted by its bin dir (rustup, Docker Desktop) still holds secrets.
-		var deny []string
-		for _, d := range harness.HardenReadDirs(rt.Home) {
+		dirs, files := harness.HardenReadDirs(rt.Home), harness.HardenReadFiles(rt.Home)
+		deny := make([]string, 0, len(dirs)+len(files))
+		for _, d := range dirs {
 			deny = append(deny, sub(d))
 		}
-		for _, f := range harness.HardenReadFiles(rt.Home) {
+		for _, f := range files {
 			deny = append(deny, lit(f))
 		}
 		b.rule("deny", "file-read-data", deny...)

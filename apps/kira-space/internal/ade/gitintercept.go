@@ -91,12 +91,12 @@ func (b *TaskBoard) runGit(ctx context.Context, plan func() (*gitPlanned, error)
 	if err != nil {
 		return dbmcp.GitOutcome{}, err
 	}
-	var declared []string
+	var declared string
 	if first.declare {
 		if _, err := b.DeclareRepos(ctx, first.tc.task.ID, []string{first.rec.ID}); err != nil {
 			return dbmcp.GitOutcome{}, err
 		}
-		declared = []string{fmt.Sprintf("note: repo %s is now on this task", first.nick)}
+		declared = fmt.Sprintf("note: repo %s is now on this task", first.nick)
 		if first, err = plan(); err != nil {
 			return dbmcp.GitOutcome{}, err
 		}
@@ -119,7 +119,9 @@ func (b *TaskBoard) runGit(ctx context.Context, plan func() (*gitPlanned, error)
 	if mu != nil {
 		mu.Unlock()
 	}
-	out.Notes = append(declared, out.Notes...)
+	if declared != "" {
+		out.Notes = append([]string{declared}, out.Notes...)
+	}
 	if err != nil {
 		if ctx.Err() != nil && p.site != siteClone {
 			b.afterGit(context.WithoutCancel(ctx), p, true)
@@ -534,11 +536,6 @@ func (b *TaskBoard) rowNotes(ctx context.Context, p *gitPlanned, row model.AdeTa
 		}
 	}
 	return notes
-}
-
-// newWorktreePath is a fresh folder for a worktree of repoName.
-func (b *TaskBoard) newWorktreePath(repoName string) string {
-	return b.freshWorktreePath(filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(repoName)))
 }
 
 func (b *TaskBoard) freshWorktreePath(parent string) string {
