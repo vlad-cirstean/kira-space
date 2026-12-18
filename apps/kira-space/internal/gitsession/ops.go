@@ -108,8 +108,9 @@ type prepared struct {
 	// partialNote names what landed when a later argv fails (failedAt > 0); empty means a generic
 	// sentence.
 	partialNote string
-	// beforeWrite runs first inside the write gate; undo restores what it did when the write fails.
-	beforeWrite func() (undo func())
+	// beforeWrite runs first inside the write gate; undo restores what it did when the write fails,
+	// refuse stops the write.
+	beforeWrite func(ctx context.Context) (undo func(), refuse *OpError)
 }
 
 type opSpec struct {
@@ -359,12 +360,16 @@ func reclassifyStashPop(opErr *OpError, status porcelain.StatusResult, _ *gitpre
 
 // runWriteArgvList runs all argv under one Repo.Write so no window opens between `stash push` and
 // `switch`; stops at the first classified failure.
-func (e *RepoEntry) runWriteArgvList(ctx context.Context, argvList [][]string, beforeWrite func() (undo func())) (opErr *OpError, failedAt int, err error) {
+func (e *RepoEntry) runWriteArgvList(ctx context.Context, argvList [][]string, beforeWrite func(ctx context.Context) (undo func(), refuse *OpError)) (opErr *OpError, failedAt int, err error) {
 	failedAt = -1
 	err = e.Repo.Write(ctx, func(ctx context.Context) (ferr error) {
 		var undo func()
 		if beforeWrite != nil {
-			undo = beforeWrite()
+			var refuse *OpError
+			if undo, refuse = beforeWrite(ctx); refuse != nil {
+				opErr, failedAt = refuse, 0
+				return nil
+			}
 		}
 		defer func() {
 			if undo != nil && (opErr != nil || ferr != nil) {

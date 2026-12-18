@@ -361,9 +361,78 @@ func prepareWorktreeRemove(ctx context.Context, e *RepoEntry, op OpRequest) (pre
 	}
 	prep := prepared{argvList: [][]string{gitops.WorktreeRemoveArgs(op.Path, force)}}
 	if op.MoveAsideTo != "" {
-		prep.beforeWrite = func() func() { return moveAside(op.Path, op.MoveAsideTo) }
+		prep.beforeWrite = func(ctx context.Context) (func(), *OpError) {
+			refuse, ok := e.recheckWorktreeRemove(ctx, op, force)
+			if refuse != nil || !ok {
+				return nil, refuse
+			}
+			return moveAside(op.Path, op.MoveAsideTo), nil
+		}
 	}
 	return prep, nil
+}
+
+// gateGit runs one read-only spawn in dir from inside the write gate.
+func (e *RepoEntry) gateGit(ctx context.Context, dir string, args []string) ([]byte, error) {
+	res, rerr := gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{Dir: dir, Args: args, ReadOnly: true})
+	if cerr := gitclient.Classify(ctx, args, res, rerr); cerr != nil {
+		return nil, cerr
+	}
+	return res.Stdout, nil
+}
+
+// recheckWorktreeRemove repeats, inside the write gate, the checks `git worktree remove` makes
+// itself, because a moved-aside folder is never checked by git: lock, uncommitted changes and
+// populated submodules. A change after the preflight refuses a discard; for a plain remove, or a
+// check that cannot run, ok is false and git removes the folder in place, where its own checks
+// decide.
+func (e *RepoEntry) recheckWorktreeRemove(ctx context.Context, op OpRequest, force bool) (refuse *OpError, ok bool) {
+	raw, err := e.gateGit(ctx, repoWorkingDir(e.Summary), porcelain.WorktreeListArgs())
+	if err != nil {
+		return nil, false
+	}
+	records, err := porcelain.ParseWorktreeList(raw)
+	if err != nil {
+		return nil, false
+	}
+	if target, found := findWorktree(records, op.Path); !found || target.Locked {
+		return nil, false
+	}
+	raw, err = e.gateGit(ctx, op.Path, porcelain.StatusArgs())
+	if err != nil {
+		return nil, false
+	}
+	recs, err := allRecords(raw)
+	if err != nil {
+		return nil, false
+	}
+	status, err := porcelain.ParseStatus(recs)
+	if err != nil {
+		return nil, false
+	}
+	token := DirtyToken(status.Entries)
+	if force {
+		if op.ConfirmToken == nil || token != *op.ConfirmToken {
+			return &OpError{
+				Kind:    "ConfirmationRequired",
+				Message: "The uncommitted changes in this worktree changed since you reviewed them. Review them again before discarding.",
+			}, false
+		}
+		return nil, true
+	}
+	if token != "" {
+		return nil, false
+	}
+	raw, err = e.gateGit(ctx, op.Path, []string{"ls-files", "--stage"})
+	if err != nil {
+		return nil, false
+	}
+	for _, line := range strings.Split(string(raw), "\n") {
+		if strings.HasPrefix(line, "160000 ") {
+			return nil, false
+		}
+	}
+	return nil, true
 }
 
 // moveAside renames the worktree folder to dest; the returned undo renames it back. A failed
