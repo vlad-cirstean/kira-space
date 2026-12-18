@@ -711,6 +711,11 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
     `git worktree add` and `git worktree remove` in each repo's checkout, and `git worktree remove` of a worktree
     Kira created (under the task worktree folder). All succeed; with read access they fail with
     `Operation not permitted`.
+14. Git pointer rules (review round 3): `go test ./internal/agentsandbox -run TestEnforceGitPointers -count=1 -v`
+    passes. In a write-access run, `git worktree remove` of a worktree that existed at launch succeeds; rewriting
+    or recreating its `gitdir`, `commondir` or `.git` fails; `mv` of `<common>/worktrees` or the common dir fails.
+    Record a failure in the pointer item of `docs/architecture/known-open-items.md`; if all pass, drop its
+    "unverified" part.
 
 ## Load, disk and test scope (P236-P251)
 

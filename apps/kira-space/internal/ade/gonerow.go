@@ -2,7 +2,9 @@ package ade
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"slices"
 	"strings"
 
@@ -58,7 +60,8 @@ func (b *TaskBoard) goneVerdict(ctx context.Context, entry *gitsession.RepoEntry
 	if i := slices.IndexFunc(inv, func(r porcelain.InventoryRef) bool { return r.Remote == "" && r.Short == row.Name }); i >= 0 && inv[i].WorktreePath != "" {
 		// Git reports a worktree path until `git worktree prune`, so a folder removed with plain
 		// rm still shows: only a folder on disk means the branch moved.
-		if _, err := fileservice.Host().Lstat(inv[i].WorktreePath); err == nil {
+		// Any other Lstat error (EACCES, EIO) leaves an existing folder unproven gone.
+		if _, err := fileservice.Host().Lstat(inv[i].WorktreePath); !errors.Is(err, fs.ErrNotExist) {
 			return ""
 		}
 	}

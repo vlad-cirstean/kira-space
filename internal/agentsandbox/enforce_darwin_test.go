@@ -180,3 +180,26 @@ func TestEnforceWorktreeInTaskFolder(t *testing.T) {
 	e.mustDeny(t, "echo x > "+filepath.Join(common, "worktrees", "wt", "commondir"))
 	e.mustDeny(t, "echo x > "+filepath.Join(e.wt, ".git"))
 }
+
+// A worktree that exists at launch removes cleanly under the profile (its pointer files are denied
+// rewrite and create, not unlink), while neither the common dir nor its worktrees folder moves
+// aside, which would let a symlink stand in for them.
+func TestEnforceGitPointers(t *testing.T) {
+	e := newEnforceEnv(t)
+	pre := filepath.Join(filepath.Dir(e.wt), "pre")
+	gitIn(t, e.repo, "worktree", "add", "-q", "-b", "task/pre", pre)
+	in := Input{
+		RunID: "r3", Access: AccessWrite, Worktrees: []string{e.wt, pre}, Network: NetworkOn,
+		Scratch: e.pol.Scratch, Cache: e.pol.Cache,
+	}
+	var err error
+	if e.pol, _, err = ResolvePolicy(in, e.rt); err != nil {
+		t.Fatal(err)
+	}
+	common := filepath.Join(e.repo, ".git")
+	e.mustDeny(t, "echo x > "+filepath.Join(common, "worktrees", "pre", "gitdir"))
+	e.mustDeny(t, "rm "+filepath.Join(common, "worktrees", "pre", "gitdir")+" && echo x > "+filepath.Join(common, "worktrees", "pre", "gitdir"))
+	e.mustDeny(t, "mv "+filepath.Join(common, "worktrees")+" "+filepath.Join(common, "worktrees.x"))
+	e.mustDeny(t, "mv "+common+" "+common+".x")
+	e.mustPass(t, "git worktree remove "+pre)
+}

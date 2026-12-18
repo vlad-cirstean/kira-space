@@ -387,6 +387,10 @@ func (b *TaskBoard) attach(ctx context.Context, rec model.CodeRepo, entry *gitse
 	if err != nil {
 		return false
 	}
+	if !worktreePointerSound(entry.Summary.CommonDir, path) {
+		slog.Warn("ade: attach worktree: its .git does not point into the repo's worktrees folder", "scope", "ade", "task", taskID, "path", path)
+		return false
+	}
 	from, fromKnown := entry.BranchCreatedFrom(ctx, branch)
 	mu := b.taskMu(taskID)
 	mu.Lock()

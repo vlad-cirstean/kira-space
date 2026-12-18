@@ -66,9 +66,12 @@
 (deny file-write*
   (subpath "/Users/ada/src/app/.git/hooks")
   (literal "/Users/ada/src/app/.git/config"))
-(deny file-write*
+(deny file-write-data file-write-create
   (literal "/Users/ada/src/app/.git/commondir")
   (literal "/Users/ada/src/app/.git/config.worktree"))
+(deny file-write-unlink
+  (literal "/Users/ada/src/app/.git")
+  (literal "/Users/ada/src/app/.git/worktrees"))
 
 ;; protections
 (deny file-write*

@@ -43,7 +43,8 @@ type Policy struct {
 	GitCommon []string
 	// GitProtect are the files through which git picks another config or gitdir (commondir,
 	// gitdir, config.worktree, a linked worktree's .git pointer) that already exist; denied
-	// after the GitCommon grant. A worktree created during the run is not listed.
+	// rewrite and create, not unlink, so `git worktree remove` still works. A worktree created
+	// during the run is not listed.
 	GitProtect []string
 	// Scratch is TMPDIR's parent: <AgentDir>/sandbox/<runID>.
 	Scratch string
@@ -216,17 +217,28 @@ func ResolvePolicy(in Input, rt Runtime) (Policy, []string, error) {
 	return p, notes, nil
 }
 
+// gitPointerNames are the files inside a git dir through which git picks another gitdir or config.
+var gitPointerNames = []string{"gitdir", "commondir", "config.worktree"}
+
+// pointerFiles are gitPointerNames inside dir.
+func pointerFiles(dir string) []string {
+	out := make([]string, len(gitPointerNames))
+	for i, n := range gitPointerNames {
+		out[i] = filepath.Join(dir, n)
+	}
+	return out
+}
+
 // gitProtected lists the existing pointer files that redirect git's config lookup: the common
 // dirs', each linked worktree entry's under them (other tasks' included) and each probed linked
 // worktree's own `.git` file.
 func gitProtected(layouts []GitLayout, commons []string) []string {
 	var out []string
 	for _, c := range commons {
-		out = append(out, filepath.Join(c, "commondir"), filepath.Join(c, "config.worktree"))
+		out = append(out, pointerFiles(c)...)
 		entries, _ := os.ReadDir(filepath.Join(c, "worktrees"))
 		for _, e := range entries {
-			d := filepath.Join(c, "worktrees", e.Name())
-			out = append(out, filepath.Join(d, "gitdir"), filepath.Join(d, "commondir"), filepath.Join(d, "config.worktree"))
+			out = append(out, pointerFiles(filepath.Join(c, "worktrees", e.Name()))...)
 		}
 	}
 	for _, g := range layouts {
