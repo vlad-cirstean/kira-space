@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"path/filepath"
 	"strings"
@@ -79,6 +80,7 @@ func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, c rec
 	}
 	snap.moved()
 	b.placeWorktrees(ctx, rec, entry, snap)
+	b.pruneGone(snap)
 	b.followBases(ctx, rec, entry, snap)
 	b.recordPushes(ctx, rec, entry, snap, c.trigger)
 	return notes
@@ -330,7 +332,10 @@ func (b *TaskBoard) followRow(ctx context.Context, rec model.CodeRepo, row model
 	}
 	own := b.ownWorktreePath(rec.Name, row)
 	if _, statErr := fileservice.Host().Lstat(own); statErr != nil {
-		return "" // a removed folder shows as branchMissing; the row stays until the user acts
+		if errors.Is(statErr, fs.ErrNotExist) {
+			return b.dropGoneRow(ctx, rec, row, entry, snap)
+		}
+		return ""
 	}
 	head := headIn(inv, own)
 	if head == "" || head == row.Name {

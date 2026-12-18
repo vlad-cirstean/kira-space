@@ -535,6 +535,7 @@ func putByName(m map[string]model.AdeTaskBranch, sb model.AdeTaskBranch) {
 }
 
 // branchMissing: the row's own worktree has no branch and no folder, removed outside Kira Space.
+// A pass takes an idle row off the task; this shows only while the row is busy.
 func (b *TaskBoard) branchMissing(sc *boardCtx, sb model.AdeTaskBranch, resolved bool) bool {
 	if !resolved || sb.Kind != model.AdeBranchKindMine || sb.Name == "" || !ownsFolder(sb) || branchExists(sc.inv, sb.Name) {
 		return false

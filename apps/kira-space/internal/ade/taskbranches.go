@@ -80,12 +80,17 @@ func (b *TaskBoard) detachRow(ctx context.Context, old model.AdeTaskBranch, repl
 	if err != nil {
 		return nil, err
 	}
+	b.afterDetach(ctx, old)
+	return worktreeErr, nil
+}
+
+// afterDetach keeps what a detached named row shows after it left the task.
+func (b *TaskBoard) afterDetach(ctx context.Context, old model.AdeTaskBranch) {
 	if old.Name != "" {
 		b.snapshotChangeRequests(ctx, old.TaskID, []model.AdeTaskBranch{old})
 		b.snapshotReviewComments(ctx, []model.AdeTaskBranch{old})
 	}
 	b.forgetRows(old.ID)
-	return worktreeErr, nil
 }
 
 // detachLinked checks, detaches the row and removes its worktree under the repo lock; row first, so
@@ -156,14 +161,19 @@ func (b *TaskBoard) blockedText(ctx context.Context, lb linkedBranch) (string, e
 // removeRowBranch takes a created row's branch off the task and removes its worktree; the Remove
 // branch menu and the agent's worktree.remove share it.
 func (b *TaskBoard) removeRowBranch(ctx context.Context, tc *taskCtx, old model.AdeTaskBranch, discardToken string) (worktreeErr, err error) {
-	var draft *model.AdeTaskBranch
-	if !slices.ContainsFunc(tc.branches, func(br model.AdeTaskBranch) bool { return br.CodeRepoID == old.CodeRepoID && br.ID != old.ID }) {
-		draft = &model.AdeTaskBranch{
-			ID: ids.NewID(), TaskID: old.TaskID, CodeRepoID: old.CodeRepoID, Kind: ownKind(old.Kind), AddedAt: b.deps.Now().UnixMilli(),
-			Base: old.Base, BaseBranchID: old.BaseBranchID, BaseInferred: old.BaseInferred, QueuedAfter: old.QueuedAfter,
-		}
+	return b.detachRow(ctx, old, b.replacementDraft(tc, old), discardToken)
+}
+
+// replacementDraft is the draft row that keeps the repo on the task when old is its last row; nil
+// when another row holds the repo.
+func (b *TaskBoard) replacementDraft(tc *taskCtx, old model.AdeTaskBranch) *model.AdeTaskBranch {
+	if slices.ContainsFunc(tc.branches, func(br model.AdeTaskBranch) bool { return br.CodeRepoID == old.CodeRepoID && br.ID != old.ID }) {
+		return nil
 	}
-	return b.detachRow(ctx, old, draft, discardToken)
+	return &model.AdeTaskBranch{
+		ID: ids.NewID(), TaskID: old.TaskID, CodeRepoID: old.CodeRepoID, Kind: ownKind(old.Kind), AddedAt: b.deps.Now().UnixMilli(),
+		Base: old.Base, BaseBranchID: old.BaseBranchID, BaseInferred: old.BaseInferred, QueuedAfter: old.QueuedAfter,
+	}
 }
 
 func (b *TaskBoard) checkFreshName(ctx context.Context, repoID, name string) error {

@@ -296,7 +296,8 @@ type Branch struct {
 	Origin   string         `json:"origin"` // '' user | 'agent'
 	// Detached: worktree on a detached commit as its branch is checked out elsewhere.
 	Detached *BranchDetached `json:"detached,omitempty"`
-	// BranchMissing: the row's branch and worktree folder were removed outside Kira Space.
+	// BranchMissing: the row's branch and worktree folder were removed outside Kira Space. A pass
+	// takes an idle row off the task; this shows only while the row is busy.
 	BranchMissing bool `json:"branchMissing,omitempty"`
 	// UnadoptedWorktree: a folder under Kira's worktree dir holds the row's branch but is not the
 	// row's own.
