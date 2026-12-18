@@ -42,6 +42,7 @@ Every SecondaryTabs `count` renders `Badge variant="count"`, in ADE and elsewher
 
 ### Frontend
 
+- `Branch.worktreeOp` (`creating`, `removing`) and `Branch.worktreeError` (last create or remove failure) are memory only (`ade/wtops.go`), overlaid at board assembly, never in cached facts. The branch tag shows them first (`worktreeBusy`, `worktreeFailed`); the phone reads the same tag.
 - Pure logic of the ADE frontend lives in frontend/src/ade/v2/board/ (status, actions, needs-you rank, timeline, drop plan, fix menu); components use <script setup>.
 - ADE Pinia stores each have one concern: adeBoardUi (selection, view), adeReposUi (Repositories page tab, picked repo, unsaved-edit guard; in memory), adePanelTabs (last tab per task and branch, picked session per task; in memory, pruned against the board), adeDialogs (dialog flow and pending keys such as merge:<branch>:<target>), adeTakeOver, adeTerminals.
 - ADE server state goes through TanStack Query (queries.ts), invalidated by the push channels.

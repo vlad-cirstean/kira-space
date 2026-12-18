@@ -91,6 +91,7 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 - Never log, persist, or store credential prompt data beyond the one in-flight prompt; the typed secret lives only in the dialog field, cleared on submit, cancel, Escape or frame close, and the prompt text is treated the same since it may contain a typed username.
 - protectedBranches, fetch.autoInterval and git.path are server-owned settings, edited in Kira Space's Settings dialog (Git section) and read fresh on every push pre-flight and auto-fetch tick, never cached, because two windows disagreeing about a protected-branch list is a safety bug.
 - Per-viewer display settings (graph page size and scope, stash visibility, and similar) are per repository, stored in the repo's settings file (Repo config files, P474) and edited from a dialog opened in the graph view.
+- `worktreeRemove` takes `OpRequest.MoveAsideTo` (Go callers): the write gate renames the worktree folder there, then git removes only the admin entry; a failed rename removes in place, a failed git remove renames back. The caller deletes the folder off the gate.
 
 ### Go packages
 
