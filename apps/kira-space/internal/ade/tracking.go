@@ -395,6 +395,10 @@ func (b *TaskBoard) attach(ctx context.Context, rec model.CodeRepo, entry *gitse
 		mu.Unlock()
 		return false
 	}
+	if err := b.spaceWritable(ctx, tc); err != nil {
+		mu.Unlock()
+		return b.addUnattached(rec.ID, path, branch, []string{taskID})
+	}
 	base, known := "", false
 	if fromKnown {
 		base, known = b.startBase(ctx, entry, inv, from, branch)

@@ -179,5 +179,16 @@
     "state": "open",
     "title": "Passive git",
     "url": "https://forge.test/acme/api/pull/9"
-  }
+  },
+  "Board#reviewUnattached": [
+    {
+      "branch": "feat/off",
+      "candidates": [
+        "<id:1>"
+      ],
+      "codeRepoId": "<masked>",
+      "path": "<home>/kira-space-wts/<id:1>/feat-off/api",
+      "seenAt": 0
+    }
+  ]
 }
