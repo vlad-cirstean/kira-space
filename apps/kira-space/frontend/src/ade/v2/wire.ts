@@ -483,7 +483,17 @@ type TimelineEventKind =
   | 'push'
   | 'sandbox.denied'
   | 'sandbox.set'
-  | 'sandbox.ack';
+  | 'sandbox.ack'
+  | 'session.start'
+  | 'session.end'
+  | 'session.finished'
+  | 'session.input'
+  | 'session.compact'
+  | 'reminder.sent'
+  | 'pr.open'
+  | 'pr.merge'
+  | 'ci.change';
+type SessionEnded = 'closed' | 'exited' | 'crashed';
 type StepDecision = 'accept' | 'sendBack' | 'skip' | 'divergence';
 type TimelineActorRole = 'orchestrator' | 'step' | 'user' | 'kira';
 type StepOutcome = 'done' | 'failed' | 'skipped';
@@ -536,8 +546,17 @@ export interface TimelineEvent {
   attempt?: number;
   /** Review request: the comments it carried. */
   count?: number;
-  /** Stop reminder: step or sync. */
+  /** Stop reminder: step or sync; compact on a session.compact that sent the compact text. */
   reminder?: StopReminderKind;
+  /** Kira session events: the agent name ('' for the orchestrator), its last tool, a resumed
+   * start, how it ended with its exit code. */
+  agent?: string;
+  tool?: string;
+  resumed?: boolean;
+  ended?: SessionEnded;
+  code?: number;
+  /** pr.open and pr.merge: the pull request number. */
+  number?: number;
   /** Auto-accept: what was accepted, and for a task.create the sub-task made. */
   cause?: AutoAcceptCause;
   childId?: string;
@@ -564,7 +583,7 @@ type AutoAcceptCause =
   | 'proofdelete'
   | 'collision'
   | 'stage';
-type StopReminderKind = 'step' | 'sync';
+type StopReminderKind = 'step' | 'sync' | 'compact';
 /** A standing stop reminder: the open step and when the agent stopped. */
 export interface TaskReminder {
   kind: StopReminderKind;

@@ -9252,6 +9252,9 @@
         "filter": {
           "placeholder": "Filter sessions"
         },
+        "lastTool": {
+          "label": "Last tool {tool}"
+        },
         "resumed": {
           "label": "{name} (resumed)"
         },
@@ -9496,6 +9499,12 @@
           "autoUndo": {
             "label": "Put {path} back to its earlier copy"
           },
+          "ciFailed": {
+            "label": "CI failed on {branch}"
+          },
+          "ciPassed": {
+            "label": "CI passed on {branch}"
+          },
           "kindChange": {
             "label": "Review task became a task so an agent could write to it"
           },
@@ -9520,6 +9529,18 @@
           "messageFinish": {
             "label": "Finish forwarded to {to}: {text}"
           },
+          "prMerge": {
+            "label": "PR #{number} merged"
+          },
+          "prOpen": {
+            "label": "PR #{number} opened on {branch}"
+          },
+          "reminderSentStep": {
+            "label": "Step reminder sent for {step}"
+          },
+          "reminderSentSync": {
+            "label": "Sync reminder sent"
+          },
           "restart": {
             "label": "Kira restarted the orchestrator ({attempt}/3)"
           },
@@ -9531,6 +9552,36 @@
           },
           "sandboxSet": {
             "label": "Sandbox set: {access}, network {network}"
+          },
+          "sessionClosed": {
+            "label": "{who} closed"
+          },
+          "sessionCompact": {
+            "label": "{who} compacted its context"
+          },
+          "sessionCompactReminder": {
+            "label": "{who} compacted its context · reminder sent"
+          },
+          "sessionCrashed": {
+            "label": "{who} crashed (exit {code})"
+          },
+          "sessionEnded": {
+            "label": "{who} ended"
+          },
+          "sessionFinished": {
+            "label": "{who} finished"
+          },
+          "sessionFinishedTool": {
+            "label": "{who} finished · last tool {tool}"
+          },
+          "sessionInput": {
+            "label": "{who} needs your input"
+          },
+          "sessionResume": {
+            "label": "{who} resumed"
+          },
+          "sessionStart": {
+            "label": "{who} started"
           },
           "spawn": {
             "label": "Spawned {name} ({agent})"

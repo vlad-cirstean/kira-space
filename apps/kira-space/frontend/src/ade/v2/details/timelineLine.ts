@@ -62,6 +62,64 @@ function sandboxLine(e: TimelineEvent): string {
   return t('space.ade.timeline.kind.sandboxAck.label');
 }
 
+/** A tool name for display: `mcp__server__tool` shows as `tool (server)`. */
+export function toolLabel(name: string): string {
+  const m = /^mcp__(.+?)__(.+)$/.exec(name);
+  return m ? `${m[2]} (${m[1]})` : name;
+}
+
+function sessionLine(e: TimelineEvent): string {
+  const who = e.agent || t('space.ade.orchestrator.badge.label');
+  switch (e.kind) {
+    case 'session.start':
+      return t(
+        e.resumed
+          ? 'space.ade.timeline.kind.sessionResume.label'
+          : 'space.ade.timeline.kind.sessionStart.label',
+        { who },
+      );
+    case 'session.finished':
+      return e.tool
+        ? t('space.ade.timeline.kind.sessionFinishedTool.label', { who, tool: toolLabel(e.tool) })
+        : t('space.ade.timeline.kind.sessionFinished.label', { who });
+    case 'session.input':
+      return t('space.ade.timeline.kind.sessionInput.label', { who });
+    case 'session.compact':
+      return t(
+        e.reminder === 'compact'
+          ? 'space.ade.timeline.kind.sessionCompactReminder.label'
+          : 'space.ade.timeline.kind.sessionCompact.label',
+        { who },
+      );
+    default:
+      if (e.ended === 'crashed')
+        return t('space.ade.timeline.kind.sessionCrashed.label', { who, code: e.code ?? 0 });
+      return t(
+        e.ended === 'exited'
+          ? 'space.ade.timeline.kind.sessionEnded.label'
+          : 'space.ade.timeline.kind.sessionClosed.label',
+        { who },
+      );
+  }
+}
+
+function prLine(e: TimelineEvent): string {
+  const branch = e.branch ?? '';
+  switch (e.kind) {
+    case 'pr.open':
+      return t('space.ade.timeline.kind.prOpen.label', { number: e.number ?? 0, branch });
+    case 'pr.merge':
+      return t('space.ade.timeline.kind.prMerge.label', { number: e.number ?? 0 });
+    default:
+      return t(
+        e.status === 'failed'
+          ? 'space.ade.timeline.kind.ciFailed.label'
+          : 'space.ade.timeline.kind.ciPassed.label',
+        { branch },
+      );
+  }
+}
+
 /** One line per event; the same text on desktop and phone. */
 export function eventLine(e: TimelineEvent): string {
   switch (e.kind) {
@@ -97,6 +155,20 @@ export function eventLine(e: TimelineEvent): string {
       });
     case 'restart':
       return t('space.ade.timeline.kind.restart.label', { attempt: e.attempt ?? 1 });
+    case 'session.start':
+    case 'session.end':
+    case 'session.finished':
+    case 'session.input':
+    case 'session.compact':
+      return sessionLine(e);
+    case 'reminder.sent':
+      return e.reminder === 'sync'
+        ? t('space.ade.timeline.kind.reminderSentSync.label')
+        : t('space.ade.timeline.kind.reminderSentStep.label', { step: e.step ?? '' });
+    case 'pr.open':
+    case 'pr.merge':
+    case 'ci.change':
+      return prLine(e);
     case 'stop.reminder':
       return e.reminder === 'sync'
         ? t('space.ade.timeline.kind.stopReminderSync.label')

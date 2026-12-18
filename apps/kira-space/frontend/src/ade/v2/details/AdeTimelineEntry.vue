@@ -64,15 +64,29 @@ const ICONS: Record<TimelineEvent['type'], string> = {
   'sandbox.set': 'shield',
   'sandbox.ack': 'check',
   message: 'mail',
+  'session.start': 'play',
+  'session.end': 'debug-stop',
+  'session.finished': 'pass',
+  'session.input': 'question',
+  'session.compact': 'fold',
+  'reminder.sent': 'bell',
+  'pr.open': 'git-pull-request',
+  'pr.merge': 'git-merge',
+  'ci.change': 'pass',
 };
 
 const icon = computed(() => {
   const outcome = props.event.record?.outcome;
   if (props.event.type === 'step.finish' && outcome) return STEP_MARKS[outcome].icon;
+  if (failedKira.value) return 'error';
   return ICONS[props.event.type];
 });
 
 const record = computed(() => props.event.record);
+// A failed CI change or a crashed session reads as an error.
+const failedKira = computed(
+  () => record.value?.status === 'failed' || record.value?.ended === 'crashed',
+);
 
 function openLink(e: MouseEvent): void {
   e.preventDefault();
@@ -92,6 +106,7 @@ function seen(itemKey: string): void {
     data-kind="event"
     :data-event="event.type"
     :data-off-route="record?.offRoute ? 'true' : undefined"
+    :data-status="record?.status ?? record?.ended"
   >
     <template #lead><CodiconIcon :name="icon" :size="13" /></template>
     <template v-if="event.update">
