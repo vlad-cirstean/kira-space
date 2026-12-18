@@ -252,3 +252,44 @@ func TestRunningSessionsList(t *testing.T) {
 	app.Contract(t, "ade-sessions-running", "AdeTaskService.Sessions#mixed", res,
 		flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "resumes", "cwd", "startedAt", "lastActiveAt"))
 }
+
+// A session started on one row of a task belongs to that row only: the Main tab shows its glyph
+// on that row. Contract ade-branch-sessions: tests/ui/ade-v2-branch-sessions.spec.ts and
+// tests/mobile/task-detail.spec.ts read these.
+var branchSessionsMask = flowharness.Mask("worktree", "addedAt", "tip", "base", "setup", "createdAt", "dirtyToken", "agentSessionId", "terminalId", "resumes", "cwd", "startedAt", "lastActiveAt", "lastToolAt")
+
+func TestBranchSessions(t *testing.T) {
+	dir := t.TempDir()
+	f := newRemoveFixture(t, []fakeagent.Action{{WaitFile: filepath.Join(dir, "release")}})
+	one := f.agentCreate(t, "api", "feat/one")
+	two := f.agentCreate(t, "api", "feat/two")
+
+	l, err := f.app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: two.ID})
+	if err != nil {
+		t.Fatalf("StartAdHoc: %v", err)
+	}
+	f.app.OpenLaunch(t, l)
+	s := waitSession(t, f.app, l.SessionID, "running")
+	if s.BranchID != two.ID || s.TaskID != f.task.ID {
+		t.Fatalf("session = %+v, want branch %s of task %s", s, two.ID, f.task.ID)
+	}
+
+	res, err := f.app.W.AdeTask.Sessions(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var onTwo, onOne int
+	for _, x := range res.Sessions {
+		switch x.BranchID {
+		case two.ID:
+			onTwo++
+		case one.ID:
+			onOne++
+		}
+	}
+	if onTwo != 1 || onOne != 0 {
+		t.Fatalf("sessions on feat/two = %d, on feat/one = %d, want 1 and 0", onTwo, onOne)
+	}
+	f.app.Contract(t, "ade-branch-sessions", "AdeTaskService.Board#branches", f.sortedRows(t), branchSessionsMask)
+	f.app.Contract(t, "ade-branch-sessions", "AdeTaskService.Sessions", res, branchSessionsMask)
+}

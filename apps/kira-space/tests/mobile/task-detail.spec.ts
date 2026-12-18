@@ -40,3 +40,34 @@ test('a task that left the board shows the gone state with a way back', async ({
   await page.locator(`${t('task-gone')} a`).click();
   await expect(page).toHaveURL(/\/plan$/);
 });
+
+test('a branch row holding a session shows its sessions mark, a row without one none', async ({
+  page,
+  server,
+  app,
+}) => {
+  const b = board() as {
+    tasks: { id: string; branchIds: string[] }[];
+    branches: { id: string; taskId: string }[];
+  };
+  for (const task of b.tasks)
+    task.branchIds = b.branches.filter((x) => x.taskId === task.id).map((x) => x.id);
+  server.state.replies.board = b;
+  const sessions = contract<{ sessions: { branchId: string }[] }>(
+    'mobile-task',
+    'http:GET /api/ade/sessions#task-detail',
+  );
+  const held = sessions.sessions[0]?.branchId;
+  if (!held) throw new Error('contract session has no branch');
+  const row = `${t('phone-branch')}[data-branch-id="${held}"]`;
+  await app();
+  await openTaskByRoute(page, server.url, FIX);
+  await expect(page.locator(`${row} ${t('phone-branch-sessions')}`)).toHaveAttribute(
+    'data-state',
+    'open',
+  );
+  server.state.replies.sessions = { sessions: [] };
+  await page.reload();
+  await expect(page.locator(row)).toBeVisible();
+  await expect(page.locator(`${row} ${t('phone-branch-sessions')}`)).toHaveCount(0);
+});
