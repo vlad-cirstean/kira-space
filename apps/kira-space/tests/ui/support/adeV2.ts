@@ -577,10 +577,31 @@ export async function openTask(page: Page, id: string): Promise<void> {
   await page.locator('[data-testid="ade-main-tab"]').waitFor();
 }
 
-/** Opens the task, then the branch's panel. */
-export async function openBranchPanel(page: Page, taskId: string, branchId: string): Promise<void> {
+/** Opens the task and returns the branch's Main tab row. */
+export async function openBranchRow(
+  page: Page,
+  taskId: string,
+  branchId: string,
+): Promise<Locator> {
   await openTask(page, taskId);
-  await page.locator(`[data-testid="ade-task-branch"][data-branch-id="${branchId}"]`).click();
+  return page.locator(`[data-testid="ade-task-branch"][data-branch-id="${branchId}"]`);
+}
+
+/** Opens the task and hovers the branch's Main tab row; resolves its tooltip. */
+export async function openBranchTip(
+  page: Page,
+  taskId: string,
+  branchId: string,
+): Promise<Locator> {
+  await openTask(page, taskId);
+  await page
+    .locator(
+      `[data-testid="ade-task-branch"][data-branch-id="${branchId}"] [data-testid="ade-branch-name"]`,
+    )
+    .hover();
+  const tip = page.locator('[data-testid="ade-branch-tip"]').first();
+  await expect(tip).toBeVisible();
+  return tip;
 }
 
 export async function openActivity(page: Page, id = 'T_alerts'): Promise<void> {
@@ -767,7 +788,7 @@ export async function openSetup(page: Page): Promise<void> {
 /** Opens the plan with branch b_searchui in setup `state` and `lines` as its setup log. */
 export async function openSetupLog(
   relaunch: (options?: RelaunchOptions) => Promise<KiraApp>,
-  state: 'running' | 'ready',
+  state: 'running' | 'failed',
   lines: string[],
 ): Promise<Locator> {
   const board = adeBoard((b) => {

@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, emitAgentEvent, emitAgentSessions, openPlan, revealRow } from './support/adeV2';
+import {
+  adeBoard,
+  emitAgentEvent,
+  emitAgentSessions,
+  openBranchRow,
+  openPlan,
+  revealRow,
+} from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
@@ -68,8 +75,8 @@ test('queue after a review branch sends Rebase with queueWith', async ({ relaunc
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: board },
   ]);
-  await page.locator(row('b_authui')).click();
-  await page.locator(t('ade-panel-action-queue')).click();
+  const branch = await openBranchRow(page, 'T_auth', 'b_authui');
+  await branch.locator(t('ade-queue-after')).click();
   await page.locator(t('ade-dialog-send')).click();
   await expect.poll(() => calls(control, IPC.adeTaskAskOrchestrator)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskAskOrchestrator)[0]?.args).toMatchObject({
@@ -82,8 +89,6 @@ test('a TUI session at work lists a busy block with an override', async ({ relau
   const { window: page } = await openPlan(relaunch);
   await emitAgentSessions(page, ['term-tk01']);
   await emitAgentEvent(page, 'term-tk01', 'UserPromptSubmit');
-  await page.locator(row('b_billdash')).click();
-  await page.locator(t('ade-panel-action-start')).count();
   await page.locator(row('b_billdash')).click({ button: 'right' });
   await page.getByRole('menuitem', { name: /Merge into develop/ }).click();
   await expect(page.locator(t('ade-dialog'))).toBeVisible();
@@ -170,18 +175,14 @@ test('a session that ends first records nothing and says so', async ({ relaunch 
   await expect.poll(() => calls(control, IPC.adeTaskEndMerge)).toHaveLength(1);
 });
 
-test('Details lists Merge and Re-merge buttons and the stale tip invites a right click', async ({
-  relaunch,
-}) => {
+test('the stale tip invites a right click and the fix menu re-merges', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
-  await page.locator(row('b_auth')).click();
-  const develop = page.locator('[data-testid="ade-branch-into"][data-target="develop"]');
-  await expect(develop.locator(t('ade-branch-merge'))).toHaveText('Re-merge');
   // reka tooltips open on pointermove; a pointer already resting on the target dispatches none.
   await page.mouse.move(0, 0);
   await page.locator(row('b_auth')).getByText('dev ⚠').hover();
   await expect(page.getByText('Right-click to re-merge.').first()).toBeVisible();
-  await develop.locator(t('ade-branch-merge')).click();
+  await page.locator(row('b_auth')).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Re-merge into develop (stale)' }).click();
   await expect(page.locator(t('ade-dialog-title'))).toHaveText('Re-merge into develop');
 });
 

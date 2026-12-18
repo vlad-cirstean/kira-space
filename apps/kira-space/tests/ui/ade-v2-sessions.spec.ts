@@ -5,7 +5,7 @@ import {
   openPlan,
   openSessions,
   openSessionsMenu,
-  openTask,
+  selectTask,
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -13,7 +13,6 @@ import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
 const t = (id: string) => `[data-testid="${id}"]`;
-const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
 
 test('the task strip lists sessions by recency', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
@@ -140,16 +139,6 @@ test('a refused Close shows its error on the panel', async ({ relaunch }) => {
   );
 });
 
-test('a branch scope shows only that branch', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await page.locator(row('b_billdash')).click();
-  await page.locator(t('ade-panel-tab-sessions')).click();
-  const tabs = page.locator(`${t('ade-session-strip')} button`);
-  await expect(tabs).toHaveCount(2);
-  await expect(page.locator(t('ade-session-tab-9d10'))).toBeVisible();
-  await expect(page.locator(t('ade-session-tab-tk01'))).toBeVisible();
-});
-
 test('contract: an open-session event selects that session in its Sessions tab', async ({
   relaunch,
 }) => {
@@ -215,8 +204,11 @@ test('opening the Sessions tab gives the keyboard to the agent terminal; reselec
   const input = page.locator(`${t('repo-terminal-host')} textarea`);
   await expect(input).toBeFocused();
 
-  await openTask(page, 'T_cart');
-  await openTask(page, 'T_bill');
+  await selectTask(page, 'T_cart');
+  await selectTask(page, 'T_bill');
+  await expect(page.locator(t('repo-terminal-host'))).toBeVisible();
+  await expect(input).not.toBeFocused();
+  await page.locator(t('ade-panel-tab-main')).click();
   await expect(page.locator(t('repo-terminal-host'))).toHaveCount(0);
   await page.locator(t('ade-panel-tab-sessions')).click();
   await expect(page.locator(t('repo-terminal-host'))).toBeVisible();

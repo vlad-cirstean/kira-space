@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { type AdeBoardFx, adeBoard, openPlan, revealHead, revealRow } from './support/adeV2';
+import {
+  type AdeBoardFx,
+  adeBoard,
+  openBranchRow,
+  openPlan,
+  revealHead,
+  revealRow,
+} from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
@@ -62,8 +69,9 @@ test('the picker disables a branch and its descendants and shows Previous base o
     },
     [{ channel: IPC.adeTaskRepoBranches, response: repoBranches }] as never,
   );
-  await page.locator(row('b_auth')).click();
-  await page.locator(t('ade-panel-action-change-base')).click();
+  const authRow = await openBranchRow(page, 'T_auth', 'b_auth');
+  await authRow.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Change base' }).click();
   await page.locator(t('ade-base-picker')).click();
   await expect(page.locator(t('ade-base-picker-option-previous'))).toBeVisible();
   await expect(page.locator(t('ade-base-picker-option-feat/usage-billing'))).toHaveAttribute(
@@ -133,14 +141,12 @@ test('a refused Rebase keeps the dialog open with its message and the error', as
   await expect(page.locator(t('ade-dialog-message'))).toHaveValue('Rebase, keep merge commits.');
 });
 
-test('the same act from the panel header, fix menu and task menu has one label and call', async ({
+test('the same act from the row action, fix menu and task menu has one label and call', async ({
   relaunch,
 }) => {
   const { window: page, control } = await open(relaunch, onDevelop);
-  await page.locator(row('b_auth')).click();
-  const header = page.locator(t('ade-panel-action-rebase-base'));
-  await expect(header).toContainText('Rebase onto develop');
-  await page.keyboard.press('Escape');
+  const authRow = await openBranchRow(page, 'T_auth', 'b_auth');
+  await expect(authRow.locator(t('ade-rebase'))).toBeVisible();
   await page.locator(row('b_auth')).click({ button: 'right' });
   const fix = page.getByRole('menuitem', { name: 'Rebase onto develop' });
   await expect(fix).toBeVisible();
@@ -240,9 +246,9 @@ test('a pending base shows its tag, Retry rebase, and Abort rebase asks first', 
     });
   });
   await expect(authTask(page).locator(t('ade-tag')).first()).toBeVisible();
-  await page.locator(row('b_auth')).click();
-  await expect(page.locator(t('ade-panel-action-rebase-retry'))).toContainText('Retry rebase');
-  await page.locator(t('ade-panel-action-abort-rebase')).click();
+  const authRow = await openBranchRow(page, 'T_auth', 'b_auth');
+  await expect(authRow.locator(t('ade-rebase'))).toBeVisible();
+  await authRow.locator(t('ade-abort-rebase')).click();
   await expect(page.getByText('Abort rebase?')).toBeVisible();
   await expect(
     page.locator(t('ade-confirm-dialog')).getByRole('button', { name: 'Cancel' }),

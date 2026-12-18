@@ -23,7 +23,7 @@ test('the panel has no close control and stays after every switch', async ({ rel
   await selectTask(page, 'T_bill');
   await expect(page.locator(t('ade-panel'))).toBeVisible();
   await page.locator(`${t('ade-branch-row')}[data-branch-id="b_cart"]`).click();
-  await page.locator(t('ade-panel-back')).click();
+  await expect(page.locator(t('ade-main-tab'))).toBeVisible();
   await expect(page.locator(t('ade-panel'))).toBeVisible();
   await page.locator(t('ade-tab-later')).click();
   await page.locator(t('ade-tab-plan')).click();

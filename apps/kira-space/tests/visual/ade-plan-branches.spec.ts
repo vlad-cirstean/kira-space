@@ -2,12 +2,12 @@ import { expect, test } from '../ui/fixtures';
 import { adeBoard, openPlan, revealHead } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 
-// Branch chips on the Plan board and branch panel.
+// Branch chips on the Plan board.
 
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
 
-test('plan branch chips and branch panel', async ({ relaunch }) => {
+test('plan branch chips', async ({ relaunch }) => {
   const board = adeBoard((b) => {
     const auth = b.branches.find((x) => x.id === 'b_auth');
     if (!auth) throw new Error('fixture branch missing');
@@ -28,8 +28,4 @@ test('plan branch chips and branch panel', async ({ relaunch }) => {
   await expect(
     window.locator('[data-slot="tooltip-content"][data-variant="default"]'),
   ).toHaveScreenshot('plan-branch-plain-tip.png');
-  await window.locator('[data-testid="ade-branch-row"][data-branch-id="b_search"]').click();
-  await expect(window.locator('[data-testid="ade-branch-details"]')).toHaveScreenshot(
-    'branch-panel-details.png',
-  );
 });

@@ -6,7 +6,7 @@ import {
   adeBoardRow,
   adeFixture,
   contractBoardRow,
-  openBranchPanel,
+  openBranchTip,
   openPlan,
   openTask,
 } from './support/adeV2';
@@ -33,7 +33,7 @@ function boardWith(
   return contractBoardRow(SCENARIO, key, ROW, TIP, extra, edit);
 }
 
-test('contract: a pushed branch shows Pushed on its row and in the panel', async ({ relaunch }) => {
+test('contract: a pushed branch shows Pushed on its row', async ({ relaunch }) => {
   const cr = contract<Record<string, unknown>>(SCENARIO, 'AdeTaskService.ChangeRequests#pushed');
   const fx = adeFixture<{ branches: Record<string, unknown> }>('change-requests');
   const { window: page } = await openPlan(relaunch, [
@@ -45,8 +45,6 @@ test('contract: a pushed branch shows Pushed on its row and in the panel', async
   ]);
   await expect(row(page).locator(t('ade-branch-pushed'))).toHaveText('Pushed');
   await expect(row(page).locator(t('ade-branch-pr'))).toHaveAttribute('data-pr-state', 'open');
-  await openBranchPanel(page, TASK, ROW);
-  await expect(page.locator(t('ade-panel-pushed'))).toBeVisible();
 });
 
 test('contract: a branch whose remote ref lags shows no Pushed', async ({ relaunch }) => {
@@ -63,13 +61,13 @@ test('contract: a branch whose remote ref lags shows no Pushed', async ({ relaun
   await expect(row(page).locator(t('ade-branch-pushed'))).toHaveCount(0);
 });
 
-test('contract: an inferred base is marked in the panel', async ({ relaunch }) => {
+test('contract: an inferred base is marked in the row tip', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: boardWith('inferred') },
   ]);
-  await openBranchPanel(page, TASK, ROW);
-  await expect(page.locator(t('ade-panel-facts'))).toContainText('base feat/parent');
-  await expect(page.locator(t('ade-panel-base-inferred'))).toHaveText('Base inferred');
+  const tip = await openBranchTip(page, TASK, ROW);
+  await expect(tip).toContainText('feat/parent');
+  await expect(tip.locator(t('ade-branch-tip-base-inferred'))).toHaveText('Base inferred');
 });
 
 test('contract: an unattached worktree waits on each candidate and Attach posts its args', async ({
@@ -150,7 +148,7 @@ test('contract: a merged row whose worktree went leaves a draft row for the repo
   await expect(page.getByText('feat/m', { exact: true })).toHaveCount(0);
 });
 
-test('contract: an unmerged row whose worktree went stays, with no checkout line', async ({
+test('contract: an unmerged row whose worktree went stays, with no missing-branch line', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
@@ -163,6 +161,7 @@ test('contract: an unmerged row whose worktree went stays, with no checkout line
     },
   ]);
   await expect(row(page).locator(t('ade-branch-name'))).toHaveText('feat/u');
-  await openBranchPanel(page, TASK, ROW);
-  await expect(page.locator(t('ade-panel-checkout'))).toHaveCount(0);
+  await openTask(page, TASK);
+  await expect(page.locator(t('ade-task-branch'))).toBeVisible();
+  await expect(page.locator(t('ade-task-branch-missing'))).toHaveCount(0);
 });

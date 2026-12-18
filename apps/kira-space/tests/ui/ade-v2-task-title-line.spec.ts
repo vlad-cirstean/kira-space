@@ -57,7 +57,7 @@ test('a long task title stays inside the colour band at every width and font siz
   }
 });
 
-test('a wrapped long branch name stays inside the colour band', async ({ relaunch }) => {
+test('a long branch name stays inside its Main tab row and the panel', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     adeBoardSnapshot((b) => {
       const branch = b.branches.find((x) => x.id === 'b_cart');
@@ -65,7 +65,16 @@ test('a wrapped long branch name stays inside the colour band', async ({ relaunc
     }),
   ]);
   await page.setViewportSize({ width: 900, height: 900 });
-  await page.locator(`${t('ade-branch-row')}[data-branch-id="b_cart"]`).click();
-  await expect(page.locator(t('ade-panel-title'))).toContainText('feature/Gypsy');
+  await openTask(page, 'T_cart');
+  const row = page.locator(`${t('ade-task-branch')}[data-branch-id="b_cart"]`);
+  await expect(row.locator(t('ade-branch-name'))).toContainText('feature/Gypsy');
+  const [rowBox, nameBox, panelBox] = await Promise.all([
+    row.boundingBox(),
+    row.locator(t('ade-branch-name')).boundingBox(),
+    page.locator(t('ade-panel')).boundingBox(),
+  ]);
+  if (!rowBox || !nameBox || !panelBox) throw new Error('boxes missing');
+  expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 1);
+  expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(panelBox.x + panelBox.width + 1);
   await expectClear(page);
 });

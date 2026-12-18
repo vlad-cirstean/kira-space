@@ -124,13 +124,6 @@ test('the tabs are Main, Activity and Sessions, Main first, and Files is an icon
   expect(await expectBandUnderTitle(page)).toBe(bandOfTask('T_alerts').rest);
 });
 
-test('branch panel: the task colour band holds the title', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, panel());
-  await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_cart"]').first().click();
-  await expect(page.locator(t('ade-branch-details'))).toBeVisible();
-  await expectBandUnderTitle(page);
-});
-
 test('Files is a header icon: no tab, no right-click or More entry', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, panel());
   await openTask(page, 'T_cart');

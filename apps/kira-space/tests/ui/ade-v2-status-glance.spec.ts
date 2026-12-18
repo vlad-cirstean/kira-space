@@ -7,6 +7,7 @@ import {
   emitAgentEvent,
   emitAgentSessions,
   emitSessions,
+  openBranchTip,
   openPlan,
   openTask,
 } from './support/adeV2';
@@ -66,9 +67,8 @@ test('contract: a branch left dirty after its session ended waits as uncommitted
     { channel: IPC.adeTaskSessions, response: sessionsWith({}) },
   ]);
   await expect(chips(page, TASK).locator(t('ade-task-status'))).toHaveText('Uncommitted work');
-  await openTask(page, TASK);
-  await page.locator(`${t('ade-task-branch')}[data-branch-id="${ROW}"]`).click();
-  await expect(page.locator(t('ade-panel-diffstat'))).toHaveText('2 files, +3 −1');
+  const tip = await openBranchTip(page, TASK, ROW);
+  await expect(tip.locator(t('ade-branch-tip-changes'))).toHaveText('2 files, +3 −1');
 });
 
 test('without a session on the branch, dirty files raise no wait', async ({ relaunch }) => {

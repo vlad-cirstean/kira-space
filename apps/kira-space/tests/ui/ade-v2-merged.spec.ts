@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { type AdeBoardFx, adeBoard, adeFixture, openPlan } from './support/adeV2';
+import { type AdeBoardFx, adeBoard, adeFixture, openBranchRow, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
@@ -59,8 +59,9 @@ for (const key of [
   }) => {
     const { page, fixtureRow } = await open(relaunch, key);
     await expect(fixtureRow.locator(`${t('ade-tag')}[data-kind="merged"]`)).toHaveCount(0);
-    await fixtureRow.click();
-    await expect(page.locator(t('ade-panel-action-change-base'))).toBeVisible();
+    const branch = await openBranchRow(page, 'T_auth', 'b_auth');
+    await branch.click({ button: 'right' });
+    await expect(page.getByRole('menuitem', { name: 'Change base' })).toBeVisible();
   });
 }
 
@@ -68,7 +69,10 @@ for (const key of ['merged', 'squash-pr-head']) {
   test(`contract: ${key} is shown merged and offers no Change base`, async ({ relaunch }) => {
     const { page, fixtureRow } = await open(relaunch, key);
     await expect(fixtureRow.locator(`${t('ade-tag')}[data-kind="merged"]`)).toHaveCount(1);
-    await fixtureRow.click();
-    await expect(page.locator(t('ade-panel-action-change-base'))).toHaveCount(0);
+    const branch = await openBranchRow(page, 'T_auth', 'b_auth');
+    await expect(branch).toBeVisible();
+    await branch.click({ button: 'right' });
+    await expect(page.getByRole('menuitem').first()).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Change base' })).toHaveCount(0);
   });
 }

@@ -53,21 +53,19 @@ test('contract: Main holds the links, Activity holds notes, proof and timeline',
   await expect(page.locator(`${t('ade-activity-tab')} ${t('ade-links')}`)).toHaveCount(0);
 });
 
-test('each branch reopens on the tab it was left on', async ({ relaunch }) => {
+test('a board branch row opens its task on the Main tab at that row', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.locator(row('b_billdash')).click();
   await page.locator(t('ade-panel-tab-sessions')).click();
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
 
-  await page.locator(row('b_search')).click();
-  await expect(page.locator(t('ade-worktree-setup'))).toBeVisible();
+  await page.locator(row('b_billdash')).click();
+  await expect(page.locator(t('ade-main-tab'))).toBeVisible();
   await expect(page.locator(t('ade-sessions-tab'))).toHaveCount(0);
 
-  await page.locator(row('b_billdash')).click();
-  await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
-
-  await page.locator(t('ade-panel-back')).click();
+  await page.locator(row('b_search')).click();
   await expect(page.locator(t('ade-main-tab'))).toBeVisible();
+  await expect(page.locator(t('ade-worktree-setup'))).toBeVisible();
 });
 
 test('tab counts show in a grey circle badge', async ({ relaunch }) => {
