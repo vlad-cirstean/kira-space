@@ -136,7 +136,7 @@ func keepsEntries(what string, had []string, steps []agentmcp.StepEntry) error {
 		}
 	}
 	if len(missing) > 0 {
-		return agentmcp.ToolError(fmt.Sprintf("the new %s lacks %s. Send them again; to drop one, send it with state skipped.",
+		return agentmcp.ToolError(fmt.Sprintf("the new %s lacks %s. Send them again; to drop one, send it with state skipped and a reason.",
 			what, strings.Join(missing, ", ")))
 	}
 	return nil

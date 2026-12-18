@@ -174,7 +174,7 @@
     "waitingOn": "legal"
   },
   "State#cut": "Status is ééééééééééééééééééé….\nnote: status cut to 20 characters.\nnote: waitingOn cut to 40 characters.",
-  "State#tooLong": "status needs 1 to 20 characters.",
+  "State#tooLong": "status is 21 characters, at most 20: \"ééééééééééééééééééééé\".",
   "args:AdeTaskService.UpdateTask": {
     "patch": {
       "clearJira": false,
