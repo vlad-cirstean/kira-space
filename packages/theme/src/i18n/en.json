@@ -8036,6 +8036,9 @@
         "openInEditor": {
           "label": "Open in VS Code"
         },
+        "pick": {
+          "tooltip": "Choose the branch whose files to open"
+        },
         "refresh": {
           "tooltip": "Refresh files"
         },
@@ -8977,6 +8980,9 @@
           },
           "errorDisabled": {
             "body": "Reviews are off for this repository."
+          },
+          "files": {
+            "tooltip": "Open this branch’s files"
           },
           "headDiffers": {
             "hint": "Your local branch is not at the {short} head. The review applies to the {short} head."

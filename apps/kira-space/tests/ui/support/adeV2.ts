@@ -708,8 +708,22 @@ export async function openFilesWindow(
   relaunch: (options?: RelaunchOptions) => Promise<KiraApp>,
   control: readonly ControlSnapshot[] = taskFilesControl(),
   taskId = FILES_TASK,
+  branchId?: string,
+  open?: { path: string; line?: number },
 ): Promise<KiraApp> {
-  const target = { ...contract<{ taskId: string }>('ade-task-files', 'window'), taskId };
+  // One window per branch row: the task's first row unless the caller names another.
+  const row =
+    branchId ??
+    adeFixture<{ tasks: { id: string; branchIds: string[] }[] }>('board').tasks.find(
+      (x) => x.id === taskId,
+    )?.branchIds[0] ??
+    '';
+  const target = {
+    ...contract<{ taskId: string; branchId: string }>('ade-task-files', 'window'),
+    taskId,
+    branchId: row,
+    ...(open ? { open } : {}),
+  };
   const app = await relaunch({
     control: adeV2Control([
       ...control,

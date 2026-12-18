@@ -7,7 +7,6 @@ import TextTooltip from '@theme/components/TextTooltip.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Badge } from '@theme/components/ui/badge';
-import { NativeSelect } from '@theme/components/ui/native-select';
 import { ResizeHandle } from '@theme/components/ui/resizable';
 import { useLiveSize } from '@theme/components/ui/resizable/useLiveSize';
 import { t } from '@theme/i18n';
@@ -17,12 +16,14 @@ import { errorText } from '@workbench/bridge/codedError';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import PanelBar from '@workbench/components/PanelBar.vue';
 import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
-import { computed, onUnmounted, ref, useTemplateRef, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import { control } from '../../../bridge/control';
 import HostNotice from '../../../hosts/HostNotice.vue';
 import { useFileEditStore } from '../../../state/fileEdit';
 import { requestReveal } from '../../../views/repo/reveal';
 import { useTaskHostId } from '../readQueries';
+import { useAdeFilesWindowStore } from '../state/adeFilesWindow';
+import type { FileOpen } from '../wire';
 import AdeFileSearch from './AdeFileSearch.vue';
 import AdeFileTree from './AdeFileTree.vue';
 import AdeFileViewer from './AdeFileViewer.vue';
@@ -31,9 +32,9 @@ import { type FilesMode, useAdeFilesUiStore } from './state/filesUi';
 import { taskFileTabId, useTaskDir, useTaskFileLaunch } from './useTaskFiles';
 import { useTaskFileTargets } from './useTaskFileTargets';
 
-// One branch at a time. The viewer edits the worktree (read only for a host task); leaving a
-// file with unsaved edits asks first.
-const props = defineProps<{ taskId: string }>();
+// One branch row per window, chosen when the window opens. The viewer edits the worktree (read only
+// for a host task); leaving a file with unsaved edits asks first.
+const props = defineProps<{ taskId: string; branchId: string }>();
 const filesUi = useAdeFilesUiStore();
 const searchStore = useAdeFileSearchStore();
 const queryClient = useQueryClient();
@@ -41,21 +42,8 @@ const queryClient = useQueryClient();
 const { targets } = useTaskFileTargets(() => props.taskId);
 const hostId = useTaskHostId(() => props.taskId);
 const view = computed(() => filesUi.view);
-const branchId = computed(
-  () =>
-    targets.value.find((x) => x.branchId === view.value.branchId)?.branchId ??
-    targets.value[0]?.branchId ??
-    '',
-);
+const branchId = computed(() => props.branchId);
 const target = computed(() => targets.value.find((x) => x.branchId === branchId.value));
-const branchOptions = computed(() =>
-  targets.value.map((x) => ({
-    value: x.branchId,
-    label: x.main
-      ? t('space.ade.files.target.main.label', { repo: x.repo })
-      : `${x.repo} · ${x.branch}`,
-  })),
-);
 
 const mode = computed({
   get: () => view.value.mode,
@@ -110,26 +98,30 @@ async function onSearchOpen(
   filesUi.openFile[branchId.value] = path;
   requestReveal(taskFileTabId(branchId.value, path), reveal);
 }
-// Remounts the select on Cancel: it keeps the choice the user made, though the branch stayed.
-const selectKey = ref(0);
-async function onBranch(next: string): Promise<void> {
-  if (next === branchId.value) return;
-  if (await confirmLeave()) filesUi.patch({ branchId: next });
-  else selectKey.value++;
+// Shows path, at a line when given; a push for an open window and the boot-time open share it.
+async function onFileOpen(e: FileOpen): Promise<void> {
+  await onSearchOpen(e.path, { line: e.line ?? 1, column: 1 });
 }
+const filesWindow = useAdeFilesWindowStore();
+const stopOpen = control.onAdeFilesOpen((e) => void onFileOpen(e));
+onMounted(() => {
+  const pending = filesWindow.pendingOpen;
+  filesWindow.pendingOpen = null;
+  if (pending) void onFileOpen(pending);
+});
 
-// The worktree session lives while the window shows it; leaving the branch or closing releases it;
-// a native close releases it in Go.
+// The worktree session lives while the window shows it; closing releases it; a native close
+// releases it in Go.
 function release(id: string): void {
   if (id === '') return;
   searchStore.cancelSearch(id);
   searchStore.dropSearch(id);
   fireAndForget(control.adeTaskFilesClose(id), 'files');
 }
-watch(branchId, (_next, prev) => {
-  if (prev !== undefined) release(prev);
+onUnmounted(() => {
+  stopOpen();
+  release(branchId.value);
 });
-onUnmounted(() => release(branchId.value));
 
 const MIN_PANE = 140;
 const MIN_VIEWER = 160;
@@ -147,7 +139,7 @@ const pane = useLiveSize(
 
 <template>
   <EmptyState
-    v-if="branchId === ''"
+    v-if="!target"
     fill
     icon="folder"
     :title="t('space.ade.files.noRepo.empty')"
@@ -156,17 +148,6 @@ const pane = useLiveSize(
   <div v-else class="flex h-full min-h-0 flex-col" data-testid="ade-files-body">
     <HostNotice kind="pane" :host-id="hostId" />
     <PanelBar class="flex-row flex-wrap items-center">
-      <NativeSelect
-        v-if="targets.length > 1"
-        :key="selectKey"
-        :aria-label="t('common.field.branch.label')"
-        variant="bordered"
-        :model-value="branchId"
-        data-testid="ade-files-branch"
-        @update:model-value="(v) => onBranch(String(v))"
-      >
-        <option v-for="o in branchOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
-      </NativeSelect>
       <TextTooltip v-if="target?.main" :text="t('space.ade.files.main.tooltip')">
         <Badge variant="default" class="shrink-0" data-testid="ade-files-main">{{
           t('common.mainWorktree.tooltip')

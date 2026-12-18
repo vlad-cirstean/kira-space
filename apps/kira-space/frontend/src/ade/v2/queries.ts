@@ -32,6 +32,7 @@ import type {
   CreateTaskArgs,
   DismissFoundLinkArgs,
   EditLinkArgs,
+  FilesWindowArgs,
   FocusSessionArgs,
   ForwardReviewArgs,
   ForwardReviewResult,
@@ -343,11 +344,11 @@ export function useOpenReviewWindow() {
   });
 }
 
-/** Opens a task's Files window; Go focuses an already open one. */
+/** Opens a branch row's Files window; Go focuses an already open one and shows args.path in it. */
 export function useOpenFilesWindow() {
   return useMutation({
     mutationKey: ['adetask', 'openFilesWindow'],
-    mutationFn: (args: TaskArgs) => control.adeTaskOpenFilesWindow(args),
+    mutationFn: (args: FilesWindowArgs) => control.adeTaskOpenFilesWindow(args),
   });
 }
 

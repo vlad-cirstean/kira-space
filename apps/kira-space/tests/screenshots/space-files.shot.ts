@@ -90,7 +90,10 @@ test('task files window', async ({ relaunch, consoleErrors }) => {
     ...CAPTURE_LAUNCH,
     control: storyBoard([
       ...control,
-      { channel: IPC.adeTaskFilesWindowTarget, response: { ...target, taskId: STORY.taskId } },
+      {
+        channel: IPC.adeTaskFilesWindowTarget,
+        response: { ...target, taskId: STORY.taskId, branchId: BRANCH },
+      },
     ]),
   });
   await page.locator(t('ade-files-window')).waitFor();

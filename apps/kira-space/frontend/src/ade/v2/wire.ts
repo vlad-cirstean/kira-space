@@ -920,8 +920,27 @@ export interface Launch {
 export interface WindowKeyArgs {
   windowKey: string;
 }
+/** A file a Files window opens, at a 1-based line when set. */
+export interface FileOpen {
+  path: string;
+  line?: number;
+}
+/** Opens the branch row's Files window; path (and line) also opens that file there. */
+export interface FilesWindowArgs {
+  branchId: string;
+  path?: string;
+  line?: number;
+}
+export interface TaskFileGoToTargetArgs {
+  branchId: string;
+  rev: string;
+  path: string;
+}
+/** The branch row a Files window shows; open is a file to show at boot, served once. */
 export interface TaskFilesWindowTarget {
   taskId: string;
+  branchId: string;
+  open?: FileOpen;
 }
 export interface ReviewWindowTarget {
   taskId: string;

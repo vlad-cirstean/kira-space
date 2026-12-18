@@ -177,7 +177,11 @@ async function mountShell(): Promise<void> {
     queryKey: filesWindowTargetKey(windowKey),
     queryFn: () => control.adeTaskFilesWindowTarget({ windowKey }),
   });
-  if (taskFilesTarget) filesWindowStore.taskId = taskFilesTarget.taskId;
+  if (taskFilesTarget) {
+    filesWindowStore.taskId = taskFilesTarget.taskId;
+    filesWindowStore.branchId = taskFilesTarget.branchId;
+    filesWindowStore.pendingOpen = taskFilesTarget.open ?? null;
+  }
 
   // ensureWorkspaceShell runs per restored repo after hydrateTabs, which never calls back into it.
   const workbenchWindow = !reviewTarget && !captureItem && !filesWindow && !taskFilesTarget;

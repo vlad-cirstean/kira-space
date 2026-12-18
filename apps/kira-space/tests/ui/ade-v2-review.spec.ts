@@ -158,6 +158,85 @@ async function openPendingDiff(
   return page;
 }
 
+// Backend half: adeflow TestTaskFilesWindow and TestTaskFileGoToTarget.
+reviewTest(
+  'contract: the Files button opens the Files window of the review branch',
+  async ({ relaunch }) => {
+    const { window: page, control } = await relaunch({
+      control: reviewControl([{ channel: IPC.adeTaskOpenFilesWindow, response: true }]),
+      gitStream: GIT,
+    });
+    await page.locator(t('ade-review-window')).waitFor();
+    await page.locator(t('ade-review-open-files')).click();
+    await expect.poll(() => calls(control, IPC.adeTaskOpenFilesWindow)).toHaveLength(1);
+    const sent = calls(control, IPC.adeTaskOpenFilesWindow)[0]?.args;
+    expect(sent).toEqual({ branchId: target.branchId });
+    expect(Object.keys(sent as object)).toEqual(
+      Object.keys(contract('ade-task-files', 'args:AdeTaskService.OpenFilesWindow')),
+    );
+  },
+);
+
+reviewTest(
+  'contract: go to file resolves in the review worktree and opens it in its Files window',
+  async ({ relaunch }) => {
+    const live = contract<{ hunks: unknown[] }>('ade-review-open', 'goToTarget');
+    const { window: page, control } = await relaunch({
+      control: reviewControl([
+        ...webAppRepoControl(),
+        { channel: IPC.adeTaskFileGoToTarget, response: live },
+        { channel: IPC.adeTaskOpenFilesWindow, response: true },
+      ]),
+      gitStream: {
+        ...GIT,
+        extraResults: {
+          ...GIT.extraResults,
+          'file.read': { kind: 'found', content: 'export const a = 1;\n' },
+          'review.snapshot': { kind: 'none', text: null, reviewedAtSha: null },
+          'review.fileDiff': {
+            path: 'src/pending.ts',
+            deltaSource: 'noSnapshot',
+            body: { kind: 'text', hunks: [] },
+            reviewedRanges: [],
+            lineCount: 1,
+            reviewedAtSha: null,
+          },
+        },
+      },
+    });
+    await page.locator(t('ade-review-window')).waitFor();
+    await page
+      .locator(`${t('review-files-tree')} ${t('file-tree-row')}`, { hasText: 'pending.ts' })
+      .click();
+    await page.locator(t('repo-diff-go-to-file')).click();
+    await expect.poll(() => calls(control, IPC.adeTaskFileGoToTarget)).toHaveLength(1);
+    const asked = calls(control, IPC.adeTaskFileGoToTarget)[0]?.args as Record<string, string>;
+    expect(asked).toEqual({
+      branchId: target.branchId,
+      rev: REVIEW_FILES.branchTip,
+      path: 'src/pending.ts',
+    });
+    expect(Object.keys(asked).sort()).toEqual(
+      Object.keys(contract('ade-review-open', 'args:AdeTaskService.TaskFileGoToTarget')).sort(),
+    );
+    await expect.poll(() => calls(control, IPC.adeTaskOpenFilesWindow)).toHaveLength(1);
+    const opened = calls(control, IPC.adeTaskOpenFilesWindow)[0]?.args as {
+      branchId: string;
+      path: string;
+      line: number;
+    };
+    expect(opened.branchId).toBe(target.branchId);
+    expect(opened.path).toBe('src/pending.ts');
+    expect(opened.line).toBeGreaterThanOrEqual(1);
+    expect(Object.keys(opened).sort()).toEqual(
+      Object.keys(contract('ade-task-files', 'args:AdeTaskService.OpenFilesWindow#path')).sort(),
+    );
+    expect(live.hunks).toHaveLength(1);
+    // The main checkout's git stream is not asked: the window's worktree answers.
+    expect(await gitStreamRequests(page)).not.toContain('file.goToTarget');
+  },
+);
+
 reviewTest('a review diff opens side by side', async ({ relaunch }) => {
   const page = await openPendingDiff(relaunch);
   const editor = page.locator(t('repo-diff-editor'));

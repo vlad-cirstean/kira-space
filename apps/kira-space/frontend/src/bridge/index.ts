@@ -681,7 +681,7 @@ const spaceControl = {
     unwrap(AdeTaskService.ReviewWindowTarget(args)).then((r) =>
       trust<V2.ReviewWindowTarget | null>(r),
     ),
-  adeTaskOpenFilesWindow: (args: V2.TaskArgs): Promise<boolean> =>
+  adeTaskOpenFilesWindow: (args: V2.FilesWindowArgs): Promise<boolean> =>
     unwrap(AdeTaskService.OpenFilesWindow(args)),
   adeTaskFilesWindowTarget: (args: V2.WindowKeyArgs): Promise<V2.TaskFilesWindowTarget | null> =>
     unwrap(AdeTaskService.FilesWindowTarget(args)).then((r) =>
@@ -728,6 +728,10 @@ const spaceControl = {
   ): Promise<ResultOf<'blame.line'>> =>
     unwrap(AdeTaskService.TaskFileBlame({ branchId, path, line })).then((r) =>
       trust<ResultOf<'blame.line'>>(r),
+    ),
+  adeTaskFileGoToTarget: (args: V2.TaskFileGoToTargetArgs): Promise<ResultOf<'file.goToTarget'>> =>
+    unwrap(AdeTaskService.TaskFileGoToTarget(args)).then((r) =>
+      trust<ResultOf<'file.goToTarget'>>(r),
     ),
   // Results stream on onCodeSearch, matched by searchId.
   adeTaskFilesSearch: (branchId: string, req: SearchRequest): Promise<{ searchId: string }> =>
@@ -811,6 +815,8 @@ const spaceControl = {
     on(CHANNEL.adeTaskDbAudit, cb),
   onAdeTaskOpenSession: (cb: (event: V2.OpenSessionEvent) => void): (() => void) =>
     on(CHANNEL.adeTaskOpenSession, cb),
+  onAdeFilesOpen: (cb: (event: V2.FileOpen) => void): (() => void) =>
+    on(CHANNEL.adeTaskFilesOpen, cb),
 
   // The window reports what it shows; a notification click pushes reveal events back to the owning
   // window.

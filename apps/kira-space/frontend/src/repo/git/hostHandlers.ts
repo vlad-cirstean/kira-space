@@ -22,6 +22,7 @@ import type {
 } from '@kira/git-ipc';
 import { copyText } from '@workbench/behaviour/clipboard';
 import { nextTick } from 'vue';
+import { useAdeReviewWindowStore } from '../../ade/v2/state/adeReviewWindow';
 import { control } from '../../bridge/control';
 import { useCodeReposStore } from '../../state/coderepos';
 import { useLayoutStore } from '../../state/layout';
@@ -358,16 +359,26 @@ export function createHostHandlers(deps: HostHandlersDeps): HostHandlers {
       if (codeRepoId === undefined) {
         throw new Error(`hostHandlers: editor.goToFile: unknown git repoId ${gitRepoId}`);
       }
-      const target = await deps.remoteRequest(
-        'file.goToTarget',
-        { repoId: gitRepoId, rev, path },
-        signal,
-      );
+      // A review window resolves against its branch's worktree, which may not be the main
+      // checkout; a live file then opens in that branch's Files window.
+      const review = useAdeReviewWindowStore().target;
+      const inReview = review !== null && review.gitRepoId === gitRepoId;
+      const target = inReview
+        ? await control.adeTaskFileGoToTarget({ branchId: review.branchId, rev, path })
+        : await deps.remoteRequest('file.goToTarget', { repoId: gitRepoId, rev, path }, signal);
       switch (target.kind) {
         case 'live': {
           const finalLine =
             target.hunks !== null ? mapLineAcrossDiff(target.hunks, line, 'old') : line;
-          openRepoFileTab(codeRepoId, path, { preview: true, reveal: { line: finalLine } });
+          if (inReview) {
+            await control.adeTaskOpenFilesWindow({
+              branchId: review.branchId,
+              path,
+              line: finalLine,
+            });
+          } else {
+            openRepoFileTab(codeRepoId, path, { preview: true, reveal: { line: finalLine } });
+          }
           return { kind: 'liveFile', path, line: finalLine };
         }
         case 'historical': {

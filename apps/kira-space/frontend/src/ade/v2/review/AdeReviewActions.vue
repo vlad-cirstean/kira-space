@@ -10,12 +10,14 @@ import {
 } from '@theme/components/ui/dropdown-menu';
 import { TooltipDisabledTrigger } from '@theme/components/ui/tooltip';
 import { hostWords, type MessageKey, t } from '@theme/i18n';
+import { ICON } from '@theme/icons';
 import { useTimeoutFn } from '@vueuse/core';
 import { TIMING } from '@workbench/behaviour/timing';
 import { errorText } from '@workbench/bridge/codedError';
 import MenuItems from '@workbench/components/MenuItems.vue';
 import type { MenuItem } from '@workbench/state/contextMenu';
 import { computed, ref } from 'vue';
+import { useOpenFilesWindow } from '../queries';
 import type { ReviewWindowTarget } from '../wire';
 import AdeReviewSubmitDialog from './AdeReviewSubmitDialog.vue';
 import { reviewGate, useChangeRequestReview } from './useChangeRequestReview';
@@ -56,6 +58,11 @@ const items = computed<MenuItem[]>(() => {
   });
 });
 
+const openFiles = useOpenFilesWindow();
+const filesError = computed(() =>
+  openFiles.isError.value ? errorText(openFiles.error.value) : null,
+);
+
 const mode = ref<ChangeRequestReviewEvent | 'conversation' | null>(null);
 const posted = ref<'review' | 'comment' | null>(null);
 const clearPosted = useTimeoutFn(() => (posted.value = null), TIMING.postedStatus, {
@@ -68,11 +75,28 @@ function done(kind: 'review' | 'comment'): void {
 </script>
 
 <template>
-  <div
-    v-if="ok || unavailable || failed || none"
-    class="wails-no-drag flex shrink-0 items-center gap-1"
-    data-testid="ade-review-actions"
-  >
+  <div class="wails-no-drag flex shrink-0 items-center gap-1" data-testid="ade-review-actions">
+    <span
+      v-if="filesError"
+      role="alert"
+      class="max-w-64 truncate text-kira-sm text-error"
+      data-testid="ade-review-open-files-error"
+      >{{
+        filesError
+      }}</span
+    >
+    <TextTooltip :text="t('space.ade.review.actions.files.tooltip')">
+      <Button
+        variant="title"
+        size="title-labelled"
+        :pending="openFiles.isPending.value"
+        data-testid="ade-review-open-files"
+        @click="openFiles.mutate({ branchId: target.branchId })"
+      >
+        <CodiconIcon :name="ICON.taskFiles" :size="16" />
+        {{ t('common.module.files.label') }}
+      </Button>
+    </TextTooltip>
     <TextTooltip
       v-if="unavailable || failed || none"
       :text="
