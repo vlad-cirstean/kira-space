@@ -3,8 +3,10 @@ package ade
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -52,6 +54,10 @@ func (b *TaskBoard) goneVerdict(ctx context.Context, entry *gitsession.RepoEntry
 	if !ok {
 		return "deleted"
 	}
+	if i := slices.IndexFunc(inv, func(r porcelain.InventoryRef) bool { return r.Remote == "" && r.Short == row.Name }); i >= 0 && inv[i].WorktreePath != "" {
+		// Checked out in another folder: the worktree moved, it is not gone.
+		return ""
+	}
 	// Merged work sits in the main ref or in the local branch of the same name, whichever moved.
 	var into []string
 	if mainRef, mainTip, ok, _ := entry.MainRefIn(ctx, inv); ok {
@@ -68,12 +74,16 @@ func (b *TaskBoard) goneVerdict(ctx context.Context, entry *gitsession.RepoEntry
 	if b.seenIs(seenGone, row.ID, key) {
 		return ""
 	}
-	b.setSeen(seenGone, row.ID, key)
-	for _, tip := range into {
-		if in, err := entry.IsAncestor(ctx, ref.Tip, tip); err == nil && in {
-			return "merged"
+	// A row that never held a commit has a tip inside main from the start: its missing folder is no
+	// merge. A verdict is memoised only when it drops nothing, so a failed detach retries.
+	if row.HadCommits {
+		for _, tip := range into {
+			if in, err := entry.IsAncestor(ctx, ref.Tip, tip); err == nil && in {
+				return "merged"
+			}
 		}
 	}
+	b.setSeen(seenGone, row.ID, key)
 	return ""
 }
 

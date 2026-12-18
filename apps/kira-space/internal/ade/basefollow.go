@@ -2,6 +2,8 @@ package ade
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -60,7 +62,13 @@ func (b *TaskBoard) wantedBase(ctx context.Context, rec model.CodeRepo, entry *g
 	if !ok {
 		return "", false
 	}
-	key := me.Tip + "\x00" + row.Base
+	// Every ref tip is in the key: a candidate base added or moved later changes the answer.
+	h := sha256.New()
+	h.Write([]byte(me.Tip + "\x00" + row.Base))
+	for _, r := range inv {
+		h.Write([]byte("\x00" + r.Ref + "=" + r.Tip))
+	}
+	key := hex.EncodeToString(h.Sum(nil))
 	if b.seenIs(seenBase, row.ID, key) {
 		return "", false
 	}
