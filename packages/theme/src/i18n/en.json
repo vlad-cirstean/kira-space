@@ -6897,6 +6897,9 @@
           "label": "Weekend"
         }
       },
+      "baseInferred": {
+        "label": "Base {base}, inferred"
+      },
       "branchFacts": {
         "label": "↑{ahead} ↓{behind}"
       },

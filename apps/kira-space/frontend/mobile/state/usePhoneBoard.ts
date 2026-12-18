@@ -42,6 +42,8 @@ export interface PhoneBranch {
   changes: string;
   pushed: boolean;
   baseInferred: boolean;
+  /** The base branch name, the wire `base`. */
+  base: string;
   pr: ChangeRequest | null;
 }
 
@@ -174,6 +176,7 @@ export const usePhoneBoard = createSharedComposable(() => {
             changes: changeSizeText(br.diffStat),
             pushed: pushState(br) === 'pushed',
             baseInferred: br.baseInferred === true,
+            base: br.base,
             pr: prs[br.id] ?? null,
           };
         }),

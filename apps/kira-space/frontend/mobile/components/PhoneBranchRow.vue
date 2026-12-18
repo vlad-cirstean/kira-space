@@ -54,7 +54,7 @@ defineProps<{ branch: PhoneBranch }>();
         t('space.ade.artifacts.status.pushed.status')
       }}</span>
       <span v-if="branch.baseInferred" data-testid="phone-branch-inferred">{{
-        t('space.ade.branchPanel.baseInferred.label')
+        t('mobile.plan.baseInferred.label', { base: branch.base })
       }}</span>
       <span v-if="branch.dirty" data-testid="phone-branch-dirty">{{
         t('space.ade.agentDialog.riskUncommitted.label', { count: branch.dirty })

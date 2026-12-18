@@ -13,29 +13,39 @@ import (
 type baseCand struct {
 	name   string // "" is main
 	behind int    // commits on the tip not reachable from the candidate
+	ahead  int    // commits on the candidate not reachable from the tip
 }
 
 // pickBase is the closest candidate; a tie, or no candidate, keeps current. A candidate the tip
 // holds nothing past is dropped unless it is current: a fresh child shares its parent's tip with
 // the branch it came from, and a merged row sits at its base, so neither says which base is meant.
+// Of equally close candidates only those the tip contains count, so a row rebased back onto main
+// leaves a sibling branch it no longer contains.
 func pickBase(current string, cands []baseCand) string {
-	best, winners := -1, []string{}
+	best, winners := -1, make([]baseCand, 0, len(cands))
 	for _, c := range cands {
 		if c.behind == 0 && c.name != current {
 			continue
 		}
 		switch {
 		case best < 0 || c.behind < best:
-			best, winners = c.behind, []string{c.name}
+			best, winners = c.behind, append(winners[:0], c)
 		case c.behind == best:
-			winners = append(winners, c.name)
+			winners = append(winners, c)
 		}
 	}
+	if contained := slices.DeleteFunc(slices.Clone(winners), func(c baseCand) bool { return c.ahead != 0 }); len(contained) > 0 {
+		winners = contained
+	}
+	names := make([]string, len(winners))
+	for i, c := range winners {
+		names[i] = c.name
+	}
 	switch {
-	case slices.Contains(winners, current):
+	case slices.Contains(names, current):
 		return current
-	case len(winners) == 1:
-		return winners[0]
+	case len(names) == 1:
+		return names[0]
 	}
 	return current
 }
@@ -56,8 +66,8 @@ func (b *TaskBoard) baseCands(ctx context.Context, entry *gitsession.RepoEntry, 
 	below := descendants(byID, self.ID)
 	var cands []baseCand
 	add := func(cand string, tip string) {
-		if _, behind, err := aheadBehind(ctx, entry, caches, tip, me.Tip); err == nil {
-			cands = append(cands, baseCand{name: cand, behind: behind})
+		if ahead, behind, err := aheadBehind(ctx, entry, caches, tip, me.Tip); err == nil {
+			cands = append(cands, baseCand{name: cand, behind: behind, ahead: ahead})
 		}
 	}
 	if _, mainTip, ok, err := entry.MainRefIn(ctx, inv); err == nil && ok {

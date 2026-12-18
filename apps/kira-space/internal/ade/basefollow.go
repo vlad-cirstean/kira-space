@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
@@ -24,12 +25,13 @@ func (b *TaskBoard) followBases(ctx context.Context, rec model.CodeRepo, entry *
 		return
 	}
 	remote, _ := entry.DefaultRemote(ctx)
-	followed, changed := map[string]bool{}, false
+	var followed []string
+	changed := false
 	for _, row := range live {
 		if row.CodeRepoID != rec.ID || row.Kind != model.AdeBranchKindMine || row.Name == "" || !row.BaseInferred || row.BasePendingFrom != "" || b.reconcileBusy(row) {
 			continue
 		}
-		followed[row.ID] = true
+		followed = append(followed, row.ID)
 		want, ok := b.wantedBase(ctx, rec, entry, inv, remote, row)
 		if ok && want != row.Base && b.writeFollowedBase(ctx, row, want) {
 			changed = true
@@ -164,18 +166,20 @@ func (b *TaskBoard) setBaseSeen(rowID, key string) {
 	t.baseSeen[rowID] = key
 }
 
-// pruneBaseSeen drops memo entries of rows that are gone or no longer followed in this repo.
-func (b *TaskBoard) pruneBaseSeen(live []model.AdeTaskBranch, repoID string, followed map[string]bool) {
-	alive := make(map[string]bool, len(live))
-	for _, row := range live {
-		alive[row.ID] = row.CodeRepoID != repoID || followed[row.ID]
-	}
+// pruneBaseSeen forgets rows that are gone or no longer followed in this repo.
+func (b *TaskBoard) pruneBaseSeen(live []model.AdeTaskBranch, repoID string, followed []string) {
 	t := &b.passive
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.init()
+	var keep []string
+	for _, row := range live {
+		if row.CodeRepoID != repoID || slices.Contains(followed, row.ID) {
+			keep = append(keep, row.ID)
+		}
+	}
 	for id := range t.baseSeen {
-		if !alive[id] {
+		if !slices.Contains(keep, id) {
 			delete(t.baseSeen, id)
 		}
 	}

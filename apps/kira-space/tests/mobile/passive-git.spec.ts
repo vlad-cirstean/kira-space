@@ -14,6 +14,7 @@ type Board = {
     taskId: string;
     tip: string;
     remoteTip?: string;
+    base: string;
     baseInferred?: boolean;
   }[];
   unattached: { codeRepoId: string; path: string }[];
@@ -72,6 +73,7 @@ test('a branch whose remote tip is its tip reads Pushed, an inferred base is mar
   const b = board();
   for (const br of b.branches) {
     br.remoteTip = br.tip;
+    br.base = 'feat/parent';
     br.baseInferred = true;
   }
   // The contract masks the task's branch ids.
@@ -81,5 +83,7 @@ test('a branch whose remote tip is its tip reads Pushed, an inferred base is mar
   await app();
   await openTask(page, server.url, b);
   await expect(page.locator(t('phone-branch-pushed')).first()).toHaveText('Pushed');
-  await expect(page.locator(t('phone-branch-inferred')).first()).toHaveText('Base inferred');
+  await expect(page.locator(t('phone-branch-inferred')).first()).toHaveText(
+    'Base feat/parent, inferred',
+  );
 });
