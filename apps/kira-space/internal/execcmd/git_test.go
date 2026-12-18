@@ -20,6 +20,12 @@ func TestParseGit(t *testing.T) {
 		{"git pull --ff-only", GitPull, Write},
 		{"git pull", GitPull, Write},
 		{"git pull --rebase origin main", GitPull, Write},
+		{"git pull -s ort origin main", GitPull, Write},
+		{"git pull --strategy=recursive origin main", GitPull, Write},
+		{"git pull --strategy-option=theirs origin main", GitPull, Write},
+		{"git pull -X theirs origin main", GitPull, Write},
+		{"git fetch --no-recurse-submodules origin", GitFetch, Write},
+		{"git push --no-recurse-submodules origin main", GitPush, Destructive},
 		{"git fetch -f origin", GitFetch, Write},
 		{"git fetch --depth=1 origin", GitFetch, Write},
 		{"git fetch --depth 1 origin", GitFetch, Write},
@@ -113,6 +119,21 @@ func TestParseGit(t *testing.T) {
 		{"git clone --no-depth --reference=/any/repo https://example.com/o/r", denied},
 		{"git fetch --depth --upload-pack=CMD origin", denied},
 		{"git fetch --depth https://attacker.example/x origin", denied},
+		{"git fetch --recurse-submodules origin", denied},
+		{"git fetch --recurse-submodules=on-demand origin", denied},
+		{"git fetch --recurse-sub origin", denied},
+		{"git pull --recurse-submodules=yes origin main", denied},
+		{"git push --recurse-submodules=on-demand origin main", denied},
+		{"git push --recurse-submodules on-demand origin main", denied},
+		{"git fetch --multiple origin evil", denied},
+		{"git fetch -m origin evil", denied},
+		{"git pull -s x origin main", "not built in"},
+		{"git pull -sx origin main", "not built in"},
+		{"git pull --strategy=x origin main", "not built in"},
+		{"git pull --strategy x origin main", "not built in"},
+		{"git pull --strat=x origin main", "not built in"},
+		{"git pull -ffs x origin main", "not built in"},
+		{"git pull -s", "needs a value"},
 	}
 	for _, c := range refused {
 		_, err := ParseGit(strings.Fields(c.cmd))
@@ -120,6 +141,10 @@ func TestParseGit(t *testing.T) {
 		if !errors.As(err, &r) || r.Escapable || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: err %v, want a non-escapable refusal with %q", c.cmd, err, c.want)
 		}
+	}
+	// git reads -r's value attached, so -rs does not consume the next argument as a strategy.
+	if g, err := ParseGit(strings.Fields("git pull -rs ort")); err != nil || g.Remote != "ort" {
+		t.Errorf("pull -rs ort: %+v %v", g, err)
 	}
 	g, err := ParseGit(strings.Fields("git push --delete --no-delete origin x"))
 	if err != nil || g.Op != GitPush {

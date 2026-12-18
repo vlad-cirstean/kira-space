@@ -156,6 +156,9 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOut
 			notes = append(notes, hooksOffNote)
 		}
 	}
+	// A submodule's config and hooks are agent-written, and git would run its fetch or push outside
+	// the sandbox: no config default may recurse.
+	args = append([]string{"-c", "submodule.recurse=false", "-c", "fetch.recurseSubmodules=false", "-c", "push.recurseSubmodules=no"}, args...)
 	if p.cmd.Op == execcmd.GitPush {
 		// A bare --force-with-lease after a fetch still refuses a remote commit the agent never
 		// saw.
@@ -167,10 +170,6 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOut
 	entry, err := b.openRepo(ctx, p.rec.ID)
 	if err != nil {
 		return dbmcp.GitOutcome{}, err
-	}
-	if cd := entry.Summary.CommonDir; cd != "" {
-		// A sandboxed agent can rewrite commondir and pointer files; git then reads another config.
-		env = append(env, "GIT_COMMON_DIR="+cd)
 	}
 	kind := gitsession.GitRunWrite
 	switch p.cmd.Op {
@@ -222,10 +221,34 @@ func (b *TaskBoard) planGit(ctx context.Context, o dbmcp.ApprovalOrigin, argv []
 	if err := b.gitSite(ctx, p); err != nil {
 		return nil, err
 	}
+	if err := b.gitRemoteConfigured(ctx, p); err != nil {
+		return nil, err
+	}
 	if err := b.gitPrepare(ctx, p); err != nil {
 		return nil, err
 	}
 	return p, nil
+}
+
+// gitRemoteConfigured refuses a remote operand that is no configured remote of the repo: git reads
+// any other name as a URL, so a relative path would select the local transport and run the target's
+// hooks outside the sandbox.
+func (b *TaskBoard) gitRemoteConfigured(ctx context.Context, p *gitPlanned) error {
+	if p.site == siteClone || p.cmd.Remote == "" {
+		return nil
+	}
+	entry, err := b.openRepo(ctx, p.rec.ID)
+	if err != nil {
+		return err
+	}
+	remotes, err := entry.Remotes(ctx)
+	if err != nil {
+		return err
+	}
+	if !slices.Contains(remotes, p.cmd.Remote) {
+		return fmt.Errorf("exec refused: %q is not a configured remote of %s (configured: %s). Nothing ran", p.cmd.Remote, p.nick, strings.Join(remotes, ", "))
+	}
+	return nil
 }
 
 func gitFolder(cwd, dir string) (string, error) {

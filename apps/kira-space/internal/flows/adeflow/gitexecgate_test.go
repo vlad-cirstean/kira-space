@@ -244,6 +244,22 @@ func TestGitExecApprovalItem(t *testing.T) {
 	await(t, ch)
 }
 
+// A remote operand that is no configured remote reads as a URL in git, so a relative path would run
+// another repo's receive hooks outside the sandbox.
+func TestGitExecRemoteMustBeConfigured(t *testing.T) {
+	f := newGateFixture(t)
+	wt := f.addWorktree(t, "feat/r", "main")
+	f.repo.Git("init", "-q", "--bare", filepath.Join(wt, "x"))
+	g := "git -C " + wt + " "
+	for _, c := range []string{"push x feat/r", "fetch x", "pull x main", "ls-remote x", "remote show x"} {
+		out, bad := f.git(t, g+c)
+		if !bad || !strings.Contains(out, "not a configured remote") || !strings.Contains(out, "Nothing ran") {
+			t.Fatalf("%s = %q (error %v), want the unconfigured-remote refusal", c, out, bad)
+		}
+	}
+	f.mustGit(t, g+"ls-remote origin")
+}
+
 // `> FILE` writes git's stdout as every exec path does; a failed write is an error.
 func TestGitExecRedirect(t *testing.T) {
 	f := newGateFixture(t)

@@ -210,6 +210,27 @@ type EnvSource interface {
 	Current() []string
 }
 
+// pinnedRunner sets GIT_COMMON_DIR on every spawn, so a rewritten commondir or .git pointer file
+// in a worktree an agent can write never redirects Kira's git to another config. Spec.Env wins.
+type pinnedRunner struct {
+	Runner
+	commonDir string
+}
+
+// PinCommonDir wraps r so every spawn runs against commonDir; a submodule child drops it through
+// git's own local_repo_env. An empty commonDir returns r.
+func PinCommonDir(r Runner, commonDir string) Runner {
+	if commonDir == "" {
+		return r
+	}
+	return pinnedRunner{Runner: r, commonDir: commonDir}
+}
+
+func (p pinnedRunner) Start(ctx context.Context, gitPath string, spec Spec) (Process, error) {
+	spec.Env = append([]string{"GIT_COMMON_DIR=" + p.commonDir}, spec.Env...)
+	return p.Runner.Start(ctx, gitPath, spec)
+}
+
 type execRunner struct{ env EnvSource }
 
 // NewExecRunner runs git with the process environment.

@@ -95,6 +95,12 @@ var gitDeniedFlags = map[string]struct{ long, short string }{
 	"*":         {long: "upload-pack receive-pack exec repo config"},
 	"clone":     {long: "template separate-git-dir reference reference-if-able bundle-uri", short: "cu"},
 	"ls-remote": {short: "u"},
+	// A submodule's config and hooks are agent-written, and its fetch or push runs outside the
+	// sandbox; only the --no- form passes.
+	// --multiple reads every positional as a remote, which the configured-remote check never sees.
+	"fetch": {long: "recurse-submodules multiple", short: "m"},
+	"pull":  {long: "recurse-submodules"},
+	"push":  {long: "recurse-submodules"},
 }
 
 // gitFlagSpec lists one verb's flags by how git reads them. Kira and git must split argv the same
@@ -135,6 +141,41 @@ var gitFlagSpecs = map[string]gitFlagSpec{
 	},
 }
 
+// gitStrategies are the merge strategies git builds in; any other name runs git-merge-NAME from
+// PATH.
+var gitStrategies = []string{"ort", "recursive", "resolve", "octopus", "ours", "subtree"}
+
+func gitBuiltinStrategy(v string) bool { return slices.Contains(gitStrategies, v) }
+
+// gitStrategyArg reads flag element s of pull as a merge strategy: its attached value, and whether
+// that value is attached (else it is the next argument). ok is false for any other flag. Git takes
+// unique abbreviations, so any prefix of --strategy counts; --strategy-option and -X are not
+// strategies.
+func gitStrategyArg(verb, s string) (val string, attached, ok bool) {
+	if verb != "pull" {
+		return "", false, false
+	}
+	if long, isLong := strings.CutPrefix(s, "--"); isLong {
+		name, v, hasVal := strings.Cut(long, "=")
+		if name == "" || name == "strategy-option" || !strings.HasPrefix("strategy", name) {
+			return "", false, false
+		}
+		return v, hasVal, true
+	}
+	for i, r := range s[1:] {
+		switch {
+		case r == 's':
+			rest := s[i+2:]
+			return rest, rest != "", true
+		case r == 'r':
+			return "", false, false
+		case strings.ContainsRune(gitFlagSpecs[verb].valShort, r):
+			return "", false, false
+		}
+	}
+	return "", false, false
+}
+
 // gitFlagValue classifies flag element s of verb: 0 when it stands alone or carries its value
 // attached, 1 when git reads the next argument as its value, -1 when Kira cannot tell which.
 func gitFlagValue(verb, s string) int {
@@ -161,6 +202,9 @@ func gitFlagValue(verb, s string) int {
 	}
 	for i, r := range s[1:] {
 		switch {
+		// Pull's -r takes an optional value, which git reads attached: the rest of the cluster.
+		case verb == "pull" && r == 'r':
+			return 0
 		case strings.ContainsRune(sp.valShort, r):
 			if i+2 < len(s) {
 				return 0
@@ -262,6 +306,9 @@ func (g *GitCmd) parseFlags(verb string, args []string) (gitArgs, error) {
 			return a, gitRefuse("git %s %s runs a program or names a URL outside the repo's remotes; Kira never passes it", verb, s)
 		}
 		g.Flags = append(g.Flags, s)
+		if v, attached, ok := gitStrategyArg(verb, s); ok && attached && !gitBuiltinStrategy(v) {
+			return a, gitRefuse("git %s: merge strategy %q is not built in; git would run git-merge-%s from PATH", verb, v, v)
+		}
 		switch gitFlagValue(verb, s) {
 		case -1:
 			return a, gitRefuse("git %s: option %s is not known: attach its value with =, as --depth=1", verb, s)
@@ -270,6 +317,9 @@ func (g *GitCmd) parseFlags(verb string, args []string) (gitArgs, error) {
 				return a, gitRefuse("git %s: option %s needs a value", verb, s)
 			}
 			i++
+			if _, attached, ok := gitStrategyArg(verb, s); ok && !attached && !gitBuiltinStrategy(args[i]) {
+				return a, gitRefuse("git %s: merge strategy %q is not built in; git would run git-merge-%s from PATH", verb, args[i], args[i])
+			}
 			if gitValueDenied(verb, args[i]) {
 				return a, gitRefuse("git %s: value %q of %s runs a program or names a URL outside the repo's remotes; Kira never passes it", verb, args[i], s)
 			}
@@ -429,7 +479,7 @@ func CheckGitRev(s string) error {
 // of `remote` is local and can hold URLs with credentials.
 func gitRemote(g *GitCmd, rest []string) error {
 	if len(rest) == 2 && rest[0] == "show" && reGitName.MatchString(rest[1]) {
-		g.Sub = "show"
+		g.Sub, g.Remote = "show", rest[1]
 		g.set(GitRead, Read)
 		return nil
 	}
