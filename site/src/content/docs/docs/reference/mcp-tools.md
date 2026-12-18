@@ -36,7 +36,6 @@ Files in the task folder need no tool: Kira watches the folder and applies saves
 
 Actions of `state`:
 
-- `repo.declare`: add registered repositories to the task. Args: `repos`.
 - `worktree.remove`: remove the worktree of one of the task's own branches, with no prompt. The git branch stays; add it again with `git worktree add` through `exec`. Refused when the branch is not the task's own, has no worktree or is your working folder. Also refused when it is busy, open, blocked (locked, open elsewhere, main checkout) or has uncommitted changes. There is no discard argument. Args: `repo`, `branch`.
 - `operation.cancel`: stop one running git operation of the task, such as a slow fetch or push. Args: `opId` from `state.yaml`.
 - `step.finish`: report how the step ended. Call it once, last. In a session only `done`. The reply lists the task's artifacts. Args: `status`, `reason`, `conflictedFiles`, `lastGitError`, `tried`.
