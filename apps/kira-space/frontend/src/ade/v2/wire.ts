@@ -305,9 +305,11 @@ export interface Task {
   color: number;
   branchIds: string[];
   createdAt: number;
-  /** The newest status event's text, '' before any (shown as "new"); waitingOn is its line. */
+  /** Newest orchestrator or user status, '' before any (shown as "new"); waitingOn is its line. */
   status: string;
   waitingOn: string;
+  /** Who wrote that status. */
+  statusBy?: TimelineActor;
   /** The orchestrator finished the task, or the user marked it done. */
   done: boolean;
   handoverDrafts: Handover[];
@@ -901,6 +903,9 @@ export interface Session {
   lastTool?: string /* last tool name the session ran */;
   lastToolAt?: number;
   unseen: boolean /* finished, not viewed since */;
+  /** The session's own newest status and wait; absent before any. */
+  status?: string;
+  waitingOn?: string;
 }
 export interface SessionsResult {
   sessions: Session[];

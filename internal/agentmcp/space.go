@@ -96,8 +96,9 @@ type SpaceTools interface {
 	DecideStep(ctx context.Context, call SpaceCall, name, decision, reason string) (string, error)
 	// PickWorkflow records the workflow name as given; there is no lookup.
 	PickWorkflow(ctx context.Context, call SpaceCall, workflow, reason string) error
-	// SetStatus appends a status event; a text over its limits is a ToolError.
-	SetStatus(ctx context.Context, call SpaceCall, status, waitingOn, reason string) error
+	// SetStatus appends a status event for the caller; text over its limits is cut. The reply says
+	// what was set and what was cut; an empty status is a ToolError.
+	SetStatus(ctx context.Context, call SpaceCall, status, waitingOn, reason string) (string, error)
 	// RecordNote writes a task note file as the caller.
 	RecordNote(ctx context.Context, call SpaceCall, text string) error
 	// SendMessage logs a message and queues it for delivery at the recipient's next turn end; an

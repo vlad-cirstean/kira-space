@@ -351,7 +351,9 @@ func (f *timelineFold) apply(ev *adewire.TimelineEvent, i int) {
 	case adewire.EventWorkflowPick:
 		f.v.picked = ev.Workflow
 	case adewire.EventStatusSet:
-		f.v.status, f.v.waitingOn, f.v.statusAt = ev.Status, ev.WaitingOn, ev.At
+		if ev.Actor.Role != model.AdeActorStep { // a step agent's status is its session's
+			f.v.status, f.v.waitingOn, f.v.statusAt = ev.Status, ev.WaitingOn, ev.At
+		}
 	}
 }
 

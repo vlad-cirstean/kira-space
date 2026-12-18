@@ -188,9 +188,9 @@ func (f *fakeSpace) PickWorkflow(_ context.Context, call SpaceCall, workflow, re
 	return nil
 }
 
-func (f *fakeSpace) SetStatus(_ context.Context, call SpaceCall, status, waitingOn, reason string) error {
+func (f *fakeSpace) SetStatus(_ context.Context, call SpaceCall, status, waitingOn, reason string) (string, error) {
 	f.rec("setstatus|" + call.TaskID + "|" + status + "|" + waitingOn + "|" + reason)
-	return nil
+	return "Status is " + status + ".", nil
 }
 
 func (f *fakeSpace) RecordNote(_ context.Context, call SpaceCall, text string) error {
@@ -378,11 +378,11 @@ func TestToolSchemaBudget(t *testing.T) {
 		grant  Grant
 		budget int
 	}{
-		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 241},
-		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 241},
-		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 277},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 771},
-		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 398},
+		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 331},
+		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 331},
+		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 367},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 741},
+		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 367},
 	} {
 		g := c.grant
 		g.Agent = claude.New()
@@ -622,5 +622,47 @@ func TestAgentSpawnListing(t *testing.T) {
 			t.Errorf("%s: agent.spawn listed = %v, want %v", name, got, c.want)
 		}
 		rel()
+	}
+}
+
+// A step session may call every timeline action and finish as failed, each with no reason.
+func TestStepGrantOpenActions(t *testing.T) {
+	space := &fakeSpace{}
+	srv := NewServer(Options{Dir: t.TempDir(), Space: space})
+	t.Cleanup(func() { _ = srv.Close() })
+	cfg, rel, err := srv.Register(Grant{Agent: claude.New(), TaskID: "task-1", SessionID: "s", Space: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rel()
+	sess, err := connect(t, cfg, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := sess.ListTools(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := json.Marshal(res.Tools)
+	for _, a := range []string{"status.set", "step.enter", "step.goto", "step.decide", "workflow.pick"} {
+		if !strings.Contains(string(raw), a+":") {
+			t.Errorf("step grant does not list %s", a)
+		}
+	}
+	for action, args := range map[string]map[string]any{
+		"status.set":    {"status": "Testing"},
+		"step.enter":    {"name": "Plan"},
+		"step.goto":     {"to": "Plan"},
+		"step.decide":   {"name": "Plan", "decision": "accept"},
+		"workflow.pick": {"workflow": "feature"},
+		"step.finish":   {"status": "failed"},
+	} {
+		_, reply := stateCall(t, sess, action, args)
+		if it := firstItem(t, reply); it["status"] == "invalid" {
+			t.Errorf("%s refused: %v", action, it)
+		}
+	}
+	if _, reply := stateCall(t, sess, "step.finish", map[string]any{"status": "skipped"}); firstItem(t, reply)["status"] == "invalid" {
+		t.Errorf("skipped without a reason refused: %v", reply)
 	}
 }

@@ -4,26 +4,30 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
-// checkStatusText trims a status and its waiting line and refuses text over the limits or on
-// several lines.
-func checkStatusText(status, waitingOn string) (string, string, error) {
-	status, waitingOn = strings.TrimSpace(status), strings.TrimSpace(waitingOn)
-	if n := utf8.RuneCountInString(status); n < 1 || n > model.AdeStatusMax {
-		return "", "", fmt.Errorf("status needs 1 to %d characters", model.AdeStatusMax)
+// boundStatus trims a status and its waiting line, joins lines and cuts both to their limits; notes
+// names each cut. Only an empty status is refused: a blank badge would erase the task's status.
+func boundStatus(status, waitingOn string) (string, string, []string, error) {
+	oneLine := func(v string) string { return strings.Join(strings.Fields(v), " ") }
+	status, waitingOn = oneLine(status), oneLine(waitingOn)
+	if status == "" {
+		return "", "", nil, fmt.Errorf("status needs text")
 	}
-	if n := utf8.RuneCountInString(waitingOn); n > model.AdeWaitingOnMax {
-		return "", "", fmt.Errorf("waitingOn has at most %d characters", model.AdeWaitingOnMax)
+	var notes []string
+	status, cutS := agentmcp.Clip(status, model.AdeStatusMax)
+	waitingOn, cutW := agentmcp.Clip(waitingOn, model.AdeWaitingOnMax)
+	if cutS {
+		notes = append(notes, fmt.Sprintf("note: status cut to %d characters.", model.AdeStatusMax))
 	}
-	if strings.ContainsAny(status+waitingOn, "\r\n") {
-		return "", "", fmt.Errorf("status and waitingOn are one line")
+	if cutW {
+		notes = append(notes, fmt.Sprintf("note: waitingOn cut to %d characters.", model.AdeWaitingOnMax))
 	}
-	return status, waitingOn, nil
+	return status, waitingOn, notes, nil
 }
 
 // applyStatus sets each task's status text and waiting line from its newest status event.
@@ -43,6 +47,27 @@ func (b *TaskBoard) applyStatus(tasks []adewire.Task) {
 	for i := range tasks {
 		st := latest[tasks[i].ID]
 		tasks[i].Status, tasks[i].WaitingOn = st.Status, st.WaitingOn
+		if st.ByRole != "" {
+			tasks[i].StatusBy = &adewire.TimelineActor{Role: st.ByRole, SessionID: st.BySession, Name: st.ByName}
+		}
+	}
+}
+
+// sessionStatuses sets each session's own status text from its newest step-actor status event.
+func (b *TaskBoard) sessionStatuses(out []adewire.Session) {
+	ids := make([]string, len(out))
+	for i, s := range out {
+		ids[i] = s.ID
+	}
+	latest, err := b.deps.Tasks.LatestSessionStatuses(ids)
+	if err != nil {
+		slog.Warn("ade: session statuses", "scope", "ade", "err", err)
+		return
+	}
+	for i := range out {
+		if st, ok := latest[out[i].ID]; ok {
+			out[i].Status, out[i].WaitingOn = st.Status, st.WaitingOn
+		}
 	}
 }
 
@@ -65,7 +90,7 @@ func (b *TaskBoard) setStatusByHand(taskID string, status, waitingOn *string) er
 	if waitingOn != nil {
 		wait = *waitingOn
 	}
-	text, wait, err := checkStatusText(text, wait)
+	text, wait, _, err := boundStatus(text, wait)
 	if err != nil {
 		return invalid("%s", err.Error())
 	}

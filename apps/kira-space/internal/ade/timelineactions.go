@@ -243,19 +243,26 @@ func (b *TaskBoard) PickWorkflow(_ context.Context, call agentmcp.SpaceCall, wor
 	return b.appendEvent(call.TaskID, adewire.EventWorkflowPick, b.actorOf(call), eventData{Workflow: workflow, Reason: reason})
 }
 
-// SetStatus implements agentmcp.SpaceTools.
-func (b *TaskBoard) SetStatus(_ context.Context, call agentmcp.SpaceCall, status, waitingOn, reason string) error {
-	status, waitingOn, err := checkStatusText(status, waitingOn)
+// SetStatus implements agentmcp.SpaceTools: text over its limits is cut and the reply says so.
+func (b *TaskBoard) SetStatus(_ context.Context, call agentmcp.SpaceCall, status, waitingOn, reason string) (string, error) {
+	status, waitingOn, notes, err := boundStatus(status, waitingOn)
 	if err != nil {
-		return agentmcp.ToolError(err.Error() + ".")
+		return "", agentmcp.ToolError(err.Error() + ".")
 	}
 	mu := b.taskMu(call.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
 	if _, err := b.spaceCtx(call.TaskID); err != nil {
-		return err
+		return "", err
 	}
-	return b.appendEvent(call.TaskID, adewire.EventStatusSet, b.actorOf(call), eventData{Status: status, WaitingOn: waitingOn, Reason: reason})
+	actor := b.actorOf(call)
+	if err := b.appendEvent(call.TaskID, adewire.EventStatusSet, actor, eventData{Status: status, WaitingOn: waitingOn, Reason: reason}); err != nil {
+		return "", err
+	}
+	if actor.role == model.AdeActorStep {
+		b.notifySessions() // the session list shows a step agent's status
+	}
+	return strings.Join(append([]string{"Status is " + status + "."}, notes...), "\n"), nil
 }
 
 // RecordNote implements agentmcp.SpaceTools: the note is a task file written as the caller, the

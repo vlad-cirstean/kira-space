@@ -196,6 +196,21 @@ function back(): void {
                   })
                 }}</span>
                 <span
+                  v-if="view.session.status"
+                  class="truncate"
+                  data-testid="plan-session-status"
+                  >{{
+                    view.session.waitingOn
+                      ? t('common.dotPair.label', {
+                          first: view.session.status,
+                          second: t('space.ade.status.waitingOnWhat.label', {
+                            what: view.session.waitingOn,
+                          }),
+                        })
+                      : view.session.status
+                  }}</span
+                >
+                <span
                   v-if="view.session.lastTool"
                   class="truncate text-muted-foreground"
                   data-testid="plan-session-last-tool"

@@ -60,8 +60,8 @@ type AdeTaskEvent struct {
 	DeliveredAt int64
 }
 
-// AdeStatusText is a task's status: the newest status.set event's text and waiting line.
-type AdeStatusText struct{ Status, WaitingOn string }
+// AdeStatusText is a status: the newest status.set event's text, waiting line and writer.
+type AdeStatusText struct{ Status, WaitingOn, ByRole, BySession, ByName string }
 
 // Limits of a status.set event's text, in runes.
 const (

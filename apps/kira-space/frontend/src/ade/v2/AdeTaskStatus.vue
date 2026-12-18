@@ -6,6 +6,7 @@ import { t } from '@theme/i18n';
 import { computed } from 'vue';
 import { type NeedsItem, needsKindLabel, statusChips } from './board/needsYou';
 import type { StatusLabel } from './board/status';
+import { actorLabel } from './details/timelineLine';
 
 // A task's status chips: up to three distinct waits, most urgent first, then `+N`; with no wait
 // it is parked, else the status text. The tooltip lists every wait. `waits` arrive most urgent
@@ -22,14 +23,18 @@ const tone = computed(() => first.value?.tone);
 const label = computed(() => first.value?.label ?? text.value);
 const extra = computed(() => shown.value.chips.slice(1));
 const waitingOn = computed(() => (top.value || props.parked ? '' : props.status.waitingOn));
-const rows = computed(() =>
-  props.waits.map((w) => ({ label: needsKindLabel(w.kind), value: w.what })),
-);
+const rows = computed(() => {
+  const waits = props.waits.map((w) => ({ label: needsKindLabel(w.kind), value: w.what }));
+  const by = props.status.by;
+  return by
+    ? [...waits, { label: t('space.ade.status.setBy.label'), value: actorLabel(by) }]
+    : waits;
+});
 </script>
 
 <template>
   <span class="inline-flex min-w-0 items-center gap-1.5">
-    <Tooltip :disabled="!waits.length">
+    <Tooltip :disabled="!rows.length">
       <TooltipTrigger as-child>
         <span class="flex min-w-0 items-center gap-1">
           <Badge

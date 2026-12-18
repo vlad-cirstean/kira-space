@@ -293,7 +293,7 @@ var SpaceRuleFinish = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleFinish.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleFinish.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleFinish.usedBy.body",
-	Default:    `Write your handover draft, then call state step.finish once with status done or skipped.`,
+	Default:    `Write your handover draft, then state step.finish once: status done, failed or skipped.`,
 }, NoVars{})
 
 var SpaceRuleStopAgain = define(Entry{
@@ -346,7 +346,7 @@ var SpaceRuleStatus = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleStatus.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleStatus.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleStatus.usedBy.body",
-	Default:    `Task status: state status.set, free text, 20 chars max. waitingOn (40): only a wait Kira can't see.`,
+	Default:    `Your status: state status.set, a few words. waitingOn: only a wait Kira can't see.`,
 }, NoVars{})
 
 var HeadlessSpaceSuffix = define(Entry{
@@ -415,7 +415,7 @@ var (
 	_ = arg(HeadlessToolFinishStep.id, "status", bothApps, NextCall,
 		`How the step ended. {{range .Results}}{{.ID}} ({{if .OK}}ok{{else}}not ok{{end}}{{if .Description}}: {{.Description}}{{end}}). {{end}}needs_input when the user must decide.`,
 		StatusVars{Results: []ResultVar{{ID: "done", OK: true}, {ID: "failed"}}})
-	_ = arg(HeadlessToolFinishStep.id, "reason", bothApps, NextCall, `Why it failed, or what you need. Required when status is not ok or needs_input.`, NoVars{})
+	_ = arg(HeadlessToolFinishStep.id, "reason", bothApps, NextCall, `Why it failed, or what you need. Required for needs_input.`, NoVars{})
 )
 
 var HeadlessFinishStepAck = define(Entry{
@@ -448,13 +448,13 @@ func defineStateAction(name, text string) Prompt[NoVars] {
 // The state action lines: one entry per action, named in a grant's state description.
 var (
 	HeadlessStateOperationCancel = defineStateAction("operation.cancel", `operation.cancel: {opId}: stop an operation in state.yaml.`)
-	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?}: ends your step. Status: see step prompt, or skipped with reason. name: other step.`)
-	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped + reason.`)
-	HeadlessStateStepEnter       = defineStateAction("step.enter", `step.enter: {name}: mark the step you work on now. A move off the list order: use step.goto.`)
-	HeadlessStateStepDecide      = defineStateAction("step.decide", `step.decide: {name, decision, reason}: accept, sendBack, skip, or divergence (accepts off playbook).`)
-	HeadlessStateStepGoto        = defineStateAction("step.goto", `step.goto: {to, reason}: move to any step, back or sideways; the move and reason are logged.`)
-	HeadlessStateWorkflowPick    = defineStateAction("workflow.pick", `workflow.pick: {workflow, reason}: record the playbook you follow; Kira does not look it up.`)
-	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, waitingOn?, reason?}: 20 chars; waitingOn 40: wait Kira can't see.`)
+	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?}: end your step: done, failed or skipped. name: other step.`)
+	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped.`)
+	HeadlessStateStepEnter       = defineStateAction("step.enter", `step.enter: {name}: the step you work on now.`)
+	HeadlessStateStepDecide      = defineStateAction("step.decide", `step.decide: {name, decision, reason?}: accept, sendBack, skip, or divergence (accept off playbook).`)
+	HeadlessStateStepGoto        = defineStateAction("step.goto", `step.goto: {to, reason?}: move to any step, back or sideways.`)
+	HeadlessStateWorkflowPick    = defineStateAction("workflow.pick", `workflow.pick: {workflow, reason?}: the playbook you follow; not looked up.`)
+	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, waitingOn?, reason?}: own status; waitingOn: wait Kira can't see.`)
 	HeadlessStateNoteAdd         = defineStateAction("note.add", `note.add: {text}: add a task note the user sees.`)
 	HeadlessStateAgentSpawn      = defineStateAction("agent.spawn", `agent.spawn: {name, prompt, repo?, worktree?, provider?, model?, effort?}: start a named agent; default your worktree, a new repo is added.`)
 	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text, branch?}: to orchestrator, user or an agent name; delivered at its next turn end. branch (to user) asks a review.`)

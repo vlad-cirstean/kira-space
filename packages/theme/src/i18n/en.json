@@ -6553,7 +6553,7 @@
         }
       },
       "spaceRuleStatus": {
-        "description": "Tells an agent how to set the task status and what it is waiting on.",
+        "description": "Tells an agent how to set its own status and what it is waiting on.",
         "title": "Status rule",
         "usedBy": {
           "body": "Included in the headless space instructions and the post-compaction reminder."
@@ -9291,8 +9291,14 @@
         }
       },
       "status": {
+        "setBy": {
+          "label": "Set by"
+        },
         "waitingOn": {
           "label": "Waiting on"
+        },
+        "waitingOnWhat": {
+          "label": "Waiting on {what}"
         }
       },
       "stepBlock": {

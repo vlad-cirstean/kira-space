@@ -1,4 +1,36 @@
 {
+  "AdeTaskService.Board#byOrchestrator": {
+    "branchIds": [],
+    "color": 0,
+    "createdAt": 0,
+    "done": false,
+    "est": "",
+    "handoverDrafts": [],
+    "hostLink": null,
+    "hostUrl": "",
+    "id": "<masked>",
+    "jira": null,
+    "kind": "task",
+    "notes": "",
+    "orchestrator": {
+      "state": "busy",
+      "waiting": 0
+    },
+    "owner": "",
+    "sandbox": {
+      "access": "off",
+      "harden": false,
+      "hosts": [],
+      "network": "on"
+    },
+    "sandboxDenial": null,
+    "status": "Building",
+    "statusBy": {
+      "role": "orchestrator"
+    },
+    "title": "Ship login",
+    "waitingOn": ""
+  },
   "AdeTaskService.Board#done": {
     "branchIds": [],
     "color": 0,
@@ -83,8 +115,31 @@
     },
     "sandboxDenial": null,
     "status": "reviewing",
+    "statusBy": {
+      "role": "orchestrator"
+    },
     "title": "Ship login",
     "waitingOn": "the customer's reply"
+  },
+  "AdeTaskService.Sessions#stepStatus": {
+    "activity": "",
+    "agentSessionId": "",
+    "background": 0,
+    "branchId": "",
+    "cwd": "<work>",
+    "id": "<masked>",
+    "lastActiveAt": 0,
+    "mode": "tui",
+    "provider": "",
+    "resumes": "",
+    "sandbox": null,
+    "startedAt": 0,
+    "state": "running",
+    "status": "Testing login",
+    "taskId": "<masked>",
+    "terminalId": "",
+    "unseen": false,
+    "waitingOn": "CI"
   },
   "AdeTaskService.UpdateTask#edited": {
     "branchIds": [],
@@ -112,9 +167,13 @@
     },
     "sandboxDenial": null,
     "status": "blocked",
+    "statusBy": {
+      "role": "user"
+    },
     "title": "Ship login",
     "waitingOn": "legal"
   },
+  "State#cut": "Status is ééééééééééééééééééé….\nnote: status cut to 20 characters.\nnote: waitingOn cut to 40 characters.",
   "State#tooLong": "status needs 1 to 20 characters.",
   "args:AdeTaskService.UpdateTask": {
     "patch": {

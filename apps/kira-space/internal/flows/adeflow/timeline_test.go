@@ -178,7 +178,7 @@ func TestTaskTimeline(t *testing.T) {
 		t.Fatalf("finish reply = %q, want review done", last)
 	}
 
-	if err := b.SetStatus(ctx, f.orch, "reviewing", "", "by name"); err != nil {
+	if _, err := b.SetStatus(ctx, f.orch, "reviewing", "", "by name"); err != nil {
 		t.Fatalf("SetStatus = %v", err)
 	}
 	if got := f.timeline(t).Status; got != "reviewing" {

@@ -143,8 +143,8 @@ func checkFinish(a finishArgs) string {
 // finishStatuses are the values finish_step's status takes.
 var finishStatuses = []string{finishStatusDone, finishStatusFail, finishStatusNeed}
 
-// needsReason reports whether status is failed or needs_input, which must say why.
-func needsReason(status string) bool { return status != finishStatusDone }
+// needsReason reports whether status is needs_input: a parked run carries its question.
+func needsReason(status string) bool { return status == finishStatusNeed }
 
 func (s *Server) finishSchema() (*jsonschema.Schema, error) {
 	sch := llmprompts.RequireNonEmpty(llmprompts.InputSchema[finishArgs](s.prompts, llmprompts.HeadlessToolFinishStep.ID(), map[string]any{
@@ -163,7 +163,7 @@ func (s *Server) finishSchema() (*jsonschema.Schema, error) {
 
 // toolSet keys the shared servers; finish is finish_step, for a run with no Space grant.
 type toolSet struct {
-	finish, space, orchestrator, spawn, agents bool
+	finish, space, spawn, agents bool
 }
 
 func (ts toolSet) any() bool { return ts.finish || ts.space }
@@ -171,7 +171,7 @@ func (ts toolSet) any() bool { return ts.finish || ts.space }
 func (s *Server) toolSetOf(g Grant) toolSet {
 	return toolSet{
 		finish: g.RunID != "" && !g.Space, space: g.Space,
-		orchestrator: g.Space && g.Role == RoleOrchestrator, spawn: g.Space && g.Spawn,
+		spawn:  g.Space && g.Spawn,
 		agents: g.Space && (g.Role == RoleOrchestrator || g.SpawnAgents),
 	}
 }

@@ -200,30 +200,48 @@ func (r *AdeTaskRepo) UndeliveredRequests(taskIDs []string) (map[string]int, err
 	return out, rows.Err()
 }
 
-// LatestStatuses returns, per task, the text of its newest status.set event; a task with none is
-// absent.
+// LatestStatuses returns, per task, the text of its newest status.set event by an orchestrator or
+// the user (the task's status); a task with none is absent.
 func (r *AdeTaskRepo) LatestStatuses(taskIDs []string) (map[string]model.AdeStatusText, error) {
+	return r.latestStatuses(kiraschema.AdeTaskEvents.TaskID, taskIDs, false)
+}
+
+// LatestSessionStatuses returns, per session, the text of its newest step-agent status.set event.
+func (r *AdeTaskRepo) LatestSessionStatuses(sessionIDs []string) (map[string]model.AdeStatusText, error) {
+	return r.latestStatuses(kiraschema.AdeTaskEvents.ActorSession, sessionIDs, true)
+}
+
+// latestStatuses returns the newest status.set event per value of keyCol; stepOnly picks step
+// actors, otherwise every other actor.
+func (r *AdeTaskRepo) latestStatuses(keyCol string, keys []string, stepOnly bool) (map[string]model.AdeStatusText, error) {
 	out := map[string]model.AdeStatusText{}
-	if len(taskIDs) == 0 {
+	if len(keys) == 0 {
 		return out, nil
 	}
 	c := kiraschema.AdeTaskEvents
-	sb := r.Dialect.Select("e."+c.TaskID, "COALESCE(json_extract(e."+c.Data+", '$.status'), '')",
-		"COALESCE(json_extract(e."+c.Data+", '$.waitingOn'), '')").From(c.Table + " e")
-	sb.Where(sb.In("e."+c.TaskID, sqlb.Args(taskIDs)...), sb.Equal("e."+c.Kind, model.AdeEventStatusSet),
-		"e."+sqlb.RowID+" = (SELECT MAX(x."+sqlb.RowID+") FROM "+c.Table+" x WHERE x."+c.TaskID+" = e."+c.TaskID+" AND x."+c.Kind+" = e."+c.Kind+")")
+	role := func(alias string) string {
+		op := " <> "
+		if stepOnly {
+			op = " = "
+		}
+		return alias + "." + c.ActorRole + op + "'" + model.AdeActorStep + "'"
+	}
+	sb := r.Dialect.Select("e."+keyCol, "COALESCE(json_extract(e."+c.Data+", '$.status'), '')",
+		"COALESCE(json_extract(e."+c.Data+", '$.waitingOn'), '')", "e."+c.ActorRole, "e."+c.ActorSession, "e."+c.ActorName).From(c.Table + " e")
+	sb.Where(sb.In("e."+keyCol, sqlb.Args(keys)...), sb.Equal("e."+c.Kind, model.AdeEventStatusSet), role("e"),
+		"e."+sqlb.RowID+" = (SELECT MAX(x."+sqlb.RowID+") FROM "+c.Table+" x WHERE x."+keyCol+" = e."+keyCol+" AND x."+c.Kind+" = e."+c.Kind+" AND "+role("x")+")")
 	rows, err := sqlb.Query(r.DB, sb)
 	if err != nil {
 		return nil, fmt.Errorf("repos: latest statuses: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var id string
+		var key string
 		var st model.AdeStatusText
-		if err := rows.Scan(&id, &st.Status, &st.WaitingOn); err != nil {
+		if err := rows.Scan(&key, &st.Status, &st.WaitingOn, &st.ByRole, &st.BySession, &st.ByName); err != nil {
 			return nil, fmt.Errorf("repos: latest statuses: %w", err)
 		}
-		out[id] = st
+		out[key] = st
 	}
 	return out, rows.Err()
 }

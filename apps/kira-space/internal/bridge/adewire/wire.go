@@ -362,10 +362,11 @@ type Task struct {
 	Color     int      `json:"color"`
 	BranchIDs []string `json:"branchIds"`
 	CreatedAt int64    `json:"createdAt"`
-	// Status is the text of the newest status event, "" before any; WaitingOn is that event's
-	// waiting line.
-	Status    string `json:"status"`
-	WaitingOn string `json:"waitingOn"`
+	// Status is the text of the newest status event by an orchestrator or the user, "" before any;
+	// WaitingOn is that event's waiting line and StatusBy its writer.
+	Status    string         `json:"status"`
+	WaitingOn string         `json:"waitingOn"`
+	StatusBy  *TimelineActor `json:"statusBy,omitempty"`
 	// Done is set when the orchestrator finished the task or the user marked it done.
 	Done bool `json:"done"`
 	// HandoverDrafts are open drafts, never nil.
@@ -968,6 +969,9 @@ type Session struct {
 	LastToolAt int64  `json:"lastToolAt,omitempty"`
 	// Unseen: the session finished and the user has not viewed it since.
 	Unseen bool `json:"unseen"`
+	// Status and WaitingOn are the session's own newest status event; "" before any.
+	Status    string `json:"status,omitempty"`
+	WaitingOn string `json:"waitingOn,omitempty"`
 	// Sandbox is the badge of the session's sandbox; null if none.
 	Sandbox *RunSandboxBadge `json:"sandbox"`
 }
