@@ -67,51 +67,10 @@ func (b *TaskBoard) LaunchAgent(ctx context.Context, call agentmcp.SpaceCall, ar
 	}
 
 	// The window opens the terminal, which takes the task lock: prepare under it, open without.
-	type prepared struct {
-		tc     *taskCtx
-		sb     model.AdeTaskBranch
-		cwd    string
-		launch adewire.Launch
-	}
-	var prep prepared
-	err = b.retryMiss(ctx, call, missHint{repo: args.Repo, dir: args.Worktree}, func() error {
+	var prep preparedLaunch
+	err = b.reconcileOnMiss(ctx, call, missHint{repo: args.Repo, dir: args.Worktree}, func() error {
 		var err error
-		prep, err = func() (prepared, error) {
-			mu := b.taskMu(call.TaskID)
-			mu.Lock()
-			defer mu.Unlock()
-			tc, err := b.spaceCtx(call.TaskID)
-			if err != nil {
-				return prepared{}, err
-			}
-			sessions, err := b.deps.Sessions.ListRunning(call.TaskID)
-			if err != nil {
-				return prepared{}, err
-			}
-			for _, rec := range sessions {
-				if sessionName(rec) == args.Name {
-					return prepared{}, agentmcp.ToolError(fmt.Sprintf("an agent named %q is already running; pick another name.", args.Name))
-				}
-			}
-			// The record lands at Compose, after the lock drops: a launch still starting holds its
-			// name.
-			if tr.hasPending(func(p pendingIntent) bool { return p.TaskID == call.TaskID && p.Name == args.Name }) {
-				return prepared{}, agentmcp.ToolError(fmt.Sprintf("an agent named %q is already starting; pick another name.", args.Name))
-			}
-			sb, cwd, err := b.agentTarget(ctx, tc, args)
-			if err != nil {
-				return prepared{}, err
-			}
-			pa := PrepareArgs{
-				TaskID: tc.task.ID, BranchID: sb.ID, Cwd: cwd, Message: args.Prompt, Provider: agent.ID(),
-				Name: args.Name, Model: mdl, Effort: effort,
-			}
-			launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opSpawn)
-			if err != nil {
-				return prepared{}, toolErrOf(err)
-			}
-			return prepared{tc, sb, cwd, launch}, nil
-		}()
+		prep, err = b.prepareLaunch(ctx, tr, call, args, agent, mdl, effort)
 		return err
 	})
 	if err != nil {
@@ -195,4 +154,49 @@ func toolErrOf(err error) error {
 		return agentmcp.ToolError(err.Error())
 	}
 	return toolErr(err)
+}
+
+// preparedLaunch is a spawn ready for the window to open.
+type preparedLaunch struct {
+	tc     *taskCtx
+	sb     model.AdeTaskBranch
+	cwd    string
+	launch adewire.Launch
+}
+
+// prepareLaunch resolves the spawn's target and prepares its launch, under the task lock.
+func (b *TaskBoard) prepareLaunch(ctx context.Context, tr *Tracker, call agentmcp.SpaceCall, args agentmcp.LaunchAgentArgs, agent harness.Provider, mdl, effort string) (preparedLaunch, error) {
+	mu := b.taskMu(call.TaskID)
+	mu.Lock()
+	defer mu.Unlock()
+	tc, err := b.spaceCtx(call.TaskID)
+	if err != nil {
+		return preparedLaunch{}, err
+	}
+	sessions, err := b.deps.Sessions.ListRunning(call.TaskID)
+	if err != nil {
+		return preparedLaunch{}, err
+	}
+	for _, rec := range sessions {
+		if sessionName(rec) == args.Name {
+			return preparedLaunch{}, agentmcp.ToolError(fmt.Sprintf("an agent named %q is already running; pick another name.", args.Name))
+		}
+	}
+	// The record lands at Compose, after the lock drops: a launch still starting holds its name.
+	if tr.hasPending(func(p pendingIntent) bool { return p.TaskID == call.TaskID && p.Name == args.Name }) {
+		return preparedLaunch{}, agentmcp.ToolError(fmt.Sprintf("an agent named %q is already starting; pick another name.", args.Name))
+	}
+	sb, cwd, err := b.agentTarget(ctx, tc, args)
+	if err != nil {
+		return preparedLaunch{}, err
+	}
+	pa := PrepareArgs{
+		TaskID: tc.task.ID, BranchID: sb.ID, Cwd: cwd, Message: args.Prompt, Provider: agent.ID(),
+		Name: args.Name, Model: mdl, Effort: effort,
+	}
+	launch, err := b.prepareWithGrant(ctx, tr, tc, pa, opSpawn)
+	if err != nil {
+		return preparedLaunch{}, toolErrOf(err)
+	}
+	return preparedLaunch{tc, sb, cwd, launch}, nil
 }

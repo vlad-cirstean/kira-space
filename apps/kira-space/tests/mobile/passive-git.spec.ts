@@ -87,3 +87,29 @@ test('a branch whose remote tip is its tip reads Pushed, an inferred base is mar
     'Base feat/parent, inferred',
   );
 });
+
+// Backend half: adeflow TestPassiveGitWorktreeGone, contract ade-passive-git. The fixture board's
+// first branch takes the contract row; a merged row is gone and leaves the repo's draft row.
+type GoneRow = { name: string; base: string };
+
+test('contract: a gone row with unmerged work stays, a merged one leaves a draft row', async ({
+  page,
+  server,
+  app,
+}) => {
+  const [kept] = contract<GoneRow[]>('ade-passive-git', 'AdeTaskService.Board#goneKept');
+  const [draft] = contract<GoneRow[]>('ade-passive-git', 'AdeTaskService.Board#goneMerged');
+  if (!kept || !draft || draft.name !== '') throw new Error('contract has no gone rows');
+  const b = board();
+  const first = b.branches[0];
+  if (!first) throw new Error('board has no branch');
+  const rowOf = () => page.locator(`${t('phone-branch')}[data-branch-id="${first.id}"]`);
+  Object.assign(first, { name: kept.name, base: kept.base, worktree: '' });
+  server.state.replies.board = b;
+  await app();
+  await openTask(page, server.url, b);
+  await expect(rowOf()).toContainText(kept.name);
+  Object.assign(first, { name: draft.name, base: draft.base });
+  await page.reload();
+  await expect(page.getByText(kept.name)).toHaveCount(0);
+});

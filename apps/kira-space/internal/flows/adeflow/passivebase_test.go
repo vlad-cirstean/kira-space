@@ -24,7 +24,8 @@ const passiveBaseScenario = "ade-passive-base"
 // already shows.
 func settle() { time.Sleep(2500 * time.Millisecond) }
 
-func baseMoves(t *testing.T, f *passiveFixture, branch string) int {
+// reconcileOps counts the ok agentReconcile op rows whose command starts with prefix.
+func reconcileOps(t *testing.T, f *passiveFixture, prefix string) int {
 	t.Helper()
 	rows, err := f.app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 500})
 	if err != nil {
@@ -32,11 +33,16 @@ func baseMoves(t *testing.T, f *passiveFixture, branch string) int {
 	}
 	n := 0
 	for _, r := range rows {
-		if r.Kind == "agentReconcile" && r.Status == oplog.StatusOK && r.Command != nil && strings.HasPrefix(*r.Command, "base of "+branch+":") {
+		if r.Kind == "agentReconcile" && r.Status == oplog.StatusOK && r.Command != nil && strings.HasPrefix(*r.Command, prefix) {
 			n++
 		}
 	}
 	return n
+}
+
+func baseMoves(t *testing.T, f *passiveFixture, branch string) int {
+	t.Helper()
+	return reconcileOps(t, f, "base of "+branch+":")
 }
 
 // twoRows is a task with feat/parent and feat/child, each a commit off main, in the task folder.

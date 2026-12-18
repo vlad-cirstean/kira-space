@@ -68,8 +68,8 @@ func (b *TaskBoard) forgetRows(rowIDs ...string) {
 	b.wtops.mu.Unlock()
 }
 
-// busy reports a worktree op in flight or a failure kept for the row.
-func (w *wtOps) busy(branchID string) bool {
+// held reports a worktree op in flight or a failure kept for the row.
+func (w *wtOps) held(branchID string) bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return w.op[branchID] != "" || w.fail[branchID] != ""

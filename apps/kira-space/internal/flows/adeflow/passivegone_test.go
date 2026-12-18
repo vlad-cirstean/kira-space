@@ -6,10 +6,8 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -45,21 +43,6 @@ func (f *passiveFixture) draftRows(t *testing.T, taskID string) int {
 	return n
 }
 
-func reconcileOps(t *testing.T, f *passiveFixture, branch string) int {
-	t.Helper()
-	rows, err := f.app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 500})
-	if err != nil {
-		t.Fatal(err)
-	}
-	n := 0
-	for _, r := range rows {
-		if r.Kind == "agentReconcile" && r.Status == oplog.StatusOK && r.Command != nil && strings.HasPrefix(*r.Command, "remove "+branch+":") {
-			n++
-		}
-	}
-	return n
-}
-
 func TestPassiveGitWorktreeGone(t *testing.T) {
 	t.Run("merged branch leaves the task", func(t *testing.T) {
 		f := newPassiveFixture(t, fakehost.New())
@@ -70,7 +53,7 @@ func TestPassiveGitWorktreeGone(t *testing.T) {
 		gitOut(t, f.repo.Dir, "worktree", "remove", wt)
 		f.rowGone(t, task.ID, "feat/m")
 		testx.WaitUntil(t, waitFor, func() bool { return f.draftRows(t, task.ID) == 1 })
-		if n := reconcileOps(t, f, "feat/m"); n != 1 {
+		if n := reconcileOps(t, f, "remove feat/m:"); n != 1 {
 			t.Fatalf("remove ops = %d, want 1", n)
 		}
 		f.app.Contract(t, passiveScenario, "AdeTaskService.Board#goneMerged", branchesOf(t, f.app, task.ID), passiveMask)

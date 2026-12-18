@@ -14,7 +14,7 @@ import (
 // or deleted: the same detach as Remove branch, without a worktree removal. A busy row waits for a
 // later pass; a branch with unmerged work keeps its row. The task mutex is held.
 func (b *TaskBoard) dropGoneRow(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, entry *gitsession.RepoEntry, snap *reconSnap) string {
-	if host, err := b.hostOfTask(row.TaskID); err != nil || host != "" || b.wtops.busy(row.ID) {
+	if host, err := b.hostOfTask(row.TaskID); err != nil || host != "" || b.wtops.held(row.ID) {
 		return ""
 	}
 	// No remove preflight: the folder is already gone, so only the busy check applies.

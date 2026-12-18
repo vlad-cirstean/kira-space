@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 import {
   type AdeBoardFx,
   adeBoard,
+  adeBoardRow,
   adeFixture,
   contractBoardRow,
   openBranchPanel,
@@ -15,7 +16,7 @@ import { IPC } from './support/ipcChannels';
 
 // Git moves the rows: a pushed branch, an inferred base and an unattached worktree with Attach.
 // Contract ade-passive-git; backend half: flows/adeflow passivegit_test.go
-// (TestPassiveGitBranchPushPR, TestPassiveGitWorktreePlacement).
+// (TestPassiveGitBranchPushPR, TestPassiveGitWorktreePlacement, TestPassiveGitWorktreeGone).
 
 const SCENARIO = 'ade-passive-git';
 const TASK = 'T_cart';
@@ -24,7 +25,10 @@ const TIP = 'c0ffee0000000000000000000000000000000000';
 const t = (id: string) => `[data-testid="${id}"]`;
 const row = (page: Page) => page.locator(`${t('ade-branch-row')}[data-branch-id="${ROW}"]`);
 
-function boardWith(key: 'pushed' | 'inferred', edit?: (b: AdeBoardFx) => void): AdeBoardFx {
+function boardWith(
+  key: 'pushed' | 'inferred' | 'goneKept',
+  edit?: (b: AdeBoardFx) => void,
+): AdeBoardFx {
   const extra = key === 'pushed' ? { remoteTip: TIP } : {};
   return contractBoardRow(SCENARIO, key, ROW, TIP, extra, edit);
 }
@@ -99,4 +103,48 @@ test('contract: an unattached worktree waits on each candidate and Attach posts 
     path: un.path,
   });
   await expect(page.locator(t('ade-unattached-row'))).toHaveCount(0);
+});
+
+test('contract: a merged row whose worktree went leaves a draft row for the repo', async ({
+  relaunch,
+}) => {
+  const rows = contract<{ name: string; base: string }[]>(
+    SCENARIO,
+    'AdeTaskService.Board#goneMerged',
+  );
+  const [draft] = rows;
+  if (!draft || rows.length !== 1 || draft.name !== '')
+    throw new Error('contract has no draft row');
+  const { window: page } = await openPlan(relaunch, [
+    {
+      channel: IPC.adeTaskBoard,
+      response: adeBoardRow(ROW, (cur) => ({
+        ...cur,
+        name: '',
+        base: draft.base,
+        baseBranchId: '',
+        tip: '',
+        remoteTip: '',
+      })),
+    },
+  ]);
+  await expect(row(page).locator(t('ade-branch-name'))).toHaveText('New branch');
+  await expect(page.getByText('feat/m')).toHaveCount(0);
+});
+
+test('contract: an unmerged row whose worktree went stays, with no checkout line', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, [
+    {
+      channel: IPC.adeTaskBoard,
+      response: boardWith('goneKept', (b) => {
+        const br = b.branches.find((x) => x.id === ROW);
+        if (br) br.worktree = '';
+      }),
+    },
+  ]);
+  await expect(row(page).locator(t('ade-branch-name'))).toHaveText('feat/u');
+  await openBranchPanel(page, TASK, ROW);
+  await expect(page.locator(t('ade-panel-checkout'))).toHaveCount(0);
 });

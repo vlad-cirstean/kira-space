@@ -59,7 +59,7 @@ func mailTargets(sessions []model.AdeSession, to string) []model.AdeSession {
 
 // SendMessage implements agentmcp.SpaceTools.
 func (b *TaskBoard) SendMessage(ctx context.Context, call agentmcp.SpaceCall, to, text, branch string) (res agentmcp.MessageResult, err error) {
-	err = b.retryMiss(ctx, call, missHint{}, func() error {
+	err = b.reconcileOnMiss(ctx, call, missHint{}, func() error {
 		var err error
 		res, err = b.sendMessage(call, to, text, branch)
 		return err

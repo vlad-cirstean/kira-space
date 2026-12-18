@@ -10,7 +10,7 @@ import (
 )
 
 // rowMiss is a lookup that found no task row; the agent reads text. A caller retries it once
-// after a synchronous reconcile (retryMiss).
+// after a synchronous reconcile (reconcileOnMiss).
 type rowMiss struct{ text string }
 
 func (e rowMiss) Error() string { return e.text }
@@ -19,9 +19,9 @@ func (e rowMiss) Unwrap() error { return agentmcp.ToolError(e.text) }
 // missHint names what the call pointed at: a repo reference and a folder, either may be empty.
 type missHint struct{ repo, dir string }
 
-// retryMiss runs try; on a rowMiss it reconciles the caller's repos once, synchronously, and runs
-// try again. The caller holds no task lock.
-func (b *TaskBoard) retryMiss(ctx context.Context, call agentmcp.SpaceCall, h missHint, try func() error) error {
+// reconcileOnMiss runs try; on a rowMiss it reconciles the caller's repos once, synchronously, and
+// runs try again. The caller holds no task lock.
+func (b *TaskBoard) reconcileOnMiss(ctx context.Context, call agentmcp.SpaceCall, h missHint, try func() error) error {
 	err := try()
 	var miss rowMiss
 	if !errors.As(err, &miss) {

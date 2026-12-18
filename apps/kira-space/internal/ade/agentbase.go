@@ -115,7 +115,7 @@ func shortSHA(s string) string {
 
 // SetAgentBase implements agentmcp.SpaceTools: state branch.base after a rebase in Bash.
 func (b *TaskBoard) SetAgentBase(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.SetBaseArgs) (res agentmcp.SetBaseResult, err error) {
-	err = b.retryMiss(ctx, call, missHint{repo: args.Repo}, func() error {
+	err = b.reconcileOnMiss(ctx, call, missHint{repo: args.Repo}, func() error {
 		tc, err := b.spaceCtx(call.TaskID)
 		if err != nil {
 			return err
