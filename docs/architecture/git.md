@@ -71,7 +71,7 @@ Conn (internal/gitsession): one per native window key (bridge.GitWindows, shared
 - RepoID is the absolute git dir, NFC-normalized, so two clients reaching the same repository by different path spellings share one entry rather than racing two.
 - Registry.Acquire(ctx, path) refcounts repository entries; real teardown (kill the cat-file pair, stop the watcher, drop caches) happens only at zero refs and only after a five-minute linger, so closing and reopening a repository is free.
 - The reader/writer gate is unchanged from the single-client design but now lives on the shared RepoEntry, so it serializes across connections instead of within one.
-- There is one git watcher per repository, fanned out to subscribers. It covers HEAD, refs/**, packed-refs, index, FETCH_HEAD, MERGE_HEAD, rebase-*, CHERRY_PICK_HEAD, REVERT_HEAD and sequencer in commonDir/gitDir only, never the worktree.
+- There is one git watcher per repository, fanned out to subscribers. It covers HEAD, refs/**, reftable/** (and `worktrees/<name>/reftable`), packed-refs, index, FETCH_HEAD, MERGE_HEAD, rebase-*, CHERRY_PICK_HEAD, REVERT_HEAD and sequencer in commonDir/gitDir only, never the worktree.
 - A source file saved by an editor produces no event on the git watcher, and its output (chan Signal) carries no path.
 - Nothing else in the app watches the worktree; the task Files window's tree and search are refresh-on-demand by design, not backed by a second watcher.
 - Watcher events are debounced 200 ms and delivered to each subscriber over its own coalescing buffered channel, so one slow client cannot stall the watcher for others.
