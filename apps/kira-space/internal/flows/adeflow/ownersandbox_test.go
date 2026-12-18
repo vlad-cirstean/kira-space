@@ -114,6 +114,7 @@ func TestSandboxNetworkAllowlist(t *testing.T) {
 	f.app.Contract(t, "ade-sandbox-network", "Board#coverage", board(t, f.app).SandboxCoverage)
 
 	_, pol := spawnUnderSandbox(t, f, fake, "helper")
+	f.waitAgentStarted(t, "helper")
 	if pol.Network != agentsandbox.NetworkAllowlist || !slices.Equal(pol.Hosts, []string{"example.com", "*.pkg.dev"}) {
 		t.Fatalf("policy network = %q %v, want the owner's allowlist", pol.Network, pol.Hosts)
 	}

@@ -250,6 +250,17 @@
           "worktree": "<home>/kira-space-wts/api/<wt>"
         },
         "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "agent": "helper",
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.start",
+        "taskId": "<masked>"
       }
     ],
     "needsYou": false,
