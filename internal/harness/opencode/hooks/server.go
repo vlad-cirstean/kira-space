@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"time"
-	"unicode/utf8"
 
 	"github.com/google/renameio/v2"
 
@@ -26,7 +25,6 @@ var pluginJS []byte
 const (
 	closeHTTPGraceTimeout = 5 * time.Second
 	maxHookPayloadBytes   = 64 * 1024
-	maxHookMessageBytes   = 200
 )
 
 // hookEvents maps the plugin's event type to the neutral kind (U12, UNVERIFIED); a type not listed
@@ -143,21 +141,6 @@ func (Codec) DecodeHook(terminalID string, body []byte) (harness.AgentEvent, boo
 	}
 	return harness.AgentEvent{Source: source,
 		TerminalID: terminalID, Event: kind, SessionID: req.SessionID, ToolName: req.Tool,
-		Message: truncate(req.Message), NeedsInput: kind == harness.EventNotification,
+		Message: harness.TruncateHookMessage(req.Message), NeedsInput: kind == harness.EventNotification,
 	}, true, nil
-}
-
-func truncate(s string) string {
-	if len(s) <= maxHookMessageBytes {
-		return s
-	}
-	b := s[:maxHookMessageBytes]
-	for len(b) > 0 {
-		r, size := utf8.DecodeLastRuneInString(b)
-		if r != utf8.RuneError || size != 1 {
-			break
-		}
-		b = b[:len(b)-size]
-	}
-	return b
 }
