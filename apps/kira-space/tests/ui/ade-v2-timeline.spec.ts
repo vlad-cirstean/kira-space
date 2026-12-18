@@ -1,7 +1,14 @@
 import { compareNatural } from '@workbench/behaviour/match';
 import { parseStepsText, renderedSteps } from '../support/stepsText';
 import { expect, test } from './fixtures';
-import { adeBoard, openActivity, openPlan, openTask, showDetailsTimeline } from './support/adeV2';
+import {
+  adeBoard,
+  openActivity,
+  openPlan,
+  openSessions,
+  openTask,
+  showDetailsTimeline,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -335,4 +342,65 @@ test('contract: a review task that became a task shows its kind.change line', as
   await expect(
     page.locator(`${t('ade-details-timeline-entry')}[data-event="kind.change"]`),
   ).toContainText('Review task became a task so an agent could write to it');
+});
+
+// Contract ade-kira-timeline; backend half: flows/adeflow TestKiraTimeline. Lines in its order.
+const KIRA_LINES = [
+  'Orchestrator started',
+  'Orchestrator needs your input',
+  'Orchestrator compacted its context · reminder sent',
+  'Orchestrator finished · last tool Bash',
+  'PR #7 opened on feat/KIRA-12-login',
+  'CI failed on feat/KIRA-12-login',
+  'CI passed on feat/KIRA-12-login',
+  'PR #7 merged',
+  'Orchestrator closed',
+];
+
+test('contract: Kira events show their lines, icons and the failed CI status', async ({
+  relaunch,
+}) => {
+  const kira = contract<{ events: TimelineFx['events'] }>(
+    'ade-kira-timeline',
+    'KiraTimeline#timeline',
+  );
+  const now = Date.now();
+  const { window: page } = await openPlan(relaunch, [
+    timelineSnapshot((tl) => {
+      tl.events = kira.events.map((e, i) => ({
+        ...e,
+        id: `k_${i}`,
+        taskId: TASK,
+        at: now - (kira.events.length - i) * 60_000,
+      }));
+    }),
+  ]);
+  await openActivity(page, TASK);
+  await showDetailsTimeline(page);
+  const records = page.locator(
+    `${t('ade-details-timeline-entry')}:not([data-event="created"]):not([data-event="branch"]):not([data-event="artifact"])`,
+  );
+  await expect(records).toHaveCount(KIRA_LINES.length);
+  const newestFirst = [...KIRA_LINES].reverse();
+  for (const [i, line] of newestFirst.entries()) await expect(records.nth(i)).toContainText(line);
+  await expect(
+    page.locator(`${t('ade-details-timeline-entry')}[data-status="failed"]`),
+  ).toHaveCount(1);
+  await expect(
+    page.locator(`${t('ade-details-timeline-entry')}[data-status="failed"]`),
+  ).toContainText('CI failed on');
+});
+
+test('contract: a session row shows its last tool', async ({ relaunch }) => {
+  const kira = contract<{ sessions: Record<string, unknown>[] }>(
+    'ade-kira-timeline',
+    'KiraTimeline#sessions',
+  );
+  const sessions = kira.sessions.map((s) => ({ ...s, taskId: 'T_bill', state: 'running' }));
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskSessions, response: { sessions } },
+  ]);
+  await openSessions(page, 'T_bill');
+  await page.locator(t('ade-sessions-menu-trigger')).click();
+  await expect(page.locator(t('ade-session-last-tool'))).toHaveText('Last tool Bash');
 });

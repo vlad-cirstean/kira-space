@@ -158,3 +158,49 @@ test('contract: an auto-accepted note edit shows its line on the phone', async (
     `Accepted another agent’s change to note ${event.path}`,
   );
 });
+
+// Contract ade-kira-timeline; backend half: flows/adeflow TestKiraTimeline.
+test('contract: Kira events and the last tool show on the phone', async ({ page, server }) => {
+  const kira = contract<{ events: { kind: string; status?: string; ended?: string }[] }>(
+    'ade-kira-timeline',
+    'KiraTimeline#timeline',
+  );
+  const now = Date.now();
+  server.state.replies.timeline = {
+    ...contract<object>('ade-timeline', 'TaskTimeline'),
+    events: kira.events.map((e, i) => ({
+      ...e,
+      id: `k_${i}`,
+      taskId: 'T',
+      at: now - (kira.events.length - i) * 60_000,
+    })),
+  };
+  await openTaskByRoute(page, server.url, FIX);
+  await openTimeline(page);
+  const events = page.locator(t('task-timeline-event'));
+  await expect(events).toHaveCount(kira.events.length);
+  expect(await events.evaluateAll((els) => els.map((el) => el.getAttribute('data-kind')))).toEqual(
+    kira.events.map((e) => e.kind).reverse(),
+  );
+  await expect(events.first()).toContainText('Orchestrator closed');
+  await expect(events.filter({ hasText: 'CI failed on' })).toHaveAttribute('data-status', 'failed');
+  await expect(events.filter({ hasText: 'PR #7 merged' })).toHaveCount(1);
+});
+
+test('contract: a session line shows its last tool on the phone', async ({ page, server }) => {
+  const kira = contract<{ sessions: Record<string, unknown>[] }>(
+    'ade-kira-timeline',
+    'KiraTimeline#sessions',
+  );
+  const mobile = contract<{ sessions: Record<string, unknown>[] }>(
+    'mobile-task',
+    'http:GET /api/ade/sessions#task-detail',
+  );
+  const [first, ...rest] = mobile.sessions;
+  server.state.replies.sessions = {
+    sessions: [{ ...first, lastTool: kira.sessions[0]?.lastTool }, ...rest],
+  };
+  server.state.replies.log = contract('mobile-task', 'http:GET /api/ade/log#task-detail');
+  await openTaskByRoute(page, server.url, FIX);
+  await expect(page.locator(t('plan-session-last-tool'))).toHaveText('Last tool Bash');
+});
