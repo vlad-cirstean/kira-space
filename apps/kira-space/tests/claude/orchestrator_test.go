@@ -4,8 +4,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 // TestAdeOrchestrator drives a task's TUI orchestrator: create_task (made at once by
@@ -65,7 +68,7 @@ func TestAdeOrchestrator(t *testing.T) {
 // TestAdeStartTask starts a task's orchestrator with a repo and no branch: it works in the repo's
 // main checkout and makes its own branch with git worktree add in Bash.
 func TestAdeStartTask(t *testing.T) {
-	f := newAdeFixture(t, nil)
+	f := newAdeFixture(t, allowGitExec)
 	task := f.createTask(t, "Start without a branch")
 	launch, err := f.W.AdeTask.StartTask(ctx, adewire.StartTaskArgs{TaskID: task.ID})
 	if err != nil {
@@ -75,12 +78,16 @@ func TestAdeStartTask(t *testing.T) {
 		t.Fatalf("launch cwd = %q, want the repo main checkout %q", launch.Cwd, f.repo.Dir)
 	}
 	launch, mark := f.openLaunch(t, launch)
-	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "In Bash, run git worktree add -b feat/start-task in the task worktree folder " +
-		"(state.yaml worktrees) from main, then reply done."}); err != nil {
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "In Bash, run git worktree add -b feat/start-task " + filepath.Join(ade.TaskWorktreeRoot(f.Home, task.ID), "api", "wt1") +
+		" main in the api repo, then reply done."}); err != nil {
 		t.Fatalf("Send: %v", err)
 	}
 	f.waitTurns(t, mark, launch.TerminalID, 1)
-	row := f.branchRow(t, task.ID)
+	var row adewire.Branch
+	testx.WaitUntil(t, 15*time.Second, func() bool {
+		row = f.branchRow(t, task.ID)
+		return row.Name != ""
+	})
 	if row.Name != "feat/start-task" || row.Worktree == "" {
 		t.Fatalf("row = %q at %q, want feat/start-task with a worktree", row.Name, row.Worktree)
 	}
