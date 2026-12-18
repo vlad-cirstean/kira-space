@@ -21,9 +21,9 @@ type (
 const (
 	// toolListTokenBudget caps what a client loads on connect: instructions plus every tool, at
 	// ceil(runes/3) tokens.
-	toolListTokenBudget = 4684
-	// gitScopeTokenBudget caps the git-only session list: exec with the network-git grammar.
-	gitScopeTokenBudget = 614
+	toolListTokenBudget = 4659
+	// gitScopeTokenBudget caps the git-only session list: exec with the auth-git grammar.
+	gitScopeTokenBudget = 449
 	toolDescriptionMax  = 300
 )
 

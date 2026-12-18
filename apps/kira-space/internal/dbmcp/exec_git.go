@@ -108,7 +108,7 @@ func (r execRun) git() (*mcp.CallToolResult, any, error) {
 	if msg != "" {
 		return errResult(msg)
 	}
-	if policyAsks := r.plan.Prompt || d.Action != execcmd.Allow; policyAsks || r.confirm != "" {
+	if policyAsks := r.plan.Prompt || d.Action != execcmd.Allow; policyAsks {
 		req := r.request(ApprovalRequest{
 			ConnectionName: gp.Repo, Kind: "git", Statement: argvText(res.Argv),
 			Exec: &ApprovalExec{Plan: r.plan, Declared: r.declared, Server: gp.Dir},

@@ -899,7 +899,7 @@ var DbmcpToolExec = define(Entry{
 var (
 	_ = arg(DbmcpToolExec.id, "command", studioApp, NextCall, `One command in the grammar below: each flag its own word (-n NS or --namespace=NS, never -lA or -n3), values with spaces quoted. No pipes (filter output with select), &&, variables or substitution; > FILE or >> FILE writes stdout to a file. Every path must be in the worktree. Time caps: {{.Caps}}. {{.Grammar}}`, ExecVars{Grammar: "tool [-x]", Caps: "tool 10m"})
 	_ = arg(DbmcpToolExec.id, "intent", studioApp, NextCall, `One sentence for the user: why.`, NoVars{})
-	_ = arg(DbmcpToolExec.id, "effect", studioApp, NextCall, `Your verb's grammar group; > or >> makes it write. Lower is refused.`, NoVars{})
+	_ = arg(DbmcpToolExec.id, "effect", studioApp, NextCall, `Verb's grammar group; > or >> is write. Lower refused, git exempt.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "environmentId", studioApp, NextCall, `curl only. Id from the list tool.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "select", studioApp, NextCall, `jq filter on the response, after masking. JSON: gets the parsed value. Other text: one string. Over 2 MiB: last lines kept. Filter an array: .items | map(select(.status == "Failed")). Count by field: group_by(.kind) | map({kind: .[0].kind, n: length}). Last 20 lines: split("\n") | .[-20:] | join("\n").`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "keep", studioApp, NextCall, `Names to jq filters. Each result is stored as a secret for later {{secret.NAME}}; you never see it. At most 8; curl 2xx or exit 0 only.`, NoVars{})

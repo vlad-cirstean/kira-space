@@ -110,7 +110,7 @@ func (s *Server) addExecTools(srv *mcp.Server, src llmprompts.Source, scope Scop
 	vars := map[string]any{"command": llmprompts.ExecVars{Grammar: grammar, Caps: execcmd.CapsText()}}
 	sch := llmprompts.RequireNonEmpty(llmprompts.InputSchema[execArgs](src, llmprompts.DbmcpToolExec.ID(), vars), "command", "intent", "effect")
 	if gitOnly {
-		for _, k := range []string{"environmentId", "select", "keep", "outsideSubset"} {
+		for _, k := range []string{"environmentId", "select", "keep", "outsideSubset", "inputs", "confirm", "review"} {
 			delete(sch.Properties, k)
 		}
 	}
@@ -193,8 +193,10 @@ func (s *Server) compileFilters(selectExpr string, keep map[string]string, nothi
 func execClassify(a execArgs, script execcmd.Script, declared execcmd.Effect, cwd string, isGit bool) (execcmd.Plan, *mcp.CallToolResult) {
 	plan, err := execcmd.Classify(script, execcmd.RenderCtx{Worktree: cwd})
 	if err == nil {
-		if err := execcmd.CheckDeclared(plan, declared); err != nil {
-			return plan, refusal(err.Error())
+		if !isGit {
+			if err := execcmd.CheckDeclared(plan, declared); err != nil {
+				return plan, refusal(err.Error())
+			}
 		}
 		return plan, nil
 	}
@@ -220,12 +222,12 @@ func writesFile(rs []execcmd.Redirect) bool {
 func execArgFit(a execArgs, plan execcmd.Plan, filtered, isGit bool) *mcp.CallToolResult {
 	notCurl := plan.Outside || plan.Stages[0][0].Curl == nil
 	switch {
+	case isGit && (filtered || a.EnvironmentID != "" || a.Confirm != "" || a.Review || len(a.Inputs) > 0):
+		return refusal("select, keep, environmentId, inputs, confirm and review do not apply to git. " + execNothingRan)
 	case filtered && plan.Outside:
 		return refusal("select and keep apply to commands in the exec list only. " + execNothingRan)
 	case a.EnvironmentID != "" && notCurl:
 		return refusal("environmentId applies to curl only. " + execNothingRan)
-	case isGit && (filtered || a.EnvironmentID != ""):
-		return refusal("select, keep and environmentId do not apply to git. " + execNothingRan)
 	case !plan.Outside && filtered && writesFile(plan.Stages[0][0].Redirs):
 		return refusal("select and keep read the response, which a redirect takes. Drop the > or the filter. " + execNothingRan)
 	case len(a.Inputs) > 0 && notCurl:
