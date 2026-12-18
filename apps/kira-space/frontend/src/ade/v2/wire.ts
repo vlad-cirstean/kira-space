@@ -901,6 +901,8 @@ export interface Session {
   startedAt: number;
   lastActiveAt: number;
   background: number /* running tui: live background task count */;
+  lastTool?: string /* last tool name the session ran */;
+  lastToolAt?: number;
   unseen: boolean /* finished, not viewed since */;
 }
 export interface SessionsResult {

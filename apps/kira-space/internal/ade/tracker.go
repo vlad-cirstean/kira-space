@@ -192,6 +192,8 @@ type Tracker struct {
 	tools map[string]openTools
 	// toolAt is each record's last tool event time; memory only. Missing means no hook signal.
 	toolAt map[string]time.Time
+	// lastTool is each record's last started tool; memory, flushed at turn end, session end, stop.
+	lastTool map[string]toolMark
 
 	hooks func(provider, terminalID, cwd, command, configFile string, addDirs []string) (string, []string, error)
 	// placer says which host serves a launch; nil keeps every launch local.
@@ -214,6 +216,13 @@ type Tracker struct {
 	learnWG  sync.WaitGroup
 	// learnCwd stripes learnSessionID by cwd hash: one per cwd, stripe sharers wait.
 	learnCwd [learnStripes]sync.Mutex
+}
+
+// toolMark is a record's last started tool; flushed is true once the store holds it.
+type toolMark struct {
+	name    string
+	at      int64
+	flushed bool
 }
 
 type mailedLaunch struct {
@@ -257,6 +266,7 @@ func NewTracker(deps TrackerDeps) *Tracker {
 		tools:          map[string]openTools{},
 		gated:          map[string]bool{},
 		toolAt:         map[string]time.Time{},
+		lastTool:       map[string]toolMark{},
 		graceTimers:    map[string]*time.Timer{},
 		exits:          map[string]agentExit{},
 		learning:       map[string]bool{},
@@ -810,6 +820,7 @@ func (t *Tracker) Abort(terminalID string) {
 	delete(t.byRecord, recordID)
 	delete(t.spawnedAt, recordID)
 	delete(t.lastActive, recordID)
+	delete(t.lastTool, recordID)
 	delete(t.agentSessionID, recordID)
 	delete(t.background, recordID)
 	delete(t.wake, recordID)
@@ -897,6 +908,7 @@ func (t *Tracker) forgetLocked(recordID string, now time.Time) (lastActive int64
 	}
 	delete(t.agentSessionID, recordID)
 	delete(t.toolAt, recordID)
+	delete(t.lastTool, recordID)
 	delete(t.gated, recordID)
 	delete(t.fresh, recordID)
 	delete(t.mailed, recordID)
@@ -927,8 +939,10 @@ func (t *Tracker) Stop(recordID string) error {
 		return fmt.Errorf("ade: stop: mark stopped: %w", err)
 	}
 	t.mu.Lock()
+	mark := t.lastTool[recordID]
 	t.forgetLocked(recordID, t.deps.Now())
 	t.mu.Unlock()
+	t.flushTool(recordID, mark)
 	t.learnAsync(recordID)
 	t.recordSessionEnd(recordID, oplog.TriggerUser, oplog.StatusOK, "")
 	if t.deps.OnChange != nil {
@@ -969,7 +983,9 @@ func (t *Tracker) Reconcile() {
 	}
 	flushed := make(map[string]int64, len(toStop))
 	crashed := map[string]int{}
+	marks := make(map[string]toolMark, len(toStop))
 	for _, recordID := range toStop {
+		marks[recordID] = t.lastTool[recordID]
 		terminalID := t.byRecord[recordID]
 		if x, ok := t.exits[terminalID]; ok && x.cause == terminal.CauseNone && x.code != 0 {
 			crashed[recordID] = x.code
@@ -986,6 +1002,7 @@ func (t *Tracker) Reconcile() {
 			continue
 		}
 		stopped = append(stopped, recordID)
+		t.flushTool(recordID, marks[recordID])
 	}
 	t.learnAsync(stopped...)
 	for _, recordID := range stopped {
@@ -1065,6 +1082,14 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	}
 	flushNow := ev.Event == harness.EventTurnEnd || ev.Event == harness.EventSessionEnd
 	backgroundChanged, markUnseen := t.trackStatusLocked(recordID, ev)
+	var toolFlush toolMark
+	if flushNow {
+		if m := t.lastTool[recordID]; m.name != "" && !m.flushed {
+			m.flushed = true
+			t.lastTool[recordID] = m
+			toolFlush = m
+		}
+	}
 	// A resumed session sits idle at its prompt: mail queued while it was down is due now. A
 	// compaction also starts a session, mid-turn.
 	resumedIdle := ev.Event == harness.EventSessionStart && ev.AgentID == "" && ev.Source != "compact" && !t.fresh[recordID]
@@ -1083,6 +1108,11 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	if flushNow {
 		if err := t.deps.Store.SetLastActive(recordID, nowMs); err != nil {
 			slog.Warn("ade: handle event: set last active", "scope", "ade", "recordId", recordID, "err", err)
+		}
+	}
+	if toolFlush.name != "" {
+		if err := t.deps.Store.SetLastTool(recordID, toolFlush.name, toolFlush.at); err != nil {
+			slog.Warn("ade: handle event: set last tool", "scope", "ade", "recordId", recordID, "err", err)
 		}
 	}
 	if markUnseen {
@@ -1114,6 +1144,9 @@ func (t *Tracker) trackStatusLocked(recordID string, ev harness.AgentEvent) (bac
 		t.turn[recordID] = turnBusy
 		t.tools[recordID] = t.tools[recordID].start(ev.ToolUseID)
 		t.toolAt[recordID] = t.deps.Now()
+		if ev.ToolName != "" {
+			t.lastTool[recordID] = toolMark{name: ev.ToolName, at: t.deps.Now().UnixMilli()}
+		}
 		if ev.Wakes && ev.AgentID == "" {
 			t.wake[recordID] = true
 		}
@@ -1171,6 +1204,24 @@ func (t *Tracker) setBackgroundLocked(recordID string, n int) bool {
 		t.background[recordID] = n
 	}
 	return true
+}
+
+// flushTool stores a record's unflushed last tool when it is stopped.
+func (t *Tracker) flushTool(recordID string, m toolMark) {
+	if m.name == "" || m.flushed {
+		return
+	}
+	if err := t.deps.Store.SetLastTool(recordID, m.name, m.at); err != nil {
+		slog.Warn("ade: set last tool", "scope", "ade", "recordId", recordID, "err", err)
+	}
+}
+
+// LastTool is a running record's live last tool name and ms time, "" and 0 when none.
+func (t *Tracker) LastTool(recordID string) (string, int64) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	m := t.lastTool[recordID]
+	return m.name, m.at
 }
 
 // Background is a running record's live background task count, 0 when none or unknown.

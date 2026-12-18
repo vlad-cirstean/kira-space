@@ -218,6 +218,8 @@ var AdeSessions = struct {
 	Name           string
 	Model          string
 	Effort         string
+	LastTool       string
+	LastToolAt     string
 }{
 	Table:          "ade_sessions",
 	ID:             "id",
@@ -238,6 +240,8 @@ var AdeSessions = struct {
 	Name:           "name",
 	Model:          "model",
 	Effort:         "effort",
+	LastTool:       "last_tool",
+	LastToolAt:     "last_tool_at",
 }
 
 // AdeTaskArtifacts names table ade_task_artifacts.

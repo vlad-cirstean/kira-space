@@ -936,6 +936,9 @@ type Session struct {
 	LastActiveAt   int64  `json:"lastActiveAt"`
 	// Background is a running TUI session's live background task count.
 	Background int `json:"background"`
+	// LastTool is the last tool name the session ran and LastToolAt its ms time.
+	LastTool   string `json:"lastTool,omitempty"`
+	LastToolAt int64  `json:"lastToolAt,omitempty"`
 	// Unseen: the session finished and the user has not viewed it since.
 	Unseen bool `json:"unseen"`
 	// Sandbox is the badge of the session's sandbox; null if none.
