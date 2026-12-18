@@ -34,7 +34,7 @@ func (b *TaskBoard) followBases(ctx context.Context, rec model.CodeRepo, entry *
 			continue
 		}
 		followed = append(followed, row.ID)
-		want, ok := b.wantedBase(ctx, rec, entry, inv, remote, row)
+		want, ok := b.wantedBase(ctx, rec, entry, inv, remote, live, row)
 		if ok && want != row.Base && b.writeFollowedBase(ctx, row, want) {
 			changed = true
 		}
@@ -54,7 +54,7 @@ func (b *TaskBoard) followBases(ctx context.Context, rec model.CodeRepo, entry *
 }
 
 // wantedBase is the base git shows for row; ok is false when nothing is to decide this pass.
-func (b *TaskBoard) wantedBase(ctx context.Context, rec model.CodeRepo, entry *gitsession.RepoEntry, inv []porcelain.InventoryRef, remote string, row model.AdeTaskBranch) (string, bool) {
+func (b *TaskBoard) wantedBase(ctx context.Context, rec model.CodeRepo, entry *gitsession.RepoEntry, inv []porcelain.InventoryRef, remote string, live []model.AdeTaskBranch, row model.AdeTaskBranch) (string, bool) {
 	if base, ok := changeRequestBase(ctx, entry, inv, remote, row); ok {
 		return base, true
 	}
@@ -62,11 +62,25 @@ func (b *TaskBoard) wantedBase(ctx context.Context, rec model.CodeRepo, entry *g
 	if !ok {
 		return "", false
 	}
-	// Every ref tip is in the key: a candidate base added or moved later changes the answer.
+	// The key holds only what baseCands reads: the row's tip and base, main, the current base and
+	// the task's other rows. An unrelated ref moving leaves it, and the pass, alone.
 	h := sha256.New()
 	h.Write([]byte(me.Tip + "\x00" + row.Base))
-	for _, r := range inv {
-		h.Write([]byte("\x00" + r.Ref + "=" + r.Tip))
+	if _, mainTip, ok, err := entry.MainRefIn(ctx, inv); err == nil && ok {
+		h.Write([]byte("\x00main=" + mainTip))
+	}
+	if row.Base != "" {
+		if r, ok := resolveBaseRow(inv, row.Base, remote); ok {
+			h.Write([]byte("\x00base=" + r.Tip))
+		}
+	}
+	for _, o := range live {
+		if o.TaskID != row.TaskID || o.CodeRepoID != rec.ID || o.Name == "" || o.Name == row.Name {
+			continue
+		}
+		if r, ok := localBranch(inv, o.Name); ok {
+			h.Write([]byte("\x00" + o.Name + "=" + r.Tip))
+		}
 	}
 	key := hex.EncodeToString(h.Sum(nil))
 	if b.seenIs(seenBase, row.ID, key) {
