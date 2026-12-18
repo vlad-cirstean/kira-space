@@ -215,7 +215,8 @@ func (b *TaskBoard) placeWorktrees(ctx context.Context, rec model.CodeRepo, entr
 	owners := b.worktreeOwners(rec.Name, live, rec.ID)
 	present := map[string]string{}
 	changed := false
-	for i, w := range snap.wts {
+	wts := snap.wts // moved() clears snap.wts mid-loop
+	for i, w := range wts {
 		if i == 0 || w.Bare || w.Detached || w.Prunable || w.Branch == "" {
 			continue
 		}
@@ -238,7 +239,7 @@ func (b *TaskBoard) placeWorktrees(ctx context.Context, rec model.CodeRepo, entr
 	if b.pruneUnattached(rec.ID, present) {
 		changed = true
 	}
-	b.prunePlaced(rec.ID, snap.wts)
+	b.prunePlaced(rec.ID, wts)
 	if changed {
 		b.notifyBoard()
 	}
@@ -380,7 +381,6 @@ func (b *TaskBoard) attach(ctx context.Context, rec model.CodeRepo, entry *gitse
 		slog.Warn("ade: attach worktree", "scope", "ade", "task", taskID, "path", path, "err", err)
 		return false
 	}
-	b.seedPushBaseline(sb.ID)
 	if fresh {
 		if err := b.startSetup(rec, sb, branch, path); err != nil {
 			slog.Warn("ade: attach worktree setup", "scope", "ade", "task", taskID, "path", path, "err", err)

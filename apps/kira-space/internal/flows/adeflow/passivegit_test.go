@@ -185,6 +185,30 @@ func TestPassiveGitAdoptedRemoteBranchRecordsNoPush(t *testing.T) {
 	}
 }
 
+// A pass that attaches one worktree keeps its decision to leave another alone: the next pass,
+// with the agent's task strong, must not take the person's worktree.
+func TestPassiveGitLeftAloneSurvivesLaterAttach(t *testing.T) {
+	f := newPassiveFixture(t, fakehost.New())
+	createTask(t, f.app, "Idle", f.rec)
+	f.open(t)
+	mine := filepath.Join(f.app.Work, "mine", "api")
+	f.addWorktree(t, mine, "feat/mine", "main")
+	time.Sleep(2 * time.Second)
+
+	task, l := f.app.StartAgent(t, "Solo", f.rec, "feat/solo")
+	waitSession(t, f.app, l.SessionID, "running")
+	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventToolStart, ToolName: "Bash", ToolUseID: "u1", Cwd: f.repo.Dir})
+	own := filepath.Join(ade.TaskWorktreeRoot(f.app.Home, task.ID), "second", "api")
+	f.addWorktree(t, own, "feat/second", "main")
+	f.waitRow(t, task.ID, "feat/second", func(b adewire.Branch) bool { return b.Worktree == own })
+
+	f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventToolEnd, ToolName: "Bash", ToolUseID: "u1", Cwd: f.repo.Dir})
+	time.Sleep(2 * time.Second)
+	if _, ok := f.rowNamed(t, task.ID, "feat/mine"); ok || len(board(t, f.app).Unattached) != 0 {
+		t.Fatalf("a person's own worktree was taken: unattached %+v", board(t, f.app).Unattached)
+	}
+}
+
 // The path rule, the inferred base, and the strong and ambiguous cases.
 func TestPassiveGitWorktreePlacement(t *testing.T) {
 	t.Run("a worktree stacked on another row infers its base", func(t *testing.T) {
