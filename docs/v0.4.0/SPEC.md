@@ -1,0 +1,51 @@
+# v0.4.0
+
+Chapter v0.4.0 (minor bump), branch `chapter/v0.4.0`, tag `v0.4.0`. First phase `P916` (highest phase: `P915`, chapter
+v0.3.40 close). Starts from `main` at v0.3.40 (`c2039bf02`).
+
+Owner requests 2026-12-18: (1) passive git tracking now covers what the `state` tool's git actions do, so remove
+those actions and detect the base branch in Kira; (2) one cleanup phase dropping legacy and migration code
+(`CLAUDE.md` "Minor bumps drop legacy code"). Analysis: Opus report 2026-12-18 (scratch, not in the repo); decisions below are
+its recommended defaults, accepted by the owner except where a row says otherwise.
+
+Decisions (owner, 2026-12-18):
+- Remove from the `state` tool: `branch.switch`, `branch.rename`, `branch.base`, `repo.declare`, `worktree.add`,
+  `worktree.remove`. Keep `operation.cancel` and the step, timeline and message actions. Keep `TaskBoard.DeclareRepos`;
+  `agent.spawn {repo}` auto-declares a registered repo. A call to a removed action returns an `invalid` item with a fix.
+- Kira detects the base branch itself, in order: the change request's base ref; the ancestry guess (`inferBase`) re-run on
+  every pass while the row's base is inferred; the branch reflog "Created from X" at adoption (bases outside main and the
+  task's rows); the owner edits it in the UI. Ambiguity keeps the previous base. The planner shows a failing case before
+  keeping any removed action.
+- Passive tracking archives a row when its worktree is gone and its branch is merged or deleted (no `branchMissing`
+  limbo); on a missed row lookup reconcile runs once synchronously and retries; the merge prompt uses Bash
+  `git worktree add`.
+- Check first whether `git worktree add` and `remove` work for a sandboxed agent (main repo `.git` writable?); the sandbox
+  must allow what git needs in the task's repo.
+- Git prompt fragments become follow-only (IDs kept); `TestToolSchemaBudget` budgets go down; doc drift fixed
+  (`ade.md:217`, `ade.md:206`, `agentmcp/space.go:130-131`, site `mcp-tools.md:40`); known open item P199 deleted.
+- Cleanup is ONE phase: legacy YAML workflow converter (`adeflow` `ConvertWorkflows`, `WorkflowToPlaybook`, step
+  parser/types, marker `playbooks-v1.done`), DB migrations and every other path older than the previous minor's last
+  patch per `docs/architecture/process-model.md` "Updates step one minor at a time", and any path an audit lists.
+
+Streams (cap 3, per `docs/WORKING_AGREEMENT.md` "Streams"), each its own worktree; table order stays the phase order.
+Dependencies: P917 after P916; P918 after P917; P919 after P918; P920 has none. Stream A runs P916 to P919 in order;
+stream B runs P920 alongside. Shared files (small, additive hunks): docs, `ade/reconcile.go` only in stream A.
+
+Chapter end: last implementation phase, one non-UI full run with fixes plus review round 1 in parallel, review round 2
+(2 rounds in total, as in v0.3.40), close phase, PR. Owner 2026-12-17 (standing): close the chapter itself when its phases are
+done, no approval step; continue without stopping to ask.
+
+Owner rule 2026-12-11 (standing): after a chapter PR opens, also watch the post-merge workflows. Only a failed
+release is fixed, in a new chapter with its own PR. Any other failing workflow goes to
+`docs/architecture/known-open-items.md` for the next chapter.
+Owner 2026-12-12 (standing): keep it simple; every plan weighs the simpler, more flexible solution first. Every
+user-visible change ships on desktop and mobile; each plan names its phone surface and spec or says why none.
+
+| # | Phase | Status |
+|---|-------|--------|
+| P916: Passive base detection | Kira detects a branch's base itself: change request base ref, `inferBase` re-run each pass while `base_inferred`, reflog "Created from X" at adoption, UI edit stays. Replaces `branch.base` (removed in P918). Covers rebase `--onto`, bases like `develop` or `release/*`, ambiguity keeps the previous base. Backend flow test plus UI spec on desktop and phone. | Pending |
+| P917: Tracking prerequisites | Reconcile runs once synchronously and retries on a missed row lookup (`pickMineRow`, `agentTarget`); passive archive of a row whose worktree is gone and whose branch is merged or deleted; check and fix (sandbox allows what git needs in the task's repo) that a sandboxed agent can run `git worktree add` and `remove` in Bash; merge prompt (`registry.go`) rewritten to Bash `git worktree add`. | Pending |
+| P918: Drop branch and repo actions | Remove `branch.switch`, `branch.rename`, `branch.base`, `repo.declare` from the `state` tool; `agent.spawn {repo}` auto-declares (`repo` and `worktree` both optional, default the caller's worktree); delete `space.rule.rebaseBase`; git prompt fragments follow-only with IDs kept; lower `TestToolSchemaBudget` budgets; fix tests. | Pending |
+| P919: Drop worktree actions | Remove `worktree.add` and `worktree.remove` from the `state` tool and their code (`statebookkeeping.go`, `reconcile.go` setup wait); harness helper replaces the roughly 30 flow-test fixture call sites; real `claude` rows and UI contracts move to Bash; fix doc drift (`ade.md:217`, `ade.md:206`, `space.go:130-131`, site `mcp-tools.md:40`), delete open item P199. | Pending |
+| P920: Drop legacy code | Minor-bump cleanup: remove the legacy YAML workflow converter and step parser/types (`ConvertWorkflows`, `WorkflowToPlaybook`, marker `playbooks-v1.done`), DB migrations and every migration or backward-compat path older than the previous minor's last patch (audit lists them; plan cites `codegraph_explore` hits), plus the tests and docs that covered them. | Pending |
+| P921: Close the chapter | Per root `CLAUDE.md` "Closing a chapter": mark this row Done and write its Result, append the `<!-- chapter v0.4.0 -->` history block, `git rm -r docs/v0.4.0/`, push, open the PR. Done by one Sonnet implementer, no plan. | Pending |
