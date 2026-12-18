@@ -1,0 +1,98 @@
+package adeflow_test
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/shell"
+)
+
+var lastSaidMask = flowharness.Mask("id", "agentSessionId", "terminalId", "taskId", "branchId", "stepId", "runId", "resumes", "cwd", "startedAt", "lastActiveAt", "lastToolAt", "lastMessageAt")
+
+// Last said; Contract ade-last-said: tests/ui/ade-v2-last-said.spec.ts and
+// tests/mobile/last-said.spec.ts show the stored text.
+func TestSessionLastSaid(t *testing.T) {
+	dir := t.TempDir()
+	hold := filepath.Join(dir, "hold")
+	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
+	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
+	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	rec := importRepo(t, app, repo.Dir)
+	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
+
+	task := createTask(t, app, "Tidy docs", rec.ID)
+	row := branchOf(t, board(t, app), task.ID, rec.ID)
+	br, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: row.ID, Name: "feat/api-docs"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	launch, err := app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: br.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	openLaunch(t, app, launch)
+	waitSession(t, app, launch.SessionID, "running")
+
+	// stop posts one hook body and returns the answer of Sessions with whether a push fired.
+	stop := func(payload string) (adewire.Session, adewire.SessionsResult, bool) {
+		mark := app.Events.Mark()
+		hook(t, app, launch.TerminalID, payload)
+		pushed := len(app.Events.Since(mark, adewire.ChannelSessions)) > 0
+		res, err := app.W.AdeTask.Sessions(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return sessionByID(t, app, launch.SessionID), res, pushed
+	}
+	column := func() (text string) {
+		if err := app.DB().QueryRow("SELECT last_message FROM ade_sessions WHERE id = ?", launch.SessionID).Scan(&text); err != nil {
+			t.Fatal(err)
+		}
+		return text
+	}
+
+	first := "Fixed the cache key.\nTests pass."
+	s, res, pushed := stop(`{"hook_event_name":"Stop","session_id":"s1","last_assistant_message":"Fixed the cache key.\nTests pass.","background_tasks":[]}`)
+	if !pushed || s.LastMessage != first || s.LastMessageSub || s.LastMessageAt == 0 {
+		t.Fatalf("after Stop: pushed %v, session %+v, want text %q main", pushed, s, first)
+	}
+	app.Contract(t, "ade-last-said", "AdeTaskService.Sessions#first", res, lastSaidMask)
+
+	s, res, pushed = stop(`{"hook_event_name":"SubagentStop","session_id":"s1","agent_id":"a1","agent_type":"general-purpose","last_assistant_message":"Found 3 callers.","background_tasks":[]}`)
+	if !pushed || s.LastMessage != "Found 3 callers." || !s.LastMessageSub {
+		t.Fatalf("after SubagentStop: pushed %v, session %+v, want subagent text", pushed, s)
+	}
+	app.Contract(t, "ade-last-said", "AdeTaskService.Sessions#subagent", res, lastSaidMask)
+
+	waiting := "Waiting on the build."
+	s, res, pushed = stop(`{"hook_event_name":"Stop","session_id":"s1","last_assistant_message":"Waiting on the build.","background_tasks":[{"id":"b1","type":"shell","status":"running"}]}`)
+	if !pushed || s.LastMessage != waiting || s.LastMessageSub {
+		t.Fatalf("after Stop with a background task: pushed %v, session %+v, want %q main", pushed, s, waiting)
+	}
+	app.Contract(t, "ade-last-said", "AdeTaskService.Sessions#replaced", res, lastSaidMask)
+
+	// An empty message (interrupted turn, older CLI) keeps the previous text.
+	s, _, _ = stop(`{"hook_event_name":"Stop","session_id":"s1","last_assistant_message":"","background_tasks":[]}`)
+	if s.LastMessage != waiting {
+		t.Fatalf("after empty Stop: %q, want %q kept", s.LastMessage, waiting)
+	}
+
+	// The text outlives the session and an app restart.
+	if err := os.WriteFile(hold, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	waitSession(t, app, launch.SessionID, "stopped")
+	app.Restart()
+	if s := sessionByID(t, app, launch.SessionID); s.LastMessage != waiting || s.State != "stopped" {
+		t.Fatalf("after restart: %+v, want stopped with %q", s, waiting)
+	}
+	if got := column(); got != waiting {
+		t.Fatalf("last_message column %q, want %q", got, waiting)
+	}
+}
