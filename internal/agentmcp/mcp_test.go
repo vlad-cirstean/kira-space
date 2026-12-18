@@ -3,6 +3,7 @@ package agentmcp
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -139,28 +140,9 @@ func (f *fakeSpace) rec(s string) {
 	f.mu.Unlock()
 }
 
-func (f *fakeSpace) DeclareRepos(_ context.Context, task string, repos []string) (TaskInfo, error) {
-	f.rec("declare|" + task + "|" + repos[0])
-	return TaskInfo{Title: "t-" + task, Repos: []TaskRepo{}, Registered: []RegisteredRepo{}}, nil
-}
-
-func (f *fakeSpace) SetAgentBase(ctx context.Context, call SpaceCall, args SetBaseArgs) (SetBaseResult, error) {
-	return SetBaseResult{Repo: args.Repo, Branch: args.Branch, Base: args.Base}, nil
-}
-
 func (f *fakeSpace) AddWorktree(_ context.Context, call SpaceCall, args AddWorktreeArgs) (GitStateResult, error) {
 	f.rec("wtadd|" + call.TaskID + "|" + args.Repo + "|" + args.Branch + "|" + args.Base)
 	return GitStateResult{Repo: "api", Branch: args.Branch, Worktree: "/wt/1"}, nil
-}
-
-func (f *fakeSpace) SwitchBranch(_ context.Context, call SpaceCall, args SwitchBranchArgs) (GitStateResult, error) {
-	f.rec("switch|" + call.TaskID + "|" + args.Worktree + "|" + args.Branch + "|" + args.Base)
-	return GitStateResult{Repo: "api", Branch: args.Branch, Worktree: "/wt/1"}, nil
-}
-
-func (f *fakeSpace) RenameBranch(_ context.Context, call SpaceCall, args RenameBranchArgs) (GitStateResult, error) {
-	f.rec("rename|" + call.TaskID + "|" + args.Repo + "|" + args.Branch + "|" + args.Name)
-	return GitStateResult{Repo: "api", Branch: args.Name}, nil
 }
 
 func (f *fakeSpace) LaunchAgent(_ context.Context, call SpaceCall, args LaunchAgentArgs) (LaunchAgentResult, error) {
@@ -309,7 +291,7 @@ func TestGrantScopes(t *testing.T) {
 	if names := toolNames(t, run); len(names) != 1 || !names["finish_step"] {
 		t.Fatalf("run-only grant tools = %v", names)
 	}
-	if res, err := run.CallTool(context.Background(), &mcp.CallToolParams{Name: "state", Arguments: map[string]any{"action": "repo.declare"}}); err == nil && !res.IsError {
+	if res, err := run.CallTool(context.Background(), &mcp.CallToolParams{Name: "state", Arguments: map[string]any{"action": "operation.cancel"}}); err == nil && !res.IsError {
 		t.Fatal("run-only grant called the state tool")
 	}
 
@@ -334,8 +316,8 @@ func TestGrantScopes(t *testing.T) {
 	if names := toolNames(t, both); len(names) != 1 || !names["state"] {
 		t.Fatalf("a Space run lists %v, want state only: step.finish replaces finish_step", names)
 	}
-	if res, reply := stateCall(t, both, "repo.declare", map[string]any{"repos": []any{"api"}}); res.IsError || firstItem(t, reply)["status"] != "done" {
-		t.Fatalf("repo.declare: %v", reply)
+	if res, reply := stateCall(t, both, "branch.switch", map[string]any{"branch": "feat/x"}); res.IsError || firstItem(t, reply)["status"] != "invalid" || !strings.Contains(fmt.Sprint(firstItem(t, reply)["fix"]), "Bash") {
+		t.Fatalf("a removed action must be an invalid item whose fix names Bash: %v", reply)
 	}
 	if res, reply := stateCall(t, sp, "operation.cancel", map[string]any{"opId": "op-1"}); res.IsError || firstItem(t, reply)["status"] != "done" {
 		t.Fatalf("operation.cancel: %v", reply)
@@ -352,7 +334,7 @@ func TestGrantScopes(t *testing.T) {
 	space.mu.Lock()
 	got := space.calls
 	space.mu.Unlock()
-	want := []string{"declare|task-2|api", "cancelop|task-1|op-1", "remove|task-1|api/feat/x|", "remove|task-1|/|/w/x", "remove|task-2|gone/feat/x|"}
+	want := []string{"cancelop|task-1|op-1", "remove|task-1|api/feat/x|", "remove|task-1|/|/w/x", "remove|task-2|gone/feat/x|"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("calls = %v, want %v", got, want)
 	}
@@ -414,11 +396,11 @@ func TestToolSchemaBudget(t *testing.T) {
 		grant  Grant
 		budget int
 	}{
-		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 351},
-		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 351},
-		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 387},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 881},
-		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 507},
+		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 283},
+		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 283},
+		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 318},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 813},
+		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 439},
 	} {
 		g := c.grant
 		g.Agent = claude.New()
@@ -680,7 +662,7 @@ func TestStateGitActionsListed(t *testing.T) {
 		t.Fatal(err)
 	}
 	raw, _ := json.Marshal(res.Tools)
-	for _, a := range []string{"worktree.add", "branch.switch", "branch.rename", "branch.base"} {
+	for _, a := range []string{"worktree.add"} {
 		if !strings.Contains(string(raw), a) {
 			t.Errorf("a step session does not list state %s", a)
 		}

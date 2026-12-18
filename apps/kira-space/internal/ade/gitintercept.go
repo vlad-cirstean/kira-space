@@ -95,7 +95,7 @@ func (b *TaskBoard) runGit(ctx context.Context, plan func() (*gitPlanned, error)
 		if _, err := b.DeclareRepos(ctx, first.tc.task.ID, []string{first.rec.ID}); err != nil {
 			return dbmcp.GitOutcome{}, err
 		}
-		declared = fmt.Sprintf("note: repo %s is now on this task", first.nick)
+		declared = fmt.Sprintf(repoAddedNote, first.nick)
 		if first, err = plan(); err != nil {
 			return dbmcp.GitOutcome{}, err
 		}
@@ -402,7 +402,7 @@ func (b *TaskBoard) gitPrepare(ctx context.Context, p *gitPlanned) error {
 		return nil
 	}
 	switch c.Op {
-	case execcmd.GitWorktreeAdd, execcmd.GitSwitch:
+	case execcmd.GitWorktreeAdd:
 		if err := b.spaceWritable(ctx, p.tc); err != nil {
 			return err
 		}
@@ -454,22 +454,17 @@ func (b *TaskBoard) gitNotes(ctx context.Context, p *gitPlanned, live []model.Ad
 			notes = append(notes, s)
 		}
 	}
-	names, row := gitNoteTargets(p, live, add)
+	names := gitNoteTargets(p, live, add)
 	for _, name := range names {
 		if name != "" {
 			b.branchNameNotes(ctx, p, live, name, add)
 		}
 	}
-	if row != nil {
-		for _, n := range b.rowNotes(ctx, p, *row) {
-			add(n)
-		}
-	}
 	return notes
 }
 
-// gitNoteTargets are the branch names a command touches and the task's row whose branch it moves.
-func gitNoteTargets(p *gitPlanned, live []model.AdeTaskBranch, add func(string)) (names []string, row *model.AdeTaskBranch) {
+// gitNoteTargets are the branch names a command touches.
+func gitNoteTargets(p *gitPlanned, live []model.AdeTaskBranch, add func(string)) (names []string) {
 	c := p.cmd
 	switch c.Op {
 	case execcmd.GitPush:
@@ -483,25 +478,8 @@ func gitNoteTargets(p *gitPlanned, live []model.AdeTaskBranch, add func(string))
 		if p.grant == nil {
 			names = []string{c.Branch}
 		}
-	case execcmd.GitSwitch:
-		names = []string{c.Branch}
-		if p.row != nil && p.row.Name != c.Branch {
-			row = p.row
-		}
-	case execcmd.GitBranchRename:
-		from := c.From
-		if from == "" && p.row != nil {
-			from = p.row.Name
-		}
-		names = []string{from, c.Branch}
-		if r, ok := liveRowNamed(live, p.rec.ID, from); ok && r.TaskID == p.tc.task.ID {
-			row = &r
-			if countNamed(live, p.rec.ID, from) > 1 {
-				add(fmt.Sprintf("note: branch %s is on several rows", from))
-			}
-		}
 	}
-	return names, row
+	return names
 }
 
 // branchNameNotes are the facts about one branch name a command touches.
@@ -519,30 +497,6 @@ func (b *TaskBoard) branchNameNotes(ctx context.Context, p *gitPlanned, live []m
 	if other, ok := liveRowNamed(live, p.rec.ID, name); ok && other.TaskID != p.tc.task.ID {
 		add(fmt.Sprintf("note: branch %s is also on task %q", name, b.taskTitleOf(other.TaskID)))
 	}
-}
-
-// rowNotes are the facts about the row whose branch a switch or rename moves.
-func (b *TaskBoard) rowNotes(ctx context.Context, p *gitPlanned, row model.AdeTaskBranch) []string {
-	var notes []string
-	if b.setupRunning(row.ID) {
-		notes = append(notes, "note: the prepare script still runs in this worktree")
-	}
-	if why, err := b.otherWorkOn(p.call, row); err != nil {
-		slog.Debug("ade: other work note", "scope", "ade", "err", err)
-	} else if why != "" {
-		notes = append(notes, "note: "+why)
-	}
-	if entry, err := b.openRepo(ctx, p.rec.ID); err == nil {
-		if res := entry.ResolveBranchChangeRequest(ctx, row.Name); res.Kind == "ok" {
-			for _, cr := range res.ChangeRequests {
-				if cr.State == "open" {
-					notes = append(notes, fmt.Sprintf("note: branch %s has open change request #%d; it stays on the old name", row.Name, cr.Number))
-					break
-				}
-			}
-		}
-	}
-	return notes
 }
 
 // cloneRoot is the folder that holds the task's clones; "" when the task has no local files folder.

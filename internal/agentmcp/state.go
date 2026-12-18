@@ -17,12 +17,6 @@ import (
 // The state tool covers every task state change; a bad {action, args} call is an invalid item with
 // a fix, never a protocol error.
 
-// Bounds on state call fields.
-const (
-	// maxStateRepos bounds repo.declare's list.
-	maxStateRepos = maxDeclareRepos
-)
-
 // Field kinds of an action.
 const (
 	kindString  = 's'
@@ -52,18 +46,11 @@ func orchestratorOnly(ts toolSet) bool { return ts.orchestrator }
 func agentsOnly(ts toolSet) bool { return ts.agents }
 
 var stateActions = []stateAction{
-	{"repo.declare", []stateField{{"repos", true, kindList}}, `"repos": ["api", "app"]`, llmprompts.HeadlessStateRepoDeclare, spaceOnly},
 	{"worktree.add", []stateField{{"repo", false, kindString}, {"branch", true, kindString}, {"base", false, kindString}, {"path", false, kindString}},
 		`"repo": "api", "branch": "feat/x", "base": "main"`, llmprompts.HeadlessStateWorktreeAdd, spaceOnly},
-	{"branch.switch", []stateField{{"worktree", false, kindString}, {"branch", true, kindString}, {"base", false, kindString}},
-		`"branch": "feat/y", "base": "main"`, llmprompts.HeadlessStateBranchSwitch, spaceOnly},
-	{"branch.rename", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"name", true, kindString}},
-		`"name": "feat/z"`, llmprompts.HeadlessStateBranchRename, spaceOnly},
 	{"worktree.remove", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"worktree", false, kindString}},
 		`"worktree": "/work/app/feature-x"`, llmprompts.HeadlessStateWorktreeRemove, spaceOnly},
 	{"operation.cancel", []stateField{{"opId", true, kindString}}, `"opId": "op-7"`, llmprompts.HeadlessStateOperationCancel, spaceOnly},
-	{"branch.base", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"base", true, kindString}},
-		`"repo": "api", "base": "develop"`, llmprompts.HeadlessStateBranchBase, spaceOnly},
 	{"steps.set", []stateField{{"steps", true, kindObjects}}, `"steps": [{"name": "Plan", "state": "done"}]`, llmprompts.HeadlessStateStepsSet, spaceOnly},
 	{"step.enter", []stateField{{"name", true, kindString}}, `"name": "Plan"`, llmprompts.HeadlessStateStepEnter, orchestratorOnly},
 	{"step.goto", []stateField{{"to", true, kindString}, {"reason", true, kindString}}, `"to": "Plan", "reason": "the design changed"`, llmprompts.HeadlessStateStepGoto, orchestratorOnly},
@@ -78,6 +65,14 @@ var stateActions = []stateAction{
 	{"message.send", []stateField{{"to", true, kindString}, {"text", true, kindString}, {"branch", false, kindString}}, `"to": "orchestrator", "text": "Blocked on the API key."`, llmprompts.HeadlessStateMessageSend, spaceOnly},
 	{"step.finish", []stateField{{"status", true, kindString}, {"name", false, kindString}, {"reason", false, kindString}},
 		`"status": "done"`, llmprompts.HeadlessStateStepFinish, spaceOnly},
+}
+
+// removedStateActions maps an action that no longer exists to what to do instead.
+var removedStateActions = map[string]string{
+	"branch.switch": "Run git switch in Bash in your worktree; Kira follows it.",
+	"branch.rename": "Run git branch -m in Bash; Kira follows it.",
+	"branch.base":   "Rebase in Bash; Kira follows the new base.",
+	"repo.declare":  "Call agent.spawn {repo}, or add a worktree of the repo in Bash under the task worktree folder; Kira adds the repo to the task.",
 }
 
 func stateActionsOf(ts toolSet) []stateAction {
@@ -114,7 +109,7 @@ func exampleCall(action string) string {
 			return `{"action": "` + a.name + `", "args": {` + a.example + `}}`
 		}
 	}
-	return exampleCall("repo.declare")
+	return exampleCall(stateActions[0].name)
 }
 
 func actionNames(actions []stateAction) []string {
@@ -163,12 +158,6 @@ func (d stateCallArgs) raw(k string) string {
 	return v
 }
 
-func (d stateCallArgs) list(k string) []string {
-	var v []string
-	_ = json.Unmarshal(d.fields[k], &v)
-	return v
-}
-
 // decodeState runs the shape step ({action, args}, args exactly the action's typed fields), then
 // the field step; values are the action's check.
 func decodeState(raw json.RawMessage, actions []stateAction) (stateCallArgs, *stateInvalid) {
@@ -176,13 +165,13 @@ func decodeState(raw json.RawMessage, actions []stateAction) (stateCallArgs, *st
 	top := map[string]json.RawMessage{}
 	if len(raw) > 0 {
 		if err := json.Unmarshal(raw, &top); err != nil {
-			return d, &stateInvalid{"shape", "arguments are not a JSON object.", fixOf("repo.declare", "Send an object with action.")}
+			return d, &stateInvalid{"shape", "arguments are not a JSON object.", fixOf("step.finish", "Send an object with action.")}
 		}
 	}
 	_ = json.Unmarshal(top["action"], &d.action)
 	example := d.action
 	if stateActionByName(actions, example) == nil {
-		example = "repo.declare"
+		example = "step.finish"
 		if len(actions) > 0 {
 			example = actions[0].name
 		}
@@ -198,6 +187,9 @@ func decodeState(raw json.RawMessage, actions []stateAction) (stateCallArgs, *st
 	}
 	act := stateActionByName(actions, d.action)
 	if act == nil {
+		if fix, gone := removedStateActions[d.action]; gone {
+			return d, &stateInvalid{"removed", d.action + " is no longer a state action.", fix}
+		}
 		msg := "action is missing."
 		if d.action != "" {
 			msg = "unknown action " + d.action + "."
@@ -322,8 +314,6 @@ func oneOut(it Item, next string) stateOutcome {
 func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant, d stateCallArgs) stateOutcome {
 	call := SpaceCall{TaskID: g.TaskID, RunID: g.RunID, StepID: g.StepID, SessionID: g.SessionID, Role: g.Role}
 	switch d.action {
-	case "repo.declare":
-		return s.stateRepoDeclare(ctx, call, d)
 	case "worktree.remove":
 		return s.stateWorktreeRemove(ctx, call, d)
 	case "operation.cancel":
@@ -333,13 +323,7 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 			return oneOut(stateFail(d.action, opID, err), "")
 		}
 		return oneOut(Item{ID: opID, Status: StatusDone, Message: fmt.Sprintf("Cancelled the %s operation.", res.Kind)}, "")
-	case "branch.base":
-		res, err := s.space.SetAgentBase(ctx, call, SetBaseArgs{Repo: d.str("repo"), Branch: d.str("branch"), Base: d.str("base")})
-		if err != nil {
-			return oneOut(stateFail(d.action, cmpNonEmpty(d.str("repo"), d.str("branch")), err), "")
-		}
-		return oneOut(Item{ID: res.Repo + "/" + res.Branch, Status: StatusDone, Message: fmt.Sprintf("Base of %s is %s.", res.Branch, res.Base)}, "")
-	case "worktree.add", "branch.switch", "branch.rename":
+	case "worktree.add":
 		return s.stateGitBookkeeping(ctx, call, d)
 	case "agent.spawn":
 		return s.stateAgentLaunch(ctx, call, d)
@@ -350,49 +334,21 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 	}
 }
 
-func (s *Server) stateRepoDeclare(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
-	repos := d.list("repos")
-	if n := len(repos); n == 0 || n > maxStateRepos {
-		return oneOut(invalidItem(d.action, "repos needs 1 to 20 entries."), "")
-	}
-	info, err := s.space.DeclareRepos(ctx, call.TaskID, repos)
-	if err != nil {
-		return oneOut(stateFail(d.action, "repos", err), "")
-	}
-	return oneOut(Item{ID: "repos", Status: StatusDone, Message: declaredText(info)}, "Create branches with state worktree.add or branch.switch.")
-}
-
-// stateGitBookkeeping runs worktree.add, branch.switch and branch.rename: the git is Kira's, the
-// agent names the branch.
+// stateGitBookkeeping runs worktree.add: the git is Kira's, the agent names the branch.
 func (s *Server) stateGitBookkeeping(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
-	var res GitStateResult
-	var err error
-	switch d.action {
-	case "worktree.add":
-		res, err = s.space.AddWorktree(ctx, call, AddWorktreeArgs{Repo: d.str("repo"), Branch: d.str("branch"), Base: d.str("base"), Path: d.str("path")})
-	case "branch.switch":
-		res, err = s.space.SwitchBranch(ctx, call, SwitchBranchArgs{Worktree: d.str("worktree"), Branch: d.str("branch"), Base: d.str("base")})
-	default:
-		res, err = s.space.RenameBranch(ctx, call, RenameBranchArgs{Repo: d.str("repo"), Branch: d.str("branch"), Name: d.str("name")})
-	}
+	res, err := s.space.AddWorktree(ctx, call, AddWorktreeArgs{Repo: d.str("repo"), Branch: d.str("branch"), Base: d.str("base"), Path: d.str("path")})
 	if err != nil {
-		return oneOut(stateFail(d.action, cmpNonEmpty(d.str("branch"), d.str("name")), err), "")
+		return oneOut(stateFail(d.action, d.str("branch"), err), "")
 	}
-	msg := gitStateText(d.action, res)
+	msg := gitStateText(res)
 	if len(res.Notes) > 0 {
 		msg += "\n" + strings.Join(res.Notes, "\n")
 	}
 	return oneOut(Item{ID: res.Repo + "/" + res.Branch, Status: StatusDone, Message: msg}, "")
 }
 
-func gitStateText(action string, r GitStateResult) string {
-	switch action {
-	case "worktree.add":
-		return fmt.Sprintf("Added worktree %s on branch %s of %s.", r.Worktree, r.Branch, r.Repo)
-	case "branch.switch":
-		return fmt.Sprintf("Worktree %s is on branch %s of %s.", r.Worktree, r.Branch, r.Repo)
-	}
-	return fmt.Sprintf("Branch is now %s in %s.", r.Branch, r.Repo)
+func gitStateText(r GitStateResult) string {
+	return fmt.Sprintf("Added worktree %s on branch %s of %s.", r.Worktree, r.Branch, r.Repo)
 }
 
 // stateAgentLaunch runs agent.spawn: Kira starts the session, so host and Docker stay its own.
@@ -434,18 +390,6 @@ func cmpNonEmpty(a, b string) string {
 		return a
 	}
 	return b
-}
-
-func declaredText(info TaskInfo) string {
-	parts := make([]string, 0, len(info.Repos))
-	for _, r := range info.Repos {
-		if r.Branch != nil {
-			parts = append(parts, r.Repo+" ("+*r.Branch+")")
-		} else {
-			parts = append(parts, r.Repo+" (no branch yet)")
-		}
-	}
-	return "Task repos: " + strings.Join(parts, ", ") + "."
 }
 
 func removedItem(id, outcome, next string) Item {

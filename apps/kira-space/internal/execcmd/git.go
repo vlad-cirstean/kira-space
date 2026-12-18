@@ -19,18 +19,16 @@ var (
 	reGitSha  = regexp.MustCompile(`^[0-9a-fA-F]{4,64}$`)
 )
 
-// GitOp names the shape of one classified git command; ade gates and reconciles by it. Switch,
-// BranchRename and WorktreeAdd come only from state actions.
+// GitOp names the shape of one classified git command; ade gates and reconciles by it.
+// WorktreeAdd comes only from the state action.
 const (
-	GitRead         = "read"
-	GitSwitch       = "switch"       // switch of a branch, -c creates it
-	GitBranchRename = "branch.mv"    // branch -m [OLD] NEW
-	GitWorktreeAdd  = "worktree.add" // worktree add PATH ...
-	GitFetch        = "fetch"
-	GitPull         = "pull"
-	GitPush         = "push"
-	GitPushDelete   = "push.rm"
-	GitClone        = "clone"
+	GitRead        = "read"
+	GitWorktreeAdd = "worktree.add" // worktree add PATH ...
+	GitFetch       = "fetch"
+	GitPull        = "pull"
+	GitPush        = "push"
+	GitPushDelete  = "push.rm"
+	GitClone       = "clone"
 )
 
 // GitCmd is one classified git command.
@@ -218,7 +216,7 @@ var gitLocalVerbs = []string{
 
 const (
 	gitLocalText    = "git %s is local: run it in Bash in your worktree. exec git is for fetch, pull, push, clone and remote queries"
-	gitBookkeepText = "git %s changes branches or worktrees: run it in Bash in your worktree, or use state worktree.add, branch.switch or branch.rename"
+	gitBookkeepText = "git %s changes branches or worktrees: run it in Bash in your worktree; Kira follows it"
 )
 
 func gitExecRoute(g *GitCmd, rest []string) error {

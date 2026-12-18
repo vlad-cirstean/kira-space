@@ -54,10 +54,10 @@ func replyItem(t *testing.T, reply map[string]any) map[string]any {
 // J-RUN-032: one session calls state with valid and invalid input interleaved.
 func TestStateToolInvalidInput(t *testing.T) {
 	calls := []fakeagent.MCPCall{
-		stateCall("repo.declare", map[string]any{"repos": []any{"no-such-repo"}}), // 1 invalid: unknown repo
+		stateCall("repo.declare", map[string]any{"repos": []any{"no-such-repo"}}), // 1 invalid: removed action
 		stateCall("worktree.remove", map[string]any{"repo": "api"}),               // 1 invalid: no branch
 		stateCall("operation.cancel", map[string]any{}),                           // 1 invalid: no opId
-		stateCall("repo.declare", map[string]any{"repos": []any{"api"}}),          // 2 done: the task's own repo
+		stateCall("note.add", map[string]any{"text": "checked"}),                  // 1 done: a valid call after invalid ones
 	}
 	f := newTaskFixture(t, []fakeagent.Action{{MCP: calls, Name: ""}})
 	app := f.app
@@ -74,9 +74,12 @@ func TestStateToolInvalidInput(t *testing.T) {
 		if it["status"] != "invalid" || it["fix"] == nil || it["fix"] == "" {
 			t.Errorf("%s item = %v, want invalid with a fix", name, it)
 		}
+		if fix, _ := it["fix"].(string); name == "mcp-repo.declare-1.json" && !strings.Contains(fix, "agent.spawn") {
+			t.Errorf("repo.declare fix = %q, want it to name agent.spawn", fix)
+		}
 	}
-	if reply, errText := stateReply(t, app, "mcp-repo.declare-2.json"); errText != "" || replyItem(t, reply)["status"] != "done" {
-		t.Errorf("repo.declare-2 = %v %q, want done", reply, errText)
+	if reply, errText := stateReply(t, app, "mcp-note.add-1.json"); errText != "" || replyItem(t, reply)["status"] != "done" {
+		t.Errorf("note.add = %v %q, want done", reply, errText)
 	}
 	// State unchanged: the only new ref is the session's own branch.
 	refsAfter := gitOut(t, f.repo.Dir, "branch", "--list", "--format=%(refname)")

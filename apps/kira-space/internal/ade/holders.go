@@ -151,29 +151,6 @@ func (b *TaskBoard) followTaskLink(ctx context.Context, tc *taskCtx, entry *gits
 	}
 }
 
-// otherWorkOn says why the row's folder is in use by someone else, "" when free: a switch would
-// swap files under that work. The text is a fact for a note.
-func (b *TaskBoard) otherWorkOn(call agentmcp.SpaceCall, sb model.AdeTaskBranch) (string, error) {
-	why := ""
-	if name := b.claimOn(sb.ID); name != "" {
-		why = fmt.Sprintf("script run %s runs in this worktree", name)
-	}
-	if why == "" {
-		// A task-level session (step, review agent) has no BranchID and works in every own
-		// worktree.
-		other, err := b.runningTUI(func(s model.AdeSession) bool {
-			return s.ID != call.SessionID && (s.BranchID == sb.ID || (s.BranchID == "" && s.TaskID == sb.TaskID))
-		})
-		if err != nil {
-			return "", err
-		}
-		if other != nil {
-			why = "another agent session works in this worktree"
-		}
-	}
-	return why, nil
-}
-
 // taskRepoRows are the task's live rows in the repo: the named branch, and the first row of the
 // agent's kind awaiting a name.
 func taskRepoRows(tc *taskCtx, codeRepoID, branch string) (named, draft *model.AdeTaskBranch) {

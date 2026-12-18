@@ -143,29 +143,6 @@ func TestStateGitBookkeeping(t *testing.T) {
 		f.app.Contract(t, gitScenario, "AdeTaskService.Board#adopted", []adewire.Branch{row}, adoptMask)
 	})
 
-	t.Run("branch.switch moves the row and keeps the folder", func(t *testing.T) {
-		before := f.row(t)
-		if _, err := f.app.W.AdeBoard.SwitchBranch(ctx, f.call(), agentmcp.SwitchBranchArgs{Worktree: wt, Branch: "feat/login-2", Base: "feat/login"}); err != nil {
-			t.Fatal(err)
-		}
-		row := f.row(t)
-		if row.ID != before.ID || row.Name != "feat/login-2" || row.Worktree != wt {
-			t.Fatalf("row = %q at %q (id %s), want feat/login-2 at %q (id %s)", row.Name, row.Worktree, row.ID, wt, before.ID)
-		}
-		f.app.Contract(t, gitScenario, "AdeTaskService.Board#followed", []adewire.Branch{row}, adoptMask)
-	})
-
-	t.Run("branch.rename renames the row", func(t *testing.T) {
-		before := f.row(t)
-		if _, err := f.app.W.AdeBoard.RenameBranch(ctx, f.call(), agentmcp.RenameBranchArgs{Branch: "feat/login-2", Name: "feat/login-3"}); err != nil {
-			t.Fatal(err)
-		}
-		row := f.row(t)
-		if row.ID != before.ID || row.Name != "feat/login-3" {
-			t.Fatalf("row = %q (id %s), want feat/login-3 (id %s)", row.Name, row.ID, before.ID)
-		}
-	})
-
 	t.Run("commit, diff and log run in Bash and the row follows", func(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(wt, "a.txt"), []byte("a\n"), 0o644); err != nil {
 			t.Fatal(err)
@@ -181,9 +158,6 @@ func TestStateGitBookkeeping(t *testing.T) {
 			err  error
 			want string
 		}{
-			{"switch to main", errOf(f.app.W.AdeBoard.SwitchBranch(ctx, f.call(), agentmcp.SwitchBranchArgs{Worktree: wt, Branch: "main"})), "main"},
-			{"switch in a folder off the task", errOf(f.app.W.AdeBoard.SwitchBranch(ctx, f.call(), agentmcp.SwitchBranchArgs{Worktree: f.app.Work, Branch: "x", Base: "main"})), "not a registered repo"},
-			{"rename of a branch that is not yours", errOf(f.app.W.AdeBoard.RenameBranch(ctx, f.call(), agentmcp.RenameBranchArgs{Branch: "main", Name: "x"})), "No created branch"},
 			{"unknown base", errOf(f.app.W.AdeBoard.AddWorktree(ctx, f.call(), agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/c", Base: "nope"})), "nope"},
 		} {
 			if c.err == nil || !strings.Contains(c.err.Error(), c.want) {
@@ -202,18 +176,18 @@ func TestStateGitBookkeeping(t *testing.T) {
 	})
 
 	t.Run("worktree.add with a start branch stacks the row", func(t *testing.T) {
-		other := f.addWorktree(t, "feat/b", "feat/login-3")
+		other := f.addWorktree(t, "feat/b", "feat/login")
 		var a, b adewire.Branch
 		for _, br := range board(t, f.app).Branches {
 			switch br.Name {
-			case "feat/login-3":
+			case "feat/login":
 				a = br
 			case "feat/b":
 				b = br
 			}
 		}
-		if b.Base != "feat/login-3" || b.BaseBranchID != a.ID || b.Worktree != other {
-			t.Fatalf("feat/b = base %q (%s) at %q, want base feat/login-3 (%s) at %q", b.Base, b.BaseBranchID, b.Worktree, a.ID, other)
+		if b.Base != "feat/login" || b.BaseBranchID != a.ID || b.Worktree != other {
+			t.Fatalf("feat/b = base %q (%s) at %q, want base feat/login (%s) at %q", b.Base, b.BaseBranchID, b.Worktree, a.ID, other)
 		}
 	})
 }

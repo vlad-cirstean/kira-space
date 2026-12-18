@@ -9,9 +9,8 @@ import (
 // entry includes the fragment instead of restating it.
 var oneRuleSource = map[ID][]string{
 	"space.rule.gitLocal":       {"any git or gh command"},
-	"space.rule.gitBookkeeping": {"update the task board"},
+	"space.rule.gitBookkeeping": {"Kira follows branch switches"},
 	"space.rule.gitNetwork":     {"outside any sandbox"},
-	"space.rule.rebaseBase":     {"state branch.base records"},
 	"space.rule.worktrees":      {"Task worktree folder:"},
 	"space.rule.finish":         {"handover draft, then", "state step.finish once"},
 	"space.rule.folder":         {"README.md there has the format", "check state.yaml fileErrors"},

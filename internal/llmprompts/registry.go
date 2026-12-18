@@ -277,7 +277,7 @@ var SpaceRuleGitBookkeeping = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleGitBookkeeping.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleGitBookkeeping.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleGitBookkeeping.usedBy.body",
-	Default:    `Helpers: state worktree.add (default folder: the task's worktree folder), branch.switch and branch.rename run the git and update the task board.`,
+	Default:    `Kira follows branch switches, renames, rebases, worktrees made in git. Helper: state worktree.add (default folder: the task's worktree folder).`,
 }, NoVars{})
 
 var SpaceRuleGitNetwork = define(Entry{
@@ -286,14 +286,6 @@ var SpaceRuleGitNetwork = define(Entry{
 	PurposeKey: "llmPrompts.entry.spaceRuleGitNetwork.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleGitNetwork.usedBy.body",
 	Default:    `exec git runs fetch, pull, push and clone outside any sandbox and records the push.`,
-}, NoVars{})
-
-var SpaceRuleRebaseBase = define(Entry{
-	ID: "space.rule.rebaseBase", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.spaceRuleRebaseBase.title",
-	PurposeKey: "llmPrompts.entry.spaceRuleRebaseBase.description",
-	UsedByKey:  "llmPrompts.entry.spaceRuleRebaseBase.usedBy.body",
-	Default:    `After a rebase onto another branch, state branch.base records the new base.`,
 }, NoVars{})
 
 var SpaceRuleFinish = define(Entry{
@@ -363,7 +355,6 @@ var HeadlessSpaceSuffix = define(Entry{
 	PurposeKey: "llmPrompts.entry.headlessSpaceSuffix.description",
 	UsedByKey:  "llmPrompts.entry.headlessSpaceSuffix.usedBy.body",
 	Default: `{{template "space.rule.gitLocal"}}
-{{template "space.rule.rebaseBase"}}
 {{template "space.rule.gitBookkeeping"}}
 {{template "space.rule.gitNetwork"}}`,
 }, NoVars{})
@@ -456,13 +447,9 @@ func defineStateAction(name, text string) Prompt[NoVars] {
 
 // The state action lines: one entry per action, named in a grant's state description.
 var (
-	HeadlessStateRepoDeclare     = defineStateAction("repo.declare", `repo.declare: {repos}: add repos to this task.`)
 	HeadlessStateWorktreeAdd     = defineStateAction("worktree.add", `worktree.add: {repo?, branch, base?, path?}: new worktree; base creates the branch.`)
-	HeadlessStateBranchSwitch    = defineStateAction("branch.switch", `branch.switch: {worktree?, branch, base?}: switch a worktree's branch; base creates it.`)
-	HeadlessStateBranchRename    = defineStateAction("branch.rename", `branch.rename: {repo?, branch?, name}: rename a branch.`)
 	HeadlessStateWorktreeRemove  = defineStateAction("worktree.remove", `worktree.remove: {worktree}: remove a clean worktree; branch stays.`)
 	HeadlessStateOperationCancel = defineStateAction("operation.cancel", `operation.cancel: {opId}: stop an operation in state.yaml.`)
-	HeadlessStateBranchBase      = defineStateAction("branch.base", `branch.base: {repo?, branch?, base}: record a new base after a rebase.`)
 	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?}: ends your step. Status: see step prompt, or skipped with reason. name: other step.`)
 	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped + reason.`)
 	HeadlessStateStepEnter       = defineStateAction("step.enter", `step.enter: {name}: mark the step you work on now. A move off the list order: use step.goto.`)
@@ -471,7 +458,7 @@ var (
 	HeadlessStateWorkflowPick    = defineStateAction("workflow.pick", `workflow.pick: {workflow, reason}: record the playbook you follow; Kira does not look it up.`)
 	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, waitingOn?, reason?}: 20 chars; waitingOn 40: wait Kira can't see.`)
 	HeadlessStateNoteAdd         = defineStateAction("note.add", `note.add: {text}: add a task note the user sees.`)
-	HeadlessStateAgentSpawn      = defineStateAction("agent.spawn", `agent.spawn: {name, prompt, repo|worktree, provider?, model?, effort?}: start a named agent there; omitted = defaults. Reach it with message.send.`)
+	HeadlessStateAgentSpawn      = defineStateAction("agent.spawn", `agent.spawn: {name, prompt, repo?, worktree?, provider?, model?, effort?}: start a named agent; default your worktree, a new repo is added.`)
 	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text, branch?}: to orchestrator, user or an agent name; delivered at its next turn end. branch (to user) asks a review.`)
 )
 
@@ -800,7 +787,6 @@ var SpaceCompactReminder = define(Entry{
 {{template "space.rule.gitLocal"}}
 {{template "space.rule.gitBookkeeping"}}
 {{template "space.rule.gitNetwork"}}
-{{template "space.rule.rebaseBase"}}
 {{template "space.rule.links"}}
 {{template "space.rule.finish"}}
 {{template "space.rule.status"}}{{if .Orchestrator}}

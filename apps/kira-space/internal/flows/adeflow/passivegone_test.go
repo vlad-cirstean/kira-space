@@ -126,12 +126,15 @@ func TestRowLookupFlush(t *testing.T) {
 	task := createTask(t, f.app, "Flush", f.rec)
 	f.open(t)
 	orch := agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleOrchestrator}
+	// A row on the task puts its repo in the lookup's flush set.
+	warm := filepath.Join(ade.TaskWorktreeRoot(f.app.Home, task.ID), "api-warm")
+	f.addWorktree(t, warm, "feat/warm", "main")
+	f.waitRow(t, task.ID, "feat/warm", func(b adewire.Branch) bool { return b.Worktree == warm })
 	wt := filepath.Join(ade.TaskWorktreeRoot(f.app.Home, task.ID), "api-flush")
 	f.addWorktree(t, wt, "feat/flush", "main")
 	// No wait for the debounced pass: the lookup reconciles first.
-	res, err := f.app.W.AdeBoard.SetAgentBase(ctx, orch, agentmcp.SetBaseArgs{Repo: "api", Branch: "feat/flush", Base: "main"})
-	if err != nil || res.Branch != "feat/flush" {
-		t.Fatalf("branch.base = %+v, %v, want feat/flush", res, err)
+	if _, err := f.app.W.AdeBoard.SendMessage(ctx, orch, "user", "look", "feat/flush"); err != nil {
+		t.Fatalf("message.send branch: %v", err)
 	}
 	wt2 := filepath.Join(ade.TaskWorktreeRoot(f.app.Home, task.ID), "api-flush2")
 	f.addWorktree(t, wt2, "feat/flush2", "main")
@@ -139,8 +142,8 @@ func TestRowLookupFlush(t *testing.T) {
 		t.Fatalf("message.send branch: %v", err)
 	}
 
-	_, err = f.app.W.AdeBoard.SetAgentBase(ctx, orch, agentmcp.SetBaseArgs{Repo: "api", Branch: "feat/nowhere", Base: "main"})
-	if err == nil || !strings.Contains(err.Error(), "No created branch of yours matches") {
-		t.Fatalf("branch.base on an unknown branch = %v, want the refusal text", err)
+	_, err := f.app.W.AdeBoard.SendMessage(ctx, orch, "user", "look", "feat/nowhere")
+	if err == nil || !strings.Contains(err.Error(), "no branch named") {
+		t.Fatalf("message.send on an unknown branch = %v, want the refusal text", err)
 	}
 }

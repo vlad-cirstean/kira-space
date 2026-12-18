@@ -6518,8 +6518,8 @@
         }
       },
       "spaceRuleGitBookkeeping": {
-        "description": "Offers the state helpers for worktrees and branches and names the default worktree folder.",
-        "title": "Worktree helpers",
+        "description": "Says Kira follows git changes and names the worktree helper and its default folder.",
+        "title": "Git follow",
         "usedBy": {
           "body": "Included in the headless space suffix, the Kira Space tools instructions and the post-compaction reminder."
         }
@@ -6550,13 +6550,6 @@
         "title": "Playbooks rule",
         "usedBy": {
           "body": "Included in the orchestrator’s task files line and the post-compaction reminder."
-        }
-      },
-      "spaceRuleRebaseBase": {
-        "description": "Offers the state base action to record a new base after a rebase onto another branch.",
-        "title": "Base offer",
-        "usedBy": {
-          "body": "Included in the headless space suffix and the post-compaction reminder, for the base after a rebase."
         }
       },
       "spaceRuleStatus": {

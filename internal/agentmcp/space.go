@@ -8,10 +8,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const (
-	maxDeclareRepos = 20
-)
-
 // ToolError is a failure the agent can act on, returned verbatim; any other error reaches it
 // generic.
 type ToolError string
@@ -94,7 +90,6 @@ const MaxHandoverBytes = 16 << 10
 // SpaceTools is what the state tool calls (*ade.TaskBoard implements it); every method acts on one
 // task only.
 type SpaceTools interface {
-	DeclareRepos(ctx context.Context, taskID string, repos []string) (TaskInfo, error)
 	// FinishStep records a step.finish on the task timeline. The reply ends with the step list.
 	FinishStep(ctx context.Context, call SpaceCall, args FinishStepArgs) (string, error)
 	// SetSteps, EnterStep and GotoStep record the orchestrator's step list and moves; each reply is
@@ -124,14 +119,8 @@ type SpaceTools interface {
 	// RemoveWorktree removes a task worktree like the UI's Remove branch; a dirty or busy one
 	// fails, the branch stays.
 	RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error)
-	// SetAgentBase records the base of a branch the agent rebased in Bash; the branch must contain
-	// it.
-	SetAgentBase(ctx context.Context, call SpaceCall, args SetBaseArgs) (SetBaseResult, error)
-	// AddWorktree, SwitchBranch and RenameBranch run the git behind state worktree.add,
-	// branch.switch and branch.rename; Kira tracks branches and worktrees only through them.
+	// AddWorktree runs the git behind state worktree.add.
 	AddWorktree(ctx context.Context, call SpaceCall, args AddWorktreeArgs) (GitStateResult, error)
-	SwitchBranch(ctx context.Context, call SpaceCall, args SwitchBranchArgs) (GitStateResult, error)
-	RenameBranch(ctx context.Context, call SpaceCall, args RenameBranchArgs) (GitStateResult, error)
 }
 
 // fail turns an engine error into a tool result: ToolError verbatim, else generic.
@@ -154,12 +143,6 @@ type RemoveWorktreeArgs struct {
 	Worktree string `json:"worktree,omitempty"`
 }
 
-type SetBaseArgs struct {
-	Repo   string `json:"repo,omitempty"`
-	Branch string `json:"branch,omitempty"`
-	Base   string `json:"base"`
-}
-
 // AddWorktreeArgs: Base creates Branch from it; without Base Branch must exist. Path is the
 // worktree folder, default a fresh one in the task's worktree folder.
 type AddWorktreeArgs struct {
@@ -169,21 +152,8 @@ type AddWorktreeArgs struct {
 	Path   string `json:"path,omitempty"`
 }
 
-// SwitchBranchArgs: Worktree defaults to the caller's own; Base creates Branch from it.
-type SwitchBranchArgs struct {
-	Worktree string `json:"worktree,omitempty"`
-	Branch   string `json:"branch"`
-	Base     string `json:"base,omitempty"`
-}
-
-type RenameBranchArgs struct {
-	Repo   string `json:"repo,omitempty"`
-	Branch string `json:"branch,omitempty"`
-	Name   string `json:"name"`
-}
-
-// LaunchAgentArgs: exactly one of Repo and Worktree; empty Provider is the caller's provider, empty
-// Model and Effort the provider's defaults.
+// LaunchAgentArgs: at most one of Repo and Worktree, neither is the caller's own worktree; empty
+// Provider is the caller's provider, empty Model and Effort the provider's defaults.
 type LaunchAgentArgs struct {
 	Name, Prompt, Repo, Worktree, Provider, Model, Effort string
 }
@@ -199,12 +169,6 @@ type GitStateResult struct {
 	Branch   string   `json:"branch"`
 	Worktree string   `json:"worktree,omitempty"`
 	Notes    []string `json:"notes,omitempty"`
-}
-
-type SetBaseResult struct {
-	Repo   string `json:"repo"`
-	Branch string `json:"branch"`
-	Base   string `json:"base"`
 }
 
 type RemoveWorktreeResult struct {

@@ -106,7 +106,7 @@ func resolveRepoRef(ref string, cands []repoCandidate, kind string) (string, err
 		return "", agentmcp.ToolError(fmt.Sprintf("Repo %q is not registered in Kira Space. Registered: %s. Ask the user to import it from Agents > Repositories, then try again.",
 			ref, joinOrNone(names)))
 	}
-	return "", rowMiss{fmt.Sprintf("Repo %q is not on this task. On the task: %s. Declare it first with state repo.declare.", ref, joinOrNone(names))}
+	return "", rowMiss{fmt.Sprintf("Repo %q is not on this task. On the task: %s. Name a registered repo; Kira adds it to the task on first use.", ref, joinOrNone(names))}
 }
 
 func joinOrNone(s []string) string {
@@ -211,7 +211,31 @@ func (b *TaskBoard) spaceInfoWith(ctx context.Context, tc *taskCtx, includeRegis
 	return info, nil
 }
 
-// DeclareRepos implements agentmcp.SpaceTools: it only adds not-created branches in registered
+// repoAddedNote tells the agent its call put a registered repo on the task.
+const repoAddedNote = "note: repo %s is now on this task"
+
+// declareOnUse is the task's repo for ref. A registered repo the task lacks is added as a draft
+// row first, with a note saying so; a name that is neither is the task refusal.
+func (b *TaskBoard) declareOnUse(ctx context.Context, tc *taskCtx, ref string) (id, note string, err error) {
+	reg, cfgs, err := b.registeredCandidates()
+	if err != nil {
+		return "", "", err
+	}
+	id, err = resolveRepoRef(ref, b.taskCandidates(tc, cfgs), "task")
+	if err == nil {
+		return id, "", nil
+	}
+	rid, rerr := resolveRepoRef(ref, reg, "registered")
+	if rerr != nil {
+		return "", "", err
+	}
+	if _, err := b.DeclareRepos(ctx, tc.task.ID, []string{rid}); err != nil {
+		return "", "", err
+	}
+	return rid, fmt.Sprintf(repoAddedNote, strings.TrimSpace(ref)), nil
+}
+
+// DeclareRepos adds not-created branches in registered
 // repos, ignoring repos the task has.
 func (b *TaskBoard) DeclareRepos(ctx context.Context, taskID string, refs []string) (agentmcp.TaskInfo, error) {
 	mu := b.taskMu(taskID)

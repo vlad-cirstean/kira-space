@@ -55,7 +55,7 @@
       "summary": "summary-done"
     },
     "params": [],
-    "prompt": "Audit feat/api-login on main in <home>/kira-space-wts/<id:2>/api/<wt> for Fix login\n\nGit: run any git or gh command in Bash.\nAfter a rebase onto another branch, state branch.base records the new base.\nHelpers: state worktree.add (default folder: the task's worktree folder), branch.switch and branch.rename run the git and update the task board.\nexec git runs fetch, pull, push and clone outside any sandbox and records the push.\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
+    "prompt": "Audit feat/api-login on main in <home>/kira-space-wts/<id:2>/api/<wt> for Fix login\n\nGit: run any git or gh command in Bash.\nKira follows branch switches, renames, rebases, worktrees made in git. Helper: state worktree.add (default folder: the task's worktree folder).\nexec git runs fetch, pull, push and clone outside any sandbox and records the push.\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
     "provider": "claude",
     "resumable": false,
     "resumedFrom": "",
@@ -104,7 +104,7 @@
     "model": "sonnet",
     "outcome": null,
     "params": [],
-    "prompt": "Audit feat/api-login on main in <home>/kira-space-wts/<id:2>/api/<wt> for Fix login\n\nGit: run any git or gh command in Bash.\nAfter a rebase onto another branch, state branch.base records the new base.\nHelpers: state worktree.add (default folder: the task's worktree folder), branch.switch and branch.rename run the git and update the task board.\nexec git runs fetch, pull, push and clone outside any sandbox and records the push.\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
+    "prompt": "Audit feat/api-login on main in <home>/kira-space-wts/<id:2>/api/<wt> for Fix login\n\nGit: run any git or gh command in Bash.\nKira follows branch switches, renames, rebases, worktrees made in git. Helper: state worktree.add (default folder: the task's worktree folder).\nexec git runs fetch, pull, push and clone outside any sandbox and records the push.\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
     "provider": "claude",
     "resumable": false,
     "resumedFrom": "",
@@ -267,7 +267,7 @@
       }
     ],
     "secretIssue": "",
-    "suffix": "Git: run any git or gh command in Bash.\nAfter a rebase onto another branch, state branch.base records the new base.\nHelpers: state worktree.add (default folder: the task's worktree folder), branch.switch and branch.rename run the git and update the task board.\nexec git runs fetch, pull, push and clone outside any sandbox and records the push.\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
+    "suffix": "Git: run any git or gh command in Bash.\nKira follows branch switches, renames, rebases, worktrees made in git. Helper: state worktree.add (default folder: the task's worktree folder).\nexec git runs fetch, pull, push and clone outside any sandbox and records the push.\n\nWhen finished, call finish_step (or state with action step.finish, when finish_step is not listed) with status \"done\" and a one-line reason. If you could not finish, use status \"failed\" and the reason. If you need a decision, use status \"needs_input\" and your question.",
     "timeout": "15m",
     "tools": [
       "Read",

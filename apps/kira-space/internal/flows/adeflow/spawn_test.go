@@ -33,8 +33,8 @@ func TestAgentSpawn(t *testing.T) {
 	}{
 		"bad name":       {agentmcp.LaunchAgentArgs{Name: "Reviewer", Worktree: wt}, `Try "reviewer".`},
 		"reserved name":  {agentmcp.LaunchAgentArgs{Name: "user", Worktree: wt}, "lowercase letters"},
-		"no target":      {agentmcp.LaunchAgentArgs{Name: "helper"}, "exactly one of repo and worktree"},
-		"both targets":   {agentmcp.LaunchAgentArgs{Name: "helper", Repo: "api", Worktree: wt}, "exactly one of repo and worktree"},
+		"no target":      {agentmcp.LaunchAgentArgs{Name: "helper"}, "outside a worktree of this task"},
+		"both targets":   {agentmcp.LaunchAgentArgs{Name: "helper", Repo: "api", Worktree: wt}, "at most one of repo and worktree"},
 		"unknown effort": {agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt, Effort: "turbo"}, "effort"},
 		"unknown model":  {agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt, Model: "no-such-model"}, "model"},
 		"unknown agent":  {agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt, Provider: "nope"}, "unknown provider"},
@@ -201,9 +201,9 @@ func TestStepAgentSpawnGrant(t *testing.T) {
 	}
 }
 
-// A step agent switches its worktree's branch through state: the git actions are no orchestrator
-// privilege.
-func TestStepAgentStateBranchSwitch(t *testing.T) {
+// A step agent that calls a removed action gets an invalid item naming the Bash route, never an
+// MCP error.
+func TestStepAgentRemovedAction(t *testing.T) {
 	sw := stateCall("branch.switch", map[string]any{"branch": "feat/step-switch", "base": "main"})
 	f := newSupFixture(t, []fakeagent.Action{{MCP: []fakeagent.MCPCall{sw}}, {WaitFile: filepath.Join(t.TempDir(), "never")}})
 	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
@@ -211,10 +211,9 @@ func TestStepAgentStateBranchSwitch(t *testing.T) {
 		t.Fatalf("agent.spawn impl: %v", err)
 	}
 	reply, errText := stateReply(t, f.app, "mcp-branch.switch-1.json")
-	if errText != "" || replyItem(t, reply)["status"] != "done" {
-		t.Fatalf("step agent branch.switch = %v %q, want done", reply, errText)
-	}
-	if got := gitOut(t, wt, "rev-parse", "--abbrev-ref", "HEAD"); got != "feat/step-switch" {
-		t.Fatalf("worktree branch = %s, want feat/step-switch", got)
+	it := replyItem(t, reply)
+	fix, _ := it["fix"].(string)
+	if errText != "" || it["status"] != "invalid" || !strings.Contains(fix, "git switch") || !strings.Contains(fix, "Bash") {
+		t.Fatalf("step agent branch.switch = %v %q, want invalid with the Bash fix", reply, errText)
 	}
 }
