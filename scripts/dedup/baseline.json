@@ -1,8 +1,8 @@
 {
-  "base": "73a159c38b70b8355b65dcfced46e80d6c936da1",
+  "base": "b6ec4f4b81ebe0df4d79c45fc92d863d13dad6f1",
   "metrics": {
     "family.abort": 75,
-    "family.cache": 113,
+    "family.cache": 110,
     "family.case": 1,
     "family.clipboard": 23,
     "family.debounce": 62,
@@ -26,14 +26,14 @@
     "family.retry": 12,
     "family.sandbox-denies": 4,
     "family.singleflight": 54,
-    "family.spawn": 57,
+    "family.spawn": 56,
     "family.sql-ident": 9,
     "family.storage-sync": 5,
     "family.tree": 13,
     "family.truncate": 61,
     "family.url": 56,
     "family.virtualization": 9,
-    "go.prod": 699,
+    "go.prod": 675,
     "go.test": 304,
     "ts.prod": 3317,
     "ts.test": 14690
