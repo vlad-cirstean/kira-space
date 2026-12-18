@@ -461,6 +461,26 @@ const (
 	EventKindChange   = "kind.change"
 	EventPush         = "push"
 
+	// Kira-observed events (actor kira). SessionEnd carries Ended, Code and Tool; ReminderSent
+	// carries Reminder and Step; CIChange carries Status (CIPassed or CIFailed).
+	EventSessionStart    = "session.start"
+	EventSessionEnd      = "session.end"
+	EventSessionFinished = "session.finished"
+	EventSessionInput    = "session.input"
+	EventSessionCompact  = "session.compact"
+	EventReminderSent    = "reminder.sent"
+	EventPROpen          = "pr.open"
+	EventPRMerge         = "pr.merge"
+	EventCIChange        = "ci.change"
+
+	// SessionEnd Ended values.
+	SessionClosed  = "closed"
+	SessionExited  = "exited"
+	SessionCrashed = "crashed"
+	// CIChange Status values.
+	CIPassed = "passed"
+	CIFailed = "failed"
+
 	// Auto-accept causes besides the task file ones (taskfiles.Cause*).
 	CauseTaskCreate = "task.create"
 
@@ -468,6 +488,8 @@ const (
 	// unrecorded work.
 	ReminderStep = "step"
 	ReminderSync = "sync"
+	// ReminderCompact marks a session.compact event whose compact text was sent.
+	ReminderCompact = "compact"
 	// EventSandboxDenied is a sandbox refusal (Op, Target); EventSandboxSet is the owner's sandbox
 	// change (Sandbox); EventSandboxAck is the owner's acknowledgement of a refusal.
 	EventSandboxDenied = "sandbox.denied"
@@ -541,8 +563,18 @@ type TimelineEvent struct {
 	// Attempt numbers a restart event; Count is the comments a review request carried.
 	Attempt int `json:"attempt,omitempty"`
 	Count   int `json:"count,omitempty"`
-	// Reminder is a stop.reminder event's kind: step or sync.
+	// Reminder is a stop.reminder or reminder.sent event's kind: step or sync; compact on a
+	// session.compact event that sent the compact text.
 	Reminder string `json:"reminder,omitempty"`
+	// Agent names the session's agent ("" for the orchestrator); Tool is its last tool; Resumed
+	// marks a session.start that resumed; Ended and Code describe a session.end; Number is a PR
+	// number.
+	Agent   string `json:"agent,omitempty"`
+	Tool    string `json:"tool,omitempty"`
+	Resumed bool   `json:"resumed,omitempty"`
+	Ended   string `json:"ended,omitempty"`
+	Code    int    `json:"code,omitempty"`
+	Number  int    `json:"number,omitempty"`
 	// Cause says what an auto.accept event accepted (Cause*); ChildID and Title name the sub-task
 	// of a task.create cause.
 	Cause   string `json:"cause,omitempty"`

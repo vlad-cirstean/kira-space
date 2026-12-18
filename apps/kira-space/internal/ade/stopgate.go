@@ -73,6 +73,7 @@ func (b *TaskBoard) StopAnswer(recordID string) string {
 		return ""
 	}
 	if b.rules().StopGate {
+		b.queueFact(factItem{reminder: &r, recordID: recordID})
 		return r.text
 	}
 	b.remindStop(r)

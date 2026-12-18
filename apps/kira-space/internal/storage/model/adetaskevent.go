@@ -14,6 +14,17 @@ const (
 	AdeEventAutoUndo     = "auto.undo"
 	AdeEventKindChange   = "kind.change"
 	AdeEventPush         = "push"
+	// Kira-observed events: session facts from hooks and launch bookkeeping, tracked change request
+	// transitions.
+	AdeEventSessionStart    = "session.start"
+	AdeEventSessionEnd      = "session.end"
+	AdeEventSessionFinished = "session.finished"
+	AdeEventSessionInput    = "session.input"
+	AdeEventSessionCompact  = "session.compact"
+	AdeEventReminderSent    = "reminder.sent"
+	AdeEventPROpen          = "pr.open"
+	AdeEventPRMerge         = "pr.merge"
+	AdeEventCIChange        = "ci.change"
 	// AdeEventSandboxDenied is a sandbox refusal; the owner's sandbox change or acknowledgement
 	// (by a user actor) clears it.
 	AdeEventSandboxDenied = "sandbox.denied"

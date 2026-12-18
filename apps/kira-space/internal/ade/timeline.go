@@ -46,6 +46,12 @@ type eventData struct {
 	Cause     string                  `json:"cause,omitempty"`
 	ChildID   string                  `json:"childId,omitempty"`
 	Title     string                  `json:"title,omitempty"`
+	Agent     string                  `json:"agent,omitempty"`
+	Tool      string                  `json:"tool,omitempty"`
+	Resumed   bool                    `json:"resumed,omitempty"`
+	Ended     string                  `json:"ended,omitempty"`
+	Code      int                     `json:"code,omitempty"`
+	Number    int                     `json:"number,omitempty"`
 	// Path, Prior, After and Stale describe an auto.accept of a task file; UndoOf names the
 	// auto.accept an auto.undo reverts. Prior and After never reach the wire.
 	Path    string                 `json:"path,omitempty"`
@@ -97,6 +103,7 @@ func decodeEvent(e model.AdeTaskEvent) adewire.TimelineEvent {
 		Count: d.Count, Reminder: d.Reminder, Cause: d.Cause, ChildID: d.ChildID, Title: d.Title, Path: d.Path, Stale: d.Stale,
 		Undoable: len(d.Prior) > 0, UndoOf: d.UndoOf,
 		Op: d.Op, Target: d.Target, Sandbox: d.Sandbox,
+		Agent: d.Agent, Tool: d.Tool, Resumed: d.Resumed, Ended: d.Ended, Code: d.Code, Number: d.Number,
 	}
 }
 

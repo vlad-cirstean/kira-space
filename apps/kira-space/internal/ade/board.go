@@ -3,6 +3,7 @@ package ade
 import (
 	"context"
 	"fmt"
+	"github.com/jellydator/ttlcache/v3"
 	"log/slog"
 	"path/filepath"
 	"slices"
@@ -210,18 +211,24 @@ type TaskBoard struct {
 	pushes   pushBaseline
 	passive  tracking
 	// tailRunning counts Refresh tails per repo; the board shows such a repo updating.
-	tailRunning  map[string]int
-	remoteSlots  map[string]chan struct{}
-	byGitRepoID  map[string]string // gitclient RepoID to codeRepoID, set on open
-	gitRepoIDOf  map[string]string // codeRepoID to gitclient RepoID
-	caches       map[string]*repoCaches
-	rebase       map[string]*rebaseCache
-	boardTimer   *time.Timer
-	boardSched   boardChanges // changes the debounced scheduleBoard timer will announce
-	bcache       boardCache
-	artHost      artifactHost // last host kind per repo; Artifacts confirm jobs
-	repoCfg      repoConfigCache
-	facts        boardFacts
+	tailRunning map[string]int
+	remoteSlots map[string]chan struct{}
+	byGitRepoID map[string]string // gitclient RepoID to codeRepoID, set on open
+	gitRepoIDOf map[string]string // codeRepoID to gitclient RepoID
+	caches      map[string]*repoCaches
+	rebase      map[string]*rebaseCache
+	boardTimer  *time.Timer
+	boardSched  boardChanges // changes the debounced scheduleBoard timer will announce
+	bcache      boardCache
+	artHost     artifactHost // last host kind per repo; Artifacts confirm jobs
+	repoCfg     repoConfigCache
+	facts       boardFacts
+	// factQ feeds the one worker writing Kira-observed session events in order; factSeen holds each
+	// (record, kind) gap and factCount the per-record cap, both touched only by that worker.
+	factQ        chan factItem
+	factSeen     *ttlcache.Cache[string, struct{}]
+	factCount    map[string]int
+	factClose    sync.Once
 	ops          singleflight.Group // identical in-flight operations join
 	refreshTails sync.WaitGroup     // background tails of Refresh calls
 	history      historyMemo
@@ -290,6 +297,10 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 	b.updates = newUpdateWatcher(b, deps.Updates)
 	b.initDetails()
 	b.passive.since = time.Now()
+	b.factQ = make(chan factItem, factQueueSize)
+	b.factSeen = newFactGap()
+	b.factCount = map[string]int{}
+	go b.factWorker()
 	return b
 }
 
@@ -369,6 +380,7 @@ func (b *TaskBoard) Close() {
 	b.updates.close()
 	b.checker.close()
 	b.wg.Wait()
+	b.factClose.Do(func() { close(b.factQ) })
 	b.taskFiles.CloseAll()
 	b.conn.Close()
 }

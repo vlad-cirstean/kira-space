@@ -55,6 +55,22 @@ func (r *AdeTaskRepo) Events(taskID string) ([]model.AdeTaskEvent, error) {
 	return r.queryEvents(sb)
 }
 
+func (r *AdeTaskRepo) latestEventQuery(taskID string) *sqlbuilder.SelectBuilder {
+	c := kiraschema.AdeTaskEvents
+	sb := r.selectEvents()
+	sb.Where(sb.Equal(c.TaskID, taskID)).OrderBy(c.At+" DESC", sqlb.RowID+" DESC").Limit(1)
+	return sb
+}
+
+// LatestEvent returns the task's newest event; false when it has none.
+func (r *AdeTaskRepo) LatestEvent(taskID string) (model.AdeTaskEvent, bool, error) {
+	evs, err := r.queryEvents(r.latestEventQuery(taskID))
+	if err != nil || len(evs) == 0 {
+		return model.AdeTaskEvent{}, false, err
+	}
+	return evs[0], true, nil
+}
+
 // EventsOf lists, per task, its events of the given kinds, oldest first; one query for all tasks.
 func (r *AdeTaskRepo) EventsOf(taskIDs, kinds []string) (map[string][]model.AdeTaskEvent, error) {
 	out := map[string][]model.AdeTaskEvent{}
