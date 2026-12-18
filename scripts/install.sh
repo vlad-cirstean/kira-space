@@ -62,48 +62,7 @@ index_entry() {
   awk -v t="$2" -v a="$ASSET" 'NR > 1 && $1 == t && $2 == a { print $3, $4; exit }' "$1"
 }
 
-# The awk twin of releaseline.NextStep: the installed minor's last patch if newer, else the next
-# minor's lowest release; only $ASSET lines count.
-index_next_step() {
-  awk -v cur="$2" -v asset="$ASSET" '
-    BEGIN {
-      s = cur
-      sub(/^v/, "", s)
-      i = index(s, "+")
-      if (i > 0) {
-        if (substr(s, i) !~ /^\+[0-9A-Za-z.-]+$/) exit
-        s = substr(s, 1, i - 1)
-      }
-      i = index(s, "-")
-      if (i > 0) {
-        if (substr(s, i) !~ /^-[0-9A-Za-z.-]+$/) exit
-        pre = 1
-        s = substr(s, 1, i - 1)
-      }
-      if (s !~ /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/) exit
-      split(s, p, ".")
-      ca = p[1] + 0; cb = p[2] + 0; cc = p[3] + 0
-      ok = 1
-    }
-    NR > 1 && ok && $2 == asset {
-      split(substr($1, 2), p, ".")
-      a = p[1] + 0; b = p[2] + 0; c = p[3] + 0
-      if (a == ca && b == cb) {
-        if (!own || c > ownTop) { own = 1; ownTop = c }
-      } else if (a > ca || (a == ca && b > cb)) {
-        if (!nx || a < na || (a == na && (b < nb || (b == nb && c < nc)))) { nx = 1; na = a; nb = b; nc = c }
-      }
-    }
-    END {
-      if (!ok) exit
-      if (own && (ownTop > cc || (ownTop == cc && pre))) print "v" ca "." cb "." ownTop
-      else if (nx) print "v" na "." nb "." nc
-    }
-  ' "$1"
-}
-
-# fetch_index: $WORK/index.txt from the latest release (no API rate limit). 404 means the release
-# predates the index: fetch_api_index; other failures die.
+# fetch_index: $WORK/index.txt from the latest release (no API rate limit).
 fetch_index() {
   INDEX_FILE="$WORK/index.txt"
   set +e
@@ -115,122 +74,17 @@ fetch_index() {
   set -e
   if [ "$CURL_STATUS" = "0" ]; then
     index_check "$INDEX_FILE" || die "release index is malformed"
-  elif [ "$HTTP_STATUS" = "404" ]; then
-    fetch_api_index
   else
     die "couldn't reach GitHub to read the release index (curl exit $CURL_STATUS, HTTP $HTTP_STATUS)"
   fi
 }
 
-fetch_api_index() {
-  log "release index not found on the latest release; using the GitHub API"
-  PAGE=1
-  while [ "$PAGE" -le 10 ]; do
-    rm -f "$WORK/api-headers.txt"
-    # No --retry: curl retries 429, which only spends more budget.
-    set +e
-    HTTP_STATUS="$(curl --proto "$CURL_PROTO" --proto-redir "$CURL_PROTO" --tlsv1.2 -fsSL \
-      --connect-timeout 20 \
-      -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' \
-      -D "$WORK/api-headers.txt" -o "$WORK/releases-$PAGE.json" -w '%{http_code}' \
-      "$GH_API/releases?per_page=100&page=$PAGE" </dev/null)"
-    CURL_STATUS=$?
-    set -e
-    if [ "$CURL_STATUS" != "0" ]; then
-      case "$HTTP_STATUS" in
-        403 | 429)
-          LIMIT_NOTE=""
-          if grep -qi '^x-ratelimit-remaining: *0' "$WORK/api-headers.txt" 2>/dev/null; then
-            LIMIT_NOTE=" x-ratelimit-remaining: 0,"
-          fi
-          die "GitHub API rate limit reached for this network (HTTP $HTTP_STATUS,$LIMIT_NOTE unauthenticated). The latest release predates the release index; try again in an hour."
-          ;;
-      esac
-      die "couldn't list releases (curl exit $CURL_STATUS, HTTP $HTTP_STATUS)"
-    fi
-    # A page with under 100 releases is the last.
-    PAGE_COUNT="$(grep -o '"tag_name"' "$WORK/releases-$PAGE.json" | wc -l | tr -d ' ')"
-    [ "$PAGE_COUNT" -ge 100 ] || break
-    PAGE=$((PAGE + 1))
-  done
-  [ "$PAGE" -le 10 ] || PAGE=10
-  cat >"$WORK/api-index.js" <<'API_INDEX_JXA_EOF'
-function hasAsset(r, name) {
-  var assets = r.assets || [];
-  for (var i = 0; i < assets.length; i++) {
-    var a = assets[i];
-    if (a.name === name && a.state === "uploaded" && a.size > 0) return a;
-  }
-  return null;
-}
-function cmpVer(a, b) {
-  for (var i = 0; i < 3; i++) {
-    if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
-  }
-  return 0;
-}
-// The index text for a releases listing, "" when no release is eligible (the Go twin: releaseline.FormatIndex).
-function apiToIndex(rels, asset) {
-  var rows = [];
-  var seen = {};
-  for (var i = 0; i < rels.length; i++) {
-    var r = rels[i];
-    var m = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.exec(r.tag_name);
-    if (!m || r.draft || r.prerelease) continue;
-    var a = hasAsset(r, asset);
-    if (!a) continue;
-    if (seen[r.tag_name]) throw new Error("duplicate release " + r.tag_name);
-    seen[r.tag_name] = true;
-    if (!/^sha256:[0-9a-f]{64}$/.test(a.digest || "")) {
-      throw new Error("release " + r.tag_name + ": asset " + asset + " has no sha256 digest");
-    }
-    rows.push({ tag: r.tag_name, v: [Number(m[1]), Number(m[2]), Number(m[3])], size: a.size, digest: a.digest });
-  }
-  if (rows.length === 0) return "";
-  rows.sort(function (x, y) { return cmpVer(x.v, y.v); });
-  var out = "# kira-release-index 1\n";
-  for (var j = 0; j < rows.length; j++) {
-    out += rows[j].tag + " " + asset + " " + rows[j].size + " " + rows[j].digest + "\n";
-  }
-  return out;
-}
-function run(argv) {
-  var app = Application.currentApplication();
-  app.includeStandardAdditions = true;
-  var rels = [];
-  for (var p = 1; p <= Number(argv[2]); p++) {
-    rels = rels.concat(JSON.parse(app.read(Path(argv[1] + "/releases-" + p + ".json"))));
-  }
-  // osascript appends its own newline.
-  return apiToIndex(rels, argv[0]).replace(/\n$/, "");
-}
-API_INDEX_JXA_EOF
-  osascript -l JavaScript "$WORK/api-index.js" "$ASSET" "$WORK" "$PAGE" >"$INDEX_FILE" </dev/null \
-    || die "couldn't read the release list from the GitHub API"
-  [ -s "$INDEX_FILE" ] || die "no published release yet"
-  index_check "$INDEX_FILE" || die "release index is malformed"
-}
-
-# A self-update without --tag (apps up to 0.3.14) steps one minor at a time, else takes the newest.
+# resolve_release REQ_TAG: sets TAG (REQ_TAG, else the newest release), ASSET_SIZE, ASSET_DIGEST.
 resolve_release() {
   fetch_index
-  if [ -n "$1" ]; then
-    TAG="$1"
-  else
-    TAG=""
-    if [ "$3" = "1" ]; then
-      if [ -n "$2" ]; then
-        TAG="$(index_next_step "$INDEX_FILE" "$2")"
-      fi
-      if [ -n "$TAG" ]; then
-        log "stepping from $2 to $TAG"
-      else
-        log "no update step found from '$2'; taking the latest release"
-      fi
-    fi
-    if [ -z "$TAG" ]; then
-      TAG="$(index_max "$INDEX_FILE")"
-    fi
+  TAG="$1"
+  if [ -z "$TAG" ]; then
+    TAG="$(index_max "$INDEX_FILE")"
     [ -n "$TAG" ] || die "no published release yet"
   fi
   ENTRY="$(index_entry "$INDEX_FILE" "$TAG")"
@@ -282,7 +136,6 @@ main() {
   ASSET="kira-space-macos-arm64.dmg"
   INDEX_ASSET="kira-space-releases.txt"
   GH_WEB="https://github.com/vlad-cirstean/kira-space"
-  GH_API="https://api.github.com/repos/vlad-cirstean/kira-space"
   CURL_PROTO="=https"
   SLUG="space"
   LOG_NAME="Kira Space"
@@ -402,16 +255,9 @@ APPLESCRIPT_EOF
   trap cleanup EXIT
   trap 'exit 130' INT TERM HUP
 
-  # Newer apps always pass --tag; interactive mode is a clean install or reinstall and takes the
+  # The app always passes --tag; interactive mode is a clean install or reinstall and takes the
   # newest.
-  CUR_VERSION="" SELF_UPDATE=0
-  if [ -n "$NOTIFY_FD" ] && [ -z "$REQ_TAG" ]; then
-    SELF_UPDATE=1
-    CUR_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' \
-      "/Applications/$APP_NAME.app/Contents/Info.plist" 2>/dev/null || echo '')"
-  fi
-
-  resolve_release "$REQ_TAG" "$CUR_VERSION" "$SELF_UPDATE"
+  resolve_release "$REQ_TAG"
 
   download_release
 

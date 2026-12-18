@@ -1,5 +1,5 @@
 // Drives install.sh's resolve_release and download_release against a local fake GitHub
-// (verify-packaging S17); the request log proves the normal path never touches the API.
+// (verify-packaging S17).
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,7 +7,6 @@ import { join } from 'node:path';
 
 const ASSET = 'app.dmg';
 const INDEX_ASSET = 'kira-space-releases.txt';
-const hasOsascript = Bun.which('osascript') !== null;
 
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 const body = (tag: string) => new TextEncoder().encode(`disk image of ${tag}`);
@@ -22,19 +21,16 @@ interface Reply {
 }
 interface Fake {
   index: Reply;
-  api: Reply;
   assetStatus: number;
 }
 
 let fake: Fake;
-let requests: string[] = [];
 
 const server = Bun.serve({
   port: 0,
   hostname: '127.0.0.1',
   fetch(req) {
     const path = new URL(req.url).pathname;
-    requests.push(path);
     const reply = (r: Reply) =>
       new Response(r.body ?? '', { status: r.status, headers: r.headers });
     if (path === `/o/r/releases/latest/download/${INDEX_ASSET}`) {
@@ -49,33 +45,18 @@ const server = Bun.serve({
     }
     const cdn = /^\/cdn\/(v[0-9.]+)$/.exec(path);
     if (cdn?.[1]) return new Response(body(cdn[1]));
-    if (path === '/api/repos/o/r/releases') return reply(fake.api);
     return new Response('', { status: 500 });
   },
-});
-
-const apiRelease = (tag: string) => ({
-  tag_name: tag,
-  draft: false,
-  prerelease: false,
-  assets: [
-    { name: ASSET, state: 'uploaded', size: body(tag).length, digest: `sha256:${sha(body(tag))}` },
-  ],
 });
 
 interface Case {
   name: string;
   index?: Reply;
-  api?: Reply;
   assetStatus?: number;
   req?: string;
-  cur?: string;
-  self?: boolean;
-  skip?: boolean;
   wantOk?: boolean;
   wantTag?: string;
   wantErr?: string[];
-  wantApi?: number;
 }
 
 const ok = (b: string): Reply => ({ status: 200, body: b });
@@ -85,7 +66,6 @@ const cases: Case[] = [
     index: ok(indexOf(row('v0.3.20'), row('v0.3.22'))),
     wantOk: true,
     wantTag: 'v0.3.22',
-    wantApi: 0,
   },
   {
     name: '--tag in the index',
@@ -93,23 +73,12 @@ const cases: Case[] = [
     req: 'v0.3.20',
     wantOk: true,
     wantTag: 'v0.3.20',
-    wantApi: 0,
   },
   {
     name: '--tag absent from the index',
     index: ok(indexOf(row('v0.3.20'), row('v0.3.22'))),
     req: 'v0.3.21',
     wantErr: ['not a published release'],
-    wantApi: 0,
-  },
-  {
-    name: 'self-update steps one minor',
-    index: ok(indexOf(row('v0.3.9'), row('v0.3.14'), row('v0.4.0'))),
-    cur: '0.3.9',
-    self: true,
-    wantOk: true,
-    wantTag: 'v0.3.14',
-    wantApi: 0,
   },
   {
     name: 'sha256 mismatch',
@@ -127,10 +96,9 @@ const cases: Case[] = [
     wantErr: ['malformed'],
   },
   {
-    name: 'index 500 does not fall back to the API',
+    name: 'index 500',
     index: { status: 500 },
     wantErr: ["couldn't reach"],
-    wantApi: 0,
   },
   {
     name: 'disk image 404',
@@ -139,27 +107,9 @@ const cases: Case[] = [
     wantErr: ['not a published release'],
   },
   {
-    name: 'index 404, API 403 rate limited',
+    name: 'index 404',
     index: { status: 404 },
-    api: { status: 403, headers: { 'x-ratelimit-remaining': '0' } },
-    wantErr: ['rate limit', 'HTTP 403', 'x-ratelimit-remaining: 0'],
-    wantApi: 1,
-  },
-  {
-    name: 'index 404, API 429 is not retried',
-    index: { status: 404 },
-    api: { status: 429 },
-    wantErr: ['rate limit', 'HTTP 429'],
-    wantApi: 1,
-  },
-  {
-    name: 'index 404, API listing',
-    index: { status: 404 },
-    api: ok(JSON.stringify([apiRelease('v0.3.21'), apiRelease('v0.3.20')])),
-    skip: !hasOsascript,
-    wantOk: true,
-    wantTag: 'v0.3.21',
-    wantApi: 1,
+    wantErr: ["couldn't reach"],
   },
 ];
 
@@ -167,15 +117,14 @@ const cases: Case[] = [
 const driver = `
 . scripts/install.sh
 GH_WEB="http://127.0.0.1:$T_PORT/o/r"
-GH_API="http://127.0.0.1:$T_PORT/api/repos/o/r"
 CURL_PROTO="=http"
 ASSET="${ASSET}"
 INDEX_ASSET="${INDEX_ASSET}"
 APP_NAME="Kira Space"
-NOTIFY_FD="$T_NOTIFY"
+NOTIFY_FD=""
 LOG="$T_WORK/install.log"
 WORK="$T_WORK"
-resolve_release "$T_REQ" "$T_CUR" "$T_SELF"
+resolve_release "$T_REQ"
 download_release
 printf 'TAG=%s\\n' "$TAG"
 `;
@@ -183,16 +132,10 @@ printf 'TAG=%s\\n' "$TAG"
 let failed = 0;
 let ran = 0;
 for (const c of cases) {
-  if (c.skip) {
-    console.log(`check-install-resolve: skipped "${c.name}" (no osascript on this machine)`);
-    continue;
-  }
   fake = {
     index: c.index ?? { status: 404 },
-    api: c.api ?? { status: 500 },
     assetStatus: c.assetStatus ?? 200,
   };
-  requests = [];
   const work = mkdtempSync(join(tmpdir(), 'check-install-resolve-'));
   try {
     const proc = Bun.spawn(['sh', '-c', driver], {
@@ -205,9 +148,6 @@ for (const c of cases) {
         T_PORT: String(server.port),
         T_WORK: work,
         T_REQ: c.req ?? '',
-        T_CUR: c.cur ?? '',
-        T_SELF: c.self ? '1' : '0',
-        T_NOTIFY: c.self ? '3' : '',
       },
     });
     const [out, err, code] = await Promise.all([
@@ -224,10 +164,6 @@ for (const c of cases) {
     } else {
       if (code !== 1) problems.push(`exit ${code}, want 1`);
       for (const w of c.wantErr ?? []) if (!err.includes(w)) problems.push(`stderr lacks "${w}"`);
-    }
-    if (c.wantApi !== undefined) {
-      const n = requests.filter((p) => p.startsWith('/api/')).length;
-      if (n !== c.wantApi) problems.push(`${n} API requests, want ${c.wantApi}`);
     }
     ran++;
     if (problems.length > 0) {

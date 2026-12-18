@@ -1,15 +1,9 @@
 package releaseline
 
 import (
-	"bytes"
-	"encoding/json"
-	"flag"
-	"os"
 	"strings"
 	"testing"
 )
-
-var update = flag.Bool("update", false, "rewrite testdata/next_step_index.json")
 
 var (
 	zero  = "sha256:" + strings.Repeat("0", 64)
@@ -117,81 +111,4 @@ func TestParseIndex(t *testing.T) {
 			t.Fatalf("got %+v", got)
 		}
 	})
-}
-
-type indexCase struct {
-	Name    string `json:"name"`
-	Current string `json:"current"`
-	Index   string `json:"index"`
-	Target  string `json:"target"`
-}
-
-// TestIndexGolden pins every next_step.json case's index text in testdata/next_step_index.json,
-// which check-install-step.ts replays through install.sh's awk.
-func TestIndexGolden(t *testing.T) {
-	data, err := os.ReadFile("testdata/next_step.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var cases []struct {
-		Name     string    `json:"name"`
-		Current  string    `json:"current"`
-		Releases []Release `json:"releases"`
-		Target   string    `json:"target"`
-	}
-	if err := json.Unmarshal(data, &cases); err != nil {
-		t.Fatal(err)
-	}
-	var golden []indexCase
-	for _, tc := range cases {
-		// The table repeats a tag on purpose for NextStep; an index never holds one.
-		seen := map[string]bool{}
-		var rels []Release
-		for _, r := range tc.Releases {
-			if seen[r.Tag] {
-				continue
-			}
-			seen[r.Tag] = true
-			r.Assets = append([]Asset(nil), r.Assets...)
-			for i := range r.Assets {
-				r.Assets[i].Digest = zero
-			}
-			rels = append(rels, r)
-		}
-		text, err := FormatIndex(rels, asset, "")
-		if err != nil {
-			if tc.Target != "" {
-				t.Fatalf("%s: %v", tc.Name, err)
-			}
-			golden = append(golden, indexCase{Name: tc.Name, Current: tc.Current})
-			continue
-		}
-		parsed, err := ParseIndex(strings.NewReader(text))
-		if err != nil {
-			t.Fatalf("%s: %v", tc.Name, err)
-		}
-		if got := NextStep(tc.Current, parsed, asset).Target; got != tc.Target {
-			t.Fatalf("%s: target %q, want %q", tc.Name, got, tc.Target)
-		}
-		golden = append(golden, indexCase{tc.Name, tc.Current, text, tc.Target})
-	}
-	out, err := json.MarshalIndent(golden, "", "  ")
-	if err != nil {
-		t.Fatal(err)
-	}
-	out = append(out, '\n')
-	const path = "testdata/next_step_index.json"
-	if *update {
-		if err := os.WriteFile(path, out, 0o644); err != nil {
-			t.Fatal(err)
-		}
-		return
-	}
-	want, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(want, out) {
-		t.Fatalf("%s is stale; run go test ./internal/releaseline -run IndexGolden -update", path)
-	}
 }

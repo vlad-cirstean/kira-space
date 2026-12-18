@@ -186,12 +186,6 @@ if [ "${INSTALL_URL_COUNT:-0}" -ne 1 ]; then
   fail "installer URL referenced more than once" "raw.githubusercontent.com should appear exactly once across apps/, packages/, internal/ (InstallScriptURL only); got $INSTALL_URL_COUNT hits: $INSTALL_URL_HITS"
 fi
 
-# Apps up to 0.3.14 run install.sh with no --tag, so the script steps minors itself in an awk twin
-# of releaseline.NextStep.
-if ! bun scripts/check-install-step.ts; then
-  fail "installer stepping drifted" "scripts/install.sh's index_next_step or apiToIndex disagrees with internal/releaseline's table"
-fi
-
 if ! bun scripts/check-install-resolve.ts; then
   fail "installer resolve drifted" "scripts/install.sh no longer resolves and verifies releases as scripts/check-install-resolve.ts expects"
 fi
