@@ -427,8 +427,8 @@ func (t *taskWatch) take() (rels []string, call agentmcp.SpaceCall, one bool, ou
 	return rels, call, one, outside
 }
 
-// run applies the paths as the one live caller; with none or several callers the edits wait for the
-// finish flush.
+// run applies the paths as the one live caller; with none or several callers only the board is
+// pushed and the edits stay on disk, where the disk banner lists them.
 func (t *taskWatch) run(rels []string, call agentmcp.SpaceCall, one bool) {
 	if len(rels) == 0 {
 		return

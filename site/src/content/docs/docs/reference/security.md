@@ -25,7 +25,7 @@ The Studio MCP server is off by default. It listens on loopback only and has its
 
 ## Agent commands
 
-An agent runs `curl`, `kubectl`, `docker`, `gh` or `git` only through the exec tool. Your rules decide whether each command runs, asks or is denied. Kira never reads a CLI's credentials. See [Agent commands](../../studio/exec/).
+An agent runs `curl`, `kubectl` and `docker` only through the exec tool; `git` network commands go through it too. Your rules decide whether each command runs, asks or is denied. Kira never reads a CLI's credentials. See [Agent commands](../../studio/exec/).
 
 ## Updates
 
