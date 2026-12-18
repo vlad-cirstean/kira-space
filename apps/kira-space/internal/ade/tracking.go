@@ -27,6 +27,9 @@ const (
 	// strongWindow is how long after a shell tool ends its task still counts as the author of a
 	// change the watcher reports: the watcher's debounce can beat the PostToolUse.
 	strongWindow = 10 * time.Second
+	// runningMax bounds a shell tool that never reports its end (denied call, killed session):
+	// the longest a shell tool runs.
+	runningMax = 10 * time.Minute
 )
 
 // shellActivity is a task's last shell tool use in a repo.
@@ -83,11 +86,33 @@ func (b *TaskBoard) strongTasks(codeRepoID string) []string {
 	defer t.mu.Unlock()
 	var out []string
 	for task, a := range t.activity[codeRepoID] {
-		if a.running || time.Since(a.at) <= strongWindow {
+		age := time.Since(a.at)
+		if (a.running && age <= runningMax) || age <= strongWindow {
 			out = append(out, task)
 		}
 	}
 	return out
+}
+
+// endShells marks the session's shell tools as ended: its turn or terminal is over, so none runs.
+// stopped also forgets the session's repo set.
+func (b *TaskBoard) endShells(recordID string, stopped bool) {
+	rec, err := b.deps.Sessions.Get(recordID)
+	if err != nil || rec == nil {
+		return
+	}
+	t := &b.passive
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.init()
+	for repoID := range t.sessions[recordID] {
+		if a, ok := t.activity[repoID][rec.TaskID]; ok && a.running {
+			t.activity[repoID][rec.TaskID] = shellActivity{at: a.at}
+		}
+	}
+	if stopped {
+		delete(t.sessions, recordID)
+	}
 }
 
 // OnShell is Tracker.OnShell's target: the session's shell tool started or ended in cwd.

@@ -141,6 +141,7 @@ func (b *TaskBoard) deliverIfIdle(rec model.AdeSession) {
 // up the hook that reported the turn end.
 func (b *TaskBoard) OnTurnEnd(recordID string) {
 	b.scheduleSessionRepos(recordID, "stop")
+	b.endShells(recordID, false)
 	if !b.track() {
 		return
 	}

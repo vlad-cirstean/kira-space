@@ -90,14 +90,15 @@ func liveBackground(req hookRequest, kind harness.EventKind) int {
 }
 
 var eventKinds = map[string]harness.EventKind{
-	"SessionStart":     harness.EventSessionStart,
-	"SessionEnd":       harness.EventSessionEnd,
-	"UserPromptSubmit": harness.EventPrompt,
-	"PreToolUse":       harness.EventToolStart,
-	"PostToolUse":      harness.EventToolEnd,
-	"Notification":     harness.EventNotification,
-	"Stop":             harness.EventTurnEnd,
-	"SubagentStop":     harness.EventSubagentEnd,
+	"SessionStart":       harness.EventSessionStart,
+	"SessionEnd":         harness.EventSessionEnd,
+	"UserPromptSubmit":   harness.EventPrompt,
+	"PreToolUse":         harness.EventToolStart,
+	"PostToolUse":        harness.EventToolEnd,
+	"PostToolUseFailure": harness.EventToolEnd,
+	"Notification":       harness.EventNotification,
+	"Stop":               harness.EventTurnEnd,
+	"SubagentStop":       harness.EventSubagentEnd,
 }
 
 // wakeTools are the tools that arm a wake-up: a session that armed one waits, so its Stop is not
