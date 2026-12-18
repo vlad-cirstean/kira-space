@@ -19,7 +19,7 @@ func TestTaskWatchAttribution(t *testing.T) {
 
 	b := &TaskBoard{}
 	b.deps.Tracker = tr
-	tw := &taskWatch{b: b, callers: map[string]*callerRef{}, paths: map[string]struct{}{}}
+	tw := &taskWatch{b: b, callers: map[string]*callerRef{}, paths: map[string]agentmcp.SpaceCall{}}
 	tw.deb = fileservice.NewDebouncer(time.Hour, time.Hour, func() {})
 	t.Cleanup(tw.deb.Stop)
 	call := agentmcp.SpaceCall{TaskID: "t1", SessionID: rec}
@@ -31,6 +31,7 @@ func TestTaskWatchAttribution(t *testing.T) {
 	}
 
 	tr.HandleEvent(harness.AgentEvent{TerminalID: res.TerminalID, Event: harness.EventToolStart, ToolName: "Write", ToolUseID: "u1"})
+	clock.advance(toolWindowGrace + time.Second)
 	tw.queue("notes/b.md")
 	tr.HandleEvent(harness.AgentEvent{TerminalID: res.TerminalID, Event: harness.EventToolEnd, ToolUseID: "u1"})
 	tw.queue("notes/c.md") // just after the call ends: event lag, still the agent
@@ -46,5 +47,40 @@ func TestTaskWatchAttribution(t *testing.T) {
 	}
 	if tw.outside != 1 {
 		t.Fatalf("outside = %d, want 1", tw.outside)
+	}
+}
+
+// With several live agents a save goes to the one whose tool window is open, never to a banner.
+func TestTaskWatchSeveralWriters(t *testing.T) {
+	tr, _, live, clock := newTestTracker(t)
+	a := composeAndSpawn(t, tr, live, PrepareArgs{TaskID: "t1", Cwd: "/repo", Name: "a"})
+	b := composeAndSpawn(t, tr, live, PrepareArgs{TaskID: "t1", Cwd: "/repo", Name: "b"})
+	sessions, _ := listSessions(tr)
+	if len(sessions) != 2 {
+		t.Fatalf("sessions = %d, want 2", len(sessions))
+	}
+	board := &TaskBoard{}
+	board.deps.Tracker = tr
+	tw := &taskWatch{b: board, callers: map[string]*callerRef{}, paths: map[string]agentmcp.SpaceCall{}}
+	tw.deb = fileservice.NewDebouncer(time.Hour, time.Hour, func() {})
+	t.Cleanup(tw.deb.Stop)
+	for _, rec := range sessions {
+		call := agentmcp.SpaceCall{TaskID: "t1", SessionID: rec.ID}
+		tw.callers[callerKey(call)] = &callerRef{call: call, n: 1}
+	}
+	tr.HandleEvent(harness.AgentEvent{TerminalID: a.TerminalID, Event: harness.EventToolStart, ToolName: "Write", ToolUseID: "u1"})
+	tr.HandleEvent(harness.AgentEvent{TerminalID: b.TerminalID, Event: harness.EventToolStart, ToolName: "Write", ToolUseID: "u2"})
+	tr.HandleEvent(harness.AgentEvent{TerminalID: a.TerminalID, Event: harness.EventToolEnd, ToolUseID: "u1"})
+	clock.advance(toolWindowGrace + time.Second)
+	tw.queue("notes/b.md")
+	got, ok := tw.paths["notes/b.md"]
+	var want string
+	for _, rec := range sessions {
+		if rec.TerminalID == b.TerminalID {
+			want = rec.ID
+		}
+	}
+	if !ok || got.SessionID != want {
+		t.Fatalf("save credited to %q (queued %v), want the session %q with the open tool call", got.SessionID, ok, want)
 	}
 }
