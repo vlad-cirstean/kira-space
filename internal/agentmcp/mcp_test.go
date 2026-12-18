@@ -188,9 +188,9 @@ func (f *fakeSpace) PickWorkflow(_ context.Context, call SpaceCall, workflow, re
 	return nil
 }
 
-func (f *fakeSpace) SetStatus(_ context.Context, call SpaceCall, status, waitingOn, reason string) (string, error) {
+func (f *fakeSpace) SetStatus(_ context.Context, call SpaceCall, status, waitingOn, reason string) error {
 	f.rec("setstatus|" + call.TaskID + "|" + status + "|" + waitingOn + "|" + reason)
-	return "Status is " + status + ".", nil
+	return nil
 }
 
 func (f *fakeSpace) RecordNote(_ context.Context, call SpaceCall, text string) error {
@@ -378,9 +378,9 @@ func TestToolSchemaBudget(t *testing.T) {
 		grant  Grant
 		budget int
 	}{
-		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 331},
-		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 331},
-		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 367},
+		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 257},
+		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 257},
+		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 293},
 		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 741},
 		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 367},
 	} {
@@ -625,7 +625,8 @@ func TestAgentSpawnListing(t *testing.T) {
 	}
 }
 
-// A step session may call every timeline action and finish as failed, each with no reason.
+// A step session may set its own status and finish as failed, each with no reason; the four
+// timeline moves stay the orchestrator's.
 func TestStepGrantOpenActions(t *testing.T) {
 	space := &fakeSpace{}
 	srv := NewServer(Options{Dir: t.TempDir(), Space: space})
@@ -644,18 +645,17 @@ func TestStepGrantOpenActions(t *testing.T) {
 		t.Fatal(err)
 	}
 	raw, _ := json.Marshal(res.Tools)
-	for _, a := range []string{"status.set", "step.enter", "step.goto", "step.decide", "workflow.pick"} {
-		if !strings.Contains(string(raw), a+":") {
-			t.Errorf("step grant does not list %s", a)
+	if !strings.Contains(string(raw), "status.set:") {
+		t.Error("step grant does not list status.set")
+	}
+	for _, a := range []string{"step.enter", "step.goto", "step.decide", "workflow.pick"} {
+		if strings.Contains(string(raw), a+":") {
+			t.Errorf("step grant lists %s", a)
 		}
 	}
 	for action, args := range map[string]map[string]any{
-		"status.set":    {"status": "Testing"},
-		"step.enter":    {"name": "Plan"},
-		"step.goto":     {"to": "Plan"},
-		"step.decide":   {"name": "Plan", "decision": "accept"},
-		"workflow.pick": {"workflow": "feature"},
-		"step.finish":   {"status": "failed"},
+		"status.set":  {"status": "Testing"},
+		"step.finish": {"status": "failed"},
 	} {
 		_, reply := stateCall(t, sess, action, args)
 		if it := firstItem(t, reply); it["status"] == "invalid" {
@@ -664,5 +664,8 @@ func TestStepGrantOpenActions(t *testing.T) {
 	}
 	if _, reply := stateCall(t, sess, "step.finish", map[string]any{"status": "skipped"}); firstItem(t, reply)["status"] == "invalid" {
 		t.Errorf("skipped without a reason refused: %v", reply)
+	}
+	if _, reply := stateCall(t, sess, "step.goto", map[string]any{"to": "Plan"}); firstItem(t, reply)["status"] != "invalid" {
+		t.Errorf("step.goto accepted for a step agent: %v", reply)
 	}
 }

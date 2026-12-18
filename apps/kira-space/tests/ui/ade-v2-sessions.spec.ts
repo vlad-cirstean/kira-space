@@ -1,5 +1,12 @@
 import { expect, test } from './fixtures';
-import { adeFixture, emitOpenSession, openPlan, openSessions, openTask } from './support/adeV2';
+import {
+  adeFixture,
+  emitOpenSession,
+  openPlan,
+  openSessions,
+  openSessionsMenu,
+  openTask,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -222,4 +229,22 @@ test('opening the Sessions tab gives the keyboard to the agent terminal; reselec
   await head('T_bill').click();
   await expect(page.locator(t('repo-terminal-host'))).toBeVisible();
   await expect(input).not.toBeFocused();
+});
+
+test('contract: a session row shows the status the step agent set, with what it waits on', async ({
+  relaunch,
+}) => {
+  const own = contract<{ status: string; waitingOn: string }>(
+    'ade-task-status',
+    'AdeTaskService.Sessions#stepStatus',
+  );
+  const base = adeFixture<{ sessions: { taskId: string }[] }>('sessions').sessions.find(
+    (x) => x.taskId === 'T_bill',
+  );
+  const page = await openSessionsMenu(relaunch, [
+    { ...base, id: 'st01', state: 'running', status: own.status, waitingOn: own.waitingOn },
+  ]);
+  const status = page.locator(`${t('ade-sessions-menu-popover')} ${t('ade-session-status')}`);
+  await expect(status).toContainText(own.status);
+  await expect(status).toContainText(own.waitingOn);
 });

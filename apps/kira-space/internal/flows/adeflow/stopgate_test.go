@@ -111,7 +111,7 @@ func TestSyncReminder(t *testing.T) {
 	}
 	f.app.Contract(t, gateScenario, "Sync#status", got)
 
-	if _, err := b.SetStatus(ctx, f.orch, "building", "", ""); err != nil {
+	if err := b.SetStatus(ctx, f.orch, "building", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if got := b.OnStop(orch); got != "" {
@@ -397,7 +397,7 @@ func TestStopGateSetting(t *testing.T) {
 	f.app.Contract(t, reminderScenario, "Event#reminder", rems[0], tlMask)
 
 	// A write by the orchestrator ends the standing reminder; the next stop writes a new one.
-	if _, err := b.SetStatus(ctx, f.orch, "building", "", ""); err != nil {
+	if err := b.SetStatus(ctx, f.orch, "building", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if taskByID(t, f.app, f.task.ID).Reminder != nil {

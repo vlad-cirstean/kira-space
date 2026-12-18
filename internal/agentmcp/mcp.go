@@ -163,7 +163,7 @@ func (s *Server) finishSchema() (*jsonschema.Schema, error) {
 
 // toolSet keys the shared servers; finish is finish_step, for a run with no Space grant.
 type toolSet struct {
-	finish, space, spawn, agents bool
+	finish, space, orchestrator, spawn, agents bool
 }
 
 func (ts toolSet) any() bool { return ts.finish || ts.space }
@@ -171,7 +171,7 @@ func (ts toolSet) any() bool { return ts.finish || ts.space }
 func (s *Server) toolSetOf(g Grant) toolSet {
 	return toolSet{
 		finish: g.RunID != "" && !g.Space, space: g.Space,
-		spawn:  g.Space && g.Spawn,
+		orchestrator: g.Space && g.Role == RoleOrchestrator, spawn: g.Space && g.Spawn,
 		agents: g.Space && (g.Role == RoleOrchestrator || g.SpawnAgents),
 	}
 }

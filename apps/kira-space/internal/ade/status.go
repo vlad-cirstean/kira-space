@@ -4,30 +4,29 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
-// boundStatus trims a status and its waiting line, joins lines and cuts both to their limits; notes
-// names each cut. Only an empty status is refused: a blank badge would erase the task's status.
-func boundStatus(status, waitingOn string) (string, string, []string, error) {
-	oneLine := func(v string) string { return strings.Join(strings.Fields(v), " ") }
-	status, waitingOn = oneLine(status), oneLine(waitingOn)
+// checkStatusText trims a status and its waiting line and refuses an empty status, text over the
+// limits (the error gives the limit, the length and the text) or on several lines.
+func checkStatusText(status, waitingOn string) (string, string, error) {
+	status, waitingOn = strings.TrimSpace(status), strings.TrimSpace(waitingOn)
 	if status == "" {
-		return "", "", nil, fmt.Errorf("status needs text")
+		return "", "", fmt.Errorf("status needs text")
 	}
-	var notes []string
-	status, cutS := agentmcp.Clip(status, model.AdeStatusMax)
-	waitingOn, cutW := agentmcp.Clip(waitingOn, model.AdeWaitingOnMax)
-	if cutS {
-		notes = append(notes, fmt.Sprintf("note: status cut to %d characters.", model.AdeStatusMax))
+	if n := utf8.RuneCountInString(status); n > model.AdeStatusMax {
+		return "", "", fmt.Errorf("status is %d characters, at most %d: %q", n, model.AdeStatusMax, status)
 	}
-	if cutW {
-		notes = append(notes, fmt.Sprintf("note: waitingOn cut to %d characters.", model.AdeWaitingOnMax))
+	if n := utf8.RuneCountInString(waitingOn); n > model.AdeWaitingOnMax {
+		return "", "", fmt.Errorf("waitingOn is %d characters, at most %d: %q", n, model.AdeWaitingOnMax, waitingOn)
 	}
-	return status, waitingOn, notes, nil
+	if strings.ContainsAny(status+waitingOn, "\r\n") {
+		return "", "", fmt.Errorf("status and waitingOn are one line")
+	}
+	return status, waitingOn, nil
 }
 
 // applyStatus sets each task's status text and waiting line from its newest status event.
@@ -90,7 +89,7 @@ func (b *TaskBoard) setStatusByHand(taskID string, status, waitingOn *string) er
 	if waitingOn != nil {
 		wait = *waitingOn
 	}
-	text, wait, _, err := boundStatus(text, wait)
+	text, wait, err := checkStatusText(text, wait)
 	if err != nil {
 		return invalid("%s", err.Error())
 	}

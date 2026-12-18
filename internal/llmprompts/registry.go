@@ -346,7 +346,7 @@ var SpaceRuleStatus = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleStatus.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleStatus.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleStatus.usedBy.body",
-	Default:    `Your status: state status.set, a few words. waitingOn: only a wait Kira can't see.`,
+	Default:    `Your status: state status.set, 20 chars max. waitingOn: only a wait Kira can't see.`,
 }, NoVars{})
 
 var HeadlessSpaceSuffix = define(Entry{

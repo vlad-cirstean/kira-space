@@ -41,16 +41,18 @@ type stateAction struct {
 
 func spaceOnly(ts toolSet) bool { return ts.space }
 
+func orchestratorOnly(ts toolSet) bool { return ts.orchestrator }
+
 func agentsOnly(ts toolSet) bool { return ts.agents }
 
 var stateActions = []stateAction{
 	{"operation.cancel", []stateField{{"opId", true, kindString}}, `"opId": "op-7"`, llmprompts.HeadlessStateOperationCancel, spaceOnly},
 	{"steps.set", []stateField{{"steps", true, kindObjects}}, `"steps": [{"name": "Plan", "state": "done"}]`, llmprompts.HeadlessStateStepsSet, spaceOnly},
-	{"step.enter", []stateField{{"name", true, kindString}}, `"name": "Plan"`, llmprompts.HeadlessStateStepEnter, spaceOnly},
-	{"step.goto", []stateField{{"to", true, kindString}, {"reason", false, kindString}}, `"to": "Plan", "reason": "the design changed"`, llmprompts.HeadlessStateStepGoto, spaceOnly},
+	{"step.enter", []stateField{{"name", true, kindString}}, `"name": "Plan"`, llmprompts.HeadlessStateStepEnter, orchestratorOnly},
+	{"step.goto", []stateField{{"to", true, kindString}, {"reason", false, kindString}}, `"to": "Plan", "reason": "the design changed"`, llmprompts.HeadlessStateStepGoto, orchestratorOnly},
 	{"step.decide", []stateField{{"name", true, kindString}, {"decision", true, kindString}, {"reason", false, kindString}},
-		`"name": "Plan", "decision": "accept", "reason": "matches the goal"`, llmprompts.HeadlessStateStepDecide, spaceOnly},
-	{"workflow.pick", []stateField{{"workflow", true, kindString}, {"reason", false, kindString}}, `"workflow": "feature", "reason": "new endpoint"`, llmprompts.HeadlessStateWorkflowPick, spaceOnly},
+		`"name": "Plan", "decision": "accept", "reason": "matches the goal"`, llmprompts.HeadlessStateStepDecide, orchestratorOnly},
+	{"workflow.pick", []stateField{{"workflow", true, kindString}, {"reason", false, kindString}}, `"workflow": "feature", "reason": "new endpoint"`, llmprompts.HeadlessStateWorkflowPick, orchestratorOnly},
 	{"status.set", []stateField{{"status", true, kindString}, {"waitingOn", false, kindString}, {"reason", false, kindString}}, `"status": "wip"`, llmprompts.HeadlessStateStatusSet, spaceOnly},
 	{"note.add", []stateField{{"text", true, kindString}}, `"text": "Chose option B: fewer migrations."`, llmprompts.HeadlessStateNoteAdd, spaceOnly},
 	{"agent.spawn", []stateField{{"name", true, kindString}, {"prompt", true, kindString}, {"repo", false, kindString}, {"worktree", false, kindString},
@@ -189,6 +191,9 @@ func decodeState(raw json.RawMessage, actions []stateAction) (stateCallArgs, *st
 		msg := "action is missing."
 		if d.action != "" {
 			msg = "unknown action " + d.action + "."
+			if stateActionByName(stateActions, d.action) != nil {
+				msg = d.action + " is for the orchestrator. Ask it with message.send."
+			}
 		}
 		return d, &stateInvalid{"action", msg + " Actions: " + strings.Join(actionNames(actions), ", ") + ".", fixOf(example, "Pick one action.")}
 	}

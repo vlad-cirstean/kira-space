@@ -56,7 +56,7 @@ type FinishStepArgs struct {
 
 // stepEntries decodes and checks steps.set's list; the string is the refusal. At depth 0 an entry
 // may carry substeps; a substep list has one level only.
-func stepEntries(raw json.RawMessage, depth int, path string, c *cuts) ([]StepEntry, string) {
+func stepEntries(raw json.RawMessage, depth int, path string) ([]StepEntry, string) {
 	var objs []map[string]json.RawMessage
 	_ = json.Unmarshal(raw, &objs)
 	limit := maxStepEntries
@@ -91,15 +91,18 @@ func stepEntries(raw json.RawMessage, depth int, path string, c *cuts) ([]StepEn
 			return nil, fmt.Sprintf("name %q is used twice in %s.", e.Name, path)
 		case utf8.RuneCountInString(e.OnFail) > maxStepName:
 			return nil, fmt.Sprintf("%s.onFail has at most %d characters.", at, maxStepName)
+		case tooLong(at+".goal", e.Goal, maxStepGoal) != "":
+			return nil, tooLong(at+".goal", e.Goal, maxStepGoal)
+		case tooLong(at+".reason", e.Reason, maxReasonRunes) != "":
+			return nil, tooLong(at+".reason", e.Reason, maxReasonRunes)
 		case e.State != "" && !slices.Contains(entryStates, e.State):
 			return nil, fmt.Sprintf("%s.state is one of %s.", at, strings.Join(entryStates, ", "))
 		}
-		e.Goal, e.Reason = c.bound(at+".goal", e.Goal, maxStepGoal), c.bound(at+".reason", e.Reason, maxReasonRunes)
 		if sub, ok := o["steps"]; ok {
 			if depth > 0 {
 				return nil, fmt.Sprintf("%s.steps: substeps have one level only.", at)
 			}
-			list, msg := stepEntries(sub, depth+1, at+".steps", c)
+			list, msg := stepEntries(sub, depth+1, at+".steps")
 			if msg != "" {
 				return nil, msg
 			}
@@ -111,41 +114,12 @@ func stepEntries(raw json.RawMessage, depth int, path string, c *cuts) ([]StepEn
 	return out, ""
 }
 
-// Clip trims s and cuts it to max runes, ending in an ellipsis when it cut; ok reports a cut.
-func Clip(s string, max int) (out string, cut bool) {
-	s = strings.TrimSpace(s)
-	if utf8.RuneCountInString(s) <= max {
-		return s, false
-	}
-	r := []rune(s)
-	return string(r[:max-1]) + "…", true
-}
-
+// tooLong refuses text over max runes, naming the limit, the length and the text.
 func tooLong(field string, v string, max int) string {
-	if utf8.RuneCountInString(v) > max {
-		return fmt.Sprintf("%s has at most %d characters.", field, max)
+	if n := utf8.RuneCountInString(v); n > max {
+		return fmt.Sprintf("%s is %d characters, at most %d: %q", field, n, max, v)
 	}
 	return ""
-}
-
-// cuts collects one note per field a call's text was cut in, for the reply.
-type cuts []string
-
-// bound is Clip that records a note naming field.
-func (c *cuts) bound(field, v string, max int) string {
-	out, cut := Clip(v, max)
-	if cut {
-		*c = append(*c, fmt.Sprintf("note: %s cut to %d characters.", field, max))
-	}
-	return out
-}
-
-// with ends msg with the notes, one per line.
-func (c cuts) with(msg string) string {
-	for _, n := range c {
-		msg += "\n" + n
-	}
-	return msg
 }
 
 // stepDecisions are the answers step.decide takes.
@@ -154,21 +128,23 @@ var stepDecisions = []string{"accept", "sendBack", "skip", "divergence"}
 // timelineState runs steps.set, step.enter, step.goto, step.decide, workflow.pick, status.set,
 // note.add and message.send.
 func (s *Server) timelineState(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
-	var c cuts
-	reason := c.bound("reason", d.raw("reason"), maxReasonRunes)
+	reason := strings.TrimSpace(d.raw("reason"))
+	if msg := tooLong("reason", reason, maxReasonRunes); msg != "" {
+		return stateBad(d, msg)
+	}
 	switch d.action {
 	case "steps.set":
-		return s.stepsSet(ctx, call, d, c)
+		return s.stepsSet(ctx, call, d)
 	case "step.enter":
 		return s.stepEnter(ctx, call, d)
 	case "step.goto":
-		return s.stepGoto(ctx, call, d, reason, c)
+		return s.stepGoto(ctx, call, d, reason)
 	case "step.decide":
-		return s.stepDecide(ctx, call, d, reason, c)
+		return s.stepDecide(ctx, call, d, reason)
 	case "workflow.pick":
-		return s.workflowPick(ctx, call, d, reason, c)
+		return s.workflowPick(ctx, call, d, reason)
 	case "status.set":
-		return s.statusSet(ctx, call, d, reason, c)
+		return s.statusSet(ctx, call, d, reason)
 	case "note.add":
 		return s.noteAdd(ctx, call, d)
 	default: // message.send
@@ -192,13 +168,13 @@ func stepNameBad(field, v string) string {
 	return ""
 }
 
-func (s *Server) stepsSet(ctx context.Context, call SpaceCall, d stateCallArgs, c cuts) stateOutcome {
+func (s *Server) stepsSet(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
 	// A step agent's list is its own step's substeps, one level.
 	depth, noun := 0, "steps"
 	if call.Role != RoleOrchestrator {
 		depth, noun = 1, "substeps"
 	}
-	steps, msg := stepEntries(d.fields["steps"], depth, "steps", &c)
+	steps, msg := stepEntries(d.fields["steps"], depth, "steps")
 	if msg != "" {
 		return stateBad(d, msg)
 	}
@@ -206,7 +182,7 @@ func (s *Server) stepsSet(ctx context.Context, call SpaceCall, d stateCallArgs, 
 	if err != nil {
 		return oneOut(stateFail(d.action, "steps", err), "")
 	}
-	return stateDone("steps", c.with(fmt.Sprintf("%d %s.\n%s", len(steps), noun, block)))
+	return stateDone("steps", fmt.Sprintf("%d %s.\n%s", len(steps), noun, block))
 }
 
 func (s *Server) stepEnter(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
@@ -221,7 +197,7 @@ func (s *Server) stepEnter(ctx context.Context, call SpaceCall, d stateCallArgs)
 	return stateDone(name, "Entered.\n"+block)
 }
 
-func (s *Server) stepGoto(ctx context.Context, call SpaceCall, d stateCallArgs, reason string, c cuts) stateOutcome {
+func (s *Server) stepGoto(ctx context.Context, call SpaceCall, d stateCallArgs, reason string) stateOutcome {
 	to := d.str("to")
 	if msg := stepNameBad("to", to); msg != "" {
 		return stateBad(d, msg)
@@ -230,10 +206,10 @@ func (s *Server) stepGoto(ctx context.Context, call SpaceCall, d stateCallArgs, 
 	if err != nil {
 		return oneOut(stateFail(d.action, to, err), "")
 	}
-	return stateDone(to, c.with("Moved.\n"+block))
+	return stateDone(to, "Moved.\n"+block)
 }
 
-func (s *Server) stepDecide(ctx context.Context, call SpaceCall, d stateCallArgs, reason string, c cuts) stateOutcome {
+func (s *Server) stepDecide(ctx context.Context, call SpaceCall, d stateCallArgs, reason string) stateOutcome {
 	name, decision := d.str("name"), d.str("decision")
 	if msg := stepNameBad("name", name); msg != "" {
 		return stateBad(d, msg)
@@ -245,26 +221,29 @@ func (s *Server) stepDecide(ctx context.Context, call SpaceCall, d stateCallArgs
 	if err != nil {
 		return oneOut(stateFail(d.action, name, err), "")
 	}
-	return stateDone(name, c.with("Decided.\n"+block))
+	return stateDone(name, "Decided.\n"+block)
 }
 
-func (s *Server) workflowPick(ctx context.Context, call SpaceCall, d stateCallArgs, reason string, c cuts) stateOutcome {
-	wf := c.bound("workflow", d.str("workflow"), maxWorkflow)
+func (s *Server) workflowPick(ctx context.Context, call SpaceCall, d stateCallArgs, reason string) stateOutcome {
+	wf := d.str("workflow")
 	if wf == "" {
 		return stateBad(d, "workflow needs text.")
+	}
+	if msg := tooLong("workflow", wf, maxWorkflow); msg != "" {
+		return stateBad(d, msg)
 	}
 	if err := s.space.PickWorkflow(ctx, call, wf, reason); err != nil {
 		return oneOut(stateFail(d.action, wf, err), "")
 	}
-	return stateDone(wf, c.with("Recorded."))
+	return stateDone(wf, "Recorded.")
 }
 
-func (s *Server) statusSet(ctx context.Context, call SpaceCall, d stateCallArgs, reason string, c cuts) stateOutcome {
-	msg, err := s.space.SetStatus(ctx, call, d.str("status"), d.str("waitingOn"), reason)
-	if err != nil {
+func (s *Server) statusSet(ctx context.Context, call SpaceCall, d stateCallArgs, reason string) stateOutcome {
+	status := d.str("status")
+	if err := s.space.SetStatus(ctx, call, status, d.str("waitingOn"), reason); err != nil {
 		return oneOut(stateFail(d.action, "status", err), "")
 	}
-	return stateDone("status", c.with(msg))
+	return stateDone(status, fmt.Sprintf("Status is %s.", status))
 }
 
 func (s *Server) noteAdd(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
