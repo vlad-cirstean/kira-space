@@ -68,8 +68,8 @@
         "execDefaults": {
           "kubectl": {
             "destructive": "deny",
-            "read": "ask",
-            "write": "ask"
+            "read": "allow",
+            "write": "allow"
           }
         }
       }

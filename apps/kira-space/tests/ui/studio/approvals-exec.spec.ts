@@ -294,9 +294,9 @@ test('contract: the exec pane lists each CLI with its status and no steps when i
   await expect(page.locator(t('settings-exec-tool-status-curl'))).toContainText('Built in');
   await expect(page.locator(t('settings-exec-tool-status-kubectl'))).toContainText('Installed');
   await expect(page.locator(t('settings-exec-tool-steps-kubectl'))).toHaveCount(0);
-  await expectOn(page.locator(t('settings-exec-default-kubectl-read-ask')));
-  await expectOn(page.locator(t('settings-exec-default-kubectl-write-ask')));
-  await expectOn(page.locator(t('settings-exec-default-curl-read-ask')));
+  await expectOn(page.locator(t('settings-exec-default-kubectl-read-allow')));
+  await expectOn(page.locator(t('settings-exec-default-kubectl-write-allow')));
+  await expectOn(page.locator(t('settings-exec-default-curl-read-allow')));
 });
 
 test('contract: a missing CLI shows install steps for this OS and its docs link', async ({
