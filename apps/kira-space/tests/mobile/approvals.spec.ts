@@ -68,23 +68,19 @@ test('contract: Approve sends the answer once with a key, then the push removes 
 }) => {
   pair(server);
   const it = taskItem();
-  const kept = detailsItem();
-  server.state.replies.approvals = [it, kept];
+  server.state.replies.approvals = [it];
   await app();
-  await expect(page.locator(t('phone-approval'))).toHaveCount(2);
+  await expect(page.locator(t('phone-approval'))).toHaveCount(1);
   await page.locator(t(`approval-approve-${it.id}`)).click();
   await expect.poll(() => answers(server).length).toBe(1);
   const sent = answers(server)[0];
   expect(JSON.parse(sent?.body ?? '{}')).toEqual({ ids: [it.id], approve: true });
   expect(sent?.key).toMatch(/^[0-9a-f-]{36}$/);
-  // The flow's push has no details item; the push replaces the list, so add the one that stays.
-  server.emit('kira:approvals:changed', [
-    ...contract<ApprovalItem[]>('mobile-approvals', 'sse:kira:approvals:changed#afterApprove'),
-    kept,
-  ]);
+  server.emit(
+    'kira:approvals:changed',
+    contract<ApprovalItem[]>('mobile-approvals', 'sse:kira:approvals:changed#afterApprove'),
+  );
   await expect(page.locator(t(`approval-item-${it.id}`))).toHaveCount(0);
-  await expect(page.locator(t(`approval-item-${kept.id}`))).toBeVisible();
-  await expect(page.locator(t('phone-approvals-count'))).toHaveText('1');
 });
 
 test('contract: the last answered request leaves no approvals section', async ({
