@@ -401,8 +401,7 @@ func (b *TaskBoard) gitPrepare(ctx context.Context, p *gitPlanned) error {
 	if p.site == siteClone || c.Op == execcmd.GitRead {
 		return nil
 	}
-	switch c.Op {
-	case execcmd.GitWorktreeAdd:
+	if c.Op == execcmd.GitWorktreeAdd {
 		if err := b.spaceWritable(ctx, p.tc); err != nil {
 			return err
 		}

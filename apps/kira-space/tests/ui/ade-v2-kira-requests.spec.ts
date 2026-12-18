@@ -145,7 +145,7 @@ test('contract: a spawn in a new repo shows its row on the board', async ({ rela
     { channel: IPC.adeTaskBoard, response: alertsApiBoard(rows) },
   ]);
   await openTask(page, TASK);
-  await expect(
-    page.locator(t('ade-branch-name')).filter({ hasText: String(row.name) }),
-  ).toBeVisible();
+  await expect(page.locator(t('ade-branch-row')).filter({ hasText: String(row.name) })).toHaveCount(
+    1,
+  );
 });

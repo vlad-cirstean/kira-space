@@ -147,8 +147,7 @@ func (b *TaskBoard) runStateGit(ctx context.Context, call agentmcp.SpaceCall, cm
 
 // checkStateFrom validates a state command's start point.
 func checkStateFrom(cmd execcmd.GitCmd) error {
-	switch {
-	case cmd.From == "":
+	if cmd.From == "" {
 		return nil
 	}
 	return execcmd.CheckGitRev(cmd.From)
