@@ -79,7 +79,15 @@ type SpaceCall struct {
 	Role string
 }
 
+// MaxHandoverBytes caps a handover, a draft and a create_task brief.
 const MaxHandoverBytes = 16 << 10
+
+// MaxMessageBytes caps a message.send text, an agent.spawn prompt and the owner's launch or send.
+// A launch goes into one command line, under terminal.MaxCommandBytes when quoted.
+const MaxMessageBytes = 32 << 10
+
+// MaxNoteBytes caps a note.add text, the size of a notes file (taskfiles.MaxNoteBytes).
+const MaxNoteBytes = 1 << 20
 
 // SpaceTools is what the state tool calls (*ade.TaskBoard implements it); every method acts on one
 // task only.

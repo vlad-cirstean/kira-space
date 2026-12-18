@@ -332,8 +332,8 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 func (s *Server) stateAgentLaunch(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
 	name := d.str("name")
 	prompt := d.raw("prompt")
-	if strings.TrimSpace(prompt) == "" || len(prompt) > MaxHandoverBytes {
-		return oneOut(invalidItem(d.action, "prompt needs 1 to 16384 bytes."), "")
+	if strings.TrimSpace(prompt) == "" || len(prompt) > MaxMessageBytes {
+		return oneOut(invalidItem(d.action, fmt.Sprintf("prompt needs 1 to %d bytes.", MaxMessageBytes)), "")
 	}
 	res, err := s.space.LaunchAgent(ctx, call, LaunchAgentArgs{
 		Name: name, Prompt: prompt, Repo: d.str("repo"), Worktree: d.str("worktree"),

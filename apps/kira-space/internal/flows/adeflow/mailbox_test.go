@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/harness"
@@ -83,4 +84,58 @@ func TestAgentMailbox(t *testing.T) {
 		evs := messageEvents(t, f)
 		return len(evs) == 3 && evs[2].DeliveredAt != 0
 	})
+}
+
+// Mail for an orchestrator with no session queues; the next orchestrator's launch message holds
+// only the oldest messages that fit under agentmcp.MaxMessageBytes, and the rest wait for its first
+// turn end.
+func TestOrchestratorMailFold(t *testing.T) {
+	hold := filepath.Join(t.TempDir(), "hold")
+	t.Cleanup(func() { _ = os.WriteFile(hold, nil, 0o644) })
+	app := flowharness.New(t, flowharness.WithTrackerGrace(time.Second))
+	claude(app, map[string][]fakeagent.Action{"*": {{WaitFile: hold}}})
+	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
+	task := createTask(t, app, "Mail fold")
+	f := &tlFixture{app: app, task: task}
+	from := agentmcp.SpaceCall{TaskID: task.ID, Role: agentmcp.RoleStep}
+	for _, marker := range []string{"MAILFOLD-ONE", "MAILFOLD-TWO"} {
+		res, err := app.W.AdeBoard.SendMessage(ctx, from, "orchestrator", marker+" "+strings.Repeat("x", 20<<10), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(res.Queued) != 1 || res.Queued[0] != "orchestrator" {
+			t.Fatalf("SendMessage = %+v, want Queued for the orchestrator", res)
+		}
+	}
+
+	l, err := app.W.AdeTask.StartTask(ctx, adewire.StartTaskArgs{TaskID: task.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	openLaunch(t, app, l)
+	waitSession(t, app, l.SessionID, "running")
+	var args string
+	testx.WaitUntil(t, waitFor, func() bool {
+		files, _ := filepath.Glob(filepath.Join(app.FakeDir, "*.args"))
+		for _, p := range files {
+			if raw, _ := os.ReadFile(p); strings.Contains(string(raw), "MAILFOLD-ONE") {
+				args = string(raw)
+				return true
+			}
+		}
+		return false
+	})
+	if strings.Contains(args, "MAILFOLD-TWO") {
+		t.Fatal("the launch message holds both messages, over agentmcp.MaxMessageBytes")
+	}
+	testx.WaitUntil(t, waitFor, func() bool {
+		evs := messageEvents(t, f)
+		return len(evs) == 2 && evs[0].DeliveredAt != 0
+	})
+	if evs := messageEvents(t, f); evs[1].DeliveredAt != 0 {
+		t.Fatalf("the second message is delivered at launch: %+v", evs[1])
+	}
+
+	app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventTurnEnd})
+	testx.WaitUntil(t, 5*time.Second, func() bool { return messageEvents(t, f)[1].DeliveredAt != 0 })
 }

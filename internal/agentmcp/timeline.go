@@ -248,8 +248,8 @@ func (s *Server) statusSet(ctx context.Context, call SpaceCall, d stateCallArgs,
 
 func (s *Server) noteAdd(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
 	text := d.raw("text")
-	if strings.TrimSpace(text) == "" || len(text) > MaxHandoverBytes {
-		return stateBad(d, "text needs 1 to 16384 bytes.")
+	if strings.TrimSpace(text) == "" || len(text) > MaxNoteBytes {
+		return stateBad(d, fmt.Sprintf("text needs 1 to %d bytes.", MaxNoteBytes))
 	}
 	if err := s.space.RecordNote(ctx, call, text); err != nil {
 		return oneOut(stateFail(d.action, "note", err), "")
@@ -259,8 +259,8 @@ func (s *Server) noteAdd(ctx context.Context, call SpaceCall, d stateCallArgs) s
 
 func (s *Server) messageSend(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
 	to, text := d.str("to"), d.raw("text")
-	if to == "" || strings.TrimSpace(text) == "" || len(text) > MaxHandoverBytes {
-		return stateBad(d, "to is a recipient; text needs 1 to 16384 bytes.")
+	if to == "" || strings.TrimSpace(text) == "" || len(text) > MaxMessageBytes {
+		return stateBad(d, fmt.Sprintf("to is a recipient; text needs 1 to %d bytes.", MaxMessageBytes))
 	}
 	res, err := s.space.SendMessage(ctx, call, to, text, d.str("branch"))
 	if err != nil {

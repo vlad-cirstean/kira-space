@@ -7,12 +7,14 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
+	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
 // adeMaxMessageBytes bounds a message sent to or launched in a session: generous for a prompt,
 // under MaxCommandBytes when quoted.
-const adeMaxMessageBytes = 32 * 1024
+const adeMaxMessageBytes = agentmcp.MaxMessageBytes
 
 // adeMaxBranchBytes bounds a branch or item id.
 const adeMaxBranchBytes = 255
@@ -23,7 +25,7 @@ var (
 )
 
 const (
-	adeMaxNotesBytes = 1 << 20
+	adeMaxNotesBytes = taskfiles.MaxNoteBytes
 	adeMaxNameBytes  = adewire.MaxTaskNameBytes
 	adeMaxURLBytes   = 2048
 )

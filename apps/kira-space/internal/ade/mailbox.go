@@ -215,18 +215,34 @@ func (b *TaskBoard) mailText(rows []model.AdeTaskEvent) (string, []string) {
 	return llmprompts.AdeMailboxDelivery.Text(b.prompts(), vars), msgIDs
 }
 
-// withWaitingMail appends the orchestrator's undelivered messages to a new orchestrator's first
-// message and returns their ids; Compose marks them delivered once the launch records.
+// withWaitingMail appends the orchestrator's undelivered messages, oldest first, to a new
+// orchestrator's first message and returns their ids; Compose marks them delivered once the launch
+// records. The launch goes into one command line, so only the messages that keep it within
+// agentmcp.MaxMessageBytes fold in; the rest stay queued for OnTurnEnd.
 func (b *TaskBoard) withWaitingMail(taskID, message string) (string, []string) {
 	rows, err := b.deps.Tasks.UndeliveredMessages(taskID, mailOrchestrator)
 	if err != nil || len(rows) == 0 {
 		return message, nil
 	}
-	mail, msgIDs := b.mailText(rows)
-	if message == "" {
-		return mail, msgIDs
+	head := strings.TrimRight(message, "\n")
+	if head != "" {
+		head += "\n\n"
 	}
-	return strings.TrimRight(message, "\n") + "\n\n" + mail, msgIDs
+	var (
+		mail string
+		ids  []string
+	)
+	for n := 1; n <= len(rows); n++ {
+		m, i := b.mailText(rows[:n])
+		if len(head)+len(m) > agentmcp.MaxMessageBytes {
+			break
+		}
+		mail, ids = m, i
+	}
+	if len(ids) == 0 {
+		return message, nil
+	}
+	return head + mail, ids
 }
 
 // OnTUIMail is Tracker.OnMail's target: messages folded into a launch count delivered once it
