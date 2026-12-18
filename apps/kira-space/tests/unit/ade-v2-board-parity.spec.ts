@@ -390,6 +390,35 @@ describe('Task waits', () => {
     expect(waits({ branch: { upstream: '', ahead: 0 } })).toEqual([]);
     expect(waits({ branch: { upstream: 'origin/feat', upstreamAhead: 0, ahead: 3 } })).toEqual([]);
   });
+
+  test('a pushed branch with no upstream is not waiting to push', () => {
+    const tip = 'abc123';
+    expect(waits({ branch: { upstream: '', ahead: 1, tip, remoteTip: tip } })).toEqual([]);
+    expect(waits({ branch: { upstream: '', ahead: 1, tip, remoteTip: 'older' } })).toEqual([
+      'push pending',
+    ]);
+  });
+
+  test('an unattached worktree waits on each candidate task', () => {
+    const mk = (id: string) => mkTask({ id, branchIds: [] });
+    const items = buildNeedsYou({
+      board: {
+        tasks: [mk('t1'), mk('t2'), mk('t3')],
+        branches: [],
+        unattached: [
+          { codeRepoId: 'r', path: '/w/a', branch: 'feat/a', candidates: ['t1', 't2'], seenAt: 0 },
+        ],
+      },
+      sessions: [],
+      changeRequests: {},
+      approvalTaskIds: new Set<string>(),
+      nowMs: NOW_MS,
+    });
+    expect(items.map((n) => [n.taskId, n.kind, n.action, n.worktree])).toEqual([
+      ['t1', 'worktree unattached', 'Attach', { codeRepoId: 'r', path: '/w/a' }],
+      ['t2', 'worktree unattached', 'Attach', { codeRepoId: 'r', path: '/w/a' }],
+    ]);
+  });
 });
 
 describe('rebase-conflict check states', () => {

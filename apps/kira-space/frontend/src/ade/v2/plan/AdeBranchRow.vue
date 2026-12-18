@@ -19,6 +19,7 @@ import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useRepoLinksStore } from '../../../repo/state/repoLinks';
 import { useRunAutomation } from '../automation/useRunAutomation';
 import { type BranchAction, tagLabel } from '../board/actions';
+import { pushState } from '../board/branchState';
 import { fixItems } from '../board/menu';
 import AdeTaskBranchMenu from '../panel/AdeTaskBranchMenu.vue';
 import {
@@ -251,6 +252,7 @@ const tagProps = computed(() => ({
 const crs = useChangeRequests();
 const prMerged = computed(() => crs.data.value?.branches[props.row.id]?.state === 'merged');
 const tagRedundant = computed(() => props.row.tag.kind === 'merged' && prMerged.value);
+const pushed = computed(() => pushState(props.row.branch) === 'pushed');
 const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'));
 </script>
 
@@ -320,6 +322,9 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
                   row.name
                 }}</span
               >
+              <Badge v-if="pushed" class="shrink-0" data-testid="ade-branch-pushed">{{
+                t('space.ade.artifacts.status.pushed.status')
+              }}</Badge>
               <AdeAttachTip v-if="row.attach" :attach="row.attach">
                 <span
                   role="img"
@@ -440,6 +445,9 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
                   row.name
                 }}</span
               >
+              <Badge v-if="pushed" class="shrink-0" data-testid="ade-branch-pushed">{{
+                t('space.ade.artifacts.status.pushed.status')
+              }}</Badge>
               <AdeAttachTip v-if="row.attach" :attach="row.attach">
                 <span
                   role="img"

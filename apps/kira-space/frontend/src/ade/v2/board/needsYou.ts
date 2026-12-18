@@ -2,6 +2,7 @@ import { type MessageKey, t } from '@theme/i18n';
 import { formatDuration } from '@workbench/behaviour/format';
 import { prGlyph } from '../pr/prGlyph';
 import type { Board, Branch, ChangeRequest, Session, Task } from '../wire';
+import { pushState } from './branchState';
 import { denialText } from './sandboxChip';
 import { orchestratorStartable } from './taskLaunch';
 
@@ -17,6 +18,7 @@ export type WaitKind =
   | 'CI failed'
   | 'rebase pending'
   | 'push pending'
+  | 'worktree unattached'
   | 'CI running'
   | 'PR awaiting merge'
   | 'stale merge'
@@ -33,6 +35,7 @@ export const WAIT_RANK: readonly WaitKind[] = [
   'CI failed',
   'rebase pending',
   'push pending',
+  'worktree unattached',
   'CI running',
   'PR awaiting merge',
   'stale merge',
@@ -51,13 +54,14 @@ export const WAIT_TONE: Record<WaitKind, WaitTone> = {
   'CI failed': 'error',
   'rebase pending': 'warn',
   'push pending': 'warn',
+  'worktree unattached': 'info',
   'CI running': 'info',
   'PR awaiting merge': 'info',
   'stale merge': 'warn',
   stopped: 'info',
 };
 
-type NeedsAction = 'Open' | 'Approve' | 'See error' | 'Re-merge' | 'Acknowledge';
+type NeedsAction = 'Open' | 'Approve' | 'See error' | 'Re-merge' | 'Acknowledge' | 'Attach';
 
 const ACTION: Record<WaitKind, NeedsAction> = {
   'request queued': 'Open',
@@ -69,6 +73,7 @@ const ACTION: Record<WaitKind, NeedsAction> = {
   'CI failed': 'Open',
   'rebase pending': 'Open',
   'push pending': 'Open',
+  'worktree unattached': 'Attach',
   'CI running': 'Open',
   'PR awaiting merge': 'Open',
   'stale merge': 'Re-merge',
@@ -85,6 +90,7 @@ const KIND_LABEL = {
   'CI failed': 'space.ade.needs.kind.ciFailed.label',
   'rebase pending': 'space.ade.needs.kind.rebasePending.label',
   'push pending': 'space.ade.needs.kind.pushPending.label',
+  'worktree unattached': 'space.ade.needs.kind.worktreeUnattached.label',
   'CI running': 'space.ade.needs.kind.ciRunning.label',
   'PR awaiting merge': 'space.ade.needs.kind.prAwaitingMerge.label',
   'stale merge': 'space.ade.needs.kind.staleMerge.label',
@@ -97,6 +103,7 @@ const ACTION_LABEL = {
   'See error': 'space.ade.needs.action.seeError.label',
   'Re-merge': 'space.ade.needs.action.reMerge.label',
   Acknowledge: 'space.ade.needs.action.acknowledge.label',
+  Attach: 'common.action.attach.label',
 } as const satisfies Record<NeedsAction, MessageKey>;
 
 export function needsKindLabel(kind: WaitKind): string {
@@ -126,6 +133,8 @@ export interface NeedsItem {
   /** Extra fact, e.g. `took 1m 12s`; `''` when none. */
   detail: string;
   ageMs: number | null;
+  /** The worktree an `Attach` item gives to the task. */
+  worktree?: { codeRepoId: string; path: string };
 }
 
 /** A waiting agent: the kind that puts a `!` on a card and row. */
@@ -136,7 +145,7 @@ export function isAsk(n: NeedsItem): n is AskItem {
 }
 
 export interface NeedsYouInput {
-  board: Pick<Board, 'tasks' | 'branches'>;
+  board: Pick<Board, 'tasks' | 'branches' | 'unattached'>;
   sessions: readonly Session[];
   /** By branch id. */
   changeRequests: Readonly<Record<string, ChangeRequest>>;
@@ -167,6 +176,21 @@ interface Ctx {
 
 function taskItems(c: Ctx, task: Task): NeedsItem[] {
   const out: NeedsItem[] = [];
+  for (const w of c.i.board.unattached ?? []) {
+    if (!w.candidates.includes(task.id)) continue;
+    out.push(
+      item('worktree unattached', {
+        id: `unattached:${task.id}:${w.path}`,
+        taskId: task.id,
+        what: t('space.ade.needs.what.worktreeUnattached.label', {
+          path: w.path,
+          branch: w.branch,
+        }),
+        ageMs: c.age(w.seenAt),
+        worktree: { codeRepoId: w.codeRepoId, path: w.path },
+      }),
+    );
+  }
   if (orchestratorStartable(task) && task.orchestrator.waiting > 0) {
     out.push(
       item('request queued', {
@@ -260,7 +284,8 @@ function rebaseItem(c: Ctx, b: Branch): NeedsItem | null {
 
 function pushItem(c: Ctx, b: Branch): NeedsItem | null {
   if (b.mergedIntoMain || b.name === '') return null;
-  if (!(b.upstreamAhead > 0 || (b.upstream === '' && b.ahead > 0))) return null;
+  const unpushed = b.upstream === '' && pushState(b) !== 'pushed' && b.ahead > 0;
+  if (!(b.upstreamAhead > 0 || unpushed)) return null;
   return item('push pending', {
     id: `push:${b.id}`,
     taskId: b.taskId,

@@ -224,6 +224,10 @@ export interface Branch {
   baseMissing: boolean;
   /** Previous base's display name while a Change base awaits a verified rebase; '' otherwise. */
   basePendingFrom: string;
+  /** The base was worked out from git when Kira adopted the row; any explicit set clears it. */
+  baseInferred?: boolean;
+  /** Tip of the branch's remote ref, upstream set or not; '' or absent when none. */
+  remoteTip?: string;
   /** A rebase, merge or cherry-pick is left half-done in the worktree. */
   rebaseInProgress: boolean;
 }
@@ -476,6 +480,7 @@ type TimelineEventKind =
   | 'auto.accept'
   | 'auto.undo'
   | 'kind.change'
+  | 'push'
   | 'sandbox.denied'
   | 'sandbox.set'
   | 'sandbox.ack';
@@ -748,6 +753,15 @@ export interface Board {
   autofetchMinutes: number;
   /** How this machine applies each sandbox setting. */
   sandboxCoverage: SandboxCoverage;
+  /** Worktrees found in git that no task owns, with the tasks that may. */
+  unattached?: UnattachedWorktree[];
+}
+export interface UnattachedWorktree {
+  codeRepoId: string;
+  path: string;
+  branch: string;
+  candidates: string[];
+  seenAt: number;
 }
 interface RepoHost {
   codeRepoId: string;
@@ -1192,6 +1206,11 @@ export interface RemoveTaskRowArgs {
 }
 export interface AckSandboxDenialArgs {
   taskId: string;
+}
+export interface AttachWorktreeArgs {
+  taskId: string;
+  codeRepoId: string;
+  path: string;
 }
 export interface ArchiveTaskArgs {
   taskId: string;

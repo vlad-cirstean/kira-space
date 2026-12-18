@@ -7802,6 +7802,9 @@
         "back": {
           "label": "← {title}"
         },
+        "baseInferred": {
+          "label": "Base inferred"
+        },
         "copyBranchLink": {
           "tooltip": "Copy branch link"
         },
@@ -8324,6 +8327,9 @@
           },
           "stopped": {
             "label": "Stopped early"
+          },
+          "worktreeUnattached": {
+            "label": "Worktree unattached"
           }
         },
         "scope": {
@@ -8367,6 +8373,9 @@
           },
           "staleMerge": {
             "label": "{branch} is stale in {target}"
+          },
+          "worktreeUnattached": {
+            "label": "Worktree {path} ({branch}) may belong to this task"
           }
         }
       },

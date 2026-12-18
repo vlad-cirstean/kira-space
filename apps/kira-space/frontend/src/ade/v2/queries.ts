@@ -23,6 +23,7 @@ import type {
   ArchiveTaskArgs,
   AskArgs,
   AskResult,
+  AttachWorktreeArgs,
   BeginMergeArgs,
   Board,
   BranchArgs,
@@ -253,6 +254,19 @@ export function useAckSandboxDenial() {
     ...optimisticUpdate<Board, AckSandboxDenialArgs>(queryClient, boardKey, (b, a) => ({
       ...b,
       tasks: b.tasks.map((t) => (t.id === a.taskId ? { ...t, sandboxDenial: null } : t)),
+    })),
+  });
+}
+
+/** Attaching gives an unattached worktree to a task; the board push shows the new row. */
+export function useAttachWorktree() {
+  return useMutation({
+    mutationFn: (args: AttachWorktreeArgs) => control.adeTaskAttachWorktree(args),
+    ...optimisticUpdate<Board, AttachWorktreeArgs>(queryClient, boardKey, (b, a) => ({
+      ...b,
+      unattached: (b.unattached ?? []).filter(
+        (w) => !(w.codeRepoId === a.codeRepoId && w.path === a.path),
+      ),
     })),
   });
 }

@@ -84,5 +84,13 @@
       "path": "<work>/elsewhere/api",
       "seenAt": 0
     }
-  ]
+  ],
+  "AdeTaskService.ChangeRequests#pushed": {
+    "baseRef": "main",
+    "checksState": "",
+    "number": 9,
+    "state": "open",
+    "title": "Passive git",
+    "url": "https://forge.test/acme/api/pull/9"
+  }
 }

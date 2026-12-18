@@ -59,6 +59,7 @@ const ICONS: Record<TimelineEvent['type'], string> = {
   'auto.accept': 'check-all',
   'auto.undo': 'discard',
   'kind.change': 'git-pull-request',
+  push: 'cloud-upload',
   'sandbox.denied': 'shield',
   'sandbox.set': 'shield',
   'sandbox.ack': 'check',

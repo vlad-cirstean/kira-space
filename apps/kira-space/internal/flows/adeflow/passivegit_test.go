@@ -120,10 +120,13 @@ func TestPassiveGitBranchPushPR(t *testing.T) {
 	if ev.BranchID != pushed.ID || ev.Branch != "feat/x" || ev.Target != "origin/feat/x" {
 		t.Fatalf("push event = %+v, want feat/x to origin/feat/x", ev)
 	}
+	var cr adewire.ChangeRequest
 	testx.WaitUntil(t, waitFor, func() bool {
 		prs, err := f.app.W.AdeTask.ChangeRequests(ctx)
-		return err == nil && prs.Branches[pushed.ID].Number == 9
+		cr = prs.Branches[pushed.ID]
+		return err == nil && cr.Number == 9
 	})
+	f.app.Contract(t, passiveScenario, "AdeTaskService.ChangeRequests#pushed", cr, passiveMask)
 	f.app.Contract(t, passiveScenario, "AdeTaskService.Board#pushed", []adewire.Branch{pushed}, passiveMask)
 
 	// A fetch moves the remote ref without a push from here: no second event.

@@ -4,9 +4,14 @@ import { t } from '@theme/i18n';
 import { useTaskAction } from '@workbench/behaviour/asyncAction';
 import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
 
-// Reply and Terminal for a question, Acknowledge for a sandbox denial; the caller gates each on its
-// permission.
-const props = defineProps<{ kind: string; sessionId: string; taskId: string }>();
+// Reply and Terminal for a question, Acknowledge for a sandbox denial, Attach for a worktree; the
+// caller gates each on its permission.
+const props = defineProps<{
+  kind: string;
+  sessionId: string;
+  taskId: string;
+  worktree?: { codeRepoId: string; path: string };
+}>();
 defineEmits<{ reply: [] }>();
 
 const writes = useAdeWrites();
@@ -15,6 +20,19 @@ const surface = useTaskAction();
 function acknowledge(): void {
   void surface.run(() =>
     writes.ackSandboxDenial.mutateAsync({ taskId: props.taskId, key: newIntentKey() }),
+  );
+}
+
+function attach(): void {
+  const w = props.worktree;
+  if (!w) return;
+  void surface.run(() =>
+    writes.attachWorktree.mutateAsync({
+      taskId: props.taskId,
+      codeRepoId: w.codeRepoId,
+      path: w.path,
+      key: newIntentKey(),
+    }),
   );
 }
 </script>
@@ -51,6 +69,16 @@ function acknowledge(): void {
         @click="acknowledge"
       >
         {{ t('space.ade.needs.action.acknowledge.label') }}
+      </Button>
+      <Button
+        v-if="kind === 'worktree unattached'"
+        size="touch"
+        variant="dialog"
+        :pending="surface.pending.value"
+        data-testid="needs-worktree-attach"
+        @click="attach"
+      >
+        {{ t('common.action.attach.label') }}
       </Button>
     </span>
     <span v-if="surface.error.value" class="text-kira-sm text-error">{{

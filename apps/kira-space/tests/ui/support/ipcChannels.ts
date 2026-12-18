@@ -334,6 +334,7 @@ export const IPC = {
   adeTaskArchiveRisk: 'kira:adetask:archiveRisk',
   adeTaskRequiredServices: 'kira:adetask:requiredServices',
   adeTaskAckSandboxDenial: 'kira:adetask:ackSandboxDenial',
+  adeTaskAttachWorktree: 'kira:adetask:attachWorktree',
   adeTaskArchiveTask: 'kira:adetask:archiveTask',
   adeTaskArchivedTask: 'kira:adetask:archivedTask',
   adeTaskRestoreTask: 'kira:adetask:restoreTask',

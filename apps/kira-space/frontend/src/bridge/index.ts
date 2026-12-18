@@ -791,6 +791,8 @@ const spaceControl = {
     unwrap(AdeTaskService.RequiredServices(args)).then((r) => trust<V2.RequiredServices>(r)),
   adeTaskAckSandboxDenial: (args: V2.AckSandboxDenialArgs): Promise<void> =>
     unwrap(AdeTaskService.AckSandboxDenial(args)),
+  adeTaskAttachWorktree: (args: V2.AttachWorktreeArgs): Promise<void> =>
+    unwrap(AdeTaskService.AttachWorktree(args)),
   adeTaskArchiveTask: (args: V2.ArchiveTaskArgs): Promise<void> =>
     unwrap(AdeTaskService.ArchiveTask(args)),
   adeTaskArchivedTask: (args: V2.TaskArgs): Promise<V2.ArchivedTask> =>

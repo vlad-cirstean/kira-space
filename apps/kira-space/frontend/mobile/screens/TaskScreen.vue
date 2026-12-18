@@ -157,13 +157,14 @@ function back(): void {
             }}</span>
             <PhoneNeedsButtons
               v-if="
-                item.kind === 'sandbox blocked'
+                item.kind === 'sandbox blocked' || item.kind === 'worktree unattached'
                   ? permissions.write
                   : permissions.agentInput && item.sessionId
               "
               :kind="item.kind"
               :session-id="item.sessionId"
               :task-id="item.taskId"
+              :worktree="item.worktree"
               @reply="
                 needsActions.replying.value = { sessionId: item.sessionId, context: item.what }
               "

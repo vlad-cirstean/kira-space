@@ -1,6 +1,7 @@
 import { withTuiActivity } from '@ade/activity';
 import { type BranchTag, branchTag, tagLabel } from '@ade/board/actions';
 import { buildBranchGraph, isDraft } from '@ade/board/branchGraph';
+import { pushState } from '@ade/board/branchState';
 import { buildCalendar, type Calendar } from '@ade/board/calendar';
 import { taskTitle } from '@ade/board/labels';
 import { buildNeedsYou, isAsk, type NeedsItem } from '@ade/board/needsYou';
@@ -37,6 +38,8 @@ export interface PhoneBranch {
   ahead: number;
   behind: number;
   dirty: number;
+  pushed: boolean;
+  baseInferred: boolean;
   pr: ChangeRequest | null;
 }
 
@@ -166,6 +169,8 @@ export const usePhoneBoard = createSharedComposable(() => {
             ahead: br.ahead,
             behind: br.behind,
             dirty: br.dirty.length,
+            pushed: pushState(br) === 'pushed',
+            baseInferred: br.baseInferred === true,
             pr: prs[br.id] ?? null,
           };
         }),

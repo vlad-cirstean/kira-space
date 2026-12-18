@@ -103,6 +103,11 @@ export function eventLine(e: TimelineEvent): string {
         : t('space.ade.timeline.kind.stopReminderStep.label', { step: e.step ?? '' });
     case 'auto.accept':
       return autoAcceptLine(e);
+    case 'push':
+      return t('git.op.pushed.announce', {
+        branch: e.branch ?? '',
+        remote: e.target ?? '',
+      });
     case 'kind.change':
       return t('space.ade.timeline.kind.kindChange.label');
     case 'auto.undo':
