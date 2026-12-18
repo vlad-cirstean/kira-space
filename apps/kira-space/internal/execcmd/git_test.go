@@ -13,12 +13,26 @@ func TestParseGit(t *testing.T) {
 		cmd, op string
 		effect  Effect
 	}{
-		{"git remote -v", GitRead, Read},
 		{"git remote show origin", GitRead, Read},
 		{"git ls-remote --heads origin main", GitRead, Read},
 		{"git fetch origin", GitFetch, Write},
 		{"git fetch --prune origin main:main", GitFetch, Write},
 		{"git pull --ff-only", GitPull, Write},
+		{"git pull", GitPull, Write},
+		{"git pull --rebase origin main", GitPull, Write},
+		{"git fetch -f origin", GitFetch, Write},
+		{"git fetch --depth=1 origin", GitFetch, Write},
+		{"git fetch origin +main:main", GitFetch, Write},
+		{"git push --mirror origin main", GitPush, Destructive},
+		{"git push origin +fix", GitPush, Destructive},
+		{"git push origin fix:main", GitPush, Destructive},
+		{"git push --force-if-includes origin fix", GitPush, Destructive},
+		{"git push --push-option=ci.skip origin fix", GitPush, Destructive},
+		{"git push --del origin old", GitPushDelete, Destructive},
+		{"git push -ud origin old", GitPushDelete, Destructive},
+		{"git push --delete --force-with-lease origin fix", GitPushDelete, Destructive},
+		{"git push --force-with-lease=a:zz origin fix", GitPush, Destructive},
+		{"git clone --depth=1 -bmain https://github.com/o/r.git mine", GitClone, Write},
 		{"git push -u origin fix:fix", GitPush, Destructive},
 		{"git push --delete origin old", GitPushDelete, Destructive},
 		{"git push --force-with-lease origin fix", GitPush, Destructive},
@@ -37,35 +51,41 @@ func TestParseGit(t *testing.T) {
 			t.Errorf("%s: op %q effect %q err %v, want %q %q", c.cmd, g.Op, g.Effect, err, c.op, c.effect)
 		}
 	}
+	const local = "runs locally: run it in Bash in your worktree"
+	const denied = "runs a program or names a URL"
 	refused := []struct{ cmd, want string }{
-		{"git status", "git status is local: run it in Bash"},
-		{"git commit -m x", "git commit is local"},
-		{"git rebase main", "git rebase is local"},
-		{"git reset --hard", "git reset is local"},
-		{"git branch", "git branch is local"},
-		{"git checkout main", "git checkout is local"},
-		{"git worktree add /w -b x", "run it in Bash in your worktree; Kira follows it"},
-		{"git switch -c fix", "run it in Bash in your worktree; Kira follows it"},
-		{"git checkout -b fix", "run it in Bash in your worktree; Kira follows it"},
-		{"git branch -m new", "run it in Bash in your worktree; Kira follows it"},
-		{"git branch fix main", "run it in Bash in your worktree; Kira follows it"},
-		{"git push --force-if-includes origin fix", "overwrites history"},
-		{"git push --force-with-lease=a:zz origin fix", "not accepted"},
-		{"git push --delete --force-with-lease origin fix", "takes no --force-with-lease"},
-		{"git push origin +fix", "overwrites history"},
-		{"git push origin fix:+main", "overwrites history"},
-		{"git push --mirror origin", "overwrites history"},
-		{"git pull --rebase", "overwrites history"},
-		{"git pull", "--ff-only"},
-		{"git fetch -f origin", "not supported"},
+		{"git status", local},
+		{"git commit -m x", local},
+		{"git rebase main", local},
+		{"git branch", local},
+		{"git checkout main", local},
+		{"git worktree add /w -b x", local},
+		{"git switch -c fix", local},
+		{"git submodule update", local},
+		{"git remote -v", "supports show NAME only"},
+		{"git remote add o https://u:p@h/r", "supports show NAME only"},
+		{"git push --upload-pack=x origin fix", denied},
+		{"git push --upload-p=x origin fix", denied},
+		{"git fetch --receive-pack=x origin", denied},
+		{"git fetch --exec=x origin", denied},
+		{"git push --repo=https://h/r origin fix", denied},
+		{"git fetch --config=a.b=c origin", denied},
+		{"git ls-remote -u x origin", denied},
+		{"git ls-remote -ux origin", denied},
+		{"git clone -c core.sshCommand=x https://example.com/o/r", denied},
+		{"git clone -qcfoo=bar https://example.com/o/r", denied},
+		{"git clone --template=/x https://example.com/o/r", denied},
+		{"git clone --reference=/x https://example.com/o/r", denied},
+		{"git clone --separate-git-dir=/x https://example.com/o/r", denied},
+		{"git clone -u x https://example.com/o/r", denied},
+		{"git push --delete origin fix:main", "bare branch name"},
 		{"git config --get remote.origin.url", "credentials"},
 		{"git credential fill", "credentials"},
 		{"git -c core.editor=x fetch", "not allowed"},
-		{"git remote add o https://u:p@h/r", "supports"},
 		{"git push origin :old", "not accepted"},
+		{"git push origin fix:+main", "not accepted"},
 		{"git ls-remote https://h/r", "not a valid name"},
-		{"git submodule update", "git submodule is local"},
-		{"git frobnicate", "not supported"},
+		{"git frobnicate", local},
 		{"git clone file:///tmp/r", "not accepted"},
 		{"git clone /tmp/r", "not accepted"},
 		{"git clone ../r", "not accepted"},
@@ -74,10 +94,9 @@ func TestParseGit(t *testing.T) {
 		{"git clone http://example.com/o/r", "localhost only"},
 		{"git clone https://u:p@example.com/o/r", "holds a password"},
 		{"git clone git://example.com/o/r", "scheme"},
-		{"git clone --depth 1 https://example.com/o/r", "no option"},
+		{"git clone --depth 1 https://example.com/o/r", "not accepted"},
 		{"git clone https://example.com/o/r a/b", "not a valid name"},
 		{"git clone https://example.com/o/r ..", "not a valid name"},
-		{"git clone -- https://example.com/o/r", "no option"},
 	}
 	for _, c := range refused {
 		_, err := ParseGit(strings.Fields(c.cmd))
@@ -91,7 +110,15 @@ func TestParseGit(t *testing.T) {
 		t.Errorf("clone target: %+v %v", g, err)
 	}
 	g, err = ParseGit(strings.Fields("git push --force-with-lease=fix:0a1b2c3d origin fix"))
-	if err != nil || !g.Lease || g.LeaseRef != "fix:0a1b2c3d" || g.Branch != "fix" {
+	if err != nil || !g.Lease || g.Branch != "fix" {
 		t.Errorf("lease: %+v %v", g, err)
+	}
+	g, err = ParseGit(strings.Fields("git clone --depth=1 -bmain https://github.com/o/r.git mine"))
+	if err != nil || len(g.Flags) != 2 || g.Flags[0] != "--depth=1" || g.Path != "mine" {
+		t.Errorf("clone flags: %+v %v", g, err)
+	}
+	g, err = ParseGit(strings.Fields("git push origin +fix:main"))
+	if err != nil || !g.PlusRef || g.Branch != "fix" || g.From != "main" {
+		t.Errorf("plus refspec: %+v %v", g, err)
 	}
 }

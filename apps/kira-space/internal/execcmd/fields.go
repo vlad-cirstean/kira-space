@@ -109,7 +109,7 @@ var fieldLabels = map[string]string{
 
 	"ffOnly":         "Fast-forward only",
 	"forceWithLease": "Force with lease", "heads": "Branches only", "url": "URL",
-	"prune": "Prune", "setUpstream": "Set upstream",
+	"prune": "Prune", "setUpstream": "Set upstream", "options": "Other flags",
 }
 
 func fieldLabel(id string) string {
@@ -121,7 +121,7 @@ func fieldLabel(id string) string {
 
 // FieldIDs lists every field id any table can emit.
 func FieldIDs() []string {
-	set := map[string]bool{"action": true, "command": true, "paths": true, "writesTo": true, "appendsTo": true, "args": true}
+	set := map[string]bool{"action": true, "command": true, "paths": true, "writesTo": true, "appendsTo": true, "args": true, "options": true}
 	add := func(id string) {
 		if id != FieldNone && id != "" {
 			set[id] = true
@@ -251,6 +251,13 @@ func (b *fieldBuilder) gitFlag(r Renderer, key, canon, val string, valued bool) 
 		v.Parts = numberize(textParts(val, KindValue))
 	}
 	b.add(gitFieldID(key, canon), gitRank(key, canon), gitOrder(key, canon), false, "", v)
+}
+
+// gitOption adds one git flag the verb's table does not know; they share one field.
+func (b *fieldBuilder) gitOption(r Renderer, key, canon, val, elem string) {
+	n := noteFor(r.Notes, canon, val, key)
+	v := FieldValue{Parts: textParts(elem, KindFlag), Note: n.Text, Tone: n.Tone}
+	b.add("options", RankMisc, 0, false, "", v)
 }
 
 // cmd adds one word of the command that runs inside (kubectl exec, docker run).

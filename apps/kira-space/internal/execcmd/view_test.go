@@ -80,7 +80,7 @@ var viewCorpus = []string{
 	"gh workflow run ci.yml --ref main -R acme/api",
 	"gh pr merge 12 --squash -R acme/api",
 	"gh issue delete 3 --yes -R acme/api",
-	"git remote -v", "git remote show origin", "git ls-remote --heads origin main", "git clone https://github.com/o/r.git mine",
+	"git remote show origin", "git push --push-option=ci.skip origin feat", "git push --mirror origin feat", "git ls-remote --heads origin main", "git clone https://github.com/o/r.git mine",
 	"git fetch origin", "git pull --ff-only", "git push -u origin feat", "git push --delete origin feat",
 	"git push --force-with-lease origin feat", "git push --force-with-lease=feat:0a1b2c3d origin feat",
 }
@@ -287,6 +287,7 @@ func TestViewNotes(t *testing.T) {
 		{"kubectl --context c scale deployment/a --replicas 3", "replicas", ""},
 		{"git push --force-with-lease origin feat", "forceWithLease", "Overwrites remote history"},
 		{"git push --delete origin feat", "delete", "Removes the branch"},
+		{"git push --mirror origin feat", "options", "Overwrites or deletes"},
 	} {
 		if got := note(tc.line, tc.id); !strings.Contains(got, tc.want) || (tc.want == "" && got != "") {
 			t.Errorf("%s %s: note %q, want %q", tc.line, tc.id, got, tc.want)

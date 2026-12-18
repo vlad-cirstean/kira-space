@@ -30,9 +30,8 @@ func GrammarLine(binary string) string {
 			b.WriteString(" " + optional(f))
 		}
 	}
-	gitSeen := map[string]bool{}
 	for _, eff := range []Effect{Read, Write, Destructive} {
-		if parts := grammarVerbs(r, eff, gitSeen); len(parts) > 0 {
+		if parts := grammarVerbs(r, eff); len(parts) > 0 {
 			b.WriteString(" " + string(eff) + ": " + strings.Join(parts, "; ") + ".")
 		}
 	}
@@ -59,7 +58,7 @@ func grammarHead(r Renderer) string {
 
 // verbForm is one verb's grammar with its binary's global flags: what a refusal quotes.
 func verbForm(r Renderer, v Verb) string {
-	return grammarHead(r) + " " + grammarVerb(r, v, map[string]bool{})
+	return grammarHead(r) + " " + grammarVerb(r, v)
 }
 
 // verbNames lists a binary's verbs for a refusal before a verb matched; verbless curl quotes its
@@ -100,17 +99,17 @@ func optional(f Flag) string {
 }
 
 // grammarVerbs renders each verb of effect eff: required groups bare, optional flags in brackets.
-func grammarVerbs(r Renderer, eff Effect, gitSeen map[string]bool) []string {
+func grammarVerbs(r Renderer, eff Effect) []string {
 	var parts []string
 	for _, v := range r.Verbs {
 		if v.Effect == eff {
-			parts = append(parts, grammarVerb(r, v, gitSeen))
+			parts = append(parts, grammarVerb(r, v))
 		}
 	}
 	return parts
 }
 
-func grammarVerb(r Renderer, v Verb, gitSeen map[string]bool) string {
+func grammarVerb(r Renderer, v Verb) string {
 	p := strings.Join(v.Names, "|")
 	if len(v.Subs) > 0 {
 		p += " " + strings.Join(v.Subs, "|")
@@ -120,9 +119,6 @@ func grammarVerb(r Renderer, v Verb, gitSeen map[string]bool) string {
 	}
 	needText, needed := grammarNeed(r, v)
 	p += needText
-	if r.Binary == "git" {
-		p += gitFlagText(v, p, gitSeen)
-	}
 	for _, fl := range v.Flags {
 		if f, ok := r.flag(fl); ok && !needed[fl] && !slices.Contains(r.Global, fl) {
 			p += " " + optional(f)
@@ -149,24 +145,6 @@ func grammarNeed(r Renderer, v Verb) (string, map[string]bool) {
 		}
 	}
 	return b.String(), needed
-}
-
-// gitFlagText lists the flags of a verb's git tables, each once per line.
-func gitFlagText(v Verb, have string, seen map[string]bool) string {
-	var b strings.Builder
-	for _, k := range gitVerbKeys(v) {
-		flags, ok := gitVerbFlags[k]
-		if !ok || seen[k] {
-			continue
-		}
-		seen[k] = true
-		for _, f := range gitGrammar(flags) {
-			if !strings.Contains(have+b.String(), f) {
-				b.WriteString(" " + f)
-			}
-		}
-	}
-	return b.String()
 }
 
 // Error is the agents' refusal text: grammar refusals name cause, form and next step, reductions

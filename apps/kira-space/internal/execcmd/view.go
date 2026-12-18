@@ -652,7 +652,7 @@ func viewGit(ent Entry, argv []string) (View, bool) {
 			i = emitGitFlag(b, fb, r, &g, key, argv, i)
 		default:
 			kind := KindArg
-			if verb.PathArgs && (g.Sub != "add" || e == g.Path) {
+			if verb.PathArgs {
 				kind = KindPath
 			}
 			b.elem(e, textParts(e, kind), elemOther)
@@ -667,18 +667,20 @@ func viewGit(ent Entry, argv []string) (View, bool) {
 func emitGitFlag(b *builder, fb *fieldBuilder, r Renderer, g *GitCmd, key string, argv []string, i int) int {
 	e := argv[i]
 	rec, known := g.flags[e]
-	canon := strings.TrimLeft(e, "-")
+	name, val, hasVal := strings.Cut(e, "=")
+	canon := strings.TrimLeft(name, "-")
 	if known {
 		canon = rec.Canon
 	}
-	switch {
-	case known && rec.Attached:
-		name, val, _ := strings.Cut(e, "=")
+	if hasVal {
 		emitGitOne(b, name, val, textParts(val, KindValue))
-		fb.gitFlag(r, key, canon, val, true)
-	default:
+	} else {
 		emitGitOne(b, e, "", nil)
-		fb.gitFlag(r, key, canon, "", false)
+	}
+	if known {
+		fb.gitFlag(r, key, canon, val, hasVal)
+	} else {
+		fb.gitOption(r, key, canon, val, e)
 	}
 	return i
 }

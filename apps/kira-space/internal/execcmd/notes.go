@@ -68,6 +68,10 @@ var gitNotes = []FlagNote{
 	{Long: "delete", Verbs: []string{"push"}, Text: "Removes the branch on the remote.", Tone: ToneError},
 	{Long: "force-with-lease", Verbs: []string{"push"}, Text: "Overwrites remote history unless the remote moved since your last fetch.", Tone: ToneError},
 	{Long: "set-upstream", Verbs: []string{"push"}, Text: "The local branch tracks the pushed one."},
+	{Long: "force", Verbs: []string{"push"}, Text: "Overwrites remote history.", Tone: ToneError},
+	{Long: "mirror", Verbs: []string{"push"}, Text: "Overwrites or deletes branches on the remote.", Tone: ToneError},
+	{Long: "all", Verbs: []string{"push"}, Text: "Overwrites or deletes branches on the remote.", Tone: ToneError},
+	{Long: "prune", Verbs: []string{"push"}, Text: "Overwrites or deletes branches on the remote.", Tone: ToneError},
 }
 
 var gitOutsideNotes = []FlagNote{
@@ -78,7 +82,7 @@ var gitOutsideNotes = []FlagNote{
 // canon of gitVerbFlags needs one (TestFieldLabels).
 var gitRanks = map[string]Rank{
 	"all": RankTarget, "tags": RankTarget, "heads": RankTarget,
-	"ff-only": RankInput, "force-with-lease": RankEffect, "delete": RankEffect,
+	"ff-only": RankInput, "force-with-lease": RankEffect, "delete": RankEffect, "force": RankEffect,
 	"prune": RankMisc, "set-upstream": RankMisc, "remote:v": RankOutput,
 }
 
