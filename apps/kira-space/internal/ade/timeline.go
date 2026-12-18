@@ -12,7 +12,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 	"github.com/kirathecat/kira-studio/internal/ids"
 )
 
@@ -52,16 +51,9 @@ type eventData struct {
 	Ended     string                  `json:"ended,omitempty"`
 	Code      int                     `json:"code,omitempty"`
 	Number    int                     `json:"number,omitempty"`
-	// Path, Prior, After and Stale describe an auto.accept of a task file; UndoOf names the
-	// auto.accept an auto.undo reverts. Prior and After never reach the wire.
-	Path    string                 `json:"path,omitempty"`
-	Prior   []taskfiles.BlobRef    `json:"prior,omitempty"`
-	After   []taskfiles.BlobRef    `json:"after,omitempty"`
-	Stale   bool                   `json:"stale,omitempty"`
-	UndoOf  string                 `json:"undoOf,omitempty"`
-	Op      string                 `json:"op,omitempty"`
-	Target  string                 `json:"target,omitempty"`
-	Sandbox *adewire.LaunchSandbox `json:"sandbox,omitempty"`
+	Op        string                  `json:"op,omitempty"`
+	Target    string                  `json:"target,omitempty"`
+	Sandbox   *adewire.LaunchSandbox  `json:"sandbox,omitempty"`
 }
 
 // eventActor is who wrote an event.
@@ -100,8 +92,7 @@ func decodeEvent(e model.AdeTaskEvent) adewire.TimelineEvent {
 		Workflow: d.Workflow, Status: d.Status, WaitingOn: d.WaitingOn, Text: d.Text, DeliveredAt: e.DeliveredAt,
 		Decision: d.Decision, FinishOf: d.FinishOf, Spawn: d.Spawn,
 		Request: d.Request, BranchID: d.BranchID, Branch: d.Branch, Attempt: d.Attempt,
-		Count: d.Count, Reminder: d.Reminder, Cause: d.Cause, ChildID: d.ChildID, Title: d.Title, Path: d.Path, Stale: d.Stale,
-		Undoable: len(d.Prior) > 0, UndoOf: d.UndoOf,
+		Count: d.Count, Reminder: d.Reminder, Cause: d.Cause, ChildID: d.ChildID, Title: d.Title,
 		Op: d.Op, Target: d.Target, Sandbox: d.Sandbox,
 		Agent: d.Agent, Tool: d.Tool, Resumed: d.Resumed, Ended: d.Ended, Code: d.Code, Number: d.Number,
 	}
@@ -360,20 +351,9 @@ func (f *timelineFold) apply(ev *adewire.TimelineEvent, i int) {
 	case adewire.EventWorkflowPick:
 		f.v.picked = ev.Workflow
 	case adewire.EventStatusSet:
-		f.v.status, f.v.waitingOn, f.v.statusAt = ev.Status, ev.WaitingOn, ev.At
-	}
-}
-
-// markUndone flags the events an auto-undo reverted.
-func markUndone(events []adewire.TimelineEvent) {
-	undone := map[string]bool{}
-	for _, ev := range events {
-		if ev.Kind == adewire.EventAutoUndo {
-			undone[ev.UndoOf] = true
+		if ev.Actor.Role != model.AdeActorStep { // a step agent's status is its session's
+			f.v.status, f.v.waitingOn, f.v.statusAt = ev.Status, ev.WaitingOn, ev.At
 		}
-	}
-	for i := range events {
-		events[i].Undone = undone[events[i].ID]
 	}
 }
 
@@ -390,7 +370,6 @@ func deriveTimeline(rows []model.AdeTaskEvent) timelineView {
 		f.apply(&ev, i)
 		f.v.events[i] = ev
 	}
-	markUndone(f.v.events)
 	f.v.settle(f.rs.list, railSteps(f.top, f.shown, f.v.current, f.firstEnter))
 	return f.v
 }

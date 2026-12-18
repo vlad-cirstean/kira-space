@@ -39,14 +39,13 @@ function resolve(kind: 'accept' | 'discard', paths: string[]): void {
   (kind === 'accept' ? accept : discard).mutate({ taskId: props.taskId, paths });
 }
 
-// A file with an open approval is the approval's to settle; an unreadable one cannot be accepted.
-function locked(c: DiskChange, needsText = false): boolean {
-  return c.pending || (needsText && !!c.problem);
-}
+// An unreadable file cannot be accepted.
 
 /** The paths the dialog lists that a footer button may resolve; never empty, which means all. */
 function resolvable(kind: 'accept' | 'discard'): string[] {
-  return (changes.data.value ?? []).filter((c) => !locked(c, kind === 'accept')).map((c) => c.path);
+  return (changes.data.value ?? [])
+    .filter((c) => kind !== 'accept' || !c.problem)
+    .map((c) => c.path);
 }
 
 function stateLabel(c: DiskChange): string {
@@ -104,13 +103,10 @@ function stateLabel(c: DiskChange): string {
               <div class="flex items-center gap-2">
                 <code class="min-w-0 flex-1 truncate">{{ c.path }}</code>
                 <span class="text-muted-foreground">{{ stateLabel(c) }}</span>
-                <span v-if="c.pending" class="text-muted-foreground">{{
-                  t('space.ade.details.diskPending.label')
-                }}</span>
                 <Button
                   variant="dialog"
                   size="kira"
-                  :disabled="locked(c, true)"
+                  :disabled="!!c.problem"
                   data-testid="ade-details-disk-accept"
                   @click="resolve('accept', [c.path])"
                 >
@@ -119,7 +115,6 @@ function stateLabel(c: DiskChange): string {
                 <Button
                   variant="dialog-danger"
                   size="kira"
-                  :disabled="locked(c)"
                   data-testid="ade-details-disk-discard"
                   @click="resolve('discard', [c.path])"
                 >

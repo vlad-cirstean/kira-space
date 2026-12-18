@@ -127,7 +127,7 @@ func (reg *Registry) acquire(
 	if err != nil {
 		return nil, nil, err
 	}
-	repo := gitclient.NewRepo(summary, reg.runner, gitPath)
+	repo := gitclient.NewRepo(summary, gitclient.PinCommonDir(reg.runner, summary.CommonDir), gitPath)
 	entry := newRepoEntry(
 		summary, repo, w, reg.Settings, reg.RepoSettingsGet, reg.Review, reg.Hosts, reg.IsOpen,
 		skipInitialAutoFetch, reg.OpLog, reg.CRStore, reg.CRSync, reg.crShared(),

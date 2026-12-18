@@ -134,11 +134,11 @@ func (e *localSchemaTooOld) SchemaTooOld() (int, int) { return e.found, e.baseli
 
 // TestClassifySchemaTooOldArm: a pre-baseline database gets its own pointed message.
 func TestClassifySchemaTooOldArm(t *testing.T) {
-	msg := startupfail.Classify(startupfail.StepStorage, &localSchemaTooOld{found: 82, baseline: 90}, testInfo())
-	if !msg.Expected || !strings.Contains(msg.Headline, "predates v0.3.1") {
+	msg := startupfail.Classify(startupfail.StepStorage, &localSchemaTooOld{found: 130, baseline: 140}, testInfo())
+	if !msg.Expected || !strings.Contains(msg.Headline, "predates v0.3.40") {
 		t.Fatalf("schema-too-old arm = %+v", msg)
 	}
-	if !strings.Contains(msg.Advice, "82") || !strings.Contains(msg.Advice, "90") || !strings.Contains(msg.Advice, "v0.3.1 first") {
+	if !strings.Contains(msg.Advice, "130") || !strings.Contains(msg.Advice, "140") || !strings.Contains(msg.Advice, "v0.3.40 first") {
 		t.Fatalf("advice = %q", msg.Advice)
 	}
 }

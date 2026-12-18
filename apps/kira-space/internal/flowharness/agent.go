@@ -54,10 +54,18 @@ func (a *App) LaunchAgentOn(t testing.TB, taskID, codeRepoID, branch string) ade
 // OpenLaunch opens the agent terminal a Launch describes.
 func (a *App) OpenLaunch(t testing.TB, l adewire.Launch) {
 	t.Helper()
-	if _, err := a.W.Terminal.Open(terminal.OpenArgs{
+	a.OpenAgent(t, terminal.OpenArgs{
 		TerminalID: l.TerminalID, Cwd: l.Cwd, Cols: 100, Rows: 30, WindowKey: "w-main",
 		Command: l.Command, LaunchKind: terminal.LaunchKindAgent,
-	}); err != nil {
-		t.Fatalf("Terminal.Open %s: %v", l.Command, err)
+	})
+}
+
+// OpenAgent opens an agent terminal and returns once the start fact it queued is written, so the
+// next timeline event cannot land before it.
+func (a *App) OpenAgent(t testing.TB, args terminal.OpenArgs) {
+	t.Helper()
+	if _, err := a.W.Terminal.Open(args); err != nil {
+		t.Fatalf("Terminal.Open %s: %v", args.Command, err)
 	}
+	a.W.AdeBoard.SettleFacts()
 }

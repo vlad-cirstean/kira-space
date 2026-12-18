@@ -28,10 +28,6 @@ var dbTabKinds = map[string]bool{
 	"keyvalue": true, "stream": true, "browse": true,
 	"http-request": true,
 	"grpc-request": true,
-	// Legacy rows ("variable-set", "environments") restore as the environments editor; drop with
-	// tabKinds.ts's mapping at v0.4.0.
-	"variable-set": true,
-	"environments": true,
 	// The environments editor; omitting this line drops its rows on restore.
 	"environments-editor": true,
 }

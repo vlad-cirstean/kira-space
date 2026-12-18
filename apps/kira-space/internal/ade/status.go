@@ -10,15 +10,18 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
 
-// checkStatusText trims a status and its waiting line and refuses text over the limits or on
-// several lines.
+// checkStatusText trims a status and its waiting line and refuses an empty status, text over the
+// limits (the error gives the limit, the length and the text) or on several lines.
 func checkStatusText(status, waitingOn string) (string, string, error) {
 	status, waitingOn = strings.TrimSpace(status), strings.TrimSpace(waitingOn)
-	if n := utf8.RuneCountInString(status); n < 1 || n > model.AdeStatusMax {
-		return "", "", fmt.Errorf("status needs 1 to %d characters", model.AdeStatusMax)
+	if status == "" {
+		return "", "", fmt.Errorf("status needs text")
+	}
+	if n := utf8.RuneCountInString(status); n > model.AdeStatusMax {
+		return "", "", fmt.Errorf("status is %d characters, at most %d: %q", n, model.AdeStatusMax, status)
 	}
 	if n := utf8.RuneCountInString(waitingOn); n > model.AdeWaitingOnMax {
-		return "", "", fmt.Errorf("waitingOn has at most %d characters", model.AdeWaitingOnMax)
+		return "", "", fmt.Errorf("waitingOn is %d characters, at most %d: %q", n, model.AdeWaitingOnMax, waitingOn)
 	}
 	if strings.ContainsAny(status+waitingOn, "\r\n") {
 		return "", "", fmt.Errorf("status and waitingOn are one line")
@@ -43,6 +46,27 @@ func (b *TaskBoard) applyStatus(tasks []adewire.Task) {
 	for i := range tasks {
 		st := latest[tasks[i].ID]
 		tasks[i].Status, tasks[i].WaitingOn = st.Status, st.WaitingOn
+		if st.ByRole != "" {
+			tasks[i].StatusBy = &adewire.TimelineActor{Role: st.ByRole, SessionID: st.BySession, Name: st.ByName}
+		}
+	}
+}
+
+// sessionStatuses sets each session's own status text from its newest step-actor status event.
+func (b *TaskBoard) sessionStatuses(out []adewire.Session) {
+	ids := make([]string, len(out))
+	for i, s := range out {
+		ids[i] = s.ID
+	}
+	latest, err := b.deps.Tasks.LatestSessionStatuses(ids)
+	if err != nil {
+		slog.Warn("ade: session statuses", "scope", "ade", "err", err)
+		return
+	}
+	for i := range out {
+		if st, ok := latest[out[i].ID]; ok {
+			out[i].Status, out[i].WaitingOn = st.Status, st.WaitingOn
+		}
 	}
 }
 

@@ -1,4 +1,52 @@
 {
+  "AdeTaskService.Board#spawnDeclared": [
+    {
+      "addedAt": 0,
+      "ahead": 0,
+      "base": "main",
+      "baseBranchId": "",
+      "baseMissing": false,
+      "baseOwner": "",
+      "basePendingFrom": "",
+      "behind": 0,
+      "codeRepoId": "<masked>",
+      "conflictCheck": "checking",
+      "conflictCheckReason": "",
+      "conflictsIfRebased": [],
+      "deployments": [],
+      "diffStat": {
+        "added": 0,
+        "deleted": 0,
+        "files": 0
+      },
+      "dirty": [],
+      "dirtyToken": "",
+      "id": "<masked>",
+      "integration": [],
+      "kind": "mine",
+      "lastCommitAt": 1700000060000,
+      "mergedAt": null,
+      "mergedIntoMain": false,
+      "name": "feat/supervised",
+      "origin": "agent",
+      "owner": "",
+      "rebaseInProgress": false,
+      "remoteTip": "830d8e73920f72affd2a107f3089df1478bd539f",
+      "setup": {
+        "exitCode": 0,
+        "finishedAt": 0,
+        "note": "",
+        "startedAt": 0,
+        "state": "ready"
+      },
+      "taskId": "<masked>",
+      "tip": "830d8e73920f72affd2a107f3089df1478bd539f",
+      "upstream": "refs/remotes/origin/main",
+      "upstreamAhead": 0,
+      "upstreamBehind": 0,
+      "worktree": "<home>/kira-space-wts/<id:1>/docs/<wt>"
+    }
+  ],
   "Board#gaveUp": {
     "branchIds": [],
     "color": 0,
@@ -50,7 +98,7 @@
         "kind": "message",
         "request": "rebase",
         "taskId": "<masked>",
-        "text": "Kira asks you to rebase feat/a.\n\nRebase feat/a (repo api) onto main:\n1. In <home>/kira-space-wts/api/<wt>: exec: git fetch origin, then in Bash: git rebase origin/main\nResolve conflicts by editing files, then git add and git rebase --continue.\nDo not push.\n\nDo the work with your own tools, then answer with state message.send to kira.",
+        "text": "Kira asks you to rebase feat/a.\n\nRebase feat/a (repo api) onto main:\n1. In <home>/kira-space-wts/<id:1>/api/<wt>: git fetch origin, then git rebase origin/main\nResolve conflicts by editing files, then git add and git rebase --continue.\nDo not push.\n\nDo the work with your own tools, then answer with state message.send to kira.",
         "to": "orchestrator"
       },
       {
@@ -237,6 +285,17 @@
       },
       {
         "actor": {
+          "role": "kira",
+          "sessionId": "<masked>"
+        },
+        "agent": "helper",
+        "at": 0,
+        "id": "<masked>",
+        "kind": "session.start",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
           "role": "orchestrator"
         },
         "at": 0,
@@ -247,19 +306,8 @@
           "model": "sonnet",
           "name": "helper",
           "provider": "claude",
-          "worktree": "<home>/kira-space-wts/api/<wt>"
+          "worktree": "<home>/kira-space-wts/<id:1>/api/<wt>"
         },
-        "taskId": "<masked>"
-      },
-      {
-        "actor": {
-          "role": "kira",
-          "sessionId": "<masked>"
-        },
-        "agent": "helper",
-        "at": 0,
-        "id": "<masked>",
-        "kind": "session.start",
         "taskId": "<masked>"
       }
     ],

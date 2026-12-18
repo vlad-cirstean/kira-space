@@ -1,7 +1,6 @@
 package adeflow_test
 
 import (
-	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -10,7 +9,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbmcp"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/approvals"
@@ -18,7 +16,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Network git through exec, local git in Bash, bookkeeping through state.
+// Network git through exec, local git and worktrees in Bash.
 
 const gitScenario = "ade-git-exec"
 
@@ -66,11 +64,7 @@ func grantGit(t *testing.T, app *flowharness.App, id, taskID, cwd string) *mcp.C
 // git runs one command through exec and returns its result text and refusal or failure.
 func (f *gitFixture) git(t *testing.T, command string) (string, bool) {
 	t.Helper()
-	effect := "write"
-	if c, err := execcmd.ParseGit(strings.Fields(command)); err == nil {
-		effect = string(c.Effect)
-	}
-	res := await(t, callTool(f.sess, "exec", map[string]any{"command": command, "intent": "flow test", "effect": effect}))
+	res := await(t, callTool(f.sess, "exec", map[string]any{"command": command, "intent": "flow test"}))
 	return resultText(res), res.IsError
 }
 
@@ -86,11 +80,7 @@ func (f *gitFixture) mustGit(t *testing.T, command string) string {
 // ask answers a rule-gated command's exec.run item, optionally recording it as contract key.
 func (f *gitFixture) ask(t *testing.T, command, key string, approve bool) (string, bool) {
 	t.Helper()
-	effect := "write"
-	if c, err := execcmd.ParseGit(strings.Fields(command)); err == nil {
-		effect = string(c.Effect)
-	}
-	ch := callTool(f.sess, "exec", map[string]any{"command": command, "intent": "flow test", "effect": effect})
+	ch := callTool(f.sess, "exec", map[string]any{"command": command, "intent": "flow test"})
 	var it approvals.Item
 	testx.WaitUntil(t, waitFor, func() bool {
 		items, _ := f.app.W.ApprovalsSvc.List()
@@ -112,14 +102,10 @@ func (f *gitFixture) ask(t *testing.T, command, key string, approve bool) (strin
 
 func (f *gitFixture) call() agentmcp.SpaceCall { return agentmcp.SpaceCall{TaskID: f.task.ID} }
 
-// addWorktree runs state worktree.add and returns the folder Kira picked.
+// addWorktree adds the task's worktree through Bash and returns its folder.
 func (f *gitFixture) addWorktree(t *testing.T, branch, base string) string {
 	t.Helper()
-	res, err := f.app.W.AdeBoard.AddWorktree(context.Background(), f.call(), agentmcp.AddWorktreeArgs{Repo: "api", Branch: branch, Base: base})
-	if err != nil {
-		t.Fatalf("worktree.add %s: %v", branch, err)
-	}
-	return res.Worktree
+	return bashWorktree(t, f.app, filepath.Join(f.app.Work, "api"), f.task.ID, branch, base).Worktree
 }
 
 func (f *gitFixture) row(t *testing.T) adewire.Branch {
@@ -127,43 +113,19 @@ func (f *gitFixture) row(t *testing.T) adewire.Branch {
 	return branchOf(t, board(t, f.app), f.task.ID, f.api)
 }
 
-// Local git is plain Bash; state names the worktrees and branches. Contract ade-git-exec:
+// Local git and worktrees are plain Bash; Kira follows. Contract ade-git-exec:
 // tests/ui/ade-v2-git-exec.spec.ts reads these.
 func TestStateGitBookkeeping(t *testing.T) {
 	f := newGitFixture(t)
-	ctx := context.Background()
 	var wt string
 
-	t.Run("worktree.add names the draft row and adopts the folder", func(t *testing.T) {
+	t.Run("a Bash worktree names the draft row and adopts the folder", func(t *testing.T) {
 		wt = f.addWorktree(t, "feat/login", "main")
 		row := f.row(t)
 		if row.Name != "feat/login" || row.Worktree != wt || row.Base != "main" {
 			t.Fatalf("row = %q at %q on %q, want feat/login at %q on main", row.Name, row.Worktree, row.Base, wt)
 		}
 		f.app.Contract(t, gitScenario, "AdeTaskService.Board#adopted", []adewire.Branch{row}, adoptMask)
-	})
-
-	t.Run("branch.switch moves the row and keeps the folder", func(t *testing.T) {
-		before := f.row(t)
-		if _, err := f.app.W.AdeBoard.SwitchBranch(ctx, f.call(), agentmcp.SwitchBranchArgs{Worktree: wt, Branch: "feat/login-2", Base: "feat/login"}); err != nil {
-			t.Fatal(err)
-		}
-		row := f.row(t)
-		if row.ID != before.ID || row.Name != "feat/login-2" || row.Worktree != wt {
-			t.Fatalf("row = %q at %q (id %s), want feat/login-2 at %q (id %s)", row.Name, row.Worktree, row.ID, wt, before.ID)
-		}
-		f.app.Contract(t, gitScenario, "AdeTaskService.Board#followed", []adewire.Branch{row}, adoptMask)
-	})
-
-	t.Run("branch.rename renames the row", func(t *testing.T) {
-		before := f.row(t)
-		if _, err := f.app.W.AdeBoard.RenameBranch(ctx, f.call(), agentmcp.RenameBranchArgs{Branch: "feat/login-2", Name: "feat/login-3"}); err != nil {
-			t.Fatal(err)
-		}
-		row := f.row(t)
-		if row.ID != before.ID || row.Name != "feat/login-3" {
-			t.Fatalf("row = %q (id %s), want feat/login-3 (id %s)", row.Name, row.ID, before.ID)
-		}
 	})
 
 	t.Run("commit, diff and log run in Bash and the row follows", func(t *testing.T) {
@@ -175,50 +137,22 @@ func TestStateGitBookkeeping(t *testing.T) {
 		testx.WaitUntil(t, waitFor, func() bool { return f.row(t).Ahead == 1 })
 	})
 
-	t.Run("refusals", func(t *testing.T) {
-		for _, c := range []struct {
-			name string
-			err  error
-			want string
-		}{
-			{"switch to main", errOf(f.app.W.AdeBoard.SwitchBranch(ctx, f.call(), agentmcp.SwitchBranchArgs{Worktree: wt, Branch: "main"})), "main"},
-			{"switch in a folder off the task", errOf(f.app.W.AdeBoard.SwitchBranch(ctx, f.call(), agentmcp.SwitchBranchArgs{Worktree: f.app.Work, Branch: "x", Base: "main"})), "not a registered repo"},
-			{"rename of a branch that is not yours", errOf(f.app.W.AdeBoard.RenameBranch(ctx, f.call(), agentmcp.RenameBranchArgs{Branch: "main", Name: "x"})), "No created branch"},
-			{"unknown base", errOf(f.app.W.AdeBoard.AddWorktree(ctx, f.call(), agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/c", Base: "nope"})), "nope"},
-		} {
-			if c.err == nil || !strings.Contains(c.err.Error(), c.want) {
-				t.Fatalf("%s = %v, want a refusal with %q", c.name, c.err, c.want)
-			}
-		}
-		n := 0
-		for _, br := range board(t, f.app).Branches {
-			if br.TaskID == f.task.ID {
-				n++
-			}
-		}
-		if n != 1 {
-			t.Fatalf("task has %d rows after refusals, want 1", n)
-		}
-	})
-
-	t.Run("worktree.add with a start branch stacks the row", func(t *testing.T) {
-		other := f.addWorktree(t, "feat/b", "feat/login-3")
+	t.Run("a Bash worktree with a start branch stacks the row", func(t *testing.T) {
+		other := f.addWorktree(t, "feat/b", "feat/login")
 		var a, b adewire.Branch
 		for _, br := range board(t, f.app).Branches {
 			switch br.Name {
-			case "feat/login-3":
+			case "feat/login":
 				a = br
 			case "feat/b":
 				b = br
 			}
 		}
-		if b.Base != "feat/login-3" || b.BaseBranchID != a.ID || b.Worktree != other {
-			t.Fatalf("feat/b = base %q (%s) at %q, want base feat/login-3 (%s) at %q", b.Base, b.BaseBranchID, b.Worktree, a.ID, other)
+		if b.Base != "feat/login" || b.BaseBranchID != a.ID || b.Worktree != other {
+			t.Fatalf("feat/b = base %q (%s) at %q, want base feat/login (%s) at %q", b.Base, b.BaseBranchID, b.Worktree, a.ID, other)
 		}
 	})
 }
-
-func errOf[T any](_ T, err error) error { return err }
 
 // Bash git outside state never rewrites a row; the board flags what moved: a folder left on
 // another branch or a detached commit shows as detached, a removed branch as missing.

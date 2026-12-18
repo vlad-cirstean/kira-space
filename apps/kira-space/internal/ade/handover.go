@@ -9,6 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
@@ -18,7 +19,10 @@ import (
 
 const maxHandoverBytes = agentmcp.MaxHandoverBytes
 
-const maxNoteBytes = 1 << 20
+const maxNoteBytes = taskfiles.MaxNoteBytes
+
+// The agent cap and the notes file cap are one value; agentmcp cannot import taskfiles.
+var _ = [1]struct{}{}[agentmcp.MaxNoteBytes-taskfiles.MaxNoteBytes]
 
 func noteTooLong() error {
 	return invalid("%s", i18n.T("backend.space.ade.notesTooLong.body", nil))

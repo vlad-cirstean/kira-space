@@ -1602,9 +1602,6 @@
       "dbMcpScript": {
         "title": "Run script {name}"
       },
-      "detailsEdit": {
-        "title": "Review task file edits · {task}"
-      },
       "gitCredential": {
         "title": "Git needs a credential"
       },
@@ -1633,9 +1630,6 @@
         "sql": {
           "title": "SQL prepared for {connection}"
         }
-      },
-      "proofEdit": {
-        "title": "Validation proof changed · {name}"
       },
       "quit": {
         "title": "Kira {app} waits to quit"
@@ -1834,9 +1828,6 @@
         },
         "workflowChanged": {
           "body": "The workflow changed. Refresh and retry."
-        },
-        "workflowEmpty": {
-          "body": "The workflow is empty."
         },
         "workingChanged": {
           "body": "The file changed while you reviewed it. Refresh the diff."
@@ -2815,9 +2806,6 @@
         }
       },
       "proof": {
-        "changed": {
-          "body": "The agent changed this proof after you opened it. Review the new version, then accept again."
-        },
         "clipboardUnavailable": {
           "body": "This system can’t copy several images to the clipboard. Save the screenshots instead."
         },
@@ -6334,10 +6322,10 @@
         }
       },
       "adeMailboxDelivery": {
-        "description": "Messages other agents or the orchestrator sent to a session, pasted when its turn ends.",
+        "description": "Messages other agents or the orchestrator sent to a session, pasted into an idle session at once, a busy one when its turn ends.",
         "title": "Mailbox delivery",
         "usedBy": {
-          "body": "Pasted into a running interactive session at its next turn end; a queued message waits for that."
+          "body": "Pasted into an idle interactive session at once, a busy one at its next turn end. Mail for an orchestrator with no session is added to the next orchestrator’s first message."
         }
       },
       "adeManualSandboxNote": {
@@ -6530,8 +6518,8 @@
         }
       },
       "spaceRuleGitBookkeeping": {
-        "description": "Offers the state helpers for worktrees and branches and names the default worktree folder.",
-        "title": "Worktree helpers",
+        "description": "Says Kira follows branch switches, renames, rebases and worktrees made in Bash.",
+        "title": "Git follow",
         "usedBy": {
           "body": "Included in the headless space suffix, the Kira Space tools instructions and the post-compaction reminder."
         }
@@ -6564,15 +6552,8 @@
           "body": "Included in the orchestrator’s task files line and the post-compaction reminder."
         }
       },
-      "spaceRuleRebaseBase": {
-        "description": "Offers the state base action to record a new base after a rebase onto another branch.",
-        "title": "Base offer",
-        "usedBy": {
-          "body": "Included in the headless space suffix and the post-compaction reminder, for the base after a rebase."
-        }
-      },
       "spaceRuleStatus": {
-        "description": "Tells an agent how to set the task status and what it is waiting on.",
+        "description": "Tells an agent how to set its own status and what it is waiting on.",
         "title": "Status rule",
         "usedBy": {
           "body": "Included in the headless space instructions and the post-compaction reminder."
@@ -6586,7 +6567,7 @@
         }
       },
       "spaceRuleWorktrees": {
-        "description": "Names the task’s worktree folder, where new worktrees go by default.",
+        "description": "Names the task’s worktree folder and where to read a worktree’s setup state.",
         "title": "Worktree folder offer",
         "usedBy": {
           "body": "Included in the start message and the post-compaction reminder."
@@ -6896,6 +6877,9 @@
         "weekend": {
           "label": "Weekend"
         }
+      },
+      "baseInferred": {
+        "label": "Base {base}, inferred"
       },
       "branchFacts": {
         "label": "↑{ahead} ↓{behind}"
@@ -7971,9 +7955,6 @@
         "diskDiscardAll": {
           "label": "Discard all"
         },
-        "diskPending": {
-          "label": "Waiting for your approval"
-        },
         "diskReview": {
           "label": "Review edits"
         },
@@ -8017,40 +7998,6 @@
           "toggle": {
             "tooltip": "Show task events in the list"
           }
-        }
-      },
-      "detailsEdit": {
-        "cause": {
-          "collision": {
-            "label": "Conflicting change"
-          },
-          "handover": {
-            "label": "Another agent’s handover"
-          },
-          "link": {
-            "label": "Another agent’s link"
-          },
-          "note": {
-            "label": "Another agent’s note"
-          },
-          "proof": {
-            "label": "Another agent’s proof"
-          },
-          "proofdelete": {
-            "label": "Deletes another agent’s proof"
-          },
-          "readonly": {
-            "label": "Read-only file"
-          },
-          "stage": {
-            "label": "Other stage"
-          }
-        },
-        "collision": {
-          "body": "Changed by {by} since this session last synced."
-        },
-        "op": {
-          "label": "{count} file edit | {count} file edits"
         }
       },
       "estimate": {
@@ -8481,9 +8428,6 @@
         "agentReconcile": {
           "loading": "Updating the task rows…"
         },
-        "agentWorktreeRemove": {
-          "loading": "Removing worktree…"
-        },
         "approve": {
           "loading": "Approving…"
         },
@@ -8891,9 +8835,6 @@
         "entry": {
           "open": {
             "tooltip": "Open in the proof window"
-          },
-          "pending": {
-            "status": "Edit to review"
           }
         }
       },
@@ -9350,8 +9291,14 @@
         }
       },
       "status": {
+        "setBy": {
+          "label": "Set by"
+        },
         "waitingOn": {
           "label": "Waiting on"
+        },
+        "waitingOnWhat": {
+          "label": "Waiting on {what}"
         }
       },
       "stepBlock": {
@@ -9496,32 +9443,8 @@
           "label": "Divergence accepted"
         },
         "kind": {
-          "autoCollision": {
-            "label": "Accepted a change to {path} made after the agent’s last read"
-          },
           "autoCreate": {
             "label": "Created sub-task {title} without asking"
-          },
-          "autoHandover": {
-            "label": "Accepted another agent’s change to handover {path}"
-          },
-          "autoLink": {
-            "label": "Accepted another agent’s change to links in {path}"
-          },
-          "autoNote": {
-            "label": "Accepted another agent’s change to note {path}"
-          },
-          "autoProof": {
-            "label": "Accepted another agent’s change to proof {path}"
-          },
-          "autoProofDelete": {
-            "label": "Accepted deleting another agent’s proof {path}"
-          },
-          "autoStage": {
-            "label": "Kept {path} as a stale draft"
-          },
-          "autoUndo": {
-            "label": "Put {path} back to its earlier copy"
           },
           "ciFailed": {
             "label": "CI failed on {branch}"
@@ -9818,17 +9741,17 @@
       "workflows": {
         "page": {
           "empty": {
-            "emptyHint": "No playbooks or workflows yet."
+            "emptyHint": "No playbooks yet."
           },
           "import": {
             "label": "Import playbook"
           },
           "importPath": {
-            "aria": "Playbook or workflow file path",
+            "aria": "Playbook file path",
             "example": "~/…/playbook.md"
           },
           "intro": {
-            "body": "A playbook is a markdown file the orchestrator reads and follows by judgment. Each “##” heading is a suggested phase; add a completion criterion and hints as plain text. Kira stores and lists playbooks and never runs them. Workflows below belong to the old engine; convert one to keep its steps as a playbook."
+            "body": "A playbook is a markdown file the orchestrator reads and follows by judgment. Each “##” heading is a suggested phase; add a completion criterion and hints as plain text. Kira stores and lists playbooks and never runs them."
           },
           "new": {
             "label": "New playbook"
@@ -10627,14 +10550,6 @@
           "confirmTaskCreate": {
             "description": "When off, an agent creates a sub-task at once and the timeline lets you undo it. When on, each sub-task waits for your approval.",
             "label": "Ask before an agent creates a sub-task"
-          },
-          "rejectStaleDrafts": {
-            "description": "When off, a draft written for an earlier stage is kept and marked stale. When on, it is rejected and removed.",
-            "label": "Reject drafts written for an earlier stage"
-          },
-          "reviewDetailsEdits": {
-            "description": "When off, notes, links and proof from other agents, handovers and collisions are accepted at once and the timeline lets you undo them. When on, each waits for your approval.",
-            "label": "Review edits to task details"
           },
           "reviewTaskWrites": {
             "description": "When on, an agent that declares a branch on a review task turns it into a regular task. When off, the agent is refused.",
@@ -14636,52 +14551,6 @@
       }
     },
     "proof": {
-      "approval": {
-        "rev": {
-          "label": "Rev {n}"
-        }
-      },
-      "change": {
-        "accept": {
-          "label": "Accept"
-        },
-        "accepted": {
-          "announce": "Edit accepted"
-        },
-        "openWindow": {
-          "label": "Open window"
-        },
-        "proposed": {
-          "label": "Proposed"
-        },
-        "reject": {
-          "label": "Reject"
-        },
-        "rejected": {
-          "announce": "Edit rejected"
-        },
-        "steps": {
-          "aria": "Changed steps"
-        },
-        "title": "Proposed edit",
-        "view": {
-          "aria": "Revision to show"
-        }
-      },
-      "compare": {
-        "added": {
-          "emptyHint": "This step is new in the edit."
-        },
-        "new": {
-          "label": "New"
-        },
-        "old": {
-          "label": "Old"
-        },
-        "removed": {
-          "emptyHint": "The edit removes this step."
-        }
-      },
       "delete": {
         "body": "Removes {name}, its folder and its saved views. This can’t be undone.",
         "title": "Delete this proof",
@@ -14730,12 +14599,6 @@
         "region": {
           "aria": "Markdown: {description}"
         }
-      },
-      "pending": {
-        "label": "Edit pending"
-      },
-      "resize": {
-        "label": "Resize sessions list"
       },
       "session": {
         "empty": {

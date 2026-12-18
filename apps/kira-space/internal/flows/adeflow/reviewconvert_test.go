@@ -2,14 +2,16 @@ package adeflow_test
 
 import (
 	"os"
-	"strings"
+	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
+	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
 func TestReviewConvert(t *testing.T) {
@@ -94,20 +96,32 @@ func TestReviewTaskAgentWrite(t *testing.T) {
 		t.Fatalf("review task = %+v, %v", res.Task, err)
 	}
 	id := res.Task.ID
-	call := agentmcp.SpaceCall{TaskID: id}
+	board(t, app)
+	root := ade.TaskWorktreeRoot(app.Home, id)
 
 	setAgentRules(t, app, model.AgentPatch{ReviewTaskWrites: ptr(false)})
-	if _, err := app.W.AdeBoard.AddWorktree(ctx, call, agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/x", Base: "main"}); err == nil || !strings.Contains(err.Error(), "review task") {
-		t.Fatalf("write with the setting off = %v, want the review refusal", err)
-	}
+	off := filepath.Join(root, "feat-off", "api")
+	gitWorktreeAdd(t, repo.Dir, off, "feat/off", "main")
+	testx.WaitUntil(t, waitFor, func() bool {
+		for _, u := range board(t, app).Unattached {
+			if u.Path == off && slices.Contains(u.Candidates, id) {
+				return true
+			}
+		}
+		return false
+	})
 	if got := taskOf(t, board(t, app), id); got.Kind != "review" {
 		t.Fatalf("kind = %q after a refused write, want review", got.Kind)
 	}
+	for _, br := range branchesOf(t, app, id) {
+		if br.Name == "feat/off" {
+			t.Fatalf("row %+v added with the setting off", br)
+		}
+	}
+	app.Contract(t, "ade-passive-git", "AdeTaskService.Board#reviewUnattached", board(t, app).Unattached, passiveMask)
 
 	setAgentRules(t, app, model.AgentPatch{ReviewTaskWrites: ptr(true)})
-	if _, err := app.W.AdeBoard.AddWorktree(ctx, call, agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/x", Base: "main"}); err != nil {
-		t.Fatalf("write with the setting on: %v", err)
-	}
+	bashWorktree(t, app, repo.Dir, id, "feat/x", "main")
 	if got := taskOf(t, board(t, app), id); got.Kind != "task" || got.Owner != "" {
 		t.Fatalf("task = kind %q owner %q, want a task", got.Kind, got.Owner)
 	}

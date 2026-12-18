@@ -19,9 +19,9 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
 
-// While an agent holds a Space grant, the task folder is watched and saves inside the agent's tool
-// window apply as that agent's; others stay external edits for the disk banner. Several grants:
-// board push only.
+// While an agent holds a Space grant, the task folder is watched and saves inside an agent's tool
+// window apply as that agent's; others stay external edits for the disk banner. With several grants
+// a save goes to the agent whose tool window is open, else to one with no hook signal.
 
 const (
 	taskWatchQuiet   = 300 * time.Millisecond
@@ -48,8 +48,8 @@ type taskWatch struct {
 
 	mu      sync.Mutex
 	callers map[string]*callerRef
-	paths   map[string]struct{} // slash paths relative to root since the last pass, agent writes
-	outside int                 // saves seen outside the agent's tool window since the last pass
+	paths   map[string]agentmcp.SpaceCall // slash paths relative to root since the last pass, by writer
+	outside int                           // saves seen outside the agent's tool window since the last pass
 	stopped bool
 	done    chan struct{}
 }
@@ -117,7 +117,7 @@ func (b *TaskBoard) newTaskWatch(taskID string) (*taskWatch, error) {
 	if err != nil {
 		return nil, err
 	}
-	tw := &taskWatch{b: b, taskID: taskID, callers: map[string]*callerRef{}, paths: map[string]struct{}{}, done: make(chan struct{})}
+	tw := &taskWatch{b: b, taskID: taskID, callers: map[string]*callerRef{}, paths: map[string]agentmcp.SpaceCall{}, done: make(chan struct{})}
 	tw.deb = fileservice.NewDebouncer(taskWatchQuiet, taskWatchMaxWait, tw.fire)
 	if r, ok := st.(store.Rooted); ok {
 		err = tw.startLocal(r.Root())
@@ -240,7 +240,7 @@ func (b *TaskBoard) unwatchTask(call agentmcp.SpaceCall) {
 	// aside.
 	go func() {
 		defer b.watchWG.Done()
-		tw.stop(&call)
+		tw.stop()
 		b.watchMu.Lock()
 		_, again := b.watches[call.TaskID]
 		b.watchMu.Unlock()
@@ -261,7 +261,7 @@ func (b *TaskBoard) stopTaskWatches() {
 		idle.stop()
 	}
 	for _, tw := range all {
-		tw.stop(nil)
+		tw.stop()
 	}
 	b.watchWG.Wait()
 }
@@ -375,8 +375,8 @@ func (t *taskWatch) queue(rel string) {
 		t.mu.Unlock()
 		return
 	}
-	if t.agentWrote() {
-		t.paths[rel] = struct{}{}
+	if call, ok := t.writer(); ok {
+		t.paths[rel] = call
 	} else if _, ok := t.paths[rel]; !ok {
 		t.outside++
 	}
@@ -384,82 +384,98 @@ func (t *taskWatch) queue(rel string) {
 	t.deb.Schedule()
 }
 
-// agentWrote says the sole live agent plausibly wrote a save seen now: a tool call is open or just
-// ended. With no hook signal for it the answer is yes. A save outside the window is the user's
-// external edit: it stays for the disk banner, never applies as the agent's (mu held).
-func (t *taskWatch) agentWrote() bool {
-	if len(t.callers) != 1 || t.b.deps.Tracker == nil {
-		return true
+// writer is the live agent that plausibly wrote a save seen now: the one whose tool call is open
+// or just ended, else one with no hook signal. Two agents inside a tool window at once leave the
+// writer unknown, so the save stays on the disk banner instead of naming a guess. A save outside
+// every window is the user's external edit: it stays for the banner, never applies as an agent's
+// (mu held).
+func (t *taskWatch) writer() (agentmcp.SpaceCall, bool) {
+	keys := make([]string, 0, len(t.callers))
+	for k := range t.callers {
+		keys = append(keys, k)
 	}
-	for _, ref := range t.callers {
-		known, active := t.b.deps.Tracker.ToolWindow(ref.call.SessionID, toolWindowGrace)
-		return !known || active
+	sort.Strings(keys)
+	var silent, active *agentmcp.SpaceCall
+	for _, k := range keys {
+		ref := t.callers[k]
+		known, in := false, false
+		if t.b.deps.Tracker != nil {
+			known, in = t.b.deps.Tracker.ToolWindow(ref.call.SessionID, toolWindowGrace)
+		}
+		switch {
+		case known && in:
+			if active != nil {
+				return agentmcp.SpaceCall{}, false
+			}
+			active = &ref.call
+		case !known && silent == nil:
+			silent = &ref.call
+		}
 	}
-	return true
+	if active != nil {
+		return *active, true
+	}
+	if silent != nil {
+		return *silent, true
+	}
+	return agentmcp.SpaceCall{}, false
 }
 
 // toolWindowGrace covers the file event lag behind a tool call's end.
 const toolWindowGrace = 3 * time.Second
 
 func (t *taskWatch) fire() {
-	rels, call, one, outside := t.take()
-	if len(rels) == 0 && outside > 0 {
+	batches, outside := t.take()
+	if len(batches) == 0 && outside > 0 {
 		t.b.notifyBoardNow(taskChanged(t.taskID))
 	}
-	t.run(rels, call, one)
+	t.run(batches)
 }
 
-func (t *taskWatch) take() (rels []string, call agentmcp.SpaceCall, one bool, outside int) {
+// writeBatch is the paths one agent wrote.
+type writeBatch struct {
+	call agentmcp.SpaceCall
+	rels []string
+}
+
+func (t *taskWatch) take() (batches []writeBatch, outside int) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	rels = make([]string, 0, len(t.paths))
-	for p := range t.paths {
-		rels = append(rels, p)
+	by := map[string]*writeBatch{}
+	for p, call := range t.paths {
+		k := callerKey(call)
+		if by[k] == nil {
+			by[k] = &writeBatch{call: call}
+		}
+		by[k].rels = append(by[k].rels, p)
 	}
-	sort.Strings(rels)
-	t.paths = map[string]struct{}{}
+	for _, wb := range by {
+		sort.Strings(wb.rels)
+		batches = append(batches, *wb)
+	}
+	sort.Slice(batches, func(i, j int) bool { return batches[i].rels[0] < batches[j].rels[0] })
+	t.paths = map[string]agentmcp.SpaceCall{}
 	outside, t.outside = t.outside, 0
-	if len(t.callers) == 1 {
-		for _, ref := range t.callers {
-			call, one = ref.call, true
+	return batches, outside
+}
+
+// run applies each batch as its writer.
+func (t *taskWatch) run(batches []writeBatch) {
+	for _, wb := range batches {
+		if _, err := t.b.SyncTaskFiles(t.b.ctx, wb.call, wb.rels); err != nil && !errors.Is(err, context.Canceled) {
+			slog.Warn(taskWatchEvents, "scope", "ade", "task", t.taskID, "err", err)
 		}
 	}
-	return rels, call, one, outside
 }
 
-// run applies the paths as the one live caller; with none or several callers the edits wait for the
-// finish flush.
-func (t *taskWatch) run(rels []string, call agentmcp.SpaceCall, one bool) {
-	if len(rels) == 0 {
-		return
-	}
-	if !one {
-		t.b.notifyBoardNow(taskChanged(t.taskID))
-		return
-	}
-	if _, err := t.b.SyncTaskFiles(t.b.ctx, call, rels); err != nil && !errors.Is(err, context.Canceled) {
-		slog.Warn(taskWatchEvents, "scope", "ade", "task", t.taskID, "err", err)
-	}
-}
-
-// stop ends the watcher; with last set, queued edits apply as that caller first.
-func (t *taskWatch) stop(last *agentmcp.SpaceCall) {
+// stop ends the watcher; queued edits apply as their writers first.
+func (t *taskWatch) stop() {
 	t.mu.Lock()
 	t.stopped = true
 	t.mu.Unlock()
 	t.deb.Stop() // waits for an in-flight pass
 	_ = t.closeSrc()
 	<-t.done
-	if last == nil {
-		return
-	}
-	t.mu.Lock()
-	rels := make([]string, 0, len(t.paths))
-	for p := range t.paths {
-		rels = append(rels, p)
-	}
-	t.paths = map[string]struct{}{}
-	t.mu.Unlock()
-	sort.Strings(rels)
-	t.run(rels, *last, true)
+	batches, _ := t.take()
+	t.run(batches)
 }

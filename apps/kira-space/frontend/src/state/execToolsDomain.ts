@@ -21,6 +21,7 @@ const execToolSchema = z.object({
   target: z.string(),
   effects: z.array(z.string()),
   defaults: z.object({ read: z.string(), write: z.string(), destructive: z.string() }),
+  review: z.boolean(),
 });
 const execToolsResultSchema = z.object({ tools: z.array(execToolSchema) });
 export type ExecTool = z.infer<typeof execToolSchema>;

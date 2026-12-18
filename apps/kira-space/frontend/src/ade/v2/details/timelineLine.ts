@@ -29,20 +29,8 @@ function finishLine(e: TimelineEvent): string {
   return t('space.ade.timeline.kind.stepDone.label', { step: e.step });
 }
 
-const ACCEPT_KEYS = {
-  note: 'space.ade.timeline.kind.autoNote.label',
-  link: 'space.ade.timeline.kind.autoLink.label',
-  handover: 'space.ade.timeline.kind.autoHandover.label',
-  proof: 'space.ade.timeline.kind.autoProof.label',
-  proofdelete: 'space.ade.timeline.kind.autoProofDelete.label',
-  collision: 'space.ade.timeline.kind.autoCollision.label',
-  stage: 'space.ade.timeline.kind.autoStage.label',
-} as const;
-
 function autoAcceptLine(e: TimelineEvent): string {
-  if (!e.cause || e.cause === 'task.create')
-    return t('space.ade.timeline.kind.autoCreate.label', { title: e.title ?? '' });
-  return t(ACCEPT_KEYS[e.cause], { path: e.path ?? '' });
+  return t('space.ade.timeline.kind.autoCreate.label', { title: e.title ?? '' });
 }
 
 function messageLine(e: TimelineEvent): string {
@@ -182,8 +170,6 @@ export function eventLine(e: TimelineEvent): string {
       });
     case 'kind.change':
       return t('space.ade.timeline.kind.kindChange.label');
-    case 'auto.undo':
-      return t('space.ade.timeline.kind.autoUndo.label', { path: e.path ?? '' });
     case 'sandbox.denied':
     case 'sandbox.set':
     case 'sandbox.ack':

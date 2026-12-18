@@ -83,7 +83,8 @@ func TestTaskStatusText(t *testing.T) {
 	}
 	f.expectStatus(t, "blocked", "")
 
-	// Limits in runes: 20 for the status, 40 for the waiting line, one line, no empty hand edit.
+	// Limits in runes: 20 for the status, 40 for the waiting line, one line, no empty hand edit. A
+	// refusal gives the limit, the length and the text.
 	long := func(n int) string { return strings.Repeat("é", n) }
 	for name, err := range map[string]error{
 		"orchestrator 21 runes":   set(long(21), ""),
@@ -94,6 +95,9 @@ func TestTaskStatusText(t *testing.T) {
 		if err == nil {
 			t.Errorf("%s accepted", name)
 		}
+	}
+	if err := set(long(21), ""); err == nil || !strings.Contains(err.Error(), "status is 21 characters, at most 20: ") {
+		t.Fatalf("21 runes err = %v, want length and text", err)
 	}
 	for name, p := range map[string][2]*string{
 		"edit 21 runes":   {new(long(21)), new("")},
@@ -172,5 +176,66 @@ func TestTaskDoneFlag(t *testing.T) {
 	}
 	if got := len(f.timeline(t).Events); got != events {
 		t.Fatalf("hand edits wrote %d events", got-events)
+	}
+}
+
+// An agent sets only its own status: the orchestrator's (or the user's) is the task badge, a step
+// session's shows on its session row. Contract ade-task-status.
+func TestAgentOwnStatus(t *testing.T) {
+	f, _, stepID := stopGateFixture(t)
+	b := f.app.W.AdeBoard
+	if err := b.SetStatus(ctx, f.orch, "Building", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	tk := taskOf(t, board(t, f.app), f.task.ID)
+	if tk.Status != "Building" || tk.StatusBy == nil || tk.StatusBy.Role != "orchestrator" {
+		t.Fatalf("task = %q by %+v, want Building by the orchestrator", tk.Status, tk.StatusBy)
+	}
+	f.app.Contract(t, tsScenario, "AdeTaskService.Board#byOrchestrator", tk, tsMask)
+
+	if err := b.SetStatus(ctx, f.step, "Testing login", "CI", ""); err != nil {
+		t.Fatal(err)
+	}
+	f.expectStatus(t, "Building", "")
+	res, err := f.app.W.AdeTask.Sessions(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var row adewire.Session
+	for _, s := range res.Sessions {
+		if s.ID == stepID {
+			row = s
+		}
+	}
+	if row.Status != "Testing login" || row.WaitingOn != "CI" {
+		t.Fatalf("session row = %q waiting on %q, want Testing login and CI", row.Status, row.WaitingOn)
+	}
+	f.app.Contract(t, tsScenario, "AdeTaskService.Sessions#stepStatus", row, tsMask)
+
+	// A step agent's long status is refused like anyone's.
+	if err := b.SetStatus(ctx, f.step, strings.Repeat("x", 30), "", ""); err == nil {
+		t.Fatal("30-rune step status accepted")
+	}
+	if _, err := b.SetSteps(ctx, f.orch, []agentmcp.StepEntry{{Name: "Ship"}, {Name: "Review"}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.EnterStep(ctx, f.orch, "Ship"); err != nil {
+		t.Fatal(err)
+	}
+	if ev := lastEvent(t, f, adewire.EventStatusSet); ev.Actor.Role != "step" || ev.Actor.SessionID != stepID {
+		t.Errorf("status actor = %+v, want the step session", ev.Actor)
+	}
+
+	// A step agent finishes as failed with no reason; it forwards to the orchestrator and the done
+	// flag stays.
+	if _, err := b.FinishStep(ctx, f.step, agentmcp.FinishStepArgs{Outcome: "failed"}); err != nil {
+		t.Fatal(err)
+	}
+	b.OnStop(stepID)
+	if n := len(finishMessages(t, f)); n != 1 {
+		t.Fatalf("%d finish messages, want 1", n)
+	}
+	if taskOf(t, board(t, f.app), f.task.ID).Done {
+		t.Fatal("a step agent's finish marked the task done")
 	}
 }

@@ -419,8 +419,6 @@ func agentLeaves(c *model.AgentSettings, p model.AgentPatch) []agentLeaf {
 		{"usageEnabled", &c.UsageEnabled, p.UsageEnabled},
 		{"stopGate", &c.StopGate, p.StopGate},
 		{"confirmTaskCreate", &c.ConfirmTaskCreate, p.ConfirmTaskCreate},
-		{"rejectStaleDrafts", &c.RejectStaleDrafts, p.RejectStaleDrafts},
-		{"reviewDetailsEdits", &c.ReviewDetailsEdits, p.ReviewDetailsEdits},
 		{"reviewTaskWrites", &c.ReviewTaskWrites, p.ReviewTaskWrites},
 		{"stepAgentsSpawn", &c.StepAgentsSpawn, p.StepAgentsSpawn},
 	}

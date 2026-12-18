@@ -277,7 +277,7 @@ var SpaceRuleGitBookkeeping = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleGitBookkeeping.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleGitBookkeeping.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleGitBookkeeping.usedBy.body",
-	Default:    `Helpers: state worktree.add (default folder: the task's worktree folder), branch.switch and branch.rename run the git and update the task board.`,
+	Default:    `Kira follows branch switches, renames, rebases, worktrees made in git.`,
 }, NoVars{})
 
 var SpaceRuleGitNetwork = define(Entry{
@@ -288,20 +288,12 @@ var SpaceRuleGitNetwork = define(Entry{
 	Default:    `exec git runs fetch, pull, push and clone outside any sandbox and records the push.`,
 }, NoVars{})
 
-var SpaceRuleRebaseBase = define(Entry{
-	ID: "space.rule.rebaseBase", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.spaceRuleRebaseBase.title",
-	PurposeKey: "llmPrompts.entry.spaceRuleRebaseBase.description",
-	UsedByKey:  "llmPrompts.entry.spaceRuleRebaseBase.usedBy.body",
-	Default:    `After a rebase onto another branch, state branch.base records the new base.`,
-}, NoVars{})
-
 var SpaceRuleFinish = define(Entry{
 	ID: "space.rule.finish", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.spaceRuleFinish.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleFinish.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleFinish.usedBy.body",
-	Default:    `Write your handover draft, then call state step.finish once with status done or skipped.`,
+	Default:    `Write your handover draft, then state step.finish once: status done, failed or skipped.`,
 }, NoVars{})
 
 var SpaceRuleStopAgain = define(Entry{
@@ -330,7 +322,7 @@ var SpaceRuleWorktrees = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleWorktrees.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleWorktrees.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleWorktrees.usedBy.body",
-	Default:    `Task worktree folder: {{.Worktrees}} (state worktree.add puts new worktrees there).`,
+	Default:    `Task worktree folder: {{.Worktrees}} (git worktree add there; setup: state.yaml).`,
 }, WorktreesVars{Worktrees: "/home/me/kira-space-wts/t1"})
 
 var SpaceRuleLinks = define(Entry{
@@ -354,7 +346,7 @@ var SpaceRuleStatus = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleStatus.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleStatus.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleStatus.usedBy.body",
-	Default:    `Task status: state status.set, free text, 20 chars max. waitingOn (40): only a wait Kira can't see.`,
+	Default:    `Your status: state status.set, 20 chars max. waitingOn: only a wait Kira can't see.`,
 }, NoVars{})
 
 var HeadlessSpaceSuffix = define(Entry{
@@ -363,7 +355,6 @@ var HeadlessSpaceSuffix = define(Entry{
 	PurposeKey: "llmPrompts.entry.headlessSpaceSuffix.description",
 	UsedByKey:  "llmPrompts.entry.headlessSpaceSuffix.usedBy.body",
 	Default: `{{template "space.rule.gitLocal"}}
-{{template "space.rule.rebaseBase"}}
 {{template "space.rule.gitBookkeeping"}}
 {{template "space.rule.gitNetwork"}}`,
 }, NoVars{})
@@ -424,7 +415,7 @@ var (
 	_ = arg(HeadlessToolFinishStep.id, "status", bothApps, NextCall,
 		`How the step ended. {{range .Results}}{{.ID}} ({{if .OK}}ok{{else}}not ok{{end}}{{if .Description}}: {{.Description}}{{end}}). {{end}}needs_input when the user must decide.`,
 		StatusVars{Results: []ResultVar{{ID: "done", OK: true}, {ID: "failed"}}})
-	_ = arg(HeadlessToolFinishStep.id, "reason", bothApps, NextCall, `Why it failed, or what you need. Required when status is not ok or needs_input.`, NoVars{})
+	_ = arg(HeadlessToolFinishStep.id, "reason", bothApps, NextCall, `Why it failed, or what you need. Required for needs_input.`, NoVars{})
 )
 
 var HeadlessFinishStepAck = define(Entry{
@@ -456,23 +447,17 @@ func defineStateAction(name, text string) Prompt[NoVars] {
 
 // The state action lines: one entry per action, named in a grant's state description.
 var (
-	HeadlessStateRepoDeclare     = defineStateAction("repo.declare", `repo.declare: {repos}: add repos to this task.`)
-	HeadlessStateWorktreeAdd     = defineStateAction("worktree.add", `worktree.add: {repo?, branch, base?, path?}: new worktree; base creates the branch.`)
-	HeadlessStateBranchSwitch    = defineStateAction("branch.switch", `branch.switch: {worktree?, branch, base?}: switch a worktree's branch; base creates it.`)
-	HeadlessStateBranchRename    = defineStateAction("branch.rename", `branch.rename: {repo?, branch?, name}: rename a branch.`)
-	HeadlessStateWorktreeRemove  = defineStateAction("worktree.remove", `worktree.remove: {worktree}: remove a clean worktree; branch stays.`)
 	HeadlessStateOperationCancel = defineStateAction("operation.cancel", `operation.cancel: {opId}: stop an operation in state.yaml.`)
-	HeadlessStateBranchBase      = defineStateAction("branch.base", `branch.base: {repo?, branch?, base}: record a new base after a rebase.`)
-	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?}: ends your step. Status: see step prompt, or skipped with reason. name: other step.`)
-	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped + reason.`)
-	HeadlessStateStepEnter       = defineStateAction("step.enter", `step.enter: {name}: mark the step you work on now. A move off the list order: use step.goto.`)
-	HeadlessStateStepDecide      = defineStateAction("step.decide", `step.decide: {name, decision, reason}: accept, sendBack, skip, or divergence (accepts off playbook).`)
-	HeadlessStateStepGoto        = defineStateAction("step.goto", `step.goto: {to, reason}: move to any step, back or sideways; the move and reason are logged.`)
-	HeadlessStateWorkflowPick    = defineStateAction("workflow.pick", `workflow.pick: {workflow, reason}: record the playbook you follow; Kira does not look it up.`)
-	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, waitingOn?, reason?}: 20 chars; waitingOn 40: wait Kira can't see.`)
+	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?}: end your step: done, failed or skipped. name: other step.`)
+	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped.`)
+	HeadlessStateStepEnter       = defineStateAction("step.enter", `step.enter: {name}: the step you work on now.`)
+	HeadlessStateStepDecide      = defineStateAction("step.decide", `step.decide: {name, decision, reason?}: accept, sendBack, skip, or divergence (accept off playbook).`)
+	HeadlessStateStepGoto        = defineStateAction("step.goto", `step.goto: {to, reason?}: move to any step, back or sideways.`)
+	HeadlessStateWorkflowPick    = defineStateAction("workflow.pick", `workflow.pick: {workflow, reason?}: the playbook you follow; not looked up.`)
+	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, waitingOn?, reason?}: own status; waitingOn: wait Kira can't see.`)
 	HeadlessStateNoteAdd         = defineStateAction("note.add", `note.add: {text}: add a task note the user sees.`)
-	HeadlessStateAgentSpawn      = defineStateAction("agent.spawn", `agent.spawn: {name, prompt, repo|worktree, provider?, model?, effort?}: start a named agent there; omitted = defaults. Reach it with message.send.`)
-	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text, branch?}: to orchestrator, user or an agent name; delivered at its next turn end. branch (to user) asks a review.`)
+	HeadlessStateAgentSpawn      = defineStateAction("agent.spawn", `agent.spawn: {name, prompt, repo?, worktree?, provider?, model?, effort?}: start a named agent; default your worktree, a new repo is added.`)
+	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text, branch?}: to orchestrator, user or an agent name. branch (to user) asks a review.`)
 )
 
 var HeadlessArtifactsHeader = define(Entry{
@@ -520,10 +505,10 @@ var AdeRebasePrompt = define(Entry{
 	UsedByKey:  "llmPrompts.entry.adeRebasePrompt.usedBy.body",
 	Default: `{{if .Stack}}Rebase {{(index .Stack 0).Name}} (repo {{.Repo}}) onto {{.Onto}}{{if gt (len .Stack) 1}}, then restack branches built on it{{end}}:
 {{range $i, $s := .Stack}}{{inc $i}}. In {{$s.Worktree}}: {{if $i}}git rebase {{if $.Autostash}}--autostash {{end}}--onto {{$s.ParentName}} {{$s.ParentBefore}}
-{{else}}{{if $.Remote}}exec: git fetch {{$.Remote}}, then in Bash: {{end}}git rebase {{if $.Autostash}}--autostash {{end}}{{$s.ParentRef}}
+{{else}}{{if $.Remote}}git fetch {{$.Remote}}, then {{end}}git rebase {{if $.Autostash}}--autostash {{end}}{{$s.ParentRef}}
 {{end}}{{end}}{{if .Review}}Do not modify {{.Review}}.
 {{end}}Resolve conflicts by editing files, then git add and git rebase --continue.
-{{if .Push}}Then push each rebased branch through exec: git push --force-with-lease.{{else}}Do not push.{{end}}{{end}}`,
+{{if .Push}}Then push each rebased branch: git push --force-with-lease.{{else}}Do not push.{{end}}{{end}}`,
 }, RebaseVars{
 	Repo: "kira-space", Onto: "origin/main", Remote: "origin", Autostash: true,
 	Stack: []RebaseStackVar{
@@ -537,13 +522,13 @@ var AdeMergePrompt = define(Entry{
 	TitleKey:   "llmPrompts.entry.adeMergePrompt.title",
 	PurposeKey: "llmPrompts.entry.adeMergePrompt.description",
 	UsedByKey:  "llmPrompts.entry.adeMergePrompt.usedBy.body",
-	Default: `Merge {{.Branch}} into {{.Target}} (repo {{.Repo}}). Fetch and push go through the exec tool; merge in Bash.
-1. exec: git fetch {{.Remote}}
-2. Use the worktree of {{.Target}} from git worktree list. If none: state worktree.add with branch {{.Target}}.
-3. In it, in Bash: git merge --ff-only {{.Remote}}/{{.Target}}, then git merge {{.Branch}}
-Resolve conflicts by editing files, then git add and git commit.
-{{if .Push}}Then push through exec: git push {{.Remote}} {{.Target}}{{else}}Do not push.{{end}}
-If anything is unclear, ask me before changing anything.`,
+	Default: `Merge {{.Branch}} into {{.Target}} (repo {{.Repo}}).
+1. git fetch {{.Remote}}
+2. Use the {{.Target}} worktree (git worktree list), else git worktree add <task worktree folder>/<name> {{.Target}} and git worktree remove it when done.
+3. In it: git merge --ff-only {{.Remote}}/{{.Target}}, then git merge {{.Branch}}
+Resolve conflicts in files, then git add and git commit.
+{{if .Push}}Then git push {{.Remote}} {{.Target}}{{else}}Do not push.{{end}}
+If unclear, ask me before changing anything.`,
 }, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin", Push: true})
 
 var AdeManualSandboxNote = define(Entry{
@@ -551,7 +536,7 @@ var AdeManualSandboxNote = define(Entry{
 	TitleKey:   "llmPrompts.entry.adeManualSandboxNote.title",
 	PurposeKey: "llmPrompts.entry.adeManualSandboxNote.description",
 	UsedByKey:  "llmPrompts.entry.adeManualSandboxNote.usedBy.body",
-	Default: `Sandbox{{if not .Enforced}} (declared, not enforced){{end}}: {{if eq .Access "write"}}write only in {{.Worktree}} and $TMPDIR{{else}}read only; write only in $TMPDIR{{end}}.{{range .Read}}
+	Default: `Sandbox{{if not .Enforced}} (declared, not enforced){{end}}: {{if eq .Access "write"}}write only in {{.Worktree}} and $TMPDIR{{else}}read only, so git that writes fails; write only in $TMPDIR{{end}}.{{range .Read}}
 Read also: {{.}}{{end}}{{if not .Network}}
 Network: Claude API{{range .Hosts}}, {{.}}{{end}}{{if not .Hosts}} only{{end}}.{{end}}
 "Operation not permitted" means the sandbox blocked it. Do not retry. Tell the user the path.`,
@@ -578,7 +563,7 @@ var AdeReviewForwardMessage = define(Entry{
 	Default: `{{if .Approve}}I approve {{.Repo}} {{.Branch}} (base {{.Base}}).{{if .Comments}} Settle these comments first:{{end}}{{else}}My review comments on {{.Repo}} {{.Branch}} (base {{.Base}}):{{end}}
 {{range .Comments}}id {{.ID}} {{.Kind}} {{.Path}}:{{.Lines}}{{if .Uncommitted}} (uncommitted){{end}}{{if .Stale}} (code moved or removed; locate by the text){{end}}
 {{.Body}}
-{{end}}{{if .Comments}}Answer each question. Make the change a change comment asks for.{{else}}Carry on.{{end}} Host posts stay exec calls I approve.`,
+{{end}}{{if .Comments}}Answer each question. Make the change a change comment asks for.{{else}}Carry on.{{end}}`,
 }, reviewRoundExample)
 
 var AdePanelForwardMessage = define(Entry{
@@ -800,7 +785,6 @@ var SpaceCompactReminder = define(Entry{
 {{template "space.rule.gitLocal"}}
 {{template "space.rule.gitBookkeeping"}}
 {{template "space.rule.gitNetwork"}}
-{{template "space.rule.rebaseBase"}}
 {{template "space.rule.links"}}
 {{template "space.rule.finish"}}
 {{template "space.rule.status"}}{{if .Orchestrator}}
@@ -915,7 +899,7 @@ var DbmcpToolExec = define(Entry{
 var (
 	_ = arg(DbmcpToolExec.id, "command", studioApp, NextCall, `One command in the grammar below: each flag its own word (-n NS or --namespace=NS, never -lA or -n3), values with spaces quoted. No pipes (filter output with select), &&, variables or substitution; > FILE or >> FILE writes stdout to a file. Every path must be in the worktree. Time caps: {{.Caps}}. {{.Grammar}}`, ExecVars{Grammar: "tool [-x]", Caps: "tool 10m"})
 	_ = arg(DbmcpToolExec.id, "intent", studioApp, NextCall, `One sentence for the user: why.`, NoVars{})
-	_ = arg(DbmcpToolExec.id, "effect", studioApp, NextCall, `Your verb's grammar group; > or >> makes it write. Lower is refused.`, NoVars{})
+	_ = arg(DbmcpToolExec.id, "effect", studioApp, NextCall, `Verb's grammar group; > or >> is write. Lower refused, git exempt.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "environmentId", studioApp, NextCall, `curl only. Id from the list tool.`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "select", studioApp, NextCall, `jq filter on the response, after masking. JSON: gets the parsed value. Other text: one string. Over 2 MiB: last lines kept. Filter an array: .items | map(select(.status == "Failed")). Count by field: group_by(.kind) | map({kind: .[0].kind, n: length}). Last 20 lines: split("\n") | .[-20:] | join("\n").`, NoVars{})
 	_ = arg(DbmcpToolExec.id, "keep", studioApp, NextCall, `Names to jq filters. Each result is stored as a secret for later {{secret.NAME}}; you never see it. At most 8; curl 2xx or exit 0 only.`, NoVars{})

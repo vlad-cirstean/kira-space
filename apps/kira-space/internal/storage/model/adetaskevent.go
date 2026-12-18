@@ -11,7 +11,6 @@ const (
 	AdeEventMessage      = "message"
 	AdeEventStopReminder = "stop.reminder"
 	AdeEventAutoAccept   = "auto.accept"
-	AdeEventAutoUndo     = "auto.undo"
 	AdeEventKindChange   = "kind.change"
 	AdeEventPush         = "push"
 	// Kira-observed events: session facts from hooks and launch bookkeeping, tracked change request
@@ -61,8 +60,8 @@ type AdeTaskEvent struct {
 	DeliveredAt int64
 }
 
-// AdeStatusText is a task's status: the newest status.set event's text and waiting line.
-type AdeStatusText struct{ Status, WaitingOn string }
+// AdeStatusText is a status: the newest status.set event's text, waiting line and writer.
+type AdeStatusText struct{ Status, WaitingOn, ByRole, BySession, ByName string }
 
 // Limits of a status.set event's text, in runes.
 const (

@@ -103,10 +103,10 @@ func Classify(step Step, err error, info Info) Message {
 			found, baseline := to.SchemaTooOld()
 			return Message{
 				Step: step, Expected: true,
-				Headline: "Your " + app + " data predates v0.3.1.",
+				Headline: "Your " + app + " data predates v0.3.40.",
 				Advice: fmt.Sprintf(
 					"Your data is at format version %d; this copy (%s) starts at %d. "+
-						"Open it with v0.3.1 first, then update. Your data has not been changed.",
+						"Open it with v0.3.40 first, then update. Your data has not been changed.",
 					found, info.Version, baseline,
 				),
 				Detail: detail,

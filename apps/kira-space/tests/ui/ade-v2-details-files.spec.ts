@@ -1,7 +1,5 @@
-import { answeredOk } from '@workbench/testing/ui/approvals';
 import { expect, test } from './fixtures';
 import { openActivity, openPlan, openTask } from './support/adeV2';
-import { detailsEditItem, seedApprovals } from './support/approvals';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -31,7 +29,6 @@ interface ArtifactFx {
 interface DiskFx {
   path: string;
   state: string;
-  pending: boolean;
   diff: string;
 }
 interface ResolveArgs {
@@ -91,28 +88,15 @@ test('contract: the link an agent filed in links.yaml shows as a row', async ({ 
   await expect(row(page, agent.title)).toBeVisible();
 });
 
-test('contract: an edit of another agent content that waits shows its cause and files; Approve sends the paths', async ({
+test('contract: another agent edit of an older note lands in the chain with no approval', async ({
   relaunch,
 }) => {
-  const it = detailsEditItem(SCENARIO);
-  const { items } = it.payload as { items: { path: string }[] };
-  const paths = items.map((f) => f.path);
-  const { window: page, control } = await openPlan(relaunch, [
-    ...seedApprovals([it]),
-    { channel: IPC.approvalsAnswer, response: answeredOk([it.id]) },
-  ]);
-  const dialog = page.locator(t('approvals-dialog'));
-  await expect(dialog).toBeVisible();
-  await expect(dialog.locator(t('ade-details-edit-reason'))).toHaveCount(0);
-  await expect(dialog.locator(t('ade-details-edit-file'))).toHaveCount(paths.length);
-  await expect(dialog.locator(t('ade-details-edit-file'))).toContainText('Another agent’s note');
-  await dialog.locator(t(`approval-approve-${it.id}`)).click();
-  await expect.poll(() => calls(control, IPC.approvalsAnswer)).toHaveLength(1);
-  expect(calls(control, IPC.approvalsAnswer)[0]?.args).toEqual({
-    ids: [it.id],
-    approve: true,
-    options: { [it.id]: { approved: paths } },
-  });
+  const { window: page, control } = await openPlan(relaunch, [chainSnapshot('otherAgentEdit')]);
+  await openActivity(page, TASK);
+  const entries = page.locator(`${t('ade-task-chain')} [data-author]`);
+  await expect(entries.filter({ hasText: 'Agent note, edited.' })).toHaveCount(1);
+  await expect(page.locator(t('approvals-dialog'))).toHaveCount(0);
+  expect(calls(control, IPC.approvalsAnswer)).toHaveLength(0);
 });
 
 test('contract: a hand edit on disk shows the banner; Accept sends the contract args', async ({
@@ -141,24 +125,6 @@ test('contract: Discard all sends the contract args with the listed paths', asyn
 }) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskDetailsDiskChanges, response: diskChanges() },
-  ]);
-  await openActivity(page, TASK);
-  await page.locator(t('ade-details-disk-review')).click();
-  await page.locator(t('ade-details-disk-discard-all')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskDetailsDiscardDisk)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskDetailsDiscardDisk)[0]?.args).toEqual(
-    resolveArgs('DetailsDiscardDisk'),
-  );
-});
-
-test('Discard all and Accept all name only the files the dialog lets through', async ({
-  relaunch,
-}) => {
-  const [change] = diskChanges();
-  if (!change) throw new Error('contract has no disk change');
-  const held: DiskFx = { ...change, path: 'notes/held.md', pending: true };
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskDetailsDiskChanges, response: [held, change] },
   ]);
   await openActivity(page, TASK);
   await page.locator(t('ade-details-disk-review')).click();

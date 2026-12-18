@@ -169,76 +169,35 @@
       "worktree": "<masked>"
     }
   ],
-  "AdeTaskService.Board#rebased": [
+  "AdeTaskService.Board#renamed": [
     {
       "addedAt": 0,
-      "ahead": 1,
-      "base": "develop",
-      "baseBranchId": "<masked>",
+      "ahead": 0,
+      "base": "<masked>",
+      "baseBranchId": "",
       "baseMissing": false,
       "baseOwner": "",
       "basePendingFrom": "",
       "behind": 0,
       "codeRepoId": "<masked>",
-      "conflictCheck": "<masked>",
+      "conflictCheck": "done",
       "conflictCheckReason": "",
       "conflictsIfRebased": [],
       "deployments": [],
       "diffStat": {
-        "added": 1,
+        "added": 0,
         "deleted": 0,
-        "files": 1
+        "files": 0
       },
       "dirty": [],
       "dirtyToken": "",
       "id": "<masked>",
       "integration": [],
       "kind": "mine",
-      "lastCommitAt": 0,
+      "lastCommitAt": 1700000060000,
       "mergedAt": null,
       "mergedIntoMain": false,
-      "name": "feat/x",
-      "origin": "agent",
-      "owner": "",
-      "rebaseInProgress": false,
-      "setup": {},
-      "taskId": "<masked>",
-      "tip": "<masked>",
-      "upstream": "",
-      "upstreamAhead": 0,
-      "upstreamBehind": 0,
-      "worktree": "<masked>"
-    }
-  ],
-  "AdeTaskService.Board#rebased-main": [
-    {
-      "addedAt": 0,
-      "ahead": 1,
-      "base": "main",
-      "baseBranchId": "<masked>",
-      "baseMissing": false,
-      "baseOwner": "",
-      "basePendingFrom": "",
-      "behind": 0,
-      "codeRepoId": "<masked>",
-      "conflictCheck": "<masked>",
-      "conflictCheckReason": "",
-      "conflictsIfRebased": [],
-      "deployments": [],
-      "diffStat": {
-        "added": 1,
-        "deleted": 0,
-        "files": 1
-      },
-      "dirty": [],
-      "dirtyToken": "",
-      "id": "<masked>",
-      "integration": [],
-      "kind": "mine",
-      "lastCommitAt": 0,
-      "mergedAt": null,
-      "mergedIntoMain": false,
-      "name": "feat/x",
+      "name": "feat/login-3",
       "origin": "agent",
       "owner": "",
       "rebaseInProgress": false,
@@ -252,6 +211,157 @@
     }
   ],
   "ApprovalsService.List#execPush": [],
+  "ApprovalsService.List#flagPush": {
+    "agentNote": "flow test",
+    "createdAt": 0,
+    "expiresAt": 0,
+    "id": "<masked>",
+    "kind": "exec.run",
+    "operation": {
+      "class": "destructive",
+      "tone": "danger"
+    },
+    "origin": {
+      "client": "Go-http-client 1.1",
+      "cwd": "<work>/api",
+      "session": "git-session",
+      "source": "",
+      "step": "",
+      "task": "<id:1>"
+    },
+    "payload": {
+      "declared": "",
+      "effect": "destructive",
+      "facts": [],
+      "notes": [],
+      "outside": false,
+      "raw": "",
+      "request": null,
+      "reviewOffered": false,
+      "reviewResult": false,
+      "server": "<home>/kira-space-wts/<id:1>/api/<wt>",
+      "stage": {
+        "binary": "git",
+        "raw": "git -C <home>/kira-space-wts/<id:1>/api/<wt> push --push-option=ci.skip origin feat/p",
+        "view": {
+          "fields": [
+            {
+              "field": "action",
+              "group": "action",
+              "label": "Action",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "verb",
+                      "text": "push"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "remote",
+              "group": "subject",
+              "label": "Remote",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "arg",
+                      "text": "origin"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "branch",
+              "group": "subject",
+              "label": "Branch",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "arg",
+                      "text": "feat/p"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "field": "options",
+              "group": "misc",
+              "label": "Other flags",
+              "values": [
+                {
+                  "parts": [
+                    {
+                      "kind": "flag",
+                      "text": "--push-option=ci.skip"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "raw": "git -C <home>/kira-space-wts/<id:1>/api/<wt> push --push-option=ci.skip origin feat/p",
+          "tokens": [
+            {
+              "kind": "bin",
+              "text": "git"
+            },
+            {
+              "kind": "flag",
+              "text": "-C"
+            },
+            {
+              "kind": "path",
+              "text": "<home>/kira-space-wts/<id:1>/api/<wt>"
+            },
+            {
+              "kind": "verb",
+              "text": "push"
+            },
+            {
+              "kind": "flag",
+              "text": "--push-option",
+              "wrap": true
+            },
+            {
+              "join": true,
+              "kind": "sep",
+              "text": "="
+            },
+            {
+              "join": true,
+              "kind": "value",
+              "text": "ci.skip"
+            },
+            {
+              "kind": "arg",
+              "text": "origin",
+              "wrap": true
+            },
+            {
+              "kind": "arg",
+              "text": "feat/p"
+            }
+          ]
+        }
+      },
+      "view": null
+    },
+    "reason": "permission",
+    "target": {
+      "color": "",
+      "kind": "git",
+      "location": "<home>/kira-space-wts/<id:1>/api/<wt>",
+      "name": "api",
+      "readOnly": false
+    }
+  },
   "ApprovalsService.List#forcePush": {
     "agentNote": "flow test",
     "createdAt": 0,
@@ -271,7 +381,7 @@
       "task": "<id:1>"
     },
     "payload": {
-      "declared": "destructive",
+      "declared": "",
       "effect": "destructive",
       "facts": [],
       "notes": [],

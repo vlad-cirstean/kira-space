@@ -178,6 +178,7 @@ function httpRequestTab(
       ...savedHttpRequest(''),
       itemId: null,
       name: '',
+      environment: 'active',
       requestPane: 'body',
       responsePane: 'body',
       responseView: 'pretty',
@@ -998,7 +999,7 @@ test('the gRPC target paints a resolved reference and an unknown one differently
   relaunch,
 }) => {
   const CONTROL: ControlSnapshot[] = [
-    { channel: IPC.tabsList, response: [grpcTab({})] },
+    { channel: IPC.tabsList, response: [grpcTab({ environment: 'active' })] },
     ...grpcP18VariableControl(),
   ];
   const { window: page } = await relaunch({ control: CONTROL });
@@ -1157,7 +1158,7 @@ test('the Variables grid: name and value cells of three consecutive rows share l
     id: 'tab-vs-1',
     connectionId: null,
     path: 'environments',
-    kind: 'environments',
+    kind: 'environments-editor',
     order: 0,
     active: true,
     state: {},

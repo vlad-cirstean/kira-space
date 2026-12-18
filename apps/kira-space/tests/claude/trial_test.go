@@ -42,9 +42,13 @@ const (
 // trialChecklist is the Kira actions the prompt names, in the order real use expects; the report
 // lists the ones no call used.
 var trialChecklist = []string{
-	"workflow.pick", "steps.set", "step.enter", "note.add", "step.finish", "worktree.add",
+	"workflow.pick", "steps.set", "step.enter", "note.add", "step.finish", trialWorktreeAdd,
 	"agent.spawn", "status.set", "message.send", "step.decide", "exec",
 }
+
+// trialWorktreeAdd is the Bash command that makes the trial's worktree; the report counts it as one
+// checklist action.
+const trialWorktreeAdd = "git worktree add"
 
 // trialExecTool is the session server's exec tool as the transcript names it.
 const trialExecTool = "mcp__" + dbmcp.SessionServerName + "__exec"
@@ -82,7 +86,7 @@ func trialPrompt(model string) string {
 		"1. workflow.pick: pick a playbook, with a reason.\n" +
 		"2. steps.set from the playbook's phases, with the Build phase's substeps from its Done when lines.\n" +
 		"3. step.enter the first phase, note.add with the plan, step.finish done.\n" +
-		"4. worktree.add for feat/trial-docs; add a link to the task in the task folder's links.yaml.\n" +
+		"4. In Bash, git worktree add feat/trial-docs under the task worktree folder (state.yaml worktrees); add a link to the task in the task folder's links.yaml.\n" +
 		"5. step.enter Build; agent.spawn an agent named Build on that worktree, model " + model + ", effort low. " +
 		"Its prompt tells it to write the file, commit it with Bash git, tick its own substeps with steps.set, " +
 		"edit its own handover draft, send you a message.send saying it is done, end its turn once before it finishes (the stop gate answers), then finish its step.\n" +
@@ -471,17 +475,16 @@ func (f *adeFixture) assertTrialState(t *testing.T, sum trialSummary, tl adewire
 			t.Errorf("state.yaml lacks the StepsText line %q", missing)
 		}
 	}
-	for _, c := range accepted("worktree.add") {
-		name := stateArg(c, "branch")
-		i := slices.IndexFunc(branches, func(b adewire.Branch) bool { return b.TaskID == taskID && b.Name == name })
+	if slices.ContainsFunc(sum.Calls, func(c trialCall) bool { return c.kind() == trialWorktreeAdd && !c.IsError }) {
+		i := slices.IndexFunc(branches, func(b adewire.Branch) bool { return b.TaskID == taskID && b.Name == "feat/trial-docs" })
 		switch {
 		case i < 0:
-			t.Errorf("worktree.add %q has no branch row", name)
+			t.Errorf("git worktree add ran and feat/trial-docs has no branch row")
 		case branches[i].Worktree == "":
-			t.Errorf("branch %q has no worktree path", name)
+			t.Errorf("branch feat/trial-docs has no worktree path")
 		default:
 			if st, err := os.Stat(branches[i].Worktree); err != nil || !st.IsDir() {
-				t.Errorf("branch %q worktree %s is missing: %v", name, branches[i].Worktree, err)
+				t.Errorf("branch feat/trial-docs worktree %s is missing: %v", branches[i].Worktree, err)
 			}
 		}
 	}

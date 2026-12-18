@@ -305,9 +305,11 @@ export interface Task {
   color: number;
   branchIds: string[];
   createdAt: number;
-  /** The newest status event's text, '' before any (shown as "new"); waitingOn is its line. */
+  /** Newest orchestrator or user status, '' before any (shown as "new"); waitingOn is its line. */
   status: string;
   waitingOn: string;
+  /** Who wrote that status. */
+  statusBy?: TimelineActor;
   /** The orchestrator finished the task, or the user marked it done. */
   done: boolean;
   handoverDrafts: Handover[];
@@ -449,8 +451,6 @@ export interface DiskChange {
   kind: string;
   state: 'new' | 'edited' | 'missing';
   diff: string;
-  /** Waiting for the user's approval. */
-  pending: boolean;
   problem: string;
 }
 export interface DiskChangesArgs {
@@ -480,7 +480,6 @@ type TimelineEventKind =
   | 'restart'
   | 'stop.reminder'
   | 'auto.accept'
-  | 'auto.undo'
   | 'kind.change'
   | 'push'
   | 'sandbox.denied'
@@ -560,31 +559,15 @@ export interface TimelineEvent {
   /** pr.open and pr.merge: the pull request number. */
   number?: number;
   /** Auto-accept: what was accepted, and for a task.create the sub-task made. */
-  cause?: AutoAcceptCause;
+  cause?: 'task.create';
   childId?: string;
   title?: string;
-  /** Auto-accept of a task file: its path, whether it was kept as a stale draft, and whether the
-   * earlier copy was kept (undoable) or already put back (undone). */
-  path?: string;
-  stale?: boolean;
-  undoable?: boolean;
-  undone?: boolean;
-  undoOf?: string;
   /** sandbox.denied: the refused operation and its path or host. */
   op?: string;
   target?: string;
   /** sandbox.set: the choice the owner made. */
   sandbox?: LaunchSandbox;
 }
-type AutoAcceptCause =
-  | 'task.create'
-  | 'note'
-  | 'link'
-  | 'handover'
-  | 'proof'
-  | 'proofdelete'
-  | 'collision'
-  | 'stage';
 type StopReminderKind = 'step' | 'sync' | 'compact';
 /** A standing stop reminder: the open step and when the agent stopped. */
 interface TaskReminder {
@@ -649,7 +632,6 @@ export interface TaskProof {
   slug: string;
   sessionId: string;
   rev: number;
-  pending: boolean;
   steps: TaskProofStep[];
 }
 export interface TaskProofsResult {
@@ -716,10 +698,6 @@ export interface DbAuditResult {
 }
 export interface DbAuditEvent {
   taskId: string;
-}
-export interface UndoAcceptArgs {
-  taskId: string;
-  eventId: string;
 }
 export interface AddNoteArgs {
   taskId: string;
@@ -925,6 +903,9 @@ export interface Session {
   lastTool?: string /* last tool name the session ran */;
   lastToolAt?: number;
   unseen: boolean /* finished, not viewed since */;
+  /** The session's own newest status and wait; absent before any. */
+  status?: string;
+  waitingOn?: string;
 }
 export interface SessionsResult {
   sessions: Session[];

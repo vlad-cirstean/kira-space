@@ -11,15 +11,15 @@ import (
 )
 
 // restoreResult answers a read-only violation: the file goes back to its accepted copy.
-func (s *Service) restoreResult(ctx context.Context, taskID, rel string) (FileResult, *PendingItem) {
+func (s *Service) restoreResult(ctx context.Context, taskID, rel string) FileResult {
 	if err := s.Restore(ctx, taskID, rel); err != nil {
-		return FileResult{Path: rel, Status: StatusInvalid, Message: fmt.Sprintf("%s: could not restore: %v", rel, err)}, nil
+		return FileResult{Path: rel, Status: StatusInvalid, Message: fmt.Sprintf("%s: could not restore: %v", rel, err)}
 	}
-	return FileResult{Path: rel, Status: StatusRestored, Message: RestoreText(rel, Classify(rel).Kind)}, nil
+	return FileResult{Path: rel, Status: StatusRestored, Message: RestoreText(rel, Classify(rel).Kind)}
 }
 
 // Restore rewrites the file from the accepted copy the kind's handler renders, removing it with
-// none; denied edits and read-only violations end here.
+// none; read-only violations end here.
 func (s *Service) Restore(ctx context.Context, taskID, rel string) error {
 	class := Classify(rel)
 	if isProofKind(class.Kind) && s.cfg.Proof != nil {

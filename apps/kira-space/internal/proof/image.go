@@ -57,14 +57,6 @@ func FormatOfName(name string) string {
 	return ""
 }
 
-// ImageExt is the file extension of a format.
-func ImageExt(format string) string {
-	if format == FormatJPEG {
-		return "jpg"
-	}
-	return format
-}
-
 // MaxImageBytes is the file cap of a format.
 func MaxImageBytes(format string) int {
 	if format == FormatSVG {
@@ -197,6 +189,3 @@ type ImageMeta struct {
 
 // String names an image for a message.
 func (i ImageInfo) String() string { return fmt.Sprintf("%s %dx%d", i.Format, i.Width, i.Height) }
-
-// SniffFormat names raw's raster format by magic bytes; "" if not PNG, JPEG or WebP.
-func SniffFormat(raw []byte) string { return sniffRaster(raw) }

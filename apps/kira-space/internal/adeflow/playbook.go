@@ -265,8 +265,8 @@ func (p *Playbooks) New(name string) (adewire.PlaybookEntry, error) {
 	return p.create(freeStem(slug(name, "playbook"), p.taken), fmt.Sprintf(playbookTemplate, name))
 }
 
-// Import adds the file at srcPath as a playbook: a .md file is copied as is, a workflow YAML file
-// is converted. An existing target is refused.
+// Import adds the file at srcPath as a playbook: a .md file is copied as is. An existing target is
+// refused.
 func (p *Playbooks) Import(srcPath string) (adewire.PlaybookEntry, error) {
 	if !filepath.IsAbs(srcPath) {
 		return adewire.PlaybookEntry{}, invalidf("path must be absolute")
@@ -275,7 +275,7 @@ func (p *Playbooks) Import(srcPath string) (adewire.PlaybookEntry, error) {
 	if err != nil || !info.Mode.IsRegular() {
 		return adewire.PlaybookEntry{}, invalidf("%s is not a readable file", srcPath)
 	}
-	if info.Size > maxYamlBytes {
+	if info.Size > configfs.MaxFileBytes {
 		return adewire.PlaybookEntry{}, invalidf("the file is larger than 1 MiB")
 	}
 	src, err := fileservice.Host().ReadFile(srcPath)
@@ -298,72 +298,33 @@ func (p *Playbooks) Import(srcPath string) (adewire.PlaybookEntry, error) {
 	return p.create(stem, text)
 }
 
-// WorkflowToPlaybook renders a workflow as playbook text: one phase per step, in order.
-// Drop at v0.4.0: converts pre-v0.3.36 workflow YAML.
-func WorkflowToPlaybook(wf Workflow) []byte {
-	var b strings.Builder
-	fmt.Fprintf(&b, "# %s\n\nImported from the workflow `%s`. Follow the phases in order unless the work calls for another path.\n", wf.Name, wf.ID)
-	for _, s := range wf.Steps {
-		fmt.Fprintf(&b, "\n## %s\n\n%s\n", s.Name, phaseBody(s))
-		var tail []string
-		var done []string
-		for _, r := range s.Results {
-			if r.OK && r.Description != "" {
-				done = append(done, r.Description)
-			}
-		}
-		if len(done) > 0 {
-			tail = append(tail, "Done when: "+strings.Join(done, "; "))
-		}
-		if s.Status != "" {
-			tail = append(tail, "Status: "+s.Status)
-		}
-		if s.Skip {
-			tail = append(tail, "Optional.")
-		}
-		if len(tail) > 0 {
-			b.WriteString("\n" + strings.Join(tail, "\n") + "\n")
-		}
-	}
-	return []byte(b.String())
+type memProjection struct {
+	mu sync.Mutex
+	m  map[string]string
 }
 
-func phaseBody(s WorkflowStep) string {
-	var body string
-	switch s.Kind {
-	case KindScript:
-		fence := strings.Repeat("`", max(3, longestRun(s.Command, '`')+1))
-		return "Run:\n\n" + fence + "\n" + strings.TrimRight(s.Command, "\n") + "\n" + fence
-	case KindReview:
-		return "Review the work so far and send findings back."
-	case KindManual:
-		body = "Ask the user to do this phase."
-		if s.Session {
-			body = "Work on this phase with the user."
-		}
+func (p *memProjection) Snapshot() (map[string]string, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	out := make(map[string]string, len(p.m))
+	for k, v := range p.m {
+		out[k] = v
 	}
-	if s.Prompt != "" {
-		body = strings.TrimRight(s.Prompt, "\n")
-	} else if s.SmartScript != "" {
-		body = "Run the smart script `" + s.SmartScript + "`."
-	}
-	if s.PromptExtra != "" {
-		body += "\n\n" + strings.TrimRight(s.PromptExtra, "\n")
-	}
-	return body
+	return out, nil
 }
 
-func longestRun(s string, c byte) int {
-	best, cur := 0, 0
-	for i := 0; i < len(s); i++ {
-		if s[i] == c {
-			cur++
-			best = max(best, cur)
-		} else {
-			cur = 0
-		}
-	}
-	return best
+func (p *memProjection) Record(file, js string, _ int64) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.m[file] = js
+	return nil
+}
+
+func (p *memProjection) Forget(file string) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	delete(p.m, file)
+	return nil
 }
 
 // PlaybookDocModel is the playbooks section of the folder's AGENTS.md.

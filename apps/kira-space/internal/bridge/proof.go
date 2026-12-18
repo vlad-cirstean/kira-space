@@ -213,26 +213,6 @@ func (s *ProofService) SetViewState(args ProofSetViewStateArgs) error {
 	return proofErr(s.Svc.SetViewState(args.SessionID, args.Rev, args.Ordinal, args.State))
 }
 
-// ProofAcceptArgs names the pending edit the user was shown; Token comes from Detail.Pending.
-type ProofAcceptArgs struct {
-	SessionID string `json:"sessionId"`
-	Token     string `json:"token"`
-}
-
-func (s *ProofService) AcceptEdit(args ProofAcceptArgs) error {
-	if err := proofID(args.SessionID); err != nil {
-		return err
-	}
-	return proofErr(s.Svc.AcceptEdit(args.SessionID, args.Token))
-}
-
-func (s *ProofService) RejectEdit(args ProofSessionArgs) error {
-	if err := proofID(args.SessionID); err != nil {
-		return err
-	}
-	return proofErr(s.Svc.RejectEdit(args.SessionID))
-}
-
 func (s *ProofService) Delete(args ProofSessionArgs) error {
 	if err := proofID(args.SessionID); err != nil {
 		return err

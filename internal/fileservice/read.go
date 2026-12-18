@@ -106,23 +106,47 @@ func (s *Service) opener(t *target, op string) (*os.File, fs.FileInfo, error) {
 	}
 	if lfi != nil && !os.SameFile(lfi, ffi) { // swapped between lstat and open
 		_ = f.Close()
-		return nil, nil, t.fail(op, policy(ErrUnsafe, "%s changed while opening", t.disp))
+		return nil, nil, errSwapped
 	}
 	return f, ffi, nil
 }
 
+// errSwapped marks a leaf replaced between lstat and open, e.g. by an atomic rename. It is
+// transient: openFile resolves again and only a swap that persists is refused.
+var errSwapped = errors.New("swapped while opening")
+
+const swapRetries = 8
+
+// openFile resolves name and opens it read-only, resolving again when a writer swaps the leaf
+// mid-open. The caller closes the target and the file.
+func (s *Service) openFile(name, op string) (*target, *os.File, fs.FileInfo, error) {
+	for range swapRetries {
+		t, err := s.resolve(name, false, true)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		f, fi, err := s.opener(t, op)
+		if errors.Is(err, errSwapped) {
+			t.close()
+			continue
+		}
+		if err != nil {
+			t.close()
+			return nil, nil, nil, err
+		}
+		return t, f, fi, nil
+	}
+	return nil, nil, nil, wrapErr(op, name, policy(ErrUnsafe, "%s changed while opening", name))
+}
+
 // Read returns the file and its info, ErrTooLarge when it is over max bytes (rule 7).
 func (s *Service) Read(name string, max int64) ([]byte, Info, error) {
-	t, err := s.resolve(name, false, true)
+	max = s.maxRead(max)
+	t, f, fi, err := s.openFile(name, "read")
 	if err != nil {
 		return nil, Info{}, err
 	}
 	defer t.close()
-	max = s.maxRead(max)
-	f, fi, err := s.opener(t, "read")
-	if err != nil {
-		return nil, Info{}, err
-	}
 	defer func() { _ = f.Close() }()
 	if fi.Size() > max {
 		return nil, Info{}, t.fail("read", policy(ErrTooLarge, "%s is %d bytes, the cap is %d", name, fi.Size(), max))
@@ -140,15 +164,11 @@ func (s *Service) Read(name string, max int64) ([]byte, Info, error) {
 // Open returns the file for streaming, read-only, under the same checks as Read; the caller closes
 // it.
 func (s *Service) Open(name string) (*os.File, Info, error) {
-	t, err := s.resolve(name, false, true)
+	t, f, fi, err := s.openFile(name, "open")
 	if err != nil {
 		return nil, Info{}, err
 	}
 	defer t.close()
-	f, fi, err := s.opener(t, "open")
-	if err != nil {
-		return nil, Info{}, err
-	}
 	return f, s.infoOf(fi), nil
 }
 

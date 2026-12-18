@@ -10,6 +10,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
+	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -88,4 +89,37 @@ func TestOpsCheckRefFormat(t *testing.T) {
 			t.Errorf("check-ref-format op = %+v, want ok in module ade (an expected non-zero exit)", r)
 		}
 	}
+}
+
+// An MCP state call that makes git work records the git op under the call's own op.
+func TestOpsMcpChild(t *testing.T) {
+	spawn := stateCall("agent.spawn", map[string]any{"name": "docs-helper", "repo": "docs", "prompt": "go"})
+	f := newSupFixture(t, []fakeagent.Action{{MCP: []fakeagent.MCPCall{spawn}}, {WaitFile: filepath.Join(t.TempDir(), "never")}})
+	docsRepo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "docs"))
+	importRepo(t, f.app, docsRepo.Dir)
+	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
+	if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "impl", Worktree: wt, Prompt: "go"}); err != nil {
+		t.Fatalf("agent.spawn impl: %v", err)
+	}
+	reply, errText := stateReply(t, f.app, "mcp-agent.spawn-1.json")
+	if errText != "" || replyItem(t, reply)["status"] != "done" {
+		t.Fatalf("agent.spawn in docs = %v %q, want done", reply, errText)
+	}
+	var parent, child oplog.Record
+	testx.WaitUntil(t, waitFor, func() bool {
+		rows := opsNow(t, f.app)
+		p, ok := findOp(rows, oplog.CategoryMCP, "agent.spawn")
+		if !ok || p.Status == oplog.StatusRunning {
+			return false
+		}
+		for _, r := range rows {
+			if r.Category == oplog.CategoryGit && r.Kind == "worktreeAdd" && r.ParentID == p.ID {
+				parent, child = p, r
+				return true
+			}
+		}
+		return false
+	})
+	f.app.Contract(t, opsScenario, "record#mcp", parent, opMask)
+	f.app.Contract(t, opsScenario, "record#child", child, opMask)
 }

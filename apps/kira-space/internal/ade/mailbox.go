@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"sort"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -58,7 +59,16 @@ func mailTargets(sessions []model.AdeSession, to string) []model.AdeSession {
 }
 
 // SendMessage implements agentmcp.SpaceTools.
-func (b *TaskBoard) SendMessage(_ context.Context, call agentmcp.SpaceCall, to, text, branch string) (agentmcp.MessageResult, error) {
+func (b *TaskBoard) SendMessage(ctx context.Context, call agentmcp.SpaceCall, to, text, branch string) (res agentmcp.MessageResult, err error) {
+	err = b.reconcileOnMiss(ctx, call, missHint{}, func() error {
+		var err error
+		res, err = b.sendMessage(call, to, text, branch)
+		return err
+	})
+	return res, err
+}
+
+func (b *TaskBoard) sendMessage(call agentmcp.SpaceCall, to, text, branch string) (agentmcp.MessageResult, error) {
 	mu := b.taskMu(call.TaskID)
 	mu.Lock()
 	defer mu.Unlock()
@@ -73,7 +83,7 @@ func (b *TaskBoard) SendMessage(_ context.Context, call agentmcp.SpaceCall, to, 
 		}
 		i := slices.IndexFunc(tc.branches, func(sb model.AdeTaskBranch) bool { return sb.Name == branch })
 		if i < 0 {
-			return agentmcp.MessageResult{}, agentmcp.ToolError(fmt.Sprintf("no branch named %q on this task.", branch))
+			return agentmcp.MessageResult{}, rowMiss{fmt.Sprintf("no branch named %q on this task.", branch)}
 		}
 		d.BranchID, d.Branch = tc.branches[i].ID, branch
 	}
@@ -206,18 +216,27 @@ func (b *TaskBoard) mailText(rows []model.AdeTaskEvent) (string, []string) {
 	return llmprompts.AdeMailboxDelivery.Text(b.prompts(), vars), msgIDs
 }
 
-// withWaitingMail appends the orchestrator's undelivered messages to a new orchestrator's first
-// message and returns their ids; Compose marks them delivered once the launch records.
+// withWaitingMail appends the orchestrator's undelivered messages, oldest first, to a new
+// orchestrator's first message and returns their ids; Compose marks them delivered once the launch
+// records. The launch goes into one command line, so only the messages that keep it within
+// agentmcp.MaxLaunchQuotedBytes quoted fold in; the rest stay queued for OnTurnEnd.
 func (b *TaskBoard) withWaitingMail(taskID, message string) (string, []string) {
 	rows, err := b.deps.Tasks.UndeliveredMessages(taskID, mailOrchestrator)
 	if err != nil || len(rows) == 0 {
 		return message, nil
 	}
-	mail, msgIDs := b.mailText(rows)
-	if message == "" {
-		return mail, msgIDs
+	head := strings.TrimRight(message, "\n")
+	if head != "" {
+		head += "\n\n"
 	}
-	return strings.TrimRight(message, "\n") + "\n\n" + mail, msgIDs
+	// The text only grows with each message: binary search the longest prefix that fits.
+	fits := func(n int) bool { m, _ := b.mailText(rows[:n]); return agentmcp.LaunchMessageFits(head + m) }
+	n := sort.Search(len(rows), func(i int) bool { return !fits(i + 1) })
+	if n == 0 {
+		return message, nil
+	}
+	mail, ids := b.mailText(rows[:n])
+	return head + mail, ids
 }
 
 // OnTUIMail is Tracker.OnMail's target: messages folded into a launch count delivered once it

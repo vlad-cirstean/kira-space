@@ -34,7 +34,7 @@ On-disk state: data home, SQLite schema and migrations, secrets, metadata cache,
 ### Databases and secrets
 
 - Per-DB verdict: `kira.db` is the one database. `review.db` stays apart (bulk blobs with TTL and purges would bloat `kira.db` backups and WAL). Sealed agent credentials are `secret_values` rows.
-- One baseline per database at v0.3.1 (kira 0090, review 0008); forward steps start at kira 0091. `sqlitex.Migrate` treats the lowest migration as the baseline: an older database fails with `SchemaTooOldError` (startup alert asks to open it with Kira Space v0.3.1 first), a newer one with `SchemaTooNewError`.
+- One baseline per database (kira 0140, the v0.3.40 schema; review 0008); forward steps start at kira 0141. `sqlitex.Migrate` treats the lowest migration as the baseline: an older database fails with `SchemaTooOldError` (startup alert asks to open it with Kira Space v0.3.40 first), a newer one with `SchemaTooNewError`.
 
 - Credentials in the connections table's password column are encrypted at rest (P25) from Go, using a single symmetric key in the OS keychain for all values, with ciphertext in the app's own database.
 - A single keychain key was kept because one keychain item means one authorization decision rather than a prompt per connection, item-count and item-size limits become irrelevant, and SecretStore.copy() stays a raw column copy that never needs the OS key.
@@ -229,7 +229,6 @@ api_grpc_history(id, item_id, tab_id, scope_key, called_at, target, method, stre
 ```
 
 - P100 dropped git_clients, git_repo_settings and code_repos from Studio's kira.db (0026_p100_drop_git_tables.sql) when the git module was extracted into Kira Space, a separate app with its own kira.db and its own copies of these tables.
-- Migrations live in apps/kira-space/internal/storage/migrations/; the baseline is 0090 and the newest is 0091.
 - Op source rides the RunOp ctx (`adapterhost.WithOpSource`), set by dbmcp's tool wrapper; connection lifecycle ops are always `user`, since MCP's connect is a shared, deduplicated attempt with its own ctx.
 - Migrations are forward-only numbered SQL files in apps/kira-space/internal/storage/migrations/, applied on startup.
 - Table access is hand-written database/sql in apps/kira-space/internal/storage/repos/; there is no ORM (the Drizzle dependency went out with the Electron shell).

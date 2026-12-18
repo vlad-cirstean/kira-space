@@ -91,7 +91,7 @@
         "upstream": "refs/remotes/origin/main",
         "upstreamAhead": 0,
         "upstreamBehind": 0,
-        "worktree": "<home>/kira-space-wts/api/<wt>"
+        "worktree": "<home>/kira-space-wts/<id:2>/api/<wt>"
       }
     ],
     "pairs": [],
@@ -215,7 +215,6 @@
         "closedAt": 0,
         "linkedAt": 0,
         "name": "Login checks",
-        "pending": false,
         "proofId": "<masked>",
         "rev": 1,
         "sessionId": "<masked>",

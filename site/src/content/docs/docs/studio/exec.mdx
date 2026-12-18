@@ -16,6 +16,8 @@ import DocShot from '../../../../components/DocShot.astro';
 
 An agent on the Studio MCP server can run one command of a supported CLI through the `exec` tool. Kira parses the command, shows what it does and decides: allow, ask you or deny. It covers `curl` for HTTP requests, `kubectl`, `docker`, `gh` and, in a task session, `git`.
 
+In a task session, `git` covers commands that reach a remote: `fetch`, `pull`, `push`, `clone`, `ls-remote` and `remote show`. Any flag passes, except a few that run a program or name a URL (such as `--upload-pack`, `--exec`, `--config`). Local git runs in the agent's own shell, and Kira follows it. Output review does not apply to git.
+
 ## Turn it on
 
 Exec is off by default. Open Settings, Studio MCP, Exec and switch it on. The pane lists each CLI with its status and, when one is missing, the install steps for your system.

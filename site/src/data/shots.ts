@@ -269,14 +269,6 @@ export const SHOTS: readonly ShotDef[] = [
     label: 'Diagram in markdown',
   },
   {
-    id: 'build-proof-compare',
-    title: 'Compare revision',
-    alt: 'Kira Space proof window comparing the current and proposed markdown, with a changed badge on the step tab.',
-    caption: 'Compare. See what a proposed edit changes.',
-    icon: 'files',
-    label: 'Compare revision',
-  },
-  {
     id: 'build-proof-chain',
     title: 'Proof chain',
     alt: 'Kira Space task details listing the proof with its steps and a handover note.',

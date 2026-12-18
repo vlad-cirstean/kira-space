@@ -5,8 +5,6 @@ import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import {
   openProofWindow,
-  PENDING_ID,
-  pendingSession,
   SESSION_ID,
   shotFolder,
   staleSession,
@@ -101,33 +99,6 @@ test('a deleted proof shows the deleted marker without Reload', async ({ relaunc
   await emitWailsEvent(page, IPC.proofChanged, deletedEvent());
   await expect(strip(page)).toHaveAttribute('data-state', 'removed');
   await expect(page.locator('[data-testid="proof-stale-reload"]')).toHaveCount(0);
-});
-
-test("the window's own accept leaves no marker", async ({ relaunch, uiServer }) => {
-  const pending = pendingSession();
-  const accepted = { ...pending, current: pending.pending, pending: null, removed: [] };
-  const { window: page, control } = await relaunch({
-    control: [
-      { channel: IPC.proofWindowTarget, response: { sessionId: PENDING_ID } },
-      { channel: IPC.proofSession, args: { sessionId: PENDING_ID }, response: pending },
-      { channel: IPC.proofSession, args: { sessionId: PENDING_ID }, response: accepted },
-      ...['keep', 'replace', 'drop'].map((d, i) =>
-        stepSnapshot(PENDING_ID, 1, i + 1, 'keyvalue', { description: d }),
-      ),
-      ...['keep', 'replaced', 'brand new'].map((d, i) =>
-        stepSnapshot(PENDING_ID, 2, i + 1, 'keyvalue', { description: d }),
-      ),
-    ],
-  });
-  await openProofWindow(page, uiServer.url);
-  await stepsReady(page);
-
-  await page.locator('[data-testid="proof-accept"]').click();
-  await expect(page.locator('[data-testid="proof-pending"]')).toHaveCount(0);
-  await emitWailsEvent(page, IPC.proofChanged, { sessionId: PENDING_ID });
-  await expect.poll(() => calls(control, IPC.proofSession).length).toBeGreaterThanOrEqual(3);
-  await page.waitForTimeout(300);
-  await expect(strip(page)).toHaveCount(0);
 });
 
 test('Reload is off while a screenshot runs', async ({ relaunch, uiServer }) => {

@@ -247,10 +247,16 @@ type crTransition struct{ prev, cur string }
 // snapshot moved; a first observation is a baseline and has no transition. Other concepts stay
 // tracked updates.
 func (b *TaskBoard) recordCRTransitions(created []model.AdeTaskBranch, transitions map[model.AdeTrackedKey]crTransition) {
+	moved := map[string]bool{}
 	for _, br := range created {
 		tr, ok := transitions[model.AdeTrackedKey{TaskID: br.TaskID, ItemKey: "cr:" + br.ID}]
 		if !ok {
 			continue
+		}
+		if !moved[br.CodeRepoID] {
+			// A new or retargeted change request may name the row's base.
+			moved[br.CodeRepoID] = true
+			b.scheduleReconcile(br.CodeRepoID, "watch")
 		}
 		var snap updates.CRSnap
 		if !updates.DecodeCR(tr.cur, &snap) {

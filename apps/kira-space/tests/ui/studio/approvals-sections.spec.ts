@@ -208,7 +208,7 @@ test('exec review: result box first, request box last', async ({ relaunch }) => 
   ).toHaveCount(0);
 });
 
-test('script runs and proof reviews keep the single approval-body box', async ({ relaunch }) => {
+test('script runs keep the single approval-body box', async ({ relaunch }) => {
   const origin = {
     client: 'Claude Code 2.1.318',
     cwd: '~/shop',
@@ -243,22 +243,6 @@ test('script runs and proof reviews keep the single approval-body box', async ({
         cwd: '~/shop/ops',
         params: [{ name: 'table', value: 'orders', secret: false, saved: false, fromVar: '' }],
         env: [],
-      },
-    ),
-    mk(
-      'proof.review:8',
-      'proof.review',
-      { class: 'edit', tone: 'caution' },
-      {
-        sessionId: 'p1',
-        taskId: 't1',
-        slug: 'q4-runbook',
-        name: 'Q4 runbook',
-        revision: 3,
-        reason: 'Step 2 limit too low',
-        steps: [
-          { ordinal: 2, description: 'Replace retry count', diff: '- retries: 3\n+ retries: 5' },
-        ],
       },
     ),
   ];

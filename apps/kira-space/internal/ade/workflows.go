@@ -69,7 +69,7 @@ func (b *TaskBoard) SavePlaybook(_ context.Context, args adewire.SavePlaybookArg
 	return b.playbookEntry(b.deps.Workflows.Playbooks().Save(args.FileName, args.BaseHash, args.Text))
 }
 
-// ImportPlaybook adds a playbook from a .md file, or from a workflow .yaml file, converted.
+// ImportPlaybook adds a playbook from a .md file.
 func (b *TaskBoard) ImportPlaybook(_ context.Context, args adewire.ImportPlaybookArgs) (adewire.PlaybookEntry, error) {
 	return b.playbookEntry(b.deps.Workflows.Playbooks().Import(args.Path))
 }
@@ -83,9 +83,6 @@ func (b *TaskBoard) NewPlaybook(_ context.Context, args adewire.NewPlaybookArgs)
 func (b *TaskBoard) Start() {
 	b.startOnce.Do(func() {
 		if b.deps.Workflows != nil {
-			if err := b.deps.Workflows.ConvertWorkflows(); err != nil {
-				slog.Warn("ade workflows: convert to playbooks", "scope", "ade", "err", err)
-			}
 			if err := b.deps.Workflows.WriteDocs(); err != nil {
 				slog.Warn("ade workflows: write AGENTS.md", "scope", "ade", "err", err)
 			}

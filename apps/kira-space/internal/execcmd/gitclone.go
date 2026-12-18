@@ -11,16 +11,16 @@ import (
 // `ext::cmd` fails, and a one-letter host (a drive) is not a host.
 var reGitScp = regexp.MustCompile(`^(?:[A-Za-z0-9_.-]+@)?([A-Za-z0-9][A-Za-z0-9.-]+):([A-Za-z0-9_.~/][A-Za-z0-9_.~/-]*)$`)
 
-// gitClone classifies `clone URL [NAME]`: a remote the agent names, so the scheme list is closed
-// (no file:, ext::, local path) and no option is taken.
+// gitClone classifies `clone [FLAG...] URL [NAME]`: a remote the agent names, so the scheme list is
+// closed (no file:, ext::, local path); flags pass except gitDeniedFlags.
 func gitClone(g *GitCmd, rest []string) error {
-	for _, r := range rest {
-		if strings.HasPrefix(r, "-") {
-			return gitRefuse("git clone takes URL [NAME] and no option")
-		}
+	a, err := g.parseFlags("clone", rest)
+	if err != nil {
+		return err
 	}
+	rest = a.pos
 	if len(rest) < 1 || len(rest) > 2 {
-		return gitRefuse("git clone takes URL [NAME]")
+		return gitRefuse("git clone takes URL [NAME]; attach flag values with =, as --depth=1")
 	}
 	host, repo, err := cloneSource(rest[0])
 	if err != nil {

@@ -296,7 +296,8 @@ type Branch struct {
 	Origin   string         `json:"origin"` // '' user | 'agent'
 	// Detached: worktree on a detached commit as its branch is checked out elsewhere.
 	Detached *BranchDetached `json:"detached,omitempty"`
-	// BranchMissing: the row's branch and worktree folder were removed outside Kira Space.
+	// BranchMissing: the row's branch and worktree folder were removed outside Kira Space. A pass
+	// takes an idle row off the task; this shows only while the row is busy.
 	BranchMissing bool `json:"branchMissing,omitempty"`
 	// UnadoptedWorktree: a folder under Kira's worktree dir holds the row's branch but is not the
 	// row's own.
@@ -361,10 +362,11 @@ type Task struct {
 	Color     int      `json:"color"`
 	BranchIDs []string `json:"branchIds"`
 	CreatedAt int64    `json:"createdAt"`
-	// Status is the text of the newest status event, "" before any; WaitingOn is that event's
-	// waiting line.
-	Status    string `json:"status"`
-	WaitingOn string `json:"waitingOn"`
+	// Status is the text of the newest status event by an orchestrator or the user, "" before any;
+	// WaitingOn is that event's waiting line and StatusBy its writer.
+	Status    string         `json:"status"`
+	WaitingOn string         `json:"waitingOn"`
+	StatusBy  *TimelineActor `json:"statusBy,omitempty"`
 	// Done is set when the orchestrator finished the task or the user marked it done.
 	Done bool `json:"done"`
 	// HandoverDrafts are open drafts, never nil.
@@ -467,7 +469,6 @@ const (
 	EventRestart      = "restart"
 	EventStopReminder = "stop.reminder"
 	EventAutoAccept   = "auto.accept"
-	EventAutoUndo     = "auto.undo"
 	EventKindChange   = "kind.change"
 	EventPush         = "push"
 
@@ -491,7 +492,7 @@ const (
 	CIPassed = "passed"
 	CIFailed = "failed"
 
-	// Auto-accept causes besides the task file ones (taskfiles.Cause*).
+	// Auto-accept cause: a sub-task Kira created for an agent.
 	CauseTaskCreate = "task.create"
 
 	// Stop reminder kinds: a step session stopped with its step open, or the orchestrator with
@@ -585,19 +586,11 @@ type TimelineEvent struct {
 	Ended   string `json:"ended,omitempty"`
 	Code    int    `json:"code,omitempty"`
 	Number  int    `json:"number,omitempty"`
-	// Cause says what an auto.accept event accepted (Cause*); ChildID and Title name the sub-task
-	// of a task.create cause.
+	// Cause says what an auto.accept event accepted (CauseTaskCreate); ChildID and Title name the
+	// sub-task.
 	Cause   string `json:"cause,omitempty"`
 	ChildID string `json:"childId,omitempty"`
 	Title   string `json:"title,omitempty"`
-	// Path is the task file an auto.accept took; Stale marks a draft kept for an earlier stage;
-	// Undoable says Kira kept the replaced copy; Undone says an auto.undo reverted it (UndoOf on
-	// the auto.undo names it).
-	Path     string `json:"path,omitempty"`
-	Stale    bool   `json:"stale,omitempty"`
-	Undoable bool   `json:"undoable,omitempty"`
-	Undone   bool   `json:"undone,omitempty"`
-	UndoOf   string `json:"undoOf,omitempty"`
 	// Op and Target describe a sandbox refusal; Sandbox is the choice a sandbox.set event wrote.
 	Op      string         `json:"op,omitempty"`
 	Target  string         `json:"target,omitempty"`
@@ -650,12 +643,6 @@ type TaskTimeline struct {
 	PlaybookFound bool   `json:"playbookFound"`
 }
 
-// UndoAcceptArgs names the auto.accept event to revert.
-type UndoAcceptArgs struct {
-	TaskID  string `json:"taskId"`
-	EventID string `json:"eventId"`
-}
-
 // AddNoteArgs appends a user note to a task's chain.
 type AddNoteArgs struct {
 	TaskID string `json:"taskId"`
@@ -681,7 +668,6 @@ type TaskProof struct {
 	Slug      string          `json:"slug"`
 	SessionID string          `json:"sessionId"`
 	Rev       int             `json:"rev"`
-	Pending   bool            `json:"pending"`
 	Steps     []TaskProofStep `json:"steps"`
 }
 
@@ -983,6 +969,9 @@ type Session struct {
 	LastToolAt int64  `json:"lastToolAt,omitempty"`
 	// Unseen: the session finished and the user has not viewed it since.
 	Unseen bool `json:"unseen"`
+	// Status and WaitingOn are the session's own newest status event; "" before any.
+	Status    string `json:"status,omitempty"`
+	WaitingOn string `json:"waitingOn,omitempty"`
 	// Sandbox is the badge of the session's sandbox; null if none.
 	Sandbox *RunSandboxBadge `json:"sandbox"`
 }
@@ -1241,8 +1230,8 @@ type RecordMergeArgs struct {
 	Target   string `json:"target"`
 }
 
-// BeginMergeArgs grants the branch's task the git steps of merging it into Target. Push is read
-// by the merge prompt; Kira grants nothing for it.
+// BeginMergeArgs keeps Target's worktree out of the branch's task's passive placement while the
+// merge runs in Bash. Push is read by the merge prompt.
 type BeginMergeArgs struct {
 	BranchID string `json:"branchId"`
 	Target   string `json:"target"`

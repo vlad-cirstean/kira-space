@@ -46,7 +46,6 @@
       "diff": "--- a/notes/<time>-<id:1>.md\n+++ b/notes/<time>-<id:1>.md\n@@ -1 +1 @@\n-Check the error states and the empty form.\n+Edited by hand.\n",
       "kind": "note",
       "path": "notes/<time>-<id:1>.md",
-      "pending": false,
       "problem": "",
       "state": "edited"
     }
@@ -112,7 +111,7 @@
         "body": "Agent note, edited.",
         "createdAt": 0,
         "dismissed": false,
-        "edited": true,
+        "edited": false,
         "finished": false,
         "fromStepId": "",
         "fromStepName": "",
@@ -178,45 +177,95 @@
       }
     ]
   },
-  "ApprovalsService.List#detailsEdit": [
-    {
-      "createdAt": 0,
-      "expiresAt": 0,
-      "id": "<masked>",
-      "kind": "details.edit",
-      "operation": {
-        "class": "review",
-        "tone": "caution"
-      },
-      "origin": {
-        "client": "",
-        "cwd": "",
-        "source": "step",
-        "step": "",
-        "task": "Login form"
-      },
-      "payload": {
-        "items": [
-          {
-            "cause": "note",
-            "kind": "note",
-            "path": "notes/<time>-s2.md",
-            "text": "--- a/notes/<time>-s2.md\n+++ b/notes/<time>-s2.md\n@@ -1 +1 @@\n-Agent note.\n+Agent note, edited.\n"
-          }
-        ],
+  "AdeTaskService.Handovers#otherAgentEdit": {
+    "handovers": [
+      {
+        "body": "Last note.",
+        "createdAt": 0,
+        "dismissed": false,
+        "edited": false,
+        "finished": false,
+        "fromStepId": "",
+        "fromStepName": "",
+        "id": "<masked>",
+        "sessionId": "<masked>",
+        "source": "user",
+        "state": "note",
         "taskId": "<masked>",
-        "taskTitle": "Login form"
+        "toStepId": "",
+        "toStepName": "",
+        "updatedAt": 0
       },
-      "reason": "review",
-      "target": {
-        "color": "",
-        "kind": "task",
-        "location": "",
-        "name": "Login form",
-        "readOnly": false
+      {
+        "body": "Agent note, edited.",
+        "createdAt": 0,
+        "dismissed": false,
+        "edited": false,
+        "finished": false,
+        "fromStepId": "",
+        "fromStepName": "",
+        "id": "<masked>",
+        "sessionId": "<masked>",
+        "source": "agent",
+        "state": "note",
+        "taskId": "<masked>",
+        "toStepId": "",
+        "toStepName": "",
+        "updatedAt": 0
+      },
+      {
+        "body": "Newer note.",
+        "createdAt": 0,
+        "dismissed": false,
+        "edited": false,
+        "finished": false,
+        "fromStepId": "",
+        "fromStepName": "",
+        "id": "<masked>",
+        "sessionId": "<masked>",
+        "source": "user",
+        "state": "note",
+        "taskId": "<masked>",
+        "toStepId": "",
+        "toStepName": "",
+        "updatedAt": 0
+      },
+      {
+        "body": "Form wired; validation missing.",
+        "createdAt": 0,
+        "dismissed": false,
+        "edited": false,
+        "finished": false,
+        "fromStepId": "",
+        "fromStepName": "",
+        "id": "<masked>",
+        "sessionId": "<masked>",
+        "source": "agent",
+        "state": "draft",
+        "taskId": "<masked>",
+        "toStepId": "",
+        "toStepName": "",
+        "updatedAt": 0
+      },
+      {
+        "body": "Check the error states and the empty form.",
+        "createdAt": 0,
+        "dismissed": false,
+        "edited": false,
+        "finished": false,
+        "fromStepId": "",
+        "fromStepName": "",
+        "id": "<masked>",
+        "sessionId": "<masked>",
+        "source": "user",
+        "state": "note",
+        "taskId": "<masked>",
+        "toStepId": "",
+        "toStepName": "",
+        "updatedAt": 0
       }
-    }
-  ],
+    ]
+  },
   "args:AdeTaskService.AddNote": {
     "body": "Check the error states.",
     "taskId": "<masked>"
@@ -232,10 +281,5 @@
       "notes/<time>-<id:1>.md"
     ],
     "taskId": "<masked>"
-  },
-  "args:ApprovalsService.Answer#approve": {
-    "approved": [
-      "notes/<time>-s2.md"
-    ]
   }
 }

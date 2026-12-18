@@ -6,8 +6,8 @@ import { adeBoardRow, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
-// Contract ade-git-exec; backend half: flows/adeflow gitexec_test.go (TestStateGitBookkeeping,
-// TestGitBashChange), gitexecrebase_test.go (TestBashRebaseBase) and gitexecnew_test.go
+// Contract ade-git-exec; backend half: flows/adeflow passivegit_test.go (TestPassiveBranchFollow),
+// gitexec_test.go (TestStateGitBookkeeping, TestGitBashChange) and gitexecnew_test.go
 // (TestExecForcePush), gitexecpush_test.go (TestExecPushNoCard).
 
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -25,7 +25,7 @@ interface Fx extends Record<string, unknown> {
 }
 
 // The contract's masked ids become the fixture board's.
-function boardWith(key: 'followed' | 'detached' | 'missing' | 'rebased' | 'rebased-main') {
+function boardWith(key: 'followed' | 'renamed' | 'detached' | 'missing') {
   const [fx] = contract<Fx[]>('ade-git-exec', `AdeTaskService.Board#${key}`);
   if (!fx) throw new Error('contract has no row');
   return adeBoardRow(ROW, (cur) => ({
@@ -53,7 +53,7 @@ async function openPanel(page: Page): Promise<void> {
   await rowOf(page, 'ade-task-branch').click();
 }
 
-test('contract: after state branch.switch the row shows the new name and the panel reads checked out', async ({
+test('contract: after a Bash switch the row shows the new name and the panel reads checked out', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
@@ -67,6 +67,17 @@ test('contract: after state branch.switch the row shows the new name and the pan
   const line = page.locator(t('ade-panel-checkout'));
   await expect(line).not.toHaveAttribute('data-mismatch', 'true');
   await expect(line).toHaveText('Checked out: feat/login-2');
+});
+
+test('contract: after a Bash rename the row shows the new name', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: boardWith('renamed') },
+  ]);
+  await expect(rowOf(page, 'ade-branch-row').locator(t('ade-branch-name'))).toHaveText(
+    'feat/login-3',
+  );
+  await openPanel(page);
+  await expect(page.locator(t('ade-panel-checkout'))).toHaveText('Checked out: feat/login-3');
 });
 
 test('contract: a folder left on a detached commit shows it everywhere', async ({ relaunch }) => {
@@ -102,6 +113,20 @@ test('contract: an exec push raises no approval card', async ({ relaunch }) => {
   await expect(page.locator(t('approval-operation'))).toHaveCount(0);
 });
 
+test('contract: a passed-through push flag shows on the card', async ({ relaunch }) => {
+  const it = contract<ApprovalItem>('ade-git-exec', 'ApprovalsService.List#flagPush');
+  const page = await relaunchWithApproval(relaunch, it);
+  await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
+  await expect(page.locator(t('exec-approval-field-branch'))).toContainText('feat/p');
+  await expect(page.locator(t('exec-approval-field-options'))).toContainText(
+    '--push-option=ci.skip',
+  );
+  await page.locator(t('exec-approval-raw-toggle')).click();
+  await expect(page.locator(t('exec-approval-raw-line')).nth(1)).toContainText(
+    '--push-option=ci.skip',
+  );
+});
+
 test('contract: a force-with-lease push card is destructive', async ({ relaunch }) => {
   const it = contract<ApprovalItem>('ade-git-exec', 'ApprovalsService.List#forcePush');
   const page = await relaunchWithApproval(relaunch, it);
@@ -125,22 +150,4 @@ test('contract: a force-with-lease push card is destructive', async ({ relaunch 
     '--force-with-lease',
   );
   await expect(page.locator(t('approval-target-name'))).toContainText('api');
-});
-
-test('contract: after a Bash rebase and state branch.base onto develop the row shows the new base', async ({
-  relaunch,
-}) => {
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: boardWith('rebased') },
-  ]);
-  const marker = rowOf(page, 'ade-branch-row').locator(t('ade-base-marker'));
-  await expect(marker).toContainText('develop');
-  await expect(marker).not.toHaveAttribute('data-pending', /.+/);
-});
-
-test('contract: a base set back to main drops the base marker', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: boardWith('rebased-main') },
-  ]);
-  await expect(rowOf(page, 'ade-branch-row').locator(t('ade-base-marker'))).toHaveCount(0);
 });

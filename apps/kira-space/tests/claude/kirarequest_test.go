@@ -108,7 +108,7 @@ func TestAdeAgentSpawn(t *testing.T) {
 	launch, mark := f.openOrchestrator(t, task, "feat/real-spawn")
 	o := f.installOpener(t, launch.Cwd)
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Call the state tool once: action agent.spawn, " +
-		"args {name: helper, worktree: " + launch.Cwd + ", prompt: \"Reply with the single word pong.\", model: " + claudeModel + ", effort: low}. Then reply done."}); err != nil {
+		"args {name: helper, prompt: \"Call the state tool once: action status.set, args {status: Ponging}. Then reply with the single word pong.\", model: " + claudeModel + ", effort: low}. Then reply done."}); err != nil {
 		t.Fatalf("Send: %v", err)
 	}
 	f.waitTurns(t, mark, launch.TerminalID, 1)
@@ -126,6 +126,22 @@ func TestAdeAgentSpawn(t *testing.T) {
 		t.Fatal("the window opened no agent for the spawn")
 	}
 	f.waitTurns(t, 0, term, 1)
+	res, err := f.W.AdeTask.Sessions(ctx)
+	if err != nil {
+		t.Fatalf("Sessions: %v", err)
+	}
+	if !slices.ContainsFunc(res.Sessions, func(s adewire.Session) bool { return s.TerminalID == term && s.Status == "Ponging" }) {
+		t.Errorf("sessions %+v: no row of terminal %s with status Ponging", res.Sessions, term)
+	}
+	if b, err := f.W.AdeTask.Board(ctx); err != nil {
+		t.Fatalf("Board: %v", err)
+	} else {
+		for _, x := range b.Tasks {
+			if x.ID == task.ID && x.Status == "Ponging" {
+				t.Errorf("the step agent's status became the task status")
+			}
+		}
+	}
 	f.requireCostUnder(t)
 }
 

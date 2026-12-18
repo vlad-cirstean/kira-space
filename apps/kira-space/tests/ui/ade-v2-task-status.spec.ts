@@ -88,6 +88,22 @@ test('contract: a wait replaces the status text on the card chip, the tooltip ke
   );
 });
 
+test('contract: the status tooltip names who set it', async ({ relaunch }) => {
+  const task = contract<StatusFx & { statusBy: { role: string } }>(
+    'ade-task-status',
+    'AdeTaskService.Board#byOrchestrator',
+  );
+  const { window: page } = await openPlan(relaunch, [
+    statusBoard(task, (b) => {
+      for (const x of b.tasks) Object.assign(x, { statusBy: task.statusBy });
+    }),
+  ]);
+  await page.locator(`${card('T_alerts')} ${t('ade-task-status')}`).hover();
+  const tip = page.locator(t('tooltip-details'));
+  await expect(tip).toContainText('Set by');
+  await expect(tip).toContainText('Orchestrator');
+});
+
 test('a task without status events shows new', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.locator(t('ade-load-all')).click();

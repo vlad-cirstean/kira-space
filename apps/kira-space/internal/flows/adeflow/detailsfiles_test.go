@@ -1,7 +1,6 @@
 package adeflow_test
 
 import (
-	"encoding/json"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -11,12 +10,10 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
-	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
-// task files, edit approvals by author. Contract ade-details-files:
+// task files: every agent write lands. Contract ade-details-files:
 // tests/ui/ade-v2-details-files.spec.ts reads these and runs the same scenario through the UI.
 
 const dfScenario = "ade-details-files"
@@ -64,50 +61,14 @@ func dfNotes(t *testing.T, folder string) []string {
 	return files
 }
 
-func dfDetailsItem(t *testing.T, app *flowharness.App, taskID string) approvals.Item {
+// dfNoApproval reports whether the approvals queue is empty: task file writes never queue one.
+func dfNoApproval(t *testing.T, app *flowharness.App) bool {
 	t.Helper()
 	all, err := app.W.ApprovalsSvc.List()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, it := range all {
-		if it.ID == approvals.KindDetailsEdit+":"+taskID {
-			return it
-		}
-	}
-	t.Fatalf("no details.edit approval for task %s in %+v", taskID, all)
-	return approvals.Item{}
-}
-
-func dfNoItem(t *testing.T, app *flowharness.App, taskID string) bool {
-	t.Helper()
-	all, err := app.W.ApprovalsSvc.List()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, it := range all {
-		if it.ID == approvals.KindDetailsEdit+":"+taskID {
-			return false
-		}
-	}
-	return true
-}
-
-func dfAnswer(t *testing.T, app *flowharness.App, taskID string, approve bool, approved ...string) {
-	t.Helper()
-	id := approvals.KindDetailsEdit + ":" + taskID
-	args := approvals.AnswerArgs{IDs: []string{id}, Approve: approve}
-	if approve {
-		raw, err := json.Marshal(map[string]any{"approved": approved})
-		if err != nil {
-			t.Fatal(err)
-		}
-		args.Options = map[string]json.RawMessage{id: raw}
-	}
-	res, err := app.W.ApprovalsSvc.Answer(args)
-	if err != nil || res[0].Error != "" {
-		t.Fatalf("answer = %+v, %v", res, err)
-	}
+	return len(all) == 0
 }
 
 func dfNote(t *testing.T, app *flowharness.App, taskID string) string {
@@ -176,7 +137,6 @@ func dfDisk(t *testing.T, app *flowharness.App, taskID string) []adewire.DiskCha
 
 func TestDetailsFiles(t *testing.T) {
 	app := flowharness.New(t)
-	setAgentRules(t, app, model.AgentPatch{ReviewDetailsEdits: ptr(true), RejectStaleDrafts: ptr(true)})
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
 	rec := importRepo(t, app, repo.Dir)
 	task := createTask(t, app, "Login form", rec.ID)
@@ -205,7 +165,7 @@ func TestDetailsFiles(t *testing.T) {
 	// 2. An agent adds a link in the links file: accepted, no approval.
 	dfWrite(t, folder, "links.yaml", "links:\n  - {kind: doc, title: Design notes, ref: docs/design.md}\n")
 	reply := dfSync(t, app, task.ID)
-	if !strings.HasPrefix(reply, "accepted 1, pending user 0, invalid 0\n") {
+	if !strings.HasPrefix(reply, "accepted 1, invalid 0\n") {
 		t.Fatalf("link submit reply = %q", reply)
 	}
 	arts := artifactsOf(t, app, task.ID)
@@ -217,7 +177,7 @@ func TestDetailsFiles(t *testing.T) {
 	// 3. The agent writes the handover: a draft row.
 	dfWrite(t, folder, "handovers/draft-step.md", "Form wired; validation missing.")
 	reply = dfSync(t, app, task.ID)
-	if !strings.HasPrefix(reply, "accepted 1, pending user 0, invalid 0") {
+	if !strings.HasPrefix(reply, "accepted 1, invalid 0") {
 		t.Fatalf("draft submit reply = %q", reply)
 	}
 	if got := dfHandoverBodies(t, app, task.ID); len(got) != 2 || got[0] != "draft: Form wired; validation missing." {
@@ -235,21 +195,21 @@ func TestDetailsFiles(t *testing.T) {
 	const changed = "Check the error states and the empty form."
 	dfWrite(t, folder, noteRel, changed)
 	reply = dfSync(t, app, task.ID, noteRel)
-	if !strings.HasPrefix(reply, "accepted 1, pending user 0, invalid 0\n") {
+	if !strings.HasPrefix(reply, "accepted 1, invalid 0\n") {
 		t.Fatalf("user note edit reply = %q, want it applied", reply)
 	}
 	if got := dfNote(t, app, task.ID); got != changed {
 		t.Fatalf("note after the agent's edit = %q, want the agent's text", got)
 	}
-	if !dfNoItem(t, app, task.ID) {
+	if !dfNoApproval(t, app) {
 		t.Fatal("an approval is open for an edit of the user's note")
 	}
 
-	// 5. Another agent's note: a newer note makes it older; editing it waits for the user, with
-	// cause and diff.
+	// 5. Another agent's older note: an edit lands, with no approval and no timeline entry; the
+	// note row keeps its creator and the file row names the last writer.
 	const agentRel, agentBody = "notes/20261101T100000-s2.md", "Agent note."
 	dfWrite(t, folder, agentRel, agentBody)
-	if reply = dfSyncAs(t, app, task.ID, "session-2", agentRel); !strings.HasPrefix(reply, "accepted 1, pending user 0, invalid 0") {
+	if reply = dfSyncAs(t, app, task.ID, "session-2", agentRel); !strings.HasPrefix(reply, "accepted 1, invalid 0") {
 		t.Fatalf("session-2 note reply = %q", reply)
 	}
 	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: "Last note."}); err != nil {
@@ -258,38 +218,21 @@ func TestDetailsFiles(t *testing.T) {
 	const agentEdit = "Agent note, edited."
 	dfWrite(t, folder, agentRel, agentEdit)
 	reply = dfSyncAs(t, app, task.ID, "session-3", agentRel)
-	if !strings.HasPrefix(reply, "accepted 0, pending user 1, invalid 0\n") || !strings.Contains(reply, "another agent's note") {
-		t.Fatalf("other agent's note edit reply = %q", reply)
+	if !strings.HasPrefix(reply, "accepted 1, invalid 0") {
+		t.Fatalf("other agent's note edit reply = %q, want it accepted", reply)
 	}
-	item := dfDetailsItem(t, app, task.ID)
-	app.Contract(t, dfScenario, "ApprovalsService.List#detailsEdit", []approvals.Item{item}, dfMask)
-	if !slices.Contains(dfHandoverBodies(t, app, task.ID), "note: "+agentBody) {
-		t.Fatalf("chain before the answer = %q, want the held text", dfHandoverBodies(t, app, task.ID))
-	}
-	app.Contract(t, dfScenario, "args:ApprovalsService.Answer#approve", map[string]any{"approved": []string{agentRel}})
-	dfAnswer(t, app, task.ID, true, agentRel)
-	if !slices.Contains(dfHandoverBodies(t, app, task.ID), "note: "+agentEdit) {
-		t.Fatalf("chain after approve = %q, want the agent's text", dfHandoverBodies(t, app, task.ID))
-	}
-	if got := dfRead(t, folder, agentRel); got != agentEdit {
-		t.Fatalf("note file after approve = %q", got)
-	}
-
-	// 6. A denied edit restores the file.
-	dfWrite(t, folder, agentRel, "Drop the second check.")
-	dfSyncAs(t, app, task.ID, "session-3", agentRel)
-	dfAnswer(t, app, task.ID, false)
-	if got := dfRead(t, folder, agentRel); got != agentEdit {
-		t.Fatalf("note file after deny = %q, want it restored to %q", got, agentEdit)
+	if !dfNoApproval(t, app) {
+		t.Fatal("an approval is open for another agent's note edit")
 	}
 	if !slices.Contains(dfHandoverBodies(t, app, task.ID), "note: "+agentEdit) {
-		t.Fatalf("chain after deny = %q", dfHandoverBodies(t, app, task.ID))
+		t.Fatalf("chain = %q, want the agent's text", dfHandoverBodies(t, app, task.ID))
 	}
+	app.Contract(t, dfScenario, "AdeTaskService.Handovers#otherAgentEdit", adewire.HandoversResult{Handovers: handovers(t, app, task.ID)}, dfMask)
 
-	// 7. A hand edit outside any pass is a disk change; Accept keeps it, Discard restores.
+	// 6. A hand edit outside any pass is a disk change; Accept keeps it, Discard restores.
 	dfWrite(t, folder, noteRel, "Edited by hand.")
 	changes := dfDisk(t, app, task.ID)
-	if len(changes) != 1 || changes[0].Path != noteRel || changes[0].State != "edited" || changes[0].Pending || changes[0].Diff == "" {
+	if len(changes) != 1 || changes[0].Path != noteRel || changes[0].State != "edited" || changes[0].Diff == "" {
 		t.Fatalf("disk changes = %+v, want the hand-edited note", changes)
 	}
 	app.Contract(t, dfScenario, "AdeTaskService.DetailsDiskChanges", changes, dfMask)
@@ -313,22 +256,6 @@ func TestDetailsFiles(t *testing.T) {
 	if got := dfRead(t, folder, noteRel); got != "Edited by hand." {
 		t.Fatalf("note file after discard = %q, want it restored", got)
 	}
-	// 8. Discard all (no paths) leaves a file whose edit awaits approval.
-	dfWrite(t, folder, agentRel, "Held edit.")
-	dfSyncAs(t, app, task.ID, "session-3", agentRel)
-	dfWrite(t, folder, noteRel, "Typo again.")
-	if err := app.W.AdeTask.DetailsDiscardDisk(ctx, adewire.DiskResolveArgs{TaskID: task.ID}); err != nil {
-		t.Fatal(err)
-	}
-	if got := dfRead(t, folder, noteRel); got != "Edited by hand." {
-		t.Fatalf("note file after discard all = %q, want it restored", got)
-	}
-	if got := dfRead(t, folder, agentRel); got != "Held edit." {
-		t.Fatalf("held file after discard all = %q, want the pending edit kept", got)
-	}
-	dfDetailsItem(t, app, task.ID)
-	dfAnswer(t, app, task.ID, false)
-
 	app.Contract(t, dfScenario, "AdeTaskService.Handovers#final", adewire.HandoversResult{Handovers: handovers(t, app, task.ID)}, dfMask)
 }
 

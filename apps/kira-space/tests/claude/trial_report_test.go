@@ -85,10 +85,14 @@ type trialCall struct {
 	start      time.Time
 }
 
-// kind is the op kind Kira gives the call: the state action, else the tool's short name.
+// kind is the op kind Kira gives the call: the state action, a Bash git worktree add, else the
+// tool's short name.
 func (c trialCall) kind() string {
 	if c.Action != "" {
 		return c.Action
+	}
+	if c.Tool == "Bash" && strings.Contains(bashCommand(c), trialWorktreeAdd) {
+		return trialWorktreeAdd
 	}
 	return trialShort(c.Tool)
 }
@@ -590,7 +594,7 @@ func readTrialFixture(t *testing.T) trialInput {
 	}
 	return trialInput{
 		Model: claudeModel, Logs: logs, Ops: ops, TaskDir: "/task",
-		Checklist:   []string{"workflow.pick", "steps.set", "worktree.add"},
+		Checklist:   []string{"workflow.pick", "steps.set", "note.add"},
 		DialogTexts: []trialDialog{{Type: "permission_prompt", Message: "Claude needs your permission to use Bash", Tool: "Bash"}, {Type: "idle_prompt", Message: "Claude is waiting for your input"}},
 		Events:      []adewire.TimelineEvent{{Kind: adewire.EventStepsSet}},
 	}
@@ -605,13 +609,13 @@ func TestAgentTrialReportServes(t *testing.T) {
 	if len(s.Calls) != 7 {
 		t.Fatalf("calls = %d, want 7", len(s.Calls))
 	}
-	if got := s.ByAction["worktree.add"]; got != (trialCount{Calls: 2, Refused: 2}) {
-		t.Fatalf("worktree.add = %+v, want 2 calls, both refused", got)
+	if got := s.ByAction["note.add"]; got != (trialCount{Calls: 2, Refused: 2}) {
+		t.Fatalf("note.add = %+v, want 2 calls, both refused", got)
 	}
 	if got := s.ByAction["steps.set"]; got != (trialCount{Calls: 1, Accepted: 1}) {
 		t.Fatalf("steps.set = %+v, want one accepted", got)
 	}
-	if len(s.Refusals) != 2 || !strings.Contains(s.Refusals[0].Result, "branch is required") {
+	if len(s.Refusals) != 2 || !strings.Contains(s.Refusals[0].Result, "text is required") {
 		t.Fatalf("refusals = %+v", s.Refusals)
 	}
 	if len(s.IdenticalDup) != 1 || len(s.RetryAfter) != 1 || s.RetryAfter[0].ID != "t3" {

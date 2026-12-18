@@ -140,11 +140,11 @@ func apAnswer(t *testing.T, p *phone, ids []string, approve bool) (reply, []appr
 	return r, res
 }
 
-// ownerRules turns on the approvals Kira no longer raises by default.
+// ownerRules turns on the task.create approval Kira no longer raises by default.
 func ownerRules(t *testing.T, app *flowharness.App) {
 	t.Helper()
 	on := true
-	p := model.AgentPatch{ConfirmTaskCreate: &on, ReviewDetailsEdits: &on, RejectStaleDrafts: &on}
+	p := model.AgentPatch{ConfirmTaskCreate: &on}
 	if _, err := app.W.Settings.Set(bridge.SettingsSetArgs{Patch: model.SettingsPatch{Agent: &p}}); err != nil {
 		t.Fatalf("Settings.Set: %v", err)
 	}
@@ -346,87 +346,8 @@ func TestPhoneApprovals(t *testing.T) {
 	}
 }
 
-// A phone answers details.edit: Approve keeps the agent's edit.
-func TestPhoneDetailsEdit(t *testing.T) {
-	app := flowharness.New(t)
-	ownerRules(t, app)
-	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Login form"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	where, err := app.W.AdeTask.DetailsFolder(ctx, adewire.DiskChangesArgs{TaskID: task.ID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Another agent (session-2) wrote the note; a newer user note makes it older.
-	const rel = "notes/20261101T100000-s2.md"
-	older := filepath.Join(where.Path, rel)
-	sync := func(session string) string {
-		reply, err := app.W.AdeBoard.SyncTaskFiles(ctx, agentmcp.SpaceCall{TaskID: task.ID, SessionID: session}, []string{rel})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return reply
-	}
-	if err := os.MkdirAll(filepath.Dir(older), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(older, []byte("Check the error states."), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if reply := sync("session-2"); !strings.HasPrefix(reply, "accepted 1") {
-		t.Fatalf("session-2 note = %q", reply)
-	}
-	if _, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: task.ID, Body: "Newer note."}); err != nil {
-		t.Fatal(err)
-	}
-	// The newest note is free to edit; the older one waits for the user.
-	const changed = "Check the error states and the empty form."
-	if err := os.WriteFile(older, []byte(changed), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if reply := sync("session-1"); !strings.HasPrefix(reply, "accepted 0, pending user 1, invalid 0") {
-		t.Fatalf("session-1 edit = %q", reply)
-	}
-	id := approvals.KindDetailsEdit + ":" + task.ID
-
-	st := serve(t, app)
-	p := newPhone(t, st.AppURL)
-	deviceID := p.pair(app, "Ana's phone")
-	if err := app.W.Mobile.SetDevicePermissions(bridge.MobileDevicePermissionsArgs{ID: deviceID, AgentInput: true}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := app.W.Mobile.SetAgentInputEnabled(bridge.MobileSetAgentInputArgs{Enabled: true}); err != nil {
-		t.Fatal(err)
-	}
-	r := p.get("/api/approvals")
-	var listed []approvals.Item
-	r.json(t, &listed)
-	if got := apIDs(listed); !slices.Equal(got, []string{id}) {
-		t.Fatalf("phone approvals = %v, want [%s]", got, id)
-	}
-	if strings.Contains(string(r.Body), app.Work) {
-		t.Fatalf("phone approvals leak a path: %s", r.Body)
-	}
-	app.Contract(t, approvalsScenario, "http:GET /api/approvals#detailsEdit", r.raw(t), apItemMask)
-
-	r, res := apAnswer(t, p, []string{id}, true)
-	if r.Status != http.StatusOK || len(res) != 1 || res[0].Error != "" {
-		t.Fatalf("approve = %d %s", r.Status, r.Body)
-	}
-	app.Contract(t, approvalsScenario, "http:POST /api/approvals/answer#detailsEdit", r.raw(t))
-	if apListed(t, app, id) {
-		t.Fatalf("%s still listed after the phone approved", id)
-	}
-	raw, err := os.ReadFile(older)
-	if err != nil || string(raw) != changed {
-		t.Fatalf("note after the phone approved = %q, %v", raw, err)
-	}
-}
-
-// With the default settings another agent's note edit is accepted at once: no details.edit card
-// reaches the phone.
-func TestPhoneNoDetailsEditByDefault(t *testing.T) {
+// Another agent's note edit lands at once: no approval card reaches the phone.
+func TestPhoneNoFileApproval(t *testing.T) {
 	app := flowharness.New(t)
 	task, err := app.W.AdeTask.CreateTask(ctx, adewire.CreateTaskArgs{Title: "Login form"})
 	if err != nil {
@@ -460,7 +381,7 @@ func TestPhoneNoDetailsEditByDefault(t *testing.T) {
 	if err := os.WriteFile(path, []byte("Check the error states and the empty form."), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if reply := sync("session-1"); !strings.HasPrefix(reply, "accepted 1, pending user 0") {
+	if reply := sync("session-1"); !strings.HasPrefix(reply, "accepted 1, invalid 0") {
 		t.Fatalf("session-1 edit = %q, want accepted at once", reply)
 	}
 	st := serve(t, app)
@@ -472,9 +393,11 @@ func TestPhoneNoDetailsEditByDefault(t *testing.T) {
 	if _, err := app.W.Mobile.SetAgentInputEnabled(bridge.MobileSetAgentInputArgs{Enabled: true}); err != nil {
 		t.Fatal(err)
 	}
+	r := p.get("/api/approvals")
 	var listed []approvals.Item
-	p.get("/api/approvals").json(t, &listed)
+	r.json(t, &listed)
 	if len(listed) != 0 {
 		t.Fatalf("phone approvals = %v, want none", apIDs(listed))
 	}
+	app.Contract(t, approvalsScenario, "http:GET /api/approvals#afterNoteEdit", r.raw(t), apItemMask)
 }

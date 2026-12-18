@@ -301,7 +301,6 @@ var AdeTaskBranches = struct {
 	ReviewComments  string
 	Adopted         string
 	MergedTip       string
-	RecountCommits  string
 	BaseInferred    string
 }{
 	Table:           "ade_task_branches",
@@ -328,7 +327,6 @@ var AdeTaskBranches = struct {
 	ReviewComments:  "review_comments",
 	Adopted:         "adopted",
 	MergedTip:       "merged_tip",
-	RecountCommits:  "recount_commits",
 	BaseInferred:    "base_inferred",
 }
 
@@ -1672,23 +1670,6 @@ var TaskFiles = struct {
 	AcceptedAt:     "accepted_at",
 	Review:         "review",
 	Problem:        "problem",
-}
-
-// TaskFilesMigration names table task_files_migration.
-var TaskFilesMigration = struct {
-	Table      string
-	TaskID     string
-	Part       string
-	State      string
-	DoneAt     string
-	VerifyJSON string
-}{
-	Table:      "task_files_migration",
-	TaskID:     "task_id",
-	Part:       "part",
-	State:      "state",
-	DoneAt:     "done_at",
-	VerifyJSON: "verify_json",
 }
 
 // UiLayout names table ui_layout.

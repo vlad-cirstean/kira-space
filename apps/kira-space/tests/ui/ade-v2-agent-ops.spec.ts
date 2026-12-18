@@ -18,7 +18,7 @@ function opRecord(overrides: Record<string, unknown>): Record<string, unknown> {
     id: 'op-1',
     startedAt: new Date().toISOString(),
     durationMs: null,
-    kind: 'agentWorktreeRemove',
+    kind: 'agentReconcile',
     status: 'running',
     command: 'api/feat/x',
     category: 'agent',
@@ -40,17 +40,6 @@ async function open(relaunch: Parameters<typeof openPlan>[0]) {
   const { window: page } = await openPlan(relaunch, [{ channel: IPC.opsRecent, response: [] }]);
   return page;
 }
-
-test('a running worktree remove shows a chip on the card until it finishes', async ({
-  relaunch,
-}) => {
-  const page = await open(relaunch);
-  await push(page, opRecord({}));
-  await expect(chip(page)).toHaveAttribute('data-op', 'agentWorktreeRemove');
-  await push(page, opRecord({ status: 'ok', durationMs: 400 }));
-  await expect(chip(page)).toHaveCount(0);
-  await expect(toast(page)).toHaveCount(0);
-});
 
 test('the approval wait is its own chip and never toasts', async ({ relaunch }) => {
   const page = await open(relaunch);

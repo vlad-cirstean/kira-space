@@ -2,174 +2,17 @@ package ade
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"slices"
 	"sort"
 	"strings"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
-	"github.com/kirathecat/kira-studio/internal/approvals"
-	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
-
-const detailsEditKind = approvals.KindDetailsEdit
-
-func detailsItemID(taskID string) string { return detailsEditKind + ":" + taskID }
-
-type detailsEvents struct{ b *TaskBoard }
-
-func (e detailsEvents) Pending(_ context.Context, p taskfiles.PendingSubmit) error {
-	e.b.files.addPending(e.b, p)
-	return nil
-}
-
-type detailsItemFile struct {
-	Path      string `json:"path"`
-	Kind      string `json:"kind"`
-	Cause     string `json:"cause"`
-	Text      string `json:"text"`
-	Collision string `json:"collision,omitempty"`
-}
-
-type detailsPayload struct {
-	TaskID    string            `json:"taskId"`
-	TaskTitle string            `json:"taskTitle"`
-	Items     []detailsItemFile `json:"items"`
-}
-
-func (df *detailsFiles) addPending(b *TaskBoard, p taskfiles.PendingSubmit) {
-	df.mu.Lock()
-	m := df.pending[p.TaskID]
-	if m == nil {
-		m = map[string]detailsPending{}
-		df.pending[p.TaskID] = m
-	}
-	for _, it := range p.Items {
-		m[it.Path] = detailsPending{item: it, by: string(p.Session.Role), at: df.b.deps.Now().UnixMilli()}
-	}
-	df.mu.Unlock()
-	df.putItem(b, p.TaskID)
-}
-
-func (df *detailsFiles) putItem(b *TaskBoard, taskID string) {
-	if b.deps.Approvals == nil {
-		return
-	}
-	df.mu.Lock()
-	m := df.pending[taskID]
-	paths := make([]string, 0, len(m))
-	for p := range m {
-		paths = append(paths, p)
-	}
-	sort.Strings(paths)
-	pl := detailsPayload{TaskID: taskID}
-	var last string
-	for _, path := range paths {
-		d := m[path]
-		var texts []string
-		for _, c := range d.item.Changes {
-			if c.Text != "" {
-				texts = append(texts, c.Text)
-			}
-		}
-		f := detailsItemFile{Path: path, Kind: string(d.item.Kind), Cause: string(d.item.Cause), Text: strings.Join(texts, "\n")}
-		if c := d.item.Collision; c != nil {
-			f.Collision = c.By
-		}
-		pl.Items = append(pl.Items, f)
-		last = d.by
-	}
-	df.mu.Unlock()
-	if len(paths) == 0 {
-		b.deps.Approvals.Remove(detailsItemID(taskID))
-		return
-	}
-	pl.TaskTitle = b.titleOf(taskID)
-	raw, err := json.Marshal(pl)
-	if err != nil {
-		panic("ade: details approval payload: " + err.Error())
-	}
-	b.deps.Approvals.Put(approvals.Item{
-		ID: detailsItemID(taskID), Kind: detailsEditKind, CreatedAt: b.deps.Now().UnixMilli(),
-		Origin:    approvals.Origin{Task: pl.TaskTitle, Source: last},
-		Target:    approvals.Target{Name: pl.TaskTitle, Kind: "task"},
-		Operation: approvals.Operation{Class: "review", Tone: "caution"},
-		Reason:    "review", Payload: raw,
-		Title: i18n.T("backend.prompt.detailsEdit.title", map[string]string{"task": pl.TaskTitle}),
-	})
-}
-
-func (b *TaskBoard) titleOf(taskID string) string {
-	t, err := b.deps.Tasks.GetTask(taskID)
-	if err != nil {
-		return taskID
-	}
-	br, _ := b.deps.Tasks.BranchesOfTask(taskID)
-	return taskTitle(t, br)
-}
-
-type detailsOwner struct{ b *TaskBoard }
-
-// Answer approves or denies pending files; none approved means all, and left-out files are
-// restored.
-func (o detailsOwner) Answer(taskID string, a approvals.Answer) error {
-	var opts struct {
-		Approved []string `json:"approved"`
-	}
-	if len(a.Options) > 0 {
-		if err := json.Unmarshal(a.Options, &opts); err != nil {
-			return ipcerr.Contract("details edit options: %v", err)
-		}
-	}
-	df := o.b.files
-	if df == nil {
-		return ipcerr.NotFoundNamed("approval")
-	}
-	df.mu.Lock()
-	m := df.pending[taskID]
-	paths := make([]string, 0, len(m))
-	for p := range m {
-		paths = append(paths, p)
-	}
-	df.mu.Unlock()
-	if len(paths) == 0 {
-		return ipcerr.NotFoundNamed("approval")
-	}
-	sort.Strings(paths)
-	mu := o.b.taskMu(taskID)
-	mu.Lock()
-	defer mu.Unlock()
-	defer df.dropDisk(taskID)
-	ctx := withDetailsSession(o.b.ctxWithTask(o.b.ctx, taskID), detailsSession{role: taskfiles.RoleUser})
-	var errs []error
-	for _, p := range paths {
-		var err error
-		if a.Approve && (opts.Approved == nil || slices.Contains(opts.Approved, p)) {
-			err = df.svc.Adopt(ctx, taskID, p, string(taskfiles.RoleUser))
-		} else {
-			err = df.svc.Restore(ctx, taskID, p)
-		}
-		if err != nil {
-			errs = append(errs, fmt.Errorf("%s: %w", p, err))
-			continue
-		}
-		df.mu.Lock()
-		delete(df.pending[taskID], p)
-		df.mu.Unlock()
-	}
-	df.putItem(o.b, taskID)
-	o.b.mirrorTask(taskID, userMirror)
-	o.b.notifyBoardNow(taskChanged(taskID))
-	return errors.Join(errs...)
-}
 
 type submitMode int
 
@@ -193,18 +36,13 @@ func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSes
 	if err != nil {
 		return taskfiles.Result{}, err
 	}
-	df.mu.Lock()
-	last := df.lastSync[s.key].at
-	df.mu.Unlock()
 	call := b.taskCallOf(tc)
 	ctx = withDetailsSession(withTaskCall(ctx, call), s)
-	sess := taskfiles.Session{Key: s.key, Role: s.role, LastSync: last, Step: fileSlug(cmpNonEmpty(s.step, call.step))}
-	rules := b.rules()
-	res, err := df.svc.Submit(ctx, taskfiles.Request{TaskID: taskID, Paths: paths, Session: sess, Review: rules.ReviewDetailsEdits, RejectStale: rules.RejectStaleDrafts})
+	sess := taskfiles.Session{Key: s.key, Role: s.role, Step: fileSlug(cmpNonEmpty(s.step, call.step))}
+	res, err := df.svc.Submit(ctx, taskfiles.Request{TaskID: taskID, Paths: paths, Session: sess})
 	if err != nil {
 		return res, err
 	}
-	b.recordAutoAccepts(taskID, sess.Step, res)
 	errsMoved := false
 	if s.role.Agent() {
 		errsMoved = df.recordFileErrors(taskID, paths, res)
@@ -217,31 +55,11 @@ func (b *TaskBoard) SubmitFiles(ctx context.Context, taskID string, s detailsSes
 	if errsMoved {
 		b.markStateDirty(taskID, true)
 	}
-	if mode == explicitPass {
-		df.mu.Lock()
-		df.lastSync[s.key] = syncMark{task: taskID, at: b.deps.Now()}
-		df.mu.Unlock()
-	}
 	b.notifyBoardNow(taskChanged(taskID))
 	return res, nil
 }
 
-// recordAutoAccepts puts each change accepted without approval on the timeline; the event keeps
-// the replaced copy for UndoAccept.
-func (b *TaskBoard) recordAutoAccepts(taskID, step string, res taskfiles.Result) {
-	for _, f := range res.Files {
-		a := f.Auto
-		if a == nil {
-			continue
-		}
-		d := eventData{Step: step, Path: f.Path, Cause: string(a.Cause), Prior: a.Prior, After: a.After, Stale: a.Stale}
-		if err := b.appendEvent(taskID, model.AdeEventAutoAccept, kiraActor, d); err != nil {
-			slog.Warn("ade: record auto-accept", "scope", "ade", "task", taskID, "path", f.Path, "err", err)
-		}
-	}
-}
-
-// recordFileErrors keeps invalid and rejected agent-write results for state.yaml, dropping paths a
+// recordFileErrors keeps invalid agent-write results for state.yaml, dropping paths a
 // later result settled.
 func (df *detailsFiles) recordFileErrors(taskID string, named []string, res taskfiles.Result) bool {
 	df.mu.Lock()
@@ -255,7 +73,7 @@ func (df *detailsFiles) recordFileErrors(taskID string, named []string, res task
 		}
 		seen[f.Path] = true
 		switch f.Status {
-		case taskfiles.StatusInvalid, taskfiles.StatusRejected:
+		case taskfiles.StatusInvalid:
 			if store.ValidRel(strings.TrimSuffix(f.Path, "/")) != nil {
 				continue
 			}
@@ -361,8 +179,7 @@ func (b *TaskBoard) clearFileErrors(taskID string) {
 	}
 }
 
-// SyncTaskFiles applies the agent edits the watcher saw and raises approval for what touches
-// another agent's content.
+// SyncTaskFiles applies the agent edits the watcher saw.
 func (b *TaskBoard) SyncTaskFiles(ctx context.Context, call agentmcp.SpaceCall, rels []string) (string, error) {
 	df := b.files
 	if df == nil {
@@ -432,10 +249,8 @@ func (b *TaskBoard) DiskChanges(ctx context.Context, taskID string) ([]adewire.D
 		return nil, err
 	}
 	byRel := map[string]string{}
-	pend := map[string]bool{}
 	for _, r := range rows {
 		byRel[r.RelPath] = r.Problem
-		pend[r.RelPath] = r.Review == "pending"
 	}
 	h := &detailsHandlers{b: b, df: df}
 	out := make([]adewire.DiskChange, 0, len(paths))
@@ -444,7 +259,7 @@ func (b *TaskBoard) DiskChanges(ctx context.Context, taskID string) ([]adewire.D
 		if c.Kind == taskfiles.KindIgnored || df.hasFileError(taskID, p) {
 			continue
 		}
-		dc := adewire.DiskChange{Path: p, Kind: string(c.Kind), Pending: pend[p], Problem: byRel[p]}
+		dc := adewire.DiskChange{Path: p, Kind: string(c.Kind), Problem: byRel[p]}
 		raw, _, rerr := st.Read(ctx, p, taskfiles.MaxBytes(c.Kind, p))
 		var accepted []byte
 		_ = df.idx.InTx(func(tx taskfiles.Tx) error {
@@ -529,13 +344,12 @@ func (b *TaskBoard) resolveDisk(ctx context.Context, taskID string, paths []stri
 		if paths, err = df.svc.Changed(ctx, taskID); err != nil {
 			return err
 		}
-		// "All" leaves files an open approval or agent error holds; naming a path overrides.
+		// "All" leaves files an agent error holds; naming a path overrides.
 		paths = slices.DeleteFunc(paths, func(p string) bool {
 			df.mu.Lock()
 			defer df.mu.Unlock()
-			_, held := df.pending[taskID][p]
 			_, errored := df.fileErrs[taskID][p]
-			return held || errored
+			return errored
 		})
 	}
 	ctx = withDetailsSession(b.ctxWithTask(ctx, taskID), detailsSession{role: taskfiles.RoleUser})
@@ -557,7 +371,6 @@ func (b *TaskBoard) resolveDisk(ctx context.Context, taskID string, paths []stri
 			continue
 		}
 		df.mu.Lock()
-		delete(df.pending[taskID], p)
 		if _, ok := df.fileErrs[taskID][p]; ok {
 			delete(df.fileErrs[taskID], p)
 			errsCleared = true
@@ -567,7 +380,6 @@ func (b *TaskBoard) resolveDisk(ctx context.Context, taskID string, paths []stri
 	if errsCleared {
 		b.markStateDirty(taskID, true)
 	}
-	df.putItem(b, taskID)
 	b.mirrorTask(taskID, userMirror)
 	b.notifyBoardNow(taskChanged(taskID))
 	return errors.Join(errs...)

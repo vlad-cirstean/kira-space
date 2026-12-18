@@ -3,7 +3,6 @@ package appwire
 import (
 	"context"
 	"fmt"
-	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -58,20 +57,8 @@ func RunArgvShim(args []string) (code int, ok bool) {
 		return gitaskpass.RunHelper(args[2:], os.Environ(), os.Stdout), true
 	case "gitbridge":
 		return hostgit.RunBridgeShim(args[2:], os.Environ(), os.Stdin, os.Stdout, os.Stderr), true
-	case "memory-mcp", "memory-ingest", "memory-embed", "memory-check":
-		return retiredMemoryCommand(args[1], os.Stderr), true
 	}
 	return 0, false
-}
-
-// retiredMemoryCommand answers subcommands v0.3.18 wrote into user config; memory-check exits 0 so
-// a stale hook never blocks a commit. Drop at v0.4.0.
-func retiredMemoryCommand(word string, stderr io.Writer) int {
-	fmt.Fprintf(stderr, "kira-space: `%s` was removed in v0.3.19. Remove the kira-space memory-mcp entry from the agent CLI MCP config and the memory-check line from the repo pre-commit hook.\n", word)
-	if word == "memory-check" {
-		return 0
-	}
-	return 1
 }
 
 // gitWired is wireGit's result.
@@ -177,7 +164,7 @@ func (w *Wired) quitStatus() shell.QuitStatus {
 func wireAdeTask(
 	repositories *repos.Repos, events *bridge.Events, git gitWired, tracker *ade.Tracker, closeTerminal func(string) error,
 	closeWindow func(key string) bool, credentials *gitcred.Relay, keepAwake *bridge.KeepAwakeService,
-	notifier *agentnotify.Notifier, usage *agentusage.Service, taskRequestWait, callWait time.Duration, taskNow func() time.Time, updates ade.UpdatesConfig, runs *scriptruns.Service,
+	notifier *agentnotify.Notifier, usage *agentusage.Service, taskRequestWait time.Duration, taskNow func() time.Time, updates ade.UpdatesConfig, runs *scriptruns.Service,
 	agents harness.Selector, promptSink prompts.Sink, approvalQueue *approvals.Queue, repoFiles *repocfg.Store,
 	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, runner ade.RunnerHost, hostPlace ade.HostPlace, onReposChanged func(), sandbox agentsandbox.Enforcer,
 ) *ade.TaskBoard {
@@ -201,12 +188,10 @@ func wireAdeTask(
 		Prompts: runs.LlmPrompts, PromptSink: promptSink, Approvals: approvalQueue,
 		Tasks: repositories.AdeTasks, RepoConfig: repositories.AdeRepoConfig,
 		CodeRepos: repositories.CodeRepos, GitRepoSettings: repoFiles.Settings, RepoFile: repoFile(repoFiles),
-		Registry:  git.registry,
-		GitStatus: func(ctx context.Context) gitclient.GitStatus { return git.discovery.Status(ctx, gitPath()) },
-		Askpass:   git.askpassBroker,
-		Workflows: &adeflow.Reader{Dir: configfs.ModuleDir(config.KiraSpaceHome(), adeflow.WorkflowsFolder),
-			Marker: filepath.Join(config.KiraSpaceHome(), "ade", "playbooks-v1.done"),
-			Steps:  &adeflow.StepLibrary{Dir: configfs.ModuleDir(config.KiraSpaceHome(), "steps")}},
+		Registry:     git.registry,
+		GitStatus:    func(ctx context.Context) gitclient.GitStatus { return git.discovery.Status(ctx, gitPath()) },
+		Askpass:      git.askpassBroker,
+		Workflows:    &adeflow.Reader{Dir: configfs.ModuleDir(config.KiraSpaceHome(), adeflow.WorkflowsFolder)},
 		OnBoard:      func(ch adewire.BoardChangedEvent) { bridge.AdeTaskBoardChanged(events, ch) },
 		OnUpdates:    func() { bridge.AdeTaskUpdatesChanged(events) },
 		TrackedItems: repositories.AdeTrackedItems, Updates: updates,
@@ -242,7 +227,6 @@ func wireAdeTask(
 		AutofetchMinutes: adeAutofetchMinutes(repositories),
 		AgentRules:       agentRules(repositories),
 		HomeDir:          userHome,
-		CallWait:         callWait,
 		TaskRequestWait:  taskRequestWait,
 		Now:              taskNow,
 	})
@@ -507,7 +491,7 @@ func (w *Wired) revealNote(n agentnotify.Note) {
 	}
 }
 
-// wireRepoConfig builds the repo config store, migrates legacy rows once and loads the folder.
+// wireRepoConfig builds the repo config store and loads the folder.
 func wireRepoConfig(repositories *repos.Repos, hosts *githost.Registry) *repocfg.Store {
 	var ids []string
 	if hosts != nil {

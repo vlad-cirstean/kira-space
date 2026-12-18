@@ -85,45 +85,7 @@
     "worktreeBasePath": "<home>/kira-space-wts"
   },
   "event:kira:approvals:changed#afterPhoneApprove": [],
-  "http:GET /api/approvals#detailsEdit": [
-    {
-      "createdAt": 0,
-      "expiresAt": 0,
-      "id": "details.edit:<id:1>",
-      "kind": "details.edit",
-      "operation": {
-        "class": "review",
-        "tone": "caution"
-      },
-      "origin": {
-        "client": "",
-        "cwd": "",
-        "source": "step",
-        "step": "",
-        "task": "Login form"
-      },
-      "payload": {
-        "items": [
-          {
-            "cause": "note",
-            "kind": "note",
-            "path": "notes/<time>-s2.md",
-            "text": "--- a/notes/<time>-s2.md\n+++ b/notes/<time>-s2.md\n@@ -1 +1 @@\n-Check the error states.\n+Check the error states and the empty form.\n"
-          }
-        ],
-        "taskId": "<id:1>",
-        "taskTitle": "Login form"
-      },
-      "reason": "review",
-      "target": {
-        "color": "",
-        "kind": "task",
-        "location": "",
-        "name": "Login form",
-        "readOnly": false
-      }
-    }
-  ],
+  "http:GET /api/approvals#afterNoteEdit": [],
   "http:GET /api/approvals#pending": [
     {
       "createdAt": 0,
@@ -171,13 +133,6 @@
       "code": "",
       "error": "",
       "id": "task.create:<id:4>"
-    }
-  ],
-  "http:POST /api/approvals/answer#detailsEdit": [
-    {
-      "code": "",
-      "error": "",
-      "id": "details.edit:<id:1>"
     }
   ],
   "http:POST /api/approvals/answer#expired": {

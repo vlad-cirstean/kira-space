@@ -50,6 +50,8 @@ type factItem struct {
 	fact     SessionFact
 	reminder *stopResult
 	recordID string
+	// settled, when set, makes the item a barrier: the worker closes it and writes nothing.
+	settled chan struct{}
 }
 
 // OnFact is Tracker.SetFactHandler's target: queue the fact; a full queue drops it.
@@ -69,10 +71,32 @@ func (b *TaskBoard) queueFact(it factItem) {
 	}
 }
 
+// SettleFacts returns once every fact queued before it is written; a closed board returns at once.
+func (b *TaskBoard) SettleFacts() {
+	if !b.track() {
+		return
+	}
+	done := make(chan struct{})
+	select {
+	case b.factQ <- factItem{settled: done}:
+	case <-b.ctx.Done():
+		b.untrack()
+		return
+	}
+	select {
+	case <-done:
+	case <-b.ctx.Done():
+	}
+}
+
 // factWorker writes queued facts in order; Close ends it after the queue drained.
 func (b *TaskBoard) factWorker() {
 	for it := range b.factQ {
-		b.writeFactItem(it)
+		if it.settled != nil {
+			close(it.settled)
+		} else {
+			b.writeFactItem(it)
+		}
 		b.untrack()
 	}
 }

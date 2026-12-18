@@ -31,19 +31,3 @@ type TaskFileIntent struct {
 	Writer    string
 	CreatedAt int64
 }
-
-// Migration states of one task part.
-const (
-	TaskFilesMigrationRunning = "running"
-	TaskFilesMigrationDone    = "done"
-	TaskFilesMigrationFailed  = "failed"
-)
-
-// TaskFilesMigration is one task_files_migration row: the marker of one task's export of one part.
-type TaskFilesMigration struct {
-	TaskID     string
-	Part       string
-	State      string
-	DoneAt     int64
-	VerifyJSON string
-}

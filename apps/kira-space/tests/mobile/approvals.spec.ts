@@ -14,11 +14,6 @@ const taskItem = (): ApprovalItem => {
   if (!it) throw new Error('contract has no task.create item');
   return it;
 };
-const detailsItem = (): ApprovalItem => {
-  const [it] = contract<ApprovalItem[]>('mobile-approvals', 'http:GET /api/approvals#detailsEdit');
-  if (!it) throw new Error('contract has no details.edit item');
-  return it;
-};
 
 const answers = (server: { state: { requests: { method: string; path: string }[] } }) =>
   server.state.requests.filter(
@@ -73,23 +68,19 @@ test('contract: Approve sends the answer once with a key, then the push removes 
 }) => {
   pair(server);
   const it = taskItem();
-  const kept = detailsItem();
-  server.state.replies.approvals = [it, kept];
+  server.state.replies.approvals = [it];
   await app();
-  await expect(page.locator(t('phone-approval'))).toHaveCount(2);
+  await expect(page.locator(t('phone-approval'))).toHaveCount(1);
   await page.locator(t(`approval-approve-${it.id}`)).click();
   await expect.poll(() => answers(server).length).toBe(1);
   const sent = answers(server)[0];
   expect(JSON.parse(sent?.body ?? '{}')).toEqual({ ids: [it.id], approve: true });
   expect(sent?.key).toMatch(/^[0-9a-f-]{36}$/);
-  // The flow's push has no details item; the push replaces the list, so add the one that stays.
-  server.emit('kira:approvals:changed', [
-    ...contract<ApprovalItem[]>('mobile-approvals', 'sse:kira:approvals:changed#afterApprove'),
-    kept,
-  ]);
+  server.emit(
+    'kira:approvals:changed',
+    contract<ApprovalItem[]>('mobile-approvals', 'sse:kira:approvals:changed#afterApprove'),
+  );
   await expect(page.locator(t(`approval-item-${it.id}`))).toHaveCount(0);
-  await expect(page.locator(t(`approval-item-${kept.id}`))).toBeVisible();
-  await expect(page.locator(t('phone-approvals-count'))).toHaveText('1');
 });
 
 test('contract: the last answered request leaves no approvals section', async ({
@@ -175,27 +166,15 @@ test('contract: an expired device returns to the pairing screen on Approve', asy
   await expect(page.locator(t('pair-notice'))).toContainText('expired');
 });
 
-test('contract: a details edit shows its cause and files and answers with the paths', async ({
-  app,
-  page,
-  server,
-}) => {
+test('contract: a note edit by another agent raises no card', async ({ app, page, server }) => {
   pair(server);
-  const it = detailsItem();
-  const { items } = it.payload as { items: { path: string }[] };
-  server.state.replies.approvals = [it];
+  server.state.replies.approvals = contract<ApprovalItem[]>(
+    'mobile-approvals',
+    'http:GET /api/approvals#afterNoteEdit',
+  );
   await app();
-  const body = page.locator(t('ade-details-edit-body'));
-  await expect(body.locator(t('ade-details-edit-reason'))).toHaveCount(0);
-  await expect(body.locator(t('ade-details-edit-file'))).toHaveCount(items.length);
-  await expect(body.locator(t('ade-details-edit-file'))).toContainText('Another agent’s note');
-  await page.locator(t(`approval-approve-${it.id}`)).click();
-  await expect.poll(() => answers(server).length).toBe(1);
-  expect(JSON.parse(answers(server)[0]?.body ?? '{}')).toEqual({
-    ids: [it.id],
-    approve: true,
-    options: { [it.id]: { approved: items.map((f) => f.path) } },
-  });
+  await expect(page.locator(t('phone-approval'))).toHaveCount(0);
+  expect(answers(server)).toHaveLength(0);
 });
 
 test('an unreadable kind keeps Deny, hides Approve and falls back to the origin text', async ({
@@ -204,8 +183,8 @@ test('an unreadable kind keeps Deny, hides Approve and falls back to the origin 
   server,
 }) => {
   pair(server);
-  const it = detailsItem();
-  // details.edit's requester parses the payload; this one no longer matches, so the kind throws.
+  const it = taskItem();
+  // The kind's requester parses the payload; this one no longer matches, so the kind throws.
   server.state.replies.approvals = [
     { ...it, payload: { broken: true }, origin: { client: 'Claude Code' } },
   ];

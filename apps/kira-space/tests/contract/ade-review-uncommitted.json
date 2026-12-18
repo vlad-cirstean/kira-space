@@ -48,7 +48,7 @@
     "upstream": "refs/remotes/origin/main",
     "upstreamAhead": 1,
     "upstreamBehind": 0,
-    "worktree": "<home>/kira-space-wts/api/<wt>"
+    "worktree": "<home>/kira-space-wts/<id:3>/api/<wt>"
   },
   "AdeTaskService.Branch#uncommittedOnly": {
     "addedAt": 0,
@@ -99,7 +99,7 @@
     "upstream": "refs/remotes/origin/main",
     "upstreamAhead": 0,
     "upstreamBehind": 0,
-    "worktree": "<home>/kira-space-wts/api/<wt>"
+    "worktree": "<home>/kira-space-wts/<id:3>/api/<wt>"
   },
   "AdeTaskService.ReviewWorking#uncommittedOnly": {
     "contentHashes": {

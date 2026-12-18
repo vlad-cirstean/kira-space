@@ -502,14 +502,9 @@ P29 added three more static checks, guarding §2.1/§2.2's own findings against 
   `node_modules` and `bindings` files, all carrying a release-download URL. The S10 scan and verdict
   must pass on it, then fail once a `.ts` source file under `apps/` adds a reference. Runs in every
   `verify:packaging`, including the `checks (macOS)` PR job, so the scan is proven before a release.
-- **S16** (P653, P707) — `scripts/check-install-step.ts` replays `internal/releaseline/testdata/next_step_index.json`
-  (the Go stepping table rendered as release indexes) through `install.sh`'s awk `index_next_step`,
-  and checks the JXA `apiToIndex` fallback renders the same text as `releaseline.FormatIndex`.
 - **S17** (P707) — `scripts/check-install-resolve.ts` runs `resolve_release` and `download_release` against a
-  local fake GitHub (`Bun.serve`; the script's `GH_WEB`, `GH_API`, `CURL_PROTO` globals point at it):
-  latest, `--tag`, stepping, size and sha256 mismatch, malformed or failing index, missing disk
-  image, and the API fallback's 403 and 429 errors. The request log proves the normal path makes no API
-  call. The API-listing case needs `osascript` and runs only on macOS (the release build).
+  local fake GitHub (`Bun.serve`; the script's `GH_WEB` and `CURL_PROTO` globals point at it):
+  latest, `--tag`, size and sha256 mismatch, malformed or failing index, missing disk image.
 - **S13** (P332) — Kira Space's two Info plists match `go run ./apps/kira-space/tools/gendoctypes
   --check`: the generated document-type and imported-UTI block equals `internal/filetypes`.
 
@@ -552,14 +547,6 @@ The index is a publish-time snapshot: change draft or prerelease flags only by d
 never by editing them after publish. `--tag` of a tag not in the index dies with `not a published
 release`. Retention can leave a deleted intermediate listed until the next publish; `--tag` of it dies
 with `not a published release (its disk image is gone, HTTP 404)`. Step targets (a minor's first and last release) are always kept.
-Apps up to 0.3.14 pass no `--tag` in self-update mode (`--wait-pid`), so the script steps itself with
-an awk `index_next_step` over the index and the installed bundle's `CFBundleShortVersionString`,
-falling back to the index's newest release when no version or step is found. S16 holds it to the Go
-table. **Transitional fallback:** while the latest release has no index (HTTP 404: between the
-merge of this change and the v0.3.22 publish, or if that release fails) `install.sh` lists
-`/releases` over the API (up to 10 pages, no retry) and converts it with one JXA function
-(`apiToIndex`); a 403 or 429 there dies naming the rate limit. Drop the fallback, its JXA and S16's
-parity check at the v0.4 minor bump.
 Last patch holds a minor's migrations, so an old install must pass through it.
 
 **Release retention (P653, P656).** `release-retention.yml` deletes releases the updater no longer

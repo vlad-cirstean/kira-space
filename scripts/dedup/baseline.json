@@ -1,15 +1,15 @@
 {
-  "base": "73a159c38b70b8355b65dcfced46e80d6c936da1",
+  "base": "dd78d70fdfcf2f4b4956c60dc4dcb346e0b6c3da",
   "metrics": {
     "family.abort": 75,
-    "family.cache": 113,
+    "family.cache": 110,
     "family.case": 1,
     "family.clipboard": 23,
     "family.debounce": 62,
     "family.dialog": 78,
     "family.diff": 98,
     "family.error-map": 31,
-    "family.event-bus": 27,
+    "family.event-bus": 26,
     "family.file-watch": 51,
     "family.form-validate": 123,
     "family.format": 17,
@@ -26,16 +26,16 @@
     "family.retry": 12,
     "family.sandbox-denies": 4,
     "family.singleflight": 54,
-    "family.spawn": 57,
+    "family.spawn": 56,
     "family.sql-ident": 9,
     "family.storage-sync": 5,
     "family.tree": 13,
     "family.truncate": 61,
     "family.url": 56,
     "family.virtualization": 9,
-    "go.prod": 699,
+    "go.prod": 675,
     "go.test": 304,
     "ts.prod": 3317,
-    "ts.test": 14690
+    "ts.test": 14597
   }
 }

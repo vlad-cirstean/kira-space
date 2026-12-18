@@ -4,7 +4,7 @@ import { type ComputedRef, computed } from 'vue';
 import type { useProofWindowStore } from './state';
 import { proofViewIcon } from './viewIcon';
 
-/** A step shown as a tab. `id` is `${rev}:${ordinal}`, unique across both revisions. */
+/** A step shown as a tab. `id` is `${rev}:${ordinal}`,. */
 export interface ProofTab extends TabLike {
   kind: 'step';
   state: { rev: number; meta: ProofStepMeta };
@@ -19,7 +19,6 @@ export function createProofTabHost(
   tabs: ComputedRef<ProofTab[]>,
   activeId: ComputedRef<string | null>,
   store: ReturnType<typeof useProofWindowStore>,
-  badge?: (tab: ProofTab) => { icon: string; tooltip: string } | null,
 ): TabStripHost<'proof', ProofTab> {
   return {
     activeWorkspace: computed(() => 'proof' as const),
@@ -40,6 +39,5 @@ export function createProofTabHost(
     },
     iconFor: (tab) => ({ codicon: proofViewIcon(tab.state.meta.view) }),
     railColorFor: () => undefined,
-    tabBadge: badge,
   };
 }

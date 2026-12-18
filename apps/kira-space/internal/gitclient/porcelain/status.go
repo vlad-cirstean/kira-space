@@ -7,9 +7,10 @@ import (
 )
 
 // StatusArgs is status.get's spawn; --untracked-files=normal, never "all", so ignored files stay
-// out of the preflight set.
+// out of the preflight set. --ignore-submodules=all: git would run status inside each populated
+// submodule, whose config (a clean filter) an agent writes.
 func StatusArgs() []string {
-	return []string{"status", "--porcelain=v2", "--branch", "--untracked-files=normal", "-z"}
+	return []string{"status", "--porcelain=v2", "--branch", "--untracked-files=normal", "--ignore-submodules=all", "-z"}
 }
 
 // StatusBranchInfo is the "#" header's shape; a missing OID (Unborn) is the "(initial)" signal.

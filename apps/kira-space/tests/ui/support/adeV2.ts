@@ -142,6 +142,36 @@ export function adeBoardRow(
   });
 }
 
+/** The fixture board with `rowId` named, based and tipped from contract row `key` of `scenario`. */
+export function contractBoardRow(
+  scenario: string,
+  key: string,
+  rowId: string,
+  tip: string,
+  extra: Partial<AdeBoardFx['branches'][number]> = {},
+  after?: (board: AdeBoardFx) => void,
+): AdeBoardFx {
+  const [fx] = contract<{ name: string; base: string; baseInferred?: boolean }[]>(
+    scenario,
+    `AdeTaskService.Board#${key}`,
+  );
+  if (!fx) throw new Error('contract has no row');
+  return adeBoardRow(
+    rowId,
+    (cur) => ({
+      ...cur,
+      name: fx.name,
+      base: fx.base,
+      baseBranchId: '',
+      basePendingFrom: '',
+      baseInferred: fx.baseInferred,
+      tip,
+      ...extra,
+    }),
+    after,
+  );
+}
+
 /**
  * The fixture board with task T_alerts's repo-api branches replaced by `rows`: the first takes the
  * seeded `d_alerts_api` row, the rest are added after it.
@@ -545,6 +575,12 @@ export const SCRIPTS: ControlSnapshot = {
 export async function openTask(page: Page, id: string): Promise<void> {
   await selectTask(page, id);
   await page.locator('[data-testid="ade-main-tab"]').waitFor();
+}
+
+/** Opens the task, then the branch's panel. */
+export async function openBranchPanel(page: Page, taskId: string, branchId: string): Promise<void> {
+  await openTask(page, taskId);
+  await page.locator(`[data-testid="ade-task-branch"][data-branch-id="${branchId}"]`).click();
 }
 
 export async function openActivity(page: Page, id = 'T_alerts'): Promise<void> {

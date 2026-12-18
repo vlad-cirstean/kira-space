@@ -131,8 +131,6 @@ type TaskBoardDeps struct {
 	Sandbox         agentsandbox.Enforcer
 	SessionSandbox  *repos.AdeSessionSandboxRepo
 	ArtifactSources []ArtifactSource
-	// CallWait is how long a waiting call blocks before answering pending; 0 means default.
-	CallWait time.Duration
 	// TaskRequestWait is how long create_task waits for the user; 0 means prompts.AnswerWait.
 	TaskRequestWait time.Duration
 	// RepoFile names a repo's repo file (its stem, "" for none) and its error.
@@ -285,7 +283,6 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 	}
 	if deps.Approvals != nil {
 		deps.Approvals.Register(approvals.KindTaskCreate, taskCreateOwner{b})
-		deps.Approvals.Register(approvals.KindDetailsEdit, detailsOwner{b})
 	}
 	b.agent = agentmcp.NewServer(agentmcp.Options{Dir: deps.AgentDir, Space: b, Orchestrator: b, Prompts: b.prompts(), OnToolCall: b.mcpRecorder, Store: deps.GrantStore, Provider: b.grantProvider})
 	if deps.Tracker != nil {
@@ -567,13 +564,10 @@ func (b *TaskBoard) buildBoard(ctx context.Context) (adewire.Board, error) {
 		return adewire.Board{}, err
 	}
 
-	writes := model.AdeBranchFactWrites{Recounted: map[string]bool{}, Merged: map[string]model.AdeBranchMerge{}, Unmerged: map[string]string{}}
+	writes := model.AdeBranchFactWrites{Merged: map[string]model.AdeBranchMerge{}, Unmerged: map[string]string{}}
 	for _, id := range repoIDs {
 		res := results[id]
 		writes.HadCommits = append(writes.HadCommits, res.hadCommits...)
-		for k, v := range res.recounted {
-			writes.Recounted[k] = v
-		}
 		for k, v := range res.merged {
 			writes.Merged[k] = v
 		}
@@ -593,7 +587,7 @@ func (b *TaskBoard) buildBoard(ctx context.Context) (adewire.Board, error) {
 
 // writeBoardMarks persists computed marks off the build path to spare the next build.
 func (b *TaskBoard) writeBoardMarks(w model.AdeBranchFactWrites, marks []model.AdeBranchMark) {
-	if len(w.HadCommits) == 0 && len(w.Recounted) == 0 && len(w.Merged) == 0 && len(w.Unmerged) == 0 && len(marks) == 0 {
+	if len(w.HadCommits) == 0 && len(w.Merged) == 0 && len(w.Unmerged) == 0 && len(marks) == 0 {
 		return
 	}
 	b.goTracked(func() {
@@ -1002,7 +996,7 @@ func (b *TaskBoard) refreshRepo(ctx context.Context, id string) (out adewire.Rep
 
 	facts := b.repoFacts(ctx, id, mine, nil)
 	out.MergedInto = newlyMerged(mine, facts, f.marksBefore)
-	if _, err := b.deps.Tasks.MarkBranchFacts(model.AdeBranchFactWrites{HadCommits: facts.hadCommits, Recounted: facts.recounted, Merged: facts.merged, Unmerged: facts.unmerged}); err != nil {
+	if _, err := b.deps.Tasks.MarkBranchFacts(model.AdeBranchFactWrites{HadCommits: facts.hadCommits, Merged: facts.merged, Unmerged: facts.unmerged}); err != nil {
 		return refreshFailure(id, err), nil
 	}
 	return out, func(tctx context.Context) { b.refreshTail(tctx, id, f.entry, mine, facts) }

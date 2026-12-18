@@ -77,6 +77,9 @@ func (b *TaskBoard) OnTUICrashed(recordID string, code int) {
 	}
 	go func() {
 		defer b.untrack()
+		// Tracker queued the end fact before calling here: write it first, outside the task lock
+		// the fact worker takes, so the timeline reads end, then restart.
+		b.SettleFacts()
 		b.superviseCrash(recordID, code)
 	}()
 }

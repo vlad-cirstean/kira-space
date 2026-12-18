@@ -66,7 +66,6 @@ import type {
   Task,
   TaskArgs,
   TaskJira,
-  UndoAcceptArgs,
   UpdateHandoverArgs,
   UpdateTaskArgs,
   UpdateTaskRepoArgs,
@@ -529,14 +528,6 @@ export function useAddNote() {
   return useMutation({
     mutationFn: (args: AddNoteArgs) => control.adeTaskAddNote(args),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: handoversPrefix }),
-  });
-}
-
-/** Puts a file Kira accepted without asking back to the copy it replaced. */
-export function useUndoAccept() {
-  return useMutation({
-    mutationFn: (args: UndoAcceptArgs) => control.adeTaskUndoAccept(args),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['adetask'] }),
   });
 }
 

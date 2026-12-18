@@ -6,7 +6,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
@@ -17,14 +16,8 @@ import (
 type ProofLinks interface {
 	TaskProofs(taskID string) ([]proof.TaskProof, error)
 	Blobs() *store.Blobs
-	LegacyProofs(taskID string) ([]repos.LegacyProof, error)
 	PurgeTaskless()
-	SessionOf(taskID, slug string) (string, bool, error)
-	LinkOf(sessionID string) (taskID, slug string, ok bool, err error)
-	RaiseReview(id string)
-	WithdrawReview(id string)
 	NotifyChanged(id string)
-	SetOnEditResolved(fn func(sessionID string, accepted bool) error)
 	SetOnDelete(fn func(taskID, slug string) error)
 }
 
@@ -50,7 +43,7 @@ func (b *TaskBoard) TaskProofs(_ context.Context, taskID string) ([]adewire.Task
 			steps[j] = adewire.TaskProofStep{Ordinal: st.Ordinal, ID: st.ID, Description: st.Description, View: st.View, Source: st.Source}
 		}
 		out[i] = adewire.TaskProof{ProofID: r.ID, Name: r.Name, Summary: r.Summary, ClosedAt: r.ClosedAt, LinkedAt: r.LinkedAt,
-			Slug: r.Slug, SessionID: r.KiraSessionID, Rev: r.Rev, Pending: r.Pending, Steps: steps}
+			Slug: r.Slug, SessionID: r.KiraSessionID, Rev: r.Rev, Steps: steps}
 	}
 	return out, nil
 }
@@ -80,47 +73,7 @@ func (b *TaskBoard) proofIndex(taskID string) []taskfiles.ReadmeProof {
 	return out
 }
 
-// proofEditResolved makes files follow the user's decision: approve accepts the edit's bytes, deny
-// writes the accepted copy back.
-func (b *TaskBoard) proofEditResolved(sessionID string, accepted bool) error {
-	taskID, slug, ok, err := b.proofLinks().LinkOf(sessionID)
-	if err != nil || !ok || b.files == nil {
-		return err
-	}
-	mu := b.taskMu(taskID)
-	mu.Lock()
-	defer mu.Unlock()
-	ctx := withDetailsSession(b.ctxWithTask(b.ctx, taskID), detailsSession{role: taskfiles.RoleUser})
-	if accepted {
-		err = b.files.svc.AcceptProofFiles(taskID, slug, string(taskfiles.RoleUser))
-	} else {
-		err = b.files.svc.RestoreProof(ctx, taskID, slug)
-	}
-	if err != nil {
-		return err
-	}
-	b.mirrorTask(taskID, userMirror)
-	b.notifyBoardNow(taskChanged(taskID))
-	return nil
-}
-
-// ProofReview raises or withdraws the review of a proof's pending edit.
-func (e detailsEvents) ProofReview(_ context.Context, taskID, slug string, pending bool) error {
-	links := e.b.proofLinks()
-	if links == nil {
-		return nil
-	}
-	id, ok, err := links.SessionOf(taskID, slug)
-	if err != nil || !ok {
-		return err
-	}
-	if pending {
-		links.RaiseReview(id)
-	} else {
-		links.WithdrawReview(id)
-	}
-	return nil
-}
+type detailsEvents struct{ b *TaskBoard }
 
 // ProofChanged tells proof windows a proof's content changed.
 func (e detailsEvents) ProofChanged(_ context.Context, sessionID string) error {

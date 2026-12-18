@@ -1,6 +1,7 @@
 package adeflow_test
 
 import (
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -33,8 +34,8 @@ func TestAgentSpawn(t *testing.T) {
 	}{
 		"bad name":       {agentmcp.LaunchAgentArgs{Name: "Reviewer", Worktree: wt}, `Try "reviewer".`},
 		"reserved name":  {agentmcp.LaunchAgentArgs{Name: "user", Worktree: wt}, "lowercase letters"},
-		"no target":      {agentmcp.LaunchAgentArgs{Name: "helper"}, "exactly one of repo and worktree"},
-		"both targets":   {agentmcp.LaunchAgentArgs{Name: "helper", Repo: "api", Worktree: wt}, "exactly one of repo and worktree"},
+		"no target":      {agentmcp.LaunchAgentArgs{Name: "helper"}, "outside a worktree of this task"},
+		"both targets":   {agentmcp.LaunchAgentArgs{Name: "helper", Repo: "api", Worktree: wt}, "at most one of repo and worktree"},
 		"unknown effort": {agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt, Effort: "turbo"}, "effort"},
 		"unknown model":  {agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt, Model: "no-such-model"}, "model"},
 		"unknown agent":  {agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt, Provider: "nope"}, "unknown provider"},
@@ -70,14 +71,10 @@ func TestAgentSpawn(t *testing.T) {
 	if ev.Spawn == nil || ev.Spawn.Name != "helper" || ev.Spawn.Model != "sonnet" || ev.Spawn.Effort != "high" {
 		t.Fatalf("spawn event = %+v, want helper on sonnet/high", ev)
 	}
-	f.waitAgentStarted(t, "helper")
 	f.app.Contract(t, krScenario, "Timeline#spawn", f.timeline(t), krMask)
 
 	// A second worktree of the same repo makes a repo target ambiguous.
-	second, err := f.app.W.AdeBoard.AddWorktree(ctx, call, agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/second", Base: "main"})
-	if err != nil {
-		t.Fatalf("worktree.add: %v", err)
-	}
+	second := bashWorktree(t, f.app, filepath.Join(f.app.Work, "api"), f.task.ID, "feat/second", "main")
 	if _, err := spawn(agentmcp.LaunchAgentArgs{Name: "other", Repo: "api"}); err == nil || !strings.Contains(err.Error(), "has several worktrees on this task; give worktree") {
 		t.Fatalf("spawn by repo = %v, want the several-worktrees refusal", err)
 	}
@@ -87,6 +84,67 @@ func TestAgentSpawn(t *testing.T) {
 	if n := f.openedCount(); n != 2 {
 		t.Fatalf("opened %d windows, want 2", n)
 	}
+}
+
+// A spawn with no target starts in the caller's own worktree.
+func TestAgentSpawnDefaultTarget(t *testing.T) {
+	f := newSupFixture(t, []fakeagent.Action{{WaitFile: t.TempDir() + "/never"}})
+	l := f.start(t)
+	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
+	caller := agentmcp.SpaceCall{TaskID: f.task.ID, SessionID: l.SessionID}
+	res, err := f.app.W.AdeBoard.LaunchAgent(ctx, caller, agentmcp.LaunchAgentArgs{Name: "walker", Prompt: "go"})
+	if err != nil {
+		t.Fatalf("agent.spawn with no target: %v", err)
+	}
+	if res.Worktree != wt {
+		t.Fatalf("worktree = %s, want the caller's %s", res.Worktree, wt)
+	}
+}
+
+// A repo the task lacks but Kira has registered is added to the task: a draft row gets its branch
+// and worktree, and the reply says so. An unregistered name adds nothing. Contract
+// ade-kira-requests: tests/ui/ade-v2-kira-requests.spec.ts reads Board#spawnDeclared.
+func TestAgentSpawnDeclaresRepo(t *testing.T) {
+	f := newSupFixture(t, []fakeagent.Action{{WaitFile: t.TempDir() + "/never"}})
+	f.start(t)
+	docsRepo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "docs"))
+	docs := importRepo(t, f.app, docsRepo.Dir)
+	rowsOf := func() []adewire.Branch {
+		var out []adewire.Branch
+		for _, br := range branchesOf(t, f.app, f.task.ID) {
+			if br.CodeRepoID == docs.ID {
+				out = append(out, br)
+			}
+		}
+		return out
+	}
+
+	before := f.openedCount()
+	if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "ghost", Repo: "no-such-repo", Prompt: "go"}); err == nil || !strings.Contains(err.Error(), "not on this task") {
+		t.Fatalf("spawn in an unregistered repo = %v, want the task refusal", err)
+	}
+	if n := len(branchesOf(t, f.app, f.task.ID)); n != 1 || f.openedCount() != before {
+		t.Fatalf("refused spawn left %d rows and %d windows", n, f.openedCount()-before)
+	}
+
+	res, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "docs-helper", Repo: "docs", Prompt: "go"})
+	if err != nil {
+		t.Fatalf("agent.spawn in a new repo: %v", err)
+	}
+	if !strings.Contains(res.Note, "is now on this task") {
+		t.Fatalf("note = %q, want the repo-added note", res.Note)
+	}
+	rows := rowsOf()
+	if len(rows) != 1 || rows[0].Name == "" || rows[0].Worktree != res.Worktree {
+		t.Fatalf("docs rows = %+v, want one named row at %s", rows, res.Worktree)
+	}
+	if _, err := os.Stat(res.Worktree); err != nil {
+		t.Fatalf("worktree is not on disk: %v", err)
+	}
+	if f.openedCount() != before+1 {
+		t.Fatalf("opened %d windows, want 1 more", f.openedCount()-before)
+	}
+	f.app.Contract(t, krScenario, "AdeTaskService.Board#spawnDeclared", rows, krMask)
 }
 
 // A spawned agent has no sandbox of its own: it takes the task's, the owner's choice; take over
@@ -202,9 +260,9 @@ func TestStepAgentSpawnGrant(t *testing.T) {
 	}
 }
 
-// A step agent switches its worktree's branch through state: the git actions are no orchestrator
-// privilege.
-func TestStepAgentStateBranchSwitch(t *testing.T) {
+// A step agent that calls a removed action gets an invalid item naming the Bash route, never an
+// MCP error.
+func TestStepAgentRemovedAction(t *testing.T) {
 	sw := stateCall("branch.switch", map[string]any{"branch": "feat/step-switch", "base": "main"})
 	f := newSupFixture(t, []fakeagent.Action{{MCP: []fakeagent.MCPCall{sw}}, {WaitFile: filepath.Join(t.TempDir(), "never")}})
 	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
@@ -212,10 +270,27 @@ func TestStepAgentStateBranchSwitch(t *testing.T) {
 		t.Fatalf("agent.spawn impl: %v", err)
 	}
 	reply, errText := stateReply(t, f.app, "mcp-branch.switch-1.json")
-	if errText != "" || replyItem(t, reply)["status"] != "done" {
-		t.Fatalf("step agent branch.switch = %v %q, want done", reply, errText)
+	it := replyItem(t, reply)
+	fix, _ := it["fix"].(string)
+	if errText != "" || it["status"] != "invalid" || !strings.Contains(fix, "git switch") || !strings.Contains(fix, "Bash") {
+		t.Fatalf("step agent branch.switch = %v %q, want invalid with the Bash fix", reply, errText)
 	}
-	if got := gitOut(t, wt, "rev-parse", "--abbrev-ref", "HEAD"); got != "feat/step-switch" {
-		t.Fatalf("worktree branch = %s, want feat/step-switch", got)
+}
+
+// With the orchestrator and a spawned agent live, a file edit in the task folder lands as an agent
+// write, not as drift for the disk banner.
+func TestTaskFileEditWithSeveralAgents(t *testing.T) {
+	f := newSupFixture(t, []fakeagent.Action{{WaitFile: t.TempDir() + "/never"}})
+	f.start(t)
+	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
+	if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "helper", Worktree: wt}); err != nil {
+		t.Fatalf("agent.spawn: %v", err)
+	}
+	folder := dfFolder(t, f.app, f.task.ID)
+	const rel, body = "notes/20261101T100000-helper.md", "Helper note."
+	dfWrite(t, folder, rel, body)
+	testx.WaitUntil(t, waitFor, func() bool { return slices.Contains(dfHandoverBodies(t, f.app, f.task.ID), "note: "+body) })
+	if changes := dfDisk(t, f.app, f.task.ID); len(changes) != 0 {
+		t.Fatalf("disk changes = %+v, want the edit applied as an agent write", changes)
 	}
 }

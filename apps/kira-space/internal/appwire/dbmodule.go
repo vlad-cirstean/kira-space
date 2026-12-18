@@ -24,7 +24,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/config"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/configsync"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connections"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/connfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/dbaudit"
@@ -108,14 +107,6 @@ func (w *Wired) wireAdapters(deps *appcore.Deps, opts Options, opLog *oplog.Log)
 	secretStore := secrets.NewStore(db.DB, opts.Cipher)
 	apiSecrets := environments.NewSecrets(secretStore, db.DB, sqlb.SQLite, environments.CollectionSecretOwner)
 	envSecrets := environments.NewSecrets(secretStore, db.DB, sqlb.SQLite, environments.SecretOwner)
-	// drop at v0.4.0: environments leave the api folder once, before either folder loads.
-	if err := environments.MoveFromAPI(environments.MoveOptions{
-		DB:     db.DB,
-		APIDir: configfs.ModuleDir(home, apifiles.Folder), EnvDir: configfs.ModuleDir(home, environments.Folder),
-		SyncDir: filepath.Join(configfs.Root(home), configsync.DirName),
-	}); err != nil {
-		return nil, err
-	}
 	apiFiles, err := apifiles.New(apifiles.Options{
 		DB: db.DB, Dir: configfs.ModuleDir(home, apifiles.Folder), Secrets: apiSecrets,
 		OnChange: func(ch apifiles.Changes) { bridge.EmitApiChanges(emitter, ch) },
@@ -283,7 +274,7 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 		Emit: func(taskID string) { emitter.Emit(adewire.ChannelDbAudit, adewire.DbAuditEvent{TaskID: taskID}) },
 	})
 	proofDeps := proof.Deps{
-		Repo: repositories.Proof, Approvals: w.Approvals,
+		Repo: repositories.Proof,
 		Emit: func(channel string, payload any) { emitter.Emit(channel, payload) },
 	}
 	if opts.Clock != nil {
@@ -295,7 +286,6 @@ func (w *Wired) wireDbServices(dbm *dbModule, opts Options) (*proof.Service, *db
 		proofDeps.Blobs = blobs
 	}
 	proofSvc := proof.New(proofDeps)
-	proofSvc.RaisePendingReviews()
 	proofTargets := &bridge.ProofWindowTargets{}
 	shellForProof := &registryShell{windows: w.Windows}
 

@@ -36,11 +36,9 @@ A markdown step shows text and tables. A `mermaid` block in it draws a flowchart
 
 An image step shows a PNG, JPEG, WebP or SVG file from the proof folder, such as a screenshot of the interface the agent checked. The window fits it to the width and scrolls a tall one. A GIF, an animated image or an SVG with scripts or outside references is refused, and the reply to `step.finish` says why.
 
-## Edits wait for you
+## Edits land
 
-When an agent edits or deletes an accepted proof, it gives a reason and the change waits. Your own edits apply at once. The window shows **Current**, **Proposed** and **Compare**. A step tab and the change panel carry a badge: added, changed, removed or unchanged. Accept or reject the edit.
-
-<DocShot id="build-proof-compare" />
+When an agent edits an accepted proof, the edit lands as the current revision at once, and the window shows it. Deleting the proof folder removes the proof. An open window shows a marker when the proof changed.
 
 ## Proof in the task
 

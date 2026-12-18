@@ -2,7 +2,6 @@ package ade
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"path/filepath"
@@ -100,29 +99,6 @@ func (b *TaskBoard) donorBusy(ctx context.Context, row model.AdeTaskBranch) (str
 	return fmt.Sprintf("Branch %s is checked out in task %q, where %s. Try again when that ends.", row.Name, b.taskTitleOf(row.TaskID), why), nil
 }
 
-func toolMessageOf(err error) string {
-	var te agentmcp.ToolError
-	if errors.As(toolErr(err), &te) {
-		return te.Error()
-	}
-	return err.Error()
-}
-
-// rowBusyRefusal refuses while Kira Space works on the branch (sandbox, rebase, prepare script);
-// fixed says what stays fixed.
-func (b *TaskBoard) rowBusyRefusal(ctx context.Context, sb model.AdeTaskBranch, fixed string) string {
-	if b.branchSandboxed(ctx, sb) {
-		return fmt.Sprintf("Branch %s runs in a sandbox; %s until that ends.", sb.Name, fixed)
-	}
-	b.runMu.Lock()
-	_, setting := b.setupLive[sb.ID]
-	b.runMu.Unlock()
-	if setting {
-		return fmt.Sprintf("The prepare script is still running on %s. Try again when it ends.", sb.Name)
-	}
-	return ""
-}
-
 func (b *TaskBoard) branchSandboxed(ctx context.Context, sb model.AdeTaskBranch) bool {
 	wt := b.worktreePath(ctx, sb)
 	b.runMu.Lock()
@@ -149,46 +125,6 @@ func (b *TaskBoard) followTaskLink(ctx context.Context, tc *taskCtx, entry *gits
 	if _, err := b.deps.Tasks.UpdateTask(tc.task.ID, model.AdeTaskPatch{HostURL: &next}); err != nil {
 		slog.Warn("ade: rename task link", "scope", "ade", "task", tc.task.ID, "err", err)
 	}
-}
-
-// otherWorkOn says why the row's folder is in use by someone else, "" when free: a switch would
-// swap files under that work. The text is a fact for a note.
-func (b *TaskBoard) otherWorkOn(call agentmcp.SpaceCall, sb model.AdeTaskBranch) (string, error) {
-	why := ""
-	if name := b.claimOn(sb.ID); name != "" {
-		why = fmt.Sprintf("script run %s runs in this worktree", name)
-	}
-	if why == "" {
-		// A task-level session (step, review agent) has no BranchID and works in every own
-		// worktree.
-		other, err := b.runningTUI(func(s model.AdeSession) bool {
-			return s.ID != call.SessionID && (s.BranchID == sb.ID || (s.BranchID == "" && s.TaskID == sb.TaskID))
-		})
-		if err != nil {
-			return "", err
-		}
-		if other != nil {
-			why = "another agent session works in this worktree"
-		}
-	}
-	return why, nil
-}
-
-// taskRepoRows are the task's live rows in the repo: the named branch, and the first row of the
-// agent's kind awaiting a name.
-func taskRepoRows(tc *taskCtx, codeRepoID, branch string) (named, draft *model.AdeTaskBranch) {
-	for i, br := range tc.branches {
-		if br.CodeRepoID != codeRepoID {
-			continue
-		}
-		switch {
-		case br.Name == branch:
-			named = &tc.branches[i]
-		case br.Name == "" && br.Kind == model.AdeBranchKindMine && draft == nil:
-			draft = &tc.branches[i]
-		}
-	}
-	return named, draft
 }
 
 func (b *TaskBoard) callSource(tc *taskCtx, call agentmcp.SpaceCall) (source, step string) {

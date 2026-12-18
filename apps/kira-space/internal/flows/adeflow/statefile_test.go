@@ -1,6 +1,7 @@
 package adeflow_test
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -15,7 +16,7 @@ func revOf(doc map[string]any) int {
 // state.yaml follows the board: a branch made via git exec reaches the file with its setup status;
 // an agent's edit is restored.
 func TestDetailsStateFile(t *testing.T) {
-	f := newRemoveFixture(t, []fakeagent.Action{{Name: "done"}})
+	f := newRemoveFixture(t, []fakeagent.Action{{MCP: []fakeagent.MCPCall{stateCall("steps.set", map[string]any{"steps": []any{map[string]any{"name": "Seed"}}})}}, {WaitFile: filepath.Join(t.TempDir(), "never")}})
 	hasBranch := func(name string) func(map[string]any) bool {
 		return func(d map[string]any) bool {
 			repos, _ := d["repos"].([]any)
@@ -29,7 +30,8 @@ func TestDetailsStateFile(t *testing.T) {
 			return false
 		}
 	}
-	f.agentCreate(t, "api", "feat/state")
+	// The agent session starts the writer that follows the board.
+	f.start(t, "feat/state")
 	first := stateYAML(t, f.app, f.task.ID, hasBranch("feat/state"))
 	task, _ := first["task"].(map[string]any)
 	if task["id"] != f.task.ID {

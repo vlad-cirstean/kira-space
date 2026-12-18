@@ -113,11 +113,26 @@ func (b *TaskBoard) worktreeDirOf(repoName, path string) string {
 	return path
 }
 
-// worktreeDirFor returns <home>/kira-space-wts/<repo>/<wt_id>, reserving the name on first use; a
-// path owned elsewhere is taken.
+// worktreeDirFor returns the row's worktree folder, reserving a fresh one in the task's worktree
+// folder on first use (the sandbox allows that whole folder). A legacy row keeps its
+// <home>/kira-space-wts/<repo>/<wt_id> folder; a path owned elsewhere is taken.
 func (b *TaskBoard) worktreeDirFor(sb model.AdeTaskBranch, repoName, owned string) (string, error) {
 	if filepath.IsAbs(sb.WorktreeDir) {
 		return sb.WorktreeDir, nil
+	}
+	if sb.WorktreeDir == "" && sb.TaskID != "" {
+		root, err := b.ensureTaskWorktreeRoot(sb.TaskID)
+		if err != nil {
+			return "", err
+		}
+		stored, err := b.deps.Tasks.ReserveWorktreeDir(sb.ID, b.freshWorktreePath(filepath.Join(root, pathSegment(repoName))))
+		if err != nil {
+			return "", err
+		}
+		if filepath.IsAbs(stored) {
+			return stored, nil
+		}
+		sb.WorktreeDir = stored
 	}
 	parent := filepath.Join(WorktreesBase(b.deps.HomeDir), pathSegment(repoName))
 	dir := sb.WorktreeDir
@@ -337,4 +352,15 @@ func (c *attachCache) worktree(ctx context.Context, sb model.AdeTaskBranch) (att
 
 func (b *TaskBoard) rowWorktree(ctx context.Context, sb model.AdeTaskBranch) (attachment, error) {
 	return b.newAttachCache().worktree(ctx, sb)
+}
+
+// freshWorktreePath is an unused wt_ folder under parent.
+func (b *TaskBoard) freshWorktreePath(parent string) string {
+	for range maxWorktreeDirTry {
+		path := filepath.Join(parent, ids.New(ids.Worktree))
+		if ok, err := fileservice.Host().Exists(path); err == nil && !ok {
+			return path
+		}
+	}
+	return filepath.Join(parent, ids.New(ids.Worktree))
 }

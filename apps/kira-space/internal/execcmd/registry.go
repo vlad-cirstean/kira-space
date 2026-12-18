@@ -88,6 +88,8 @@ type Entry struct {
 	Target      TargetKind
 	Verbs       []string // rule verb vocabulary; nil derives Renderer.Verbs names
 	Defaults    Levels   // default action per effect; Settings may store none
+	// NoReview is true when output review does not apply (git output is never held).
+	NoReview bool
 	// TargetLabel names the rule target in deny text, such as "context" or "host".
 	TargetLabel string
 	// PassEnv lists variables copied from Kira's environment when set; never a credential name.

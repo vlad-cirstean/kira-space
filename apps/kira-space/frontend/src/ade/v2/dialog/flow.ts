@@ -36,7 +36,7 @@ export interface FlowDeps {
   ask: (args: AskArgs) => Promise<unknown>;
   setBranchBase: (args: SetBranchBaseArgs) => Promise<void>;
   recordMerge: (args: RecordMergeArgs) => Promise<void>;
-  /** Lets the branch's agent run the merge's git steps through exec. */
+  /** Keeps the merge target's worktree out of passive placement while the agent merges in Bash. */
   beginMerge: (args: BeginMergeArgs) => Promise<void>;
   endMerge: (args: BranchArgs) => Promise<void>;
   /** The merge prompt rendered in Go. */
@@ -150,7 +150,8 @@ async function sendRebase(deps: FlowDeps, spec: DialogSpec, state: DialogState):
 }
 
 /** Recorded only when the dialog's own turn finishes (`Stop`), never on `SessionEnd`. The grant
- * lets the agent's exec git do the merge; it ends with the turn. */
+ * keeps the target worktree out of placement while the agent merges in Bash; it ends with the
+ * turn. */
 async function sendMerge(deps: FlowDeps, spec: DialogSpec, state: DialogState): Promise<void> {
   const branchId = spec.branchId ?? '';
   const target = spec.target ?? '';

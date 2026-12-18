@@ -28,7 +28,7 @@ Global environments, independent of the Api module. Package `apps/kira-space/int
 - Code lives in `packages/workbench/src/environments/`; the app provides an `EnvironmentsSeam` at startup (`apps/kira-space/frontend/src/environments/seam.ts`, via `startStudioSync`), because a package cannot import app code. Server state is TanStack Query (`queries.ts`: list, variable rows per owner, `Effective`, config files); `applyDataChange` turns each `kira:api:dataChanged` and `kira:environments:changed` change into a refetch.
 - One Pinia store `useEnvironmentsStore`: the environment list, the active selection and each incognito tab's in-memory pick (an incognito tab on the `active` binding picks for itself, never moving the app-wide one). `resolveEnvironmentId(list, binding, override)` is the one binding lookup.
 - One picker `EnvironmentPicker.vue`: mode `active` (status bar `EnvironmentStatusItem.vue`, every module) and mode `binding` (request toolbars: Off, Active (name), each environment pinned). A saved request edits its collection's binding; a scratch tab edits its own state.
-- One editor tab, kind `environments-editor` (`EnvironmentsView.vue`: the matrix, the file editor, config problems), global like a terminal: it opens in the visible workspace, one per workspace, from the picker, the collections panel or the shortcut `app.environments` (⌥⌘E, in every module). Persisted `environments` and `variable-set` tabs reopen as it (`restoreLegacyVariableTabs`; drop at v0.4.0).
+- One editor tab, kind `environments-editor` (`EnvironmentsView.vue`: the matrix, the file editor, config problems), global like a terminal: it opens in the visible workspace, one per workspace, from the picker, the collections panel or the shortcut `app.environments` (⌥⌘E, in every module).
 
 ## Runs and ADE script references (P862 Part 3)
 
@@ -44,12 +44,7 @@ Global environments, independent of the Api module. Package `apps/kira-space/int
 
 - Module `environments`, shared mode, same literal-credential gate as `api`. A shared `api/*.environment.yaml` shows as a blocked row (move it to `environments/`) and never applies.
 
-## Migration from v0.3.32 (drop at v0.4.0)
-
-- SQL `0128_p862_environments.sql`: copies `api_environments`, the environment rows of `api_variables` and their history into the new tables with the same ids, rebuilds `api_variables` without `environment_id` and `secret_value`, renames the `config_last_valid` folder.
-- `environments.MoveFromAPI` (appwire startup, idempotent): copies each `*.environment.yaml` from the api folder, copies referenced sealed secrets owner `api` to `environments`, adds `environment: active` to collection files without the key (keeps the old active-environment behavior; a collection created afterwards has no key and reads none), moves the config sync mode, deactivated list and merge bases, then removes the originals and the moved secrets no collection file names. Marked `// drop at v0.4.0` (`migrate.go`).
-
 ## Tests
 
 - Unit `environments/effective_test.go` (layer, shadowing and duplicate-name matrix).
-- Flows `envflow`: `TestEnvironmentsResolve` (contract `environments-resolve.json`, read by `tests/ui/studio/environments-resolve.spec.ts`, which asserts the same resolved URLs, masked header and picker labels), `TestEnvironmentsMigration`; `configsyncflow` `TestEnvironmentsModuleAndMovedFile`; storage `TestMigration0128Environments`. The `apiflow` flows cover variables, edits, agent access and files over both stores.
+- Flows `envflow`: `TestEnvironmentsResolve` (contract `environments-resolve.json`, read by `tests/ui/studio/environments-resolve.spec.ts`, which asserts the same resolved URLs, masked header and picker labels); `configsyncflow` `TestEnvironmentsModuleAndMovedFile`. The `apiflow` flows cover variables, edits, agent access and files over both stores.

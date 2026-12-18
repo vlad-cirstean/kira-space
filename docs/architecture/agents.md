@@ -188,13 +188,13 @@ easier, or its error clearer.
 
 - One source per fact. `headless.space.instructions` (MCP Instructions): when to call `state`, names the worktree helpers.
   `headless.space.suffix`: the git offers. `headless.space.files`: file rules, README holds the format. Each `state` action line starts
-  with when to call it. `worktree.remove` shows one form, `{worktree}`; `{repo, branch}` stays accepted, undocumented.
-- Git: Bash, exec, state. Prompts offer Bash for any git or gh command, the `state` helpers (`worktree.add` with the
-  task worktree folder as default, `branch.switch`, `branch.rename`), exec git outside a sandbox and `branch.base`
-  after a rebase, open to every task agent. Kira refuses none of it: results carry `note:` lines. Bash git is not denied; Kira follows HEAD
-  moves (drift flags) and adopts a worktree added in Bash. Only the owner's exec rules ask or deny.
-  exec's grammar is `fetch`, `pull --ff-only`, `push`, lease push, `push --delete`, `clone`, `ls-remote`, `remote`.
-  An undeclared registered repo is declared on its first git use. See `ade.md` "Git: Bash, exec, state".
+  with when to call it.
+- Git: Bash and exec. Prompts offer Bash for any git or gh command (Kira follows switches, renames, rebases and
+  worktrees made there; the task worktree folder is the default place) and exec git
+  outside a sandbox, open to every task agent. Kira refuses none of it: results carry `note:` lines. Bash git is not denied;
+  Kira follows HEAD moves and adopts a worktree added in Bash. Only the owner's exec rules ask or deny.
+  exec's grammar is `fetch`, `pull`, `push`, `push --delete`, `clone`, `ls-remote`, `remote show`; known flags pass (`gitFlagSpecs`; a separate value argument is consumed as git reads it); a flag Kira cannot classify must attach its value (`--depth=1`), and a few that run a program or name a URL are denied. Git runs in the registered repo's or worktree's root, never in a nested repo below it.
+  An undeclared registered repo is declared on its first git use. See `ade.md` "Git: Bash and exec".
 - Task files. `links.yaml` is always written (`links: []` when empty); its header and the README name the entry shape
   (`taskfiles.LinkEntryExample`). `parseLinks` (agent path only) takes a missing `kind` as `link`, a missing title as
   URL host plus path (or the ref), a bare URL item as a link. Unknown keys and bad kinds name the valid ones
@@ -215,7 +215,7 @@ Kira adds no rule, gate, refusal or sandbox the owner did not configure (N25).
 Kira adds no deny, disallow, permission mode or refusing hook answer to an agent's own tools (Bash, Edit, Write,
 WebFetch, MCP servers, any built-in) on any launch.
 
-Owner-set rules pass through unchanged. Owner-set means one of (`Agent rules` settings, `agent.stopGate`, `confirmTaskCreate`, `rejectStaleDrafts`, `reviewDetailsEdits`, `reviewTaskWrites`, `stepAgentsSpawn`, count too):
+Owner-set rules pass through unchanged. Owner-set means one of (`Agent rules` settings, `agent.stopGate`, `confirmTaskCreate`, `reviewTaskWrites`, `stepAgentsSpawn`, count too):
 
 - the owner's own agent config files (`~/.claude/settings*.json`, project `.claude/settings*.json`, OpenCode config):
   Kira reads them, never writes them;
@@ -271,5 +271,5 @@ never a deny.
 
 ## Agent MCP grants on a runner (P842 Part 13)
 
-- A grant carries `RunnerPort` when its agent runs on a kira-runner: the MCP config then points at the runner's loopback proxy and the grant persists (`agentmcp.Options.Store`, table `runner_grants`, salted hash only). `agentmcp.Server.Restore(session)` registers it again after a restart so the agent's token keeps working; the grant ends with its session. A OneShot `finish_step` accepted before a restart stays accepted. Details: `docs/architecture/runner.md` "MCP proxy, persisted grants, decision hooks".
+- A grant carries `RunnerPort` when its agent runs on a kira-runner: the MCP config then points at the runner's loopback proxy and the grant persists (`agentmcp.Options.Store`, table `runner_grants`, salted hash only). `agentmcp.Server.Restore(session)` registers it again after a restart so the agent's token keeps working; the grant ends with its session. Details: `docs/architecture/runner.md` "MCP proxy, persisted grants, decision hooks".
 

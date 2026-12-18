@@ -183,6 +183,7 @@ func (b *TaskBoard) buildNewTask(ctx context.Context, args adewire.CreateTaskArg
 		branches[i] = model.AdeTaskBranch{
 			ID: ids.NewID(), TaskID: task.ID, CodeRepoID: repoID, Kind: model.AdeBranchKindMine,
 			Position: i, AddedAt: task.CreatedAt, Base: base, BaseBranchID: baseBranchID,
+			BaseInferred: noBaseChosen(args.Bases[repoID]),
 		}
 	}
 	return newTask{task: task, branches: branches}, nil
@@ -307,6 +308,11 @@ func (b *TaskBoard) reviewBranchesToMine(taskID string) ([]model.AdeTaskBranch, 
 	return out, nil
 }
 
+// noBaseChosen: the zero choice is main, which Kira follows from git until someone sets one.
+func noBaseChosen(c adewire.BaseChoice) bool {
+	return c.Ref == "" && c.BranchID == ""
+}
+
 func (b *TaskBoard) AddTaskRepo(ctx context.Context, args adewire.AddTaskRepoArgs) (adewire.Branch, error) {
 	if err := b.requireRepos([]string{args.CodeRepoID}); err != nil {
 		return adewire.Branch{}, err
@@ -321,6 +327,7 @@ func (b *TaskBoard) AddTaskRepo(ctx context.Context, args adewire.AddTaskRepoArg
 	sb, err := b.deps.Tasks.AddBranch(model.AdeTaskBranch{
 		ID: ids.NewID(), TaskID: args.TaskID, CodeRepoID: args.CodeRepoID, Kind: model.AdeBranchKindMine,
 		AddedAt: b.deps.Now().UnixMilli(), Base: base, BaseBranchID: baseBranchID,
+		BaseInferred: args.Base == nil || noBaseChosen(*args.Base),
 	})
 	if err != nil {
 		return adewire.Branch{}, err
@@ -552,14 +559,14 @@ func (b *TaskBoard) attachExistingBranch(ctx context.Context, args adewire.AddEx
 		if target.kind == model.AdeBranchKindReview {
 			task.Kind, task.Owner = model.AdeTaskKindReview, target.row.AuthorName
 		}
-		sb = model.AdeTaskBranch{ID: ids.NewID(), TaskID: task.ID, CodeRepoID: args.CodeRepoID, Name: args.Name, Kind: target.kind, AddedAt: now}
+		sb = model.AdeTaskBranch{ID: ids.NewID(), TaskID: task.ID, CodeRepoID: args.CodeRepoID, Name: args.Name, Kind: target.kind, AddedAt: now, BaseInferred: true}
 		if task, err = b.deps.Tasks.CreateTask(task, []model.AdeTaskBranch{sb}, nil, nil); err != nil {
 			return adewire.AddExistingBranchResult{}, err
 		}
 		b.mirrorTask(task.ID, userMirror)
 		b.ensureTaskWorktreeRootLogged(task.ID)
 	} else {
-		sb = model.AdeTaskBranch{ID: ids.NewID(), TaskID: task.ID, CodeRepoID: args.CodeRepoID, Name: args.Name, Kind: target.kind, AddedAt: now}
+		sb = model.AdeTaskBranch{ID: ids.NewID(), TaskID: task.ID, CodeRepoID: args.CodeRepoID, Name: args.Name, Kind: target.kind, AddedAt: now, BaseInferred: true}
 		draft, err := b.draftOf(task.ID, args.CodeRepoID)
 		if err != nil {
 			return adewire.AddExistingBranchResult{}, err

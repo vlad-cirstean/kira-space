@@ -4,7 +4,6 @@
       "diff": "--- a/notes/<time>-<id:1>.md\n+++ b/notes/<time>-<id:1>.md\n@@ -1 +1 @@\n-First note.\n+Edited outside.\n",
       "kind": "note",
       "path": "notes/<time>-<id:1>.md",
-      "pending": false,
       "problem": "",
       "state": "edited"
     }
@@ -15,7 +14,6 @@
         "closedAt": 0,
         "linkedAt": 0,
         "name": "Second",
-        "pending": false,
         "proofId": "<id:1>",
         "rev": 2,
         "sessionId": "<masked>",

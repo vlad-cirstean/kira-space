@@ -49,17 +49,6 @@ func TestBlobSweepLiveSetAndAge(t *testing.T) {
 	if err := cache.Propose(e.repo.DB, repos.ProofEdit{SessionID: "p1", Name: "n", Steps: []repos.ProofStepRow{step(pend)}, Now: 2}); err != nil {
 		t.Fatal(err)
 	}
-	// The replaced copy of an auto-accept lives until the accept is undone.
-	kept, undone := put("kept for undo", true), put("undone copy", true)
-	for id, sum := range map[string]string{"a1": kept, "a2": undone} {
-		if _, err := e.repo.DB.Exec(`INSERT INTO ade_task_events (id, task_id, at, kind, actor_role, actor_session, actor_name, data) VALUES (?, ?, 1, 'auto.accept', 'kira', '', '', ?)`,
-			id, e.taskID, fmt.Sprintf(`{"prior":[{"path":"notes/x.md","sha256":%q}]}`, sum)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if _, err := e.repo.DB.Exec(`INSERT INTO ade_task_events (id, task_id, at, kind, actor_role, actor_session, actor_name, data) VALUES ('u2', ?, 2, 'auto.undo', 'user', '', '', '{"undoOf":"a2"}')`, e.taskID); err != nil {
-		t.Fatal(err)
-	}
 	live, err := e.repo.LiveBlobKeys()
 	if err != nil {
 		t.Fatal(err)
@@ -68,16 +57,13 @@ func TestBlobSweepLiveSetAndAge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n != 2 {
-		t.Fatalf("removed %d blobs, want 2", n)
+	if n != 1 {
+		t.Fatalf("removed %d blobs, want 1", n)
 	}
-	for name, sum := range map[string]string{"task file": file, "current rev": cur, "pending rev": pend, "fresh": fresh, "reused": reused, "auto-accept prior": kept} {
+	for name, sum := range map[string]string{"task file": file, "current rev": cur, "pending rev": pend, "fresh": fresh, "reused": reused} {
 		if _, ok, _ := blobs.Get(sum); !ok {
 			t.Errorf("%s blob swept", name)
 		}
-	}
-	if _, ok, _ := blobs.Get(undone); ok {
-		t.Error("blob of an undone auto-accept kept")
 	}
 	if _, ok, _ := blobs.Get(orphan); ok {
 		t.Error("old unreferenced blob kept")

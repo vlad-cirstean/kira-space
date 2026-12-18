@@ -9,10 +9,10 @@ export const BINDING_OFF = 'off';
 export const BINDING_ACTIVE = 'active';
 
 /**
- * What a consumer reads: 'off', 'active' or an environment id (its file stem). A tab stored before
- * bindings existed follows the active environment; drop that default at v0.4.0.
+ * What a consumer reads: 'off', 'active' or an environment id (its file stem). An absent binding is
+ * off, as in Go.
  */
-export const bindingSchema = z.string().default(BINDING_ACTIVE);
+export const bindingSchema = z.string().default(BINDING_OFF);
 export type Binding = string;
 
 /** An environment is a named, coloured set of variables, global to the app. */

@@ -68,7 +68,7 @@ func Readme(in ReadmeInput) string {
 		"Read-only, Kira rewrites: README.md, task.yaml, state.yaml (step, repos, setup, runs, children). State changes: call state.",
 		fmt.Sprintf("Write: %s proofs/<slug>/proof.md (format below).", draftLine(OneLine(step, 80))),
 		"links.yaml: add every PR, issue, deployment or doc you create or use, one line each: - {kind: changeRequest, title: Fix login, url: https://...}.",
-		"Another agent's notes, handovers, proofs and links: editing an older one or deleting any waits for the user's approval; Kira asks.",
+		"Notes, handovers, proofs and links, another agent's included, land as you write them.",
 		"Write a proof for any checkable result before finishing.",
 	}...)
 	lines = append(lines, proofExample...)

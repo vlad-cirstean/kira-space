@@ -1,36 +1,4 @@
 {
-  "AdeTaskService.Board#afterRemove": {
-    "branchIds": [
-      "<id:1>",
-      "<id:2>"
-    ],
-    "color": 0,
-    "createdAt": 0,
-    "done": false,
-    "est": "",
-    "handoverDrafts": [],
-    "hostLink": null,
-    "hostUrl": "",
-    "id": "<masked>",
-    "jira": null,
-    "kind": "task",
-    "notes": "",
-    "orchestrator": {
-      "state": "off",
-      "waiting": 0
-    },
-    "owner": "",
-    "sandbox": {
-      "access": "off",
-      "harden": false,
-      "hosts": [],
-      "network": "on"
-    },
-    "sandboxDenial": null,
-    "status": "",
-    "title": "Fix login",
-    "waitingOn": ""
-  },
   "AdeTaskService.Board#dirty": {
     "addedAt": 0,
     "ahead": 0,

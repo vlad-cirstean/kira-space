@@ -11,11 +11,10 @@ import {
   jpegHeight,
   LONG_QUERY,
   openProofWindow,
-  PENDING_ID,
-  pendingSession,
   proofControl,
   RESULT_VIEWPORT,
   SESSION_ID,
+  session,
   shotFolder,
   shotLocation,
   stepSnapshot,
@@ -588,113 +587,24 @@ test('the cell editor shows a clicked cell read-only', async ({ relaunch, uiServ
   );
 });
 
-test('a pending edit shows the diff, compares old to new, and accepts', async ({
+test('an agent edit is the current revision: no change panel, no compare, no pending badge', async ({
   relaunch,
   uiServer,
 }) => {
-  const pending = pendingSession();
-  const accepted = { ...pending, current: pending.pending, pending: null, removed: [] };
-  const steps = [
-    ...['keep', 'replace', 'drop'].map((d, i) =>
-      stepSnapshot(PENDING_ID, 1, i + 1, 'keyvalue', { description: d }),
+  const detail = session();
+  const { window: page } = await relaunch({
+    control: proofControl(
+      ['keep', 'replaced', 'brand new'].map((d, i) =>
+        stepSnapshot(SESSION_ID, detail.current.rev, i + 1, 'keyvalue', { description: d }),
+      ),
     ),
-    ...['keep', 'replaced', 'brand new'].map((d, i) =>
-      stepSnapshot(PENDING_ID, 2, i + 1, 'keyvalue', { description: d }),
-    ),
-  ];
-  const { window: page, control } = await relaunch({
-    control: [
-      { channel: IPC.proofWindowTarget, response: { sessionId: PENDING_ID } },
-      { channel: IPC.proofSession, args: { sessionId: PENDING_ID }, response: pending },
-      { channel: IPC.proofSession, args: { sessionId: PENDING_ID }, response: accepted },
-      ...steps,
-    ],
   });
   await openProofWindow(page, uiServer.url);
   await stepsReady(page);
-
-  await expect(page.locator('[data-testid="proof-pending"]')).toBeVisible();
-  await expect(page.locator('[data-testid="proof-change-reason"]')).toHaveCount(0);
-  expect((await tabTitles(page)).map((t) => t.trim())).toEqual([
-    '#1 keep',
-    '#2 replaced',
-    '#3 brand new',
-  ]);
-  await expect(page.locator('[data-testid="proof-change-step-2"]')).toHaveAttribute(
-    'data-diff',
-    'changed',
-  );
-  await expect(page.locator('[data-testid="proof-change-step-3"][data-diff="added"]')).toHaveCount(
-    1,
-  );
-  await expect(
-    page.locator('[data-testid="proof-change-step-3"][data-diff="removed"]'),
-  ).toHaveCount(1);
-
-  await page.locator('[data-testid="proof-view-current"]').click();
-  expect((await tabTitles(page)).map((t) => t.trim())).toEqual([
-    '#1 keep',
-    '#2 replace',
-    '#3 drop',
-  ]);
-
-  await page.locator('[data-testid="proof-view-compare"]').click();
-  expect((await tabTitles(page)).map((t) => t.trim())).toEqual([
-    '#1 keep',
-    '#2 replaced',
-    '#3 brand new',
-    '#3 drop',
-  ]);
-  await page.locator('[data-testid="tab"]', { hasText: '#2 replaced' }).click();
-  await expect(page.locator('[data-testid="proof-compare-old"]')).toContainText('replace');
-  await expect(page.locator('[data-testid="proof-compare-new"]')).toContainText('replaced');
-  await page.locator('[data-testid="tab"]', { hasText: '#3 brand new' }).click();
-  await expect(
-    page.locator('[data-testid="proof-compare-old"] [data-testid="proof-step"]'),
-  ).toHaveCount(0);
-  await expect(page.locator('[data-testid="proof-compare-new"]')).toContainText('brand new');
-  await page.locator('[data-testid="tab"]', { hasText: '#3 drop' }).click();
-  await expect(page.locator('[data-testid="proof-compare-old"]')).toContainText('drop');
-  await expect(
-    page.locator('[data-testid="proof-compare-new"] [data-testid="proof-step"]'),
-  ).toHaveCount(0);
-
-  await page.locator('[data-testid="proof-accept"]').click();
-  await expect
-    .poll(() =>
-      control
-        .log()
-        .filter((c) => c.channel === IPC.proofAcceptEdit)
-        .map((c) => c.args),
-    )
-    .toEqual([{ sessionId: PENDING_ID, token: (pending.pending as { token: string }).token }]);
   await expect(page.locator('[data-testid="proof-change"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="proof-right"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="proof-view-compare"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="proof-pending"]')).toHaveCount(0);
-});
-
-test('rejecting a pending edit calls RejectEdit', async ({ relaunch, uiServer }) => {
-  const pending = pendingSession();
-  const { window: page, control } = await relaunch({
-    control: [
-      { channel: IPC.proofWindowTarget, response: { sessionId: PENDING_ID } },
-      { channel: IPC.proofSession, args: { sessionId: PENDING_ID }, response: pending },
-      {
-        channel: IPC.proofSession,
-        args: { sessionId: PENDING_ID },
-        response: { ...pending, pending: null, removed: [] },
-      },
-      ...[1, 2].map((o) => stepSnapshot(PENDING_ID, 2, o, 'keyvalue')),
-    ],
-  });
-  await openProofWindow(page, uiServer.url);
-  await page.locator('[data-testid="proof-reject"]').click();
-  await expect
-    .poll(() =>
-      control
-        .log()
-        .filter((c) => c.channel === IPC.proofRejectEdit)
-        .map((c) => c.args),
-    )
-    .toEqual([{ sessionId: PENDING_ID }]);
-  await expect(page.locator('[data-testid="proof-change"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="proof-accept"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="proof-reject"]')).toHaveCount(0);
 });

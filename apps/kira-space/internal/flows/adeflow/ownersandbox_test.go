@@ -60,6 +60,7 @@ func TestSandboxedWorktreeCommit(t *testing.T) {
 	if _, err := f.app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: f.task.ID, Patch: adewire.TaskPatch{Sandbox: &sd}}); err != nil {
 		t.Fatalf("UpdateTask sandbox: %v", err)
 	}
+	web := addSecondRepo(t, f)
 	root := filepath.Join(board(t, f.app).WorktreeBasePath, f.task.ID)
 	claude(f.app, map[string][]fakeagent.Action{"*": {{Sh: fmt.Sprintf(
 		"git worktree add -q %[1]s/w -b feat/w && git -C %[1]s/w -c user.name=t -c user.email=t@t commit -q --allow-empty -m w", root)}}})
@@ -81,6 +82,13 @@ func TestSandboxedWorktreeCommit(t *testing.T) {
 	if !slices.Contains(pol.GitCommon, filepath.Join(repoDir, ".git")) {
 		t.Fatalf("git common = %v, want the repo's git dir", pol.GitCommon)
 	}
+	webDir, err := filepath.EvalSymlinks(web)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(pol.GitCommon, filepath.Join(webDir, ".git")) {
+		t.Fatalf("git common = %v, want the second repo's git dir too", pol.GitCommon)
+	}
 	for _, name := range []string{"README.md", "task.yaml", "state.yaml"} {
 		if !slices.ContainsFunc(pol.DenyWrite, func(p string) bool { return filepath.Base(p) == name }) {
 			t.Fatalf("deny write = %v, want %s", pol.DenyWrite, name)
@@ -92,6 +100,36 @@ func TestSandboxedWorktreeCommit(t *testing.T) {
 	out, err := exec.Command("git", "-C", repoDir, "log", "-1", "--format=%s", "feat/w").CombinedOutput()
 	if err != nil || strings.TrimSpace(string(out)) != "w" {
 		t.Fatalf("commit on feat/w = %q, %v, want w", out, err)
+	}
+}
+
+// addSecondRepo puts a second repo on the supervised task and returns its root.
+func addSecondRepo(t *testing.T, f *supFixture) string {
+	t.Helper()
+	repo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "web"))
+	rec := importRepo(t, f.app, repo.Dir)
+	if _, err := f.app.W.AdeTask.AddTaskRepo(ctx, adewire.AddTaskRepoArgs{TaskID: f.task.ID, CodeRepoID: rec.ID}); err != nil {
+		t.Fatalf("AddTaskRepo: %v", err)
+	}
+	return repo.Dir
+}
+
+// Read access opens no git dir for writing: the task worktree folder is only readable.
+func TestSandboxReadOnlyGitClosed(t *testing.T) {
+	fake := &sandboxtest.Fake{Dir: t.TempDir()}
+	f := newSupFixture(t, []fakeagent.Action{{WaitFile: filepath.Join(t.TempDir(), "never")}}, flowharness.WithSandbox(fake))
+	f.start(t)
+	sd := adewire.LaunchSandbox{Access: adewire.SandboxRead}
+	if _, err := f.app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: f.task.ID, Patch: adewire.TaskPatch{Sandbox: &sd}}); err != nil {
+		t.Fatalf("UpdateTask sandbox: %v", err)
+	}
+	addSecondRepo(t, f)
+	_, pol := spawnUnderSandbox(t, f, fake, "reader")
+	if len(pol.GitCommon) != 0 || len(pol.Write) != 0 {
+		t.Fatalf("read access policy writes: git common %v, write %v", pol.GitCommon, pol.Write)
+	}
+	if len(pol.Allow) != 1 {
+		t.Fatalf("allow = %v, want only the task folder", pol.Allow)
 	}
 }
 
@@ -114,7 +152,6 @@ func TestSandboxNetworkAllowlist(t *testing.T) {
 	f.app.Contract(t, "ade-sandbox-network", "Board#coverage", board(t, f.app).SandboxCoverage)
 
 	_, pol := spawnUnderSandbox(t, f, fake, "helper")
-	f.waitAgentStarted(t, "helper")
 	if pol.Network != agentsandbox.NetworkAllowlist || !slices.Equal(pol.Hosts, []string{"example.com", "*.pkg.dev"}) {
 		t.Fatalf("policy network = %q %v, want the owner's allowlist", pol.Network, pol.Hosts)
 	}

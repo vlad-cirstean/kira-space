@@ -12,7 +12,6 @@ type TaskProof struct {
 	StepID        string     `json:"stepId"`
 	StepName      string     `json:"stepName"`
 	Rev           int        `json:"rev"`
-	Pending       bool       `json:"pending"`
 	Steps         []StepMeta `json:"steps"`
 }
 
@@ -26,7 +25,7 @@ func (s *Service) TaskProofs(taskID string) ([]TaskProof, error) {
 	for i, r := range rows {
 		p := TaskProof{ID: r.Session.ID, Name: r.Session.Name, Summary: r.Session.Summary, LinkedAt: r.LinkedAt,
 			Slug: r.Link.Slug, KiraSessionID: r.Link.KiraSessionID, StepID: r.Link.StepID, StepName: r.Link.StepName,
-			Pending: r.Session.PendingRev != nil, Steps: meta(r.Steps)}
+			Steps: meta(r.Steps)}
 		if r.Session.ClosedAt != nil {
 			p.ClosedAt = *r.Session.ClosedAt
 		}

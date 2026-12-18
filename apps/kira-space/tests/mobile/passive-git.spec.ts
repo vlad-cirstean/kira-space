@@ -14,6 +14,7 @@ type Board = {
     taskId: string;
     tip: string;
     remoteTip?: string;
+    base: string;
     baseInferred?: boolean;
   }[];
   unattached: { codeRepoId: string; path: string }[];
@@ -72,6 +73,7 @@ test('a branch whose remote tip is its tip reads Pushed, an inferred base is mar
   const b = board();
   for (const br of b.branches) {
     br.remoteTip = br.tip;
+    br.base = 'feat/parent';
     br.baseInferred = true;
   }
   // The contract masks the task's branch ids.
@@ -81,5 +83,35 @@ test('a branch whose remote tip is its tip reads Pushed, an inferred base is mar
   await app();
   await openTask(page, server.url, b);
   await expect(page.locator(t('phone-branch-pushed')).first()).toHaveText('Pushed');
-  await expect(page.locator(t('phone-branch-inferred')).first()).toHaveText('Base inferred');
+  await expect(page.locator(t('phone-branch-inferred')).first()).toHaveText(
+    'Base feat/parent, inferred',
+  );
+});
+
+// Backend half: adeflow TestPassiveGitWorktreeGone, contract ade-passive-git. The fixture board's
+// task's first branch takes the contract row; a merged row is gone and leaves the repo's draft row.
+type GoneRow = { name: string; base: string };
+
+test('contract: a gone row with unmerged work stays, a merged one leaves a draft row', async ({
+  page,
+  server,
+  app,
+}) => {
+  const [kept] = contract<GoneRow[]>('ade-passive-git', 'AdeTaskService.Board#goneKept');
+  const [draft] = contract<GoneRow[]>('ade-passive-git', 'AdeTaskService.Board#goneMerged');
+  if (!kept || !draft || draft.name !== '') throw new Error('contract has no gone rows');
+  const b = board();
+  const first = b.branches.find((x) => x.taskId === taskId(b));
+  if (!first) throw new Error('board has no branch');
+  for (const task of b.tasks)
+    task.branchIds = b.branches.filter((x) => x.taskId === task.id).map((x) => x.id);
+  const rowOf = () => page.locator(`${t('phone-branch')}[data-branch-id="${first.id}"]`);
+  Object.assign(first, { name: kept.name, base: kept.base, worktree: '' });
+  server.state.replies.board = b;
+  await app();
+  await openTask(page, server.url, b);
+  await expect(rowOf()).toContainText(kept.name);
+  Object.assign(first, { name: draft.name, base: draft.base });
+  await page.reload();
+  await expect(page.getByText(kept.name, { exact: true })).toHaveCount(0);
 });

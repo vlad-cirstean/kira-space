@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -40,6 +41,11 @@ type Policy struct {
 	Git    []GitLayout
 	// GitCommon are the git common dirs of the writable worktrees; the run writes them whole.
 	GitCommon []string
+	// GitProtect are the files through which git picks another config or gitdir (commondir,
+	// gitdir, config.worktree, a linked worktree's .git pointer) that already exist; denied
+	// rewrite and create, not unlink, so `git worktree remove` still works. A worktree created
+	// during the run is not listed.
+	GitProtect []string
 	// Scratch is TMPDIR's parent: <AgentDir>/sandbox/<runID>.
 	Scratch string
 	// Cache is the shared build-cache root, <AgentDir>/sandbox-cache.
@@ -73,6 +79,9 @@ type Input struct {
 	// ReadWorktrees are always read-only (a smart step reads the task worktree while it writes its
 	// own script folder).
 	ReadWorktrees []string
+	// GitRoots are repo roots outside Worktrees whose git common dirs the run writes; one that
+	// is gone or not a repo is skipped.
+	GitRoots []string
 	// RunDir is the cwd; empty means Worktrees[0].
 	RunDir      string
 	Read, Allow []string
@@ -190,7 +199,54 @@ func ResolvePolicy(in Input, rt Runtime) (Policy, []string, error) {
 			p.GitCommon = appendUnique(p.GitCommon, g.CommonDir)
 		}
 	}
+	for _, root := range in.GitRoots {
+		r, err := real(root)
+		if err != nil {
+			continue
+		}
+		g, ok, err := ProbeGit(r)
+		if err != nil || !ok {
+			continue
+		}
+		if !slices.ContainsFunc(p.Git, func(l GitLayout) bool { return l.Worktree == g.Worktree }) {
+			p.Git = append(p.Git, g)
+		}
+		p.GitCommon = appendUnique(p.GitCommon, g.CommonDir)
+	}
+	p.GitProtect = gitProtected(p.Git, p.GitCommon)
 	return p, notes, nil
+}
+
+// gitPointerNames are the files inside a git dir through which git picks another gitdir or config.
+var gitPointerNames = []string{"gitdir", "commondir", "config.worktree"}
+
+// pointerFiles are gitPointerNames inside dir.
+func pointerFiles(dir string) []string {
+	out := make([]string, len(gitPointerNames))
+	for i, n := range gitPointerNames {
+		out[i] = filepath.Join(dir, n)
+	}
+	return out
+}
+
+// gitProtected lists the existing pointer files that redirect git's config lookup: the common
+// dirs', each linked worktree entry's under them (other tasks' included) and each probed linked
+// worktree's own `.git` file.
+func gitProtected(layouts []GitLayout, commons []string) []string {
+	var out []string
+	for _, c := range commons {
+		out = append(out, pointerFiles(c)...)
+		entries, _ := os.ReadDir(filepath.Join(c, "worktrees"))
+		for _, e := range entries {
+			out = append(out, pointerFiles(filepath.Join(c, "worktrees", e.Name()))...)
+		}
+	}
+	for _, g := range layouts {
+		if g.Linked() {
+			out = append(out, filepath.Join(g.Worktree, ".git"))
+		}
+	}
+	return dedupe(out)
 }
 
 // resolveReadFiles adds each existing read-only file; a missing one yields a note.

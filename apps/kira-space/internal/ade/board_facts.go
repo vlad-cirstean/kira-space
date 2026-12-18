@@ -25,7 +25,6 @@ type repoResult struct {
 	branches   map[string]adewire.Branch
 	pairs      []adewire.Pair
 	hadCommits []string
-	recounted  map[string]bool // had_commits recounted per branch id
 	merged     map[string]model.AdeBranchMerge
 	unmerged   map[string]string // branch id -> stale merged_tip to clear
 	jobs       map[string]rebaseJob
@@ -35,7 +34,7 @@ type repoResult struct {
 func zeroBranch(sb model.AdeTaskBranch, base string, setup *adewire.WorktreeSetup) adewire.Branch {
 	return adewire.Branch{
 		ID: sb.ID, TaskID: sb.TaskID, CodeRepoID: sb.CodeRepoID, Name: sb.Name, Kind: sb.Kind, Base: base,
-		BaseBranchID: sb.BaseBranchID, BasePendingFrom: sb.BasePendingFrom, BaseInferred: sb.BaseInferred,
+		BaseBranchID: sb.BaseBranchID, BasePendingFrom: sb.BasePendingFrom, BaseInferred: sb.BaseInferred && sb.Base != "",
 		Setup: setup, Integration: []adewire.Integration{}, Deployments: []adewire.Deployment{},
 		ConflictsIfRebased: []string{}, ConflictCheck: conflictDone, Dirty: []adewire.DirtyEntry{}, AddedAt: sb.AddedAt, Origin: sb.Origin,
 	}
@@ -146,7 +145,6 @@ type branchOut struct {
 	pi          *pairItem
 	tip, ref    string
 	hadNew      bool
-	recounted   *bool
 	merged      *model.AdeBranchMerge
 	unmergedTip *string
 	job         *rebaseJob
@@ -186,7 +184,7 @@ func (b *TaskBoard) repoFactsWith(ctx context.Context, codeRepoID string, branch
 	res := &repoResult{
 		state:    adewire.RepoState{CodeRepoID: codeRepoID},
 		branches: make(map[string]adewire.Branch, len(branches)), pairs: []adewire.Pair{},
-		recounted: map[string]bool{}, merged: map[string]model.AdeBranchMerge{}, unmerged: map[string]string{}, jobs: map[string]rebaseJob{},
+		merged: map[string]model.AdeBranchMerge{}, unmerged: map[string]string{}, jobs: map[string]rebaseJob{},
 	}
 	setupOf := func(id string) *adewire.WorktreeSetup {
 		if s, ok := setups[id]; ok {
@@ -209,7 +207,7 @@ func (b *TaskBoard) repoFactsWith(ctx context.Context, codeRepoID string, branch
 	res.state.Remote, res.state.LastFetchAt = remote, lastFetchAt(entry)
 	if err := b.collectRepo(ctx, entry, codeRepoID, branches, setupOf, shared, res); err != nil {
 		slog.Warn("ade board: repo facts", "scope", "ade", "repo", codeRepoID, "err", err)
-		res.hadCommits, res.recounted, res.merged, res.unmerged, res.jobs, res.pairs = nil, map[string]bool{}, map[string]model.AdeBranchMerge{}, map[string]string{}, map[string]rebaseJob{}, []adewire.Pair{}
+		res.hadCommits, res.merged, res.unmerged, res.jobs, res.pairs = nil, map[string]model.AdeBranchMerge{}, map[string]string{}, map[string]rebaseJob{}, []adewire.Pair{}
 		fallback()
 	}
 	return res
@@ -280,9 +278,6 @@ func (b *TaskBoard) collectRepo(ctx context.Context, entry *gitsession.RepoEntry
 		res.branches[sb.ID] = o.wb
 		if o.hadNew {
 			res.hadCommits = append(res.hadCommits, sb.ID)
-		}
-		if o.recounted != nil {
-			res.recounted[sb.ID] = *o.recounted
 		}
 		if o.merged != nil {
 			res.merged[sb.ID] = *o.merged
@@ -386,7 +381,7 @@ func (b *TaskBoard) computeBranch(ctx context.Context, sc *boardCtx, sb model.Ad
 		wb.Deployments = b.deploymentFacts(ctx, sc, sb, base.tip, row.Tip)
 	}
 
-	sc.mergedFacts(sb, row, depth, base.ok && (wb.Ahead > 0 || row.Tip != base.tip), base.ok, wb, &out)
+	sc.mergedFacts(sb, row, depth, wb, &out)
 
 	if sb.Kind == model.AdeBranchKindMine || sb.Kind == model.AdeBranchKindReview {
 		out.pi = &pairItem{Item: sb.ID, Tip: row.Tip, Kind: sb.Kind, Merged: wb.MergedIntoMain, Files: filesSet(files)}
@@ -406,20 +401,10 @@ func (b *TaskBoard) computeBranch(ctx context.Context, sc *boardCtx, sb model.Ad
 	return out, nil
 }
 
-// mergedFacts sets a row's merged wire facts and implied writes; baseOK is false while the base
-// does not resolve.
-func (sc *boardCtx) mergedFacts(sb model.AdeTaskBranch, row porcelain.InventoryRef, depth int, ownCommits, baseOK bool, wb *adewire.Branch, out *branchOut) {
+// mergedFacts sets a row's merged wire facts and implied writes.
+func (sc *boardCtx) mergedFacts(sb model.AdeTaskBranch, row porcelain.InventoryRef, depth int, wb *adewire.Branch, out *branchOut) {
 	hadCommits := sb.HadCommits || wb.Ahead > 0
-	if sb.RecountCommits {
-		// An upgraded latch counted the base's commits too: it holds only with evidence of own
-		// commits.
-		hadCommits = baseOK && ownCommits
-		if baseOK {
-			out.recounted = &hadCommits
-		}
-	} else {
-		out.hadNew = hadCommits && !sb.HadCommits
-	}
+	out.hadNew = hadCommits && !sb.HadCommits
 	recorded := sb.MergedAt != nil && sb.MergedTip == row.Tip
 	byAncestor := sc.hasMain && depth == 0 && hadCommits
 	wb.MergedIntoMain = mergedRule(sc.hasMain && depth == 0, hadCommits, recorded)
@@ -428,9 +413,6 @@ func (sc *boardCtx) mergedFacts(sb model.AdeTaskBranch, row porcelain.InventoryR
 		wb.MergedAt = sb.MergedAt
 	case byAncestor:
 		at := sc.nowMs
-		if sb.MergedAt != nil && sb.MergedTip == "" {
-			at = *sb.MergedAt
-		}
 		wb.MergedAt = &at
 		out.merged = &model.AdeBranchMerge{At: at, Tip: row.Tip}
 	case sb.MergedAt != nil:
@@ -553,6 +535,7 @@ func putByName(m map[string]model.AdeTaskBranch, sb model.AdeTaskBranch) {
 }
 
 // branchMissing: the row's own worktree has no branch and no folder, removed outside Kira Space.
+// A pass takes an idle row off the task; this shows only while the row is busy.
 func (b *TaskBoard) branchMissing(sc *boardCtx, sb model.AdeTaskBranch, resolved bool) bool {
 	if !resolved || sb.Kind != model.AdeBranchKindMine || sb.Name == "" || !ownsFolder(sb) || branchExists(sc.inv, sb.Name) {
 		return false

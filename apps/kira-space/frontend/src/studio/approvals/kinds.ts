@@ -10,7 +10,6 @@ import {
   execResponsePayloadSchema,
 } from '@shared/domain/dbmcp';
 import type { KeptUse } from '@shared/domain/kept';
-import { proofReviewPayloadSchema } from '@shared/domain/proof';
 import { joinSentences, type MessageKey, t } from '@theme/i18n';
 import type {
   ApprovalKinds,
@@ -29,9 +28,6 @@ import DbResponseBody from './DbResponseBody.vue';
 import DbResponseDetails from './DbResponseDetails.vue';
 import ExecBody from './ExecBody.vue';
 import ExecResponseBody from './ExecResponseBody.vue';
-import ProofOpenWindow from './ProofOpenWindow.vue';
-import ProofReviewBody from './ProofReviewBody.vue';
-import ProofReviewDetails from './ProofReviewDetails.vue';
 import ReviewResultOption from './ReviewResultOption.vue';
 import ScriptRunBody from './ScriptRunBody.vue';
 import ScriptRunDetails from './ScriptRunDetails.vue';
@@ -506,25 +502,6 @@ export function studioApprovalKinds(): ApprovalKinds {
       details: markRaw(ScriptRunDetails),
       operation: () => t('common.run.untitled.title'),
       where: (item) => [{ text: item.target.location, label: 'folder', data: true }],
-    },
-    'proof.review': {
-      content: markRaw(ProofReviewBody),
-      details: markRaw(ProofReviewDetails),
-      footerAction: markRaw(ProofOpenWindow),
-      operation: () => t('common.action.edit.label'),
-      where: (item) => [
-        {
-          text: t('studio.proof.approval.rev.label', {
-            n: proofReviewPayloadSchema.parse(item.payload).revision,
-          }),
-          label: 'revision',
-        },
-      ],
-      requester: () => '',
-      labels: () => ({
-        approve: t('studio.proof.change.accept.label'),
-        deny: t('studio.proof.change.reject.label'),
-      }),
     },
   };
 }

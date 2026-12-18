@@ -183,7 +183,7 @@ function openDocs(): void {
         @update:model-value="(v) => setDefault(effect, v)"
       />
     </Field>
-    <ExecReviewSwitches :tool="tool" />
+    <ExecReviewSwitches v-if="tool.review" :tool="tool" />
     <Alert
       v-if="writeDefaults.error.value"
       variant="error"

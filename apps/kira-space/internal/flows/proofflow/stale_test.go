@@ -48,9 +48,7 @@ func TestProofStaleSignal(t *testing.T) {
 	loaded := session(t, f.app, s.ID)
 
 	mark := f.app.Events.Mark()
-	if got := f.save(t, "Login", tableStep("rows changed")); got.Pending {
-		t.Fatalf("edit = %+v, want a silent accept of the newest proof", got)
-	}
+	f.save(t, "Login", tableStep("rows changed"))
 	ev := f.app.Events.WaitAfter(t, mark, proof.ChannelChanged, named(s.ID), staleWait)
 	time.Sleep(staleQuiet)
 	if n := namedSince(f, mark, s.ID); n != 1 {
@@ -76,7 +74,7 @@ func TestProofStaleUserPaths(t *testing.T) {
 	f := newFixture(t)
 	s := f.save(t, "Login", tableStep("rows"))
 	f.app.Events.Wait(t, proof.ChannelChanged, named(s.ID), staleWait)
-	f.newest(t) // a later proof: Login is older, so another agent's edit of it waits for review
+	f.newest(t) // a later proof: Login is older
 	md := "proofs/" + s.Slug + "/proof.md"
 	accept := func(rel string) {
 		t.Helper()
@@ -103,34 +101,20 @@ func TestProofStaleUserPaths(t *testing.T) {
 		t.Fatalf("version = %q after the accept, want a new one", after.Version)
 	}
 
-	// Another agent's edit of an older proof waits for review; a second edit replaces it under the
-	// same rev.
+	// Another agent's edit of an older proof lands as the next revision, one event each.
 	mark = f.app.Events.Mark()
 	f.edit(t, "Login", tableStep("first proposal"))
 	f.app.Events.WaitAfter(t, mark, proof.ChannelChanged, named(s.ID), staleWait)
 	first := session(t, f.app, s.ID)
-	if first.Pending == nil {
-		t.Fatalf("detail = %+v, want a pending edit", first)
+	if first.Current.Steps[0].Description != "first proposal" {
+		t.Fatalf("detail = %+v, want the edit current", first)
 	}
 	mark = f.app.Events.Mark()
 	f.edit(t, "Login", tableStep("second proposal"))
 	f.app.Events.WaitAfter(t, mark, proof.ChannelChanged, named(s.ID), staleWait)
 	second := session(t, f.app, s.ID)
-	if second.Pending == nil || second.Pending.Rev != first.Pending.Rev {
-		t.Fatalf("pending = %+v, want the same rev as %+v", second.Pending, first.Pending)
-	}
-	if second.Version == first.Version {
-		t.Fatalf("version = %q for a replaced pending edit, want a new one", second.Version)
-	}
-
-	// Discarding the edit on the banner drops it.
-	mark = f.app.Events.Mark()
-	if err := f.app.W.AdeTask.DetailsDiscardDisk(ctx, adewire.DiskResolveArgs{TaskID: f.taskID, Paths: []string{md}}); err != nil {
-		t.Fatal(err)
-	}
-	f.app.Events.WaitAfter(t, mark, proof.ChannelChanged, named(s.ID), staleWait)
-	if dropped := session(t, f.app, s.ID); dropped.Pending != nil || dropped.Version == second.Version {
-		t.Fatalf("detail = %+v after the discard, want no pending edit and a new version", dropped)
+	if second.Current.Rev != first.Current.Rev+1 || second.Version == first.Version {
+		t.Fatalf("second edit = %+v after %+v, want a new revision and version", second, first)
 	}
 
 	// Deleting the folder, accepted by the user, removes the proof.

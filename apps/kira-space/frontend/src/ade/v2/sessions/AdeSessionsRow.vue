@@ -2,6 +2,7 @@
 import HighlightedText from '@theme/components/HighlightedText.vue';
 import Spinner from '@theme/components/Spinner.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
+import TruncatedText from '@theme/components/TruncatedText.vue';
 import { CommandItem } from '@theme/components/ui/command';
 import { Kbd } from '@theme/components/ui/kbd';
 import { t } from '@theme/i18n';
@@ -46,6 +47,15 @@ useMarkSeenOnView(
 const pending = computed(() => takeOver.pending.has(id.value));
 const warn = computed(() => running.value && props.view.kind === 'input');
 const state = computed(() => activityLabel(props.view.kind));
+const statusText = computed(() => {
+  const { status = '', waitingOn } = props.view.session;
+  return waitingOn
+    ? t('common.dotPair.label', {
+        first: status,
+        second: t('space.ade.status.waitingOnWhat.label', { what: waitingOn }),
+      })
+    : status;
+});
 const where = computed(() => props.view.branch || t('space.ade.needs.scope.spec.label'));
 const hint = computed(() => {
   if (running.value) return t('common.action.open.label');
@@ -100,6 +110,12 @@ defineExpose({ openMenu });
           <span class="min-w-0 truncate"
             ><HighlightedText :parts="marks(where)" />
             · <HighlightedText :parts="marks(view.shortId)" /></span
+          >
+          <span
+            v-if="view.session.status"
+            class="flex min-w-0 text-fg"
+            data-testid="ade-session-status"
+            ><TruncatedText :text="statusText" /></span
           >
           <span
             v-if="view.session.lastTool"

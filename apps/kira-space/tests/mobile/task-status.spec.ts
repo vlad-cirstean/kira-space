@@ -114,3 +114,30 @@ test('a read-only device sees the hint and no controls', async ({ page, server, 
   await expect(page.locator(t('task-done'))).toHaveCount(0);
   expect(server.nonGet()).toEqual([]);
 });
+
+test('contract: a session line shows the status its step agent set', async ({
+  page,
+  server,
+  app,
+}) => {
+  const own = contract<{ status: string; waitingOn: string }>(
+    'ade-task-status',
+    'AdeTaskService.Sessions#stepStatus',
+  );
+  const sessions = structuredClone(
+    contract<{ sessions: { taskId: string }[] }>(
+      'mobile-task',
+      'http:GET /api/ade/sessions#task-detail',
+    ),
+  );
+  for (const s of sessions.sessions) {
+    if (s.taskId === idOf('Fix login'))
+      Object.assign(s, { status: own.status, waitingOn: own.waitingOn });
+  }
+  server.state.replies.sessions = sessions;
+  await app();
+  await openTaskByRoute(page, server.url, 'Fix login');
+  const line = page.locator(t('plan-session-status')).first();
+  await expect(line).toContainText(own.status);
+  await expect(line).toContainText(own.waitingOn);
+});

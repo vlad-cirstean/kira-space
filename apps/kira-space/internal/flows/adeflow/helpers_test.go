@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
@@ -18,6 +19,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg/repocfgtest"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
+	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
@@ -301,3 +303,34 @@ func setPrepare(t *testing.T, app *flowharness.App, repoID, script string) {
 const rvImplement = "printf 'one\\ntwo\\nthree\\n' > r.txt && git add r.txt && git commit -q -m implement"
 
 func lineRange(n int) gitreview.LineRange { return gitreview.LineRange{Start: n, End: n} }
+
+// gitWorktreeAdd runs Bash's git worktree add; from "" checks out an existing branch.
+func gitWorktreeAdd(t *testing.T, repoDir, path, branch, from string) {
+	t.Helper()
+	if from == "" {
+		gitIn(t, repoDir, "worktree", "add", "-q", path, branch)
+		return
+	}
+	gitIn(t, repoDir, "worktree", "add", "-q", "-b", branch, path, from)
+}
+
+// bashWorktree adds a worktree for taskID in its task folder the way an agent does in Bash and
+// waits for Kira's row.
+func bashWorktree(t *testing.T, app *flowharness.App, repoDir, taskID, branch, from string) adewire.Branch {
+	t.Helper()
+	board(t, app) // opens the repo watcher before the worktree exists
+	path := filepath.Join(ade.TaskWorktreeRoot(app.Home, taskID), filepath.Base(repoDir), ids.New(ids.Worktree))
+	gitWorktreeAdd(t, repoDir, path, branch, from)
+	want, _ := filepath.EvalSymlinks(path)
+	var got adewire.Branch
+	testx.WaitUntil(t, waitFor, func() bool {
+		for _, br := range branchesOf(t, app, taskID) {
+			if at, _ := filepath.EvalSymlinks(br.Worktree); br.Name == branch && at == want {
+				got = br
+				return true
+			}
+		}
+		return false
+	})
+	return got
+}

@@ -41,6 +41,9 @@ type Places struct {
 	TaskFolder string
 	// TaskWorktrees is the folder the task's own worktrees are created under.
 	TaskWorktrees string
+	// GitRoots are the roots of the task's repos; with write access the run writes their git
+	// common dirs, so git worktree add and remove work in every repo of the task.
+	GitRoots []string
 	// DenyWrite are Kira's derived task files.
 	DenyWrite []string
 	// CloneRoot is read only: a clone's config steers git outside the sandbox.
@@ -92,6 +95,9 @@ func OwnerPolicy(o Owner, pl Places) (Input, bool) {
 		} else {
 			in.Read = append(in.Read, pl.TaskWorktrees)
 		}
+	}
+	if o.Access == AccessWrite {
+		in.GitRoots = pl.GitRoots
 	}
 	if pl.CloneRoot != "" {
 		in.Read = append(in.Read, pl.CloneRoot)

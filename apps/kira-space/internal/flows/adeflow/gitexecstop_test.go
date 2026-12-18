@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -35,11 +34,7 @@ func TestGitExecStop(t *testing.T) {
 	}
 
 	cmd := "git -C " + wt + " push origin feat/slow"
-	c, err := execcmd.ParseGit(strings.Fields(cmd))
-	if err != nil {
-		t.Fatal(err)
-	}
-	ch := callTool(f.sess, "exec", map[string]any{"command": cmd, "intent": "flow test", "effect": string(c.Effect)})
+	ch := callTool(f.sess, "exec", map[string]any{"command": cmd, "intent": "flow test"})
 	var row oplog.Record
 	testx.WaitUntil(t, waitFor, func() bool {
 		recs, _ := f.app.W.Ops.Recent(bridge.OpsRecentArgs{Limit: 200})

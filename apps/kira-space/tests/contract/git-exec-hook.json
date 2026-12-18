@@ -23,7 +23,7 @@
       "status": "error",
       "steps": [
         {
-          "argv": "git -c push.useForceIfIncludes=true push origin feat/hook",
+          "argv": "git -c push.useForceIfIncludes=true -c submodule.recurse=false -c fetch.recurseSubmodules=false -c push.recurseSubmodules=no push origin feat/hook",
           "durationMs": 0,
           "exitCode": 1,
           "readOnly": false,

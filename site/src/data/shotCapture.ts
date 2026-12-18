@@ -74,7 +74,6 @@ export const SHOT_CAPTURE = {
     selector: '[data-testid="proof-step"]',
     bottom: '[data-testid="proof-diagram"] svg',
   },
-  'build-proof-compare': { kind: 'window' },
   'build-proof-chain': { kind: 'region', selector: '[data-testid="ade-task-chain"]' },
   // Phone app
   'phone-plan': { kind: 'phone' },

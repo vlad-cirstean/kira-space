@@ -102,8 +102,6 @@ export const proofRevisionSchema = /*#__PURE__*/ z.object({
   reason: z.string(),
   createdAt: z.number(),
   steps: z.array(proofStepMetaSchema),
-  // Fingerprint of a pending edit's content; accept sends it back so a changed edit is refused.
-  token: z.string().default(''),
 });
 export type ProofRevision = z.infer<typeof proofRevisionSchema>;
 
@@ -116,8 +114,6 @@ export const proofDetailSchema = /*#__PURE__*/ z.object({
   summary: z.string(),
   closedAt: z.number(),
   current: proofRevisionSchema,
-  pending: proofRevisionSchema.nullable(),
-  removed: z.array(proofStepMetaSchema),
   version: z.string(),
 });
 export type ProofDetail = z.infer<typeof proofDetailSchema>;
@@ -169,16 +165,3 @@ export type ProofWindowTarget = z.infer<typeof proofWindowTargetSchema>;
 // kira:proof:changed payload.
 export const proofChangedSchema = /*#__PURE__*/ z.object({ sessionId: z.string() });
 export type ProofChanged = z.infer<typeof proofChangedSchema>;
-
-// Payload of a proof.review approval item (internal/proof putReview).
-export const proofReviewPayloadSchema = /*#__PURE__*/ z.object({
-  sessionId: z.string(),
-  taskId: z.string(),
-  slug: z.string(),
-  name: z.string(),
-  revision: z.number(),
-  token: z.string().default(''),
-  reason: z.string(),
-  steps: z.array(z.object({ ordinal: z.number(), description: z.string(), diff: z.string() })),
-});
-export type ProofReviewPayload = z.infer<typeof proofReviewPayloadSchema>;

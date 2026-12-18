@@ -307,27 +307,6 @@ test('contract: a sub-task made without approval shows its line and Undo archive
   await expect(page.locator(t('confirm-dialog'))).toBeVisible();
 });
 
-test('contract: an auto-accepted note edit shows its line and Undo calls undoAccept', async ({
-  relaunch,
-}) => {
-  const event = contract<TimelineFx['events'][number] & { path: string }>(
-    'ade-auto-accept-undo',
-    'Event#note',
-  );
-  const { window: page } = await openPlan(relaunch, [
-    timelineSnapshot((tl) => {
-      tl.events = [{ ...event, id: 'e_note', taskId: TASK, at: Date.now() } as never];
-    }),
-    { channel: IPC.adeTaskUndoAccept, response: null },
-  ]);
-  await openActivity(page, TASK);
-  await showDetailsTimeline(page);
-  const entry = page.locator(`${t('ade-details-timeline-entry')}[data-event="auto.accept"]`);
-  await expect(entry).toContainText(`Accepted another agent’s change to note ${event.path}`);
-  await entry.locator(t('ade-timeline-undo')).click();
-  await expect(entry.locator(t('ade-timeline-undo-error'))).toHaveCount(0);
-});
-
 test('contract: a review task that became a task shows its kind.change line', async ({
   relaunch,
 }) => {

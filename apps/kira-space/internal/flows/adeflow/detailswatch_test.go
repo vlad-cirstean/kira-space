@@ -12,8 +12,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
@@ -72,38 +70,12 @@ func dwWaitNoError(t *testing.T, f *brFixture, path string) {
 	})
 }
 
-func dwWaitDisk(t *testing.T, f *brFixture, paths ...string) {
-	t.Helper()
-	testx.WaitUntil(t, waitFor, func() bool {
-		var got []string
-		for _, c := range dfDisk(t, f.app, f.task.ID) {
-			got = append(got, c.Path)
-		}
-		sort.Strings(got)
-		return slices.Equal(got, paths)
-	})
-}
-
-func dwNoDetailsItem(t *testing.T, f *brFixture) bool {
-	t.Helper()
-	all, err := f.app.W.ApprovalsSvc.List()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, it := range all {
-		if it.ID == approvals.KindDetailsEdit+":"+f.task.ID {
-			return false
-		}
-	}
-	return true
-}
-
 // dwNotes writes another agent's note, then a newer user note; returns the older and newer rels.
 func dwNotes(t *testing.T, app *flowharness.App, taskID, folder, agentBody string) (older, newer string) {
 	t.Helper()
 	older = "notes/20261101T100000-s2.md"
 	dfWrite(t, folder, older, agentBody)
-	if reply := dfSyncAs(t, app, taskID, "session-2", older); !strings.HasPrefix(reply, "accepted 1, pending user 0, invalid 0") {
+	if reply := dfSyncAs(t, app, taskID, "session-2", older); !strings.HasPrefix(reply, "accepted 1, invalid 0") {
 		t.Fatalf("session-2 note reply = %q", reply)
 	}
 	const newBody = "Newer note."
@@ -150,7 +122,6 @@ func TestDetailsWatch(t *testing.T) {
 	hold := []fakeagent.Action{{WaitFile: gate, Name: "done"}}
 	f := newBRFixture(t, hold, false)
 	app := f.app
-	setAgentRules(t, app, model.AgentPatch{ReviewDetailsEdits: ptr(true), RejectStaleDrafts: ptr(true)})
 	folder := dfFolder(t, app, f.task.ID)
 	const olderBody = "Agent note."
 	older, newer := dwNotes(t, app, f.task.ID, folder, olderBody)
@@ -187,25 +158,15 @@ func TestDetailsWatch(t *testing.T) {
 	if links.line == 0 || links.msg == "" {
 		t.Fatalf("links.yaml error = %+v, want a message with a line", links)
 	}
-	testx.WaitUntil(t, waitFor, func() bool { return !dwNoDetailsItem(t, f) })
 	if e, ok := dwErrorOf(t, f, older); ok {
-		t.Fatalf("older note error = %+v, want none: a held edit is not an error", e)
+		t.Fatalf("older note error = %+v, want none", e)
 	}
-	if !slices.Contains(dfHandoverBodies(t, app, f.task.ID), "note: "+olderBody) {
-		t.Fatalf("chain = %q, want the older note held", dfHandoverBodies(t, app, f.task.ID))
-	}
-	dwWaitDisk(t, f, older)
-	stateYAML(t, app, f.task.ID, func(d map[string]any) bool {
-		pending, _ := d["pending"].([]any)
-		for _, p := range pending {
-			if m, _ := p.(map[string]any); m["kind"] == "details.edit" && m["subject"] == older {
-				return true
-			}
-		}
-		return false
+	testx.WaitUntil(t, waitFor, func() bool {
+		return slices.Contains(dfHandoverBodies(t, app, f.task.ID), "note: Agent note, edited.")
 	})
-	item := dfDetailsItem(t, app, f.task.ID)
-	app.Contract(t, dwScenario, "ApprovalsService.List#detailsEdit", []approvals.Item{item}, dfMask)
+	if !dfNoApproval(t, app) {
+		t.Fatal("an approval is open for another agent's note edit")
+	}
 	app.Contract(t, dwScenario, "AdeTaskService.Handovers#applied", adewire.HandoversResult{Handovers: handovers(t, app, f.task.ID)}, dfMask)
 
 	// 3. The agent fixes the file: the error clears.
@@ -227,22 +188,17 @@ func TestDetailsWatch(t *testing.T) {
 	if got := dfRead(t, folder, newer); got != "Saved after the run." {
 		t.Fatalf("note file = %q", got)
 	}
-	var late, held bool
-	for _, c := range dfDisk(t, app, f.task.ID) {
-		late = late || c.Path == newer && c.State == "edited" && !c.Pending
-		held = held || c.Path == older && c.Pending
-	}
-	if !late || !held {
-		t.Fatalf("disk changes after the run = %+v, want the late save and the older note waiting", dfDisk(t, app, f.task.ID))
+	changes := dfDisk(t, app, f.task.ID)
+	if len(changes) != 1 || changes[0].Path != newer || changes[0].State != "edited" {
+		t.Fatalf("disk changes after the run = %+v, want only the late save", changes)
 	}
 }
 
-// The newest proof is free to edit; another agent's older one waits.
-func TestDetailsWatchLatestProof(t *testing.T) {
+// An edit of another agent's older proof lands as the current revision.
+func TestDetailsWatchProofEdits(t *testing.T) {
 	gate := dwHold(t)
 	f := newBRFixture(t, []fakeagent.Action{{WaitFile: gate, Name: "done"}}, false)
 	app := f.app
-	setAgentRules(t, app, model.AgentPatch{ReviewDetailsEdits: ptr(true), RejectStaleDrafts: ptr(true)})
 	folder := dfFolder(t, app, f.task.ID)
 	proofs := func(n int) []adewire.TaskProof {
 		var got []adewire.TaskProof
@@ -263,11 +219,11 @@ func TestDetailsWatchLatestProof(t *testing.T) {
 	writeProof(t, folder, "second", "Second", "markdown", "table")
 	proofs(2)
 
-	// The older proof is another agent's: the edit waits, no error.
+	// The older proof is another agent's: the edit lands, no error.
 	writeProof(t, folder, "first", "First", "table")
 	testx.WaitUntil(t, waitFor, func() bool {
 		for _, p := range taskProofs(t, app, f.task.ID) {
-			if p.Slug == "first" && p.Pending {
+			if p.Slug == "first" && len(p.Steps) == 1 {
 				return true
 			}
 		}
@@ -279,7 +235,7 @@ func TestDetailsWatchLatestProof(t *testing.T) {
 	writeProof(t, folder, "second", "Second", "table")
 	testx.WaitUntil(t, waitFor, func() bool {
 		for _, p := range taskProofs(t, app, f.task.ID) {
-			if p.Slug == "second" && len(p.Steps) == 1 && !p.Pending {
+			if p.Slug == "second" && len(p.Steps) == 1 {
 				return true
 			}
 		}
@@ -288,13 +244,8 @@ func TestDetailsWatchLatestProof(t *testing.T) {
 	if _, ok := dwErrorOf(t, f, "proofs/second/proof.md"); ok {
 		t.Fatal("the newest proof reports an error")
 	}
-	if !dwNoDetailsItem(t, f) {
-		t.Fatal("a details approval is open for proof edits, which review as revisions")
-	}
-	for _, p := range taskProofs(t, app, f.task.ID) {
-		if p.Slug == "first" && len(p.Steps) != 2 {
-			t.Fatalf("older proof = %+v, want its accepted two steps", p)
-		}
+	if !dfNoApproval(t, app) {
+		t.Fatal("an approval is open for proof edits")
 	}
 	_ = os.WriteFile(gate, nil, 0o644)
 	waitSession(t, app, f.sid, "stopped")

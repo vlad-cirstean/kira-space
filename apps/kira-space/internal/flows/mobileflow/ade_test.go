@@ -114,13 +114,10 @@ func (f *fixture) taskNow(t *testing.T) adewire.Task {
 // describes.
 func (f *fixture) openLaunch(t *testing.T, l adewire.Launch) {
 	t.Helper()
-	_, err := f.app.W.Terminal.Open(terminal.OpenArgs{
+	f.app.OpenAgent(t, terminal.OpenArgs{
 		TerminalID: l.TerminalID, Cwd: l.Cwd, Cols: 100, Rows: 30, WindowKey: desktopWindow,
 		Command: l.Command, LaunchKind: terminal.LaunchKindAgent,
 	})
-	if err != nil {
-		t.Fatalf("Terminal.Open: %v", err)
-	}
 }
 
 // startSession starts an interactive session on the task branch and waits until it runs.

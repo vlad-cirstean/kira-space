@@ -1,7 +1,6 @@
 package proofflow
 
 import (
-	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -12,7 +11,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
-	"github.com/kirathecat/kira-studio/internal/approvals"
 )
 
 // proofs as files. Contract proof-files: tests/ui/ade-v2-proof-chain.spec.ts reads these.
@@ -177,46 +175,25 @@ func TestProofFiles(t *testing.T) {
 	_ = os.RemoveAll(filepath.Join(f.folder, "proofs", "tabs"))
 	f.submit(t)
 
-	// 10. Another agent's edit of an older proof waits for review.
+	// 10. Another agent's edit of an older proof lands as the next revision.
 	edited := strings.Replace(filesProofMD, "select id, status from orders", "select id, status from orders where id = 3", 1)
 	f.put(t, "proofs/checkout-fix/proof.md", []byte(edited))
 	if err := f.app.W.Proof.SetViewState(bridge.ProofSetViewStateArgs{SessionID: id, Rev: 1, Ordinal: 3}); err != nil {
 		t.Fatal(err)
 	}
 	reply = f.submitAs(t, "session-2")
-	mustHave(t, "edit by another agent", reply, "pending user 1", "orders")
-	for _, p := range f.proofs(t) {
-		if p.ProofID == id && !p.Pending {
-			t.Fatalf("proof = %+v, want the edit pending", p)
-		}
+	mustHave(t, "edit by another agent", reply, "accepted, change to", "orders")
+	if strings.Contains(reply, "pending") {
+		t.Fatalf("reply = %q, want no pending edit", reply)
 	}
-	items := reviewItems(t, f.app)
-	if len(items) != 1 || items[0].ID != "proof.review:"+id {
-		t.Fatalf("review items = %+v", items)
+	if all, err := f.app.W.ApprovalsSvc.List(); err != nil || len(all) != 0 {
+		t.Fatalf("approvals = %+v, %v; want none", all, err)
 	}
-	f.app.Contract(t, filesScenario, "reply#pending", reply)
-
-	f.submitAs(t, "session-2")
-	if again := reviewItems(t, f.app); len(again) != 1 {
-		t.Fatalf("review items after resubmit = %+v, want one", again)
-	}
-
-	if res, err := f.app.W.ApprovalsSvc.Answer(approvals.AnswerArgs{IDs: []string{"proof.review:" + id}, Approve: false}); err != nil || res[0].Error != "" {
-		t.Fatalf("deny = %+v, %v", res, err)
-	}
-	if string(f.read(t, "proofs/checkout-fix/proof.md")) != filesProofMD || !bytes.Equal(f.read(t, "proofs/checkout-fix/shot.jpg"), jpg) {
-		t.Fatal("deny did not restore the accepted files")
-	}
-
-	f.put(t, "proofs/checkout-fix/proof.md", []byte(edited))
-	f.submitAs(t, "session-2")
-	if res := answerApprove(t, f.app, reviewItems(t, f.app)[0]); res.Error != "" {
-		t.Fatalf("approve = %+v", res)
-	}
+	f.app.Contract(t, filesScenario, "reply#edited", reply)
 	det := session(t, f.app, id)
 	vs, err := f.app.W.Proof.ViewState(bridge.ProofRevArgs{SessionID: id, Rev: det.Current.Rev})
-	if err != nil || det.Pending != nil || len(vs) != 1 || vs[0].Ordinal != 3 {
-		t.Fatalf("after approve: pending %v, view state %+v, %v; want step audit's kept", det.Pending, vs, err)
+	if err != nil || len(vs) != 1 || vs[0].Ordinal != 3 {
+		t.Fatalf("after the edit: view state %+v, %v; want step audit's kept", vs, err)
 	}
 	f.app.Contract(t, filesScenario, "ProofService.Session#edited", det, filesMask)
 

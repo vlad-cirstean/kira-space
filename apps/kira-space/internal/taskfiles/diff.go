@@ -32,10 +32,6 @@ type Change struct {
 	// Key names the target: link entry key, step id, or "" for a whole-file text change.
 	Key  string
 	Slot bool
-	// Author is the writing session's view of who wrote the target; the handler sets it.
-	Author Author
-	// Latest is the newest note or handed handover.
-	Latest bool
 	// Field names a changed top-level field of a keyed target; "" for the target itself.
 	Field string
 	Text  string

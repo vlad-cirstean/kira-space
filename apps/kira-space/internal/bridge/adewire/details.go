@@ -7,7 +7,6 @@ type DiskChange struct {
 	Kind    string `json:"kind"`
 	State   string `json:"state"`
 	Diff    string `json:"diff"`
-	Pending bool   `json:"pending"`
 	Problem string `json:"problem"`
 }
 

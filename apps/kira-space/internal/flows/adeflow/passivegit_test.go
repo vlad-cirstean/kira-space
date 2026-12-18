@@ -73,7 +73,7 @@ func (f *passiveFixture) waitRow(t *testing.T, taskID, name string, ok func(adew
 
 func (f *passiveFixture) addWorktree(t *testing.T, path, branch, from string) {
 	t.Helper()
-	f.repo.Git("worktree", "add", "-q", "-b", branch, path, from)
+	gitWorktreeAdd(t, f.repo.Dir, path, branch, from)
 }
 
 func pushEvents(t *testing.T, app *flowharness.App, taskID string) []adewire.TimelineEvent {
@@ -296,4 +296,31 @@ func TestPassiveGitWorktreePlacement(t *testing.T) {
 			t.Fatalf("a person's own worktree was taken: unattached %+v", board(t, f.app).Unattached)
 		}
 	})
+}
+
+// A Bash switch or rename in a task's worktree moves its row with no tool call. Contract
+// ade-git-exec: tests/ui/ade-v2-git-exec.spec.ts reads Board#followed and Board#renamed.
+func TestPassiveBranchFollow(t *testing.T) {
+	f := newPassiveFixture(t, fakehost.New())
+	task := createTask(t, f.app, "Fix login", f.rec)
+	root := ade.TaskWorktreeRoot(f.app.Home, task.ID)
+	f.open(t)
+
+	wt := filepath.Join(root, "feat-login", "api")
+	f.addWorktree(t, wt, "feat/login", "main")
+	first := f.waitRow(t, task.ID, "feat/login", func(b adewire.Branch) bool { return b.Worktree == wt })
+
+	gitOut(t, wt, "switch", "-q", "-c", "feat/login-2")
+	row := f.waitRow(t, task.ID, "feat/login-2", func(b adewire.Branch) bool { return b.Worktree == wt && b.Detached == nil })
+	if row.ID != first.ID {
+		t.Fatalf("switch made row %s, want the row %s moved", row.ID, first.ID)
+	}
+	f.app.Contract(t, gitScenario, "AdeTaskService.Board#followed", []adewire.Branch{row}, adoptMask)
+
+	gitOut(t, wt, "branch", "-m", "feat/login-3")
+	row = f.waitRow(t, task.ID, "feat/login-3", func(b adewire.Branch) bool { return b.Worktree == wt && b.Detached == nil })
+	if row.ID != first.ID {
+		t.Fatalf("rename made row %s, want the row %s renamed", row.ID, first.ID)
+	}
+	f.app.Contract(t, gitScenario, "AdeTaskService.Board#renamed", []adewire.Branch{row}, adoptMask)
 }

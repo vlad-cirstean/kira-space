@@ -7,15 +7,12 @@ import type {
   ProofViewStateEntry,
 } from '@shared/domain/proof';
 import { type UseQueryReturnType, useMutation, useQuery } from '@tanstack/vue-query';
-import { t } from '@theme/i18n';
-import { announceApp } from '@workbench/behaviour/liveRegion';
 import { toCodedError } from '@workbench/bridge/codedError';
 import { queryClient } from '@workbench/state/queryClient';
 import { computed, type MaybeRefOrGetter, onUnmounted, toValue } from 'vue';
 import { control } from '../bridge/control';
-import { useProofWindowStore } from './state';
 
-// Flat `[domain, ...ids]` keys. The window refetches only on Reload or its own accept and reject;
+// Flat `[domain, ...ids]` keys. The window refetches only on Reload;
 // `kira:proof:changed` only marks staleness.
 const proofKey = {
   all: ['proof'] as const,
@@ -115,28 +112,6 @@ export function useDeleteProof() {
       queryClient.removeQueries({ queryKey: proofKey.session(sessionId) });
     },
   });
-}
-
-/** Accept or reject the pending edit; both land on the new current revision. */
-export function useReviewEdit() {
-  const store = useProofWindowStore();
-  const settle = async (message: string): Promise<void> => {
-    store.side = null;
-    store.compare = false;
-    store.activeId = null;
-    await refreshProof();
-    announceApp(message);
-  };
-  const accept = useMutation({
-    mutationFn: (args: { sessionId: string; token: string }) =>
-      control.proofAcceptEdit(args.sessionId, args.token),
-    onSuccess: () => settle(t('studio.proof.change.accepted.announce')),
-  });
-  const reject = useMutation({
-    mutationFn: (sessionId: string) => control.proofRejectEdit(sessionId),
-    onSuccess: () => settle(t('studio.proof.change.rejected.announce')),
-  });
-  return { accept, reject };
 }
 
 export type ProofStaleState = 'changed' | 'removed';

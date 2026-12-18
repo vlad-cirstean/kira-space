@@ -36,7 +36,7 @@
         "updatedAt": 0
       },
       {
-        "body": "Agent note.",
+        "body": "Agent note, edited.",
         "createdAt": 0,
         "dismissed": false,
         "edited": false,
@@ -53,44 +53,5 @@
         "updatedAt": 0
       }
     ]
-  },
-  "ApprovalsService.List#detailsEdit": [
-    {
-      "createdAt": 0,
-      "expiresAt": 0,
-      "id": "<masked>",
-      "kind": "details.edit",
-      "operation": {
-        "class": "review",
-        "tone": "caution"
-      },
-      "origin": {
-        "client": "",
-        "cwd": "",
-        "source": "orchestrator",
-        "step": "",
-        "task": "Fix login"
-      },
-      "payload": {
-        "items": [
-          {
-            "cause": "note",
-            "kind": "note",
-            "path": "notes/<time>-s2.md",
-            "text": "--- a/notes/<time>-s2.md\n+++ b/notes/<time>-s2.md\n@@ -1 +1 @@\n-Agent note.\n+Agent note, edited.\n"
-          }
-        ],
-        "taskId": "<masked>",
-        "taskTitle": "Fix login"
-      },
-      "reason": "review",
-      "target": {
-        "color": "",
-        "kind": "task",
-        "location": "",
-        "name": "Fix login",
-        "readOnly": false
-      }
-    }
-  ]
+  }
 }
