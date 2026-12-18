@@ -7,15 +7,13 @@ import { emitWailsEvent } from './support/mockRuntime';
 const RULES = [
   { leaf: 'stopGate', testid: 'settings-agent-stop-gate', on: false },
   { leaf: 'confirmTaskCreate', testid: 'settings-agent-confirm-task-create', on: false },
-  { leaf: 'rejectStaleDrafts', testid: 'settings-agent-reject-stale-drafts', on: false },
-  { leaf: 'reviewDetailsEdits', testid: 'settings-agent-review-details-edits', on: false },
   { leaf: 'reviewTaskWrites', testid: 'settings-agent-review-task-writes', on: true },
   { leaf: 'stepAgentsSpawn', testid: 'settings-agent-step-agents-spawn', on: true },
 ] as const;
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
-test('the six rule switches start at their defaults', async ({ relaunch }) => {
+test('the four rule switches start at their defaults', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await emitWailsEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-section-Agent')).click();

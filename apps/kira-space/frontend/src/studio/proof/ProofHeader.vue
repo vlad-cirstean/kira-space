@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { ProofDetail } from '@shared/domain/proof';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
-import { Badge } from '@theme/components/ui/badge';
 import { formatDateTime } from '@theme/format';
 import { t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
@@ -55,9 +54,6 @@ async function askDelete(detail: ProofDetail): Promise<void> {
       <span class="shrink-0 text-kira-sm text-muted-foreground">{{
         formatDateTime(detail.closedAt)
       }}</span>
-      <Badge v-if="detail.pending" variant="warn" class="shrink-0" data-testid="proof-pending">{{
-        t('studio.proof.pending.label')
-      }}</Badge>
       <span
         class="min-w-0 truncate font-data text-kira-sm text-muted-foreground"
         :aria-label="t('studio.proof.folder.path.aria')"

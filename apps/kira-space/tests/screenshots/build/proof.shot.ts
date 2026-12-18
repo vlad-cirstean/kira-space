@@ -42,16 +42,6 @@ test('build proof window', async ({ relaunch, uiServer, consoleErrors }) => {
   await shoot(win, 'build-proof-diagram', consoleErrors);
 });
 
-test('build proof compare', async ({ relaunch, uiServer, consoleErrors }) => {
-  const win = await openProof(relaunch, uiServer.url, storyProof(true));
-  await expect(win.locator(t('proof-change-step-2'))).toHaveAttribute('data-diff', 'changed');
-  await win.locator(t('proof-view-compare')).click();
-  await tab(win, 'Exports per day').click();
-  await expect(win.locator(`${t('proof-compare-new')} ${t('proof-markdown')}`)).toBeVisible();
-  await ready(win);
-  await shoot(win, 'build-proof-compare', consoleErrors);
-});
-
 test('build proof chain', async ({ relaunch, consoleErrors }) => {
   const { window: win } = await relaunch({
     ...STORY_LAUNCH,

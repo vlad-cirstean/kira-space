@@ -4,7 +4,6 @@ import { useMutation } from '@tanstack/vue-query';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import TextTooltip from '@theme/components/TextTooltip.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
-import { Badge } from '@theme/components/ui/badge';
 import { Button } from '@theme/components/ui/button';
 import { Card } from '@theme/components/ui/card';
 import {
@@ -83,9 +82,6 @@ async function askDelete(): Promise<void> {
           </Button>
         </TextTooltip>
         <span class="select-text text-subtle" data-testid="ade-proof-path">{{ folderPath }}</span>
-        <Badge v-if="proof.pending" variant="warn" data-testid="ade-proof-pending">{{
-          t('space.ade.proof.entry.pending.status')
-        }}</Badge>
         <span class="ml-auto text-subtle"><RelativeTime :at="proof.closedAt" /></span>
         <AdeOriginSession
           :task-id="taskId"

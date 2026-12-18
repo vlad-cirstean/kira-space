@@ -6,13 +6,13 @@ import { installClipboardSpy } from './support/clipboard';
 import {
   MARKDOWN_KEYS,
   markdownControl,
-  markdownPendingSession,
+  markdownEditedSession,
   markdownStep,
   markdownText,
   markdownViewStates,
   openProofWindow,
-  PENDING_ID,
   pngHeight,
+  SESSION_ID,
 } from './support/proof';
 
 // UI half of the proof-markdown scenario; the Go half is proofflow TestProofMarkdown.
@@ -199,42 +199,32 @@ test('contract: scroll persists and restores', async ({ relaunch, uiServer }) =>
     .toBe(saved?.resultScrollTop);
 });
 
-test('contract: a pending edit compares the old and new table', async ({ relaunch, uiServer }) => {
-  const pending = markdownPendingSession();
-  const rev = pending.pending.rev as number;
-  const steps = MARKDOWN_KEYS.map((key, i) =>
-    markdownStep(PENDING_ID, rev, i + 1, i === 0 ? 'table-bar-new' : key),
-  ).concat(
-    MARKDOWN_KEYS.map((key, i) => markdownStep(PENDING_ID, pending.current.rev, i + 1, key)),
-  );
+test('contract: an agent edit shows as the current revision with the new table row', async ({
+  relaunch,
+  uiServer,
+}) => {
+  const edited = markdownEditedSession();
+  const rev = edited.current.rev as number;
   const { window: page } = await relaunch({
     control: [
-      { channel: IPC.proofWindowTarget, response: { sessionId: PENDING_ID } },
-      { channel: IPC.proofSession, response: pending },
-      ...steps,
+      { channel: IPC.proofWindowTarget, response: { sessionId: SESSION_ID } },
+      { channel: IPC.proofSession, response: edited },
+      ...MARKDOWN_KEYS.map((key, i) =>
+        markdownStep(SESSION_ID, rev, i + 1, i === 0 ? 'table-bar-new' : key),
+      ),
     ],
     timezoneId: 'UTC',
   });
   await openProofWindow(page, uiServer.url);
   await stepReady(page);
 
-  await expect(page.locator('[data-testid="proof-change-step-1"]')).toHaveAttribute(
-    'data-diff',
-    'changed',
-  );
-  await page.locator('[data-testid="proof-view-compare"]').click();
+  await expect(page.locator('[data-testid="proof-change"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="proof-view-compare"]')).toHaveCount(0);
   await tab(page, 1).click();
-  const oldRows = tableRows(markdownText('table-bar')).length - 1;
-  const newRows = tableRows(markdownText('table-bar-new')).length - 1;
-  expect(newRows).toBe(oldRows + 1);
-  await expect(
-    page.locator('[data-testid="proof-compare-old"] [data-testid="proof-markdown"] tbody tr'),
-  ).toHaveCount(oldRows);
-  const added = page.locator(
-    '[data-testid="proof-compare-new"] [data-testid="proof-markdown"] tbody tr',
-  );
-  await expect(added).toHaveCount(newRows);
-  await expect(added.last()).toContainText('worker');
+  const rows = tableRows(markdownText('table-bar-new')).length - 1;
+  const shown = markdown(page).locator('tbody tr');
+  await expect(shown).toHaveCount(rows);
+  await expect(shown.last()).toContainText('worker');
 });
 
 test('contract: the copied screenshot holds the markdown', async ({ relaunch, uiServer }) => {

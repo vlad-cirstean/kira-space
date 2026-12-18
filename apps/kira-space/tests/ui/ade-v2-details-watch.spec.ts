@@ -1,6 +1,5 @@
 import { expect, test } from './fixtures';
 import { openActivity, openPlan } from './support/adeV2';
-import { detailsEditItem, seedApprovals } from './support/approvals';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -40,20 +39,6 @@ test('contract: the newest note and the draft show the applied text with no disk
   await expect(chain.filter({ hasText: newest.body })).toHaveCount(1);
   await expect(chain.filter({ hasText: 'Draft v1.' })).toHaveCount(1);
   await expect(page.locator(t('ade-details-disk-banner'))).toHaveCount(0);
-});
-
-test('contract: another agent older note edit waits with its cause and diff', async ({
-  relaunch,
-}) => {
-  const it = detailsEditItem(SCENARIO);
-  const { items } = it.payload as { items: { path: string; cause: string }[] };
-  expect(items[0]?.cause).toBe('note');
-  const { window: page } = await openPlan(relaunch, [...seedApprovals([it])]);
-  const dialog = page.locator(t('approvals-dialog'));
-  await expect(dialog).toBeVisible();
-  await expect(dialog.locator(t('ade-details-edit-reason'))).toHaveCount(0);
-  await expect(dialog.locator(t('ade-details-edit-file'))).toHaveCount(items.length);
-  await expect(dialog.locator(t('ade-details-edit-file'))).toContainText('Another agent’s note');
 });
 
 test('a board push refetches the disk changes of the open task', async ({ relaunch }) => {

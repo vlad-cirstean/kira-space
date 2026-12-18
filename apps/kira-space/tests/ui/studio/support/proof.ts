@@ -7,20 +7,13 @@ import { IPC } from '../../support/ipcChannels';
 // Snapshots for the proof window, with ids filled in; it boots from `?window=proof-1`.
 
 export const SESSION_ID = 'session-1';
-export const PENDING_ID = 'session-2';
 export const TASK_ID = 'task-1';
 
 // biome-ignore lint/suspicious/noExplicitAny: Go-written fixtures have no static shape
 type Json = Record<string, any>;
 
 const fixture = (
-  name:
-    | 'proof'
-    | 'proof-pending'
-    | 'proof-explained'
-    | 'proof-markdown'
-    | 'proof-image'
-    | 'proof-stale',
+  name: 'proof' | 'proof-explained' | 'proof-markdown' | 'proof-image' | 'proof-stale',
   key: string,
 ): Json => contract(name, key) as Json;
 
@@ -71,12 +64,6 @@ export const staleSession = (key: 'loaded' | 'changed'): Json => ({
   taskId: TASK_ID,
   closedAt: CLOSED_AT,
 });
-export const pendingSession = (): Json => ({
-  ...fixture('proof-pending', 'ProofService.Session'),
-  id: PENDING_ID,
-  taskId: TASK_ID,
-  closedAt: CLOSED_AT,
-});
 export function bigTable(rows = 160, cols = 12): Json {
   return {
     columns: Array.from({ length: cols }, (_, c) => ({
@@ -114,9 +101,9 @@ export const markdownSession = (): Json => ({
   taskId: TASK_ID,
   closedAt: CLOSED_AT,
 });
-export const markdownPendingSession = (): Json => ({
-  ...fixture('proof-markdown', 'ProofService.Session#pending'),
-  id: PENDING_ID,
+export const markdownEditedSession = (): Json => ({
+  ...fixture('proof-markdown', 'ProofService.Session#edited'),
+  id: SESSION_ID,
   taskId: TASK_ID,
   closedAt: CLOSED_AT,
 });

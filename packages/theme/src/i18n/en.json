@@ -1602,9 +1602,6 @@
       "dbMcpScript": {
         "title": "Run script {name}"
       },
-      "detailsEdit": {
-        "title": "Review task file edits · {task}"
-      },
       "gitCredential": {
         "title": "Git needs a credential"
       },
@@ -1633,9 +1630,6 @@
         "sql": {
           "title": "SQL prepared for {connection}"
         }
-      },
-      "proofEdit": {
-        "title": "Validation proof changed · {name}"
       },
       "quit": {
         "title": "Kira {app} waits to quit"
@@ -2812,9 +2806,6 @@
         }
       },
       "proof": {
-        "changed": {
-          "body": "The agent changed this proof after you opened it. Review the new version, then accept again."
-        },
         "clipboardUnavailable": {
           "body": "This system can’t copy several images to the clipboard. Save the screenshots instead."
         },
@@ -7971,9 +7962,6 @@
         "diskDiscardAll": {
           "label": "Discard all"
         },
-        "diskPending": {
-          "label": "Waiting for your approval"
-        },
         "diskReview": {
           "label": "Review edits"
         },
@@ -8017,40 +8005,6 @@
           "toggle": {
             "tooltip": "Show task events in the list"
           }
-        }
-      },
-      "detailsEdit": {
-        "cause": {
-          "collision": {
-            "label": "Conflicting change"
-          },
-          "handover": {
-            "label": "Another agent’s handover"
-          },
-          "link": {
-            "label": "Another agent’s link"
-          },
-          "note": {
-            "label": "Another agent’s note"
-          },
-          "proof": {
-            "label": "Another agent’s proof"
-          },
-          "proofdelete": {
-            "label": "Deletes another agent’s proof"
-          },
-          "readonly": {
-            "label": "Read-only file"
-          },
-          "stage": {
-            "label": "Other stage"
-          }
-        },
-        "collision": {
-          "body": "Changed by {by} since this session last synced."
-        },
-        "op": {
-          "label": "{count} file edit | {count} file edits"
         }
       },
       "estimate": {
@@ -8891,9 +8845,6 @@
         "entry": {
           "open": {
             "tooltip": "Open in the proof window"
-          },
-          "pending": {
-            "status": "Edit to review"
           }
         }
       },
@@ -9496,32 +9447,8 @@
           "label": "Divergence accepted"
         },
         "kind": {
-          "autoCollision": {
-            "label": "Accepted a change to {path} made after the agent’s last read"
-          },
           "autoCreate": {
             "label": "Created sub-task {title} without asking"
-          },
-          "autoHandover": {
-            "label": "Accepted another agent’s change to handover {path}"
-          },
-          "autoLink": {
-            "label": "Accepted another agent’s change to links in {path}"
-          },
-          "autoNote": {
-            "label": "Accepted another agent’s change to note {path}"
-          },
-          "autoProof": {
-            "label": "Accepted another agent’s change to proof {path}"
-          },
-          "autoProofDelete": {
-            "label": "Accepted deleting another agent’s proof {path}"
-          },
-          "autoStage": {
-            "label": "Kept {path} as a stale draft"
-          },
-          "autoUndo": {
-            "label": "Put {path} back to its earlier copy"
           },
           "ciFailed": {
             "label": "CI failed on {branch}"
@@ -10627,14 +10554,6 @@
           "confirmTaskCreate": {
             "description": "When off, an agent creates a sub-task at once and the timeline lets you undo it. When on, each sub-task waits for your approval.",
             "label": "Ask before an agent creates a sub-task"
-          },
-          "rejectStaleDrafts": {
-            "description": "When off, a draft written for an earlier stage is kept and marked stale. When on, it is rejected and removed.",
-            "label": "Reject drafts written for an earlier stage"
-          },
-          "reviewDetailsEdits": {
-            "description": "When off, notes, links and proof from other agents, handovers and collisions are accepted at once and the timeline lets you undo them. When on, each waits for your approval.",
-            "label": "Review edits to task details"
           },
           "reviewTaskWrites": {
             "description": "When on, an agent that declares a branch on a review task turns it into a regular task. When off, the agent is refused.",
@@ -14636,52 +14555,6 @@
       }
     },
     "proof": {
-      "approval": {
-        "rev": {
-          "label": "Rev {n}"
-        }
-      },
-      "change": {
-        "accept": {
-          "label": "Accept"
-        },
-        "accepted": {
-          "announce": "Edit accepted"
-        },
-        "openWindow": {
-          "label": "Open window"
-        },
-        "proposed": {
-          "label": "Proposed"
-        },
-        "reject": {
-          "label": "Reject"
-        },
-        "rejected": {
-          "announce": "Edit rejected"
-        },
-        "steps": {
-          "aria": "Changed steps"
-        },
-        "title": "Proposed edit",
-        "view": {
-          "aria": "Revision to show"
-        }
-      },
-      "compare": {
-        "added": {
-          "emptyHint": "This step is new in the edit."
-        },
-        "new": {
-          "label": "New"
-        },
-        "old": {
-          "label": "Old"
-        },
-        "removed": {
-          "emptyHint": "The edit removes this step."
-        }
-      },
       "delete": {
         "body": "Removes {name}, its folder and its saved views. This can’t be undone.",
         "title": "Delete this proof",
@@ -14730,12 +14603,6 @@
         "region": {
           "aria": "Markdown: {description}"
         }
-      },
-      "pending": {
-        "label": "Edit pending"
-      },
-      "resize": {
-        "label": "Resize sessions list"
       },
       "session": {
         "empty": {

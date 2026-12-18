@@ -128,12 +128,6 @@ const EVENT_LINES = [
     ref: 'Event#reminder',
     line: (e: LineEvent) => `Stopped with ${e.step} unfinished`,
   },
-  {
-    what: 'an auto-accepted note edit',
-    name: 'ade-auto-accept-undo',
-    ref: 'Event#note',
-    line: (e: LineEvent) => `Accepted another agent’s change to note ${e.path}`,
-  },
 ];
 for (const c of EVENT_LINES) {
   test(`contract: ${c.what} shows its line on the phone`, async ({ page, server }) => {

@@ -1,17 +1,11 @@
 <script setup lang="ts">
-import type { ProofDiff, ProofStepMeta } from '@shared/domain/proof';
 import EmptyState from '@theme/components/EmptyState.vue';
-import { ResizeHandle } from '@theme/components/ui/resizable';
-import { useLiveSize } from '@theme/components/ui/resizable/useLiveSize';
 import { t } from '@theme/i18n';
 import { paneFrame, windowBody, windowTabStrip } from '@theme/lib/frames';
 import { cn } from '@theme/lib/utils';
-import { usePersistedState } from '@workbench/behaviour/persisted';
 import QueryState from '@workbench/components/QueryState.vue';
 import TabStrip from '@workbench/components/TabStrip.vue';
 import { computed, ref, useTemplateRef, watch } from 'vue';
-import ProofChangePanel from './ProofChangePanel.vue';
-import ProofCompare from './ProofCompare.vue';
 import ProofHeader from './ProofHeader.vue';
 import ProofScreenshotMenu from './ProofScreenshotMenu.vue';
 import ProofShotStatus from './ProofShotStatus.vue';
@@ -21,7 +15,7 @@ import { type ProofStaleState, useProofSession, useProofStale } from './queries'
 import { useProofWindowStore } from './state';
 import { createProofTabHost, type ProofTab, proofTabId } from './tabHost';
 
-// One proof per window: step tabs (centre), and for a pending edit the change panel (right).
+// One proof per window: its current revision's step tabs.
 const store = useProofWindowStore();
 const centre = useTemplateRef<HTMLElement>('centre');
 const session = useProofSession(() => store.sessionId);
@@ -33,28 +27,18 @@ watch([fresh.state, () => store.capturing], ([state, capturing]) => {
 });
 const detail = computed(() => session.data.value ?? null);
 
-const side = computed(() => store.side ?? (detail.value?.pending ? 'pending' : 'current'));
-const revision = computed(() =>
-  detail.value ? (side.value === 'pending' && detail.value.pending) || detail.value.current : null,
-);
-const comparing = computed(() => store.compare && detail.value?.pending != null);
-// Compare walks proposed steps, then steps the edit removes (old side only).
+const revision = computed(() => detail.value?.current ?? null);
 const baseTabs = computed<ProofTab[]>(() => {
-  const d = detail.value;
   const rev = revision.value;
-  if (!d || !rev) return [];
-  const make = (r: number, meta: ProofStepMeta): ProofTab => ({
-    id: proofTabId(r, meta.ordinal),
+  if (!rev) return [];
+  return rev.steps.map((meta) => ({
+    id: proofTabId(rev.rev, meta.ordinal),
     kind: 'step',
-    state: { rev: r, meta },
+    state: { rev: rev.rev, meta },
     active: false,
-  });
-  const steps = rev.steps.map((meta) => make(rev.rev, meta));
-  return comparing.value
-    ? [...steps, ...d.removed.map((meta) => make(d.current.rev, meta))]
-    : steps;
+  }));
 });
-// A stale id (after accept or side switch) falls back to the same step number, then the first.
+// A stale id (after a new revision lands) falls back to the same step number, then the first.
 const activeId = computed<string | null>(() => {
   const list = baseTabs.value;
   const wanted = store.activeId;
@@ -67,29 +51,7 @@ const tabs = computed(() =>
 );
 const activeTab = computed(() => tabs.value.find((tab) => tab.active) ?? null);
 
-const DIFF_BADGE: Record<ProofDiff, { icon: string; label: () => string } | null> = {
-  added: { icon: 'diff-added', label: () => t('common.added.status') },
-  changed: { icon: 'diff-modified', label: () => t('common.changed.status') },
-  removed: { icon: 'diff-removed', label: () => t('common.removed.status') },
-  unchanged: null,
-};
-const host = createProofTabHost(tabs, activeId, store, (tab) => {
-  const badge =
-    detail.value?.pending && (side.value === 'pending' || comparing.value)
-      ? DIFF_BADGE[tab.state.meta.diff]
-      : null;
-  return badge ? { icon: badge.icon, tooltip: badge.label() } : null;
-});
-
-const RIGHT_MIN = 280;
-const RIGHT_MAX = 720;
-const storedRight = usePersistedState('kira.proof.rightWidth', 340);
-const right = useLiveSize(
-  () => Math.max(RIGHT_MIN, Math.min(RIGHT_MAX, storedRight.value)),
-  (w) => {
-    storedRight.value = w;
-  },
-);
+const host = createProofTabHost(tabs, activeId, store);
 </script>
 
 <template>
@@ -139,14 +101,8 @@ const right = useLiveSize(
               <TabStrip :host="host" />
             </div>
             <div class="min-h-0 flex-1" data-testid="proof-body">
-              <ProofCompare
-                v-if="activeTab && comparing"
-                :key="activeTab.id"
-                :detail="data"
-                :meta="activeTab.state.meta"
-              />
               <ProofStepView
-                v-else-if="activeTab"
+                v-if="activeTab"
                 :key="activeTab.id"
                 :session-id="data.id"
                 :rev="activeTab.state.rev"
@@ -163,24 +119,6 @@ const right = useLiveSize(
           data-testid="proof-empty"
         />
       </section>
-      <template v-if="detail?.pending">
-        <ResizeHandle
-          :label="t('studio.proof.resize.label')"
-          data-testid="proof-change-resize-handle"
-          direction="reverse"
-          :min="RIGHT_MIN"
-          :max="RIGHT_MAX"
-          v-bind="right.bind"
-        />
-        <section
-          :class="cn(paneFrame, 'flex flex-none flex-col')"
-          :style="{ width: `${right.size.value}px` }"
-          :aria-label="t('studio.proof.change.title')"
-          data-testid="proof-right"
-        >
-          <ProofChangePanel :detail="detail" :pending="detail.pending" />
-        </section>
-      </template>
     </div>
   </div>
 </template>

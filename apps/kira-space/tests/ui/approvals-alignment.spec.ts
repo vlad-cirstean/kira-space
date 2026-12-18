@@ -289,24 +289,6 @@ function studioItems(): ApprovalItem[] {
       },
       0,
     ),
-    mk(
-      'proof.review:8',
-      'proof.review',
-      { name: 'Q4 runbook' },
-      { class: 'edit', tone: 'caution' },
-      {
-        sessionId: 'p1',
-        taskId: 't1',
-        slug: 'q4-runbook',
-        name: 'Q4 runbook',
-        revision: 3,
-        reason: 'Step 2 limit too low for the batch job',
-        steps: [
-          { ordinal: 2, description: 'Replace retry count', diff: '- retries: 3\n+ retries: 5' },
-        ],
-      },
-      0,
-    ),
     curlResponse('9'),
     kubectlResponse('11'),
   ];
@@ -445,11 +427,7 @@ async function checkItem(
     const centre = await midY(approve);
     near(await midY(deny), centre, `${kind} deny centre`);
     near((await left(approve)) - (await right(deny)), 6, `${kind} deny/approve gap`);
-    for (const sel of [
-      'db-mcp-approval-review-result',
-      'exec-approval-review-result',
-      'proof-review-open',
-    ]) {
+    for (const sel of ['db-mcp-approval-review-result', 'exec-approval-review-result']) {
       const l = dialog.locator(t(sel));
       if (await l.count()) near(await midY(l), centre, `${kind} ${sel} centre`);
     }
@@ -593,12 +571,6 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
     await show(page, byId('exec.response:11'));
     const kubeResp = item('exec.response:11');
     near(await left(kubeResp.locator(t('exec-review-result'))), indent, 'kubectl result x');
-    await show(page, byId('proof.review:8'));
-    near(
-      await left(item('proof.review:8').locator('ol li > span').first()),
-      indent,
-      'proof ordinal x',
-    );
     await show(page, byId('exec.run:5'));
     const api = item('exec.run:5');
     near(await left(api.locator(t('api-approval-url'))), indent, 'curl url x');

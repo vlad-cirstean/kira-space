@@ -1,12 +1,11 @@
-import { detailsEditKind, taskCreateKind } from '@ade/request/kindDefs';
+import { taskCreateKind } from '@ade/request/kindDefs';
 import type { ApprovalKinds } from '@workbench/approvals/registry';
 import { markRaw } from 'vue';
 import TaskCreateBrief from './TaskCreateBrief.vue';
 
-// mobileweb/approvals.go allowlists the same two.
+// mobileweb/approvals.go allowlists the same.
 export function mobileApprovalKinds(): ApprovalKinds {
   return {
-    'details.edit': detailsEditKind(),
     'task.create': taskCreateKind(markRaw(TaskCreateBrief)),
   };
 }

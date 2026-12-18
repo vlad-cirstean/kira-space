@@ -1,8 +1,7 @@
 import { t } from '@theme/i18n';
 import type { ApprovalKindDef } from '@workbench/approvals/registry';
 import { type Component, markRaw } from 'vue';
-import DetailsEditBody from './DetailsEditBody.vue';
-import { detailsEditPayloadSchema, taskCreatePayloadSchema } from './payload';
+import { taskCreatePayloadSchema } from './payload';
 import TaskCreateDetails from './TaskCreateDetails.vue';
 
 // Desktop renders the brief in the notes editor, a chunk the phone build cannot load, so each app
@@ -16,16 +15,5 @@ export function taskCreateKind(content: Component): ApprovalKindDef {
       [taskCreatePayloadSchema.parse(item.payload).parentTitle, item.origin.step]
         .filter(Boolean)
         .join(' · '),
-  };
-}
-
-export function detailsEditKind(): ApprovalKindDef {
-  return {
-    content: markRaw(DetailsEditBody),
-    operation: (item) =>
-      t('space.ade.detailsEdit.op.label', {
-        count: detailsEditPayloadSchema.parse(item.payload).items.length,
-      }),
-    requester: (item) => detailsEditPayloadSchema.parse(item.payload).taskTitle,
   };
 }

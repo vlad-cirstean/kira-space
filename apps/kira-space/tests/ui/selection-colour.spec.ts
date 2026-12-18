@@ -1,5 +1,4 @@
 import type { Page } from '@playwright/test';
-import { liveItem } from '@workbench/testing/ui/approvals';
 import type { ControlSnapshot } from '../ipc/support/types';
 import {
   ACME,
@@ -14,8 +13,7 @@ import { connectFirst } from './studio/support/connect';
 import { gutterCell } from './studio/support/grid';
 import { openSettings } from './studio/support/settings';
 import { expandRow, findRow } from './studio/support/tree';
-import { bandOfTask, FIXED_NOW, openPlan } from './support/adeV2';
-import { detailsEditItem, seedApprovals } from './support/approvals';
+import { bandOfTask, openPlan } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 
 const SELECT = 'rgb(54, 54, 60)';
@@ -203,15 +201,4 @@ test('a keyboard-focused checked switch rings 2px outside its edge', async ({ re
   await expect(on).toHaveCSS('outline-style', 'solid');
   await expect(on).toHaveCSS('outline-offset', '2px');
   await expect(on).toHaveCSS('outline-color', FOCUS);
-});
-
-test('an unchecked checkbox keeps a dim edge on the field fill', async ({ relaunch }) => {
-  const it = detailsEditItem('ade-details-files');
-  const { window: page } = await openPlan(relaunch, seedApprovals([liveItem(it, 1800, FIXED_NOW)]));
-  const box = page.locator('[data-testid="approvals-dialog"]').getByRole('checkbox').first();
-  await expect(box).toHaveAttribute('aria-checked', 'true');
-  await box.click();
-  await expect(box).toHaveAttribute('aria-checked', 'false');
-  await expect(box).toHaveCSS('background-color', FIELD);
-  await expect(box).toHaveCSS('border-top-color', OFF_EDGE);
 });

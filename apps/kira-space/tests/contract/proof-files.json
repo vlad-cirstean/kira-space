@@ -4,7 +4,6 @@
       "closedAt": 0,
       "linkedAt": 0,
       "name": "Checkout fix",
-      "pending": false,
       "proofId": "<masked>",
       "rev": 1,
       "sessionId": "<masked>",
@@ -79,8 +78,6 @@
     },
     "id": "<masked>",
     "name": "Checkout fix",
-    "pending": null,
-    "removed": [],
     "slug": "checkout-fix",
     "summary": "Checkout rejects an expired card.",
     "taskId": "<masked>",
@@ -164,8 +161,8 @@
     "source": "postgres",
     "view": "table"
   },
-  "reply#new": "accepted 1, pending user 0, invalid 0\nproofs/checkout-fix/: accepted, new proof \"Checkout fix\": orders (table), shot (image), audit (table); 3 steps, 1 image, 1 data file",
-  "reply#overcap": "accepted 0, pending user 0, invalid 1 | proofs/big/: invalid, 1 problem (lines follow) | proofs/big/proof.md:9: steps[rows].inline is 71 KiB; the limit is 64 KiB. Move it to <this folder>/rows.json and set data: rows.json.",
-  "reply#pending": "accepted 0, pending user 1, invalid 0\nproofs/checkout-fix/: pending user, change to \"Checkout fix\": orders changed",
-  "reply#yaml": "accepted 0, pending user 0, invalid 1 | proofs/tabs/: invalid, 1 problem (lines follow) | proofs/tabs/proof.md:5: YAML: found a tab. Indent with spaces."
+  "reply#edited": "accepted 1, invalid 0\nproofs/checkout-fix/: accepted, change to \"Checkout fix\": orders changed",
+  "reply#new": "accepted 1, invalid 0\nproofs/checkout-fix/: accepted, new proof \"Checkout fix\": orders (table), shot (image), audit (table); 3 steps, 1 image, 1 data file",
+  "reply#overcap": "accepted 0, invalid 1 | proofs/big/: invalid, 1 problem (lines follow) | proofs/big/proof.md:9: steps[rows].inline is 71 KiB; the limit is 64 KiB. Move it to <this folder>/rows.json and set data: rows.json.",
+  "reply#yaml": "accepted 0, invalid 1 | proofs/tabs/: invalid, 1 problem (lines follow) | proofs/tabs/proof.md:5: YAML: found a tab. Indent with spaces."
 }

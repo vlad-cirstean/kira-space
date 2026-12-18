@@ -30,12 +30,7 @@ type NotifyLeaf =
 
 type RuleLeaf = Extract<
   keyof Settings['agent'],
-  | 'stopGate'
-  | 'confirmTaskCreate'
-  | 'rejectStaleDrafts'
-  | 'reviewDetailsEdits'
-  | 'reviewTaskWrites'
-  | 'stepAgentsSpawn'
+  'stopGate' | 'confirmTaskCreate' | 'reviewTaskWrites' | 'stepAgentsSpawn'
 >;
 
 const rules = computed<{ leaf: RuleLeaf; testid: string; label: string; description: string }[]>(
@@ -51,18 +46,6 @@ const rules = computed<{ leaf: RuleLeaf; testid: string; label: string; descript
       testid: 'settings-agent-confirm-task-create',
       label: t('space.settings.agent.rules.confirmTaskCreate.label'),
       description: t('space.settings.agent.rules.confirmTaskCreate.description'),
-    },
-    {
-      leaf: 'rejectStaleDrafts',
-      testid: 'settings-agent-reject-stale-drafts',
-      label: t('space.settings.agent.rules.rejectStaleDrafts.label'),
-      description: t('space.settings.agent.rules.rejectStaleDrafts.description'),
-    },
-    {
-      leaf: 'reviewDetailsEdits',
-      testid: 'settings-agent-review-details-edits',
-      label: t('space.settings.agent.rules.reviewDetailsEdits.label'),
-      description: t('space.settings.agent.rules.reviewDetailsEdits.description'),
     },
     {
       leaf: 'reviewTaskWrites',

@@ -502,7 +502,6 @@ export function storyReview(): {
 }
 
 const PROOF_ID = 'orders-export';
-const PROOF_PENDING_ID = 'orders-export-edit';
 const HOUR = 3_600_000;
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -527,7 +526,7 @@ const exportsPerDay = (counts: number[]): string =>
     '```',
   ].join('\n');
 
-const proofSteps = (changed: boolean): Rec[] => {
+const proofSteps = (): Rec[] => {
   const perDay = [412, 388, 455, 420, 502, 96, 71];
   return [
     proofStepFx('proof', 'table', 1, {
@@ -555,7 +554,7 @@ const proofSteps = (changed: boolean): Rec[] => {
     proofStepFx('proof-markdown', 'table-bar', 2, {
       description: 'Exports per day',
       source: 'postgres',
-      data: { text: exportsPerDay(perDay.map((n, i) => (i === 4 && changed ? 540 : n))) },
+      data: { text: exportsPerDay(perDay) },
     }),
     proofStepFx('proof-markdown', 'flowchart', 3, {
       description: 'Export flow',
@@ -588,20 +587,20 @@ const proofSummary = (s: Rec, diff: string): Rec => ({
   view: s.view,
 });
 
-function proofRev(rev: number, changed: boolean, diffs: string[]): Rec {
+function proofRev(rev: number, diffs: string[]): Rec {
   return {
     createdAt: CAPTURE_NOW - 3 * HOUR,
-    reason: changed ? 'Friday spike checked against the audit log' : '',
+    reason: '',
     rev,
-    steps: proofSteps(changed).map((s, i) => proofSummary(s, diffs[i] as string)),
+    steps: proofSteps().map((s, i) => proofSummary(s, diffs[i] as string)),
   };
 }
 
 const CLOSED = CAPTURE_NOW - 2 * HOUR;
 
-export function storyProof(pending = false): ControlSnapshot[] {
+export function storyProof(): ControlSnapshot[] {
   const base = contract<Rec>('proof', 'ProofService.Session');
-  const id = pending ? PROOF_PENDING_ID : PROOF_ID;
+  const id = PROOF_ID;
   const added = ['added', 'added', 'added', 'added'];
   const session: Rec = {
     ...base,
@@ -610,8 +609,7 @@ export function storyProof(pending = false): ControlSnapshot[] {
     slug: 'orders-export',
     name: 'Orders export',
     closedAt: CLOSED,
-    current: proofRev(1, false, added),
-    pending: pending ? proofRev(2, true, ['unchanged', 'changed', 'unchanged', 'unchanged']) : null,
+    current: proofRev(1, added),
   };
   const step = (rev: number, s: Rec): ControlSnapshot => ({
     channel: IPC.proofStep,
@@ -622,17 +620,12 @@ export function storyProof(pending = false): ControlSnapshot[] {
     { channel: IPC.proofWindowTarget, response: { sessionId: id } },
     { channel: IPC.proofSession, response: session },
     { channel: IPC.adeTaskBoard, response: storyBoardFx() },
-    ...proofSteps(false).map((s) => step(1, s)),
-    ...(pending
-      ? proofSteps(true).map((s) =>
-          step(2, { ...s, diff: s.ordinal === 2 ? 'changed' : 'unchanged' }),
-        )
-      : []),
+    ...proofSteps().map((s) => step(1, s)),
   ];
 }
 
 export function storyProofChain(): ControlSnapshot[] {
-  const steps = proofSteps(false).filter((s) => s.view !== 'markdown');
+  const steps = proofSteps().filter((s) => s.view !== 'markdown');
   return [
     {
       channel: IPC.adeTaskProofs,
@@ -642,7 +635,6 @@ export function storyProofChain(): ControlSnapshot[] {
             closedAt: CLOSED,
             linkedAt: CLOSED,
             name: 'Orders export',
-            pending: false,
             proofId: 'P_orders',
             rev: 1,
             sessionId: '',

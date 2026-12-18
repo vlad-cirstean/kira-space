@@ -4,7 +4,6 @@
       "closedAt": 0,
       "linkedAt": 0,
       "name": "Error report",
-      "pending": false,
       "proofId": "<id:1>",
       "rev": 1,
       "sessionId": "session-1",
@@ -97,69 +96,14 @@
     },
     "id": "<masked>",
     "name": "Error report",
-    "pending": null,
-    "removed": [],
     "slug": "error-report",
     "summary": "",
     "taskId": "<id:2>",
     "version": "<masked>"
   },
-  "ProofService.Session#pending": {
+  "ProofService.Session#edited": {
     "closedAt": 0,
     "current": {
-      "createdAt": 0,
-      "reason": "",
-      "rev": 1,
-      "steps": [
-        {
-          "bytes": 226,
-          "description": "Errors by service",
-          "diff": "added",
-          "id": "<masked>",
-          "language": "text",
-          "ordinal": 1,
-          "originOrdinal": null,
-          "source": "markdown",
-          "view": "markdown"
-        },
-        {
-          "bytes": 111,
-          "description": "Share of 5xx",
-          "diff": "added",
-          "id": "<masked>",
-          "language": "text",
-          "ordinal": 2,
-          "originOrdinal": null,
-          "source": "markdown",
-          "view": "markdown"
-        },
-        {
-          "bytes": 92,
-          "description": "Checkout flow",
-          "diff": "added",
-          "id": "<masked>",
-          "language": "text",
-          "ordinal": 3,
-          "originOrdinal": null,
-          "source": "markdown",
-          "view": "markdown"
-        },
-        {
-          "bytes": 111,
-          "description": "Pay call",
-          "diff": "added",
-          "id": "<masked>",
-          "language": "text",
-          "ordinal": 4,
-          "originOrdinal": null,
-          "source": "markdown",
-          "view": "markdown"
-        }
-      ]
-    },
-    "id": "<masked>",
-    "name": "Error report",
-    "pending": {
       "createdAt": 0,
       "reason": "",
       "rev": 2,
@@ -208,10 +152,10 @@
           "source": "markdown",
           "view": "markdown"
         }
-      ],
-      "token": "c9e75460f591407512b53d3fc0775d3f"
+      ]
     },
-    "removed": [],
+    "id": "<masked>",
+    "name": "Error report",
     "slug": "error-report",
     "summary": "",
     "taskId": "<id:2>",

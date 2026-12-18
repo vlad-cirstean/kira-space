@@ -5,8 +5,6 @@ import {
   LONG_QUERY,
   markdownControl,
   openProofWindow,
-  PENDING_ID,
-  pendingSession,
   proofControl,
   SESSION_ID,
   stepSnapshot,
@@ -72,32 +70,6 @@ test('proof window, document step with an expanded row (P420)', async ({ relaunc
   await ready(page);
   await expect(page.locator('[data-testid="console-result-doc-row"]').first()).toBeVisible();
   await expect(page.locator(WINDOW)).toHaveScreenshot('proof-document-step.png');
-});
-
-test('proof window, compare mode with a pending edit (P420)', async ({ relaunch, uiServer }) => {
-  const pending = pendingSession();
-  const steps = [
-    ...['keep', 'replace', 'drop'].map((d, i) =>
-      stepSnapshot(PENDING_ID, 1, i + 1, 'keyvalue', { description: d }),
-    ),
-    ...['keep', 'replaced', 'brand new'].map((d, i) =>
-      stepSnapshot(PENDING_ID, 2, i + 1, 'keyvalue', { description: d }),
-    ),
-  ];
-  const { window: page } = await relaunch({
-    control: [
-      { channel: IPC.proofWindowTarget, response: { sessionId: PENDING_ID } },
-      { channel: IPC.proofSession, args: { sessionId: PENDING_ID }, response: pending },
-      ...steps,
-    ],
-  });
-  await openProofWindow(page, uiServer.url);
-  await ready(page);
-  await page.locator('[data-testid="proof-view-compare"]').click();
-  await page.locator('[data-testid="tab"]', { hasText: '#2 replaced' }).click();
-  await expect(page.locator('[data-testid="proof-compare"]')).toBeVisible();
-  await ready(page);
-  await expect(page.locator(WINDOW)).toHaveScreenshot('proof-compare-pending.png');
 });
 
 test.describe('proof markdown', () => {
