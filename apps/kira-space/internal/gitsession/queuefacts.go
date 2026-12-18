@@ -192,16 +192,20 @@ func (e *RepoEntry) AheadBehind(ctx context.Context, left, right string) (ahead,
 	return porcelain.ParseLeftRightCount(out)
 }
 
-// RangeChanges is a branch's file changes since it diverged from base: PR-shaped, from the merge
-// base, not `base..tip`.
-func (e *RepoEntry) RangeChanges(ctx context.Context, base, tip string) ([]porcelain.FileChange, error) {
+// RangeChanges is a branch's per-file line counts since it diverged from base: PR-shaped, from the
+// merge base, not `base..tip`.
+func (e *RepoEntry) RangeChanges(ctx context.Context, base, tip string) ([]porcelain.NumstatEntry, error) {
 	from := base
 	if sha, ok, err := e.mergeBase(ctx, base, tip); err != nil {
 		return nil, err
 	} else if ok {
 		from = sha
 	}
-	return e.fileChanges(ctx, porcelain.NameStatusArgs(&from, tip))
+	recs, err := e.runRecords(ctx, porcelain.RangeNumstatArgs(&from, tip))
+	if err != nil {
+		return nil, err
+	}
+	return porcelain.ParseNumstatRecords(recs)
 }
 
 // Ancestors reports which of among are ancestors of tip (`for-each-ref --merged=<tip>`).

@@ -217,6 +217,8 @@ export interface Branch {
   /** Fingerprint of `dirty`; '' when nothing is uncommitted. Discard sends the one it showed. */
   dirtyToken: string;
   lastCommitAt: number | null;
+  /** Committed change since the base's merge base; absent while the base does not resolve. */
+  diffStat?: { files: number; added: number; deleted: number };
   addedAt: number;
   /** '' user-made, 'agent' declared or named by an agent through the Kira Space tools. */
   origin: '' | 'agent';

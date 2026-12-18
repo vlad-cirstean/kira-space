@@ -10,6 +10,7 @@ import (
 
 	"github.com/jellydator/ttlcache/v3"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -42,7 +43,7 @@ type branchFactsKey struct{ TipParent, TipBranch string }
 
 type branchFactsValue struct {
 	Ahead, Behind int
-	Files         []porcelain.FileChange
+	Files         []porcelain.NumstatEntry
 }
 
 type repoCaches struct {
@@ -373,7 +374,7 @@ func computePairFacts(entry *gitsession.RepoEntry, caches *repoCaches, checker *
 
 func pairRepoID(repoID string) string { return "pair:" + repoID }
 
-func filesSet(changes []porcelain.FileChange) map[string]bool {
+func filesSet(changes []porcelain.NumstatEntry) map[string]bool {
 	out := make(map[string]bool, len(changes))
 	for _, c := range changes {
 		out[c.Path] = true
@@ -394,4 +395,14 @@ func forcePushRemote(ctx context.Context, entry *gitsession.RepoEntry, branch st
 	}
 	remote, _ := entry.DefaultRemote(ctx)
 	return remote
+}
+
+// changeSize totals a range's files and lines; a binary row counts as a file with no lines.
+func changeSize(files []porcelain.NumstatEntry) adewire.BranchChanges {
+	c := adewire.BranchChanges{Files: len(files)}
+	for _, f := range files {
+		c.Added += f.Added
+		c.Deleted += f.Deleted
+	}
+	return c
 }

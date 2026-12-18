@@ -248,6 +248,13 @@ type ChangeRequest struct {
 	AutoMerge bool `json:"autoMerge,omitempty"`
 }
 
+// BranchChanges totals a branch's committed changes: files and lines.
+type BranchChanges struct {
+	Files   int `json:"files"`
+	Added   int `json:"added"`
+	Deleted int `json:"deleted"`
+}
+
 type Branch struct {
 	ID              string `json:"id"`
 	TaskID          string `json:"taskId"`
@@ -282,8 +289,11 @@ type Branch struct {
 	Dirty               []DirtyEntry   `json:"dirty"`
 	DirtyToken          string         `json:"dirtyToken"` // fingerprint of Dirty, "" when clean
 	LastCommitAt        *int64         `json:"lastCommitAt"`
-	AddedAt             int64          `json:"addedAt"`
-	Origin              string         `json:"origin"` // '' user | 'agent'
+	// DiffStat is the committed change since the merge base with the base branch (PR-shaped); nil
+	// while the base does not resolve.
+	DiffStat *BranchChanges `json:"diffStat,omitempty"`
+	AddedAt  int64          `json:"addedAt"`
+	Origin   string         `json:"origin"` // '' user | 'agent'
 	// Detached: worktree on a detached commit as its branch is checked out elsewhere.
 	Detached *BranchDetached `json:"detached,omitempty"`
 	// BranchMissing: the row's branch and worktree folder were removed outside Kira Space.

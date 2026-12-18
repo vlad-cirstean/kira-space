@@ -353,7 +353,7 @@ func (b *TaskBoard) computeBranch(ctx context.Context, sc *boardCtx, sb model.Ad
 	if base.name != "" {
 		baseName, wb.Base = base.name, base.name
 	}
-	var files []porcelain.FileChange
+	var files []porcelain.NumstatEntry
 	if base.ok {
 		rf, err := rangeFacts(ctx, sc.entry, sc.caches, base.tip, row.Tip)
 		if err != nil {
@@ -361,6 +361,8 @@ func (b *TaskBoard) computeBranch(ctx context.Context, sc *boardCtx, sb model.Ad
 		}
 		wb.Ahead, wb.Behind = rf.Ahead, rf.Behind
 		files = rf.Files
+		c := changeSize(rf.Files)
+		wb.DiffStat = &c
 	}
 	depth, err := sc.mainDepth(ctx, sb, row, wb.Ahead)
 	if err != nil {

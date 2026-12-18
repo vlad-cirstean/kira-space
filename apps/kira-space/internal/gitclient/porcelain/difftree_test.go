@@ -44,6 +44,32 @@ func TestParseNumstatRecords_RenameWithEdit(t *testing.T) {
 	}
 }
 
+func TestParseNumstatRecords_Counts(t *testing.T) {
+	t.Parallel()
+	recs := [][]byte{
+		[]byte("3\t0\ta.txt"),
+		[]byte("-\t-\timg.png"),
+		[]byte("2\t5\t"), []byte("old.txt"), []byte("new.txt"),
+	}
+	got, err := porcelain.ParseNumstatRecords(recs)
+	if err != nil {
+		t.Fatalf("ParseNumstatRecords: %v", err)
+	}
+	want := []porcelain.NumstatEntry{
+		{Path: "a.txt", Added: 3},
+		{Path: "img.png", Binary: true},
+		{Path: "new.txt", OriginalPath: "old.txt", Added: 2, Deleted: 5},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("entry %d = %+v, want %+v", i, got[i], want[i])
+		}
+	}
+}
+
 func TestParseNameStatusRecords_RenameWithEdit(t *testing.T) {
 	t.Parallel()
 	entries, err := porcelain.ParseNameStatusRecords(readFixtureRecords(t, "diffTree/renameWithEdit.nameStatus.bin"))
