@@ -3,10 +3,11 @@ package agentmcp
 import (
 	"context"
 	"errors"
-	"github.com/kirathecat/kira-studio/internal/loginshell"
 	"log/slog"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/kirathecat/kira-studio/internal/loginshell"
 )
 
 // ToolError is a failure the agent can act on, returned verbatim; any other error reaches it
