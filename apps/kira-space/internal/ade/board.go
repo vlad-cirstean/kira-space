@@ -205,8 +205,8 @@ type TaskBoard struct {
 	startOnce  sync.Once
 
 	mu       sync.Mutex
-	repoMus  map[string]*sync.Mutex
-	reconMus map[string]*sync.Mutex // per repo: one reconcile pass at a time
+	repoMus  keyedMus
+	reconMus keyedMus               // per repo: one reconcile pass at a time
 	recon    map[string]*reconTimer // per repo: debounced passes
 	pushes   pushBaseline
 	// trashLive holds the moved-aside folders a removal in this run still needs; the startup sweep
@@ -244,7 +244,7 @@ type TaskBoard struct {
 	restore restoreOffer  // agents a restart cut, offered once per boot
 	adopted adoptedSetups // prepare scripts the runner kept through the quit, followed from Recover
 
-	runMu        sync.Mutex                 // guards live, setupLive, archiving, taskMus
+	runMu        sync.Mutex                 // guards live, setupLive, archiving
 	live         map[string]*liveRun        // by run id
 	tuiGrants    map[string]tuiBinding      // by TUI record id; launch's MCP grant
 	tuiSandbox   map[string]*liveTUISandbox // by TUI record id
@@ -252,7 +252,7 @@ type TaskBoard struct {
 	archiving    map[string]int             // archives in progress per task; blocks launches
 	provisioning map[string]*sync.WaitGroup // worktree creates running outside the task lock, per task
 	wtops        wtOps                      // worktree op state per branch row
-	taskMus      map[string]*sync.Mutex     // per task: serializes run transitions
+	taskMus      keyedMus                   // per task: serializes run transitions
 	envScriptMus sync.Map                   // one env-script pass per repo
 	claims       map[string]string          // smart script working in a branch's worktree
 	agent        *agentmcp.Server
@@ -279,9 +279,9 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 	ctx, cancel := context.WithCancel(oplog.WithOrigin(context.Background(), oplog.Origin{Module: oplog.ModuleADE, Trigger: oplog.TriggerAuto}))
 	b := &TaskBoard{
 		deps: deps, ctx: ctx, cancel: cancel, taskFiles: codeworkspace.NewRegistry(), folderW: map[string]*folderWatcher{},
-		repoMus: map[string]*sync.Mutex{}, remoteSlots: map[string]chan struct{}{}, tailRunning: map[string]int{}, facts: boardFacts{last: map[string]*repoLast{}, flight: map[string]*repoFlight{}}, byGitRepoID: map[string]string{}, gitRepoIDOf: map[string]string{},
+		remoteSlots: map[string]chan struct{}{}, tailRunning: map[string]int{}, facts: boardFacts{last: map[string]*repoLast{}, flight: map[string]*repoFlight{}}, byGitRepoID: map[string]string{}, gitRepoIDOf: map[string]string{},
 		caches: map[string]*repoCaches{}, rebase: map[string]*rebaseCache{}, live: map[string]*liveRun{}, tuiGrants: map[string]tuiBinding{}, tuiSandbox: map[string]*liveTUISandbox{}, setupLive: map[string]*liveRun{},
-		taskMus: map[string]*sync.Mutex{}, archiving: map[string]int{}, provisioning: map[string]*sync.WaitGroup{}, claims: map[string]string{},
+		archiving: map[string]int{}, provisioning: map[string]*sync.WaitGroup{}, claims: map[string]string{},
 	}
 	if deps.Approvals != nil {
 		deps.Approvals.Register(approvals.KindTaskCreate, taskCreateOwner{b})
@@ -435,14 +435,7 @@ func (b *TaskBoard) scheduleBoardWith(ch adewire.BoardChangedEvent) {
 }
 
 func (b *TaskBoard) repoMutex(codeRepoID string) *sync.Mutex {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	m, ok := b.repoMus[codeRepoID]
-	if !ok {
-		m = &sync.Mutex{}
-		b.repoMus[codeRepoID] = m
-	}
-	return m
+	return b.repoMus.get(codeRepoID)
 }
 
 func (b *TaskBoard) cachesFor(codeRepoID string) (*repoCaches, *rebaseCache) {

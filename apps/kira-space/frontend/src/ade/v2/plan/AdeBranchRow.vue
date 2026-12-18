@@ -19,7 +19,6 @@ import { computed, ref, useTemplateRef, watch } from 'vue';
 import { useRepoLinksStore } from '../../../repo/state/repoLinks';
 import { useRunAutomation } from '../automation/useRunAutomation';
 import { type BranchAction, tagLabel } from '../board/actions';
-import { pushState } from '../board/branchState';
 import { fixItems } from '../board/menu';
 import AdeTaskBranchMenu from '../panel/AdeTaskBranchMenu.vue';
 import {
@@ -37,14 +36,14 @@ import { useAdeDialogsStore } from '../state/adeDialogs';
 import { useAdePanelTabsStore } from '../state/adePanelTabs';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { TONE_TEXT_CLASS } from '../tones';
-import AdeAttachTip from './AdeAttachTip.vue';
 import AdeAttention from './AdeAttention.vue';
 import AdeBranchChips from './AdeBranchChips.vue';
+import AdeBranchMarks from './AdeBranchMarks.vue';
 import AdeBranchPr from './AdeBranchPr.vue';
 import AdeBranchTip from './AdeBranchTip.vue';
 import AdeOpStatus from './AdeOpStatus.vue';
 import AdeTagIcon from './AdeTagIcon.vue';
-import { ATTACH_GLYPH, BRANCH_ACTION_ICON, BRANCH_TAG_GLYPH, rowActionSplit } from './glyphs';
+import { BRANCH_ACTION_ICON, BRANCH_TAG_GLYPH, rowActionSplit } from './glyphs';
 import { BRANCH_GRID, GROUND_ROW, GROUND_SELECTED, HOVER_OVERLAY, SLOT } from './taskGrid';
 import { type BranchRowModel, usePlanModel } from './usePlanModel';
 import { useSharedRepos } from './useSharedRepos';
@@ -252,7 +251,6 @@ const tagProps = computed(() => ({
 const crs = useChangeRequests();
 const prMerged = computed(() => crs.data.value?.branches[props.row.id]?.state === 'merged');
 const tagRedundant = computed(() => props.row.tag.kind === 'merged' && prMerged.value);
-const pushed = computed(() => pushState(props.row.branch) === 'pushed');
 const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'));
 </script>
 
@@ -322,27 +320,7 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
                   row.name
                 }}</span
               >
-              <Badge v-if="pushed" class="shrink-0" data-testid="ade-branch-pushed">{{
-                t('space.ade.artifacts.status.pushed.status')
-              }}</Badge>
-              <AdeAttachTip v-if="row.attach" :attach="row.attach">
-                <span
-                  role="img"
-                  class="inline-flex shrink-0 text-subtle"
-                  :aria-label="row.attach.tip"
-                  :data-testid="`ade-branch-${row.attach.state}`"
-                >
-                  <CodiconIcon :name="ATTACH_GLYPH[row.attach.state].icon" :size="13" />
-                </span>
-              </AdeAttachTip>
-              <AdeAttachTip v-if="row.checkedOut" :attach="row.attach">
-                <BranchChip
-                  :name="t('space.ade.plan.branchRow.checkedOut.label', { branch: row.checkedOut })"
-                  variant="warn"
-                  class="max-w-32 shrink-0"
-                  data-testid="ade-branch-checked-out"
-                />
-              </AdeAttachTip>
+              <AdeBranchMarks :row="row" chip-class="max-w-32" />
             </span>
             <span
               v-if="row.context || hasChips"
@@ -445,27 +423,7 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
                   row.name
                 }}</span
               >
-              <Badge v-if="pushed" class="shrink-0" data-testid="ade-branch-pushed">{{
-                t('space.ade.artifacts.status.pushed.status')
-              }}</Badge>
-              <AdeAttachTip v-if="row.attach" :attach="row.attach">
-                <span
-                  role="img"
-                  class="inline-flex shrink-0 text-subtle"
-                  :aria-label="row.attach.tip"
-                  :data-testid="`ade-branch-${row.attach.state}`"
-                >
-                  <CodiconIcon :name="ATTACH_GLYPH[row.attach.state].icon" :size="13" />
-                </span>
-              </AdeAttachTip>
-              <AdeAttachTip v-if="row.checkedOut" :attach="row.attach">
-                <BranchChip
-                  :name="t('space.ade.plan.branchRow.checkedOut.label', { branch: row.checkedOut })"
-                  variant="warn"
-                  class="max-w-24 shrink-0"
-                  data-testid="ade-branch-checked-out"
-                />
-              </AdeAttachTip>
+              <AdeBranchMarks :row="row" chip-class="max-w-24" />
               <TextTooltip v-if="row.base && (baseName || row.base.pending)" :parts="row.base.tip">
                 <span
                   class="inline-flex min-w-0 max-w-20 items-center gap-0.5 font-data text-kira-sm"

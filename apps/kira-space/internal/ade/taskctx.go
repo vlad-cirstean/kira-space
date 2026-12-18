@@ -14,22 +14,13 @@ import (
 )
 
 func (b *TaskBoard) taskMu(id string) *sync.Mutex {
-	b.runMu.Lock()
-	defer b.runMu.Unlock()
-	m, ok := b.taskMus[id]
-	if !ok {
-		m = &sync.Mutex{}
-		b.taskMus[id] = m
-	}
-	return m
+	return b.taskMus.get(id)
 }
 
 // releaseTask drops the lock entry of a task that left the board; a late waiter on the old lock
 // fails on the archived task before it writes.
 func (b *TaskBoard) releaseTask(id string) {
-	b.runMu.Lock()
-	delete(b.taskMus, id)
-	b.runMu.Unlock()
+	b.taskMus.drop(id)
 }
 
 // taskCtx is a task with its live branches.

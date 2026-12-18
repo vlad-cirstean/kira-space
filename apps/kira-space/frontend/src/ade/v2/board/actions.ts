@@ -165,7 +165,7 @@ function rebaseConflict(i: BranchTagInput): string[] {
   return i.branch.conflictCheck === 'done' ? i.branch.conflictsIfRebased : [];
 }
 
-const worktreeBusy: Rule = (i) =>
+const worktreeOpTag: Rule = (i) =>
   !i.branch.worktreeOp
     ? null
     : tag(
@@ -503,7 +503,7 @@ const clean: Rule = () =>
 
 // First match wins; `clean` is the unconditional last rung.
 const BRANCH_RULES: readonly Rule[] = [
-  worktreeBusy,
+  worktreeOpTag,
   worktreeFailed,
   notCreated,
   preparing,

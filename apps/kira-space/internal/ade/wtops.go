@@ -19,24 +19,32 @@ const (
 	wtRemoving = "removing"
 )
 
+func (w *wtOps) begin(branchID, op string) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.op == nil {
+		w.op, w.fail = map[string]string{}, map[string]string{}
+	}
+	w.op[branchID] = op
+	delete(w.fail, branchID)
+}
+
+func (w *wtOps) end(branchID string, err error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	delete(w.op, branchID)
+	if err != nil {
+		w.fail[branchID] = trimInvalid(err)
+	}
+}
+
 // beginWorktreeOp marks the row's worktree op and returns what ends it: end(nil) clears the row's
 // state, end(err) keeps the failure to show.
 func (b *TaskBoard) beginWorktreeOp(branchID, op string) (end func(err error)) {
-	b.wtops.mu.Lock()
-	if b.wtops.op == nil {
-		b.wtops.op, b.wtops.fail = map[string]string{}, map[string]string{}
-	}
-	b.wtops.op[branchID] = op
-	delete(b.wtops.fail, branchID)
-	b.wtops.mu.Unlock()
+	b.wtops.begin(branchID, op)
 	b.notifyBoard()
 	return func(err error) {
-		b.wtops.mu.Lock()
-		delete(b.wtops.op, branchID)
-		if err != nil {
-			b.wtops.fail[branchID] = trimInvalid(err)
-		}
-		b.wtops.mu.Unlock()
+		b.wtops.end(branchID, err)
 		b.notifyBoard()
 	}
 }

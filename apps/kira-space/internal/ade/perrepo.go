@@ -1,8 +1,6 @@
 package ade
 
 import (
-	"sync"
-
 	"golang.org/x/sync/errgroup"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -13,17 +11,14 @@ import (
 // Errors come back by branch id.
 func (b *TaskBoard) perRepo(rows []model.AdeTaskBranch, fn func(model.AdeTaskBranch) error) map[string]error {
 	repoIDs, byRepo := branchesByRepo(rows)
-	var mu sync.Mutex
-	errs := map[string]error{}
+	var errs collector[error]
 	var g errgroup.Group
 	g.SetLimit(boardFanOut)
 	for _, id := range repoIDs {
 		g.Go(func() error {
 			for _, sb := range byRepo[id] {
 				if err := fn(sb); err != nil {
-					mu.Lock()
-					errs[sb.ID] = err
-					mu.Unlock()
+					errs.put(sb.ID, err)
 					return nil
 				}
 			}
@@ -31,5 +26,5 @@ func (b *TaskBoard) perRepo(rows []model.AdeTaskBranch, fn func(model.AdeTaskBra
 		})
 	}
 	_ = g.Wait()
-	return errs
+	return errs.all()
 }

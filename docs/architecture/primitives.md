@@ -31,7 +31,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Number, date, size format | `lib:Intl`, `packages/workbench/src/behaviour/format.ts` | `format` | Display formats |
 | Passive git reconcile | `apps/kira-space/internal/ade/reconcile.go` | - | Any change to task rows from git state: `reconcileRepo`; never a second follow or adopt path |
 | Path match and glob | `lib:path/filepath` | `path-glob` | Path compare or match; never `strings.HasPrefix` on a path |
-| Per-repo fan-out of task rows | `apps/kira-space/internal/ade/perrepo.go` | - | Work over several task rows where one repo's rows must stay serial: `perRepo` (bounded by `boardFanOut`, errors by branch id) |
+| Per-repo fan-out of task rows | `apps/kira-space/internal/ade/perrepo.go` | - | Work over several task rows where one repo's rows must stay serial: `perRepo` (bounded by `boardFanOut`, errors by branch id); gather per-key results from workers with `collector`, hand out per-key locks with `keyedMus` (`keyed.go`) |
 | Polling | `lib:@vueuse/core` | `polling` | Repeating timer: `useIntervalFn`, `useTimeoutPoll` |
 | Quote and escape | `lib:strconv` | `quote-escape` | Go string quoting |
 | Real claude test model | `apps/kira-space/tests/claude/helpers_test.go` | - | Any real claude run in a test: `claudeModel`; never a model literal (check-conventions N24) |

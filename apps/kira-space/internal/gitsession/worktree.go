@@ -64,7 +64,7 @@ func (e *RepoEntry) rawWorktreeList(ctx context.Context) ([]porcelain.WorktreeRe
 // worktreeListCore is rawWorktreeList without the read gate, for a caller already holding the write
 // gate.
 func (e *RepoEntry) worktreeListCore(ctx context.Context) ([]porcelain.WorktreeRecord, error) {
-	raw, err := e.spawnIn(ctx, repoWorkingDir(e.Summary), porcelain.WorktreeListArgs())
+	raw, err := e.readIn(ctx, repoWorkingDir(e.Summary), porcelain.WorktreeListArgs())
 	if err != nil {
 		return nil, err
 	}
@@ -203,14 +203,14 @@ func (e *RepoEntry) WorktreeAddPreflight(ctx context.Context, p WorktreeAddParam
 func (e *RepoEntry) runOneInDir(ctx context.Context, dir string, args []string) ([]byte, error) {
 	var out []byte
 	err := e.Repo.Read(ctx, func(ctx context.Context) (rerr error) {
-		out, rerr = e.spawnIn(ctx, dir, args)
+		out, rerr = e.readIn(ctx, dir, args)
 		return rerr
 	})
 	return out, err
 }
 
-// spawnIn is the read-only spawn without any gate; callers hold the read or write gate.
-func (e *RepoEntry) spawnIn(ctx context.Context, dir string, args []string) ([]byte, error) {
+// readIn is the read-only spawn without any gate; callers hold the read or write gate.
+func (e *RepoEntry) readIn(ctx context.Context, dir string, args []string) ([]byte, error) {
 	res, rerr := gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{Dir: dir, Args: args, ReadOnly: true})
 	if cerr := gitclient.Classify(ctx, args, res, rerr); cerr != nil {
 		return nil, cerr
@@ -416,7 +416,7 @@ func (e *RepoEntry) recheckWorktreeRemove(ctx context.Context, op OpRequest, for
 	if token != "" {
 		return nil, false
 	}
-	raw, err := e.spawnIn(ctx, op.Path, []string{"ls-files", "--stage"})
+	raw, err := e.readIn(ctx, op.Path, []string{"ls-files", "--stage"})
 	if err != nil {
 		return nil, false
 	}

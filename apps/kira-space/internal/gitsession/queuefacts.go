@@ -254,7 +254,7 @@ func (e *RepoEntry) WorktreeStatus(ctx context.Context, dir string) ([]porcelain
 
 // statusCore is WorktreeStatus without the read gate, for a caller already holding the write gate.
 func (e *RepoEntry) statusCore(ctx context.Context, dir string) (porcelain.StatusResult, error) {
-	raw, err := e.spawnIn(ctx, dir, porcelain.StatusArgs())
+	raw, err := e.readIn(ctx, dir, porcelain.StatusArgs())
 	if err != nil {
 		return porcelain.StatusResult{}, err
 	}

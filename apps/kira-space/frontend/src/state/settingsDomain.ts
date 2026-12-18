@@ -261,6 +261,24 @@ const trackingSettingsSchema = /*#__PURE__*/ z.object({
   branch: trackingKindSchema('branch'),
 });
 
+const AGENT_DEFAULTS: z.infer<typeof appAgentSettingsSchema> = {
+  provider: DEFAULT_AGENT_PROVIDER,
+  hermetic: false,
+  keepAwakeWithAgents: false,
+  notifyEnabled: true,
+  notifyOnFinished: true,
+  notifyOnNeedsInput: true,
+  notifyOnRunEnded: true,
+  notifyIncludeMessage: true,
+  usageEnabled: true,
+  stopGate: false,
+  confirmTaskCreate: false,
+  rejectStaleDrafts: false,
+  reviewDetailsEdits: false,
+  reviewTaskWrites: true,
+  stepAgentsSpawn: true,
+};
+
 // `.default(...)` on every section is load-bearing: older rows lack `advanced`/`git`/`ade`/`agent`
 // and must still parse.
 const settingsSchema = /*#__PURE__*/ z.object({
@@ -285,23 +303,7 @@ const settingsSchema = /*#__PURE__*/ z.object({
     spanDayShare: 0.5,
     headlessSettingSources: 'all',
   }),
-  agent: appAgentSettingsSchema.default({
-    provider: DEFAULT_AGENT_PROVIDER,
-    hermetic: false,
-    keepAwakeWithAgents: false,
-    notifyEnabled: true,
-    notifyOnFinished: true,
-    notifyOnNeedsInput: true,
-    notifyOnRunEnded: true,
-    notifyIncludeMessage: true,
-    usageEnabled: true,
-    stopGate: false,
-    confirmTaskCreate: false,
-    rejectStaleDrafts: false,
-    reviewDetailsEdits: false,
-    reviewTaskWrites: true,
-    stepAgentsSpawn: true,
-  }),
+  agent: appAgentSettingsSchema.default(AGENT_DEFAULTS),
   mobile: mobileSettingsSchema.default({
     enabled: false,
     port: 7790,
@@ -384,23 +386,7 @@ export const defaultSettings: Settings = {
     spanDayShare: 0.5,
     headlessSettingSources: 'all',
   },
-  agent: {
-    provider: DEFAULT_AGENT_PROVIDER,
-    hermetic: false,
-    keepAwakeWithAgents: false,
-    notifyEnabled: true,
-    notifyOnFinished: true,
-    notifyOnNeedsInput: true,
-    notifyOnRunEnded: true,
-    notifyIncludeMessage: true,
-    usageEnabled: true,
-    stopGate: false,
-    confirmTaskCreate: false,
-    rejectStaleDrafts: false,
-    reviewDetailsEdits: false,
-    reviewTaskWrites: true,
-    stepAgentsSpawn: true,
-  },
+  agent: AGENT_DEFAULTS,
   mobile: {
     enabled: false,
     port: 7790,

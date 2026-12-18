@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"path/filepath"
 	"strings"
-	"sync"
 	"time"
 
 	"golang.org/x/sync/errgroup"
@@ -306,8 +305,7 @@ func (b *TaskBoard) snapshotChangeRequests(ctx context.Context, taskID string, r
 	ctx, cancel := context.WithTimeout(ctx, archiveSnapshotTimeout)
 	defer cancel()
 	repoIDs, byRepo := branchesByRepo(rows)
-	crs := map[string]model.AdeChangeRequest{}
-	var crMu sync.Mutex
+	var crs collector[model.AdeChangeRequest]
 	var g errgroup.Group
 	g.SetLimit(boardFanOut)
 	for _, id := range repoIDs {
@@ -318,10 +316,8 @@ func (b *TaskBoard) snapshotChangeRequests(ctx context.Context, taskID string, r
 				return nil
 			}
 			_, _, found, _ := resolveRepoHost(ctx, entry, byRepo[id])
-			crMu.Lock()
-			defer crMu.Unlock()
 			for branchID, cr := range found {
-				crs[branchID] = model.AdeChangeRequest{Number: cr.Number, Title: cr.Title, State: cr.State, URL: cr.URL}
+				crs.put(branchID, model.AdeChangeRequest{Number: cr.Number, Title: cr.Title, State: cr.State, URL: cr.URL})
 			}
 			return nil
 		})
@@ -331,7 +327,7 @@ func (b *TaskBoard) snapshotChangeRequests(ctx context.Context, taskID string, r
 	for _, r := range rows {
 		ids = append(ids, r.ID)
 	}
-	if err := b.deps.Tasks.SetBranchChangeRequests(ids, crs); err != nil {
+	if err := b.deps.Tasks.SetBranchChangeRequests(ids, crs.all()); err != nil {
 		slog.Warn("ade: archive snapshot: store", "scope", "ade", "task", taskID, "err", err)
 	}
 }

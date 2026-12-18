@@ -51,7 +51,7 @@ func (b *TaskBoard) afterGit(ctx context.Context, p *gitPlanned, stopped bool) [
 // `state`, the agent's own shell or a person. Passes are serialised per repo. Notes are for an exec
 // caller's result.
 func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, c reconCause) (notes []string) {
-	mu := b.reconMutex(rec.ID)
+	mu := b.reconMus.get(rec.ID)
 	mu.Lock()
 	defer mu.Unlock()
 	entry, err := b.openRepo(ctx, rec.ID)
@@ -92,6 +92,33 @@ type pushBaseline struct {
 	refreshed map[string]time.Time // last PR refresh per repo
 }
 
+// refTips maps a remote ref to its tip.
+type refTips map[string]string
+
+func remoteTips(inv []porcelain.InventoryRef) refTips {
+	now := refTips{}
+	for _, r := range inv {
+		if r.Remote != "" {
+			now[r.Ref] = r.Tip
+		}
+	}
+	return now
+}
+
+// swapPushTips stores the repo's remote tips and returns whether it had a previous pass, and the
+// tips that pass saw.
+func (b *TaskBoard) swapPushTips(repoID string, now refTips) (bool, refTips) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.pushes.tips == nil {
+		b.pushes = pushBaseline{tips: map[string]map[string]string{}, seeded: map[string]bool{}}
+	}
+	seeded, before := b.pushes.seeded[repoID], b.pushes.tips[repoID]
+	b.pushes.seeded[repoID] = true
+	b.pushes.tips[repoID] = now
+	return seeded, before
+}
+
 // recordPushes logs a push when a row's remote ref moved, since the repo's previous pass, to the
 // row's own tip. A ref absent then counts as moved; a row adopted onto a branch already on the
 // remote sees no move. A fetch moves the remote tip to commits the row lacks, so it never matches.
@@ -106,20 +133,7 @@ func (b *TaskBoard) recordPushes(ctx context.Context, rec model.CodeRepo, entry 
 		return
 	}
 	defaultRemote, _ := entry.DefaultRemote(ctx)
-	now := map[string]string{}
-	for _, r := range inv {
-		if r.Remote != "" {
-			now[r.Ref] = r.Tip
-		}
-	}
-	b.mu.Lock()
-	if b.pushes.tips == nil {
-		b.pushes = pushBaseline{tips: map[string]map[string]string{}, seeded: map[string]bool{}}
-	}
-	seeded, before := b.pushes.seeded[rec.ID], b.pushes.tips[rec.ID]
-	b.pushes.seeded[rec.ID] = true
-	b.pushes.tips[rec.ID] = now
-	b.mu.Unlock()
+	seeded, before := b.swapPushTips(rec.ID, remoteTips(inv))
 	pushed, hasPushed := false, false
 	for _, row := range live {
 		if row.CodeRepoID != rec.ID || row.Name == "" || row.Kind != model.AdeBranchKindMine {
@@ -173,20 +187,6 @@ func (b *TaskBoard) recordPush(row model.AdeTaskBranch, remote porcelain.Invento
 	return true
 }
 
-func (b *TaskBoard) reconMutex(codeRepoID string) *sync.Mutex {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if b.reconMus == nil {
-		b.reconMus = map[string]*sync.Mutex{}
-	}
-	m, ok := b.reconMus[codeRepoID]
-	if !ok {
-		m = &sync.Mutex{}
-		b.reconMus[codeRepoID] = m
-	}
-	return m
-}
-
 // reconTimer debounces one repo's passes and remembers why they were asked.
 type reconTimer struct {
 	d        *fswatch.Debouncer
@@ -211,12 +211,9 @@ func (t *reconTimer) take() string {
 	return got
 }
 
-// scheduleReconcile arms the repo's debounced pass (quiet 300 ms, at most 2 s late).
-func (b *TaskBoard) scheduleReconcile(codeRepoID, trigger string) {
-	if b.ctx.Err() != nil {
-		return
-	}
+func (b *TaskBoard) reconTimerFor(codeRepoID string) *reconTimer {
 	b.mu.Lock()
+	defer b.mu.Unlock()
 	if b.recon == nil {
 		b.recon = map[string]*reconTimer{}
 	}
@@ -228,7 +225,15 @@ func (b *TaskBoard) scheduleReconcile(codeRepoID, trigger string) {
 		})
 		b.recon[codeRepoID] = t
 	}
-	b.mu.Unlock()
+	return t
+}
+
+// scheduleReconcile arms the repo's debounced pass (quiet 300 ms, at most 2 s late).
+func (b *TaskBoard) scheduleReconcile(codeRepoID, trigger string) {
+	if b.ctx.Err() != nil {
+		return
+	}
+	t := b.reconTimerFor(codeRepoID)
 	t.mu.Lock()
 	t.triggers[trigger] = true
 	t.mu.Unlock()

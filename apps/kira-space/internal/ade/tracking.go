@@ -3,6 +3,7 @@ package ade
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -63,6 +64,14 @@ func (t *tracking) init() {
 		t.sessions = map[string]map[string]bool{}
 		t.dirs = ttlcache.New[string, string](ttlcache.WithCapacity[string, string](dirRepoCap), ttlcache.WithTTL[string, string](dirRepoTTL))
 	}
+}
+
+// sessionRepoIDs lists the repo ids of the session's shell calls.
+func (t *tracking) sessionRepoIDs(recordID string) []string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.init()
+	return slices.Collect(maps.Keys(t.sessions[recordID]))
 }
 
 func (b *TaskBoard) noteShell(codeRepoID, taskID, recordID string, running bool) {
@@ -129,7 +138,7 @@ func (b *TaskBoard) OnShell(recordID, cwd string, done bool) {
 	if cwd == "" {
 		cwd = rec.Cwd
 	}
-	repo, ok := b.repoOfDirCached(b.ctx, cwd)
+	repo, ok := b.repoOfDirHook(b.ctx, cwd)
 	if !ok {
 		return
 	}
@@ -146,13 +155,9 @@ func (b *TaskBoard) scheduleSessionRepos(recordID, trigger string) {
 		return
 	}
 	seen := map[string]bool{}
-	t := &b.passive
-	t.mu.Lock()
-	t.init()
-	for id := range t.sessions[recordID] {
+	for _, id := range b.passive.sessionRepoIDs(recordID) {
 		seen[id] = true
 	}
-	t.mu.Unlock()
 	if live, err := b.deps.Tasks.BranchesLive(); err == nil {
 		for _, row := range live {
 			if row.TaskID == rec.TaskID && row.Name != "" {
@@ -165,8 +170,8 @@ func (b *TaskBoard) scheduleSessionRepos(recordID, trigger string) {
 	}
 }
 
-// repoOfDirCached is repoOfDir for the hook path, which fires on every shell call.
-func (b *TaskBoard) repoOfDirCached(ctx context.Context, dir string) (model.CodeRepo, bool) {
+// repoOfDirHook is repoOfDir for the hook path, which fires on every shell call.
+func (b *TaskBoard) repoOfDirHook(ctx context.Context, dir string) (model.CodeRepo, bool) {
 	if dir == "" {
 		return model.CodeRepo{}, false
 	}
@@ -245,13 +250,18 @@ func (b *TaskBoard) placeWorktrees(ctx context.Context, rec model.CodeRepo, entr
 	}
 }
 
-// prunePlaced forgets decisions for worktrees git no longer lists, and shell entries too old to
-// count.
-func (b *TaskBoard) prunePlaced(codeRepoID string, wts []porcelain.WorktreeRecord) {
+func heldPlaceKeys(codeRepoID string, wts []porcelain.WorktreeRecord) map[string]bool {
 	held := make(map[string]bool, len(wts))
 	for _, w := range wts {
 		held[placeKey(codeRepoID, filepath.Clean(w.Path), strings.TrimPrefix(w.Branch, "refs/heads/"))] = true
 	}
+	return held
+}
+
+// prunePlaced forgets decisions for worktrees git no longer lists, and shell entries too old to
+// count.
+func (b *TaskBoard) prunePlaced(codeRepoID string, wts []porcelain.WorktreeRecord) {
+	held := heldPlaceKeys(codeRepoID, wts)
 	prefix := codeRepoID + "\x00"
 	t := &b.passive
 	t.mu.Lock()
@@ -354,7 +364,7 @@ func (b *TaskBoard) weakTasks(ctx context.Context, codeRepoID string) []string {
 	}
 	var ids []string
 	for _, s := range running {
-		if r, ok := b.repoOfDirCached(ctx, s.Cwd); ok && r.ID == codeRepoID && !slices.Contains(ids, s.TaskID) {
+		if r, ok := b.repoOfDirHook(ctx, s.Cwd); ok && r.ID == codeRepoID && !slices.Contains(ids, s.TaskID) {
 			ids = append(ids, s.TaskID)
 		}
 	}
@@ -409,8 +419,11 @@ func (b *TaskBoard) dropUnattached(codeRepoID, path string) {
 	delete(t.unattached, codeRepoID+"\x00"+path)
 }
 
+// worktreeBranches maps a worktree path to the branch checked out there.
+type worktreeBranches map[string]string
+
 // pruneUnattached drops entries whose worktree is gone, owned now or on another branch.
-func (b *TaskBoard) pruneUnattached(codeRepoID string, present map[string]string) bool {
+func (b *TaskBoard) pruneUnattached(codeRepoID string, present worktreeBranches) bool {
 	t := &b.passive
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -449,7 +462,7 @@ func (b *TaskBoard) AttachWorktree(ctx context.Context, args adewire.AttachWorkt
 	if _, ok := b.liveTask(args.TaskID); !ok {
 		return invalid("task %s is gone or archived", args.TaskID)
 	}
-	mu := b.reconMutex(rec.ID)
+	mu := b.reconMus.get(rec.ID)
 	mu.Lock()
 	defer mu.Unlock()
 	entry, err := b.openRepo(ctx, rec.ID)
