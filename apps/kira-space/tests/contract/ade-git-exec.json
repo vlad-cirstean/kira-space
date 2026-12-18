@@ -381,7 +381,7 @@
       "task": "<id:1>"
     },
     "payload": {
-      "declared": "destructive",
+      "declared": "",
       "effect": "destructive",
       "facts": [],
       "notes": [],
