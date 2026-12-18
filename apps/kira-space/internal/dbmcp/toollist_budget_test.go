@@ -23,7 +23,7 @@ const (
 	// ceil(runes/3) tokens.
 	toolListTokenBudget = 4684
 	// gitScopeTokenBudget caps the git-only session list: exec with the network-git grammar.
-	gitScopeTokenBudget = 625
+	gitScopeTokenBudget = 614
 	toolDescriptionMax  = 300
 )
 

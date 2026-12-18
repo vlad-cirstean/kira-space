@@ -1,7 +1,7 @@
 # id<TAB>max rendered-example runes (promptsizes). Ratchet: a new or longer prompt needs a visible line change.
-headless.space.suffix	267
+headless.space.suffix	194
 headless.script.reportSuffix	269
-headless.space.instructions	460
+headless.space.instructions	387
 headless.tool.finish_step	78
 headless.tool.finish_step.arg.status	86
 headless.tool.finish_step.arg.reason	79
@@ -20,7 +20,7 @@ headless.tool.create_task.arg.brief	99
 ade.rebase.prompt	360
 ade.merge.prompt	486
 ade.manual.sandboxNote	206
-ade.start.message	768
+ade.start.message	693
 ade.repoLine	79
 ade.handoverBlock	59
 ade.handoverLine	179
@@ -103,8 +103,6 @@ ade.panel.forward.message	308
 headless.tool.state	147
 headless.tool.state.arg.action	12
 headless.tool.state.arg.args	14
-headless.tool.state.action.worktree.add	83
-headless.tool.state.action.worktree.remove	67
 headless.tool.state.action.operation.cancel	58
 headless.tool.state.action.step.finish	121
 headless.tool.state.action.steps.set	161
@@ -115,15 +113,15 @@ headless.tool.state.action.status.set	87
 headless.tool.state.action.note.add	48
 headless.tool.state.action.message.send	138
 ade.mailbox.delivery	118
-space.compact.reminder	965
+space.compact.reminder	890
 host.ops	737
 space.rule.gitLocal	39
-space.rule.gitBookkeeping	143
+space.rule.gitBookkeeping	70
 space.rule.gitNetwork	83
 space.rule.finish	88
 space.rule.stopAgain	30
 space.rule.folder	142
-space.rule.worktrees	95
+space.rule.worktrees	93
 space.rule.links	64
 space.rule.status	99
 ade.stop.gate	341

@@ -277,7 +277,7 @@ var SpaceRuleGitBookkeeping = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleGitBookkeeping.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleGitBookkeeping.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleGitBookkeeping.usedBy.body",
-	Default:    `Kira follows branch switches, renames, rebases, worktrees made in git. Helper: state worktree.add (default folder: the task's worktree folder).`,
+	Default:    `Kira follows branch switches, renames, rebases, worktrees made in git.`,
 }, NoVars{})
 
 var SpaceRuleGitNetwork = define(Entry{
@@ -322,7 +322,7 @@ var SpaceRuleWorktrees = define(Entry{
 	TitleKey:   "llmPrompts.entry.spaceRuleWorktrees.title",
 	PurposeKey: "llmPrompts.entry.spaceRuleWorktrees.description",
 	UsedByKey:  "llmPrompts.entry.spaceRuleWorktrees.usedBy.body",
-	Default:    `Task worktree folder: {{.Worktrees}} (state worktree.add puts new worktrees there).`,
+	Default:    `Task worktree folder: {{.Worktrees}} (git worktree add there; setup: state.yaml).`,
 }, WorktreesVars{Worktrees: "/home/me/kira-space-wts/t1"})
 
 var SpaceRuleLinks = define(Entry{
@@ -447,8 +447,6 @@ func defineStateAction(name, text string) Prompt[NoVars] {
 
 // The state action lines: one entry per action, named in a grant's state description.
 var (
-	HeadlessStateWorktreeAdd     = defineStateAction("worktree.add", `worktree.add: {repo?, branch, base?, path?}: new worktree; base creates the branch.`)
-	HeadlessStateWorktreeRemove  = defineStateAction("worktree.remove", `worktree.remove: {worktree}: remove a clean worktree; branch stays.`)
 	HeadlessStateOperationCancel = defineStateAction("operation.cancel", `operation.cancel: {opId}: stop an operation in state.yaml.`)
 	HeadlessStateStepFinish      = defineStateAction("step.finish", `step.finish: {status, name?, reason?}: ends your step. Status: see step prompt, or skipped with reason. name: other step.`)
 	HeadlessStateStepsSet        = defineStateAction("steps.set", `steps.set: {steps: [{name, goal?, onFail?, state?, reason?, steps?}]}: replace the list (yours: your step's substeps). Keep every entry; drop = skipped + reason.`)

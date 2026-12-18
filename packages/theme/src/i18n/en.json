@@ -6518,7 +6518,7 @@
         }
       },
       "spaceRuleGitBookkeeping": {
-        "description": "Says Kira follows git changes and names the worktree helper and its default folder.",
+        "description": "Says Kira follows branch switches, renames, rebases and worktrees made in Bash.",
         "title": "Git follow",
         "usedBy": {
           "body": "Included in the headless space suffix, the Kira Space tools instructions and the post-compaction reminder."
@@ -6567,7 +6567,7 @@
         }
       },
       "spaceRuleWorktrees": {
-        "description": "Names the task’s worktree folder, where new worktrees go by default.",
+        "description": "Names the task’s worktree folder and where to read a worktree’s setup state.",
         "title": "Worktree folder offer",
         "usedBy": {
           "body": "Included in the start message and the post-compaction reminder."

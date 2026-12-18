@@ -1,6 +1,6 @@
 Task: Add login form
 - Repo: docs (read only, in /repos/docs)
 Git: run any git or gh command in Bash.
-Kira follows branch switches, renames, rebases, worktrees made in git. Helper: state worktree.add (default folder: the task's worktree folder).
+Kira follows branch switches, renames, rebases, worktrees made in git.
 exec git runs fetch, pull, push and clone outside any sandbox and records the push.
 When this stage is done, write your handover to its draft file in the task folder. Write your handover draft, then call state step.finish once with status done or skipped.
