@@ -1,13 +1,20 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, openActivity, openPlan, openTask, showDetailsTimeline } from './support/adeV2';
+import {
+  adeBoard,
+  alertsApiBoard,
+  openActivity,
+  openPlan,
+  openTask,
+  showDetailsTimeline,
+} from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
 // Contract ade-kira-requests; backend half: flows/adeflow kirarequest_test.go, supervise_test.go
-// and spawn_test.go. Kira requests are messages to the orchestrator; supervision and spawn show on
-// the same timeline.
+// and spawn_test.go (TestAgentSpawnDeclaresRepo). Kira requests are messages to the orchestrator;
+// supervision and spawn show on the same timeline.
 
 const TASK = 'T_alerts';
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -125,4 +132,20 @@ test('contract: a spawned agent shows its name, model and effort', async ({ rela
   await expect(spawn).toHaveCount(1);
   await expect(spawn).toContainText('helper');
   await expect(spawn).toContainText('sonnet');
+});
+
+test('contract: a spawn in a new repo shows its row on the board', async ({ relaunch }) => {
+  const rows = contract<Parameters<typeof alertsApiBoard>[0]>(
+    'ade-kira-requests',
+    'AdeTaskService.Board#spawnDeclared',
+  );
+  const [row] = rows;
+  if (!row) throw new Error('contract has no row');
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: alertsApiBoard(rows) },
+  ]);
+  await openTask(page, TASK);
+  await expect(
+    page.locator(t('ade-branch-name')).filter({ hasText: String(row.name) }),
+  ).toBeVisible();
 });

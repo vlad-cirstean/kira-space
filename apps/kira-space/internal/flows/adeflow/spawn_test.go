@@ -1,6 +1,7 @@
 package adeflow_test
 
 import (
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -86,6 +87,67 @@ func TestAgentSpawn(t *testing.T) {
 	if n := f.openedCount(); n != 2 {
 		t.Fatalf("opened %d windows, want 2", n)
 	}
+}
+
+// A spawn with no target starts in the caller's own worktree.
+func TestAgentSpawnDefaultTarget(t *testing.T) {
+	f := newSupFixture(t, []fakeagent.Action{{WaitFile: t.TempDir() + "/never"}})
+	l := f.start(t)
+	wt := branchOf(t, board(t, f.app), f.task.ID, f.repoID).Worktree
+	caller := agentmcp.SpaceCall{TaskID: f.task.ID, SessionID: l.SessionID}
+	res, err := f.app.W.AdeBoard.LaunchAgent(ctx, caller, agentmcp.LaunchAgentArgs{Name: "walker", Prompt: "go"})
+	if err != nil {
+		t.Fatalf("agent.spawn with no target: %v", err)
+	}
+	if res.Worktree != wt {
+		t.Fatalf("worktree = %s, want the caller's %s", res.Worktree, wt)
+	}
+}
+
+// A repo the task lacks but Kira has registered is added to the task: a draft row gets its branch
+// and worktree, and the reply says so. An unregistered name adds nothing. Contract
+// ade-kira-requests: tests/ui/ade-v2-kira-requests.spec.ts reads Board#spawnDeclared.
+func TestAgentSpawnDeclaresRepo(t *testing.T) {
+	f := newSupFixture(t, []fakeagent.Action{{WaitFile: t.TempDir() + "/never"}})
+	f.start(t)
+	docsRepo, _ := cloneWithMain(f.app, filepath.Join(f.app.Work, "docs"))
+	docs := importRepo(t, f.app, docsRepo.Dir)
+	rowsOf := func() []adewire.Branch {
+		var out []adewire.Branch
+		for _, br := range branchesOf(t, f.app, f.task.ID) {
+			if br.CodeRepoID == docs.ID {
+				out = append(out, br)
+			}
+		}
+		return out
+	}
+
+	before := f.openedCount()
+	if _, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "ghost", Repo: "no-such-repo", Prompt: "go"}); err == nil || !strings.Contains(err.Error(), "not on this task") {
+		t.Fatalf("spawn in an unregistered repo = %v, want the task refusal", err)
+	}
+	if n := len(branchesOf(t, f.app, f.task.ID)); n != 1 || f.openedCount() != before {
+		t.Fatalf("refused spawn left %d rows and %d windows", n, f.openedCount()-before)
+	}
+
+	res, err := f.app.W.AdeBoard.LaunchAgent(ctx, f.orch, agentmcp.LaunchAgentArgs{Name: "docs-helper", Repo: "docs", Prompt: "go"})
+	if err != nil {
+		t.Fatalf("agent.spawn in a new repo: %v", err)
+	}
+	if !strings.Contains(res.Note, "is now on this task") {
+		t.Fatalf("note = %q, want the repo-added note", res.Note)
+	}
+	rows := rowsOf()
+	if len(rows) != 1 || rows[0].Name == "" || rows[0].Worktree != res.Worktree {
+		t.Fatalf("docs rows = %+v, want one named row at %s", rows, res.Worktree)
+	}
+	if _, err := os.Stat(res.Worktree); err != nil {
+		t.Fatalf("worktree is not on disk: %v", err)
+	}
+	if f.openedCount() != before+1 {
+		t.Fatalf("opened %d windows, want 1 more", f.openedCount()-before)
+	}
+	f.app.Contract(t, krScenario, "AdeTaskService.Board#spawnDeclared", rows, krMask)
 }
 
 // A spawned agent has no sandbox of its own: it takes the task's, the owner's choice; take over
