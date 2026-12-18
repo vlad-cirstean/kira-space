@@ -94,7 +94,7 @@ No rebase starts on its own when a base moves.
 
 ## Agent tools
 
-Task sessions get extra tools on the `kira-space` MCP server. An agent creates branches, worktrees and tags with `git` through the `exec` tool. Kira checks the command against your exec rules, refuses history rewrites, and moves the task's rows to follow what git did. A branch held by another task is refused. `worktree.remove` removes a worktree of the task's own branch and never discards uncommitted changes. An agent records what it made in `links.yaml`; Kira applies the save. An edit of another agent's notes, links or proofs waits for your approval. Finishing a step or a task returns every artifact of the task. Kira keeps `state.yaml` in the task folder up to date for the agent to read. See [MCP tools](../../reference/mcp-tools/).
+Task sessions get extra tools on the `kira-space` MCP server. An agent runs local git, worktrees included, in Bash, and fetch and push through the `exec` tool. Kira checks `exec` commands against your exec rules and moves the task's rows to follow what git did. A worktree the agent adds in the task's worktree folder joins the task. One it removes in Bash leaves once its branch is merged or deleted. An agent records what it made in `links.yaml`; Kira applies the save. An edit of another agent's notes, links or proofs waits for your approval. Finishing a step or a task returns every artifact of the task. Kira keeps `state.yaml` in the task folder up to date for the agent to read. See [MCP tools](../../reference/mcp-tools/).
 
 Branches and repositories an agent adds carry an `agent` chip.
 

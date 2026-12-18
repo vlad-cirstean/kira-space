@@ -188,13 +188,13 @@ easier, or its error clearer.
 
 - One source per fact. `headless.space.instructions` (MCP Instructions): when to call `state`, names the worktree helpers.
   `headless.space.suffix`: the git offers. `headless.space.files`: file rules, README holds the format. Each `state` action line starts
-  with when to call it. `worktree.remove` shows one form, `{worktree}`; `{repo, branch}` stays accepted, undocumented.
-- Git: Bash, exec, state. Prompts offer Bash for any git or gh command (Kira follows switches, renames, rebases and
-  worktrees made there), the `state` helper `worktree.add` (task worktree folder as default; until P919) and exec git
+  with when to call it.
+- Git: Bash and exec. Prompts offer Bash for any git or gh command (Kira follows switches, renames, rebases and
+  worktrees made there; the task worktree folder is the default place) and exec git
   outside a sandbox, open to every task agent. Kira refuses none of it: results carry `note:` lines. Bash git is not denied;
   Kira follows HEAD moves and adopts a worktree added in Bash. Only the owner's exec rules ask or deny.
   exec's grammar is `fetch`, `pull --ff-only`, `push`, lease push, `push --delete`, `clone`, `ls-remote`, `remote`.
-  An undeclared registered repo is declared on its first git use. See `ade.md` "Git: Bash, exec, state".
+  An undeclared registered repo is declared on its first git use. See `ade.md` "Git: Bash and exec".
 - Task files. `links.yaml` is always written (`links: []` when empty); its header and the README name the entry shape
   (`taskfiles.LinkEntryExample`). `parseLinks` (agent path only) takes a missing `kind` as `link`, a missing title as
   URL host plus path (or the ref), a bare URL item as a link. Unknown keys and bad kinds name the valid ones

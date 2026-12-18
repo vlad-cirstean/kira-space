@@ -38,7 +38,7 @@ How ADE runs agents: sandbox, launch check, notifications, prompt routing, usage
 - One shared /usr/bin/log stream child runs while a sandboxed run is live; events map to a run by pid ancestry (Handler.OnStart gives the root pid).
 - Tracker keeps the first 50 distinct denials and counts all of them.
 - A failed run with denials gets reason 'Sandbox blocked <op> <path>.'; denial and notice lines go to the run log on stdout.
-- Bash `git worktree add` or `state worktree.add` creates a branch and its worktree; Bash `git worktree remove` removes one, and a row whose folder is gone and whose branch is merged or deleted leaves the task.
+- Bash `git worktree add` creates a branch and its worktree; Bash `git worktree remove` removes one, and a row whose folder is gone and whose branch is merged or deleted leaves the task.
 
 ### Agent launch check and folder-scan hiding (P277)
 
@@ -145,7 +145,7 @@ One feed: the interactive tab's statusline `rate_limits.five_hour` and `seven_da
 - Until the worktree is ready, pipeline steps for that branch wait (waiting for worktree setup) and Start/Take over are not offered.
 - Retry setup reruns the worktree setup and recreates the worktree.
 - Attaching a remote-only branch creates a local branch from <remote>/<name> (origin preferred) that tracks it, implemented in ade/setup.go ensureWorktree (P231).
-- Every start path (StartBranch, TakeOver, AddExistingBranch, RetrySetup, `worktree.add` adoption) records a setup failure reason in ade_worktree_setup.note (wire WorktreeSetup.note, recordSetupFailure) (P202).
+- Every start path (StartBranch, TakeOver, AddExistingBranch, RetrySetup, Bash worktree adoption) records a setup failure reason in ade_worktree_setup.note (wire WorktreeSetup.note, recordSetupFailure) (P202).
 - A launch blocked by a pending setup returns E_PREPARING (ErrSetupPending), and the UI waits (useSetupWait) and starts when the worktree is ready.
 - One ScriptProgress component in packages/theme (running, ready, failed, elapsed, actions slot) serves both ADE (AdeSetupProgress, AdeWorktreeSetup) and git-ui (WorktreeDialog, toolbar strip with an Output popover via PrepareOutput.vue, Cancel while running).
 - OpsState keeps worktreePrepareStatus, StartedAt, FinishedAt and LastPath; a prepare failure stays until dismissWorktreePrepareResult() is called, while success fades after 5 s.
