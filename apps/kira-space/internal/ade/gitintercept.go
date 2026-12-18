@@ -382,6 +382,10 @@ func (b *TaskBoard) repoRootOfDir(ctx context.Context, dir string, recs []model.
 		root := ""
 		if within(dir, rec.Root) {
 			root = evalDir(rec.Root)
+		} else if !b.repoHeld(rec.ID) {
+			// Listing worktrees spawns git and opens the repo: do it for a folder outside the root
+			// only when the board already holds the repo.
+			continue
 		}
 		if r, rt, _ := best(rec, root); rt != "" && len(rt) > len(foundRoot) {
 			found, foundRoot = r, rt
@@ -391,6 +395,18 @@ func (b *TaskBoard) repoRootOfDir(ctx context.Context, dir string, recs []model.
 		return found, foundRoot, true
 	}
 	return model.CodeRepo{}, "", false
+}
+
+// repoHeld reports whether the board has an open entry for the repo.
+func (b *TaskBoard) repoHeld(codeRepoID string) bool {
+	b.mu.Lock()
+	gitID, known := b.gitRepoIDOf[codeRepoID]
+	b.mu.Unlock()
+	if !known {
+		return false
+	}
+	_, ok := b.conn.Entry(gitID)
+	return ok
 }
 
 // gitSiteForeign sets the site when the folder is another task's worktree.

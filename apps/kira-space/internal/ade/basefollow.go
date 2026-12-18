@@ -63,7 +63,8 @@ func (b *TaskBoard) wantedBase(ctx context.Context, rec model.CodeRepo, entry *g
 		return "", false
 	}
 	// The key holds only what baseCands reads: the row's tip and base, main, the current base and
-	// the task's other rows. An unrelated ref moving leaves it, and the pass, alone.
+	// the task's other rows with their tips, base links (a row stacked on this one is no candidate)
+	// and archived flag. An unrelated ref moving leaves it, and the pass, alone.
 	h := sha256.New()
 	h.Write([]byte(me.Tip + "\x00" + row.Base))
 	if _, mainTip, ok, err := entry.MainRefIn(ctx, inv); err == nil && ok {
@@ -77,6 +78,10 @@ func (b *TaskBoard) wantedBase(ctx context.Context, rec model.CodeRepo, entry *g
 	for _, o := range live {
 		if o.TaskID != row.TaskID || o.CodeRepoID != rec.ID || o.Name == "" || o.Name == row.Name {
 			continue
+		}
+		h.Write([]byte("\x00" + o.ID + "<" + o.BaseBranchID))
+		if o.ArchivedAt != nil {
+			h.Write([]byte(",archived"))
 		}
 		if r, ok := localBranch(inv, o.Name); ok {
 			h.Write([]byte("\x00" + o.Name + "=" + r.Tip))
