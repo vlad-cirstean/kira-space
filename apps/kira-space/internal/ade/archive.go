@@ -387,6 +387,9 @@ func (b *TaskBoard) removeWorktreeLocked(ctx context.Context, lb linkedBranch, d
 	}
 	req.MoveAsideTo = trash
 	res, err := lb.entry.RunOp(ctx, b.conn.ID, boardConnLabel, req)
+	if err != nil || !res.OK {
+		b.trashLive.Delete(trash)
+	}
 	if err != nil {
 		return err
 	}

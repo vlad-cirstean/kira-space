@@ -209,7 +209,10 @@ type TaskBoard struct {
 	reconMus map[string]*sync.Mutex // per repo: one reconcile pass at a time
 	recon    map[string]*reconTimer // per repo: debounced passes
 	pushes   pushBaseline
-	passive  tracking
+	// trashLive holds the moved-aside folders a removal in this run still needs; the startup sweep
+	// leaves them.
+	trashLive sync.Map
+	passive   tracking
 	// tailRunning counts Refresh tails per repo; the board shows such a repo updating.
 	tailRunning map[string]int
 	remoteSlots map[string]chan struct{}

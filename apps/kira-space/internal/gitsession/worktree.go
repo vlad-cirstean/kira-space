@@ -444,10 +444,17 @@ func moveAside(path, dest string) func() {
 	}
 	return func() {
 		if err := fileservice.Host().Rename(dest, path, fileservice.RenameOptions{NoReplace: true}); err != nil {
-			slog.Warn("worktree remove: restore after failed remove", "scope", "git", "path", path, "err", err)
+			slog.Error("worktree remove failed and the folder could not move back; it stays in the trash folder", "scope", "git", "path", path, "trash", dest, "err", err)
+			if werr := fileservice.Host().WriteFile(filepath.Join(dest, TrashKeepMarker), nil, 0o600); werr != nil {
+				slog.Error("worktree remove: mark the kept folder", "scope", "git", "trash", dest, "err", werr)
+			}
 		}
 	}
 }
+
+// TrashKeepMarker is the file moveAside leaves in a folder it could not restore; the trash sweep
+// skips a folder holding it.
+const TrashKeepMarker = ".kira-keep"
 
 // ParsePrepareTimeout parses the per-repo worktreePrepareTimeout; an invalid stored value falls
 // back to the default and is logged.

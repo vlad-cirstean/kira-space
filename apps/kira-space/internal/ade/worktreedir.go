@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/ids"
@@ -35,17 +36,21 @@ func (b *TaskBoard) trashPath() (string, error) {
 	if err := fileservice.HostPrivate().MkdirAll(dir); err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, ids.New(ids.Worktree)), nil
+	path := filepath.Join(dir, ids.New(ids.Worktree))
+	b.trashLive.Store(path, true)
+	return path, nil
 }
 
 // dropTrash deletes a moved-aside folder; it runs off every lock.
 func (b *TaskBoard) dropTrash(path string) {
+	defer b.trashLive.Delete(path)
 	if err := fileservice.Host().RemoveAll(path); err != nil {
 		slog.Warn("ade: delete removed worktree", "scope", "ade", "path", path, "err", err)
 	}
 }
 
-// sweepTrash deletes what a quit left in TrashDir mid-delete.
+// sweepTrash deletes what a quit left in TrashDir mid-delete. A folder a removal in this run holds,
+// or one a failed restore marked, stays.
 func (b *TaskBoard) sweepTrash() {
 	dir := TrashDir(b.deps.HomeDir)
 	ents, err := fileservice.Host().ReadDir(dir)
@@ -53,7 +58,14 @@ func (b *TaskBoard) sweepTrash() {
 		return
 	}
 	for _, e := range ents {
-		b.dropTrash(filepath.Join(dir, e.Name))
+		path := filepath.Join(dir, e.Name)
+		if _, live := b.trashLive.Load(path); live {
+			continue
+		}
+		if _, err := fileservice.Host().Stat(filepath.Join(path, gitsession.TrashKeepMarker)); err == nil {
+			continue
+		}
+		b.dropTrash(path)
 	}
 }
 
