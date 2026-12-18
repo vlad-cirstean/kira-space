@@ -228,6 +228,19 @@ type gitArgs struct {
 
 func (a gitArgs) has(n string) bool { _, ok := a.f[n]; return ok }
 
+// negate resets the known flag a `--no-` form names, as git does.
+func (a gitArgs) negate(verb, name string) {
+	if f, ok := gitKnown(verb, name); ok {
+		delete(a.f, f.canon)
+	}
+}
+
+// gitValueDenied re-checks a flag's separate value: it is never a denied flag or a URL, so a
+// misread that consumed such an argument still refuses.
+func gitValueDenied(verb, v string) bool {
+	return strings.Contains(v, "://") || (len(v) > 1 && v[0] == '-' && gitDenied(verb, v))
+}
+
 // parseFlags splits args into positionals and flags. A denied flag is refused; a known one is
 // recorded by canonical name for the card and the classifier; a flag whose value is a separate
 // argument takes it; one Kira cannot classify is refused.
@@ -257,20 +270,15 @@ func (g *GitCmd) parseFlags(verb string, args []string) (gitArgs, error) {
 				return a, gitRefuse("git %s: option %s needs a value", verb, s)
 			}
 			i++
-			// A value is never a flag or a URL: re-check it in case a misread consumed an
-			// argument git reads as a flag or the remote.
-			if v := args[i]; strings.Contains(v, "://") || (len(v) > 1 && v[0] == '-' && gitDenied(verb, v)) {
-				return a, gitRefuse("git %s: value %q of %s runs a program or names a URL outside the repo's remotes; Kira never passes it", verb, v, s)
+			if gitValueDenied(verb, args[i]) {
+				return a, gitRefuse("git %s: value %q of %s runs a program or names a URL outside the repo's remotes; Kira never passes it", verb, args[i], s)
 			}
 			g.Flags = append(g.Flags, args[i])
 			continue
 		}
 		name, val, hasVal := strings.Cut(s, "=")
 		if neg, ok := strings.CutPrefix(name, "--no-"); ok && !hasVal {
-			// A negation resets the flag it names, as git does.
-			if f, ok := gitKnown(verb, "--"+neg); ok {
-				delete(a.f, f.canon)
-			}
+			a.negate(verb, "--"+neg)
 			continue
 		}
 		if f, ok := gitKnown(verb, name); ok && (!hasVal || f.attached) {
