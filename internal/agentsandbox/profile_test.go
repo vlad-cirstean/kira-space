@@ -47,7 +47,8 @@ func basePolicy() Policy {
 	wt := "/Users/ada/src/app-wt/feat"
 	return Policy{
 		RunID: "run-1", Access: AccessWrite, Write: []string{wt}, RunDir: wt, Network: NetworkOn,
-		Git: []GitLayout{linked(wt, "feat")}, GitCommon: []string{"/Users/ada/src/app/.git"}, Scratch: scratch, Cache: cache, ConfigDir: configDir, Ports: []int{4100},
+		Git: []GitLayout{linked(wt, "feat")}, GitCommon: []string{"/Users/ada/src/app/.git"}, Scratch: scratch,
+		GitProtect: []string{"/Users/ada/src/app/.git/commondir", "/Users/ada/src/app/.git/config.worktree", "/Users/ada/src/app/.git/worktrees/feat/gitdir", "/Users/ada/src/app/.git/worktrees/feat/commondir", "/Users/ada/src/app-wt/feat/.git"}, Cache: cache, ConfigDir: configDir, Ports: []int{4100},
 	}
 }
 
@@ -61,6 +62,7 @@ func TestProfileGolden(t *testing.T) {
 			p.Write, p.RunDir = []string{wt}, wt
 			p.Git = []GitLayout{{Worktree: wt, GitDir: wt + "/.git", CommonDir: wt + "/.git"}}
 			p.GitCommon = []string{wt + "/.git"}
+			p.GitProtect = []string{wt + "/.git/commondir", wt + "/.git/config.worktree"}
 			return p, rt
 		},
 		"read_folders": func() (Policy, Runtime) {
@@ -81,7 +83,7 @@ func TestProfileGolden(t *testing.T) {
 			dir, wt := "/Users/ada/scripts/nightly", p.Write[0]
 			p.Write, p.RunDir, p.Read = []string{dir}, dir, []string{wt}
 			p.Git = []GitLayout{linked(wt, "feat")}
-			p.GitCommon = nil
+			p.GitCommon, p.GitProtect = nil, nil
 			return p, rt
 		},
 		"allow_over_common": func() (Policy, Runtime) {

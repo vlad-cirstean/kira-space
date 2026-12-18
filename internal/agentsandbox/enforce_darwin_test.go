@@ -176,4 +176,7 @@ func TestEnforceWorktreeInTaskFolder(t *testing.T) {
 		"git -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -q -m n")
 	e.mustDeny(t, "echo '#' > "+filepath.Join(common, "hooks", "pre-commit"))
 	e.mustDeny(t, "echo '[x]' >> "+filepath.Join(common, "config"))
+	e.mustDeny(t, "echo x > "+filepath.Join(common, "commondir"))
+	e.mustDeny(t, "echo x > "+filepath.Join(common, "worktrees", "wt", "commondir"))
+	e.mustDeny(t, "echo x > "+filepath.Join(e.wt, ".git"))
 }

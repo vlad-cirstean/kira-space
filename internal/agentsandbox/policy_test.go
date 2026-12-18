@@ -3,6 +3,8 @@ package agentsandbox
 import (
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
@@ -50,6 +52,18 @@ func TestResolvePolicy(t *testing.T) {
 	}
 	if len(p.GitCommon) != 1 || p.GitCommon[0] != filepath.Join(repo, ".git") {
 		t.Fatalf("git common: %v", p.GitCommon)
+	}
+	for _, f := range []string{
+		filepath.Join(repo, ".git", "commondir"), filepath.Join(repo, ".git", "config.worktree"),
+		filepath.Join(repo, ".git", "worktrees", "wt", "gitdir"), filepath.Join(repo, ".git", "worktrees", "wt", "commondir"),
+		filepath.Join(wt, ".git"),
+	} {
+		if !slices.Contains(p.GitProtect, f) {
+			t.Errorf("git protect lacks %s: %v", f, p.GitProtect)
+		}
+		if out := Profile(p, rt); !strings.Contains(out, "(literal "+q(f)+")") {
+			t.Errorf("profile does not deny writes to %s", f)
+		}
 	}
 	if _, _, err := ResolvePolicy(Input{Access: AccessWrite, Worktrees: []string{filepath.Join(real, "gone")}, Scratch: p.Scratch, Cache: p.Cache}, rt); err == nil {
 		t.Fatal("missing worktree must fail")

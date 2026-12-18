@@ -193,14 +193,15 @@ func protectWrites(b *sbpl, rt Runtime, harden bool) {
 }
 
 // linkedProtected are the files of a linked worktree the exec redirect refuses writes to: the
-// pointer and the gitdir's own link files.
+// pointer and the gitdir's own link files. The profile denies the same files through
+// Policy.GitProtect.
 func (g GitLayout) linkedProtected() []string {
 	return []string{filepath.Join(g.Worktree, ".git"), filepath.Join(g.GitDir, "gitdir"), filepath.Join(g.GitDir, "commondir"),
 		filepath.Join(g.GitDir, "locked"), filepath.Join(g.GitDir, "config.worktree")}
 }
 
 // WriteProtected reports whether path is the common git dir or a linked worktree's pointer files;
-// the exec redirect refuses writes there. The profile does not use it.
+// the exec redirect refuses writes there.
 func (g GitLayout) WriteProtected(path string) bool {
 	if under(path, g.CommonDir) {
 		return true
@@ -209,7 +210,8 @@ func (g GitLayout) WriteProtected(path string) bool {
 }
 
 // gitRules lets the run write each writable worktree's git common dir except the hook and config
-// files, which git runs or reads outside the sandbox.
+// files, which git runs or reads outside the sandbox, and the pointer files that make git read
+// another config.
 func gitRules(b *sbpl, p Policy) {
 	if len(p.GitCommon) == 0 {
 		return
@@ -219,6 +221,11 @@ func gitRules(b *sbpl, p Policy) {
 	for _, c := range p.GitCommon {
 		b.rule("deny", "file-write*", sub(filepath.Join(c, "hooks")), lit(filepath.Join(c, "config")))
 	}
+	prot := make([]string, len(p.GitProtect))
+	for i, f := range p.GitProtect {
+		prot[i] = lit(f)
+	}
+	b.rule("deny", "file-write*", prot...)
 }
 
 func containsPath(list []string, p string) bool {

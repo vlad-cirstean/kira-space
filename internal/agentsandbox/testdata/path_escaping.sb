@@ -75,6 +75,12 @@
 (deny file-write*
   (subpath "/Users/ada/src/app/.git/hooks")
   (literal "/Users/ada/src/app/.git/config"))
+(deny file-write*
+  (literal "/Users/ada/src/app/.git/commondir")
+  (literal "/Users/ada/src/app/.git/config.worktree")
+  (literal "/Users/ada/src/app/.git/worktrees/feat/gitdir")
+  (literal "/Users/ada/src/app/.git/worktrees/feat/commondir")
+  (literal "/Users/ada/src/app-wt/feat/.git"))
 
 ;; protections
 (deny file-write*

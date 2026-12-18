@@ -168,6 +168,10 @@ func (b *TaskBoard) runPlanned(ctx context.Context, p *gitPlanned) (dbmcp.GitOut
 	if err != nil {
 		return dbmcp.GitOutcome{}, err
 	}
+	if cd := entry.Summary.CommonDir; cd != "" {
+		// A sandboxed agent can rewrite commondir and pointer files; git then reads another config.
+		env = append(env, "GIT_COMMON_DIR="+cd)
+	}
 	kind := gitsession.GitRunWrite
 	switch p.cmd.Op {
 	case execcmd.GitRead:
