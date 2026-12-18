@@ -8428,9 +8428,6 @@
         "agentReconcile": {
           "loading": "Updating the task rows…"
         },
-        "agentWorktreeRemove": {
-          "loading": "Removing worktree…"
-        },
         "approve": {
           "loading": "Approving…"
         },

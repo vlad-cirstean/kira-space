@@ -7,7 +7,6 @@ import { type AdeOpKind, useAdeOpsStore } from './adeOps';
 // a new op is one row.
 const AGENT_KINDS: Record<string, AdeOpKind> = {
   agentApproval: 'agentApproval',
-  agentWorktreeRemove: 'agentWorktreeRemove',
   agentReconcile: 'agentReconcile',
 };
 
