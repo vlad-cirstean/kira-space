@@ -811,6 +811,7 @@
           "destructive"
         ],
         "label": "curl",
+        "review": true,
         "setup": {
           "docsUrl": "",
           "steps": []
@@ -843,6 +844,7 @@
           "destructive"
         ],
         "label": "docker",
+        "review": true,
         "setup": {
           "docsUrl": "https://docs.docker.com/get-started/get-docker/",
           "steps": [
@@ -915,6 +917,7 @@
           "destructive"
         ],
         "label": "gh",
+        "review": true,
         "setup": {
           "docsUrl": "https://cli.github.com/",
           "steps": [
@@ -973,6 +976,7 @@
           "destructive"
         ],
         "label": "git",
+        "review": false,
         "setup": {
           "docsUrl": "",
           "steps": []
@@ -1004,6 +1008,7 @@
           "destructive"
         ],
         "label": "kubectl",
+        "review": true,
         "setup": {
           "docsUrl": "https://kubernetes.io/docs/tasks/tools/",
           "steps": [

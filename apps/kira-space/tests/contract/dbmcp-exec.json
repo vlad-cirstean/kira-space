@@ -674,6 +674,7 @@
           "destructive"
         ],
         "label": "curl",
+        "review": true,
         "setup": {
           "docsUrl": "",
           "steps": []
@@ -706,6 +707,7 @@
           "destructive"
         ],
         "label": "kubectl",
+        "review": true,
         "setup": {
           "docsUrl": "https://kubernetes.io/docs/tasks/tools/",
           "steps": [
@@ -768,6 +770,7 @@
           "destructive"
         ],
         "label": "curl",
+        "review": true,
         "setup": {
           "docsUrl": "",
           "steps": []
@@ -800,6 +803,7 @@
           "destructive"
         ],
         "label": "kubectl",
+        "review": true,
         "setup": {
           "docsUrl": "https://kubernetes.io/docs/tasks/tools/",
           "steps": [

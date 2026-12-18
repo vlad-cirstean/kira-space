@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
@@ -14,7 +16,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Network git in exec; worktrees and branches in Bash.
+// Auth git in exec; worktrees and branches in Bash.
 
 // gateFixture is gitFixture plus a second repo (web) and an origin for api.
 type gateFixture struct {
@@ -113,9 +115,9 @@ func TestGitExecGate(t *testing.T) {
 
 	t.Run("local and bookkeeping git is refused in exec and never asks", func(t *testing.T) {
 		for c, want := range map[string]string{
-			"reset --hard HEAD~1":            "is local",
-			"commit --amend -m x":            "is local",
-			"branch -D feat/one":             "is local",
+			"reset --hard HEAD~1":            "runs locally",
+			"commit --amend -m x":            "runs locally",
+			"branch -D feat/one":             "runs locally",
 			"worktree remove " + wt1:         "in Bash in your worktree",
 			"switch main":                    "in Bash in your worktree",
 			"config --get remote.origin.url": "Nothing ran",
@@ -242,28 +244,6 @@ func TestGitExecApprovalItem(t *testing.T) {
 	await(t, ch)
 }
 
-// A non-empty confirm raises the card on an allowed git command, as on every exec path.
-func TestGitExecConfirmAsks(t *testing.T) {
-	f := newGateFixture(t)
-	ch := callTool(f.sess, "exec", map[string]any{"command": "git -C " + f.repo.Dir + " fetch origin", "intent": "flow test", "effect": "write", "confirm": "refreshes remote branches"})
-	var it approvals.Item
-	testx.WaitUntil(t, waitFor, func() bool {
-		items, _ := f.app.W.ApprovalsSvc.List()
-		for _, i := range items {
-			if i.Kind == approvals.KindExecRun {
-				it = i
-				return true
-			}
-		}
-		return false
-	})
-	answerItem(t, f.app, it, false)
-	if res := await(t, ch); !res.IsError {
-		t.Fatalf("denied confirm card still ran: %s", resultText(res))
-	}
-	f.mustGit(t, "git -C "+f.repo.Dir+" fetch origin")
-}
-
 // `> FILE` writes git's stdout as every exec path does; a failed write is an error.
 func TestGitExecRedirect(t *testing.T) {
 	f := newGateFixture(t)
@@ -290,5 +270,61 @@ func TestGitExecRedirect(t *testing.T) {
 	}
 	if out, bad := redirect("taken"); !bad || !strings.Contains(out, "was not written") {
 		t.Fatalf("git > directory = %q (error %v), want a visible write failure", out, bad)
+	}
+}
+
+// Flags pass through to git except the few that run a program or name a URL; the declared effect
+// is not checked and git takes no confirm. Contract ade-git-exec: tests/ui/ade-v2-git-exec.spec.ts
+// reads #flagPush.
+func TestGitExecPassThrough(t *testing.T) {
+	f := newGateFixture(t)
+	f.bare.Git("config", "receive.advertisePushOptions", "true")
+	wt := f.addWorktree(t, "feat/p", "main")
+	exec := func(command, effect string, extra map[string]any) *mcp.CallToolResult {
+		args := map[string]any{"command": command, "intent": "flow test", "effect": effect}
+		for k, v := range extra {
+			args[k] = v
+		}
+		return await(t, callTool(f.sess, "exec", args))
+	}
+	ran := func(res *mcp.CallToolResult) bool {
+		return !res.IsError && strings.Contains(resultText(res), `"exitCode":0`)
+	}
+	g := "git -C " + wt + " "
+
+	f.mustGit(t, g+"push -u --no-verify origin feat/p")
+	if res := exec(g+"pull", "write", nil); !ran(res) {
+		t.Fatalf("pull without --ff-only = %s", resultText(res))
+	}
+	if res := exec(g+"fetch --prune --tags origin", "write", nil); !ran(res) {
+		t.Fatalf("fetch --prune --tags = %s", resultText(res))
+	}
+	if res := exec(g+"push origin feat/p", "read", nil); !ran(res) {
+		t.Fatalf("push declared read = %s", resultText(res))
+	}
+
+	for _, c := range []string{"fetch --upload-pack=true origin", "fetch --upload-p=true origin", "push --receive-pack=true origin feat/p"} {
+		out, bad := f.git(t, g+c)
+		if !bad || !strings.Contains(out, "runs a program or names a URL") || !strings.Contains(out, "Nothing ran") {
+			t.Fatalf("%s = %q (error %v), want the flag refused", c, out, bad)
+		}
+	}
+	for c, want := range map[string]string{"remote -v": "other remote commands are local", "status": "runs locally", "commit -m x": "runs locally"} {
+		out, bad := f.git(t, g+c)
+		if !bad || !strings.Contains(out, "in Bash") || !strings.Contains(out, want) {
+			t.Fatalf("%s = %q (error %v), want the Bash text", c, out, bad)
+		}
+	}
+	res := exec(g+"fetch origin", "write", map[string]any{"confirm": "refresh"})
+	// The git scope's schema has no confirm; a full-scope session answers "do not apply to git".
+	if !res.IsError || !strings.Contains(resultText(res), "confirm") {
+		t.Fatalf("git with confirm = %s, want the refusal", resultText(res))
+	}
+	f.noApprovalItems(t)
+
+	f.askOnPush(t)
+	out, bad := f.ask(t, g+"push --push-option=ci.skip origin feat/p", "ApprovalsService.List#flagPush", true)
+	if bad {
+		t.Fatalf("push --push-option under an ask rule = %s", out)
 	}
 }

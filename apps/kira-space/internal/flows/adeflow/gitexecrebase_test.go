@@ -32,7 +32,7 @@ func newRebaseFixture(t *testing.T) (*gitFixture, string) {
 func TestGitExecRefusesRebase(t *testing.T) {
 	f, wt := newRebaseFixture(t)
 	out, bad := f.git(t, "git -C "+wt+" rebase develop")
-	if !bad || !strings.Contains(out, "is local") || !strings.Contains(out, "Nothing ran") {
+	if !bad || !strings.Contains(out, "runs locally") || !strings.Contains(out, "Nothing ran") {
 		t.Fatalf("exec rebase = %q (error %v), want the local-git refusal", out, bad)
 	}
 	f.noApprovalItems(t)

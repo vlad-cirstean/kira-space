@@ -113,6 +113,20 @@ test('contract: an exec push raises no approval card', async ({ relaunch }) => {
   await expect(page.locator(t('approval-operation'))).toHaveCount(0);
 });
 
+test('contract: a passed-through push flag shows on the card', async ({ relaunch }) => {
+  const it = contract<ApprovalItem>('ade-git-exec', 'ApprovalsService.List#flagPush');
+  const page = await relaunchWithApproval(relaunch, it);
+  await expect(page.locator(t('approval-operation'))).toContainText('Destructive');
+  await expect(page.locator(t('exec-approval-field-branch'))).toContainText('feat/p');
+  await expect(page.locator(t('exec-approval-field-options'))).toContainText(
+    '--push-option=ci.skip',
+  );
+  await page.locator(t('exec-approval-raw-toggle')).click();
+  await expect(page.locator(t('exec-approval-raw-line')).nth(1)).toContainText(
+    '--push-option=ci.skip',
+  );
+});
+
 test('contract: a force-with-lease push card is destructive', async ({ relaunch }) => {
   const it = contract<ApprovalItem>('ade-git-exec', 'ApprovalsService.List#forcePush');
   const page = await relaunchWithApproval(relaunch, it);
