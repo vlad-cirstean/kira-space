@@ -151,32 +151,6 @@ func (r *TaskFilesRepo) Intents() ([]model.TaskFileIntent, error) {
 	})
 }
 
-// Migration returns the marker of one task part, (nil, nil) when none exists.
-func (r *TaskFilesRepo) Migration(taskID, part string) (*model.TaskFilesMigration, error) {
-	c := kiraschema.TaskFilesMigration
-	sb := r.Dialect.Select(c.TaskID, c.Part, c.State, c.DoneAt, c.VerifyJSON).From(c.Table)
-	sb.Where(sb.Equal(c.TaskID, taskID), sb.Equal(c.Part, part))
-	return adeOne(r.DB, sb, func(row *sql.Row) (*model.TaskFilesMigration, error) {
-		var m model.TaskFilesMigration
-		err := row.Scan(&m.TaskID, &m.Part, &m.State, &m.DoneAt, &m.VerifyJSON)
-		return &m, err
-	})
-}
-
-// SetMigration stores the marker, replacing the task part's previous one.
-func (r *TaskFilesRepo) SetMigration(m model.TaskFilesMigration) error {
-	c := kiraschema.TaskFilesMigration
-	ib := r.Dialect.InsertInto(c.Table).Cols(c.TaskID, c.Part, c.State, c.DoneAt, c.VerifyJSON).
-		Values(m.TaskID, m.Part, m.State, m.DoneAt, m.VerifyJSON)
-	sqlb.UpsertSet(ib, []string{c.TaskID, c.Part}, []string{
-		c.State + " = excluded." + c.State, c.DoneAt + " = excluded." + c.DoneAt, c.VerifyJSON + " = excluded." + c.VerifyJSON,
-	}, "")
-	if _, err := sqlb.Exec(r.DB, ib); err != nil {
-		return fmt.Errorf("repos: set task files migration: %w", err)
-	}
-	return nil
-}
-
 // TaskFilesTx is one index transaction, plus the raw handle for a cache write committing with it.
 type TaskFilesTx struct {
 	tx      *sql.Tx

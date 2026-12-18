@@ -483,11 +483,6 @@ func (s *Service) LinkOf(id string) (taskID, slug string, ok bool, err error) {
 // SetOnDelete registers the hook that deletes a proof's folder with its rows.
 func (s *Service) SetOnDelete(fn func(taskID, slug string) error) { s.d.DeleteFiles = fn }
 
-// LegacyProofs lists the sessions of a task whose files the migration has not written yet.
-func (s *Service) LegacyProofs(taskID string) ([]repos.LegacyProof, error) {
-	return s.d.Repo.LegacyProofs(taskID)
-}
-
 // PurgeTaskless deletes the sessions no task holds, one log line each: they have no entry point.
 func (s *Service) PurgeTaskless() {
 	list, err := s.d.Repo.TasklessSessions()

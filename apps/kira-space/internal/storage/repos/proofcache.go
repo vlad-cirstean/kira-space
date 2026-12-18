@@ -257,59 +257,6 @@ func (r *ProofRepo) ByTaskSlug(taskID, slug string) (*ProofUnit, error) {
 	return ProofCache{r.Dialect}.ByTaskSlug(r.DB, taskID, slug)
 }
 
-// LegacyProof is a closed session attached to a task before proofs moved to files.
-type LegacyProof struct {
-	Session  ProofSessionRow
-	LinkedAt int64
-	// Cur and Pend are the current and pending revision steps; Pend is nil without one.
-	Cur, Pend  []ProofStepRow
-	PendReason string
-}
-
-// LegacyProofs lists a task's sessions whose link has no folder yet, oldest first.
-func (r *ProofRepo) LegacyProofs(taskID string) ([]LegacyProof, error) {
-	ps, tl := kiraschema.ProofSessions, kiraschema.ProofTaskLinks
-	sb := r.Dialect.Select(append(proofAlias("s", proofSessionCols...), "l."+tl.LinkedAt)...).From(tl.Table + " l")
-	sb.Join(ps.Table+" s", "s."+ps.ID+" = l."+tl.SessionID)
-	sb.Where(sb.Equal("l."+tl.TaskID, taskID), sb.Equal("l."+tl.Slug, ""), sb.Equal("s."+ps.State, "closed")).
-		OrderBy("s."+ps.CreatedAt, "s."+ps.ID)
-	rows, err := sqlb.Query(r.DB, sb)
-	list, err := queryAll(rows, err, func(rows *sql.Rows) (LegacyProof, error) {
-		var p LegacyProof
-		var cur, pend, closed sql.NullInt64
-		s := &p.Session
-		err := rows.Scan(&s.ID, &s.Name, &s.NameKey, &s.State, &cur, &pend, &s.Summary, &s.CreatedAt, &closed, &s.UpdatedAt, &p.LinkedAt)
-		s.CurrentRev, s.PendingRev, s.ClosedAt = nullInt(cur), nullInt(pend), nullInt64(closed)
-		return p, err
-	})
-	if err != nil {
-		return nil, err
-	}
-	c := ProofCache{r.Dialect}
-	pr := kiraschema.ProofRevisions
-	for i := range list {
-		s := list[i].Session
-		if s.CurrentRev == nil {
-			continue
-		}
-		if list[i].Cur, err = c.Steps(r.DB, s.ID, *s.CurrentRev); err != nil {
-			return nil, err
-		}
-		if s.PendingRev == nil {
-			continue
-		}
-		if list[i].Pend, err = c.Steps(r.DB, s.ID, *s.PendingRev); err != nil {
-			return nil, err
-		}
-		q := r.Dialect.Select(pr.Reason).From(pr.Table)
-		q.Where(q.Equal(pr.SessionID, s.ID), q.Equal(pr.Rev, *s.PendingRev))
-		if err := sqlb.QueryRow(r.DB, q).Scan(&list[i].PendReason); err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return nil, err
-		}
-	}
-	return list, nil
-}
-
 // TasklessSessions lists the sessions no task holds.
 func (r *ProofRepo) TasklessSessions() ([]ProofSessionRow, error) {
 	ps, tl := kiraschema.ProofSessions, kiraschema.ProofTaskLinks
@@ -321,15 +268,6 @@ func (r *ProofRepo) TasklessSessions() ([]ProofSessionRow, error) {
 
 // DeleteSession removes a session with everything under it.
 func (r *ProofRepo) DeleteSession(id string) error { return ProofCache{r.Dialect}.Delete(r.DB, id) }
-
-// SetSlug gives a legacy link its proof folder.
-func (c ProofCache) SetSlug(q sqlb.Querier, sessionID, slug string) error {
-	tl := kiraschema.ProofTaskLinks
-	up := c.Dialect.Update(tl.Table)
-	up.Set(up.Assign(tl.Slug, slug)).Where(up.Equal(tl.SessionID, sessionID))
-	_, err := sqlb.Exec(q, up)
-	return err
-}
 
 // SetStep sets the id and payload of one step; the payload of an image step becomes its metadata.
 func (c ProofCache) SetStep(q sqlb.Querier, sessionID string, rev, ordinal int, key string, payload []byte) error {

@@ -6,7 +6,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles/store"
 )
@@ -17,7 +16,6 @@ import (
 type ProofLinks interface {
 	TaskProofs(taskID string) ([]proof.TaskProof, error)
 	Blobs() *store.Blobs
-	LegacyProofs(taskID string) ([]repos.LegacyProof, error)
 	PurgeTaskless()
 	SessionOf(taskID, slug string) (string, bool, error)
 	LinkOf(sessionID string) (taskID, slug string, ok bool, err error)

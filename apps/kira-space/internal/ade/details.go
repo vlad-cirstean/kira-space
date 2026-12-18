@@ -519,10 +519,6 @@ type linksFile struct {
 
 type linksDoc struct{ taskfiles.Links }
 
-func (l linksDoc) empty() bool {
-	return l.JiraKey == "" && l.JiraURL == "" && l.PR == "" && len(l.Entries) == 0
-}
-
 func normLinkURL(u string) string { return strings.TrimRight(strings.TrimSpace(u), "/") }
 
 func entryOfArtifact(a model.AdeTaskArtifact) taskfiles.LinkEntry {
