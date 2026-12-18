@@ -145,7 +145,24 @@ var gitFlagSpecs = map[string]gitFlagSpec{
 // PATH.
 var gitStrategies = []string{"ort", "recursive", "resolve", "octopus", "ours", "subtree"}
 
-func gitBuiltinStrategy(v string) bool { return slices.Contains(gitStrategies, v) }
+// gitStrategyCheck refuses a pull strategy flag s whose value, attached or the first of rest, is no
+// builtin strategy.
+func gitStrategyCheck(verb, s string, rest []string) error {
+	v, attached, ok := gitStrategyArg(verb, s)
+	if !ok {
+		return nil
+	}
+	if !attached {
+		if len(rest) == 0 {
+			return nil
+		}
+		v = rest[0]
+	}
+	if slices.Contains(gitStrategies, v) {
+		return nil
+	}
+	return gitRefuse("git %s: merge strategy %q is not built in; git would run git-merge-%s from PATH", verb, v, v)
+}
 
 // gitStrategyArg reads flag element s of pull as a merge strategy: its attached value, and whether
 // that value is attached (else it is the next argument). ok is false for any other flag. Git takes
@@ -157,7 +174,7 @@ func gitStrategyArg(verb, s string) (val string, attached, ok bool) {
 	}
 	if long, isLong := strings.CutPrefix(s, "--"); isLong {
 		name, v, hasVal := strings.Cut(long, "=")
-		if name == "" || name == "strategy-option" || !strings.HasPrefix("strategy", name) {
+		if name == "" || name == "strategy-option" || len(name) > len("strategy") || name != "strategy"[:len(name)] {
 			return "", false, false
 		}
 		return v, hasVal, true
@@ -306,8 +323,8 @@ func (g *GitCmd) parseFlags(verb string, args []string) (gitArgs, error) {
 			return a, gitRefuse("git %s %s runs a program or names a URL outside the repo's remotes; Kira never passes it", verb, s)
 		}
 		g.Flags = append(g.Flags, s)
-		if v, attached, ok := gitStrategyArg(verb, s); ok && attached && !gitBuiltinStrategy(v) {
-			return a, gitRefuse("git %s: merge strategy %q is not built in; git would run git-merge-%s from PATH", verb, v, v)
+		if err := gitStrategyCheck(verb, s, args[i+1:]); err != nil {
+			return a, err
 		}
 		switch gitFlagValue(verb, s) {
 		case -1:
@@ -317,9 +334,6 @@ func (g *GitCmd) parseFlags(verb string, args []string) (gitArgs, error) {
 				return a, gitRefuse("git %s: option %s needs a value", verb, s)
 			}
 			i++
-			if _, attached, ok := gitStrategyArg(verb, s); ok && !attached && !gitBuiltinStrategy(args[i]) {
-				return a, gitRefuse("git %s: merge strategy %q is not built in; git would run git-merge-%s from PATH", verb, args[i], args[i])
-			}
 			if gitValueDenied(verb, args[i]) {
 				return a, gitRefuse("git %s: value %q of %s runs a program or names a URL outside the repo's remotes; Kira never passes it", verb, args[i], s)
 			}
