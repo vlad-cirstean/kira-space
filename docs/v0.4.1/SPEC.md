@@ -1,0 +1,36 @@
+# v0.4.1
+
+Chapter v0.4.1 (patch), branch `chapter/v0.4.1`, tag `v0.4.1`. First phase `P926` (highest phase: `P925`, chapter
+v0.4.0 close). Starts from `main` at v0.4.0 (`58fb11084`).
+
+Owner requests 2026-12-18:
+- The review window is worktree aware; the files (file browser and viewer) must be too.
+- A task has a general view and a per-branch view. The branch view is useless and confusing: remove it, move anything
+  useful into the main task tab. Agent sessions scoped to a branch now live in the main task view (desktop and phone).
+- Agent usage status bar widget: percentages are a brighter white (added for readability). Use the same color as the rest
+  of the widget; improve legibility with better spacing.
+- Agent preview: persistently show each agent session's last turn message, at a glance, in the main task view and on the
+  task list card, desktop and phone. Source: the Claude `Stop` and `SubagentStop` hook field `last_assistant_message`
+  (decoded in `internal/harness/claude/hooks/http.go`, today used only for the "finished" notification). Stored per session
+  in kira.db (forward migration), replaced on each Stop, survives restart. No transcript parsing: the hook listener
+  deliberately drops `transcript_path` (`TestDroppedFieldsNeverReachEvent`). Known limit: a long turn shows the previous
+  turn's message until it ends. Check other harnesses (opencode) for an equivalent. A defensive transcript tail only if the
+  owner asks later.
+
+Streams, review and close follow `docs/WORKING_AGREEMENT.md`. Chapter end: last implementation phase, one non-UI full run
+with fixes plus review round 1 in parallel, review round 2 (2 rounds in total), close phase, PR. Owner 2026-12-17
+(standing): close the chapter itself when its phases are done, no approval step; continue without stopping to ask.
+
+Owner rule 2026-12-11 (standing): after a chapter PR opens, also watch the post-merge workflows. Only a failed
+release is fixed, in a new chapter with its own PR. Any other failing workflow goes to
+`docs/architecture/known-open-items.md` for the next chapter.
+Owner 2026-12-12 (standing): keep it simple; every plan weighs the simpler, more flexible solution first. Every
+user-visible change ships on desktop and mobile; each plan names its phone surface and spec or says why none.
+
+| # | Phase | Status |
+|---|-------|--------|
+| P926: Worktree-aware review window and files | The review window scopes to the selected worktree; the file browser and file viewer scope to the same worktree with the same selection state (no second selector). Plan finds the existing worktree scoping and extends it. Desktop and phone. | Pending |
+| P927: Remove the branch view | Remove the per-branch task view from the task list and task page. Anything useful in it moves to the main task tab; agent sessions scoped to a branch show in the main task view. Dead code, routes, i18n, specs and goldens go with it. Desktop and phone. | Pending |
+| P928: Usage widget colors and spacing | Agent usage status bar widget: percentages use the same color as the rest of the widget; better spacing for legibility. Light and dark theme, desktop and phone if the widget shows there. | Pending |
+| P929: Agent last message preview | Persist `last_assistant_message` per agent session from the Claude Stop and SubagentStop hooks (kira.db column, forward migration); replace on each Stop. Show it as a persistent "Last said" block per agent session in the main task view and on the task list card, 1 to 2 lines, desktop and phone. Check the opencode harness for an equivalent. Flow test (backend) and UI spec (frontend) per `CLAUDE.md` Tests. | Pending |
+| P930: Close the chapter | Per root `CLAUDE.md` "Closing a chapter": mark this row Done and write its Result, append the `<!-- chapter v0.4.1 -->` history block, `git rm -r docs/v0.4.1/`, push, open the PR. Done by one Sonnet implementer, no plan. | Pending |
