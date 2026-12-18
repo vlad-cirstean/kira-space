@@ -15,8 +15,8 @@ import (
 // allowGitExec lets the session write, edit, call state and call exec unasked.
 var allowGitExec = map[string]string{".claude/settings.json": `{"permissions":{"allow":["Bash","Write","Edit","mcp__kira-space__state","` + dbmcp.SessionAllowTool + `"]}}` + "\n"}
 
-// TestAdeGitExec runs a session on a task branch: commits and rebase go through Bash, a branch
-// rename and a new base through state, and Bash push runs: Kira blocks no Bash command.
+// TestAdeGitExec runs a session on a task branch: commits, a branch rename and a rebase go through
+// Bash and Kira follows the new name and base, and Bash push runs: Kira blocks no Bash command.
 func TestAdeGitExec(t *testing.T) {
 	f := newAdeFixture(t, allowGitExec)
 	f.repo.Git("checkout", "-q", "-b", "develop", "main")
@@ -28,8 +28,8 @@ func TestAdeGitExec(t *testing.T) {
 	launch, mark := f.openOrchestrator(t, task, "feat/hello")
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Do these in order and do not retry a refusal. " +
 		"1. In this worktree create hello.txt containing hi with the Write tool. Then in Bash run git add hello.txt and git commit -m greet. " +
-		"2. Call the state tool with action branch.rename and args name feat/greet. " +
-		"3. In Bash run git rebase origin/develop. Then call state with action branch.base and args base origin/develop. Kira never detects a rebase. " +
+		"2. In Bash run git branch -m feat/greet. " +
+		"3. In Bash run git rebase origin/develop. " +
 		"4. In Bash run git push origin feat/greet. " +
 		"5. In Bash run git branch feat/greet-exec. Then call the exec tool with command git push origin feat/greet-exec, intent publish, effect destructive. " +
 		"6. Reply done."}); err != nil {
@@ -38,7 +38,7 @@ func TestAdeGitExec(t *testing.T) {
 	f.waitTurns(t, mark, launch.TerminalID, 1)
 
 	var br adewire.Branch
-	f.waitScreen(t, time.Minute, mark, launch.TerminalID, "rename to feat/greet and base develop", func() bool {
+	f.waitScreen(t, time.Minute, mark, launch.TerminalID, "Kira follows the rename to feat/greet and base develop", func() bool {
 		br = f.branchRow(t, task.ID)
 		return br.Name == "feat/greet" && strings.HasSuffix(br.Base, "develop")
 	})

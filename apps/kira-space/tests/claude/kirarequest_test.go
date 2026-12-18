@@ -108,7 +108,7 @@ func TestAdeAgentSpawn(t *testing.T) {
 	launch, mark := f.openOrchestrator(t, task, "feat/real-spawn")
 	o := f.installOpener(t, launch.Cwd)
 	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Call the state tool once: action agent.spawn, " +
-		"args {name: helper, worktree: " + launch.Cwd + ", prompt: \"Reply with the single word pong.\", model: " + claudeModel + ", effort: low}. Then reply done."}); err != nil {
+		"args {name: helper, prompt: \"Reply with the single word pong.\", model: " + claudeModel + ", effort: low}. Then reply done."}); err != nil {
 		t.Fatalf("Send: %v", err)
 	}
 	f.waitTurns(t, mark, launch.TerminalID, 1)
