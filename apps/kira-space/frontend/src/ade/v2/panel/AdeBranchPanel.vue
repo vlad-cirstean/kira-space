@@ -26,7 +26,7 @@ import HostOpsList from '../../../hosts/HostOpsList.vue';
 import { useRepos } from '../../../repo/state/reposQueries';
 import AdeForcePushDialog from '../AdeForcePushDialog.vue';
 import { useRunAutomation } from '../automation/useRunAutomation';
-import { pushState } from '../board/branchState';
+import { changeSizeText, pushState } from '../board/branchState';
 import { baseNameOf } from '../board/reviewCode';
 import { type CardModel, type PlanModel, usePlanModel } from '../plan/usePlanModel';
 import { prStateLabel } from '../pr/prGlyph';
@@ -113,6 +113,7 @@ const facts = computed(() =>
     behind: branch.value.behind,
   }),
 );
+const changes = computed(() => changeSizeText(branch.value.diffStat));
 const pushed = computed(() => pushState(branch.value) === 'pushed');
 const chipLabel = computed(() => {
   const state = branch.value.setup?.state;
@@ -323,6 +324,9 @@ useKeptScroll(() => `ade:branch:${props.row.id}`, bodyEl);
           >
           <div class="flex min-w-0 items-center gap-1.5" data-testid="ade-panel-facts-line">
             <span class="truncate" data-testid="ade-panel-facts">{{ facts }}</span>
+            <span v-if="changes" class="shrink-0 font-data" data-testid="ade-panel-diffstat">{{
+              changes
+            }}</span>
             <span
               v-if="branch.baseInferred"
               class="shrink-0"

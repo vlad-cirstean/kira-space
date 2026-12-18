@@ -2,10 +2,12 @@
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 import { useTaskAction } from '@workbench/behaviour/asyncAction';
+import { computed } from 'vue';
 import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
 
-// Reply and Terminal for a question, Acknowledge for a sandbox denial, Attach for a worktree; the
-// caller gates each on its permission.
+// Reply and Terminal for a question, Terminal for a finished or idle session, Acknowledge for a
+// sandbox denial, Attach for a worktree; the caller gates each on its permission. Other kinds show
+// nothing.
 const props = defineProps<{
   kind: string;
   sessionId: string;
@@ -13,6 +15,13 @@ const props = defineProps<{
   worktree?: { codeRepoId: string; path: string };
 }>();
 defineEmits<{ reply: [] }>();
+
+const terminal = computed(
+  () => props.kind === 'question' || props.kind === 'finished' || props.kind === 'idle long',
+);
+const shown = computed(
+  () => terminal.value || props.kind === 'sandbox blocked' || props.kind === 'worktree unattached',
+);
 
 const writes = useAdeWrites();
 const surface = useTaskAction();
@@ -38,7 +47,7 @@ function attach(): void {
 </script>
 
 <template>
-  <span class="flex flex-col gap-1">
+  <span v-if="shown" class="flex flex-col gap-1">
     <span class="flex gap-2 pt-1">
       <Button
         v-if="kind === 'question'"
@@ -49,13 +58,7 @@ function attach(): void {
       >
         {{ t('space.common.reply.label') }}
       </Button>
-      <Button
-        v-if="kind === 'question'"
-        size="touch"
-        as-child
-        variant="dialog"
-        class="no-underline"
-      >
+      <Button v-if="terminal" size="touch" as-child variant="dialog" class="no-underline">
         <RouterLink :to="{ name: 'terminal', params: { sessionId } }" data-testid="needs-terminal">
           {{ t('common.module.terminal.label') }}
         </RouterLink>

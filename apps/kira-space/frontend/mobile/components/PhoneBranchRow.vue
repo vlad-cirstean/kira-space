@@ -47,6 +47,9 @@ defineProps<{ branch: PhoneBranch }>();
           t('mobile.plan.branchFacts.label', { ahead: branch.ahead, behind: branch.behind })
         }}</span
       >
+      <span v-if="branch.changes" class="font-data" data-testid="phone-branch-diffstat">{{
+        branch.changes
+      }}</span>
       <span v-if="branch.pushed" data-testid="phone-branch-pushed">{{
         t('space.ade.artifacts.status.pushed.status')
       }}</span>

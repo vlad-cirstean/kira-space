@@ -7805,6 +7805,9 @@
         "baseInferred": {
           "label": "Base inferred"
         },
+        "changes": {
+          "label": "{count} file, +{added} −{deleted} | {count} files, +{added} −{deleted}"
+        },
         "copyBranchLink": {
           "tooltip": "Copy branch link"
         },
