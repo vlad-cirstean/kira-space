@@ -1080,7 +1080,7 @@ func (s *AdeTaskService) FocusSession(_ context.Context, args adewire.FocusSessi
 	if taskID == "" {
 		taskID = rec.TaskID
 	}
-	AdeTaskOpenSession(s.Emit, windowKey, adewire.OpenSessionEvent{TaskID: taskID, BranchID: rec.BranchID, SessionID: rec.ID})
+	AdeTaskOpenSession(s.Emit, windowKey, adewire.OpenSessionEvent{TaskID: taskID, SessionID: rec.ID})
 	return true, nil
 }
 

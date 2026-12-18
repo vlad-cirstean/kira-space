@@ -449,7 +449,7 @@ export async function emitSessions(page: Page): Promise<void> {
 
 export async function emitOpenSession(
   page: Page,
-  event: { taskId: string; branchId: string; sessionId: string },
+  event: { taskId: string; sessionId: string },
 ): Promise<void> {
   await emitWailsEvent(page, IPC.adeTaskOpenSession, event);
 }

@@ -920,7 +920,7 @@ test('ram: ade-agents', async ({ relaunch }, info) => {
         name: 'panes2',
         run: async () => {
           for (const i of [0, 1]) {
-            await emitOpenSession(page, { taskId: ids[i], branchId: '', sessionId: `ag${i}` });
+            await emitOpenSession(page, { taskId: ids[i], sessionId: `ag${i}` });
             await expect(page.locator('[data-testid="ade-tui-pane"]')).toBeVisible();
             await page.waitForTimeout(500);
           }

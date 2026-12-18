@@ -10,12 +10,8 @@ export function useOpenSession() {
   const sessions = useSessions();
   const focus = useFocusSession();
 
-  return async function openSession(
-    sessionId: string,
-    taskId: string,
-    branchId: string,
-  ): Promise<void> {
-    const local = { taskId, branchId, sessionId };
+  return async function openSession(sessionId: string, taskId: string): Promise<void> {
+    const local = { taskId, sessionId };
     const terminalId =
       sessions.data.value?.sessions.find((x) => x.id === sessionId)?.terminalId ?? '';
     if (terminalId && terminals.terminalSession(terminalId)) {

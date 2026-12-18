@@ -1017,7 +1017,6 @@ type LogEvent struct {
 
 type OpenSessionEvent struct {
 	TaskID    string `json:"taskId"`
-	BranchID  string `json:"branchId"`
 	SessionID string `json:"sessionId"`
 }
 

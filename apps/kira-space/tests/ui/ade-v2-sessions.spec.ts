@@ -153,16 +153,15 @@ test('a branch scope shows only that branch', async ({ relaunch }) => {
 test('contract: an open-session event selects that session in its Sessions tab', async ({
   relaunch,
 }) => {
-  const open = contract<{ taskId: string; branchId: string; sessionId: string }>(
+  const open = contract<{ taskId: string; sessionId: string }>(
     'notify-reveal',
     'event:kira:adetask:openSession',
   );
-  expect(Object.keys(open).sort()).toEqual(['branchId', 'sessionId', 'taskId']);
+  expect(Object.keys(open).sort()).toEqual(['sessionId', 'taskId']);
   const { window: page } = await openPlan(relaunch);
   await emitOpenSession(page, {
     ...open,
     taskId: 'T_bill',
-    branchId: 'b_meter',
     sessionId: 'm111',
   });
   await expect(page.locator(t('ade-session-tab-m111'))).toHaveAttribute('data-selected', 'true');

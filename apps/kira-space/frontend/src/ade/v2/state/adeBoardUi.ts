@@ -41,14 +41,12 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
     select(taskId);
   }
 
-  /** Selects a session's task or branch and opens its Sessions tab. */
+  /** Selects a session's task and opens its Sessions tab. */
   function openSession(e: OpenSessionEvent): void {
     view.value = 'plan';
-    if (e.branchId) selectBranch(e.taskId, e.branchId);
-    else select(e.taskId);
-    tabs.requestAgentFocus(e.branchId || e.taskId);
-    if (e.branchId) tabs.setBranchTab(e.branchId, 'sessions');
-    else tabs.setTaskTab(e.taskId, 'sessions');
+    select(e.taskId);
+    tabs.requestAgentFocus(e.taskId);
+    tabs.setTaskTab(e.taskId, 'sessions');
     tabs.selectSession(e.taskId, e.sessionId);
     revealSessionId.value = e.sessionId;
   }

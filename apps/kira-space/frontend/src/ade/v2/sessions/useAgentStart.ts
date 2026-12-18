@@ -57,7 +57,7 @@ export function useAgentStart() {
     const ok = await ops.run({ id: opId, kind: 'launch', taskId, branchId }, async () => {
       const launch = await whenPrepared(call);
       await opener.open(launch);
-      ui.openSession({ taskId, branchId, sessionId: launch.sessionId });
+      ui.openSession({ taskId, sessionId: launch.sessionId });
     });
     if (!ok) ui.select(taskId);
   }

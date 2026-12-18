@@ -1081,7 +1081,6 @@ export interface LogEvent {
 }
 export interface OpenSessionEvent {
   taskId: string;
-  branchId: string;
   sessionId: string;
 }
 

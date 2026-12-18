@@ -112,7 +112,6 @@ async function submit({ ids, options: on }: RestoreConfirm): Promise<void> {
       await opener.open(o.launch);
       boardUi.openSession({
         taskId: a.taskId,
-        branchId: a.branchId,
         sessionId: o.launch.sessionId,
       });
     } catch (err) {

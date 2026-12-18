@@ -12,7 +12,6 @@ export function installWindowLaunch(): () => void {
       if (!event.background) {
         useAdeBoardUiStore().openSession({
           taskId: event.taskId,
-          branchId: event.branchId,
           sessionId: event.launch.sessionId,
         });
       }

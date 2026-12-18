@@ -107,7 +107,7 @@ test('a branch with fewer than 6 sessions has no filter', async ({ relaunch }) =
 
 test('opening a stopped session reveals it checked and highlighted', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
-  await emitOpenSession(page, { taskId: 'T_bill', branchId: '', sessionId: 'sp11' });
+  await emitOpenSession(page, { taskId: 'T_bill', sessionId: 'sp11' });
   await expect(page.locator(t('ade-sessions-menu-popover'))).toBeVisible();
   await expect(page.locator(rowOf('sp11'))).toHaveAttribute('data-selected', 'true');
   await expect(page.locator(rowOf('sp11'))).toHaveAttribute('data-highlighted', '');

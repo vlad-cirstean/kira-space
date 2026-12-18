@@ -36,7 +36,7 @@ function openTop(): void {
   const s = summary.value.topSession;
   if (!s) return;
   mode.setMode('ade');
-  void openSession(s.id, s.taskId, s.branchId);
+  void openSession(s.id, s.taskId);
 }
 </script>
 
