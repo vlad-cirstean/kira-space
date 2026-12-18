@@ -82,7 +82,7 @@ Checks that passed, no finding:
    row B branched from A's tip, A adopted after B's first pass: B stays on main until B's own tip
    moves. Fix: include candidate tips (or inventory generation) in key.
 
-8. **nit**: `apps/kira-space/internal/storage/migrations/0143*.sql:4`. Pending task files move to
+8. **nit**: `apps/kira-space/internal/storage/migrations/0143_p923_drop_review.sql:4`. Pending task files move to
    `invalid` with `problem` left `''`. UI shows invalid file with no reason. Fix: set a problem text
    (e.g. "held edit dropped by update") in same UPDATE.
 
