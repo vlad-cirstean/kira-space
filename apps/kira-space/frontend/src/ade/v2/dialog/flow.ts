@@ -150,7 +150,8 @@ async function sendRebase(deps: FlowDeps, spec: DialogSpec, state: DialogState):
 }
 
 /** Recorded only when the dialog's own turn finishes (`Stop`), never on `SessionEnd`. The grant
- * lets the agent's exec git do the merge; it ends with the turn. */
+ * keeps the target worktree out of placement while the agent merges in Bash; it ends with the
+ * turn. */
 async function sendMerge(deps: FlowDeps, spec: DialogSpec, state: DialogState): Promise<void> {
   const branchId = spec.branchId ?? '';
   const target = spec.target ?? '';
