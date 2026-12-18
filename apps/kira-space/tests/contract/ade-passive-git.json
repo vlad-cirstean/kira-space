@@ -15,6 +15,11 @@
       "conflictCheckReason": "",
       "conflictsIfRebased": [],
       "deployments": [],
+      "diffStat": {
+        "added": 1,
+        "deleted": 0,
+        "files": 1
+      },
       "dirty": [],
       "dirtyToken": "",
       "id": "<masked>",
@@ -51,6 +56,11 @@
       "conflictCheckReason": "",
       "conflictsIfRebased": [],
       "deployments": [],
+      "diffStat": {
+        "added": 1,
+        "deleted": 0,
+        "files": 1
+      },
       "dirty": [],
       "dirtyToken": "",
       "id": "<masked>",

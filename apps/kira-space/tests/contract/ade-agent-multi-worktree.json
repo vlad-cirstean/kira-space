@@ -48,6 +48,11 @@
       "conflictCheckReason": "",
       "conflictsIfRebased": [],
       "deployments": [],
+      "diffStat": {
+        "added": 0,
+        "deleted": 0,
+        "files": 0
+      },
       "dirty": [],
       "dirtyToken": "<masked>",
       "id": "<masked>",
@@ -118,6 +123,11 @@
       "conflictCheckReason": "",
       "conflictsIfRebased": [],
       "deployments": [],
+      "diffStat": {
+        "added": 0,
+        "deleted": 0,
+        "files": 0
+      },
       "dirty": [],
       "dirtyToken": "<masked>",
       "id": "<masked>",
@@ -152,6 +162,11 @@
       "conflictCheckReason": "",
       "conflictsIfRebased": [],
       "deployments": [],
+      "diffStat": {
+        "added": 0,
+        "deleted": 0,
+        "files": 0
+      },
       "dirty": [],
       "dirtyToken": "<masked>",
       "id": "<masked>",

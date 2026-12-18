@@ -1,0 +1,71 @@
+{
+  "AdeTaskService.Board#ended-dirty": [
+    {
+      "addedAt": 0,
+      "ahead": 1,
+      "base": "main",
+      "baseBranchId": "",
+      "baseMissing": false,
+      "baseOwner": "",
+      "basePendingFrom": "",
+      "behind": 0,
+      "codeRepoId": "<masked>",
+      "conflictCheck": "checking",
+      "conflictCheckReason": "",
+      "conflictsIfRebased": [],
+      "deployments": [],
+      "diffStat": {
+        "added": 3,
+        "deleted": 1,
+        "files": 2
+      },
+      "dirty": [
+        {
+          "code": "??",
+          "path": "wip.txt"
+        }
+      ],
+      "dirtyToken": "<masked>",
+      "id": "<masked>",
+      "integration": [],
+      "kind": "mine",
+      "lastCommitAt": 0,
+      "mergedAt": null,
+      "mergedIntoMain": false,
+      "name": "feat/glance",
+      "origin": "",
+      "owner": "",
+      "rebaseInProgress": false,
+      "remoteTip": "<masked>",
+      "setup": {},
+      "taskId": "<masked>",
+      "tip": "<masked>",
+      "upstream": "refs/remotes/origin/main",
+      "upstreamAhead": 1,
+      "upstreamBehind": 0,
+      "worktree": "<masked>"
+    }
+  ],
+  "AdeTaskService.Sessions#ended-dirty": {
+    "sessions": [
+      {
+        "activity": "",
+        "agentSessionId": "<masked>",
+        "background": 0,
+        "branchId": "<masked>",
+        "cwd": "<masked>",
+        "id": "<masked>",
+        "lastActiveAt": 0,
+        "mode": "tui",
+        "provider": "claude",
+        "resumes": "<masked>",
+        "sandbox": null,
+        "startedAt": 0,
+        "state": "stopped",
+        "taskId": "<masked>",
+        "terminalId": "<masked>",
+        "unseen": false
+      }
+    ]
+  }
+}

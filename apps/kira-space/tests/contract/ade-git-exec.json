@@ -14,6 +14,11 @@
       "conflictCheckReason": "",
       "conflictsIfRebased": [],
       "deployments": [],
+      "diffStat": {
+        "added": 0,
+        "deleted": 0,
+        "files": 0
+      },
       "dirty": [],
       "dirtyToken": "",
       "id": "<masked>",
@@ -60,6 +65,11 @@
         },
         "worktree": "<masked>"
       },
+      "diffStat": {
+        "added": 0,
+        "deleted": 0,
+        "files": 0
+      },
       "dirty": [],
       "dirtyToken": "",
       "id": "<masked>",
@@ -96,6 +106,11 @@
       "conflictCheckReason": "",
       "conflictsIfRebased": [],
       "deployments": [],
+      "diffStat": {
+        "added": 0,
+        "deleted": 0,
+        "files": 0
+      },
       "dirty": [],
       "dirtyToken": "",
       "id": "<masked>",
@@ -169,6 +184,11 @@
       "conflictCheckReason": "",
       "conflictsIfRebased": [],
       "deployments": [],
+      "diffStat": {
+        "added": 1,
+        "deleted": 0,
+        "files": 1
+      },
       "dirty": [],
       "dirtyToken": "",
       "id": "<masked>",
@@ -205,6 +225,11 @@
       "conflictCheckReason": "",
       "conflictsIfRebased": [],
       "deployments": [],
+      "diffStat": {
+        "added": 1,
+        "deleted": 0,
+        "files": 1
+      },
       "dirty": [],
       "dirtyToken": "",
       "id": "<masked>",
