@@ -158,6 +158,33 @@ func TestPassiveGitPushInAdoptionWindow(t *testing.T) {
 	testx.WaitUntil(t, waitFor, func() bool { return len(pushEvents(t, f.app, task.ID)) == 1 })
 }
 
+// Adopting a branch that already sits at its remote tip records no push; the remote ref was
+// there before the pass saw the row.
+func TestPassiveGitAdoptedRemoteBranchRecordsNoPush(t *testing.T) {
+	f := newPassiveFixture(t, fakehost.New())
+	task := createTask(t, f.app, "Passive git", f.rec)
+	root := ade.TaskWorktreeRoot(f.app.Home, task.ID)
+	f.open(t)
+	warm := filepath.Join(root, "warm", "api")
+	f.addWorktree(t, warm, "feat/warm", "main")
+	f.waitRow(t, task.ID, "feat/warm", func(b adewire.Branch) bool { return b.Worktree == warm })
+
+	// The branch reaches the remote and the clone fetches it; a later pass sees the ref.
+	gitOut(t, f.repo.Dir, "push", "-q", "origin", "main:refs/heads/feat/z")
+	gitOut(t, f.repo.Dir, "fetch", "-q", f.bare.Dir, "+refs/heads/*:refs/remotes/origin/*")
+	next := filepath.Join(root, "next", "api")
+	f.addWorktree(t, next, "feat/next", "main")
+	f.waitRow(t, task.ID, "feat/next", func(b adewire.Branch) bool { return b.Worktree == next })
+
+	wt := filepath.Join(root, "z", "api")
+	gitOut(t, f.repo.Dir, "worktree", "add", "-q", wt, "feat/z")
+	row := f.waitRow(t, task.ID, "feat/z", func(b adewire.Branch) bool { return b.Worktree == wt })
+	time.Sleep(2 * time.Second)
+	if n := len(pushEvents(t, f.app, task.ID)); n != 0 {
+		t.Fatalf("push events after adopting %s = %d, want 0", row.Name, n)
+	}
+}
+
 // The path rule, the inferred base, and the strong and ambiguous cases.
 func TestPassiveGitWorktreePlacement(t *testing.T) {
 	t.Run("a worktree stacked on another row infers its base", func(t *testing.T) {

@@ -84,30 +84,18 @@ func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, c rec
 	return notes
 }
 
-// pushBaseline is the last remote tip seen per row; the first pass of a repo after start only
-// seeds it, so a restart records no push.
+// pushBaseline holds every remote ref tip of a repo as of its previous pass. The first pass of a
+// repo after start only seeds it, so a restart records no push.
 type pushBaseline struct {
-	tips      map[string]string
+	tips      map[string]map[string]string // repo id, remote ref, tip
 	seeded    map[string]bool
 	refreshed map[string]time.Time // last PR refresh per repo
 }
 
-// seedPushBaseline gives a row adopted in this pass an empty baseline, so a push made before the
-// pass saw the row still records. A row with a baseline keeps it.
-func (b *TaskBoard) seedPushBaseline(rowID string) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	if b.pushes.tips == nil {
-		b.pushes = pushBaseline{tips: map[string]string{}, seeded: map[string]bool{}}
-	}
-	if _, ok := b.pushes.tips[rowID]; !ok {
-		b.pushes.tips[rowID] = ""
-	}
-}
-
-// recordPushes logs a push when a row's remote tip moved to the row's own tip. A fetch moves the
-// remote tip to commits the row lacks, so it never matches. Exec push and Bash push look the same
-// here: the remote moved.
+// recordPushes logs a push when a row's remote ref moved, since the repo's previous pass, to the
+// row's own tip. A ref absent then counts as moved; a row adopted onto a branch already on the
+// remote sees no move. A fetch moves the remote tip to commits the row lacks, so it never matches.
+// Exec push and Bash push look the same here: the remote moved.
 func (b *TaskBoard) recordPushes(ctx context.Context, rec model.CodeRepo, entry *gitsession.RepoEntry, snap *reconSnap, trigger string) {
 	inv, err := snap.inventory(ctx)
 	if err != nil {
@@ -118,14 +106,20 @@ func (b *TaskBoard) recordPushes(ctx context.Context, rec model.CodeRepo, entry 
 		return
 	}
 	defaultRemote, _ := entry.DefaultRemote(ctx)
+	now := map[string]string{}
+	for _, r := range inv {
+		if r.Remote != "" {
+			now[r.Ref] = r.Tip
+		}
+	}
 	b.mu.Lock()
 	if b.pushes.tips == nil {
-		b.pushes = pushBaseline{tips: map[string]string{}, seeded: map[string]bool{}}
+		b.pushes = pushBaseline{tips: map[string]map[string]string{}, seeded: map[string]bool{}}
 	}
-	seeded := b.pushes.seeded[rec.ID]
+	seeded, before := b.pushes.seeded[rec.ID], b.pushes.tips[rec.ID]
 	b.pushes.seeded[rec.ID] = true
+	b.pushes.tips[rec.ID] = now
 	b.mu.Unlock()
-	b.prunePushTips(live)
 	pushed, hasPushed := false, false
 	for _, row := range live {
 		if row.CodeRepoID != rec.ID || row.Name == "" || row.Kind != model.AdeBranchKindMine {
@@ -137,11 +131,7 @@ func (b *TaskBoard) recordPushes(ctx context.Context, rec model.CodeRepo, entry 
 		}
 		remote, _ := remoteRefOf(inv, local, defaultRemote)
 		hasPushed = hasPushed || remote.Tip != "" && remote.Tip == local.Tip
-		b.mu.Lock()
-		prev, known := b.pushes.tips[row.ID]
-		b.pushes.tips[row.ID] = remote.Tip
-		b.mu.Unlock()
-		if !seeded || !known && remote.Tip != "" || remote.Tip == "" || remote.Tip == prev || remote.Tip != local.Tip {
+		if !seeded || remote.Tip == "" || remote.Tip == before[remote.Ref] || remote.Tip != local.Tip {
 			continue
 		}
 		if b.recordPush(row, remote, local.Tip) {
@@ -152,21 +142,6 @@ func (b *TaskBoard) recordPushes(ctx context.Context, rec model.CodeRepo, entry 
 	// once per prRefreshGap.
 	if pushed || hasPushed && (trigger == "stop" || trigger == "tool") && b.prRefreshDue(rec.ID) {
 		entry.RefreshChangeRequests()
-	}
-}
-
-// prunePushTips drops baselines of rows no longer live.
-func (b *TaskBoard) prunePushTips(live []model.AdeTaskBranch) {
-	ids := make(map[string]bool, len(live))
-	for _, row := range live {
-		ids[row.ID] = true
-	}
-	b.mu.Lock()
-	defer b.mu.Unlock()
-	for id := range b.pushes.tips {
-		if !ids[id] {
-			delete(b.pushes.tips, id)
-		}
 	}
 }
 
@@ -421,7 +396,6 @@ func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gi
 		slog.Warn("ade: adopt worktree", "scope", "ade", "task", h.taskID, "path", path, "err", err)
 		return []string{"the worktree exists but Kira Space could not add it to the task: " + err.Error()}
 	}
-	b.seedPushBaseline(sb.ID)
 	if !fresh {
 		return []string{fmt.Sprintf("worktree %s is the task's folder of %s", path, name)}
 	}
