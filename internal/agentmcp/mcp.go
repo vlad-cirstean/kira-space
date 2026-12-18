@@ -57,9 +57,8 @@ type Grant struct {
 	// StepID is the stage a task session without a run was opened for.
 	StepID string
 	// Agent is the provider whose CLI the run uses; it writes the grant's MCP config.
-	Agent   harness.Provider
-	Extra   []harness.MCPServer
-	OneShot bool
+	Agent harness.Provider
+	Extra []harness.MCPServer
 	// RunnerPort, when set, is the loopback port of the runner's MCP proxy the agent reaches this
 	// server through. The grant then persists (Options.Store) so the token outlives this process.
 	RunnerPort int
@@ -67,8 +66,6 @@ type Grant struct {
 
 type registration struct {
 	id         uint64 // unique per registration: one run id may register again before the first releases
-	finished   bool   // a OneShot grant's finish_step was accepted
-	finishing  bool   // a OneShot grant's finish_step is being submitted
 	grant      Grant
 	hash, salt []byte
 	// ctx ends when the registration is released or the server closes.
@@ -97,10 +94,6 @@ type Server struct {
 	// shared holds the per-flags servers of the revision sharedRev; a prompt edit rebuilds them.
 	shared    map[toolSet]*mcp.Server
 	sharedRev uint64
-
-	// rowMu orders a grant row's finished write against its delete: a release never lets a write
-	// that started before it re-create the row afterwards.
-	rowMu sync.Mutex
 }
 
 // Options configure a Server; Space may be nil, in which case a Space grant is refused.
@@ -200,105 +193,15 @@ func (s *Server) buildMCPServer(ts toolSet) *mcp.Server {
 	if ts.spawn {
 		s.addOrchestratorTools(srv)
 	}
-	s.refuseAfterFinish(srv)
 	s.recordCalls(srv)
 	return srv
 }
 
-// stepFinished is the refusal a OneShot grant gets after its accepted finish_step.
 // The agent's part on a task.
 const (
 	RoleOrchestrator = "orchestrator"
 	RoleStep         = "step"
 )
-
-const stepFinished = "step already finished"
-
-const finishBusy = "another finish call of this step is still being processed; do not repeat it, wait for its result"
-
-// claimFinish takes a OneShot grant's finish slot before any side effect, so parallel calls cannot
-// both submit. refuse is set when the step finished or another call holds the slot; the caller
-// releases a claim whose submit failed.
-func (s *Server) claimFinish(info *auth.TokenInfo) (release func(), refuse string) {
-	r, ok := s.registered(info)
-	if !ok {
-		return func() {}, ""
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for i := range s.tokens {
-		if s.tokens[i].id != r.id {
-			continue
-		}
-		switch {
-		case s.tokens[i].finished:
-			return nil, stepFinished
-		case s.tokens[i].finishing:
-			return nil, finishBusy
-		}
-		s.tokens[i].finishing = true
-		id := r.id
-		return func() {
-			s.mu.Lock()
-			defer s.mu.Unlock()
-			for j := range s.tokens {
-				if s.tokens[j].id == id {
-					s.tokens[j].finishing = false
-				}
-			}
-		}, ""
-	}
-	return func() {}, ""
-}
-
-// markFinished flags the registration behind info; false when it was already flagged.
-func (s *Server) markFinished(info *auth.TokenInfo) bool {
-	r, ok := s.registered(info)
-	if !ok {
-		return true
-	}
-	type write struct {
-		id         uint64
-		grant      Grant
-		hash, salt []byte
-	}
-	var writes []write
-	s.mu.Lock()
-	for i := range s.tokens {
-		if s.tokens[i].id == r.id {
-			if s.tokens[i].finished {
-				s.mu.Unlock()
-				return false
-			}
-			s.tokens[i].finished = true
-			if g := s.tokens[i].grant; g.RunnerPort > 0 {
-				writes = append(writes, write{s.tokens[i].id, g, s.tokens[i].hash, s.tokens[i].salt})
-			}
-		}
-	}
-	s.mu.Unlock()
-	// The database write runs unlocked: a slow one never stalls every agent's token lookup. A
-	// failed write leaves the next restart with an unfinished grant.
-	for _, w := range writes {
-		s.persistFinished(w.id, w.grant, w.hash, w.salt)
-	}
-	return true
-}
-
-// refuseAfterFinish answers every tools/call of a finished OneShot grant, so a late call never
-// changes state.
-func (s *Server) refuseAfterFinish(srv *mcp.Server) {
-	srv.AddReceivingMiddleware(func(next mcp.MethodHandler) mcp.MethodHandler {
-		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
-			if cr, ok := req.(*mcp.CallToolRequest); ok && method == "tools/call" && cr.Extra != nil {
-				if r, ok := s.registered(cr.Extra.TokenInfo); ok && r.finished {
-					return toolError(stepFinished), nil
-				}
-			}
-			return next(ctx, method, req)
-		}
-	})
-}
 
 // registered resolves the registration behind a request; a released registration fails at once.
 func (s *Server) registered(info *auth.TokenInfo) (registration, bool) {
@@ -349,10 +252,6 @@ func (s *Server) finishStep(ctx context.Context, req *mcp.CallToolRequest, args 
 
 // finishRun checks and records a finish; refuse is fixable by the agent, err an engine failure.
 func (s *Server) finishRun(ctx context.Context, req *mcp.CallToolRequest, g Grant, args finishArgs) (ack, refuse string, err error) {
-	var info *auth.TokenInfo
-	if req.Extra != nil {
-		info = req.Extra.TokenInfo
-	}
 	if !slices.Contains(finishStatuses, args.Status) {
 		return "", fmt.Sprintf("status must be one of: %s", strings.Join(finishStatuses, ", ")), nil
 	}
@@ -362,20 +261,9 @@ func (s *Server) finishRun(ctx context.Context, req *mcp.CallToolRequest, g Gran
 	if msg := checkFinish(args); msg != "" {
 		return "", msg, nil
 	}
-	if g.OneShot {
-		release, why := s.claimFinish(info)
-		if why != "" {
-			return "", why, nil
-		}
-		// Held through the submit and the record; markFinished then makes the slot permanent.
-		defer release()
-	}
-	var summary string
-	if summary == "" && args.Status == finishStatusDone {
+	summary := ""
+	if args.Status == finishStatusDone {
 		summary = strings.TrimSpace(args.Reason) // no draft (smart script or step): the reason is the one-line result
-	}
-	if g.OneShot && !s.markFinished(info) {
-		return "", stepFinished, nil
 	}
 	if s.onFinish != nil {
 		s.onFinish(g.RunID, Finish{Status: args.Status, Reason: args.Reason, Summary: summary})
@@ -487,7 +375,7 @@ func (s *Server) Register(g Grant) (configPath string, release func(), err error
 	id := s.addLocked(registration{grant: g, hash: hash, salt: salt})
 	s.mu.Unlock()
 	if g.RunnerPort > 0 {
-		if err := s.persist(g, hash, salt, false); err != nil {
+		if err := s.persist(g, hash, salt); err != nil {
 			s.forget(id)
 			return "", nil, fmt.Errorf("agentmcp: store grant: %w", err)
 		}

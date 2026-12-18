@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/kirathecat/kira-studio/internal/harness"
 	"github.com/kirathecat/kira-studio/internal/mcphttp"
@@ -15,20 +14,16 @@ import (
 // grantDoc is a grant as stored: everything but the provider (kept by id) and Extra (its servers
 // hold their own tokens and are only written into the config at registration).
 type grantDoc struct {
-	RunID     string
-	TaskID    string
-	SessionID string
-	Space     bool
-	// Orchestrator is the previous shape of Spawn; read only.
-	Orchestrator bool `json:",omitempty"`
-	Role         string
-	Spawn        bool
-	SpawnAgents  bool `json:",omitempty"`
-	StepID       string
-	Agent        string
-	OneShot      bool
-	RunnerPort   int
-	Finished     bool
+	RunID       string
+	TaskID      string
+	SessionID   string
+	Space       bool
+	Role        string
+	Spawn       bool
+	SpawnAgents bool `json:",omitempty"`
+	StepID      string
+	Agent       string
+	RunnerPort  int
 }
 
 // persistKey is the id a persisted grant lives under: its Kira session, else its run.
@@ -51,7 +46,7 @@ func (s *Server) addLocked(r registration) uint64 {
 	return r.id
 }
 
-func (s *Server) persist(g Grant, hash, salt []byte, finished bool) error {
+func (s *Server) persist(g Grant, hash, salt []byte) error {
 	agent := ""
 	if g.Agent != nil {
 		agent = g.Agent.ID()
@@ -59,7 +54,7 @@ func (s *Server) persist(g Grant, hash, salt []byte, finished bool) error {
 	doc, err := json.Marshal(grantDoc{
 		RunID: g.RunID, TaskID: g.TaskID, SessionID: g.SessionID, Space: g.Space,
 		Role: g.Role, Spawn: g.Spawn, SpawnAgents: g.SpawnAgents, StepID: g.StepID, Agent: agent,
-		OneShot: g.OneShot, RunnerPort: g.RunnerPort, Finished: finished,
+		RunnerPort: g.RunnerPort,
 	})
 	if err != nil {
 		return err
@@ -67,24 +62,10 @@ func (s *Server) persist(g Grant, hash, salt []byte, finished bool) error {
 	return s.store.Put(tokenauth.Persisted{Session: persistKey(g), Kind: tokenauth.KindAgent, Hash: hash, Salt: salt, Grant: doc})
 }
 
-// persistFinished stores the finished flag of registration id, unless a release already dropped it.
-func (s *Server) persistFinished(id uint64, g Grant, hash, salt []byte) {
-	s.rowMu.Lock()
-	defer s.rowMu.Unlock()
-	s.mu.Lock()
-	live := slices.ContainsFunc(s.tokens, func(r registration) bool { return r.id == id })
-	s.mu.Unlock()
-	if live {
-		_ = s.persist(g, hash, salt, true)
-	}
-}
-
 // unpersist drops a released grant's row. A failure is logged by the store's caller chain at worst:
 // the row is pruned at the next start.
 func (s *Server) unpersist(g Grant, hash []byte) {
 	if g.RunnerPort > 0 && s.store != nil {
-		s.rowMu.Lock()
-		defer s.rowMu.Unlock()
 		_ = s.store.Delete(persistKey(g), tokenauth.KindAgent, hash)
 	}
 }
@@ -112,20 +93,18 @@ func (s *Server) Restore(session string) ([]Grant, func(), error) {
 		hashes [][]byte
 	)
 	for _, row := range rows {
-		g, finished, err := s.decodeGrant(row.Grant)
+		g, err := s.decodeGrant(row.Grant)
 		if err != nil {
 			s.dropRestored(ids)
 			return nil, nil, fmt.Errorf("agentmcp: restore grant of %s: %w", session, err)
 		}
 		s.mu.Lock()
-		id := s.addLocked(registration{grant: g, hash: row.Hash, salt: row.Salt, finished: finished})
+		id := s.addLocked(registration{grant: g, hash: row.Hash, salt: row.Salt})
 		s.mu.Unlock()
 		grants, ids, hashes = append(grants, g), append(ids, id), append(hashes, row.Hash)
 	}
 	release := func() {
 		s.dropRestored(ids)
-		s.rowMu.Lock()
-		defer s.rowMu.Unlock()
 		for _, h := range hashes {
 			_ = s.store.Delete(session, tokenauth.KindAgent, h)
 		}
@@ -139,31 +118,23 @@ func (s *Server) dropRestored(ids []uint64) {
 	}
 }
 
-func (s *Server) decodeGrant(raw []byte) (Grant, bool, error) {
+func (s *Server) decodeGrant(raw []byte) (Grant, error) {
 	var d grantDoc
 	if err := json.Unmarshal(raw, &d); err != nil {
-		return Grant{}, false, err
+		return Grant{}, err
 	}
 	var agent harness.Provider
 	if s.provider != nil {
 		agent = s.provider(d.Agent)
 	}
 	if agent == nil {
-		return Grant{}, false, errors.New("provider " + d.Agent + " is gone")
+		return Grant{}, errors.New("provider " + d.Agent + " is gone")
 	}
 	g := Grant{
 		RunID: d.RunID, TaskID: d.TaskID, SessionID: d.SessionID, Space: d.Space,
-		Role: cmpRole(d), Spawn: d.Spawn || d.Orchestrator, SpawnAgents: d.SpawnAgents, StepID: d.StepID, Agent: agent,
-		OneShot: d.OneShot, RunnerPort: d.RunnerPort,
+		Role: d.Role, Spawn: d.Spawn, SpawnAgents: d.SpawnAgents, StepID: d.StepID, Agent: agent,
+		RunnerPort: d.RunnerPort,
 	}
 	g, err := s.checkGrant(g)
-	return g, d.Finished, err
-}
-
-// cmpRole is a stored grant's role: a grant from before roles ran as a step.
-func cmpRole(d grantDoc) string {
-	if d.Role == "" {
-		return RoleStep
-	}
-	return d.Role
+	return g, err
 }
