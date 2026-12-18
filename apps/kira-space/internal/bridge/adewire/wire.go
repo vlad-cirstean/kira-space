@@ -1246,9 +1246,32 @@ type WindowKeyArgs struct {
 	WindowKey string `json:"windowKey"`
 }
 
-// TaskFilesWindowTarget is the task a Files window shows.
+// FileOpen asks a Files window to open Path, at 1-based Line when set.
+type FileOpen struct {
+	Path string `json:"path"`
+	Line int    `json:"line,omitempty"`
+}
+
+// FilesWindowArgs opens the branch row's Files window; Path is optional, Line needs it.
+type FilesWindowArgs struct {
+	BranchID string `json:"branchId"`
+	Path     string `json:"path,omitempty"`
+	Line     int    `json:"line,omitempty"`
+}
+
+// TaskFileGoToTargetArgs resolves a review path against the branch row's worktree at Rev.
+type TaskFileGoToTargetArgs struct {
+	BranchID string `json:"branchId"`
+	Rev      string `json:"rev"`
+	Path     string `json:"path"`
+}
+
+// TaskFilesWindowTarget is the branch row a Files window shows; Open is a path to open at boot,
+// handed out once.
 type TaskFilesWindowTarget struct {
-	TaskID string `json:"taskId"`
+	TaskID   string    `json:"taskId"`
+	BranchID string    `json:"branchId"`
+	Open     *FileOpen `json:"open,omitempty"`
 }
 
 // ReviewWindowTarget is what a review window reviews.

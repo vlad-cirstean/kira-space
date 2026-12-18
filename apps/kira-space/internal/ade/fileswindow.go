@@ -20,45 +20,71 @@ const FilesWindowKeyPrefix = "adefiles-"
 // IsFilesWindowKey reports whether key names a Files window.
 func IsFilesWindowKey(key string) bool { return strings.HasPrefix(key, FilesWindowKeyPrefix) }
 
-// filesWindows maps window keys to tasks and back.
-type filesWindows struct {
-	mu     sync.Mutex
-	byKey  map[string]string
-	byTask map[string]string
+// filesEntry is one open Files window: the branch row it shows and a path to open at boot.
+type filesEntry struct {
+	taskID, branchID string
+	pending          *adewire.FileOpen
 }
 
-func (f *filesWindows) add(key, taskID string) {
+// filesWindows maps window keys to branch rows and back.
+type filesWindows struct {
+	mu       sync.Mutex
+	byKey    map[string]*filesEntry
+	byBranch map[string]string
+}
+
+func (f *filesWindows) add(key string, e filesEntry) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.byKey == nil {
-		f.byKey, f.byTask = map[string]string{}, map[string]string{}
+		f.byKey, f.byBranch = map[string]*filesEntry{}, map[string]string{}
 	}
-	f.byKey[key], f.byTask[taskID] = taskID, key
+	f.byKey[key], f.byBranch[e.branchID] = &e, key
 }
 
-func (f *filesWindows) keyOf(taskID string) (string, bool) {
+func (f *filesWindows) keyOf(branchID string) (string, bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	key, ok := f.byTask[taskID]
+	key, ok := f.byBranch[branchID]
 	return key, ok
 }
 
-func (f *filesWindows) taskOf(key string) (string, bool) {
+// keysOfTask lists the keys of the task's Files windows.
+func (f *filesWindows) keysOfTask(taskID string) []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	taskID, ok := f.byKey[key]
-	return taskID, ok
+	var keys []string
+	for key, e := range f.byKey {
+		if e.taskID == taskID {
+			keys = append(keys, key)
+		}
+	}
+	return keys
+}
+
+// target reads key's entry; a pending open is handed out once.
+func (f *filesWindows) target(key string) (adewire.TaskFilesWindowTarget, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	e, ok := f.byKey[key]
+	if !ok {
+		return adewire.TaskFilesWindowTarget{}, false
+	}
+	t := adewire.TaskFilesWindowTarget{TaskID: e.taskID, BranchID: e.branchID, Open: e.pending}
+	e.pending = nil
+	return t, true
 }
 
 func (f *filesWindows) remove(key string) (string, bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	taskID, ok := f.byKey[key]
+	e, ok := f.byKey[key]
 	if ok {
 		delete(f.byKey, key)
-		delete(f.byTask, taskID)
+		delete(f.byBranch, e.branchID)
+		return e.branchID, true
 	}
-	return taskID, ok
+	return "", false
 }
 
 // FilesWindowOpen is OpenFilesWindow's outcome: Existing means only focus Key.
@@ -69,19 +95,27 @@ type FilesWindowOpen struct {
 	Existing bool
 }
 
-// OpenFilesWindow records the task's Files window, or reports the open one.
-func (b *TaskBoard) OpenFilesWindow(_ context.Context, taskID string) (FilesWindowOpen, error) {
+// OpenFilesWindow records the branch row's Files window, or reports the open one. open, when set,
+// is the path to show: pending for a new window, the caller's to emit for an existing one.
+func (b *TaskBoard) OpenFilesWindow(_ context.Context, branchID string, open *adewire.FileOpen) (FilesWindowOpen, error) {
 	if b.deps.Windows == nil {
 		return FilesWindowOpen{}, invalid("files windows are not available")
 	}
-	mu := b.taskMu(taskID)
-	mu.Lock()
-	defer mu.Unlock()
-	tc, err := b.loadTaskCtx(taskID)
+	sb, err := b.deps.Tasks.GetBranch(branchID)
 	if err != nil {
 		return FilesWindowOpen{}, err
 	}
-	if key, ok := b.filesWin.keyOf(taskID); ok {
+	mu := b.taskMu(sb.TaskID)
+	mu.Lock()
+	defer mu.Unlock()
+	tc, err := b.loadTaskCtx(sb.TaskID)
+	if err != nil {
+		return FilesWindowOpen{}, err
+	}
+	if sb.CodeRepoID == "" {
+		return FilesWindowOpen{}, invalid("the branch has no code repository")
+	}
+	if key, ok := b.filesWin.keyOf(sb.ID); ok {
 		return FilesWindowOpen{Key: key, Existing: true}, nil
 	}
 	records, err := b.deps.Windows.List()
@@ -98,37 +132,35 @@ func (b *TaskBoard) OpenFilesWindow(_ context.Context, taskID string) (FilesWind
 	if err := b.deps.Windows.Create(model.WindowRecord{Key: key, Order: order}); err != nil {
 		return FilesWindowOpen{}, err
 	}
-	b.filesWin.add(key, taskID)
-	title := i18n.T("backend.space.ade.filesWindow.title", map[string]string{"task": taskTitle(tc.task, tc.branches)})
+	b.filesWin.add(key, filesEntry{taskID: sb.TaskID, branchID: sb.ID, pending: open})
+	branch := sb.Name
+	if branch == "" {
+		branch = b.repoNick(tc, sb)
+	}
+	title := i18n.T("backend.space.ade.filesWindow.title", map[string]string{"task": taskTitle(tc.task, tc.branches), "branch": branch})
 	return FilesWindowOpen{Key: key, Title: title, Order: order}, nil
 }
 
-// FilesWindowTarget returns the task a Files window shows, nil if none.
+// FilesWindowTarget returns the branch row a Files window shows, nil if none.
 func (b *TaskBoard) FilesWindowTarget(key string) *adewire.TaskFilesWindowTarget {
-	taskID, ok := b.filesWin.taskOf(key)
+	t, ok := b.filesWin.target(key)
 	if !ok {
 		return nil
 	}
-	return &adewire.TaskFilesWindowTarget{TaskID: taskID}
+	return &t
 }
 
-// ForgetFilesWindow drops key's registration and releases its task's file sessions; a native close
-// skips unmount.
+// ForgetFilesWindow drops key's registration and releases its branch row's file session; a native
+// close skips unmount.
 func (b *TaskBoard) ForgetFilesWindow(key string) {
-	taskID, ok := b.filesWin.remove(key)
+	branchID, ok := b.filesWin.remove(key)
 	if !ok {
 		return
 	}
 	if err := b.deps.Windows.Delete(key); err != nil {
 		slog.Warn("ade: drop files window row", "scope", "ade", "key", key, "err", err)
 	}
-	branches, err := b.deps.Tasks.BranchesOfTask(taskID)
-	if err != nil {
-		return
-	}
-	for _, br := range branches {
-		b.TaskFilesClose(br.ID)
-	}
+	b.TaskFilesClose(branchID)
 }
 
-func (b *TaskBoard) filesWindowKey(taskID string) (string, bool) { return b.filesWin.keyOf(taskID) }
+func (b *TaskBoard) filesWindowKeys(taskID string) []string { return b.filesWin.keysOfTask(taskID) }

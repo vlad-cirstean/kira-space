@@ -8,6 +8,7 @@ const (
 	ChannelLog         = "kira:adetask:log" // LogEvent
 	ChannelSessions    = "kira:adetask:sessions"
 	ChannelOpenSession = "kira:adetask:openSession" // OpenSessionEvent, EmitTo
+	ChannelFilesOpen   = "kira:adetask:filesOpen"   // FileOpen, EmitTo
 	ChannelReview      = "kira:adetask:review"      // ReviewEvent
 	ChannelUpdates     = "kira:adetask:updates"     // payload-free: tracked item updates changed
 	ChannelDbAudit     = "kira:adetask:dbAudit"     // DbAuditEvent

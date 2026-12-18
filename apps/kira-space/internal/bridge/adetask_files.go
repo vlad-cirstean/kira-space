@@ -9,6 +9,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/codeworkspace"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/editorlaunch"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filesearch"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
@@ -177,6 +178,22 @@ func (s *AdeTaskService) TaskFileBlame(ctx context.Context, args AdeTaskFileBlam
 	}
 	l, err := s.Engine.TaskFileBlame(ctx, args.BranchID, args.Path, args.Line)
 	return l, adeTaskError(err)
+}
+
+// TaskFileGoToTarget resolves a review path against the branch's worktree.
+func (s *AdeTaskService) TaskFileGoToTarget(ctx context.Context, args adewire.TaskFileGoToTargetArgs) (gitsession.GoToTarget, error) {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
+		return gitsession.GoToTarget{}, err
+	}
+	if err := validateAdeItemID(args.Rev, "rev"); err != nil {
+		return gitsession.GoToTarget{}, err
+	}
+	if args.Path == "" {
+		return gitsession.GoToTarget{}, ipcerr.Required("path")
+	}
+	t, err := s.Engine.TaskFileGoToTarget(ctx, args.BranchID, args.Rev, args.Path)
+	return t, adeTaskError(err)
 }
 
 func (s *AdeTaskService) TaskFilesSearch(ctx context.Context, args AdeTaskFilesSearchArgs) (CodeWorkspaceSearchHandle, error) {

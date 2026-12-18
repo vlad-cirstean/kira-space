@@ -99,5 +99,38 @@
   "AdeTaskService.OpenReviewWindow#existing": false,
   "args:AdeTaskService.OpenReviewWindow": {
     "branchId": "<id:2>"
+  },
+  "args:AdeTaskService.TaskFileGoToTarget": {
+    "branchId": "<id:1>",
+    "path": "base.txt",
+    "rev": "main"
+  },
+  "goToTarget": {
+    "absPath": "<masked>",
+    "hunks": [
+      {
+        "heading": "",
+        "lines": [
+          {
+            "kind": "context",
+            "newLine": 1,
+            "noNewlineAtEof": false,
+            "oldLine": 1,
+            "text": "base"
+          },
+          {
+            "kind": "add",
+            "newLine": 2,
+            "noNewlineAtEof": false,
+            "text": "worktree"
+          }
+        ],
+        "newLines": 2,
+        "newStart": 1,
+        "oldLines": 1,
+        "oldStart": 1
+      }
+    ],
+    "kind": "live"
   }
 }

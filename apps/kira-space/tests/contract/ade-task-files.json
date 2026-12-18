@@ -12,7 +12,12 @@
     "summary": "Version of b.txt from b.txt"
   },
   "args:AdeTaskService.OpenFilesWindow": {
-    "taskId": "<id:1>"
+    "branchId": "<id:1>"
+  },
+  "args:AdeTaskService.OpenFilesWindow#path": {
+    "branchId": "<id:1>",
+    "line": 3,
+    "path": "base.txt"
   },
   "args:AdeTaskService.TaskFileBlame": {
     "branchId": "<id:1>",
@@ -195,6 +200,10 @@
     "code": "E_NOT_FOUND",
     "message": "The repository’s main worktree is missing."
   },
+  "openEvent": {
+    "line": 3,
+    "path": "base.txt"
+  },
   "read": {
     "bytes": 28,
     "kind": "found",
@@ -235,6 +244,7 @@
     }
   },
   "window": {
-    "taskId": "<id:1>"
+    "branchId": "<id:1>",
+    "taskId": "<id:2>"
   }
 }

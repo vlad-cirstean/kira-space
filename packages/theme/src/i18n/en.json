@@ -1711,7 +1711,7 @@
           }
         },
         "filesWindow": {
-          "title": "Files · {task}"
+          "title": "Files · {task} · {branch}"
         },
         "handoverChanged": {
           "body": "This entry changed while you edited. Save again to overwrite it, or cancel to see the new text."
