@@ -6,13 +6,11 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
-	"path/filepath"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitclient/porcelain"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
@@ -24,27 +22,14 @@ import (
 
 const opAgentReconcile = "agentReconcile"
 
-type gitHint struct {
-	cmd     execcmd.GitCmd
-	taskID  string
-	dir     string
-	nick    string
-	stopped bool
-	// merge marks a worktree add made under a merge grant: it is not a task branch.
-	merge bool
-}
-
-// reconCause is why a reconcile pass runs: hint is the exec or state git command that made it,
-// trigger is "exec", "watch", "tool" or "stop".
+// reconCause is why a reconcile pass runs: trigger is "exec", "watch", "tool" or "stop".
 type reconCause struct {
-	hint    *gitHint
 	trigger string
 }
 
-// afterGit runs the reconcile pass for what a state call did.
-func (b *TaskBoard) afterGit(ctx context.Context, p *gitPlanned, stopped bool) []string {
-	h := &gitHint{cmd: p.cmd, taskID: p.tc.task.ID, dir: p.dir, nick: p.nick, stopped: stopped, merge: p.grant != nil}
-	return b.reconcileRepo(ctx, p.rec, reconCause{hint: h, trigger: "exec"})
+// afterGit runs the reconcile pass for what an exec git call did.
+func (b *TaskBoard) afterGit(ctx context.Context, p *gitPlanned) []string {
+	return b.reconcileRepo(ctx, p.rec, reconCause{trigger: "exec"})
 }
 
 // reconcileRepo is the one path that moves task rows from git state, whatever ran git: exec,
@@ -59,12 +44,6 @@ func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, c rec
 		return nil
 	}
 	snap := &reconSnap{b: b, entry: entry, repoID: rec.ID}
-	if h := c.hint; h != nil && h.cmd.Op == execcmd.GitWorktreeAdd && !h.merge {
-		if inv, err := snap.inventory(ctx); err == nil {
-			notes = b.adoptWorktree(ctx, rec, h, entry, inv)
-			snap.moved()
-		}
-	}
 	live, err := snap.liveRows()
 	if err != nil {
 		return notes
@@ -387,41 +366,6 @@ func (b *TaskBoard) followRow(ctx context.Context, rec model.CodeRepo, row model
 	return fmt.Sprintf("the task row of %s %s %s (worktree %s)", from, verb, head, own)
 }
 
-// adoptWorktree turns the worktree `git worktree add` made into the task's row: the draft row takes
-// the branch name, else a row is added.
-func (b *TaskBoard) adoptWorktree(ctx context.Context, rec model.CodeRepo, h *gitHint, entry *gitsession.RepoEntry, inv []porcelain.InventoryRef) []string {
-	path := h.cmd.Path
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(h.dir, path)
-	}
-	path = filepath.Clean(path)
-	seg, name := b.worktreeDirOf(rec.Name, path), h.cmd.Branch
-	// A stopped git may be killed before it registers the worktree: adopt only what git holds.
-	if headIn(inv, path) != name && headIn(inv, evalDir(path)) != name {
-		return nil
-	}
-	mu := b.taskMu(h.taskID)
-	mu.Lock()
-	base, _ := b.startBase(ctx, entry, inv, h.cmd.From, name)
-	sb, fresh, err := b.adoptRow(rec, h.taskID, seg, name, base, false)
-	mu.Unlock()
-	if err != nil {
-		slog.Warn("ade: adopt worktree", "scope", "ade", "task", h.taskID, "path", path, "err", err)
-		return []string{"the worktree exists but Kira Space could not add it to the task: " + err.Error()}
-	}
-	if !fresh {
-		return []string{fmt.Sprintf("worktree %s is the task's folder of %s", path, name)}
-	}
-	if err := b.startSetup(rec, sb, name, path); err != nil {
-		return []string{fmt.Sprintf("worktree %s is on the task; its setup could not start: %v", path, err)}
-	}
-	b.notifyBoard()
-	if h.stopped {
-		return []string{fmt.Sprintf("worktree %s is the task's folder of %s; its setup runs on (repos[].setup in state.yaml)", path, name)}
-	}
-	return []string{b.awaitRowSetup(ctx, sb, name, path)}
-}
-
 // adoptRow gives the task a row for the worktree at seg: a draft row takes the name, else a row is
 // added. inferred marks a base Kira worked out from git rather than git's own start point.
 func (b *TaskBoard) adoptRow(rec model.CodeRepo, taskID, seg, name, base string, inferred bool) (sb model.AdeTaskBranch, fresh bool, err error) {
@@ -525,31 +469,6 @@ func (b *TaskBoard) inferBase(ctx context.Context, entry *gitsession.RepoEntry, 
 		return current
 	}
 	return pickBase(current, b.baseCands(ctx, entry, rec, tc, inv, me, name, current))
-}
-
-func (b *TaskBoard) awaitRowSetup(ctx context.Context, sb model.AdeTaskBranch, name, path string) string {
-	deadline := time.Now().Add(b.callWait())
-	for time.Now().Before(deadline) {
-		done := b.setupDone(sb.ID)
-		row, err := b.deps.Tasks.GetSetup(sb.ID)
-		if err != nil || row == nil || row.State != model.AdeSetupRunning {
-			break
-		}
-		select {
-		case <-ctx.Done():
-			return fmt.Sprintf("worktree %s is the task's folder of %s", path, name)
-		case <-done:
-		case <-time.After(min(5*time.Second, time.Until(deadline))):
-		}
-	}
-	row, err := b.deps.Tasks.GetSetup(sb.ID)
-	switch {
-	case err == nil && row != nil && row.State == model.AdeSetupRunning:
-		return fmt.Sprintf("worktree %s is the task's folder of %s; its setup is still running (repos[].setup in state.yaml). Edit there when it shows done", path, name)
-	case err == nil && row != nil && row.State == model.AdeSetupFailed:
-		return fmt.Sprintf("worktree %s is the task's folder of %s; its setup failed: %s. Tell the user; do not edit until it is fixed", path, name, row.Note)
-	}
-	return fmt.Sprintf("worktree %s is ready: the task's folder of %s", path, name)
 }
 
 // startBase is the base a new worktree's row gets from git's start point: another row's branch,

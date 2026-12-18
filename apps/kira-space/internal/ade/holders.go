@@ -108,21 +108,6 @@ func toolMessageOf(err error) string {
 	return err.Error()
 }
 
-// rowBusyRefusal refuses while Kira Space works on the branch (sandbox, rebase, prepare script);
-// fixed says what stays fixed.
-func (b *TaskBoard) rowBusyRefusal(ctx context.Context, sb model.AdeTaskBranch, fixed string) string {
-	if b.branchSandboxed(ctx, sb) {
-		return fmt.Sprintf("Branch %s runs in a sandbox; %s until that ends.", sb.Name, fixed)
-	}
-	b.runMu.Lock()
-	_, setting := b.setupLive[sb.ID]
-	b.runMu.Unlock()
-	if setting {
-		return fmt.Sprintf("The prepare script is still running on %s. Try again when it ends.", sb.Name)
-	}
-	return ""
-}
-
 func (b *TaskBoard) branchSandboxed(ctx context.Context, sb model.AdeTaskBranch) bool {
 	wt := b.worktreePath(ctx, sb)
 	b.runMu.Lock()

@@ -93,13 +93,10 @@ func TestStartTaskNoBranch(t *testing.T) {
 	app.Contract(t, startScenario, "error:AdeTaskService.StartTask#running", err.Error())
 
 	// The orchestrator makes the row's branch; the row stays free for its own session.
-	res, err := app.W.AdeBoard.AddWorktree(ctx, agentmcp.SpaceCall{TaskID: task.ID}, agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/start-task", Base: "main"})
-	if err != nil {
-		t.Fatalf("worktree.add: %v", err)
-	}
+	added := bashWorktree(t, app, repoDir, task.ID, "feat/start-task", "main")
 	row := branchOf(t, board(t, app), task.ID, rows[0].CodeRepoID)
-	if row.Name != "feat/start-task" || row.Worktree != res.Worktree {
-		t.Fatalf("row = %q at %q, want feat/start-task at %q", row.Name, row.Worktree, res.Worktree)
+	if row.Name != "feat/start-task" || row.Worktree != added.Worktree {
+		t.Fatalf("row = %q at %q, want feat/start-task at %q", row.Name, row.Worktree, added.Worktree)
 	}
 	_, err = app.W.AdeTask.StartAdHoc(ctx, adewire.StartAdHocArgs{BranchID: row.ID})
 	if strings.Contains(errString(err), "a session is already open on") {

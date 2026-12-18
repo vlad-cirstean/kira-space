@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -365,97 +364,6 @@ func checkedOutName(head string) string {
 		return "HEAD"
 	}
 	return head
-}
-
-// setupDone returns the channel closing when the branch's live setup records its outcome; nil
-// (blocks forever) when none runs.
-func (b *TaskBoard) setupDone(branchID string) <-chan struct{} {
-	b.runMu.Lock()
-	defer b.runMu.Unlock()
-	if lr := b.setupLive[branchID]; lr != nil {
-		return lr.done
-	}
-	return nil
-}
-
-// taskRow resolves an agent's row selector: worktree, else repo and branch; given repo and branch
-// must agree with the worktree's row.
-func (b *TaskBoard) taskRow(ctx context.Context, tc *taskCtx, cfgs []model.AdeRepoConfig, repo, branch, worktree string) (named *model.AdeTaskBranch, codeRepoID string, err error) {
-	if worktree == "" {
-		id, err := resolveRepoRef(repo, b.taskCandidates(tc, cfgs), "task")
-		if err != nil {
-			return nil, "", err
-		}
-		named, _ := taskRepoRows(tc, id, branch)
-		return named, id, nil
-	}
-	found, shown, err := b.findWorktreeRow(ctx, tc, worktree)
-	if err != nil {
-		return nil, "", err
-	}
-	if found < 0 {
-		return nil, "", agentmcp.ToolError(fmt.Sprintf("Worktree %q is not a worktree of this task. Its worktrees: %s.", worktree, joinOrNone(nonEmpty(shown))))
-	}
-	row := &tc.branches[found]
-	if err := b.checkWorktreeAgrees(tc, cfgs, row, repo, branch, worktree); err != nil {
-		return nil, "", err
-	}
-	return row, row.CodeRepoID, nil
-}
-
-// findWorktreeRow returns the index of the row whose own folder is worktree, else whose attached
-// folder is, or -1.
-func (b *TaskBoard) findWorktreeRow(ctx context.Context, tc *taskCtx, worktree string) (found int, shown []string, err error) {
-	want := filepath.Clean(worktree)
-	cache := b.newAttachCache()
-	for pass := 0; pass < 2; pass++ {
-		for i, row := range tc.branches {
-			if row.Name == "" {
-				continue
-			}
-			at, err := cache.worktree(ctx, row)
-			if err != nil {
-				return -1, nil, err
-			}
-			if pass == 0 {
-				shown = append(shown, cmpNonEmpty(at.attached, at.own))
-			}
-			cand := at.own
-			if pass == 1 {
-				cand = at.attached
-			}
-			if cand != "" && filepath.Clean(cand) == want {
-				return i, shown, nil
-			}
-		}
-	}
-	return -1, shown, nil
-}
-
-func (b *TaskBoard) checkWorktreeAgrees(tc *taskCtx, cfgs []model.AdeRepoConfig, row *model.AdeTaskBranch, repo, branch, worktree string) error {
-	if repo != "" {
-		id, err := resolveRepoRef(repo, b.taskCandidates(tc, cfgs), "task")
-		if err != nil {
-			return err
-		}
-		if id != row.CodeRepoID {
-			return agentmcp.ToolError(fmt.Sprintf("Worktree %q belongs to %s, not %s.", worktree, tc.nick[row.CodeRepoID], repo))
-		}
-	}
-	if branch != "" && branch != row.Name {
-		return agentmcp.ToolError(fmt.Sprintf("Worktree %q holds branch %s, not %s.", worktree, row.Name, branch))
-	}
-	return nil
-}
-
-func nonEmpty(in []string) []string {
-	var out []string
-	for _, p := range in {
-		if p != "" {
-			out = append(out, p)
-		}
-	}
-	return out
 }
 
 // ListOperations implements agentmcp.SpaceTools: the task's running git operations that accept a

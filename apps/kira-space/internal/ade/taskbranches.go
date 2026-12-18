@@ -159,7 +159,7 @@ func (b *TaskBoard) blockedText(ctx context.Context, lb linkedBranch) (string, e
 }
 
 // removeRowBranch takes a created row's branch off the task and removes its worktree; the Remove
-// branch menu and the agent's worktree.remove share it.
+// branch menu uses it.
 func (b *TaskBoard) removeRowBranch(ctx context.Context, tc *taskCtx, old model.AdeTaskBranch, discardToken string) (worktreeErr, err error) {
 	return b.detachRow(ctx, old, b.replacementDraft(tc, old), discardToken)
 }

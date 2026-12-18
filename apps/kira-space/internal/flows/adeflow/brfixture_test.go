@@ -25,12 +25,13 @@ var (
 )
 
 type brFixture struct {
-	app  *flowharness.App
-	repo *flowharness.Repo // the api clone
-	api  string
-	web  string
-	task adewire.Task
-	sid  string // last session started
+	app     *flowharness.App
+	repo    *flowharness.Repo // the api clone
+	webRepo *flowharness.Repo
+	api     string
+	web     string
+	task    adewire.Task
+	sid     string // last session started
 }
 
 // newBRFixture registers api and web and makes a task on both (or api alone).
@@ -45,7 +46,7 @@ func newBRFixture(t *testing.T, actions []fakeagent.Action, both bool, opts ...f
 	if both {
 		ids = append(ids, web.ID)
 	}
-	return &brFixture{app: app, repo: apiRepo, api: api.ID, web: web.ID, task: createTask(t, app, "Fix login", ids...)}
+	return &brFixture{app: app, repo: apiRepo, webRepo: webRepo, api: api.ID, web: web.ID, task: createTask(t, app, "Fix login", ids...)}
 }
 
 // start names the task's api branch and opens an ad hoc agent session on it.

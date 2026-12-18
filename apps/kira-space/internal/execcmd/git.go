@@ -9,8 +9,7 @@ import (
 
 // git.go: network git in exec (fetch, pull, push, clone, remote queries); a hand-written
 // classifier, since a verb's effect and legality depend on its flags (push --delete, force with
-// lease). Local git runs in Bash; branch and worktree bookkeeping goes through state, whose
-// GitCmd values ade builds itself.
+// lease). Local git and worktrees run in Bash; Kira follows.
 
 var (
 	reGitRev  = regexp.MustCompile(`^[A-Za-z0-9_@][A-Za-z0-9._/@^~{}:+*-]*$`)
@@ -20,15 +19,13 @@ var (
 )
 
 // GitOp names the shape of one classified git command; ade gates and reconciles by it.
-// WorktreeAdd comes only from the state action.
 const (
-	GitRead        = "read"
-	GitWorktreeAdd = "worktree.add" // worktree add PATH ...
-	GitFetch       = "fetch"
-	GitPull        = "pull"
-	GitPush        = "push"
-	GitPushDelete  = "push.rm"
-	GitClone       = "clone"
+	GitRead       = "read"
+	GitFetch      = "fetch"
+	GitPull       = "pull"
+	GitPush       = "push"
+	GitPushDelete = "push.rm"
+	GitClone      = "clone"
 )
 
 // GitCmd is one classified git command.
@@ -147,7 +144,7 @@ var gitRenderer = Renderer{
 	},
 	Notes:        gitNotes,
 	OutsideNotes: gitOutsideNotes,
-	Note:         "Network git only. Local git, worktrees, branches: Bash in your worktree, or state. No config or credential commands",
+	Note:         "Network git only. Local git, worktrees, branches: Bash in your worktree. No config or credential commands",
 }
 
 func init() {

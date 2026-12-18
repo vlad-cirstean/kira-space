@@ -288,3 +288,23 @@ func (b *TaskBoard) pickMineRow(tc *taskCtx, repo, none, several string) (model.
 	}
 	return model.AdeTaskBranch{}, rowMiss{none}
 }
+
+// callerCwd is the working directory behind call, "" if unknown.
+func (b *TaskBoard) callerCwd(call agentmcp.SpaceCall) string {
+	if call.SessionID != "" {
+		if s, err := b.deps.Sessions.Get(call.SessionID); err == nil && s != nil {
+			return s.Cwd
+		}
+		return ""
+	}
+	return ""
+}
+
+// inside reports whether dir is path or under it.
+func inside(dir, path string) bool {
+	if dir == "" || path == "" {
+		return false
+	}
+	rel, err := filepath.Rel(filepath.Clean(path), filepath.Clean(dir))
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}

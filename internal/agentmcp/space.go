@@ -54,12 +54,6 @@ type TaskInfo struct {
 	Registered []RegisteredRepo `json:"registered"`
 }
 
-// Outcomes of worktree.remove.
-const (
-	BranchDenied = "denied"
-	BranchFailed = "failed"
-)
-
 type OperationInfo struct {
 	OpID      string `json:"opId"`
 	Kind      string `json:"kind"`
@@ -116,11 +110,6 @@ type SpaceTools interface {
 	ListArtifacts(ctx context.Context, taskID string) (TaskArtifacts, error)
 	// CancelOperation stops one of them; an unknown or finished id is a ToolError.
 	CancelOperation(ctx context.Context, taskID, opID string) (CancelOperationResult, error)
-	// RemoveWorktree removes a task worktree like the UI's Remove branch; a dirty or busy one
-	// fails, the branch stays.
-	RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error)
-	// AddWorktree runs the git behind state worktree.add.
-	AddWorktree(ctx context.Context, call SpaceCall, args AddWorktreeArgs) (GitStateResult, error)
 }
 
 // fail turns an engine error into a tool result: ToolError verbatim, else generic.
@@ -133,25 +122,6 @@ func fail(tool string, err error) *mcp.CallToolResult {
 	return toolError("Kira Space could not complete that. Try again, or ask the user.")
 }
 
-// BranchRemoved is worktree.remove's success outcome; failed reuses the "failed" word.
-const BranchRemoved = "removed"
-
-type RemoveWorktreeArgs struct {
-	Repo   string `json:"repo"`
-	Branch string `json:"branch"`
-	// Worktree is the row's worktree path; it picks the row instead of repo and branch.
-	Worktree string `json:"worktree,omitempty"`
-}
-
-// AddWorktreeArgs: Base creates Branch from it; without Base Branch must exist. Path is the
-// worktree folder, default a fresh one in the task's worktree folder.
-type AddWorktreeArgs struct {
-	Repo   string `json:"repo,omitempty"`
-	Branch string `json:"branch"`
-	Base   string `json:"base,omitempty"`
-	Path   string `json:"path,omitempty"`
-}
-
 // LaunchAgentArgs: at most one of Repo and Worktree, neither is the caller's own worktree; empty
 // Provider is the caller's provider, empty Model and Effort the provider's defaults.
 type LaunchAgentArgs struct {
@@ -161,20 +131,4 @@ type LaunchAgentArgs struct {
 // LaunchAgentResult echoes what started; Note says what Kira could not check.
 type LaunchAgentResult struct {
 	Name, Provider, Model, Effort, Worktree, Note string
-}
-
-// GitStateResult is one bookkeeping action's outcome; Notes are what Kira Space did around git.
-type GitStateResult struct {
-	Repo     string   `json:"repo"`
-	Branch   string   `json:"branch"`
-	Worktree string   `json:"worktree,omitempty"`
-	Notes    []string `json:"notes,omitempty"`
-}
-
-type RemoveWorktreeResult struct {
-	Repo     string `json:"repo"`
-	Branch   string `json:"branch"`
-	Outcome  string `json:"outcome"`
-	Worktree string `json:"worktree"`
-	Next     string `json:"next"`
 }

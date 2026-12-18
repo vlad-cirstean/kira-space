@@ -1,23 +1,20 @@
 package adeflow_test
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
-	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/testx"
 )
 
-// Network git in exec and branch bookkeeping in state.
+// Network git in exec; worktrees and branches in Bash.
 
 // gateFixture is gitFixture plus a second repo (web) and an origin for api.
 type gateFixture struct {
@@ -67,7 +64,7 @@ func TestGitExecGate(t *testing.T) {
 	f.repo.Git("push", "-q", "origin", "main")
 
 	var wt1 string
-	t.Run("worktree.add runs unasked and adds no approval item", func(t *testing.T) {
+	t.Run("a Bash worktree is adopted unasked and adds no approval item", func(t *testing.T) {
 		root := ade.TaskWorktreeRoot(f.app.Home, f.task.ID)
 		if _, err := os.Stat(root); err != nil {
 			t.Fatalf("task worktree folder after CreateTask: %v", err)
@@ -79,32 +76,10 @@ func TestGitExecGate(t *testing.T) {
 		f.noApprovalItems(t)
 	})
 
-	t.Run("second worktree.add on the same branch is refused by git and leaves the row", func(t *testing.T) {
-		before := f.rows(t)
-		_, err := f.app.W.AdeBoard.AddWorktree(ctx, f.call(), agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/one"})
-		if err == nil || !strings.Contains(err.Error(), "exit 128") {
-			t.Fatalf("err = %v, want git to refuse a branch checked out elsewhere", err)
-		}
-		if after := f.rows(t); len(after) != len(before) || after["feat/one"].ID != before["feat/one"].ID {
-			t.Fatalf("rows = %v, want %v", after, before)
-		}
-	})
-
-	t.Run("worktree.add of an existing branch", func(t *testing.T) {
+	t.Run("a Bash worktree of an existing branch", func(t *testing.T) {
 		path := f.addWorktree(t, "feat/existing", "")
 		if row := f.rows(t)["feat/existing"]; row.Worktree != path || row.Origin != "agent" {
 			t.Fatalf("row = %+v, want agent row at %s", row, path)
-		}
-	})
-
-	t.Run("worktree.add at a custom path is adopted", func(t *testing.T) {
-		custom := filepath.Join(f.app.Work, "custom-wt")
-		res, err := f.app.W.AdeBoard.AddWorktree(ctx, f.call(), agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/custom", Base: "main", Path: custom})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if row := f.rows(t)["feat/custom"]; res.Worktree != custom || row.Worktree != custom || row.Origin != "agent" {
-			t.Fatalf("row = %+v (worktree %s), want an agent row at %s", row, res.Worktree, custom)
 		}
 	})
 
@@ -123,19 +98,16 @@ func TestGitExecGate(t *testing.T) {
 		if !strings.Contains(out, "is now on this task") || !hasRow(docs.ID) {
 			t.Fatalf("fetch in an undeclared repo = %s, want the repo declared with a note", out)
 		}
-		args := agentmcp.AddWorktreeArgs{Repo: "web", Branch: "feat/web", Base: "main"}
 		if hasRow(f.web) {
 			t.Fatal("web is on the task before its first use")
 		}
-		res, err := f.app.W.AdeBoard.AddWorktree(ctx, f.call(), args)
-		if err != nil {
+		// The repo is open, as when its Git module is: only open repos are watched.
+		if _, err := f.app.W.AdeTask.Refresh(ctx, adewire.RefreshArgs{CodeRepoIDs: []string{f.web}}); err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(strings.Join(res.Notes, " "), "is now on this task") {
-			t.Fatalf("notes = %v, want the declare note", res.Notes)
-		}
-		if row := f.rows(t)["feat/web"]; row.CodeRepoID != f.web || row.Worktree != res.Worktree {
-			t.Fatalf("row = %+v, want web row at %s", row, res.Worktree)
+		row := bashWorktree(t, f.app, f.webRepo.Dir, f.task.ID, "feat/web", "main")
+		if row.CodeRepoID != f.web || !hasRow(f.web) {
+			t.Fatalf("row = %+v, want a web row", row)
 		}
 	})
 
@@ -172,14 +144,7 @@ func TestGitExecGate(t *testing.T) {
 		other := createTask(t, f.app, "Other", f.api)
 		f.repo.Branch("feat/theirs", "main")
 		f.repo.Git("push", "-q", "origin", "feat/theirs")
-		oc := agentmcp.SpaceCall{TaskID: other.ID}
-		if _, err := f.app.W.AdeBoard.AddWorktree(ctx, oc, agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/theirs"}); err != nil {
-			t.Fatalf("other task worktree add: %v", err)
-		}
-		// git's own refusal: the branch is checked out in the other task's worktree.
-		if _, err := f.app.W.AdeBoard.AddWorktree(ctx, f.call(), agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/theirs"}); err == nil || !strings.Contains(err.Error(), "exit 128") {
-			t.Fatalf("worktree.add of theirs = %v, want git's refusal", err)
-		}
+		bashWorktree(t, f.app, f.repo.Dir, other.ID, "feat/theirs", "")
 		text, bad := f.git(t, "git -C "+f.repo.Dir+" push origin --delete feat/theirs")
 		if bad || !strings.Contains(text, `is also on task \"Other\"`) || strings.Contains(text, "Nothing ran") {
 			t.Fatalf("push --delete feat/theirs = %q (error %v), want it to run with a note", text, bad)
@@ -216,58 +181,23 @@ func TestGitExecGate(t *testing.T) {
 		}
 	})
 
-	t.Run("concurrent worktree adds serialize", func(t *testing.T) {
-		var wg sync.WaitGroup
-		paths := make([]string, 6)
-		for i := range paths {
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				paths[i] = f.addWorktree(t, fmt.Sprintf("feat/par-%d", i), "main")
-			}()
-		}
-		wg.Wait()
-		rows := f.rows(t)
-		for i, p := range paths {
-			if rows[fmt.Sprintf("feat/par-%d", i)].Worktree != p {
-				t.Fatalf("row feat/par-%d = %+v, want worktree %s", i, rows[fmt.Sprintf("feat/par-%d", i)], p)
-			}
-		}
-	})
 }
 
-func TestStateWorktreeTwenty(t *testing.T) {
-	f := newGateFixture(t)
-	root := ade.TaskWorktreeRoot(f.app.Home, f.task.ID)
-	for i := range 20 {
-		if wt := f.addWorktree(t, fmt.Sprintf("feat/n-%d", i), "main"); filepath.Dir(filepath.Dir(wt)) != root {
-			t.Fatalf("worktree %s is not under the task folder %s", wt, root)
-		}
-	}
-	if n := len(f.rows(t)); n != 20 {
-		t.Fatalf("rows = %d, want 20", n)
-	}
-}
-
-func TestStateWorktreeWaitsForSetup(t *testing.T) {
+// A Bash worktree add starts the prepare script through the passive row.
+func TestPassiveWorktreeSetup(t *testing.T) {
 	f := newGateFixture(t)
 	setPrepare(t, f.app, f.api, "echo prepared > prepared.txt")
-	res, err := f.app.W.AdeBoard.AddWorktree(ctx, f.call(), agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/prep", Base: "main"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(strings.Join(res.Notes, " "), "ready") {
-		t.Fatalf("notes = %v, want worktree ready", res.Notes)
-	}
-	if _, err := os.Stat(filepath.Join(res.Worktree, "prepared.txt")); err != nil {
+	wt := f.addWorktree(t, "feat/prep", "main")
+	testx.WaitUntil(t, waitFor, func() bool {
+		row := f.rows(t)["feat/prep"]
+		return row.Setup != nil && row.Setup.State == "ready"
+	})
+	if _, err := os.Stat(filepath.Join(wt, "prepared.txt")); err != nil {
 		t.Fatalf("prepare script did not run: %v", err)
-	}
-	if row := f.rows(t)["feat/prep"]; row.Setup == nil || row.Setup.State != "ready" {
-		t.Fatalf("setup = %+v, want ready", row.Setup)
 	}
 }
 
-func TestStateWorktreeDraftBaseWins(t *testing.T) {
+func TestPassiveWorktreeDraftBaseWins(t *testing.T) {
 	f := newGateFixture(t)
 	f.repo.Branch("feat/draft-base", "main")
 	f.repo.Branch("feat/start", "main")
@@ -279,23 +209,6 @@ func TestStateWorktreeDraftBaseWins(t *testing.T) {
 	row := f.rows(t)["feat/named"]
 	if row.ID != draft.ID || row.Base != "feat/draft-base" {
 		t.Fatalf("row = %s on %q, want draft %s on feat/draft-base", row.ID, row.Base, draft.ID)
-	}
-}
-
-func TestStateMultiWorktree(t *testing.T) {
-	f := newGateFixture(t)
-	a, b := f.addWorktree(t, "feat/a", "main"), f.addWorktree(t, "feat/b", "main")
-	if rows := f.rows(t); len(rows) != 2 || rows["feat/a"].Worktree != a || rows["feat/b"].Worktree != b {
-		t.Fatalf("rows = %v, want feat/a and feat/b in their folders", rows)
-	}
-	if _, err := f.app.W.AdeBoard.RemoveWorktree(ctx, f.call(), agentmcp.RemoveWorktreeArgs{Repo: "api", Branch: "feat/a"}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(a); !os.IsNotExist(err) {
-		t.Fatalf("worktree %s still exists", a)
-	}
-	if rows := f.rows(t); rows["feat/b"].Worktree != b {
-		t.Fatalf("rows = %v, want feat/b untouched", rows)
 	}
 }
 

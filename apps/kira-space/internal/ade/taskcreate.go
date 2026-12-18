@@ -361,3 +361,11 @@ func (b *TaskBoard) createChild(call agentmcp.SpaceCall, p childPlan, res agentm
 
 // compile-time check: the board serves the orchestrator tools.
 var _ agentmcp.OrchestratorTools = (*TaskBoard)(nil)
+
+// waitText is d in whole minutes, or seconds under one.
+func waitText(d time.Duration) string {
+	if d >= time.Minute {
+		return fmt.Sprintf("%d minutes", int(d/time.Minute))
+	}
+	return fmt.Sprintf("%d seconds", int(d/time.Second))
+}

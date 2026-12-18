@@ -74,10 +74,7 @@ func TestAgentSpawn(t *testing.T) {
 	f.app.Contract(t, krScenario, "Timeline#spawn", f.timeline(t), krMask)
 
 	// A second worktree of the same repo makes a repo target ambiguous.
-	second, err := f.app.W.AdeBoard.AddWorktree(ctx, call, agentmcp.AddWorktreeArgs{Repo: "api", Branch: "feat/second", Base: "main"})
-	if err != nil {
-		t.Fatalf("worktree.add: %v", err)
-	}
+	second := bashWorktree(t, f.app, filepath.Join(f.app.Work, "api"), f.task.ID, "feat/second", "main")
 	if _, err := spawn(agentmcp.LaunchAgentArgs{Name: "other", Repo: "api"}); err == nil || !strings.Contains(err.Error(), "has several worktrees on this task; give worktree") {
 		t.Fatalf("spawn by repo = %v, want the several-worktrees refusal", err)
 	}

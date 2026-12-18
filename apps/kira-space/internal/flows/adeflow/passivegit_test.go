@@ -73,7 +73,7 @@ func (f *passiveFixture) waitRow(t *testing.T, taskID, name string, ok func(adew
 
 func (f *passiveFixture) addWorktree(t *testing.T, path, branch, from string) {
 	t.Helper()
-	f.repo.Git("worktree", "add", "-q", "-b", branch, path, from)
+	gitWorktreeAdd(t, f.repo.Dir, path, branch, from)
 }
 
 func pushEvents(t *testing.T, app *flowharness.App, taskID string) []adewire.TimelineEvent {

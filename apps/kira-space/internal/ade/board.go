@@ -131,8 +131,6 @@ type TaskBoardDeps struct {
 	Sandbox         agentsandbox.Enforcer
 	SessionSandbox  *repos.AdeSessionSandboxRepo
 	ArtifactSources []ArtifactSource
-	// CallWait is how long a waiting call blocks before answering pending; 0 means default.
-	CallWait time.Duration
 	// TaskRequestWait is how long create_task waits for the user; 0 means prompts.AnswerWait.
 	TaskRequestWait time.Duration
 	// RepoFile names a repo's repo file (its stem, "" for none) and its error.

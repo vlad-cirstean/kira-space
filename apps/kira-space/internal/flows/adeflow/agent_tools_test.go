@@ -55,7 +55,7 @@ func replyItem(t *testing.T, reply map[string]any) map[string]any {
 func TestStateToolInvalidInput(t *testing.T) {
 	calls := []fakeagent.MCPCall{
 		stateCall("repo.declare", map[string]any{"repos": []any{"no-such-repo"}}), // 1 invalid: removed action
-		stateCall("worktree.remove", map[string]any{"repo": "api"}),               // 1 invalid: no branch
+		stateCall("worktree.remove", map[string]any{"repo": "api"}),               // 1 invalid: removed action
 		stateCall("operation.cancel", map[string]any{}),                           // 1 invalid: no opId
 		stateCall("note.add", map[string]any{"text": "checked"}),                  // 1 done: a valid call after invalid ones
 	}
@@ -74,8 +74,12 @@ func TestStateToolInvalidInput(t *testing.T) {
 		if it["status"] != "invalid" || it["fix"] == nil || it["fix"] == "" {
 			t.Errorf("%s item = %v, want invalid with a fix", name, it)
 		}
-		if fix, _ := it["fix"].(string); name == "mcp-repo.declare-1.json" && !strings.Contains(fix, "agent.spawn") {
+		fix, _ := it["fix"].(string)
+		if name == "mcp-repo.declare-1.json" && !strings.Contains(fix, "agent.spawn") {
 			t.Errorf("repo.declare fix = %q, want it to name agent.spawn", fix)
+		}
+		if name == "mcp-worktree.remove-1.json" && !strings.Contains(fix, "git worktree remove in Bash") {
+			t.Errorf("worktree.remove fix = %q, want it to name Bash", fix)
 		}
 	}
 	if reply, errText := stateReply(t, app, "mcp-note.add-1.json"); errText != "" || replyItem(t, reply)["status"] != "done" {

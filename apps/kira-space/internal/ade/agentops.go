@@ -8,10 +8,7 @@ import (
 
 // Ops for the waits and slow steps an agent's tool call runs; each nests under the tool's mcp op.
 
-const (
-	opAgentApproval       = "agentApproval"
-	opAgentWorktreeRemove = "agentWorktreeRemove"
-)
+const opAgentApproval = "agentApproval"
 
 // startAgentOp opens an agent op for taskID; a board without an op log gets a nil op, which every
 // Op method accepts.

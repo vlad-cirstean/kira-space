@@ -46,10 +46,6 @@ func orchestratorOnly(ts toolSet) bool { return ts.orchestrator }
 func agentsOnly(ts toolSet) bool { return ts.agents }
 
 var stateActions = []stateAction{
-	{"worktree.add", []stateField{{"repo", false, kindString}, {"branch", true, kindString}, {"base", false, kindString}, {"path", false, kindString}},
-		`"repo": "api", "branch": "feat/x", "base": "main"`, llmprompts.HeadlessStateWorktreeAdd, spaceOnly},
-	{"worktree.remove", []stateField{{"repo", false, kindString}, {"branch", false, kindString}, {"worktree", false, kindString}},
-		`"worktree": "/work/app/feature-x"`, llmprompts.HeadlessStateWorktreeRemove, spaceOnly},
 	{"operation.cancel", []stateField{{"opId", true, kindString}}, `"opId": "op-7"`, llmprompts.HeadlessStateOperationCancel, spaceOnly},
 	{"steps.set", []stateField{{"steps", true, kindObjects}}, `"steps": [{"name": "Plan", "state": "done"}]`, llmprompts.HeadlessStateStepsSet, spaceOnly},
 	{"step.enter", []stateField{{"name", true, kindString}}, `"name": "Plan"`, llmprompts.HeadlessStateStepEnter, orchestratorOnly},
@@ -69,10 +65,12 @@ var stateActions = []stateAction{
 
 // removedStateActions maps an action that no longer exists to what to do instead.
 var removedStateActions = map[string]string{
-	"branch.switch": "Run git switch in Bash in your worktree; Kira follows it.",
-	"branch.rename": "Run git branch -m in Bash; Kira follows it.",
-	"branch.base":   "Rebase in Bash; Kira follows the new base.",
-	"repo.declare":  "Call agent.spawn {repo}, or add a worktree of the repo in Bash under the task worktree folder; Kira adds the repo to the task.",
+	"branch.switch":   "Run git switch in Bash in your worktree; Kira follows it.",
+	"branch.rename":   "Run git branch -m in Bash; Kira follows it.",
+	"branch.base":     "Rebase in Bash; Kira follows the new base.",
+	"worktree.add":    "Run git worktree add in Bash, in the task's worktree folder; Kira adds it to the task.",
+	"worktree.remove": "Run git worktree remove in Bash; Kira drops the row once the branch is merged or deleted.",
+	"repo.declare":    "Call agent.spawn {repo}, or add a worktree of the repo in Bash under the task worktree folder; Kira adds the repo to the task.",
 }
 
 func stateActionsOf(ts toolSet) []stateAction {
@@ -314,8 +312,6 @@ func oneOut(it Item, next string) stateOutcome {
 func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant, d stateCallArgs) stateOutcome {
 	call := SpaceCall{TaskID: g.TaskID, RunID: g.RunID, StepID: g.StepID, SessionID: g.SessionID, Role: g.Role}
 	switch d.action {
-	case "worktree.remove":
-		return s.stateWorktreeRemove(ctx, call, d)
 	case "operation.cancel":
 		opID := d.str("opId")
 		res, err := s.space.CancelOperation(ctx, call.TaskID, opID)
@@ -323,8 +319,6 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 			return oneOut(stateFail(d.action, opID, err), "")
 		}
 		return oneOut(Item{ID: opID, Status: StatusDone, Message: fmt.Sprintf("Cancelled the %s operation.", res.Kind)}, "")
-	case "worktree.add":
-		return s.stateGitBookkeeping(ctx, call, d)
 	case "agent.spawn":
 		return s.stateAgentLaunch(ctx, call, d)
 	case "steps.set", "step.enter", "step.goto", "step.decide", "workflow.pick", "status.set", "note.add", "message.send":
@@ -332,23 +326,6 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 	default: // step.finish
 		return s.finishState(ctx, req, g, d)
 	}
-}
-
-// stateGitBookkeeping runs worktree.add: the git is Kira's, the agent names the branch.
-func (s *Server) stateGitBookkeeping(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
-	res, err := s.space.AddWorktree(ctx, call, AddWorktreeArgs{Repo: d.str("repo"), Branch: d.str("branch"), Base: d.str("base"), Path: d.str("path")})
-	if err != nil {
-		return oneOut(stateFail(d.action, d.str("branch"), err), "")
-	}
-	msg := gitStateText(res)
-	if len(res.Notes) > 0 {
-		msg += "\n" + strings.Join(res.Notes, "\n")
-	}
-	return oneOut(Item{ID: res.Repo + "/" + res.Branch, Status: StatusDone, Message: msg}, "")
-}
-
-func gitStateText(r GitStateResult) string {
-	return fmt.Sprintf("Added worktree %s on branch %s of %s.", r.Worktree, r.Branch, r.Repo)
 }
 
 // stateAgentLaunch runs agent.spawn: Kira starts the session, so host and Docker stay its own.
@@ -370,36 +347,6 @@ func (s *Server) stateAgentLaunch(ctx context.Context, call SpaceCall, d stateCa
 		msg += " " + res.Note
 	}
 	return oneOut(Item{ID: res.Name, Status: StatusDone, Message: msg}, "Reach it with message.send {to: \""+res.Name+"\", text}.")
-}
-
-func (s *Server) stateWorktreeRemove(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
-	repo, branch, wt := d.str("repo"), d.str("branch"), d.str("worktree")
-	if wt == "" && (repo == "" || branch == "") {
-		return oneOut(invalidItem(d.action, "repo and branch, or worktree, are required."), "")
-	}
-	res, err := s.space.RemoveWorktree(ctx, call, RemoveWorktreeArgs{Repo: repo, Branch: branch, Worktree: wt})
-	if err != nil {
-		return oneOut(stateFail(d.action, strings.TrimSuffix(cmpNonEmpty(repo, wt)+"/"+branch, "/"), err), "")
-	}
-	id := res.Repo + "/" + res.Branch
-	return oneOut(removedItem(id, res.Outcome, res.Next), "")
-}
-
-func cmpNonEmpty(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
-}
-
-func removedItem(id, outcome, next string) Item {
-	switch outcome {
-	case BranchRemoved:
-		return Item{ID: id, Status: StatusDone, Message: next}
-	case BranchDenied:
-		return Item{ID: id, Status: StatusDenied, Message: next}
-	}
-	return Item{ID: id, Status: StatusFailed, Message: next}
 }
 
 // finishState is step.finish: a run's finish (outcome goes to Kira) or a session stage's (draft

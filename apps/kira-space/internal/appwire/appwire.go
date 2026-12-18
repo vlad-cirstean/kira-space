@@ -134,9 +134,6 @@ type Options struct {
 	SessionRestoreWindow time.Duration
 	// TaskRequestWait is how long create_task waits for the user; 0 keeps the default (10 minutes).
 	TaskRequestWait time.Duration
-	// CallWait is how long a state call blocks on unfinished work before answering pending; 0 keeps
-	// the default.
-	CallWait time.Duration
 	// Sandbox confines headless agents; nil uses the OS enforcer.
 	Sandbox agentsandbox.Enforcer
 	// SmartTimeout replaces every smart script's timeout (flow-test seam); 0 keeps each script's.
@@ -569,7 +566,7 @@ func Build(opts Options) (*Wired, error) {
 				return w.AdeTask.CloseWindow(key)
 			}
 			return w.Windows.Close(key)
-		}, credentialRelay, w.KeepAwake, w.AgentNotify, w.AgentUsage, opts.TaskRequestWait, opts.CallWait, opts.TaskNow, opts.TrackedUpdates, runs, w.Agents, w.Prompts, w.Approvals, w.RepoConfig, proofSvc, dbMcpSessions, w.runnerMCP(), w.adeHosts(), func() { w.ConfigSync.RefreshAsync() }, sandbox)
+		}, credentialRelay, w.KeepAwake, w.AgentNotify, w.AgentUsage, opts.TaskRequestWait, opts.TaskNow, opts.TrackedUpdates, runs, w.Agents, w.Prompts, w.Approvals, w.RepoConfig, proofSvc, dbMcpSessions, w.runnerMCP(), w.adeHosts(), func() { w.ConfigSync.RefreshAsync() }, sandbox)
 	runs.ADE = w.AdeBoard
 	// StartAdopted empties the queue, so the ids are read first.
 	adoptedRuns := runs.AdoptedIDs()

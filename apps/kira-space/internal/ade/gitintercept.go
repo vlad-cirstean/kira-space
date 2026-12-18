@@ -123,12 +123,12 @@ func (b *TaskBoard) runGit(ctx context.Context, plan func() (*gitPlanned, error)
 	}
 	if err != nil {
 		if ctx.Err() != nil && p.site != siteClone {
-			b.afterGit(context.WithoutCancel(ctx), p, true)
+			b.afterGit(context.WithoutCancel(ctx), p)
 		}
 		return out, err
 	}
 	if out.ExitCode == 0 && p.cmd.Op != execcmd.GitRead && p.site != siteClone {
-		out.Notes = append(out.Notes, b.afterGit(ctx, p, false)...)
+		out.Notes = append(out.Notes, b.afterGit(ctx, p)...)
 	}
 	b.markStateDirty(p.tc.task.ID, true) // a git call is agent activity; its effect shows in state.yaml
 	return out, nil
@@ -394,25 +394,15 @@ func repoNick(tc *taskCtx, rec model.CodeRepo) string {
 	return rec.Name
 }
 
-// gitPrepare marks the merge target for a worktree add and collects the notes; it refuses nothing
-// except what the owner's settings do.
+// gitPrepare collects the notes; it refuses nothing.
 func (b *TaskBoard) gitPrepare(ctx context.Context, p *gitPlanned) error {
 	c := p.cmd
 	if p.site == siteClone || c.Op == execcmd.GitRead {
 		return nil
 	}
-	if c.Op == execcmd.GitWorktreeAdd {
-		if err := b.spaceWritable(ctx, p.tc); err != nil {
-			return err
-		}
-	}
 	live, err := b.deps.Tasks.BranchesLive()
 	if err != nil {
 		return err
-	}
-	if g, ok := b.mergeGrantOf(p.tc.task.ID); ok && c.Op == execcmd.GitWorktreeAdd && g.repoID == p.rec.ID && c.Branch == g.target {
-		// The merge's own worktree: adopted as nobody's branch row.
-		p.grant = &g
 	}
 	p.notes = b.gitNotes(ctx, p, live)
 	return nil
@@ -473,10 +463,6 @@ func gitNoteTargets(p *gitPlanned, live []model.AdeTaskBranch, add func(string))
 		}
 	case execcmd.GitPushDelete:
 		names = []string{c.Branch}
-	case execcmd.GitWorktreeAdd:
-		if p.grant == nil {
-			names = []string{c.Branch}
-		}
 	}
 	return names
 }

@@ -8,8 +8,8 @@ import (
 // mergeGrantTTL bounds a grant whose window never ended it.
 const mergeGrantTTL = 6 * time.Hour
 
-// mergeGrant lets one task's agent merge a branch into an integration branch: state worktree.add of
-// target; the merge itself runs in Bash. The merge dialog begins it; the dialog's turn ending or
+// mergeGrant lets one task's agent merge a branch into an integration branch: the merge runs in
+// Bash in the target's worktree. The merge dialog begins it; the dialog's turn ending or
 // RecordMerge drops it.
 type mergeGrant struct {
 	repoID, target string

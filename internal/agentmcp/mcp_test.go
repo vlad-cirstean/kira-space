@@ -140,33 +140,21 @@ func (f *fakeSpace) rec(s string) {
 	f.mu.Unlock()
 }
 
-func (f *fakeSpace) AddWorktree(_ context.Context, call SpaceCall, args AddWorktreeArgs) (GitStateResult, error) {
-	f.rec("wtadd|" + call.TaskID + "|" + args.Repo + "|" + args.Branch + "|" + args.Base)
-	return GitStateResult{Repo: "api", Branch: args.Branch, Worktree: "/wt/1"}, nil
-}
-
 func (f *fakeSpace) LaunchAgent(_ context.Context, call SpaceCall, args LaunchAgentArgs) (LaunchAgentResult, error) {
 	f.rec("spawn|" + call.TaskID + "|" + args.Name + "|" + args.Model + "|" + args.Effort)
 	return LaunchAgentResult{Name: args.Name, Provider: "claude", Model: args.Model, Effort: args.Effort, Worktree: "/wt/1"}, nil
 }
 
-func (f *fakeSpace) RemoveWorktree(ctx context.Context, call SpaceCall, args RemoveWorktreeArgs) (RemoveWorktreeResult, error) {
-	f.rec("remove|" + call.TaskID + "|" + args.Repo + "/" + args.Branch + "|" + args.Worktree)
-	switch args.Repo {
+func (f *fakeSpace) CancelOperation(ctx context.Context, task, opID string) (CancelOperationResult, error) {
+	f.rec("cancelop|" + task + "|" + opID)
+	switch opID {
 	case "progress":
 		ReportProgress(ctx, "preparing one")
 		ReportProgress(ctx, "preparing two")
-	case "gone":
-		return RemoveWorktreeResult{}, ToolError("repo is no longer registered")
 	case "block":
 		<-ctx.Done()
-		return RemoveWorktreeResult{}, ctx.Err()
+		return CancelOperationResult{}, ctx.Err()
 	}
-	return RemoveWorktreeResult{Repo: args.Repo, Branch: args.Branch, Outcome: BranchRemoved, Next: "Removed worktree."}, nil
-}
-
-func (f *fakeSpace) CancelOperation(_ context.Context, task, opID string) (CancelOperationResult, error) {
-	f.rec("cancelop|" + task + "|" + opID)
 	return CancelOperationResult{OpID: opID, Cancelled: true}, nil
 }
 
@@ -322,19 +310,15 @@ func TestGrantScopes(t *testing.T) {
 	if res, reply := stateCall(t, sp, "operation.cancel", map[string]any{"opId": "op-1"}); res.IsError || firstItem(t, reply)["status"] != "done" {
 		t.Fatalf("operation.cancel: %v", reply)
 	}
-	if res, reply := stateCall(t, sp, "worktree.remove", map[string]any{"repo": "api", "branch": "feat/x"}); res.IsError || firstItem(t, reply)["status"] != "done" {
-		t.Fatalf("worktree.remove: %v", reply)
-	}
-	if res, reply := stateCall(t, sp, "worktree.remove", map[string]any{"worktree": "/w/x"}); res.IsError || firstItem(t, reply)["status"] != "done" {
-		t.Fatalf("worktree.remove by worktree: %v", reply)
-	}
-	if res, reply := stateCall(t, both, "worktree.remove", map[string]any{"repo": "gone", "branch": "feat/x"}); res.IsError || firstItem(t, reply)["status"] != "invalid" {
-		t.Fatalf("an agent-fixable refusal must be an invalid item, not an error: %v", reply)
+	for _, name := range []string{"worktree.add", "worktree.remove"} {
+		if res, reply := stateCall(t, sp, name, map[string]any{"branch": "feat/x"}); res.IsError || firstItem(t, reply)["status"] != "invalid" || !strings.Contains(fmt.Sprint(firstItem(t, reply)["fix"]), "Bash") {
+			t.Fatalf("%s: a removed action must be an invalid item whose fix names Bash: %v", name, reply)
+		}
 	}
 	space.mu.Lock()
 	got := space.calls
 	space.mu.Unlock()
-	want := []string{"cancelop|task-1|op-1", "remove|task-1|api/feat/x|", "remove|task-1|/|/w/x", "remove|task-2|gone/feat/x|"}
+	want := []string{"cancelop|task-1|op-1"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("calls = %v, want %v", got, want)
 	}
@@ -366,13 +350,11 @@ func TestStateInvalidCalls(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, raw := range map[string]map[string]any{
-		"flat":           {"action": "operation.cancel", "opId": "op-1"},
-		"stray field":    {"action": "operation.cancel", "args": map[string]any{"opId": "op-1", "color": "red"}},
-		"missing field":  {"action": "operation.cancel", "args": map[string]any{}},
-		"args string":    {"action": "operation.cancel", "args": `{"opId": "op-1"}`},
-		"wrong type":     {"action": "operation.cancel", "args": map[string]any{"opId": 7}},
-		"remove blank":   {"action": "worktree.remove", "args": map[string]any{"repo": "", "branch": "x"}},
-		"remove nothing": {"action": "worktree.remove", "args": map[string]any{"repo": "", "branch": ""}},
+		"flat":          {"action": "operation.cancel", "opId": "op-1"},
+		"stray field":   {"action": "operation.cancel", "args": map[string]any{"opId": "op-1", "color": "red"}},
+		"missing field": {"action": "operation.cancel", "args": map[string]any{}},
+		"args string":   {"action": "operation.cancel", "args": `{"opId": "op-1"}`},
+		"wrong type":    {"action": "operation.cancel", "args": map[string]any{"opId": 7}},
 	} {
 		res, err := sess.CallTool(context.Background(), &mcp.CallToolParams{Name: "state", Arguments: raw})
 		if err != nil || res.IsError {
@@ -493,13 +475,13 @@ func TestReleaseCancelsBlockedCall(t *testing.T) {
 	}
 	done := make(chan *mcp.CallToolResult, 1)
 	go func() {
-		res, _ := sess.CallTool(context.Background(), &mcp.CallToolParams{Name: "state", Arguments: map[string]any{"action": "worktree.remove", "args": map[string]any{"repo": "block", "branch": "feat/x"}}})
+		res, _ := sess.CallTool(context.Background(), &mcp.CallToolParams{Name: "state", Arguments: map[string]any{"action": "operation.cancel", "args": map[string]any{"opId": "block"}}})
 		done <- res
 	}()
 	testx.WaitUntil(t, 10*time.Second, func() bool { // the call reached the blocking space op
 		space.mu.Lock()
 		defer space.mu.Unlock()
-		return slices.Contains(space.calls, "remove|task-1|block/feat/x|")
+		return slices.Contains(space.calls, "cancelop|task-1|block")
 	})
 	release()
 	select {
@@ -567,7 +549,7 @@ func TestStateReportsProgress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res, _ := stateCall(t, cs, "worktree.remove", map[string]any{"repo": "progress", "branch": "feat/x"}, "tok"); res.IsError {
+	if res, _ := stateCall(t, cs, "operation.cancel", map[string]any{"opId": "progress"}, "tok"); res.IsError {
 		t.Fatalf("state: %v", res)
 	}
 	// The client runs notification handlers on their own goroutines: wait, then compare by the
@@ -640,31 +622,5 @@ func TestAgentSpawnListing(t *testing.T) {
 			t.Errorf("%s: agent.spawn listed = %v, want %v", name, got, c.want)
 		}
 		rel()
-	}
-}
-
-// Every task agent lists the git state actions: worktrees and branches are no orchestrator
-// privilege.
-func TestStateGitActionsListed(t *testing.T) {
-	srv := NewServer(Options{Dir: t.TempDir(), Space: &fakeSpace{}, Orchestrator: fakeOrchestrator{}})
-	t.Cleanup(func() { _ = srv.Close() })
-	cfg, rel, err := srv.Register(Grant{Agent: claude.New(), TaskID: "t", SessionID: "s", Space: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer rel()
-	sess, err := connect(t, cfg, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	res, err := sess.ListTools(context.Background(), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw, _ := json.Marshal(res.Tools)
-	for _, a := range []string{"worktree.add"} {
-		if !strings.Contains(string(raw), a) {
-			t.Errorf("a step session does not list state %s", a)
-		}
 	}
 }

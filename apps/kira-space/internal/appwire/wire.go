@@ -164,7 +164,7 @@ func (w *Wired) quitStatus() shell.QuitStatus {
 func wireAdeTask(
 	repositories *repos.Repos, events *bridge.Events, git gitWired, tracker *ade.Tracker, closeTerminal func(string) error,
 	closeWindow func(key string) bool, credentials *gitcred.Relay, keepAwake *bridge.KeepAwakeService,
-	notifier *agentnotify.Notifier, usage *agentusage.Service, taskRequestWait, callWait time.Duration, taskNow func() time.Time, updates ade.UpdatesConfig, runs *scriptruns.Service,
+	notifier *agentnotify.Notifier, usage *agentusage.Service, taskRequestWait time.Duration, taskNow func() time.Time, updates ade.UpdatesConfig, runs *scriptruns.Service,
 	agents harness.Selector, promptSink prompts.Sink, approvalQueue *approvals.Queue, repoFiles *repocfg.Store,
 	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, runner ade.RunnerHost, hostPlace ade.HostPlace, onReposChanged func(), sandbox agentsandbox.Enforcer,
 ) *ade.TaskBoard {
@@ -227,7 +227,6 @@ func wireAdeTask(
 		AutofetchMinutes: adeAutofetchMinutes(repositories),
 		AgentRules:       agentRules(repositories),
 		HomeDir:          userHome,
-		CallWait:         callWait,
 		TaskRequestWait:  taskRequestWait,
 		Now:              taskNow,
 	})
