@@ -63,7 +63,7 @@ func TestAdeOrchestrator(t *testing.T) {
 }
 
 // TestAdeStartTask starts a task's orchestrator with a repo and no branch: it works in the repo's
-// main checkout and makes its own branch through state worktree.add.
+// main checkout and makes its own branch with git worktree add in Bash.
 func TestAdeStartTask(t *testing.T) {
 	f := newAdeFixture(t, nil)
 	task := f.createTask(t, "Start without a branch")
@@ -75,8 +75,8 @@ func TestAdeStartTask(t *testing.T) {
 		t.Fatalf("launch cwd = %q, want the repo main checkout %q", launch.Cwd, f.repo.Dir)
 	}
 	launch, mark := f.openLaunch(t, launch)
-	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "Call state with action worktree.add and args " +
-		"{repo: api, branch: feat/start-task, base: main}, then reply done."}); err != nil {
+	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: launch.SessionID, Message: "In Bash, run git worktree add -b feat/start-task in the task worktree folder " +
+		"(state.yaml worktrees) from main, then reply done."}); err != nil {
 		t.Fatalf("Send: %v", err)
 	}
 	f.waitTurns(t, mark, launch.TerminalID, 1)
