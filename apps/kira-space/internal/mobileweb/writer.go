@@ -23,6 +23,8 @@ type Writer interface {
 	SetTaskDone(ctx context.Context, taskID string, done bool) (adewire.Task, error)
 	// AckSandboxDenial clears the standing sandbox denial; the phone never edits the sandbox.
 	AckSandboxDenial(ctx context.Context, args adewire.AckSandboxDenialArgs) error
+	// AttachWorktree gives an unattached worktree to a task.
+	AttachWorktree(ctx context.Context, args adewire.AttachWorktreeArgs) error
 	Send(ctx context.Context, args adewire.SendArgs) error
 	TakeOver(ctx context.Context, args adewire.TakeOverArgs) (LaunchResult, error)
 	// StartTask starts the task's orchestrator, opened in a desktop window.

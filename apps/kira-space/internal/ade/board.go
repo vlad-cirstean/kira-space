@@ -289,6 +289,7 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 	b.checker = newRebaseChecker(ctx, deps.GitStatus, b.checkDone)
 	b.updates = newUpdateWatcher(b, deps.Updates)
 	b.initDetails()
+	b.passive.since = time.Now()
 	return b
 }
 
@@ -702,7 +703,7 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 	return adewire.Board{
 		Tasks: tasks, Branches: branches, Plan: plan, Pairs: pairs,
 		Repos: states, WorktreeBasePath: WorktreesBase(b.deps.HomeDir), AutofetchMinutes: autofetch,
-		SandboxCoverage: b.sandboxCoverage(),
+		SandboxCoverage: b.sandboxCoverage(), Unattached: b.unattachedList(),
 	}
 }
 

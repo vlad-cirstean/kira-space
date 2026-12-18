@@ -38,6 +38,10 @@ func (w *MobileWriter) AckSandboxDenial(ctx context.Context, args adewire.AckSan
 	return w.Svc.AckSandboxDenial(ctx, args)
 }
 
+func (w *MobileWriter) AttachWorktree(ctx context.Context, args adewire.AttachWorktreeArgs) error {
+	return w.Svc.AttachWorktree(ctx, args)
+}
+
 func (w *MobileWriter) MarkSessionSeen(ctx context.Context, args adewire.MarkSessionSeenArgs) (bool, error) {
 	return w.Svc.MarkSessionSeen(ctx, args)
 }

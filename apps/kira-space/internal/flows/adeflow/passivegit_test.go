@@ -1,0 +1,225 @@
+package adeflow_test
+
+import (
+	"path/filepath"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/ade"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness/fakehost"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
+	"github.com/kirathecat/kira-studio/internal/harness"
+	"github.com/kirathecat/kira-studio/internal/testx"
+)
+
+// Git moves task rows with no tool call from the agent: plain git in a worktree, as a Bash call
+// runs it. Contract ade-passive-git: tests/ui/ade-v2-passive-git.spec.ts and
+// tests/mobile/passive-git.spec.ts read it.
+
+const passiveScenario = "ade-passive-git"
+
+var passiveMask = flowharness.Mask("id", "taskId", "branchId", "codeRepoId", "worktree", "addedAt", "tip", "remoteTip", "setup", "createdAt", "expiresAt", "session", "at", "seenAt", "lastCommitAt", "mergedAt")
+
+type passiveFixture struct {
+	app  *flowharness.App
+	repo *flowharness.Repo
+	bare *flowharness.Bare
+	rec  string
+}
+
+// newPassiveFixture is an imported clone "api" whose origin reads as a forge and pushes to a bare.
+func newPassiveFixture(t *testing.T, forge *fakehost.Forge) *passiveFixture {
+	t.Helper()
+	app := flowharness.New(t, flowharness.WithGitHost(forge), flowharness.WithoutGh(), flowharness.WithTrackerGrace(time.Second))
+	repo, bare := cloneWithMain(app, filepath.Join(app.Work, "api"))
+	gitOut(t, repo.Dir, "remote", "set-url", "origin", "https://forge.test/acme/api.git")
+	gitOut(t, repo.Dir, "remote", "set-url", "--push", "origin", bare.Dir)
+	return &passiveFixture{app: app, repo: repo, bare: bare, rec: importRepo(t, app, repo.Dir).ID}
+}
+
+// open reads the board the way the window does, which opens the repos of its tasks and starts
+// their watchers.
+func (f *passiveFixture) open(t *testing.T) {
+	t.Helper()
+	board(t, f.app)
+	if _, err := f.app.W.AdeTask.ChangeRequests(ctx); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (f *passiveFixture) rowNamed(t *testing.T, taskID, name string) (adewire.Branch, bool) {
+	t.Helper()
+	for _, br := range branchesOf(t, f.app, taskID) {
+		if br.Name == name {
+			return br, true
+		}
+	}
+	return adewire.Branch{}, false
+}
+
+func (f *passiveFixture) waitRow(t *testing.T, taskID, name string, ok func(adewire.Branch) bool) adewire.Branch {
+	t.Helper()
+	var got adewire.Branch
+	testx.WaitUntil(t, waitFor, func() bool {
+		br, found := f.rowNamed(t, taskID, name)
+		got = br
+		return found && ok(br)
+	})
+	return got
+}
+
+func (f *passiveFixture) addWorktree(t *testing.T, path, branch, from string) {
+	t.Helper()
+	f.repo.Git("worktree", "add", "-q", "-b", branch, path, from)
+}
+
+func pushEvents(t *testing.T, app *flowharness.App, taskID string) []adewire.TimelineEvent {
+	t.Helper()
+	tl, err := app.W.AdeTask.Timeline(ctx, adewire.TaskArgs{TaskID: taskID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []adewire.TimelineEvent
+	for _, e := range tl.Events {
+		if e.Kind == adewire.EventPush {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// A worktree in the task's folder is adopted, a push is recorded once and refreshes the change
+// request, and a fetch records nothing.
+func TestPassiveGitBranchPushPR(t *testing.T) {
+	forge := fakehost.New()
+	f := newPassiveFixture(t, forge)
+	task := createTask(t, f.app, "Passive git", f.rec)
+	root := ade.TaskWorktreeRoot(f.app.Home, task.ID)
+	f.open(t)
+
+	wt := filepath.Join(root, "feat-x", "api")
+	f.addWorktree(t, wt, "feat/x", "main")
+	row := f.waitRow(t, task.ID, "feat/x", func(b adewire.Branch) bool { return b.Worktree == wt })
+	if row.BaseInferred || row.RemoteTip != "" {
+		t.Fatalf("row = %+v, want main as base and no remote tip", row)
+	}
+
+	commitIn(t, wt, "a.txt")
+	forge.AddChangeRequest(githost.ChangeRequest{
+		Number: 9, Title: "Passive git", State: "open", HeadRef: "feat/x", HeadOwner: "acme", BaseRef: "main",
+		URL: "https://forge.test/acme/api/pull/9", UpdatedAt: time.Now().UnixMilli(),
+	})
+	gitOut(t, wt, "push", "-q", "origin", "feat/x")
+	tip := gitOut(t, wt, "rev-parse", "HEAD")
+	pushed := f.waitRow(t, task.ID, "feat/x", func(b adewire.Branch) bool { return b.RemoteTip == tip })
+	testx.WaitUntil(t, waitFor, func() bool { return len(pushEvents(t, f.app, task.ID)) == 1 })
+	ev := pushEvents(t, f.app, task.ID)[0]
+	if ev.BranchID != pushed.ID || ev.Branch != "feat/x" || ev.Target != "origin/feat/x" {
+		t.Fatalf("push event = %+v, want feat/x to origin/feat/x", ev)
+	}
+	testx.WaitUntil(t, waitFor, func() bool {
+		prs, err := f.app.W.AdeTask.ChangeRequests(ctx)
+		return err == nil && prs.Branches[pushed.ID].Number == 9
+	})
+	f.app.Contract(t, passiveScenario, "AdeTaskService.Board#pushed", []adewire.Branch{pushed}, passiveMask)
+
+	// A fetch moves the remote ref without a push from here: no second event.
+	f.bare.Git("update-ref", "refs/heads/feat/x", f.bare.Git("rev-parse", "main"))
+	gitOut(t, f.repo.Dir, "fetch", "-q", f.bare.Dir, "+refs/heads/*:refs/remotes/origin/*")
+	f.waitRow(t, task.ID, "feat/x", func(b adewire.Branch) bool { return b.RemoteTip != "" && b.RemoteTip != tip })
+	if n := len(pushEvents(t, f.app, task.ID)); n != 1 {
+		t.Fatalf("push events after a fetch = %d, want 1", n)
+	}
+}
+
+// The path rule, the inferred base, and the strong and ambiguous cases.
+func TestPassiveGitWorktreePlacement(t *testing.T) {
+	t.Run("a worktree stacked on another row infers its base", func(t *testing.T) {
+		f := newPassiveFixture(t, fakehost.New())
+		task := createTask(t, f.app, "Stack", f.rec)
+		root := ade.TaskWorktreeRoot(f.app.Home, task.ID)
+		f.open(t)
+		parent := filepath.Join(root, "parent", "api")
+		f.addWorktree(t, parent, "feat/parent", "main")
+		commitIn(t, parent, "p.txt")
+		f.waitRow(t, task.ID, "feat/parent", func(b adewire.Branch) bool { return b.Worktree == parent })
+		child := filepath.Join(root, "child", "api")
+		f.addWorktree(t, child, "feat/child", "feat/parent")
+		commitIn(t, child, "c.txt")
+		row := f.waitRow(t, task.ID, "feat/child", func(b adewire.Branch) bool { return b.Worktree == child })
+		if row.Base != "feat/parent" || !row.BaseInferred {
+			t.Fatalf("child = base %q inferred %v, want feat/parent inferred", row.Base, row.BaseInferred)
+		}
+		f.app.Contract(t, passiveScenario, "AdeTaskService.Board#inferred", []adewire.Branch{row}, passiveMask)
+	})
+
+	// startShell starts a task's agent and has it begin a shell tool call in the repo.
+	startShell := func(t *testing.T, f *passiveFixture, title, branch string) adewire.Task {
+		t.Helper()
+		task, l := f.app.StartAgent(t, title, f.rec, branch)
+		waitSession(t, f.app, l.SessionID, "running")
+		f.app.W.Tracker.HandleEvent(harness.AgentEvent{TerminalID: l.TerminalID, Event: harness.EventToolStart, ToolName: "Bash", ToolUseID: "u1", Cwd: f.repo.Dir})
+		return task
+	}
+
+	t.Run("one task running a shell takes a worktree outside its folder", func(t *testing.T) {
+		f := newPassiveFixture(t, fakehost.New())
+		task := startShell(t, f, "Solo", "feat/solo")
+		wt := filepath.Join(f.app.Work, "elsewhere", "api")
+		f.addWorktree(t, wt, "feat/found", "main")
+		f.waitRow(t, task.ID, "feat/found", func(b adewire.Branch) bool { return b.Worktree == wt })
+		if got := board(t, f.app).Unattached; len(got) != 0 {
+			t.Fatalf("unattached = %+v, want none", got)
+		}
+	})
+
+	t.Run("two tasks running a shell leave it unattached until one is chosen", func(t *testing.T) {
+		f := newPassiveFixture(t, fakehost.New())
+		t1 := startShell(t, f, "First", "feat/one")
+		t2 := startShell(t, f, "Second", "feat/two")
+		wt := filepath.Join(f.app.Work, "elsewhere", "api")
+		f.addWorktree(t, wt, "feat/found", "main")
+		var un adewire.UnattachedWorktree
+		testx.WaitUntil(t, waitFor, func() bool {
+			got := board(t, f.app).Unattached
+			if len(got) != 1 {
+				return false
+			}
+			un = got[0]
+			return true
+		})
+		want := []string{t1.ID, t2.ID}
+		slices.Sort(want)
+		got := slices.Clone(un.Candidates)
+		slices.Sort(got)
+		if !slices.Equal(got, want) || un.Branch != "feat/found" || un.Path != wt {
+			t.Fatalf("unattached = %+v, want feat/found at %s for %v", un, wt, want)
+		}
+		f.app.Contract(t, passiveScenario, "AdeTaskService.Board#unattached", board(t, f.app).Unattached, passiveMask)
+
+		if err := f.app.W.AdeTask.AttachWorktree(ctx, adewire.AttachWorktreeArgs{TaskID: t2.ID, CodeRepoID: f.rec, Path: wt}); err != nil {
+			t.Fatal(err)
+		}
+		f.waitRow(t, t2.ID, "feat/found", func(b adewire.Branch) bool { return b.Worktree == wt })
+		if got := board(t, f.app).Unattached; len(got) != 0 {
+			t.Fatalf("unattached after attach = %+v, want none", got)
+		}
+		if _, ok := f.rowNamed(t, t1.ID, "feat/found"); ok {
+			t.Fatal("the other task got the row too")
+		}
+	})
+
+	t.Run("a worktree nobody was working beside is left alone", func(t *testing.T) {
+		f := newPassiveFixture(t, fakehost.New())
+		task := createTask(t, f.app, "Idle", f.rec)
+		wt := filepath.Join(f.app.Work, "mine", "api")
+		f.addWorktree(t, wt, "feat/mine", "main")
+		time.Sleep(2 * time.Second)
+		if _, ok := f.rowNamed(t, task.ID, "feat/mine"); ok || len(board(t, f.app).Unattached) != 0 {
+			t.Fatalf("a person's own worktree was taken: unattached %+v", board(t, f.app).Unattached)
+		}
+	})
+}

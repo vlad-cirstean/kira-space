@@ -1124,6 +1124,22 @@ func (s *AdeTaskService) AckSandboxDenial(ctx context.Context, args adewire.AckS
 	return adeTaskError(s.Engine.AckSandboxDenial(ctx, args.TaskID))
 }
 
+// AttachWorktree gives a worktree Kira found in git, and no task owns, to the task the owner
+// picked.
+func (s *AdeTaskService) AttachWorktree(ctx context.Context, args adewire.AttachWorktreeArgs) error {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
+		return err
+	}
+	if err := validateAdeItemID(args.CodeRepoID, "codeRepoId"); err != nil {
+		return err
+	}
+	if err := validateAdePath(args.Path, "path"); err != nil {
+		return err
+	}
+	return adeTaskError(s.Engine.AttachWorktree(ctx, args))
+}
+
 func (s *AdeTaskService) ArchiveTask(ctx context.Context, args adewire.ArchiveTaskArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {

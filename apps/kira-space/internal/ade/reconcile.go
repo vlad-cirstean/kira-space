@@ -78,6 +78,8 @@ func (b *TaskBoard) reconcileRepo(ctx context.Context, rec model.CodeRepo, c rec
 			notes = append(notes, note)
 		}
 	}
+	snap.moved()
+	b.placeWorktrees(ctx, rec, entry, snap)
 	b.recordPushes(ctx, rec, entry, snap, c.trigger)
 	return notes
 }
@@ -266,6 +268,7 @@ type reconSnap struct {
 	repoID string
 	live   []model.AdeTaskBranch
 	inv    []porcelain.InventoryRef
+	wts    []porcelain.WorktreeRecord
 	hasInv bool
 }
 
@@ -273,12 +276,12 @@ func (s *reconSnap) inventory(ctx context.Context) ([]porcelain.InventoryRef, er
 	if !s.hasInv {
 		mu := s.b.repoMutex(s.repoID)
 		mu.Lock()
-		inv, _, err := s.entry.RefSnapshot(ctx)
+		inv, wts, err := s.entry.RefSnapshot(ctx)
 		mu.Unlock()
 		if err != nil {
 			return nil, err
 		}
-		s.inv, s.hasInv = inv, true
+		s.inv, s.wts, s.hasInv = inv, wts, true
 	}
 	return s.inv, nil
 }
@@ -294,7 +297,7 @@ func (s *reconSnap) liveRows() ([]model.AdeTaskBranch, error) {
 	return s.live, nil
 }
 
-func (s *reconSnap) moved() { s.inv, s.hasInv, s.live = nil, false, nil }
+func (s *reconSnap) moved() { s.inv, s.wts, s.hasInv, s.live = nil, nil, false, nil }
 
 func (b *TaskBoard) followRow(ctx context.Context, rec model.CodeRepo, row model.AdeTaskBranch, snap *reconSnap) string {
 	mu := b.taskMu(row.TaskID)

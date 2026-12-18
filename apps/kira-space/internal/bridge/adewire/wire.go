@@ -777,6 +777,25 @@ type Board struct {
 	AutofetchMinutes int         `json:"autofetchMinutes"`
 	// SandboxCoverage is how this machine applies each sandbox setting.
 	SandboxCoverage SandboxCoverage `json:"sandboxCoverage"`
+	// Unattached are worktrees Kira found in git that no task row owns, with the tasks that may
+	// own them.
+	Unattached []UnattachedWorktree `json:"unattached,omitempty"`
+}
+
+// UnattachedWorktree is a worktree of a registered repo that Kira could not place.
+type UnattachedWorktree struct {
+	CodeRepoID string   `json:"codeRepoId"`
+	Path       string   `json:"path"`
+	Branch     string   `json:"branch"`
+	Candidates []string `json:"candidates"`
+	SeenAt     int64    `json:"seenAt"`
+}
+
+// AttachWorktreeArgs gives an unattached worktree to a task.
+type AttachWorktreeArgs struct {
+	TaskID     string `json:"taskId"`
+	CodeRepoID string `json:"codeRepoId"`
+	Path       string `json:"path"`
 }
 
 type RepoHost struct {

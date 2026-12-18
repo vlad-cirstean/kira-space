@@ -249,6 +249,16 @@ func (s *Server) handleSandboxAck(w http.ResponseWriter, r *http.Request, d repo
 	})(w, r, d)
 }
 
+func (s *Server) handleAttachWorktree(w http.ResponseWriter, r *http.Request, d repos.MobileDeviceRow) {
+	writeRoute(s, func(ctx context.Context, wr Writer, r *http.Request, req adewire.AttachWorktreeArgs) (empty, error) {
+		if req.TaskID == "" || req.CodeRepoID == "" || req.Path == "" {
+			return empty{}, badRequest(errors.New("taskId, codeRepoId and path are required"))
+		}
+		auditAdd(r, "task", req.TaskID, "worktree-attach")
+		return empty{}, wr.AttachWorktree(ctx, req)
+	})(w, r, d)
+}
+
 type sendRequest struct {
 	Message string `json:"message"`
 }
