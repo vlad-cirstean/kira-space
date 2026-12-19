@@ -41,9 +41,19 @@ Found 9 (2 important, 6 nits, 1 pre-existing); all fixed, none rejected.
 
 - `TaskFileGoToTarget` now resolves the path through `codeworkspace.Files(root).Path` like `TaskFileBlame` (refuses `..` and symlinks leaving the worktree) and maps `gitsession.ErrPathEscapesRoot` to `ErrBadPath`, so both answer `E_BAD_REQUEST`. `TestTaskFileGoToTarget` asserts the code for `../escape` and an escaping symlink; `ade-v2-review.spec.ts` covers a refused go-to-file (no Files window opens).
 - `afterDetach` closes and forgets the removed row's Files window; `TestTaskFilesWindow` removes a row and asserts the close.
-- An open push to an existing Files window is also kept as `pending`; `AdeTaskFiles` asks the target once after subscribing and opens a missed path (`ade-v2-task-files.spec.ts` asserts the second target call).
+- An open for an existing Files window is kept as `pending`; `AdeTaskFiles` asks the target after subscribing and opens a missed path (superseded by round 2: the push is a signal).
 - `git.md` and the `AdeTaskFiles` comment lose the branch-switch wording; a window whose row left shows the empty state only in the stale case.
-- `useBranchPick` opens through `openContextMenuFor`; the store returns focus, a `whenever` drops only `data-pinned`. `branchTargetLabel` (`useTaskFiles.ts`) builds the picker label for the Files pick and the launcher submenus (`common.dotPair.label`).
+- `useBranchPick` opens through `openContextMenuFor`; the store returns focus; a `once` `whenever` refocuses the anchor, then drops `data-pinned`. `branchTargetLabel` (`useTaskFiles.ts`) builds the picker label for the Files pick and the launcher submenus (`common.dotPair.label`).
 - `AdeTaskSessions` with a `sessionId` says "Click to open this session" (`sessionsOpenOne`); `ade-v2-branch-sessions.spec.ts` covers it.
 - `editor.goToFile` no longer imports ADE state: `setGoToFileRoute` (host handlers) is registered by the review window (`useReviewGoToRoute`); the aborted signal is checked after the branch lookup. U214 exemption moved to the new file; unit test added.
 - `AdeLastSaid` renders spans (valid inside buttons); the Main tab button is named by tab and time and described by the reply; `truncateMessage` ends a cut text with `…` within the 200-byte cap (flow `TestSessionLastSaid` case `long`, contract `ade-last-said` `#long`, `ade-v2-last-said.spec.ts`). Phone: `plan-last-said` and `plan-session-last-said` show the stored text as is, so the ellipsis arrives through the backend; `mobile/last-said.spec.ts` unchanged and passing.
+
+### Review round 2
+
+Found 5 nits; all fixed, none rejected. Base `58fb11084`.
+
+- A row's Files window now closes only where the row leaves (`removeRowBranch`, `RemoveTaskBranch`, `UpdateTaskRepo`, `dropGoneRow`) and, for `SetTaskBranch`, after the replacement lands (`closeRowFilesWindow`); a failed change keeps the window. `TestSetTaskBranchFailureKeepsOldBranch` asserts both. No UI half: the close is Go-side window management.
+- `ChannelFilesOpen` is a doorbell: `AdeTaskFiles` calls `adeTaskFilesWindowTarget` on the push and on mount (`drainOpen`, under `fireAndForget`) and opens what Go kept, once; the event payload is not read. `TestTaskFilesWindow` asserts the pushed path drains once; `ade-v2-task-files.spec.ts` covers the push opening the drained file and a push with nothing kept opening nothing.
+- One `harness.TruncateMessage` (`MaxHookMessageBytes`) serves the Claude and OpenCode hook servers, so OpenCode messages also end with `…`; `truncate` family has the owner file and `harness.TruncateMessage` as lib, `primitives.md` row added.
+- Main tab session button `aria-label` uses `common.commaPair.label`.
+- `TaskFileGoToTarget` drops the unreachable `ErrPathEscapesRoot` mapping; `files.Path` is the one escape check.
