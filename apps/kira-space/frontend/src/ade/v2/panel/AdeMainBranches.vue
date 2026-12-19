@@ -6,8 +6,10 @@ import { t } from '@theme/i18n';
 import { rowMeta } from '@theme/lib/rowVariants';
 import { revealElement } from '@workbench/behaviour/focus';
 import { errorText } from '@workbench/bridge/codedError';
+import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import ProjectPicker from '@workbench/components/pickers/ProjectPicker.vue';
 import { computed, nextTick, ref, watch } from 'vue';
+import { control } from '../../../bridge/control';
 import HostNotice from '../../../hosts/HostNotice.vue';
 import HostOpsList from '../../../hosts/HostOpsList.vue';
 import { useProjectOptions } from '../../../repo/state/projectOptions';
@@ -20,13 +22,9 @@ import PrGlyph from '../pr/PrGlyph.vue';
 import { useAddTaskRepo, useChangeRequests } from '../queries';
 import { useAdeAddUiStore } from '../state/adeAddUi';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
-import AdeUpdatesDot from '../updates/AdeUpdatesDot.vue';
-import { useMarkTrackedSeen } from '../updates/queries';
-import { useTaskUpdates } from '../updates/useTaskUpdates';
 import AdeRow from './AdeRow.vue';
 import AdeTaskBranchMenu from './AdeTaskBranchMenu.vue';
 import AdeWorktreeSetup from './AdeWorktreeSetup.vue';
-import { useOpenBranchPr } from './useOpenBranchPr';
 
 const props = defineProps<{ card: CardModel }>();
 const emit = defineEmits<{ error: [message: string] }>();
@@ -45,19 +43,10 @@ const lines = computed(() => {
   }
   return [...groups.values()].flat().map((row) => ({ row, pr: byBranch[row.id] }));
 });
-const { byBranch, describe, pending, markArgs } = useTaskUpdates();
-const openBranchPr = useOpenBranchPr();
 const forcePushTarget = ref<ForcePushTarget | null>(null);
 
 const ui = useAdeBoardUiStore();
-const markSeen = useMarkTrackedSeen();
 const itemEls = ref<Record<string, HTMLElement | null>>({});
-
-function markBranchSeen(branchId: string): void {
-  const taskId = props.card.task.id;
-  const itemKey = `branch:${branchId}`;
-  if (pending(taskId, itemKey)) markSeen.mutate(markArgs(taskId, [itemKey]));
-}
 
 // A board branch row or See error asks for its row here; the block may mount after the request.
 watch(
@@ -70,7 +59,6 @@ watch(
     const target = want.setup && setup ? setup : item;
     if (!target) return;
     revealElement(target);
-    markBranchSeen(want.branchId);
     ui.revealBranch = null;
   },
   { immediate: true },
@@ -132,7 +120,6 @@ async function onAddRepo(id: string): Promise<void> {
         :hue="card.hue"
         layout="panel"
         testid="ade-task-branch"
-        @pick="markBranchSeen(row.id)"
         @force-push="
           forcePushTarget = {
             branchId: row.id,
@@ -148,11 +135,6 @@ async function onAddRepo(id: string): Promise<void> {
           :sessions="row.sessions"
           :session-id="row.leadSessionId"
           testid="ade-branch-sessions"
-        />
-        <AdeUpdatesDot
-          v-if="byBranch.has(row.id)"
-          :tip="(byBranch.get(row.id) ?? []).map(describe).join('; ')"
-          :testid="`ade-branch-updated-${row.id}`"
         />
         <AdeTaskBranchMenu v-if="!review" :row="row" :draft-repo-ids="draftRepoIds" />
       </AdeBranchRow>
@@ -189,7 +171,7 @@ async function onAddRepo(id: string): Promise<void> {
         <a
           :href="pr.url"
           class="min-w-0 truncate text-info"
-          @click.prevent="openBranchPr.open(card.task.id, row.id, pr.url)"
+          @click.prevent="fireAndForget(control.openExternal(pr.url), 'ade.branch')"
           >{{
             pr.title
           }}</a

@@ -29,7 +29,6 @@ import FileTypesPane from './settings/FileTypesPane.vue';
 import GitPane from './settings/GitPane.vue';
 import HostsPane from './settings/HostsPane.vue';
 import MobileAccessPane from './settings/MobileAccessPane.vue';
-import UpdatesPane from './settings/UpdatesPane.vue';
 
 const emit = defineEmits<{ close: [] }>();
 
@@ -51,7 +50,6 @@ const sectionLabels = computed<Record<Section, string>>(() => ({
   'CLI tools': t('space.settings.nav.cliTools.label'),
   'File types': t('space.settings.nav.fileTypes.label'),
   Capture: t('space.settings.nav.capture.label'),
-  Updates: t('space.settings.nav.updates.label'),
   'Mobile access': t('space.settings.nav.mobileAccess.label'),
   Hosts: t('space.settings.nav.hosts.label'),
   Agent: agentInfo.value.productLabel,
@@ -91,7 +89,6 @@ const save = (patch: SettingsPatch): Promise<void> => settingsStore.patchSetting
       git: defaultSettings.git,
       agent: defaultSettings.agent,
       capture: defaultSettings.capture,
-      tracking: defaultSettings.tracking,
       data: defaultSettings.data,
       cache: defaultSettings.cache,
       api: defaultSettings.api,
@@ -105,7 +102,6 @@ const save = (patch: SettingsPatch): Promise<void> => settingsStore.patchSetting
       git: settingsStore.git,
       agent: settingsStore.agent,
       capture: settingsStore.capture,
-      tracking: settingsStore.tracking,
       data: settingsStore.data,
       cache: settingsStore.cache,
       api: settingsStore.api,
@@ -155,13 +151,6 @@ const save = (patch: SettingsPatch): Promise<void> => settingsStore.patchSetting
       />
       <CapturePane
         :active="s.activeSection === 'Capture'"
-        :draft="s.draft"
-        :is-at-default="s.isAtDefault"
-        :reset-leaf="s.resetLeaf"
-        :register-field-error="s.registerFieldError"
-      />
-      <UpdatesPane
-        :active="s.activeSection === 'Updates'"
         :draft="s.draft"
         :is-at-default="s.isAtDefault"
         :reset-leaf="s.resetLeaf"

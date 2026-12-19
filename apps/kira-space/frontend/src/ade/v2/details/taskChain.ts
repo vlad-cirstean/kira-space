@@ -7,18 +7,16 @@ export interface ChainSources {
   proofs: readonly TaskProof[];
   /** Empty while the Timeline toggle is off. */
   events: readonly TimelineEvent[];
-  /** Unseen tracked updates; always shown. */
-  updates: readonly TimelineEvent[];
   /** Empty while the Studio toggle is off. */
   audit: readonly DbAuditEntry[];
 }
 
-// `layer` names the governing toggle: `chain` always shows (updates are events of this layer),
-// `timeline` needs Timeline on, `audit` needs Studio on.
+// `layer` names the governing toggle: `chain` always shows, `timeline` needs Timeline on, `audit`
+// needs Studio on.
 export type ChainEntry =
   | { kind: 'handover'; layer: 'chain'; key: string; at: number; handover: Handover }
   | { kind: 'proof'; layer: 'chain'; key: string; at: number; proof: TaskProof }
-  | { kind: 'event'; layer: 'timeline' | 'chain'; key: string; at: number; event: TimelineEvent }
+  | { kind: 'event'; layer: 'timeline'; key: string; at: number; event: TimelineEvent }
   | { kind: 'audit'; layer: 'audit'; key: string; at: number; audit: DbAuditEntry };
 
 // Same millisecond: a proof with a markdown step, handover, other proof, Studio action, event, task
@@ -30,13 +28,7 @@ function rank(e: ChainEntry): number {
   return e.proof.steps.some((s) => s.view === 'markdown') ? 0 : 2;
 }
 
-export function taskChain({
-  handovers,
-  proofs,
-  events,
-  updates,
-  audit,
-}: ChainSources): ChainEntry[] {
+export function taskChain({ handovers, proofs, events, audit }: ChainSources): ChainEntry[] {
   const entries: ChainEntry[] = [
     ...handovers.map(
       (handover): ChainEntry => ({
@@ -60,15 +52,6 @@ export function taskChain({
       (event): ChainEntry => ({
         kind: 'event',
         layer: 'timeline',
-        key: event.key,
-        at: event.at,
-        event,
-      }),
-    ),
-    ...updates.map(
-      (event): ChainEntry => ({
-        kind: 'event',
-        layer: 'chain',
         key: event.key,
         at: event.at,
         event,

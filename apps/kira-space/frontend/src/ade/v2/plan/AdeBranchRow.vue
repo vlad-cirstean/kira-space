@@ -68,7 +68,6 @@ const panel = computed(() => props.layout === 'panel');
 const emit = defineEmits<{
   forcePush: [];
   taskMenu: [ev: MouseEvent | HTMLElement];
-  pick: [];
 }>();
 const ui = useAdeBoardUiStore();
 const failures = useAdeTaskFailuresStore();
@@ -103,8 +102,7 @@ const selected = computed(() => props.taskRow && ui.selectedTaskId === props.row
 // A review card has no head, so its row stands for the task.
 function pick(): void {
   if (props.taskRow) ui.select(props.row.branch.taskId);
-  else if (panel.value) emit('pick');
-  else ui.showBranch(props.row.branch.taskId, props.row.id);
+  else if (!panel.value) ui.showBranch(props.row.branch.taskId, props.row.id);
 }
 
 const VARIANT: Record<BranchAction['kind'], 'dialog' | 'dialog-danger'> = {

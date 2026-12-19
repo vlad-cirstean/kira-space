@@ -13,20 +13,16 @@ import AdeRow from '../panel/AdeRow.vue';
 import { useOpenReviewWindow } from '../queries';
 import { useBoard } from '../readQueries';
 import { useAdeDialogsStore } from '../state/adeDialogs';
-import { useMarkTrackedSeen } from '../updates/queries';
-import { useTaskUpdates } from '../updates/useTaskUpdates';
 import AdeLinkOpenExternal from './AdeLinkOpenExternal.vue';
 import AdeOriginSession from './AdeOriginSession.vue';
 import { STEP_MARKS } from './stepMarks';
 import type { TimelineEvent } from './taskTimeline';
 import { actorLabel } from './timelineLine';
 
-// One task event, branch, artifact, task record or unseen tracked update.
+// One task event, branch, artifact or task record.
 const props = defineProps<{ event: TimelineEvent; taskId: string; archived?: boolean }>();
 const emit = defineEmits<{ openSession: [sessionId: string] }>();
 
-const { markArgs } = useTaskUpdates();
-const markSeen = useMarkTrackedSeen();
 const openReview = useOpenReviewWindow();
 const board = useBoard();
 const dialogs = useAdeDialogsStore();
@@ -42,7 +38,6 @@ const ICONS: Record<TimelineEvent['type'], string> = {
   created: 'add',
   branch: 'git-branch',
   artifact: 'link',
-  update: 'bell-dot',
   'steps.set': 'list-ordered',
   'step.enter': 'arrow-right',
   'step.goto': 'arrow-swap',
@@ -88,10 +83,6 @@ function openLink(e: MouseEvent): void {
   e.preventDefault();
   fireAndForget(control.openExternal(props.event.url), 'ade.timeline');
 }
-
-function seen(itemKey: string): void {
-  markSeen.mutate(markArgs(props.taskId, [itemKey]));
-}
 </script>
 
 <template>
@@ -105,17 +96,7 @@ function seen(itemKey: string): void {
     :data-status="record?.status ?? record?.ended"
   >
     <template #lead><CodiconIcon :name="icon" :size="13" /></template>
-    <template v-if="event.update">
-      <span
-        class="min-w-0 flex-1 truncate"
-        :class="rowMeta"
-        :data-testid="`ade-task-update-${event.update.itemKey}`"
-        >{{
-          event.label
-        }}</span
-      >
-    </template>
-    <template v-else-if="record">
+    <template v-if="record">
       <span class="min-w-0 truncate">{{ event.label }}</span>
       <span class="shrink-0" :class="rowMeta">{{ actorLabel(record.actor) }}</span>
       <span v-if="record.reason || record.offRoute" class="min-w-0 truncate" :class="rowMeta">{{
@@ -139,14 +120,6 @@ function seen(itemKey: string): void {
       <span v-else class="min-w-0 truncate">{{ event.label }}</span>
     </template>
     <template #actions>
-      <Button
-        v-if="event.update && !archived"
-        variant="toolbar"
-        size="kira"
-        :data-testid="`ade-task-update-seen-${event.update.itemKey}`"
-        @click="seen(event.update.itemKey)"
-        ><CodiconIcon name="check" :size="13" />{{ t('space.ade.updates.markSeen.label') }}</Button
-      >
       <Button
         v-if="record?.kind === 'message' && record.to === 'user' && record.branchId"
         variant="toolbar"

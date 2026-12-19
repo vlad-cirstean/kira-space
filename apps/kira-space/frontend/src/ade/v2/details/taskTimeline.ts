@@ -1,18 +1,16 @@
 import { t } from '@theme/i18n';
-import type { Artifact, Task, TimelineEvent as TaskEvent, TrackedUpdate } from '../wire';
+import type { Artifact, Task, TimelineEvent as TaskEvent } from '../wire';
 import { eventLine } from './timelineLine';
 
 export interface TimelineEvent {
   key: string;
-  type: 'created' | 'branch' | 'artifact' | TaskEvent['kind'] | 'update';
+  type: 'created' | 'branch' | 'artifact' | TaskEvent['kind'];
   at: number;
   label: string;
   url: string;
   sessionId: string;
   /** Set on a task record. */
   record?: TaskEvent;
-  /** Set on a tracked update. */
-  update?: TrackedUpdate;
 }
 
 export interface TimelineBranch {
@@ -85,20 +83,4 @@ export function timelineEvents(
     });
   }
   return out;
-}
-
-/** Unseen tracked updates as chain events; always shown, not behind the Timeline toggle. */
-export function updateEvents(
-  updates: readonly TrackedUpdate[],
-  describe: (u: TrackedUpdate) => string,
-): TimelineEvent[] {
-  return updates.map((u) => ({
-    key: `update:${u.itemKey}`,
-    type: 'update',
-    at: u.observedAt,
-    label: describe(u),
-    url: '',
-    sessionId: '',
-    update: u,
-  }));
 }

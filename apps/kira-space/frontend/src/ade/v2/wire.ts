@@ -1387,30 +1387,3 @@ export interface FocusSessionArgs {
   sessionId: string;
   taskId: string;
 }
-
-/** A tracked item with changes the user has not seen; concepts are unfiltered, the renderer
- * applies tracking settings. */
-export interface TrackedUpdate {
-  taskId: string;
-  /** `cr:<branchId>` or `branch:<branchId>`. */
-  itemKey: string;
-  kind: 'changeRequest' | 'branch';
-  branchId: string;
-  label: string;
-  concepts: string[];
-  /** Count per concept. */
-  counts: Record<string, number>;
-  changedAt: number;
-  /** When the snapshot shown was taken; send it back with MarkTrackedSeen. */
-  observedAt: number;
-}
-export interface TrackedUpdatesResult {
-  updates: TrackedUpdate[];
-}
-export interface MarkTrackedSeenArgs {
-  taskId: string;
-  /** Empty = every item of the task. */
-  itemKeys: string[];
-  /** The newest `observedAt` the user was shown; later changes stay unseen. */
-  observedAt: number;
-}

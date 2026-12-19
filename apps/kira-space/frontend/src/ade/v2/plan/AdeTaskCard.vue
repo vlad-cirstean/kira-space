@@ -26,8 +26,6 @@ import AdeSandboxChip from '../sandbox/AdeSandboxChip.vue';
 import AdeLastSaid from '../sessions/AdeLastSaid.vue';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
-import AdeUpdatesPopover from '../updates/AdeUpdatesPopover.vue';
-import { useTaskUpdates } from '../updates/useTaskUpdates';
 import AdeAttention from './AdeAttention.vue';
 import AdeBranchRow from './AdeBranchRow.vue';
 import AdeEstimateChip from './AdeEstimateChip.vue';
@@ -60,8 +58,6 @@ const emit = defineEmits<{ select: []; forcePush: [row: BranchRowModel] }>();
 const ui = useAdeBoardUiStore();
 const dialogs = useAdeDialogsStore();
 const { view, boardQuery } = usePlanModel();
-const { byTask } = useTaskUpdates();
-const taskUpdates = computed(() => byTask.value.get(props.card.task.id) ?? []);
 const taskMenu = useTaskMenu(() => props.card);
 const reviewCode = useReviewCode();
 const choices = computed(() => reviewCode.choicesOf(props.card));
@@ -237,7 +233,6 @@ const boxClass = computed(() => {
                 :item="card.attentionItem"
               />
               <AdeAutomationChip :task-id="card.task.id" />
-              <AdeUpdatesPopover v-if="taskUpdates.length" :task-id="card.task.id" />
               <span v-if="card.parent" class="inline-flex min-w-0 max-w-24">
                 <AdeParentChip
                   :parent="card.parent"
