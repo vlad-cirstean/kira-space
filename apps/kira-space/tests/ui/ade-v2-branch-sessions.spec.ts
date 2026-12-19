@@ -61,6 +61,15 @@ test('contract: the glyph opens that session in the Sessions tab', async ({ rela
   );
 });
 
+test('the glyph tooltip says it opens the session, not the task list', async ({ relaunch }) => {
+  const { window: page } = await open(relaunch);
+  const row = await openBranchRow(page, TASK, WITH);
+  await row.locator(t('ade-branch-sessions')).hover();
+  const tip = page.locator('[data-slot="tooltip-content"]');
+  await expect(tip).toContainText('Click to open this session');
+  await expect(tip).not.toContainText('see this task');
+});
+
 test('a board branch row opens its task on the Main tab, with no branch view', async ({
   relaunch,
 }) => {

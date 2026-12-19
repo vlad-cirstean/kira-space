@@ -65,6 +65,7 @@ test('contract: a task with several rows asks which branch, then opens that row'
   expect(ids.length).toBeGreaterThan(1);
   expect(calls(control, IPC.adeTaskOpenFilesWindow)).toHaveLength(0);
   const pick = ids[ids.length - 1] as string;
+  await expect(page.locator(t(`menu-item-ade-files-pick-${pick}`))).toContainText(' · ');
   await page.locator(t(`menu-item-ade-files-pick-${pick}`)).click();
   await expect.poll(() => calls(control, IPC.adeTaskOpenFilesWindow)).toHaveLength(1);
   const sent = calls(control, IPC.adeTaskOpenFilesWindow)[0]?.args;

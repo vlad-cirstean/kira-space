@@ -48,9 +48,7 @@ function openFilesWindow(ev: MouseEvent): void {
   pick(
     targets.value.map((x) => ({
       branchId: x.branchId,
-      label: x.main
-        ? t('space.ade.files.target.main.label', { repo: x.repo })
-        : `${x.repo} · ${x.branch}`,
+      label: x.label,
     })),
     {
       header: t('space.ade.files.pick.tooltip'),

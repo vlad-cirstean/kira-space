@@ -8594,6 +8594,9 @@
           "sessionsOpen": {
             "tooltip": "Agent open, not running | {count} agents open, none running"
           },
+          "sessionsOpenOne": {
+            "tooltip": "Click to open this session"
+          },
           "sessionsResult": {
             "tooltip": "Click to open the session and see the result"
           },

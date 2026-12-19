@@ -1,5 +1,5 @@
+import { whenever } from '@vueuse/core';
 import { type MenuItem, useContextMenuStore } from '@workbench/state/contextMenu';
-import { nextTick, watch } from 'vue';
 
 export interface BranchPickChoice {
   branchId: string;
@@ -14,7 +14,7 @@ export function refocus(el: HTMLElement | null): void {
 
 /**
  * Title-button branch choice: one choice runs at once, several open a menu under `anchor`. Focus
- * returns to the anchor when the menu closes.
+ * returns to the anchor when the menu closes (the menu store does it).
  */
 export function useBranchPick() {
   const contextMenu = useContextMenuStore();
@@ -47,17 +47,15 @@ export function useBranchPick() {
         }),
       ),
     ];
-    const r = anchor?.getBoundingClientRect();
-    contextMenu.openContextMenuAt(r?.left ?? 0, r?.bottom ?? 0, items);
-    // Keep the hover cluster shown while the menu covers the pointer, so focus can return.
+    // The menu store returns focus to the invoker on close.
+    if (anchor)
+      contextMenu.openContextMenuFor(anchor, items, { onRestoreFocus: () => refocus(anchor) });
+    else contextMenu.openContextMenuAt(0, 0, items);
+    // Keep the hover cluster shown while the menu covers the pointer.
     anchor?.setAttribute('data-pinned', '');
-    watch(
-      () => contextMenu.open,
-      async () => {
-        await nextTick();
-        refocus(anchor);
-        anchor?.removeAttribute('data-pinned');
-      },
+    whenever(
+      () => !contextMenu.open,
+      () => anchor?.removeAttribute('data-pinned'),
       { once: true },
     );
   };

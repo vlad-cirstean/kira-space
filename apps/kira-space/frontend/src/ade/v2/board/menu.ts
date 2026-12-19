@@ -2,7 +2,7 @@ import type { ShortcutId } from '@shared/domain/shortcuts';
 import { t } from '@theme/i18n';
 import type { TextPart } from '@theme/varText';
 import type { Settings, SettingsPatch } from '../../../state/settingsDomain';
-import { revealLabelKey } from '../files/useTaskFiles';
+import { branchTargetLabel, revealLabelKey } from '../files/useTaskFiles';
 import type { CardModel } from '../plan/usePlanModel';
 import type { Plan, Session, TaskFilesLaunchers } from '../wire';
 import type { BranchGraph } from './branchGraph';
@@ -179,10 +179,7 @@ function launchEntries(i: TaskMenuInput): TaskMenuEntry[] {
   if (!l) return [];
   const targets = i.card.rows.map((r) => ({
     branchId: r.id,
-    label:
-      r.branch.worktree === ''
-        ? t('space.ade.files.target.main.label', { repo: r.repo })
-        : t('common.dotPair.label', { first: r.repo, second: r.name }),
+    label: branchTargetLabel({ repo: r.repo, branch: r.name, main: r.branch.worktree === '' }),
   }));
   return [
     ...(l.reveal === 'none'

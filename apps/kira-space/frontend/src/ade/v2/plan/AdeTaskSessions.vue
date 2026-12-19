@@ -41,6 +41,9 @@ function tip(): string {
 
 function clickHint(): string {
   const { state } = props.sessions;
+  if (props.sessionId && state !== 'input' && state !== 'unseen') {
+    return t('space.ade.plan.card.sessionsOpenOne.tooltip');
+  }
   if (state === 'input') return t('space.ade.plan.card.sessionsAnswer.tooltip');
   if (state === 'unseen') return t('space.ade.plan.card.sessionsResult.tooltip');
   return t('space.ade.plan.card.sessionsList.tooltip');

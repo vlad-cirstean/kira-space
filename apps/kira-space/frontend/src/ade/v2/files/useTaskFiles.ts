@@ -95,6 +95,13 @@ const REVEAL_LABEL = {
   fileManager: 'space.ade.files.reveal.fileManager.label',
 } as const;
 
+/** The picker label of a branch row's worktree: the repo's main when the row has none. */
+export function branchTargetLabel(x: { repo: string; branch: string; main: boolean }): string {
+  return x.main
+    ? t('space.ade.files.target.main.label', { repo: x.repo })
+    : t('common.dotPair.label', { first: x.repo, second: x.branch });
+}
+
 /** The Reveal label key of a launcher kind that offers one. */
 export const revealLabelKey = (kind: keyof typeof REVEAL_LABEL) => REVEAL_LABEL[kind];
 
