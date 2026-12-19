@@ -3797,6 +3797,9 @@
     "ofTotal": {
       "label": "{value} of {total}"
     },
+    "on": {
+      "status": "On"
+    },
     "openElsewhere": {
       "tooltip": "Open in another window"
     },
@@ -3886,6 +3889,9 @@
     },
     "revert": {
       "label": "Revert"
+    },
+    "review": {
+      "label": "Review"
     },
     "run": {
       "addedByKira": {
@@ -7584,7 +7590,6 @@
             "tooltip": "{count} commit on {upstream} not in this branch, pull first | {count} commits on {upstream} not in this branch, pull first"
           },
           "review": {
-            "label": "Review",
             "tooltip": "Someone else’s branch, read-only here"
           },
           "reviewOverlap": {
@@ -9114,9 +9119,6 @@
           },
           "harden": {
             "label": "Harden"
-          },
-          "on": {
-            "label": "On"
           }
         }
       },

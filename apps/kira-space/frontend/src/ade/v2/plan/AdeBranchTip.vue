@@ -18,8 +18,12 @@ const { liveNow } = usePlanModel();
 
 const label = computed(() => tagLabel(props.row.tag, liveNow.value.getTime()));
 const tagParts = computed(() => props.row.tag.tipParts ?? [props.row.tag.tip]);
-// The waiting tag's tip is the Base row's fact.
-const tagSaysBase = computed(() => props.row.tag.kind === 'waiting' && props.row.base !== null);
+// The waiting tag's tip is the Base row's fact; the remote-ahead tag's is the Remote commits row's.
+const tagSaysOtherRow = computed(
+  () =>
+    (props.row.tag.kind === 'waiting' && props.row.base !== null) ||
+    props.row.tag.kind === 'remoteAhead',
+);
 const changes = computed(() => changeSizeText(props.row.branch.diffStat));
 const commits = computed(
   () => props.row.branch.name !== '' && (props.row.branch.ahead > 0 || props.row.branch.behind > 0),
@@ -52,7 +56,7 @@ const rows = computed<Row[]>(() => {
     {
       label: t('common.field.status.label'),
       key: 'status',
-      noteParts: tagSaysBase.value ? undefined : tagParts.value,
+      noteParts: tagSaysOtherRow.value ? undefined : tagParts.value,
     },
   ];
   if (r.isReview) {

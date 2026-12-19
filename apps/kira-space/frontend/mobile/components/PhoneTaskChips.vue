@@ -13,7 +13,7 @@ defineProps<{ task: PhoneTask }>();
   <AdeTaskStatus :status="task.status" :waits="task.waits" :parked="task.task.kind === 'parked'" />
   <AdeSandboxBadge v-if="task.sandbox" :model="task.sandbox" />
   <Badge v-if="task.task.kind === 'review'" variant="info" data-testid="task-kind">{{
-    t('space.ade.board.branchTag.review.label')
+    t('common.review.label')
   }}</Badge>
   <Badge v-else-if="task.orchestrator" variant="info" data-testid="task-kind">{{
     t('space.ade.orchestrator.badge.label')

@@ -46,7 +46,7 @@ const panelTabItems = computed(() => [
   { value: 'repos', label: t('common.module.repositories.label'), testid: 'git-panel-tab-repos' },
   {
     value: 'review',
-    label: t('space.ade.board.branchTag.review.label'),
+    label: t('common.review.label'),
     testid: 'git-panel-tab-review',
   },
 ]);

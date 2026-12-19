@@ -273,7 +273,7 @@ const review: Rule = (i) => {
       )
     : tag(
         'review',
-        t('space.ade.board.branchTag.review.label'),
+        t('common.review.label'),
         'blue',
         t('space.ade.board.branchTag.review.tooltip'),
       );

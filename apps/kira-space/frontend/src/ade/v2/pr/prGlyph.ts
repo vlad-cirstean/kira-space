@@ -226,7 +226,7 @@ function addLiveLines(out: PrGlyphModel, s: PrStatus): void {
       value: out.review,
       label: r.label,
       tone: r.tone,
-      rowLabel: 'space.ade.board.branchTag.review.label',
+      rowLabel: 'common.review.label',
       rowValue: t(r.label),
     });
   }
@@ -250,7 +250,7 @@ function addLiveLines(out: PrGlyphModel, s: PrStatus): void {
       label: AUTO_MERGE_LABEL,
       tone: 'info',
       rowLabel: 'space.ade.pr.row.autoMerge.label',
-      rowValue: t('space.ade.sandbox.rows.on.label'),
+      rowValue: t('common.on.status'),
     });
   }
 
