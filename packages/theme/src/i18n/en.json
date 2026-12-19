@@ -10440,20 +10440,26 @@
         "limits": {
           "tooltip": "{product} usage limits"
         },
-        "line": {
-          "status": "{percent}% used, resets in {left} ({when})"
-        },
         "noData": {
           "status": "–"
         },
         "readFailed": {
           "error": "Couldn’t read the usage limits."
         },
+        "reading": {
+          "loading": "Reading usage limits…"
+        },
+        "resets": {
+          "status": "Resets in {left} ({when})"
+        },
         "sessionWindow": {
           "label": "Session (5-hour)"
         },
         "sourceSession": {
           "hint": "From a {product} session, {when}."
+        },
+        "used": {
+          "status": "{percent}% used"
         },
         "waiting": {
           "hint": "Start a {product} session to see usage."
