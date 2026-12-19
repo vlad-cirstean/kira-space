@@ -14,6 +14,17 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
 
+// filesKeys lists the Files windows the fake window manager opened.
+func filesKeys(app *flowharness.App) []string {
+	var keys []string
+	for _, r := range app.WindowMgr.Opened {
+		if strings.HasPrefix(r.Key, ade.FilesWindowKeyPrefix) {
+			keys = append(keys, r.Key)
+		}
+	}
+	return keys
+}
+
 // Backend half of the task Files window, one per branch row; contract ade-task-files:
 // tests/ui/ade-v2-task-files-window.spec.ts mocks the open args and window target and asserts the
 // same result.
@@ -30,15 +41,7 @@ func TestTaskFilesWindow(t *testing.T) {
 	if brB.ID == "" {
 		t.Fatal("no second branch row")
 	}
-	opened := func() []string {
-		var keys []string
-		for _, r := range app.WindowMgr.Opened {
-			if strings.HasPrefix(r.Key, ade.FilesWindowKeyPrefix) {
-				keys = append(keys, r.Key)
-			}
-		}
-		return keys
-	}
+	opened := func() []string { return filesKeys(app) }
 	target := func(key string) *adewire.TaskFilesWindowTarget {
 		t.Helper()
 		got, err := svc.FilesWindowTarget(ctx, adewire.WindowKeyArgs{WindowKey: key})

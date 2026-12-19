@@ -230,11 +230,7 @@ func (b *TaskBoard) TaskFileGoToTarget(ctx context.Context, branchID, rev, rel s
 	if _, err := files.Path(rel); err != nil {
 		return gitsession.GoToTarget{}, badPath(err)
 	}
-	t, err := entry.GoToTargetIn(ctx, root, rev, rel)
-	if errors.Is(err, gitsession.ErrPathEscapesRoot) {
-		return t, fmt.Errorf("%w: %v", ErrBadPath, err)
-	}
-	return t, err
+	return entry.GoToTargetIn(ctx, root, rev, rel)
 }
 
 func (b *TaskBoard) TaskFilesSession(ctx context.Context, branchID string) (*codeworkspace.Session, error) {

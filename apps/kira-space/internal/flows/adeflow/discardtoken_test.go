@@ -3,6 +3,7 @@ package adeflow_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -50,9 +51,16 @@ func TestDiscardTokenFollowsShownSet(t *testing.T) {
 }
 
 // A new branch git cannot create (its name collides with the old branch's ref) leaves the task on
-// its old branch, worktree included.
+// its old branch, worktree and Files window included; a change that lands closes the window.
 func TestSetTaskBranchFailureKeepsOldBranch(t *testing.T) {
 	f, br := doneFixture(t, "feat/api-keep")
+	if ok, err := f.app.W.AdeTask.OpenFilesWindow(ctx, adewire.FilesWindowArgs{BranchID: br.ID}); err != nil || !ok {
+		t.Fatalf("open files window = %v, %v", ok, err)
+	}
+	keys := filesKeys(f.app)
+	if len(keys) != 1 {
+		t.Fatalf("files windows = %v, want one", keys)
+	}
 	_, err := f.app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: br.ID, Name: "feat/api-keep/sub"})
 	if err == nil {
 		t.Fatal("SetTaskBranch onto a name git refuses succeeded")
@@ -63,6 +71,15 @@ func TestSetTaskBranchFailureKeepsOldBranch(t *testing.T) {
 	}
 	if _, err := os.Stat(got.Worktree); err != nil {
 		t.Fatalf("old worktree not restored: %v", err)
+	}
+	if slices.Contains(f.app.WindowMgr.Closed, keys[0]) {
+		t.Fatal("a failed branch change closed the row's files window")
+	}
+	if _, err := f.app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: br.ID, Name: "feat/api-keep-2"}); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(f.app.WindowMgr.Closed, keys[0]) {
+		t.Fatal("a landed branch change left the replaced row's files window open")
 	}
 }
 
