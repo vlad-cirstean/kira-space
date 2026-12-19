@@ -480,21 +480,11 @@ var AdeTrackedItems = struct {
 	Table       string
 	TaskID      string
 	ItemKey     string
-	Kind        string
-	SeenAt      string
-	ObservedAt  string
-	ChangedAt   string
-	SeenJSON    string
 	CurrentJSON string
 }{
 	Table:       "ade_tracked_items",
 	TaskID:      "task_id",
 	ItemKey:     "item_key",
-	Kind:        "kind",
-	SeenAt:      "seen_at",
-	ObservedAt:  "observed_at",
-	ChangedAt:   "changed_at",
-	SeenJSON:    "seen_json",
 	CurrentJSON: "current_json",
 }
 
