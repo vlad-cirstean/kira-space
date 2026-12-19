@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { adeFixture, openPlan, openTask } from './support/adeV2';
+import { adeFixture, openPlan, openTask, selectTask } from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -29,7 +29,7 @@ test('a never-opened agent terminal has no xterm DOM; its pane shows the earlier
   });
   await expect(page.locator('.xterm')).toHaveCount(0);
 
-  await openTask(page, 'T_bill');
+  await selectTask(page, 'T_bill');
   await page.locator(t('ade-panel-tab-sessions')).click();
   await expect(page.locator(`${t('repo-terminal-host')} .xterm-rows`)).toContainText(
     'hello from the agent',

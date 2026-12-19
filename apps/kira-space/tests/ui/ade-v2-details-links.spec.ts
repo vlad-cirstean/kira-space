@@ -145,9 +145,11 @@ const sectionIds = (page: import('@playwright/test').Page) =>
 test('links file under their category sections in draw order', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, base());
   await openTask(page, 'T_alerts');
-  await expect(sectionIds(page)).resolves.toEqual(
-    SECTION_ORDER.filter((id) => id === 'issue' || listed().some((a) => a.category === id)),
-  );
+  await expect
+    .poll(() => sectionIds(page))
+    .toEqual(
+      SECTION_ORDER.filter((id) => id === 'issue' || listed().some((a) => a.category === id)),
+    );
   await expect(
     section(page, 'issue').locator(t('ade-links-row'), { hasText: 'PAY-130' }),
   ).toHaveCount(1);
@@ -169,7 +171,7 @@ test('a section without links is not drawn', async ({ relaunch }) => {
     { channel: IPC.adeTaskArtifacts, response: { artifacts: docsAndOther, gaps: [] } },
   ]);
   await openTask(page, 'T_alerts');
-  await expect(sectionIds(page)).resolves.toEqual(['issue', 'docs', 'other']);
+  await expect.poll(() => sectionIds(page)).toEqual(['issue', 'docs', 'other']);
   await expect(page.locator(t('ade-links-empty'))).toHaveCount(0);
 });
 
