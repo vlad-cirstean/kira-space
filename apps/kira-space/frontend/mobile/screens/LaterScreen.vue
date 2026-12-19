@@ -12,6 +12,7 @@ import { computed, ref } from 'vue';
 import PermissionHint from '../components/PermissionHint.vue';
 import { useAuthStore } from '../state/auth';
 import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
+import { usePhoneBoard } from '../state/usePhoneBoard';
 import LaterShelf from './LaterShelf.vue';
 
 const board = useBoard();
@@ -22,11 +23,12 @@ const surface = useTaskAction();
 const error = surface.error;
 const canWrite = computed(() => permissions.value.write);
 
+const { model } = usePhoneBoard();
 const tasksOf = (shelf: 'later' | 'backlog') => {
   const b = board.data.value;
-  if (!b) return [];
-  const byId = new Map(b.tasks.map((task) => [task.id, task]));
-  return shelfIds(b, shelf).flatMap((id) => byId.get(id) ?? []);
+  const cards = model.value?.cards;
+  if (!b || !cards) return [];
+  return shelfIds(b, shelf).flatMap((id) => cards.get(id) ?? []);
 };
 const later = computed(() => tasksOf('later'));
 const backlog = computed(() => tasksOf('backlog'));
