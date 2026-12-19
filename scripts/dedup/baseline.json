@@ -1,8 +1,8 @@
 {
-  "base": "e5d302448d67e42a0dc09926febbe870df51bb5c",
+  "base": "475ef003f142bd53c9546385d197ac238c622971",
   "metrics": {
     "family.abort": 75,
-    "family.cache": 108,
+    "family.cache": 107,
     "family.case": 1,
     "family.clipboard": 23,
     "family.debounce": 62,
@@ -10,7 +10,7 @@
     "family.diff": 94,
     "family.error-map": 31,
     "family.event-bus": 26,
-    "family.file-watch": 51,
+    "family.file-watch": 48,
     "family.form-validate": 122,
     "family.format": 17,
     "family.id-gen": 22,
@@ -25,7 +25,7 @@
     "family.resize-observe": 6,
     "family.retry": 12,
     "family.sandbox-denies": 4,
-    "family.singleflight": 54,
+    "family.singleflight": 53,
     "family.spawn": 56,
     "family.sql-ident": 9,
     "family.storage-sync": 5,
@@ -37,6 +37,6 @@
     "go.prod": 675,
     "go.test": 304,
     "ts.prod": 3304,
-    "ts.test": 14529
+    "ts.test": 14489
   }
 }

@@ -11,7 +11,6 @@ import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import { isPrimaryModifier } from '@workbench/shortcuts/keys';
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { control } from '../../../bridge/control';
-import { parseWithLineBreaks } from './notesDoc';
 import { notesExtensions } from './notesExtensions';
 import { noteProse } from './prose';
 
@@ -20,8 +19,6 @@ import { noteProse } from './prose';
 const props = defineProps<{
   /** No toolbar, no edits. */
   readonly?: boolean;
-  /** Single newlines stay line breaks: agent text is plain text, not Markdown. Fixed at mount. */
-  hardBreaks?: boolean;
   /** Aria label and toolbar caption. */
   label?: string;
   placeholder?: string;
@@ -57,9 +54,8 @@ const PROSE = noteProse(props.flush);
 // Built in setup, not on mount: the text is in the first frame.
 const editor = shallowRef(
   new Editor({
-    ...(props.hardBreaks
-      ? { content: parseWithLineBreaks(model.value) }
-      : { content: model.value, contentType: 'markdown' as const }),
+    content: model.value,
+    contentType: 'markdown' as const,
     extensions: notesExtensions({ placeholder: props.placeholder }),
     editable: !props.readonly,
     autofocus: props.focusOnMount ? 'end' : false,

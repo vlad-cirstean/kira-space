@@ -14,7 +14,6 @@ import { installWindowLaunch } from './v2/dialog/windowLaunch';
 import {
   artifactsPrefix,
   dbAuditPrefix,
-  diskPrefix,
   handoversPrefix,
   playbookTextKey,
   proofsPrefix,
@@ -66,7 +65,6 @@ export function installAdeSignals(
   control.onAdeTaskBoard((change) => {
     invalidateTaskFamily(queryClient, handoversPrefix, change);
     invalidateTaskFamily(queryClient, artifactsPrefix, change);
-    invalidateTaskFamily(queryClient, diskPrefix, change);
     invalidateTaskFamily(queryClient, proofsPrefix, change);
   });
   // A proof session closing, attaching or deleting changes a task's chain.

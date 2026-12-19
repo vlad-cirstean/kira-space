@@ -7899,40 +7899,6 @@
             "body": "Statement not recorded ({count} characters)."
           }
         },
-        "diskAccept": {
-          "label": "Accept edit"
-        },
-        "diskAcceptAll": {
-          "label": "Accept all"
-        },
-        "diskBanner": {
-          "body": "{count} file differs from what Kira holds. | {count} files differ from what Kira holds.",
-          "title": "Task folder changed on disk"
-        },
-        "diskDialog": {
-          "body": "Accept keeps the file as it is on disk. Discard restores what Kira holds.",
-          "empty": {
-            "body": "Nothing differs."
-          },
-          "title": "Changes on disk"
-        },
-        "diskDiscardAll": {
-          "label": "Discard all"
-        },
-        "diskReview": {
-          "label": "Review edits"
-        },
-        "diskState": {
-          "edited": {
-            "label": "Edited on disk"
-          },
-          "missing": {
-            "label": "Deleted on disk"
-          },
-          "new": {
-            "label": "New on disk"
-          }
-        },
         "empty": {
           "body": "No links yet."
         },

@@ -448,22 +448,6 @@ export interface DismissFoundLinkArgs {
   taskId: string;
   url: string;
 }
-/** One task-folder file whose content differs from what the app accepted. */
-export interface DiskChange {
-  path: string;
-  kind: string;
-  state: 'new' | 'edited' | 'missing';
-  diff: string;
-  problem: string;
-}
-export interface DiskChangesArgs {
-  taskId: string;
-}
-/** Empty `paths` resolves every change. */
-export interface DiskResolveArgs {
-  taskId: string;
-  paths: string[];
-}
 export interface DetailsFolder {
   path: string;
 }
