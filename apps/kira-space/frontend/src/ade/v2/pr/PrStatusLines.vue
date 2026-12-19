@@ -23,7 +23,7 @@ defineProps<{
     :data-mergeable="l.part === 'mergeable' ? l.value : undefined"
     :data-testid="linePrefix ? `${linePrefix}-${l.part}` : undefined"
     >{{
-      t(l.label)
+      t(l.label, l.vars)
     }}</component
   >
 </template>

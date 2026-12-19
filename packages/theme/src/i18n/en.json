@@ -9702,6 +9702,9 @@
             "status": "Checks running"
           }
         },
+        "closedUnmerged": {
+          "status": "Closed without merge"
+        },
         "mergeable": {
           "clean": {
             "status": "No conflicts"
@@ -9720,6 +9723,9 @@
           "required": {
             "status": "Review required"
           }
+        },
+        "reviews": {
+          "status": "{count} review | {count} reviews"
         }
       },
       "day": {

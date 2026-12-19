@@ -157,6 +157,9 @@ export interface ChangeRequest {
   /** '' | mergeable | conflicting. */
   mergeable?: string;
   autoMerge?: boolean;
+  /** The host's totals; absent when it does not say. */
+  comments?: number;
+  reviews?: number;
 }
 /** Where a branch is checked out: a task, the main checkout, another worktree or nowhere. */
 interface BranchHolder {

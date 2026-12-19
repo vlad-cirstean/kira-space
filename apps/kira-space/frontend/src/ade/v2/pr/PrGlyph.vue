@@ -60,6 +60,8 @@ const attrs = computed(() => ({
   'data-review': model.value.review ?? undefined,
   'data-mergeable': model.value.mergeable ?? undefined,
   'data-auto-merge': model.value.autoMerge ? 'true' : undefined,
+  'data-comments': model.value.comments ?? undefined,
+  'data-reviews': model.value.reviews ?? undefined,
 }));
 </script>
 
