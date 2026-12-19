@@ -436,9 +436,9 @@ repo the macOS job bills at 10x, about 190 billed minutes in total.
    (the updater offers only strictly newer versions); optionally delete the bad release so
    `/releases/latest` falls back to the previous one and the updater's step target falls back to
    the previous last patch. Installed copies are not downgraded. Never delete a kept
-   release, or its assets, by hand: retention (below) keeps each minor's `.0`, first and last release because the
-   updater steps to them. `install-smoke` runs `install.sh` three times, no retry or delay: the latest-release path,
-   `--tag=<tag>` over it, then (plain tag, patch not 0) a self-update from the minor's first release
+   release, or its assets, by hand: retention (below) keeps each minor's last release because the
+   updater steps to it. `install-smoke` runs `install.sh` three times, no retry or delay: the latest-release path,
+   `--tag=<tag>` over it, then (plain tag, patch not 0) a self-update from the lowest release of the tag's minor in the index,
    without `--tag`, which must stage `<tag>`. It then asserts no run logged `using the GitHub API`.
    Never re-dispatch `release.yml` for a tag retention deleted: `publish`
    refuses only a tag that has a published release, so it would republish an old version.
@@ -531,9 +531,9 @@ because `release.yml` publishes the release only after every gate and asset chec
 above), a release is visible to this check from the moment it is published. It goes through a draft
 first, and the check skips drafts and prereleases, so a failed run never shows up.
 
-**Updates step one minor at a time (P653).** The target is the last patch of the running minor when
-newer, else the first release of the next minor (`X.(Y+1).0`, or its first patch if `.0` was never
-published). A release counts only when it is published, not a prerelease, plain `vX.Y.Z`, and its
+**Updates step one minor at a time (P653, P931).** The target is the last patch of the running minor when
+newer, else the last release of the next minor that has one. Every patch of a minor carries the migrations from the
+previous minor's last patch, so the next minor's `.0` is never a required stop. A release counts only when it is published, not a prerelease, plain `vX.Y.Z`, and its
 `kira-space-macos-arm64.dmg` is uploaded and non-empty. The app passes the target to `install.sh
 --tag=`; without `--tag` the script installs the newest release, which is the clean-install path.
 
@@ -546,13 +546,14 @@ install or update. Readers reject any malformed line, duplicate, other header or
 The index is a publish-time snapshot: change draft or prerelease flags only by deleting a release,
 never by editing them after publish. `--tag` of a tag not in the index dies with `not a published
 release`. Retention can leave a deleted intermediate listed until the next publish; `--tag` of it dies
-with `not a published release (its disk image is gone, HTTP 404)`. Step targets (a minor's first and last release) are always kept.
+with `not a published release (its disk image is gone, HTTP 404)`. Step targets (each minor's last release) are always kept. Updaters before v0.4.2 stepped into a minor at its first
+release, so retention also keeps the first release of each minor up to v0.4.
 Last patch holds a minor's migrations, so an old install must pass through it.
 
 **Release retention (P653, P656).** `release-retention.yml` deletes releases the updater no longer
 needs, whole, with their assets, so the repository does not keep every DMG. It keeps: each minor's
-`.0`, each minor's first and last release (those the updater would pick: published, platform asset
-uploaded), the 5 newest releases of the current minor, and the `/releases/latest` release. Git tags,
+last release (the updater's step target: published, platform asset uploaded), the first such release of each minor up
+to v0.4 (the target of updaters before v0.4.2), the 5 newest releases of the current minor, and the `/releases/latest` release. Git tags,
 drafts, prereleases and `/releases/latest` are never touched; a deleted release's tag stays. The only
 endpoint it deletes through is `releases/{id}`; the TSV is `release id, tag`; a 404 on delete counts as
 already deleted. Selection is Go (`scripts/releaseretention`, sharing `internal/releaseline` with the

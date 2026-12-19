@@ -24,5 +24,14 @@ Owner 2026-12-17 (standing): continue without stopping to ask; report defaults a
 
 | # | Phase | Status |
 |---|-------|--------|
-| P931: Update target is the next minor's last patch | `releaseline.NextStep`: when the running minor has no newer patch, target the last eligible release of the next minor, not its first. `Stepped` stays "target is not newest". Update `TestUpdateStepsOneMinorAtATime`, `internal/releaseline` tests, `docs/PACKAGING.md` §7 rule text and retention text, the "Updates step one minor at a time" bullet in `docs/architecture/process-model.md`, root `CLAUDE.md` wording, install.sh/index consumers if they assume `.0`. Retention keeps each minor's `.0`, first and last release: plan checks whether `.0` and first-release keeps can go (simpler) or must stay (rollback, clean installs). | Pending |
+| P931: Update target is the next minor's last patch | `releaseline.NextStep`: when the running minor has no newer patch, target the last eligible release of the next minor, not its first. `Stepped` stays "target is not newest". Update `TestUpdateStepsOneMinorAtATime`, `internal/releaseline` tests, `docs/PACKAGING.md` §7 rule text and retention text, the "Updates step one minor at a time" bullet in `docs/architecture/process-model.md`, root `CLAUDE.md` wording, install.sh/index consumers if they assume `.0`. Retention keeps each minor's `.0`, first and last release: plan checks whether `.0` and first-release keeps can go (simpler) or must stay (rollback, clean installs). | Done |
 | P932: Remove Updates mark seen | Remove the mark-seen UI (per-item and mark all), `MarkTrackedSeen` bridge call, seen columns and state (forward migration), and the Updates surfaces that only exist to clear it, per the default scope above. Desktop and phone. Backend flow test and UI spec per `CLAUDE.md` Tests, adjusted or deleted with the feature; dead code, i18n, specs and goldens go too. | Pending |
+
+## Results
+
+### P931 (Done)
+
+`releaseline.NextStep` targets the newest eligible release of the first line, from the running minor on, that has
+one newer than the running version; `Stepped` stays "target is not newest". Retention drops the `.0` keep and keeps
+each line's first release only up to `v0.4` (`oldStepLine`, for pre-v0.4.2 updaters). Updated release-line, retention,
+appflow and `update-dialog` tests; `PACKAGING.md` §7, `process-model.md`, `runner.md` and root `CLAUDE.md` reworded.
