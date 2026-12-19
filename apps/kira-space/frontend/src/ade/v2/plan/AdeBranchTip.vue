@@ -27,11 +27,13 @@ const commits = computed(
 const remote = computed(() => remoteAheadText(props.row.branch));
 type Row = NonNullable<InstanceType<typeof TooltipDetails>['$props']['rows']>[number];
 
-// A stale target keeps its sentence; an up-to-date one is said by its check mark.
+// A stale or unreadable target keeps its sentence; an up-to-date merge is said by its check mark,
+// an up-to-date deployment still names the sha it runs.
 const targetRows = (
   heading: string,
   key: string,
   targets: BranchRowModel['chips']['merged'],
+  alwaysNote = false,
 ): Row[] =>
   targets.map((c, i) => {
     const stale = c.tone === 'stale';
@@ -39,7 +41,7 @@ const targetRows = (
       label: i === 0 ? heading : '',
       key: `${key}-${i}`,
       value: c.label,
-      note: stale ? c.tip : undefined,
+      note: alwaysNote || c.tone !== 'muted' ? c.tip : undefined,
       class: stale ? 'text-tone-amber' : undefined,
     };
   });
@@ -103,7 +105,7 @@ const rows = computed<Row[]>(() => {
   }
   out.push(
     ...targetRows(t('space.ade.branch.mergedInto.label'), 'merged', r.chips.merged),
-    ...targetRows(t('space.ade.branch.deployedTo.label'), 'deployed', r.chips.deployed),
+    ...targetRows(t('space.ade.branch.deployedTo.label'), 'deployed', r.chips.deployed, true),
   );
   return out;
 });
