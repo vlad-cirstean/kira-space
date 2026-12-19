@@ -259,16 +259,17 @@ func TestShellSingleQuoteRefusesUnquotable(t *testing.T) {
 }
 
 // TestMessageTruncatedOnRuneBoundary guards bound: a Notification message over
-// maxHookMessageBytes is truncated on a rune boundary, never splitting a multi-byte character.
+// harness.MaxHookMessageBytes is truncated on a rune boundary, never splitting a multi-byte
+// character.
 func TestMessageTruncatedOnRuneBoundary(t *testing.T) {
 	rec := &recordingEvents{}
 	s := newTestServer(t, rec.record)
 	client := clientFor(s)
 
-	// A run of a 3-byte rune (€) well past maxHookMessageBytes — a byte-blind slice at exactly
-	// maxHookMessageBytes would land mid-character on many offsets.
+	// A run of a 3-byte rune (€) well past the cap: a byte-blind slice at exactly the cap would
+	// land mid-character on many offsets.
 	var b strings.Builder
-	for i := 0; i < maxHookMessageBytes; i++ {
+	for i := 0; i < harness.MaxHookMessageBytes; i++ {
 		b.WriteRune('€')
 	}
 	msg := b.String()
@@ -285,8 +286,8 @@ func TestMessageTruncatedOnRuneBoundary(t *testing.T) {
 		t.Fatalf("len(events) = %d, want 1", len(events))
 	}
 	got := events[0].Message
-	if len(got) > maxHookMessageBytes {
-		t.Fatalf("len(Message) = %d, want <= %d", len(got), maxHookMessageBytes)
+	if len(got) > harness.MaxHookMessageBytes {
+		t.Fatalf("len(Message) = %d, want <= %d", len(got), harness.MaxHookMessageBytes)
 	}
 	if !isValidUTF8(got) {
 		t.Fatalf("truncated message is not valid UTF-8: %q", got)

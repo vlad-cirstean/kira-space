@@ -188,7 +188,11 @@ export const FAMILIES: readonly Family[] = [
   },
   {
     id: 'truncate',
-    go: { name: n('truncate|ellipsi[sz]e|shorten|clip') },
+    go: {
+      name: n('truncate|ellipsi[sz]e|shorten|clip'),
+      notIn: /(?:^|\/)internal\/harness\/hooks\.go$/,
+    },
+    lib: { go: /harness\.TruncateMessage\(/ },
     ts: { name: n('truncate|ellipsi[sz]e|shorten|clip'), body: /…|'\.\.\.'|"\.\.\."/ },
   },
   {
