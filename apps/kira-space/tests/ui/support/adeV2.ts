@@ -14,6 +14,16 @@ export const FIXED_NOW = 1_790_070_000_000;
 
 const FIXTURE_DIR = resolve(__dirname, '../../fixtures/ade-v2');
 
+/** The stored reply of the first session in contract ade-last-said, call `key`. */
+export function lastSaidText(key: 'first' | 'subagent' | 'replaced'): string {
+  const said = contract<{ sessions: { lastMessage: string }[] }>(
+    'ade-last-said',
+    `AdeTaskService.Sessions#${key}`,
+  ).sessions[0];
+  if (!said) throw new Error('contract has no session');
+  return said.lastMessage;
+}
+
 export function adeFixture<T = unknown>(name: string): T {
   return JSON.parse(readFileSync(resolve(FIXTURE_DIR, `${name}.json`), 'utf8')) as T;
 }

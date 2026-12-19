@@ -5,6 +5,7 @@ import { contract } from './support/contract';
 import { gitStreamEmit, gitStreamParams, gitStreamRequests } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
+import { stubClipboard } from './support/logSpecs';
 import { emitWailsEvent } from './support/mockRuntime';
 import {
   boxOf,
@@ -762,20 +763,12 @@ reviewTest(
       [openComment(1), openComment(2)],
       [{ channel: IPC.adeTaskReviewForwardText, response: result }],
     );
-    await page.evaluate(() => {
-      const w = window as unknown as { __clipboard: string[] };
-      w.__clipboard = [];
-      navigator.clipboard.writeText = async (text: string) => {
-        w.__clipboard.push(text);
-      };
-    });
+    const written = await stubClipboard(page);
     const button = page.locator(t('ade-review-copy'));
     await expect(button).toBeEnabled();
     await button.click();
     await expect(button).toHaveText('Copied');
-    await expect
-      .poll(() => page.evaluate(() => (window as unknown as { __clipboard: string[] }).__clipboard))
-      .toEqual([result.text]);
+    await expect.poll(written).toEqual([result.text]);
     const calls = (channel: string) => control.log().filter((e) => e.channel === channel);
     expect(calls(IPC.adeTaskReviewForwardText)).toHaveLength(1);
     expect(calls(IPC.adeTaskForwardReviewComments)).toHaveLength(0);

@@ -4,6 +4,7 @@ import {
   adeFixture,
   emitSessions,
   FIXED_NOW,
+  lastSaidText,
   openPlan,
   openSessions,
   selectTask,
@@ -47,14 +48,7 @@ function sessionsAt(key?: Key, extra = 0): { sessions: WireSession[] } {
   return { sessions };
 }
 
-const text = (key: Key): string => {
-  const said = contract<{ sessions: { lastMessage: string }[] }>(
-    'ade-last-said',
-    `AdeTaskService.Sessions#${key}`,
-  ).sessions[0];
-  if (!said) throw new Error('contract has no session');
-  return said.lastMessage;
-};
+const text = lastSaidText;
 
 const main = (page: import('@playwright/test').Page, id = SESSION) =>
   page.locator(`${t('ade-main-session')}[data-session-id="${id}"]`);

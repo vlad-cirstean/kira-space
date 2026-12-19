@@ -4,6 +4,7 @@ import { adeBoard, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
+import { stubClipboard } from './support/logSpecs';
 
 // The task context menu: right-click, Shift+F10 and the panel's More button.
 
@@ -19,13 +20,7 @@ async function menuIds(page: Page): Promise<string[]> {
 
 test('Mark as not merging, Copy task id and Archive call their backends', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch);
-  await page.evaluate(() => {
-    const w = window as unknown as { __clipboard: string[] };
-    w.__clipboard = [];
-    navigator.clipboard.writeText = async (text: string) => {
-      w.__clipboard.push(text);
-    };
-  });
+  const written = await stubClipboard(page);
   const open = () =>
     page.locator(card('T_alerts')).click({ button: 'right', position: { x: 60, y: 30 } });
 
@@ -40,9 +35,7 @@ test('Mark as not merging, Copy task id and Archive call their backends', async 
   await open();
   await page.locator(item('ade-task-copy')).click();
   await page.locator(item('ade-task-copy-id')).click();
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { __clipboard: string[] }).__clipboard))
-    .toEqual(['T_alerts']);
+  await expect.poll(written).toEqual(['T_alerts']);
 
   await open();
   await page.locator(item('ade-task-archive')).click();

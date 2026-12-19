@@ -4,6 +4,7 @@ import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { openCard, row, section } from './support/links';
+import { stubClipboard } from './support/logSpecs';
 import type { ControlSnapshot } from './support/types';
 
 // Details links: the add popover files typed or pasted text; a row's card edits in place. Backend
@@ -119,18 +120,10 @@ test('the card copies the link and shows it copied', async ({ relaunch }) => {
   await openTask(page, 'T_alerts');
   const feat = stored('feat/x');
   const card = await openCard(page, 'feat/x');
-  await page.evaluate(() => {
-    const w = window as unknown as { __clipboard: string[] };
-    w.__clipboard = [];
-    navigator.clipboard.writeText = async (text: string) => {
-      w.__clipboard.push(text);
-    };
-  });
+  const written = await stubClipboard(page);
   const copy = card.locator(t('ade-links-card-copy'));
   await copy.click();
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { __clipboard: string[] }).__clipboard))
-    .toEqual([feat.url]);
+  await expect.poll(written).toEqual([feat.url]);
   await expect(copy.locator('.codicon-check')).toBeVisible();
 });
 

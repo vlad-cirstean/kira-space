@@ -1,5 +1,4 @@
-import { adeFixture } from '../ui/support/adeV2';
-import { contract } from '../ui/support/contract';
+import { adeFixture, lastSaidText as stored } from '../ui/support/adeV2';
 import { expect, test } from './fixtures';
 
 // Frontend half of adeflow TestSessionLastSaid (contract ade-last-said): the phone shows the
@@ -13,15 +12,6 @@ const NOW = 1_790_070_000_000;
 interface WireSession extends Record<string, unknown> {
   id: string;
 }
-
-const stored = (key: 'first' | 'replaced'): string => {
-  const said = contract<{ sessions: { lastMessage: string }[] }>(
-    'ade-last-said',
-    `AdeTaskService.Sessions#${key}`,
-  ).sessions[0];
-  if (!said) throw new Error('contract has no session');
-  return said.lastMessage;
-};
 
 /** The fixture sessions with the stored message on `tk01`, or none. */
 const sessionsWith = (message?: string) => ({

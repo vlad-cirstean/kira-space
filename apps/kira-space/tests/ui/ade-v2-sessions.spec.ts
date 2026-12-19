@@ -10,6 +10,7 @@ import {
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
+import { stubClipboard } from './support/logSpecs';
 import { emitWailsEvent } from './support/mockRuntime';
 
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -36,18 +37,10 @@ test('tabs are named after the agent session; the tab menu copies the full Claud
   await expect(page.locator(t('ade-session-tab-b1c2'))).toContainText('Claude ');
   await expect(page.locator(t('ade-session-id'))).toHaveCount(0);
 
-  await page.evaluate(() => {
-    const w = window as unknown as { __clipboard: string[] };
-    w.__clipboard = [];
-    navigator.clipboard.writeText = async (text: string) => {
-      w.__clipboard.push(text);
-    };
-  });
+  const written = await stubClipboard(page);
   await page.locator(t('ade-session-tab-tk01')).click({ button: 'right' });
   await page.locator(t('menu-item-ade-session-copy-id')).click();
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { __clipboard: string[] }).__clipboard))
-    .toEqual(['claude-tk01']);
+  await expect.poll(written).toEqual(['claude-tk01']);
 });
 
 test('a TUI tab shows its state and age on hover', async ({ relaunch }) => {
