@@ -496,6 +496,7 @@ type TimelineEventKind =
   | 'reminder.sent'
   | 'pr.open'
   | 'pr.merge'
+  | 'pr.change'
   | 'ci.change';
 type SessionEnded = 'closed' | 'exited' | 'crashed';
 type StepDecision = 'accept' | 'sendBack' | 'skip' | 'divergence';
@@ -531,6 +532,7 @@ export interface TimelineEvent {
   outcome?: StepOutcome;
   reason?: string;
   workflow?: string;
+  /** `ci.change`: passed | failed. `pr.change`: closed | approved | changesRequested. */
   status?: string;
   waitingOn?: string;
   text?: string;

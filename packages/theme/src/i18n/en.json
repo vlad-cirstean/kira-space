@@ -9442,6 +9442,15 @@
           "messageFinish": {
             "label": "Finish forwarded to {to}: {text}"
           },
+          "prApproved": {
+            "label": "PR #{number} approved"
+          },
+          "prChangesRequested": {
+            "label": "Changes requested on PR #{number}"
+          },
+          "prClosed": {
+            "label": "PR #{number} closed without merge"
+          },
           "prMerge": {
             "label": "PR #{number} merged"
           },
