@@ -44,7 +44,7 @@ const staleClass = (tone: string): string => (tone === 'stale' ? 'text-tone-ambe
     <TooltipTrigger as-child>
       <slot />
     </TooltipTrigger>
-    <TooltipContent variant="surface" side="bottom" align="start" data-testid="ade-branch-tip">
+    <TooltipContent side="bottom" align="start" data-testid="ade-branch-tip">
       <div class="flex flex-wrap items-center gap-1">
         <ColourChip
           v-if="hue"
