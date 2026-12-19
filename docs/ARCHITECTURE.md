@@ -54,3 +54,4 @@ fact goes in its topic file; a new topic gets a new file and a line here.
 - [`site.md`](architecture/site.md): Presentation site.
 - [`primitives.md`](architecture/primitives.md): Shared primitives to extend, never reimplement.
 - [`known-open-items.md`](architecture/known-open-items.md): Known open items, the one list of open limitations.
+- [`kira-db-state-audit.md`](architecture/kira-db-state-audit.md): kira.db state audit (classes, readers, proposed cuts).
