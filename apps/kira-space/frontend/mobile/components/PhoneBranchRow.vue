@@ -53,6 +53,7 @@ defineProps<{ branch: PhoneBranch }>();
           t('space.ade.branch.aheadBehind.label', { ahead: branch.ahead, behind: branch.behind })
         }}</span
       >
+      <span v-if="branch.remote" data-testid="phone-branch-remote">{{ branch.remote }}</span>
       <span v-if="branch.changes" class="font-data" data-testid="phone-branch-diffstat">{{
         branch.changes
       }}</span>

@@ -7579,6 +7579,10 @@
           "rebasePendingNote": {
             "hint": "Base changed from {from} to {to}. The branch isn’t rebased onto it yet."
           },
+          "remoteAhead": {
+            "label": "{count} on {upstream}",
+            "tooltip": "{count} commit on {upstream} not in this branch, pull first | {count} commits on {upstream} not in this branch, pull first"
+          },
           "review": {
             "label": "Review",
             "tooltip": "Someone else’s branch, read-only here"
@@ -7790,6 +7794,12 @@
         },
         "mergedInto": {
           "label": "Merged into"
+        },
+        "remote": {
+          "label": "Remote commits"
+        },
+        "remoteAhead": {
+          "label": "{count} new commit on {upstream} | {count} new commits on {upstream}"
         },
         "state": {
           "deployed": {

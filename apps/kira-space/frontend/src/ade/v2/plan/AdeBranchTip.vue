@@ -11,7 +11,7 @@ import { computed } from 'vue';
 import AdeChip from '../AdeChip.vue';
 import AdeRepoTag from '../AdeRepoTag.vue';
 import { tagLabel } from '../board/actions';
-import { changeSizeText } from '../board/branchState';
+import { changeSizeText, remoteAheadText } from '../board/branchState';
 import type { BranchRowModel } from './usePlanModel';
 import { usePlanModel } from './usePlanModel';
 
@@ -25,10 +25,12 @@ const changes = computed(() => changeSizeText(props.row.branch.diffStat));
 const commits = computed(
   () => props.row.branch.name !== '' && (props.row.branch.ahead > 0 || props.row.branch.behind > 0),
 );
+const remote = computed(() => remoteAheadText(props.row.branch));
 const hasDetails = computed(
   () =>
     props.row.isReview ||
     commits.value ||
+    remote.value !== '' ||
     changes.value !== '' ||
     props.row.base !== null ||
     props.row.attach !== null ||
@@ -101,6 +103,10 @@ const staleClass = (tone: string): string => (tone === 'stale' ? 'text-tone-ambe
               behind: row.branch.behind,
             })
           }}</dd>
+        </template>
+        <template v-if="remote">
+          <dt>{{ t('space.ade.branch.remote.label') }}</dt>
+          <dd data-testid="ade-branch-tip-remote">{{ remote }}</dd>
         </template>
         <template v-if="changes">
           <dt>{{ t('common.changes.label') }}</dt>

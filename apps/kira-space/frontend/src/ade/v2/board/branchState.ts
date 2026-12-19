@@ -8,6 +8,13 @@ export function pushState(b: Pick<Branch, 'remoteTip' | 'tip'>): 'none' | 'pushe
   return b.remoteTip === b.tip ? 'pushed' : 'ahead';
 }
 
+/** `2 new commits on origin/feat-x`: commits on the remote branch this one lacks; `''` at none. */
+export function remoteAheadText(b: Pick<Branch, 'upstream' | 'upstreamBehind'>): string {
+  return b.upstreamBehind > 0
+    ? t('space.ade.branch.remoteAhead.label', { count: b.upstreamBehind, upstream: b.upstream })
+    : '';
+}
+
 /** `2 files, +3 −1` for a branch's committed change; `''` when absent or empty. */
 export function changeSizeText(s: Branch['diffStat']): string {
   if (!s || s.files === 0) return '';

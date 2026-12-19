@@ -91,6 +91,7 @@ export type BranchTagKind =
   | 'conflict'
   | 'rebaseConflicts'
   | 'notPushed'
+  | 'remoteAhead'
   | 'behind'
   | 'sharesFiles'
   | 'waiting'
@@ -400,6 +401,22 @@ const notPushed: Rule = (i) =>
       )
     : null;
 
+const remoteAhead: Rule = (i) =>
+  i.branch.upstreamBehind > 0
+    ? tag(
+        'remoteAhead',
+        t('space.ade.board.branchTag.remoteAhead.label', {
+          count: i.branch.upstreamBehind,
+          upstream: i.branch.upstream,
+        }),
+        'amber',
+        t('space.ade.board.branchTag.remoteAhead.tooltip', {
+          count: i.branch.upstreamBehind,
+          upstream: i.branch.upstream,
+        }),
+      )
+    : null;
+
 const behindMain: Rule = (i) =>
   rootIsMain(i) && i.branch.behind > 0
     ? tag(
@@ -518,6 +535,7 @@ const BRANCH_RULES: readonly Rule[] = [
   rebaseConflicts,
   pairCheckFailed,
   notPushed,
+  remoteAhead,
   behindMain,
   sharesFiles,
   waitingOnReview,

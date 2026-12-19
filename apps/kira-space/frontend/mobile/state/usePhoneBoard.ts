@@ -1,7 +1,7 @@
 import { withTuiActivity } from '@ade/activity';
 import { type BranchTag, branchTag, tagLabel } from '@ade/board/actions';
 import { buildBranchGraph, isDraft } from '@ade/board/branchGraph';
-import { changeSizeText, pushState } from '@ade/board/branchState';
+import { changeSizeText, pushState, remoteAheadText } from '@ade/board/branchState';
 import { buildCalendar, type Calendar } from '@ade/board/calendar';
 import { taskTitle } from '@ade/board/labels';
 import { buildNeedsYou, isAsk, type NeedsItem } from '@ade/board/needsYou';
@@ -40,6 +40,8 @@ export interface PhoneBranch {
   dirty: number;
   /** Committed change since the base, `''` when none. */
   changes: string;
+  /** New commits on the remote branch, `''` when none. */
+  remote: string;
   pushed: boolean;
   baseInferred: boolean;
   /** The base branch name, the wire `base`. */
@@ -179,6 +181,7 @@ export const usePhoneBoard = createSharedComposable(() => {
             behind: br.behind,
             dirty: br.dirty.length,
             changes: changeSizeText(br.diffStat),
+            remote: remoteAheadText(br),
             pushed: pushState(br) === 'pushed',
             baseInferred: br.baseInferred === true,
             base: br.base,
