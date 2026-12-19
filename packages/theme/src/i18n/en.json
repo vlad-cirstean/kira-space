@@ -1717,7 +1717,7 @@
           "body": "This entry changed while you edited. Save again to overwrite it, or cancel to see the new text."
         },
         "handoverReadOnly": {
-          "body": "This note is a copy of a child task’s handover. Edit the child’s handover instead."
+          "body": "Only your own notes can be edited. Agent notes and copies of a child task’s handover are read-only."
         },
         "handoverTooLong": {
           "body": "The handover notes are too long."
@@ -3797,6 +3797,9 @@
     "ofTotal": {
       "label": "{value} of {total}"
     },
+    "on": {
+      "status": "On"
+    },
     "openElsewhere": {
       "tooltip": "Open in another window"
     },
@@ -3886,6 +3889,9 @@
     },
     "revert": {
       "label": "Revert"
+    },
+    "review": {
+      "label": "Review"
     },
     "run": {
       "addedByKira": {
@@ -7579,8 +7585,11 @@
           "rebasePendingNote": {
             "hint": "Base changed from {from} to {to}. The branch isn’t rebased onto it yet."
           },
+          "remoteAhead": {
+            "label": "{count} on {upstream}",
+            "tooltip": "{count} commit on {upstream} not in this branch, pull first | {count} commits on {upstream} not in this branch, pull first"
+          },
           "review": {
-            "label": "Review",
             "tooltip": "Someone else’s branch, read-only here"
           },
           "reviewOverlap": {
@@ -7791,6 +7800,12 @@
         "mergedInto": {
           "label": "Merged into"
         },
+        "remote": {
+          "label": "Remote commits"
+        },
+        "remoteAhead": {
+          "label": "{count} new commit on {upstream} | {count} new commits on {upstream}"
+        },
         "state": {
           "deployed": {
             "status": "Deployed"
@@ -7887,40 +7902,6 @@
           },
           "withheld": {
             "body": "Statement not recorded ({count} characters)."
-          }
-        },
-        "diskAccept": {
-          "label": "Accept edit"
-        },
-        "diskAcceptAll": {
-          "label": "Accept all"
-        },
-        "diskBanner": {
-          "body": "{count} file differs from what Kira holds. | {count} files differ from what Kira holds.",
-          "title": "Task folder changed on disk"
-        },
-        "diskDialog": {
-          "body": "Accept keeps the file as it is on disk. Discard restores what Kira holds.",
-          "empty": {
-            "body": "Nothing differs."
-          },
-          "title": "Changes on disk"
-        },
-        "diskDiscardAll": {
-          "label": "Discard all"
-        },
-        "diskReview": {
-          "label": "Review edits"
-        },
-        "diskState": {
-          "edited": {
-            "label": "Edited on disk"
-          },
-          "missing": {
-            "label": "Deleted on disk"
-          },
-          "new": {
-            "label": "New on disk"
           }
         },
         "empty": {
@@ -8765,8 +8746,19 @@
         }
       },
       "pr": {
-        "branches": {
-          "label": "{head} into {base}"
+        "row": {
+          "autoMerge": {
+            "label": "Auto-merge"
+          },
+          "checks": {
+            "label": "Checks"
+          },
+          "into": {
+            "label": "Into"
+          },
+          "reviews": {
+            "label": "Reviews"
+          }
         }
       },
       "proof": {
@@ -9127,9 +9119,6 @@
           },
           "harden": {
             "label": "Harden"
-          },
-          "on": {
-            "label": "On"
           }
         }
       },
@@ -9432,6 +9421,15 @@
           "messageFinish": {
             "label": "Finish forwarded to {to}: {text}"
           },
+          "prApproved": {
+            "label": "PR #{number} approved"
+          },
+          "prChangesRequested": {
+            "label": "Changes requested on PR #{number}"
+          },
+          "prClosed": {
+            "label": "PR #{number} closed without merge"
+          },
           "prMerge": {
             "label": "PR #{number} merged"
           },
@@ -9702,6 +9700,9 @@
             "status": "Checks running"
           }
         },
+        "closedUnmerged": {
+          "status": "Closed without merge"
+        },
         "mergeable": {
           "clean": {
             "status": "No conflicts"
@@ -9720,6 +9721,9 @@
           "required": {
             "status": "Review required"
           }
+        },
+        "reviews": {
+          "status": "{count} review | {count} reviews"
         }
       },
       "day": {
@@ -10438,20 +10442,26 @@
         "limits": {
           "tooltip": "{product} usage limits"
         },
-        "line": {
-          "status": "{percent}% used, resets in {left} ({when})"
-        },
         "noData": {
           "status": "–"
         },
         "readFailed": {
           "error": "Couldn’t read the usage limits."
         },
+        "reading": {
+          "loading": "Reading usage limits…"
+        },
+        "resets": {
+          "status": "Resets in {left} ({when})"
+        },
         "sessionWindow": {
           "label": "Session (5-hour)"
         },
         "sourceSession": {
           "hint": "From a {product} session, {when}."
+        },
+        "used": {
+          "status": "{percent}% used"
         },
         "waiting": {
           "hint": "Start a {product} session to see usage."

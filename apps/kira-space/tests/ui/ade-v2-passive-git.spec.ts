@@ -25,11 +25,28 @@ const TIP = 'c0ffee0000000000000000000000000000000000';
 const t = (id: string) => `[data-testid="${id}"]`;
 const row = (page: Page) => page.locator(`${t('ade-branch-row')}[data-branch-id="${ROW}"]`);
 
+// The row as the backend reports it, unmerged so the tag rules reach the remote-commits one.
+function remoteAheadFields(): Partial<AdeBoardFx['branches'][number]> {
+  const [br] = contract<{ upstream: string; upstreamAhead: number; upstreamBehind: number }[]>(
+    SCENARIO,
+    'AdeTaskService.Board#remoteAhead',
+  );
+  if (!br) throw new Error('contract has no row');
+  return {
+    upstream: br.upstream,
+    upstreamAhead: br.upstreamAhead,
+    upstreamBehind: br.upstreamBehind,
+    mergedIntoMain: false,
+    mergedAt: null,
+  };
+}
+
 function boardWith(
-  key: 'pushed' | 'inferred' | 'goneKept',
+  key: 'pushed' | 'remoteAhead' | 'inferred' | 'goneKept',
   edit?: (b: AdeBoardFx) => void,
 ): AdeBoardFx {
-  const extra = key === 'pushed' ? { remoteTip: TIP } : {};
+  const extra =
+    key === 'pushed' ? { remoteTip: TIP } : key === 'remoteAhead' ? remoteAheadFields() : {};
   return contractBoardRow(SCENARIO, key, ROW, TIP, extra, edit);
 }
 
@@ -59,6 +76,23 @@ test('contract: a branch whose remote ref lags shows no Pushed', async ({ relaun
   ]);
   await expect(row(page)).toBeVisible();
   await expect(row(page).locator(t('ade-branch-pushed'))).toHaveCount(0);
+});
+
+test('contract: new commits on the remote branch show a tag and a tooltip row', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: boardWith('remoteAhead') },
+    {
+      channel: IPC.adeTaskChangeRequests,
+      response: { ...adeFixture<object>('change-requests'), branches: {} },
+    },
+  ]);
+  const tag = row(page).locator(t('ade-tag'));
+  await expect(tag).toHaveAttribute('data-kind', 'remoteAhead');
+  await expect(tag).toHaveAttribute('aria-label', '1 on origin/feat/x');
+  const tip = await openBranchTip(page, TASK, ROW);
+  await expect(tip.locator(t('ade-branch-tip-remote'))).toHaveText('1 new commit on origin/feat/x');
 });
 
 test('contract: an inferred base is marked in the row tip', async ({ relaunch }) => {

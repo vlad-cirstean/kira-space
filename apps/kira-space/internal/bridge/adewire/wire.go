@@ -246,6 +246,9 @@ type ChangeRequest struct {
 	Mergeable string `json:"mergeable,omitempty"`
 	// AutoMerge marks auto-merge on.
 	AutoMerge bool `json:"autoMerge,omitempty"`
+	// Comments and Reviews are the host's totals; absent when the host does not say.
+	Comments *int `json:"comments,omitempty"`
+	Reviews  *int `json:"reviews,omitempty"`
 }
 
 // BranchChanges totals a branch's committed changes: files and lines.
@@ -473,7 +476,8 @@ const (
 	EventPush         = "push"
 
 	// Kira-observed events (actor kira). SessionEnd carries Ended, Code and Tool; ReminderSent
-	// carries Reminder and Step; CIChange carries Status (CIPassed or CIFailed).
+	// carries Reminder and Step; CIChange carries Status (CIPassed or CIFailed); PRChange carries
+	// Status (PRClosed, PRApproved or PRChangesRequested).
 	EventSessionStart    = "session.start"
 	EventSessionEnd      = "session.end"
 	EventSessionFinished = "session.finished"
@@ -482,6 +486,7 @@ const (
 	EventReminderSent    = "reminder.sent"
 	EventPROpen          = "pr.open"
 	EventPRMerge         = "pr.merge"
+	EventPRChange        = "pr.change"
 	EventCIChange        = "ci.change"
 
 	// SessionEnd Ended values.
@@ -491,6 +496,10 @@ const (
 	// CIChange Status values.
 	CIPassed = "passed"
 	CIFailed = "failed"
+	// PRChange Status values.
+	PRClosed           = "closed"
+	PRApproved         = "approved"
+	PRChangesRequested = "changesRequested"
 
 	// Auto-accept cause: a sub-task Kira created for an agent.
 	CauseTaskCreate = "task.create"

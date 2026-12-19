@@ -2,8 +2,9 @@ package crsnap
 
 import "encoding/json"
 
-// Version is the snapshot layout; a stored snapshot of another version is never compared.
-const Version = 1
+// Version is the snapshot layout. v1 lacked ReviewDecision; it still decodes, and Transitions skips
+// the review comparisons against it. Any other version is never compared.
+const Version = 2
 
 // CRSnap is a branch's observed change request; Present false means none.
 type CRSnap struct {
@@ -13,6 +14,8 @@ type CRSnap struct {
 	State       string `json:"state,omitempty"` // open | draft | merged | closed
 	Title       string `json:"title,omitempty"`
 	ChecksState string `json:"checksState,omitempty"`
+	// ReviewDecision is "" | APPROVED | CHANGES_REQUESTED | REVIEW_REQUIRED.
+	ReviewDecision string `json:"reviewDecision,omitempty"`
 }
 
 // Encode returns the stored form, stamped with the current Version.
@@ -29,10 +32,10 @@ func decode[T any](stored string, v *T, version func(T) int) bool {
 	if err := json.Unmarshal([]byte(stored), v); err != nil {
 		return false
 	}
-	return version(*v) == Version
+	return version(*v) == Version || version(*v) == 1
 }
 
-// DecodeCR reads a stored change request snapshot; false when unreadable or of another version.
+// DecodeCR reads a stored change request snapshot; false when unreadable or of an unknown version.
 func DecodeCR(stored string, v *CRSnap) bool {
 	return decode(stored, v, func(s CRSnap) int { return s.V })
 }

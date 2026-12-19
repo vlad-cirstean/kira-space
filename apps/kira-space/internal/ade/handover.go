@@ -35,8 +35,9 @@ func handoverTooLong() error {
 // ErrHandoverChanged refuses an edit begun on an older copy of the row.
 var ErrHandoverChanged = errors.New("ade: handover changed since the edit began")
 
-// ErrHandoverReadOnly refuses an edit of a row that copies another task's text.
-var ErrHandoverReadOnly = errors.New("ade: handover is a copy of a child task's text")
+// ErrHandoverReadOnly refuses an edit of a row the user did not write: an agent's, a child task's
+// copy, or the orchestrator's.
+var ErrHandoverReadOnly = errors.New("ade: only the user's own notes can be edited")
 
 // draftText is a step's draft text; "" when none has text. One open draft per step.
 func draftText(drafts []model.AdeHandover) string {
@@ -100,7 +101,7 @@ func (b *TaskBoard) UpdateHandover(_ context.Context, id, body string, seenAt in
 		return invalid("handover %s not found", id)
 	}
 	switch {
-	case row.Source == model.AdeHandoverSourceChild:
+	case row.Source != model.AdeHandoverSourceUser:
 		return ErrHandoverReadOnly
 	case row.State == model.AdeHandoverNote && len(body) > maxNoteBytes:
 		return noteTooLong()

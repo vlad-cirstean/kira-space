@@ -332,6 +332,9 @@ const KIRA_LINES = [
   'PR #7 opened on feat/KIRA-12-login',
   'CI failed on feat/KIRA-12-login',
   'CI passed on feat/KIRA-12-login',
+  'Changes requested on PR #7',
+  'PR #7 approved',
+  'PR #7 closed without merge',
   'PR #7 merged',
   'Orchestrator closed',
 ];

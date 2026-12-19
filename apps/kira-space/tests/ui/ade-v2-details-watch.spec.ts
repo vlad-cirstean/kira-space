@@ -1,9 +1,7 @@
 import { expect, test } from './fixtures';
 import { openActivity, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
-import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
-import { emitWailsEvent } from './support/mockRuntime';
 
 // Contract ade-details-watch; backend half: flows/adeflow TestDetailsWatch (detailswatch_test.go).
 
@@ -24,33 +22,15 @@ const applied = (): ChainFx[] =>
     (h, i) => ({ ...h, id: `h_${i}`, taskId: TASK }),
   );
 
-test('contract: the newest note and the draft show the applied text with no disk banner', async ({
-  relaunch,
-}) => {
+test('contract: the newest note and the draft show the applied text', async ({ relaunch }) => {
   const entries = applied();
   const newest = entries.find((h) => h.state === 'note' && h.body === 'Newer note, edited.');
   if (!newest) throw new Error('contract has no applied note');
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskHandovers, response: { handovers: entries } },
-    { channel: IPC.adeTaskDetailsDiskChanges, response: [] },
   ]);
   await openActivity(page, TASK);
   const chain = page.locator(`${t('ade-task-chain')} [data-author]`);
   await expect(chain.filter({ hasText: newest.body })).toHaveCount(1);
   await expect(chain.filter({ hasText: 'Draft v1.' })).toHaveCount(1);
-  await expect(page.locator(t('ade-details-disk-banner'))).toHaveCount(0);
-});
-
-test('a board push refetches the disk changes of the open task', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskDetailsDiskChanges, response: [] },
-  ]);
-  await openActivity(page, TASK);
-  await expect(page.locator(t('ade-details-disk'))).toBeVisible();
-  await expect.poll(() => calls(control, IPC.adeTaskDetailsDiskChanges).length).toBeGreaterThan(0);
-  const before = calls(control, IPC.adeTaskDetailsDiskChanges).length;
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, { refs: false, taskIds: [TASK] });
-  await expect
-    .poll(() => calls(control, IPC.adeTaskDetailsDiskChanges).length)
-    .toBeGreaterThan(before);
 });

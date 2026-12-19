@@ -511,7 +511,7 @@ CREATE TABLE "git_host_change_requests" (
   url TEXT NOT NULL,
   review_decision TEXT NOT NULL DEFAULT '',
   checks_state TEXT NOT NULL DEFAULT '',
-  mergeable TEXT NOT NULL DEFAULT '', auto_merge INTEGER NOT NULL DEFAULT 0 CHECK (auto_merge IN (0, 1)),
+  mergeable TEXT NOT NULL DEFAULT '', auto_merge INTEGER NOT NULL DEFAULT 0 CHECK (auto_merge IN (0, 1)), comment_count INTEGER, review_count INTEGER,
   PRIMARY KEY (repo_key, number)
 ) STRICT;
 

@@ -175,6 +175,9 @@ export interface NeedsItem {
   branchId: string;
   sessionId: string;
   what: string;
+  /** The branch a branch-scoped wait names, for tooltips that already say the kind; `''` when the
+   * wait carries more than a branch (`what` then says it). */
+  subject: string;
   /** Extra fact, e.g. `took 1m 12s`; `''` when none. */
   detail: string;
   ageMs: number | null;
@@ -207,6 +210,7 @@ function item(kind: WaitKind, o: Extra): NeedsItem {
     action: ACTION[kind],
     branchId: '',
     sessionId: '',
+    subject: '',
     detail: '',
     ageMs: null,
     ...o,
@@ -320,6 +324,7 @@ function sessionItems(c: Ctx): NeedsItem[] {
         item('finished', {
           ...base,
           id: `finished:${s.id}`,
+          subject: c.nameOf(s.branchId),
           what: t('space.ade.needs.what.finished.label', { branch: c.nameOf(s.branchId) }),
           ageMs: c.age(s.lastActiveAt),
         }),
@@ -354,6 +359,7 @@ function rebaseItem(c: Ctx, b: Branch): NeedsItem | null {
     id: `rebase:${b.id}`,
     taskId: b.taskId,
     branchId: b.id,
+    subject: c.nameOf(b.id),
     what: t('space.ade.needs.what.rebasePending.label', { branch: c.nameOf(b.id) }),
   });
 }
@@ -386,6 +392,7 @@ function pushItem(c: Ctx, b: Branch): NeedsItem | null {
     id: `push:${b.id}`,
     taskId: b.taskId,
     branchId: b.id,
+    subject: c.nameOf(b.id),
     what: t('space.ade.needs.what.pushPending.label', { branch: c.nameOf(b.id) }),
   });
 }
@@ -401,6 +408,7 @@ function prItem(c: Ctx, b: Branch): NeedsItem | null {
     return item('CI failed', {
       ...base,
       id: `ci:${b.id}`,
+      subject: vars.branch,
       what: t('space.ade.needs.what.ciFailed.label', vars),
     });
   }
@@ -408,6 +416,7 @@ function prItem(c: Ctx, b: Branch): NeedsItem | null {
     return item('CI running', {
       ...base,
       id: `ci:${b.id}`,
+      subject: vars.branch,
       what: t('space.ade.needs.what.ciRunning.label', vars),
     });
   }
@@ -415,6 +424,7 @@ function prItem(c: Ctx, b: Branch): NeedsItem | null {
   return item('PR awaiting merge', {
     ...base,
     id: `pr:${b.id}`,
+    subject: vars.branch,
     what: t('space.ade.needs.what.prAwaitingMerge.label', vars),
   });
 }
@@ -432,6 +442,7 @@ function branchItems(c: Ctx): NeedsItem[] {
           id: `setup:${b.id}`,
           taskId: b.taskId,
           branchId: b.id,
+          subject: c.nameOf(b.id),
           what: t('space.ade.needs.what.setupFailed.label', { branch: c.nameOf(b.id) }),
           detail:
             b.setup.note ||

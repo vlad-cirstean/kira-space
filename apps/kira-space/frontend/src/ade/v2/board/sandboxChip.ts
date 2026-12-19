@@ -86,7 +86,7 @@ export function sandboxChip(
       },
       {
         label: t('space.ade.sandbox.rows.harden.label'),
-        value: sandbox.harden ? t('space.ade.sandbox.rows.on.label') : t('common.off.status'),
+        value: sandbox.harden ? t('common.on.status') : t('common.off.status'),
         coverage: sandbox.harden ? of('harden') : null,
       },
     ],

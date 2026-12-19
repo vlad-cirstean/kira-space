@@ -20,7 +20,7 @@ import (
 )
 
 // While an agent holds a Space grant, the task folder is watched and saves inside an agent's tool
-// window apply as that agent's; others stay external edits for the disk banner. With several grants
+// window apply as that agent's; others stay on disk unapplied. With several grants
 // a save goes to the agent whose tool window is open, else to one with no hook signal.
 
 const (
@@ -49,7 +49,6 @@ type taskWatch struct {
 	mu      sync.Mutex
 	callers map[string]*callerRef
 	paths   map[string]agentmcp.SpaceCall // slash paths relative to root since the last pass, by writer
-	outside int                           // saves seen outside the agent's tool window since the last pass
 	stopped bool
 	done    chan struct{}
 }
@@ -254,12 +253,7 @@ func (b *TaskBoard) stopTaskWatches() {
 	b.watchMu.Lock()
 	all := b.watches
 	b.watches = nil
-	idle := b.idle
-	b.idle = nil
 	b.watchMu.Unlock()
-	if idle != nil {
-		idle.stop()
-	}
 	for _, tw := range all {
 		tw.stop()
 	}
@@ -377,8 +371,6 @@ func (t *taskWatch) queue(rel string) {
 	}
 	if call, ok := t.writer(); ok {
 		t.paths[rel] = call
-	} else if _, ok := t.paths[rel]; !ok {
-		t.outside++
 	}
 	t.mu.Unlock()
 	t.deb.Schedule()
@@ -386,9 +378,8 @@ func (t *taskWatch) queue(rel string) {
 
 // writer is the live agent that plausibly wrote a save seen now: the one whose tool call is open
 // or just ended, else one with no hook signal. Two agents inside a tool window at once leave the
-// writer unknown, so the save stays on the disk banner instead of naming a guess. A save outside
-// every window is the user's external edit: it stays for the banner, never applies as an agent's
-// (mu held).
+// writer unknown, so the save stays unapplied instead of naming a guess. A save outside every
+// window is an external edit: it never applies as an agent's (mu held).
 func (t *taskWatch) writer() (agentmcp.SpaceCall, bool) {
 	keys := make([]string, 0, len(t.callers))
 	for k := range t.callers {
@@ -425,11 +416,7 @@ func (t *taskWatch) writer() (agentmcp.SpaceCall, bool) {
 const toolWindowGrace = 3 * time.Second
 
 func (t *taskWatch) fire() {
-	batches, outside := t.take()
-	if len(batches) == 0 && outside > 0 {
-		t.b.notifyBoardNow(taskChanged(t.taskID))
-	}
-	t.run(batches)
+	t.run(t.take())
 }
 
 // writeBatch is the paths one agent wrote.
@@ -438,7 +425,7 @@ type writeBatch struct {
 	rels []string
 }
 
-func (t *taskWatch) take() (batches []writeBatch, outside int) {
+func (t *taskWatch) take() (batches []writeBatch) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	by := map[string]*writeBatch{}
@@ -455,8 +442,7 @@ func (t *taskWatch) take() (batches []writeBatch, outside int) {
 	}
 	sort.Slice(batches, func(i, j int) bool { return batches[i].rels[0] < batches[j].rels[0] })
 	t.paths = map[string]agentmcp.SpaceCall{}
-	outside, t.outside = t.outside, 0
-	return batches, outside
+	return batches
 }
 
 // run applies each batch as its writer.
@@ -476,6 +462,5 @@ func (t *taskWatch) stop() {
 	t.deb.Stop() // waits for an in-flight pass
 	_ = t.closeSrc()
 	<-t.done
-	batches, _ := t.take()
-	t.run(batches)
+	t.run(t.take())
 }

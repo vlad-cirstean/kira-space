@@ -110,8 +110,6 @@ func New(cfg Config) *Service {
 
 const maxIgnoredReported = 10
 
-func Sum(b []byte) string { return sum(b) }
-
 func sum(b []byte) string {
 	h := sha256.Sum256(b)
 	return hex.EncodeToString(h[:])
@@ -507,43 +505,4 @@ func (s *Service) putRow(tx Tx, req Request, rel string, class Class, row model.
 		row.AcceptedSHA256, row.AcceptedBy, row.AcceptedAt = hash, writerName(req.Session.Role, req.Session.Key), s.nowMs()
 	}
 	return tx.PutFile(row)
-}
-
-// Changed lists paths whose size or version differ from the index, without reading files.
-func (s *Service) Changed(ctx context.Context, taskID string) ([]string, error) {
-	st, err := s.cfg.Open(taskID)
-	if err != nil {
-		return nil, err
-	}
-	rows, err := s.cfg.Index.Files(taskID)
-	if err != nil {
-		return nil, err
-	}
-	entries, err := st.List(ctx, store.ListOptions{MaxDepth: MaxDepth, MaxFiles: MaxFilesPerTask})
-	if err != nil && !errors.Is(err, store.ErrTooManyFiles) {
-		return nil, err
-	}
-	byPath := make(map[string]model.TaskFile, len(rows))
-	for _, r := range rows {
-		byPath[r.RelPath] = r
-	}
-	var out []string
-	seen := make(map[string]bool, len(entries))
-	for _, e := range entries {
-		seen[e.Rel] = true
-		if e.Dir || !s.handles(Classify(e.Rel).Kind) {
-			continue
-		}
-		r, ok := byPath[e.Rel]
-		if !ok || r.Review != model.TaskFileAccepted || r.Size != e.Size || r.Version != string(e.Version) {
-			out = append(out, e.Rel)
-		}
-	}
-	for p, r := range byPath {
-		if !seen[p] && r.Review == model.TaskFileAccepted {
-			out = append(out, p)
-		}
-	}
-	sort.Strings(out)
-	return out, nil
 }

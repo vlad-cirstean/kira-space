@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
@@ -150,23 +149,5 @@ func TestDetailsWritesLand(t *testing.T) {
 			}
 		}
 		app.Contract(t, drScenario, "AdeTaskService.Timeline#landed", tl, drMask)
-	})
-
-	t.Run("outside save with no live agent is a banner only", func(t *testing.T) {
-		dfWrite(t, folder, newer, "Edited in an outside editor.")
-		time.Sleep(3 * 300 * time.Millisecond)
-		var found bool
-		for _, c := range dfDisk(t, app, id) {
-			if c.Path == newer && c.State == "edited" {
-				found = true
-			}
-		}
-		if !found {
-			t.Fatalf("disk changes = %+v, want the outside save listed", dfDisk(t, app, id))
-		}
-		if !dfNoApproval(t, app) {
-			t.Fatal("an approval is raised for an outside save")
-		}
-		app.Contract(t, drScenario, "AdeTaskService.DetailsDiskChanges#outside", dfDisk(t, app, id), drMask)
 	})
 }

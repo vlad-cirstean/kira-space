@@ -51,10 +51,6 @@ func proofFolder(slug string) string { return "proofs/" + slug + "/" }
 
 func isProofKind(k Kind) bool { return k == KindProof || k == KindProofData || k == KindProofImage }
 
-func (s *Service) handles(k Kind) bool {
-	return s.cfg.Handlers[k] != nil || (isProofKind(k) && s.cfg.Proof != nil)
-}
-
 func unitSlugs(paths []string) []string {
 	var out []string
 	seen := map[string]bool{}

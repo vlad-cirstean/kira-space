@@ -113,7 +113,7 @@ function done(kind: 'review' | 'comment'): void {
           disabled
           data-testid="ade-review-actions-trigger"
         >
-          {{ t('space.ade.board.branchTag.review.label') }}
+          {{ t('common.review.label') }}
         </Button>
       </TooltipDisabledTrigger></TextTooltip
     >
@@ -141,7 +141,7 @@ function done(kind: 'review' | 'comment'): void {
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
           <Button variant="title" size="title-labelled" data-testid="ade-review-actions-trigger">
-            {{ t('space.ade.board.branchTag.review.label') }}
+            {{ t('common.review.label') }}
             <CodiconIcon name="chevron-down" :size="16" />
           </Button>
         </DropdownMenuTrigger>

@@ -2,7 +2,6 @@
 import { useKeptScroll } from '@workbench/behaviour/viewState';
 import { useTemplateRef } from 'vue';
 import AdeLinkStrip from '../links/AdeLinkStrip.vue';
-import AdeDetailsDiskBanner from './AdeDetailsDiskBanner.vue';
 import AdeTaskChain from './AdeTaskChain.vue';
 import type { ActivityProps } from './taskTimeline';
 
@@ -21,7 +20,6 @@ useKeptScroll(() => `ade:activity:${props.task.id}`, bodyEl);
     class="flex min-h-0 flex-1 flex-col gap-2 overflow-auto px-3 py-2"
     data-testid="ade-activity-tab"
   >
-    <AdeDetailsDiskBanner :task-id="task.id" :readonly="readonly" :active="active" />
     <!-- An archived task has no Main tab, so its links show here. -->
     <AdeLinkStrip
       v-if="readonly"

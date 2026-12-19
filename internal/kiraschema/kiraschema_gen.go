@@ -1063,6 +1063,8 @@ var GitHostChangeRequests = struct {
 	ChecksState    string
 	Mergeable      string
 	AutoMerge      string
+	CommentCount   string
+	ReviewCount    string
 }{
 	Table:          "git_host_change_requests",
 	RepoKey:        "repo_key",
@@ -1082,6 +1084,8 @@ var GitHostChangeRequests = struct {
 	ChecksState:    "checks_state",
 	Mergeable:      "mergeable",
 	AutoMerge:      "auto_merge",
+	CommentCount:   "comment_count",
+	ReviewCount:    "review_count",
 }
 
 // GitHostSyncState names table git_host_sync_state.

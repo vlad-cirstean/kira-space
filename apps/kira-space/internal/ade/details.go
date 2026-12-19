@@ -23,7 +23,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/taskfiles"
@@ -47,24 +46,14 @@ type detailsFiles struct {
 	// fileErrs holds open problems of agent writes, by task and path.
 	fileErrs map[string]map[string]fileError
 
-	// disk is each task's last DiskChanges answer, served while a task op holds the lock.
-	diskMu  sync.Mutex
-	disk    map[string][]adewire.DiskChange
-	diskGen map[string]uint64
-
 	hostMemo sync.Map // task id -> host id
 }
 
-// forgetTask drops the per-task state of a task leaving the board: file errors, disk answer and
-// host memo.
+// forgetTask drops the per-task state of a task leaving the board: file errors and host memo.
 func (df *detailsFiles) forgetTask(taskID string) {
 	df.mu.Lock()
 	delete(df.fileErrs, taskID)
 	df.mu.Unlock()
-	df.diskMu.Lock()
-	delete(df.disk, taskID)
-	delete(df.diskGen, taskID)
-	df.diskMu.Unlock()
 	df.hostMemo.Delete(taskID)
 }
 
@@ -82,7 +71,6 @@ func (b *TaskBoard) initDetails() {
 	df := &detailsFiles{
 		b: b, idx: taskfiles.RepoIndex(d.TaskFiles), cache: repos.DetailsCache{Dialect: d.Tasks.Dialect}, root: d.FilesDir,
 		fileErrs: map[string]map[string]fileError{},
-		disk:     map[string][]adewire.DiskChange{}, diskGen: map[string]uint64{},
 	}
 	h := &detailsHandlers{b: b, df: df}
 	cfg := taskfiles.Config{
@@ -298,7 +286,6 @@ func (b *TaskBoard) mirrorTask(taskID string, o mirrorOpts) {
 }
 
 func (df *detailsFiles) mirror(b *TaskBoard, taskID string, o mirrorOpts) error {
-	defer df.dropDisk(taskID)
 	tc, err := b.loadTaskCtx(taskID)
 	if err != nil {
 		return nil // archived tasks keep the files they have
@@ -408,7 +395,7 @@ func (df *detailsFiles) writeWanted(ctx context.Context, st store.Store, taskID 
 		case w.kind == taskfiles.KindLinks && err == nil && df.sameLinks(raw, w.data):
 			return nil
 		case !w.force && !(hasRow && err == nil && row.AcceptedSHA256 == diskSum):
-			return nil // an edit nobody settled: the disk banner shows it
+			return nil // an edit nobody settled stays on disk
 		}
 	}
 	return df.svc.Write(ctx, taskID, w.rel, w.data, by, func(tx taskfiles.Tx) error {

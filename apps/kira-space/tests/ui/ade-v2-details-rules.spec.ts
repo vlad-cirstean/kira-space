@@ -5,18 +5,14 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { row } from './support/links';
 
-// Every agent write lands: no approval, no auto-accept line, no Undo. An outside save is a disk
-// banner row. Contract ade-details-rules; backend half: flows/adeflow TestDetailsWritesLand.
+// Every agent write lands: no approval, no auto-accept line, no Undo, and the agent's notes are
+// read-only for the user. Contract ade-details-rules; backend half: flows/adeflow
+// TestDetailsWritesLand.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';
 const SCENARIO = 'ade-details-rules';
 
-interface DiskFx {
-  path: string;
-  state: string;
-  diff: string;
-}
 interface ArtifactFx {
   title: string;
   source: string;
@@ -50,22 +46,27 @@ test('contract: a landed write leaves no auto-accept entry and no Undo in the ti
   await expect(page.locator(t('ade-timeline-undo'))).toHaveCount(0);
 });
 
-test('contract: a save from outside shows as a banner row with Accept and Discard, no approval', async ({
+test("contract: another agent's note shows in the chain and offers no Edit", async ({
   relaunch,
 }) => {
-  const changes = contract<DiskFx[]>(SCENARIO, 'AdeTaskService.DetailsDiskChanges#outside');
-  const [change] = changes;
-  if (!change) throw new Error('contract has no outside change');
+  const { handovers } = contract<{ handovers: { source: string; state: string; body: string }[] }>(
+    SCENARIO,
+    'AdeTaskService.Handovers#otherAgentNote',
+  );
+  const agent = handovers.find((h) => h.state === 'note' && h.source === 'agent');
+  if (!agent) throw new Error('contract has no agent note');
   const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskDetailsDiskChanges, response: changes },
+    {
+      channel: IPC.adeTaskHandovers,
+      response: { handovers: handovers.map((h, i) => ({ ...h, id: `h_${i}`, taskId: TASK })) },
+    },
   ]);
   await openActivity(page, TASK);
-  await expect(page.locator(t('ade-details-disk-banner'))).toBeVisible();
-  await page.locator(t('ade-details-disk-review')).click();
-  const file = page.locator(t('ade-details-disk-file'));
-  await expect(file).toContainText(change.path);
-  await expect(file.locator(t('ade-details-disk-accept'))).toBeVisible();
-  await expect(file.locator(t('ade-details-disk-discard'))).toBeVisible();
+  const entry = page.locator(`${t('ade-task-chain')} [data-author="agent"]`).filter({
+    hasText: agent.body,
+  });
+  await expect(entry).toHaveCount(1);
+  await expect(entry.locator(t('ade-handover-edit'))).toHaveCount(0);
   await expect(page.locator(t('approvals-dialog'))).toHaveCount(0);
   expect(calls(control, IPC.approvalsAnswer)).toHaveLength(0);
 });

@@ -102,6 +102,13 @@ func (b *TaskBoard) recordPanelEdit(taskID, key, kind, label, before, after stri
 	if err != nil || tc.task.Kind == model.AdeTaskKindReview {
 		return
 	}
+	// Nothing to forward to until an agent session has existed for the task.
+	if b.deps.Sessions == nil {
+		return
+	}
+	if ever, err := b.deps.Sessions.HasTask(taskID); err != nil || !ever {
+		return
+	}
 	pe := &b.panelEdits
 	pe.mu.Lock()
 	defer pe.mu.Unlock()
@@ -310,6 +317,7 @@ func noteLabel(h model.AdeHandover) string {
 	return withPath("note", h.RelPath) + fmt.Sprintf(" (%s)", panelTime(h.CreatedAt))
 }
 
+// handoverLabel names a legacy user-source draft or handed row; only user-source rows are editable.
 func handoverLabel(h model.AdeHandover) string {
 	if h.State == model.AdeHandoverDraft {
 		return withPath("handover draft", h.RelPath) + fmt.Sprintf(" (%s)", cmpNonEmpty(h.FromStepName, h.FromStepID))

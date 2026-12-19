@@ -22,7 +22,7 @@ var dfMask = flowharness.Mask("id", "taskId", "createdAt", "updatedAt", "session
 
 func dfFolder(t *testing.T, app *flowharness.App, taskID string) string {
 	t.Helper()
-	res, err := app.W.AdeTask.DetailsFolder(ctx, adewire.DiskChangesArgs{TaskID: taskID})
+	res, err := app.W.AdeTask.DetailsFolder(ctx, adewire.TaskArgs{TaskID: taskID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,6 +95,21 @@ func dfHandoverBodies(t *testing.T, app *flowharness.App, taskID string) []strin
 	return out
 }
 
+// userNoteID is the oldest user note's id.
+func userNoteID(t *testing.T, app *flowharness.App, taskID string) string {
+	t.Helper()
+	id := ""
+	for _, h := range handovers(t, app, taskID) {
+		if h.State == "note" && h.Source == "user" {
+			id = h.ID
+		}
+	}
+	if id == "" {
+		t.Fatal("no user note in the chain")
+	}
+	return id
+}
+
 // dfSync is the watcher's pass as session-1: named files, or every task file.
 func dfSync(t *testing.T, app *flowharness.App, taskID string, rels ...string) string {
 	t.Helper()
@@ -126,15 +141,6 @@ func dfSyncAs(t *testing.T, app *flowharness.App, taskID, session string, rels .
 	return reply
 }
 
-func dfDisk(t *testing.T, app *flowharness.App, taskID string) []adewire.DiskChange {
-	t.Helper()
-	res, err := app.W.AdeTask.DetailsDiskChanges(ctx, adewire.DiskChangesArgs{TaskID: taskID})
-	if err != nil {
-		t.Fatal(err)
-	}
-	return res
-}
-
 func TestDetailsFiles(t *testing.T) {
 	app := flowharness.New(t)
 	repo, _ := cloneWithMain(app, filepath.Join(app.Work, "api"))
@@ -157,9 +163,6 @@ func TestDetailsFiles(t *testing.T) {
 	noteRel := files[0]
 	if !strings.HasPrefix(dfRead(t, folder, "README.md"), "<!--") && !strings.Contains(dfRead(t, folder, "README.md"), "Login form") {
 		t.Fatalf("README = %q, want the task title", dfRead(t, folder, "README.md"))
-	}
-	if d := dfDisk(t, app, task.ID); len(d) != 0 {
-		t.Fatalf("disk changes after the app's own write = %+v, want none", d)
 	}
 
 	// 2. An agent adds a link in the links file: accepted, no approval.
@@ -229,32 +232,30 @@ func TestDetailsFiles(t *testing.T) {
 	}
 	app.Contract(t, dfScenario, "AdeTaskService.Handovers#otherAgentEdit", adewire.HandoversResult{Handovers: handovers(t, app, task.ID)}, dfMask)
 
-	// 6. A hand edit outside any pass is a disk change; Accept keeps it, Discard restores.
-	dfWrite(t, folder, noteRel, "Edited by hand.")
-	changes := dfDisk(t, app, task.ID)
-	if len(changes) != 1 || changes[0].Path != noteRel || changes[0].State != "edited" || changes[0].Diff == "" {
-		t.Fatalf("disk changes = %+v, want the hand-edited note", changes)
+	// 6. Only the user's own notes are editable: the agent's note is refused, the user's saves.
+	var agentNote adewire.Handover
+	for _, h := range handovers(t, app, task.ID) {
+		if h.Source == "agent" && h.State == "note" {
+			agentNote = h
+		}
 	}
-	app.Contract(t, dfScenario, "AdeTaskService.DetailsDiskChanges", changes, dfMask)
-	accept := adewire.DiskResolveArgs{TaskID: task.ID, Paths: []string{noteRel}}
-	app.Contract(t, dfScenario, "args:AdeTaskService.DetailsAcceptDisk", accept, dfMask)
-	if err := app.W.AdeTask.DetailsAcceptDisk(ctx, accept); err != nil {
+	if agentNote.ID == "" {
+		t.Fatal("no agent note in the chain")
+	}
+	refused := adewire.UpdateHandoverArgs{ID: agentNote.ID, Body: "Edited by the user."}
+	if err := app.W.AdeTask.UpdateHandover(ctx, refused); err == nil || !strings.Contains(err.Error(), "Only your own notes can be edited") {
+		t.Fatalf("edit of the agent's note = %v, want the own-notes refusal", err)
+	}
+	if !slices.Contains(dfHandoverBodies(t, app, task.ID), "note: "+agentEdit) {
+		t.Fatalf("chain = %q, want the agent's note untouched", dfHandoverBodies(t, app, task.ID))
+	}
+	own := adewire.UpdateHandoverArgs{ID: userNoteID(t, app, task.ID), Body: "Edited by hand."}
+	app.Contract(t, dfScenario, "args:AdeTaskService.UpdateHandover#ownNote", own, dfMask)
+	if err := app.W.AdeTask.UpdateHandover(ctx, own); err != nil {
 		t.Fatal(err)
 	}
 	if got := dfNote(t, app, task.ID); got != "Edited by hand." {
-		t.Fatalf("note after accept = %q", got)
-	}
-	if d := dfDisk(t, app, task.ID); len(d) != 0 {
-		t.Fatalf("disk changes after accept = %+v", d)
-	}
-	dfWrite(t, folder, noteRel, "Typo.")
-	discard := adewire.DiskResolveArgs{TaskID: task.ID, Paths: []string{noteRel}} // the dialog sends the paths it lists
-	app.Contract(t, dfScenario, "args:AdeTaskService.DetailsDiscardDisk", discard, dfMask)
-	if err := app.W.AdeTask.DetailsDiscardDisk(ctx, discard); err != nil {
-		t.Fatal(err)
-	}
-	if got := dfRead(t, folder, noteRel); got != "Edited by hand." {
-		t.Fatalf("note file after discard = %q, want it restored", got)
+		t.Fatalf("note after the user's edit = %q", got)
 	}
 	app.Contract(t, dfScenario, "AdeTaskService.Handovers#final", adewire.HandoversResult{Handovers: handovers(t, app, task.ID)}, dfMask)
 }

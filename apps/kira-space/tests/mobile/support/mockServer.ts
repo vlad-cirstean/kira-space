@@ -19,7 +19,7 @@ const AGENT_INFO = JSON.parse(
   readFileSync(resolve(__dirname, '../../contract/agent.json'), 'utf8'),
 ) as Record<string, unknown>;
 
-const fixture = (name: string): unknown =>
+export const fixture = (name: string): unknown =>
   JSON.parse(readFileSync(join(FIXTURES, `${name}.json`), 'utf8'));
 
 // The desktop defaults: no off days, a six-hour day.
@@ -54,6 +54,7 @@ interface State {
     runs?: unknown;
     computer?: unknown;
     timeline?: unknown;
+    changeRequests?: unknown;
   };
   eventsDown: boolean;
   pairWaiters: ServerResponse[];
@@ -277,6 +278,12 @@ export async function startMobileServer(): Promise<MobileServer> {
       json(res, 200, state.replies.planSettings ?? PLAN_SETTINGS);
     } else if (path === '/api/ade/board' && method === 'GET' && state.replies.board) {
       json(res, 200, state.replies.board);
+    } else if (
+      path === '/api/ade/change-requests' &&
+      method === 'GET' &&
+      state.replies.changeRequests
+    ) {
+      json(res, 200, state.replies.changeRequests);
     } else if (path in reads && method === 'GET') {
       json(res, 200, reads[path]);
     } else {

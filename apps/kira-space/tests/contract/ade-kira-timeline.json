@@ -118,6 +118,48 @@
         "branch": "feat/KIRA-12-login",
         "branchId": "<masked>",
         "id": "<masked>",
+        "kind": "pr.change",
+        "number": 7,
+        "status": "changesRequested",
+        "taskId": "<masked>",
+        "title": "Fix login"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/KIRA-12-login",
+        "branchId": "<masked>",
+        "id": "<masked>",
+        "kind": "pr.change",
+        "number": 7,
+        "status": "approved",
+        "taskId": "<masked>",
+        "title": "Fix login"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/KIRA-12-login",
+        "branchId": "<masked>",
+        "id": "<masked>",
+        "kind": "pr.change",
+        "number": 7,
+        "status": "closed",
+        "taskId": "<masked>",
+        "title": "Fix login"
+      },
+      {
+        "actor": {
+          "role": "kira"
+        },
+        "at": 0,
+        "branch": "feat/KIRA-12-login",
+        "branchId": "<masked>",
+        "id": "<masked>",
         "kind": "pr.merge",
         "number": 7,
         "taskId": "<masked>",

@@ -49,9 +49,14 @@ export function authorAria(a: NoteAuthor): string {
   }
 }
 
-/** A child's finish is a copy of another task's text: it is not edited here. */
+/** A child's finish is a copy of another task's text. */
 export function isReadOnlyEntry(h: Handover): boolean {
   return h.source === 'child';
+}
+
+/** Only the user's own notes are edited; every other author's entry is read-only. */
+export function canEditEntry(h: Handover): boolean {
+  return h.source === 'user';
 }
 
 /** The child a `child` row came from, `null` when the child is gone. */

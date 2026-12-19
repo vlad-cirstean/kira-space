@@ -157,6 +157,9 @@ export interface ChangeRequest {
   /** '' | mergeable | conflicting. */
   mergeable?: string;
   autoMerge?: boolean;
+  /** The host's totals; absent when it does not say. */
+  comments?: number;
+  reviews?: number;
 }
 /** Where a branch is checked out: a task, the main checkout, another worktree or nowhere. */
 interface BranchHolder {
@@ -445,22 +448,6 @@ export interface DismissFoundLinkArgs {
   taskId: string;
   url: string;
 }
-/** One task-folder file whose content differs from what the app accepted. */
-export interface DiskChange {
-  path: string;
-  kind: string;
-  state: 'new' | 'edited' | 'missing';
-  diff: string;
-  problem: string;
-}
-export interface DiskChangesArgs {
-  taskId: string;
-}
-/** Empty `paths` resolves every change. */
-export interface DiskResolveArgs {
-  taskId: string;
-  paths: string[];
-}
 export interface DetailsFolder {
   path: string;
 }
@@ -493,6 +480,7 @@ type TimelineEventKind =
   | 'reminder.sent'
   | 'pr.open'
   | 'pr.merge'
+  | 'pr.change'
   | 'ci.change';
 type SessionEnded = 'closed' | 'exited' | 'crashed';
 type StepDecision = 'accept' | 'sendBack' | 'skip' | 'divergence';
@@ -528,6 +516,7 @@ export interface TimelineEvent {
   outcome?: StepOutcome;
   reason?: string;
   workflow?: string;
+  /** `ci.change`: passed | failed. `pr.change`: closed | approved | changesRequested. */
   status?: string;
   waitingOn?: string;
   text?: string;

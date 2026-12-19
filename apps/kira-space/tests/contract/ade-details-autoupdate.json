@@ -1,13 +1,4 @@
 {
-  "AdeTaskService.DetailsDiskChanges#idle": [
-    {
-      "diff": "--- a/notes/<time>-<id:1>.md\n+++ b/notes/<time>-<id:1>.md\n@@ -1 +1 @@\n-First note.\n+Edited outside.\n",
-      "kind": "note",
-      "path": "notes/<time>-<id:1>.md",
-      "problem": "",
-      "state": "edited"
-    }
-  ],
   "AdeTaskService.TaskProofs#edited": {
     "proofs": [
       {
@@ -29,13 +20,6 @@
         ],
         "summary": "Checks Second"
       }
-    ]
-  },
-  "event:kira:adetask:board": {
-    "history": false,
-    "refs": false,
-    "taskIds": [
-      "T_alerts"
     ]
   },
   "event:kira:adetask:board#proofEdit": {

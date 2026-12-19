@@ -7,16 +7,14 @@ export { default as TooltipDisabledTrigger } from '@theme/components/ui/tooltip/
 export { default as TooltipProvider } from '@theme/components/ui/tooltip/TooltipProvider.vue';
 export { default as TooltipTrigger } from '@theme/components/ui/tooltip/TooltipTrigger.vue';
 
-// Both variants share the elevated ground; `default` is inline text, `surface` is a wide column layout.
+// Plain text keeps a tight pad; a structured body (`TooltipDetails`) gets 8px all round.
 export const tooltipContentVariants = cva(
   'data-open:animate-in data-open:fade-in-0 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-closed:animate-out data-closed:fade-out-0 duration-100 pointer-events-none z-(--kira-z-tooltip) rounded-kira bg-elevated text-fg border border-border shadow-kira text-kira-md break-words origin-(--reka-tooltip-content-transform-origin)',
   {
     variants: {
       variant: {
         default:
-          'inline-flex items-center gap-1.5 px-2 py-1 leading-snug has-data-[slot=kbd]:pr-1 has-data-[slot=tooltip-details]:items-start w-fit max-w-sm whitespace-pre-line',
-        surface:
-          'flex w-80 max-w-(--reka-tooltip-content-available-width) flex-col items-stretch gap-1.5 p-2',
+          'inline-flex items-center gap-1.5 px-2 py-1 leading-snug has-data-[slot=kbd]:pr-1 has-data-[slot=tooltip-details]:items-start has-data-[slot=tooltip-details]:p-2 w-fit max-w-sm whitespace-pre-line',
       },
     },
     defaultVariants: { variant: 'default' },

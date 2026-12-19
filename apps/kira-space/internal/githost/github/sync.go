@@ -15,7 +15,7 @@ const syncPageSize = 100
 
 const checksBatch = 50
 
-const syncPRFields = `id number title url state isDraft reviewDecision mergeable autoMergeRequest{enabledAt} updatedAt headRefName headRefOid baseRefName headRepositoryOwner{login} commits(last:1){nodes{commit{statusCheckRollup{state}}}}`
+const syncPRFields = `id number title url state isDraft reviewDecision mergeable autoMergeRequest{enabledAt} comments{totalCount} reviews{totalCount} updatedAt headRefName headRefOid baseRefName headRepositoryOwner{login} commits(last:1){nodes{commit{statusCheckRollup{state}}}}`
 
 const syncPageQuery = `query($owner:String!,$name:String!,$first:Int!,$after:String){repository(owner:$owner,name:$name){pullRequests(states:[OPEN,CLOSED,MERGED],orderBy:{field:UPDATED_AT,direction:DESC},first:$first,after:$after){pageInfo{endCursor hasNextPage} nodes{` + syncPRFields + `}}} rateLimit{remaining resetAt cost}}`
 
@@ -40,6 +40,12 @@ type gqlPR struct {
 	HeadOwner *struct {
 		Login string `json:"login"`
 	} `json:"headRepositoryOwner"`
+	Comments *struct {
+		TotalCount int `json:"totalCount"`
+	} `json:"comments"`
+	Reviews *struct {
+		TotalCount int `json:"totalCount"`
+	} `json:"reviews"`
 	Commits struct {
 		Nodes []struct {
 			Commit struct {
@@ -67,6 +73,12 @@ func (g gqlPR) toPR() PR {
 	}
 	if g.HeadOwner != nil {
 		pr.HeadRepoOwner = g.HeadOwner.Login
+	}
+	if g.Comments != nil {
+		pr.Comments = &g.Comments.TotalCount
+	}
+	if g.Reviews != nil {
+		pr.Reviews = &g.Reviews.TotalCount
 	}
 	switch g.State {
 	case "MERGED":

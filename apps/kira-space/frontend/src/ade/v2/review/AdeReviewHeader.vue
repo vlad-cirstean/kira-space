@@ -52,7 +52,7 @@ const headHint = computed(() => {
   <TaskWindowTitleBar
     :hue="hue"
     :icon="ICON.reviewCode"
-    :kind="t('space.ade.board.branchTag.review.label')"
+    :kind="t('common.review.label')"
     :title="title"
     testid="ade-review-header"
     title-testid="ade-review-title"

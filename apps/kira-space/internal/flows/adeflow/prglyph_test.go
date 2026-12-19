@@ -16,8 +16,9 @@ import (
 // pull request glyph; contract ade-pr-glyph: tests/ui/ade-v2-pr-glyph.spec.ts serves it as the
 // change-request read, keyed by branch name.
 
-// TestChangeRequestGlyphStatus: the board's change-request read carries review, mergeable and
-// auto-merge beside state and checks, for approved, draft, conflicted and merged PRs.
+// TestChangeRequestGlyphStatus: the board's change-request read carries review, mergeable,
+// auto-merge and the comment and review totals beside state and checks, for approved, draft,
+// conflicted, merged and closed PRs.
 func TestChangeRequestGlyphStatus(t *testing.T) {
 	forge := fakehost.New()
 	want := map[string]githost.ChangeRequest{
@@ -28,11 +29,12 @@ func TestChangeRequestGlyphStatus(t *testing.T) {
 		"feat/oauth-login-ui": {Number: 1425, Title: "Login screen UI", State: "draft", ChecksState: "PENDING"},
 		"feat/usage-billing": {
 			Number: 1427, Title: "Usage-based billing", State: "open", ReviewDecision: "CHANGES_REQUESTED",
-			ChecksState: "FAILURE", Mergeable: githost.MergeableConflict,
+			ChecksState: "FAILURE", Mergeable: githost.MergeableConflict, Comments: ptr(3), Reviews: ptr(1),
 		},
-		"fix/cart-flaky": {Number: 1431, Title: "Stabilise cart total test", State: "merged"},
+		"feat/billing-dashboard": {Number: 1433, Title: "Billing dashboard", State: "closed", Comments: ptr(2)},
+		"fix/cart-flaky":         {Number: 1431, Title: "Stabilise cart total test", State: "merged"},
 	}
-	names := []string{"feat/webhooks", "feat/oauth-login-ui", "feat/usage-billing", "fix/cart-flaky"}
+	names := []string{"feat/webhooks", "feat/oauth-login-ui", "feat/usage-billing", "fix/cart-flaky", "feat/billing-dashboard"}
 	for i, name := range names {
 		cr := want[name]
 		cr.HeadRef, cr.HeadOwner, cr.BaseRef = name, "acme", "main"
@@ -76,10 +78,26 @@ func TestChangeRequestGlyphStatus(t *testing.T) {
 		g := got[name]
 		wantState := w.State
 		if g.State != wantState || g.ChecksState != w.ChecksState || g.ReviewDecision != w.ReviewDecision ||
-			g.Mergeable != w.Mergeable || g.AutoMerge != w.AutoMerge {
-			t.Errorf("%s = %+v, want state %q checks %q review %q mergeable %q autoMerge %v",
-				name, g, wantState, w.ChecksState, w.ReviewDecision, w.Mergeable, w.AutoMerge)
+			g.Mergeable != w.Mergeable || g.AutoMerge != w.AutoMerge ||
+			!equalCount(g.Comments, w.Comments) || !equalCount(g.Reviews, w.Reviews) {
+			t.Errorf("%s = %+v, want state %q checks %q review %q mergeable %q autoMerge %v comments %v reviews %v",
+				name, g, wantState, w.ChecksState, w.ReviewDecision, w.Mergeable, w.AutoMerge, deref(w.Comments), deref(w.Reviews))
 		}
 	}
 	app.Contract(t, "ade-pr-glyph", "AdeTaskService.ChangeRequests", adewire.ChangeRequestsResult{Branches: got}, tpMask)
+}
+
+// equalCount compares two optional totals; nil is unknown, not zero.
+func equalCount(a, b *int) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
+}
+
+func deref(p *int) any {
+	if p == nil {
+		return nil
+	}
+	return *p
 }

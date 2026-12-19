@@ -26,6 +26,9 @@ type PR struct {
 	ChecksState    string `json:"checksState,omitempty"`
 	Mergeable      string `json:"mergeable,omitempty"`
 	AutoMerge      bool   `json:"autoMerge,omitempty"`
+	// Comments and Reviews are totals from the GraphQL sync; nil on REST reads.
+	Comments *int `json:"comments,omitempty"`
+	Reviews  *int `json:"reviews,omitempty"`
 }
 
 type rawPull struct {

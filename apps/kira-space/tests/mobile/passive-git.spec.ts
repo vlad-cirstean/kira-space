@@ -21,6 +21,11 @@ type Board = {
 };
 const board = () =>
   structuredClone(contract<Board>('mobile-attach-worktree', 'http:GET /api/ade/board#unattached'));
+// The contract masks the tasks' branch ids: point each task at its branches again.
+function relinkBranches(b: Board): void {
+  for (const task of b.tasks)
+    task.branchIds = b.branches.filter((x) => x.taskId === task.id).map((x) => x.id);
+}
 const taskId = (b: Board) => b.tasks.find((x) => x.title === 'Fix login')?.id ?? '';
 
 async function openTask(page: Page, url: string, b: Board): Promise<void> {
@@ -76,9 +81,7 @@ test('a branch whose remote tip is its tip reads Pushed, an inferred base is mar
     br.base = 'feat/parent';
     br.baseInferred = true;
   }
-  // The contract masks the task's branch ids.
-  for (const task of b.tasks)
-    task.branchIds = b.branches.filter((x) => x.taskId === task.id).map((x) => x.id);
+  relinkBranches(b);
   server.state.replies.board = b;
   await app();
   await openTask(page, server.url, b);
@@ -86,6 +89,34 @@ test('a branch whose remote tip is its tip reads Pushed, an inferred base is mar
   await expect(page.locator(t('phone-branch-inferred')).first()).toHaveText(
     'Base feat/parent, inferred',
   );
+});
+
+// Backend half: adeflow TestPassiveGitRemoteCommits, contract ade-passive-git.
+test('contract: new commits on the remote branch show a fact and the tag', async ({
+  page,
+  server,
+  app,
+}) => {
+  const [fx] = contract<{ upstream: string; upstreamAhead: number; upstreamBehind: number }[]>(
+    'ade-passive-git',
+    'AdeTaskService.Board#remoteAhead',
+  );
+  if (!fx) throw new Error('contract has no row');
+  const b = board();
+  for (const br of b.branches)
+    Object.assign(br, {
+      upstream: fx.upstream,
+      upstreamAhead: fx.upstreamAhead,
+      upstreamBehind: fx.upstreamBehind,
+    });
+  relinkBranches(b);
+  server.state.replies.board = b;
+  await app();
+  await openTask(page, server.url, b);
+  await expect(page.locator(t('phone-branch-remote')).first()).toHaveText(
+    '1 new commit on origin/feat/x',
+  );
+  await expect(page.locator(t('phone-branch-tag')).first()).toHaveText('1 on origin/feat/x');
 });
 
 // Backend half: adeflow TestPassiveGitWorktreeGone, contract ade-passive-git. The fixture board's
@@ -103,8 +134,7 @@ test('contract: a gone row with unmerged work stays, a merged one leaves a draft
   const b = board();
   const first = b.branches.find((x) => x.taskId === taskId(b));
   if (!first) throw new Error('board has no branch');
-  for (const task of b.tasks)
-    task.branchIds = b.branches.filter((x) => x.taskId === task.id).map((x) => x.id);
+  relinkBranches(b);
   const rowOf = () => page.locator(`${t('phone-branch')}[data-branch-id="${first.id}"]`);
   Object.assign(first, { name: kept.name, base: kept.base, worktree: '' });
   server.state.replies.board = b;

@@ -6,12 +6,12 @@ ADE board features: tab counts, change request watch, capture, frontend, review,
 
 Every SecondaryTabs `count` renders `Badge variant="count"`, in ADE and elsewhere. Labels carry no number; the count goes in the item's `count`.
 
-### Change request watch (P512, P932)
+### Change request watch (P512, P932, P935)
 
 - `ade.crWatcher` (owned by `TaskBoard`) keeps each live task branch's change request snapshot in `ade_tracked_items` (item `cr:<branchId>`, column `current_json`, migration 0070). It observes: at the end of `Refresh` (awaited), after a board change (at least `MinGap` apart), on a timer, and once at `Start`. Passes serialize on `runMu` and share a result through singleflight. A repo whose host lookup fails keeps its previous snapshot. The flow harness defaults to `Disabled`: only `Refresh` observes.
-- A moved snapshot schedules a reconcile of the repo (base follow). `updates.Transitions(prev, cur)` maps the move to `pr.open`, `pr.merge` and `ci.change` timeline events (`recordCRTransitions`); the first observation is the baseline and writes none.
+- A moved snapshot schedules a reconcile of the repo (base follow). `crsnap.Transitions(prev, cur)` maps the move to `pr.open`, `pr.merge`, `pr.change` (Status `closed`, `approved` or `changesRequested`) and `ci.change` timeline events (`recordCRTransitions`); the first observation is the baseline and writes none. `CRSnap` v2 adds `ReviewDecision`; a stored v1 snapshot never compares, so the upgrade pass is a silent baseline. A reopened change request records nothing.
 - No seen state, no Updates list and no tracking settings (P932): migration 0146 dropped them. Pull request glyph and Main tab PR row read the change request store, not tracked items.
-- Tests: `TestKiraTimeline` (`flows/adeflow/kiratimeline_test.go`, contract `ade-kira-timeline`), `updates.TestTransitions`.
+- Tests: `TestKiraTimeline` (`flows/adeflow/kiratimeline_test.go`, contract `ade-kira-timeline`), `crsnap.TestTransitions`.
 
 ### Clipboard capture (P430)
 
@@ -113,7 +113,7 @@ Every SecondaryTabs `count` renders `Badge variant="count"`, in ADE and elsewher
 A handover is text an agent leaves for the next one. Table `ade_task_handovers` (migration 0057): `handed` rows, plus at most one open `draft` per (task, step, target branch), enforced by a partial unique index (migration 0123).
 
 - Sources: `agent` (a `handovers/draft-<step>.md` file the agent saves; Kira applies it on save), `user` (notes), and for a parent task with children `orchestrator` (a child's brief) and `child` (a child's finish copied into its parent's chain).
-- `Task.handoverDrafts` carries the open drafts; `AdeTaskService.Handovers` returns the history, `UpdateHandover` edits or deletes a row (an empty body deletes). Notes over the limit fail with `backend.space.ade.handoverTooLong.body`.
+- `Task.handoverDrafts` carries the open drafts; `AdeTaskService.Handovers` returns the history, `UpdateHandover` edits or deletes a user note (an empty body deletes); other rows refuse with `ErrHandoverReadOnly`. Notes over the limit fail with `backend.space.ade.handoverTooLong.body`.
 - `session_id` (migration 0066): the Kira session that wrote the row. A resumed session keeps its id, so its next draft names it. `AdeOriginSession.vue` links a row to its session.
 - Tests: flows/adeflow `handover_test.go` (contract `ade-handover`) and tests/ui/ade-v2-handover.spec.ts.
 
@@ -123,7 +123,7 @@ A handover is text an agent leaves for the next one. Table `ade_task_handovers` 
 - Migration 0077 rebuilds the table with the wider state CHECK, copies each task's non-blank `notes` verbatim as one `note` row stamped with the task's `created_at` (no edit time existed), then drops the column. A blank-only note (spaces, tabs, newlines) copies nothing.
 - Author is derived, no column: `source user` is the user, `agent` and `run` are agent output (`notes/noteChain.ts`).
 - Limits by row kind: a `note` row up to 1 MiB (`backend.space.ade.notesTooLong.body`), drafts and handed rows 16 KiB. Prompts stay bounded by `capNotes`.
-- Wire: `AdeTaskService.AddNote` (archived tasks refuse); `UpdateHandover` edits or deletes any row; `Task.notes` is derived and read-only (user notes newest first, joined by a blank line; built in bulk by `BoardHandovers`). `CreateTaskArgs.notes` becomes the first note; capture adds the captured text as a note. `TaskPatch.notes` is gone. Launch, review and run prompts read the joined notes through `TaskBoard.userNotes`.
+- Wire: `AdeTaskService.AddNote` (archived tasks refuse); `UpdateHandover` edits or deletes a user note, other rows refuse with `ErrHandoverReadOnly`; `Task.notes` is derived and read-only (user notes newest first, joined by a blank line; built in bulk by `BoardHandovers`). `CreateTaskArgs.notes` becomes the first note; capture adds the captured text as a note. `TaskPatch.notes` is gone. Launch, review and run prompts read the joined notes through `TaskBoard.userNotes`.
 - Frontend: one editor, `notes/AdeNotesEditor.vue` (`v-model`, emits only after a user edit so an untouched editor never reports normalized text). It serves the chain entries (read-only view, edit in place), the composer and the Add popover. `parseWithLineBreaks` (`notes/notesDoc.ts`) keeps single newlines in agent text; `marked` options are global, so a per-editor option would leak. The composer is hidden by default; `state/adeNoteComposer.ts` keeps it revealed with its draft across tab and task switches, in memory only. The timeline skips `note` rows.
 - Tests: flows/adeflow `TestUnifiedNotes` (contract `ade-notes`), the migration test `migrate_unified_notes_test.go`, tests/ui/ade-v2-notes.spec.ts.
 - Selection (P582): body is `select-none`, and TipTap with `editable: false` renders `contenteditable="false"`, which the `base.css` opt-in misses; a read-only `AdeNotesEditor` adds `select-text` on `EditorContent`. Each chain entry with a body has a copy icon button (`useCopy`, body verbatim). The Run dialog handover and task notes cards are `select-text`.
@@ -133,9 +133,10 @@ A handover is text an agent leaves for the next one. Table `ade_task_handovers` 
 - `ade/v2/pr/prGlyph.ts` is the one PR status table: `PR_STATE_GLYPH`, `CHECK_GLYPH`, `REVIEW_GLYPH`, `MERGEABLE_GLYPH` and `prGlyph(status)`. `PrGlyph.vue` is the one component. Guard U215 keeps PR state icons out of every other file. Kind icons (generic `git-pull-request` naming a link or meta noun) stay where they are.
 - Input is `PrStatus`: `state`, `checksState`, `reviewDecision`, `mergeable`, `autoMerge`. The ADE wire `ChangeRequest` (board, task panel, phone) fits. `adewire.ChangeRequest` gained `reviewDecision`, `mergeable` and `autoMerge` through `wireChangeRequest`.
 - Shape is the state (Codicons: open, draft, merged, closed). A `StatusDot` corner badge is the checks (open and draft only; passed keeps the dot; pending and expected pulse). Under `prefers-reduced-motion` the base rule stops the pulse and the dot stays visible.
-- Tone for open and draft, first match: conflicts red, changes requested amber, auto-merge purple, approved green, else the state tone (open blue, draft grey). Merged is purple, closed grey. Review required and comment counts show in the tooltip only.
-- Variants: `button` (branch row, opens the PR), `tooltip` (task panel PR line), `inline` (phone plan cards: lines as text, since hover does not reach). Every reported part gets its own line, one element each.
-- Root attributes for specs: `data-pr-state`, `data-tone`, `data-checks`, `data-review`, `data-mergeable`, `data-auto-merge`.
+- Tone for open and draft, first match: conflicts red, changes requested amber, auto-merge purple, approved green, else the state tone (open blue, draft grey). Merged is purple, closed grey. Review required shows in the tooltip only. Closed reads "Closed without merge".
+- Variants: `button` (branch row, opens the PR), `tooltip` (task panel PR line), `inline` (phone plan cards: lines as text, since hover does not reach). Inline: every reported part gets its own line, one element each. The tooltip is `TooltipDetails` rows: State, Into (base ref), then one labelled row per part (`data-part`), error and warn values toned.
+- Comment and review totals (P935) are plain current facts, never "new since": `PrStatus.comments` and `reviews`, one tooltip line each (`data-part="comments"`, `"reviews"`) in every state when above 0. They come from the host sync (`comments{totalCount} reviews{totalCount}` in `syncPRFields`, columns `comment_count`, `review_count`, migration 0148), nil when the host does not say (Azure, REST reads, rows before the `GitHostSchemaVersion` 4 resync) and then no line.
+- Root attributes for specs: `data-pr-state`, `data-tone`, `data-checks`, `data-review`, `data-mergeable`, `data-auto-merge`, `data-comments`, `data-reviews`.
 
 
 ### Passive git facts (P907)
@@ -143,3 +144,4 @@ A handover is text an agent leaves for the next one. Table `ade_task_handovers` 
 - `Branch.remoteTip` is the tip of the branch's remote ref, set or not an upstream. `pushState(branch)` (`ade/v2/board/branchState.ts`) is the one rule: `none` without a remote tip, `pushed` when it equals `tip`, else `ahead`. A pushed row shows a Pushed badge (`ade-branch-pushed`, panel `ade-panel-pushed`, phone `phone-branch-pushed`) and is not push pending.
 - `Branch.baseInferred` marks a base Kira guessed when it adopted a worktree from git; the panel facts line adds "Base inferred" (`ade-panel-base-inferred`, phone `phone-branch-inferred`). Setting the base clears it.
 - `Board.unattached` lists worktrees that wait for a person: `{codeRepoId, path, branch, candidates, seenAt}`. `needsYou` raises a `worktree unattached` wait with action Attach on each candidate task; the desktop shows it in the task header (`AdeUnattachedBar`, `useAttachWorktree`), the phone in the needs list behind the write permission. A `push` timeline event renders as `Pushed <branch> to <remote>`.
+- `Branch.upstreamBehind` above 0 means commits on the remote branch the local one lacks. `remoteAheadText` (`branchState.ts`) is the one text; the `remoteAhead` tag rule (`BRANCH_RULES`, after `notPushed`, amber, no action), the tooltip row `ade-branch-tip-remote` and the phone fact `phone-branch-remote` read it. The inventory reports the upstream as a full ref; `upstreamName` strips `refs/remotes/`.

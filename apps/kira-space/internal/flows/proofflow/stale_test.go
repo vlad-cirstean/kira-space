@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/proof"
+	"github.com/kirathecat/kira-studio/internal/agentmcp"
 )
 
 // Contract proof-stale; tests/ui/studio/proof-stale.spec.ts is the UI half.
@@ -75,30 +75,17 @@ func TestProofStaleUserPaths(t *testing.T) {
 	s := f.save(t, "Login", tableStep("rows"))
 	f.app.Events.Wait(t, proof.ChannelChanged, named(s.ID), staleWait)
 	f.newest(t) // a later proof: Login is older
-	md := "proofs/" + s.Slug + "/proof.md"
-	accept := func(rel string) {
-		t.Helper()
-		if err := f.app.W.AdeTask.DetailsAcceptDisk(ctx, adewire.DiskResolveArgs{TaskID: f.taskID, Paths: []string{rel}}); err != nil {
-			t.Fatal(err)
-		}
-	}
 
-	// A save on disk changes no cache row: no event until the user accepts.
+	// A hand save on disk applies nothing: Kira offers no review, the user does not edit proofs.
 	before := session(t, f.app, s.ID)
 	mark := f.app.Events.Mark()
 	f.write(t, "Login", []map[string]any{tableStep("rows by hand")})
 	time.Sleep(staleQuiet)
 	if n := namedSince(f, mark, s.ID); n != 0 {
-		t.Fatalf("%d proof events for an unaccepted save, want none", n)
+		t.Fatalf("%d proof events for a hand save, want none", n)
 	}
-	accept(md)
-	f.app.Events.WaitAfter(t, mark, proof.ChannelChanged, named(s.ID), staleWait)
-	time.Sleep(staleQuiet)
-	if n := namedSince(f, mark, s.ID); n != 1 {
-		t.Fatalf("proof events = %d after the accept, want one", n)
-	}
-	if after := session(t, f.app, s.ID); after.Version == before.Version {
-		t.Fatalf("version = %q after the accept, want a new one", after.Version)
+	if after := session(t, f.app, s.ID); after.Version != before.Version {
+		t.Fatalf("version = %q after a hand save, want %q", after.Version, before.Version)
 	}
 
 	// Another agent's edit of an older proof lands as the next revision, one event each.
@@ -117,13 +104,15 @@ func TestProofStaleUserPaths(t *testing.T) {
 		t.Fatalf("second edit = %+v after %+v, want a new revision and version", second, first)
 	}
 
-	// Deleting the folder, accepted by the user, removes the proof.
+	// An agent pass over a deleted folder removes the proof.
 	del := f.idOf(t, "Newest")
 	mark = f.app.Events.Mark()
 	if err := os.RemoveAll(filepath.Join(f.folder, "proofs", "newest")); err != nil {
 		t.Fatal(err)
 	}
-	accept("proofs/newest/proof.md")
+	if _, err := f.app.W.AdeBoard.SyncTaskFiles(ctx, agentmcp.SpaceCall{TaskID: f.taskID, SessionID: "session-2"}, []string{"proofs/newest/proof.md"}); err != nil {
+		t.Fatal(err)
+	}
 	ev := f.app.Events.WaitAfter(t, mark, proof.ChannelChanged, named(del), staleWait)
 	time.Sleep(staleQuiet)
 	if n := namedSince(f, mark, del); n != 1 {

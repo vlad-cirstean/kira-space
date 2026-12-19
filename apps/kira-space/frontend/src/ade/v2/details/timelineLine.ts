@@ -1,4 +1,4 @@
-import { t } from '@theme/i18n';
+import { type MessageKey, t } from '@theme/i18n';
 import { denialText } from '../board/sandboxChip';
 import type { TimelineActor, TimelineEvent } from '../wire';
 import { STEP_MARKS } from './stepMarks';
@@ -92,6 +92,12 @@ function sessionLine(e: TimelineEvent): string {
   }
 }
 
+const PR_CHANGE_LINE: Record<string, MessageKey> = {
+  closed: 'space.ade.timeline.kind.prClosed.label',
+  approved: 'space.ade.timeline.kind.prApproved.label',
+  changesRequested: 'space.ade.timeline.kind.prChangesRequested.label',
+};
+
 function prLine(e: TimelineEvent): string {
   const branch = e.branch ?? '';
   switch (e.kind) {
@@ -99,6 +105,8 @@ function prLine(e: TimelineEvent): string {
       return t('space.ade.timeline.kind.prOpen.label', { number: e.number ?? 0, branch });
     case 'pr.merge':
       return t('space.ade.timeline.kind.prMerge.label', { number: e.number ?? 0 });
+    case 'pr.change':
+      return t(PR_CHANGE_LINE[e.status ?? ''] ?? PR_CHANGE_LINE.closed, { number: e.number ?? 0 });
     default:
       return t(
         e.status === 'failed'
@@ -156,6 +164,7 @@ export function eventLine(e: TimelineEvent): string {
         : t('space.ade.timeline.kind.reminderSentStep.label', { step: e.step ?? '' });
     case 'pr.open':
     case 'pr.merge':
+    case 'pr.change':
     case 'ci.change':
       return prLine(e);
     case 'stop.reminder':
@@ -211,6 +220,7 @@ const ICONS: Record<'created' | 'branch' | 'artifact' | TimelineEvent['kind'], s
   'reminder.sent': 'bell',
   'pr.open': 'git-pull-request',
   'pr.merge': 'git-merge',
+  'pr.change': 'git-pull-request',
   'ci.change': 'pass',
 };
 

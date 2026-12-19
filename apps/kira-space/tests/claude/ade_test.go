@@ -182,7 +182,7 @@ func TestAdeSession(t *testing.T) {
 	f.waitTurns(t, mark, launch.TerminalID, 1)
 	testx.WaitUntil(t, 10*time.Second, func() bool { return f.session(t, launch.SessionID).LastActiveAt > rec.LastActiveAt })
 
-	folder, err := f.W.AdeTask.DetailsFolder(ctx, adewire.DiskChangesArgs{TaskID: task.ID})
+	folder, err := f.W.AdeTask.DetailsFolder(ctx, adewire.TaskArgs{TaskID: task.ID})
 	if err != nil {
 		t.Fatal(err)
 	}

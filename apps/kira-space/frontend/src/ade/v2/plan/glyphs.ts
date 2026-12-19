@@ -30,6 +30,7 @@ export const BRANCH_TAG_GLYPH: Record<BranchTagKind, Glyph> = {
   rebaseInProgress: { icon: 'debug-pause', urgent: true },
   baseMissing: { icon: 'debug-disconnect', urgent: true },
   notPushed: { icon: 'cloud-upload' },
+  remoteAhead: { icon: 'cloud-download' },
   behind: { icon: 'arrow-down' },
   sharesFiles: { icon: 'files' },
   waiting: { icon: 'watch' },

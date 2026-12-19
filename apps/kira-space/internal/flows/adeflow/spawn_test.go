@@ -278,7 +278,7 @@ func TestStepAgentRemovedAction(t *testing.T) {
 }
 
 // With the orchestrator and a spawned agent live, a file edit in the task folder lands as an agent
-// write, not as drift for the disk banner.
+// write.
 func TestTaskFileEditWithSeveralAgents(t *testing.T) {
 	f := newSupFixture(t, []fakeagent.Action{{WaitFile: t.TempDir() + "/never"}})
 	f.start(t)
@@ -290,7 +290,4 @@ func TestTaskFileEditWithSeveralAgents(t *testing.T) {
 	const rel, body = "notes/20261101T100000-helper.md", "Helper note."
 	dfWrite(t, folder, rel, body)
 	testx.WaitUntil(t, waitFor, func() bool { return slices.Contains(dfHandoverBodies(t, f.app, f.task.ID), "note: "+body) })
-	if changes := dfDisk(t, f.app, f.task.ID); len(changes) != 0 {
-		t.Fatalf("disk changes = %+v, want the edit applied as an agent write", changes)
-	}
 }

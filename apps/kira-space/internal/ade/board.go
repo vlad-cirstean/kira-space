@@ -194,7 +194,6 @@ type TaskBoard struct {
 	watchMu    sync.Mutex
 	watches    map[string]*taskWatch
 	grants     map[string]int // live Space grants per task, watched or not
-	idle       *idleWatch     // watches task folders no agent watches
 	watchWG    sync.WaitGroup // final passes of stopped watchers
 	stopFlowW  func()
 	wfTimer    *time.Timer
@@ -850,6 +849,7 @@ func wireChangeRequest(cr githost.ChangeRequest) adewire.ChangeRequest {
 	return adewire.ChangeRequest{
 		Number: cr.Number, Title: cr.Title, State: cr.State, URL: cr.URL, BaseRef: cr.BaseRef, ChecksState: cr.ChecksState,
 		ReviewDecision: cr.ReviewDecision, Mergeable: cr.Mergeable, AutoMerge: cr.AutoMerge,
+		Comments: cr.Comments, Reviews: cr.Reviews,
 	}
 }
 

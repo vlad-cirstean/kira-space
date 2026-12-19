@@ -241,7 +241,7 @@ func TestAgentTrial(t *testing.T) {
 	task := f.createTask(t, "Agent trial")
 	orch, mark := f.openOrchestrator(t, task, "feat/trial")
 	o := f.installOpener(t, orch.Cwd)
-	folder, err := f.W.AdeTask.DetailsFolder(ctx, adewire.DiskChangesArgs{TaskID: task.ID})
+	folder, err := f.W.AdeTask.DetailsFolder(ctx, adewire.TaskArgs{TaskID: task.ID})
 	if err != nil {
 		t.Fatal(err)
 	}

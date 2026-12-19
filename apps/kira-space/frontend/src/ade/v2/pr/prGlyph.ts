@@ -1,4 +1,4 @@
-import { type MessageKey, t } from '@theme/i18n';
+import { type MessageKey, type MessageParams, t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import type { StatusTone } from '@theme/lib/statusTone';
 import type { Tone } from '../board/actions';
@@ -12,6 +12,9 @@ export interface PrStatus {
   reviewDecision?: string;
   mergeable?: string;
   autoMerge?: boolean;
+  /** The host's totals; absent when it does not say. */
+  comments?: number;
+  reviews?: number;
 }
 
 type PrState = 'open' | 'draft' | 'merged' | 'closed';
@@ -20,7 +23,11 @@ const PR_STATE_GLYPH: Record<PrState, { icon: string; tone: Tone; label: Message
   open: { icon: 'git-pull-request', tone: 'blue', label: 'common.action.open.label' },
   draft: { icon: 'git-pull-request-draft', tone: 'grey', label: 'common.draft.status' },
   merged: { icon: 'git-merge', tone: 'purple', label: 'common.merged.status' },
-  closed: { icon: 'git-pull-request-closed', tone: 'grey', label: 'common.closed.status' },
+  closed: {
+    icon: 'git-pull-request-closed',
+    tone: 'grey',
+    label: 'space.common.changeRequest.closedUnmerged.status',
+  },
 };
 
 const isPrState = (state: string): state is PrState => state in PR_STATE_GLYPH;
@@ -126,7 +133,7 @@ const isMergeable = (raw: string | undefined): raw is MergeableKey =>
 
 const AUTO_MERGE_LABEL: MessageKey = 'space.common.changeRequest.autoMerge.on.status';
 
-type PrPart = 'checks' | 'review' | 'mergeable' | 'autoMerge';
+type PrPart = 'checks' | 'review' | 'mergeable' | 'autoMerge' | 'comments' | 'reviews';
 
 export interface PrGlyphModel {
   icon: string;
@@ -136,8 +143,20 @@ export interface PrGlyphModel {
   review: ReviewKey | null;
   mergeable: MergeableKey | null;
   autoMerge: boolean;
-  /** Reported parts after the state, in tooltip order: checks, review, conflicts, auto-merge. */
-  lines: { part: PrPart; value: string; label: MessageKey; tone: StatusTone }[];
+  comments: number | null;
+  reviews: number | null;
+  /** Reported parts after the state, in tooltip order: checks, review, conflicts, auto-merge, then
+   * comment and review totals (every state). */
+  lines: {
+    part: PrPart;
+    value: string;
+    label: MessageKey;
+    tone: StatusTone;
+    vars?: MessageParams;
+    /** Tooltip row: the fact's name and its short value. */
+    rowLabel: MessageKey;
+    rowValue: string;
+  }[];
 }
 
 /** Shape is the state; tone is the first of conflicts (red), changes requested (amber), auto-merge
@@ -154,42 +173,100 @@ export function prGlyph(s: PrStatus): PrGlyphModel {
     review: null,
     mergeable: null,
     autoMerge: false,
+    comments: positive(s.comments),
+    reviews: positive(s.reviews),
     lines: [],
   };
-  if (!live) return out;
+  if (live) addLiveLines(out, s);
+  const totals: [PrPart, number | null, MessageKey, MessageKey][] = [
+    ['comments', out.comments, 'git.review.comments.count.label', 'git.review.pane.comments.label'],
+    [
+      'reviews',
+      out.reviews,
+      'space.common.changeRequest.reviews.status',
+      'space.ade.pr.row.reviews.label',
+    ],
+  ];
+  for (const [part, count, label, rowLabel] of totals) {
+    if (count !== null) {
+      out.lines.push({
+        part,
+        value: String(count),
+        label,
+        tone: 'neutral',
+        vars: { count },
+        rowLabel,
+        rowValue: String(count),
+      });
+    }
+  }
+  return out;
+}
 
+/** Checks, review, conflicts and auto-merge of an open or draft request; also sets the tone. */
+function addLiveLines(out: PrGlyphModel, s: PrStatus): void {
   const ck = checkKey(s.checksState);
   const g = ck ? CHECK_GLYPH[ck] : null;
   if (ck && g?.dot && g.rollup) {
     out.checks = { key: ck, dot: g.dot, pending: ck === 'pending' || ck === 'expected' };
-    out.lines.push({ part: 'checks', value: ck, label: g.rollup, tone: g.tone });
+    out.lines.push({
+      part: 'checks',
+      value: ck,
+      label: g.rollup,
+      tone: g.tone,
+      rowLabel: 'space.ade.pr.row.checks.label',
+      rowValue: t(g.label),
+    });
   }
   out.review = reviewKey(s.reviewDecision);
   if (out.review) {
     const r = REVIEW_GLYPH[out.review];
-    out.lines.push({ part: 'review', value: out.review, label: r.label, tone: r.tone });
+    out.lines.push({
+      part: 'review',
+      value: out.review,
+      label: r.label,
+      tone: r.tone,
+      rowLabel: 'common.review.label',
+      rowValue: t(r.label),
+    });
   }
   if (isMergeable(s.mergeable)) {
     out.mergeable = s.mergeable;
     const m = MERGEABLE_GLYPH[s.mergeable];
-    out.lines.push({ part: 'mergeable', value: s.mergeable, label: m.label, tone: m.tone });
+    out.lines.push({
+      part: 'mergeable',
+      value: s.mergeable,
+      label: m.label,
+      tone: m.tone,
+      rowLabel: 'common.merge.label',
+      rowValue: t(m.label),
+    });
   }
   if (s.autoMerge) {
     out.autoMerge = true;
-    out.lines.push({ part: 'autoMerge', value: 'on', label: AUTO_MERGE_LABEL, tone: 'info' });
+    out.lines.push({
+      part: 'autoMerge',
+      value: 'on',
+      label: AUTO_MERGE_LABEL,
+      tone: 'info',
+      rowLabel: 'space.ade.pr.row.autoMerge.label',
+      rowValue: t('common.on.status'),
+    });
   }
 
   if (out.mergeable === 'conflicting') out.tone = 'red';
   else if (out.review === 'changesRequested') out.tone = 'amber';
   else if (out.autoMerge) out.tone = 'purple';
   else if (out.review === 'approved') out.tone = 'green';
-  return out;
 }
+
+/** A total worth a line: positive; zero and unknown are `null`. */
+const positive = (n: number | undefined): number | null => (n && n > 0 ? n : null);
 
 /** State and every status line as one sentence, for an accessible name. */
 export function prStatusText(s: PrStatus): string {
   return prGlyph(s).lines.reduce(
-    (acc, l) => t('common.dotPair.label', { first: acc, second: t(l.label) }),
+    (acc, l) => t('common.dotPair.label', { first: acc, second: t(l.label, l.vars) }),
     prStateLabel(s.state),
   );
 }

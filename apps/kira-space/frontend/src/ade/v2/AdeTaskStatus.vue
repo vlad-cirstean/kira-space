@@ -24,7 +24,12 @@ const label = computed(() => first.value?.label ?? text.value);
 const extra = computed(() => shown.value.chips.slice(1));
 const waitingOn = computed(() => (top.value || props.parked ? '' : props.status.waitingOn));
 const rows = computed(() => {
-  const waits = props.waits.map((w) => ({ label: needsKindLabel(w.kind), value: w.what }));
+  const waits = props.waits.map((w) => ({
+    label: needsKindLabel(w.kind),
+    key: w.id,
+    value: w.subject || w.what,
+    class: w.subject ? 'font-data' : undefined,
+  }));
   const by = props.status.by;
   return by
     ? [...waits, { label: t('space.ade.status.setBy.label'), value: actorLabel(by) }]

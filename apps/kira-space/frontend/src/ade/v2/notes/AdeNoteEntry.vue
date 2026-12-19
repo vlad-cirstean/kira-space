@@ -22,6 +22,7 @@ import {
   AUTHOR_ICON,
   authorAria,
   authorLabel,
+  canEditEntry,
   childOf,
   entryTitle,
   isReadOnlyEntry,
@@ -145,7 +146,7 @@ function time(h: Handover): string {
         data-testid="ade-handover-copy"
       />
       <TooltipIconButton
-        v-if="!readonly && !editing && !isReadOnlyEntry(handover)"
+        v-if="!readonly && !editing && canEditEntry(handover)"
         icon="edit"
         :label="t('space.ade.handover.edit.tooltip')"
         data-testid="ade-handover-edit"
@@ -159,7 +160,6 @@ function time(h: Handover): string {
         v-model="text"
         compact
         focus-on-mount
-        :hard-breaks="author !== 'user'"
         data-testid="ade-handover-text"
         @submit="save"
       />

@@ -3,6 +3,7 @@ import type { TextPart } from '@theme/varText';
 import { formatCompactDuration } from '@workbench/behaviour/format';
 import type { Branch, Plan, Task } from '../wire';
 import { type BranchGraph, shortBranchName } from './branchGraph';
+import { upstreamName } from './branchState';
 import { branchParts } from './catalogParts';
 import { type RebaseAct, rebaseActs } from './rebaseActions';
 import type { StatusLabel } from './status';
@@ -91,6 +92,7 @@ export type BranchTagKind =
   | 'conflict'
   | 'rebaseConflicts'
   | 'notPushed'
+  | 'remoteAhead'
   | 'behind'
   | 'sharesFiles'
   | 'waiting'
@@ -271,7 +273,7 @@ const review: Rule = (i) => {
       )
     : tag(
         'review',
-        t('space.ade.board.branchTag.review.label'),
+        t('common.review.label'),
         'blue',
         t('space.ade.board.branchTag.review.tooltip'),
       );
@@ -400,6 +402,22 @@ const notPushed: Rule = (i) =>
       )
     : null;
 
+const remoteAhead: Rule = (i) =>
+  i.branch.upstreamBehind > 0
+    ? tag(
+        'remoteAhead',
+        t('space.ade.board.branchTag.remoteAhead.label', {
+          count: i.branch.upstreamBehind,
+          upstream: upstreamName(i.branch),
+        }),
+        'amber',
+        t('space.ade.board.branchTag.remoteAhead.tooltip', {
+          count: i.branch.upstreamBehind,
+          upstream: upstreamName(i.branch),
+        }),
+      )
+    : null;
+
 const behindMain: Rule = (i) =>
   rootIsMain(i) && i.branch.behind > 0
     ? tag(
@@ -518,6 +536,7 @@ const BRANCH_RULES: readonly Rule[] = [
   rebaseConflicts,
   pairCheckFailed,
   notPushed,
+  remoteAhead,
   behindMain,
   sharesFiles,
   waitingOnReview,

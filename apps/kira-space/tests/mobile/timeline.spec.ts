@@ -168,6 +168,8 @@ test('contract: Kira events and the last tool show on the phone', async ({ page,
   await expect(events.first()).toContainText('Orchestrator closed');
   await expect(events.filter({ hasText: 'CI failed on' })).toHaveAttribute('data-status', 'failed');
   await expect(events.filter({ hasText: 'PR #7 merged' })).toHaveCount(1);
+  for (const line of ['Changes requested on PR #7', 'PR #7 approved', 'PR #7 closed without merge'])
+    await expect(events.filter({ hasText: line })).toHaveCount(1);
 });
 
 test('contract: a session line shows its last tool on the phone', async ({ page, server }) => {

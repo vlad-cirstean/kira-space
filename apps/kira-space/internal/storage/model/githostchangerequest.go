@@ -2,7 +2,7 @@ package model
 
 // GitHostSchemaVersion is the persisted index layout; a lower stored value drops the repo's rows
 // and resyncs.
-const GitHostSchemaVersion = 3
+const GitHostSchemaVersion = 4
 
 // GitHostChangeRequest is one cached change request: State open|closed|merged, draft is open plus
 // Draft, times Unix ms.
@@ -22,6 +22,9 @@ type GitHostChangeRequest struct {
 	// Mergeable is "mergeable" | "conflicting" | ""; AutoMerge marks auto-merge on.
 	Mergeable string
 	AutoMerge bool
+	// Comments and Reviews are host totals; nil when unknown.
+	Comments  *int
+	Reviews   *int
 	UpdatedAt int64
 	SyncedAt  int64
 }
