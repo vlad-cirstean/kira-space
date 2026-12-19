@@ -1,21 +1,18 @@
 # ADE board
 
-ADE board features: tab counts, tracked updates, capture, frontend, review, stage handover, pull request glyph.
+ADE board features: tab counts, change request watch, capture, frontend, review, stage handover, pull request glyph.
 
 ### Tab counts (P466)
 
 Every SecondaryTabs `count` renders `Badge variant="count"`, in ADE and elsewhere. Labels carry no number; the count goes in the item's `count`.
 
-### Tracked-item updates (P512)
+### Change request watch (P512, P932)
 
-- Each task tracks items: `cr:<branchId>` (the branch's change request) and `branch:<branchId>`. Table `ade_tracked_items` (migration 0070) holds a seen and a current snapshot per item. First observation sets seen = current. A snapshot of another `updates.Version` resets seen = current. A value the host does not report is nil and never fires.
-- `internal/updates` is the one Go source of concepts: `Catalog` (kind, concept id, default), `Diff(kind, seen, current)` returning `Change{Concepts, Counts, Reset}` in catalog order. `frontend/src/state/trackingConcepts.ts` mirrors it; `tests/ui/settings-updates.spec.ts` proves the two equal through the `settings-tracking` contract.
-- `ade.updateWatcher` (owned by `TaskBoard`) observes: at the end of `Refresh` (awaited), after a board change (at least `MinGap` apart), on a timer, and once at `Start`. Passes serialize on `runMu` and share a result through singleflight. A repo whose host lookup fails, or a conflict check still running, keeps its previous snapshot. The flow harness defaults to `Disabled`: only `Refresh` observes.
-- Change request counts come from the sync query (`comments{totalCount}`, `reviews{totalCount}`, `assignees`): comment count = comments plus reviews. `GitHostSchemaVersion` 2 re-syncs stored rows once. The per-branch fallback and the detail query carry no counts; the watcher keeps the last known ones.
-- `AdeTaskService.TrackedUpdates` returns every item whose snapshots differ, concepts unfiltered. `MarkTrackedSeen(taskId, itemKeys)` sets seen = current (empty keys = all of the task; keys match `cr:<id>|branch:<id>`, at most 64). Both pushes use `kira:adetask:updates`, payload-free.
-- Settings `tracking.changeRequest|branch`: a whole-map leaf each. Read overlays catalog defaults on stored known keys; `Set` refuses an unknown concept. The server does not filter by settings: `ade/v2/updates/meaningful.ts` drops concepts the user turned off, and an item with none left shows nothing.
-- UI: `AdeUpdatesDot` on the task card (`ade-task-updated`) and per branch row (`ade-branch-updated-<id>`); `AdeTaskUpdates` strip in the Main tab with Mark seen buttons. Opening a pull request link marks `cr:<id>`, clicking a Main tab branch row, or a board branch row revealing it, marks `branch:<id>`.
-- Tests: `TestTrackedUpdates` and `TestTrackingSettings` (`flows/adeflow/trackedupdates_test.go`, contracts `ade-tracked-updates`, `settings-tracking`), `updates.TestDiff`, `tests/ui/ade-tracked-updates.spec.ts`, `tests/ui/settings-updates.spec.ts`.
+- `ade.updateWatcher` (owned by `TaskBoard`) keeps each live task branch's change request snapshot in `ade_tracked_items` (item `cr:<branchId>`, column `current_json`, migration 0070). It observes: at the end of `Refresh` (awaited), after a board change (at least `MinGap` apart), on a timer, and once at `Start`. Passes serialize on `runMu` and share a result through singleflight. A repo whose host lookup fails keeps its previous snapshot. The flow harness defaults to `Disabled`: only `Refresh` observes.
+- Change request counts come from the sync query (`comments{totalCount}`, `reviews{totalCount}`, `assignees`): comment count = comments plus reviews. `GitHostSchemaVersion` 2 re-syncs stored rows once. The per-branch fallback and the detail query carry no counts; `keepCRCounts` keeps the last known ones so the fallback is no snapshot move.
+- A moved snapshot schedules a reconcile of the repo (base follow). `updates.Transitions(prev, cur)` maps the move to `pr.open`, `pr.merge` and `ci.change` timeline events (`recordCRTransitions`); the first observation is the baseline and writes none.
+- No seen state, no Updates list and no tracking settings (P932): migration 0146 dropped them. Pull request glyph and Main tab PR row read the change request store, not tracked items.
+- Tests: `TestKiraTimeline` (`flows/adeflow/kiratimeline_test.go`, contract `ade-kira-timeline`), `updates.TestTransitions`.
 
 ### Clipboard capture (P430)
 

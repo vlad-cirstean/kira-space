@@ -17,6 +17,7 @@ On-disk state: data home, SQLite schema and migrations, secrets, metadata cache,
 - Renames: `custom_scripts` to `scripts`, `custom_script_collections` to `script_collections`, `saved_queries`, `filter_history`, `metadata_cache` to `connection_*`, `grpc_call_history` to `api_grpc_history`, `windows.order` and `tabs.order` to `sort_order`.
 - Runner: a migration whose first line is `-- kira:foreign-keys off` (`Migration.ForeignKeysOff`) runs on a pinned connection with `PRAGMA foreign_keys = OFF` (a no-op inside a transaction), then `PRAGMA foreign_key_check`; any row rolls the step back. Migrations are SQL only.
 - Migration 0107 (P751) deletes `hostview-*` window rows. Migration 0108 (P751) rebuilds `ade_tracked_items` without kind `issue`, deletes the `tracking.issue` setting and the `tracker` op log rows.
+- Migration 0146 (P932) drops branch items and the seen, `observed_at`, `changed_at` and `kind` columns of `ade_tracked_items`, and the `tracking.*` settings.
 - Dropped: `ade_workflow_last_valid` (merged into `config_last_valid`, folder `workflows`).
 
 ### Query builder (P553)
