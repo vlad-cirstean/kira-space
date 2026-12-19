@@ -63,10 +63,10 @@ test('Plan groups tasks by day and opens a task screen', async ({ page }) => {
   await expect(cart.locator('[data-slot="badge"]').first()).toBeVisible();
   // Frontend half of mobileflow TestPhoneReadsRealAde: the row sits on a task band with no colour
   // dot.
-  const head = cart.locator(t('plan-task-link'));
+  const head = cart.locator('[data-slot="card"] > div').first();
   expect(BAND_RGB).toContain(await head.evaluate((el) => getComputedStyle(el).backgroundColor));
-  await expect(head.locator('[data-slot="status-dot"]')).toHaveCount(0);
-  await head.click();
+  await expect(cart.locator('[data-slot="status-dot"]')).toHaveCount(0);
+  await cart.locator(t('plan-task-link')).click();
   await expect(page).toHaveURL(/\/task\//);
 });
 
