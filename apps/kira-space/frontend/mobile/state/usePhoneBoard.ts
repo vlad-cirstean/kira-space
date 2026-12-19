@@ -119,7 +119,7 @@ export const usePhoneBoard = createSharedComposable(() => {
     });
     const cal: Calendar = buildCalendar(today, settings);
     const bandOf = new Map<string, PhoneBand>();
-    const bands = phoneBands(view, settings.workdayHours);
+    const bands = phoneBands(view);
     for (const band of bands) for (const id of band.taskIds) bandOf.set(id, band);
 
     const branchById = new Map<string, Branch>(b.branches.map((br) => [br.id, br]));

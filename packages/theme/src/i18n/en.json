@@ -6862,20 +6862,11 @@
     },
     "plan": {
       "band": {
-        "dayOff": {
-          "label": "Day off"
-        },
-        "hours": {
-          "label": "{hours} / {cap} h"
-        },
         "overdue": {
           "label": "{count} overdue"
         },
         "today": {
           "empty": "Nothing planned today"
-        },
-        "weekend": {
-          "label": "Weekend"
         }
       },
       "baseInferred": {

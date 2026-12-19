@@ -7,16 +7,14 @@ export interface PhoneBand {
   isPast: boolean;
   dayOff: boolean;
   weekend: boolean;
-  hours: number;
-  cap: number;
-  /** Hours past the workday cap; 0 when within it. */
-  overHours: number;
   overdueCount: number;
   overflowCount: number;
   taskIds: string[];
+  /** The desktop band, read by the shared day head. */
+  source: TimelineBand;
 }
 
-function phoneBand(band: TimelineBand, cap: number): PhoneBand {
+function phoneBand(band: TimelineBand): PhoneBand {
   return {
     key: band.key,
     label: band.label,
@@ -24,17 +22,14 @@ function phoneBand(band: TimelineBand, cap: number): PhoneBand {
     isPast: band.isPast,
     dayOff: band.dayOff,
     weekend: band.weekend,
-    hours: band.hours,
-    cap,
-    overHours:
-      !band.isLater && band.hours > cap + 0.01 ? Math.round((band.hours - cap) * 10) / 10 : 0,
     overdueCount: band.overdueTaskIds.length,
     overflowCount: band.overflowTaskIds.length,
     taskIds: band.taskIds,
+    source: band,
   };
 }
 
 /** The desktop Plan's bands in its order; a band with no task is dropped, except Today. */
-export function phoneBands(view: TimelineView, cap: number): PhoneBand[] {
-  return view.bands.filter((b) => b.isToday || b.taskIds.length > 0).map((b) => phoneBand(b, cap));
+export function phoneBands(view: TimelineView): PhoneBand[] {
+  return view.bands.filter((b) => b.isToday || b.taskIds.length > 0).map(phoneBand);
 }

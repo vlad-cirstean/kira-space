@@ -31,7 +31,7 @@ describe('phone plan bands', () => {
     const settings = contract['http:GET /api/ade/plan-settings'] as never;
     const title = (id: string) => board.tasks.find((t) => t.id === id)?.title;
     const view = timeline(board, settings);
-    const bands = phoneBands(view, 6);
+    const bands = phoneBands(view);
     const sprint = board.tasks.find((t) => t.title === 'Plan the sprint')?.id ?? '';
     expect(view.entries.get(sprint)?.days).toEqual([1, 3]);
     // The 2h task merges before the 2d task planned first; Thu 24 is off and empty.
@@ -42,7 +42,7 @@ describe('phone plan bands', () => {
       ['Further out', ['Spike']],
     ]);
     expect(bands[0]?.overdueCount).toBe(1);
-    expect(bands[2]?.overHours).toBe(1);
+    expect(bands[2]?.source.overflowHours).toBe(1);
   });
 
   test('an unplaced review item lands right above the task that builds on it', () => {
@@ -73,7 +73,7 @@ describe('phone plan bands', () => {
       workdayHours: 6,
       spanDayShare: 0.5,
     };
-    const bands = phoneBands(timeline(board, settings), 6);
+    const bands = phoneBands(timeline(board, settings));
     expect(bands.map((b) => [b.label, b.taskIds])).toEqual([
       ['Today', ['a']],
       ['Wed 23', ['rev', 'b']],
