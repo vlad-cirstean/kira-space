@@ -1,10 +1,7 @@
 <script setup lang="ts">
-import CodiconIcon from '@theme/CodiconIcon.vue';
 import type { Hue } from '@theme/colour';
-import KeyValueList from '@theme/components/KeyValueList.vue';
-import { Separator } from '@theme/components/ui/separator';
+import TooltipDetails from '@theme/components/TooltipDetails.vue';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
-import VarText from '@theme/components/VarText.vue';
 import { t } from '@theme/i18n';
 import ColourChip from '@workbench/components/ColourChip.vue';
 import { computed } from 'vue';
@@ -26,17 +23,88 @@ const commits = computed(
   () => props.row.branch.name !== '' && (props.row.branch.ahead > 0 || props.row.branch.behind > 0),
 );
 const remote = computed(() => remoteAheadText(props.row.branch));
-const hasDetails = computed(
-  () =>
-    props.row.isReview ||
-    commits.value ||
-    remote.value !== '' ||
-    changes.value !== '' ||
-    props.row.base !== null ||
-    props.row.attach !== null ||
-    props.row.chips.merged.length + props.row.chips.deployed.length > 0,
-);
-const staleClass = (tone: string): string => (tone === 'stale' ? 'text-tone-amber' : '');
+type Row = NonNullable<InstanceType<typeof TooltipDetails>['$props']['rows']>[number];
+
+// A stale target keeps its sentence; an up-to-date one is said by its check mark.
+const targetRows = (
+  heading: string,
+  key: string,
+  targets: BranchRowModel['chips']['merged'],
+): Row[] =>
+  targets.map((c, i) => {
+    const stale = c.tone === 'stale';
+    return {
+      label: i === 0 ? heading : '',
+      key: `${key}-${i}`,
+      value: c.label,
+      note: stale ? c.tip : undefined,
+      class: stale ? 'text-tone-amber' : undefined,
+    };
+  });
+
+const rows = computed<Row[]>(() => {
+  const r = props.row;
+  const out: Row[] = [
+    {
+      label: t('common.field.status.label'),
+      key: 'status',
+      noteParts: tagParts.value,
+    },
+  ];
+  if (r.isReview) {
+    out.push({ label: t('space.ade.rowTip.owner.label'), key: 'owner', value: r.branch.owner });
+  }
+  if (r.base) {
+    out.push({
+      label: t('space.common.base.label'),
+      key: 'base',
+      parts: r.base.tip,
+      note: r.branch.baseInferred ? t('space.ade.branch.baseInferred.label') : undefined,
+      noteTestid: 'ade-branch-tip-base-inferred',
+    });
+  }
+  if (commits.value) {
+    out.push({
+      label: t('common.module.commits.label'),
+      key: 'commits',
+      value: t('space.ade.branch.aheadBehind.label', {
+        ahead: r.branch.ahead,
+        behind: r.branch.behind,
+      }),
+      testid: 'ade-branch-tip-commits',
+    });
+  }
+  if (remote.value) {
+    out.push({
+      label: t('space.ade.branch.remote.label'),
+      key: 'remote',
+      value: remote.value,
+      testid: 'ade-branch-tip-remote',
+    });
+  }
+  if (changes.value) {
+    out.push({
+      label: t('common.changes.label'),
+      key: 'changes',
+      value: changes.value,
+      class: 'font-data',
+      testid: 'ade-branch-tip-changes',
+    });
+  }
+  if (r.attach) {
+    out.push({
+      label: t('common.worktree.label'),
+      key: 'worktree',
+      value: r.attach.title,
+      note: r.attach.tip,
+    });
+  }
+  out.push(
+    ...targetRows(t('space.ade.branch.mergedInto.label'), 'merged', r.chips.merged),
+    ...targetRows(t('space.ade.branch.deployedTo.label'), 'deployed', r.chips.deployed),
+  );
+  return out;
+});
 </script>
 
 <template>
@@ -45,105 +113,31 @@ const staleClass = (tone: string): string => (tone === 'stale' ? 'text-tone-ambe
       <slot />
     </TooltipTrigger>
     <TooltipContent side="bottom" align="start" data-testid="ade-branch-tip">
-      <div class="flex flex-wrap items-center gap-1">
-        <ColourChip
-          v-if="hue"
-          :hue="hue"
-          data
-          class="h-auto min-w-0 py-0.5 font-medium wrap-anywhere whitespace-normal"
-          data-testid="ade-branch-tip-name"
-          >{{
-            row.name
-          }}</ColourChip
-        >
-        <span v-else class="min-w-0 font-data font-medium wrap-anywhere">{{ row.name }}</span>
-        <AdeRepoTag :code-repo-id="row.branch.codeRepoId" :label="row.repo" />
-      </div>
-      <span v-if="row.context" class="block text-kira-sm text-muted-foreground">{{
-        row.context
-      }}</span>
-      <div class="flex flex-col items-start gap-0.5">
-        <AdeChip :label="label" :tone="row.tag.tone" />
-        <span class="block text-kira-sm text-muted-foreground"><VarText :parts="tagParts" /></span>
-      </div>
-      <Separator v-if="hasDetails" />
-      <!-- Flat list: a Host row slots in after Worktree. -->
-      <KeyValueList v-if="hasDetails" density="compact">
-        <template v-if="row.isReview">
-          <dt>{{ t('space.ade.rowTip.owner.label') }}</dt>
-          <dd>{{ row.branch.owner }}</dd>
-        </template>
-        <template v-if="row.base">
-          <dt>{{ t('space.common.base.label') }}</dt>
-          <dd class="flex flex-col">
-            <span class="flex items-center gap-1">
-              <ColourChip
-                v-if="row.base.hue"
-                :hue="row.base.hue"
-                class="h-auto py-0.5 whitespace-normal"
-                ><VarText :parts="row.base.tip" /></ColourChip
-              >
-              <VarText v-else :parts="row.base.tip" />
-            </span>
-            <span
-              v-if="row.branch.baseInferred"
-              class="text-muted-foreground"
-              data-testid="ade-branch-tip-base-inferred"
-              >{{
-                t('space.ade.branch.baseInferred.label')
-              }}</span
-            >
-          </dd>
-        </template>
-        <template v-if="commits">
-          <dt>{{ t('common.module.commits.label') }}</dt>
-          <dd data-testid="ade-branch-tip-commits">{{
-            t('space.ade.branch.aheadBehind.label', {
-              ahead: row.branch.ahead,
-              behind: row.branch.behind,
-            })
-          }}</dd>
-        </template>
-        <template v-if="remote">
-          <dt>{{ t('space.ade.branch.remote.label') }}</dt>
-          <dd data-testid="ade-branch-tip-remote">{{ remote }}</dd>
-        </template>
-        <template v-if="changes">
-          <dt>{{ t('common.changes.label') }}</dt>
-          <dd class="font-data" data-testid="ade-branch-tip-changes">{{ changes }}</dd>
-        </template>
-        <template v-if="row.attach">
-          <dt>{{ t('common.worktree.label') }}</dt>
-          <dd class="flex flex-col">
-            <span>{{ row.attach.title }}</span>
-            <span class="text-muted-foreground">{{ row.attach.tip }}</span>
-          </dd>
-        </template>
-        <template v-if="row.chips.merged.length">
-          <dt>{{ t('space.ade.branch.mergedInto.label') }}</dt>
-          <dd class="flex flex-col">
-            <span v-for="c in row.chips.merged" :key="c.label" class="flex flex-col">
-              <span :class="staleClass(c.tone)">{{ c.label }}</span>
-              <span class="text-muted-foreground">{{ c.tip }}</span>
-            </span>
-          </dd>
-        </template>
-        <template v-if="row.chips.deployed.length">
-          <dt>{{ t('space.ade.branch.deployedTo.label') }}</dt>
-          <dd class="flex flex-col">
-            <span v-for="c in row.chips.deployed" :key="c.label" class="flex flex-col">
-              <span :class="staleClass(c.tone)">{{ c.label }}</span>
-              <span class="text-muted-foreground">{{ c.tip }}</span>
-            </span>
-          </dd>
-        </template>
-      </KeyValueList>
-      <span
-        v-if="row.branch.origin === 'agent'"
-        class="flex items-center gap-1 text-kira-sm text-muted-foreground"
+      <TooltipDetails
+        :subtitle="row.base ? undefined : row.context"
+        :rows="rows"
+        :hint="row.branch.origin === 'agent' ? t('space.ade.agentOrigin.tooltip') : undefined"
       >
-        <CodiconIcon name="sparkle" :size="12" />{{ t('space.ade.agentOrigin.tooltip') }}
-      </span>
+        <template #title>
+          <ColourChip
+            v-if="hue"
+            :hue="hue"
+            data
+            class="h-auto min-w-0 py-0.5 font-medium wrap-anywhere whitespace-normal"
+            data-testid="ade-branch-tip-name"
+            >{{
+              row.name
+            }}</ColourChip
+          >
+          <span v-else class="font-data wrap-anywhere">{{ row.name }}</span>
+        </template>
+        <template #title-aside>
+          <AdeRepoTag :code-repo-id="row.branch.codeRepoId" :label="row.repo" />
+        </template>
+        <template #row-status>
+          <AdeChip :label="label" :tone="row.tag.tone" />
+        </template>
+      </TooltipDetails>
     </TooltipContent>
   </Tooltip>
 </template>
