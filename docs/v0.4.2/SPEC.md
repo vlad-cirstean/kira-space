@@ -27,7 +27,7 @@ Owner 2026-12-17 (standing): continue without stopping to ask; report defaults a
 | P931: Update target is the next minor's last patch | `releaseline.NextStep`: when the running minor has no newer patch, target the last eligible release of the next minor, not its first. `Stepped` stays "target is not newest". Update `TestUpdateStepsOneMinorAtATime`, `internal/releaseline` tests, `docs/PACKAGING.md` §7 rule text and retention text, the "Updates step one minor at a time" bullet in `docs/architecture/process-model.md`, root `CLAUDE.md` wording, install.sh/index consumers if they assume `.0`. Retention keeps each minor's `.0`, first and last release: plan checks whether `.0` and first-release keeps can go (simpler) or must stay (rollback, clean installs). | Done |
 | P932: Remove Updates mark seen | Remove the mark-seen UI (per-item and mark all), `MarkTrackedSeen` bridge call, seen columns and state (forward migration), and the Updates surfaces that only exist to clear it, per the default scope above. Desktop and phone. Backend flow test and UI spec per `CLAUDE.md` Tests, adjusted or deleted with the feature; dead code, i18n, specs and goldens go too. | Done |
 | P933: Unify mobile and desktop design | Owner 2026-12-19: "Mobile app design is different than the main app. Unify it." Plan audits every difference between the phone app (`apps/kira-space/frontend` mobile entry, `mobileweb`, phone specs) and the desktop app: tokens, colours, typography, spacing, radii, icons, chip and row styling, component primitives (shadcn-vue, Tailwind). Unify by reusing the desktop tokens and components in the phone surfaces, not by copying styles; layout may differ for width, look and feel may not. Plan names each phone surface changed, with its spec and goldens. | Done |
-| P934: Close the chapter | Owner 2026-12-19: one review round, then close. Per root `CLAUDE.md` "Closing a chapter": mark this row Done and write its Result, append the `<!-- chapter v0.4.2 -->` history block, `git rm -r docs/v0.4.2/`, push, open the PR. Done by one Sonnet implementer, no plan. | Pending |
+| P934: Close the chapter | Owner 2026-12-19: one review round, then close. Per root `CLAUDE.md` "Closing a chapter": mark this row Done and write its Result, append the `<!-- chapter v0.4.2 -->` history block, `git rm -r docs/v0.4.2/`, push, open the PR. Done by one Sonnet implementer, no plan. | Done |
 
 ## Results
 
@@ -44,7 +44,7 @@ Removed the Updates list and its mark-seen: card dot and popover, branch row dot
 marks, `TrackedUpdates`, `MarkTrackedSeen`, wire types, `kira:adetask:updates`, `OnUpdates`, Settings > Updates and the
 `tracking` settings (Go, TS), branch item tracking, unused CR concepts and the catalog. Migration 0146 drops branch rows,
 `seen_json`, `seen_at`, `changed_at`, `observed_at`, `kind` of `ade_tracked_items` and the `tracking.*` settings. The CR
-watcher stays: `ade_tracked_items` keeps `task_id`, `item_key`, `current_json`; `updates.Transitions` feeds `pr.open`,
+watcher stays: `ade_tracked_items` keeps `task_id`, `item_key`, `current_json`; `crsnap.Transitions` feeds `pr.open`,
 `pr.merge`, `ci.change` and the base-follow reconcile. A Main tab branch row click does nothing now. Session seen is
 untouched. No phone surface existed. `TestTrackedUpdates`, `TestTrackingSettings`, two contracts and two UI specs deleted;
 row-actions and github-links specs lose the mark-seen halves; `TestKiraTimeline` contract unchanged. Settings visual PNGs
@@ -71,3 +71,11 @@ day head. `tabs.spec.ts` band assertion moved from the link to the card head; `c
 baseline), `lint:cycles`, whole `mobile-ios` project (110 pass), unit `mobile-plan-order`, desktop `visual`
 `ade-plan-days` and `ade-task-tint` (no golden changed), `ui` plan, timeline, last-said, details-list, kira-requests,
 consistency, copy-coverage (119 pass).
+
+Review fix: migration `0147_r1_drop_cr_counts`; package `updates` renamed `crsnap`, `ade/updates.go` to `crwatch.go`.
+
+### P934 (Done)
+
+Close by hand. P931 to P933 delivered. One review round (8 findings), all fixed, plus a follow-up removing leftover
+`CommentCount` and `Assignees` fields in githost (migration `0147_r1_drop_cr_counts`; package `updates` renamed
+`crsnap`, `ade/updates.go` to `crwatch.go`). Non-UI full run skipped at the owner's request.
