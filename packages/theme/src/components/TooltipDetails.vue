@@ -70,9 +70,9 @@ const hasRows = computed(() => !!props.rows?.length);
         data-testid="tooltip-details-row"
         :data-label="row.label"
       >
-        <dt>{{ row.label }}</dt>
+        <dt class="py-0.5">{{ row.label }}</dt>
         <dd
-          class="tabular-nums wrap-anywhere"
+          class="py-0.5 tabular-nums wrap-anywhere"
           :class="row.class"
           :data-testid="row.testid"
           :data-part="row.part"
