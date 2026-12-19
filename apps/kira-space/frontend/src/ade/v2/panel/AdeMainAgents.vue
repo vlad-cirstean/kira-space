@@ -6,7 +6,7 @@ import { formatRelative } from '@workbench/behaviour/format';
 import { computed } from 'vue';
 import AdeLastSaid from '../sessions/AdeLastSaid.vue';
 import AdeSessionHead from '../sessions/AdeSessionHead.vue';
-import { byRecent } from '../sessions/sessionView';
+import { byRecent, sessionAgoAt } from '../sessions/sessionView';
 import { useSessionViews } from '../sessions/useSessionViews';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useSharedNow } from '../useSharedNow';
@@ -47,17 +47,13 @@ const ago = (at: number) => formatRelative(at, now.value.getTime());
           :aria-label="
             t('common.commaPair.label', {
               first: v.tabName,
-              second: ago(v.session.lastMessageAt || v.session.lastActiveAt),
+              second: ago(sessionAgoAt(v.session)),
             })
           "
           :aria-describedby="`ade-main-said-${v.session.id}`"
           @click="ui.openSession({ taskId, sessionId: v.session.id })"
         >
-          <AdeSessionHead
-            :kind="v.kind"
-            :name="v.tabName"
-            :ago="ago(v.session.lastMessageAt || v.session.lastActiveAt)"
-          />
+          <AdeSessionHead :kind="v.kind" :name="v.tabName" :ago="ago(sessionAgoAt(v.session))" />
           <AdeLastSaid
             :id="`ade-main-said-${v.session.id}`"
             :session="v.session"

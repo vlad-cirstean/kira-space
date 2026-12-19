@@ -5,6 +5,7 @@ import AdeTaskSteps from '@ade/details/AdeTaskSteps.vue';
 import { toolLabel } from '@ade/details/timelineLine';
 import AdeLastSaid from '@ade/sessions/AdeLastSaid.vue';
 import AdeSessionHead from '@ade/sessions/AdeSessionHead.vue';
+import { sessionAgoAt } from '@ade/sessions/sessionView';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import DetailHeader from '@theme/components/DetailHeader.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
@@ -195,7 +196,7 @@ function back(): void {
                 <AdeSessionHead
                   :kind="view.kind"
                   :name="view.tabName"
-                  :ago="formatRelative(view.session.lastActiveAt, nowMs)"
+                  :ago="formatRelative(sessionAgoAt(view.session), nowMs)"
                   ><span class="shrink-0" :class="rowMeta">{{
                     activityLabel(view.kind)
                   }}</span></AdeSessionHead
