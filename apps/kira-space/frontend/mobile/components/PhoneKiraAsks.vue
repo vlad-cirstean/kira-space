@@ -21,7 +21,7 @@ const asks = computed(() => {
 
 <template>
   <template v-if="asks.length">
-    <SectionHeading :label="t('mobile.task.asks.title')" />
+    <div class="px-1.5 pt-3"><SectionHeading :label="t('mobile.task.asks.title')" /></div>
     <div
       v-for="e in asks"
       :key="e.id"

@@ -63,7 +63,7 @@ const fetchedText = (at: number | null): string =>
 
 <template>
   <section class="flex flex-col" data-testid="activity-screen">
-    <SectionHeading :label="t('common.scriptRuns.label')" />
+    <div class="px-1.5 pt-3"><SectionHeading :label="t('common.scriptRuns.label')" /></div>
     <QueryState :query="runsQuery" :is-empty="() => false" variant="inline">
       <template #error>
         <Alert variant="error" strip data-testid="activity-runs-error">{{
@@ -78,7 +78,7 @@ const fetchedText = (at: number | null): string =>
       </ul>
     </QueryState>
 
-    <SectionHeading :label="t('mobile.activity.computer.title')" />
+    <div class="px-1.5 pt-3"><SectionHeading :label="t('mobile.activity.computer.title')" /></div>
     <ul class="m-0 flex list-none flex-col p-0" data-testid="activity-computer">
       <li class="flex items-center gap-2 border-b border-border px-3 py-3 text-kira-md">
         <span class="flex-1">{{ t('common.field.connection.label') }}</span>

@@ -66,9 +66,11 @@ useSortableReorder(
 
 <template>
   <section :data-testid="`later-shelf-${shelf}`">
-    <SectionHeading
-      :label="shelf === 'later' ? t('common.later.label') : t('space.common.backlog.label')"
-    />
+    <div class="px-1.5 pt-3">
+      <SectionHeading
+        :label="shelf === 'later' ? t('common.later.label') : t('space.common.backlog.label')"
+      />
+    </div>
     <ol ref="list" class="m-0 flex min-h-12 list-none flex-col p-0">
       <li
         v-for="card in tasks"

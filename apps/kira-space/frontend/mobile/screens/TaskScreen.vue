@@ -4,8 +4,8 @@ import { activityKind, activityLabel } from '@ade/activity';
 import AdeTaskSteps from '@ade/details/AdeTaskSteps.vue';
 import { toolLabel } from '@ade/details/timelineLine';
 import AdeLastSaid from '@ade/sessions/AdeLastSaid.vue';
+import AdeSessionHead from '@ade/sessions/AdeSessionHead.vue';
 import CodiconIcon from '@theme/CodiconIcon.vue';
-import { BAND, bandStyle } from '@theme/colour';
 import DetailHeader from '@theme/components/DetailHeader.vue';
 import EmptyState from '@theme/components/EmptyState.vue';
 import SectionHeading from '@theme/components/SectionHeading.vue';
@@ -13,7 +13,8 @@ import { Alert } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { formatRelative } from '@theme/format';
 import { t } from '@theme/i18n';
-import { cn } from '@theme/lib/utils';
+import { rowMeta } from '@theme/lib/rowVariants';
+import ColourBand from '@workbench/components/ColourBand.vue';
 import QueryState from '@workbench/components/QueryState.vue';
 import { storeToRefs } from 'pinia';
 import { computed } from 'vue';
@@ -98,53 +99,54 @@ function back(): void {
         </Button>
       </EmptyState>
       <template v-else-if="card && model">
-        <header
-          :class="cn('flex items-start gap-2 border-b border-border px-3 py-3', BAND)"
-          :style="bandStyle(card.hue)"
-          data-testid="task-head"
-        >
-          <Button
-            size="touch"
-            variant="dialog"
-            :aria-label="t('common.action.back.label')"
-            data-testid="task-back"
-            @click="back"
+        <ColourBand :hue="card.hue">
+          <header
+            class="flex items-start gap-2 border-b border-border px-3 py-3"
+            data-testid="task-head"
           >
-            <CodiconIcon name="arrow-left" :size="16" />
-          </Button>
-          <DetailHeader
-            flush
-            wrap
-            :title="card.title"
-            title-testid="task-title"
-            class="min-w-0 flex-1"
-          >
-            <span class="flex flex-wrap items-center gap-1.5 text-kira-sm">
-              <PhoneTaskChips :task="card" />
-              <span v-if="issueKey" class="font-data text-subtle" data-testid="task-issue">{{
-                issueKey
-              }}</span>
-              <a
-                v-if="hostUrl"
-                :href="hostUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-                data-testid="task-host-link"
-                >{{
-                  t('common.action.open.label')
-                }}</a
-              >
-            </span>
-            <PhoneOrchestratorStart :task="card" />
-          </DetailHeader>
-        </header>
+            <Button
+              size="touch"
+              variant="dialog"
+              :aria-label="t('common.action.back.label')"
+              data-testid="task-back"
+              @click="back"
+            >
+              <CodiconIcon name="arrow-left" :size="16" />
+            </Button>
+            <DetailHeader
+              flush
+              wrap
+              :title="card.title"
+              title-testid="task-title"
+              class="min-w-0 flex-1"
+            >
+              <span class="flex flex-wrap items-center gap-1.5 text-kira-sm">
+                <PhoneTaskChips :task="card" />
+                <span v-if="issueKey" class="font-data text-subtle" data-testid="task-issue">{{
+                  issueKey
+                }}</span>
+                <a
+                  v-if="hostUrl"
+                  :href="hostUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="task-host-link"
+                  >{{
+                    t('common.action.open.label')
+                  }}</a
+                >
+              </span>
+              <PhoneOrchestratorStart :task="card" />
+            </DetailHeader>
+          </header>
+        </ColourBand>
 
         <AdeTaskSteps :task-id="taskId" class="px-3 py-2" />
         <PhoneTaskFacts :task="card" :parent="parent" />
         <PhoneTaskActions :task="card" />
 
         <template v-if="needs.length">
-          <SectionHeading :label="t('common.needsYou.status')" />
+          <div class="px-1.5 pt-3"><SectionHeading :label="t('common.needsYou.status')" /></div>
           <PermissionHint v-if="needsAgentInput" :what="t('mobile.needs.replyOff.hint')" />
           <div
             v-for="item in needs"
@@ -178,7 +180,9 @@ function back(): void {
         <PhoneKiraAsks :task-id="taskId" />
 
         <template v-if="card.sessionViews.length">
-          <SectionHeading :label="t('space.common.sessions.label')" />
+          <div class="px-1.5 pt-3"
+            ><SectionHeading :label="t('space.common.sessions.label')" /></div
+          >
           <ul class="m-0 flex list-none flex-col gap-1 px-3 py-2" data-testid="plan-session-list">
             <li
               v-for="view in card.sessionViews"
@@ -187,15 +191,15 @@ function back(): void {
               data-testid="plan-session"
               :data-kind="view.kind"
             >
-              <AdeActivityIcon :kind="view.kind" :size="14" bare />
               <span class="flex min-w-0 flex-1 flex-col">
-                <span class="min-w-0 truncate text-muted-foreground">{{
-                  t('mobile.plan.sessionMeta.label', {
-                    where: view.tabName,
-                    activity: activityLabel(view.kind),
-                    ago: formatRelative(view.session.lastActiveAt, nowMs),
-                  })
-                }}</span>
+                <AdeSessionHead
+                  :kind="view.kind"
+                  :name="view.tabName"
+                  :ago="formatRelative(view.session.lastActiveAt, nowMs)"
+                  ><span class="shrink-0" :class="rowMeta">{{
+                    activityLabel(view.kind)
+                  }}</span></AdeSessionHead
+                >
                 <span
                   v-if="view.session.status"
                   class="truncate"
@@ -249,14 +253,16 @@ function back(): void {
         </template>
 
         <template v-if="card.branches.length">
-          <SectionHeading :label="t('common.module.branches.label')" />
+          <div class="px-1.5 pt-3"
+            ><SectionHeading :label="t('common.module.branches.label')" /></div
+          >
           <ul class="m-0 flex list-none flex-col gap-2 px-3 py-2" data-testid="plan-branches">
             <PhoneBranchRow v-for="branch in card.branches" :key="branch.id" :branch="branch" />
           </ul>
         </template>
 
         <template v-if="subtasks.length">
-          <SectionHeading :label="t('mobile.task.children.title')" />
+          <div class="px-1.5 pt-3"><SectionHeading :label="t('mobile.task.children.title')" /></div>
           <ul class="m-0 flex list-none flex-col gap-2 px-3 py-2" data-testid="task-children">
             <PhoneTaskRow
               v-for="child in subtasks"
@@ -268,14 +274,19 @@ function back(): void {
         </template>
 
         <template v-if="taskRuns.length">
-          <SectionHeading :label="t('common.scriptRuns.label')" />
+          <div class="px-1.5 pt-3"><SectionHeading :label="t('common.scriptRuns.label')" /></div>
           <ul class="m-0 flex list-none flex-col p-0" data-testid="plan-runs">
             <PhoneRunRow v-for="run in taskRuns" :key="run.id" :run="run" />
           </ul>
         </template>
 
         <section class="flex flex-col" data-testid="task-activity">
-          <SectionHeading :label="t('common.activity.label')" data-testid="task-activity-title" />
+          <div class="px-1.5 pt-3"
+            ><SectionHeading
+              :label="t('common.activity.label')"
+              data-testid="task-activity-title"
+            /></div
+          >
           <p
             class="m-0 whitespace-pre-wrap px-3 py-2 text-kira-md"
             :class="notes ? 'text-fg' : 'text-subtle'"

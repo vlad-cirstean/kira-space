@@ -6879,9 +6879,6 @@
       "loadError": {
         "error": "Couldn’t load the plan."
       },
-      "sessionMeta": {
-        "label": "{where}, {activity}, {ago}"
-      },
       "settingsError": {
         "error": "Couldn’t load plan settings. Days may differ from the computer."
       }
