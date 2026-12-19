@@ -461,7 +461,7 @@ test('contract: a push opens the file in the viewer at its line', async ({ relau
 });
 
 test('a path carried by the boot target opens at once', async ({ relaunch }) => {
-  const { window: page } = await openFilesWindow(
+  const { window: page, control } = await openFilesWindow(
     relaunch,
     taskFilesControl(),
     FILES_TASK,
@@ -471,4 +471,8 @@ test('a path carried by the boot target opens at once', async ({ relaunch }) => 
   await expect(
     page.locator('[data-testid="ade-files-viewer"][data-path="README.md"]'),
   ).toBeVisible();
+  // Once listening, the view asks the target again for a push that came before it (boot + drain).
+  await expect
+    .poll(() => calls(control, IPC.adeTaskFilesWindowTarget).length)
+    .toBeGreaterThanOrEqual(2);
 });

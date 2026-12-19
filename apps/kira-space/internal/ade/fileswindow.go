@@ -62,6 +62,15 @@ func (f *filesWindows) keysOfTask(taskID string) []string {
 	return keys
 }
 
+// setPending replaces key's pending open.
+func (f *filesWindows) setPending(key string, open *adewire.FileOpen) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if e, ok := f.byKey[key]; ok {
+		e.pending = open
+	}
+}
+
 // target reads key's entry; a pending open is handed out once.
 func (f *filesWindows) target(key string) (adewire.TaskFilesWindowTarget, bool) {
 	f.mu.Lock()
@@ -96,7 +105,8 @@ type FilesWindowOpen struct {
 }
 
 // OpenFilesWindow records the branch row's Files window, or reports the open one. open, when set,
-// is the path to show: pending for a new window, the caller's to emit for an existing one.
+// is the path to show: pending for the window either way, and the caller's to emit for an
+// existing one.
 func (b *TaskBoard) OpenFilesWindow(_ context.Context, branchID string, open *adewire.FileOpen) (FilesWindowOpen, error) {
 	if b.deps.Windows == nil {
 		return FilesWindowOpen{}, invalid("files windows are not available")
@@ -116,6 +126,10 @@ func (b *TaskBoard) OpenFilesWindow(_ context.Context, branchID string, open *ad
 		return FilesWindowOpen{}, invalid("the branch has no code repository")
 	}
 	if key, ok := b.filesWin.keyOf(sb.ID); ok {
+		// The window may not listen yet; it drains this once after subscribing.
+		if open != nil {
+			b.filesWin.setPending(key, open)
+		}
 		return FilesWindowOpen{Key: key, Existing: true}, nil
 	}
 	records, err := b.deps.Windows.List()

@@ -15,6 +15,7 @@ import { usePersistedState } from '@workbench/behaviour/persisted';
 import { errorText } from '@workbench/bridge/codedError';
 import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import PanelBar from '@workbench/components/PanelBar.vue';
+import { windowKey } from '@workbench/lib/window';
 import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import { control } from '../../../bridge/control';
@@ -74,7 +75,7 @@ function refresh(): void {
 const fileEdit = useFileEditStore();
 const confirmDialog = useConfirmDialogStore();
 
-// Opening another file or branch drops the open file's draft: ask first, Cancel changes nothing.
+// Opening another file drops the open file's draft: ask first, Cancel changes nothing.
 async function confirmLeave(): Promise<boolean> {
   const path = openFile.value;
   if (!path || !fileEdit.isDirty(taskFileTabId(branchId.value, path))) return true;
@@ -104,10 +105,13 @@ async function onFileOpen(e: FileOpen): Promise<void> {
 }
 const filesWindow = useAdeFilesWindowStore();
 const stopOpen = control.onAdeFilesOpen((e) => void onFileOpen(e));
-onMounted(() => {
+onMounted(async () => {
   const pending = filesWindow.pendingOpen;
   filesWindow.pendingOpen = null;
   if (pending) void onFileOpen(pending);
+  // A push sent while the board query ran had no listener; Go kept the newest one for the target.
+  const missed = await control.adeTaskFilesWindowTarget({ windowKey });
+  if (missed?.open) void onFileOpen(missed.open);
 });
 
 // The worktree session lives while the window shows it; closing releases it; a native close

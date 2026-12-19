@@ -223,8 +223,18 @@ func (b *TaskBoard) TaskFileGoToTarget(ctx context.Context, branchID, rev, rel s
 			return gitsession.GoToTarget{}, err
 		}
 	}
+	files, err := codeworkspace.Files(root)
+	if err != nil {
+		return gitsession.GoToTarget{}, err
+	}
+	if _, err := files.Path(rel); err != nil {
+		return gitsession.GoToTarget{}, badPath(err)
+	}
 	t, err := entry.GoToTargetIn(ctx, root, rev, rel)
-	return t, badPath(err)
+	if errors.Is(err, gitsession.ErrPathEscapesRoot) {
+		return t, fmt.Errorf("%w: %v", ErrBadPath, err)
+	}
+	return t, err
 }
 
 func (b *TaskBoard) TaskFilesSession(ctx context.Context, branchID string) (*codeworkspace.Session, error) {

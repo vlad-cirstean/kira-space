@@ -237,6 +237,46 @@ reviewTest(
   },
 );
 
+reviewTest(
+  'go to file with a path outside the worktree is refused and opens no window',
+  async ({ relaunch }) => {
+    const { window: page, control } = await relaunch({
+      control: reviewControl([
+        ...webAppRepoControl(),
+        {
+          channel: IPC.adeTaskFileGoToTarget,
+          error: { code: 'E_BAD_REQUEST', message: 'path escapes the worktree' },
+        },
+        { channel: IPC.adeTaskOpenFilesWindow, response: true },
+      ]),
+      gitStream: {
+        ...GIT,
+        extraResults: {
+          ...GIT.extraResults,
+          'file.read': { kind: 'found', content: 'export const a = 1;\n' },
+          'review.snapshot': { kind: 'none', text: null, reviewedAtSha: null },
+          'review.fileDiff': {
+            path: 'src/pending.ts',
+            deltaSource: 'noSnapshot',
+            body: { kind: 'text', hunks: [] },
+            reviewedRanges: [],
+            lineCount: 1,
+            reviewedAtSha: null,
+          },
+        },
+      },
+    });
+    await page.locator(t('ade-review-window')).waitFor();
+    await page
+      .locator(`${t('review-files-tree')} ${t('file-tree-row')}`, { hasText: 'pending.ts' })
+      .click();
+    await page.locator(t('repo-diff-go-to-file')).click();
+    await expect.poll(() => calls(control, IPC.adeTaskFileGoToTarget)).toHaveLength(1);
+    await expect(page.locator(t('ade-review-window'))).toBeVisible();
+    expect(calls(control, IPC.adeTaskOpenFilesWindow)).toHaveLength(0);
+  },
+);
+
 reviewTest('a review diff opens side by side', async ({ relaunch }) => {
   const page = await openPendingDiff(relaunch);
   const editor = page.locator(t('repo-diff-editor'));

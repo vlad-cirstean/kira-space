@@ -84,13 +84,20 @@ func (b *TaskBoard) detachRow(ctx context.Context, old model.AdeTaskBranch, repl
 	return worktreeErr, nil
 }
 
-// afterDetach keeps what a detached named row shows after it left the task.
+// afterDetach keeps what a detached named row shows after it left the task and closes its Files
+// window.
 func (b *TaskBoard) afterDetach(ctx context.Context, old model.AdeTaskBranch) {
 	if old.Name != "" {
 		b.snapshotChangeRequests(ctx, old.TaskID, []model.AdeTaskBranch{old})
 		b.snapshotReviewComments(ctx, []model.AdeTaskBranch{old})
 	}
 	b.forgetRows(old.ID)
+	if key, ok := b.filesWin.keyOf(old.ID); ok {
+		if b.deps.CloseWindow != nil {
+			b.deps.CloseWindow(key)
+		}
+		b.ForgetFilesWindow(key)
+	}
 }
 
 // detachLinked checks, detaches the row and removes its worktree under the repo lock; row first, so

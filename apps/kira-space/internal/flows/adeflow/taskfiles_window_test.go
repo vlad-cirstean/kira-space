@@ -108,8 +108,12 @@ func TestTaskFilesWindow(t *testing.T) {
 	if _, err := svc.OpenFilesWindow(ctx, adewire.FilesWindowArgs{BranchID: brB.ID, Path: "base.txt"}); err != nil {
 		t.Fatal(err)
 	}
+	// A window not yet listening drains the newest path from its target, once.
+	if again := target(keyB); again == nil || again.Open == nil || again.Open.Path != "base.txt" {
+		t.Fatalf("open on an existing window not kept for the target: %+v", again)
+	}
 	if again := target(keyB); again == nil || again.Open != nil {
-		t.Fatalf("open on an existing window leaked into its target: %+v", again)
+		t.Fatalf("pending open served twice: %+v", again)
 	}
 	if _, err := svc.OpenFilesWindow(ctx, adewire.FilesWindowArgs{BranchID: brA.ID, Line: 2}); err == nil {
 		t.Fatal("a line without a path was accepted")
@@ -143,10 +147,18 @@ func TestTaskFilesWindow(t *testing.T) {
 		t.Fatalf("pending open served twice: %+v", re)
 	}
 
+	// Removing the row closes its window.
+	if err := svc.RemoveTaskBranch(ctx, adewire.RemoveTaskRowArgs{BranchID: brB.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(app.WindowMgr.Closed, keyB) || target(keyB) != nil {
+		t.Fatalf("removed row left its files window: closed = %v", app.WindowMgr.Closed)
+	}
+
 	if err := svc.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: f.taskID}); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(app.WindowMgr.Closed, keyA) || !slices.Contains(app.WindowMgr.Closed, keyB) || target(keyA) != nil || target(keyB) != nil {
+	if !slices.Contains(app.WindowMgr.Closed, keyA) || target(keyA) != nil {
 		t.Fatalf("archive left a files window: closed = %v", app.WindowMgr.Closed)
 	}
 	if _, err := svc.OpenFilesWindow(ctx, argsA); err == nil {
@@ -188,7 +200,17 @@ func TestTaskFileGoToTarget(t *testing.T) {
 	if err != nil || missing.Kind != "unavailable" {
 		t.Fatalf("missing path = %+v, %v, want unavailable", missing, err)
 	}
-	if _, err := svc.TaskFileGoToTarget(ctx, adewire.TaskFileGoToTargetArgs{BranchID: br.ID, Rev: "main", Path: "../escape"}); err == nil {
-		t.Fatal("a path outside the worktree was accepted")
+	outside := filepath.Join(t.TempDir(), "outside.txt")
+	if err := os.WriteFile(outside, []byte("x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(br.Worktree, "link.txt")); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{"../escape", "link.txt"} {
+		_, err := svc.TaskFileGoToTarget(ctx, adewire.TaskFileGoToTargetArgs{BranchID: br.ID, Rev: "main", Path: p})
+		if errCode(err) != "E_BAD_REQUEST" {
+			t.Fatalf("path %q = %v, want E_BAD_REQUEST", p, err)
+		}
 	}
 }
