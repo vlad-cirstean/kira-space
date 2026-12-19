@@ -1,0 +1,144 @@
+import type { Locator, Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { expect, test } from './fixtures';
+import { adeBoard, adeFixture, openPlan, openTask } from './support/adeV2';
+import { contract } from './support/contract';
+import { IPC } from './support/ipcChannels';
+
+// Throwaway P936 audit: hover every task-list tooltip and screenshot it. Not committed.
+const OUT = process.env.P936_OUT ?? '/tmp/p936';
+mkdirSync(OUT, { recursive: true });
+const t = (id: string) => `[data-testid="${id}"]`;
+
+function changeRequests() {
+  const board = adeFixture<{ branches: { id: string; name: string }[] }>('board');
+  const byName = contract<{ branches: Record<string, unknown> }>(
+    'ade-pr-glyph',
+    'AdeTaskService.ChangeRequests',
+  );
+  const fx = adeFixture<{ branches: Record<string, unknown> }>('change-requests');
+  const branches: Record<string, unknown> = {};
+  for (const [name, cr] of Object.entries(byName.branches)) {
+    const id = board.branches.find((b) => b.name === name)?.id;
+    if (id) branches[id] = cr;
+  }
+  return { ...fx, branches };
+}
+
+const board = adeBoard((b) => {
+  const auth = b.branches.find((x) => x.id === 'b_auth') as Record<string, unknown> | undefined;
+  if (auth) {
+    auth.basePendingFrom = 'develop';
+    auth.upstream = 'origin/feat/auth';
+    auth.upstreamBehind = 2;
+  }
+});
+
+async function shot(page: Page, trigger: Locator, name: string): Promise<boolean> {
+  await page.mouse.move(1, 1);
+  await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCount(0, { timeout: 3000 }).catch(() => {});
+  if (!(await trigger.isVisible().catch(() => false))) return false;
+  await trigger.hover({ force: true });
+  const tip = page.locator('[data-slot="tooltip-content"]').last();
+  try {
+    await tip.waitFor({ state: 'visible', timeout: 2500 });
+  } catch {
+    console.log(`NO TIP ${name}`);
+    return false;
+  }
+  await page.waitForTimeout(250);
+  const a = await trigger.boundingBox();
+  const b = await tip.boundingBox();
+  if (!a || !b) return false;
+  const x = Math.max(0, Math.min(a.x, b.x) - 10);
+  const y = Math.max(0, Math.min(a.y, b.y) - 10);
+  const w = Math.max(a.x + a.width, b.x + b.width) + 10 - x;
+  const h = Math.max(a.y + a.height, b.y + b.height) + 10 - y;
+  await page.screenshot({ path: `${OUT}/${name}.png`, clip: { x, y, width: w, height: h } });
+  const text = (await tip.innerText()).replace(/\n/g, ' ⏎ ');
+  console.log(`TIP ${name} [${Math.round(b.width)}x${Math.round(b.height)}] ${text}`);
+  return true;
+}
+
+async function each(page: Page, sel: string, key: string | null, prefix: string, max = 6) {
+  const all = page.locator(sel);
+  const n = await all.count();
+  const seen = new Set<string>();
+  let k = 0;
+  for (let i = 0; i < n && k < max; i++) {
+    const el = all.nth(i);
+    const id = key ? ((await el.getAttribute(key)) ?? 'x') : String(i);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    if (await shot(page, el, `${prefix}-${id}`)) k++;
+  }
+}
+
+test('p936 audit', async ({ relaunch }) => {
+  test.setTimeout(600_000);
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: board },
+    { channel: IPC.adeTaskChangeRequests, response: changeRequests() },
+  ]);
+  await page.setViewportSize({ width: 1400, height: 1800 });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${OUT}/00-plan.png` });
+
+  await each(page, t('ade-card-sessions'), 'data-state', 'session');
+  await each(page, t('ade-task-status'), 'data-kind', 'status');
+  await each(page, t('ade-attention'), null, 'attention', 2);
+  await each(page, t('ade-tag'), 'data-kind', 'tag', 12);
+  await each(page, t('ade-branch-pr'), 'data-pr-state', 'pr', 6);
+  await each(page, t('ade-branch-pr'), 'data-tone', 'prtone', 6);
+  await each(page, t('ade-base-marker'), null, 'base', 3);
+  await each(page, t('ade-branch-detached'), null, 'attach-detached', 1);
+  await each(page, t('ade-branch-shared'), null, 'attach-shared', 1);
+  await each(page, t('ade-branch-checked-out'), null, 'checked-out', 1);
+  await each(page, t('ade-branch-pushed'), null, 'pushed', 1);
+  await each(page, t('ade-card-est'), null, 'estimate', 1);
+  await each(page, t('ade-task-key'), null, 'taskkey', 1);
+  await each(page, t('ade-band-label'), null, 'dayhead', 1);
+  await each(page, t('ade-branch-context'), null, 'context', 1);
+  for (const id of ['b_auth', 'b_hooks', 'b_bill', 'b_cart', 'b_search']) {
+    await shot(
+      page,
+      page.locator(`${t('ade-branch-row')}[data-branch-id="${id}"] ${t('ade-branch-name')}`).first(),
+      `branchtip-${id}`,
+    );
+  }
+  await each(page, t('ade-branch-line2'), null, 'branchtip-line2', 2);
+  // Hover-revealed actions on rows.
+  const rows = page.locator(t('ade-branch-row'));
+  const rn = await rows.count();
+  const acts = ['ade-rebase', 'ade-force-push', 'ade-queue-after', 'ade-see-error', 'ade-start', 'ade-branch-review', 'ade-abort-rebase', 'ade-change-base'];
+  const done = new Set<string>();
+  for (let i = 0; i < rn; i++) {
+    const r = rows.nth(i);
+    for (const a of acts) {
+      if (done.has(a)) continue;
+      const btn = r.locator(t(a)).first();
+      if ((await btn.count()) === 0) continue;
+      await r.hover();
+      if (await shot(page, btn, `action-${a}`)) done.add(a);
+    }
+  }
+
+  // Later page.
+  await page.locator(t('ade-tab-later')).click();
+  await page.locator(t('ade-later')).waitFor();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${OUT}/00-later.png` });
+  await each(page, `${t('ade-later')} ${t('ade-card-sessions')}`, 'data-state', 'later-session', 3);
+  await each(page, `${t('ade-later')} ${t('ade-task-status')}`, 'data-kind', 'later-status', 3);
+  await each(page, `${t('ade-later')} ${t('ade-shelf-facts')}`, null, 'later-facts', 1);
+
+  // Task panel Main tab PR glyph (tooltip variant) and branch row.
+  await page.locator(t('ade-tab-plan')).click().catch(() => {});
+  await page.locator('[data-testid="ade-plan"]').waitFor();
+  await openTask(page, 'T_hooks').catch(async () => openTask(page, 'T_search'));
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${OUT}/00-panel.png` });
+  await each(page, `${t('ade-main-tab')} [data-pr-state]`, 'data-pr-state', 'panel-pr', 3);
+  await each(page, `${t('ade-task-branch')}`, null, 'panel-branch', 2);
+  await each(page, `${t('ade-main-tab')} ${t('ade-tag')}`, 'data-kind', 'panel-tag', 3);
+});
