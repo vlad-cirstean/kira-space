@@ -1,8 +1,8 @@
 # v0.4.2
 
 Chapter v0.4.2 (patch), branch `chapter/v0.4.2`, tag `v0.4.2`. First phase `P931` (highest phase: `P930`, chapter
-v0.4.1 close). Starts from `main` at v0.4.1 (`37395fcfd`). Open chapter: owner adds more phases. Do not close it until
-the owner says so; the close phase is added then.
+v0.4.1 close). Starts from `main` at v0.4.1 (`37395fcfd`). Owner closed the phase list 2026-12-19: P933 is the last implementation phase, then
+one review round (with the non-UI full run in parallel) and the close phase P934.
 
 Owner requests 2026-12-19:
 - Update stepping: an install on the last patch of its minor updates straight to the last patch of the next minor, not
@@ -26,6 +26,8 @@ Owner 2026-12-17 (standing): continue without stopping to ask; report defaults a
 |---|-------|--------|
 | P931: Update target is the next minor's last patch | `releaseline.NextStep`: when the running minor has no newer patch, target the last eligible release of the next minor, not its first. `Stepped` stays "target is not newest". Update `TestUpdateStepsOneMinorAtATime`, `internal/releaseline` tests, `docs/PACKAGING.md` §7 rule text and retention text, the "Updates step one minor at a time" bullet in `docs/architecture/process-model.md`, root `CLAUDE.md` wording, install.sh/index consumers if they assume `.0`. Retention keeps each minor's `.0`, first and last release: plan checks whether `.0` and first-release keeps can go (simpler) or must stay (rollback, clean installs). | Done |
 | P932: Remove Updates mark seen | Remove the mark-seen UI (per-item and mark all), `MarkTrackedSeen` bridge call, seen columns and state (forward migration), and the Updates surfaces that only exist to clear it, per the default scope above. Desktop and phone. Backend flow test and UI spec per `CLAUDE.md` Tests, adjusted or deleted with the feature; dead code, i18n, specs and goldens go too. | Done |
+| P933: Unify mobile and desktop design | Owner 2026-12-19: "Mobile app design is different than the main app. Unify it." Plan audits every difference between the phone app (`apps/kira-space/frontend` mobile entry, `mobileweb`, phone specs) and the desktop app: tokens, colours, typography, spacing, radii, icons, chip and row styling, component primitives (shadcn-vue, Tailwind). Unify by reusing the desktop tokens and components in the phone surfaces, not by copying styles; layout may differ for width, look and feel may not. Plan names each phone surface changed, with its spec and goldens. | Pending |
+| P934: Close the chapter | Owner 2026-12-19: one review round, then close. Per root `CLAUDE.md` "Closing a chapter": mark this row Done and write its Result, append the `<!-- chapter v0.4.2 -->` history block, `git rm -r docs/v0.4.2/`, push, open the PR. Done by one Sonnet implementer, no plan. | Pending |
 
 ## Results
 
