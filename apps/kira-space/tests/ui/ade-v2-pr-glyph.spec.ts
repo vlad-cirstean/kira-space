@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
@@ -67,19 +67,24 @@ test('each PR shows its state, tone and checks', async ({ relaunch }) => {
   await expect(merged).not.toHaveAttribute('data-checks', /.+/);
 });
 
-test('one tooltip lists every reported part, one line each', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, control());
-  await page.locator(glyph('b_hooks')).hover();
-  const tip = page.locator('[data-slot="tooltip-content"]').first();
-  await expect(tip).toContainText('Outgoing webhooks');
-  for (const part of ['checks', 'review', 'mergeable', 'autoMerge']) {
-    await expect(tip.locator(`[data-part="${part}"]`)).toHaveCount(1);
-  }
-  await expect(tip.locator('[data-part="checks"]')).toHaveText('Passed');
-  await expect(tip.locator('[data-part="review"]')).toHaveText('Approved');
-  await expect(tip.locator('[data-part="mergeable"]')).toHaveText('No conflicts');
-  await expect(tip.locator('[data-part="autoMerge"]')).toHaveText('On');
-});
+const TIP = '[data-slot="tooltip-content"]';
+
+async function rowTip(page: Page, id: string): Promise<Locator> {
+  await page.locator(glyph(id)).hover();
+  return page.locator(TIP).first();
+}
+
+async function taskTip(page: Page, taskId: string, branchId: string): Promise<Locator> {
+  await openTask(page, taskId);
+  const line = page.locator(`${t('ade-task-branch-pr')}[data-branch-id="${branchId}"]`);
+  await line.locator(t('ade-task-branch-pr-state')).hover();
+  return page.locator(TIP).first();
+}
+
+async function expectState(tip: Locator, state: string): Promise<void> {
+  await expect(tip.locator('[data-part="state"]')).toHaveText(state);
+  await expect(tip.locator('[data-part="base"]')).toHaveText(/^\S+$/);
+}
 
 /** Every value of the tooltip body sits under the one before it, left aligned. */
 async function expectStacked(
@@ -106,24 +111,27 @@ async function expectStacked(
   });
 }
 
-test('the tooltip stacks title, state and parts, left aligned', async ({ relaunch }) => {
+test('one tooltip lists every reported part, one row each, stacked and left aligned', async ({
+  relaunch,
+}) => {
   const { window: page } = await openPlan(relaunch, control());
-  await page.locator(glyph('b_hooks')).hover();
-  const tip = page.locator('[data-slot="tooltip-content"]').first();
-  await expect(tip).toContainText('Outgoing webhooks');
+  const tip = await rowTip(page, 'b_hooks');
   await expectStacked(tip, 'Outgoing webhooks', 6);
-  await expect(tip.locator('[data-part="state"]')).toHaveText('Open');
-  await expect(tip.locator('[data-part="base"]')).toHaveText(/^\S+$/);
+  await expectState(tip, 'Open');
+  for (const part of ['checks', 'review', 'mergeable', 'autoMerge']) {
+    await expect(tip.locator(`[data-part="${part}"]`)).toHaveCount(1);
+  }
+  await expect(tip.locator('[data-part="checks"]')).toHaveText('Passed');
+  await expect(tip.locator('[data-part="review"]')).toHaveText('Approved');
+  await expect(tip.locator('[data-part="mergeable"]')).toHaveText('No conflicts');
+  await expect(tip.locator('[data-part="autoMerge"]')).toHaveText('On');
 });
 
 test('the task view PR tooltip stacks its rows too', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, control());
-  await openTask(page, 'T_bill');
-  const line = page.locator(`${t('ade-task-branch-pr')}[data-branch-id="b_bill"]`);
-  await line.locator(t('ade-task-branch-pr-state')).hover();
-  const tip = page.locator('[data-slot="tooltip-content"]').first();
+  const tip = await taskTip(page, 'T_bill', 'b_bill');
   await expectStacked(tip, null, 4);
-  await expect(tip.locator('[data-part="base"]')).toHaveText(/^\S+$/);
+  await expectState(tip, 'Open');
 });
 
 test('the pending dot pulses, and stops pulsing under reduced motion while staying visible', async ({
@@ -168,8 +176,7 @@ test('contract: the tooltip counts comments and reviews, and the root carries th
   const glyphEl = page.locator(glyph('b_bill'));
   await expect(glyphEl).toHaveAttribute('data-comments', '3');
   await expect(glyphEl).toHaveAttribute('data-reviews', '1');
-  await glyphEl.hover();
-  const tip = page.locator('[data-slot="tooltip-content"]').first();
+  const tip = await rowTip(page, 'b_bill');
   await expect(tip.locator('[data-part="comments"]')).toHaveText('3');
   await expect(tip.locator('[data-part="reviews"]')).toHaveText('1');
   await expect(page.locator(glyph('b_hooks'))).not.toHaveAttribute('data-comments', /.+/);
@@ -182,10 +189,8 @@ test('contract: a PR closed without merge says so, with its comment count', asyn
   const closed = page.locator(glyph('b_billdash'));
   await expect(closed).toHaveAttribute('data-pr-state', 'closed');
   await expect(closed).toHaveAttribute('data-tone', 'grey');
-  await closed.hover();
-  const tip = page.locator('[data-slot="tooltip-content"]').first();
-  await expect(tip.locator('[data-part="state"]')).toHaveText('Closed without merge');
-  await expect(tip.locator('[data-part="base"]')).toHaveText(/^\S+$/);
+  const tip = await rowTip(page, 'b_billdash');
+  await expectState(tip, 'Closed without merge');
   await expect(tip.locator('[data-part="comments"]')).toHaveText('2');
   await expect(tip.locator('[data-part="reviews"]')).toHaveCount(0);
 });
@@ -194,11 +199,7 @@ test('contract: the task view tooltip shows the closed state and the counts too'
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, control());
-  await openTask(page, 'T_bill');
-  const line = page.locator(`${t('ade-task-branch-pr')}[data-branch-id="b_billdash"]`);
-  await line.locator(t('ade-task-branch-pr-state')).hover();
-  const tip = page.locator('[data-slot="tooltip-content"]').first();
-  await expect(tip.locator('[data-part="state"]')).toHaveText('Closed without merge');
-  await expect(tip.locator('[data-part="base"]')).toHaveText(/^\S+$/);
+  const tip = await taskTip(page, 'T_bill', 'b_billdash');
+  await expectState(tip, 'Closed without merge');
   await expect(tip.locator('[data-part="comments"]')).toHaveText('2');
 });
