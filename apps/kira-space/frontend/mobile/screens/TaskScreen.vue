@@ -257,7 +257,7 @@ function back(): void {
 
         <template v-if="subtasks.length">
           <SectionHeading :label="t('mobile.task.children.title')" />
-          <ul class="m-0 flex list-none flex-col p-0" data-testid="task-children">
+          <ul class="m-0 flex list-none flex-col gap-2 px-3 py-2" data-testid="task-children">
             <PhoneTaskRow
               v-for="child in subtasks"
               :key="child.task.id"

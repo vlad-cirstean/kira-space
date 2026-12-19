@@ -47,11 +47,11 @@ const { model, boardQuery, settingsQuery, nowMs } = usePhoneBoard();
           :data-band="band.label"
         >
           <PhonePlanBand :band="band" />
-          <ul class="m-0 flex list-none flex-col p-0">
+          <ul class="m-0 flex list-none flex-col gap-2 px-3 pb-1.5 pt-1">
             <PhoneTaskRow v-for="task in tasks" :key="task.task.id" :task="task" :now-ms="nowMs" />
             <li
               v-if="!tasks.length"
-              class="px-3 py-4 text-kira-md text-subtle"
+              class="py-3 text-kira-md text-subtle"
               data-testid="plan-band-empty"
               >{{
                 t('mobile.plan.band.today.empty')
