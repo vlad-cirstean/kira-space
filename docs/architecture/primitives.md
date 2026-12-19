@@ -51,4 +51,5 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Open a terminal in a window | `apps/kira-space/internal/bridge/windowlaunch.go` | - | Backend-started launch (phone writer, orchestrator spawn or restart): `WindowLaunches.Open` emits to one window and waits for its ack; PTYs stay window-owned |
 | Task worktree folder | `apps/kira-space/internal/ade/worktreedir.go` | - | Path of a task's worktree folder `<wt root>/<task id>/`: `TaskWorktreeRoot`; never join `WorktreesBase` and a task id by hand; Kira's own new worktrees go there too |
 | Hook message cap | `internal/harness` | `truncate` | An agent message a hook event carries: `TruncateMessage` (200 bytes, rune-safe, ends a cut text with `…`); never a per-provider copy |
+| Tooltip body (title, label/value rows, hint) | `packages/theme/src/components/TooltipDetails.vue` | `tooltip-body` | Any tooltip with more than one fact: title, rows, hint; never hand-built markup in `TooltipContent` |
 | YAML edit keeping comments | `internal/configfs` | `yaml-edit` | Change YAML keys in place: `ParseMapping`, `SetKey`, `RemoveKey`, `EncodeYAML` |

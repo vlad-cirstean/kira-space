@@ -308,6 +308,14 @@ export const FAMILIES: readonly Family[] = [
     },
     lib: { ts: /attachModelEditKeys|replaceAsUndoableEdit/ },
   },
+  {
+    id: 'tooltip-body',
+    ts: {
+      body: /<TooltipContent\b[^>]*>\s*<(?:div|dl|KeyValueList)\b/,
+      notIn: /(?:^|\/)packages\/theme\/src\/components\//,
+    },
+    lib: { ts: /TooltipDetails/ },
+  },
 ];
 
 const GO_FUNC = /^func\s+(?:\(\s*\w*\s*\*?\s*[\w.[\], ]+\)\s*)?(\w+)/;
