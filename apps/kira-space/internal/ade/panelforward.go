@@ -102,6 +102,13 @@ func (b *TaskBoard) recordPanelEdit(taskID, key, kind, label, before, after stri
 	if err != nil || tc.task.Kind == model.AdeTaskKindReview {
 		return
 	}
+	// Nothing to forward to until an agent session has existed for the task.
+	if b.deps.Sessions == nil {
+		return
+	}
+	if ever, err := b.deps.Sessions.HasTask(taskID); err != nil || !ever {
+		return
+	}
 	pe := &b.panelEdits
 	pe.mu.Lock()
 	defer pe.mu.Unlock()

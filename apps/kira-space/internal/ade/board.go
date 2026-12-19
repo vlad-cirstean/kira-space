@@ -194,7 +194,6 @@ type TaskBoard struct {
 	watchMu    sync.Mutex
 	watches    map[string]*taskWatch
 	grants     map[string]int // live Space grants per task, watched or not
-	idle       *idleWatch     // watches task folders no agent watches
 	watchWG    sync.WaitGroup // final passes of stopped watchers
 	stopFlowW  func()
 	wfTimer    *time.Timer

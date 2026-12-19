@@ -10,7 +10,7 @@ import (
 )
 
 // A save applies as the sole live agent only inside its tool window; a user's external-editor
-// save outside it stays external. No hook signal for the agent keeps the old attribution.
+// save outside it applies as nobody's. No hook signal for the agent keeps the old attribution.
 func TestTaskWatchAttribution(t *testing.T) {
 	tr, _, live, clock := newTestTracker(t)
 	res := composeAndSpawn(t, tr, live, PrepareArgs{TaskID: "t1", Cwd: "/repo"})
@@ -45,12 +45,9 @@ func TestTaskWatchAttribution(t *testing.T) {
 	if _, ok := tw.paths["notes/user.md"]; ok {
 		t.Fatal("external save attributed to the agent")
 	}
-	if tw.outside != 1 {
-		t.Fatalf("outside = %d, want 1", tw.outside)
-	}
 }
 
-// With several live agents a save goes to the one whose tool window is open, never to a banner.
+// With several live agents a save goes to the one whose tool window is open, never to a guess.
 func TestTaskWatchSeveralWriters(t *testing.T) {
 	tr, _, live, clock := newTestTracker(t)
 	a := composeAndSpawn(t, tr, live, PrepareArgs{TaskID: "t1", Cwd: "/repo", Name: "a"})

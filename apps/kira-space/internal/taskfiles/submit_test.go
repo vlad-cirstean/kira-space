@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 )
@@ -146,33 +145,6 @@ func TestWriteRecover(t *testing.T) {
 	rows, _ := e.repo.Files(e.taskID)
 	if len(rows) != 1 || rows[0].RelPath != "notes/20261101T090000-a1.md" || rows[0].Review != model.TaskFileAccepted {
 		t.Fatalf("rows %+v", rows)
-	}
-}
-
-func TestChangedBudget(t *testing.T) {
-	e := newEnv(t)
-	for i := 0; i < MaxFilesPerTask; i++ {
-		e.seed(fmt.Sprintf("notes/20261101T090000-%03d.md", i), "n")
-	}
-	best := time.Hour
-	for run := 0; run < 7; run++ {
-		start := time.Now()
-		got, err := e.svc.Changed(context.Background(), e.taskID)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(got) != 0 {
-			t.Fatalf("changed = %v", got[:min(3, len(got))])
-		}
-		best = min(best, time.Since(start))
-	}
-	// Generous for a loaded CI runner; still far below a pass that reads or hashes file contents.
-	if best > 25*time.Millisecond*timingSlack {
-		t.Fatalf("stat pass over %d files took %s, budget 25ms", MaxFilesPerTask, best)
-	}
-	e.disk("notes/20261101T090000-007.md", "changed")
-	if got, _ := e.svc.Changed(context.Background(), e.taskID); len(got) != 1 {
-		t.Fatalf("changed = %v", got)
 	}
 }
 

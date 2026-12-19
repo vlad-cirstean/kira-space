@@ -1281,34 +1281,8 @@ func (s *AdeTaskService) ReviewForwardText(ctx context.Context, args adewire.Bra
 	return adewire.ReviewForwardText{Text: text}, adeTaskError(err)
 }
 
-// DetailsDiskChanges lists task folder files that differ from the accepted copy.
-func (s *AdeTaskService) DetailsDiskChanges(ctx context.Context, args adewire.DiskChangesArgs) ([]adewire.DiskChange, error) {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
-		return nil, err
-	}
-	out, err := s.Engine.DiskChanges(ctx, args.TaskID)
-	return out, adeTaskError(err)
-}
-
-func (s *AdeTaskService) DetailsAcceptDisk(ctx context.Context, args adewire.DiskResolveArgs) error {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
-		return err
-	}
-	return adeTaskError(s.Engine.AcceptDisk(ctx, args.TaskID, args.Paths))
-}
-
-func (s *AdeTaskService) DetailsDiscardDisk(ctx context.Context, args adewire.DiskResolveArgs) error {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
-		return err
-	}
-	return adeTaskError(s.Engine.DiscardDisk(ctx, args.TaskID, args.Paths))
-}
-
 // DetailsFolder is the absolute path of the task's folder.
-func (s *AdeTaskService) DetailsFolder(_ context.Context, args adewire.DiskChangesArgs) (adewire.DetailsFolder, error) {
+func (s *AdeTaskService) DetailsFolder(_ context.Context, args adewire.TaskArgs) (adewire.DetailsFolder, error) {
 	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
 		return adewire.DetailsFolder{}, err
 	}

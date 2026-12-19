@@ -1717,7 +1717,7 @@
           "body": "This entry changed while you edited. Save again to overwrite it, or cancel to see the new text."
         },
         "handoverReadOnly": {
-          "body": "This note is a copy of a child task’s handover. Edit the child’s handover instead."
+          "body": "Only your own notes can be edited. Agent notes and copies of a child task’s handover are read-only."
         },
         "handoverTooLong": {
           "body": "The handover notes are too long."
