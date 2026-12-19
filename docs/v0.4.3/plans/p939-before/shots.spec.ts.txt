@@ -1,0 +1,71 @@
+import type { Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { test } from './fixtures';
+import { FIXED_NOW, openPlan } from './support/adeV2';
+import { IPC } from './support/ipcChannels';
+
+// Throwaway P939 shots: usage widget per state. Not committed live.
+// Rerun: bun run build:test; P939_OUT=<dir> bunx playwright test -c playwright.p939.config.ts
+const OUT = process.env.P939_OUT ?? '/tmp/p939';
+mkdirSync(OUT, { recursive: true });
+const HOUR = 3_600_000;
+const w = (p: number, h: number) => ({ usedPercent: p, resetsAt: FIXED_NOW + h * HOUR });
+const ok = (five: number | null, seven: number | null) => ({
+  state: 'ok',
+  fiveHour: five === null ? null : w(five, 2),
+  sevenDay: seven === null ? null : w(seven, 50),
+  updatedAt: FIXED_NOW - 5 * 60_000,
+});
+const states: Record<string, { control: Record<string, unknown> }> = {
+  low: { control: { channel: IPC.agentUsageGet, response: ok(23, 41) } },
+  high: { control: { channel: IPC.agentUsageGet, response: ok(85, 41) } },
+  near: { control: { channel: IPC.agentUsageGet, response: ok(97, 88) } },
+  one: { control: { channel: IPC.agentUsageGet, response: ok(23, null) } },
+  edge: { control: { channel: IPC.agentUsageGet, response: ok(100, 0) } },
+  waiting: {
+    control: {
+      channel: IPC.agentUsageGet,
+      response: { state: 'waiting', fiveHour: null, sevenDay: null, updatedAt: 0 },
+    },
+  },
+  loading: { control: { channel: IPC.agentUsageGet, response: ok(23, 41), hold: true } },
+  error: { control: { channel: IPC.agentUsageGet, error: { code: 'internal', message: 'boom' } } },
+};
+
+async function shots(page: Page, name: string, tag: string) {
+  const item = page.locator('[data-testid="agent-usage-status"]');
+  await item.waitFor();
+  await page.waitForTimeout(300);
+  await item.screenshot({ path: `${OUT}/${name}-item${tag}.png` });
+  await page
+    .locator('[data-testid="status-bar-left"]')
+    .screenshot({ path: `${OUT}/${name}-left${tag}.png` });
+  const bar = page.locator('[data-testid="status-bar-left"]').locator('xpath=ancestor::*[1]');
+  await bar.screenshot({ path: `${OUT}/${name}-bar${tag}.png` });
+  await item.hover();
+  const tip = page.locator('[data-slot="tooltip-content"]').last();
+  await tip.waitFor({ state: 'visible', timeout: 3000 });
+  await page.waitForTimeout(300);
+  const a = await item.boundingBox();
+  const b = await tip.boundingBox();
+  if (a && b) {
+    const x = Math.max(0, Math.min(a.x, b.x) - 8);
+    const y = Math.max(0, Math.min(a.y, b.y) - 8);
+    await page.screenshot({
+      path: `${OUT}/${name}-tip${tag}.png`,
+      clip: {
+        x,
+        y,
+        width: Math.max(a.x + a.width, b.x + b.width) + 8 - x,
+        height: Math.max(a.y + a.height, b.y + b.height) + 8 - y,
+      },
+    });
+  }
+}
+
+for (const [name, s] of Object.entries(states)) {
+  test(`p939 ${name}`, async ({ relaunch }) => {
+    const { window: page } = await openPlan(relaunch, [s.control as never]);
+    await shots(page, name, process.env.P939_SCALE === '1' ? '-1x' : '');
+  });
+}
