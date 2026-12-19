@@ -26,7 +26,7 @@ Owner 2026-12-17 (standing): continue without stopping to ask; report defaults a
 |---|-------|--------|
 | P931: Update target is the next minor's last patch | `releaseline.NextStep`: when the running minor has no newer patch, target the last eligible release of the next minor, not its first. `Stepped` stays "target is not newest". Update `TestUpdateStepsOneMinorAtATime`, `internal/releaseline` tests, `docs/PACKAGING.md` §7 rule text and retention text, the "Updates step one minor at a time" bullet in `docs/architecture/process-model.md`, root `CLAUDE.md` wording, install.sh/index consumers if they assume `.0`. Retention keeps each minor's `.0`, first and last release: plan checks whether `.0` and first-release keeps can go (simpler) or must stay (rollback, clean installs). | Done |
 | P932: Remove Updates mark seen | Remove the mark-seen UI (per-item and mark all), `MarkTrackedSeen` bridge call, seen columns and state (forward migration), and the Updates surfaces that only exist to clear it, per the default scope above. Desktop and phone. Backend flow test and UI spec per `CLAUDE.md` Tests, adjusted or deleted with the feature; dead code, i18n, specs and goldens go too. | Done |
-| P933: Unify mobile and desktop design | Owner 2026-12-19: "Mobile app design is different than the main app. Unify it." Plan audits every difference between the phone app (`apps/kira-space/frontend` mobile entry, `mobileweb`, phone specs) and the desktop app: tokens, colours, typography, spacing, radii, icons, chip and row styling, component primitives (shadcn-vue, Tailwind). Unify by reusing the desktop tokens and components in the phone surfaces, not by copying styles; layout may differ for width, look and feel may not. Plan names each phone surface changed, with its spec and goldens. | Pending |
+| P933: Unify mobile and desktop design | Owner 2026-12-19: "Mobile app design is different than the main app. Unify it." Plan audits every difference between the phone app (`apps/kira-space/frontend` mobile entry, `mobileweb`, phone specs) and the desktop app: tokens, colours, typography, spacing, radii, icons, chip and row styling, component primitives (shadcn-vue, Tailwind). Unify by reusing the desktop tokens and components in the phone surfaces, not by copying styles; layout may differ for width, look and feel may not. Plan names each phone surface changed, with its spec and goldens. | Done |
 | P934: Close the chapter | Owner 2026-12-19: one review round, then close. Per root `CLAUDE.md` "Closing a chapter": mark this row Done and write its Result, append the `<!-- chapter v0.4.2 -->` history block, `git rm -r docs/v0.4.2/`, push, open the PR. Done by one Sonnet implementer, no plan. | Pending |
 
 ## Results
@@ -52,3 +52,22 @@ regenerated here (Inter present). Dedup baseline lowered. Checks: Go build, vet 
 `adeflow` (one load-related timeout in `TestRepoScriptPrepareRun`, passes alone), typecheck, lint, `lint:dead`,
 `lint:dead:go`, `lint:dup`, `lint:cycles`; Playwright `ui` row-actions, github-links, timeline, settings specs and mobile
 timeline pass.
+
+### P933 (Done)
+
+Phone task surfaces now compose the desktop owners. Split control-free pieces out of desktop owners, pixel-identical:
+`AdeDayBandHead` (from `AdeDayBand`), `AdeSessionHead` (from `AdeMainAgents`), `eventIcon` (from `AdeTimelineEntry`, in
+`timelineLine.ts`). Phone Plan task is the desktop card (`Card` + `taskGrid` grounds, `text-kira-lg` title, body on
+chrome, `gap-2` list); day head is `AdeDayBandHead` with the overdue count in its slot (`PhoneBand.source`, hours
+`Nh`, day off and weekend badges gone); Later rows are `rowVariants` banded rows with the sessions glyph and
+`AdeTaskStatus`; task header sits in `ColourBand`; session rows use `AdeSessionHead`; timeline events are `AdeRow`
+with `eventIcon` lead and `Badge`s; every section heading takes the desktop `px-1.5 pt-3` inset. Overdue count uses
+`text-warn` (guard U114 bars `text-tone-*` off the plan board); U124 exempts `PhoneTaskRow.vue` like `AdeTaskCard.vue`.
+Guard U216 bars `BAND` in `frontend/mobile`; `primitives.md` row and `mobile.md` bullet added; four dead i18n keys
+removed. Left out (owner flips in the plan): Appearance settings on the phone, branch rows on a core split from
+`AdeBranchRow`, screen title bar look. Kept different: touch size, 16px inputs, safe areas, tab bar, wrapping, sticky
+day head. `tabs.spec.ts` band assertion moved from the link to the card head; `consistency.spec.ts` and
+`mobile-plan-order.spec.ts` extended. Checks: typecheck, lint (incl. `lint:rules`), `lint:dead`, `lint:dup` (within
+baseline), `lint:cycles`, whole `mobile-ios` project (110 pass), unit `mobile-plan-order`, desktop `visual`
+`ade-plan-days` and `ade-task-tint` (no golden changed), `ui` plan, timeline, last-said, details-list, kira-requests,
+consistency, copy-coverage (119 pass).
