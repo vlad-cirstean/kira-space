@@ -1,0 +1,28 @@
+# v0.4.2
+
+Chapter v0.4.2 (patch), branch `chapter/v0.4.2`, tag `v0.4.2`. First phase `P931` (highest phase: `P930`, chapter
+v0.4.1 close). Starts from `main` at v0.4.1 (`37395fcfd`). Open chapter: owner adds more phases. Do not close it until
+the owner says so; the close phase is added then.
+
+Owner requests 2026-12-19:
+- Update stepping: an install on the last patch of its minor updates straight to the last patch of the next minor, not
+  to the next minor's `.0` first. Today `releaseline.NextStep` picks `Versions[0]` of the next line (3 installs per
+  minor bump). Reason found: none. Migrations are one linear version chain and compat code drops only at a minor bump,
+  so every patch of the new minor carries the same upgrade path from the previous minor's last patch. The last patch of
+  the running minor stays a step (it holds that minor's migrations).
+- Remove "mark seen" from the task Updates list. Default scope (owner said "the updates mark seen i want removed"):
+  remove the mark-seen actions, API, seen state and the surfaces that exist only to clear it. The plan decides the
+  minimal coherent cut after reading what the Updates strip, dot and timeline entries show without a seen state, and
+  reports it. Agent session seen state (`useMarkSessionSeen`, unseen blue dot) is a different feature and stays.
+
+Streams, review and close follow `docs/WORKING_AGREEMENT.md`. Owner rule 2026-12-11 (standing): after a chapter PR
+opens, also watch the post-merge workflows. Only a failed release is fixed, in a new chapter with its own PR. Any other
+failing workflow goes to `docs/architecture/known-open-items.md` for the next chapter.
+Owner 2026-12-12 (standing): keep it simple; every plan weighs the simpler, more flexible solution first. Every
+user-visible change ships on desktop and mobile; each plan names its phone surface and spec or says why none.
+Owner 2026-12-17 (standing): continue without stopping to ask; report defaults at the end.
+
+| # | Phase | Status |
+|---|-------|--------|
+| P931: Update target is the next minor's last patch | `releaseline.NextStep`: when the running minor has no newer patch, target the last eligible release of the next minor, not its first. `Stepped` stays "target is not newest". Update `TestUpdateStepsOneMinorAtATime`, `internal/releaseline` tests, `docs/PACKAGING.md` §7 rule text and retention text, the "Updates step one minor at a time" bullet in `docs/architecture/process-model.md`, root `CLAUDE.md` wording, install.sh/index consumers if they assume `.0`. Retention keeps each minor's `.0`, first and last release: plan checks whether `.0` and first-release keeps can go (simpler) or must stay (rollback, clean installs). | Pending |
+| P932: Remove Updates mark seen | Remove the mark-seen UI (per-item and mark all), `MarkTrackedSeen` bridge call, seen columns and state (forward migration), and the Updates surfaces that only exist to clear it, per the default scope above. Desktop and phone. Backend flow test and UI spec per `CLAUDE.md` Tests, adjusted or deleted with the feature; dead code, i18n, specs and goldens go too. | Pending |
