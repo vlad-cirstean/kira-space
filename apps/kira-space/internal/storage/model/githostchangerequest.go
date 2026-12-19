@@ -2,7 +2,7 @@ package model
 
 // GitHostSchemaVersion is the persisted index layout; a lower stored value drops the repo's rows
 // and resyncs.
-const GitHostSchemaVersion = 3
+const GitHostSchemaVersion = 4
 
 // GitHostChangeRequest is one cached change request: State open|closed|merged, draft is open plus
 // Draft, times Unix ms.

@@ -29,7 +29,7 @@ func TestTransitions(t *testing.T) {
 		{"review unchanged", with(open, func(s *CRSnap) { s.ReviewDecision = "APPROVED" }), with(open, func(s *CRSnap) { s.ReviewDecision = "APPROVED" }), nil},
 		{"approval withdrawn", with(open, func(s *CRSnap) { s.ReviewDecision = "APPROVED" }), open.Encode(), nil},
 		{"closed with failed checks", open.Encode(), with(open, func(s *CRSnap) { s.State, s.ChecksState = "closed", "FAILURE" }), []string{"closed", "checksFailed"}},
-		{"previous version", `{"v":1,"present":true,"state":"open","reviewDecision":"APPROVED"}`, open.Encode(), nil},
+		{"v1 skips review", `{"v":1,"present":true,"state":"open"}`, with(open, func(s *CRSnap) { s.State, s.ReviewDecision = "merged", "APPROVED" }), []string{"merged"}},
 		{"version mismatch", `{"v":0,"present":true}`, open.Encode(), nil},
 		{"unreadable", `not json`, open.Encode(), nil},
 	}
