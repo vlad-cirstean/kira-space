@@ -21,6 +21,11 @@ type Board = {
 };
 const board = () =>
   structuredClone(contract<Board>('mobile-attach-worktree', 'http:GET /api/ade/board#unattached'));
+// The contract masks the tasks' branch ids: point each task at its branches again.
+function relinkBranches(b: Board): void {
+  for (const task of b.tasks)
+    task.branchIds = b.branches.filter((x) => x.taskId === task.id).map((x) => x.id);
+}
 const taskId = (b: Board) => b.tasks.find((x) => x.title === 'Fix login')?.id ?? '';
 
 async function openTask(page: Page, url: string, b: Board): Promise<void> {
@@ -76,9 +81,7 @@ test('a branch whose remote tip is its tip reads Pushed, an inferred base is mar
     br.base = 'feat/parent';
     br.baseInferred = true;
   }
-  // The contract masks the task's branch ids.
-  for (const task of b.tasks)
-    task.branchIds = b.branches.filter((x) => x.taskId === task.id).map((x) => x.id);
+  relinkBranches(b);
   server.state.replies.board = b;
   await app();
   await openTask(page, server.url, b);
@@ -106,8 +109,7 @@ test('contract: new commits on the remote branch show a fact and the tag', async
       upstreamAhead: fx.upstreamAhead,
       upstreamBehind: fx.upstreamBehind,
     });
-  for (const task of b.tasks)
-    task.branchIds = b.branches.filter((x) => x.taskId === task.id).map((x) => x.id);
+  relinkBranches(b);
   server.state.replies.board = b;
   await app();
   await openTask(page, server.url, b);
@@ -132,8 +134,7 @@ test('contract: a gone row with unmerged work stays, a merged one leaves a draft
   const b = board();
   const first = b.branches.find((x) => x.taskId === taskId(b));
   if (!first) throw new Error('board has no branch');
-  for (const task of b.tasks)
-    task.branchIds = b.branches.filter((x) => x.taskId === task.id).map((x) => x.id);
+  relinkBranches(b);
   const rowOf = () => page.locator(`${t('phone-branch')}[data-branch-id="${first.id}"]`);
   Object.assign(first, { name: kept.name, base: kept.base, worktree: '' });
   server.state.replies.board = b;
