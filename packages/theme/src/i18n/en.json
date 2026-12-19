@@ -8775,8 +8775,19 @@
         }
       },
       "pr": {
-        "branches": {
-          "label": "{head} into {base}"
+        "row": {
+          "autoMerge": {
+            "label": "Auto-merge"
+          },
+          "checks": {
+            "label": "Checks"
+          },
+          "into": {
+            "label": "Into"
+          },
+          "reviews": {
+            "label": "Reviews"
+          }
         }
       },
       "proof": {

@@ -153,6 +153,9 @@ export interface PrGlyphModel {
     label: MessageKey;
     tone: StatusTone;
     vars?: MessageParams;
+    /** Tooltip row: the fact's name and its short value. */
+    rowLabel: MessageKey;
+    rowValue: string;
   }[];
 }
 
@@ -175,13 +178,26 @@ export function prGlyph(s: PrStatus): PrGlyphModel {
     lines: [],
   };
   if (live) addLiveLines(out, s);
-  const totals: [PrPart, number | null, MessageKey][] = [
-    ['comments', out.comments, 'git.review.comments.count.label'],
-    ['reviews', out.reviews, 'space.common.changeRequest.reviews.status'],
+  const totals: [PrPart, number | null, MessageKey, MessageKey][] = [
+    ['comments', out.comments, 'git.review.comments.count.label', 'git.review.pane.comments.label'],
+    [
+      'reviews',
+      out.reviews,
+      'space.common.changeRequest.reviews.status',
+      'space.ade.pr.row.reviews.label',
+    ],
   ];
-  for (const [part, count, label] of totals) {
+  for (const [part, count, label, rowLabel] of totals) {
     if (count !== null) {
-      out.lines.push({ part, value: String(count), label, tone: 'neutral', vars: { count } });
+      out.lines.push({
+        part,
+        value: String(count),
+        label,
+        tone: 'neutral',
+        vars: { count },
+        rowLabel,
+        rowValue: String(count),
+      });
     }
   }
   return out;
@@ -193,21 +209,49 @@ function addLiveLines(out: PrGlyphModel, s: PrStatus): void {
   const g = ck ? CHECK_GLYPH[ck] : null;
   if (ck && g?.dot && g.rollup) {
     out.checks = { key: ck, dot: g.dot, pending: ck === 'pending' || ck === 'expected' };
-    out.lines.push({ part: 'checks', value: ck, label: g.rollup, tone: g.tone });
+    out.lines.push({
+      part: 'checks',
+      value: ck,
+      label: g.rollup,
+      tone: g.tone,
+      rowLabel: 'space.ade.pr.row.checks.label',
+      rowValue: t(g.label),
+    });
   }
   out.review = reviewKey(s.reviewDecision);
   if (out.review) {
     const r = REVIEW_GLYPH[out.review];
-    out.lines.push({ part: 'review', value: out.review, label: r.label, tone: r.tone });
+    out.lines.push({
+      part: 'review',
+      value: out.review,
+      label: r.label,
+      tone: r.tone,
+      rowLabel: 'space.ade.board.branchTag.review.label',
+      rowValue: t(r.label),
+    });
   }
   if (isMergeable(s.mergeable)) {
     out.mergeable = s.mergeable;
     const m = MERGEABLE_GLYPH[s.mergeable];
-    out.lines.push({ part: 'mergeable', value: s.mergeable, label: m.label, tone: m.tone });
+    out.lines.push({
+      part: 'mergeable',
+      value: s.mergeable,
+      label: m.label,
+      tone: m.tone,
+      rowLabel: 'common.merge.label',
+      rowValue: t(m.label),
+    });
   }
   if (s.autoMerge) {
     out.autoMerge = true;
-    out.lines.push({ part: 'autoMerge', value: 'on', label: AUTO_MERGE_LABEL, tone: 'info' });
+    out.lines.push({
+      part: 'autoMerge',
+      value: 'on',
+      label: AUTO_MERGE_LABEL,
+      tone: 'info',
+      rowLabel: 'space.ade.pr.row.autoMerge.label',
+      rowValue: t('space.ade.sandbox.rows.on.label'),
+    });
   }
 
   if (out.mergeable === 'conflicting') out.tone = 'red';

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import StatusDot from '@theme/components/StatusDot.vue';
+import TooltipDetails from '@theme/components/TooltipDetails.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
+import { type StatusTone, TONE_TEXT } from '@theme/lib/statusTone';
 import { computed } from 'vue';
 import { TONE_TEXT_CLASS } from '../tones';
 import PrStatusLines from './PrStatusLines.vue';
@@ -35,12 +37,42 @@ const emit = defineEmits<{ open: [] }>();
 
 const model = computed(() => prGlyph(props.status));
 const text = computed(() => prStatusText(props.status));
-// Tooltips read "Open into main"; the inline text keeps the dotted pair.
-const tipStateLine = computed(() => {
-  const state = prStateLabel(props.status.state);
-  return props.baseRef
-    ? t('space.ade.pr.branches.label', { head: state, base: props.baseRef })
-    : state;
+// The tooltip lists labelled rows; the inline text keeps the dotted pair.
+type TooltipRow = NonNullable<InstanceType<typeof TooltipDetails>['$props']['rows']>[number];
+const ROW_TONE_CLASS: Partial<Record<StatusTone, string>> = {
+  error: TONE_TEXT.error,
+  warn: TONE_TEXT.warn,
+};
+const tipRows = computed(() => {
+  const state = props.status.state;
+  const rows: TooltipRow[] = [
+    {
+      label: t('git.changeRequest.state.label'),
+      key: 'state',
+      value: prStateLabel(state),
+      part: 'state',
+      class: state === 'closed' || state === 'merged' ? toneClass.value : undefined,
+    },
+  ];
+  if (props.baseRef) {
+    rows.push({
+      label: t('space.ade.pr.row.into.label'),
+      key: 'base',
+      value: props.baseRef,
+      part: 'base',
+      class: 'font-data',
+    });
+  }
+  for (const l of model.value.lines) {
+    rows.push({
+      label: t(l.rowLabel),
+      key: l.part,
+      value: l.rowValue,
+      part: l.part,
+      class: ROW_TONE_CLASS[l.tone],
+    });
+  }
+  return rows;
 });
 const stateLine = computed(() => {
   const state = prStateLabel(props.status.state);
@@ -77,11 +109,7 @@ const attrs = computed(() => ({
     v-bind="attrs"
     @click.stop="emit('open')"
   >
-    <div class="flex flex-col items-start gap-0.5 text-left" data-testid="pr-glyph-tip">
-      <div v-if="title" class="font-medium">{{ title }}</div>
-      <div>{{ tipStateLine }}</div>
-      <PrStatusLines :lines="model.lines" as="div" />
-    </div>
+    <TooltipDetails testid="pr-glyph-tip" :title="title" :rows="tipRows" />
     <template #badge>
       <StatusDot
         v-if="model.checks"
@@ -112,10 +140,7 @@ const attrs = computed(() => ({
       </span>
     </TooltipTrigger>
     <TooltipContent>
-      <div class="flex flex-col items-start gap-0.5 text-left" data-testid="pr-glyph-tip">
-        <div>{{ tipStateLine }}</div>
-        <PrStatusLines :lines="model.lines" as="div" />
-      </div>
+      <TooltipDetails testid="pr-glyph-tip" :rows="tipRows" />
     </TooltipContent>
   </Tooltip>
   <span v-else class="flex min-w-0 items-start gap-2 text-kira-sm" v-bind="attrs">
