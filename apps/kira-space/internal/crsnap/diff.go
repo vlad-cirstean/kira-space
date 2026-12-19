@@ -5,8 +5,8 @@ package crsnap
 func isFailed(checks string) bool { return checks == "FAILURE" || checks == "ERROR" }
 
 // Transitions names what moved between two stored change request snapshots, in a fixed order:
-// opened, merged, checksFailed, checksPassed. It is nil when either snapshot is unreadable or of
-// another version.
+// opened, merged, closed, checksFailed, checksPassed, changesRequested, approved. It is nil when
+// either snapshot is unreadable or of another version.
 func Transitions(prev, cur string) []string {
 	var a, b CRSnap
 	if !DecodeCR(prev, &a) || !DecodeCR(cur, &b) {
@@ -26,11 +26,20 @@ func Transitions(prev, cur string) []string {
 	if a.State != "merged" && b.State == "merged" {
 		out = append(out, "merged")
 	}
+	if a.State != "closed" && b.State == "closed" {
+		out = append(out, "closed")
+	}
 	if !isFailed(a.ChecksState) && isFailed(b.ChecksState) {
 		out = append(out, "checksFailed")
 	}
 	if a.ChecksState != "SUCCESS" && b.ChecksState == "SUCCESS" {
 		out = append(out, "checksPassed")
+	}
+	if a.ReviewDecision != "CHANGES_REQUESTED" && b.ReviewDecision == "CHANGES_REQUESTED" {
+		out = append(out, "changesRequested")
+	}
+	if a.ReviewDecision != "APPROVED" && b.ReviewDecision == "APPROVED" {
+		out = append(out, "approved")
 	}
 	return out
 }

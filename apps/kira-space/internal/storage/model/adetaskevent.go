@@ -23,6 +23,7 @@ const (
 	AdeEventReminderSent    = "reminder.sent"
 	AdeEventPROpen          = "pr.open"
 	AdeEventPRMerge         = "pr.merge"
+	AdeEventPRChange        = "pr.change"
 	AdeEventCIChange        = "ci.change"
 	// AdeEventSandboxDenied is a sandbox refusal; the owner's sandbox change or acknowledgement
 	// (by a user actor) clears it.

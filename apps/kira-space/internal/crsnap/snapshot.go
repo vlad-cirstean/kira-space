@@ -3,7 +3,7 @@ package crsnap
 import "encoding/json"
 
 // Version is the snapshot layout; a stored snapshot of another version is never compared.
-const Version = 1
+const Version = 2
 
 // CRSnap is a branch's observed change request; Present false means none.
 type CRSnap struct {
@@ -13,6 +13,8 @@ type CRSnap struct {
 	State       string `json:"state,omitempty"` // open | draft | merged | closed
 	Title       string `json:"title,omitempty"`
 	ChecksState string `json:"checksState,omitempty"`
+	// ReviewDecision is "" | APPROVED | CHANGES_REQUESTED | REVIEW_REQUIRED.
+	ReviewDecision string `json:"reviewDecision,omitempty"`
 }
 
 // Encode returns the stored form, stamped with the current Version.

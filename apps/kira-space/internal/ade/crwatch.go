@@ -202,11 +202,16 @@ func (w *crWatcher) pass(ctx context.Context) error {
 	return nil
 }
 
+// prChangeStatus maps a change request transition to its pr.change Status.
+var prChangeStatus = map[string]string{
+	"closed": adewire.PRClosed, "approved": adewire.PRApproved, "changesRequested": adewire.PRChangesRequested,
+}
+
 // crTransition is a tracked change request's snapshots before and after a pass.
 type crTransition struct{ prev, cur string }
 
-// recordCRTransitions writes pr.open, pr.merge and ci.change events for the change requests whose
-// snapshot moved; a first observation is a baseline and has no transition.
+// recordCRTransitions writes pr.open, pr.merge, pr.change and ci.change events for the change
+// requests whose snapshot moved; a first observation is a baseline and has no transition.
 func (b *TaskBoard) recordCRTransitions(created []model.AdeTaskBranch, transitions map[model.AdeTrackedKey]crTransition) {
 	moved := map[string]bool{}
 	for _, br := range created {
@@ -230,6 +235,12 @@ func (b *TaskBoard) recordCRTransitions(created []model.AdeTaskBranch, transitio
 				b.appendKiraEvent(br.TaskID, model.AdeEventPROpen, kiraActor, d, nil)
 			case "merged":
 				b.appendKiraEvent(br.TaskID, model.AdeEventPRMerge, kiraActor, d, nil)
+			case "closed", "approved", "changesRequested":
+				pc := d
+				pc.Status = prChangeStatus[concept]
+				b.appendKiraEvent(br.TaskID, model.AdeEventPRChange, kiraActor, pc, func(p adewire.TimelineEvent) bool {
+					return p.BranchID == br.ID && p.Status == pc.Status
+				})
 			case "checksFailed", "checksPassed":
 				ci := d
 				ci.Status = adewire.CIPassed
@@ -283,7 +294,9 @@ func crObservation(ctx context.Context, entry *gitsession.RepoEntry, br model.Ad
 	snap := crsnap.CRSnap{}
 	if len(res.ChangeRequests) > 0 {
 		cr := res.ChangeRequests[0]
-		snap = crsnap.CRSnap{Present: true, Number: cr.Number, State: cr.State, Title: cr.Title, ChecksState: cr.ChecksState}
+		snap = crsnap.CRSnap{Present: true, Number: cr.Number, State: cr.State, Title: cr.Title, ChecksState: cr.ChecksState,
+			ReviewDecision: cr.ReviewDecision,
+		}
 	}
 	return observation{taskID: br.TaskID, key: "cr:" + br.ID, snap: snap.Encode()}, true
 }
