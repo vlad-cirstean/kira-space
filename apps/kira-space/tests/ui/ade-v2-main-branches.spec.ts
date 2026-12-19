@@ -42,6 +42,16 @@ test('a panel row reads like its Plan row', async ({ relaunch }) => {
   await expect(page.locator(`${mine('b_billdash')} ${t('ade-base-marker')}`)).toBeVisible();
 });
 
+test('a panel row without an action is not a tab stop', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await openTask(page, 'T_bill');
+  for (const id of BRANCHES) {
+    const row = page.locator(mine(id));
+    await expect(row).not.toHaveAttribute('role', 'button');
+    await expect(row).not.toHaveAttribute('tabindex', /.*/);
+  }
+});
+
 test('the PR line shows state, base and checks under its branch only', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openTask(page, 'T_bill');

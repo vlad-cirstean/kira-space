@@ -100,6 +100,7 @@ const twoLine = computed(() => !panel.value && hasChips.value);
 const selected = computed(() => props.taskRow && ui.selectedTaskId === props.row.branch.taskId);
 
 // A review card has no head, so its row stands for the task.
+const interactive = computed(() => props.taskRow || !panel.value);
 function pick(): void {
   if (props.taskRow) ui.select(props.row.branch.taskId);
   else if (!panel.value) ui.showBranch(props.row.branch.taskId, props.row.id);
@@ -287,7 +288,7 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
 </script>
 
 <template>
-  <!-- biome-ignore lint/a11y/useSemanticElements: the row holds block content a button cannot. -->
+  <!-- biome-ignore lint/a11y/noStaticElementInteractions: the role binds only when the row has an action; a button cannot hold the row block content. -->
   <div
     ref="rowEl"
     class="group group/row"
@@ -299,16 +300,16 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
     ]"
     :style="panel ? rowIndent(row.depth) : undefined"
     :data-slot="panel ? 'ade-row' : undefined"
-    role="button"
-    tabindex="0"
+    :role="interactive ? 'button' : undefined"
+    :tabindex="interactive ? 0 : undefined"
     :data-selected="selected || undefined"
     :data-testid="testid"
     :data-branch-id="row.id"
     :data-depth="row.depth"
-    @click="pick"
+    @click="interactive && pick()"
     @contextmenu="onMenu"
-    @keydown.enter.self="pick"
-    @keydown.space.self.prevent="pick"
+    @keydown.enter.self="interactive && pick()"
+    @keydown.space.self.prevent="interactive && pick()"
   >
     <template v-if="panel">
       <span data-slot="ade-row-lead" :class="ADE_ROW_LEAD">
