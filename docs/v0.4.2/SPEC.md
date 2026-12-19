@@ -25,7 +25,7 @@ Owner 2026-12-17 (standing): continue without stopping to ask; report defaults a
 | # | Phase | Status |
 |---|-------|--------|
 | P931: Update target is the next minor's last patch | `releaseline.NextStep`: when the running minor has no newer patch, target the last eligible release of the next minor, not its first. `Stepped` stays "target is not newest". Update `TestUpdateStepsOneMinorAtATime`, `internal/releaseline` tests, `docs/PACKAGING.md` §7 rule text and retention text, the "Updates step one minor at a time" bullet in `docs/architecture/process-model.md`, root `CLAUDE.md` wording, install.sh/index consumers if they assume `.0`. Retention keeps each minor's `.0`, first and last release: plan checks whether `.0` and first-release keeps can go (simpler) or must stay (rollback, clean installs). | Done |
-| P932: Remove Updates mark seen | Remove the mark-seen UI (per-item and mark all), `MarkTrackedSeen` bridge call, seen columns and state (forward migration), and the Updates surfaces that only exist to clear it, per the default scope above. Desktop and phone. Backend flow test and UI spec per `CLAUDE.md` Tests, adjusted or deleted with the feature; dead code, i18n, specs and goldens go too. | Pending |
+| P932: Remove Updates mark seen | Remove the mark-seen UI (per-item and mark all), `MarkTrackedSeen` bridge call, seen columns and state (forward migration), and the Updates surfaces that only exist to clear it, per the default scope above. Desktop and phone. Backend flow test and UI spec per `CLAUDE.md` Tests, adjusted or deleted with the feature; dead code, i18n, specs and goldens go too. | Done |
 
 ## Results
 
@@ -35,3 +35,18 @@ Owner 2026-12-17 (standing): continue without stopping to ask; report defaults a
 one newer than the running version; `Stepped` stays "target is not newest". Retention drops the `.0` keep and keeps
 each line's first release only up to `v0.4` (`oldStepLine`, for pre-v0.4.2 updaters). Updated release-line, retention,
 appflow and `update-dialog` tests; `PACKAGING.md` §7, `process-model.md`, `runner.md` and root `CLAUDE.md` reworded.
+
+### P932 (Done)
+
+Removed the Updates list and its mark-seen: card dot and popover, branch row dot, Activity chain update entries, implicit
+marks, `TrackedUpdates`, `MarkTrackedSeen`, wire types, `kira:adetask:updates`, `OnUpdates`, Settings > Updates and the
+`tracking` settings (Go, TS), branch item tracking, unused CR concepts and the catalog. Migration 0146 drops branch rows,
+`seen_json`, `seen_at`, `changed_at`, `observed_at`, `kind` of `ade_tracked_items` and the `tracking.*` settings. The CR
+watcher stays: `ade_tracked_items` keeps `task_id`, `item_key`, `current_json`; `updates.Transitions` feeds `pr.open`,
+`pr.merge`, `ci.change` and the base-follow reconcile. A Main tab branch row click does nothing now. Session seen is
+untouched. No phone surface existed. `TestTrackedUpdates`, `TestTrackingSettings`, two contracts and two UI specs deleted;
+row-actions and github-links specs lose the mark-seen halves; `TestKiraTimeline` contract unchanged. Settings visual PNGs
+regenerated here (Inter present). Dedup baseline lowered. Checks: Go build, vet and tests of touched packages, whole
+`adeflow` (one load-related timeout in `TestRepoScriptPrepareRun`, passes alone), typecheck, lint, `lint:dead`,
+`lint:dead:go`, `lint:dup`, `lint:cycles`; Playwright `ui` row-actions, github-links, timeline, settings specs and mobile
+timeline pass.
