@@ -8,6 +8,7 @@ import { computed, ref } from 'vue';
 import { useDraggable } from 'vue-draggable-plus';
 import type { TimelineBand } from '../board/timeline';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
+import AdeDayBandHead from './AdeDayBandHead.vue';
 import AdeTaskCard from './AdeTaskCard.vue';
 import { TASK_EDGE, TASK_EDGE_SELECTED } from './taskGrid';
 import type { BranchRowModel, CardModel } from './usePlanModel';
@@ -85,27 +86,7 @@ const empty = computed(
 const overdue = computed(() => props.band.overdueTaskIds.length > 0);
 const over = computed(() => props.band.overflowTaskIds.length > 0 && !greyed.value);
 
-const labelClass = computed(() => {
-  if (props.band.isToday) return 'text-fg';
-  if (greyed.value) return 'text-subtle';
-  if (overdue.value) return 'text-tone-amber';
-  return empty.value || props.band.isPast ? 'text-subtle' : 'text-fg';
-});
-const subClass = computed(() => {
-  if (greyed.value) return 'text-subtle';
-  return props.band.overflowHours > 0 && !props.band.isLater
-    ? 'text-tone-red'
-    : 'text-muted-foreground';
-});
-const sub = computed(() => {
-  if (props.band.dayOff) return t('common.off.status');
-  return props.band.hours ? t('format.relative.unitHour', { count: props.band.hours }) : '';
-});
 const barClass = computed(() => (props.band.isToday ? 'w-0.75 bg-today' : 'w-0.5 bg-day-bar'));
-const ruleClass = computed(() => {
-  if (props.band.isToday) return 'bg-today';
-  return props.band.isMonday || props.band.isLater ? 'bg-border' : 'bg-border/50';
-});
 </script>
 
 <template>
@@ -126,17 +107,7 @@ const ruleClass = computed(() => {
       aria-hidden="true"
       data-testid="ade-day-bar"
     />
-    <div class="flex h-row items-center gap-2 px-1" data-testid="ade-band-head">
-      <div
-        class="whitespace-nowrap text-kira-md font-medium"
-        :class="[band.dayOff ? 'line-through' : '', labelClass]"
-        data-testid="ade-band-label"
-      >
-        {{ band.label }}
-      </div>
-      <div v-if="sub" class="text-kira-sm" :class="subClass">{{ sub }}</div>
-      <span class="h-px flex-1" :class="ruleClass" aria-hidden="true" />
-    </div>
+    <AdeDayBandHead :band="band" :empty="empty" />
     <div
       class="box-border flex min-w-0 flex-1 flex-col gap-2 rounded-kira"
       :class="[
