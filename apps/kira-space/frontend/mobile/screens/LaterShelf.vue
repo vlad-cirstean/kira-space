@@ -91,7 +91,17 @@ useSortableReorder(
             <PhoneSessionsMark v-if="card.sessions" :sessions="card.sessions" :size="16" />
           </span>
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="text-kira-md">{{ card.title }}</span>
+            <span
+              :class="
+                cn(
+                  'text-kira-lg font-medium text-fg',
+                  card.task.kind === 'parked' && 'text-muted-foreground',
+                )
+              "
+              >{{
+                card.title
+              }}</span
+            >
             <span class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-kira-sm">
               <AdeTaskStatus
                 :status="card.status"
