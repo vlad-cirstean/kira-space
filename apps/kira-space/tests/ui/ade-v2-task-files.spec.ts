@@ -443,7 +443,7 @@ test('contract: the window shows the branch row it opened for, with no second se
 
 test('contract: a push opens the file in the viewer at its line', async ({ relaunch }) => {
   const open = contract<{ path: string; line: number }>('ade-task-files', 'openEvent');
-  const { window: page } = await openFilesWindow(
+  const { window: page, control } = await openFilesWindow(
     relaunch,
     taskFilesControl([
       {
@@ -454,10 +454,28 @@ test('contract: a push opens the file in the viewer at its line', async ({ relau
     ]),
   );
   await expect(page.locator(t('ade-files-viewer-empty'))).toBeVisible();
+  // The push is a signal: the window drains the target and opens what Go kept there.
+  control.respond(IPC.adeTaskFilesWindowTarget, {
+    ...contract<object>('ade-task-files', 'window'),
+    branchId: FILES_BRANCH,
+    open,
+  });
   await emitWailsEvent(page, IPC.adeTaskFilesOpen, open);
   await expect(
     page.locator(`[data-testid="ade-files-viewer"][data-path="${open.path}"]`),
   ).toBeVisible();
+});
+
+test('a push with nothing kept on the target opens nothing', async ({ relaunch }) => {
+  const open = contract<{ path: string; line: number }>('ade-task-files', 'openEvent');
+  const { window: page, control } = await openFilesWindow(relaunch);
+  await expect(page.locator(t('ade-files-viewer-empty'))).toBeVisible();
+  const before = calls(control, IPC.adeTaskFilesWindowTarget).length;
+  await emitWailsEvent(page, IPC.adeTaskFilesOpen, open);
+  await expect
+    .poll(() => calls(control, IPC.adeTaskFilesWindowTarget).length)
+    .toBeGreaterThan(before);
+  await expect(page.locator(t('ade-files-viewer-empty'))).toBeVisible();
 });
 
 test('a path carried by the boot target opens at once', async ({ relaunch }) => {

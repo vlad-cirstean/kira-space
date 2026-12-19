@@ -104,14 +104,19 @@ async function onFileOpen(e: FileOpen): Promise<void> {
   await onSearchOpen(e.path, { line: e.line ?? 1, column: 1 });
 }
 const filesWindow = useAdeFilesWindowStore();
-const stopOpen = control.onAdeFilesOpen((e) => void onFileOpen(e));
-onMounted(async () => {
+// Go keeps the newest requested open for the target and hands it out once; a push only rings the
+// bell, so a push and the mount drain never open the same path twice.
+async function drainOpen(): Promise<void> {
+  const next = await control.adeTaskFilesWindowTarget({ windowKey });
+  if (next?.open) await onFileOpen(next.open);
+}
+const stopOpen = control.onAdeFilesOpen(() => fireAndForget(drainOpen(), 'files'));
+onMounted(() => {
   const pending = filesWindow.pendingOpen;
   filesWindow.pendingOpen = null;
   if (pending) void onFileOpen(pending);
-  // A push sent while the board query ran had no listener; Go kept the newest one for the target.
-  const missed = await control.adeTaskFilesWindowTarget({ windowKey });
-  if (missed?.open) void onFileOpen(missed.open);
+  // A push sent while the board query ran had no listener.
+  fireAndForget(drainOpen(), 'files');
 });
 
 // The worktree session lives while the window shows it; closing releases it; a native close

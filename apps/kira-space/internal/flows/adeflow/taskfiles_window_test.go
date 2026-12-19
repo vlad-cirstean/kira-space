@@ -106,6 +106,13 @@ func TestTaskFilesWindow(t *testing.T) {
 		t.Fatalf("open event = %+v", open)
 	}
 	app.Contract(t, taskFilesScenario, "openEvent", open)
+	// The push is a doorbell: the window drains the path from its target, once.
+	if drained := target(keyA); drained == nil || drained.Open == nil || drained.Open.Path != "base.txt" || drained.Open.Line != 3 {
+		t.Fatalf("target after the push = %+v, want the pushed open", drained)
+	}
+	if again := target(keyA); again == nil || again.Open != nil {
+		t.Fatalf("pushed open served twice: %+v", again)
+	}
 
 	// A path for a fresh window rides the target once.
 	if _, err := svc.OpenFilesWindow(ctx, adewire.FilesWindowArgs{BranchID: brB.ID, Path: "base.txt"}); err != nil {
