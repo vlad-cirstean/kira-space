@@ -1,4 +1,4 @@
-package updates
+package crsnap
 
 import (
 	"slices"

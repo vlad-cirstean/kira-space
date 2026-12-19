@@ -1,6 +1,6 @@
-// Package updates snapshots a task branch's change request and names the transitions between two
+// Package crsnap snapshots a task branch's change request and names the transitions between two
 // snapshots that the timeline records.
-package updates
+package crsnap
 
 func isFailed(checks string) bool { return checks == "FAILURE" || checks == "ERROR" }
 

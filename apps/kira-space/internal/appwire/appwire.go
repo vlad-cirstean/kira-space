@@ -146,8 +146,8 @@ type Options struct {
 	Providers *harness.Registry
 	// ChangeRequestSync tunes the change request index sync (flow-test seam); zero is production.
 	ChangeRequestSync gitsession.CRSyncConfig
-	// TrackedUpdates tunes the change request watcher (flow-test seam); zero is production.
-	TrackedUpdates ade.UpdatesConfig
+	// CRWatch tunes the change request watcher (flow-test seam); zero is production.
+	CRWatch ade.CRWatchConfig
 	// McpInstaller installs the DB MCP server into the agent config; nil uses the active
 	// provider's.
 	McpInstaller harness.MCPInstaller
@@ -566,7 +566,7 @@ func Build(opts Options) (*Wired, error) {
 				return w.AdeTask.CloseWindow(key)
 			}
 			return w.Windows.Close(key)
-		}, credentialRelay, w.KeepAwake, w.AgentNotify, w.AgentUsage, opts.TaskRequestWait, opts.TaskNow, opts.TrackedUpdates, runs, w.Agents, w.Prompts, w.Approvals, w.RepoConfig, proofSvc, dbMcpSessions, w.runnerMCP(), w.adeHosts(), func() { w.ConfigSync.RefreshAsync() }, sandbox)
+		}, credentialRelay, w.KeepAwake, w.AgentNotify, w.AgentUsage, opts.TaskRequestWait, opts.TaskNow, opts.CRWatch, runs, w.Agents, w.Prompts, w.Approvals, w.RepoConfig, proofSvc, dbMcpSessions, w.runnerMCP(), w.adeHosts(), func() { w.ConfigSync.RefreshAsync() }, sandbox)
 	runs.ADE = w.AdeBoard
 	// StartAdopted empties the queue, so the ids are read first.
 	adoptedRuns := runs.AdoptedIDs()

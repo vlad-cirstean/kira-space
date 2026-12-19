@@ -139,7 +139,7 @@ type TaskBoardDeps struct {
 	OnBoard func(adewire.BoardChangedEvent)
 	// TrackedItems stores change request snapshots; nil turns the watcher off.
 	TrackedItems *repos.AdeTrackedItemsRepo
-	Updates      UpdatesConfig
+	CRWatch      CRWatchConfig
 	OnWorkflows  func()
 	OnRepos      func()
 	// Credentials receives remote ops' credential prompts.
@@ -231,7 +231,7 @@ type TaskBoard struct {
 	ops          singleflight.Group // identical in-flight operations join
 	refreshTails sync.WaitGroup     // background tails of Refresh calls
 	history      historyMemo
-	updates      *updateWatcher
+	crWatch      *crWatcher
 
 	files *detailsFiles // nil without FilesDir and TaskFiles
 
@@ -292,7 +292,7 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 		return deps.Credentials.Ask(ctx, boardConnLabel, req)
 	})
 	b.checker = newRebaseChecker(ctx, deps.GitStatus, b.checkDone)
-	b.updates = newUpdateWatcher(b, deps.Updates)
+	b.crWatch = newCRWatcher(b, deps.CRWatch)
 	b.initDetails()
 	b.passive.since = time.Now()
 	b.factQ = make(chan factItem, factQueueSize)
@@ -375,7 +375,7 @@ func (b *TaskBoard) Close() {
 	b.stopWatchers()
 	b.stopReconcilers()
 	b.stopTaskWatches()
-	b.updates.close()
+	b.crWatch.close()
 	b.checker.close()
 	b.wg.Wait()
 	b.factClose.Do(func() { close(b.factQ) })
@@ -885,7 +885,7 @@ func (b *TaskBoard) Refresh(ctx context.Context, codeRepoIDs []string) (adewire.
 		b.markTails(tails, 1)
 	}
 	b.notifyBoard()
-	// Checks and tracked updates finish after return; the final push carries them.
+	// Checks and change request watching finish after return; the final push carries them.
 	if started {
 		b.refreshTails.Add(1)
 		go func() {
@@ -936,7 +936,7 @@ func (b *TaskBoard) runRefreshTails(tails []refreshTailJob) {
 	}
 	_ = tg.Wait()
 	b.notifyBoard() // repos stay updating until the tracked pass ends
-	b.updates.run(b.ctx)
+	b.crWatch.run(b.ctx)
 	b.markTails(tails, -1)
 	b.notifyBoard()
 }

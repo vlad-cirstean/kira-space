@@ -1,22 +1,18 @@
-package updates
+package crsnap
 
 import "encoding/json"
 
 // Version is the snapshot layout; a stored snapshot of another version is never compared.
 const Version = 1
 
-// CRSnap is a branch's observed change request; Present false means none, nil fields mean unsaid.
+// CRSnap is a branch's observed change request; Present false means none.
 type CRSnap struct {
-	V              int      `json:"v"`
-	Present        bool     `json:"present"`
-	Number         int      `json:"number,omitempty"`
-	State          string   `json:"state,omitempty"` // open | draft | merged | closed
-	Title          string   `json:"title,omitempty"`
-	HeadSha        string   `json:"headSha,omitempty"`
-	ReviewDecision string   `json:"reviewDecision,omitempty"`
-	ChecksState    string   `json:"checksState,omitempty"`
-	CommentCount   *int     `json:"commentCount,omitempty"`
-	Assignees      []string `json:"assignees,omitempty"`
+	V           int    `json:"v"`
+	Present     bool   `json:"present"`
+	Number      int    `json:"number,omitempty"`
+	State       string `json:"state,omitempty"` // open | draft | merged | closed
+	Title       string `json:"title,omitempty"`
+	ChecksState string `json:"checksState,omitempty"`
 }
 
 // Encode returns the stored form, stamped with the current Version.

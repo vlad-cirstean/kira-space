@@ -22,11 +22,8 @@ type GitHostChangeRequest struct {
 	// Mergeable is "mergeable" | "conflicting" | ""; AutoMerge marks auto-merge on.
 	Mergeable string
 	AutoMerge bool
-	// CommentCount and Assignees are nil when the host does not say.
-	CommentCount *int
-	Assignees    []string
-	UpdatedAt    int64
-	SyncedAt     int64
+	UpdatedAt int64
+	SyncedAt  int64
 }
 
 // GitHostSyncState is one repository's sync position; times are Unix milliseconds.

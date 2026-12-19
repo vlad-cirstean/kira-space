@@ -1051,7 +1051,6 @@ var GitHostChangeRequests = struct {
 	Draft          string
 	UpdatedAt      string
 	SyncedAt       string
-	CommentCount   string
 	NodeID         string
 	HeadRef        string
 	HeadOwner      string
@@ -1062,7 +1061,6 @@ var GitHostChangeRequests = struct {
 	URL            string
 	ReviewDecision string
 	ChecksState    string
-	Assignees      string
 	Mergeable      string
 	AutoMerge      string
 }{
@@ -1072,7 +1070,6 @@ var GitHostChangeRequests = struct {
 	Draft:          "draft",
 	UpdatedAt:      "updated_at",
 	SyncedAt:       "synced_at",
-	CommentCount:   "comment_count",
 	NodeID:         "node_id",
 	HeadRef:        "head_ref",
 	HeadOwner:      "head_owner",
@@ -1083,7 +1080,6 @@ var GitHostChangeRequests = struct {
 	URL:            "url",
 	ReviewDecision: "review_decision",
 	ChecksState:    "checks_state",
-	Assignees:      "assignees",
 	Mergeable:      "mergeable",
 	AutoMerge:      "auto_merge",
 }

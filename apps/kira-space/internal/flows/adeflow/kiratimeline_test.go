@@ -82,7 +82,7 @@ func TestKiraTimeline(t *testing.T) {
 	}
 	row := model.GitHostChangeRequest{
 		Number: 7, HeadRef: itBranch, HeadOwner: "acme", BaseRef: "main", State: "open", Title: "Fix login",
-		URL: itPR7, CommentCount: new(0), UpdatedAt: 1,
+		URL: itPR7, UpdatedAt: 1,
 	}
 	putCR := func(edit func(*model.GitHostChangeRequest)) {
 		t.Helper()

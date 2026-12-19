@@ -3,7 +3,6 @@ package ade
 import (
 	"context"
 	"log/slog"
-	"slices"
 	"sync"
 	"time"
 
@@ -11,19 +10,19 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/crsnap"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/updates"
 )
 
-// Defaults for UpdatesConfig's zero fields.
+// Defaults for CRWatchConfig's zero fields.
 const (
-	defaultUpdatesMinGap   = 30 * time.Second
-	defaultUpdatesInterval = 5 * time.Minute
+	defaultCRWatchMinGap   = 30 * time.Second
+	defaultCRWatchInterval = 5 * time.Minute
 )
 
-// UpdatesConfig tunes the change request watcher; zero durations take defaults.
-type UpdatesConfig struct {
+// CRWatchConfig tunes the change request watcher; zero durations take defaults.
+type CRWatchConfig struct {
 	// Disabled turns off board-change and timer triggers; Refresh still observes.
 	Disabled bool
 	// MinGap is the least time between board-change passes.
@@ -32,21 +31,21 @@ type UpdatesConfig struct {
 	Interval time.Duration
 }
 
-func (c UpdatesConfig) withDefaults() UpdatesConfig {
+func (c CRWatchConfig) withDefaults() CRWatchConfig {
 	if c.MinGap <= 0 {
-		c.MinGap = defaultUpdatesMinGap
+		c.MinGap = defaultCRWatchMinGap
 	}
 	if c.Interval <= 0 {
-		c.Interval = defaultUpdatesInterval
+		c.Interval = defaultCRWatchInterval
 	}
 	return c
 }
 
-// updateWatcher compares each task branch's change request against its last snapshot in
+// crWatcher compares each task branch's change request against its last snapshot in
 // ade_tracked_items.
-type updateWatcher struct {
+type crWatcher struct {
 	b   *TaskBoard
-	cfg UpdatesConfig
+	cfg CRWatchConfig
 
 	runMu sync.Mutex // serializes passes
 	sf    singleflight.Group
@@ -57,11 +56,11 @@ type updateWatcher struct {
 	pending *time.Timer // the board-change trigger waiting out MinGap
 }
 
-func newUpdateWatcher(b *TaskBoard, cfg UpdatesConfig) *updateWatcher {
-	return &updateWatcher{b: b, cfg: cfg.withDefaults()}
+func newCRWatcher(b *TaskBoard, cfg CRWatchConfig) *crWatcher {
+	return &crWatcher{b: b, cfg: cfg.withDefaults()}
 }
 
-func (w *updateWatcher) start() {
+func (w *crWatcher) start() {
 	if w.cfg.Disabled || w.b.deps.TrackedItems == nil {
 		return
 	}
@@ -71,7 +70,7 @@ func (w *updateWatcher) start() {
 	w.timer = time.AfterFunc(w.cfg.Interval, w.tick)
 }
 
-func (w *updateWatcher) tick() {
+func (w *crWatcher) tick() {
 	w.b.runTracked(func() { w.run(w.b.ctx) })
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -80,7 +79,7 @@ func (w *updateWatcher) tick() {
 	}
 }
 
-func (w *updateWatcher) close() {
+func (w *crWatcher) close() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.timer != nil {
@@ -91,7 +90,7 @@ func (w *updateWatcher) close() {
 	}
 }
 
-func (w *updateWatcher) boardChanged() {
+func (w *crWatcher) boardChanged() {
 	if w.cfg.Disabled || w.b.deps.TrackedItems == nil {
 		return
 	}
@@ -110,13 +109,13 @@ func (w *updateWatcher) boardChanged() {
 }
 
 // run observes once; concurrent passes share a result.
-func (w *updateWatcher) run(ctx context.Context) {
+func (w *crWatcher) run(ctx context.Context) {
 	if err := w.observe(ctx); err != nil && ctx.Err() == nil {
-		slog.Warn("ade updates: observe", "scope", "ade", "err", err)
+		slog.Warn("ade crwatch: observe", "scope", "ade", "err", err)
 	}
 }
 
-func (w *updateWatcher) observe(ctx context.Context) error {
+func (w *crWatcher) observe(ctx context.Context) error {
 	_, err, _ := w.sf.Do("observe", func() (any, error) {
 		w.runMu.Lock()
 		defer w.runMu.Unlock()
@@ -134,7 +133,7 @@ type observation struct {
 	snap        string
 }
 
-func (w *updateWatcher) pass(ctx context.Context) error {
+func (w *crWatcher) pass(ctx context.Context) error {
 	b := w.b
 	store := b.deps.TrackedItems
 	if store == nil {
@@ -173,7 +172,7 @@ func (w *updateWatcher) pass(ctx context.Context) error {
 	for _, br := range created {
 		wanted[model.AdeTrackedKey{TaskID: br.TaskID, ItemKey: "cr:" + br.ID}] = true
 	}
-	observed := w.crObservations(ctx, created, prev)
+	observed := w.crObservations(ctx, created)
 
 	obs := make([]model.AdeTrackedObservation, len(observed))
 	for i, o := range observed {
@@ -220,12 +219,12 @@ func (b *TaskBoard) recordCRTransitions(created []model.AdeTaskBranch, transitio
 			moved[br.CodeRepoID] = true
 			b.scheduleReconcile(br.CodeRepoID, "watch")
 		}
-		var snap updates.CRSnap
-		if !updates.DecodeCR(tr.cur, &snap) {
+		var snap crsnap.CRSnap
+		if !crsnap.DecodeCR(tr.cur, &snap) {
 			continue
 		}
 		d := eventData{BranchID: br.ID, Branch: br.Name, Number: snap.Number, Title: snap.Title}
-		for _, concept := range updates.Transitions(tr.prev, tr.cur) {
+		for _, concept := range crsnap.Transitions(tr.prev, tr.cur) {
 			switch concept {
 			case "opened":
 				b.appendKiraEvent(br.TaskID, model.AdeEventPROpen, kiraActor, d, nil)
@@ -246,7 +245,7 @@ func (b *TaskBoard) recordCRTransitions(created []model.AdeTaskBranch, transitio
 }
 
 // crObservations resolves change requests per repo; a host lookup not ok keeps previous snapshots.
-func (w *updateWatcher) crObservations(ctx context.Context, created []model.AdeTaskBranch, prev map[model.AdeTrackedKey]model.AdeTrackedItem) []observation {
+func (w *crWatcher) crObservations(ctx context.Context, created []model.AdeTaskBranch) []observation {
 	repoIDs, byRepo := branchesByRepo(created)
 	var mu sync.Mutex
 	var out []observation
@@ -256,12 +255,12 @@ func (w *updateWatcher) crObservations(ctx context.Context, created []model.AdeT
 		g.Go(func() error {
 			entry, err := w.b.openRepo(gctx, id)
 			if err != nil {
-				slog.Warn("ade updates: open repo", "scope", "ade", "repo", id, "err", err)
+				slog.Warn("ade crwatch: open repo", "scope", "ade", "repo", id, "err", err)
 				return nil
 			}
 			rows := make([]observation, 0, len(byRepo[id]))
 			for _, br := range byRepo[id] {
-				if o, ok := crObservation(gctx, entry, br, prev); ok {
+				if o, ok := crObservation(gctx, entry, br); ok {
 					rows = append(rows, o)
 				}
 			}
@@ -276,36 +275,15 @@ func (w *updateWatcher) crObservations(ctx context.Context, created []model.AdeT
 }
 
 // crObservation resolves one branch's change request; ok is false on a host lookup not ok.
-func crObservation(ctx context.Context, entry *gitsession.RepoEntry, br model.AdeTaskBranch, prev map[model.AdeTrackedKey]model.AdeTrackedItem) (observation, bool) {
+func crObservation(ctx context.Context, entry *gitsession.RepoEntry, br model.AdeTaskBranch) (observation, bool) {
 	res := entry.ResolveBranchChangeRequest(ctx, br.Name)
 	if res.Kind != "ok" {
 		return observation{}, false
 	}
-	snap := updates.CRSnap{}
+	snap := crsnap.CRSnap{}
 	if len(res.ChangeRequests) > 0 {
 		cr := res.ChangeRequests[0]
-		snap = updates.CRSnap{
-			Present: true, Number: cr.Number, State: cr.State, Title: cr.Title, HeadSha: cr.HeadSha,
-			ReviewDecision: cr.ReviewDecision, ChecksState: cr.ChecksState,
-			CommentCount: cr.CommentCount, Assignees: slices.Clone(cr.Assignees),
-		}
-		if old, ok := prev[model.AdeTrackedKey{TaskID: br.TaskID, ItemKey: "cr:" + br.ID}]; ok {
-			keepCRCounts(&snap, old)
-		}
+		snap = crsnap.CRSnap{Present: true, Number: cr.Number, State: cr.State, Title: cr.Title, ChecksState: cr.ChecksState}
 	}
 	return observation{taskID: br.TaskID, key: "cr:" + br.ID, snap: snap.Encode()}, true
-}
-
-// keepCRCounts fills counts the fallback omits from the same CR's previous snapshot.
-func keepCRCounts(snap *updates.CRSnap, old model.AdeTrackedItem) {
-	var was updates.CRSnap
-	if !updates.DecodeCR(old.CurrentJSON, &was) || !was.Present || was.Number != snap.Number {
-		return
-	}
-	if snap.CommentCount == nil {
-		snap.CommentCount = was.CommentCount
-	}
-	if snap.Assignees == nil {
-		snap.Assignees = was.Assignees
-	}
 }
