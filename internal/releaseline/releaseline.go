@@ -86,7 +86,9 @@ type Step struct {
 	Stepped bool   // Target is not Newest
 }
 
-// The target is always strictly newer than current, so a downgrade is never offered.
+// The target is the newest eligible release of the first line, from current's own on, that has
+// one newer than current: one minor at a time, landing on each minor's last patch. It is always
+// strictly newer than current, so a downgrade is never offered.
 func NextStep(current string, rels []Release, asset string) Step {
 	cur := "v" + strings.TrimPrefix(current, "v")
 	if !semver.IsValid(cur) {
@@ -102,17 +104,11 @@ func NextStep(current string, rels []Release, asset string) Step {
 	curLine := semver.MajorMinor(cur)
 	target := ""
 	for _, l := range lines {
-		switch c := semver.Compare(l.Key, curLine); {
-		case c == 0:
-			if top := l.Versions[len(l.Versions)-1]; semver.Compare(top, cur) > 0 {
-				target = top
-			}
-		case c > 0:
-			if target == "" {
-				target = l.Versions[0]
-			}
+		if semver.Compare(l.Key, curLine) < 0 {
+			continue
 		}
-		if target != "" {
+		if top := l.Versions[len(l.Versions)-1]; semver.Compare(top, cur) > 0 {
+			target = top
 			break
 		}
 	}

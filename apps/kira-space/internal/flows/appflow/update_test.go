@@ -55,8 +55,9 @@ func TestUpdateStepsOneMinorAtATime(t *testing.T) {
 		updateRelease("v0.6.0-rc.1", func(r *releaseline.Release) { r.Prerelease = true }),
 		updateRelease("v0.5.1", nil),
 		updateRelease("v0.5.0", func(r *releaseline.Release) { r.Draft = true }),
+		updateRelease("v0.4.4", func(r *releaseline.Release) { r.Assets = nil }),
 		updateRelease("v0.4.3", nil),
-		updateRelease("v0.4.2", func(r *releaseline.Release) { r.Assets = nil }),
+		updateRelease("v0.4.2", nil),
 		updateRelease("v0.4.1", nil),
 		updateRelease("v0.4.0", nil),
 		updateRelease("v0.3.14", nil),
@@ -66,7 +67,7 @@ func TestUpdateStepsOneMinorAtATime(t *testing.T) {
 	// Each running version is a fresh process: a new checker, as after a relaunch.
 	for _, tc := range []struct{ running, target string }{
 		{"0.3.9", "0.3.14"},
-		{"0.3.14", "0.4.0"},
+		{"0.3.14", "0.4.3"},
 		{"0.4.0", "0.4.3"},
 		{"0.4.3", "0.5.1"},
 		{"0.5.1", ""},

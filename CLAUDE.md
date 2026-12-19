@@ -35,8 +35,9 @@ General rules live in `docs/WORKING_AGREEMENT.md`, imported above. Rules below a
 
 ## Minor bumps drop legacy code
 
-Installs step one minor at a time (`docs/architecture/process-model.md` bullet "Updates step one minor at a time"), so
-migration and backward-compat code covers only the previous minor's last patch to this minor. On a
+Installs step one minor at a time and land on each minor's last patch (`docs/architecture/process-model.md` bullet
+"Updates step one minor at a time"), so migration and backward-compat code covers only the previous minor's last patch
+to this minor, and every patch of this minor keeps it. On a
 minor bump, drop every path from older minors. Never keep legacy code across a minor bump.
 
 ## Closing a chapter

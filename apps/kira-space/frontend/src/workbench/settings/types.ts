@@ -5,7 +5,7 @@ import type { Settings } from '../../state/settingsDomain';
 // dialog-edited leaf, so it saves with the rest.
 type SettingsSections = Pick<
   Settings,
-  'appearance' | 'advanced' | 'git' | 'agent' | 'capture' | 'tracking' | 'data' | 'cache' | 'api'
+  'appearance' | 'advanced' | 'git' | 'agent' | 'capture' | 'data' | 'cache' | 'api'
 > & {
   ade: Pick<Settings['ade'], 'headlessSettingSources'>;
 };

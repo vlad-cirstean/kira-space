@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { t } from '@theme/i18n';
+import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import { computed } from 'vue';
-import { useOpenBranchPr } from '../panel/useOpenBranchPr';
+import { control } from '../../../bridge/control';
 import PrGlyph from '../pr/PrGlyph.vue';
 import { prStatusText } from '../pr/prGlyph';
 import { useChangeRequests } from '../queries';
@@ -11,7 +12,6 @@ import type { BranchRowModel } from './usePlanModel';
 const props = defineProps<{ row: BranchRowModel }>();
 
 const crs = useChangeRequests();
-const openPr = useOpenBranchPr();
 const pr = computed(() => crs.data.value?.branches[props.row.id]);
 </script>
 
@@ -26,6 +26,6 @@ const pr = computed(() => crs.data.value?.branches[props.row.id]);
       t('space.ade.plan.card.openPr.aria', { title: pr.title, status: prStatusText(pr) })
     "
     testid="ade-branch-pr"
-    @open="openPr.open(row.branch.taskId, row.id, pr.url)"
+    @open="fireAndForget(control.openExternal(pr.url), 'ade.branch')"
   />
 </template>

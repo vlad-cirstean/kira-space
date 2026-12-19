@@ -2,12 +2,11 @@
 import SectionHeading from '@theme/components/SectionHeading.vue';
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
-import { rowMeta } from '@theme/lib/rowVariants';
 import { formatRelative } from '@workbench/behaviour/format';
 import { computed } from 'vue';
-import AdeActivityIcon from '../AdeActivityIcon.vue';
 import AdeLastSaid from '../sessions/AdeLastSaid.vue';
-import { byRecent } from '../sessions/sessionView';
+import AdeSessionHead from '../sessions/AdeSessionHead.vue';
+import { byRecent, sessionAgoAt } from '../sessions/sessionView';
 import { useSessionViews } from '../sessions/useSessionViews';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useSharedNow } from '../useSharedNow';
@@ -48,19 +47,13 @@ const ago = (at: number) => formatRelative(at, now.value.getTime());
           :aria-label="
             t('common.commaPair.label', {
               first: v.tabName,
-              second: ago(v.session.lastMessageAt || v.session.lastActiveAt),
+              second: ago(sessionAgoAt(v.session)),
             })
           "
           :aria-describedby="`ade-main-said-${v.session.id}`"
           @click="ui.openSession({ taskId, sessionId: v.session.id })"
         >
-          <span class="flex min-w-0 items-center gap-1.5">
-            <AdeActivityIcon :kind="v.kind" bare />
-            <span class="min-w-0 flex-1 truncate font-data">{{ v.tabName }}</span>
-            <span class="shrink-0" :class="rowMeta">{{
-              ago(v.session.lastMessageAt || v.session.lastActiveAt)
-            }}</span>
-          </span>
+          <AdeSessionHead :kind="v.kind" :name="v.tabName" :ago="ago(sessionAgoAt(v.session))" />
           <AdeLastSaid
             :id="`ade-main-said-${v.session.id}`"
             :session="v.session"

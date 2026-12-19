@@ -264,8 +264,6 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   adeTaskDbAudit: 'AdeTaskService.DbAudit',
   adeTaskUpdateHandover: 'AdeTaskService.UpdateHandover',
   adeTaskArtifacts: 'AdeTaskService.Artifacts',
-  adeTaskTrackedUpdates: 'AdeTaskService.TrackedUpdates',
-  adeTaskMarkTrackedSeen: 'AdeTaskService.MarkTrackedSeen',
   cliTools: 'GitHostService.Tools',
   adeTaskAddLink: 'AdeTaskService.AddLink',
   adeTaskEditLink: 'AdeTaskService.EditLink',

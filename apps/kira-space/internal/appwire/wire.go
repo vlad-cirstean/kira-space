@@ -164,7 +164,7 @@ func (w *Wired) quitStatus() shell.QuitStatus {
 func wireAdeTask(
 	repositories *repos.Repos, events *bridge.Events, git gitWired, tracker *ade.Tracker, closeTerminal func(string) error,
 	closeWindow func(key string) bool, credentials *gitcred.Relay, keepAwake *bridge.KeepAwakeService,
-	notifier *agentnotify.Notifier, usage *agentusage.Service, taskRequestWait time.Duration, taskNow func() time.Time, updates ade.UpdatesConfig, runs *scriptruns.Service,
+	notifier *agentnotify.Notifier, usage *agentusage.Service, taskRequestWait time.Duration, taskNow func() time.Time, crWatch ade.CRWatchConfig, runs *scriptruns.Service,
 	agents harness.Selector, promptSink prompts.Sink, approvalQueue *approvals.Queue, repoFiles *repocfg.Store,
 	proofs ade.ProofLinks, dbMcp ade.DbMcpSessions, runner ade.RunnerHost, hostPlace ade.HostPlace, onReposChanged func(), sandbox agentsandbox.Enforcer,
 ) *ade.TaskBoard {
@@ -193,8 +193,7 @@ func wireAdeTask(
 		Askpass:      git.askpassBroker,
 		Workflows:    &adeflow.Reader{Dir: configfs.ModuleDir(config.KiraSpaceHome(), adeflow.WorkflowsFolder)},
 		OnBoard:      func(ch adewire.BoardChangedEvent) { bridge.AdeTaskBoardChanged(events, ch) },
-		OnUpdates:    func() { bridge.AdeTaskUpdatesChanged(events) },
-		TrackedItems: repositories.AdeTrackedItems, Updates: updates,
+		TrackedItems: repositories.AdeTrackedItems, CRWatch: crWatch,
 		OnWorkflows: func() { bridge.AdeTaskWorkflowsChanged(events) },
 		OnRepos:     func() { bridge.AdeTaskReposChanged(events); onReposChanged() },
 		Facts:       repositories.AdeFacts,

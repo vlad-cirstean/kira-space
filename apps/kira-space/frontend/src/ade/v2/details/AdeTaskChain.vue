@@ -23,14 +23,13 @@ import {
 import { useTaskTimeline } from '../readQueries';
 import { useAdeDetailsListStore } from '../state/adeDetailsList';
 import { useAdeNoteComposerStore } from '../state/adeNoteComposer';
-import { useTaskUpdates } from '../updates/useTaskUpdates';
 import AdeAuditEntry from './AdeAuditEntry.vue';
 import AdeProofEntry from './AdeProofEntry.vue';
 import AdeTimelineEntry from './AdeTimelineEntry.vue';
 import { taskChain } from './taskChain';
-import { type ActivityProps, timelineEvents, updateEvents } from './taskTimeline';
+import { type ActivityProps, timelineEvents } from './taskTimeline';
 
-// Task chain, newest first: notes, stage handovers, proof sessions, unseen tracked updates; the
+// Task chain, newest first: notes, stage handovers, proof sessions; the
 // Timeline and Studio toggles add task events and agent DB actions; branch additions only with
 // Show all.
 const props = withDefaults(defineProps<ActivityProps>(), { active: true });
@@ -61,7 +60,6 @@ watch(taskId, () => {
 });
 const add = useAddNote();
 const timeline = useTaskTimeline(() => taskId.value);
-const { byTask, describe } = useTaskUpdates();
 
 const entries = computed(() =>
   taskChain({
@@ -75,7 +73,6 @@ const entries = computed(() =>
           timeline.data.value?.events ?? [],
         )
       : [],
-    updates: updateEvents(byTask.value.get(taskId.value) ?? [], describe),
     audit: list.showDbAudit ? (dbAudit.data.value?.entries ?? []) : [],
   }),
 );

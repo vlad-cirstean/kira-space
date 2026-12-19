@@ -24,7 +24,6 @@ import {
 import { installAdeReadSignals } from './v2/readSignals';
 import { agentSettingsKey } from './v2/settings/queries';
 import { useAdeBoardUiStore } from './v2/state/adeBoardUi';
-import { trackedUpdatesKey } from './v2/updates/queries';
 
 /** Called once from `main.ts`, no teardown: wires session, agent-hook, repos, workflows and
  * sessions pushes beyond the shared read upkeep. */
@@ -85,9 +84,6 @@ export function installAdeSignals(
   control.onAdeTaskDbAudit((event) => {
     dbAuditTasks.add(event.taskId);
     void refreshDbAudit();
-  });
-  control.onAdeTaskUpdates(() => {
-    void queryClient.invalidateQueries({ queryKey: trackedUpdatesKey, exact: true });
   });
   control.onAdeTaskOpenSession((event) => {
     useAdeBoardUiStore().openSession(event);

@@ -220,11 +220,6 @@ CREATE TABLE "ade_tasks" (
 CREATE TABLE "ade_tracked_items" (
   task_id TEXT NOT NULL REFERENCES ade_tasks (id) ON DELETE CASCADE,
   item_key TEXT NOT NULL,
-  kind TEXT NOT NULL CHECK (kind IN ('changeRequest', 'branch')),
-  seen_at INTEGER NOT NULL CHECK (seen_at >= 0),
-  observed_at INTEGER NOT NULL CHECK (observed_at >= 0),
-  changed_at INTEGER NOT NULL DEFAULT 0 CHECK (changed_at >= 0),
-  seen_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(seen_json)),
   current_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(current_json)),
   PRIMARY KEY (task_id, item_key)
 ) STRICT;
@@ -506,7 +501,6 @@ CREATE TABLE "git_host_change_requests" (
   draft INTEGER NOT NULL DEFAULT 0 CHECK (draft IN (0, 1)),
   updated_at INTEGER NOT NULL CHECK (updated_at >= 0),
   synced_at INTEGER NOT NULL CHECK (synced_at >= 0),
-  comment_count INTEGER CHECK (comment_count IS NULL OR comment_count >= 0),
   node_id TEXT NOT NULL DEFAULT '',
   head_ref TEXT NOT NULL,
   head_owner TEXT NOT NULL COLLATE NOCASE,
@@ -517,7 +511,7 @@ CREATE TABLE "git_host_change_requests" (
   url TEXT NOT NULL,
   review_decision TEXT NOT NULL DEFAULT '',
   checks_state TEXT NOT NULL DEFAULT '',
-  assignees TEXT CHECK (assignees IS NULL OR json_valid(assignees)), mergeable TEXT NOT NULL DEFAULT '', auto_merge INTEGER NOT NULL DEFAULT 0 CHECK (auto_merge IN (0, 1)),
+  mergeable TEXT NOT NULL DEFAULT '', auto_merge INTEGER NOT NULL DEFAULT 0 CHECK (auto_merge IN (0, 1)),
   PRIMARY KEY (repo_key, number)
 ) STRICT;
 

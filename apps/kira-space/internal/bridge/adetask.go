@@ -3,7 +3,6 @@ package bridge
 import (
 	"context"
 	"errors"
-	"regexp"
 	"strings"
 	"unicode"
 
@@ -61,9 +60,6 @@ func AdeTaskOpenSession(e appcore.Emitter, windowKey string, payload adewire.Ope
 func AdeTaskBoardChanged(ev *Events, payload adewire.BoardChangedEvent) {
 	ev.emit.Emit(adewire.ChannelBoard, payload)
 }
-
-// AdeTaskUpdatesChanged is TaskBoard.OnUpdates' target: every window re-fetches TrackedUpdates.
-func AdeTaskUpdatesChanged(ev *Events) { ev.Broadcast(adewire.ChannelUpdates) }
 
 // AdeTaskLogAppended is TaskBoard.OnLog's target: one stored batch of log chunks.
 func AdeTaskLogAppended(ev *Events, payload adewire.LogEvent) {
@@ -142,10 +138,6 @@ func adeTaskError(err error) error {
 	}
 	return ipcerr.Wrap(err)
 }
-
-const adeTaskMaxItemKeys = 64
-
-var adeTrackedItemKeyRe = regexp.MustCompile(`^(cr:[A-Za-z0-9_-]{1,64}|branch:[A-Za-z0-9_-]{1,64})$`)
 
 func adeTaskInvalid(msg string) error { return ipcerr.Contract("%s", msg) }
 
@@ -325,28 +317,6 @@ func (s *AdeTaskService) ChangeRequests(ctx context.Context) (adewire.ChangeRequ
 	ctx = adeUserCtx(ctx)
 	r, err := s.Engine.ChangeRequests(ctx)
 	return r, adeTaskError(err)
-}
-
-func (s *AdeTaskService) TrackedUpdates(ctx context.Context) (adewire.TrackedUpdatesResult, error) {
-	ctx = adeUserCtx(ctx)
-	r, err := s.Engine.TrackedUpdates(ctx)
-	return r, adeTaskError(err)
-}
-
-func (s *AdeTaskService) MarkTrackedSeen(ctx context.Context, args adewire.MarkTrackedSeenArgs) error {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
-		return err
-	}
-	if len(args.ItemKeys) > adeTaskMaxItemKeys {
-		return adeTaskInvalid("itemKeys: too many")
-	}
-	for _, k := range args.ItemKeys {
-		if !adeTrackedItemKeyRe.MatchString(k) {
-			return adeTaskInvalid("itemKeys: invalid key")
-		}
-	}
-	return adeTaskError(s.Engine.MarkTrackedSeen(ctx, args))
 }
 
 func (s *AdeTaskService) Refresh(ctx context.Context, args adewire.RefreshArgs) (adewire.RefreshResult, error) {

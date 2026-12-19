@@ -55,6 +55,11 @@ export function sessionView(s: Session, look: SessionLookup): SessionView {
   };
 }
 
+/** The instant a session row reads as its age: its last said line, else its last activity. */
+export function sessionAgoAt(s: Session): number {
+  return s.lastMessageAt || s.lastActiveAt;
+}
+
 export function byRecent(a: Session, b: Session): number {
   return b.lastActiveAt - a.lastActiveAt || compareNatural(a.id, b.id);
 }

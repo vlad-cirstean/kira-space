@@ -220,7 +220,7 @@ func (b *TaskBoard) emitBoard(ev adewire.BoardChangedEvent) {
 	if b.deps.OnBoard != nil {
 		b.deps.OnBoard(ev)
 	}
-	b.updates.boardChanged()
+	b.crWatch.boardChanged()
 }
 
 func (b *TaskBoard) stopBoardPush() {

@@ -31,9 +31,6 @@ type ChangeRequest struct {
 	ReviewDecision string `json:"reviewDecision,omitempty"`
 	// ChecksState is "" | SUCCESS | FAILURE | PENDING | ERROR | EXPECTED.
 	ChecksState string `json:"checksState,omitempty"`
-	// CommentCount counts conversation comments and reviews; nil when unknown.
-	CommentCount *int     `json:"commentCount,omitempty"`
-	Assignees    []string `json:"assignees,omitempty"`
 	// Mergeable is MergeableYes | MergeableConflict | "".
 	Mergeable string `json:"mergeable,omitempty"`
 	AutoMerge bool   `json:"autoMerge,omitempty"`

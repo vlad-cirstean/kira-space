@@ -85,7 +85,9 @@ test('update available: the routed dialog shows, Later dismisses it, the item re
   await expect(dialog).toBeVisible();
 });
 
-test('stepped update: offers the next minor and names the newest', async ({ relaunch }) => {
+test('stepped update: offers the last patch of the next minor and names the newest', async ({
+  relaunch,
+}) => {
   const status = (currentVersion: string, targetVersion: string) => ({
     control: [
       {
@@ -101,19 +103,19 @@ test('stepped update: offers the next minor and names the newest', async ({ rela
     ],
   });
 
-  const first = await relaunch(status('0.3.14', '0.4.0'));
-  await emitPrompts(first.window, [routed('update', '0.4.0')]);
+  const first = await relaunch(status('0.3.14', '0.4.3'));
+  await emitPrompts(first.window, [routed('update', '0.4.3')]);
   await expect(first.window.locator('[data-testid="update-dialog-versions"]')).toHaveText(
-    'Kira Space 0.4.0 is available. You have 0.3.14.',
+    'Kira Space 0.4.3 is available. You have 0.3.14.',
   );
   await expect(first.window.locator('[data-testid="update-dialog-step-note"]')).toHaveText(
     '0.5.1 is the newest version. Kira Space updates one minor version at a time, so it offers the next update after this one.',
   );
   const item = first.window.locator('[data-testid="update-available"]');
-  await expect(item).toHaveText('Update 0.4.0');
+  await expect(item).toHaveText('Update 0.4.3');
   await expect
     .poll(() => first.control.log().find((e) => e.channel === IPC.promptsRaise)?.args)
-    .toEqual({ kind: 'update', ref: '0.4.0' });
+    .toEqual({ kind: 'update', ref: '0.4.3' });
   await first.window.click('[data-testid="update-dialog-close"]');
   await emitPrompts(first.window, []);
   await item.hover();
@@ -122,10 +124,10 @@ test('stepped update: offers the next minor and names the newest', async ({ rela
   ).toContainText('0.5.1');
 
   // After the step the app relaunches and checks again; the next target raises its own popup.
-  const second = await relaunch(status('0.4.0', '0.4.3'));
+  const second = await relaunch(status('0.4.3', '0.5.1'));
   await expect
     .poll(() => second.control.log().find((e) => e.channel === IPC.promptsRaise)?.args)
-    .toEqual({ kind: 'update', ref: '0.4.3' });
+    .toEqual({ kind: 'update', ref: '0.5.1' });
 });
 
 test('Update click installs: control log shows the install call', async ({ relaunch }) => {

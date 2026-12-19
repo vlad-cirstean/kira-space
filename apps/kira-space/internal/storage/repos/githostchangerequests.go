@@ -2,7 +2,6 @@ package repos
 
 import (
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -26,7 +25,7 @@ var gitHostCRColumns = []string{
 	kiraschema.GitHostChangeRequests.HeadOwner, kiraschema.GitHostChangeRequests.HeadSha, kiraschema.GitHostChangeRequests.BaseRef,
 	kiraschema.GitHostChangeRequests.State, kiraschema.GitHostChangeRequests.Draft, kiraschema.GitHostChangeRequests.Title,
 	kiraschema.GitHostChangeRequests.URL, kiraschema.GitHostChangeRequests.ReviewDecision, kiraschema.GitHostChangeRequests.ChecksState,
-	kiraschema.GitHostChangeRequests.CommentCount, kiraschema.GitHostChangeRequests.Assignees, kiraschema.GitHostChangeRequests.UpdatedAt,
+	kiraschema.GitHostChangeRequests.UpdatedAt,
 	kiraschema.GitHostChangeRequests.SyncedAt, kiraschema.GitHostChangeRequests.Mergeable, kiraschema.GitHostChangeRequests.AutoMerge,
 }
 
@@ -50,20 +49,9 @@ func (r *GitHostChangeRequestsRepo) upsertChangeRequestSQL() string {
 func scanGitHostCR(rows *sql.Rows) (model.GitHostChangeRequest, bool, error) {
 	var c model.GitHostChangeRequest
 	var draft, autoMerge int
-	var comments sql.NullInt64
-	var assignees sql.NullString
 	err := rows.Scan(&c.Number, &c.NodeID, &c.HeadRef, &c.HeadOwner, &c.HeadSha, &c.BaseRef, &c.State, &draft, &c.Title, &c.URL,
-		&c.ReviewDecision, &c.ChecksState, &comments, &assignees, &c.UpdatedAt, &c.SyncedAt, &c.Mergeable, &autoMerge)
+		&c.ReviewDecision, &c.ChecksState, &c.UpdatedAt, &c.SyncedAt, &c.Mergeable, &autoMerge)
 	c.Draft, c.AutoMerge = draft != 0, autoMerge != 0
-	if comments.Valid {
-		n := int(comments.Int64)
-		c.CommentCount = &n
-	}
-	if assignees.Valid {
-		if jerr := json.Unmarshal([]byte(assignees.String), &c.Assignees); jerr != nil && err == nil {
-			err = fmt.Errorf("repos: decode assignees of change request %d: %w", c.Number, jerr)
-		}
-	}
 	return c, true, err
 }
 
@@ -84,20 +72,8 @@ func (r *GitHostChangeRequestsRepo) UpsertChangeRequests(repoKey string, rows []
 	}
 	defer stmt.Close()
 	for _, c := range rows {
-		var comments any
-		if c.CommentCount != nil {
-			comments = *c.CommentCount
-		}
-		var assignees any
-		if c.Assignees != nil {
-			b, jerr := json.Marshal(c.Assignees)
-			if jerr != nil {
-				return 0, fmt.Errorf("repos: encode assignees of change request %s#%d: %w", repoKey, c.Number, jerr)
-			}
-			assignees = string(b)
-		}
 		res, err := stmt.Exec(repoKey, c.Number, c.NodeID, c.HeadRef, c.HeadOwner, c.HeadSha, c.BaseRef, c.State, c.Draft,
-			c.Title, c.URL, c.ReviewDecision, c.ChecksState, comments, assignees, c.UpdatedAt, c.SyncedAt, c.Mergeable, c.AutoMerge)
+			c.Title, c.URL, c.ReviewDecision, c.ChecksState, c.UpdatedAt, c.SyncedAt, c.Mergeable, c.AutoMerge)
 		if err != nil {
 			return 0, fmt.Errorf("repos: upsert change request %s#%d: %w", repoKey, c.Number, err)
 		}

@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Locator } from '@playwright/test';
+import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
 import type { MobileServer } from './support/mockServer';
+import { openTaskByRoute } from './support/taskRoute';
 
 // Touch targets and shared empty states on the phone.
 
@@ -56,4 +58,45 @@ test('the empty Plan screen renders the shared empty state', async ({ page, serv
   server.state.replies.board = { ...board, tasks: [], branches: [] };
   await app();
   await expect(page.locator(`${t('plan-empty')}[data-slot="empty-state"]`)).toBeVisible();
+});
+
+test('Plan and Later rows are the desktop card, day head and banded shelf row', async ({
+  page,
+  server,
+  app,
+}) => {
+  server.state.auth = 'ok';
+  server.state.replies.board = contract('mobile-plan', 'http:GET /api/ade/board#plan-order');
+  server.state.replies.planSettings = contract('mobile-plan', 'http:GET /api/ade/plan-settings');
+  await app();
+  const task = page.locator(t('plan-task')).first();
+  await expect(task.locator('[data-slot="card"]')).toBeVisible();
+  await expect(
+    page.locator(`${t('plan-band-header')} ${t('ade-band-head')}`).first(),
+  ).toBeVisible();
+  const link = await task.locator(t('plan-task-link')).boundingBox();
+  expect(link?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await page.locator(t('tab-later')).click();
+  const row = page.locator(`${t('later-shelf-later')} ${t('later-item')}`).first();
+  await expect(row).toHaveAttribute('data-hue', /.+/);
+  await expect(row.locator(t('ade-task-status'))).toBeVisible();
+});
+
+test('the task header sits on a colour band and events are desktop rows', async ({
+  page,
+  server,
+  app,
+}) => {
+  server.state.auth = 'ok';
+  server.state.replies.board = contract('mobile-task', 'http:GET /api/ade/board#task-detail');
+  server.state.replies.timeline = contract('ade-timeline', 'TaskTimeline');
+  await app();
+  await openTaskByRoute(page, server.url, 'Fix login');
+  const band = page.locator(t('task-head')).locator('xpath=..');
+  expect(await band.evaluate((el) => el.style.getPropertyValue('--band'))).not.toBe('');
+  const toggle = page.locator(t('task-timeline-toggle'));
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+  const event = page.locator(t('task-timeline-event')).first();
+  await expect(event).toHaveAttribute('data-slot', 'ade-row');
+  await expect(event.locator('[data-slot="ade-row-lead"] i.codicon')).toBeVisible();
 });

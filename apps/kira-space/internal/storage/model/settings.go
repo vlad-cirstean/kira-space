@@ -6,7 +6,6 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/updates"
 	"github.com/kirathecat/kira-studio/internal/appsettings"
 	"github.com/kirathecat/kira-studio/internal/shell"
 )
@@ -113,42 +112,6 @@ func ValidCaptureHotkey(s string) bool {
 	return err == nil && c.Accelerator() == s && !c.ConflictsWithMenu()
 }
 
-// TrackingSettings is the tracked-update leaf: per item kind, which concepts count as a meaningful
-// change; missing ones read the catalog default.
-type TrackingSettings struct {
-	ChangeRequest map[string]bool `json:"changeRequest"`
-	Branch        map[string]bool `json:"branch"`
-}
-
-// DefaultTrackingSettings builds every concept's default from updates.Catalog.
-func DefaultTrackingSettings() TrackingSettings {
-	return TrackingSettings{
-		ChangeRequest: trackingDefaults(updates.KindChangeRequest),
-		Branch:        trackingDefaults(updates.KindBranch),
-	}
-}
-
-func trackingDefaults(kind string) map[string]bool {
-	cs := updates.Concepts(kind)
-	out := make(map[string]bool, len(cs))
-	for _, c := range cs {
-		out[c.ID] = c.Default
-	}
-	return out
-}
-
-// OverlayTracking returns kind's catalog defaults with stored's known keys on top; unknown keys
-// drop.
-func OverlayTracking(kind string, stored map[string]bool) map[string]bool {
-	out := trackingDefaults(kind)
-	for id, v := range stored {
-		if _, ok := out[id]; ok {
-			out[id] = v
-		}
-	}
-	return out
-}
-
 type Settings struct {
 	Appearance Appearance       `json:"appearance"`
 	Advanced   AdvancedSettings `json:"advanced"`
@@ -157,7 +120,6 @@ type Settings struct {
 	Mobile     MobileSettings   `json:"mobile"`
 	Capture    CaptureSettings  `json:"capture"`
 	Agent      AgentSettings    `json:"agent"`
-	Tracking   TrackingSettings `json:"tracking"`
 	Data       DataSettings     `json:"data"`
 	Cache      CacheSettings    `json:"cache"`
 	Api        ApiSettings      `json:"api"`
@@ -207,7 +169,6 @@ func DefaultSettings() Settings {
 		Mobile:   DefaultMobileSettings(),
 		Capture:  DefaultCaptureSettings(),
 		Agent:    DefaultAgentSettings(),
-		Tracking: DefaultTrackingSettings(),
 		Data:     DataSettings{DefaultPageSize: 100},
 		Cache:    CacheSettings{L2BudgetMb: 64},
 		Api: ApiSettings{
@@ -292,12 +253,6 @@ type CapturePatch struct {
 	Hotkey  *string `json:"hotkey,omitempty"`
 }
 
-// TrackingPatch is TrackingSettings with every field optional; each map replaces its whole leaf.
-type TrackingPatch struct {
-	ChangeRequest *map[string]bool `json:"changeRequest,omitempty"`
-	Branch        *map[string]bool `json:"branch,omitempty"`
-}
-
 type SettingsPatch struct {
 	Appearance *AppearancePatch `json:"appearance,omitempty"`
 	Advanced   *AdvancedPatch   `json:"advanced,omitempty"`
@@ -306,7 +261,6 @@ type SettingsPatch struct {
 	Mobile     *MobilePatch     `json:"mobile,omitempty"`
 	Capture    *CapturePatch    `json:"capture,omitempty"`
 	Agent      *AgentPatch      `json:"agent,omitempty"`
-	Tracking   *TrackingPatch   `json:"tracking,omitempty"`
 	Data       *DataPatch       `json:"data,omitempty"`
 	Cache      *CachePatch      `json:"cache,omitempty"`
 	Api        *ApiPatch        `json:"api,omitempty"`
@@ -443,26 +397,6 @@ func validateCaptureSection(c *CapturePatch) error {
 	return nil
 }
 
-func validateTrackingSection(t *TrackingPatch) error {
-	if t == nil {
-		return nil
-	}
-	for _, leaf := range []struct {
-		kind string
-		m    *map[string]bool
-	}{{updates.KindChangeRequest, t.ChangeRequest}, {updates.KindBranch, t.Branch}} {
-		if leaf.m == nil {
-			continue
-		}
-		for id := range *leaf.m {
-			if !updates.Known(leaf.kind, id) {
-				return fmt.Errorf("model: tracking.%s: unknown concept %q", leaf.kind, id)
-			}
-		}
-	}
-	return nil
-}
-
 // Validate checks every patched leaf against the schema bounds, naming the offending leaf;
 // fontFamily and fontSize are unbounded.
 func (p SettingsPatch) Validate() error {
@@ -482,9 +416,6 @@ func (p SettingsPatch) Validate() error {
 		return err
 	}
 	if err := validateCaptureSection(p.Capture); err != nil {
-		return err
-	}
-	if err := validateTrackingSection(p.Tracking); err != nil {
 		return err
 	}
 	if err := validateDataSection(p.Data); err != nil {

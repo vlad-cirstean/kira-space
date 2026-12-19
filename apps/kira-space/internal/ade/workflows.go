@@ -97,7 +97,7 @@ func (b *TaskBoard) Start() {
 		}
 		b.goTracked(b.startDetails)
 		b.goTracked(b.sweepTrash)
-		b.updates.start()
+		b.crWatch.start()
 		b.goTracked(func() { b.RunAllEnvScripts(b.ctx) })
 		folders, err := b.deps.RepoConfig.Folders()
 		if err != nil {

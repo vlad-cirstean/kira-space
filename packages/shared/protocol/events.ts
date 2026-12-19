@@ -108,7 +108,6 @@ export const CHANNEL = {
   adeTaskOpenSession: 'kira:adetask:openSession',
   adeTaskFilesOpen: 'kira:adetask:filesOpen',
   adeTaskReview: 'kira:adetask:review',
-  adeTaskUpdates: 'kira:adetask:updates',
   adeTaskDbAudit: 'kira:adetask:dbAudit',
   proofChanged: 'kira:proof:changed',
 } as const;

@@ -1,7 +1,6 @@
 import { expect, test } from './fixtures';
 import { adeFixture, openPlan, revealHead, selectTask } from './support/adeV2';
 import { pick } from './support/branchMenu';
-import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
@@ -106,40 +105,16 @@ test('a double-click renames the task in place; Escape writes nothing; the task 
   await expect(page.locator(t('ade-card-title-input'))).toBeVisible();
 });
 
-test('the PR glyph opens the change request and marks its pending update seen', async ({
-  relaunch,
-}) => {
-  const crFx = contract<{ updates: Record<string, unknown>[] }>(
-    'ade-tracked-updates',
-    'AdeTaskService.TrackedUpdates#changed',
-  ).updates.find((u) => u.kind === 'changeRequest');
-  if (!crFx) throw new Error('contract lacks a change request update');
-  const update = {
-    ...crFx,
-    taskId: 'T_cart',
-    itemKey: 'cr:b_cart',
-    branchId: 'b_cart',
-    observedAt: 1700,
-  };
+test('the PR glyph opens the change request', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskTrackedUpdates, response: { updates: [update] } },
-    { channel: IPC.adeTaskMarkTrackedSeen, hold: true },
     { channel: IPC.linkOpenExternal, response: null },
   ]);
-  // The glyph marks the update seen only once the updates have loaded; the card dot shows them.
   await selectTask(page, 'T_cart');
-  await expect(page.locator(`${card('T_cart')} ${t('ade-task-updated')}`)).toBeVisible();
   await page
     .locator(`${t('ade-branch-row')}[data-branch-id="b_cart"] ${t('ade-branch-pr')}`)
     .click();
   await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
   expect(calls(control, IPC.linkOpenExternal)[0]?.args).toEqual({
     url: 'https://github.com/acme/web-app/pull/1431',
-  });
-  await expect.poll(() => calls(control, IPC.adeTaskMarkTrackedSeen)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskMarkTrackedSeen)[0]?.args).toEqual({
-    taskId: 'T_cart',
-    itemKeys: ['cr:b_cart'],
-    observedAt: 1700,
   });
 });

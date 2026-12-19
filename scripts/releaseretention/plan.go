@@ -25,6 +25,10 @@ type Delete struct {
 	Size   int64 // summed asset bytes, for the log
 }
 
+// oldStepLine is the last line an updater before v0.4.2 can step into; those updaters target a
+// line's first eligible release, so retention keeps it for lines up to here.
+const oldStepLine = "v0.4"
+
 // plan decides which releases to delete whole: published, non-prerelease releases with a plain
 // vX.Y.Z tag. All else is skipped; errors leave nothing to delete.
 func plan(rels []releaseline.Release, latest, asset string) ([]Decision, []Delete, error) {
@@ -60,13 +64,10 @@ func plan(rels []releaseline.Release, latest, asset string) ([]Decision, []Delet
 	reasons := map[string][]string{}
 	add := func(tag, why string) { reasons[tag] = append(reasons[tag], why) }
 
-	for _, r := range cands {
-		if semver.MajorMinor(r.Tag)+".0" == r.Tag {
-			add(r.Tag, "x.y.0")
-		}
-	}
 	for _, l := range releaseline.Lines(cands, func(r releaseline.Release) bool { return releaseline.Eligible(r, asset) }) {
-		add(l.Versions[0], "first of minor")
+		if semver.Compare(l.Key, oldStepLine) <= 0 {
+			add(l.Versions[0], "first of minor (pre-v0.4.2 updater)")
+		}
 		add(l.Versions[len(l.Versions)-1], "last patch of minor")
 	}
 	current := semver.MajorMinor(cands[0].Tag)

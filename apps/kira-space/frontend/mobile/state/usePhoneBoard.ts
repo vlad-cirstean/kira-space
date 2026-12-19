@@ -119,7 +119,7 @@ export const usePhoneBoard = createSharedComposable(() => {
     });
     const cal: Calendar = buildCalendar(today, settings);
     const bandOf = new Map<string, PhoneBand>();
-    const bands = phoneBands(view, settings.workdayHours);
+    const bands = phoneBands(view);
     for (const band of bands) for (const id of band.taskIds) bandOf.set(id, band);
 
     const branchById = new Map<string, Branch>(b.branches.map((br) => [br.id, br]));
@@ -192,7 +192,7 @@ export const usePhoneBoard = createSharedComposable(() => {
         shelf: shelfOf(b, task.id),
         entry,
         meta: entry ? entryMeta(cal, entry) : '',
-        bandLabel: bandOf.get(task.id)?.label ?? '',
+        bandLabel: bandOf.get(task.id)?.source.label ?? '',
         sandbox: sandboxChip(task.sandbox, b.sandboxCoverage, task.sandboxDenial),
       });
     }

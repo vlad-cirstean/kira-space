@@ -9,7 +9,6 @@ import {
   logLevelSchema,
 } from '@shared/domain/settings';
 import { z } from 'zod';
-import { TRACKED_KINDS, type TrackedKind, trackingDefaults } from './trackingConcepts';
 
 // Space's settings, the database module's sections (data, cache, api, dbMcp) included.
 export { FONT_SIZE_RANGE, HTTP_VERSIONS };
@@ -246,19 +245,6 @@ const captureSettingsSchema = /*#__PURE__*/ z.object({
   hotkey: z.string().default(DEFAULT_CAPTURE_HOTKEY),
 });
 
-// Per item kind, whether each concept is a meaningful update. Unknown keys drop; missing ones
-// default.
-function trackingKindSchema(kind: TrackedKind) {
-  const entry = TRACKED_KINDS.find((k) => k.kind === kind);
-  const shape: Record<string, z.ZodDefault<z.ZodBoolean>> = {};
-  for (const c of entry?.concepts ?? []) shape[c.id] = z.boolean().default(c.default);
-  return z.object(shape).default(trackingDefaults(kind));
-}
-const trackingSettingsSchema = /*#__PURE__*/ z.object({
-  changeRequest: trackingKindSchema('changeRequest'),
-  branch: trackingKindSchema('branch'),
-});
-
 const AGENT_DEFAULTS: z.infer<typeof appAgentSettingsSchema> = {
   provider: DEFAULT_AGENT_PROVIDER,
   hermetic: false,
@@ -306,10 +292,6 @@ const settingsSchema = /*#__PURE__*/ z.object({
     agentInput: false,
   }),
   capture: captureSettingsSchema.default({ enabled: true, hotkey: DEFAULT_CAPTURE_HOTKEY }),
-  tracking: trackingSettingsSchema.default({
-    changeRequest: trackingDefaults('changeRequest'),
-    branch: trackingDefaults('branch'),
-  }),
   data: dataSettingsSchema.default({ defaultPageSize: 100 }),
   cache: cacheSettingsSchema.default({ l2BudgetMb: 64 }),
   api: apiSettingsSchema.default({
@@ -343,7 +325,6 @@ const settingsPatchSchema = /*#__PURE__*/ z.object({
   ade: adeSettingsSchema.partial().optional(),
   mobile: mobileSettingsSchema.partial().optional(),
   capture: captureSettingsSchema.partial().optional(),
-  tracking: trackingSettingsSchema.partial().optional(),
   agent: appAgentSettingsSchema.partial().optional(),
   data: dataSettingsSchema.partial().optional(),
   cache: cacheSettingsSchema.partial().optional(),
@@ -391,10 +372,6 @@ export const defaultSettings: Settings = {
   capture: {
     enabled: true,
     hotkey: DEFAULT_CAPTURE_HOTKEY,
-  },
-  tracking: {
-    changeRequest: trackingDefaults('changeRequest'),
-    branch: trackingDefaults('branch'),
   },
   data: {
     defaultPageSize: 100,

@@ -320,8 +320,6 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskForwardPanelEdits },
     { channel: IPC.adeTaskDismissPanelEdits },
     { channel: IPC.adeTaskArtifacts, response: { artifacts: [], gaps: [] } },
-    { channel: IPC.adeTaskTrackedUpdates, response: { updates: [] } },
-    { channel: IPC.adeTaskMarkTrackedSeen },
     { channel: IPC.adeTaskAddLink, response: { filed: 'stored', kind: 'link', artifact: null } },
     { channel: IPC.adeTaskEditLink, response: { filed: 'stored', kind: 'link', artifact: null } },
     { channel: IPC.adeTaskRemoveArtifact },

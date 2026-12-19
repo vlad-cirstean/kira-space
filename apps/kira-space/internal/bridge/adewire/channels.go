@@ -10,6 +10,5 @@ const (
 	ChannelOpenSession = "kira:adetask:openSession" // OpenSessionEvent, EmitTo
 	ChannelFilesOpen   = "kira:adetask:filesOpen"   // FileOpen, EmitTo; a doorbell: the window drains the target for the path
 	ChannelReview      = "kira:adetask:review"      // ReviewEvent
-	ChannelUpdates     = "kira:adetask:updates"     // payload-free: tracked item updates changed
 	ChannelDbAudit     = "kira:adetask:dbAudit"     // DbAuditEvent
 )

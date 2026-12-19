@@ -17,17 +17,15 @@ type PR struct {
 	HeadSha string `json:"headSha"`
 	// HeadRepoOwner owns the repo HeadRef lives in (a fork differs, so a fork's "main" never badges
 	// an unrelated branch); empty when head.repo is null.
-	HeadRepoOwner  string   `json:"headRepoOwner"`
-	BaseRef        string   `json:"baseRef"`
-	UpdatedAt      int64    `json:"updatedAt"` // Unix milliseconds.
-	NodeID         string   `json:"nodeId,omitempty"`
-	Draft          bool     `json:"draft,omitempty"`
-	ReviewDecision string   `json:"reviewDecision,omitempty"`
-	ChecksState    string   `json:"checksState,omitempty"`
-	CommentCount   *int     `json:"commentCount,omitempty"`
-	Assignees      []string `json:"assignees,omitempty"`
-	Mergeable      string   `json:"mergeable,omitempty"`
-	AutoMerge      bool     `json:"autoMerge,omitempty"`
+	HeadRepoOwner  string `json:"headRepoOwner"`
+	BaseRef        string `json:"baseRef"`
+	UpdatedAt      int64  `json:"updatedAt"` // Unix milliseconds.
+	NodeID         string `json:"nodeId,omitempty"`
+	Draft          bool   `json:"draft,omitempty"`
+	ReviewDecision string `json:"reviewDecision,omitempty"`
+	ChecksState    string `json:"checksState,omitempty"`
+	Mergeable      string `json:"mergeable,omitempty"`
+	AutoMerge      bool   `json:"autoMerge,omitempty"`
 }
 
 type rawPull struct {

@@ -28,8 +28,6 @@ type Forge struct {
 	crs      []githost.ChangeRequest
 	calls    []string
 	rev      int
-	extra    map[int]int
-	assigned map[int][]string
 	account  string
 	limited  time.Time
 	offline  bool
@@ -53,7 +51,7 @@ var (
 // New returns an empty fake host.
 func New() *Forge {
 	return &Forge{
-		account: "forger", extra: map[int]int{}, assigned: map[int][]string{}, authors: map[int]string{}, reviews: map[int][]githost.Review{}, comments: map[int][]string{},
+		account: "forger", authors: map[int]string{}, reviews: map[int][]githost.Review{}, comments: map[int][]string{},
 
 		lines: map[int][]githost.LineComment{},
 	}
@@ -95,24 +93,6 @@ func (f *Forge) SetChecksState(number int, state string) {
 			f.crs[i].ChecksState = state
 		}
 	}
-}
-
-func (f *Forge) AddComments(number, n int) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.bumpComments(number, n)
-}
-
-func (f *Forge) SetAssignees(number int, logins ...string) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.assigned[number] = slices.Clone(logins)
-	f.touch(number)
-}
-
-func (f *Forge) bumpComments(number, n int) {
-	f.extra[number] += n
-	f.touch(number)
 }
 
 func (f *Forge) touch(number int) {
@@ -336,12 +316,6 @@ func nodeID(number int) string { return fmt.Sprintf("MR_%d", number) }
 func (f *Forge) withSyncFields(cr githost.ChangeRequest) githost.ChangeRequest {
 	cr.NodeID = nodeID(cr.Number)
 	cr.Draft = cr.State == "draft"
-	count := f.extra[cr.Number]
-	cr.CommentCount = &count
-	cr.Assignees = slices.Clone(f.assigned[cr.Number])
-	if cr.Assignees == nil {
-		cr.Assignees = []string{}
-	}
 	return cr
 }
 
@@ -497,7 +471,7 @@ func (f *Forge) Comment(_ context.Context, _ githost.Repo, number int, body stri
 		return f.goneStatus()
 	}
 	f.comments[number] = append(f.comments[number], body)
-	f.bumpComments(number, 1)
+	f.touch(number)
 	return githost.Status{Kind: githost.KindOK, Host: Host}
 }
 
