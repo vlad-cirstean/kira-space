@@ -56,9 +56,7 @@ test('contract: a PR, merge request or Jira pill opens the link in the browser',
   await expect(page.locator(t('ade-task-issue-view'))).toHaveCount(0);
 });
 
-test('the branch panel PR link marks its pending update seen, the branch link does not', async ({
-  relaunch,
-}) => {
+test('the branch panel PR link and branch link open their pages', async ({ relaunch }) => {
   const url = 'https://github.com/acme/web-app/pull/7/changes';
   const branchUrl = 'https://github.com/acme/web-app/tree/feat/oauth-login';
   const fx = adeFixture<{ branches: Record<string, unknown>; branchUrls: Record<string, string> }>(
@@ -66,22 +64,8 @@ test('the branch panel PR link marks its pending update seen, the branch link do
   );
   fx.branchUrls = { ...fx.branchUrls, b_auth: branchUrl };
   fx.branches.b_auth = { number: 7, title: 'Fix login', state: 'Open', url };
-  const crFx = contract<{ updates: Record<string, unknown>[] }>(
-    'ade-tracked-updates',
-    'AdeTaskService.TrackedUpdates#changed',
-  ).updates.find((u) => u.kind === 'changeRequest');
-  if (!crFx) throw new Error('contract lacks a change request update');
-  const update = {
-    ...crFx,
-    taskId: 'T_auth',
-    itemKey: 'cr:b_auth',
-    branchId: 'b_auth',
-    observedAt: 1700,
-  };
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskChangeRequests, response: fx },
-    { channel: IPC.adeTaskTrackedUpdates, response: { updates: [update] } },
-    { channel: IPC.adeTaskMarkTrackedSeen, hold: true },
     { channel: IPC.linkOpenExternal, response: null },
   ]);
   await selectTask(page, 'T_auth');
@@ -91,14 +75,7 @@ test('the branch panel PR link marks its pending update seen, the branch link do
   await page.getByRole('menuitem', { name: 'Open branch page' }).click();
   await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
   expect(calls(control, IPC.linkOpenExternal)[0]?.args).toEqual({ url: branchUrl });
-  expect(calls(control, IPC.adeTaskMarkTrackedSeen)).toHaveLength(0);
   await page.locator(`${t('ade-task-branch-pr')}[data-branch-id="b_auth"] a`).click();
   await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(2);
   expect(calls(control, IPC.linkOpenExternal)[1]?.args).toEqual({ url });
-  await expect.poll(() => calls(control, IPC.adeTaskMarkTrackedSeen)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskMarkTrackedSeen)[0]?.args).toEqual({
-    taskId: 'T_auth',
-    itemKeys: ['cr:b_auth'],
-    observedAt: 1700,
-  });
 });

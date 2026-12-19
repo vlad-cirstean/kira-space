@@ -19,6 +19,20 @@ import (
 // Kira-observed timeline events. Contract ade-kira-timeline: tests/ui/ade-v2-timeline.spec.ts and
 // tests/mobile/timeline.spec.ts read it.
 
+const (
+	tuRepoKey = "forge|forge.test|acme/api"
+	itBranch  = "feat/KIRA-12-login"
+	itPR7     = "https://forge.test/acme/api/-/merge_requests/7"
+)
+
+func refresh(t *testing.T, app *flowharness.App) {
+	t.Helper()
+	if _, err := app.W.AdeTask.Refresh(ctx, adewire.RefreshArgs{}); err != nil {
+		t.Fatalf("Refresh: %v", err)
+	}
+	app.W.AdeBoard.WaitRefreshTails() // the change request watch runs after Refresh returns
+}
+
 var ktMask = flowharness.Mask("id", "taskId", "at", "sessionId", "branchId", "lastToolAt", "startedAt", "lastActiveAt", "terminalId", "cwd", "agentSessionId")
 
 // kiraEvents is the task's timeline events written by Kira, oldest first, once one of kind last
