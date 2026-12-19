@@ -106,7 +106,7 @@ Findings, each with its cut id (details in Proposed cuts):
 | `ade_task_artifacts` | `*` | stay | R3 / W6: `adeartifact.go:Artifacts`, `selectArtifacts`, `UpsertArtifact` | `repos/adeartifact.go`, `ade/foundlinks.go` | Links an agent or the user attached to a task; the DB is the source, `links.yaml` renders it. |
 | `ade_task_found_link_dismissals` | `*` | stay | R2 / W1: `adeartifact.go:FoundLinkDismissals`, `ade/foundlinks.go` | `repos/adeartifact.go` | URLs the user dismissed from found links. |
 | `ade_task_handovers` | `*` | stay | R9 / W10: `adehandover.go:HandoverPage`, `LatestHandovers`, `boardHandovers`, `detailscache.go:DraftOf` +5 | `repos/adehandover.go`, `repos/detailscache.go`, `ade/handover.go` | The notes and handovers between steps; the task folder files mirror them, the DB holds the text. Columns `finished` (read by `AdeNoteEntry.vue`) and `edited` (read by `AdeAgentDialog.vue`) have wire readers. |
-| `ade_task_handovers` | `dismissed`, `target_branch_id`, source value `pass` | dead | `dismissed`: R0 (scan, copied to wire `dismissed`, 0 TS readers) / W0. `target_branch_id`: 0 Go refs by name, always the default `''`, only a part of the unique index `ade_task_handovers_draft`. `pass`: `AdeHandoverSourcePass` has 0 uses. | `repos/adehandover.go` | None. C7. |
+| `ade_task_handovers` | `dismissed`, `target_branch_id`, source value `pass` | dead | `dismissed`: R0 (scan, copied to wire `dismissed`, 0 TS readers) / W0. `target_branch_id`: 0 Go refs by name, always the default `''`, only a part of the unique index `ade_task_handovers_draft`. `pass`: `AdeHandoverSourcePass` has 0 Go uses; the frontend still handles it (`notes/noteChain.ts`, `Handover.source` in `wire.ts`, i18n `space.ade.orchestrator.chain.pass.title`, `space.ade.orchestrator.chain.pass.label`, `space.ade.notes.author.pass.aria`). | `repos/adehandover.go` | None. C7. |
 
 ### Git host and change requests
 
@@ -281,7 +281,7 @@ No cut ships here. Migration numbers are placeholders (`0149+`). Order is sugges
 - **What**: `ade_task_handovers.dismissed`, `target_branch_id`, CHECK value `pass`; `AdeHandoverSourcePass`; wire `dismissed` and `wire.ts` field; index `ade_task_handovers_draft` re-created on `(task_id, from_step_id)`.
 - **Class and readers**: dead.
 - **Migration**: `DROP INDEX ade_task_handovers_draft`, `ALTER TABLE ... DROP COLUMN dismissed`, `DROP COLUMN target_branch_id`, `CREATE UNIQUE INDEX ... (task_id, from_step_id) WHERE state = 'draft'`. The `source` CHECK needs a table rebuild: `CREATE ade_task_handovers_new`, copy, drop, rename, recreate three indexes; `-- kira:foreign-keys off` is not needed (no FK points in).
-- **Code blast radius**: `repos/adehandover.go`, `repos/detailscache.go`, `storage/model/adehandover.go`, `ade/handover.go`, `bridge/adewire/wire.go`, `apps/kira-space/frontend/src/ade/v2/wire.ts`.
+- **Code blast radius**: `repos/adehandover.go`, `repos/detailscache.go`, `storage/model/adehandover.go`, `ade/handover.go`, `bridge/adewire/wire.go`, `apps/kira-space/frontend/src/ade/v2/wire.ts`, `apps/kira-space/frontend/src/ade/v2/notes/noteChain.ts` (`NoteAuthor`, icon, aria, title branches), the three `pass` i18n keys in `packages/theme/src/i18n/en.json`.
 - **Depends on**: none.
 - **Owner decision**: none.
 - **Risk**: none; a `pass` row cannot exist.

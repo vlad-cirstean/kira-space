@@ -36,7 +36,7 @@ func handoverTooLong() error {
 var ErrHandoverChanged = errors.New("ade: handover changed since the edit began")
 
 // ErrHandoverReadOnly refuses an edit of a row the user did not write: an agent's, a child task's
-// copy, the orchestrator's or a pass start.
+// copy, or the orchestrator's.
 var ErrHandoverReadOnly = errors.New("ade: only the user's own notes can be edited")
 
 // draftText is a step's draft text; "" when none has text. One open draft per step.
