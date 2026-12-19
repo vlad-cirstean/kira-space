@@ -137,3 +137,35 @@ describe("P74 §7.2: editor.goToFile's three outcomes", () => {
     ).rejects.toThrow(/unknown git repoId/);
   });
 });
+
+describe('editor.goToFile through a registered route', () => {
+  test('a surface route resolves and opens the file instead of the repo tabs', async () => {
+    const { gitRepoId } = freshRepoPair();
+    const { setGoToFileRoute } = await import('../../frontend/src/repo/git/hostHandlers');
+    const opened: [string, number][] = [];
+    setGoToFileRoute({
+      gitRepoId,
+      resolve: async () => ({ kind: 'live', absPath: '/wt/a.ts', hunks: null }),
+      openLive: async (path, line) => {
+        opened.push([path, line]);
+      },
+    });
+    try {
+      const handlers = handlersWithGoToTarget({ kind: 'unavailable', reason: 'remote used' });
+      const outcome = await handlers['editor.goToFile']?.(
+        { repoId: gitRepoId, rev: 'deadbeef', path: 'a.ts', line: 4 },
+        undefined,
+      );
+      expect(outcome).toEqual({ kind: 'liveFile', path: 'a.ts', line: 4 });
+      expect(opened).toEqual([['a.ts', 4]]);
+      await expect(
+        handlers['editor.goToFile']?.(
+          { repoId: gitRepoId, rev: 'deadbeef', path: 'a.ts', line: 4 },
+          AbortSignal.abort(),
+        ),
+      ).rejects.toBeDefined();
+    } finally {
+      setGoToFileRoute(null);
+    }
+  });
+});

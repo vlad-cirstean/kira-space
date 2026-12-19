@@ -22,7 +22,6 @@ import type {
 } from '@kira/git-ipc';
 import { copyText } from '@workbench/behaviour/clipboard';
 import { nextTick } from 'vue';
-import { useAdeReviewWindowStore } from '../../ade/v2/state/adeReviewWindow';
 import { control } from '../../bridge/control';
 import { useCodeReposStore } from '../../state/coderepos';
 import { useLayoutStore } from '../../state/layout';
@@ -113,6 +112,21 @@ async function findChangeInDetail(
     signal,
   );
   return lookupChangeInDetail(detail, path);
+}
+
+/**
+ * Where `editor.goToFile` resolves and opens a repo's files when a surface owns them instead of the
+ * repo's own tabs (a review window resolves against its branch's worktree and opens the Files
+ * window). The surface registers it; `null` clears.
+ */
+export interface GoToFileRoute {
+  readonly gitRepoId: string;
+  resolve(rev: string, path: string): Promise<ResultOf<'file.goToTarget'>>;
+  openLive(path: string, line: number): Promise<void>;
+}
+let goToFileRoute: GoToFileRoute | null = null;
+export function setGoToFileRoute(route: GoToFileRoute | null): void {
+  goToFileRoute = route;
 }
 
 export interface HostHandlersDeps {
@@ -359,26 +373,17 @@ export function createHostHandlers(deps: HostHandlersDeps): HostHandlers {
       if (codeRepoId === undefined) {
         throw new Error(`hostHandlers: editor.goToFile: unknown git repoId ${gitRepoId}`);
       }
-      // A review window resolves against its branch's worktree, which may not be the main
-      // checkout; a live file then opens in that branch's Files window.
-      const review = useAdeReviewWindowStore().target;
-      const inReview = review !== null && review.gitRepoId === gitRepoId;
-      const target = inReview
-        ? await control.adeTaskFileGoToTarget({ branchId: review.branchId, rev, path })
+      const route = goToFileRoute?.gitRepoId === gitRepoId ? goToFileRoute : null;
+      const target = route
+        ? await route.resolve(rev, path)
         : await deps.remoteRequest('file.goToTarget', { repoId: gitRepoId, rev, path }, signal);
+      signal?.throwIfAborted();
       switch (target.kind) {
         case 'live': {
           const finalLine =
             target.hunks !== null ? mapLineAcrossDiff(target.hunks, line, 'old') : line;
-          if (inReview) {
-            await control.adeTaskOpenFilesWindow({
-              branchId: review.branchId,
-              path,
-              line: finalLine,
-            });
-          } else {
-            openRepoFileTab(codeRepoId, path, { preview: true, reveal: { line: finalLine } });
-          }
+          if (route) await route.openLive(path, finalLine);
+          else openRepoFileTab(codeRepoId, path, { preview: true, reveal: { line: finalLine } });
           return { kind: 'liveFile', path, line: finalLine };
         }
         case 'historical': {

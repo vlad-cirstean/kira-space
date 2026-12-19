@@ -347,7 +347,7 @@ U207@@v@@@@config file dialog outside ConfigFileDialog (render the shell)@@(?s)\
 U210@@v@@@@task step action without its tone (variant="dialog" or icon variant="toolbar" with :outline="action.tone", no class tone or bound class, P692, P709)@@<(?:Button|TooltipIconButton)\b(?=(?&t)\s:data-testid="\x60ade-task-action-)(?:(?!(?&t)\s:outline="action\.tone")|(?!(?&t)\svariant="(?:dialog|toolbar)")|(?=(?&t)\s:class=)|(?=(?&t)\sclass="[^"]*${TOK}(?:border|text|bg|outline)-))
 U212@@v@@GitCredentialDialog.vue|UpdateDialog.vue@@dismiss-only button in a dialog footer (the header X closes; keep buttons with their own outcome, P696)@@<DialogFooter\b(?&t)>(?:(?!</DialogFooter\s*>)[\s\S])*?(?:<DialogClose\b|t\('common\.action\.(?:cancel|close)\.label'\))
 U213@@vt@@@@progress or success toast (the op chip and the Operations panel show progress and result; toast only errors, P698)@@\btoast(?:\.(?:loading|success|promise|info|warning|message|custom))?\(
-U214@@vt@@AdeTaskActions.vue|AdeReviewActions.vue|hostHandlers.ts|queries.ts|/bridge/@@task Files window opened outside the task panel header icon, review window Files button or review go-to-file (no menu entry, P704, P926)@@\buseOpenFilesWindow\(|\badeTaskOpenFilesWindow\b
+U214@@vt@@AdeTaskActions.vue|AdeReviewActions.vue|useReviewGoToRoute.ts|queries.ts|/bridge/@@task Files window opened outside the task panel header icon, review window Files button or review go-to-file (no menu entry, P704, P926)@@\buseOpenFilesWindow\(|\badeTaskOpenFilesWindow\b
 U215@@vt@@ade/v2/pr/prGlyph.ts@@PR status icon outside prGlyph (use PR_STATE_GLYPH, CHECK_GLYPH, REVIEW_GLYPH, P706)@@['\"](?:git-pull-request-(?:draft|closed)|request-changes)['\"]
 GUARDS
 
