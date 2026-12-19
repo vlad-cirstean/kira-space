@@ -148,7 +148,7 @@ func (h *detailsHandlers) adoptText(ctx context.Context, tx taskfiles.Tx, taskID
 			return nil
 		}
 		// "edited" marks a hand change, not an agent revising its draft.
-		return h.cache().SetHandoverBody(q, row.ID, body, row.Edited || detailsSessionOf(ctx).role == taskfiles.RoleUser, now)
+		return h.cache().SetHandoverBody(q, row.ID, body, row.Edited, now)
 	}
 	s := detailsSessionOf(ctx)
 	call, err := h.taskOf(ctx, taskID)
@@ -157,9 +157,6 @@ func (h *detailsHandlers) adoptText(ctx context.Context, tx taskfiles.Tx, taskID
 	}
 	n := model.AdeHandover{ID: ids.NewID(), TaskID: taskID, Body: body, RelPath: rel, CreatedAt: now, UpdatedAt: now, SessionID: s.key,
 		Source: model.AdeHandoverSourceAgent}
-	if s.role == taskfiles.RoleUser {
-		n.Source = model.AdeHandoverSourceUser
-	}
 	switch c.Kind {
 	case taskfiles.KindNote:
 		cur := call.step
@@ -331,11 +328,7 @@ func (la *linksApply) entry(ch taskfiles.Change) error {
 			return fmt.Errorf("a task holds at most %d links", agentmcp.MaxArtifactsPerTask)
 		}
 		s := detailsSessionOf(la.ctx)
-		src := model.AdeArtifactSourceAgent
-		if s.role == taskfiles.RoleUser {
-			src = model.AdeArtifactSourceUser
-		}
-		a := model.AdeTaskArtifact{ID: ids.NewID(), TaskID: la.taskID, Kind: e.Kind, Title: e.Title, URL: e.URL, Ref: e.Ref, Source: src,
+		a := model.AdeTaskArtifact{ID: ids.NewID(), TaskID: la.taskID, Kind: e.Kind, Title: e.Title, URL: e.URL, Ref: e.Ref, Source: model.AdeArtifactSourceAgent,
 			SessionID: s.key, CreatedAt: la.now, UpdatedAt: la.now}
 		if c, err := h.taskOf(la.ctx, la.taskID); err == nil {
 			a.StepID = c.step

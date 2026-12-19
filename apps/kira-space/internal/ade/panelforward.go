@@ -317,6 +317,7 @@ func noteLabel(h model.AdeHandover) string {
 	return withPath("note", h.RelPath) + fmt.Sprintf(" (%s)", panelTime(h.CreatedAt))
 }
 
+// handoverLabel names a legacy user-source draft or handed row; only user-source rows are editable.
 func handoverLabel(h model.AdeHandover) string {
 	if h.State == model.AdeHandoverDraft {
 		return withPath("handover draft", h.RelPath) + fmt.Sprintf(" (%s)", cmpNonEmpty(h.FromStepName, h.FromStepID))
