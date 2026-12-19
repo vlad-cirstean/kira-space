@@ -6,8 +6,8 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-// Contract ade-details-autoupdate; backend half: flows/adeflow TestDetailsAutoUpdateIdleSave and
-// TestDetailsAutoUpdateAgentProofEdit (detailsautoupdate_test.go).
+// Contract ade-details-autoupdate; backend half: flows/adeflow TestDetailsAutoUpdateAgentProofEdit
+// (detailsautoupdate_test.go).
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';
@@ -53,24 +53,6 @@ async function expandProof(page: Page): Promise<void> {
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
-
-test('contract: an outside save shows in the disk banner without focus or Refresh', async ({
-  relaunch,
-}) => {
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskDetailsDiskChanges, response: [] },
-  ]);
-  await openActivity(page, TASK);
-  await expect(page.locator(t('ade-details-disk'))).toBeVisible();
-  await expect(page.locator(t('ade-details-disk-banner'))).toHaveCount(0);
-
-  const changes = contract<{ path: string }[]>(SCENARIO, 'AdeTaskService.DetailsDiskChanges#idle');
-  control.respond(IPC.adeTaskDetailsDiskChanges, changes);
-  await emitWailsEvent(page, IPC.adeTaskBoardChanged, board('event:kira:adetask:board'));
-  await expect(page.locator(t('ade-details-disk-banner'))).toBeVisible();
-  await page.locator(t('ade-details-disk-review')).click();
-  await expect(page.locator(t('ade-details-disk-file'))).toContainText(changes[0]?.path ?? '');
-});
 
 test('contract: a board push refetches the task proofs and redraws the edited proof', async ({
   relaunch,

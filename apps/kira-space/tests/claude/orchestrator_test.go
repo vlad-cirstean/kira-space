@@ -18,7 +18,7 @@ func TestAdeOrchestrator(t *testing.T) {
 	const brief = "Create hello.txt containing hi, commit it and hand back the file name."
 	orch := f.createTask(t, "Real orchestrator")
 	launch, mark := f.openOrchestrator(t, orch, "feat/real-orchestrator")
-	folder, err := f.W.AdeTask.DetailsFolder(ctx, adewire.DiskChangesArgs{TaskID: orch.ID})
+	folder, err := f.W.AdeTask.DetailsFolder(ctx, adewire.TaskArgs{TaskID: orch.ID})
 	if err != nil {
 		t.Fatal(err)
 	}

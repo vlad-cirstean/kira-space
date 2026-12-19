@@ -41,15 +41,6 @@
     ],
     "gaps": []
   },
-  "AdeTaskService.DetailsDiskChanges": [
-    {
-      "diff": "--- a/notes/<time>-<id:1>.md\n+++ b/notes/<time>-<id:1>.md\n@@ -1 +1 @@\n-Check the error states and the empty form.\n+Edited by hand.\n",
-      "kind": "note",
-      "path": "notes/<time>-<id:1>.md",
-      "problem": "",
-      "state": "edited"
-    }
-  ],
   "AdeTaskService.Handovers#draft": {
     "handovers": [
       {
@@ -270,16 +261,9 @@
     "body": "Check the error states.",
     "taskId": "<masked>"
   },
-  "args:AdeTaskService.DetailsAcceptDisk": {
-    "paths": [
-      "notes/<time>-<id:1>.md"
-    ],
-    "taskId": "<masked>"
-  },
-  "args:AdeTaskService.DetailsDiscardDisk": {
-    "paths": [
-      "notes/<time>-<id:1>.md"
-    ],
-    "taskId": "<masked>"
+  "args:AdeTaskService.UpdateHandover#ownNote": {
+    "body": "Edited by hand.",
+    "id": "<masked>",
+    "updatedAt": 0
   }
 }

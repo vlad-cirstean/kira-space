@@ -35,17 +35,17 @@ func TestPanelForward(t *testing.T) {
 	app, taskID := f.app, f.taskID
 	task := adewire.TaskArgs{TaskID: taskID}
 
-	// 1. No agent runs: edits record nothing and a forward refuses.
+	// 1. No agent session ever existed: edits record nothing, so there is nothing to forward.
 	body := "alpha\nbravo\ncharlie\ndelta\necho\nfoxtrot\ngolf\nSENTINEL-FAR\n"
 	note, err := app.W.AdeTask.AddNote(ctx, adewire.AddNoteArgs{TaskID: taskID, Body: body})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := pfOffer(t, app, taskID); len(got.Items) != 1 || len(got.Targets) != 0 {
-		t.Fatalf("offer without an agent = %+v, want the note and no target", got)
+	if got := pfOffer(t, app, taskID); len(got.Items) != 0 || len(got.Targets) != 0 {
+		t.Fatalf("offer before any agent session = %+v, want none", got)
 	}
-	if err := app.W.AdeTask.DismissPanelEdits(ctx, task); err != nil {
-		t.Fatal(err)
+	if _, err := app.W.AdeTask.ForwardPanelEdits(ctx, task); err == nil {
+		t.Fatal("ForwardPanelEdits with nothing pending answered, want a refusal")
 	}
 
 	// 2. An interactive session runs in the step: each item's net change is offered.

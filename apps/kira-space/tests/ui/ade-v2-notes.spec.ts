@@ -59,6 +59,19 @@ test('contract: the chain lists notes and the agent handover newest first, marke
   await expect(page.locator(t('ade-notes-toolbar-btn'))).toHaveCount(0);
 });
 
+test("contract: only the user's own notes offer Edit; the agent's row is read-only", async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, [chainSnapshot('T_alerts')]);
+  await openActivity(page);
+  const entries = page.locator(`${t('ade-task-chain')} [data-author]`);
+  await expect(entries).toHaveCount(4);
+  await expect(entries.locator(t('ade-handover-edit'))).toHaveCount(3);
+  await expect(entries.nth(1)).toHaveAttribute('data-author', 'agent');
+  await expect(entries.nth(1).locator(t('ade-handover-edit'))).toHaveCount(0);
+  await expect(entries.nth(0).locator(t('ade-handover-edit'))).toHaveCount(1);
+});
+
 test('Add note reveals the composer; Mod+Enter sends AddNote with Markdown and hides it', async ({
   relaunch,
 }) => {
@@ -93,19 +106,19 @@ test('the composer draft survives a switch to the Sessions tab and back', async 
   await expect(page.locator(`${t('ade-note-composer')} .ProseMirror`)).toHaveText('half a thought');
 });
 
-test('editing the agent handover row uses the same editor and sends UpdateHandover', async ({
+test("editing the user's own note uses the same editor and sends UpdateHandover", async ({
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, [chainSnapshot('T_alerts')]);
   await openActivity(page);
-  const row = page.locator(`${t('ade-task-chain')} ${t('ade-handover-draft')}`);
+  const row = page.locator(`${t('ade-task-chain')} ${t('ade-note-row')}`).first();
   await row.locator(t('ade-handover-edit')).click();
   await expect(page.locator(t('ade-notes-toolbar-btn')).first()).toBeVisible();
   await row.locator('.ProseMirror').fill('Corrected handover.');
   await row.locator(t('ade-handover-save')).click();
   await expect.poll(() => calls(control, IPC.adeTaskUpdateHandover)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskUpdateHandover)[0]?.args).toEqual({
-    id: 'h_1',
+    id: 'h_0',
     body: 'Corrected handover.',
     updatedAt: expect.any(Number),
   });
@@ -119,7 +132,7 @@ test('a save refused for a changed row keeps the text and the next save resends'
     { channel: IPC.adeTaskUpdateHandover, error: { code: 'conflict', message: 'entry changed' } },
   ]);
   await openActivity(page);
-  const row = page.locator(`${t('ade-task-chain')} ${t('ade-handover-draft')}`);
+  const row = page.locator(`${t('ade-task-chain')} ${t('ade-note-row')}`).first();
   await row.locator(t('ade-handover-edit')).click();
   await row.locator('.ProseMirror').fill('Corrected handover.');
   await row.locator(t('ade-handover-save')).click();

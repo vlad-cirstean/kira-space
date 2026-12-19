@@ -176,21 +176,21 @@ func TestDetailsWatch(t *testing.T) {
 		t.Fatalf("artifacts = %+v, want the agent's doc link", artifactsOf(t, app, f.task.ID).Artifacts)
 	}
 
-	// 4. The run ends: the watcher stops; a later save is a disk change.
+	// 4. The run ends: the watcher stops; a later save applies nothing.
 	_ = os.WriteFile(gate, nil, 0o644)
 	waitSession(t, app, f.sid, "stopped")
 	stateYAML(t, app, f.task.ID, func(d map[string]any) bool {
 		errs, ok := d["fileErrors"].([]any)
 		return ok && len(errs) == 0
 	})
+	time.Sleep(3 * duQuiet) // the release stops the watcher aside from the session state
 	dfWrite(t, folder, newer, "Saved after the run.")
 	time.Sleep(3 * 300 * time.Millisecond)
 	if got := dfRead(t, folder, newer); got != "Saved after the run." {
 		t.Fatalf("note file = %q", got)
 	}
-	changes := dfDisk(t, app, f.task.ID)
-	if len(changes) != 1 || changes[0].Path != newer || changes[0].State != "edited" {
-		t.Fatalf("disk changes after the run = %+v, want only the late save", changes)
+	if slices.Contains(dfHandoverBodies(t, app, f.task.ID), "note: Saved after the run.") {
+		t.Fatalf("chain = %q, want the late save unapplied", dfHandoverBodies(t, app, f.task.ID))
 	}
 }
 

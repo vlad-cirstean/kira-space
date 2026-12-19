@@ -63,13 +63,12 @@ test('contract: Main shows the stored and notes links before the host answered, 
     .toBeGreaterThan(prFacts);
 });
 
-test('returning to Activity keeps the links and restats the disk once', async ({ relaunch }) => {
+test('returning to Activity keeps the links', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskArtifacts, response: warm() },
-    { channel: IPC.adeTaskDetailsDiskChanges, response: [] },
   ]);
   await openActivity(page);
-  await expect.poll(() => calls(control, IPC.adeTaskDetailsDiskChanges)).toHaveLength(1);
+  await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
 
   await page.locator(t('ade-panel-tab-main')).click();
   await expect(page.locator(t('ade-main-tab'))).toBeVisible();
@@ -77,10 +76,8 @@ test('returning to Activity keeps the links and restats the disk once', async ({
   await expect(row(page, 'Fix login')).toBeVisible();
   const artifacts = calls(control, IPC.adeTaskArtifacts).length;
   await page.waitForTimeout(500);
-  expect(calls(control, IPC.adeTaskDetailsDiskChanges)).toHaveLength(1);
 
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
-  await expect.poll(() => calls(control, IPC.adeTaskDetailsDiskChanges)).toHaveLength(2);
   expect(calls(control, IPC.adeTaskArtifacts)).toHaveLength(artifacts);
 });

@@ -353,7 +353,7 @@ func TestPhoneNoFileApproval(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	where, err := app.W.AdeTask.DetailsFolder(ctx, adewire.DiskChangesArgs{TaskID: task.ID})
+	where, err := app.W.AdeTask.DetailsFolder(ctx, adewire.TaskArgs{TaskID: task.ID})
 	if err != nil {
 		t.Fatal(err)
 	}

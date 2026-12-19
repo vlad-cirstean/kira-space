@@ -40,7 +40,7 @@ func newFixture(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatalf("CreateTask: %v", err)
 	}
-	dir, err := app.W.AdeTask.DetailsFolder(ctx, adewire.DiskChangesArgs{TaskID: task.ID})
+	dir, err := app.W.AdeTask.DetailsFolder(ctx, adewire.TaskArgs{TaskID: task.ID})
 	if err != nil {
 		t.Fatal(err)
 	}

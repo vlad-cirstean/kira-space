@@ -6,7 +6,7 @@ import { IPC } from './support/ipcChannels';
 import { row } from './support/links';
 import type { ControlSnapshot } from './support/types';
 
-// Task files: notes, the agent's link and draft, edits awaiting the user, the disk banner. Contract
+// Task files: notes, the agent's link and draft, only the user's own notes editable. Contract
 // ade-details-files; backend half adeflow TestDetailsFiles.
 
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -26,15 +26,6 @@ interface ArtifactFx {
   title: string;
   source: string;
 }
-interface DiskFx {
-  path: string;
-  state: string;
-  diff: string;
-}
-interface ResolveArgs {
-  taskId: string;
-  paths: string[];
-}
 
 function chain(key: string): ChainFx[] {
   const fx = contract<{ handovers: ChainFx[] }>(SCENARIO, `AdeTaskService.Handovers#${key}`);
@@ -44,12 +35,6 @@ function chain(key: string): ChainFx[] {
 const chainSnapshot = (key: string): ControlSnapshot => ({
   channel: IPC.adeTaskHandovers,
   response: { handovers: chain(key) },
-});
-
-const diskChanges = () => contract<DiskFx[]>(SCENARIO, 'AdeTaskService.DetailsDiskChanges');
-const resolveArgs = (key: string): ResolveArgs => ({
-  ...contract<ResolveArgs>(SCENARIO, `args:AdeTaskService.${key}`),
-  taskId: TASK,
 });
 
 test('contract: the chain shows the note and the agent draft; Add note sends the contract args', async ({
@@ -99,45 +84,25 @@ test('contract: another agent edit of an older note lands in the chain with no a
   expect(calls(control, IPC.approvalsAnswer)).toHaveLength(0);
 });
 
-test('contract: a hand edit on disk shows the banner; Accept sends the contract args', async ({
+test("contract: only the user's own note offers Edit; Save sends the contract args", async ({
   relaunch,
 }) => {
-  const [change] = diskChanges();
-  if (!change) throw new Error('contract has no disk change');
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskDetailsDiskChanges, response: diskChanges() },
-  ]);
-  await openActivity(page, TASK);
-  await expect(page.locator(t('ade-details-disk-banner'))).toBeVisible();
-  await page.locator(t('ade-details-disk-review')).click();
-  const file = page.locator(t('ade-details-disk-file'));
-  await expect(file).toContainText(change.path);
-  await expect(file).toContainText(change.diff.split('\n')[0] ?? '');
-  await file.locator(t('ade-details-disk-accept')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskDetailsAcceptDisk)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskDetailsAcceptDisk)[0]?.args).toEqual(
-    resolveArgs('DetailsAcceptDisk'),
+  const own = contract<{ id: string; body: string }>(
+    SCENARIO,
+    'args:AdeTaskService.UpdateHandover#ownNote',
   );
-});
-
-test('contract: Discard all sends the contract args with the listed paths', async ({
-  relaunch,
-}) => {
-  const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskDetailsDiskChanges, response: diskChanges() },
-  ]);
-  await openActivity(page, TASK);
-  await page.locator(t('ade-details-disk-review')).click();
-  await page.locator(t('ade-details-disk-discard-all')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskDetailsDiscardDisk)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskDetailsDiscardDisk)[0]?.args).toEqual(
-    resolveArgs('DetailsDiscardDisk'),
-  );
-});
-
-test('with no change on disk there is no banner', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, []);
-  await openActivity(page, TASK);
-  await expect(page.locator(t('ade-details-disk-banner'))).toHaveCount(0);
-  await expect(page.locator(t('ade-details-disk'))).toBeVisible();
+  const { window: page, control } = await openPlan(relaunch, [chainSnapshot('otherAgentEdit')]);
+  await openActivity(page);
+  const entries = page.locator(`${t('ade-task-chain')} [data-author]`);
+  const agent = entries.filter({ hasText: 'Agent note, edited.' });
+  await expect(agent).toHaveCount(1);
+  await expect(agent).toHaveAttribute('data-author', 'agent');
+  await expect(agent.locator(t('ade-handover-edit'))).toHaveCount(0);
+  const mine = page.locator(`${t('ade-task-chain')} [data-author="user"]`);
+  await expect(mine.last().locator(t('ade-handover-edit'))).toHaveCount(1);
+  await mine.last().locator(t('ade-handover-edit')).click();
+  await mine.last().locator('.ProseMirror').fill(own.body);
+  await mine.last().locator(t('ade-handover-save')).click();
+  await expect.poll(() => calls(control, IPC.adeTaskUpdateHandover)).toHaveLength(1);
+  expect(calls(control, IPC.adeTaskUpdateHandover)[0]?.args).toMatchObject({ body: own.body });
 });

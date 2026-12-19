@@ -110,8 +110,6 @@ func New(cfg Config) *Service {
 
 const maxIgnoredReported = 10
 
-func Sum(b []byte) string { return sum(b) }
-
 func sum(b []byte) string {
 	h := sha256.Sum256(b)
 	return hex.EncodeToString(h[:])

@@ -24,15 +24,6 @@
     ],
     "gaps": []
   },
-  "AdeTaskService.DetailsDiskChanges#outside": [
-    {
-      "diff": "--- a/notes/<time>-<id:1>.md\n+++ b/notes/<time>-<id:1>.md\n@@ -1 +1 @@\n-Newer note, tuned.\n+Edited in an outside editor.\n",
-      "kind": "note",
-      "path": "notes/<time>-<id:1>.md",
-      "problem": "",
-      "state": "edited"
-    }
-  ],
   "AdeTaskService.Handovers#otherAgentNote": {
     "handovers": [
       {
