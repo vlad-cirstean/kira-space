@@ -11,8 +11,15 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 // Card indicator of agent sessions: needs input, running, finished unseen, open and none running,
 // or no agent open; a click opens the Sessions tab.
 const props = withDefaults(
-  defineProps<{ taskId: string; sessions: TaskSessions; size?: 'md' | 'lg' }>(),
-  { size: 'md' },
+  defineProps<{
+    taskId: string;
+    sessions: TaskSessions;
+    size?: 'md' | 'lg';
+    /** Session a click opens; none opens the task's Sessions tab. */
+    sessionId?: string;
+    testid?: string;
+  }>(),
+  { size: 'md', sessionId: '', testid: 'ade-card-sessions' },
 );
 // `lg`: the card head's two-line lead column.
 const SIZE = {
@@ -22,6 +29,11 @@ const SIZE = {
 const sz = computed(() => SIZE[props.size]);
 const ui = useAdeBoardUiStore();
 
+function open(): void {
+  if (props.sessionId) ui.openSession({ taskId: props.taskId, sessionId: props.sessionId });
+  else ui.openSessions(props.taskId);
+}
+
 function tip(): string {
   const { state, count } = props.sessions;
   return t(TASK_SESSIONS_TIP[state], { count });
@@ -29,6 +41,9 @@ function tip(): string {
 
 function clickHint(): string {
   const { state } = props.sessions;
+  if (props.sessionId && state !== 'input' && state !== 'unseen') {
+    return t('space.ade.plan.card.sessionsOpenOne.tooltip');
+  }
   if (state === 'input') return t('space.ade.plan.card.sessionsAnswer.tooltip');
   if (state === 'unseen') return t('space.ade.plan.card.sessionsResult.tooltip');
   return t('space.ade.plan.card.sessionsList.tooltip');
@@ -46,8 +61,8 @@ function clickHint(): string {
         class="shrink-0 gap-0.5 rounded-full border-0"
         :class="sz.button"
         :data-state="sessions.state"
-        data-testid="ade-card-sessions"
-        @click.stop="ui.openSessions(taskId)"
+        :data-testid="testid"
+        @click.stop="open"
       >
         <AdeTaskSessionsGlyph :sessions="sessions" :size="sz.icon" />
       </Button>

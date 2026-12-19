@@ -98,7 +98,7 @@ test('label and value read apart', async ({ relaunch }) => {
       });
   const label = await style('[data-testid="agent-usage-label"]', 1);
   const value = await style('[data-testid="agent-usage-value"]', 1);
-  expect(value.color).not.toBe(label.color);
+  expect(value.color).toBe(label.color);
   expect(value.weight).toBeGreaterThanOrEqual(500);
   // A warn window colours its value, its label stays muted.
   const warnLabel = await style('[data-testid="agent-usage-label"]', 0);
@@ -106,6 +106,27 @@ test('label and value read apart', async ({ relaunch }) => {
   expect(warnLabel.color).toBe(label.color);
   expect(warnValue.color).not.toBe(value.color);
   expect(warnValue.color).not.toBe(warnLabel.color);
+
+  const box = (selector: string, nth: number) =>
+    page
+      .locator(selector)
+      .nth(nth)
+      .evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right };
+      });
+  const labelBox = await box('[data-testid="agent-usage-label"]', 0);
+  const valueBox = await box('[data-testid="agent-usage-value"]', 0);
+  const nextLabelBox = await box('[data-testid="agent-usage-label"]', 1);
+  const sepBox = await text(page)
+    .locator('.text-subtle')
+    .evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right };
+    });
+  expect(valueBox.left - labelBox.right).toBeGreaterThan(0);
+  expect(sepBox.left - valueBox.right).toBeGreaterThan(0);
+  expect(nextLabelBox.left - sepBox.right).toBeGreaterThan(0);
 
   await item(page).hover();
   const tip = page.locator('[data-testid="agent-usage-tooltip"]');
@@ -122,6 +143,16 @@ test('label and value read apart', async ({ relaunch }) => {
     });
   expect(dd.color).not.toBe(dt);
   expect(dd.weight).toBeGreaterThanOrEqual(500);
+});
+
+test('an untoned value matches the item color', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, usageControl(snapshot(23, 41)));
+  const itemColor = await item(page).evaluate((el) => getComputedStyle(el).color);
+  const value = await page
+    .locator('[data-testid="agent-usage-value"]')
+    .nth(1)
+    .evaluate((el) => getComputedStyle(el).color);
+  expect(value).toBe(itemColor);
 });
 
 test('the readout uses the interface font like the rest of the bar', async ({ relaunch }) => {

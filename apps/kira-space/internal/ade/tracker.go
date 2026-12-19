@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"os"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -1140,8 +1141,13 @@ func (t *Tracker) HandleEvent(ev harness.AgentEvent) {
 	onShell := t.deps.OnShell
 	t.mu.Unlock()
 
-	t.persistEvent(recordID, ev, nowMs, eventWrites{sessionChanged: sessionChanged, flushNow: flushNow, markUnseen: markUnseen, toolFlush: toolFlush})
-	if (sessionChanged || backgroundChanged || markUnseen) && t.deps.OnChange != nil {
+	w := eventWrites{sessionChanged: sessionChanged, flushNow: flushNow, markUnseen: markUnseen, toolFlush: toolFlush}
+	if ev.Event == harness.EventTurnEnd || ev.Event == harness.EventSubagentEnd {
+		w.lastMessage = strings.TrimSpace(ev.LastAssistantMessage)
+		w.lastSub = ev.Event == harness.EventSubagentEnd || ev.AgentID != ""
+	}
+	t.persistEvent(recordID, ev, nowMs, w)
+	if (sessionChanged || backgroundChanged || markUnseen || w.lastMessage != "") && t.deps.OnChange != nil {
 		t.deps.OnChange()
 	}
 	if (markUnseen || resumedIdle) && onTurnEnd != nil {
@@ -1187,6 +1193,10 @@ func (t *Tracker) takeUnflushedToolLocked(recordID string) toolMark {
 type eventWrites struct {
 	sessionChanged, flushNow, markUnseen bool
 	toolFlush                            toolMark
+	// lastMessage is the trimmed Stop text to store, "" keeps the previous one; lastSub marks
+	// a subagent's.
+	lastMessage string
+	lastSub     bool
 }
 
 // persistEvent applies the store writes of an event; a failed write only logs.
@@ -1204,6 +1214,11 @@ func (t *Tracker) persistEvent(recordID string, ev harness.AgentEvent, nowMs int
 	if w.toolFlush.name != "" {
 		if err := t.deps.Store.SetLastTool(recordID, w.toolFlush.name, w.toolFlush.at); err != nil {
 			slog.Warn("ade: handle event: set last tool", "scope", "ade", "recordId", recordID, "err", err)
+		}
+	}
+	if w.lastMessage != "" {
+		if err := t.deps.Store.SetLastMessage(recordID, w.lastMessage, nowMs, w.lastSub); err != nil {
+			slog.Warn("ade: handle event: set last message", "scope", "ade", "recordId", recordID, "err", err)
 		}
 	}
 	if w.markUnseen {

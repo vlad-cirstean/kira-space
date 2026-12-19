@@ -211,6 +211,28 @@ func (b *TaskBoard) TaskFileBlame(ctx context.Context, branchID, rel string, lin
 	return entry.BlameLineIn(ctx, root, rel, line)
 }
 
+// TaskFileGoToTarget resolves a review path against the branch's worktree else the repo's main
+// worktree: live with that worktree's drift hunks, historical at rev, or unavailable.
+func (b *TaskBoard) TaskFileGoToTarget(ctx context.Context, branchID, rev, rel string) (gitsession.GoToTarget, error) {
+	entry, _, root, err := b.taskWorktree(ctx, branchID, nil)
+	if err != nil {
+		return gitsession.GoToTarget{}, err
+	}
+	if root == "" {
+		if root, err = mainWorktree(ctx, entry); err != nil {
+			return gitsession.GoToTarget{}, err
+		}
+	}
+	files, err := codeworkspace.Files(root)
+	if err != nil {
+		return gitsession.GoToTarget{}, err
+	}
+	if _, err := files.Path(rel); err != nil {
+		return gitsession.GoToTarget{}, badPath(err)
+	}
+	return entry.GoToTargetIn(ctx, root, rev, rel)
+}
+
 func (b *TaskBoard) TaskFilesSession(ctx context.Context, branchID string) (*codeworkspace.Session, error) {
 	sess, _, err := b.taskSession(ctx, branchID, nil)
 	return sess, err

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"unicode/utf8"
 )
 
 // HookHost is a provider with a session-event listener for interactive sessions; without it a
@@ -281,4 +282,25 @@ type UsageReporter interface {
 func ReportsUsage(p Provider) bool {
 	u, ok := p.(UsageReporter)
 	return ok && u.UsageWindows()
+}
+
+// MaxHookMessageBytes bounds an agent message a hook event carries.
+const MaxHookMessageBytes = 200
+
+// TruncateMessage bounds s to MaxHookMessageBytes, ending a cut text with "…", on the nearest
+// earlier rune boundary so a multi-byte UTF-8 character is never split in half.
+func TruncateMessage(s string) string {
+	if len(s) <= MaxHookMessageBytes {
+		return s
+	}
+	const ellipsis = "…"
+	b := s[:MaxHookMessageBytes-len(ellipsis)]
+	for len(b) > 0 {
+		r, size := utf8.DecodeLastRuneInString(b)
+		if r != utf8.RuneError || size != 1 {
+			break
+		}
+		b = b[:len(b)-size]
+	}
+	return b + ellipsis
 }

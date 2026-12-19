@@ -1711,7 +1711,7 @@
           }
         },
         "filesWindow": {
-          "title": "Files · {task}"
+          "title": "Files · {task} · {branch}"
         },
         "handoverChanged": {
           "body": "This entry changed while you edited. Save again to overwrite it, or cancel to see the new text."
@@ -6881,9 +6881,6 @@
       "baseInferred": {
         "label": "Base {base}, inferred"
       },
-      "branchFacts": {
-        "label": "↑{ahead} ↓{behind}"
-      },
       "list": {
         "empty": "No tasks planned",
         "emptyHint": "Tasks added in Kira Space appear here."
@@ -7782,9 +7779,9 @@
           "tooltip": "Its branches stay out of the merge order"
         }
       },
-      "branchPanel": {
-        "back": {
-          "label": "← {title}"
+      "branch": {
+        "aheadBehind": {
+          "label": "↑{ahead} ↓{behind}"
         },
         "baseInferred": {
           "label": "Base inferred"
@@ -7792,55 +7789,24 @@
         "changes": {
           "label": "{count} file, +{added} −{deleted} | {count} files, +{added} −{deleted}"
         },
-        "copyBranchLink": {
+        "checkout": {
+          "missing": {
+            "label": "Branch missing: {branch} and its worktree were removed outside Kira Space"
+          }
+        },
+        "copyLink": {
           "tooltip": "Copy branch link"
         },
         "deployedTo": {
           "label": "Deployed to"
         },
-        "draftTitle": {
-          "title": "New branch ({repo})"
-        },
-        "facts": {
-          "label": "{repo} · base {base} · ↑{ahead} ↓{behind}"
-        },
-        "hasChangesNotIn": {
-          "status": "Has changes not in {target}"
-        },
         "mergedInto": {
           "label": "Merged into"
-        },
-        "noEnvironments": {
-          "emptyHint": "No environments configured for this repository."
-        },
-        "noIntegration": {
-          "emptyHint": "This repository has no integration branches besides main."
-        },
-        "preparing": {
-          "status": "Preparing"
-        },
-        "runs": {
-          "status": "Runs {sha}, contains this branch"
-        },
-        "runsStale": {
-          "status": "Runs {sha}"
         },
         "state": {
           "deployed": {
             "status": "Deployed"
-          },
-          "notDeployed": {
-            "status": "Not deployed"
-          },
-          "notMerged": {
-            "status": "Not merged"
-          },
-          "unknown": {
-            "status": "Unknown"
           }
-        },
-        "upToDate": {
-          "status": "Up to date"
         }
       },
       "context": {
@@ -8036,6 +8002,9 @@
         "openInEditor": {
           "label": "Open in VS Code"
         },
+        "pick": {
+          "tooltip": "Choose the branch whose files to open"
+        },
         "refresh": {
           "tooltip": "Refresh files"
         },
@@ -8129,14 +8098,6 @@
         },
         "fromTo": {
           "label": "{from} to {to}"
-        }
-      },
-      "header": {
-        "created": {
-          "label": "Created when the pipeline runs"
-        },
-        "startAgent": {
-          "label": "Start agent"
         }
       },
       "later": {
@@ -8525,20 +8486,6 @@
         "archived": {
           "label": "Archived"
         },
-        "checkout": {
-          "detachedCommit": {
-            "label": "Worktree is on a detached commit"
-          },
-          "match": {
-            "label": "Checked out: {branch}"
-          },
-          "mismatch": {
-            "label": "Assigned {assigned}, worktree has {checkedOut}"
-          },
-          "missing": {
-            "label": "Branch missing: {branch} and its worktree were removed outside Kira Space"
-          }
-        },
         "empty": "No tasks yet",
         "emptyHint": "Type one in the capture box above, or use the plus button.",
         "files": {
@@ -8603,6 +8550,9 @@
           "menuTitle": {
             "label": "{name} in {repo}"
           },
+          "openBranchPage": {
+            "label": "Open branch page"
+          },
           "shared": {
             "tooltip": "Checked out here, also on {tasks}"
           },
@@ -8643,6 +8593,9 @@
           },
           "sessionsOpen": {
             "tooltip": "Agent open, not running | {count} agents open, none running"
+          },
+          "sessionsOpenOne": {
+            "tooltip": "Click to open this session"
           },
           "sessionsResult": {
             "tooltip": "Click to open the session and see the result"
@@ -8978,6 +8931,9 @@
           "errorDisabled": {
             "body": "Reviews are off for this repository."
           },
+          "files": {
+            "tooltip": "Open this branch’s files"
+          },
           "headDiffers": {
             "hint": "Your local branch is not at the {short} head. The review applies to the {short} head."
           },
@@ -9217,14 +9173,26 @@
         "filter": {
           "placeholder": "Filter sessions"
         },
+        "lastSaid": {
+          "label": "Last said"
+        },
+        "lastSaidSub": {
+          "label": "Last said (subagent)"
+        },
         "lastTool": {
           "label": "Last tool {tool}"
+        },
+        "noReply": {
+          "label": "No reply yet"
         },
         "resumed": {
           "label": "{name} (resumed)"
         },
         "runningCount": {
           "label": "Running {count}"
+        },
+        "showAll": {
+          "label": "Show all {count} sessions"
         },
         "stopped": {
           "label": "Finished or stopped"

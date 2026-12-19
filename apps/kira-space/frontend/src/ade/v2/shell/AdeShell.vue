@@ -57,7 +57,6 @@ function reviewTarget(): { taskId?: string; branchId?: string; el?: HTMLElement 
     const inside = t instanceof HTMLElement && cardEl.contains(t) ? t : null;
     return { taskId: cardEl.dataset.taskId, el: inside ?? head ?? cardEl };
   }
-  if (ui.selectedBranchId) return { branchId: ui.selectedBranchId };
   return { taskId: ui.selectedTaskId ?? undefined };
 }
 function onReviewCode(): void {

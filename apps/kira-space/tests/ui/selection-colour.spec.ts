@@ -51,12 +51,6 @@ test('a selected plan card holds its hover band inside a same-width fg edge, hov
   await expect(other).toHaveCSS('background-color', bandOfTask('T_auth').rest);
   await other.hover();
   await expect(other).toHaveCSS('background-color', bandOfTask('T_auth').hover);
-  const row = box.locator('[data-testid="ade-branch-row"]').first();
-  await row.click();
-  await expect(row).toHaveAttribute('data-selected', 'true');
-  await page.mouse.move(5, 5);
-  await expect(row).toHaveCSS('background-color', FIELD);
-  await expect(row).toHaveCSS('box-shadow', /inset/);
 });
 
 test('text selection is the grey --kira-select-text', async ({ relaunch }) => {

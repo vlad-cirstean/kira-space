@@ -184,8 +184,11 @@ test('the earlier entry points still open their branch', async ({ relaunch }) =>
   await expect.poll(() => calls(control)).toHaveLength(1);
   expect(calls(control)[0]?.args).toEqual({ branchId: 'b_deps' });
 
-  await page.locator(row('b_deps')).click();
-  await page.locator(t('ade-panel-action-review')).click();
+  await selectTask(page, 'T_deps');
+  await revealRow(page, 'b_deps', 'panel', 'ade-branch-review');
+  await page
+    .locator(`${t('ade-task-branch')}[data-branch-id="b_deps"] ${t('ade-branch-review')}`)
+    .click();
   await expect.poll(() => calls(control)).toHaveLength(2);
   expect(calls(control)[1]?.args).toEqual({ branchId: 'b_deps' });
 

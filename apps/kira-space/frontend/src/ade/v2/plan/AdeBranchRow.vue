@@ -7,15 +7,18 @@ import TooltipDetails from '@theme/components/TooltipDetails.vue';
 import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import TruncatedText from '@theme/components/TruncatedText.vue';
 import { Badge } from '@theme/components/ui/badge';
-import { t } from '@theme/i18n';
+import { hostWords, t } from '@theme/i18n';
 import { ICON } from '@theme/icons';
 import { useFocus } from '@vueuse/core';
+import { useCopy } from '@workbench/behaviour/clipboard';
 import { errorText } from '@workbench/bridge/codedError';
+import { fireAndForget } from '@workbench/bridge/fireAndForget';
 import ColourChip from '@workbench/components/ColourChip.vue';
 import MenuIconButton from '@workbench/components/MenuIconButton.vue';
 import { useShortcut } from '@workbench/shortcuts/useShortcut';
 import { type MenuItem, useContextMenuStore } from '@workbench/state/contextMenu';
 import { computed, ref, useTemplateRef, watch } from 'vue';
+import { control } from '../../../bridge/control';
 import { useRepoLinksStore } from '../../../repo/state/repoLinks';
 import { useRunAutomation } from '../automation/useRunAutomation';
 import { type BranchAction, tagLabel } from '../board/actions';
@@ -33,7 +36,6 @@ import { useChangeRequests } from '../queries';
 import { useReviewCode } from '../review/useReviewCode';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
-import { useAdePanelTabsStore } from '../state/adePanelTabs';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { TONE_TEXT_CLASS } from '../tones';
 import AdeAttention from './AdeAttention.vue';
@@ -63,12 +65,15 @@ const props = withDefaults(
   { testid: 'ade-branch-row', layout: 'board', draftRepoIds: () => [], editable: false },
 );
 const panel = computed(() => props.layout === 'panel');
-const emit = defineEmits<{ forcePush: []; taskMenu: [ev: MouseEvent | HTMLElement] }>();
+const emit = defineEmits<{
+  forcePush: [];
+  taskMenu: [ev: MouseEvent | HTMLElement];
+  pick: [];
+}>();
 const ui = useAdeBoardUiStore();
 const failures = useAdeTaskFailuresStore();
 const dialogs = useAdeDialogsStore();
 const contextMenu = useContextMenuStore();
-const tabs = useAdePanelTabsStore();
 const { model, liveNow } = usePlanModel();
 const repos = useSharedRepos();
 const repoLinks = useRepoLinksStore();
@@ -76,6 +81,13 @@ const repoHue = computed(() => hueOfName(repoLinks.repoColorOf(props.row.branch.
 const reviewCode = useReviewCode();
 const automation = useRunAutomation();
 const choice = computed(() => reviewCode.choiceOf(props.row));
+const crs = useChangeRequests();
+const { copy } = useCopy();
+const branchUrl = computed(() => crs.data.value?.branchUrls[props.row.id] ?? '');
+const changeRequest = computed(() => crs.data.value?.branches[props.row.id] ?? null);
+const hostKind = computed(() =>
+  hostWords(crs.data.value?.repos.find((r) => r.codeRepoId === props.row.branch.codeRepoId)?.host),
+);
 const rowRef = useTemplateRef<HTMLElement>('rowEl');
 const tipOpen = ref(false);
 const { focused } = useFocus(rowRef);
@@ -86,16 +98,13 @@ const hasChips = computed(
   () => props.row.chips.merged.length + props.row.chips.deployed.length > 0,
 );
 const twoLine = computed(() => !panel.value && hasChips.value);
-const selected = computed(() =>
-  props.taskRow
-    ? ui.selectedTaskId === props.row.branch.taskId && ui.selectedBranchId === null
-    : ui.selectedBranchId === props.row.id,
-);
+const selected = computed(() => props.taskRow && ui.selectedTaskId === props.row.branch.taskId);
 
 // A review card has no head, so its row stands for the task.
 function pick(): void {
   if (props.taskRow) ui.select(props.row.branch.taskId);
-  else ui.selectBranch(props.row.branch.taskId, props.row.id);
+  else if (panel.value) emit('pick');
+  else ui.showBranch(props.row.branch.taskId, props.row.id);
 }
 
 const VARIANT: Record<BranchAction['kind'], 'dialog' | 'dialog-danger'> = {
@@ -132,9 +141,7 @@ function act(a: BranchAction): void {
   if (a.act) dialogs.act(a.act);
   else if (a.kind === 'forcePush') emit('forcePush');
   else if (a.kind === 'seeError') {
-    ui.selectBranch(row.branch.taskId, row.id);
-    tabs.setBranchTab(row.id, 'details');
-    ui.focusSetup = true;
+    ui.showBranch(row.branch.taskId, row.id, true);
   } else if (a.kind === 'start') {
     dialogs.start(row.id).catch((err: unknown) => failAction(row.branch.taskId, err));
   }
@@ -179,6 +186,34 @@ function menuItems(): MenuItem[] {
       : []),
     ...(props.row.branch.kind === 'mine' && props.row.branch.name !== ''
       ? [automation.submenu(props.row.branch.taskId, id)]
+      : []),
+    ...(branchUrl.value
+      ? [
+          {
+            type: 'item' as const,
+            id: 'ade-branch-open-page',
+            label: t('space.ade.plan.branchRow.openBranchPage.label'),
+            run: () => fireAndForget(control.openExternal(branchUrl.value), 'ade.branch'),
+          },
+          {
+            type: 'item' as const,
+            id: 'ade-branch-copy-link',
+            label: t('space.ade.branch.copyLink.tooltip'),
+            run: () => copy(branchUrl.value),
+          },
+        ]
+      : []),
+    ...(changeRequest.value
+      ? [
+          {
+            type: 'item' as const,
+            id: 'ade-branch-copy-pr-link',
+            label: t('space.ade.link.copy.tooltip', {
+              label: hostKind.value.changeRequestShort,
+            }),
+            run: () => copy(changeRequest.value?.url ?? ''),
+          },
+        ]
       : []),
     ...(!items
       ? []
@@ -248,7 +283,6 @@ const tagProps = computed(() => ({
   tone: props.row.tag.tone,
 }));
 // The PR glyph already shows a merged change request, so the tag slot stays empty.
-const crs = useChangeRequests();
 const prMerged = computed(() => crs.data.value?.branches[props.row.id]?.state === 'merged');
 const tagRedundant = computed(() => props.row.tag.kind === 'merged' && prMerged.value);
 const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'));
@@ -263,7 +297,7 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
       panel
         ? ADE_ROW
         : ['box-border flex w-full items-center gap-1.5 px-2', twoLine ? 'h-board-row' : 'h-row'],
-      panel ? (selected ? 'bg-select' : '') : selected ? GROUND_SELECTED : GROUND_ROW,
+      panel ? '' : selected ? GROUND_SELECTED : GROUND_ROW,
     ]"
     :style="panel ? rowIndent(row.depth) : undefined"
     :data-slot="panel ? 'ade-row' : undefined"

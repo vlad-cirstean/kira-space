@@ -37,6 +37,7 @@ func (b *TaskBoard) dropGoneRow(ctx context.Context, rec model.CodeRepo, row mod
 		return ""
 	}
 	b.afterDetach(ctx, row)
+	b.closeRowFilesWindow(row.ID)
 	op.Finish(oplog.StatusOK, "")
 	b.markStateDirty(row.TaskID, false)
 	snap.moved()

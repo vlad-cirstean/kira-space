@@ -967,6 +967,10 @@ type Session struct {
 	// LastTool is the last tool name the session ran and LastToolAt its ms time.
 	LastTool   string `json:"lastTool,omitempty"`
 	LastToolAt int64  `json:"lastToolAt,omitempty"`
+	// LastMessage is the newest Stop text at LastMessageAt ms; LastMessageSub marks a subagent's.
+	LastMessage    string `json:"lastMessage,omitempty"`
+	LastMessageAt  int64  `json:"lastMessageAt,omitempty"`
+	LastMessageSub bool   `json:"lastMessageSub,omitempty"`
 	// Unseen: the session finished and the user has not viewed it since.
 	Unseen bool `json:"unseen"`
 	// Status and WaitingOn are the session's own newest status event; "" before any.
@@ -1017,7 +1021,6 @@ type LogEvent struct {
 
 type OpenSessionEvent struct {
 	TaskID    string `json:"taskId"`
-	BranchID  string `json:"branchId"`
 	SessionID string `json:"sessionId"`
 }
 
@@ -1246,9 +1249,32 @@ type WindowKeyArgs struct {
 	WindowKey string `json:"windowKey"`
 }
 
-// TaskFilesWindowTarget is the task a Files window shows.
+// FileOpen asks a Files window to open Path, at 1-based Line when set.
+type FileOpen struct {
+	Path string `json:"path"`
+	Line int    `json:"line,omitempty"`
+}
+
+// FilesWindowArgs opens the branch row's Files window; Path is optional, Line needs it.
+type FilesWindowArgs struct {
+	BranchID string `json:"branchId"`
+	Path     string `json:"path,omitempty"`
+	Line     int    `json:"line,omitempty"`
+}
+
+// TaskFileGoToTargetArgs resolves a review path against the branch row's worktree at Rev.
+type TaskFileGoToTargetArgs struct {
+	BranchID string `json:"branchId"`
+	Rev      string `json:"rev"`
+	Path     string `json:"path"`
+}
+
+// TaskFilesWindowTarget is the branch row a Files window shows; Open is a path to open at boot,
+// handed out once.
 type TaskFilesWindowTarget struct {
-	TaskID string `json:"taskId"`
+	TaskID   string    `json:"taskId"`
+	BranchID string    `json:"branchId"`
+	Open     *FileOpen `json:"open,omitempty"`
 }
 
 // ReviewWindowTarget is what a review window reviews.

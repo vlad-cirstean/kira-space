@@ -7,6 +7,8 @@ import { errorText } from '@workbench/bridge/codedError';
 import { computed } from 'vue';
 import AdeOrchestratorStart from '../AdeOrchestratorStart.vue';
 import { taskReviewTip } from '../board/reviewCode';
+import { refocus, useBranchPick } from '../board/useBranchPick';
+import { useTaskFileTargets } from '../files/useTaskFileTargets';
 import type { CardModel } from '../plan/usePlanModel';
 import { useTaskMenu } from '../plan/useTaskMenu';
 import { useOpenFilesWindow } from '../queries';
@@ -34,21 +36,34 @@ const reviewDisabled = computed(
 );
 
 const openFiles = useOpenFilesWindow();
+const pick = useBranchPick();
+const { targets } = useTaskFileTargets(() => props.card.task.id);
 const hasRepo = computed(() => props.card.rows.length > 0);
 const filesDisabled = computed(() => openFiles.isPending.value);
+// One row opens at once; several ask which branch's worktree to browse.
 function openFilesWindow(ev: MouseEvent): void {
   const taskId = props.card.task.id;
-  const returnTo = ev.currentTarget as HTMLElement | null;
+  const anchor = ev.currentTarget as HTMLElement | null;
   delete failures.actionError[taskId];
-  openFiles.mutate(
-    { taskId },
+  pick(
+    targets.value.map((x) => ({
+      branchId: x.branchId,
+      label: x.label,
+    })),
     {
-      onError: (err) => {
-        failures.actionError[taskId] = errorText(err);
-      },
-      onSettled: () => {
-        if (returnTo?.isConnected) returnTo.focus({ preventScroll: true });
-      },
+      header: t('space.ade.files.pick.tooltip'),
+      idPrefix: 'ade-files-pick-',
+      anchor,
+      run: (branchId) =>
+        openFiles.mutate(
+          { branchId },
+          {
+            onError: (err) => {
+              failures.actionError[taskId] = errorText(err);
+            },
+            onSettled: () => refocus(anchor),
+          },
+        ),
     },
   );
 }

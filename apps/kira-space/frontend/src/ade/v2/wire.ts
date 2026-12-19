@@ -128,7 +128,7 @@ export interface WorktreeSetup {
   /** Why it failed, '' otherwise. */
   note: string;
 }
-export interface Deployment {
+interface Deployment {
   env: string;
   deployedSha: string;
   checkedAt: number;
@@ -137,7 +137,7 @@ export interface Deployment {
   note: string;
   error: string;
 }
-export interface Integration {
+interface Integration {
   target: string;
   status: 'merged' | 'stale' | 'not merged';
   note: string;
@@ -902,6 +902,10 @@ export interface Session {
   background: number /* running tui: live background task count */;
   lastTool?: string /* last tool name the session ran */;
   lastToolAt?: number;
+  /** Newest Stop text at lastMessageAt ms; lastMessageSub when a subagent said it. */
+  lastMessage?: string;
+  lastMessageAt?: number;
+  lastMessageSub?: boolean;
   unseen: boolean /* finished, not viewed since */;
   /** The session's own newest status and wait; absent before any. */
   status?: string;
@@ -920,8 +924,27 @@ export interface Launch {
 export interface WindowKeyArgs {
   windowKey: string;
 }
+/** A file a Files window opens, at a 1-based line when set. */
+export interface FileOpen {
+  path: string;
+  line?: number;
+}
+/** Opens the branch row's Files window; path (and line) also opens that file there. */
+export interface FilesWindowArgs {
+  branchId: string;
+  path?: string;
+  line?: number;
+}
+export interface TaskFileGoToTargetArgs {
+  branchId: string;
+  rev: string;
+  path: string;
+}
+/** The branch row a Files window shows; open is a file to show at boot, served once. */
 export interface TaskFilesWindowTarget {
   taskId: string;
+  branchId: string;
+  open?: FileOpen;
 }
 export interface ReviewWindowTarget {
   taskId: string;
@@ -1062,7 +1085,6 @@ export interface LogEvent {
 }
 export interface OpenSessionEvent {
   taskId: string;
-  branchId: string;
   sessionId: string;
 }
 

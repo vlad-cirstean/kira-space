@@ -3,6 +3,7 @@ import {
   adeBoard,
   adeFixture,
   openAdeRepos,
+  openBranchTip,
   openPlan,
   openSetup,
   openSetupLog,
@@ -79,15 +80,10 @@ test('contract: a deployed environment and one with a missing Run script show as
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: board },
   ]);
-  await page
-    .locator(`${t('ade-branch-row')}[data-branch-id="b_bill"]`)
-    .first()
-    .click();
-  const row = (env: string) => page.locator(`${t('ade-branch-deploy')}[data-env="${env}"]`);
-  const ok = facts.find((d) => d.status === 'deployed');
+  const tip = await openBranchTip(page, 'T_bill', 'b_bill');
   const broken = facts.find((d) => d.error);
-  await expect(row(ok?.env ?? '')).toContainText('Runs abc1234, contains this branch');
-  await expect(row(broken?.env ?? '')).toContainText(broken?.error ?? '');
+  await expect(tip).toContainText('abc1234');
+  await expect(tip).toContainText(broken?.error ?? '');
 });
 
 test('contract: a repo file with an invalid Run script reference shows its error', async ({

@@ -134,14 +134,9 @@ test('the branch panel and the task link use the host words', async ({ relaunch 
     page.locator(`${t('ade-links-row')}[data-origin="host"] ${t('ade-links-row-primary')}`),
   ).toHaveText('web-app!7');
 
-  await page.locator(`${t('ade-task-branch')}[data-branch-id="b_auth"]`).click();
-  const pr = page.locator(`${t('ade-branch-details')} ${t('ade-branch-pr')}`);
-  await expect(pr).toContainText('#7');
-  await expect(
-    page.locator(t('ade-branch-details')).getByText('MR', { exact: true }),
-  ).toBeVisible();
-  await expect(pr.getByRole('button', { name: 'Copy MR link' })).toBeVisible();
-  await expect(
-    page.locator(t('ade-branch-details')).locator('a', { hasText: 'feat/oauth-login' }),
-  ).toHaveAttribute('href', 'https://forge.test/acme/web-app/-/tree/feat/oauth-login');
+  await expect(page.locator(`${t('ade-task-branch-pr')}[data-branch-id="b_auth"]`)).toBeVisible();
+  await page.locator(`${t('ade-task-branch')}[data-branch-id="b_auth"]`).click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Copy MR link' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Copy branch link' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Open branch page' })).toBeVisible();
 });

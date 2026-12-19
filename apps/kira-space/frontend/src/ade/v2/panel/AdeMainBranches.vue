@@ -4,21 +4,28 @@ import SectionHeading from '@theme/components/SectionHeading.vue';
 import { Button } from '@theme/components/ui/button';
 import { t } from '@theme/i18n';
 import { rowMeta } from '@theme/lib/rowVariants';
+import { revealElement } from '@workbench/behaviour/focus';
 import { errorText } from '@workbench/bridge/codedError';
 import ProjectPicker from '@workbench/components/pickers/ProjectPicker.vue';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
+import HostNotice from '../../../hosts/HostNotice.vue';
+import HostOpsList from '../../../hosts/HostOpsList.vue';
 import { useProjectOptions } from '../../../repo/state/projectOptions';
 import AdeForcePushDialog from '../AdeForcePushDialog.vue';
 import type { ForcePushTarget } from '../board/panelFacts';
 import AdeBranchRow from '../plan/AdeBranchRow.vue';
+import AdeTaskSessions from '../plan/AdeTaskSessions.vue';
 import type { CardModel } from '../plan/usePlanModel';
 import PrGlyph from '../pr/PrGlyph.vue';
 import { useAddTaskRepo, useChangeRequests } from '../queries';
 import { useAdeAddUiStore } from '../state/adeAddUi';
+import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import AdeUpdatesDot from '../updates/AdeUpdatesDot.vue';
+import { useMarkTrackedSeen } from '../updates/queries';
 import { useTaskUpdates } from '../updates/useTaskUpdates';
 import AdeRow from './AdeRow.vue';
 import AdeTaskBranchMenu from './AdeTaskBranchMenu.vue';
+import AdeWorktreeSetup from './AdeWorktreeSetup.vue';
 import { useOpenBranchPr } from './useOpenBranchPr';
 
 const props = defineProps<{ card: CardModel }>();
@@ -38,9 +45,36 @@ const lines = computed(() => {
   }
   return [...groups.values()].flat().map((row) => ({ row, pr: byBranch[row.id] }));
 });
-const { byBranch, describe } = useTaskUpdates();
+const { byBranch, describe, pending, markArgs } = useTaskUpdates();
 const openBranchPr = useOpenBranchPr();
 const forcePushTarget = ref<ForcePushTarget | null>(null);
+
+const ui = useAdeBoardUiStore();
+const markSeen = useMarkTrackedSeen();
+const itemEls = ref<Record<string, HTMLElement | null>>({});
+
+function markBranchSeen(branchId: string): void {
+  const taskId = props.card.task.id;
+  const itemKey = `branch:${branchId}`;
+  if (pending(taskId, itemKey)) markSeen.mutate(markArgs(taskId, [itemKey]));
+}
+
+// A board branch row or See error asks for its row here; the block may mount after the request.
+watch(
+  () => [ui.revealBranch, lines.value.length] as const,
+  async ([want]) => {
+    if (!want || !props.card.rows.some((r) => r.id === want.branchId)) return;
+    await nextTick();
+    const item = itemEls.value[want.branchId];
+    const setup = item?.querySelector('[data-testid="ade-worktree-setup"]');
+    const target = want.setup && setup ? setup : item;
+    if (!target) return;
+    revealElement(target);
+    markBranchSeen(want.branchId);
+    ui.revealBranch = null;
+  },
+  { immediate: true },
+);
 
 const task = computed(() => props.card.task);
 const review = computed(() => props.card.review);
@@ -84,9 +118,11 @@ async function onAddRepo(id: string): Promise<void> {
         ><CodiconIcon name="add" :size="13" />{{ t('space.ade.taskTab.addBranch.label') }}
       </Button>
     </SectionHeading>
+    <HostNotice v-if="task.hostId" kind="pane" :host-id="task.hostId" />
     <div
       v-for="{ row, pr } in lines"
       :key="row.id"
+      :ref="(el) => (itemEls[row.id] = el as HTMLElement | null)"
       class="flex flex-col"
       data-testid="ade-task-branch-item"
       :data-branch-id="row.id"
@@ -96,6 +132,7 @@ async function onAddRepo(id: string): Promise<void> {
         :hue="card.hue"
         layout="panel"
         testid="ade-task-branch"
+        @pick="markBranchSeen(row.id)"
         @force-push="
           forcePushTarget = {
             branchId: row.id,
@@ -105,6 +142,13 @@ async function onAddRepo(id: string): Promise<void> {
           }
         "
       >
+        <AdeTaskSessions
+          v-if="row.sessions && row.sessions.state !== 'none'"
+          :task-id="task.id"
+          :sessions="row.sessions"
+          :session-id="row.leadSessionId"
+          testid="ade-branch-sessions"
+        />
         <AdeUpdatesDot
           v-if="byBranch.has(row.id)"
           :tip="(byBranch.get(row.id) ?? []).map(describe).join('; ')"
@@ -112,6 +156,22 @@ async function onAddRepo(id: string): Promise<void> {
         />
         <AdeTaskBranchMenu v-if="!review" :row="row" :draft-repo-ids="draftRepoIds" />
       </AdeBranchRow>
+      <AdeRow
+        v-if="row.branch.branchMissing"
+        :depth="row.depth + 1"
+        class="text-warn"
+        data-testid="ade-task-branch-missing"
+        :data-branch-id="row.id"
+      >
+        {{ t('space.ade.branch.checkout.missing.label', { branch: row.branch.name }) }}
+      </AdeRow>
+      <AdeWorktreeSetup :row="row" />
+      <HostOpsList
+        v-if="task.hostId"
+        :host-id="task.hostId"
+        :code-repo-id="row.branch.codeRepoId"
+        :branch="row.branch.name"
+      />
       <AdeRow
         v-if="pr"
         :depth="row.depth + 1"

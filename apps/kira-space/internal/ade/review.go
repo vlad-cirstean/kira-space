@@ -347,7 +347,7 @@ func (b *TaskBoard) ReviewWorkingDiff(ctx context.Context, branchID, path string
 // sessions stay pinned.
 func (b *TaskBoard) closeTaskWindows(tc *taskCtx) {
 	taskID := tc.task.ID
-	if key, ok := b.filesWindowKey(taskID); ok {
+	for _, key := range b.filesWindowKeys(taskID) {
 		if b.deps.CloseWindow != nil {
 			b.deps.CloseWindow(key)
 		}

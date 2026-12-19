@@ -11,16 +11,14 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
   const tabs = useAdePanelTabsStore();
   const view = ref<AdeView>('plan');
   const selectedTaskId = ref<string | null>(null);
-  const selectedBranchId = ref<string | null>(null);
   /** Explicit open: Sessions tab shows this session, even if stopped. */
   const revealSessionId = ref<string | null>(null);
   /** Days of history shown beyond the settings window after a Go to. */
   const historyReach = ref<number | null>(null);
   /** Inline edit open on a task row; the task menu sets it too. */
   const rowEdit = ref<{ taskId: string; field: 'title' | 'estimate' } | null>(null);
-  /** See error: branch panel scrolls to its Worktree setup block. */
-  const focusSetup = ref(false);
-  /** See log: branch panel opens its Last rebase log. */
+  /** Main tab Branches section scrolls to this row, or to its Worktree setup block. */
+  const revealBranch = ref<{ branchId: string; setup: boolean } | null>(null);
   /** Task whose agent Run dialog is open. */
   const runTaskId = ref<string | null>(null);
   const showAllItems = usePersistedState('kira.ade.showAllItems', false);
@@ -28,12 +26,14 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
 
   function select(taskId: string | null): void {
     selectedTaskId.value = taskId;
-    selectedBranchId.value = null;
   }
 
-  function selectBranch(taskId: string, branchId: string): void {
-    selectedTaskId.value = taskId;
-    selectedBranchId.value = branchId;
+  /** Opens the task's Main tab at one of its branch rows. */
+  function showBranch(taskId: string, branchId: string, setup = false): void {
+    view.value = 'plan';
+    select(taskId);
+    tabs.setTaskTab(taskId, 'main');
+    revealBranch.value = { branchId, setup };
   }
 
   function openTask(taskId: string): void {
@@ -41,14 +41,12 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
     select(taskId);
   }
 
-  /** Selects a session's task or branch and opens its Sessions tab. */
+  /** Selects a session's task and opens its Sessions tab. */
   function openSession(e: OpenSessionEvent): void {
     view.value = 'plan';
-    if (e.branchId) selectBranch(e.taskId, e.branchId);
-    else select(e.taskId);
-    tabs.requestAgentFocus(e.branchId || e.taskId);
-    if (e.branchId) tabs.setBranchTab(e.branchId, 'sessions');
-    else tabs.setTaskTab(e.taskId, 'sessions');
+    select(e.taskId);
+    tabs.requestAgentFocus(e.taskId);
+    tabs.setTaskTab(e.taskId, 'sessions');
     tabs.selectSession(e.taskId, e.sessionId);
     revealSessionId.value = e.sessionId;
   }
@@ -63,16 +61,15 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
   return {
     view,
     selectedTaskId,
-    selectedBranchId,
     revealSessionId,
     historyReach,
     runTaskId,
     rowEdit,
-    focusSetup,
+    revealBranch,
     showAllItems,
     showHistory,
     select,
-    selectBranch,
+    showBranch,
     openTask,
     openSession,
     openSessions,

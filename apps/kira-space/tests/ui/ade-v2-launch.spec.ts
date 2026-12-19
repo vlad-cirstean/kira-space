@@ -1,13 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeFixture, openPlan } from './support/adeV2';
+import { adeFixture, openBranchRow, openPlan } from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Branch start launches.
 
 const t = (id: string) => `[data-testid="${id}"]`;
-const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
 
 interface SessionFx {
   id: string;
@@ -34,15 +33,19 @@ test('▶ Start launches the branch with the default and with an edited message'
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskSessions, response: sessionsWithout([], ['b_authui']) },
   ]);
-  await page.locator(row('b_authui')).click();
-  await page.locator(t('ade-panel-action-start')).click();
+  const branch = await openBranchRow(page, 'T_auth', 'b_authui');
+  await branch.locator(t('ade-start')).click();
   await page.locator(t('ade-dialog-send')).click();
   await expect.poll(() => calls(control, IPC.adeTaskStartBranch)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskStartBranch)[0]?.args).toEqual({
     branchId: 'b_authui',
     message: '',
   });
-  await page.locator(t('ade-panel-action-start')).click();
+  await page.locator(t('ade-panel-tab-main')).click();
+  await page
+    .locator(`${t('ade-task-branch')}[data-branch-id="b_authui"]`)
+    .locator(t('ade-start'))
+    .click();
   await editedSend(page, 'Start with the tests.');
   await expect.poll(() => calls(control, IPC.adeTaskStartBranch)).toHaveLength(2);
   expect(calls(control, IPC.adeTaskStartBranch)[1]?.args).toEqual({

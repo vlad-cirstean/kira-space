@@ -21,6 +21,7 @@ import {
   adeFixture,
   adeV2Control,
   openAdeRepos,
+  openBranchRow,
   openPlan,
   revealRow,
 } from './support/adeV2';
@@ -72,8 +73,8 @@ test('abort rebase asks with Abort', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: board },
   ]);
-  await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_auth"]').click();
-  await page.locator(t('ade-panel-action-abort-rebase')).click();
+  const branch = await openBranchRow(page, 'T_auth', 'b_auth');
+  await branch.locator(t('ade-abort-rebase')).click();
   await expect(page.getByText('Abort rebase?')).toBeVisible();
   await expect(
     page.locator(t('ade-confirm-dialog')).getByRole('button', { name: 'Cancel' }),

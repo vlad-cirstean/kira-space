@@ -18,6 +18,7 @@ import AdeReviewRemoved from './AdeReviewRemoved.vue';
 import AdeReviewSendBar from './AdeReviewSendBar.vue';
 import { useReviewComments } from './useReviewComments';
 import { useReviewContext } from './useReviewContext';
+import { useReviewGoToRoute } from './useReviewGoToRoute';
 import { useReviewTargetRefresh } from './useReviewTargetRefresh';
 import { useReviewWorkingSync } from './useReviewWorking';
 
@@ -37,6 +38,7 @@ const openCount = computed(
 
 useReviewWorkingSync(() => store.target);
 useReviewTargetRefresh();
+useReviewGoToRoute();
 
 // The files pane clamps to the row (diffs keep CENTRE_MIN), never writing back,
 // so a stored width survives a narrow window.

@@ -91,8 +91,8 @@ function taskOfBranch(deps: FlowDeps, branchId: string): string {
   return deps.ctx.graph.byBranch.get(branchId)?.taskId ?? '';
 }
 
-function announce(deps: FlowDeps, launch: Launch | null, taskId: string, branchId: string): void {
-  if (launch) deps.opened({ taskId, branchId, sessionId: launch.sessionId });
+function announce(deps: FlowDeps, launch: Launch | null, taskId: string): void {
+  if (launch) deps.opened({ taskId, sessionId: launch.sessionId });
 }
 
 async function deliverToBranch(
@@ -164,7 +164,7 @@ async function sendMerge(deps: FlowDeps, spec: DialogSpec, state: DialogState): 
     await deps.beginMerge({ branchId, target, push: state.push });
     granted = true;
     const { watch, launch } = await deliverToBranch(deps, spec, message);
-    announce(deps, launch, taskId, branchId);
+    announce(deps, launch, taskId);
     deps.closeDialog();
     void (watch as TurnWatch | null)?.done.then(async (outcome: TurnOutcome) => {
       try {
@@ -193,7 +193,7 @@ async function sendLaunch(deps: FlowDeps, spec: DialogSpec, state: DialogState):
   try {
     const branchId = spec.branchId ?? '';
     const launch = await deliver(deps.launch, { kind: 'start', branchId, message }, () => {});
-    announce(deps, launch, taskOfBranch(deps, branchId), branchId);
+    announce(deps, launch, taskOfBranch(deps, branchId));
     deps.closeDialog();
   } catch (err) {
     failInDialog(deps, err);
@@ -236,7 +236,7 @@ async function sendArchive(deps: FlowDeps, spec: DialogSpec, state: DialogState)
           watches.push(deps.turns.watch(id, { requireSubmit }));
         },
       );
-      announce(deps, launch, taskId, tg.branchId);
+      announce(deps, launch, taskId);
       sent++;
     }
   } catch (err) {

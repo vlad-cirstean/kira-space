@@ -13,7 +13,6 @@ import type { MenuItem } from '@workbench/state/contextMenu';
 import { computed, ref } from 'vue';
 import type { BranchRowModel } from '../plan/usePlanModel';
 import { useRemoveTaskBranch, useRemoveTaskRepo } from '../queries';
-import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeOpsStore } from '../state/adeOps';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import AdeTaskBranchForm from './AdeTaskBranchForm.vue';
@@ -23,8 +22,6 @@ const props = defineProps<{
   draftRepoIds: readonly string[];
   align?: 'start' | 'end';
 }>();
-
-const ui = useAdeBoardUiStore();
 
 const failures = useAdeTaskFailuresStore();
 const ops = useAdeOpsStore();
@@ -113,7 +110,6 @@ function remove(what: 'branch' | 'repo'): void {
     },
     async () => {
       await mutation.mutateAsync({ branchId, discardToken });
-      if (ui.selectedBranchId === branchId) ui.select(taskId);
     },
   );
 }

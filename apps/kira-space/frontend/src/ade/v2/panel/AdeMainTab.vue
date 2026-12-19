@@ -19,10 +19,12 @@ import { useUpdateTask } from '../queries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import type { TaskPatch } from '../wire';
 import AdeEstimateField from './AdeEstimateField.vue';
+import AdeMainAgents from './AdeMainAgents.vue';
 import AdeMainBranches from './AdeMainBranches.vue';
 import { useEstimateWrite } from './useEstimateWrite';
 
-// Main tab: the step rail, the editable fields, the branches, then the links.
+// Main tab: the step rail, the editable fields, the agents with their last reply, the branches,
+// then the links.
 const props = defineProps<{ card: CardModel }>();
 const emit = defineEmits<{ openSession: [sessionId: string] }>();
 
@@ -103,6 +105,8 @@ useKeptScroll(() => `ade:task:${props.card.task.id}:main`, bodyEl);
       <SectionHeading flush :label="t('space.ade.orchestrator.children.label')" />
       <AdeTaskChildren :card="card" testid="ade-main-children" />
     </div>
+
+    <AdeMainAgents :task-id="task.id" class="px-1.5" />
 
     <AdeMainBranches :card="card" @error="surface.fail" />
 

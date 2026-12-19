@@ -500,7 +500,7 @@ test('a card is a 6px rounded box with a 1px edge in its task colour on the plan
   expect((rects[1]?.top ?? 0) - (rects[0]?.bottom ?? 0)).toBe(8);
 });
 
-test('the task open in the panel is marked on its card, spans and branch rows', async ({
+test('the task open in the panel is marked on its card and spans; a branch row opens it on the Main tab', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch);
@@ -535,9 +535,12 @@ test('the task open in the panel is marked on its card, spans and branch rows', 
   await expect(card(page, 'T_search')).not.toHaveAttribute('aria-current', 'true');
 
   const row = card(page, 'T_push').locator('[data-testid="ade-branch-row"]').first();
+  await expect(row).toHaveAttribute('data-branch-id', 'b_pushapi');
   await row.click();
   await expect(card(page, 'T_push')).toHaveAttribute('aria-current', 'true');
-  await expect(row).toHaveAttribute('data-selected', 'true');
+  await expect(
+    page.locator('[data-testid="ade-task-branch"][data-branch-id="b_pushapi"]'),
+  ).toBeVisible();
 
   const span = page.locator('[data-testid="ade-span-row"]').first();
   const taskId = await span.getAttribute('data-task-id');

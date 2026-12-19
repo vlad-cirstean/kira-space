@@ -48,12 +48,7 @@ function boardWith(key: 'followed' | 'renamed' | 'detached' | 'missing') {
 
 const rowOf = (page: Page, testid: string) => page.locator(`${t(testid)}[data-branch-id="${ROW}"]`);
 
-async function openPanel(page: Page): Promise<void> {
-  await openTask(page, TASK);
-  await rowOf(page, 'ade-task-branch').click();
-}
-
-test('contract: after a Bash switch the row shows the new name and the panel reads checked out', async ({
+test('contract: after a Bash switch the row shows the new name and no mismatch chip', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
@@ -63,10 +58,11 @@ test('contract: after a Bash switch the row shows the new name and the panel rea
     'feat/login-2',
   );
   await expect(page.locator(t('ade-branch-checked-out'))).toHaveCount(0);
-  await openPanel(page);
-  const line = page.locator(t('ade-panel-checkout'));
-  await expect(line).not.toHaveAttribute('data-mismatch', 'true');
-  await expect(line).toHaveText('Checked out: feat/login-2');
+  await openTask(page, TASK);
+  await expect(rowOf(page, 'ade-task-branch').locator(t('ade-branch-checked-out'))).toHaveCount(0);
+  await expect(rowOf(page, 'ade-task-branch').locator(t('ade-branch-name'))).toHaveText(
+    'feat/login-2',
+  );
 });
 
 test('contract: after a Bash rename the row shows the new name', async ({ relaunch }) => {
@@ -76,8 +72,10 @@ test('contract: after a Bash rename the row shows the new name', async ({ relaun
   await expect(rowOf(page, 'ade-branch-row').locator(t('ade-branch-name'))).toHaveText(
     'feat/login-3',
   );
-  await openPanel(page);
-  await expect(page.locator(t('ade-panel-checkout'))).toHaveText('Checked out: feat/login-3');
+  await openTask(page, TASK);
+  await expect(rowOf(page, 'ade-task-branch').locator(t('ade-branch-name'))).toHaveText(
+    'feat/login-3',
+  );
 });
 
 test('contract: a folder left on a detached commit shows it everywhere', async ({ relaunch }) => {
@@ -85,19 +83,16 @@ test('contract: a folder left on a detached commit shows it everywhere', async (
     { channel: IPC.adeTaskBoard, response: boardWith('detached') },
   ]);
   await expect(rowOf(page, 'ade-branch-row').locator(t('ade-branch-checked-out'))).toBeVisible();
-  await openPanel(page);
-  const line = page.locator(t('ade-panel-checkout'));
-  await expect(line).toHaveAttribute('data-mismatch', 'true');
-  await expect(line).toHaveText('Worktree is on a detached commit');
+  await openTask(page, TASK);
+  await expect(rowOf(page, 'ade-task-branch').locator(t('ade-branch-checked-out'))).toBeVisible();
 });
 
 test('contract: a branch removed outside Kira Space is flagged missing', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: boardWith('missing') },
   ]);
-  await openPanel(page);
-  const line = page.locator(t('ade-panel-checkout'));
-  await expect(line).toHaveAttribute('data-mismatch', 'true');
+  await openTask(page, TASK);
+  const line = rowOf(page, 'ade-task-branch-missing');
   await expect(line).toContainText('Branch missing');
   await expect(line).toContainText('feat/ext');
 });

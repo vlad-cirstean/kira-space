@@ -1,8 +1,7 @@
 import { t } from '@theme/i18n';
 import { errorText } from '@workbench/bridge/codedError';
-import { type MenuItem, useContextMenuStore } from '@workbench/state/contextMenu';
-import { nextTick, watch } from 'vue';
 import { type ReviewChoice, reviewChoice, reviewChoices } from '../board/reviewCode';
+import { refocus, useBranchPick } from '../board/useBranchPick';
 import { type BranchRowModel, type CardModel, usePlanModel } from '../plan/usePlanModel';
 import { useTaskWrites } from '../plan/useTaskWrites';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
@@ -12,15 +11,11 @@ interface OpenOpts {
   onError?(message: string): void;
 }
 
-function refocus(el: HTMLElement | null): void {
-  if (el?.isConnected) el.focus({ preventScroll: true });
-}
-
 /** Go focuses an already open window; focus returns to the invoker. */
 export function useReviewCode() {
   const ui = useAdeBoardUiStore();
   const failures = useAdeTaskFailuresStore();
-  const contextMenu = useContextMenuStore();
+  const pick = useBranchPick();
   const { view } = usePlanModel();
   const { openReview: mutation, reviewPending } = useTaskWrites();
 
@@ -48,38 +43,20 @@ export function useReviewCode() {
   function openTask(card: CardModel, anchor: HTMLElement | null): void {
     const graph = view.value?.graph;
     if (!graph) return;
-    const choices = reviewChoices(card, graph);
     const taskId = card.task.id;
-    if (choices.length === 0) return;
-    if (choices.length === 1) {
-      if (!choices[0].disabled) open(taskId, choices[0].branchId, anchor);
-      return;
-    }
-    const items: MenuItem[] = [
-      { type: 'label', label: t('space.ade.board.reviewChoice.pick.tooltip') },
-      ...choices.map(
-        (c): MenuItem => ({
-          type: 'item',
-          id: `ade-review-pick-${c.branchId}`,
-          label: c.label,
-          disabled: c.disabled,
-          hint: c.tip,
-          run: () => open(taskId, c.branchId, anchor),
-        }),
-      ),
-    ];
-    const r = anchor?.getBoundingClientRect();
-    contextMenu.openContextMenuAt(r?.left ?? 0, r?.bottom ?? 0, items);
-    // Keep the hover cluster shown while the menu covers the pointer, so focus can return.
-    anchor?.setAttribute('data-pinned', '');
-    watch(
-      () => contextMenu.open,
-      async () => {
-        await nextTick();
-        refocus(anchor);
-        anchor?.removeAttribute('data-pinned');
+    pick(
+      reviewChoices(card, graph).map((c) => ({
+        branchId: c.branchId,
+        label: c.label,
+        disabled: c.disabled,
+        hint: c.tip,
+      })),
+      {
+        header: t('space.ade.board.reviewChoice.pick.tooltip'),
+        idPrefix: 'ade-review-pick-',
+        anchor,
+        run: (branchId) => open(taskId, branchId, anchor),
       },
-      { once: true },
     );
   }
 

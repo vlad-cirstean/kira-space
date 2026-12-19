@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeFixture, openPlan, PLAIN, SCRIPTS } from './support/adeV2';
+import { adeFixture, openBranchRow, openPlan, PLAIN, SCRIPTS } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -48,8 +48,8 @@ test('a branch Start asks too', async ({ relaunch }) => {
     scripts,
     answer(stopped),
   ]);
-  await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_authui"]').click();
-  await page.locator(t('ade-panel-action-start')).click();
+  const branch = await openBranchRow(page, 'T_auth', 'b_authui');
+  await branch.locator(t('ade-start')).click();
   await expect(gate(page)).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(gate(page)).toBeHidden();

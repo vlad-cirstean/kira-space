@@ -71,7 +71,6 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
         case 'openSession':
           return ui.openSession({
             taskId,
-            branchId: cmd.session.branchId,
             sessionId: cmd.session.id,
           });
         case 'showSessions':

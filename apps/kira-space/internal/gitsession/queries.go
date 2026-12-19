@@ -384,8 +384,17 @@ type GoToTarget struct {
 // GoToTarget decides in order: bare repo is historical; a path on disk is live; else the object
 // database picks historical or unavailable.
 func (e *RepoEntry) GoToTarget(ctx context.Context, rev, path string) (GoToTarget, error) {
-	root := e.Summary.Root
-	if e.Summary.IsBare || root == "" {
+	if e.Summary.IsBare {
+		return e.historicalOrUnavailable(ctx, rev, path)
+	}
+	return e.GoToTargetIn(ctx, e.Summary.Root, rev, path)
+}
+
+// GoToTargetIn is GoToTarget against dir, a worktree of this repo: a path on disk there is live,
+// with hunks re-mapped from that worktree.
+func (e *RepoEntry) GoToTargetIn(ctx context.Context, dir, rev, path string) (GoToTarget, error) {
+	root := dir
+	if root == "" {
 		return e.historicalOrUnavailable(ctx, rev, path)
 	}
 
@@ -395,7 +404,7 @@ func (e *RepoEntry) GoToTarget(ctx context.Context, rev, path string) (GoToTarge
 		return GoToTarget{}, ErrPathEscapesRoot
 	}
 	if _, statErr := fileservice.Host().Stat(abs); statErr == nil {
-		hunks := e.worktreeDiff(ctx, rev, path)
+		hunks := e.worktreeDiff(ctx, root, rev, path)
 		return GoToTarget{Kind: "live", AbsPath: abs, Hunks: hunks}, nil
 	}
 	return e.historicalOrUnavailable(ctx, rev, path)
@@ -453,8 +462,8 @@ func (e *RepoEntry) commitOID(ctx context.Context, rev string) string {
 }
 
 // worktreeDiff is the drift re-map spawn, uncached; it never errors: a failure answers nil hunks.
-func (e *RepoEntry) worktreeDiff(ctx context.Context, rev, path string) []porcelain.DiffHunk {
-	raw, err := e.runOne(ctx, porcelain.WorktreeDiffArgs(rev, path))
+func (e *RepoEntry) worktreeDiff(ctx context.Context, dir, rev, path string) []porcelain.DiffHunk {
+	raw, err := e.runOneInDir(ctx, dir, porcelain.WorktreeDiffArgs(rev, path))
 	if err != nil || len(raw) == 0 || int64(len(raw)) > MaxPatchBytes {
 		return nil
 	}

@@ -16,6 +16,7 @@ import { toolLabel } from '../details/timelineLine';
 import AdeOpStatus from '../plan/AdeOpStatus.vue';
 import { useAdeTakeOverStore } from '../state/adeTakeOver';
 import { useSharedNow } from '../useSharedNow';
+import AdeLastSaid from './AdeLastSaid.vue';
 import type { SessionView } from './sessionView';
 import { useMarkSeenOnView } from './useMarkSessionSeen';
 import { useSessionMenu } from './useSessionMenu';
@@ -135,7 +136,8 @@ defineExpose({ openMenu });
               hint
             }}</Kbd
           >
-        </span></span
+        </span>
+        <AdeLastSaid :session="view.session" testid="ade-session-last-said" /></span
       >
     </CommandItem>
     <span

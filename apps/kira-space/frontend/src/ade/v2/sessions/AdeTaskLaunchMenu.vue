@@ -4,12 +4,9 @@ import { t } from '@theme/i18n';
 import MenuIconButton from '@workbench/components/MenuIconButton.vue';
 import { useTaskLaunch } from './useTaskLaunch';
 
-const props = defineProps<{ taskId: string; branchId?: string }>();
+const props = defineProps<{ taskId: string }>();
 
-const { usable, items } = useTaskLaunch(
-  () => props.taskId,
-  () => props.branchId,
-);
+const { usable, items } = useTaskLaunch(() => props.taskId);
 </script>
 
 <template>

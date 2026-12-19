@@ -23,6 +23,7 @@ import { changeBaseChoices } from '../board/changeBase';
 import { taskReviewTip } from '../board/reviewCode';
 import { useReviewCode } from '../review/useReviewCode';
 import AdeSandboxChip from '../sandbox/AdeSandboxChip.vue';
+import AdeLastSaid from '../sessions/AdeLastSaid.vue';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import AdeUpdatesPopover from '../updates/AdeUpdatesPopover.vue';
@@ -102,7 +103,6 @@ const draftRepoIds = computed(() =>
   props.card.rows.filter((r) => r.branch.name === '').map((r) => r.branch.codeRepoId),
 );
 const selected = computed(() => ui.selectedTaskId === props.card.task.id);
-const headSelected = computed(() => selected.value && ui.selectedBranchId === null);
 const boxClass = computed(() => {
   return ['bg-chrome cursor-grab', selected.value ? TASK_EDGE_SELECTED : TASK_EDGE, GROUND_CARD];
 });
@@ -131,7 +131,7 @@ const boxClass = computed(() => {
         v-if="!card.review"
         ref="head"
         class="group/head box-border flex h-board-row w-full items-center gap-1.5 px-2"
-        :class="headSelected ? GROUND_HEAD_SELECTED : GROUND_HEAD"
+        :class="selected ? GROUND_HEAD_SELECTED : GROUND_HEAD"
         role="button"
         tabindex="0"
         :aria-label="t('space.ade.plan.card.open.aria', { title: card.title })"
@@ -251,6 +251,12 @@ const boxClass = computed(() => {
           </div>
         </div>
       </div>
+      <AdeLastSaid
+        v-if="card.lastSaid"
+        :session="card.lastSaid"
+        testid="ade-card-last-said"
+        class="px-2 pb-1"
+      />
       <AdeBranchRow
         v-for="row in card.rows"
         :key="row.id"

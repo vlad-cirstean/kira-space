@@ -4,14 +4,13 @@ import { ref } from 'vue';
 export type FilesMode = 'files' | 'search';
 
 interface TaskFilesView {
-  branchId: string;
   mode: FilesMode;
   filter: string;
 }
 
 // In memory only. Search results live in useAdeFileSearchStore, file lists in TanStack Query.
 export const useAdeFilesUiStore = defineStore('adeFilesUi', () => {
-  const view = ref<TaskFilesView>({ branchId: '', mode: 'files', filter: '' });
+  const view = ref<TaskFilesView>({ mode: 'files', filter: '' });
   /** Per branch: expanded directories, set by the user's toggles; absent means all collapsed. */
   const expanded = ref<Record<string, Set<string>>>({});
   const selected = ref<Record<string, string | null>>({});

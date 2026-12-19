@@ -12,7 +12,7 @@ import (
 
 const taskScenario = "mobile-task"
 
-var taskMasks = flowharness.Mask("createdAt", "updatedAt", "addedAt", "startedAt", "finishedAt", "sessionId", "exitCode", "attempt", "branchIds", "branchId", "since", "lastFetchAt", "lastActiveAt", "at")
+var taskMasks = flowharness.Mask("createdAt", "updatedAt", "addedAt", "startedAt", "finishedAt", "sessionId", "exitCode", "attempt", "branchIds", "since", "lastFetchAt", "lastActiveAt", "at")
 
 // The task detail reads what the board and the sessions already carry: a user note and a live
 // session. Contract mobile-task: tests/mobile/task-detail.spec.ts renders the same board and

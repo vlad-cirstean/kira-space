@@ -96,10 +96,9 @@ test('the filter shows from 6 rows and narrows by id; no match says so', async (
   expect(await rowIds(page)).toEqual([]);
 });
 
-test('a branch with fewer than 6 sessions has no filter', async ({ relaunch }) => {
+test('a task with fewer than 6 sessions has no filter', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
-  await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_billdash"]').click();
-  await page.locator(t('ade-panel-tab-sessions')).click();
+  await openSessions(page, 'T_cart');
   await page.locator(t('ade-sessions-menu-trigger')).click();
   await expect(page.locator(t('ade-sessions-menu-popover'))).toBeVisible();
   await expect(page.locator(t('ade-sessions-menu-filter'))).toHaveCount(0);
@@ -107,7 +106,7 @@ test('a branch with fewer than 6 sessions has no filter', async ({ relaunch }) =
 
 test('opening a stopped session reveals it checked and highlighted', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
-  await emitOpenSession(page, { taskId: 'T_bill', branchId: '', sessionId: 'sp11' });
+  await emitOpenSession(page, { taskId: 'T_bill', sessionId: 'sp11' });
   await expect(page.locator(t('ade-sessions-menu-popover'))).toBeVisible();
   await expect(page.locator(rowOf('sp11'))).toHaveAttribute('data-selected', 'true');
   await expect(page.locator(rowOf('sp11'))).toHaveAttribute('data-highlighted', '');

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, adeFixture, openPlan } from './support/adeV2';
+import { adeBoard, adeFixture, openBranchRow, openBranchTip, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -42,15 +42,9 @@ test('clicking a review card opens the task panel', async ({ relaunch }) => {
   await row.scrollIntoViewIfNeeded();
   await row.click();
   await expect(page.locator('[data-testid="ade-panel-review-note"]')).toBeVisible();
-  await expect(page.locator('[data-testid="ade-panel-back"]')).toHaveCount(0);
-  await page.locator('[data-testid="ade-task-branch"][data-branch-id="b_sara"]').click();
-  await expect(page.locator('[data-testid="ade-panel-back"]')).toBeVisible();
-
-  await page.locator('[data-testid="ade-panel-back"]').click();
   await row.focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-testid="ade-panel-review-note"]')).toBeVisible();
-  await expect(page.locator('[data-testid="ade-panel-back"]')).toHaveCount(0);
 });
 
 test('Space on a focused card head selects the task', async ({ relaunch }) => {
@@ -71,7 +65,6 @@ test('selecting a task shows its facts and its status editor', async ({ relaunch
     'placeholder',
     /PAY-102/,
   );
-  await expect(page.locator('[data-testid="ade-panel-facts"]')).toHaveCount(0);
   await expect(
     page.locator('[data-testid="ade-main-tab"] [data-testid="ade-row-status"]'),
   ).toBeVisible();
@@ -238,7 +231,7 @@ test('a note typed in the composer is sent once, as AddNote', async ({ relaunch 
   expect(args).toEqual({ taskId: 'T_notif', body: 'check the digest' });
 });
 
-test('a branch opens Details with merged and deployed rows; back to the task', async ({
+test('a branch row tip lists merged and deployed targets with the failed check error', async ({
   relaunch,
 }) => {
   const board = adeFixture<BoardFx>('board');
@@ -251,18 +244,11 @@ test('a branch opens Details with merged and deployed rows; back to the task', a
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: board },
   ]);
-  await openTask(page, 'T_auth');
-  await page.locator('[data-testid="ade-task-branch"][data-branch-id="b_auth"]').click();
-  const details = page.locator('[data-testid="ade-branch-details"]');
-  await expect(details).toBeVisible();
-  await expect(
-    details.locator('[data-testid="ade-branch-into"][data-target="develop"]'),
-  ).toContainText('Stale');
-  await expect(
-    details.locator('[data-testid="ade-branch-deploy"][data-env="preview"]'),
-  ).toContainText('Unknown');
-  await page.locator('[data-testid="ade-panel-back"]').click();
-  await expect(page.locator('[data-testid="ade-main-tab"]')).toBeVisible();
+  const tip = await openBranchTip(page, 'T_auth', 'b_auth');
+  await expect(tip).toContainText('Merged into');
+  await expect(tip).toContainText('develop');
+  await expect(tip).toContainText('Deployed to');
+  await expect(tip).toContainText('script exited 1');
 });
 
 test("the panel has no toolbar; actions sit at the tab row's right end", async ({ relaunch }) => {
@@ -282,29 +268,35 @@ test("the panel has no toolbar; actions sit at the tab row's right end", async (
   expect(box.y + box.height).toBeGreaterThan(tab.y);
   expect(box.y).toBeLessThan(tab.y + tab.height);
   await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_cart"]').first().click();
-  await expect(page.locator('[data-testid="ade-branch-details"]')).toBeVisible();
+  await expect(page.locator('[data-testid="ade-main-tab"]')).toBeVisible();
   await expect(panel.locator('[data-slot="panel-header"]')).toHaveCount(0);
 });
 
-test('a branch row on the Plan selects the branch', async ({ relaunch }) => {
+test('a branch row on the Plan opens its task on the Main tab, no branch view', async ({
+  relaunch,
+}) => {
   const { window: page } = await openPlan(relaunch);
   await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_cart"]').first().click();
-  await expect(page.locator('[data-testid="ade-branch-details"]')).toBeVisible();
-  await expect(page.locator('[data-testid="ade-branch-deploy"][data-env="prod"]')).toContainText(
-    'Deployed',
+  await expect(page.locator('[data-testid="ade-main-tab"]')).toBeVisible();
+  await expect(
+    page.locator('[data-testid="ade-task-branch"][data-branch-id="b_cart"]'),
+  ).toBeVisible();
+  await expect(page.locator('[data-testid="ade-panel-back"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="ade-card"][aria-current="true"]')).toHaveAttribute(
+    'data-task-id',
+    'T_cart',
   );
 });
 
-test('Force push in the branch header asks first and sends the branch', async ({ relaunch }) => {
+test('Force push on the branch row asks first and sends the branch', async ({ relaunch }) => {
   const board = adeFixture<{ plan: { unpushed: Record<string, boolean> } }>('board');
   board.plan.unpushed = { b_deps: true };
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: board },
     { channel: IPC.adeTaskForcePush, response: adeFixture('force-push') },
   ]);
-  await openTask(page, 'T_deps');
-  await page.locator('[data-testid="ade-task-branch"]').first().click();
-  await page.locator('[data-testid="ade-panel-force-push"]').click();
+  const branch = await openBranchRow(page, 'T_deps', 'b_deps');
+  await branch.locator('[data-testid="ade-force-push"]').click();
   await page.locator('[data-testid="ade-confirm-yes"]').click();
   await expect
     .poll(() => control.log().filter((e) => e.channel === IPC.adeTaskForcePush))
@@ -316,10 +308,9 @@ test('Force push in the branch header asks first and sends the branch', async ({
 
 test('a pushed branch offers no Force push', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
-  await openTask(page, 'T_deps');
-  await page.locator('[data-testid="ade-task-branch"]').first().click();
-  await expect(page.locator('[data-testid="ade-branch-details"]')).toBeVisible();
-  await expect(page.locator('[data-testid="ade-panel-force-push"]')).toHaveCount(0);
+  const branch = await openBranchRow(page, 'T_deps', 'b_deps');
+  await expect(branch).toBeVisible();
+  await expect(branch.locator('[data-testid="ade-force-push"]')).toHaveCount(0);
 });
 
 test('dragging the handle persists the dragged width; a click persists nothing', async ({
@@ -398,17 +389,6 @@ test('the Advanced switch saves ade.headlessSettingSources with the dialog', asy
     .toBe(true);
 });
 
-test('Details lists every environment of the repo, not deployed where the branch has none', async ({
-  relaunch,
-}) => {
-  const { window: page } = await openPlan(relaunch);
-  await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_bill"]').first().click();
-  const rows = page.locator('[data-testid="ade-branch-deploy"]');
-  await expect(rows).toHaveCount(3);
-  await expect(rows.first()).toContainText('Not deployed');
-  await expect(page.locator('[data-testid="ade-branch-deploy"][data-env="prod"]')).toBeVisible();
-});
-
 test('contract: a deployed environment and one whose script failed show as the backend reports them', async ({
   relaunch,
 }) => {
@@ -426,12 +406,10 @@ test('contract: a deployed environment and one whose script failed show as the b
   const { window: page } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: board },
   ]);
-  await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_bill"]').first().click();
-  const row = (env: string) => page.locator(`[data-testid="ade-branch-deploy"][data-env="${env}"]`);
-  const ok = facts.find((d) => d.status === 'deployed');
+  const tip = await openBranchTip(page, 'T_bill', 'b_bill');
   const broken = facts.find((d) => d.error);
-  await expect(row(ok?.env ?? '')).toContainText('Runs abc1234, contains this branch');
-  await expect(row(broken?.env ?? '')).toContainText(broken?.error ?? '');
+  await expect(tip).toContainText('abc1234');
+  await expect(tip).toContainText(broken?.error ?? '');
 });
 
 test('a running setup shows a ticking preparing tag', async ({ relaunch }) => {
@@ -444,14 +422,14 @@ test('a running setup shows a ticking preparing tag', async ({ relaunch }) => {
   await expect.poll(async () => tag.getAttribute('aria-label')).not.toBe(first);
 });
 
-test('See error opens the branch with the failed setup log, Retry setup sends the branch', async ({
+test('See error opens the task with the failed setup log, Retry setup sends the branch', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch);
   await page
     .locator('[data-testid="ade-task"][data-task-id="T_search"] [data-testid="ade-see-error"]')
     .click();
-  await expect(page.locator('[data-testid="ade-branch-details"]')).toBeVisible();
+  await expect(page.locator('[data-testid="ade-main-tab"]')).toBeVisible();
   const setup = page.locator('[data-testid="ade-worktree-setup"]');
   await expect(setup).toBeVisible();
   await expect(setup).toContainText('failed');
@@ -469,12 +447,15 @@ test('See error opens the branch with the failed setup log, Retry setup sends th
   });
 });
 
-test('a ready setup shows its status without a log', async ({ relaunch }) => {
+test('a ready setup shows no setup block', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
-  await page.locator('[data-testid="ade-branch-row"][data-branch-id="b_search"]').click();
-  const setup = page.locator('[data-testid="ade-worktree-setup"]');
-  await expect(setup).toContainText('ready');
-  await expect(setup.locator('[data-testid="ade-run-log"]')).toHaveCount(0);
+  const branch = await openBranchRow(page, 'T_search', 'b_search');
+  await expect(branch).toBeVisible();
+  await expect(
+    page
+      .locator('[data-testid="ade-task-branch-item"][data-branch-id="b_search"]')
+      .locator('[data-testid="ade-worktree-setup"]'),
+  ).toHaveCount(0);
 });
 
 test('agent-made branches carry a sparkle', async ({ relaunch }) => {
@@ -493,10 +474,6 @@ test('agent-made branches carry a sparkle', async ({ relaunch }) => {
   await expect(
     page.locator('[data-testid="ade-branch-tip"]').getByText('Added or named by an agent').first(),
   ).toBeVisible();
-  await page
-    .locator('[data-testid="ade-task-branch"]:has([data-testid="ade-branch-agent"])')
-    .click();
-  await expect(page.locator('[data-testid="ade-panel-agent"]')).toBeVisible();
 });
 
 test('a change request link opens in the browser', async ({ relaunch }) => {

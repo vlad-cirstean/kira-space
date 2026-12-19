@@ -106,6 +106,7 @@ export const CHANNEL = {
   adeTaskLog: 'kira:adetask:log',
   adeTaskSessions: 'kira:adetask:sessions',
   adeTaskOpenSession: 'kira:adetask:openSession',
+  adeTaskFilesOpen: 'kira:adetask:filesOpen',
   adeTaskReview: 'kira:adetask:review',
   adeTaskUpdates: 'kira:adetask:updates',
   adeTaskDbAudit: 'kira:adetask:dbAudit',

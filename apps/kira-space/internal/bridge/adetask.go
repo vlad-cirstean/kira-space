@@ -1080,7 +1080,7 @@ func (s *AdeTaskService) FocusSession(_ context.Context, args adewire.FocusSessi
 	if taskID == "" {
 		taskID = rec.TaskID
 	}
-	AdeTaskOpenSession(s.Emit, windowKey, adewire.OpenSessionEvent{TaskID: taskID, BranchID: rec.BranchID, SessionID: rec.ID})
+	AdeTaskOpenSession(s.Emit, windowKey, adewire.OpenSessionEvent{TaskID: taskID, SessionID: rec.ID})
 	return true, nil
 }
 
@@ -1155,17 +1155,30 @@ func (s *AdeTaskService) RestoreTask(ctx context.Context, args adewire.TaskArgs)
 	return t, adeTaskError(err)
 }
 
-// OpenFilesWindow opens or focuses the task's Files window; true = opened.
-func (s *AdeTaskService) OpenFilesWindow(ctx context.Context, args adewire.TaskArgs) (bool, error) {
+// OpenFilesWindow opens or focuses the branch row's Files window; true = opened. A path opens in
+// the window: at boot for a new one, by push for one already open.
+func (s *AdeTaskService) OpenFilesWindow(ctx context.Context, args adewire.FilesWindowArgs) (bool, error) {
 	ctx = adeUserCtx(ctx)
-	if err := validateAdeTaskID(args.TaskID, "taskId"); err != nil {
+	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
 		return false, err
+	}
+	var open *adewire.FileOpen
+	if args.Path != "" {
+		if len(args.Path) > adeMaxPathBytes || strings.ContainsRune(args.Path, 0) {
+			return false, adeTaskInvalid("path is too long or holds NUL")
+		}
+		if args.Line < 0 {
+			return false, adeTaskInvalid("line must be 1 or greater")
+		}
+		open = &adewire.FileOpen{Path: args.Path, Line: args.Line}
+	} else if args.Line != 0 {
+		return false, adeTaskInvalid("line needs a path")
 	}
 	if s.OpenWindow == nil || s.FocusWindow == nil {
 		return false, adeTaskInvalid("files windows are not available")
 	}
 	for {
-		res, err := s.Engine.OpenFilesWindow(ctx, args.TaskID)
+		res, err := s.Engine.OpenFilesWindow(ctx, args.BranchID, open)
 		if err != nil {
 			return false, adeTaskError(err)
 		}
@@ -1177,6 +1190,9 @@ func (s *AdeTaskService) OpenFilesWindow(ctx context.Context, args adewire.TaskA
 			return true, nil
 		}
 		if s.FocusWindow(res.Key) {
+			if open != nil && s.Emit != nil {
+				s.Emit.EmitTo(res.Key, adewire.ChannelFilesOpen, *open)
+			}
 			return false, nil
 		}
 		// The window closed without its hook: drop the stale entry and reopen.
@@ -1184,7 +1200,7 @@ func (s *AdeTaskService) OpenFilesWindow(ctx context.Context, args adewire.TaskA
 	}
 }
 
-// FilesWindowTarget returns the task a Files window shows, null if windowKey is not one.
+// FilesWindowTarget returns the branch row a Files window shows, null if windowKey is not one.
 func (s *AdeTaskService) FilesWindowTarget(ctx context.Context, args adewire.WindowKeyArgs) (*adewire.TaskFilesWindowTarget, error) {
 	if err := validateAdeItemID(args.WindowKey, "windowKey"); err != nil {
 		return nil, err

@@ -14,7 +14,7 @@ export function useAttentionAction() {
   async function run(n: AskItem): Promise<void> {
     delete failures.actionError[n.taskId];
     try {
-      await openSession(n.sessionId, n.taskId, n.branchId);
+      await openSession(n.sessionId, n.taskId);
     } catch (err) {
       failures.actionError[n.taskId] = errorText(err);
       ui.select(n.taskId);

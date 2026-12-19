@@ -3,6 +3,7 @@ import { expect, taskFilesWindowTest, test } from './fixtures';
 import {
   adeFixture,
   BAND_RGB,
+  FILES_BRANCH,
   FILES_TASK,
   openFilesWindow,
   openPlan,
@@ -41,12 +42,37 @@ test('contract: the header icon opens the task Files window once', async ({ rela
   await icon.click();
   await expect.poll(() => calls(control, IPC.adeTaskOpenFilesWindow)).toHaveLength(1);
   const sent = calls(control, IPC.adeTaskOpenFilesWindow)[0]?.args;
-  expect(sent).toEqual({ taskId: FILES_TASK });
+  expect(sent).toEqual({ branchId: FILES_BRANCH });
   const want = contract<Record<string, string>>(
     'ade-task-files',
     'args:AdeTaskService.OpenFilesWindow',
   );
   expect(Object.keys(sent as object)).toEqual(Object.keys(want));
+});
+
+test('contract: a task with several rows asks which branch, then opens that row', async ({
+  relaunch,
+}) => {
+  const { window: page, control } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskOpenFilesWindow, response: true },
+  ]);
+  await openTask(page, 'T_bill');
+  const icon = page.locator(t('ade-panel-files'));
+  await icon.click();
+  const ids = await page
+    .locator(`${t('context-menu')} [data-testid^="menu-item-ade-files-pick-"]`)
+    .evaluateAll((els) => els.map((e) => (e.getAttribute('data-testid') ?? '').slice(25)));
+  expect(ids.length).toBeGreaterThan(1);
+  expect(calls(control, IPC.adeTaskOpenFilesWindow)).toHaveLength(0);
+  const pick = ids[ids.length - 1] as string;
+  await expect(page.locator(t(`menu-item-ade-files-pick-${pick}`))).toContainText(' · ');
+  await page.locator(t(`menu-item-ade-files-pick-${pick}`)).click();
+  await expect.poll(() => calls(control, IPC.adeTaskOpenFilesWindow)).toHaveLength(1);
+  const sent = calls(control, IPC.adeTaskOpenFilesWindow)[0]?.args;
+  expect(sent).toEqual({ branchId: pick });
+  expect(Object.keys(sent as object)).toEqual(
+    Object.keys(contract('ade-task-files', 'args:AdeTaskService.OpenFilesWindow')),
+  );
 });
 
 test('a refused open shows the action error in the panel', async ({ relaunch }) => {
@@ -76,7 +102,7 @@ test('a branch without a worktree keeps the button enabled; a task with no repo 
   await expect(icon).toBeEnabled();
   await icon.click();
   await expect.poll(() => calls(control, IPC.adeTaskOpenFilesWindow)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskOpenFilesWindow)[0]?.args).toEqual({ taskId: FILES_TASK });
+  expect(calls(control, IPC.adeTaskOpenFilesWindow)[0]?.args).toEqual({ branchId: FILES_BRANCH });
   // Repo rows without a branch still open the repo's main worktree.
   await openTask(page, 'T_alerts');
   await expect(page.locator(t('ade-panel-files'))).toBeEnabled();
@@ -171,10 +197,10 @@ test('a build with no launchers leaves the More menu without reveal and editor',
 });
 
 taskFilesWindowTest(
-  'contract: a window booted with the target shows its task',
+  'contract: a window booted with the target shows its task and branch row',
   async ({ relaunch }) => {
-    const target = contract<{ taskId: string }>('ade-task-files', 'window');
-    expect(Object.keys(target)).toEqual(['taskId']);
+    const target = contract<{ taskId: string; branchId: string }>('ade-task-files', 'window');
+    expect(Object.keys(target).sort()).toEqual(['branchId', 'taskId']);
     const { window: page } = await openFilesWindow(relaunch);
     await expect(page.locator(t('ade-files-window-title'))).toHaveText(/\S/);
     await expect(page.locator(t('ade-files-body'))).toBeVisible();

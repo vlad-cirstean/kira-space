@@ -39,7 +39,7 @@ const hue = useTaskHue(() => store.taskId);
           :title="t('space.ade.files.window.gone.empty')"
           data-testid="ade-files-window-gone"
         />
-        <AdeTaskFiles v-else-if="task" :task-id="taskId" />
+        <AdeTaskFiles v-else-if="task" :task-id="taskId" :branch-id="store.branchId ?? ''" />
       </section>
     </div>
     <FilesWindowStatusBar />

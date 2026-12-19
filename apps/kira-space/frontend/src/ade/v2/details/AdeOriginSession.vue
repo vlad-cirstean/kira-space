@@ -20,7 +20,7 @@ const known = computed(
 
 function open(): void {
   if (props.archived) emit('open', props.sessionId);
-  else ui.openSession({ taskId: props.taskId, branchId: '', sessionId: props.sessionId });
+  else ui.openSession({ taskId: props.taskId, sessionId: props.sessionId });
 }
 </script>
 

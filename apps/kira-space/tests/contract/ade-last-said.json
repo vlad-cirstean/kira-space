@@ -1,0 +1,99 @@
+{
+  "AdeTaskService.Sessions#first": {
+    "sessions": [
+      {
+        "activity": "",
+        "agentSessionId": "<masked>",
+        "background": 0,
+        "branchId": "<masked>",
+        "cwd": "<masked>",
+        "id": "<masked>",
+        "lastActiveAt": 0,
+        "lastMessage": "Fixed the cache key.\nTests pass.",
+        "lastMessageAt": 0,
+        "mode": "tui",
+        "provider": "claude",
+        "resumes": "<masked>",
+        "sandbox": null,
+        "startedAt": 0,
+        "state": "running",
+        "taskId": "<masked>",
+        "terminalId": "<masked>",
+        "unseen": true
+      }
+    ]
+  },
+  "AdeTaskService.Sessions#long": {
+    "sessions": [
+      {
+        "activity": "",
+        "agentSessionId": "<masked>",
+        "background": 0,
+        "branchId": "<masked>",
+        "cwd": "<masked>",
+        "id": "<masked>",
+        "lastActiveAt": 0,
+        "lastMessage": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word wo…",
+        "lastMessageAt": 0,
+        "mode": "tui",
+        "provider": "claude",
+        "resumes": "<masked>",
+        "sandbox": null,
+        "startedAt": 0,
+        "state": "running",
+        "taskId": "<masked>",
+        "terminalId": "<masked>",
+        "unseen": true
+      }
+    ]
+  },
+  "AdeTaskService.Sessions#replaced": {
+    "sessions": [
+      {
+        "activity": "",
+        "agentSessionId": "<masked>",
+        "background": 1,
+        "branchId": "<masked>",
+        "cwd": "<masked>",
+        "id": "<masked>",
+        "lastActiveAt": 0,
+        "lastMessage": "Waiting on the build.",
+        "lastMessageAt": 0,
+        "mode": "tui",
+        "provider": "claude",
+        "resumes": "<masked>",
+        "sandbox": null,
+        "startedAt": 0,
+        "state": "running",
+        "taskId": "<masked>",
+        "terminalId": "<masked>",
+        "unseen": true
+      }
+    ]
+  },
+  "AdeTaskService.Sessions#subagent": {
+    "sessions": [
+      {
+        "activity": "",
+        "agentSessionId": "<masked>",
+        "background": 0,
+        "branchId": "<masked>",
+        "cwd": "<masked>",
+        "id": "<masked>",
+        "lastActiveAt": 0,
+        "lastMessage": "Found 3 callers.",
+        "lastMessageAt": 0,
+        "lastMessageSub": true,
+        "mode": "tui",
+        "provider": "claude",
+        "resumes": "<masked>",
+        "sandbox": null,
+        "startedAt": 0,
+        "state": "running",
+        "taskId": "<masked>",
+        "terminalId": "<masked>",
+        "unseen": true
+      }
+    ]
+  }
+}

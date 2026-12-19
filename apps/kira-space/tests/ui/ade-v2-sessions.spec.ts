@@ -5,15 +5,15 @@ import {
   openPlan,
   openSessions,
   openSessionsMenu,
-  openTask,
+  selectTask,
 } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
+import { stubClipboard } from './support/logSpecs';
 import { emitWailsEvent } from './support/mockRuntime';
 
 const t = (id: string) => `[data-testid="${id}"]`;
-const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
 
 test('the task strip lists sessions by recency', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
@@ -37,18 +37,10 @@ test('tabs are named after the agent session; the tab menu copies the full Claud
   await expect(page.locator(t('ade-session-tab-b1c2'))).toContainText('Claude ');
   await expect(page.locator(t('ade-session-id'))).toHaveCount(0);
 
-  await page.evaluate(() => {
-    const w = window as unknown as { __clipboard: string[] };
-    w.__clipboard = [];
-    navigator.clipboard.writeText = async (text: string) => {
-      w.__clipboard.push(text);
-    };
-  });
+  const written = await stubClipboard(page);
   await page.locator(t('ade-session-tab-tk01')).click({ button: 'right' });
   await page.locator(t('menu-item-ade-session-copy-id')).click();
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { __clipboard: string[] }).__clipboard))
-    .toEqual(['claude-tk01']);
+  await expect.poll(written).toEqual(['claude-tk01']);
 });
 
 test('a TUI tab shows its state and age on hover', async ({ relaunch }) => {
@@ -140,29 +132,18 @@ test('a refused Close shows its error on the panel', async ({ relaunch }) => {
   );
 });
 
-test('a branch scope shows only that branch', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await page.locator(row('b_billdash')).click();
-  await page.locator(t('ade-panel-tab-sessions')).click();
-  const tabs = page.locator(`${t('ade-session-strip')} button`);
-  await expect(tabs).toHaveCount(2);
-  await expect(page.locator(t('ade-session-tab-9d10'))).toBeVisible();
-  await expect(page.locator(t('ade-session-tab-tk01'))).toBeVisible();
-});
-
 test('contract: an open-session event selects that session in its Sessions tab', async ({
   relaunch,
 }) => {
-  const open = contract<{ taskId: string; branchId: string; sessionId: string }>(
+  const open = contract<{ taskId: string; sessionId: string }>(
     'notify-reveal',
     'event:kira:adetask:openSession',
   );
-  expect(Object.keys(open).sort()).toEqual(['branchId', 'sessionId', 'taskId']);
+  expect(Object.keys(open).sort()).toEqual(['sessionId', 'taskId']);
   const { window: page } = await openPlan(relaunch);
   await emitOpenSession(page, {
     ...open,
     taskId: 'T_bill',
-    branchId: 'b_meter',
     sessionId: 'm111',
   });
   await expect(page.locator(t('ade-session-tab-m111'))).toHaveAttribute('data-selected', 'true');
@@ -216,8 +197,11 @@ test('opening the Sessions tab gives the keyboard to the agent terminal; reselec
   const input = page.locator(`${t('repo-terminal-host')} textarea`);
   await expect(input).toBeFocused();
 
-  await openTask(page, 'T_cart');
-  await openTask(page, 'T_bill');
+  await selectTask(page, 'T_cart');
+  await selectTask(page, 'T_bill');
+  await expect(page.locator(t('repo-terminal-host'))).toBeVisible();
+  await expect(input).not.toBeFocused();
+  await page.locator(t('ade-panel-tab-main')).click();
   await expect(page.locator(t('repo-terminal-host'))).toHaveCount(0);
   await page.locator(t('ade-panel-tab-sessions')).click();
   await expect(page.locator(t('repo-terminal-host'))).toBeVisible();

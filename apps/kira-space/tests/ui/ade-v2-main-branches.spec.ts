@@ -55,7 +55,7 @@ test('the PR line shows state, base and checks under its branch only', async ({ 
   );
 });
 
-test('the edit menu opens and a click selects the branch', async ({ relaunch }) => {
+test('the edit menu opens and closes', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openTask(page, 'T_bill');
   await page
@@ -63,9 +63,5 @@ test('the edit menu opens and a click selects the branch', async ({ relaunch }) 
     .click();
   await expect(page.locator(t('ade-task-branch-menu-content'))).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.locator(mine('b_meter')).click();
-  await expect(page.locator(`${t('ade-branch-row')}[data-branch-id="b_meter"]`)).toHaveAttribute(
-    'data-selected',
-    'true',
-  );
+  await expect(page.locator(t('ade-task-branch-menu-content'))).toHaveCount(0);
 });

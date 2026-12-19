@@ -114,6 +114,21 @@ async function findChangeInDetail(
   return lookupChangeInDetail(detail, path);
 }
 
+/**
+ * Where `editor.goToFile` resolves and opens a repo's files when a surface owns them instead of the
+ * repo's own tabs (a review window resolves against its branch's worktree and opens the Files
+ * window). The surface registers it; `null` clears.
+ */
+export interface GoToFileRoute {
+  readonly gitRepoId: string;
+  resolve(rev: string, path: string): Promise<ResultOf<'file.goToTarget'>>;
+  openLive(path: string, line: number): Promise<void>;
+}
+let goToFileRoute: GoToFileRoute | null = null;
+export function setGoToFileRoute(route: GoToFileRoute | null): void {
+  goToFileRoute = route;
+}
+
 export interface HostHandlersDeps {
   /**
    * The git-stream transport's own `request`, for `app.init` base fields and `editor.openDiff`'s
@@ -358,16 +373,17 @@ export function createHostHandlers(deps: HostHandlersDeps): HostHandlers {
       if (codeRepoId === undefined) {
         throw new Error(`hostHandlers: editor.goToFile: unknown git repoId ${gitRepoId}`);
       }
-      const target = await deps.remoteRequest(
-        'file.goToTarget',
-        { repoId: gitRepoId, rev, path },
-        signal,
-      );
+      const route = goToFileRoute?.gitRepoId === gitRepoId ? goToFileRoute : null;
+      const target = route
+        ? await route.resolve(rev, path)
+        : await deps.remoteRequest('file.goToTarget', { repoId: gitRepoId, rev, path }, signal);
+      signal?.throwIfAborted();
       switch (target.kind) {
         case 'live': {
           const finalLine =
             target.hunks !== null ? mapLineAcrossDiff(target.hunks, line, 'old') : line;
-          openRepoFileTab(codeRepoId, path, { preview: true, reveal: { line: finalLine } });
+          if (route) await route.openLive(path, finalLine);
+          else openRepoFileTab(codeRepoId, path, { preview: true, reveal: { line: finalLine } });
           return { kind: 'liveFile', path, line: finalLine };
         }
         case 'historical': {

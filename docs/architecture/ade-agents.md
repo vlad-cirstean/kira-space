@@ -57,7 +57,7 @@ agent PTY) and the headless rate-limit feed (smart-script runs, which have no ho
 
 | Source | Note |
 |---|---|
-| `Stop`, no wake tool armed | `finished`: "Claude finished · name", body is `last_assistant_message` |
+| `Stop`, no wake tool armed | `finished`: "Claude finished · name", body is `last_assistant_message` (also stored as Last said, below) |
 | `Stop` after `PreToolUse` of `Monitor` or `ScheduleWakeup` | none (session waits); `UserPromptSubmit`, `SessionStart`, `Stop` clear the arm |
 | `Notification` `permission_prompt`, `elicitation_dialog`, or untyped with a message | `needs-input` |
 | `Notification` `idle_prompt`, `auth_success` | none |
@@ -70,6 +70,20 @@ agent PTY) and the headless rate-limit feed (smart-script runs, which have no ho
 - Each window reports focus through AgentNotifyService.ReportFocus, debounced 150 ms (state/agentNotify.ts).
 - Agent notifications have a cooldown of 10 s per (terminal or run, kind).
 - A note id is <kind>:<id> so a newer note replaces the older one.
+
+### Last said (P929)
+
+Each agent session keeps the text of its newest reply, shown beside the session.
+
+- Source: `last_assistant_message` of a Claude `Stop` or `SubagentStop`, decoded by `claude/hooks` `DecodeEvent` (capped at 200 bytes on a rune boundary by `truncateMessage`). The listener still drops `transcript_path`, `tool_input` and `tool_response`. Runner and host agents deliver the same field through the same codec.
+- Write rule: `Tracker.HandleEvent` trims the text and, when non-empty, stores it with `AdeSessionsRepo.SetLastMessage` (`ade_sessions.last_message`, `last_message_at` ms, `last_message_sub`; migration 0145). An empty text (interrupted turn, older CLI) keeps the previous one. A Stop answered by the stop gate is never delivered, so its text is not stored.
+- Subagents: a Claude subagent has no Kira session row. Its `SubagentStop` text lands on the parent record with `last_message_sub = 1`; the parent's next main `Stop` replaces it with `0`.
+- Push: a stored text always fires the payload-free `ChannelSessions` signal; `Session.lastMessage`, `lastMessageAt`, `lastMessageSub` ride the existing `Sessions` read (desktop and phone `GET /api/ade/sessions`).
+- Lifetime: never cleared. Survives session stop, app restart and Restart; a Take over or resume record starts empty. The text is the previous turn's until the current turn ends.
+- Privacy: local only, in `kira.db` (denied to agent sandboxes) and the `Sessions` read. Never in slog, the task timeline, oplog, session facts, the mailbox, the restart brief, MCP tools or notifications beyond the `finished` body above.
+- Surfaces, all `AdeLastSaid.vue` (plain text, `line-clamp-2`, never markdown): desktop Main tab `ade-main-last-said` per own session (`AdeMainAgents.vue`: running first, first 5, then `ade-main-sessions-all` opens the Sessions tab), plan card `ade-card-last-said` (`lastSaidOf`: own session with the newest text), Sessions tab row `ade-session-last-said`; phone list card `plan-last-said`, task screen `plan-session-last-said`. A running session without text shows "No reply yet" on the Main tab and the phone task screen.
+- opencode: no equivalent. `plugin.js` posts `session.idle` with `{type, sessionID}` only, so opencode sessions show "No reply yet" while running.
+- Tests: flow `TestSessionLastSaid` (contract `ade-last-said`), desktop `ade-v2-last-said.spec.ts`, phone `mobile/last-said.spec.ts`.
 - Settings agent.notifyEnabled (master), notifyOnFinished, notifyOnNeedsInput, notifyOnRunEnded and notifyIncludeMessage all default to on.
 - SendTest ignores focus suppression and cooldown.
 - Notifier.Click focuses the window and pushes kira:agent:revealTerminal or kira:agent:revealTask (EmitTo, Space only); an ADE record goes through FocusSession.

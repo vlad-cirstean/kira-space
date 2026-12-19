@@ -52,7 +52,6 @@ export const useAdeTakeOverStore = defineStore('adeTakeOver', () => {
       await launchOpener.open(l);
       ui.openSession({
         taskId: s?.taskId ?? '',
-        branchId: s?.branchId ?? '',
         sessionId: l.sessionId,
       });
       if (waitingSession.value === sessionId) cancelWait();

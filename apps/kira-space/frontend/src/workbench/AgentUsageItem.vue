@@ -54,7 +54,7 @@ const readout = computed(() =>
     return {
       short: w.short,
       value: `${Math.round(w.window.usedPercent)}%`,
-      valueClass: cn('font-medium', percent ? TONE_TEXT[percent] : 'text-fg'),
+      valueClass: cn('font-medium', percent ? TONE_TEXT[percent] : 'text-muted-foreground'),
     };
   }),
 );
@@ -112,13 +112,16 @@ const hint = computed(() => sourceLine.value || detail.value || undefined);
 
 <template>
   <StatusBarItem icon="dashboard" :label="ariaLabel" :tone="tone" data-testid="agent-usage-status">
-    <span data-testid="agent-usage-text"
+    <span class="inline-flex items-center gap-1.5" data-testid="agent-usage-text"
       ><template v-if="readout.length === 0">{{ noData }}</template
       ><template v-for="(w, i) in readout" :key="w.short"
         ><template v-if="i > 0">{{ ' ' }}<span class="text-subtle">·</span>{{ ' ' }}</template
-        ><span class="text-muted-foreground" data-testid="agent-usage-label">{{ w.short }}</span>{{
-          ' '
-        }}<span :class="w.valueClass" data-testid="agent-usage-value">{{ w.value }}</span></template
+        ><span class="inline-flex items-baseline gap-1"
+          ><span class="text-muted-foreground" data-testid="agent-usage-label">{{
+            w.short
+          }}</span>{{ ' '
+          }}<span :class="w.valueClass" data-testid="agent-usage-value">{{ w.value }}</span></span
+        ></template
       ></span
     >
     <template #tip>

@@ -291,6 +291,7 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   adeTaskReviewWindowTarget: 'AdeTaskService.ReviewWindowTarget',
   adeTaskOpenFilesWindow: 'AdeTaskService.OpenFilesWindow',
   adeTaskFilesWindowTarget: 'AdeTaskService.FilesWindowTarget',
+  adeTaskFileGoToTarget: 'AdeTaskService.TaskFileGoToTarget',
   adeTaskReviewWorking: 'AdeTaskService.ReviewWorking',
   adeTaskReviewWorkingDiff: 'AdeTaskService.ReviewWorkingDiff',
   adeTaskReviewWorkingFile: 'AdeTaskService.ReviewWorkingFile',

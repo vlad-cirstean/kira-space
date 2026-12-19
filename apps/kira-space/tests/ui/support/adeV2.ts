@@ -14,6 +14,16 @@ export const FIXED_NOW = 1_790_070_000_000;
 
 const FIXTURE_DIR = resolve(__dirname, '../../fixtures/ade-v2');
 
+/** The stored reply of the first session in contract ade-last-said, call `key`. */
+export function lastSaidText(key: 'first' | 'subagent' | 'replaced'): string {
+  const said = contract<{ sessions: { lastMessage: string }[] }>(
+    'ade-last-said',
+    `AdeTaskService.Sessions#${key}`,
+  ).sessions[0];
+  if (!said) throw new Error('contract has no session');
+  return said.lastMessage;
+}
+
 export function adeFixture<T = unknown>(name: string): T {
   return JSON.parse(readFileSync(resolve(FIXTURE_DIR, `${name}.json`), 'utf8')) as T;
 }
@@ -449,7 +459,7 @@ export async function emitSessions(page: Page): Promise<void> {
 
 export async function emitOpenSession(
   page: Page,
-  event: { taskId: string; branchId: string; sessionId: string },
+  event: { taskId: string; sessionId: string },
 ): Promise<void> {
   await emitWailsEvent(page, IPC.adeTaskOpenSession, event);
 }
@@ -577,10 +587,31 @@ export async function openTask(page: Page, id: string): Promise<void> {
   await page.locator('[data-testid="ade-main-tab"]').waitFor();
 }
 
-/** Opens the task, then the branch's panel. */
-export async function openBranchPanel(page: Page, taskId: string, branchId: string): Promise<void> {
+/** Opens the task and returns the branch's Main tab row. */
+export async function openBranchRow(
+  page: Page,
+  taskId: string,
+  branchId: string,
+): Promise<Locator> {
   await openTask(page, taskId);
-  await page.locator(`[data-testid="ade-task-branch"][data-branch-id="${branchId}"]`).click();
+  return page.locator(`[data-testid="ade-task-branch"][data-branch-id="${branchId}"]`);
+}
+
+/** Opens the task and hovers the branch's Main tab row; resolves its tooltip. */
+export async function openBranchTip(
+  page: Page,
+  taskId: string,
+  branchId: string,
+): Promise<Locator> {
+  await openTask(page, taskId);
+  await page
+    .locator(
+      `[data-testid="ade-task-branch"][data-branch-id="${branchId}"] [data-testid="ade-branch-name"]`,
+    )
+    .hover();
+  const tip = page.locator('[data-testid="ade-branch-tip"]').first();
+  await expect(tip).toBeVisible();
+  return tip;
 }
 
 export async function openActivity(page: Page, id = 'T_alerts'): Promise<void> {
@@ -708,8 +739,22 @@ export async function openFilesWindow(
   relaunch: (options?: RelaunchOptions) => Promise<KiraApp>,
   control: readonly ControlSnapshot[] = taskFilesControl(),
   taskId = FILES_TASK,
+  branchId?: string,
+  open?: { path: string; line?: number },
 ): Promise<KiraApp> {
-  const target = { ...contract<{ taskId: string }>('ade-task-files', 'window'), taskId };
+  // One window per branch row: the task's first row unless the caller names another.
+  const row =
+    branchId ??
+    adeFixture<{ tasks: { id: string; branchIds: string[] }[] }>('board').tasks.find(
+      (x) => x.id === taskId,
+    )?.branchIds[0] ??
+    '';
+  const target = {
+    ...contract<{ taskId: string; branchId: string }>('ade-task-files', 'window'),
+    taskId,
+    branchId: row,
+    ...(open ? { open } : {}),
+  };
   const app = await relaunch({
     control: adeV2Control([
       ...control,
@@ -753,7 +798,7 @@ export async function openSetup(page: Page): Promise<void> {
 /** Opens the plan with branch b_searchui in setup `state` and `lines` as its setup log. */
 export async function openSetupLog(
   relaunch: (options?: RelaunchOptions) => Promise<KiraApp>,
-  state: 'running' | 'ready',
+  state: 'running' | 'failed',
   lines: string[],
 ): Promise<Locator> {
   const board = adeBoard((b) => {

@@ -86,13 +86,13 @@ test('the branch panel PR link marks its pending update seen, the branch link do
   ]);
   await selectTask(page, 'T_auth');
   await page.locator(t('ade-panel-tab-main')).click();
-  await page.locator(`${t('ade-task-branch')}[data-branch-id="b_auth"]`).click();
   await expect(page.locator(t('ade-pr-view'))).toHaveCount(0);
-  await page.locator(`${t('ade-branch-details')} a`, { hasText: 'feat/oauth-login' }).click();
+  await page.locator(`${t('ade-task-branch')}[data-branch-id="b_auth"]`).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Open branch page' }).click();
   await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
   expect(calls(control, IPC.linkOpenExternal)[0]?.args).toEqual({ url: branchUrl });
   expect(calls(control, IPC.adeTaskMarkTrackedSeen)).toHaveLength(0);
-  await page.locator(`${t('ade-branch-pr')} a`).click();
+  await page.locator(`${t('ade-task-branch-pr')}[data-branch-id="b_auth"] a`).click();
   await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(2);
   expect(calls(control, IPC.linkOpenExternal)[1]?.args).toEqual({ url });
   await expect.poll(() => calls(control, IPC.adeTaskMarkTrackedSeen)).toHaveLength(1);

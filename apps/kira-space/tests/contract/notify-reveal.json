@@ -1,8 +1,7 @@
 {
   "event:kira:adetask:openSession": {
-    "branchId": "<id:1>",
-    "sessionId": "<id:2>",
-    "taskId": "<id:3>"
+    "sessionId": "<id:1>",
+    "taskId": "<id:2>"
   },
   "event:kira:agent:revealTask": {
     "taskId": "<id:1>"

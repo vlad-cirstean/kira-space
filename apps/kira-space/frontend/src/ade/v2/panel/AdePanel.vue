@@ -9,7 +9,6 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeNoteComposerStore } from '../state/adeNoteComposer';
 import { useAdePanelTabsStore } from '../state/adePanelTabs';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
-import AdeBranchPanel from './AdeBranchPanel.vue';
 import AdePanelPane from './AdePanelPane.vue';
 import AdeTaskPanel from './AdeTaskPanel.vue';
 
@@ -24,8 +23,7 @@ watch(
   (b) => {
     if (!b) return;
     const taskIds = new Set(b.tasks.map((x) => x.id));
-    const branchIds = new Set(b.branches.map((x) => x.id));
-    tabs.prune(taskIds, branchIds);
+    tabs.prune(taskIds);
     composer.prune(taskIds);
     failures.prune(taskIds);
   },
@@ -41,15 +39,11 @@ const archivedId = computed(() =>
     : null,
 );
 const archived = useArchivedTask(archivedId);
-const row = computed(() => card.value?.rows.find((r) => r.id === ui.selectedBranchId) ?? null);
 </script>
 
 <template>
   <AdePanelPane>
-    <template v-if="model && card">
-      <AdeBranchPanel v-if="row" :card="card" :row="row" :model="model" />
-      <AdeTaskPanel v-else :card="card" />
-    </template>
+    <AdeTaskPanel v-if="model && card" :card="card" />
     <QueryState v-else-if="archivedId" :query="archived">
       <template #default="{ data }">
         <AdeTaskPanel :archived="data" />

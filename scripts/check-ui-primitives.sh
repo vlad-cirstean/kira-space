@@ -55,7 +55,6 @@ apps/kira-space/frontend/src/ade/v2/review/AdeReviewFiles.vue
 apps/kira-space/frontend/src/ade/v2/panel/AdePanel.vue
 apps/kira-space/frontend/src/ade/v2/panel/AdePanelFrame.vue
 apps/kira-space/frontend/src/ade/v2/panel/AdeTaskPanel.vue
-apps/kira-space/frontend/src/ade/v2/panel/AdeBranchPanel.vue
 apps/kira-space/frontend/src/ade/v2/later/AdeLaterPage.vue
 apps/kira-space/frontend/src/ade/v2/later/AdeShelfSection.vue
 apps/kira-space/frontend/src/ade/v2/later/AdeShelfRow.vue
@@ -103,7 +102,6 @@ U101 packages/theme/src/components/SecondaryTabs.vue # countBadge opt-in renders
 U101 apps/kira-space/frontend/mobile/TabBar.vue # count badge marks pending approvals, not a tab count
 U101 apps/kira-space/frontend/mobile/components/PhoneApprovals.vue # count marks agent requests awaiting the person
 U34 apps/kira-space/frontend/src/workbench/settings/MobileQr.vue # QR needs a white ground for scanner contrast
-U37 apps/kira-space/frontend/src/ade/v2/plan/AdeBranchRow.vue # plan board branch row selected fill, board visual exempt
 U37 apps/kira-space/frontend/src/ade/v2/plan/AdeDayBand.vue # plan board history and span row selected fill, board visual exempt
 U37 apps/kira-space/frontend/src/studio/views/shared/DateTimePicker.vue # picker cell selection fill, not a list row
 U37 packages/theme/src/components/SecondaryTabs.vue # choice variant selected fill, a toggle not a list row
@@ -349,7 +347,7 @@ U207@@v@@@@config file dialog outside ConfigFileDialog (render the shell)@@(?s)\
 U210@@v@@@@task step action without its tone (variant="dialog" or icon variant="toolbar" with :outline="action.tone", no class tone or bound class, P692, P709)@@<(?:Button|TooltipIconButton)\b(?=(?&t)\s:data-testid="\x60ade-task-action-)(?:(?!(?&t)\s:outline="action\.tone")|(?!(?&t)\svariant="(?:dialog|toolbar)")|(?=(?&t)\s:class=)|(?=(?&t)\sclass="[^"]*${TOK}(?:border|text|bg|outline)-))
 U212@@v@@GitCredentialDialog.vue|UpdateDialog.vue@@dismiss-only button in a dialog footer (the header X closes; keep buttons with their own outcome, P696)@@<DialogFooter\b(?&t)>(?:(?!</DialogFooter\s*>)[\s\S])*?(?:<DialogClose\b|t\('common\.action\.(?:cancel|close)\.label'\))
 U213@@vt@@@@progress or success toast (the op chip and the Operations panel show progress and result; toast only errors, P698)@@\btoast(?:\.(?:loading|success|promise|info|warning|message|custom))?\(
-U214@@vt@@AdeTaskActions.vue|queries.ts|/bridge/@@task Files window opened outside the task panel header icon (no menu entry, P704)@@\buseOpenFilesWindow\(|\badeTaskOpenFilesWindow\b
+U214@@vt@@AdeTaskActions.vue|AdeReviewActions.vue|useReviewGoToRoute.ts|queries.ts|/bridge/@@task Files window opened outside the task panel header icon, review window Files button or review go-to-file (no menu entry, P704, P926)@@\buseOpenFilesWindow\(|\badeTaskOpenFilesWindow\b
 U215@@vt@@ade/v2/pr/prGlyph.ts@@PR status icon outside prGlyph (use PR_STATE_GLYPH, CHECK_GLYPH, REVIEW_GLYPH, P706)@@['\"](?:git-pull-request-(?:draft|closed)|request-changes)['\"]
 GUARDS
 

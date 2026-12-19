@@ -153,8 +153,7 @@ test('contract: git and file panes of a host task are read-only; a blocked op sh
 }) => {
   const { window: page } = await openHostTask(relaunch, offline);
   await selectTask(page, 'T_bill');
-  await page.locator(`[data-testid="ade-task-branch"][data-branch-id="b_billdash"]`).click();
-  await expect(page.locator(t('ade-branch-details'))).toBeVisible();
+  await expect(page.locator(t('ade-main-tab'))).toBeVisible();
   await expect(page.locator(t('host-pane-notice'))).toContainText(
     `${named} is offline. Read-only.`,
   );

@@ -124,8 +124,6 @@ test('a review task offers no row menu', async ({ relaunch }) => {
   await row.scrollIntoViewIfNeeded();
   await row.click();
   await expect(page.locator(t('ade-panel-review-note'))).toBeVisible();
-  await page.locator(`${t('ade-task-branch')}[data-branch-id="b_sara"]`).click();
-  await expect(page.locator(t('ade-panel-back'))).toBeVisible();
   await expect(
     page.locator(`${t('ade-task-branch-item')} ${t('ade-task-branch-menu')}`),
   ).toHaveCount(0);

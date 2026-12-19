@@ -3,6 +3,7 @@ import AdeActivityIcon from '@ade/AdeActivityIcon.vue';
 import { activityKind, activityLabel } from '@ade/activity';
 import AdeTaskSteps from '@ade/details/AdeTaskSteps.vue';
 import { toolLabel } from '@ade/details/timelineLine';
+import AdeLastSaid from '@ade/sessions/AdeLastSaid.vue';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { BAND, bandStyle } from '@theme/colour';
 import DetailHeader from '@theme/components/DetailHeader.vue';
@@ -220,6 +221,7 @@ function back(): void {
                     })
                   }}</span
                 >
+                <AdeLastSaid :session="view.session" empty testid="plan-session-last-said" />
               </span>
               <Button
                 v-if="

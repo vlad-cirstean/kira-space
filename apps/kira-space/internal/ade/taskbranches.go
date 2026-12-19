@@ -93,6 +93,17 @@ func (b *TaskBoard) afterDetach(ctx context.Context, old model.AdeTaskBranch) {
 	b.forgetRows(old.ID)
 }
 
+// closeRowFilesWindow closes the row's Files window once the row has truly left the task; a
+// replacement that may still fail keeps the window until it succeeds.
+func (b *TaskBoard) closeRowFilesWindow(rowID string) {
+	if key, ok := b.filesWin.keyOf(rowID); ok {
+		if b.deps.CloseWindow != nil {
+			b.deps.CloseWindow(key)
+		}
+		b.ForgetFilesWindow(key)
+	}
+}
+
 // detachLinked checks, detaches the row and removes its worktree under the repo lock; row first, so
 // a failed transaction leaves the worktree intact.
 func (b *TaskBoard) detachLinked(ctx context.Context, lb linkedBranch, old model.AdeTaskBranch, replacement *model.AdeTaskBranch, discardToken string) (worktreeErr, err error) {
@@ -161,7 +172,11 @@ func (b *TaskBoard) blockedText(ctx context.Context, lb linkedBranch) (string, e
 // removeRowBranch takes a created row's branch off the task and removes its worktree; the Remove
 // branch menu uses it.
 func (b *TaskBoard) removeRowBranch(ctx context.Context, tc *taskCtx, old model.AdeTaskBranch, discardToken string) (worktreeErr, err error) {
-	return b.detachRow(ctx, old, b.replacementDraft(tc, old), discardToken)
+	worktreeErr, err = b.detachRow(ctx, old, b.replacementDraft(tc, old), discardToken)
+	if err == nil {
+		b.closeRowFilesWindow(old.ID)
+	}
+	return worktreeErr, err
 }
 
 // replacementDraft is the draft row that keeps the repo on the task when old is its last row; nil
@@ -272,6 +287,7 @@ func (b *TaskBoard) setTaskBranch(ctx context.Context, args adewire.SetTaskBranc
 		b.undoDetach(ctx, *rec, old, next.ID)
 		return adewire.Branch{}, err
 	}
+	b.closeRowFilesWindow(old.ID)
 	return b.wireRow(ctx, next.ID)
 }
 
@@ -379,6 +395,7 @@ func (b *TaskBoard) RemoveTaskRepo(ctx context.Context, args adewire.RemoveTaskR
 	if _, err := b.detachRow(ctx, old, nil, args.DiscardToken); err != nil {
 		return err
 	}
+	b.closeRowFilesWindow(old.ID)
 	b.notifyBoard()
 	return nil
 }
@@ -412,6 +429,7 @@ func (b *TaskBoard) UpdateTaskRepo(ctx context.Context, args adewire.UpdateTaskR
 	if _, err := b.detachRow(ctx, old, &next, ""); err != nil {
 		return adewire.Branch{}, err
 	}
+	b.closeRowFilesWindow(old.ID)
 	b.notifyBoard()
 	return zeroBranch(next, b.mainShortName(ctx, next.CodeRepoID), nil), nil
 }

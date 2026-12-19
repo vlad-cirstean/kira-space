@@ -17,7 +17,7 @@ const LABEL: Record<string, MessageKey> = {
   merged: 'common.merged.status',
   closed: 'common.closed.status',
   draft: 'common.draft.status',
-  deployed: 'space.ade.branchPanel.state.deployed.status',
+  deployed: 'space.ade.branch.state.deployed.status',
   stale: 'common.stale.status',
   pushed: 'space.ade.artifacts.status.pushed.status',
   local: 'space.ade.artifacts.status.local.status',
