@@ -1,0 +1,26 @@
+# v0.4.3
+
+Chapter v0.4.3 (patch), branch `chapter/v0.4.3`, tag `v0.4.3`. First phase `P935` (highest phase: `P934`, chapter
+v0.4.2 close). Starts from `main` at v0.4.2 (`70e1ab2cb`).
+
+Owner requests 2026-12-19:
+- v0.4.2 removed the task Updates list with its mark seen. That also removed the "what changed" signal for a task
+  branch's host pull request and remote branch. Restore it on the PR icon and the branch tags, as plain current facts:
+  no seen state, no mark as read, no list, no dot. Facts to cover: new comments and reviews on the PR, approvals and
+  requested changes, PR closed without merge, new commits on the remote branch, branch conflicts. Where the CR watcher
+  already writes timeline events, the new facts may also land in the task Activity; the owner does not care about the
+  timeline otherwise.
+- The tooltips in the task lists (branch, PR and similar) look bad. Fix them.
+
+Streams, review and close follow `docs/WORKING_AGREEMENT.md`. Chapter end: last implementation phase, one non-UI full run
+with fixes plus review round 1 in parallel, close phase, PR. Owner rule 2026-12-11 (standing): after a chapter PR opens,
+also watch the post-merge workflows. Only a failed release is fixed, in a new chapter with its own PR. Any other failing
+workflow goes to `docs/architecture/known-open-items.md` for the next chapter.
+Owner 2026-12-12 (standing): keep it simple; every plan weighs the simpler, more flexible solution first. Every
+user-visible change ships on desktop and mobile; each plan names its phone surface and spec or says why none.
+Owner 2026-12-17 (standing): continue without stopping to ask; report defaults at the end.
+
+| # | Phase | Status |
+|---|-------|--------|
+| P935: PR and branch icons show what changed | Restore, on the PR glyph (`ade/v2/pr/prGlyph.ts`, `PrGlyph.vue`, tooltip lines) and the branch row tags, the facts v0.4.2 dropped: new comments and reviews (counts and "new since" need a source: plan decides whether to re-add the comment and review counts to the host sync or read them live), review decision (approved, changes requested), PR closed without merge, new commits on the remote branch (`UpstreamBehind`), conflicts. Plain current facts only: no seen state, no mark as read, no Updates list, no dot. Plan decides how "new" is expressed without seen state (for example "N since your last push" or the fact itself). Timeline events (`pr.open`, `pr.merge`, `ci.change`) may gain the same facts where the CR watcher already writes events; no new timeline surface. Desktop and phone. Backend flow test and UI spec per `CLAUDE.md` Tests. | Pending |
+| P936: Task list tooltips | The tooltips on the task lists (Plan cards, Later rows, branch rows, PR glyph, status chips and similar) look bad. Plan audits each hover tooltip on those surfaces, finds why they look bad (layout, spacing, typography, line wrapping, raw text, missing shared tooltip component, inconsistent structure) and fixes them on the shared tooltip primitives, not per surface. Phone has no hover; names its equivalent or says none. Desktop visual specs and goldens updated where shown. | Pending |
