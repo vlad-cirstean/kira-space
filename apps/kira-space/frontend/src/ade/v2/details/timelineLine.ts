@@ -1,6 +1,7 @@
 import { t } from '@theme/i18n';
 import { denialText } from '../board/sandboxChip';
 import type { TimelineActor, TimelineEvent } from '../wire';
+import { STEP_MARKS } from './stepMarks';
 
 export function actorLabel(a: TimelineActor): string {
   if (a.name) return a.name;
@@ -179,4 +180,46 @@ export function eventLine(e: TimelineEvent): string {
     case 'message':
       return messageLine(e);
   }
+}
+
+const ICONS: Record<'created' | 'branch' | 'artifact' | TimelineEvent['kind'], string> = {
+  created: 'add',
+  branch: 'git-branch',
+  artifact: 'link',
+  'steps.set': 'list-ordered',
+  'step.enter': 'arrow-right',
+  'step.goto': 'arrow-swap',
+  'step.finish': 'check',
+  'workflow.pick': 'type-hierarchy',
+  'status.set': 'tag',
+  divergence: 'git-compare',
+  spawn: 'rocket',
+  restart: 'refresh',
+  'stop.reminder': 'bell',
+  'auto.accept': 'check-all',
+  'kind.change': 'git-pull-request',
+  push: 'cloud-upload',
+  'sandbox.denied': 'shield',
+  'sandbox.set': 'shield',
+  'sandbox.ack': 'check',
+  message: 'mail',
+  'session.start': 'play',
+  'session.end': 'debug-stop',
+  'session.finished': 'pass',
+  'session.input': 'question',
+  'session.compact': 'fold',
+  'reminder.sent': 'bell',
+  'pr.open': 'git-pull-request',
+  'pr.merge': 'git-merge',
+  'ci.change': 'pass',
+};
+
+/** Codicon of one event; a failed step, failed CI change or crashed session reads as an error. */
+export function eventIcon(
+  type: keyof typeof ICONS,
+  record?: Pick<TimelineEvent, 'outcome' | 'status' | 'ended'>,
+): string {
+  if (type === 'step.finish' && record?.outcome) return STEP_MARKS[record.outcome].icon;
+  if (record?.status === 'failed' || record?.ended === 'crashed') return 'error';
+  return ICONS[type];
 }

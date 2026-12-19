@@ -15,9 +15,8 @@ import { useBoard } from '../readQueries';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import AdeLinkOpenExternal from './AdeLinkOpenExternal.vue';
 import AdeOriginSession from './AdeOriginSession.vue';
-import { STEP_MARKS } from './stepMarks';
 import type { TimelineEvent } from './taskTimeline';
-import { actorLabel } from './timelineLine';
+import { actorLabel, eventIcon } from './timelineLine';
 
 // One task event, branch, artifact or task record.
 const props = defineProps<{ event: TimelineEvent; taskId: string; archived?: boolean }>();
@@ -34,50 +33,9 @@ const undoableChild = computed(() => {
   return board.data.value?.tasks.some((x) => x.id === r.childId) ? r.childId : '';
 });
 
-const ICONS: Record<TimelineEvent['type'], string> = {
-  created: 'add',
-  branch: 'git-branch',
-  artifact: 'link',
-  'steps.set': 'list-ordered',
-  'step.enter': 'arrow-right',
-  'step.goto': 'arrow-swap',
-  'step.finish': 'check',
-  'workflow.pick': 'type-hierarchy',
-  'status.set': 'tag',
-  divergence: 'git-compare',
-  spawn: 'rocket',
-  restart: 'refresh',
-  'stop.reminder': 'bell',
-  'auto.accept': 'check-all',
-  'kind.change': 'git-pull-request',
-  push: 'cloud-upload',
-  'sandbox.denied': 'shield',
-  'sandbox.set': 'shield',
-  'sandbox.ack': 'check',
-  message: 'mail',
-  'session.start': 'play',
-  'session.end': 'debug-stop',
-  'session.finished': 'pass',
-  'session.input': 'question',
-  'session.compact': 'fold',
-  'reminder.sent': 'bell',
-  'pr.open': 'git-pull-request',
-  'pr.merge': 'git-merge',
-  'ci.change': 'pass',
-};
-
-const icon = computed(() => {
-  const outcome = props.event.record?.outcome;
-  if (props.event.type === 'step.finish' && outcome) return STEP_MARKS[outcome].icon;
-  if (failedKira.value) return 'error';
-  return ICONS[props.event.type];
-});
+const icon = computed(() => eventIcon(props.event.type, props.event.record));
 
 const record = computed(() => props.event.record);
-// A failed CI change or a crashed session reads as an error.
-const failedKira = computed(
-  () => record.value?.status === 'failed' || record.value?.ended === 'crashed',
-);
 
 function openLink(e: MouseEvent): void {
   e.preventDefault();
