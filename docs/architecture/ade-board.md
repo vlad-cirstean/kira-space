@@ -9,7 +9,6 @@ Every SecondaryTabs `count` renders `Badge variant="count"`, in ADE and elsewher
 ### Change request watch (P512, P932)
 
 - `ade.crWatcher` (owned by `TaskBoard`) keeps each live task branch's change request snapshot in `ade_tracked_items` (item `cr:<branchId>`, column `current_json`, migration 0070). It observes: at the end of `Refresh` (awaited), after a board change (at least `MinGap` apart), on a timer, and once at `Start`. Passes serialize on `runMu` and share a result through singleflight. A repo whose host lookup fails keeps its previous snapshot. The flow harness defaults to `Disabled`: only `Refresh` observes.
-- Change request counts come from the sync query (`comments{totalCount}`, `reviews{totalCount}`, `assignees`): comment count = comments plus reviews. `GitHostSchemaVersion` 2 re-syncs stored rows once. The per-branch fallback and the detail query carry no counts; `keepCRCounts` keeps the last known ones so the fallback is no snapshot move.
 - A moved snapshot schedules a reconcile of the repo (base follow). `updates.Transitions(prev, cur)` maps the move to `pr.open`, `pr.merge` and `ci.change` timeline events (`recordCRTransitions`); the first observation is the baseline and writes none.
 - No seen state, no Updates list and no tracking settings (P932): migration 0146 dropped them. Pull request glyph and Main tab PR row read the change request store, not tracked items.
 - Tests: `TestKiraTimeline` (`flows/adeflow/kiratimeline_test.go`, contract `ade-kira-timeline`), `updates.TestTransitions`.

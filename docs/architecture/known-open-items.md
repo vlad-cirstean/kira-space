@@ -56,8 +56,6 @@ place. `docs/WORKING_AGREEMENT.md` states the process rule; this is the list its
 
 - **A branch rename (followed from git, or UI) does not migrate `review_session` rows or stored artifact URLs (P517).** They keep the old branch name; orphaned review sessions clear at the next review start. Delete once rename rewrites both.
 
-- **Azure change requests never report comment or assignee updates (P512).** The Azure provider leaves `CommentCount` and `Assignees` nil, so `commentAdded` and `assigneeChanged` never fire there. Delete once Azure reads both.
-
 - **Removed review lines miss oversized deltas (P499).** A reviewed file whose snapshot-to-current patch exceeds `MaxPatchBytes` has no parsed hunks, so no removed lines are captured for it. Delete once capture diffs without the patch cap.
 - **WebKit WebContent PSS grows after leaving and returning to ADE (P480, P481, P693).** The retained ADE tree is fixed on Chromium: after P693 the shell is collected on leave (`ade-v2-retention`), Vue instances at `left` are 409 (ade20), 374 (ade-idle), heap `back` - `board` is +0.9 MB (ade-idle) and PSS -5.5 MB. WebKit `back` - `board` stays +33.4 MB (ade-idle, was +51.3) and +70.8 MB (ade20, was +78.0, +45.9 over the `task` checkpoint); the probe cannot force a GC on WebKit, so retained tree and unreturned JSC/bmalloc pages are not separable. Delete once a WebKit GC hook or a Mac `footprint` run shows `back` - `board` at or under 10 MB, or shows the growth is allocator slack.
 - **A run file deleted outside Kira leaves its folder (P472).** Deleting `<id>.yaml` in an editor drops the row and its secrets, but `<home>/automations/<id>` stays. Delete through the Runs panel removes it.
