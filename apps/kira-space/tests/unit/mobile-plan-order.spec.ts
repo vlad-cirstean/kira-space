@@ -35,7 +35,7 @@ describe('phone plan bands', () => {
     const sprint = board.tasks.find((t) => t.title === 'Plan the sprint')?.id ?? '';
     expect(view.entries.get(sprint)?.days).toEqual([1, 3]);
     // The 2h task merges before the 2d task planned first; Thu 24 is off and empty.
-    expect(bands.map((b) => [b.label, b.taskIds.map(title)])).toEqual([
+    expect(bands.map((b) => [b.source.label, b.taskIds.map(title)])).toEqual([
       ['Fri 18', ['Old bug']],
       ['Today', ['Fix cart', 'Ship login']],
       ['Wed 23', ['Write docs', 'Plan the sprint']],
@@ -74,7 +74,7 @@ describe('phone plan bands', () => {
       spanDayShare: 0.5,
     };
     const bands = phoneBands(timeline(board, settings));
-    expect(bands.map((b) => [b.label, b.taskIds])).toEqual([
+    expect(bands.map((b) => [b.source.label, b.taskIds])).toEqual([
       ['Today', ['a']],
       ['Wed 23', ['rev', 'b']],
     ]);

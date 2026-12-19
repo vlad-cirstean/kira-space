@@ -192,7 +192,7 @@ export const usePhoneBoard = createSharedComposable(() => {
         shelf: shelfOf(b, task.id),
         entry,
         meta: entry ? entryMeta(cal, entry) : '',
-        bandLabel: bandOf.get(task.id)?.label ?? '',
+        bandLabel: bandOf.get(task.id)?.source.label ?? '',
         sandbox: sandboxChip(task.sandbox, b.sandboxCoverage, task.sandboxDenial),
       });
     }

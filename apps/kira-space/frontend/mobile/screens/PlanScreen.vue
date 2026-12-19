@@ -42,9 +42,9 @@ const { model, boardQuery, settingsQuery, nowMs } = usePhoneBoard();
       <template v-else-if="model">
         <div
           v-for="{ band, tasks } in model.groups"
-          :key="band.key"
+          :key="band.source.key"
           data-testid="plan-group"
-          :data-band="band.label"
+          :data-band="band.source.label"
         >
           <PhonePlanBand :band="band" />
           <ul class="m-0 flex list-none flex-col gap-2 px-3 pb-1.5 pt-1">
