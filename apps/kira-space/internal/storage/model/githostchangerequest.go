@@ -22,6 +22,9 @@ type GitHostChangeRequest struct {
 	// Mergeable is "mergeable" | "conflicting" | ""; AutoMerge marks auto-merge on.
 	Mergeable string
 	AutoMerge bool
+	// Comments and Reviews are host totals; nil when unknown.
+	Comments  *int
+	Reviews   *int
 	UpdatedAt int64
 	SyncedAt  int64
 }

@@ -246,6 +246,9 @@ type ChangeRequest struct {
 	Mergeable string `json:"mergeable,omitempty"`
 	// AutoMerge marks auto-merge on.
 	AutoMerge bool `json:"autoMerge,omitempty"`
+	// Comments and Reviews are the host's totals; absent when the host does not say.
+	Comments *int `json:"comments,omitempty"`
+	Reviews  *int `json:"reviews,omitempty"`
 }
 
 // BranchChanges totals a branch's committed changes: files and lines.

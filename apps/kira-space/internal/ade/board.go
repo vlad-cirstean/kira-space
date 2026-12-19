@@ -850,6 +850,7 @@ func wireChangeRequest(cr githost.ChangeRequest) adewire.ChangeRequest {
 	return adewire.ChangeRequest{
 		Number: cr.Number, Title: cr.Title, State: cr.State, URL: cr.URL, BaseRef: cr.BaseRef, ChecksState: cr.ChecksState,
 		ReviewDecision: cr.ReviewDecision, Mergeable: cr.Mergeable, AutoMerge: cr.AutoMerge,
+		Comments: cr.Comments, Reviews: cr.Reviews,
 	}
 }
 

@@ -34,6 +34,9 @@ type ChangeRequest struct {
 	// Mergeable is MergeableYes | MergeableConflict | "".
 	Mergeable string `json:"mergeable,omitempty"`
 	AutoMerge bool   `json:"autoMerge,omitempty"`
+	// Comments and Reviews are the host's totals; nil when the host does not say.
+	Comments *int `json:"comments,omitempty"`
+	Reviews  *int `json:"reviews,omitempty"`
 }
 
 // Mergeable values.
