@@ -1683,29 +1683,3 @@ type DismissFoundLinkArgs struct {
 	TaskID string `json:"taskId"`
 	URL    string `json:"url"`
 }
-
-// TrackedUpdate is a tracked item with unseen changes; Concepts are unfiltered, the renderer
-// applies tracking settings.
-type TrackedUpdate struct {
-	TaskID    string         `json:"taskId"`
-	ItemKey   string         `json:"itemKey"`
-	Kind      string         `json:"kind"` // changeRequest | branch
-	BranchID  string         `json:"branchId"`
-	Label     string         `json:"label"` // "#12", a branch name
-	Concepts  []string       `json:"concepts"`
-	Counts    map[string]int `json:"counts"` // commentAdded -> new comments
-	ChangedAt int64          `json:"changedAt"`
-	// ObservedAt is when the snapshot shown was taken; MarkTrackedSeen sends it back.
-	ObservedAt int64 `json:"observedAt"`
-}
-
-type TrackedUpdatesResult struct {
-	Updates []TrackedUpdate `json:"updates"`
-}
-
-type MarkTrackedSeenArgs struct {
-	TaskID   string   `json:"taskId"`
-	ItemKeys []string `json:"itemKeys"` // empty = every item of the task
-	// ObservedAt is the newest TrackedUpdate.ObservedAt shown; later changes stay unseen.
-	ObservedAt int64 `json:"observedAt"`
-}

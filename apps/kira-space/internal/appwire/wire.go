@@ -193,7 +193,6 @@ func wireAdeTask(
 		Askpass:      git.askpassBroker,
 		Workflows:    &adeflow.Reader{Dir: configfs.ModuleDir(config.KiraSpaceHome(), adeflow.WorkflowsFolder)},
 		OnBoard:      func(ch adewire.BoardChangedEvent) { bridge.AdeTaskBoardChanged(events, ch) },
-		OnUpdates:    func() { bridge.AdeTaskUpdatesChanged(events) },
 		TrackedItems: repositories.AdeTrackedItems, Updates: updates,
 		OnWorkflows: func() { bridge.AdeTaskWorkflowsChanged(events) },
 		OnRepos:     func() { bridge.AdeTaskReposChanged(events); onReposChanged() },

@@ -146,7 +146,7 @@ type Options struct {
 	Providers *harness.Registry
 	// ChangeRequestSync tunes the change request index sync (flow-test seam); zero is production.
 	ChangeRequestSync gitsession.CRSyncConfig
-	// TrackedUpdates tunes the tracked item watcher (flow-test seam); zero is production.
+	// TrackedUpdates tunes the change request watcher (flow-test seam); zero is production.
 	TrackedUpdates ade.UpdatesConfig
 	// McpInstaller installs the DB MCP server into the agent config; nil uses the active
 	// provider's.

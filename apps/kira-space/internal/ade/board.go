@@ -137,9 +137,7 @@ type TaskBoardDeps struct {
 	RepoFile func(repoID string) (stem string, problem *adewire.RepoProblem)
 	// OnBoard pushes the coalesced change on kira:adetask:board.
 	OnBoard func(adewire.BoardChangedEvent)
-	// OnUpdates pushes a change of the tracked item updates on kira:adetask:updates.
-	OnUpdates func()
-	// TrackedItems stores the tracked item snapshots; nil turns the update watcher off.
+	// TrackedItems stores change request snapshots; nil turns the watcher off.
 	TrackedItems *repos.AdeTrackedItemsRepo
 	Updates      UpdatesConfig
 	OnWorkflows  func()
@@ -938,7 +936,7 @@ func (b *TaskBoard) runRefreshTails(tails []refreshTailJob) {
 	}
 	_ = tg.Wait()
 	b.notifyBoard() // repos stay updating until the tracked pass ends
-	b.updates.run(b.ctx, true)
+	b.updates.run(b.ctx)
 	b.markTails(tails, -1)
 	b.notifyBoard()
 }

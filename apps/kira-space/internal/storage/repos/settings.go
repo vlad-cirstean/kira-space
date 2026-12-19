@@ -10,7 +10,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execcmd"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/execrules"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/updates"
 	"github.com/kirathecat/kira-studio/internal/appsettings"
 	"github.com/kirathecat/kira-studio/internal/kiraschema"
 	"github.com/kirathecat/kira-studio/internal/sqlb"
@@ -46,7 +45,6 @@ func (r *SettingsRepo) GetAll() (model.Settings, error) {
 	result.Mobile = readMobile(stored)
 	result.Capture = readCapture(stored)
 	readAgent(stored, &result.Agent)
-	readTracking(stored, &result.Tracking)
 	appsettings.LeafValid(stored, "advanced.gitLogLevel", &result.Advanced.GitLogLevel, appsettings.ValidLogLevel)
 	appsettings.Leaf(stored, "advanced.notifyPrompts", &result.Advanced.NotifyPrompts)
 	appsettings.LeafValid(stored, "advanced.opLogRetentionDays", &result.Advanced.OpLogRetentionDays, appsettings.InRange(1, 365))
@@ -154,32 +152,6 @@ func readMobile(stored map[string]json.RawMessage) model.MobileSettings {
 	appsettings.LeafValid(stored, "mobile.port", &result.Port, model.ValidMobilePort)
 	appsettings.Leaf(stored, "mobile.agentInput", &result.AgentInput)
 	return result
-}
-
-// readTracking overlays the stored known concepts of each kind on the catalog defaults.
-func readTracking(stored map[string]json.RawMessage, t *model.TrackingSettings) {
-	for _, leaf := range []struct {
-		key  string
-		kind string
-		dst  *map[string]bool
-	}{
-		{"tracking.changeRequest", updates.KindChangeRequest, &t.ChangeRequest},
-		{"tracking.branch", updates.KindBranch, &t.Branch},
-	} {
-		var saved map[string]bool
-		appsettings.Leaf(stored, leaf.key, &saved)
-		*leaf.dst = model.OverlayTracking(leaf.kind, saved)
-	}
-}
-
-func upsertTracking(tx *sql.Tx, t *model.TrackingPatch) error {
-	if t == nil {
-		return nil
-	}
-	if err := appsettings.UpsertOptional(tx, "tracking.changeRequest", t.ChangeRequest); err != nil {
-		return err
-	}
-	return appsettings.UpsertOptional(tx, "tracking.branch", t.Branch)
 }
 
 // readCapture reads the capture.* leaves on top of model.DefaultCaptureSettings().
@@ -376,9 +348,6 @@ func (r *SettingsRepo) Set(patch model.SettingsPatch) (model.Settings, error) {
 			return err
 		}
 		if err := upsertCapture(tx, patch.Capture); err != nil {
-			return err
-		}
-		if err := upsertTracking(tx, patch.Tracking); err != nil {
 			return err
 		}
 		if err := upsertDataSection(tx, patch.Data); err != nil {
