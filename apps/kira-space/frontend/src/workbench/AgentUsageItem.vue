@@ -138,8 +138,8 @@ const hint = computed(() => sourceLine.value || detail.value || undefined);
         >
           <span class="font-normal text-muted-foreground" data-testid="agent-usage-label">{{
             w.short
-          }}</span>
-          <span class="tabular-nums" :class="w.valueClass" data-testid="agent-usage-value">{{
+          }}</span>{{ ' '
+          }}<span class="tabular-nums" :class="w.valueClass" data-testid="agent-usage-value">{{
             w.value
           }}</span>
         </span>
