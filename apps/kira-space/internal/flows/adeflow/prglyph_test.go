@@ -32,7 +32,7 @@ func TestChangeRequestGlyphStatus(t *testing.T) {
 			ChecksState: "FAILURE", Mergeable: githost.MergeableConflict, Comments: ptr(3), Reviews: ptr(1),
 		},
 		"feat/billing-dashboard": {Number: 1433, Title: "Billing dashboard", State: "closed", Comments: ptr(2)},
-		"fix/cart-flaky": {Number: 1431, Title: "Stabilise cart total test", State: "merged"},
+		"fix/cart-flaky":         {Number: 1431, Title: "Stabilise cart total test", State: "merged"},
 	}
 	names := []string{"feat/webhooks", "feat/oauth-login-ui", "feat/usage-billing", "fix/cart-flaky", "feat/billing-dashboard"}
 	for i, name := range names {
