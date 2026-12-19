@@ -23,7 +23,7 @@ interface WireSession extends Record<string, unknown> {
   taskId: string;
 }
 
-type Key = 'first' | 'subagent' | 'replaced';
+type Key = 'first' | 'subagent' | 'replaced' | 'long';
 
 /** The fixture sessions with the contract's stored message on `tk01`. */
 function sessionsAt(key?: Key, extra = 0): { sessions: WireSession[] } {
@@ -81,6 +81,24 @@ test('contract: the Main tab shows the stored reply under its session and follow
   await emitSessions(page);
   await expect(said).toContainText(text('replaced'));
   await expect(said).not.toHaveAttribute('data-sub', /.+/);
+});
+
+test('contract: the reply is phrasing content with an ellipsis, named apart from the tab button', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskSessions, response: sessionsAt('long') },
+  ]);
+  await selectTask(page, TASK);
+  const said = main(page).locator(t('ade-main-last-said'));
+  await expect(said).toContainText('…');
+  expect(await said.evaluate((el) => el.tagName)).toBe('SPAN');
+  // Inside the button: no block element, and the reply stays out of its accessible name.
+  const button = main(page).locator('button');
+  expect(await button.locator('p').count()).toBe(0);
+  expect(await button.getAttribute('aria-label')).not.toContain('word');
+  const describedBy = (await button.getAttribute('aria-describedby')) ?? '';
+  await expect(page.locator(`#${describedBy}`)).toContainText('word');
 });
 
 test('a running session with no reply says so, a stopped one shows no block', async ({

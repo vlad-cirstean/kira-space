@@ -291,6 +291,9 @@ func TestMessageTruncatedOnRuneBoundary(t *testing.T) {
 	if !isValidUTF8(got) {
 		t.Fatalf("truncated message is not valid UTF-8: %q", got)
 	}
+	if !strings.HasSuffix(got, "…") {
+		t.Fatalf("cut message %q does not end with an ellipsis", got)
+	}
 	if last := events[0].LastAssistantMessage; last != got {
 		t.Fatalf("LastAssistantMessage = %q, want same bound as Message %q", last, got)
 	}

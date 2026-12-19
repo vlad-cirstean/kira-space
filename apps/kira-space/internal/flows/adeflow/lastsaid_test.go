@@ -3,6 +3,7 @@ package adeflow_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -82,6 +83,15 @@ func TestSessionLastSaid(t *testing.T) {
 	if s.LastMessage != waiting {
 		t.Fatalf("after empty Stop: %q, want %q kept", s.LastMessage, waiting)
 	}
+
+	// A reply past the 200-byte cap is cut on a word-free byte bound and ends with an ellipsis.
+	long := strings.Repeat("word ", 60)
+	s, res, _ = stop(`{"hook_event_name":"Stop","session_id":"s1","last_assistant_message":"` + long + `","background_tasks":[]}`)
+	if len(s.LastMessage) > 200 || !strings.HasSuffix(s.LastMessage, "…") || !strings.HasPrefix(long, strings.TrimSuffix(s.LastMessage, "…")) {
+		t.Fatalf("after a long Stop: %q (%d bytes), want a prefix of the text ending in an ellipsis", s.LastMessage, len(s.LastMessage))
+	}
+	app.Contract(t, "ade-last-said", "AdeTaskService.Sessions#long", res, lastSaidMask)
+	stop(`{"hook_event_name":"Stop","session_id":"s1","last_assistant_message":"Waiting on the build.","background_tasks":[]}`)
 
 	// The text outlives the session and an app restart.
 	if err := os.WriteFile(hold, nil, 0o644); err != nil {

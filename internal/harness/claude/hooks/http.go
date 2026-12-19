@@ -16,7 +16,7 @@ import (
 const maxHookPayloadBytes = 4 * 1024 * 1024
 
 // maxHookMessageBytes truncates Notification's message field before it reaches HookOptions.OnEvent,
-// on a rune boundary so a multi-byte character is never split.
+// on a rune boundary so a multi-byte character is never split; a cut text ends with "…".
 const maxHookMessageBytes = 200
 
 // rateWindow is one Claude Code rate-limit window as its statusline reports it.
@@ -213,13 +213,14 @@ func DecodeEvent(terminalID string, body []byte) (harness.AgentEvent, error) {
 	}, nil
 }
 
-// truncateMessage bounds s to maxHookMessageBytes, backing off to the nearest earlier rune boundary
-// so a multi-byte UTF-8 character is never split in half.
+// truncateMessage bounds s to maxHookMessageBytes, ending a cut text with "…", on the nearest
+// earlier rune boundary so a multi-byte UTF-8 character is never split in half.
 func truncateMessage(s string) string {
 	if len(s) <= maxHookMessageBytes {
 		return s
 	}
-	b := s[:maxHookMessageBytes]
+	const ellipsis = "…"
+	b := s[:maxHookMessageBytes-len(ellipsis)]
 	for len(b) > 0 {
 		r, size := utf8.DecodeLastRuneInString(b)
 		if r != utf8.RuneError || size != 1 {
@@ -227,5 +228,5 @@ func truncateMessage(s string) string {
 		}
 		b = b[:len(b)-size]
 	}
-	return b
+	return b + ellipsis
 }

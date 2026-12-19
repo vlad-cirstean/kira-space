@@ -4,8 +4,8 @@ import { rowMeta } from '@theme/lib/rowVariants';
 import { computed } from 'vue';
 import type { Session } from '../wire';
 
-// The agent's newest reply as plain text, clamped to two lines. `empty` shows a muted placeholder
-// for a running session that has not replied yet.
+// The agent's newest reply as plain text, clamped to two lines. A span: it sits inside buttons.
+// `empty` shows a muted placeholder for a running session that has not replied yet.
 const props = defineProps<{
   session: Pick<Session, 'state' | 'lastMessage' | 'lastMessageSub'>;
   testid: string;
@@ -22,15 +22,15 @@ const label = computed(() =>
 </script>
 
 <template>
-  <p
+  <span
     v-if="text"
     class="m-0 min-w-0 whitespace-normal break-words text-kira-sm line-clamp-2"
     :data-testid="testid"
     :data-sub="session.lastMessageSub || undefined"
   >
     <span class="text-muted-foreground">{{ label }}</span> <span class="text-fg">{{ text }}</span>
-  </p>
-  <p v-else-if="waiting" class="m-0 min-w-0" :class="rowMeta" :data-testid="testid">
+  </span>
+  <span v-else-if="waiting" class="m-0 block min-w-0" :class="rowMeta" :data-testid="testid">
     {{ t('space.ade.sessionList.noReply.label') }}
-  </p>
+  </span>
 </template>

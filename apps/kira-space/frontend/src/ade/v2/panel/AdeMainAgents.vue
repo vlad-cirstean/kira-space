@@ -45,6 +45,8 @@ const ago = (at: number) => formatRelative(at, now.value.getTime());
           variant="toolbar"
           size="inline"
           class="w-full min-w-0 flex-col items-stretch gap-0.5 whitespace-normal px-1.5 py-1 text-left font-normal text-fg"
+          :aria-label="`${v.tabName}, ${ago(v.session.lastMessageAt || v.session.lastActiveAt)}`"
+          :aria-describedby="`ade-main-said-${v.session.id}`"
           @click="ui.openSession({ taskId, sessionId: v.session.id })"
         >
           <span class="flex min-w-0 items-center gap-1.5">
@@ -54,7 +56,12 @@ const ago = (at: number) => formatRelative(at, now.value.getTime());
               ago(v.session.lastMessageAt || v.session.lastActiveAt)
             }}</span>
           </span>
-          <AdeLastSaid :session="v.session" empty testid="ade-main-last-said" />
+          <AdeLastSaid
+            :id="`ade-main-said-${v.session.id}`"
+            :session="v.session"
+            empty
+            testid="ade-main-last-said"
+          />
         </Button>
       </li>
     </ul>
