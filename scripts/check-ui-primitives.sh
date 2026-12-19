@@ -349,7 +349,7 @@ U212@@v@@GitCredentialDialog.vue|UpdateDialog.vue@@dismiss-only button in a dial
 U213@@vt@@@@progress or success toast (the op chip and the Operations panel show progress and result; toast only errors, P698)@@\btoast(?:\.(?:loading|success|promise|info|warning|message|custom))?\(
 U214@@vt@@AdeTaskActions.vue|AdeReviewActions.vue|useReviewGoToRoute.ts|queries.ts|/bridge/@@task Files window opened outside the task panel header icon, review window Files button or review go-to-file (no menu entry, P704, P926)@@\buseOpenFilesWindow\(|\badeTaskOpenFilesWindow\b
 U215@@vt@@ade/v2/pr/prGlyph.ts@@PR status icon outside prGlyph (use PR_STATE_GLYPH, CHECK_GLYPH, REVIEW_GLYPH, P706)@@['\"](?:git-pull-request-(?:draft|closed)|request-changes)['\"]
-U216@@vm@@@@hand-rolled task ground in mobile (use ColourBand, rowVariants banded or @ade/plan/taskGrid)@@${TOK}BAND(?![\w-])
+U216@@vm@@@@hand-rolled task ground in mobile (use ColourBand, rowVariants banded or @ade/plan/taskGrid)@@${TOK}BAND(?![\w-])|${TOK}(?:hover:)?bg-\(--band(?:-hover)?\)
 GUARDS
 
 # hits: "U<n> path"
