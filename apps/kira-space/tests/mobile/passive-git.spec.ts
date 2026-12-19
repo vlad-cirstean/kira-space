@@ -88,6 +88,35 @@ test('a branch whose remote tip is its tip reads Pushed, an inferred base is mar
   );
 });
 
+// Backend half: adeflow TestPassiveGitRemoteCommits, contract ade-passive-git.
+test('contract: new commits on the remote branch show a fact and the tag', async ({
+  page,
+  server,
+  app,
+}) => {
+  const [fx] = contract<{ upstream: string; upstreamAhead: number; upstreamBehind: number }[]>(
+    'ade-passive-git',
+    'AdeTaskService.Board#remoteAhead',
+  );
+  if (!fx) throw new Error('contract has no row');
+  const b = board();
+  for (const br of b.branches)
+    Object.assign(br, {
+      upstream: fx.upstream,
+      upstreamAhead: fx.upstreamAhead,
+      upstreamBehind: fx.upstreamBehind,
+    });
+  for (const task of b.tasks)
+    task.branchIds = b.branches.filter((x) => x.taskId === task.id).map((x) => x.id);
+  server.state.replies.board = b;
+  await app();
+  await openTask(page, server.url, b);
+  await expect(page.locator(t('phone-branch-remote')).first()).toHaveText(
+    '1 new commit on origin/feat/x',
+  );
+  await expect(page.locator(t('phone-branch-tag')).first()).toHaveText('1 on origin/feat/x');
+});
+
 // Backend half: adeflow TestPassiveGitWorktreeGone, contract ade-passive-git. The fixture board's
 // task's first branch takes the contract row; a merged row is gone and leaves the repo's draft row.
 type GoneRow = { name: string; base: string };

@@ -120,6 +120,10 @@ func TestKiraTimeline(t *testing.T) {
 	putCR(func(*model.GitHostChangeRequest) {})
 	putCR(func(r *model.GitHostChangeRequest) { r.ChecksState = "FAILURE" })
 	putCR(func(r *model.GitHostChangeRequest) { r.ChecksState = "SUCCESS" })
+	putCR(func(r *model.GitHostChangeRequest) { r.ReviewDecision = "CHANGES_REQUESTED" })
+	putCR(func(r *model.GitHostChangeRequest) { r.ReviewDecision = "APPROVED" })
+	putCR(func(r *model.GitHostChangeRequest) { r.State = "closed" })
+	putCR(func(r *model.GitHostChangeRequest) { r.State = "open" }) // reopening records nothing
 	putCR(func(r *model.GitHostChangeRequest) { r.State = "merged" })
 
 	if err := app.W.AdeTask.CloseSession(ctx, adewire.CloseSessionArgs{SessionID: l.SessionID}); err != nil {
@@ -130,7 +134,7 @@ func TestKiraTimeline(t *testing.T) {
 	evs := kiraEvents(t, app, f.taskID, adewire.EventSessionEnd)
 	want := []string{
 		"session.start", "session.input", "session.compact", "session.finished",
-		"pr.open", "ci.change", "ci.change", "pr.merge", "session.end",
+		"pr.open", "ci.change", "ci.change", "pr.change", "pr.change", "pr.change", "pr.merge", "session.end",
 	}
 	if got := kinds(evs); len(got) != len(want) {
 		t.Fatalf("kira events = %v, want %v", got, want)
@@ -144,11 +148,17 @@ func TestKiraTimeline(t *testing.T) {
 	if fin := evs[3]; fin.Tool != "Bash" {
 		t.Fatalf("finished = %+v, want last tool Bash", fin)
 	}
-	if end := evs[8]; end.Ended != adewire.SessionClosed || end.Tool != "Bash" {
+	if end := evs[11]; end.Ended != adewire.SessionClosed || end.Tool != "Bash" {
 		t.Fatalf("end = %+v, want closed after Bash", end)
 	}
 	if ci := evs[5]; ci.Status != adewire.CIFailed || evs[6].Status != adewire.CIPassed {
 		t.Fatalf("ci events = %+v %+v, want failed then passed", evs[5], evs[6])
+	}
+
+	for i, status := range []string{adewire.PRChangesRequested, adewire.PRApproved, adewire.PRClosed} {
+		if got := evs[7+i].Status; got != status {
+			t.Fatalf("pr.change %d status = %q, want %q", i, got, status)
+		}
 	}
 
 	// The tracker forgot the session: the store holds its last tool.

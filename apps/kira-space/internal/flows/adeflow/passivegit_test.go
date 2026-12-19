@@ -3,6 +3,7 @@ package adeflow_test
 import (
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -136,6 +137,37 @@ func TestPassiveGitBranchPushPR(t *testing.T) {
 	if n := len(pushEvents(t, f.app, task.ID)); n != 1 {
 		t.Fatalf("push events after a fetch = %d, want 1", n)
 	}
+}
+
+// Commits another person pushes to the branch's remote ref show as upstream commits the local
+// branch lacks, with no push event.
+func TestPassiveGitRemoteCommits(t *testing.T) {
+	f := newPassiveFixture(t, fakehost.New())
+	task := createTask(t, f.app, "Remote commits", f.rec)
+	f.open(t)
+
+	wt := filepath.Join(ade.TaskWorktreeRoot(f.app.Home, task.ID), "feat-x", "api")
+	f.addWorktree(t, wt, "feat/x", "main")
+	f.waitRow(t, task.ID, "feat/x", func(b adewire.Branch) bool { return b.Worktree == wt })
+	commitIn(t, wt, "a.txt")
+	gitOut(t, wt, "push", "-q", "origin", "feat/x")
+	f.waitRow(t, task.ID, "feat/x", func(b adewire.Branch) bool { return b.RemoteTip != "" })
+	testx.WaitUntil(t, waitFor, func() bool { return len(pushEvents(t, f.app, task.ID)) == 1 })
+
+	other := f.bare.Clone(filepath.Join(t.TempDir(), "other"))
+	gitOut(t, other.Dir, "checkout", "-q", "feat/x")
+	commitIn(t, other.Dir, "b.txt")
+	gitOut(t, other.Dir, "push", "-q", "origin", "feat/x")
+	gitOut(t, f.repo.Dir, "fetch", "-q", f.bare.Dir, "+refs/heads/*:refs/remotes/origin/*")
+
+	row := f.waitRow(t, task.ID, "feat/x", func(b adewire.Branch) bool { return b.UpstreamBehind == 1 })
+	if !strings.HasSuffix(row.Upstream, "origin/feat/x") || row.UpstreamAhead != 0 {
+		t.Fatalf("row = %+v, want one commit behind origin/feat/x and none ahead", row)
+	}
+	if n := len(pushEvents(t, f.app, task.ID)); n != 1 {
+		t.Fatalf("push events = %d, want only the local push", n)
+	}
+	f.app.Contract(t, passiveScenario, "AdeTaskService.Board#remoteAhead", []adewire.Branch{row}, passiveMask)
 }
 
 // A push made before the pass that adopts the row still records and refreshes the change request.

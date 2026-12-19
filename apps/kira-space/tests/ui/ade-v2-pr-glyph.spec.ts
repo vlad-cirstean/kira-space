@@ -155,3 +155,47 @@ test('a merged branch without a PR keeps the merged tag', async ({ relaunch }) =
   await expect(merged.locator(t('ade-branch-pr'))).toHaveCount(0);
   await expect(merged.locator(`${t('ade-tag')}[data-kind="merged"]`)).toHaveCount(1);
 });
+
+test('contract: the tooltip counts comments and reviews, and the root carries the totals', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, control());
+  const glyphEl = page.locator(glyph('b_bill'));
+  await expect(glyphEl).toHaveAttribute('data-comments', '3');
+  await expect(glyphEl).toHaveAttribute('data-reviews', '1');
+  await glyphEl.hover();
+  const tip = page.locator('[data-slot="tooltip-content"]').first();
+  await expect(tip.locator('[data-part="comments"]')).toHaveText('3 comments');
+  await expect(tip.locator('[data-part="reviews"]')).toHaveText('1 review');
+  await expect(page.locator(glyph('b_hooks'))).not.toHaveAttribute('data-comments', /.+/);
+});
+
+test('contract: a PR closed without merge says so, with its comment count', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, control());
+  const closed = page.locator(glyph('b_billdash'));
+  await expect(closed).toHaveAttribute('data-pr-state', 'closed');
+  await expect(closed).toHaveAttribute('data-tone', 'grey');
+  await closed.hover();
+  const tip = page.locator('[data-slot="tooltip-content"]').first();
+  await expect(tip.locator(t('pr-glyph-tip')).locator('> div').nth(1)).toHaveText(
+    /^Closed without merge into \S+$/,
+  );
+  await expect(tip.locator('[data-part="comments"]')).toHaveText('2 comments');
+  await expect(tip.locator('[data-part="reviews"]')).toHaveCount(0);
+});
+
+test('contract: the task view tooltip shows the closed state and the counts too', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, control());
+  await openTask(page, 'T_bill');
+  const line = page.locator(`${t('ade-task-branch-pr')}[data-branch-id="b_billdash"]`);
+  await line.locator(t('ade-task-branch-pr-state')).hover();
+  const tip = page.locator('[data-slot="tooltip-content"]').first();
+  await expect(tip.locator(t('pr-glyph-tip')).locator('> div').first()).toHaveText(
+    /^Closed without merge into \S+$/,
+  );
+  await expect(tip.locator('[data-part="comments"]')).toHaveText('2 comments');
+});

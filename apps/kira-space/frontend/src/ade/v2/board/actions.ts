@@ -3,6 +3,7 @@ import type { TextPart } from '@theme/varText';
 import { formatCompactDuration } from '@workbench/behaviour/format';
 import type { Branch, Plan, Task } from '../wire';
 import { type BranchGraph, shortBranchName } from './branchGraph';
+import { upstreamName } from './branchState';
 import { branchParts } from './catalogParts';
 import { type RebaseAct, rebaseActs } from './rebaseActions';
 import type { StatusLabel } from './status';
@@ -407,12 +408,12 @@ const remoteAhead: Rule = (i) =>
         'remoteAhead',
         t('space.ade.board.branchTag.remoteAhead.label', {
           count: i.branch.upstreamBehind,
-          upstream: i.branch.upstream,
+          upstream: upstreamName(i.branch),
         }),
         'amber',
         t('space.ade.board.branchTag.remoteAhead.tooltip', {
           count: i.branch.upstreamBehind,
-          upstream: i.branch.upstream,
+          upstream: upstreamName(i.branch),
         }),
       )
     : null;

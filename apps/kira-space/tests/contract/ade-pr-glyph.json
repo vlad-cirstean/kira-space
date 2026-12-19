@@ -2,6 +2,15 @@
   "AdeTaskService.ChangeRequests": {
     "branchUrls": null,
     "branches": {
+      "feat/billing-dashboard": {
+        "baseRef": "main",
+        "checksState": "",
+        "comments": 2,
+        "number": 1433,
+        "state": "closed",
+        "title": "Billing dashboard",
+        "url": "https://forge.test/acme/api/pull/1433"
+      },
       "feat/oauth-login-ui": {
         "baseRef": "main",
         "checksState": "PENDING",
@@ -13,9 +22,11 @@
       "feat/usage-billing": {
         "baseRef": "main",
         "checksState": "FAILURE",
+        "comments": 3,
         "mergeable": "conflicting",
         "number": 1427,
         "reviewDecision": "CHANGES_REQUESTED",
+        "reviews": 1,
         "state": "open",
         "title": "Usage-based billing",
         "url": "https://forge.test/acme/api/pull/1427"

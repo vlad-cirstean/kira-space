@@ -1,4 +1,6 @@
+import { contract } from '../ui/support/contract';
 import { expect, test } from './fixtures';
+import { fixture } from './support/mockServer';
 
 // Pull request glyphs on the Plan tab, against the committed change-requests fixture.
 
@@ -42,4 +44,30 @@ test('a draft is grey and a merged PR shows no checks', async ({ page }) => {
   await expect(merged).toHaveAttribute('data-pr-state', 'merged');
   await expect(merged).toHaveAttribute('data-tone', 'purple');
   await expect(merged).not.toHaveAttribute('data-checks', /.+/);
+});
+
+// Backend half: adeflow TestChangeRequestGlyphStatus, contract ade-pr-glyph (keyed by branch name).
+test('contract: comment and review totals show as lines, a PR closed without merge says so', async ({
+  page,
+  server,
+}) => {
+  const board = fixture('board') as { branches: { id: string; name: string }[] };
+  const byName = contract<{ branches: Record<string, unknown> }>(
+    'ade-pr-glyph',
+    'AdeTaskService.ChangeRequests',
+  ).branches;
+  const branches: Record<string, unknown> = {};
+  for (const [name, cr] of Object.entries(byName)) {
+    const id = board.branches.find((b) => b.name === name)?.id;
+    if (id) branches[id] = cr;
+  }
+  server.state.replies.changeRequests = { ...(fixture('change-requests') as object), branches };
+  await page.reload();
+  await page.locator(t('tab-plan')).click();
+  const bill = page.locator(`${t('plan-task-pr')}[data-branch-id="b_bill"]`);
+  await expect(bill.locator('[data-part="comments"]')).toHaveText('3 comments');
+  await expect(bill.locator('[data-part="reviews"]')).toHaveText('1 review');
+  const closed = page.locator(`${t('plan-task-pr')}[data-branch-id="b_billdash"]`);
+  await expect(closed.locator('[data-part="state"]')).toHaveText(/^Closed without merge/);
+  await expect(closed.locator('[data-part="comments"]')).toHaveText('2 comments');
 });

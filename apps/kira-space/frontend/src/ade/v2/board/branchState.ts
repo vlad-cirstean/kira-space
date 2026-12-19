@@ -8,10 +8,17 @@ export function pushState(b: Pick<Branch, 'remoteTip' | 'tip'>): 'none' | 'pushe
   return b.remoteTip === b.tip ? 'pushed' : 'ahead';
 }
 
+/** The tracked remote branch as `origin/feat-x`; the inventory reports it as a full ref. */
+export const upstreamName = (b: Pick<Branch, 'upstream'>): string =>
+  b.upstream.replace(/^refs\/remotes\//, '');
+
 /** `2 new commits on origin/feat-x`: commits on the remote branch this one lacks; `''` at none. */
 export function remoteAheadText(b: Pick<Branch, 'upstream' | 'upstreamBehind'>): string {
   return b.upstreamBehind > 0
-    ? t('space.ade.branch.remoteAhead.label', { count: b.upstreamBehind, upstream: b.upstream })
+    ? t('space.ade.branch.remoteAhead.label', {
+        count: b.upstreamBehind,
+        upstream: upstreamName(b),
+      })
     : '';
 }
 
