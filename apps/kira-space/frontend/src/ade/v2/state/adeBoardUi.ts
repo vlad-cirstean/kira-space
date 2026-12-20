@@ -23,9 +23,22 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
   const runTaskId = ref<string | null>(null);
   const showAllItems = usePersistedState('kira.ade.showAllItems', false);
   const showHistory = usePersistedState('kira.ade.showHistory', false);
+  /** Opened branch folds (`${view}:${taskId}`); in memory, so each launch starts folded. */
+  const branchFoldOpen = ref(new Set<string>());
 
   function select(taskId: string | null): void {
     selectedTaskId.value = taskId;
+  }
+
+  function foldOpen(foldView: 'card' | 'panel', taskId: string): boolean {
+    return branchFoldOpen.value.has(`${foldView}:${taskId}`);
+  }
+
+  function setFoldOpen(foldView: 'card' | 'panel', taskId: string, open: boolean): void {
+    const next = new Set(branchFoldOpen.value);
+    if (open) next.add(`${foldView}:${taskId}`);
+    else next.delete(`${foldView}:${taskId}`);
+    branchFoldOpen.value = next;
   }
 
   /** Opens the task's Main tab at one of its branch rows. */
@@ -68,6 +81,8 @@ export const useAdeBoardUiStore = defineStore('adeBoardUi', () => {
     revealBranch,
     showAllItems,
     showHistory,
+    foldOpen,
+    setFoldOpen,
     select,
     showBranch,
     openTask,

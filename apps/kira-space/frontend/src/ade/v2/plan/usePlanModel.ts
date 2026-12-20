@@ -13,6 +13,7 @@ import { useAgentSessionsStore } from '../../state';
 import { withTuiActivity } from '../activity';
 import { type BranchTag, branchTag, type TaskCell, taskCell } from '../board/actions';
 import { type BaseMarker, baseMarker } from '../board/baseMarker';
+import { foldBranchRows, keepShown } from '../board/branchFold';
 import { isDraft } from '../board/branchGraph';
 import { buildCalendar, type Calendar } from '../board/calendar';
 import { type BranchLine2, branchLine2, taskTitle } from '../board/labels';
@@ -97,6 +98,10 @@ export interface CardModel {
   /** The own session that spoke last; null when none has. */
   lastSaid: Session | null;
   rows: BranchRowModel[];
+  /** `rows` as the folded list shows them (tree order); `rows` itself never shrinks. */
+  foldRows: BranchRowModel[];
+  /** Rows the folded list leaves out. */
+  foldHidden: number;
   review: boolean;
   parked: boolean;
   orchestrator: boolean;
@@ -118,6 +123,7 @@ interface Ctx {
   sessions: readonly Session[];
   mainName: ReadonlyMap<string, string>;
   prTitle: (branchId: string) => string;
+  hasPr: (branchId: string) => boolean;
   repoLabel: (codeRepoId: string) => string;
   nowMs: number;
   /** Built once per rebuild: each card looks up by id instead of scanning every list. */
@@ -249,6 +255,21 @@ function childrenOf(c: Ctx, id: string): ChildModel[] {
   });
 }
 
+function foldOf(
+  c: Ctx,
+  rows: BranchRowModel[],
+): { foldRows: BranchRowModel[]; foldHidden: number } {
+  const { shown, hidden } = foldBranchRows(
+    rows.map((r) => ({
+      id: r.id,
+      depth: r.depth,
+      temp: r.branch.temp === true,
+      keep: keepShown(r.branch, c.hasPr(r.id), !!r.sessions && r.sessions.state !== 'none'),
+    })),
+  );
+  return { foldRows: rows.filter((r) => shown.has(r.id)), foldHidden: hidden };
+}
+
 function buildCard(c: Ctx, id: string): CardModel | null {
   const graph = c.view.graph;
   const entry = c.view.entries.get(id);
@@ -263,6 +284,7 @@ function buildCard(c: Ctx, id: string): CardModel | null {
   const mine = branches.filter((br) => br.kind === 'mine');
   const needsOf = c.index.askByTask.get(id);
   const title = taskTitle(task, first, first ? c.prTitle(first.id) : '');
+  const rows = c.view.branchRows(id).map(({ id: bid, depth }) => buildRow(c, task, bid, depth));
   const key = task.jira?.key ?? '';
   return {
     task,
@@ -280,7 +302,8 @@ function buildCard(c: Ctx, id: string): CardModel | null {
     waits: c.index.waitsByTask.get(id) ?? [],
     sessions: taskSessionsOf(sessions),
     lastSaid: lastSaidOf(sessions),
-    rows: c.view.branchRows(id).map(({ id: bid, depth }) => buildRow(c, task, bid, depth)),
+    rows,
+    ...foldOf(c, rows),
     review: task.kind === 'review',
     parked: task.kind === 'parked',
     orchestrator: children.length > 0,
@@ -421,6 +444,7 @@ function buildPlanModel() {
       sessions: sessions.value,
       mainName: new Map(b.repos.map((r) => [r.codeRepoId, r.mainName])),
       prTitle: (id) => changeRequests.data.value?.branches[id]?.title ?? '',
+      hasPr: (id) => !!changeRequests.data.value?.branches[id],
       repoLabel,
       nowMs: now.value.getTime(),
       index: buildIndex(b, history.value, needsYou, sessions.value),

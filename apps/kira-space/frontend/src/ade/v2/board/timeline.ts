@@ -119,16 +119,19 @@ function makeBranchRows(
     if (!t) return [];
     const inTask = (id: string): boolean => graph.byBranch.get(id)?.taskId === taskId;
     const label = (id: string): string => repoLabel(graph.byBranch.get(id)?.codeRepoId ?? '');
-    const sorted = [...t.branchIds].sort((a, b) =>
-      label(a) < label(b) ? -1 : label(a) > label(b) ? 1 : 0,
-    );
+    const temp = (id: string): number => (graph.byBranch.get(id)?.temp ? 1 : 0);
+    // Repo label, then non-temp first; stable on append order.
+    const byLabelThenTemp = (a: string, b: string): number =>
+      label(a) < label(b) ? -1 : label(a) > label(b) ? 1 : temp(a) - temp(b);
+    const sorted = [...t.branchIds].sort(byLabelThenTemp);
     const out: { id: string; depth: number }[] = [];
     const emitted = new Set<string>();
     const walk = (id: string, depth: number): void => {
       if (emitted.has(id)) return;
       emitted.add(id);
       out.push({ id, depth });
-      for (const c of graph.kids.get(id) ?? []) if (inTask(c)) walk(c, depth + 1);
+      const kids = [...(graph.kids.get(id) ?? [])].sort((a, b) => temp(a) - temp(b));
+      for (const c of kids) if (inTask(c)) walk(c, depth + 1);
     };
     for (const id of sorted) {
       const p = graph.parentOf.get(id);

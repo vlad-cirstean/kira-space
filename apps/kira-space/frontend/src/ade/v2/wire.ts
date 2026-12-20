@@ -225,6 +225,8 @@ export interface Branch {
   addedAt: number;
   /** '' user-made, 'agent' declared or named by an agent through the Kira Space tools. */
   origin: '' | 'agent';
+  /** A scratch branch the board folds away unless it needs the owner. */
+  temp?: boolean;
   /** The stored base no longer resolves (deleted or renamed). */
   baseMissing: boolean;
   /** Previous base's display name while a Change base awaits a verified rebase; '' otherwise. */

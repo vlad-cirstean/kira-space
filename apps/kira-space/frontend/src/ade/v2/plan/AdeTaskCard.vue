@@ -27,6 +27,7 @@ import AdeLastSaid from '../sessions/AdeLastSaid.vue';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import AdeAttention from './AdeAttention.vue';
+import AdeBranchFoldToggle from './AdeBranchFoldToggle.vue';
 import AdeBranchRow from './AdeBranchRow.vue';
 import AdeEstimateChip from './AdeEstimateChip.vue';
 import AdeOpStatus from './AdeOpStatus.vue';
@@ -56,6 +57,7 @@ const props = defineProps<{ card: CardModel }>();
 const emit = defineEmits<{ select: []; forcePush: [row: BranchRowModel] }>();
 
 const ui = useAdeBoardUiStore();
+const foldOpen = computed(() => ui.foldOpen('card', props.card.task.id));
 const dialogs = useAdeDialogsStore();
 const { view, boardQuery } = usePlanModel();
 const taskMenu = useTaskMenu(() => props.card);
@@ -245,13 +247,19 @@ const boxClass = computed(() => {
         class="px-2 pb-1"
       />
       <AdeBranchRow
-        v-for="row in card.rows"
+        v-for="row in foldOpen ? card.rows : card.foldRows"
         :key="row.id"
         :row="row"
         :hue="card.hue"
         :draft-repo-ids="draftRepoIds"
         editable
         @force-push="emit('forcePush', row)"
+      />
+      <AdeBranchFoldToggle
+        v-if="card.foldHidden > 0"
+        :hidden="card.foldHidden"
+        :open="foldOpen"
+        @toggle="ui.setFoldOpen('card', card.task.id, !foldOpen)"
       />
       <AdeTaskChildren v-if="card.orchestrator" :card="card" />
     </Card>
