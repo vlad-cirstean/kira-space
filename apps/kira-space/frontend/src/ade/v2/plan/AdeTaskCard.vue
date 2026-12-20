@@ -27,7 +27,6 @@ import AdeSandboxChip from '../sandbox/AdeSandboxChip.vue';
 import AdeLastSaid from '../sessions/AdeLastSaid.vue';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
-import AdeAttention from './AdeAttention.vue';
 import AdeBranchFoldToggle from './AdeBranchFoldToggle.vue';
 import AdeBranchRow from './AdeBranchRow.vue';
 import AdeEstimateChip from './AdeEstimateChip.vue';
@@ -224,11 +223,6 @@ const boxClass = computed(() => {
               <HostBadge v-if="card.task.hostId" :host-id="card.task.hostId" class="max-w-24" />
               <AdeSandboxChip :task="card.task" />
               <AdeOpStatus :task-id="card.task.id" />
-              <AdeAttention
-                v-if="card.attention"
-                :tip="card.attention"
-                :item="card.attentionItem"
-              />
               <AdeAutomationChip :task-id="card.task.id" />
               <span v-if="card.parent" class="inline-flex min-w-0 max-w-24">
                 <AdeParentChip

@@ -114,15 +114,6 @@ const KIND_LABEL = {
   stopped: 'space.ade.needs.kind.stopped.label',
 } as const satisfies Record<WaitKind, MessageKey>;
 
-const ACTION_LABEL = {
-  Open: 'common.action.open.label',
-  Approve: 'common.action.approve.label',
-  'See error': 'space.ade.needs.action.seeError.label',
-  'Re-merge': 'space.ade.needs.action.reMerge.label',
-  Acknowledge: 'space.ade.needs.action.acknowledge.label',
-  Attach: 'common.action.attach.label',
-} as const satisfies Record<NeedsAction, MessageKey>;
-
 export function needsKindLabel(kind: WaitKind): string {
   return t(KIND_LABEL[kind]);
 }
@@ -156,10 +147,6 @@ export function statusChips(
   };
 }
 
-export function needsActionLabel(action: NeedsItem['action']): string {
-  return t(ACTION_LABEL[action]);
-}
-
 export interface NeedsItem {
   id: string;
   kind: WaitKind;
@@ -179,7 +166,7 @@ export interface NeedsItem {
   worktree?: { codeRepoId: string; path: string };
 }
 
-/** A waiting agent: the kind that puts a `!` on a card and row. */
+/** A waiting agent: the kind whose chip opens its session. */
 export type AskItem = NeedsItem & { kind: 'question'; action: 'Open' };
 
 export function isAsk(n: NeedsItem): n is AskItem {
@@ -309,6 +296,7 @@ function sessionItems(c: Ctx): NeedsItem[] {
           what: s.branchId
             ? t('space.ade.needs.what.question.label', { branch: c.nameOf(s.branchId) })
             : t('space.ade.needs.what.questionSpec.label'),
+          subject: s.branchId ? c.nameOf(s.branchId) : '',
           ageMs: c.age(s.lastActiveAt),
         }),
       );

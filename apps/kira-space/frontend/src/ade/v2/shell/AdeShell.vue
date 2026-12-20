@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { Tabs, TabsList, TabsTrigger, tabChipVariants } from '@theme/components/ui/tabs';
 import { t } from '@theme/i18n';
-import { computed, defineAsyncComponent, onMounted, onScopeDispose } from 'vue';
+import { computed, defineAsyncComponent, onMounted, onScopeDispose, provide } from 'vue';
 import { control } from '../../../bridge/control';
 import AdeAddPopover from '../AdeAddPopover.vue';
+import { askOpenerKey } from '../askOpener';
 import { shelfOf } from '../board/shelf';
 import { prefetchNotesEditor } from '../notes/asyncEditor';
 import AdePanel from '../panel/AdePanel.vue';
 import AdePlanView from '../plan/AdePlanView.vue';
+import { useAttentionAction } from '../plan/useAttentionAction';
 import { usePlanModel } from '../plan/usePlanModel';
 import { useReviewCode } from '../review/useReviewCode';
 import { type AdeView, useAdeBoardUiStore } from '../state/adeBoardUi';
@@ -29,6 +31,7 @@ const AdeServicesGateDialog = defineAsyncComponent(
 const AdeWorkflowsPage = defineAsyncComponent(() => import('../workflows/AdeWorkflowsPage.vue'));
 
 const ui = useAdeBoardUiStore();
+provide(askOpenerKey, useAttentionAction());
 
 function onView(view: unknown): void {
   void switchAdeView(view as AdeView);

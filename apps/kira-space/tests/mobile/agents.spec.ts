@@ -62,6 +62,28 @@ test.describe('with agent input', () => {
     await expect(item.locator(t('needs-terminal'))).toBeVisible();
   });
 
+  test('the plan row keeps the question chip plain and the task screen keeps Reply', async ({
+    page,
+    server,
+  }) => {
+    const row = page.locator(`${t('plan-task')}[data-task-id="T_auth"]`);
+    await page.locator(t('tab-plan')).click();
+    await expect(async () => {
+      server.emit('kira:agent:event', ASK);
+      await expect(row.locator(`${t('ade-task-status')}[data-kind="question"]`)).toBeVisible({
+        timeout: 500,
+      });
+    }).toPass();
+    await expect(row.locator(`${t('ade-task-status')}[data-kind="question"]`)).not.toHaveJSProperty(
+      'tagName',
+      'BUTTON',
+    );
+    await row.locator(t('plan-task-link')).click();
+    const item = page.locator(t('task-needs')).filter({ hasText: 'waiting for your answer' });
+    await waitForQuestion(server, item);
+    await expect(item.locator(t('needs-reply'))).toBeVisible();
+  });
+
   test('closing a reply with text asks before discarding it', async ({ page, server }) => {
     const item = page.locator(t('task-needs')).filter({ hasText: 'waiting for your answer' });
     await waitForQuestion(server, item);

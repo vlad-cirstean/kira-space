@@ -8155,9 +8155,6 @@
           "acknowledge": {
             "label": "Acknowledge"
           },
-          "reMerge": {
-            "label": "Re-merge"
-          },
           "seeError": {
             "label": "See error"
           }
@@ -9070,14 +9067,8 @@
         }
       },
       "rowTip": {
-        "onClick": {
-          "label": "On click"
-        },
         "owner": {
           "label": "Owner"
-        },
-        "waitingSince": {
-          "label": "Waiting since"
         }
       },
       "sandbox": {

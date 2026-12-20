@@ -17,7 +17,7 @@ import { foldBranchRows, keepShown } from '../board/branchFold';
 import { isDraft } from '../board/branchGraph';
 import { buildCalendar, type Calendar } from '../board/calendar';
 import { type BranchLine2, branchLine2, taskTitle } from '../board/labels';
-import { type AskItem, buildNeedsYou, isAsk, type NeedsItem } from '../board/needsYou';
+import { buildNeedsYou, type NeedsItem } from '../board/needsYou';
 import { shelfOf, type TaskShelf } from '../board/shelf';
 import { type StepLine, stepLineOf } from '../board/stepLine';
 import {
@@ -50,9 +50,6 @@ export interface BranchRowModel {
   tag: BranchTag;
   /** Nothing for a branch not in any target. */
   chips: Pick<BranchLine2, 'merged' | 'deployed' | 'divider'>;
-  /** `''` when the branch needs nothing from the user. */
-  attention: string;
-  attentionItem: AskItem | null;
   attach: AttachFact | null;
   /** 'HEAD' = detached commit; null when it matches the row's own branch. */
   checkedOut: string | null;
@@ -90,8 +87,6 @@ export interface CardModel {
   /** Empty when none or equal to the title. */
   issueKey: string;
   repos: string[];
-  attention: string;
-  attentionItem: AskItem | null;
   /** Every wait of the task, most urgent first. */
   waits: NeedsItem[];
   sessions: TaskSessions | null;
@@ -133,9 +128,6 @@ interface Ctx {
 interface CtxIndex {
   subtasksOf: ReadonlyMap<string, Task[]>;
   archivedSubtasks: ReadonlyMap<string, string[]>;
-  /** First asking item per branch and per task. */
-  askByBranch: ReadonlyMap<string, AskItem>;
-  askByTask: ReadonlyMap<string, AskItem>;
   waitsByTask: ReadonlyMap<string, NeedsItem[]>;
   sessionsByTask: ReadonlyMap<string, Session[]>;
   branchesWithSession: ReadonlySet<string>;
@@ -157,14 +149,9 @@ function buildIndex(
   for (const x of board.tasks) if (x.parentId) pushTo(subtasksOf, x.parentId, x);
   const archivedSubtasks = new Map<string, string[]>();
   for (const h of history) if (h.parentId) pushTo(archivedSubtasks, h.parentId, h.taskId);
-  const askByBranch = new Map<string, AskItem>();
-  const askByTask = new Map<string, AskItem>();
   const waitsByTask = new Map<string, NeedsItem[]>();
   for (const n of needs) {
     pushTo(waitsByTask, n.taskId, n);
-    if (!isAsk(n)) continue;
-    if (n.branchId && !askByBranch.has(n.branchId)) askByBranch.set(n.branchId, n);
-    if (n.taskId && !askByTask.has(n.taskId)) askByTask.set(n.taskId, n);
   }
   const sessionsByTask = new Map<string, Session[]>();
   const branchesWithSession = new Set<string>();
@@ -175,8 +162,6 @@ function buildIndex(
   return {
     subtasksOf,
     archivedSubtasks,
-    askByBranch,
-    askByTask,
     waitsByTask,
     sessionsByTask,
     branchesWithSession,
@@ -187,7 +172,6 @@ function buildRow(c: Ctx, task: Task, bid: string, depth: number): BranchRowMode
   const graph = c.view.graph;
   const br = graph.byBranch.get(bid) as Branch;
   const draft = isDraft(br);
-  const attn = c.index.askByBranch.get(bid);
   const main = c.mainName.get(br.codeRepoId) ?? '';
   const line2 = branchLine2(br, graph, c.prTitle(bid));
   const own = (c.index.sessionsByTask.get(task.id) ?? []).filter((x) => x.branchId === bid);
@@ -212,8 +196,6 @@ function buildRow(c: Ctx, task: Task, bid: string, depth: number): BranchRowMode
       mainName: main,
     }),
     chips: { merged: line2.merged, deployed: line2.deployed, divider: line2.divider },
-    attention: attn?.what ?? '',
-    attentionItem: attn ?? null,
     attach: attachOf(br, (id) => {
       const other = graph.byTask.get(id);
       return other ? titleOfTask(c, other) : t('space.ade.board.newTask.label');
@@ -281,7 +263,6 @@ function buildCard(c: Ctx, id: string): CardModel | null {
   const cell = taskCell({ task, branches });
   const first = branches[0];
   const mine = branches.filter((br) => br.kind === 'mine');
-  const needsOf = c.index.askByTask.get(id);
   const title = taskTitle(task, first, first ? c.prTitle(first.id) : '');
   const rows = c.view.branchRows(id).map(({ id: bid, depth }) => buildRow(c, task, bid, depth));
   const key = task.jira?.key ?? '';
@@ -296,8 +277,6 @@ function buildCard(c: Ctx, id: string): CardModel | null {
     meta: entryMeta(c.cal, entry),
     issueKey: key && key !== title ? key : '',
     repos: repoNamesOf(c, branches),
-    attention: needsOf?.what ?? '',
-    attentionItem: needsOf ?? null,
     waits: c.index.waitsByTask.get(id) ?? [],
     sessions: taskSessionsOf(sessions),
     lastSaid: lastSaidOf(sessions),

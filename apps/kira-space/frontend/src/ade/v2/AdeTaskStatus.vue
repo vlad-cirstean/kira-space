@@ -4,8 +4,9 @@ import TooltipDetails from '@theme/components/TooltipDetails.vue';
 import { Badge } from '@theme/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@theme/components/ui/tooltip';
 import { t } from '@theme/i18n';
-import { computed } from 'vue';
-import { type NeedsItem, needsKindLabel, statusChips } from './board/needsYou';
+import { computed, inject } from 'vue';
+import { askOpenerKey } from './askOpener';
+import { isAsk, type NeedsItem, needsKindLabel, statusChips } from './board/needsYou';
 import type { StepLine } from './board/stepLine';
 
 // A task's status cell: the step it is on, then up to three distinct wait chips, most urgent
@@ -16,7 +17,9 @@ const props = defineProps<{ line: StepLine; waits: readonly NeedsItem[]; parked?
 
 const shown = computed(() => statusChips(props.waits));
 const first = computed(() => shown.value.chips[0]);
-const extra = computed(() => shown.value.chips.slice(1));
+// Only the desktop shell provides an opener; elsewhere the chip stays plain.
+const opener = inject(askOpenerKey, null);
+const ask = computed(() => (opener ? (props.waits.find(isAsk) ?? null) : null));
 const parkedLabel = computed(() =>
   props.parked && !props.line.step && !first.value ? t('space.ade.board.noTracking.label') : '',
 );
@@ -49,37 +52,46 @@ const hasTip = computed(() => !!(props.line.step || rows.value.length || hint.va
               line.step
             }}</span
           >
+          <template v-for="(c, i) in shown.chips" :key="c.kind">
+            <Badge
+              v-if="c.kind === 'question' && opener && ask"
+              as="button"
+              type="button"
+              :variant="c.tone"
+              class="min-w-0 truncate focus-visible:focus-ring"
+              :aria-label="ask.what"
+              :aria-busy="opener.busy.value || undefined"
+              :disabled="opener.busy.value"
+              :data-testid="i === 0 ? 'ade-task-status' : 'ade-task-status-extra'"
+              :data-kind="c.kind"
+              :data-tone="c.tone"
+              @click.stop="opener.perform(ask)"
+              @keydown.enter.stop
+              @keydown.space.stop
+              >{{
+                c.label
+              }}</Badge
+            >
+            <Badge
+              v-else
+              :variant="c.tone"
+              class="min-w-0 truncate"
+              :data-testid="i === 0 ? 'ade-task-status' : 'ade-task-status-extra'"
+              :data-kind="c.kind"
+              :data-tone="c.tone"
+              >{{
+                c.label
+              }}</Badge
+            >
+          </template>
           <Badge
-            v-if="first"
-            :variant="first.tone"
-            class="min-w-0 truncate"
-            data-testid="ade-task-status"
-            :data-kind="first.kind"
-            :data-tone="first.tone"
-            >{{
-              first.label
-            }}</Badge
-          >
-          <Badge
-            v-else-if="parkedLabel"
+            v-if="!first && parkedLabel"
             class="min-w-0 truncate text-muted-foreground"
             data-testid="ade-task-status"
             data-kind="parked"
             data-tone=""
             >{{
               parkedLabel
-            }}</Badge
-          >
-          <Badge
-            v-for="c in extra"
-            :key="c.kind"
-            :variant="c.tone"
-            class="min-w-0 truncate"
-            data-testid="ade-task-status-extra"
-            :data-kind="c.kind"
-            :data-tone="c.tone"
-            >{{
-              c.label
             }}</Badge
           >
           <Badge v-if="shown.more" class="shrink-0" data-testid="ade-task-status-more"

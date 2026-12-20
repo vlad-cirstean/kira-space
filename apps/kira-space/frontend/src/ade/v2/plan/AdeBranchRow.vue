@@ -38,7 +38,6 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { TONE_TEXT_CLASS } from '../tones';
-import AdeAttention from './AdeAttention.vue';
 import AdeBranchChips from './AdeBranchChips.vue';
 import AdeBranchMarks from './AdeBranchMarks.vue';
 import AdeBranchPr from './AdeBranchPr.vue';
@@ -359,7 +358,6 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
               <AdeBranchChips :chips="row.chips" />
             </span>
           </div>
-          <AdeAttention v-if="row.attention" :tip="row.attention" :item="row.attentionItem" />
         </div>
       </AdeBranchTip>
       <div data-slot="ade-row-actions" :class="ADE_ROW_ACTIONS">
@@ -519,7 +517,6 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
         </div>
         <div class="flex shrink-0 items-center gap-1">
           <AdeOpStatus :task-id="row.branch.taskId" :branch-id="row.id" />
-          <AdeAttention v-if="row.attention" :tip="row.attention" :item="row.attentionItem" />
           <TooltipIconButton
             v-for="a in split.shown.filter((x) => VARIANT[x.kind] === 'dialog-danger')"
             :key="a.act?.id ?? a.kind"
