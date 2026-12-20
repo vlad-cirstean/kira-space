@@ -11,41 +11,26 @@ import { IPC } from './support/ipcChannels';
 const menuOf = async (page: Page, id: string) =>
   page.locator(card(id)).click({ button: 'right', position: { x: 60, y: 30 } });
 
-test('contract: Mark done sends the backend patch', async ({ relaunch }) => {
-  const args = contract<{ patch: { done: boolean } }>(
-    'ade-task-status',
-    'args:AdeTaskService.UpdateTask#done=true',
-  );
-  const { window: page, control } = await openPlan(relaunch);
-  await menuOf(page, 'T_alerts');
-  await expect(page.locator(item('ade-task-done'))).toHaveText('Mark done');
-  await page.locator(item('ade-task-done')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskUpdateTask)[0]?.args).toMatchObject({
-    taskId: 'T_alerts',
-    patch: { done: args.patch.done },
-  });
-});
-
-test('contract: Reopen sends the backend patch on a done task', async ({ relaunch }) => {
-  const args = contract<{ patch: { done: boolean } }>(
-    'ade-task-status',
-    'args:AdeTaskService.UpdateTask#done=false',
-  );
-  const { window: page, control } = await openPlan(relaunch, [
-    {
+for (const c of [
+  { done: true, label: 'Mark done', key: 'args:AdeTaskService.UpdateTask#done=true' },
+  { done: false, label: 'Reopen', key: 'args:AdeTaskService.UpdateTask#done=false' },
+]) {
+  test(`contract: ${c.label} sends the backend patch`, async ({ relaunch }) => {
+    const args = contract<{ patch: { done: boolean } }>('ade-task-status', c.key);
+    const board = {
       channel: IPC.adeTaskBoard,
       response: adeBoard((b) => {
-        for (const x of b.tasks) x.done = true;
+        for (const x of b.tasks) x.done = !c.done;
       }),
-    },
-  ]);
-  await menuOf(page, 'T_alerts');
-  await expect(page.locator(item('ade-task-done'))).toHaveText('Reopen');
-  await page.locator(item('ade-task-done')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskUpdateTask)[0]?.args).toMatchObject({
-    taskId: 'T_alerts',
-    patch: { done: args.patch.done },
+    };
+    const { window: page, control } = await openPlan(relaunch, c.done ? [] : [board]);
+    await menuOf(page, 'T_alerts');
+    await expect(page.locator(item('ade-task-done'))).toHaveText(c.label);
+    await page.locator(item('ade-task-done')).click();
+    await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);
+    expect(calls(control, IPC.adeTaskUpdateTask)[0]?.args).toMatchObject({
+      taskId: 'T_alerts',
+      patch: { done: args.patch.done },
+    });
   });
-});
+}
