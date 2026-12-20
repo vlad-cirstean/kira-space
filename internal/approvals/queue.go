@@ -15,13 +15,14 @@ import (
 
 // Kinds known to the apps.
 const (
-	KindDbQuery      = "db.query"
-	KindDbResponse   = "db.response"
-	KindDbExemption  = "db.exemption"
-	KindTaskCreate   = "task.create"
-	KindScriptRun    = "script.run"
-	KindExecRun      = "exec.run"
-	KindExecResponse = "exec.response"
+	KindDbQuery         = "db.query"
+	KindDbResponse      = "db.response"
+	KindDbExemption     = "db.exemption"
+	KindTaskCreate      = "task.create"
+	KindWorktreePrepare = "worktree.prepare"
+	KindScriptRun       = "script.run"
+	KindExecRun         = "exec.run"
+	KindExecResponse    = "exec.response"
 )
 
 // Item is one pending approval as the window renders it; Payload is per kind, validated by the

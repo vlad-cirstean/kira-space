@@ -59,7 +59,7 @@ func (b *TaskBoard) openTaskRequest(parentID string, p childPlan, expires time.T
 		// Plain strings and slices only; a failure is a programming error.
 		panic("ade: task request payload: " + err.Error())
 	}
-	r, open := b.openAgentRequest(approvals.KindTaskCreate, parentID, maxOpenTaskRequests, func(string) approvals.Item {
+	r, open := b.openAgentRequest(approvals.KindTaskCreate, parentID, nil, maxOpenTaskRequests, func(string) approvals.Item {
 		return approvals.Item{
 			CreatedAt: b.deps.Now().UnixMilli(), ExpiresAt: expires.UnixMilli(),
 			Origin:    approvals.Origin{Task: p.parentTitle, Step: p.step, Source: p.source},

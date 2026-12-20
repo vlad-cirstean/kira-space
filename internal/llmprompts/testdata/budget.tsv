@@ -112,6 +112,7 @@ headless.tool.state.action.workflow.pick	75
 headless.tool.state.action.status.set	86
 headless.tool.state.action.note.add	48
 headless.tool.state.action.message.send	106
+headless.tool.state.action.worktree.prepare	131
 ade.mailbox.delivery	118
 space.compact.reminder	873
 host.ops	737

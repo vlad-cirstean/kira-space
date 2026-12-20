@@ -158,6 +158,11 @@ func (f *fakeSpace) CancelOperation(ctx context.Context, task, opID string) (Can
 	return CancelOperationResult{OpID: opID, Cancelled: true}, nil
 }
 
+func (f *fakeSpace) PrepareWorktrees(_ context.Context, call SpaceCall, repo string) (PrepareResult, error) {
+	f.rec("prepare|" + call.TaskID + "|" + repo)
+	return PrepareResult{Items: []Item{{ID: "api", Status: StatusDone, Message: "ready at /wt/1"}}, Next: "Run code only where state.yaml repos[].prepare is ready."}, nil
+}
+
 func (f *fakeSpace) FinishStep(_ context.Context, call SpaceCall, a FinishStepArgs) (string, error) {
 	f.rec("finishstep|" + call.TaskID + "|" + a.Name + "|" + a.Outcome + "|" + a.Reason)
 	return "[x] 1 Plan", nil
@@ -378,11 +383,11 @@ func TestToolSchemaBudget(t *testing.T) {
 		grant  Grant
 		budget int
 	}{
-		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 247},
-		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 247},
-		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 283},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 731},
-		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 357},
+		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 281},
+		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 281},
+		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 317},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 764},
+		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 391},
 	} {
 		g := c.grant
 		g.Agent = claude.New()

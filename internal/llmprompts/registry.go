@@ -469,6 +469,7 @@ var (
 	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, waitingOn?, reason?}: own status; waitingOn: wait Kira can't see.`)
 	HeadlessStateNoteAdd         = defineStateAction("note.add", `note.add: {text}: add a task note the user sees.`)
 	HeadlessStateAgentSpawn      = defineStateAction("agent.spawn", `agent.spawn: {name, prompt, repo?, worktree?, provider?, model?, effort?}: start a named agent; default your worktree, a new repo is added.`)
+	HeadlessStateWorktreePrepare = defineStateAction("worktree.prepare", `worktree.prepare: {repo?}: give each repo row its worktree and run its prepare script; state.yaml repos[].prepare shows the result.`)
 	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text, branch?}: to orchestrator, user or an agent name. branch (to user) asks a review.`)
 )
 
@@ -676,7 +677,7 @@ var AdeKindNote = define(Entry{
 	TitleKey:   "llmPrompts.entry.adeKindNote.title",
 	PurposeKey: "llmPrompts.entry.adeKindNote.description",
 	UsedByKey:  "llmPrompts.entry.adeKindNote.usedBy.body",
-	Default: `{{if eq .Kind "review"}}Review: this is {{or .Owner "someone else"}}'s work. Read and test freely. Ask the user before you commit, push or change their branch; propose changes in your reply or a note.{{else if eq .Kind "parked"}}No git tracking: Kira tracks no merge order, conflicts or base for this task's branches.{{end}}`,
+	Default:    `{{if eq .Kind "review"}}Review: this is {{or .Owner "someone else"}}'s work. Read and test freely. Ask the user before you commit, push or change their branch; propose changes in your reply or a note.{{else if eq .Kind "parked"}}No git tracking: Kira tracks no merge order, conflicts or base for this task's branches.{{end}}`,
 }, KindNoteVars{Kind: "review", Owner: "Sara"})
 
 var AdeKiraRequest = define(Entry{

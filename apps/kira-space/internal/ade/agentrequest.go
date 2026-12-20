@@ -27,6 +27,7 @@ type agentRequest struct {
 	ref    string
 	kind   string
 	taskID string
+	rows   []string // branch ids the request is about
 	item   approvals.Item
 	result chan requestVerdict // buffered 1: the one resolver never blocks
 }
@@ -67,9 +68,9 @@ func agentItemID(kind, ref string) string { return kind + ":" + ref }
 
 // openAgentRequest queues the item `fill` builds from the new ref and returns the request; nil and
 // the open count when the task already holds max requests of this kind.
-func (b *TaskBoard) openAgentRequest(kind, taskID string, max int, fill func(ref string) approvals.Item) (*agentRequest, int) {
+func (b *TaskBoard) openAgentRequest(kind, taskID string, rows []string, max int, fill func(ref string) approvals.Item) (*agentRequest, int) {
 	ref := ids.NewID()
-	r := &agentRequest{ref: ref, kind: kind, taskID: taskID, result: make(chan requestVerdict, 1)}
+	r := &agentRequest{ref: ref, kind: kind, taskID: taskID, rows: rows, result: make(chan requestVerdict, 1)}
 	r.item = fill(ref)
 	r.item.ID = agentItemID(kind, ref)
 	r.item.Kind = kind

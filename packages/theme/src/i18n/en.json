@@ -1649,6 +1649,9 @@
       },
       "update": {
         "title": "Kira {app} {version} is available"
+      },
+      "worktreePrepare": {
+        "title": "Run prepare script on {owner}’s branch · {task}"
       }
     },
     "queryPlan": {

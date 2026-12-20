@@ -59,6 +59,7 @@ var stateActions = []stateAction{
 		{"provider", false, kindString}, {"model", false, kindString}, {"effort", false, kindString}},
 		`"name": "reviewer", "prompt": "Review the diff of api.", "repo": "api", "model": "sonnet"`, llmprompts.HeadlessStateAgentSpawn, agentsOnly},
 	{"message.send", []stateField{{"to", true, kindString}, {"text", true, kindString}, {"branch", false, kindString}}, `"to": "orchestrator", "text": "Blocked on the API key."`, llmprompts.HeadlessStateMessageSend, spaceOnly},
+	{"worktree.prepare", []stateField{{"repo", false, kindString}}, `"repo": "api"`, llmprompts.HeadlessStateWorktreePrepare, spaceOnly},
 	{"step.finish", []stateField{{"status", true, kindString}, {"name", false, kindString}, {"reason", false, kindString}},
 		`"status": "done"`, llmprompts.HeadlessStateStepFinish, spaceOnly},
 }
@@ -68,7 +69,7 @@ var removedStateActions = map[string]string{
 	"branch.switch":   "Run git switch in Bash in your worktree; Kira follows it.",
 	"branch.rename":   "Run git branch -m in Bash; Kira follows it.",
 	"branch.base":     "Rebase in Bash; Kira follows the new base.",
-	"worktree.add":    "Run git worktree add in Bash, in the task's worktree folder; Kira adds it to the task.",
+	"worktree.add":    "Call state worktree.prepare; or run git worktree add in Bash under the task worktree folder.",
 	"worktree.remove": "Run git worktree remove in Bash; Kira drops the row once the branch is merged or deleted.",
 	"repo.declare":    "Call agent.spawn {repo}, or add a worktree of the repo in Bash under the task worktree folder; Kira adds the repo to the task.",
 }
@@ -321,6 +322,8 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 		return oneOut(Item{ID: opID, Status: StatusDone, Message: fmt.Sprintf("Cancelled the %s operation.", res.Kind)}, "")
 	case "agent.spawn":
 		return s.stateAgentLaunch(ctx, call, d)
+	case "worktree.prepare":
+		return s.worktreePrepare(ctx, call, d)
 	case "steps.set", "step.enter", "step.goto", "step.decide", "workflow.pick", "status.set", "note.add", "message.send":
 		return s.timelineState(ctx, call, d)
 	default: // step.finish
@@ -350,6 +353,21 @@ func (s *Server) stateAgentLaunch(ctx context.Context, call SpaceCall, d stateCa
 		msg += " " + res.Note
 	}
 	return oneOut(Item{ID: res.Name, Status: StatusDone, Message: msg}, "Reach it with message.send {to: \""+res.Name+"\", text}.")
+}
+
+// worktreePrepare runs worktree.prepare: the engine gives each repo row its worktree and prepare
+// script, asking the user where someone else's code would run.
+func (s *Server) worktreePrepare(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
+	repo := d.str("repo")
+	res, err := s.space.PrepareWorktrees(ctx, call, repo)
+	if err != nil {
+		id := repo
+		if id == "" {
+			id = "worktrees"
+		}
+		return oneOut(stateFail(d.action, id, err), "")
+	}
+	return stateOutcome{reply: newReply(res.Items, res.Next)}
 }
 
 // finishState is step.finish: a run's finish (outcome goes to Kira) or a session stage's (draft

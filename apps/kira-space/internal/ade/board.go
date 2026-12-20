@@ -279,7 +279,9 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 		archiving: map[string]int{}, provisioning: map[string]*sync.WaitGroup{}, claims: map[string]string{},
 	}
 	if deps.Approvals != nil {
-		deps.Approvals.Register(approvals.KindTaskCreate, agentRequestOwner{b, approvals.KindTaskCreate})
+		for _, kind := range []string{approvals.KindTaskCreate, approvals.KindWorktreePrepare} {
+			deps.Approvals.Register(kind, agentRequestOwner{b, kind})
+		}
 	}
 	b.agent = agentmcp.NewServer(agentmcp.Options{Dir: deps.AgentDir, Space: b, Orchestrator: b, Prompts: b.prompts(), OnToolCall: b.mcpRecorder, Store: deps.GrantStore, Provider: b.grantProvider})
 	if deps.Tracker != nil {
