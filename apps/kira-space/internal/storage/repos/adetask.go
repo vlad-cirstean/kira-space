@@ -100,7 +100,7 @@ var (
 	adeTaskBranchColumns = append(slices.Clone(adeTaskBranchInsertColumns),
 		kiraschema.AdeTaskBranches.CrNumber, kiraschema.AdeTaskBranches.CrTitle, kiraschema.AdeTaskBranches.CrState,
 		kiraschema.AdeTaskBranches.CrURL, kiraschema.AdeTaskBranches.ReviewComments, kiraschema.AdeTaskBranches.WorktreeDir,
-		kiraschema.AdeTaskBranches.Adopted, kiraschema.AdeTaskBranches.BaseInferred)
+		kiraschema.AdeTaskBranches.Adopted, kiraschema.AdeTaskBranches.BaseInferred, kiraschema.AdeTaskBranches.Temp)
 )
 
 func (r *AdeTaskRepo) selectTask() *sqlbuilder.SelectBuilder {
@@ -154,11 +154,11 @@ func scanAdeTask(row rowScanner) (model.AdeTask, error) {
 
 func scanAdeTaskBranch(row rowScanner) (model.AdeTaskBranch, error) {
 	var b model.AdeTaskBranch
-	var had, adopted, inferred int
+	var had, adopted, inferred, temp int
 	var merged, archived, crNumber sql.NullInt64
 	var crTitle, crState, crURL, comments sql.NullString
 	if err := row.Scan(&b.ID, &b.TaskID, &b.CodeRepoID, &b.Name, &b.Kind, &b.Base, &b.BaseBranchID, &b.BasePendingFrom, &b.QueuedAfter, &b.Position,
-		&had, &b.AddedAt, &merged, &b.MergedTip, &archived, &b.Origin, &crNumber, &crTitle, &crState, &crURL, &comments, &b.WorktreeDir, &adopted, &inferred); err != nil {
+		&had, &b.AddedAt, &merged, &b.MergedTip, &archived, &b.Origin, &crNumber, &crTitle, &crState, &crURL, &comments, &b.WorktreeDir, &adopted, &inferred, &temp); err != nil {
 		return model.AdeTaskBranch{}, err
 	}
 	if crNumber.Valid {
@@ -168,6 +168,7 @@ func scanAdeTaskBranch(row rowScanner) (model.AdeTaskBranch, error) {
 	b.HadCommits = had != 0
 	b.Adopted = adopted != 0
 	b.BaseInferred = inferred != 0
+	b.Temp = temp != 0
 	b.MergedAt = nullInt64Ptr(merged)
 	b.ArchivedAt = nullInt64Ptr(archived)
 	return b, nil
@@ -416,9 +417,9 @@ func insertTaskBranch(tx *sql.Tx, d sqlb.Dialect, b model.AdeTaskBranch) error {
 	}
 	c := kiraschema.AdeTaskBranches
 	ib := d.InsertInto(c.Table).Cols(c.ID, c.TaskID, c.CodeRepoID, c.Name, c.Kind, c.Base, c.BaseBranchID, c.BasePendingFrom,
-		c.QueuedAfter, c.Position, c.HadCommits, c.AddedAt, c.Origin, c.Adopted, c.BaseInferred).
+		c.QueuedAfter, c.Position, c.HadCommits, c.AddedAt, c.Origin, c.Adopted, c.BaseInferred, c.Temp).
 		Values(b.ID, b.TaskID, b.CodeRepoID, b.Name, b.Kind, b.Base, b.BaseBranchID, b.BasePendingFrom, b.QueuedAfter,
-			b.Position, boolInt(b.HadCommits), b.AddedAt, b.Origin, boolInt(b.Adopted), boolInt(b.BaseInferred))
+			b.Position, boolInt(b.HadCommits), b.AddedAt, b.Origin, boolInt(b.Adopted), boolInt(b.BaseInferred), boolInt(b.Temp))
 	if _, err := sqlb.Exec(tx, ib); err != nil {
 		if isUniqueViolation(err) {
 			return ErrBranchOnTask
@@ -1346,6 +1347,25 @@ func (r *AdeTaskRepo) SetBranchOrigin(id, origin string) error {
 	n, err := res.RowsAffected()
 	if err != nil {
 		return fmt.Errorf("repos: set ade branch origin %s: %w", id, err)
+	}
+	if n == 0 {
+		return ErrBranchMissing
+	}
+	return nil
+}
+
+// SetBranchTemp flags or unflags the branch row as temporary.
+func (r *AdeTaskRepo) SetBranchTemp(id string, temp bool) error {
+	bc := kiraschema.AdeTaskBranches
+	ub := r.Dialect.Update(bc.Table)
+	ub.Set(ub.Assign(bc.Temp, boolInt(temp))).Where(ub.Equal(bc.ID, id))
+	res, err := sqlb.Exec(r.DB, ub)
+	if err != nil {
+		return fmt.Errorf("repos: set ade branch temp %s: %w", id, err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("repos: set ade branch temp %s: %w", id, err)
 	}
 	if n == 0 {
 		return ErrBranchMissing

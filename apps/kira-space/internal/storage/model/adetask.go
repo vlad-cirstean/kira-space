@@ -103,6 +103,8 @@ type AdeTaskBranch struct {
 	MergedTip  string
 	ArchivedAt *int64
 	Origin     string
+	// Temp: a scratch branch the board folds away unless it needs the owner.
+	Temp bool
 	// ChangeRequest is the PR recorded at archive; nil = none recorded.
 	ChangeRequest *AdeChangeRequest
 	// ReviewCommentsJSON holds review comments moved off the branch at archive or detach.
