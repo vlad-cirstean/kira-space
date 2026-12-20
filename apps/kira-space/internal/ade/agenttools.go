@@ -149,6 +149,12 @@ func (b *TaskBoard) spaceInfoWith(ctx context.Context, tc *taskCtx, includeRegis
 	if err != nil {
 		return agentmcp.TaskInfo{}, err
 	}
+	asked := map[string]bool{}
+	for _, r := range b.openAgentRequestsOf(tc.task.ID) {
+		for _, id := range r.rows {
+			asked[id] = true
+		}
+	}
 	info := agentmcp.TaskInfo{
 		Title:      taskTitle(tc.task, tc.branches),
 		JiraKey:    tc.task.JiraKey,
@@ -173,6 +179,9 @@ func (b *TaskBoard) spaceInfoWith(ctx context.Context, tc *taskCtx, includeRegis
 			row = &v
 		}
 		r.Setup = setupInfoFrom(row, r.Worktree)
+		if asked[br.ID] && r.Worktree == "" {
+			r.Setup = agentmcp.SetupInfo{State: agentmcp.SetupApproval}
+		}
 		info.Repos = append(info.Repos, r)
 	}
 	if includeRegistered || len(tc.branches) == 0 {

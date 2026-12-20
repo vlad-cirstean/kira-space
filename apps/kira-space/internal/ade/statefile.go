@@ -44,17 +44,13 @@ type stateTaskInfo struct {
 	Note     string    `yaml:"note,omitempty"`  // the review or no-git-tracking note
 }
 
-type stateSetup struct {
-	Status string `yaml:"status"`
-	Note   string `yaml:"note,omitempty"`
-}
-
 type stateRepo struct {
 	Repo     string                     `yaml:"repo"`
 	Branch   string                     `yaml:"branch,omitempty"`
 	Base     string                     `yaml:"base,omitempty"`
 	Worktree string                     `yaml:"worktree,omitempty"`
-	Setup    *stateSetup                `yaml:"setup,omitempty"`
+	Prepare  string                     `yaml:"prepare"` // ready, none, running, failed or approval
+	Note     string                     `yaml:"note,omitempty"`
 	Mismatch *agentmcp.WorktreeMismatch `yaml:"mismatch,omitempty"`
 }
 
@@ -489,7 +485,7 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 		if i < len(tc.branches) {
 			sr.Base = tc.branches[i].Base
 		}
-		sr.Setup = setupOfInfo(r.Setup)
+		sr.Prepare, sr.Note = prepareOfInfo(r.Setup)
 		doc.Repos = append(doc.Repos, sr)
 	}
 	for _, r := range info.Registered {
@@ -506,16 +502,19 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 	return doc, nil
 }
 
-func setupOfInfo(s agentmcp.SetupInfo) *stateSetup {
+// prepareOfInfo is the prepare status and its note: what failed, or what to do.
+func prepareOfInfo(s agentmcp.SetupInfo) (status, note string) {
 	switch s.State {
 	case model.AdeSetupReady:
-		return &stateSetup{Status: agentmcp.StatusDone, Note: s.Note}
+		return "ready", ""
 	case model.AdeSetupRunning:
-		return &stateSetup{Status: agentmcp.StatusWaiting, Note: s.Note}
+		return "running", s.Note
 	case model.AdeSetupFailed:
-		return &stateSetup{Status: agentmcp.StatusFailed, Note: s.Note}
+		return "failed", cmpNonEmpty(s.Note, "the prepare script failed") + "; call state worktree.prepare to retry"
+	case agentmcp.SetupApproval:
+		return "approval", "waiting for the user to approve the prepare script"
 	}
-	return nil
+	return "none", "call state worktree.prepare before running code"
 }
 
 func (b *TaskBoard) stateChain(tc *taskCtx) (*stateChain, error) {

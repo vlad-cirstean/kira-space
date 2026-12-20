@@ -13,8 +13,8 @@ func revOf(doc map[string]any) int {
 	return n
 }
 
-// state.yaml follows the board: a branch made via git exec reaches the file with its setup status;
-// an agent's edit is restored.
+// state.yaml follows the board: a branch made via git exec reaches the file with its prepare
+// status; an agent's edit is restored.
 func TestDetailsStateFile(t *testing.T) {
 	f := newRemoveFixture(t, []fakeagent.Action{{MCP: []fakeagent.MCPCall{stateCall("steps.set", map[string]any{"steps": []any{map[string]any{"name": "Seed"}}})}}, {WaitFile: filepath.Join(t.TempDir(), "never")}})
 	hasBranch := func(name string) func(map[string]any) bool {
@@ -22,8 +22,7 @@ func TestDetailsStateFile(t *testing.T) {
 			repos, _ := d["repos"].([]any)
 			for _, r := range repos {
 				row, _ := r.(map[string]any)
-				setup, _ := row["setup"].(map[string]any)
-				if row["branch"] == name && setup["status"] == "done" {
+				if row["branch"] == name && row["prepare"] == "ready" {
 					return true
 				}
 			}

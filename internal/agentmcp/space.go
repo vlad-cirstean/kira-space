@@ -16,7 +16,11 @@ type ToolError string
 
 func (e ToolError) Error() string { return string(e) }
 
-// SetupInfo is a worktree's prepare-script state: none (no worktree yet), running, ready or failed.
+// SetupApproval is a SetupInfo state: the user has not yet approved the prepare script.
+const SetupApproval = "approval"
+
+// SetupInfo is a worktree's prepare-script state: none (no worktree yet), running, ready, failed
+// or approval.
 type SetupInfo struct {
 	State string `json:"state"`
 	Note  string `json:"note"`
