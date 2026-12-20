@@ -199,10 +199,12 @@ export const usePhoneBoard = createSharedComposable(() => {
           ),
         })),
       );
+      const title = taskTitle(task, branches[0], '');
+      const key = task.jira?.key ?? '';
       cards.set(task.id, {
         task,
         orchestrator: parents.has(task.id),
-        title: taskTitle(task, branches[0], ''),
+        title,
         hue: hueOfSlot(task.color),
         line,
         attention: needs.find((n) => n.taskId === task.id && isAsk(n))?.what ?? '',
@@ -211,7 +213,7 @@ export const usePhoneBoard = createSharedComposable(() => {
         sessions: taskSessionsOf(taskSessions),
         lastSaid: lastSaidOf(taskSessions),
         sessionViews: [...taskSessions].sort(byRecent).map((s) => sessionView(s, lookup)),
-        jira: task.jira?.key ?? '',
+        jira: key && key !== title ? key : '',
         branches: phoneBranches,
         foldBranches: phoneBranches.filter((br) => shown.has(br.id)),
         foldHidden: hidden,

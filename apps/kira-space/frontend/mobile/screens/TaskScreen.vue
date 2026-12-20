@@ -4,6 +4,7 @@ import { activityKind, activityLabel } from '@ade/activity';
 import AdeTaskSteps from '@ade/details/AdeTaskSteps.vue';
 import { toolLabel } from '@ade/details/timelineLine';
 import AdeBranchFoldToggle from '@ade/plan/AdeBranchFoldToggle.vue';
+import { TASK_KEY } from '@ade/plan/taskGrid';
 import AdeLastSaid from '@ade/sessions/AdeLastSaid.vue';
 import AdeSessionHead from '@ade/sessions/AdeSessionHead.vue';
 import { sessionAgoAt } from '@ade/sessions/sessionView';
@@ -61,9 +62,6 @@ const needs = computed(() => model.value?.needs.filter((n) => n.taskId === taskI
 const needsAgentInput = computed(
   () =>
     !permissions.value.agentInput && needs.value.some((n) => n.sessionId && n.kind === 'question'),
-);
-const issueKey = computed(() =>
-  card.value?.jira && card.value.jira !== card.value.title ? card.value.jira : '',
 );
 const hostUrl = computed(() => {
   const url = card.value?.task.hostUrl ?? '';
@@ -126,11 +124,11 @@ function back(): void {
               title-testid="task-title"
               class="min-w-0 flex-1"
             >
+              <template v-if="card.jira" #meta>
+                <span :class="TASK_KEY" data-testid="task-issue">{{ card.jira }}</span>
+              </template>
               <span class="flex flex-wrap items-center gap-1.5 text-kira-sm">
                 <PhoneTaskChips :task="card" />
-                <span v-if="issueKey" class="font-data text-subtle" data-testid="task-issue">{{
-                  issueKey
-                }}</span>
                 <a
                   v-if="hostUrl"
                   :href="hostUrl"
