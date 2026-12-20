@@ -34,7 +34,7 @@ var (
 	ErrPlanChanged  = errors.New("repos: plan order changed")
 	ErrBranchOnTask = errors.New("repos: branch is already on a task")
 	ErrDraftInRepo  = errors.New("repos: task already has a branch slot waiting for a name in that repo")
-	ErrReviewKind   = errors.New("repos: a task only moves between task and parked, and a review task only becomes a task")
+	ErrTaskKind     = errors.New("repos: kind must be task, review or parked")
 	// ErrChildParent: the parent is not a live top-level work task (depth stays 1).
 	ErrChildParent   = errors.New("repos: a child task needs a live top-level task as its parent")
 	ErrTaskUnnamed   = errors.New("a task needs a title or a Jira key")
@@ -502,8 +502,7 @@ func (r *AdeTaskRepo) CaptureTask(t model.AdeTask, day *string) (model.AdeTask, 
 	return out, nil
 }
 
-// UpdateTask writes the patch; moveTaskKind handles kind moves, and a review task only becomes a
-// task (owner cleared, review branches mine).
+// UpdateTask writes the patch; moveTaskKind and moveBranchKinds handle kind moves.
 func (r *AdeTaskRepo) UpdateTask(id string, p model.AdeTaskPatch) (model.AdeTask, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -532,7 +531,7 @@ func (r *AdeTaskRepo) UpdateTask(id string, p model.AdeTaskPatch) (model.AdeTask
 	if (p.Title != nil || p.JiraKey != nil) && cur.Title == "" && cur.JiraKey == "" {
 		return model.AdeTask{}, ErrTaskUnnamed
 	}
-	if cur.Kind != prevKind && !(model.IsWorkKind(prevKind) && model.IsWorkKind(cur.Kind)) {
+	if cur.Kind != prevKind {
 		if err := moveBranchKinds(tx, r.Dialect, id, prevKind, cur.Kind); err != nil {
 			return model.AdeTask{}, err
 		}
@@ -595,27 +594,31 @@ func patchLeaves(cur *model.AdeTask, p model.AdeTaskPatch) error {
 	return nil
 }
 
-// A review task only becomes a task; a task moves between task and parked.
+// moveTaskKind sets any of the three valid kinds; leaving review for task drops the owner.
 func moveTaskKind(cur *model.AdeTask, to string) error {
-	toTask := to == model.AdeTaskKindTask
-	if (cur.Kind == model.AdeTaskKindReview && !toTask) || (!toTask && to != model.AdeTaskKindParked) {
-		return ErrReviewKind
+	if !model.ValidAdeTaskKind(to) {
+		return ErrTaskKind
 	}
-	if cur.Kind == model.AdeTaskKindReview {
+	if cur.Kind == model.AdeTaskKindReview && to == model.AdeTaskKindTask {
 		cur.Owner = ""
 	}
 	cur.Kind = to
 	return nil
 }
 
-// moveBranchKinds flips a task's branches to follow its kind move.
+// moveBranchKinds follows a kind move. Foreign (review) branches stay review except on Make task
+// (review to task), the only move that takes them over.
 func moveBranchKinds(tx *sql.Tx, d sqlb.Dialect, id string, prev, to string) error {
-	from, toKind := model.AdeBranchKindMine, model.AdeBranchKindParked
-	if to == model.AdeTaskKindTask {
+	var from, toKind string
+	switch {
+	case to == model.AdeTaskKindParked:
+		from, toKind = model.AdeBranchKindMine, model.AdeBranchKindParked
+	case prev == model.AdeTaskKindParked:
 		from, toKind = model.AdeBranchKindParked, model.AdeBranchKindMine
-		if prev == model.AdeTaskKindReview {
-			from = model.AdeBranchKindReview
-		}
+	case prev == model.AdeTaskKindReview && to == model.AdeTaskKindTask:
+		from, toKind = model.AdeBranchKindReview, model.AdeBranchKindMine
+	default:
+		return nil
 	}
 	c := kiraschema.AdeTaskBranches
 	ub := d.Update(c.Table)

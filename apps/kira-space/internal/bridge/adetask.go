@@ -112,7 +112,7 @@ var adeTaskCatalog = []struct {
 	{harness.ErrProviderGone, ipcerr.CodeConflict, "backend.core.agent.providerGone.body"},
 }
 
-var adeTaskContract = []error{repos.ErrReviewKind, ade.ErrSessionWrongTask, ade.ErrCommandMismatch}
+var adeTaskContract = []error{repos.ErrTaskKind, ade.ErrSessionWrongTask, ade.ErrCommandMismatch}
 
 // adeTaskError maps store and engine sentinels to wire codes.
 func adeTaskError(err error) error {
@@ -270,8 +270,8 @@ func validateUpdateTask(a adewire.UpdateTaskArgs) error {
 	if p.Color != nil && (*p.Color < 0 || *p.Color >= adeTaskMaxColor) {
 		return adeTaskInvalid("color is out of range")
 	}
-	if p.Kind != nil && *p.Kind != "task" && *p.Kind != "parked" {
-		return adeTaskInvalid("kind must be task or parked")
+	if p.Kind != nil && !model.ValidAdeTaskKind(*p.Kind) {
+		return adeTaskInvalid("kind must be task, review or parked")
 	}
 	return nil
 }

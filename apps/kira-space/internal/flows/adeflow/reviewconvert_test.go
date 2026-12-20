@@ -34,16 +34,6 @@ func TestReviewConvert(t *testing.T) {
 		t.Fatalf("before: task %q owner %q, branch %q worktree %q", res.Task.Kind, res.Task.Owner, br.Kind, br.Worktree)
 	}
 
-	update := func(kind string) (adewire.Task, error) {
-		return app.W.AdeTask.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: id, Patch: adewire.TaskPatch{Kind: &kind}})
-	}
-	if _, err := update("parked"); err == nil {
-		t.Fatal("review -> parked succeeded, want refusal")
-	}
-	if got := taskOf(t, board(t, app), id); got.Kind != "review" {
-		t.Fatalf("kind = %q after refused patch, want review", got.Kind)
-	}
-
 	// Contract ade-review-convert: tests/ui/ade-v2-task-menu.spec.ts "contract: ..." reads these.
 	task := "task"
 	args := adewire.UpdateTaskArgs{TaskID: id, Patch: adewire.TaskPatch{Kind: &task}}
@@ -74,10 +64,6 @@ func TestReviewConvert(t *testing.T) {
 	app.Contract(t, "ade-review-convert", "AdeTaskService.Branch#converted", struct {
 		Kind string `json:"kind"`
 	}{br.Kind})
-
-	if _, err := update("review"); err == nil {
-		t.Fatal("task -> review succeeded, want refusal")
-	}
 }
 
 // An agent write on a review task converts it to a regular task, or is refused with the owner's

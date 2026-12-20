@@ -63,3 +63,43 @@ func TestParkedForeignStaysReview(t *testing.T) {
 		t.Fatalf("after parked -> task: %v, want sara/topic review and feat/mine mine", got)
 	}
 }
+
+// Every kind moves to every other; branch kinds follow the table: mine and parked swap, a review
+// row stays review except on review -> task (Make task).
+func TestTaskKindMoves(t *testing.T) {
+	app := flowharness.New(t)
+	rec := foreignBranchRepo(t, app)
+	task := createTask(t, app, "Kinds")
+	for _, n := range []string{"sara/topic", "feat/mine"} {
+		if _, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: rec.ID, Name: n, TaskID: task.ID}); err != nil {
+			t.Fatalf("AddExistingBranch %s: %v", n, err)
+		}
+	}
+	steps := []struct{ to, foreign, own string }{
+		{"parked", "review", "parked"},
+		{"review", "review", "mine"},
+		{"parked", "review", "parked"},
+		{"task", "review", "mine"},
+		{"review", "review", "mine"},
+		{"task", "mine", "mine"},
+		{"parked", "parked", "parked"},
+	}
+	for _, st := range steps {
+		got, err := setKind(t, app, task.ID, st.to)
+		if err != nil || got.Kind != st.to {
+			t.Fatalf("-> %s: kind %q, %v", st.to, got.Kind, err)
+		}
+		if k := branchKinds(t, app, task.ID); k["sara/topic"] != st.foreign || k["feat/mine"] != st.own {
+			t.Fatalf("-> %s: branches %v, want sara/topic %s and feat/mine %s", st.to, k, st.foreign, st.own)
+		}
+	}
+	if _, err := setKind(t, app, task.ID, "bogus"); err == nil {
+		t.Fatal("kind bogus accepted")
+	}
+	// Contract ade-task-kinds: tests/ui/ade-v2-task-kinds.spec.ts reads these.
+	review, parked := "review", "parked"
+	app.Contract(t, "ade-task-kinds", "args:AdeTaskService.UpdateTask#review",
+		adewire.UpdateTaskArgs{TaskID: task.ID, Patch: adewire.TaskPatch{Kind: &review}}, flowharness.Mask("taskId"))
+	app.Contract(t, "ade-task-kinds", "args:AdeTaskService.UpdateTask#parked",
+		adewire.UpdateTaskArgs{TaskID: task.ID, Patch: adewire.TaskPatch{Kind: &parked}}, flowharness.Mask("taskId"))
+}
