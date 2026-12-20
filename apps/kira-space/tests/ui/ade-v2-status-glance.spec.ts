@@ -23,7 +23,7 @@ const SCENARIO = 'ade-status-glance';
 const TASK = 'T_cart';
 const ROW = 'b_cart';
 const card = (id: string) => `${t('ade-card')}[data-task-id="${id}"]`;
-const chips = (page: Page, id: string) => page.locator(`${card(id)} ${t('ade-row-status')}`);
+const chips = (page: Page, id: string) => page.locator(`${card(id)} ${t('ade-status-cell')}`);
 
 interface BranchFx extends Record<string, unknown> {
   dirty: unknown[];
@@ -140,7 +140,7 @@ test('a busy session with no hook event for 30 minutes shows No recent activity 
   if (!running) throw new Error('fixture has no running terminal session');
   const task = String(running.taskId);
   const { window: page } = await openPlan(relaunch);
-  const idle = page.locator(`${card(task)} ${t('ade-row-status')} [data-kind="idle long"]`);
+  const idle = page.locator(`${card(task)} ${t('ade-status-cell')} [data-kind="idle long"]`);
   await emitAgentSessions(page, [String(running.terminalId)]);
   await emitAgentEvent(page, String(running.terminalId), 'UserPromptSubmit');
   await expect(idle).toHaveCount(0);

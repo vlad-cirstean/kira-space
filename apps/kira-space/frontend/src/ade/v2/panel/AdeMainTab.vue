@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import SectionHeading from '@theme/components/SectionHeading.vue';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
-import { Field, FieldLabel } from '@theme/components/ui/field';
+import { Field, FieldError, FieldLabel } from '@theme/components/ui/field';
+import { Input } from '@theme/components/ui/input';
 import { t } from '@theme/i18n';
 import { useTaskAction } from '@workbench/behaviour/asyncAction';
+import { useInlineEdit } from '@workbench/behaviour/inlineEdit';
 import { useKeptScroll } from '@workbench/behaviour/viewState';
 import { computed, useTemplateRef } from 'vue';
 import AdeParentChip from '../AdeParentChip.vue';
+import { taskPatch } from '../board/panelFacts';
+import { AdeWaitingOnMax } from '../board/stepLine';
 import AdeTaskSteps from '../details/AdeTaskSteps.vue';
 import AdeLinkStrip from '../links/AdeLinkStrip.vue';
-import AdeStatusEdit from '../plan/AdeStatusEdit.vue';
 import AdeTaskChildren from '../plan/AdeTaskChildren.vue';
 import type { CardModel } from '../plan/usePlanModel';
+import { useUpdateTask } from '../queries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import AdeEstimateField from './AdeEstimateField.vue';
 import AdeMainAgents from './AdeMainAgents.vue';
@@ -32,6 +36,15 @@ const est = useEstimateWrite(() => task.value.id);
 
 const spanDays = computed(() => props.card.entry.span);
 
+const update = useUpdateTask();
+const waitingEdit = useInlineEdit({
+  source: () => task.value.waitingOn,
+  commit: async (waitingOn) => {
+    await update.mutateAsync({ taskId: task.value.id, patch: taskPatch({ waitingOn }) });
+  },
+  allowEmpty: true,
+});
+
 const bodyEl = useTemplateRef<HTMLElement>('bodyEl');
 useKeptScroll(() => `ade:task:${props.card.task.id}:main`, bodyEl);
 </script>
@@ -46,9 +59,31 @@ useKeptScroll(() => `ade:task:${props.card.task.id}:main`, bodyEl);
 
     <div class="@container flex flex-col gap-2 px-1.5" data-testid="ade-main-fields">
       <Field orientation="responsive">
-        <FieldLabel>{{ t('common.field.status.label') }}</FieldLabel>
+        <FieldLabel>{{ t('common.field.step.label') }}</FieldLabel>
         <div class="flex min-w-0 items-center gap-1.5">
-          <AdeStatusEdit :card="card" plain />
+          <span class="min-w-0 truncate text-fg" data-testid="ade-main-step">{{
+            task.step || t('common.state.none.option')
+          }}</span>
+        </div>
+      </Field>
+      <Field orientation="responsive">
+        <FieldLabel for="ade-waiting-on">{{ t('space.ade.waitingOn.label') }}</FieldLabel>
+        <div class="flex min-w-0 flex-col gap-1">
+          <Input
+            id="ade-waiting-on"
+            :model-value="waitingEdit.text.value"
+            :maxlength="AdeWaitingOnMax"
+            appearance="inline"
+            size="fluid"
+            class="min-w-0 text-ellipsis"
+            data-testid="ade-waiting-on-input"
+            @update:model-value="waitingEdit.onInput"
+            @blur="waitingEdit.onCommit"
+            @keydown="waitingEdit.onKeydown"
+          />
+          <FieldError v-if="waitingEdit.error.value" data-testid="ade-waiting-on-error">{{
+            waitingEdit.error.value
+          }}</FieldError>
         </div>
       </Field>
       <Field orientation="responsive">

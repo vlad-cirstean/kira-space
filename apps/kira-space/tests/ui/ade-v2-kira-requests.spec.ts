@@ -73,7 +73,7 @@ test('contract: a request waits for an orchestrator that is off', async ({ relau
 test('contract: a request for a running orchestrator is no wait', async ({ relaunch }) => {
   const queued = contract<Orchestrator>('ade-kira-requests', 'Board#waiting');
   const page = await openOrchestrator(relaunch, { ...queued, state: 'busy' });
-  await expect(cardOf(page).locator(t('ade-task-status'))).toHaveAttribute('data-kind', 'status');
+  await expect(cardOf(page).locator(t('ade-task-status'))).toHaveCount(0);
   await expect(cardOf(page).locator(t('ade-orchestrator-start'))).toHaveCount(0);
 });
 

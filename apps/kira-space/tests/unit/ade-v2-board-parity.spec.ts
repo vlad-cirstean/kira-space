@@ -6,7 +6,6 @@ import { buildBranchGraph } from '../../frontend/src/ade/v2/board/branchGraph';
 import { branchLine2 } from '../../frontend/src/ade/v2/board/labels';
 import { buildNeedsYou, WAIT_RANK } from '../../frontend/src/ade/v2/board/needsYou';
 import { shelfOf } from '../../frontend/src/ade/v2/board/shelf';
-import { statusOf } from '../../frontend/src/ade/v2/board/status';
 import { buildTimeline, type TimelineView } from '../../frontend/src/ade/v2/board/timeline';
 import type {
   Board,
@@ -180,16 +179,15 @@ describe('per task', () => {
     const t = board.tasks.find((x) => x.id === taskId);
     if (!t) throw new Error(taskId);
     const branches = t.branchIds.flatMap((id) => board.branches.filter((b) => b.id === id));
-    const status = statusOf(t);
-    return { status: status.text, cell: taskCell({ task: t, status, branches }) };
+    return { cell: taskCell({ task: t, branches }) };
   };
 
   test('status chip equals the mockup', () => {
     for (const t of tasks()) {
       const box = boxOf(t.id);
       const { cell } = cellOf(t.id);
-      // A status tag is the task's free text now, not the mockup's derived name.
-      if (!cell?.tag.asText && lc(box.cells[0].tag) !== 'blocked')
+      // An open task has no tag: its cell shows the step, not the mockup's derived name.
+      if (cell && lc(box.cells[0].tag) !== 'blocked')
         expect([t.id, lc(cell?.tag.label)]).toEqual([t.id, lc(box.cells[0].tag)]);
     }
   });

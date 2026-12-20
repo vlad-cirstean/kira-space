@@ -1,4 +1,4 @@
-import { joinList, type MessageKey, t } from '@theme/i18n';
+import { type MessageKey, t } from '@theme/i18n';
 import { formatDuration } from '@workbench/behaviour/format';
 import { activityKind } from '../activity';
 import { toolLabel } from '../details/timelineLine';
@@ -154,12 +154,6 @@ export function statusChips(
       .map((kind) => ({ kind, tone: WAIT_TONE[kind], label: needsKindLabel(kind) })),
     more: Math.max(0, kinds.length - max),
   };
-}
-
-/** What a status chip reads as a whole: the labels of its chips, else the status text. */
-export function statusChipLabel(text: string, waits: readonly NeedsItem[]): string {
-  const { chips } = statusChips(waits);
-  return chips.length ? joinList(chips.map((c) => c.label)) : text;
 }
 
 export function needsActionLabel(action: NeedsItem['action']): string {

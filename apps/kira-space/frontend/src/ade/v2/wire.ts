@@ -311,11 +311,9 @@ export interface Task {
   color: number;
   branchIds: string[];
   createdAt: number;
-  /** Newest orchestrator or user status, '' before any (shown as "new"); waitingOn is its line. */
-  status: string;
+  /** The step the task is on, '' when none; waitingOn is the newest orchestrator or user wait. */
+  step: string;
   waitingOn: string;
-  /** Who wrote that status. */
-  statusBy?: TimelineActor;
   /** The orchestrator finished the task, or the user marked it done. */
   done: boolean;
   handoverDrafts: Handover[];
@@ -464,6 +462,7 @@ type TimelineEventKind =
   | 'step.finish'
   | 'workflow.pick'
   | 'status.set'
+  | 'waiting.set'
   | 'message'
   | 'divergence'
   | 'spawn'
@@ -599,7 +598,6 @@ export interface TaskTimeline {
   closed: number;
   total: number;
   current: string;
-  status: string;
   waitingOn: string;
   needsYou: boolean;
   /** The latest workflow.pick value; playbookFound says it names a playbook file. */
@@ -898,8 +896,7 @@ export interface Session {
   lastMessageAt?: number;
   lastMessageSub?: boolean;
   unseen: boolean /* finished, not viewed since */;
-  /** The session's own newest status and wait; absent before any. */
-  status?: string;
+  /** The session's own newest wait; absent before any. */
   waitingOn?: string;
 }
 export interface SessionsResult {
@@ -1216,8 +1213,7 @@ export interface TaskPatch {
   est: string | null;
   color: number | null;
   kind: 'task' | 'review' | 'parked' | null;
-  /** A hand edit appends a status event; waitingOn alone keeps the status text. */
-  status: string | null;
+  /** A hand edit appends a waiting line; '' clears it. */
   waitingOn: string | null;
   /** Mark the task done or open again. */
   done: boolean | null;

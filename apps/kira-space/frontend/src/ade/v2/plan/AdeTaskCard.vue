@@ -18,6 +18,7 @@ import { computed, useTemplateRef } from 'vue';
 import HostBadge from '../../../hosts/HostBadge.vue';
 import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
 import AdeParentChip from '../AdeParentChip.vue';
+import AdeTaskStatus from '../AdeTaskStatus.vue';
 import AdeAutomationChip from '../automation/AdeAutomationChip.vue';
 import { changeBaseChoices } from '../board/changeBase';
 import { taskReviewTip } from '../board/reviewCode';
@@ -31,7 +32,6 @@ import AdeBranchFoldToggle from './AdeBranchFoldToggle.vue';
 import AdeBranchRow from './AdeBranchRow.vue';
 import AdeEstimateChip from './AdeEstimateChip.vue';
 import AdeOpStatus from './AdeOpStatus.vue';
-import AdeStatusEdit from './AdeStatusEdit.vue';
 import AdeTagIcon from './AdeTagIcon.vue';
 import AdeTaskAddMenu from './AdeTaskAddMenu.vue';
 import AdeTaskChildren from './AdeTaskChildren.vue';
@@ -65,8 +65,7 @@ const reviewCode = useReviewCode();
 const choices = computed(() => reviewCode.choicesOf(props.card));
 const reviewTip = computed(() => taskReviewTip(choices.value));
 
-// The status cell shows the stored status text, so the status tag adds no glyph.
-const tagGlyph = computed(() => (props.card.tag && !props.card.tag.asText ? props.card.tag : null));
+const tagGlyph = computed(() => props.card.tag);
 
 const head = useTemplateRef<HTMLElement>('head');
 useShortcut(head, ['menu.open'], () => {
@@ -204,7 +203,9 @@ const boxClass = computed(() => {
             </span>
           </div>
           <div class="flex h-4.5 min-w-0 items-center gap-1.5">
-            <span :class="TASK_STATUS_CELL"><AdeStatusEdit :card="card" /></span>
+            <span :class="TASK_STATUS_CELL"
+              ><AdeTaskStatus :line="card.line" :waits="card.waits" /></span
+            >
             <span
               class="min-w-0 flex-1 text-kira-sm leading-3.5 text-subtle"
               data-testid="ade-card-meta"

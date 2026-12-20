@@ -233,7 +233,6 @@ function withTaskPatch(board: Board, args: UpdateTaskArgs): Board {
       est: p.est ?? t.est,
       color: p.color ?? t.color,
       kind: p.kind ?? t.kind,
-      status: p.status ?? t.status,
       waitingOn: p.waitingOn ?? t.waitingOn,
       sandbox: p.sandbox ?? t.sandbox,
     };

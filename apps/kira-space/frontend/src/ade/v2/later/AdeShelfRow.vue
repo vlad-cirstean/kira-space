@@ -6,8 +6,8 @@ import { rowIndent, rowMeta, rowVariants } from '@theme/lib/rowVariants';
 import { cn } from '@theme/lib/utils';
 import RelativeTime from '@workbench/components/RelativeTime.vue';
 import { computed } from 'vue';
+import AdeTaskStatus from '../AdeTaskStatus.vue';
 import AdeEstimateChip from '../plan/AdeEstimateChip.vue';
-import AdeStatusEdit from '../plan/AdeStatusEdit.vue';
 import AdeTaskKey from '../plan/AdeTaskKey.vue';
 import AdeTaskSessions from '../plan/AdeTaskSessions.vue';
 import AdeTaskTitle from '../plan/AdeTaskTitle.vue';
@@ -64,7 +64,7 @@ const facts = computed(() =>
       <AdeTaskKey :card="card" />
     </span>
     <AdeEstimateChip :card="card" />
-    <AdeStatusEdit :card="card" />
+    <AdeTaskStatus :line="card.line" :waits="card.waits" />
     <span
       v-if="facts"
       class="max-w-1/4 shrink-0 truncate text-kira-sm text-subtle"

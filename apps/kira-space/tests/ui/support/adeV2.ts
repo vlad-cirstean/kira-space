@@ -325,7 +325,6 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
         steps: [],
         stepsText: '',
         current: '',
-        status: '',
         waitingOn: '',
         needsYou: false,
       },

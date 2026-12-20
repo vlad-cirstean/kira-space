@@ -6,22 +6,19 @@ import { type BranchGraph, shortBranchName } from './branchGraph';
 import { upstreamName } from './branchState';
 import { branchParts } from './catalogParts';
 import { type RebaseAct, rebaseActs } from './rebaseActions';
-import type { StatusLabel } from './status';
 
 // Task tag and branch tag + action: first-match tables.
 
 export type Tone = 'amber' | 'red' | 'green' | 'blue' | 'purple' | 'grey';
 
-export type TaskTagKind = 'status' | 'merged' | 'noTracking' | 'review';
+export type TaskTagKind = 'merged' | 'noTracking' | 'review';
 
 export interface TaskCell {
-  /** `asText`: the status cell already shows this tag as text, so the head draws no glyph. */
-  tag: { kind: TaskTagKind; label: string; tone?: Tone; tip: string; asText?: boolean };
+  tag: { kind: TaskTagKind; label: string; tone?: Tone; tip: string };
 }
 
 export interface TaskCellInput {
   task: Task;
-  status: StatusLabel;
   branches: readonly Branch[];
 }
 
@@ -63,9 +60,7 @@ export function taskCell(i: TaskCellInput): TaskCell | null {
       },
     };
   }
-  return {
-    tag: { kind: 'status', label: i.status.text, tone: 'grey', tip: '', asText: true },
-  };
+  return null;
 }
 
 export type BranchActionKind =

@@ -38,7 +38,6 @@ interface TimelineFx {
   stepsText: string;
   closed?: number;
   total?: number;
-  status: string;
   waitingOn: string;
   needsYou: boolean;
 }

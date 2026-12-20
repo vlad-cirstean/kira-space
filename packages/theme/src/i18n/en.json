@@ -3531,6 +3531,9 @@
       "status": {
         "label": "Status"
       },
+      "step": {
+        "label": "Step"
+      },
       "subject": {
         "label": "Subject"
       },
@@ -6963,9 +6966,6 @@
         "agentInputOff": {
           "hint": "Starting agents is off for this phone."
         }
-      },
-      "status": {
-        "aria": "Change status"
       }
     },
     "terminal": {
@@ -8570,9 +8570,6 @@
           },
           "sessionsUnseen": {
             "tooltip": "Agent finished, result not viewed"
-          },
-          "status": {
-            "aria": "Status: {value}"
           }
         },
         "history": {
@@ -9238,17 +9235,6 @@
           "label": "Worktree setup"
         }
       },
-      "status": {
-        "setBy": {
-          "label": "Set by"
-        },
-        "waitingOn": {
-          "label": "Waiting on"
-        },
-        "waitingOnWhat": {
-          "label": "Waiting on {what}"
-        }
-      },
       "stepBlock": {
         "taskFolder": {
           "label": "Task folder"
@@ -9527,6 +9513,9 @@
           "substepsSet": {
             "label": "{step} substeps: {names}"
           },
+          "waitingCleared": {
+            "label": "Wait cleared"
+          },
           "workflowPick": {
             "label": "Picked workflow {workflow}"
           }
@@ -9592,6 +9581,12 @@
         },
         "import": {
           "label": "Import repositories…"
+        }
+      },
+      "waitingOn": {
+        "label": "Waiting on",
+        "what": {
+          "label": "Waiting on {what}"
         }
       },
       "workflowDiscardConfirm": {

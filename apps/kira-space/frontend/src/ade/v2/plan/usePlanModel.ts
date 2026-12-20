@@ -19,7 +19,7 @@ import { buildCalendar, type Calendar } from '../board/calendar';
 import { type BranchLine2, branchLine2, taskTitle } from '../board/labels';
 import { type AskItem, buildNeedsYou, isAsk, type NeedsItem } from '../board/needsYou';
 import { shelfOf, type TaskShelf } from '../board/shelf';
-import { type StatusLabel, statusOf } from '../board/status';
+import { type StepLine, stepLineOf } from '../board/stepLine';
 import {
   lastSaidOf,
   leadSessionOf,
@@ -65,7 +65,7 @@ export interface BranchRowModel {
 interface ChildModel {
   id: string;
   title: string;
-  status: StatusLabel;
+  step: string;
   done: boolean;
 }
 
@@ -83,7 +83,7 @@ export interface CardModel {
   title: string;
   /** Title with no custom name: the Name placeholder. */
   defaultTitle: string;
-  status: StatusLabel;
+  line: StepLine;
   tag: TaskCell['tag'] | null;
   /** `3d → Mon 28`: schedule only. */
   meta: string;
@@ -251,7 +251,7 @@ function parentOf(c: Ctx, task: Task): ParentModel | null {
 
 function childrenOf(c: Ctx, id: string): ChildModel[] {
   return (c.index.subtasksOf.get(id) ?? []).map((x) => {
-    return { id: x.id, title: titleOfTask(c, x), status: statusOf(x), done: x.done };
+    return { id: x.id, title: titleOfTask(c, x), step: x.step, done: x.done };
   });
 }
 
@@ -278,8 +278,7 @@ function buildCard(c: Ctx, id: string): CardModel | null {
   const branches = task.branchIds.flatMap((bid) => graph.byBranch.get(bid) ?? []);
   const sessions = c.index.sessionsByTask.get(id) ?? [];
   const children = childrenOf(c, id);
-  const status = statusOf(task);
-  const cell = taskCell({ task, status, branches });
+  const cell = taskCell({ task, branches });
   const first = branches[0];
   const mine = branches.filter((br) => br.kind === 'mine');
   const needsOf = c.index.askByTask.get(id);
@@ -292,7 +291,7 @@ function buildCard(c: Ctx, id: string): CardModel | null {
     hue: hueOfSlot(task.color),
     title,
     defaultTitle: taskTitle({ ...task, title: '' }, first, first ? c.prTitle(first.id) : ''),
-    status,
+    line: stepLineOf(task),
     tag: cell?.tag ?? null,
     meta: entryMeta(c.cal, entry),
     issueKey: key && key !== title ? key : '',

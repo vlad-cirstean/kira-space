@@ -40,13 +40,11 @@ test('the task tag is an icon in the head line', async ({ relaunch }) => {
     },
   ]);
   const head = page.locator(`${task('T_auth')} ${t('ade-card-head')}`);
-  const status = head.locator(t('ade-row-status'));
-  await expect(status).toHaveAttribute('aria-label', /.+/);
-  await expect(head.locator(`${t('ade-tag')}[data-kind="status"][data-color]`)).toHaveCount(0);
+  await expect(head.locator(t('ade-status-cell'))).toHaveCount(1);
   const order = await head.evaluate((el) => {
     const idx = (id: string) =>
       [...el.querySelectorAll('*')].findIndex((e) => e.getAttribute('data-testid') === id);
-    return { tag: idx('ade-row-status'), meta: idx('ade-card-meta') };
+    return { tag: idx('ade-status-cell'), meta: idx('ade-card-meta') };
   });
   expect(order.tag).toBeGreaterThanOrEqual(0);
   expect(order.tag).toBeLessThan(order.meta);
@@ -177,7 +175,7 @@ test('right-click on the status text or a branch tag opens the matching menu', a
 }) => {
   const { window: page } = await open(relaunch, pendingBase);
   await page
-    .locator(`${task('T_auth')} ${t('ade-card-head')} ${t('ade-row-status')}`)
+    .locator(`${task('T_auth')} ${t('ade-card-head')} ${t('ade-status-cell')}`)
     .click({ button: 'right' });
   await expect(page.locator(item('ade-task-copy'))).toBeVisible();
   await page.keyboard.press('Escape');

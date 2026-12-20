@@ -1,17 +1,14 @@
-import type { Task, TimelineActor } from '../wire';
+import type { Task } from '../wire';
 
-/** A task's status line: the newest status event's text ("new" before any) and its waiting line. */
-export interface StatusLabel {
-  text: string;
+/** A task's status cell text: the step it is on and the line it waits on, '' when none. */
+export interface StepLine {
+  step: string;
   waitingOn: string;
-  /** Who wrote the status; absent before any. */
-  by?: TimelineActor;
 }
 
-export function statusOf(task: Task): StatusLabel {
-  return { text: task.status || 'new', waitingOn: task.waitingOn, by: task.statusBy };
+export function stepLineOf(task: Task): StepLine {
+  return { step: task.step, waitingOn: task.waitingOn };
 }
 
-/** Backend limits (runes) on a hand-edited status and its wait text. */
-export const AdeStatusMax = 20;
+/** Backend limit (runes) on a hand-edited wait text. */
 export const AdeWaitingOnMax = 40;

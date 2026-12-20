@@ -9,7 +9,8 @@ import { useMutationAction } from '@workbench/behaviour/asyncAction';
 import { formatDateTime } from '@workbench/behaviour/format';
 import { computed, ref, watch } from 'vue';
 import AdeParentChip from '../AdeParentChip.vue';
-import { statusOf } from '../board/status';
+import AdeTaskStatus from '../AdeTaskStatus.vue';
+import { stepLineOf } from '../board/stepLine';
 import AdeActivityTab from '../details/AdeActivityTab.vue';
 import { type CardModel, type ParentModel, usePlanModel } from '../plan/usePlanModel';
 import { useRestoreTask } from '../queries';
@@ -94,7 +95,7 @@ async function onRestore(): Promise<void> {
 const archivedTitle = computed(
   () => task.value.title || history.value.find((h) => h.taskId === task.value.id)?.title || '',
 );
-const archivedStatus = computed(() => (model.value ? statusOf(task.value) : null));
+const archivedLine = computed(() => (model.value ? stepLineOf(task.value) : null));
 const archivedParent = computed<ParentModel | null>(() => {
   const { parentId, parentTitle, parentArchived } = task.value;
   return parentId
@@ -130,9 +131,7 @@ const facts = computed(() => {
       <DetailHeader v-else wrap :title="archivedTitle" title-testid="ade-panel-title">
         <template #leading>
           <Badge variant="default">{{ t('space.ade.panel.archived.label') }}</Badge>
-          <Badge v-if="archivedStatus" data-testid="ade-panel-status">{{
-            archivedStatus.text
-          }}</Badge>
+          <AdeTaskStatus v-if="archivedLine" :line="archivedLine" :waits="[]" />
           <AdeParentChip
             v-if="archivedParent"
             :parent="archivedParent"
