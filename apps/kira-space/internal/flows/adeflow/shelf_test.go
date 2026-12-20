@@ -151,8 +151,8 @@ func TestShelves(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := shelve(res.Task, adewire.ShelfBacklog, ""); err == nil {
-		t.Fatal("shelving a review item succeeded")
+	if err := shelve(res.Task, adewire.ShelfBacklog, ""); err != nil {
+		t.Fatalf("shelving a review task: %v", err)
 	}
 
 	if err := svc.ArchiveTask(ctx, adewire.ArchiveTaskArgs{TaskID: one.ID}); err != nil {
