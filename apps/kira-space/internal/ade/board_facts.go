@@ -36,7 +36,7 @@ func zeroBranch(sb model.AdeTaskBranch, base string, setup *adewire.WorktreeSetu
 		ID: sb.ID, TaskID: sb.TaskID, CodeRepoID: sb.CodeRepoID, Name: sb.Name, Kind: sb.Kind, Base: base,
 		BaseBranchID: sb.BaseBranchID, BasePendingFrom: sb.BasePendingFrom, BaseInferred: sb.BaseInferred && sb.Base != "",
 		Setup: setup, Integration: []adewire.Integration{}, Deployments: []adewire.Deployment{},
-		ConflictsIfRebased: []string{}, ConflictCheck: conflictDone, Dirty: []adewire.DirtyEntry{}, AddedAt: sb.AddedAt, Origin: sb.Origin,
+		ConflictsIfRebased: []string{}, ConflictCheck: conflictDone, Dirty: []adewire.DirtyEntry{}, AddedAt: sb.AddedAt, Origin: sb.Origin, Temp: sb.Temp,
 	}
 }
 

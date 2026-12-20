@@ -297,6 +297,8 @@ type Branch struct {
 	DiffStat *BranchChanges `json:"diffStat,omitempty"`
 	AddedAt  int64          `json:"addedAt"`
 	Origin   string         `json:"origin"` // '' user | 'agent'
+	// Temp: a scratch branch the board folds away unless it needs the owner.
+	Temp bool `json:"temp,omitempty"`
 	// Detached: worktree on a detached commit as its branch is checked out elsewhere.
 	Detached *BranchDetached `json:"detached,omitempty"`
 	// BranchMissing: the row's branch and worktree folder were removed outside Kira Space. A pass
@@ -1506,6 +1508,12 @@ type FocusSessionArgs struct {
 type BaseChoice struct {
 	Ref      string `json:"ref"`
 	BranchID string `json:"branchId"`
+}
+
+// SetBranchTempArgs flags or unflags a branch row as temporary.
+type SetBranchTempArgs struct {
+	BranchID string `json:"branchId"`
+	Temp     bool   `json:"temp"`
 }
 
 type SetBranchBaseArgs struct {

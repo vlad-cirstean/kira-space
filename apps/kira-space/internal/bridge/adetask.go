@@ -461,6 +461,14 @@ func (s *AdeTaskService) SetBranchBase(ctx context.Context, args adewire.SetBran
 	return adeTaskError(s.Engine.SetBranchBase(ctx, args))
 }
 
+func (s *AdeTaskService) SetBranchTemp(ctx context.Context, args adewire.SetBranchTempArgs) error {
+	ctx = adeUserCtx(ctx)
+	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
+		return err
+	}
+	return adeTaskError(s.Engine.SetBranchTemp(ctx, args))
+}
+
 func (s *AdeTaskService) SetTaskBranch(ctx context.Context, args adewire.SetTaskBranchArgs) (adewire.Branch, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {

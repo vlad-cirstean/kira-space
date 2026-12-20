@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -443,6 +444,8 @@ func (b *TaskBoard) addAdoptedRow(tc *taskCtx, rec model.CodeRepo, seg, name, ba
 		AddedAt: b.deps.Now().UnixMilli(), Origin: model.AdeBranchOriginAgent, WorktreeDir: seg,
 	}
 	row.Base, row.BaseBranchID, row.BaseInferred = base, baseRowID(tc, rec.ID, base, name), inferred
+	// The task's first row in a repo is what it is about, even when the agent made it.
+	row.Temp = slices.ContainsFunc(tc.branches, func(br model.AdeTaskBranch) bool { return br.CodeRepoID == rec.ID })
 	if sb, err = b.deps.Tasks.AddBranch(row); err != nil {
 		return sb, false, err
 	}
