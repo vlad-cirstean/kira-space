@@ -263,6 +263,25 @@ func TestWorktreePrepareVerdicts(t *testing.T) {
 	}
 }
 
+// Two calls asked at once: one asks the user, the other answers waiting, never failed.
+func TestWorktreePrepareConcurrent(t *testing.T) {
+	f := newPrepFixture(t, false, flowharness.WithTaskRequestWait(3*time.Second))
+	f.addRows(t)
+	setPrepare(t, f.app, f.lib, "echo ran > prepared.marker")
+
+	first, second := f.prepare("lib"), f.prepare("lib")
+	answerTask(t, f.app, waitPrepItem(t, f.app), false)
+	got := map[string]int{}
+	for _, c := range []<-chan prepOutcome{first, second} {
+		for _, it := range wantPrepare(t, c).Items {
+			got[it.Status]++
+		}
+	}
+	if got[agentmcp.StatusDenied] != 1 || got[agentmcp.StatusWaiting] != 1 {
+		t.Fatalf("statuses = %v, want one denied and one waiting", got)
+	}
+}
+
 // A failed script retries on the next call; a draft row is named and created.
 func TestWorktreePrepareRetry(t *testing.T) {
 	f := newPrepFixture(t, false)

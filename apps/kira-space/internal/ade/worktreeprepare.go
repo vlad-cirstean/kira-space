@@ -115,12 +115,15 @@ func (b *TaskBoard) gateScripts(ctx context.Context, call agentmcp.SpaceCall, ti
 	if len(ask) == 0 {
 		return work
 	}
-	verdict, msg := b.askPrepare(ctx, call, title, owner, ask)
+	verdict, msg, open := b.askPrepare(ctx, call, title, owner, ask)
 	if verdict == requestApproved {
 		return work
 	}
 	status := agentmcp.StatusFailed
-	if verdict == requestDenied {
+	switch {
+	case open:
+		status = agentmcp.StatusWaiting
+	case verdict == requestDenied:
 		status = agentmcp.StatusDenied
 	}
 	rest := work[:0]
@@ -254,11 +257,12 @@ func (b *TaskBoard) prepareScriptText(sb model.AdeTaskBranch) (string, error) {
 }
 
 // askPrepare opens the approval for the rows that run someone else's script and waits; the text
-// is the call's answer when the verdict is not approved.
-func (b *TaskBoard) askPrepare(ctx context.Context, call agentmcp.SpaceCall, title, owner string, rows []prepRow) (requestVerdict, string) {
+// is the call's answer when the verdict is not approved. open is true when another request already
+// waits for the user, which a concurrent call answers as waiting.
+func (b *TaskBoard) askPrepare(ctx context.Context, call agentmcp.SpaceCall, title, owner string, rows []prepRow) (verdict requestVerdict, text string, open bool) {
 	tc, err := b.spaceCtx(call.TaskID)
 	if err != nil {
-		return requestAbandoned, "withdrawn"
+		return requestAbandoned, "withdrawn", false
 	}
 	pl := worktreePreparePayload{TaskTitle: title, Owner: owner, Repos: make([]worktreePrepareRepo, len(rows))}
 	branchIDs := make([]string, len(rows))
@@ -284,20 +288,20 @@ func (b *TaskBoard) askPrepare(ctx context.Context, call agentmcp.SpaceCall, tit
 		}
 	})
 	if req == nil {
-		return requestAbandoned, "A worktree.prepare request is already waiting for the user's answer."
+		return requestAbandoned, "already asked the user; wait for the answer", true
 	}
 	op := b.startAgentOp(ctx, opAgentApproval, call.TaskID, title)
 	b.notifyBoard()
-	verdict := b.waitAgentRequest(ctx, req, wait)
+	verdict = b.waitAgentRequest(ctx, req, wait)
 	finishApprovalOp(op, verdict)
 	b.notifyBoard()
 	switch verdict {
 	case requestTimedOut:
-		return verdict, fmt.Sprintf("The user did not answer within %s; call worktree.prepare again if still needed.", waitText(wait))
+		return verdict, fmt.Sprintf("The user did not answer within %s; call worktree.prepare again if still needed.", waitText(wait)), false
 	case requestAbandoned:
-		return verdict, "withdrawn"
+		return verdict, "withdrawn", false
 	}
-	return verdict, ""
+	return verdict, "", false
 }
 
 // prepareRow runs one planned row and reports how it stands.
