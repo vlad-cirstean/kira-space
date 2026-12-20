@@ -313,6 +313,8 @@ export const IPC = {
   adeTaskReviewForwardText: 'kira:adetask:reviewForwardText',
   adeTaskOpenReviewWindow: 'kira:adetask:openReviewWindow',
   adeTaskReviewWindowTarget: 'kira:adetask:reviewWindowTarget',
+  adeTaskReviewAgentTake: 'kira:adetask:reviewAgentTake',
+  adeTaskReturnReviewAgent: 'kira:adetask:returnReviewAgent',
   adeTaskOpenFilesWindow: 'kira:adetask:openFilesWindow',
   adeTaskFilesWindowTarget: 'kira:adetask:filesWindowTarget',
   adeTaskFileGoToTarget: 'kira:adetask:fileGoToTarget',

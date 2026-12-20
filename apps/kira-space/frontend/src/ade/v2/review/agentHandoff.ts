@@ -61,19 +61,16 @@ export function installAgentArrivals(): void {
   const store = useTerminalsStore();
   let pulling: Promise<void> = Promise.resolve();
 
-  async function pullAll(): Promise<void> {
-    for (
-      let a = await control.adeTaskReviewAgentTake();
-      a;
-      a = await control.adeTaskReviewAgentTake()
-    ) {
+  // Every push rings the doorbell, so one take per pull drains the inbox.
+  async function pullOnce(): Promise<void> {
+    const a = await control.adeTaskReviewAgentTake();
+    if (a)
       await store.adoptTerminalSession(agentTab(a.terminalId, a.cwd), a.terminal ?? NO_SNAPSHOT);
-    }
   }
 
   function pull(): void {
     pulling = pulling
-      .then(pullAll)
+      .then(pullOnce)
       .catch((err: unknown) => logError('review', 'agent arrival failed', err));
   }
 

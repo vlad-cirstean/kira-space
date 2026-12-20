@@ -13,7 +13,10 @@ import type { ControlSnapshot } from './support/types';
 const SCENARIO = 'ade-review-uncommitted';
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 const tip = '[data-slot="tooltip-content"]';
-const OPEN: ControlSnapshot = { channel: IPC.adeTaskOpenReviewWindow, response: true };
+const OPEN: ControlSnapshot = {
+  channel: IPC.adeTaskOpenReviewWindow,
+  response: { opened: true, agentMoved: false },
+};
 
 type Facts = { name: string; ahead: number; base: string; dirty: unknown[] };
 // Only the backend's own facts: the rest of the fixture branch (its ids) stays.
@@ -52,7 +55,7 @@ test('Review code opens a branch with only uncommitted changes', async ({ relaun
   expect(Object.keys(sent)).toEqual(
     Object.keys(contract(SCENARIO, 'args:AdeTaskService.OpenReviewWindow')),
   );
-  expect(sent).toEqual({ branchId: 'b_deps' });
+  expect(sent).toMatchObject({ branchId: 'b_deps', agent: null });
 });
 
 test('a mixed branch says it adds uncommitted changes', async ({ relaunch }) => {

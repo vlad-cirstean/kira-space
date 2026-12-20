@@ -284,6 +284,8 @@ const FQN_SUFFIX_BY_IPC_KEY: Record<string, string> = {
   adeTaskFocusSession: 'AdeTaskService.FocusSession',
   adeTaskOpenReviewWindow: 'AdeTaskService.OpenReviewWindow',
   adeTaskReviewWindowTarget: 'AdeTaskService.ReviewWindowTarget',
+  adeTaskReviewAgentTake: 'AdeTaskService.ReviewAgentTake',
+  adeTaskReturnReviewAgent: 'AdeTaskService.ReturnReviewAgent',
   adeTaskOpenFilesWindow: 'AdeTaskService.OpenFilesWindow',
   adeTaskFilesWindowTarget: 'AdeTaskService.FilesWindowTarget',
   adeTaskFileGoToTarget: 'AdeTaskService.TaskFileGoToTarget',
@@ -625,6 +627,7 @@ const WILDCARD_DEFAULTS: Readonly<Record<string, string>> = Object.freeze({
   [IPC.captureReady]: 'null',
   [IPC.captureStatus]: JSON.stringify({ state: 'active', accelerator: 'CmdOrCtrl+Shift+K' }),
   [IPC.adeTaskReviewWindowTarget]: 'null',
+  [IPC.adeTaskReviewAgentTake]: 'null',
   [IPC.adeTaskFilesWindowTarget]: 'null',
   [IPC.adeTaskReviewWorking]: JSON.stringify({
     worktree: '',

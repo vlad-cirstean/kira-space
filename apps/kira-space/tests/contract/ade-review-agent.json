@@ -1,0 +1,32 @@
+{
+  "AdeTaskService.OpenReviewWindow#agent": {
+    "agentMoved": true,
+    "opened": true
+  },
+  "AdeTaskService.OpenReviewWindow#none": {
+    "agentMoved": false,
+    "opened": true
+  },
+  "AdeTaskService.ReviewAgentTake": {
+    "cwd": "<masked>",
+    "terminal": {
+      "cols": 100,
+      "rows": 30,
+      "shell": "/bin/sh",
+      "snapshot": "screen of held-out",
+      "status": "running"
+    },
+    "terminalId": "<masked>"
+  },
+  "args:AdeTaskService.ReturnReviewAgent": {
+    "terminal": {
+      "cols": 100,
+      "rows": 30,
+      "shell": "/bin/sh",
+      "snapshot": "screen of held-back",
+      "status": "running"
+    },
+    "terminalId": "<masked>",
+    "windowKey": "<masked>"
+  }
+}

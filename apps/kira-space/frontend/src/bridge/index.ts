@@ -670,9 +670,13 @@ const spaceControl = {
     branchId: string;
     agent?: V2.ReviewAgentMove;
   }): Promise<V2.OpenReviewWindowResult> =>
-    unwrap(AdeTaskService.OpenReviewWindow({ windowKey, agent: null, ...args })).then((r) =>
-      trust<V2.OpenReviewWindowResult>(r),
-    ),
+    unwrap(
+      AdeTaskService.OpenReviewWindow({
+        agent: args.agent ?? null,
+        branchId: args.branchId,
+        windowKey,
+      }),
+    ).then((r) => trust<V2.OpenReviewWindowResult>(r)),
   adeTaskReviewAgentTake: (): Promise<V2.ReviewAgentArrival | null> =>
     unwrap(AdeTaskService.ReviewAgentTake({ windowKey })).then((r) =>
       trust<V2.ReviewAgentArrival | null>(r),

@@ -11,7 +11,10 @@ const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
 const item = (id: string) => t(`menu-item-${id}`);
 const tip = '[data-slot="tooltip-content"]';
-const OPEN: ControlSnapshot = { channel: IPC.adeTaskOpenReviewWindow, response: true };
+const OPEN: ControlSnapshot = {
+  channel: IPC.adeTaskOpenReviewWindow,
+  response: { opened: true, agentMoved: false },
+};
 
 function calls(control: { log(): { channel: string; args?: unknown }[] }) {
   return control.log().filter((e) => e.channel === IPC.adeTaskOpenReviewWindow);
@@ -40,7 +43,7 @@ test('the card button opens the only branch and previews branch and base', async
   await expect(tooltip.locator('[data-var="base"]')).toHaveText('main');
   await btn.click();
   await expect.poll(() => calls(control)).toHaveLength(1);
-  expect(calls(control)[0]?.args).toEqual({ branchId: 'b_deps' });
+  expect(calls(control)[0]?.args).toMatchObject({ branchId: 'b_deps', agent: null });
 });
 
 test('a task with several branches shows a picker', async ({ relaunch }) => {
@@ -51,7 +54,7 @@ test('a task with several branches shows a picker', async ({ relaunch }) => {
   expect(await pickerIds(page)).toHaveLength(3);
   await page.locator(item('ade-review-pick-b_billdash')).click();
   await expect.poll(() => calls(control)).toHaveLength(1);
-  expect(calls(control)[0]?.args).toEqual({ branchId: 'b_billdash' });
+  expect(calls(control)[0]?.args).toMatchObject({ branchId: 'b_billdash', agent: null });
 
   await revealHead(page, 'T_bill', 'ade-card-review');
   await btn.click();
@@ -78,7 +81,7 @@ test('the picker lists a branch with no commits as disabled with the reason', as
   await expect(tooltip).toHaveCount(0);
   await page.locator(item('ade-review-pick-b_search')).click();
   await expect.poll(() => calls(control)).toHaveLength(1);
-  expect(calls(control)[0]?.args).toEqual({ branchId: 'b_search' });
+  expect(calls(control)[0]?.args).toMatchObject({ branchId: 'b_search', agent: null });
 });
 
 test('an uncreated branch is disabled in the button and the menu', async ({ relaunch }) => {
@@ -124,12 +127,12 @@ test('a review card opens from its menu and its row', async ({ relaunch }) => {
   await expect(page.locator(item('ade-task-review-shortcut'))).toBeVisible();
   await page.locator(item('ade-task-review')).click();
   await expect.poll(() => calls(control)).toHaveLength(1);
-  expect(calls(control)[0]?.args).toEqual({ branchId: 'b_sara' });
+  expect(calls(control)[0]?.args).toMatchObject({ branchId: 'b_sara', agent: null });
 
   await page.locator(row('b_sara')).hover();
   await page.locator(`${row('b_sara')} ${t('ade-branch-review')}`).click();
   await expect.poll(() => calls(control)).toHaveLength(2);
-  expect(calls(control)[1]?.args).toEqual({ branchId: 'b_sara' });
+  expect(calls(control)[1]?.args).toMatchObject({ branchId: 'b_sara', agent: null });
 });
 
 test('Cmd/Ctrl+Shift+R reviews the focused or selected target', async ({ relaunch }) => {
@@ -138,13 +141,13 @@ test('Cmd/Ctrl+Shift+R reviews the focused or selected target', async ({ relaunc
   await head.click();
   await pressReview(page);
   await expect.poll(() => calls(control)).toHaveLength(1);
-  expect(calls(control)[0]?.args).toEqual({ branchId: 'b_deps' });
+  expect(calls(control)[0]?.args).toMatchObject({ branchId: 'b_deps', agent: null });
   await expect(head).toBeFocused();
 
   await page.locator(row('b_billdash')).click();
   await pressReview(page);
   await expect.poll(() => calls(control)).toHaveLength(2);
-  expect(calls(control)[1]?.args).toEqual({ branchId: 'b_billdash' });
+  expect(calls(control)[1]?.args).toMatchObject({ branchId: 'b_billdash', agent: null });
   await expect(page.locator(t('context-menu'))).toHaveCount(0);
 
   await selectTask(page, 'T_bill');
@@ -158,7 +161,7 @@ test('the task panel header opens the review', async ({ relaunch }) => {
   await expect(page.locator(t('ade-panel-review')).locator('.codicon-git-compare')).toBeVisible();
   await page.locator(t('ade-panel-review')).click();
   await expect.poll(() => calls(control)).toHaveLength(1);
-  expect(calls(control)[0]?.args).toEqual({ branchId: 'b_deps' });
+  expect(calls(control)[0]?.args).toMatchObject({ branchId: 'b_deps', agent: null });
 });
 
 test('an open failure shows in the panel', async ({ relaunch }) => {
@@ -182,7 +185,7 @@ test('the earlier entry points still open their branch', async ({ relaunch }) =>
   await page.locator(row('b_deps')).click({ button: 'right' });
   await page.locator(item('ade-review-code')).click();
   await expect.poll(() => calls(control)).toHaveLength(1);
-  expect(calls(control)[0]?.args).toEqual({ branchId: 'b_deps' });
+  expect(calls(control)[0]?.args).toMatchObject({ branchId: 'b_deps', agent: null });
 
   await selectTask(page, 'T_deps');
   await revealRow(page, 'b_deps', 'panel', 'ade-branch-review');
@@ -190,7 +193,7 @@ test('the earlier entry points still open their branch', async ({ relaunch }) =>
     .locator(`${t('ade-task-branch')}[data-branch-id="b_deps"] ${t('ade-branch-review')}`)
     .click();
   await expect.poll(() => calls(control)).toHaveLength(2);
-  expect(calls(control)[1]?.args).toEqual({ branchId: 'b_deps' });
+  expect(calls(control)[1]?.args).toMatchObject({ branchId: 'b_deps', agent: null });
 
   await selectTask(page, 'T_auth');
   await revealRow(page, 'b_auth', 'panel', 'ade-branch-review');
@@ -198,11 +201,14 @@ test('the earlier entry points still open their branch', async ({ relaunch }) =>
     .locator(`${t('ade-task-branch')}[data-branch-id="b_auth"] ${t('ade-branch-review')}`)
     .click();
   await expect.poll(() => calls(control)).toHaveLength(3);
-  expect(calls(control)[2]?.args).toEqual({ branchId: 'b_auth' });
+  expect(calls(control)[2]?.args).toMatchObject({ branchId: 'b_auth', agent: null });
 });
 
 test('Review code on an open review window only focuses it', async ({ relaunch }) => {
-  const existing = contract<boolean>('ade-review-open', 'AdeTaskService.OpenReviewWindow#existing');
+  const existing = contract<{ opened: boolean; agentMoved: boolean }>(
+    'ade-review-open',
+    'AdeTaskService.OpenReviewWindow#existing',
+  );
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskOpenReviewWindow, response: existing },
   ]);
@@ -211,7 +217,7 @@ test('Review code on an open review window only focuses it', async ({ relaunch }
   await btn.click();
   await btn.click();
   await expect.poll(() => calls(control)).toHaveLength(2);
-  for (const c of calls(control)) expect(c.args).toEqual({ branchId: 'b_deps' });
+  for (const c of calls(control)) expect(c.args).toMatchObject({ branchId: 'b_deps', agent: null });
   await expect(page.locator(t('ade-panel-action-error'))).toHaveCount(0);
   await expect(page.locator(card('T_deps'))).toBeVisible();
 });
@@ -251,6 +257,6 @@ for (const phase of ['uncommitted', 'committed'] as const) {
     await expect(tooltip.locator('[data-var="branch"]')).toHaveText(facts.name);
     await btn.click();
     await expect.poll(() => calls(control)).toHaveLength(1);
-    expect(calls(control)[0]?.args).toEqual({ branchId: 'b_deps' });
+    expect(calls(control)[0]?.args).toMatchObject({ branchId: 'b_deps', agent: null });
   });
 }
