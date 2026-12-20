@@ -9355,6 +9355,10 @@
           "removeRepo": {
             "label": "Remove repository"
           },
+          "temp": {
+            "label": "Temporary",
+            "tooltip": "Folded away unless it has a PR, changes or a running agent"
+          },
           "trigger": {
             "aria": "Change branch or repository"
           }

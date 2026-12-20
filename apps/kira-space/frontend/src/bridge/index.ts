@@ -659,6 +659,8 @@ const spaceControl = {
     unwrap(AdeTaskService.AbortRebase(args)),
   adeTaskSetBranchBase: (args: V2.SetBranchBaseArgs): Promise<void> =>
     unwrap(AdeTaskService.SetBranchBase(args)),
+  adeTaskSetBranchTemp: (args: V2.SetBranchTempArgs): Promise<void> =>
+    unwrap(AdeTaskService.SetBranchTemp(args)),
   adeTaskRepoBranches: (args: V2.RepoBranchesArgs): Promise<V2.RepoBranches> =>
     unwrap(AdeTaskService.RepoBranches(args)).then((r) => trust<V2.RepoBranches>(r)),
   adeTaskSend: (args: V2.SendArgs): Promise<void> => unwrap(AdeTaskService.Send(args)),

@@ -57,6 +57,7 @@ import type {
   SendArgs,
   SessionsResult,
   SetBranchBaseArgs,
+  SetBranchTempArgs,
   SetPlanArgs,
   SetTaskBranchArgs,
   ShelveTaskArgs,
@@ -617,6 +618,17 @@ export function useAbortRebase() {
 export function useSetBranchBase() {
   return useMutation({
     mutationFn: (args: SetBranchBaseArgs) => control.adeTaskSetBranchBase(args),
+  });
+}
+
+/** Flags a branch row temporary; the board shows it at once, the push confirms. */
+export function useSetBranchTemp() {
+  return useMutation({
+    mutationFn: (args: SetBranchTempArgs) => control.adeTaskSetBranchTemp(args),
+    ...optimisticUpdate<Board, SetBranchTempArgs>(queryClient, boardKey, (b, a) => ({
+      ...b,
+      branches: b.branches.map((br) => (br.id === a.branchId ? { ...br, temp: a.temp } : br)),
+    })),
   });
 }
 

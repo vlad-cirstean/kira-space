@@ -341,6 +341,7 @@ export const IPC = {
   adeTaskAskOrchestrator: 'kira:adetask:askOrchestrator',
   adeTaskAbortRebase: 'kira:adetask:abortRebase',
   adeTaskSetBranchBase: 'kira:adetask:setBranchBase',
+  adeTaskSetBranchTemp: 'kira:adetask:setBranchTemp',
   adeTaskRepoBranches: 'kira:adetask:repoBranches',
   adeTaskSetTaskBranch: 'kira:adetask:setTaskBranch',
   adeTaskUpdateTaskRepo: 'kira:adetask:updateTaskRepo',

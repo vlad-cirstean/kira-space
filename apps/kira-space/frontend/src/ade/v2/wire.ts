@@ -1113,6 +1113,10 @@ export interface SetBranchBaseArgs {
   branchId: string;
   base: BaseChoice;
 }
+export interface SetBranchTempArgs {
+  branchId: string;
+  temp: boolean;
+}
 export interface OntoArgs {
   branchId: string;
   /** null = the current base. */

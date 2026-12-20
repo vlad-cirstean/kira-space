@@ -32,6 +32,8 @@ test('two agent branches of one repository render as two rows', async ({ relaunc
   expect(rows.map((r) => r.name)).toEqual(['feat/one', 'feat/two']);
   const { window: page } = await openPlan(relaunch, planFor(rows));
   await openTask(page, 'T_alerts');
+  // feat/two is temp: the Main tab folds it until opened.
+  await page.locator(`${t('ade-main-tab')} ${t('ade-branch-fold')}`).click();
   const row = (id: string) => page.locator(`${t('ade-task-branch')}[data-branch-id="${id}"]`);
   await expect(row('d_alerts_api')).toContainText('feat/one');
   await expect(row('b_alerts_api2')).toContainText('feat/two');
