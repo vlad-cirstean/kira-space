@@ -80,56 +80,14 @@ func (b *TaskBoard) PrepareWorktrees(ctx context.Context, call agentmcp.SpaceCal
 		}
 		work = append(work, r)
 	}
-	var ask []prepRow
-	for _, r := range work {
-		if r.script != "" {
-			ask = append(ask, r)
-		}
-	}
-	if len(ask) > 0 {
-		verdict, msg := b.askPrepare(ctx, call, title, owner, ask)
-		if verdict != requestApproved {
-			status, text := agentmcp.StatusFailed, msg
-			if verdict == requestDenied {
-				status = agentmcp.StatusDenied
-			}
-			rest := work[:0]
-			for _, r := range work {
-				if r.script == "" {
-					rest = append(rest, r)
-					continue
-				}
-				m := text
-				if verdict == requestDenied {
-					m = fmt.Sprintf("The user declined preparing %s. Read the code with git in the main checkout, or ask the user.", r.id)
-				}
-				items[r.sb.ID] = agentmcp.Item{ID: r.id, Status: status, Message: m}
-			}
-			work = rest
-		}
-	}
+	work = b.gateScripts(ctx, call, title, owner, work, items)
 	if len(work) > 0 {
 		done, err := b.beginProvision(call.TaskID)
 		if err != nil {
 			return agentmcp.PrepareResult{}, toolErr(err)
 		}
 		defer done()
-		rows := make([]model.AdeTaskBranch, len(work))
-		byID := map[string]prepRow{}
-		for i, r := range work {
-			rows[i] = r.sb
-			byID[r.sb.ID] = r
-		}
-		var out collector[agentmcp.Item]
-		errs := b.perRepo(rows, func(sb model.AdeTaskBranch) error {
-			r := byID[sb.ID]
-			out.put(sb.ID, b.prepareRow(ctx, r))
-			return nil
-		})
-		for id, err := range errs {
-			out.put(id, agentmcp.Item{ID: byID[id].id, Status: agentmcp.StatusFailed, Message: err.Error()})
-		}
-		for id, it := range out.all() {
+		for id, it := range b.runPrepare(ctx, work) {
 			items[id] = it
 		}
 	}
@@ -143,6 +101,64 @@ func (b *TaskBoard) PrepareWorktrees(ctx context.Context, call agentmcp.SpaceCal
 		res.Items[0].Message += " (" + note + ")"
 	}
 	return res, nil
+}
+
+// gateScripts asks the user about rows that run someone else's script. Rows the
+// user did not approve get their item in items; the rest are returned.
+func (b *TaskBoard) gateScripts(ctx context.Context, call agentmcp.SpaceCall, title, owner string, work []prepRow, items map[string]agentmcp.Item) []prepRow {
+	var ask []prepRow
+	for _, r := range work {
+		if r.script != "" {
+			ask = append(ask, r)
+		}
+	}
+	if len(ask) == 0 {
+		return work
+	}
+	verdict, msg := b.askPrepare(ctx, call, title, owner, ask)
+	if verdict == requestApproved {
+		return work
+	}
+	status := agentmcp.StatusFailed
+	if verdict == requestDenied {
+		status = agentmcp.StatusDenied
+	}
+	rest := work[:0]
+	for _, r := range work {
+		if r.script == "" {
+			rest = append(rest, r)
+			continue
+		}
+		m := msg
+		if verdict == requestDenied {
+			m = fmt.Sprintf("The user declined preparing %s. Read the code with git in the main checkout, or ask the user.", r.id)
+		}
+		items[r.sb.ID] = agentmcp.Item{ID: r.id, Status: status, Message: m}
+	}
+	return rest
+}
+
+// runPrepare prepares the rows in parallel per repo, keyed by branch row id.
+func (b *TaskBoard) runPrepare(ctx context.Context, work []prepRow) map[string]agentmcp.Item {
+	rows := make([]model.AdeTaskBranch, len(work))
+	byID := map[string]prepRow{}
+	for i, r := range work {
+		rows[i] = r.sb
+		byID[r.sb.ID] = r
+	}
+	var out collector[agentmcp.Item]
+	errs := b.perRepo(rows, func(sb model.AdeTaskBranch) error {
+		out.put(sb.ID, b.prepareRow(ctx, byID[sb.ID]))
+		return nil
+	})
+	for id, err := range errs {
+		out.put(id, agentmcp.Item{ID: byID[id].id, Status: agentmcp.StatusFailed, Message: err.Error()})
+	}
+	res := map[string]agentmcp.Item{}
+	for id, it := range out.all() {
+		res[id] = it
+	}
+	return res
 }
 
 var errPrepareAsked = errors.New("ade: worktree.prepare already asked")

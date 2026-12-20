@@ -577,8 +577,9 @@ func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error
 }
 
 func (b *TaskBoard) statePending(taskID string) []statePending {
-	out := []statePending{}
-	for _, r := range b.openAgentRequestsOf(taskID) {
+	reqs := b.openAgentRequestsOf(taskID)
+	out := make([]statePending, 0, len(reqs))
+	for _, r := range reqs {
 		out = append(out, statePending{ID: r.ref, Kind: r.kind, Subject: r.item.Target.Name, Since: kiratime.MsToISO(r.item.CreatedAt)})
 	}
 	slices.SortFunc(out, func(a, c statePending) int {
