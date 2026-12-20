@@ -27,7 +27,7 @@ export function useReviewCode() {
   ): void {
     delete failures.actionError[taskId];
     mutation.mutate(
-      { branchId },
+      { branchId, taskId },
       {
         onError: (err) => {
           const message = errorText(err);

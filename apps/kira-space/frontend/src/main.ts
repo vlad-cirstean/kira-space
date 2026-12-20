@@ -11,6 +11,7 @@ import { installAdeSignals } from './ade/queries';
 import { useAgentSessionsStore } from './ade/state';
 import { filesWindowTargetKey, reviewTargetKey } from './ade/v2/queries';
 import { adeReaderKey } from './ade/v2/reader';
+import { installAgentArrivals } from './ade/v2/review/agentHandoff';
 import { activateAdeStores } from './ade/v2/state/activate';
 import { useAdeFilesWindowStore } from './ade/v2/state/adeFilesWindow';
 import { installAdeOpMirror } from './ade/v2/state/adeOpMirror';
@@ -203,6 +204,8 @@ async function mountShell(): Promise<void> {
 
   // After restore and fall-forward, so the arrival wins.
   if (workbenchWindow) installTabInbox();
+  // The orchestrator's terminal moves between a workbench window and the review window.
+  if (workbenchWindow || reviewTarget) installAgentArrivals();
 
   // Subscribe first so no arrival is missed; no teardown, the window is the lifetime. Go drains
   // pending atomically.

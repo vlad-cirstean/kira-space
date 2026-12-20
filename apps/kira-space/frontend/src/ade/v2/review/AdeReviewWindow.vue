@@ -12,6 +12,7 @@ import TabStrip from '@workbench/components/TabStrip.vue';
 import { useWorkbenchHost } from '@workbench/host';
 import { computed, useTemplateRef } from 'vue';
 import { useAdeReviewWindowStore } from '../state/adeReviewWindow';
+import AdeReviewAgentPane from './AdeReviewAgentPane.vue';
 import AdeReviewFiles from './AdeReviewFiles.vue';
 import AdeReviewHeader from './AdeReviewHeader.vue';
 import AdeReviewRemoved from './AdeReviewRemoved.vue';
@@ -40,9 +41,10 @@ useReviewWorkingSync(() => store.target);
 useReviewTargetRefresh();
 useReviewGoToRoute();
 
-// The files pane clamps to the row (diffs keep CENTRE_MIN), never writing back,
-// so a stored width survives a narrow window.
+// Pane bounds clamp to the row (right first, then left, diffs keep CENTRE_MIN), never writing
+// back, so a stored width survives a narrow window.
 const LEFT_MIN = 180;
+const RIGHT_MIN = 280;
 const CENTRE_MIN = 320;
 // Row layout in px: `gap-0.5` between children, `w-0.5` per resize handle; content width excludes
 // the row's padding.
@@ -50,10 +52,25 @@ const GAP = 2;
 const HANDLE = 2;
 const row = useTemplateRef<HTMLElement>('row');
 const { width: rowWidth } = useElementSize(row);
-const chrome = HANDLE + 2 * GAP;
-// Before the first layout the row has no width: only the minimum applies.
+const chrome = 2 * (HANDLE + 2 * GAP);
+// Before the first layout the row has no width: only the minimums apply.
+const measured = computed(() => rowWidth.value > 0);
+
+const rightMax = computed(() =>
+  measured.value ? Math.max(RIGHT_MIN, rowWidth.value - LEFT_MIN - CENTRE_MIN - chrome) : undefined,
+);
+const storedRight = usePersistedState('kira.ade.review.rightWidth', 380);
+const right = useLiveSize(
+  () => Math.min(rightMax.value ?? Infinity, Math.max(RIGHT_MIN, storedRight.value)),
+  (w) => {
+    storedRight.value = w;
+  },
+);
+
 const leftMax = computed(() =>
-  rowWidth.value > 0 ? Math.max(LEFT_MIN, rowWidth.value - CENTRE_MIN - chrome) : undefined,
+  measured.value
+    ? Math.max(LEFT_MIN, rowWidth.value - CENTRE_MIN - chrome - right.size.value)
+    : undefined,
 );
 const storedLeft = usePersistedState('kira.ade.review.leftWidth', 260);
 const left = useLiveSize(
@@ -109,6 +126,22 @@ const left = useLiveSize(
             </template>
           </MainView>
         </div>
+      </section>
+      <ResizeHandle
+        :label="t('space.ade.panel.resize.label')"
+        data-testid="ade-panel-resize-handle"
+        direction="reverse"
+        :min="RIGHT_MIN"
+        :max="rightMax"
+        v-bind="right.bind"
+      />
+      <section
+        :class="cn(paneFrame, 'flex flex-none flex-col')"
+        :style="{ width: `${right.size.value}px` }"
+        :aria-label="t('common.origin.agent.label')"
+        data-testid="ade-review-right"
+      >
+        <AdeReviewAgentPane :target="target" />
       </section>
     </div>
   </div>

@@ -14,6 +14,7 @@ import {
   panelForwardPrefix,
   sessionsKey,
 } from './readQueries';
+import { sendAgent } from './review/agentHandoff';
 import type {
   AckSandboxDenialArgs,
   AddExistingBranchArgs,
@@ -337,10 +338,16 @@ export function useRetrySetup() {
 
 export const openReviewWindowKey = ['adetask', 'openReviewWindow'] as const;
 
+/** The window holding the task's orchestrator hands its terminal to the review window. */
 export function useOpenReviewWindow() {
   return useMutation({
     mutationKey: openReviewWindowKey,
-    mutationFn: (args: BranchArgs) => control.adeTaskOpenReviewWindow(args),
+    mutationFn: ({ branchId, taskId }: BranchArgs & { taskId: string }) =>
+      sendAgent(
+        queryClient.getQueryData<SessionsResult>(sessionsKey)?.sessions ?? [],
+        taskId,
+        (agent) => control.adeTaskOpenReviewWindow({ branchId, agent }),
+      ),
   });
 }
 

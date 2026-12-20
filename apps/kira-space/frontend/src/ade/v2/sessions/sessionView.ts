@@ -23,7 +23,7 @@ export interface SessionView {
   branch: string;
   /** The task's Docker host; '' runs on this computer. */
   hostId: string;
-  /** Strip tab name: `Implement · repo`, or `Review agent`. */
+  /** Strip tab name: `Implement · repo`. */
   tabName: string;
   shortId: string;
 }

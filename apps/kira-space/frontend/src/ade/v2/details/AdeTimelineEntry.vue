@@ -68,7 +68,7 @@ function openLink(e: MouseEvent): void {
         size="kira"
         data-testid="ade-timeline-open-review"
         :pending="openReview.isPending.value"
-        @click="openReview.mutate({ branchId: record.branchId })"
+        @click="openReview.mutate({ branchId: record.branchId, taskId })"
         ><CodiconIcon name="comment-discussion" :size="13" />{{
           t('space.ade.timeline.openReview.label')
         }}</Button

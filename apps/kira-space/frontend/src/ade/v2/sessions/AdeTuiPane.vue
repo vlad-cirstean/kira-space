@@ -13,6 +13,7 @@ import { useMobileTerminalsStore } from '../../../state/mobileTerminals';
 import { useTerminalsStore } from '../../../state/terminals';
 import { useFocusSession } from '../queries';
 import { useAdePanelTabsStore } from '../state/adePanelTabs';
+import { agentTab, NO_SNAPSHOT } from './agentTerminal';
 import type { SessionView } from './sessionView';
 import { useMarkSeenOnView } from './useMarkSessionSeen';
 
@@ -47,11 +48,7 @@ const tab = computed(() => ({
 async function claimReattached(): Promise<void> {
   const s = props.view.session;
   if (s.state !== 'running' || !s.terminalId || held.value) return;
-  await terminals.adoptTerminalSession(
-    { tabId: s.terminalId, codeRepoId: '', cwd: s.cwd, command: '', launchKind: 'agent' },
-    { snapshot: '', cols: 100, rows: 30, status: 'running', shell: '' },
-    { claim: true },
-  );
+  await terminals.adoptTerminalSession(agentTab(s.terminalId, s.cwd), NO_SNAPSHOT, { claim: true });
 }
 watch(() => props.view.session.terminalId, claimReattached, { immediate: true });
 
@@ -79,8 +76,13 @@ async function show(): Promise<void> {
       return false;
     });
   if (failed) return;
-  if (!shown) missing.value = true;
-  else tabs.selectSession(props.view.session.taskId, props.view.session.id);
+  if (!shown) {
+    // The holder is gone: the agent may wait unowned, so try a claim before reporting it missing.
+    await claimReattached();
+    missing.value = !held.value;
+    return;
+  }
+  tabs.selectSession(props.view.session.taskId, props.view.session.id);
 }
 </script>
 
