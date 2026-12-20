@@ -109,7 +109,7 @@
           "sessionId": "<masked>",
           "target": "evil.test:443"
         },
-        "status": "",
+        "step": "",
         "title": "Fix login",
         "waitingOn": ""
       }

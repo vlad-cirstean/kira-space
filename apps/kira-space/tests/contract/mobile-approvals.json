@@ -46,7 +46,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Ship login",
         "waitingOn": ""
       },
@@ -77,7 +77,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "API login",
         "waitingOn": ""
       }

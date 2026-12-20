@@ -19,7 +19,7 @@ type LaunchResult struct {
 type Writer interface {
 	CaptureTask(ctx context.Context, args adewire.CaptureTaskArgs) (adewire.Task, error)
 	ShelveTask(ctx context.Context, args adewire.ShelveTaskArgs) error
-	SetTaskStatus(ctx context.Context, taskID, status, waitingOn string) (adewire.Task, error)
+	SetTaskWaiting(ctx context.Context, taskID, waitingOn string) (adewire.Task, error)
 	SetTaskDone(ctx context.Context, taskID string, done bool) (adewire.Task, error)
 	// AckSandboxDenial clears the standing sandbox denial; the phone never edits the sandbox.
 	AckSandboxDenial(ctx context.Context, args adewire.AckSandboxDenialArgs) error

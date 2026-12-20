@@ -61,7 +61,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Ship login",
         "waitingOn": ""
       },
@@ -90,7 +90,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Fix cart",
         "waitingOn": ""
       },
@@ -119,7 +119,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Write docs",
         "waitingOn": ""
       },
@@ -148,7 +148,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Plan the sprint",
         "waitingOn": ""
       },
@@ -177,7 +177,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Old bug",
         "waitingOn": ""
       },
@@ -206,7 +206,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Spike",
         "waitingOn": ""
       },
@@ -235,7 +235,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Triage",
         "waitingOn": ""
       },
@@ -264,7 +264,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Someday",
         "waitingOn": ""
       }

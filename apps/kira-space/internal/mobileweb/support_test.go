@@ -164,8 +164,8 @@ func (f *fakeWriter) CaptureTask(_ context.Context, a adewire.CaptureTaskArgs) (
 func (f *fakeWriter) ShelveTask(_ context.Context, a adewire.ShelveTaskArgs) error {
 	return f.record("ShelveTask", a)
 }
-func (f *fakeWriter) SetTaskStatus(_ context.Context, taskID, status, waitingOn string) (adewire.Task, error) {
-	return adewire.Task{ID: taskID, Status: status, WaitingOn: waitingOn}, f.record("SetTaskStatus", [3]string{taskID, status, waitingOn})
+func (f *fakeWriter) SetTaskWaiting(_ context.Context, taskID, waitingOn string) (adewire.Task, error) {
+	return adewire.Task{ID: taskID, WaitingOn: waitingOn}, f.record("SetTaskWaiting", [2]string{taskID, waitingOn})
 }
 func (f *fakeWriter) AttachWorktree(_ context.Context, args adewire.AttachWorktreeArgs) error {
 	return f.record("AttachWorktree", args.TaskID)
