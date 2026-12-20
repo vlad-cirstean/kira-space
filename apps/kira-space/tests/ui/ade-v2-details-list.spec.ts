@@ -8,13 +8,13 @@ import {
   openPlan,
   openTask,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
 // The contract masks times, so the specs inject them.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const HOUR = 3_600_000;
 const STORAGE_KEY = 'kira.ade.details.timeline';
 const SHOW_ALL_KEY = 'kira.ade.details.showAll';

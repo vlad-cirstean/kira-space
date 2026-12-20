@@ -48,9 +48,9 @@ export function useAdeWrites() {
     },
   });
 
-  const setTaskStatus = useMutation({
-    mutationFn: (v: { taskId: string; status: string; waitingOn: string; key: string }) =>
-      adeWriter.setTaskStatus(v.taskId, v.status, v.waitingOn, v.key),
+  const setTaskWaiting = useMutation({
+    mutationFn: (v: { taskId: string; waitingOn: string; key: string }) =>
+      adeWriter.setTaskWaiting(v.taskId, v.waitingOn, v.key),
     retry,
     onError,
     onSettled: () => invalidate(boardKey),
@@ -96,7 +96,7 @@ export function useAdeWrites() {
   return {
     captureTask,
     shelveTask,
-    setTaskStatus,
+    setTaskWaiting,
     setTaskDone,
     ackSandboxDenial,
     attachWorktree,

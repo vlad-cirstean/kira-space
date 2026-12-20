@@ -16,7 +16,11 @@ type ToolError string
 
 func (e ToolError) Error() string { return string(e) }
 
-// SetupInfo is a worktree's prepare-script state: none (no worktree yet), running, ready or failed.
+// SetupApproval is a SetupInfo state: the user has not yet approved the prepare script.
+const SetupApproval = "approval"
+
+// SetupInfo is a worktree's prepare-script state: none (no worktree yet), running, ready, failed
+// or approval.
 type SetupInfo struct {
 	State string `json:"state"`
 	Note  string `json:"note"`
@@ -115,8 +119,9 @@ type SpaceTools interface {
 	DecideStep(ctx context.Context, call SpaceCall, name, decision, reason string) (string, error)
 	// PickWorkflow records the workflow name as given; there is no lookup.
 	PickWorkflow(ctx context.Context, call SpaceCall, workflow, reason string) error
-	// SetStatus appends a status event for the caller; a text over its limits is a ToolError.
-	SetStatus(ctx context.Context, call SpaceCall, status, waitingOn, reason string) error
+	// SetWaiting appends a waiting line for the caller, "" clears it; a text over its limit is a
+	// ToolError.
+	SetWaiting(ctx context.Context, call SpaceCall, waitingOn, reason string) error
 	// RecordNote writes a task note file as the caller.
 	RecordNote(ctx context.Context, call SpaceCall, text string) error
 	// SendMessage logs a message and delivers it to an idle recipient now, a busy one at its turn
@@ -126,6 +131,10 @@ type SpaceTools interface {
 	// LaunchAgent starts a named agent session on a task worktree; model and effort are checked
 	// against what the provider offers, and a bad one is a ToolError naming the valid values.
 	LaunchAgent(ctx context.Context, call SpaceCall, args LaunchAgentArgs) (LaunchAgentResult, error)
+	// PrepareWorktrees gives the task's repo rows (one when repo is set) a worktree and runs their
+	// prepare script, asking the user first where a script of someone else's branch would run. One
+	// item per row; a call that waits on the user ends within the answer wait.
+	PrepareWorktrees(ctx context.Context, call SpaceCall, repo string) (PrepareResult, error)
 	// ListArtifacts lists the task's artifacts; a failing source is a gap, not an error.
 	ListArtifacts(ctx context.Context, taskID string) (TaskArtifacts, error)
 	// CancelOperation stops one of them; an unknown or finished id is a ToolError.
@@ -146,6 +155,12 @@ func fail(tool string, err error) *mcp.CallToolResult {
 // Provider is the caller's provider, empty Model and Effort the provider's defaults.
 type LaunchAgentArgs struct {
 	Name, Prompt, Repo, Worktree, Provider, Model, Effort string
+}
+
+// PrepareResult is the reply of PrepareWorktrees.
+type PrepareResult struct {
+	Items []Item
+	Next  string
 }
 
 // LaunchAgentResult echoes what started; Note says what Kira could not check.

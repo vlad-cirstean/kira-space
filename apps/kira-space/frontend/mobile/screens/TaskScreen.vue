@@ -3,6 +3,8 @@ import AdeActivityIcon from '@ade/AdeActivityIcon.vue';
 import { activityKind, activityLabel } from '@ade/activity';
 import AdeTaskSteps from '@ade/details/AdeTaskSteps.vue';
 import { toolLabel } from '@ade/details/timelineLine';
+import AdeBranchFoldToggle from '@ade/plan/AdeBranchFoldToggle.vue';
+import { TASK_KEY } from '@ade/plan/taskGrid';
 import AdeLastSaid from '@ade/sessions/AdeLastSaid.vue';
 import AdeSessionHead from '@ade/sessions/AdeSessionHead.vue';
 import { sessionAgoAt } from '@ade/sessions/sessionView';
@@ -18,7 +20,7 @@ import { rowMeta } from '@theme/lib/rowVariants';
 import ColourBand from '@workbench/components/ColourBand.vue';
 import QueryState from '@workbench/components/QueryState.vue';
 import { storeToRefs } from 'pinia';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import PermissionHint from '../components/PermissionHint.vue';
 import PhoneBranchRow from '../components/PhoneBranchRow.vue';
@@ -61,9 +63,6 @@ const needsAgentInput = computed(
   () =>
     !permissions.value.agentInput && needs.value.some((n) => n.sessionId && n.kind === 'question'),
 );
-const issueKey = computed(() =>
-  card.value?.jira && card.value.jira !== card.value.title ? card.value.jira : '',
-);
 const hostUrl = computed(() => {
   const url = card.value?.task.hostUrl ?? '';
   return /^https?:\/\//i.test(url) ? url : '';
@@ -72,6 +71,10 @@ const taskRuns = computed(() =>
   (runsQuery.data.value ?? []).filter((r) => r.taskId === taskId.value),
 );
 const notes = computed(() => card.value?.task.notes ?? '');
+const foldOpen = ref(false);
+watch(taskId, () => {
+  foldOpen.value = false;
+});
 
 function back(): void {
   if (window.history.state?.back) router.back();
@@ -121,11 +124,11 @@ function back(): void {
               title-testid="task-title"
               class="min-w-0 flex-1"
             >
+              <template v-if="card.jira" #meta>
+                <span :class="TASK_KEY" data-testid="task-issue">{{ card.jira }}</span>
+              </template>
               <span class="flex flex-wrap items-center gap-1.5 text-kira-sm">
                 <PhoneTaskChips :task="card" />
-                <span v-if="issueKey" class="font-data text-subtle" data-testid="task-issue">{{
-                  issueKey
-                }}</span>
                 <a
                   v-if="hostUrl"
                   :href="hostUrl"
@@ -202,18 +205,11 @@ function back(): void {
                   }}</span></AdeSessionHead
                 >
                 <span
-                  v-if="view.session.status"
+                  v-if="view.session.waitingOn"
                   class="truncate"
                   data-testid="plan-session-status"
                   >{{
-                    view.session.waitingOn
-                      ? t('common.dotPair.label', {
-                          first: view.session.status,
-                          second: t('space.ade.status.waitingOnWhat.label', {
-                            what: view.session.waitingOn,
-                          }),
-                        })
-                      : view.session.status
+                    t('space.ade.waitingOn.what.label', { what: view.session.waitingOn })
                   }}</span
                 >
                 <span
@@ -258,8 +254,19 @@ function back(): void {
             ><SectionHeading :label="t('common.module.branches.label')" /></div
           >
           <ul class="m-0 flex list-none flex-col gap-2 px-3 py-2" data-testid="plan-branches">
-            <PhoneBranchRow v-for="branch in card.branches" :key="branch.id" :branch="branch" />
+            <PhoneBranchRow
+              v-for="branch in foldOpen ? card.branches : card.foldBranches"
+              :key="branch.id"
+              :branch="branch"
+            />
           </ul>
+          <AdeBranchFoldToggle
+            v-if="card.foldHidden > 0"
+            :hidden="card.foldHidden"
+            :open="foldOpen"
+            class="mx-3 min-h-touch"
+            @toggle="foldOpen = !foldOpen"
+          />
         </template>
 
         <template v-if="subtasks.length">

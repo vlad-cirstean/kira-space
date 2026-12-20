@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { GROUND_CARD, GROUND_HEAD, TASK_EDGE, TASK_LEAD } from '@ade/plan/taskGrid';
+import { GROUND_CARD, GROUND_HEAD, TASK_EDGE, TASK_KEY, TASK_LEAD } from '@ade/plan/taskGrid';
 import AdeLastSaid from '@ade/sessions/AdeLastSaid.vue';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { bandStyle } from '@theme/colour';
@@ -19,7 +19,7 @@ defineProps<{ task: PhoneTask; nowMs: number }>();
   <li
     data-testid="plan-task"
     :data-task-id="task.task.id"
-    :data-status="task.status.text"
+    :data-step="task.line.step"
     :data-done="task.entry?.done ? 'true' : undefined"
   >
     <RouterLink
@@ -30,7 +30,11 @@ defineProps<{ task: PhoneTask; nowMs: number }>();
       <Card
         variant="section"
         :class="
-          cn('box-border flex min-w-0 flex-col overflow-hidden bg-chrome', TASK_EDGE, GROUND_CARD)
+          cn(
+            'box-border flex min-h-touch min-w-0 flex-col overflow-hidden bg-chrome',
+            TASK_EDGE,
+            GROUND_CARD,
+          )
         "
         :style="bandStyle(task.hue)"
       >
@@ -39,25 +43,29 @@ defineProps<{ task: PhoneTask; nowMs: number }>();
             <PhoneSessionsMark v-if="task.sessions" :sessions="task.sessions" :size="16" />
           </span>
           <span class="flex min-w-0 flex-1 flex-col gap-1">
-            <span
-              :class="
-                cn(
-                  'text-kira-lg font-medium text-fg',
-                  (task.entry?.done || task.task.kind === 'parked') && 'text-muted-foreground',
-                )
-              "
-              data-testid="plan-task-title"
-              >{{
-                task.title
-              }}</span
-            >
+            <span class="flex items-start gap-1.5">
+              <span
+                :class="
+                  cn(
+                    'min-w-0 flex-1 text-kira-lg font-medium text-fg',
+                    (task.entry?.done || task.task.kind === 'parked') && 'text-muted-foreground',
+                  )
+                "
+                data-testid="plan-task-title"
+                >{{
+                  task.title
+                }}</span
+              >
+              <span v-if="task.jira" :class="TASK_KEY" class="leading-6" data-testid="plan-jira">{{
+                task.jira
+              }}</span>
+            </span>
             <span class="flex flex-wrap items-center gap-1.5 text-kira-sm">
               <PhoneTaskChips :task="task" />
               <span v-if="task.meta" class="text-subtle" data-testid="plan-meta">{{
                 task.meta
               }}</span>
               <Badge v-for="repo in task.repos" :key="repo">{{ repo }}</Badge>
-              <Badge v-if="task.jira" variant="info" data-testid="plan-jira">{{ task.jira }}</Badge>
             </span>
           </span>
           <CodiconIcon name="chevron-right" :size="13" class="mt-1 shrink-0 text-subtle" />

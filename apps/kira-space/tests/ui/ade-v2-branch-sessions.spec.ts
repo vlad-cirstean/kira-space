@@ -6,6 +6,7 @@ import {
   openBranchRow,
   openPlan,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
@@ -18,7 +19,6 @@ const TASK = 'T_bill';
 const WITH = 'b_billdash';
 const WITHOUT = 'b_bill';
 const SESSION = 'bs01';
-const t = (id: string) => `[data-testid="${id}"]`;
 
 const { sessions: wire } = contract<{ sessions: Record<string, unknown>[] }>(
   SCENARIO,

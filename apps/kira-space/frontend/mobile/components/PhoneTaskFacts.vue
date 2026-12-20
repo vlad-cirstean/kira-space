@@ -21,15 +21,15 @@ const schedule = computed(() => {
 <template>
   <div class="px-3 py-3">
     <KeyValueList data-testid="task-facts">
-      <dt class="text-muted-foreground">{{ t('common.field.status.label') }}</dt>
-      <dd class="m-0" data-testid="task-fact-status">
-        {{ task.status.text
+      <dt class="text-muted-foreground">{{ t('common.field.step.label') }}</dt>
+      <dd class="m-0" data-testid="task-fact-step">
+        {{ task.line.step || t('common.state.none.option')
         }}<span
-          v-if="task.status.waitingOn"
+          v-if="task.line.waitingOn"
           class="block text-kira-sm text-subtle"
           data-testid="task-fact-waiting-on"
           >{{
-            task.status.waitingOn
+            task.line.waitingOn
           }}</span
         >
       </dd>

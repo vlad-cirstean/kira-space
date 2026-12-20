@@ -24,7 +24,6 @@ import { errorText } from '@workbench/bridge/codedError';
 import BranchPicker from '@workbench/components/pickers/BranchPicker.vue';
 import { computed, ref, watch } from 'vue';
 import HostPicker from '../../hosts/HostPicker.vue';
-import { useRepos } from '../../repo/state/reposQueries';
 import AdeLinkTarget from './AdeLinkTarget.vue';
 import { firstWork, offsetToIso } from './board/calendar';
 import { candidateGroups, candidateOf, candidateOptions } from './branchOptions';
@@ -42,6 +41,7 @@ import {
 import { useAdeAddUiStore } from './state/adeAddUi';
 import { useAdeBoardUiStore } from './state/adeBoardUi';
 import { useAdeOpsStore } from './state/adeOps';
+import { useRepoLabel } from './useRepoLabel';
 
 // A new task lands Today, or the next work day; repos are added later.
 const ui = useAdeBoardUiStore();
@@ -67,11 +67,7 @@ function warm(): void {
 const surface = useTaskAction();
 const error = surface.error;
 
-const repos = useRepos();
-const repoLabel = (id: string): string => {
-  const r = repos.data.value?.repos.find((x) => x.codeRepoId === id);
-  return r?.nickname || r?.name || id;
-};
+const repoLabel = useRepoLabel();
 
 const q = ref('');
 const title = ref('');

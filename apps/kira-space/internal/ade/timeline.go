@@ -105,14 +105,10 @@ type timelineView struct {
 	current string
 	// listed names the entries of the orchestrator's latest list, the ones a replacement must keep.
 	listed []string
-	// status and waitingOn are the text of the latest status.set.
-	status    string
-	waitingOn string
-	// statusAt is the At of the latest status.set, currentAt the At of the event that made current
-	// current; 0 when none.
-	statusAt, currentAt int64
-	enters              int
-	hasStepsList        bool
+	// waitingOn is the line of the latest waiting.set (or legacy status.set).
+	waitingOn    string
+	enters       int
+	hasStepsList bool
 	// closed and total count the substeps of every step; closed is done or skipped.
 	closed, total int
 	// picked is the latest workflow.pick value.
@@ -297,7 +293,7 @@ func (f *timelineFold) finish(name, outcome, reason string) *stepNode {
 	}
 	n.setState(outcome, reason)
 	if f.v.current == name {
-		f.v.current, f.v.currentAt = "", 0
+		f.v.current = ""
 	}
 	f.rs.last = name
 	return n
@@ -305,7 +301,6 @@ func (f *timelineFold) finish(name, outcome, reason string) *stepNode {
 
 // enter reports whether the step left the declared route.
 func (f *timelineFold) enter(ev *adewire.TimelineEvent, i int) bool {
-	f.v.currentAt = ev.At
 	target := cmpNonEmpty(ev.Step, ev.To)
 	next, declared := f.rs.declared()
 	if ev.Kind == adewire.EventStepEnter {
@@ -350,14 +345,14 @@ func (f *timelineFold) apply(ev *adewire.TimelineEvent, i int) {
 		f.rs.outcomes[ev.Step] = model.AdeOutcomeDone
 	case adewire.EventWorkflowPick:
 		f.v.picked = ev.Workflow
-	case adewire.EventStatusSet:
-		if ev.Actor.Role != model.AdeActorStep { // a step agent's status is its session's
-			f.v.status, f.v.waitingOn, f.v.statusAt = ev.Status, ev.WaitingOn, ev.At
+	case adewire.EventWaitingSet, adewire.EventStatusSet:
+		if ev.Actor.Role != model.AdeActorStep { // a step agent's wait is its session's
+			f.v.waitingOn = ev.WaitingOn
 		}
 	}
 }
 
-// deriveTimeline folds the events into the rail, the current step and the status.
+// deriveTimeline folds the events into the rail, the current step and the waiting line.
 func deriveTimeline(rows []model.AdeTaskEvent) timelineView {
 	f := &timelineFold{
 		rs:         routeState{outcomes: map[string]string{}},
@@ -564,7 +559,7 @@ func (b *TaskBoard) Timeline(_ context.Context, taskID string) (adewire.TaskTime
 	}
 	return adewire.TaskTimeline{
 		Events: events, Steps: v.steps, StepsText: FormatSteps(v.steps), Closed: v.closed, Total: v.total, Current: v.current,
-		Status: v.status, WaitingOn: v.waitingOn, NeedsYou: needs[taskID], Playbook: v.picked, PlaybookFound: found,
+		WaitingOn: v.waitingOn, NeedsYou: needs[taskID], Playbook: v.picked, PlaybookFound: found,
 	}, nil
 }
 

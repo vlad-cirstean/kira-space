@@ -11,6 +11,12 @@ func SwitchArgs(branch string, discard bool) []string {
 	return []string{"switch", "--no-guess", branch}
 }
 
+// SwitchTrackArgs builds `git switch -c <branch> --track <remoteRef>`: the local branch for a
+// remote-only one, made on purpose.
+func SwitchTrackArgs(branch, remoteRef string) []string {
+	return []string{"switch", "--no-guess", "-c", branch, "--track", remoteRef}
+}
+
 // SwitchDetachArgs builds `git switch --detach <target>`; --no-guess is moot here but kept so every
 // `switch` carries it.
 func SwitchDetachArgs(target string, discard bool) []string {

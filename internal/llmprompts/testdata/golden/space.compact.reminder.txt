@@ -6,7 +6,6 @@ Kira follows branch switches, renames, rebases, worktrees made in git.
 exec git runs fetch, pull, push and clone outside any sandbox and records the push.
 List each PR, issue, deployment or doc you create in links.yaml.
 Write your handover draft, then state step.finish once: status done, failed or skipped.
-Your status: state status.set, 20 chars max. waitingOn: only a wait Kira can't see.
 Playbooks: /home/me/.kira-space/config/workflows (state workflow.pick). Agents: state agent.spawn.
 Steps (state.yaml; change with state steps.set):
 [x] 1 Plan

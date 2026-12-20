@@ -1,12 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { adeFixture, openPlan } from './support/adeV2';
+import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Task flow: archive confirmation, estimate set/change/clear, inline panel title, branch tabs.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 interface BoardFx {
   tasks: { id: string; est: string }[];

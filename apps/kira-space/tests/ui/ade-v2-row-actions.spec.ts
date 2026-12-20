@@ -1,15 +1,19 @@
 import { expect, test } from './fixtures';
-import { adeFixture, openPlan, revealHead, selectTask } from './support/adeV2';
+import {
+  adeFixture,
+  adeCard as card,
+  menuItem as item,
+  openPlan,
+  revealHead,
+  selectTask,
+} from './support/adeV2';
 import { pick } from './support/branchMenu';
+import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Plan row actions: each drives a bridge call whose backend scenario a flow test proves; each test
 // names its backend half.
-
-const t = (id: string) => `[data-testid="${id}"]`;
-const item = (id: string) => t(`menu-item-${id}`);
-const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 
 const candidates = { channel: IPC.adeTaskCandidateBranches, response: adeFixture('candidates') };
 

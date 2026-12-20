@@ -34,7 +34,7 @@ var (
 	ErrPlanChanged  = errors.New("repos: plan order changed")
 	ErrBranchOnTask = errors.New("repos: branch is already on a task")
 	ErrDraftInRepo  = errors.New("repos: task already has a branch slot waiting for a name in that repo")
-	ErrReviewKind   = errors.New("repos: a task only moves between task and parked, and a review task only becomes a task")
+	ErrTaskKind     = errors.New("repos: kind must be task, review or parked")
 	// ErrChildParent: the parent is not a live top-level work task (depth stays 1).
 	ErrChildParent   = errors.New("repos: a child task needs a live top-level task as its parent")
 	ErrTaskUnnamed   = errors.New("a task needs a title or a Jira key")
@@ -100,7 +100,7 @@ var (
 	adeTaskBranchColumns = append(slices.Clone(adeTaskBranchInsertColumns),
 		kiraschema.AdeTaskBranches.CrNumber, kiraschema.AdeTaskBranches.CrTitle, kiraschema.AdeTaskBranches.CrState,
 		kiraschema.AdeTaskBranches.CrURL, kiraschema.AdeTaskBranches.ReviewComments, kiraschema.AdeTaskBranches.WorktreeDir,
-		kiraschema.AdeTaskBranches.Adopted, kiraschema.AdeTaskBranches.BaseInferred)
+		kiraschema.AdeTaskBranches.Adopted, kiraschema.AdeTaskBranches.BaseInferred, kiraschema.AdeTaskBranches.Temp)
 )
 
 func (r *AdeTaskRepo) selectTask() *sqlbuilder.SelectBuilder {
@@ -154,11 +154,11 @@ func scanAdeTask(row rowScanner) (model.AdeTask, error) {
 
 func scanAdeTaskBranch(row rowScanner) (model.AdeTaskBranch, error) {
 	var b model.AdeTaskBranch
-	var had, adopted, inferred int
+	var had, adopted, inferred, temp int
 	var merged, archived, crNumber sql.NullInt64
 	var crTitle, crState, crURL, comments sql.NullString
 	if err := row.Scan(&b.ID, &b.TaskID, &b.CodeRepoID, &b.Name, &b.Kind, &b.Base, &b.BaseBranchID, &b.BasePendingFrom, &b.QueuedAfter, &b.Position,
-		&had, &b.AddedAt, &merged, &b.MergedTip, &archived, &b.Origin, &crNumber, &crTitle, &crState, &crURL, &comments, &b.WorktreeDir, &adopted, &inferred); err != nil {
+		&had, &b.AddedAt, &merged, &b.MergedTip, &archived, &b.Origin, &crNumber, &crTitle, &crState, &crURL, &comments, &b.WorktreeDir, &adopted, &inferred, &temp); err != nil {
 		return model.AdeTaskBranch{}, err
 	}
 	if crNumber.Valid {
@@ -168,6 +168,7 @@ func scanAdeTaskBranch(row rowScanner) (model.AdeTaskBranch, error) {
 	b.HadCommits = had != 0
 	b.Adopted = adopted != 0
 	b.BaseInferred = inferred != 0
+	b.Temp = temp != 0
 	b.MergedAt = nullInt64Ptr(merged)
 	b.ArchivedAt = nullInt64Ptr(archived)
 	return b, nil
@@ -416,9 +417,9 @@ func insertTaskBranch(tx *sql.Tx, d sqlb.Dialect, b model.AdeTaskBranch) error {
 	}
 	c := kiraschema.AdeTaskBranches
 	ib := d.InsertInto(c.Table).Cols(c.ID, c.TaskID, c.CodeRepoID, c.Name, c.Kind, c.Base, c.BaseBranchID, c.BasePendingFrom,
-		c.QueuedAfter, c.Position, c.HadCommits, c.AddedAt, c.Origin, c.Adopted, c.BaseInferred).
+		c.QueuedAfter, c.Position, c.HadCommits, c.AddedAt, c.Origin, c.Adopted, c.BaseInferred, c.Temp).
 		Values(b.ID, b.TaskID, b.CodeRepoID, b.Name, b.Kind, b.Base, b.BaseBranchID, b.BasePendingFrom, b.QueuedAfter,
-			b.Position, boolInt(b.HadCommits), b.AddedAt, b.Origin, boolInt(b.Adopted), boolInt(b.BaseInferred))
+			b.Position, boolInt(b.HadCommits), b.AddedAt, b.Origin, boolInt(b.Adopted), boolInt(b.BaseInferred), boolInt(b.Temp))
 	if _, err := sqlb.Exec(tx, ib); err != nil {
 		if isUniqueViolation(err) {
 			return ErrBranchOnTask
@@ -452,7 +453,7 @@ func (r *AdeTaskRepo) CreateTask(t model.AdeTask, branches []model.AdeTaskBranch
 
 // Parent must be a live top-level work task, checked in this transaction: depth stays 1.
 func (r *AdeTaskRepo) CreateChildTask(t model.AdeTask, branches []model.AdeTaskBranch, day *string, brief model.AdeHandover) (model.AdeTask, error) {
-	if t.ParentID == "" || !model.IsWorkKind(t.Kind) {
+	if t.ParentID == "" {
 		return model.AdeTask{}, ErrChildParent
 	}
 	tx, err := r.DB.Begin()
@@ -461,18 +462,17 @@ func (r *AdeTaskRepo) CreateChildTask(t model.AdeTask, branches []model.AdeTaskB
 	}
 	defer tx.Rollback() //nolint:errcheck
 	tk := kiraschema.AdeTasks
-	var kind string
 	var grand sql.NullString
 	var archived sql.NullInt64
-	pq := r.Dialect.Select(tk.Kind, tk.ParentID, tk.ArchivedAt).From(tk.Table)
+	pq := r.Dialect.Select(tk.ParentID, tk.ArchivedAt).From(tk.Table)
 	pq.Where(pq.Equal(tk.ID, t.ParentID))
-	switch err := sqlb.QueryRow(tx, pq).Scan(&kind, &grand, &archived); {
+	switch err := sqlb.QueryRow(tx, pq).Scan(&grand, &archived); {
 	case errors.Is(err, sql.ErrNoRows):
 		return model.AdeTask{}, ErrTaskNotFound
 	case err != nil:
 		return model.AdeTask{}, fmt.Errorf("repos: read parent ade task %s: %w", t.ParentID, err)
 	}
-	if !model.IsWorkKind(kind) || grand.Valid || archived.Valid {
+	if grand.Valid || archived.Valid {
 		return model.AdeTask{}, ErrChildParent
 	}
 	out, err := insertTask(tx, r.Dialect, t, branches, day, false, nil, &brief)
@@ -502,8 +502,7 @@ func (r *AdeTaskRepo) CaptureTask(t model.AdeTask, day *string) (model.AdeTask, 
 	return out, nil
 }
 
-// UpdateTask writes the patch; moveTaskKind handles kind moves, and a review task only becomes a
-// task (owner cleared, review branches mine).
+// UpdateTask writes the patch; moveTaskKind and moveBranchKinds handle kind moves.
 func (r *AdeTaskRepo) UpdateTask(id string, p model.AdeTaskPatch) (model.AdeTask, error) {
 	tx, err := r.DB.Begin()
 	if err != nil {
@@ -532,7 +531,7 @@ func (r *AdeTaskRepo) UpdateTask(id string, p model.AdeTaskPatch) (model.AdeTask
 	if (p.Title != nil || p.JiraKey != nil) && cur.Title == "" && cur.JiraKey == "" {
 		return model.AdeTask{}, ErrTaskUnnamed
 	}
-	if cur.Kind != prevKind && !(model.IsWorkKind(prevKind) && model.IsWorkKind(cur.Kind)) {
+	if cur.Kind != prevKind {
 		if err := moveBranchKinds(tx, r.Dialect, id, prevKind, cur.Kind); err != nil {
 			return model.AdeTask{}, err
 		}
@@ -595,27 +594,31 @@ func patchLeaves(cur *model.AdeTask, p model.AdeTaskPatch) error {
 	return nil
 }
 
-// A review task only becomes a task; a task moves between task and parked.
+// moveTaskKind sets any of the three valid kinds; leaving review for task drops the owner.
 func moveTaskKind(cur *model.AdeTask, to string) error {
-	toTask := to == model.AdeTaskKindTask
-	if (cur.Kind == model.AdeTaskKindReview && !toTask) || (!toTask && to != model.AdeTaskKindParked) {
-		return ErrReviewKind
+	if !model.ValidAdeTaskKind(to) {
+		return ErrTaskKind
 	}
-	if cur.Kind == model.AdeTaskKindReview {
+	if cur.Kind == model.AdeTaskKindReview && to == model.AdeTaskKindTask {
 		cur.Owner = ""
 	}
 	cur.Kind = to
 	return nil
 }
 
-// moveBranchKinds flips a task's branches to follow its kind move.
+// moveBranchKinds follows a kind move. Foreign (review) branches stay review except on Make task
+// (review to task), the only move that takes them over.
 func moveBranchKinds(tx *sql.Tx, d sqlb.Dialect, id string, prev, to string) error {
-	from, toKind := model.AdeBranchKindMine, model.AdeBranchKindParked
-	if to == model.AdeTaskKindTask {
+	var from, toKind string
+	switch {
+	case to == model.AdeTaskKindParked:
+		from, toKind = model.AdeBranchKindMine, model.AdeBranchKindParked
+	case prev == model.AdeTaskKindParked:
 		from, toKind = model.AdeBranchKindParked, model.AdeBranchKindMine
-		if prev == model.AdeTaskKindReview {
-			from = model.AdeBranchKindReview
-		}
+	case prev == model.AdeTaskKindReview && to == model.AdeTaskKindTask:
+		from, toKind = model.AdeBranchKindReview, model.AdeBranchKindMine
+	default:
+		return nil
 	}
 	c := kiraschema.AdeTaskBranches
 	ub := d.Update(c.Table)
@@ -984,9 +987,8 @@ func (r *AdeTaskRepo) Shelve(taskID string, backlog bool, beforeID string) error
 		return fmt.Errorf("repos: upsert ade task plan %s: %w", taskID, err)
 	}
 	members := r.Dialect.Select()
-	members.Select("p."+pl.TaskID, "p."+pl.Day+" IS NULL AND p."+pl.Backlog+" = "+members.Var(boolInt(backlog))+
-		" AND ("+members.Var(boolInt(backlog))+" = 1 OR t."+tk.Kind+" <> "+members.Var(model.AdeTaskKindReview)+")").
-		From(pl.Table+" p").Join(tk.Table+" t", "t."+tk.ID+" = p."+pl.TaskID).OrderBy("p."+pl.Position, "p."+pl.TaskID)
+	members.Select("p."+pl.TaskID, "p."+pl.Day+" IS NULL AND p."+pl.Backlog+" = "+members.Var(boolInt(backlog))).
+		From(pl.Table+" p").OrderBy("p."+pl.Position, "p."+pl.TaskID)
 	rows, err := sqlb.Query(tx, members)
 	if err != nil {
 		return fmt.Errorf("repos: query ade task plan: %w", err)
@@ -1345,6 +1347,25 @@ func (r *AdeTaskRepo) SetBranchOrigin(id, origin string) error {
 	n, err := res.RowsAffected()
 	if err != nil {
 		return fmt.Errorf("repos: set ade branch origin %s: %w", id, err)
+	}
+	if n == 0 {
+		return ErrBranchMissing
+	}
+	return nil
+}
+
+// SetBranchTemp flags or unflags the branch row as temporary.
+func (r *AdeTaskRepo) SetBranchTemp(id string, temp bool) error {
+	bc := kiraschema.AdeTaskBranches
+	ub := r.Dialect.Update(bc.Table)
+	ub.Set(ub.Assign(bc.Temp, boolInt(temp))).Where(ub.Equal(bc.ID, id))
+	res, err := sqlb.Exec(r.DB, ub)
+	if err != nil {
+		return fmt.Errorf("repos: set ade branch temp %s: %w", id, err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("repos: set ade branch temp %s: %w", id, err)
 	}
 	if n == 0 {
 		return ErrBranchMissing

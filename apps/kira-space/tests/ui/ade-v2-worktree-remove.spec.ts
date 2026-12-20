@@ -1,14 +1,13 @@
 import { expect, test } from './fixtures';
 import { adeBoard, adeFixture, openPlan, openTask } from './support/adeV2';
 import { pick } from './support/branchMenu';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // A stale-token refusal reloads the board; backend half: TestDiscardTokenFollowsShownSet
 // (adeflow/discardtoken_test.go).
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 const { dirty, dirtyToken } = contract<{
   dirty: { code: string; path: string }[];

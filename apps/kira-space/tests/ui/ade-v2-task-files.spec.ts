@@ -10,12 +10,12 @@ import {
   taskFilesControl,
   taskSearchEvent,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const rowPaths = (page: Page) =>
   page
     .locator(t('ade-files-row'))

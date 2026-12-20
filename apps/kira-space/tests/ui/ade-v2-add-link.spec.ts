@@ -1,13 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { adeFixture, openPlan, selectTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Paste a PR or branch link in Add > Existing branch. Backend half: adeflow TestHostLink.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 interface Target {
   branch: string;

@@ -35,17 +35,14 @@ type stateStep struct {
 }
 
 type stateTaskInfo struct {
-	ID       string    `yaml:"id"`
-	Kind     string    `yaml:"kind"`
-	Status   string    `yaml:"status"`
-	Step     stateStep `yaml:"step"`
-	Workflow string    `yaml:"workflow,omitempty"`
-	Steps    string    `yaml:"steps,omitempty"` // the step list as FormatSteps prints it
-}
-
-type stateSetup struct {
-	Status string `yaml:"status"`
-	Note   string `yaml:"note,omitempty"`
+	ID        string    `yaml:"id"`
+	Kind      string    `yaml:"kind"`
+	Archived  bool      `yaml:"archived,omitempty"`
+	WaitingOn string    `yaml:"waitingOn,omitempty"`
+	Step      stateStep `yaml:"step"`
+	Workflow  string    `yaml:"workflow,omitempty"`
+	Steps     string    `yaml:"steps,omitempty"` // the step list as FormatSteps prints it
+	Note      string    `yaml:"note,omitempty"`  // the review or no-git-tracking note
 }
 
 type stateRepo struct {
@@ -53,7 +50,8 @@ type stateRepo struct {
 	Branch   string                     `yaml:"branch,omitempty"`
 	Base     string                     `yaml:"base,omitempty"`
 	Worktree string                     `yaml:"worktree,omitempty"`
-	Setup    *stateSetup                `yaml:"setup,omitempty"`
+	Prepare  string                     `yaml:"prepare"` // ready, none, running, failed or approval
+	Note     string                     `yaml:"note,omitempty"`
 	Mismatch *agentmcp.WorktreeMismatch `yaml:"mismatch,omitempty"`
 }
 
@@ -80,7 +78,6 @@ type stateParent struct {
 type stateChild struct {
 	ID           string `yaml:"id"`
 	Title        string `yaml:"title"`
-	Status       string `yaml:"status"`
 	Step         string `yaml:"step,omitempty"`
 	Done         bool   `yaml:"done"`
 	Archived     bool   `yaml:"archived"`
@@ -369,7 +366,7 @@ func (b *TaskBoard) writeArchivedState(taskID string) {
 	b.files.mu.Lock()
 	delete(b.files.fileErrs, taskID)
 	b.files.mu.Unlock()
-	doc := stateDoc{Rev: rev + 1, Task: stateTaskInfo{ID: t.ID, Kind: t.Kind, Status: "archived", Step: stateStep{}}, FileErrors: []stateFileError{},
+	doc := stateDoc{Rev: rev + 1, Task: stateTaskInfo{ID: t.ID, Kind: t.Kind, Archived: true, Step: stateStep{}}, FileErrors: []stateFileError{},
 		Repos: []stateRepo{}, Registered: []stateRegistered{}, Operations: []stateOp{},
 		Pending: []statePending{}}
 	full, err := yaml.Marshal(doc)
@@ -465,12 +462,12 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 	if err != nil {
 		return stateDoc{}, err
 	}
-	statusOf, err := b.statusTexts([]string{taskID})
+	waits, err := b.deps.Tasks.LatestWaits([]string{taskID})
 	if err != nil {
 		return stateDoc{}, err
 	}
 	doc := stateDoc{
-		Task:  stateTaskInfo{ID: tc.task.ID, Kind: tc.task.Kind, Status: statusOf[taskID]},
+		Task:  stateTaskInfo{ID: tc.task.ID, Kind: tc.task.Kind, WaitingOn: waits[taskID].WaitingOn, Note: b.kindNoteText(tc.task)},
 		Repos: make([]stateRepo, 0, len(info.Repos)), Registered: make([]stateRegistered, 0, len(info.Registered)),
 		Operations: []stateOp{},
 	}
@@ -488,7 +485,7 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 		if i < len(tc.branches) {
 			sr.Base = tc.branches[i].Base
 		}
-		sr.Setup = setupOfInfo(r.Setup)
+		sr.Prepare, sr.Note = prepareOfInfo(r.Setup)
 		doc.Repos = append(doc.Repos, sr)
 	}
 	for _, r := range info.Registered {
@@ -505,16 +502,19 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 	return doc, nil
 }
 
-func setupOfInfo(s agentmcp.SetupInfo) *stateSetup {
+// prepareOfInfo is the prepare status and its note: what failed, or what to do.
+func prepareOfInfo(s agentmcp.SetupInfo) (status, note string) {
 	switch s.State {
 	case model.AdeSetupReady:
-		return &stateSetup{Status: agentmcp.StatusDone, Note: s.Note}
+		return "ready", ""
 	case model.AdeSetupRunning:
-		return &stateSetup{Status: agentmcp.StatusWaiting, Note: s.Note}
+		return "running", s.Note
 	case model.AdeSetupFailed:
-		return &stateSetup{Status: agentmcp.StatusFailed, Note: s.Note}
+		return "failed", cmpNonEmpty(s.Note, "the prepare script failed") + "; call state worktree.prepare to retry"
+	case agentmcp.SetupApproval:
+		return "approval", "waiting for the user to approve the prepare script"
 	}
-	return nil
+	return "none", "call state worktree.prepare before running code"
 }
 
 func (b *TaskBoard) stateChain(tc *taskCtx) (*stateChain, error) {
@@ -541,15 +541,12 @@ func (b *TaskBoard) stateChain(tc *taskCtx) (*stateChain, error) {
 	return chain, nil
 }
 
-// currentStepKinds are the only events that move a task's current step.
-var currentStepKinds = []string{model.AdeEventStepEnter, model.AdeEventStepGoto, model.AdeEventStepFinish, adewire.EventDivergence}
-
 func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error) {
 	taskIDs := make([]string, len(children))
 	for i, t := range children {
 		taskIDs[i] = t.ID
 	}
-	statusOf, err := b.statusTexts(taskIDs)
+	stepOf, err := b.currentSteps(taskIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -557,14 +554,10 @@ func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error
 	if err != nil {
 		return nil, err
 	}
-	stepEvents, err := b.deps.Tasks.EventsOf(taskIDs, currentStepKinds)
-	if err != nil {
-		return nil, err
-	}
 	out := make([]stateChild, 0, len(children))
 	for _, t := range children {
-		c := stateChild{ID: t.ID, Title: cmpNonEmpty(cmpNonEmpty(t.Title, t.JiraKey), "New task"), Status: statusOf[t.ID], Archived: t.ArchivedAt != nil}
-		c.Step, c.Done = deriveTimeline(stepEvents[t.ID]).current, t.DoneAt != nil
+		c := stateChild{ID: t.ID, Title: cmpNonEmpty(cmpNonEmpty(t.Title, t.JiraKey), "New task"), Step: stepOf[t.ID], Archived: t.ArchivedAt != nil}
+		c.Done = t.DoneAt != nil
 		if last, ok := lastByTask[t.ID]; ok {
 			if last.RelPath != "" {
 				c.LastHandover = "../" + pathSegment(t.ID) + "/" + last.RelPath
@@ -577,15 +570,11 @@ func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error
 }
 
 func (b *TaskBoard) statePending(taskID string) []statePending {
-	out := []statePending{}
-	tq := &b.taskReqs
-	tq.mu.Lock()
-	for ref, r := range tq.byID {
-		if r.parentID == taskID {
-			out = append(out, statePending{ID: ref, Kind: "task.create", Subject: r.item.Target.Name, Since: kiratime.MsToISO(r.item.CreatedAt)})
-		}
+	reqs := b.openAgentRequestsOf(taskID)
+	out := make([]statePending, 0, len(reqs))
+	for _, r := range reqs {
+		out = append(out, statePending{ID: r.ref, Kind: r.kind, Subject: r.item.Target.Name, Since: kiratime.MsToISO(r.item.CreatedAt)})
 	}
-	tq.mu.Unlock()
 	slices.SortFunc(out, func(a, c statePending) int {
 		if d := cmpString(a.Kind, c.Kind); d != 0 {
 			return d

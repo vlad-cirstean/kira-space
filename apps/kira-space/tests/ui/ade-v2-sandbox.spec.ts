@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { type AdeBoardFx, adeBoard, openPlan } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -10,7 +11,6 @@ import { IPC } from './support/ipcChannels';
 
 const SCENARIO = 'ade-sandbox-network';
 const TASK = 'T_cart';
-const t = (id: string) => `[data-testid="${id}"]`;
 const card = `[data-testid="ade-card"][data-task-id="${TASK}"]`;
 const chip = `${card} ${t('ade-sandbox-chip')}`;
 
@@ -70,10 +70,7 @@ test('contract: Acknowledge posts the flow test args once and clears the wait', 
     taskId: TASK,
   });
   await expect(page.locator(chip)).not.toHaveAttribute('data-denied');
-  await expect(page.locator(`${card} ${t('ade-task-status')}`)).not.toHaveAttribute(
-    'data-kind',
-    'sandbox blocked',
-  );
+  await expect(page.locator(`${card} ${t('ade-task-status')}`)).toHaveCount(0);
 });
 
 test('a machine that cannot enforce a setting shows the chip as advisory', async ({ relaunch }) => {

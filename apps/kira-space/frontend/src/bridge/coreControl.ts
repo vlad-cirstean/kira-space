@@ -99,6 +99,9 @@ type SettingsWirePatch = Parameters<typeof SettingsService.Set>[0]['patch'];
 // The generated `Kind` enum lives outside `@bindings`; its `update` member is a string.
 type RaiseKind = Parameters<typeof PromptsService.Raise>[0]['kind'];
 
+// Async work a close waits for before it acknowledges the flush.
+const flushBarriers = new Set<() => Promise<void>>();
+
 export const coreControl = {
   settingsGetAll: (): Promise<Settings> =>
     unwrap(SettingsService.GetAll()).then((r) => trust<Settings>(r)),
@@ -120,8 +123,14 @@ export const coreControl = {
   },
   onWindowFlushBeforeClose: (cb: () => void): (() => void) =>
     on(CHANNEL.windowFlushBeforeClose, cb),
+  /** Runs before the flush ack, so the close waits for fn (the shell's own timeout bounds it). */
+  beforeWindowFlushed: (fn: () => Promise<void>): (() => void) => {
+    flushBarriers.add(fn);
+    return () => flushBarriers.delete(fn);
+  },
   windowFlushed: (): void => {
-    void LifecycleService.WindowFlushed({ windowKey });
+    const barriers = [...flushBarriers].map((fn) => Promise.resolve().then(fn));
+    void Promise.allSettled(barriers).then(() => LifecycleService.WindowFlushed({ windowKey }));
   },
   // Files with unsaved edits in this page: above 0 the shell holds a close and signals it back.
   lifecycleSetUnsaved: (count: number): Promise<void> =>

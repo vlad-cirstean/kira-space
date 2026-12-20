@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
+import { TASK_KEY } from './taskGrid';
 import type { CardModel } from './usePlanModel';
 
 // Hidden while the title is renamed so the input gets the room.
@@ -13,12 +14,7 @@ const editing = computed(
 </script>
 
 <template>
-  <span
-    v-if="card.issueKey && !editing"
-    class="shrink-0 whitespace-nowrap font-data text-kira-sm text-subtle"
-    data-testid="ade-task-key"
-    >{{
-      card.issueKey
-    }}</span
-  >
+  <span v-if="card.issueKey && !editing" :class="TASK_KEY" data-testid="ade-task-key">{{
+    card.issueKey
+  }}</span>
 </template>

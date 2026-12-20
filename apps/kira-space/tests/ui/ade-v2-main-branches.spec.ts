@@ -1,10 +1,10 @@
 import { expect, test } from './fixtures';
 import { openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 
 // Main tab of a multi-branch task: branches first, in the Plan's row look. Frontend only; no
 // backend half.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const mine = (id: string) => `${t('ade-task-branch')}[data-branch-id="${id}"]`;
 const BRANCHES = ['b_meter', 'b_bill', 'b_billdash'];
 

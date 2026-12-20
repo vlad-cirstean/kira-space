@@ -211,12 +211,6 @@ func TestTaskBranchEditRefusals(t *testing.T) {
 			t.Fatalf("review attach = %+v, %v", res.Task, err)
 		}
 		id := res.Branch.ID
-		if err := app.W.AdeTask.RemoveTaskRepo(ctx, adewire.RemoveTaskRowArgs{BranchID: id}); errCode(err) != "E_BAD_REQUEST" {
-			t.Fatalf("RemoveTaskRepo = %v, want E_BAD_REQUEST", err)
-		}
-		if err := app.W.AdeTask.RemoveTaskBranch(ctx, adewire.RemoveTaskRowArgs{BranchID: id}); errCode(err) != "E_BAD_REQUEST" {
-			t.Fatalf("RemoveTaskBranch = %v, want E_BAD_REQUEST", err)
-		}
 		if _, err := app.W.AdeTask.SetTaskBranch(ctx, adewire.SetTaskBranchArgs{BranchID: id, Name: "sara/topic", Existing: true}); errCode(err) != "E_BAD_REQUEST" {
 			t.Fatalf("SetTaskBranch = %v, want E_BAD_REQUEST", err)
 		}

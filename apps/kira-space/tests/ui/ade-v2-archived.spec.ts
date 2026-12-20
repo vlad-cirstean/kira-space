@@ -8,6 +8,7 @@ import {
   FIXED_NOW,
   openPlan,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -15,8 +16,6 @@ import { emitWailsEvent } from './support/mockRuntime';
 
 // Archived work stays viewable and read-only; Restore brings it back. Contract ade-archived;
 // backend half adeflow TestArchivedTaskKeepsData.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 function sessionsWith(branchId: string) {
   const fx = adeFixture<{ sessions: Record<string, unknown>[] }>('sessions');
@@ -129,7 +128,7 @@ test('an archived task opens on Activity, read-only', async ({ relaunch }) => {
   );
 
   await expect(page.locator(t('ade-panel-title'))).toHaveText('Fix login');
-  await expect(page.locator(t('ade-panel-status'))).toHaveText('new');
+  await expect(page.locator(t('ade-task-step'))).toHaveCount(0);
   await expect(page.locator(t('ade-panel-facts'))).not.toBeEmpty();
   await expect(page.locator(t('ade-panel-tab-main'))).toHaveCount(0);
   await expect(page.locator(t('ade-activity-tab'))).toBeVisible();

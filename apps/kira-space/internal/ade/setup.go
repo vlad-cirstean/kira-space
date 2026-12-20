@@ -169,7 +169,14 @@ func (b *TaskBoard) namedWorktree(ctx context.Context, entry *gitsession.RepoEnt
 	}
 	if at.detached && at.holder == "" && b.registeredWorktree(ctx, entry, at.own) {
 		// The row's own folder was detached for another task; the branch is free again.
-		if err := entry.SwitchWorktree(ctx, at.own, sb.Name); err != nil {
+		var err error
+		if rb, ok := remoteBranch(inv, sb.Name); ok && !hasLocal(inv, sb.Name) {
+			// A review folder turned into the user's own: the branch exists only on the remote.
+			err = entry.SwitchWorktreeTracking(ctx, at.own, sb.Name, rb.Remote+"/"+rb.Short)
+		} else {
+			err = entry.SwitchWorktree(ctx, at.own, sb.Name)
+		}
+		if err != nil {
 			return worktreeResult{}, err
 		}
 		return worktreeResult{Path: at.own, Name: sb.Name}, nil
@@ -177,6 +184,20 @@ func (b *TaskBoard) namedWorktree(ctx context.Context, entry *gitsession.RepoEnt
 	path, err := b.worktreeDirFor(sb, rec.Name, "")
 	if err != nil {
 		return worktreeResult{}, err
+	}
+	if sb.Kind == model.AdeBranchKindReview {
+		// Someone else's work: detached, so no local branch is made and a checkout elsewhere
+		// never blocks it.
+		req := gitsession.OpRequest{Kind: "worktreeAdd", Mode: "detach", Path: path, Branch: sb.Name, StartPoint: sb.Name}
+		if _, local := localBranch(inv, sb.Name); !local {
+			if rb, ok := remoteBranch(inv, sb.Name); ok {
+				req.StartPoint = rb.Remote + "/" + rb.Short
+			}
+		}
+		if err := b.addWorktree(ctx, entry, req); err != nil {
+			return worktreeResult{}, err
+		}
+		return worktreeResult{Path: path, Name: sb.Name, Fresh: true}, nil
 	}
 	req := gitsession.OpRequest{Kind: "worktreeAdd", Mode: "existingBranch", Path: path, Branch: sb.Name}
 	if _, local := localBranch(inv, sb.Name); !local {
@@ -189,6 +210,11 @@ func (b *TaskBoard) namedWorktree(ctx context.Context, entry *gitsession.RepoEnt
 		return worktreeResult{}, err
 	}
 	return worktreeResult{Path: path, Name: sb.Name, Fresh: true}, nil
+}
+
+func hasLocal(inv []porcelain.InventoryRef, name string) bool {
+	_, ok := localBranch(inv, name)
+	return ok
 }
 
 func (b *TaskBoard) newBranchWorktree(ctx context.Context, entry *gitsession.RepoEntry, rec model.CodeRepo, sb model.AdeTaskBranch, naming newBranchName, inv []porcelain.InventoryRef) (worktreeResult, error) {

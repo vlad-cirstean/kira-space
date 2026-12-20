@@ -21,7 +21,7 @@ const now = useSharedNow();
 const { sessions, view } = useSessionViews();
 
 const own = computed(() => {
-  const mine = sessions.value.filter((s) => s.taskId === props.taskId && s.purpose !== 'review');
+  const mine = sessions.value.filter((s) => s.taskId === props.taskId);
   const running = mine.filter((s) => s.state === 'running').sort(byRecent);
   const stopped = mine.filter((s) => s.state !== 'running').sort(byRecent);
   return [...running, ...stopped];

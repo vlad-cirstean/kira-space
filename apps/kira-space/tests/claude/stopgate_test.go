@@ -97,8 +97,8 @@ func TestAdeStopGate(t *testing.T) {
 	f.requireCostUnder(t)
 }
 
-// TestAdeSyncReminder stops the orchestrator on a current step with no status: Kira answers the
-// Stop with the sync reminder and the agent sets the status.
+// TestAdeSyncReminder stops the orchestrator after a step finish was forwarded to it, undecided:
+// Kira answers the Stop with the sync reminder and the orchestrator decides the step.
 func TestAdeSyncReminder(t *testing.T) {
 	f := newAdeFixture(t, allowDraft)
 	stopGateOn(t, f)
@@ -116,20 +116,26 @@ func TestAdeSyncReminder(t *testing.T) {
 	if _, err := board.EnterStep(ctx, call, "Work"); err != nil {
 		t.Fatalf("EnterStep: %v", err)
 	}
-	if err := f.W.AdeTask.Send(ctx, adewire.SendArgs{SessionID: orch.SessionID, Message: "Reply with the single word ok."}); err != nil {
-		t.Fatalf("Send: %v", err)
+	const stepSession = "sync-step"
+	if err := f.W.Repos.AdeSessions.InsertTUI(model.AdeSession{ID: stepSession, Mode: model.AdeSessionModeTUI, State: model.AdeSessionStateRunning, TaskID: task.ID, Name: "work", Cwd: orch.Cwd}); err != nil {
+		t.Fatalf("InsertTUI: %v", err)
 	}
-	statusSet := func() bool {
+	step := agentmcp.SpaceCall{TaskID: task.ID, StepID: "work", SessionID: stepSession, Role: agentmcp.RoleStep}
+	if _, err := board.FinishStep(ctx, step, agentmcp.FinishStepArgs{Outcome: "done"}); err != nil {
+		t.Fatalf("FinishStep: %v", err)
+	}
+	board.OnStop(stepSession)
+	decided := func() bool {
 		for _, e := range f.timelineOf(t, task.ID).Events {
-			if e.Kind == adewire.EventStatusSet && e.Actor.SessionID == orch.SessionID {
+			if e.Decision != "" && e.Actor.SessionID == orch.SessionID {
 				return true
 			}
 		}
 		return false
 	}
-	for deadline := time.Now().Add(3 * time.Minute); !statusSet(); time.Sleep(2 * time.Second) {
+	for deadline := time.Now().Add(3 * time.Minute); !decided(); time.Sleep(2 * time.Second) {
 		if time.Now().After(deadline) {
-			t.Fatalf("the orchestrator never set a status; timeline %+v\nhook events %+v\nscreen:\n%s", f.timelineOf(t, task.ID).Events, f.agentEvents(t, 0, orch.TerminalID), f.screenTail(t, 0, orch.TerminalID, 2500))
+			t.Fatalf("the orchestrator never decided the step; timeline %+v\nhook events %+v\nscreen:\n%s", f.timelineOf(t, task.ID).Events, f.agentEvents(t, 0, orch.TerminalID), f.screenTail(t, 0, orch.TerminalID, 2500))
 		}
 	}
 	f.requireCostUnder(t)

@@ -16,15 +16,7 @@ import { gutterCell } from './studio/support/grid';
 import { COMPOSITE_PK_PATH } from './studio/support/postgresFixture';
 import { readOnlySqsSnapshots, SQS_QUEUE_PATH } from './studio/support/sqsFixture';
 import { expandRow, findRow, openRowMenu } from './studio/support/tree';
-import {
-  adeBoard,
-  adeFixture,
-  adeV2Control,
-  openAdeRepos,
-  openBranchRow,
-  openPlan,
-  revealRow,
-} from './support/adeV2';
+import { adeFixture, adeV2Control, openAdeRepos, openPlan, revealRow } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
@@ -63,23 +55,6 @@ test('force push asks with Force push', async ({ relaunch }) => {
   await expect(dialog).toContainText('Force push?');
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
   await expect(dialog.locator(t('ade-confirm-yes'))).toHaveText('Force push');
-});
-
-test('abort rebase asks with Abort', async ({ relaunch }) => {
-  const board = adeBoard((b) => {
-    const auth = b.branches.find((br) => br.id === 'b_auth');
-    Object.assign(auth ?? {}, { base: 'develop', basePendingFrom: 'main', rebaseInProgress: true });
-  });
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: board },
-  ]);
-  const branch = await openBranchRow(page, 'T_auth', 'b_auth');
-  await branch.locator(t('ade-abort-rebase')).click();
-  await expect(page.getByText('Abort rebase?')).toBeVisible();
-  await expect(
-    page.locator(t('ade-confirm-dialog')).getByRole('button', { name: 'Cancel' }),
-  ).toHaveCount(0);
-  await expect(page.locator(t('ade-confirm-yes'))).toHaveText('Abort');
 });
 
 test('the plan board with no repositories says how to add them', async ({ relaunch }) => {

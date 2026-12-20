@@ -15,6 +15,7 @@ import HostOpsList from '../../../hosts/HostOpsList.vue';
 import { useProjectOptions } from '../../../repo/state/projectOptions';
 import AdeForcePushDialog from '../AdeForcePushDialog.vue';
 import type { ForcePushTarget } from '../board/panelFacts';
+import AdeBranchFoldToggle from '../plan/AdeBranchFoldToggle.vue';
 import AdeBranchRow from '../plan/AdeBranchRow.vue';
 import AdeTaskSessions from '../plan/AdeTaskSessions.vue';
 import type { CardModel } from '../plan/usePlanModel';
@@ -33,10 +34,13 @@ const addUi = useAdeAddUiStore();
 const addRepo = useAddTaskRepo();
 const changeRequests = useChangeRequests();
 
+const ui = useAdeBoardUiStore();
+const foldOpen = computed(() => ui.foldOpen('panel', props.card.task.id));
+
 const lines = computed(() => {
   const byBranch = changeRequests.data.value?.branches ?? {};
   const groups = new Map<string, typeof props.card.rows>();
-  for (const row of props.card.rows) {
+  for (const row of foldOpen.value ? props.card.rows : props.card.foldRows) {
     const group = groups.get(row.branch.codeRepoId) ?? [];
     group.push(row);
     groups.set(row.branch.codeRepoId, group);
@@ -45,27 +49,26 @@ const lines = computed(() => {
 });
 const forcePushTarget = ref<ForcePushTarget | null>(null);
 
-const ui = useAdeBoardUiStore();
 const itemEls = ref<Record<string, HTMLElement | null>>({});
 
-// A board branch row or See error asks for its row here; the block may mount after the request.
+// A board branch row asks for its row here; the block may mount after the request.
 watch(
   () => [ui.revealBranch, lines.value.length] as const,
   async ([want]) => {
     if (!want || !props.card.rows.some((r) => r.id === want.branchId)) return;
+    // A folded row has no element yet: open the fold first.
+    if (!lines.value.some((l) => l.row.id === want.branchId))
+      ui.setFoldOpen('panel', props.card.task.id, true);
     await nextTick();
     const item = itemEls.value[want.branchId];
-    const setup = item?.querySelector('[data-testid="ade-worktree-setup"]');
-    const target = want.setup && setup ? setup : item;
-    if (!target) return;
-    revealElement(target);
+    if (!item) return;
+    revealElement(item);
     ui.revealBranch = null;
   },
   { immediate: true },
 );
 
 const task = computed(() => props.card.task);
-const review = computed(() => props.card.review);
 
 const draftRepoIds = computed(() =>
   props.card.rows.filter((r) => r.branch.name === '').map((r) => r.branch.codeRepoId),
@@ -87,7 +90,7 @@ async function onAddRepo(id: string): Promise<void> {
   <div class="flex flex-col">
     <SectionHeading :label="t('common.module.branches.label')">
       <ProjectPicker
-        v-if="!review && addProjects.options.value.length > 0"
+        v-if="addProjects.options.value.length > 0"
         v-model="addRepoValue"
         size="kira"
         testid="ade-add-repo"
@@ -136,7 +139,7 @@ async function onAddRepo(id: string): Promise<void> {
           :session-id="row.leadSessionId"
           testid="ade-branch-sessions"
         />
-        <AdeTaskBranchMenu v-if="!review" :row="row" :draft-repo-ids="draftRepoIds" />
+        <AdeTaskBranchMenu :row="row" :draft-repo-ids="draftRepoIds" />
       </AdeBranchRow>
       <AdeRow
         v-if="row.branch.branchMissing"
@@ -187,6 +190,12 @@ async function onAddRepo(id: string): Promise<void> {
         >
       </AdeRow>
     </div>
+    <AdeBranchFoldToggle
+      v-if="card.foldHidden > 0"
+      :hidden="card.foldHidden"
+      :open="foldOpen"
+      @toggle="ui.setFoldOpen('panel', card.task.id, !foldOpen)"
+    />
     <AdeForcePushDialog :target="forcePushTarget" @close="forcePushTarget = null" />
   </div>
 </template>

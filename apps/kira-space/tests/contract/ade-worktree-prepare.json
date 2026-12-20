@@ -1,0 +1,45 @@
+{
+  "AdeTaskService.Board#prepared": {
+    "hasWorktree": true,
+    "kind": "review",
+    "setup": "ready"
+  },
+  "ApprovalsService.List#worktreePrepare": [
+    {
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "worktree.prepare:<id:1>",
+      "kind": "worktree.prepare",
+      "operation": {
+        "class": "run",
+        "tone": "caution"
+      },
+      "origin": {
+        "client": "",
+        "cwd": "",
+        "source": "session",
+        "step": "",
+        "task": "Ship login"
+      },
+      "payload": {
+        "owner": "Test Author",
+        "repos": [
+          {
+            "branch": "sara/topic",
+            "repo": "lib",
+            "script": "echo ran >> prepared.marker"
+          }
+        ],
+        "taskTitle": "Ship login"
+      },
+      "reason": "request",
+      "target": {
+        "color": "",
+        "kind": "task",
+        "location": "",
+        "name": "Ship login",
+        "readOnly": false
+      }
+    }
+  ]
+}

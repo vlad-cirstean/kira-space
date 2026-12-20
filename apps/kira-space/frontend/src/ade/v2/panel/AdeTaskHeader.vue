@@ -37,7 +37,7 @@ const titleEdit = useInlineEdit({
 <template>
   <DetailHeader flush class="px-3 pt-2 pb-1" @contextmenu="taskMenu.open">
     <template #leading>
-      <AdeTaskStatus :status="card.status" :waits="card.waits" :parked="card.parked" />
+      <AdeTaskStatus :line="card.line" :waits="card.waits" :parked="card.parked" />
       <AdeOrchestratorBadge v-if="card.orchestrator" />
       <HostBadge :host-id="card.task.hostId" />
     </template>
@@ -64,8 +64,8 @@ const titleEdit = useInlineEdit({
       data-testid="ade-panel-action-error"
       ><AlertDescription>{{ failures.actionError[card.task.id] }}</AlertDescription></Alert
     >
-    <AdePanelForwardBar v-if="!card.review" :task-id="card.task.id" />
-    <AdeUnattachedBar v-if="!card.review" :task-id="card.task.id" />
+    <AdePanelForwardBar :task-id="card.task.id" />
+    <AdeUnattachedBar :task-id="card.task.id" />
     <AdeAutomationsBlock :task-id="card.task.id" />
     <Alert v-if="card.review" variant="info" data-testid="ade-panel-review-note"
       ><AlertDescription>{{

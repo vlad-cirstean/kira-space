@@ -51,7 +51,7 @@ export function mkTask(over: Partial<Task> & Pick<Task, 'id'>): Task {
     color: 0,
     branchIds: [],
     createdAt: 0,
-    status: '',
+    step: '',
     waitingOn: '',
     done: false,
     handoverDrafts: [],

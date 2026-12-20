@@ -69,8 +69,8 @@ func TestStopGate(t *testing.T) {
 		}
 	}
 	f.app.Contract(t, gateScenario, "Gate#open", gate)
-	if got := b.OnStop(orch); !strings.Contains(got, "No status since step Ship began") {
-		t.Fatalf("orchestrator stop = %q, want the status reminder", got)
+	if got := b.OnStop(orch); got != "" {
+		t.Fatalf("orchestrator stop = %q, want none: a current step needs no reminder", got)
 	}
 	if n := len(finishMessages(t, f)); n != 0 {
 		t.Fatalf("%d finish messages before the step finished", n)
@@ -105,17 +105,8 @@ func TestSyncReminder(t *testing.T) {
 	if _, err := b.EnterStep(ctx, f.orch, "Ship"); err != nil {
 		t.Fatal(err)
 	}
-	got := b.OnStop(orch)
-	if !strings.Contains(got, "No status since step Ship began: state status.set.") || strings.Contains(got, "step.decide") {
-		t.Fatalf("status reminder = %q", got)
-	}
-	f.app.Contract(t, gateScenario, "Sync#status", got)
-
-	if err := b.SetStatus(ctx, f.orch, "building", "", ""); err != nil {
-		t.Fatal(err)
-	}
 	if got := b.OnStop(orch); got != "" {
-		t.Fatalf("after status.set: %q, want none", got)
+		t.Fatalf("a current step with no undecided finish: %q, want none", got)
 	}
 
 	// The forward is queued until the mailbox pastes it, so the orchestrator is not told yet.
@@ -133,8 +124,8 @@ func TestSyncReminder(t *testing.T) {
 	if err := f.app.W.Repos.AdeTasks.MarkDelivered([]string{fwd[0].ID}, time.Now().UnixMilli()); err != nil {
 		t.Fatal(err)
 	}
-	got = b.OnStop(orch)
-	if !strings.Contains(got, "Step Ship finished: state step.decide.") || strings.Contains(got, "status.set") {
+	got := b.OnStop(orch)
+	if !strings.Contains(got, "Step Ship finished: state step.decide.") {
 		t.Fatalf("decide reminder = %q", got)
 	}
 	f.app.Contract(t, gateScenario, "Sync#decide", got)
@@ -168,11 +159,16 @@ func TestSyncReminder(t *testing.T) {
 	}
 
 	// A done task is never reminded.
-	if _, err := b.EnterStep(ctx, f.orch, "review"); err != nil {
+	if _, err := b.FinishStep(ctx, f.step, agentmcp.FinishStepArgs{Outcome: "done"}); err != nil {
+		t.Fatal(err)
+	}
+	b.OnStop(step)
+	fwd = finishMessages(t, f)
+	if err := f.app.W.Repos.AdeTasks.MarkDelivered([]string{fwd[len(fwd)-1].ID}, time.Now().UnixMilli()); err != nil {
 		t.Fatal(err)
 	}
 	if got := b.OnStop(orch); got == "" {
-		t.Fatal("stale status on review: want a reminder")
+		t.Fatal("an undecided finish: want a reminder")
 	}
 	if _, err := f.app.W.Repos.AdeTasks.SetDone(f.task.ID, true); err != nil {
 		t.Fatal(err)
@@ -397,7 +393,7 @@ func TestStopGateSetting(t *testing.T) {
 	f.app.Contract(t, reminderScenario, "Event#reminder", rems[0], tlMask)
 
 	// A write by the orchestrator ends the standing reminder; the next stop writes a new one.
-	if err := b.SetStatus(ctx, f.orch, "building", "", ""); err != nil {
+	if err := b.SetWaiting(ctx, f.orch, "CI on api", ""); err != nil {
 		t.Fatal(err)
 	}
 	if taskByID(t, f.app, f.task.ID).Reminder != nil {

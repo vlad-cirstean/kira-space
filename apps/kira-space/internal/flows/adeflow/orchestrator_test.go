@@ -351,6 +351,16 @@ func TestStateYAMLSteps(t *testing.T) {
 	if got := doc["task"].(map[string]any)["steps"]; strings.TrimSpace(got.(string)) != text {
 		t.Fatalf("state.yaml task.steps = %q, want %q", got, text)
 	}
+	if err := f.app.W.AdeBoard.SetWaiting(ctx, agentmcp.SpaceCall{TaskID: f.orch.ID, Role: agentmcp.RoleOrchestrator}, "CI on api", ""); err != nil {
+		t.Fatal(err)
+	}
+	doc = stateYAML(t, f.app, f.orch.ID, func(d map[string]any) bool {
+		task, _ := d["task"].(map[string]any)
+		return task["waitingOn"] == "CI on api"
+	})
+	if task := doc["task"].(map[string]any); task["status"] != nil {
+		t.Fatalf("state.yaml task = %v, want no status key", task)
+	}
 }
 
 // One parent holds at most three create_task approvals open: a fourth call is refused with an

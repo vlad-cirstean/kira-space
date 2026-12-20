@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { openActivity, openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -9,7 +10,6 @@ import { emitWailsEvent } from './support/mockRuntime';
 // Opening Details never waits on the host: Artifacts answers without the PR, a scoped push brings
 // it.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const SCENARIO = 'ade-artifacts-open';
 
 interface ResultFx {

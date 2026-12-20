@@ -39,6 +39,12 @@ func (b *TaskBoard) launchGate(ctx context.Context, tc *taskCtx, sb model.AdeTas
 	return b.makeWorktree(ctx, tc, sb)
 }
 
+// errReviewUnprepared refuses a launch on a foreign branch with no worktree: its prepare script
+// is someone else's code, so the owner approves it through worktree.prepare.
+func errReviewUnprepared(sb model.AdeTaskBranch) error {
+	return invalid("the worktree of %s (someone else’s) is not prepared: call state worktree.prepare", sb.Name)
+}
+
 // makeWorktree returns the row's worktree, creating it (and its branch for a draft row) and
 // starting its setup when missing.
 func (b *TaskBoard) makeWorktree(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch) (path, name string, err error) {
@@ -49,6 +55,14 @@ func (b *TaskBoard) makeWorktree(ctx context.Context, tc *taskCtx, sb model.AdeT
 	if path != "" {
 		return path, sb.Name, nil
 	}
+	if sb.Kind == model.AdeBranchKindReview {
+		return "", "", errReviewUnprepared(sb)
+	}
+	return b.createWorktree(ctx, tc, sb)
+}
+
+// createWorktree makes the row's worktree (and its branch for a draft row) and starts its setup.
+func (b *TaskBoard) createWorktree(ctx context.Context, tc *taskCtx, sb model.AdeTaskBranch) (path, name string, err error) {
 	rec, err := b.deps.CodeRepos.Get(sb.CodeRepoID)
 	if err != nil {
 		return "", "", err
@@ -535,7 +549,7 @@ func (b *TaskBoard) StartBranch(ctx context.Context, args adewire.StartBranchArg
 		}
 		return composeStartMessage(b.prompts(), taskTitle(tc.task, tc.branches), tc.task.JiraKey, tc.task.JiraURL,
 			repoLine{Nick: b.repoNick(tc, sb), Branch: sb.Name, Worktree: path},
-			b.filesVarsFor(tc), b.worktreeOffer(tc.task.ID))
+			b.filesVarsFor(tc), b.worktreeOffer(tc.task.ID), kindNoteOf(tc.task))
 	})
 }
 

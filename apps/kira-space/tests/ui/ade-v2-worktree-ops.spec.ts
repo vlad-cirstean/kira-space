@@ -1,12 +1,11 @@
 import { expect, test } from './fixtures';
 import { alertsApiBoard, openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
 // A task row shows its own worktree create, remove and failure. Contract ade-worktree-ops; backend
 // half flows/adeflow TestArchiveOneRepoFails.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 interface RowFx {
   name: string;

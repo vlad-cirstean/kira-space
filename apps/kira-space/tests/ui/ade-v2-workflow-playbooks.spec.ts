@@ -1,6 +1,7 @@
 import { codeEditorText, replaceCodeEditorText } from '@workbench/testing/ui/codeEditor';
 import { expect, test } from './fixtures';
 import { openWorkflows } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -9,7 +10,6 @@ import { IPC } from './support/ipcChannels';
 // backend half: adeflow TestPlaybook*.
 
 const SCENARIO = 'ade-playbooks';
-const t = (id: string) => `[data-testid="${id}"]`;
 const listing = contract(SCENARIO, 'AdeTaskService.Workflows#playbooks');
 const withPlaybooks = { channel: IPC.adeTaskWorkflows, response: listing };
 const row = (file: string) => `${t('ade-wf-row')}[data-file="${file}"]`;

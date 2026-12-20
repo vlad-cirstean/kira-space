@@ -226,7 +226,6 @@ const appAgentSettingsSchema = /*#__PURE__*/ agentSettingsSchema.extend({
   // Owner rules; Kira adds no gate or approval the owner did not turn on.
   stopGate: z.boolean().default(false),
   confirmTaskCreate: z.boolean().default(false),
-  reviewTaskWrites: z.boolean().default(true),
   stepAgentsSpawn: z.boolean().default(true),
 });
 
@@ -257,7 +256,6 @@ const AGENT_DEFAULTS: z.infer<typeof appAgentSettingsSchema> = {
   usageEnabled: true,
   stopGate: false,
   confirmTaskCreate: false,
-  reviewTaskWrites: true,
   stepAgentsSpawn: true,
 };
 

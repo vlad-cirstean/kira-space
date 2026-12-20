@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { openActivity, openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -9,7 +10,6 @@ import type { ControlSnapshot } from './support/types';
 // Task files: notes, the agent's link and draft, only the user's own notes editable. Contract
 // ade-details-files; backend half adeflow TestDetailsFiles.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';
 const SCENARIO = 'ade-details-files';
 

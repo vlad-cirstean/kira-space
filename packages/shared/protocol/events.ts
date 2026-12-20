@@ -107,6 +107,7 @@ export const CHANNEL = {
   adeTaskSessions: 'kira:adetask:sessions',
   adeTaskOpenSession: 'kira:adetask:openSession',
   adeTaskFilesOpen: 'kira:adetask:filesOpen',
+  adeTaskReviewAgent: 'kira:adetask:reviewAgent',
   adeTaskReview: 'kira:adetask:review',
   adeTaskDbAudit: 'kira:adetask:dbAudit',
   proofChanged: 'kira:proof:changed',

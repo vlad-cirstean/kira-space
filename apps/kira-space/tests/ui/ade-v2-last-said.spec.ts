@@ -9,13 +9,13 @@ import {
   openSessions,
   selectTask,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
 // The agent's newest reply shows under its session on the task's Main tab, the Sessions tab and
 // the plan card, clamped to two lines.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_bill';
 const SESSION = 'tk01';
 

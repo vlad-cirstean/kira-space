@@ -8,6 +8,7 @@ import {
   openPlan,
   openTask,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -17,7 +18,6 @@ import type { ControlSnapshot } from './support/types';
 // Studio audit trail in the Details list. Contract ade-db-audit; backend half flows/adeflow
 // TestDbAuditTrail.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const MINUTE = 60_000;
 const STORAGE_KEY = 'kira.ade.details.dbAudit';
 

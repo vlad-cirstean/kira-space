@@ -1649,6 +1649,9 @@
       },
       "update": {
         "title": "Kira {app} {version} is available"
+      },
+      "worktreePrepare": {
+        "title": "Run prepare script on {owner}’s branch · {task}"
       }
     },
     "queryPlan": {
@@ -2868,9 +2871,6 @@
     }
   },
   "common": {
-    "abort": {
-      "label": "Abort"
-    },
     "action": {
       "add": {
         "label": "Add"
@@ -3527,6 +3527,9 @@
       },
       "status": {
         "label": "Status"
+      },
+      "step": {
+        "label": "Step"
       },
       "subject": {
         "label": "Subject"
@@ -6320,6 +6323,13 @@
           "body": "Included in the step, manual step, review and start messages."
         }
       },
+      "adeKindNote": {
+        "description": "Tells the agent a task is a review of someone else’s work or has no git tracking.",
+        "title": "Task kind note",
+        "usedBy": {
+          "body": "Included in the start and compaction messages and in the task state file, for a review or no-git-tracking task."
+        }
+      },
       "adeKiraRequest": {
         "description": "Asks the orchestrator to do a git operation Kira can’t run, with the branch state and earlier requests.",
         "title": "Kira request",
@@ -6412,10 +6422,10 @@
         }
       },
       "adeStopSync": {
-        "description": "Tells the orchestrator who stops with a finished step undecided or the status older than the current step what to update.",
+        "description": "Tells the orchestrator who stops with a finished step undecided what to decide.",
         "title": "Orchestrator stop reminder",
         "usedBy": {
-          "body": "Answers the orchestrator’s stop when a delivered finish has no decision or no status was set since the current step began, once per stop."
+          "body": "Answers the orchestrator’s stop when a delivered finish has no decision, once per stop."
         }
       },
       "dbmcpInstructions": {
@@ -6556,13 +6566,6 @@
         "title": "Playbooks rule",
         "usedBy": {
           "body": "Included in the orchestrator’s task files line and the post-compaction reminder."
-        }
-      },
-      "spaceRuleStatus": {
-        "description": "Tells an agent how to set its own status and what it is waiting on.",
-        "title": "Status rule",
-        "usedBy": {
-          "body": "Included in the headless space instructions and the post-compaction reminder."
         }
       },
       "spaceRuleStopAgain": {
@@ -6960,9 +6963,6 @@
         "agentInputOff": {
           "hint": "Starting agents is off for this phone."
         }
-      },
-      "status": {
-        "aria": "Change status"
       }
     },
     "terminal": {
@@ -7271,10 +7271,6 @@
   },
   "space": {
     "ade": {
-      "abortConfirm": {
-        "body": "Runs git rebase --abort on “{branch}”. The branch returns to where it was before the rebase; the base stays changed until a rebase completes.",
-        "title": "Abort rebase?"
-      },
       "activity": {
         "input": {
           "status": "Needs input"
@@ -7566,7 +7562,7 @@
             "tooltip": "Couldn’t check for conflicts with other work, refresh to retry"
           },
           "parked": {
-            "tooltip": "Stays out of the merge order"
+            "tooltip": "Kira tracks no merge order, conflict check or base follow for this branch"
           },
           "preparing": {
             "label": "Preparing {duration}",
@@ -7577,7 +7573,7 @@
           },
           "rebaseInProgress": {
             "label": "Rebase in progress",
-            "tooltip": "A rebase was left unfinished in this worktree"
+            "tooltip": "A rebase was left unfinished in this worktree. Ask the orchestrator to finish or abort it, or run git rebase --abort there"
           },
           "rebasePending": {
             "label": "Base changed, rebase pending"
@@ -7590,16 +7586,13 @@
             "tooltip": "{count} commit on {upstream} not in this branch, pull first | {count} commits on {upstream} not in this branch, pull first"
           },
           "review": {
-            "tooltip": "Someone else’s branch, read-only here"
+            "tooltip": "Someone else’s branch: Kira never rebases, force-pushes or follows it"
           },
           "reviewOverlap": {
             "tooltip": "Changes the same files as {branch}: {files}"
           },
           "setupFailed": {
             "tooltip": "The setup script failed in this worktree"
-          },
-          "setupLog": {
-            "tooltip": "Open the setup log"
           },
           "sharesFiles": {
             "label": "After {branch}",
@@ -7675,8 +7668,8 @@
         "newTask": {
           "label": "New task"
         },
-        "notMerging": {
-          "label": "Not merging"
+        "noTracking": {
+          "label": "No git tracking"
         },
         "reviewChoice": {
           "createFirst": {
@@ -7726,14 +7719,7 @@
             "label": "Latest {agent} session ID"
           },
           "makeTask": {
-            "label": "Convert to work item",
             "tooltip": "Work on {owner}’s branch as your own task. Gets a worktree; can’t be undone"
-          },
-          "markMerging": {
-            "label": "Mark as merging"
-          },
-          "markNotMerging": {
-            "label": "Mark as not merging"
           },
           "moveBacklog": {
             "label": "Move to backlog"
@@ -7769,11 +7755,8 @@
             "label": "Task ID"
           }
         },
-        "taskMerged": {
-          "tooltip": "All branches are merged into main"
-        },
         "taskParked": {
-          "tooltip": "Its branches stay out of the merge order"
+          "tooltip": "Kira tracks no merge order, conflicts or base for this task"
         }
       },
       "branch": {
@@ -8158,12 +8141,6 @@
         "action": {
           "acknowledge": {
             "label": "Acknowledge"
-          },
-          "reMerge": {
-            "label": "Re-merge"
-          },
-          "seeError": {
-            "label": "See error"
           }
         },
         "detail": {
@@ -8536,9 +8513,6 @@
           "add": {
             "aria": "Add a repository or branch"
           },
-          "changeBase": {
-            "tooltip": "Change the base of a branch"
-          },
           "estimate": {
             "aria": "Estimate: {value}. Change estimate"
           },
@@ -8574,9 +8548,6 @@
           },
           "sessionsUnseen": {
             "tooltip": "Agent finished, result not viewed"
-          },
-          "status": {
-            "aria": "Status: {value}"
           }
         },
         "history": {
@@ -8772,10 +8743,6 @@
         }
       },
       "rebase": {
-        "abort": {
-          "label": "Abort rebase",
-          "tooltip": "Abort the unfinished rebase in {branch}"
-        },
         "baseMissing": {
           "tooltip": "Base {base} is gone, change the base first"
         },
@@ -8883,6 +8850,11 @@
           "op": {
             "label": "Create task"
           }
+        },
+        "worktreePrepare": {
+          "op": {
+            "label": "Run prepare script"
+          }
         }
       },
       "review": {
@@ -8952,7 +8924,9 @@
           }
         },
         "agent": {
-          "label": "Review agent"
+          "off": {
+            "label": "The orchestrator is not running"
+          }
         },
         "approve": {
           "tooltip": "Tell the orchestrator you approve this branch"
@@ -9070,14 +9044,8 @@
         }
       },
       "rowTip": {
-        "onClick": {
-          "label": "On click"
-        },
         "owner": {
           "label": "Owner"
-        },
-        "waitingSince": {
-          "label": "Waiting since"
         }
       },
       "sandbox": {
@@ -9235,17 +9203,6 @@
           "label": "Worktree setup"
         }
       },
-      "status": {
-        "setBy": {
-          "label": "Set by"
-        },
-        "waitingOn": {
-          "label": "Waiting on"
-        },
-        "waitingOnWhat": {
-          "label": "Waiting on {what}"
-        }
-      },
       "stepBlock": {
         "taskFolder": {
           "label": "Task folder"
@@ -9302,7 +9259,7 @@
       },
       "taskPanel": {
         "reviewNote": {
-          "body": "{owner}’s work. Read-only here; you can keep your own notes."
+          "body": "Review of {owner}’s work. Its agent asks you before changing it."
         },
         "someone": {
           "label": "Someone"
@@ -9347,15 +9304,16 @@
           "removeRepo": {
             "label": "Remove repository"
           },
+          "temp": {
+            "label": "Temporary",
+            "tooltip": "Folded away unless it has a PR, changes or a running agent"
+          },
           "trigger": {
             "aria": "Change branch or repository"
           }
         },
         "issue": {
           "label": "Issue"
-        },
-        "notMerging": {
-          "hint": "Stays on the plan; never merged."
         }
       },
       "timeline": {
@@ -9523,6 +9481,9 @@
           "substepsSet": {
             "label": "{step} substeps: {names}"
           },
+          "waitingCleared": {
+            "label": "Wait cleared"
+          },
           "workflowPick": {
             "label": "Picked workflow {workflow}"
           }
@@ -9588,6 +9549,12 @@
         },
         "import": {
           "label": "Import repositories…"
+        }
+      },
+      "waitingOn": {
+        "label": "Waiting on",
+        "what": {
+          "label": "Waiting on {what}"
         }
       },
       "workflowDiscardConfirm": {
@@ -10412,10 +10379,6 @@
           "confirmTaskCreate": {
             "description": "When off, an agent creates a sub-task at once and the timeline lets you undo it. When on, each sub-task waits for your approval.",
             "label": "Ask before an agent creates a sub-task"
-          },
-          "reviewTaskWrites": {
-            "description": "When on, an agent that declares a branch on a review task turns it into a regular task. When off, the agent is refused.",
-            "label": "Let agents write to review tasks"
           },
           "stepAgentsSpawn": {
             "description": "When on, an agent running a workflow step can start other agents. When off, only the orchestrator can.",

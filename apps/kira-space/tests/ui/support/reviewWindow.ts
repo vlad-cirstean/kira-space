@@ -9,6 +9,12 @@ import type { ControlSnapshot } from './types';
 export const t = (id: string) => `[data-testid="${id}"]`;
 export const target = adeFixture<{ gitRepoId: string; branch: string }>('review-target');
 
+/** Stub for a review window open that moves no agent. */
+export const OPEN: ControlSnapshot = {
+  channel: IPC.adeTaskOpenReviewWindow,
+  response: { opened: true, agentMoved: false },
+};
+
 export type Wire = Record<string, unknown>;
 
 export const SHA = 'a'.repeat(40);

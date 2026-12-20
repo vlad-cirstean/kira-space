@@ -326,7 +326,7 @@ func (b *TaskBoard) rebaseBlockers(ctx context.Context, p *rebasePlan, entry *gi
 			continue
 		}
 		if op := entry.WorktreeInProgress(paths[i], status); op != nil {
-			p.block(sb.ID, "inProgress", "a %s is in progress in %s: abort it first", string(op.Kind), paths[i])
+			p.block(sb.ID, "inProgress", "a %s is in progress in %s: ask the orchestrator to finish or abort it, or abort it with git in that worktree", string(op.Kind), paths[i])
 		} else if hasTrackedChanges(status) {
 			p.block(sb.ID, "dirty", "%s has uncommitted changes", sb.Name)
 		}
@@ -428,52 +428,6 @@ func (b *TaskBoard) writeRebaseBase(p *rebasePlan, noOp bool) error {
 			ids[i] = n.sb.ID
 		}
 		return b.deps.Tasks.ClearBasePending(ids)
-	}
-	return nil
-}
-
-// AbortRebase aborts the operation in a branch worktree; the base stays changed, so the pending
-// rebase still shows.
-func (b *TaskBoard) AbortRebase(ctx context.Context, args adewire.BranchArgs) error {
-	sb, err := b.deps.Tasks.GetBranch(args.BranchID)
-	if err != nil {
-		return err
-	}
-	if err := b.leaveRebase(ctx, sb); err != nil {
-		return err
-	}
-	b.notifyBoard()
-	return nil
-}
-
-// leaveRebase runs the abort in the worktree under the task mutex.
-func (b *TaskBoard) leaveRebase(ctx context.Context, sb model.AdeTaskBranch) error {
-	mu := b.taskMu(sb.TaskID)
-	mu.Lock()
-	defer mu.Unlock()
-	if sb.Name == "" {
-		return invalid("the branch is not created yet")
-	}
-	wt, err := b.worktreeOf(ctx, sb)
-	if err != nil {
-		return err
-	}
-	if wt == "" {
-		return invalid("no rebase is in progress in %s: it has no worktree", sb.Name)
-	}
-	entry, err := b.openRepo(ctx, sb.CodeRepoID)
-	if err != nil {
-		return err
-	}
-	status, err := entry.WorktreeStatus(ctx, wt)
-	if err != nil {
-		return err
-	}
-	if entry.WorktreeInProgress(wt, status) == nil {
-		return invalid("no rebase is in progress in %s", wt)
-	}
-	if err := entry.WorktreeAbort(ctx, wt); err != nil {
-		return invalid("could not abort: %s", err)
 	}
 	return nil
 }

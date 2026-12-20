@@ -158,6 +158,11 @@ func (f *fakeSpace) CancelOperation(ctx context.Context, task, opID string) (Can
 	return CancelOperationResult{OpID: opID, Cancelled: true}, nil
 }
 
+func (f *fakeSpace) PrepareWorktrees(_ context.Context, call SpaceCall, repo string) (PrepareResult, error) {
+	f.rec("prepare|" + call.TaskID + "|" + repo)
+	return PrepareResult{Items: []Item{{ID: "api", Status: StatusDone, Message: "ready at /wt/1"}}, Next: "Run code only where state.yaml repos[].prepare is ready."}, nil
+}
+
 func (f *fakeSpace) FinishStep(_ context.Context, call SpaceCall, a FinishStepArgs) (string, error) {
 	f.rec("finishstep|" + call.TaskID + "|" + a.Name + "|" + a.Outcome + "|" + a.Reason)
 	return "[x] 1 Plan", nil
@@ -188,8 +193,8 @@ func (f *fakeSpace) PickWorkflow(_ context.Context, call SpaceCall, workflow, re
 	return nil
 }
 
-func (f *fakeSpace) SetStatus(_ context.Context, call SpaceCall, status, waitingOn, reason string) error {
-	f.rec("setstatus|" + call.TaskID + "|" + status + "|" + waitingOn + "|" + reason)
+func (f *fakeSpace) SetWaiting(_ context.Context, call SpaceCall, waitingOn, reason string) error {
+	f.rec("setwaiting|" + call.TaskID + "|" + waitingOn + "|" + reason)
 	return nil
 }
 
@@ -307,6 +312,9 @@ func TestGrantScopes(t *testing.T) {
 	if res, reply := stateCall(t, both, "branch.switch", map[string]any{"branch": "feat/x"}); res.IsError || firstItem(t, reply)["status"] != "invalid" || !strings.Contains(fmt.Sprint(firstItem(t, reply)["fix"]), "Bash") {
 		t.Fatalf("a removed action must be an invalid item whose fix names Bash: %v", reply)
 	}
+	if res, reply := stateCall(t, both, "status.set", map[string]any{"status": "wip"}); res.IsError || firstItem(t, reply)["status"] != "invalid" || !strings.Contains(fmt.Sprint(firstItem(t, reply)["fix"]), "waiting.set") {
+		t.Fatalf("the removed status.set must be an invalid item whose fix names waiting.set: %v", reply)
+	}
 	if res, reply := stateCall(t, sp, "operation.cancel", map[string]any{"opId": "op-1"}); res.IsError || firstItem(t, reply)["status"] != "done" {
 		t.Fatalf("operation.cancel: %v", reply)
 	}
@@ -378,11 +386,11 @@ func TestToolSchemaBudget(t *testing.T) {
 		grant  Grant
 		budget int
 	}{
-		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 247},
-		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 247},
-		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 283},
-		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 731},
-		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 357},
+		{"run", Grant{RunID: "r", TaskID: "t", Space: true}, 277},
+		{"session", Grant{TaskID: "t", SessionID: "s", Space: true}, 277},
+		{"session-spawn", Grant{TaskID: "t", SessionID: "s", Space: true, SpawnAgents: true}, 313},
+		{"orchestrator", Grant{RunID: "r", TaskID: "t", Space: true, Role: RoleOrchestrator, Spawn: true}, 761},
+		{"orchestrator-child", Grant{TaskID: "t", Space: true, Role: RoleOrchestrator}, 387},
 	} {
 		g := c.grant
 		g.Agent = claude.New()
@@ -645,8 +653,8 @@ func TestStepGrantOpenActions(t *testing.T) {
 		t.Fatal(err)
 	}
 	raw, _ := json.Marshal(res.Tools)
-	if !strings.Contains(string(raw), "status.set:") {
-		t.Error("step grant does not list status.set")
+	if !strings.Contains(string(raw), "waiting.set:") {
+		t.Error("step grant does not list waiting.set")
 	}
 	for _, a := range []string{"step.enter", "step.goto", "step.decide", "workflow.pick"} {
 		if strings.Contains(string(raw), a+":") {
@@ -654,7 +662,7 @@ func TestStepGrantOpenActions(t *testing.T) {
 		}
 	}
 	for action, args := range map[string]map[string]any{
-		"status.set":  {"status": "Testing"},
+		"waiting.set": {"waitingOn": "CI"},
 		"step.finish": {"status": "failed"},
 	} {
 		_, reply := stateCall(t, sess, action, args)

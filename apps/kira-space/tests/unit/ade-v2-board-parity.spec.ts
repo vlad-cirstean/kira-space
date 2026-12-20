@@ -6,7 +6,6 @@ import { buildBranchGraph } from '../../frontend/src/ade/v2/board/branchGraph';
 import { branchLine2 } from '../../frontend/src/ade/v2/board/labels';
 import { buildNeedsYou, WAIT_RANK } from '../../frontend/src/ade/v2/board/needsYou';
 import { shelfOf } from '../../frontend/src/ade/v2/board/shelf';
-import { statusOf } from '../../frontend/src/ade/v2/board/status';
 import { buildTimeline, type TimelineView } from '../../frontend/src/ade/v2/board/timeline';
 import type {
   Board,
@@ -38,6 +37,7 @@ const SETTINGS = {
 // Product words differ from the mockup's only by sentence case and dropped glyphs: compare
 // lowercased.
 const REWORD: [RegExp, string][] = [
+  [/^not merging$/i, 'no git tracking'],
   [/^↓(\d+) (.+)$/, '$1 behind $2'],
   [/^↻ (.+)$/, 'after $1'],
   [/^⏳ (.+)$/, 'waits for $1'],
@@ -156,11 +156,18 @@ describe('timeline', () => {
   });
 
   test('tasks fall in the same order within every band', () => {
-    expect(timeline.bands.flatMap((b) => b.taskIds)).toEqual(
+    // The mockup auto-places review items above their dependents; review tasks now plan like
+    // tasks, so only non-review order is compared and each review task still shows once.
+    const isReview = (id: string) => board.tasks.find((t) => t.id === id)?.kind === 'review';
+    const ours = timeline.bands.flatMap((b) => b.taskIds);
+    expect(ours.filter((id) => !isReview(id))).toEqual(
       windowedBands()
         .flatMap((b: MockupComponent) => b.tasks)
-        .map((b: MockupComponent) => b.id),
+        .map((b: MockupComponent) => b.id)
+        .filter((id: string) => !isReview(id)),
     );
+    const reviews = board.tasks.filter((t) => t.kind === 'review').map((t) => t.id);
+    expect(ours.filter(isReview).sort()).toEqual(reviews.sort());
   });
 
   test('overflow and overdue flags agree', () => {
@@ -179,17 +186,15 @@ describe('per task', () => {
   const cellOf = (taskId: string) => {
     const t = board.tasks.find((x) => x.id === taskId);
     if (!t) throw new Error(taskId);
-    const branches = t.branchIds.flatMap((id) => board.branches.filter((b) => b.id === id));
-    const status = statusOf(t);
-    return { status: status.text, cell: taskCell({ task: t, status, branches }) };
+    return { cell: taskCell(t) };
   };
 
   test('status chip equals the mockup', () => {
     for (const t of tasks()) {
       const box = boxOf(t.id);
       const { cell } = cellOf(t.id);
-      // A status tag is the task's free text now, not the mockup's derived name.
-      if (!cell?.tag.asText && lc(box.cells[0].tag) !== 'blocked')
+      // An open task has no tag: its cell shows the step, not the mockup's derived name.
+      if (cell && lc(box.cells[0].tag) !== 'blocked')
         expect([t.id, lc(cell?.tag.label)]).toEqual([t.id, lc(box.cells[0].tag)]);
     }
   });
@@ -197,6 +202,9 @@ describe('per task', () => {
 
 const flat = (parts: readonly (string | { value: string })[]): string =>
   parts.map((p) => (typeof p === 'string' ? p : p.value)).join('');
+
+// Buttons the mockup draws that the app leaves to the orchestrator.
+const MOCKUP_ONLY = new Set(['see error', 'abort rebase']);
 
 describe('per branch', () => {
   const byBranch = () => new Map(board.branches.map((b) => [b.id, b]));
@@ -237,7 +245,11 @@ describe('per branch', () => {
         expect([b.id, lc(ours.label)]).toEqual([b.id, lc(cell.tag)]);
         expect([b.id, lcAll(ours.actions.map((a) => a.label))]).toEqual([
           b.id,
-          lcAll(cell.btns.map((x: MockupComponent) => x.label)),
+          lcAll(
+            cell.btns
+              .map((x: MockupComponent) => x.label)
+              .filter((l: string) => !MOCKUP_ONLY.has(plain(l).toLowerCase())),
+          ),
         ]);
       }
     }

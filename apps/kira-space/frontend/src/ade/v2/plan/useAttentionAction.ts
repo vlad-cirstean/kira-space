@@ -5,7 +5,7 @@ import { useOpenSession } from '../sessions/useOpenSession';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 
-/** What the `!` circle does on click: open the waiting agent's session. */
+/** What the question chip does on click: open the waiting agent's session. */
 export function useAttentionAction() {
   const ui = useAdeBoardUiStore();
   const failures = useAdeTaskFailuresStore();

@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { openActivity, openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -8,7 +9,6 @@ import { linkSnapshots, openCard, row } from './support/links';
 // Details links open in the system browser via LinkService.OpenExternal. Contract ade-details-open;
 // backend half adeflow TestDetailsOpenExternal.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const S = 'ade-details-open';
 
 interface ArtifactFx {

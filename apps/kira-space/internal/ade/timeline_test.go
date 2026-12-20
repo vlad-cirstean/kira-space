@@ -184,19 +184,22 @@ func TestDeriveTimelineRepeatsAndAdded(t *testing.T) {
 	}
 }
 
-func TestDeriveTimelineStatus(t *testing.T) {
-	v := deriveTimeline((&tl{}).enter("plan").rows)
-	if v.status != "" || v.waitingOn != "" {
-		t.Errorf("no status.set: %+v", v)
+func TestDeriveTimelineWaiting(t *testing.T) {
+	if v := deriveTimeline((&tl{}).enter("plan").rows); v.waitingOn != "" {
+		t.Errorf("no waiting event: %+v", v)
 	}
 	b := (&tl{}).enter("plan")
 	b.add(adewire.EventStatusSet, model.AdeActorOrchestrator, eventData{Status: "reviewing", WaitingOn: "a reply"})
-	if v := deriveTimeline(b.rows); v.status != "reviewing" || v.waitingOn != "a reply" {
-		t.Errorf("newest status.set: %+v", v)
+	if v := deriveTimeline(b.rows); v.waitingOn != "a reply" {
+		t.Errorf("a legacy status.set still carries its wait: %+v", v)
 	}
-	b.add(adewire.EventStatusSet, model.AdeActorUser, eventData{Status: "done"})
-	if v := deriveTimeline(b.rows); v.status != "done" || v.waitingOn != "" {
-		t.Errorf("a later event without waitingOn must clear it: %+v", v)
+	b.add(adewire.EventWaitingSet, model.AdeActorUser, eventData{WaitingOn: "legal"})
+	if v := deriveTimeline(b.rows); v.waitingOn != "legal" {
+		t.Errorf("newest waiting.set: %+v", v)
+	}
+	b.add(adewire.EventWaitingSet, model.AdeActorUser, eventData{})
+	if v := deriveTimeline(b.rows); v.waitingOn != "" {
+		t.Errorf("an empty waiting.set must clear it: %+v", v)
 	}
 }
 

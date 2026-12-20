@@ -52,7 +52,7 @@ const archived = computed(() =>
       <span class="min-w-0 flex-1 truncate text-fg" data-testid="ade-card-child-title">{{
         child.title
       }}</span>
-      <AdeChip :label="child.status.text" />
+      <AdeChip v-if="child.step" :label="child.step" />
     </Button>
     <Popover v-if="archived.length">
       <PopoverTrigger as-child>

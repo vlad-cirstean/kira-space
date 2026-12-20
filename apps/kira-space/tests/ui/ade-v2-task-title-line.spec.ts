@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { adeBoardSnapshot, openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 
 // Panel header title stays inside the task colour band at any title length, width or font size.
 // Pure layout.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const LONG = 'Gypsy hypergraph typography query pyramid '.repeat(8).trim();
 
 async function expectClear(page: Page): Promise<void> {

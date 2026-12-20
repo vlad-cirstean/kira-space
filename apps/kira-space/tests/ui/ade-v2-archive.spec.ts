@@ -1,12 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { adeFixture, archivedTaskFx, emitAgentEvent, openPlan, selectTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlMockHandle } from './support/mockRuntime';
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 async function openArchive(page: Page): Promise<void> {
   await selectTask(page, 'T_cart');

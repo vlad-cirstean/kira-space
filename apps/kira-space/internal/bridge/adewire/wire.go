@@ -297,6 +297,8 @@ type Branch struct {
 	DiffStat *BranchChanges `json:"diffStat,omitempty"`
 	AddedAt  int64          `json:"addedAt"`
 	Origin   string         `json:"origin"` // '' user | 'agent'
+	// Temp: a scratch branch the board folds away unless it needs the owner.
+	Temp bool `json:"temp,omitempty"`
 	// Detached: worktree on a detached commit as its branch is checked out elsewhere.
 	Detached *BranchDetached `json:"detached,omitempty"`
 	// BranchMissing: the row's branch and worktree folder were removed outside Kira Space. A pass
@@ -365,11 +367,10 @@ type Task struct {
 	Color     int      `json:"color"`
 	BranchIDs []string `json:"branchIds"`
 	CreatedAt int64    `json:"createdAt"`
-	// Status is the text of the newest status event by an orchestrator or the user, "" before any;
-	// WaitingOn is that event's waiting line and StatusBy its writer.
-	Status    string         `json:"status"`
-	WaitingOn string         `json:"waitingOn"`
-	StatusBy  *TimelineActor `json:"statusBy,omitempty"`
+	// Step is the name of the step the task is on, "" when none; WaitingOn is the newest waiting
+	// line by an orchestrator or the user, "" before any.
+	Step      string `json:"step"`
+	WaitingOn string `json:"waitingOn"`
 	// Done is set when the orchestrator finished the task or the user marked it done.
 	Done bool `json:"done"`
 	// HandoverDrafts are open drafts, never nil.
@@ -465,7 +466,8 @@ const (
 	EventStepGoto     = "step.goto"
 	EventStepFinish   = "step.finish"
 	EventWorkflowPick = "workflow.pick"
-	EventStatusSet    = "status.set"
+	EventStatusSet    = "status.set" // legacy; read for its waitingOn
+	EventWaitingSet   = "waiting.set"
 	EventMessage      = "message"
 	EventDivergence   = "divergence"
 	EventSpawn        = "spawn"
@@ -635,7 +637,7 @@ type TimelineStep struct {
 }
 
 // TaskTimeline is a task's timeline: the newest events (oldest first), the derived rail, its
-// canonical text, the current step, the status shown and the needs-you flag.
+// canonical text, the current step, the waiting line and the needs-you flag.
 type TaskTimeline struct {
 	Events    []TimelineEvent `json:"events"`
 	Steps     []TimelineStep  `json:"steps"`
@@ -643,7 +645,6 @@ type TaskTimeline struct {
 	Closed    int             `json:"closed"`
 	Total     int             `json:"total"`
 	Current   string          `json:"current"`
-	Status    string          `json:"status"`
 	WaitingOn string          `json:"waitingOn"`
 	NeedsYou  bool            `json:"needsYou"`
 	// Playbook is the latest workflow.pick value; PlaybookFound says it names a playbook file
@@ -982,8 +983,7 @@ type Session struct {
 	LastMessageSub bool   `json:"lastMessageSub,omitempty"`
 	// Unseen: the session finished and the user has not viewed it since.
 	Unseen bool `json:"unseen"`
-	// Status and WaitingOn are the session's own newest status event; "" before any.
-	Status    string `json:"status,omitempty"`
+	// WaitingOn is the session's own newest waiting line; "" before any.
 	WaitingOn string `json:"waitingOn,omitempty"`
 	// Sandbox is the badge of the session's sandbox; null if none.
 	Sandbox *RunSandboxBadge `json:"sandbox"`
@@ -1058,9 +1058,8 @@ type TaskPatch struct {
 	HostURL   *string `json:"hostUrl"`
 	Est       *string `json:"est"`
 	Color     *int    `json:"color"`
-	Kind      *string `json:"kind"` // 'task' | 'parked'
-	// Status and WaitingOn append a status event by hand; WaitingOn alone keeps the status text.
-	Status    *string `json:"status"`
+	Kind      *string `json:"kind"` // 'task' | 'review' | 'parked'
+	// WaitingOn appends a waiting line by hand; "" clears it.
 	WaitingOn *string `json:"waitingOn"`
 	// Done marks the task done or open again by hand.
 	Done *bool `json:"done"`
@@ -1506,6 +1505,12 @@ type FocusSessionArgs struct {
 type BaseChoice struct {
 	Ref      string `json:"ref"`
 	BranchID string `json:"branchId"`
+}
+
+// SetBranchTempArgs flags or unflags a branch row as temporary.
+type SetBranchTempArgs struct {
+	BranchID string `json:"branchId"`
+	Temp     bool   `json:"temp"`
 }
 
 type SetBranchBaseArgs struct {

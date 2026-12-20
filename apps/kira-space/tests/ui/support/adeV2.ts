@@ -208,6 +208,24 @@ export function alertsApiBoard(rows: AdeBoardFx['branches']): AdeBoardFx {
   });
 }
 
+interface ContractRowFx {
+  id: string;
+  name: string;
+  setup: Record<string, unknown> | null;
+}
+
+/** T_alerts' api rows from a flow contract board (the unnamed row is the web repo's; ids are
+ * masked, so rows are told apart by order), and the board control that shows them. */
+export function alertsApiContract(scenario: string, key: string) {
+  const rows = contract<ContractRowFx[]>(scenario, key).filter((r) => r.name !== '');
+  const main = rows.map((r, i) => ({
+    ...r,
+    id: i === 0 ? 'd_alerts_api' : `b_alerts_api${i + 1}`,
+    base: 'main',
+  }));
+  return { rows, control: [{ channel: IPC.adeTaskBoard, response: alertsApiBoard(main) }] };
+}
+
 /** Pads the board to `count` tasks with titled copies of its own, for size-scaled probes. */
 export function padTasks(board: AdeBoardFx, count: number): void {
   const base = board.tasks.slice();
@@ -307,7 +325,6 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
         steps: [],
         stepsText: '',
         current: '',
-        status: '',
         waitingOn: '',
         needsYou: false,
       },
@@ -348,8 +365,8 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskSetQueuedAfter },
     { channel: IPC.adeTaskRebasePreview, response: REBASE_PREVIEW },
     { channel: IPC.adeTaskAskOrchestrator, response: { delivered: false, noOp: false } },
-    { channel: IPC.adeTaskAbortRebase },
     { channel: IPC.adeTaskSetBranchBase },
+    { channel: IPC.adeTaskSetBranchTemp },
     { channel: IPC.adeTaskSetTaskBranch, response: adeFixture('branch') },
     { channel: IPC.adeTaskUpdateTaskRepo, response: adeFixture('branch') },
     { channel: IPC.adeTaskRemoveTaskBranch },
@@ -835,3 +852,7 @@ export async function openPlanWithTuiActivity(
   }
   return app;
 }
+
+export const adeCard = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
+export const adeHead = (id: string) => `${adeCard(id)} [data-testid="ade-card-head"]`;
+export const menuItem = (id: string) => `[data-testid="menu-item-${id}"]`;

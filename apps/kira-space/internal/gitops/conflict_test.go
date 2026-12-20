@@ -3,7 +3,6 @@ package gitops_test
 import (
 	"os"
 	"path/filepath"
-	"reflect"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitops"
@@ -93,16 +92,5 @@ func TestReadInProgressStateFiles_NoSequencerDir(t *testing.T) {
 	got := gitops.ReadInProgressStateFiles(t.TempDir())
 	if got.SequencerDir || got.SequencerTodoKind != "" {
 		t.Fatalf("got = %+v, want SequencerDir false and SequencerTodoKind \"\"", got)
-	}
-}
-
-func TestAbortArgs_Rebase(t *testing.T) {
-	t.Parallel()
-	argv, ok := gitops.AbortArgs(gitpreflight.InProgressRebase)
-	if !ok {
-		t.Fatal("AbortArgs(InProgressRebase) ok = false, want true")
-	}
-	if want := []string{"rebase", "--abort"}; !reflect.DeepEqual(argv, want) {
-		t.Fatalf("AbortArgs(InProgressRebase) = %v, want %v", argv, want)
 	}
 }

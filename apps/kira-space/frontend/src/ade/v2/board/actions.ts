@@ -6,65 +6,54 @@ import { type BranchGraph, shortBranchName } from './branchGraph';
 import { upstreamName } from './branchState';
 import { branchParts } from './catalogParts';
 import { type RebaseAct, rebaseActs } from './rebaseActions';
-import type { StatusLabel } from './status';
 
 // Task tag and branch tag + action: first-match tables.
 
 export type Tone = 'amber' | 'red' | 'green' | 'blue' | 'purple' | 'grey';
 
-export type TaskTagKind = 'status' | 'merged' | 'notMerging';
+export type TaskTagKind = 'done' | 'noTracking' | 'review';
 
 export interface TaskCell {
-  /** `asText`: the status cell already shows this tag as text, so the head draws no glyph. */
-  tag: { kind: TaskTagKind; label: string; tone?: Tone; tip: string; asText?: boolean };
+  tag: { kind: TaskTagKind; label: string; tone?: Tone; tip: string };
 }
 
-export interface TaskCellInput {
-  task: Task;
-  status: StatusLabel;
-  branches: readonly Branch[];
-}
-
-export function taskCell(i: TaskCellInput): TaskCell | null {
-  const { task } = i;
-  if (task.kind === 'review') return null;
+export function taskCell(task: Task): TaskCell | null {
+  if (task.kind === 'review') {
+    return {
+      tag: {
+        kind: 'review',
+        label: t('common.review.label'),
+        tone: 'blue',
+        tip: t('space.ade.taskPanel.reviewNote.body', {
+          owner: task.owner || t('space.ade.taskPanel.someone.label'),
+        }),
+      },
+    };
+  }
   if (task.kind === 'parked') {
     return {
       tag: {
-        kind: 'notMerging',
-        label: t('space.ade.board.notMerging.label'),
+        kind: 'noTracking',
+        label: t('space.ade.board.noTracking.label'),
         tone: 'grey',
         tip: t('space.ade.board.taskParked.tooltip'),
       },
     };
   }
-  const mine = i.branches.filter((b) => b.kind === 'mine');
-  const allMerged = mine.length > 0 && mine.every((b) => b.mergedIntoMain);
-  if (task.done || allMerged) {
+  if (task.done) {
     return {
       tag: {
-        kind: 'merged',
-        label: allMerged ? t('common.merged.status') : t('common.done.status'),
+        kind: 'done',
+        label: t('common.done.status'),
         tone: 'purple',
-        tip: allMerged
-          ? t('space.ade.board.taskMerged.tooltip')
-          : t('space.ade.board.taskDone.tooltip'),
+        tip: t('space.ade.board.taskDone.tooltip'),
       },
     };
   }
-  return {
-    tag: { kind: 'status', label: i.status.text, tone: 'grey', tip: '', asText: true },
-  };
+  return null;
 }
 
-export type BranchActionKind =
-  | 'seeError'
-  | 'forcePush'
-  | 'rebase'
-  | 'queue'
-  | 'changeBase'
-  | 'abortRebase'
-  | 'start';
+export type BranchActionKind = 'forcePush' | 'rebase' | 'queue' | 'changeBase' | 'start';
 
 export interface BranchAction {
   kind: BranchActionKind;
@@ -72,7 +61,7 @@ export interface BranchAction {
   tip: string;
   tipParts?: readonly TextPart[];
   disabled?: boolean;
-  /** `rebase` / `queue` / `changeBase` / `abortRebase`: what the button runs. */
+  /** `rebase` / `queue` / `changeBase`: what the button runs. */
   act?: RebaseAct;
 }
 
@@ -228,13 +217,6 @@ const setupFailed: Rule = (i) =>
         t('space.ade.needs.kind.setupFailed.label'),
         'red',
         i.branch.setup.note || t('space.ade.board.branchTag.setupFailed.tooltip'),
-        [
-          {
-            kind: 'seeError',
-            label: t('space.ade.needs.action.seeError.label'),
-            tip: t('space.ade.board.branchTag.setupLog.tooltip'),
-          },
-        ],
       )
     : null;
 
@@ -252,7 +234,7 @@ const parked: Rule = (i) =>
   i.branch.kind === 'parked'
     ? tag(
         'parked',
-        t('space.ade.board.notMerging.label'),
+        t('space.ade.board.noTracking.label'),
         'grey',
         t('space.ade.board.branchTag.parked.tooltip'),
       )
@@ -296,7 +278,6 @@ const SHORT = {
   rebase: 'common.rebase.label',
   queue: 'space.ade.rebase.queueAfterShort.label',
   changeBase: 'space.ade.rebase.changeBase.label',
-  abortRebase: 'space.ade.rebase.abort.label',
 } as const satisfies Record<RebaseAct['kind'], MessageKey>;
 
 function actionOf(act: RebaseAct): BranchAction {
@@ -339,7 +320,7 @@ const rebasePending: Rule = (i) => {
       t('space.ade.board.branchTag.rebasePending.label'),
       'amber',
       plain(parts),
-      actsOf(i, 'rebase-retry', 'abort-rebase'),
+      actsOf(i, 'rebase-retry'),
     ),
     tipParts: parts,
   };
@@ -352,7 +333,6 @@ const rebaseInProgress: Rule = (i) =>
         t('space.ade.board.branchTag.rebaseInProgress.label'),
         'amber',
         t('space.ade.board.branchTag.rebaseInProgress.tooltip'),
-        actsOf(i, 'abort-rebase'),
       )
     : null;
 

@@ -213,6 +213,7 @@ func main() {
 			return ok
 		},
 	}
+	winDeps.BeforeClose = append(winDeps.BeforeClose, wired.BeforeClose...)
 	winDeps.OnWindowClosing = append(winDeps.OnWindowClosing, wired.OnWindowClosing...)
 	winDeps.OnWindowClosing = append(winDeps.OnWindowClosing, wired.OpenedFiles.Forget, wired.CloseFlush.Drop, wired.ConfigSyncSvc.Review.Forget, wired.GitWindows.Close,
 		func(key string) { bridge.CaptureForget(wired.Capture, key) })

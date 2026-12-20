@@ -5,6 +5,7 @@ import type { ContractJson } from '@workbench/testing/ui/contract';
 import { expect, test } from './fixtures';
 import { adeBoard, adeFixture, FIXED_NOW, openPlan, openTask } from './support/adeV2';
 import { seedApprovals } from './support/approvals';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { armFirstFrame, firstFrame, framesLate } from './support/firstFrame';
 import { calls } from './support/ipcCalls';
@@ -13,7 +14,6 @@ import type { ControlSnapshot } from './support/types';
 
 // Contract ade-orchestrator; backend half: flows/adeflow TestOrchestrator (orchestrator_test.go).
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const ORCH = 'T_orch';
 const CHILD = 'T_child';
 
@@ -139,7 +139,7 @@ test('a done orchestrator shows Done', async ({ relaunch }) => {
   });
   const { window: page } = await openPlan(relaunch, [boardSnapshot(board)]);
   const orch = page.locator(`${t('ade-card')}[data-task-id="${ORCH}"]`);
-  await expect(orch.locator(`${t('ade-tag')}[data-kind="merged"]`)).toHaveAccessibleName('Done');
+  await expect(orch.locator(`${t('ade-tag')}[data-kind="done"]`)).toHaveAccessibleName('Done');
   await expect(orch.locator(`${t('ade-card-child')}[data-finished]`)).toHaveCount(0);
 });
 

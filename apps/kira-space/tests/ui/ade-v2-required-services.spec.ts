@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { adeFixture, openBranchRow, openPlan, PLAIN, SCRIPTS } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -8,8 +9,6 @@ import type { ControlSnapshot } from './support/types';
 
 // Starting a branch asks about required services not running. Contract ade-required-services;
 // backend half adeflow TestRequiredServices.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 const SCENARIO = 'ade-required-services';
 const stopped = contract<unknown>(SCENARIO, 'AdeTaskService.RequiredServices#stopped');

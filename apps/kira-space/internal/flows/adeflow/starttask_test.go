@@ -201,27 +201,6 @@ func TestStartTaskBesideSpawnedAgent(t *testing.T) {
 	}
 }
 
-// A review task has no orchestrator to start.
-func TestStartTaskReviewRefused(t *testing.T) {
-	app := flowharness.New(t)
-	app.W.Windows.Add(sessionWindow, 0, nil, func() {})
-	repo := app.NewRepo("api")
-	repo.Commit("base", map[string]string{"a.txt": "base\n"})
-	repo.Git("checkout", "-q", "-b", "sara/topic", "main")
-	repo.Commit("topic", map[string]string{"b.txt": "topic\n"})
-	repo.Checkout("main")
-	repo.Git("config", "user.email", "me@example.com")
-	rec := importRepo(t, app, repo.Dir)
-	res, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: rec.ID, Name: "sara/topic"})
-	if err != nil || res.Task.Kind != "review" {
-		t.Fatalf("review task = %+v, %v", res.Task, err)
-	}
-	_, err = app.W.AdeTask.StartTask(ctx, adewire.StartTaskArgs{TaskID: res.Task.ID})
-	if errCode(err) != "E_BAD_REQUEST" || !strings.Contains(err.Error(), "review task") {
-		t.Fatalf("StartTask on a review task = %v, want E_BAD_REQUEST", err)
-	}
-}
-
 // A session starts on a draft row: Kira names the branch from the task title, creates the worktree
 // in the legacy layout and opens the session.
 func TestStartOnDraftRow(t *testing.T) {

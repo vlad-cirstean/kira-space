@@ -9,6 +9,7 @@ import {
   openSetupLog,
   setupLog,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
@@ -25,8 +26,6 @@ interface Repo {
   codeRepoId: string;
   problem: { line: number; message: string } | null;
 }
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 test('contract: a Run script prepare shows its output with the secret masked', async ({
   relaunch,

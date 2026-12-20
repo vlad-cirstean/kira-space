@@ -1,20 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import {
-  type AdeBoardFx,
-  adeBoard,
-  openBranchRow,
-  openPlan,
-  revealHead,
-  revealRow,
-} from './support/adeV2';
+import { type AdeBoardFx, adeBoard, openBranchRow, openPlan, revealRow } from './support/adeV2';
+import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Task base branch, Change base and headless rebase: one rule behind the controls, picker, dialog
 // and run outcome.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
 
 type Edit = (b: AdeBoardFx) => void;
@@ -156,33 +149,14 @@ test('the same act from the row action, fix menu and task menu has one label and
   expect(calls(control, IPC.adeTaskAskOrchestrator)[0]?.args).toMatchObject({ branchId: 'b_auth' });
 });
 
-test('the card base button opens the dialog for one branch and a menu for several', async ({
-  relaunch,
-}) => {
-  const { window: page } = await open(relaunch, () => {});
-  const notif = page.locator(`${t('ade-card')}[data-task-id="T_notif"]`);
-  await revealHead(page, 'T_notif', 'ade-card-change-base');
-  await notif.locator(t('ade-card-change-base')).click();
-  await expect(page.locator(t('ade-dialog-title'))).toHaveText('Change the base');
-  await page.locator(t('ade-dialog-close')).click();
-  const auth = page.locator(`${t('ade-card')}[data-task-id="T_auth"]`);
-  await revealHead(page, 'T_auth', 'ade-card-change-base');
-  await auth.locator(t('ade-card-change-base')).click();
-  await expect(page.locator(t('ade-card-change-base-menu'))).toBeInViewport();
-  await expect(page.locator(t('ade-card-change-base-item')).first()).toBeVisible();
-});
-
 test('Change base on a created branch refetches the preview with onto and runs Rebase', async ({
   relaunch,
 }) => {
   const { window: page, control } = await open(relaunch, () => {}, [
     { channel: IPC.adeTaskSessions, response: { sessions: [] } },
   ] as never);
-  await revealHead(page, 'T_notif', 'ade-card-change-base');
-  await page
-    .locator(`${t('ade-card')}[data-task-id="T_notif"]`)
-    .locator(t('ade-card-change-base'))
-    .click();
+  await page.locator(row('b_notif')).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Change base' }).click();
   await page.locator(t('ade-base-picker')).click();
   await page.locator(t('ade-base-picker-option-develop')).click();
   await expect
@@ -198,15 +172,8 @@ test('Change base on a created branch refetches the preview with onto and runs R
 
 test('Change base on a draft stores the base with no prompt', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch);
-  await revealHead(page, 'T_alerts', 'ade-card-change-base');
-  await page
-    .locator(`${t('ade-card')}[data-task-id="T_alerts"]`)
-    .locator(t('ade-card-change-base'))
-    .first()
-    .click();
-  await expect(page.locator(t('ade-card-change-base-menu'))).toBeVisible();
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
+  await page.locator(row('d_alerts_api')).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Change base' }).click();
   await expect(page.locator(t('ade-dialog-message'))).toHaveCount(0);
   await page.locator(t('ade-base-picker')).click();
   await page.locator(t('ade-base-picker-option-develop')).click();
@@ -235,10 +202,8 @@ test('a dirty worktree blocks Send until Autostash is on', async ({ relaunch }) 
   await expect(page.locator(t('ade-dialog-send'))).toBeEnabled();
 });
 
-test('a pending base shows its tag, Retry rebase, and Abort rebase asks first', async ({
-  relaunch,
-}) => {
-  const { window: page, control } = await open(relaunch, (b) => {
+test('a pending base shows its tag and Retry rebase', async ({ relaunch }) => {
+  const { window: page } = await open(relaunch, (b) => {
     Object.assign(branch(b, 'b_auth'), {
       base: 'develop',
       basePendingFrom: 'main',
@@ -248,26 +213,17 @@ test('a pending base shows its tag, Retry rebase, and Abort rebase asks first', 
   await expect(authTask(page).locator(t('ade-tag')).first()).toBeVisible();
   const authRow = await openBranchRow(page, 'T_auth', 'b_auth');
   await expect(authRow.locator(t('ade-rebase'))).toBeVisible();
-  await authRow.locator(t('ade-abort-rebase')).click();
-  await expect(page.getByText('Abort rebase?')).toBeVisible();
-  await expect(
-    page.locator(t('ade-confirm-dialog')).getByRole('button', { name: 'Cancel' }),
-  ).toHaveCount(0);
-  await expect(page.locator(t('ade-confirm-yes'))).toHaveText('Abort');
-  expect(calls(control, IPC.adeTaskAbortRebase)).toHaveLength(0);
-  await page.locator(t('ade-confirm-yes')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskAbortRebase)).toHaveLength(1);
 });
 
-test('a missing base shows its tag and disables Review code', async ({ relaunch }) => {
+test('a missing base shows its tag and disables the row Review code', async ({ relaunch }) => {
   const { window: page } = await open(relaunch, (b) => {
     Object.assign(branch(b, 'b_notif'), { base: 'gone/base', baseMissing: true });
   });
-  const notif = page.locator(`${t('ade-card')}[data-task-id="T_notif"]`);
   await expect(
     page.locator('[data-testid="ade-tag"][data-kind="baseMissing"]').first(),
   ).toBeVisible();
-  await expect(notif.locator(t('ade-card-review'))).toBeDisabled();
+  await revealRow(page, 'b_notif', 'board', 'ade-branch-review');
+  await expect(page.locator(row('b_notif')).locator(t('ade-branch-review'))).toBeDisabled();
 });
 
 test('no dialog opens on board load or when a run changes a base', async ({ relaunch }) => {

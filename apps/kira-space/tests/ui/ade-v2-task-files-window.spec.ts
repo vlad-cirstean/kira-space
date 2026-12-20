@@ -5,11 +5,13 @@ import {
   BAND_RGB,
   FILES_BRANCH,
   FILES_TASK,
+  menuItem as item,
   openFilesWindow,
   openPlan,
   openTask,
   taskFilesControl,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -17,8 +19,6 @@ import { expectTaskWindowTitleBar } from './support/taskWindowTitleBar';
 
 // A task's Files window opened from the task panel header icon, and its boot state. Backend half:
 // adeflow TestTaskFilesWindow.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 test('contract: the header icon opens the task Files window once', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
@@ -118,7 +118,6 @@ test('a task with no repo row shows no Files button', async ({ relaunch }) => {
   await expect(page.locator(t('ade-panel-files'))).toHaveCount(0);
 });
 
-const item = (id: string) => t(`menu-item-${id}`);
 async function moreMenuIds(page: Page): Promise<string[]> {
   await page.locator(t('ade-panel-more')).click();
   await expect(page.locator(t('context-menu'))).toBeVisible();
@@ -127,15 +126,13 @@ async function moreMenuIds(page: Page): Promise<string[]> {
     .evaluateAll((els) => els.map((e) => (e.getAttribute('data-testid') ?? '').slice(10)));
 }
 
-test('contract: the More menu reveals and opens the worktree right after Review code', async ({
-  relaunch,
-}) => {
+test('contract: the More menu reveals and opens the worktree', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch);
   await openTask(page, FILES_TASK);
   const launch = (await moreMenuIds(page)).filter((id) =>
-    /^ade-task-(review|reveal|open-editor)$/.test(id),
+    /^ade-task-(reveal|open-editor)$/.test(id),
   );
-  expect(launch).toEqual(['ade-task-review', 'ade-task-reveal', 'ade-task-open-editor']);
+  expect(launch).toEqual(['ade-task-reveal', 'ade-task-open-editor']);
   await expect(page.locator(item('ade-task-reveal'))).toContainText('Reveal in file manager');
   for (const [id, channel, key] of [
     ['ade-task-reveal', IPC.adeTaskFileReveal, 'TaskFileReveal'],
@@ -191,7 +188,7 @@ test('a build with no launchers leaves the More menu without reveal and editor',
   ]);
   await openTask(page, FILES_TASK);
   const ids = await moreMenuIds(page);
-  expect(ids).toContain('ade-task-review');
+  expect(ids).toContain('ade-task-rename');
   expect(ids).not.toContain('ade-task-reveal');
   expect(ids).not.toContain('ade-task-open-editor');
 });

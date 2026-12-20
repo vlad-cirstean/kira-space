@@ -92,7 +92,7 @@ func TestArchiveWaitsForInFlightRender(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(got), "status: archived") {
+	if !strings.Contains(string(got), "archived: true") {
 		t.Fatalf("state.yaml after archive:\n%s", got)
 	}
 	b.markStateDirty("t1", true)

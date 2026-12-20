@@ -1,12 +1,10 @@
 import { expect, test } from './fixtures';
-import { adeBoard, openPlan, selectTask } from './support/adeV2';
+import { adeBoard, adeCard as card, openPlan, selectTask } from './support/adeV2';
+import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
 // The task panel never closes beside the Plan. Frontend only.
-
-const t = (id: string) => `[data-testid="${id}"]`;
-const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 
 test('the plan opens with the top task in the panel', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);

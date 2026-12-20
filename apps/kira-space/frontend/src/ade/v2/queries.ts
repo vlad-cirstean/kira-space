@@ -14,6 +14,7 @@ import {
   panelForwardPrefix,
   sessionsKey,
 } from './readQueries';
+import { sendAgent } from './review/agentHandoff';
 import type {
   AckSandboxDenialArgs,
   AddExistingBranchArgs,
@@ -57,6 +58,7 @@ import type {
   SendArgs,
   SessionsResult,
   SetBranchBaseArgs,
+  SetBranchTempArgs,
   SetPlanArgs,
   SetTaskBranchArgs,
   ShelveTaskArgs,
@@ -231,7 +233,6 @@ function withTaskPatch(board: Board, args: UpdateTaskArgs): Board {
       est: p.est ?? t.est,
       color: p.color ?? t.color,
       kind: p.kind ?? t.kind,
-      status: p.status ?? t.status,
       waitingOn: p.waitingOn ?? t.waitingOn,
       sandbox: p.sandbox ?? t.sandbox,
     };
@@ -336,10 +337,16 @@ export function useRetrySetup() {
 
 export const openReviewWindowKey = ['adetask', 'openReviewWindow'] as const;
 
+/** The window holding the task's orchestrator hands its terminal to the review window. */
 export function useOpenReviewWindow() {
   return useMutation({
     mutationKey: openReviewWindowKey,
-    mutationFn: (args: BranchArgs) => control.adeTaskOpenReviewWindow(args),
+    mutationFn: ({ branchId, taskId }: BranchArgs & { taskId: string }) =>
+      sendAgent(
+        queryClient.getQueryData<SessionsResult>(sessionsKey)?.sessions ?? [],
+        taskId,
+        (agent) => control.adeTaskOpenReviewWindow({ branchId, agent }),
+      ),
   });
 }
 
@@ -610,13 +617,20 @@ export function useAskOrchestrator() {
   });
 }
 
-export function useAbortRebase() {
-  return useMutation({ mutationFn: (args: BranchArgs) => control.adeTaskAbortRebase(args) });
-}
-
 export function useSetBranchBase() {
   return useMutation({
     mutationFn: (args: SetBranchBaseArgs) => control.adeTaskSetBranchBase(args),
+  });
+}
+
+/** Flags a branch row temporary; the board shows it at once, the push confirms. */
+export function useSetBranchTemp() {
+  return useMutation({
+    mutationFn: (args: SetBranchTempArgs) => control.adeTaskSetBranchTemp(args),
+    ...optimisticUpdate<Board, SetBranchTempArgs>(queryClient, boardKey, (b, a) => ({
+      ...b,
+      branches: b.branches.map((br) => (br.id === a.branchId ? { ...br, temp: a.temp } : br)),
+    })),
   });
 }
 

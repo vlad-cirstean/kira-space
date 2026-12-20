@@ -6,8 +6,7 @@
   "args:POST /api/ade/tasks/start": {
     "taskId": "<id:1>"
   },
-  "args:POST /api/ade/tasks/status": {
-    "status": "reviewing",
+  "args:POST /api/ade/tasks/waiting": {
     "taskId": "<id:1>",
     "waitingOn": "a reply"
   },
@@ -146,7 +145,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Fix login",
         "waitingOn": ""
       },
@@ -175,7 +174,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Noted task",
         "waitingOn": ""
       }
@@ -242,8 +241,7 @@
   "http:POST /api/ade/tasks/start": {
     "sessionId": "<masked>"
   },
-  "http:POST /api/ade/tasks/status": {
-    "status": "reviewing",
+  "http:POST /api/ade/tasks/waiting": {
     "taskId": "<id:1>",
     "waitingOn": "a reply"
   }

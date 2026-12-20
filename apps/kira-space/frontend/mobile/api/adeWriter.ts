@@ -10,10 +10,10 @@ export const adeWriter = {
       { taskId, shelf, beforeId },
       { idempotencyKey: key },
     ),
-  setTaskStatus: (taskId: string, status: string, waitingOn: string, key: string) =>
-    postJson<{ taskId: string; status: string; waitingOn: string }>(
-      '/api/ade/tasks/status',
-      { taskId, status, waitingOn },
+  setTaskWaiting: (taskId: string, waitingOn: string, key: string) =>
+    postJson<{ taskId: string; waitingOn: string }>(
+      '/api/ade/tasks/waiting',
+      { taskId, waitingOn },
       { idempotencyKey: key },
     ),
   setTaskDone: (taskId: string, done: boolean, key: string) =>

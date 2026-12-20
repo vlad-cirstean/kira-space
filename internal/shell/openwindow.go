@@ -37,6 +37,9 @@ type WindowOpenerDeps struct {
 	// Ephemeral reports windows that are never restored on relaunch and never count as the last
 	// window. nil = none.
 	Ephemeral func(key string) bool
+	// BeforeClose runs once per closing window before its terminals close, so a module can hand
+	// terminals to another window first. nil = none.
+	BeforeClose []func(key string)
 	// OnWindowClosing runs once per closing window, after its terminals close — for modules that
 	// own window-scoped streams (Docker). nil = none.
 	OnWindowClosing []func(key string)
@@ -74,6 +77,9 @@ func wireLifecycle(d WindowOpenerDeps, win *application.WebviewWindow, key strin
 	win.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { d.Windows.Touch(key) })
 	win.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
 		d.Quitter.Flushed(key)
+		for _, fn := range d.BeforeClose {
+			fn(key)
+		}
 		d.Terminal.CloseWindow(key)
 		for _, fn := range d.OnWindowClosing {
 			fn(key)

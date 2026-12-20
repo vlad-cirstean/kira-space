@@ -14,7 +14,7 @@ import { shelfOf } from './shelf';
 export interface TimelineEntry {
   taskId: string;
   kind: Task['kind'];
-  /** `LATER` when undated (shelved, or an unplaced review item). */
+  /** `LATER` when undated (shelved). */
   day: number;
   /** Merge day (last working day of the span). */
   end: number;
@@ -24,29 +24,12 @@ export interface TimelineEntry {
   pos: number;
   est: { hours: number; days: number } | null;
   done: boolean;
-  /** Placed by the merge-order rule; has no plan day. */
-  auto: boolean;
 }
 
 /** Done when every branch of the task's own kind merged into main. */
 function isDoneTask(t: Task, graph: BranchGraph, kind: 'mine' | 'review' = 'mine'): boolean {
   const own = t.branchIds.filter((id) => graph.byBranch.get(id)?.kind === kind);
   return own.length > 0 && own.every((id) => graph.byBranch.get(id)?.mergedIntoMain === true);
-}
-
-function reviewEntry(taskId: string, day: number, end: number): TimelineEntry {
-  return {
-    taskId,
-    kind: 'review',
-    day,
-    end,
-    days: [day],
-    span: 1,
-    pos: 999,
-    est: null,
-    done: false,
-    auto: true,
-  };
 }
 
 /** Sorted by (merge day, start day, plan position). */
@@ -61,10 +44,9 @@ function buildMineEntries(
   for (const t of board.tasks) {
     const iso = board.plan.day[t.id];
     const review = t.kind === 'review';
-    if (review && iso === undefined) continue;
     const day = iso === undefined ? LATER : isoToOffset(today, iso);
     const p = board.plan.order.indexOf(t.id);
-    const est = review ? null : parseEst(t.est, settings.workdayHours, settings.spanDayShare);
+    const est = parseEst(t.est, settings.workdayHours, settings.spanDayShare);
     const span = day === LATER ? 1 : (est?.days ?? 1);
     const days = day === LATER ? [LATER] : spanDays(cal, day, span);
     out.push({
@@ -77,45 +59,9 @@ function buildMineEntries(
       pos: p < 0 ? 999 : p,
       est,
       done: isDoneTask(t, graph, review ? 'review' : 'mine'),
-      auto: false,
     });
   }
   return out.sort((a, b) => a.end - b.end || a.day - b.day || a.pos - b.pos);
-}
-
-function buildsOnOrConflicts(t: Task, rb: string, graph: BranchGraph): boolean {
-  return t.branchIds.some(
-    (bid) =>
-      graph.ancestors(bid).includes(rb) ||
-      (graph.conflicts.get(bid) ?? []).some((c) => c.with === rb),
-  );
-}
-
-/** Merge order: a review item sits right above the first task that builds on or conflicts with it.
- */
-function placeReviews(
-  mine: TimelineEntry[],
-  reviews: readonly Task[],
-  graph: BranchGraph,
-): TimelineEntry[] {
-  const seq: TimelineEntry[] = [];
-  const placed = new Set<string>();
-  for (const me of mine) {
-    if (me.kind === 'review') {
-      seq.push(me);
-      continue;
-    }
-    const t = graph.byTask.get(me.taskId) as Task;
-    for (const r of reviews) {
-      const rb = r.branchIds[0];
-      if (placed.has(r.id) || rb === undefined || !buildsOnOrConflicts(t, rb, graph)) continue;
-      placed.add(r.id);
-      seq.push(reviewEntry(r.id, me.day, me.end));
-    }
-    seq.push(me);
-  }
-  for (const r of reviews) if (!placed.has(r.id)) seq.push(reviewEntry(r.id, LATER, LATER));
-  return seq;
 }
 
 export interface PlanSequence {
@@ -125,7 +71,7 @@ export interface PlanSequence {
   cal: Calendar;
 }
 
-/** Includes review items, before the first-10 cap and the repo filter. */
+/** Before the first-10 cap and the repo filter. */
 export function planSequence(
   board: GraphInput,
   settings: AdePlanSettings,
@@ -137,8 +83,5 @@ export function planSequence(
   // Shelved tasks (Later, Backlog) leave the Plan sequence but keep a panel and menu entry.
   const onPlan = (e: TimelineEntry): boolean => shelfOf(board, e.taskId) === 'plan';
   const mine = mineAll.filter(onPlan);
-  const reviews = board.tasks.filter(
-    (t) => t.kind === 'review' && board.plan.day[t.id] === undefined,
-  );
-  return { seq: placeReviews(mine, reviews, graph), mineAll, graph, cal };
+  return { seq: mine, mineAll, graph, cal };
 }

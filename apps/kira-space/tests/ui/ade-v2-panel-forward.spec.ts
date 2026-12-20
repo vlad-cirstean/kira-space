@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -7,7 +8,6 @@ import { IPC } from './support/ipcChannels';
 // Panel edit forward: pending panel edits offered to running agents. Contract ade-panel-forward;
 // backend half adeflow TestPanelForward.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';
 
 interface OfferFx {

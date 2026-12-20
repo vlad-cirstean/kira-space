@@ -30,8 +30,8 @@ General rules live in `docs/WORKING_AGREEMENT.md`, imported above. Rules below a
   entry of `docs/HISTORY.md` index) and in open chapter's `SPEC.md`, if one exists, and continue from
   there. v1.5's `C` and v1.7's `M` lettering
   predate this rule and stay as shipped, never renumbered.
-- Chapter's non-UI full run: Go, typecheck, lint, site and package tests, flow tests. UI suites
-  (Playwright `ui`, `visual`, `ui-timing`, screenshots) stay out of it and run in PR CI.
+- Full test runs (Go, typecheck, lint, site and package tests, flow tests, UI suites) run only in CI.
+  No full run before a push; implementers run targeted checks only.
 
 ## Minor bumps drop legacy code
 

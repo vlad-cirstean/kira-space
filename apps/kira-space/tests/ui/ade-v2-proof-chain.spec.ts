@@ -7,6 +7,7 @@ import {
   openPlan,
   openTask,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -15,7 +16,6 @@ import type { ControlSnapshot } from './support/types';
 
 // A proof is a task folder proofs/<slug>/; the contract masks ids and times, so specs fill them.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const HOUR = 3_600_000;
 
 interface ProofFx {

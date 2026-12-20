@@ -1,14 +1,12 @@
 import { expect, test } from './fixtures';
-import { adeFixture, openPlan, openTask } from './support/adeV2';
+import { adeFixture, adeCard as card, openPlan, openTask } from './support/adeV2';
 import { pick } from './support/branchMenu';
+import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Add, change and remove a task's repos and branches, row by row. Backend half: adeflow
 // TestTaskReposAndBranches.
-
-const t = (id: string) => `[data-testid="${id}"]`;
-const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 
 const candidates = { channel: IPC.adeTaskCandidateBranches, response: adeFixture('candidates') };
 
@@ -117,7 +115,7 @@ test('Remove repo on a clean row asks nothing', async ({ relaunch }) => {
   await expect(page.locator(t('confirm-dialog'))).toHaveCount(0);
 });
 
-test('a review task offers no row menu', async ({ relaunch }) => {
+test('a review task offers the row menu', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.locator(t('ade-load-all')).click();
   const row = page.locator(`${card('R_sara')} ${t('ade-branch-row')}[data-branch-id="b_sara"]`);
@@ -126,8 +124,7 @@ test('a review task offers no row menu', async ({ relaunch }) => {
   await expect(page.locator(t('ade-panel-review-note'))).toBeVisible();
   await expect(
     page.locator(`${t('ade-task-branch-item')} ${t('ade-task-branch-menu')}`),
-  ).toHaveCount(0);
-  await expect(row.locator(t('ade-task-branch-menu'))).toHaveCount(0);
+  ).toHaveCount(1);
 });
 
 test('Add branch on the task still attaches an existing branch to a new row', async ({

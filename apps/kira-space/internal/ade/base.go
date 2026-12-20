@@ -7,6 +7,7 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitsession"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/repos"
 )
 
 // A base is stored on the branch row; resolveChoice validates a choice alike on every write.
@@ -164,6 +165,29 @@ func (b *TaskBoard) SetBranchBase(ctx context.Context, args adewire.SetBranchBas
 		return invalid("the branch exists: use Change base, which rebases it")
 	}
 	if err := b.applyBaseChoice(ctx, live, tc.nick[live.CodeRepoID], args.Base); err != nil {
+		return err
+	}
+	b.notifyBoard()
+	return nil
+}
+
+// SetBranchTemp flags or unflags a live row as temporary. Presentation only: allowed on busy,
+// review and parked rows.
+func (b *TaskBoard) SetBranchTemp(ctx context.Context, args adewire.SetBranchTempArgs) error {
+	sb, err := b.deps.Tasks.GetBranch(args.BranchID)
+	if err != nil {
+		return err
+	}
+	mu := b.taskMu(sb.TaskID)
+	mu.Lock()
+	defer mu.Unlock()
+	if err := b.checkNotArchiving(sb.TaskID); err != nil {
+		return err
+	}
+	if sb.ArchivedAt != nil {
+		return repos.ErrBranchMissing
+	}
+	if err := b.deps.Tasks.SetBranchTemp(args.BranchID, args.Temp); err != nil {
 		return err
 	}
 	b.notifyBoard()

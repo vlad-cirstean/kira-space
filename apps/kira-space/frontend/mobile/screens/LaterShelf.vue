@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AdeTaskStatus from '@ade/AdeTaskStatus.vue';
 import { useHostLabels } from '@ade/hostLabels';
+import { TASK_KEY } from '@ade/plan/taskGrid';
 import type { Shelf } from '@ade/wire';
 import CodiconIcon from '@theme/CodiconIcon.vue';
 import { bandStyle } from '@theme/colour';
@@ -31,7 +32,7 @@ const ids = computed(() => props.tasks.map((card) => card.task.id));
 
 function facts({ task }: PhoneTask): string {
   const link = task.hostLink;
-  return [task.jira?.key ?? '', link ? hostLabels.factOf(link) : ''].filter(Boolean).join(' · ');
+  return link ? hostLabels.factOf(link) : '';
 }
 
 function put(taskId: string, beforeId: string): void {
@@ -91,20 +92,25 @@ useSortableReorder(
             <PhoneSessionsMark v-if="card.sessions" :sessions="card.sessions" :size="16" />
           </span>
           <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span
-              :class="
-                cn(
-                  'text-kira-lg font-medium text-fg',
-                  card.task.kind === 'parked' && 'text-muted-foreground',
-                )
-              "
-              >{{
-                card.title
-              }}</span
-            >
+            <span class="flex items-start gap-1.5">
+              <span
+                :class="
+                  cn(
+                    'min-w-0 flex-1 text-kira-lg font-medium text-fg',
+                    card.task.kind === 'parked' && 'text-muted-foreground',
+                  )
+                "
+                >{{
+                  card.title
+                }}</span
+              >
+              <span v-if="card.jira" :class="TASK_KEY" class="leading-6" data-testid="later-jira">{{
+                card.jira
+              }}</span>
+            </span>
             <span class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-kira-sm">
               <AdeTaskStatus
-                :status="card.status"
+                :line="card.line"
                 :waits="card.waits"
                 :parked="card.task.kind === 'parked'"
               />

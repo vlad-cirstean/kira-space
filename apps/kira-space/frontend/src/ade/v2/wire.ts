@@ -11,6 +11,7 @@ import type {
   ReviewFileStatus,
 } from '@kira/git-ipc';
 import type { FileStatusCode } from '@shared/domain/repo';
+import type { TabTerminalPayload } from '@workbench/bridge/wireTypes';
 
 /** One folder entry read from disk; a symlink is a file entry. */
 export interface TaskFileEntry {
@@ -225,6 +226,8 @@ export interface Branch {
   addedAt: number;
   /** '' user-made, 'agent' declared or named by an agent through the Kira Space tools. */
   origin: '' | 'agent';
+  /** A scratch branch the board folds away unless it needs the owner. */
+  temp?: boolean;
   /** The stored base no longer resolves (deleted or renamed). */
   baseMissing: boolean;
   /** Previous base's display name while a Change base awaits a verified rebase; '' otherwise. */
@@ -308,11 +311,9 @@ export interface Task {
   color: number;
   branchIds: string[];
   createdAt: number;
-  /** Newest orchestrator or user status, '' before any (shown as "new"); waitingOn is its line. */
-  status: string;
+  /** The step the task is on, '' when none; waitingOn is the newest orchestrator or user wait. */
+  step: string;
   waitingOn: string;
-  /** Who wrote that status. */
-  statusBy?: TimelineActor;
   /** The orchestrator finished the task, or the user marked it done. */
   done: boolean;
   handoverDrafts: Handover[];
@@ -461,6 +462,7 @@ type TimelineEventKind =
   | 'step.finish'
   | 'workflow.pick'
   | 'status.set'
+  | 'waiting.set'
   | 'message'
   | 'divergence'
   | 'spawn'
@@ -596,7 +598,6 @@ export interface TaskTimeline {
   closed: number;
   total: number;
   current: string;
-  status: string;
   waitingOn: string;
   needsYou: boolean;
   /** The latest workflow.pick value; playbookFound says it names a playbook file. */
@@ -883,7 +884,6 @@ export interface Session {
   stepId: string;
   runId: string /* headless */;
   resumes: string /* headless claude id */;
-  purpose: '' | 'review';
   cwd: string;
   sandbox: RunSandboxBadge | null /* tui manual step */;
   startedAt: number;
@@ -896,8 +896,7 @@ export interface Session {
   lastMessageAt?: number;
   lastMessageSub?: boolean;
   unseen: boolean /* finished, not viewed since */;
-  /** The session's own newest status and wait; absent before any. */
-  status?: string;
+  /** The session's own newest wait; absent before any. */
   waitingOn?: string;
 }
 export interface SessionsResult {
@@ -912,6 +911,27 @@ export interface Launch {
 
 export interface WindowKeyArgs {
   windowKey: string;
+}
+/** The orchestrator terminal the caller hands to the review window. */
+export interface ReviewAgentMove {
+  sessionId: string;
+  terminalId: string;
+  terminal: TabTerminalPayload | null;
+}
+export interface OpenReviewWindowResult {
+  opened: boolean;
+  agentMoved: boolean;
+}
+/** A terminal handed to this window; `terminal` is absent when no window kept a snapshot. */
+export interface ReviewAgentArrival {
+  terminalId: string;
+  cwd: string;
+  terminal?: TabTerminalPayload;
+}
+export interface ReturnReviewAgentArgs {
+  windowKey: string;
+  terminalId: string;
+  terminal: TabTerminalPayload | null;
 }
 /** A file a Files window opens, at a 1-based line when set. */
 export interface FileOpen {
@@ -1111,6 +1131,10 @@ export interface SetBranchBaseArgs {
   branchId: string;
   base: BaseChoice;
 }
+export interface SetBranchTempArgs {
+  branchId: string;
+  temp: boolean;
+}
 export interface OntoArgs {
   branchId: string;
   /** null = the current base. */
@@ -1188,9 +1212,8 @@ export interface TaskPatch {
   hostUrl: string | null;
   est: string | null;
   color: number | null;
-  kind: 'task' | 'parked' | null;
-  /** A hand edit appends a status event; waitingOn alone keeps the status text. */
-  status: string | null;
+  kind: 'task' | 'review' | 'parked' | null;
+  /** A hand edit appends a waiting line; '' clears it. */
   waitingOn: string | null;
   /** Mark the task done or open again. */
   done: boolean | null;

@@ -96,9 +96,14 @@
     "upstreamBehind": 0,
     "worktree": "<home>/kira-space-wts/<id:3>/api/<wt>"
   },
-  "AdeTaskService.OpenReviewWindow#existing": false,
+  "AdeTaskService.OpenReviewWindow#existing": {
+    "agentMoved": false,
+    "opened": false
+  },
   "args:AdeTaskService.OpenReviewWindow": {
-    "branchId": "<id:2>"
+    "agent": null,
+    "branchId": "<id:2>",
+    "windowKey": ""
   },
   "args:AdeTaskService.TaskFileGoToTarget": {
     "branchId": "<id:1>",

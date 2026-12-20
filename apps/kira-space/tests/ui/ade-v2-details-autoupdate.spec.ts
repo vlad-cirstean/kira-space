@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { openActivity, openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -9,7 +10,6 @@ import { emitWailsEvent } from './support/mockRuntime';
 // Contract ade-details-autoupdate; backend half: flows/adeflow TestDetailsAutoUpdateAgentProofEdit
 // (detailsautoupdate_test.go).
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';
 const SCENARIO = 'ade-details-autoupdate';
 

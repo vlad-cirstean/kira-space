@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/internal/flowtest/fakeagent"
@@ -47,9 +48,9 @@ func TestArchiveRisk(t *testing.T) {
 		t.Fatalf("risk = %+v, want 1 unmerged commit and dirty wip.txt in %s", got, br.Worktree)
 	}
 
-	opened, err := app.W.AdeTask.OpenReviewWindow(ctx, adewire.BranchArgs{BranchID: br.ID})
-	if err != nil || !opened {
-		t.Fatalf("OpenReviewWindow = %v, %v", opened, err)
+	opened, err := app.W.AdeTask.OpenReviewWindow(ctx, bridge.OpenReviewWindowArgs{BranchID: br.ID})
+	if err != nil || !opened.Opened {
+		t.Fatalf("OpenReviewWindow = %+v, %v", opened, err)
 	}
 	key := app.WindowMgr.Opened[len(app.WindowMgr.Opened)-1].Key
 

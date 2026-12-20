@@ -66,8 +66,8 @@ func failure(t *testing.T, err error) map[string]any {
 func TestList(t *testing.T) {
 	app := flowharness.New(t)
 	l := list(t, app)
-	if len(l.Prompts) != 132 {
-		t.Fatalf("listed %d prompts, want 132", len(l.Prompts))
+	if len(l.Prompts) != 133 {
+		t.Fatalf("listed %d prompts, want 133", len(l.Prompts))
 	}
 	for _, p := range l.Prompts {
 		if p.Overridden || p.Text != p.DefaultText || p.Hash != llmprompts.Hash(p.Text) {
@@ -247,9 +247,9 @@ func TestOverrideWithoutGitFragments(t *testing.T) {
 		instrID  = llmprompts.ID("headless.space.instructions")
 		remindID = llmprompts.ID("space.compact.reminder")
 		suffix   = "Use git and gh as you see fit."
-		instr    = "{{template \"space.rule.finish\"}}\n{{template \"space.rule.status\"}}"
+		instr    = "{{template \"space.rule.finish\"}}"
 		remind   = "{{template \"space.rule.folder\" .}}\n{{template \"space.rule.links\"}}\n{{template \"space.rule.finish\"}}\n" +
-			"{{template \"space.rule.status\"}}\n{{template \"space.rule.playbooks\" .}}"
+			"{{template \"space.rule.playbooks\" .}}"
 	)
 	l := list(t, app)
 	app.Contract(t, scenario, "LlmPromptsService.List#suffix", find(t, l, suffixID), flowharness.Omit("defaultText", "text"))

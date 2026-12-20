@@ -7,13 +7,12 @@ import {
   openSessionsMenu,
   selectTask,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { stubClipboard } from './support/logSpecs';
 import { emitWailsEvent } from './support/mockRuntime';
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 test('the task strip lists sessions by recency', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
@@ -215,20 +214,17 @@ test('opening the Sessions tab gives the keyboard to the agent terminal; reselec
   await expect(input).not.toBeFocused();
 });
 
-test('contract: a session row shows the status the step agent set, with what it waits on', async ({
-  relaunch,
-}) => {
-  const own = contract<{ status: string; waitingOn: string }>(
-    'ade-task-status',
-    'AdeTaskService.Sessions#stepStatus',
+test('contract: a session row shows what the step agent waits on', async ({ relaunch }) => {
+  const own = contract<{ waitingOn: string }>(
+    'ade-task-step',
+    'AdeTaskService.Sessions#stepWaiting',
   );
   const base = adeFixture<{ sessions: { taskId: string }[] }>('sessions').sessions.find(
     (x) => x.taskId === 'T_bill',
   );
   const page = await openSessionsMenu(relaunch, [
-    { ...base, id: 'st01', state: 'running', status: own.status, waitingOn: own.waitingOn },
+    { ...base, id: 'st01', state: 'running', waitingOn: own.waitingOn },
   ]);
   const status = page.locator(`${t('ade-sessions-menu-popover')} ${t('ade-session-status')}`);
-  await expect(status).toContainText(own.status);
   await expect(status).toContainText(own.waitingOn);
 });

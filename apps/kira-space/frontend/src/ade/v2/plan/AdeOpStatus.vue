@@ -4,14 +4,12 @@ import { Badge } from '@theme/components/ui/badge';
 import { computed } from 'vue';
 import { opLoadingText, useAdeOpsStore } from '../state/adeOps';
 
-const props = defineProps<{ taskId?: string; branchId?: string; sessionId?: string }>();
+const props = defineProps<{ taskId?: string; sessionId?: string }>();
 const store = useAdeOpsStore();
 const op = computed(() => {
   if (props.sessionId) return store.forSession(props.sessionId)[0];
   if (!props.taskId) return undefined;
-  return (
-    props.branchId ? store.forBranch(props.taskId, props.branchId) : store.forTask(props.taskId)
-  )[0];
+  return store.forTask(props.taskId)[0];
 });
 </script>
 

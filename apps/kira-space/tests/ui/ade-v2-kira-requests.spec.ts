@@ -8,6 +8,7 @@ import {
   openTask,
   showDetailsTimeline,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -17,7 +18,6 @@ import type { ControlSnapshot } from './support/types';
 // supervision and spawn show on the same timeline.
 
 const TASK = 'T_alerts';
-const t = (id: string) => `[data-testid="${id}"]`;
 
 interface Orchestrator {
   state: string;
@@ -73,7 +73,7 @@ test('contract: a request waits for an orchestrator that is off', async ({ relau
 test('contract: a request for a running orchestrator is no wait', async ({ relaunch }) => {
   const queued = contract<Orchestrator>('ade-kira-requests', 'Board#waiting');
   const page = await openOrchestrator(relaunch, { ...queued, state: 'busy' });
-  await expect(cardOf(page).locator(t('ade-task-status'))).toHaveAttribute('data-kind', 'status');
+  await expect(cardOf(page).locator(t('ade-task-status'))).toHaveCount(0);
   await expect(cardOf(page).locator(t('ade-orchestrator-start'))).toHaveCount(0);
 });
 

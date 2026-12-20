@@ -1,4 +1,3 @@
-import type { ShortcutId } from '@shared/domain/shortcuts';
 import { t } from '@theme/i18n';
 import type { TextPart } from '@theme/varText';
 import type { Settings, SettingsPatch } from '../../../state/settingsDomain';
@@ -7,9 +6,7 @@ import type { CardModel } from '../plan/usePlanModel';
 import type { Plan, Session, TaskFilesLaunchers } from '../wire';
 import type { BranchGraph } from './branchGraph';
 import { type Calendar, isWeekend, LATER, nextWork, offsetToIso } from './calendar';
-import type { ChangeBaseChoice } from './changeBase';
 import { type RebaseAct, rebaseActs } from './rebaseActions';
-import type { ReviewChoice } from './reviewCode';
 
 // Task context menu entries and their actions. Pure; `useTaskMenu` maps a command to its call.
 
@@ -19,15 +16,13 @@ export type TaskMenuCmd =
   | { kind: 'automation'; scriptId: string }
   | { kind: 'plan'; day: number }
   | { kind: 'shelve'; shelf: 'later' | 'backlog' }
-  | { kind: 'park'; parked: boolean }
+  | { kind: 'setKind'; to: 'task' | 'review' | 'parked' }
   | { kind: 'done'; done: boolean }
   | { kind: 'makeTask' }
   | { kind: 'link'; url: string }
   | { kind: 'copy'; text: string }
-  | { kind: 'review'; branchId: string }
   | { kind: 'reveal'; branchId: string }
   | { kind: 'openInEditor'; branchId: string }
-  | { kind: 'changeBase'; act: RebaseAct }
   | { kind: 'rename' }
   | { kind: 'estimate' }
   | { kind: 'addRepo'; codeRepoId: string }
@@ -40,7 +35,6 @@ export interface TaskMenuItem {
   cmd: TaskMenuCmd;
   disabled?: boolean;
   hint?: string | readonly TextPart[];
-  shortcut?: ShortcutId;
   danger?: boolean;
 }
 
@@ -75,9 +69,7 @@ export interface TaskMenuInput {
   plan: Plan;
   cal: Calendar;
   archivePending: boolean;
-  choices: readonly ReviewChoice[];
   launchers: TaskFilesLaunchers | null;
-  baseChoices: readonly ChangeBaseChoice[];
   automations: readonly TaskMenuItem[];
   hostLabel: string;
   addRepos: readonly { id: string; label: string }[];
@@ -139,7 +131,7 @@ function branchEntry(
   label: string,
   targets: readonly BranchTarget[],
   cmd: (branchId: string) => TaskMenuCmd,
-  extra: { icon?: string; shortcut?: ShortcutId } = {},
+  extra: { icon?: string } = {},
 ): TaskMenuEntry[] {
   const item = (c: BranchTarget, itemId: string, itemLabel: string): TaskMenuItem => ({
     id: itemId,
@@ -151,7 +143,7 @@ function branchEntry(
   });
   if (targets.length === 0) return [];
   if (targets.length === 1) {
-    return [{ type: 'item', ...item(targets[0], id, label), shortcut: extra.shortcut }];
+    return [{ type: 'item', ...item(targets[0], id, label) }];
   }
   return [
     {
@@ -161,16 +153,6 @@ function branchEntry(
       items: targets.map((c) => item(c, `${id}-${c.branchId}`, c.label)),
     },
   ];
-}
-
-function reviewEntry(choices: readonly ReviewChoice[]): TaskMenuEntry[] {
-  return branchEntry(
-    'ade-task-review',
-    t('space.ade.board.taskMenu.reviewCode.label'),
-    choices,
-    (branchId) => ({ kind: 'review', branchId }),
-    { shortcut: 'ade.reviewCode' },
-  );
 }
 
 /** Reveal and Open in VS Code per branch worktree; a branch with none targets the repo main. */
@@ -203,39 +185,55 @@ function launchEntries(i: TaskMenuInput): TaskMenuEntry[] {
   ];
 }
 
-function changeBaseEntry(choices: readonly ChangeBaseChoice[]): TaskMenuEntry[] {
-  const item = (c: ChangeBaseChoice, id: string, label: string): TaskMenuItem => ({
-    id,
-    label,
-    cmd: { kind: 'changeBase', act: c.act },
-    disabled: c.disabled,
-    hint: c.tip,
-  });
-  if (choices.length === 0) return [];
-  if (choices.length === 1) {
-    return [
+/** The task kind: Task, Review or No git tracking. Task on a review task is Make task. */
+function kindEntry(i: TaskMenuInput): TaskMenuEntry {
+  const c = i.card;
+  const current = c.review ? 'review' : c.parked ? 'parked' : 'task';
+  return {
+    type: 'submenu',
+    id: 'ade-task-kind',
+    label: t('common.field.kind.label'),
+    items: [
       {
-        type: 'item',
-        ...item(choices[0], 'ade-task-change-base', t('space.ade.rebase.changeBase.label')),
+        type: 'radio',
+        id: 'ade-task-kind-radio',
+        value: current,
+        items: [
+          {
+            id: 'ade-task-kind-task',
+            value: 'task',
+            label: t('common.task.label'),
+            cmd: c.review ? { kind: 'makeTask' } : { kind: 'setKind', to: 'task' },
+            hint: c.review
+              ? t('space.ade.board.taskMenu.makeTask.tooltip', {
+                  owner: c.task.owner || t('space.ade.taskPanel.someone.label'),
+                })
+              : undefined,
+          },
+          {
+            id: 'ade-task-kind-review',
+            value: 'review',
+            label: t('common.review.label'),
+            cmd: { kind: 'setKind', to: 'review' },
+          },
+          {
+            id: 'ade-task-kind-parked',
+            value: 'parked',
+            label: t('space.ade.board.noTracking.label'),
+            cmd: { kind: 'setKind', to: 'parked' },
+          },
+        ],
       },
-    ];
-  }
-  return [
-    {
-      type: 'submenu',
-      id: 'ade-task-change-base',
-      label: t('space.ade.rebase.changeBase.label'),
-      items: choices.map((c) => item(c, `ade-task-change-base-${c.branchId}`, c.label)),
-    },
-  ];
+    ],
+  };
 }
 
 function planEntry(i: TaskMenuInput): TaskMenuEntry {
-  const day = i.card.entry.auto ? LATER : i.card.entry.day;
+  const day = i.card.entry.day;
   const here = (to: number): boolean =>
     // A shelved task has no day: only the Later shelf is "on Later", so Backlog tasks can move
     // there.
-    to === LATER ? i.card.shelf === 'later' || i.card.entry.auto : day === to;
+    to === LATER ? i.card.shelf === 'later' : day === to;
   const days: readonly { id: string; label: string; to: number }[] = [
     { id: 'ade-task-plan-today', label: t('space.ade.board.taskMenu.moveToday.label'), to: 0 },
     {
@@ -267,63 +265,42 @@ function planEntry(i: TaskMenuInput): TaskMenuEntry {
 
 export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
   const c = i.card;
-  const review = c.review;
-  const out: TaskMenuEntry[] = [
-    { type: 'label', label: c.title },
-    ...reviewEntry(i.choices),
-    ...launchEntries(i),
-  ];
+  const out: TaskMenuEntry[] = [{ type: 'label', label: c.title }, ...launchEntries(i)];
   const running = i.sessions.filter((s) => s.state === 'running' && s.mode === 'tui');
 
-  if (review) {
-    out.push(
-      {
-        type: 'item',
-        id: 'ade-task-make-task',
-        label: t('space.ade.board.taskMenu.makeTask.label'),
-        cmd: { kind: 'makeTask' },
-        hint: t('space.ade.board.taskMenu.makeTask.tooltip', {
-          owner: c.task.owner || t('space.ade.taskPanel.someone.label'),
-        }),
-      },
-      { type: 'separator' },
-    );
+  out.push(
+    {
+      type: 'item',
+      id: 'ade-task-rename',
+      label: t('common.action.rename.label'),
+      cmd: { kind: 'rename' },
+    },
+    {
+      type: 'item',
+      id: 'ade-task-estimate',
+      label: t('space.ade.board.taskMenu.estimate.label'),
+      cmd: { kind: 'estimate' },
+    },
+    {
+      type: 'item',
+      id: 'ade-task-done',
+      label: t(c.task.done ? 'common.action.reopen.label' : 'common.action.markDone.label'),
+      cmd: { kind: 'done', done: !c.task.done },
+    },
+  );
+  if (i.addRepos.length) {
+    out.push({
+      type: 'submenu',
+      id: 'ade-task-add-repo',
+      label: t('space.ade.taskTab.addRepo.option'),
+      items: i.addRepos.map((r) => ({
+        id: `ade-task-add-repo-${r.id}`,
+        label: r.label,
+        cmd: { kind: 'addRepo', codeRepoId: r.id },
+      })),
+    });
   }
-  if (!review) {
-    out.push(
-      {
-        type: 'item',
-        id: 'ade-task-rename',
-        label: t('common.action.rename.label'),
-        cmd: { kind: 'rename' },
-      },
-      {
-        type: 'item',
-        id: 'ade-task-estimate',
-        label: t('space.ade.board.taskMenu.estimate.label'),
-        cmd: { kind: 'estimate' },
-      },
-      {
-        type: 'item',
-        id: 'ade-task-done',
-        label: t(c.task.done ? 'common.action.reopen.label' : 'common.action.markDone.label'),
-        cmd: { kind: 'done', done: !c.task.done },
-      },
-    );
-    if (i.addRepos.length) {
-      out.push({
-        type: 'submenu',
-        id: 'ade-task-add-repo',
-        label: t('space.ade.taskTab.addRepo.option'),
-        items: i.addRepos.map((r) => ({
-          id: `ade-task-add-repo-${r.id}`,
-          label: r.label,
-          cmd: { kind: 'addRepo', codeRepoId: r.id },
-        })),
-      });
-    }
-    out.push({ type: 'separator' });
-  }
+  out.push({ type: 'separator' });
 
   if (running.length) {
     out.push({
@@ -350,20 +327,7 @@ export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
     items: [...i.automations],
   });
 
-  out.push(planEntry(i));
-  if (!review) {
-    out.push({
-      type: 'item',
-      id: 'ade-task-park',
-      label: t(
-        c.parked
-          ? 'space.ade.board.taskMenu.markMerging.label'
-          : 'space.ade.board.taskMenu.markNotMerging.label',
-      ),
-      cmd: { kind: 'park', parked: !c.parked },
-    });
-    out.push(...changeBaseEntry(i.baseChoices));
-  }
+  out.push(planEntry(i), kindEntry(i));
 
   const links: TaskMenuItem[] = [];
   if (c.task.jira) {
@@ -398,7 +362,7 @@ export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
       label: t('space.ade.board.taskMenu.moveLater.label'),
       cmd: { kind: 'shelve', shelf: 'later' },
     });
-  } else if (!review) {
+  } else {
     out.push({
       type: 'item',
       id: 'ade-task-backlog',
@@ -481,12 +445,14 @@ export interface FixInput {
 const plain = (parts: readonly TextPart[]): string =>
   parts.map((p) => (typeof p === 'string' ? p : p.value)).join('');
 
-/** `null` for a draft or a branch that is not mine: those get no menu. */
+/** `null` for a branch that is not mine: it gets no menu. */
 export function fixItems(i: FixInput): FixItem[] | null {
   const b = i.graph.byBranch.get(i.branchId);
-  if (!b || b.name === '' || b.kind !== 'mine') return null;
+  if (b?.kind !== 'mine') return null;
+  const draft = b.name === '';
   const out: FixItem[] = [];
-  for (const target of i.targets) {
+  // A branch not created yet only offers Change base.
+  for (const target of draft ? [] : i.targets) {
     const status = b.integration.find((x) => x.target === target)?.status ?? 'not merged';
     if (status === 'merged') continue;
     out.push({
@@ -510,7 +476,7 @@ export function fixItems(i: FixInput): FixItem[] | null {
   for (const act of acts) {
     out.push({ id: `ade-fix-${act.id}`, kind: 'act', label: plain(act.label), act, hint: act.tip });
   }
-  if (i.unpushed[b.id])
+  if (!draft && i.unpushed[b.id])
     out.push({
       id: 'ade-fix-force-push',
       kind: 'forcePush',

@@ -37,7 +37,7 @@ test('clicking a review card opens the task panel', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.locator('[data-testid="ade-load-all"]').click();
   const row = page.locator(
-    '[data-testid="ade-card"][data-task-id="R_sara"] [data-testid="ade-branch-row"][data-branch-id="b_sara"]',
+    '[data-testid="ade-card"][data-task-id="R_sara"] [data-testid="ade-card-head"]',
   );
   await row.scrollIntoViewIfNeeded();
   await row.click();
@@ -58,7 +58,7 @@ test('Space on a focused card head selects the task', async ({ relaunch }) => {
   );
 });
 
-test('selecting a task shows its facts and its status editor', async ({ relaunch }) => {
+test('selecting a task shows its facts and its step', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openTask(page, 'T_bill');
   await expect(page.locator('[data-testid="ade-panel-title"]')).toHaveAttribute(
@@ -66,7 +66,7 @@ test('selecting a task shows its facts and its status editor', async ({ relaunch
     /PAY-102/,
   );
   await expect(
-    page.locator('[data-testid="ade-main-tab"] [data-testid="ade-row-status"]'),
+    page.locator('[data-testid="ade-main-tab"] [data-testid="ade-main-step"]'),
   ).toBeVisible();
   await expect(page.locator('[data-testid="ade-task-branch"]')).toHaveCount(3);
 });
@@ -82,7 +82,7 @@ test('Escape in the panel title reverts the text and writes nothing', async ({ r
   expect(updates(control)).toHaveLength(0);
 });
 
-test('name, Issue, PR and Not merging write UpdateTask patches', async ({ relaunch }) => {
+test('name, Issue and PR write UpdateTask patches', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch);
   await openTask(page, 'T_notif');
   const name = page.locator('[data-testid="ade-panel-title"]');
@@ -97,10 +97,7 @@ test('name, Issue, PR and Not merging write UpdateTask patches', async ({ relaun
   await addLine(page, 'PAY-9');
   await expect.poll(() => calls(control, IPC.adeTaskAddLink)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskAddLink)[0]?.args).toEqual({ taskId: 'T_notif', text: 'PAY-9' });
-
-  await page.locator('[data-testid="ade-task-parked"]').click();
-  await expect.poll(() => updates(control)).toHaveLength(2);
-  expect(updates(control)[1]?.args).toMatchObject({ patch: { kind: 'parked' } });
+  await expect(page.locator('[data-testid="ade-task-parked"]')).toHaveCount(0);
 });
 
 test('a refused link line shows the backend error and keeps the text', async ({ relaunch }) => {
@@ -422,14 +419,11 @@ test('a running setup shows a ticking preparing tag', async ({ relaunch }) => {
   await expect.poll(async () => tag.getAttribute('aria-label')).not.toBe(first);
 });
 
-test('See error opens the task with the failed setup log, Retry setup sends the branch', async ({
+test('a failed setup shows its log in the task, Retry setup sends the branch', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch);
-  await page
-    .locator('[data-testid="ade-task"][data-task-id="T_search"] [data-testid="ade-see-error"]')
-    .click();
-  await expect(page.locator('[data-testid="ade-main-tab"]')).toBeVisible();
+  await openTask(page, 'T_search');
   const setup = page.locator('[data-testid="ade-worktree-setup"]');
   await expect(setup).toBeVisible();
   await expect(setup).toContainText('failed');

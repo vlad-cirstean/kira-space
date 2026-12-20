@@ -111,6 +111,7 @@
       "rebaseInProgress": false,
       "setup": {},
       "taskId": "<masked>",
+      "temp": true,
       "tip": "<masked>",
       "upstream": "",
       "upstreamAhead": 0,
@@ -200,17 +201,6 @@
       "upstreamAhead": 0,
       "upstreamBehind": 1,
       "worktree": "<masked>"
-    }
-  ],
-  "AdeTaskService.Board#reviewUnattached": [
-    {
-      "branch": "feat/off",
-      "candidates": [
-        "<id:1>"
-      ],
-      "codeRepoId": "<masked>",
-      "path": "<home>/kira-space-wts/<id:1>/feat-off/api",
-      "seenAt": 0
     }
   ],
   "AdeTaskService.Board#unattached": [

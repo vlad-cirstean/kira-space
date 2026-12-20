@@ -181,6 +181,7 @@
       "rebaseInProgress": false,
       "setup": {},
       "taskId": "<masked>",
+      "temp": true,
       "tip": "<masked>",
       "upstream": "",
       "upstreamAhead": 0,

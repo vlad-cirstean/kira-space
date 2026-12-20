@@ -98,10 +98,6 @@ export const useAdeOpsStore = defineStore('adeOps', () => {
     return [...ops.values()].filter((o) => o.taskId === taskId);
   }
 
-  function forBranch(taskId: string, branchId: string): AdeOp[] {
-    return forTask(taskId).filter((o) => o.branchId === branchId);
-  }
-
   function forSession(sessionId: string): AdeOp[] {
     return [...ops.values()].filter((o) => o.sessionId === sessionId);
   }
@@ -150,5 +146,5 @@ export const useAdeOpsStore = defineStore('adeOps', () => {
     toast.error(result.error || opLoadingText(op.kind), { id });
   }
 
-  return { ops, forTask, forBranch, forSession, isRunning, run, track, settle };
+  return { ops, forTask, forSession, isRunning, run, track, settle };
 });

@@ -45,7 +45,7 @@ describe('phone plan bands', () => {
     expect(bands[2]?.source.overflowHours).toBe(1);
   });
 
-  test('an unplaced review item lands right above the task that builds on it', () => {
+  test('an unplanned review task is not auto-placed above the task that builds on it', () => {
     const iso = (k: number) => new Date(Date.UTC(2026, 8, 22 + k)).toISOString().slice(0, 10);
     const ids = ['a', 'b', 'rev'];
     const tasks = ids.map((id) =>
@@ -76,7 +76,7 @@ describe('phone plan bands', () => {
     const bands = phoneBands(timeline(board, settings));
     expect(bands.map((b) => [b.source.label, b.taskIds])).toEqual([
       ['Today', ['a']],
-      ['Wed 23', ['rev', 'b']],
+      ['Wed 23', ['b']],
     ]);
   });
 });

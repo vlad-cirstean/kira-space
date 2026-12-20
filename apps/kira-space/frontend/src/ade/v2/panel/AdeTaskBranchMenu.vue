@@ -12,7 +12,7 @@ import MenuItems from '@workbench/components/MenuItems.vue';
 import type { MenuItem } from '@workbench/state/contextMenu';
 import { computed, ref } from 'vue';
 import type { BranchRowModel } from '../plan/usePlanModel';
-import { useRemoveTaskBranch, useRemoveTaskRepo } from '../queries';
+import { useRemoveTaskBranch, useRemoveTaskRepo, useSetBranchTemp } from '../queries';
 import { useAdeOpsStore } from '../state/adeOps';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import AdeTaskBranchForm from './AdeTaskBranchForm.vue';
@@ -27,6 +27,7 @@ const failures = useAdeTaskFailuresStore();
 const ops = useAdeOpsStore();
 const removeBranch = useRemoveTaskBranch();
 const removeRepo = useRemoveTaskRepo();
+const setTemp = useSetBranchTemp();
 
 const formOpen = ref(false);
 const menuOpen = ref(false);
@@ -72,6 +73,21 @@ const menuItems = computed<MenuItem[]>(() => [
           icon: 'trash',
           danger: true,
           run: () => remove('branch'),
+        },
+      ] satisfies MenuItem[])),
+  ...(props.row.draft
+    ? []
+    : ([
+        {
+          type: 'checkbox',
+          id: 'temp',
+          testId: 'ade-task-branch-temp',
+          label: t('space.ade.taskTab.branchMenu.temp.label'),
+          hint: t('space.ade.taskTab.branchMenu.temp.tooltip'),
+          checked: props.row.branch.temp === true,
+          run: () => {
+            setTemp.mutate({ branchId: props.row.id, temp: props.row.branch.temp !== true });
+          },
         },
       ] satisfies MenuItem[])),
   { type: 'separator' },

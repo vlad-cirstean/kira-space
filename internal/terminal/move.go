@@ -1,6 +1,10 @@
 package terminal
 
-import "errors"
+import (
+	"errors"
+	"slices"
+	"sort"
+)
 
 // Move errors; BoundService maps each to E_CONTRACT.
 var (
@@ -62,6 +66,32 @@ func (r *Registry) Reown(id, from, to string) bool {
 		c.reown(to)
 	}
 	return true
+}
+
+// Unown leaves every agent session window key owns waiting with its output held, the state
+// Service.Reattach creates: a later Reown from "" plus Adopt claims it. only, when given, limits
+// it to those ids. Returns the ids moved.
+func (r *Registry) Unown(key string, only ...string) []string {
+	r.mu.Lock()
+	var ids []string
+	for id := range r.byWindow[key] {
+		if sess := r.sessions[id]; sess != nil && sess.agent && (len(only) == 0 || slices.Contains(only, id)) {
+			ids = append(ids, id)
+		}
+	}
+	r.mu.Unlock()
+	sort.Strings(ids)
+	moved := ids[:0]
+	for _, id := range ids {
+		// Already held (a move in flight) keeps its buffer; either way the pump now waits for "".
+		if _, _, err := r.Hold(id); err != nil && !errors.Is(err, ErrAlreadyMoving) {
+			continue
+		}
+		if r.Reown(id, key, "") {
+			moved = append(moved, id)
+		}
+	}
+	return moved
 }
 
 // Hold buffers id's output instead of sending it to its window; end is the byte count already

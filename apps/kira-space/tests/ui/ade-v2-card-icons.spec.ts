@@ -1,16 +1,15 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { type AdeBoardFx, adeBoard, adeFixture, openPlan } from './support/adeV2';
+import { type AdeBoardFx, adeBoard, adeFixture, menuItem as item, openPlan } from './support/adeV2';
+import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
 
 // The Plan card's icon row: tag and step action in the head line, tag and up to two actions per
 // branch row.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const task = (id: string) => `[data-testid="ade-task"][data-task-id="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
 const fixItem = (page: Page) => page.locator('[data-testid^="menu-item-ade-fix-"]').first();
-const item = (id: string) => t(`menu-item-${id}`);
 
 type Edit = (b: AdeBoardFx) => void;
 
@@ -18,6 +17,16 @@ const pendingBase: Edit = (b) => {
   const auth = b.branches.find((x) => x.id === 'b_auth') as Record<string, unknown>;
   auth.base = 'develop';
   auth.basePendingFrom = 'main';
+};
+
+const queueable: Edit = (b) => {
+  pendingBase(b);
+  (b.pairs as unknown[]).push({
+    a: 'b_authui',
+    b: 'b_sara',
+    shared: ['src/payments/client.ts'],
+    conflicts: ['src/payments/client.ts'],
+  });
 };
 
 async function open(relaunch: Parameters<typeof openPlan>[0], edit: Edit) {
@@ -41,13 +50,11 @@ test('the task tag is an icon in the head line', async ({ relaunch }) => {
     },
   ]);
   const head = page.locator(`${task('T_auth')} ${t('ade-card-head')}`);
-  const status = head.locator(t('ade-row-status'));
-  await expect(status).toHaveAttribute('aria-label', /.+/);
-  await expect(head.locator(`${t('ade-tag')}[data-kind="status"][data-color]`)).toHaveCount(0);
+  await expect(head.locator(t('ade-status-cell'))).toHaveCount(1);
   const order = await head.evaluate((el) => {
     const idx = (id: string) =>
       [...el.querySelectorAll('*')].findIndex((e) => e.getAttribute('data-testid') === id);
-    return { tag: idx('ade-row-status'), meta: idx('ade-card-meta') };
+    return { tag: idx('ade-status-cell'), meta: idx('ade-card-meta') };
   });
   expect(order.tag).toBeGreaterThanOrEqual(0);
   expect(order.tag).toBeLessThan(order.meta);
@@ -92,20 +99,18 @@ test('a pending-base row shows the tag and one action', async ({ relaunch }) => 
   const { window: page } = await open(relaunch, pendingBase);
   const r = page.locator(row('b_auth'));
   await expect(r.locator(t('ade-tag'))).toHaveAttribute('data-kind', 'rebasePending');
-  const cluster = r.locator(
-    `${t('ade-tag')}, [data-testid^="ade-rebase"], ${t('ade-abort-rebase')}`,
-  );
+  const cluster = r.locator(`${t('ade-tag')}, [data-testid^="ade-rebase"]`);
   await expect(cluster).toHaveCount(2);
 });
 
 test('state glyphs and danger actions stay visible; the action cluster shows on hover or keyboard focus', async ({
   relaunch,
 }) => {
-  const { window: page } = await open(relaunch, pendingBase);
+  const { window: page } = await open(relaunch, queueable);
   await page.mouse.move(0, 0);
   const r = page.locator(row('b_auth'));
   const head = page.locator(`${task('T_auth')} ${t('ade-card-head')}`);
-  const danger = page.locator(`${task('T_search')} ${t('ade-see-error')}`);
+  const danger = page.locator(`${row('b_authui')} ${t('ade-queue-after')}`);
   const idleVisible = [r.locator(t('ade-tag')), danger];
   for (const el of idleVisible) {
     await expect(el).toBeVisible();
@@ -178,7 +183,7 @@ test('right-click on the status text or a branch tag opens the matching menu', a
 }) => {
   const { window: page } = await open(relaunch, pendingBase);
   await page
-    .locator(`${task('T_auth')} ${t('ade-card-head')} ${t('ade-row-status')}`)
+    .locator(`${task('T_auth')} ${t('ade-card-head')} ${t('ade-status-cell')}`)
     .click({ button: 'right' });
   await expect(page.locator(item('ade-task-copy'))).toBeVisible();
   await page.keyboard.press('Escape');

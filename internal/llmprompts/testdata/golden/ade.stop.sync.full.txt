@@ -1,4 +1,3 @@
 Before you stop:
 Step Implement finished: state step.decide.
-No status since step Review began: state status.set.
 Stopping again ends this turn.

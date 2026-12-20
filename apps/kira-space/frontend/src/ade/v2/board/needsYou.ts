@@ -1,4 +1,4 @@
-import { joinList, type MessageKey, t } from '@theme/i18n';
+import { type MessageKey, t } from '@theme/i18n';
 import { formatDuration } from '@workbench/behaviour/format';
 import { activityKind } from '../activity';
 import { toolLabel } from '../details/timelineLine';
@@ -114,15 +114,6 @@ const KIND_LABEL = {
   stopped: 'space.ade.needs.kind.stopped.label',
 } as const satisfies Record<WaitKind, MessageKey>;
 
-const ACTION_LABEL = {
-  Open: 'common.action.open.label',
-  Approve: 'common.action.approve.label',
-  'See error': 'space.ade.needs.action.seeError.label',
-  'Re-merge': 'space.ade.needs.action.reMerge.label',
-  Acknowledge: 'space.ade.needs.action.acknowledge.label',
-  Attach: 'common.action.attach.label',
-} as const satisfies Record<NeedsAction, MessageKey>;
-
 export function needsKindLabel(kind: WaitKind): string {
   return t(KIND_LABEL[kind]);
 }
@@ -156,16 +147,6 @@ export function statusChips(
   };
 }
 
-/** What a status chip reads as a whole: the labels of its chips, else the status text. */
-export function statusChipLabel(text: string, waits: readonly NeedsItem[]): string {
-  const { chips } = statusChips(waits);
-  return chips.length ? joinList(chips.map((c) => c.label)) : text;
-}
-
-export function needsActionLabel(action: NeedsItem['action']): string {
-  return t(ACTION_LABEL[action]);
-}
-
 export interface NeedsItem {
   id: string;
   kind: WaitKind;
@@ -185,7 +166,7 @@ export interface NeedsItem {
   worktree?: { codeRepoId: string; path: string };
 }
 
-/** A waiting agent: the kind that puts a `!` on a card and row. */
+/** A waiting agent: the kind whose chip opens its session. */
 export type AskItem = NeedsItem & { kind: 'question'; action: 'Open' };
 
 export function isAsk(n: NeedsItem): n is AskItem {
@@ -303,7 +284,7 @@ function sessionItems(c: Ctx): NeedsItem[] {
   const taskIds = new Set(c.i.board.tasks.map((t) => t.id));
   const out: NeedsItem[] = [];
   for (const s of c.i.sessions) {
-    if (s.purpose === 'review' || !taskIds.has(s.taskId)) continue;
+    if (!taskIds.has(s.taskId)) continue;
     const base = { taskId: s.taskId, branchId: s.branchId, sessionId: s.id };
     const kind = activityKind(s);
     const running = s.mode === 'tui' && s.state === 'running';
@@ -315,6 +296,7 @@ function sessionItems(c: Ctx): NeedsItem[] {
           what: s.branchId
             ? t('space.ade.needs.what.question.label', { branch: c.nameOf(s.branchId) })
             : t('space.ade.needs.what.questionSpec.label'),
+          subject: s.branchId ? c.nameOf(s.branchId) : '',
           ageMs: c.age(s.lastActiveAt),
         }),
       );
@@ -476,7 +458,7 @@ export function buildNeedsYou(i: NeedsYouInput): NeedsItem[] {
   const branches = new Map(i.board.branches.map((b) => [b.id, b]));
   const sessionsOf = new Map<string, Session[]>();
   for (const s of i.sessions) {
-    if (s.purpose === 'review' || !s.branchId) continue;
+    if (!s.branchId) continue;
     sessionsOf.set(s.branchId, [...(sessionsOf.get(s.branchId) ?? []), s]);
   }
   const c: Ctx = {

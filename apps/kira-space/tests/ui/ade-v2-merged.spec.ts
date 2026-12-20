@@ -1,11 +1,11 @@
 import { expect, test } from './fixtures';
 import { type AdeBoardFx, adeBoard, adeFixture, openBranchRow, openPlan } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
 // Contract ade-merged. Backend half: adeflow TestMergedIntoMain. Fixture ids replace the backend's.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
 
 type Fact = {

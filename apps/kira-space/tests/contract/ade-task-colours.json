@@ -46,7 +46,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "B",
         "waitingOn": ""
       },
@@ -75,7 +75,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "A",
         "waitingOn": ""
       }
@@ -140,7 +140,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "T0",
         "waitingOn": ""
       },
@@ -169,7 +169,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Live 0",
         "waitingOn": ""
       },
@@ -198,7 +198,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Live 1",
         "waitingOn": ""
       },
@@ -227,7 +227,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Live 2",
         "waitingOn": ""
       },
@@ -256,7 +256,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Live 3",
         "waitingOn": ""
       },
@@ -285,7 +285,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Live 4",
         "waitingOn": ""
       },
@@ -314,7 +314,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Live 5",
         "waitingOn": ""
       },
@@ -343,7 +343,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Live 6",
         "waitingOn": ""
       },
@@ -372,7 +372,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Live 7",
         "waitingOn": ""
       },
@@ -401,7 +401,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Live 8",
         "waitingOn": ""
       },
@@ -430,7 +430,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Live 9",
         "waitingOn": ""
       },
@@ -459,7 +459,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Live 10",
         "waitingOn": ""
       },
@@ -488,7 +488,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Live 11",
         "waitingOn": ""
       }

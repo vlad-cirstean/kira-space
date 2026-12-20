@@ -63,7 +63,7 @@ func (b *TaskBoard) wireTask(t model.AdeTask) (adewire.Task, error) {
 	b.applyNeedsYou(one)
 	b.applyReminders(one)
 	b.applySandboxDenial(one)
-	b.applyStatus(one)
+	b.applyStepLine(one)
 	b.applyOrchestrator(one)
 	return one[0], nil
 }
@@ -250,8 +250,8 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 			prevTask = &t
 		}
 	}
-	if p.Status != nil || p.WaitingOn != nil {
-		if err := b.setStatusByHand(args.TaskID, p.Status, p.WaitingOn); err != nil {
+	if p.WaitingOn != nil {
+		if err := b.setWaitingByHand(args.TaskID, *p.WaitingOn); err != nil {
 			return adewire.Task{}, err
 		}
 	}
@@ -507,7 +507,8 @@ func (b *TaskBoard) resolveExisting(ctx context.Context, codeRepoID, name, taskK
 	if forceReview {
 		kind = model.AdeBranchKindReview
 	}
-	if taskKind == model.AdeTaskKindParked {
+	// A foreign branch stays review on a parked task, so parked->task never makes it mine.
+	if taskKind == model.AdeTaskKindParked && kind == model.AdeBranchKindMine {
 		kind = model.AdeBranchKindParked
 	}
 	return existingBranch{row: row, kind: kind}, nil
@@ -639,9 +640,6 @@ func (b *TaskBoard) ShelveTask(_ context.Context, args adewire.ShelveTaskArgs) e
 	}
 	if t.ArchivedAt != nil {
 		return repos.ErrTaskNotFound
-	}
-	if t.Kind == model.AdeTaskKindReview {
-		return invalid("a review item stays on the Plan")
 	}
 	if err := b.deps.Tasks.Shelve(args.TaskID, args.Shelf == adewire.ShelfBacklog, args.BeforeID); err != nil {
 		if errors.Is(err, repos.ErrShelfTarget) {

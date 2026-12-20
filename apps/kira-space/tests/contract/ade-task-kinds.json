@@ -1,0 +1,32 @@
+{
+  "args:AdeTaskService.UpdateTask#parked": {
+    "patch": {
+      "clearJira": false,
+      "color": null,
+      "done": null,
+      "est": null,
+      "hostUrl": null,
+      "jira": null,
+      "kind": "parked",
+      "sandbox": null,
+      "title": null,
+      "waitingOn": null
+    },
+    "taskId": "<masked>"
+  },
+  "args:AdeTaskService.UpdateTask#review": {
+    "patch": {
+      "clearJira": false,
+      "color": null,
+      "done": null,
+      "est": null,
+      "hostUrl": null,
+      "jira": null,
+      "kind": "review",
+      "sandbox": null,
+      "title": null,
+      "waitingOn": null
+    },
+    "taskId": "<masked>"
+  }
+}

@@ -510,7 +510,7 @@ func (a *App) build() {
 		OpenWindow: a.WindowMgr.OpenWindow, OpenNewWindow: a.WindowMgr.openNew, OpenNewWindowKeyed: a.WindowMgr.openKeyed,
 		CloseWindow: a.WindowMgr.CloseWindow, FocusWindow: a.WindowMgr.FocusWindow,
 		SetWindowTitle: a.WindowMgr.SetWindowTitle, AppFocused: a.WindowMgr.AppFocused,
-		OpenTornWindow: a.WindowMgr.openTorn, WindowGeometry: a.WindowMgr.geometry,
+		OpenTornWindow: a.WindowMgr.openTorn, WindowGeometry: a.WindowMgr.geometry, WindowLive: a.WindowMgr.live,
 	})
 	a.built++
 }
@@ -554,9 +554,13 @@ func (a *App) RestartAfter(between func(*sql.DB)) {
 	a.build()
 }
 
-// CloseWindow runs what closing a window runs: terminal registry CloseWindow, then each
-// OnWindowClosing hook.
+// CloseWindow runs what closing a window runs: each BeforeClose hook, terminal registry
+// CloseWindow, then each OnWindowClosing hook.
 func (a *App) CloseWindow(key string) {
+	for _, hook := range a.W.BeforeClose {
+		hook(key)
+	}
+	a.WindowMgr.forget(key)
 	a.W.TermRegistry.CloseWindow(key)
 	for _, hook := range a.W.OnWindowClosing {
 		hook(key)

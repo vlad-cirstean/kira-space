@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 )
@@ -41,14 +42,14 @@ func TestReviewOpenFacts(t *testing.T) {
 	}
 	app.Contract(t, "ade-review-open", "AdeTaskService.Branch#committed", got, flowharness.Mask("startedAt", "finishedAt", "tip", "createdAt", "addedAt", "lastCommitAt", "sha", "dirtyToken"))
 
-	app.Contract(t, "ade-review-open", "args:AdeTaskService.OpenReviewWindow", adewire.BranchArgs{BranchID: br.ID})
+	app.Contract(t, "ade-review-open", "args:AdeTaskService.OpenReviewWindow", bridge.OpenReviewWindowArgs{BranchID: br.ID})
 	tgt := openReviewTarget(t, app, br.ID)
 	if tgt.Base != got.Base && strings.TrimPrefix(tgt.Base, "origin/") != got.Base {
 		t.Fatalf("window base %q, board base %q: the preview names another branch", tgt.Base, got.Base)
 	}
-	opened, err := app.W.AdeTask.OpenReviewWindow(ctx, adewire.BranchArgs{BranchID: br.ID})
-	if err != nil || opened {
-		t.Fatalf("second OpenReviewWindow = %v, %v, want a focus of the open window", opened, err)
+	opened, err := app.W.AdeTask.OpenReviewWindow(ctx, bridge.OpenReviewWindowArgs{BranchID: br.ID})
+	if err != nil || opened.Opened {
+		t.Fatalf("second OpenReviewWindow = %+v, %v, want a focus of the open window", opened, err)
 	}
 	app.Contract(t, "ade-review-open", "AdeTaskService.OpenReviewWindow#existing", opened)
 }

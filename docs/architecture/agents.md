@@ -199,7 +199,7 @@ easier, or its error clearer.
   (`taskfiles.LinkEntryExample`). `parseLinks` (agent path only) takes a missing `kind` as `link`, a missing title as
   URL host plus path (or the ref), a bare URL item as a link. Unknown keys and bad kinds name the valid ones
   (`ReportableKinds`). A restored Kira-owned file says where the text goes (`taskfiles.RestoreText`).
-- Post-compaction reminder, prompt `space.compact.reminder` (vars: task folder, task worktree folder, live steps). Answered when the
+- Post-compaction reminder, prompt `space.compact.reminder` (vars: task folder, task worktree folder, live steps, kind note for a review or no-git-tracking task). Answered when the
   session starts after a compaction: the hook listener asks `Tracker.Answer`, whose compact handler
   (`TaskBoard.OnCompact`) renders it with `stepsBlock`, and the provider codec hands it back (Claude
   `additionalContext` of the `SessionStart` hook, lands at the tail of the compacted context; OpenCode: the plugin
@@ -215,7 +215,7 @@ Kira adds no rule, gate, refusal or sandbox the owner did not configure (N25).
 Kira adds no deny, disallow, permission mode or refusing hook answer to an agent's own tools (Bash, Edit, Write,
 WebFetch, MCP servers, any built-in) on any launch.
 
-Owner-set rules pass through unchanged. Owner-set means one of (`Agent rules` settings, `agent.stopGate`, `confirmTaskCreate`, `reviewTaskWrites`, `stepAgentsSpawn`, count too):
+Owner-set rules pass through unchanged. Owner-set means one of (`Agent rules` settings, `agent.stopGate`, `confirmTaskCreate`, `stepAgentsSpawn`, count too):
 
 - the owner's own agent config files (`~/.claude/settings*.json`, project `.claude/settings*.json`, OpenCode config):
   Kira reads them, never writes them;

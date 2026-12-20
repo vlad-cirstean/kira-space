@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/llmprompts"
 )
 
@@ -229,12 +230,31 @@ type repoLine struct {
 }
 
 // composeStartMessage is the first message of a branch-level Start session.
-func composeStartMessage(src llmprompts.Source, title, jiraKey, jiraURL string, repo repoLine, files llmprompts.FilesVars, worktrees string) string {
+func composeStartMessage(src llmprompts.Source, title, jiraKey, jiraURL string, repo repoLine, files llmprompts.FilesVars, worktrees string, note kindNote) string {
 	return llmprompts.AdeStartMessage.Text(src, llmprompts.StartVars{
 		Title: title, JiraKey: jiraKey, JiraURL: jiraURL,
 		Repo: repo.Nick, Branch: repo.Branch, Worktree: repo.Worktree, ReadOnlyRoot: repo.ReadOnlyRoot, Files: files,
-		Worktrees: worktrees,
+		Worktrees: worktrees, Kind: note.Kind, Owner: note.Owner,
 	})
+}
+
+// kindNote is the kind a prompt tells the agent about: review or parked, never a plain task.
+type kindNote struct{ Kind, Owner string }
+
+// kindNoteText is the note's text for state.yaml; "" for a plain task.
+func (b *TaskBoard) kindNoteText(t model.AdeTask) string {
+	n := kindNoteOf(t)
+	if n.Kind == "" {
+		return ""
+	}
+	return llmprompts.AdeKindNote.Text(b.prompts(), llmprompts.KindNoteVars{Kind: n.Kind, Owner: n.Owner})
+}
+
+func kindNoteOf(t model.AdeTask) kindNote {
+	if t.Kind == model.AdeTaskKindReview || t.Kind == model.AdeTaskKindParked {
+		return kindNote{Kind: t.Kind, Owner: t.Owner}
+	}
+	return kindNote{}
 }
 
 // worktreeOffer is the task's worktree folder for the prompts that offer it; "" for a host task,

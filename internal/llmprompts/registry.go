@@ -147,8 +147,6 @@ type StopGateVars struct {
 type StopSyncVars struct {
 	// Undecided names the steps whose delivered finish has no decision.
 	Undecided []string `json:"undecided"`
-	// Step is the current step when no status was set since it began, "" otherwise.
-	Step string `json:"step"`
 }
 
 // StepSentBackVars fills the line a step session gets when the orchestrator sends its step back.
@@ -176,6 +174,14 @@ type ReminderVars struct {
 	// Orchestrator adds the playbooks and agent.spawn line; Playbooks is the playbooks folder.
 	Orchestrator bool   `json:"orchestrator"`
 	Playbooks    string `json:"playbooks"`
+	// Kind is "review" or "parked" when a kind note applies, else empty. Owner: a review's author.
+	Kind  string `json:"kind"`
+	Owner string `json:"owner"`
+}
+
+type KindNoteVars struct {
+	Kind  string `json:"kind"`
+	Owner string `json:"owner"`
 }
 
 // StartVars fills the Start message; StepName is empty when the workflow has no open step.
@@ -193,6 +199,9 @@ type StartVars struct {
 	Files        FilesVars `json:"files"`
 	// Worktrees is the task's worktree folder; empty for a Docker host task.
 	Worktrees string `json:"worktrees"`
+	// Kind is "review" or "parked" when a kind note applies, else empty. Owner: a review's author.
+	Kind  string `json:"kind"`
+	Owner string `json:"owner"`
 }
 
 type KiraRequestVars struct {
@@ -341,14 +350,6 @@ var SpaceRulePlaybooks = define(Entry{
 	Default:    `Playbooks: {{.Playbooks}} (state workflow.pick).`,
 }, PlaybooksVars{Playbooks: "/home/me/.kira-space/config/workflows"})
 
-var SpaceRuleStatus = define(Entry{
-	ID: "space.rule.status", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.spaceRuleStatus.title",
-	PurposeKey: "llmPrompts.entry.spaceRuleStatus.description",
-	UsedByKey:  "llmPrompts.entry.spaceRuleStatus.usedBy.body",
-	Default:    `Your status: state status.set, 20 chars max. waitingOn: only a wait Kira can't see.`,
-}, NoVars{})
-
 var HeadlessSpaceSuffix = define(Entry{
 	ID: "headless.space.suffix", Kind: KindSuffix, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.headlessSpaceSuffix.title",
@@ -398,11 +399,11 @@ var HeadlessSpaceInstructions = define(Entry{
 	TitleKey:          "llmPrompts.entry.headlessSpaceInstructions.title",
 	PurposeKey:        "llmPrompts.entry.headlessSpaceInstructions.description",
 	UsedByKey:         "llmPrompts.entry.headlessSpaceInstructions.usedBy.body",
-	RequiredFragments: []ID{"space.rule.finish", "space.rule.status"},
+	RequiredFragments: []ID{"space.rule.finish"},
 	Default: `Kira tracks this task through the state tool and the task folder.
 {{template "space.rule.finish"}}
-{{template "space.rule.status"}}
 {{template "space.rule.gitBookkeeping"}}
+Read state.yaml task.note first when it is set.
 Bad call: the reply's fix field holds the exact call to send.`,
 }, NoVars{})
 
@@ -454,9 +455,10 @@ var (
 	HeadlessStateStepDecide      = defineStateAction("step.decide", `step.decide: {name, decision, reason?}: accept, sendBack, skip, or divergence (accept off playbook).`)
 	HeadlessStateStepGoto        = defineStateAction("step.goto", `step.goto: {to, reason?}: move to any step, back or sideways.`)
 	HeadlessStateWorkflowPick    = defineStateAction("workflow.pick", `workflow.pick: {workflow, reason?}: the playbook you follow; not looked up.`)
-	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, waitingOn?, reason?}: own status; waitingOn: wait Kira can't see.`)
+	HeadlessStateWaitingSet      = defineStateAction("waiting.set", `waiting.set: {waitingOn, reason?}: a wait Kira can't see; empty clears.`)
 	HeadlessStateNoteAdd         = defineStateAction("note.add", `note.add: {text}: add a task note the user sees.`)
 	HeadlessStateAgentSpawn      = defineStateAction("agent.spawn", `agent.spawn: {name, prompt, repo?, worktree?, provider?, model?, effort?}: start a named agent; default your worktree, a new repo is added.`)
+	HeadlessStateWorktreePrepare = defineStateAction("worktree.prepare", `worktree.prepare: {repo?}: give each repo row its worktree and run its prepare script; state.yaml repos[].prepare shows the result.`)
 	HeadlessStateMessageSend     = defineStateAction("message.send", `message.send: {to, text, branch?}: to orchestrator, user or an agent name. branch (to user) asks a review.`)
 )
 
@@ -587,7 +589,8 @@ var AdeStartMessage = define(Entry{
 	UsedByKey:  "llmPrompts.entry.adeStartMessage.usedBy.body",
 	Default: `Task: {{.Title}}{{if .JiraKey}}
 {{template "ade.jiraLine" .}}{{end}}
-{{template "ade.repoLine" .}}{{if .StepName}}
+{{template "ade.repoLine" .}}{{if .Kind}}
+{{template "ade.kindNote" .}}{{end}}{{if .StepName}}
 Step: {{.StepName}}{{end}}{{if .Handover}}
 {{template "ade.handoverBlock" .}}{{end}}
 {{template "headless.space.suffix"}}{{if .Worktrees}}
@@ -657,6 +660,14 @@ var AdeJiraLine = define(Entry{
 	UsedByKey:  "llmPrompts.entry.adeJiraLine.usedBy.body",
 	Default:    `- Jira: {{.JiraKey}} {{.JiraURL}}`,
 }, JiraLineVars{JiraKey: "KIRA-42", JiraURL: "https://jira.example.com/browse/KIRA-42"})
+
+var AdeKindNote = define(Entry{
+	ID: "ade.kindNote", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.adeKindNote.title",
+	PurposeKey: "llmPrompts.entry.adeKindNote.description",
+	UsedByKey:  "llmPrompts.entry.adeKindNote.usedBy.body",
+	Default:    `{{if eq .Kind "review"}}Review: this is {{or .Owner "someone else"}}'s work. Read and test freely. Ask the user before you commit, push or change their branch; propose changes in your reply or a note.{{else if eq .Kind "parked"}}No git tracking: Kira tracks no merge order, conflicts or base for this task's branches.{{end}}`,
+}, KindNoteVars{Kind: "review", Owner: "Sara"})
 
 var AdeKiraRequest = define(Entry{
 	ID: "ade.kira.request", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
@@ -735,7 +746,7 @@ Draft: {{.Draft}}
 	Steps: "[>] 2 Implement  (1/3)\n    [ ] 2 Validate\n    [ ] 3 Style", Draft: "handovers/draft-implement.md",
 })
 
-// AdeStopSync answers the orchestrator's stop while Kira's step or status state is stale.
+// AdeStopSync answers the orchestrator's stop while a delivered step finish has no decision.
 var AdeStopSync = define(Entry{
 	ID: "ade.stop.sync", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:          "llmPrompts.entry.adeStopSync.title",
@@ -743,10 +754,9 @@ var AdeStopSync = define(Entry{
 	UsedByKey:         "llmPrompts.entry.adeStopSync.usedBy.body",
 	RequiredFragments: []ID{"space.rule.stopAgain"},
 	Default: `Before you stop:{{range .Undecided}}
-Step {{.}} finished: state step.decide.{{end}}{{if .Step}}
-No status since step {{.Step}} began: state status.set.{{end}}
+Step {{.}} finished: state step.decide.{{end}}
 {{template "space.rule.stopAgain"}}`,
-}, StopSyncVars{Undecided: []string{"Implement"}, Step: "Review"})
+}, StopSyncVars{Undecided: []string{"Implement"}})
 
 // AdeStepFinished tells the orchestrator a step session finished and how to decide.
 var AdeStepFinished = define(Entry{
@@ -777,17 +787,17 @@ var SpaceCompactReminder = define(Entry{
 	PurposeKey: "llmPrompts.entry.spaceCompactReminder.description",
 	UsedByKey:  "llmPrompts.entry.spaceCompactReminder.usedBy.body",
 	RequiredFragments: []ID{
-		"space.rule.folder", "space.rule.links", "space.rule.finish", "space.rule.status", "space.rule.playbooks",
+		"space.rule.folder", "space.rule.links", "space.rule.finish", "space.rule.playbooks",
 	},
 	Default: `Kira reminder (after compaction):
-{{template "space.rule.folder" .}}{{if .Worktrees}}
+{{template "space.rule.folder" .}}{{if .Kind}}
+{{template "ade.kindNote" .}}{{end}}{{if .Worktrees}}
 {{template "space.rule.worktrees" .}}{{end}}
 {{template "space.rule.gitLocal"}}
 {{template "space.rule.gitBookkeeping"}}
 {{template "space.rule.gitNetwork"}}
 {{template "space.rule.links"}}
-{{template "space.rule.finish"}}
-{{template "space.rule.status"}}{{if .Orchestrator}}
+{{template "space.rule.finish"}}{{if .Orchestrator}}
 {{template "space.rule.playbooks" .}} Agents: state agent.spawn.{{end}}{{if .Steps}}
 Steps (state.yaml; change with state steps.set):
 {{.Steps}}{{end}}`,

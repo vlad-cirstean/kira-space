@@ -1,20 +1,12 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import {
-  adeBoard,
-  emitAgentEvent,
-  emitAgentSessions,
-  openPlan,
-  openPlanWithTuiActivity,
-  revealRow,
-} from './support/adeV2';
-import { calls } from './support/ipcCalls';
+import { adeBoard, openPlan, openPlanWithTuiActivity, revealRow } from './support/adeV2';
+import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
 
 // Task list tooltips: title above hint, one tooltip for a step's facts, a click hint on buttons.
 // Presentation only, so no flow test: no IPC call or result changes.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const card = (id: string) => `${t('ade-card')}[data-task-id="${id}"]`;
 const tip = (page: Page) => page.locator(t('tooltip-details')).first();
 
@@ -95,31 +87,4 @@ test('branch tip groups facts in rows', async ({ relaunch }) => {
   await expect(
     branchTip.locator(':scope > :not([role="tooltip"])').getByText('Someone else’s branch'),
   ).toHaveCount(1);
-});
-
-test('attention tip names the kind, wait and action', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch);
-  await emitAgentSessions(page, ['term-9ab0']);
-  await emitAgentEvent(page, 'term-9ab0', 'Notification');
-  await page
-    .locator(`${t('ade-branch-row')}[data-branch-id="b_auth"] ${t('ade-attention')}`)
-    .hover();
-  const details = tip(page);
-  await expect(details.locator(t('tooltip-details-title'))).toHaveText('Question');
-  await expect(details.locator('[data-label="Waiting since"]')).toBeVisible();
-  await expect(details.locator('[data-label="On click"]')).toBeVisible();
-});
-
-test("a waiting session's ! opens it", async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch);
-  await emitAgentSessions(page, ['term-9ab0']);
-  await emitAgentEvent(page, 'term-9ab0', 'Notification');
-  await page
-    .locator(`${t('ade-branch-row')}[data-branch-id="b_auth"] ${t('ade-attention')}`)
-    .click();
-  await expect.poll(() => calls(control, IPC.adeTaskFocusSession)).toHaveLength(1);
-  expect(calls(control, IPC.adeTaskFocusSession)[0]?.args).toMatchObject({
-    sessionId: '9ab0',
-    taskId: 'T_auth',
-  });
 });

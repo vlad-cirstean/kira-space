@@ -198,6 +198,8 @@ type ShellHooks struct {
 	// OpenTornWindow opens a window for a moved tab; nil Bounds cascades.
 	OpenTornWindow func(rec shell.WindowRecord)
 	WindowGeometry func() []shell.WindowGeom
+	// WindowLive reports whether key is an open window; nil uses the registry.
+	WindowLive func(key string) bool
 }
 
 type Wired struct {
@@ -324,6 +326,10 @@ type Wired struct {
 	Proof    *bridge.ProofService
 	// ProofStore backs Proof and the DB MCP proof tools.
 	ProofStore *proof.Service
+	// ReviewAgents moves the orchestrator terminal in and out of review windows.
+	ReviewAgents *bridge.ReviewAgents
+	// BeforeClose are the hooks the shell runs before a closing window's terminals close.
+	BeforeClose []func(string)
 	// OnWindowClosing are the Studio window-close hooks the shell runs.
 	OnWindowClosing []func(string)
 
@@ -594,7 +600,9 @@ func Build(opts Options) (*Wired, error) {
 	loader.Start()
 	w.sched.Start()
 	w.ConfigSync.Start()
-	w.AdeTask = &bridge.AdeTaskService{Engine: w.AdeBoard, Registry: terminalRegistry, Emit: emitter, Hosts: git.registry.Hosts.Registry, Revealer: opts.TaskRevealer, Editor: opts.Editor}
+	w.ReviewAgents = &bridge.ReviewAgents{Registry: terminalRegistry, Emit: emitter, Session: w.AdeBoard.TUISession}
+	w.BeforeClose = append(w.BeforeClose, w.ReviewAgents.Closing)
+	w.AdeTask = &bridge.AdeTaskService{Engine: w.AdeBoard, Registry: terminalRegistry, Emit: emitter, Hosts: git.registry.Hosts.Registry, Agents: w.ReviewAgents, Revealer: opts.TaskRevealer, Editor: opts.Editor}
 	w.Capture.Tasks = w.AdeTask
 	w.SessionRestore = &bridge.SessionRestoreService{Svc: sessionrestore.New(runs, sessionrestore.DockerOf(w.Docker.BoundService), w.AdeBoard,
 		sessionrestore.Options{OfferWindow: opts.SessionRestoreWindow, MapError: bridge.AdeAgentRestoreError})}
@@ -691,6 +699,11 @@ func (w *Wired) BindShell(h ShellHooks) {
 	if h.AppFocused != nil {
 		w.SetAppFocused(h.AppFocused)
 	}
+	live := h.WindowLive
+	if live == nil {
+		live = w.Windows.Has
+	}
+	w.ReviewAgents.WindowLive = live
 	w.AdeTask.OpenWindow = h.OpenWindow
 	w.AdeTask.CloseWindow = closeWindow
 	w.AdeTask.FocusWindow = focusWindow

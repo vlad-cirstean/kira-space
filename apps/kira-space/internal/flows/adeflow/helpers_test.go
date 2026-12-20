@@ -53,7 +53,7 @@ func cloneWithMain(app *flowharness.App, dir string) (*flowharness.Repo, *flowha
 // openReviewTarget opens the branch's review window and returns the target it serves.
 func openReviewTarget(t *testing.T, app *flowharness.App, branchID string) *adewire.ReviewWindowTarget {
 	t.Helper()
-	if _, err := app.W.AdeTask.OpenReviewWindow(ctx, adewire.BranchArgs{BranchID: branchID}); err != nil {
+	if _, err := app.W.AdeTask.OpenReviewWindow(ctx, bridge.OpenReviewWindowArgs{BranchID: branchID}); err != nil {
 		t.Fatal(err)
 	}
 	rec := app.WindowMgr.Opened[len(app.WindowMgr.Opened)-1]

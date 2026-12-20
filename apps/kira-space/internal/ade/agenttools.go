@@ -4,12 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/oplog"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
@@ -39,30 +37,6 @@ func (b *TaskBoard) spaceCtx(taskID string) (*taskCtx, error) {
 		return nil, toolErr(err)
 	}
 	return tc, nil
-}
-
-// spaceWritable lets a review task become a task under agent.reviewTaskWrites, so the call
-// proceeds on its own branches; off, a review task refuses writes. The caller holds the task lock.
-func (b *TaskBoard) spaceWritable(ctx context.Context, tc *taskCtx) error {
-	if tc.task.Kind != model.AdeTaskKindReview {
-		return nil
-	}
-	if !b.rules().ReviewTaskWrites {
-		return agentmcp.ToolError("This is a review task. Branches cannot be declared or created on it.")
-	}
-	kind := model.AdeTaskKindTask
-	if _, err := b.UpdateTask(ctx, adewire.UpdateTaskArgs{TaskID: tc.task.ID, Patch: adewire.TaskPatch{Kind: &kind}}); err != nil {
-		return toolErr(err)
-	}
-	if err := b.appendEvent(tc.task.ID, model.AdeEventKindChange, kiraActor, eventData{From: model.AdeTaskKindReview, To: model.AdeTaskKindTask}); err != nil {
-		slog.Warn("ade: record review conversion", "scope", "ade", "task", tc.task.ID, "err", err)
-	}
-	fresh, err := b.loadTaskCtx(tc.task.ID)
-	if err != nil {
-		return toolErr(err)
-	}
-	*tc = *fresh
-	return nil
 }
 
 type repoCandidate struct{ id, name, nickname string }
@@ -175,6 +149,12 @@ func (b *TaskBoard) spaceInfoWith(ctx context.Context, tc *taskCtx, includeRegis
 	if err != nil {
 		return agentmcp.TaskInfo{}, err
 	}
+	asked := map[string]bool{}
+	for _, r := range b.openAgentRequestsOf(tc.task.ID) {
+		for _, id := range r.rows {
+			asked[id] = true
+		}
+	}
 	info := agentmcp.TaskInfo{
 		Title:      taskTitle(tc.task, tc.branches),
 		JiraKey:    tc.task.JiraKey,
@@ -199,6 +179,9 @@ func (b *TaskBoard) spaceInfoWith(ctx context.Context, tc *taskCtx, includeRegis
 			row = &v
 		}
 		r.Setup = setupInfoFrom(row, r.Worktree)
+		if asked[br.ID] && r.Worktree == "" {
+			r.Setup = agentmcp.SetupInfo{State: agentmcp.SetupApproval}
+		}
 		info.Repos = append(info.Repos, r)
 	}
 	if includeRegistered || len(tc.branches) == 0 {
@@ -242,9 +225,6 @@ func (b *TaskBoard) DeclareRepos(ctx context.Context, taskID string, refs []stri
 	defer mu.Unlock()
 	tc, err := b.spaceCtx(taskID)
 	if err != nil {
-		return agentmcp.TaskInfo{}, err
-	}
-	if err := b.spaceWritable(ctx, tc); err != nil {
 		return agentmcp.TaskInfo{}, err
 	}
 	cands, _, err := b.registeredCandidates()

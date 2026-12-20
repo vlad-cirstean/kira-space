@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/gitreview"
@@ -33,7 +34,7 @@ func TestReviewUncommittedOnly(t *testing.T) {
 	}
 	app.Contract(t, contract, "AdeTaskService.Branch#uncommittedOnly", got, branchMask)
 
-	app.Contract(t, contract, "args:AdeTaskService.OpenReviewWindow", adewire.BranchArgs{BranchID: br.ID})
+	app.Contract(t, contract, "args:AdeTaskService.OpenReviewWindow", bridge.OpenReviewWindowArgs{BranchID: br.ID})
 	tgt := openReviewTarget(t, app, br.ID)
 
 	working, err := app.W.AdeTask.ReviewWorking(ctx, adewire.BranchArgs{BranchID: br.ID})

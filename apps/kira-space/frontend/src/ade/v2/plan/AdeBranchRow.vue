@@ -38,15 +38,13 @@ import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { TONE_TEXT_CLASS } from '../tones';
-import AdeAttention from './AdeAttention.vue';
 import AdeBranchChips from './AdeBranchChips.vue';
 import AdeBranchMarks from './AdeBranchMarks.vue';
 import AdeBranchPr from './AdeBranchPr.vue';
 import AdeBranchTip from './AdeBranchTip.vue';
-import AdeOpStatus from './AdeOpStatus.vue';
 import AdeTagIcon from './AdeTagIcon.vue';
 import { BRANCH_ACTION_ICON, BRANCH_TAG_GLYPH, rowActionSplit } from './glyphs';
-import { BRANCH_GRID, GROUND_ROW, GROUND_SELECTED, HOVER_OVERLAY, SLOT } from './taskGrid';
+import { BRANCH_GRID, GROUND_ROW, HOVER_OVERLAY, SLOT } from './taskGrid';
 import { type BranchRowModel, usePlanModel } from './usePlanModel';
 import { useSharedRepos } from './useSharedRepos';
 
@@ -54,7 +52,6 @@ const props = withDefaults(
   defineProps<{
     row: BranchRowModel;
     hue: Hue | null;
-    taskRow?: boolean;
     testid?: string;
     /** `panel`: one row on the task panel's grid; `board`: the two-line plan row. */
     layout?: 'board' | 'panel';
@@ -67,7 +64,6 @@ const props = withDefaults(
 const panel = computed(() => props.layout === 'panel');
 const emit = defineEmits<{
   forcePush: [];
-  taskMenu: [ev: MouseEvent | HTMLElement];
 }>();
 const ui = useAdeBoardUiStore();
 const failures = useAdeTaskFailuresStore();
@@ -97,13 +93,9 @@ const hasChips = computed(
   () => props.row.chips.merged.length + props.row.chips.deployed.length > 0,
 );
 const twoLine = computed(() => !panel.value && hasChips.value);
-const selected = computed(() => props.taskRow && ui.selectedTaskId === props.row.branch.taskId);
-
-// A review card has no head, so its row stands for the task.
-const interactive = computed(() => props.taskRow || !panel.value);
+const interactive = computed(() => !panel.value);
 function pick(): void {
-  if (props.taskRow) ui.select(props.row.branch.taskId);
-  else if (!panel.value) ui.showBranch(props.row.branch.taskId, props.row.id);
+  if (!panel.value) ui.showBranch(props.row.branch.taskId, props.row.id);
 }
 
 const VARIANT: Record<BranchAction['kind'], 'dialog' | 'dialog-danger'> = {
@@ -111,8 +103,6 @@ const VARIANT: Record<BranchAction['kind'], 'dialog' | 'dialog-danger'> = {
   rebase: 'dialog',
   queue: 'dialog-danger',
   changeBase: 'dialog',
-  abortRebase: 'dialog-danger',
-  seeError: 'dialog-danger',
   start: 'dialog',
 };
 const TESTID: Record<BranchAction['kind'], string> = {
@@ -120,12 +110,10 @@ const TESTID: Record<BranchAction['kind'], string> = {
   rebase: 'ade-rebase',
   queue: 'ade-queue-after',
   changeBase: 'ade-change-base',
-  abortRebase: 'ade-abort-rebase',
-  seeError: 'ade-see-error',
   start: 'ade-start',
 };
 // Rebase acts and force push are in the fix items; the overflow adds the rest.
-const MENU_KINDS: readonly BranchAction['kind'][] = ['seeError', 'start'];
+const MENU_KINDS: readonly BranchAction['kind'][] = ['start'];
 
 const tagText = computed(() => tagLabel(props.row.tag, liveNow.value.getTime()));
 const split = computed(() => rowActionSplit(props.row.tag.actions));
@@ -139,9 +127,7 @@ function act(a: BranchAction): void {
   const row = props.row;
   if (a.act) dialogs.act(a.act);
   else if (a.kind === 'forcePush') emit('forcePush');
-  else if (a.kind === 'seeError') {
-    ui.showBranch(row.branch.taskId, row.id, true);
-  } else if (a.kind === 'start') {
+  else if (a.kind === 'start') {
     dialogs.start(row.id).catch((err: unknown) => failAction(row.branch.taskId, err));
   }
 }
@@ -252,10 +238,6 @@ function menuItems(): MenuItem[] {
 }
 
 function onMenu(ev: MouseEvent): void {
-  if (props.taskRow) {
-    emit('taskMenu', ev);
-    return;
-  }
   ev.preventDefault();
   ev.stopPropagation();
   contextMenu.openContextMenu(ev, menuItems());
@@ -264,8 +246,7 @@ function onMenu(ev: MouseEvent): void {
 function onMenuKey(): void {
   const el = rowRef.value;
   if (panel.value || !el) return;
-  if (props.taskRow) emit('taskMenu', el);
-  else contextMenu.openContextMenuFor(el, menuItems());
+  contextMenu.openContextMenuFor(el, menuItems());
 }
 useShortcut(rowRef, ['menu.open'], onMenuKey);
 
@@ -296,13 +277,12 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
       panel
         ? ADE_ROW
         : ['box-border flex w-full items-center gap-1.5 px-2', twoLine ? 'h-board-row' : 'h-row'],
-      panel ? '' : selected ? GROUND_SELECTED : GROUND_ROW,
+      panel ? '' : GROUND_ROW,
     ]"
     :style="panel ? rowIndent(row.depth) : undefined"
     :data-slot="panel ? 'ade-row' : undefined"
     :role="interactive ? 'button' : undefined"
     :tabindex="interactive ? 0 : undefined"
-    :data-selected="selected || undefined"
     :data-testid="testid"
     :data-branch-id="row.id"
     :data-depth="row.depth"
@@ -322,7 +302,6 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
       <AdeBranchTip v-model:open="tipOpen" :row="row" :hue="hue">
         <div data-slot="ade-row-body" :class="ADE_ROW_BODY">
           <ColourChip :hue="repoHue" data-testid="ade-branch-repo">{{ row.repo }}</ColourChip>
-          <AdeOpStatus :task-id="row.branch.taskId" :branch-id="row.id" />
           <BranchChip
             v-if="row.base"
             :name="baseName"
@@ -371,7 +350,6 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
               <AdeBranchChips :chips="row.chips" />
             </span>
           </div>
-          <AdeAttention v-if="row.attention" :tip="row.attention" :item="row.attentionItem" />
         </div>
       </AdeBranchTip>
       <div data-slot="ade-row-actions" :class="ADE_ROW_ACTIONS">
@@ -530,8 +508,6 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
           </span>
         </div>
         <div class="flex shrink-0 items-center gap-1">
-          <AdeOpStatus :task-id="row.branch.taskId" :branch-id="row.id" />
-          <AdeAttention v-if="row.attention" :tip="row.attention" :item="row.attentionItem" />
           <TooltipIconButton
             v-for="a in split.shown.filter((x) => VARIANT[x.kind] === 'dialog-danger')"
             :key="a.act?.id ?? a.kind"

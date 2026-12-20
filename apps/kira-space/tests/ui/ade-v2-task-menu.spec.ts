@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, openPlan } from './support/adeV2';
+import { adeBoard, adeCard as card, menuItem as item, openPlan } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -8,24 +9,21 @@ import { stubClipboard } from './support/logSpecs';
 
 // The task context menu: right-click, Shift+F10 and the panel's More button.
 
-const t = (id: string) => `[data-testid="${id}"]`;
-const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
-const item = (id: string) => t(`menu-item-${id}`);
-
 async function menuIds(page: Page): Promise<string[]> {
   return page
     .locator(`${t('context-menu')} [data-testid^="menu-item-"]`)
     .evaluateAll((els) => els.map((e) => (e.getAttribute('data-testid') ?? '').slice(10)));
 }
 
-test('Mark as not merging, Copy task id and Archive call their backends', async ({ relaunch }) => {
+test('Kind No git tracking, Copy task id and Archive call their backends', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch);
   const written = await stubClipboard(page);
   const open = () =>
     page.locator(card('T_alerts')).click({ button: 'right', position: { x: 60, y: 30 } });
 
   await open();
-  await page.locator(item('ade-task-park')).click();
+  await page.locator(item('ade-task-kind')).click();
+  await page.locator(item('ade-task-kind-parked')).click();
   await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskUpdateTask)[0]?.args).toMatchObject({
     taskId: 'T_alerts',
@@ -43,22 +41,26 @@ test('Mark as not merging, Copy task id and Archive call their backends', async 
   expect(calls(control, IPC.adeTaskArchiveRisk)[0]?.args).toEqual({ taskId: 'T_alerts' });
 });
 
-test('a review item gets the reduced set', async ({ relaunch }) => {
+test('a review item gets the same menu as a task, with Kind on Review', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.locator(t('ade-load-all')).click();
   await page.locator(card('R_sara')).scrollIntoViewIfNeeded();
-  await page
-    .locator(`[data-testid="ade-task"][data-task-id="R_sara"] ${t('ade-tag')}`)
-    .first()
-    .click({ button: 'right' });
+  await page.locator(`${card('R_sara')} ${t('ade-card-head')}`).click({ button: 'right' });
   await expect(page.locator(t('context-menu'))).toBeVisible();
   const ids = await menuIds(page);
-  expect(ids).toContain('ade-task-sessions');
-  expect(ids).toContain('ade-task-archive');
-  expect(ids).not.toContain('ade-task-step');
+  for (const id of [
+    'ade-task-sessions',
+    'ade-task-archive',
+    'ade-task-rename',
+    'ade-task-estimate',
+    'ade-task-done',
+    'ade-task-plan',
+    'ade-task-kind',
+    'ade-task-backlog',
+  ])
+    expect(ids).toContain(id);
   expect(ids).not.toContain('ade-task-park');
-  expect(ids).toContain('ade-task-plan');
-  expect(ids).toContain('ade-task-make-task');
+  expect(ids).not.toContain('ade-task-make-task');
 });
 
 interface Converted {
@@ -72,11 +74,10 @@ test('contract: Convert to work item sends the backend patch', async ({ relaunch
   const { window: page, control } = await openPlan(relaunch);
   await page.locator(t('ade-load-all')).click();
   await page.locator(card('R_sara')).scrollIntoViewIfNeeded();
-  await page
-    .locator(`${card('R_sara')} [data-testid="ade-branch-row"][data-branch-id="b_sara"]`)
-    .click({ button: 'right' });
-  await expect(page.locator(item('ade-task-review'))).toBeVisible();
-  await page.locator(item('ade-task-make-task')).click();
+  await page.locator(`${card('R_sara')} ${t('ade-card-head')}`).click({ button: 'right' });
+  await expect(page.locator(item('ade-task-review'))).toHaveCount(0);
+  await page.locator(item('ade-task-kind')).click();
+  await page.locator(item('ade-task-kind-task')).click();
   await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);
   const sent = calls(control, IPC.adeTaskUpdateTask)[0]?.args;
   expect(sent).toMatchObject({ taskId: 'R_sara' });
@@ -108,8 +109,7 @@ test('contract: a converted review renders as a normal task', async ({ relaunch 
   const head = page.locator(`${card('R_sara')} ${t('ade-card-head')}`);
   await expect(head).toBeVisible();
   await head.click({ button: 'right' });
-  await expect(page.locator(item('ade-task-park'))).toBeVisible();
-  await expect(page.locator(item('ade-task-make-task'))).toHaveCount(0);
+  await expect(page.locator(item('ade-task-kind'))).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator(t('ade-panel-review-note'))).toHaveCount(0);
 });

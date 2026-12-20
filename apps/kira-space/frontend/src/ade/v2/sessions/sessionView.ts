@@ -23,7 +23,7 @@ export interface SessionView {
   branch: string;
   /** The task's Docker host; '' runs on this computer. */
   hostId: string;
-  /** Strip tab name: `Implement · repo`, or `Review agent`. */
+  /** Strip tab name: `Implement · repo`. */
   tabName: string;
   shortId: string;
 }
@@ -36,14 +36,10 @@ export function sessionView(s: Session, look: SessionLookup): SessionView {
   const stepName = s.stepId;
   const specLabel = t('space.ade.needs.scope.spec.label');
   const id = shortId(s.id);
-  const review = s.purpose === 'review';
   const named = (...parts: string[]): string => parts.filter(Boolean).join(' · ');
-  const reviewLabel = t('space.ade.review.agent.label');
   const resumed = (name: string): string =>
     s.resumes ? t('space.ade.sessionList.resumed.label', { name }) : name;
-  const tabName = review
-    ? reviewLabel
-    : resumed(named(stepName || agentSessionName(id), repo || specLabel));
+  const tabName = resumed(named(stepName || agentSessionName(id), repo || specLabel));
   return {
     session: s,
     kind: activityKind(s),

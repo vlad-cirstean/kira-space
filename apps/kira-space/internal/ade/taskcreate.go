@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"sync"
 	"time"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -14,36 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/approvals"
 	"github.com/kirathecat/kira-studio/internal/ids"
-	"github.com/kirathecat/kira-studio/internal/ipcerr"
-	"github.com/kirathecat/kira-studio/internal/prompts"
 	"github.com/kirathecat/kira-studio/packages/theme/src/i18n"
 )
-
-// An orchestrator asks the user to approve a child task; each create_task call blocks, lock-free,
-// until answered, timed out or abandoned.
-
-type taskVerdict int
-
-const (
-	taskApproved taskVerdict = iota
-	taskDenied
-	taskTimedOut
-	taskAbandoned
-)
-
-type taskRequest struct {
-	ref      string
-	parentID string
-	item     approvals.Item
-	result   chan taskVerdict // buffered 1: the one resolver never blocks
-}
-
-// taskRequests holds open requests; items open and close under mu so a fast answer cannot precede
-// opening.
-type taskRequests struct {
-	mu   sync.Mutex
-	byID map[string]*taskRequest
-}
 
 type taskCreateRepo struct {
 	CodeRepoID string `json:"codeRepoId"`
@@ -71,82 +42,11 @@ type childPlan struct {
 	step        string
 }
 
-func taskCreateItemID(ref string) string { return approvals.KindTaskCreate + ":" + ref }
-
-// taskCreateOwner answers task.create approvals items.
-type taskCreateOwner struct{ b *TaskBoard }
-
-// Answer approves or denies; the item has no options.
-func (o taskCreateOwner) Answer(ref string, a approvals.Answer) error {
-	v := taskDenied
-	if a.Approve {
-		v = taskApproved
-	}
-	if !o.b.resolveTaskRequest(ref, v) {
-		return ipcerr.NotFoundNamed("approval")
-	}
-	return nil
-}
-
-func (b *TaskBoard) taskRequestWait() time.Duration {
-	if b.deps.TaskRequestWait > 0 {
-		return b.deps.TaskRequestWait
-	}
-	return prompts.AnswerWait
-}
-
-// resolveTaskRequest withdraws the item and hands the call the verdict; first resolver wins, false
-// if already resolved.
-func (b *TaskBoard) resolveTaskRequest(ref string, v taskVerdict) bool {
-	q := &b.taskReqs
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	r := q.byID[ref]
-	if r == nil {
-		return false
-	}
-	delete(q.byID, ref)
-	if b.deps.Approvals != nil {
-		b.deps.Approvals.Remove(taskCreateItemID(ref))
-	}
-	r.result <- v
-	return true
-}
-
-func (b *TaskBoard) abandonTaskRequests(taskID string) {
-	q := &b.taskReqs
-	q.mu.Lock()
-	var refs []string
-	for ref, r := range q.byID {
-		if r.parentID == taskID {
-			refs = append(refs, ref)
-		}
-	}
-	q.mu.Unlock()
-	for _, ref := range refs {
-		b.resolveTaskRequest(ref, taskAbandoned)
-	}
-}
-
-func (b *TaskBoard) abandonAllTaskRequests() {
-	q := &b.taskReqs
-	q.mu.Lock()
-	refs := make([]string, 0, len(q.byID))
-	for ref := range q.byID {
-		refs = append(refs, ref)
-	}
-	q.mu.Unlock()
-	for _, ref := range refs {
-		b.resolveTaskRequest(ref, taskAbandoned)
-	}
-}
-
 // maxOpenTaskRequests caps the create_task approvals one orchestrator holds open at once, so a
 // looping or parallel agent cannot flood the queue. Only agent.confirmTaskCreate opens approvals.
 const maxOpenTaskRequests = 3
 
-func (b *TaskBoard) openTaskRequest(parentID string, p childPlan, expires time.Time) (*taskRequest, error) {
-	ref := ids.NewID()
+func (b *TaskBoard) openTaskRequest(parentID string, p childPlan, expires time.Time) (*agentRequest, error) {
 	pl := taskCreatePayload{
 		ParentTaskID: parentID, ParentTitle: p.parentTitle, Title: p.title,
 		Workflow: p.workflow, Repos: p.repos, Brief: p.brief,
@@ -159,33 +59,18 @@ func (b *TaskBoard) openTaskRequest(parentID string, p childPlan, expires time.T
 		// Plain strings and slices only; a failure is a programming error.
 		panic("ade: task request payload: " + err.Error())
 	}
-	r := &taskRequest{ref: ref, parentID: parentID, result: make(chan taskVerdict, 1)}
-	r.item = approvals.Item{
-		ID: taskCreateItemID(ref), Kind: approvals.KindTaskCreate, CreatedAt: b.deps.Now().UnixMilli(), ExpiresAt: expires.UnixMilli(),
-		Origin:    approvals.Origin{Task: p.parentTitle, Step: p.step, Source: p.source},
-		Target:    approvals.Target{Name: p.title, Kind: "task"},
-		Operation: approvals.Operation{Class: "create", Tone: "caution"},
-		Reason:    "request", Payload: raw,
-		Title: i18n.T("backend.prompt.taskCreate.title", map[string]string{"task": p.parentTitle}),
-	}
-	q := &b.taskReqs
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	if q.byID == nil {
-		q.byID = map[string]*taskRequest{}
-	}
-	open := 0
-	for _, o := range q.byID {
-		if o.parentID == parentID {
-			open++
+	r, open := b.openAgentRequest(approvals.KindTaskCreate, parentID, nil, maxOpenTaskRequests, func(string) approvals.Item {
+		return approvals.Item{
+			CreatedAt: b.deps.Now().UnixMilli(), ExpiresAt: expires.UnixMilli(),
+			Origin:    approvals.Origin{Task: p.parentTitle, Step: p.step, Source: p.source},
+			Target:    approvals.Target{Name: p.title, Kind: "task"},
+			Operation: approvals.Operation{Class: "create", Tone: "caution"},
+			Reason:    "request", Payload: raw,
+			Title: i18n.T("backend.prompt.taskCreate.title", map[string]string{"task": p.parentTitle}),
 		}
-	}
-	if open >= maxOpenTaskRequests {
+	})
+	if r == nil {
 		return nil, agentmcp.ToolError(fmt.Sprintf("%d create_task requests are already waiting for the user's answer. Wait for pending task requests to be answered before asking for more.", open))
-	}
-	q.byID[ref] = r
-	if b.deps.Approvals != nil {
-		b.deps.Approvals.Put(r.item)
 	}
 	return r, nil
 }
@@ -204,7 +89,7 @@ func (b *TaskBoard) SpawnTask(ctx context.Context, call agentmcp.SpaceCall, args
 		}
 		return res, err
 	}
-	wait := b.taskRequestWait()
+	wait := b.agentRequestWait()
 	req, err := b.openTaskRequest(call.TaskID, plan, b.deps.Now().Add(wait))
 	if err != nil {
 		return agentmcp.CreateTaskResult{}, err
@@ -212,24 +97,15 @@ func (b *TaskBoard) SpawnTask(ctx context.Context, call agentmcp.SpaceCall, args
 	op := b.startAgentOp(ctx, opAgentApproval, call.TaskID, plan.title)
 	b.notifyBoard()
 
-	timer := time.NewTimer(wait)
-	defer timer.Stop()
-	var verdict taskVerdict
-	select {
-	case verdict = <-req.result:
-	case <-timer.C:
-		verdict = b.finishWait(req, taskTimedOut)
-	case <-ctx.Done():
-		verdict = b.finishWait(req, taskAbandoned)
-	}
+	verdict := b.waitAgentRequest(ctx, req, wait)
 	finishApprovalOp(op, verdict)
 	res := agentmcp.CreateTaskResult{Title: plan.title}
 	switch verdict {
-	case taskApproved:
+	case requestApproved:
 		return b.createChild(call, plan, res)
-	case taskDenied:
+	case requestDenied:
 		res.Outcome, res.Next = agentmcp.TaskDenied, "The user denied this task. Do not retry it unchanged: continue without it or change the request."
-	case taskTimedOut:
+	case requestTimedOut:
 		res.Outcome, res.Next = agentmcp.TaskTimeout, fmt.Sprintf("The user did not answer within %s. Call create_task again if the work is still needed.", waitText(wait))
 	default:
 		res.Outcome, res.Next = agentmcp.TaskFailed, "The request was withdrawn before the user answered."
@@ -246,12 +122,6 @@ func (b *TaskBoard) recordAutoCreate(parentID, childID, title string) {
 	if err := b.appendEvent(parentID, model.AdeEventAutoAccept, kiraActor, eventData{Cause: adewire.CauseTaskCreate, ChildID: childID, Title: title}); err != nil {
 		slog.Warn("ade: record auto-created task", "scope", "ade", "task", parentID, "err", err)
 	}
-}
-
-// finishWait withdraws a call whose wait ended; the verdict is the raced-in answer, if any.
-func (b *TaskBoard) finishWait(r *taskRequest, v taskVerdict) taskVerdict {
-	b.resolveTaskRequest(r.ref, v)
-	return <-r.result
 }
 
 func (b *TaskBoard) planChildTask(ctx context.Context, call agentmcp.SpaceCall, args agentmcp.CreateTaskArgs) (childPlan, error) {
@@ -308,7 +178,7 @@ func (b *TaskBoard) createChild(call agentmcp.SpaceCall, p childPlan, res agentm
 	defer mu.Unlock()
 	ctx := b.ctx
 	tc, err := b.loadTaskCtx(call.TaskID)
-	if err != nil || !model.IsWorkKind(tc.task.Kind) || tc.task.ParentID != "" {
+	if err != nil || tc.task.ParentID != "" {
 		return fail("The parent task is archived or cannot take child tasks, so the task was not created.")
 	}
 	rows, err := b.deps.Tasks.PlanRows()

@@ -8,6 +8,7 @@ const (
 	AdeEventStepFinish   = "step.finish"
 	AdeEventWorkflowPick = "workflow.pick"
 	AdeEventStatusSet    = "status.set"
+	AdeEventWaitingSet   = "waiting.set"
 	AdeEventMessage      = "message"
 	AdeEventStopReminder = "stop.reminder"
 	AdeEventAutoAccept   = "auto.accept"
@@ -61,11 +62,9 @@ type AdeTaskEvent struct {
 	DeliveredAt int64
 }
 
-// AdeStatusText is a status: the newest status.set event's text, waiting line and writer.
-type AdeStatusText struct{ Status, WaitingOn, ByRole, BySession, ByName string }
+// AdeWaiting is a waiting line: the newest waiting.set (or legacy status.set) event's text and
+// writer.
+type AdeWaiting struct{ WaitingOn, ByRole, BySession, ByName string }
 
-// Limits of a status.set event's text, in runes.
-const (
-	AdeStatusMax    = 20
-	AdeWaitingOnMax = 40
-)
+// AdeWaitingOnMax is the limit of a waiting line, in runes.
+const AdeWaitingOnMax = 40

@@ -98,8 +98,7 @@ func userTrigger(ctx context.Context) bool {
 // recordPanelEdit adds a user edit to the pending set; a later edit keeps its first before value,
 // and a self-undoing edit drops out.
 func (b *TaskBoard) recordPanelEdit(taskID, key, kind, label, before, after string) {
-	tc, err := b.loadTaskCtx(taskID)
-	if err != nil || tc.task.Kind == model.AdeTaskKindReview {
+	if _, err := b.loadTaskCtx(taskID); err != nil {
 		return
 	}
 	// Nothing to forward to until an agent session has existed for the task.
@@ -243,10 +242,6 @@ func (b *TaskBoard) PanelForward(_ context.Context, taskID string) (adewire.Pane
 	}
 	b.panelEdits.mu.Lock()
 	defer b.panelEdits.mu.Unlock()
-	if tc.task.Kind == model.AdeTaskKindReview {
-		delete(b.panelEdits.byTask, taskID)
-		return out, nil
-	}
 	set := b.panelEdits.byTask[taskID]
 	if set == nil || len(set.order) == 0 {
 		return out, nil

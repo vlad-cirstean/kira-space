@@ -9,6 +9,7 @@ import {
   openTask,
   showDetailsTimeline,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -16,7 +17,6 @@ import type { ControlSnapshot } from './support/types';
 // Contract ade-timeline; backend half: flows/adeflow TestTaskTimeline (timeline_test.go). The rail
 // is the Main tab's top; the events join the Details list behind its Timeline toggle.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';
 
 interface TimelineFx {
@@ -38,7 +38,6 @@ interface TimelineFx {
   stepsText: string;
   closed?: number;
   total?: number;
-  status: string;
   waitingOn: string;
   needsYou: boolean;
 }
@@ -305,22 +304,6 @@ test('contract: a sub-task made without approval shows its line and Undo archive
   await expect(entry).toContainText(`Created sub-task ${event.title} without asking`);
   await entry.locator(t('ade-timeline-undo')).click();
   await expect(page.locator(t('confirm-dialog'))).toBeVisible();
-});
-
-test('contract: a review task that became a task shows its kind.change line', async ({
-  relaunch,
-}) => {
-  const event = contract<TimelineFx['events'][number]>('ade-review-task-write', 'Event#kindChange');
-  const { window: page } = await openPlan(relaunch, [
-    timelineSnapshot((tl) => {
-      tl.events = [{ ...event, id: 'e_kind', taskId: TASK, at: Date.now() }];
-    }),
-  ]);
-  await openActivity(page, TASK);
-  await showDetailsTimeline(page);
-  await expect(
-    page.locator(`${t('ade-details-timeline-entry')}[data-event="kind.change"]`),
-  ).toContainText('Review task became a task so an agent could write to it');
 });
 
 // Contract ade-kira-timeline; backend half: flows/adeflow TestKiraTimeline. Lines in its order.

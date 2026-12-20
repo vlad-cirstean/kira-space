@@ -1,13 +1,12 @@
 import { expect, test } from './fixtures';
 import { type AdeBoardFx, adeBoard, openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
 // Handover drafts in the Notes chain. Contract ade-notes; backend half: adeflow TestUnifiedNotes.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 interface HandoverFx {
   id: string;

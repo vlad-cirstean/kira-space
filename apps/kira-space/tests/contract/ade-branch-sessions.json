@@ -106,6 +106,7 @@
       "rebaseInProgress": false,
       "setup": {},
       "taskId": "<id:3>",
+      "temp": true,
       "tip": "<masked>",
       "upstream": "",
       "upstreamAhead": 0,
