@@ -303,7 +303,7 @@ function sessionItems(c: Ctx): NeedsItem[] {
   const taskIds = new Set(c.i.board.tasks.map((t) => t.id));
   const out: NeedsItem[] = [];
   for (const s of c.i.sessions) {
-    if (s.purpose === 'review' || !taskIds.has(s.taskId)) continue;
+    if (!taskIds.has(s.taskId)) continue;
     const base = { taskId: s.taskId, branchId: s.branchId, sessionId: s.id };
     const kind = activityKind(s);
     const running = s.mode === 'tui' && s.state === 'running';
@@ -476,7 +476,7 @@ export function buildNeedsYou(i: NeedsYouInput): NeedsItem[] {
   const branches = new Map(i.board.branches.map((b) => [b.id, b]));
   const sessionsOf = new Map<string, Session[]>();
   for (const s of i.sessions) {
-    if (s.purpose === 'review' || !s.branchId) continue;
+    if (!s.branchId) continue;
     sessionsOf.set(s.branchId, [...(sessionsOf.get(s.branchId) ?? []), s]);
   }
   const c: Ctx = {

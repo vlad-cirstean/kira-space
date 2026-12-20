@@ -91,14 +91,6 @@ export const AGENT_CASES: AgentCase[] = [
     tip: 'Agent finished, result not viewed',
     count: '',
   },
-  {
-    name: 'an open review session does not count',
-    sessions: [{ ...OPEN, purpose: 'review' }],
-    state: 'none',
-    glyph: 'circle',
-    tip: 'No agent open',
-    count: '',
-  },
 ];
 
 /** Wire sessions of one case on a task. Headless, so the wire `activity` drives the state. */
@@ -118,7 +110,6 @@ export function sessionsOf(taskId: string, c: AgentCase): Record<string, unknown
     stepId: '',
     runId: '',
     resumes: '',
-    purpose: '',
     cwd: '',
     sandbox: null,
     startedAt: 1_790_060_400_000,

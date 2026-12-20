@@ -8959,9 +8959,6 @@
             "label": "Submit review"
           }
         },
-        "agent": {
-          "label": "Review agent"
-        },
         "approve": {
           "tooltip": "Tell the orchestrator you approve this branch"
         },

@@ -885,7 +885,6 @@ export interface Session {
   stepId: string;
   runId: string /* headless */;
   resumes: string /* headless claude id */;
-  purpose: '' | 'review';
   cwd: string;
   sandbox: RunSandboxBadge | null /* tui manual step */;
   startedAt: number;

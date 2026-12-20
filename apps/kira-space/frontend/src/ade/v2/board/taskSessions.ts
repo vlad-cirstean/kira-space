@@ -21,10 +21,9 @@ export interface TaskSessions {
 }
 
 /** Empty grey circle: no agent open. Check: an agent is open, none running. Input, running and
- * unseen win in that order. Review sessions belong to the review agent and never count. */
+ * unseen win in that order. */
 export function taskSessionsOf(sessions: readonly Session[]): TaskSessions {
-  const own = sessions.filter((s) => s.purpose !== 'review');
-  const live = own.filter((s) => s.state === 'running');
+  const live = sessions.filter((s) => s.state === 'running');
   const working = live.filter((s) => {
     const kind = activityKind(s);
     return kind === 'working' || kind === 'waiting';
@@ -32,16 +31,16 @@ export function taskSessionsOf(sessions: readonly Session[]): TaskSessions {
   let state: TaskSessionState = 'none';
   if (live.some((s) => activityKind(s) === 'input')) state = 'input';
   else if (working.length > 0) state = 'running';
-  else if (own.some((s) => activityKind(s) === 'unseen')) state = 'unseen';
+  else if (sessions.some((s) => activityKind(s) === 'unseen')) state = 'unseen';
   else if (live.length > 0) state = 'open';
   return { state, count: state === 'running' ? working.length : live.length };
 }
 
-/** The own session that spoke last: newest `lastMessageAt` with text, ties by recent activity;
+/** The session that spoke last: newest `lastMessageAt` with text, ties by recent activity;
  * null when none has. */
 export function lastSaidOf(sessions: readonly Session[]): Session | null {
   return sessions
-    .filter((s) => s.purpose !== 'review' && s.lastMessage)
+    .filter((s) => s.lastMessage)
     .reduce<Session | null>((a, b) => {
       if (!a) return b;
       const d = (b.lastMessageAt ?? 0) - (a.lastMessageAt ?? 0);
@@ -52,8 +51,7 @@ export function lastSaidOf(sessions: readonly Session[]): Session | null {
 /** The session a click on the indicator opens: the one that set its state (input, else most recent
  * working, else most recent unseen, else most recent live); `''` when none. */
 export function leadSessionOf(sessions: readonly Session[]): string {
-  const own = sessions.filter((s) => s.purpose !== 'review');
-  const live = own.filter((s) => s.state === 'running');
+  const live = sessions.filter((s) => s.state === 'running');
   const recent = (list: readonly Session[]): string =>
     list.reduce<Session | null>((a, b) => (a && a.lastActiveAt >= b.lastActiveAt ? a : b), null)
       ?.id ?? '';
@@ -64,7 +62,7 @@ export function leadSessionOf(sessions: readonly Session[]): string {
     return kind === 'working' || kind === 'waiting';
   });
   if (working.length > 0) return recent(working);
-  const unseen = own.filter((s) => activityKind(s) === 'unseen');
+  const unseen = sessions.filter((s) => activityKind(s) === 'unseen');
   if (unseen.length > 0) return recent(unseen);
   return recent(live);
 }
