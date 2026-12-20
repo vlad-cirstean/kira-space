@@ -77,24 +77,3 @@ func readSequencerTodoKind(gitDir string) gitpreflight.InProgressKind {
 	}
 	return ""
 }
-
-// abortVerb maps an InProgressKind to its git subcommand.
-var abortVerb = map[gitpreflight.InProgressKind]string{
-	gitpreflight.InProgressMerge:      "merge",
-	gitpreflight.InProgressCherryPick: "cherry-pick",
-	gitpreflight.InProgressRevert:     "revert",
-	gitpreflight.InProgressRebase:     "rebase",
-}
-
-// AbortArgs is the argv that abandons an in-progress operation, except unmergedOnly; bisect aborts
-// with `git bisect reset`.
-func AbortArgs(kind gitpreflight.InProgressKind) ([]string, bool) {
-	if kind == gitpreflight.InProgressBisect {
-		return []string{"bisect", "reset"}, true
-	}
-	verb, ok := abortVerb[kind]
-	if !ok {
-		return nil, false
-	}
-	return []string{verb, "--abort"}, true
-}

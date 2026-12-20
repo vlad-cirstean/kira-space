@@ -105,9 +105,21 @@ func TestADETaskEveryFailure(t *testing.T) {
 	if out, err := rebase.CombinedOutput(); err == nil {
 		t.Fatalf("rebase onto the clashing main succeeded:\n%s", out)
 	}
-	if err := app.W.AdeTask.AbortRebase(ctx, adewire.BranchArgs{BranchID: apiBr.ID}); err != nil {
-		t.Fatalf("AbortRebase: %v", err)
+	inProgress := func() bool {
+		for _, br := range board(t, app).Branches {
+			if br.ID == apiBr.ID {
+				return br.RebaseInProgress
+			}
+		}
+		return false
 	}
+	testx.WaitUntil(t, waitFor, inProgress)
+	abort := exec.Command("git", "rebase", "--abort")
+	abort.Dir = apiBr.Worktree
+	if out, err := abort.CombinedOutput(); err != nil {
+		t.Fatalf("git rebase --abort: %v\n%s", err, out)
+	}
+	testx.WaitUntil(t, waitFor, func() bool { return !inProgress() })
 	if got := gitOut(t, apiBr.Worktree, "rev-parse", "HEAD"); got != before {
 		t.Fatalf("api tip after abort = %s, want %s", got, before)
 	}

@@ -617,10 +617,6 @@ export function useAskOrchestrator() {
   });
 }
 
-export function useAbortRebase() {
-  return useMutation({ mutationFn: (args: BranchArgs) => control.adeTaskAbortRebase(args) });
-}
-
 export function useSetBranchBase() {
   return useMutation({
     mutationFn: (args: SetBranchBaseArgs) => control.adeTaskSetBranchBase(args),

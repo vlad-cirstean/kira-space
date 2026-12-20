@@ -419,14 +419,11 @@ test('a running setup shows a ticking preparing tag', async ({ relaunch }) => {
   await expect.poll(async () => tag.getAttribute('aria-label')).not.toBe(first);
 });
 
-test('See error opens the task with the failed setup log, Retry setup sends the branch', async ({
+test('a failed setup shows its log in the task, Retry setup sends the branch', async ({
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch);
-  await page
-    .locator('[data-testid="ade-task"][data-task-id="T_search"] [data-testid="ade-see-error"]')
-    .click();
-  await expect(page.locator('[data-testid="ade-main-tab"]')).toBeVisible();
+  await openTask(page, 'T_search');
   const setup = page.locator('[data-testid="ade-worktree-setup"]');
   await expect(setup).toBeVisible();
   await expect(setup).toContainText('failed');

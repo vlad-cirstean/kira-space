@@ -341,7 +341,6 @@ export const IPC = {
   adeTaskSetQueuedAfter: 'kira:adetask:setQueuedAfter',
   adeTaskRebasePreview: 'kira:adetask:rebasePreview',
   adeTaskAskOrchestrator: 'kira:adetask:askOrchestrator',
-  adeTaskAbortRebase: 'kira:adetask:abortRebase',
   adeTaskSetBranchBase: 'kira:adetask:setBranchBase',
   adeTaskSetBranchTemp: 'kira:adetask:setBranchTemp',
   adeTaskRepoBranches: 'kira:adetask:repoBranches',

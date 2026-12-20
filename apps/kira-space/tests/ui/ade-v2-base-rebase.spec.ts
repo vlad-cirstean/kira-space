@@ -235,10 +235,8 @@ test('a dirty worktree blocks Send until Autostash is on', async ({ relaunch }) 
   await expect(page.locator(t('ade-dialog-send'))).toBeEnabled();
 });
 
-test('a pending base shows its tag, Retry rebase, and Abort rebase asks first', async ({
-  relaunch,
-}) => {
-  const { window: page, control } = await open(relaunch, (b) => {
+test('a pending base shows its tag and Retry rebase', async ({ relaunch }) => {
+  const { window: page } = await open(relaunch, (b) => {
     Object.assign(branch(b, 'b_auth'), {
       base: 'develop',
       basePendingFrom: 'main',
@@ -248,15 +246,6 @@ test('a pending base shows its tag, Retry rebase, and Abort rebase asks first', 
   await expect(authTask(page).locator(t('ade-tag')).first()).toBeVisible();
   const authRow = await openBranchRow(page, 'T_auth', 'b_auth');
   await expect(authRow.locator(t('ade-rebase'))).toBeVisible();
-  await authRow.locator(t('ade-abort-rebase')).click();
-  await expect(page.getByText('Abort rebase?')).toBeVisible();
-  await expect(
-    page.locator(t('ade-confirm-dialog')).getByRole('button', { name: 'Cancel' }),
-  ).toHaveCount(0);
-  await expect(page.locator(t('ade-confirm-yes'))).toHaveText('Abort');
-  expect(calls(control, IPC.adeTaskAbortRebase)).toHaveLength(0);
-  await page.locator(t('ade-confirm-yes')).click();
-  await expect.poll(() => calls(control, IPC.adeTaskAbortRebase)).toHaveLength(1);
 });
 
 test('a missing base shows its tag and disables Review code', async ({ relaunch }) => {

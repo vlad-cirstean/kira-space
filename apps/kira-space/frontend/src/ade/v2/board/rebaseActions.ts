@@ -18,8 +18,7 @@ interface ActBase {
 export type RebaseAct =
   | (ActBase & { kind: 'rebase'; onto: BaseChoice | null; isRetry: boolean })
   | (ActBase & { kind: 'queue'; withId: string })
-  | (ActBase & { kind: 'changeBase'; draft: boolean })
-  | (ActBase & { kind: 'abortRebase' });
+  | (ActBase & { kind: 'changeBase'; draft: boolean });
 
 export interface RebaseActInput {
   branch: Branch;
@@ -198,16 +197,6 @@ function baseActs(i: RebaseActInput): RebaseAct[] {
       disabled: cbWhy !== null,
     },
   ];
-  if (!draft && b.rebaseInProgress) {
-    out.push({
-      kind: 'abortRebase',
-      id: 'abort-rebase',
-      label: branchParts('space.ade.rebase.abort.label'),
-      branchId: b.id,
-      tip: branchParts('space.ade.rebase.abort.tooltip', { branch: b.name }),
-      disabled: false,
-    });
-  }
   return out;
 }
 

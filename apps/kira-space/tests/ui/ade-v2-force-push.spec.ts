@@ -116,7 +116,7 @@ test('a push in flight shows the chip and no toast even past 2 s', async ({ rela
   await expect(toast(page)).toHaveCount(0);
 });
 
-test('a force push from the panel branch list shows the chip on that row', async ({ relaunch }) => {
+test('a force push from the panel branch list shows the chip on the card', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
     { channel: IPC.adeTaskBoard, response: unpushedBoard() },
     forcePushSnapshot(adeFixture('force-push'), true),
@@ -129,7 +129,7 @@ test('a force push from the panel branch list shows the chip on that row', async
   await row.click();
   await page.locator('[data-testid="ade-confirm-yes"]').click();
   const chip = page.locator(
-    '[data-testid="ade-task-branch-item"][data-branch-id="b_deps"] [data-testid="ade-op-status"][data-op="forcePush"]',
+    '[data-testid="ade-card"][data-task-id="T_deps"] [data-testid="ade-op-status"][data-op="forcePush"]',
   );
   await expect(chip.first()).toBeVisible();
   control.release(IPC.adeTaskForcePush);

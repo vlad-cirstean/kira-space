@@ -19,6 +19,16 @@ const pendingBase: Edit = (b) => {
   auth.basePendingFrom = 'main';
 };
 
+const queueable: Edit = (b) => {
+  pendingBase(b);
+  (b.pairs as unknown[]).push({
+    a: 'b_authui',
+    b: 'b_sara',
+    shared: ['src/payments/client.ts'],
+    conflicts: ['src/payments/client.ts'],
+  });
+};
+
 async function open(relaunch: Parameters<typeof openPlan>[0], edit: Edit) {
   const board = adeBoard(edit);
   return openPlan(relaunch, [{ channel: IPC.adeTaskBoard, response: board }]);
@@ -89,20 +99,18 @@ test('a pending-base row shows the tag and one action', async ({ relaunch }) => 
   const { window: page } = await open(relaunch, pendingBase);
   const r = page.locator(row('b_auth'));
   await expect(r.locator(t('ade-tag'))).toHaveAttribute('data-kind', 'rebasePending');
-  const cluster = r.locator(
-    `${t('ade-tag')}, [data-testid^="ade-rebase"], ${t('ade-abort-rebase')}`,
-  );
+  const cluster = r.locator(`${t('ade-tag')}, [data-testid^="ade-rebase"]`);
   await expect(cluster).toHaveCount(2);
 });
 
 test('state glyphs and danger actions stay visible; the action cluster shows on hover or keyboard focus', async ({
   relaunch,
 }) => {
-  const { window: page } = await open(relaunch, pendingBase);
+  const { window: page } = await open(relaunch, queueable);
   await page.mouse.move(0, 0);
   const r = page.locator(row('b_auth'));
   const head = page.locator(`${task('T_auth')} ${t('ade-card-head')}`);
-  const danger = page.locator(`${task('T_search')} ${t('ade-see-error')}`);
+  const danger = page.locator(`${row('b_authui')} ${t('ade-queue-after')}`);
   const idleVisible = [r.locator(t('ade-tag')), danger];
   for (const el of idleVisible) {
     await expect(el).toBeVisible();

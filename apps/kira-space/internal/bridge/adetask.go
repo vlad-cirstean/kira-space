@@ -444,14 +444,6 @@ func (s *AdeTaskService) AskOrchestrator(ctx context.Context, args adewire.AskAr
 	return r, adeTaskError(err)
 }
 
-func (s *AdeTaskService) AbortRebase(ctx context.Context, args adewire.BranchArgs) error {
-	ctx = adeUserCtx(ctx)
-	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
-		return err
-	}
-	return adeTaskError(s.Engine.AbortRebase(ctx, args))
-}
-
 func (s *AdeTaskService) SetBranchBase(ctx context.Context, args adewire.SetBranchBaseArgs) error {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {

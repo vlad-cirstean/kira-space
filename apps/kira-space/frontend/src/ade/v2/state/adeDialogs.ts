@@ -1,6 +1,5 @@
 import { useQueryClient } from '@tanstack/vue-query';
 import { t } from '@theme/i18n';
-import { errorText } from '@workbench/bridge/codedError';
 import { useConfirmDialogStore } from '@workbench/state/confirmDialog';
 import { defineStore } from 'pinia';
 import { reactive, ref } from 'vue';
@@ -20,7 +19,6 @@ import { useDialogCtx } from '../dialog/useDialogCtx';
 import { useLaunchOpener } from '../dialog/useLaunchOpener';
 import {
   adePromptPreviewOptions,
-  useAbortRebase,
   useArchiveRisk,
   useArchiveTask,
   useAskOrchestrator,
@@ -56,7 +54,6 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
   const override = ref(false);
   const autostash = ref(false);
   const error = ref('');
-  const abortTarget = ref<{ branchId: string; name: string } | null>(null);
   /** In-flight work: `rebase:<branch>`, `merge:<branch>:<target>`, `archive:<task>`. */
   const pending = reactive(new Set<string>());
 
@@ -64,7 +61,6 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
   const startM = useStartBranch();
   const askM = useAskOrchestrator();
   const baseM = useSetBranchBase();
-  const abortM = useAbortRebase();
   const mergeM = useRecordMerge();
   const beginMergeM = useBeginMerge();
   const endMergeM = useEndMerge();
@@ -181,23 +177,7 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
 
   function act(a: RebaseAct): void {
     const c = ctx.value;
-    if (a.kind === 'abortRebase') {
-      abortTarget.value = {
-        branchId: a.branchId,
-        name: c?.graph.byBranch.get(a.branchId)?.name ?? '',
-      };
-    } else if (c) open(a.kind === 'changeBase' ? changeBaseSpec(c, a) : rebaseSpec(c, a));
-  }
-
-  async function confirmAbort(): Promise<string | null> {
-    const t = abortTarget.value;
-    if (!t) return null;
-    try {
-      await abortM.mutateAsync({ branchId: t.branchId });
-      return null;
-    } catch (err) {
-      return errorText(err);
-    }
+    if (c) open(a.kind === 'changeBase' ? changeBaseSpec(c, a) : rebaseSpec(c, a));
   }
 
   /** Base picker's choice; the edited prompt no longer fits it. */
@@ -232,7 +212,6 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
     push,
     override,
     autostash,
-    abortTarget,
     error,
     waitingSetup,
     pending,
@@ -242,7 +221,6 @@ export const useAdeDialogsStore = defineStore('adeDialogs', () => {
     discardAnyway,
     archive,
     act,
-    confirmAbort,
     pickBase,
     merge,
     start,

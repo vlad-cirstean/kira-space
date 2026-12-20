@@ -50,35 +50,6 @@ func (e *RepoEntry) WorktreeInProgress(path string, status []porcelain.StatusEnt
 	return gitpreflight.ClassifyInProgress(files, gitpreflight.UnmergedPaths(porcelain.StatusResult{Entries: status}))
 }
 
-// WorktreeAbort aborts the operation in progress at path; errors when none or git has no abort.
-func (e *RepoEntry) WorktreeAbort(ctx context.Context, path string) error {
-	status, err := e.WorktreeStatus(ctx, path)
-	if err != nil {
-		return err
-	}
-	op := e.WorktreeInProgress(path, status)
-	if op == nil {
-		return fmt.Errorf("no operation is in progress in %s", path)
-	}
-	args, ok := gitops.AbortArgs(op.Kind)
-	if !ok {
-		return fmt.Errorf("git cannot abort a %s", op.Kind)
-	}
-	return e.Repo.Write(ctx, func(ctx context.Context) error {
-		res, rerr := gitclient.Run(ctx, e.Repo.Runner(), e.Repo.GitPath(), gitclient.Spec{
-			Dir: path, Args: args, ReadOnly: false, Setsid: true,
-		})
-		if ctx.Err() != nil || rerr != nil {
-			return gitclient.Classify(ctx, args, res, rerr)
-		}
-		if res.ExitCode != 0 {
-			_, msg := gitops.ClassifyOpError(string(res.Stderr), res.ExitCode)
-			return fmt.Errorf("git %s: %s", strings.Join(args, " "), msg)
-		}
-		return nil
-	})
-}
-
 // FastForwardWorktree runs `git merge --ff-only` to target in the worktree at dir; git's message is
 // the error.
 func (e *RepoEntry) FastForwardWorktree(ctx context.Context, dir, target string) error {

@@ -50,8 +50,6 @@ export const BRANCH_ACTION_ICON: Record<BranchActionKind, string> = {
   rebase: 'repo-sync',
   queue: 'list-ordered',
   changeBase: 'git-branch',
-  abortRebase: 'debug-stop',
-  seeError: 'bug',
   start: 'debug-start',
 };
 

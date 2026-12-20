@@ -1,5 +1,13 @@
 import { expect, test } from './fixtures';
-import { adeCard, emitAgentEvent, emitAgentSessions, openPlan, openTask } from './support/adeV2';
+import {
+  adeBoard,
+  adeCard,
+  emitAgentEvent,
+  emitAgentSessions,
+  openBranchRow,
+  openPlan,
+  openTask,
+} from './support/adeV2';
 import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -61,4 +69,33 @@ test('the panel header shows the same chip as a button', async ({ relaunch }) =>
   await expect(
     page.locator(`${t('ade-task')} ${t('ade-task-status')}[data-kind="question"]`),
   ).toHaveJSProperty('tagName', 'BUTTON');
+});
+
+test('a branch row has no op chip, no Abort rebase and no See error', async ({ relaunch }) => {
+  const board = adeBoard((b) => {
+    const auth = b.branches.find((br) => br.id === 'b_auth');
+    Object.assign(auth ?? {}, { base: 'develop', basePendingFrom: 'main', rebaseInProgress: true });
+    (b.pairs as unknown[]).push({
+      a: 'b_authui',
+      b: 'b_sara',
+      shared: ['src/payments/client.ts'],
+      conflicts: ['src/payments/client.ts'],
+    });
+  });
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: board },
+  ]);
+  const auth = page.locator(`${t('ade-branch-row')}[data-branch-id="b_auth"]`);
+  await expect(auth.locator(t('ade-tag'))).toHaveAttribute('data-kind', 'rebasePending');
+  await auth.hover();
+  await expect(auth.locator(t('ade-rebase')).first()).toBeVisible();
+  await expect(auth.locator(t('ade-abort-rebase'))).toHaveCount(0);
+  await expect(page.locator(t('ade-see-error'))).toHaveCount(0);
+  await expect(page.locator(t('ade-op-status'))).toHaveCount(0);
+  await expect(
+    page.locator(`${t('ade-branch-row')}[data-branch-id="b_authui"] ${t('ade-queue-after')}`),
+  ).toBeVisible();
+  const row = await openBranchRow(page, 'T_auth', 'b_auth');
+  await row.click({ button: 'right' });
+  await expect(page.locator(t('menu-item-ade-fix-abort-rebase'))).toHaveCount(0);
 });

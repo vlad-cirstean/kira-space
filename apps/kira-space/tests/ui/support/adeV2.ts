@@ -365,7 +365,6 @@ export function adeV2Control(extra: readonly ControlSnapshot[] = []): ControlSna
     { channel: IPC.adeTaskSetQueuedAfter },
     { channel: IPC.adeTaskRebasePreview, response: REBASE_PREVIEW },
     { channel: IPC.adeTaskAskOrchestrator, response: { delivered: false, noOp: false } },
-    { channel: IPC.adeTaskAbortRebase },
     { channel: IPC.adeTaskSetBranchBase },
     { channel: IPC.adeTaskSetBranchTemp },
     { channel: IPC.adeTaskSetTaskBranch, response: adeFixture('branch') },

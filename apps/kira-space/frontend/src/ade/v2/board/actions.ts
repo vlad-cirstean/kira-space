@@ -63,14 +63,7 @@ export function taskCell(i: TaskCellInput): TaskCell | null {
   return null;
 }
 
-export type BranchActionKind =
-  | 'seeError'
-  | 'forcePush'
-  | 'rebase'
-  | 'queue'
-  | 'changeBase'
-  | 'abortRebase'
-  | 'start';
+export type BranchActionKind = 'forcePush' | 'rebase' | 'queue' | 'changeBase' | 'start';
 
 export interface BranchAction {
   kind: BranchActionKind;
@@ -78,7 +71,7 @@ export interface BranchAction {
   tip: string;
   tipParts?: readonly TextPart[];
   disabled?: boolean;
-  /** `rebase` / `queue` / `changeBase` / `abortRebase`: what the button runs. */
+  /** `rebase` / `queue` / `changeBase`: what the button runs. */
   act?: RebaseAct;
 }
 
@@ -234,13 +227,6 @@ const setupFailed: Rule = (i) =>
         t('space.ade.needs.kind.setupFailed.label'),
         'red',
         i.branch.setup.note || t('space.ade.board.branchTag.setupFailed.tooltip'),
-        [
-          {
-            kind: 'seeError',
-            label: t('space.ade.needs.action.seeError.label'),
-            tip: t('space.ade.board.branchTag.setupLog.tooltip'),
-          },
-        ],
       )
     : null;
 
@@ -302,7 +288,6 @@ const SHORT = {
   rebase: 'common.rebase.label',
   queue: 'space.ade.rebase.queueAfterShort.label',
   changeBase: 'space.ade.rebase.changeBase.label',
-  abortRebase: 'space.ade.rebase.abort.label',
 } as const satisfies Record<RebaseAct['kind'], MessageKey>;
 
 function actionOf(act: RebaseAct): BranchAction {
@@ -345,7 +330,7 @@ const rebasePending: Rule = (i) => {
       t('space.ade.board.branchTag.rebasePending.label'),
       'amber',
       plain(parts),
-      actsOf(i, 'rebase-retry', 'abort-rebase'),
+      actsOf(i, 'rebase-retry'),
     ),
     tipParts: parts,
   };
@@ -358,7 +343,6 @@ const rebaseInProgress: Rule = (i) =>
         t('space.ade.board.branchTag.rebaseInProgress.label'),
         'amber',
         t('space.ade.board.branchTag.rebaseInProgress.tooltip'),
-        actsOf(i, 'abort-rebase'),
       )
     : null;
 

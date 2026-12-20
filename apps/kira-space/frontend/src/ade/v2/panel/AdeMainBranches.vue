@@ -51,7 +51,7 @@ const forcePushTarget = ref<ForcePushTarget | null>(null);
 
 const itemEls = ref<Record<string, HTMLElement | null>>({});
 
-// A board branch row or See error asks for its row here; the block may mount after the request.
+// A board branch row asks for its row here; the block may mount after the request.
 watch(
   () => [ui.revealBranch, lines.value.length] as const,
   async ([want]) => {
@@ -61,10 +61,8 @@ watch(
       ui.setFoldOpen('panel', props.card.task.id, true);
     await nextTick();
     const item = itemEls.value[want.branchId];
-    const setup = item?.querySelector('[data-testid="ade-worktree-setup"]');
-    const target = want.setup && setup ? setup : item;
-    if (!target) return;
-    revealElement(target);
+    if (!item) return;
+    revealElement(item);
     ui.revealBranch = null;
   },
   { immediate: true },

@@ -2871,9 +2871,6 @@
     }
   },
   "common": {
-    "abort": {
-      "label": "Abort"
-    },
     "action": {
       "add": {
         "label": "Add"
@@ -7274,10 +7271,6 @@
   },
   "space": {
     "ade": {
-      "abortConfirm": {
-        "body": "Runs git rebase --abort on “{branch}”. The branch returns to where it was before the rebase; the base stays changed until a rebase completes.",
-        "title": "Abort rebase?"
-      },
       "activity": {
         "input": {
           "status": "Needs input"
@@ -7600,9 +7593,6 @@
           },
           "setupFailed": {
             "tooltip": "The setup script failed in this worktree"
-          },
-          "setupLog": {
-            "tooltip": "Open the setup log"
           },
           "sharesFiles": {
             "label": "After {branch}",
@@ -8154,9 +8144,6 @@
         "action": {
           "acknowledge": {
             "label": "Acknowledge"
-          },
-          "seeError": {
-            "label": "See error"
           }
         },
         "detail": {
@@ -8762,10 +8749,6 @@
         }
       },
       "rebase": {
-        "abort": {
-          "label": "Abort rebase",
-          "tooltip": "Abort the unfinished rebase in {branch}"
-        },
         "baseMissing": {
           "tooltip": "Base {base} is gone, change the base first"
         },

@@ -42,7 +42,6 @@ import AdeBranchChips from './AdeBranchChips.vue';
 import AdeBranchMarks from './AdeBranchMarks.vue';
 import AdeBranchPr from './AdeBranchPr.vue';
 import AdeBranchTip from './AdeBranchTip.vue';
-import AdeOpStatus from './AdeOpStatus.vue';
 import AdeTagIcon from './AdeTagIcon.vue';
 import { BRANCH_ACTION_ICON, BRANCH_TAG_GLYPH, rowActionSplit } from './glyphs';
 import { BRANCH_GRID, GROUND_ROW, HOVER_OVERLAY, SLOT } from './taskGrid';
@@ -104,8 +103,6 @@ const VARIANT: Record<BranchAction['kind'], 'dialog' | 'dialog-danger'> = {
   rebase: 'dialog',
   queue: 'dialog-danger',
   changeBase: 'dialog',
-  abortRebase: 'dialog-danger',
-  seeError: 'dialog-danger',
   start: 'dialog',
 };
 const TESTID: Record<BranchAction['kind'], string> = {
@@ -113,12 +110,10 @@ const TESTID: Record<BranchAction['kind'], string> = {
   rebase: 'ade-rebase',
   queue: 'ade-queue-after',
   changeBase: 'ade-change-base',
-  abortRebase: 'ade-abort-rebase',
-  seeError: 'ade-see-error',
   start: 'ade-start',
 };
 // Rebase acts and force push are in the fix items; the overflow adds the rest.
-const MENU_KINDS: readonly BranchAction['kind'][] = ['seeError', 'start'];
+const MENU_KINDS: readonly BranchAction['kind'][] = ['start'];
 
 const tagText = computed(() => tagLabel(props.row.tag, liveNow.value.getTime()));
 const split = computed(() => rowActionSplit(props.row.tag.actions));
@@ -132,9 +127,7 @@ function act(a: BranchAction): void {
   const row = props.row;
   if (a.act) dialogs.act(a.act);
   else if (a.kind === 'forcePush') emit('forcePush');
-  else if (a.kind === 'seeError') {
-    ui.showBranch(row.branch.taskId, row.id, true);
-  } else if (a.kind === 'start') {
+  else if (a.kind === 'start') {
     dialogs.start(row.id).catch((err: unknown) => failAction(row.branch.taskId, err));
   }
 }
@@ -309,7 +302,6 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
       <AdeBranchTip v-model:open="tipOpen" :row="row" :hue="hue">
         <div data-slot="ade-row-body" :class="ADE_ROW_BODY">
           <ColourChip :hue="repoHue" data-testid="ade-branch-repo">{{ row.repo }}</ColourChip>
-          <AdeOpStatus :task-id="row.branch.taskId" :branch-id="row.id" />
           <BranchChip
             v-if="row.base"
             :name="baseName"
@@ -516,7 +508,6 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
           </span>
         </div>
         <div class="flex shrink-0 items-center gap-1">
-          <AdeOpStatus :task-id="row.branch.taskId" :branch-id="row.id" />
           <TooltipIconButton
             v-for="a in split.shown.filter((x) => VARIANT[x.kind] === 'dialog-danger')"
             :key="a.act?.id ?? a.kind"
