@@ -104,7 +104,6 @@ const boxClass = computed(() => {
           <div class="flex h-4.5 min-w-0 items-center gap-1.5">
             <span class="relative flex min-w-0 flex-1 items-center gap-1.5">
               <AdeTaskTitle :card="card" />
-              <AdeTaskKey :card="card" />
               <span
                 class="hidden group-hover/head:flex group-focus-visible/head:flex group-has-[:focus-visible]/head:flex has-[[data-state=open]]:flex has-[[data-pinned]]:flex"
                 :class="HOVER_OVERLAY"
@@ -113,6 +112,7 @@ const boxClass = computed(() => {
                 <AdeTaskAddMenu :card="card" />
               </span>
             </span>
+            <AdeTaskKey :card="card" />
           </div>
           <div class="flex h-4.5 min-w-0 items-center gap-1.5">
             <span :class="TASK_STATUS_CELL"

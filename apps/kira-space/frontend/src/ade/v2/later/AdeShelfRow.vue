@@ -61,8 +61,8 @@ const facts = computed(() =>
     </span>
     <span class="flex min-w-0 flex-1 items-center gap-1.5" data-testid="ade-shelf-title">
       <AdeTaskTitle :card="card" />
-      <AdeTaskKey :card="card" />
     </span>
+    <AdeTaskKey :card="card" />
     <AdeEstimateChip :card="card" />
     <AdeTaskStatus :line="card.line" :waits="card.waits" />
     <span
