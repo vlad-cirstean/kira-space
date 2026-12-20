@@ -176,6 +176,14 @@ type ReminderVars struct {
 	// Orchestrator adds the playbooks and agent.spawn line; Playbooks is the playbooks folder.
 	Orchestrator bool   `json:"orchestrator"`
 	Playbooks    string `json:"playbooks"`
+	// Kind is "review" or "parked" when a kind note applies, else empty. Owner: a review's author.
+	Kind  string `json:"kind"`
+	Owner string `json:"owner"`
+}
+
+type KindNoteVars struct {
+	Kind  string `json:"kind"`
+	Owner string `json:"owner"`
 }
 
 // StartVars fills the Start message; StepName is empty when the workflow has no open step.
@@ -193,6 +201,9 @@ type StartVars struct {
 	Files        FilesVars `json:"files"`
 	// Worktrees is the task's worktree folder; empty for a Docker host task.
 	Worktrees string `json:"worktrees"`
+	// Kind is "review" or "parked" when a kind note applies, else empty. Owner: a review's author.
+	Kind  string `json:"kind"`
+	Owner string `json:"owner"`
 }
 
 type KiraRequestVars struct {
@@ -403,6 +414,7 @@ var HeadlessSpaceInstructions = define(Entry{
 {{template "space.rule.finish"}}
 {{template "space.rule.status"}}
 {{template "space.rule.gitBookkeeping"}}
+Read state.yaml task.note first when it is set.
 Bad call: the reply's fix field holds the exact call to send.`,
 }, NoVars{})
 
@@ -587,7 +599,8 @@ var AdeStartMessage = define(Entry{
 	UsedByKey:  "llmPrompts.entry.adeStartMessage.usedBy.body",
 	Default: `Task: {{.Title}}{{if .JiraKey}}
 {{template "ade.jiraLine" .}}{{end}}
-{{template "ade.repoLine" .}}{{if .StepName}}
+{{template "ade.repoLine" .}}{{if .Kind}}
+{{template "ade.kindNote" .}}{{end}}{{if .StepName}}
 Step: {{.StepName}}{{end}}{{if .Handover}}
 {{template "ade.handoverBlock" .}}{{end}}
 {{template "headless.space.suffix"}}{{if .Worktrees}}
@@ -657,6 +670,14 @@ var AdeJiraLine = define(Entry{
 	UsedByKey:  "llmPrompts.entry.adeJiraLine.usedBy.body",
 	Default:    `- Jira: {{.JiraKey}} {{.JiraURL}}`,
 }, JiraLineVars{JiraKey: "KIRA-42", JiraURL: "https://jira.example.com/browse/KIRA-42"})
+
+var AdeKindNote = define(Entry{
+	ID: "ade.kindNote", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
+	TitleKey:   "llmPrompts.entry.adeKindNote.title",
+	PurposeKey: "llmPrompts.entry.adeKindNote.description",
+	UsedByKey:  "llmPrompts.entry.adeKindNote.usedBy.body",
+	Default: `{{if eq .Kind "review"}}Review: this is {{or .Owner "someone else"}}'s work. Read and test freely. Ask the user before you commit, push or change their branch; propose changes in your reply or a note.{{else if eq .Kind "parked"}}No git tracking: Kira tracks no merge order, conflicts or base for this task's branches.{{end}}`,
+}, KindNoteVars{Kind: "review", Owner: "Sara"})
 
 var AdeKiraRequest = define(Entry{
 	ID: "ade.kira.request", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
@@ -780,7 +801,8 @@ var SpaceCompactReminder = define(Entry{
 		"space.rule.folder", "space.rule.links", "space.rule.finish", "space.rule.status", "space.rule.playbooks",
 	},
 	Default: `Kira reminder (after compaction):
-{{template "space.rule.folder" .}}{{if .Worktrees}}
+{{template "space.rule.folder" .}}{{if .Kind}}
+{{template "ade.kindNote" .}}{{end}}{{if .Worktrees}}
 {{template "space.rule.worktrees" .}}{{end}}
 {{template "space.rule.gitLocal"}}
 {{template "space.rule.gitBookkeeping"}}

@@ -6320,6 +6320,13 @@
           "body": "Included in the step, manual step, review and start messages."
         }
       },
+      "adeKindNote": {
+        "description": "Tells the agent a task is a review of someone else’s work or has no git tracking.",
+        "title": "Task kind note",
+        "usedBy": {
+          "body": "Included in the start and compaction messages and in the task state file, for a review or no-git-tracking task."
+        }
+      },
       "adeKiraRequest": {
         "description": "Asks the orchestrator to do a git operation Kira can’t run, with the branch state and earlier requests.",
         "title": "Kira request",

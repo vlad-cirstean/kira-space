@@ -23,6 +23,10 @@ func (b *TaskBoard) OnCompact(recordID string) string {
 		return ""
 	}
 	v := llmprompts.ReminderVars{Folder: dir, Worktrees: b.worktreeOffer(rec.TaskID), Steps: b.stepsBlock(rec.TaskID)}
+	if t, err := b.deps.Tasks.GetTask(rec.TaskID); err == nil {
+		n := kindNoteOf(t)
+		v.Kind, v.Owner = n.Kind, n.Owner
+	}
 	if orchestratorSession(*rec) && b.deps.Workflows != nil {
 		v.Orchestrator, v.Playbooks = true, b.deps.Workflows.Dir
 	}

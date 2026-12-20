@@ -1,6 +1,7 @@
 package adeflow_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
@@ -149,6 +150,23 @@ func TestReviewTaskLikeTask(t *testing.T) {
 	if err != nil || launch.Cwd == "" {
 		t.Fatalf("StartTask on a review task = %+v, %v", launch, err)
 	}
+	noteOf := func(want string) {
+		t.Helper()
+		stateYAML(t, app, id, func(d map[string]any) bool {
+			task, _ := d["task"].(map[string]any)
+			note, _ := task["note"].(string)
+			return strings.Contains(note, want)
+		})
+	}
+	noteOf("Sara")
+	if _, err := setKind(t, app, id, "parked"); err != nil {
+		t.Fatalf("review -> parked: %v", err)
+	}
+	noteOf("No git tracking")
+	if _, err := setKind(t, app, id, "review"); err != nil {
+		t.Fatalf("parked -> review: %v", err)
+	}
+	noteOf("Review:")
 	child, err := app.W.AdeBoard.SpawnTask(ctx, agentmcp.SpaceCall{TaskID: id, Role: agentmcp.RoleOrchestrator},
 		agentmcp.CreateTaskArgs{Title: "Follow up", Brief: "fix the nit"})
 	if err != nil || child.Outcome != "created" {

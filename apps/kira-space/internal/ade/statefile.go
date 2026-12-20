@@ -41,6 +41,7 @@ type stateTaskInfo struct {
 	Step     stateStep `yaml:"step"`
 	Workflow string    `yaml:"workflow,omitempty"`
 	Steps    string    `yaml:"steps,omitempty"` // the step list as FormatSteps prints it
+	Note     string    `yaml:"note,omitempty"`  // the review or no-git-tracking note
 }
 
 type stateSetup struct {
@@ -470,7 +471,7 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 		return stateDoc{}, err
 	}
 	doc := stateDoc{
-		Task:  stateTaskInfo{ID: tc.task.ID, Kind: tc.task.Kind, Status: statusOf[taskID]},
+		Task:  stateTaskInfo{ID: tc.task.ID, Kind: tc.task.Kind, Status: statusOf[taskID], Note: b.kindNoteText(tc.task)},
 		Repos: make([]stateRepo, 0, len(info.Repos)), Registered: make([]stateRegistered, 0, len(info.Registered)),
 		Operations: []stateOp{},
 	}

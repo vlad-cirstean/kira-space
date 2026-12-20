@@ -535,7 +535,7 @@ func (b *TaskBoard) StartBranch(ctx context.Context, args adewire.StartBranchArg
 		}
 		return composeStartMessage(b.prompts(), taskTitle(tc.task, tc.branches), tc.task.JiraKey, tc.task.JiraURL,
 			repoLine{Nick: b.repoNick(tc, sb), Branch: sb.Name, Worktree: path},
-			b.filesVarsFor(tc), b.worktreeOffer(tc.task.ID))
+			b.filesVarsFor(tc), b.worktreeOffer(tc.task.ID), kindNoteOf(tc.task))
 	})
 }
 
