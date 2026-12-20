@@ -169,7 +169,14 @@ func (b *TaskBoard) namedWorktree(ctx context.Context, entry *gitsession.RepoEnt
 	}
 	if at.detached && at.holder == "" && b.registeredWorktree(ctx, entry, at.own) {
 		// The row's own folder was detached for another task; the branch is free again.
-		if err := entry.SwitchWorktree(ctx, at.own, sb.Name); err != nil {
+		var err error
+		if rb, ok := remoteBranch(inv, sb.Name); ok && !hasLocal(inv, sb.Name) {
+			// A review folder turned into the user's own: the branch exists only on the remote.
+			err = entry.SwitchWorktreeTracking(ctx, at.own, sb.Name, rb.Remote+"/"+rb.Short)
+		} else {
+			err = entry.SwitchWorktree(ctx, at.own, sb.Name)
+		}
+		if err != nil {
 			return worktreeResult{}, err
 		}
 		return worktreeResult{Path: at.own, Name: sb.Name}, nil
@@ -203,6 +210,11 @@ func (b *TaskBoard) namedWorktree(ctx context.Context, entry *gitsession.RepoEnt
 		return worktreeResult{}, err
 	}
 	return worktreeResult{Path: path, Name: sb.Name, Fresh: true}, nil
+}
+
+func hasLocal(inv []porcelain.InventoryRef, name string) bool {
+	_, ok := localBranch(inv, name)
+	return ok
 }
 
 func (b *TaskBoard) newBranchWorktree(ctx context.Context, entry *gitsession.RepoEntry, rec model.CodeRepo, sb model.AdeTaskBranch, naming newBranchName, inv []porcelain.InventoryRef) (worktreeResult, error) {

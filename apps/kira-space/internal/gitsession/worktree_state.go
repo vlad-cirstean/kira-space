@@ -99,6 +99,12 @@ func (e *RepoEntry) SwitchWorktree(ctx context.Context, dir, branch string) erro
 	return e.writeIn(ctx, dir, gitops.SwitchArgs(branch, false))
 }
 
+// SwitchWorktreeTracking makes branch at dir from the remote ref remoteRef, tracking it.
+func (e *RepoEntry) SwitchWorktreeTracking(ctx context.Context, dir, branch, remoteRef string) error {
+	defer e.invalidateAfterWrite()
+	return e.writeIn(ctx, dir, gitops.SwitchTrackArgs(branch, remoteRef))
+}
+
 // FastForwardRef moves an unchecked-out branch from oldSha to newSha; fails if the ref no longer
 // holds oldSha.
 func (e *RepoEntry) FastForwardRef(ctx context.Context, ref, newSha, oldSha string) error {

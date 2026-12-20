@@ -204,3 +204,25 @@ test('a reconnect refetches the approvals', async ({ app, page, server }) => {
   for (const stream of server.state.streams) stream.destroy();
   await expect.poll(() => gets(server)).toBeGreaterThan(before);
 });
+
+test('contract: a worktree.prepare request shows the script and answers', async ({
+  app,
+  page,
+  server,
+}) => {
+  pair(server);
+  const [it] = contract<ApprovalItem[]>(
+    'mobile-approvals',
+    'http:GET /api/approvals#worktreePrepare',
+  );
+  if (!it) throw new Error('contract has no worktree.prepare item');
+  server.state.replies.approvals = [it];
+  await app();
+  const card = page.locator(t(`approval-item-${it.id}`));
+  await expect(card.locator(t('approval-operation'))).toHaveText('Run prepare script');
+  await expect(card.locator(t('ade-worktree-prepare-repo'))).toContainText('sara/topic');
+  await expect(card.locator(t('ade-worktree-prepare-script'))).toContainText('prepared.marker');
+  await page.locator(t(`approval-approve-${it.id}`)).click();
+  await expect.poll(() => answers(server).length).toBe(1);
+  expect(JSON.parse(answers(server)[0]?.body ?? '{}')).toEqual({ ids: [it.id], approve: true });
+});

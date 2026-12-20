@@ -195,12 +195,27 @@ func (b *TaskBoard) planPrepare(ctx context.Context, call agentmcp.SpaceCall, re
 				return nil, "", "", err
 			}
 			if owner == "" {
-				owner = tc.task.Owner
+				owner = cmpNonEmpty(tc.task.Owner, b.branchAuthor(ctx, cache, br))
 			}
 		}
 		plan = append(plan, r)
 	}
 	return plan, taskTitle(tc.task, tc.branches), cmpNonEmpty(owner, "someone else"), nil
+}
+
+// branchAuthor is who wrote the branch's tip, "" when unknown.
+func (b *TaskBoard) branchAuthor(ctx context.Context, cache *attachCache, sb model.AdeTaskBranch) string {
+	f, err := cache.load(ctx, sb.CodeRepoID)
+	if err != nil {
+		return ""
+	}
+	if row, ok := localBranch(f.inv, sb.Name); ok {
+		return row.AuthorName
+	}
+	if row, ok := remoteBranch(f.inv, sb.Name); ok {
+		return row.AuthorName
+	}
+	return ""
 }
 
 // prepareScriptText is what the row's repo would run, "" for none.

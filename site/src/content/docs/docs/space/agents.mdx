@@ -60,7 +60,7 @@ A task owns branches across repositories. A branch is one of:
 - `review`: another author's branch.
 - `parked`: no git tracking: Kira tracks no merge order, conflicts or base for it. The plan shows it as No git tracking.
 
-Another author's branch arrives as a review task. It behaves like any task: estimate, shelves, notes, an orchestrator. Kira never rebases, force-pushes or follows its branch.
+Another author's branch arrives as a review task. It behaves like any task: estimate, shelves, notes, an orchestrator. Kira never rebases, force-pushes or follows its branch. It has no worktree until its agent asks with `worktree.prepare`. Kira then asks you before it runs the prepare script on that branch, in a detached checkout.
 
 Pick the kind from the task's right-click menu. **Kind > Task** makes it your own task: its branches become mine and get a worktree. That can't be undone. **Review** and **No git tracking** only relabel it.
 

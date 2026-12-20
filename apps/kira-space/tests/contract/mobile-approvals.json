@@ -121,6 +121,44 @@
       }
     }
   ],
+  "http:GET /api/approvals#worktreePrepare": [
+    {
+      "createdAt": 0,
+      "expiresAt": 0,
+      "id": "worktree.prepare:<id:1>",
+      "kind": "worktree.prepare",
+      "operation": {
+        "class": "run",
+        "tone": "caution"
+      },
+      "origin": {
+        "client": "",
+        "cwd": "",
+        "source": "session",
+        "step": "",
+        "task": "sara/topic"
+      },
+      "payload": {
+        "owner": "Test Author",
+        "repos": [
+          {
+            "branch": "sara/topic",
+            "repo": "api",
+            "script": "echo prepared > prepared.marker"
+          }
+        ],
+        "taskTitle": "sara/topic"
+      },
+      "reason": "request",
+      "target": {
+        "color": "",
+        "kind": "task",
+        "location": "",
+        "name": "sara/topic",
+        "readOnly": false
+      }
+    }
+  ],
   "http:POST /api/approvals/answer#approved": [
     {
       "code": "",

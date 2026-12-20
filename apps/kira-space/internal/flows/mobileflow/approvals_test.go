@@ -13,6 +13,8 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/repocfg/repocfgtest"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/storage/model"
 	"github.com/kirathecat/kira-studio/internal/agentmcp"
 	"github.com/kirathecat/kira-studio/internal/approvals"
@@ -400,4 +402,89 @@ func TestPhoneNoFileApproval(t *testing.T) {
 		t.Fatalf("phone approvals = %v, want none", apIDs(listed))
 	}
 	app.Contract(t, approvalsScenario, "http:GET /api/approvals#afterNoteEdit", r.raw(t), apItemMask)
+}
+
+// A worktree.prepare request lists on the phone without paths and answers like a task request.
+func TestPhoneWorktreePrepareApproval(t *testing.T) {
+	app := flowharness.New(t)
+	bare := app.NewBare("api-remote")
+	seed := app.NewRepo("api-seed")
+	seed.Commit("base", map[string]string{"base.txt": "base\n"})
+	bare.PushFrom(seed)
+	repo := bare.Clone(filepath.Join(app.Work, "api"))
+	repo.Git("checkout", "-q", "-b", "sara/topic", "main")
+	repo.Commit("topic", map[string]string{"b.txt": "topic\n"})
+	repo.Git("push", "-q", "origin", "sara/topic")
+	repo.Git("checkout", "-q", "main")
+	repo.Git("config", "user.email", "me@example.com")
+	rec, err := app.W.CodeWorkspace.ImportRepo(ctx, bridge.CodeWorkspaceImportArgs{Path: repo.Dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := "echo prepared > prepared.marker"
+	repocfgtest.Set(t, app.W.RepoConfig, rec.RepoID, func(f *repocfg.File) { f.Worktree = &repocfg.Worktree{PrepareScript: &script} })
+	res, err := app.W.AdeTask.AddExistingBranch(ctx, adewire.AddExistingBranchArgs{CodeRepoID: rec.ID, Name: "sara/topic"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	st := serve(t, app)
+	p := newPhone(t, st.AppURL)
+	deviceID := p.pair(app, "Ana's phone")
+	if err := app.W.Mobile.SetDevicePermissions(bridge.MobileDevicePermissionsArgs{ID: deviceID, AgentInput: true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.W.Mobile.SetAgentInputEnabled(bridge.MobileSetAgentInputArgs{Enabled: true}); err != nil {
+		t.Fatal(err)
+	}
+	type outcome struct {
+		res agentmcp.PrepareResult
+		err error
+	}
+	out := make(chan outcome, 1)
+	go func() {
+		r, err := app.W.AdeBoard.PrepareWorktrees(ctx, agentmcp.SpaceCall{TaskID: res.Task.ID, Role: agentmcp.RoleOrchestrator}, "")
+		out <- outcome{r, err}
+	}()
+	var item approvals.Item
+	testx.WaitUntil(t, waitFor, func() bool {
+		all, err := app.W.ApprovalsSvc.List()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, it := range all {
+			if it.Kind == approvals.KindWorktreePrepare {
+				item = it
+				return true
+			}
+		}
+		return false
+	})
+
+	r := p.get("/api/approvals")
+	if r.Status != http.StatusOK {
+		t.Fatalf("GET /api/approvals = %d %s", r.Status, r.Body)
+	}
+	var listed []approvals.Item
+	r.json(t, &listed)
+	if got, want := apIDs(listed), []string{item.ID}; !slices.Equal(got, want) {
+		t.Fatalf("phone approvals = %v, want %v", got, want)
+	}
+	if cwdSet(r.raw(t)) || strings.Contains(string(r.Body), app.Work) {
+		t.Fatalf("phone approvals leak a path: %s", r.Body)
+	}
+	app.Contract(t, approvalsScenario, "http:GET /api/approvals#worktreePrepare", r.raw(t), apItemMask)
+
+	r, answered := apAnswer(t, p, []string{item.ID}, true)
+	if r.Status != http.StatusOK || len(answered) != 1 || answered[0].Error != "" {
+		t.Fatalf("approve = %d %s", r.Status, r.Body)
+	}
+	select {
+	case o := <-out:
+		if o.err != nil || len(o.res.Items) != 1 || o.res.Items[0].Status == agentmcp.StatusDenied || o.res.Items[0].Status == agentmcp.StatusFailed {
+			t.Fatalf("worktree.prepare = %+v, %v; want the script started", o.res, o.err)
+		}
+	case <-time.After(waitFor):
+		t.Fatal("worktree.prepare did not answer")
+	}
 }
