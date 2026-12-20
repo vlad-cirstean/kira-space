@@ -507,7 +507,8 @@ func (b *TaskBoard) resolveExisting(ctx context.Context, codeRepoID, name, taskK
 	if forceReview {
 		kind = model.AdeBranchKindReview
 	}
-	if taskKind == model.AdeTaskKindParked {
+	// A foreign branch stays review on a parked task, so parked->task never makes it mine.
+	if taskKind == model.AdeTaskKindParked && kind == model.AdeBranchKindMine {
 		kind = model.AdeBranchKindParked
 	}
 	return existingBranch{row: row, kind: kind}, nil
