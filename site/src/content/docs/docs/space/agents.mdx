@@ -66,7 +66,7 @@ Pick the kind from the task's right-click menu. **Kind > Task** makes it your ow
 
 Paste a pull request or branch link into **Add > Existing branch** to add its branch. A fork's pull request arrives as `owner/branch`; another author's branch arrives as a review task. The repository must already be in your workspace with a remote for that repository.
 
-A task card shows the step its agent is on, then what needs you, such as a question or a failed check. Kira follows the agent: you can't edit the step. A stuck or failed run shows a separate Blocked chip beside the step. Set **Waiting on** in the task panel for a wait Kira can't see, such as an answer from a colleague. The agent can set it too. The card shows a watch icon and its tooltip carries the text.
+A task card shows the step its agent is on, then what needs you, such as a question or a failed check. Click **Question** to open the waiting session. Kira follows the agent: you can't edit the step. A stuck or failed run shows a separate Blocked chip beside the step. Set **Waiting on** in the task panel for a wait Kira can't see, such as an answer from a colleague. The agent can set it too. The card shows a watch icon and its tooltip carries the text.
 
 A new task lands in Today with no repositories, so it can start as soon as it has one. Add repositories or existing branches from the task panel, or let the agent declare them. Archiving asks for confirmation. Set, change or clear the estimate at any time, and rename the task in the panel title.
 
@@ -82,11 +82,11 @@ A task lists its links grouped as issues, change requests and other. A Related l
 
 The Files button in the task panel header opens the task's Files window. It shows every worktree of the task, with a branch picker when there are several. The tree lists what is on disk, ignored files, `node_modules` and `.git` included, and opens a folder when you expand it. Filter by name or search file contents. Search reads every text file on disk, so a large tree takes longer; Stop ends it.
 
-Open any file in the viewer. Markdown files have a reading view. Right-click a file to copy its path, reveal it in the file manager, or open it in VS Code. Open in VS Code opens the worktree and the file, and says so when VS Code is not installed. The window header has the same two actions for the open file, else the worktree. The task's More menu also has Reveal and Open in VS Code, right after Review code, for the task's worktree. The viewer edits text files; a `.git` file in a linked worktree is read only.
+Open any file in the viewer. Markdown files have a reading view. Right-click a file to copy its path, reveal it in the file manager, or open it in VS Code. Open in VS Code opens the worktree and the file, and says so when VS Code is not installed. The window header has the same two actions for the open file, else the worktree. The task's More menu also has Reveal and Open in VS Code, for the task's worktree. The viewer edits text files; a `.git` file in a linked worktree is read only.
 
 ## Base branch and stacking
 
-A task picks its base branch per repository: the repository's main, any branch, or another planner branch to stack on. **Change base…** and **Rebase onto** rebase the branch onto the new base.
+A task picks its base branch per repository: the repository's main, any branch, or another planner branch to stack on. **Change base…** and **Rebase onto** sit on the branch row and its menu, and rebase the branch onto the new base. An unfinished rebase is the orchestrator's to finish or abort.
 
 No rebase starts on its own when a base moves.
 
