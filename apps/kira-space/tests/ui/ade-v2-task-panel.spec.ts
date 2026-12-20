@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import {
+  adeBoard,
   adeFixture,
   archivedTaskFx,
   BAND_RGB,
@@ -204,7 +205,13 @@ test('an archived task opens Activity read-only', async ({ relaunch }) => {
 
 // Layout only, no IPC: the backend half has nothing to assert.
 test('Main tab rows share one grid', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, panel());
+  const withParent = adeBoard((b) => {
+    Object.assign(b.tasks.find((x) => x.id === 'T_bill') ?? {}, { parentId: 'T_alerts' });
+  });
+  const { window: page } = await openPlan(relaunch, [
+    ...panel(),
+    { channel: IPC.adeTaskBoard, response: withParent },
+  ]);
   await page.setViewportSize({ width: 2200, height: 960 });
   await openTask(page, 'T_bill');
   await expect(page.locator(t('ade-main-tab'))).toBeVisible();
