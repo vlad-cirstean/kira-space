@@ -63,7 +63,7 @@ func (b *TaskBoard) wireTask(t model.AdeTask) (adewire.Task, error) {
 	b.applyNeedsYou(one)
 	b.applyReminders(one)
 	b.applySandboxDenial(one)
-	b.applyStatus(one)
+	b.applyStepLine(one)
 	b.applyOrchestrator(one)
 	return one[0], nil
 }
@@ -250,8 +250,8 @@ func (b *TaskBoard) UpdateTask(ctx context.Context, args adewire.UpdateTaskArgs)
 			prevTask = &t
 		}
 	}
-	if p.Status != nil || p.WaitingOn != nil {
-		if err := b.setStatusByHand(args.TaskID, p.Status, p.WaitingOn); err != nil {
+	if p.WaitingOn != nil {
+		if err := b.setWaitingByHand(args.TaskID, *p.WaitingOn); err != nil {
 			return adewire.Task{}, err
 		}
 	}

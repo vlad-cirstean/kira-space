@@ -125,7 +125,7 @@ func tooLong(field string, v string, max int) string {
 // stepDecisions are the answers step.decide takes.
 var stepDecisions = []string{"accept", "sendBack", "skip", "divergence"}
 
-// timelineState runs steps.set, step.enter, step.goto, step.decide, workflow.pick, status.set,
+// timelineState runs steps.set, step.enter, step.goto, step.decide, workflow.pick, waiting.set,
 // note.add and message.send.
 func (s *Server) timelineState(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {
 	reason := strings.TrimSpace(d.raw("reason"))
@@ -143,8 +143,8 @@ func (s *Server) timelineState(ctx context.Context, call SpaceCall, d stateCallA
 		return s.stepDecide(ctx, call, d, reason)
 	case "workflow.pick":
 		return s.workflowPick(ctx, call, d, reason)
-	case "status.set":
-		return s.statusSet(ctx, call, d, reason)
+	case "waiting.set":
+		return s.waitingSet(ctx, call, d, reason)
 	case "note.add":
 		return s.noteAdd(ctx, call, d)
 	default: // message.send
@@ -238,12 +238,15 @@ func (s *Server) workflowPick(ctx context.Context, call SpaceCall, d stateCallAr
 	return stateDone(wf, "Recorded.")
 }
 
-func (s *Server) statusSet(ctx context.Context, call SpaceCall, d stateCallArgs, reason string) stateOutcome {
-	status := d.str("status")
-	if err := s.space.SetStatus(ctx, call, status, d.str("waitingOn"), reason); err != nil {
-		return oneOut(stateFail(d.action, "status", err), "")
+func (s *Server) waitingSet(ctx context.Context, call SpaceCall, d stateCallArgs, reason string) stateOutcome {
+	waitingOn := d.str("waitingOn")
+	if err := s.space.SetWaiting(ctx, call, waitingOn, reason); err != nil {
+		return oneOut(stateFail(d.action, "waiting", err), "")
 	}
-	return stateDone(status, fmt.Sprintf("Status is %s.", status))
+	if strings.TrimSpace(waitingOn) == "" {
+		return stateDone("waiting", "Wait cleared.")
+	}
+	return stateDone("waiting", fmt.Sprintf("Waiting on %s.", strings.TrimSpace(waitingOn)))
 }
 
 func (s *Server) noteAdd(ctx context.Context, call SpaceCall, d stateCallArgs) stateOutcome {

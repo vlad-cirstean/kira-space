@@ -53,7 +53,7 @@ var stateActions = []stateAction{
 	{"step.decide", []stateField{{"name", true, kindString}, {"decision", true, kindString}, {"reason", false, kindString}},
 		`"name": "Plan", "decision": "accept", "reason": "matches the goal"`, llmprompts.HeadlessStateStepDecide, orchestratorOnly},
 	{"workflow.pick", []stateField{{"workflow", true, kindString}, {"reason", false, kindString}}, `"workflow": "feature", "reason": "new endpoint"`, llmprompts.HeadlessStateWorkflowPick, orchestratorOnly},
-	{"status.set", []stateField{{"status", true, kindString}, {"waitingOn", false, kindString}, {"reason", false, kindString}}, `"status": "wip"`, llmprompts.HeadlessStateStatusSet, spaceOnly},
+	{"waiting.set", []stateField{{"waitingOn", true, kindString}, {"reason", false, kindString}}, `"waitingOn": "API key from ops"`, llmprompts.HeadlessStateWaitingSet, spaceOnly},
 	{"note.add", []stateField{{"text", true, kindString}}, `"text": "Chose option B: fewer migrations."`, llmprompts.HeadlessStateNoteAdd, spaceOnly},
 	{"agent.spawn", []stateField{{"name", true, kindString}, {"prompt", true, kindString}, {"repo", false, kindString}, {"worktree", false, kindString},
 		{"provider", false, kindString}, {"model", false, kindString}, {"effort", false, kindString}},
@@ -66,6 +66,7 @@ var stateActions = []stateAction{
 
 // removedStateActions maps an action that no longer exists to what to do instead.
 var removedStateActions = map[string]string{
+	"status.set":      "Kira shows your current step; call state waiting.set {waitingOn} for a wait Kira can't see.",
 	"branch.switch":   "Run git switch in Bash in your worktree; Kira follows it.",
 	"branch.rename":   "Run git branch -m in Bash; Kira follows it.",
 	"branch.base":     "Rebase in Bash; Kira follows the new base.",
@@ -324,7 +325,7 @@ func (s *Server) runState(ctx context.Context, req *mcp.CallToolRequest, g Grant
 		return s.stateAgentLaunch(ctx, call, d)
 	case "worktree.prepare":
 		return s.worktreePrepare(ctx, call, d)
-	case "steps.set", "step.enter", "step.goto", "step.decide", "workflow.pick", "status.set", "note.add", "message.send":
+	case "steps.set", "step.enter", "step.goto", "step.decide", "workflow.pick", "waiting.set", "note.add", "message.send":
 		return s.timelineState(ctx, call, d)
 	default: // step.finish
 		return s.finishState(ctx, req, g, d)

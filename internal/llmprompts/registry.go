@@ -466,7 +466,7 @@ var (
 	HeadlessStateStepDecide      = defineStateAction("step.decide", `step.decide: {name, decision, reason?}: accept, sendBack, skip, or divergence (accept off playbook).`)
 	HeadlessStateStepGoto        = defineStateAction("step.goto", `step.goto: {to, reason?}: move to any step, back or sideways.`)
 	HeadlessStateWorkflowPick    = defineStateAction("workflow.pick", `workflow.pick: {workflow, reason?}: the playbook you follow; not looked up.`)
-	HeadlessStateStatusSet       = defineStateAction("status.set", `status.set: {status, waitingOn?, reason?}: own status; waitingOn: wait Kira can't see.`)
+	HeadlessStateWaitingSet      = defineStateAction("waiting.set", `waiting.set: {waitingOn, reason?}: a wait Kira can't see; empty clears.`)
 	HeadlessStateNoteAdd         = defineStateAction("note.add", `note.add: {text}: add a task note the user sees.`)
 	HeadlessStateAgentSpawn      = defineStateAction("agent.spawn", `agent.spawn: {name, prompt, repo?, worktree?, provider?, model?, effort?}: start a named agent; default your worktree, a new repo is added.`)
 	HeadlessStateWorktreePrepare = defineStateAction("worktree.prepare", `worktree.prepare: {repo?}: give each repo row its worktree and run its prepare script; state.yaml repos[].prepare shows the result.`)

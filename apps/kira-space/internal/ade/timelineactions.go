@@ -243,9 +243,9 @@ func (b *TaskBoard) PickWorkflow(_ context.Context, call agentmcp.SpaceCall, wor
 	return b.appendEvent(call.TaskID, adewire.EventWorkflowPick, b.actorOf(call), eventData{Workflow: workflow, Reason: reason})
 }
 
-// SetStatus implements agentmcp.SpaceTools: a text over its limits is a ToolError.
-func (b *TaskBoard) SetStatus(_ context.Context, call agentmcp.SpaceCall, status, waitingOn, reason string) error {
-	status, waitingOn, err := checkStatusText(status, waitingOn)
+// SetWaiting implements agentmcp.SpaceTools: a line over its limit is a ToolError; "" clears it.
+func (b *TaskBoard) SetWaiting(_ context.Context, call agentmcp.SpaceCall, waitingOn, reason string) error {
+	waitingOn, err := checkWaitingText(waitingOn)
 	if err != nil {
 		return agentmcp.ToolError(err.Error() + ".")
 	}
@@ -257,13 +257,13 @@ func (b *TaskBoard) SetStatus(_ context.Context, call agentmcp.SpaceCall, status
 	}
 	actor := b.actorOf(call)
 	if actor.role == model.AdeActorStep && actor.session == "" {
-		return agentmcp.ToolError("status.set needs an agent session: no session shows this status.")
+		return agentmcp.ToolError("waiting.set needs an agent session: no session shows this wait.")
 	}
-	if err := b.appendEvent(call.TaskID, adewire.EventStatusSet, actor, eventData{Status: status, WaitingOn: waitingOn, Reason: reason}); err != nil {
+	if err := b.appendEvent(call.TaskID, model.AdeEventWaitingSet, actor, eventData{WaitingOn: waitingOn, Reason: reason}); err != nil {
 		return err
 	}
 	if actor.role == model.AdeActorStep {
-		b.notifySessions() // the session list shows a step agent's status
+		b.notifySessions() // the session list shows a step agent's wait
 	}
 	return nil
 }

@@ -109,15 +109,11 @@ func (b *TaskBoard) remindStop(r stopResult) {
 	}
 }
 
-// syncText reminds the orchestrator of a delivered finish nobody decided and of a status older
-// than the current step. "" when neither holds or the task is done. Each clears with one state
-// call.
+// syncText reminds the orchestrator of a delivered finish nobody decided. "" when none is open or
+// the task is done. It clears with one state call.
 func (b *TaskBoard) syncText(taskID string, v timelineView) string {
 	vars := llmprompts.StopSyncVars{Undecided: v.undecided()}
-	if v.current != "" && v.statusAt < v.currentAt {
-		vars.Step = v.current
-	}
-	if len(vars.Undecided) == 0 && vars.Step == "" {
+	if len(vars.Undecided) == 0 {
 		return ""
 	}
 	if t, err := b.deps.Tasks.GetTask(taskID); err != nil || t.DoneAt != nil {

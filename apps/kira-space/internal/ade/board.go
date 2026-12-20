@@ -652,7 +652,7 @@ func (b *TaskBoard) assemble(d boardData, repoIDs []string, results map[string]*
 	b.applyNeedsYou(tasks)
 	b.applyReminders(tasks)
 	b.applySandboxDenial(tasks)
-	b.applyStatus(tasks)
+	b.applyStepLine(tasks)
 	b.applyOrchestrator(tasks)
 
 	plan := adewire.Plan{Day: map[string]string{}, Order: make([]string, 0, len(d.tasks)), QueuedAfter: map[string]string{}, Unpushed: map[string]bool{}, Backlog: []string{}}

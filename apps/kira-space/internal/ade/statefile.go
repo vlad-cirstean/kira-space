@@ -35,13 +35,14 @@ type stateStep struct {
 }
 
 type stateTaskInfo struct {
-	ID       string    `yaml:"id"`
-	Kind     string    `yaml:"kind"`
-	Status   string    `yaml:"status"`
-	Step     stateStep `yaml:"step"`
-	Workflow string    `yaml:"workflow,omitempty"`
-	Steps    string    `yaml:"steps,omitempty"` // the step list as FormatSteps prints it
-	Note     string    `yaml:"note,omitempty"`  // the review or no-git-tracking note
+	ID        string    `yaml:"id"`
+	Kind      string    `yaml:"kind"`
+	Archived  bool      `yaml:"archived,omitempty"`
+	WaitingOn string    `yaml:"waitingOn,omitempty"`
+	Step      stateStep `yaml:"step"`
+	Workflow  string    `yaml:"workflow,omitempty"`
+	Steps     string    `yaml:"steps,omitempty"` // the step list as FormatSteps prints it
+	Note      string    `yaml:"note,omitempty"`  // the review or no-git-tracking note
 }
 
 type stateRepo struct {
@@ -77,7 +78,6 @@ type stateParent struct {
 type stateChild struct {
 	ID           string `yaml:"id"`
 	Title        string `yaml:"title"`
-	Status       string `yaml:"status"`
 	Step         string `yaml:"step,omitempty"`
 	Done         bool   `yaml:"done"`
 	Archived     bool   `yaml:"archived"`
@@ -366,7 +366,7 @@ func (b *TaskBoard) writeArchivedState(taskID string) {
 	b.files.mu.Lock()
 	delete(b.files.fileErrs, taskID)
 	b.files.mu.Unlock()
-	doc := stateDoc{Rev: rev + 1, Task: stateTaskInfo{ID: t.ID, Kind: t.Kind, Status: "archived", Step: stateStep{}}, FileErrors: []stateFileError{},
+	doc := stateDoc{Rev: rev + 1, Task: stateTaskInfo{ID: t.ID, Kind: t.Kind, Archived: true, Step: stateStep{}}, FileErrors: []stateFileError{},
 		Repos: []stateRepo{}, Registered: []stateRegistered{}, Operations: []stateOp{},
 		Pending: []statePending{}}
 	full, err := yaml.Marshal(doc)
@@ -462,12 +462,12 @@ func (b *TaskBoard) renderState(ctx context.Context, taskID string) (stateDoc, e
 	if err != nil {
 		return stateDoc{}, err
 	}
-	statusOf, err := b.statusTexts([]string{taskID})
+	waits, err := b.deps.Tasks.LatestWaits([]string{taskID})
 	if err != nil {
 		return stateDoc{}, err
 	}
 	doc := stateDoc{
-		Task:  stateTaskInfo{ID: tc.task.ID, Kind: tc.task.Kind, Status: statusOf[taskID], Note: b.kindNoteText(tc.task)},
+		Task:  stateTaskInfo{ID: tc.task.ID, Kind: tc.task.Kind, WaitingOn: waits[taskID].WaitingOn, Note: b.kindNoteText(tc.task)},
 		Repos: make([]stateRepo, 0, len(info.Repos)), Registered: make([]stateRegistered, 0, len(info.Registered)),
 		Operations: []stateOp{},
 	}
@@ -541,15 +541,12 @@ func (b *TaskBoard) stateChain(tc *taskCtx) (*stateChain, error) {
 	return chain, nil
 }
 
-// currentStepKinds are the only events that move a task's current step.
-var currentStepKinds = []string{model.AdeEventStepEnter, model.AdeEventStepGoto, model.AdeEventStepFinish, adewire.EventDivergence}
-
 func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error) {
 	taskIDs := make([]string, len(children))
 	for i, t := range children {
 		taskIDs[i] = t.ID
 	}
-	statusOf, err := b.statusTexts(taskIDs)
+	stepOf, err := b.currentSteps(taskIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -557,14 +554,10 @@ func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error
 	if err != nil {
 		return nil, err
 	}
-	stepEvents, err := b.deps.Tasks.EventsOf(taskIDs, currentStepKinds)
-	if err != nil {
-		return nil, err
-	}
 	out := make([]stateChild, 0, len(children))
 	for _, t := range children {
-		c := stateChild{ID: t.ID, Title: cmpNonEmpty(cmpNonEmpty(t.Title, t.JiraKey), "New task"), Status: statusOf[t.ID], Archived: t.ArchivedAt != nil}
-		c.Step, c.Done = deriveTimeline(stepEvents[t.ID]).current, t.DoneAt != nil
+		c := stateChild{ID: t.ID, Title: cmpNonEmpty(cmpNonEmpty(t.Title, t.JiraKey), "New task"), Step: stepOf[t.ID], Archived: t.ArchivedAt != nil}
+		c.Done = t.DoneAt != nil
 		if last, ok := lastByTask[t.ID]; ok {
 			if last.RelPath != "" {
 				c.LastHandover = "../" + pathSegment(t.ID) + "/" + last.RelPath
