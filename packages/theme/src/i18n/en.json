@@ -8886,6 +8886,11 @@
           "op": {
             "label": "Create task"
           }
+        },
+        "worktreePrepare": {
+          "op": {
+            "label": "Run prepare script"
+          }
         }
       },
       "review": {

@@ -23,7 +23,8 @@ const maxAnswerIDs = 50
 // phoneApprovalKinds are the Space agent requests a phone sees and answers; Studio kinds carry
 // statements, rows and commands, so stay on desktop.
 var phoneApprovalKinds = map[string]bool{
-	approvals.KindTaskCreate: true,
+	approvals.KindTaskCreate:      true,
+	approvals.KindWorktreePrepare: true,
 }
 
 // phoneApprovals keeps the phone kinds and strips absolute paths (Cwd, Location, payload cwd keys,
