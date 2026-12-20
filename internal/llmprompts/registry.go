@@ -147,8 +147,6 @@ type StopGateVars struct {
 type StopSyncVars struct {
 	// Undecided names the steps whose delivered finish has no decision.
 	Undecided []string `json:"undecided"`
-	// Step is the current step when no status was set since it began, "" otherwise.
-	Step string `json:"step"`
 }
 
 // StepSentBackVars fills the line a step session gets when the orchestrator sends its step back.
@@ -352,14 +350,6 @@ var SpaceRulePlaybooks = define(Entry{
 	Default:    `Playbooks: {{.Playbooks}} (state workflow.pick).`,
 }, PlaybooksVars{Playbooks: "/home/me/.kira-space/config/workflows"})
 
-var SpaceRuleStatus = define(Entry{
-	ID: "space.rule.status", Kind: KindFragment, Apps: spaceApp, Applies: NextCall,
-	TitleKey:   "llmPrompts.entry.spaceRuleStatus.title",
-	PurposeKey: "llmPrompts.entry.spaceRuleStatus.description",
-	UsedByKey:  "llmPrompts.entry.spaceRuleStatus.usedBy.body",
-	Default:    `Your status: state status.set, 20 chars max. waitingOn: only a wait Kira can't see.`,
-}, NoVars{})
-
 var HeadlessSpaceSuffix = define(Entry{
 	ID: "headless.space.suffix", Kind: KindSuffix, Apps: spaceApp, Applies: NextCall,
 	TitleKey:   "llmPrompts.entry.headlessSpaceSuffix.title",
@@ -409,10 +399,9 @@ var HeadlessSpaceInstructions = define(Entry{
 	TitleKey:          "llmPrompts.entry.headlessSpaceInstructions.title",
 	PurposeKey:        "llmPrompts.entry.headlessSpaceInstructions.description",
 	UsedByKey:         "llmPrompts.entry.headlessSpaceInstructions.usedBy.body",
-	RequiredFragments: []ID{"space.rule.finish", "space.rule.status"},
+	RequiredFragments: []ID{"space.rule.finish"},
 	Default: `Kira tracks this task through the state tool and the task folder.
 {{template "space.rule.finish"}}
-{{template "space.rule.status"}}
 {{template "space.rule.gitBookkeeping"}}
 Read state.yaml task.note first when it is set.
 Bad call: the reply's fix field holds the exact call to send.`,
@@ -757,7 +746,7 @@ Draft: {{.Draft}}
 	Steps: "[>] 2 Implement  (1/3)\n    [ ] 2 Validate\n    [ ] 3 Style", Draft: "handovers/draft-implement.md",
 })
 
-// AdeStopSync answers the orchestrator's stop while Kira's step or status state is stale.
+// AdeStopSync answers the orchestrator's stop while a delivered step finish has no decision.
 var AdeStopSync = define(Entry{
 	ID: "ade.stop.sync", Kind: KindMessage, Apps: spaceApp, Applies: NextCall,
 	TitleKey:          "llmPrompts.entry.adeStopSync.title",
@@ -765,10 +754,9 @@ var AdeStopSync = define(Entry{
 	UsedByKey:         "llmPrompts.entry.adeStopSync.usedBy.body",
 	RequiredFragments: []ID{"space.rule.stopAgain"},
 	Default: `Before you stop:{{range .Undecided}}
-Step {{.}} finished: state step.decide.{{end}}{{if .Step}}
-No status since step {{.Step}} began: state status.set.{{end}}
+Step {{.}} finished: state step.decide.{{end}}
 {{template "space.rule.stopAgain"}}`,
-}, StopSyncVars{Undecided: []string{"Implement"}, Step: "Review"})
+}, StopSyncVars{Undecided: []string{"Implement"}})
 
 // AdeStepFinished tells the orchestrator a step session finished and how to decide.
 var AdeStepFinished = define(Entry{
@@ -799,7 +787,7 @@ var SpaceCompactReminder = define(Entry{
 	PurposeKey: "llmPrompts.entry.spaceCompactReminder.description",
 	UsedByKey:  "llmPrompts.entry.spaceCompactReminder.usedBy.body",
 	RequiredFragments: []ID{
-		"space.rule.folder", "space.rule.links", "space.rule.finish", "space.rule.status", "space.rule.playbooks",
+		"space.rule.folder", "space.rule.links", "space.rule.finish", "space.rule.playbooks",
 	},
 	Default: `Kira reminder (after compaction):
 {{template "space.rule.folder" .}}{{if .Kind}}
@@ -809,8 +797,7 @@ var SpaceCompactReminder = define(Entry{
 {{template "space.rule.gitBookkeeping"}}
 {{template "space.rule.gitNetwork"}}
 {{template "space.rule.links"}}
-{{template "space.rule.finish"}}
-{{template "space.rule.status"}}{{if .Orchestrator}}
+{{template "space.rule.finish"}}{{if .Orchestrator}}
 {{template "space.rule.playbooks" .}} Agents: state agent.spawn.{{end}}{{if .Steps}}
 Steps (state.yaml; change with state steps.set):
 {{.Steps}}{{end}}`,

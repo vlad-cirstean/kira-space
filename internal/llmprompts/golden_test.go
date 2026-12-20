@@ -47,7 +47,7 @@ func TestGolden(t *testing.T) {
 		{"ade.start.message.readonly-nostep", AdeStartMessage.id, StartVars{Title: "Add login form", Repo: "docs", ReadOnlyRoot: "/repos/docs"}},
 		{"ade.kira.request.full", AdeKiraRequest.id, KiraRequestVars{Request: "rebase", Branch: "feat/login", Body: "Rebase onto origin/main.", Conflicts: "- a.go", Operation: "rebase", Tried: "- rebase"}},
 		{"ade.orchestrator.restart.full", AdeOrchestratorRestart.id, OrchestratorRestartVars{Attempt: 1, Max: 3, Reason: "exit code 1", Playbook: "Feature", Timeline: "- step 1 finished", Steps: "1. Plan"}},
-		{"ade.stop.sync.full", AdeStopSync.id, StopSyncVars{Undecided: []string{"Implement"}, Step: "Review"}},
+		{"ade.stop.sync.full", AdeStopSync.id, StopSyncVars{Undecided: []string{"Implement"}}},
 		{"ade.merge.prompt.push", AdeMergePrompt.id, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin", Push: true}},
 		{"ade.merge.prompt.nopush", AdeMergePrompt.id, MergeVars{Repo: "kira-space", Branch: "feat/login", Target: "develop", Remote: "origin"}},
 

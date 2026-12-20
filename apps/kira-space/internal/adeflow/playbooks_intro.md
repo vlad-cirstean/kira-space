@@ -6,7 +6,6 @@ Conventions, all optional:
 - Text before the first `##`: purpose and general hints.
 - `## Phase`: each level-2 heading is one suggested phase, in file order. Its body is the goal and free hints. `###` and deeper headings are hints inside the phase.
 - `Done when: ...` line in a phase: its done criterion.
-- `Status: <status name or id>` line in a phase: a hint the orchestrator may apply. Kira never reads it.
 
 Example:
 
@@ -24,6 +23,4 @@ Done when: every test passes.
 ## Publish
 
 Tag the release and push the tag.
-
-Status: In review
 ```

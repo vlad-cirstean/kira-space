@@ -6422,10 +6422,10 @@
         }
       },
       "adeStopSync": {
-        "description": "Tells the orchestrator who stops with a finished step undecided or the status older than the current step what to update.",
+        "description": "Tells the orchestrator who stops with a finished step undecided what to decide.",
         "title": "Orchestrator stop reminder",
         "usedBy": {
-          "body": "Answers the orchestrator’s stop when a delivered finish has no decision or no status was set since the current step began, once per stop."
+          "body": "Answers the orchestrator’s stop when a delivered finish has no decision, once per stop."
         }
       },
       "dbmcpInstructions": {
@@ -6566,13 +6566,6 @@
         "title": "Playbooks rule",
         "usedBy": {
           "body": "Included in the orchestrator’s task files line and the post-compaction reminder."
-        }
-      },
-      "spaceRuleStatus": {
-        "description": "Tells an agent how to set its own status and what it is waiting on.",
-        "title": "Status rule",
-        "usedBy": {
-          "body": "Included in the headless space instructions and the post-compaction reminder."
         }
       },
       "spaceRuleStopAgain": {

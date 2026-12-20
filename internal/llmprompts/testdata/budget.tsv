@@ -1,7 +1,7 @@
 # id<TAB>max rendered-example runes (promptsizes). Ratchet: a new or longer prompt needs a visible line change.
 headless.space.suffix	194
 headless.script.reportSuffix	269
-headless.space.instructions	418
+headless.space.instructions	334
 headless.tool.finish_step	78
 headless.tool.finish_step.arg.status	86
 headless.tool.finish_step.arg.reason	58
@@ -109,12 +109,12 @@ headless.tool.state.action.steps.set	152
 headless.tool.state.action.step.enter	45
 headless.tool.state.action.step.goto	61
 headless.tool.state.action.workflow.pick	75
-headless.tool.state.action.status.set	86
+headless.tool.state.action.waiting.set	71
 headless.tool.state.action.note.add	48
 headless.tool.state.action.message.send	106
 headless.tool.state.action.worktree.prepare	131
 ade.mailbox.delivery	118
-space.compact.reminder	873
+space.compact.reminder	789
 host.ops	737
 space.rule.gitLocal	39
 space.rule.gitBookkeeping	70
@@ -124,9 +124,8 @@ space.rule.stopAgain	30
 space.rule.folder	142
 space.rule.worktrees	93
 space.rule.links	64
-space.rule.status	83
 ade.stop.gate	332
-ade.stop.sync	144
+ade.stop.sync	91
 ade.step.finished	116
 ade.step.sentBack	86
 headless.tool.state.action.step.decide	100
