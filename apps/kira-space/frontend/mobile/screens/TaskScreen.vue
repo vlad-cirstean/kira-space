@@ -207,18 +207,11 @@ function back(): void {
                   }}</span></AdeSessionHead
                 >
                 <span
-                  v-if="view.session.status"
+                  v-if="view.session.waitingOn"
                   class="truncate"
                   data-testid="plan-session-status"
                   >{{
-                    view.session.waitingOn
-                      ? t('common.dotPair.label', {
-                          first: view.session.status,
-                          second: t('space.ade.status.waitingOnWhat.label', {
-                            what: view.session.waitingOn,
-                          }),
-                        })
-                      : view.session.status
+                    t('space.ade.waitingOn.what.label', { what: view.session.waitingOn })
                   }}</span
                 >
                 <span

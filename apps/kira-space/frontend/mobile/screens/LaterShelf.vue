@@ -104,7 +104,7 @@ useSortableReorder(
             >
             <span class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-kira-sm">
               <AdeTaskStatus
-                :status="card.status"
+                :line="card.line"
                 :waits="card.waits"
                 :parked="card.task.kind === 'parked'"
               />

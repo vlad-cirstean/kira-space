@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AdeStatusMax, AdeWaitingOnMax } from '@ade/board/status';
+import { AdeWaitingOnMax } from '@ade/board/stepLine';
 import { Alert, AlertDescription } from '@theme/components/ui/alert';
 import { Button } from '@theme/components/ui/button';
 import { Input } from '@theme/components/ui/input';
@@ -12,8 +12,8 @@ import { newIntentKey, useAdeWrites } from '../state/useAdeWrites';
 import type { PhoneTask } from '../state/usePhoneBoard';
 import PermissionHint from './PermissionHint.vue';
 
-// What fits a phone: set a status, mark done, shelve the task. Title, estimate and planning a day
-// stay on the computer.
+// What fits a phone: set what the task waits on, mark done, shelve the task. Title, estimate
+// and planning a day stay on the computer.
 const props = defineProps<{ task: PhoneTask }>();
 
 const { permissions } = storeToRefs(useAuthStore());
@@ -25,23 +25,18 @@ const shelves = computed(() =>
   (['later', 'backlog'] as const).filter((s) => s !== props.task.shelf),
 );
 
-const statusText = ref(props.task.task.status);
 const waitingText = ref(props.task.task.waitingOn);
 watch(
-  () => [props.task.task.status, props.task.task.waitingOn] as const,
-  ([status, waitingOn]) => {
-    statusText.value = status;
+  () => props.task.task.waitingOn,
+  (waitingOn) => {
     waitingText.value = waitingOn;
   },
 );
 
-async function saveStatus(): Promise<void> {
-  const status = statusText.value.trim();
-  if (!status) return;
+async function saveWaiting(): Promise<void> {
   await surface.run(() =>
-    writes.setTaskStatus.mutateAsync({
+    writes.setTaskWaiting.mutateAsync({
       taskId: props.task.task.id,
-      status,
       waitingOn: waitingText.value.trim(),
       key: newIntentKey(),
     }),
@@ -73,31 +68,17 @@ function shelve(shelf: 'later' | 'backlog'): void {
 <template>
   <PermissionHint v-if="!permissions.write" :what="t('mobile.task.actions.writeOff.hint')" />
   <div v-else class="flex flex-col gap-3 px-3 py-3" data-testid="task-actions">
-    <form class="flex flex-col gap-2 text-kira-md" @submit.prevent="saveStatus">
-      <Input
-        v-model="statusText"
-        class="min-h-touch"
-        :maxlength="AdeStatusMax"
-        :aria-label="t('mobile.task.status.aria')"
-        data-testid="task-status-input"
-      />
+    <form class="flex flex-col gap-2 text-kira-md" @submit.prevent="saveWaiting">
       <Input
         v-model="waitingText"
         class="min-h-touch"
         :maxlength="AdeWaitingOnMax"
-        :aria-label="t('space.ade.status.waitingOn.label')"
+        :aria-label="t('space.ade.waitingOn.label')"
         data-testid="task-waiting-on-input"
       />
-      <Button
-        type="submit"
-        size="touch"
-        variant="dialog"
-        :disabled="!statusText.trim()"
-        data-testid="task-status-save"
-        >{{
-          t('common.action.save.label')
-        }}</Button
-      >
+      <Button type="submit" size="touch" variant="dialog" data-testid="task-waiting-save">{{
+        t('common.action.save.label')
+      }}</Button>
     </form>
 
     <div class="flex flex-wrap gap-2">

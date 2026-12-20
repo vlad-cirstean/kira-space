@@ -5,12 +5,12 @@ import { Badge } from '@theme/components/ui/badge';
 import { t } from '@theme/i18n';
 import type { PhoneTask } from '../state/usePhoneBoard';
 
-// Status chip and kind badge: the row and the detail head show the same set.
+// Status cell and kind badge: the row and the detail head show the same set.
 defineProps<{ task: PhoneTask }>();
 </script>
 
 <template>
-  <AdeTaskStatus :status="task.status" :waits="task.waits" :parked="task.task.kind === 'parked'" />
+  <AdeTaskStatus :line="task.line" :waits="task.waits" :parked="task.task.kind === 'parked'" />
   <AdeSandboxBadge v-if="task.sandbox" :model="task.sandbox" />
   <Badge v-if="task.task.kind === 'review'" variant="info" data-testid="task-kind">{{
     t('common.review.label')

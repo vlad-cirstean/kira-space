@@ -8,7 +8,7 @@ import { taskTitle } from '@ade/board/labels';
 import { buildNeedsYou, isAsk, type NeedsItem } from '@ade/board/needsYou';
 import { type SandboxChipModel, sandboxChip } from '@ade/board/sandboxChip';
 import { shelfOf, type TaskShelf } from '@ade/board/shelf';
-import { type StatusLabel, statusOf } from '@ade/board/status';
+import { type StepLine, stepLineOf } from '@ade/board/stepLine';
 import { lastSaidOf, type TaskSessions, taskSessionsOf } from '@ade/board/taskSessions';
 import { buildTimeline, entryMeta, type TimelineEntry } from '@ade/board/timeline';
 import { localIso, localIsoOfMs } from '@ade/localDay';
@@ -59,7 +59,7 @@ export interface PhoneTask {
   orchestrator: boolean;
   title: string;
   hue: Hue;
-  status: StatusLabel;
+  line: StepLine;
   attention: string;
   /** Every wait of the task, most urgent first. */
   waits: NeedsItem[];
@@ -151,7 +151,7 @@ export const usePhoneBoard = createSharedComposable(() => {
     const parents = new Set(b.tasks.map((x) => x.parentId).filter(Boolean));
     for (const task of b.tasks) {
       const branches = task.branchIds.flatMap((id) => branchById.get(id) ?? []);
-      const status = statusOf(task);
+      const line = stepLineOf(task);
       const taskSessions = sessions.value.filter((s) => s.taskId === task.id);
       const entry = view.entries.get(task.id) ?? null;
       const ordered = view.branchRows(task.id).flatMap(({ id, depth }) => {
@@ -204,7 +204,7 @@ export const usePhoneBoard = createSharedComposable(() => {
         orchestrator: parents.has(task.id),
         title: taskTitle(task, branches[0], ''),
         hue: hueOfSlot(task.color),
-        status,
+        line,
         attention: needs.find((n) => n.taskId === task.id && isAsk(n))?.what ?? '',
         waits: needs.filter((n) => n.taskId === task.id),
         repos: [...new Set(branches.map((br) => repoLabel(br.codeRepoId)))],

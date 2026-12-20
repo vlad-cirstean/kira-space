@@ -114,8 +114,7 @@ function writeReply(path: string, body: string): unknown {
   if (path === '/api/ade/later/items') return { id: 't-new', title: args.title, notes: '' };
   if (path === '/api/ade/shelf/move' || path === '/api/ade/tasks/sandbox/ack') return {};
   if (path === '/api/ade/worktrees/attach') return {};
-  if (path === '/api/ade/tasks/status')
-    return { taskId: args.taskId, status: args.status, waitingOn: args.waitingOn };
+  if (path === '/api/ade/tasks/waiting') return { taskId: args.taskId, waitingOn: args.waitingOn };
   if (path === '/api/ade/tasks/done') return { taskId: args.taskId, done: args.done };
   if (path === '/api/ade/tasks/start') return { sessionId: `s-${args.taskId}` };
   const session = /^\/api\/agent\/sessions\/([^/]+)\/(send|take-over)$/.exec(path);
@@ -236,7 +235,6 @@ export async function startMobileServer(): Promise<MobileServer> {
           steps: [],
           stepsText: '',
           current: '',
-          status: '',
           waitingOn: '',
           needsYou: false,
         },

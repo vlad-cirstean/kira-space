@@ -19,7 +19,7 @@ defineProps<{ task: PhoneTask; nowMs: number }>();
   <li
     data-testid="plan-task"
     :data-task-id="task.task.id"
-    :data-status="task.status.text"
+    :data-step="task.line.step"
     :data-done="task.entry?.done ? 'true' : undefined"
   >
     <RouterLink
