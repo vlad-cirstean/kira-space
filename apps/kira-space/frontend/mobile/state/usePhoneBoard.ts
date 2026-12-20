@@ -157,7 +157,7 @@ export const usePhoneBoard = createSharedComposable(() => {
         attention: needs.find((n) => n.taskId === task.id && isAsk(n))?.what ?? '',
         waits: needs.filter((n) => n.taskId === task.id),
         repos: [...new Set(branches.map((br) => repoLabel(br.codeRepoId)))],
-        sessions: taskSessionsOf(task, taskSessions),
+        sessions: taskSessionsOf(taskSessions),
         lastSaid: lastSaidOf(taskSessions),
         sessionViews: [...taskSessions].sort(byRecent).map((s) => sessionView(s, lookup)),
         jira: task.jira?.key ?? '',
@@ -186,10 +186,7 @@ export const usePhoneBoard = createSharedComposable(() => {
             baseInferred: br.baseInferred === true,
             base: br.base,
             pr: prs[br.id] ?? null,
-            sessions: taskSessionsOf(
-              task,
-              taskSessions.filter((s) => s.branchId === br.id),
-            ),
+            sessions: taskSessionsOf(taskSessions.filter((s) => s.branchId === br.id)),
           };
         }),
         shelf: shelfOf(b, task.id),

@@ -20,11 +20,9 @@ const { permissions } = storeToRefs(useAuthStore());
 const writes = useAdeWrites();
 const surface = useTaskAction();
 
-// A review item stays on the Plan; a shelved task cannot go to its own shelf.
+// A shelved task cannot go to its own shelf.
 const shelves = computed(() =>
-  props.task.task.kind === 'review'
-    ? []
-    : (['later', 'backlog'] as const).filter((s) => s !== props.task.shelf),
+  (['later', 'backlog'] as const).filter((s) => s !== props.task.shelf),
 );
 
 const statusText = ref(props.task.task.status);
@@ -102,7 +100,7 @@ function shelve(shelf: 'later' | 'backlog'): void {
       >
     </form>
 
-    <div v-if="task.task.kind !== 'review'" class="flex flex-wrap gap-2">
+    <div class="flex flex-wrap gap-2">
       <Button size="touch" variant="dialog" data-testid="task-done" @click="toggleDone">
         {{ task.task.done ? t('common.action.reopen.label') : t('common.action.markDone.label') }}
       </Button>

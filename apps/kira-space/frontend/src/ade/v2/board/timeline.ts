@@ -80,7 +80,7 @@ export interface TimelineBand {
 }
 
 export interface TimelineView {
-  /** Merge order incl. review items, before the first-10 cap and the repo filter. */
+  /** Plan order, before the first-10 cap and the repo filter. */
   seq: TimelineEntry[];
   entries: ReadonlyMap<string, TimelineEntry>;
   shownTaskIds: string[];
@@ -181,7 +181,7 @@ function buildHours(seq: readonly TimelineEntry[], cap: number): Hours {
     on.set(k, (on.get(k) ?? 0) + h);
   };
   for (const e of seq) {
-    if (e.kind === 'review' || !e.est) continue;
+    if (!e.est) continue;
     if (e.est.days > 1 && e.day !== LATER) {
       for (const d of e.days) add(d, e.est.hours / e.est.days);
       taskHours.set(e.taskId, e.est.hours / e.est.days);
@@ -193,7 +193,7 @@ function buildHours(seq: readonly TimelineEntry[], cap: number): Hours {
   const overflowOf = (dk: number): string[] => {
     const total = on.get(dk) ?? 0;
     if (dk === LATER || total <= cap + 0.01) return [];
-    const starts = seq.filter((e) => e.day === dk && e.kind !== 'review' && !e.done);
+    const starts = seq.filter((e) => e.day === dk && !e.done);
     const out: string[] = [];
     let over = total - cap;
     for (let i = starts.length - 1; i >= 0 && over > 0.01; i--) {
@@ -246,7 +246,7 @@ function buildBand(ctx: BandCtx, dk: number, label: string): TimelineBand {
   const weekend = !isLater && isWeekend(cal, dk) && !cal.workWeekend.has(dk);
   const dayOff = !isLater && isDayOff(cal, dk);
   const overdue = isPast
-    ? ctx.seq.filter((e) => e.day === dk && !e.auto && e.end < 0 && !e.done).map((e) => e.taskId)
+    ? ctx.seq.filter((e) => e.day === dk && e.end < 0 && !e.done).map((e) => e.taskId)
     : [];
   const overflow = isPast || weekend || dayOff ? [] : ctx.hours.overflowOf(dk);
   return {

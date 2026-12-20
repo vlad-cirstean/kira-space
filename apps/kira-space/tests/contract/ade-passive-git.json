@@ -202,17 +202,6 @@
       "worktree": "<masked>"
     }
   ],
-  "AdeTaskService.Board#reviewUnattached": [
-    {
-      "branch": "feat/off",
-      "candidates": [
-        "<id:1>"
-      ],
-      "codeRepoId": "<masked>",
-      "path": "<home>/kira-space-wts/<id:1>/feat-off/api",
-      "seenAt": 0
-    }
-  ],
   "AdeTaskService.Board#unattached": [
     {
       "branch": "feat/found",

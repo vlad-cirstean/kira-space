@@ -308,7 +308,7 @@ func (b *TaskBoard) createChild(call agentmcp.SpaceCall, p childPlan, res agentm
 	defer mu.Unlock()
 	ctx := b.ctx
 	tc, err := b.loadTaskCtx(call.TaskID)
-	if err != nil || !model.IsWorkKind(tc.task.Kind) || tc.task.ParentID != "" {
+	if err != nil || tc.task.ParentID != "" {
 		return fail("The parent task is archived or cannot take child tasks, so the task was not created.")
 	}
 	rows, err := b.deps.Tasks.PlanRows()

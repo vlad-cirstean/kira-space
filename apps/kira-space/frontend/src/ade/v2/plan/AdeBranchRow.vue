@@ -46,7 +46,7 @@ import AdeBranchTip from './AdeBranchTip.vue';
 import AdeOpStatus from './AdeOpStatus.vue';
 import AdeTagIcon from './AdeTagIcon.vue';
 import { BRANCH_ACTION_ICON, BRANCH_TAG_GLYPH, rowActionSplit } from './glyphs';
-import { BRANCH_GRID, GROUND_ROW, GROUND_SELECTED, HOVER_OVERLAY, SLOT } from './taskGrid';
+import { BRANCH_GRID, GROUND_ROW, HOVER_OVERLAY, SLOT } from './taskGrid';
 import { type BranchRowModel, usePlanModel } from './usePlanModel';
 import { useSharedRepos } from './useSharedRepos';
 
@@ -54,7 +54,6 @@ const props = withDefaults(
   defineProps<{
     row: BranchRowModel;
     hue: Hue | null;
-    taskRow?: boolean;
     testid?: string;
     /** `panel`: one row on the task panel's grid; `board`: the two-line plan row. */
     layout?: 'board' | 'panel';
@@ -67,7 +66,6 @@ const props = withDefaults(
 const panel = computed(() => props.layout === 'panel');
 const emit = defineEmits<{
   forcePush: [];
-  taskMenu: [ev: MouseEvent | HTMLElement];
 }>();
 const ui = useAdeBoardUiStore();
 const failures = useAdeTaskFailuresStore();
@@ -97,13 +95,9 @@ const hasChips = computed(
   () => props.row.chips.merged.length + props.row.chips.deployed.length > 0,
 );
 const twoLine = computed(() => !panel.value && hasChips.value);
-const selected = computed(() => props.taskRow && ui.selectedTaskId === props.row.branch.taskId);
-
-// A review card has no head, so its row stands for the task.
-const interactive = computed(() => props.taskRow || !panel.value);
+const interactive = computed(() => !panel.value);
 function pick(): void {
-  if (props.taskRow) ui.select(props.row.branch.taskId);
-  else if (!panel.value) ui.showBranch(props.row.branch.taskId, props.row.id);
+  if (!panel.value) ui.showBranch(props.row.branch.taskId, props.row.id);
 }
 
 const VARIANT: Record<BranchAction['kind'], 'dialog' | 'dialog-danger'> = {
@@ -252,10 +246,6 @@ function menuItems(): MenuItem[] {
 }
 
 function onMenu(ev: MouseEvent): void {
-  if (props.taskRow) {
-    emit('taskMenu', ev);
-    return;
-  }
   ev.preventDefault();
   ev.stopPropagation();
   contextMenu.openContextMenu(ev, menuItems());
@@ -264,8 +254,7 @@ function onMenu(ev: MouseEvent): void {
 function onMenuKey(): void {
   const el = rowRef.value;
   if (panel.value || !el) return;
-  if (props.taskRow) emit('taskMenu', el);
-  else contextMenu.openContextMenuFor(el, menuItems());
+  contextMenu.openContextMenuFor(el, menuItems());
 }
 useShortcut(rowRef, ['menu.open'], onMenuKey);
 
@@ -296,13 +285,12 @@ const baseVariant = computed(() => (props.row.base?.pending ? 'warn' : 'default'
       panel
         ? ADE_ROW
         : ['box-border flex w-full items-center gap-1.5 px-2', twoLine ? 'h-board-row' : 'h-row'],
-      panel ? '' : selected ? GROUND_SELECTED : GROUND_ROW,
+      panel ? '' : GROUND_ROW,
     ]"
     :style="panel ? rowIndent(row.depth) : undefined"
     :data-slot="panel ? 'ade-row' : undefined"
     :role="interactive ? 'button' : undefined"
     :tabindex="interactive ? 0 : undefined"
-    :data-selected="selected || undefined"
     :data-testid="testid"
     :data-branch-id="row.id"
     :data-depth="row.depth"

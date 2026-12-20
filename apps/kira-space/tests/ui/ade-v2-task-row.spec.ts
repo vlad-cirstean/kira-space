@@ -196,7 +196,7 @@ test('a task card has a 1px edge in its colour (no left rail) and a head band in
   );
   for (const c of cards) expect(c.topStyle).toBe('solid');
   await expect(
-    page.locator(`${card('T_deps')} ${t('ade-tag')}[data-kind="notMerging"]`),
+    page.locator(`${card('T_deps')} ${t('ade-tag')}[data-kind="noTracking"]`),
   ).toHaveCount(1);
   const before = cards.find((c) => c.id === 'T_bill');
   await page.locator(head('T_bill')).hover();
@@ -384,7 +384,12 @@ for (const [name, width, height, open] of [
         ),
         meta: heads.map((h) => r(h.querySelector('[data-testid="ade-card-meta"]'))?.x),
         headH: heads.map((h) => r(h)?.h),
-        name: rows.map((el) => r(el.querySelector('[data-testid="ade-branch-name"]'))?.x),
+        // A foreign branch leads with the owner pill, so its name sits right of the others.
+        name: rows.map((el) =>
+          el.querySelector('[data-testid="ade-owner-pill"]')
+            ? null
+            : r(el.querySelector('[data-testid="ade-branch-name"]'))?.x,
+        ),
         tag: rows.map((el) => {
           const b = r(cell(el, 4));
           return b ? b.x + b.w / 2 : null;

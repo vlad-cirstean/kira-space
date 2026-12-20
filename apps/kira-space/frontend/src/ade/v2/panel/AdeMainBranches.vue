@@ -65,7 +65,6 @@ watch(
 );
 
 const task = computed(() => props.card.task);
-const review = computed(() => props.card.review);
 
 const draftRepoIds = computed(() =>
   props.card.rows.filter((r) => r.branch.name === '').map((r) => r.branch.codeRepoId),
@@ -87,7 +86,7 @@ async function onAddRepo(id: string): Promise<void> {
   <div class="flex flex-col">
     <SectionHeading :label="t('common.module.branches.label')">
       <ProjectPicker
-        v-if="!review && addProjects.options.value.length > 0"
+        v-if="addProjects.options.value.length > 0"
         v-model="addRepoValue"
         size="kira"
         testid="ade-add-repo"
@@ -136,7 +135,7 @@ async function onAddRepo(id: string): Promise<void> {
           :session-id="row.leadSessionId"
           testid="ade-branch-sessions"
         />
-        <AdeTaskBranchMenu v-if="!review" :row="row" :draft-repo-ids="draftRepoIds" />
+        <AdeTaskBranchMenu :row="row" :draft-repo-ids="draftRepoIds" />
       </AdeBranchRow>
       <AdeRow
         v-if="row.branch.branchMissing"

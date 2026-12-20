@@ -1058,7 +1058,7 @@ type TaskPatch struct {
 	HostURL   *string `json:"hostUrl"`
 	Est       *string `json:"est"`
 	Color     *int    `json:"color"`
-	Kind      *string `json:"kind"` // 'task' | 'parked'
+	Kind      *string `json:"kind"` // 'task' | 'review' | 'parked'
 	// Status and WaitingOn append a status event by hand; WaitingOn alone keeps the status text.
 	Status    *string `json:"status"`
 	WaitingOn *string `json:"waitingOn"`

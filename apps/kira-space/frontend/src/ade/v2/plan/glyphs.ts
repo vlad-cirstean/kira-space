@@ -11,7 +11,8 @@ export interface Glyph {
 export const TASK_TAG_GLYPH: Record<TaskTagKind, Glyph> = {
   status: { icon: 'circle-filled' },
   merged: { icon: 'git-merge' },
-  notMerging: { icon: 'circle-slash' },
+  noTracking: { icon: 'circle-slash' },
+  review: { icon: 'eye' },
 };
 
 export const BRANCH_TAG_GLYPH: Record<BranchTagKind, Glyph> = {

@@ -16,9 +16,6 @@ func ValidAdeTaskKind(v string) bool {
 	return v == AdeTaskKindTask || v == AdeTaskKindReview || v == AdeTaskKindParked
 }
 
-// IsWorkKind reports a kind that carries work: task (not review or parked).
-func IsWorkKind(kind string) bool { return kind == AdeTaskKindTask }
-
 // AdeSetupState* mirror ade_worktree_setup.state's.
 const (
 	AdeSetupRunning = "running"

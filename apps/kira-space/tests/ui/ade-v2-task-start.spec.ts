@@ -125,7 +125,7 @@ test('the header Start calls StartTask once and opens the agent in the Sessions 
   expect(calls(control, IPC.adeTaskStartAdHoc)).toHaveLength(0);
 });
 
-test('Start shows in the panel while the orchestrator is off, never for a running orchestrator or a review task', async ({
+test('Start shows in the panel while the orchestrator is off, never for a running orchestrator', async ({
   relaunch,
 }) => {
   for (const [state, shown] of [
@@ -141,14 +141,10 @@ test('Start shows in the panel while the orchestrator is off, never for a runnin
     await expect(page.locator(`${t('ade-panel')} ${start}`)).toHaveCount(shown);
     await expect(page.locator(`${card('T_fresh')} ${start}`)).toHaveCount(0);
   }
-  const withReview = adeBoard((b) => {
-    (b.plan as { day: Record<string, string> }).day.R_sara = '2026-09-24';
-  });
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: withReview },
-  ]);
+  const { window: page } = await openPlan(relaunch);
   await expect(page.locator(card('R_sara'))).toBeVisible();
-  await expect(page.locator(`${card('R_sara')} ${start}`)).toHaveCount(0);
+  await selectTask(page, 'R_sara');
+  await expect(page.locator(`${t('ade-panel')} ${start}`)).toHaveCount(1);
 });
 
 test('a refusal lands in the panel action error and a toast; no terminal opens', async ({

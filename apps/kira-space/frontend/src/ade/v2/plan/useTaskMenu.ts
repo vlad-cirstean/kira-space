@@ -95,11 +95,8 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
             });
           return;
         }
-        case 'park':
-          await update.mutateAsync({
-            taskId,
-            patch: taskPatch({ kind: cmd.parked ? 'parked' : 'task' }),
-          });
+        case 'setKind':
+          await update.mutateAsync({ taskId, patch: taskPatch({ kind: cmd.to }) });
           return;
         case 'done':
           await update.mutateAsync({ taskId, patch: taskPatch({ done: cmd.done }) });

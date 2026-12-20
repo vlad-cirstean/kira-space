@@ -19,7 +19,7 @@ export type TaskMenuCmd =
   | { kind: 'automation'; scriptId: string }
   | { kind: 'plan'; day: number }
   | { kind: 'shelve'; shelf: 'later' | 'backlog' }
-  | { kind: 'park'; parked: boolean }
+  | { kind: 'setKind'; to: 'task' | 'review' | 'parked' }
   | { kind: 'done'; done: boolean }
   | { kind: 'makeTask' }
   | { kind: 'link'; url: string }
@@ -230,12 +230,55 @@ function changeBaseEntry(choices: readonly ChangeBaseChoice[]): TaskMenuEntry[] 
   ];
 }
 
+/** The task kind: Task, Review or No git tracking. Task on a review task is Make task. */
+function kindEntry(i: TaskMenuInput): TaskMenuEntry {
+  const c = i.card;
+  const current = c.review ? 'review' : c.parked ? 'parked' : 'task';
+  return {
+    type: 'submenu',
+    id: 'ade-task-kind',
+    label: t('common.field.kind.label'),
+    items: [
+      {
+        type: 'radio',
+        id: 'ade-task-kind-radio',
+        value: current,
+        items: [
+          {
+            id: 'ade-task-kind-task',
+            value: 'task',
+            label: t('common.task.label'),
+            cmd: c.review ? { kind: 'makeTask' } : { kind: 'setKind', to: 'task' },
+            hint: c.review
+              ? t('space.ade.board.taskMenu.makeTask.tooltip', {
+                  owner: c.task.owner || t('space.ade.taskPanel.someone.label'),
+                })
+              : undefined,
+          },
+          {
+            id: 'ade-task-kind-review',
+            value: 'review',
+            label: t('common.review.label'),
+            cmd: { kind: 'setKind', to: 'review' },
+          },
+          {
+            id: 'ade-task-kind-parked',
+            value: 'parked',
+            label: t('space.ade.board.noTracking.label'),
+            cmd: { kind: 'setKind', to: 'parked' },
+          },
+        ],
+      },
+    ],
+  };
+}
+
 function planEntry(i: TaskMenuInput): TaskMenuEntry {
-  const day = i.card.entry.auto ? LATER : i.card.entry.day;
+  const day = i.card.entry.day;
   const here = (to: number): boolean =>
     // A shelved task has no day: only the Later shelf is "on Later", so Backlog tasks can move
     // there.
-    to === LATER ? i.card.shelf === 'later' || i.card.entry.auto : day === to;
+    to === LATER ? i.card.shelf === 'later' : day === to;
   const days: readonly { id: string; label: string; to: number }[] = [
     { id: 'ade-task-plan-today', label: t('space.ade.board.taskMenu.moveToday.label'), to: 0 },
     {
@@ -267,7 +310,6 @@ function planEntry(i: TaskMenuInput): TaskMenuEntry {
 
 export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
   const c = i.card;
-  const review = c.review;
   const out: TaskMenuEntry[] = [
     { type: 'label', label: c.title },
     ...reviewEntry(i.choices),
@@ -275,55 +317,39 @@ export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
   ];
   const running = i.sessions.filter((s) => s.state === 'running' && s.mode === 'tui');
 
-  if (review) {
-    out.push(
-      {
-        type: 'item',
-        id: 'ade-task-make-task',
-        label: t('space.ade.board.taskMenu.makeTask.label'),
-        cmd: { kind: 'makeTask' },
-        hint: t('space.ade.board.taskMenu.makeTask.tooltip', {
-          owner: c.task.owner || t('space.ade.taskPanel.someone.label'),
-        }),
-      },
-      { type: 'separator' },
-    );
+  out.push(
+    {
+      type: 'item',
+      id: 'ade-task-rename',
+      label: t('common.action.rename.label'),
+      cmd: { kind: 'rename' },
+    },
+    {
+      type: 'item',
+      id: 'ade-task-estimate',
+      label: t('space.ade.board.taskMenu.estimate.label'),
+      cmd: { kind: 'estimate' },
+    },
+    {
+      type: 'item',
+      id: 'ade-task-done',
+      label: t(c.task.done ? 'common.action.reopen.label' : 'common.action.markDone.label'),
+      cmd: { kind: 'done', done: !c.task.done },
+    },
+  );
+  if (i.addRepos.length) {
+    out.push({
+      type: 'submenu',
+      id: 'ade-task-add-repo',
+      label: t('space.ade.taskTab.addRepo.option'),
+      items: i.addRepos.map((r) => ({
+        id: `ade-task-add-repo-${r.id}`,
+        label: r.label,
+        cmd: { kind: 'addRepo', codeRepoId: r.id },
+      })),
+    });
   }
-  if (!review) {
-    out.push(
-      {
-        type: 'item',
-        id: 'ade-task-rename',
-        label: t('common.action.rename.label'),
-        cmd: { kind: 'rename' },
-      },
-      {
-        type: 'item',
-        id: 'ade-task-estimate',
-        label: t('space.ade.board.taskMenu.estimate.label'),
-        cmd: { kind: 'estimate' },
-      },
-      {
-        type: 'item',
-        id: 'ade-task-done',
-        label: t(c.task.done ? 'common.action.reopen.label' : 'common.action.markDone.label'),
-        cmd: { kind: 'done', done: !c.task.done },
-      },
-    );
-    if (i.addRepos.length) {
-      out.push({
-        type: 'submenu',
-        id: 'ade-task-add-repo',
-        label: t('space.ade.taskTab.addRepo.option'),
-        items: i.addRepos.map((r) => ({
-          id: `ade-task-add-repo-${r.id}`,
-          label: r.label,
-          cmd: { kind: 'addRepo', codeRepoId: r.id },
-        })),
-      });
-    }
-    out.push({ type: 'separator' });
-  }
+  out.push({ type: 'separator' });
 
   if (running.length) {
     out.push({
@@ -350,20 +376,7 @@ export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
     items: [...i.automations],
   });
 
-  out.push(planEntry(i));
-  if (!review) {
-    out.push({
-      type: 'item',
-      id: 'ade-task-park',
-      label: t(
-        c.parked
-          ? 'space.ade.board.taskMenu.markMerging.label'
-          : 'space.ade.board.taskMenu.markNotMerging.label',
-      ),
-      cmd: { kind: 'park', parked: !c.parked },
-    });
-    out.push(...changeBaseEntry(i.baseChoices));
-  }
+  out.push(planEntry(i), kindEntry(i), ...changeBaseEntry(i.baseChoices));
 
   const links: TaskMenuItem[] = [];
   if (c.task.jira) {
@@ -398,7 +411,7 @@ export function taskMenuModel(i: TaskMenuInput): TaskMenuEntry[] {
       label: t('space.ade.board.taskMenu.moveLater.label'),
       cmd: { kind: 'shelve', shelf: 'later' },
     });
-  } else if (!review) {
+  } else {
     out.push({
       type: 'item',
       id: 'ade-task-backlog',

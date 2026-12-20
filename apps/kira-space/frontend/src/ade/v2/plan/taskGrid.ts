@@ -1,5 +1,3 @@
-import { SELECTION_ROW } from '@theme/bandClasses';
-
 // Plan task list column tracks shared by card head, branch row, span and history row so columns
 // line up; widths go on wrapper cells.
 export const TASK_LEAD = 'inline-flex w-6 shrink-0 justify-center';
@@ -21,7 +19,6 @@ export const GROUND_HEAD =
   'bg-(--row-ground) [--row-ground:var(--band)] hover:[--row-ground:var(--band-hover)]';
 export const GROUND_HEAD_SELECTED = 'bg-(--row-ground) [--row-ground:var(--band-hover)]';
 export const GROUND_ROW = 'bg-(--row-ground) hover:[--row-ground:var(--color-field)]';
-export const GROUND_SELECTED = SELECTION_ROW;
 /** No reflow when the actions appear. */
 export const HOVER_OVERLAY =
   'absolute inset-y-0 right-0 items-center gap-0.5 pl-4 bg-linear-to-r from-transparent via-(--row-ground) via-35% to-(--row-ground)';

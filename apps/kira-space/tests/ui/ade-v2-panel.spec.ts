@@ -37,7 +37,7 @@ test('clicking a review card opens the task panel', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.locator('[data-testid="ade-load-all"]').click();
   const row = page.locator(
-    '[data-testid="ade-card"][data-task-id="R_sara"] [data-testid="ade-branch-row"][data-branch-id="b_sara"]',
+    '[data-testid="ade-card"][data-task-id="R_sara"] [data-testid="ade-card-head"]',
   );
   await row.scrollIntoViewIfNeeded();
   await row.click();
@@ -82,7 +82,7 @@ test('Escape in the panel title reverts the text and writes nothing', async ({ r
   expect(updates(control)).toHaveLength(0);
 });
 
-test('name, Issue, PR and Not merging write UpdateTask patches', async ({ relaunch }) => {
+test('name, Issue and PR write UpdateTask patches', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch);
   await openTask(page, 'T_notif');
   const name = page.locator('[data-testid="ade-panel-title"]');
@@ -97,10 +97,7 @@ test('name, Issue, PR and Not merging write UpdateTask patches', async ({ relaun
   await addLine(page, 'PAY-9');
   await expect.poll(() => calls(control, IPC.adeTaskAddLink)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskAddLink)[0]?.args).toEqual({ taskId: 'T_notif', text: 'PAY-9' });
-
-  await page.locator('[data-testid="ade-task-parked"]').click();
-  await expect.poll(() => updates(control)).toHaveLength(2);
-  expect(updates(control)[1]?.args).toMatchObject({ patch: { kind: 'parked' } });
+  await expect(page.locator('[data-testid="ade-task-parked"]')).toHaveCount(0);
 });
 
 test('a refused link line shows the backend error and keeps the text', async ({ relaunch }) => {

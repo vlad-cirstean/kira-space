@@ -58,11 +58,10 @@ describe('dropVerdict', () => {
       { key: 1, isPast: false, dayOff: true },
     ],
     entries: new Map([
-      ['a', { day: 0, auto: false }],
-      ['r', { day: 0, auto: true }],
-      ['q', { day: 0, auto: false }],
-      ['p', { day: -1, auto: false }],
-      ['o', { day: 1, auto: false }],
+      ['a', { day: 0 }],
+      ['q', { day: 0 }],
+      ['p', { day: -1 }],
+      ['o', { day: 1 }],
     ]),
   };
   test('refuses itself, cards and bands that are past or a day off', () => {
@@ -81,10 +80,6 @@ describe('dropVerdict', () => {
     expect(dropVerdict(view, plan, TODAY, 'd', { kind: 'card', taskId: 'a' })).toEqual({
       kind: 'move',
       args: { orderRev: 'r1', order: ['d', 'a', 'b', 'c'], days: { d: '2026-09-22' } },
-    });
-    expect(dropVerdict(view, plan, TODAY, 'd', { kind: 'card', taskId: 'r' })).toEqual({
-      kind: 'move',
-      args: { orderRev: 'r1', order: ['a', 'b', 'c', 'd'], days: { d: '2026-09-22' } },
     });
     expect(dropVerdict(view, plan, TODAY, 'b', { kind: 'band', day: 0 })).toEqual({
       kind: 'move',

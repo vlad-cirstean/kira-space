@@ -66,11 +66,6 @@ const reviewTip = computed(() => taskReviewTip(choices.value));
 // The status cell shows the stored status text, so the status tag adds no glyph.
 const tagGlyph = computed(() => (props.card.tag && !props.card.tag.asText ? props.card.tag : null));
 
-function onRowMenu(at: MouseEvent | HTMLElement): void {
-  if (at instanceof HTMLElement) taskMenu.openAt(at);
-  else taskMenu.open(at);
-}
-
 const head = useTemplateRef<HTMLElement>('head');
 useShortcut(head, ['menu.open'], () => {
   if (head.value) taskMenu.openAt(head.value);
@@ -124,7 +119,6 @@ const boxClass = computed(() => {
     >
       <!-- biome-ignore lint/a11y/useSemanticElements: the header holds block content a button cannot. -->
       <div
-        v-if="!card.review"
         ref="head"
         class="group/head box-border flex h-board-row w-full items-center gap-1.5 px-2"
         :class="selected ? GROUND_HEAD_SELECTED : GROUND_HEAD"
@@ -154,7 +148,7 @@ const boxClass = computed(() => {
                 :class="HOVER_OVERLAY"
                 data-testid="ade-card-actions"
               >
-                <AdeTaskAddMenu v-if="!card.review" :card="card" />
+                <AdeTaskAddMenu :card="card" />
                 <DropdownMenu v-if="baseChoices.length > 1">
                   <DropdownMenuTrigger as-child>
                     <TooltipIconButton
@@ -240,9 +234,7 @@ const boxClass = computed(() => {
                 />
               </span>
             </span>
-            <span :class="TASK_TIME_CELL"
-              ><AdeEstimateChip v-if="!card.review" :card="card" /></span
-            >
+            <span :class="TASK_TIME_CELL"><AdeEstimateChip :card="card" /></span>
           </div>
         </div>
       </div>
@@ -257,11 +249,9 @@ const boxClass = computed(() => {
         :key="row.id"
         :row="row"
         :hue="card.hue"
-        :task-row="card.review"
         :draft-repo-ids="draftRepoIds"
-        :editable="!card.review"
+        editable
         @force-push="emit('forcePush', row)"
-        @task-menu="onRowMenu"
       />
       <AdeTaskChildren v-if="card.orchestrator" :card="card" />
     </Card>

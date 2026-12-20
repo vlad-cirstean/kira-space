@@ -58,9 +58,11 @@ A task owns branches across repositories. A branch is one of:
 
 - `mine`: created here, with a name.
 - `review`: another author's branch.
-- `parked`: kept out of the merge order. The plan shows it as Not merging.
+- `parked`: no git tracking: Kira tracks no merge order, conflicts or base for it. The plan shows it as No git tracking.
 
-Another author's branch arrives as a review task. **Convert to work item** in its task menu makes it your own task: its branches become mine and get a worktree. It can't be turned back.
+Another author's branch arrives as a review task. It behaves like any task: estimate, shelves, notes, an orchestrator. Kira never rebases, force-pushes or follows its branch.
+
+Pick the kind from the task's right-click menu. **Kind > Task** makes it your own task: its branches become mine and get a worktree. That can't be undone. **Review** and **No git tracking** only relabel it.
 
 Paste a pull request or branch link into **Add > Existing branch** to add its branch. A fork's pull request arrives as `owner/branch`; another author's branch arrives as a review task. The repository must already be in your workspace with a remote for that repository.
 

@@ -1,6 +1,6 @@
 import type { MessageKey } from '@theme/i18n';
 import { activityKind } from '../activity';
-import type { Session, Task } from '../wire';
+import type { Session } from '../wire';
 
 export type TaskSessionState = 'input' | 'running' | 'unseen' | 'open' | 'none';
 
@@ -21,13 +21,8 @@ export interface TaskSessions {
 }
 
 /** Empty grey circle: no agent open. Check: an agent is open, none running. Input, running and
- * unseen win in that order. Review sessions belong to the review agent and never count; a review
- * task has no indicator. */
-export function taskSessionsOf(
-  task: Pick<Task, 'kind'>,
-  sessions: readonly Session[],
-): TaskSessions | null {
-  if (task.kind === 'review') return null;
+ * unseen win in that order. Review sessions belong to the review agent and never count. */
+export function taskSessionsOf(sessions: readonly Session[]): TaskSessions {
   const own = sessions.filter((s) => s.purpose !== 'review');
   const live = own.filter((s) => s.state === 'running');
   const working = live.filter((s) => {

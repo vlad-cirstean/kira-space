@@ -7566,7 +7566,7 @@
             "tooltip": "Couldn’t check for conflicts with other work, refresh to retry"
           },
           "parked": {
-            "tooltip": "Stays out of the merge order"
+            "tooltip": "Kira tracks no merge order, conflict check or base follow for this branch"
           },
           "preparing": {
             "label": "Preparing {duration}",
@@ -7590,7 +7590,7 @@
             "tooltip": "{count} commit on {upstream} not in this branch, pull first | {count} commits on {upstream} not in this branch, pull first"
           },
           "review": {
-            "tooltip": "Someone else’s branch, read-only here"
+            "tooltip": "Someone else’s branch: Kira never rebases, force-pushes or follows it"
           },
           "reviewOverlap": {
             "tooltip": "Changes the same files as {branch}: {files}"
@@ -7675,8 +7675,8 @@
         "newTask": {
           "label": "New task"
         },
-        "notMerging": {
-          "label": "Not merging"
+        "noTracking": {
+          "label": "No git tracking"
         },
         "reviewChoice": {
           "createFirst": {
@@ -7726,14 +7726,7 @@
             "label": "Latest {agent} session ID"
           },
           "makeTask": {
-            "label": "Convert to work item",
             "tooltip": "Work on {owner}’s branch as your own task. Gets a worktree; can’t be undone"
-          },
-          "markMerging": {
-            "label": "Mark as merging"
-          },
-          "markNotMerging": {
-            "label": "Mark as not merging"
           },
           "moveBacklog": {
             "label": "Move to backlog"
@@ -7773,7 +7766,7 @@
           "tooltip": "All branches are merged into main"
         },
         "taskParked": {
-          "tooltip": "Its branches stay out of the merge order"
+          "tooltip": "Kira tracks no merge order, conflicts or base for this task"
         }
       },
       "branch": {
@@ -9302,7 +9295,7 @@
       },
       "taskPanel": {
         "reviewNote": {
-          "body": "{owner}’s work. Read-only here; you can keep your own notes."
+          "body": "Review of {owner}’s work. Its agent asks you before changing it."
         },
         "someone": {
           "label": "Someone"
@@ -9353,9 +9346,6 @@
         },
         "issue": {
           "label": "Issue"
-        },
-        "notMerging": {
-          "hint": "Stays on the plan; never merged."
         }
       },
       "timeline": {

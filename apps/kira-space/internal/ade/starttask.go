@@ -24,9 +24,6 @@ func (b *TaskBoard) StartTask(ctx context.Context, args adewire.StartTaskArgs) (
 	if err != nil {
 		return adewire.Launch{}, err
 	}
-	if tc.task.Kind == model.AdeTaskKindReview {
-		return adewire.Launch{}, invalid("a review task has no orchestrator")
-	}
 	if err := b.checkNotArchiving(tc.task.ID); err != nil {
 		return adewire.Launch{}, err
 	}

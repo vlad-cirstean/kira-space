@@ -50,12 +50,11 @@ export function shiftPlanArgs(
   };
 }
 
-/** No self-drops; a drop on an auto-placed review item lands on its band; a band refuses past days,
- * days off and the tail band. */
+/** No self-drops; a band refuses past days, days off and the tail band. */
 export function dropVerdict(
   view: {
     bands: readonly Pick<TimelineBand, 'key' | 'isPast' | 'dayOff'>[];
-    entries: ReadonlyMap<string, Pick<TimelineEntry, 'day' | 'auto'>>;
+    entries: ReadonlyMap<string, Pick<TimelineEntry, 'day'>>;
   },
   plan: Plan,
   today: string,
@@ -70,7 +69,7 @@ export function dropVerdict(
     if (cardBand && (cardBand.isPast || cardBand.dayOff)) return { kind: 'refuse' };
     return {
       kind: 'move',
-      args: movePlanArgs(plan, today, draggedId, entry.auto ? null : target.taskId, entry.day),
+      args: movePlanArgs(plan, today, draggedId, target.taskId, entry.day),
     };
   }
   if (target.day === LATER) return { kind: 'refuse' };

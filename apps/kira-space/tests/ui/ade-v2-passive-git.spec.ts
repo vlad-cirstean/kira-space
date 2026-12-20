@@ -137,24 +137,6 @@ test('contract: an unattached worktree waits on each candidate and Attach posts 
   await expect(page.locator(t('ade-unattached-row'))).toHaveCount(0);
 });
 
-test('contract: a worktree added on a review task waits unattached with the task as candidate', async ({
-  relaunch,
-}) => {
-  const [un] = contract<
-    { branch: string; candidates: string[]; codeRepoId: string; path: string }[]
-  >(SCENARIO, 'AdeTaskService.Board#reviewUnattached');
-  if (!un) throw new Error('contract has no review-task unattached worktree');
-  const withIt = adeBoard((b) => {
-    b.unattached = [{ ...un, codeRepoId: 'repo-web-app', candidates: [TASK], seenAt: Date.now() }];
-  });
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: withIt },
-  ]);
-  await openTask(page, TASK);
-  const bar = page.locator(t('ade-unattached-row'));
-  await expect(bar).toContainText(un.branch);
-});
-
 test('contract: a merged row whose worktree went leaves a draft row for the repo', async ({
   relaunch,
 }) => {

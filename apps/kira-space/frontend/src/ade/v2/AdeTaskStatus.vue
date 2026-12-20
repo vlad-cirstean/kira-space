@@ -14,8 +14,8 @@ import { actorLabel } from './details/timelineLine';
 const props = defineProps<{ status: StatusLabel; waits: readonly NeedsItem[]; parked?: boolean }>();
 
 const top = computed(() => props.waits[0]);
-const notMerging = computed(() => (props.parked ? t('space.ade.board.notMerging.label') : ''));
-const text = computed(() => notMerging.value || props.status.text);
+const noTracking = computed(() => (props.parked ? t('space.ade.board.noTracking.label') : ''));
+const text = computed(() => noTracking.value || props.status.text);
 const shown = computed(() => statusChips(props.waits));
 const first = computed(() => shown.value.chips[0]);
 const kind = computed(() => first.value?.kind ?? (props.parked ? 'parked' : 'status'));

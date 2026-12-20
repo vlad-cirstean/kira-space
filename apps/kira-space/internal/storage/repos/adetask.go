@@ -452,7 +452,7 @@ func (r *AdeTaskRepo) CreateTask(t model.AdeTask, branches []model.AdeTaskBranch
 
 // Parent must be a live top-level work task, checked in this transaction: depth stays 1.
 func (r *AdeTaskRepo) CreateChildTask(t model.AdeTask, branches []model.AdeTaskBranch, day *string, brief model.AdeHandover) (model.AdeTask, error) {
-	if t.ParentID == "" || !model.IsWorkKind(t.Kind) {
+	if t.ParentID == "" {
 		return model.AdeTask{}, ErrChildParent
 	}
 	tx, err := r.DB.Begin()
@@ -461,18 +461,17 @@ func (r *AdeTaskRepo) CreateChildTask(t model.AdeTask, branches []model.AdeTaskB
 	}
 	defer tx.Rollback() //nolint:errcheck
 	tk := kiraschema.AdeTasks
-	var kind string
 	var grand sql.NullString
 	var archived sql.NullInt64
-	pq := r.Dialect.Select(tk.Kind, tk.ParentID, tk.ArchivedAt).From(tk.Table)
+	pq := r.Dialect.Select(tk.ParentID, tk.ArchivedAt).From(tk.Table)
 	pq.Where(pq.Equal(tk.ID, t.ParentID))
-	switch err := sqlb.QueryRow(tx, pq).Scan(&kind, &grand, &archived); {
+	switch err := sqlb.QueryRow(tx, pq).Scan(&grand, &archived); {
 	case errors.Is(err, sql.ErrNoRows):
 		return model.AdeTask{}, ErrTaskNotFound
 	case err != nil:
 		return model.AdeTask{}, fmt.Errorf("repos: read parent ade task %s: %w", t.ParentID, err)
 	}
-	if !model.IsWorkKind(kind) || grand.Valid || archived.Valid {
+	if grand.Valid || archived.Valid {
 		return model.AdeTask{}, ErrChildParent
 	}
 	out, err := insertTask(tx, r.Dialect, t, branches, day, false, nil, &brief)
@@ -987,9 +986,8 @@ func (r *AdeTaskRepo) Shelve(taskID string, backlog bool, beforeID string) error
 		return fmt.Errorf("repos: upsert ade task plan %s: %w", taskID, err)
 	}
 	members := r.Dialect.Select()
-	members.Select("p."+pl.TaskID, "p."+pl.Day+" IS NULL AND p."+pl.Backlog+" = "+members.Var(boolInt(backlog))+
-		" AND ("+members.Var(boolInt(backlog))+" = 1 OR t."+tk.Kind+" <> "+members.Var(model.AdeTaskKindReview)+")").
-		From(pl.Table+" p").Join(tk.Table+" t", "t."+tk.ID+" = p."+pl.TaskID).OrderBy("p."+pl.Position, "p."+pl.TaskID)
+	members.Select("p."+pl.TaskID, "p."+pl.Day+" IS NULL AND p."+pl.Backlog+" = "+members.Var(boolInt(backlog))).
+		From(pl.Table+" p").OrderBy("p."+pl.Position, "p."+pl.TaskID)
 	rows, err := sqlb.Query(tx, members)
 	if err != nil {
 		return fmt.Errorf("repos: query ade task plan: %w", err)

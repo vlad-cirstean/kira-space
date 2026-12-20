@@ -12,7 +12,7 @@ import type { StatusLabel } from './status';
 
 export type Tone = 'amber' | 'red' | 'green' | 'blue' | 'purple' | 'grey';
 
-export type TaskTagKind = 'status' | 'merged' | 'notMerging';
+export type TaskTagKind = 'status' | 'merged' | 'noTracking' | 'review';
 
 export interface TaskCell {
   /** `asText`: the status cell already shows this tag as text, so the head draws no glyph. */
@@ -27,12 +27,23 @@ export interface TaskCellInput {
 
 export function taskCell(i: TaskCellInput): TaskCell | null {
   const { task } = i;
-  if (task.kind === 'review') return null;
+  if (task.kind === 'review') {
+    return {
+      tag: {
+        kind: 'review',
+        label: t('common.review.label'),
+        tone: 'blue',
+        tip: t('space.ade.taskPanel.reviewNote.body', {
+          owner: task.owner || t('space.ade.taskPanel.someone.label'),
+        }),
+      },
+    };
+  }
   if (task.kind === 'parked') {
     return {
       tag: {
-        kind: 'notMerging',
-        label: t('space.ade.board.notMerging.label'),
+        kind: 'noTracking',
+        label: t('space.ade.board.noTracking.label'),
         tone: 'grey',
         tip: t('space.ade.board.taskParked.tooltip'),
       },
@@ -252,7 +263,7 @@ const parked: Rule = (i) =>
   i.branch.kind === 'parked'
     ? tag(
         'parked',
-        t('space.ade.board.notMerging.label'),
+        t('space.ade.board.noTracking.label'),
         'grey',
         t('space.ade.board.branchTag.parked.tooltip'),
       )

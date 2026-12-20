@@ -88,42 +88,31 @@ describe('merge order', () => {
     ]);
   });
 
-  test('a review item sits right above the first task that builds on it', () => {
+  test('a review item sits on its plan day like any task', () => {
     const b = board([
       { id: 'a', day: 0, est: '1h' },
       { id: 'b', day: 1, est: '1h' },
-      { id: 'rev', kind: 'review' },
-    ]);
-    const stacked = b.branches.find((x) => x.id === 'b_b');
-    if (stacked) stacked.baseBranchId = 'b_rev';
-    const v = view(b);
-    expect(v.seq.map((e) => e.taskId)).toEqual(['a', 'rev', 'b']);
-    expect(v.entries.get('rev')?.day).toBe(1);
-  });
-
-  test('a review item with a plan day sits on that day and places nothing', () => {
-    const b = board([
-      { id: 'a', day: 0, est: '1h' },
-      { id: 'b', day: 1, est: '1h' },
-      { id: 'rev', kind: 'review', day: 2 },
+      { id: 'rev', kind: 'review', day: 2, est: '1h' },
     ]);
     const stacked = b.branches.find((x) => x.id === 'b_b');
     if (stacked) stacked.baseBranchId = 'b_rev';
     const v = view(b);
     expect(v.seq.map((e) => e.taskId)).toEqual(['a', 'b', 'rev']);
     expect(v.entries.get('rev')?.day).toBe(2);
-    expect(v.entries.get('rev')?.auto).toBe(false);
+    expect(v.entries.get('rev')?.est?.hours).toBe(1);
   });
 
-  test('an unplaced review item goes to Later', () => {
-    const v = view(
-      board([
-        { id: 'a', day: 0 },
-        { id: 'rev', kind: 'review' },
-      ]),
-    );
+  test('an undated review item goes to Later like any task, with no auto placement', () => {
+    const b = board([
+      { id: 'a', day: 0 },
+      { id: 'b', day: 1 },
+      { id: 'rev', kind: 'review' },
+    ]);
+    const stacked = b.branches.find((x) => x.id === 'b_b');
+    if (stacked) stacked.baseBranchId = 'b_rev';
+    const v = view(b);
     expect(v.entries.get('rev')?.day).toBe(LATER);
-    expect(v.seq.at(-1)?.taskId).toBe('rev');
+    expect(v.seq.map((e) => e.taskId)).toEqual(['a', 'b']);
   });
 });
 
@@ -234,17 +223,6 @@ describe('first-10 cap', () => {
     expect(v.hiddenCount).toBe(0);
     expect(v.canCollapse).toBe(true);
     expect(v.bands.map((x) => x.key)).toContain(5);
-  });
-
-  test('a review item counts toward the cap: it can take the 10th slot', () => {
-    const b = many(10, [{ id: 'rev', kind: 'review' }]);
-    const stacked = b.branches.find((x) => x.id === 'b_t9');
-    if (stacked) stacked.baseBranchId = 'b_rev';
-    const v = view(b);
-    expect(v.seq.map((e) => e.taskId).indexOf('rev')).toBe(9);
-    expect(v.shownTaskIds).toContain('rev');
-    expect(v.shownTaskIds).not.toContain('t9');
-    expect(v.hiddenCount).toBe(1);
   });
 });
 

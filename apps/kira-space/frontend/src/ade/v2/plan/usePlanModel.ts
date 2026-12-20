@@ -213,7 +213,7 @@ function buildRow(c: Ctx, task: Task, bid: string, depth: number): BranchRowMode
       return other ? titleOfTask(c, other) : t('space.ade.board.newTask.label');
     }),
     checkedOut: br.detached && br.detached.head !== br.name ? br.detached.head || 'HEAD' : null,
-    sessions: taskSessionsOf(task, own),
+    sessions: taskSessionsOf(own),
     leadSessionId: leadSessionOf(own),
   };
 }
@@ -278,7 +278,7 @@ function buildCard(c: Ctx, id: string): CardModel | null {
     attention: needsOf?.what ?? '',
     attentionItem: needsOf ?? null,
     waits: c.index.waitsByTask.get(id) ?? [],
-    sessions: taskSessionsOf(task, sessions),
+    sessions: taskSessionsOf(sessions),
     lastSaid: lastSaidOf(sessions),
     rows: c.view.branchRows(id).map(({ id: bid, depth }) => buildRow(c, task, bid, depth)),
     review: task.kind === 'review',

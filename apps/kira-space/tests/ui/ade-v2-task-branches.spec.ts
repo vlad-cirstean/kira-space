@@ -117,7 +117,7 @@ test('Remove repo on a clean row asks nothing', async ({ relaunch }) => {
   await expect(page.locator(t('confirm-dialog'))).toHaveCount(0);
 });
 
-test('a review task offers no row menu', async ({ relaunch }) => {
+test('a review task offers the row menu', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.locator(t('ade-load-all')).click();
   const row = page.locator(`${card('R_sara')} ${t('ade-branch-row')}[data-branch-id="b_sara"]`);
@@ -126,8 +126,7 @@ test('a review task offers no row menu', async ({ relaunch }) => {
   await expect(page.locator(t('ade-panel-review-note'))).toBeVisible();
   await expect(
     page.locator(`${t('ade-task-branch-item')} ${t('ade-task-branch-menu')}`),
-  ).toHaveCount(0);
-  await expect(row.locator(t('ade-task-branch-menu'))).toHaveCount(0);
+  ).toHaveCount(1);
 });
 
 test('Add branch on the task still attaches an existing branch to a new row', async ({

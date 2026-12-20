@@ -4,11 +4,11 @@ export type TaskShelf = 'plan' | 'later' | 'backlog';
 
 type ShelfBoard = Pick<Board, 'tasks' | 'plan'>;
 
-/** Backlog by flag; Later is any undated task but a review item (keeps its auto placement). */
+/** Backlog by flag; Later is any undated task. */
 export function shelfOf(board: ShelfBoard, taskId: string): TaskShelf {
   if (board.plan.backlog.includes(taskId)) return 'backlog';
   const task = board.tasks.find((t) => t.id === taskId);
-  if (task === undefined || task.kind === 'review') return 'plan';
+  if (task === undefined) return 'plan';
   return board.plan.day[taskId] === undefined ? 'later' : 'plan';
 }
 

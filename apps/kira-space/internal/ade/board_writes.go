@@ -641,9 +641,6 @@ func (b *TaskBoard) ShelveTask(_ context.Context, args adewire.ShelveTaskArgs) e
 	if t.ArchivedAt != nil {
 		return repos.ErrTaskNotFound
 	}
-	if t.Kind == model.AdeTaskKindReview {
-		return invalid("a review item stays on the Plan")
-	}
 	if err := b.deps.Tasks.Shelve(args.TaskID, args.Shelf == adewire.ShelfBacklog, args.BeforeID); err != nil {
 		if errors.Is(err, repos.ErrShelfTarget) {
 			return invalid("beforeId is not on the %s shelf", args.Shelf)

@@ -1188,7 +1188,7 @@ export interface TaskPatch {
   hostUrl: string | null;
   est: string | null;
   color: number | null;
-  kind: 'task' | 'parked' | null;
+  kind: 'task' | 'review' | 'parked' | null;
   /** A hand edit appends a status event; waitingOn alone keeps the status text. */
   status: string | null;
   waitingOn: string | null;

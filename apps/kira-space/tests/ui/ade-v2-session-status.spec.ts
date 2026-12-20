@@ -8,7 +8,6 @@ import {
 } from '../support/taskAgentState';
 import { expect, test } from './fixtures';
 import {
-  adeBoard,
   adeFixture,
   emitAgentEvent,
   emitAgentSessions,
@@ -158,15 +157,10 @@ test('the task agent indicator follows the shared table on the card and the shel
   }
 });
 
-test('a review task has no agent indicator', async ({ relaunch }) => {
-  const withReview = adeBoard((b) => {
-    (b.plan as { day: Record<string, string> }).day.R_sara = '2026-09-24';
-  });
-  const { window: page } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskBoard, response: withReview },
-  ]);
+test('a review task shows the agent indicator like any task', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
   await expect(page.locator(`${t('ade-card')}[data-task-id="R_sara"]`)).toBeVisible();
   await expect(
     page.locator(`${t('ade-card')}[data-task-id="R_sara"] ${t('ade-card-sessions')}`),
-  ).toHaveCount(0);
+  ).toHaveCount(1);
 });

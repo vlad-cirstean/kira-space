@@ -26,9 +26,6 @@ func (b *TaskBoard) editableRow(ctx context.Context, taskID, branchID string) (*
 	if err := b.checkNotArchiving(taskID); err != nil {
 		return nil, model.AdeTaskBranch{}, err
 	}
-	if tc.task.Kind == model.AdeTaskKindReview {
-		return nil, model.AdeTaskBranch{}, invalid("the repos and branches of a review task cannot change")
-	}
 	row, ok := tc.branch(branchID)
 	if !ok {
 		return nil, model.AdeTaskBranch{}, repos.ErrBranchMissing
@@ -57,6 +54,14 @@ func (b *TaskBoard) editableRow(ctx context.Context, taskID, branchID string) (*
 		return nil, model.AdeTaskBranch{}, err
 	}
 	return tc, row, nil
+}
+
+// foreignRow refuses a row edit that renames, replaces or rebases someone else's branch.
+func foreignRow(row model.AdeTaskBranch) error {
+	if row.Kind == model.AdeBranchKindReview {
+		return invalid("%s is someone else's branch; Kira never renames or rebases it", cmp.Or(row.Name, "the branch"))
+	}
+	return nil
 }
 
 // ownKind is the kind a row keeps when replaced by a branch this app creates: never review.
@@ -248,6 +253,9 @@ func (b *TaskBoard) setTaskBranch(ctx context.Context, args adewire.SetTaskBranc
 	if err != nil {
 		return adewire.Branch{}, err
 	}
+	if err := foreignRow(old); err != nil {
+		return adewire.Branch{}, err
+	}
 	rec, err := b.deps.CodeRepos.Get(old.CodeRepoID)
 	if err != nil {
 		return adewire.Branch{}, err
@@ -412,6 +420,9 @@ func (b *TaskBoard) UpdateTaskRepo(ctx context.Context, args adewire.UpdateTaskR
 	defer mu.Unlock()
 	tc, old, err := b.editableRow(ctx, cur.TaskID, args.BranchID)
 	if err != nil {
+		return adewire.Branch{}, err
+	}
+	if err := foreignRow(old); err != nil {
 		return adewire.Branch{}, err
 	}
 	if old.Name != "" {

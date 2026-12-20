@@ -223,7 +223,7 @@ const dropSlot = computed<{ day: number; before: string | null } | null>(() => {
   // Band key, not entry day: days past the window render in the tail band.
   const day = m.view.bands.find((b) => b.taskIds.includes(target.taskId))?.key;
   if (day === undefined) return null;
-  return { day, before: m.view.entries.get(target.taskId)?.auto ? null : target.taskId };
+  return { day, before: target.taskId };
 });
 
 const dayOff = ref<{ title: string; text: string; yes: string; ids: string[]; to: number } | null>(
