@@ -1,5 +1,6 @@
 // Plan task list column tracks shared by card head, branch row, span and history row so columns
 // line up; widths go on wrapper cells.
+export const TASK_KEY = 'shrink-0 whitespace-nowrap font-data text-kira-sm text-subtle';
 export const TASK_LEAD = 'inline-flex w-6 shrink-0 justify-center';
 export const TASK_STATUS_CELL = 'flex w-20 shrink-0 min-w-0 items-center overflow-hidden';
 /** Estimate: spans the branch rows' PR and tag slots, right-aligned to the card edge. */
