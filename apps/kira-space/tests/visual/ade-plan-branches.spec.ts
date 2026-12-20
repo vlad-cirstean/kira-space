@@ -1,5 +1,5 @@
 import { expect, test } from '../ui/fixtures';
-import { adeBoard, openPlan, revealHead } from '../ui/support/adeV2';
+import { adeBoard, openPlan, revealRow } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 
 // Branch chips on the Plan board.
@@ -23,8 +23,8 @@ test('plan branch chips', async ({ relaunch }) => {
   await expect(window.locator('[data-testid="ade-branch-tip"]')).toHaveScreenshot(
     'plan-branch-tip.png',
   );
-  await revealHead(window, 'T_deps', 'ade-card-review');
-  await window.locator(`${card('T_deps')} [data-testid="ade-card-review"]`).hover();
+  await revealRow(window, 'b_deps', 'board', 'ade-branch-review');
+  await window.locator(`${row('b_deps')} [data-testid="ade-branch-review"]`).hover();
   await expect(
     window.locator('[data-slot="tooltip-content"][data-variant="default"]'),
   ).toHaveScreenshot('plan-branch-plain-tip.png');

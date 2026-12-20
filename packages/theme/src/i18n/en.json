@@ -7755,9 +7755,6 @@
             "label": "Task ID"
           }
         },
-        "taskMerged": {
-          "tooltip": "All branches are merged into main"
-        },
         "taskParked": {
           "tooltip": "Kira tracks no merge order, conflicts or base for this task"
         }
@@ -8515,9 +8512,6 @@
         "card": {
           "add": {
             "aria": "Add a repository or branch"
-          },
-          "changeBase": {
-            "tooltip": "Change the base of a branch"
           },
           "estimate": {
             "aria": "Estimate: {value}. Change estimate"

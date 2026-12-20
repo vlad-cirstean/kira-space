@@ -139,7 +139,7 @@ test('a done orchestrator shows Done', async ({ relaunch }) => {
   });
   const { window: page } = await openPlan(relaunch, [boardSnapshot(board)]);
   const orch = page.locator(`${t('ade-card')}[data-task-id="${ORCH}"]`);
-  await expect(orch.locator(`${t('ade-tag')}[data-kind="merged"]`)).toHaveAccessibleName('Done');
+  await expect(orch.locator(`${t('ade-tag')}[data-kind="done"]`)).toHaveAccessibleName('Done');
   await expect(orch.locator(`${t('ade-card-child')}[data-finished]`)).toHaveCount(0);
 });
 

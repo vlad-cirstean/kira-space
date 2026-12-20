@@ -16,15 +16,7 @@ import { gutterCell } from './studio/support/grid';
 import { COMPOSITE_PK_PATH } from './studio/support/postgresFixture';
 import { readOnlySqsSnapshots, SQS_QUEUE_PATH } from './studio/support/sqsFixture';
 import { expandRow, findRow, openRowMenu } from './studio/support/tree';
-import {
-  adeBoard,
-  adeFixture,
-  adeV2Control,
-  openAdeRepos,
-  openBranchRow,
-  openPlan,
-  revealRow,
-} from './support/adeV2';
+import { adeFixture, adeV2Control, openAdeRepos, openPlan, revealRow } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';

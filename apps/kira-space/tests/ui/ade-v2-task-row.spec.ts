@@ -163,7 +163,7 @@ test('card head buttons stay inside the card with the panel open', async ({ rela
   const overflow = await heads(page).evaluateAll((els) =>
     els.flatMap((h) => {
       const cardEl = h.closest('[data-testid="ade-card"]');
-      const controls = [...h.querySelectorAll('[data-testid="ade-card-review"]')];
+      const controls = [...h.querySelectorAll('[data-testid="ade-card-add"]')];
       const last = controls.at(-1);
       if (!cardEl || !last) return [];
       const right = cardEl.getBoundingClientRect().right;
@@ -183,7 +183,7 @@ test('card head fits at a narrow plan pane', async ({ relaunch }) => {
   await expect(page.locator(card('T_search'))).toHaveAttribute('aria-current', 'true');
   const bad = await heads(page).evaluateAll((els) =>
     els.flatMap((h) => {
-      const controls = [...h.querySelectorAll('[data-testid="ade-card-review"]')];
+      const controls = [...h.querySelectorAll('[data-testid="ade-card-add"]')];
       const last = controls.at(-1);
       const gap = last
         ? h.getBoundingClientRect().right - last.getBoundingClientRect().right

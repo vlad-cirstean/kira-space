@@ -11,19 +11,13 @@ import { type RebaseAct, rebaseActs } from './rebaseActions';
 
 export type Tone = 'amber' | 'red' | 'green' | 'blue' | 'purple' | 'grey';
 
-export type TaskTagKind = 'merged' | 'noTracking' | 'review';
+export type TaskTagKind = 'done' | 'noTracking' | 'review';
 
 export interface TaskCell {
   tag: { kind: TaskTagKind; label: string; tone?: Tone; tip: string };
 }
 
-export interface TaskCellInput {
-  task: Task;
-  branches: readonly Branch[];
-}
-
-export function taskCell(i: TaskCellInput): TaskCell | null {
-  const { task } = i;
+export function taskCell(task: Task): TaskCell | null {
   if (task.kind === 'review') {
     return {
       tag: {
@@ -46,17 +40,13 @@ export function taskCell(i: TaskCellInput): TaskCell | null {
       },
     };
   }
-  const mine = i.branches.filter((b) => b.kind === 'mine');
-  const allMerged = mine.length > 0 && mine.every((b) => b.mergedIntoMain);
-  if (task.done || allMerged) {
+  if (task.done) {
     return {
       tag: {
-        kind: 'merged',
-        label: allMerged ? t('common.merged.status') : t('common.done.status'),
+        kind: 'done',
+        label: t('common.done.status'),
         tone: 'purple',
-        tip: allMerged
-          ? t('space.ade.board.taskMerged.tooltip')
-          : t('space.ade.board.taskDone.tooltip'),
+        tip: t('space.ade.board.taskDone.tooltip'),
       },
     };
   }

@@ -1,32 +1,18 @@
 <script setup lang="ts">
 import { bandStyle } from '@theme/colour';
-import TooltipDetails from '@theme/components/TooltipDetails.vue';
-import TooltipIconButton from '@theme/components/TooltipIconButton.vue';
 import TruncatedText from '@theme/components/TruncatedText.vue';
 import { Card } from '@theme/components/ui/card';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from '@theme/components/ui/dropdown-menu';
 import { t } from '@theme/i18n';
-import { plainText } from '@theme/varText';
-import MenuItems from '@workbench/components/MenuItems.vue';
 import { useShortcut } from '@workbench/shortcuts/useShortcut';
-import type { MenuItem } from '@workbench/state/contextMenu';
 import { computed, useTemplateRef } from 'vue';
 import HostBadge from '../../../hosts/HostBadge.vue';
 import AdeOrchestratorBadge from '../AdeOrchestratorBadge.vue';
 import AdeParentChip from '../AdeParentChip.vue';
 import AdeTaskStatus from '../AdeTaskStatus.vue';
 import AdeAutomationChip from '../automation/AdeAutomationChip.vue';
-import { changeBaseChoices } from '../board/changeBase';
-import { taskReviewTip } from '../board/reviewCode';
-import { useReviewCode } from '../review/useReviewCode';
 import AdeSandboxChip from '../sandbox/AdeSandboxChip.vue';
 import AdeLastSaid from '../sessions/AdeLastSaid.vue';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
-import { useAdeDialogsStore } from '../state/adeDialogs';
 import AdeBranchFoldToggle from './AdeBranchFoldToggle.vue';
 import AdeBranchRow from './AdeBranchRow.vue';
 import AdeEstimateChip from './AdeEstimateChip.vue';
@@ -49,7 +35,7 @@ import {
   TASK_STATUS_CELL,
   TASK_TIME_CELL,
 } from './taskGrid';
-import { type BranchRowModel, type CardModel, usePlanModel } from './usePlanModel';
+import type { BranchRowModel, CardModel } from './usePlanModel';
 import { useTaskMenu } from './useTaskMenu';
 
 const props = defineProps<{ card: CardModel }>();
@@ -57,12 +43,7 @@ const emit = defineEmits<{ select: []; forcePush: [row: BranchRowModel] }>();
 
 const ui = useAdeBoardUiStore();
 const foldOpen = computed(() => ui.foldOpen('card', props.card.task.id));
-const dialogs = useAdeDialogsStore();
-const { view, boardQuery } = usePlanModel();
 const taskMenu = useTaskMenu(() => props.card);
-const reviewCode = useReviewCode();
-const choices = computed(() => reviewCode.choicesOf(props.card));
-const reviewTip = computed(() => taskReviewTip(choices.value));
 
 const tagGlyph = computed(() => props.card.tag);
 
@@ -70,25 +51,6 @@ const head = useTemplateRef<HTMLElement>('head');
 useShortcut(head, ['menu.open'], () => {
   if (head.value) taskMenu.openAt(head.value);
 });
-
-// One branch opens Change base at once; several ask which.
-const baseChoices = computed(() => {
-  const v = view.value;
-  const board = boardQuery.data.value;
-  return v && board ? changeBaseChoices(props.card, { graph: v.graph, after: v.after, board }) : [];
-});
-
-const baseItems = computed<MenuItem[]>(() =>
-  baseChoices.value.map((c) => ({
-    type: 'item',
-    id: c.branchId,
-    testId: 'ade-card-change-base-item',
-    label: plainText(c.parts),
-    parts: c.parts,
-    disabled: c.disabled,
-    run: () => dialogs.act(c.act),
-  })),
-);
 
 const draftRepoIds = computed(() =>
   props.card.rows.filter((r) => r.branch.name === '').map((r) => r.branch.codeRepoId),
@@ -149,55 +111,6 @@ const boxClass = computed(() => {
                 data-testid="ade-card-actions"
               >
                 <AdeTaskAddMenu :card="card" />
-                <DropdownMenu v-if="baseChoices.length > 1">
-                  <DropdownMenuTrigger as-child>
-                    <TooltipIconButton
-                      icon="git-branch"
-                      :label="t('space.ade.plan.card.changeBase.tooltip')"
-                      :aria-label="t('space.ade.rebase.changeBase.label')"
-                      class="size-4.5 shrink-0"
-                      data-testid="ade-card-change-base"
-                      @click.stop
-                    />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" data-testid="ade-card-change-base-menu">
-                    <MenuItems :items="baseItems" />
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <TooltipIconButton
-                  v-else-if="baseChoices.length === 1"
-                  icon="git-branch"
-                  :label="t('space.ade.rebase.changeBase.label')"
-                  class="size-4.5 shrink-0"
-                  disabled-trigger
-                  :disabled="baseChoices[0].disabled"
-                  data-testid="ade-card-change-base"
-                  @click.stop="dialogs.act(baseChoices[0].act)"
-                >
-                  <TooltipDetails
-                    :title="t('space.ade.rebase.changeBase.label')"
-                    :hint-parts="baseChoices[0].tip"
-                  />
-                </TooltipIconButton>
-                <TooltipIconButton
-                  v-if="choices.length"
-                  icon="git-compare"
-                  :label="t('space.ade.board.taskMenu.reviewCode.label')"
-                  shortcut="ade.reviewCode"
-                  class="size-4.5 shrink-0"
-                  disabled-trigger
-                  :pending="reviewCode.pendingFor(choices.map((c) => c.branchId))"
-                  :disabled="choices.every((c) => c.disabled)"
-                  data-testid="ade-card-review"
-                  @click.stop="
-                    (ev: MouseEvent) => reviewCode.openTask(card, ev.currentTarget as HTMLElement)
-                  "
-                >
-                  <TooltipDetails
-                    :title="t('space.ade.board.taskMenu.reviewCode.label')"
-                    :hint-parts="reviewTip"
-                  />
-                </TooltipIconButton>
               </span>
             </span>
           </div>

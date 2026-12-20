@@ -9,7 +9,7 @@ export interface Glyph {
 }
 
 export const TASK_TAG_GLYPH: Record<TaskTagKind, Glyph> = {
-  merged: { icon: 'git-merge' },
+  done: { icon: 'pass-filled' },
   noTracking: { icon: 'circle-slash' },
   review: { icon: 'eye' },
 };

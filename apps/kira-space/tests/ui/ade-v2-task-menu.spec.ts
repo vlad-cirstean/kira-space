@@ -75,7 +75,7 @@ test('contract: Convert to work item sends the backend patch', async ({ relaunch
   await page.locator(t('ade-load-all')).click();
   await page.locator(card('R_sara')).scrollIntoViewIfNeeded();
   await page.locator(`${card('R_sara')} ${t('ade-card-head')}`).click({ button: 'right' });
-  await expect(page.locator(item('ade-task-review'))).toBeVisible();
+  await expect(page.locator(item('ade-task-review'))).toHaveCount(0);
   await page.locator(item('ade-task-kind')).click();
   await page.locator(item('ade-task-kind-task')).click();
   await expect.poll(() => calls(control, IPC.adeTaskUpdateTask)).toHaveLength(1);

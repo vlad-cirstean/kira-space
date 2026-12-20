@@ -1,5 +1,5 @@
 import { expect, reviewTest, test } from './fixtures';
-import { adeBoard, adeCard as card, openPlan, revealHead, selectTask } from './support/adeV2';
+import { adeBoard, openPlan, revealRow, selectTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -13,6 +13,7 @@ import type { ControlSnapshot } from './support/types';
 
 const SCENARIO = 'ade-review-uncommitted';
 const tip = '[data-slot="tooltip-content"]';
+const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
 
 type Facts = { name: string; ahead: number; base: string; dirty: unknown[] };
 // Only the backend's own facts: the rest of the fixture branch (its ids) stays.
@@ -31,8 +32,8 @@ const openCalls = (control: { log(): { channel: string; args?: unknown }[] }) =>
 test('Review code opens a branch with only uncommitted changes', async ({ relaunch }) => {
   const facts = contract<Facts>(SCENARIO, 'AdeTaskService.Branch#uncommittedOnly');
   const { window: page, control } = await openPlan(relaunch, [OPEN, boardWith(facts)]);
-  const btn = page.locator(`${card('T_deps')} ${t('ade-card-review')}`);
-  await revealHead(page, 'T_deps', 'ade-card-review');
+  const btn = page.locator(`${row('b_deps')} ${t('ade-branch-review')}`);
+  await revealRow(page, 'b_deps', 'board', 'ade-branch-review');
   await expect(btn).toBeEnabled();
   await btn.locator('xpath=..').hover();
   const tooltip = page.locator(tip);
@@ -43,7 +44,7 @@ test('Review code opens a branch with only uncommitted changes', async ({ relaun
 
   await selectTask(page, 'T_deps');
   await expect(page.locator(t('ade-panel-review'))).toBeEnabled();
-  await revealHead(page, 'T_deps', 'ade-card-review');
+  await revealRow(page, 'b_deps', 'board', 'ade-branch-review');
   await btn.click();
   await expect.poll(() => openCalls(control)).toHaveLength(1);
   // The contract's args carry the backend's id; the fixture branch keeps its own.
@@ -57,8 +58,8 @@ test('Review code opens a branch with only uncommitted changes', async ({ relaun
 test('a mixed branch says it adds uncommitted changes', async ({ relaunch }) => {
   const facts = contract<Facts>(SCENARIO, 'AdeTaskService.Branch#mixed');
   const { window: page } = await openPlan(relaunch, [OPEN, boardWith(facts)]);
-  const btn = page.locator(`${card('T_deps')} ${t('ade-card-review')}`);
-  await revealHead(page, 'T_deps', 'ade-card-review');
+  const btn = page.locator(`${row('b_deps')} ${t('ade-branch-review')}`);
+  await revealRow(page, 'b_deps', 'board', 'ade-branch-review');
   await expect(btn).toBeEnabled();
   await btn.locator('xpath=..').hover();
   await expect(page.locator(tip)).toContainText('plus 1 uncommitted change');
@@ -69,8 +70,8 @@ test('a branch with nothing to review stays disabled', async ({ relaunch }) => {
     OPEN,
     boardWith({ ahead: 0, dirty: [] }),
   ]);
-  const btn = page.locator(`${card('T_deps')} ${t('ade-card-review')}`);
-  await revealHead(page, 'T_deps', 'ade-card-review');
+  const btn = page.locator(`${row('b_deps')} ${t('ade-branch-review')}`);
+  await revealRow(page, 'b_deps', 'board', 'ade-branch-review');
   await expect(btn).toBeDisabled();
   await btn.locator('xpath=..').hover();
   await expect(page.locator(tip)).toContainText('no uncommitted changes');

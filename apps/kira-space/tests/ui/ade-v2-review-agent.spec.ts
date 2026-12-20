@@ -1,5 +1,5 @@
 import { expect, reviewTest, test } from './fixtures';
-import { adeFixture, openPlan, openSessions, revealHead } from './support/adeV2';
+import { adeFixture, openPlan, openSessions } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -74,8 +74,7 @@ async function reviewFromMain(relaunch: Parameters<typeof openPlan>[0], opened: 
   ]);
   await openSessions(page, 'T_deps');
   await expect(page.locator(t('repo-terminal-host'))).toBeVisible();
-  await revealHead(page, 'T_deps', 'ade-card-review');
-  await page.locator(`${t('ade-card')}[data-task-id="T_deps"] ${t('ade-card-review')}`).click();
+  await page.locator(t('ade-panel-review')).click();
   return { page, control };
 }
 

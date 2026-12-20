@@ -107,7 +107,6 @@ export interface CardModel {
   archivedChildren: string[];
   /** Plan timeline, or the Later or Backlog shelf. */
   shelf: TaskShelf;
-  allMerged: boolean;
 }
 
 interface Ctx {
@@ -260,9 +259,8 @@ function buildCard(c: Ctx, id: string): CardModel | null {
   const branches = task.branchIds.flatMap((bid) => graph.byBranch.get(bid) ?? []);
   const sessions = c.index.sessionsByTask.get(id) ?? [];
   const children = childrenOf(c, id);
-  const cell = taskCell({ task, branches });
+  const cell = taskCell(task);
   const first = branches[0];
-  const mine = branches.filter((br) => br.kind === 'mine');
   const title = taskTitle(task, first, first ? c.prTitle(first.id) : '');
   const rows = c.view.branchRows(id).map(({ id: bid, depth }) => buildRow(c, task, bid, depth));
   const key = task.jira?.key ?? '';
@@ -289,7 +287,6 @@ function buildCard(c: Ctx, id: string): CardModel | null {
     children,
     archivedChildren: c.index.archivedSubtasks.get(id) ?? [],
     shelf: shelfOf(c.board, id),
-    allMerged: mine.length > 0 && mine.every((br) => br.mergedIntoMain),
   };
 }
 

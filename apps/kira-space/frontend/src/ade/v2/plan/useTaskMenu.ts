@@ -5,7 +5,6 @@ import { type MaybeRefOrGetter, toValue } from 'vue';
 import { control } from '../../../bridge/control';
 import { useProjectOptions } from '../../../repo/state/projectOptions';
 import { useRunAutomation } from '../automation/useRunAutomation';
-import { changeBaseChoices } from '../board/changeBase';
 import { movePlanArgs } from '../board/dropPlan';
 import {
   type TaskMenuCmd,
@@ -15,12 +14,10 @@ import {
   taskMenuModel,
 } from '../board/menu';
 import { taskPatch } from '../board/panelFacts';
-import { reviewChoices } from '../board/reviewCode';
 import { shelfIds } from '../board/shelf';
 import { useTaskFileLaunchers } from '../files/useTaskFiles';
 import { useHostLabels } from '../hostLabels';
 import { useAddTaskRepo } from '../queries';
-import { useReviewCode } from '../review/useReviewCode';
 import { useSessionViews } from '../sessions/useSessionViews';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
 import { useAdeDialogsStore } from '../state/adeDialogs';
@@ -28,12 +25,6 @@ import { useAdeOpsStore } from '../state/adeOps';
 import { useAdeTaskFailuresStore } from '../state/adeTaskFailures';
 import { type CardModel, usePlanModel } from './usePlanModel';
 import { useTaskWrites } from './useTaskWrites';
-
-/** The card box is not focusable; its header is. */
-function focusable(el: Element): HTMLElement | null {
-  if (!(el instanceof HTMLElement)) return null;
-  return el.querySelector<HTMLElement>('[data-testid="ade-card-head"]') ?? el;
-}
 
 export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
   const ui = useAdeBoardUiStore();
@@ -45,7 +36,6 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
   const { view } = useSessionViews();
   const { setPlan, shelve, update } = useTaskWrites();
   const { copy } = useCopy();
-  const reviewCode = useReviewCode();
   const automation = useRunAutomation();
   const hostLabels = useHostLabels();
   const addRepo = useAddTaskRepo();
@@ -55,7 +45,6 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
       .rows.filter((r) => r.branch.name === '')
       .map((r) => r.branch.codeRepoId),
   );
-  let anchor: HTMLElement | null = null;
 
   function fail(taskId: string, err: unknown): void {
     ui.select(taskId);
@@ -109,8 +98,6 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
         case 'copy':
           await copy(cmd.text);
           return;
-        case 'review':
-          return reviewCode.open(taskId, cmd.branchId, anchor);
         case 'reveal':
           return await control.adeTaskFileReveal(cmd.branchId, '');
         case 'openInEditor':
@@ -126,8 +113,6 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
           return;
         case 'archive':
           return dialogs.archive(taskId);
-        case 'changeBase':
-          return dialogs.act(cmd.act);
       }
     } catch (err) {
       fail(taskId, err);
@@ -142,7 +127,6 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
       icon: e.icon,
       disabled: e.disabled,
       hint: e.hint,
-      shortcut: e.shortcut,
       danger: e.danger,
       run: () => run(e.cmd),
     };
@@ -194,12 +178,6 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
         hostLabels.infoOf(c.task.hostLink?.provider ?? '')?.label ?? hostLabels.labels.value,
       addRepos: addRepos.options.value.map((o) => ({ id: o.value, label: o.label })),
       launchers: launchers.data.value ?? null,
-      choices: reviewChoices(c, m.view.graph),
-      baseChoices: changeBaseChoices(c, {
-        graph: m.view.graph,
-        after: m.view.after,
-        board: m.board,
-      }),
     }).map(toMenu);
   }
 
@@ -208,7 +186,6 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
     if (!list) return;
     ev.preventDefault();
     ev.stopPropagation();
-    anchor = ev.currentTarget instanceof Element ? focusable(ev.currentTarget) : null;
     ui.select(toValue(card).task.id);
     contextMenu.openContextMenu(ev, list);
   }
@@ -216,7 +193,6 @@ export function useTaskMenu(card: MaybeRefOrGetter<CardModel>) {
   function openAt(el: Element): void {
     const list = items();
     if (!list) return;
-    anchor = focusable(el);
     ui.select(toValue(card).task.id);
     const r = el.getBoundingClientRect();
     contextMenu.openContextMenuAt(r.left, r.bottom, list);
