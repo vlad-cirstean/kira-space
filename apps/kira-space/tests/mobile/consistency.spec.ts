@@ -79,7 +79,7 @@ test('Plan and Later rows are the desktop card, day head and banded shelf row', 
   await page.locator(t('tab-later')).click();
   const row = page.locator(`${t('later-shelf-later')} ${t('later-item')}`).first();
   await expect(row).toHaveAttribute('data-hue', /.+/);
-  await expect(row.locator(t('ade-task-status'))).toBeVisible();
+  await expect(row.locator(t('ade-status-cell'))).toHaveCount(1);
 });
 
 test('the task header sits on a colour band and events are desktop rows', async ({

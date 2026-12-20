@@ -69,7 +69,8 @@ test('contract: the step leads the chips and the facts list the step and the wai
     ),
   );
   for (const task of board.tasks) {
-    if (task.title === 'Fix login') Object.assign(task, line);
+    if (task.title === 'Fix login')
+      Object.assign(task, { step: line.step, waitingOn: line.waitingOn });
   }
   server.state.replies.board = board;
   await app();

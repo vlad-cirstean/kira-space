@@ -43,7 +43,7 @@ const hasTip = computed(() => !!(props.line.step || rows.value.length || hint.va
         <span class="flex min-w-0 items-center gap-1">
           <span
             v-if="line.step"
-            class="min-w-0 max-w-[20ch] truncate text-kira-sm text-fg"
+            class="max-w-[20ch] shrink-0 truncate text-kira-sm text-fg"
             data-testid="ade-task-step"
             >{{
               line.step

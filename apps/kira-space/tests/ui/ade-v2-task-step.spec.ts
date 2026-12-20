@@ -21,7 +21,7 @@ interface TaskFx {
 const board = (line: TaskFx, edit: (task: Record<string, unknown>) => void = () => {}) => ({
   channel: IPC.adeTaskBoard,
   response: adeBoard((b) => {
-    for (const x of b.tasks) Object.assign(x, line);
+    for (const x of b.tasks) Object.assign(x, { step: line.step, waitingOn: line.waitingOn });
     edit(b.tasks.find((x) => x.id === TASK) ?? {});
   }),
 });
@@ -133,6 +133,8 @@ test('contract: the timeline shows the waiting line', async ({ relaunch }) => {
   await openActivity(page, TASK);
   await showDetailsTimeline(page);
   await expect(
-    page.locator(`${t('ade-details-timeline-entry')}[data-event="waiting.set"]`),
-  ).toContainText('Waiting on legal sign-off');
+    page
+      .locator(`${t('ade-details-timeline-entry')}[data-event="waiting.set"]`)
+      .filter({ hasText: 'Waiting on legal sign-off' }),
+  ).toHaveCount(1);
 });

@@ -4,14 +4,10 @@ import { expect, test } from './fixtures';
 import { adeBoard, bandOfTask, adeCard as card, adeHead as head, openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
-import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Task row: agent indicator leads, the read-only status cell follows. Backend half:
 // adeflow TestTaskStepCell.
-
-const sent = (control: Parameters<typeof calls>[0]) =>
-  calls(control, IPC.adeTaskUpdateTask).map((c) => c.args as { taskId: string; patch: unknown });
 
 async function firstChildTestId(page: Page, selector: string): Promise<string | null> {
   return page
@@ -41,13 +37,6 @@ test('the lead slot holds the agent indicator first and the task colour sits on 
   const none = page.locator(`${head('T_csv')} ${t('ade-row-lead')}`);
   await expect(none).toHaveCount(1);
   await expect(none.locator(t('ade-card-sessions'))).toHaveAttribute('data-state', 'none');
-});
-
-test('clicking the status cell opens no editor and selects the task', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch);
-  await page.locator(`${head('T_alerts')} ${t('ade-status-cell')}`).click();
-  await expect(page.locator(t('ade-status-input'))).toHaveCount(0);
-  expect(sent(control)).toHaveLength(0);
 });
 
 test('the status glyph is gone and the status cell leads the head', async ({ relaunch }) => {

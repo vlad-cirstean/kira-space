@@ -70,10 +70,7 @@ test('contract: Acknowledge posts the flow test args once and clears the wait', 
     taskId: TASK,
   });
   await expect(page.locator(chip)).not.toHaveAttribute('data-denied');
-  await expect(page.locator(`${card} ${t('ade-task-status')}`)).not.toHaveAttribute(
-    'data-kind',
-    'sandbox blocked',
-  );
+  await expect(page.locator(`${card} ${t('ade-task-status')}`)).toHaveCount(0);
 });
 
 test('a machine that cannot enforce a setting shows the chip as advisory', async ({ relaunch }) => {

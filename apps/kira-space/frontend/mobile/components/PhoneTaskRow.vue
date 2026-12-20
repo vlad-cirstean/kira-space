@@ -30,7 +30,11 @@ defineProps<{ task: PhoneTask; nowMs: number }>();
       <Card
         variant="section"
         :class="
-          cn('box-border flex min-w-0 flex-col overflow-hidden bg-chrome', TASK_EDGE, GROUND_CARD)
+          cn(
+            'box-border flex min-h-touch min-w-0 flex-col overflow-hidden bg-chrome',
+            TASK_EDGE,
+            GROUND_CARD,
+          )
         "
         :style="bandStyle(task.hue)"
       >

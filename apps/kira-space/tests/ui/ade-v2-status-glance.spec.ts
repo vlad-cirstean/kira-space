@@ -81,7 +81,7 @@ test('without a session on the branch, dirty files raise no wait', async ({ rela
       },
     },
   ]);
-  await expect(chips(page, TASK).locator(t('ade-task-status'))).not.toHaveText('Uncommitted work');
+  await expect(chips(page, TASK).locator(t('ade-task-status'))).toHaveCount(0);
 });
 
 test('contract: an unseen finished session shows Newly finished until it is viewed', async ({
