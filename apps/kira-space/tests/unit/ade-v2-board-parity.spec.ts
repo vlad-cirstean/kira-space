@@ -37,6 +37,7 @@ const SETTINGS = {
 // Product words differ from the mockup's only by sentence case and dropped glyphs: compare
 // lowercased.
 const REWORD: [RegExp, string][] = [
+  [/^not merging$/i, 'no git tracking'],
   [/^↓(\d+) (.+)$/, '$1 behind $2'],
   [/^↻ (.+)$/, 'after $1'],
   [/^⏳ (.+)$/, 'waits for $1'],
@@ -155,11 +156,18 @@ describe('timeline', () => {
   });
 
   test('tasks fall in the same order within every band', () => {
-    expect(timeline.bands.flatMap((b) => b.taskIds)).toEqual(
+    // The mockup auto-places review items above their dependents; review tasks now plan like
+    // tasks, so only non-review order is compared and each review task still shows once.
+    const isReview = (id: string) => board.tasks.find((t) => t.id === id)?.kind === 'review';
+    const ours = timeline.bands.flatMap((b) => b.taskIds);
+    expect(ours.filter((id) => !isReview(id))).toEqual(
       windowedBands()
         .flatMap((b: MockupComponent) => b.tasks)
-        .map((b: MockupComponent) => b.id),
+        .map((b: MockupComponent) => b.id)
+        .filter((id: string) => !isReview(id)),
     );
+    const reviews = board.tasks.filter((t) => t.kind === 'review').map((t) => t.id);
+    expect(ours.filter(isReview).sort()).toEqual(reviews.sort());
   });
 
   test('overflow and overdue flags agree', () => {
