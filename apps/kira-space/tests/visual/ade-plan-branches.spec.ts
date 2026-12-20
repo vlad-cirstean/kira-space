@@ -16,6 +16,8 @@ test('plan branch chips', async ({ relaunch }) => {
   const { window } = await openPlan(relaunch, [{ channel: IPC.adeTaskBoard, response: board }]);
   await window.setViewportSize({ width: 1400, height: 1800 });
   await expect(window.locator(card('T_search'))).toHaveScreenshot('plan-branches-stacked.png');
+  // Review tasks plan like tasks now, so R_li falls past the first page.
+  await window.locator('[data-testid="ade-load-all"]').click();
   await expect(window.locator(card('R_li'))).toHaveScreenshot('plan-branches-review.png');
   await expect(window.locator(row('b_auth'))).toHaveScreenshot('plan-branches-pending.png');
   // The tip opens from the name or line 2, not the bare row.
