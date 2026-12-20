@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { t } from '@theme/i18n';
 import { computed } from 'vue';
-import { useRepos } from '../../../repo/state/reposQueries';
 import AdeOrchestratorStart from '../AdeOrchestratorStart.vue';
 import { useBoard, useSessions } from '../queries';
 import AdeTuiPane from '../sessions/AdeTuiPane.vue';
 import { type SessionLookup, sessionView } from '../sessions/sessionView';
 import { useAgentStart } from '../sessions/useAgentStart';
+import { useRepoLabel } from '../useRepoLabel';
 import type { ReviewWindowTarget } from '../wire';
 import { runningOrchestrator, useAgentReturn } from './agentHandoff';
 
@@ -15,7 +15,7 @@ import { runningOrchestrator, useAgentReturn } from './agentHandoff';
 const props = defineProps<{ target: ReviewWindowTarget }>();
 
 const board = useBoard();
-const repos = useRepos();
+const repoLabel = useRepoLabel();
 const sessions = useSessions();
 const agentStart = useAgentStart();
 
@@ -23,10 +23,7 @@ const task = computed(() => board.data.value?.tasks.find((x) => x.id === props.t
 const lookup = computed<SessionLookup>(() => ({
   task: (id) => board.data.value?.tasks.find((x) => x.id === id),
   branch: (id) => board.data.value?.branches.find((b) => b.id === id),
-  repoLabel: (codeRepoId) => {
-    const r = repos.data.value?.repos.find((x) => x.codeRepoId === codeRepoId);
-    return r ? r.nickname || r.name : codeRepoId;
-  },
+  repoLabel,
 }));
 const running = computed(() =>
   runningOrchestrator(sessions.data.value?.sessions ?? [], props.target.taskId),

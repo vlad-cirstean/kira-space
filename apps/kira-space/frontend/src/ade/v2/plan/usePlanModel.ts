@@ -6,8 +6,6 @@ import { createSharedComposable, useIntervalFn } from '@vueuse/core';
 import { useApprovals } from '@workbench/approvals/approvalsQueries';
 import { TIMING } from '@workbench/behaviour/timing';
 import { computed, ref, watch } from 'vue';
-import { useRepos } from '../../../repo/state/reposQueries';
-import { useCodeReposStore } from '../../../state/coderepos';
 import { useSettingsStore } from '../../../state/settings';
 import { useAgentSessionsStore } from '../../state';
 import { withTuiActivity } from '../activity';
@@ -31,6 +29,7 @@ import { localIso, localIsoOfMs } from '../localDay';
 import { useBoard, useChangeRequests, useSessions } from '../queries';
 import { useBoardHistory } from '../readQueries';
 import { useAdeBoardUiStore } from '../state/adeBoardUi';
+import { useRepoLabel } from '../useRepoLabel';
 import type { Board, Branch, HistoryEntry, Session, Task } from '../wire';
 import { type AttachFact, attachOf } from './attach';
 import { reuseModels } from './planModelMemo';
@@ -296,9 +295,7 @@ function buildPlanModel() {
   const approvals = useApprovals();
   const sessionsQuery = useSessions();
   const agentStore = useAgentSessionsStore();
-  const repos = useRepos();
   const settingsStore = useSettingsStore();
-  const codeReposStore = useCodeReposStore();
   const ui = useAdeBoardUiStore();
 
   // `liveNow` also ticks per second during setup, for the preparing label alone, so setup never
@@ -353,12 +350,7 @@ function buildPlanModel() {
     return withTuiActivity(sessionsQuery.data.value?.sessions ?? [], phases);
   });
 
-  function repoLabel(codeRepoId: string): string {
-    const cfg = repos.data.value?.repos.find((r) => r.codeRepoId === codeRepoId);
-    return (
-      cfg?.nickname || cfg?.name || codeReposStore.codeRepoRecord(codeRepoId)?.name || codeRepoId
-    );
-  }
+  const repoLabel = useRepoLabel();
 
   const planSettings = computed(() => ({
     ...settingsStore.ade,

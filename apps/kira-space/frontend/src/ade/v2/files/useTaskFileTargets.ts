@@ -1,6 +1,6 @@
 import { computed } from 'vue';
-import { useRepos } from '../../../repo/state/reposQueries';
 import { useBoard } from '../queries';
+import { useRepoLabel } from '../useRepoLabel';
 import { branchTargetLabel } from './useTaskFiles';
 
 export interface TaskFileTarget {
@@ -15,12 +15,8 @@ export interface TaskFileTarget {
 
 export function useTaskFileTargets(taskId: () => string) {
   const board = useBoard();
-  const repos = useRepos();
   const task = computed(() => board.data.value?.tasks.find((x) => x.id === taskId()));
-  const repoLabel = (codeRepoId: string): string => {
-    const r = repos.data.value?.repos.find((x) => x.codeRepoId === codeRepoId);
-    return r ? r.nickname || r.name : codeRepoId;
-  };
+  const repoLabel = useRepoLabel();
   const targets = computed<TaskFileTarget[]>(() => {
     const t = task.value;
     const branches = board.data.value?.branches ?? [];
