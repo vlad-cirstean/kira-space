@@ -1214,6 +1214,9 @@ func (s *AdeTaskService) OpenReviewWindow(ctx context.Context, args OpenReviewWi
 		s.FocusWindow(res.Key)
 		return ReviewWindowResult{AgentMoved: moved}, nil
 	}
+	if s.Agents != nil {
+		s.Agents.Opened(res.Key, args.WindowKey)
+	}
 	s.OpenWindow(shell.WindowRecord{Key: res.Key, Order: res.Order})
 	if s.SetWindowTitle != nil {
 		s.SetWindowTitle(res.Key, res.Title)

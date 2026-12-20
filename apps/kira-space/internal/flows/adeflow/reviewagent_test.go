@@ -206,6 +206,21 @@ func TestReviewWindowAgentTransfer(t *testing.T) {
 	if w, ok := reg.WindowOf(id); !ok || w != "w-late" {
 		t.Fatalf("WindowOf = %q, %v, want the claimant untouched", w, ok)
 	}
+
+	// An orchestrator started inside the review window has no moved-in home; closing the window
+	// without a flush still hands it to the window that opened the review.
+	app.CloseWindow(lastOpened())
+	dropReviewRow()
+	app.WindowMgr.OpenWindow(shell.WindowRecord{Key: sessionWindow})
+	if res, err = app.W.AdeTask.OpenReviewWindow(ctx, bridge.OpenReviewWindowArgs{BranchID: br.ID, WindowKey: sessionWindow}); err != nil || !res.Opened {
+		t.Fatalf("open for start = %+v, %v, want opened", res, err)
+	}
+	review = lastOpened()
+	if !reg.Reown(id, "w-late", review) {
+		t.Fatal("Reown into the review window failed")
+	}
+	app.CloseWindow(review)
+	ownerIs(sessionWindow)
 }
 
 // outputSince is the terminal output window received for id after mark.

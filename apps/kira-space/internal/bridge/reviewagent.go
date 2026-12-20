@@ -55,7 +55,7 @@ type ReviewAgents struct {
 	Session func(id string) (*model.AdeSession, error)
 
 	mu    sync.Mutex
-	homes map[string]string // review window -> the window its agent came from
+	homes map[string]string // review window -> the window that opened it or its agent came from
 	inbox map[string][]ReviewAgentArrival
 }
 
@@ -110,6 +110,19 @@ func (a *ReviewAgents) Out(taskID, reviewKey, from string, mv ReviewAgentMove, e
 	return true
 }
 
+// Opened records a freshly opened review window and the window that opened it, so Closing hands
+// back any agent started inside it, not only one moved in.
+func (a *ReviewAgents) Opened(reviewKey, from string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.homes == nil {
+		a.homes = map[string]string{}
+	}
+	if _, ok := a.homes[reviewKey]; !ok {
+		a.homes[reviewKey] = from
+	}
+}
+
 // Take pops key's oldest arrival; nil when none.
 func (a *ReviewAgents) Take(key string) *ReviewAgentArrival {
 	a.mu.Lock()
@@ -151,8 +164,7 @@ func (a *ReviewAgents) Back(args ReturnReviewAgentArgs) error {
 // a window that never took it, go home or wait unowned instead of dying with the window.
 func (a *ReviewAgents) Closing(key string) {
 	a.mu.Lock()
-	home := a.homes[key]
-	review := home != ""
+	home, review := a.homes[key]
 	pending := a.inbox[key]
 	delete(a.homes, key)
 	delete(a.inbox, key)
@@ -168,7 +180,7 @@ func (a *ReviewAgents) Closing(key string) {
 		}
 		moved = a.Registry.Unown(key, only...)
 	}
-	if !review || a.WindowLive == nil || !a.WindowLive(home) {
+	if !review || home == "" || a.WindowLive == nil || !a.WindowLive(home) {
 		return
 	}
 	for _, id := range moved {
