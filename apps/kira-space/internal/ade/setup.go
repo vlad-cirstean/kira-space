@@ -178,6 +178,20 @@ func (b *TaskBoard) namedWorktree(ctx context.Context, entry *gitsession.RepoEnt
 	if err != nil {
 		return worktreeResult{}, err
 	}
+	if sb.Kind == model.AdeBranchKindReview {
+		// Someone else's work: detached, so no local branch is made and a checkout elsewhere
+		// never blocks it.
+		req := gitsession.OpRequest{Kind: "worktreeAdd", Mode: "detach", Path: path, Branch: sb.Name, StartPoint: sb.Name}
+		if _, local := localBranch(inv, sb.Name); !local {
+			if rb, ok := remoteBranch(inv, sb.Name); ok {
+				req.StartPoint = rb.Remote + "/" + rb.Short
+			}
+		}
+		if err := b.addWorktree(ctx, entry, req); err != nil {
+			return worktreeResult{}, err
+		}
+		return worktreeResult{Path: path, Name: sb.Name, Fresh: true}, nil
+	}
 	req := gitsession.OpRequest{Kind: "worktreeAdd", Mode: "existingBranch", Path: path, Branch: sb.Name}
 	if _, local := localBranch(inv, sb.Name); !local {
 		// Remote-only: git cannot resolve the bare short name, so branch off the tracking ref.

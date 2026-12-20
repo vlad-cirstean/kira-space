@@ -120,6 +120,11 @@ func (b *TaskBoard) RetrySetup(ctx context.Context, branchID string) error {
 	if setup == nil || setup.State != model.AdeSetupFailed {
 		return invalid("only a failed worktree setup can be retried")
 	}
+	return b.rerunSetup(ctx, sb)
+}
+
+// rerunSetup runs a row's prepare script again in its worktree, creating the worktree if gone.
+func (b *TaskBoard) rerunSetup(ctx context.Context, sb model.AdeTaskBranch) error {
 	if sb.Name == "" {
 		return invalid("the branch is not created yet")
 	}
@@ -135,6 +140,9 @@ func (b *TaskBoard) RetrySetup(ctx context.Context, branchID string) error {
 		return err
 	}
 	if path == "" {
+		if sb.Kind == model.AdeBranchKindReview {
+			return errReviewUnprepared(sb)
+		}
 		res, err := b.ensureWorktree(ctx, *rec, sb, newBranchName{})
 		if err != nil {
 			return err

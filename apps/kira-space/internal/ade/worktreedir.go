@@ -263,6 +263,10 @@ func resolveAttachment(sb model.AdeTaskBranch, own, holder string, owners map[st
 	case a.owner == nil:
 		a.attached = holder
 	}
+	if sb.Kind == model.AdeBranchKindReview && own != "" && ownExists {
+		// A review row's folder is detached on purpose: it works there whatever holds the branch.
+		a.attached = own
+	}
 	a.detached = a.attached == "" && own != "" && ownExists
 	return a
 }
