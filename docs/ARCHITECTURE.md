@@ -41,7 +41,7 @@ fact goes in its topic file; a new topic gets a new file and a line here.
 - [`agents.md`](architecture/agents.md): Agent harness, Hermetic launches, App prompts.
 - [`ade.md`](architecture/ade.md): ADE task planner core (Model and scope, Process wiring, Storage, Git facts, Workflows, Run engine, Resume, Restore, Task base and Kira requests, Interactive sessions, Orchestrator tasks, Git through exec, Worktree removal, Tests).
 - [`ade-agents.md`](architecture/ade-agents.md): Agent sandbox, Agent launch check, Agent notifications, Prompt routing, Agent usage limits, Worktree setup, Required services.
-- [`ade-board.md`](architecture/ade-board.md): Tab counts, Tracked-item updates, Clipboard capture, Frontend, Review code, Stage handover, Pull request glyph.
+- [`ade-board.md`](architecture/ade-board.md): Tab counts, Tracked-item updates, Clipboard capture, Frontend, Review code, Stage handover, Pull request glyph, Many branches on a task.
 - [`task-files.md`](architecture/task-files.md): Task files, Proof files, Validation proof, Task Files window, Task artifacts.
 - [`mobile.md`](architecture/mobile.md): Mobile agents web.
 - [`docker.md`](architecture/docker.md): Docker module.
