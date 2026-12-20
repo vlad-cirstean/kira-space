@@ -4,17 +4,13 @@ import { adeBoard, openPlan, revealHead, revealRow, selectTask } from './support
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
-import type { ControlSnapshot } from './support/types';
+import { OPEN } from './support/reviewWindow';
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
 const item = (id: string) => t(`menu-item-${id}`);
 const tip = '[data-slot="tooltip-content"]';
-const OPEN: ControlSnapshot = {
-  channel: IPC.adeTaskOpenReviewWindow,
-  response: { opened: true, agentMoved: false },
-};
 
 function calls(control: { log(): { channel: string; args?: unknown }[] }) {
   return control.log().filter((e) => e.channel === IPC.adeTaskOpenReviewWindow);

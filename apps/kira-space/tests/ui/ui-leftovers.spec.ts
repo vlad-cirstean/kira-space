@@ -44,6 +44,7 @@ import { BASE_RESULTS, PORT_CONTROL, PORT_REPO, SHA_A, SHA_B } from './support/g
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
+import { OPEN } from './support/reviewWindow';
 import type { ControlSnapshot } from './support/types';
 
 // Unified primitives and behaviours in the ADE, the Repos panel and the status bar.
@@ -63,10 +64,6 @@ test('the notes toolbar toggles expose aria-pressed', async ({ relaunch }) => {
 });
 
 test('the review code event opens the review; a window keydown does not', async ({ relaunch }) => {
-  const OPEN: ControlSnapshot = {
-    channel: IPC.adeTaskOpenReviewWindow,
-    response: { opened: true, agentMoved: false },
-  };
   const { window: page, control } = await openPlan(relaunch, [OPEN]);
   await selectTask(page, 'T_deps');
   await page.keyboard.press('Control+Shift+R');

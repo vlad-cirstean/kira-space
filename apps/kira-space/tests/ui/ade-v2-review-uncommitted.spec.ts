@@ -5,6 +5,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import { GIT, reviewControl, t, target, webAppRepoControl } from './support/reviewHunkDiff';
+import { OPEN } from './support/reviewWindow';
 import type { ControlSnapshot } from './support/types';
 
 // Review code on a branch with only uncommitted changes. Backend half: adeflow
@@ -13,10 +14,6 @@ import type { ControlSnapshot } from './support/types';
 const SCENARIO = 'ade-review-uncommitted';
 const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 const tip = '[data-slot="tooltip-content"]';
-const OPEN: ControlSnapshot = {
-  channel: IPC.adeTaskOpenReviewWindow,
-  response: { opened: true, agentMoved: false },
-};
 
 type Facts = { name: string; ahead: number; base: string; dirty: unknown[] };
 // Only the backend's own facts: the rest of the fixture branch (its ids) stays.

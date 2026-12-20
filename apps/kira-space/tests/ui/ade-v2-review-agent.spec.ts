@@ -63,21 +63,26 @@ function sessionsWith(taskId: string) {
   };
 }
 
-test('Review code sends the held orchestrator to the review window and leaves Show behind', async ({
-  relaunch,
-}) => {
+/** Main window on T_deps with its held orchestrator; clicks Review code with the given result. */
+async function reviewFromMain(relaunch: Parameters<typeof openPlan>[0], opened: unknown) {
   const { window: page, control } = await openPlan(relaunch, [
     sessionsWith('T_deps'),
     { channel: IPC.terminalClaim, response: claim },
     { channel: IPC.terminalHold, response: HOLD },
     { channel: IPC.terminalRelease, response: null },
-    { channel: IPC.adeTaskOpenReviewWindow, response: OPENED },
+    { channel: IPC.adeTaskOpenReviewWindow, response: opened },
   ]);
   await openSessions(page, 'T_deps');
   await expect(page.locator(t('repo-terminal-host'))).toBeVisible();
-
   await revealHead(page, 'T_deps', 'ade-card-review');
   await page.locator(`${t('ade-card')}[data-task-id="T_deps"] ${t('ade-card-review')}`).click();
+  return { page, control };
+}
+
+test('Review code sends the held orchestrator to the review window and leaves Show behind', async ({
+  relaunch,
+}) => {
+  const { page, control } = await reviewFromMain(relaunch, OPENED);
   await expect.poll(() => calls(control, IPC.adeTaskOpenReviewWindow)).toHaveLength(1);
   expect(calls(control, IPC.terminalHold)[0]?.args).toMatchObject({ terminalId: 'term-orch' });
   expect(calls(control, IPC.adeTaskOpenReviewWindow)[0]?.args).toMatchObject({
@@ -90,18 +95,7 @@ test('Review code sends the held orchestrator to the review window and leaves Sh
 });
 
 test('a refused move keeps the terminal here and ends the hold', async ({ relaunch }) => {
-  const { window: page, control } = await openPlan(relaunch, [
-    sessionsWith('T_deps'),
-    { channel: IPC.terminalClaim, response: claim },
-    { channel: IPC.terminalHold, response: HOLD },
-    { channel: IPC.terminalRelease, response: null },
-    { channel: IPC.adeTaskOpenReviewWindow, response: NONE },
-  ]);
-  await openSessions(page, 'T_deps');
-  await expect(page.locator(t('repo-terminal-host'))).toBeVisible();
-
-  await revealHead(page, 'T_deps', 'ade-card-review');
-  await page.locator(`${t('ade-card')}[data-task-id="T_deps"] ${t('ade-card-review')}`).click();
+  const { page, control } = await reviewFromMain(relaunch, NONE);
   await expect.poll(() => calls(control, IPC.terminalRelease)).toHaveLength(1);
   await expect(page.locator(t('repo-terminal-host'))).toBeVisible();
   await expect(page.locator(t('ade-tui-show'))).toHaveCount(0);
