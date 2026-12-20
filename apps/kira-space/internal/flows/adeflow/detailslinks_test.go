@@ -224,7 +224,7 @@ func TestLinkCategories(t *testing.T) {
 	res := artifactsOf(t, app, task.ID)
 	app.Contract(t, lcScenario, "AdeTaskService.Artifacts", res, lcMask)
 	app.Contract(t, lcScenario, "AdeTaskService.Board#task", taskOf(t, board(t, app), task.ID), flowharness.Mask(
-		"id", "createdAt", "workflowId", "entryStepId", "branchIds", "runs", "since", "statusStep", "statusBy", "handoverDrafts"))
+		"id", "createdAt", "workflowId", "entryStepId", "branchIds", "runs", "since", "handoverDrafts"))
 
 	web := func(host, primary string, mono bool, secondary string) adewire.LinkFace {
 		return adewire.LinkFace{Host: host, HostKind: "web", Primary: primary, Mono: mono, Secondary: secondary}
