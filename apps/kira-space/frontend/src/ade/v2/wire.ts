@@ -11,6 +11,7 @@ import type {
   ReviewFileStatus,
 } from '@kira/git-ipc';
 import type { FileStatusCode } from '@shared/domain/repo';
+import type { TabTerminalPayload } from '@workbench/bridge/wireTypes';
 
 /** One folder entry read from disk; a symlink is a file entry. */
 export interface TaskFileEntry {
@@ -913,6 +914,27 @@ export interface Launch {
 
 export interface WindowKeyArgs {
   windowKey: string;
+}
+/** The orchestrator terminal the caller hands to the review window. */
+export interface ReviewAgentMove {
+  sessionId: string;
+  terminalId: string;
+  terminal: TabTerminalPayload | null;
+}
+export interface OpenReviewWindowResult {
+  opened: boolean;
+  agentMoved: boolean;
+}
+/** A terminal handed to this window; `terminal` is absent when no window kept a snapshot. */
+export interface ReviewAgentArrival {
+  terminalId: string;
+  cwd: string;
+  terminal?: TabTerminalPayload;
+}
+export interface ReturnReviewAgentArgs {
+  windowKey: string;
+  terminalId: string;
+  terminal: TabTerminalPayload | null;
 }
 /** A file a Files window opens, at a 1-based line when set. */
 export interface FileOpen {

@@ -9,6 +9,7 @@ const (
 	ChannelSessions    = "kira:adetask:sessions"
 	ChannelOpenSession = "kira:adetask:openSession" // OpenSessionEvent, EmitTo
 	ChannelFilesOpen   = "kira:adetask:filesOpen"   // FileOpen, EmitTo; a doorbell: the window drains the target for the path
+	ChannelReviewAgent = "kira:adetask:reviewAgent" // doorbell, EmitTo: the window pulls ReviewAgentTake
 	ChannelReview      = "kira:adetask:review"      // ReviewEvent
 	ChannelDbAudit     = "kira:adetask:dbAudit"     // DbAuditEvent
 )

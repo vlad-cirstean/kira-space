@@ -314,6 +314,18 @@ func (w *WindowManager) CloseWindow(key string) bool {
 	return known
 }
 
+func (w *WindowManager) live(key string) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.Known[key]
+}
+
+func (w *WindowManager) forget(key string) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	delete(w.Known, key)
+}
+
 func (w *WindowManager) FocusWindow(key string) bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()

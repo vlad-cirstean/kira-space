@@ -666,8 +666,19 @@ const spaceControl = {
   adeTaskSend: (args: V2.SendArgs): Promise<void> => unwrap(AdeTaskService.Send(args)),
   adeTaskFocusSession: (args: V2.FocusSessionArgs): Promise<boolean> =>
     unwrap(AdeTaskService.FocusSession(args)),
-  adeTaskOpenReviewWindow: (args: V2.BranchArgs): Promise<boolean> =>
-    unwrap(AdeTaskService.OpenReviewWindow(args)),
+  adeTaskOpenReviewWindow: (args: {
+    branchId: string;
+    agent?: V2.ReviewAgentMove;
+  }): Promise<V2.OpenReviewWindowResult> =>
+    unwrap(AdeTaskService.OpenReviewWindow({ windowKey, agent: null, ...args })).then((r) =>
+      trust<V2.OpenReviewWindowResult>(r),
+    ),
+  adeTaskReviewAgentTake: (): Promise<V2.ReviewAgentArrival | null> =>
+    unwrap(AdeTaskService.ReviewAgentTake({ windowKey })).then((r) =>
+      trust<V2.ReviewAgentArrival | null>(r),
+    ),
+  adeTaskReturnReviewAgent: (args: Omit<V2.ReturnReviewAgentArgs, 'windowKey'>): Promise<void> =>
+    unwrap(AdeTaskService.ReturnReviewAgent({ windowKey, ...args })),
   adeTaskReviewWindowTarget: (args: V2.WindowKeyArgs): Promise<V2.ReviewWindowTarget | null> =>
     unwrap(AdeTaskService.ReviewWindowTarget(args)).then((r) =>
       trust<V2.ReviewWindowTarget | null>(r),
@@ -808,6 +819,7 @@ const spaceControl = {
     on(CHANNEL.adeTaskOpenSession, cb),
   onAdeFilesOpen: (cb: (event: V2.FileOpen) => void): (() => void) =>
     on(CHANNEL.adeTaskFilesOpen, cb),
+  onAdeTaskReviewAgent: (cb: () => void): (() => void) => on(CHANNEL.adeTaskReviewAgent, cb),
 
   // The window reports what it shows; a notification click pushes reveal events back to the owning
   // window.

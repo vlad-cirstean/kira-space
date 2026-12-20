@@ -2,6 +2,7 @@ package terminal
 
 import (
 	"errors"
+	"slices"
 	"sort"
 )
 
@@ -68,12 +69,13 @@ func (r *Registry) Reown(id, from, to string) bool {
 }
 
 // Unown leaves every agent session window key owns waiting with its output held, the state
-// Service.Reattach creates: a later Reown from "" plus Adopt claims it. Returns the ids moved.
-func (r *Registry) Unown(key string) []string {
+// Service.Reattach creates: a later Reown from "" plus Adopt claims it. only, when given, limits
+// it to those ids. Returns the ids moved.
+func (r *Registry) Unown(key string, only ...string) []string {
 	r.mu.Lock()
 	var ids []string
 	for id := range r.byWindow[key] {
-		if sess := r.sessions[id]; sess != nil && sess.agent {
+		if sess := r.sessions[id]; sess != nil && sess.agent && (len(only) == 0 || slices.Contains(only, id)) {
 			ids = append(ids, id)
 		}
 	}

@@ -18,6 +18,7 @@ import (
 // the caller only focuses it.
 type ReviewWindowOpen struct {
 	Key      string
+	TaskID   string
 	Title    string
 	Order    int
 	Existing bool
@@ -174,7 +175,7 @@ func (b *TaskBoard) OpenReviewWindow(ctx context.Context, branchID string) (Revi
 	if existing, err := b.deps.ReviewWindows.ByBranch(sb.ID); err != nil {
 		return ReviewWindowOpen{}, err
 	} else if existing != nil {
-		return ReviewWindowOpen{Key: existing.WindowKey, Existing: true}, nil
+		return ReviewWindowOpen{Key: existing.WindowKey, TaskID: sb.TaskID, Existing: true}, nil
 	}
 	tgt, err := b.reviewTarget(ctx, tc, sb)
 	if err != nil {
@@ -208,7 +209,7 @@ func (b *TaskBoard) OpenReviewWindow(ctx context.Context, branchID string) (Revi
 		return ReviewWindowOpen{}, err
 	}
 	title := "Review · " + b.repoNick(tc, sb) + " · " + sb.Name
-	return ReviewWindowOpen{Key: key, Title: title, Order: order}, nil
+	return ReviewWindowOpen{Key: key, TaskID: sb.TaskID, Title: title, Order: order}, nil
 }
 
 // ReviewWindowTarget returns what a review window reviews; nil when key is no review window or its

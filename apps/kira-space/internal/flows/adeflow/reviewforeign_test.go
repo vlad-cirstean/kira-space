@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/adewire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/flowharness"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/githost"
@@ -37,8 +38,8 @@ func TestReviewForeignChangeRequest(t *testing.T) {
 			t.Fatal(err)
 		}
 		br := branchOf(t, board(t, app), added.Task.ID, f.repoID)
-		if opened, err := app.W.AdeTask.OpenReviewWindow(ctx, adewire.BranchArgs{BranchID: br.ID}); err != nil || !opened {
-			t.Fatalf("OpenReviewWindow = %v, %v", opened, err)
+		if opened, err := app.W.AdeTask.OpenReviewWindow(ctx, bridge.OpenReviewWindowArgs{BranchID: br.ID}); err != nil || !opened.Opened {
+			t.Fatalf("OpenReviewWindow = %+v, %v", opened, err)
 		}
 		key := app.WindowMgr.Opened[len(app.WindowMgr.Opened)-1].Key
 		tgt, err := app.W.AdeTask.ReviewWindowTarget(ctx, adewire.WindowKeyArgs{WindowKey: key})

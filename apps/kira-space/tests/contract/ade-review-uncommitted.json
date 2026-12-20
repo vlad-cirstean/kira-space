@@ -122,7 +122,9 @@
     "worktree": "<worktree>"
   },
   "args:AdeTaskService.OpenReviewWindow": {
-    "branchId": "<id:2>"
+    "agent": null,
+    "branchId": "<id:2>",
+    "windowKey": ""
   },
   "git:review.resolveBase#uncommittedOnly": {
     "base": "<masked>",

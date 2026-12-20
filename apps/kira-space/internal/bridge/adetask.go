@@ -46,6 +46,8 @@ type AdeTaskService struct {
 	OpenWindow     func(rec shell.WindowRecord)
 	CloseWindow    func(key string) bool
 	SetWindowTitle func(key, title string)
+	// Agents hands the orchestrator terminal to and from review windows; nil refuses the handoff.
+	Agents *ReviewAgents
 	// Revealer and Editor serve the task file view's Reveal and Open in VS Code; nil without them.
 	Revealer TaskRevealer
 	Editor   EditorLauncher
@@ -1186,28 +1188,73 @@ func (s *AdeTaskService) FilesWindowTarget(ctx context.Context, args adewire.Win
 	return s.Engine.FilesWindowTarget(args.WindowKey), nil
 }
 
-// OpenReviewWindow opens or focuses the branch's review window; true = opened.
-func (s *AdeTaskService) OpenReviewWindow(ctx context.Context, args adewire.BranchArgs) (bool, error) {
+// OpenReviewWindow opens or focuses the branch's review window, moving the caller's orchestrator
+// terminal into it when args.Agent names one.
+func (s *AdeTaskService) OpenReviewWindow(ctx context.Context, args OpenReviewWindowArgs) (ReviewWindowResult, error) {
 	ctx = adeUserCtx(ctx)
 	if err := validateAdeItemID(args.BranchID, "branchId"); err != nil {
-		return false, err
+		return ReviewWindowResult{}, err
 	}
 	if s.OpenWindow == nil || s.FocusWindow == nil {
-		return false, adeTaskInvalid("review windows are not available")
+		return ReviewWindowResult{}, adeTaskInvalid("review windows are not available")
+	}
+	if mv := args.Agent; mv != nil {
+		if err := validateAdeItemID(args.WindowKey, "windowKey"); err != nil {
+			return ReviewWindowResult{}, err
+		}
+		if err := validateAdeItemID(mv.SessionID, "agent.sessionId"); err != nil {
+			return ReviewWindowResult{}, err
+		}
+		if err := validateAdeItemID(mv.TerminalID, "agent.terminalId"); err != nil {
+			return ReviewWindowResult{}, err
+		}
+		if mv.Terminal != nil && len(mv.Terminal.Snapshot) > maxMoveSnapshotBytes {
+			return ReviewWindowResult{}, ipcerr.Contract("terminal snapshot over %d bytes", maxMoveSnapshotBytes)
+		}
 	}
 	res, err := s.Engine.OpenReviewWindow(ctx, args.BranchID)
 	if err != nil {
-		return false, adeTaskError(err)
+		return ReviewWindowResult{}, adeTaskError(err)
 	}
+	moved := args.Agent != nil && s.Agents != nil &&
+		s.Agents.Out(res.TaskID, res.Key, args.WindowKey, *args.Agent, res.Existing)
 	if res.Existing {
 		s.FocusWindow(res.Key)
-		return false, nil
+		return ReviewWindowResult{AgentMoved: moved}, nil
 	}
 	s.OpenWindow(shell.WindowRecord{Key: res.Key, Order: res.Order})
 	if s.SetWindowTitle != nil {
 		s.SetWindowTitle(res.Key, res.Title)
 	}
-	return true, nil
+	return ReviewWindowResult{Opened: true, AgentMoved: moved}, nil
+}
+
+// ReviewAgentTake pops the terminal handed to windowKey, null when none waits.
+func (s *AdeTaskService) ReviewAgentTake(_ context.Context, args adewire.WindowKeyArgs) (*ReviewAgentArrival, error) {
+	if err := validateAdeItemID(args.WindowKey, "windowKey"); err != nil {
+		return nil, err
+	}
+	if s.Agents == nil {
+		return nil, nil
+	}
+	return s.Agents.Take(args.WindowKey), nil
+}
+
+// ReturnReviewAgent hands a terminal the review window holds back to the window it came from.
+func (s *AdeTaskService) ReturnReviewAgent(_ context.Context, args ReturnReviewAgentArgs) error {
+	if err := validateAdeItemID(args.WindowKey, "windowKey"); err != nil {
+		return err
+	}
+	if err := validateAdeItemID(args.TerminalID, "terminalId"); err != nil {
+		return err
+	}
+	if args.Terminal != nil && len(args.Terminal.Snapshot) > maxMoveSnapshotBytes {
+		return ipcerr.Contract("terminal snapshot over %d bytes", maxMoveSnapshotBytes)
+	}
+	if s.Agents == nil {
+		return adeTaskInvalid("review windows are not available")
+	}
+	return s.Agents.Back(args)
 }
 
 // ReviewWindowTarget returns what a window reviews, null if it is no review window.
