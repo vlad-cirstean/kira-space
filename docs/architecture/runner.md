@@ -213,6 +213,7 @@ Kira runner: static Go daemon that owns agent processes, survives desktop restar
 - UI: `HostPicker` in the new-task dialog (Local plus hosts; a disabled host names its reason, a stopped host starts on launch), `HostNotice` (banner over a host task's `inert` terminal; pane notice on the git and file panes), `HostOpsList`. Task folder writes are DB-first (`mirrorTask` only logs), so a note written offline reaches the host folder on the next mirror.
 - Test seam: `flowharness.CutHostLink` and `HealHostLink`. Flow `TestHostOffline`, UI spec `host-offline.spec.ts`, contract `host-offline.json`.
 - Claim: `TerminalService.Claim(terminalId, windowKey)` does `Registry.Reown(id, "", key)` then `Adopt`, returning the held output. A terminal another window owns is `E_CONTRACT`. `AdeTuiPane` calls it on mount for a running TUI session this window does not hold (`terminalsStore.adoptTerminalSession(..., {claim: true})`, `control.terminalClaim`); a refusal leaves no session entry and the Show button stays. Local runner and host agents take the same path (the terminal id is the key). Flow: `TestAgentSurvivesRestart` (claim, replay, second claim refused, input echoes). UI: `agent-claim.spec.ts`, contract `agent-claim`.
+- A terminal handed back to a home window that is gone stays unowned with output held, so a later `Claim` of it works the same way (review window agent pane).
 
 ## Updates (P872)
 
