@@ -70,7 +70,6 @@ type AgentSettings struct {
 	// Owner rules: Kira adds no gate or approval the owner did not turn on.
 	StopGate          bool `json:"stopGate"`
 	ConfirmTaskCreate bool `json:"confirmTaskCreate"`
-	ReviewTaskWrites  bool `json:"reviewTaskWrites"`
 	StepAgentsSpawn   bool `json:"stepAgentsSpawn"`
 }
 
@@ -78,7 +77,7 @@ type AgentSettings struct {
 func DefaultAgentSettings() AgentSettings {
 	return AgentSettings{
 		Agent: appsettings.DefaultAgent(), NotifyEnabled: true, NotifyOnFinished: true, NotifyOnNeedsInput: true, NotifyOnRunEnded: true,
-		NotifyIncludeMessage: true, UsageEnabled: true, ReviewTaskWrites: true, StepAgentsSpawn: true,
+		NotifyIncludeMessage: true, UsageEnabled: true, StepAgentsSpawn: true,
 	}
 }
 
@@ -236,7 +235,6 @@ type AgentPatch struct {
 	UsageEnabled         *bool `json:"usageEnabled,omitempty"`
 	StopGate             *bool `json:"stopGate,omitempty"`
 	ConfirmTaskCreate    *bool `json:"confirmTaskCreate,omitempty"`
-	ReviewTaskWrites     *bool `json:"reviewTaskWrites,omitempty"`
 	StepAgentsSpawn      *bool `json:"stepAgentsSpawn,omitempty"`
 }
 

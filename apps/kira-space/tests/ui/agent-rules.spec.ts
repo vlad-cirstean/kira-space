@@ -7,13 +7,12 @@ import { emitWailsEvent } from './support/mockRuntime';
 const RULES = [
   { leaf: 'stopGate', testid: 'settings-agent-stop-gate', on: false },
   { leaf: 'confirmTaskCreate', testid: 'settings-agent-confirm-task-create', on: false },
-  { leaf: 'reviewTaskWrites', testid: 'settings-agent-review-task-writes', on: true },
   { leaf: 'stepAgentsSpawn', testid: 'settings-agent-step-agents-spawn', on: true },
 ] as const;
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
-test('the four rule switches start at their defaults', async ({ relaunch }) => {
+test('the three rule switches start at their defaults', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await emitWailsEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-section-Agent')).click();
@@ -39,9 +38,9 @@ test('reset returns a flipped rule to its default', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await emitWailsEvent(page, IPC.openSettings, undefined);
   await page.locator(t('settings-section-Agent')).click();
-  await page.locator(t('settings-agent-review-task-writes')).click();
-  await page.locator(t('settings-reset-agent-reviewTaskWrites')).click();
-  await expect(page.locator(t('settings-agent-review-task-writes'))).toHaveAttribute(
+  await page.locator(t('settings-agent-step-agents-spawn')).click();
+  await page.locator(t('settings-reset-agent-stepAgentsSpawn')).click();
+  await expect(page.locator(t('settings-agent-step-agents-spawn'))).toHaveAttribute(
     'aria-checked',
     'true',
   );

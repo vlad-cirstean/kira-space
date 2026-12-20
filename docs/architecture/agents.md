@@ -215,7 +215,7 @@ Kira adds no rule, gate, refusal or sandbox the owner did not configure (N25).
 Kira adds no deny, disallow, permission mode or refusing hook answer to an agent's own tools (Bash, Edit, Write,
 WebFetch, MCP servers, any built-in) on any launch.
 
-Owner-set rules pass through unchanged. Owner-set means one of (`Agent rules` settings, `agent.stopGate`, `confirmTaskCreate`, `reviewTaskWrites`, `stepAgentsSpawn`, count too):
+Owner-set rules pass through unchanged. Owner-set means one of (`Agent rules` settings, `agent.stopGate`, `confirmTaskCreate`, `stepAgentsSpawn`, count too):
 
 - the owner's own agent config files (`~/.claude/settings*.json`, project `.claude/settings*.json`, OpenCode config):
   Kira reads them, never writes them;

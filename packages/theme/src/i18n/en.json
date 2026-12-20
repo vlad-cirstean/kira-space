@@ -10403,10 +10403,6 @@
             "description": "When off, an agent creates a sub-task at once and the timeline lets you undo it. When on, each sub-task waits for your approval.",
             "label": "Ask before an agent creates a sub-task"
           },
-          "reviewTaskWrites": {
-            "description": "When on, an agent that declares a branch on a review task turns it into a regular task. When off, the agent is refused.",
-            "label": "Let agents write to review tasks"
-          },
           "stepAgentsSpawn": {
             "description": "When on, an agent running a workflow step can start other agents. When off, only the orchestrator can.",
             "label": "Let step agents start other agents"
