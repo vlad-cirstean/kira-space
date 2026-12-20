@@ -162,11 +162,7 @@ resume from disk alone.
   changes, not correctness or commit granularity.
 - Per phase: fast checks (typecheck, lint, build) per commit are fine. Implementer runs only own new
   or changed specs, and any expensive check (end-to-end/UI, real hardware) once near phase end.
-- Per chapter: one full run of every non-UI test, after last implementation phase, running in
-  parallel with code review round 1 (own worktrees). Done only when every failure is fixed, committed and passing on rerun. After a fix, rerun
-  only failing tests and those sharing its code. Timeout under load gets a lone rerun first. Rerun
-  full suite a second time only when a fix touched shared code (package, fixture, config) that
-  targeted reruns cannot cover; say so in Result.
+- Full runs of every test (non-UI and UI) run only in CI, never locally before a push. Fix every CI failure per CI run.
 - UI suites run in PR CI, not locally beyond implementer's own targeted specs.
 - Unit tests exist only for advanced, complex or deeply nested logic. Default: no dedicated unit
   test. A test earns its keep only guarding something genuinely hard to get right: parser/splitter
@@ -187,9 +183,8 @@ resume from disk alone.
 ## Chapter end
 
 - One branch and one PR per chapter; no per-phase PRs.
-- Every chapter ends same way, unasked: last implementation phase, one non-UI full run with fixes
-  committed and code review round 1 running in parallel, further rounds (1 in total unless spec row
-  says more), close phase, PR.
+- Every chapter ends same way, unasked: last implementation phase, code review round 1 and its
+  fixer, further rounds (1 in total unless spec row says more), close phase, PR.
 
 ## Code review
 
@@ -208,9 +203,8 @@ resume from disk alone.
   sequential Sonnet subagent fixes every finding (parallel only for batches genuinely isolated from
   each other). Fixer commits per logical group of related findings (same file, module or root cause),
   not per finding.
-- Round 1 and its fixer run alongside the chapter's non-UI full run: reviewer pins a tip in its own
-  worktree, fixer works in its own stream worktree, commits rebase onto the chapter branch when both
-  finish. Later rounds start after both land.
+- Reviewer pins a tip in its own worktree, fixer works in its own stream worktree, commits rebase
+  onto the chapter branch when done. Later rounds start after the previous round lands.
 - Repeat whole cycle for as many rounds as asked. No findings doc survives its round once fixed.
   Carry forward only a genuinely still-open item (see Known open items), never a running narrative.
 
