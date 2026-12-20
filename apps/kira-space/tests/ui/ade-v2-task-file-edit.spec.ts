@@ -8,6 +8,7 @@ import {
   openTaskFile,
   taskFilesControl,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -41,7 +42,6 @@ const CHANGED: Found = {
   stat: { hash: 'c'.repeat(64), size: 16 },
 };
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const lines = (page: Page) => page.locator(`${t('ade-files-viewer')} .view-lines`);
 const writes = (control: { log(): { channel: string; args?: unknown }[] }) =>
   calls(control, IPC.adeTaskFileWrite);

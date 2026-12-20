@@ -3,14 +3,13 @@ import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals, relaunchWithApproval } from '@workbench/testing/ui/approvals';
 import { expect, test } from './fixtures';
 import { adeBoardRow, openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
 // Contract ade-git-exec; backend half: flows/adeflow passivegit_test.go (TestPassiveBranchFollow),
 // gitexec_test.go (TestStateGitBookkeeping, TestGitBashChange) and gitexecnew_test.go
 // (TestExecForcePush), gitexecpush_test.go (TestExecPushNoCard).
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 const TASK = 'T_cart';
 const ROW = 'b_cart';

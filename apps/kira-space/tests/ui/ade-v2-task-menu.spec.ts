@@ -1,16 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, openPlan } from './support/adeV2';
+import { adeBoard, adeCard as card, menuItem as item, openPlan } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { stubClipboard } from './support/logSpecs';
 
 // The task context menu: right-click, Shift+F10 and the panel's More button.
-
-const t = (id: string) => `[data-testid="${id}"]`;
-const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
-const item = (id: string) => t(`menu-item-${id}`);
 
 async function menuIds(page: Page): Promise<string[]> {
   return page

@@ -8,12 +8,12 @@ import {
   openPlan,
   revealRow,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Rebase, queue after, merge: the Claude dialog, its blocks, delivery and what is recorded.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
 
 async function openCard(page: Page, taskId: string): Promise<void> {

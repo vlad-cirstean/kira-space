@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { openPlan } from './support/adeV2';
+import { t } from './support/capture';
 import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -8,7 +9,6 @@ import { emitWailsEvent } from './support/mockRuntime';
 // Agent ops the backend records show on the task card as a chip while running; only a failure past
 // 2 s toasts.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const card = (page: Page) => page.locator('[data-testid="ade-card"][data-task-id="T_cart"]');
 const chip = (page: Page) => card(page).locator(t('ade-op-status'));
 const toast = (page: Page) => page.locator('[data-sonner-toast]');

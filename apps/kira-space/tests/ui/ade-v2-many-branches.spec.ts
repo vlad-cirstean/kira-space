@@ -1,12 +1,12 @@
 import { expect, test } from './fixtures';
 import { alertsApiContract, openPlan, openTask } from './support/adeV2';
 import { pick } from './support/branchMenu';
+import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Contract ade-many-branches; backend half: flows/adeflow TestManyBranches.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const CARD = `${t('ade-card')}[data-task-id="T_alerts"]`;
 const PANEL = t('ade-main-tab');
 

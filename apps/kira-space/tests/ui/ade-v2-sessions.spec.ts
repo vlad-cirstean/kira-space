@@ -7,13 +7,12 @@ import {
   openSessionsMenu,
   selectTask,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { stubClipboard } from './support/logSpecs';
 import { emitWailsEvent } from './support/mockRuntime';
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 test('the task strip lists sessions by recency', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);

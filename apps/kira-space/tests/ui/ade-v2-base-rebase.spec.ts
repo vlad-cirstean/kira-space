@@ -8,13 +8,13 @@ import {
   revealHead,
   revealRow,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Task base branch, Change base and headless rebase: one rule behind the controls, picker, dialog
 // and run outcome.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
 
 type Edit = (b: AdeBoardFx) => void;

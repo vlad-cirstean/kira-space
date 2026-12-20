@@ -11,6 +11,7 @@ import {
   openPlan,
   openTask,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
@@ -21,7 +22,6 @@ import { IPC } from './support/ipcChannels';
 const SCENARIO = 'ade-status-glance';
 const TASK = 'T_cart';
 const ROW = 'b_cart';
-const t = (id: string) => `[data-testid="${id}"]`;
 const card = (id: string) => `${t('ade-card')}[data-task-id="${id}"]`;
 const chips = (page: Page, id: string) => page.locator(`${card(id)} ${t('ade-row-status')}`);
 

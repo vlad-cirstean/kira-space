@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { type AdeBoardFx, adeBoard, openPlan } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -10,7 +11,6 @@ import { IPC } from './support/ipcChannels';
 
 const SCENARIO = 'ade-sandbox-network';
 const TASK = 'T_cart';
-const t = (id: string) => `[data-testid="${id}"]`;
 const card = `[data-testid="ade-card"][data-task-id="${TASK}"]`;
 const chip = `${card} ${t('ade-sandbox-chip')}`;
 

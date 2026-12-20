@@ -1,16 +1,18 @@
 import { expect, test } from './fixtures';
-import { adeBoard, openPlan } from './support/adeV2';
+import {
+  adeBoard,
+  adeCard as card,
+  adeHead as head,
+  menuItem as item,
+  openPlan,
+} from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // The task kind: chosen from the right-click menu only. Backend half: adeflow TestTaskKindMoves and
 // TestReviewTaskLikeTask (contract ade-task-kinds).
-
-const t = (id: string) => `[data-testid="${id}"]`;
-const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
-const item = (id: string) => t(`menu-item-${id}`);
-const head = (id: string) => `${card(id)} ${t('ade-card-head')}`;
 
 test('contract: the Kind menu sends Review and No git tracking as UpdateTask patches', async ({
   relaunch,

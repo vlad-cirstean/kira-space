@@ -1,17 +1,14 @@
 import type { Page } from '@playwright/test';
 import { defaultLayout } from '@shared/domain/layout';
 import { expect, test } from './fixtures';
-import { adeBoard, bandOfTask, openPlan } from './support/adeV2';
+import { adeBoard, bandOfTask, adeCard as card, adeHead as head, openPlan } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Task row: agent indicator leads, status is small text with an editor. Backend half:
 // adeflow TestTaskStatusText.
-
-const t = (id: string) => `[data-testid="${id}"]`;
-const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
-const head = (id: string) => `${card(id)} ${t('ade-card-head')}`;
 
 const sent = (control: Parameters<typeof calls>[0]) =>
   calls(control, IPC.adeTaskUpdateTask).map((c) => c.args as { taskId: string; patch: unknown });

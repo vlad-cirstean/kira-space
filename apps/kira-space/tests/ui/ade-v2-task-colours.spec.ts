@@ -1,12 +1,11 @@
 import { hueOfSlot } from '@theme/colour';
 import { expect, test } from './fixtures';
 import { openPlan } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
 // Contract ade-task-colours. Backend half: adeflow TestTaskColorNoRepeat.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 type Board = { tasks: { id: string; title: string; color: number }[] };
 const board = (key: string) => contract<Board>('ade-task-colours', `AdeTaskService.Board#${key}`);

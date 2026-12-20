@@ -10,6 +10,7 @@ import {
   openPlan,
   openTask,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -22,7 +23,6 @@ const SCENARIO = 'ade-passive-git';
 const TASK = 'T_cart';
 const ROW = 'b_cart';
 const TIP = 'c0ffee0000000000000000000000000000000000';
-const t = (id: string) => `[data-testid="${id}"]`;
 const row = (page: Page) => page.locator(`${t('ade-branch-row')}[data-branch-id="${ROW}"]`);
 
 // The row as the backend reports it, unmerged so the tag rules reach the remote-commits one.

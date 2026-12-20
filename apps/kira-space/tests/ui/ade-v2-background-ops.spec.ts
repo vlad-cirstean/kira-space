@@ -2,13 +2,13 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { openPlan, openTask, selectTask } from './support/adeV2';
 import { pick } from './support/branchMenu';
+import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Remove branch and archive run in the background: a chip shows progress; failures toast. Backend
 // half: adeflow TestArchiveRisk.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const toast = (page: Page) => page.locator('[data-sonner-toast]');
 const chip = (page: Page) => page.locator(t('ade-op-status'));
 

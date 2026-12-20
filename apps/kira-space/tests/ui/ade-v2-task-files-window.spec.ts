@@ -5,11 +5,13 @@ import {
   BAND_RGB,
   FILES_BRANCH,
   FILES_TASK,
+  menuItem as item,
   openFilesWindow,
   openPlan,
   openTask,
   taskFilesControl,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -17,8 +19,6 @@ import { expectTaskWindowTitleBar } from './support/taskWindowTitleBar';
 
 // A task's Files window opened from the task panel header icon, and its boot state. Backend half:
 // adeflow TestTaskFilesWindow.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 test('contract: the header icon opens the task Files window once', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
@@ -118,7 +118,6 @@ test('a task with no repo row shows no Files button', async ({ relaunch }) => {
   await expect(page.locator(t('ade-panel-files'))).toHaveCount(0);
 });
 
-const item = (id: string) => t(`menu-item-${id}`);
 async function moreMenuIds(page: Page): Promise<string[]> {
   await page.locator(t('ade-panel-more')).click();
   await expect(page.locator(t('context-menu'))).toBeVisible();

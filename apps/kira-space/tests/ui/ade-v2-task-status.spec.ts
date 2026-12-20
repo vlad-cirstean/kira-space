@@ -1,14 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeBoard, openPlan, openTask } from './support/adeV2';
+import { adeBoard, adeCard as card, menuItem as item, openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Free-text task status and waiting line, edited by hand. Backend half: adeflow TestTaskStatusText.
-
-const t = (id: string) => `[data-testid="${id}"]`;
-const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 
 interface Patch {
   status: string;
@@ -121,7 +119,6 @@ test('an empty status cannot be saved', async ({ relaunch }) => {
   expect(calls(control, IPC.adeTaskUpdateTask)).toHaveLength(0);
 });
 
-const item = (id: string) => t(`menu-item-${id}`);
 const menuOf = async (page: Page, id: string) =>
   page.locator(card(id)).click({ button: 'right', position: { x: 60, y: 30 } });
 

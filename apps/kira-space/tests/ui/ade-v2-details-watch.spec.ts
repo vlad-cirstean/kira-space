@@ -1,11 +1,11 @@
 import { expect, test } from './fixtures';
 import { openActivity, openPlan } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
 // Contract ade-details-watch; backend half: flows/adeflow TestDetailsWatch (detailswatch_test.go).
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';
 const SCENARIO = 'ade-details-watch';
 

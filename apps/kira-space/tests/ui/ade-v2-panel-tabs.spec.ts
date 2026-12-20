@@ -1,13 +1,13 @@
 import { ACTIVITY, ACTIVITY_LABEL, expectStackedInOrder, MAIN } from '../support/taskLayout';
 import { expect, test } from './fixtures';
 import { openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // The task and branch panels reopen on their last tab with the same picked session.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const head = (id: string) =>
   `[data-testid="ade-card"][data-task-id="${id}"] [data-testid="ade-card-head"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;

@@ -8,6 +8,7 @@ import {
   openTask,
   showDetailsTimeline,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -17,7 +18,6 @@ import type { ControlSnapshot } from './support/types';
 // supervision and spawn show on the same timeline.
 
 const TASK = 'T_alerts';
-const t = (id: string) => `[data-testid="${id}"]`;
 
 interface Orchestrator {
   state: string;

@@ -1,13 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { linkSnapshots, row, section } from './support/links';
 
 // Link categories and faces: every link lands in its backend category and shows its host. Backend
 // half: adeflow TestLinkCategories.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 interface Face {
   host: string;

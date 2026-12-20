@@ -9,14 +9,13 @@ import {
   openPlan,
   openTask,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { openCard, section } from './support/links';
 import type { ControlSnapshot } from './support/types';
 
 // Contract ade-task-panel; backend half: flows/adeflow TestTaskPanelOrigins.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 interface HandoverFx {
   id: string;

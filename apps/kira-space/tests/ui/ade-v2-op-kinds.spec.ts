@@ -3,13 +3,13 @@ import { TIMING } from '@workbench/behaviour/timing';
 import { expect, test } from './fixtures';
 import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { pick } from './support/branchMenu';
+import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Op kinds show a progress chip and toast only a failure; one kind per surface. Backend half:
 // adeflow bridge calls stay awaitable.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const toast = (page: Page) => page.locator('[data-sonner-toast]');
 const chip = (page: Page, kind: string) =>
   page.locator(`[data-testid="ade-op-status"][data-op="${kind}"]`);

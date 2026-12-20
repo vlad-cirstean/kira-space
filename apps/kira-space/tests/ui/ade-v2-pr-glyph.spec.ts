@@ -1,14 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { adeFixture, openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
 // One PR glyph per branch row. Contract ade-pr-glyph; backend half: flows/adeflow
 // TestChangeRequestGlyphStatus.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 interface Cr {
   state: string;

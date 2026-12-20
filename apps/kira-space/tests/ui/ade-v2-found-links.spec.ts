@@ -1,14 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { openArchivedActivity, openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { openCard, row, section } from './support/links';
 
 // UI half of contract ade-found-links; backend half: flows/adeflow TestFoundLinks.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 interface ArtifactFx {
   id: string;

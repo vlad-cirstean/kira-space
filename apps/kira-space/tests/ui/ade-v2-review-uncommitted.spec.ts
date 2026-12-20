@@ -1,5 +1,5 @@
 import { expect, reviewTest, test } from './fixtures';
-import { adeBoard, openPlan, revealHead, selectTask } from './support/adeV2';
+import { adeBoard, adeCard as card, openPlan, revealHead, selectTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -12,7 +12,6 @@ import type { ControlSnapshot } from './support/types';
 // TestReviewUncommittedOnly.
 
 const SCENARIO = 'ade-review-uncommitted';
-const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 const tip = '[data-slot="tooltip-content"]';
 
 type Facts = { name: string; ahead: number; base: string; dirty: unknown[] };

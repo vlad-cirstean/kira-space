@@ -1,5 +1,6 @@
 import { expect, reviewTest, test } from './fixtures';
 import { adeFixture, openPlan, openSessions, revealHead } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -9,7 +10,6 @@ import { openWindow } from './support/reviewWindow';
 // UI half of adeflow TestReviewWindowAgentTransfer: the orchestrator's terminal moves into the
 // review window and back, and the same results show. Contract ade-review-agent.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const OPENED = contract<{ opened: boolean; agentMoved: boolean }>(
   'ade-review-agent',
   'AdeTaskService.OpenReviewWindow#agent',

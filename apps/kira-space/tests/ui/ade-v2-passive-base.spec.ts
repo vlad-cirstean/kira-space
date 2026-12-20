@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { type AdeBoardFx, contractBoardRow, openBranchTip, openPlan } from './support/adeV2';
+import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
 
 // A rebase moves a row's base with no tool call: the row tip names the new base and marks it as
@@ -10,7 +11,6 @@ const SCENARIO = 'ade-passive-base';
 const TASK = 'T_cart';
 const ROW = 'b_cart';
 const TIP = 'c0ffee0000000000000000000000000000000000';
-const t = (id: string) => `[data-testid="${id}"]`;
 
 const boardWith = (key: 'rebased' | 'onMain'): AdeBoardFx =>
   contractBoardRow(SCENARIO, key, ROW, TIP);

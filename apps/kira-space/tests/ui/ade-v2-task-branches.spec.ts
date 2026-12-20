@@ -1,14 +1,12 @@
 import { expect, test } from './fixtures';
-import { adeFixture, openPlan, openTask } from './support/adeV2';
+import { adeFixture, adeCard as card, openPlan, openTask } from './support/adeV2';
 import { pick } from './support/branchMenu';
+import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Add, change and remove a task's repos and branches, row by row. Backend half: adeflow
 // TestTaskReposAndBranches.
-
-const t = (id: string) => `[data-testid="${id}"]`;
-const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 
 const candidates = { channel: IPC.adeTaskCandidateBranches, response: adeFixture('candidates') };
 

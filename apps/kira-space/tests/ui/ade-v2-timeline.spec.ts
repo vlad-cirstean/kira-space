@@ -9,6 +9,7 @@ import {
   openTask,
   showDetailsTimeline,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -16,7 +17,6 @@ import type { ControlSnapshot } from './support/types';
 // Contract ade-timeline; backend half: flows/adeflow TestTaskTimeline (timeline_test.go). The rail
 // is the Main tab's top; the events join the Details list behind its Timeline toggle.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';
 
 interface TimelineFx {

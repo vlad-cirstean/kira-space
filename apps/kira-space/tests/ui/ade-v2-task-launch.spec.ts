@@ -4,11 +4,13 @@ import {
   adeBoard,
   adeFixture,
   archivedTaskFx,
+  adeCard as card,
   expectAgentLaunched,
   expectLaunchRefused,
   openPlan,
   selectTask,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -18,9 +20,7 @@ import { IPC } from './support/ipcChannels';
 // owner's one setting per task (contract ade-task-sandbox, backend half: adeflow
 // TestAgentSpawnTaskSandbox); the phone has none.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const item = (id: string) => t(`menu-item-ade-task-launch-${id}`);
-const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 const bar = (): string => `${t('ade-session-bar-row')} ${t('ade-task-launch')}`;
 
 /** Opens the task panel's Sessions tab and returns its plus. */

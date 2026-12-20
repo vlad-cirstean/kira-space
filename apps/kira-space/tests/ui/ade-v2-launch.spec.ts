@@ -1,12 +1,11 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { adeFixture, openBranchRow, openPlan } from './support/adeV2';
+import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Branch start launches.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 interface SessionFx {
   id: string;

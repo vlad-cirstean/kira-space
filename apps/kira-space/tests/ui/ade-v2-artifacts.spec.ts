@@ -6,6 +6,7 @@ import {
   openPlan,
   openTask,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -14,8 +15,6 @@ import type { ControlSnapshot } from './support/types';
 
 // Task artifacts: Main tab links, manual add and remove, gap warnings, the Done dialog list, the
 // read-only archived tab.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 interface ArtifactFx {
   id: string;

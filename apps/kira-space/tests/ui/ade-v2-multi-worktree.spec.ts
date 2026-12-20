@@ -1,12 +1,11 @@
 import { expect, test } from './fixtures';
 import { alertsApiBoard, openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 
 // A task with several branches in one repository: each renders its own row. Contract
 // ade-multi-worktree; backend half flows/adeflow TestMultiWorktree.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 interface RowFx {
   id: string;

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { adeFixture, openPlan } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -8,7 +9,6 @@ import { IPC } from './support/ipcChannels';
 // The Add popover's branch search. Contract branch-picker; backend half adeflow TestBranchPicker
 // and TestReadLinkText.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const option = (name: string) => t(`ade-branch-option-${name}`);
 const ROWS = '[data-testid^="ade-branch-option-"]';
 

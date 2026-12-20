@@ -1,9 +1,8 @@
 import { expect, test } from './fixtures';
 import { alertsApiContract, openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 
 // Contract ade-agent-multi-worktree; backend half: flows/adeflow TestAgentMultiWorktree.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 const boardOf = (key: string) => alertsApiContract('ade-agent-multi-worktree', key);
 

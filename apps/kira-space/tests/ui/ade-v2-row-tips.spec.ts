@@ -8,13 +8,13 @@ import {
   openPlanWithTuiActivity,
   revealRow,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Task list tooltips: title above hint, one tooltip for a step's facts, a click hint on buttons.
 // Presentation only, so no flow test: no IPC call or result changes.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const card = (id: string) => `${t('ade-card')}[data-task-id="${id}"]`;
 const tip = (page: Page) => page.locator(t('tooltip-details')).first();
 

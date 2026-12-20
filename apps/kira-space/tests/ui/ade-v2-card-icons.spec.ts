@@ -1,16 +1,15 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { type AdeBoardFx, adeBoard, adeFixture, openPlan } from './support/adeV2';
+import { type AdeBoardFx, adeBoard, adeFixture, menuItem as item, openPlan } from './support/adeV2';
+import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
 
 // The Plan card's icon row: tag and step action in the head line, tag and up to two actions per
 // branch row.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const task = (id: string) => `[data-testid="ade-task"][data-task-id="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
 const fixItem = (page: Page) => page.locator('[data-testid^="menu-item-ade-fix-"]').first();
-const item = (id: string) => t(`menu-item-${id}`);
 
 type Edit = (b: AdeBoardFx) => void;
 

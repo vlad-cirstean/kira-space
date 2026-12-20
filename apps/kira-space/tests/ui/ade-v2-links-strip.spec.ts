@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { adeFixture, openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -8,8 +9,6 @@ import type { ControlSnapshot } from './support/types';
 
 // The link strip: category sections, the click-open card, keyboard, loading, and the strip in the
 // handoff and Run dialogs.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 interface ArtifactFx {
   id: string;

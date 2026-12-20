@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { openActivity, openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -9,7 +10,6 @@ import { row } from './support/links';
 // read-only for the user. Contract ade-details-rules; backend half: flows/adeflow
 // TestDetailsWritesLand.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const TASK = 'T_alerts';
 const SCENARIO = 'ade-details-rules';
 

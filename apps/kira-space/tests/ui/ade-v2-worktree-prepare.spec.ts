@@ -3,14 +3,13 @@ import { answeredOk, liveItem } from '@workbench/testing/ui/approvals';
 import { expect, test } from './fixtures';
 import { FIXED_NOW, openPlan } from './support/adeV2';
 import { seedApprovals } from './support/approvals';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
 // Contract ade-worktree-prepare; backend half: flows/adeflow TestWorktreePrepare
 // (worktreeprepare_test.go).
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 function prepareItem(): ApprovalItem {
   const [it] = contract<ApprovalItem[]>(

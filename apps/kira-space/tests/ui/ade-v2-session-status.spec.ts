@@ -15,6 +15,7 @@ import {
   openPlan,
   openSessions,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -23,7 +24,6 @@ import { emitWailsEvent } from './support/mockRuntime';
 // A session with background tasks still works; a finished, unviewed one is unseen until its pane
 // shows in a focused window.
 
-const t = (id: string) => `[data-testid="${id}"]`;
 const TERMINAL = 'term-tk01';
 
 interface WireSession extends Record<string, unknown> {

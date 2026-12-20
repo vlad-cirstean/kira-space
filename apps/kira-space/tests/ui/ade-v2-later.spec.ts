@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { sortableHover } from '@workbench/testing/ui/drag';
 import { expect, test } from './fixtures';
 import { openPlan } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -9,8 +10,6 @@ import type { ControlSnapshot } from './support/types';
 
 // The Later tab: Later and Backlog sections; drag to reorder or switch. Contract ade-shelf. Backend
 // half: adeflow TestShelves.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 type Json = Record<string, unknown>;
 const board = () =>

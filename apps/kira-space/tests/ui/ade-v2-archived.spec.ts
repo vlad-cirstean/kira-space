@@ -8,6 +8,7 @@ import {
   FIXED_NOW,
   openPlan,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -15,8 +16,6 @@ import { emitWailsEvent } from './support/mockRuntime';
 
 // Archived work stays viewable and read-only; Restore brings it back. Contract ade-archived;
 // backend half adeflow TestArchivedTaskKeepsData.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 function sessionsWith(branchId: string) {
   const fx = adeFixture<{ sessions: Record<string, unknown>[] }>('sessions');

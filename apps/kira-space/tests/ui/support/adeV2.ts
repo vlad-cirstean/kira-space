@@ -854,3 +854,7 @@ export async function openPlanWithTuiActivity(
   }
   return app;
 }
+
+export const adeCard = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
+export const adeHead = (id: string) => `${adeCard(id)} [data-testid="ade-card-head"]`;
+export const menuItem = (id: string) => `[data-testid="menu-item-${id}"]`;

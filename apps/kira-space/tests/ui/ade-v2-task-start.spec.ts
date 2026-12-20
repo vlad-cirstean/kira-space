@@ -2,11 +2,13 @@ import { expect, test } from './fixtures';
 import {
   adeBoard,
   adeFixture,
+  adeCard as card,
   expectAgentLaunched,
   expectLaunchRefused,
   openPlan,
   selectTask,
 } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -16,8 +18,6 @@ import { IPC } from './support/ipcChannels';
 // TestStartTaskNoBranch, TestStartTaskRepoless, TestStartTaskWorktree, TestStartTaskTakeOver,
 // TestHostStartTaskNoBranch.
 
-const t = (id: string) => `[data-testid="${id}"]`;
-const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 const start = t('ade-orchestrator-start');
 
 const launch = {

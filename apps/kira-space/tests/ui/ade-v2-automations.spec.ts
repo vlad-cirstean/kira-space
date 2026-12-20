@@ -2,7 +2,8 @@ import type { Page } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
 import { expect, test } from './fixtures';
-import { openPlan, SCRIPTS, SMART, selectTask } from './support/adeV2';
+import { adeCard as card, openPlan, SCRIPTS, SMART, selectTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -10,9 +11,6 @@ import { emitWailsEvent } from './support/mockRuntime';
 import type { ControlSnapshot } from './support/types';
 
 // Scripts in ADE on the mocked bridge: menus, run dialog, chip, panel, step card.
-
-const t = (id: string) => `[data-testid="${id}"]`;
-const card = (id: string) => `[data-testid="ade-card"][data-task-id="${id}"]`;
 
 const BRANCHES = [
   { id: 'd_alerts_api', label: 'acme-platform-core-api-service', disabled: false, why: '' },

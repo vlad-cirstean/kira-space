@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { openPlan, openTask } from './support/adeV2';
+import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -9,8 +10,6 @@ import type { ControlSnapshot } from './support/types';
 
 // Details links: the add popover files typed or pasted text; a row's card edits in place. Backend
 // half: adeflow TestDetailsLinks.
-
-const t = (id: string) => `[data-testid="${id}"]`;
 
 interface ArtifactFx {
   id: string;
