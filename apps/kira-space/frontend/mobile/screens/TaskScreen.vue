@@ -3,6 +3,7 @@ import AdeActivityIcon from '@ade/AdeActivityIcon.vue';
 import { activityKind, activityLabel } from '@ade/activity';
 import AdeTaskSteps from '@ade/details/AdeTaskSteps.vue';
 import { toolLabel } from '@ade/details/timelineLine';
+import AdeBranchFoldToggle from '@ade/plan/AdeBranchFoldToggle.vue';
 import AdeLastSaid from '@ade/sessions/AdeLastSaid.vue';
 import AdeSessionHead from '@ade/sessions/AdeSessionHead.vue';
 import { sessionAgoAt } from '@ade/sessions/sessionView';
@@ -18,7 +19,7 @@ import { rowMeta } from '@theme/lib/rowVariants';
 import ColourBand from '@workbench/components/ColourBand.vue';
 import QueryState from '@workbench/components/QueryState.vue';
 import { storeToRefs } from 'pinia';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import PermissionHint from '../components/PermissionHint.vue';
 import PhoneBranchRow from '../components/PhoneBranchRow.vue';
@@ -72,6 +73,10 @@ const taskRuns = computed(() =>
   (runsQuery.data.value ?? []).filter((r) => r.taskId === taskId.value),
 );
 const notes = computed(() => card.value?.task.notes ?? '');
+const foldOpen = ref(false);
+watch(taskId, () => {
+  foldOpen.value = false;
+});
 
 function back(): void {
   if (window.history.state?.back) router.back();
@@ -258,8 +263,19 @@ function back(): void {
             ><SectionHeading :label="t('common.module.branches.label')" /></div
           >
           <ul class="m-0 flex list-none flex-col gap-2 px-3 py-2" data-testid="plan-branches">
-            <PhoneBranchRow v-for="branch in card.branches" :key="branch.id" :branch="branch" />
+            <PhoneBranchRow
+              v-for="branch in foldOpen ? card.branches : card.foldBranches"
+              :key="branch.id"
+              :branch="branch"
+            />
           </ul>
+          <AdeBranchFoldToggle
+            v-if="card.foldHidden > 0"
+            :hidden="card.foldHidden"
+            :open="foldOpen"
+            class="mx-3 min-h-touch"
+            @toggle="foldOpen = !foldOpen"
+          />
         </template>
 
         <template v-if="subtasks.length">

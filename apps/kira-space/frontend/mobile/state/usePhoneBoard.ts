@@ -1,5 +1,6 @@
 import { withTuiActivity } from '@ade/activity';
 import { type BranchTag, branchTag, tagLabel } from '@ade/board/actions';
+import { foldBranchRows, keepShown } from '@ade/board/branchFold';
 import { buildBranchGraph, isDraft } from '@ade/board/branchGraph';
 import { changeSizeText, pushState, remoteAheadText } from '@ade/board/branchState';
 import { buildCalendar, type Calendar } from '@ade/board/calendar';
@@ -49,6 +50,7 @@ export interface PhoneBranch {
   pr: ChangeRequest | null;
   /** This branch's agent sessions; null for a review task. */
   sessions: TaskSessions | null;
+  temp: boolean;
 }
 
 export interface PhoneTask {
@@ -67,7 +69,11 @@ export interface PhoneTask {
   lastSaid: Session | null;
   sessionViews: SessionView[];
   jira: string;
+  /** In the desktop's tree order. */
   branches: PhoneBranch[];
+  /** `branches` as the folded list shows them. */
+  foldBranches: PhoneBranch[];
+  foldHidden: number;
   shelf: TaskShelf;
   /** The Plan's placement; null for a task on a shelf. */
   entry: TimelineEntry | null;
@@ -148,6 +154,51 @@ export const usePhoneBoard = createSharedComposable(() => {
       const status = statusOf(task);
       const taskSessions = sessions.value.filter((s) => s.taskId === task.id);
       const entry = view.entries.get(task.id) ?? null;
+      const ordered = view.branchRows(task.id).flatMap(({ id, depth }) => {
+        const br = branchById.get(id);
+        return br ? [{ br, depth }] : [];
+      });
+      const phoneBranches: PhoneBranch[] = ordered.map(({ br }) => {
+        const tag = branchTag({
+          branch: br,
+          graph,
+          plan: b.plan,
+          after: view.after,
+          nowMs: nowMs.value,
+          hadSession: sessions.value.some((x) => x.branchId === br.id),
+          mainName: mainName.get(br.codeRepoId) ?? '',
+        });
+        return {
+          id: br.id,
+          name: isDraft(br) ? t('common.newBranch.label') : br.name,
+          repo: repoLabel(br.codeRepoId),
+          tag,
+          tagText: tagLabel(tag, nowMs.value),
+          ahead: br.ahead,
+          behind: br.behind,
+          dirty: br.dirty.length,
+          changes: changeSizeText(br.diffStat),
+          remote: remoteAheadText(br),
+          pushed: pushState(br) === 'pushed',
+          baseInferred: br.baseInferred === true,
+          base: br.base,
+          pr: prs[br.id] ?? null,
+          sessions: taskSessionsOf(taskSessions.filter((s) => s.branchId === br.id)),
+          temp: br.temp === true,
+        };
+      });
+      const { shown, hidden } = foldBranchRows(
+        ordered.map(({ br, depth }, i) => ({
+          id: br.id,
+          depth,
+          temp: br.temp === true,
+          keep: keepShown(
+            br,
+            !!prs[br.id],
+            !!phoneBranches[i]?.sessions && phoneBranches[i].sessions.state !== 'none',
+          ),
+        })),
+      );
       cards.set(task.id, {
         task,
         orchestrator: parents.has(task.id),
@@ -161,34 +212,9 @@ export const usePhoneBoard = createSharedComposable(() => {
         lastSaid: lastSaidOf(taskSessions),
         sessionViews: [...taskSessions].sort(byRecent).map((s) => sessionView(s, lookup)),
         jira: task.jira?.key ?? '',
-        branches: branches.map((br) => {
-          const tag = branchTag({
-            branch: br,
-            graph,
-            plan: b.plan,
-            after: view.after,
-            nowMs: nowMs.value,
-            hadSession: sessions.value.some((x) => x.branchId === br.id),
-            mainName: mainName.get(br.codeRepoId) ?? '',
-          });
-          return {
-            id: br.id,
-            name: isDraft(br) ? t('common.newBranch.label') : br.name,
-            repo: repoLabel(br.codeRepoId),
-            tag,
-            tagText: tagLabel(tag, nowMs.value),
-            ahead: br.ahead,
-            behind: br.behind,
-            dirty: br.dirty.length,
-            changes: changeSizeText(br.diffStat),
-            remote: remoteAheadText(br),
-            pushed: pushState(br) === 'pushed',
-            baseInferred: br.baseInferred === true,
-            base: br.base,
-            pr: prs[br.id] ?? null,
-            sessions: taskSessionsOf(taskSessions.filter((s) => s.branchId === br.id)),
-          };
-        }),
+        branches: phoneBranches,
+        foldBranches: phoneBranches.filter((br) => shown.has(br.id)),
+        foldHidden: hidden,
         shelf: shelfOf(b, task.id),
         entry,
         meta: entry ? entryMeta(cal, entry) : '',
