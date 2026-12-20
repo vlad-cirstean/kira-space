@@ -5,6 +5,7 @@ import { adeBoard, bandOfTask, adeCard as card, adeHead as head, openPlan } from
 import { t } from './support/capture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
+import { keyGeometry } from './support/taskKey';
 
 // Task row: agent indicator leads, the read-only status cell follows. Backend half:
 // adeflow TestTaskStepCell.
@@ -363,9 +364,34 @@ for (const [name, width, height, open] of [
     expect(geo.keys.T_search?.text).toBe('SRCH-41');
     expect(geo.keys.T_notif?.text).toBeNull();
     expect(geo.keys.T_bill?.text).toBeNull();
-    expect(
-      Math.abs((geo.keys.T_search?.x ?? 0) - ((geo.keys.T_search?.titleRight ?? 0) + 6)),
-    ).toBeLessThanOrEqual(1);
+    const longGeo = await keyGeometry(
+      page.locator(head('T_cart')),
+      t('ade-card-title'),
+      t('ade-task-key'),
+    );
+    const shortGeo = await keyGeometry(
+      page.locator(head('T_search')),
+      t('ade-card-title'),
+      t('ade-task-key'),
+    );
+    for (const g of [longGeo, shortGeo]) {
+      expect(g.key).not.toBeNull();
+      expect(g.keyAfterTitle).toBe(true);
+      expect(g.keyClipped).toBe(false);
+    }
+    // The key keeps its spot whatever the title length: same inset from the head's right edge.
+    const inset = (g: typeof longGeo) => g.root.right - (g.key?.right ?? 0);
+    expect(Math.abs(inset(longGeo) - inset(shortGeo))).toBeLessThanOrEqual(1);
+    // The wide list has room for the whole title; the open-task list cuts it before the key.
+    if (open) expect(longGeo.titleEllipsed).toBe(true);
+    expect(longGeo.title.right).toBeLessThanOrEqual((longGeo.key?.x ?? 0) + 1);
+    const timeRight = await page.evaluate((id) => {
+      const h = document.querySelector(
+        `[data-testid="ade-card"][data-task-id="${id}"] [data-testid="ade-card-head"]`,
+      );
+      return h?.children[1]?.children[1]?.lastElementChild?.getBoundingClientRect().right ?? null;
+    }, 'T_search');
+    expect(Math.abs((shortGeo.key?.right ?? 0) - (timeRight ?? -99))).toBeLessThanOrEqual(1);
     for (const k of Object.values(geo.keys)) expect(k.clipped).toBe(false);
     same(geo.meta);
     same(geo.name);
@@ -392,6 +418,11 @@ for (const [name, width, height, open] of [
     const before = await boxes();
     await page.locator(head('T_auth')).hover();
     expect(await boxes()).toEqual(before);
+    await page.locator(head('T_search')).hover();
+    const add = await page.locator(`${head('T_search')} ${t('ade-card-actions')}`).boundingBox();
+    const searchKey = await page.locator(`${head('T_search')} ${t('ade-task-key')}`).boundingBox();
+    expect(add).not.toBeNull();
+    expect((add?.x ?? 0) + (add?.width ?? 0)).toBeLessThanOrEqual((searchKey?.x ?? 0) + 1);
     await page.locator(`${t('ade-branch-row')}[data-branch-id="b_auth"]`).hover();
     expect(await boxes()).toEqual(before);
   });

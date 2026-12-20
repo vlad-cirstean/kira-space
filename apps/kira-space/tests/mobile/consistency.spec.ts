@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Locator } from '@playwright/test';
 import { contract } from '../ui/support/contract';
+import { keyGeometry } from '../ui/support/taskKey';
 import { expect, test } from './fixtures';
 import type { MobileServer } from './support/mockServer';
 import { openTaskByRoute } from './support/taskRoute';
@@ -99,4 +100,106 @@ test('the task header sits on a colour band and events are desktop rows', async 
   const event = page.locator(t('task-timeline-event')).first();
   await expect(event).toHaveAttribute('data-slot', 'ade-row');
   await expect(event.locator('[data-slot="ade-row-lead"] i.codicon')).toBeVisible();
+});
+
+test('the Jira key sits at the right of the title line on Plan, Later and the task head', async ({
+  page,
+  server,
+  app,
+}) => {
+  const long =
+    'A very long task title that wraps onto several lines on a narrow phone screen for sure';
+  const board = structuredClone(
+    contract<{ tasks: { title: string; jira: unknown }[] }>(
+      'mobile-plan',
+      'http:GET /api/ade/board#plan-order',
+    ),
+  );
+  const jira = (key: string) => ({
+    key,
+    url: `https://acme.atlassian.net/browse/${key}`,
+    face: { host: 'acme.atlassian.net', hostKind: 'web', mono: true, primary: key, secondary: '' },
+  });
+  const set = (title: string, patch: Record<string, unknown>) =>
+    Object.assign(board.tasks.find((x) => x.title === title) ?? {}, patch);
+  set('Ship login', { title: long, jira: jira('PROJECTNAME-12345') });
+  set('Fix cart', { jira: jira('WEB-1') });
+  set('Write docs', { jira: jira('Write docs') });
+  set('Triage', { title: long, jira: jira('PROJECTNAME-12345') });
+  set('Someday', { jira: jira('WEB-2') });
+  server.state.auth = 'ok';
+  server.state.replies.board = board;
+  server.state.replies.planSettings = contract('mobile-plan', 'http:GET /api/ade/plan-settings');
+  await app();
+
+  const card = (title: string) =>
+    page
+      .locator(t('plan-task'))
+      .filter({ has: page.locator(t('plan-task-title'), { hasText: title }) });
+  const geos = [];
+  for (const title of [long, 'Fix cart']) {
+    const g = await keyGeometry(card(title), t('plan-task-title'), t('plan-jira'));
+    const link = await card(title).locator(t('plan-task-link')).boundingBox();
+    expect(g.key).not.toBeNull();
+    expect(g.keyAfterTitle).toBe(true);
+    expect(g.title.right).toBeLessThanOrEqual((g.key?.x ?? 0) + 1);
+    // On the title's first line, left of the chevron.
+    expect(g.key?.y ?? 0).toBeLessThan(g.title.y + 24);
+    expect(g.key?.right ?? 0).toBeLessThan((link?.x ?? 0) + (link?.width ?? 0) - 8);
+    geos.push(g);
+  }
+  expect(Math.abs((geos[0]?.key?.right ?? 0) - (geos[1]?.key?.right ?? 0))).toBeLessThanOrEqual(1);
+  await expect(card('Write docs').locator(t('plan-jira'))).toHaveCount(0);
+
+  await page.locator(t('tab-later')).click();
+  const rows = page.locator(t('later-item'));
+  const later = [];
+  for (const title of [long, 'Someday']) {
+    const r = rows.filter({ hasText: title });
+    later.push(await keyGeometry(r, t('later-link'), t('later-jira')));
+    await expect(r).not.toContainText('PROJECTNAME-12345 ·');
+  }
+  for (const g of later) {
+    expect(g.key).not.toBeNull();
+    expect(g.keyAfterTitle).toBe(true);
+  }
+  expect(Math.abs((later[0]?.key?.right ?? 0) - (later[1]?.key?.right ?? 0))).toBeLessThanOrEqual(
+    1,
+  );
+});
+
+test('the task detail head shows the Jira key right of the title', async ({
+  page,
+  server,
+  app,
+}) => {
+  const board = structuredClone(
+    contract<{ tasks: { title: string; jira: unknown }[] }>(
+      'mobile-task',
+      'http:GET /api/ade/board#task-detail',
+    ),
+  );
+  const keyed = board.tasks.find((x) => x.title === 'Fix login');
+  if (!keyed) throw new Error('contract has no Fix login');
+  keyed.jira = {
+    key: 'WEB-311',
+    url: 'https://acme.atlassian.net/browse/WEB-311',
+    face: {
+      host: 'acme.atlassian.net',
+      hostKind: 'web',
+      mono: true,
+      primary: 'WEB-311',
+      secondary: '',
+    },
+  };
+  server.state.auth = 'ok';
+  server.state.replies.board = board;
+  server.state.replies.timeline = contract('ade-timeline', 'TaskTimeline');
+  await app();
+  await openTaskByRoute(page, server.url, 'Fix login');
+  const title = await page.locator(t('task-title')).boundingBox();
+  const key = page.locator(t('task-issue'));
+  await expect(key).toHaveText('WEB-311');
+  const box = await key.boundingBox();
+  expect(box?.x ?? 0).toBeGreaterThanOrEqual((title?.x ?? 0) + (title?.width ?? 0) - 1);
 });

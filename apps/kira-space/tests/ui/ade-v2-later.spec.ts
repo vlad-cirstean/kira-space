@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { defaultLayout } from '@shared/domain/layout';
 import { sortableHover } from '@workbench/testing/ui/drag';
 import { expect, test } from './fixtures';
 import { openPlan } from './support/adeV2';
@@ -6,6 +7,7 @@ import { t } from './support/capture';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
+import { keyGeometry } from './support/taskKey';
 import type { ControlSnapshot } from './support/types';
 
 // The Later tab: Later and Backlog sections; drag to reorder or switch. Contract ade-shelf. Backend
@@ -66,6 +68,66 @@ test('contract: Later and Backlog sections list their tasks, no reorder arrows',
   await expect(page.locator(t('ade-backlog-up'))).toHaveCount(0);
   await expect(page.locator(t('ade-backlog-down'))).toHaveCount(0);
   await expect(page.locator(t('ade-shelf-row')).first()).toHaveAttribute('data-selected', 'true');
+});
+
+test('the Jira key sits right of the title column at the estimate whatever the title length', async ({
+  relaunch,
+}) => {
+  const keyed = board();
+  const long =
+    'A very long shelf title that runs well past the middle of the row so the key must not follow it';
+  for (const [title, jiraKey, est] of [
+    ['planned', 'WEB-1', '2h'],
+    ['one', 'PROJECTNAME-12345', '1d'],
+  ] as const) {
+    const task = keyed.tasks.find((x) => x.title === title) as unknown as Record<string, unknown>;
+    Object.assign(task, {
+      title: title === 'one' ? long : title,
+      est,
+      jira: {
+        key: jiraKey,
+        url: `https://acme.atlassian.net/browse/${jiraKey}`,
+        face: {
+          host: 'acme.atlassian.net',
+          hostKind: 'web',
+          mono: true,
+          primary: jiraKey,
+          secondary: '',
+        },
+      },
+    });
+  }
+  const widened = { ...defaultLayout, panel: { ...defaultLayout.panel, ade: { width: 340 } } };
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: keyed },
+    { channel: IPC.layoutGetAll, response: widened },
+  ]);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.locator(t('ade-tab-later')).click();
+  await page.locator(t('ade-later')).waitFor();
+  const rows = page.locator(`${t('ade-shelf-later')} ${t('ade-shelf-row')}`);
+  await expect(rows).toHaveCount(2);
+  const geos = [];
+  for (const i of [0, 1]) {
+    const r = rows.nth(i);
+    geos.push({
+      g: await keyGeometry(r, t('ade-shelf-title'), t('ade-task-key')),
+      est: await r.locator(t('ade-card-est')).first().boundingBox(),
+      inTitle: await r.locator(`${t('ade-shelf-title')} ${t('ade-task-key')}`).count(),
+    });
+  }
+  for (const { g, est, inTitle } of geos) {
+    expect(g.key).not.toBeNull();
+    expect(inTitle).toBe(0);
+    expect(g.keyAfterTitle).toBe(true);
+    expect(g.keyClipped).toBe(false);
+    expect(g.title.right).toBeLessThanOrEqual((g.key?.x ?? 0) + 1);
+    expect(g.key?.right ?? 0).toBeLessThanOrEqual((est?.x ?? 0) + 1);
+  }
+  // The key hugs the estimate chip, so the title length never moves it.
+  for (const { g, est } of geos) {
+    expect(Math.abs((est?.x ?? 0) - (g.key?.right ?? 0) - 8)).toBeLessThanOrEqual(1);
+  }
 });
 
 test('contract: selecting a row opens its panel', async ({ relaunch }) => {
