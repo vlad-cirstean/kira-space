@@ -326,7 +326,7 @@ func (b *TaskBoard) rebaseBlockers(ctx context.Context, p *rebasePlan, entry *gi
 			continue
 		}
 		if op := entry.WorktreeInProgress(paths[i], status); op != nil {
-			p.block(sb.ID, "inProgress", "a %s is in progress in %s: abort it first", string(op.Kind), paths[i])
+			p.block(sb.ID, "inProgress", "a %s is in progress in %s: ask the orchestrator to finish or abort it, or abort it with git in that worktree", string(op.Kind), paths[i])
 		} else if hasTrackedChanges(status) {
 			p.block(sb.ID, "dirty", "%s has uncommitted changes", sb.Name)
 		}

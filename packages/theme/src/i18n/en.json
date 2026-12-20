@@ -7573,7 +7573,7 @@
           },
           "rebaseInProgress": {
             "label": "Rebase in progress",
-            "tooltip": "A rebase was left unfinished in this worktree"
+            "tooltip": "A rebase was left unfinished in this worktree. Ask the orchestrator to finish or abort it, or run git rebase --abort there"
           },
           "rebasePending": {
             "label": "Base changed, rebase pending"
