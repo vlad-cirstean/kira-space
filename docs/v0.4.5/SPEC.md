@@ -1,8 +1,8 @@
 # v0.4.5
 
 Chapter v0.4.5 (patch), branch `chapter/v0.4.5`, tag `v0.4.5`. First phase `P948` (highest phase: `P947`, chapter
-v0.4.4 close). Cut from `chapter/v0.4.4`; rebases onto `main` before its PR opens, and the PR is held until the v0.4.4
-PR (#78) merges.
+v0.4.4 close). Starts from `main` at v0.4.4. Prepared 2026-12-20 and parked by the owner: not the next chapter. Open
+when the owner says so; re-read the highest `P` first and renumber if another chapter lands before it.
 
 Owner requests 2026-12-20, after the contracts analysis (scratchpad `analysis-contracts.md`):
 - Contracts (`apps/kira-space/tests/contract/*.json`, 305 files, 47.9k lines) shrink only with a typed loader: the
