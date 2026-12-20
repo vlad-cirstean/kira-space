@@ -208,6 +208,24 @@ export function alertsApiBoard(rows: AdeBoardFx['branches']): AdeBoardFx {
   });
 }
 
+interface ContractRowFx {
+  id: string;
+  name: string;
+  setup: Record<string, unknown> | null;
+}
+
+/** T_alerts' api rows from a flow contract board (the unnamed row is the web repo's; ids are
+ * masked, so rows are told apart by order), and the board control that shows them. */
+export function alertsApiContract(scenario: string, key: string) {
+  const rows = contract<ContractRowFx[]>(scenario, key).filter((r) => r.name !== '');
+  const main = rows.map((r, i) => ({
+    ...r,
+    id: i === 0 ? 'd_alerts_api' : `b_alerts_api${i + 1}`,
+    base: 'main',
+  }));
+  return { rows, control: [{ channel: IPC.adeTaskBoard, response: alertsApiBoard(main) }] };
+}
+
 /** Pads the board to `count` tasks with titled copies of its own, for size-scaled probes. */
 export function padTasks(board: AdeBoardFx, count: number): void {
   const base = board.tasks.slice();

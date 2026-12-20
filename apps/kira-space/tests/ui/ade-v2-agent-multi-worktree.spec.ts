@@ -1,36 +1,16 @@
 import { expect, test } from './fixtures';
-import { alertsApiBoard, openPlan, openTask } from './support/adeV2';
-import { contract } from './support/contract';
-import { IPC } from './support/ipcChannels';
+import { alertsApiContract, openPlan, openTask } from './support/adeV2';
 
 // Contract ade-agent-multi-worktree; backend half: flows/adeflow TestAgentMultiWorktree.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
-interface RowFx {
-  id: string;
-  name: string;
-  setup: Record<string, unknown> | null;
-}
-
-// The task's api rows from one contract board; the unnamed row is the web repo's.
-function apiRows(key: string): RowFx[] {
-  return contract<RowFx[]>('ade-agent-multi-worktree', key).filter((r) => r.name !== '');
-}
-
-function planFor(rows: RowFx[]) {
-  const main = rows.map((r, i) => ({
-    ...r,
-    id: i === 0 ? 'd_alerts_api' : `b_alerts_api${i + 1}`,
-    base: 'main',
-  }));
-  return [{ channel: IPC.adeTaskBoard, response: alertsApiBoard(main) }];
-}
+const boardOf = (key: string) => alertsApiContract('ade-agent-multi-worktree', key);
 
 test('two agent branches of one repository render as two rows', async ({ relaunch }) => {
-  const rows = apiRows('AdeTaskService.Board#before');
+  const { rows, control } = boardOf('AdeTaskService.Board#before');
   expect(rows.map((r) => r.name)).toEqual(['feat/one', 'feat/two']);
-  const { window: page } = await openPlan(relaunch, planFor(rows));
+  const { window: page } = await openPlan(relaunch, control);
   await openTask(page, 'T_alerts');
   // feat/two is temp: the Main tab folds it until opened.
   await page.locator(`${t('ade-main-tab')} ${t('ade-branch-fold')}`).click();
@@ -40,9 +20,9 @@ test('two agent branches of one repository render as two rows', async ({ relaunc
 });
 
 test('after the agent removes one worktree only the other branch stays', async ({ relaunch }) => {
-  const rows = apiRows('AdeTaskService.Board#afterRemove');
+  const { rows, control } = boardOf('AdeTaskService.Board#afterRemove');
   expect(rows.map((r) => r.name)).toEqual(['feat/one']);
-  const { window: page } = await openPlan(relaunch, planFor(rows));
+  const { window: page } = await openPlan(relaunch, control);
   await openTask(page, 'T_alerts');
   const branches = page.locator(t('ade-task-branch'));
   await expect(

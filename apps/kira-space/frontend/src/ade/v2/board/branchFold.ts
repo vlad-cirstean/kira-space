@@ -1,6 +1,6 @@
 import type { Branch } from '../wire';
 
-export const BRANCH_FOLD_CAP = 5;
+const BRANCH_FOLD_CAP = 5;
 
 export interface FoldInput {
   id: string;

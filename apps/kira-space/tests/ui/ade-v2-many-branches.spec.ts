@@ -1,7 +1,6 @@
 import { expect, test } from './fixtures';
-import { alertsApiBoard, openPlan, openTask } from './support/adeV2';
+import { alertsApiContract, openPlan, openTask } from './support/adeV2';
 import { pick } from './support/branchMenu';
-import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 
@@ -11,22 +10,7 @@ const t = (id: string) => `[data-testid="${id}"]`;
 const CARD = `${t('ade-card')}[data-task-id="T_alerts"]`;
 const PANEL = t('ade-main-tab');
 
-interface RowFx {
-  id: string;
-  name: string;
-  setup: Record<string, unknown> | null;
-}
-
-// The task's api rows from one contract board; the unnamed row is the web repo's.
-function boardFor(key: string) {
-  const rows = contract<RowFx[]>('ade-many-branches', key).filter((r) => r.name !== '');
-  const main = rows.map((r, i) => ({
-    ...r,
-    id: i === 0 ? 'd_alerts_api' : `b_alerts_api${i + 1}`,
-    base: 'main',
-  }));
-  return [{ channel: IPC.adeTaskBoard, response: alertsApiBoard(main) }];
-}
+const boardFor = (key: string) => alertsApiContract('ade-many-branches', key).control;
 
 // The api branches of a list, in order; the web repo's draft row sorts by a repo label that loads
 // late.
