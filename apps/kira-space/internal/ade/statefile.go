@@ -579,14 +579,9 @@ func (b *TaskBoard) stateChildren(children []model.AdeTask) ([]stateChild, error
 
 func (b *TaskBoard) statePending(taskID string) []statePending {
 	out := []statePending{}
-	tq := &b.taskReqs
-	tq.mu.Lock()
-	for ref, r := range tq.byID {
-		if r.parentID == taskID {
-			out = append(out, statePending{ID: ref, Kind: "task.create", Subject: r.item.Target.Name, Since: kiratime.MsToISO(r.item.CreatedAt)})
-		}
+	for _, r := range b.openAgentRequestsOf(taskID) {
+		out = append(out, statePending{ID: r.ref, Kind: r.kind, Subject: r.item.Target.Name, Since: kiratime.MsToISO(r.item.CreatedAt)})
 	}
-	tq.mu.Unlock()
 	slices.SortFunc(out, func(a, c statePending) int {
 		if d := cmpString(a.Kind, c.Kind); d != 0 {
 			return d

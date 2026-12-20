@@ -207,7 +207,7 @@ func (b *TaskBoard) ArchiveTask(ctx context.Context, taskID string, discardToken
 	if len(blocked) > 0 {
 		return invalid("cannot archive: worktree of %s cannot be removed", strings.Join(blocked, ", "))
 	}
-	b.abandonTaskRequests(taskID)
+	b.abandonAgentRequests(taskID)
 	if err := b.stopTaskWork(tc); err != nil {
 		return err
 	}

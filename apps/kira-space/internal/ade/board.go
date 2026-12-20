@@ -251,7 +251,7 @@ type TaskBoard struct {
 	envScriptMus sync.Map                   // one env-script pass per repo
 	claims       map[string]string          // smart script working in a branch's worktree
 	agent        *agentmcp.Server
-	taskReqs     taskRequests   // open orchestrator create_task requests
+	agentReqs    agentRequests  // open agent approval requests
 	stateFiles   stateFiles     // state.yaml writers
 	wg           sync.WaitGroup // background setups and runs; Close waits
 	busy         atomic.Int64   // tracked tasks in flight, for Idle
@@ -279,7 +279,7 @@ func NewTaskBoard(deps TaskBoardDeps) *TaskBoard {
 		archiving: map[string]int{}, provisioning: map[string]*sync.WaitGroup{}, claims: map[string]string{},
 	}
 	if deps.Approvals != nil {
-		deps.Approvals.Register(approvals.KindTaskCreate, taskCreateOwner{b})
+		deps.Approvals.Register(approvals.KindTaskCreate, agentRequestOwner{b, approvals.KindTaskCreate})
 	}
 	b.agent = agentmcp.NewServer(agentmcp.Options{Dir: deps.AgentDir, Space: b, Orchestrator: b, Prompts: b.prompts(), OnToolCall: b.mcpRecorder, Store: deps.GrantStore, Provider: b.grantProvider})
 	if deps.Tracker != nil {
@@ -357,7 +357,7 @@ func (b *TaskBoard) Close() {
 	b.closeMu.Lock()
 	b.closed = true
 	b.closeMu.Unlock()
-	b.abandonAllTaskRequests()
+	b.abandonAllAgentRequests()
 	// Stop MCP first: a late tool call must not start work after wg.Wait.
 	if err := b.agent.Close(); err != nil {
 		slog.Warn("ade: close agent server", "scope", "ade", "err", err)

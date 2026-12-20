@@ -21,13 +21,13 @@ func (b *TaskBoard) startAgentOp(ctx context.Context, kind, taskID, command stri
 }
 
 // finishApprovalOp ends an approval op from the user's verdict; partial approval is ok.
-func finishApprovalOp(op *oplog.Op, v taskVerdict) {
+func finishApprovalOp(op *oplog.Op, v requestVerdict) {
 	switch v {
-	case taskApproved:
+	case requestApproved:
 		op.Finish(oplog.StatusOK, "")
-	case taskDenied:
+	case requestDenied:
 		op.Finish(oplog.StatusCancelled, "denied")
-	case taskTimedOut:
+	case requestTimedOut:
 		op.Finish(oplog.StatusCancelled, "timeout")
 	default:
 		op.Finish(oplog.StatusCancelled, "abandoned")

@@ -32,6 +32,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Passive git reconcile | `apps/kira-space/internal/ade/reconcile.go` | - | Any change to task rows from git state: `reconcileRepo`, base follow (`followBases`, `pickBase`), gone rows (`dropGoneRow`) and the lookup flush (`reconcileOnMiss`); never a second follow, adopt or detach path |
 | Path match and glob | `lib:path/filepath` | `path-glob` | Path compare or match; never `strings.HasPrefix` on a path |
 | Per-repo fan-out of task rows | `apps/kira-space/internal/ade/perrepo.go` | - | Work over several task rows where one repo's rows must stay serial: `perRepo` (bounded by `boardFanOut`, errors by branch id); gather per-key results from workers with `collector`, hand out per-key locks with `keyedMus` (`keyed.go`) |
+| Agent approval wait | `apps/kira-space/internal/ade/agentrequest.go` | - | An agent tool call that needs the user's yes: `openAgentRequest` (per-kind cap), `waitAgentRequest` (answer, timeout, ctx), abandon on archive; `create_task` and `worktree.prepare` use it; never a second queue |
 | Polling | `lib:@vueuse/core` | `polling` | Repeating timer: `useIntervalFn`, `useTimeoutPoll` |
 | Quote and escape | `lib:strconv` | `quote-escape` | Go string quoting |
 | Real claude test model | `apps/kira-space/tests/claude/helpers_test.go` | - | Any real claude run in a test: `claudeModel`; never a model literal (check-conventions N24) |
