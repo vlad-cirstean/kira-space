@@ -43,7 +43,7 @@ const (
 // lists the ones no call used.
 var trialChecklist = []string{
 	"workflow.pick", "steps.set", "step.enter", "note.add", "step.finish", trialWorktreeAdd,
-	"agent.spawn", "status.set", "message.send", "step.decide", "exec",
+	"agent.spawn", "waiting.set", "message.send", "step.decide", "exec",
 }
 
 // trialWorktreeAdd is the Bash command that makes the trial's worktree; the report counts it as one
@@ -71,8 +71,6 @@ Done when: the file exists with the text.
 
 Done when: the commit is on the branch.
 
-Status: wip
-
 ## Ship
 
 Push the branch.
@@ -90,9 +88,9 @@ func trialPrompt(model string) string {
 		"5. step.enter Build; agent.spawn an agent named Build on that worktree, model " + model + ", effort low. " +
 		"Its prompt tells it to write the file, commit it with Bash git, tick its own substeps with steps.set, " +
 		"edit its own handover draft, send you a message.send saying it is done, end its turn once before it finishes (the stop gate answers), then finish its step.\n" +
-		"6. status.set with waitingOn naming the agent while it works; then end your turn.\n" +
+		"6. waiting.set with waitingOn naming the agent while it works; then end your turn.\n" +
 		"7. When the agent's message arrives: reply to it with message.send (one line), then step.decide Build as divergence with a reason.\n" +
-		"8. step.enter Ship; push feat/trial-docs through exec with git; step.finish; status.set done.\n"
+		"8. step.enter Ship; push feat/trial-docs through exec with git; step.finish.\n"
 }
 
 func trialEnvInt(t *testing.T, name string, def int) int {
@@ -442,12 +440,12 @@ func (f *adeFixture) assertTrialState(t *testing.T, sum trialSummary, tl adewire
 		}
 		return out
 	}
-	for _, c := range accepted("status.set") {
+	for _, c := range accepted("waiting.set") {
 		want := strings.TrimSpace(stateArg(c, "waitingOn"))
 		if want != "" && !slices.ContainsFunc(tl.Events, func(e adewire.TimelineEvent) bool {
-			return e.Kind == adewire.EventStatusSet && strings.TrimSpace(e.WaitingOn) == want
+			return e.Kind == adewire.EventWaitingSet && strings.TrimSpace(e.WaitingOn) == want
 		}) {
-			t.Errorf("status.set waitingOn %q has no status.set event carrying it", want)
+			t.Errorf("waiting.set waitingOn %q has no waiting.set event carrying it", want)
 		}
 	}
 	for _, c := range accepted("note.add") {

@@ -27,7 +27,7 @@ const (
 // step.decide maps by its decision.
 func trialEventKind(action string, args json.RawMessage) string {
 	switch action {
-	case "steps.set", "step.enter", "step.goto", "step.finish", "workflow.pick", "status.set":
+	case "steps.set", "step.enter", "step.goto", "step.finish", "workflow.pick", "waiting.set":
 		return action
 	case "message.send":
 		return adewire.EventMessage
@@ -633,8 +633,8 @@ func TestAgentTrialReportServes(t *testing.T) {
 	if len(s.NoOp) != 1 || s.NoOp[0].Action != "step.finish" {
 		t.Fatalf("calls with no op row = %+v, want the step.finish", s.NoOp)
 	}
-	if len(s.UnmatchedOps) != 1 || s.UnmatchedOps[0].Kind != "status.set" || len(s.KiraFaults) != 1 {
-		t.Fatalf("unmatched ops %+v, faults %v, want the status.set error row", s.UnmatchedOps, s.KiraFaults)
+	if len(s.UnmatchedOps) != 1 || s.UnmatchedOps[0].Kind != "waiting.set" || len(s.KiraFaults) != 1 {
+		t.Fatalf("unmatched ops %+v, faults %v, want the waiting.set error row", s.UnmatchedOps, s.KiraFaults)
 	}
 	if len(s.NoEvent) != 1 || !strings.HasPrefix(s.NoEvent[0], "step.finish") {
 		t.Fatalf("no-event = %v, want step.finish", s.NoEvent)
