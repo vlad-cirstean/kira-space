@@ -21,7 +21,7 @@
   "color": 9,
   "branchIds": ["d_csv_api", "d_csv_web"],
   "createdAt": 1789030800000,
-  "status": "",
+  "step": "",
   "waitingOn": "",
   "done": false,
   "handoverDrafts": [],
