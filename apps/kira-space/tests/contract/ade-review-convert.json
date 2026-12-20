@@ -27,7 +27,7 @@
       "network": "on"
     },
     "sandboxDenial": null,
-    "status": "",
+    "step": "",
     "title": "",
     "waitingOn": ""
   },
@@ -41,7 +41,6 @@
       "jira": null,
       "kind": "task",
       "sandbox": null,
-      "status": null,
       "title": null,
       "waitingOn": null
     },

@@ -107,7 +107,7 @@
           "network": "on"
         },
         "sandboxDenial": null,
-        "status": "",
+        "step": "",
         "title": "Login form",
         "waitingOn": ""
       }

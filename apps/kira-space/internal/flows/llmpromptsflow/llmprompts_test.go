@@ -247,9 +247,9 @@ func TestOverrideWithoutGitFragments(t *testing.T) {
 		instrID  = llmprompts.ID("headless.space.instructions")
 		remindID = llmprompts.ID("space.compact.reminder")
 		suffix   = "Use git and gh as you see fit."
-		instr    = "{{template \"space.rule.finish\"}}\n{{template \"space.rule.status\"}}"
+		instr    = "{{template \"space.rule.finish\"}}"
 		remind   = "{{template \"space.rule.folder\" .}}\n{{template \"space.rule.links\"}}\n{{template \"space.rule.finish\"}}\n" +
-			"{{template \"space.rule.status\"}}\n{{template \"space.rule.playbooks\" .}}"
+			"{{template \"space.rule.playbooks\" .}}"
 	)
 	l := list(t, app)
 	app.Contract(t, scenario, "LlmPromptsService.List#suffix", find(t, l, suffixID), flowharness.Omit("defaultText", "text"))

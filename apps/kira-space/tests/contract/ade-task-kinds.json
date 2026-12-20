@@ -9,7 +9,6 @@
       "jira": null,
       "kind": "parked",
       "sandbox": null,
-      "status": null,
       "title": null,
       "waitingOn": null
     },
@@ -25,7 +24,6 @@
       "jira": null,
       "kind": "review",
       "sandbox": null,
-      "status": null,
       "title": null,
       "waitingOn": null
     },

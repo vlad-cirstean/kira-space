@@ -69,7 +69,7 @@
         "network": "on"
       },
       "sandboxDenial": null,
-      "status": "",
+      "step": "",
       "title": "Fix login",
       "waitingOn": ""
     }

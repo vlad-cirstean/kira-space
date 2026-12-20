@@ -152,7 +152,6 @@
     "needsYou": false,
     "playbook": "ship-book",
     "playbookFound": true,
-    "status": "",
     "steps": [
       {
         "closed": 0,
@@ -382,7 +381,6 @@
     "needsYou": false,
     "playbook": "",
     "playbookFound": false,
-    "status": "",
     "steps": [
       {
         "closed": 3,
@@ -615,16 +613,15 @@
         },
         "at": 0,
         "id": "<masked>",
-        "kind": "status.set",
+        "kind": "waiting.set",
         "reason": "by name",
-        "status": "reviewing",
-        "taskId": "<masked>"
+        "taskId": "<masked>",
+        "waitingOn": "the customer"
       }
     ],
     "needsYou": false,
     "playbook": "",
     "playbookFound": false,
-    "status": "reviewing",
     "steps": [
       {
         "closed": 0,
@@ -656,6 +653,6 @@
     ],
     "stepsText": "[x] 1 plan  x2\n[!] 2 build  x2  (if fails: plan)  (tests red)\n[x] 3 review\n[-] 4 docs  (no docs change)",
     "total": 0,
-    "waitingOn": ""
+    "waitingOn": "the customer"
   }
 }

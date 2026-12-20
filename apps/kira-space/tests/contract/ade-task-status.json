@@ -1,0 +1,61 @@
+{
+  "AdeTaskService.Board#done": {
+    "branchIds": [],
+    "color": 0,
+    "createdAt": 0,
+    "done": true,
+    "est": "",
+    "handoverDrafts": [],
+    "hostLink": null,
+    "hostUrl": "",
+    "id": "<masked>",
+    "jira": null,
+    "kind": "task",
+    "notes": "",
+    "orchestrator": {
+      "state": "off",
+      "waiting": 0
+    },
+    "owner": "",
+    "sandbox": {
+      "access": "off",
+      "harden": false,
+      "hosts": [],
+      "network": "on"
+    },
+    "sandboxDenial": null,
+    "step": "",
+    "title": "Ship login",
+    "waitingOn": ""
+  },
+  "args:AdeTaskService.UpdateTask#done=false": {
+    "patch": {
+      "clearJira": false,
+      "color": null,
+      "done": false,
+      "est": null,
+      "hostUrl": null,
+      "jira": null,
+      "kind": null,
+      "sandbox": null,
+      "title": null,
+      "waitingOn": null
+    },
+    "taskId": "<id:1>"
+  },
+  "args:AdeTaskService.UpdateTask#done=true": {
+    "patch": {
+      "clearJira": false,
+      "color": null,
+      "done": true,
+      "est": null,
+      "hostUrl": null,
+      "jira": null,
+      "kind": null,
+      "sandbox": null,
+      "title": null,
+      "waitingOn": null
+    },
+    "taskId": "<id:1>"
+  }
+}

@@ -1,0 +1,266 @@
+{
+  "AdeTaskService.Board#noSteps": {
+    "branchIds": [],
+    "color": 0,
+    "createdAt": 0,
+    "done": false,
+    "est": "",
+    "handoverDrafts": [],
+    "hostLink": null,
+    "hostUrl": "",
+    "id": "<masked>",
+    "jira": null,
+    "kind": "task",
+    "notes": "",
+    "orchestrator": {
+      "state": "off",
+      "waiting": 0
+    },
+    "owner": "",
+    "sandbox": {
+      "access": "off",
+      "harden": false,
+      "hosts": [],
+      "network": "on"
+    },
+    "sandboxDenial": null,
+    "step": "",
+    "title": "Ship login",
+    "waitingOn": ""
+  },
+  "AdeTaskService.Board#plan": {
+    "branchIds": [],
+    "color": 0,
+    "createdAt": 0,
+    "done": false,
+    "est": "",
+    "handoverDrafts": [],
+    "hostLink": null,
+    "hostUrl": "",
+    "id": "<masked>",
+    "jira": null,
+    "kind": "task",
+    "notes": "",
+    "orchestrator": {
+      "state": "off",
+      "waiting": 0
+    },
+    "owner": "",
+    "sandbox": {
+      "access": "off",
+      "harden": false,
+      "hosts": [],
+      "network": "on"
+    },
+    "sandboxDenial": null,
+    "step": "Plan",
+    "title": "Ship login",
+    "waitingOn": ""
+  },
+  "AdeTaskService.Sessions#stepWaiting": {
+    "activity": "",
+    "agentSessionId": "",
+    "background": 0,
+    "branchId": "",
+    "cwd": "<work>",
+    "id": "<masked>",
+    "lastActiveAt": 0,
+    "mode": "tui",
+    "provider": "",
+    "resumes": "",
+    "sandbox": null,
+    "startedAt": 0,
+    "state": "running",
+    "taskId": "<masked>",
+    "terminalId": "",
+    "unseen": false,
+    "waitingOn": "CI"
+  },
+  "AdeTaskService.UpdateTask#waiting": {
+    "branchIds": [],
+    "color": 0,
+    "createdAt": 0,
+    "done": false,
+    "est": "",
+    "handoverDrafts": [],
+    "hostLink": null,
+    "hostUrl": "",
+    "id": "<masked>",
+    "jira": null,
+    "kind": "task",
+    "notes": "",
+    "orchestrator": {
+      "state": "off",
+      "waiting": 0
+    },
+    "owner": "",
+    "sandbox": {
+      "access": "off",
+      "harden": false,
+      "hosts": [],
+      "network": "on"
+    },
+    "sandboxDenial": null,
+    "step": "Plan",
+    "title": "Ship login",
+    "waitingOn": "legal sign-off"
+  },
+  "State#tooLong": "waitingOn is 41 characters, at most 40: \"ééééééééééééééééééééééééééééééééééééééééé\".",
+  "Timeline#legacy": {
+    "closed": 0,
+    "current": "",
+    "events": [
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "steps.set",
+        "steps": [
+          {
+            "name": "Plan"
+          },
+          {
+            "name": "Build"
+          }
+        ],
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.enter",
+        "step": "Plan",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "user"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "waiting.set",
+        "taskId": "<masked>",
+        "waitingOn": "legal sign-off"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.enter",
+        "step": "Build",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "step.finish",
+        "outcome": "done",
+        "step": "Build",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "waiting.set",
+        "taskId": "<masked>",
+        "waitingOn": "CI on api"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "waiting.set",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "user"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "waiting.set",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "user"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "waiting.set",
+        "taskId": "<masked>",
+        "waitingOn": "éééééééééééééééééééééééééééééééééééééééé"
+      },
+      {
+        "actor": {
+          "role": "user"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "waiting.set",
+        "taskId": "<masked>"
+      },
+      {
+        "actor": {
+          "role": "orchestrator"
+        },
+        "at": 0,
+        "id": "<masked>",
+        "kind": "status.set",
+        "status": "old",
+        "taskId": "<masked>",
+        "waitingOn": "vendor"
+      }
+    ],
+    "needsYou": false,
+    "playbook": "",
+    "playbookFound": false,
+    "steps": [
+      {
+        "closed": 0,
+        "mark": "pending",
+        "name": "Plan",
+        "repeats": 1
+      },
+      {
+        "closed": 0,
+        "mark": "done",
+        "name": "Build",
+        "repeats": 1
+      }
+    ],
+    "stepsText": "[ ] 1 Plan\n[x] 2 Build",
+    "total": 0,
+    "waitingOn": "vendor"
+  },
+  "args:AdeTaskService.UpdateTask": {
+    "patch": {
+      "clearJira": false,
+      "color": null,
+      "done": null,
+      "est": null,
+      "hostUrl": null,
+      "jira": null,
+      "kind": null,
+      "sandbox": null,
+      "title": null,
+      "waitingOn": "legal sign-off"
+    },
+    "taskId": "<id:1>"
+  }
+}

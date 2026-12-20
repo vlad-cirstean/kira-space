@@ -73,7 +73,7 @@
       "network": "on"
     },
     "sandboxDenial": null,
-    "status": "",
+    "step": "",
     "title": "Supervised",
     "waitingOn": ""
   },
@@ -115,7 +115,6 @@
     "needsYou": false,
     "playbook": "",
     "playbookFound": false,
-    "status": "",
     "steps": [],
     "stepsText": "No steps yet.",
     "total": 0,
@@ -263,7 +262,6 @@
     "needsYou": true,
     "playbook": "",
     "playbookFound": false,
-    "status": "",
     "steps": [],
     "stepsText": "No steps yet.",
     "total": 0,
@@ -314,7 +312,6 @@
     "needsYou": false,
     "playbook": "",
     "playbookFound": false,
-    "status": "",
     "steps": [],
     "stepsText": "No steps yet.",
     "total": 0,
