@@ -31,7 +31,7 @@ unrelated widget); `AdeLastSaid.vue` is the one small shared file (P948 passes t
 | P948: Last said is the agent's own last message | Find where the last-said text comes from (the agent session's last assistant text, `AdeLastSaid.vue`, its callers `AdeSessionsRow`, `AdeTaskCard`, `AdeMainAgents`, `PhoneTaskRow`, `TaskScreen`, and the backend field behind it) and make it the last message the task's own agent wrote: never a suggested reply, a recap or summary entry of the transcript, and never text from a subagent or sidechain. Plan names the transcript events and how a subagent and a recap are told apart, and how a session with no own message yet reads. Desktop and phone; flow test and UI spec per `CLAUDE.md` Tests. | Done |
 | P949: Last said fixed at two lines | `AdeLastSaid` takes exactly two lines of height in every place it shows (desktop Sessions row, task card, panel agents list, phone row and screen): clamp longer text at two lines with an ellipsis, reserve two lines for shorter text so the row never changes size. Tailwind utilities (`line-clamp-2`, a min height from the line height), no scoped style. UI specs assert the height is the same for short, long and empty text; phone spec likewise. Same component as P948: this phase owns the layout, P948 owns the text. | Done |
 | P950: Agent usage widget one colour | `AgentUsageItem.vue` (status bar, `useAgentUsage`): one text colour for the whole widget (the status bar item's own foreground, no per-part tone, no warn or danger colouring), a fixed gap between a label and its value and a larger one between the two parts. Plan names today's colours and where they come from, and the phone surface or says there is none. UI spec asserts all parts share one computed colour and the gaps. | Done |
-| P951: Close the chapter | Per root `CLAUDE.md` "Closing a chapter": mark this row Done and write its Result, append the `<!-- chapter v0.4.5 -->` history block, `git rm -r docs/v0.4.5/`, push, open the PR. Done by one Sonnet implementer, no plan. | Open |
+| P951: Close the chapter | Per root `CLAUDE.md` "Closing a chapter": mark this row Done and write its Result, append the `<!-- chapter v0.4.5 -->` history block, `git rm -r docs/v0.4.5/`, push, open the PR. Done by one Sonnet implementer, no plan. | Done |
 
 ## Results
 
@@ -46,3 +46,7 @@ unrelated widget); `AdeLastSaid.vue` is the one small shared file (P948 passes t
 ### P950: Agent usage widget one colour (Done)
 
 `AgentUsageItem.vue` drops the item `tone`, the label and value colour classes, `font-medium` and the inner divider: every part inherits the status bar item's foreground; gaps are 6px (label to value) and 16px (between the two windows). Warn and error no longer colour the bar item (the tooltip keeps them). `agent-usage.spec.ts` now asserts one computed colour equal to the neighbouring item at 23/41, 85/41, 85/97 and in the no-data state, plus the gaps; the old spec asserted the colours differ. No phone surface. Visual goldens `agent-usage` and `agent-usage-left` re-record in CI.
+
+### P951: Close the chapter (Done)
+
+History block appended to `docs/history/07-v0.3.15.md`, chapter dir removed. PR opened by orchestrator.
