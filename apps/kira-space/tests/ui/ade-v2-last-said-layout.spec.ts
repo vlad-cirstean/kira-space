@@ -1,6 +1,12 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { adeFixture, emitSessions, openPlan, openSessions, selectTask } from './support/adeV2';
+import {
+  emitSessions,
+  openPlan,
+  openSessions,
+  selectTask,
+  sessionsWithReply,
+} from './support/adeV2';
 import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
 
@@ -10,16 +16,6 @@ import { IPC } from './support/ipcChannels';
 const TASK = 'T_bill';
 const SESSION = 'tk01';
 const LONG = 'word '.repeat(60);
-
-interface WireSession extends Record<string, unknown> {
-  id: string;
-}
-
-const sessionsWith = (message?: string) => ({
-  sessions: adeFixture<{ sessions: WireSession[] }>('sessions').sessions.map((s) =>
-    s.id === SESSION && message ? { ...s, lastMessage: message, lastMessageAt: 1 } : s,
-  ),
-});
 
 const box = (el: Locator) =>
   el.evaluate((node) => {
@@ -41,13 +37,13 @@ test('the Main tab box is two lines for short, long, empty and placeholder text'
   relaunch,
 }) => {
   const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskSessions, response: sessionsWith('ok') },
+    { channel: IPC.adeTaskSessions, response: sessionsWithReply('ok') },
   ]);
   await selectTask(page, TASK);
   const short = await box(main(page));
   expect(short.height).toBeCloseTo(short.lineHeight * 2, 0);
   for (const message of [LONG, undefined]) {
-    control.respond(IPC.adeTaskSessions, sessionsWith(message));
+    control.respond(IPC.adeTaskSessions, sessionsWithReply(message));
     await emitSessions(page);
     const next = await box(main(page));
     expect(Math.abs(next.height - short.height)).toBeLessThan(0.5);
@@ -62,7 +58,7 @@ test('the Main tab box is two lines for short, long, empty and placeholder text'
 
 test('the Sessions row keeps its height as the reply changes', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskSessions, response: sessionsWith('ok') },
+    { channel: IPC.adeTaskSessions, response: sessionsWithReply('ok') },
   ]);
   await openSessions(page, TASK);
   await page.locator(t('ade-sessions-menu-trigger')).click();
@@ -74,7 +70,7 @@ test('the Sessions row keeps its height as the reply changes', async ({ relaunch
   const baseSaid = (await box(said)).height;
   const baseRow = await rowH();
   for (const message of [LONG, undefined]) {
-    control.respond(IPC.adeTaskSessions, sessionsWith(message));
+    control.respond(IPC.adeTaskSessions, sessionsWithReply(message));
     await emitSessions(page);
     expect(Math.abs((await box(said)).height - baseSaid)).toBeLessThan(0.5);
     expect(Math.abs((await rowH()) - baseRow)).toBeLessThan(0.5);
@@ -83,13 +79,13 @@ test('the Sessions row keeps its height as the reply changes', async ({ relaunch
 
 test('the plan card clamps at two lines and keeps its height', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [
-    { channel: IPC.adeTaskSessions, response: sessionsWith('ok') },
+    { channel: IPC.adeTaskSessions, response: sessionsWithReply('ok') },
   ]);
   const card = page.locator(`${t('ade-card')}[data-task-id="${TASK}"]`);
   const said = card.locator(t('ade-card-last-said'));
   const short = await box(said);
   const cardH = (await card.boundingBox())?.height ?? 0;
-  control.respond(IPC.adeTaskSessions, sessionsWith(LONG));
+  control.respond(IPC.adeTaskSessions, sessionsWithReply(LONG));
   await emitSessions(page);
   const long = await box(said);
   expect(Math.abs(long.height - short.height)).toBeLessThan(0.5);
