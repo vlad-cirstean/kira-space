@@ -95,7 +95,7 @@ test('contract: the reply is phrasing content with an ellipsis, named apart from
   await expect(page.locator(`#${describedBy}`)).toContainText('word');
 });
 
-test('a running session with no reply says so, a stopped one shows no block', async ({
+test('a running session with no reply says so, a stopped one shows an empty block', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
@@ -104,7 +104,9 @@ test('a running session with no reply says so, a stopped one shows no block', as
   await selectTask(page, TASK);
   await expect(main(page, 'b1c2').locator(t('ade-main-last-said'))).toHaveText('No reply yet');
   await expect(main(page, 'rv01')).toBeVisible();
-  await expect(main(page, 'rv01').locator(t('ade-main-last-said'))).toHaveCount(0);
+  const stopped = main(page, 'rv01').locator(t('ade-main-last-said'));
+  await expect(stopped).toHaveAttribute('data-empty', 'true');
+  await expect(stopped).toHaveText('');
 });
 
 test('contract: the card shows the newest reply, a task without one none', async ({ relaunch }) => {

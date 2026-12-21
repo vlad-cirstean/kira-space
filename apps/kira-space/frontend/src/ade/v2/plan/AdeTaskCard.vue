@@ -148,12 +148,9 @@ const boxClass = computed(() => {
           </div>
         </div>
       </div>
-      <AdeLastSaid
-        v-if="card.lastSaid"
-        :session="card.lastSaid"
-        testid="ade-card-last-said"
-        class="px-2 pb-1"
-      />
+      <div v-if="card.lastSaid" class="px-2 pb-1">
+        <AdeLastSaid :session="card.lastSaid" testid="ade-card-last-said" />
+      </div>
       <AdeBranchRow
         v-for="row in foldOpen ? card.rows : card.foldRows"
         :key="row.id"
