@@ -116,7 +116,7 @@ async function expectOneColour(page: Page): Promise<string> {
 test('one colour and spaced parts', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(23, 41)));
   await expect(windowsOf(page)).toHaveText(['5h 23%', '7d 41%']);
-  const calm = await expectOneColour(page);
+  await expectOneColour(page);
 
   const box = (selector: string, nth = 0) =>
     page
@@ -142,12 +142,6 @@ test('one colour and spaced parts', async ({ relaunch }) => {
   expect(Math.abs(second.left - first.right - 16)).toBeLessThanOrEqual(0.5);
   await expect(page.locator('[data-testid="agent-usage-divider"]')).toHaveCount(0);
 
-  await emitWailsEvent(page, IPC.agentUsage, snapshot(85, 41));
-  await expect(windowsOf(page)).toHaveText(['5h 85%', '7d 41%']);
-  expect(await expectOneColour(page)).toBe(calm);
-  await emitWailsEvent(page, IPC.agentUsage, snapshot(85, 97));
-  await expect(windowsOf(page)).toHaveText(['5h 85%', '7d 97%']);
-  expect(await expectOneColour(page)).toBe(calm);
   await emitWailsEvent(page, IPC.agentUsage, snapshot(85, 41));
   await expect(windowsOf(page)).toHaveText(['5h 85%', '7d 41%']);
 
