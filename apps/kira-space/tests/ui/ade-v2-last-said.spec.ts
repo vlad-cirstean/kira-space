@@ -38,7 +38,6 @@ function sessionsAt(key?: Key, extra = 0): { sessions: WireSession[] } {
       ? {
           ...s,
           lastMessage: said.lastMessage,
-          lastMessageSub: said.lastMessageSub,
           lastMessageAt: FIXED_NOW - 60_000,
         }
       : s,
@@ -67,9 +66,9 @@ test('contract: the Main tab shows the stored reply under its session and follow
 
   control.respond(IPC.adeTaskSessions, sessionsAt('subagent'));
   await emitSessions(page);
-  await expect(said).toContainText('Last said (subagent)');
-  await expect(said).toContainText(text('subagent'));
-  await expect(said).toHaveAttribute('data-sub', 'true');
+  await expect(said).toContainText(text('first').split('\n')[0] ?? '');
+  await expect(said).not.toContainText('(subagent)');
+  await expect(said).not.toHaveAttribute('data-sub', /.+/);
 
   control.respond(IPC.adeTaskSessions, sessionsAt('replaced'));
   await emitSessions(page);

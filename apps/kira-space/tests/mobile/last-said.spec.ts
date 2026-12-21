@@ -58,3 +58,23 @@ test('contract: the task screen shows the reply per session, a running one witho
   await expect(said.filter({ hasText: stored('replaced') })).toHaveCount(1);
   await expect(said.filter({ hasText: 'No reply yet' })).not.toHaveCount(0);
 });
+
+test("contract: a subagent stop leaves the phone on the agent's own reply", async ({
+  page,
+  server,
+  app,
+}) => {
+  expect(stored('subagent')).toBe(stored('first'));
+  server.state.replies.sessions = sessionsWith(stored('subagent'));
+  await app();
+  await page.locator(t('tab-plan')).click();
+  const card = page.locator(`${t('plan-task')}[data-task-id="${TASK}"] ${t('plan-last-said')}`);
+  await expect(card).toContainText(stored('first').split('\n')[0] ?? '');
+  await expect(card).not.toContainText('(subagent)');
+
+  await page.goto(`${server.url}task/${TASK}`);
+  await expect(page.locator(t('plan-session-list'))).toBeVisible();
+  const said = page.locator(t('plan-session-last-said')).filter({ hasText: stored('subagent') });
+  await expect(said).toHaveCount(1);
+  await expect(said).not.toContainText('(subagent)');
+});

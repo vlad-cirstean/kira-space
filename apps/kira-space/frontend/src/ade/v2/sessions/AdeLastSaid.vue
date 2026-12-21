@@ -8,25 +8,20 @@ import type { Session } from '../wire';
 // the space. A span: it sits inside buttons. `empty` shows a muted placeholder for a running
 // session that has not replied yet.
 const props = defineProps<{
-  session: Pick<Session, 'state' | 'lastMessage' | 'lastMessageSub'>;
+  session: Pick<Session, 'state' | 'lastMessage'>;
   testid: string;
   empty?: boolean;
 }>();
 
 const text = computed(() => props.session.lastMessage ?? '');
 const waiting = computed(() => !text.value && props.empty && props.session.state === 'running');
-const label = computed(() =>
-  props.session.lastMessageSub
-    ? t('space.ade.sessionList.lastSaidSub.label')
-    : t('space.ade.sessionList.lastSaid.label'),
-);
+const label = computed(() => t('space.ade.sessionList.lastSaid.label'));
 </script>
 
 <template>
   <span
     class="m-0 min-w-0 min-h-[2.75em] whitespace-normal break-words text-kira-sm leading-snug line-clamp-2"
     :data-testid="testid"
-    :data-sub="(text && session.lastMessageSub) || undefined"
     :data-empty="(!text && !waiting) || undefined"
     :aria-hidden="(!text && !waiting) || undefined"
   >
