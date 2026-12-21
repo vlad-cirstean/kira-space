@@ -57,13 +57,11 @@ const noData = computed(() => t('space.settings.agentUsage.noData.status'));
 const BAR_TONE = { warn: 'bg-warn', error: 'bg-error' } as const;
 
 const readout = computed(() =>
-  windows.value.map((w) => {
-    return {
-      key: w.key,
-      short: w.short,
-      value: `${Math.round(w.window.usedPercent)}%`,
-    };
-  }),
+  windows.value.map((w) => ({
+    key: w.key,
+    short: w.short,
+    value: `${Math.round(w.window.usedPercent)}%`,
+  })),
 );
 
 const ariaLabel = computed(() =>
@@ -123,7 +121,7 @@ const hint = computed(() => sourceLine.value || detail.value || undefined);
 <template>
   <ToolbarSeparator visible data-testid="agent-usage-lead-divider" />
   <StatusBarItem icon="dashboard" :label="ariaLabel" data-testid="agent-usage-status">
-    <!-- One colour, no tone; spacing alone separates parts (owner rule). -->
+    <!-- One colour, no tone: spacing alone separates parts. -->
     <span class="inline-flex items-center gap-4" data-testid="agent-usage-text">
       <template v-if="readout.length === 0">{{ noData }}</template>
       <template v-for="w in readout" :key="w.key">
