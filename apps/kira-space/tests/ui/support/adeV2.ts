@@ -24,13 +24,16 @@ export function lastSaidText(key: 'first' | 'subagent' | 'replaced'): string {
   return said.lastMessage;
 }
 
-/** The fixture sessions with `message` as `tk01`'s last reply, or unchanged when omitted. */
-export function sessionsWithReply(message?: string): { sessions: Array<Record<string, unknown>> } {
+/** Fixture sessions with `message` as `tk01`'s last reply at `at`; unchanged when omitted. */
+export function sessionsWithReply(
+  message?: string,
+  at = 1,
+): { sessions: Array<Record<string, unknown>> } {
   return {
     sessions: adeFixture<{ sessions: Array<Record<string, unknown> & { id: string }> }>(
       'sessions',
     ).sessions.map((s) =>
-      s.id === 'tk01' && message ? { ...s, lastMessage: message, lastMessageAt: 1 } : s,
+      s.id === 'tk01' && message ? { ...s, lastMessage: message, lastMessageAt: at } : s,
     ),
   };
 }

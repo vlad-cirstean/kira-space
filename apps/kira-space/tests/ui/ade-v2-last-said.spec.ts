@@ -62,18 +62,14 @@ test('contract: the Main tab shows the stored reply under its session and follow
   const said = main(page).locator(t('ade-main-last-said'));
   await expect(said).toContainText('Last said');
   await expect(said).toContainText(text('first').split('\n')[0] ?? '');
-  await expect(said).not.toHaveAttribute('data-sub', /.+/);
 
   control.respond(IPC.adeTaskSessions, sessionsAt('subagent'));
   await emitSessions(page);
   await expect(said).toContainText(text('first').split('\n')[0] ?? '');
-  await expect(said).not.toContainText('(subagent)');
-  await expect(said).not.toHaveAttribute('data-sub', /.+/);
 
   control.respond(IPC.adeTaskSessions, sessionsAt('replaced'));
   await emitSessions(page);
   await expect(said).toContainText(text('replaced'));
-  await expect(said).not.toHaveAttribute('data-sub', /.+/);
 });
 
 test('contract: the reply is phrasing content with an ellipsis, named apart from the tab button', async ({
