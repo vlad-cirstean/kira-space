@@ -15,6 +15,7 @@ import (
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/channeltypes"
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
 
@@ -111,14 +112,14 @@ func files(root string, out *output, hash string) (map[string]string, error) {
 
 // stale lists generated modules on disk that no longer exist.
 func stale(root string, want map[string]string) ([]string, error) {
-	entries, err := os.ReadDir(filepath.Join(root, generatedDir))
+	entries, err := fileservice.Host().ReadDir(filepath.Join(root, generatedDir))
 	if err != nil {
 		return nil, err
 	}
 	var out []string
 	for _, e := range entries {
-		name := generatedDir + "/" + e.Name()
-		if _, ok := want[name]; ok || strings.HasSuffix(e.Name(), "_generated.rs") {
+		name := generatedDir + "/" + e.Name
+		if _, ok := want[name]; ok || strings.HasSuffix(e.Name, "_generated.rs") {
 			continue
 		}
 		out = append(out, name)
@@ -132,7 +133,7 @@ func repoRoot() (string, error) {
 		return "", err
 	}
 	for {
-		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+		if _, err := fileservice.Host().Stat(filepath.Join(dir, "go.mod")); err == nil {
 			return dir, nil
 		}
 		up := filepath.Dir(dir)
@@ -158,7 +159,7 @@ func run(check bool) error {
 	}
 	var schemas [][]byte
 	for _, f := range schemaFiles {
-		b, err := os.ReadFile(filepath.Join(root, f))
+		b, err := fileservice.Host().ReadFile(filepath.Join(root, f))
 		if err != nil {
 			return err
 		}
@@ -175,7 +176,7 @@ func run(check bool) error {
 	var differ []string
 	for _, path := range slices.Sorted(maps.Keys(want)) {
 		full := filepath.Join(root, path)
-		have, err := os.ReadFile(full)
+		have, err := fileservice.Host().ReadFile(full)
 		if err == nil && string(have) == want[path] {
 			continue
 		}
@@ -183,10 +184,10 @@ func run(check bool) error {
 		if check {
 			continue
 		}
-		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		if err := fileservice.Host().MkdirAll(filepath.Dir(full)); err != nil {
 			return err
 		}
-		if err := os.WriteFile(full, []byte(want[path]), 0o644); err != nil {
+		if err := fileservice.Host().WriteFile(full, []byte(want[path]), 0o644); err != nil {
 			return err
 		}
 	}
@@ -197,7 +198,7 @@ func run(check bool) error {
 		return nil
 	}
 	for _, path := range old {
-		if err := os.Remove(filepath.Join(root, path)); err != nil {
+		if err := fileservice.Host().Remove(filepath.Join(root, path)); err != nil {
 			return err
 		}
 	}

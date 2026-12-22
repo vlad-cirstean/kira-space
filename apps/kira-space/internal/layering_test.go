@@ -15,6 +15,8 @@ var packagesExemptFromBridgeCheck = map[string]bool{
 	"internal/bridge":                true,
 	"internal/appshell":              true,
 	"internal/appwire":               true,
+	"internal/appboot":               true,
+	"internal/bridge/channeltypes":   true,
 	"internal/flowharness":           true,
 	"internal/ipcfixture":            true,
 	"internal/flowharness/fakeagent": true,

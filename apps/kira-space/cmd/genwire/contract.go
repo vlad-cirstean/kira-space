@@ -3,8 +3,10 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"os"
+	"path/filepath"
 	"slices"
+
+	"github.com/kirathecat/kira-studio/internal/fileservice"
 )
 
 // contractRow classifies one contract key; exactly one field is set.
@@ -22,7 +24,11 @@ type contractTable struct {
 
 // contractExprs are the type expressions the table names, the only part genwire reads.
 func contractExprs(path string) ([]string, error) {
-	raw, err := os.ReadFile(path)
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := fileservice.Host().ReadFile(abs)
 	if err != nil {
 		return nil, err
 	}
