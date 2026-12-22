@@ -87,7 +87,7 @@ font start-up is about 200 ms of every figure. Parse and diff times are CPU only
 | Find, replace | yes, regex | yes, case and word | Find works: `2/8`, matches shaded, 11,790 matches on 5 MB in under 50 ms per key. Replace row appears; no replace was run. No regex toggle | no regex | M |
 | Clipboard | yes | yes | Copy then paste inside the process works (+51 bytes, line duplicated). Cut and between processes: not tested | none expected | - |
 | `SHORTCUTS` chords | `addCommand` | `KeyBinding` and actions | Not tested; the `Redo` binding shows the mechanism | map the registry | S |
-| SQL highlighting | Monarch | tree-sitter | Keywords, strings, numbers, comments, functions, parameters and `CASE` colour from app tokens. Columns take the name colour, so they match identifiers: no distinction from tables. Broken statement tolerated. One generic dialect | capture renames, one generic dialect | M |
+| SQL highlighting | Monarch | tree-sitter | Keywords, strings, numbers, comments, functions, parameters and `CASE` colour from app tokens. Columns take the name colour, shared with identifiers and tables: our capture mapping (`src/syntax.rs`), equal to the app, where `--kira-syntax-name` is one colour too. Broken statement tolerated. One generic dialect | capture renames, one generic dialect | M |
 | Mongo, Redis languages | own tokenizers | no grammar | Not tested | write or drop | L |
 | Other languages | JSON, XML, YAML, Markdown, JS | a feature per grammar | Not tested | not tested | S |
 | Readonly | yes | yes | Typing rejected, select all and copy work | none | - |

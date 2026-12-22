@@ -157,13 +157,13 @@ phase's scenario). Cost to close: small, medium or large.
 | Long text cut | 2,000 characters | cut at 2,000 plus `…`, line breaks as a space | own | source `display_text`; cut not visible (column at most 480 px) | none |
 | Dirty marker | 2 px warn rail on the gutter, staged values drawn | rail on the gutter and warn-coloured text | own | source; no shot of an edited row | small to verify |
 | Truncated and masked markers | yes | no | missing | none | medium |
-| Key badges in header | yes | no | missing | none | small |
+| Key badges in header | yes | yes, `PK` badge in the key colour | own | `shots/compare/side-grid.png`, source `grid.rs` header cell | none |
 | Foreign key navigation | yes | no | missing | none | medium |
 | Sort | yes | no (library supports header sort) | missing | none | medium: sort through the sidecar |
 | Filter with staged inserts | yes | no | missing | none | large |
 | Context menu | yes | no (library has a row menu hook) | missing | none | medium |
 | Compact row height | 22 px | row height read from `--kira-row-height` (28); compact not wired | own | source | small |
-| Type colours | yes | no | missing | none | small |
+| Type colours | yes | number, boolean and temporal colours from the app tokens | own | `shots/compare/side-grid.png`, source `grid.rs` `type_color` | none |
 | Screen reader roles | grid roles | not checked; selection is our own state, so the table cannot expose it | own | not tried | unknown |
 | Text shaping at 13 px | browser | looks fine at scale 2 in lavapipe; scale 1 and real GPUs not seen | library | all shots at scale 2 (`GPUI_X11_SCALE_FACTOR=2`) | unknown |
 

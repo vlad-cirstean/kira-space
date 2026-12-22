@@ -181,7 +181,7 @@ colour, size or radius into Rust.
 `gpui-pre`. Fonts (Inter, JetBrains Mono) come from the Debian packages, OFL-1.1; none is committed, and the app
 itself ships neither. Without them the harness prints a line and uses the system font.
 
-`lint:licenses` reads Go and JS only. Whole-graph check, all targets (744 crates, all from crates.io):
+`lint:licenses` reads Go and JS only. Whole-graph check, all targets (752 crates, all from crates.io; 753 in `Cargo.lock`, the `bench` feature adds `hdrhistogram`):
 
 ```sh
 cargo metadata --locked --format-version 1 |
@@ -204,4 +204,5 @@ a large grid or a 5 MB file too slow.
 
 One shared target dir, `/tmp/gpui-target`; parallel builds wait on its lock. Budget 3.5 GB: check
 `du -sh /tmp/gpui-target` and `df -h /tmp` before a cold build. Below 2 GB free: `rm -rf /tmp/gpui-target`.
-Do not build `--release` in a small container; it adds a second dependency tree.
+A `--release` build of `grid` needs its own dependency tree: measured 8 min 29 s cold, target dir 2.0 GB, so
+`/tmp/gpui-target-rel` plus the dev dir is about 5.5 GB. Check `df -h /tmp` first.
