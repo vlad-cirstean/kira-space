@@ -112,7 +112,8 @@ impl fmt::Display for CallError {
 
 impl std::error::Error for CallError {}
 
-pub(crate) type Reply = Result<Json, CallError>;
+/// A result still as JSON text: the caller decodes it, once.
+pub(crate) type Reply = Result<Vec<u8>, CallError>;
 type Cancel = Box<dyn FnOnce() + Send + Sync>;
 
 /// One call in flight: await it, or `wait_blocking`. Dropping it before the answer cancels it.
@@ -130,6 +131,11 @@ impl<R> Call<R> {
             cancel: Some(cancel),
             result: PhantomData,
         }
+    }
+
+    /// A call that is already answered with `value`.
+    pub(crate) fn answered(value: &Json) -> Self {
+        Self::ready(serde_json::to_vec(value).map_err(|error| CallError::Encode(error.to_string())))
     }
 
     /// A call that is already answered.
@@ -172,7 +178,7 @@ impl<R: DeserializeOwned> Call<R> {
                 stderr: String::new(),
             })
         })??;
-        kira_wire::decode(value).map_err(|error| CallError::Decode(error.to_string()))
+        kira_wire::decode_slice(&value).map_err(|error| CallError::Decode(error.to_string()))
     }
 }
 

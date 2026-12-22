@@ -38,6 +38,9 @@ Field `t`:
 | `window` | Rust | `hostcall.WindowState` fields: `event`, `key`, `bounds?`, `accelerator?` |
 | `quit` | Rust | none; same path as the menu Quit |
 
+Go writes a result as `{"t":"result","value":`, the value encoded once, then `}`. The Rust reader cuts exactly those
+off and the caller decodes the value, so neither side reads a big result twice and the reader never parses one.
+
 A `window` report with event `closing` is answered by `result` under its id, with `value` a `hostcall.CloseAnswer`
 (`{"action": "held" | "hide" | "close"}`), after the flush handshake. Other window reports get no answer.
 
@@ -111,5 +114,5 @@ Unknown fields are ignored by the app. Feature `strict` refuses them, for tests.
   with a `PATH` holding only `git` and a shell.
 - The test build sets the Go tag `loopbacklan`: the phone server takes loopback for the trusted LAN,
   so it serves on a machine without a private network. No packaging script sets the tag.
-- The latency test keeps one bulk result in flight. With four 1 MiB file reads in flight on a
-  4-core machine, an empty call's p95 was about 6 ms, against 1.1 ms with one.
+- The latency test asserts an empty call's p95 under 2 ms idle and with one 1 MiB file read in flight. It prints the
+  figures with four in flight too, which miss the limit: `known-open-items.md`.

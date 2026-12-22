@@ -407,16 +407,15 @@ func (s *Server) reportLoop() {
 }
 
 func (s *Server) sendResult(id uint64, value any) {
-	v, err := json.Marshal(value)
-	if err != nil {
+	// The envelope goes around the one encoding: marshalling the value inside a struct would read
+	// all of it again.
+	buf := bytes.NewBufferString(resultPrefix)
+	if err := json.NewEncoder(buf).Encode(value); err != nil {
 		s.sendError(id, ipcerr.Internal("encode result: "+err.Error()))
 		return
 	}
-	b, err := json.Marshal(resultMessage{T: tResult, Value: v})
-	if err != nil {
-		s.sendError(id, ipcerr.Internal("encode result: "+err.Error()))
-		return
-	}
+	b := buf.Bytes()
+	b[len(b)-1] = '}' // over the encoder's newline
 	if len(b) > maxJSONMessage {
 		s.sendError(id, devError(ipcerr.CodeInternal, "result of %d bytes is over the %d limit", len(b), maxJSONMessage))
 		return

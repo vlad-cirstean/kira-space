@@ -245,8 +245,9 @@ impl Shared {
     fn receive(self: &Arc<Self>, lane: Lane, id: u64, payload: Vec<u8>) -> Result<(), String> {
         let bad = |error: serde_json::Error| format!("bad {lane:?} message: {error}");
         match lane {
+            // Not parsed here: a big result would hold up every frame behind it.
+            Lane::Control if is_result(&payload) => self.settle(id, Ok(result_value(payload))),
             Lane::Control => match serde_json::from_slice(&payload).map_err(bad)? {
-                Control::Result { value } => self.settle(id, Ok(value)),
                 Control::Error { error } => {
                     self.close_stream(id);
                     self.settle(id, Err(CallError::Remote(error)));
@@ -316,6 +317,19 @@ impl Shared {
             self.control(Key::Host(id), Lane::Host, id, &Control::Error { error });
         }
     }
+}
+
+/// What Go writes before a result's value; `}` follows it.
+const RESULT_PREFIX: &[u8] = br#"{"t":"result","value":"#;
+
+fn is_result(payload: &[u8]) -> bool {
+    payload.starts_with(RESULT_PREFIX) && payload.ends_with(b"}")
+}
+
+fn result_value(mut payload: Vec<u8>) -> Vec<u8> {
+    payload.pop();
+    payload.drain(..RESULT_PREFIX.len());
+    payload
 }
 
 struct Sidecar {

@@ -4,6 +4,7 @@ Known open items: real, currently-true limitations, one list.
 
 ## Known open items
 
+- **GPUI seam: four big results in flight delay small calls past 2 ms (P958).** With four 1 MiB file reads in flight on a 4-core Linux box, an empty call's p95 is 5.6 to 6.1 ms (p50 1.0 ms); with one it is 0.7 ms, idle 0.4 ms. The cost is per result, spread over Go (producing and encoding it) and Rust (decoding it); the four cores are busy. The latency test asserts one in flight and only prints four (`crates/kira-backend/tests/sidecar/latency.rs`, `--nocapture`), so a regression with four fails nothing. The limit for four is undecided.
 - **A transformed environment secret is not masked in a bound script (P862).** The masker matches the secret value verbatim; a script that base64-encodes or splits it prints it unmasked in the run log.
 - **Three suites have no CI job.** Mobile Playwright (`mobile-ios`, `mobile-insecure`, `bun run test:ui:mobile`), `test:e2e-real` and the complete flow suite (`test:flows:complete`, `KIRA_FLOW_COMPLETE`) run only by hand. PR CI runs `go-containers` and the `test-matrix` complete adapter matrix (`KIRA_TEST_MATRIX`).
 - **A long exec run cannot be stopped from the phone (P776).** Stop lives in the desktop Operations panel and status bar; mobileweb has no ops panel. The time caps still end the run.

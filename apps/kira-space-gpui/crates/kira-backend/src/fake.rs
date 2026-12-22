@@ -225,7 +225,10 @@ impl Backend for Fake {
             state.answers.get(method).cloned()
         };
         match answer {
-            Some(Answer::Handler(answer)) => Call::ready(answer(args).map_err(CallError::Remote)),
+            Some(Answer::Handler(answer)) => match answer(args) {
+                Ok(value) => Call::<Json>::answered(&value),
+                Err(error) => Call::ready(Err(CallError::Remote(error))),
+            },
             Some(Answer::Hold) => {
                 let id = self.ids.fetch_add(1, Ordering::Relaxed);
                 let (tx, rx) = async_channel::bounded(1);
@@ -288,7 +291,7 @@ impl Backend for Fake {
             action: state.close_action.clone(),
         };
         match serde_json::to_value(answer) {
-            Ok(value) => Call::<Json>::ready(Ok(value)).typed(),
+            Ok(value) => Call::<Json>::answered(&value).typed(),
             Err(error) => Call::ready(Err(CallError::Encode(error.to_string()))),
         }
     }

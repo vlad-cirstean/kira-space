@@ -97,3 +97,11 @@ pub fn decode<T: DeserializeOwned>(value: Json) -> serde_json::Result<T> {
             .map_err(|_| error)
     })
 }
+
+/// [`decode`] of a value still in its JSON text, without building the tree first.
+pub fn decode_slice<T: DeserializeOwned>(json: &[u8]) -> serde_json::Result<T> {
+    if json == b"null" {
+        return decode(Json::Null);
+    }
+    serde_json::from_slice(json)
+}

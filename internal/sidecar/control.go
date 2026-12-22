@@ -52,10 +52,9 @@ type streamMessage struct {
 	Stream string `json:"stream"`
 }
 
-type resultMessage struct {
-	T     string          `json:"t"`
-	Value json.RawMessage `json:"value"`
-}
+// resultPrefix, the encoded value and `}` make a result. The client cuts exactly these off to
+// decode the value once.
+const resultPrefix = `{"t":"result","value":`
 
 type errorMessage struct {
 	T     string          `json:"t"`
