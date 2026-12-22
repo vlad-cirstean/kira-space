@@ -82,11 +82,11 @@ func start(t *testing.T, h func(*sidecar.Server) sidecar.Handlers) (*shellEnd, *
 
 func probeHandlers(t *testing.T, p *Probe) func(*sidecar.Server) sidecar.Handlers {
 	return func(*sidecar.Server) sidecar.Handlers {
-		d, err := sidecar.NewDispatcher([]application.Service{application.NewService(p)}, probeNames)
+		d, err := sidecar.NewBindings([]application.Service{application.NewService(p)}, probeNames)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return sidecar.Handlers{Dispatcher: d}
+		return sidecar.Handlers{Bindings: d}
 	}
 }
 
@@ -228,11 +228,11 @@ func TestPriorityAndChunks(t *testing.T) {
 func TestEventsPrecedeTheResultAndCarryTheirTarget(t *testing.T) {
 	sh, _ := start(t, func(srv *sidecar.Server) sidecar.Handlers {
 		em := &emitting{srv: srv}
-		d, err := sidecar.NewDispatcher([]application.Service{application.NewService(em)}, []string{"emitting.Run"})
+		d, err := sidecar.NewBindings([]application.Service{application.NewService(em)}, []string{"emitting.Run"})
 		if err != nil {
 			t.Fatal(err)
 		}
-		return sidecar.Handlers{Dispatcher: d}
+		return sidecar.Handlers{Bindings: d}
 	})
 	sh.call(1, "emitting.Run", `[]`)
 	want := []string{
@@ -252,7 +252,7 @@ func TestEventsPrecedeTheResultAndCarryTheirTarget(t *testing.T) {
 type emitting struct{ srv *sidecar.Server }
 
 func (e *emitting) Run() {
-	em := e.srv.Emitter()
+	em := e.srv.Events()
 	em.Emit("a", nil)
 	em.EmitTo("w", "b", map[string]int{"n": 1})
 	em.EmitFocused("c", nil)

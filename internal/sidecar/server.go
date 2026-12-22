@@ -31,7 +31,7 @@ type Options struct {
 
 // Handlers answer what the shell sends. Calls, streams and window reports wait for Serve.
 type Handlers struct {
-	Dispatcher *Dispatcher
+	Bindings *Bindings
 	// Streams serves one open stream per call; returning closes it.
 	Streams map[string]func(Stream)
 	// Window takes window reports in order. answer is only for a closing report.
@@ -50,6 +50,19 @@ type hostReply struct {
 	err   error
 }
 
+// waiting is what waits on the peer or on a handler, by id. Server.mu guards it.
+type waiting struct {
+	calls   map[uint64]context.CancelFunc
+	streams map[uint64]*stream
+	pending map[uint64]chan hostReply
+}
+
+func newWaiting() waiting {
+	return waiting{
+		calls: map[uint64]context.CancelFunc{}, streams: map[uint64]*stream{}, pending: map[uint64]chan hostReply{},
+	}
+}
+
 // Server is one connection to the desktop shell.
 type Server struct {
 	opts Options
@@ -61,10 +74,8 @@ type Server struct {
 	root       context.Context
 	cancelRoot context.CancelFunc
 
-	mu      sync.Mutex
-	calls   map[uint64]context.CancelFunc
-	streams map[uint64]*stream
-	pending map[uint64]chan hostReply
+	mu sync.Mutex
+	waiting
 	reports []windowReport
 	wake    chan struct{}
 
@@ -83,8 +94,7 @@ func NewServer(o Options) *Server {
 	s := &Server{
 		opts:  o,
 		ready: make(chan struct{}), root: root, cancelRoot: cancel,
-		calls: map[uint64]context.CancelFunc{}, streams: map[uint64]*stream{},
-		pending: map[uint64]chan hostReply{}, wake: make(chan struct{}, 1), done: make(chan struct{}),
+		waiting: newWaiting(), wake: make(chan struct{}, 1), done: make(chan struct{}),
 	}
 	s.out = newWriter(o.Out, s.end)
 	s.sendMain(LaneControl, 0, helloMessage{T: tHello, Protocol: Protocol, Schema: o.Schema, App: o.Version})
@@ -320,7 +330,7 @@ func (s *Server) startCall(id uint64, m inbound) {
 				return
 			}
 		}
-		result, err := s.handlers.Dispatcher.Call(ctx, m.Method, args)
+		result, err := s.handlers.Bindings.Call(ctx, m.Method, args)
 		if err != nil {
 			s.sendError(id, err)
 			return

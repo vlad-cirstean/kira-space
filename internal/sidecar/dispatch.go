@@ -30,21 +30,21 @@ type boundMethod struct {
 	needsContext bool
 }
 
-// Dispatcher calls bound service methods by "Service.Method" with JSON arguments, with the
+// Bindings calls bound service methods by "Service.Method" with JSON arguments, with the
 // semantics of Wails' bindings.
-type Dispatcher struct {
+type Bindings struct {
 	methods map[string]boundMethod
 }
 
-// NewDispatcher binds names, each "Service.Method" of one of services.
-func NewDispatcher(services []application.Service, names []string) (*Dispatcher, error) {
+// NewBindings binds names, each "Service.Method" of one of services.
+func NewBindings(services []application.Service, names []string) (*Bindings, error) {
 	byName := map[string]reflect.Value{}
 	for _, s := range services {
 		v := reflect.ValueOf(s.Instance())
 		t := strings.TrimPrefix(v.Type().String(), "*")
 		byName[t[strings.LastIndex(t, ".")+1:]] = v
 	}
-	d := &Dispatcher{methods: map[string]boundMethod{}}
+	d := &Bindings{methods: map[string]boundMethod{}}
 	for _, name := range names {
 		service, method, _ := strings.Cut(name, ".")
 		if reservedMethods[method] {
@@ -66,7 +66,7 @@ func NewDispatcher(services []application.Service, names []string) (*Dispatcher,
 
 // Call runs name with args, each decoded on its own. A method's error, a bad argument and a panic
 // come back as *ipcerr.Error. Arguments are never logged: they can hold secrets.
-func (d *Dispatcher) Call(ctx context.Context, name string, args []json.RawMessage) (result any, err error) {
+func (d *Bindings) Call(ctx context.Context, name string, args []json.RawMessage) (result any, err error) {
 	m, ok := d.methods[name]
 	if !ok {
 		return nil, devError(ipcerr.CodeUnknownMethod, "unknown method %s", name)

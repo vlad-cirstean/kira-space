@@ -33,6 +33,58 @@ type bulkQueue struct {
 	bytes int
 }
 
+// roundRobin holds the queues that take turns, one chunk each.
+type roundRobin struct {
+	queues map[bulkKey]*bulkQueue
+	ring   []bulkKey
+	next   int
+}
+
+func (r *roundRobin) empty() bool { return len(r.ring) == 0 }
+
+func (r *roundRobin) queued(key bulkKey) int {
+	if q := r.queues[key]; q != nil {
+		return q.bytes
+	}
+	return 0
+}
+
+func (r *roundRobin) add(key bulkKey, m message) {
+	q := r.queues[key]
+	if q == nil {
+		if r.queues == nil {
+			r.queues = map[bulkKey]*bulkQueue{}
+		}
+		q = &bulkQueue{}
+		r.queues[key] = q
+		r.ring = append(r.ring, key)
+	}
+	q.msgs = append(q.msgs, m)
+	q.bytes += len(m.payload)
+}
+
+// take cuts the next chunk; the set must not be empty.
+func (r *roundRobin) take() Frame {
+	r.next %= len(r.ring)
+	key := r.ring[r.next]
+	q := r.queues[key]
+	m := &q.msgs[0]
+	n := min(len(m.payload), MaxChunk)
+	f := Frame{Lane: m.lane, ID: m.id, More: n < len(m.payload), Payload: m.payload[:n]}
+	m.payload = m.payload[n:]
+	q.bytes -= n
+	if len(m.payload) == 0 {
+		q.msgs = q.msgs[1:]
+	}
+	if len(q.msgs) == 0 {
+		delete(r.queues, key)
+		r.ring = append(r.ring[:r.next], r.ring[r.next+1:]...)
+	} else {
+		r.next++
+	}
+	return f
+}
+
 // writer owns the output. Before each frame it takes from the main queue (control, events, host, in
 // order), then one chunk from the bulk queues round-robin.
 type writer struct {
@@ -41,9 +93,7 @@ type writer struct {
 
 	main      []Frame
 	mainBytes int
-	bulk      map[bulkKey]*bulkQueue
-	ring      []bulkKey
-	next      int
+	bulk      roundRobin
 
 	closing bool
 	broken  bool
@@ -53,7 +103,7 @@ type writer struct {
 
 // newWriter calls fail once if out breaks.
 func newWriter(out io.Writer, fail func(error)) *writer {
-	w := &writer{bulk: map[bulkKey]*bulkQueue{}, fail: fail, done: make(chan struct{})}
+	w := &writer{fail: fail, done: make(chan struct{})}
 	w.cond = sync.NewCond(&w.mu)
 	go w.run(out)
 	return w
@@ -84,20 +134,13 @@ func (w *writer) send(lane Lane, id uint64, payload []byte) error {
 func (w *writer) sendBulk(key bulkKey, lane Lane, id uint64, payload []byte, wait bool, abandoned func() bool) error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	for wait && w.queuedLocked(key) >= streamQueueBytes && !w.stoppedLocked() && !abandoned() {
+	for wait && w.bulk.queued(key) >= streamQueueBytes && !w.stoppedLocked() && !abandoned() {
 		w.cond.Wait()
 	}
 	if w.stoppedLocked() || (abandoned != nil && abandoned()) {
 		return errClosed
 	}
-	q := w.bulk[key]
-	if q == nil {
-		q = &bulkQueue{}
-		w.bulk[key] = q
-		w.ring = append(w.ring, key)
-	}
-	q.msgs = append(q.msgs, message{lane: lane, id: id, payload: payload})
-	q.bytes += len(payload)
+	w.bulk.add(key, message{lane: lane, id: id, payload: payload})
 	w.cond.Broadcast()
 	return nil
 }
@@ -107,13 +150,6 @@ func (w *writer) wake() {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.cond.Broadcast()
-}
-
-func (w *writer) queuedLocked(key bulkKey) int {
-	if q := w.bulk[key]; q != nil {
-		return q.bytes
-	}
-	return 0
 }
 
 func (w *writer) stoppedLocked() bool { return w.closing || w.broken }
@@ -142,7 +178,7 @@ func (w *writer) run(out io.Writer) {
 		if err != nil {
 			w.mu.Lock()
 			w.broken = true
-			w.main, w.bulk, w.ring = nil, map[bulkKey]*bulkQueue{}, nil
+			w.main, w.bulk = nil, roundRobin{}
 			w.cond.Broadcast()
 			w.mu.Unlock()
 			w.fail(fmt.Errorf("sidecar: write: %w", err))
@@ -155,7 +191,7 @@ func (w *writer) run(out io.Writer) {
 func (w *writer) take() (Frame, bool) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	for len(w.main) == 0 && len(w.ring) == 0 {
+	for len(w.main) == 0 && w.bulk.empty() {
 		if w.closing {
 			return Frame{}, false
 		}
@@ -169,22 +205,5 @@ func (w *writer) take() (Frame, bool) {
 		w.mainBytes -= len(f.Payload)
 		return f, true
 	}
-	w.next %= len(w.ring)
-	key := w.ring[w.next]
-	q := w.bulk[key]
-	m := &q.msgs[0]
-	n := min(len(m.payload), MaxChunk)
-	f := Frame{Lane: m.lane, ID: m.id, More: n < len(m.payload), Payload: m.payload[:n]}
-	m.payload = m.payload[n:]
-	q.bytes -= n
-	if len(m.payload) == 0 {
-		q.msgs = q.msgs[1:]
-	}
-	if len(q.msgs) == 0 {
-		delete(w.bulk, key)
-		w.ring = append(w.ring[:w.next], w.ring[w.next+1:]...)
-	} else {
-		w.next++
-	}
-	return f, true
+	return w.bulk.take(), true
 }

@@ -9,8 +9,8 @@ import (
 
 type emitter struct{ s *Server }
 
-// Emitter puts pushes on the event lane, in call order. The shell resolves "focused" at delivery.
-func (s *Server) Emitter() appevent.Emitter { return emitter{s} }
+// Events puts pushes on the event lane, in call order. The shell resolves "focused" at delivery.
+func (s *Server) Events() appevent.Emitter { return emitter{s} }
 
 func (e emitter) Emit(name string, data any) { e.s.emit(eventMessage{Channel: name}, data) }
 

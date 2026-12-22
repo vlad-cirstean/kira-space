@@ -29,7 +29,7 @@ func buildOptions(boot *appboot.Boot, server *sidecar.Server) appwire.Options {
 		Runner: boot.Runner,
 		Repos:  boot.Repos, DB: boot.DB, Cipher: boot.Cipher,
 		Authorizer: localauth.New(time.Now, localauth.Evaluate, localauth.Available),
-		Emitter:    server.Emitter(), Browser: desktop, FileOpener: desktop, TaskRevealer: desktop,
+		Emitter:    server.Events(), Browser: desktop, FileOpener: desktop, TaskRevealer: desktop,
 		Editor: editorlaunch.VSCode{}, ImageClipboard: hostadapter.Clipboard{Host: server},
 		Dialogs: appshell.NewDialogs(hostadapter.Dialogs{Host: server}), Locator: appboot.PlatformLocator(),
 		KeepAwakeDriver: keepawake.NewPlatformDriver(), MobileAssets: frontend.MobileAssets(),
@@ -40,7 +40,7 @@ func buildOptions(boot *appboot.Boot, server *sidecar.Server) appwire.Options {
 // bind gives wired its window manager over the shell and returns what answers the shell.
 func bind(boot *appboot.Boot, wired *appwire.Wired, server *sidecar.Server) (sidecar.Handlers, *hostadapter.Windows, error) {
 	services := wired.Bound()
-	dispatcher, err := sidecar.NewDispatcher(services, flowtest.BoundMethods(services))
+	bindings, err := sidecar.NewBindings(services, flowtest.BoundMethods(services))
 	if err != nil {
 		return sidecar.Handlers{}, nil, err
 	}
@@ -100,7 +100,7 @@ func bind(boot *appboot.Boot, wired *appwire.Wired, server *sidecar.Server) (sid
 	})
 
 	return sidecar.Handlers{
-		Dispatcher: dispatcher,
+		Bindings: bindings,
 		Streams: map[string]func(sidecar.Stream){
 			bridge.StreamName: func(conn sidecar.Stream) { bridge.ServeEngineStream(wired.Router, conn) },
 			bridge.GitGraphStreamName: func(conn sidecar.Stream) {
