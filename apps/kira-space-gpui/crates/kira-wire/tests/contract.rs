@@ -1,0 +1,197 @@
+//! Every value the Go flow tests store under `apps/kira-space/tests/contract` decodes strictly
+//! into a wire type and encodes back to itself. The key names the type: a row of
+//! `contract-types.json` for the file and key, or the key alone, else the key's prefix.
+
+mod registry;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+
+const CONTRACTS: &str = "../../../kira-space/tests/contract";
+const TABLE: &str = "../../../kira-space/cmd/genwire/testdata/contract-types.json";
+
+type Decoder = fn(&Value) -> Result<Value, String>;
+
+fn rt<T: DeserializeOwned + Serialize>(value: &Value) -> Result<Value, String> {
+    let typed: T = kira_wire::decode(value.clone()).map_err(|error| error.to_string())?;
+    serde_json::to_value(typed).map_err(|error| error.to_string())
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Table {
+    max_none: usize,
+    keys: BTreeMap<String, Row>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Row {
+    Type(String),
+    /// Fields present must exist in the type; the contract leaves the others out.
+    Partial(String),
+    None(String),
+}
+
+/// `repo.open` is `GitService.RepoOpen`.
+fn git_method(request: &str) -> String {
+    let mut name = String::from("GitService.");
+    for segment in request.split('.') {
+        let mut chars = segment.chars();
+        name.extend(chars.next().map(|c| c.to_ascii_uppercase()));
+        name.push_str(chars.as_str());
+    }
+    name
+}
+
+fn method(name: &str) -> Option<(Decoder, Decoder)> {
+    registry::METHODS.iter().find(|(n, ..)| *n == name).map(|&(_, args, result)| (args, result))
+}
+
+fn by_prefix(key: &str) -> Option<Decoder> {
+    let name = key.split_once('#').map_or(key, |(name, _)| name);
+    if key.starts_with("error:") {
+        return Some(rt::<String>);
+    }
+    if let Some(args) = name.strip_prefix("args:") {
+        let found = match args.strip_prefix("git:") {
+            Some(request) => method(&git_method(request)),
+            None => method(args),
+        };
+        return found.map(|(args, _)| args);
+    }
+    // The mobile server pushes the same payloads over server-sent events.
+    if let Some(channel) = name.strip_prefix("event:").or_else(|| name.strip_prefix("sse:")) {
+        return registry::CHANNELS.iter().find(|(n, _)| *n == channel).map(|&(_, d)| d);
+    }
+    match name.strip_prefix("git:") {
+        Some(request) => method(&git_method(request)),
+        None => method(name),
+    }
+    .map(|(_, result)| result)
+}
+
+fn named(expr: &str) -> Option<Decoder> {
+    registry::TYPES.iter().find(|(n, _)| *n == expr).map(|&(_, d)| d)
+}
+
+fn is_zero(value: &Value) -> bool {
+    match value {
+        Value::Null => true,
+        Value::Bool(b) => !b,
+        Value::Number(n) => n.as_f64() == Some(0.0),
+        Value::String(s) => s.is_empty(),
+        Value::Array(a) => a.is_empty(),
+        Value::Object(o) => o.values().all(is_zero),
+    }
+}
+
+/// The path of the first difference. A missing field equals the zero value, `null` an empty list
+/// or map. A partial row ignores the fields the stored value leaves out.
+fn difference(want: &Value, got: &Value, partial: bool) -> Option<String> {
+    let differs = || Some(format!(": stored {want}, encoded {got}"));
+    match (want, got) {
+        (Value::Object(want), Value::Object(got)) => {
+            let keys: BTreeSet<&String> = if partial {
+                want.keys().collect()
+            } else {
+                want.keys().chain(got.keys()).collect()
+            };
+            keys.into_iter().find_map(|key| {
+                let inner = match (want.get(key), got.get(key)) {
+                    (Some(want), Some(got)) => difference(want, got, partial),
+                    (Some(one), None) | (None, Some(one)) => {
+                        (!is_zero(one)).then(|| String::from(": only on one side"))
+                    }
+                    (None, None) => None,
+                };
+                inner.map(|rest| format!(".{key}{rest}"))
+            })
+        }
+        (Value::Array(want), Value::Array(got)) if want.len() == got.len() => want
+            .iter()
+            .zip(got)
+            .enumerate()
+            .find_map(|(i, (w, g))| difference(w, g, partial).map(|rest| format!("[{i}]{rest}"))),
+        (Value::Number(a), Value::Number(b)) if a.as_f64() == b.as_f64() => None,
+        (Value::Null, Value::Array(a)) | (Value::Array(a), Value::Null) if a.is_empty() => None,
+        (Value::Null, Value::Object(o)) | (Value::Object(o), Value::Null) if o.is_empty() => None,
+        _ if want == got => None,
+        _ => differs(),
+    }
+}
+
+#[test]
+fn contracts_round_trip() {
+    let strict = cfg!(feature = "strict");
+    assert!(strict, "run with `--features kira-wire/strict`");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let table = std::fs::read_to_string(root.join(TABLE)).expect("contract table");
+    let table: Table = serde_json::from_str(&table).expect("contract table");
+
+    let mut files: Vec<_> = std::fs::read_dir(root.join(CONTRACTS))
+        .expect("contract directory")
+        .map(|entry| entry.expect("contract directory").path())
+        .filter(|path| path.extension().is_some_and(|e| e == "json"))
+        .collect();
+    files.sort();
+
+    let mut failures = Vec::new();
+    let mut used = BTreeSet::new();
+    let mut counts = BTreeMap::<&str, usize>::new();
+    let mut untyped = BTreeMap::<&str, usize>::new();
+    for path in &files {
+        let file = path.file_name().unwrap_or_default().to_string_lossy();
+        let text = std::fs::read_to_string(path).expect("contract file");
+        let entries: BTreeMap<String, Value> = serde_json::from_str(&text).expect("contract file");
+        for (key, want) in &entries {
+            // A row for one file reads "<file> <key>": scenarios reuse short keys for unlike values.
+            let row = table
+                .keys
+                .get_key_value(&format!("{file} {key}"))
+                .or_else(|| table.keys.get_key_value(key));
+            let (kind, decoder, partial) = match row {
+                Some((row_key, row)) => {
+                    used.insert(row_key.as_str());
+                    match row {
+                        Row::Type(expr) => ("type", named(expr), false),
+                        Row::Partial(expr) => ("partial", named(expr), true),
+                        Row::None(reason) => {
+                            *untyped.entry(reason.as_str()).or_default() += 1;
+                            continue;
+                        }
+                    }
+                }
+                None => ("prefix", by_prefix(key), false),
+            };
+            let Some(decoder) = decoder else {
+                failures.push(format!("{file} {key}: unclassified"));
+                continue;
+            };
+            *counts.entry(kind).or_default() += 1;
+            match decoder(want) {
+                Err(error) => failures.push(format!("{file} {key}: {error}")),
+                Ok(got) => {
+                    if let Some(at) = difference(want, &got, partial) {
+                        failures.push(format!("{file} {key}: {at}"));
+                    }
+                }
+            }
+        }
+    }
+    for key in table.keys.keys().filter(|key| !used.contains(key.as_str())) {
+        failures.push(format!("stale row {key}"));
+    }
+    let none = table.keys.values().filter(|row| matches!(row, Row::None(_))).count();
+    if none > table.max_none {
+        failures.push(format!("{none} rows with no type, at most {}", table.max_none));
+    }
+
+    println!("{} files, typed values: {counts:?}", files.len());
+    println!("{none} rows with no type: {untyped:?}");
+    assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.join("\n"));
+}

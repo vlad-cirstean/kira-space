@@ -14,6 +14,7 @@ pub mod adewire;
 pub mod agentapi;
 pub mod agentcfg;
 pub mod agentctx;
+pub mod agentmcp;
 pub mod agentport;
 pub mod agentsvc;
 pub mod agentusage;
@@ -51,11 +52,13 @@ pub mod harness;
 pub mod hostcall;
 pub mod hosts;
 pub mod httpclient;
+pub mod ipcerr;
 pub mod livework;
 pub mod llmprompts;
 pub mod maskreview;
 pub mod metrics;
 pub mod mobileterm;
+pub mod mobileweb;
 pub mod model;
 pub mod openedfiles;
 pub mod oplog;
@@ -78,4 +81,4 @@ pub mod windowsvc;
 pub mod wire_generated;
 
 /// Both sides send it in their hello; a difference ends the process.
-pub const SCHEMA_HASH: &str = "4876759444149fb598bf3673337d1bdd4f12fc30ff5b49347907330b8310cb50";
+pub const SCHEMA_HASH: &str = "2e88e4308ac86ad9ccb8eac708caf9ef3665ce01b0c10a86d249ec106afe65f7";

@@ -308,9 +308,9 @@ func (g *generator) registry(exprs map[string]*rtype) string {
 		fmt.Fprintf(&out, "use kira_wire::{%s};\n", strings.Join(imports, ", "))
 	}
 	out.WriteString("\nuse super::{Decoder, rt};\n\n")
-	fmt.Fprintf(&out, "pub const METHODS: &[(&str, Decoder, Decoder)] = &[\n%s];\n\n", methods.String())
-	fmt.Fprintf(&out, "pub const CHANNELS: &[(&str, Decoder)] = &[\n%s];\n\n", channels.String())
-	fmt.Fprintf(&out, "pub const TYPES: &[(&str, Decoder)] = &[\n%s];\n", types.String())
+	fmt.Fprintf(&out, "pub(super) const METHODS: &[(&str, Decoder, Decoder)] = &[\n%s];\n\n", methods.String())
+	fmt.Fprintf(&out, "pub(super) const CHANNELS: &[(&str, Decoder)] = &[\n%s];\n\n", channels.String())
+	fmt.Fprintf(&out, "pub(super) const TYPES: &[(&str, Decoder)] = &[\n%s];\n", types.String())
 	return out.String()
 }
 
