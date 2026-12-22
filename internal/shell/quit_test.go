@@ -76,7 +76,7 @@ func newTestQuitter(timeout time.Duration, keys []string) (q *shell.Quitter, emi
 	})
 
 	q = shell.NewQuitter(events, beforeFlush, teardown, timeout, func() []string { return keys })
-	q.Attach(testApp)
+	q.Attach(testApp.Quit)
 	return q, emitter, ord, done
 }
 

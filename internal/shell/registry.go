@@ -3,12 +3,24 @@ package shell
 import (
 	"log/slog"
 	"sync"
-
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
+// Window is one open window as the registry sees it: a Wails window, or the sidecar's view of one
+// the desktop shell owns.
+type Window interface {
+	// Close runs the window's own close request path (flush handshake included).
+	Close()
+	// Raise brings the window forward from hidden or minimised.
+	Raise()
+	SetTitle(title string)
+	Bounds() WindowBounds
+	Focused() bool
+	// Hidden reports not visible or minimised.
+	Hidden() bool
+}
+
 type windowEntry struct {
-	win       *application.WebviewWindow
+	win       Window
 	detach    func()
 	ephemeral bool
 	order     int
@@ -29,7 +41,7 @@ func NewWindowRegistry() *WindowRegistry {
 }
 
 // Add registers a newly opened window under key, replacing whatever was registered there before.
-func (r *WindowRegistry) Add(key string, order int, win *application.WebviewWindow, detach func()) {
+func (r *WindowRegistry) Add(key string, order int, win Window, detach func()) {
 	r.mu.Lock()
 	r.entries[key] = windowEntry{win: win, detach: detach, order: order}
 	r.mu.Unlock()
@@ -44,7 +56,7 @@ func (r *WindowRegistry) changed() {
 
 // AddEphemeral registers a window never restored on relaunch, outside Count and RemoveAndCount, so
 // it never keeps the last real window open.
-func (r *WindowRegistry) AddEphemeral(key string, win *application.WebviewWindow, detach func()) {
+func (r *WindowRegistry) AddEphemeral(key string, win Window, detach func()) {
 	r.mu.Lock()
 	r.entries[key] = windowEntry{win: win, detach: detach, ephemeral: true}
 	r.mu.Unlock()
@@ -136,18 +148,12 @@ func (r *WindowRegistry) Focus(key string) bool {
 		return false
 	}
 	slog.Info("window raise", "scope", "window", "key", key)
-	// The App-level unhide does not self-dispatch; AppKit aborts when [NSApp unhide:] runs off the
-	// main thread.
-	application.InvokeSync(unhideApp)
-	e.win.Show()
-	e.win.UnMinimise()
-	e.win.Focus()
+	e.win.Raise()
 	return true
 }
 
-// Any returns one live window or nil; attachDialogs falls back to it when app.Window.Current()
-// resolves no key window.
-func (r *WindowRegistry) Any() application.Window {
+// Any returns one live window or nil; a dialog falls back to it when no key window resolves.
+func (r *WindowRegistry) Any() Window {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for _, e := range r.entries {
@@ -184,8 +190,8 @@ func (r *WindowRegistry) Touch(key string) {
 	}
 }
 
-// Geometry snapshots every live window for the tab-drop hit-test; Bounds, IsVisible and IsMinimised
-// hop to the main thread, so run outside r.mu.
+// Geometry snapshots every live window for the tab-drop hit-test; a Wails window hops to the main
+// thread for its state, so read it outside r.mu.
 func (r *WindowRegistry) Geometry() []WindowGeom {
 	type live struct {
 		key string
@@ -201,11 +207,9 @@ func (r *WindowRegistry) Geometry() []WindowGeom {
 	r.mu.Unlock()
 	geoms := make([]WindowGeom, 0, len(entries))
 	for _, l := range entries {
-		b := l.e.win.Bounds()
 		geoms = append(geoms, WindowGeom{
 			Key: l.key, Order: l.e.order, Ephemeral: l.e.ephemeral, FocusSeq: l.e.focusSeq,
-			Bounds: WindowBounds{X: float64(b.X), Y: float64(b.Y), Width: float64(b.Width), Height: float64(b.Height)},
-			Hidden: !l.e.win.IsVisible() || l.e.win.IsMinimised(),
+			Bounds: l.e.win.Bounds(), Hidden: l.e.win.Hidden(),
 		})
 	}
 	return geoms
@@ -222,14 +226,14 @@ func (r *WindowRegistry) Focused(key string) bool {
 	r.mu.Lock()
 	e, ok := r.entries[key]
 	r.mu.Unlock()
-	return ok && e.win != nil && e.win.IsFocused()
+	return ok && e.win != nil && e.win.Focused()
 }
 
-// AnyFocused reports whether any window is key; never call it on the main thread (IsFocused hops to
-// it); handles are probed outside r.mu.
+// AnyFocused reports whether any window is key; never call it on the main thread (a Wails window
+// hops to it); handles are probed outside r.mu.
 func (r *WindowRegistry) AnyFocused() bool {
 	r.mu.Lock()
-	wins := make([]*application.WebviewWindow, 0, len(r.entries))
+	wins := make([]Window, 0, len(r.entries))
 	for _, e := range r.entries {
 		if e.win != nil {
 			wins = append(wins, e.win)
@@ -237,7 +241,7 @@ func (r *WindowRegistry) AnyFocused() bool {
 	}
 	r.mu.Unlock()
 	for _, w := range wins {
-		if w.IsFocused() {
+		if w.Focused() {
 			return true
 		}
 	}

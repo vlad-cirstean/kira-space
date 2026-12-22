@@ -1,6 +1,6 @@
 //go:build server
 
-package main
+package appboot
 
 import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/cliprobe"
@@ -9,4 +9,4 @@ import (
 
 // The -tags server build is test and sandbox only, never shipped: it resolves real git off macOS
 // too.
-func platformLocator() cliprobe.Locator { return gitclient.NewHostLocator() }
+func PlatformLocator() cliprobe.Locator { return gitclient.NewHostLocator() }

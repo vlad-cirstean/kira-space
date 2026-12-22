@@ -1,22 +1,26 @@
 package appshell
 
-import (
-	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
-	"github.com/kirathecat/kira-studio/internal/shell"
-)
+import "github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge"
 
-// Dialogs adapts internal/shell.Dialogs' OpenDirectory to the bound bridge.Dialogs interface;
-// bridge.OpenDirectoryRequest is a Wails-bound type, so it stays here.
-type Dialogs struct {
-	d *shell.Dialogs
+// PlainDialogs is the dialog set in plain parameters: internal/shell.Dialogs under Wails, the host
+// calls under the sidecar.
+type PlainDialogs interface {
+	SaveFile(directory, filename string) (string, error)
+	OpenFile(title, filterName, filterPattern string) (string, error)
+	OpenMultipleFiles(title, filterName, filterPattern string) ([]string, error)
+	OpenDirectory(title string) (string, error)
 }
 
-// NewDialogs wraps repo-root internal/shell.Dialogs to satisfy this app's bridge.Dialogs, replacing
-// shell.NewDeferredDialogs' old direct return.
-func NewDialogs(d *shell.Dialogs) *Dialogs {
+// Dialogs adapts PlainDialogs to the bound bridge.Dialogs interface; bridge.OpenDirectoryRequest is
+// a Wails-bound type, so it stays here.
+type Dialogs struct {
+	d PlainDialogs
+}
+
+// NewDialogs wraps d to satisfy this app's bridge.Dialogs.
+func NewDialogs(d PlainDialogs) *Dialogs {
 	return &Dialogs{d: d}
 }
-
 func (a *Dialogs) SaveFile(req bridge.SaveFileRequest) (string, error) {
 	return a.d.SaveFile(req.Directory, req.Filename)
 }

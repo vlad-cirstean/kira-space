@@ -97,25 +97,18 @@ func boundsFromRect(r application.Rect) WindowBounds {
 // Attach wires debounced (300ms, window.ts's BOUNDS_DEBOUNCE_MS) resize and move persistence for
 // this window's `windows` row.
 func Attach(win *application.WebviewWindow, d WindowDeps, key string) (detach func()) {
-	db := newDebouncer(boundsDebounce)
-
-	persist := func() {
-		bounds := boundsFromRect(win.Bounds())
-		if err := d.Windows.SetBounds(key, bounds); err != nil {
-			slog.Warn("persist window bounds failed", "scope", "window", "key", key, "err", err)
-		}
-	}
+	changed, cancel := PersistBounds(d.Windows, key, func() WindowBounds { return boundsFromRect(win.Bounds()) })
 
 	offResize := win.OnWindowEvent(events.Common.WindowDidResize, func(*application.WindowEvent) {
-		db.trigger(persist)
+		changed()
 	})
 	offMove := win.OnWindowEvent(events.Common.WindowDidMove, func(*application.WindowEvent) {
-		db.trigger(persist)
+		changed()
 	})
 	// window.ts's closed handler only clears its pending timeout, never flushes; parity: a write in
 	// flight at close is dropped.
 	offClosing := win.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
-		db.cancel()
+		cancel()
 	})
 	offReady := win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
 		ms := time.Since(d.StartedAt).Milliseconds()
@@ -148,8 +141,20 @@ func Attach(win *application.WebviewWindow, d WindowDeps, key string) (detach fu
 		for _, off := range traceOffs {
 			off()
 		}
-		db.cancel()
+		cancel()
 	}
+}
+
+// PersistBounds writes key's bounds to store, debounced, each time changed is called; read runs at
+// write time. cancel drops a pending write.
+func PersistBounds(store WindowStore, key string, read func() WindowBounds) (changed, cancel func()) {
+	db := newDebouncer(boundsDebounce)
+	persist := func() {
+		if err := store.SetBounds(key, read()); err != nil {
+			slog.Warn("persist window bounds failed", "scope", "window", "key", key, "err", err)
+		}
+	}
+	return func() { db.trigger(persist) }, db.cancel
 }
 
 const cascadeStep = 24

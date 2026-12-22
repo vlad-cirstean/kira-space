@@ -184,6 +184,36 @@ func NewDeferredFileOpener() (f *fileOpener, attach func(*application.App)) {
 	return fo, func(app *application.App) { fo.app.Store(app) }
 }
 
+// WailsWindow is the Window over a Wails window.
+type WailsWindow struct{ W *application.WebviewWindow }
+
+func (w WailsWindow) Close() { w.W.Close() }
+
+func (w WailsWindow) Raise() {
+	// The App-level unhide does not self-dispatch; AppKit aborts when [NSApp unhide:] runs off the
+	// main thread.
+	application.InvokeSync(unhideApp)
+	w.W.Show()
+	w.W.UnMinimise()
+	w.W.Focus()
+}
+
+func (w WailsWindow) SetTitle(title string) { w.W.SetTitle(title) }
+
+func (w WailsWindow) Bounds() WindowBounds { return boundsFromRect(w.W.Bounds()) }
+
+func (w WailsWindow) Focused() bool { return w.W.IsFocused() }
+
+func (w WailsWindow) Hidden() bool { return !w.W.IsVisible() || w.W.IsMinimised() }
+
+// AnyWails is registry.Any as the Wails window a dialog attaches to; nil with none.
+func AnyWails(r *WindowRegistry) application.Window {
+	if w, ok := r.Any().(WailsWindow); ok {
+		return w.W
+	}
+	return nil
+}
+
 // AttachReopen is src/main/index.ts:141-145's `activate` handler: on macOS closing the last window
 // leaves the app running and a Dock click brings one back.
 func AttachReopen(app *application.App, newWindow func()) (detach func()) {

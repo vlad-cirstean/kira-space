@@ -50,6 +50,6 @@ func OpenPopup(d WindowOpenerDeps, key string, spec PopupSpec) {
 		screen = d.App.Screen.GetPrimary()
 	}
 	win := d.App.Window.NewWithOptions(PopupOptions(Harden(), key, d.Cfg, spec, screen))
-	d.Windows.AddEphemeral(key, win, func() {})
+	d.Windows.AddEphemeral(key, WailsWindow{win}, func() {})
 	wireLifecycle(d, win, key, true)
 }

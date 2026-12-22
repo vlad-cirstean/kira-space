@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/kirathecat/kira-studio/internal/appevent"
-	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // QuitGate lets a quit ask first when agents or runs are live.
@@ -43,7 +42,7 @@ type Quitter struct {
 	timeout        time.Duration
 	liveWindowKeys func() []string // seeds the pending set when quitting starts
 
-	app     atomic.Pointer[application.App] // written by Attach on main, read from other goroutines
+	quit    atomic.Pointer[func()] // written by Attach on main, read from other goroutines
 	started atomic.Bool
 	done    atomic.Bool
 	asking  atomic.Bool
@@ -110,10 +109,10 @@ func (q *Quitter) start() {
 	}
 }
 
-// Attach sets the app after construction: ShouldQuit goes to application.New as a method value
-// before the app exists.
-func (q *Quitter) Attach(app *application.App) {
-	q.app.Store(app)
+// Attach sets what ends the process after construction: ShouldQuit goes to application.New as a
+// method value before the app exists. quit asks ShouldQuit again, as App.Quit does.
+func (q *Quitter) Attach(quit func()) {
+	q.quit.Store(&quit)
 }
 
 // ShouldQuit never blocks: the renderer's ack is a bound call through the main thread, so waiting
@@ -140,8 +139,8 @@ func (q *Quitter) ShouldQuit() bool {
 // RequestQuit is the menu Quit item's handler; App.Quit() routes through the same
 // applicationShouldTerminate path.
 func (q *Quitter) RequestQuit() {
-	if app := q.app.Load(); app != nil {
-		app.Quit()
+	if quit := q.quit.Load(); quit != nil {
+		(*quit)()
 	}
 }
 
@@ -193,8 +192,8 @@ func (q *Quitter) flushThenQuit() {
 	}
 	q.teardown()
 	q.done.Store(true)
-	if app := q.app.Load(); app != nil {
-		app.Quit() // second pass: ShouldQuit now returns true
+	if quit := q.quit.Load(); quit != nil {
+		(*quit)() // second pass: ShouldQuit now returns true
 	} else {
 		slog.Warn("quit before app attached", "scope", "lifecycle")
 	}

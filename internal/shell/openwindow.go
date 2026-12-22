@@ -23,17 +23,14 @@ func ToWindowRecord(key string, order int, bounds *WindowBounds) WindowRecord {
 	return WindowRecord{Key: key, Order: order, Bounds: bounds}
 }
 
-// WindowOpenerDeps is what OpenWindow, OpenNewWindow and ReopenWindows share: Terminal is the
+// Lifecycle is what a window's close runs through, whatever owns the window: Terminal is the
 // terminal.Registry, not the Wails-bound TerminalService.
-type WindowOpenerDeps struct {
-	App        *application.App
-	WindowDeps WindowDeps
+type Lifecycle struct {
 	Windows    *WindowRegistry
 	CloseFlush *CloseFlushCoordinator
 	Quitter    *Quitter
 	Terminal   *terminal.Registry
 	Repo       WindowRepo
-	Cfg        Config
 	// Ephemeral reports windows that are never restored on relaunch and never count as the last
 	// window. nil = none.
 	Ephemeral func(key string) bool
@@ -43,6 +40,40 @@ type WindowOpenerDeps struct {
 	// OnWindowClosing runs once per closing window, after its terminals close — for modules that
 	// own window-scoped streams (Docker). nil = none.
 	OnWindowClosing []func(key string)
+}
+
+// IsEphemeral applies Ephemeral, false without one.
+func (l Lifecycle) IsEphemeral(key string) bool { return l.Ephemeral != nil && l.Ephemeral(key) }
+
+// HideOnClose reports whether closing key hides it (the last real window) instead of closing it.
+func (l Lifecycle) HideOnClose(key string, ephemeral bool) bool {
+	hide, _ := closeDecision(ephemeral, l.Windows.OthersReal(key))
+	return hide
+}
+
+// Closing runs once a window is closing for good.
+func (l Lifecycle) Closing(key string) {
+	l.Quitter.Flushed(key)
+	for _, fn := range l.BeforeClose {
+		fn(key)
+	}
+	l.Terminal.CloseWindow(key)
+	for _, fn := range l.OnWindowClosing {
+		fn(key)
+	}
+	if l.Windows.RowDecision(key) {
+		if err := l.Repo.Delete(key); err != nil {
+			slog.Warn("delete window row", "scope", "window", "key", key, "err", err)
+		}
+	}
+}
+
+// WindowOpenerDeps is what OpenWindow, OpenNewWindow and ReopenWindows share.
+type WindowOpenerDeps struct {
+	Lifecycle
+	App        *application.App
+	WindowDeps WindowDeps
+	Cfg        Config
 }
 
 // GetPrimary() reads a cache macOS fills only once its native run loop fires
@@ -60,36 +91,19 @@ func OpenWindow(d WindowOpenerDeps, rec WindowRecord) {
 			EnsureOnScreen(win, d.App)
 		})
 	}
-	ephemeral := d.Ephemeral != nil && d.Ephemeral(rec.Key)
+	ephemeral := d.IsEphemeral(rec.Key)
 	if ephemeral {
-		d.Windows.AddEphemeral(rec.Key, win, detach)
+		d.Windows.AddEphemeral(rec.Key, WailsWindow{win}, detach)
 	} else {
-		d.Windows.Add(rec.Key, rec.Order, win, detach)
+		d.Windows.Add(rec.Key, rec.Order, WailsWindow{win}, detach)
 	}
 	wireLifecycle(d, win, rec.Key, ephemeral)
 }
 
 func wireLifecycle(d WindowOpenerDeps, win *application.WebviewWindow, key string, ephemeral bool) {
-	AttachCloseFlush(win, key, d.CloseFlush, func() bool {
-		hide, _ := closeDecision(ephemeral, d.Windows.OthersReal(key))
-		return hide
-	}, d.Quitter.Quitting)
+	AttachCloseFlush(win, key, d.CloseFlush, func() bool { return d.HideOnClose(key, ephemeral) }, d.Quitter.Quitting)
 	win.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { d.Windows.Touch(key) })
-	win.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
-		d.Quitter.Flushed(key)
-		for _, fn := range d.BeforeClose {
-			fn(key)
-		}
-		d.Terminal.CloseWindow(key)
-		for _, fn := range d.OnWindowClosing {
-			fn(key)
-		}
-		if d.Windows.RowDecision(key) {
-			if err := d.Repo.Delete(key); err != nil {
-				slog.Warn("delete window row", "scope", "window", "key", key, "err", err)
-			}
-		}
-	})
+	win.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) { d.Closing(key) })
 }
 
 // OpenNewWindow is the *New Window* (⇧⌘N) menu command: a fresh workbench, ordered after
@@ -99,10 +113,21 @@ func OpenNewWindow(d WindowOpenerDeps) { OpenNewWindowKeyed(d, ids.NewID()) }
 // OpenNewWindowKeyed is OpenNewWindow under a caller-chosen key, so state registered for that key
 // beforehand is there before the page boots.
 func OpenNewWindowKeyed(d WindowOpenerDeps, key string) {
-	records, err := d.Repo.List()
+	rec, ok := CreateRecord(d.Repo, key)
+	if !ok {
+		return
+	}
+	rec.Bounds = CascadeFrom(d.App.Window.Current())
+	OpenWindow(d, rec)
+}
+
+// CreateRecord stores a window row for key ordered after every existing one; false when the store
+// failed (logged).
+func CreateRecord(repo WindowRepo, key string) (WindowRecord, bool) {
+	records, err := repo.List()
 	if err != nil {
 		slog.Error("list windows", "scope", "window", "err", err)
-		return
+		return WindowRecord{}, false
 	}
 	order := 0
 	for _, r := range records {
@@ -110,31 +135,36 @@ func OpenNewWindowKeyed(d WindowOpenerDeps, key string) {
 			order = r.Order + 1
 		}
 	}
-	bounds := CascadeFrom(d.App.Window.Current())
-	rec := WindowRecord{Key: key, Order: order, Bounds: bounds}
-	if err := d.Repo.Create(rec); err != nil {
+	rec := WindowRecord{Key: key, Order: order}
+	if err := repo.Create(rec); err != nil {
 		slog.Error("create window", "scope", "window", "err", err)
-		return
+		return WindowRecord{}, false
 	}
-	OpenWindow(d, rec)
+	return rec, true
 }
 
 // ReopenWindows is the Dock-reopen path (only with zero live windows): bring back the highest-order
 // stored workbench, or mint "main" if every row is gone.
 func ReopenWindows(d WindowOpenerDeps) {
-	records, err := d.Repo.List()
+	if rec, ok := ReopenRecord(d.Repo); ok {
+		OpenWindow(d, rec)
+	}
+}
+
+// ReopenRecord picks the row ReopenWindows brings back, creating one when none is left.
+func ReopenRecord(repo WindowRepo) (WindowRecord, bool) {
+	records, err := repo.List()
 	if err != nil {
 		slog.Error("list windows for reopen", "scope", "window", "err", err)
-		return
+		return WindowRecord{}, false
 	}
 	if len(records) == 0 {
 		rec := WindowRecord{Key: ids.NewID(), Order: 0}
-		if err := d.Repo.Create(rec); err != nil {
+		if err := repo.Create(rec); err != nil {
 			slog.Error("create window for reopen", "scope", "window", "err", err)
-			return
+			return WindowRecord{}, false
 		}
-		OpenWindow(d, rec)
-		return
+		return rec, true
 	}
 	best := records[0]
 	for _, r := range records[1:] {
@@ -142,5 +172,5 @@ func ReopenWindows(d WindowOpenerDeps) {
 			best = r
 		}
 	}
-	OpenWindow(d, best)
+	return best, true
 }

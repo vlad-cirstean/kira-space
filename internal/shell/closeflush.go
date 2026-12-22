@@ -101,9 +101,51 @@ func (c *CloseFlushCoordinator) Ack(key string) {
 	}
 }
 
+// CloseGate decides one window's close requests. A close that flushed is one-shot: the close it
+// makes itself passes.
+type CloseGate struct {
+	c        *CloseFlushCoordinator
+	key      string
+	flushing atomic.Bool
+}
+
+func (c *CloseFlushCoordinator) Gate(key string) *CloseGate { return &CloseGate{c: c, key: key} }
+
+// Request handles one close request. held: the window stays, and the page was signalled to ask
+// about its unsaved files. Otherwise a nil flush lets the close through; a non-nil flush means the
+// close waits for it, off the event thread: it returns once the page flushed (or closeFlushTimeout)
+// and reports whether to hide the window instead of closing it (isLastWindow, read now).
+func (g *CloseGate) Request(quitting bool, isLastWindow func() bool) (held bool, flush func() (hide bool)) {
+	if !quitting && g.c.held(g.key) {
+		g.c.sig.SignalTo(g.key, appevent.ChannelWindowCloseHeld)
+		return true, nil
+	}
+	if !g.flushing.CompareAndSwap(false, true) {
+		return false, nil
+	}
+	last := isLastWindow()
+	ack, done := g.c.wait(g.key)
+	g.c.sig.SignalTo(g.key, appevent.ChannelWindowFlushBeforeClose)
+	return false, func() bool {
+		select {
+		case <-ack:
+		case <-time.After(closeFlushTimeout):
+		}
+		done()
+		return last
+	}
+}
+
+// Rearm follows a hide: no close event runs the Drop, so the count and release clear here, or a
+// reopened window skips its next prompt.
+func (g *CloseGate) Rearm() {
+	g.c.Drop(g.key)
+	g.flushing.Store(false)
+}
+
 // AttachCloseFlush registers the WindowClosing hook that holds a closing window, asks it to flush
 // pending tab-state, and closes on the ack or closeFlushTimeout. Close() itself emits
-// WindowClosing, so an always-cancel hook calling it loops forever; `flushing` makes it one-shot.
+// WindowClosing, so an always-cancel hook calling it loops forever; the gate makes it one-shot.
 //
 // Closing the last window calls Hide(), not Close(): Wails v3.1.0 does not guarantee the WKWebView
 // helpers exit after Close(), and with GetAll() empty the next Dock reopen (main.go's reopenWindow)
@@ -124,35 +166,24 @@ func AttachCloseFlush(
 	isLastWindow func() bool,
 	quitting func() bool,
 ) {
-	var flushing atomic.Bool
+	gate := coordinator.Gate(key)
 	win.RegisterHook(wailsevents.Common.WindowClosing, func(event *application.WindowEvent) {
-		if !quitting() && coordinator.held(key) {
+		held, flush := gate.Request(quitting(), isLastWindow)
+		if held {
 			event.Cancel()
-			coordinator.sig.SignalTo(key, appevent.ChannelWindowCloseHeld)
 			return
 		}
-		if !flushing.CompareAndSwap(false, true) {
+		if flush == nil {
 			return
 		}
 		event.Cancel()
-		last := isLastWindow()
-		ack, done := coordinator.wait(key)
-		coordinator.sig.SignalTo(key, appevent.ChannelWindowFlushBeforeClose)
 		go func() {
-			select {
-			case <-ack:
-			case <-time.After(closeFlushTimeout):
-			}
-			done()
-			if last {
+			if flush() {
 				// Reused, not destroyed — see this function's own doc comment.
 				win.Hide()
-				// Hide emits no WindowClosing, so OnWindowClosing's Drop never runs: clear the
-				// count and release here, or a reopened window skips its next prompt.
-				coordinator.Drop(key)
 				// Safe because Hide() never emits WindowClosing: nothing re-enters this closure
-				// before this store, so no second real close slips past the CompareAndSwap.
-				flushing.Store(false)
+				// before Rearm, so no second real close slips past the gate.
+				gate.Rearm()
 				return
 			}
 			// Safe on every path into a close, quit handshake included. **[needs a Mac]**: only a
