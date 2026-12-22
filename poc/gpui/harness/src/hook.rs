@@ -110,7 +110,11 @@ pub fn mark<E: ParentElement>(el: E, id: impl Into<SharedString>, node: Node) ->
             },
             |_, (), _, _| {},
         )
+        // Without insets an absolute child sits at its static position, which padding and
+        // `justify_end` move.
         .absolute()
+        .top_0()
+        .left_0()
         .size_full(),
     )
 }
