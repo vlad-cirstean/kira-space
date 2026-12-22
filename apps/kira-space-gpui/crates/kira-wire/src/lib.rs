@@ -3,6 +3,7 @@
 mod custom;
 mod generated;
 
+use std::collections::BTreeMap;
 use std::marker::PhantomData;
 
 use serde::de::DeserializeOwned;
@@ -78,6 +79,20 @@ where
     T: Default + Deserialize<'de>,
 {
     Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
+}
+
+/// [`null_default`] of a map whose lists or maps may be `null` too.
+pub(crate) fn null_entries<'de, D, K, T>(deserializer: D) -> Result<BTreeMap<K, T>, D::Error>
+where
+    D: Deserializer<'de>,
+    K: Ord + Deserialize<'de>,
+    T: Default + Deserialize<'de>,
+{
+    let entries: BTreeMap<K, Option<T>> = null_default(deserializer)?;
+    Ok(entries
+        .into_iter()
+        .map(|(key, value)| (key, value.unwrap_or_default()))
+        .collect())
 }
 
 /// Skips a field Go omits when it holds its zero value.

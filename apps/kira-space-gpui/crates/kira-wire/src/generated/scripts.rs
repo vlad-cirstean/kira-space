@@ -78,7 +78,7 @@ pub struct Schedule {
     pub enabled: bool,
     pub confirm: bool,
     pub timeout: String,
-    #[serde(deserialize_with = "crate::null_default")]
+    #[serde(deserialize_with = "crate::null_entries")]
     pub params: BTreeMap<String, Vec<String>>,
     #[serde(rename = "taskId")]
     pub task_id: String,

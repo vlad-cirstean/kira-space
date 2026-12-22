@@ -106,7 +106,7 @@ pub struct NextFiresArgs {
 pub struct ScheduleArgs {
     #[serde(rename = "scriptId")]
     pub script_id: String,
-    #[serde(deserialize_with = "crate::null_default")]
+    #[serde(deserialize_with = "crate::null_entries")]
     pub secrets: BTreeMap<String, Vec<String>>,
 }
 
@@ -116,7 +116,7 @@ pub struct ScheduleArgs {
 pub struct ScheduleStartArgs {
     #[serde(rename = "scriptId")]
     pub script_id: String,
-    #[serde(deserialize_with = "crate::null_default")]
+    #[serde(deserialize_with = "crate::null_entries")]
     pub secrets: BTreeMap<String, Vec<String>>,
     pub hash: String,
 }
@@ -128,7 +128,7 @@ pub struct ConfirmArgs {
     #[serde(rename = "runId")]
     pub run_id: String,
     pub hash: String,
-    #[serde(deserialize_with = "crate::null_default")]
+    #[serde(deserialize_with = "crate::null_entries")]
     pub secrets: BTreeMap<String, Vec<String>>,
 }
 
@@ -157,7 +157,7 @@ pub struct LogPush {
 pub struct RunArgs {
     #[serde(rename = "scriptId")]
     pub script_id: String,
-    #[serde(deserialize_with = "crate::null_default")]
+    #[serde(deserialize_with = "crate::null_entries")]
     pub params: BTreeMap<String, Vec<String>>,
     pub prompt: Option<String>,
     #[serde(rename = "taskId")]
@@ -223,7 +223,7 @@ pub struct Preview {
 pub struct StartArgs {
     #[serde(rename = "scriptId")]
     pub script_id: String,
-    #[serde(deserialize_with = "crate::null_default")]
+    #[serde(deserialize_with = "crate::null_entries")]
     pub params: BTreeMap<String, Vec<String>>,
     pub prompt: Option<String>,
     #[serde(rename = "taskId")]

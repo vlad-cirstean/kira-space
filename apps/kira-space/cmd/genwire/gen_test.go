@@ -93,6 +93,7 @@ func TestTypeTable(t *testing.T) {
 		`#[serde(skip_serializing_if = "Option::is_none")]` + "\n    pub optional: Option<String>,",
 		`deserialize_with = "crate::null_default"` + ")]\n    pub slice: Vec<i64>,",
 		`skip_serializing_if = "BTreeMap::is_empty")]` + "\n    pub map: BTreeMap<String, i64>,",
+		`deserialize_with = "crate::null_entries"` + ")]\n    pub lists: BTreeMap<String, Vec<i64>>,",
 		`skip_serializing_if = "std::ops::Not::not")]` + "\n    pub flag: bool,",
 		"pub count: i64,",
 		"pub size: u64,",

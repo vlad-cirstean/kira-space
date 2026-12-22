@@ -130,7 +130,12 @@ func (g *generator) rust(t reflect.Type, path string) (*rtype, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	return g.u.rust(gt, path)
+	r, err := g.u.rust(gt, path)
+	// A result or payload has no field attribute to read a nested null with.
+	if err == nil && r.unreadNull() {
+		return nil, refuseNull(path)
+	}
+	return r, err
 }
 
 var errorType = reflect.TypeFor[error]()

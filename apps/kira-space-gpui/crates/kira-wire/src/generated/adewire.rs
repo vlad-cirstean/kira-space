@@ -1125,7 +1125,7 @@ pub struct RequiredService {
     pub script: String,
     #[serde(rename = "scriptId")]
     pub script_id: String,
-    #[serde(deserialize_with = "crate::null_default")]
+    #[serde(deserialize_with = "crate::null_entries")]
     pub params: BTreeMap<String, Vec<String>>,
     pub state: String,
     #[serde(rename = "runId")]

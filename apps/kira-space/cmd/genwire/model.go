@@ -37,6 +37,24 @@ type rtype struct {
 	nilable bool
 }
 
+// writesNull reports a type Go writes as `null` when nil.
+func (t *rtype) writesNull() bool { return t.kind == kindVec || t.kind == kindMap || t.nilable }
+
+// unreadNull reports a list or map holding values that may be `null`, which serde refuses.
+func (t *rtype) unreadNull() bool {
+	if t == nil {
+		return false
+	}
+	if (t.kind == kindVec || t.kind == kindMap) && t.elem.writesNull() {
+		return true
+	}
+	return t.elem.unreadNull()
+}
+
+func refuseNull(path string) error {
+	return fmt.Errorf("%s: a nil list or map nested here would fail to decode; add a decoder to kira-wire", path)
+}
+
 type declKind int
 
 const (
@@ -547,6 +565,14 @@ func (u *universe) fields(s *types.Struct, owner *decl, path string) ([]field, e
 		t, err := u.fieldType(f.typ, owner, f.owner, at)
 		if err != nil {
 			return nil, err
+		}
+		// A map field's own values have a decoder; nothing reads a null nested deeper.
+		inner := t
+		if t.kind == kindMap && t.elem.writesNull() {
+			inner = t.elem
+		}
+		if inner.unreadNull() {
+			return nil, refuseNull(at)
 		}
 		ident, wire := rustField(f.name)
 		if idents[ident] {

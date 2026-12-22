@@ -36,21 +36,22 @@ type Node struct {
 
 type Row struct {
 	Embedded
-	Pointer  *Inner          `json:"pointer"`
-	Optional *string         `json:"optional,omitempty"`
-	Slice    []int           `json:"slice"`
-	Map      map[string]int  `json:"map,omitempty"`
-	Flag     bool            `json:"flag,omitempty"`
-	Count    int64           `json:"count"`
-	Size     uint64          `json:"size"`
-	Level    Level           `json:"level"`
-	Plain    Plain           `json:"plain"`
-	State    State           `json:"state"`
-	At       time.Time       `json:"at"`
-	Free     any             `json:"free"`
-	Raw      json.RawMessage `json:"raw"`
-	Bytes    []byte          `json:"bytes"`
-	Type     string          `json:"type"`
+	Pointer  *Inner           `json:"pointer"`
+	Optional *string          `json:"optional,omitempty"`
+	Slice    []int            `json:"slice"`
+	Map      map[string]int   `json:"map,omitempty"`
+	Lists    map[string][]int `json:"lists"`
+	Flag     bool             `json:"flag,omitempty"`
+	Count    int64            `json:"count"`
+	Size     uint64           `json:"size"`
+	Level    Level            `json:"level"`
+	Plain    Plain            `json:"plain"`
+	State    State            `json:"state"`
+	At       time.Time        `json:"at"`
+	Free     any              `json:"free"`
+	Raw      json.RawMessage  `json:"raw"`
+	Bytes    []byte           `json:"bytes"`
+	Type     string           `json:"type"`
 	Anon     struct {
 		B string `json:"b"`
 	} `json:"anon"`

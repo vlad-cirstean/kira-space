@@ -79,7 +79,10 @@ func (m *module) attrs(f field) string {
 		out = append(out, "rename = "+strconv.Quote(f.json))
 	}
 	// Go writes a nil slice or map as null; a byte slice is the one string that can be nil.
-	if f.typ.kind == kindVec || f.typ.kind == kindMap || f.typ.nilable {
+	switch {
+	case f.typ.kind == kindMap && f.typ.elem.writesNull():
+		out = append(out, `deserialize_with = "crate::null_entries"`)
+	case f.typ.writesNull():
 		out = append(out, `deserialize_with = "crate::null_default"`)
 	}
 	if skip := skipFn(f); skip != "" {
