@@ -5,7 +5,7 @@ use gpui::{
     AnyElement, App, AppContext as _, ClipboardItem, Context, Div, Entity, FocusHandle,
     InteractiveElement, IntoElement, KeyBinding, MouseButton, MouseDownEvent, MouseMoveEvent,
     ParentElement, Pixels, Render, ScrollStrategy, SharedString, Styled, Subscription, Window,
-    actions, div, prelude::FluentBuilder, px,
+    actions, div, prelude::FluentBuilder, px, relative,
 };
 use gpui_component::{
     ActiveTheme, Sizable, Size,
@@ -15,7 +15,7 @@ use gpui_component::{
 use harness::Tokens;
 
 use crate::clipboard::{parse_delimited, to_tsv};
-use crate::source::{Cell, Source};
+use crate::source::{Cell, Source, TypeClass};
 
 pub type Table = TableState<GridDelegate>;
 
@@ -114,6 +114,8 @@ struct Editor {
 }
 
 const GUTTER_W: f32 = 56.0;
+/// Right space `DataTable` keeps in a header cell for a sort icon (`table_cell_padding().right`).
+const SORT_ICON_SPACE: Pixels = px(8.);
 const MIN_COL_W: f32 = 64.0;
 const FIRST_COL_W: f32 = 96.0;
 const MAX_COL_W: f32 = 480.0;
@@ -121,6 +123,14 @@ const SAMPLE_ROWS: usize = 50;
 const MAX_TEXT_CHARS: usize = 2_000;
 /// Advance of the data font in em; the width estimate for autofit.
 const MONO_ADVANCE: f32 = 0.6;
+/// Both cell paddings plus breathing room (`CELL_PADDING` in `page/columns.ts`).
+const CELL_PADDING: f32 = 20.0;
+/// Cell text line box in em (`.slick-cell` line height 18 px at 12 px).
+const LINE_HEIGHT: f32 = 1.5;
+/// Cell editor box height (the web input is 18 px, centred in the row).
+const EDITOR_H: f32 = 18.0;
+/// Inner left padding `Size::XSmall` gives a `Textarea`, cancelled so the text sits at the cell edge.
+const EDITOR_INSET: f32 = 4.0;
 
 #[derive(Clone, Copy)]
 pub struct Palette {
@@ -128,10 +138,13 @@ pub struct Palette {
     pub subtle: gpui::Rgba,
     pub border: gpui::Rgba,
     pub select: gpui::Rgba,
-    pub edge: gpui::Rgba,
     pub focus: gpui::Rgba,
     pub dirty: gpui::Rgba,
     pub chrome: gpui::Rgba,
+    pub head: gpui::Rgba,
+    pub number: gpui::Rgba,
+    pub boolean: gpui::Rgba,
+    pub temporal: gpui::Rgba,
 }
 
 impl Palette {
@@ -141,10 +154,22 @@ impl Palette {
             subtle: tokens.color("fg-subtle"),
             border: tokens.color("border"),
             select: tokens.color("select"),
-            edge: tokens.color("select-edge"),
             focus: tokens.color("focus"),
             dirty: tokens.color("warn"),
             chrome: tokens.color("bg-chrome"),
+            head: tokens.color("bg-elevated"),
+            number: tokens.color("syntax-number"),
+            boolean: tokens.color("syntax-keyword"),
+            temporal: tokens.color("syntax-control"),
+        }
+    }
+
+    fn type_color(&self, class: TypeClass) -> gpui::Rgba {
+        match class {
+            TypeClass::Number => self.number,
+            TypeClass::Boolean => self.boolean,
+            TypeClass::Temporal => self.temporal,
+            TypeClass::Text => self.fg,
         }
     }
 }
@@ -168,6 +193,9 @@ pub struct GridDelegate {
     palette: Palette,
     data_font: SharedString,
     font_size: Pixels,
+    head_size: Pixels,
+    small_size: Pixels,
+    #[cfg(feature = "bench")]
     row_height: Pixels,
     pad: Pixels,
     visible: Range<usize>,
@@ -195,6 +223,9 @@ impl GridDelegate {
             palette: Palette::load(tokens),
             data_font,
             font_size,
+            head_size: px(tokens.px("t-sm")),
+            small_size: px(tokens.px("t-xs")),
+            #[cfg(feature = "bench")]
             row_height: px(tokens.px("row-height")),
             pad: px(tokens.px("s-4")),
             visible: 0..0,
@@ -231,7 +262,7 @@ impl GridDelegate {
     }
 
     fn text_width(&self, chars: usize) -> f32 {
-        chars as f32 * f32::from(self.font_size) * MONO_ADVANCE + f32::from(self.pad) * 2.0
+        (chars as f32 * f32::from(self.font_size) * MONO_ADVANCE + CELL_PADDING).round()
     }
 
     fn build_columns(&self) -> Vec<Column> {
@@ -258,7 +289,7 @@ impl GridDelegate {
                 .max_width(px(MAX_COL_W))
                 .movable(false)
                 .p_0();
-            if info.numeric {
+            if info.class == TypeClass::Number {
                 column.text_right()
             } else {
                 column
@@ -281,24 +312,27 @@ impl GridDelegate {
         self.dirty_rows.insert(row);
     }
 
-    fn cell_div(&self, numeric: bool) -> Div {
+    /// Left padding clears the 1 px border the web cell has on its left.
+    fn cell_div(&self, class: TypeClass) -> Div {
         div()
             .size_full()
             .flex()
             .items_center()
-            .px(self.pad)
+            .pl(self.pad + px(1.))
+            .pr(self.pad)
             .border_r_1()
             .border_color(self.palette.border)
             .overflow_hidden()
             .whitespace_nowrap()
             .font_family(self.data_font.clone())
             .text_size(self.font_size)
-            .text_color(self.palette.fg)
-            .when(numeric, |this| this.justify_end())
+            .line_height(relative(LINE_HEIGHT))
+            .text_color(self.palette.type_color(class))
+            .when(class == TypeClass::Number, |this| this.justify_end())
     }
 
     fn data_cell(&self, row: usize, col: usize, cx: &mut Context<Table>) -> AnyElement {
-        let numeric = self.source.columns()[col].numeric;
+        let class = self.source.columns()[col].class;
         if let Some(editor) = self
             .editor
             .as_ref()
@@ -306,38 +340,44 @@ impl GridDelegate {
         {
             return div()
                 .size_full()
-                .border_1()
-                .border_color(self.palette.focus)
+                .flex()
+                .items_center()
                 .font_family(self.data_font.clone())
                 .text_size(self.font_size)
                 .child(
-                    Textarea::new(&editor.state)
-                        .appearance(false)
-                        .bordered(false)
-                        .p_0()
-                        .px(self.pad)
-                        .text_size(self.font_size)
-                        .h(self.row_height - px(2.)),
+                    div()
+                        .relative()
+                        .w_full()
+                        .h(px(EDITOR_H))
+                        .overflow_hidden()
+                        .child(
+                            Textarea::new(&editor.state)
+                                .with_size(Size::XSmall)
+                                .appearance(false)
+                                .bordered(false)
+                                .p_0()
+                                .ml(px(-EDITOR_INSET))
+                                .text_size(self.font_size)
+                                .line_height(px(EDITOR_H))
+                                .h(px(EDITOR_H)),
+                        )
+                        .child(
+                            div()
+                                .absolute()
+                                .inset_0()
+                                .border_1()
+                                .border_color(self.palette.focus),
+                        ),
                 )
                 .into_any_element();
         }
         let selected = self.selection.is_some_and(|s| s.contains(row, col));
-        let lead = self.selection.is_some_and(|s| s.lead == (row, col));
         let edited = self.edits.contains_key(&(row, col));
         let base = self
-            .cell_div(numeric)
+            .cell_div(class)
             .relative()
             .when(selected, |this| this.bg(self.palette.select))
             .when(edited, |this| this.text_color(self.palette.dirty))
-            .when(lead, |this| {
-                this.child(
-                    div()
-                        .absolute()
-                        .inset_0()
-                        .border_1()
-                        .border_color(self.palette.edge),
-                )
-            })
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |t, ev: &MouseDownEvent, window, cx| {
@@ -365,8 +405,11 @@ impl GridDelegate {
 
     fn gutter_cell(&self, row: usize, cx: &mut Context<Table>) -> AnyElement {
         let last = self.data_cols() - 1;
-        self.cell_div(true)
+        self.cell_div(TypeClass::Number)
             .relative()
+            .pl_0()
+            .bg(self.palette.head)
+            .text_size(self.small_size)
             .text_color(self.palette.subtle)
             .when(self.dirty_rows.contains(&row), |this| {
                 this.child(
@@ -688,38 +731,59 @@ impl TableDelegate for GridDelegate {
         _: &mut Window,
         cx: &mut Context<Table>,
     ) -> impl IntoElement {
+        // `DataTable` leaves `table_cell_padding().right` free for a sort icon, so the header's own
+        // line is drawn that far outside the content box, at the column edge.
         let base = div()
+            .relative()
             .size_full()
             .flex()
             .items_center()
-            .px(self.pad)
-            .border_r_1()
-            .border_color(self.palette.border)
-            .overflow_hidden()
-            .whitespace_nowrap()
+            .justify_between()
+            .pl(self.pad)
             .font_family(self.data_font.clone())
-            .text_size(self.font_size)
-            .text_color(self.palette.fg);
+            .text_size(self.head_size)
+            .text_color(self.palette.fg)
+            .child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .bottom_0()
+                    .right(-SORT_ICON_SPACE)
+                    .w(px(1.))
+                    .bg(self.palette.border),
+            );
         match col_ix.checked_sub(1) {
             None => base,
             Some(col) => {
                 let info = &self.source.columns()[col];
                 let rows = self.source.row_count();
-                base.when(info.numeric, |this| this.justify_end())
-                    .child(info.name.clone())
-                    .on_mouse_down(
-                        MouseButton::Left,
-                        cx.listener(move |t, ev: &MouseDownEvent, window, cx| {
-                            commit_edit(t, window, cx);
-                            t.delegate().focus.clone().focus(window, cx);
-                            let anchor = if ev.modifiers.shift {
-                                None
-                            } else {
-                                Some((0, col))
-                            };
-                            select(t, anchor, (rows - 1, col), cx);
-                        }),
+                base.child(
+                    div()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .child(info.name.clone()),
+                )
+                .when(info.primary_key, |this| {
+                    this.child(
+                        div()
+                            .text_size(self.small_size)
+                            .text_color(self.palette.dirty)
+                            .child("PK"),
                     )
+                })
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |t, ev: &MouseDownEvent, window, cx| {
+                        commit_edit(t, window, cx);
+                        t.delegate().focus.clone().focus(window, cx);
+                        let anchor = if ev.modifiers.shift {
+                            None
+                        } else {
+                            Some((0, col))
+                        };
+                        select(t, anchor, (rows - 1, col), cx);
+                    }),
+                )
             }
         }
     }
@@ -758,16 +822,18 @@ impl TableDelegate for GridDelegate {
 pub struct GridView {
     table: Entity<Table>,
     focus: FocusHandle,
+    status_bar: bool,
     _observe: Subscription,
 }
 
 impl GridView {
-    pub fn new(table: Entity<Table>, cx: &mut Context<Self>) -> Self {
+    pub fn new(table: Entity<Table>, status_bar: bool, cx: &mut Context<Self>) -> Self {
         let focus = table.read(cx).delegate().focus.clone();
         let observe = cx.observe(&table, |_, _, cx| cx.notify());
         Self {
             table,
             focus,
+            status_bar,
             _observe: observe,
         }
     }
@@ -899,22 +965,25 @@ impl Render for GridView {
             div().flex_1().min_h_0().child(
                 DataTable::new(&self.table)
                     .with_size(Size::Size(row_h))
+                    .header_row_height(row_h + px(1.))
                     .stripe(false)
                     .bordered(false),
             ),
         )
-        .child(
-            div()
-                .h(px(tokens.px("statusbar-h")))
-                .flex_none()
-                .flex()
-                .items_center()
-                .px(px(tokens.px("s-4")))
-                .bg(palette.chrome)
-                .text_size(px(tokens.px("t-sm")))
-                .text_color(palette.subtle)
-                .child(status),
-        )
+        .when(self.status_bar, |this| {
+            this.child(
+                div()
+                    .h(px(tokens.px("statusbar-h")))
+                    .flex_none()
+                    .flex()
+                    .items_center()
+                    .px(px(tokens.px("s-4")))
+                    .bg(palette.chrome)
+                    .text_size(px(tokens.px("t-sm")))
+                    .text_color(palette.subtle)
+                    .child(status),
+            )
+        })
     }
 }
 

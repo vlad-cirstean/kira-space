@@ -48,7 +48,13 @@ pub fn apply(tokens: &Tokens, cx: &mut App) {
     c.sidebar = t("bg-chrome");
     c.accent = t("bg-input");
     c.list_hover = t("bg-input");
-    c.table_hover = t("bg-input");
+    // The X server parks its pointer mid-screen, so a shot would show one hovered row; the web
+    // capture moves its mouse away for the same reason.
+    c.table_hover = if std::env::var_os("KIRA_POC_NO_HOVER").is_some() {
+        t("bg")
+    } else {
+        t("bg-input")
+    };
     c.list_active = t("select");
     c.table_active = t("select");
     c.table_active_border = t("select-edge");

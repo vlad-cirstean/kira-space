@@ -12,6 +12,19 @@ pub use tokens::Tokens;
 const WINDOW_W: f32 = 1024.0;
 const WINDOW_H: f32 = 640.0;
 
+/// `KIRA_POC_WINDOW=WxH` (CSS px) overrides the window size, so a shot can match a web region.
+fn window_size() -> (f32, f32) {
+    let Ok(spec) = std::env::var("KIRA_POC_WINDOW") else {
+        return (WINDOW_W, WINDOW_H);
+    };
+    spec.split_once('x')
+        .and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?)))
+        .unwrap_or_else(|| {
+            eprintln!("harness: KIRA_POC_WINDOW must be WxH, got {spec}");
+            std::process::exit(2)
+        })
+}
+
 /// Opens one window holding the view `build` returns, wrapped in `Root`.
 pub fn run<V: Render + 'static>(
     title: &'static str,
@@ -25,7 +38,8 @@ pub fn run<V: Render + 'static>(
             theme::apply(&tokens, cx);
             cx.set_global(tokens);
 
-            let bounds = Bounds::centered(None, size(px(WINDOW_W), px(WINDOW_H)), cx);
+            let (width, height) = window_size();
+            let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: Some(gpui::TitlebarOptions {

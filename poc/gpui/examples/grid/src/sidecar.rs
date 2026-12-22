@@ -9,7 +9,7 @@ use gpui::{AppContext as _, Context};
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::grid::Table;
-use crate::source::{Cell, ColumnInfo, Source};
+use crate::source::{Cell, ColumnInfo, ColumnMeta, Source};
 
 const PAGE_SIZE: usize = 1000;
 const MAX_PAGES: usize = 32;
@@ -44,15 +44,6 @@ struct CountResponse {
 #[derive(Deserialize)]
 struct ErrorBody {
     error: String,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct ColumnMeta {
-    name: String,
-    type_class: String,
-    nullable: bool,
-    is_primary_key: bool,
 }
 
 #[derive(Deserialize)]
@@ -184,16 +175,7 @@ impl SidecarSource {
         };
         let rows = client.count()?;
         let first = client.read(Cursor::Offset { offset: 0 })?;
-        let columns = first
-            .columns
-            .iter()
-            .map(|c| ColumnInfo {
-                name: c.name.clone().into(),
-                numeric: c.type_class == "number",
-                nullable: c.nullable,
-                primary_key: c.is_primary_key,
-            })
-            .collect();
+        let columns = first.columns.iter().map(ColumnInfo::from).collect();
         let pages = HashMap::from([(0, first)]);
         Ok(Self {
             client,

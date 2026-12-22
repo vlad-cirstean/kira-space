@@ -1,4 +1,5 @@
 use gpui::SharedString;
+use serde::Deserialize;
 
 use crate::sidecar::SidecarSource;
 
@@ -10,16 +11,58 @@ pub enum Cell {
     Text(SharedString),
 }
 
+/// Wire `typeClass`: decides alignment and colour.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TypeClass {
+    Number,
+    Boolean,
+    Temporal,
+    Text,
+}
+
+impl TypeClass {
+    fn parse(wire: &str) -> Self {
+        match wire {
+            "number" => Self::Number,
+            "boolean" => Self::Boolean,
+            "temporal" => Self::Temporal,
+            _ => Self::Text,
+        }
+    }
+}
+
 pub struct ColumnInfo {
     pub name: SharedString,
-    pub numeric: bool,
+    pub class: TypeClass,
     pub nullable: bool,
     pub primary_key: bool,
+}
+
+/// Column as the app's bridge describes it.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ColumnMeta {
+    name: String,
+    type_class: String,
+    nullable: bool,
+    is_primary_key: bool,
+}
+
+impl From<&ColumnMeta> for ColumnInfo {
+    fn from(c: &ColumnMeta) -> Self {
+        Self {
+            name: c.name.clone().into(),
+            class: TypeClass::parse(&c.type_class),
+            nullable: c.nullable,
+            primary_key: c.is_primary_key,
+        }
+    }
 }
 
 pub enum Source {
     Synthetic(Synthetic),
     Sidecar(SidecarSource),
+    Fixture(Fixture),
 }
 
 impl Source {
@@ -27,6 +70,7 @@ impl Source {
         match self {
             Self::Synthetic(s) => s.rows,
             Self::Sidecar(s) => s.row_count(),
+            Self::Fixture(s) => s.rows.len(),
         }
     }
 
@@ -34,13 +78,14 @@ impl Source {
         match self {
             Self::Synthetic(s) => &s.columns,
             Self::Sidecar(s) => s.columns(),
+            Self::Fixture(s) => &s.columns,
         }
     }
 
     /// Why rows are missing, if the source failed.
     pub fn problem(&self) -> Option<&str> {
         match self {
-            Self::Synthetic(_) => None,
+            Self::Synthetic(_) | Self::Fixture(_) => None,
             Self::Sidecar(s) => s.problem(),
         }
     }
@@ -49,6 +94,7 @@ impl Source {
         match self {
             Self::Synthetic(s) => s.cell(row, col),
             Self::Sidecar(s) => s.cell(row, col),
+            Self::Fixture(s) => s.cell(row, col),
         }
     }
 }
@@ -68,24 +114,26 @@ const WORDS: [&str; 8] = [
 
 impl Synthetic {
     pub fn new(rows: usize) -> Self {
-        let col = |name: &str, numeric: bool, nullable: bool, primary_key: bool| ColumnInfo {
+        use TypeClass::{Boolean, Number, Temporal, Text};
+        let col = |name: &str, class, nullable: bool, primary_key: bool| ColumnInfo {
             name: name.to_owned().into(),
-            numeric,
+            class,
             nullable,
             primary_key,
         };
         let mut columns = vec![
-            col("id", true, false, true),
-            col("active", false, false, false),
-            col("created_at", false, false, false),
-            col("amount", true, true, false),
-            col("label", false, false, false),
-            col("long_text", false, true, false),
-            col("two_lines", false, true, false),
-            col("maybe_null", false, true, false),
+            col("id", Number, false, true),
+            col("active", Boolean, false, false),
+            col("created_at", Temporal, false, false),
+            col("amount", Number, true, false),
+            col("label", Text, false, false),
+            col("long_text", Text, true, false),
+            col("two_lines", Text, true, false),
+            col("maybe_null", Text, true, false),
         ];
         for n in 1..=12 {
-            columns.push(col(&format!("col{n}"), n % 2 == 1, n % 5 == 0, false));
+            let class = if n % 2 == 1 { Number } else { Text };
+            columns.push(col(&format!("col{n}"), class, n % 5 == 0, false));
         }
         Self { rows, columns }
     }
@@ -134,6 +182,40 @@ impl Synthetic {
             }
         };
         Cell::Text(text.into())
+    }
+}
+
+/// One page of the app's own test data (`testdata/*.json`), as the bridge served it.
+pub struct Fixture {
+    columns: Vec<ColumnInfo>,
+    rows: Vec<Vec<Option<SharedString>>>,
+}
+
+#[derive(Deserialize)]
+struct FixtureFile {
+    columns: Vec<ColumnMeta>,
+    rows: Vec<Vec<Option<String>>>,
+}
+
+impl Fixture {
+    pub fn load(path: &str) -> Result<Self, String> {
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+        let file: FixtureFile = serde_json::from_str(&text).map_err(|e| format!("{path}: {e}"))?;
+        Ok(Self {
+            columns: file.columns.iter().map(ColumnInfo::from).collect(),
+            rows: file
+                .rows
+                .into_iter()
+                .map(|row| row.into_iter().map(|v| v.map(Into::into)).collect())
+                .collect(),
+        })
+    }
+
+    fn cell(&self, row: usize, col: usize) -> Cell {
+        match self.rows.get(row).and_then(|r| r.get(col)) {
+            Some(Some(text)) => Cell::Text(text.clone()),
+            _ => Cell::Null,
+        }
     }
 }
 

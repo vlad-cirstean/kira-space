@@ -2,7 +2,7 @@
 # Builds one example, runs it under Xvfb on lavapipe (software Vulkan) and writes shots/<name>.png.
 # Usage: scripts/run-headless.sh <example> [shot name] [-- example args]
 # Env: SCALE (2), SETTLE seconds after first paint (0.5), CARGO_TARGET_DIR (/tmp/gpui-target),
-# WM (window manager command, off by default).
+# WM (window manager command, off by default), KIRA_POC_WINDOW (WxH in CSS px), KIRA_POC_NO_HOVER.
 set -eu
 
 capture() {

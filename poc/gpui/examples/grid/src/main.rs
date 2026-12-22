@@ -14,7 +14,7 @@ use harness::Tokens;
 
 use grid::{GridDelegate, GridView};
 use sidecar::SidecarSource;
-use source::{Source, Synthetic};
+use source::{Fixture, Source, Synthetic};
 
 #[derive(Clone, Copy)]
 enum Scroll {
@@ -37,7 +37,13 @@ struct Args {
     check: bool,
     bench: bool,
     sidecar: Option<String>,
+    fixture: Option<String>,
+    status_bar: bool,
+    select: Option<Cells>,
+    edit: Option<(usize, usize)>,
 }
+
+type Cells = ((usize, usize), (usize, usize));
 
 fn parse_args() -> Args {
     let mut args = Args {
@@ -47,6 +53,10 @@ fn parse_args() -> Args {
         check: false,
         bench: false,
         sidecar: None,
+        fixture: None,
+        status_bar: true,
+        select: None,
+        edit: None,
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -70,15 +80,33 @@ fn parse_args() -> Args {
             "--check" => args.check = true,
             "--bench" => args.bench = true,
             "--sidecar" => args.sidecar = Some(it.next().unwrap_or_else(usage)),
+            "--fixture" => args.fixture = Some(it.next().unwrap_or_else(usage)),
+            "--no-status" => args.status_bar = false,
+            "--select" => {
+                args.select = Some(it.next().and_then(|v| cells(&v)).unwrap_or_else(usage))
+            }
+            "--edit" => args.edit = Some(it.next().and_then(|v| pair(&v)).unwrap_or_else(usage)),
             _ => usage(),
         }
     }
     args
 }
 
+/// `row,column`, both from 0.
+fn pair(text: &str) -> Option<(usize, usize)> {
+    let (row, col) = text.split_once(',')?;
+    Some((row.parse().ok()?, col.parse().ok()?))
+}
+
+/// `row,column:row,column`: anchor and lead.
+fn cells(text: &str) -> Option<Cells> {
+    let (anchor, lead) = text.split_once(':')?;
+    Some((pair(anchor)?, pair(lead)?))
+}
+
 fn usage<T>() -> T {
     eprintln!(
-        "usage: grid [--rows N] [--scroll top|middle|bottom] [--state selection|editor] [--check] [--bench] [--sidecar URL]"
+        "usage: grid [--rows N] [--scroll top|middle|bottom] [--state selection|editor] [--check] [--bench] [--sidecar URL | --fixture FILE] [--no-status] [--select R,C:R,C] [--edit R,C]"
     );
     std::process::exit(2)
 }
@@ -87,15 +115,22 @@ fn main() {
     let args = parse_args();
     harness::run("grid", move |window: &mut Window, cx| {
         let data_font = cx.theme().mono_font_family.clone();
-        let source = match &args.sidecar {
-            Some(url) => match SidecarSource::connect(url) {
+        let source = match (&args.sidecar, &args.fixture) {
+            (Some(url), _) => match SidecarSource::connect(url) {
                 Ok(s) => Source::Sidecar(s),
                 Err(message) => {
                     eprintln!("grid: cannot reach the sidecar at {url}: {message}");
                     std::process::exit(1);
                 }
             },
-            None => Source::Synthetic(Synthetic::new(args.rows)),
+            (None, Some(path)) => match Fixture::load(path) {
+                Ok(f) => Source::Fixture(f),
+                Err(message) => {
+                    eprintln!("grid: cannot load the fixture: {message}");
+                    std::process::exit(1);
+                }
+            },
+            (None, None) => Source::Synthetic(Synthetic::new(args.rows)),
         };
         let rows = source.row_count();
         grid::bind_keys(cx);
@@ -108,6 +143,13 @@ fn main() {
                 .col_selectable(false)
                 .col_movable(false);
             state.loop_selection = false;
+            if let Some((anchor, lead)) = args.select {
+                grid::select_range(&mut state, anchor, lead, cx);
+            }
+            if let Some((row, col)) = args.edit {
+                grid::select_cell(&mut state, row, col, cx);
+                grid::start_edit(&mut state, row, col, window, cx);
+            }
             match args.state {
                 State::Plain => {}
                 State::Selection => grid::select_range(&mut state, (2, 4), (5, 7), cx),
@@ -123,7 +165,7 @@ fn main() {
             }
             state
         });
-        let view = cx.new(|cx| GridView::new(table, cx));
+        let view = cx.new(|cx| GridView::new(table, args.status_bar, cx));
         if args.check {
             check::run(view.clone(), window, cx);
         }
