@@ -6,12 +6,12 @@ Rules: `P957.md`, "Go/no-go rules". One row per spike; verdict is `go`, `fallbac
 
 | Spike | Number | Limit | Verdict | Evidence |
 |---|---|---|---|---|
-| S1 host | copy spec green; parity 29 states; median 87 ms (start excluded), 128 ms (included) | specs, parity, median under 300 ms | go | 35ee3f5e2, fcb75d043 |
-| S1 picture | 4.385 % | over 8 per channel on under 0.5 % of pixels | fallback | c61d8e423 |
-| S1 facade | 3 of 3 on both hosts | two bodies unchanged | go | 3ebdae423 |
-| S2 stdio | empty p95 0.18 ms idle, 1.07 ms during bulk (quiet machine) | p95 at most 2 ms | go | 40add9977 |
-| S3 terminal | 1 to 8 pass; 50 MB largest gap 31 to 78 ms, echo 0 ms | all checks; gap and echo at most 100 ms | go | `bun test ./specs/terminal.spec.ts`, 9 pass; 8eb3c0723, a71e40498 |
-| S4 Mermaid | 5 diagram types plus journey in 2 themes | colour and theme | go | `bun test ./specs/mermaid.spec.ts`, 6 pass; 220bb0a8b |
+| S1 host | copy spec green; parity 29 states; median 87 ms (start excluded), 128 ms (included) | specs, parity, median under 300 ms | go | fcc31f0f3, 9fe036ef4 |
+| S1 picture | 4.385 % | over 8 per channel on under 0.5 % of pixels | fallback | 98165380f |
+| S1 facade | 3 of 3 on both hosts | two bodies unchanged | go | ab56282f7 |
+| S2 stdio | empty p95 0.18 ms idle, 1.07 ms during bulk (quiet machine) | p95 at most 2 ms | go | 63bafb82f |
+| S3 terminal | 1 to 8 pass; 50 MB largest gap 31 to 78 ms, echo 0 ms | all checks; gap and echo at most 100 ms | go | `bun test ./specs/terminal.spec.ts`, 9 pass; 7086ec9d1, 86769f176 |
+| S4 Mermaid | 5 diagram types plus journey in 2 themes | colour and theme | go | `bun test ./specs/mermaid.spec.ts`, 6 pass; b6c847080 |
 | S5 graph | worst case median p50 5.66 ms | p50 at most 16 ms | go | `graph <dump> --bench`, `bun test poc/gpui/specs/graph.spec.ts` |
 | S6 shortcut | fires once on X11; macOS not run yet | fires on X11, registers on macOS | pending Mac run 2 | `bun test poc/gpui/specs/windows.spec.ts` |
 | S7 macOS | 3 examples build, start, draw | builds, starts, draws | pending Mac run 2 | run 51132328465, `25a01f7d5` |
@@ -51,7 +51,7 @@ Found while doing it:
   one. The host sets reduced motion. P958 specs cannot test widget animation in process.
 - The frame-cap error names the command, not the last mark.
 - A hook mark on a padded or end-aligned element reported a box 8 to 9 px off (harness, fixed).
-  `specs/compare.ts` was not rerun after the fix.
+  `specs/compare.ts` rerun on the combined tree: no difference (below).
 - The example grid's arrow, page and home keys never reached it: the table's deeper bindings took
   them (fixed).
 
@@ -128,8 +128,8 @@ Faults and gaps, for the real terminal:
 `merman` 0.13.1 in `examples/mermaid`. Verdict `go`; fallback not needed.
 
 - `merman` needs its `parity-svg` feature: without it class, state, ER and image diagrams fail with
-  `MissingCapability`. Enabled in the spike manifest (fb8cb389f); `Cargo.lock` unchanged by it.
-- Direct dependencies of the two spikes: 48a5ac98d (`libc`, `roxmltree`, `serde_json`; no new package).
+  `MissingCapability`. Enabled in the spike manifest (326e51b13); `Cargo.lock` unchanged by it.
+- Direct dependencies of the two spikes: a9ebde43f (`libc`, `roxmltree`, `serde_json`; no new package).
 - Flowchart, sequence, class, state, ER and journey match theme tokens in both themes; a second theme changes
   them; zoom 2 doubles the pixel size; bad input shows the error and source. No label is cut off.
 - Sequence lifelines take the border token, signals the text token. Fill pixels are matched within 2, not 8,
@@ -148,7 +148,7 @@ Faults seen:
 
 ## S5. Git graph
 
-Commit `98733d6ce`. Data: `examples/graph/scripts/dump.ts` runs `layoutAppend` and `LayoutStore`. `repo`:
+Commit `3a9af3193`. Data: `examples/graph/scripts/dump.ts` runs `layoutAppend` and `LayoutStore`. `repo`:
 130 real commits (shallow clone), extended to 50,000 rows, 9 lanes, 112 edges over 64 rows. `busy`:
 50,000 rows, 12 lanes in every row.
 
@@ -173,7 +173,7 @@ RSS 215 to 219 MiB. No fallback.
 
 ## S6. Windows and global shortcut
 
-Commit `db5e997df`. `bun test poc/gpui/specs/windows.spec.ts`: 7 pass.
+Commit `08ba32e37`. `bun test poc/gpui/specs/windows.spec.ts`: 7 pass.
 
 - App menu (keyboard), context menu, dialog, second window, popup: open and close. Escape closes dialog,
   menu and popup, and the main view keeps focus. State shows in both windows. Closing one leaves the other.
@@ -195,11 +195,26 @@ Artifact `gpui-macos-smoke`.
 - All three start, show a window, take click and type. Pictures are not blank.
 - Logs: `font Inter not installed, using the system font` and the same for `JetBrains Mono`. The harness
   relies on installed fonts.
-- Run 2 (all examples, `testhost` on `grid-copy.spec.ts`, shortcut registration) is commit `09238eee4`,
+- Run 2 (all examples, `testhost` on `grid-copy.spec.ts`, shortcut registration) is commit `cf285a907`,
   to run after all streams land. The smoke script passed on Linux under Xvfb with the stream B binaries;
-  its `testhost` step was skipped there (needs stream A).
-- `86d90bfc5` adds `KIRA_POC_CARGO_FEATURES` to `driver.ts`, used only if a runner lacks the toolchain.
+  its `testhost` step was skipped there (needs stream A, run since: "Combined tree").
+- `939d71966` adds `KIRA_POC_CARGO_FEATURES` to `driver.ts`, used only if a runner lacks the toolchain.
 - Not testable here: look, feel and speed on real Apple hardware.
+
+## Combined tree
+
+Streams A, B, C landed; run on Linux under Xvfb, lavapipe.
+
+- `cargo fmt --check`, `cargo clippy --workspace -- -D warnings` (also `--all-targets --features
+  grid/bench`), `cargo build --workspace`: pass.
+- `grid-copy` 2 of 2 on `window` and `inprocess`; `parity` 1 of 1; facade 3 of 3 on both hosts;
+  `terminal` 9; `mermaid` 6; `graph` 2; `windows` 7. All pass.
+- `specs/compare.ts`: 613 values, 601 ok, 12 accepted, 0 differ. GPUI pictures pixel-identical.
+- `macos-smoke.sh build` and `run`: all seven examples ok, shortcut registered, `testhost`
+  `grid-copy` ok. No picture and no synthetic key on Linux (no `screencapture`, `osascript`).
+- Full pre-commit lint and typecheck: pass. Fixed one type error in `specs/graph.spec.ts`;
+  `poc/gpui/specs/tsconfig.json` is in no typecheck script.
+- Not rerun: timings (`time.ts`, `stdio_probe`, graph bench, `picture.ts`). Mac run 2 not run yet.
 
 ## Effects on later phases
 
