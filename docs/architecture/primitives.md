@@ -24,6 +24,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Hook endpoint (session events, usage) | `internal/harness/hookhttp` | `hook-endpoint` | A provider listener route that takes an agent post: `Handler` for events (decode, answer), `Guard` and `ReadBody` for any other route; never method, terminal header and token checks by hand. The runner relay keeps its own endpoint: it journals and answers from a desktop that may be offline |
 | Id generation | `internal/ids`, `packages/shared/ids.ts` | `id-gen` | Any new id |
 | In-memory TS cache | `lib:@tanstack/vue-query` | `cache` | Fetched state: TanStack Query cache. Other TS cache with size or ttl: add `lru-cache` first, never a `Map` with hand-written eviction |
+| Length-prefixed frames | `internal/lenframe` | - | Any uvarint(length) framed stream: `Append`, `Read` with a caller limit; never a hand-rolled prefix. The journal keeps its own checksummed records |
 | List virtualization | `lib:@tanstack/vue-virtual` | `virtualization` | Long lists |
 | Local storage sync | `lib:@vueuse/core` | `storage-sync` | Persisted UI state: `useStorage` (or `usePersistedState`) |
 | Loopback MCP HTTP server | `internal/mcphttp` | `mcp-http` | Any MCP endpoint on 127.0.0.1: `mcphttp.Listen` (bearer check, body cap, cross-origin guard, timeouts) |

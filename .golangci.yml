@@ -69,6 +69,7 @@ linters:
             - github.com/kirathecat/kira-studio/internal/ids
             - github.com/kirathecat/kira-studio/internal/fileservice
             - github.com/kirathecat/kira-studio/internal/bytering
+            - github.com/kirathecat/kira-studio/internal/lenframe
             - github.com/kirathecat/kira-studio/internal/kirapaths
             - github.com/kirathecat/kira-studio/internal/filelock
             - github.com/kirathecat/kira-studio/internal/localsock

@@ -1,5 +1,6 @@
 // Package proto is the kira-runner wire protocol: handshake on the raw link, length-prefixed CBOR
-// frames, and the smux multiplexing that follows the handshake. It imports nothing from Kira.
+// frames, and the smux multiplexing that follows the handshake. Its only Kira import is the stdlib
+// frame prefix, internal/lenframe.
 package proto
 
 import (
