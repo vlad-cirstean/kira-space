@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"go/constant"
 	"go/token"
@@ -268,26 +269,9 @@ func (u *universe) named(n *types.Named, path string) (*rtype, error) {
 	if d, ok := u.seen[n]; ok {
 		return &rtype{kind: kindDecl, decl: d}, nil
 	}
-	var key string
 	if obj.Pkg() != nil {
-		key = obj.Pkg().Path() + "." + obj.Name()
-		if t, ok := customJSON[key]; ok {
-			return t, nil
-		}
-		if name, ok := u.hand[key]; ok {
-			if name == "Json" {
-				return &rtype{kind: kindJSON}, nil
-			}
-			return &rtype{kind: kindCrate, name: name}, nil
-		}
-		if shape, ok := u.shapes[key]; ok {
-			d, err := u.declare(obj, declStruct)
-			if err != nil {
-				return nil, err
-			}
-			u.seen[n] = d
-			d.fields, err = u.fields(shape.Underlying().(*types.Struct), d, path)
-			return &rtype{kind: kindDecl, decl: d}, err
+		if t, ok, err := u.mapped(n, path); ok {
+			return t, err
 		}
 	}
 	if n.TypeArgs().Len() > 0 {
@@ -298,42 +282,72 @@ func (u *universe) named(n *types.Named, path string) (*rtype, error) {
 	}
 	switch under := n.Underlying().(type) {
 	case *types.Struct:
-		d, err := u.declare(obj, declStruct)
+		return u.structDecl(n, under, path)
+	case *types.Basic:
+		return u.namedBasic(n, under, path)
+	}
+	return u.rust(n.Underlying(), path)
+}
+
+// mapped is n's type when a table names it; ok is false when none does.
+func (u *universe) mapped(n *types.Named, path string) (t *rtype, ok bool, err error) {
+	key := n.Obj().Pkg().Path() + "." + n.Obj().Name()
+	if t, ok := customJSON[key]; ok {
+		return t, true, nil
+	}
+	if name, ok := u.hand[key]; ok {
+		if name == "Json" {
+			return &rtype{kind: kindJSON}, true, nil
+		}
+		return &rtype{kind: kindCrate, name: name}, true, nil
+	}
+	if shape, ok := u.shapes[key]; ok {
+		t, err := u.structDecl(n, shape.Underlying().(*types.Struct), path)
+		return t, true, err
+	}
+	return nil, false, nil
+}
+
+// structDecl declares n with the fields of s. It is seen before its fields, which may name it.
+func (u *universe) structDecl(n *types.Named, s *types.Struct, path string) (*rtype, error) {
+	d, err := u.declare(n.Obj(), declStruct)
+	if err != nil {
+		return nil, err
+	}
+	u.seen[n] = d
+	d.fields, err = u.fields(s, d, path)
+	return &rtype{kind: kindDecl, decl: d}, err
+}
+
+// namedBasic declares an integer type, or a string type with constants, as an enumeration; any
+// other basic type is its underlying one.
+func (u *universe) namedBasic(n *types.Named, under *types.Basic, path string) (*rtype, error) {
+	consts := u.consts(n)
+	isString := under.Info()&types.IsString != 0
+	if (!isString || len(consts) == 0) && under.Info()&types.IsInteger == 0 {
+		return basic(under, path)
+	}
+	kind := declString
+	var base string
+	if !isString {
+		kind = declInt
+		t, err := basic(under, path)
 		if err != nil {
 			return nil, err
 		}
-		u.seen[n] = d
-		d.fields, err = u.fields(under, d, path)
-		return &rtype{kind: kindDecl, decl: d}, err
-	case *types.Basic:
-		consts := u.consts(n)
-		isString := under.Info()&types.IsString != 0
-		if (isString && len(consts) > 0) || under.Info()&types.IsInteger != 0 {
-			kind := declString
-			var base string
-			if !isString {
-				kind = declInt
-				t, err := basic(under, path)
-				if err != nil {
-					return nil, err
-				}
-				base = t.name
-			}
-			d, err := u.declare(obj, kind)
-			if err != nil {
-				return nil, err
-			}
-			d.base = base
-			d.consts, err = constNames(obj, consts, isString)
-			if err != nil {
-				return nil, err
-			}
-			u.seen[n] = d
-			return &rtype{kind: kindDecl, decl: d}, nil
-		}
-		return basic(under, path)
+		base = t.name
 	}
-	return u.rust(n.Underlying(), path)
+	d, err := u.declare(n.Obj(), kind)
+	if err != nil {
+		return nil, err
+	}
+	d.base = base
+	d.consts, err = constNames(n.Obj(), consts, isString)
+	if err != nil {
+		return nil, err
+	}
+	u.seen[n] = d
+	return &rtype{kind: kindDecl, decl: d}, nil
 }
 
 func (u *universe) declare(obj *types.TypeName, kind declKind) (*decl, error) {
@@ -409,63 +423,88 @@ type jsonField struct {
 // jsonFields applies the encoding/json rules: exported fields, embedded structs flattened, and of
 // two fields with one name the shallower or the tagged one, else neither.
 func jsonFields(s *types.Struct, path string) ([]jsonField, error) {
-	var all []jsonField
-	visited := map[*types.Struct]bool{}
-	var walk func(s *types.Struct, depth int, order []int) error
-	walk = func(s *types.Struct, depth int, order []int) error {
-		if visited[s] {
-			return nil
-		}
-		visited[s] = true
-		defer delete(visited, s)
-		for i := range s.NumFields() {
-			v := s.Field(i)
-			tag := reflect.StructTag(s.Tag(i)).Get("json")
-			if tag == "-" {
-				continue
-			}
-			name, opts, _ := strings.Cut(tag, ",")
-			at := append(append([]int{}, order...), i)
-			if v.Embedded() && name == "" {
-				t := types.Unalias(v.Type())
-				// A nil embedded pointer omits its fields, which then read as their zero values.
-				if p, ok := t.Underlying().(*types.Pointer); ok {
-					t = types.Unalias(p.Elem())
-				}
-				if es, ok := t.Underlying().(*types.Struct); ok {
-					if err := walk(es, depth+1, at); err != nil {
-						return err
-					}
-					continue
-				}
-			}
-			if !v.Exported() {
-				continue
-			}
-			f := jsonField{name: name, tagged: name != "", depth: depth, order: at, typ: v.Type(), owner: v.Name()}
-			if f.name == "" {
-				f.name = v.Name()
-			}
-			for o := range strings.SplitSeq(opts, ",") {
-				switch o {
-				case "omitempty":
-					f.omitEmpty = true
-				case "omitzero":
-					f.omitZero = true
-				// Not an encoding/json option: only the shapes use it.
-				case "flatten":
-					f.flatten = true
-				case "string":
-					return fmt.Errorf("%s.%s: the string option is not supported", path, v.Name())
-				}
-			}
-			all = append(all, f)
-		}
-		return nil
-	}
-	if err := walk(s, 0, nil); err != nil {
+	w := fieldWalk{path: path, visited: map[*types.Struct]bool{}}
+	if err := w.walk(s, 0, nil); err != nil {
 		return nil, err
 	}
+	return dominantFields(w.all), nil
+}
+
+// fieldWalk collects every field a struct and its embedded structs offer.
+type fieldWalk struct {
+	path    string
+	visited map[*types.Struct]bool
+	all     []jsonField
+}
+
+func (w *fieldWalk) walk(s *types.Struct, depth int, order []int) error {
+	if w.visited[s] {
+		return nil
+	}
+	w.visited[s] = true
+	defer delete(w.visited, s)
+	for i := range s.NumFields() {
+		v := s.Field(i)
+		tag := reflect.StructTag(s.Tag(i)).Get("json")
+		if tag == "-" {
+			continue
+		}
+		name, opts, _ := strings.Cut(tag, ",")
+		at := append(append([]int{}, order...), i)
+		if es, ok := embeddedStruct(v); ok && name == "" {
+			if err := w.walk(es, depth+1, at); err != nil {
+				return err
+			}
+			continue
+		}
+		if !v.Exported() {
+			continue
+		}
+		f := jsonField{name: name, tagged: name != "", depth: depth, order: at, typ: v.Type(), owner: v.Name()}
+		if f.name == "" {
+			f.name = v.Name()
+		}
+		if err := f.options(opts); err != nil {
+			return fmt.Errorf("%s.%s: %w", w.path, v.Name(), err)
+		}
+		w.all = append(w.all, f)
+	}
+	return nil
+}
+
+// embeddedStruct is the struct v embeds, directly or by pointer: a nil embedded pointer omits its
+// fields, which then read as their zero values.
+func embeddedStruct(v *types.Var) (*types.Struct, bool) {
+	if !v.Embedded() {
+		return nil, false
+	}
+	t := types.Unalias(v.Type())
+	if p, ok := t.Underlying().(*types.Pointer); ok {
+		t = types.Unalias(p.Elem())
+	}
+	s, ok := t.Underlying().(*types.Struct)
+	return s, ok
+}
+
+func (f *jsonField) options(opts string) error {
+	for o := range strings.SplitSeq(opts, ",") {
+		switch o {
+		case "omitempty":
+			f.omitEmpty = true
+		case "omitzero":
+			f.omitZero = true
+		// Not an encoding/json option: only the shapes use it.
+		case "flatten":
+			f.flatten = true
+		case "string":
+			return errors.New("the string option is not supported")
+		}
+	}
+	return nil
+}
+
+// dominantFields drops the hidden fields of each name and keeps the declaration order.
+func dominantFields(all []jsonField) []jsonField {
 	byName := map[string][]jsonField{}
 	for _, f := range all {
 		byName[f.name] = append(byName[f.name], f)
@@ -484,7 +523,7 @@ func jsonFields(s *types.Struct, path string) ([]jsonField, error) {
 		out = append(out, group[0])
 	}
 	sort.Slice(out, func(i, j int) bool { return lessOrder(out[i].order, out[j].order) })
-	return out, nil
+	return out
 }
 
 func lessOrder(a, b []int) bool {

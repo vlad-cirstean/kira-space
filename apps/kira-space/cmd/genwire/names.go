@@ -3,6 +3,7 @@ package main
 import (
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // words splits an identifier or a dotted, colon separated or camelCase value into its words.
@@ -60,12 +61,17 @@ func snake(s string) string {
 	return strings.Join(w, "_")
 }
 
+func startsWithDigit(s string) bool {
+	r, _ := utf8.DecodeRuneInString(s)
+	return unicode.IsDigit(r)
+}
+
 func screaming(s string) string {
 	name := strings.ToUpper(snake(s))
 	if name == "" {
 		return "EMPTY"
 	}
-	if unicode.IsDigit([]rune(name)[0]) {
+	if startsWithDigit(name) {
 		return "V_" + name
 	}
 	return name
@@ -87,7 +93,7 @@ func rustField(json string) (ident, wire string) {
 	switch {
 	case name == "":
 		name = "field"
-	case unicode.IsDigit([]rune(name)[0]):
+	case startsWithDigit(name):
 		name = "f_" + name
 	}
 	wire = name
