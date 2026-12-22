@@ -4,10 +4,10 @@
 
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { binary } from './cargo';
 import { type App, launch, type NodeInfo } from './driver';
 
-const BINARY = resolve(process.env.CARGO_TARGET_DIR ?? '/tmp/gpui-target', 'debug/windows');
+const BINARY = binary('windows');
 
 let app: App;
 let display: string;

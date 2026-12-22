@@ -34,7 +34,7 @@ Builds the example, runs it under `xvfb-run` on lavapipe (software Vulkan), wait
 |---|---|---|
 | `SCALE` | `2` | `GPUI_X11_SCALE_FACTOR` |
 | `SETTLE` | `0.5` | seconds to wait after first paint |
-| `CARGO_TARGET_DIR` | `/tmp/gpui-target` | shared build dir |
+| `KIRA_CARGO_TARGET` | `~/.cache/kira-cargo-target` | shared target dir, see "Disk" |
 | `VK_ICD_FILENAMES` | `/usr/share/vulkan/icd.d/lvp_icd.json` | Vulkan driver |
 | `WM` | unset | window manager to start first, e.g. `openbox`; needed to show selections and carets |
 | `KIRA_POC_WINDOW` | `1024x640` | window size in CSS px, `WxH` |
@@ -153,7 +153,7 @@ Not refreshed: `shots/grid-sidecar*.png` (need the Go sidecar) predate the resty
 ## Real window
 
 ```sh
-cd apps/kira-space-gpui && cargo run --release -p hello
+scripts/cargo.sh run --release -p hello     # from the repo root
 ```
 
 On macOS only `hello`, `grid` and `editor` were built and started, on a CI runner. The Metal shader compiler comes with Xcode; the `gpui_platform` feature `runtime_shaders`
@@ -210,7 +210,8 @@ a large grid or a 5 MB file too slow.
 
 ## Disk
 
-One shared target dir, `/tmp/gpui-target`; parallel builds wait on its lock. Budget 3.5 GB: check
-`du -sh /tmp/gpui-target` and `df -h /tmp` before a cold build. Below 2 GB free: `rm -rf /tmp/gpui-target`.
-A `--release` build of `grid` needs its own dependency tree: measured 8 min 29 s cold, target dir 2.0 GB, so
-`/tmp/gpui-target-rel` plus the dev dir is about 5.5 GB. Check `df -h /tmp` first.
+Every cargo call goes through `scripts/cargo.sh` (repo root): one target dir for all worktrees, default
+`~/.cache/kira-cargo-target`. It is about 6 GB with dev, clippy and test artefacts of the PoC. A further worktree
+adds 3 MB for `check` and `lint`, and 75 MB per linked binary. Check `df -h` before a cold build. Below 2 GB free:
+delete the target dir. A `--release` build of `grid` needs its own dependency tree: measured 8 min 29 s cold,
+2.0 GB.

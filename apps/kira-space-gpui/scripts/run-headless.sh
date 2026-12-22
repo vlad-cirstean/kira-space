@@ -4,7 +4,7 @@
 #        scripts/run-headless.sh --serve <example> [-- example args]
 # --serve builds, starts Xvfb and runs the example with the automation hook on (KIRA_POC_HOOK=1),
 # stdin and stdout attached to the caller; the hook protocol is in harness/src/hook.rs.
-# Env: SCALE (2), SETTLE seconds after first paint (0.5), CARGO_TARGET_DIR (/tmp/gpui-target),
+# Env: SCALE (2), SETTLE seconds after first paint (0.5), KIRA_CARGO_TARGET (see scripts/cargo.sh),
 # WM (window manager command, off by default), KIRA_POC_WINDOW (WxH in CSS px), KIRA_POC_NO_HOVER.
 set -eu
 
@@ -70,12 +70,13 @@ fi
 [ "${1:-}" != -- ] || shift
 
 root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-/tmp/gpui-target}"
 export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 export GPUI_X11_SCALE_FACTOR="${SCALE:-2}"
 cd "$root"
 # `@0.0.0`: a bare `-p windows` also matches the `windows` crate in the lock.
-cargo build --locked -p "$example@0.0.0" >&2
+cargo="$root/../../scripts/cargo.sh"
+sh "$cargo" build --locked -p "$example@0.0.0" >&2
+bin="$(sh "$cargo" target-dir)/debug/$example"
 if [ -n "$serve" ]; then
   # xvfb-run backgrounds its command, which takes away stdin; Xvfb is started by hand instead.
   tmp="$(mktemp -d)"
@@ -89,9 +90,9 @@ if [ -n "$serve" ]; then
     [ "$tries" -lt 100 ] || { echo "run-headless: Xvfb not ready" >&2; exit 1; }
     sleep 0.1
   done
-  DISPLAY=":$(cat "$tmp/display")" KIRA_POC_HOOK=1 "$CARGO_TARGET_DIR/debug/$example" "$@"
+  DISPLAY=":$(cat "$tmp/display")" KIRA_POC_HOOK=1 "$bin" "$@"
   exit
 fi
 mkdir -p shots
 exec xvfb-run -a -s '-screen 0 2560x1600x24' sh "$root/scripts/run-headless.sh" --capture \
-  "$CARGO_TARGET_DIR/debug/$example" "$root/shots/$name.png" "$@"
+  "$bin" "$root/shots/$name.png" "$@"

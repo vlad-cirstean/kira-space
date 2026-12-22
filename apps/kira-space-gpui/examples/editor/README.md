@@ -7,7 +7,7 @@ nothing in the app imports it. Setup: `apps/kira-space-gpui/README.md`.
 
 ```sh
 apps/kira-space-gpui/scripts/run-headless.sh editor <shot> -- <args>     # WM=openbox shows selections and carets
-cargo run -p editor -- <args>                                 # real window, from apps/kira-space-gpui/
+scripts/cargo.sh run -p editor -- <args>                      # real window
 ```
 
 | Argument | Effect |
@@ -118,7 +118,7 @@ Beyond the table:
 Needs `apps/kira-space-gpui/README.md` setup. On macOS or a Linux desktop with a GPU, from `apps/kira-space-gpui/`:
 
 ```sh
-cargo build --release --locked -p editor
+scripts/cargo.sh build --release --locked -p editor
 ./target/release/editor --bench --repeat-to 5
 ./target/release/editor --folding --repeat-to 5 & pid=$!
 sleep 10; ps -o rss=,%cpu= -p $pid          # idle after highlight
@@ -128,4 +128,4 @@ ps -o rss=,time= -p $pid; kill $pid
 
 Save the 5 MB text for the app comparison: `./target/release/editor --repeat-to 5 --dump /tmp/five.sql`. Open it in
 Kira Space and read the same two columns for its main and WebView processes. Report scroll smoothness and typing
-lag by eye. Do not compare against the container numbers. If `CARGO_TARGET_DIR` is set, the binary is there.
+lag by eye. Do not compare against the container numbers. The binary is under `scripts/cargo.sh target-dir`.

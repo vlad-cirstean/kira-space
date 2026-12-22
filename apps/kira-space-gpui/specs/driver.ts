@@ -6,8 +6,9 @@
 // - `direct`: the example's own binary on the session's display, for a host without Xvfb.
 // Runs on Bun and Node, so `bun test` and Playwright Test both use it.
 
-import { type ChildProcessWithoutNullStreams, execFileSync, spawn } from 'node:child_process';
+import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
 import { resolve } from 'node:path';
+import { binary, buildCrate } from './cargo';
 
 export type Modifier = 'shift' | 'ctrl' | 'alt' | 'cmd';
 export type Button = 'left' | 'right';
@@ -51,13 +52,8 @@ const hostCommand = (
   const crate = kind === 'inprocess' ? 'testhost' : example;
   // For a host where the default feature set does not build (macOS without the Metal toolchain).
   const features = env.KIRA_POC_CARGO_FEATURES ? ['--features', env.KIRA_POC_CARGO_FEATURES] : [];
-  execFileSync('cargo', ['build', '--locked', '-p', `${crate}@0.0.0`, ...features], {
-    cwd: ROOT,
-    env,
-    stdio: ['ignore', 'ignore', 'inherit'],
-  });
-  const binary = resolve(ROOT, env.CARGO_TARGET_DIR ?? '/tmp/gpui-target', 'debug', crate);
-  return [binary, kind === 'inprocess' ? [example, ...args] : args];
+  buildCrate(crate, env, features);
+  return [binary(crate, env), kind === 'inprocess' ? [example, ...args] : args];
 };
 
 interface Pending {

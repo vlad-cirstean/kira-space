@@ -3,15 +3,14 @@
 
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { binary, buildCrate } from '../../../specs/cargo';
 import { channelGap, px, readImage } from '../../../specs/image';
 
 const ROOT = resolve(import.meta.dir, '../../..');
-const TARGET = process.env.CARGO_TARGET_DIR ?? '/tmp/gpui-target';
 const FIXTURE = `${ROOT}/examples/grid/testdata/spike-grid.json`;
 const ARGS = ['--fixture', FIXTURE, '--select', '2,3:5,6'];
 const env = {
   ...process.env,
-  CARGO_TARGET_DIR: TARGET,
   KIRA_POC_WINDOW: '746x440',
   KIRA_POC_NO_HOVER: '1',
   VK_ICD_FILENAMES: process.env.VK_ICD_FILENAMES ?? '/usr/share/vulkan/icd.d/lvp_icd.json',
@@ -26,12 +25,8 @@ execFileSync('sh', [`${ROOT}/scripts/run-headless.sh`, 'grid', 's1-window', '--'
   env,
   stdio: ['ignore', 'inherit', 'inherit'],
 });
-execFileSync('cargo', ['build', '--locked', '-p', 'testhost@0.0.0'], {
-  cwd: ROOT,
-  env,
-  stdio: ['ignore', 'ignore', 'inherit'],
-});
-execFileSync(`${TARGET}/debug/testhost`, ['--shot', headlessShot, 'grid', ...ARGS], {
+buildCrate('testhost', env);
+execFileSync(binary('testhost', env), ['--shot', headlessShot, 'grid', ...ARGS], {
   env: headlessEnv,
   stdio: ['ignore', 'inherit', 'inherit'],
 });

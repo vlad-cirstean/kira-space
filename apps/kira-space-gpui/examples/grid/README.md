@@ -12,7 +12,7 @@ From `apps/kira-space-gpui`, shots under lavapipe:
 scripts/run-headless.sh grid grid-top -- --rows 1000000 --scroll top      # also middle, bottom
 scripts/run-headless.sh grid grid-selection -- --state selection
 scripts/run-headless.sh grid grid-editor -- --state editor
-xvfb-run -a "$CARGO_TARGET_DIR/debug/grid" --check                       # scripted checks, exit 0 or 1
+xvfb-run -a "$(scripts/cargo.sh target-dir)/debug/grid" --check                       # scripted checks, exit 0 or 1
 bun test apps/kira-space-gpui/specs                                                  # real mouse and key input through the hook
 bun apps/kira-space-gpui/specs/compare.ts                                            # against the web app, see ../../README.md
 ```
@@ -36,7 +36,7 @@ Sidecar, from the repo root (`apps/kira-space/cmd/gridsidecar`, serves pages thr
 db="$(mktemp -d)/rows.db" && touch "$db"
 go run ./apps/kira-space/cmd/gridsidecar -db "$db" -seed 1000000      # 2.8 s
 go run ./apps/kira-space/cmd/gridsidecar -db "$db" &                  # 127.0.0.1:7071
-cd apps/kira-space-gpui && cargo run --locked -p grid -- --sidecar http://127.0.0.1:7071
+scripts/cargo.sh run --locked -p grid -- --sidecar http://127.0.0.1:7071
 ```
 
 Pages of 1000 rows. A neighbour of a loaded page uses the keyset token, a jump uses an offset. One request runs at
@@ -71,7 +71,7 @@ ok   select the last row, it is inside the visible range
 ```
 
 Copy and paste go through `Window::dispatch_action` with the grid focused, so key context and action wiring are
-exercised, but not the key bindings or the mouse. `cargo test -p grid`: 7 tests of the TSV and CSV parser (rules
+exercised, but not the key bindings or the mouse. `scripts/cargo.sh test -p grid`: 7 tests of the TSV and CSV parser (rules
 ported from `shared/clipboardFormats.ts`, plus an empty line inside a column).
 
 ## Measurements
@@ -108,9 +108,9 @@ process memory, so 218 MiB is not a number to compare with the app), idle CPU. R
 `apps/kira-space-gpui` (not run by us):
 
 ```sh
-cargo run --release --locked -p grid -- --rows 1000000
-cargo run --release --locked -p grid --features bench -- --rows 1000000 --bench
-MTL_HUD_ENABLED=1 cargo run --release --locked -p grid          # macOS: live frame rate and GPU time
+scripts/cargo.sh run --release --locked -p grid -- --rows 1000000
+scripts/cargo.sh run --release --locked -p grid --features bench -- --rows 1000000 --bench
+MTL_HUD_ENABLED=1 scripts/cargo.sh run --release --locked -p grid          # macOS: live frame rate and GPU time
 ps -o rss=,%cpu= -p "$(pgrep -x grid)"                          # RAM in KiB and CPU, idle and while scrolling
 footprint "$(pgrep -x grid)"                                    # macOS: memory as Activity Monitor counts it
 go run ./apps/kira-space/cmd/g1measure                          # repo root: same RAM figure for the app
@@ -146,7 +146,7 @@ phase's scenario). Cost to close: small, medium or large.
 | Copy as TSV | yes, NULL empty | yes, full text, quoted by the app's rules; refuses over 100,000 cells or an unloaded row, says so in the status line | own | `--check` step 1 | none |
 | Copy as CSV, JSON, INSERT | yes | no | missing | none | medium: port `clipboardFormats.ts` |
 | Paste TSV | yes, from anchor | yes, from the top-left selected cell, clipped at the last row and column (count in status line) | own | `--check` step 2 | none |
-| Paste CSV | yes | parser handles it (rectangular CSV only); through the UI not tried | own | `cargo test -p grid` | none |
+| Paste CSV | yes | parser handles it (rectangular CSV only); through the UI not tried | own | `scripts/cargo.sh test -p grid` | none |
 | Paste past the last row | rows become inserts | clipped, no inserts | missing | source `paste` | large: needs the staged-insert model |
 | Multi-line paste in one cell | yes | yes, in grid (quoted field) and in the open editor | own + library | `--check` steps 2 and 3 | none |
 | Editor open and close | double click, enter, f2; enter, tab, escape, blur | same bindings; commit stores a staged edit; blur commits | own + library | open: `grid-editor.png`; commit and NULL kept: `--check` steps 3 and 4; Enter commit with typed text: `specs/grid-copy.spec.ts`; blur, text selected on open: not tried (selection not visible in the shot) | small to verify |

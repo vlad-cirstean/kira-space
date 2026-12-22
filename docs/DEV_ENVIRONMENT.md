@@ -1096,3 +1096,13 @@ Every name read or set in Go. "Set by" says who supplies it; "you" means set it 
 Rust workspace, outside the Go and bun builds; nothing in the shipped app imports it. Needs its own pinned
 toolchain (1.100.1, installed by `rustup` on first `cargo` call) and apt packages. Setup and usage:
 [`apps/kira-space-gpui/README.md`](../apps/kira-space-gpui/README.md).
+
+Run cargo only through `scripts/cargo.sh` (from any directory of the worktree): `scripts/cargo.sh check -p <crate>`,
+`scripts/cargo.sh lint --workspace --all-targets` for clippy, `scripts/cargo.sh test -p <crate>`. All worktrees share
+one target dir (`KIRA_CARGO_TARGET`, default `~/.cache/kira-cargo-target`), so dependencies build once. Plain `cargo`
+against it gives false passes: checked 2026-12-22, a worktree with a type error printed `Finished` after another
+worktree's build. The script's `RUSTC_WORKSPACE_WRAPPER` path, one per worktree, keeps member artefacts apart. Same
+check through the script: type error, clippy warning and failing test each fail in the second worktree; dependencies
+are not rebuilt there; a fresh `check` takes under 1 s; two checks at once stay correct (about 1 s each). A target
+binary's name is shared between worktrees: run it right after building it.
+
