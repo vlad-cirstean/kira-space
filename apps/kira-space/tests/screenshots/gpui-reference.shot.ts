@@ -248,7 +248,7 @@ test('gpui reference console', async ({ relaunch }) => {
   const view = page.locator('[data-testid="console-view"]');
   await expect(view).toBeVisible();
   // Text without indented lines: pasted indentation is indented again by Monaco's auto indent.
-  await typeInto(view, page, sql.trimEnd(), { paste: true });
+  await typeInto(view, page, sql, { paste: true });
   await expect(view.locator('.view-lines')).toContainText('where id = 4217');
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await expect(view.locator('.monaco-editor.focused')).toHaveCount(0);
