@@ -66,17 +66,18 @@ pub async fn run(
                 continue;
             }
         };
-        let (len, cursors, selected, matches) = cx.update(|app| {
+        let (len, cursors, selected, matches, problems) = cx.update(|app| {
             let s = state.read(app);
             (
                 s.value().len(),
                 s.selections().len(),
                 s.selected_range(),
                 s.search_session().matcher.len(),
+                s.diagnostics().map_or(0, |d| d.len()),
             )
         });
         eprintln!(
-            "key: {label} handled={handled} dispatch={took:.1}ms len={len} cursors={cursors} selected={selected:?} matches={matches}"
+            "key: {label} handled={handled} dispatch={took:.1}ms len={len} cursors={cursors} selected={selected:?} matches={matches} problems={problems}"
         );
     }
     done.set(true);
