@@ -1,9 +1,10 @@
 {
   "path": ["apps", "packages"],
-  "format": ["typescript", "vue"],
+  "format": ["typescript", "vue", "rust"],
   "ignore": [
     "**/node_modules/**",
     "**/dist/**",
+    "**/target/**",
     "**/generated/**",
     "**/protocol/wire/**",
     "**/bindings/**",

@@ -1,0 +1,50 @@
+import { describe, expect, test } from 'bun:test';
+import { extractUnits, matchFamilies } from './families';
+
+const found = (file: string, src: string) =>
+  matchFamilies(extractUnits(file, src)).map((m) => `${m.family}:${m.unit.name}`);
+
+describe('Rust units', () => {
+  test('functions and methods end at their own brace; the test module is skipped', () => {
+    const src = [
+      'impl A {',
+      '    pub(crate) async fn one(&self) {',
+      '        go();',
+      '    }',
+      '}',
+      'fn two() {}',
+      '#[cfg(test)]',
+      'mod tests {',
+      '    fn helper() {}',
+      '}',
+    ].join('\n');
+    expect(extractUnits('a.rs', src).map((u) => [u.name, u.start, u.end])).toEqual([
+      ['one', 2, 4],
+      ['two', 6, 6],
+    ]);
+  });
+});
+
+describe('Rust families', () => {
+  const rows: [string, string, string[]][] = [
+    ['a.rs', 'fn go() {\n    Command::new("git").spawn();\n}', ['spawn:go']],
+    ['a.rs', 'fn go() {\n    runner.start("git");\n}', []],
+    ['crates/kira-backend/src/sidecar.rs', 'fn go() {\n    Command::new(path);\n}', []],
+    [
+      'a.rs',
+      'fn typed(&mut self, cx: &mut Context<Self>) {\n    self.wait = Some(cx.spawn(async move |_, cx| {\n        cx.background_executor().timer(DELAY).await;\n    }));\n}',
+      ['debounce:typed'],
+    ],
+    ['a.rs', 'fn settle(cx: &mut App) {\n    cx.background_executor().timer(DELAY);\n}', []],
+    ['a.rs', 'fn lru_get(k: u32) {}', ['cache:lru_get']],
+    ['a.rs', 'fn get() {\n    let m: Mutex<HashMap<u32, u32>> = seen();\n}', ['cache:get']],
+    ['a.rs', 'fn get() {\n    let m: HashMap<u32, u32> = seen();\n}', []],
+    ['a.rs', 'fn next_id() -> u64 {\n    0\n}', ['id-gen:next_id']],
+    ['a.rs', 'fn identity() -> u64 {\n    0\n}', []],
+  ];
+  for (const [file, src, want] of rows) {
+    test(`${file}: ${src.split('\n')[0]} ${want.join()}`, () => {
+      expect(found(file, src)).toEqual(want);
+    });
+  }
+});

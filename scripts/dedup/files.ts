@@ -7,7 +7,7 @@ const BINARY_EXT = /\.(?:png|webp|jpe?g|ico|icns|svg|bin|sb|woff2?|golden)$/i;
 const DATA_EXT =
   /\.(?:jsonl?|jsonc|tsv|txt|csv|xml|plist|mmd|sum|lock|sha256|pub|gitkeep|keep|webmanifest)$/i;
 const SOURCE_EXT =
-  /\.(?:go|ts|mts|mjs|js|vue|sql|sh|lua|ya?ml|astro|css|html|proto|fbs|toml|mod)$/i;
+  /\.(?:go|ts|mts|mjs|js|vue|rs|sql|sh|lua|ya?ml|astro|css|html|proto|fbs|toml|mod)$/i;
 const CONFIG_JSON =
   /(?:^|\/)(?:package\.json|tsconfig[^/]*\.json|components\.json)$|^(?:biome|knip)\.json$|^\.jscpd\.json$|^\.mcp\.json$/;
 const TEST_FILE = /(?:_test\.go|\.spec\.ts|\.test\.ts|\.shot\.ts)$/;

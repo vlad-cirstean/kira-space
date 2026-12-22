@@ -36,6 +36,8 @@
     "family.virtualization": 9,
     "go.prod": 675,
     "go.test": 304,
+    "rs.prod": 75,
+    "rs.test": 0,
     "ts.prod": 3304,
     "ts.test": 14482
   }

@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 /**
  * Duplication ratchet, lower-only. Usage: bun run lint:dup [--update]
- * Metrics, prod and test apart (generated and exemption paths excluded): `ts.*` jscpd lines in
- * clones, `go.*` dupl lines in clones, `family.<id>` implementation counts (prod only).
+ * Metrics, prod and test apart (generated and exemption paths excluded): `ts.*` and `rs.*` jscpd
+ * lines in clones, `go.*` dupl lines in clones, `family.<id>` implementation counts (prod only).
  * Fails when a metric is above scripts/dedup/baseline.json; `--update` writes only lowered values.
  */
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -105,7 +105,7 @@ function scopeFiles(): Scope {
   for (const path of git(['ls-files', '-z']).split('\0').filter(Boolean)) {
     const abs = join(ROOT, path);
     if (!existsSync(abs) || skip.some((re) => re.test(path))) continue;
-    const head = /\.(?:go|ts|mts|mjs|js|vue)$/.test(path)
+    const head = /\.(?:go|rs|ts|mts|mjs|js|vue)$/.test(path)
       ? readFileSync(abs, 'utf8').split('\n', 5)
       : null;
     const v = classify(path, head, new Set());
@@ -116,8 +116,15 @@ function scopeFiles(): Scope {
 
 const run = (cmd: string[], input?: string) => runCmd(cmd, ROOT, { input });
 
-async function jscpd(files: string[]): Promise<Instance[]> {
-  const jsFiles = files.filter((f) => /\.(?:ts|mts|mjs|js|vue)$/.test(f));
+const SCRIPT_FILES = { format: 'typescript,javascript,vue', ext: /\.(?:ts|mts|mjs|js|vue)$/ };
+const RUST_FILES = { format: 'rust', ext: /\.rs$/ };
+
+async function jscpd(
+  files: string[],
+  { format, ext }: { format: string; ext: RegExp },
+): Promise<Instance[]> {
+  const jsFiles = files.filter((f) => ext.test(f));
+  if (jsFiles.length === 0) return [];
   const dir = mkdtempSync(join(tmpdir(), 'jscpd-'));
   try {
     writeFileSync(join(dir, 'config.json'), '{}');
@@ -126,7 +133,7 @@ async function jscpd(files: string[]): Promise<Instance[]> {
       '-c',
       join(dir, 'config.json'),
       '--format',
-      'typescript,javascript,vue',
+      format,
       '--min-tokens',
       String(JSCPD_MIN_TOKENS),
       '--min-lines',
@@ -162,7 +169,7 @@ async function dupl(files: string[]): Promise<Instance[]> {
 function familyMembers(files: readonly string[]): Map<string, { file: string; start: number }[]> {
   const out = new Map<string, { file: string; start: number }[]>();
   for (const file of files) {
-    if (!/\.(?:go|ts|mts|mjs|js|vue)$/.test(file)) continue;
+    if (!/\.(?:go|rs|ts|mts|mjs|js|vue)$/.test(file)) continue;
     const units = extractUnits(file, readFileSync(join(ROOT, file), 'utf8'));
     for (const m of matchFamilies(units)) {
       const list = out.get(m.family) ?? [];
@@ -181,15 +188,19 @@ interface Measured {
 
 async function measure(): Promise<Measured> {
   const scope = scopeFiles();
-  const [tsProd, tsTest, goProd, goTest] = await Promise.all([
-    jscpd(scope.prod),
-    jscpd(scope.test),
+  const [tsProd, tsTest, rsProd, rsTest, goProd, goTest] = await Promise.all([
+    jscpd(scope.prod, SCRIPT_FILES),
+    jscpd(scope.test, SCRIPT_FILES),
+    jscpd(scope.prod, RUST_FILES),
+    jscpd(scope.test, RUST_FILES),
     dupl(scope.prod),
     dupl(scope.test),
   ]);
   const instances = new Map([
     ['ts.prod', tsProd],
     ['ts.test', tsTest],
+    ['rs.prod', rsProd],
+    ['rs.test', rsTest],
     ['go.prod', goProd],
     ['go.test', goTest],
   ]);

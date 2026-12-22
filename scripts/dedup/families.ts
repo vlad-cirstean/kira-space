@@ -15,7 +15,8 @@ export interface Family {
   id: string;
   go?: Rule;
   ts?: Rule;
-  lib?: { go?: RegExp; ts?: RegExp };
+  rs?: Rule;
+  lib?: { go?: RegExp; ts?: RegExp; rs?: RegExp };
 }
 
 export interface Unit {
@@ -23,7 +24,7 @@ export interface Unit {
   file: string;
   start: number;
   end: number;
-  lang: 'go' | 'ts';
+  lang: 'go' | 'ts' | 'rs';
   body: string;
 }
 
@@ -36,6 +37,11 @@ export const FAMILIES: readonly Family[] = [
     ts: {
       name: n('debounce|throttle|coalesce'),
       body: /setTimeout[\s\S]*clearTimeout|clearTimeout[\s\S]*setTimeout/,
+    },
+    rs: {
+      name: n('debounce|throttle|coalesce'),
+      // A timer task kept in a field: replacing it cancels the run before.
+      body: /\.\w+\s*=\s*(?:Some\(\s*)?cx\.spawn(?:_in)?\([\s\S]*?\.timer\(/,
     },
     lib: {
       go: /fswatch\.NewDebouncer/,
@@ -57,6 +63,7 @@ export const FAMILIES: readonly Family[] = [
     id: 'id-gen',
     go: { name: n('newid|genid|nanoid|uuid'), body: /rand\.Read\(/ },
     ts: { name: n('newid|genid|nanoid|uuid'), body: /crypto\.randomUUID\(/ },
+    rs: { name: n('new_?id|gen_?id|next_?id|nanoid|uuid'), body: /Uuid::new_v|getrandom::|rand::/ },
     lib: { go: /internal\/ids|\bids\.New/, ts: /@shared\/ids/ },
   },
   {
@@ -107,6 +114,12 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)internal\/(?:shell|execcmd)\//,
     },
     ts: { name: n('spawn|runcmd|execcmd') },
+    rs: {
+      name: n('run_?cmd|exec_?cmd'),
+      body: /\bCommand::new\(/,
+      // Owns the sidecar child.
+      notIn: /(?:^|\/)crates\/kira-backend\/src\//,
+    },
   },
   {
     id: 'cache',
@@ -115,6 +128,10 @@ export const FAMILIES: readonly Family[] = [
       body: /sync\.(?:RW)?Mutex[\s\S]*map\[|map\[[\s\S]*\.Lock\(\)/,
     },
     ts: { name: n('cache|lru|memo'), body: /new Map\(\)[\s\S]*(?:ttl|expire|evict|\.delete\()/i },
+    rs: {
+      name: n('cache|lru|memo'),
+      body: /(?:Mutex|RwLock)<(?:Hash|BTree)Map|(?:Hash|BTree)Map[\s\S]*\.(?:pop_first|evict|retain)\(/,
+    },
     lib: { ts: /lru-cache/ },
   },
   {
@@ -322,6 +339,9 @@ const GO_FUNC = /^func\s+(?:\(\s*\w*\s*\*?\s*[\w.[\], ]+\)\s*)?(\w+)/;
 const TS_FUNC = /^(?:export\s+)?(?:default\s+)?(?:async\s+)?function\*?\s+(\w+)/;
 const TS_CONST =
   /^(?:export\s+)?const\s+(\w+)(?:\s*:[^=]+)?\s*=\s*(?:async\s*)?(?:\(|function\b|\w+\s*=>)/;
+const RS_FUNC =
+  /^(\s*)(?:pub(?:\([^)]*\))?\s+)?(?:const\s+)?(?:async\s+)?(?:unsafe\s+)?(?:extern\s+"C"\s+)?fn\s+(\w+)/;
+const RS_TEST_MOD = /^\s*(?:pub\s+)?mod\s+\w+/;
 const CLOSERS = /^(?:\}|\)|\]);?\)?;?\s*$|^\}\)\);?\s*$/;
 
 /** End line (1-based) of the unit at 0-based `from`: next column-0 closer, or the line itself. */
@@ -340,13 +360,47 @@ function unitEnd(lines: readonly string[], from: number, braceLang: boolean): nu
   return lines.length;
 }
 
-/** Line-based unit extractor for Go, TS/JS and Vue (one component unit per SFC). */
+/** Index of the `#[cfg(test)]` module that ends a Rust file, else the line count. */
+function rustTestsFrom(lines: readonly string[]): number {
+  const at = lines.findIndex(
+    (l, i) => l.trim() === '#[cfg(test)]' && RS_TEST_MOD.test(lines[i + 1] ?? ''),
+  );
+  return at < 0 ? lines.length : at;
+}
+
+/** Rust functions and methods, each ending at the brace of its own indentation. */
+function rustUnits(file: string, lines: readonly string[]): Unit[] {
+  const out: Unit[] = [];
+  const stop = rustTestsFrom(lines);
+  for (let i = 0; i < stop; i++) {
+    const m = RS_FUNC.exec(lines[i]);
+    if (!m) continue;
+    let end = i + 1;
+    // A signature ending in `;` (trait method) and a one-line body are the whole unit.
+    if (!/[;}]\s*$/.test(lines[i])) {
+      while (end < stop && lines[end] !== `${m[1]}}`) end++;
+      end++;
+    }
+    out.push({
+      name: m[2],
+      file,
+      start: i + 1,
+      end,
+      lang: 'rs',
+      body: lines.slice(i, end).join('\n'),
+    });
+  }
+  return out;
+}
+
+/** Line-based unit extractor for Go, Rust, TS/JS and Vue (one component unit per SFC). */
 export function extractUnits(file: string, text: string): Unit[] {
   const lines = text.split('\n');
   if (file.endsWith('.vue')) {
     const base = file.slice(file.lastIndexOf('/') + 1).replace(/\.vue$/, '');
     return [{ name: base, file, start: 1, end: lines.length, lang: 'ts', body: text }];
   }
+  if (file.endsWith('.rs')) return rustUnits(file, lines);
   const go = file.endsWith('.go');
   const out: Unit[] = [];
   lines.forEach((line, i) => {
