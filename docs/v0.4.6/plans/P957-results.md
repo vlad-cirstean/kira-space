@@ -10,8 +10,8 @@ Rules: `P957.md`, "Go/no-go rules". One row per spike; verdict is `go`, `fallbac
 | S1 picture | 4.385 % | over 8 per channel on under 0.5 % of pixels | fallback | c61d8e423 |
 | S1 facade | 3 of 3 on both hosts | two bodies unchanged | go | 3ebdae423 |
 | S2 stdio | empty p95 0.18 ms idle, 1.07 ms during bulk (quiet machine) | p95 at most 2 ms | go | 40add9977 |
-| S3 terminal | | all checks | | |
-| S4 Mermaid | | colour and theme | | |
+| S3 terminal | 1 to 8 pass; 50 MB largest gap 31 to 78 ms, echo 0 ms | all checks; gap and echo at most 100 ms | go | `bun test ./specs/terminal.spec.ts`, 9 pass; 8eb3c0723, a71e40498 |
+| S4 Mermaid | 5 diagram types plus journey in 2 themes | colour and theme | go | `bun test ./specs/mermaid.spec.ts`, 6 pass; 220bb0a8b |
 | S5 graph | | p50 at most 16 ms | | |
 | S6 shortcut | | fires on X11, registers on macOS | | |
 | S7 macOS | | builds, starts, draws | | |
@@ -101,7 +101,50 @@ mixed in any run.
 
 ## S3. Terminal
 
+`alacritty_terminal` 0.26.0 in `examples/terminal`. Verdict `go`; fallback not needed.
+
+Host: `direct` on a private Xvfb (`specs/xvfb.ts`), not the harness window host. Real X window, lavapipe,
+scale 2, screenshots possible.
+
+- Checks 1 to 7 pass: `vim` screen equals `tmux capture-pane`, `less`, `claude` v2.1.355 start screen with an
+  empty `HOME` (drawn, redrawn on resize, no prompt), colours and wide characters, wrapped selection copy,
+  5,000 lines scrollback, bracketed paste, OSC 8 and plain URL (recorded, nothing opened).
+- 50 MB, no other cargo or rustc running, load average 2.8 to 3.0: three spec runs of two passes each.
+  Largest gap 31 to 46 ms, 1.4 to 1.8 s per 50 MB, key echoed 0 ms after the end, RSS 177 to 194 MiB
+  (about 17 MiB growth), history capped at 5,000. In the full spec run afterwards: 65 and 78 ms.
+- Same test with other streams building (load average 6.5 to 10 on 4 cores): gaps 58 to 103 ms; two runs
+  missed the limit (102, 103 ms). Real hardware is not measured.
+
+Faults and gaps, for the real terminal:
+- Box drawing uses font glyphs, taller than the 16 px cell: vertical strokes stick out past corners. Draw
+  box glyphs directly, as xterm.js does.
+- Cell width is floored to whole device pixels (7.0 px against a 7.2 px advance) to avoid block seams;
+  glyph spacing is slightly uneven.
+- Not built: cursor blink, unfocused hollow cursor, OSC 52, IME (key events only).
+- The PTY starts at 80x24, then resizes; `vim` drops its file message on that signal. Spawn at layout size.
+
 ## S4. Mermaid display
+
+`merman` 0.13.1 in `examples/mermaid`. Verdict `go`; fallback not needed.
+
+- `merman` needs its `parity-svg` feature: without it class, state, ER and image diagrams fail with
+  `MissingCapability`. Enabled in the spike manifest (fb8cb389f); `Cargo.lock` unchanged by it.
+- Direct dependencies of the two spikes: 48a5ac98d (`libc`, `roxmltree`, `serde_json`; no new package).
+- Flowchart, sequence, class, state, ER and journey match theme tokens in both themes; a second theme changes
+  them; zoom 2 doubles the pixel size; bad input shows the error and source. No label is cut off.
+- Sequence lifelines take the border token, signals the text token. Fill pixels are matched within 2, not 8,
+  because the default fill is within 8 of the background.
+- `<image>`, `feImage` and `<a>` are stripped from rendered SVG; a raw SVG with `<image href="/etc/hostname">`
+  is refused, as is any non-fragment `href`. A diagram naming a local image draws an empty node.
+- GPUI exposes no usvg option for the sans-serif family (`gpui` 0.3.0 `svg_renderer.rs`), so `font-family` is
+  rewritten to Inter in the SVG.
+
+Faults seen:
+- Flowchart and ER edge labels sit on black boxes, and default-theme ER attribute rows are near black:
+  mermaid's `base` theme darkens `secondaryColor` for them. The web mapping does not override either; not
+  compared side by side with the web app.
+- The image node's edge stops short of its empty box.
+- Journey faces and actor dots keep mermaid's own colours.
 
 ## S5. Git graph
 
