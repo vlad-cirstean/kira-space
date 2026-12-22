@@ -85,6 +85,13 @@ fn next_frame(app: &mut App) -> usize {
         .sum()
 }
 
+/// Reduced motion, because widget animations read the wall clock, not the test clock: how many
+/// frames one takes would depend on the machine.
+fn init(cx: &mut App) {
+    harness::init(cx);
+    cx.set_reduce_motion(true);
+}
+
 struct Host {
     cx: TestAppContext,
     window: AnyWindowHandle,
@@ -94,7 +101,7 @@ impl Host {
     fn open(build: Build) -> Result<Self, String> {
         let mut cx =
             TestAppContext::build_with_text_system(TestDispatcher::new(0), None, text_system());
-        cx.update(harness::init);
+        cx.update(init);
         let window = cx.open_window(window_size(), |window, cx| {
             let view = build(window, cx);
             Root::new(view, window, cx)
@@ -187,7 +194,7 @@ fn shot(path: &str, build: Build) -> anyhow::Result<()> {
         Arc::new(gpui_kit_assets::Assets),
         gpui_platform::current_headless_renderer,
     );
-    cx.update(harness::init);
+    cx.update(init);
     let window: AnyWindowHandle = cx
         .open_window(window_size(), |window, cx| {
             let view = build(window, cx);
