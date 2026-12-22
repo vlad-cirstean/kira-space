@@ -1,5 +1,8 @@
 //! `--check`: drives the grid through its own actions, without input devices, and exits 0 or 1.
 
+// A check run: a closed window aborts it.
+#![allow(clippy::expect_used)]
+
 use std::time::Duration;
 
 use gpui::{App, AsyncWindowContext, ClipboardItem, Entity, Window};
@@ -10,7 +13,7 @@ use crate::source::Cell;
 
 const FRAME: Duration = Duration::from_millis(400);
 
-pub fn run(view: Entity<GridView>, window: &mut Window, cx: &mut App) {
+pub(crate) fn run(view: Entity<GridView>, window: &mut Window, cx: &mut App) {
     window
         .spawn(cx, async move |cx| {
             let failures = script(&view, cx).await;

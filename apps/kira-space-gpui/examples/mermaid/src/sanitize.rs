@@ -43,7 +43,7 @@ fn tags(svg: &str, node: Node) -> [Range<usize>; 2] {
 }
 
 /// Removes `image` and `feImage` elements and unwraps `a`.
-pub fn strip(svg: &str) -> Result<String> {
+pub(crate) fn strip(svg: &str) -> Result<String> {
     let mut cut: Vec<Range<usize>> = Vec::new();
     for node in parse(svg)?.descendants().filter(Node::is_element) {
         let name = node.tag_name().name();
@@ -68,7 +68,7 @@ pub fn strip(svg: &str) -> Result<String> {
 }
 
 /// The last gate before usvg: no loader element and no reference out of the document.
-pub fn refuse_external(svg: &str) -> Result<()> {
+pub(crate) fn refuse_external(svg: &str) -> Result<()> {
     for node in parse(svg)?.descendants().filter(Node::is_element) {
         let name = node.tag_name().name();
         if LOADERS.contains(&name) {
@@ -119,7 +119,7 @@ fn filter_css(css: &str) -> String {
 }
 
 /// Filters every `<style>` and points every `font-family` at `font`.
-pub fn restyle(svg: &str, font: &str) -> Result<String> {
+pub(crate) fn restyle(svg: &str, font: &str) -> Result<String> {
     let mut edits: Vec<(Range<usize>, String)> = Vec::new();
     for node in parse(svg)?.descendants() {
         if node.is_text() && node.parent().is_some_and(|p| p.has_tag_name_local("style")) {

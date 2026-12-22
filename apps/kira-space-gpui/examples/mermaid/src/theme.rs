@@ -5,7 +5,7 @@ use harness::Tokens;
 use serde_json::{Map, Value, json};
 
 /// The app font; the hard-coded fonts in merman's output are rewritten to it too.
-pub const FONT: &str = "Inter";
+pub(crate) const FONT: &str = "Inter";
 
 /// Mermaid's default locked keys plus the renderer's, so a diagram cannot override them.
 const SECURE_KEYS: [&str; 11] = [
@@ -23,7 +23,7 @@ const SECURE_KEYS: [&str; 11] = [
 ];
 
 /// Token names of the colours a theme takes.
-pub struct Names {
+pub(crate) struct Names {
     pub background: &'static str,
     pub text: &'static str,
     pub muted: &'static str,
@@ -31,7 +31,7 @@ pub struct Names {
     pub surface: &'static str,
 }
 
-pub const DEFAULT: Names = Names {
+pub(crate) const DEFAULT: Names = Names {
     background: "bg",
     text: "fg",
     muted: "fg-muted",
@@ -40,7 +40,7 @@ pub const DEFAULT: Names = Names {
 };
 
 /// A second theme that differs in every role, to show the colours follow.
-pub const ALT: Names = Names {
+pub(crate) const ALT: Names = Names {
     background: "bg-chrome",
     text: "warn",
     muted: "ok",
@@ -63,7 +63,7 @@ const SERIES: [&str; 12] = [
     "cat-cyan",
 ];
 
-pub fn site_config(tokens: &Tokens, names: &Names) -> Value {
+pub(crate) fn site_config(tokens: &Tokens, names: &Names) -> Value {
     let color = |name: &str| tokens.hex(name);
     let (background, surface) = (color(names.background), color(names.surface));
     let (text, muted, border) = (color(names.text), color(names.muted), color(names.border));

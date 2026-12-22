@@ -7,9 +7,9 @@ use gpui::{App, SharedString, Task, Window};
 use gpui_component::input::{InlayHintProvider, Position, Rope, RopeExt as _};
 use lsp_types::{InlayHint, InlayHintLabel};
 
-pub const TEXT: &str = "Ada Lovelace, 3 days ago  a1b2c3d fix order totals";
+pub(crate) const TEXT: &str = "Ada Lovelace, 3 days ago  a1b2c3d fix order totals";
 
-pub struct FixedLine {
+pub(crate) struct FixedLine {
     /// Zero-based line.
     pub line: u32,
     pub text: SharedString,

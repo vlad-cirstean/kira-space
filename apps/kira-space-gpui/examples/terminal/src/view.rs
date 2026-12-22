@@ -37,7 +37,7 @@ fn is_pasted_control(c: char) -> bool {
     matches!(c, '\0'..='\x08' | '\x0b' | '\x0c' | '\x0e'..='\x1f' | '\x7f')
 }
 
-pub fn bind_keys(cx: &mut App) {
+pub(crate) fn bind_keys(cx: &mut App) {
     // The window root moves focus on Tab; a terminal needs the key.
     cx.bind_keys([
         KeyBinding::new("tab", NoAction {}, Some("Terminal")),
@@ -69,7 +69,7 @@ struct Frame {
     cursor: Option<(usize, usize)>,
 }
 
-pub struct TerminalView {
+pub(crate) struct TerminalView {
     session: Session,
     focus: FocusHandle,
     theme: Theme,
@@ -97,7 +97,7 @@ fn rss_kb() -> u64 {
 }
 
 impl TerminalView {
-    pub fn new(
+    pub(crate) fn new(
         source: Source,
         scrollback: usize,
         window: &mut Window,
@@ -238,7 +238,7 @@ impl TerminalView {
 
     fn send(&self, bytes: Vec<u8>) {
         // The writer thread ends with the child; nothing is left to tell then.
-        let _ = self.session.input.send(bytes);
+        self.session.input.send(bytes).ok();
     }
 
     /// Typing drops the selection and returns to the live screen.
@@ -319,7 +319,7 @@ impl TerminalView {
         if let Some(link) = term.grid()[at].hyperlink() {
             return web(link.uri()).then(|| link.uri().to_owned());
         }
-        let mut regex = RegexSearch::new("https?://[^\\s\"'<>`]+").expect("url pattern");
+        let mut regex = RegexSearch::new("https?://[^\\s\"'<>`]+").ok()?;
         let (start, end) = (term.line_search_left(at), term.line_search_right(at));
         let found = RegexIter::new(start, end, Direction::Right, term, &mut regex)
             .find(|m| m.contains(&at))?;

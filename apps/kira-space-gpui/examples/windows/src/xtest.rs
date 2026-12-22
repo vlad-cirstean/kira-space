@@ -17,7 +17,7 @@ const CONTROL_L: u32 = 0xffe3;
 const SHIFT_L: u32 = 0xffe1;
 const K: u32 = 0x006b;
 
-pub fn send_chord() -> Result<()> {
+pub(crate) fn send_chord() -> Result<()> {
     let (conn, screen) = x11rb::connect(None).context("no X display")?;
     let setup = conn.setup();
     let root = setup.roots[screen].root;

@@ -11,13 +11,13 @@ const UNRESOLVED: u32 = u32::MAX;
 const EDGE_WORDS: usize = 6;
 
 #[derive(Clone, Copy, PartialEq)]
-pub enum Kind {
+pub(crate) enum Kind {
     Commit,
     Merge,
     Stash,
 }
 
-pub struct Row {
+pub(crate) struct Row {
     pub lane: u32,
     pub color: u32,
     pub kind: Kind,
@@ -28,7 +28,7 @@ pub struct Row {
 }
 
 #[derive(Clone, Copy)]
-pub struct Edge {
+pub(crate) struct Edge {
     pub from_row: u32,
     pub to_row: u32,
     pub from_lane: u32,
@@ -47,7 +47,7 @@ impl Edge {
     }
 }
 
-pub struct Graph {
+pub(crate) struct Graph {
     pub rows: Vec<Row>,
     pub lanes: u32,
     /// Sorted by `from_row`.
@@ -80,7 +80,7 @@ impl<'a> Reader<'a> {
 }
 
 impl Graph {
-    pub fn parse(file: &[u8]) -> Result<Self> {
+    pub(crate) fn parse(file: &[u8]) -> Result<Self> {
         let mut r = Reader(file);
         ensure!(r.bytes(4)? == b"KGR1", "not a graph dump");
         let row_count = r.u32()? as usize;
@@ -149,7 +149,7 @@ impl Graph {
     }
 
     /// Fills `out` with every edge painting in `row`'s band.
-    pub fn edges_in(&self, row: usize, out: &mut Vec<Edge>) {
+    pub(crate) fn edges_in(&self, row: usize, out: &mut Vec<Edge>) {
         out.clear();
         let at = row as u32;
         let first = self.starts[row.saturating_sub(LONG_ROWS - 1)] as usize;

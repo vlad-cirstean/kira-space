@@ -3,7 +3,7 @@
 use alacritty_terminal::term::TermMode;
 use gpui::Keystroke;
 
-pub fn encode(key: &Keystroke, mode: TermMode) -> Option<Vec<u8>> {
+pub(crate) fn encode(key: &Keystroke, mode: TermMode) -> Option<Vec<u8>> {
     let m = key.modifiers;
     if m.platform {
         return None;

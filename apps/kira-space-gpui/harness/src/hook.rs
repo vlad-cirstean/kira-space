@@ -213,8 +213,8 @@ pub async fn serve(window: AnyWindowHandle, cx: &mut AsyncApp) {
             Err(message) => json!({ "id": id, "error": message }),
         };
         let mut out = std::io::stdout().lock();
-        let _ = writeln!(out, "{answer}");
-        let _ = out.flush();
+        writeln!(out, "{answer}").ok();
+        out.flush().ok();
         if outcome.as_ref().is_ok_and(|v| v == "quit") {
             break;
         }
@@ -230,7 +230,7 @@ async fn sync(window: AnyWindowHandle, cx: &mut AsyncApp) -> Result<(), String> 
         cx.update(|app| {
             window.update(app, |_, win, _| {
                 win.on_next_frame(move |_, _| {
-                    let _ = tx.try_send(());
+                    tx.try_send(()).ok();
                 });
                 if round == 0 {
                     win.refresh();

@@ -3,6 +3,13 @@
 //!
 //! `stdio_probe <gridsidecar> <db> <rows>` runs all cases. `--hold` is the client that gets killed.
 
+// A measuring probe: any failure aborts the run.
+#![allow(
+    clippy::expect_used,
+    clippy::unwrap_used,
+    clippy::let_underscore_must_use
+)]
+
 use std::collections::HashMap;
 use std::io::{BufRead as _, BufReader, Read, Write};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};

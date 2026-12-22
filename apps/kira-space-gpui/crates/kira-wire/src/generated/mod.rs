@@ -2,6 +2,7 @@
 // The last two are for `flatc` output.
 #![allow(
     clippy::all,
+    clippy::unwrap_used,
     unreachable_pub,
     unused_imports,
     mismatched_lifetime_syntaxes

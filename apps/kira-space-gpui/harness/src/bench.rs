@@ -1,6 +1,9 @@
 //! Scrolls a list by script and reports `Window::draw` times (render, layout, prepaint and paint into
 //! the scene; present and GPU work are not included).
 
+// A measuring run: a broken invariant aborts it.
+#![allow(clippy::expect_used)]
+
 use std::cell::RefCell;
 use std::rc::Rc;
 

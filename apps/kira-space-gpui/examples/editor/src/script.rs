@@ -14,7 +14,7 @@ const STEP: Duration = Duration::from_millis(120);
 const POLL: Duration = Duration::from_millis(20);
 
 /// Waits for the first frame, then dispatches each step and prints the editor state after it.
-pub async fn run(
+pub(crate) async fn run(
     steps: Steps,
     window: AnyWindowHandle,
     state: Entity<EditorState>,

@@ -123,7 +123,7 @@ impl View {
         });
         cx.spawn_in(window, async move |this, cx| {
             let result = task.await;
-            let _ = this.update(cx, |view: &mut Self, cx| {
+            this.update(cx, |view: &mut Self, cx| {
                 if view.index != index {
                     return;
                 }
@@ -135,7 +135,8 @@ impl View {
                     },
                 };
                 cx.notify();
-            });
+            })
+            .ok();
         })
         .detach();
     }

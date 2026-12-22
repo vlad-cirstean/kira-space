@@ -12,3 +12,9 @@ strict = []
 flatbuffers.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.kira]
+layer = "wire"

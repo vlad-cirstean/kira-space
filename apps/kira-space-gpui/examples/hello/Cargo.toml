@@ -8,3 +8,9 @@ publish.workspace = true
 harness.workspace = true
 gpui.workspace = true
 gpui-component.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.kira]
+layer = "poc"

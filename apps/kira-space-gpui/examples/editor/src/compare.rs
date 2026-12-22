@@ -7,12 +7,12 @@ use similar::TextDiff;
 /// Enough context that every unchanged line is inside a hunk, so folds can expand.
 const ALL_CONTEXT: usize = usize::MAX / 4;
 
-pub enum Compared {
+pub(crate) enum Compared {
     Same,
     Files(Vec<DiffFile>),
 }
 
-pub fn compare(a: &str, b: &str, name: &str) -> Result<Compared> {
+pub(crate) fn compare(a: &str, b: &str, name: &str) -> Result<Compared> {
     if a == b {
         return Ok(Compared::Same);
     }

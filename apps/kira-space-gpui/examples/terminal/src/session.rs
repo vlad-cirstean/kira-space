@@ -1,7 +1,7 @@
 //! The terminal model and its two threads: one parses the source's bytes, one writes to it.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::time::Instant;
 
 use alacritty_terminal::Term;
@@ -19,7 +19,7 @@ const BATCH: usize = 64 * 1024;
 
 /// Sends the model's replies (cursor reports, colour queries) back to the source.
 #[derive(Clone)]
-pub struct Proxy {
+pub(crate) struct Proxy {
     input: mpsc::Sender<Vec<u8>>,
     size: Arc<Mutex<WindowSize>>,
 }
@@ -36,14 +36,16 @@ impl EventListener for Proxy {
                     b: c.2,
                 })
             }
-            Event::TextAreaSizeRequest(format) => format(*self.size.lock().expect("size lock")),
+            Event::TextAreaSizeRequest(format) => {
+                format(*self.size.lock().unwrap_or_else(PoisonError::into_inner))
+            }
             _ => return,
         };
-        let _ = self.input.send(reply.into_bytes());
+        self.input.send(reply.into_bytes()).ok();
     }
 }
 
-pub struct Session {
+pub(crate) struct Session {
     pub term: Arc<FairMutex<term::Term<Proxy>>>,
     pub input: mpsc::Sender<Vec<u8>>,
     pub parsed: Arc<AtomicU64>,
@@ -76,12 +78,16 @@ fn parse(
             }
         }
         // One pending wake is enough: the view reads the newest state when it draws.
-        let _ = wake.try_send(());
+        wake.try_send(()).ok();
     }
 }
 
 impl Session {
-    pub fn start(source: Source, scrollback: usize, wake: async_channel::Sender<()>) -> Self {
+    pub(crate) fn start(
+        source: Source,
+        scrollback: usize,
+        wake: async_channel::Sender<()>,
+    ) -> Self {
         let (input, outgoing) = mpsc::channel::<Vec<u8>>();
         let size = Arc::new(Mutex::new(START));
         let config = Config {
@@ -113,7 +119,7 @@ impl Session {
                 eprintln!("terminal: read: {e}");
             }
             done.store(true, Ordering::Relaxed);
-            let _ = wake.send_blocking(());
+            wake.send_blocking(()).ok();
         });
         Self {
             term,
@@ -125,8 +131,8 @@ impl Session {
         }
     }
 
-    pub fn resize(&mut self, size: WindowSize) {
-        *self.size.lock().expect("size lock") = size;
+    pub(crate) fn resize(&mut self, size: WindowSize) {
+        *self.size.lock().unwrap_or_else(PoisonError::into_inner) = size;
         let dimensions = TermSize::new(size.num_cols.into(), size.num_lines.into());
         self.term.lock().resize(dimensions);
         (self.resizer)(size);

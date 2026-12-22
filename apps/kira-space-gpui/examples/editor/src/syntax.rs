@@ -31,7 +31,7 @@ fn color(tokens: &Tokens, name: &str) -> Value {
 }
 
 /// `--kira-syntax-*` mapped onto the library's highlight names.
-pub fn highlight_style(tokens: &Tokens) -> Result<HighlightThemeStyle> {
+pub(crate) fn highlight_style(tokens: &Tokens) -> Result<HighlightThemeStyle> {
     let c = |name| color(tokens, name);
     let value = json!({
         "editor.background": tokens.hex("bg"),
@@ -57,7 +57,7 @@ pub fn highlight_style(tokens: &Tokens) -> Result<HighlightThemeStyle> {
 }
 
 /// Registers `sql` with renamed captures, then installs the app highlight theme.
-pub fn install(cx: &mut App) -> Result<()> {
+pub(crate) fn install(cx: &mut App) -> Result<()> {
     let style = highlight_style(cx.global::<Tokens>())?;
     let theme = Theme::global_mut(cx);
     let mut config = (*theme.dark_theme).clone();

@@ -8,9 +8,15 @@ publish.workspace = true
 harness.workspace = true
 gpui.workspace = true
 gpui-component.workspace = true
-anyhow = "1"
+anyhow.workspace = true
 global-hotkey.workspace = true
-async-channel = "2.5.0"
+async-channel.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 x11rb.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.kira]
+layer = "poc"

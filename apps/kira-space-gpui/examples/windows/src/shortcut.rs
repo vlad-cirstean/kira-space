@@ -6,7 +6,7 @@ use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState, hotkey:
 use gpui::{App, Global};
 
 /// The app's default capture chord (`model.DefaultCaptureHotkey`).
-pub const CHORD: &str = "CmdOrCtrl+Shift+K";
+pub(crate) const CHORD: &str = "CmdOrCtrl+Shift+K";
 
 /// Keeps the registration alive.
 struct Registration(#[expect(dead_code)] GlobalHotKeyManager);
@@ -14,11 +14,11 @@ struct Registration(#[expect(dead_code)] GlobalHotKeyManager);
 impl Global for Registration {}
 
 /// Registers `CHORD` and calls `fired` once per press. Call on the main thread.
-pub fn register(cx: &mut App, fired: impl Fn(&mut App) + 'static) -> Result<()> {
+pub(crate) fn register(cx: &mut App, fired: impl Fn(&mut App) + 'static) -> Result<()> {
     let hotkey: HotKey = CHORD.parse().map_err(|e| anyhow!("{CHORD}: {e}"))?;
     let (tx, rx) = async_channel::unbounded();
     GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
-        let _ = tx.try_send(event);
+        tx.try_send(event).ok();
     }));
     let manager = GlobalHotKeyManager::new()?;
     manager.register(hotkey)?;

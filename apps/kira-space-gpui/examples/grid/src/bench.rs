@@ -31,7 +31,7 @@ impl Subject for Grid {
     }
 }
 
-pub fn run(view: Entity<GridView>, window: &mut Window, cx: &mut App) {
+pub(crate) fn run(view: Entity<GridView>, window: &mut Window, cx: &mut App) {
     let table = view.read(cx).table().clone();
     harness::bench::run(Grid(table), window, cx);
 }

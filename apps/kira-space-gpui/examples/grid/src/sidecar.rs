@@ -63,7 +63,7 @@ struct Chunk {
 }
 
 #[derive(Deserialize)]
-pub struct Page {
+pub(crate) struct Page {
     #[serde(rename = "Columns")]
     columns: Vec<ColumnMeta>,
     #[serde(rename = "Chunks")]
@@ -248,7 +248,7 @@ impl SidecarSource {
     }
 }
 
-pub fn visible_changed(t: &mut Table, range: Range<usize>, cx: &mut Context<Table>) {
+pub(crate) fn visible_changed(t: &mut Table, range: Range<usize>, cx: &mut Context<Table>) {
     if let Source::Sidecar(s) = &mut t.delegate_mut().source {
         s.visible = range;
         s.error = None;
@@ -278,7 +278,7 @@ fn pump(t: &mut Table, cx: &mut Context<Table>) {
             .background_spawn(async move { client.read(cursor) })
             .await;
         let took = started.elapsed();
-        let _ = this.update(cx, |t, cx| {
+        this.update(cx, |t, cx| {
             if let Source::Sidecar(s) = &mut t.delegate_mut().source {
                 s.in_flight = false;
                 match result {
@@ -296,7 +296,8 @@ fn pump(t: &mut Table, cx: &mut Context<Table>) {
             }
             pump(t, cx);
             cx.notify();
-        });
+        })
+        .ok();
     })
     .detach();
 }

@@ -1,7 +1,7 @@
 //! Copy and paste text. Rules follow the app's `shared/clipboardFormats.ts`: TSV out, TSV or CSV in.
 
 /// Quotes a field holding a quote, tab or line break, or paste would shift columns.
-pub fn tsv_field(value: &str) -> String {
+pub(crate) fn tsv_field(value: &str) -> String {
     if value.contains(['"', '\t', '\n', '\r']) {
         format!("\"{}\"", value.replace('"', "\"\""))
     } else {
@@ -10,7 +10,7 @@ pub fn tsv_field(value: &str) -> String {
 }
 
 /// `None` is NULL and copies as empty text.
-pub fn to_tsv(rows: &[Vec<Option<String>>]) -> String {
+pub(crate) fn to_tsv(rows: &[Vec<Option<String>>]) -> String {
     rows.iter()
         .map(|row| {
             row.iter()
@@ -24,7 +24,7 @@ pub fn to_tsv(rows: &[Vec<Option<String>>]) -> String {
 
 /// TSV if the text has a tab. One value if it has no tab and no line break, or if it is ragged CSV.
 /// Otherwise CSV.
-pub fn parse_delimited(text: &str) -> Vec<Vec<String>> {
+pub(crate) fn parse_delimited(text: &str) -> Vec<Vec<String>> {
     let text = text.replace("\r\n", "\n");
     if text.contains('\t') {
         return parse_with(&text, '\t');

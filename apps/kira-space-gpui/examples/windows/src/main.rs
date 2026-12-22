@@ -316,7 +316,7 @@ fn build_main(window: &mut Window, cx: &mut App) -> Entity<Main> {
         // The window count changes without any state of this view changing.
         let view = cx.entity().downgrade();
         cx.on_window_closed(move |cx, _| {
-            let _ = view.update(cx, |_, cx| cx.notify());
+            view.update(cx, |_, cx| cx.notify()).ok();
         })
         .detach();
         Main { focus, menu_bar }

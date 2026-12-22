@@ -12,7 +12,7 @@ const ANSI: [u32; 16] = [
 const CUBE: [u8; 6] = [0, 95, 135, 175, 215, 255];
 
 #[derive(Clone, Copy)]
-pub struct Theme {
+pub(crate) struct Theme {
     pub foreground: Rgba,
     pub background: Rgba,
     pub selection: Rgba,
@@ -23,7 +23,7 @@ fn split(v: u32) -> (u8, u8, u8) {
 }
 
 /// Index of the 256-colour table.
-pub fn rgb(index: usize) -> (u8, u8, u8) {
+pub(crate) fn rgb(index: usize) -> (u8, u8, u8) {
     match index {
         0..16 => split(ANSI[index]),
         16..232 => {
@@ -59,7 +59,7 @@ fn resolve(color: Color, overrides: &Colors, theme: &Theme, bright: bool) -> Rgb
 }
 
 /// Foreground and background of one cell; no background means the terminal's own.
-pub fn cell(
+pub(crate) fn cell(
     fg: Color,
     bg: Color,
     flags: Flags,

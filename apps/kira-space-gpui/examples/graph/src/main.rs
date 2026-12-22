@@ -164,7 +164,7 @@ mod bench {
         }
     }
 
-    pub fn run(view: Entity<GraphView>, window: &mut Window, cx: &mut App) {
+    pub(crate) fn run(view: Entity<GraphView>, window: &mut Window, cx: &mut App) {
         harness::bench::run(List(view), window, cx);
     }
 }

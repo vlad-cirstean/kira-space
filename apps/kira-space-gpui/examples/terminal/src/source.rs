@@ -13,7 +13,7 @@ use alacritty_terminal::tty::{self, Options, Shell};
 use anyhow::{Context as _, Result};
 
 #[derive(Default)]
-pub struct Command {
+pub(crate) struct Command {
     pub program: Option<String>,
     pub args: Vec<String>,
     pub cwd: Option<PathBuf>,
@@ -21,21 +21,21 @@ pub struct Command {
 }
 
 /// Size the source starts with; the first layout resizes it.
-pub const START: WindowSize = WindowSize {
+pub(crate) const START: WindowSize = WindowSize {
     num_lines: 24,
     num_cols: 80,
     cell_width: 8,
     cell_height: 17,
 };
 
-pub struct Source {
+pub(crate) struct Source {
     pub reader: Reader,
     pub writer: Option<Writer>,
     pub resizer: Box<dyn FnMut(WindowSize)>,
 }
 
-pub struct Reader(File);
-pub struct Writer(File);
+pub(crate) struct Reader(File);
+pub(crate) struct Writer(File);
 
 /// Waits for `events` on `file`; false when `timeout` ran out.
 fn wait(file: &File, events: libc::c_short, timeout: Option<Duration>) -> io::Result<bool> {
@@ -62,7 +62,11 @@ fn wait(file: &File, events: libc::c_short, timeout: Option<Duration>) -> io::Re
 
 impl Reader {
     /// `None` when `timeout` ran out, `Some(0)` at the end of the stream.
-    pub fn read(&mut self, buf: &mut [u8], timeout: Option<Duration>) -> io::Result<Option<usize>> {
+    pub(crate) fn read(
+        &mut self,
+        buf: &mut [u8],
+        timeout: Option<Duration>,
+    ) -> io::Result<Option<usize>> {
         loop {
             if !wait(&self.0, libc::POLLIN, timeout)? {
                 return Ok(None);
@@ -79,7 +83,7 @@ impl Reader {
 }
 
 impl Writer {
-    pub fn write_all(&mut self, mut bytes: &[u8]) -> io::Result<()> {
+    pub(crate) fn write_all(&mut self, mut bytes: &[u8]) -> io::Result<()> {
         while !bytes.is_empty() {
             match self.0.write(bytes) {
                 Ok(n) => bytes = &bytes[n..],
@@ -95,7 +99,7 @@ impl Writer {
 }
 
 impl Source {
-    pub fn pty(command: Command) -> Result<Self> {
+    pub(crate) fn pty(command: Command) -> Result<Self> {
         let mut env = HashMap::from([
             ("TERM".to_owned(), "xterm-256color".to_owned()),
             ("COLORTERM".to_owned(), "truecolor".to_owned()),
@@ -118,7 +122,7 @@ impl Source {
         })
     }
 
-    pub fn replay(path: &Path) -> Result<Self> {
+    pub(crate) fn replay(path: &Path) -> Result<Self> {
         let file = File::open(path).with_context(|| format!("open {}", path.display()))?;
         Ok(Self {
             reader: Reader(file),

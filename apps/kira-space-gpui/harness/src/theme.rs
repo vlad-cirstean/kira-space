@@ -9,7 +9,7 @@ const UI_FONT: &str = "Inter";
 const MONO_FONT: &str = "JetBrains Mono";
 
 /// Maps app tokens onto `gpui-component`'s dark theme and switches to it.
-pub fn apply(tokens: &Tokens, cx: &mut App) {
+pub(crate) fn apply(tokens: &Tokens, cx: &mut App) {
     let t = |name: &str| Some(SharedString::from(tokens.hex(name)));
     let mut config = ThemeConfig::default();
     config.name = "kira-dark".into();

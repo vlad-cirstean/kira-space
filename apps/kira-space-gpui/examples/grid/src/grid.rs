@@ -20,7 +20,7 @@ use harness::{
 use crate::clipboard::{parse_delimited, to_tsv};
 use crate::source::{Cell, Source, TypeClass};
 
-pub type Table = TableState<GridDelegate>;
+pub(crate) type Table = TableState<GridDelegate>;
 
 actions!(
     kira_grid,
@@ -53,7 +53,7 @@ const NOT_EDITING: &str = "KiraGrid && !Input";
 const IN_TABLE: &str = "KiraGrid > DataTable";
 const EDITING: &str = "KiraGrid > Input";
 
-pub fn bind_keys(cx: &mut App) {
+pub(crate) fn bind_keys(cx: &mut App) {
     let mac = cx.platform_info().is_mac();
     let (select_all, copy, paste) = if mac {
         ("cmd-a", "cmd-c", "cmd-v")
@@ -104,7 +104,7 @@ const COPY_LIMIT: usize = 100_000;
 
 /// Inclusive rectangle in data-column coordinates (the gutter is not a data column).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Selection {
+pub(crate) struct Selection {
     pub anchor: (usize, usize),
     pub lead: (usize, usize),
 }
@@ -150,7 +150,7 @@ const EDITOR_H: f32 = 18.0;
 const EDITOR_INSET: f32 = 4.0;
 
 #[derive(Clone, Copy)]
-pub struct Palette {
+pub(crate) struct Palette {
     pub fg: gpui::Rgba,
     pub subtle: gpui::Rgba,
     pub border: gpui::Rgba,
@@ -165,7 +165,7 @@ pub struct Palette {
 }
 
 impl Palette {
-    pub fn load(tokens: &Tokens) -> Self {
+    pub(crate) fn load(tokens: &Tokens) -> Self {
         Self {
             fg: tokens.color("fg"),
             subtle: tokens.color("fg-subtle"),
@@ -192,7 +192,7 @@ impl Palette {
 }
 
 /// Text a cell paints: line breaks as one space, cut at 2,000 characters.
-pub fn display_text(text: &str) -> SharedString {
+pub(crate) fn display_text(text: &str) -> SharedString {
     let mut out = String::with_capacity(text.len().min(MAX_TEXT_CHARS + 4));
     for (n, ch) in text.chars().enumerate() {
         if n == MAX_TEXT_CHARS {
@@ -529,7 +529,7 @@ fn cell_down(
 }
 
 /// Moves the lead to `lead`. `anchor` of `None` keeps the current anchor (extend).
-pub fn select(
+pub(crate) fn select(
     t: &mut Table,
     anchor: Option<(usize, usize)>,
     lead: (usize, usize),
@@ -550,7 +550,7 @@ fn reveal(t: &mut Table, cx: &mut Context<Table>) {
     t.scroll_to_col(sel.lead.1 + 1, cx);
 }
 
-pub fn select_range(
+pub(crate) fn select_range(
     t: &mut Table,
     anchor: (usize, usize),
     lead: (usize, usize),
@@ -560,7 +560,7 @@ pub fn select_range(
     reveal(t, cx);
 }
 
-pub fn select_cell(t: &mut Table, row: usize, col: usize, cx: &mut Context<Table>) {
+pub(crate) fn select_cell(t: &mut Table, row: usize, col: usize, cx: &mut Context<Table>) {
     select(t, Some((row, col)), (row, col), cx);
     reveal(t, cx);
 }
@@ -580,7 +580,7 @@ fn page_rows(t: &Table) -> isize {
     t.visible_range().rows().len().saturating_sub(1).max(1) as isize
 }
 
-pub fn start_edit(
+pub(crate) fn start_edit(
     t: &mut Table,
     row: usize,
     col: usize,
@@ -647,7 +647,7 @@ pub fn start_edit(
 
 /// Stores the editor text unless it equals the cell's value, closes the editor and returns focus to
 /// the grid. Returns whether an editor was open.
-pub fn commit_edit(t: &mut Table, window: &mut Window, cx: &mut Context<Table>) -> bool {
+pub(crate) fn commit_edit(t: &mut Table, window: &mut Window, cx: &mut Context<Table>) -> bool {
     let Some(editor) = t.delegate_mut().editor.take() else {
         return false;
     };

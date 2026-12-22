@@ -330,7 +330,7 @@ impl View {
         cx.spawn(async move |this, cx| {
             let compared = task.await.unwrap_or_else(|e| fail(format!("{e:#}")));
             metric("patch", started);
-            let _ = this.update(cx, |view, cx| {
+            this.update(cx, |view, cx| {
                 view.body = match compared {
                     compare::Compared::Same => Body::Same,
                     compare::Compared::Files(files) => {
@@ -354,7 +354,8 @@ impl View {
                     }
                 };
                 cx.notify();
-            });
+            })
+            .ok();
             finish(exit_after, Rc::new(Cell::new(true)), cx).await;
         })
         .detach();

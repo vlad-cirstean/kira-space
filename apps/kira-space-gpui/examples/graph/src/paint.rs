@@ -19,9 +19,9 @@ const HEAD_HALO_RADIUS: f32 = 6.2;
 const STROKE: f32 = 1.6;
 const MAX_LANES: u32 = 12;
 const OVERDRAW: f32 = 0.5;
-pub const PALETTE: usize = 8;
+pub(crate) const PALETTE: usize = 8;
 
-pub struct Colors {
+pub(crate) struct Colors {
     pub lanes: [Rgba; PALETTE],
     pub info: Rgba,
 }
@@ -32,7 +32,7 @@ impl Colors {
     }
 }
 
-pub fn column_width(lanes: u32) -> f32 {
+pub(crate) fn column_width(lanes: u32) -> f32 {
     PAD_LEFT + lanes.min(MAX_LANES) as f32 * LANE_WIDTH + GUTTER_PAD
 }
 
@@ -100,7 +100,7 @@ fn dashed_ring(window: &mut Window, center: Point<Pixels>, color: Rgba) {
 }
 
 /// Halo, then edges (one path per colour), then the node.
-pub fn row(
+pub(crate) fn row(
     window: &mut Window,
     colors: &Colors,
     node: &Row,

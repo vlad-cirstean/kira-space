@@ -179,8 +179,8 @@ impl Host {
                 Err(message) => json!({ "id": id, "error": message }),
             };
             let mut out = std::io::stdout().lock();
-            let _ = writeln!(out, "{answer}");
-            let _ = out.flush();
+            writeln!(out, "{answer}").ok();
+            out.flush().ok();
             if outcome.as_ref().is_ok_and(|v| v == "quit") {
                 break;
             }

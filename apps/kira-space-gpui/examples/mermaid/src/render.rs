@@ -7,7 +7,7 @@ use serde_json::Value;
 use crate::{sanitize, theme};
 
 /// The web renderer's limits, `diagramRender.ts`.
-pub const MAX_SOURCE_CHARS: usize = 20_000;
+pub(crate) const MAX_SOURCE_CHARS: usize = 20_000;
 const MAX_SVG_BYTES: usize = 2 << 20;
 
 fn diagram(source: &str, config: Value) -> Result<String> {
@@ -25,7 +25,7 @@ fn diagram(source: &str, config: Value) -> Result<String> {
 
 /// The SVG to draw for `source`. With `raw`, `source` is already SVG and skips the renderer and the
 /// stripping, to show what the last gate refuses.
-pub fn svg(source: &str, config: Value, raw: bool) -> Result<String> {
+pub(crate) fn svg(source: &str, config: Value, raw: bool) -> Result<String> {
     let svg = if raw {
         source.to_owned()
     } else {
