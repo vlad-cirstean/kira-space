@@ -168,8 +168,8 @@ starts. A new session continues from these files and the git log. M13 deletes th
 - Wall time (estimate): plus 0.5 h for the lock, 0.5 to 1 h for the foundation, 1 to 2 h for fixes. Minus 2 to 3 h in M13. Net: minus 1 to
   plus 1.5 h on 27 to 48 h.
 - Heavy runs stay at six planned, all on this box. Fewer red rounds are plausible, not proven.
-- One 4-core box with a small disk: writer count drops when builds or disk are the bottleneck (plan section 7), at most 6.
-  Seeded breaks do not run beside a heavy batch.
+- One 4-core box: writers and reviewers queue on one shared cargo target directory (plan section 7). Seeded breaks do not
+  run beside a heavy batch. Writer count drops only when build queueing is measured to be the bottleneck.
 
 ## 7. What this does not catch
 

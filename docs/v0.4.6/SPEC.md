@@ -30,6 +30,9 @@ Binding decisions, where they differ from the plan's defaults the line here wins
 - No more macOS CI runs in this chapter. CI run 1 is the only Mac build; the next is the owner's own.
 - All development and testing happens on the cloud box; no waiting for CI. Full runs, heavy batches included, run
   locally. Overrides the `CLAUDE.md` rule that full test runs happen only in CI, for this chapter only.
+- 6 writers as planned. While writing they run only `cargo check` and targeted specs, queued on one shared
+  `CARGO_TARGET_DIR` (no disk for six). After streams land, one runner does the full build and the grouped heavy batch;
+  failures go back to the file's owner. Writer count drops only when build queueing is measured to be the bottleneck.
 - Review runs per `plans/gpui-review-strategy.md` (owner adopted 2026-12-22). Reviewers are beyond the 6-stream cap. Departs from
   `docs/WORKING_AGREEMENT.md`'s single end-of-chapter review, for this chapter only. P957 predates it and is unchanged.
 The "never close, no PR, no merge, no tag" rule below still holds.

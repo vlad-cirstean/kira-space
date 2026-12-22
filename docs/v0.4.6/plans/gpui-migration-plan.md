@@ -636,38 +636,32 @@ run. A tier A failure must reproduce in-process with the same command; if not, i
 
 ## 7. Resources
 
-Container: 4 cores, 15 GB RAM, 13 GB free disk (measured after P957). This box runs all builds and all tests. At most 6
-writers; fewer when builds or disk are the bottleneck.
+Container: 4 cores, 15 GB RAM, 13 GB free disk (measured after P957). This box runs all builds and all tests.
 
 | Item | Size | Label |
 |---|---|---|
 | Worktree without `node_modules` | 0.4 GB with a 0.34 GB code index inside | measured |
 | `node_modules` | 1.2 GB | measured |
 | Cold cargo target, dev | 1.9 GB; 2.4 to 3.2 GB with a second feature set | measured, PoC |
-| Six full copies of worktree, modules and target | 21 to 29 GB | estimate; does not fit |
 
-So streams share one warm base through overlay mounts:
+- 6 writers as planned. No disk for six target directories, so all streams use one shared `CARGO_TARGET_DIR`.
+- While writing, a stream runs only `cargo check` and its targeted specs. Cargo's lock on the shared directory queues them.
+  Sharing it across worktrees is not tested; M2 tests it.
+- `node_modules` is one warm read-only base, an overlay mount per stream (works on this disk, measured with one small file).
+- After the streams land, one runner does the full build and the grouped heavy batch, with nothing else building.
+- A failure goes back to the failing file's owner.
+- Writer count drops only when build queueing is measured to be the bottleneck.
 
-- `warm/` holds one built target directory and one `node_modules`, read-only, made after each `Cargo.lock` change.
-- Each stream mounts it as the lower layer with its own upper layer. Overlay on this disk works and leaves the base untouched
-  (measured, one small file). Cargo on top of it is not tested; M2 tests it. Fallback: plain copies and 3 streams.
-- Six streams then need about 8 to 10 GB (estimate: worktrees 2.4, base 3.1 to 4.4, changes 0.4 per stream).
-- Upper layer over 1 GB: remount fresh.
-
-| Phase | Streams | Cargo jobs per stream | Note |
-|---|---|---|---|
-| M1 | 3 | 2 | Separate targets, up to about 9 GB |
-| M2 | 2 | 4 | One Go, one Rust |
-| M3 | 1, then 6 | - | TS only in step 2 |
-| M4 | 3 | 2 | |
-| M5, M6 | 6 | 1 | Plus one reviewer, two when a writer slot is free; it runs cargo only for seeded breaks |
-| M7 | 2 | 2 | |
-| M8, M9 | 6 | 1 | One testhost link at a time (`flock`) |
-| M10 to M13 | 1 | 4 | |
-
-Honest limit: with 6 streams on 4 cores and a small disk, builds queue. Agents spend most time reading and writing, and touched crates are small, so
-6 should hold; not tested. Rule: when a `cargo check` of one touched crate takes over 60 s twice in a row, drop to 4 streams;
-when free disk falls under 3 GB, drop streams and clean targets.
+| Phase | Streams | Note |
+|---|---|---|
+| M1 | 3 | Done |
+| M2 | 2 | One Go, one Rust |
+| M3 | 1, then 6 | TS only in step 2 |
+| M4 | 3 | |
+| M5, M6 | 6 | Plus one reviewer, two when a writer slot is free; it runs cargo only for seeded breaks |
+| M7 | 2 | |
+| M8, M9 | 6 | |
+| M10 to M13 | 1 | |
 
 Landing: streams rebase one at a time in the order they finish. Only listed shared files may conflict.
 
