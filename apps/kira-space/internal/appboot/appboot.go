@@ -26,7 +26,7 @@ import (
 	"github.com/kirathecat/kira-studio/internal/terminal"
 )
 
-// The popup and proof window sizes.
+// The popup window size.
 const (
 	PopupWidth  = 560
 	PopupHeight = 320
