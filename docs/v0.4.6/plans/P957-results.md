@@ -12,9 +12,9 @@ Rules: `P957.md`, "Go/no-go rules". One row per spike; verdict is `go`, `fallbac
 | S2 stdio | empty p95 0.18 ms idle, 1.07 ms during bulk (quiet machine) | p95 at most 2 ms | go | 40add9977 |
 | S3 terminal | 1 to 8 pass; 50 MB largest gap 31 to 78 ms, echo 0 ms | all checks; gap and echo at most 100 ms | go | `bun test ./specs/terminal.spec.ts`, 9 pass; 8eb3c0723, a71e40498 |
 | S4 Mermaid | 5 diagram types plus journey in 2 themes | colour and theme | go | `bun test ./specs/mermaid.spec.ts`, 6 pass; 220bb0a8b |
-| S5 graph | | p50 at most 16 ms | | |
-| S6 shortcut | | fires on X11, registers on macOS | | |
-| S7 macOS | | builds, starts, draws | | |
+| S5 graph | worst case median p50 5.66 ms | p50 at most 16 ms | go | `graph <dump> --bench`, `bun test poc/gpui/specs/graph.spec.ts` |
+| S6 shortcut | fires once on X11; macOS not run yet | fires on X11, registers on macOS | pending Mac run 2 | `bun test poc/gpui/specs/windows.spec.ts` |
+| S7 macOS | 3 examples build, start, draw | builds, starts, draws | pending Mac run 2 | run 51132328465, `25a01f7d5` |
 
 ## S1. In-process host
 
@@ -148,8 +148,60 @@ Faults seen:
 
 ## S5. Git graph
 
+Commit `98733d6ce`. Data: `examples/graph/scripts/dump.ts` runs `layoutAppend` and `LayoutStore`. `repo`:
+130 real commits (shallow clone), extended to 50,000 rows, 9 lanes, 112 edges over 64 rows. `busy`:
+50,000 rows, 12 lanes in every row.
+
+Draw time, median of three runs, 1024x640 at scale 2, lavapipe, load 1.4 to 3.7 on 4 cores. Draw time
+excludes present and GPU work.
+
+| Case | repo p50 / p95 ms | busy p50 / p95 ms |
+|---|---|---|
+| 28 px per frame | 2.85 / 3.51 | 3.34 / 4.81 |
+| 456 px per frame | 4.94 / 6.12 | 4.93 / 6.73 |
+| jump | 5.41 / 6.89 | 5.66 / 7.40 |
+| idle | 1.86 / 2.46 | 2.50 / 3.08 |
+
+RSS 215 to 219 MiB. No fallback.
+
+- Marks: lane, colour, node kind, head and edge count of each visible row equal the dump, on both
+  datasets, at the top and after 8 wheel moves. Rows cover the viewport with no gap.
+- Picture: `poc/gpui/shots/graph-side.png` (GPUI left). The web side is the web graph's own `planNode` and
+  `edgeCommand` in one SVG, drawn by librsvg, not the running app. Layout, columns and colours match.
+- Limit: the first 40 rows of this repo are one straight lane, so the pair proves little about curves.
+  Merge, curve and stash shapes were checked by eye on the GPUI side only, at deeper scroll positions.
+
 ## S6. Windows and global shortcut
+
+Commit `db5e997df`. `bun test poc/gpui/specs/windows.spec.ts`: 7 pass.
+
+- App menu (keyboard), context menu, dialog, second window, popup: open and close. Escape closes dialog,
+  menu and popup, and the main view keeps focus. State shows in both windows. Closing one leaves the other.
+- Shortcut: XTEST keys from a second process whose own window has focus; fired once. A second app
+  instance shows `failed: ...` and keeps working.
+- `PopUp` window kind works. No fallback.
+- Not proven: OS window focus after a popup closes (Xvfb has no window manager).
+- `global-hotkey`'s X11 backend polls every 50 ms in its own thread. The app has no timer; events wake the
+  foreground executor through a channel. macOS uses Carbon.
+- macOS registration: not run yet (Mac run 2).
 
 ## S7. macOS CI build
 
+Run 1: 51132328465 on `25a01f7d5`, success on the second attempt (the first never got a runner).
+Artifact `gpui-macos-smoke`.
+
+- Metal toolchain present on `macos-26`, so no `runtime_shaders`.
+- Debug build, in order, shared target: `hello` 452 s (42 MB), `grid` 141 s (46 MB), `editor` 71 s (59 MB).
+- All three start, show a window, take click and type. Pictures are not blank.
+- Logs: `font Inter not installed, using the system font` and the same for `JetBrains Mono`. The harness
+  relies on installed fonts.
+- Run 2 (all examples, `testhost` on `grid-copy.spec.ts`, shortcut registration) is commit `09238eee4`,
+  to run after all streams land. The smoke script passed on Linux under Xvfb with the stream B binaries;
+  its `testhost` step was skipped there (needs stream A).
+- `86d90bfc5` adds `KIRA_POC_CARGO_FEATURES` to `driver.ts`, used only if a runner lacks the toolchain.
+- Not testable here: look, feel and speed on real Apple hardware.
+
 ## Effects on later phases
+
+- Bundle Inter and JetBrains Mono in the app and register them at start. Do not rely on installed fonts
+  (Mac run 1 had neither).
