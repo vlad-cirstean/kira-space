@@ -18,12 +18,16 @@ type fakeHost struct {
 	mu     sync.Mutex
 	calls  []string
 	refuse string
+	slow   string
 }
 
 func (h *fakeHost) Call(_ context.Context, method string, _, result any) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.calls = append(h.calls, method)
+	if method == h.slow {
+		return context.DeadlineExceeded
+	}
 	if method == h.refuse {
 		return errors.New("refused")
 	}
@@ -189,5 +193,42 @@ func TestFailedOpenLeavesNoWindow(t *testing.T) {
 	f.windows.Open(hostcall.WindowNormal, shell.WindowRecord{Key: "a"})
 	if f.lifecycle.Windows.Has("a") || len(f.repo.deleted) != 0 {
 		t.Fatal("window kept, or its row dropped")
+	}
+}
+
+func TestSecondCloseDuringFlushGetsItsOutcome(t *testing.T) {
+	f := newFixture()
+	f.windows.Open(hostcall.WindowNormal, shell.WindowRecord{Key: "a", Order: 0})
+	f.windows.Open(hostcall.WindowNormal, shell.WindowRecord{Key: "b", Order: 1})
+
+	first := f.report(hostcall.WindowClosing, "b")
+	second := f.report(hostcall.WindowClosing, "b")
+	select {
+	case a := <-second:
+		t.Fatalf("answered before the flush ended: %s", a)
+	case <-time.After(20 * time.Millisecond):
+	}
+	f.lifecycle.CloseFlush.Ack("b")
+	for _, answer := range []<-chan hostcall.CloseAction{first, second} {
+		select {
+		case a := <-answer:
+			if a != hostcall.CloseClose {
+				t.Fatalf("answer %s", a)
+			}
+		case <-time.After(time.Second):
+			t.Fatal("no answer to closing")
+		}
+	}
+}
+
+func TestSlowOpenKeepsTheWindow(t *testing.T) {
+	f := newFixture()
+	f.host.slow = hostcall.WindowOpen
+	f.windows.Open(hostcall.WindowNormal, shell.WindowRecord{Key: "a"})
+	if !f.lifecycle.Windows.Has("a") {
+		t.Fatal("window dropped")
+	}
+	if a := f.closing(t, "a"); a != hostcall.CloseHide {
+		t.Fatalf("late window: %s", a)
 	}
 }

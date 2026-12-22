@@ -1,6 +1,8 @@
 package hostadapter
 
 import (
+	"context"
+	"errors"
 	"log/slog"
 	"sync"
 	"time"
@@ -51,6 +53,8 @@ type view struct {
 	bounds  appstorage.WindowBounds
 	focused bool
 	hidden  bool
+	// closers are the close requests waiting on the running flush; nil when none runs.
+	closers []func(hostcall.CloseAction)
 }
 
 var _ shell.Window = (*view)(nil)
@@ -123,7 +127,12 @@ func (w *Windows) Open(kind hostcall.WindowKind, rec shell.WindowRecord) {
 		w.lifecycle.Windows.Add(rec.Key, rec.Order, v, v.cancel)
 	}
 
-	if err := call(w.host, hostcall.WindowOpen, hostcall.WindowOpenArgs{Kind: kind, Record: rec}, nil); err != nil {
+	err := call(w.host, hostcall.WindowOpen, hostcall.WindowOpenArgs{Kind: kind, Record: rec}, nil)
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		// A slow first window still shows: dropping it would leave a window nobody owns.
+		slog.Warn("shell slow to open window", "scope", "window", "key", rec.Key)
+	case err != nil:
 		slog.Error("open window", "scope", "window", "key", rec.Key, "err", err)
 		w.drop(rec.Key)
 		w.lifecycle.Windows.RemoveAndCount(rec.Key)
@@ -200,6 +209,11 @@ func (w *Windows) closing(v *view, answer func(value any)) {
 		reply(hostcall.CloseClose)
 		return
 	}
+	// A second request from the shell is the user again, not the close the flush ends in: it gets
+	// the flush's outcome.
+	if v.awaitFlush(reply) {
+		return
+	}
 	held, flush := v.gate.Request(w.lifecycle.Quitter.Quitting(),
 		func() bool { return w.lifecycle.HideOnClose(v.key, v.ephemeral) })
 	switch {
@@ -208,13 +222,29 @@ func (w *Windows) closing(v *view, answer func(value any)) {
 	case flush == nil:
 		reply(hostcall.CloseClose)
 	default:
+		v.set(func() { v.closers = []func(hostcall.CloseAction){reply} })
 		go func() {
+			action := hostcall.CloseClose
 			if flush() {
 				v.gate.Rearm()
-				reply(hostcall.CloseHide)
-				return
+				action = hostcall.CloseHide
 			}
-			reply(hostcall.CloseClose)
+			var closers []func(hostcall.CloseAction)
+			v.set(func() { closers, v.closers = v.closers, nil })
+			for _, closer := range closers {
+				closer(action)
+			}
 		}()
 	}
+}
+
+// awaitFlush queues reply behind a running flush; false when none runs.
+func (v *view) awaitFlush(reply func(hostcall.CloseAction)) bool {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.closers == nil {
+		return false
+	}
+	v.closers = append(v.closers, reply)
+	return true
 }

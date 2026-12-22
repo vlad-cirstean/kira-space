@@ -42,7 +42,8 @@ Go writes a result as `{"t":"result","value":`, the value encoded once, then `}`
 off and the caller decodes the value, so neither side reads a big result twice and the reader never parses one.
 
 A `window` report with event `closing` is answered by `result` under its id, with `value` a `hostcall.CloseAnswer`
-(`{"action": "held" | "hide" | "close"}`), after the flush handshake. Other window reports get no answer.
+(`{"action": "held" | "hide" | "close"}`), after the flush handshake. A `closing` sent during a flush gets that flush's
+answer. Other window reports get no answer.
 
 ## Host calls
 
@@ -80,6 +81,7 @@ What the desktop shell must do, beyond answering host calls:
   reports `closed`; `hide` hides it and reports `hidden`; `held` does nothing. An OS close button does the same.
 - `window.open` with no bounds cascades from the focused window. A `proof` window takes `proof.WindowWidth` by
   `proof.WindowHeight`. A `popup` is centred and its bounds give only width and height.
+- A `window.open` that takes over 10 s is cancelled, but the backend keeps the window: report `opened` when it shows.
 - Exit the app only on `app.exit`, which follows `quit`. Quit waits 2 s per window for its flush ack.
 - Show no result of a cancelled host call.
 
