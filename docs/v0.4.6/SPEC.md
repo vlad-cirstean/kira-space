@@ -117,3 +117,13 @@ Hook: `harness/src/hook.rs`, JSON lines on stdin and stdout, on with `KIRA_POC_H
 Findings for the app and the capture seam: the web console takes Monaco `vs-dark` defaults the app theme does not override (function names `#ff00ff`, brackets `#ffd700`, operators and `join`/`in` `#778899`, active line number `#c6c6c6`); GPUI keeps the app's tokens there. The capture seam installs fonts that the appearance setting then overrides inline; the reference snapshots the settings with `fontFamily` JetBrains Mono. The seam has no data-grid font fixture. Pasting indented SQL into Monaco auto-indents, so the reference types non-indented text. REAL values such as `1.249995e+06` still lose their start in the sidecar `amount` column (width and alignment, not style).
 
 Deviations: `KIRA_POC_NO_HOVER` (Xvfb paints the table hover row at the window centre; an X pointer warp did not move it); new `KIRA_POC_WINDOW`; the header is 1 px taller than the library default so its line meets the cell lines; the grid-sidecar shots are not refreshed. Row left Open for the owner.
+
+### P956: Findings
+
+[`plans/gpui-findings.md`](plans/gpui-findings.md): twelve sections, every number labelled (measured, counted, source, estimate, not tested). Verdict: no-go on the full rewrite now, not a dead end; the owner's next step is the macOS commands in section 9, no new code. No new measurement contradicted the planned recommendation.
+
+New release build numbers (`grid`, 4 cores, Cargo release defaults): cold 8 min 29 s real (31 min 20 s user), target dir 2.0 GB, binary 55,211,744 B (40,076,696 B stripped), no-op 0.5 s, rebuild after one `grid.rs` touch 9.6, 10.5 and 10.3 s, after one `harness` touch 11.5, 11.7 and 12.5 s, release `--check` `0 failed`, target dir 681 MiB under `gzip -1`.
+
+Corrected counts: 429 UI specs (not 244); 752 crates in `cargo metadata` (753 in the lock with the `bench` feature; not 744); grid gap rows 39, of which 9 library, 5 mixed, 17 own, 8 missing after P955 closed key badges and type colours. READMEs corrected for these. Column against identifier colour is not a parity gap: the app has one name colour too.
+
+Deviations: report is 406 lines, over the 350 aim (appendix and tables); the planner's 5,674 inserted lines recounted as 5,150 (34 files) and the Monaco file counts as 38 mentions and 12 imports, so the report uses those; `ryu` (Apache-2.0 OR BSL-1.0) added to the licence flags; crates.io dates and Zed licences are the planner's reading of 2026-12-22, not re-read. Row left Open for the orchestrator.
