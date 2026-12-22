@@ -2,7 +2,8 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   // `go` is the system toolchain run by five scripts, not an npm bin; the `binaries` rule flags it
   // since `lint:dead` dropped `--include`.
-  "ignoreBinaries": ["go"],
+  // ImageMagick and Xvfb are apt packages the GPUI harness specs run.
+  "ignoreBinaries": ["go", "Xvfb", "convert", "identify", "import"],
   "ignoreDependencies": [
     // CSS class-name references only (`codicon-*`), never imported as a JS/TS module — used in
     // both the root devDependency and packages/git-ui's own dependency.
@@ -28,11 +29,15 @@
         // Manual, documented run (`scripts/demo-dbs/README.md`) — no package.json script wraps it.
         "scripts/demo-dbs/sqlite/seed.ts",
         "packages/db-fixtures/fixtures/*.ts",
-        "packages/db-fixtures/support/*.ts"
+        "packages/db-fixtures/support/*.ts",
+        "apps/kira-space-gpui/specs/**/*.{spec,config}.ts",
+        // Run by hand (the workspace README and `specs/compare.ts`).
+        "apps/kira-space-gpui/specs/compare.ts",
+        "apps/kira-space-gpui/examples/*/scripts/*.ts"
       ],
       "vue": false,
       "tailwind": false,
-      "project": ["scripts/**/*.ts", "packages/db-fixtures/**/*.ts"]
+      "project": ["scripts/**/*.ts", "packages/db-fixtures/**/*.ts", "apps/kira-space-gpui/**/*.ts"]
     },
     "apps/kira-space/frontend": {
       // src/main.ts is reached through package.json's own field; the moved src/lib/utils.ts and

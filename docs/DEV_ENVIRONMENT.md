@@ -1091,8 +1091,8 @@ Every name read or set in Go. "Set by" says who supplies it; "you" means set it 
 | `KIRA_DATAGRIP_REAL_PROJECT` | Path of a real DataGrip project for the opt-in import test | you |
 | `KIRA_ASKPASS_HELPER_PROCESS`, `KIRA_TEST_MARKER`, `KIRA_PROBE_HOST`, `KIRA_PROBE_UNSET` | Re-exec markers inside the owning package's tests; never set by hand | the tests themselves |
 
-## GPUI experiment: `poc/gpui/`
+## GPUI app: `apps/kira-space-gpui/`
 
-Standalone Rust workspace, outside the Go and bun builds; nothing in the app imports it. Needs its own pinned
+Rust workspace, outside the Go and bun builds; nothing in the shipped app imports it. Needs its own pinned
 toolchain (1.100.1, installed by `rustup` on first `cargo` call) and apt packages. Setup and usage:
-[`poc/gpui/README.md`](../poc/gpui/README.md).
+[`apps/kira-space-gpui/README.md`](../apps/kira-space-gpui/README.md).

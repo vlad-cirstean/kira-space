@@ -1,13 +1,13 @@
 # Editor example
 
 Tests whether `gpui-component` 1.1.0's `Editor` and `Diff` can stand in for Monaco in Kira. Experiment only:
-nothing in the app imports it. Setup: `poc/gpui/README.md`.
+nothing in the app imports it. Setup: `apps/kira-space-gpui/README.md`.
 
 ## Run
 
 ```sh
-poc/gpui/scripts/run-headless.sh editor <shot> -- <args>     # WM=openbox shows selections and carets
-cargo run -p editor -- <args>                                 # real window, from poc/gpui/
+apps/kira-space-gpui/scripts/run-headless.sh editor <shot> -- <args>     # WM=openbox shows selections and carets
+cargo run -p editor -- <args>                                 # real window, from apps/kira-space-gpui/
 ```
 
 | Argument | Effect |
@@ -115,7 +115,7 @@ Beyond the table:
 
 ## Owner commands on real hardware
 
-Needs `poc/gpui/README.md` setup. On macOS or a Linux desktop with a GPU, from `poc/gpui/`:
+Needs `apps/kira-space-gpui/README.md` setup. On macOS or a Linux desktop with a GPU, from `apps/kira-space-gpui/`:
 
 ```sh
 cargo build --release --locked -p editor

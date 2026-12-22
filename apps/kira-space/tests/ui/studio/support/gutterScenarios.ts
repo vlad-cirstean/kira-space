@@ -1,5 +1,5 @@
-// Pinned-gutter checks, also run by `poc/gpui/specs/facade` against the GPUI grid: keep them to the
-// page members that facade implements.
+// Pinned-gutter checks, also run by `apps/kira-space-gpui/specs/facade` against the GPUI grid: keep
+// them to the page members that facade implements.
 
 import { expect, type Page } from '@playwright/test';
 import { gridCell, gutterCell, rightViewport } from './grid';

@@ -13,15 +13,16 @@ import { CONTROL, PORT, SPIKE_GRID_PATH } from '../ui/studio/support/spikeGrid';
 import { findRow, openRowMenu } from '../ui/studio/support/tree';
 import { IPC } from '../ui/support/ipcChannels';
 
-// Reference captures of the web grid and console for the GPUI experiment (`poc/gpui`): same data,
-// size and scale, plus measured boxes, fonts and colours. Imports nothing from `poc/gpui`. Run:
+// Reference captures of the web grid and console for the GPUI app (`apps/kira-space-gpui`): same
+// data, size and scale, plus measured boxes, fonts and colours. Imports nothing from that
+// workspace. Run:
 // `bunx playwright test --config=apps/kira-space/playwright.config.ts --project=screenshots
 // gpui-reference`.
 
 const ROOT = resolve(__dirname, '../../../..');
-const OUT = join(ROOT, 'poc/gpui/shots/compare');
-const GRID_TESTDATA = join(ROOT, 'poc/gpui/examples/grid/testdata');
-const CONSOLE_SQL = join(ROOT, 'poc/gpui/examples/editor/testdata/console.sql');
+const OUT = join(ROOT, 'apps/kira-space-gpui/shots/compare');
+const GRID_TESTDATA = join(ROOT, 'apps/kira-space-gpui/examples/grid/testdata');
+const CONSOLE_SQL = join(ROOT, 'apps/kira-space-gpui/examples/editor/testdata/console.sql');
 
 // `installCaptureFonts` sets the stylesheet font, but the appearance setting writes it inline and
 // wins.

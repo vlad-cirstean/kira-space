@@ -6,15 +6,15 @@ fixed gutter). Selection, copy, paste, editing and paging are our code.
 
 ## Run
 
-From `poc/gpui`, shots under lavapipe:
+From `apps/kira-space-gpui`, shots under lavapipe:
 
 ```sh
 scripts/run-headless.sh grid grid-top -- --rows 1000000 --scroll top      # also middle, bottom
 scripts/run-headless.sh grid grid-selection -- --state selection
 scripts/run-headless.sh grid grid-editor -- --state editor
 xvfb-run -a "$CARGO_TARGET_DIR/debug/grid" --check                       # scripted checks, exit 0 or 1
-bun test poc/gpui/specs                                                  # real mouse and key input through the hook
-bun poc/gpui/specs/compare.ts                                            # against the web app, see ../../README.md
+bun test apps/kira-space-gpui/specs                                                  # real mouse and key input through the hook
+bun apps/kira-space-gpui/specs/compare.ts                                            # against the web app, see ../../README.md
 ```
 
 | Argument | Meaning |
@@ -36,7 +36,7 @@ Sidecar, from the repo root (`apps/kira-space/cmd/gridsidecar`, serves pages thr
 db="$(mktemp -d)/rows.db" && touch "$db"
 go run ./apps/kira-space/cmd/gridsidecar -db "$db" -seed 1000000      # 2.8 s
 go run ./apps/kira-space/cmd/gridsidecar -db "$db" &                  # 127.0.0.1:7071
-cd poc/gpui && cargo run --locked -p grid -- --sidecar http://127.0.0.1:7071
+cd apps/kira-space-gpui && cargo run --locked -p grid -- --sidecar http://127.0.0.1:7071
 ```
 
 Pages of 1000 rows. A neighbour of a loaded page uses the keyset token, a jump uses an offset. One request runs at
@@ -46,7 +46,7 @@ fetching until the next scroll.
 
 ## Shots
 
-`poc/gpui/shots/`: `grid-top.png`, `grid-middle.png`, `grid-bottom.png` (1M rows, rows 1, 500,001 and 999,980 to
+`apps/kira-space-gpui/shots/`: `grid-top.png`, `grid-middle.png`, `grid-bottom.png` (1M rows, rows 1, 500,001 and 999,980 to
 1,000,000 at the top), `grid-selection.png`, `grid-editor.png`, `grid-sidecar.png` (rows from 500,001 through the
 sidecar), `grid-sidecar-down.png` (sidecar stopped after the first page: `…` cells and the error in the status
 line). All opened and checked by eye. The two sidecar shots predate the restyle and are not refreshed.
@@ -105,7 +105,7 @@ Build: `--features bench` compiles `gpui` and `gpui-component` again: 2 min 14 s
 
 Not measurable here: frames per second, GPU time, dropped frames, real RAM (software rendering keeps textures in
 process memory, so 218 MiB is not a number to compare with the app), idle CPU. Run on real hardware from
-`poc/gpui` (not run by us):
+`apps/kira-space-gpui` (not run by us):
 
 ```sh
 cargo run --release --locked -p grid -- --rows 1000000

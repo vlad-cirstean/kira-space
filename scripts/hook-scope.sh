@@ -26,6 +26,7 @@ typecheck_targets() {
   printf '%s\n' "$_ts" | while IFS= read -r _f; do
     case "$_f" in
       apps/kira-space/frontend/*|apps/kira-space/tests/*|apps/kira-space/tsconfig*|apps/kira-space/playwright*) echo "web mobile tests unit" ;;
+      apps/kira-space-gpui/*) echo "gpui" ;;
       packages/api-core/*) echo "api-core" ;;
       packages/git-*/*) echo "git" ;;
       packages/docker-ui/*) echo "docker" ;;

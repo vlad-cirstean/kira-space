@@ -80,7 +80,7 @@ const unsupported = <T extends object>(target: T, what: string): T =>
     },
   });
 
-export class ShimElement {
+class ShimElement {
   static wrap(node: DomNode): ShimElement {
     const shim = new ShimElement(node);
     return unsupported(shim, 'element');

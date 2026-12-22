@@ -1,17 +1,16 @@
 // The `relaunch` fixture of `apps/kira-space/tests/ui/fixtures.ts`, giving a facade page instead of
 // a browser one.
 
-import { test as base } from '@playwright/test';
+import { test as base, type Page } from '@playwright/test';
 import { FacadePage } from './page';
 
-export { expect } from '@playwright/test';
-
-export interface LaunchOptions {
+interface LaunchOptions {
   control?: readonly unknown[];
   stream?: readonly unknown[];
 }
 
-export type Relaunch = (options?: LaunchOptions) => Promise<{ window: FacadePage }>;
+// The shared scenarios are typed for a browser page; the facade gives only what they call.
+export type Relaunch = (options?: LaunchOptions) => Promise<{ window: Page }>;
 
 export const studioTest = base.extend<{ relaunch: Relaunch }>({
   // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the fixture names from it.
@@ -20,7 +19,7 @@ export const studioTest = base.extend<{ relaunch: Relaunch }>({
     await use(async () => {
       const page = new FacadePage();
       pages.push(page);
-      return { window: page };
+      return { window: page as unknown as Page };
     });
     for (const page of pages) await page.close();
   },

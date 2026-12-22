@@ -12,7 +12,7 @@ import { type Image, readImage } from './image';
 export const SCALE = 2;
 const SHOTS = join(import.meta.dir, '../shots');
 
-export class Display {
+class Display {
   private constructor(
     private readonly server: ChildProcess,
     readonly name: string,

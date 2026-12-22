@@ -1,8 +1,8 @@
-# GPUI experiment
+# Kira Space, GPUI app
 
-Standalone cargo workspace. Tests whether [GPUI](https://www.gpui.rs) with `gpui-component` can carry Kira's
-UI, mainly a SQL grid and a text editor. Not part of the app: nothing in the app builds or imports it, and it is
-not merged.
+Cargo workspace of the GPUI desktop UI that replaces the web renderer. It started as a proof of concept: `harness/`
+and `examples/` are that PoC and leave the tree as their crates land under `crates/`. Nothing in the shipped app
+builds or imports it yet.
 
 ## Linux setup
 
@@ -12,7 +12,7 @@ apt-get install -y mesa-vulkan-drivers vulkan-tools xvfb xauth imagemagick fonts
 ```
 
 `rustup` installs the pinned toolchain (`rust-toolchain.toml`, 1.100.1, about 600 MB) on the first `cargo` call
-inside `poc/gpui/`. The machine default stays as is. Rust 1.97 fails: `gpui-macros` 0.3.0 needs
+inside `apps/kira-space-gpui/`. The machine default stays as is. Rust 1.97 fails: `gpui-macros` 0.3.0 needs
 `trim_prefix_suffix`.
 
 Only `libxkbcommon-x11-dev` was proven missing (link error `-lxkbcommon-x11`) on the cloud container image. The
@@ -23,7 +23,7 @@ below, not as a build error.
 ## Run headless
 
 ```sh
-poc/gpui/scripts/run-headless.sh <example> [shot name] [-- example args]
+apps/kira-space-gpui/scripts/run-headless.sh <example> [shot name] [-- example args]
 ```
 
 Builds the example, runs it under `xvfb-run` on lavapipe (software Vulkan), waits for the first paint and writes
@@ -79,7 +79,7 @@ full-size `canvas` that records its box when the frame prepaints, no hitbox). Gr
 header badge as `<id>/badge`; editor: `editor`. `specs/driver.ts` wraps this for `bun test`.
 
 ```sh
-bun test poc/gpui/specs                 # specs/grid-copy.spec.ts, headless, about 6 s
+bun test apps/kira-space-gpui/specs                 # specs/grid-copy.spec.ts, headless, about 6 s
 ```
 
 What it does not cover: the hook enters below the X server, so X event decoding, pointer grabs, IME and window
@@ -109,7 +109,7 @@ The `menuCopy` lines are not translated: the example has no context menu. A seco
 
 ```sh
 bunx playwright test --config=apps/kira-space/playwright.config.ts --project=screenshots gpui-reference   # web side
-bun poc/gpui/specs/compare.ts                                                                              # GPUI side, join
+bun apps/kira-space-gpui/specs/compare.ts                                                                              # GPUI side, join
 ```
 
 The first writes `shots/compare/web-*.png`, `web-metrics-*.json` and the data the grid shows
@@ -153,7 +153,7 @@ Not refreshed: `shots/grid-sidecar*.png` (need the Go sidecar) predate the resty
 ## Real window
 
 ```sh
-cd poc/gpui && cargo run --release -p hello
+cd apps/kira-space-gpui && cargo run --release -p hello
 ```
 
 On macOS only `hello`, `grid` and `editor` were built and started, on a CI runner. The Metal shader compiler comes with Xcode; the `gpui_platform` feature `runtime_shaders`
