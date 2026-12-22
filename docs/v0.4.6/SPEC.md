@@ -1,44 +1,38 @@
 # v0.4.6
 
-Chapter v0.4.6 (patch), branch `chapter/v0.4.6`, tag `v0.4.6`. First phase `P952` (highest phase: `P951`, chapter
-v0.4.5 close). Starts from `main` after chapter v0.4.5. Prepared 2026-12-20; the owner runs it right after v0.4.5
-(2026-12-21). Re-read the highest `P` before opening it.
+Chapter v0.4.6 (patch), branch `chapter/v0.4.6`, no tag. First phase `P952` (highest phase: `P951`, chapter v0.4.5
+close). Starts from `main` at v0.4.5 (`eba4907e7`). The prepared contracts and reduction chapter follows as
+`docs/v0.4.7/SPEC.md` on `chapter/v0.4.7`.
 
-Owner requests 2026-12-20, after the contracts analysis (scratchpad `analysis-contracts.md`):
-- Contracts (`apps/kira-space/tests/contract/*.json`, 305 files, 47.9k lines) shrink only with a typed loader: the
-  loader cannot restore omitted zero values without a schema. Order: standardise keys, placeholders and ids, add the
-  staleness and reader guard, infer loader types from the Wails bindings, then omit zero values.
-- Generated filler instead of recorded values only where no spec or component reads the field for behaviour. Recorded
-  values stay for every behavioural field: they are what ties the flow test and the UI spec to one scenario.
-- Test scaffolding (analysis `analysis-test-scaffolding.md`): add the seam rows, rebalance the UI shards, share the
-  copied locators and helpers, dedup the IPC fixtures. No bundling of tests, no table-driven folds this chapter.
-- Production line reduction (analysis `analysis-line-reduction.md`): safe cuts only: dead code, knip, docs, git copies, ADE
-  wire types from the bindings, gitrpc direct dispatch. Not in this chapter: DB audit cuts C4 and C6, the stale
-  fallback drop, feature removals, type-only zod schemas.
-- Chapter end: one code review round, no non-UI full run unless the owner asks, then close.
+Owner request 2026-12-22: an experiment, not a rewrite. Try GPUI (Zed's UI framework) as the desktop UI with the Go
+backend as a sidecar, as a proof of concept. The two hard parts are the SQL grid and the text editor. Build both
+standalone, measure, and report; the current app and its UI stay untouched.
 
-Streams, review and close follow `docs/WORKING_AGREEMENT.md`. Chapter end: last implementation phase, review round 1,
-close phase, PR. Owner rule 2026-12-11 (standing): after a chapter PR opens, also watch the post-merge workflows. Only a
-failed release is fixed, in a new chapter with its own PR. Any other failing workflow goes to
-`docs/architecture/known-open-items.md` for the next chapter.
-Owner 2026-12-12 (standing): keep it simple; every plan weighs the simpler, more flexible solution first. Every
-user-visible change ships on desktop and mobile; each plan names its phone surface and spec or says why none.
-Owner 2026-12-17 (standing): continue without stopping to ask; report defaults at the end.
+Owner rule 2026-12-22 (this chapter only): never close it. No close phase, no history block, no PR, no merge, no tag.
+The owner reviews the result first and decides. Overrides the "Chapter end" and "Closing a chapter" rules for this
+chapter. Work and push on `chapter/v0.4.6` only. Never touch `main`.
+
+Environment facts (checked 2026-12-22 in the cloud container): Rust 1.97, `Xvfb`, `libvulkan` present; software Vulkan
+needs `mesa-vulkan-drivers` (lavapipe, `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`) and works under
+`xvfb-run` (`llvmpipe`, Vulkan 1.4); `gpui` 0.3.0 resolves from crates.io (it depends on `accesskit`). 9 GB disk free:
+keep the cargo target dir small and clean it when it nears the limit. Software rendering proves look and behaviour
+only; real RAM, CPU and frame times need the owner's machine (`request_computer_folder`, owner approves).
+
+Standing rules: Rust crate lives in its own directory `poc/gpui/`, outside the Go and bun builds; nothing in the app
+imports it. Only fully open-source dependencies, licence checked per crate and feature (gpui, gpui-component,
+alacritty_terminal, ropey, tree-sitter, similar): list each in the findings. Each plan names the reuse search (what
+`gpui-component` already gives) and every hand-written part. Keep it simple; every phase ends with a screenshot
+(`xvfb-run`, llvmpipe) saved under `poc/gpui/shots/` and read by the implementer.
+
+Batch: P953 and P954 run as two parallel streams after P952 (own crates modules, no shared file but the workspace
+`Cargo.toml` members list).
 
 | # | Phase | Status |
 |---|-------|--------|
-| P952: Typed contract loader, then omit zero values | Contracts become consistent and typed, then smaller. In order inside the phase: (1) key grammar enforced inside `flowtest.Contract` (451 of 1,438 keys break `docs/architecture/testing.md`; new `view:` form for values that are not bridge returns); (2) one placeholder table checked against the TS loader (Go writes 34 placeholder kinds, the loader translates 12; the loader throws on an untranslatable one) and numbered ids `<id:n>` in place of the 813 masked ids the loader turns into `""`; (3) staleness and reader guard (fail on keys no test compared in the complete CI flow run, `KIRA_CONTRACT=rewrite` refused under `-run`, every key needs a UI reader, then delete the stale keys, about 224 by heuristic); (4) typed loader: `contract(...)` infers its return type from the Wails bindings through a generated key-to-binding map, removing about 650 `contract<T>` casts, `view:` keeps an explicit type; (5) omit zero values in the stored JSON and restore them in the loader from the binding types. Step 5 ships only after a diff of the restored contracts against today's files for all 305 is empty. Plan checks that CI typecheck runs after bindings generation, that no UI spec relies on masked ids being `""`, adds a `primitives.md` row for the contract seam, and sizes the work as parts (`Part 1` to `Part n`) if one pass is too large. Expected: contracts about 47.9k lines to 33k or less. Desktop and phone UI specs keep reading the same scenarios; no behaviour change. | Open |
-| P953: Generated filler for the biggest contract service | Measure-first. Take `ApprovalsService.List` (17% of contract bytes) and split each recorded value into behavioural fields (kept recorded: states, flags, relationships, counts that a spec asserts or a component branches on) and filler (timestamps, descriptions, paths, padding), generate the filler from the binding types, keep the flow test comparing the full real value. The staleness and reader guard flags a field a UI spec or component starts reading that is now generated. Plan measures the saving and what the specs stop proving; if the saving is small or any behavioural field cannot be told apart from filler, the phase records that and changes nothing, and extends to no other service. Depends on P952. | Open |
-| P954: Test seams in primitives | Add `docs/architecture/primitives.md` rows for the test seams reuse search misses today: `flowharness` (`New`, `Quit`, `Contract`), `flowtest.Contract`, `createUiFixtures` and `relaunch`, the workbench scenarios, the adeV2 locators (`tests/ui/support/adeV2.ts`) and the `contract()` helper; add a `families.ts` entry only where a pattern can express a hand-rolled copy. Docs only, about 10 lines; `bun site/scripts/check-docs.ts` passes. | Open |
-| P955: UI shard timing and rebalance | Capture per-test durations from one CI run (JSON reporter) and rebalance the UI shards: shards 1 to 3 hold the `ade-*` specs and the slowest Playwright step takes 466 to 482 s against a 307 to 329 s mean. Use more shards or a separate ADE project in `playwright.config.ts` and `pr.yml`; do not rely on the internal `PWTEST_SHARD_WEIGHTS`. Target the slowest shard under about 340 s with no test edits. Plan names how the timing run is captured (a throwaway CI run on the chapter branch counts as one push). | Open |
-| P956: UI shared locators and helpers | Move helpers copied across specs into `tests/ui/support/` (55 specs define their own `t = (id) => '[data-testid=...]'`; 2,865 lines are copied between files) and replace local testid helpers with `getByTestId`; add a `check-conventions` rule so local copies cannot return (`families.ts` counts production code only); lower the `lint:dup` ratchet to the new count. Expected about -1.0k to -1.5k lines. Table-driven folds of same-file clones stay out of this chapter. | Open |
-| P957: IPC fixture dedup | Dedup the IPC fixtures shared by the mariadb, mysql, clickhouse and sqs UI specs into one fixture module. Expected about -600 to -900 lines. If the plan finds the fixtures differ in meaning rather than copy, it records that and changes nothing. | Open |
-| P958: Dead production code and deadcode guard | Delete production code only tests call: the `ade/vars.go` shell lexer (`mvdan/sh` is already in go.mod), `filesearch` `LineIndex`, `execcmd` `FieldIDs`, the `hostgit` `Runner.Start` and `hostProcess` pair, with their tests (about -350 prod lines). Add a second deadcode pass without `-test` to `lint:dead:go` with an allowlist for deliberate test seams; the local Go is 1.24 and deadcode needs 1.27, so the plan checks the toolchain pin in CI first. Baselines only go down. | Open |
-| P959: knip alias tracing | `knip.json` makes every file under `shared`, `theme` and `workbench` its own entry, so unused exports are never reported. Point knip at the tsconfig paths, then delete the 77 unused exports (60 in `shared/domain`). About -300 to -500 lines. | Open |
-| P960: Docs trim | Cut `docs/PERF.md` to its budget table and methodology (the rest cites removed files), drop resolved bullets from `docs/architecture/known-open-items.md` (168 bullets, audit each against the code), delete `docs/architecture/kira-db-state-audit.md` only if its cuts are not scheduled. About -1.2k to -1.4k lines. `check-docs` passes. | Open |
-| P961: git-core copies onto git-ipc | Delete git-core's structural copies of git-ipc `contract.ts` types (`model/remote.ts`, `worktree/label.ts`, operation, preflight, stash, commit, diff; about 477 clone lines) and import the originals. Not the bindings re-export step. About -450 lines. | Open |
-| P962: ADE wire types from the bindings | `frontend/src/ade/v2/wire.ts` (1,401 lines, 166 types, 138 importers) re-exports the generated `adewire` bindings (142 of 166 names match one to one); the 24 hand types and literal unions stay, with Go constants added where a union needs them; the bridge facade drops the ADE `trust<>` casts. Typecheck is the safety net: CI `checks (Linux)` generates bindings before `bun run typecheck`, and `@bindings/*` already resolves. Plan lists every union and nullability mismatch and decides enum or hand type per case. About -1.15k to -1.4k lines. Owner flag: none expected; the plan reports any user-visible change. | Open |
-| P963: gitrpc direct dispatch | `GitService` methods call the typed gitrpc functions directly: delete the 56-entry string `requestHandlers` map (`internal/gitrpc/handlers.go`), the `callGit` marshal round trip and the per-op param structs; `boundGit.ts` keeps its surface; the flowharness `boundCall` switch (`flowharness/boundgit.go`) calls the same typed methods. Wire unchanged for the frontend. Flow and contract tests that route by string name move with it. About -400 to -500 lines. | Open |
-| P964: Close the chapter | Per root `CLAUDE.md` "Closing a chapter": mark this row Done and write its Result, append the `<!-- chapter v0.4.6 -->` history block, `git rm -r docs/v0.4.6/`, push, open the PR. Done by one Sonnet implementer, no plan. | Open |
+| P952: GPUI harness | Standalone cargo workspace `poc/gpui/` with pinned `gpui` and `gpui-component`; one window with the app's dark theme tokens and Inter; `scripts/run-headless.sh` runs any example under `xvfb-run` with llvmpipe and writes a PNG; README with the exact setup (apt packages, env vars). Records build time and target size. Plan names the pins and licences. | Open |
+| P953: SQL grid | Example `grid`: virtualised grid of 100k and 1M rows, fixed header, resizable columns, cell selection and copy, editable cell with multi-line paste, null display. Rows come from a synthetic source and from a small Go sidecar endpoint serving one query's pages as JSON (backend stays Go; reuse the existing page builders, no second implementation). Screenshots at 3 scroll positions. Notes every gap against `SlickGrid` behaviour in `apps/kira-space/frontend/src/studio/views/grid/slick/`. | Open |
+| P954: Text editor | Example `editor`: open a SQL file (and a 5 MB file) with tree-sitter highlighting, selection, multi-cursor if the library gives it, undo, find, clipboard, side-by-side diff view with one inline widget standing in for blame. Notes every gap against the Monaco use in `packages/workbench/src/editor/` and `useDiffEditor`. Screenshots. | Open |
+| P955: Look and one test | Style both examples like the current app (tokens, spacing, Inter) and compare screenshots with the same screens from the current web app (Playwright). Drive one scenario through a small automation hook (or `accesskit` if usable) and write the translated spec beside the Playwright one. | Open |
+| P956: Findings | `docs/v0.4.6/plans/gpui-findings.md`: what worked, feature gaps per area, lines reused against written, licences per crate, software-render screenshots, what needs real hardware and the exact commands for the owner to run, a go or no-go recommendation with the cost of the rest of the rewrite. Chapter stays open after this phase. | Open |
 
 ## Results
