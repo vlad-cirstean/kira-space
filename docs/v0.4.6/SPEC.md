@@ -194,3 +194,17 @@ Deviations: report is 406 lines, over the 350 aim (appendix and tables); the pla
 
 Row Done. Chapter stays open.
 
+### P958: Workspace, sidecar, types
+
+[`plans/P958-results.md`](plans/P958-results.md): what landed, every gate line, what was not run.
+
+- Go sidecar `kira-backend`, wire generator, `kira-wire`, `kira-backend` client and guards are landed. The Wails app
+  runs on the same composition; its flow packages and 88 UI specs pass.
+- 305 contract files decode (`none` rows: 55, the committed maximum), 8 golden frames are equal, one call into each of
+  the 60 services answers, both streams decode, the phone page is served.
+- Empty call p95 stays under 2 ms with one bulk result in flight (1.3 to 1.6 ms). With four 1 MiB file reads in flight
+  on this 4-core box it was about 6 ms, over the limit.
+- Phone page test serves over loopback through a test build tag: this box has no private network.
+
+Row Open: the review (`review-P958-backend.md`) has not run.
+

@@ -1112,7 +1112,9 @@ one target dir (`KIRA_CARGO_TARGET`, default `~/.cache/kira-cargo-target`), so d
 against it gives false passes: checked 2026-12-22, a worktree with a type error printed `Finished` after another
 worktree's build. The script's `RUSTC_WORKSPACE_WRAPPER` path, one per worktree, keeps member artefacts apart. Same
 check through the script: type error, clippy warning and failing test each fail in the second worktree; dependencies
-are not rebuilt there; a fresh `check` takes under 1 s; two checks at once stay correct (about 1 s each). A target
+are not rebuilt there; a fresh `check` takes under 1 s; two checks at once stay correct (about 1 s each). A second
+worktree's first `check --workspace --all-targets` took 23 s, built the 10 member crates only and grew the shared dir
+by 23 MB (six writers: about 0.14 GB, limit 0.5 GB). A target
 binary's name is shared between worktrees: run it right after building it.
 
 `bun run rust-check [crate...]` runs every Rust check: format, `lint:crates`, unused dependencies, clippy, tests and
