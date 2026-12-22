@@ -103,7 +103,9 @@ pub fn text_child(text: SharedString, id: impl Into<SharedString>, node: Node) -
     if !enabled() {
         return text.into_any_element();
     }
-    mark(div().relative().child(text), id, node).into_any_element()
+    mark(div().relative(), id, node)
+        .child(text)
+        .into_any_element()
 }
 
 fn hex(c: Rgba) -> String {

@@ -1,0 +1,6132 @@
+[
+  {
+    "state": "grid",
+    "node": "grid-header:id",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:id",
+    "prop": "y",
+    "web": 0,
+    "gpui": 0,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:id",
+    "prop": "h",
+    "web": 28,
+    "gpui": 28,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:id",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:id",
+    "prop": "text",
+    "web": "id",
+    "gpui": "id",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:id",
+    "prop": "text x",
+    "web": 64,
+    "gpui": 64,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:id",
+    "prop": "text right",
+    "web": 77.2,
+    "gpui": 78,
+    "delta": 0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:id",
+    "prop": "text centre y",
+    "web": 14,
+    "gpui": 14,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:id",
+    "prop": "font size",
+    "web": 11,
+    "gpui": 11,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:id",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:id PK",
+    "prop": "text",
+    "web": "PK",
+    "gpui": "PK",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:id PK",
+    "prop": "text x",
+    "web": 115,
+    "gpui": 132,
+    "delta": 17,
+    "status": "accepted",
+    "reason": "web keeps room right of the PK badge for the sort arrows; the GPUI grid has no sort, so the badge sits at the cell padding"
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:id PK",
+    "prop": "text right",
+    "web": 127,
+    "gpui": 144,
+    "delta": 17,
+    "status": "accepted",
+    "reason": "web keeps room right of the PK badge for the sort arrows; the GPUI grid has no sort, so the badge sits at the cell padding"
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:id PK",
+    "prop": "text centre y",
+    "web": 14,
+    "gpui": 14,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:id PK",
+    "prop": "font size",
+    "web": 10,
+    "gpui": 10,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:id PK",
+    "prop": "colour",
+    "web": "#d5b449",
+    "gpui": "#d5b449",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:id",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:id",
+    "prop": "y",
+    "web": 29,
+    "gpui": 29,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:id",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:id",
+    "prop": "text",
+    "web": "0",
+    "gpui": "0",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:id",
+    "prop": "text x",
+    "web": 135.8,
+    "gpui": 135,
+    "delta": -0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:id",
+    "prop": "text right",
+    "web": 143,
+    "gpui": 143,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:id",
+    "prop": "text centre y",
+    "web": 43,
+    "gpui": 42.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:id",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:id",
+    "prop": "colour",
+    "web": "#b4c79e",
+    "gpui": "#b4c79e",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:id",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:id",
+    "prop": "y",
+    "web": 57,
+    "gpui": 57,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:id",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:id",
+    "prop": "text",
+    "web": "1",
+    "gpui": "1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:id",
+    "prop": "text x",
+    "web": 135.8,
+    "gpui": 135,
+    "delta": -0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:id",
+    "prop": "text right",
+    "web": 143,
+    "gpui": 143,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:id",
+    "prop": "text centre y",
+    "web": 71,
+    "gpui": 70.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:id",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:id",
+    "prop": "colour",
+    "web": "#b4c79e",
+    "gpui": "#b4c79e",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:id",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:id",
+    "prop": "y",
+    "web": 85,
+    "gpui": 85,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:id",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:id",
+    "prop": "text",
+    "web": "2",
+    "gpui": "2",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:id",
+    "prop": "text x",
+    "web": 135.8,
+    "gpui": 135,
+    "delta": -0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:id",
+    "prop": "text right",
+    "web": 143,
+    "gpui": 143,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:id",
+    "prop": "text centre y",
+    "web": 99,
+    "gpui": 98.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:id",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:id",
+    "prop": "colour",
+    "web": "#b4c79e",
+    "gpui": "#b4c79e",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:active",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:active",
+    "prop": "y",
+    "web": 0,
+    "gpui": 0,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:active",
+    "prop": "h",
+    "web": 28,
+    "gpui": 28,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:active",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:active",
+    "prop": "text",
+    "web": "active",
+    "gpui": "active",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:active",
+    "prop": "text x",
+    "web": 160,
+    "gpui": 160,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:active",
+    "prop": "text right",
+    "web": 199.6,
+    "gpui": 200,
+    "delta": 0.4,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:active",
+    "prop": "text centre y",
+    "web": 14,
+    "gpui": 14,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:active",
+    "prop": "font size",
+    "web": 11,
+    "gpui": 11,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:active",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:active",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:active",
+    "prop": "y",
+    "web": 29,
+    "gpui": 29,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:active",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:active",
+    "prop": "text",
+    "web": "true",
+    "gpui": "true",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:active",
+    "prop": "text x",
+    "web": 161,
+    "gpui": 161,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:active",
+    "prop": "text right",
+    "web": 189.8,
+    "gpui": 190,
+    "delta": 0.2,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:active",
+    "prop": "text centre y",
+    "web": 43,
+    "gpui": 42.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:active",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:active",
+    "prop": "colour",
+    "web": "#6e9fd8",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:active",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:active",
+    "prop": "y",
+    "web": 57,
+    "gpui": 57,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:active",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:active",
+    "prop": "text",
+    "web": "false",
+    "gpui": "false",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:active",
+    "prop": "text x",
+    "web": 161,
+    "gpui": 161,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:active",
+    "prop": "text right",
+    "web": 197,
+    "gpui": 197,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:active",
+    "prop": "text centre y",
+    "web": 71,
+    "gpui": 70.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:active",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:active",
+    "prop": "colour",
+    "web": "#6e9fd8",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:active",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:active",
+    "prop": "y",
+    "web": 85,
+    "gpui": 85,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:active",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:active",
+    "prop": "text",
+    "web": "true",
+    "gpui": "true",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:active",
+    "prop": "text x",
+    "web": 161,
+    "gpui": 161,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:active",
+    "prop": "text right",
+    "web": 189.8,
+    "gpui": 190,
+    "delta": 0.2,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:active",
+    "prop": "text centre y",
+    "web": 99,
+    "gpui": 98.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:active",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:active",
+    "prop": "colour",
+    "web": "#6e9fd8",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:created_at",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:created_at",
+    "prop": "y",
+    "web": 0,
+    "gpui": 0,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:created_at",
+    "prop": "h",
+    "web": 28,
+    "gpui": 28,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:created_at",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:created_at",
+    "prop": "text",
+    "web": "created_at",
+    "gpui": "created_at",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:created_at",
+    "prop": "text x",
+    "web": 256,
+    "gpui": 256,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:created_at",
+    "prop": "text right",
+    "web": 322,
+    "gpui": 322,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:created_at",
+    "prop": "text centre y",
+    "web": 14,
+    "gpui": 14,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:created_at",
+    "prop": "font size",
+    "web": 11,
+    "gpui": 11,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:created_at",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:created_at",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:created_at",
+    "prop": "y",
+    "web": 29,
+    "gpui": 29,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:created_at",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:created_at",
+    "prop": "text",
+    "web": "2024-01-15T10:23:45Z",
+    "gpui": "2024-01-15T10:23:45Z",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:created_at",
+    "prop": "text x",
+    "web": 257,
+    "gpui": 257,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:created_at",
+    "prop": "text right",
+    "web": 401,
+    "gpui": 401,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:created_at",
+    "prop": "text centre y",
+    "web": 43,
+    "gpui": 42.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:created_at",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:created_at",
+    "prop": "colour",
+    "web": "#c296c4",
+    "gpui": "#c296c4",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:created_at",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:created_at",
+    "prop": "y",
+    "web": 57,
+    "gpui": 57,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:created_at",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:created_at",
+    "prop": "text",
+    "web": "2024-01-15T10:23:45Z",
+    "gpui": "2024-01-15T10:23:45Z",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:created_at",
+    "prop": "text x",
+    "web": 257,
+    "gpui": 257,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:created_at",
+    "prop": "text right",
+    "web": 401,
+    "gpui": 401,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:created_at",
+    "prop": "text centre y",
+    "web": 71,
+    "gpui": 70.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:created_at",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:created_at",
+    "prop": "colour",
+    "web": "#c296c4",
+    "gpui": "#c296c4",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:created_at",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:created_at",
+    "prop": "y",
+    "web": 85,
+    "gpui": 85,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:created_at",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:created_at",
+    "prop": "text",
+    "web": "2024-01-15T10:23:45Z",
+    "gpui": "2024-01-15T10:23:45Z",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:created_at",
+    "prop": "text x",
+    "web": 257,
+    "gpui": 257,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:created_at",
+    "prop": "text right",
+    "web": 401,
+    "gpui": 401,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:created_at",
+    "prop": "text centre y",
+    "web": 99,
+    "gpui": 98.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:created_at",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:created_at",
+    "prop": "colour",
+    "web": "#c296c4",
+    "gpui": "#c296c4",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:col1",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:col1",
+    "prop": "y",
+    "web": 0,
+    "gpui": 0,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:col1",
+    "prop": "h",
+    "web": 28,
+    "gpui": 28,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:col1",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:col1",
+    "prop": "text",
+    "web": "col1",
+    "gpui": "col1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:col1",
+    "prop": "text x",
+    "web": 420,
+    "gpui": 420,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:col1",
+    "prop": "text right",
+    "web": 446.4,
+    "gpui": 447,
+    "delta": 0.6,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:col1",
+    "prop": "text centre y",
+    "web": 14,
+    "gpui": 14,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:col1",
+    "prop": "font size",
+    "web": 11,
+    "gpui": 11,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-header:col1",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:col1",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:col1",
+    "prop": "y",
+    "web": 29,
+    "gpui": 29,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:col1",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:col1",
+    "prop": "text",
+    "web": "row 0 col 1",
+    "gpui": "row 0 col 1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:col1",
+    "prop": "text x",
+    "web": 421,
+    "gpui": 421,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:col1",
+    "prop": "text right",
+    "web": 500.2,
+    "gpui": 501,
+    "delta": 0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:col1",
+    "prop": "text centre y",
+    "web": 43,
+    "gpui": 42.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:col1",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:0:col1",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:col1",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:col1",
+    "prop": "y",
+    "web": 57,
+    "gpui": 57,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:col1",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:col1",
+    "prop": "text",
+    "web": "row 1 col 1",
+    "gpui": "row 1 col 1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:col1",
+    "prop": "text x",
+    "web": 421,
+    "gpui": 421,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:col1",
+    "prop": "text right",
+    "web": 500.2,
+    "gpui": 501,
+    "delta": 0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:col1",
+    "prop": "text centre y",
+    "web": 71,
+    "gpui": 70.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:col1",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:1:col1",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:col1",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:col1",
+    "prop": "y",
+    "web": 85,
+    "gpui": 85,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:col1",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:col1",
+    "prop": "text",
+    "web": "row 2 col 1",
+    "gpui": "row 2 col 1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:col1",
+    "prop": "text x",
+    "web": 421,
+    "gpui": 421,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:col1",
+    "prop": "text right",
+    "web": 500.2,
+    "gpui": 501,
+    "delta": 0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:col1",
+    "prop": "text centre y",
+    "web": 99,
+    "gpui": 98.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:col1",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-cell:2:col1",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:0",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:0",
+    "prop": "y",
+    "web": 29,
+    "gpui": 29,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:0",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:0",
+    "prop": "text",
+    "web": "1",
+    "gpui": "1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:0",
+    "prop": "text x",
+    "web": 41,
+    "gpui": 41,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:0",
+    "prop": "text right",
+    "web": 47,
+    "gpui": 47,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:0",
+    "prop": "text centre y",
+    "web": 43,
+    "gpui": 42.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:0",
+    "prop": "font size",
+    "web": 10,
+    "gpui": 10,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:0",
+    "prop": "colour",
+    "web": "#8e8e97",
+    "gpui": "#8e8e97",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:1",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:1",
+    "prop": "y",
+    "web": 57,
+    "gpui": 57,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:1",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:1",
+    "prop": "text",
+    "web": "2",
+    "gpui": "2",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:1",
+    "prop": "text x",
+    "web": 41,
+    "gpui": 41,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:1",
+    "prop": "text right",
+    "web": 47,
+    "gpui": 47,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:1",
+    "prop": "text centre y",
+    "web": 71,
+    "gpui": 70.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:1",
+    "prop": "font size",
+    "web": 10,
+    "gpui": 10,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:1",
+    "prop": "colour",
+    "web": "#8e8e97",
+    "gpui": "#8e8e97",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:2",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:2",
+    "prop": "y",
+    "web": 85,
+    "gpui": 85,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:2",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:2",
+    "prop": "text",
+    "web": "3",
+    "gpui": "3",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:2",
+    "prop": "text x",
+    "web": 41,
+    "gpui": 41,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:2",
+    "prop": "text right",
+    "web": 47,
+    "gpui": 47,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:2",
+    "prop": "text centre y",
+    "web": 99,
+    "gpui": 98.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:2",
+    "prop": "font size",
+    "web": 10,
+    "gpui": 10,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid",
+    "node": "grid-gutter:2",
+    "prop": "colour",
+    "web": "#8e8e97",
+    "gpui": "#8e8e97",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:id",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:id",
+    "prop": "y",
+    "web": 0,
+    "gpui": 0,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:id",
+    "prop": "h",
+    "web": 28,
+    "gpui": 28,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:id",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:id",
+    "prop": "text",
+    "web": "id",
+    "gpui": "id",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:id",
+    "prop": "text x",
+    "web": 64,
+    "gpui": 64,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:id",
+    "prop": "text right",
+    "web": 77.2,
+    "gpui": 78,
+    "delta": 0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:id",
+    "prop": "text centre y",
+    "web": 14,
+    "gpui": 14,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:id",
+    "prop": "font size",
+    "web": 11,
+    "gpui": 11,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:id",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:id PK",
+    "prop": "text",
+    "web": "PK",
+    "gpui": "PK",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:id PK",
+    "prop": "text x",
+    "web": 115,
+    "gpui": 132,
+    "delta": 17,
+    "status": "accepted",
+    "reason": "web keeps room right of the PK badge for the sort arrows; the GPUI grid has no sort, so the badge sits at the cell padding"
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:id PK",
+    "prop": "text right",
+    "web": 127,
+    "gpui": 144,
+    "delta": 17,
+    "status": "accepted",
+    "reason": "web keeps room right of the PK badge for the sort arrows; the GPUI grid has no sort, so the badge sits at the cell padding"
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:id PK",
+    "prop": "text centre y",
+    "web": 14,
+    "gpui": 14,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:id PK",
+    "prop": "font size",
+    "web": 10,
+    "gpui": 10,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:id PK",
+    "prop": "colour",
+    "web": "#d5b449",
+    "gpui": "#d5b449",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:id",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:id",
+    "prop": "y",
+    "web": 29,
+    "gpui": 29,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:id",
+    "prop": "background",
+    "web": "#36363c",
+    "gpui": "#36363c",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:id",
+    "prop": "text",
+    "web": "0",
+    "gpui": "0",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:id",
+    "prop": "text x",
+    "web": 135.8,
+    "gpui": 135,
+    "delta": -0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:id",
+    "prop": "text right",
+    "web": 143,
+    "gpui": 143,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:id",
+    "prop": "text centre y",
+    "web": 43,
+    "gpui": 42.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:id",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:id",
+    "prop": "colour",
+    "web": "#b4c79e",
+    "gpui": "#b4c79e",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:id",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:id",
+    "prop": "y",
+    "web": 57,
+    "gpui": 57,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:id",
+    "prop": "background",
+    "web": "#36363c",
+    "gpui": "#36363c",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:id",
+    "prop": "text",
+    "web": "1",
+    "gpui": "1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:id",
+    "prop": "text x",
+    "web": 135.8,
+    "gpui": 135,
+    "delta": -0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:id",
+    "prop": "text right",
+    "web": 143,
+    "gpui": 143,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:id",
+    "prop": "text centre y",
+    "web": 71,
+    "gpui": 70.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:id",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:id",
+    "prop": "colour",
+    "web": "#b4c79e",
+    "gpui": "#b4c79e",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:id",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:id",
+    "prop": "y",
+    "web": 85,
+    "gpui": 85,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:id",
+    "prop": "background",
+    "web": "#36363c",
+    "gpui": "#36363c",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:id",
+    "prop": "text",
+    "web": "2",
+    "gpui": "2",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:id",
+    "prop": "text x",
+    "web": 135.8,
+    "gpui": 135,
+    "delta": -0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:id",
+    "prop": "text right",
+    "web": 143,
+    "gpui": 143,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:id",
+    "prop": "text centre y",
+    "web": 99,
+    "gpui": 98.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:id",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:id",
+    "prop": "colour",
+    "web": "#b4c79e",
+    "gpui": "#b4c79e",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:active",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:active",
+    "prop": "y",
+    "web": 0,
+    "gpui": 0,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:active",
+    "prop": "h",
+    "web": 28,
+    "gpui": 28,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:active",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:active",
+    "prop": "text",
+    "web": "active",
+    "gpui": "active",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:active",
+    "prop": "text x",
+    "web": 160,
+    "gpui": 160,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:active",
+    "prop": "text right",
+    "web": 199.6,
+    "gpui": 200,
+    "delta": 0.4,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:active",
+    "prop": "text centre y",
+    "web": 14,
+    "gpui": 14,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:active",
+    "prop": "font size",
+    "web": 11,
+    "gpui": 11,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:active",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:active",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:active",
+    "prop": "y",
+    "web": 29,
+    "gpui": 29,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:active",
+    "prop": "background",
+    "web": "#36363c",
+    "gpui": "#36363c",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:active",
+    "prop": "text",
+    "web": "true",
+    "gpui": "true",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:active",
+    "prop": "text x",
+    "web": 161,
+    "gpui": 161,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:active",
+    "prop": "text right",
+    "web": 189.8,
+    "gpui": 190,
+    "delta": 0.2,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:active",
+    "prop": "text centre y",
+    "web": 43,
+    "gpui": 42.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:active",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:active",
+    "prop": "colour",
+    "web": "#6e9fd8",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:active",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:active",
+    "prop": "y",
+    "web": 57,
+    "gpui": 57,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:active",
+    "prop": "background",
+    "web": "#36363c",
+    "gpui": "#36363c",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:active",
+    "prop": "text",
+    "web": "false",
+    "gpui": "false",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:active",
+    "prop": "text x",
+    "web": 161,
+    "gpui": 161,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:active",
+    "prop": "text right",
+    "web": 197,
+    "gpui": 197,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:active",
+    "prop": "text centre y",
+    "web": 71,
+    "gpui": 70.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:active",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:active",
+    "prop": "colour",
+    "web": "#6e9fd8",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:active",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:active",
+    "prop": "y",
+    "web": 85,
+    "gpui": 85,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:active",
+    "prop": "background",
+    "web": "#36363c",
+    "gpui": "#36363c",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:active",
+    "prop": "text",
+    "web": "true",
+    "gpui": "true",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:active",
+    "prop": "text x",
+    "web": 161,
+    "gpui": 161,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:active",
+    "prop": "text right",
+    "web": 189.8,
+    "gpui": 190,
+    "delta": 0.2,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:active",
+    "prop": "text centre y",
+    "web": 99,
+    "gpui": 98.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:active",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:active",
+    "prop": "colour",
+    "web": "#6e9fd8",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:created_at",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:created_at",
+    "prop": "y",
+    "web": 0,
+    "gpui": 0,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:created_at",
+    "prop": "h",
+    "web": 28,
+    "gpui": 28,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:created_at",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:created_at",
+    "prop": "text",
+    "web": "created_at",
+    "gpui": "created_at",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:created_at",
+    "prop": "text x",
+    "web": 256,
+    "gpui": 256,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:created_at",
+    "prop": "text right",
+    "web": 322,
+    "gpui": 322,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:created_at",
+    "prop": "text centre y",
+    "web": 14,
+    "gpui": 14,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:created_at",
+    "prop": "font size",
+    "web": 11,
+    "gpui": 11,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:created_at",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:created_at",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:created_at",
+    "prop": "y",
+    "web": 29,
+    "gpui": 29,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:created_at",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:created_at",
+    "prop": "text",
+    "web": "2024-01-15T10:23:45Z",
+    "gpui": "2024-01-15T10:23:45Z",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:created_at",
+    "prop": "text x",
+    "web": 257,
+    "gpui": 257,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:created_at",
+    "prop": "text right",
+    "web": 401,
+    "gpui": 401,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:created_at",
+    "prop": "text centre y",
+    "web": 43,
+    "gpui": 42.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:created_at",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:created_at",
+    "prop": "colour",
+    "web": "#c296c4",
+    "gpui": "#c296c4",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:created_at",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:created_at",
+    "prop": "y",
+    "web": 57,
+    "gpui": 57,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:created_at",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:created_at",
+    "prop": "text",
+    "web": "2024-01-15T10:23:45Z",
+    "gpui": "2024-01-15T10:23:45Z",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:created_at",
+    "prop": "text x",
+    "web": 257,
+    "gpui": 257,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:created_at",
+    "prop": "text right",
+    "web": 401,
+    "gpui": 401,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:created_at",
+    "prop": "text centre y",
+    "web": 71,
+    "gpui": 70.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:created_at",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:created_at",
+    "prop": "colour",
+    "web": "#c296c4",
+    "gpui": "#c296c4",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:created_at",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:created_at",
+    "prop": "y",
+    "web": 85,
+    "gpui": 85,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:created_at",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:created_at",
+    "prop": "text",
+    "web": "2024-01-15T10:23:45Z",
+    "gpui": "2024-01-15T10:23:45Z",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:created_at",
+    "prop": "text x",
+    "web": 257,
+    "gpui": 257,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:created_at",
+    "prop": "text right",
+    "web": 401,
+    "gpui": 401,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:created_at",
+    "prop": "text centre y",
+    "web": 99,
+    "gpui": 98.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:created_at",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:created_at",
+    "prop": "colour",
+    "web": "#c296c4",
+    "gpui": "#c296c4",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:col1",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:col1",
+    "prop": "y",
+    "web": 0,
+    "gpui": 0,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:col1",
+    "prop": "h",
+    "web": 28,
+    "gpui": 28,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:col1",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:col1",
+    "prop": "text",
+    "web": "col1",
+    "gpui": "col1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:col1",
+    "prop": "text x",
+    "web": 420,
+    "gpui": 420,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:col1",
+    "prop": "text right",
+    "web": 446.4,
+    "gpui": 447,
+    "delta": 0.6,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:col1",
+    "prop": "text centre y",
+    "web": 14,
+    "gpui": 14,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:col1",
+    "prop": "font size",
+    "web": 11,
+    "gpui": 11,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-header:col1",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:col1",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:col1",
+    "prop": "y",
+    "web": 29,
+    "gpui": 29,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:col1",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:col1",
+    "prop": "text",
+    "web": "row 0 col 1",
+    "gpui": "row 0 col 1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:col1",
+    "prop": "text x",
+    "web": 421,
+    "gpui": 421,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:col1",
+    "prop": "text right",
+    "web": 500.2,
+    "gpui": 501,
+    "delta": 0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:col1",
+    "prop": "text centre y",
+    "web": 43,
+    "gpui": 42.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:col1",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:0:col1",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:col1",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:col1",
+    "prop": "y",
+    "web": 57,
+    "gpui": 57,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:col1",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:col1",
+    "prop": "text",
+    "web": "row 1 col 1",
+    "gpui": "row 1 col 1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:col1",
+    "prop": "text x",
+    "web": 421,
+    "gpui": 421,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:col1",
+    "prop": "text right",
+    "web": 500.2,
+    "gpui": 501,
+    "delta": 0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:col1",
+    "prop": "text centre y",
+    "web": 71,
+    "gpui": 70.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:col1",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:1:col1",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:col1",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:col1",
+    "prop": "y",
+    "web": 85,
+    "gpui": 85,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:col1",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:col1",
+    "prop": "text",
+    "web": "row 2 col 1",
+    "gpui": "row 2 col 1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:col1",
+    "prop": "text x",
+    "web": 421,
+    "gpui": 421,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:col1",
+    "prop": "text right",
+    "web": 500.2,
+    "gpui": 501,
+    "delta": 0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:col1",
+    "prop": "text centre y",
+    "web": 99,
+    "gpui": 98.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:col1",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-cell:2:col1",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:0",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:0",
+    "prop": "y",
+    "web": 29,
+    "gpui": 29,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:0",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:0",
+    "prop": "text",
+    "web": "1",
+    "gpui": "1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:0",
+    "prop": "text x",
+    "web": 41,
+    "gpui": 41,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:0",
+    "prop": "text right",
+    "web": 47,
+    "gpui": 47,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:0",
+    "prop": "text centre y",
+    "web": 43,
+    "gpui": 42.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:0",
+    "prop": "font size",
+    "web": 10,
+    "gpui": 10,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:0",
+    "prop": "colour",
+    "web": "#8e8e97",
+    "gpui": "#8e8e97",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:1",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:1",
+    "prop": "y",
+    "web": 57,
+    "gpui": 57,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:1",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:1",
+    "prop": "text",
+    "web": "2",
+    "gpui": "2",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:1",
+    "prop": "text x",
+    "web": 41,
+    "gpui": 41,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:1",
+    "prop": "text right",
+    "web": 47,
+    "gpui": 47,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:1",
+    "prop": "text centre y",
+    "web": 71,
+    "gpui": 70.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:1",
+    "prop": "font size",
+    "web": 10,
+    "gpui": 10,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:1",
+    "prop": "colour",
+    "web": "#8e8e97",
+    "gpui": "#8e8e97",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:2",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:2",
+    "prop": "y",
+    "web": 85,
+    "gpui": 85,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:2",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:2",
+    "prop": "text",
+    "web": "3",
+    "gpui": "3",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:2",
+    "prop": "text x",
+    "web": 41,
+    "gpui": 41,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:2",
+    "prop": "text right",
+    "web": 47,
+    "gpui": 47,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:2",
+    "prop": "text centre y",
+    "web": 99,
+    "gpui": 98.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:2",
+    "prop": "font size",
+    "web": 10,
+    "gpui": 10,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-selection",
+    "node": "grid-gutter:2",
+    "prop": "colour",
+    "web": "#8e8e97",
+    "gpui": "#8e8e97",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:id",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:id",
+    "prop": "y",
+    "web": 0,
+    "gpui": 0,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:id",
+    "prop": "h",
+    "web": 28,
+    "gpui": 28,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:id",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:id",
+    "prop": "text",
+    "web": "id",
+    "gpui": "id",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:id",
+    "prop": "text x",
+    "web": 64,
+    "gpui": 64,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:id",
+    "prop": "text right",
+    "web": 77.2,
+    "gpui": 78,
+    "delta": 0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:id",
+    "prop": "text centre y",
+    "web": 14,
+    "gpui": 14,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:id",
+    "prop": "font size",
+    "web": 11,
+    "gpui": 11,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:id",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:id PK",
+    "prop": "text",
+    "web": "PK",
+    "gpui": "PK",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:id PK",
+    "prop": "text x",
+    "web": 115,
+    "gpui": 132,
+    "delta": 17,
+    "status": "accepted",
+    "reason": "web keeps room right of the PK badge for the sort arrows; the GPUI grid has no sort, so the badge sits at the cell padding"
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:id PK",
+    "prop": "text right",
+    "web": 127,
+    "gpui": 144,
+    "delta": 17,
+    "status": "accepted",
+    "reason": "web keeps room right of the PK badge for the sort arrows; the GPUI grid has no sort, so the badge sits at the cell padding"
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:id PK",
+    "prop": "text centre y",
+    "web": 14,
+    "gpui": 14,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:id PK",
+    "prop": "font size",
+    "web": 10,
+    "gpui": 10,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:id PK",
+    "prop": "colour",
+    "web": "#d5b449",
+    "gpui": "#d5b449",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:id",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:id",
+    "prop": "y",
+    "web": 29,
+    "gpui": 29,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:id",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:id",
+    "prop": "text",
+    "web": "0",
+    "gpui": "0",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:id",
+    "prop": "text x",
+    "web": 135.8,
+    "gpui": 135,
+    "delta": -0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:id",
+    "prop": "text right",
+    "web": 143,
+    "gpui": 143,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:id",
+    "prop": "text centre y",
+    "web": 43,
+    "gpui": 42.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:id",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:id",
+    "prop": "colour",
+    "web": "#b4c79e",
+    "gpui": "#b4c79e",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:id",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:id",
+    "prop": "y",
+    "web": 57,
+    "gpui": 57,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:id",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:id",
+    "prop": "text",
+    "web": "1",
+    "gpui": "1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:id",
+    "prop": "text x",
+    "web": 135.8,
+    "gpui": 135,
+    "delta": -0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:id",
+    "prop": "text right",
+    "web": 143,
+    "gpui": 143,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:id",
+    "prop": "text centre y",
+    "web": 71,
+    "gpui": 70.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:id",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:id",
+    "prop": "colour",
+    "web": "#b4c79e",
+    "gpui": "#b4c79e",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:id",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:id",
+    "prop": "y",
+    "web": 85,
+    "gpui": 85,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:id",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:id",
+    "prop": "text",
+    "web": "2",
+    "gpui": "2",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:id",
+    "prop": "text x",
+    "web": 135.8,
+    "gpui": 135,
+    "delta": -0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:id",
+    "prop": "text right",
+    "web": 143,
+    "gpui": 143,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:id",
+    "prop": "text centre y",
+    "web": 99,
+    "gpui": 98.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:id",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:id",
+    "prop": "colour",
+    "web": "#b4c79e",
+    "gpui": "#b4c79e",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:active",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:active",
+    "prop": "y",
+    "web": 0,
+    "gpui": 0,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:active",
+    "prop": "h",
+    "web": 28,
+    "gpui": 28,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:active",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:active",
+    "prop": "text",
+    "web": "active",
+    "gpui": "active",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:active",
+    "prop": "text x",
+    "web": 160,
+    "gpui": 160,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:active",
+    "prop": "text right",
+    "web": 199.6,
+    "gpui": 200,
+    "delta": 0.4,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:active",
+    "prop": "text centre y",
+    "web": 14,
+    "gpui": 14,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:active",
+    "prop": "font size",
+    "web": 11,
+    "gpui": 11,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:active",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:active",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:active",
+    "prop": "y",
+    "web": 29,
+    "gpui": 29,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:active",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:active",
+    "prop": "text",
+    "web": "true",
+    "gpui": "true",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:active",
+    "prop": "text x",
+    "web": 161,
+    "gpui": 161,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:active",
+    "prop": "text right",
+    "web": 189.8,
+    "gpui": 190,
+    "delta": 0.2,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:active",
+    "prop": "text centre y",
+    "web": 43,
+    "gpui": 42.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:active",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:active",
+    "prop": "colour",
+    "web": "#6e9fd8",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:active",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:active",
+    "prop": "y",
+    "web": 57,
+    "gpui": 57,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:active",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:active",
+    "prop": "text",
+    "web": "false",
+    "gpui": "false",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:active",
+    "prop": "text x",
+    "web": 161,
+    "gpui": 161,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:active",
+    "prop": "text right",
+    "web": 197,
+    "gpui": 197,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:active",
+    "prop": "text centre y",
+    "web": 71,
+    "gpui": 70.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:active",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:active",
+    "prop": "colour",
+    "web": "#6e9fd8",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:active",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:active",
+    "prop": "y",
+    "web": 85,
+    "gpui": 85,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:active",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:active",
+    "prop": "text",
+    "web": "true",
+    "gpui": "true",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:active",
+    "prop": "text x",
+    "web": 161,
+    "gpui": 161,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:active",
+    "prop": "text right",
+    "web": 189.8,
+    "gpui": 190,
+    "delta": 0.2,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:active",
+    "prop": "text centre y",
+    "web": 99,
+    "gpui": 98.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:active",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:active",
+    "prop": "colour",
+    "web": "#6e9fd8",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:created_at",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:created_at",
+    "prop": "y",
+    "web": 0,
+    "gpui": 0,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:created_at",
+    "prop": "h",
+    "web": 28,
+    "gpui": 28,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:created_at",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:created_at",
+    "prop": "text",
+    "web": "created_at",
+    "gpui": "created_at",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:created_at",
+    "prop": "text x",
+    "web": 256,
+    "gpui": 256,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:created_at",
+    "prop": "text right",
+    "web": 322,
+    "gpui": 322,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:created_at",
+    "prop": "text centre y",
+    "web": 14,
+    "gpui": 14,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:created_at",
+    "prop": "font size",
+    "web": 11,
+    "gpui": 11,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:created_at",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:created_at",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:created_at",
+    "prop": "y",
+    "web": 29,
+    "gpui": 29,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:created_at",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:created_at",
+    "prop": "text",
+    "web": "2024-01-15T10:23:45Z",
+    "gpui": "2024-01-15T10:23:45Z",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:created_at",
+    "prop": "text x",
+    "web": 257,
+    "gpui": 257,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:created_at",
+    "prop": "text right",
+    "web": 401,
+    "gpui": 401,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:created_at",
+    "prop": "text centre y",
+    "web": 43,
+    "gpui": 42.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:created_at",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:created_at",
+    "prop": "colour",
+    "web": "#c296c4",
+    "gpui": "#c296c4",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:created_at",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:created_at",
+    "prop": "y",
+    "web": 57,
+    "gpui": 57,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:created_at",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:created_at",
+    "prop": "text",
+    "web": "2024-01-15T10:23:45Z",
+    "gpui": "2024-01-15T10:23:45Z",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:created_at",
+    "prop": "text x",
+    "web": 257,
+    "gpui": 257,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:created_at",
+    "prop": "text right",
+    "web": 401,
+    "gpui": 401,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:created_at",
+    "prop": "text centre y",
+    "web": 71,
+    "gpui": 70.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:created_at",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:created_at",
+    "prop": "colour",
+    "web": "#c296c4",
+    "gpui": "#c296c4",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:created_at",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:created_at",
+    "prop": "y",
+    "web": 85,
+    "gpui": 85,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:created_at",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:created_at",
+    "prop": "text",
+    "web": "2024-01-15T10:23:45Z",
+    "gpui": "2024-01-15T10:23:45Z",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:created_at",
+    "prop": "text x",
+    "web": 257,
+    "gpui": 257,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:created_at",
+    "prop": "text right",
+    "web": 401,
+    "gpui": 401,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:created_at",
+    "prop": "text centre y",
+    "web": 99,
+    "gpui": 98.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:created_at",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:created_at",
+    "prop": "colour",
+    "web": "#c296c4",
+    "gpui": "#c296c4",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:col1",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:col1",
+    "prop": "y",
+    "web": 0,
+    "gpui": 0,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:col1",
+    "prop": "h",
+    "web": 28,
+    "gpui": 28,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:col1",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:col1",
+    "prop": "text",
+    "web": "col1",
+    "gpui": "col1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:col1",
+    "prop": "text x",
+    "web": 420,
+    "gpui": 420,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:col1",
+    "prop": "text right",
+    "web": 446.4,
+    "gpui": 447,
+    "delta": 0.6,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:col1",
+    "prop": "text centre y",
+    "web": 14,
+    "gpui": 14,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:col1",
+    "prop": "font size",
+    "web": 11,
+    "gpui": 11,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-header:col1",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:0:col1",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "no",
+    "delta": null,
+    "status": "accepted",
+    "reason": "web keeps the cell element under the open editor; GPUI swaps the cell for the editor"
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:col1",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:col1",
+    "prop": "y",
+    "web": 57,
+    "gpui": 57,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:col1",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:col1",
+    "prop": "text",
+    "web": "row 1 col 1",
+    "gpui": "row 1 col 1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:col1",
+    "prop": "text x",
+    "web": 421,
+    "gpui": 421,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:col1",
+    "prop": "text right",
+    "web": 500.2,
+    "gpui": 501,
+    "delta": 0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:col1",
+    "prop": "text centre y",
+    "web": 71,
+    "gpui": 70.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:col1",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:1:col1",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:col1",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:col1",
+    "prop": "y",
+    "web": 85,
+    "gpui": 85,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:col1",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:col1",
+    "prop": "text",
+    "web": "row 2 col 1",
+    "gpui": "row 2 col 1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:col1",
+    "prop": "text x",
+    "web": 421,
+    "gpui": 421,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:col1",
+    "prop": "text right",
+    "web": 500.2,
+    "gpui": 501,
+    "delta": 0.8,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:col1",
+    "prop": "text centre y",
+    "web": 99,
+    "gpui": 98.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:col1",
+    "prop": "font size",
+    "web": 12,
+    "gpui": 12,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-cell:2:col1",
+    "prop": "colour",
+    "web": "#d4d4d8",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:0",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:0",
+    "prop": "y",
+    "web": 29,
+    "gpui": 29,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:0",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:0",
+    "prop": "text",
+    "web": "1",
+    "gpui": "1",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:0",
+    "prop": "text x",
+    "web": 41,
+    "gpui": 41,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:0",
+    "prop": "text right",
+    "web": 47,
+    "gpui": 47,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:0",
+    "prop": "text centre y",
+    "web": 43,
+    "gpui": 42.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:0",
+    "prop": "font size",
+    "web": 10,
+    "gpui": 10,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:0",
+    "prop": "colour",
+    "web": "#8e8e97",
+    "gpui": "#8e8e97",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:1",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:1",
+    "prop": "y",
+    "web": 57,
+    "gpui": 57,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:1",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:1",
+    "prop": "text",
+    "web": "2",
+    "gpui": "2",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:1",
+    "prop": "text x",
+    "web": 41,
+    "gpui": 41,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:1",
+    "prop": "text right",
+    "web": 47,
+    "gpui": 47,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:1",
+    "prop": "text centre y",
+    "web": 71,
+    "gpui": 70.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:1",
+    "prop": "font size",
+    "web": 10,
+    "gpui": 10,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:1",
+    "prop": "colour",
+    "web": "#8e8e97",
+    "gpui": "#8e8e97",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:2",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:2",
+    "prop": "y",
+    "web": 85,
+    "gpui": 85,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:2",
+    "prop": "background",
+    "web": "#212125",
+    "gpui": "#212125",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:2",
+    "prop": "text",
+    "web": "3",
+    "gpui": "3",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:2",
+    "prop": "text x",
+    "web": 41,
+    "gpui": 41,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:2",
+    "prop": "text right",
+    "web": 47,
+    "gpui": 47,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:2",
+    "prop": "text centre y",
+    "web": 99,
+    "gpui": 98.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:2",
+    "prop": "font size",
+    "web": 10,
+    "gpui": 10,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "grid-gutter:2",
+    "prop": "colour",
+    "web": "#8e8e97",
+    "gpui": "#8e8e97",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "cell-editor",
+    "prop": "present",
+    "web": "yes",
+    "gpui": "yes",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "cell-editor",
+    "prop": "y",
+    "web": 34,
+    "gpui": 33.5,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "cell-editor",
+    "prop": "x",
+    "web": 412,
+    "gpui": 412,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "cell-editor",
+    "prop": "w",
+    "web": 106,
+    "gpui": 106,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "cell-editor",
+    "prop": "h",
+    "web": 18,
+    "gpui": 18,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "grid-editor",
+    "node": "cell-editor",
+    "prop": "background",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "console",
+    "prop": "image size",
+    "web": "746x474",
+    "gpui": "746x474",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "console",
+    "prop": "background",
+    "web": "#1b1b1e",
+    "gpui": "#1b1b1e",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 1",
+    "prop": "number right",
+    "web": 35.5,
+    "gpui": 35.5,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 1",
+    "prop": "number top",
+    "web": 12,
+    "gpui": 12.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 1",
+    "prop": "number colour",
+    "web": "#a1a1aa",
+    "gpui": "#a1a1aa",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 1",
+    "prop": "text left",
+    "web": 47.5,
+    "gpui": 47.5,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 1",
+    "prop": "first token colour",
+    "web": "#7f9a6f",
+    "gpui": "#7f9a6f",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 2",
+    "prop": "number right",
+    "web": 35,
+    "gpui": 35.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 2",
+    "prop": "number top",
+    "web": 30,
+    "gpui": 30.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 2",
+    "prop": "number colour",
+    "web": "#a1a1aa",
+    "gpui": "#a1a1aa",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 2",
+    "prop": "text left",
+    "web": 47,
+    "gpui": 47,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 2",
+    "prop": "first token colour",
+    "web": "#6e9fd8",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 3",
+    "prop": "number right",
+    "web": 35,
+    "gpui": 35,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 3",
+    "prop": "number top",
+    "web": 48,
+    "gpui": 48.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 3",
+    "prop": "number colour",
+    "web": "#a1a1aa",
+    "gpui": "#a1a1aa",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 3",
+    "prop": "text left",
+    "web": 46.5,
+    "gpui": 46.5,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 3",
+    "prop": "first token colour",
+    "web": "#6e9fd8",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 4",
+    "prop": "number right",
+    "web": 35,
+    "gpui": 35,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 4",
+    "prop": "number top",
+    "web": 66,
+    "gpui": 66.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 4",
+    "prop": "number colour",
+    "web": "#a1a1aa",
+    "gpui": "#a1a1aa",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 4",
+    "prop": "text left",
+    "web": 47,
+    "gpui": 47,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 4",
+    "prop": "first token colour",
+    "web": "#778899",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "accepted",
+    "reason": "Monaco vs-dark defaults the app theme does not override (operators and join/in `#778899`, function names `#ff00ff`); GPUI keeps the app syntax tokens"
+  },
+  {
+    "state": "console",
+    "node": "line 5",
+    "prop": "number right",
+    "web": 35,
+    "gpui": 35,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 5",
+    "prop": "number top",
+    "web": 84,
+    "gpui": 84.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 5",
+    "prop": "number colour",
+    "web": "#a1a1aa",
+    "gpui": "#a1a1aa",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 5",
+    "prop": "text left",
+    "web": 46.5,
+    "gpui": 46,
+    "delta": -0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 5",
+    "prop": "first token colour",
+    "web": "#6e9fd8",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 6",
+    "prop": "number right",
+    "web": 35,
+    "gpui": 35.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 6",
+    "prop": "number top",
+    "web": 102,
+    "gpui": 102.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 6",
+    "prop": "number colour",
+    "web": "#a1a1aa",
+    "gpui": "#a1a1aa",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 6",
+    "prop": "text left",
+    "web": 46.5,
+    "gpui": 46.5,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 6",
+    "prop": "first token colour",
+    "web": "#778899",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "accepted",
+    "reason": "Monaco vs-dark defaults the app theme does not override (operators and join/in `#778899`, function names `#ff00ff`); GPUI keeps the app syntax tokens"
+  },
+  {
+    "state": "console",
+    "node": "line 7",
+    "prop": "number right",
+    "web": 35.5,
+    "gpui": 35.5,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 7",
+    "prop": "number top",
+    "web": 120,
+    "gpui": 120.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 7",
+    "prop": "number colour",
+    "web": "#a1a1aa",
+    "gpui": "#a1a1aa",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 7",
+    "prop": "text left",
+    "web": 46.5,
+    "gpui": 46.5,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 7",
+    "prop": "first token colour",
+    "web": "#778899",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "accepted",
+    "reason": "Monaco vs-dark defaults the app theme does not override (operators and join/in `#778899`, function names `#ff00ff`); GPUI keeps the app syntax tokens"
+  },
+  {
+    "state": "console",
+    "node": "line 8",
+    "prop": "number right",
+    "web": 35,
+    "gpui": 35.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 8",
+    "prop": "number top",
+    "web": 138,
+    "gpui": 138.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 8",
+    "prop": "number colour",
+    "web": "#a1a1aa",
+    "gpui": "#a1a1aa",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 8",
+    "prop": "text left",
+    "web": 47,
+    "gpui": 47,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 8",
+    "prop": "first token colour",
+    "web": "#6e9fd8",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 9",
+    "prop": "number right",
+    "web": 35,
+    "gpui": 35.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 9",
+    "prop": "number top",
+    "web": 156,
+    "gpui": 156.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 9",
+    "prop": "number colour",
+    "web": "#a1a1aa",
+    "gpui": "#a1a1aa",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 9",
+    "prop": "text left",
+    "web": 47,
+    "gpui": 47,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 9",
+    "prop": "first token colour",
+    "web": "#6e9fd8",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 10",
+    "prop": "number right",
+    "web": 35,
+    "gpui": 35,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 10",
+    "prop": "number top",
+    "web": 174,
+    "gpui": 174.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 10",
+    "prop": "number colour",
+    "web": "#a1a1aa",
+    "gpui": "#a1a1aa",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 10",
+    "prop": "text left",
+    "web": 47,
+    "gpui": 47,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 10",
+    "prop": "first token colour",
+    "web": "#6e9fd8",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 11",
+    "prop": "number right",
+    "web": 35.5,
+    "gpui": 35.5,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 11",
+    "prop": "number top",
+    "web": 192,
+    "gpui": 192.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 11",
+    "prop": "number colour",
+    "web": "#a1a1aa",
+    "gpui": "#a1a1aa",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 11",
+    "prop": "text left",
+    "web": 46,
+    "gpui": 46,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 11",
+    "prop": "first token colour",
+    "web": "#6e9fd8",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 12",
+    "prop": "number right",
+    "web": 35,
+    "gpui": 35.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 12",
+    "prop": "number top",
+    "web": 210,
+    "gpui": 210.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 12",
+    "prop": "number colour",
+    "web": "#a1a1aa",
+    "gpui": "#a1a1aa",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 12",
+    "prop": "text left",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 12",
+    "prop": "first token colour",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 13",
+    "prop": "number right",
+    "web": 35,
+    "gpui": 35,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 13",
+    "prop": "number top",
+    "web": 228,
+    "gpui": 228.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 13",
+    "prop": "number colour",
+    "web": "#a1a1aa",
+    "gpui": "#a1a1aa",
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 13",
+    "prop": "text left",
+    "web": 47,
+    "gpui": 47,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 13",
+    "prop": "first token colour",
+    "web": "#ff1bff",
+    "gpui": "#6e9fd8",
+    "delta": null,
+    "status": "accepted",
+    "reason": "Monaco vs-dark defaults the app theme does not override (operators and join/in `#778899`, function names `#ff00ff`); GPUI keeps the app syntax tokens"
+  },
+  {
+    "state": "console",
+    "node": "line 14",
+    "prop": "number right",
+    "web": 35,
+    "gpui": 35,
+    "delta": 0,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 14",
+    "prop": "number top",
+    "web": 246,
+    "gpui": 246.5,
+    "delta": 0.5,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 14",
+    "prop": "number colour",
+    "web": "#c6c6c6",
+    "gpui": "#d4d4d8",
+    "delta": null,
+    "status": "accepted",
+    "reason": "Monaco paints the active line number `#c6c6c6` (its default); GPUI paints it with `fg`"
+  },
+  {
+    "state": "console",
+    "node": "line 14",
+    "prop": "text left",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  },
+  {
+    "state": "console",
+    "node": "line 14",
+    "prop": "first token colour",
+    "web": null,
+    "gpui": null,
+    "delta": null,
+    "status": "ok",
+    "reason": ""
+  }
+]
