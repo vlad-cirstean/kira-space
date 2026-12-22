@@ -9121,9 +9121,6 @@
         "lastSaid": {
           "label": "Last said"
         },
-        "lastSaidSub": {
-          "label": "Last said (subagent)"
-        },
         "lastTool": {
           "label": "Last tool {tool}"
         },

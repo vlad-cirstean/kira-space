@@ -40,11 +40,9 @@ type AdeSession struct {
 	// LastTool is the last tool name the session ran, LastToolAt its ms time; "" and 0 when none.
 	LastTool   string `json:"lastTool"`
 	LastToolAt int64  `json:"lastToolAt"`
-	// LastMessage is the newest Stop or SubagentStop text at LastMessageAt ms; LastMessageSub
-	// marks a subagent's.
-	LastMessage    string `json:"lastMessage"`
-	LastMessageAt  int64  `json:"lastMessageAt"`
-	LastMessageSub bool   `json:"lastMessageSub"`
+	// LastMessage is the newest main Stop text at LastMessageAt ms.
+	LastMessage   string `json:"lastMessage"`
+	LastMessageAt int64  `json:"lastMessageAt"`
 }
 
 // Validate checks identity and shape fields no SQL constraint covers, failing earlier with a

@@ -58,7 +58,10 @@ async function region(
   topSelector?: string,
   bottomSelector?: string,
 ): Promise<Buffer> {
-  const box = await page.locator(selector).first().boundingBox();
+  const target = page.locator(selector).first();
+  // The clip is viewport-relative: a target scrolled out of view yields a zero or negative height.
+  await target.scrollIntoViewIfNeeded();
+  const box = await target.boundingBox();
   if (!box) throw new Error(`No box for ${selector}`);
   if (topSelector) {
     const topBox = await page.locator(topSelector).first().boundingBox();

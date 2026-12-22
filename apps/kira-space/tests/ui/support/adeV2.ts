@@ -24,6 +24,20 @@ export function lastSaidText(key: 'first' | 'subagent' | 'replaced'): string {
   return said.lastMessage;
 }
 
+/** Fixture sessions with `message` as `tk01`'s last reply at `at`; unchanged when omitted. */
+export function sessionsWithReply(
+  message?: string,
+  at = 1,
+): { sessions: Array<Record<string, unknown>> } {
+  return {
+    sessions: adeFixture<{ sessions: Array<Record<string, unknown> & { id: string }> }>(
+      'sessions',
+    ).sessions.map((s) =>
+      s.id === 'tk01' && message ? { ...s, lastMessage: message, lastMessageAt: at } : s,
+    ),
+  };
+}
+
 export function adeFixture<T = unknown>(name: string): T {
   return JSON.parse(readFileSync(resolve(FIXTURE_DIR, `${name}.json`), 'utf8')) as T;
 }

@@ -415,7 +415,8 @@ test('a repo workspace: a multi-diff section blames its own file at the diff rev
   await modified.click();
   await cursorToLine2(page);
 
-  await expect(page.locator('.kira-blame-inline')).toContainText(DIFF_BLAME.author);
+  // Every open section blames its own cursor line, so scope to the section under test.
+  await expect(second.locator('.kira-blame-inline')).toContainText(DIFF_BLAME.author);
   await expect
     .poll(async () => await gitStreamParams(page, 'blame.line'))
     .toContainEqual({ repoId: REPO.repoId, path: 'b.ts', line: 2, rev: DIFF_RIGHT });

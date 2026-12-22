@@ -113,7 +113,7 @@ CREATE TABLE "ade_sessions" (
   restore_pending INTEGER NOT NULL DEFAULT 0,
   restore_working INTEGER NOT NULL DEFAULT 0,
   name TEXT NOT NULL DEFAULT ''
-, model TEXT NOT NULL DEFAULT '', effort TEXT NOT NULL DEFAULT '', last_tool TEXT NOT NULL DEFAULT '', last_tool_at INTEGER NOT NULL DEFAULT 0, last_message TEXT NOT NULL DEFAULT '', last_message_at INTEGER NOT NULL DEFAULT 0 CHECK (last_message_at >= 0), last_message_sub INTEGER NOT NULL DEFAULT 0 CHECK (last_message_sub IN (0, 1))) STRICT;
+, model TEXT NOT NULL DEFAULT '', effort TEXT NOT NULL DEFAULT '', last_tool TEXT NOT NULL DEFAULT '', last_tool_at INTEGER NOT NULL DEFAULT 0, last_message TEXT NOT NULL DEFAULT '', last_message_at INTEGER NOT NULL DEFAULT 0 CHECK (last_message_at >= 0)) STRICT;
 
 CREATE TABLE "ade_task_artifacts" (
   id TEXT NOT NULL PRIMARY KEY CHECK (id <> ''),

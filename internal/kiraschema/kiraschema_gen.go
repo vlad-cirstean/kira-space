@@ -222,7 +222,6 @@ var AdeSessions = struct {
 	LastToolAt     string
 	LastMessage    string
 	LastMessageAt  string
-	LastMessageSub string
 }{
 	Table:          "ade_sessions",
 	ID:             "id",
@@ -247,7 +246,6 @@ var AdeSessions = struct {
 	LastToolAt:     "last_tool_at",
 	LastMessage:    "last_message",
 	LastMessageAt:  "last_message_at",
-	LastMessageSub: "last_message_sub",
 }
 
 // AdeTaskArtifacts names table ade_task_artifacts.

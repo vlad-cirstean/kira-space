@@ -89,28 +89,34 @@ test('shows both windows, and the tooltip lists both reset times and the source 
   );
 });
 
-test('label and value read apart', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, usageControl(snapshot(85, 41)));
-  await expect(windowsOf(page)).toHaveText(['5h 85%', '7d 41%']);
-  const style = (selector: string, nth: number) =>
-    page
-      .locator(selector)
-      .nth(nth)
-      .evaluate((el) => {
-        const s = getComputedStyle(el);
-        return { color: s.color, weight: Number(s.fontWeight) };
-      });
-  const label = await style('[data-testid="agent-usage-label"]', 1);
-  const value = await style('[data-testid="agent-usage-value"]', 1);
-  // An untoned value is brighter and heavier than its label.
-  expect(value.color).not.toBe(label.color);
-  expect(value.weight).toBeGreaterThan(label.weight);
-  // A warn window colours its value, its label stays muted.
-  const warnLabel = await style('[data-testid="agent-usage-label"]', 0);
-  const warnValue = await style('[data-testid="agent-usage-value"]', 0);
-  expect(warnLabel.color).toBe(label.color);
-  expect(warnValue.color).not.toBe(value.color);
-  expect(warnValue.color).not.toBe(warnLabel.color);
+// Computed colours of the item, its icon and every text-bearing element inside it.
+const widgetColours = (page: Page) =>
+  item(page).evaluate((root) => {
+    const colour = (el: Element) => getComputedStyle(el).color;
+    const out = [colour(root)];
+    for (const icon of root.querySelectorAll('.codicon')) out.push(colour(icon));
+    for (const el of root.querySelectorAll('*'))
+      if (Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent?.trim()))
+        out.push(colour(el));
+    return out;
+  });
+const envColour = (page: Page) =>
+  page.locator('[data-testid="status-environment"]').evaluate((el) => getComputedStyle(el).color);
+
+// Unhovered, every part shares one colour, equal to the neighbouring status item.
+async function expectOneColour(page: Page): Promise<string> {
+  await page.mouse.move(0, 0);
+  const colours = await widgetColours(page);
+  expect(new Set(colours).size).toBe(1);
+  expect(colours[0]).toBe(await envColour(page));
+  await expect(item(page)).not.toHaveAttribute('data-tone', /.+/);
+  return colours[0];
+}
+
+test('one colour and spaced parts', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, usageControl(snapshot(23, 41)));
+  await expect(windowsOf(page)).toHaveText(['5h 23%', '7d 41%']);
+  await expectOneColour(page);
 
   const box = (selector: string, nth = 0) =>
     page
@@ -120,17 +126,24 @@ test('label and value read apart', async ({ relaunch }) => {
         const r = el.getBoundingClientRect();
         return { left: r.left, right: r.right, width: r.width };
       });
+  const gap = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => getComputedStyle(el).columnGap);
+  // Label to value, then window to window: spacing only.
+  expect(await gap('[data-testid="agent-usage-window"]')).toBe('6px');
+  expect(await gap('[data-testid="agent-usage-text"]')).toBe('16px');
+  const label = await box('[data-testid="agent-usage-label"]');
+  const value = await box('[data-testid="agent-usage-value"]');
+  expect(Math.abs(value.left - label.right - 6)).toBeLessThanOrEqual(0.5);
   const first = await box('[data-testid="agent-usage-window"]', 0);
   const second = await box('[data-testid="agent-usage-window"]', 1);
-  const divider = await box('[data-testid="agent-usage-divider"]');
-  expect(divider.width).toBeGreaterThanOrEqual(1);
-  expect(
-    await page
-      .locator('[data-testid="agent-usage-divider"]')
-      .evaluate((el) => getComputedStyle(el).backgroundColor),
-  ).not.toBe('rgba(0, 0, 0, 0)');
-  expect(divider.left - first.right).toBeGreaterThan(0);
-  expect(second.left - divider.right).toBeGreaterThan(0);
+  expect(Math.abs(second.left - first.right - 16)).toBeLessThanOrEqual(0.5);
+  await expect(page.locator('[data-testid="agent-usage-divider"]')).toHaveCount(0);
+
+  await emitWailsEvent(page, IPC.agentUsage, snapshot(85, 41));
+  await expect(windowsOf(page)).toHaveText(['5h 85%', '7d 41%']);
 
   // A visible divider separates the environment item from the usage item.
   const env = await box('[data-testid="status-environment"]');
@@ -214,12 +227,15 @@ test('the usage item sits in the left group right after the environment, with th
   await expect(item(page).locator('.codicon-dashboard')).toHaveCount(1);
 });
 
-test('warns at 80 percent and errors at 95 percent', async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, usageControl(snapshot(85, 10)));
-  await expect(item(page)).toHaveAttribute('data-tone', 'warn');
+test('no tone at warn or error levels', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, usageControl(snapshot(23, 10)));
+  const calm = await expectOneColour(page);
+  await emitWailsEvent(page, IPC.agentUsage, snapshot(85, 10));
+  await expect(windowsOf(page)).toHaveText(['5h 85%', '7d 10%']);
+  expect(await expectOneColour(page)).toBe(calm);
   await emitWailsEvent(page, IPC.agentUsage, snapshot(85, 97));
   await expect(windowsOf(page)).toHaveText(['5h 85%', '7d 97%']);
-  await expect(item(page)).toHaveAttribute('data-tone', 'error');
+  expect(await expectOneColour(page)).toBe(calm);
 });
 
 test('shows a dash and the hint before any session reported', async ({ relaunch }) => {
@@ -245,6 +261,7 @@ test('shows unavailable when the read fails', async ({ relaunch }) => {
   ]);
   await expect(text(page)).toHaveText('–');
   await expect(item(page)).toHaveAttribute('aria-label', 'Usage limits: –');
+  await expectOneColour(page);
 });
 
 test('a pushed snapshot replaces the shown values', async ({ relaunch }) => {
