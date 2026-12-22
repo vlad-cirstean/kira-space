@@ -1,5 +1,7 @@
 //! How long an empty call takes against the real sidecar, alone and beside bulk results.
+//! `--nocapture` shows p50 and p95 of every round, also with four results in flight.
 
+use std::fmt;
 use std::fs;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -13,9 +15,11 @@ use kira_wire::{Json, bridge};
 const CALLS: usize = 1_000;
 const BULK_BYTES: usize = 200 << 20;
 const BULK_FILE: usize = 1 << 20;
-/// One result at a time: with more, the four cores this runs on are all busy producing and reading
-/// them, and the figure is the scheduler's rather than the protocol's.
+/// The limit holds for one result at a time: with more, the four cores this runs on are all busy
+/// producing and reading them.
 const BULK_IN_FLIGHT: usize = 1;
+/// Measured and printed, not asserted: see `docs/architecture/known-open-items.md`.
+const REPORTED_IN_FLIGHT: usize = 4;
 const LIMIT: Duration = Duration::from_millis(2);
 /// The p95 of the best round counts: one busy moment of the machine is not the protocol's.
 const ROUNDS: usize = 3;
@@ -31,16 +35,36 @@ fn empty(backend: &dyn Backend) -> Result<Duration, CallError> {
     Ok(start.elapsed())
 }
 
-fn p95(mut times: Vec<Duration>) -> Duration {
-    times.sort();
-    times[(times.len() * 95).div_ceil(100) - 1]
+#[derive(Clone, Copy)]
+struct Percentiles {
+    p50: Duration,
+    p95: Duration,
 }
 
-/// Empty calls while `read` runs until it has moved `BULK_BYTES` of file content.
-fn beside_bulk(backend: &Arc<dyn Backend>, read: &Json) -> TestResult<Duration> {
+impl fmt::Display for Percentiles {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "p50 {:?}, p95 {:?}", self.p50, self.p95)
+    }
+}
+
+fn percentiles(mut times: Vec<Duration>) -> Percentiles {
+    times.sort();
+    let at = |percent: usize| times[(times.len() * percent).div_ceil(100) - 1];
+    Percentiles {
+        p50: at(50),
+        p95: at(95),
+    }
+}
+
+/// Empty calls while `in_flight` reads run until they have moved `BULK_BYTES` of file content.
+fn beside_bulk(
+    backend: &Arc<dyn Backend>,
+    read: &Json,
+    in_flight: usize,
+) -> TestResult<Percentiles> {
     let stop = Arc::new(AtomicBool::new(false));
     let moved = Arc::new(AtomicUsize::new(0));
-    let bulk: Vec<_> = (0..BULK_IN_FLIGHT)
+    let bulk: Vec<_> = (0..in_flight)
         .map(|_| {
             let (backend, stop, moved) = (backend.clone(), stop.clone(), moved.clone());
             let read = read.clone();
@@ -76,7 +100,7 @@ fn beside_bulk(backend: &Arc<dyn Backend>, read: &Json) -> TestResult<Duration> 
     for thread in bulk {
         thread.join().map_err(|_| "a bulk thread panicked")??;
     }
-    Ok(p95(times))
+    Ok(percentiles(times))
 }
 
 #[test]
@@ -105,15 +129,18 @@ fn an_empty_call_stays_quick_beside_bulk_results() -> TestResult {
 
     let mut best = (Duration::MAX, Duration::MAX);
     for _ in 0..ROUNDS {
-        let alone = (0..CALLS)
-            .map(|_| empty(backend.as_ref()))
-            .collect::<Result<_, _>>()?;
-        best.0 = best.0.min(p95(alone));
-        best.1 = best.1.min(beside_bulk(&backend, &read)?);
-        println!(
-            "best p95 so far: idle {:?}, beside bulk {:?}",
-            best.0, best.1
+        let alone = percentiles(
+            (0..CALLS)
+                .map(|_| empty(backend.as_ref()))
+                .collect::<Result<_, _>>()?,
         );
+        let beside = beside_bulk(&backend, &read, BULK_IN_FLIGHT)?;
+        let crowded = beside_bulk(&backend, &read, REPORTED_IN_FLIGHT)?;
+        println!("idle {alone}");
+        println!("{BULK_IN_FLIGHT} in flight {beside}");
+        println!("{REPORTED_IN_FLIGHT} in flight {crowded}");
+        best.0 = best.0.min(alone.p95);
+        best.1 = best.1.min(beside.p95);
         if best.0 < LIMIT && best.1 < LIMIT {
             break;
         }
