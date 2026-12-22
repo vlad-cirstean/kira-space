@@ -61,9 +61,17 @@ Without the variable nothing starts and the examples paint as before.
 | `{"id":1,"cmd":"find","node":"grid-cell:0:id"}` | `result`: `{id,x,y,w,h,text,color,background,fontSize,selected}` in CSS px, or `null` |
 | `{"cmd":"nodes","prefix":"grid-"}` | the marked nodes whose id starts with the prefix |
 | `{"cmd":"mouse","type":"move\|down\|up","x":1,"y":2,"modifiers":["shift"],"clicks":2}` | real mouse events through `Window::dispatch_event` |
+| `{"cmd":"wheel","x":1,"y":2,"dx":0,"dy":28}` | a scroll event; positive is right and down, as in the DOM |
+| `{"cmd":"resize","width":600,"height":300}` | resize the window, answer once it has the size |
 | `{"cmd":"key","key":"ctrl-c"}`, `{"cmd":"text","text":"abc"}` | `Window::dispatch_keystroke`, so the keymap and text input run; `true` if handled |
 | `{"cmd":"clipboard"}`, `{"cmd":"set_clipboard","text":""}` | the app's clipboard |
 | `{"cmd":"frame"}`, `{"cmd":"quit"}` | wait for a full draw, exit |
+
+`mouse` takes `"button":"right"`. Any request takes `"window":n`: 0 (default) is the first window, others follow
+in the order they are first seen open. A node also carries `attrs`, extra strings one example sets.
+
+`specs/driver.ts` picks the host from `KIRA_POC_HOST`: `window` (default, the script above), `inprocess` (the
+`testhost` binary) or `direct` (the example's binary on the current display).
 
 Errors come back as `{"id":1,"error":"..."}`. Nodes are marked in the examples with `hook::mark` (an absolute
 full-size `canvas` that records its box when the frame prepaints, no hitbox). Grid ids: `grid-cell:<row>:<column>`,

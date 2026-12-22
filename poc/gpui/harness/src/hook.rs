@@ -2,6 +2,9 @@
 //! events through the window, read the clipboard. Active only with `KIRA_POC_HOOK=1`; otherwise no
 //! thread starts and `mark` and `frame` return the element untouched.
 //!
+//! `"window":n` picks a window: 0 (default) is the first, the others follow in the order they are
+//! first seen open.
+//!
 //! Requests are one JSON object per stdin line, answers one per stdout line, in order:
 //! `{"id":1,"cmd":"find","node":"grid-cell:0:id"}` answers `{"id":1,"result":{..}|null}`, a failure
 //! `{"id":1,"error":".."}`. End of stdin quits, so a killed test leaves no window behind.
@@ -13,7 +16,8 @@ use std::io::{BufRead as _, Write as _};
 use gpui::{
     AnyElement, AnyWindowHandle, AsyncApp, Bounds, ClipboardItem, IntoElement as _, Modifiers,
     MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels,
-    PlatformInput, Rgba, SharedString, Styled, canvas, div, point, px,
+    PlatformInput, Rgba, ScrollDelta, ScrollEvent, SharedString, Styled, TouchPhase, Window,
+    WindowId, canvas, div, point, px, size,
 };
 use serde_json::{Value, json};
 
@@ -23,13 +27,19 @@ pub fn enabled() -> bool {
     std::env::var("KIRA_POC_HOOK").is_ok_and(|v| v == "1")
 }
 
+/// Sync rounds a resize may take before it counts as refused.
+const RESIZE_ROUNDS: usize = 50;
+
 /// What a test can read about a marked element besides its box.
+#[derive(Default)]
 pub struct Node {
     pub text: SharedString,
     pub color: Rgba,
     pub background: Option<Rgba>,
     pub font_size: Pixels,
     pub selected: bool,
+    /// Values one example needs on top, for example a terminal row's first style.
+    pub attrs: Vec<(SharedString, SharedString)>,
 }
 
 struct Entry {
@@ -45,8 +55,16 @@ struct Store {
 }
 
 thread_local! {
-    static STORE: RefCell<Store> = RefCell::default();
+    /// One store per window: each window counts its own frames.
+    static STORES: RefCell<HashMap<WindowId, Store>> = RefCell::default();
+    /// Windows by hook index. Never shrinks, so a closed window keeps its index.
+    static WINDOWS: RefCell<Vec<AnyWindowHandle>> = RefCell::default();
     static PRESSED: Cell<Option<MouseButton>> = const { Cell::new(None) };
+}
+
+fn with_store<R>(window: &Window, f: impl FnOnce(&mut Store) -> R) -> R {
+    let id = window.window_handle().window_id();
+    STORES.with_borrow_mut(|stores| f(stores.entry(id).or_default()))
 }
 
 /// Adds a zero-size child that starts a new frame in the store when the tree is prepainted. Put it
@@ -57,8 +75,8 @@ pub fn frame<E: ParentElement>(el: E) -> E {
         return el;
     }
     el.child(canvas(
-        |_, _, _| {
-            STORE.with_borrow_mut(|s| {
+        |_, window, _| {
+            with_store(window, |s| {
                 s.frame += 1;
                 let frame = s.frame;
                 s.nodes.retain(|_, e| e.frame + 1 >= frame);
@@ -77,8 +95,8 @@ pub fn mark<E: ParentElement>(el: E, id: impl Into<SharedString>, node: Node) ->
     let id = id.into();
     el.child(
         canvas(
-            move |bounds, _, _| {
-                STORE.with_borrow_mut(|s| {
+            move |bounds, window, _| {
+                with_store(window, |s| {
                     let frame = s.frame;
                     s.nodes.insert(
                         id,
@@ -134,6 +152,12 @@ fn node_json(id: &str, e: &Entry) -> Value {
         "background": e.node.background.map(hex),
         "fontSize": round2(f32::from(e.node.font_size)),
         "selected": e.node.selected,
+        "attrs": e
+            .node
+            .attrs
+            .iter()
+            .map(|(k, v)| (k.to_string(), Value::from(v.as_str())))
+            .collect::<serde_json::Map<_, _>>(),
     })
 }
 
@@ -215,13 +239,75 @@ async fn sync(window: AnyWindowHandle, cx: &mut AsyncApp) -> Result<(), String> 
     Ok(())
 }
 
-async fn command(window: AnyWindowHandle, cx: &mut AsyncApp, req: &Value) -> Result<Value, String> {
+fn target(
+    main: AnyWindowHandle,
+    cx: &mut AsyncApp,
+    req: &Value,
+) -> Result<AnyWindowHandle, String> {
+    let index = req["window"].as_u64().unwrap_or(0) as usize;
+    let open = cx.update(|app| app.windows());
+    WINDOWS.with_borrow_mut(|seen| {
+        for window in std::iter::once(main).chain(open) {
+            if !seen.contains(&window) {
+                seen.push(window);
+            }
+        }
+        seen.get(index)
+            .copied()
+            .ok_or_else(|| format!("no window {index}"))
+    })
+}
+
+fn read_store(window: AnyWindowHandle, f: impl FnOnce(&Store) -> Value) -> Value {
+    STORES.with_borrow_mut(|stores| f(stores.entry(window.window_id()).or_default()))
+}
+
+fn send(window: AnyWindowHandle, cx: &mut AsyncApp, event: PlatformInput) -> Result<Value, String> {
+    cx.update(|app| {
+        window.update(app, |_, win, app| {
+            win.dispatch_event(event, app);
+        })
+    })
+    .map_err(|e| format!("window gone: {e:#}"))?;
+    Ok(Value::Null)
+}
+
+/// The platform applies a resize later, so this waits until the window reports the new size.
+async fn resize(
+    window: AnyWindowHandle,
+    cx: &mut AsyncApp,
+    width: f32,
+    height: f32,
+) -> Result<Value, String> {
+    cx.update(|app| window.update(app, |_, win, _| win.resize(size(px(width), px(height)))))
+        .map_err(|e| format!("window gone: {e:#}"))?;
+    for _ in 0..RESIZE_ROUNDS {
+        sync(window, cx).await?;
+        let now = cx
+            .update(|app| window.update(app, |_, win, _| win.viewport_size()))
+            .map_err(|e| format!("window gone: {e:#}"))?;
+        if (f32::from(now.width) - width).abs() < 1.0
+            && (f32::from(now.height) - height).abs() < 1.0
+        {
+            return Ok(Value::Null);
+        }
+    }
+    Err(format!("window did not reach {width}x{height}"))
+}
+
+/// Runs one request. `main` is window 0.
+pub async fn command(
+    main: AnyWindowHandle,
+    cx: &mut AsyncApp,
+    req: &Value,
+) -> Result<Value, String> {
+    let window = target(main, cx, req)?;
     match string(req, "cmd")? {
         "frame" => sync(window, cx).await.map(|()| Value::Null),
         "find" => {
             let id = string(req, "node")?;
             sync(window, cx).await?;
-            Ok(STORE.with_borrow(|s| {
+            Ok(read_store(window, |s| {
                 s.nodes
                     .get(id)
                     .filter(|e| e.frame == s.frame)
@@ -231,7 +317,7 @@ async fn command(window: AnyWindowHandle, cx: &mut AsyncApp, req: &Value) -> Res
         "nodes" => {
             let prefix = string(req, "prefix")?;
             sync(window, cx).await?;
-            Ok(STORE.with_borrow(|s| {
+            Ok(read_store(window, |s| {
                 let mut list: Vec<_> = s
                     .nodes
                     .iter()
@@ -246,6 +332,11 @@ async fn command(window: AnyWindowHandle, cx: &mut AsyncApp, req: &Value) -> Res
             let position = point(px(number(req, "x")?), px(number(req, "y")?));
             let modifiers = modifiers(&req["modifiers"])?;
             let clicks = req["clicks"].as_u64().unwrap_or(1) as usize;
+            let button = match req["button"].as_str() {
+                None | Some("left") => MouseButton::Left,
+                Some("right") => MouseButton::Right,
+                Some(other) => return Err(format!("unknown button {other}")),
+            };
             let event = match string(req, "type")? {
                 "move" => PlatformInput::MouseMove(MouseMoveEvent {
                     position,
@@ -253,9 +344,9 @@ async fn command(window: AnyWindowHandle, cx: &mut AsyncApp, req: &Value) -> Res
                     modifiers,
                 }),
                 "down" => {
-                    PRESSED.set(Some(MouseButton::Left));
+                    PRESSED.set(Some(button));
                     PlatformInput::MouseDown(MouseDownEvent {
-                        button: MouseButton::Left,
+                        button,
                         position,
                         modifiers,
                         click_count: clicks,
@@ -265,7 +356,7 @@ async fn command(window: AnyWindowHandle, cx: &mut AsyncApp, req: &Value) -> Res
                 "up" => {
                     PRESSED.set(None);
                     PlatformInput::MouseUp(MouseUpEvent {
-                        button: MouseButton::Left,
+                        button,
                         position,
                         modifiers,
                         click_count: clicks,
@@ -273,14 +364,25 @@ async fn command(window: AnyWindowHandle, cx: &mut AsyncApp, req: &Value) -> Res
                 }
                 other => return Err(format!("unknown mouse type {other}")),
             };
-            cx.update(|app| {
-                window.update(app, |_, win, app| {
-                    win.dispatch_event(event, app);
-                })
-            })
-            .map_err(|e| format!("window gone: {e:#}"))?;
-            Ok(Value::Null)
+            send(window, cx, event)
         }
+        // `dx` and `dy` as in a DOM wheel event; GPUI's delta moves the content, so it is negated.
+        "wheel" => {
+            let position = point(px(number(req, "x")?), px(number(req, "y")?));
+            let delta = point(px(-number(req, "dx")?), px(-number(req, "dy")?));
+            send(
+                window,
+                cx,
+                PlatformInput::Scroll(ScrollEvent {
+                    position,
+                    delta: ScrollDelta::Pixels(delta),
+                    modifiers: modifiers(&req["modifiers"])?,
+                    touch_phase: TouchPhase::Moved,
+                    ..Default::default()
+                }),
+            )
+        }
+        "resize" => resize(window, cx, number(req, "width")?, number(req, "height")?).await,
         "key" => {
             let key = keys::keystroke(string(req, "key")?).map_err(|e| format!("{e:#}"))?;
             dispatch(window, cx, vec![key])

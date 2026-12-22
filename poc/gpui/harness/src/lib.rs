@@ -1,5 +1,7 @@
 //! Shared start-up for the GPUI experiments: app tokens, dark theme, one centred window.
 
+#[cfg(feature = "bench")]
+pub mod bench;
 pub mod hook;
 pub mod keys;
 mod theme;
@@ -51,8 +53,12 @@ pub fn run<V: Render + 'static>(
                 ..Default::default()
             };
             let opened = cx.open_window(options, move |window, cx| {
-                if let Some(specs) = window.gpu_specs() {
-                    println!("gpu: {} driver={}", specs.device_name, specs.driver_name);
+                // macOS reports no specs; a driver still waits for the line.
+                match window.gpu_specs() {
+                    Some(specs) => {
+                        println!("gpu: {} driver={}", specs.device_name, specs.driver_name)
+                    }
+                    None => println!("gpu: unknown driver="),
                 }
                 let view = build(window, cx);
                 cx.new(|cx| Root::new(view, window, cx))

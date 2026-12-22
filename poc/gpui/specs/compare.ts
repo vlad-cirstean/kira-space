@@ -7,6 +7,7 @@
 
 import { mkdirSync } from 'node:fs';
 import { type App, launch, type NodeInfo } from './driver';
+import { channelGap, type Image, px, readImage, toHex } from './image';
 
 const ROOT = `${import.meta.dir}/..`;
 const DIR = `${ROOT}/shots/compare`;
@@ -168,31 +169,6 @@ const compareGrid = async (c: GridCase, web: WebState): Promise<Value[]> => {
 
 // ---------- console (pixels, same function on both images) ----------
 
-interface Image {
-  w: number;
-  h: number;
-  data: Uint8Array;
-}
-
-const readImage = async (path: string): Promise<Image> => {
-  const [w, h] = (await run(['identify', '-format', '%w %h', path])).split(' ').map(Number);
-  const proc = Bun.spawn(['convert', path, '-depth', '8', 'rgb:-'], { stdout: 'pipe' });
-  const data = new Uint8Array(await new Response(proc.stdout).arrayBuffer());
-  return { w: w as number, h: h as number, data };
-};
-
-const px = (img: Image, x: number, y: number): [number, number, number] => {
-  const i = (y * img.w + x) * 3;
-  return [img.data[i] as number, img.data[i + 1] as number, img.data[i + 2] as number];
-};
-const channelGap = (a: number[], b: number[]) =>
-  Math.max(
-    Math.abs((a[0] as number) - (b[0] as number)),
-    Math.abs((a[1] as number) - (b[1] as number)),
-    Math.abs((a[2] as number) - (b[2] as number)),
-  );
-const toHex = (c: number[]) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-
 const INK = 40;
 const LINES = 14;
 const LINE_H = 18;
@@ -248,7 +224,7 @@ const measureLine = (img: Image, bg: number[], i: number): LineInk => {
 };
 
 const measureConsole = async (path: string) => {
-  const img = await readImage(path);
+  const img = readImage(path);
   const bg = px(img, img.w - 4, 4);
   return {
     size: `${img.w / SCALE}x${img.h / SCALE}`,

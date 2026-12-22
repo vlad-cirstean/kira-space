@@ -393,6 +393,7 @@ impl Render for View {
                     background: Some(tokens.color("bg")),
                     font_size: px(tokens.px("t-md")),
                     selected: false,
+                    ..Default::default()
                 };
                 let root = hook::frame(root.relative());
                 hook::mark(root, "editor", node).child(

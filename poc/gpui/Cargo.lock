@@ -2744,7 +2744,6 @@ dependencies = [
  "gpui",
  "gpui-component",
  "harness",
- "hdrhistogram",
  "serde",
  "serde_json",
  "ureq",
@@ -2816,6 +2815,7 @@ dependencies = [
  "gpui-component",
  "gpui-kit-assets",
  "gpui_platform",
+ "hdrhistogram",
  "serde_json",
 ]
 

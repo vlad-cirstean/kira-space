@@ -1,10 +1,17 @@
-// Drives a GPUI example through its automation hook (harness/src/hook.rs): the example runs under
-// Xvfb on lavapipe via `scripts/run-headless.sh --serve`, and every mouse and key event reaches the
-// app through the window's own input path. Nothing here calls into the example's code.
+// Drives a GPUI example through its automation hook (harness/src/hook.rs): every mouse and key
+// event reaches the app through the window's own input path. Nothing here calls into the example's
+// code. `KIRA_POC_HOST` picks what runs the example:
+// - `window` (default): under Xvfb on lavapipe via `scripts/run-headless.sh --serve`;
+// - `inprocess`: the view in a test window inside the `testhost` binary;
+// - `direct`: the example's own binary on the session's display, for a host without Xvfb.
+// Runs on Bun and Node, so `bun test` and Playwright Test both use it.
 
-import type { Subprocess } from 'bun';
+import { type ChildProcessWithoutNullStreams, execFileSync, spawn } from 'node:child_process';
+import { resolve } from 'node:path';
 
 export type Modifier = 'shift' | 'ctrl' | 'alt' | 'cmd';
+export type Button = 'left' | 'right';
+export type HostKind = 'window' | 'inprocess' | 'direct';
 
 export interface NodeInfo {
   id: string;
@@ -17,80 +24,89 @@ export interface NodeInfo {
   background: string | null;
   fontSize: number;
   selected: boolean;
+  attrs: Record<string, string>;
 }
 
-const SCRIPT = `${import.meta.dir}/../scripts/run-headless.sh`;
+const ROOT = resolve(__dirname, '..');
+const SCRIPT = `${ROOT}/scripts/run-headless.sh`;
 const POLL_MS = 50;
 const WAIT_MS = 15_000;
 
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+
+const hostKind = (value: string | undefined): HostKind => {
+  if (value === undefined || value === '') return 'window';
+  if (value === 'window' || value === 'inprocess' || value === 'direct') return value;
+  throw new Error(`unknown KIRA_POC_HOST ${value}`);
+};
+
+// The command line that serves the hook on stdin and stdout. `window` builds inside its script.
+const hostCommand = (
+  kind: HostKind,
+  example: string,
+  args: string[],
+  env: NodeJS.ProcessEnv,
+): [string, string[]] => {
+  if (kind === 'window') return ['sh', [SCRIPT, '--serve', example, '--', ...args]];
+  const crate = kind === 'inprocess' ? 'testhost' : example;
+  execFileSync('cargo', ['build', '--locked', '-p', `${crate}@0.0.0`], {
+    cwd: ROOT,
+    env,
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+  const binary = resolve(ROOT, env.CARGO_TARGET_DIR ?? '/tmp/gpui-target', 'debug', crate);
+  return [binary, kind === 'inprocess' ? [example, ...args] : args];
+};
 
 interface Pending {
   resolve: (value: unknown) => void;
   reject: (error: Error) => void;
 }
 
-export class App {
+/** The running process and its open requests; every window of one example shares it. */
+class Host {
   private readonly pending = new Map<number, Pending>();
   private nextId = 1;
-  private exited = false;
+  exited = false;
   readonly log: string[] = [];
+  private readonly closed: Promise<void>;
 
-  private constructor(private readonly proc: Subprocess<'pipe', 'pipe', 'pipe'>) {}
-
-  static async launch(
-    example: string,
-    args: string[] = [],
-    env: Record<string, string> = {},
-  ): Promise<App> {
-    const proc = Bun.spawn(['sh', SCRIPT, '--serve', example, '--', ...args], {
-      stdin: 'pipe',
-      stdout: 'pipe',
-      stderr: 'pipe',
-      env: { ...process.env, ...env },
-    });
-    const app = new App(proc);
-    void app.readStdout();
-    void app.readStderr();
-    void proc.exited.then(() => {
-      app.exited = true;
-      for (const p of app.pending.values()) {
-        p.reject(new Error(`${example} exited\n${app.log.join('\n')}`));
-      }
-      app.pending.clear();
-    });
-    try {
-      await app.waitFor(() => app.log.some((l) => l.startsWith('gpu:')), 'gpu line');
-      if (!app.log.some((l) => l.startsWith('gpu:') && l.includes('driver=llvmpipe'))) {
-        throw new Error(`not on lavapipe\n${app.log.join('\n')}`);
-      }
-      await app.request({ cmd: 'frame' });
-    } catch (error) {
-      await app.close();
-      throw error;
-    }
-    return app;
-  }
-
-  private async readStdout(): Promise<void> {
+  constructor(
+    name: string,
+    private readonly proc: ChildProcessWithoutNullStreams,
+  ) {
     let buffer = '';
-    const decoder = new TextDecoder();
-    for await (const chunk of this.proc.stdout) {
-      buffer += decoder.decode(chunk, { stream: true });
+    proc.stdout.setEncoding('utf8');
+    proc.stdout.on('data', (chunk: string) => {
+      buffer += chunk;
       let newline = buffer.indexOf('\n');
       while (newline >= 0) {
         this.line(buffer.slice(0, newline));
         buffer = buffer.slice(newline + 1);
         newline = buffer.indexOf('\n');
       }
-    }
-  }
-
-  private async readStderr(): Promise<void> {
-    const decoder = new TextDecoder();
-    for await (const chunk of this.proc.stderr) {
-      for (const l of decoder.decode(chunk).split('\n')) if (l) this.log.push(l);
-    }
+    });
+    proc.stderr.setEncoding('utf8');
+    proc.stderr.on('data', (chunk: string) => {
+      for (const l of chunk.split('\n')) if (l) this.log.push(l);
+    });
+    // A write after the process died fails here; `close` reports it.
+    proc.stdin.on('error', () => {});
+    this.closed = new Promise((done) => {
+      const end = () => {
+        this.exited = true;
+        for (const p of this.pending.values()) {
+          p.reject(new Error(`${name} exited\n${this.log.join('\n')}`));
+        }
+        this.pending.clear();
+        done();
+      };
+      proc.on('close', end);
+      proc.on('error', (error) => {
+        this.log.push(error.message);
+        end();
+      });
+    });
   }
 
   // The example prints `gpu:` and library warnings next to the JSON answers.
@@ -110,7 +126,7 @@ export class App {
     else pending.resolve(answer.result);
   }
 
-  private async waitFor(done: () => boolean, what: string): Promise<void> {
+  async waitFor(done: () => boolean, what: string): Promise<void> {
     const end = Date.now() + WAIT_MS * 2;
     while (!done()) {
       if (this.exited) throw new Error(`exited while waiting for ${what}\n${this.log.join('\n')}`);
@@ -120,12 +136,67 @@ export class App {
   }
 
   request(command: Record<string, unknown>): Promise<unknown> {
+    if (this.exited) return Promise.reject(new Error(`exited\n${this.log.join('\n')}`));
     const id = this.nextId++;
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
+    return new Promise((done, reject) => {
+      this.pending.set(id, { resolve: done, reject });
       this.proc.stdin.write(`${JSON.stringify({ id, ...command })}\n`);
-      this.proc.stdin.flush();
     });
+  }
+
+  async close(): Promise<void> {
+    if (!this.exited) {
+      this.proc.stdin.end();
+      await Promise.race([this.closed, sleep(5_000)]);
+    }
+    if (!this.exited) this.proc.kill();
+    await this.closed;
+  }
+}
+
+export class App {
+  private constructor(
+    private readonly host: Host,
+    private readonly windowIndex: number,
+  ) {}
+
+  static async launch(
+    example: string,
+    args: string[] = [],
+    env: Record<string, string> = {},
+  ): Promise<App> {
+    const merged = { ...process.env, ...env };
+    const kind = hostKind(merged.KIRA_POC_HOST);
+    const [command, commandArgs] = hostCommand(kind, example, args, merged);
+    const proc = spawn(command, commandArgs, { env: { ...merged, KIRA_POC_HOOK: '1' } });
+    const host = new Host(example, proc);
+    const app = new App(host, 0);
+    try {
+      if (kind !== 'inprocess') {
+        await host.waitFor(() => host.log.some((l) => l.startsWith('gpu:')), 'gpu line');
+      }
+      if (kind === 'window' && !host.log.some((l) => /^gpu:.*driver=llvmpipe/.test(l))) {
+        throw new Error(`not on lavapipe\n${host.log.join('\n')}`);
+      }
+      await app.frame();
+    } catch (error) {
+      await app.close();
+      throw error;
+    }
+    return app;
+  }
+
+  get log(): string[] {
+    return this.host.log;
+  }
+
+  /** The same process, addressing another window: 0 is the first, others in order of opening. */
+  inWindow(index: number): App {
+    return new App(this.host, index);
+  }
+
+  request(command: Record<string, unknown>): Promise<unknown> {
+    return this.host.request({ window: this.windowIndex, ...command });
   }
 
   node(id: string): Node {
@@ -146,8 +217,24 @@ export class App {
     y: number,
     modifiers: Modifier[] = [],
     clicks = 1,
+    button: Button = 'left',
   ): Promise<void> {
-    await this.request({ cmd: 'mouse', type, x, y, modifiers, clicks });
+    await this.request({ cmd: 'mouse', type, x, y, modifiers, clicks, button });
+  }
+
+  /** `dx` and `dy` as in a DOM wheel event: positive scrolls right and down. */
+  async wheel(
+    x: number,
+    y: number,
+    dx: number,
+    dy: number,
+    modifiers: Modifier[] = [],
+  ): Promise<void> {
+    await this.request({ cmd: 'wheel', x, y, dx, dy, modifiers });
+  }
+
+  async resize(width: number, height: number): Promise<void> {
+    await this.request({ cmd: 'resize', width, height });
   }
 
   async press(chord: string): Promise<boolean> {
@@ -171,12 +258,7 @@ export class App {
   }
 
   async close(): Promise<void> {
-    if (!this.exited) {
-      this.proc.stdin.end();
-      await Promise.race([this.proc.exited, sleep(5_000)]);
-    }
-    if (!this.exited) this.proc.kill();
-    await this.proc.exited;
+    await this.host.close();
   }
 }
 
@@ -201,13 +283,15 @@ export class Node {
     return (await this.waitVisible()).text;
   }
 
-  // Waits for a still box, then moves, presses and releases the left button at its centre.
+  // Waits for a still box, then moves, presses and releases the button at its centre.
   async click({
     modifiers = [],
     clicks = 1,
+    button = 'left',
   }: {
     modifiers?: Modifier[];
     clicks?: 1 | 2;
+    button?: Button;
   } = {}): Promise<void> {
     let info = await this.waitVisible();
     for (let settled = false; !settled; ) {
@@ -219,8 +303,8 @@ export class Node {
     const y = info.y + info.h / 2;
     await this.app.mouse('move', x, y, modifiers);
     for (let count = 1; count <= clicks; count++) {
-      await this.app.mouse('down', x, y, modifiers, count);
-      await this.app.mouse('up', x, y, modifiers, count);
+      await this.app.mouse('down', x, y, modifiers, count, button);
+      await this.app.mouse('up', x, y, modifiers, count, button);
     }
     await this.app.frame();
   }

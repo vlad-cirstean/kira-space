@@ -357,6 +357,7 @@ impl GridDelegate {
                             background: None,
                             font_size: self.font_size,
                             selected: false,
+                            ..Default::default()
                         },
                     )
                     .child(
@@ -417,6 +418,7 @@ impl GridDelegate {
             background,
             font_size: self.font_size,
             selected,
+            ..Default::default()
         };
         let cell = base
             .text_color(color)
@@ -442,6 +444,7 @@ impl GridDelegate {
             background: Some(self.palette.head),
             font_size: self.small_size,
             selected: false,
+            ..Default::default()
         };
         let cell = self
             .cell_div(TypeClass::Number)
@@ -795,6 +798,7 @@ impl TableDelegate for GridDelegate {
             background: Some(self.palette.head),
             font_size,
             selected: false,
+            ..Default::default()
         };
         // `DataTable` leaves `table_cell_padding().right` free for a sort icon, so the header's own
         // line is drawn that far outside the content box, at the column edge.
@@ -1050,6 +1054,7 @@ impl Render for GridView {
                     background: Some(palette.chrome),
                     font_size: px(tokens.px("t-sm")),
                     selected: false,
+                    ..Default::default()
                 };
                 this.child(
                     hook::mark(
