@@ -1,5 +1,7 @@
 //! Shared start-up for the GPUI experiments: app tokens, dark theme, one centred window.
 
+pub mod hook;
+pub mod keys;
 mod theme;
 mod tokens;
 
@@ -55,8 +57,10 @@ pub fn run<V: Render + 'static>(
                 let view = build(window, cx);
                 cx.new(|cx| Root::new(view, window, cx))
             });
-            cx.spawn(async move |_| {
-                if let Err(err) = opened.await {
+            cx.spawn(async move |cx| match opened.await {
+                Ok(handle) if hook::enabled() => hook::serve(handle.into(), cx).await,
+                Ok(_) => {}
+                Err(err) => {
                     eprintln!("harness: cannot open window: {err:#}");
                     std::process::exit(1);
                 }

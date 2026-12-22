@@ -2467,10 +2467,13 @@ dependencies = [
 name = "harness"
 version = "0.0.0"
 dependencies = [
+ "anyhow",
+ "async-channel",
  "gpui",
  "gpui-component",
  "gpui-kit-assets",
  "gpui_platform",
+ "serde_json",
 ]
 
 [[package]]

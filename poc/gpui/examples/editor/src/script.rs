@@ -6,40 +6,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-use anyhow::{Result, anyhow};
-use gpui::{AnyWindowHandle, AsyncApp, Entity, Keystroke};
+use gpui::{AnyWindowHandle, AsyncApp, Entity};
 use gpui_component::input::EditorState;
+use harness::keys::Steps;
 
 const STEP: Duration = Duration::from_millis(120);
 const POLL: Duration = Duration::from_millis(20);
-
-pub type Steps = Vec<(String, Keystroke)>;
-
-/// Space-separated keystrokes; `text:<word>` types one character at a time.
-pub fn parse(list: &str) -> Result<Steps> {
-    let mut steps = Vec::new();
-    for entry in list.split_whitespace() {
-        if let Some(word) = entry.strip_prefix("text:") {
-            for c in word.chars() {
-                let key = match c {
-                    ' ' => "space".to_owned(),
-                    c if c.is_ascii_uppercase() => format!("shift-{}", c.to_ascii_lowercase()),
-                    c => c.to_string(),
-                };
-                steps.push((format!("text:{c}"), keystroke(&key)?));
-            }
-        } else {
-            steps.push((entry.to_owned(), keystroke(entry)?));
-        }
-    }
-    Ok(steps)
-}
-
-fn keystroke(source: &str) -> Result<Keystroke> {
-    // `parse` wants `'static`; a script holds a few dozen short strings.
-    Keystroke::parse(Box::leak(source.to_owned().into_boxed_str()))
-        .map_err(|e| anyhow!("keystroke {source:?}: {e}"))
-}
 
 /// Waits for the first frame, then dispatches each step and prints the editor state after it.
 pub async fn run(

@@ -12,7 +12,10 @@ use gpui_component::{
     input::{InputEvent, Textarea, TextareaState},
     table::{Column, DataTable, TableDelegate, TableState},
 };
-use harness::Tokens;
+use harness::{
+    Tokens,
+    hook::{self, Node},
+};
 
 use crate::clipboard::{parse_delimited, to_tsv};
 use crate::source::{Cell, Source, TypeClass};
@@ -345,29 +348,35 @@ impl GridDelegate {
                 .font_family(self.data_font.clone())
                 .text_size(self.font_size)
                 .child(
-                    div()
-                        .relative()
-                        .w_full()
-                        .h(px(EDITOR_H))
-                        .overflow_hidden()
-                        .child(
-                            Textarea::new(&editor.state)
-                                .with_size(Size::XSmall)
-                                .appearance(false)
-                                .bordered(false)
-                                .p_0()
-                                .ml(px(-EDITOR_INSET))
-                                .text_size(self.font_size)
-                                .line_height(px(EDITOR_H))
-                                .h(px(EDITOR_H)),
-                        )
-                        .child(
-                            div()
-                                .absolute()
-                                .inset_0()
-                                .border_1()
-                                .border_color(self.palette.focus),
-                        ),
+                    hook::mark(
+                        div().relative().w_full().h(px(EDITOR_H)).overflow_hidden(),
+                        "cell-editor",
+                        Node {
+                            text: editor.state.read(cx).value(),
+                            color: self.palette.fg,
+                            background: None,
+                            font_size: self.font_size,
+                            selected: false,
+                        },
+                    )
+                    .child(
+                        Textarea::new(&editor.state)
+                            .with_size(Size::XSmall)
+                            .appearance(false)
+                            .bordered(false)
+                            .p_0()
+                            .ml(px(-EDITOR_INSET))
+                            .text_size(self.font_size)
+                            .line_height(px(EDITOR_H))
+                            .h(px(EDITOR_H)),
+                    )
+                    .child(
+                        div()
+                            .absolute()
+                            .inset_0()
+                            .border_1()
+                            .border_color(self.palette.focus),
+                    ),
                 )
                 .into_any_element();
         }
@@ -389,23 +398,53 @@ impl GridDelegate {
                     select(t, None, (row, col), cx);
                 }
             }));
-        match self.value(row, col) {
-            Cell::Loading => base
-                .text_color(self.palette.subtle)
-                .child("…")
-                .into_any_element(),
-            Cell::Null => base
-                .text_color(self.palette.subtle)
-                .italic()
-                .child("NULL")
-                .into_any_element(),
-            Cell::Text(text) => base.child(display_text(&text)).into_any_element(),
-        }
+        let (text, color) = match self.value(row, col) {
+            Cell::Loading => ("…".into(), self.palette.subtle),
+            Cell::Null => ("NULL".into(), self.palette.subtle),
+            Cell::Text(text) => (
+                display_text(&text),
+                if edited {
+                    self.palette.dirty
+                } else {
+                    self.palette.type_color(class)
+                },
+            ),
+        };
+        let id = format!("grid-cell:{row}:{}", self.source.columns()[col].name);
+        let node = |text: SharedString, background| Node {
+            text,
+            color,
+            background,
+            font_size: self.font_size,
+            selected,
+        };
+        let cell = base
+            .text_color(color)
+            .when(matches!(self.value(row, col), Cell::Null), |this| {
+                this.italic()
+            })
+            .child(hook::text_child(
+                text.clone(),
+                format!("{id}/text"),
+                node(text.clone(), None),
+            ));
+        let background = selected.then_some(self.palette.select);
+        hook::mark(cell, id, node(text, background)).into_any_element()
     }
 
     fn gutter_cell(&self, row: usize, cx: &mut Context<Table>) -> AnyElement {
         let last = self.data_cols() - 1;
-        self.cell_div(TypeClass::Number)
+        let id = format!("grid-gutter:{row}");
+        let number: SharedString = (row + 1).to_string().into();
+        let node = |text| Node {
+            text,
+            color: self.palette.subtle,
+            background: Some(self.palette.head),
+            font_size: self.small_size,
+            selected: false,
+        };
+        let cell = self
+            .cell_div(TypeClass::Number)
             .relative()
             .pl_0()
             .bg(self.palette.head)
@@ -422,7 +461,11 @@ impl GridDelegate {
                         .bg(self.palette.dirty),
                 )
             })
-            .child((row + 1).to_string())
+            .child(hook::text_child(
+                number.clone(),
+                format!("{id}/text"),
+                node(number.clone()),
+            ))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |t, ev: &MouseDownEvent, window, cx| {
@@ -435,8 +478,8 @@ impl GridDelegate {
                     };
                     select(t, anchor, (row, last), cx);
                 }),
-            )
-            .into_any_element()
+            );
+        hook::mark(cell, id, node(number)).into_any_element()
     }
 }
 
@@ -731,6 +774,18 @@ impl TableDelegate for GridDelegate {
         _: &mut Window,
         cx: &mut Context<Table>,
     ) -> impl IntoElement {
+        let name: SharedString = match col_ix.checked_sub(1) {
+            Some(col) => self.source.columns()[col].name.clone(),
+            None => SharedString::default(),
+        };
+        let id = format!("grid-header:{name}");
+        let node = |text, color, font_size| Node {
+            text,
+            color,
+            background: Some(self.palette.head),
+            font_size,
+            selected: false,
+        };
         // `DataTable` leaves `table_cell_padding().right` free for a sort icon, so the header's own
         // line is drawn that far outside the content box, at the column edge.
         let base = div()
@@ -752,40 +807,46 @@ impl TableDelegate for GridDelegate {
                     .w(px(1.))
                     .bg(self.palette.border),
             );
-        match col_ix.checked_sub(1) {
-            None => base,
-            Some(col) => {
-                let info = &self.source.columns()[col];
-                let rows = self.source.row_count();
-                base.child(
-                    div()
-                        .overflow_hidden()
-                        .whitespace_nowrap()
-                        .child(info.name.clone()),
-                )
-                .when(info.primary_key, |this| {
-                    this.child(
+        let Some(col) = col_ix.checked_sub(1) else {
+            return base;
+        };
+        let info = &self.source.columns()[col];
+        let rows = self.source.row_count();
+        let label = hook::mark(
+            div().relative().overflow_hidden().whitespace_nowrap(),
+            format!("{id}/text"),
+            node(name.clone(), self.palette.fg, self.head_size),
+        )
+        .child(info.name.clone());
+        let base = base
+            .child(label)
+            .when(info.primary_key, |this| {
+                this.child(
+                    hook::mark(
                         div()
+                            .relative()
                             .text_size(self.small_size)
-                            .text_color(self.palette.dirty)
-                            .child("PK"),
+                            .text_color(self.palette.dirty),
+                        format!("{id}/badge"),
+                        node("PK".into(), self.palette.dirty, self.small_size),
                     )
-                })
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(move |t, ev: &MouseDownEvent, window, cx| {
-                        commit_edit(t, window, cx);
-                        t.delegate().focus.clone().focus(window, cx);
-                        let anchor = if ev.modifiers.shift {
-                            None
-                        } else {
-                            Some((0, col))
-                        };
-                        select(t, anchor, (rows - 1, col), cx);
-                    }),
+                    .child("PK"),
                 )
-            }
-        }
+            })
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |t, ev: &MouseDownEvent, window, cx| {
+                    commit_edit(t, window, cx);
+                    t.delegate().focus.clone().focus(window, cx);
+                    let anchor = if ev.modifiers.shift {
+                        None
+                    } else {
+                        Some((0, col))
+                    };
+                    select(t, anchor, (rows - 1, col), cx);
+                }),
+            );
+        hook::mark(base, id, node(name, self.palette.fg, self.head_size))
     }
 
     fn render_td(
@@ -953,37 +1014,51 @@ impl Render for GridView {
             commit_edit(t, w, c);
             move_lead(t, 0, 1, false, c)
         });
-        root.on_mouse_up(
-            MouseButton::Left,
-            cx.listener(|this, _, _, cx| this.end_drag(cx)),
-        )
-        .on_mouse_up_out(
-            MouseButton::Left,
-            cx.listener(|this, _, _, cx| this.end_drag(cx)),
-        )
-        .child(
-            div().flex_1().min_h_0().child(
-                DataTable::new(&self.table)
-                    .with_size(Size::Size(row_h))
-                    .header_row_height(row_h + px(1.))
-                    .stripe(false)
-                    .bordered(false),
-            ),
-        )
-        .when(self.status_bar, |this| {
-            this.child(
-                div()
-                    .h(px(tokens.px("statusbar-h")))
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .px(px(tokens.px("s-4")))
-                    .bg(palette.chrome)
-                    .text_size(px(tokens.px("t-sm")))
-                    .text_color(palette.subtle)
-                    .child(status),
+        let root = root
+            .on_mouse_up(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| this.end_drag(cx)),
             )
-        })
+            .on_mouse_up_out(
+                MouseButton::Left,
+                cx.listener(|this, _, _, cx| this.end_drag(cx)),
+            );
+        hook::frame(root)
+            .child(
+                div().flex_1().min_h_0().child(
+                    DataTable::new(&self.table)
+                        .with_size(Size::Size(row_h))
+                        .header_row_height(row_h + px(1.))
+                        .stripe(false)
+                        .bordered(false),
+                ),
+            )
+            .when(self.status_bar, |this| {
+                let node = Node {
+                    text: status.clone().into(),
+                    color: palette.subtle,
+                    background: Some(palette.chrome),
+                    font_size: px(tokens.px("t-sm")),
+                    selected: false,
+                };
+                this.child(
+                    hook::mark(
+                        div()
+                            .relative()
+                            .h(px(tokens.px("statusbar-h")))
+                            .flex_none()
+                            .flex()
+                            .items_center()
+                            .px(px(tokens.px("s-4")))
+                            .bg(palette.chrome)
+                            .text_size(px(tokens.px("t-sm")))
+                            .text_color(palette.subtle),
+                        "grid-status",
+                        node,
+                    )
+                    .child(status),
+                )
+            })
     }
 }
 

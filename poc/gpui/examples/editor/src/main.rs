@@ -17,14 +17,17 @@ use std::{
 use anyhow::{Context as _, Result};
 use gpui::{
     App, AppContext as _, Context, Entity, FontFeatures, IntoElement, KeyBinding,
-    ParentElement as _, Render, Styled as _, Window, div, px,
+    ParentElement as _, Render, SharedString, Styled as _, Window, div, px,
 };
 use gpui_component::{
     diff::{Diff, DiffAnnotation, DiffLinePosition, DiffMode, DiffSide, DiffState},
     highlighter::{Diagnostic, DiagnosticSeverity},
     input::{Editor, EditorState, GutterStyle, InputEvent, Position, Redo},
 };
-use harness::Tokens;
+use harness::{
+    Tokens,
+    hook::{self, Node},
+};
 
 const DEFAULT_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/orders.sql");
 const USAGE: &str = "usage: editor [--file P] [--repeat-to MB] [--problem] [--readonly] \
@@ -232,7 +235,7 @@ async fn finish(exit_after: bool, script_done: Rc<Cell<bool>>, cx: &mut gpui::As
 impl View {
     fn edit(
         text: String,
-        steps: script::Steps,
+        steps: harness::keys::Steps,
         args: &Args,
         started: Instant,
         window: &mut Window,
@@ -379,7 +382,20 @@ impl Render for View {
                 let advance = tokens.px("t-md") * MONO_ADVANCE;
                 let left =
                     (LINE_NUMBER_MIN_CHARS - LIBRARY_GUTTER_DIGITS) * advance - LIBRARY_GUTTER_PAD;
-                root.child(
+                let text = if hook::enabled() {
+                    state.read(cx).value()
+                } else {
+                    SharedString::default()
+                };
+                let node = Node {
+                    text,
+                    color: tokens.color("fg"),
+                    background: Some(tokens.color("bg")),
+                    font_size: px(tokens.px("t-md")),
+                    selected: false,
+                };
+                let root = hook::frame(root.relative());
+                hook::mark(root, "editor", node).child(
                     Editor::new(state)
                         .bordered(false)
                         .readonly(self.readonly)
@@ -430,7 +446,7 @@ fn main() {
     let steps = args
         .keys
         .as_deref()
-        .map(script::parse)
+        .map(harness::keys::parse)
         .transpose()
         .unwrap_or_else(|e| fail(format!("{e:#}")))
         .unwrap_or_default();

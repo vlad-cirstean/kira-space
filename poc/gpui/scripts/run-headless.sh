@@ -1,6 +1,9 @@
 #!/bin/sh
 # Builds one example, runs it under Xvfb on lavapipe (software Vulkan) and writes shots/<name>.png.
 # Usage: scripts/run-headless.sh <example> [shot name] [-- example args]
+#        scripts/run-headless.sh --serve <example> [-- example args]
+# --serve builds, starts Xvfb and runs the example with the automation hook on (KIRA_POC_HOOK=1),
+# stdin and stdout attached to the caller; the hook protocol is in harness/src/hook.rs.
 # Env: SCALE (2), SETTLE seconds after first paint (0.5), CARGO_TARGET_DIR (/tmp/gpui-target),
 # WM (window manager command, off by default), KIRA_POC_WINDOW (WxH in CSS px), KIRA_POC_NO_HOVER.
 set -eu
@@ -48,6 +51,11 @@ if [ "${1:-}" = --capture ]; then
   exit
 fi
 
+serve=
+if [ "${1:-}" = --serve ]; then
+  serve=1
+  shift
+fi
 [ $# -ge 1 ] || {
   sed -n '3,4p' "$0" >&2
   exit 2
@@ -66,7 +74,23 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-/tmp/gpui-target}"
 export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 export GPUI_X11_SCALE_FACTOR="${SCALE:-2}"
 cd "$root"
-cargo build --locked -p "$example"
+cargo build --locked -p "$example" >&2
+if [ -n "$serve" ]; then
+  # xvfb-run backgrounds its command, which takes away stdin; Xvfb is started by hand instead.
+  tmp="$(mktemp -d)"
+  Xvfb -displayfd 3 -screen 0 2560x1600x24 3>"$tmp/display" >/dev/null 2>&1 &
+  xvfb=$!
+  trap 'kill "$xvfb" 2>/dev/null || true; rm -rf "$tmp"' EXIT
+  tries=0
+  until [ -s "$tmp/display" ]; do
+    kill -0 "$xvfb" 2>/dev/null || { echo "run-headless: Xvfb failed" >&2; exit 1; }
+    tries=$((tries + 1))
+    [ "$tries" -lt 100 ] || { echo "run-headless: Xvfb not ready" >&2; exit 1; }
+    sleep 0.1
+  done
+  DISPLAY=":$(cat "$tmp/display")" KIRA_POC_HOOK=1 "$CARGO_TARGET_DIR/debug/$example" "$@"
+  exit
+fi
 mkdir -p shots
 exec xvfb-run -a -s '-screen 0 2560x1600x24' sh "$root/scripts/run-headless.sh" --capture \
   "$CARGO_TARGET_DIR/debug/$example" "$root/shots/$name.png" "$@"
