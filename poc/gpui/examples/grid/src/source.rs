@@ -1,5 +1,7 @@
 use gpui::SharedString;
 
+use crate::sidecar::SidecarSource;
+
 /// One painted cell. `Loading` is a row whose page has not arrived.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Cell {
@@ -17,24 +19,36 @@ pub struct ColumnInfo {
 
 pub enum Source {
     Synthetic(Synthetic),
+    Sidecar(SidecarSource),
 }
 
 impl Source {
     pub fn row_count(&self) -> usize {
         match self {
             Self::Synthetic(s) => s.rows,
+            Self::Sidecar(s) => s.row_count(),
         }
     }
 
     pub fn columns(&self) -> &[ColumnInfo] {
         match self {
             Self::Synthetic(s) => &s.columns,
+            Self::Sidecar(s) => s.columns(),
+        }
+    }
+
+    /// Why rows are missing, if the source failed.
+    pub fn problem(&self) -> Option<&str> {
+        match self {
+            Self::Synthetic(_) => None,
+            Self::Sidecar(s) => s.problem(),
         }
     }
 
     pub fn cell(&self, row: usize, col: usize) -> Cell {
         match self {
             Self::Synthetic(s) => s.cell(row, col),
+            Self::Sidecar(s) => s.cell(row, col),
         }
     }
 }

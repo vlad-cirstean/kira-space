@@ -3,6 +3,7 @@
 mod check;
 mod clipboard;
 mod grid;
+mod sidecar;
 mod source;
 
 use gpui::{AppContext as _, Window};
@@ -10,6 +11,7 @@ use gpui_component::{ActiveTheme as _, table::TableState};
 use harness::Tokens;
 
 use grid::{GridDelegate, GridView};
+use sidecar::SidecarSource;
 use source::{Source, Synthetic};
 
 #[derive(Clone, Copy)]
@@ -31,6 +33,7 @@ struct Args {
     scroll: Scroll,
     state: State,
     check: bool,
+    sidecar: Option<String>,
 }
 
 fn parse_args() -> Args {
@@ -39,6 +42,7 @@ fn parse_args() -> Args {
         scroll: Scroll::Top,
         state: State::Plain,
         check: false,
+        sidecar: None,
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -60,6 +64,7 @@ fn parse_args() -> Args {
                 }
             }
             "--check" => args.check = true,
+            "--sidecar" => args.sidecar = Some(it.next().unwrap_or_else(usage)),
             _ => usage(),
         }
     }
@@ -68,7 +73,7 @@ fn parse_args() -> Args {
 
 fn usage<T>() -> T {
     eprintln!(
-        "usage: grid [--rows N] [--scroll top|middle|bottom] [--state selection|editor] [--check]"
+        "usage: grid [--rows N] [--scroll top|middle|bottom] [--state selection|editor] [--check] [--sidecar URL]"
     );
     std::process::exit(2)
 }
@@ -77,11 +82,20 @@ fn main() {
     let args = parse_args();
     harness::run("grid", move |window: &mut Window, cx| {
         let data_font = cx.theme().mono_font_family.clone();
-        let source = Source::Synthetic(Synthetic::new(args.rows));
+        let source = match &args.sidecar {
+            Some(url) => match SidecarSource::connect(url) {
+                Ok(s) => Source::Sidecar(s),
+                Err(message) => {
+                    eprintln!("grid: cannot reach the sidecar at {url}: {message}");
+                    std::process::exit(1);
+                }
+            },
+            None => Source::Synthetic(Synthetic::new(args.rows)),
+        };
+        let rows = source.row_count();
         grid::bind_keys(cx);
         let focus = cx.focus_handle();
         let delegate = GridDelegate::new(source, cx.global::<Tokens>(), data_font, focus);
-        let rows = args.rows;
         let table = cx.new(|cx| {
             let mut state = TableState::new(delegate, window, cx)
                 .cell_selectable(false)

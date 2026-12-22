@@ -728,9 +728,16 @@ impl TableDelegate for GridDelegate {
         &mut self,
         visible_range: Range<usize>,
         _: &mut Window,
-        _: &mut Context<Table>,
+        cx: &mut Context<Table>,
     ) {
-        self.visible = visible_range;
+        self.visible = visible_range.clone();
+        // Runs inside the table's own update; start the fetch once it returns.
+        let table = cx.entity();
+        cx.defer(move |cx| {
+            table.update(cx, |t, cx| {
+                crate::sidecar::visible_changed(t, visible_range, cx)
+            });
+        });
     }
 }
 
@@ -765,7 +772,11 @@ impl GridView {
         let sel = delegate
             .selection
             .map(|s| format!(" | {} x {} selected", s.rows().len(), s.cols().len()));
-        let note = (!delegate.status.is_empty()).then(|| format!(" | {}", delegate.status));
+        let note = delegate
+            .source
+            .problem()
+            .map(|p| format!(" | sidecar error: {p}"))
+            .or_else(|| (!delegate.status.is_empty()).then(|| format!(" | {}", delegate.status)));
         format!(
             "{base}{}{}",
             sel.unwrap_or_default(),
