@@ -19,7 +19,8 @@ var ErrRepoNotHeld = errors.New("gitsession: repository is not open on this conn
 // ConnID identifies one accepted connection (the stream's minted session id).
 type ConnID string
 
-type autoFetchEvent struct {
+// AutoFetchEvent is the autoFetch.changed payload.
+type AutoFetchEvent struct {
 	RepoID    string                        `json:"repoId"`
 	AutoFetch *gitpreflight.AutoFetchStatus `json:"autoFetch"`
 }
@@ -165,7 +166,7 @@ func (c *Conn) Open(ctx context.Context, reg *Registry, gitPath, path string) (g
 		c.Emit("repo.changed", ev)
 	})
 	unsubscribeAutoFetch := entry.autoFetch.changed.Subscribe(func(ch AutoFetchChange) {
-		c.Emit("autoFetch.changed", autoFetchEvent{RepoID: repoID, AutoFetch: ch.AutoFetch})
+		c.Emit("autoFetch.changed", AutoFetchEvent{RepoID: repoID, AutoFetch: ch.AutoFetch})
 	})
 	unsubscribe := func() {
 		unsubscribeRepo()

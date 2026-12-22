@@ -474,18 +474,18 @@ func (w *Wired) revealNote(n agentnotify.Note) {
 	}
 	if n.TerminalID != "" {
 		if key, ok := w.TermRegistry.WindowOf(n.TerminalID); ok && focus(key) {
-			w.Emitter.EmitTo(key, bridge.ChannelAgentRevealTerminal, map[string]string{"terminalId": n.TerminalID})
+			w.Emitter.EmitTo(key, bridge.ChannelAgentRevealTerminal, bridge.RevealTerminalEvent{TerminalID: n.TerminalID})
 			return
 		}
 	}
 	if key, ok := w.Windows.MainKey(); ok {
 		focus(key)
 		if n.ScriptRunID != "" {
-			w.Emitter.EmitTo(key, bridge.ChannelAgentRevealScriptRun, map[string]string{"runId": n.ScriptRunID, "label": n.Title})
+			w.Emitter.EmitTo(key, bridge.ChannelAgentRevealScriptRun, bridge.RevealScriptRunEvent{RunID: n.ScriptRunID, Label: n.Title})
 			return
 		}
 		if n.TaskID != "" {
-			w.Emitter.EmitTo(key, bridge.ChannelAgentRevealTask, map[string]string{"taskId": n.TaskID})
+			w.Emitter.EmitTo(key, bridge.ChannelAgentRevealTask, bridge.RevealTaskEvent{TaskID: n.TaskID})
 		}
 	}
 }

@@ -396,8 +396,10 @@ func Build(opts Options) (*Wired, error) {
 	}
 	promptDeps := prompts.Deps{
 		Windows: promptWindows, App: "Space", Reopen: w.reopenWindow,
-		Emit:   func(l []prompts.Routed) { emitter.Emit(bridge.ChannelPromptsChanged, l) },
-		Reveal: func(key, id string) { emitter.EmitTo(key, bridge.ChannelPromptsReveal, map[string]string{"id": id}) },
+		Emit: func(l []prompts.Routed) { emitter.Emit(bridge.ChannelPromptsChanged, l) },
+		Reveal: func(key, id string) {
+			emitter.EmitTo(key, bridge.ChannelPromptsReveal, bridge.PromptRevealEvent{ID: id})
+		},
 		Enabled: func() bool {
 			s, err := repositories.Settings.GetAll()
 			return err != nil || s.Advanced.NotifyPrompts
@@ -427,8 +429,10 @@ func Build(opts Options) (*Wired, error) {
 	w.ApprovalsSvc = &bridge.ApprovalsService{Service: &approvals.Service{Q: w.Approvals}}
 	w.detachApprovals = events.AttachApprovals(w.Approvals)
 	w.LlmPromptsSvc = &bridge.LlmPromptsService{Bound: &llmprompts.Bound{
-		Store:   promptStore,
-		Changed: func(rev uint64) { emitter.Emit(bridge.ChannelLlmPromptsChanged, map[string]uint64{"revision": rev}) },
+		Store: promptStore,
+		Changed: func(rev uint64) {
+			emitter.Emit(bridge.ChannelLlmPromptsChanged, bridge.LlmPromptsChangedEvent{Revision: rev})
+		},
 	}}
 	w.detachOpLog = events.AttachOpLog(git.opLog)
 	dbm, err := w.wireAdapters(&deps, opts, git.opLog)
@@ -590,7 +594,7 @@ func Build(opts Options) (*Wired, error) {
 	w.sched = &scriptruns.Scheduler{Svc: runs, Clock: opts.Clock}
 	loader, err := scripts.NewLoader(scripts.LoaderOptions{
 		Repo: repositories.CustomScripts, Dir: configfs.ModuleDir(deps.Home, scripts.Folder), Home: deps.Home, App: "Space", SpaceKeys: true,
-		Emit:     func(snapshot scripts.Snapshot) { w.CustomScripts.Publish(emitter, snapshot) },
+		Emit:     func(snapshot scripts.Snapshot) { bridge.PublishCustomScripts(emitter, snapshot) },
 		OnChange: w.sched.Reload,
 	})
 	if err != nil {

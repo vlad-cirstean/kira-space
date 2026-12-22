@@ -1,1 +1,0 @@
-CustomScriptsService.Publish: wails:ignore emit hook of both loaders, not an IPC method

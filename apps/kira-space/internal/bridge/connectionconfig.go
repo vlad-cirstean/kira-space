@@ -89,7 +89,7 @@ func (s *ConnectionConfigService) DeleteFile(args ConnectionFileArgs) error {
 		}
 		return connfiles.IPCError(err)
 	}
-	s.Deps.Events.Emit(ChannelConnectionConfigChanged, struct{}{})
+	s.Deps.Events.Emit(ChannelConnectionConfigChanged, ConnectionConfigChangedEvent{})
 	return nil
 }
 
@@ -137,7 +137,7 @@ func (s *ConnectionConfigService) SetSecret(args ConnectionSecretArgs) (connfile
 	if err := s.Files.PutSecret(args.Kind, args.Name, args.Value); err != nil {
 		return connfiles.View{}, ipcerr.Wrap(err)
 	}
-	s.Deps.Events.Emit(ChannelConnectionConfigChanged, struct{}{})
+	s.Deps.Events.Emit(ChannelConnectionConfigChanged, ConnectionConfigChangedEvent{})
 	return s.View()
 }
 
@@ -171,6 +171,6 @@ func EmitConnectionChanges(e appcore.Emitter, masks *maskrules.Service, review *
 		}
 	}
 	if !ch.Empty() {
-		e.Emit(ChannelConnectionConfigChanged, struct{}{})
+		e.Emit(ChannelConnectionConfigChanged, ConnectionConfigChangedEvent{})
 	}
 }

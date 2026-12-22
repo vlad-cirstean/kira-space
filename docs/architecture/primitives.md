@@ -9,6 +9,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Agent sandbox tool denials (read-only edits, network-off web tools) | `internal/harness` | `sandbox-denies` | Provider sandbox denial or install prefix: `SandboxDenies`, `InstallPrefix`; only for an owner-picked sandbox, Kira adds no deny of its own (N25); providers keep config dirs, protect lists, `QuietEnv`, `APIHosts` |
 | Backend access from Rust | `apps/kira-space-gpui/crates/kira-backend` | - | Any Go call, event or stream from the GPUI app: its frame and message types; never a second codec |
 | Owner sandbox resolver and allowlist proxy (access, harden, network, hosts to a launch policy) | `internal/agentsandbox` | `owner-sandbox` | Every agent launch sandbox: `OwnerPolicy` (`Places.GitRoots` grants the task repos' git dirs), `HostAllowlist`, `StartProxy`; Kira sets no sandbox the owner did not configure (N25) |
+| Bound method walk | `internal/boundmethods` | - | Anything that needs the callable methods of the bound services: `Of`; never a second reflection walk over them |
 | Byte-budget LRU cache | `internal/bytelru` | `byte-lru` | Any cache bounded by bytes; pick an oversize policy, never a second list |
 | Clipboard | `lib:@vueuse/core` | `clipboard` | Copy or read text; `useClipboard`, never `navigator.clipboard` |
 | Coalesce in-flight calls | `lib:golang.org/x/sync` | `singleflight` | Concurrent identical calls share one result |
@@ -58,6 +59,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Open a terminal in a window | `apps/kira-space/internal/bridge/windowlaunch.go` | - | Backend-started launch (phone writer, orchestrator spawn or restart): `WindowLaunches.Open` emits to one window and waits for its ack; PTYs stay window-owned |
 | Task worktree folder | `apps/kira-space/internal/ade/worktreedir.go` | - | Path of a task's worktree folder `<wt root>/<task id>/`: `TaskWorktreeRoot`; never join `WorktreesBase` and a task id by hand; Kira's own new worktrees go there too |
 | Hook message cap | `internal/harness` | `truncate` | An agent message a hook event carries: `TruncateMessage` (200 bytes, rune-safe, ends a cut text with `…`); never a per-provider copy |
+| Push channel table | `apps/kira-space/internal/bridge/channeltypes` | - | A new push channel or git event: one row in `Rows` with its payload type; a test fails without it |
 | Tooltip body (title, label/value rows, hint) | `packages/theme/src/components/TooltipDetails.vue` | `tooltip-body` | Any tooltip with more than one fact: title, rows, hint; never hand-built markup in `TooltipContent` |
 | Wire types for Rust | `apps/kira-space-gpui/crates/kira-wire` | - | Any type, method or channel shared with Go: generated, never written by hand |
 | YAML edit keeping comments | `internal/configfs` | `yaml-edit` | Change YAML keys in place: `ParseMapping`, `SetKey`, `RemoveKey`, `EncodeYAML` |
