@@ -9,7 +9,7 @@ import (
 )
 
 func unavailable(method string) error {
-	return ipcerr.New(string(ipcerr.CodeUnavailable), method+": the desktop shell is gone")
+	return devError(ipcerr.CodeUnavailable, "%s: the desktop shell is gone", method)
 }
 
 // Call asks the shell to do method and decodes the answer into result, which may be nil. A closed
@@ -71,11 +71,11 @@ func (s *Server) hostAnswer(id uint64, m inbound) {
 	case tError:
 		var ie ipcerr.Error
 		if err := json.Unmarshal(m.Error, &ie); err != nil || ie.Code == "" {
-			reply <- hostReply{err: ipcerr.Internal("bad error from the desktop shell")}
+			reply <- hostReply{err: devError(ipcerr.CodeInternal, "bad error from the desktop shell")}
 			return
 		}
 		reply <- hostReply{err: &ie}
 	default:
-		reply <- hostReply{err: ipcerr.Internal("bad answer from the desktop shell: " + m.T)}
+		reply <- hostReply{err: devError(ipcerr.CodeInternal, "bad answer from the desktop shell: %s", m.T)}
 	}
 }

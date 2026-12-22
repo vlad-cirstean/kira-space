@@ -399,3 +399,44 @@ func TestBrokenOutput(t *testing.T) {
 	_ = inW.Close()
 	srv.Close()
 }
+
+type closing struct {
+	log  *[]string
+	name string
+}
+
+func (c *closing) ServiceShutdown() error {
+	*c.log = append(*c.log, c.name)
+	return nil
+}
+
+type first struct{ closing }
+type second struct{ closing }
+
+func TestShellLeavingTearsDownOnce(t *testing.T) {
+	sh, srv := start(t, probeHandlers(t, &Probe{}))
+	var log []string
+	ended := make(chan error, 1)
+	go func() {
+		ended <- srv.Run(sidecar.Lifetime{
+			Shutdown: func() { log = append(log, "shutdown") },
+			Services: []application.Service{
+				application.NewService(&first{closing{&log, "first"}}),
+				application.NewService(&second{closing{&log, "second"}}),
+			},
+			Exit: func() error { log = append(log, "exit"); return nil },
+		})
+	}()
+	_ = sh.w.Close()
+	select {
+	case err := <-ended:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("did not end")
+	}
+	if want := "shutdown second first"; strings.Join(log, " ") != want {
+		t.Fatalf("teardown %v, want %s", log, want)
+	}
+}

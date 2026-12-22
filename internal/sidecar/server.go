@@ -116,6 +116,9 @@ func (s *Server) Err() error {
 	}
 }
 
+// Context ends when the calls are cancelled.
+func (s *Server) Context() context.Context { return s.root }
+
 // CancelCalls cancels every running call's context and refuses new ones.
 func (s *Server) CancelCalls() { s.cancelRoot() }
 
@@ -307,7 +310,7 @@ func (s *Server) startCall(id uint64, m inbound) {
 			return
 		}
 		if s.root.Err() != nil {
-			s.sendError(id, ipcerr.New(string(ipcerr.CodeCancelled), "the backend is shutting down"))
+			s.sendError(id, devError(ipcerr.CodeCancelled, "%s: the backend is shutting down", m.Method))
 			return
 		}
 		var args []json.RawMessage
@@ -408,7 +411,7 @@ func (s *Server) sendResult(id uint64, value any) {
 		return
 	}
 	if len(b) > maxJSONMessage {
-		s.sendError(id, ipcerr.Internal(fmt.Sprintf("result of %d bytes is over the %d limit", len(b), maxJSONMessage)))
+		s.sendError(id, devError(ipcerr.CodeInternal, "result of %d bytes is over the %d limit", len(b), maxJSONMessage))
 		return
 	}
 	s.sendControl(id, b)

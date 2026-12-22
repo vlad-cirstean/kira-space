@@ -69,12 +69,12 @@ func NewDispatcher(services []application.Service, names []string) (*Dispatcher,
 func (d *Dispatcher) Call(ctx context.Context, name string, args []json.RawMessage) (result any, err error) {
 	m, ok := d.methods[name]
 	if !ok {
-		return nil, ipcerr.New(string(ipcerr.CodeUnknownMethod), "unknown method "+name)
+		return nil, devError(ipcerr.CodeUnknownMethod, "unknown method %s", name)
 	}
 	defer func() {
 		if v := recover(); v != nil {
 			slog.Error("bound method panicked", "scope", "sidecar", "method", name, "panic", fmt.Sprint(v), "stack", string(debug.Stack()))
-			result, err = nil, ipcerr.Internal(fmt.Sprintf("%s: panic: %v", name, v))
+			result, err = nil, devError(ipcerr.CodeInternal, "%s: panic: %v", name, v)
 		}
 	}()
 
@@ -84,7 +84,7 @@ func (d *Dispatcher) Call(ctx context.Context, name string, args []json.RawMessa
 		offset = 1
 	}
 	if len(args)+offset != ft.NumIn() {
-		return nil, ipcerr.BadRequest(fmt.Sprintf("%s expects %d arguments, got %d", name, ft.NumIn(), len(args)+offset))
+		return nil, devError(ipcerr.CodeBadRequest, "%s expects %d arguments, got %d", name, ft.NumIn(), len(args)+offset)
 	}
 	in := make([]reflect.Value, ft.NumIn())
 	if m.needsContext {
@@ -93,7 +93,7 @@ func (d *Dispatcher) Call(ctx context.Context, name string, args []json.RawMessa
 	for i, arg := range args {
 		v := reflect.New(ft.In(offset + i))
 		if err := json.Unmarshal(arg, v.Interface()); err != nil {
-			return nil, ipcerr.BadRequest(fmt.Sprintf("%s: could not parse argument #%d: %s", name, i, err))
+			return nil, devError(ipcerr.CodeBadRequest, "%s: could not parse argument #%d: %s", name, i, err)
 		}
 		in[offset+i] = v.Elem()
 	}
@@ -127,4 +127,11 @@ func (d *Dispatcher) Call(ctx context.Context, name string, args []json.RawMessa
 	default:
 		return values, nil
 	}
+}
+
+// devError is a protocol failure no user can act on, so its text stays English.
+func devError(code ipcerr.Code, format string, args ...any) *ipcerr.Error {
+	e := ipcerr.Contract(format, args...)
+	e.Code = string(code)
+	return e
 }

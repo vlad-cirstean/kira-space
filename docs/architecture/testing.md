@@ -19,7 +19,7 @@ Test tiers, fixtures, real-container suites, CI entry points.
 - The fake claude prints no stream init line under --output-format json, accepts an inline --mcp-config, and answers headless calls by --system-prompt through scenario prompts rules.
 - Space flow tests live in internal/flows/{gitflow,repoflow,editorflow,adeflow,termflow,appflow,mobileflow,githostflow}; bun run test:flows is the general suite, and test:flows:complete sets KIRA_FLOW_COMPLETE=1 and adds slow permutation coverage.
 - Space e2e-real tier (project e2e-real, bun run test:e2e-real) uses a go build -tags server binary on a temp home, fake claude/gh first on PATH, and Chromium on /?window=<uuid>.
-- The Space server build locates git through gitclient.NewHostLocator (locator_server.go), not the darwin-only locator.
+- The Space server build locates git through gitclient.NewHostLocator (`internal/appboot/locator_server.go`), not the darwin-only locator.
 - Space e2e-real has no native dialogs (stubbed with page.route) and no mobile access.
 - The server build's EmitTo broadcasts to every browser window (internal/shell/emitto_server.go); listeners filter by their own ids.
 - Build lock, port and health helpers for e2e-real are shared between Space and Studio via packages/workbench/src/testing/e2eReal.ts.

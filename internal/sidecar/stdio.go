@@ -21,12 +21,12 @@ func ReserveStdio() (in, out *os.File, err error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("sidecar: keep stdout: %w", err)
 	}
-	null, err := os.Open(os.DevNull)
+	null, err := unix.Open(os.DevNull, unix.O_RDONLY|unix.O_CLOEXEC, 0)
 	if err != nil {
 		return nil, nil, fmt.Errorf("sidecar: %w", err)
 	}
-	defer null.Close()
-	if err := unix.Dup2(int(null.Fd()), 0); err != nil {
+	defer func() { _ = unix.Close(null) }()
+	if err := unix.Dup2(null, 0); err != nil {
 		return nil, nil, fmt.Errorf("sidecar: replace stdin: %w", err)
 	}
 	if err := unix.Dup2(2, 1); err != nil {

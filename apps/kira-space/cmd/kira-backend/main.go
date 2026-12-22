@@ -1,0 +1,84 @@
+// kira-backend is Kira Space's backend without a window toolkit: the desktop shell starts it and
+// talks to it over stdin and stdout (docs/architecture/gpui-backend.md).
+package main
+
+import (
+	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"runtime"
+	"sync"
+	"syscall"
+
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appboot"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/appwire"
+	"github.com/kirathecat/kira-studio/apps/kira-space/internal/buildinfo"
+	"github.com/kirathecat/kira-studio/internal/sidecar"
+	"github.com/kirathecat/kira-studio/internal/sidecar/hostadapter"
+	"github.com/kirathecat/kira-studio/internal/startupfail"
+	"github.com/kirathecat/kira-studio/internal/wireschema"
+)
+
+func main() {
+	if code, ok := appwire.RunArgvShim(os.Args); ok {
+		os.Exit(code)
+	}
+	os.Exit(run())
+}
+
+func run() int {
+	in, out, err := sidecar.ReserveStdio()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "kira-backend:", err)
+		return 1
+	}
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, syscall.SIGTERM, os.Interrupt)
+	// A shell that died takes stderr with it; a log write must not kill the teardown.
+	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE)
+
+	reporter := appboot.NewReporter()
+	boot, owned := appboot.Start(reporter)
+	if !owned {
+		fmt.Fprintln(os.Stderr, "kira-backend: another instance already owns this home")
+		return 1
+	}
+	defer runtime.KeepAlive(boot) // the instance lock lives with it
+
+	server := sidecar.NewServer(sidecar.Options{In: in, Out: out, Schema: wireschema.Hash, Version: buildinfo.Version})
+	server.Start()
+
+	wired, err := appwire.Build(buildOptions(boot, server))
+	if err != nil {
+		reporter.Fatal(startupfail.StepSettings, err)
+	}
+	quit := make(chan struct{})
+	var quitOnce sync.Once
+	wired.Quitter.Attach(func() {
+		if wired.Quitter.ShouldQuit() {
+			quitOnce.Do(func() { close(quit) })
+		}
+	})
+	wired.StartMobile()
+
+	handlers, windows, err := bind(boot, wired, server)
+	if err != nil {
+		reporter.Fatal(startupfail.StepRun, err)
+	}
+	server.Serve(handlers)
+	openFirstWindows(boot, windows)
+
+	err = server.Run(sidecar.Lifetime{
+		Quit: quit, Signals: signals,
+		Shutdown: wired.Quitter.Shutdown,
+		Services: wired.Bound(),
+		Exit:     func() error { return hostadapter.Exit(server) },
+	})
+	if err != nil {
+		slog.Error("shell connection failed", "scope", "sidecar", "err", err)
+		fmt.Fprintln(os.Stderr, "kira-backend:", err)
+		return 1
+	}
+	return 0
+}

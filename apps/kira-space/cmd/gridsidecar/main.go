@@ -1,5 +1,4 @@
-// gridsidecar serves pages of one SQLite file over loopback HTTP or, with -stdio, over framed
-// stdin and stdout, through the app's own read path
+// gridsidecar serves pages of one SQLite file over loopback HTTP, through the app's own read path
 // (adapterhost.Dispatcher). It exists to feed an external grid experiment real pages; nothing in
 // the app starts it.
 package main
@@ -61,19 +60,18 @@ func main() {
 	dbFile := flag.String("db", "", "existing SQLite file")
 	addr := flag.String("addr", "127.0.0.1:7071", "loopback listen address")
 	seed := flag.Int("seed", 0, "create table rows with this many rows, then exit")
-	stdio := flag.Bool("stdio", false, "serve framed requests on stdin and stdout instead of HTTP")
 	flag.Parse()
 	if *dbFile == "" {
 		log.Fatal("gridsidecar: -db is required")
 	}
-	if err := run(*dbFile, *addr, *seed, *stdio); err != nil {
+	if err := run(*dbFile, *addr, *seed); err != nil {
 		log.Fatalf("gridsidecar: %v", err)
 	}
 }
 
-func run(dbFile, addr string, seed int, stdio bool) error {
+func run(dbFile, addr string, seed int) error {
 	var listener net.Listener
-	if seed == 0 && !stdio {
+	if seed == 0 {
 		var err error
 		if listener, err = listenLoopback(addr); err != nil {
 			return err
@@ -101,9 +99,6 @@ func run(dbFile, addr string, seed int, stdio bool) error {
 	}
 
 	a := &app{dispatcher: dispatcher}
-	if stdio {
-		return serveStdio(ctx, a, os.Stdin, os.Stdout)
-	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /read", a.read)
 	mux.HandleFunc("POST /count", a.count)

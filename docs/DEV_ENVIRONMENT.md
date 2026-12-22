@@ -281,7 +281,7 @@ historical prose.
   integrated. With `--rebase-merges` the same rebase replayed exactly one real conflict, once.
   State the shape that makes this apply (a feature branch that carries merge commits of its own),
   not just the flag.
-- **`CodeWorkspaceService.ImportRepo` works in the `-tags server` build** (P231): `locator_server.go`
+- **`CodeWorkspaceService.ImportRepo` works in the `-tags server` build** (P231): `appboot/locator_server.go`
   uses `gitclient.NewHostLocator`, which finds `git` on `PATH`. The darwin locator stays native-only.
   Set `git.path` via `SettingsService.Set` (`{"git":{"gitPath":"/usr/bin/git"}}`) or the `settings`
   row `git.path`; the default `""` fails `exec: no command` in ADE git calls. The `/wails/runtime` POST body for a bound call, driven with a plain `curl` (no
@@ -428,6 +428,14 @@ temp `KIRA_SPACE_HOME`, `WAILS_SERVER_HOST=127.0.0.1`. Run `bun run build:mobile
   build with a `-overlay` JSON replacing the discovery file.
 - **In harness scripts never `pkill -f` or `pgrep -f` a pattern that appears in your own command line**
   (e.g. `claude --session-id`): it kills the calling shell. Anchor it (`pgrep -f '^claude --session-id'`).
+
+## Running the sidecar (`kira-backend`)
+
+Build: `bun run setup` once, `bun run build:mobile`, then
+`go build -tags server -o <dir>/kira-backend ./apps/kira-space/cmd/kira-backend/` (Linux needs the tag, so no GTK).
+It serves only its parent over stdin and stdout (`docs/architecture/gpui-backend.md`): run by hand it prints a
+`hello` frame and waits for one. Give it a temp `KIRA_SPACE_HOME`; a second instance on one home exits with an
+error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 
 ## Studio flow suites (P232)
 
@@ -881,7 +889,8 @@ shipping app would be permanent code for a one-off developer chore.
 
 ## Database MCP server — reaching it in this environment (M1-M5)
 
-This server exists only inside the app process: `apps/kira-space/cmd/` holds only the one-off mains `g1measure`, `gridsidecar` and `kira-runner`, and
+This server exists only inside the app process: `apps/kira-space/cmd/` holds the sidecar `kira-backend` (the same backend) and the one-off mains `g1measure`, `gridsidecar` and
+`kira-runner`, and
 `package.json` has no `mcp:*` script for it.
 
 - **No headless binary and no `bun run mcp:*` script exists for it.** The only ways to reach it here

@@ -16,7 +16,7 @@ type Windows struct {
 	host      Caller
 	lifecycle shell.Lifecycle
 	startedAt time.Time
-	shortcut func(accelerator string)
+	shortcut  func(accelerator string)
 
 	mu    sync.Mutex
 	views map[string]*view
