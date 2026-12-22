@@ -17,7 +17,7 @@ const WINDOW_W: f32 = 1024.0;
 const WINDOW_H: f32 = 640.0;
 
 /// `KIRA_POC_WINDOW=WxH` (CSS px) overrides the window size, so a shot can match a web region.
-fn window_size() -> (f32, f32) {
+pub fn window_size() -> (f32, f32) {
     let Ok(spec) = std::env::var("KIRA_POC_WINDOW") else {
         return (WINDOW_W, WINDOW_H);
     };
@@ -29,6 +29,14 @@ fn window_size() -> (f32, f32) {
         })
 }
 
+/// Component init, app theme and the `Tokens` global: what every host does before building a view.
+pub fn init(cx: &mut App) {
+    gpui_component::init(cx);
+    let tokens = Tokens::load();
+    theme::apply(&tokens, cx);
+    cx.set_global(tokens);
+}
+
 /// Opens one window holding the view `build` returns, wrapped in `Root`.
 pub fn run<V: Render + 'static>(
     title: &'static str,
@@ -37,10 +45,7 @@ pub fn run<V: Render + 'static>(
     gpui_platform::application()
         .with_assets(gpui_kit_assets::Assets)
         .run(move |cx: &mut App| {
-            gpui_component::init(cx);
-            let tokens = Tokens::load();
-            theme::apply(&tokens, cx);
-            cx.set_global(tokens);
+            init(cx);
 
             let (width, height) = window_size();
             let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
