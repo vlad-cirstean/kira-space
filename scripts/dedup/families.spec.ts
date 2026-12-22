@@ -23,6 +23,11 @@ describe('Rust units', () => {
       ['two', 6, 6],
     ]);
   });
+
+  test('an out-of-line test module hides nothing after it', () => {
+    const src = ['#[cfg(test)]', 'mod tests;', 'fn one() {}'].join('\n');
+    expect(extractUnits('a.rs', src).map((u) => u.name)).toEqual(['one']);
+  });
 });
 
 describe('Rust families', () => {

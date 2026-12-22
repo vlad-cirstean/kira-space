@@ -360,7 +360,8 @@ const TS_CONST =
   /^(?:export\s+)?const\s+(\w+)(?:\s*:[^=]+)?\s*=\s*(?:async\s*)?(?:\(|function\b|\w+\s*=>)/;
 const RS_FUNC =
   /^(\s*)(?:pub(?:\([^)]*\))?\s+)?(?:const\s+)?(?:async\s+)?(?:unsafe\s+)?(?:extern\s+"C"\s+)?fn\s+(\w+)/;
-const RS_TEST_MOD = /^\s*(?:pub\s+)?mod\s+\w+/;
+// Braced only: `mod tests;` keeps its code in another file.
+const RS_TEST_MOD = /^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*\{/;
 const CLOSERS = /^(?:\}|\)|\]);?\)?;?\s*$|^\}\)\);?\s*$/;
 
 /** End line (1-based) of the unit at 0-based `from`: next column-0 closer, or the line itself. */
