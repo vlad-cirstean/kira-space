@@ -13,6 +13,8 @@ scripts/run-headless.sh grid grid-top -- --rows 1000000 --scroll top      # also
 scripts/run-headless.sh grid grid-selection -- --state selection
 scripts/run-headless.sh grid grid-editor -- --state editor
 xvfb-run -a "$CARGO_TARGET_DIR/debug/grid" --check                       # scripted checks, exit 0 or 1
+bun test poc/gpui/specs                                                  # real mouse and key input through the hook
+bun poc/gpui/specs/compare.ts                                            # against the web app, see ../../README.md
 ```
 
 | Argument | Meaning |
@@ -20,8 +22,12 @@ xvfb-run -a "$CARGO_TARGET_DIR/debug/grid" --check                       # scrip
 | `--rows N` | synthetic source, default 1,000,000, 20 columns computed from the row index (nothing stored) |
 | `--sidecar URL` | rows from the Go sidecar instead |
 | `--scroll top\|middle\|bottom`, `--state selection\|editor` | start position and state, for shots |
+| `--fixture FILE` | rows from a JSON page (`columns`, `rows`) such as `testdata/spike-grid.json` and `big-rows.json`, the pages the web app is shown |
+| `--no-status` | hides the status bar, as the web grid region has none |
+| `--select R,C:R,C`, `--edit R,C` | start with a range selected, or the cell editor open (0-based, data columns) |
 | `--check` | five scripted steps through the real actions, see below |
 | `--bench` | needs `--features bench`: frame build timings |
+
 
 Sidecar, from the repo root (`apps/kira-space/cmd/gridsidecar`, serves pages through the app's own
 `adapterhost.Dispatcher`, read-only, loopback only; no SELECT in Go or Rust here):
@@ -43,15 +49,14 @@ fetching until the next scroll.
 `poc/gpui/shots/`: `grid-top.png`, `grid-middle.png`, `grid-bottom.png` (1M rows, rows 1, 500,001 and 999,980 to
 1,000,000 at the top), `grid-selection.png`, `grid-editor.png`, `grid-sidecar.png` (rows from 500,001 through the
 sidecar), `grid-sidecar-down.png` (sidecar stopped after the first page: `…` cells and the error in the status
-line). All opened and checked by eye.
+line). All opened and checked by eye. The two sidecar shots predate the restyle and are not refreshed.
 
 Seen: header stays put; gutter stays put when scrolling right; NULL in muted italics; selection fill sits under the
-text and stays legible; lead cell has a 1 px edge; last row of 1M rows reachable. Defects seen:
+text and stays legible; last row of 1M rows reachable. Styled from the app's tokens and measured against the web
+grid (`../../README.md`). Defects seen:
 
-- Gutter (56 px) cuts the first digit of 7-digit row numbers (`1000000` shows `000000`).
 - Right-aligned text that overflows loses its start, not its end. The sidecar's REAL values come as
   `1.249995e+06`, so the `amount` column shows `.2499975e+06`.
-- Editor text sits about 1 px low and about 8 px further right than the cell text.
 - Initial widths come from the first 50 rows only (SlickGrid too), so a later longer value is cut.
 
 ## `--check` output (software Vulkan, debug build)
@@ -123,7 +128,7 @@ phase's scenario). Cost to close: small, medium or large.
 | Behaviour | SlickGrid today | GPUI example | Source | Evidence | Cost to close |
 |---|---|---|---|---|---|
 | Fixed header | yes | yes | library | `grid-bottom.png`: header over rows 999,980+ | none |
-| Pinned gutter, row number | 56 px, pinned | 56 px fixed-left column, subtle row number, not resizable | library + own | `grid-selection.png` (stays when scrolled right); 7-digit numbers cut | small: width from the row count |
+| Pinned gutter, row number | 56 px, pinned | 56 px fixed-left column, subtle row number, not resizable | library + own | `grid-selection.png` (stays when scrolled right); `grid-bottom.png` shows `1000000` whole | none |
 | Column resize | yes, 64 to 480 px | min 64, max 480 set; drag handles from the table | library | not tried | small to verify |
 | Autofit | double click | `fit_column` measures visible rows with a mono-font width estimate; double click is the table's | own + library | not tried | small: real text measurement |
 | Minimum width that fits the header | yes (first width at least 96) | initial width fits header and first 50 rows (at least 96); resize minimum is 64, not the header | own | source `build_columns` | small |
@@ -132,11 +137,11 @@ phase's scenario). Cost to close: small, medium or large.
 | Vertical scroll, 1M and 2 px steps | never done: pages of 10,000 | 1M rows scroll by script. Scroll offset is `f32`: past about row 599,000 (16.7M px) it moves in 2 px steps | library | bench, `grid-middle.png`; 2 px steps not seen (no wheel input), read from source | medium: split the offset (row plus pixel) or page |
 | Last row reachable | guarded by `slick-grid.spec.ts` | yes | library | `grid-bottom.png`, `--check` step 5 | none |
 | Blank areas on fast scroll | guarded by spec | no blank cells from the synthetic source at 456 px per frame (bench), not looked at per frame; sidecar paints `…` until the page arrives | library + own | `grid-sidecar-down.png`; bench has no images | small to check |
-| Cell selection | click, anchor, lead | mouse down, lead outline, fill under text | own | `--check` steps 1 and 3, `grid-selection.png`; mouse not tried | none |
+| Cell selection | click, anchor, lead | mouse down, lead outline, fill under text | own | `--check` steps 1 and 3, `grid-selection.png`; mouse clicks and Shift clicks through the hook (`specs/grid-copy.spec.ts`) | none |
 | Range by drag | yes | implemented (mouse move while pressed) | own | not tried | small to verify |
 | Range by keyboard | arrows, shift, page, home, end | arrows, shift+arrows, home, end, page up and down, least-distance scroll | own | not tried (actions bound under `KiraGrid && !Input`) | small to verify |
 | Drag auto-scroll | yes | no: dragging past the edge does not scroll | missing | none | medium: timer while pressed |
-| Row and column selection | gutter and header click | gutter click selects the row, header click the column, shift extends | own | not tried | small to verify |
+| Row and column selection | gutter and header click | gutter click selects the row, header click the column, shift extends | own | gutter click and Shift click through the hook (`specs/grid-copy.spec.ts`); header click not tried | small to verify |
 | Select all | ctrl+a | ctrl or cmd+a selects 1M x 20 cells; copy then refuses (limit 100,000 cells) | own | not tried | small |
 | Copy as TSV | yes, NULL empty | yes, full text, quoted by the app's rules; refuses over 100,000 cells or an unloaded row, says so in the status line | own | `--check` step 1 | none |
 | Copy as CSV, JSON, INSERT | yes | no | missing | none | medium: port `clipboardFormats.ts` |
@@ -144,7 +149,7 @@ phase's scenario). Cost to close: small, medium or large.
 | Paste CSV | yes | parser handles it (rectangular CSV only); through the UI not tried | own | `cargo test -p grid` | none |
 | Paste past the last row | rows become inserts | clipped, no inserts | missing | source `paste` | large: needs the staged-insert model |
 | Multi-line paste in one cell | yes | yes, in grid (quoted field) and in the open editor | own + library | `--check` steps 2 and 3 | none |
-| Editor open and close | double click, enter, f2; enter, tab, escape, blur | same bindings; commit stores a staged edit; blur commits | own + library | open: `grid-editor.png`; commit and NULL kept: `--check` steps 3 and 4; keys, blur, text selected on open: not tried (selection not visible in the shot) | small to verify |
+| Editor open and close | double click, enter, f2; enter, tab, escape, blur | same bindings; commit stores a staged edit; blur commits | own + library | open: `grid-editor.png`; commit and NULL kept: `--check` steps 3 and 4; Enter commit with typed text: `specs/grid-copy.spec.ts`; blur, text selected on open: not tried (selection not visible in the shot) | small to verify |
 | Editor scrolled out of view | grid keeps it | not tried: the editor element is not built off-screen, blur may commit | library | not tried | unknown |
 | Shift+Enter | blocked | adds a line break (library behaviour); the app blocks it | library | not tried | small |
 | NULL display | `cell-null` style | muted italic `NULL` | own | `grid-top.png` | none |
