@@ -214,7 +214,11 @@ export const FAMILIES: readonly Family[] = [
   },
   {
     id: 'case',
-    go: { name: n('camel|snake|kebab|titlecase|capitali[sz]e') },
+    go: {
+      name: n('camel|snake|kebab|titlecase|capitali[sz]e'),
+      // Owns how Go identifiers become Rust ones.
+      notIn: /(?:^|\/)cmd\/genwire\/names\.go$/,
+    },
     ts: { name: n('camel|snake|kebab|titlecase|capitali[sz]e') },
   },
   {
@@ -316,6 +320,21 @@ export const FAMILIES: readonly Family[] = [
       notIn: /(?:^|\/)internal\/(?:harness\/hookhttp|runner\/daemon)\//,
     },
     lib: { go: /hookhttp\./ },
+  },
+  {
+    id: 'frame-prefix',
+    go: {
+      body: /binary\.(?:PutUvarint|AppendUvarint|ReadUvarint)\(/,
+      // The journal frames its own checksummed records on disk; the sidecar codec writes the frame
+      // id inside a body `lenframe` delimits.
+      notIn:
+        /(?:^|\/)internal\/(?:lenframe|runner\/journal)\/|(?:^|\/)internal\/sidecar\/frame\.go$/,
+    },
+    rs: {
+      body: /uvarint/i,
+      notIn: /(?:^|\/)crates\/kira-backend\/src\/frame\.rs$/,
+    },
+    lib: { go: /lenframe\./ },
   },
   {
     id: 'monaco-edit-keys',

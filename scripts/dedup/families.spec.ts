@@ -41,6 +41,11 @@ describe('Rust families', () => {
     ['a.rs', 'fn get() {\n    let m: HashMap<u32, u32> = seen();\n}', []],
     ['a.rs', 'fn next_id() -> u64 {\n    0\n}', ['id-gen:next_id']],
     ['a.rs', 'fn identity() -> u64 {\n    0\n}', []],
+    ['a.rs', 'fn read_uvarint() {}', ['frame-prefix:read_uvarint']],
+    ['a.rs', 'fn prefix() {\n    let n = read_uvarint();\n}', ['frame-prefix:prefix']],
+    ['crates/kira-backend/src/frame.rs', 'fn prefix() {\n    let n = read_uvarint();\n}', []],
+    ['a.go', 'func f() {\n\tbinary.PutUvarint(b, 1)\n}', ['frame-prefix:f']],
+    ['internal/lenframe/x.go', 'func f() {\n\tbinary.PutUvarint(b, 1)\n}', []],
   ];
   for (const [file, src, want] of rows) {
     test(`${file}: ${src.split('\n')[0]} ${want.join()}`, () => {

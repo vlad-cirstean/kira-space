@@ -7203,7 +7203,6 @@ name = "testhost"
 version = "0.0.0"
 dependencies = [
  "anyhow",
- "async-channel",
  "gpui",
  "gpui-component",
  "gpui-kit-assets",

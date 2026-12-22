@@ -1,24 +1,29 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"maps"
 	"os"
-	"os/exec"
 	"reflect"
 	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"golang.org/x/tools/go/packages"
 
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge/channeltypes"
 	"github.com/kirathecat/kira-studio/internal/boundmethods"
+	"github.com/kirathecat/kira-studio/internal/procgroup"
 	"github.com/kirathecat/kira-studio/internal/sidecar/hostcall"
 )
+
+const rustfmtTimeout = time.Minute
 
 // input is what the generated types cover.
 type input struct {
@@ -316,15 +321,20 @@ func (g *generator) registry(exprs map[string]*rtype) string {
 
 // rustfmt formats one file with the workspace's pinned toolchain.
 func rustfmt(workspace, source string) (string, error) {
-	cmd := exec.Command("rustfmt", "--edition", "2024", "--emit", "stdout", "--quiet")
-	cmd.Dir = workspace
-	cmd.Stdin = strings.NewReader(source)
-	cmd.Stderr = os.Stderr
-	out, err := cmd.Output()
-	if err != nil {
+	var out bytes.Buffer
+	exit, err := procgroup.RunSession(context.Background(),
+		[]string{"rustfmt", "--edition", "2024", "--emit", "stdout", "--quiet"},
+		procgroup.Opts{
+			Dir: workspace, Stdin: strings.NewReader(source), Stdout: &out, Stderr: os.Stderr,
+			Timeout: rustfmtTimeout, Grace: time.Second,
+		})
+	switch {
+	case err != nil:
 		return "", fmt.Errorf("rustfmt: %w", err)
+	case exit.Code != 0 || exit.TimedOut || exit.Incomplete:
+		return "", fmt.Errorf("rustfmt: exit %d, timed out %t, output incomplete %t", exit.Code, exit.TimedOut, exit.Incomplete)
 	}
-	return string(out), nil
+	return out.String(), nil
 }
 
 // schemaHash covers the generated type listing and both FlatBuffers schemas.

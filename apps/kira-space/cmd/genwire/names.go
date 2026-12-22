@@ -27,7 +27,7 @@ func words(s string) []string {
 			switch {
 			case unicode.IsLower(prev) || unicode.IsDigit(prev):
 				flush()
-			case i+1 < len(r) && unicode.IsLower(r[i+1]) && !pluralEnd(r, i+1):
+			case i+1 < len(r) && unicode.IsLower(r[i+1]) && !closesAcronym(r, i+1):
 				flush()
 			}
 		}
@@ -37,8 +37,8 @@ func words(s string) []string {
 	return out
 }
 
-// pluralEnd reports a lone "s" closing an acronym, as in IDs.
-func pluralEnd(r []rune, i int) bool {
+// closesAcronym reports a lone "s" ending an acronym, as in IDs.
+func closesAcronym(r []rune, i int) bool {
 	return r[i] == 's' && (i+1 == len(r) || !unicode.IsLower(r[i+1]))
 }
 
