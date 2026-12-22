@@ -1,4 +1,6 @@
-# Agent review for the GPUI migration: proposal
+# Agent review for the GPUI migration
+
+Status: adopted by owner 2026-12-22. Section 8 edits applied to plan and `SPEC.md`. P957 predates it; no change to P957.
 
 Question: how to review a migration this big, and are the tests enough? Read-only analysis at `aa09d597b`; no plan, `SPEC.md` or
 code changed. Labels: counted, measured, source (read in code or docs), estimate, not tested. M1 to M13 are P957 to P969.
@@ -175,7 +177,7 @@ starts. A new session continues from these files and the git log. M13 deletes th
 - Bugs copied from the old UI, bugs in `gpui` or `gpui-component`, defects in the unchanged Go backend.
 - Errors shared by writer and reviewer: both are the same model family.
 
-## 8. Exact edits, if accepted
+## 8. Exact edits (applied)
 
 Plan `gpui-migration-plan.md`:
 
@@ -207,4 +209,4 @@ Plan `gpui-migration-plan.md`:
 - P969: replace "one round" with "one delta round".
 
 `WORKING_AGREEMENT.md` says one reviewer, whole diff, one base, after the last phase. This departs from it for this chapter only.
-Owner should confirm that; the file itself needs no edit.
+Owner adopted it on 2026-12-22; the file itself needs no edit.

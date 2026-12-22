@@ -336,7 +336,9 @@ bodies of the web driver. On GPUI `settle` is `run_until_parked` plus due timers
 
 **Names.** GPUI marks carry `data-testid` and the same `data-*` and `aria-*` attributes as the Vue element. CSS class uses get a neutral
 part name through `part('grid-row')`: the web driver maps it to `.slick-row`, GPUI marks it directly. One table,
-`testing/ui/parts.ts`. Shared Vue files the phone imports are not edited for this; the table covers them.
+`testing/ui/parts.ts`. Shared Vue files the phone imports are not edited for this; the table covers them. Mark text, colour and state
+come from the drawn element; a view cannot pass them. A click hit-tests and fails on a covered or disabled target. Panic, logged
+error or missing mock fails the test.
 
 **Migration path for 429 files: adapter plus codemod, no hand rewrite.** Reason: 428 files share one import; 983 tests need little
 or no edit, and 520 need class names replaced. A codemod (on `@babel/parser`, already in the tree) does types, `waitForTimeout`,
@@ -359,6 +361,9 @@ test, or web only and deleted in M11 with a reason. Real performance tests (fram
 
 **Not ported yet.** A spec whose screen is not built is listed in `gpui-pending.json`. The list may only shrink; a ratchet
 fails CI on growth. M9 needs it empty. It is a build-order list, never a way to hide a red test.
+
+**Spec lock.** After H1 only the harness owner changes specs, fixtures, driver or `parts.ts`, with a reason in the lock file. No
+spec names a driver.
 
 **`e2e-real`** (8 specs) runs the Go `-tags server` build in a browser. M9 points it at `kira-app` with the real sidecar.
 
@@ -418,11 +423,18 @@ Guards that extend to Rust:
 |---|---|---|
 | biome lint | `rustfmt`, `clippy -D warnings` | M2 |
 | knip | `dead_code` as error, `unreachable_pub`; tool for unused dependencies chosen in M2 | M2 |
-| `lint:dup` | jscpd on Rust plus Rust patterns in `families.ts`; jscpd support to verify | M2 |
+| `lint:dup` | jscpd on Rust plus Rust patterns in `families.ts`; jscpd 5.4.3 reads Rust; config and pre-push need `.rs` | M2 |
 | `lint:licenses` | Cargo metadata against the same allow list; MPL-2.0 needs review, GPL fails | M2 |
 | `lint:deps` | Crate rule: no slice to slice | M2 |
 | `check-tokens`, `check-catalog`, `check-conventions` | Scan `.rs` | M4 |
 | pre-commit | `cargo fmt --check` and `cargo check -p <touched>`; tests stay out | M2 |
+| Skips | `scripts/checks/skips.ts` adds `.rs`: `#[ignore]`, `todo!`, `unimplemented!` | M2 |
+| Test code in views | `check-conventions.ts` rule: hook features and test ids only in `kira-ui::mark` and test host; no spec names a driver | M2 |
+| Hook scope | `scripts/hook-scope.sh` learns `Cargo.*` | M2 |
+| Spec lock | New `spec-lock` check: file hashes of `tests/ui`, `tests/contract`, driver, `parts.ts` against H1; each change needs a reason row | M3 |
+| Conversion compare | One-off before and after codemod: test titles, `expect` count, matcher names, expected literals | M3 |
+| Blank app | Tier A against a host that draws nothing; every test must fail | M3 |
+| Call trace | Web run saves channel plus arguments per test; GPUI run reports missing or different ones. Untested idea; drop if over 5% of tests differ harmlessly | M3 |
 
 ## 5. Phases
 
@@ -444,7 +456,7 @@ floor, not a forecast. Hours of phases without web lines are plain guesses.
 | M10 | Package, updater, owner Mac check | M9 | 1 | - | 2 to 3 | release dry run |
 | M11 | Remove desktop Vue and TS, Wails, web driver | M10 go | 1 | about 170,700 deleted | 2 to 4 | H5 |
 | M12 | Docs, primitives, guards final | M11 | 1 | - | 1 | none |
-| M13 | Code review round and fixes | M12 | 1 | - | 3 to 5 | H6 |
+| M13 | Delta review and fixes | M12 | 1 | - | 2 to 3 | H6 |
 
 M4 hours leave out 12,854 web lines in `shared` and `git-ipc`, mostly types that become generated code.
 
@@ -513,7 +525,8 @@ Spike code stays in `poc/gpui/examples`. Gate in section 9.
 
 First commit fixes the frame format and one hand-checked generated service; both streams start from it. This phase adds **all**
 planned dependencies to `Cargo.lock`, so waves never touch it. Gate: contract round trip on all 305 files; `kira-backend` boots on a
-temp home; a Rust test calls one method per service (60); the phone page loads from `kira-backend`.
+temp home; a Rust test calls one method per service (60); the phone page loads from `kira-backend`; review of `kira-backend` and
+`genwire` closed.
 
 ### 5.4 M3: Specs on both drivers
 
@@ -521,6 +534,7 @@ temp home; a Rust test calls one method per service (60); the phone page loads f
   pending list. Desktop-only Vue files get missing `data-testid`s here, the last planned Vue edit.
 - Step 2, six agents, TS only, no cargo. Spec files by directory and name: `ade` first half; `ade` second half; other top level; repo,
   git, settings; studio api, http, grpc, connection, dbmcp; other studio. `support/` belongs to the step 1 agent.
+- Step 3: harness review, conversion differences, blank-app run, fates of the 91. Then H1, then lock.
 - 22 test files import from `frontend/src` (counted): what they need moves to `tests/support`, unless it is in the phone keep set.
 - Gate: H1. Full web suite and phone specs green once; GPUI driver proven on the M1 screens.
 
@@ -533,7 +547,8 @@ temp home; a Rust test calls one method per service (60); the phone page loads f
 | C | `kira-i18n`, `kira-ui` list, tree, pickers, panels, split views | Workbench components 5,507, behaviour 2,423, lib 624 |
 
 Generated instead of written: `shared` 9,609, `git-ipc` 3,245. B lands the `kira-ui` skeleton first; C then adds only its own modules.
-Gate: a widget gallery binary, its look compare, shared-widget specs in tier A. **Freeze after M4:** `kira-ui`, `kira-core` and
+Gate: a widget gallery binary, its look compare, shared-widget specs in tier A. Full review of `kira-query`, `kira-core`, `kira-ui`
+closed before the freeze. **Freeze after M4:** `kira-ui`, `kira-core` and
 `kira-query` change only through one owner agent.
 
 ### 5.6 M5: Wave 1
@@ -567,7 +582,8 @@ Shared files in both waves, additive lines only: `kira-app/src/slices.rs` (one l
 `gpui-pending.json` (each stream deletes its own specs). Workspace `members` is filled in M2.
 
 **Slice loop, same for every slice:** read the Vue source and its specs, port logic, build view with marks, `cargo check`, run its
-own specs in tier A, commit, next slice. A slice is 1,000 to 3,000 web lines.
+own specs in tier A, commit, next slice. A slice is 1,000 to 3,000 web lines. After commit, every 2 to 4 slices append a packet line
+to the review file and go on. Fix open findings at the next slice boundary.
 
 **Slice dependencies:** `kira-ui` and `kira-core` before all; grid, editor, terminal and graph before the screens that embed them;
 everything in M6 is independent of the rest of M6.
@@ -578,13 +594,13 @@ everything in M6 is independent of the rest of M6.
   menus, notifications, shortcut, file open, wake, drop, sidecar restart after a crash.
 - **M8** look compare over all screens, six agents by area; grid, editor and terminal benches against the M1 numbers.
 - **M9** remaining specs and the 91 web-only decisions closed. Full run on both drivers from one commit: same scenario list, both
-  green. Last use of the web driver.
+  green. Last use of the web driver. Review of sampled and skipped packets and all harness changes since the lock.
 - **M10** bundle, signing, `install.sh`, `verify-packaging.sh`, release dry run, owner check list (tier C), one phone paired against the
   new app. Upgrade test: data written by the last Wails release opens in the new app.
 - **M11** removal by section 5.1, one commit per package.
 - **M12** architecture docs, `primitives.md` (web rows marked phone where only the phone uses them), `families.ts`, `DEV_ENVIRONMENT.md`,
   `PACKAGING.md`, proposal for the `CLAUDE.md` Frontend section (web rules then cover the phone only).
-- **M13** one review round, the four usual dimensions.
+- **M13** one delta round: fix commits since their packet, M8 to M12, duplication across crates.
 
 ## 6. Test runs
 
@@ -594,7 +610,7 @@ everything in M6 is independent of the rest of M6.
 | Commit | Hook: fmt, check touched crates | Seconds |
 | Slice done | Its own specs, tier A | Seconds to 1 min (estimate) |
 | Stream done | Tier A of its area, once | About 1 min (estimate) |
-| Phase done, streams landed | Heavy batch in CI | One dispatch |
+| Phase done, streams landed, no important finding open | Heavy batch in CI | One dispatch |
 | Nightly | None. Same commit twice proves nothing new | - |
 | Owner Mac | After M1, at M10 | 30 min each (estimate) |
 
@@ -643,7 +659,7 @@ So streams share one warm base through overlay mounts:
 | M2 | 2 | 4 | One Go, one Rust |
 | M3 | 1, then 6 | - | TS only in step 2 |
 | M4 | 3 | 2 | |
-| M5, M6 | 6 | 1 | |
+| M5, M6 | 6 | 1 | Plus one reviewer, two when a writer slot is free; it runs cargo only for seeded breaks |
 | M7 | 2 | 2 | |
 | M8, M9 | 6 | 1 | One testhost link at a time (`flock`) |
 | M10 to M13 | 1 | 4 | |
@@ -695,7 +711,7 @@ both only where nothing overlaps the page. Not run.
 | Keychain asks again for a new binary | Possible with ad-hoc signing; test at M10 with the same item name |
 | Sidecar crash | Restart, reload queries, mark its terminals ended |
 | Zed's own editor, terminal and git crates | GPL. Never used; licence guard enforces it |
-| Specs pass on marks while the screen is wrong | Marks take bounds and text from the drawn element, not from state; tier B compares the look |
+| Specs pass on marks while the screen is wrong | Marks take bounds and text from the drawn element, not from state; tier B compares the look; reviewed in M3, blank-app run, 3 seeded breaks per packet |
 | `main` moves on meanwhile | Question 2. UI commits on `main` are listed and ported in M9 |
 | Phone breaks during removal | Phone gate on every M11 commit |
 | Phone and desktop logic drift | Twin cases, section 4.4 |
@@ -724,6 +740,7 @@ both only where nothing overlaps the page. Not run.
 17. Unsigned ad-hoc bundle and `install.sh` stay as today.
 18. Six streams only for M3 step 2, M5, M6, M8 and M9. Earlier phases have too much shared code.
 19. The PoC does not live on: harness moves, an example goes when its crate exists.
+20. Review runs in rolling packets per [`gpui-review-strategy.md`](gpui-review-strategy.md); specs are locked after H1.
 
 ## 11. Questions for the owner
 
