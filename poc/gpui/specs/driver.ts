@@ -49,7 +49,9 @@ const hostCommand = (
 ): [string, string[]] => {
   if (kind === 'window') return ['sh', [SCRIPT, '--serve', example, '--', ...args]];
   const crate = kind === 'inprocess' ? 'testhost' : example;
-  execFileSync('cargo', ['build', '--locked', '-p', `${crate}@0.0.0`], {
+  // For a host where the default feature set does not build (macOS without the Metal toolchain).
+  const features = env.KIRA_POC_CARGO_FEATURES ? ['--features', env.KIRA_POC_CARGO_FEATURES] : [];
+  execFileSync('cargo', ['build', '--locked', '-p', `${crate}@0.0.0`, ...features], {
     cwd: ROOT,
     env,
     stdio: ['ignore', 'ignore', 'inherit'],
