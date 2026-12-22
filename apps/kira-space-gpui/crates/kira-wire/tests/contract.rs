@@ -25,6 +25,8 @@ fn rt<T: DeserializeOwned + Serialize>(value: &Value) -> Result<Value, String> {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Table {
     max_none: usize,
+    /// A bare key row skips that key in every contract file, so the rows alone bound nothing.
+    max_none_values: usize,
     keys: BTreeMap<String, Row>,
 }
 
@@ -199,16 +201,27 @@ fn contracts_round_trip() {
     for key in table.keys.keys().filter(|key| !used.contains(key.as_str())) {
         failures.push(format!("stale row {key}"));
     }
-    let none: usize = untyped.values().sum();
+    let none = table
+        .keys
+        .values()
+        .filter(|row| matches!(row, Row::None(_)))
+        .count();
     if none > table.max_none {
         failures.push(format!(
-            "{none} values with no type, at most {}",
+            "{none} rows with no type, at most {}",
             table.max_none
+        ));
+    }
+    let skipped: usize = untyped.values().sum();
+    if skipped > table.max_none_values {
+        failures.push(format!(
+            "{skipped} values with no type, at most {}",
+            table.max_none_values
         ));
     }
 
     println!("{} files, typed values: {counts:?}", files.len());
-    println!("{none} values with no type: {untyped:?}");
+    println!("{none} rows, {skipped} values with no type: {untyped:?}");
     assert!(
         failures.is_empty(),
         "{} failures:\n{}",

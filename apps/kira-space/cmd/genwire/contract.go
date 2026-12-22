@@ -17,9 +17,10 @@ type contractRow struct {
 }
 
 type contractTable struct {
-	// MaxNone caps the keys with no wire type.
-	MaxNone int                    `json:"maxNone"`
-	Keys    map[string]contractRow `json:"keys"`
+	// MaxNone caps the rows with no wire type, MaxNoneValues the stored values they skip.
+	MaxNone       int                    `json:"maxNone"`
+	MaxNoneValues int                    `json:"maxNoneValues"`
+	Keys          map[string]contractRow `json:"keys"`
 }
 
 // contractExprs are the type expressions the table names, the only part genwire reads.

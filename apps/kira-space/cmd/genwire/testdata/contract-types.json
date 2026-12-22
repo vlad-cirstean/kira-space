@@ -1,5 +1,6 @@
 {
   "maxNone": 55,
+  "maxNoneValues": 60,
   "keys": {
     "AdeTaskBoard.Board#notes": { "type": "adewire.Board" },
     "AdeTaskBoard.Board.branches": { "type": "[]adewire.Branch" },
