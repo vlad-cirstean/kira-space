@@ -2393,6 +2393,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "grid"
+version = "0.0.0"
+dependencies = [
+ "gpui",
+ "gpui-component",
+ "harness",
+]
+
+[[package]]
 name = "h2"
 version = "0.4.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
