@@ -161,7 +161,8 @@ fn contracts_round_trip() {
         let text = std::fs::read_to_string(path).expect("contract file");
         let entries: BTreeMap<String, Value> = serde_json::from_str(&text).expect("contract file");
         for (key, want) in &entries {
-            // A row for one file reads "<file> <key>": scenarios reuse short keys for unlike values.
+            // A row for one file reads "<file> <key>": scenarios reuse short keys for unlike
+            // values.
             let row = table
                 .keys
                 .get_key_value(&format!("{file} {key}"))

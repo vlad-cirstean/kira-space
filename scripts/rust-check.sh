@@ -50,8 +50,13 @@ fi
 if [ $# -gt 0 ]; then
   names="$(bun scripts/checks/crates.ts dependents "$@")"
   select=""
-  for n in $names; do select="$select -p $n"; done
-  fmt_select="$select"
+  # A member is named with its version: a registry crate may share its name (`windows`).
+  # fmt knows members only and takes the bare name.
+  fmt_select=""
+  for n in $names; do
+    select="$select -p $n@0.0.0"
+    fmt_select="$fmt_select -p $n"
+  done
 else
   select="--workspace"
   fmt_select="--all"

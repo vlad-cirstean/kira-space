@@ -11,18 +11,10 @@ use serde_json::{Value, json};
 
 const FRAMES: &str = "../../../kira-space/internal/adapterhost/testdata/frames";
 
-/// Go writes an integral float without a fraction.
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::float_cmp,
-    reason = "exact integers only"
-)]
+/// Go writes an integral float without a fraction, as `Display` does. A value with no JSON number
+/// reads as `null`, which fails the comparison.
 fn number(value: f64) -> Value {
-    if value == value.trunc() {
-        json!(value as i64)
-    } else {
-        json!(value)
-    }
+    serde_json::from_str(&value.to_string()).unwrap_or_default()
 }
 
 fn chunk(chunk: Chunk<'_>) -> Value {

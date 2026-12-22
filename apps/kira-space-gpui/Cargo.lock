@@ -2744,9 +2744,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "gpui",
- "gpui-component",
  "harness",
- "serde_json",
 ]
 
 [[package]]
@@ -7196,7 +7194,6 @@ dependencies = [
  "anyhow",
  "async-channel",
  "gpui",
- "gpui-component",
  "harness",
  "libc",
 ]

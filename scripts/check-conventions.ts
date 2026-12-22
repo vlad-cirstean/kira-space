@@ -1421,13 +1421,7 @@ function tabbedWidth(line: string): number {
 }
 
 /** Rust files with an over-long comment line still to rewrap. An entry only ever leaves. */
-export const N23_RUST_PENDING: readonly string[] = [
-  'apps/kira-space-gpui/examples/editor/src/main.rs',
-  'apps/kira-space-gpui/examples/grid/src/clipboard.rs',
-  'apps/kira-space-gpui/examples/grid/src/grid.rs',
-  'apps/kira-space-gpui/examples/testhost/src/main.rs',
-  'apps/kira-space-gpui/harness/src/bench.rs',
-];
+export const N23_RUST_PENDING: readonly string[] = [];
 
 export function pendingWideCommentHits(
   path: string,

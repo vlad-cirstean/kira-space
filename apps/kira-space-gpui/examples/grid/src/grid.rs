@@ -146,7 +146,8 @@ const CELL_PADDING: f32 = 20.0;
 const LINE_HEIGHT: f32 = 1.5;
 /// Cell editor box height (the web input is 18 px, centred in the row).
 const EDITOR_H: f32 = 18.0;
-/// Inner left padding `Size::XSmall` gives a `Textarea`, cancelled so the text sits at the cell edge.
+/// Inner left padding `Size::XSmall` gives a `Textarea`, cancelled so the text sits at the cell
+/// edge.
 const EDITOR_INSET: f32 = 4.0;
 
 #[derive(Clone, Copy)]

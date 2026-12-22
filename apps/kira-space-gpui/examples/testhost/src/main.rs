@@ -1,8 +1,8 @@
 //! In-process host: an example's view in a test window with the production text system, driven by
 //! the harness hook's JSON lines on stdin. Nothing is shown and no display is needed.
 //!
-//! `testhost <view> [view args]` serves the hook. `testhost --shot <png> <view> [view args]` renders
-//! one picture with the headless GPU renderer and exits.
+//! `testhost <view> [view args]` serves the hook. `testhost --shot <png> <view> [view args]`
+//! renders one picture with the headless GPU renderer and exits.
 //!
 //! On top of the hook: `resize` goes through the test window's resize callback, and
 //! `{"cmd":"advance_clock","ms":n}` fires timers, which never run on their own here.

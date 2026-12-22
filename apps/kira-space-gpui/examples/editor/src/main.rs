@@ -378,8 +378,8 @@ impl Render for View {
         let root = div().size_full().bg(tokens.color("bg"));
         match &self.body {
             Body::Edit(state) => {
-                // Monaco's lineNumbersMinChars is 5, the library sizes the gutter for 3 digits and adds
-                // 6 px of its own padding on the left.
+                // Monaco's lineNumbersMinChars is 5, the library sizes the gutter for 3 digits and
+                // adds 6 px of its own padding on the left.
                 let advance = tokens.px("t-md") * MONO_ADVANCE;
                 let left =
                     (LINE_NUMBER_MIN_CHARS - LIBRARY_GUTTER_DIGITS) * advance - LIBRARY_GUTTER_PAD;

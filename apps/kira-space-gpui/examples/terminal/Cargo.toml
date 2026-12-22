@@ -7,7 +7,6 @@ publish.workspace = true
 [dependencies]
 harness.workspace = true
 gpui.workspace = true
-gpui-component.workspace = true
 anyhow.workspace = true
 alacritty_terminal.workspace = true
 async-channel.workspace = true

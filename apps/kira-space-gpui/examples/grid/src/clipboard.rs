@@ -1,4 +1,5 @@
-//! Copy and paste text. Rules follow the app's `shared/clipboardFormats.ts`: TSV out, TSV or CSV in.
+//! Copy and paste text. Rules follow the app's `shared/clipboardFormats.ts`: TSV out, TSV or CSV
+//! in.
 
 /// Quotes a field holding a quote, tab or line break, or paste would shift columns.
 pub(crate) fn tsv_field(value: &str) -> String {
