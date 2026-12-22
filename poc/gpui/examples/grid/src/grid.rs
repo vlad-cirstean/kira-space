@@ -49,6 +49,8 @@ actions!(
 );
 
 const NOT_EDITING: &str = "KiraGrid && !Input";
+/// `DataTable` binds the navigation keys in its own, deeper context; these have to match there too.
+const IN_TABLE: &str = "KiraGrid > DataTable";
 const EDITING: &str = "KiraGrid > Input";
 
 pub fn bind_keys(cx: &mut App) {
@@ -59,7 +61,19 @@ pub fn bind_keys(cx: &mut App) {
         ("ctrl-a", "ctrl-c", "ctrl-v")
     };
     let ctx = Some(NOT_EDITING);
+    let table = Some(IN_TABLE);
     cx.bind_keys([
+        KeyBinding::new("up", MoveUp, table),
+        KeyBinding::new("down", MoveDown, table),
+        KeyBinding::new("left", MoveLeft, table),
+        KeyBinding::new("right", MoveRight, table),
+        KeyBinding::new("shift-up", ExtendUp, table),
+        KeyBinding::new("shift-down", ExtendDown, table),
+        KeyBinding::new("home", FirstCol, table),
+        KeyBinding::new("end", LastCol, table),
+        KeyBinding::new("pageup", PageUp, table),
+        KeyBinding::new("pagedown", PageDown, table),
+        KeyBinding::new("escape", EscapeKey, table),
         KeyBinding::new("up", MoveUp, ctx),
         KeyBinding::new("down", MoveDown, ctx),
         KeyBinding::new("left", MoveLeft, ctx),
