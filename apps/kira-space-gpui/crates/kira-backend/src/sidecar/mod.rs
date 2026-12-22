@@ -37,7 +37,8 @@ const BROKEN_GRACE: Duration = Duration::from_secs(2);
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(30);
 /// How long the last output of a dead child is waited for.
 const DRAIN: Duration = Duration::from_millis(500);
-const EXIT_POLL: Duration = Duration::from_millis(100);
+/// Stdout closing reports the usual exit at once; this finds the rest.
+const EXIT_POLL: Duration = Duration::from_secs(1);
 
 /// What to start and how to greet it.
 pub struct StartOptions {
@@ -420,7 +421,16 @@ impl Backend for Sidecar {
     }
 
     fn serve_host(&self, calls: Arc<dyn HostCalls>) {
-        self.shared.state().host = Some(calls);
+        let previous = {
+            let mut state = self.shared.state();
+            // A host kept now would never be taken back, and may hold this backend.
+            if state.gone.is_some() {
+                return;
+            }
+            state.host.replace(calls)
+        };
+        // Outside the lock: dropping the last handle on this backend locks it again.
+        drop(previous);
     }
 
     fn report_window(&self, state: WindowState) {
