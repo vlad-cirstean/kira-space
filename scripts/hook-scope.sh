@@ -1,6 +1,6 @@
 #!/bin/sh
-# hook-scope.sh — shared by .githooks/pre-commit and pre-push. Sourced, not run. CI always runs
-# everything.
+# hook-scope.sh — shared by .githooks/pre-commit and pre-push. Sourced, not run. CI runs
+# everything but the Rust checks.
 
 # Paths whose change can affect every check.
 FULL_RE='(^|/)(package\.json|tsconfig[^/]*\.json|vite[^/]*\.(ts|js|mts)|bun\.lock|bunfig\.toml|biome\.json|\.dependency-cruiser\.json|knip\.json|go\.mod|go\.sum|\.golangci\.yml)$|^(\.githooks|\.github|scripts)/'
@@ -38,7 +38,8 @@ typecheck_targets() {
 }
 
 # rust_targets <file list>: prints `all` or the crates of apps/kira-space-gpui the list touches.
-# A crate is named after its directory.
+# A crate is named after its directory. The sidecar's Go side counts as its client, kira-backend,
+# whose tests run against it.
 rust_targets() {
   if any "$1" '^apps/kira-space-gpui/[^/]+\.(toml|lock)$'; then
     echo all
@@ -53,7 +54,12 @@ rust_targets() {
       return 0
     fi
   done
-  for _c in $_rs; do basename "$_c"; done
+  {
+    for _c in $_rs; do basename "$_c"; done
+    if any "$1" '^(internal/sidecar|apps/kira-space/cmd/kira-backend)/'; then
+      echo kira-backend
+    fi
+  } | sort -u
 }
 
 # rust_check <targets> [option]: `rust-check.sh` on the targets `rust_targets` printed.
