@@ -445,7 +445,11 @@ impl GridDelegate {
                 node(text.clone(), None),
             ));
         let background = selected.then_some(self.palette.select);
-        hook::mark(cell, id, node(text, background)).into_any_element()
+        let mut marked = node(text, background);
+        if self.selection.is_some_and(|s| s.lead == (row, col)) {
+            marked.attrs.push(("active".into(), "true".into()));
+        }
+        hook::mark(cell, id, marked).into_any_element()
     }
 
     fn gutter_cell(&self, row: usize, cx: &mut Context<Table>) -> AnyElement {
@@ -1051,47 +1055,74 @@ impl Render for GridView {
                 MouseButton::Left,
                 cx.listener(|this, _, _, cx| this.end_drag(cx)),
             );
-        hook::frame(root)
-            .child(
-                div().flex_1().min_h_0().child(
-                    DataTable::new(&self.table)
-                        .with_size(Size::Size(row_h))
-                        .header_row_height(row_h + px(1.))
-                        .stripe(false)
-                        .bordered(false),
-                ),
-            )
-            .when(self.status_bar, |this| {
-                let node = Node {
-                    text: status.clone().into(),
-                    color: palette.subtle,
-                    background: Some(palette.chrome),
-                    font_size: px(tokens.px("t-sm")),
-                    selected: false,
-                    ..Default::default()
-                };
-                this.child(
-                    hook::mark(
-                        div()
-                            .relative()
-                            .h(px(tokens.px("statusbar-h")))
-                            .flex_none()
-                            .flex()
-                            .items_center()
-                            .px(px(tokens.px("s-4")))
-                            .bg(palette.chrome)
-                            .text_size(px(tokens.px("t-sm")))
-                            .text_color(palette.subtle),
-                        "grid-status",
-                        node,
-                    )
-                    .child(status),
+        let viewport = hook::enabled().then(|| self.viewport_node(cx));
+        let body = div().relative().flex_1().min_h_0().child(
+            DataTable::new(&self.table)
+                .with_size(Size::Size(row_h))
+                .header_row_height(row_h + px(1.))
+                .stripe(false)
+                .bordered(false),
+        );
+        let body = match viewport {
+            Some(node) => hook::mark(body, "grid-viewport", node),
+            None => body,
+        };
+        hook::frame(root).child(body).when(self.status_bar, |this| {
+            let node = Node {
+                text: status.clone().into(),
+                color: palette.subtle,
+                background: Some(palette.chrome),
+                font_size: px(tokens.px("t-sm")),
+                selected: false,
+                ..Default::default()
+            };
+            this.child(
+                hook::mark(
+                    div()
+                        .relative()
+                        .h(px(tokens.px("statusbar-h")))
+                        .flex_none()
+                        .flex()
+                        .items_center()
+                        .px(px(tokens.px("s-4")))
+                        .bg(palette.chrome)
+                        .text_size(px(tokens.px("t-sm")))
+                        .text_color(palette.subtle),
+                    "grid-status",
+                    node,
                 )
-            })
+                .child(status),
+            )
+        })
     }
 }
 
 impl GridView {
+    /// Box and scroll position of the body's scroll region, as of the last layout.
+    fn viewport_node(&self, cx: &App) -> Node {
+        let table = self.table.read(cx);
+        let rows = table.vertical_scroll_handle.0.borrow().base_handle.clone();
+        let cols = &table.horizontal_scroll_handle;
+        let body = rows.bounds();
+        let attrs = [
+            ("x", body.origin.x),
+            ("y", body.origin.y),
+            ("width", body.size.width),
+            ("height", body.size.height),
+            ("scrollLeft", -cols.offset().x),
+            ("scrollTop", -rows.offset().y),
+            ("scrollWidth", body.size.width + cols.max_offset().x),
+            ("scrollHeight", body.size.height + rows.max_offset().y),
+        ];
+        Node {
+            attrs: attrs
+                .into_iter()
+                .map(|(name, value)| (name.into(), f32::from(value).to_string().into()))
+                .collect(),
+            ..Default::default()
+        }
+    }
+
     fn end_drag(&mut self, cx: &mut Context<Self>) {
         self.table
             .update(cx, |t, _| t.delegate_mut().dragging = false);
