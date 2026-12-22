@@ -13,7 +13,7 @@ Rules: `P958.md`, "Gate". Box: Linux, 4 cores, no Docker, no private network.
 | `rust-check`, lint, typecheck, pre-commit, pre-push | met |
 | `git grep poc/gpui` | met: only chapter documents |
 | Wails app flow tests | met: every flow package; dbflow and dockerflow container cases skip without Docker |
-| Review closed | **not met: not run** |
+| Review closed | met: 14 findings fixed, "Review fixes" below. Four-in-flight latency stays above 2 ms |
 
 ## Grouped run
 
@@ -27,18 +27,17 @@ flow harness, so `test:go` covered all flow packages with it.
 
 ## Latency
 
-Empty call p95, real sidecar, debug test build with `kira-backend` and `serde_json` optimised:
+Empty call, real sidecar, debug test build with `kira-backend` and `serde_json` optimised, three runs each. "Before" is
+the double encode and double decode of results, "after" encodes and decodes once.
 
-| Case | p95 |
-|---|---|
-| idle | 0.4 ms |
-| one 1 MiB file read in flight, 200 MB moved | 1.3 to 1.6 ms |
-| four in flight (release build) | about 6 ms |
+| Case | p50 before | p95 before | p50 after | p95 after |
+|---|---|---|---|---|
+| idle | 0.16 ms | 0.33 to 0.39 ms | 0.14 to 0.17 ms | 0.32 to 0.43 ms |
+| one 1 MiB file read in flight | 0.18 to 0.21 ms | 1.14 to 1.24 ms | 0.17 to 0.19 ms | 0.68 to 0.71 ms |
+| four in flight | 1.72 to 2.04 ms | 7.14 to 7.19 ms | 0.96 to 1.05 ms | 5.61 to 6.06 ms |
 
-The `latency` example, release, idle: p50 0.165 ms, p95 0.317 ms. The test asserts the one-in-flight case. P957 measured
-1.07 ms with four replies in flight, each a plain blob; a real result costs the Go side far more to make, and four of
-them fill the four cores. Moving result parsing off the reader thread changed nothing. Review decides whether the
-limit applies to four.
+`tests/sidecar/latency.rs` asserts the one-in-flight case against 2 ms and prints the four-in-flight one. Four in flight
+misses 2 ms. The limit for that case is the owner's decision: `docs/architecture/known-open-items.md`.
 
 ## Deviations from the plan
 
@@ -60,5 +59,22 @@ limit applies to four.
 
 ## Left open
 
-- Review: one Opus reviewer per `P958.md`, then fixes.
+- Four in flight above 2 ms ("Latency").
 - OS-to-shell messages the seam lacks: assigned in `gpui-migration-plan.md`, system integration phase.
+
+## Review fixes
+
+- I1: the Rust family guard scans past an out-of-line test module.
+- I2: latency measured again after I3; four in flight still misses 2 ms and is recorded as open.
+- I3: a result is encoded once in Go; the reader thread cuts the envelope and the caller parses once.
+- I4: shutdown waits 30 s for a clean teardown, 2 s after a broken stream.
+- M1: a repeat close during a flush gets the flush's outcome.
+- M2: a `null` list inside a map reads as empty; `genwire` refuses any other nested `null`.
+- M3: a `window.open` that times out keeps the window.
+- M4: `check-conventions` N27 refuses `loopbacklan` outside its two Go files, the Rust tests and docs.
+- M5: `rust_targets` maps the sidecar's Go paths to `kira-backend`. No CI job runs Rust: known open item.
+- M6: one latency measurement, in-flight count as a parameter; the example is gone.
+- M7: `serve_host` keeps nothing after the backend ended.
+- M8: the exit watcher polls once a second.
+- N1: the `appboot` comment names only the popup size.
+- N2: the contract test also caps the stored values with no type: 60, from 55 rows.

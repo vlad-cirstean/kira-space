@@ -61,7 +61,7 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P955: Look and one test | Style both examples like the current app (tokens, spacing, Inter) and compare screenshots with the same screens from the current web app (Playwright). Drive one scenario through a small automation hook (or `accesskit` if usable) and write the translated spec beside the Playwright one. | Done |
 | P956: Findings | `docs/v0.4.6/plans/gpui-findings.md`: what worked, feature gaps per area, lines reused against written, licences per crate, software-render screenshots, what needs real hardware and the exact commands for the owner to run, a go or no-go recommendation with the cost of the rest of the rewrite. Chapter stays open after this phase. | Done |
 | P957: Spikes and gate | Plan M1 (section 5.2): in-process host, terminal, git graph, macOS CI build, global shortcut, stdio latency, Mermaid renderer. Go/no-go per spike with fallback. | Done |
-| P958: Workspace, sidecar, types | Plan M2 (5.3): `apps/kira-space-gpui/` workspace with all dependencies, Go sidecar over stdio behind a `Backend` trait, generated wire types, guards. Rust guards of the review strategy, section 4. `kira-backend` reviewed. | Open |
+| P958: Workspace, sidecar, types | Plan M2 (5.3): `apps/kira-space-gpui/` workspace with all dependencies, Go sidecar over stdio behind a `Backend` trait, generated wire types, guards. Rust guards of the review strategy, section 4. `kira-backend` reviewed. | Done |
 | P959: Specs on both drivers | Plan M3 (5.4): driver-neutral fixtures, web and GPUI adapters, codemod, per-directory conversion. Heavy batch H1. Harness review, conversion compare, blank-app run, spec lock after H1. | Open |
 | P960: Core and shared widgets | Plan M4 (5.5). Full review before the freeze. | Open |
 | P961: Wave 1 | Plan M5 (5.6): heavy widgets, shell, board. Heavy batch H2. Rolling packet review; no important finding open at the heavy batch. | Open |
@@ -202,9 +202,10 @@ Row Done. Chapter stays open.
   runs on the same composition; its flow packages and 88 UI specs pass.
 - 305 contract files decode (`none` rows: 55, the committed maximum), 8 golden frames are equal, one call into each of
   the 60 services answers, both streams decode, the phone page is served.
-- Empty call p95 stays under 2 ms with one bulk result in flight (1.3 to 1.6 ms). With four 1 MiB file reads in flight
-  on this 4-core box it was about 6 ms, over the limit.
+- Empty call p95 stays under 2 ms with one bulk result in flight (0.7 ms). With four 1 MiB file reads in flight on this
+  4-core box it is 5.6 to 6.1 ms, over the limit.
 - Phone page test serves over loopback through a test build tag: this box has no private network.
 
-Row Open: the review (`review-P958-backend.md`) has not run.
+- Review found 4 important, 8 minor and 2 nit findings; all are fixed. The limit for four bulk results in flight is
+  open: `docs/architecture/known-open-items.md`.
 
