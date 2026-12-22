@@ -1,0 +1,10 @@
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Running: start
+  state Running {
+    Fetching --> Painting
+  }
+  Running --> Idle: stop
+  note right of Idle
+    Waits for input
+  end note

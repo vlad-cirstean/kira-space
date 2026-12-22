@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="40">
+  <title>Local file reference</title>
+  <rect width="100" height="40" fill="#808080"/>
+  <image href="/etc/hostname" width="100" height="40"/>
+</svg>

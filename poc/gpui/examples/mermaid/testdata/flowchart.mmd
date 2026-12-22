@@ -1,0 +1,7 @@
+flowchart TD
+  A[Request arrives] --> B{Valid token?}
+  B -->|yes| C[Run query]
+  B -->|no| D[Reject]
+  subgraph store [Storage]
+    C --> E[(Database)]
+  end
