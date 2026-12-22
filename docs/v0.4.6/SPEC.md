@@ -42,6 +42,17 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 
 `poc/gpui/` cargo workspace (`members = ["harness", "examples/*"]`), pins `gpui` and `gpui_platform` `=0.3.0`, `gpui-component` and `gpui-kit-assets` `=1.1.0` (all Apache-2.0), toolchain 1.100.1 in `rust-toolchain.toml` (1.97 cannot build `gpui-macros` 0.3.0), `Cargo.lock` committed (744 crates). Harness reads colours, sizes and radii by name from `packages/theme/src/tokens.css`. `scripts/run-headless.sh <example>` runs under `xvfb-run` on llvmpipe, fails unless the driver is llvmpipe, writes a PNG under `shots/`; the `hello` example renders at 2048x1280 (verified by opening it). `cargo fmt --check` and `clippy -D warnings` clean. Cold build 10 min 18 s with dependencies at `opt-level = 1`, target 1.9 GB, rebuild 2 to 4 s. README and a `docs/DEV_ENVIRONMENT.md` section carry the setup. No repo check changed; no baseline raised.
 
+### P953: SQL grid
+
+Example `poc/gpui/examples/grid` plus Go sidecar `apps/kira-space/cmd/gridsidecar` (serves `/read` and `/count` through
+`adapterhost.Dispatcher`, read-only). 1M rows scroll with constant frame cost: draw p50 9 to 16 ms for 100k and 1M
+under llvmpipe, 178 cells per frame, RSS 218 MiB, both row counts within 1 ms. Sidecar pages arrive in 1 to 6 ms.
+`--check` passes 5 scripted steps (TSV copy, quoted paste, multi-line paste in the editor, NULL kept, last row visible).
+Screenshots read: top, middle, bottom, selection, editor, sidecar. Gaps per behaviour in
+`poc/gpui/examples/grid/README.md`: no drag auto-scroll, no sort, filter, foreign keys, context menu, CSV, JSON or INSERT
+copy, no staged inserts; `f32` scroll offset gives 2 px steps past row 599,000; mouse, key and resize input not tried
+(no input tool here). Real RAM, CPU and frame times need the owner's machine, commands in the README.
+
 ### P954: Text editor
 
 `poc/gpui/examples/editor/` (README beside it has flags, the ten shots, numbers and owner commands). `gpui-component` `Editor` with tree-sitter SQL, `Diff` fed by a `similar` unified patch, `InlayHint` as blame stand-in, key script through `Window::dispatch_keystroke`. All ten shots (`shots/editor-*.png`, `driver=llvmpipe`) opened and read; undo, redo, paste, multi-cursor, find, readonly and problem count confirmed by printed state. `CASE` colours here (plan expected plain). Selections and carets paint only in an active window: `run-headless.sh` gained `WM=openbox` (own commit). Diff needs a patch: nothing builds one from two texts in the library. Not tested: column selection, Cut, `replace_all`, regex, Mongo and Redis grammars, find in diff, many annotations, accessibility, hover, real GPU.
