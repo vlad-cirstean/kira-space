@@ -1,11 +1,14 @@
 //! Can `gpui-component`'s editor stand in for Monaco? One window, one text, flags for each case.
 
+mod blame;
+mod compare;
 mod syntax;
 
 use std::{
     fs,
     path::PathBuf,
     process::exit,
+    rc::Rc,
     time::{Duration, Instant},
 };
 
@@ -15,6 +18,7 @@ use gpui::{
     Styled as _, Window, div,
 };
 use gpui_component::{
+    diff::{Diff, DiffAnnotation, DiffLinePosition, DiffMode, DiffSide, DiffState},
     highlighter::{Diagnostic, DiagnosticSeverity},
     input::{Editor, EditorState, InputEvent, Position, Redo},
 };
@@ -22,7 +26,7 @@ use harness::Tokens;
 
 const DEFAULT_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/orders.sql");
 const USAGE: &str = "usage: editor [--file P] [--repeat-to MB] [--problem] [--readonly] \
-[--no-wrap] [--bench] [--dump P] [--exit]";
+[--no-wrap] [--diff P] [--unified] [--blame LINE] [--bench] [--dump P] [--exit]";
 const PROBLEM_MARKER: &str = "-- broken";
 const HIGHLIGHT_TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -33,6 +37,9 @@ struct Args {
     problem: bool,
     readonly: bool,
     no_wrap: bool,
+    diff: Option<PathBuf>,
+    unified: bool,
+    blame: Option<u32>,
     bench: bool,
     dump: Option<PathBuf>,
     exit: bool,
@@ -64,6 +71,15 @@ impl Args {
                 "--problem" => args.problem = true,
                 "--readonly" => args.readonly = true,
                 "--no-wrap" => args.no_wrap = true,
+                "--diff" => args.diff = Some(value().into()),
+                "--unified" => args.unified = true,
+                "--blame" => {
+                    let n = value();
+                    args.blame = Some(match n.parse() {
+                        Ok(line) if line > 0 => line,
+                        _ => fail(format!("--blame {n}: want a line number from 1")),
+                    });
+                }
                 "--bench" => args.bench = true,
                 "--dump" => args.dump = Some(value().into()),
                 "--exit" => args.exit = true,
@@ -130,8 +146,18 @@ fn bench(text: &str) -> Result<()> {
     Ok(())
 }
 
+enum Body {
+    Edit(Entity<EditorState>),
+    Comparing,
+    Same,
+    Diff {
+        state: Entity<DiffState>,
+        annotations: Vec<DiffAnnotation>,
+    },
+}
+
 struct View {
-    state: Entity<EditorState>,
+    body: Body,
     readonly: bool,
     started: Instant,
     frame_seen: bool,
@@ -150,8 +176,19 @@ fn problem(text: &str) -> Option<Diagnostic> {
     )
 }
 
+/// Prints the memory line and quits, once the caller says the work has landed.
+async fn finish(exit_after: bool, cx: &mut gpui::AsyncApp) {
+    if exit_after {
+        cx.background_executor()
+            .timer(Duration::from_millis(300))
+            .await;
+        eprintln!("{}", rss_line());
+        cx.update(|app| app.quit());
+    }
+}
+
 impl View {
-    fn new(
+    fn edit(
         text: String,
         args: &Args,
         started: Instant,
@@ -169,6 +206,16 @@ impl View {
         });
         metric("state", started);
         state.update(cx, |s, cx| s.focus(window, cx));
+
+        if let Some(line) = args.blame {
+            let provider = blame::FixedLine {
+                line: line - 1,
+                text: blame::TEXT.into(),
+            };
+            state.update(cx, |s, _| {
+                s.lsp_mut().inlay_hint_provider = Some(Rc::new(provider));
+            });
+        }
 
         if args.problem {
             let push = |state: &mut EditorState| {
@@ -204,19 +251,69 @@ impl View {
                     break;
                 }
             }
-            if exit_after {
-                cx.background_executor()
-                    .timer(Duration::from_millis(300))
-                    .await;
-                eprintln!("{}", rss_line());
-                cx.update(|app| app.quit());
-            }
+            finish(exit_after, cx).await;
         })
         .detach();
 
         Self {
-            state,
+            body: Body::Edit(state),
             readonly: args.readonly,
+            started,
+            frame_seen: false,
+        }
+    }
+
+    /// Builds the patch off the UI thread; the view says "Comparing" until it lands.
+    fn diff(
+        left: String,
+        right: String,
+        name: String,
+        args: &Args,
+        started: Instant,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let task = cx.background_spawn(async move { compare::compare(&left, &right, &name) });
+        let mode = if args.unified {
+            DiffMode::Unified
+        } else {
+            DiffMode::Split
+        };
+        let blame = args.blame;
+        let exit_after = args.exit;
+        cx.spawn(async move |this, cx| {
+            let compared = task.await.unwrap_or_else(|e| fail(format!("{e:#}")));
+            metric("patch", started);
+            let _ = this.update(cx, |view, cx| {
+                view.body = match compared {
+                    compare::Compared::Same => Body::Same,
+                    compare::Compared::Files(files) => {
+                        let annotations = match (blame, files.first()) {
+                            (Some(line), Some(file)) => vec![DiffAnnotation::line(
+                                "blame",
+                                DiffLinePosition::new(
+                                    file.path().clone(),
+                                    DiffSide::Modified,
+                                    line as usize,
+                                ),
+                            )],
+                            _ => vec![],
+                        };
+                        let state = cx.new(|cx| {
+                            DiffState::new(files, cx)
+                                .with_mode(mode)
+                                .with_context_lines(Some(3))
+                        });
+                        Body::Diff { state, annotations }
+                    }
+                };
+                cx.notify();
+            });
+            finish(exit_after, cx).await;
+        })
+        .detach();
+        Self {
+            body: Body::Comparing,
+            readonly: true,
             started,
             frame_seen: false,
         }
@@ -229,15 +326,37 @@ impl Render for View {
             self.frame_seen = true;
             metric("first_frame", self.started);
         }
-        div()
-            .size_full()
-            .bg(cx.global::<Tokens>().color("bg"))
-            .child(
-                Editor::new(&self.state)
+        let tokens = cx.global::<Tokens>();
+        let muted = tokens.color("fg-muted");
+        let root = div().size_full().bg(tokens.color("bg"));
+        match &self.body {
+            Body::Edit(state) => root.child(
+                Editor::new(state)
                     .bordered(false)
                     .readonly(self.readonly)
                     .size_full(),
-            )
+            ),
+            Body::Comparing => root.p_4().text_color(muted).child("Comparing"),
+            Body::Same => root.p_4().text_color(muted).child("No changes"),
+            Body::Diff { state, annotations } => {
+                let fg = tokens.color("fg");
+                let bar = tokens.color("select-edge");
+                root.child(
+                    Diff::new(state)
+                        .annotations(annotations.clone())
+                        .render_annotation(move |_, _, _| {
+                            div()
+                                .px_3()
+                                .py_1()
+                                .border_l_2()
+                                .border_color(bar)
+                                .text_color(fg)
+                                .child(blame::TEXT)
+                        })
+                        .size_full(),
+                )
+            }
+        }
     }
 }
 
@@ -255,12 +374,26 @@ fn main() {
         bench(&text).unwrap_or_else(|e| fail(format!("{e:#}")));
         return;
     }
+    let right = args
+        .diff
+        .as_ref()
+        .map(|p| load(p, args.repeat_to).unwrap_or_else(|e| fail(format!("{e:#}"))));
 
     harness::run("editor", move |window, cx: &mut App| {
         if let Err(e) = syntax::install(cx) {
             fail(format!("{e:#}"));
         }
         cx.bind_keys([KeyBinding::new("ctrl-shift-z", Redo, Some("Input"))]);
-        cx.new(|cx| View::new(text, &args, started, window, cx))
+        cx.new(|cx| match right {
+            Some(right) => {
+                let name = args
+                    .diff
+                    .as_ref()
+                    .and_then(|p| p.file_name())
+                    .map_or_else(|| "text".into(), |n| n.to_string_lossy().into_owned());
+                View::diff(text, right, name, &args, started, cx)
+            }
+            None => View::edit(text, &args, started, window, cx),
+        })
     });
 }
