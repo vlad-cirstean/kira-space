@@ -64,5 +64,8 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Hook message cap | `internal/harness` | `truncate` | An agent message a hook event carries: `TruncateMessage` (200 bytes, rune-safe, ends a cut text with `…`); never a per-provider copy |
 | Push channel table | `apps/kira-space/internal/bridge/channeltypes` | - | A new push channel or git event: one row in `Rows` with its payload type; a test fails without it |
 | Tooltip body (title, label/value rows, hint) | `packages/theme/src/components/TooltipDetails.vue` | `tooltip-body` | Any tooltip with more than one fact: title, rows, hint; never hand-built markup in `TooltipContent` |
+| UI parts table (web class, GPUI mark id) | `packages/workbench/src/testing/ui/driver/parts.ts` | - | A spec must reach an element with no test id on web: one row, `part(name)`; never a class selector in a spec |
+| UI spec call matcher | `packages/workbench/src/testing/ui/driver/calls.ts` | - | A backend call answered from a spec's snapshots, on either driver; never a second matcher in a carrier |
+| UI spec driver | `packages/workbench/src/testing/ui/driver` | - | A spec or UI support file reads or drives the app: `UiPage`, `UiLocator`, `style`, `scroll`, `clipboard`, `settle`; never `evaluate` in a spec, never a driver name |
 | Wire types for Rust | `apps/kira-space-gpui/crates/kira-wire` | - | Any type, method or channel shared with Go: generated, never written by hand |
 | YAML edit keeping comments | `internal/configfs` | `yaml-edit` | Change YAML keys in place: `ParseMapping`, `SetKey`, `RemoveKey`, `EncodeYAML` |

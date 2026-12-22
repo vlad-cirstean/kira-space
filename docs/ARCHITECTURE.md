@@ -46,6 +46,7 @@ fact goes in its topic file; a new topic gets a new file and a line here.
 - [`mobile.md`](architecture/mobile.md): Mobile agents web.
 - [`docker.md`](architecture/docker.md): Docker module.
 - [`gpui-backend.md`](architecture/gpui-backend.md): GPUI backend seam (frame format, control messages, host calls, generated types).
+- [`gpui-testing.md`](architecture/gpui-testing.md): UI specs on GPUI (driver seam, `kira-testhost` protocol, marks).
 - [`studio-mcp.md`](architecture/studio-mcp.md): Approvals surface, Studio MCP server (DB MCP).
 - [`environments.md`](architecture/environments.md): Environments (files, secrets, binding and precedence, services, migration).
 - [`config-files.md`](architecture/config-files.md): Config files, Config sync.

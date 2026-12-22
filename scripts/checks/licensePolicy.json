@@ -116,6 +116,9 @@
       "libc": {
         "reviewed": "2026-12-22"
       },
+      "log": {
+        "reviewed": "2026-12-22"
+      },
       "lsp-types": {
         "reviewed": "2026-12-22"
       },
@@ -498,8 +501,14 @@
       "clsx": {
         "reviewed": "baseline"
       },
+      "css-select": {
+        "reviewed": "2026-12-22"
+      },
       "dependency-cruiser": {
         "reviewed": "2026-12-08"
+      },
+      "domhandler": {
+        "reviewed": "2026-12-22"
       },
       "dompurify": {
         "reviewed": "baseline"

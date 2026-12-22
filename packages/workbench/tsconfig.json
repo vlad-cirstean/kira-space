@@ -14,7 +14,8 @@
     // apps type-check this source.
     "paths": {
       "@shared/*": ["../shared/*"],
-      "@theme/*": ["../theme/src/*"]
+      "@theme/*": ["../theme/src/*"],
+      "@workbench/*": ["./src/*"]
     }
   },
   "include": ["src/**/*.ts"]

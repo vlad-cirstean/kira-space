@@ -1,0 +1,18 @@
+{
+  // Residue report of the spec conversion, not part of `typecheck`:
+  // `tsgo --noEmit -p apps/kira-space/tsconfig.neutral.json`.
+  "extends": "./tsconfig.tests.json",
+  "compilerOptions": {
+    "paths": {
+      "@shared/*": ["../../packages/shared/*"],
+      "@theme/*": ["../../packages/theme/src/*"],
+      "@workbench/testing/ui/driver/api": [
+        "../../packages/workbench/src/testing/ui/driver/surface.ts"
+      ],
+      "@workbench/*": ["../../packages/workbench/src/*"],
+      "@kira/git-ipc": ["../../packages/git-ipc/src/index.ts"],
+      "@kira/git-ipc/codec": ["../../packages/git-ipc/src/codec.ts"],
+      "@kira/git-core/testing/packedChunk": ["../../packages/git-core/src/testing/packedChunk.ts"]
+    }
+  }
+}

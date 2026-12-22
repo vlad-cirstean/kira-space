@@ -8,6 +8,8 @@ publish = false
 
 [workspace.dependencies]
 harness = { path = "harness" }
+kira-backend = { path = "crates/kira-backend" }
+kira-ui = { path = "crates/kira-ui" }
 kira-wire = { path = "crates/kira-wire" }
 async-channel = "2.5.0"
 flatbuffers = "=25.9.23"
