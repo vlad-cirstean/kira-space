@@ -12,7 +12,6 @@ import (
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/editorlaunch"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/filehandlers"
 	"github.com/kirathecat/kira-studio/apps/kira-space/internal/localauth"
-	"github.com/kirathecat/kira-studio/internal/flowtest"
 	"github.com/kirathecat/kira-studio/internal/ids"
 	"github.com/kirathecat/kira-studio/internal/keepawake"
 	"github.com/kirathecat/kira-studio/internal/shell"
@@ -38,12 +37,9 @@ func buildOptions(boot *appboot.Boot, server *sidecar.Server) appwire.Options {
 }
 
 // bind gives wired its window manager over the shell and returns what answers the shell.
-func bind(boot *appboot.Boot, wired *appwire.Wired, server *sidecar.Server) (sidecar.Handlers, *hostadapter.Windows, error) {
+func bind(boot *appboot.Boot, wired *appwire.Wired, server *sidecar.Server) (sidecar.Handlers, *hostadapter.Windows) {
 	services := wired.Bound()
-	bindings, err := sidecar.NewBindings(services, flowtest.BoundMethods(services))
-	if err != nil {
-		return sidecar.Handlers{}, nil, err
-	}
+	bindings := sidecar.NewBindings(services)
 
 	notifier := hostadapter.Notifier{Host: server}
 	wired.AgentNotify.SetSink(agentnotify.SinkFor(notifier))
@@ -109,7 +105,7 @@ func bind(boot *appboot.Boot, wired *appwire.Wired, server *sidecar.Server) (sid
 		},
 		Window: windows.Report,
 		Quit:   wired.Quitter.RequestQuit,
-	}, windows, nil
+	}, windows
 }
 
 func openFirstWindows(boot *appboot.Boot, windows *hostadapter.Windows) {

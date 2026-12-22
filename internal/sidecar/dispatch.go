@@ -8,22 +8,14 @@ import (
 	"log/slog"
 	"reflect"
 	"runtime/debug"
-	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
+	"github.com/kirathecat/kira-studio/internal/boundmethods"
 	"github.com/kirathecat/kira-studio/internal/ipcerr"
 )
 
-// Methods a bound service has for its host, never callable from the shell (Wails bindings.go).
-var reservedMethods = map[string]bool{
-	"ServiceName": true, "ServiceStartup": true, "ServiceShutdown": true, "ServeHTTP": true,
-}
-
-var (
-	contextType = reflect.TypeFor[context.Context]()
-	errorType   = reflect.TypeFor[error]()
-)
+var errorType = reflect.TypeFor[error]()
 
 type boundMethod struct {
 	fn           reflect.Value
@@ -36,32 +28,13 @@ type Bindings struct {
 	methods map[string]boundMethod
 }
 
-// NewBindings binds names, each "Service.Method" of one of services.
-func NewBindings(services []application.Service, names []string) (*Bindings, error) {
-	byName := map[string]reflect.Value{}
-	for _, s := range services {
-		v := reflect.ValueOf(s.Instance())
-		t := strings.TrimPrefix(v.Type().String(), "*")
-		byName[t[strings.LastIndex(t, ".")+1:]] = v
-	}
+// NewBindings binds every method boundmethods finds on services.
+func NewBindings(services []application.Service) *Bindings {
 	d := &Bindings{methods: map[string]boundMethod{}}
-	for _, name := range names {
-		service, method, _ := strings.Cut(name, ".")
-		if reservedMethods[method] {
-			continue
-		}
-		v, ok := byName[service]
-		if !ok {
-			return nil, fmt.Errorf("sidecar: method %s: no service %s", name, service)
-		}
-		fn := v.MethodByName(method)
-		if !fn.IsValid() {
-			return nil, fmt.Errorf("sidecar: method %s: no such method", name)
-		}
-		ft := fn.Type()
-		d.methods[name] = boundMethod{fn: fn, needsContext: ft.NumIn() > 0 && ft.In(0) == contextType}
+	for _, m := range boundmethods.Of(services) {
+		d.methods[m.FullName()] = boundMethod{fn: m.Func(), needsContext: m.Context}
 	}
-	return d, nil
+	return d
 }
 
 // Call runs name with args, each decoded on its own. A method's error, a bad argument and a panic

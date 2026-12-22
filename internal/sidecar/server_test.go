@@ -34,10 +34,6 @@ func (p *Probe) Wait(ctx context.Context) error {
 }
 func (p *Probe) ServiceShutdown() error { return nil }
 
-var probeNames = []string{
-	"Probe.Echo", "Probe.Nothing", "Probe.Fail", "Probe.Boom", "Probe.Big", "Probe.Wait", "Probe.ServiceShutdown",
-}
-
 // shellEnd is the Rust side of the pipe: it reads whole messages.
 type shellEnd struct {
 	t       *testing.T
@@ -82,10 +78,7 @@ func start(t *testing.T, h func(*sidecar.Server) sidecar.Handlers) (*shellEnd, *
 
 func probeHandlers(t *testing.T, p *Probe) func(*sidecar.Server) sidecar.Handlers {
 	return func(*sidecar.Server) sidecar.Handlers {
-		d, err := sidecar.NewBindings([]application.Service{application.NewService(p)}, probeNames)
-		if err != nil {
-			t.Fatal(err)
-		}
+		d := sidecar.NewBindings([]application.Service{application.NewService(p)})
 		return sidecar.Handlers{Bindings: d}
 	}
 }
@@ -228,10 +221,7 @@ func TestPriorityAndChunks(t *testing.T) {
 func TestEventsPrecedeTheResultAndCarryTheirTarget(t *testing.T) {
 	sh, _ := start(t, func(srv *sidecar.Server) sidecar.Handlers {
 		em := &emitting{srv: srv}
-		d, err := sidecar.NewBindings([]application.Service{application.NewService(em)}, []string{"emitting.Run"})
-		if err != nil {
-			t.Fatal(err)
-		}
+		d := sidecar.NewBindings([]application.Service{application.NewService(em)})
 		return sidecar.Handlers{Bindings: d}
 	})
 	sh.call(1, "emitting.Run", `[]`)

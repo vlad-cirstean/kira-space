@@ -62,10 +62,7 @@ func run() int {
 	})
 	wired.StartMobile()
 
-	handlers, windows, err := bind(boot, wired, server)
-	if err != nil {
-		reporter.Fatal(startupfail.StepRun, err)
-	}
+	handlers, windows := bind(boot, wired, server)
 	server.Serve(handlers)
 	openFirstWindows(boot, windows)
 
