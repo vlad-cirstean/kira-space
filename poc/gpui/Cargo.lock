@@ -3944,6 +3944,8 @@ dependencies = [
  "gpui-component",
  "harness",
  "merman",
+ "roxmltree",
+ "serde_json",
 ]
 
 [[package]]
@@ -7167,6 +7169,7 @@ dependencies = [
  "gpui",
  "gpui-component",
  "harness",
+ "libc",
 ]
 
 [[package]]

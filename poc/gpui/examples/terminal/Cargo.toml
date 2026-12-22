@@ -11,3 +11,4 @@ gpui-component.workspace = true
 anyhow = "1"
 alacritty_terminal.workspace = true
 async-channel = "2.5.0"
+libc = "0.2"
