@@ -8,7 +8,7 @@ publish.workspace = true
 harness.workspace = true
 grid = { path = "../grid" }
 gpui = { workspace = true, features = ["test-support"] }
-gpui_platform.workspace = true
+gpui_platform = { workspace = true, features = ["test-support"] }
 gpui-component.workspace = true
 gpui-kit-assets.workspace = true
 anyhow = "1"
