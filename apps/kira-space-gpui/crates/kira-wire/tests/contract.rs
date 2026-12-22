@@ -199,20 +199,16 @@ fn contracts_round_trip() {
     for key in table.keys.keys().filter(|key| !used.contains(key.as_str())) {
         failures.push(format!("stale row {key}"));
     }
-    let none = table
-        .keys
-        .values()
-        .filter(|row| matches!(row, Row::None(_)))
-        .count();
+    let none: usize = untyped.values().sum();
     if none > table.max_none {
         failures.push(format!(
-            "{none} rows with no type, at most {}",
+            "{none} values with no type, at most {}",
             table.max_none
         ));
     }
 
     println!("{} files, typed values: {counts:?}", files.len());
-    println!("{none} rows with no type: {untyped:?}");
+    println!("{none} values with no type: {untyped:?}");
     assert!(
         failures.is_empty(),
         "{} failures:\n{}",
