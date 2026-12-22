@@ -589,6 +589,16 @@ pub fn start_edit(
         window,
         |t, _, ev: &InputEvent, window, cx| match ev {
             InputEvent::PressEnter { shift: false, .. } => {
+                // The key's own newline reaches the field before this event does.
+                if let Some(editor) = &t.delegate().editor {
+                    let value = editor.state.read(cx).value();
+                    if let Some(kept) = value.strip_suffix('\n') {
+                        let kept = kept.to_owned();
+                        editor
+                            .state
+                            .update(cx, |state, cx| state.set_value(kept, window, cx));
+                    }
+                }
                 if commit_edit(t, window, cx) {
                     move_lead(t, 1, 0, false, cx);
                 }
