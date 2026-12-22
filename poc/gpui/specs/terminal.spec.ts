@@ -444,3 +444,54 @@ test('a recorded byte stream replays', async () => {
   await shows(app, 'second');
   expect((await rowNodes(app))[1]?.color).toBe('#4e9a06');
 }, 60_000);
+
+// Thresholds are the spike's limits. Numbers are printed for the results file.
+test('50 MB of output: no long stall, input survives, memory stays bounded', async () => {
+  const MB = 1 << 20;
+  const path = join(dir, 'big.txt');
+  execFileSync('bash', ['-c', `base64 /dev/urandom | head -c ${50 * MB} > ${path}`]);
+  const a = await script(
+    [
+      'stty -echo',
+      'echo READY',
+      'for i in 1 2; do',
+      `  read -r _; cat ${path}; echo; echo DONE$i`,
+      '  IFS= read -rsn1 k; echo "got$i:$k"',
+      'done',
+      'sleep 100',
+    ].join('\n'),
+  );
+  await shows(a, 'READY');
+  // When the row ending the output and the echoed key first show, read from the same snapshots.
+  const finish = async (run: number): Promise<[number, number]> => {
+    let done = 0;
+    for (;;) {
+      const lines = await screen(a);
+      const now = performance.now();
+      if (!done && lines.includes(`DONE${run}`)) done = now;
+      if (done && lines.includes(`got${run}:k`)) return [done, now];
+      await sleep(5);
+    }
+  };
+  const startRss = Number((await state(a)).attrs.rssKb);
+  for (const run of [1, 2]) {
+    await a.press('ctrl-f9');
+    const began = performance.now();
+    await a.press('enter');
+    await sleep(200);
+    await a.type('k');
+    expect(await screen(a)).not.toContain(`DONE${run}`);
+    const [done, echoed] = await finish(run);
+    const after = (await state(a)).attrs;
+    const gap = Number(after.maxGapMs);
+    console.log(
+      `run ${run}: ${Math.round(done - began)} ms, largest gap ${gap} ms, ` +
+        `key echoed ${Math.round(echoed - done)} ms after the end, ` +
+        `rss ${startRss} -> ${after.rssKb} KiB, history ${after.history}`,
+    );
+    expect(gap).toBeLessThanOrEqual(100);
+    expect(echoed - done).toBeLessThanOrEqual(100);
+  }
+  // Scrollback holds 5,000 lines of the window's width.
+  expect(Number((await state(a)).attrs.rssKb) - startRss).toBeLessThan(150 * 1024);
+}, 300_000);
