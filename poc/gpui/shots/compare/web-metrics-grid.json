@@ -1,0 +1,1437 @@
+{
+  "grid": {
+    "region": {
+      "w": 746,
+      "h": 440
+    },
+    "nodes": [
+      {
+        "id": "grid-header:id",
+        "rect": {
+          "x": 56,
+          "y": 0,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "id",
+            "rect": {
+              "x": 64,
+              "y": 7,
+              "w": 13.2,
+              "h": 14
+            },
+            "fontSize": 11,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          },
+          {
+            "text": "PK",
+            "rect": {
+              "x": 115,
+              "y": 7.5,
+              "w": 12,
+              "h": 13
+            },
+            "fontSize": 10,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(213, 180, 73)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:0:id",
+        "rect": {
+          "x": 56,
+          "y": 29,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "0",
+            "rect": {
+              "x": 135.8,
+              "y": 35,
+              "w": 7.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(180, 199, 158)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:1:id",
+        "rect": {
+          "x": 56,
+          "y": 57,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "1",
+            "rect": {
+              "x": 135.8,
+              "y": 63,
+              "w": 7.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(180, 199, 158)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:2:id",
+        "rect": {
+          "x": 56,
+          "y": 85,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "2",
+            "rect": {
+              "x": 135.8,
+              "y": 91,
+              "w": 7.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(180, 199, 158)"
+          }
+        ]
+      },
+      {
+        "id": "grid-header:active",
+        "rect": {
+          "x": 152,
+          "y": 0,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "active",
+            "rect": {
+              "x": 160,
+              "y": 7,
+              "w": 39.6,
+              "h": 14
+            },
+            "fontSize": 11,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:0:active",
+        "rect": {
+          "x": 152,
+          "y": 29,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "true",
+            "rect": {
+              "x": 161,
+              "y": 35,
+              "w": 28.8,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(110, 159, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:1:active",
+        "rect": {
+          "x": 152,
+          "y": 57,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "false",
+            "rect": {
+              "x": 161,
+              "y": 63,
+              "w": 36,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(110, 159, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:2:active",
+        "rect": {
+          "x": 152,
+          "y": 85,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "true",
+            "rect": {
+              "x": 161,
+              "y": 91,
+              "w": 28.8,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(110, 159, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-header:created_at",
+        "rect": {
+          "x": 248,
+          "y": 0,
+          "w": 164,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "created_at",
+            "rect": {
+              "x": 256,
+              "y": 7,
+              "w": 66,
+              "h": 14
+            },
+            "fontSize": 11,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:0:created_at",
+        "rect": {
+          "x": 248,
+          "y": 29,
+          "w": 164,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "2024-01-15T10:23:45Z",
+            "rect": {
+              "x": 257,
+              "y": 35,
+              "w": 144,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(194, 150, 196)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:1:created_at",
+        "rect": {
+          "x": 248,
+          "y": 57,
+          "w": 164,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "2024-01-15T10:23:45Z",
+            "rect": {
+              "x": 257,
+              "y": 63,
+              "w": 144,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(194, 150, 196)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:2:created_at",
+        "rect": {
+          "x": 248,
+          "y": 85,
+          "w": 164,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "2024-01-15T10:23:45Z",
+            "rect": {
+              "x": 257,
+              "y": 91,
+              "w": 144,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(194, 150, 196)"
+          }
+        ]
+      },
+      {
+        "id": "grid-header:col1",
+        "rect": {
+          "x": 412,
+          "y": 0,
+          "w": 106,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "col1",
+            "rect": {
+              "x": 420,
+              "y": 7,
+              "w": 26.4,
+              "h": 14
+            },
+            "fontSize": 11,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:0:col1",
+        "rect": {
+          "x": 412,
+          "y": 29,
+          "w": 106,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "row 0 col 1",
+            "rect": {
+              "x": 421,
+              "y": 35,
+              "w": 79.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:1:col1",
+        "rect": {
+          "x": 412,
+          "y": 57,
+          "w": 106,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "row 1 col 1",
+            "rect": {
+              "x": 421,
+              "y": 63,
+              "w": 79.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:2:col1",
+        "rect": {
+          "x": 412,
+          "y": 85,
+          "w": 106,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "row 2 col 1",
+            "rect": {
+              "x": 421,
+              "y": 91,
+              "w": 79.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-gutter:0",
+        "rect": {
+          "x": 0,
+          "y": 29,
+          "w": 56,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "1",
+            "rect": {
+              "x": 41,
+              "y": 36.5,
+              "w": 6,
+              "h": 13
+            },
+            "fontSize": 10,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(142, 142, 151)"
+          }
+        ]
+      },
+      {
+        "id": "grid-gutter:1",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 56,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "2",
+            "rect": {
+              "x": 41,
+              "y": 64.5,
+              "w": 6,
+              "h": 13
+            },
+            "fontSize": 10,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(142, 142, 151)"
+          }
+        ]
+      },
+      {
+        "id": "grid-gutter:2",
+        "rect": {
+          "x": 0,
+          "y": 85,
+          "w": 56,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "3",
+            "rect": {
+              "x": 41,
+              "y": 92.5,
+              "w": 6,
+              "h": 13
+            },
+            "fontSize": 10,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(142, 142, 151)"
+          }
+        ]
+      }
+    ]
+  },
+  "gridSelection": {
+    "region": {
+      "w": 746,
+      "h": 440
+    },
+    "nodes": [
+      {
+        "id": "grid-header:id",
+        "rect": {
+          "x": 56,
+          "y": 0,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "id",
+            "rect": {
+              "x": 64,
+              "y": 7,
+              "w": 13.2,
+              "h": 14
+            },
+            "fontSize": 11,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          },
+          {
+            "text": "PK",
+            "rect": {
+              "x": 115,
+              "y": 7.5,
+              "w": 12,
+              "h": 13
+            },
+            "fontSize": 10,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(213, 180, 73)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:0:id",
+        "rect": {
+          "x": 56,
+          "y": 29,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgb(54, 54, 60)",
+        "texts": [
+          {
+            "text": "0",
+            "rect": {
+              "x": 135.8,
+              "y": 35,
+              "w": 7.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(180, 199, 158)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:1:id",
+        "rect": {
+          "x": 56,
+          "y": 57,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgb(54, 54, 60)",
+        "texts": [
+          {
+            "text": "1",
+            "rect": {
+              "x": 135.8,
+              "y": 63,
+              "w": 7.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(180, 199, 158)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:2:id",
+        "rect": {
+          "x": 56,
+          "y": 85,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgb(54, 54, 60)",
+        "texts": [
+          {
+            "text": "2",
+            "rect": {
+              "x": 135.8,
+              "y": 91,
+              "w": 7.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(180, 199, 158)"
+          }
+        ]
+      },
+      {
+        "id": "grid-header:active",
+        "rect": {
+          "x": 152,
+          "y": 0,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "active",
+            "rect": {
+              "x": 160,
+              "y": 7,
+              "w": 39.6,
+              "h": 14
+            },
+            "fontSize": 11,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:0:active",
+        "rect": {
+          "x": 152,
+          "y": 29,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgb(54, 54, 60)",
+        "texts": [
+          {
+            "text": "true",
+            "rect": {
+              "x": 161,
+              "y": 35,
+              "w": 28.8,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(110, 159, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:1:active",
+        "rect": {
+          "x": 152,
+          "y": 57,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgb(54, 54, 60)",
+        "texts": [
+          {
+            "text": "false",
+            "rect": {
+              "x": 161,
+              "y": 63,
+              "w": 36,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(110, 159, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:2:active",
+        "rect": {
+          "x": 152,
+          "y": 85,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgb(54, 54, 60)",
+        "texts": [
+          {
+            "text": "true",
+            "rect": {
+              "x": 161,
+              "y": 91,
+              "w": 28.8,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(110, 159, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-header:created_at",
+        "rect": {
+          "x": 248,
+          "y": 0,
+          "w": 164,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "created_at",
+            "rect": {
+              "x": 256,
+              "y": 7,
+              "w": 66,
+              "h": 14
+            },
+            "fontSize": 11,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:0:created_at",
+        "rect": {
+          "x": 248,
+          "y": 29,
+          "w": 164,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "2024-01-15T10:23:45Z",
+            "rect": {
+              "x": 257,
+              "y": 35,
+              "w": 144,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(194, 150, 196)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:1:created_at",
+        "rect": {
+          "x": 248,
+          "y": 57,
+          "w": 164,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "2024-01-15T10:23:45Z",
+            "rect": {
+              "x": 257,
+              "y": 63,
+              "w": 144,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(194, 150, 196)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:2:created_at",
+        "rect": {
+          "x": 248,
+          "y": 85,
+          "w": 164,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "2024-01-15T10:23:45Z",
+            "rect": {
+              "x": 257,
+              "y": 91,
+              "w": 144,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(194, 150, 196)"
+          }
+        ]
+      },
+      {
+        "id": "grid-header:col1",
+        "rect": {
+          "x": 412,
+          "y": 0,
+          "w": 106,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "col1",
+            "rect": {
+              "x": 420,
+              "y": 7,
+              "w": 26.4,
+              "h": 14
+            },
+            "fontSize": 11,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:0:col1",
+        "rect": {
+          "x": 412,
+          "y": 29,
+          "w": 106,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "row 0 col 1",
+            "rect": {
+              "x": 421,
+              "y": 35,
+              "w": 79.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:1:col1",
+        "rect": {
+          "x": 412,
+          "y": 57,
+          "w": 106,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "row 1 col 1",
+            "rect": {
+              "x": 421,
+              "y": 63,
+              "w": 79.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:2:col1",
+        "rect": {
+          "x": 412,
+          "y": 85,
+          "w": 106,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "row 2 col 1",
+            "rect": {
+              "x": 421,
+              "y": 91,
+              "w": 79.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-gutter:0",
+        "rect": {
+          "x": 0,
+          "y": 29,
+          "w": 56,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "1",
+            "rect": {
+              "x": 41,
+              "y": 36.5,
+              "w": 6,
+              "h": 13
+            },
+            "fontSize": 10,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(142, 142, 151)"
+          }
+        ]
+      },
+      {
+        "id": "grid-gutter:1",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 56,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "2",
+            "rect": {
+              "x": 41,
+              "y": 64.5,
+              "w": 6,
+              "h": 13
+            },
+            "fontSize": 10,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(142, 142, 151)"
+          }
+        ]
+      },
+      {
+        "id": "grid-gutter:2",
+        "rect": {
+          "x": 0,
+          "y": 85,
+          "w": 56,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "3",
+            "rect": {
+              "x": 41,
+              "y": 92.5,
+              "w": 6,
+              "h": 13
+            },
+            "fontSize": 10,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(142, 142, 151)"
+          }
+        ]
+      }
+    ]
+  },
+  "gridEditor": {
+    "region": {
+      "w": 746,
+      "h": 258
+    },
+    "nodes": [
+      {
+        "id": "grid-header:id",
+        "rect": {
+          "x": 56,
+          "y": 0,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "id",
+            "rect": {
+              "x": 64,
+              "y": 7,
+              "w": 13.2,
+              "h": 14
+            },
+            "fontSize": 11,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          },
+          {
+            "text": "PK",
+            "rect": {
+              "x": 115,
+              "y": 7.5,
+              "w": 12,
+              "h": 13
+            },
+            "fontSize": 10,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(213, 180, 73)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:0:id",
+        "rect": {
+          "x": 56,
+          "y": 29,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "0",
+            "rect": {
+              "x": 135.8,
+              "y": 35,
+              "w": 7.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(180, 199, 158)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:1:id",
+        "rect": {
+          "x": 56,
+          "y": 57,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "1",
+            "rect": {
+              "x": 135.8,
+              "y": 63,
+              "w": 7.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(180, 199, 158)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:2:id",
+        "rect": {
+          "x": 56,
+          "y": 85,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "2",
+            "rect": {
+              "x": 135.8,
+              "y": 91,
+              "w": 7.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(180, 199, 158)"
+          }
+        ]
+      },
+      {
+        "id": "grid-header:active",
+        "rect": {
+          "x": 152,
+          "y": 0,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "active",
+            "rect": {
+              "x": 160,
+              "y": 7,
+              "w": 39.6,
+              "h": 14
+            },
+            "fontSize": 11,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:0:active",
+        "rect": {
+          "x": 152,
+          "y": 29,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "true",
+            "rect": {
+              "x": 161,
+              "y": 35,
+              "w": 28.8,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(110, 159, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:1:active",
+        "rect": {
+          "x": 152,
+          "y": 57,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "false",
+            "rect": {
+              "x": 161,
+              "y": 63,
+              "w": 36,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(110, 159, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:2:active",
+        "rect": {
+          "x": 152,
+          "y": 85,
+          "w": 96,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "true",
+            "rect": {
+              "x": 161,
+              "y": 91,
+              "w": 28.8,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(110, 159, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-header:created_at",
+        "rect": {
+          "x": 248,
+          "y": 0,
+          "w": 164,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "created_at",
+            "rect": {
+              "x": 256,
+              "y": 7,
+              "w": 66,
+              "h": 14
+            },
+            "fontSize": 11,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:0:created_at",
+        "rect": {
+          "x": 248,
+          "y": 29,
+          "w": 164,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "2024-01-15T10:23:45Z",
+            "rect": {
+              "x": 257,
+              "y": 35,
+              "w": 144,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(194, 150, 196)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:1:created_at",
+        "rect": {
+          "x": 248,
+          "y": 57,
+          "w": 164,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "2024-01-15T10:23:45Z",
+            "rect": {
+              "x": 257,
+              "y": 63,
+              "w": 144,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(194, 150, 196)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:2:created_at",
+        "rect": {
+          "x": 248,
+          "y": 85,
+          "w": 164,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "2024-01-15T10:23:45Z",
+            "rect": {
+              "x": 257,
+              "y": 91,
+              "w": 144,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(194, 150, 196)"
+          }
+        ]
+      },
+      {
+        "id": "grid-header:col1",
+        "rect": {
+          "x": 412,
+          "y": 0,
+          "w": 106,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "col1",
+            "rect": {
+              "x": 420,
+              "y": 7,
+              "w": 26.4,
+              "h": 14
+            },
+            "fontSize": 11,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:0:col1",
+        "rect": {
+          "x": 412,
+          "y": 29,
+          "w": 106,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": []
+      },
+      {
+        "id": "grid-cell:1:col1",
+        "rect": {
+          "x": 412,
+          "y": 57,
+          "w": 106,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "row 1 col 1",
+            "rect": {
+              "x": 421,
+              "y": 63,
+              "w": 79.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-cell:2:col1",
+        "rect": {
+          "x": 412,
+          "y": 85,
+          "w": 106,
+          "h": 28
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": [
+          {
+            "text": "row 2 col 1",
+            "rect": {
+              "x": 421,
+              "y": 91,
+              "w": 79.2,
+              "h": 16
+            },
+            "fontSize": 12,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(212, 212, 216)"
+          }
+        ]
+      },
+      {
+        "id": "grid-gutter:0",
+        "rect": {
+          "x": 0,
+          "y": 29,
+          "w": 56,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "1",
+            "rect": {
+              "x": 41,
+              "y": 36.5,
+              "w": 6,
+              "h": 13
+            },
+            "fontSize": 10,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(142, 142, 151)"
+          }
+        ]
+      },
+      {
+        "id": "grid-gutter:1",
+        "rect": {
+          "x": 0,
+          "y": 57,
+          "w": 56,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "2",
+            "rect": {
+              "x": 41,
+              "y": 64.5,
+              "w": 6,
+              "h": 13
+            },
+            "fontSize": 10,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(142, 142, 151)"
+          }
+        ]
+      },
+      {
+        "id": "grid-gutter:2",
+        "rect": {
+          "x": 0,
+          "y": 85,
+          "w": 56,
+          "h": 28
+        },
+        "background": "rgb(33, 33, 37)",
+        "texts": [
+          {
+            "text": "3",
+            "rect": {
+              "x": 41,
+              "y": 92.5,
+              "w": 6,
+              "h": 13
+            },
+            "fontSize": 10,
+            "fontFamily": "JetBrains Mono, Menlo, monospace",
+            "color": "rgb(142, 142, 151)"
+          }
+        ]
+      },
+      {
+        "id": "cell-editor",
+        "rect": {
+          "x": 412,
+          "y": 34,
+          "w": 106,
+          "h": 18
+        },
+        "background": "rgba(0, 0, 0, 0)",
+        "texts": []
+      }
+    ],
+    "editorValue": "row 0 col 1",
+    "editorStyle": {
+      "fontSize": "12px",
+      "color": "rgb(212, 212, 216)",
+      "outline": "1px solid rgb(161, 161, 170)",
+      "paddingLeft": "0px",
+      "height": "18px",
+      "background": "rgba(0, 0, 0, 0)"
+    }
+  }
+}
