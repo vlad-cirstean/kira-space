@@ -1,8 +1,8 @@
-# v0.4.6
+# v0.4.7
 
-Chapter v0.4.6 (patch), branch `chapter/v0.4.6`, tag `v0.4.6`. First phase `P952` (highest phase: `P951`, chapter
-v0.4.5 close). Starts from `main` after chapter v0.4.5. Prepared 2026-12-20; the owner runs it right after v0.4.5
-(2026-12-21). Re-read the highest `P` before opening it.
+Chapter v0.4.7 (patch), branch `chapter/v0.4.7`, tag `v0.4.7`. Prepared 2026-12-20. Runs after the GPUI experiment
+chapter v0.4.6 (owner 2026-12-22). Re-read the highest `P` (newest history file and open chapter) and renumber every
+phase and cross-reference before opening it; the numbers below assumed `P951` as the highest.
 
 Owner requests 2026-12-20, after the contracts analysis (scratchpad `analysis-contracts.md`):
 - Contracts (`apps/kira-space/tests/contract/*.json`, 305 files, 47.9k lines) shrink only with a typed loader: the
@@ -39,6 +39,6 @@ Owner 2026-12-17 (standing): continue without stopping to ask; report defaults a
 | P961: git-core copies onto git-ipc | Delete git-core's structural copies of git-ipc `contract.ts` types (`model/remote.ts`, `worktree/label.ts`, operation, preflight, stash, commit, diff; about 477 clone lines) and import the originals. Not the bindings re-export step. About -450 lines. | Open |
 | P962: ADE wire types from the bindings | `frontend/src/ade/v2/wire.ts` (1,401 lines, 166 types, 138 importers) re-exports the generated `adewire` bindings (142 of 166 names match one to one); the 24 hand types and literal unions stay, with Go constants added where a union needs them; the bridge facade drops the ADE `trust<>` casts. Typecheck is the safety net: CI `checks (Linux)` generates bindings before `bun run typecheck`, and `@bindings/*` already resolves. Plan lists every union and nullability mismatch and decides enum or hand type per case. About -1.15k to -1.4k lines. Owner flag: none expected; the plan reports any user-visible change. | Open |
 | P963: gitrpc direct dispatch | `GitService` methods call the typed gitrpc functions directly: delete the 56-entry string `requestHandlers` map (`internal/gitrpc/handlers.go`), the `callGit` marshal round trip and the per-op param structs; `boundGit.ts` keeps its surface; the flowharness `boundCall` switch (`flowharness/boundgit.go`) calls the same typed methods. Wire unchanged for the frontend. Flow and contract tests that route by string name move with it. About -400 to -500 lines. | Open |
-| P964: Close the chapter | Per root `CLAUDE.md` "Closing a chapter": mark this row Done and write its Result, append the `<!-- chapter v0.4.6 -->` history block, `git rm -r docs/v0.4.6/`, push, open the PR. Done by one Sonnet implementer, no plan. | Open |
+| P964: Close the chapter | Per root `CLAUDE.md` "Closing a chapter": mark this row Done and write its Result, append the `<!-- chapter v0.4.7 -->` history block, `git rm -r docs/v0.4.7/`, push, open the PR. Done by one Sonnet implementer, no plan. | Open |
 
 ## Results
