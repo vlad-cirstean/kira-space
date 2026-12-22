@@ -37,6 +37,33 @@ typecheck_targets() {
   done | tr ' ' '\n' | sort -u
 }
 
+# rust_targets <file list>: prints `all` or the crates of apps/kira-space-gpui the list touches.
+# A crate is named after its directory.
+rust_targets() {
+  if any "$1" '^apps/kira-space-gpui/[^/]+\.(toml|lock)$'; then
+    echo all
+    return 0
+  fi
+  _rs="$(printf '%s\n' "$1" |
+    sed -nE 's#^apps/kira-space-gpui/((crates|examples)/[^/]+|harness)/.*#\1#p' | sort -u)"
+  for _c in $_rs; do
+    # A removed crate has no directory left to name.
+    if [ ! -f "apps/kira-space-gpui/$_c/Cargo.toml" ]; then
+      echo all
+      return 0
+    fi
+  done
+  for _c in $_rs; do basename "$_c"; done
+}
+
+# rust_check <targets> [option]: `rust-check.sh` on the targets `rust_targets` printed.
+rust_check() {
+  _t="$1"
+  [ "$_t" = all ] && _t=""
+  # shellcheck disable=SC2086
+  sh scripts/rust-check.sh ${2:-} $_t
+}
+
 go_mod_dir() {
   _d="$1"
   while [ "$_d" != "." ] && [ "$_d" != "/" ] && [ ! -f "$_d/go.mod" ]; do

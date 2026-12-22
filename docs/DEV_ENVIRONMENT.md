@@ -1115,3 +1115,12 @@ check through the script: type error, clippy warning and failing test each fail 
 are not rebuilt there; a fresh `check` takes under 1 s; two checks at once stay correct (about 1 s each). A target
 binary's name is shared between worktrees: run it right after building it.
 
+`bun run rust-check [crate...]` runs every Rust check: format, `lint:crates`, unused dependencies, clippy, tests and
+the generated wire code. Named crates limit format, clippy and tests to them and their dependents. `bun run lint:rust`
+skips tests and generated code. Pre-commit runs the latter for touched crates; pre-push runs `rust-check`, and only
+`rust-check.sh --generated` when Go or `.fbs` files change without a crate.
+
+Unused dependencies need `cargo-shear` as well as the `unused_dependencies` lint: the lint stays silent about an
+unused dependency that another dependency also pulls in. `scripts/install-cargo-shear.sh` builds the pinned version
+into `.tools/` on first use (about a minute).
+

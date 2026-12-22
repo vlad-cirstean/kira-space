@@ -12,6 +12,11 @@ fi
 FILES="$(git diff --cached --name-only --diff-filter=ACMRD)"
 [ -n "$FILES" ] || exit 0
 
+RUST="$(rust_targets "$FILES")"
+if [ -n "$RUST" ]; then
+  rust_check "$RUST" --quick
+fi
+
 TARGETS="$(typecheck_targets "$FILES")"
 if is_full "$FILES" || printf '%s\n' "$TARGETS" | grep -qx full; then
   echo "pre-commit: config or shared files changed, full run"
@@ -21,7 +26,7 @@ if is_full "$FILES" || printf '%s\n' "$TARGETS" | grep -qx full; then
 fi
 
 bunx biome check --staged --no-errors-on-unmatched
-if any "$FILES" '\.(ts|mts|vue|css|astro|js|go)$|^internal/llmprompts/|^packages/theme/src/i18n/'; then
+if any "$FILES" '\.(ts|mts|vue|css|astro|js|go|rs)$|^internal/llmprompts/|^packages/theme/src/i18n/'; then
   bun run lint:rules
 elif any "$FILES" '\.(md|mdx)$'; then
   bun site/scripts/check-docs.ts
