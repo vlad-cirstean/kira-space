@@ -60,18 +60,13 @@ const ACCEPTED: { match: (v: Value) => boolean; reason: string }[] = [
 const out = (text: string) => process.stdout.write(`${text}\n`);
 
 const run = async (cmd: string[], env: Record<string, string> = {}): Promise<string> => {
-  const proc = Bun.spawn(cmd, {
-    stdout: 'pipe',
-    stderr: 'pipe',
-    env: { ...process.env, ...env },
-  });
-  const [out, err, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ]);
-  if (code !== 0 && !cmd.includes('compare')) throw new Error(`${cmd.join(' ')}\n${out}${err}`);
-  return out + err;
+  const r = await Bun.$`${cmd}`
+    .env({ ...process.env, ...env })
+    .quiet()
+    .nothrow();
+  const text = r.stdout.toString() + r.stderr.toString();
+  if (r.exitCode !== 0 && !cmd.includes('compare')) throw new Error(`${cmd.join(' ')}\n${text}`);
+  return text;
 };
 
 const hex = (css: string | null | undefined): string | null => {
@@ -190,7 +185,7 @@ const px = (img: Image, x: number, y: number): [number, number, number] => {
   const i = (y * img.w + x) * 3;
   return [img.data[i] as number, img.data[i + 1] as number, img.data[i + 2] as number];
 };
-const diff = (a: number[], b: number[]) =>
+const channelGap = (a: number[], b: number[]) =>
   Math.max(
     Math.abs((a[0] as number) - (b[0] as number)),
     Math.abs((a[1] as number) - (b[1] as number)),
@@ -230,7 +225,7 @@ const measureLine = (img: Image, bg: number[], i: number): LineInk => {
   for (let x = 0; x < img.w; x++) {
     for (let y = y0; y < y1; y++) {
       const c = px(img, x, y);
-      const d = diff(c, bg);
+      const d = channelGap(c, bg);
       if (d <= INK) continue;
       const css = x / SCALE;
       if (css < NUMBER_ZONE) {
