@@ -19,6 +19,7 @@ import {
   neutralTokenHits,
   oversizeVueHit,
   ownerSettingHits,
+  pendingWideCommentHits,
   piniaHits,
   rawIdHits,
   rawSqlHits,
@@ -28,6 +29,7 @@ import {
   stateAndMenuNameHits,
   styleBlockHits,
   testSuffixHit,
+  underTestHits,
   wideCommentHits,
 } from './check-conventions';
 
@@ -759,5 +761,56 @@ describe('N25 owner settings', () => {
         'return string(execcmd.Deny)',
       ),
     ).toEqual([]);
+  });
+});
+
+describe('Rust comments', () => {
+  const rs = 'apps/kira-space-gpui/crates/a/src/a.rs';
+  test('N21 to N23 read Rust', () => {
+    expect(historyCommentHits(rs, '/// P958: the seam.')).toHaveLength(1);
+    expect(historyCommentHits(rs, "fn f<'a>() {} // P958")).toHaveLength(1);
+    expect(historyCommentHits(rs, '/// The seam.')).toEqual([]);
+    expect(brokenCommentHits(rs, '/// Reads (the\nfn f() {}')).not.toEqual([]);
+    expect(brokenCommentHits(rs, '/// Reads one frame.\nfn f() {}')).toEqual([]);
+    expect(wideCommentHits(rs, `// ${'word '.repeat(25)}`)).toHaveLength(1);
+    expect(wideCommentHits(rs, '// short words')).toEqual([]);
+    expect(pendingWideCommentHits(rs, `// ${'word '.repeat(25)}`, [rs])).toEqual([]);
+    expect(pendingWideCommentHits(rs, '// short words', [rs])).toHaveLength(1);
+  });
+});
+
+describe('N26 code under test', () => {
+  const view = 'apps/kira-space-gpui/crates/kira-git/src/view.rs';
+  test('app code cannot ask whether a test drives it', () => {
+    for (const line of [
+      '#[cfg(feature = "test-support")]',
+      'if cfg!(feature = "test-hook") {}',
+      'if hook::enabled() {}',
+      'std::env::var("KIRA_POC_HOOK")',
+      'attrs.push(("data-testid", id));',
+    ]) {
+      expect(underTestHits(view, line)).toHaveLength(1);
+    }
+    expect(underTestHits(view, 'let el = hook::mark(el, "grid", node);')).toEqual([]);
+    expect(underTestHits(view, '#[cfg(feature = "bench")]')).toEqual([]);
+    expect(underTestHits(view, '// hook::enabled() is not asked here')).toEqual([]);
+  });
+
+  test('the hook module and a test host may', () => {
+    const line = 'if hook::enabled() {}';
+    expect(underTestHits('apps/kira-space-gpui/harness/src/hook.rs', line)).toEqual([]);
+    expect(underTestHits('apps/kira-space-gpui/examples/testhost/src/main.rs', line)).toEqual([]);
+  });
+
+  test('an allow entry with nothing left to allow is reported', () => {
+    expect(underTestHits(view, 'if hook::enabled() {}', [view])).toEqual([]);
+    expect(underTestHits(view, 'let x = 1;', [view])).toHaveLength(1);
+  });
+
+  test('a ui spec names no driver', () => {
+    const spec = 'apps/kira-space/tests/ui/studio/a.spec.ts';
+    expect(underTestHits(spec, "test.skip(isGpui, 'gpui only');")).toHaveLength(1);
+    expect(underTestHits(spec, "if (driver === 'web') return;")).toHaveLength(1);
+    expect(underTestHits(spec, "const conn = { driver: 'local' };")).toEqual([]);
   });
 });

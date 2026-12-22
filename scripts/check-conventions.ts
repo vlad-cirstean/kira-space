@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N25. Every hit fails; no pending list.
+ * Code convention guard N1-N26. Every hit fails; no pending list.
  *
  * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
  * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
@@ -40,7 +40,7 @@
  * N20 a `<style>` block in `.vue`/`.astro` starts with `Kept CSS: <reason>`, a template has no
  * static `style` attribute, and a tracked `.css` outside `docs/` is in `CSS_FILES_OK`.
  *
- * N21 no history in a comment of tracked Go, TS, Vue, CSS, Astro, shell, YAML or SQL: a phase
+ * N21 no history in a comment of tracked Go, Rust, TS, Vue, CSS, Astro, shell, YAML or SQL: a phase
  * id (`P` plus digits), plan section mark (except a living-doc ref such as `PACKAGING.md`), plan
  * iteration, plan or review decision id, or `docs/v<ch>/` and `plans/P` pointer. A comment that
  * must name one (a percentile such as `P99`) carries `conventions-allow N21: reason`.
@@ -62,6 +62,11 @@
  * the line allows of `AGENT_BLOCK_LINE_ALLOW` (owner-set rules rendered verbatim, owner-chosen
  * sandbox, the `Stop` reminder). No allow marker: a new entry is a visible edit of this file.
  * Prompt text that forbids is caught by `checkprompts` (`offerProblems`), which sees each registry entry with its apps.
+ *
+ * N26 app code cannot tell it is under test, and no spec names its driver: outside the GPUI hook
+ * module and test hosts, tracked Rust has no hook or `test-support` feature gate, no hook switch and
+ * no `data-testid` literal; a spec under `tests/ui` never mentions GPUI or a driver switch. The
+ * proof-of-concept files in `N26_POC_ALLOW` start the hook until their crates replace them.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -92,7 +97,8 @@ export type Rule =
   | 'N22'
   | 'N23'
   | 'N24'
-  | 'N25';
+  | 'N25'
+  | 'N26';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -1237,6 +1243,7 @@ const N21_SKIP: readonly RegExp[] = [
   /^internal\/kiraschema\/kiraschema_gen\.go$/,
   /^packages\/shared\/protocol\/wire(\/|\.ts$)/,
   /^packages\/git-ipc\/src\/generated\//,
+  /^apps\/kira-space-gpui\/crates\/kira-wire\/src\/generated\//,
   /^packages\/theme\/src\/components\/ui\//,
   /\.fixture\.ts$/,
   /\.d\.ts$/,
@@ -1244,7 +1251,7 @@ const N21_SKIP: readonly RegExp[] = [
   /^apps\/kira-space\/tests\/unit\/support\/fixtures\/ade-v2-mockup-logic\.js$/,
   /^scripts\/check-conventions\.spec\.ts$/,
 ];
-const N21_EXT = /\.(?:go|tsx?|mts|m?js|vue|css|astro|sh|ya?ml|sql)$|^\.githooks\//;
+const N21_EXT = /\.(?:go|rs|tsx?|mts|m?js|vue|css|astro|sh|ya?ml|sql)$|^\.githooks\//;
 const N21_ALLOW = /conventions-allow N21:/;
 const N21_PATTERNS: readonly [RegExp, string][] = [
   [/\bP\d{2,4}[a-z]?\b/, 'phase id in a comment: say why, not when'],
@@ -1302,7 +1309,9 @@ function trailingCommentAt(path: string, line: string): number {
   const re = hash ? / # /g : / \/\/| \/\*|[ ]<!--/g;
   for (let m = re.exec(line); m; m = re.exec(line)) {
     const before = line.slice(0, m.index);
-    if (['"', "'", '`'].every((q) => (before.split(q).length - 1) % 2 === 0)) return m.index;
+    // `'` marks a lifetime in Rust, so only `"` quotes there.
+    const quotes = path.endsWith('.rs') ? ['"'] : ['"', "'", '`'];
+    if (quotes.every((q) => (before.split(q).length - 1) % 2 === 0)) return m.index;
   }
   return -1;
 }
@@ -1409,6 +1418,27 @@ function tabbedWidth(line: string): number {
   let col = 0;
   for (const ch of line) col += ch === '\t' ? 4 - (col % 4) : 1;
   return col;
+}
+
+/** Rust files with an over-long comment line still to rewrap. An entry only ever leaves. */
+export const N23_RUST_PENDING: readonly string[] = [
+  'apps/kira-space-gpui/examples/editor/src/main.rs',
+  'apps/kira-space-gpui/examples/grid/src/clipboard.rs',
+  'apps/kira-space-gpui/examples/grid/src/grid.rs',
+  'apps/kira-space-gpui/examples/testhost/src/main.rs',
+  'apps/kira-space-gpui/harness/src/bench.rs',
+];
+
+export function pendingWideCommentHits(
+  path: string,
+  source: string,
+  pending: readonly string[] = N23_RUST_PENDING,
+): Hit[] {
+  const hits = wideCommentHits(path, source);
+  if (!pending.includes(path)) return hits;
+  return hits.length > 0
+    ? []
+    : [{ rule: 'N23', path, message: 'no longer needs its N23_RUST_PENDING entry; remove it' }];
 }
 
 /** N23: comment-only lines over 100 columns; a trailing comment's width is set by its code. */
@@ -1745,10 +1775,66 @@ export function ownerSettingHits(path: string, source: string): Hit[] {
   return hits;
 }
 
+const N26_RUST = /^apps\/kira-space-gpui\/.+\.rs$/;
+/** The hook module and the test hosts, which may know a test drives them. */
+const N26_HOOK_OWNERS =
+  /^apps\/kira-space-gpui\/(?:harness\/src\/hook\.rs|crates\/kira-ui\/src\/mark(?:\.rs|\/.+)|examples\/testhost\/.+|crates\/kira-testhost\/.+)$/;
+const N26_UNDER_TEST =
+  /\bfeature\s*=\s*"(?:[\w-]*hook|test-support)"|\bhook::enabled\b|\bhook_enabled\b|\bKIRA_[A-Z0-9_]*HOOK\b|\bdata-testid\b/;
+const N26_SPEC = /^apps\/kira-space\/tests\/ui\/.+\.spec\.ts$/;
+const N26_DRIVER = /\bgpui\b|\bKIRA_(?:UI_)?DRIVER\b|\bdriver\w*\s*[!=]==?\s*['"]web['"]/i;
+export const N26_POC_ALLOW: readonly string[] = [
+  'apps/kira-space-gpui/examples/editor/src/main.rs',
+  'apps/kira-space-gpui/examples/graph/src/main.rs',
+  'apps/kira-space-gpui/examples/grid/src/grid.rs',
+  'apps/kira-space-gpui/examples/terminal/src/view.rs',
+  'apps/kira-space-gpui/harness/src/lib.rs',
+];
+
+export function underTestHits(
+  path: string,
+  source: string,
+  allow: readonly string[] = N26_POC_ALLOW,
+): Hit[] {
+  const rust = N26_RUST.test(path) && !N26_HOOK_OWNERS.test(path);
+  if (!rust && !N26_SPEC.test(path)) return [];
+  const re = rust ? N26_UNDER_TEST : N26_DRIVER;
+  const hits: Hit[] = [];
+  source.split('\n').forEach((line, i) => {
+    if (/^\s*(?:\/\/|\/\*|\*\s)/.test(line) || !re.test(line)) return;
+    hits.push({
+      rule: 'N26',
+      path: `${path}:${i + 1}`,
+      message: rust
+        ? 'app code asks whether a test drives it; only the hook module and test hosts may'
+        : 'a spec names its driver; put the difference in the driver adapter',
+    });
+  });
+  if (!allow.includes(path)) return hits;
+  return hits.length > 0
+    ? []
+    : [{ rule: 'N26', path, message: 'no longer needs its N26_POC_ALLOW entry; remove it' }];
+}
+
+/** Per-file entries whose file is gone. */
+export function staleAllowHits(tracked: ReadonlySet<string>): Hit[] {
+  const lists = [
+    ['N23', 'N23_RUST_PENDING', N23_RUST_PENDING],
+    ['N26', 'N26_POC_ALLOW', N26_POC_ALLOW],
+  ] as const;
+  return lists.flatMap(([rule, name, entries]) =>
+    entries
+      .filter((p) => !tracked.has(p))
+      .map((path) => ({ rule, path, message: `file is gone; remove its ${name} entry` })),
+  );
+}
+
 function historyHits(): Hit[] {
   const listed = Bun.spawnSync(['git', 'ls-files', '-z'], { cwd: REPO_ROOT, maxBuffer: 1 << 28 });
   const hits: Hit[] = [];
-  for (const path of new TextDecoder().decode(listed.stdout).split('\0').filter(Boolean)) {
+  const tracked = new TextDecoder().decode(listed.stdout).split('\0').filter(Boolean);
+  hits.push(...staleAllowHits(new Set(tracked)));
+  for (const path of tracked) {
     if (!N21_EXT.test(path) || N21_SKIP.some((r) => r.test(path))) continue;
     const file = join(REPO_ROOT, path);
     if (!existsSync(file)) continue;
@@ -1757,10 +1843,11 @@ function historyHits(): Hit[] {
       continue;
     hits.push(...historyCommentHits(path, source));
     if (!path.endsWith('.sql')) hits.push(...brokenCommentHits(path, source));
-    hits.push(...wideCommentHits(path, source));
+    hits.push(...pendingWideCommentHits(path, source));
     hits.push(...modelLiteralHits(path, source));
     hits.push(...agentBlockHits(path, source));
     hits.push(...ownerSettingHits(path, source));
+    hits.push(...underTestHits(path, source));
   }
   return hits;
 }
@@ -1825,7 +1912,7 @@ function main(): number {
     );
     return 1;
   }
-  console.log('check-conventions: every convention holds (N1-N25).');
+  console.log('check-conventions: every convention holds (N1-N26).');
   return 0;
 }
 
