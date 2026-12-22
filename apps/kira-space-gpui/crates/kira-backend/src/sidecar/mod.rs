@@ -30,8 +30,11 @@ use crate::frame::{Lane, PROTOCOL};
 use crate::host::{self, HostCalls, codes, wire_error};
 use crate::message::{Control, Event, Events, StreamName, WireError};
 
-/// How long the child has to leave after its stdin closes.
-const CLOSE_GRACE: Duration = Duration::from_secs(2);
+/// How long a child that broke the protocol has to leave before it is killed.
+const BROKEN_GRACE: Duration = Duration::from_secs(2);
+/// How long a sound child has to leave after its stdin closes. Above the sum of the Go teardown's
+/// own bounds: killing it earlier orphans its scripts and loses what it had not written.
+const SHUTDOWN_GRACE: Duration = Duration::from_secs(30);
 /// How long the last output of a dead child is waited for.
 const DRAIN: Duration = Duration::from_millis(500);
 const EXIT_POLL: Duration = Duration::from_millis(100);
@@ -44,6 +47,8 @@ pub struct StartOptions {
     pub envs: Vec<(OsString, OsString)>,
     pub app_version: String,
     pub handshake_timeout: Duration,
+    /// How long `shutdown` waits for the backend's teardown before killing it.
+    pub shutdown_grace: Duration,
     /// Serves host calls from the first one. The backend can make one before `start` returns.
     pub host: Option<Arc<dyn HostCalls>>,
 }
@@ -56,6 +61,7 @@ impl StartOptions {
             envs: Vec::new(),
             app_version: app_version.into(),
             handshake_timeout: Duration::from_secs(30),
+            shutdown_grace: SHUTDOWN_GRACE,
             host: None,
         }
     }
@@ -138,6 +144,7 @@ struct Shared {
     state: Mutex<State>,
     process: Mutex<Box<dyn Process>>,
     stderr: Tail,
+    shutdown_grace: Duration,
     /// One sequence for calls, streams and window reports: they share the control lane.
     ids: AtomicU64,
 }
@@ -442,7 +449,7 @@ impl Backend for Sidecar {
         // Closing the queues ends the writer, which closes the child's stdin.
         self.shared
             .fail("the backend was shut down".into(), Duration::ZERO);
-        if wait_exit(&self.shared.process, CLOSE_GRACE).is_none() {
+        if wait_exit(&self.shared.process, self.shared.shutdown_grace).is_none() {
             self.shared.kill();
         }
     }
@@ -475,25 +482,27 @@ fn greet<R: Read>(from: &mut Inbound<R>) -> Greeting {
 }
 
 fn read_loop<R: Read>(shared: &Arc<Shared>, mut from: Inbound<R>) {
-    let reason = loop {
+    let (reason, grace) = loop {
         match from.next() {
             Ok(Some((lane, id, payload))) => {
                 if let Err(reason) = shared.receive(lane, id, payload) {
-                    break reason;
+                    break (reason, BROKEN_GRACE);
                 }
             }
+            // Its output closed cleanly: it may still be tearing down.
             Ok(None) => {
-                break match wait_exit(&shared.process, DRAIN) {
+                let reason = match wait_exit(&shared.process, DRAIN) {
                     Some(status) => format!("the backend ended: {status}"),
                     None => "the backend closed its output".into(),
                 };
+                break (reason, shared.shutdown_grace);
             }
-            Err(error) => break error.to_string(),
+            Err(error) => break (error.to_string(), BROKEN_GRACE),
         }
     };
     shared.fail(reason, DRAIN);
     // A backend that still runs would wait on us for ever.
-    if wait_exit(&shared.process, CLOSE_GRACE).is_none() {
+    if wait_exit(&shared.process, grace).is_none() {
         shared.kill();
     }
 }
@@ -556,6 +565,7 @@ fn connect(
         }),
         process: Mutex::new(process),
         stderr: Tail::default(),
+        shutdown_grace: options.shutdown_grace,
         ids: AtomicU64::new(1),
     });
     // From here on a return drops `sidecar`, which shuts the child down.

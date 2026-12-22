@@ -67,7 +67,8 @@ types are `internal/sidecar/hostcall` (`Methods`). A closed connection fails eve
 - **Stdout is reserved.** The sidecar keeps the real stdout for frames and points `os.Stdout` at stderr before any
   other code runs. Logs go to the log file and stderr.
 - **End.** Stdin EOF, a broken pipe or SIGTERM runs `Quitter.Shutdown` once, then every `ServiceShutdown`, then exit.
-  Rust closes stdin, waits 2 s, then kills its own child by handle.
+  Rust closes stdin, waits up to 30 s (above the teardown's own bounds: a script gets 2 s, stopping all work 10 s),
+  then kills its own child by handle. A child that broke the protocol gets 2 s.
 
 ## Shell obligations
 

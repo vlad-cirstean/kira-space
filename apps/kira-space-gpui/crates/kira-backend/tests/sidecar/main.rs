@@ -18,7 +18,8 @@ use kira_backend::message::StreamName;
 use kira_backend::{Backend, StartError, StartOptions};
 use kira_wire::hostcall::{CloseAction, WindowEvent, WindowState};
 use kira_wire::{
-    Json, bridge, channels, connections, gitrpc, gitwire_generated, hostcall, wire_generated,
+    Json, bridge, channels, connections, gitrpc, gitwire_generated, hostcall, scriptruns, scripts,
+    wire_generated,
 };
 use serde_json::json;
 
@@ -95,6 +96,75 @@ fn boots_refuses_a_second_instance_and_leaves_no_process() -> TestResult {
     let status = eventually("exit on stdin close", || child.try_wait().ok().flatten())?;
     assert!(status.success(), "{status}");
     assert_eq!(home.processes()?, Vec::<String>::new());
+    Ok(())
+}
+
+#[test]
+fn shutdown_lets_the_teardown_end_a_script_that_ignores_sigterm() -> TestResult {
+    let _machine = common::shared();
+    let home = Home::new()?;
+    let marker = home.work().join("running");
+    let backend = home.start(Arc::new(FakeHost::default()))??;
+    let script = backend
+        .call(
+            bridge::CUSTOM_SCRIPTS_SERVICE_CREATE,
+            (scripts::CreateArgs {
+                fields: scripts::CustomScriptFields {
+                    name: "stubborn".into(),
+                    command: format!(
+                        "trap '' TERM; : > '{}'; exec /bin/sleep 120",
+                        marker.display()
+                    ),
+                    kind: "script".into(),
+                    color: "teal".into(),
+                    schedule: Some(scripts::Schedule {
+                        cron: "0 0 1 1 *".into(),
+                        timezone: "UTC".into(),
+                        ..scripts::Schedule::default()
+                    }),
+                    ..scripts::CustomScriptFields::default()
+                },
+                ..scripts::CreateArgs::default()
+            },),
+        )
+        .wait_blocking()?;
+    let preview = backend
+        .call(
+            bridge::SCRIPT_RUNS_SERVICE_SCHEDULE_PREVIEW,
+            (scriptruns::ScheduleArgs {
+                script_id: script.id.clone(),
+                ..scriptruns::ScheduleArgs::default()
+            },),
+        )
+        .wait_blocking()?;
+    let started = backend
+        .call(
+            bridge::SCRIPT_RUNS_SERVICE_RUN_SCHEDULE_NOW,
+            (scriptruns::ScheduleStartArgs {
+                script_id: script.id,
+                hash: preview.hash,
+                ..scriptruns::ScheduleStartArgs::default()
+            },),
+        )
+        .wait_blocking()?;
+    eventually("the script to run", || marker.exists().then_some(()))?;
+
+    backend.shutdown();
+    assert_eq!(home.processes()?, Vec::<String>::new());
+
+    let backend = home.start(Arc::new(FakeHost::default()))??;
+    let run = backend
+        .call(
+            bridge::SCRIPT_RUNS_SERVICE_GET,
+            (scriptruns::IdArgs { id: started.run_id },),
+        )
+        .wait_blocking()?;
+    assert!(
+        run.finished_at.is_some(),
+        "the run was recorded: {}",
+        run.state
+    );
+    backend.shutdown();
     Ok(())
 }
 

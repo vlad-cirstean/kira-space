@@ -266,7 +266,9 @@ fn a_child_that_exits_before_hello_is_a_start_error() {
 #[test]
 fn shutdown_kills_a_child_that_ignores_its_stdin() {
     let hello = hello_file("stays");
-    let backend = start(shell(r#"cat "$1"; exec sleep 60"#, &hello)).unwrap();
+    let mut options = shell(r#"cat "$1"; exec sleep 60"#, &hello);
+    options.shutdown_grace = Duration::from_millis(200);
+    let backend = start(options).unwrap();
     within(move || backend.shutdown());
     std::fs::remove_file(hello).unwrap();
 }
