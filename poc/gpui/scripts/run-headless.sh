@@ -1,0 +1,64 @@
+#!/bin/sh
+# Builds one example, runs it under Xvfb on lavapipe (software Vulkan) and writes shots/<name>.png.
+# Usage: scripts/run-headless.sh <example> [shot name] [-- example args]
+# Env: SCALE (2), SETTLE seconds after first paint (0.5), CARGO_TARGET_DIR (/tmp/gpui-target).
+set -eu
+
+capture() {
+  bin="$1" out="$2"
+  shift 2
+  tmp="$(mktemp -d)"
+  "$bin" "$@" >"$tmp/log" 2>&1 &
+  app=$!
+  trap 'kill "$app" 2>/dev/null || true; rm -rf "$tmp"' EXIT
+  fail() {
+    echo "run-headless: $1" >&2
+    cat "$tmp/log" >&2
+    exit 1
+  }
+  # The bare X root is one colour, so more than two colours means the window painted text.
+  tries=0
+  until import -silent -window root "$tmp/raw.png" 2>/dev/null && [ "$(identify -format %k "$tmp/raw.png")" -gt 2 ]; do
+    kill -0 "$app" 2>/dev/null || fail "example exited before painting"
+    tries=$((tries + 1))
+    [ "$tries" -lt 300 ] || fail "no paint after 300 polls"
+    sleep 0.1
+  done
+  sleep "${SETTLE:-0.5}"
+  kill -0 "$app" 2>/dev/null || fail "example exited after painting"
+  # Without a Vulkan driver GPUI falls back to GL silently.
+  grep -q 'driver=llvmpipe' "$tmp/log" || fail "not on lavapipe; install mesa-vulkan-drivers"
+  import -silent -window root "$tmp/raw.png"
+  convert "$tmp/raw.png" -trim +repage "$out"
+  grep '^gpu:' "$tmp/log"
+  identify -format '%f %wx%h %b\n' "$out"
+}
+
+if [ "${1:-}" = --capture ]; then
+  shift
+  capture "$@"
+  exit
+fi
+
+[ $# -ge 1 ] || {
+  sed -n '3,4p' "$0" >&2
+  exit 2
+}
+example="$1"
+name="$1"
+shift
+if [ $# -gt 0 ] && [ "$1" != -- ]; then
+  name="$1"
+  shift
+fi
+[ "${1:-}" != -- ] || shift
+
+root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-/tmp/gpui-target}"
+export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
+export GPUI_X11_SCALE_FACTOR="${SCALE:-2}"
+cd "$root"
+cargo build --locked -p "$example"
+mkdir -p shots
+exec xvfb-run -a -s '-screen 0 2560x1600x24' sh "$root/scripts/run-headless.sh" --capture \
+  "$CARGO_TARGET_DIR/debug/$example" "$root/shots/$name.png" "$@"
