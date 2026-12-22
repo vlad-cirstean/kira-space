@@ -29,6 +29,7 @@ import {
   stateAndMenuNameHits,
   styleBlockHits,
   testSuffixHit,
+  testTagHits,
   underTestHits,
   wideCommentHits,
 } from './check-conventions';
@@ -812,5 +813,18 @@ describe('N26 code under test', () => {
     expect(underTestHits(spec, "test.skip(isGpui, 'gpui only');")).toHaveLength(1);
     expect(underTestHits(spec, "if (driver === 'web') return;")).toHaveLength(1);
     expect(underTestHits(spec, "const conn = { driver: 'local' };")).toEqual([]);
+  });
+});
+
+describe('N27 loopback test tag', () => {
+  test('only the build files, the integration tests and docs may name it', () => {
+    expect(
+      testTagHits([
+        'apps/kira-space/cmd/kira-backend/network_loopback.go',
+        'apps/kira-space-gpui/crates/kira-backend/tests/sidecar/common.rs',
+        'docs/DEV_ENVIRONMENT.md',
+      ]),
+    ).toEqual([]);
+    expect(testTagHits(['apps/kira-space/build/darwin/Taskfile.yml'])[0]?.rule).toBe('N27');
   });
 });

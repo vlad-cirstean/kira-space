@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N26. Every hit fails; no pending list.
+ * Code convention guard N1-N27. Every hit fails; no pending list.
  *
  * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
  * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
@@ -67,6 +67,10 @@
  * module and test hosts, tracked Rust has no hook or `test-support` feature gate, no hook switch and
  * no `data-testid` literal; a spec under `tests/ui` never mentions GPUI or a driver switch. The
  * proof-of-concept files in `N26_POC_ALLOW` start the hook until their crates replace them.
+ *
+ * N27 the `loopbacklan` build tag opens the phone server to loopback, so no build or packaging
+ * file names it: only its two `network*.go` files, the Rust integration tests, docs and this
+ * guard may.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -98,7 +102,8 @@ export type Rule =
   | 'N23'
   | 'N24'
   | 'N25'
-  | 'N26';
+  | 'N26'
+  | 'N27';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -1810,6 +1815,19 @@ export function underTestHits(
     : [{ rule: 'N26', path, message: 'no longer needs its N26_POC_ALLOW entry; remove it' }];
 }
 
+const N27_OWNERS =
+  /^(?:apps\/kira-space\/cmd\/kira-backend\/network(?:_loopback)?\.go|apps\/kira-space-gpui\/crates\/kira-backend\/tests\/.+|docs\/.+|scripts\/check-conventions(?:\.spec)?\.ts)$/;
+
+export function testTagHits(paths: readonly string[]): Hit[] {
+  return paths
+    .filter((path) => !N27_OWNERS.test(path))
+    .map((path) => ({
+      rule: 'N27',
+      path,
+      message: 'names the loopbacklan tag, which only the integration tests build with',
+    }));
+}
+
 /** Per-file entries whose file is gone. */
 export function staleAllowHits(tracked: ReadonlySet<string>): Hit[] {
   const lists = [
@@ -1866,6 +1884,8 @@ function collectHits(): Hit[] {
   hits.push(...selectionHits());
   hits.push(...styleHits());
   hits.push(...historyHits());
+  const tagged = Bun.spawnSync(['git', 'grep', '-l', '-z', 'loopbacklan'], { cwd: REPO_ROOT });
+  hits.push(...testTagHits(new TextDecoder().decode(tagged.stdout).split('\0').filter(Boolean)));
   hits.push(...menuHits(allPaths));
   hits.push(...shortcutHits(allPaths));
   for (const { path, literal } of EVENT_FILES) {
@@ -1906,7 +1926,7 @@ function main(): number {
     );
     return 1;
   }
-  console.log('check-conventions: every convention holds (N1-N26).');
+  console.log('check-conventions: every convention holds (N1-N27).');
   return 0;
 }
 
