@@ -12,7 +12,11 @@ use serde_json::{Value, json};
 const FRAMES: &str = "../../../kira-space/internal/adapterhost/testdata/frames";
 
 /// Go writes an integral float without a fraction.
-#[expect(clippy::cast_possible_truncation, clippy::float_cmp, reason = "exact integers only")]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::float_cmp,
+    reason = "exact integers only"
+)]
 fn number(value: f64) -> Value {
     if value == value.trunc() {
         json!(value as i64)

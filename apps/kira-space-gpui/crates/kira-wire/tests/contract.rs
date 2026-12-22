@@ -49,7 +49,10 @@ fn git_method(request: &str) -> String {
 }
 
 fn method(name: &str) -> Option<(Decoder, Decoder)> {
-    registry::METHODS.iter().find(|(n, ..)| *n == name).map(|&(_, args, result)| (args, result))
+    registry::METHODS
+        .iter()
+        .find(|(n, ..)| *n == name)
+        .map(|&(_, args, result)| (args, result))
 }
 
 fn by_prefix(key: &str) -> Option<Decoder> {
@@ -65,8 +68,14 @@ fn by_prefix(key: &str) -> Option<Decoder> {
         return found.map(|(args, _)| args);
     }
     // The mobile server pushes the same payloads over server-sent events.
-    if let Some(channel) = name.strip_prefix("event:").or_else(|| name.strip_prefix("sse:")) {
-        return registry::CHANNELS.iter().find(|(n, _)| *n == channel).map(|&(_, d)| d);
+    if let Some(channel) = name
+        .strip_prefix("event:")
+        .or_else(|| name.strip_prefix("sse:"))
+    {
+        return registry::CHANNELS
+            .iter()
+            .find(|(n, _)| *n == channel)
+            .map(|&(_, d)| d);
     }
     match name.strip_prefix("git:") {
         Some(request) => method(&git_method(request)),
@@ -76,7 +85,10 @@ fn by_prefix(key: &str) -> Option<Decoder> {
 }
 
 fn named(expr: &str) -> Option<Decoder> {
-    registry::TYPES.iter().find(|(n, _)| *n == expr).map(|&(_, d)| d)
+    registry::TYPES
+        .iter()
+        .find(|(n, _)| *n == expr)
+        .map(|&(_, d)| d)
 }
 
 fn is_zero(value: &Value) -> bool {
@@ -112,11 +124,11 @@ fn difference(want: &Value, got: &Value, partial: bool) -> Option<String> {
                 inner.map(|rest| format!(".{key}{rest}"))
             })
         }
-        (Value::Array(want), Value::Array(got)) if want.len() == got.len() => want
-            .iter()
-            .zip(got)
-            .enumerate()
-            .find_map(|(i, (w, g))| difference(w, g, partial).map(|rest| format!("[{i}]{rest}"))),
+        (Value::Array(want), Value::Array(got)) if want.len() == got.len() => {
+            want.iter().zip(got).enumerate().find_map(|(i, (w, g))| {
+                difference(w, g, partial).map(|rest| format!("[{i}]{rest}"))
+            })
+        }
         (Value::Number(a), Value::Number(b)) if a.as_f64() == b.as_f64() => None,
         (Value::Null, Value::Array(a)) | (Value::Array(a), Value::Null) if a.is_empty() => None,
         (Value::Null, Value::Object(o)) | (Value::Object(o), Value::Null) if o.is_empty() => None,
@@ -186,12 +198,24 @@ fn contracts_round_trip() {
     for key in table.keys.keys().filter(|key| !used.contains(key.as_str())) {
         failures.push(format!("stale row {key}"));
     }
-    let none = table.keys.values().filter(|row| matches!(row, Row::None(_))).count();
+    let none = table
+        .keys
+        .values()
+        .filter(|row| matches!(row, Row::None(_)))
+        .count();
     if none > table.max_none {
-        failures.push(format!("{none} rows with no type, at most {}", table.max_none));
+        failures.push(format!(
+            "{none} rows with no type, at most {}",
+            table.max_none
+        ));
     }
 
     println!("{} files, typed values: {counts:?}", files.len());
     println!("{none} rows with no type: {untyped:?}");
-    assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{} failures:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
