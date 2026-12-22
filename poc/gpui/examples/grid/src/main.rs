@@ -1,5 +1,7 @@
 //! GPUI grid experiment: can `gpui-component`'s table replace SlickGrid for query results.
 
+#[cfg(feature = "bench")]
+mod bench;
 mod check;
 mod clipboard;
 mod grid;
@@ -33,6 +35,7 @@ struct Args {
     scroll: Scroll,
     state: State,
     check: bool,
+    bench: bool,
     sidecar: Option<String>,
 }
 
@@ -42,6 +45,7 @@ fn parse_args() -> Args {
         scroll: Scroll::Top,
         state: State::Plain,
         check: false,
+        bench: false,
         sidecar: None,
     };
     let mut it = std::env::args().skip(1);
@@ -64,6 +68,7 @@ fn parse_args() -> Args {
                 }
             }
             "--check" => args.check = true,
+            "--bench" => args.bench = true,
             "--sidecar" => args.sidecar = Some(it.next().unwrap_or_else(usage)),
             _ => usage(),
         }
@@ -73,7 +78,7 @@ fn parse_args() -> Args {
 
 fn usage<T>() -> T {
     eprintln!(
-        "usage: grid [--rows N] [--scroll top|middle|bottom] [--state selection|editor] [--check] [--sidecar URL]"
+        "usage: grid [--rows N] [--scroll top|middle|bottom] [--state selection|editor] [--check] [--bench] [--sidecar URL]"
     );
     std::process::exit(2)
 }
@@ -121,6 +126,15 @@ fn main() {
         let view = cx.new(|cx| GridView::new(table, cx));
         if args.check {
             check::run(view.clone(), window, cx);
+        }
+        if args.bench {
+            #[cfg(feature = "bench")]
+            bench::run(view.clone(), window, cx);
+            #[cfg(not(feature = "bench"))]
+            {
+                eprintln!("grid: --bench needs --features bench");
+                std::process::exit(2);
+            }
         }
         view
     });

@@ -177,6 +177,7 @@ pub struct GridDelegate {
     edits: HashMap<(usize, usize), Option<String>>,
     dirty_rows: HashSet<usize>,
     editor: Option<Editor>,
+    painted: u64,
     pub status: SharedString,
 }
 
@@ -203,10 +204,22 @@ impl GridDelegate {
             edits: HashMap::new(),
             dirty_rows: HashSet::new(),
             editor: None,
+            painted: 0,
             status: SharedString::default(),
         };
         this.columns = this.build_columns();
         this
+    }
+
+    /// Cells built so far, for the bench's per-frame count.
+    #[cfg(feature = "bench")]
+    pub fn painted(&self) -> u64 {
+        self.painted
+    }
+
+    #[cfg(feature = "bench")]
+    pub fn row_height(&self) -> Pixels {
+        self.row_height
     }
 
     pub fn is_editing(&self) -> bool {
@@ -718,6 +731,7 @@ impl TableDelegate for GridDelegate {
         _: &mut Window,
         cx: &mut Context<Table>,
     ) -> impl IntoElement {
+        self.painted += 1;
         match col_ix.checked_sub(1) {
             None => self.gutter_cell(row_ix, cx),
             Some(col) => self.data_cell(row_ix, col, cx),
