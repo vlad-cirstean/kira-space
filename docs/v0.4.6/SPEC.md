@@ -12,6 +12,23 @@ Owner rule 2026-12-22 (this chapter only): never close it. No close phase, no hi
 The owner reviews the result first and decides. Overrides the "Chapter end" and "Closing a chapter" rules for this
 chapter. Work and push on `chapter/v0.4.6` only. Never touch `main`.
 
+Owner request 2026-12-22, after the PoC (`plans/gpui-findings.md` said no-go; owner overrides): migrate the desktop
+frontend to GPUI in this chapter. Plan: `plans/gpui-migration-plan.md`; phases P957 to P969 are its M1 to M13, in order.
+Binding decisions, where they differ from the plan's defaults the line here wins:
+- Existing Playwright UI specs run against web and GPUI; web-only waits stay in the web adapter; specs that need no
+  rendering run headless in-process.
+- Up to 6 parallel streams for this migration (overrides the 3-stream cap).
+- Mobile app, its specs and the shared code it imports stay untouched.
+- Platforms: macOS arm64 only. Desktop UI freeze on `main` (fixes only); one cutover.
+- No owner Mac check before the large phases; no phase waits for one (M5 does not wait).
+- Notes: render Markdown; editing is the simplest option (plain Markdown text with preview).
+- Mermaid: render natively with the Rust crate chosen by comparison in P957.
+- Accessibility: keyboard only.
+- Look almost the same as today; small differences are fine.
+- At the end remove desktop Vue/TS, Wails and the web test driver.
+- Go backend stays; the seam must allow a later Rust backend. No Tauri.
+The "never close, no PR, no merge, no tag" rule below still holds.
+
 Environment facts (checked 2026-12-22 in the cloud container): default Rust 1.97 cannot build `gpui-macros` 0.3.0
 (`trim_prefix_suffix` unstable), so `poc/gpui/rust-toolchain.toml` pins 1.100.1; `Xvfb`, `libvulkan` present; software Vulkan
 needs `mesa-vulkan-drivers` (lavapipe, `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`) and works under
@@ -35,6 +52,19 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P954: Text editor | Example `editor`: open a SQL file (and a 5 MB file) with tree-sitter highlighting, selection, multi-cursor if the library gives it, undo, find, clipboard, side-by-side diff view with one inline widget standing in for blame. Notes every gap against the Monaco use in `packages/workbench/src/editor/` and `useDiffEditor`. Screenshots. | Done |
 | P955: Look and one test | Style both examples like the current app (tokens, spacing, Inter) and compare screenshots with the same screens from the current web app (Playwright). Drive one scenario through a small automation hook (or `accesskit` if usable) and write the translated spec beside the Playwright one. | Done |
 | P956: Findings | `docs/v0.4.6/plans/gpui-findings.md`: what worked, feature gaps per area, lines reused against written, licences per crate, software-render screenshots, what needs real hardware and the exact commands for the owner to run, a go or no-go recommendation with the cost of the rest of the rewrite. Chapter stays open after this phase. | Done |
+| P957: Spikes and gate | Plan M1 (section 5.2): in-process host, terminal, git graph, macOS CI build, global shortcut, stdio latency, Mermaid renderer. Go/no-go per spike with fallback. | Open |
+| P958: Workspace, sidecar, types | Plan M2 (5.3): `apps/kira-space-gpui/` workspace with all dependencies, Go sidecar over stdio behind a `Backend` trait, generated wire types, guards. | Open |
+| P959: Specs on both drivers | Plan M3 (5.4): driver-neutral fixtures, web and GPUI adapters, codemod, per-directory conversion. Heavy batch H1. | Open |
+| P960: Core and shared widgets | Plan M4 (5.5). | Open |
+| P961: Wave 1 | Plan M5 (5.6): heavy widgets, shell, board. Heavy batch H2. | Open |
+| P962: Wave 2 | Plan M6 (5.7): all other screens. Heavy batch H3. | Open |
+| P963: Windows and system integration | Plan M7 (5.8). | Open |
+| P964: Look and performance pass | Plan M8 (5.8). | Open |
+| P965: Parity | Plan M9 (5.8): pending list to zero. Heavy batch H4. | Open |
+| P966: Package and updater | Plan M10 (5.8): release dry run, owner Mac check. | Open |
+| P967: Remove the old desktop UI | Plan M11 (5.1, 5.8): desktop Vue/TS, Wails, web driver; phone keep set green. Heavy batch H5. | Open |
+| P968: Docs, primitives, guards | Plan M12 (5.8). | Open |
+| P969: Code review and fixes | Plan M13 (5.8): one round. Heavy batch H6. No close phase. | Open |
 
 ## Results
 
