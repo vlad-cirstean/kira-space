@@ -38,15 +38,18 @@ func (r *Router) pushCacheStats(session *Session, stats enginecache.CacheStats) 
 	session.enqueueLocal(body)
 }
 
+// requestFrame is the envelope of one engine stream request.
+type requestFrame struct {
+	Kind    string          `json:"kind"`
+	ID      int             `json:"id"`
+	Op      string          `json:"op"`
+	Payload json.RawMessage `json:"payload"`
+}
+
 // HandleDataFrame dispatches a frame; ping and cache:* skip connection scope, all ops are served
 // in-process.
 func (r *Router) HandleDataFrame(session *Session, frame []byte) {
-	var probe struct {
-		Kind    string          `json:"kind"`
-		ID      int             `json:"id"`
-		Op      string          `json:"op"`
-		Payload json.RawMessage `json:"payload"`
-	}
+	var probe requestFrame
 	if err := json.Unmarshal(frame, &probe); err != nil || probe.Kind != "req" {
 		// An unparseable frame or failed kind check is dropped.
 		return

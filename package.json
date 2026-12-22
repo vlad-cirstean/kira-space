@@ -98,6 +98,7 @@
     "test:compat": "sh scripts/db-compat.sh",
     "test:matrix": "sh scripts/test-matrix.sh",
     "generate:wire": "sh scripts/generate-wire.sh",
+    "generate:rust": "sh scripts/generate-wire.sh && go run -tags server ./apps/kira-space/cmd/genwire",
     "dedup:ts": "jscpd -c .jscpd.json",
     "audit:ui": "bun scripts/uiaudit/run.ts",
     "dedup:go": "git ls-files '*.go' | grep -v -e /page/wire/ -e /gitwire/ | go tool dupl -files -t 100"

@@ -6,6 +6,16 @@ type PanelProject struct {
 	Visible bool `json:"visible"`
 }
 
+// PanelAde is the ADE side panel's width in px; 0 means half the window, not zero width.
+type PanelAde struct {
+	Width float64 `json:"width"`
+}
+
+// PanelCellEditor is the DB grid's cell editor dock height in px.
+type PanelCellEditor struct {
+	Height float64 `json:"height"`
+}
+
 // PanelSizes is one module's own panel geometry; visibility stays app-wide in Layout.Panel.
 type PanelSizes struct {
 	Project    ProjectSize    `json:"project"`
@@ -19,16 +29,6 @@ type ProjectSize struct {
 }
 
 type OperationsSize struct {
-	Height float64 `json:"height"`
-}
-
-// PanelAde is the ADE side panel's width in px; 0 means half the window, not zero width.
-type PanelAde struct {
-	Width float64 `json:"width"`
-}
-
-// PanelCellEditor is the DB grid's cell editor dock height in px.
-type PanelCellEditor struct {
 	Height float64 `json:"height"`
 }
 

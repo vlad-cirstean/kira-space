@@ -8,15 +8,74 @@
     mismatched_lifetime_syntaxes
 )]
 
+pub mod adapterhost;
+pub mod ade;
+pub mod adewire;
+pub mod agentapi;
+pub mod agentcfg;
+pub mod agentctx;
+pub mod agentport;
+pub mod agentsvc;
+pub mod agentusage;
+pub mod apifiles;
+pub mod approvals;
 pub mod appstorage;
 pub mod bridge;
 pub mod channels;
+pub mod clisetup;
+pub mod codeworkspace;
+pub mod configfs;
+pub mod configsync;
+pub mod connections;
+pub mod connfiles;
+pub mod datagrip;
+pub mod dbmcp;
+pub mod docker;
+pub mod environments;
+pub mod execcmd;
+pub mod execrules;
+pub mod filehandlers;
+pub mod filesearch;
+pub mod gitclient;
+pub mod githost;
+pub mod gitops;
+pub mod gitpreflight;
+pub mod gitreview;
+pub mod gitrpc;
+pub mod gitsession;
 #[rustfmt::skip]
 pub mod gitwire_generated;
+pub mod graphplane;
+pub mod grpcclient;
+pub mod harness;
 pub mod hostcall;
+pub mod hosts;
+pub mod httpclient;
+pub mod livework;
+pub mod llmprompts;
+pub mod maskreview;
+pub mod metrics;
+pub mod mobileterm;
 pub mod model;
+pub mod openedfiles;
+pub mod oplog;
+pub mod porcelain;
+pub mod prepared;
+pub mod prompts;
+pub mod proof;
+pub mod queryplan;
+pub mod repocfg;
+pub mod runoutcome;
+pub mod scriptruns;
+pub mod scripts;
+pub mod secrets;
+pub mod sessionrestore;
+pub mod shell;
+pub mod terminal;
+pub mod tree;
+pub mod windowsvc;
 #[rustfmt::skip]
 pub mod wire_generated;
 
 /// Both sides send it in their hello; a difference ends the process.
-pub const SCHEMA_HASH: &str = "3a1a720a33c6c7baf222fd2a03d065b6c13d774f5a093e985ffe61f620b2698f";
+pub const SCHEMA_HASH: &str = "4876759444149fb598bf3673337d1bdd4f12fc30ff5b49347907330b8310cb50";

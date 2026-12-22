@@ -1,11 +1,14 @@
 //! Wire types shared with the Go backend. `generated` is written by `cmd/genwire` and `flatc`.
 
+mod custom;
 mod generated;
 
 use std::marker::PhantomData;
 
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer};
 
+pub use custom::{Empty, RowValues, StringList};
 pub use generated::*;
 
 /// Any JSON value: Go's `any` and raw JSON.
@@ -75,4 +78,22 @@ where
     T: Default + Deserialize<'de>,
 {
     Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
+}
+
+/// Skips a field Go omits when it holds its zero value.
+pub(crate) fn is_zero<T: Default + PartialEq>(value: &T) -> bool {
+    *value == T::default()
+}
+
+/// Reads a result or an event payload. Go writes a nil slice or map as `null`, which here reads as
+/// the empty one.
+pub fn decode<T: DeserializeOwned>(value: Json) -> serde_json::Result<T> {
+    if !value.is_null() {
+        return serde_json::from_value(value);
+    }
+    T::deserialize(Json::Null).or_else(|error| {
+        T::deserialize(Json::Array(Vec::new()))
+            .or_else(|_| T::deserialize(Json::Object(serde_json::Map::new())))
+            .map_err(|_| error)
+    })
 }
