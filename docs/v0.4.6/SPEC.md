@@ -15,8 +15,8 @@ chapter. Work and push on `chapter/v0.4.6` only. Never touch `main`.
 Environment facts (checked 2026-12-22 in the cloud container): default Rust 1.97 cannot build `gpui-macros` 0.3.0
 (`trim_prefix_suffix` unstable), so `poc/gpui/rust-toolchain.toml` pins 1.100.1; `Xvfb`, `libvulkan` present; software Vulkan
 needs `mesa-vulkan-drivers` (lavapipe, `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`) and works under
-`xvfb-run` (`llvmpipe`, Vulkan 1.4); `gpui` 0.3.0 resolves from crates.io (it depends on `accesskit`). 9 GB disk free:
-keep the cargo target dir small and clean it when it nears the limit. Software rendering proves look and behaviour
+`xvfb-run` (`llvmpipe`, Vulkan 1.4); `gpui` 0.3.0 resolves from crates.io (it depends on `accesskit`). about 20 GB disk free
+(cold target dir 1.9 GB, cargo registry 1.3 GB, toolchain 600 MB); the link also needs `libxkbcommon-x11-dev`: keep the cargo target dir small and clean it when it nears the limit. Software rendering proves look and behaviour
 only; real RAM, CPU and frame times need the owner's machine (`request_computer_folder`, owner approves).
 
 Standing rules: Rust crate lives in its own directory `poc/gpui/`, outside the Go and bun builds; nothing in the app
