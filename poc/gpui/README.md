@@ -36,6 +36,7 @@ Builds the example, runs it under `xvfb-run` on lavapipe (software Vulkan), wait
 | `SETTLE` | `0.5` | seconds to wait after first paint |
 | `CARGO_TARGET_DIR` | `/tmp/gpui-target` | shared build dir |
 | `VK_ICD_FILENAMES` | `/usr/share/vulkan/icd.d/lvp_icd.json` | Vulkan driver |
+| `WM` | unset | window manager to start first, e.g. `openbox`; needed to show selections and carets |
 
 The script exits 1, printing the example's log, if the example exits or never paints, or if the driver is not
 `llvmpipe`.

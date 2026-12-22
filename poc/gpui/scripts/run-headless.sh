@@ -1,16 +1,24 @@
 #!/bin/sh
 # Builds one example, runs it under Xvfb on lavapipe (software Vulkan) and writes shots/<name>.png.
 # Usage: scripts/run-headless.sh <example> [shot name] [-- example args]
-# Env: SCALE (2), SETTLE seconds after first paint (0.5), CARGO_TARGET_DIR (/tmp/gpui-target).
+# Env: SCALE (2), SETTLE seconds after first paint (0.5), CARGO_TARGET_DIR (/tmp/gpui-target),
+# WM (window manager command, off by default).
 set -eu
 
 capture() {
   bin="$1" out="$2"
   shift 2
   tmp="$(mktemp -d)"
+  wm=
+  # Without a window manager X never marks the window active, so selections and carets stay hidden.
+  if [ -n "${WM:-}" ]; then
+    "$WM" >/dev/null 2>&1 &
+    wm=$!
+    sleep 1
+  fi
   "$bin" "$@" >"$tmp/log" 2>&1 &
   app=$!
-  trap 'kill "$app" 2>/dev/null || true; rm -rf "$tmp"' EXIT
+  trap 'kill "$app" $wm 2>/dev/null || true; rm -rf "$tmp"' EXIT
   fail() {
     echo "run-headless: $1" >&2
     cat "$tmp/log" >&2
