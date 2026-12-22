@@ -185,6 +185,35 @@ fn a_host_call_without_a_server_is_unavailable_and_with_one_is_answered() {
     );
 }
 
+#[test]
+fn an_engine_frame_the_web_stream_takes_crosses_both_ways() {
+    let (backend, mut peer) = connected(None);
+    let stream = backend.open_stream(StreamName::Engine).unwrap();
+    let (_, id, _) = peer.read();
+    let big = vec![7; 48 << 20];
+    stream.send(big.clone()).unwrap();
+    let (lane, got_id, payload) = peer.from.next().unwrap().expect("input ended");
+    assert_eq!((lane, got_id), (Lane::Engine, id));
+    assert!(payload == big, "{} bytes arrived", payload.len());
+
+    let chunks = big.chunks(MAX_CHUNK);
+    let last = chunks.len() - 1;
+    for (i, chunk) in chunks.enumerate() {
+        peer.frame(Lane::Engine, id, i < last, chunk);
+    }
+    let got = within(move || stream.recv_blocking()).expect("stream closed");
+    assert!(got == big, "{} bytes arrived", got.len());
+}
+
+#[test]
+fn a_null_result_reads_as_an_empty_list() {
+    let (backend, mut peer) = connected(None);
+    let call = backend.call_raw("A.B", json!([])).typed::<Vec<String>>();
+    let (_, id, _) = peer.read();
+    peer.send(Lane::Control, id, json!({ "t": "result", "value": null }));
+    assert_eq!(within(move || call.wait_blocking()), Ok(Vec::new()));
+}
+
 /// The hello a matching backend sends, as a file a shell script can print.
 fn hello_file(name: &str) -> PathBuf {
     let hello = json!({ "t": "hello", "protocol": PROTOCOL, "schema": SCHEMA_HASH, "app": "sh" });

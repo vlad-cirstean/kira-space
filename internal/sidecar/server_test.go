@@ -2,6 +2,7 @@ package sidecar_test
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -343,6 +344,40 @@ func TestStreams(t *testing.T) {
 		t.Fatalf("close: lane %d %s", m.lane, m.body)
 	}
 	<-ended
+}
+
+// An engine data frame the web stream accepts (Wails takes 64 MiB) crosses in both directions.
+func TestLargeEngineFrame(t *testing.T) {
+	sh, _ := start(t, func(srv *sidecar.Server) sidecar.Handlers {
+		h := probeHandlers(t, &Probe{})(srv)
+		h.Streams = map[string]func(sidecar.Stream){"engine": func(st sidecar.Stream) {
+			b, err := st.Receive()
+			if err == nil {
+				err = st.Send(b)
+			}
+			if err != nil {
+				t.Errorf("echo %d bytes: %v", len(b), err)
+			}
+			_, _ = st.Receive()
+		}}
+		return h
+	})
+	sh.send(sidecar.LaneControl, 7, `{"t":"open","stream":"engine"}`)
+	want := bytes.Repeat([]byte{'x'}, 48<<20)
+	for rest := want; len(rest) > 0; {
+		n := min(len(rest), sidecar.MaxChunk)
+		b, err := sidecar.AppendFrame(nil, sidecar.Frame{Lane: sidecar.LaneEngine, ID: 7, More: n < len(rest), Payload: rest[:n]})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := sh.w.Write(b); err != nil {
+			t.Fatal(err)
+		}
+		rest = rest[n:]
+	}
+	if m := sh.next(); m.lane != sidecar.LaneEngine || !bytes.Equal(m.body, want) {
+		t.Fatalf("echo: lane %d, %d bytes", m.lane, len(m.body))
+	}
 }
 
 func TestHandshakeAndBadInput(t *testing.T) {

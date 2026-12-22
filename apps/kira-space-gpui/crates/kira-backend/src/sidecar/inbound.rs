@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::io::{BufReader, Read};
 
-use crate::backend::{MAX_JSON_MESSAGE, MAX_STREAM_MESSAGE};
+use crate::backend::lane_limit;
 use crate::frame::{Frame, FrameError, Lane};
 
 pub(super) struct Inbound<R> {
@@ -22,10 +22,7 @@ impl<R: Read> Inbound<R> {
     /// The next whole message; `None` at a clean end of input.
     pub(super) fn next(&mut self) -> Result<Option<(Lane, u64, Vec<u8>)>, FrameError> {
         while let Some(frame) = Frame::read(&mut self.from)? {
-            let limit = match frame.lane {
-                Lane::Engine | Lane::GitGraph => MAX_STREAM_MESSAGE,
-                Lane::Control | Lane::Event | Lane::Host => MAX_JSON_MESSAGE,
-            };
+            let limit = lane_limit(frame.lane);
             let key = (frame.lane, frame.id);
             let mut payload = self.partial.remove(&key).unwrap_or_default();
             if payload.len() + frame.payload.len() > limit {

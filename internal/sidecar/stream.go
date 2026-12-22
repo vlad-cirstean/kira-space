@@ -8,13 +8,27 @@ import (
 	"github.com/kirathecat/kira-studio/internal/lenframe"
 )
 
-// Messages above these end the connection (incoming) or the send (outgoing).
+// Messages above these end the connection (incoming) or the send (outgoing). Each stream takes what
+// the web stream takes: an engine data frame up to Wails' 64 MiB, a git graph frame up to the
+// bridge's 32 MiB.
 const (
-	maxStreamMessage = 32 << 20
+	maxEngineMessage = 64 << 20
+	maxGraphMessage  = 32 << 20
 	maxJSONMessage   = 64 << 20
 	// streamInboxBytes caps what a stream holds unread before it is closed.
 	streamInboxBytes = 128 << 20
 )
+
+// laneLimit is the largest message of a lane.
+func laneLimit(lane Lane) int {
+	switch lane {
+	case LaneEngine:
+		return maxEngineMessage
+	case LaneGitGraph:
+		return maxGraphMessage
+	}
+	return maxJSONMessage
+}
 
 // Stream is one open byte stream, shaped as the bridge planes' connection.
 type Stream interface {
@@ -43,7 +57,7 @@ func newStream(srv *Server, name string, id uint64, lane Lane) *stream {
 
 // Send blocks while the stream's queue holds streamQueueBytes.
 func (s *stream) Send(frame []byte) error {
-	if len(frame) > maxStreamMessage {
+	if len(frame) > laneLimit(s.lane) {
 		return lenframe.ErrTooLarge
 	}
 	data := append([]byte(nil), frame...)

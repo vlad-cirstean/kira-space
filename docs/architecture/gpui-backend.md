@@ -56,7 +56,7 @@ types are `internal/sidecar/hostcall` (`Methods`). A closed connection fails eve
 - **Priority.** Before each frame the writer takes from that queue, then round-robin from the bulk queues: each engine
   or graph stream, and each control payload over 64 KiB. A big result never delays a small call by more than one chunk.
 - **Chunks** of one `(lane, id)` stay in order. Chunks of different ids may interleave.
-- **Limits.** One message: 32 MiB on engine and graph, 64 MiB on the JSON lanes. A larger result becomes an `Internal`
+- **Limits.** One message: 64 MiB on engine and the JSON lanes, 32 MiB on git graph, as the web streams take. A larger result becomes an `Internal`
   error for that call; a larger incoming message ends the connection. A reader allocates as bytes arrive, never from a
   declared length.
 - **Back-pressure.** Sending on a stream blocks while its queue holds 4 MiB, as a full socket does. Reader threads
@@ -65,6 +65,19 @@ types are `internal/sidecar/hostcall` (`Methods`). A closed connection fails eve
   other code runs. Logs go to the log file and stderr.
 - **End.** Stdin EOF, a broken pipe or SIGTERM runs `Quitter.Shutdown` once, then every `ServiceShutdown`, then exit.
   Rust closes stdin, waits 2 s, then kills its own child by handle.
+
+## Shell obligations
+
+What the desktop shell must do, beyond answering host calls:
+
+- Serve host calls from the first one (`StartOptions::host`): `shortcut.register` comes before the first
+  `window.open`.
+- Treat `window.close` as a close request: report `closing`, then follow the answer. `close` destroys the window and
+  reports `closed`; `hide` hides it and reports `hidden`; `held` does nothing. An OS close button does the same.
+- `window.open` with no bounds cascades from the focused window. A `proof` window takes `proof.WindowWidth` by
+  `proof.WindowHeight`. A `popup` is centred and its bounds give only width and height.
+- Exit the app only on `app.exit`, which follows `quit`. Quit waits 2 s per window for its flush ack.
+- Show no result of a cancelled host call.
 
 ## Generated types
 

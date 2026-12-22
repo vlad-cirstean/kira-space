@@ -23,8 +23,8 @@ use self::inbound::Inbound;
 use self::outbound::{Key, Outbound};
 use self::process::{Process, Tail, wait_exit};
 use crate::backend::{
-    Backend, BackendGone, Call, CallError, MAX_JSON_MESSAGE, MAX_STREAM_MESSAGE, Reply, Stream,
-    StreamError, StreamSink,
+    Backend, BackendGone, Call, CallError, MAX_JSON_MESSAGE, Reply, Stream, StreamError,
+    StreamSink, lane_limit,
 };
 use crate::frame::{Lane, PROTOCOL};
 use crate::host::{self, HostCalls, codes, wire_error};
@@ -332,7 +332,7 @@ struct SidecarStream {
 
 impl StreamSink for SidecarStream {
     fn send(&self, message: Vec<u8>) -> Result<(), StreamError> {
-        if message.len() > MAX_STREAM_MESSAGE {
+        if message.len() > lane_limit(self.lane) {
             return Err(StreamError::TooLarge);
         }
         if !self.shared.state().streams.contains_key(&self.id) {

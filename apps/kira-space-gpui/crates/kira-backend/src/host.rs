@@ -32,7 +32,7 @@ pub(crate) fn run<A: DeserializeOwned, R: Serialize>(
     args: Json,
     call: impl FnOnce(A) -> HostResult<R>,
 ) -> HostResult<Json> {
-    let args = serde_json::from_value(args)
+    let args = kira_wire::decode(args)
         .map_err(|error| wire_error(codes::BAD_REQUEST, error.to_string()))?;
     serde_json::to_value(call(args)?)
         .map_err(|error| wire_error(codes::INTERNAL, error.to_string()))

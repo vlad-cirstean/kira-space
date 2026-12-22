@@ -183,10 +183,7 @@ func (s *Server) readAll() error {
 			return fmt.Errorf("%w: event from the shell", lenframe.ErrMalformed)
 		}
 		key := bulkKey{f.Lane, f.ID}
-		limit := maxJSONMessage
-		if f.Lane == LaneEngine || f.Lane == LaneGitGraph {
-			limit = maxStreamMessage
-		}
+		limit := laneLimit(f.Lane)
 		body := f.Payload
 		buf := partial[key]
 		if buf != nil || f.More {

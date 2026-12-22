@@ -11,13 +11,20 @@ use kira_wire::{Json, Method};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+use crate::frame::Lane;
 use crate::host::HostCalls;
 use crate::message::{Events, StreamName, WireError};
 
 /// The largest message on the JSON lanes.
 pub(crate) const MAX_JSON_MESSAGE: usize = 64 << 20;
-/// The largest message of an engine or git graph stream.
-pub(crate) const MAX_STREAM_MESSAGE: usize = 32 << 20;
+/// The largest message of a lane. Each stream takes what the web stream takes: an engine data frame
+/// up to 64 MiB, a git graph frame up to 32 MiB.
+pub(crate) const fn lane_limit(lane: Lane) -> usize {
+    match lane {
+        Lane::GitGraph => 32 << 20,
+        Lane::Engine | Lane::Control | Lane::Event | Lane::Host => MAX_JSON_MESSAGE,
+    }
+}
 
 /// The Go backend. Every method returns at once, except [`Stream::send`] under back-pressure and
 /// `shutdown`.
@@ -165,7 +172,7 @@ impl<R: DeserializeOwned> Call<R> {
                 stderr: String::new(),
             })
         })??;
-        serde_json::from_value(value).map_err(|error| CallError::Decode(error.to_string()))
+        kira_wire::decode(value).map_err(|error| CallError::Decode(error.to_string()))
     }
 }
 

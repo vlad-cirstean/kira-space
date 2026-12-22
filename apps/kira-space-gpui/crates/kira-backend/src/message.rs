@@ -53,7 +53,7 @@ pub struct WireError {
 }
 
 /// One push event. `window` limits it to that window, `focused` to the focused one; with neither
-/// it goes to all.
+/// it goes to all. Read `payload` with `kira_wire::decode`: Go writes a nil slice or map as `null`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Event {
     pub channel: String,
