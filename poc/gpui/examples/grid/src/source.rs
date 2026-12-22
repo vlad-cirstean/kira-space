@@ -83,10 +83,10 @@ impl Synthetic {
         let id = row + 1;
         let text = match col {
             0 => id.to_string(),
-            1 => (id % 3 != 0).to_string(),
+            1 => (!id.is_multiple_of(3)).to_string(),
             2 => timestamp(id),
             3 => {
-                if id % 13 == 0 {
+                if id.is_multiple_of(13) {
                     return Cell::Null;
                 }
                 format!("{}.{:02}", id * 7 % 100_000, id * 31 % 100)
@@ -102,14 +102,14 @@ impl Synthetic {
             }
             MULTI_LINE_COLUMN => format!("first line {id}\nsecond line {}", id * 3),
             NULLABLE_COLUMN => {
-                if id % 7 == 0 {
+                if id.is_multiple_of(7) {
                     return Cell::Null;
                 }
                 format!("value {id}")
             }
             n => {
                 let k = n - 8 + 1;
-                if k % 5 == 0 && id % 5 == 0 {
+                if k.is_multiple_of(5) && id.is_multiple_of(5) {
                     return Cell::Null;
                 }
                 if k % 2 == 1 {

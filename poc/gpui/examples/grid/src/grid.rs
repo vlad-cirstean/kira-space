@@ -1,16 +1,117 @@
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 
 use gpui::{
-    AnyElement, App, Context, Div, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Pixels, Render, SharedString, Styled, Window, div, prelude::FluentBuilder, px,
+    AnyElement, App, AppContext as _, ClipboardItem, Context, Div, Entity, FocusHandle,
+    InteractiveElement, IntoElement, KeyBinding, MouseButton, MouseDownEvent, MouseMoveEvent,
+    ParentElement, Pixels, Render, ScrollStrategy, SharedString, Styled, Subscription, Window,
+    actions, div, prelude::FluentBuilder, px,
 };
 use gpui_component::{
     ActiveTheme, Sizable, Size,
+    input::{InputEvent, Textarea, TextareaState},
     table::{Column, DataTable, TableDelegate, TableState},
 };
 use harness::Tokens;
 
+use crate::clipboard::{parse_delimited, to_tsv};
 use crate::source::{Cell, Source};
+
+pub type Table = TableState<GridDelegate>;
+
+actions!(
+    kira_grid,
+    [
+        MoveUp,
+        MoveDown,
+        MoveLeft,
+        MoveRight,
+        ExtendUp,
+        ExtendDown,
+        ExtendLeft,
+        ExtendRight,
+        FirstCol,
+        LastCol,
+        PageUp,
+        PageDown,
+        SelectAll,
+        EscapeKey,
+        TabKey,
+        EnterKey,
+        StartEdit,
+        ClearCells,
+        Copy,
+        Paste
+    ]
+);
+
+const NOT_EDITING: &str = "KiraGrid && !Input";
+const EDITING: &str = "KiraGrid > Input";
+
+pub fn bind_keys(cx: &mut App) {
+    let mac = cx.platform_info().is_mac();
+    let (select_all, copy, paste) = if mac {
+        ("cmd-a", "cmd-c", "cmd-v")
+    } else {
+        ("ctrl-a", "ctrl-c", "ctrl-v")
+    };
+    let ctx = Some(NOT_EDITING);
+    cx.bind_keys([
+        KeyBinding::new("up", MoveUp, ctx),
+        KeyBinding::new("down", MoveDown, ctx),
+        KeyBinding::new("left", MoveLeft, ctx),
+        KeyBinding::new("right", MoveRight, ctx),
+        KeyBinding::new("shift-up", ExtendUp, ctx),
+        KeyBinding::new("shift-down", ExtendDown, ctx),
+        KeyBinding::new("shift-left", ExtendLeft, ctx),
+        KeyBinding::new("shift-right", ExtendRight, ctx),
+        KeyBinding::new("home", FirstCol, ctx),
+        KeyBinding::new("end", LastCol, ctx),
+        KeyBinding::new("pageup", PageUp, ctx),
+        KeyBinding::new("pagedown", PageDown, ctx),
+        KeyBinding::new("enter", EnterKey, ctx),
+        KeyBinding::new("f2", StartEdit, ctx),
+        KeyBinding::new("delete", ClearCells, ctx),
+        KeyBinding::new("backspace", ClearCells, ctx),
+        KeyBinding::new(select_all, SelectAll, ctx),
+        KeyBinding::new(copy, Copy, ctx),
+        KeyBinding::new(paste, Paste, ctx),
+        KeyBinding::new("escape", EscapeKey, Some("KiraGrid")),
+        KeyBinding::new("escape", EscapeKey, Some(EDITING)),
+        KeyBinding::new("tab", TabKey, Some("KiraGrid")),
+        KeyBinding::new("tab", TabKey, Some(EDITING)),
+    ]);
+}
+
+const COPY_LIMIT: usize = 100_000;
+
+/// Inclusive rectangle in data-column coordinates (the gutter is not a data column).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Selection {
+    pub anchor: (usize, usize),
+    pub lead: (usize, usize),
+}
+
+impl Selection {
+    fn rows(&self) -> Range<usize> {
+        self.anchor.0.min(self.lead.0)..self.anchor.0.max(self.lead.0) + 1
+    }
+
+    fn cols(&self) -> Range<usize> {
+        self.anchor.1.min(self.lead.1)..self.anchor.1.max(self.lead.1) + 1
+    }
+
+    fn contains(&self, row: usize, col: usize) -> bool {
+        self.rows().contains(&row) && self.cols().contains(&col)
+    }
+}
+
+struct Editor {
+    row: usize,
+    col: usize,
+    state: Entity<TextareaState>,
+    _sub: Subscription,
+}
 
 const GUTTER_W: f32 = 56.0;
 const MIN_COL_W: f32 = 64.0;
@@ -67,12 +168,25 @@ pub struct GridDelegate {
     palette: Palette,
     data_font: SharedString,
     font_size: Pixels,
+    row_height: Pixels,
     pad: Pixels,
     visible: Range<usize>,
+    pub focus: FocusHandle,
+    selection: Option<Selection>,
+    dragging: bool,
+    edits: HashMap<(usize, usize), Option<String>>,
+    dirty_rows: HashSet<usize>,
+    editor: Option<Editor>,
+    pub status: SharedString,
 }
 
 impl GridDelegate {
-    pub fn new(source: Source, tokens: &Tokens, data_font: SharedString) -> Self {
+    pub fn new(
+        source: Source,
+        tokens: &Tokens,
+        data_font: SharedString,
+        focus: FocusHandle,
+    ) -> Self {
         let font_size = px(tokens.px("t-md"));
         let mut this = Self {
             source,
@@ -80,11 +194,27 @@ impl GridDelegate {
             palette: Palette::load(tokens),
             data_font,
             font_size,
+            row_height: px(tokens.px("row-height")),
             pad: px(tokens.px("s-4")),
             visible: 0..0,
+            focus,
+            selection: None,
+            dragging: false,
+            edits: HashMap::new(),
+            dirty_rows: HashSet::new(),
+            editor: None,
+            status: SharedString::default(),
         };
         this.columns = this.build_columns();
         this
+    }
+
+    pub fn is_editing(&self) -> bool {
+        self.editor.is_some()
+    }
+
+    fn data_cols(&self) -> usize {
+        self.source.columns().len()
     }
 
     fn text_width(&self, chars: usize) -> f32 {
@@ -124,6 +254,20 @@ impl GridDelegate {
         std::iter::once(gutter).chain(data).collect()
     }
 
+    /// Source value with staged edits on top.
+    pub fn value(&self, row: usize, col: usize) -> Cell {
+        match self.edits.get(&(row, col)) {
+            Some(Some(text)) => Cell::Text(text.clone().into()),
+            Some(None) => Cell::Null,
+            None => self.source.cell(row, col),
+        }
+    }
+
+    fn stage(&mut self, row: usize, col: usize, value: Option<String>) {
+        self.edits.insert((row, col), value);
+        self.dirty_rows.insert(row);
+    }
+
     fn cell_div(&self, numeric: bool) -> Div {
         div()
             .size_full()
@@ -140,10 +284,59 @@ impl GridDelegate {
             .when(numeric, |this| this.justify_end())
     }
 
-    fn data_cell(&self, row: usize, col: usize) -> AnyElement {
+    fn data_cell(&self, row: usize, col: usize, cx: &mut Context<Table>) -> AnyElement {
         let numeric = self.source.columns()[col].numeric;
-        let base = self.cell_div(numeric);
-        match self.source.cell(row, col) {
+        if let Some(editor) = self
+            .editor
+            .as_ref()
+            .filter(|e| e.row == row && e.col == col)
+        {
+            return div()
+                .size_full()
+                .border_1()
+                .border_color(self.palette.focus)
+                .font_family(self.data_font.clone())
+                .text_size(self.font_size)
+                .child(
+                    Textarea::new(&editor.state)
+                        .appearance(false)
+                        .bordered(false)
+                        .p_0()
+                        .px(self.pad)
+                        .text_size(self.font_size)
+                        .h(self.row_height - px(2.)),
+                )
+                .into_any_element();
+        }
+        let selected = self.selection.is_some_and(|s| s.contains(row, col));
+        let lead = self.selection.is_some_and(|s| s.lead == (row, col));
+        let edited = self.edits.contains_key(&(row, col));
+        let base = self
+            .cell_div(numeric)
+            .relative()
+            .when(selected, |this| this.bg(self.palette.select))
+            .when(edited, |this| this.text_color(self.palette.dirty))
+            .when(lead, |this| {
+                this.child(
+                    div()
+                        .absolute()
+                        .inset_0()
+                        .border_1()
+                        .border_color(self.palette.edge),
+                )
+            })
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |t, ev: &MouseDownEvent, window, cx| {
+                    cell_down(t, row, col, ev, window, cx)
+                }),
+            )
+            .on_mouse_move(cx.listener(move |t, ev: &MouseMoveEvent, _, cx| {
+                if t.delegate().dragging && ev.pressed_button == Some(MouseButton::Left) {
+                    select(t, None, (row, col), cx);
+                }
+            }));
+        match self.value(row, col) {
             Cell::Loading => base
                 .text_color(self.palette.subtle)
                 .child("…")
@@ -157,12 +350,291 @@ impl GridDelegate {
         }
     }
 
-    fn gutter_cell(&self, row: usize) -> AnyElement {
+    fn gutter_cell(&self, row: usize, cx: &mut Context<Table>) -> AnyElement {
+        let last = self.data_cols() - 1;
         self.cell_div(true)
+            .relative()
             .text_color(self.palette.subtle)
+            .when(self.dirty_rows.contains(&row), |this| {
+                this.child(
+                    div()
+                        .absolute()
+                        .left_0()
+                        .top_0()
+                        .bottom_0()
+                        .w(px(2.))
+                        .bg(self.palette.dirty),
+                )
+            })
             .child((row + 1).to_string())
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |t, ev: &MouseDownEvent, window, cx| {
+                    commit_edit(t, window, cx);
+                    t.delegate().focus.clone().focus(window, cx);
+                    let anchor = if ev.modifiers.shift {
+                        None
+                    } else {
+                        Some((row, 0))
+                    };
+                    select(t, anchor, (row, last), cx);
+                }),
+            )
             .into_any_element()
     }
+}
+
+fn cell_down(
+    t: &mut Table,
+    row: usize,
+    col: usize,
+    ev: &MouseDownEvent,
+    window: &mut Window,
+    cx: &mut Context<Table>,
+) {
+    commit_edit(t, window, cx);
+    t.delegate().focus.clone().focus(window, cx);
+    if ev.click_count >= 2 {
+        select(t, Some((row, col)), (row, col), cx);
+        start_edit(t, row, col, window, cx);
+        return;
+    }
+    let anchor = if ev.modifiers.shift {
+        None
+    } else {
+        Some((row, col))
+    };
+    select(t, anchor, (row, col), cx);
+    t.delegate_mut().dragging = true;
+}
+
+/// Moves the lead to `lead`. `anchor` of `None` keeps the current anchor (extend).
+pub fn select(
+    t: &mut Table,
+    anchor: Option<(usize, usize)>,
+    lead: (usize, usize),
+    cx: &mut Context<Table>,
+) {
+    let d = t.delegate_mut();
+    let anchor = anchor.or(d.selection.map(|s| s.anchor)).unwrap_or(lead);
+    d.selection = Some(Selection { anchor, lead });
+    cx.notify();
+}
+
+fn reveal(t: &mut Table, cx: &mut Context<Table>) {
+    let Some(sel) = t.delegate().selection else {
+        return;
+    };
+    t.vertical_scroll_handle
+        .scroll_to_item(sel.lead.0, ScrollStrategy::Nearest);
+    t.scroll_to_col(sel.lead.1 + 1, cx);
+}
+
+pub fn select_range(
+    t: &mut Table,
+    anchor: (usize, usize),
+    lead: (usize, usize),
+    cx: &mut Context<Table>,
+) {
+    select(t, Some(anchor), lead, cx);
+    reveal(t, cx);
+}
+
+pub fn select_cell(t: &mut Table, row: usize, col: usize, cx: &mut Context<Table>) {
+    select(t, Some((row, col)), (row, col), cx);
+    reveal(t, cx);
+}
+
+fn move_lead(t: &mut Table, d_row: isize, d_col: isize, extend: bool, cx: &mut Context<Table>) {
+    let rows = t.delegate().source.row_count();
+    let cols = t.delegate().data_cols();
+    let lead = t.delegate().selection.map_or((0, 0), |s| s.lead);
+    let row = lead.0.saturating_add_signed(d_row).min(rows - 1);
+    let col = lead.1.saturating_add_signed(d_col).min(cols - 1);
+    let anchor = if extend { None } else { Some((row, col)) };
+    select(t, anchor, (row, col), cx);
+    reveal(t, cx);
+}
+
+fn page_rows(t: &Table) -> isize {
+    t.visible_range().rows().len().saturating_sub(1).max(1) as isize
+}
+
+pub fn start_edit(
+    t: &mut Table,
+    row: usize,
+    col: usize,
+    window: &mut Window,
+    cx: &mut Context<Table>,
+) {
+    if t.delegate().editor.is_some() {
+        return;
+    }
+    if t.delegate().source.columns()[col].primary_key {
+        t.delegate_mut().status = "column is read-only".into();
+        cx.notify();
+        return;
+    }
+    let text = match t.delegate().value(row, col) {
+        Cell::Text(text) => text.to_string(),
+        _ => String::new(),
+    };
+    let state = cx.new(|cx| {
+        TextareaState::new(window, cx)
+            .rows(1)
+            .submit_on_enter(true)
+            .default_value(text)
+    });
+    let sub = cx.subscribe_in(
+        &state,
+        window,
+        |t, _, ev: &InputEvent, window, cx| match ev {
+            InputEvent::PressEnter { shift: false, .. } => {
+                if commit_edit(t, window, cx) {
+                    move_lead(t, 1, 0, false, cx);
+                }
+            }
+            InputEvent::Blur => {
+                commit_edit(t, window, cx);
+            }
+            _ => {}
+        },
+    );
+    t.delegate_mut().editor = Some(Editor {
+        row,
+        col,
+        state: state.clone(),
+        _sub: sub,
+    });
+    window.on_next_frame(move |window, cx| {
+        state.update(cx, |s, cx| {
+            s.focus(window, cx);
+            s.select_all(window, cx);
+        });
+    });
+    cx.notify();
+}
+
+/// Stores the editor text unless it equals the cell's value, closes the editor and returns focus to
+/// the grid. Returns whether an editor was open.
+pub fn commit_edit(t: &mut Table, window: &mut Window, cx: &mut Context<Table>) -> bool {
+    let Some(editor) = t.delegate_mut().editor.take() else {
+        return false;
+    };
+    let value = editor.state.read(cx).value().to_string();
+    let d = t.delegate_mut();
+    let unchanged = match d.value(editor.row, editor.col) {
+        Cell::Text(text) => *text == *value,
+        _ => value.is_empty(),
+    };
+    if !unchanged {
+        d.stage(editor.row, editor.col, Some(value));
+    }
+    d.focus.clone().focus(window, cx);
+    cx.notify();
+    true
+}
+
+fn cancel_edit(t: &mut Table, window: &mut Window, cx: &mut Context<Table>) -> bool {
+    let Some(editor) = t.delegate_mut().editor.take() else {
+        return false;
+    };
+    drop(editor);
+    t.delegate().focus.clone().focus(window, cx);
+    cx.notify();
+    true
+}
+
+fn copy(t: &mut Table, cx: &mut Context<Table>) {
+    let d = t.delegate_mut();
+    let Some(sel) = d.selection else {
+        return;
+    };
+    let (rows, cols) = (sel.rows(), sel.cols());
+    let count = rows.len() * cols.len();
+    if count > COPY_LIMIT {
+        d.status = format!("copy refused: {count} cells, limit {COPY_LIMIT}").into();
+        cx.notify();
+        return;
+    }
+    let mut out = Vec::with_capacity(rows.len());
+    for row in rows {
+        let mut line = Vec::with_capacity(cols.len());
+        for col in cols.clone() {
+            match d.value(row, col) {
+                Cell::Loading => {
+                    d.status = format!("copy refused: row {} not loaded", row + 1).into();
+                    cx.notify();
+                    return;
+                }
+                Cell::Null => line.push(None),
+                Cell::Text(text) => line.push(Some(text.to_string())),
+            }
+        }
+        out.push(line);
+    }
+    cx.write_to_clipboard(ClipboardItem::new_string(to_tsv(&out)));
+    d.status = format!("copied {count} cells").into();
+    cx.notify();
+}
+
+fn paste(t: &mut Table, cx: &mut Context<Table>) {
+    let Some(text) = cx.read_from_clipboard().and_then(|c| c.text()) else {
+        return;
+    };
+    let d = t.delegate_mut();
+    let Some(sel) = d.selection else {
+        return;
+    };
+    let parsed = parse_delimited(&text);
+    let (top, left) = (sel.rows().start, sel.cols().start);
+    let (rows, cols) = (d.source.row_count(), d.data_cols());
+    let (mut applied, mut clipped) = (0, 0);
+    for (ri, fields) in parsed.iter().enumerate() {
+        for (ci, field) in fields.iter().enumerate() {
+            let (row, col) = (top + ri, left + ci);
+            if row >= rows || col >= cols {
+                clipped += 1;
+                continue;
+            }
+            let info = &d.source.columns()[col];
+            if info.primary_key {
+                clipped += 1;
+                continue;
+            }
+            let value = if field.is_empty() && info.nullable {
+                None
+            } else {
+                Some(field.clone())
+            };
+            d.stage(row, col, value);
+            applied += 1;
+        }
+    }
+    d.status = format!("pasted {applied} cells, {clipped} clipped").into();
+    cx.notify();
+}
+
+fn clear_cells(t: &mut Table, cx: &mut Context<Table>) {
+    let d = t.delegate_mut();
+    let Some(sel) = d.selection else {
+        return;
+    };
+    let count = sel.rows().len() * sel.cols().len();
+    if count > COPY_LIMIT {
+        d.status = format!("clear refused: {count} cells, limit {COPY_LIMIT}").into();
+        cx.notify();
+        return;
+    }
+    for row in sel.rows() {
+        for col in sel.cols() {
+            let info = &d.source.columns()[col];
+            if info.nullable && !info.primary_key {
+                d.stage(row, col, None);
+            }
+        }
+    }
+    cx.notify();
 }
 
 impl TableDelegate for GridDelegate {
@@ -182,13 +654,13 @@ impl TableDelegate for GridDelegate {
         &mut self,
         col_ix: usize,
         _: &mut Window,
-        _: &mut Context<TableState<Self>>,
+        _: &mut Context<Table>,
     ) -> Option<Pixels> {
         let col = col_ix.checked_sub(1)?;
         let longest = self
             .visible
             .clone()
-            .map(|row| match self.source.cell(row, col) {
+            .map(|row| match self.value(row, col) {
                 Cell::Text(t) => display_text(&t).chars().count(),
                 _ => 4,
             })
@@ -201,7 +673,7 @@ impl TableDelegate for GridDelegate {
         &mut self,
         col_ix: usize,
         _: &mut Window,
-        _: &mut Context<TableState<Self>>,
+        cx: &mut Context<Table>,
     ) -> impl IntoElement {
         let base = div()
             .size_full()
@@ -219,8 +691,22 @@ impl TableDelegate for GridDelegate {
             None => base,
             Some(col) => {
                 let info = &self.source.columns()[col];
+                let rows = self.source.row_count();
                 base.when(info.numeric, |this| this.justify_end())
                     .child(info.name.clone())
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |t, ev: &MouseDownEvent, window, cx| {
+                            commit_edit(t, window, cx);
+                            t.delegate().focus.clone().focus(window, cx);
+                            let anchor = if ev.modifiers.shift {
+                                None
+                            } else {
+                                Some((0, col))
+                            };
+                            select(t, anchor, (rows - 1, col), cx);
+                        }),
+                    )
             }
         }
     }
@@ -230,11 +716,11 @@ impl TableDelegate for GridDelegate {
         row_ix: usize,
         col_ix: usize,
         _: &mut Window,
-        _: &mut Context<TableState<Self>>,
+        cx: &mut Context<Table>,
     ) -> impl IntoElement {
         match col_ix.checked_sub(1) {
-            None => self.gutter_cell(row_ix),
-            Some(col) => self.data_cell(row_ix, col),
+            None => self.gutter_cell(row_ix, cx),
+            Some(col) => self.data_cell(row_ix, col, cx),
         }
     }
 
@@ -242,73 +728,174 @@ impl TableDelegate for GridDelegate {
         &mut self,
         visible_range: Range<usize>,
         _: &mut Window,
-        _: &mut Context<TableState<Self>>,
+        _: &mut Context<Table>,
     ) {
         self.visible = visible_range;
     }
 }
 
 pub struct GridView {
-    table: Entity<TableState<GridDelegate>>,
+    table: Entity<Table>,
     focus: FocusHandle,
+    _observe: Subscription,
 }
 
 impl GridView {
-    pub fn new(table: Entity<TableState<GridDelegate>>, cx: &mut Context<Self>) -> Self {
+    pub fn new(table: Entity<Table>, cx: &mut Context<Self>) -> Self {
+        let focus = table.read(cx).delegate().focus.clone();
+        let observe = cx.observe(&table, |_, _, cx| cx.notify());
         Self {
             table,
-            focus: cx.focus_handle(),
+            focus,
+            _observe: observe,
         }
     }
 
-    pub fn table(&self) -> &Entity<TableState<GridDelegate>> {
+    pub fn table(&self) -> &Entity<Table> {
         &self.table
     }
 
     fn status(&self, cx: &App) -> String {
         let delegate = self.table.read(cx).delegate();
-        format!(
+        let base = format!(
             "{} rows x {} columns",
             delegate.source.row_count(),
             delegate.source.columns().len()
+        );
+        let sel = delegate
+            .selection
+            .map(|s| format!(" | {} x {} selected", s.rows().len(), s.cols().len()));
+        let note = (!delegate.status.is_empty()).then(|| format!(" | {}", delegate.status));
+        format!(
+            "{base}{}{}",
+            sel.unwrap_or_default(),
+            note.unwrap_or_default()
         )
+    }
+
+    fn act(&mut self, cx: &mut Context<Self>, f: impl FnOnce(&mut Table, &mut Context<Table>)) {
+        self.table.update(cx, |t, cx| {
+            t.delegate_mut().status = SharedString::default();
+            f(t, cx)
+        });
     }
 }
 
+macro_rules! on {
+    ($div:expr, $cx:expr, $action:ty, |$t:ident, $window:ident, $tcx:ident| $body:expr) => {
+        $div.on_action(
+            $cx.listener(|this: &mut GridView, _: &$action, $window, cx| {
+                let _ = &$window;
+                this.act(cx, |$t, $tcx| $body)
+            }),
+        )
+    };
+}
+
 impl Render for GridView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let tokens = cx.global::<Tokens>();
         let palette = Palette::load(tokens);
         let row_h = px(tokens.px("row-height"));
         let status = self.status(cx);
         let bg = cx.theme().background;
-        div()
+        let _ = window;
+        let root = div()
             .id("kira-grid")
             .size_full()
             .flex()
             .flex_col()
             .bg(bg)
             .track_focus(&self.focus)
-            .key_context("KiraGrid")
-            .child(
-                div().flex_1().min_h_0().child(
-                    DataTable::new(&self.table)
-                        .with_size(Size::Size(row_h))
-                        .stripe(false)
-                        .bordered(false),
-                ),
-            )
-            .child(
-                div()
-                    .h(px(tokens.px("statusbar-h")))
-                    .flex_none()
-                    .flex()
-                    .items_center()
-                    .px(px(tokens.px("s-4")))
-                    .bg(palette.chrome)
-                    .text_size(px(tokens.px("t-sm")))
-                    .text_color(palette.subtle)
-                    .child(status),
-            )
+            .key_context("KiraGrid");
+        let root = on!(root, cx, MoveUp, |t, w, c| move_lead(t, -1, 0, false, c));
+        let root = on!(root, cx, MoveDown, |t, w, c| move_lead(t, 1, 0, false, c));
+        let root = on!(root, cx, MoveLeft, |t, w, c| move_lead(t, 0, -1, false, c));
+        let root = on!(root, cx, MoveRight, |t, w, c| move_lead(t, 0, 1, false, c));
+        let root = on!(root, cx, ExtendUp, |t, w, c| move_lead(t, -1, 0, true, c));
+        let root = on!(root, cx, ExtendDown, |t, w, c| move_lead(t, 1, 0, true, c));
+        let root = on!(root, cx, ExtendLeft, |t, w, c| move_lead(t, 0, -1, true, c));
+        let root = on!(root, cx, ExtendRight, |t, w, c| move_lead(t, 0, 1, true, c));
+        let root = on!(root, cx, FirstCol, |t, w, c| {
+            let col = t.delegate().selection.map_or(0, |s| s.lead.1);
+            move_lead(t, 0, -(col as isize), false, c)
+        });
+        let root = on!(root, cx, LastCol, |t, w, c| {
+            let col = t.delegate().selection.map_or(0, |s| s.lead.1);
+            let last = t.delegate().data_cols() - 1;
+            move_lead(t, 0, (last - col) as isize, false, c)
+        });
+        let root = on!(root, cx, PageUp, |t, w, c| {
+            let n = page_rows(t);
+            move_lead(t, -n, 0, false, c)
+        });
+        let root = on!(root, cx, PageDown, |t, w, c| {
+            let n = page_rows(t);
+            move_lead(t, n, 0, false, c)
+        });
+        let root = on!(root, cx, SelectAll, |t, w, c| {
+            let (rows, cols) = (t.delegate().source.row_count(), t.delegate().data_cols());
+            select(t, Some((0, 0)), (rows - 1, cols - 1), c)
+        });
+        let root = on!(root, cx, Copy, |t, w, c| copy(t, c));
+        let root = on!(root, cx, Paste, |t, w, c| paste(t, c));
+        let root = on!(root, cx, ClearCells, |t, w, c| clear_cells(t, c));
+        let root = on!(root, cx, StartEdit, |t, w, c| {
+            if let Some(sel) = t.delegate().selection {
+                start_edit(t, sel.lead.0, sel.lead.1, w, c)
+            }
+        });
+        let root = on!(root, cx, EnterKey, |t, w, c| {
+            if let Some(sel) = t.delegate().selection {
+                start_edit(t, sel.lead.0, sel.lead.1, w, c)
+            }
+        });
+        let root = on!(root, cx, EscapeKey, |t, w, c| {
+            if cancel_edit(t, w, c) {
+                return;
+            }
+            if let Some(sel) = t.delegate().selection {
+                select(t, Some(sel.lead), sel.lead, c)
+            }
+        });
+        let root = on!(root, cx, TabKey, |t, w, c| {
+            commit_edit(t, w, c);
+            move_lead(t, 0, 1, false, c)
+        });
+        root.on_mouse_up(
+            MouseButton::Left,
+            cx.listener(|this, _, _, cx| this.end_drag(cx)),
+        )
+        .on_mouse_up_out(
+            MouseButton::Left,
+            cx.listener(|this, _, _, cx| this.end_drag(cx)),
+        )
+        .child(
+            div().flex_1().min_h_0().child(
+                DataTable::new(&self.table)
+                    .with_size(Size::Size(row_h))
+                    .stripe(false)
+                    .bordered(false),
+            ),
+        )
+        .child(
+            div()
+                .h(px(tokens.px("statusbar-h")))
+                .flex_none()
+                .flex()
+                .items_center()
+                .px(px(tokens.px("s-4")))
+                .bg(palette.chrome)
+                .text_size(px(tokens.px("t-sm")))
+                .text_color(palette.subtle)
+                .child(status),
+        )
+    }
+}
+
+impl GridView {
+    fn end_drag(&mut self, cx: &mut Context<Self>) {
+        self.table
+            .update(cx, |t, _| t.delegate_mut().dragging = false);
     }
 }

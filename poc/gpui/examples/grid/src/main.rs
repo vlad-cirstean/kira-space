@@ -1,5 +1,7 @@
 //! GPUI grid experiment: can `gpui-component`'s table replace SlickGrid for query results.
 
+mod check;
+mod clipboard;
 mod grid;
 mod source;
 
@@ -17,15 +19,26 @@ enum Scroll {
     Bottom,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum State {
+    Plain,
+    Selection,
+    Editor,
+}
+
 struct Args {
     rows: usize,
     scroll: Scroll,
+    state: State,
+    check: bool,
 }
 
 fn parse_args() -> Args {
     let mut args = Args {
         rows: 1_000_000,
         scroll: Scroll::Top,
+        state: State::Plain,
+        check: false,
     };
     let mut it = std::env::args().skip(1);
     while let Some(arg) = it.next() {
@@ -39,6 +52,14 @@ fn parse_args() -> Args {
                     _ => usage(),
                 }
             }
+            "--state" => {
+                args.state = match it.next().as_deref() {
+                    Some("selection") => State::Selection,
+                    Some("editor") => State::Editor,
+                    _ => usage(),
+                }
+            }
+            "--check" => args.check = true,
             _ => usage(),
         }
     }
@@ -46,7 +67,9 @@ fn parse_args() -> Args {
 }
 
 fn usage<T>() -> T {
-    eprintln!("usage: grid [--rows N] [--scroll top|middle|bottom]");
+    eprintln!(
+        "usage: grid [--rows N] [--scroll top|middle|bottom] [--state selection|editor] [--check]"
+    );
     std::process::exit(2)
 }
 
@@ -55,7 +78,9 @@ fn main() {
     harness::run("grid", move |window: &mut Window, cx| {
         let data_font = cx.theme().mono_font_family.clone();
         let source = Source::Synthetic(Synthetic::new(args.rows));
-        let delegate = GridDelegate::new(source, cx.global::<Tokens>(), data_font);
+        grid::bind_keys(cx);
+        let focus = cx.focus_handle();
+        let delegate = GridDelegate::new(source, cx.global::<Tokens>(), data_font, focus);
         let rows = args.rows;
         let table = cx.new(|cx| {
             let mut state = TableState::new(delegate, window, cx)
@@ -64,6 +89,14 @@ fn main() {
                 .col_selectable(false)
                 .col_movable(false);
             state.loop_selection = false;
+            match args.state {
+                State::Plain => {}
+                State::Selection => grid::select_range(&mut state, (2, 4), (5, 7), cx),
+                State::Editor => {
+                    grid::select_cell(&mut state, 2, 6, cx);
+                    grid::start_edit(&mut state, 2, 6, window, cx);
+                }
+            }
             match args.scroll {
                 Scroll::Top => {}
                 Scroll::Middle => state.scroll_to_row(rows / 2, cx),
@@ -71,6 +104,10 @@ fn main() {
             }
             state
         });
-        cx.new(|cx| GridView::new(table, cx))
+        let view = cx.new(|cx| GridView::new(table, cx));
+        if args.check {
+            check::run(view.clone(), window, cx);
+        }
+        view
     });
 }
