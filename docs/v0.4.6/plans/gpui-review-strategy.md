@@ -167,7 +167,9 @@ starts. A new session continues from these files and the git log. M13 deletes th
   (calculated from the plan). Reviews fit there. The plan also wants early finishers to start M6 slices; that uses part of it.
 - Wall time (estimate): plus 0.5 h for the lock, 0.5 to 1 h for the foundation, 1 to 2 h for fixes. Minus 2 to 3 h in M13. Net: minus 1 to
   plus 1.5 h on 27 to 48 h.
-- Heavy runs stay at six planned. Fewer red rounds are plausible, not proven.
+- Heavy runs stay at six planned, all on this box. Fewer red rounds are plausible, not proven.
+- One 4-core box with a small disk: writer count drops when builds or disk are the bottleneck (plan section 7), at most 6.
+  Seeded breaks do not run beside a heavy batch.
 
 ## 7. What this does not catch
 

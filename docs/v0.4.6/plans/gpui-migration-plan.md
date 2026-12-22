@@ -17,7 +17,7 @@ Replace the desktop Vue frontend with a GPUI one. Go stays the backend for now.
 
 1. Work stays in chapter v0.4.6. Phases are appended to its `SPEC.md` after the owner answers section 11.
 2. The existing Playwright UI specs run against web and GPUI. Web timing lives in the web adapter only.
-3. Specs that need no picture run in-process on GPUI: no window, no X server. Few run on a renderer. Fewest on a Mac.
+3. Specs that need no picture run in-process on GPUI: no window, no X server. Few run on a renderer. None on a Mac.
 4. Then the frontend moves.
 5. Last, the desktop Vue and TS code and the web test adapter go.
 6. **The phone app stays as it is**: web, Vue and TS, with its specs and every shared file it imports. Decision 5 covers the
@@ -271,7 +271,7 @@ that both binaries import. No phone source changes.
 
 1. `cmd/genwire` (Go, reflection over `Bound()`, a channel-to-type table and the git RPC table) writes Rust `serde` types and typed
    call functions. `generate-wire.sh` adds Rust FlatBuffers readers.
-2. CI regenerates and fails on a diff.
+2. `rust-check` regenerates and fails on a diff.
 3. Rust test 1: every contract key of the 305 files decodes into its generated type and encodes back equal.
 4. Rust test 2: the 8 golden frames decode field by field. The same `.bin` files the Go test writes.
 5. Go flow tests keep asserting the contracts. UI specs keep feeding from them.
@@ -353,14 +353,15 @@ since web objects pass through.
 | B | Off-screen renderer; Xvfb hook only for real windows, focus, X input | About 115 pixel tests plus look compare | lavapipe |
 | C | Owner Mac | About 15 steps by hand | Mac |
 
-Tier A time: about 2 min for all on 4 workers (estimate: 2,200 tests at 200 ms each; the per-test time is an assumption, M1 measures
-it). Web today: 10 CI shards of about 8 minutes of tests each (source: comment in `pr.yml`).
+Tier A time: about 2 min for all on 4 workers (estimate: 2,200 tests at 200 ms each; M1 measured 87 to 128 ms per test on two
+specs). Web today: 10 shards of about 8 minutes of tests each (source: comment in `pr.yml`), so about 80 min on this box
+(estimate).
 
 **The 91 web-only tests.** Each gets one of two fates in M3, in a list the reviewer reads: keep the user-visible claim as a tier A
 test, or web only and deleted in M11 with a reason. Real performance tests (frame probes) become benches.
 
 **Not ported yet.** A spec whose screen is not built is listed in `gpui-pending.json`. The list may only shrink; a ratchet
-fails CI on growth. M9 needs it empty. It is a build-order list, never a way to hide a red test.
+fails the check on growth. M9 needs it empty. It is a build-order list, never a way to hide a red test.
 
 **Spec lock.** After H1 only the harness owner changes specs, fixtures, driver or `parts.ts`, with a reason in the lock file. No
 spec names a driver.
@@ -389,7 +390,7 @@ spec names a driver.
 | File watching, keep awake, keychain, update, phone server | Go | Stay in Go | As a child process: not tested on macOS |
 | Texts | vue-i18n | `kira-i18n` | M4 |
 
-### 4.8 Packaging and CI
+### 4.8 Packaging and checks
 
 | Topic | Today | After |
 |---|---|---|
@@ -397,25 +398,20 @@ spec names a driver.
 | Size | 42 MB app | Up to about 40 MB more (estimate: PoC release binary 40 MB stripped, minus the desktop web bundle) |
 | Update | `install.sh`, release index, contract marker 2 | Unchanged; Go drives it |
 | Signing | `sign-bundle.sh` | Signs one more nested binary |
-| Release | `release.yml`, macOS build job | Adds `cargo build --release`; time on macOS not tested |
+| Release | `release.yml`, macOS build job | Adds `cargo build --release`; not run in this chapter |
 | Phone build | `build:mobile`, embedded by Go | Same, embedded in `kira-backend` |
 | Linux, Windows | Not shipped | Question 1 |
 
-CI jobs go into `pr.yml`. That workflow already has `workflow_dispatch`, so it can run on the chapter branch without a PR:
+All checks run on this box. No CI job, no workflow dispatch (owner decision).
 
-| Job | Runner | Content |
-|---|---|---|
-| `rust-check` | Linux | fmt, clippy, unit, contract and frame tests, generated-code diff |
-| `gpui-a` | Linux, 2 shards | Tier A |
-| `gpui-b` | Linux | Tier B and look compare |
-| `gpui-mac` | `macos-26` | Build, start, tier A smoke |
-| `phone` | Linux | `mobile-ios`, `mobile-insecure`. No workflow names these projects today (counted: 0 hits) |
+| Group | Content |
+|---|---|
+| `rust-check` | fmt, clippy, unit, contract and frame tests, generated-code diff |
+| `gpui-a` | Tier A |
+| `gpui-b` | Tier B and look compare |
+| `phone` | `mobile-ios`, `mobile-insecure` |
 
-- The chapter never opens a PR, so heavy runs start by dispatch on `chapter/v0.4.6`.
-- Cache: one entry per OS, keyed on `Cargo.lock` and toolchain. A Linux release entry is about 0.68 GiB compressed (measured, P956) of
-  a 10 GB repo limit. Workspace crates are not cached. No sccache: dependency reuse covers most of the cold build.
-- `kira-testhost` is built once and handed to both shards.
-- Affected runs: `rust-check` runs changed crates and dependents. Tiers A and B always run whole in a batch.
+- `rust-check` runs changed crates and dependents. Tiers A and B always run whole in a batch.
 
 Guards that extend to Rust:
 
@@ -444,7 +440,7 @@ floor, not a forecast. Hours of phases without web lines are plain guesses.
 
 | Id | Goal | Needs | Streams | Web lines | Agent hours (estimate) | Heavy batch |
 |---|---|---|---|---|---|---|
-| M1 | Spikes and gate | - | 3 | - | 4 to 6 | one macOS CI build |
+| M1 | Spikes and gate | - | 3 | - | 4 to 6 | none |
 | M2 | Workspace, sidecar, types, guards | M1 go | 2 | - | 4 to 6 | none |
 | M3 | Specs run on both drivers | M2 | 1, then 6 (TS only) | - | 6 to 10 | H1 |
 | M4 | Core and shared widgets | M3 | 3 | 37,726 | 7 to 14 | none |
@@ -453,7 +449,7 @@ floor, not a forecast. Hours of phases without web lines are plain guesses.
 | M7 | Windows and system integration | M6 | 2 | in M5, M6 | 3 to 5 | none |
 | M8 | Look and performance pass | M7 | 6 | - | 4 to 8 | none |
 | M9 | Parity: pending list to zero | M8 | 6 | - | 6 to 12 | H4 |
-| M10 | Package, updater, owner Mac check | M9 | 1 | - | 2 to 3 | release dry run |
+| M10 | Package, updater, owner Mac check | M9 | 1 | - | 2 to 3 | none |
 | M11 | Remove desktop Vue and TS, Wails, web driver | M10 go | 1 | about 170,700 deleted | 2 to 4 | H5 |
 | M12 | Docs, primitives, guards final | M11 | 1 | - | 1 | none |
 | M13 | Delta review and fixes | M12 | 1 | - | 2 to 3 | H6 |
@@ -461,7 +457,7 @@ floor, not a forecast. Hours of phases without web lines are plain guesses.
 M4 hours leave out 12,854 web lines in `shared` and `git-ipc`, mostly types that become generated code.
 
 **Wall time** (estimate): writing on the critical path of M4 to M6 is 12 to 23 hours: 24,872 lines over 3 streams, then the
-longest stream of M5 (13,564) and M6 (18,988), at both ratios. M1 to M3 add about 5 to 7, M7 to M13 about 10 to 18 with CI waits.
+longest stream of M5 (13,564) and M6 (18,988), at both ratios. M1 to M3 add about 5 to 7, M7 to M13 about 10 to 18 (made before local heavy batches).
 Total about 27 to 48 hours of agent wall time. It prices no owner wait and no failed spike.
 
 No close phase, PR or merge: the chapter's standing owner rule. Question 2 covers shipping.
@@ -512,7 +508,7 @@ Spike code stays in `poc/gpui/examples`. Gate in section 9.
 |---|---|---|
 | A | `examples/testhost`, `poc/gpui/specs`, stdio probe | In-process host on `TestAppContext` with real glyph widths; two real web specs through the facade, one behaviour and one geometry; time per test; off-screen screenshot without Xvfb; stdio call latency |
 | B | `examples/terminal` | `alacritty_terminal` 0.26.0 on a PTY: vim, full-screen redraw as `claude` does, colours, selection, scrollback, resize, links, paste. Throughput: 50 MB of output |
-| C | `examples/graph`, `examples/windows`, CI job | Commit graph with `PathBuilder` at 50,000 rows; menus, dialog, popup, two windows, global shortcut; build and start on `macos-26` |
+| C | `examples/graph`, `examples/windows` | Commit graph with `PathBuilder` at 50,000 rows; menus, dialog, popup, two windows, global shortcut |
 
 `Cargo.lock`: B adds `alacritty_terminal`, C a shortcut crate. Both land in one commit before the streams start.
 
@@ -521,7 +517,7 @@ Spike code stays in `poc/gpui/examples`. Gate in section 9.
 | Stream | Owns |
 |---|---|
 | A (Go) | `cmd/kira-backend`, `cmd/genwire`, framing split in `internal/runner/proto`, channel table, phone asset package |
-| B (Rust) | `apps/kira-space-gpui/` layout, `kira-wire`, `kira-backend`, guards, `pr.yml` jobs |
+| B (Rust) | `apps/kira-space-gpui/` layout, `kira-wire`, `kira-backend`, guards, check scripts |
 
 First commit fixes the frame format and one hand-checked generated service; both streams start from it. This phase adds **all**
 planned dependencies to `Cargo.lock`, so waves never touch it. Gate: contract round trip on all 305 files; `kira-backend` boots on a
@@ -595,8 +591,9 @@ everything in M6 is independent of the rest of M6.
 - **M8** look compare over all screens, six agents by area; grid, editor and terminal benches against the M1 numbers.
 - **M9** remaining specs and the 91 web-only decisions closed. Full run on both drivers from one commit: same scenario list, both
   green. Last use of the web driver. Review of sampled and skipped packets and all harness changes since the lock.
-- **M10** bundle, signing, `install.sh`, `verify-packaging.sh`, release dry run, owner check list (tier C), one phone paired against the
-  new app. Upgrade test: data written by the last Wails release opens in the new app.
+- **M10** bundle, signing, `install.sh`, `verify-packaging.sh`, owner check list (tier C), one phone paired against the
+  new app. Upgrade test: data written by the last Wails release opens in the new app. Steps that need macOS go on the
+  owner check list.
 - **M11** removal by section 5.1, one commit per package.
 - **M12** architecture docs, `primitives.md` (web rows marked phone where only the phone uses them), `families.ts`, `DEV_ENVIRONMENT.md`,
   `PACKAGING.md`, proposal for the `CLAUDE.md` Frontend section (web rules then cover the phone only).
@@ -610,33 +607,37 @@ everything in M6 is independent of the rest of M6.
 | Commit | Hook: fmt, check touched crates | Seconds |
 | Slice done | Its own specs, tier A | Seconds to 1 min (estimate) |
 | Stream done | Tier A of its area, once | About 1 min (estimate) |
-| Phase done, streams landed, no important finding open | Heavy batch in CI | One dispatch |
+| Phase done, streams landed, no important finding open | Heavy batch on this box | One run |
 | Nightly | None. Same commit twice proves nothing new | - |
-| Owner Mac | After M1, at M10 | 30 min each (estimate) |
+| Owner Mac | At M10 | 30 min (estimate) |
 
 Planned heavy batches:
 
-| Batch | After | Web suite | Phone specs | Tier A | Tier B | Mac build | Go suite |
-|---|---|---|---|---|---|---|---|
-| H1 | M3 | yes | yes | driver smoke | - | yes | yes |
-| H2 | M5 | - | - | yes | yes | yes | - |
-| H3 | M6 | - | - | yes | yes | yes | - |
-| H4 | M9 | yes | yes | yes | yes | yes | yes |
-| H5 | M11 | gone | yes | yes | yes | yes | yes |
-| H6 | M13 | gone | yes | yes | yes | yes | yes |
+| Batch | After | Web suite | Phone specs | Tier A | Tier B | Go suite |
+|---|---|---|---|---|---|---|
+| H1 | M3 | yes | yes | driver smoke | - | yes |
+| H2 | M5 | - | - | yes | yes | - |
+| H3 | M6 | - | - | yes | yes | - |
+| H4 | M9 | yes | yes | yes | yes | yes |
+| H5 | M11 | gone | yes | yes | yes | yes |
+| H6 | M13 | gone | yes | yes | yes | yes |
+
+- All batches run on this box, one at a time, with no stream or reviewer building beside them.
+- darwin-only Go tests do not run here.
 
 - Six planned heavy runs. Budget two fix rounds each: at most 18 in total (estimate). Full web suite: 2 planned.
 - For contrast: one heavy run per stream and phase would be 41 (sum of the streams column, M2 to M13), all with the web suite.
 - The web suite does not run in M4 to M8 because no Vue file changes there. A Vue fix taken from `main` runs only its own specs.
-- Nobody runs Xvfb, the web suite or a cold cargo build locally in a stream.
+- Nobody runs Xvfb, the web suite or a cold cargo build inside a stream. Heavy batches do.
 
 **Red batch.** One triage agent collects every failure of the whole run, groups by crate, and writes the list to
-`plans/`. Shared-crate causes go to that crate's owner first. Then slice owners fix in parallel, tier A only. One push, one new
+`plans/`. Shared-crate causes go to that crate's owner first. Then slice owners fix in parallel, tier A only. Then one new
 run. A tier A failure must reproduce in-process with the same command; if not, it is a harness bug and has priority.
 
 ## 7. Resources
 
-Container: 4 cores, 15 GB RAM, 19 GB free disk (measured).
+Container: 4 cores, 15 GB RAM, 13 GB free disk (measured after P957). This box runs all builds and all tests. At most 6
+writers; fewer when builds or disk are the bottleneck.
 
 | Item | Size | Label |
 |---|---|---|
@@ -664,9 +665,9 @@ So streams share one warm base through overlay mounts:
 | M8, M9 | 6 | 1 | One testhost link at a time (`flock`) |
 | M10 to M13 | 1 | 4 | |
 
-Honest limit: with 6 streams on 4 cores, builds queue. Agents spend most time reading and writing, and touched crates are small, so
-6 should hold; not tested. Rule: when a `cargo check` of one touched crate takes over 60 s twice in a row, drop to 4 streams. A second
-container for streams 4 to 6 removes the limit.
+Honest limit: with 6 streams on 4 cores and a small disk, builds queue. Agents spend most time reading and writing, and touched crates are small, so
+6 should hold; not tested. Rule: when a `cargo check` of one touched crate takes over 60 s twice in a row, drop to 4 streams;
+when free disk falls under 3 GB, drop streams and clean targets.
 
 Landing: streams rebase one at a time in the order they finish. Only listed shared files may conflict.
 
@@ -694,7 +695,7 @@ Landing: streams rebase one at a time in the order they finish. Only listed shar
 | Off-screen screenshot | Picture equals the Xvfb one within the compare rule | Tier B under Xvfb as in the PoC. Not a blocker |
 | Terminal | Full-screen TUI correct, selection and paste work, 50 MB output without a stall over 100 ms | Terminal in its own webview window with xterm; if that fails too, no-go |
 | Git graph | 50,000 rows, draw p50 at or under 16 ms under llvmpipe | Pre-rendered tiles, then simpler lanes |
-| macOS | Builds and starts in CI | No-go |
+| macOS | Builds and starts: met by CI run 1 for `hello`, `grid`, `editor` | No-go |
 | Sidecar call | p95 at or under 2 ms | Unix socket pair |
 | Global shortcut | One crate, open licence, works | Small macOS call of our own |
 
@@ -706,8 +707,9 @@ both only where nothing overlaps the page. Not run.
 |---|---|
 | `gpui` 0.3.0 and `gpui-component` 1.x are weeks old | Exact pins (`=`). No bump during M2 to M9. One bump phase after M9 if needed. Fork only for a blocker, patch kept in the repo |
 | Library bug in `gpui-component` | Wrapped by `kira-ui`, so one place changes |
-| IME, dead keys | Not testable headless. Owner checks after M1 and at M10 |
-| Real frame rate, RAM, CPU | Owner Mac after M1. Findings section 9 has the commands |
+| IME, dead keys | Not testable headless. Owner checks at M10 |
+| Real frame rate, RAM, CPU | Owner Mac at M10. Findings section 9 has the commands |
+| No Mac build in this chapter after CI run 1 | Known risk, accepted: the next Mac build is the owner's own. Code added since (terminal, Mermaid, graph, windows, shortcut, test host) was never built on macOS |
 | Keychain asks again for a new binary | Possible with ad-hoc signing; test at M10 with the same item name |
 | Sidecar crash | Restart, reload queries, mark its terminals ended |
 | Zed's own editor, terminal and git crates | GPL. Never used; licence guard enforces it |
@@ -734,7 +736,7 @@ both only where nothing overlaps the page. Not run.
 11. `en.json` stays the only catalog; own small reader, because Go and phone share the file and its plural form.
 12. Own `kira-query`, unless M4 finds a crate that runs on the GPUI executor.
 13. All dependencies enter in M2, one lock change.
-14. Heavy tiers by CI dispatch on the chapter branch, inside `pr.yml`.
+14. All test tiers and heavy batches run on this box. No CI.
 15. Exact version pins; no bump during the waves.
 16. No mixed windows. New app is a separate binary until cutover, then replaces the old one in one step.
 17. Unsigned ad-hoc bundle and `install.sh` stay as today.
@@ -743,6 +745,8 @@ both only where nothing overlaps the page. Not run.
 20. Review runs in rolling packets per [`gpui-review-strategy.md`](gpui-review-strategy.md); specs are locked after H1.
 
 ## 11. Questions for the owner
+
+Answered. `SPEC.md` intro holds the decisions and wins over the defaults below.
 
 **Q1. Which desktop platforms ship first?** Today only macOS arm64 ships.
 

@@ -156,7 +156,7 @@ Not refreshed: `shots/grid-sidecar*.png` (need the Go sidecar) predate the resty
 cd poc/gpui && cargo run --release -p hello
 ```
 
-macOS is not verified. The Metal shader compiler comes with Xcode; the `gpui_platform` feature `runtime_shaders`
+On macOS only `hello`, `grid` and `editor` were built and started, on a CI runner. The Metal shader compiler comes with Xcode; the `gpui_platform` feature `runtime_shaders`
 exists for machines without it.
 
 ## Add an example

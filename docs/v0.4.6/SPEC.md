@@ -27,6 +27,9 @@ Binding decisions, where they differ from the plan's defaults the line here wins
 - Look almost the same as today; small differences are fine.
 - At the end remove desktop Vue/TS, Wails and the web test driver.
 - Go backend stays; the seam must allow a later Rust backend. No Tauri.
+- No more macOS CI runs in this chapter. CI run 1 is the only Mac build; the next is the owner's own.
+- All development and testing happens on the cloud box; no waiting for CI. Full runs, heavy batches included, run
+  locally. Overrides the `CLAUDE.md` rule that full test runs happen only in CI, for this chapter only.
 - Review runs per `plans/gpui-review-strategy.md` (owner adopted 2026-12-22). Reviewers are beyond the 6-stream cap. Departs from
   `docs/WORKING_AGREEMENT.md`'s single end-of-chapter review, for this chapter only. P957 predates it and is unchanged.
 The "never close, no PR, no merge, no tag" rule below still holds.
@@ -54,7 +57,7 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P954: Text editor | Example `editor`: open a SQL file (and a 5 MB file) with tree-sitter highlighting, selection, multi-cursor if the library gives it, undo, find, clipboard, side-by-side diff view with one inline widget standing in for blame. Notes every gap against the Monaco use in `packages/workbench/src/editor/` and `useDiffEditor`. Screenshots. | Done |
 | P955: Look and one test | Style both examples like the current app (tokens, spacing, Inter) and compare screenshots with the same screens from the current web app (Playwright). Drive one scenario through a small automation hook (or `accesskit` if usable) and write the translated spec beside the Playwright one. | Done |
 | P956: Findings | `docs/v0.4.6/plans/gpui-findings.md`: what worked, feature gaps per area, lines reused against written, licences per crate, software-render screenshots, what needs real hardware and the exact commands for the owner to run, a go or no-go recommendation with the cost of the rest of the rewrite. Chapter stays open after this phase. | Done |
-| P957: Spikes and gate | Plan M1 (section 5.2): in-process host, terminal, git graph, macOS CI build, global shortcut, stdio latency, Mermaid renderer. Go/no-go per spike with fallback. | Open |
+| P957: Spikes and gate | Plan M1 (section 5.2): in-process host, terminal, git graph, macOS CI build, global shortcut, stdio latency, Mermaid renderer. Go/no-go per spike with fallback. | Done |
 | P958: Workspace, sidecar, types | Plan M2 (5.3): `apps/kira-space-gpui/` workspace with all dependencies, Go sidecar over stdio behind a `Backend` trait, generated wire types, guards. Rust guards of the review strategy, section 4. `kira-backend` reviewed. | Open |
 | P959: Specs on both drivers | Plan M3 (5.4): driver-neutral fixtures, web and GPUI adapters, codemod, per-directory conversion. Heavy batch H1. Harness review, conversion compare, blank-app run, spec lock after H1. | Open |
 | P960: Core and shared widgets | Plan M4 (5.5). Full review before the freeze. | Open |
@@ -63,7 +66,7 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P963: Windows and system integration | Plan M7 (5.8). Rolling packet review; no important finding open at phase end. | Open |
 | P964: Look and performance pass | Plan M8 (5.8). | Open |
 | P965: Parity | Plan M9 (5.8): pending list to zero. Heavy batch H4. Review of sampled packets. | Open |
-| P966: Package and updater | Plan M10 (5.8): release dry run, owner Mac check. | Open |
+| P966: Package and updater | Plan M10 (5.8): packaging and updater, owner Mac check. | Open |
 | P967: Remove the old desktop UI | Plan M11 (5.1, 5.8): desktop Vue/TS, Wails, web driver; phone keep set green. Heavy batch H5. | Open |
 | P968: Docs, primitives, guards | Plan M12 (5.8). | Open |
 | P969: Code review and fixes | Plan M13 (5.8): one delta round. Heavy batch H6. No close phase. | Open |
@@ -159,3 +162,32 @@ New release build numbers (`grid`, 4 cores, Cargo release defaults): cold 8 min 
 Corrected counts: 429 UI specs (not 244); 752 crates in `cargo metadata` (753 in the lock with the `bench` feature; not 744); grid gap rows 39, of which 9 library, 5 mixed, 17 own, 8 missing after P955 closed key badges and type colours. READMEs corrected for these. Column against identifier colour is not a parity gap: the app has one name colour too.
 
 Deviations: report is 406 lines, over the 350 aim (appendix and tables); the planner's 5,674 inserted lines recounted as 5,150 (34 files) and the Monaco file counts as 38 mentions and 12 imports, so the report uses those; `ryu` (Apache-2.0 OR BSL-1.0) added to the licence flags; crates.io dates and Zed licences are the planner's reading of 2026-12-22, not re-read. Row left Open for the orchestrator.
+
+### P957: Spikes and gate
+
+[`plans/P957-results.md`](plans/P957-results.md): one verdict per spike, with evidence. No spike is no-go; the migration goes on.
+
+| Spike | Verdict | Numbers and limits |
+|---|---|---|
+| S1 in-process host | go | copy spec green, parity 29 states, median 87 ms per test (start excluded), 128 ms (included), limit 300 ms |
+| S1 pictures | fallback | 4.385 % of pixels differ by over 8 (limit 0.5 %), from text antialiasing; visual specs run under Xvfb |
+| S1 facade | go | two web scenarios run on GPUI, now shared in `tests/ui/studio/support/gutterScenarios.ts`; shim covers reads only |
+| S2 stdio | go | empty call p95 0.18 ms idle, 1.07 ms during bulk, limit 2 ms |
+| S3 terminal | go | checks 1 to 8 pass; 50 MB largest gap 31 to 78 ms, limit 100 ms |
+| S4 Mermaid (`merman` 0.13.1) | go | 5 diagram types plus journey in 2 themes |
+| S5 graph | go | 50,000 rows, worst median draw p50 5.66 ms, limit 16 ms |
+| S6 windows and shortcut | go on X11; macOS not run | 7 specs pass, shortcut fires once; macOS registration not run, owner decision |
+| S7 macOS | go for run 1 only | run 51132328465 on `25a01f7d5`: `hello`, `grid`, `editor` build, start, draw; nothing later run, owner decision |
+
+- stdio passes its 2 ms gate only on a quiet machine: median p95 during bulk was 3.18 ms at load 4.4 to 4.6 (over), 1.96
+  and 1.07 ms on quieter sets. Socket-pair fallback not built.
+- Inter and JetBrains Mono must be bundled with the app: the Mac runner had neither.
+- Run 2 (51148416213) was cancelled before a runner took it. Terminal, Mermaid, graph, windows, global shortcut and test
+  host were never built on macOS. The workflow and smoke script are removed.
+- Not proven: OS window focus after a popup closes (Xvfb has no window manager); real Apple hardware.
+- Real-terminal gaps: box glyphs overshoot the cell, uneven glyph spacing, no cursor blink, OSC 52 or IME.
+- Combined tree on Linux: fmt, clippy, build and all spike specs pass; `specs/compare.ts` 613 values, 601 ok, 12 accepted,
+  0 differ. Timings not rerun.
+
+Row Done. Chapter stays open.
+
