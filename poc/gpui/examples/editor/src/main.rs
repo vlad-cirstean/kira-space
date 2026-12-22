@@ -2,9 +2,11 @@
 
 mod blame;
 mod compare;
+mod script;
 mod syntax;
 
 use std::{
+    cell::Cell,
     fs,
     path::PathBuf,
     process::exit,
@@ -26,7 +28,7 @@ use harness::Tokens;
 
 const DEFAULT_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/orders.sql");
 const USAGE: &str = "usage: editor [--file P] [--repeat-to MB] [--problem] [--readonly] \
-[--no-wrap] [--diff P] [--unified] [--blame LINE] [--bench] [--dump P] [--exit]";
+[--no-wrap] [--diff P] [--unified] [--blame LINE] [--keys LIST] [--bench] [--dump P] [--exit]";
 const PROBLEM_MARKER: &str = "-- broken";
 const HIGHLIGHT_TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -40,6 +42,7 @@ struct Args {
     diff: Option<PathBuf>,
     unified: bool,
     blame: Option<u32>,
+    keys: Option<String>,
     bench: bool,
     dump: Option<PathBuf>,
     exit: bool,
@@ -80,6 +83,7 @@ impl Args {
                         _ => fail(format!("--blame {n}: want a line number from 1")),
                     });
                 }
+                "--keys" => args.keys = Some(value()),
                 "--bench" => args.bench = true,
                 "--dump" => args.dump = Some(value().into()),
                 "--exit" => args.exit = true,
@@ -160,7 +164,7 @@ struct View {
     body: Body,
     readonly: bool,
     started: Instant,
-    frame_seen: bool,
+    frame: Rc<Cell<bool>>,
 }
 
 /// The error marker covers the line after `-- broken`, wherever edits moved it.
@@ -177,7 +181,12 @@ fn problem(text: &str) -> Option<Diagnostic> {
 }
 
 /// Prints the memory line and quits, once the caller says the work has landed.
-async fn finish(exit_after: bool, cx: &mut gpui::AsyncApp) {
+async fn finish(exit_after: bool, script_done: Rc<Cell<bool>>, cx: &mut gpui::AsyncApp) {
+    while !script_done.get() {
+        cx.background_executor()
+            .timer(Duration::from_millis(20))
+            .await;
+    }
     if exit_after {
         cx.background_executor()
             .timer(Duration::from_millis(300))
@@ -190,6 +199,7 @@ async fn finish(exit_after: bool, cx: &mut gpui::AsyncApp) {
 impl View {
     fn edit(
         text: String,
+        steps: script::Steps,
         args: &Args,
         started: Instant,
         window: &mut Window,
@@ -234,6 +244,15 @@ impl View {
             .detach();
         }
 
+        let frame = Rc::new(Cell::new(false));
+        let script_done = Rc::new(Cell::new(steps.is_empty()));
+        if !steps.is_empty() {
+            let (state, frame, done) = (state.clone(), frame.clone(), script_done.clone());
+            let window = window.window_handle();
+            cx.spawn(async move |_, cx| script::run(steps, window, state, frame, done, cx).await)
+                .detach();
+        }
+
         let highlighted = state.clone();
         let exit_after = args.exit;
         cx.spawn(async move |_, cx| {
@@ -251,7 +270,7 @@ impl View {
                     break;
                 }
             }
-            finish(exit_after, cx).await;
+            finish(exit_after, script_done, cx).await;
         })
         .detach();
 
@@ -259,7 +278,7 @@ impl View {
             body: Body::Edit(state),
             readonly: args.readonly,
             started,
-            frame_seen: false,
+            frame,
         }
     }
 
@@ -308,22 +327,21 @@ impl View {
                 };
                 cx.notify();
             });
-            finish(exit_after, cx).await;
+            finish(exit_after, Rc::new(Cell::new(true)), cx).await;
         })
         .detach();
         Self {
             body: Body::Comparing,
             readonly: true,
             started,
-            frame_seen: false,
+            frame: Rc::new(Cell::new(false)),
         }
     }
 }
 
 impl Render for View {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if !self.frame_seen {
-            self.frame_seen = true;
+        if !self.frame.replace(true) {
             metric("first_frame", self.started);
         }
         let tokens = cx.global::<Tokens>();
@@ -374,6 +392,16 @@ fn main() {
         bench(&text).unwrap_or_else(|e| fail(format!("{e:#}")));
         return;
     }
+    let steps = args
+        .keys
+        .as_deref()
+        .map(script::parse)
+        .transpose()
+        .unwrap_or_else(|e| fail(format!("{e:#}")))
+        .unwrap_or_default();
+    if args.diff.is_some() && !steps.is_empty() {
+        fail("--keys drives the editor view, not --diff");
+    }
     let right = args
         .diff
         .as_ref()
@@ -393,7 +421,7 @@ fn main() {
                     .map_or_else(|| "text".into(), |n| n.to_string_lossy().into_owned());
                 View::diff(text, right, name, &args, started, cx)
             }
-            None => View::edit(text, &args, started, window, cx),
+            None => View::edit(text, steps, &args, started, window, cx),
         })
     });
 }
