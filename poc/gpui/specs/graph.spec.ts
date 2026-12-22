@@ -37,7 +37,7 @@ const check = async (app: App, rows: Row[]): Promise<number> => {
   expect(visible.map(index)).toEqual(visible.map((_, i) => index(first) + i));
   for (const node of visible) {
     const row = rows[index(node)] as Row;
-    expect({ row: index(node), ...node.attrs }).toEqual({
+    expect<Record<string, unknown>>({ row: index(node), ...node.attrs }).toEqual({
       row: index(node),
       lane: String(row.lane),
       color: String(row.color),
