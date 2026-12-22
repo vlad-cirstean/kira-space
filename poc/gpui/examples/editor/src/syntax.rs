@@ -20,6 +20,12 @@ const RENAMES: [(&str, &str); 5] = [
     ("@storageclass", "@keyword"),
 ];
 
+/// The grammar tags every literal `@string`, numbers included, and the string capture wins over the
+/// number patterns below it. Keep strings that are not a plain number.
+const STRING_ALL: &str = "(literal) @string";
+const STRING_NOT_NUMBER: &str =
+    "((literal) @string (#not-match? @string \"^[-+]?[0-9]*\\\\.?[0-9]*$\"))";
+
 fn color(tokens: &Tokens, name: &str) -> Value {
     json!({ "color": tokens.hex(name) })
 }
@@ -30,7 +36,7 @@ pub fn highlight_style(tokens: &Tokens) -> Result<HighlightThemeStyle> {
     let value = json!({
         "editor.background": tokens.hex("bg"),
         "editor.foreground": tokens.hex("fg"),
-        "editor.line_number": tokens.hex("fg-subtle"),
+        "editor.line_number": tokens.hex("fg-muted"),
         "editor.active_line_number": tokens.hex("fg"),
         "syntax": {
             "comment": c("syntax-comment"),
@@ -69,6 +75,10 @@ fn register_sql() -> Result<()> {
         }
         query = query.replace(from, to);
     }
+    if !query.contains(STRING_ALL) {
+        bail!("capture {STRING_ALL} is gone from the sql highlights query; update the narrowing");
+    }
+    let query = query.replace(STRING_ALL, STRING_NOT_NUMBER);
     let config = LanguageConfig::new(
         "sql",
         tree_sitter_sequel::LANGUAGE.into(),

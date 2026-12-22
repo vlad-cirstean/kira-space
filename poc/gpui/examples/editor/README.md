@@ -20,6 +20,7 @@ cargo run -p editor -- <args>                                 # real window, fro
 | `--problem` | One error marker on the line after `-- broken` |
 | `--readonly` | `Editor::readonly` |
 | `--no-wrap` | Soft wrap off (default on, as in the app) |
+| `--folding` | Fold icons on. Off by default, as in the app's look; needed for the `highlighted` metric |
 | `--keys "<list>"` | Space-separated keystrokes, one per 120 ms, plus `text:<word>` typed per character |
 | `--bench` | No window: prints pure tree-sitter parse time |
 | `--dump <path>` | No window: writes the (repeated) text, exits |
@@ -28,7 +29,7 @@ cargo run -p editor -- <args>                                 # real window, fro
 Stderr carries `metric:` lines (`read`, `state`, `first_frame`, `highlighted`, `patch`, `rss`) and, per scripted key,
 `key:` lines with dispatch time, text length, cursor count, selection, find matches and problem count.
 `first_frame` is the first `render` call, not the first paint. `highlighted` is the moment fold candidates exist,
-the only public sign that background highlighting landed. Times run from process start.
+the only public sign that background highlighting landed, so it appears only with `--folding`. Times run from process start.
 Unknown argument or unreadable file: exit 2.
 
 ## Screenshots
@@ -119,7 +120,7 @@ Needs `poc/gpui/README.md` setup. On macOS or a Linux desktop with a GPU, from `
 ```sh
 cargo build --release --locked -p editor
 ./target/release/editor --bench --repeat-to 5
-./target/release/editor --repeat-to 5 & pid=$!
+./target/release/editor --folding --repeat-to 5 & pid=$!
 sleep 10; ps -o rss=,%cpu= -p $pid          # idle after highlight
 # scroll and type for 20 s by hand, then
 ps -o rss=,time= -p $pid; kill $pid

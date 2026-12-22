@@ -16,19 +16,28 @@ use std::{
 
 use anyhow::{Context as _, Result};
 use gpui::{
-    App, AppContext as _, Context, Entity, IntoElement, KeyBinding, ParentElement as _, Render,
-    Styled as _, Window, div,
+    App, AppContext as _, Context, Entity, FontFeatures, IntoElement, KeyBinding,
+    ParentElement as _, Render, Styled as _, Window, div, px,
 };
 use gpui_component::{
     diff::{Diff, DiffAnnotation, DiffLinePosition, DiffMode, DiffSide, DiffState},
     highlighter::{Diagnostic, DiagnosticSeverity},
-    input::{Editor, EditorState, InputEvent, Position, Redo},
+    input::{Editor, EditorState, GutterStyle, InputEvent, Position, Redo},
 };
 use harness::Tokens;
 
 const DEFAULT_FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/testdata/orders.sql");
 const USAGE: &str = "usage: editor [--file P] [--repeat-to MB] [--problem] [--readonly] \
-[--no-wrap] [--diff P] [--unified] [--blame LINE] [--keys LIST] [--bench] [--dump P] [--exit]";
+[--no-wrap] [--folding] [--diff P] [--unified] [--blame LINE] [--keys LIST] [--bench] [--dump P] [--exit]";
+/// Digits the web gutter reserves (`lineNumbersMinChars` in the Monaco options).
+const LINE_NUMBER_MIN_CHARS: f32 = 5.0;
+/// Digits the library sizes its gutter for with a short text.
+const LIBRARY_GUTTER_DIGITS: f32 = 3.0;
+const LIBRARY_GUTTER_PAD: f32 = 6.0;
+/// Advance of the data font in em.
+const MONO_ADVANCE: f32 = 0.6;
+/// Space between the line numbers and the text: Monaco `lineDecorationsWidth` plus glyph margin.
+const GUTTER_GAP: f32 = 10.0;
 const PROBLEM_MARKER: &str = "-- broken";
 const HIGHLIGHT_TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -39,6 +48,7 @@ struct Args {
     problem: bool,
     readonly: bool,
     no_wrap: bool,
+    folding: bool,
     diff: Option<PathBuf>,
     unified: bool,
     blame: Option<u32>,
@@ -74,6 +84,7 @@ impl Args {
                 "--problem" => args.problem = true,
                 "--readonly" => args.readonly = true,
                 "--no-wrap" => args.no_wrap = true,
+                "--folding" => args.folding = true,
                 "--diff" => args.diff = Some(value().into()),
                 "--unified" => args.unified = true,
                 "--blame" => {
@@ -180,6 +191,28 @@ fn problem(text: &str) -> Option<Diagnostic> {
     )
 }
 
+/// Waits until fold candidates exist, the only public sign that highlighting landed.
+async fn wait_for_highlight(
+    state: &Entity<EditorState>,
+    started: Instant,
+    cx: &mut gpui::AsyncApp,
+) {
+    let begun = Instant::now();
+    loop {
+        cx.background_executor()
+            .timer(Duration::from_millis(20))
+            .await;
+        if cx.update(|app| !state.read(app).fold_candidates().is_empty()) {
+            metric("highlighted", started);
+            return;
+        }
+        if begun.elapsed() > HIGHLIGHT_TIMEOUT {
+            eprintln!("metric: highlighted unknown");
+            return;
+        }
+    }
+}
+
 /// Prints the memory line and quits, once the caller says the work has landed.
 async fn finish(exit_after: bool, script_done: Rc<Cell<bool>>, cx: &mut gpui::AsyncApp) {
     while !script_done.get() {
@@ -210,7 +243,7 @@ impl View {
             EditorState::new(window, cx)
                 .language("sql")
                 .line_number(true)
-                .folding(true)
+                .folding(args.folding)
                 .soft_wrap(wrap)
                 .default_value(text)
         });
@@ -255,20 +288,12 @@ impl View {
 
         let highlighted = state.clone();
         let exit_after = args.exit;
+        // Fold candidates are the only sign that highlighting finished, and they exist only with
+        // folding.
+        let folding = args.folding;
         cx.spawn(async move |_, cx| {
-            let begun = Instant::now();
-            loop {
-                cx.background_executor()
-                    .timer(Duration::from_millis(20))
-                    .await;
-                if cx.update(|app| !highlighted.read(app).fold_candidates().is_empty()) {
-                    metric("highlighted", started);
-                    break;
-                }
-                if begun.elapsed() > HIGHLIGHT_TIMEOUT {
-                    eprintln!("metric: highlighted unknown");
-                    break;
-                }
+            if folding {
+                wait_for_highlight(&highlighted, started, cx).await;
             }
             finish(exit_after, script_done, cx).await;
         })
@@ -348,12 +373,22 @@ impl Render for View {
         let muted = tokens.color("fg-muted");
         let root = div().size_full().bg(tokens.color("bg"));
         match &self.body {
-            Body::Edit(state) => root.child(
-                Editor::new(state)
-                    .bordered(false)
-                    .readonly(self.readonly)
-                    .size_full(),
-            ),
+            Body::Edit(state) => {
+                // Monaco's lineNumbersMinChars is 5, the library sizes the gutter for 3 digits and adds
+                // 6 px of its own padding on the left.
+                let advance = tokens.px("t-md") * MONO_ADVANCE;
+                let left =
+                    (LINE_NUMBER_MIN_CHARS - LIBRARY_GUTTER_DIGITS) * advance - LIBRARY_GUTTER_PAD;
+                root.child(
+                    Editor::new(state)
+                        .bordered(false)
+                        .readonly(self.readonly)
+                        .gutter_style(GutterStyle::default().with_gap(px(GUTTER_GAP)))
+                        .font_features(FontFeatures::disable_ligatures())
+                        .pl(px(left))
+                        .size_full(),
+                )
+            }
             Body::Comparing => root.p_4().text_color(muted).child("Comparing"),
             Body::Same => root.p_4().text_color(muted).child("No changes"),
             Body::Diff { state, annotations } => {
