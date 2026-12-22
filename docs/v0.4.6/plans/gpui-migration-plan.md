@@ -729,7 +729,8 @@ both only where nothing overlaps the page. Not run.
 10. Production code in `apps/kira-space-gpui/`, one crate per slice, no slice-to-slice dependency.
 11. `en.json` stays the only catalog; own small reader, because Go and phone share the file and its plural form.
 12. Own `kira-query`, unless M4 finds a crate that runs on the GPUI executor.
-13. All dependencies enter in M2, one lock change.
+13. M2 locks the PoC dependencies plus `flatbuffers`; P960 adds the rest; then the lock freezes. Cargo writes only used
+    dependencies to the lock, so M2 cannot enter one without a consumer.
 14. All test tiers and heavy batches run on this box. No CI.
 15. Exact version pins; no bump during the waves.
 16. No mixed windows. New app is a separate binary until cutover, then replaces the old one in one step.
