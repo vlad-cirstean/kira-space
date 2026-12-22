@@ -47,6 +47,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Settings draft diff | `packages/workbench/src/behaviour/draftDiff.ts` | - | Dirty check or patch of a draft against its baseline: `changedLeaves`, `valuesEqual`; never a per-leaf if list |
 | Sidecar frames and host calls | `internal/sidecar` | - | Desktop sidecar protocol: `ReadFrame`, `AppendFrame`, `hostcall.Methods` for a new shell call |
 | Sidecar dispatch and connection | `internal/sidecar` | - | A backend served over a pipe: `NewServer` (priority writer, streams, event emitter, `Call` to the shell), `NewDispatcher` for bound services |
+| Shell interfaces over host calls | `internal/sidecar/hostadapter` | - | An app interface the desktop shell fulfils (dialogs, clipboard, shortcuts, notify), or the sidecar's window state |
 | Spawn a process | `internal/shell`, `apps/kira-space/internal/execcmd` | `spawn` | Build and run a command |
 | Studio view runtime | `apps/kira-space/frontend/src/studio/views/shared` | - | Per-view-tab connection gate, runtime and page stores |
 | Supervised process run | `internal/procgroup` | `process-run` | Process in own session with timeout and graceful cancel: `RunSession` |
