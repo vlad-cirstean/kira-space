@@ -57,15 +57,11 @@ const noData = computed(() => t('space.settings.agentUsage.noData.status'));
 const BAR_TONE = { warn: 'bg-warn', error: 'bg-error' } as const;
 
 const readout = computed(() =>
-  windows.value.map((w) => {
-    const percent = toneOf(w.window.usedPercent);
-    return {
-      key: w.key,
-      short: w.short,
-      value: `${Math.round(w.window.usedPercent)}%`,
-      valueClass: cn('font-medium', percent ? TONE_TEXT[percent] : 'text-fg'),
-    };
-  }),
+  windows.value.map((w) => ({
+    key: w.key,
+    short: w.short,
+    value: `${Math.round(w.window.usedPercent)}%`,
+  })),
 );
 
 const ariaLabel = computed(() =>
@@ -82,8 +78,6 @@ function toneOf(percent: number): 'warn' | 'error' | undefined {
   if (percent >= WARN_AT) return 'warn';
   return undefined;
 }
-
-const tone = computed(() => toneOf(Math.max(0, ...windows.value.map((w) => w.window.usedPercent))));
 
 const rows = computed(() =>
   windows.value.map((w) => {
@@ -126,22 +120,18 @@ const hint = computed(() => sourceLine.value || detail.value || undefined);
 
 <template>
   <ToolbarSeparator visible data-testid="agent-usage-lead-divider" />
-  <StatusBarItem icon="dashboard" :label="ariaLabel" :tone="tone" data-testid="agent-usage-status">
-    <span class="inline-flex items-center gap-1.5" data-testid="agent-usage-text">
+  <StatusBarItem icon="dashboard" :label="ariaLabel" data-testid="agent-usage-status">
+    <!-- One colour, no tone: spacing alone separates parts. -->
+    <span class="inline-flex items-center gap-4" data-testid="agent-usage-text">
       <template v-if="readout.length === 0">{{ noData }}</template>
-      <template v-for="(w, i) in readout" :key="w.key">
-        <ToolbarSeparator v-if="i > 0" visible data-testid="agent-usage-divider" />
+      <template v-for="w in readout" :key="w.key">
         <span
-          class="inline-flex items-baseline gap-1"
+          class="inline-flex items-baseline gap-1.5"
           data-testid="agent-usage-window"
           :data-window="w.key"
         >
-          <span class="font-normal text-muted-foreground" data-testid="agent-usage-label">{{
-            w.short
-          }}</span>{{ ' '
-          }}<span class="tabular-nums" :class="w.valueClass" data-testid="agent-usage-value">{{
-            w.value
-          }}</span>
+          <span data-testid="agent-usage-label">{{ w.short }}</span>{{ ' '
+          }}<span class="tabular-nums" data-testid="agent-usage-value">{{ w.value }}</span>
         </span>
       </template>
     </span>

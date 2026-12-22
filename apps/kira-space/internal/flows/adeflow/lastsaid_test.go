@@ -60,21 +60,29 @@ func TestSessionLastSaid(t *testing.T) {
 
 	first := "Fixed the cache key.\nTests pass."
 	s, res, pushed := stop(`{"hook_event_name":"Stop","session_id":"s1","last_assistant_message":"Fixed the cache key.\nTests pass.","background_tasks":[]}`)
-	if !pushed || s.LastMessage != first || s.LastMessageSub || s.LastMessageAt == 0 {
-		t.Fatalf("after Stop: pushed %v, session %+v, want text %q main", pushed, s, first)
+	if !pushed || s.LastMessage != first || s.LastMessageAt == 0 {
+		t.Fatalf("after Stop: pushed %v, session %+v, want text %q", pushed, s, first)
 	}
 	app.Contract(t, "ade-last-said", "AdeTaskService.Sessions#first", res, lastSaidMask)
 
-	s, res, pushed = stop(`{"hook_event_name":"SubagentStop","session_id":"s1","agent_id":"a1","agent_type":"general-purpose","last_assistant_message":"Found 3 callers.","background_tasks":[]}`)
-	if !pushed || s.LastMessage != "Found 3 callers." || !s.LastMessageSub {
-		t.Fatalf("after SubagentStop: pushed %v, session %+v, want subagent text", pushed, s)
+	// Subagent, suggested reply and recap stops carry an agent_id and never replace the text.
+	var res2 adewire.SessionsResult
+	for _, payload := range []string{
+		`{"hook_event_name":"SubagentStop","session_id":"s1","agent_id":"a1","agent_type":"general-purpose","last_assistant_message":"Found 3 callers.","background_tasks":[]}`,
+		`{"hook_event_name":"SubagentStop","session_id":"s1","agent_id":"p1","last_assistant_message":"Run the tests next?","background_tasks":[]}`,
+		`{"hook_event_name":"Stop","session_id":"s1","agent_id":"f1","last_assistant_message":"Recap: fixed the cache key.","background_tasks":[]}`,
+	} {
+		s, res2, _ = stop(payload)
+		if s.LastMessage != first || column() != first {
+			t.Fatalf("after %s: session %q, column %q, want %q kept", payload, s.LastMessage, column(), first)
+		}
 	}
-	app.Contract(t, "ade-last-said", "AdeTaskService.Sessions#subagent", res, lastSaidMask)
+	app.Contract(t, "ade-last-said", "AdeTaskService.Sessions#subagent", res2, lastSaidMask)
 
 	waiting := "Waiting on the build."
 	s, res, pushed = stop(`{"hook_event_name":"Stop","session_id":"s1","last_assistant_message":"Waiting on the build.","background_tasks":[{"id":"b1","type":"shell","status":"running"}]}`)
-	if !pushed || s.LastMessage != waiting || s.LastMessageSub {
-		t.Fatalf("after Stop with a background task: pushed %v, session %+v, want %q main", pushed, s, waiting)
+	if !pushed || s.LastMessage != waiting {
+		t.Fatalf("after Stop with a background task: pushed %v, session %+v, want %q", pushed, s, waiting)
 	}
 	app.Contract(t, "ade-last-said", "AdeTaskService.Sessions#replaced", res, lastSaidMask)
 

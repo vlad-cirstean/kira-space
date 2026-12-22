@@ -19,6 +19,7 @@
   ],
   "overrides": {
     "dompurify": "3.5.1",
+    "hast-util-raw": "9.2.2",
     "seti-icons": {
       "svgo": "2.8.4"
     }

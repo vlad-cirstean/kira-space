@@ -127,8 +127,14 @@ test('"Open in graph" from a file scrolls the hidden graph to the commit once sh
   await expect(editor).toBeVisible();
   await editor.locator('.view-lines').click();
   await page.keyboard.press('ArrowDown');
-  await editor.locator('.view-lines').click({ button: 'right' });
-  await page.getByText('Open blame commit in graph').click();
+  // The reveal action is a no-op until the cursor line's blame has resolved. The keyboard opens
+  // the menu: a right-click moves the cursor and restarts the blame lookup.
+  await expect(editor.locator('.kira-blame-inline')).toContainText('Fake Author');
+  await page.keyboard.press('Shift+F10');
+  const reveal = page.getByText('Open blame commit in graph');
+  // Hover first: a click straight after the menu opens is dropped under load.
+  await reveal.hover();
+  await reveal.click();
 
   await expect(page.locator('[data-testid="repo-graph-host"]')).toBeVisible();
   await expect(page.locator(`${grid} .slick-row[aria-selected="true"]`).first()).toBeInViewport();
