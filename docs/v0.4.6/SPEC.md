@@ -185,7 +185,7 @@ Deviations: report is 406 lines, over the 350 aim (appendix and tables); the pla
 - stdio passes its 2 ms gate only on a quiet machine: median p95 during bulk was 3.18 ms at load 4.4 to 4.6 (over), 1.96
   and 1.07 ms on quieter sets. Socket-pair fallback not built.
 - Inter and JetBrains Mono must be bundled with the app: the Mac runner had neither.
-- Run 2 (51148416213) was cancelled before a runner took it. Terminal, Mermaid, graph, windows, global shortcut and test
+- Run 2 (51148416213) was cancelled during its build step. Terminal, Mermaid, graph, windows, global shortcut and test
   host were never built on macOS. The workflow and smoke script are removed.
 - Not proven: OS window focus after a popup closes (Xvfb has no window manager); real Apple hardware.
 - Real-terminal gaps: box glyphs overshoot the cell, uneven glyph spacing, no cursor blink, OSC 52 or IME.

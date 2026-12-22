@@ -196,8 +196,8 @@ Artifact `gpui-macos-smoke`.
 - All three start, show a window, take click and type. Pictures are not blank.
 - Logs: `font Inter not installed, using the system font` and the same for `JetBrains Mono`. The harness
   relies on installed fonts.
-- Run 2 (51148416213: all examples, `testhost` on `grid-copy.spec.ts`, shortcut registration) was cancelled before a
-  runner took it. Owner decision: no more macOS CI runs in this chapter. Terminal, Mermaid, graph, windows, global
+- Run 2 (51148416213: all examples, `testhost` on `grid-copy.spec.ts`, shortcut registration) was cancelled during
+  its build step. Owner decision: no more macOS CI runs in this chapter. Terminal, Mermaid, graph, windows, global
   shortcut and testhost were never built on macOS. Workflow and smoke script are removed.
 - `939d71966` adds `KIRA_POC_CARGO_FEATURES` to `driver.ts`, used only if a runner lacks the toolchain.
 - Not testable here: look, feel and speed on real Apple hardware.
