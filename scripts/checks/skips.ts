@@ -2,19 +2,22 @@
 /**
  * TODO and test-skip guard. Usage: bun run lint:skips [--update]
  * Hard fail, no baseline: focused or declared-skipped tests (`.only`, `.fixme`, `.todo`, `xit`,
- * `fit`, `test.skip('title', fn)`). Ratcheted per file, lower-only: runtime skips
- * (`test.skip(cond)`, Go `t.Skip*`) and TODO/FIXME/XXX/HACK markers.
+ * `fit`, `test.skip('title', fn)`), Rust `#[ignore]`, `todo!` and `unimplemented!`. Ratcheted per
+ * file, lower-only: runtime skips (`test.skip(cond)`, Go `t.Skip*`), Rust lint suppressions
+ * (`#[allow(`, `#[expect(`) and TODO/FIXME/XXX/HACK markers.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { git, ROOT } from '../dedup/config';
 import { type Metrics, runRatchet } from './ratchet';
 
-export type Hit = { kind: 'hard'; why: string } | { kind: 'skip.ts' | 'skip.go' | 'todo' };
+export type Hit =
+  | { kind: 'hard'; why: string }
+  | { kind: 'skip.ts' | 'skip.go' | 'allow.rs' | 'todo' };
 
-const EXT = /\.(?:go|ts|mts|mjs|js|vue|sh|cjs)$/;
+const EXT = /\.(?:go|rs|ts|mts|mjs|js|vue|sh|cjs)$/;
 const EXCLUDED =
-  /^(?:docs\/history\/|docs\/design\/|apps\/kira-space\/tests\/contract\/|packages\/shared\/protocol\/wire|packages\/git-ipc\/src\/generated\/)|(?:^|\/)testdata\//;
+  /^(?:docs\/history\/|docs\/design\/|apps\/kira-space\/tests\/contract\/|packages\/shared\/protocol\/wire|packages\/git-ipc\/src\/generated\/|apps\/kira-space-gpui\/crates\/kira-wire\/src\/generated\/)|(?:^|\/)testdata\//;
 /** Files whose own pattern or cases contain the marker words. */
 const TODO_ALLOW = new Set([
   'site/scripts/docsRules.ts',
@@ -32,6 +35,10 @@ const TEST_SKIP = new RegExp(String.raw`\b${TEST_OBJ}\.skip\(\s*(.*)$`);
 const RUNTIME_SKIP = new RegExp(String.raw`\b(?:${TEST_OBJ}\.skipIf|[tT]estInfo\.skip)\(`);
 const GO_SKIP = /\.(?:Skip|Skipf|SkipNow)\(/;
 const MARKER = /\b(?:TODO|FIXME|XXX|HACK)\b/;
+const RS_IGNORE = /#!?\[\s*(?:cfg_attr\s*\(.*?,\s*)?ignore\b/;
+const RS_UNFINISHED = /\b(?:todo|unimplemented)!\s*[([{]/;
+const RS_ALLOW = /#!?\[\s*(?:cfg_attr\s*\(.*?,\s*)?(?:allow|expect)\s*\(/;
+const RS_COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*\s)/;
 const COMMENT_LINE = /^\s*(?:\/\/|\/\*|\*|#)/;
 
 /** True when `index` sits inside a quoted string (unescaped quote parity before it). */
@@ -53,10 +60,23 @@ function codeMatch(re: RegExp, line: string): RegExpExecArray | null {
   return m && !inString(line, m.index) ? m : null;
 }
 
+function classifyRust(line: string): Hit[] {
+  if (RS_COMMENT_LINE.test(line)) return [];
+  // Only `"` quotes a string in Rust (`'` also marks lifetimes); a `'"'` char opens none.
+  const code = line.replaceAll(`'"'`, "'_'").replaceAll("'", ' ');
+  const hits: Hit[] = [];
+  if (codeMatch(RS_IGNORE, code)) hits.push({ kind: 'hard', why: '#[ignore] skips a test' });
+  if (codeMatch(RS_UNFINISHED, code))
+    hits.push({ kind: 'hard', why: 'todo!/unimplemented! is unfinished code' });
+  if (codeMatch(RS_ALLOW, code)) hits.push({ kind: 'allow.rs' });
+  return hits;
+}
+
 /** Classifies one line; `next` is the following line, for a call whose arguments wrap. */
 export function classifyLine(path: string, line: string, next = ''): Hit[] {
   const hits: Hit[] = [];
   if (!TODO_ALLOW.has(path) && MARKER.test(line)) hits.push({ kind: 'todo' });
+  if (path.endsWith('.rs')) return [...hits, ...classifyRust(line)];
   if (COMMENT_LINE.test(line)) return hits;
   if (path.endsWith('.go')) {
     if (GO_SKIP.test(line)) hits.push({ kind: 'skip.go' });
