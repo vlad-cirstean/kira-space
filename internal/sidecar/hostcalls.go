@@ -1,0 +1,81 @@
+package sidecar
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/kirathecat/kira-studio/internal/ipcerr"
+)
+
+func unavailable(method string) error {
+	return ipcerr.New(string(ipcerr.CodeUnavailable), method+": the desktop shell is gone")
+}
+
+// Call asks the shell to do method and decodes the answer into result, which may be nil. A closed
+// connection fails it; ctx ending tells the shell to stop.
+func (s *Server) Call(ctx context.Context, method string, args, result any) error {
+	b, err := json.Marshal(callMessage{T: tCall, Method: method, Args: args})
+	if err != nil {
+		return fmt.Errorf("sidecar: encode %s: %w", method, err)
+	}
+	id := s.hostID.Add(1)
+	reply := make(chan hostReply, 1)
+	s.mu.Lock()
+	s.pending[id] = reply
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		delete(s.pending, id)
+		s.mu.Unlock()
+	}()
+	select {
+	case <-s.done:
+		return unavailable(method)
+	default:
+	}
+	if err := s.out.send(LaneHost, id, b); err != nil {
+		return unavailable(method)
+	}
+	select {
+	case r := <-reply:
+		if r.err != nil {
+			return r.err
+		}
+		if result == nil {
+			return nil
+		}
+		if err := json.Unmarshal(r.value, result); err != nil {
+			return ipcerr.Internal(method + ": bad answer from the desktop shell")
+		}
+		return nil
+	case <-s.done:
+		return unavailable(method)
+	case <-ctx.Done():
+		s.sendMain(LaneHost, id, bareMessage{T: tCancel})
+		return ctx.Err()
+	}
+}
+
+func (s *Server) hostAnswer(id uint64, m inbound) {
+	s.mu.Lock()
+	reply := s.pending[id]
+	delete(s.pending, id)
+	s.mu.Unlock()
+	if reply == nil {
+		return
+	}
+	switch m.T {
+	case tResult:
+		reply <- hostReply{value: m.Value}
+	case tError:
+		var ie ipcerr.Error
+		if err := json.Unmarshal(m.Error, &ie); err != nil || ie.Code == "" {
+			reply <- hostReply{err: ipcerr.Internal("bad error from the desktop shell")}
+			return
+		}
+		reply <- hostReply{err: &ie}
+	default:
+		reply <- hostReply{err: ipcerr.Internal("bad answer from the desktop shell: " + m.T)}
+	}
+}

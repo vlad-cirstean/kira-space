@@ -1,0 +1,70 @@
+package sidecar
+
+import (
+	"encoding/json"
+)
+
+// Control message types; host calls reuse call, cancel, result and error.
+const (
+	tHello  = "hello"
+	tCall   = "call"
+	tCancel = "cancel"
+	tResult = "result"
+	tError  = "error"
+	tOpen   = "open"
+	tClose  = "close"
+	tWindow = "window"
+	tQuit   = "quit"
+)
+
+// inbound is every field a peer message may carry except a window report's, which is decoded whole.
+type inbound struct {
+	T        string          `json:"t"`
+	Protocol int             `json:"protocol"`
+	Schema   string          `json:"schema"`
+	App      string          `json:"app"`
+	Method   string          `json:"method"`
+	Args     json.RawMessage `json:"args"`
+	Value    json.RawMessage `json:"value"`
+	Error    json.RawMessage `json:"error"`
+	Stream   string          `json:"stream"`
+}
+
+type helloMessage struct {
+	T        string `json:"t"`
+	Protocol int    `json:"protocol"`
+	Schema   string `json:"schema"`
+	App      string `json:"app"`
+}
+
+type callMessage struct {
+	T      string `json:"t"`
+	Method string `json:"method"`
+	Args   any    `json:"args"`
+}
+
+type bareMessage struct {
+	T string `json:"t"`
+}
+
+type streamMessage struct {
+	T      string `json:"t"`
+	Stream string `json:"stream"`
+}
+
+type resultMessage struct {
+	T     string          `json:"t"`
+	Value json.RawMessage `json:"value"`
+}
+
+type errorMessage struct {
+	T     string          `json:"t"`
+	Error json.RawMessage `json:"error"`
+}
+
+type eventMessage struct {
+	Channel string          `json:"channel"`
+	Window  string          `json:"window,omitempty"`
+	Focused bool            `json:"focused,omitempty"`
+	Payload json.RawMessage `json:"payload"`
+}
