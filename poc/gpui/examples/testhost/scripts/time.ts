@@ -13,11 +13,6 @@ const shim = mkdtempSync(`${tmpdir()}/no-cargo-`);
 writeFileSync(`${shim}/cargo`, '#!/bin/sh\n');
 chmodSync(`${shim}/cargo`, 0o755);
 
-const copy = async (app: App) => {
-  await app.setClipboard('');
-  await app.press('ctrl-c');
-  return (await app.clipboard()) ?? '';
-};
 const check = (got: string | number, want: string | number) => {
   if (got !== want) throw new Error(`got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
 };
@@ -29,12 +24,12 @@ const tests: [string, (app: App) => Promise<void>][] = [
       const cell = (row: number) => app.node(`grid-cell:${row}:id`);
       await app.node('grid-gutter:0').click();
       await app.node('grid-gutter:1').click({ modifiers: ['shift'] });
-      check((await copy(app)).split('\n').length, 2);
+      check((await app.keyboardCopy()).split('\n').length, 2);
       await cell(0).click();
       await cell(2).click({ modifiers: ['shift'] });
-      check(await copy(app), '1\n2\n3');
+      check(await app.keyboardCopy(), '1\n2\n3');
       await cell(1).click();
-      check(await copy(app), '2');
+      check(await app.keyboardCopy(), '2');
     },
   ],
   [
@@ -46,7 +41,7 @@ const tests: [string, (app: App) => Promise<void>][] = [
       await app.press('enter');
       check(await app.node('grid-cell:0:hash').text(), 'abc');
       await app.node('grid-cell:0:hash').click();
-      check(await copy(app), 'abc');
+      check(await app.keyboardCopy(), 'abc');
     },
   ],
 ];

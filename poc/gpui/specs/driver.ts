@@ -255,6 +255,13 @@ export class App {
     await this.request({ cmd: 'set_clipboard', text });
   }
 
+  /** Ctrl-C on an emptied clipboard, so an unhandled chord reads as ''. */
+  async keyboardCopy(): Promise<string> {
+    await this.setClipboard('');
+    await this.press('ctrl-c');
+    return (await this.clipboard()) ?? '';
+  }
+
   async frame(): Promise<void> {
     await this.request({ cmd: 'frame' });
   }

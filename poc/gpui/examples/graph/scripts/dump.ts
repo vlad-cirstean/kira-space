@@ -128,7 +128,7 @@ const extend = (commits: Commit[]): Commit[] => {
   return out;
 };
 
-const busy = (source: Commit[]): Commit[] =>
+const widen = (source: Commit[]): Commit[] =>
   Array.from({ length: ROWS }, (_, row) => ({
     ...(source[row % source.length] as Commit),
     parents: row + BUSY_LANES < ROWS ? [row + BUSY_LANES] : [],
@@ -265,7 +265,7 @@ const svgFile = svgAt >= 0 ? args.splice(svgAt, 2)[1] : undefined;
 const outDir = args[0] ?? '/tmp/gpui-graph';
 mkdirSync(outDir, { recursive: true });
 const real = repoCommits();
-const datasets = { repo: extend(real), busy: busy(real) };
+const datasets = { repo: extend(real), busy: widen(real) };
 for (const [name, commits] of Object.entries(datasets)) {
   const result = layout(commits);
   writeFileSync(`${outDir}/${name}.bin`, encode(commits, result));

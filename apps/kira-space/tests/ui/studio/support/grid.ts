@@ -22,6 +22,10 @@ export function gutterCell(page: Page, row: number): Locator {
   );
 }
 
+export function rightViewport(page: Page): Locator {
+  return page.locator('[data-testid="data-grid"] .slick-viewport');
+}
+
 export function headerCell(page: Page, column: string): Locator {
   return page.locator(`[data-testid="grid-header-cell"][data-column="${column}"]`);
 }

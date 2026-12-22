@@ -1,11 +1,16 @@
 // A private X display for specs that read pixels: the example runs on it through the driver's
 // `direct` host, on lavapipe at scale 2 like `scripts/run-headless.sh`.
 
+import { afterAll, afterEach, beforeAll } from 'bun:test';
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { type App, launch } from './driver';
 import { type Image, readImage } from './image';
 
 export const SCALE = 2;
+const SHOTS = join(import.meta.dir, '../shots');
 
 export class Display {
   private constructor(
@@ -55,4 +60,41 @@ export class Display {
   stop(): void {
     this.server.kill();
   }
+}
+
+/**
+ * Hooks of a spec that reads pixels: one display and temporary directory per file, the launched app
+ * closed after each test. `shot` writes `shots/<name>.png`.
+ */
+export function useDisplay(prefix: string) {
+  let display: Display;
+  let dir = '';
+  let app: App | undefined;
+  beforeAll(async () => {
+    mkdirSync(SHOTS, { recursive: true });
+    dir = mkdtempSync(join(tmpdir(), prefix));
+    display = await Display.start();
+  });
+  afterEach(async () => {
+    await app?.close();
+    app = undefined;
+  });
+  afterAll(() => {
+    display.stop();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  return {
+    get dir() {
+      return dir;
+    },
+    async launch(
+      example: string,
+      args: string[] = [],
+      env: Record<string, string> = {},
+    ): Promise<App> {
+      app = await display.launch(example, args, env);
+      return app;
+    },
+    shot: (name: string): Image => display.shot(join(SHOTS, `${name}.png`)),
+  };
 }

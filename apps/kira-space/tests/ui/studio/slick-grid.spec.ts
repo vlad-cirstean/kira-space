@@ -9,9 +9,15 @@ import {
   gridCell,
   gridRow,
   gridScroller,
+  gutterCell,
   headerCell,
   mutationsForScroll,
+  rightViewport,
 } from './support/grid';
+import {
+  expectActiveCellClearsGutter,
+  expectWheelOverGutterScrolls,
+} from './support/gutterScenarios';
 import {
   BIG_ROWS_PATH,
   bigRowsFixture,
@@ -39,10 +45,6 @@ async function reopenSpikeGridTab(page: import('@playwright/test').Page): Promis
       timeout: 15_000,
     })
     .toBeGreaterThan(0);
-}
-
-function rightViewport(page: import('@playwright/test').Page) {
-  return page.locator('[data-testid="data-grid"] .slick-viewport');
 }
 
 // Counts `<style>` elements with a `.slickgrid_<uid>` rule; none expected (columns use custom
@@ -850,23 +852,7 @@ test('P182 — keyboard navigation past the right edge keeps the active cell cle
 }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndOpenSpikeGrid(page);
-  const viewport = rightViewport(page);
-  await gridCell(page, 0, 'id').click();
-  for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
-  await expect.poll(() => viewport.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
-  const fit = await viewport.evaluate((el) => {
-    const active = el.querySelector('.grid-canvas .slick-cell.active');
-    if (!active) throw new Error('no active cell');
-    const a = active.getBoundingClientRect();
-    const v = Element.prototype.getBoundingClientRect.call(el);
-    const gutter = el.querySelector('.kira-gutter')?.getBoundingClientRect();
-    return {
-      rightGap: v.right - (v.width - el.clientWidth) - a.right,
-      leftGap: a.left - (gutter?.right ?? v.left),
-    };
-  });
-  expect(fit.rightGap).toBeGreaterThanOrEqual(-1);
-  expect(fit.leftGap).toBeGreaterThanOrEqual(-1);
+  await expectActiveCellClearsGutter(page);
 });
 
 test('P182 — a gutter click or right-click while scrolled right selects the row without scrolling back', async ({
@@ -893,19 +879,8 @@ test('P182 — a gutter click or right-click while scrolled right selects the ro
 test('P182 — the wheel over the gutter scrolls the grid', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndOpenSpikeGrid(page);
-  const viewport = rightViewport(page);
-  const box = await gutterCell(page, 2).boundingBox();
-  if (!box) throw new Error('gutter cell has no bounding box');
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.wheel(0, 300);
-  await expect.poll(() => viewport.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expectWheelOverGutterScrolls(page);
 });
-function gutterCell(page: import('@playwright/test').Page, row: number) {
-  return page.locator(
-    `[data-testid="data-grid"] .slick-row[data-row="${row}"] [data-testid="grid-gutter-cell"]`,
-  );
-}
-
 test('P22 Pass B C11 T9 — the nav button is always visible per nav cell, positioned left, absent off a nav column', async ({
   relaunch,
 }) => {

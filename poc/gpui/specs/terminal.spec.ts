@@ -2,48 +2,29 @@
 // and styles come from the hook marks, colours from the window's pixels. Needs vim, less, tmux,
 // Xvfb and ImageMagick; the `claude` case runs with an empty HOME and sends no prompt.
 
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { App, NodeInfo } from './driver';
 import { channelGap, px, type Rgb } from './image';
-import { Display, SCALE } from './xvfb';
+import { SCALE, useDisplay } from './xvfb';
 
-const SHOTS = join(import.meta.dir, '../shots');
 const WINDOW = { KIRA_POC_WINDOW: '800x400' };
 const ENV = ['--env', 'LANG=C.UTF-8', '--env', 'PS1=$ '];
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
-let display: Display;
-let dir: string;
-let app: App | undefined;
-
-beforeAll(async () => {
-  mkdirSync(SHOTS, { recursive: true });
-  dir = mkdtempSync(join(tmpdir(), 'kira-term-'));
-  display = await Display.start();
-});
-afterEach(async () => {
-  await app?.close();
-  app = undefined;
-});
-afterAll(() => {
-  display.stop();
-  rmSync(dir, { recursive: true, force: true });
-});
+const session = useDisplay('kira-term-');
 
 const start = async (command: string[], options: string[] = []): Promise<App> => {
-  app = await display.launch(
+  return session.launch(
     'terminal',
-    [...ENV, ...options, '--cwd', dir, '--', ...command],
+    [...ENV, ...options, '--cwd', session.dir, '--', ...command],
     WINDOW,
   );
-  return app;
 };
 const script = async (body: string): Promise<App> => {
-  const path = join(dir, 'script.sh');
+  const path = join(session.dir, 'script.sh');
   writeFileSync(path, body);
   return start(['bash', path]);
 };
@@ -118,7 +99,7 @@ describe('vim', () => {
   };
 
   test('move, insert, split and quit match tmux', async () => {
-    writeFileSync(join(dir, 'fixture.txt'), `${FIXTURE}\n`);
+    writeFileSync(join(session.dir, 'fixture.txt'), `${FIXTURE}\n`);
     const a = await start(VIM);
     await shows(a, 'line 1:');
     const t = await state(a);
@@ -134,7 +115,7 @@ describe('vim', () => {
       '-y',
       rows as string,
       '-c',
-      dir,
+      session.dir,
       `env TERM=xterm-256color ${VIM.join(' ')}`,
     );
     await sleep(500);
@@ -172,7 +153,7 @@ describe('vim', () => {
         ).catch(async () => screen(a));
         expect(got).toEqual(want);
       }
-      display.shot(join(SHOTS, 'terminal-vim.png'));
+      session.shot('terminal-vim');
       await a.type(':qa!');
       await a.press('enter');
       await until(
@@ -190,7 +171,7 @@ test('less: search, scroll by keys and wheel', async () => {
   const lines = Array.from({ length: 500 }, (_, i) =>
     i === 299 ? 'line 300 NEEDLE' : `line ${i + 1}`,
   );
-  writeFileSync(join(dir, 'pages.txt'), `${lines.join('\n')}\n`);
+  writeFileSync(join(session.dir, 'pages.txt'), `${lines.join('\n')}\n`);
   const a = await start(['less', 'pages.txt']);
   await shows(a, 'line 1');
   const rows = Number((await state(a)).attrs.rows);
@@ -208,7 +189,7 @@ test('less: search, scroll by keys and wheel', async () => {
   await a.type('/NEEDLE');
   await a.press('enter');
   await top('line 300 NEEDLE');
-  display.shot(join(SHOTS, 'terminal-less.png'));
+  session.shot('terminal-less');
   const [x, y] = await cellPoint(a, 10, 5);
   const cellH = Number((await state(a)).attrs.cellH);
   await a.wheel(x, y, 0, 3 * cellH);
@@ -224,7 +205,7 @@ test('less: search, scroll by keys and wheel', async () => {
 }, 60_000);
 
 test('claude draws its start screen and redraws on resize', async () => {
-  const home = mkdtempSync(join(dir, 'home-'));
+  const home = mkdtempSync(join(session.dir, 'home-'));
   const bin = execFileSync('which', ['claude'], { encoding: 'utf8' }).trim();
   const node = execFileSync('which', ['node'], { encoding: 'utf8' }).trim();
   const path = `${join(node, '..')}:${join(bin, '..')}:/usr/bin:/bin`;
@@ -242,7 +223,7 @@ test('claude draws its start screen and redraws on resize', async () => {
   await sleep(2_000);
   const before = await state(a);
   console.log(`claude ${before.attrs.cols}x${before.attrs.rows}\n${(await screen(a)).join('\n')}`);
-  display.shot(join(SHOTS, 'terminal-claude.png'));
+  session.shot('terminal-claude');
   await a.resize(1000, 600);
   await until(
     'new size',
@@ -259,7 +240,7 @@ test('claude draws its start screen and redraws on resize', async () => {
   expect(Number((await state(a)).attrs.parsed)).toBeGreaterThan(Number(before.attrs.parsed));
   expect(drawn(await screen(a))).toBe(true);
   expect((await state(a)).attrs.ended).toBe('false');
-  display.shot(join(SHOTS, 'terminal-claude-resized.png'));
+  session.shot('terminal-claude-resized');
 }, 90_000);
 
 test('colours, styles, wide characters and box drawing', async () => {
@@ -303,7 +284,7 @@ test('colours, styles, wide characters and box drawing', async () => {
   expect(row(11).attrs.wide).toBe('0');
   expect(row(12).text).toBe('┌──┬──┐');
 
-  const image = display.shot(join(SHOTS, 'terminal-colors.png'));
+  const image = session.shot('terminal-colors');
   const t = await state(a);
   const [cw, ch] = [Number(t.attrs.cellW), Number(t.attrs.cellH)];
   const rgb = (hex: string): Rgb =>
@@ -347,7 +328,7 @@ test('selection across a wrapped line, scrollback and resize', async () => {
   await a.setClipboard('');
   await a.press('ctrl-shift-c');
   expect(await a.clipboard()).toBe(long.slice(5, cols + 10));
-  display.shot(join(SHOTS, 'terminal-selection.png'));
+  session.shot('terminal-selection');
 
   const [x, y] = await cellPoint(a, 0, 0);
   const cellH = Number(before.attrs.cellH);
@@ -438,9 +419,9 @@ test('primary modifier and click records OSC 8 and plain links', async () => {
 }, 60_000);
 
 test('a recorded byte stream replays', async () => {
-  const path = join(dir, 'record.bin');
+  const path = join(session.dir, 'record.bin');
   writeFileSync(path, '\x1b[2J\x1b[Hfirst\r\n\x1b[32msecond\x1b[0m\r\n');
-  app = await display.launch('terminal', ['--replay', path], WINDOW);
+  const app = await session.launch('terminal', ['--replay', path], WINDOW);
   await shows(app, 'second');
   expect((await rowNodes(app))[1]?.color).toBe('#4e9a06');
 }, 60_000);
@@ -448,7 +429,7 @@ test('a recorded byte stream replays', async () => {
 // Thresholds are the spike's limits. Numbers are printed for the results file.
 test('50 MB of output: no long stall, input survives, memory stays bounded', async () => {
   const MB = 1 << 20;
-  const path = join(dir, 'big.txt');
+  const path = join(session.dir, 'big.txt');
   execFileSync('bash', ['-c', `base64 /dev/urandom | head -c ${50 * MB} > ${path}`]);
   const a = await script(
     [

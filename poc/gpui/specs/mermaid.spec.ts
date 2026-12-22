@@ -1,15 +1,13 @@
 // The GPUI Mermaid view (examples/mermaid): merman's SVG rasterised by GPUI, read back from the
 // window's pixels on a private X display. Theme colours come from the app tokens.
 
-import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { App, NodeInfo } from './driver';
 import { channelGap, type Image, px, type Rgb } from './image';
-import { Display, SCALE } from './xvfb';
+import { SCALE, useDisplay } from './xvfb';
 
-const SHOTS = join(import.meta.dir, '../shots');
 const DATA = join(import.meta.dir, '../examples/mermaid/testdata');
 const CSS = readFileSync(join(import.meta.dir, '../../../packages/theme/src/tokens.css'), 'utf8');
 
@@ -38,31 +36,14 @@ const ALT = {
   border: token('error'),
 };
 
-let display: Display;
-let out: string;
-let app: App | undefined;
-
-beforeAll(async () => {
-  mkdirSync(SHOTS, { recursive: true });
-  out = mkdtempSync(join(tmpdir(), 'kira-mermaid-'));
-  display = await Display.start();
-});
-afterEach(async () => {
-  await app?.close();
-  app = undefined;
-});
-afterAll(() => {
-  display.stop();
-  rmSync(out, { recursive: true, force: true });
-});
+const session = useDisplay('kira-mermaid-');
 
 const open = async (files: string[], options: string[] = []): Promise<App> => {
-  app = await display.launch(
+  return session.launch(
     'mermaid',
-    [...options, '--out', out, ...files.map((f) => join(DATA, f))],
+    [...options, '--out', session.dir, ...files.map((f) => join(DATA, f))],
     { KIRA_POC_WINDOW: '1200x900' },
   );
-  return app;
 };
 /** The diagram or the error the view settled on. */
 const settled = async (a: App): Promise<NodeInfo> => {
@@ -90,7 +71,7 @@ const drawn = async (a: App, shot: string): Promise<[NodeInfo, Image]> => {
   const node = await settled(a);
   expect(node.id).toBe('diagram');
   await a.frame();
-  return [node, display.shot(join(SHOTS, `mermaid-${shot}.png`))];
+  return [node, session.shot(`mermaid-${shot}`)];
 };
 
 const DIAGRAMS = ['flowchart', 'sequence', 'class', 'state', 'er', 'journey'];
@@ -160,7 +141,7 @@ test('a diagram naming a local file draws without it', async () => {
   const a = await open(['image.mmd']);
   const [node] = await drawn(a, 'image');
   expect(node.text).toBe('image.mmd');
-  const svg = readFileSync(join(out, 'image.out.svg'), 'utf8');
+  const svg = readFileSync(join(session.dir, 'image.out.svg'), 'utf8');
   expect(svg).not.toContain('<image');
   expect(svg).not.toContain('/etc/hostname');
   expect(svg).toContain('local file');
@@ -171,14 +152,14 @@ test('an svg naming a local file is refused, bad input shows its error, the view
   const refused = await settled(a);
   expect(refused.id).toBe('error');
   expect(refused.text).toContain('<image>');
-  display.shot(join(SHOTS, 'mermaid-refused.png'));
+  session.shot('mermaid-refused');
   await a.press('right');
   await a.frame();
   const bad = await settled(a);
   expect(bad.id).toBe('error');
   expect(bad.text.length).toBeGreaterThan(0);
   console.log(`bad input: ${bad.text}`);
-  display.shot(join(SHOTS, 'mermaid-bad.png'));
+  session.shot('mermaid-bad');
   await a.press('right');
   await a.frame();
   await a.node('diagram').waitVisible();

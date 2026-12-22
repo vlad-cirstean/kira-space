@@ -52,12 +52,12 @@ const union = (rects: Rect[]): Rect => {
 
 const element = (
   attribs: Record<string, string>,
-  children: DomNode[] = [],
+  kids: DomNode[] = [],
   extra: Partial<DomNode> & { rect?: Rect } = {},
 ): DomNode => {
-  const node = new DomElement('div', attribs, children) as DomNode;
-  for (const child of children) child.parent = node;
-  return Object.assign(node, { rect: union(children.map((c) => c.rect)), ...extra });
+  const node = new DomElement('div', attribs, kids) as DomNode;
+  for (const kid of kids) kid.parent = node;
+  return Object.assign(node, { rect: union(kids.map((k) => k.rect)), ...extra });
 };
 
 const rectOf = (n: NodeInfo): Rect => ({ x: n.x, y: n.y, width: n.w, height: n.h });

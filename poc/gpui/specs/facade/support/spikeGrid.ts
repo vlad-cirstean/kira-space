@@ -1,8 +1,8 @@
 // The web setup opens a mocked connection and a tab; here the same rows are the grid's fixture.
 
 import type { Page } from '@playwright/test';
+import { gridCell } from '../../../../../apps/kira-space/tests/ui/studio/support/grid';
 import type { FacadePage } from '../page';
-import { gridCell } from './grid';
 
 export const CONTROL: unknown[] = [];
 export const PORT: unknown[] = [];

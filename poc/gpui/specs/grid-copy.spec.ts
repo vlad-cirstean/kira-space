@@ -11,13 +11,8 @@ const BIG_ROWS = `${import.meta.dir}/../examples/grid/testdata/big-rows.json`;
 let app: App;
 const cell = (row: number, column: string) => app.node(`grid-cell:${row}:${column}`);
 const gutter = (row: number) => app.node(`grid-gutter:${row}`);
-
-// Empties the clipboard first, as the Playwright `keyboardCopy` does.
-const keyboardCopy = async (): Promise<string> => {
-  await app.setClipboard('');
-  await app.press('ctrl-c');
-  return (await app.clipboard()) ?? '';
-};
+// As the Playwright `keyboardCopy`.
+const keyboardCopy = () => app.keyboardCopy();
 
 beforeAll(async () => {
   app = await launch('grid', ['--fixture', BIG_ROWS, '--no-status'], {
