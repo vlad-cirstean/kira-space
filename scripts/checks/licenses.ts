@@ -1,30 +1,33 @@
 #!/usr/bin/env bun
 /**
- * Licence check, Go and JS. Usage: bun run lint:licenses [--update]
+ * Licence check, Go, JS and Rust. Usage: bun run lint:licenses [--update]
  * Rule: docs/WORKING_AGREEMENT.md "Code and dependencies" (fully open source). Every installed
  * package is classified against `licensePolicy.json`; failures are ratcheted lower-only, keyed
- * `<go|js>:<name>@<version>:<unknown|review|deny|direct-unreviewed>`. Offline: reads node_modules
- * and the Go module cache.
+ * `<go|js|rust>:<name>@<version>:<unknown|review|deny|direct-unreviewed>`. Offline: reads
+ * node_modules, the Go module cache and `cargo metadata`. A `review` licence passes only through an
+ * `accepted` row naming that exact licence.
  */
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import parseSpdx from 'spdx-expression-parse';
 import { ROOT, readJson, runCmd } from '../dedup/config';
+import { type CargoMetadata, cargoMetadata } from './cargo';
 import { goModuleDirs, osPasses, run } from './gotool';
 import { type Metrics, runRatchet } from './ratchet';
 
 type Verdict = 'allow' | 'review' | 'unknown' | 'deny';
-type Eco = 'go' | 'js';
+type Eco = 'go' | 'js' | 'rust';
 
 interface Policy {
   allow: string[];
   deny: string[];
   review: string[];
   packages: Record<Eco, Record<string, { license: string; note: string }>>;
+  accepted: Record<Eco, Record<string, { license: string; note: string }>>;
   direct: Record<Eco, Record<string, { reviewed: string }>>;
 }
 
-interface Pkg {
+export interface Pkg {
   name: string;
   version: string;
   /** Raw licence expression; empty when the package declares none. */
@@ -73,9 +76,26 @@ function classify(expr: string): Verdict {
 }
 
 /** Verdict of a package after the `packages` override, keyed by name (any version). */
-function verdict(eco: Eco, p: Pkg): Verdict {
-  const o = policy.packages[eco][p.name];
-  return classify(o ? o.license : p.license);
+export function verdict(eco: Eco, p: Pkg): Verdict {
+  const license = policy.packages[eco][p.name]?.license ?? p.license;
+  const v = classify(license);
+  return v === 'review' && policy.accepted[eco][p.name]?.license === license ? 'allow' : v;
+}
+
+/** Third-party crates and the direct ones; `/` is Cargo's old spelling of `OR`. */
+export function rustPackages(meta: CargoMetadata): { all: Pkg[]; direct: Set<string> } {
+  const members = new Set(meta.workspace_members);
+  const all: Pkg[] = [];
+  const direct = new Set<string>();
+  for (const p of meta.packages) {
+    if (!members.has(p.id)) {
+      const license = (p.license ?? '').replace(/\s*\/\s*/g, ' OR ');
+      all.push({ name: p.name, version: p.version, license });
+      continue;
+    }
+    for (const d of p.dependencies) if (!d.path) direct.add(d.name);
+  }
+  return { all, direct };
 }
 
 // JS: every real (non-symlink) package directory under every node_modules, including bun's
@@ -243,6 +263,32 @@ async function goPass(
   return { libs, mods };
 }
 
+type Flag = (eco: Eco, p: Pkg, reason: string, text: string) => void;
+
+async function measureRust(flag: Flag, info: string[]) {
+  const rust = rustPackages(await cargoMetadata());
+  for (const p of rust.all) {
+    const v = verdict('rust', p);
+    if (v !== 'allow') flag('rust', p, v, `licence "${p.license || '(none)'}"`);
+  }
+  const licences = rust.all.map((p) => p.license || '(none)');
+  info.push(`rust: ${rust.all.length} crates read, ${new Set(licences).size} licence expressions`);
+  for (const name of [...rust.direct].sort()) {
+    if (!policy.direct.rust[name])
+      flag(
+        'rust',
+        { name, version: '*', license: '' },
+        'direct-unreviewed',
+        'add a `direct.rust` entry after reviewing for community-edition or gated features',
+      );
+  }
+  const present = new Set(rust.all.map((p) => p.name));
+  const unused = Object.keys(policy.accepted.rust).filter((n) => !present.has(n));
+  if (unused.length) info.push(`stale accepted entries (remove): ${unused.join(', ')}`);
+  const stale = Object.keys(policy.direct.rust).filter((n) => !rust.direct.has(n));
+  return { direct: rust.direct.size, stale };
+}
+
 async function measure() {
   const metrics: Metrics = {};
   const detail = new Map<string, string>();
@@ -301,6 +347,8 @@ async function measure() {
     info.push(`go ${dir}: ${libs.size} libraries, licences ${histogram(libs.values())}`);
     for (const d of await goDirect(dir)) goDirectDeps.add(d);
   }
+  const rust = await measureRust(flag, info);
+
   for (const name of [...goDirectDeps].sort()) {
     if (!policy.direct.go[name])
       flag(
@@ -310,10 +358,13 @@ async function measure() {
         'add a `direct.go` entry after reviewing for community-edition or gated features',
       );
   }
-  info.push(`direct dependencies: ${jsDirect.size} js, ${goDirectDeps.size} go`);
+  info.push(
+    `direct dependencies: ${jsDirect.size} js, ${goDirectDeps.size} go, ${rust.direct} rust`,
+  );
   const stale = [
     ...Object.keys(policy.direct.js).filter((n) => !jsDirect.has(n)),
     ...Object.keys(policy.direct.go).filter((n) => !goDirectDeps.has(n)),
+    ...rust.stale,
   ];
   if (stale.length) info.push(`stale direct entries (remove): ${stale.join(', ')}`);
 

@@ -11,7 +11,11 @@
     "Unlicense",
     "BlueOak-1.0.0",
     "Python-2.0",
-    "PSF-2.0"
+    "PSF-2.0",
+    "Zlib",
+    "Unicode-3.0",
+    "BSL-1.0",
+    "NCSA"
   ],
   "deny": [
     "BUSL-1.1",
@@ -33,6 +37,7 @@
         "note": "v1.2.1 LICENSE is MIT No Attribution (verified in the module cache); the classifier reports Unknown. No NOTICES.md entry needed."
       }
     },
+    "rust": {},
     "js": {
       "khroma": {
         "license": "MIT",
@@ -40,7 +45,108 @@
       }
     }
   },
+  "accepted": {
+    "go": {},
+    "js": {},
+    "rust": {
+      "cbindgen": {
+        "license": "MPL-2.0",
+        "note": "File-scoped copyleft, open source; used unmodified. Attribution goes with the bundle."
+      },
+      "cssparser": {
+        "license": "MPL-2.0",
+        "note": "File-scoped copyleft, open source; used unmodified. Attribution goes with the bundle."
+      },
+      "cssparser-macros": {
+        "license": "MPL-2.0",
+        "note": "File-scoped copyleft, open source; used unmodified. Attribution goes with the bundle."
+      },
+      "dtoa-short": {
+        "license": "MPL-2.0",
+        "note": "File-scoped copyleft, open source; used unmodified. Attribution goes with the bundle."
+      },
+      "dwrote": {
+        "license": "MPL-2.0",
+        "note": "File-scoped copyleft, open source; used unmodified. Attribution goes with the bundle."
+      },
+      "option-ext": {
+        "license": "MPL-2.0",
+        "note": "File-scoped copyleft, open source; used unmodified. Attribution goes with the bundle."
+      }
+    }
+  },
   "direct": {
+    "rust": {
+      "alacritty_terminal": {
+        "reviewed": "2026-12-22"
+      },
+      "anyhow": {
+        "reviewed": "2026-12-22"
+      },
+      "async-channel": {
+        "reviewed": "2026-12-22"
+      },
+      "base64": {
+        "reviewed": "2026-12-22"
+      },
+      "flatbuffers": {
+        "reviewed": "2026-12-22"
+      },
+      "global-hotkey": {
+        "reviewed": "2026-12-22"
+      },
+      "gpui": {
+        "reviewed": "2026-12-22"
+      },
+      "gpui-component": {
+        "reviewed": "2026-12-22"
+      },
+      "gpui-kit-assets": {
+        "reviewed": "2026-12-22"
+      },
+      "gpui_platform": {
+        "reviewed": "2026-12-22"
+      },
+      "gpui_renderer_wgpu": {
+        "reviewed": "2026-12-22"
+      },
+      "hdrhistogram": {
+        "reviewed": "2026-12-22"
+      },
+      "libc": {
+        "reviewed": "2026-12-22"
+      },
+      "lsp-types": {
+        "reviewed": "2026-12-22"
+      },
+      "merman": {
+        "reviewed": "2026-12-22"
+      },
+      "roxmltree": {
+        "reviewed": "2026-12-22"
+      },
+      "serde": {
+        "reviewed": "2026-12-22"
+      },
+      "serde_json": {
+        "reviewed": "2026-12-22"
+      },
+      "similar": {
+        "reviewed": "2026-12-22"
+      },
+      "tree-sitter": {
+        "reviewed": "2026-12-22"
+      },
+      "tree-sitter-sequel": {
+        "reviewed": "2026-12-22"
+      },
+      "ureq": {
+        "reviewed": "2026-12-22"
+      },
+      "x11rb": {
+        "reviewed": "2026-12-22"
+      }
+    },
     "go": {
       "github.com/AfterShip/clickhouse-sql-parser": {
         "reviewed": "baseline"
