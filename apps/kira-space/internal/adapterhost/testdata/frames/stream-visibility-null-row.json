@@ -1,0 +1,59 @@
+{
+  "id": 7,
+  "page": {
+    "attrs": {
+      "binary": [],
+      "data": [123, 34, 112, 97, 114, 116, 105, 116, 105, 111, 110, 34, 58, 48, 125, 123, 125],
+      "nulls": [0],
+      "offsets": [0, 15, 17],
+      "truncated": []
+    },
+    "bodies": {
+      "binary": [],
+      "data": [98, 111, 100, 121],
+      "nulls": [2],
+      "offsets": [0, 4, 4],
+      "truncated": []
+    },
+    "byteSize": 116,
+    "fetchedAt": 1700000000000,
+    "headers": {
+      "binary": [],
+      "data": [123, 125, 123, 125],
+      "nulls": [0],
+      "offsets": [0, 2, 4],
+      "truncated": []
+    },
+    "keys": {
+      "binary": [],
+      "data": [107, 48],
+      "nulls": [2],
+      "offsets": [0, 2, 2],
+      "truncated": []
+    },
+    "maxReceiveCount": null,
+    "position": {
+      "hasMore": false,
+      "nextToken": null,
+      "offset": null,
+      "pageSize": 2,
+      "prevToken": null,
+      "strategy": "batch",
+      "truncated": false
+    },
+    "rowCount": 2,
+    "timestamps": {
+      "binary": [],
+      "data": [
+        50, 48, 50, 52, 45, 48, 49, 45, 48, 49, 84, 48, 48, 58, 48, 48, 58, 48, 48, 46, 48, 48, 48,
+        90
+      ],
+      "nulls": [2],
+      "offsets": [0, 24, 24],
+      "truncated": []
+    },
+    "type": "stream",
+    "visibilityTimeoutSeconds": 30
+  },
+  "source": "server"
+}

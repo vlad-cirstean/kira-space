@@ -1,0 +1,36 @@
+{
+  "id": 7,
+  "page": {
+    "byteSize": 24,
+    "fetchedAt": 1700000000000,
+    "fields": {
+      "binary": [],
+      "data": [118, 97, 108, 117, 101],
+      "nulls": [0],
+      "offsets": [0, 5],
+      "truncated": []
+    },
+    "memoryBytes": null,
+    "position": {
+      "hasMore": false,
+      "nextToken": null,
+      "offset": 0,
+      "pageSize": 1,
+      "prevToken": null,
+      "strategy": "offset",
+      "truncated": false
+    },
+    "redisType": "string",
+    "rowCount": 1,
+    "ttlMs": null,
+    "type": "keyvalue",
+    "values": {
+      "binary": [],
+      "data": [120],
+      "nulls": [0],
+      "offsets": [0, 1],
+      "truncated": []
+    }
+  },
+  "source": "server"
+}
