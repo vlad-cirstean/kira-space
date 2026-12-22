@@ -1,0 +1,614 @@
+//! The [`Backend`] over a child process: one writer and one reader thread.
+
+mod inbound;
+mod outbound;
+mod process;
+#[cfg(test)]
+mod tests;
+
+use std::collections::{HashMap, HashSet};
+use std::ffi::OsString;
+use std::fmt;
+use std::io::{self, Read, Write};
+use std::path::PathBuf;
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
+use std::time::Duration;
+
+use kira_wire::hostcall::{CloseAnswer, WindowEvent, WindowState};
+use kira_wire::{Json, SCHEMA_HASH};
+
+use self::inbound::Inbound;
+use self::outbound::{Key, Outbound};
+use self::process::{Process, Tail, wait_exit};
+use crate::backend::{
+    Backend, BackendGone, Call, CallError, MAX_JSON_MESSAGE, MAX_STREAM_MESSAGE, Reply, Stream,
+    StreamError, StreamSink,
+};
+use crate::frame::{Lane, PROTOCOL};
+use crate::host::{self, HostCalls, codes, wire_error};
+use crate::message::{Control, Event, Events, StreamName, WireError};
+
+/// How long the child has to leave after its stdin closes.
+const CLOSE_GRACE: Duration = Duration::from_secs(2);
+/// How long the last output of a dead child is waited for.
+const DRAIN: Duration = Duration::from_millis(500);
+const EXIT_POLL: Duration = Duration::from_millis(100);
+
+/// What to start and how to greet it.
+pub struct StartOptions {
+    pub program: PathBuf,
+    pub args: Vec<OsString>,
+    /// Added to this process's environment.
+    pub envs: Vec<(OsString, OsString)>,
+    pub app_version: String,
+    pub handshake_timeout: Duration,
+    /// Serves host calls from the first one. The backend can make one before `start` returns.
+    pub host: Option<Arc<dyn HostCalls>>,
+}
+
+impl StartOptions {
+    pub fn new(program: impl Into<PathBuf>, app_version: impl Into<String>) -> Self {
+        Self {
+            program: program.into(),
+            args: Vec::new(),
+            envs: Vec::new(),
+            app_version: app_version.into(),
+            handshake_timeout: Duration::from_secs(30),
+            host: None,
+        }
+    }
+}
+
+#[derive(Debug)]
+pub enum StartError {
+    Spawn(io::Error),
+    /// The backend ended or broke the protocol before its hello.
+    Failed(BackendGone),
+    /// The backend speaks another protocol or wire schema.
+    Mismatch {
+        protocol: u32,
+        schema: String,
+        stderr: String,
+    },
+    Timeout {
+        stderr: String,
+    },
+}
+
+impl fmt::Display for StartError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Spawn(error) => write!(f, "start the backend: {error}"),
+            Self::Failed(gone) => write!(f, "the backend did not start: {gone}"),
+            Self::Mismatch {
+                protocol, schema, ..
+            } => write!(
+                f,
+                "the backend speaks protocol {protocol} with schema {schema}, \
+                 this app protocol {PROTOCOL} with schema {SCHEMA_HASH}"
+            ),
+            Self::Timeout { stderr } => write!(f, "the backend sent no hello\n{stderr}"),
+        }
+    }
+}
+
+impl std::error::Error for StartError {}
+
+/// Starts the Go backend and returns once both sides have said hello.
+pub fn start(options: StartOptions) -> Result<Arc<dyn Backend>, StartError> {
+    let mut child = Command::new(&options.program)
+        .args(&options.args)
+        .envs(options.envs.iter().map(|(key, value)| (key, value)))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(StartError::Spawn)?;
+    let (Some(stdin), Some(stdout), Some(stderr)) =
+        (child.stdin.take(), child.stdout.take(), child.stderr.take())
+    else {
+        Process::kill(&mut child);
+        return Err(StartError::Spawn(io::Error::other("child pipes missing")));
+    };
+    Ok(Arc::new(connect(
+        stdout,
+        stdin,
+        stderr,
+        Box::new(child),
+        options,
+    )?))
+}
+
+#[derive(Default)]
+struct State {
+    /// Calls and close requests waiting for an answer.
+    pending: HashMap<u64, async_channel::Sender<Reply>>,
+    streams: HashMap<u64, (Lane, async_channel::Sender<Vec<u8>>)>,
+    events: Option<async_channel::Sender<Event>>,
+    host: Option<Arc<dyn HostCalls>>,
+    /// Host calls whose answer is still wanted.
+    host_running: HashSet<u64>,
+    gone: Option<BackendGone>,
+}
+
+struct Shared {
+    outbound: Outbound,
+    state: Mutex<State>,
+    process: Mutex<Box<dyn Process>>,
+    stderr: Tail,
+    /// One sequence for calls, streams and window reports: they share the control lane.
+    ids: AtomicU64,
+}
+
+impl Shared {
+    fn state(&self) -> MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn id(&self) -> u64 {
+        self.ids.fetch_add(1, Ordering::Relaxed)
+    }
+
+    /// Queues a control message; `false` when it is over the limit or cannot be written as JSON.
+    fn control(&self, key: Key, lane: Lane, id: u64, message: &Control) -> bool {
+        match serde_json::to_vec(message) {
+            Ok(payload) if payload.len() <= MAX_JSON_MESSAGE => {
+                self.outbound.json(key, lane, id, payload);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Registers a waiter under a new id and sends what `message` builds.
+    fn request<R>(
+        self: &Arc<Self>,
+        message: &Control,
+        cancel: impl FnOnce(&Shared, u64) + Send + Sync + 'static,
+    ) -> Call<R> {
+        let id = self.id();
+        let (tx, rx) = async_channel::bounded(1);
+        {
+            let mut state = self.state();
+            if let Some(gone) = &state.gone {
+                return Call::ready(Err(CallError::BackendGone(gone.clone())));
+            }
+            state.pending.insert(id, tx);
+        }
+        if !self.control(Key::Call(id), Lane::Control, id, message) {
+            self.state().pending.remove(&id);
+            return Call::ready(Err(CallError::TooLarge));
+        }
+        let shared = self.clone();
+        Call::new(
+            rx,
+            Box::new(move || {
+                if shared.state().pending.remove(&id).is_some() {
+                    cancel(&shared, id);
+                }
+            }),
+        )
+    }
+
+    /// Ends the connection once: everything waiting fails and every receiver closes. `drain` is
+    /// how long the last of stderr is waited for.
+    fn fail(&self, reason: String, drain: Duration) {
+        if self.state().gone.is_some() {
+            return;
+        }
+        let stderr = self.stderr.text(drain);
+        let gone = BackendGone { reason, stderr };
+        // The host server goes too: it may hold this backend.
+        let (pending, streams, events, server) = {
+            let mut state = self.state();
+            if state.gone.is_some() {
+                return;
+            }
+            state.gone = Some(gone.clone());
+            (
+                std::mem::take(&mut state.pending),
+                std::mem::take(&mut state.streams),
+                state.events.take(),
+                state.host.take(),
+            )
+        };
+        self.outbound.close();
+        for reply in pending.into_values() {
+            // A dropped call no longer listens.
+            reply
+                .try_send(Err(CallError::BackendGone(gone.clone())))
+                .ok();
+        }
+        drop((streams, events, server));
+    }
+
+    fn kill(&self) {
+        self.process
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .kill();
+    }
+
+    fn settle(&self, id: u64, reply: Reply) {
+        if let Some(waiter) = self.state().pending.remove(&id) {
+            waiter.try_send(reply).ok();
+        }
+    }
+
+    fn close_stream(&self, id: u64) {
+        self.state().streams.remove(&id);
+    }
+
+    /// Acts on one message; `Err` is a protocol breach that ends the connection.
+    fn receive(self: &Arc<Self>, lane: Lane, id: u64, payload: Vec<u8>) -> Result<(), String> {
+        let bad = |error: serde_json::Error| format!("bad {lane:?} message: {error}");
+        match lane {
+            Lane::Control => match serde_json::from_slice(&payload).map_err(bad)? {
+                Control::Result { value } => self.settle(id, Ok(value)),
+                Control::Error { error } => {
+                    self.close_stream(id);
+                    self.settle(id, Err(CallError::Remote(error)));
+                }
+                Control::Close { .. } => self.close_stream(id),
+                other => return Err(format!("unexpected control message {other:?}")),
+            },
+            Lane::Event => {
+                let event: Event = serde_json::from_slice(&payload).map_err(bad)?;
+                if let Some(events) = &self.state().events {
+                    // Unbounded: it fails only when the app dropped its receivers.
+                    events.try_send(event).ok();
+                }
+            }
+            Lane::Host => match serde_json::from_slice(&payload).map_err(bad)? {
+                Control::Call { method, args } => self.host_call(id, method, args),
+                Control::Cancel => {
+                    self.state().host_running.remove(&id);
+                }
+                other => return Err(format!("unexpected host message {other:?}")),
+            },
+            Lane::Engine | Lane::GitGraph => {
+                // No byte limit: the engine plane answers requests and the graph plane sends
+                // against credit, so what is queued here is bounded by what this side asked for.
+                if let Some((kind, inbox)) = self.state().streams.get(&id)
+                    && *kind == lane
+                {
+                    inbox.try_send(payload).ok();
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Runs a host call off the reader thread.
+    fn host_call(self: &Arc<Self>, id: u64, method: String, args: Json) {
+        let server = {
+            let mut state = self.state();
+            state.host_running.insert(id);
+            state.host.clone()
+        };
+        let Some(server) = server else {
+            self.host_answer(id, host::answer(None, &method, args));
+            return;
+        };
+        let shared = self.clone();
+        let spawned = std::thread::Builder::new()
+            .name("host-call".into())
+            .spawn(move || {
+                shared.host_answer(id, host::answer(Some(server.as_ref()), &method, args));
+            });
+        if let Err(error) = spawned {
+            self.host_answer(id, Err(wire_error(codes::INTERNAL, error.to_string())));
+        }
+    }
+
+    fn host_answer(&self, id: u64, answer: Result<Json, WireError>) {
+        if !self.state().host_running.remove(&id) {
+            return;
+        }
+        let message = match answer {
+            Ok(value) => Control::Result { value },
+            Err(error) => Control::Error { error },
+        };
+        if !self.control(Key::Host(id), Lane::Host, id, &message) {
+            let error = wire_error(codes::TOO_LARGE, "host call result too large");
+            self.control(Key::Host(id), Lane::Host, id, &Control::Error { error });
+        }
+    }
+}
+
+struct Sidecar {
+    shared: Arc<Shared>,
+    events: Events,
+}
+
+struct SidecarStream {
+    shared: Arc<Shared>,
+    lane: Lane,
+    name: StreamName,
+    id: u64,
+}
+
+impl StreamSink for SidecarStream {
+    fn send(&self, message: Vec<u8>) -> Result<(), StreamError> {
+        if message.len() > MAX_STREAM_MESSAGE {
+            return Err(StreamError::TooLarge);
+        }
+        if !self.shared.state().streams.contains_key(&self.id) {
+            return Err(StreamError::Closed);
+        }
+        self.shared.outbound.stream(self.lane, self.id, message)
+    }
+
+    fn close(&self) {
+        if self.shared.state().streams.remove(&self.id).is_none() {
+            return;
+        }
+        let close = Control::Close { stream: self.name };
+        if let Ok(payload) = serde_json::to_vec(&close) {
+            self.shared.outbound.close_stream(self.id, payload);
+        }
+    }
+}
+
+impl Backend for Sidecar {
+    fn call_raw(&self, method: &str, args: Json) -> Call<Json> {
+        let message = Control::Call {
+            method: method.to_owned(),
+            args,
+        };
+        self.shared.request(&message, |shared, id| {
+            if let Ok(payload) = serde_json::to_vec(&Control::Cancel) {
+                shared.outbound.cancel(id, payload);
+            }
+        })
+    }
+
+    fn events(&self) -> Events {
+        self.events.clone()
+    }
+
+    fn open_stream(&self, name: StreamName) -> Result<Stream, CallError> {
+        let lane = match name {
+            StreamName::Engine => Lane::Engine,
+            StreamName::GitGraph => Lane::GitGraph,
+        };
+        let id = self.shared.id();
+        let (tx, rx) = async_channel::unbounded();
+        {
+            let mut state = self.shared.state();
+            if let Some(gone) = &state.gone {
+                return Err(CallError::BackendGone(gone.clone()));
+            }
+            state.streams.insert(id, (lane, tx));
+        }
+        self.shared.control(
+            Key::Stream(id),
+            Lane::Control,
+            id,
+            &Control::Open { stream: name },
+        );
+        let sink = SidecarStream {
+            shared: self.shared.clone(),
+            lane,
+            name,
+            id,
+        };
+        Ok(Stream::new(Box::new(sink), rx))
+    }
+
+    fn serve_host(&self, calls: Arc<dyn HostCalls>) {
+        self.shared.state().host = Some(calls);
+    }
+
+    fn report_window(&self, state: WindowState) {
+        let id = self.shared.id();
+        self.shared
+            .control(Key::Call(id), Lane::Control, id, &Control::Window(state));
+    }
+
+    fn request_close(&self, key: &str) -> Call<CloseAnswer> {
+        let report = Control::Window(WindowState {
+            event: WindowEvent::CLOSING,
+            key: key.to_owned(),
+            ..WindowState::default()
+        });
+        // A close request has no cancel: the backend finishes the handshake either way.
+        self.shared.request(&report, |_, _| {})
+    }
+
+    fn quit(&self) {
+        let id = self.shared.id();
+        self.shared
+            .control(Key::Call(id), Lane::Control, id, &Control::Quit);
+    }
+
+    fn shutdown(&self) {
+        // Closing the queues ends the writer, which closes the child's stdin.
+        self.shared
+            .fail("the backend was shut down".into(), Duration::ZERO);
+        if wait_exit(&self.shared.process, CLOSE_GRACE).is_none() {
+            self.shared.kill();
+        }
+    }
+}
+
+impl Drop for Sidecar {
+    fn drop(&mut self) {
+        self.shutdown();
+    }
+}
+
+enum Greeting {
+    Hello { protocol: u32, schema: String },
+    Failed(String),
+}
+
+fn greet<R: Read>(from: &mut Inbound<R>) -> Greeting {
+    let message = match from.next() {
+        Ok(Some((Lane::Control, _, payload))) => serde_json::from_slice(&payload),
+        Ok(Some(_)) => return Greeting::Failed("the first message was no hello".into()),
+        Ok(None) => return Greeting::Failed("the backend closed its output".into()),
+        Err(error) => return Greeting::Failed(error.to_string()),
+    };
+    match message {
+        Ok(Control::Hello {
+            protocol, schema, ..
+        }) => Greeting::Hello { protocol, schema },
+        _ => Greeting::Failed("the first message was no hello".into()),
+    }
+}
+
+fn read_loop<R: Read>(shared: &Arc<Shared>, mut from: Inbound<R>) {
+    let reason = loop {
+        match from.next() {
+            Ok(Some((lane, id, payload))) => {
+                if let Err(reason) = shared.receive(lane, id, payload) {
+                    break reason;
+                }
+            }
+            Ok(None) => {
+                break match wait_exit(&shared.process, DRAIN) {
+                    Some(status) => format!("the backend ended: {status}"),
+                    None => "the backend closed its output".into(),
+                };
+            }
+            Err(error) => break error.to_string(),
+        }
+    };
+    shared.fail(reason, DRAIN);
+    // A backend that still runs would wait on us for ever.
+    if wait_exit(&shared.process, CLOSE_GRACE).is_none() {
+        shared.kill();
+    }
+}
+
+/// A grandchild can keep stdout open after the backend died; its exit still fails what waits.
+fn watch_exit(shared: &Shared) {
+    while shared.state().gone.is_none() {
+        std::thread::sleep(EXIT_POLL);
+        if let Some(status) = wait_exit(&shared.process, Duration::ZERO) {
+            // Lets the reader deliver what the child wrote last.
+            std::thread::sleep(DRAIN);
+            shared.fail(format!("the backend ended: {status}"), DRAIN);
+        }
+    }
+}
+
+fn write_loop(shared: &Shared, mut to: impl Write) {
+    let mut bytes = Vec::new();
+    while let Some(frame) = shared.outbound.next() {
+        bytes.clear();
+        let written = frame
+            .encode(&mut bytes)
+            .map_err(|error| error.to_string())
+            .and_then(|()| {
+                to.write_all(&bytes)
+                    .and_then(|()| to.flush())
+                    .map_err(|error| error.to_string())
+            });
+        if let Err(error) = written {
+            // Closed first, so this is a no-op after a shutdown.
+            shared.fail(format!("write to the backend: {error}"), DRAIN);
+            return;
+        }
+    }
+}
+
+fn thread(name: &str, run: impl FnOnce() + Send + 'static) -> Result<(), StartError> {
+    std::thread::Builder::new()
+        .name(name.into())
+        .spawn(run)
+        .map(drop)
+        .map_err(StartError::Spawn)
+}
+
+/// Runs the protocol over any pipes; `start` gives it a child's.
+fn connect(
+    from: impl Read + Send + 'static,
+    to: impl Write + Send + 'static,
+    stderr: impl Read + Send + 'static,
+    process: Box<dyn Process>,
+    options: StartOptions,
+) -> Result<Sidecar, StartError> {
+    let (events_tx, events) = async_channel::unbounded();
+    let shared = Arc::new(Shared {
+        outbound: Outbound::default(),
+        state: Mutex::new(State {
+            events: Some(events_tx),
+            host: options.host,
+            ..State::default()
+        }),
+        process: Mutex::new(process),
+        stderr: Tail::default(),
+        ids: AtomicU64::new(1),
+    });
+    // From here on a return drops `sidecar`, which shuts the child down.
+    let sidecar = Sidecar {
+        shared: shared.clone(),
+        events,
+    };
+
+    let collector = shared.clone();
+    thread("backend-stderr", move || collector.stderr.collect(stderr))?;
+    let writer = shared.clone();
+    thread("backend-writer", move || write_loop(&writer, to))?;
+    let hello = Control::Hello {
+        protocol: PROTOCOL,
+        schema: SCHEMA_HASH.into(),
+        app: options.app_version,
+    };
+    shared.control(Key::Call(0), Lane::Control, 0, &hello);
+
+    let (greeted, greeting) = mpsc::sync_channel(1);
+    let reader = shared.clone();
+    thread("backend-reader", move || {
+        let mut from = Inbound::new(from);
+        let greeting = greet(&mut from);
+        let matches = matches!(
+            &greeting,
+            Greeting::Hello { protocol, schema }
+                if *protocol == PROTOCOL && schema == SCHEMA_HASH
+        );
+        // `start` waits unless it timed out.
+        greeted.send(greeting).ok();
+        if matches {
+            read_loop(&reader, from);
+        }
+    })?;
+
+    match greeting.recv_timeout(options.handshake_timeout) {
+        Ok(Greeting::Hello { protocol, schema }) => {
+            if protocol != PROTOCOL || schema != SCHEMA_HASH {
+                shared.kill();
+                return Err(StartError::Mismatch {
+                    protocol,
+                    schema,
+                    stderr: shared.stderr.text(DRAIN),
+                });
+            }
+        }
+        Ok(Greeting::Failed(reason)) => {
+            let status = wait_exit(&shared.process, DRAIN);
+            shared.kill();
+            return Err(StartError::Failed(BackendGone {
+                reason: match status {
+                    Some(status) => format!("{reason} ({status})"),
+                    None => reason,
+                },
+                stderr: shared.stderr.text(DRAIN),
+            }));
+        }
+        Err(_) => {
+            shared.kill();
+            return Err(StartError::Timeout {
+                stderr: shared.stderr.text(DRAIN),
+            });
+        }
+    }
+
+    let watcher = shared.clone();
+    thread("backend-exit", move || watch_exit(&watcher))?;
+    Ok(sidecar)
+}

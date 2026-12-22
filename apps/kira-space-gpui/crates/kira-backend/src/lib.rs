@@ -1,5 +1,15 @@
-//! The desktop side of the sidecar protocol: the frame codec and the messages on its JSON lanes.
+//! The desktop side of the sidecar protocol: the [`Backend`] the app talks to, the child process
+//! behind it ([`start`]), and the frame codec and messages both sides share.
 //! The format is in `docs/architecture/gpui-backend.md`.
 
+mod backend;
+#[cfg(any(test, feature = "fake"))]
+pub mod fake;
 pub mod frame;
+mod host;
 pub mod message;
+mod sidecar;
+
+pub use backend::{Backend, BackendGone, Call, CallError, Stream, StreamError};
+pub use host::{HostCalls, HostResult, codes};
+pub use sidecar::{StartError, StartOptions, start};
