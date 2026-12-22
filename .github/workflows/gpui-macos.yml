@@ -27,6 +27,11 @@ jobs:
       SMOKE_OUT: /tmp/gpui-smoke
     steps:
       - uses: actions/checkout@v7
+      # The graph data comes from the web graph's own layout code, and one spec runs under bun.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile --ignore-scripts
       - name: Install the pinned Rust toolchain
         working-directory: poc/gpui
         run: |
@@ -47,7 +52,7 @@ jobs:
       # No cache step: `main` shares the repository's cache limit.
       - name: Build the examples
         run: poc/gpui/scripts/macos-smoke.sh build
-      - name: Start, drive and capture each example
+      - name: Start, drive and capture each example, then run the in-process spec
         run: poc/gpui/scripts/macos-smoke.sh run
         timeout-minutes: 10
       - uses: actions/upload-artifact@v7
