@@ -12,7 +12,8 @@ Owner rule 2026-12-22 (this chapter only): never close it. No close phase, no hi
 The owner reviews the result first and decides. Overrides the "Chapter end" and "Closing a chapter" rules for this
 chapter. Work and push on `chapter/v0.4.6` only. Never touch `main`.
 
-Environment facts (checked 2026-12-22 in the cloud container): Rust 1.97, `Xvfb`, `libvulkan` present; software Vulkan
+Environment facts (checked 2026-12-22 in the cloud container): default Rust 1.97 cannot build `gpui-macros` 0.3.0
+(`trim_prefix_suffix` unstable), so `poc/gpui/rust-toolchain.toml` pins 1.100.1; `Xvfb`, `libvulkan` present; software Vulkan
 needs `mesa-vulkan-drivers` (lavapipe, `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`) and works under
 `xvfb-run` (`llvmpipe`, Vulkan 1.4); `gpui` 0.3.0 resolves from crates.io (it depends on `accesskit`). 9 GB disk free:
 keep the cargo target dir small and clean it when it nears the limit. Software rendering proves look and behaviour
