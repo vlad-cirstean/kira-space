@@ -14,6 +14,10 @@ kira-wire.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
+# The integration tests use `FakeHost`; this turns its feature on for them.
+[dev-dependencies]
+kira-backend = { path = ".", features = ["fake"] }
+
 [lints]
 workspace = true
 

@@ -49,7 +49,9 @@ func run() int {
 	server := sidecar.NewServer(sidecar.Options{In: in, Out: out, Schema: wireschema.Hash, Version: buildinfo.Version})
 	server.Start()
 
-	wired, err := appwire.Build(buildOptions(boot, server))
+	options := buildOptions(boot, server)
+	overrideNetwork(&options)
+	wired, err := appwire.Build(options)
 	if err != nil {
 		reporter.Fatal(startupfail.StepSettings, err)
 	}

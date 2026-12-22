@@ -104,3 +104,12 @@ What the desktop shell must do, beyond answering host calls:
 
 Unknown fields are ignored by the app. Feature `strict` refuses them, for tests. `SCHEMA_HASH` (Go:
 `internal/wireschema`) covers the generated type listing and both `.fbs` files.
+
+## Tests
+
+- `crates/kira-backend/tests/sidecar/` runs the real sidecar on a temporary home, started through `env -i`
+  with a `PATH` holding only `git` and a shell.
+- The test build sets the Go tag `loopbacklan`: the phone server takes loopback for the trusted LAN,
+  so it serves on a machine without a private network. No packaging script sets the tag.
+- The latency test keeps one bulk result in flight. With four 1 MiB file reads in flight on a
+  4-core machine, an empty call's p95 was about 6 ms, against 1.1 ms with one.

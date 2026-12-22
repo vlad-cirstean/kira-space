@@ -71,6 +71,8 @@ shear="$(sh scripts/install-cargo-shear.sh)"
 # shellcheck disable=SC2086
 sh scripts/cargo.sh lint --locked --all-targets --all-features $select
 [ "$mode" = quick ] && exit 0
+# The sidecar tests serve the built phone page.
+[ -d apps/kira-space/frontend/dist-mobile/assets ] || bun run build:mobile
 # shellcheck disable=SC2086
 sh scripts/cargo.sh test --locked --all-features $select
 check_generated

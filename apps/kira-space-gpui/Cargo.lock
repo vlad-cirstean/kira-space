@@ -3627,6 +3627,7 @@ name = "kira-backend"
 version = "0.0.0"
 dependencies = [
  "async-channel",
+ "kira-backend",
  "kira-wire",
  "serde",
  "serde_json",

@@ -50,3 +50,10 @@ opt-level = 2
 
 [profile.dev.package.graph]
 opt-level = 2
+
+# The protocol's own code, so that the latency test of a debug build measures it.
+[profile.dev.package.serde_json]
+opt-level = 3
+
+[profile.dev.package.kira-backend]
+opt-level = 2
