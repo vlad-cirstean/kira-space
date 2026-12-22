@@ -1,6 +1,6 @@
 #!/bin/sh
-# generate-wire.sh: regenerates the FlatBuffers data-plane wire code from
-# packages/shared/protocol/wire.fbs.
+# generate-wire.sh: regenerates the FlatBuffers wire code (Go, TypeScript, Rust) from
+# packages/shared/protocol/wire.fbs and packages/git-ipc/schema/gitwire.fbs.
 set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -92,5 +92,9 @@ echo "generate-wire: using $FLATC (version $ACTUAL_VERSION)"
 
 "$FLATC" --go -o "$ROOT_DIR/apps/kira-space/internal" "$GIT_SCHEMA"
 "$FLATC" --ts -o "$ROOT_DIR/packages/git-ipc/src/generated" "$GIT_SCHEMA"
+
+RUST_DIR="$ROOT_DIR/apps/kira-space-gpui/crates/kira-wire/src/generated"
+"$FLATC" --rust -o "$RUST_DIR" "$SCHEMA"
+"$FLATC" --rust -o "$RUST_DIR" "$GIT_SCHEMA"
 
 echo "generate-wire: done"

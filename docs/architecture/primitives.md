@@ -7,6 +7,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Functionality | Owner | Family | Extend when |
 |---|---|---|---|
 | Agent sandbox tool denials (read-only edits, network-off web tools) | `internal/harness` | `sandbox-denies` | Provider sandbox denial or install prefix: `SandboxDenies`, `InstallPrefix`; only for an owner-picked sandbox, Kira adds no deny of its own (N25); providers keep config dirs, protect lists, `QuietEnv`, `APIHosts` |
+| Backend access from Rust | `apps/kira-space-gpui/crates/kira-backend` | - | Any Go call, event or stream from the GPUI app: its frame and message types; never a second codec |
 | Owner sandbox resolver and allowlist proxy (access, harden, network, hosts to a launch policy) | `internal/agentsandbox` | `owner-sandbox` | Every agent launch sandbox: `OwnerPolicy` (`Places.GitRoots` grants the task repos' git dirs), `HostAllowlist`, `StartProxy`; Kira sets no sandbox the owner did not configure (N25) |
 | Byte-budget LRU cache | `internal/bytelru` | `byte-lru` | Any cache bounded by bytes; pick an oversize policy, never a second list |
 | Clipboard | `lib:@vueuse/core` | `clipboard` | Copy or read text; `useClipboard`, never `navigator.clipboard` |
@@ -43,6 +44,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Run git | `apps/kira-space/internal/gitclient` | - | Any git spawn: through `Runner` |
 | Secret echo spellings | `apps/kira-space/internal/keptvars` | - | Masking a secret's echo forms: `Spellings` per value, `SortPairs` to merge replacer pairs longest first; never a local escape list or pair sort |
 | Settings draft diff | `packages/workbench/src/behaviour/draftDiff.ts` | - | Dirty check or patch of a draft against its baseline: `changedLeaves`, `valuesEqual`; never a per-leaf if list |
+| Sidecar frames and host calls | `internal/sidecar` | - | Desktop sidecar protocol: `ReadFrame`, `AppendFrame`, `hostcall.Methods` for a new shell call |
 | Spawn a process | `internal/shell`, `apps/kira-space/internal/execcmd` | `spawn` | Build and run a command |
 | Studio view runtime | `apps/kira-space/frontend/src/studio/views/shared` | - | Per-view-tab connection gate, runtime and page stores |
 | Supervised process run | `internal/procgroup` | `process-run` | Process in own session with timeout and graceful cancel: `RunSession` |
@@ -57,4 +59,5 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Task worktree folder | `apps/kira-space/internal/ade/worktreedir.go` | - | Path of a task's worktree folder `<wt root>/<task id>/`: `TaskWorktreeRoot`; never join `WorktreesBase` and a task id by hand; Kira's own new worktrees go there too |
 | Hook message cap | `internal/harness` | `truncate` | An agent message a hook event carries: `TruncateMessage` (200 bytes, rune-safe, ends a cut text with `…`); never a per-provider copy |
 | Tooltip body (title, label/value rows, hint) | `packages/theme/src/components/TooltipDetails.vue` | `tooltip-body` | Any tooltip with more than one fact: title, rows, hint; never hand-built markup in `TooltipContent` |
+| Wire types for Rust | `apps/kira-space-gpui/crates/kira-wire` | - | Any type, method or channel shared with Go: generated, never written by hand |
 | YAML edit keeping comments | `internal/configfs` | `yaml-edit` | Change YAML keys in place: `ParseMapping`, `SetKey`, `RemoveKey`, `EncodeYAML` |

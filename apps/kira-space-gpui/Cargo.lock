@@ -1690,6 +1690,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5905ec755cc8386d7928353e4d356d2be3e89e81e5ca01fe630a1ca4d08dc175"
 
 [[package]]
+name = "flatbuffers"
+version = "25.9.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "09b6620799e7340ebd9968d2e0708eb82cf1971e9a16821e2091b6d6e475eed5"
+dependencies = [
+ "bitflags 2.13.2",
+ "rustc_version",
+]
+
+[[package]]
 name = "flate2"
 version = "1.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3613,6 +3623,25 @@ name = "khronos_api"
 version = "3.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
+
+[[package]]
+name = "kira-backend"
+version = "0.0.0"
+dependencies = [
+ "async-channel",
+ "kira-wire",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "kira-wire"
+version = "0.0.0"
+dependencies = [
+ "flatbuffers",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "kqueue"

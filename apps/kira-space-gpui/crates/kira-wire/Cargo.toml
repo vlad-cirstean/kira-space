@@ -1,0 +1,14 @@
+[package]
+name = "kira-wire"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+
+[features]
+# Refuses unknown fields, for tests against the Go side.
+strict = []
+
+[dependencies]
+flatbuffers.workspace = true
+serde.workspace = true
+serde_json.workspace = true

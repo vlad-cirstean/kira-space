@@ -1,0 +1,78 @@
+//! Wire types shared with the Go backend. `generated` is written by `cmd/genwire` and `flatc`.
+
+mod generated;
+
+use std::marker::PhantomData;
+
+use serde::{Deserialize, Deserializer};
+
+pub use generated::*;
+
+/// Any JSON value: Go's `any` and raw JSON.
+pub type Json = serde_json::Value;
+
+/// The arguments of a method that takes none: an empty array.
+pub type NoArgs = [(); 0];
+
+/// A callable name with its argument and result types.
+pub struct Method<A, R> {
+    name: &'static str,
+    types: PhantomData<fn(A) -> R>,
+}
+
+impl<A, R> Method<A, R> {
+    pub const fn new(name: &'static str) -> Self {
+        Self {
+            name,
+            types: PhantomData,
+        }
+    }
+
+    pub const fn name(&self) -> &'static str {
+        self.name
+    }
+}
+
+impl<A, R> Clone for Method<A, R> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<A, R> Copy for Method<A, R> {}
+
+/// A push event name with its payload type.
+pub struct Channel<T> {
+    name: &'static str,
+    payload: PhantomData<fn() -> T>,
+}
+
+impl<T> Channel<T> {
+    pub const fn new(name: &'static str) -> Self {
+        Self {
+            name,
+            payload: PhantomData,
+        }
+    }
+
+    pub const fn name(&self) -> &'static str {
+        self.name
+    }
+}
+
+impl<T> Clone for Channel<T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<T> Copy for Channel<T> {}
+
+/// Go writes a nil slice or map as `null`.
+pub(crate) fn null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Default + Deserialize<'de>,
+{
+    Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
+}

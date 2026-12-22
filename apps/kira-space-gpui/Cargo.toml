@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["harness", "examples/*"]
+members = ["harness", "examples/*", "crates/*"]
 
 [workspace.package]
 edition = "2024"
@@ -8,6 +8,11 @@ publish = false
 
 [workspace.dependencies]
 harness = { path = "harness" }
+kira-wire = { path = "crates/kira-wire" }
+async-channel = "2.5.0"
+flatbuffers = "=25.9.23"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 gpui = { version = "=0.3.0", default-features = false, features = ["font-kit", "x11"] }
 gpui_platform = { version = "=0.3.0", default-features = false, features = ["font-kit", "x11"] }
 gpui-component = "=1.1.0"

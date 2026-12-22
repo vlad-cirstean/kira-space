@@ -45,6 +45,7 @@ fact goes in its topic file; a new topic gets a new file and a line here.
 - [`task-files.md`](architecture/task-files.md): Task files, Proof files, Validation proof, Task Files window, Task artifacts.
 - [`mobile.md`](architecture/mobile.md): Mobile agents web.
 - [`docker.md`](architecture/docker.md): Docker module.
+- [`gpui-backend.md`](architecture/gpui-backend.md): GPUI backend seam (frame format, control messages, host calls, generated types).
 - [`studio-mcp.md`](architecture/studio-mcp.md): Approvals surface, Studio MCP server (DB MCP).
 - [`environments.md`](architecture/environments.md): Environments (files, secrets, binding and precedence, services, migration).
 - [`config-files.md`](architecture/config-files.md): Config files, Config sync.
