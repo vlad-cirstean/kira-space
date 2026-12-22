@@ -881,7 +881,7 @@ shipping app would be permanent code for a one-off developer chore.
 
 ## Database MCP server — reaching it in this environment (M1-M5)
 
-This server exists only inside the app process: `apps/kira-space/cmd/` holds only `g1measure`, and
+This server exists only inside the app process: `apps/kira-space/cmd/` holds only the one-off mains `g1measure`, `gridsidecar` and `kira-runner`, and
 `package.json` has no `mcp:*` script for it.
 
 - **No headless binary and no `bun run mcp:*` script exists for it.** The only ways to reach it here
