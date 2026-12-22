@@ -12,3 +12,7 @@ gpui-kit-assets.workspace = true
 serde_json = "1.0.157"
 async-channel = "2.5.0"
 anyhow = "1"
+
+[features]
+# Compiles Metal shaders at run time, for a macOS host without the Metal toolchain.
+runtime_shaders = ["gpui_platform/runtime_shaders"]

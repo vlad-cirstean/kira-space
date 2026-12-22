@@ -74,7 +74,8 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-/tmp/gpui-target}"
 export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 export GPUI_X11_SCALE_FACTOR="${SCALE:-2}"
 cd "$root"
-cargo build --locked -p "$example" >&2
+# `@0.0.0`: a bare `-p windows` also matches the `windows` crate in the lock.
+cargo build --locked -p "$example@0.0.0" >&2
 if [ -n "$serve" ]; then
   # xvfb-run backgrounds its command, which takes away stdin; Xvfb is started by hand instead.
   tmp="$(mktemp -d)"
