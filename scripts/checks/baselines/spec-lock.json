@@ -913,7 +913,7 @@
     "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "6593ebf2f7ed08d865bde8890cc60753f2165c0a",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "dcff645a9213940f37cf310854ff6fba9fae7ef6",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "671c52e0f6c853b597aec0a127b9bcc48311266a",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "8db10e9282c0d4494f10e41847ed81378da3bf97",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "8381fcf89e2980952a5b110bf863f0ac0d35e4a4",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "96dd1671e469250c50104a1c88c1e5f0e376f476",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "2b797c8a7ec5a62295437946f7eb9b9e675a2e6b",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "99f626eca991c3fa9f11742cf9c487dc461a9d29",
@@ -1777,7 +1777,7 @@
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
     "packages/workbench/src/testing/ui/driver/realm.ts": "26ae99472b613477b9f70764d443cee410d2c02d",
     "packages/workbench/src/testing/ui/driver/selectorSyntax.ts": "df954800e24c7ae9eca900bf45582de11feeca4f",
-    "packages/workbench/src/testing/ui/driver/selectors.ts": "170b909fa32fd0b9c20a62a8ea0452e4f739e790",
+    "packages/workbench/src/testing/ui/driver/selectors.ts": "3015ed615480d5c2925e6e1d97688d29ce0dd288",
     "packages/workbench/src/testing/ui/driver/style.ts": "5d1ab6a6225c8e1b382cf2929668a1b4c2da77bc",
     "packages/workbench/src/testing/ui/driver/surface.ts": "e6f6697c96507de258c6f09b36956c87a5d2f987",
     "packages/workbench/src/testing/ui/driver/surfaceTypecheck.ts": "ffeb3106d9a33b318776e1c92c22ff652aa39268",
@@ -2022,6 +2022,18 @@
       "old": null,
       "new": "de87aba88b56228a617f61c14e5e6455c8d13452",
       "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "8db10e9282c0d4494f10e41847ed81378da3bf97",
+      "new": "8381fcf89e2980952a5b110bf863f0ac0d35e4a4",
+      "reason": "feat: highlighted mark and aria-pressed read from a toggled button, for the shared widget specs"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "170b909fa32fd0b9c20a62a8ea0452e4f739e790",
+      "new": "3015ed615480d5c2925e6e1d97688d29ce0dd288",
+      "reason": "feat: highlighted mark and aria-pressed read from a toggled button, for the shared widget specs"
     }
   ]
 }

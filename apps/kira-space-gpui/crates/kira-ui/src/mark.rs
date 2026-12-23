@@ -124,6 +124,18 @@ flags!(
     visible, fk,
 );
 
+impl<E> Mark<E> {
+    /// `data-highlighted=""` on the row a key moved to; absent otherwise.
+    #[must_use]
+    pub fn highlighted(self, on: bool) -> Self {
+        if on {
+            self.data("highlighted", "")
+        } else {
+            self
+        }
+    }
+}
+
 /// What a pending grid cell or row waits for.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Pending {
