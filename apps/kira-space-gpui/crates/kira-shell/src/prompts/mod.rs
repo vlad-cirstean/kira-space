@@ -3,13 +3,13 @@
 //! Shift+Escape hide it here.
 
 mod pairing;
+mod typing;
 mod work;
 
 use gpui::{
-    AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    Styled as _, Subscription, Window, div, px,
+    AnyElement, AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
+    Render, Styled as _, Subscription, Window, div, px,
 };
-use kira_core::prompts::gate::{GatedOpen, PromptGate};
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_i18n::collate::natural_cmp;
@@ -18,14 +18,14 @@ use kira_query::hub;
 use kira_query::hydrate::{Hydrated, hydrate};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
-use kira_ui::overlay::surface::Surface as _;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::PROMPTS_SERVICE_LIST;
 use kira_wire::channels::{PROMPTS_CHANGED, PROMPTS_REVEAL};
 use kira_wire::prompts::{Kind, Routed};
 
-/// Key contexts whose focus counts as typing.
-const TEXT_SURFACES: [&str; 2] = ["Input", "Terminal"];
+pub(crate) use typing::{Typing, in_text_surface, toast};
+
+use crate::approvals::Approvals;
 
 fn supported(kind: &Kind) -> bool {
     [Kind::MOBILE_PAIRING, Kind::QUIT, Kind::STOP_WORK].contains(kind)
@@ -36,20 +36,14 @@ fn own(kind: &Kind) -> bool {
     [Kind::QUIT, Kind::STOP_WORK].contains(kind)
 }
 
-fn in_text_surface(window: &Window) -> bool {
-    window
-        .context_stack()
-        .iter()
-        .any(|context| TEXT_SURFACES.iter().any(|name| context.contains(name)))
-}
-
 pub(crate) struct PromptHost {
     window_key: String,
     list: Hydrated<Vec<Routed>>,
     hidden: Vec<String>,
     revealed: Option<String>,
-    gate: Entity<PromptGate>,
-    gated: GatedOpen,
+    typing: Typing,
+    /// The approvals dialog and toast of this window.
+    approvals: Entity<Approvals>,
     /// The open prompt's id and view.
     open: Option<(String, AnyView)>,
     /// The waiting head: its title and how many wait behind it.
@@ -60,24 +54,13 @@ pub(crate) struct PromptHost {
 impl PromptHost {
     pub(crate) fn new(win: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let list = hydrate(PROMPTS_CHANGED, PROMPTS_SERVICE_LIST, [], cx);
-        let gate = cx.new(|_| PromptGate::default());
-        let home = window.window_handle();
-        let keys = cx.observe_keystrokes(move |this, _, window, cx| {
-            if window.window_handle() != home {
-                return;
-            }
-            let text = in_text_surface(window);
-            this.gate.update(cx, |gate, cx| {
-                gate.set_focus_in_text_surface(text, cx);
-                gate.note_key(text, cx);
-            });
-        });
+        let typing = Typing::new(window, cx);
+        let approvals = cx.new(|cx| Approvals::new(win, window, cx));
         let pushed = cx.weak_entity();
         let subscriptions = vec![
-            keys,
+            cx.observe(&approvals, |_, _, cx| cx.notify()),
             list.observe(cx),
             list.on_change(cx, |this, cx| this.prune(cx)),
-            cx.observe(&gate, |_, _, cx| cx.notify()),
             hub::subscribe(PROMPTS_REVEAL, cx, move |push, cx| {
                 let Ok(event) = push.payload else { return };
                 pushed.update(cx, |this, cx| this.reveal(event.id, cx)).ok();
@@ -88,8 +71,8 @@ impl PromptHost {
             list,
             hidden: Vec::new(),
             revealed: None,
-            gate,
-            gated: GatedOpen::default(),
+            typing,
+            approvals,
             open: None,
             deferred: None,
             _subscriptions: subscriptions,
@@ -146,19 +129,14 @@ impl PromptHost {
             .or_else(|| visible.first())
             .cloned();
         let gated = head.as_ref().filter(|p| !own(&p.kind));
-        let text_focus = in_text_surface(window);
-        self.gate.update(cx, |gate, cx| {
-            gate.set_focus_in_text_surface(text_focus, cx)
-        });
-        let typing = self.gate.read(cx).typing(cx);
-        self.gated.update(gated.map(|p| p.id.as_str()), typing);
+        let ready = self.typing.ready(gated.map(|p| p.id.as_str()), window, cx);
 
         let Some(head) = head else {
             self.open = None;
             self.deferred = None;
             return;
         };
-        if !own(&head.kind) && !self.gated.ready() {
+        if !own(&head.kind) && !ready {
             self.open = None;
             self.deferred = Some((head.title, more));
             return;
@@ -186,73 +164,67 @@ impl PromptHost {
         self.open = Some((id, view));
     }
 
-    fn toast(&self, title: &str, more: usize, cx: &mut Context<Self>) -> impl IntoElement {
+    fn toast(&self, title: &str, more: usize, cx: &mut Context<Self>) -> AnyElement {
         let muted = |value: String| {
             div()
                 .text_color(colours::FG_MUTED.hsla())
                 .child(text(value))
         };
-        let mut card = div()
-            .absolute()
-            .right(px(lengths::S_4))
-            .bottom(px(lengths::S_4))
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .px(px(lengths::S_3))
-            .py(px(lengths::S_2))
-            .dialog_surface()
-            .child(mark(
+        let mut words = vec![
+            mark(
                 "prompts-toast-title",
                 div().truncate().child(text(title.to_owned())),
-            ));
+            )
+            .into_any_element(),
+        ];
         if more > 0 {
-            card = card.child(mark(
-                "prompts-toast-more",
-                muted(t(
-                    cx,
-                    common::MORE_WAITING_STATUS,
-                    &[("count", more.into())],
-                )),
-            ));
+            let more = t(cx, common::MORE_WAITING_STATUS, &[("count", more.into())]);
+            words.push(mark("prompts-toast-more", muted(more)).into_any_element());
         }
+        let typing = muted(t(cx, workbench::PROMPTS_TOAST_TYPING_STATUS, &[]));
+        words.push(mark("prompts-toast-typing", typing).into_any_element());
         let me = cx.weak_entity();
-        card = card
-            .child(mark(
-                "prompts-toast-typing",
-                muted(t(cx, workbench::PROMPTS_TOAST_TYPING_STATUS, &[])),
-            ))
-            .child(
-                action_button("prompts-toast-show")
-                    .label(t(cx, common::ACTION_SHOW_LABEL, &[]))
-                    .variant(ButtonVariant::Dialog)
-                    .size(ButtonSize::KiraLg)
-                    .on_press(move |_, cx| {
-                        me.update(cx, |this, cx| {
-                            this.gated.force();
-                            cx.notify();
-                        })
-                        .ok();
-                    }),
-            );
-        mark("prompts-toast", card)
+        let show = action_button("prompts-toast-show")
+            .label(t(cx, common::ACTION_SHOW_LABEL, &[]))
+            .variant(ButtonVariant::Dialog)
+            .size(ButtonSize::KiraLg)
+            .on_press(move |_, cx| {
+                me.update(cx, |this, cx| {
+                    this.typing.gated.force();
+                    cx.notify();
+                })
+                .ok();
+            });
+        toast("prompts-toast", words, show)
     }
 }
 
 impl Render for PromptHost {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync(window, cx);
-        if self.open.is_none() && self.deferred.is_none() {
+        let approvals = self.approvals.update(cx, |approvals, cx| {
+            // Another prompt on screen stands the approvals dialog down to its toast.
+            approvals.surface(self.open.is_some(), window, cx)
+        });
+        let deferred = self.deferred.clone();
+        if self.open.is_none() && deferred.is_none() && approvals.is_empty() {
             return div();
         }
-        // Fills the window: a dialog's scrim and the toast are placed against it.
+        // Fills the window: a dialog's scrim and the toasts are placed against it.
         let mut host = div().absolute().inset_0();
         if let Some((_, view)) = &self.open {
             host = host.child(view.clone());
         }
-        if let Some((title, more)) = self.deferred.clone() {
-            host = host.child(self.toast(&title, more, cx));
-        }
-        host
+        let toasts = div()
+            .absolute()
+            .right(px(lengths::S_4))
+            .bottom(px(lengths::S_4))
+            .flex()
+            .flex_col()
+            .items_end()
+            .gap(px(lengths::S_2))
+            .children(deferred.map(|(title, more)| self.toast(&title, more, cx)))
+            .children(approvals.toast);
+        host.children(approvals.dialog).child(toasts)
     }
 }

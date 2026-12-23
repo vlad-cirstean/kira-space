@@ -6,6 +6,7 @@ use kira_editor as _;
 use kira_studio as _;
 
 // Window.
+mod approvals;
 mod notify;
 mod status;
 mod tabs;

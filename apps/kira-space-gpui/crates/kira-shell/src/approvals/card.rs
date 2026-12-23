@@ -1,0 +1,409 @@
+//! One item's card: what it targets, what it does, the kind's body, the risks and the asker.
+
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, App, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+};
+use kira_core::approvals::{ApprovalKind, Risk, Tone, Verdict, WherePart};
+use kira_core::clock::Clock;
+use kira_core::slices::Contributions;
+use kira_core::text::t;
+use kira_core::view::hue;
+use kira_i18n::format;
+use kira_i18n::messages::catalog::{common, workbench};
+use kira_ui::controls::{
+    BadgeVariant, ButtonSize, ButtonVariant, TINT, action_button, badge, tint,
+};
+use kira_ui::icon::icon;
+use kira_ui::mark::{mark, text};
+use kira_ui::overlay::tooltip::tooltip;
+use kira_ui::tokens::{Colour, colours, lengths};
+use kira_wire::approvals::Item;
+
+use super::{Approvals, seconds_left};
+
+pub(super) fn kind_of(item: &Item, cx: &App) -> Option<Rc<dyn ApprovalKind>> {
+    cx.global::<Contributions>()
+        .approval_kinds
+        .get(item.kind.as_str())
+        .cloned()
+}
+
+/// Who asked: the kind's words, else where the request came from.
+pub(super) fn requester(item: &Item, cx: &App) -> String {
+    if let Some(words) = kind_of(item, cx).and_then(|kind| kind.requester(item, cx)) {
+        return words.to_string();
+    }
+    let o = &item.origin;
+    [&o.client, &o.cwd, &o.task, &o.step, &o.source]
+        .into_iter()
+        .filter(|part| !part.is_empty())
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .join(" · ")
+}
+
+fn tone_colour(tone: Tone) -> Colour {
+    match tone {
+        Tone::Neutral => colours::FG_MUTED,
+        Tone::Ok => colours::OK,
+        Tone::Caution => colours::HUE_ORANGE,
+        Tone::Warn => colours::WARN,
+        Tone::Error => colours::ERROR,
+    }
+}
+
+fn glyph(tone: Tone) -> &'static str {
+    match tone {
+        Tone::Neutral => "info",
+        Tone::Ok => "pass",
+        Tone::Caution | Tone::Warn => "warning",
+        Tone::Error => "error",
+    }
+}
+
+/// The status colour of a verdict's hue.
+fn hue_colour(name: &str) -> Option<Colour> {
+    Some(match name {
+        "explain" => colours::HUE_BLUE,
+        "read" => colours::HUE_GREEN,
+        "write" => colours::HUE_AMBER,
+        "schema" => colours::HUE_VIOLET,
+        "delete" => colours::HUE_RED,
+        _ => return None,
+    })
+}
+
+/// A badge in a tone, with its tip.
+fn pill(
+    testid: SharedString,
+    icon_name: &'static str,
+    label: SharedString,
+    tone: Tone,
+    hue: Option<Colour>,
+    tip: Option<SharedString>,
+) -> AnyElement {
+    let mut pill = badge(testid.clone()).icon(icon_name).label(label);
+    let filled = hue.or((tone == Tone::Caution).then_some(colours::HUE_ORANGE));
+    pill = match filled {
+        Some(colour) => pill.variant(BadgeVariant::Chip).fill(tint(colour, TINT)),
+        None => pill.variant(match tone {
+            Tone::Ok => BadgeVariant::Ok,
+            Tone::Warn => BadgeVariant::Warn,
+            Tone::Error => BadgeVariant::Error,
+            Tone::Neutral | Tone::Caution => BadgeVariant::Default,
+        }),
+    };
+    let mut wrap = div().id(testid).flex().child(pill);
+    if let Some(colour) = filled {
+        wrap = wrap.text_color(colour.hsla());
+    }
+    if let Some(tip) = tip {
+        wrap = wrap.tooltip(tooltip(tip, None));
+    }
+    wrap.into_any_element()
+}
+
+fn where_part(part: WherePart) -> AnyElement {
+    let words = if part.chip {
+        let mut chip = badge("approval-target-chip").label(part.text);
+        if let Some(colour) = part.color.as_deref().and_then(hue::hue) {
+            chip = chip.variant(BadgeVariant::Chip).fill(tint(colour, TINT));
+        }
+        chip.into_any_element()
+    } else {
+        let mut words = div().min_w_0().child(text(part.text));
+        if part.data {
+            words = words.font_family("JetBrains Mono");
+        }
+        words.into_any_element()
+    };
+    let mut marked = mark("approval-target-part", div().flex().min_w_0().child(words));
+    if let Some(label) = part.label {
+        marked = marked.data("part", label);
+    }
+    marked.into_any_element()
+}
+
+fn risk_line(risk: Risk, at: usize) -> AnyElement {
+    let testid: SharedString = risk.testid.unwrap_or_else(|| "approval-risk".into());
+    let mut line = div()
+        .id(("approval-risk", at))
+        .flex()
+        .items_center()
+        .gap(px(lengths::S_2))
+        .text_color(tone_colour(risk.tone).hsla())
+        .child(icon(glyph(risk.tone)).size(13.0))
+        .child(text(risk.text));
+    if let Some(tip) = risk.tooltip {
+        line = line.tooltip(tooltip(tip, None));
+    }
+    mark(testid, line).into_any_element()
+}
+
+fn asked_by(who: String, cx: &App) -> AnyElement {
+    let row = div()
+        .flex()
+        .gap(px(lengths::S_5))
+        .child(
+            div()
+                .w(px(96.0))
+                .flex_none()
+                .text_color(colours::FG_MUTED.hsla())
+                .child(text(t(cx, workbench::APPROVALS_ASKED_BY_LABEL, &[]))),
+        )
+        .child(mark(
+            "approval-origin",
+            div().min_w_0().flex_1().child(text(who)),
+        ));
+    mark("approval-details", row).into_any_element()
+}
+
+impl Approvals {
+    pub(super) fn card(
+        &mut self,
+        item: &Item,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let kind = kind_of(item, cx);
+        let body = self.bodies.entry(item.id.clone()).or_default();
+        if let Some(kind) = &kind
+            && body.content.is_none()
+        {
+            body.content = Some(kind.content(item, &self.view, window, cx));
+            body.details = kind.details(item, window, cx);
+        }
+        let (content, details) = (body.content.clone(), body.details.clone());
+
+        let mut card = div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_3))
+            .child(self.target(item, kind.as_deref(), cx))
+            .child(self.verdict_line(item, kind.as_deref(), cx));
+
+        if let (Some(kind), Some(content)) = (&kind, content) {
+            let sections = kind.sections();
+            let mut frame = div().flex().flex_col().gap(px(lengths::S_2)).min_w_0();
+            if !sections {
+                frame = frame
+                    .p(px(lengths::S_3))
+                    .border_1()
+                    .border_color(colours::BORDER.hsla())
+                    .rounded(px(lengths::S_1));
+            }
+            let mut marked = mark("approval-body", frame.child(content));
+            if sections {
+                marked = marked.data("sections", "true");
+            }
+            card = card.child(marked);
+        }
+
+        let risks = self.risks(item, kind.as_deref(), cx);
+        if !risks.is_empty() {
+            let lines = risks
+                .into_iter()
+                .enumerate()
+                .map(|(at, risk)| risk_line(risk, at));
+            card = card.child(mark(
+                "approval-signals",
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(lengths::S_1))
+                    .children(lines),
+            ));
+        }
+
+        let who = requester(item, cx);
+        let who = (!who.is_empty()).then(|| asked_by(who, cx));
+        if kind.is_none() {
+            card = card.children(who);
+        } else {
+            let open = self.details.as_deref() == Some(item.id.as_str());
+            let (me, id) = (cx.weak_entity(), item.id.clone());
+            let toggle = action_button("approval-details-toggle")
+                .icon(if open {
+                    "chevron-down"
+                } else {
+                    "chevron-right"
+                })
+                .label(t(cx, common::DETAILS_TITLE, &[]))
+                .variant(ButtonVariant::LinkMeta)
+                .size(ButtonSize::Status)
+                .on_press(move |_, cx| {
+                    let id = id.clone();
+                    me.update(cx, |this, cx| {
+                        this.details = (this.details.as_deref() != Some(&id)).then_some(id);
+                        cx.notify();
+                    })
+                    .ok();
+                });
+            let mut section = div()
+                .flex()
+                .flex_col()
+                .items_start()
+                .gap(px(lengths::S_1))
+                .child(toggle);
+            if open {
+                section = section.children(details).children(who);
+            }
+            card = card.child(mark("approval-details-section", section));
+        }
+
+        mark(format!("approval-item-{}", item.id), card)
+            .data("kind", item.kind.clone())
+            .into_any_element()
+    }
+
+    fn target(
+        &self,
+        item: &Item,
+        kind: Option<&dyn ApprovalKind>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let parts = match kind {
+            Some(kind) => kind.where_parts(item, cx),
+            None => [&item.target.kind, &item.target.location]
+                .into_iter()
+                .filter(|part| !part.is_empty())
+                .map(|part| WherePart {
+                    text: part.clone().into(),
+                    ..WherePart::default()
+                })
+                .collect(),
+        };
+        let mut row = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_x(px(lengths::S_2))
+            .child(mark(
+                "approval-target-name",
+                div().min_w_0().child(text(item.target.name.clone())),
+            ));
+        if !parts.is_empty() {
+            let kinds = div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap_x(px(lengths::S_2))
+                .text_color(colours::FG_MUTED.hsla())
+                .children(parts.into_iter().map(where_part));
+            row = row.child(mark("approval-target-kind", kinds));
+        }
+        mark("approval-target", row).into_any_element()
+    }
+
+    fn verdict_line(
+        &self,
+        item: &Item,
+        kind: Option<&dyn ApprovalKind>,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let verdict = kind
+            .and_then(|kind| kind.verdict(item, cx))
+            .unwrap_or_else(|| Verdict {
+                label: kind.map_or_else(
+                    || item.operation.class.clone().into(),
+                    |kind| kind.operation(item, cx),
+                ),
+                tone: match item.operation.tone.as_str() {
+                    "caution" => Tone::Warn,
+                    "danger" => Tone::Error,
+                    _ => Tone::Neutral,
+                },
+                icon: "circle-filled",
+                ..Verdict::default()
+            });
+        let hue = verdict.hue.and_then(hue_colour);
+        let mut label = verdict.label.clone();
+        if verdict.lock {
+            label = format!("{label} \u{1f512}").into();
+        }
+        let mut row = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(px(lengths::S_2))
+            .child(pill(
+                "approval-operation".into(),
+                verdict.icon,
+                label,
+                verdict.tone,
+                hue,
+                verdict.tooltip.clone(),
+            ))
+            .children(verdict.facts.into_iter().map(|fact| {
+                let testid = fact.testid.unwrap_or_else(|| "approval-fact".into());
+                pill(testid, fact.icon, fact.text, fact.tone, None, fact.tooltip)
+            }));
+        if let Some(left) = seconds_left(item.expires_at, Clock::now(cx).as_millisecond()) {
+            let words = if left == 0 {
+                t(cx, common::EXPIRED_STATUS, &[])
+            } else {
+                let time = format::elapsed(left as f64 * 1000.0);
+                t(cx, common::LEFT_STATUS, &[("time", time.into())])
+            };
+            row = row.child(div().flex_1()).child(mark(
+                "approval-countdown",
+                div()
+                    .flex_none()
+                    .text_color(colours::FG_SUBTLE.hsla())
+                    .child(text(words)),
+            ));
+        }
+        mark("approval-line", row).into_any_element()
+    }
+
+    fn risks(
+        &self,
+        item: &Item,
+        kind: Option<&dyn ApprovalKind>,
+        cx: &mut Context<Self>,
+    ) -> Vec<Risk> {
+        let risk = |text: String, tone, testid: &'static str| Risk {
+            text: text.into(),
+            tone,
+            testid: Some(testid.into()),
+            tooltip: None,
+        };
+        let mut out = Vec::new();
+        if !item.agent_note.is_empty() {
+            let note = item.agent_note.clone();
+            let words = t(
+                cx,
+                workbench::APPROVALS_RISK_AGENT_CONFIRM_STATUS,
+                &[("note", note.into())],
+            );
+            out.push(risk(words, Tone::Warn, "approval-agent-confirm"));
+        }
+        if item.reason == "confirm" {
+            let words = t(cx, workbench::APPROVALS_RISK_AGENT_REQUESTED_STATUS, &[]);
+            out.push(risk(words, Tone::Neutral, "approval-agent-requested"));
+        }
+        match kind {
+            Some(kind) => out.extend(kind.risks(item, cx)),
+            None => {
+                let words = t(cx, workbench::APPROVALS_RISK_UNSUPPORTED_STATUS, &[]);
+                out.push(risk(words, Tone::Warn, "approval-unsupported"));
+            }
+        }
+        let view = self.view.read(cx);
+        let error = view.error_of(&item.id).map(str::to_owned);
+        if view.is_broken(&item.id) {
+            let words = t(cx, workbench::APPROVALS_RISK_UNREADABLE_STATUS, &[]);
+            let mut line = risk(words, Tone::Error, "approval-unreadable");
+            let tip = t(cx, workbench::APPROVALS_RISK_UNREADABLE_TOOLTIP, &[]);
+            line.tooltip = Some(tip.into());
+            out.push(line);
+        }
+        if let Some(error) = error {
+            out.push(risk(error, Tone::Error, "approval-error"));
+        }
+        out
+    }
+}
