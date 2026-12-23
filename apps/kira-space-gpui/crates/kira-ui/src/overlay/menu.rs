@@ -925,6 +925,9 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
     if danger {
         marked = marked.variant("danger");
     }
+    if disabled {
+        marked = marked.data("disabled", "");
+    }
     if opens {
         marked = marked.data("haspopup", "menu");
     }

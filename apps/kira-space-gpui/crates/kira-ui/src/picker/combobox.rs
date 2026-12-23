@@ -208,7 +208,9 @@ fn label_text(option: &PickerOption, ranked: &Ranked) -> impl IntoElement {
         font_weight: Some(FontWeight::BOLD),
         ..HighlightStyle::default()
     };
-    text(option.label.clone()).highlights(ranked.ranges.iter().map(|r| (r.clone(), bold)))
+    text(option.label.clone())
+        .highlights(ranked.ranges.iter().map(|r| (r.clone(), bold)))
+        .mark_highlights("text-mark")
 }
 
 /// The frame of one suggestion row.
