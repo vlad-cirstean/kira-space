@@ -1,0 +1,743 @@
+//! The graph of one repository: its head, toolbar, banners and commit list.
+
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _,
+    IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Render, ScrollStrategy, Size,
+    Styled as _, Subscription, Window, div, px,
+};
+use gpui_component::VirtualListScrollHandle;
+use kira_core::announce::announce;
+use kira_core::clock::Clock;
+use kira_core::repos::CodeRepos;
+use kira_core::stores::Shared;
+use kira_core::tabs::kinds::REPO_GRAPH;
+use kira_core::tabs::store::TabsStore;
+use kira_core::text::t;
+use kira_git_state::graph::{RowKind, TipRef};
+use kira_git_state::graph_view::{Loading, RevealStart, Revealed};
+use kira_git_state::notice::{self, FailureNotice};
+use kira_git_state::selection::Selection;
+use kira_git_state::session::{GitSession, GitSessions, Opening};
+use kira_git_state::view_state::ViewState;
+use kira_i18n::collate::natural_cmp;
+use kira_i18n::format;
+use kira_i18n::messages::catalog::{common, git};
+use kira_i18n::{Arg, Translator};
+use kira_ui::controls::empty_state;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::mark::{mark, text};
+use kira_ui::tokens::{colours, lengths};
+use kira_wire::model::TabRecord;
+use serde_json::json;
+
+use crate::list::{Fit, fit_columns, graph_width, row_heights};
+
+/// The plan the row heights were built for, and the heights.
+type Sizes = ((u64, u64, u32, u32), Rc<Vec<Size<Pixels>>>);
+
+pub(crate) struct RepoGraphView {
+    tab_id: String,
+    code_repo_id: String,
+    tabs: Entity<TabsStore>,
+    repos: Entity<CodeRepos>,
+    pub(crate) session: Entity<GitSession>,
+    pub(crate) selection: Selection,
+    pub(crate) view: ViewState,
+    /// The graph column follows the lane count until a drag or a kept width says otherwise.
+    graph_auto: bool,
+    pub(crate) fit: Fit,
+    width: f32,
+    pub(crate) translator: Translator,
+    pub(crate) sizes: Sizes,
+    pub(crate) scroll: VirtualListScrollHandle,
+    focus: FocusHandle,
+    /// The row the keys move from: a collapsed placeholder holds it without being selected.
+    cursor: Option<u32>,
+    /// A kept selection or scroll position still waiting for its row to load.
+    pending_sha: Option<String>,
+    pending_scroll: Option<u32>,
+    loading_from: Option<(Loading, u32)>,
+    live: String,
+    dismissed: Option<FailureNotice>,
+    reveal: Option<gpui::Task<()>>,
+    _subscriptions: Vec<Subscription>,
+}
+
+/// A button's handler over this view.
+pub(crate) fn press(
+    cx: &Context<RepoGraphView>,
+    f: impl Fn(&mut RepoGraphView, &mut Window, &mut Context<RepoGraphView>) + 'static,
+) -> impl Fn(&mut Window, &mut App) + 'static {
+    let handler = cx.listener(move |this, (): &(), window, cx| f(this, window, cx));
+    move |window, cx| handler(&(), window, cx)
+}
+
+impl RepoGraphView {
+    /// `None` until the workspace's repository is listed.
+    pub(crate) fn new(
+        tab: &TabRecord,
+        window_key: &str,
+        tabs: Entity<TabsStore>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<Entity<Self>> {
+        let code_repo_id = tab.workspace_id.clone()?;
+        let repos = Shared::<CodeRepos>::get(cx);
+        let root = repos.read(cx).record(&code_repo_id)?.root.clone();
+        let session = GitSessions::of(window_key, &code_repo_id, &root, cx);
+        let kept = tab.state.get("viewState").and_then(ViewState::parse);
+        let graph_auto = kept.is_none();
+        let view = kept.unwrap_or_default();
+        let tab_id = tab.id.clone();
+        Some(cx.new(|cx| {
+            let pending_sha = view.selected_sha.clone();
+            let pending_scroll = (view.scroll_row > 0).then_some(view.scroll_row);
+            let graph = session.read(cx).graph.clone();
+            let (refs, stashes, ops) = {
+                let session = session.read(cx);
+                (
+                    session.refs.clone(),
+                    session.stashes.clone(),
+                    session.ops.clone(),
+                )
+            };
+            let settings = session.read(cx).settings.clone();
+            let subscriptions = vec![
+                cx.observe_in(&session, window, |this: &mut Self, _, window, cx| {
+                    this.take_reveal(window, cx);
+                    cx.notify();
+                }),
+                cx.observe(&graph, |this: &mut Self, _, cx| this.graph_changed(cx)),
+                cx.observe(&refs, |this: &mut Self, _, cx| this.order_tips(cx)),
+                cx.observe(&stashes, |this: &mut Self, _, cx| this.order_tips(cx)),
+                cx.observe(&ops, |_, _, cx| cx.notify()),
+                cx.observe(&settings, |_, _, cx| cx.notify()),
+                cx.observe(&repos, |_, _, cx| cx.notify()),
+            ];
+            let collapse = view.collapse_branches;
+            graph.update(cx, |g, cx| {
+                g.reorder(|order| order.set_collapse(collapse), cx)
+            });
+            let mut this = Self {
+                tab_id,
+                code_repo_id,
+                tabs,
+                repos,
+                session,
+                selection: Selection::default(),
+                view,
+                graph_auto,
+                fit: Fit::default(),
+                width: 0.0,
+                translator: Translator::new(Clock::locale(cx).clone()),
+                sizes: ((0, 0, 0, 0), Rc::default()),
+                scroll: VirtualListScrollHandle::new(),
+                focus: cx.focus_handle(),
+                cursor: None,
+                pending_sha,
+                pending_scroll,
+                loading_from: None,
+                live: String::new(),
+                dismissed: None,
+                reveal: None,
+                _subscriptions: subscriptions,
+            };
+            this.order_tips(cx);
+            this.take_reveal(window, cx);
+            this
+        }))
+    }
+
+    /// Branch groups: the head first, then stashes, then branches and remotes newest first, then
+    /// tags.
+    fn order_tips(&mut self, cx: &mut Context<Self>) {
+        let session = self.session.read(cx);
+        let refs = session.refs.read(cx);
+        let listed = refs.listed().clone();
+        let mut tips: Vec<TipRef> = Vec::new();
+        let tip = |sha: &str, key: String, label: &str| TipRef {
+            sha: sha.to_owned(),
+            key,
+            label: label.to_owned(),
+        };
+        match refs.head().map(|head| head.kind.as_str()) {
+            Some("branch") => {
+                if let Some(row) = listed.branches.iter().find(|row| row.is_head) {
+                    let key = format!("branch:{}", row.refname);
+                    tips.push(tip(&row.object_id, key, &row.short_name));
+                }
+            }
+            Some("detached") => {
+                if let Some(head) = refs.head() {
+                    let short: String = head.sha.chars().take(7).collect();
+                    tips.push(tip(&head.sha, format!("detached:{}", head.sha), &short));
+                }
+            }
+            _ => {}
+        }
+        for entry in session.stashes.read(cx).entries() {
+            let label = format!("stash@{{{}}}", entry.index);
+            tips.push(tip(&entry.sha, format!("stash:{}", entry.index), &label));
+        }
+        let mut heads: Vec<_> = listed
+            .branches
+            .iter()
+            .chain(&listed.remote_branches)
+            .filter(|row| !row.is_head)
+            .collect();
+        heads.sort_by(|a, b| {
+            b.committer_date
+                .cmp(&a.committer_date)
+                .then_with(|| natural_cmp(&a.kind, &b.kind))
+                .then_with(|| natural_cmp(&a.refname, &b.refname))
+        });
+        for row in heads {
+            tips.push(tip(
+                &row.object_id,
+                format!("ref:{}", row.refname),
+                &row.short_name,
+            ));
+        }
+        let mut tags: Vec<_> = listed.tags.iter().collect();
+        tags.sort_by(|a, b| {
+            b.committer_date
+                .cmp(&a.committer_date)
+                .then_with(|| natural_cmp(&a.refname, &b.refname))
+        });
+        for row in tags {
+            let sha = row.peeled_object_id.as_deref().unwrap_or(&row.object_id);
+            tips.push(tip(sha, format!("tag:{}", row.refname), &row.short_name));
+        }
+        let graph = session.graph.clone();
+        if graph.read(cx).order().tips() != tips.as_slice() {
+            graph.update(cx, |g, cx| g.reorder(|order| order.set_tips(tips), cx));
+        }
+        cx.notify();
+    }
+
+    /// Restores the kept selection and scroll, and says what a finished load did.
+    fn graph_changed(&mut self, cx: &mut Context<Self>) {
+        let graph = self.session.read(cx).graph.read(cx);
+        let (loading, rows) = (graph.loading(), graph.store().len());
+        let (exhausted, remaining) = (graph.walk().exhausted, graph.walk().remaining);
+        let auto = graph.auto_refreshing();
+        let plan = graph.order().plan();
+        let sha = self
+            .pending_sha
+            .clone()
+            .or_else(|| self.selection.sha().map(str::to_owned));
+        let mut selected = false;
+        if let Some(sha) = sha {
+            selected = self.selection.select_sha(graph.store(), &sha);
+        }
+        let display = selected
+            .then(|| self.selection.row())
+            .flatten()
+            .and_then(|row| plan.display_row_of(row));
+        let kept_scroll = self
+            .pending_scroll
+            .filter(|row| *row < plan.store_len())
+            .map(|row| plan.containing_display_row(row));
+        if self.pending_sha.is_some() && (selected || exhausted) {
+            self.pending_sha = None;
+            if kept_scroll.is_none()
+                && let Some(row) = display
+            {
+                self.scroll
+                    .scroll_to_item(row as usize, ScrollStrategy::Center);
+            }
+        }
+        if let Some(row) = kept_scroll {
+            self.pending_scroll = None;
+            self.scroll
+                .scroll_to_item(row as usize, ScrollStrategy::Top);
+        }
+
+        let loads = matches!(loading, Loading::LoadingMore | Loading::Refreshing);
+        if loads && self.loading_from.is_none() {
+            self.loading_from = Some((loading, rows));
+        } else if loading == Loading::Idle
+            && let Some((what, before)) = self.loading_from.take()
+        {
+            let message = match what {
+                Loading::LoadingMore => Some(notice::load_more_announcement(
+                    cx,
+                    i64::from(rows.saturating_sub(before)),
+                    remaining,
+                    exhausted,
+                )),
+                _ if auto => None,
+                _ => Some(notice::refresh_announcement(cx, i64::from(rows))),
+            };
+            if let Some(message) = message {
+                announce(message.clone(), cx);
+                self.live = message;
+            }
+        }
+        cx.notify();
+    }
+
+    fn take_reveal(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(sha) = self.session.update(cx, |s, _| s.take_reveal()) else {
+            return;
+        };
+        let graph = self.session.read(cx).graph.clone();
+        match graph.update(cx, |g, cx| g.reveal_sha(&sha, cx)) {
+            RevealStart::Done(revealed) => self.revealed(&sha, revealed, cx),
+            RevealStart::Paging(done) => {
+                self.say_reveal(notice::RevealNotice::Loading, cx);
+                self.reveal = Some(cx.spawn_in(window, async move |this, cx| {
+                    if let Ok(revealed) = done.recv().await {
+                        this.update(cx, |this, cx| this.revealed(&sha, revealed, cx))
+                            .ok();
+                    }
+                }));
+            }
+        }
+    }
+
+    fn say_reveal(&mut self, what: notice::RevealNotice, cx: &mut Context<Self>) {
+        let message = notice::reveal_announcement(cx, what);
+        announce(message.clone(), cx);
+        self.live = message;
+        cx.notify();
+    }
+
+    fn revealed(&mut self, sha: &str, revealed: Revealed, cx: &mut Context<Self>) {
+        match revealed {
+            Revealed::Found => {
+                let graph = self.session.read(cx).graph.read(cx);
+                if self.selection.select_sha(graph.store(), sha)
+                    && let Some(row) = self.selection.row()
+                {
+                    let display = graph.order().plan().containing_display_row(row);
+                    self.scroll
+                        .scroll_to_item(display as usize, ScrollStrategy::Center);
+                }
+                self.persist(cx);
+                cx.notify();
+            }
+            Revealed::NotFound => self.say_reveal(notice::RevealNotice::NotFound, cx),
+            Revealed::Cancelled => {}
+            Revealed::Failed(error) => {
+                let failure = notice::AsyncFailure::RevealCommit;
+                let params = [("error", Arg::from(error.as_str()))];
+                let message = t(cx, failure.error(), &params);
+                announce(message.clone(), cx);
+                self.live = message;
+                cx.notify();
+            }
+        }
+    }
+
+    pub(crate) fn persist(&mut self, cx: &mut Context<Self>) {
+        self.view.selected_sha = self.selection.sha().map(str::to_owned);
+        self.view.repo_id = self.session.read(cx).repo_id().map(str::to_owned);
+        self.view.loaded_rows = self.session.read(cx).graph.read(cx).store().len();
+        let patch = json!({ "viewState": self.view });
+        let id = self.tab_id.clone();
+        self.tabs.update(cx, |tabs, cx| {
+            tabs.patch_tab_state(&id, REPO_GRAPH, &patch, true, cx);
+        });
+    }
+
+    pub(crate) fn row_clicked(&mut self, row: u32, window: &mut Window, cx: &mut Context<Self>) {
+        window.focus(&self.focus, cx);
+        self.cursor = Some(row);
+        let graph = self.session.read(cx).graph.clone();
+        let read = graph.read(cx);
+        let plan = read.order().plan();
+        if row >= plan.len() {
+            return;
+        }
+        let entry = plan.entry(row);
+        if entry.kind == RowKind::Collapsed {
+            let key = plan.group_key(row).to_owned();
+            graph.update(cx, |g, cx| g.reorder(|order| order.toggle_group(&key), cx));
+        } else {
+            self.selection.select(read.store(), entry.store_row);
+            self.persist(cx);
+        }
+        cx.notify();
+    }
+
+    /// A right click selects; the menu's entries come with the actions they run.
+    pub(crate) fn row_menu(
+        &mut self,
+        row: u32,
+        _at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let collapsed = {
+            let graph = self.session.read(cx).graph.read(cx);
+            let plan = graph.order().plan();
+            row < plan.len() && plan.entry(row).kind == RowKind::Collapsed
+        };
+        if collapsed || self.selected_display(cx) != Some(row) {
+            self.row_clicked(row, window, cx);
+        }
+    }
+
+    fn selected_display(&self, cx: &App) -> Option<u32> {
+        let graph = self.session.read(cx).graph.read(cx);
+        graph.order().plan().display_row_of(self.selection.row()?)
+    }
+
+    fn move_to(&mut self, row: u32, cx: &mut Context<Self>) {
+        let graph = self.session.read(cx).graph.read(cx);
+        let plan = graph.order().plan();
+        if plan.is_empty() {
+            return;
+        }
+        let row = row.min(plan.len() - 1);
+        self.cursor = Some(row);
+        let entry = plan.entry(row);
+        if entry.kind == RowKind::Commit {
+            self.selection.select(graph.store(), entry.store_row);
+        }
+        self.scroll
+            .scroll_to_item(row as usize, ScrollStrategy::Nearest);
+        self.persist(cx);
+        cx.notify();
+    }
+
+    fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let at = self.cursor.or_else(|| self.selected_display(cx));
+        let page = (f32::from(self.scroll.base_handle().bounds().size.height) / row_heights().0)
+            .max(1.0) as u32;
+        let target = match event.keystroke.key.as_str() {
+            "up" => at.map_or(0, |row| row.saturating_sub(1)),
+            "down" => at.map_or(0, |row| row + 1),
+            "home" => 0,
+            "end" => u32::MAX,
+            "pageup" => at.unwrap_or(0).saturating_sub(page),
+            "pagedown" => at.unwrap_or(0).saturating_add(page),
+            "enter" | "space" => {
+                if let Some(row) = at {
+                    self.row_clicked(row, window, cx);
+                }
+                cx.stop_propagation();
+                return;
+            }
+            "f5" => {
+                self.refresh(cx);
+                cx.stop_propagation();
+                return;
+            }
+            _ => return,
+        };
+        self.move_to(target, cx);
+        cx.stop_propagation();
+    }
+
+    pub(crate) fn refresh(&mut self, cx: &mut Context<Self>) {
+        let graph = self.session.read(cx).graph.clone();
+        graph.update(cx, |g, cx| {
+            if g.loading() == Loading::Idle {
+                g.refresh(cx);
+            }
+        });
+    }
+
+    pub(crate) fn toggle_collapse(&mut self, cx: &mut Context<Self>) {
+        self.view.collapse_branches = !self.view.collapse_branches;
+        let on = self.view.collapse_branches;
+        let graph = self.session.read(cx).graph.clone();
+        graph.update(cx, |g, cx| g.reorder(|order| order.set_collapse(on), cx));
+        self.persist(cx);
+        cx.notify();
+    }
+
+    /// The last thing that went wrong: the stream's failure, else the last operation's.
+    fn failure(&self, cx: &App) -> Option<(FailureNotice, bool)> {
+        let session = self.session.read(cx);
+        let found = match session.graph.read(cx).failure() {
+            Some(failure) => Some((
+                FailureNotice {
+                    title: notice::say(cx, failure.title),
+                    detail: failure.detail.clone(),
+                    hint: git::FAILURE_RETRY_GRAPH_HINT,
+                    logged: failure.logged,
+                },
+                true,
+            )),
+            None => session
+                .ops
+                .read(cx)
+                .last_failure()
+                .cloned()
+                .map(|f| (f, false)),
+        };
+        found.filter(|(notice, _)| self.dismissed.as_ref() != Some(notice))
+    }
+
+    fn banner(&self, notice: FailureNotice, retry: bool, cx: &mut Context<Self>) -> AnyElement {
+        let mut hint = notice::say(cx, notice.hint);
+        if notice.logged {
+            hint = format!("{hint} {}", notice::say(cx, git::FAILURE_HINT_LOGGED_HINT));
+        }
+        let mut body = div().flex().flex_col().flex_1().min_w_0().child(
+            div()
+                .text_color(colours::ERROR.hsla())
+                .child(text(notice.title.clone())),
+        );
+        if let Some(detail) = &notice.detail {
+            body = body.child(text(detail.clone()));
+        }
+        body = body.child(mark(
+            "failure-banner-hint",
+            div().text_color(colours::FG_MUTED.hsla()).child(text(hint)),
+        ));
+        let mut actions = div().flex().items_center().gap(px(lengths::S_2));
+        if retry {
+            actions = actions.child(
+                action_button("failure-banner-retry")
+                    .variant(ButtonVariant::Dialog)
+                    .size(ButtonSize::Kira)
+                    .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
+                    .on_press(press(cx, |this, _, cx| this.refresh(cx))),
+            );
+        }
+        let dismissed = notice.clone();
+        actions = actions.child(
+            action_button("failure-banner-dismiss")
+                .size(ButtonSize::IconSm)
+                .icon("close")
+                .name(t(cx, common::ACTION_DISMISS_LABEL, &[]))
+                .on_press(press(cx, move |this, _, cx| {
+                    this.dismissed = Some(dismissed.clone());
+                    cx.notify();
+                })),
+        );
+        mark(
+            "failure-banner",
+            div()
+                .flex()
+                .gap(px(lengths::S_4))
+                .p(px(lengths::S_4))
+                .bg(colours::BG_ELEVATED.hsla())
+                .child(body)
+                .child(actions),
+        )
+        .into_any_element()
+    }
+
+    /// Loads the next page, or all with Alt held; Cancel stays while one runs.
+    fn load_more_button(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let session = self.session.read(cx);
+        let graph = session.graph.read(cx);
+        let walk = graph.walk();
+        let busy = graph.loading() != Loading::Idle;
+        if walk.exhausted || (!busy && walk.remaining <= 0) {
+            return None;
+        }
+        let page = session.settings.read(cx).get().kira_space_graph_page_size;
+        let remaining = walk.remaining;
+        let locale = Clock::locale(cx);
+        let count = |n: i64| format::count(locale, n);
+        let (left, step) = (count(remaining), count(page));
+        let label = if busy {
+            t(
+                cx,
+                git::LOAD_MORE_BUSY_LABEL,
+                &[("remaining", Arg::from(left.as_str()))],
+            )
+        } else if remaining < page {
+            t(
+                cx,
+                git::LOAD_MORE_LAST_LABEL,
+                &[("count", Arg::Count(remaining))],
+            )
+        } else {
+            t(
+                cx,
+                git::LOAD_MORE_PAGE_LABEL,
+                &[
+                    ("pageSize", Arg::from(step.as_str())),
+                    ("remaining", Arg::from(left.as_str())),
+                ],
+            )
+        };
+        let mut row = div()
+            .flex()
+            .justify_center()
+            .gap(px(lengths::S_2))
+            .p(px(lengths::S_2))
+            .flex_none()
+            .child(
+                action_button("load-more")
+                    .variant(ButtonVariant::Toolbar)
+                    .size(ButtonSize::Kira)
+                    .icon("fold-down")
+                    .label(label)
+                    .pending(busy)
+                    .on_press(press(cx, |this, window, cx| {
+                        let graph = this.session.read(cx).graph.clone();
+                        let all = window.modifiers().alt;
+                        graph.update(cx, |g, cx| {
+                            if g.loading() != Loading::Idle {
+                                return;
+                            }
+                            if all {
+                                g.load_all(cx);
+                            } else {
+                                g.load_more(1, cx);
+                            }
+                        });
+                    })),
+            );
+        if busy {
+            row = row.child(
+                action_button("load-more-cancel")
+                    .variant(ButtonVariant::Toolbar)
+                    .size(ButtonSize::Kira)
+                    .icon("debug-stop")
+                    .name(t(cx, git::LOAD_MORE_CANCEL_ARIA, &[]))
+                    .label(t(cx, common::ACTION_CANCEL_LABEL, &[]))
+                    .on_press(press(cx, |this, _, cx| {
+                        let graph = this.session.read(cx).graph.clone();
+                        graph.update(cx, |g, cx| {
+                            g.cancel_load();
+                            cx.notify();
+                        });
+                    })),
+            );
+        }
+        Some(row.into_any_element())
+    }
+
+    fn graph_region(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let available = self.width;
+        let lanes = self.session.read(cx).graph.read(cx).layout().lane_count();
+        let widths = &self.view.column_widths;
+        self.fit = fit_columns(
+            graph_width(widths.graph, lanes, self.graph_auto),
+            widths.author,
+            widths.date,
+            available,
+        );
+        let list = self.commit_list(cx);
+        let measure = cx.entity();
+        let width = gpui::canvas(
+            move |bounds, _, cx| {
+                let width = f32::from(bounds.size.width);
+                measure.update(cx, |this, cx| {
+                    if this.width != width {
+                        this.width = width;
+                        cx.notify();
+                    }
+                });
+            },
+            |_, (), _, _| {},
+        )
+        .absolute()
+        .size_full();
+        let grid = mark(
+            "commit-grid",
+            div()
+                .relative()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h_0()
+                .child(width)
+                .child(list),
+        );
+        let focus = self.focus.clone();
+        let mut region = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+            .track_focus(&focus)
+            .on_key_down(cx.listener(Self::on_key))
+            .child(grid);
+        if let Some(more) = self.load_more_button(cx) {
+            region = region.child(more);
+        }
+        mark("graph-region", region).into_any_element()
+    }
+}
+
+impl Render for RepoGraphView {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let session = self.session.read(cx);
+        let (state, blocked, boot_error) = match session.opening() {
+            Opening::Running => ("connecting", None, None),
+            Opening::Answered(opened) => (
+                "connected",
+                (opened.kind != "ok").then(|| opened.clone()),
+                None,
+            ),
+            Opening::Failed(error) => ("connected", None, Some(error.to_string())),
+        };
+        let unborn = session
+            .refs
+            .read(cx)
+            .head()
+            .filter(|head| head.kind == "unborn")
+            .map(|head| head.name.clone());
+        let ready = state == "connected" && blocked.is_none() && boot_error.is_none();
+
+        let mut root = div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .overflow_hidden()
+            .bg(colours::BG.hsla())
+            .text_size(px(lengths::FONT_SIZE))
+            .child(mark("connection-state", div().size_0().child(text(state))))
+            .child(mark(
+                "live-announcements",
+                div()
+                    .size_0()
+                    .overflow_hidden()
+                    .child(text(self.live.clone())),
+            ));
+        if let Some((notice, retry)) = self.failure(cx) {
+            root = root.child(self.banner(notice, retry, cx));
+        }
+        if let Some(error) = boot_error {
+            let description = t(
+                cx,
+                git::APP_BOOT_ERROR_ERROR,
+                &[("error", Arg::from(error.as_str()))],
+            );
+            let retry = action_button("boot-retry")
+                .size(ButtonSize::Kira)
+                .icon("refresh")
+                .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
+                .on_press(press(cx, |this, _, cx| {
+                    this.session.update(cx, |s, cx| s.open(cx));
+                }));
+            root = root.child(mark(
+                "boot-error",
+                empty_state(t(cx, common::STATE_LOAD_FAILED_TITLE, &[]))
+                    .icon("warning")
+                    .description(description)
+                    .child(retry),
+            ));
+        } else if let Some(opened) = blocked {
+            root = root.child(self.blocked_panel(&opened, cx));
+        } else if ready {
+            if let Some(head) = self.head_bar(cx) {
+                root = root.child(head);
+            }
+            root = root.child(self.toolbar(cx));
+            root = match unborn {
+                Some(branch) => root.child(self.empty_repository(&branch, cx)),
+                None => root.child(self.graph_region(cx)),
+            };
+        }
+        mark("repo-graph-host", root)
+    }
+}
+
+impl RepoGraphView {
+    pub(crate) fn repo_record(&self, cx: &App) -> Option<kira_wire::model::CodeRepo> {
+        self.repos.read(cx).record(&self.code_repo_id).cloned()
+    }
+}

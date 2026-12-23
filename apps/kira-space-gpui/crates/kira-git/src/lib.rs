@@ -2,27 +2,52 @@
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
 use async_channel as _;
-use gpui as _;
-use gpui_component as _;
-use kira_graph as _;
-use kira_i18n as _;
 use kira_query as _;
-use kira_ui as _;
-use kira_wire as _;
 use serde as _;
-use serde_json as _;
+
+mod badges;
+mod chrome;
+mod list;
+mod repo_list;
+mod view;
 
 use std::rc::Rc;
 
-use kira_core::slices::Slice;
+use gpui::{AnyView, App, AppContext as _, Window};
+use kira_core::slices::{ModuleDef, Slice, SliceWindow};
+use kira_core::tabs::kinds::REPO_GRAPH;
 use kira_core::workspace::RepoRelease;
 use kira_git_state::session::SessionRelease;
+use kira_i18n::messages::catalog::common;
+use kira_wire::model::TabRecord;
 
 pub struct GitSlice;
 
 impl Slice for GitSlice {
     fn name(&self) -> &'static str {
         "git"
+    }
+
+    fn tab_view(
+        &self,
+        tab: &TabRecord,
+        win: &SliceWindow,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<AnyView> {
+        if tab.kind != REPO_GRAPH {
+            return None;
+        }
+        let tabs = win.stores.tabs.clone();
+        view::RepoGraphView::new(tab, &win.key, tabs, window, cx).map(Into::into)
+    }
+
+    fn modules(&self) -> Vec<ModuleDef> {
+        let mut module = ModuleDef::new("git", common::MODULE_GIT_LABEL, "source-control");
+        module.panel = Some(Rc::new(|win: &SliceWindow, _, cx: &mut App| {
+            cx.new(|cx| repo_list::RepoList::new(win, cx)).into()
+        }));
+        vec![module]
     }
 
     fn repo_release(&self) -> Option<Rc<dyn RepoRelease>> {

@@ -1,0 +1,294 @@
+//! The commit list: graph, message, author and date of each display row.
+
+use std::ops::Range;
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, Context, InteractiveElement as _, IntoElement as _, MouseButton,
+    ParentElement as _, Pixels, SharedString, Size, StatefulInteractiveElement as _, Styled as _,
+    div, px, size,
+};
+use gpui_component::v_virtual_list;
+use kira_core::clock::Clock;
+use kira_git_state::graph::geometry::graph_column_width;
+use kira_git_state::graph::{RowKind, row_slice};
+use kira_git_state::store::{CommitStore, DecorationRef};
+use kira_git_state::view_state::DateFormat;
+use kira_graph::{Colors, graph_cell};
+use kira_i18n::format;
+use kira_ui::icon::icon;
+use kira_ui::mark::{mark, text};
+use kira_ui::tokens::{colours, lengths};
+
+use crate::badges::{ref_badges, row_label};
+use crate::view::RepoGraphView;
+
+const CELL_PADDING: f32 = lengths::S_4;
+const MIN_COLUMN: f32 = 40.0;
+const MIN_MESSAGE: f32 = 120.0;
+
+/// Height of a row with one line, and of one with a badge line over it.
+pub(crate) fn row_heights() -> (f32, f32) {
+    let line = lengths::FONT_SIZE + 6.0;
+    let compact = lengths::ROW_HEIGHT.max(line + 2.0);
+    (compact, compact + line)
+}
+
+pub(crate) fn lane_colors() -> Colors {
+    Colors {
+        lanes: [
+            colours::LANE_0,
+            colours::LANE_1,
+            colours::LANE_2,
+            colours::LANE_3,
+            colours::LANE_4,
+            colours::LANE_5,
+            colours::LANE_6,
+            colours::LANE_7,
+        ]
+        .map(|c| c.hsla().into()),
+        info: colours::INFO.hsla().into(),
+    }
+}
+
+/// The drawn widths: graph never shrinks; author, then date, give way so the message keeps room.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Fit {
+    pub(crate) graph: f32,
+    pub(crate) author: f32,
+    pub(crate) date: f32,
+    pub(crate) message: f32,
+}
+
+pub(crate) fn fit_columns(graph: f32, author: f32, date: f32, available: f32) -> Fit {
+    let mut excess = graph + author + date + MIN_MESSAGE - available;
+    let from_author = excess.min(author - MIN_COLUMN).max(0.0);
+    excess -= from_author;
+    let from_date = excess.min(date - MIN_COLUMN).max(0.0);
+    let (author, date) = (author - from_author, date - from_date);
+    Fit {
+        graph,
+        author,
+        date,
+        message: (available - graph - author - date).max(0.0),
+    }
+}
+
+pub(crate) fn graph_width(stored: f32, lanes: u32, auto: bool) -> f32 {
+    let floor = if lanes == 0 {
+        MIN_COLUMN
+    } else {
+        graph_column_width(lanes).max(MIN_COLUMN)
+    };
+    if auto { floor } else { stored.max(floor) }
+}
+
+impl RepoGraphView {
+    /// The height of every display row, rebuilt when the plan or the decorations changed.
+    pub(crate) fn row_sizes(&mut self, cx: &mut Context<Self>) -> Rc<Vec<Size<Pixels>>> {
+        let graph = self.session.read(cx).graph.read(cx);
+        let plan = graph.order().plan();
+        let key = (
+            graph.generation(),
+            plan.revision(),
+            plan.len(),
+            graph.store().len(),
+        );
+        if self.sizes.0 != key {
+            let (compact, tall) = row_heights();
+            let store = graph.store();
+            let sizes = (0..plan.len())
+                .map(|row| {
+                    let entry = plan.entry(row);
+                    let badged = entry.kind == RowKind::Commit
+                        && !store.decorations(entry.store_row).is_empty();
+                    size(px(0.0), px(if badged { tall } else { compact }))
+                })
+                .collect();
+            self.sizes = (key, Rc::new(sizes));
+        }
+        self.sizes.1.clone()
+    }
+
+    pub(crate) fn commit_list(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let sizes = self.row_sizes(cx);
+        let list = v_virtual_list(
+            cx.entity(),
+            "commit-rows",
+            sizes,
+            |this, range: Range<usize>, _, cx| {
+                range.map(|row| this.commit_row(row as u32, cx)).collect()
+            },
+        )
+        .track_scroll(&self.scroll);
+        mark(
+            "grid-viewport",
+            div().flex_1().min_h_0().relative().child(list),
+        )
+        .data("pane", "top")
+        .into_any_element()
+    }
+
+    fn date_text(&self, seconds: i64, cx: &Context<Self>) -> String {
+        match self.view.date_format {
+            DateFormat::Absolute => format::absolute_utc(seconds),
+            _ => format::age_compact(&self.translator, seconds, Clock::now(cx).as_millisecond()),
+        }
+    }
+
+    fn commit_row(&mut self, row: u32, cx: &mut Context<Self>) -> AnyElement {
+        let session = self.session.read(cx);
+        let graph = session.graph.read(cx);
+        let (store, plan) = (graph.store(), graph.order().plan());
+        if row >= plan.len() {
+            return div().into_any_element();
+        }
+        let entry = plan.entry(row);
+        let (compact, tall) = row_heights();
+        let fit = self.fit;
+        let slice = row_slice(graph.layout(), store, plan, row, true);
+        let collapsed = entry.kind == RowKind::Collapsed;
+        let decorations: Vec<DecorationRef> = if collapsed {
+            Vec::new()
+        } else {
+            store.decorations(entry.store_row).to_vec()
+        };
+        let height = if decorations.is_empty() {
+            compact
+        } else {
+            tall
+        };
+        let selected = !collapsed && self.selection.row() == Some(entry.store_row);
+        let graph_cell = graph_cell(
+            slice,
+            row,
+            fit.graph,
+            height,
+            height - compact / 2.0,
+            lane_colors(),
+        );
+
+        let (message, author, date, label) = if collapsed {
+            let group = graph.order().tips().get(entry.group as usize);
+            let message = collapsed_text(entry.hidden_count, group.map(|tip| tip.label.as_str()));
+            let cell = mark(
+                "graph-collapsed-row",
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(lengths::S_2))
+                    .italic()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(icon("chevron-right"))
+                    .child(div().truncate().child(text(message.clone()))),
+            )
+            .data("group-key", plan.group_key(row).to_owned());
+            (
+                cell.into_any_element(),
+                String::new(),
+                String::new(),
+                message,
+            )
+        } else {
+            self.commit_message(store, entry.store_row, &decorations, cx)
+        };
+
+        let cell = |kind: &'static str, width: f32| {
+            move |child: AnyElement| {
+                mark(
+                    "grid-cell",
+                    div()
+                        .w(px(width))
+                        .flex_none()
+                        .h_full()
+                        .flex()
+                        .flex_col()
+                        .justify_center()
+                        .overflow_hidden()
+                        .px(px(CELL_PADDING))
+                        .child(child),
+                )
+                .data("kind", kind)
+            }
+        };
+        let muted = |content: String| {
+            div()
+                .truncate()
+                .text_color(colours::FG_MUTED.hsla())
+                .child(text(content))
+                .into_any_element()
+        };
+        let mut body = div()
+            .id(("commit-row", row as usize))
+            .flex()
+            .w_full()
+            .h(px(height))
+            .cursor_pointer()
+            .on_click(cx.listener(move |this, _, window, cx| this.row_clicked(row, window, cx)))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, event: &gpui::MouseDownEvent, window, cx| {
+                    this.row_menu(row, event.position, window, cx);
+                }),
+            )
+            .child(cell("graph", fit.graph)(graph_cell.into_any_element()))
+            .child(cell("message", fit.message)(message))
+            .child(cell("author", fit.author)(muted(author)))
+            .child(cell("date", fit.date)(muted(date)));
+        body = if selected {
+            body.bg(colours::SELECT.hsla())
+        } else {
+            body.hover(|s| s.bg(colours::BG_ELEVATED.hsla()))
+        };
+        mark("grid-row", body)
+            .data("row", row.to_string())
+            .data(
+                "sha",
+                if collapsed {
+                    String::new()
+                } else {
+                    store.sha(entry.store_row)
+                },
+            )
+            .flag("selected", selected)
+            .data("name", SharedString::from(label))
+            .into_any_element()
+    }
+
+    /// Message cell, author, date and spoken label of a commit row.
+    fn commit_message(
+        &self,
+        store: &CommitStore,
+        row: u32,
+        decorations: &[DecorationRef],
+        cx: &Context<Self>,
+    ) -> (AnyElement, String, String, String) {
+        let subject = store.subject(row).to_owned();
+        let identity = store.author(row);
+        let author = identity.name.to_owned();
+        let date = self.date_text(i64::from(identity.timestamp), cx);
+        let label = row_label(&subject, &author, &date, decorations, cx);
+        let stash = decorations
+            .iter()
+            .any(|d| matches!(d, DecorationRef::Stash { .. }));
+        let mut line = div().min_w_0().truncate().child(text(subject));
+        if stash {
+            line = line.italic();
+        }
+        let mut cell = div().flex().flex_col().min_w_0();
+        if let Some(badges) = ref_badges(decorations, cx) {
+            cell = cell.child(badges);
+        }
+        let cell = cell.child(mark("message-subject", line));
+        (cell.into_any_element(), author, date, label)
+    }
+}
+
+/// The web text of a contracted branch; it has no catalog entry.
+fn collapsed_text(hidden: u32, label: Option<&str>) -> String {
+    let commits = if hidden == 1 { "commit" } else { "commits" };
+    match label {
+        None => format!("{hidden} more {commits}"),
+        Some(label) => format!("{hidden} more {commits} on {label}"),
+    }
+}
