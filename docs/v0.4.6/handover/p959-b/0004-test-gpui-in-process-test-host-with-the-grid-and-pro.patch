@@ -1,0 +1,2435 @@
+From 7105c49bdcfdaebd67eb5272eb2a61921a313547 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 06:07:00 +0000
+Subject: [PATCH 4/4] test(gpui): in-process test host with the grid and probe
+ views
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01SXaFcuzhJ7pNLoUugEooMH
+---
+ .../crates/kira-testhost/Cargo.toml           |   2 +-
+ .../crates/kira-testhost/src/app.rs           | 587 ++++++++++++++++++
+ .../crates/kira-testhost/src/faults.rs        |  60 ++
+ .../crates/kira-testhost/src/legacy.rs        | 245 ++++++++
+ .../crates/kira-testhost/src/main.rs          | 128 +++-
+ .../crates/kira-testhost/src/protocol.rs      | 169 +++++
+ .../crates/kira-testhost/src/shaped.rs        | 115 ++++
+ .../crates/kira-testhost/src/tree.rs          | 231 +++++++
+ .../crates/kira-testhost/src/views/mod.rs     |  30 +
+ .../crates/kira-testhost/src/views/probe.rs   | 513 +++++++++++++++
+ apps/kira-space-gpui/specs/parity.spec.ts     |  33 +-
+ apps/kira-space-gpui/specs/testhost.ts        | 126 ++++
+ docs/architecture/gpui-testing.md             |  25 +
+ docs/architecture/primitives.md               |   1 +
+ 14 files changed, 2235 insertions(+), 30 deletions(-)
+ create mode 100644 apps/kira-space-gpui/crates/kira-testhost/src/app.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-testhost/src/faults.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-testhost/src/legacy.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-testhost/src/tree.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs
+ create mode 100644 apps/kira-space-gpui/specs/testhost.ts
+
+diff --git a/apps/kira-space-gpui/crates/kira-testhost/Cargo.toml b/apps/kira-space-gpui/crates/kira-testhost/Cargo.toml
+index 8565c69c3..f9efcf68c 100644
+--- a/apps/kira-space-gpui/crates/kira-testhost/Cargo.toml
++++ b/apps/kira-space-gpui/crates/kira-testhost/Cargo.toml
+@@ -10,7 +10,7 @@ grid = { path = "../../examples/grid" }
+ kira-backend = { workspace = true, features = ["fake"] }
+ kira-ui = { workspace = true, features = ["record"] }
+ kira-wire.workspace = true
+-gpui = { workspace = true, features = ["test-support"] }
++gpui = { workspace = true, features = ["leak-detection", "test-support"] }
+ gpui_platform = { workspace = true, features = ["test-support"] }
+ gpui-component.workspace = true
+ gpui-kit-assets.workspace = true
+diff --git a/apps/kira-space-gpui/crates/kira-testhost/src/app.rs b/apps/kira-space-gpui/crates/kira-testhost/src/app.rs
+new file mode 100644
+index 000000000..900965663
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-testhost/src/app.rs
+@@ -0,0 +1,587 @@
++//! One app context: a view in a test window, its fake backend and what it has told the driver.
++
++use std::cell::RefCell;
++use std::panic::{AssertUnwindSafe, catch_unwind};
++use std::rc::Rc;
++use std::sync::Arc;
++use std::time::Duration;
++
++use base64::Engine as _;
++use base64::engine::general_purpose::STANDARD;
++use gpui::{
++    AnyView, AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, IntoElement,
++    KeyUpEvent, Keystroke, LeakDetectorSnapshot, Modifiers, MouseButton, MouseDownEvent,
++    MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput, PlatformTextSystem, Point, Render,
++    ScrollDelta, ScrollEvent, TestAppContext, TestDispatcher, TouchPhase, Window, div, point, px,
++    size,
++};
++use gpui_component::Root;
++use harness::{hook, keys};
++use kira_backend::fake::{Fake, FakeStream};
++use kira_backend::message::{Event, StreamName, WireError};
++use kira_ui::mark::record;
++use serde_json::{Value, json};
++
++use crate::faults;
++use crate::legacy;
++use crate::protocol::{
++    Button, Call, Command, Error, ErrorKind, MouseKind, Open, Reply, StreamEvent,
++};
++use crate::shaped::{self, Recording, Shaped};
++use crate::tree::{self, Target};
++use crate::views::{self, Env};
++
++/// Frames one command may take before it counts as an endless animation.
++const MAX_FRAMES: usize = 120;
++
++struct Framed(Option<AnyView>);
++
++impl Render for Framed {
++    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
++        match &self.0 {
++            Some(view) => record::frame(view.clone()),
++            None => record::frame(div()),
++        }
++    }
++}
++
++fn platform_text_system() -> Arc<dyn PlatformTextSystem> {
++    #[cfg(target_os = "linux")]
++    {
++        // The same call as the Linux platform's, so glyph widths are the window's.
++        Arc::new(gpui_renderer_wgpu::CosmicTextSystem::new("IBM Plex Sans"))
++    }
++    #[cfg(not(target_os = "linux"))]
++    {
++        gpui_platform::current_platform(true).text_system()
++    }
++}
++
++/// Runs the pending next-frame callbacks of every window, as a platform frame would.
++fn next_frame(app: &mut App) -> usize {
++    app.windows()
++        .into_iter()
++        .map(|w| {
++            w.update(app, |_, window, app| window.simulate_next_frame(app))
++                .unwrap_or(0)
++        })
++        .sum()
++}
++
++fn modifiers(names: &[String]) -> Result<Modifiers, Error> {
++    let mut all = Modifiers::default();
++    for name in names {
++        match name.as_str() {
++            "shift" => all.shift = true,
++            "ctrl" => all.control = true,
++            "alt" => all.alt = true,
++            "cmd" => all.platform = true,
++            _ => return Err(Error::bad(format!("unknown modifier {name}"))),
++        }
++    }
++    Ok(all)
++}
++
++struct LiveStream {
++    id: u64,
++    stream: FakeStream,
++}
++
++pub(crate) struct ViewContext {
++    cx: TestAppContext,
++    dispatcher: TestDispatcher,
++    window: AnyWindowHandle,
++    fake: Arc<Fake>,
++    /// The mouse button held down.
++    pressed: Option<MouseButton>,
++    before_view: LeakDetectorSnapshot,
++    /// Views the harness hook marks instead of `kira_ui::mark`.
++    legacy: bool,
++    legacy_marks: Value,
++    streams: Vec<LiveStream>,
++    next_stream: u64,
++    shaped: shaped::Log,
++    targets: Vec<Target>,
++    sent: Option<Value>,
++}
++
++impl ViewContext {
++    /// `view` is `None` for the blank view.
++    pub(crate) fn open(open: Open, blank: bool) -> Result<Self, Error> {
++        if !blank && !views::BUILT.contains(&open.view.as_str()) {
++            return Err(Error::new(
++                ErrorKind::NotBuilt,
++                format!("not built: {}", open.view),
++            ));
++        }
++        record::reset();
++        let shaped = shaped::Log::default();
++        let text_system = Arc::new(Recording::new(platform_text_system(), shaped.clone()));
++        let dispatcher = TestDispatcher::new(0);
++        let mut cx = TestAppContext::build_with_text_system(dispatcher.clone(), None, text_system);
++        let fake = Fake::new();
++        fake.answer_later();
++        let env = Env {
++            backend: fake.clone(),
++        };
++        let before_view = cx.update(|app| {
++            if let Err(error) = app.text_system().add_fonts(kira_ui::fonts::all()) {
++                log::error!("fonts: {error:#}");
++            }
++            harness::init(app);
++            // Widget animations read the wall clock, not the test clock: how many frames one
++            // takes would depend on the machine.
++            app.set_reduce_motion(true);
++            app.set_global(env);
++            app.leak_detector_snapshot()
++        });
++        let name = open.view.clone();
++        let legacy = !blank && name == "grid";
++        let window = cx.open_window(size(px(open.width), px(open.height)), |window, cx| {
++            let view = (!blank)
++                .then(|| views::build(&name, open.args, window, cx))
++                .flatten();
++            let framed = cx.new(|_| Framed(view));
++            Root::new(framed, window, cx)
++        });
++        Ok(Self {
++            cx,
++            dispatcher,
++            window: window.into(),
++            fake,
++            pressed: None,
++            before_view,
++            legacy,
++            legacy_marks: Value::Null,
++            streams: Vec::new(),
++            next_stream: 1,
++            shaped,
++            targets: Vec::new(),
++            sent: None,
++        })
++    }
++
++    /// Runs tasks and next-frame callbacks until neither is left, and draws.
++    pub(crate) fn settle(&mut self) -> Result<(), Error> {
++        for _ in 0..MAX_FRAMES {
++            self.cx.run_until_parked();
++            if self.cx.update(next_frame) > 0 {
++                continue;
++            }
++            self.cx.update(|app| {
++                for window in app.windows() {
++                    window
++                        .update(app, |_, window, app| {
++                            window.refresh();
++                            window.draw(app).clear(app);
++                        })
++                        .ok();
++                }
++            });
++            self.cx.run_until_parked();
++            if self.cx.update(next_frame) == 0 {
++                return Ok(());
++            }
++        }
++        Err(Error::new(
++            ErrorKind::Animating,
++            format!("still animating after {MAX_FRAMES} frames"),
++        ))
++    }
++
++    fn with_window<R>(&mut self, run: impl FnOnce(&mut Window, &mut App) -> R) -> Result<R, Error> {
++        let window = self.window;
++        self.cx
++            .update(|app| window.update(app, |_, window, app| run(window, app)))
++            .map_err(|error| Error::new(ErrorKind::Closed, format!("window gone: {error:#}")))
++    }
++
++    fn send(&mut self, event: PlatformInput) -> Result<(), Error> {
++        self.with_window(|window, app| {
++            window.dispatch_event(event, app);
++        })
++    }
++
++    /// Down and up: GPUI clicks a focused element when `enter` or `space` is released.
++    fn press(&mut self, keystroke: Keystroke) -> Result<bool, Error> {
++        self.with_window(|window, app| {
++            let release = KeyUpEvent {
++                keystroke: keystroke.clone(),
++            };
++            let handled = window.dispatch_keystroke(keystroke, app);
++            window.dispatch_event(PlatformInput::KeyUp(release), app);
++            handled
++        })
++    }
++
++    /// Any command but `open` and `close`.
++    pub(crate) fn run(&mut self, command: Command) -> Result<Option<Value>, Error> {
++        match command {
++            Command::Mouse {
++                r#type,
++                x,
++                y,
++                button,
++                clicks,
++                modifiers: held,
++            } => self.mouse(
++                r#type,
++                point(px(x), px(y)),
++                button,
++                clicks,
++                modifiers(&held)?,
++            ),
++            Command::Wheel {
++                x,
++                y,
++                dx,
++                dy,
++                modifiers: held,
++            } => {
++                let event = ScrollEvent {
++                    position: point(px(x), px(y)),
++                    // DOM deltas point the other way.
++                    delta: ScrollDelta::Pixels(point(px(-dx), px(-dy))),
++                    modifiers: modifiers(&held)?,
++                    touch_phase: TouchPhase::Moved,
++                    ..ScrollEvent::default()
++                };
++                self.send(PlatformInput::Scroll(event))?;
++                Ok(None)
++            }
++            Command::Hit { node, x, y } => self.hit(node, point(px(x), px(y))),
++            Command::Key { key } => {
++                let stroke =
++                    keys::keystroke(&key).map_err(|error| Error::bad(format!("{error:#}")))?;
++                let handled = self.press(stroke)?;
++                Ok(Some(json!({ "handled": handled })))
++            }
++            Command::Text { text } => {
++                let steps = keys::text(&text).map_err(|error| Error::bad(format!("{error:#}")))?;
++                for (_, stroke) in steps {
++                    self.press(stroke)?;
++                    self.settle()?;
++                }
++                Ok(None)
++            }
++            Command::Resize { width, height } => {
++                self.cx
++                    .simulate_window_resize(self.window, size(px(width), px(height)));
++                Ok(None)
++            }
++            Command::Answer {
++                call,
++                result,
++                error,
++                delay_ms,
++            } => Ok(self.answer(call, error.map_or(Ok(result), Err), delay_ms)),
++            Command::Emit {
++                channel,
++                payload,
++                window,
++                focused,
++            } => {
++                self.fake.emit(Event {
++                    channel,
++                    window,
++                    focused,
++                    payload,
++                });
++                Ok(None)
++            }
++            Command::Stream {
++                stream,
++                data,
++                close,
++            } => self.stream(stream, data.as_deref(), close),
++            Command::Clock { advance, next } => self.clock(advance, next),
++            Command::Clipboard { text } => Ok(match text {
++                Some(text) => {
++                    self.cx.write_to_clipboard(ClipboardItem::new_string(text));
++                    None
++                }
++                None => {
++                    let text = self.cx.read_from_clipboard().and_then(|item| item.text());
++                    Some(json!({ "text": text }))
++                }
++            }),
++            Command::Open(_) | Command::Close => Err(Error::bad("handled by the caller")),
++        }
++    }
++
++    fn mouse(
++        &mut self,
++        kind: MouseKind,
++        position: Point<Pixels>,
++        button: Button,
++        clicks: Option<usize>,
++        modifiers: Modifiers,
++    ) -> Result<Option<Value>, Error> {
++        let button = match button {
++            Button::Left => MouseButton::Left,
++            Button::Right => MouseButton::Right,
++            Button::Middle => MouseButton::Middle,
++        };
++        let click_count = clicks.unwrap_or(1);
++        let event = match kind {
++            MouseKind::Move => PlatformInput::MouseMove(MouseMoveEvent {
++                position,
++                modifiers,
++                pressed_button: self.pressed,
++            }),
++            MouseKind::Down => {
++                self.pressed = Some(button);
++                PlatformInput::MouseDown(MouseDownEvent {
++                    button,
++                    position,
++                    modifiers,
++                    click_count,
++                    first_mouse: false,
++                })
++            }
++            MouseKind::Up => {
++                self.pressed = None;
++                PlatformInput::MouseUp(MouseUpEvent {
++                    button,
++                    position,
++                    modifiers,
++                    click_count,
++                })
++            }
++        };
++        self.send(event)?;
++        Ok(None)
++    }
++
++    fn hit(&mut self, node: usize, at: Point<Pixels>) -> Result<Option<Value>, Error> {
++        let targets = std::mem::take(&mut self.targets);
++        let outcome = self.with_window(|window, _| {
++            let under = |target: &Target| match target {
++                Target::Marked(hitbox) => hitbox.is_hovered_at(at, window),
++                Target::Legacy(shown) => shown.is_some_and(|b| b.contains(&at)),
++                Target::Root => true,
++            };
++            let hit = targets.get(node).map(under);
++            (hit, targets.iter().rposition(under))
++        });
++        self.targets = targets;
++        let (hit, top) = outcome?;
++        let hit = hit.ok_or_else(|| Error::bad(format!("no node {node}")))?;
++        Ok(Some(json!({ "hit": hit, "top": top })))
++    }
++
++    fn answer(
++        &mut self,
++        call: u64,
++        result: Result<Value, WireError>,
++        delay_ms: Option<u64>,
++    ) -> Option<Value> {
++        if !self.fake.open_calls().contains(&call) {
++            return Some(json!({ "cancelled": true }));
++        }
++        let fake = self.fake.clone();
++        match delay_ms {
++            None => {
++                fake.answer(call, result);
++            }
++            Some(ms) => self.cx.update(|app| {
++                let timer = app.background_executor().timer(Duration::from_millis(ms));
++                app.spawn(async move |_| {
++                    timer.await;
++                    fake.answer(call, result);
++                })
++                .detach();
++            }),
++        }
++        None
++    }
++
++    fn stream(&mut self, id: u64, data: Option<&str>, close: bool) -> Result<Option<Value>, Error> {
++        let at = self
++            .streams
++            .iter()
++            .position(|s| s.id == id)
++            .ok_or_else(|| Error::bad(format!("no stream {id}")))?;
++        if let Some(data) = data {
++            let bytes = STANDARD
++                .decode(data)
++                .map_err(|error| Error::bad(format!("data: {error}")))?;
++            self.streams[at]
++                .stream
++                .send(bytes)
++                .map_err(|error| Error::bad(format!("stream {id}: {error}")))?;
++        }
++        if close {
++            self.streams.remove(at);
++        }
++        Ok(None)
++    }
++
++    fn clock(&mut self, advance: Option<u64>, next: bool) -> Result<Option<Value>, Error> {
++        if let Some(ms) = advance {
++            self.cx.executor().advance_clock(Duration::from_millis(ms));
++            return Ok(None);
++        }
++        if !next {
++            return Err(Error::bad("clock takes advance or next"));
++        }
++        let before = self.cx.executor().now();
++        if !self.dispatcher.advance_clock_to_next_timer() {
++            return Ok(Some(Value::Null));
++        }
++        self.cx.executor().advance_clock(Duration::ZERO);
++        self.settle()?;
++        let advanced = self.cx.executor().now().saturating_duration_since(before);
++        Ok(Some(json!({ "advanced": advanced.as_millis() })))
++    }
++
++    fn read_legacy(&mut self) -> Result<(), Error> {
++        let slot = Rc::new(RefCell::new(None));
++        let out = slot.clone();
++        let window = self.window;
++        self.cx.update(|app| {
++            app.spawn(async move |cx| {
++                let request = json!({ "cmd": "nodes", "prefix": "" });
++                out.replace(Some(hook::command(window, cx, &request).await));
++            })
++            .detach();
++        });
++        self.settle()?;
++        match slot.take() {
++            Some(Ok(list)) => {
++                self.legacy_marks = list;
++                Ok(())
++            }
++            Some(Err(message)) => Err(Error::new(ErrorKind::Closed, message)),
++            None => Err(Error::new(ErrorKind::Closed, "the hook did not answer")),
++        }
++    }
++
++    /// Calls, streams, the tree and unrecorded text since the last reply.
++    pub(crate) fn report(&mut self, reply: &mut Reply) -> Result<(), Error> {
++        if self.legacy {
++            self.read_legacy()?;
++        }
++        reply.calls = self
++            .fake
++            .take_calls()
++            .into_iter()
++            .map(|call| Call {
++                id: call.id,
++                method: call.method,
++                args: call.args,
++            })
++            .collect();
++        reply.cancelled = self.fake.take_cancelled();
++        reply.streams = self.stream_events();
++
++        let children = record::tree();
++        let marks = &self.legacy_marks;
++        let window = self.window;
++        let built = self
++            .cx
++            .update(|app| {
++                window.update(app, |_, window, _| {
++                    tree::build(&children, window, |targets| {
++                        if marks.is_null() {
++                            Vec::new()
++                        } else {
++                            legacy::grid(marks, targets)
++                        }
++                    })
++                })
++            })
++            .map_err(|error| Error::new(ErrorKind::Closed, format!("window gone: {error:#}")))?;
++        self.targets = built.targets;
++        if self.sent.as_ref() != Some(&built.root) {
++            reply.tree = Some(built.root.clone());
++            self.sent = Some(built.root);
++        }
++
++        // The hook's view records no text shaping, only its own marks.
++        let raw = Shaped::unrecorded(&self.shaped, record::knows);
++        if !self.legacy {
++            reply.raw_text = raw;
++        }
++        Ok(())
++    }
++
++    fn stream_events(&mut self) -> Vec<StreamEvent> {
++        let mut events = Vec::new();
++        let opened: async_channel::Receiver<FakeStream> = self.fake.streams();
++        while let Ok(stream) = opened.try_recv() {
++            let id = self.next_stream;
++            self.next_stream += 1;
++            let opened = match stream.name {
++                StreamName::Engine => "engine",
++                StreamName::GitGraph => "gitgraph",
++            };
++            events.push(StreamEvent::Opened { stream: id, opened });
++            self.streams.push(LiveStream { id, stream });
++        }
++        self.streams.retain(|live| {
++            while let Ok(data) = live.stream.received.try_recv() {
++                events.push(StreamEvent::Data {
++                    stream: live.id,
++                    data: STANDARD.encode(data),
++                });
++            }
++            let closed = live.stream.received.is_closed();
++            if closed {
++                events.push(StreamEvent::Closed {
++                    stream: live.id,
++                    closed,
++                });
++            }
++            !closed
++        });
++        events
++    }
++
++    /// Ends the context; the result names leaked entities and calls still open.
++    pub(crate) fn close(mut self, reply: &mut Reply) -> Value {
++        let open = self.fake.open_calls();
++        let window = self.window;
++        self.cx.update(|app| {
++            window
++                .update(app, |_, window, _| window.remove_window())
++                .ok();
++        });
++        self.cx.run_until_parked();
++        // Releases what only the window's last frames held.
++        self.cx.update(|_| {});
++        self.cx.run_until_parked();
++        reply.cancelled = self.fake.take_cancelled();
++        self.streams.clear();
++        // Faults so far are the app's; the leak check below reports by panicking.
++        let app_faults = faults::take();
++        let snapshot = &self.before_view;
++        let cx = &mut self.cx;
++        let checked = catch_unwind(AssertUnwindSafe(|| {
++            cx.update(|app| app.assert_no_new_leaks(snapshot));
++        }));
++        faults::take();
++        reply.errors = app_faults;
++        let leaks: Vec<String> = match checked {
++            Ok(()) => Vec::new(),
++            Err(panic) => {
++                let message = panic
++                    .downcast_ref::<String>()
++                    .cloned()
++                    .unwrap_or_else(|| "leak check failed".into());
++                message
++                    .lines()
++                    .filter(|line| line.starts_with("Leaked handle"))
++                    .map(str::to_owned)
++                    .collect()
++            }
++        };
++        if leaks.is_empty() {
++            drop(self);
++        } else {
++            // Dropping a context with live handles panics again.
++            std::mem::forget(self);
++        }
++        json!({ "leaks": leaks, "open": open })
++    }
++}
+diff --git a/apps/kira-space-gpui/crates/kira-testhost/src/faults.rs b/apps/kira-space-gpui/crates/kira-testhost/src/faults.rs
+new file mode 100644
+index 000000000..c98b80337
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-testhost/src/faults.rs
+@@ -0,0 +1,60 @@
++//! What went wrong in the app since the last reply: logged errors and panics.
++
++use std::sync::{Mutex, MutexGuard, PoisonError};
++
++use serde::Serialize;
++
++#[derive(Clone, Debug, Serialize)]
++pub(crate) struct Fault {
++    pub(crate) kind: &'static str,
++    pub(crate) message: String,
++}
++
++static FAULTS: Mutex<Vec<Fault>> = Mutex::new(Vec::new());
++
++fn faults() -> MutexGuard<'static, Vec<Fault>> {
++    FAULTS.lock().unwrap_or_else(PoisonError::into_inner)
++}
++
++pub(crate) fn take() -> Vec<Fault> {
++    std::mem::take(&mut *faults())
++}
++
++struct Logger;
++
++impl log::Log for Logger {
++    fn enabled(&self, metadata: &log::Metadata) -> bool {
++        metadata.level() <= log::Level::Warn
++    }
++
++    fn log(&self, record: &log::Record) {
++        if !self.enabled(record.metadata()) {
++            return;
++        }
++        let message = format!("{}: {}", record.target(), record.args());
++        eprintln!("{}: {message}", record.level());
++        if record.level() == log::Level::Error {
++            faults().push(Fault {
++                kind: "log",
++                message,
++            });
++        }
++    }
++
++    fn flush(&self) {}
++}
++
++/// Collects error logs and panic messages from now on.
++pub(crate) fn install() {
++    if log::set_logger(&Logger).is_ok() {
++        log::set_max_level(log::LevelFilter::Warn);
++    }
++    let print = std::panic::take_hook();
++    std::panic::set_hook(Box::new(move |info| {
++        print(info);
++        faults().push(Fault {
++            kind: "panic",
++            message: info.to_string(),
++        });
++    }));
++}
+diff --git a/apps/kira-space-gpui/crates/kira-testhost/src/legacy.rs b/apps/kira-space-gpui/crates/kira-testhost/src/legacy.rs
+new file mode 100644
+index 000000000..a2008627d
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-testhost/src/legacy.rs
+@@ -0,0 +1,245 @@
++//! The harness hook's marks of the `grid` example, as the tree the web grid has: the data grid,
++//! its header cells and viewport, rows, cells. `examples/grid` keeps these marks until its crate
++//! replaces it.
++
++use std::collections::BTreeMap;
++
++use gpui::{Bounds, Pixels, point, px, size};
++use serde_json::{Map, Value, json};
++
++use crate::tree::{Target, rect};
++
++struct Mark {
++    id: String,
++    bounds: Bounds<Pixels>,
++    info: Value,
++}
++
++fn bounds(x: f64, y: f64, w: f64, h: f64) -> Bounds<Pixels> {
++    Bounds {
++        origin: point(px(x as f32), px(y as f32)),
++        size: size(px(w as f32), px(h as f32)),
++    }
++}
++
++fn marks(list: &Value) -> Vec<Mark> {
++    list.as_array()
++        .into_iter()
++        .flatten()
++        .map(|info| {
++            let at = |key: &str| info[key].as_f64().unwrap_or(0.0);
++            Mark {
++                id: info["id"].as_str().unwrap_or_default().to_owned(),
++                bounds: bounds(at("x"), at("y"), at("w"), at("h")),
++                info: info.clone(),
++            }
++        })
++        .collect()
++}
++
++struct Build<'a> {
++    targets: &'a mut Vec<Target>,
++    texts: BTreeMap<String, Value>,
++}
++
++impl Build<'_> {
++    fn node(
++        &mut self,
++        testid: &str,
++        attrs: Map<String, Value>,
++        bounds: Bounds<Pixels>,
++        clip: Bounds<Pixels>,
++        children: impl FnOnce(&mut Self) -> Vec<Value>,
++    ) -> Map<String, Value> {
++        let shown = clip.intersect(&bounds);
++        let shown = (!shown.is_empty()).then_some(shown);
++        let n = self.targets.len();
++        self.targets.push(Target::Legacy(shown));
++        let children = children(self);
++        let mut out = Map::new();
++        out.insert("n".into(), n.into());
++        out.insert("testid".into(), testid.into());
++        out.insert("attrs".into(), attrs.into());
++        out.insert("box".into(), rect(bounds));
++        out.insert("clip".into(), shown.map_or(Value::Null, rect));
++        out.insert("children".into(), children.into());
++        out
++    }
++
++    /// The text and badge marked inside a node, else the text the node's own mark states.
++    fn texts_of(&self, mark: &Mark, clip: Bounds<Pixels>) -> Vec<Value> {
++        let inner: Vec<&Value> = ["text", "badge"]
++            .iter()
++            .filter_map(|part| self.texts.get(&format!("{}/{part}", mark.id)))
++            .collect();
++        let stated = if inner.is_empty() {
++            vec![&mark.info]
++        } else {
++            inner
++        };
++        stated
++            .into_iter()
++            .filter_map(|info| {
++                let text = info["text"].as_str().filter(|text| !text.is_empty())?;
++                let at = |key: &str| info[key].as_f64().unwrap_or(0.0);
++                let area = bounds(at("x"), at("y"), at("w"), at("h"));
++                let shown = clip.intersect(&area);
++                Some(json!({
++                    "text": text,
++                    "box": rect(area),
++                    "clip": if shown.is_empty() { Value::Null } else { rect(shown) },
++                    "runs": [{ "start": 0, "end": text.encode_utf16().count(), "color": info["color"] }],
++                }))
++            })
++            .collect()
++    }
++
++    /// A marked cell with its texts, state and fill.
++    fn cell(
++        &mut self,
++        testid: &str,
++        attrs: Map<String, Value>,
++        mark: &Mark,
++        clip: Bounds<Pixels>,
++    ) -> Value {
++        let texts = self.texts_of(mark, clip);
++        let mut out = self.node(testid, attrs, mark.bounds, clip, |_| texts);
++        if mark.info["selected"] == true {
++            out.insert("selected".into(), true.into());
++        }
++        if let Some(fill) = mark.info["background"].as_str() {
++            out.insert("background".into(), fill.into());
++        }
++        Value::Object(out)
++    }
++}
++
++fn attr(name: &str, value: &str) -> Map<String, Value> {
++    Map::from_iter([(name.to_owned(), Value::from(value))])
++}
++
++/// The data grid subtree from the hook's node list; empty without a grid.
++pub(crate) fn grid(list: &Value, targets: &mut Vec<Target>) -> Vec<Value> {
++    let all = marks(list);
++    let (texts, marked): (Vec<Mark>, Vec<Mark>) = all
++        .into_iter()
++        .partition(|m| m.id.ends_with("/text") || m.id.ends_with("/badge"));
++    let Some(viewport) = marked.iter().find(|m| m.id == "grid-viewport") else {
++        return Vec::new();
++    };
++    let number = |key: &str| {
++        viewport.info["attrs"][key]
++            .as_str()
++            .and_then(|v| v.parse::<f64>().ok())
++            .unwrap_or(0.0)
++    };
++    let body = bounds(number("x"), number("y"), number("width"), number("height"));
++    let mut headers = Vec::new();
++    let mut rows: BTreeMap<usize, Vec<(&str, &Mark)>> = BTreeMap::new();
++    let mut gutter = body.origin.x;
++    let mut others = Vec::new();
++    for mark in &marked {
++        match mark.id.split_once(':') {
++            Some(("grid-header", column)) => headers.push((column, mark)),
++            Some(("grid-gutter", row)) => {
++                gutter = gutter.max(mark.bounds.right());
++                if let Ok(row) = row.parse() {
++                    rows.entry(row).or_default().insert(0, ("", mark));
++                }
++            }
++            Some(("grid-cell", rest)) => {
++                if let Some((row, column)) = rest.split_once(':')
++                    && let Ok(row) = row.parse()
++                {
++                    rows.entry(row).or_default().push((column, mark));
++                }
++            }
++            _ if mark.id != "grid-viewport" => others.push(mark),
++            _ => {}
++        }
++    }
++    headers.sort_by(|a, b| {
++        a.1.bounds
++            .origin
++            .x
++            .partial_cmp(&b.1.bounds.origin.x)
++            .unwrap_or(std::cmp::Ordering::Equal)
++    });
++    // Header cells run past the viewport's sides; the grid does not.
++    let top = headers
++        .iter()
++        .fold(body.origin.y, |top, (_, m)| top.min(m.bounds.origin.y));
++    let whole = Bounds {
++        origin: point(body.origin.x, top),
++        size: size(body.size.width, body.bottom() - top),
++    };
++    // Cells scrolled under the pinned gutter do not show.
++    let cells = Bounds {
++        origin: point(gutter, body.origin.y),
++        size: size((body.right() - gutter).max(px(0.0)), body.size.height),
++    };
++    let mut build = Build {
++        targets,
++        texts: texts.into_iter().map(|m| (m.id, m.info)).collect(),
++    };
++    let data_grid = build.node("data-grid", Map::new(), whole, whole, |build| {
++        let mut kids: Vec<Value> = headers
++            .iter()
++            .map(|(column, mark)| {
++                build.cell("grid-header-cell", attr("data-column", column), mark, whole)
++            })
++            .collect();
++        let mut body_node = build.node("grid-viewport", Map::new(), body, body, |build| {
++            rows.iter_mut()
++                .map(|(row, row_cells)| {
++                    row_cells.sort_by(|a, b| {
++                        a.1.bounds
++                            .origin
++                            .x
++                            .partial_cmp(&b.1.bounds.origin.x)
++                            .unwrap_or(std::cmp::Ordering::Equal)
++                    });
++                    let span = row_cells
++                        .iter()
++                        .map(|(_, m)| m.bounds)
++                        .reduce(|a, b| a.union(&b))
++                        .unwrap_or_default();
++                    let row = row.to_string();
++                    let out = build.node("grid-row", attr("data-row", &row), span, body, |build| {
++                        row_cells
++                            .iter()
++                            .map(|(column, mark)| {
++                                if mark.id.starts_with("grid-gutter:") {
++                                    build.cell("grid-gutter-cell", Map::new(), mark, body)
++                                } else {
++                                    let mut attrs = attr("data-column", column);
++                                    if mark.info["attrs"]["active"] == "true" {
++                                        attrs.insert("data-active".into(), "true".into());
++                                    }
++                                    build.cell("grid-cell", attrs, mark, cells)
++                                }
++                            })
++                            .collect()
++                    });
++                    Value::Object(out)
++                })
++                .collect()
++        });
++        body_node.insert(
++            "scroll".into(),
++            json!({
++                "left": number("scrollLeft"),
++                "top": number("scrollTop"),
++                "width": number("scrollWidth"),
++                "height": number("scrollHeight"),
++            }),
++        );
++        kids.push(Value::Object(body_node));
++        kids
++    });
++    let mut out = vec![Value::Object(data_grid)];
++    for mark in others {
++        out.push(build.cell(&mark.id.clone(), Map::new(), mark, mark.bounds));
++    }
++    out
++}
+diff --git a/apps/kira-space-gpui/crates/kira-testhost/src/main.rs b/apps/kira-space-gpui/crates/kira-testhost/src/main.rs
+index 3740a139e..452bf614a 100644
+--- a/apps/kira-space-gpui/crates/kira-testhost/src/main.rs
++++ b/apps/kira-space-gpui/crates/kira-testhost/src/main.rs
+@@ -1,25 +1,119 @@
+ //! The in-process GPUI host of the UI specs: a view in a test window, driven by JSON lines. The
+ //! protocol is in `docs/architecture/gpui-testing.md`.
+ 
+-use anyhow as _;
+-use async_channel as _;
+-use base64 as _;
+-use gpui as _;
+-use gpui_component as _;
++mod app;
++mod faults;
++mod legacy;
++mod protocol;
++mod shaped;
++mod tree;
++mod views;
++
++use std::io::{BufRead as _, Write as _};
++use std::panic::{AssertUnwindSafe, catch_unwind};
++
+ use gpui_kit_assets as _;
+ use gpui_platform as _;
+-#[cfg(target_os = "linux")]
+-use gpui_renderer_wgpu as _;
+-use grid as _;
+-use harness as _;
+-use kira_backend as _;
+-use kira_ui as _;
+-use kira_wire as _;
+-use log as _;
+-use serde as _;
+-use serde_json as _;
++use serde_json::Value;
++
++use crate::app::ViewContext;
++use crate::protocol::{Command, Error, ErrorKind, Reply};
++
++struct Host {
++    blank: bool,
++    context: Option<ViewContext>,
++}
++
++impl Host {
++    fn command(&mut self, command: Command, reply: &mut Reply) -> Result<(), Error> {
++        let outcome = match command {
++            Command::Open(open) => {
++                if let Some(old) = self.context.take() {
++                    old.close(&mut Reply::default());
++                }
++                let mut context = ViewContext::open(open, self.blank)?;
++                let settled = context.settle();
++                self.context = Some(context);
++                settled
++            }
++            Command::Close => {
++                let context = self.context.take().ok_or_else(no_context)?;
++                reply.result = Some(context.close(reply));
++                return Ok(());
++            }
++            command => {
++                let context = self.context.as_mut().ok_or_else(no_context)?;
++                context.run(command).and_then(|result| {
++                    reply.result = result;
++                    context.settle()
++                })
++            }
++        };
++        match self.context.as_mut() {
++            Some(context) => outcome.and(context.report(reply)),
++            None => outcome,
++        }
++    }
++
++    fn answer(&mut self, line: &str) -> Reply {
++        let mut reply = Reply::default();
++        let outcome = match serde_json::from_str::<Value>(line) {
++            Ok(request) => {
++                reply.id = request["id"].clone();
++                serde_json::from_value::<Command>(request)
++                    .map_err(|error| Error::bad(error.to_string()))
++            }
++            Err(error) => Err(Error::bad(format!("bad JSON: {error}"))),
++        };
++        let outcome = outcome.and_then(|command| {
++            catch_unwind(AssertUnwindSafe(|| self.command(command, &mut reply))).unwrap_or_else(
++                |_| {
++                    // Its state is unknown, and dropping it could panic again.
++                    std::mem::forget(self.context.take());
++                    Err(Error::new(ErrorKind::Panic, "the app panicked"))
++                },
++            )
++        });
++        reply.error = outcome.err();
++        reply.errors.extend(faults::take());
++        reply
++    }
++}
++
++fn no_context() -> Error {
++    Error::new(ErrorKind::Closed, "no view is open")
++}
+ 
+ fn main() {
+-    eprintln!("kira-testhost: the protocol is not served yet");
+-    std::process::exit(2);
++    let mut blank = false;
++    for arg in std::env::args().skip(1) {
++        if arg == "--blank" {
++            blank = true;
++        } else {
++            eprintln!("usage: kira-testhost [--blank]");
++            std::process::exit(2);
++        }
++    }
++    // The `grid` example marks through the harness hook, which this turns on.
++    // SAFETY: no other thread runs yet.
++    unsafe { std::env::set_var("KIRA_POC_HOOK", "1") };
++    faults::install();
++    let mut host = Host {
++        blank,
++        context: None,
++    };
++    for line in std::io::stdin().lock().lines().map_while(Result::ok) {
++        let reply = host.answer(&line);
++        let mut out = std::io::stdout().lock();
++        let written = serde_json::to_writer(&mut out, &reply)
++            .map_err(std::io::Error::from)
++            .and_then(|()| writeln!(out))
++            .and_then(|()| out.flush());
++        if let Err(error) = written {
++            eprintln!("kira-testhost: {error}");
++            break;
++        }
++    }
++    // The context dies with the process; `close` is what checks it.
++    std::mem::forget(host);
+ }
+diff --git a/apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs b/apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs
+new file mode 100644
+index 000000000..a1dae1552
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs
+@@ -0,0 +1,169 @@
++//! The wire of `docs/architecture/gpui-testing.md`: requests and replies.
++
++use kira_backend::message::WireError;
++use serde::{Deserialize, Serialize};
++use serde_json::Value;
++
++use crate::faults::Fault;
++
++#[derive(Debug, Deserialize)]
++#[serde(tag = "cmd", rename_all = "lowercase")]
++pub(crate) enum Command {
++    Open(Open),
++    Close,
++    Mouse {
++        r#type: MouseKind,
++        x: f32,
++        y: f32,
++        #[serde(default)]
++        button: Button,
++        clicks: Option<usize>,
++        #[serde(default)]
++        modifiers: Vec<String>,
++    },
++    Wheel {
++        x: f32,
++        y: f32,
++        dx: f32,
++        dy: f32,
++        #[serde(default)]
++        modifiers: Vec<String>,
++    },
++    Hit {
++        node: usize,
++        x: f32,
++        y: f32,
++    },
++    Key {
++        key: String,
++    },
++    Text {
++        text: String,
++    },
++    Resize {
++        width: f32,
++        height: f32,
++    },
++    Answer {
++        call: u64,
++        #[serde(default)]
++        result: Value,
++        error: Option<WireError>,
++        #[serde(rename = "delayMs")]
++        delay_ms: Option<u64>,
++    },
++    Emit {
++        channel: String,
++        #[serde(default)]
++        payload: Value,
++        window: Option<String>,
++        #[serde(default)]
++        focused: bool,
++    },
++    Stream {
++        stream: u64,
++        data: Option<String>,
++        #[serde(default)]
++        close: bool,
++    },
++    Clock {
++        advance: Option<u64>,
++        #[serde(default)]
++        next: bool,
++    },
++    Clipboard {
++        text: Option<String>,
++    },
++}
++
++#[derive(Debug, Deserialize)]
++pub(crate) struct Open {
++    pub(crate) view: String,
++    #[serde(default)]
++    pub(crate) args: Vec<String>,
++    pub(crate) width: f32,
++    pub(crate) height: f32,
++}
++
++#[derive(Clone, Copy, Debug, Deserialize)]
++#[serde(rename_all = "lowercase")]
++pub(crate) enum MouseKind {
++    Move,
++    Down,
++    Up,
++}
++
++#[derive(Clone, Copy, Debug, Default, Deserialize)]
++#[serde(rename_all = "lowercase")]
++pub(crate) enum Button {
++    #[default]
++    Left,
++    Right,
++    Middle,
++}
++
++#[derive(Clone, Copy, Debug, Serialize)]
++#[serde(rename_all = "kebab-case")]
++pub(crate) enum ErrorKind {
++    NotBuilt,
++    Panic,
++    Closed,
++    BadRequest,
++    Animating,
++}
++
++#[derive(Debug, Serialize)]
++pub(crate) struct Error {
++    pub(crate) kind: ErrorKind,
++    pub(crate) message: String,
++}
++
++impl Error {
++    pub(crate) fn new(kind: ErrorKind, message: impl Into<String>) -> Self {
++        Self {
++            kind,
++            message: message.into(),
++        }
++    }
++
++    pub(crate) fn bad(message: impl Into<String>) -> Self {
++        Self::new(ErrorKind::BadRequest, message)
++    }
++}
++
++#[derive(Debug, Serialize)]
++pub(crate) struct Call {
++    pub(crate) id: u64,
++    pub(crate) method: String,
++    pub(crate) args: Value,
++}
++
++#[derive(Debug, Serialize)]
++#[serde(untagged)]
++pub(crate) enum StreamEvent {
++    Opened { stream: u64, opened: &'static str },
++    Data { stream: u64, data: String },
++    Closed { stream: u64, closed: bool },
++}
++
++#[derive(Debug, Default, Serialize)]
++#[serde(rename_all = "camelCase")]
++pub(crate) struct Reply {
++    pub(crate) id: Value,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub(crate) result: Option<Value>,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub(crate) error: Option<Error>,
++    #[serde(skip_serializing_if = "Vec::is_empty")]
++    pub(crate) calls: Vec<Call>,
++    #[serde(skip_serializing_if = "Vec::is_empty")]
++    pub(crate) cancelled: Vec<u64>,
++    #[serde(skip_serializing_if = "Vec::is_empty")]
++    pub(crate) streams: Vec<StreamEvent>,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub(crate) tree: Option<Value>,
++    #[serde(skip_serializing_if = "Vec::is_empty")]
++    pub(crate) errors: Vec<Fault>,
++    #[serde(skip_serializing_if = "Vec::is_empty")]
++    pub(crate) raw_text: Vec<String>,
++}
+diff --git a/apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs b/apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs
+new file mode 100644
+index 000000000..e4acafb9c
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs
+@@ -0,0 +1,115 @@
++//! The production text system, noting every string it shapes: a string no mark records is text
++//! a spec could never see.
++
++use std::borrow::Cow;
++use std::collections::HashSet;
++use std::sync::{Arc, Mutex, PoisonError};
++
++use gpui::{
++    Bounds, DevicePixels, Font, FontId, FontMetrics, FontRun, GlyphId, Hsla, LineLayout,
++    MissingGlyphSink, Pixels, PlatformTextSystem, RenderGlyphParams, Size, TextRenderingMode,
++};
++
++/// Strings shaped since the last take, each reported once per app context.
++#[derive(Default)]
++pub(crate) struct Shaped {
++    new: Vec<String>,
++    seen: HashSet<String>,
++}
++
++pub(crate) type Log = Arc<Mutex<Shaped>>;
++
++impl Shaped {
++    /// New strings `known` does not list. Those it does stay forgotten.
++    pub(crate) fn unrecorded(log: &Log, known: impl Fn(&str) -> bool) -> Vec<String> {
++        let mut shaped = log.lock().unwrap_or_else(PoisonError::into_inner);
++        let new = std::mem::take(&mut shaped.new);
++        new.into_iter().filter(|text| !known(text)).collect()
++    }
++}
++
++pub(crate) struct Recording {
++    inner: Arc<dyn PlatformTextSystem>,
++    log: Log,
++}
++
++impl Recording {
++    pub(crate) fn new(inner: Arc<dyn PlatformTextSystem>, log: Log) -> Self {
++        Self { inner, log }
++    }
++}
++
++impl PlatformTextSystem for Recording {
++    fn add_fonts(&self, fonts: Vec<Cow<'static, [u8]>>) -> anyhow::Result<()> {
++        self.inner.add_fonts(fonts)
++    }
++
++    fn set_missing_glyph_sink(&self, sink: Option<Arc<dyn MissingGlyphSink>>) {
++        self.inner.set_missing_glyph_sink(sink);
++    }
++
++    fn all_font_names(&self) -> Vec<String> {
++        self.inner.all_font_names()
++    }
++
++    fn font_id(&self, descriptor: &Font) -> anyhow::Result<FontId> {
++        self.inner.font_id(descriptor)
++    }
++
++    fn prewarm_fonts(&self, font_ids: &[FontId]) {
++        self.inner.prewarm_fonts(font_ids);
++    }
++
++    fn font_metrics(&self, font_id: FontId) -> FontMetrics {
++        self.inner.font_metrics(font_id)
++    }
++
++    fn typographic_bounds(
++        &self,
++        font_id: FontId,
++        glyph_id: GlyphId,
++    ) -> anyhow::Result<Bounds<f32>> {
++        self.inner.typographic_bounds(font_id, glyph_id)
++    }
++
++    fn advance(&self, font_id: FontId, glyph_id: GlyphId) -> anyhow::Result<Size<f32>> {
++        self.inner.advance(font_id, glyph_id)
++    }
++
++    fn glyph_for_char(&self, font_id: FontId, ch: char) -> Option<GlyphId> {
++        self.inner.glyph_for_char(font_id, ch)
++    }
++
++    fn glyph_raster_bounds(
++        &self,
++        params: &RenderGlyphParams,
++    ) -> anyhow::Result<Bounds<DevicePixels>> {
++        self.inner.glyph_raster_bounds(params)
++    }
++
++    fn rasterize_glyph(
++        &self,
++        params: &RenderGlyphParams,
++        raster_bounds: Bounds<DevicePixels>,
++    ) -> anyhow::Result<(Size<DevicePixels>, Vec<u8>)> {
++        self.inner.rasterize_glyph(params, raster_bounds)
++    }
++
++    fn layout_line(&self, text: &str, font_size: Pixels, runs: &[FontRun]) -> LineLayout {
++        if !text.trim().is_empty() {
++            let mut shaped = self.log.lock().unwrap_or_else(PoisonError::into_inner);
++            if shaped.seen.insert(text.to_owned()) {
++                shaped.new.push(text.to_owned());
++            }
++        }
++        self.inner.layout_line(text, font_size, runs)
++    }
++
++    fn recommended_rendering_mode(&self, font_id: FontId, font_size: Pixels) -> TextRenderingMode {
++        self.inner.recommended_rendering_mode(font_id, font_size)
++    }
++
++    fn glyph_dilation_for_color(&self, color: Hsla) -> u8 {
++        self.inner.glyph_dilation_for_color(color)
++    }
++}
+diff --git a/apps/kira-space-gpui/crates/kira-testhost/src/tree.rs b/apps/kira-space-gpui/crates/kira-testhost/src/tree.rs
+new file mode 100644
+index 000000000..c3d8b16d0
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-testhost/src/tree.rs
+@@ -0,0 +1,231 @@
++//! The mark tree of a drawn frame as JSON, numbered in paint order.
++
++use gpui::{Bounds, Hitbox, Hsla, Pixels, Quad, Rgba, Role, Toggled, Window};
++use kira_ui::mark::record::{Child, Node, TextNode};
++use serde_json::{Map, Value, json};
++
++/// What `hit` asks about a node of the last tree.
++pub(crate) enum Target {
++    /// Hovered as GPUI's own hit test says, occlusion and content mask included.
++    Marked(Hitbox),
++    /// A harness hook mark, which has no hitbox: the point is inside what shows of it.
++    Legacy(Option<Bounds<Pixels>>),
++    Root,
++}
++
++pub(crate) struct Tree {
++    pub(crate) root: Value,
++    /// By node number.
++    pub(crate) targets: Vec<Target>,
++}
++
++fn round2(value: f32) -> f64 {
++    (f64::from(value) * 100.0).round() / 100.0
++}
++
++pub(crate) fn rect(bounds: Bounds<Pixels>) -> Value {
++    json!({
++        "x": round2(bounds.origin.x.into()),
++        "y": round2(bounds.origin.y.into()),
++        "w": round2(bounds.size.width.into()),
++        "h": round2(bounds.size.height.into()),
++    })
++}
++
++pub(crate) fn hex(color: impl Into<Rgba>) -> String {
++    let color = color.into();
++    let byte = |v: f32| (v * 255.0).round() as u8;
++    let (r, g, b, a) = (byte(color.r), byte(color.g), byte(color.b), byte(color.a));
++    if a == 255 {
++        format!("#{r:02x}{g:02x}{b:02x}")
++    } else {
++        format!("#{r:02x}{g:02x}{b:02x}{a:02x}")
++    }
++}
++
++/// The ARIA name of a role, as far as the two differ.
++fn role_name(role: Role) -> Option<String> {
++    Some(match role {
++        Role::GenericContainer => return None,
++        Role::TextInput | Role::MultilineTextInput => "textbox".into(),
++        Role::CheckBox => "checkbox".into(),
++        Role::ComboBox => "combobox".into(),
++        Role::ListBoxOption | Role::MenuListOption => "option".into(),
++        Role::Cell => "cell".into(),
++        Role::GridCell => "gridcell".into(),
++        other => format!("{other:?}").to_lowercase(),
++    })
++}
++
++/// The widest border a strip is taken for, logical px.
++const STRIP: f32 = 4.0;
++
++/// Quads painted exactly on a box: the element's own fill and border.
++struct Paint {
++    quads: Vec<Quad>,
++    scale: f32,
++}
++
++impl Paint {
++    /// The topmost fill and border on `bounds`.
++    fn on(&self, bounds: Bounds<Pixels>) -> (Option<Hsla>, Option<Hsla>) {
++        let near =
++            |scaled: f32, logical: Pixels| (scaled / self.scale - f32::from(logical)).abs() < 1.0;
++        let mut fill: Option<(u32, Hsla)> = None;
++        let mut border: Option<(u32, Hsla)> = None;
++        for quad in &self.quads {
++            let b = quad.bounds;
++            if !(near(b.origin.x.0, bounds.origin.x)
++                && near(b.origin.y.0, bounds.origin.y)
++                && near(b.size.width.0, bounds.size.width)
++                && near(b.size.height.0, bounds.size.height))
++            {
++                continue;
++            }
++            // GPUI paints a square border as the quad masked to thin strips, filled with the
++            // border's colour.
++            let shown = b.intersect(&quad.content_mask.bounds).size;
++            let thin = |shown: f32, whole: f32| shown < whole && shown <= STRIP * self.scale;
++            let strip =
++                thin(shown.width.0, b.size.width.0) || thin(shown.height.0, b.size.height.0);
++            if let Some(color) = quad.background.as_solid().filter(|c| c.a > 0.0) {
++                let slot = if strip { &mut border } else { &mut fill };
++                if slot.is_none_or(|(order, _)| order <= quad.order) {
++                    *slot = Some((quad.order, color));
++                }
++            }
++            let w = quad.border_widths;
++            let edged = [w.top.0, w.right.0, w.bottom.0, w.left.0]
++                .iter()
++                .any(|width| *width > 0.0);
++            if edged
++                && quad.border_color.a > 0.0
++                && border.is_none_or(|(order, _)| order <= quad.order)
++            {
++                border = Some((quad.order, quad.border_color));
++            }
++        }
++        (fill.map(|f| f.1), border.map(|b| b.1))
++    }
++}
++
++struct Build {
++    paint: Paint,
++    targets: Vec<Target>,
++}
++
++impl Build {
++    fn next(&mut self, target: Target) -> usize {
++        self.targets.push(target);
++        self.targets.len() - 1
++    }
++
++    fn child(&mut self, child: &Child) -> Value {
++        match child {
++            Child::Node(node) => self.node(node),
++            Child::Text(text) => text_json(text),
++        }
++    }
++
++    fn node(&mut self, node: &Node) -> Value {
++        let n = self.next(Target::Marked(node.hitbox.clone()));
++        let mut out = Map::new();
++        out.insert("n".into(), n.into());
++        out.insert("testid".into(), node.testid.as_str().into());
++        let attrs: Map<String, Value> = node
++            .data
++            .iter()
++            .map(|(name, value)| (format!("data-{name}"), value.as_str().into()))
++            .collect();
++        out.insert("attrs".into(), attrs.into());
++        let mut put = |key: &str, value: Option<Value>| {
++            if let Some(value) = value {
++                out.insert(key.into(), value);
++            }
++        };
++        put("role", node.role.and_then(role_name).map(Value::from));
++        put("label", node.label.clone().map(Value::from));
++        put("value", node.value.clone().map(Value::from));
++        put("selected", node.selected.map(Value::from));
++        put("expanded", node.expanded.map(Value::from));
++        put(
++            "checked",
++            node.checked.map(|toggled| {
++                Value::from(match toggled {
++                    Toggled::True => "true",
++                    Toggled::False => "false",
++                    Toggled::Mixed => "mixed",
++                })
++            }),
++        );
++        put("disabled", node.disabled.then_some(Value::Bool(true)));
++        put("focused", node.focused.then_some(Value::Bool(true)));
++        let (fill, border) = self.paint.on(node.bounds);
++        put("background", fill.map(|c| hex(c).into()));
++        put("border", border.map(|c| hex(c).into()));
++        put(
++            "scroll",
++            node.scroll.map(|s| {
++                json!({
++                    "left": round2(s.left.into()),
++                    "top": round2(s.top.into()),
++                    "width": round2(s.width.into()),
++                    "height": round2(s.height.into()),
++                })
++            }),
++        );
++        out.insert("box".into(), rect(node.bounds));
++        out.insert("clip".into(), node.clip.map_or(Value::Null, rect));
++        let children: Vec<Value> = node.children.iter().map(|c| self.child(c)).collect();
++        out.insert("children".into(), children.into());
++        Value::Object(out)
++    }
++}
++
++/// `start` and `end` count UTF-16 units, as a JavaScript string does.
++fn text_json(text: &TextNode) -> Value {
++    let units = |byte: usize| {
++        text.text
++            .get(..byte)
++            .map_or(0, |head| head.encode_utf16().count())
++    };
++    let runs: Vec<Value> = text
++        .runs
++        .iter()
++        .map(|(range, color)| {
++            json!({ "start": units(range.start), "end": units(range.end), "color": hex(*color) })
++        })
++        .collect();
++    json!({
++        "text": text.text,
++        "box": rect(text.bounds),
++        "clip": text.clip.map_or(Value::Null, rect),
++        "runs": runs,
++    })
++}
++
++/// The root covers the window; `legacy` adds the subtrees a harness hook view marked.
++pub(crate) fn build(
++    children: &[Child],
++    window: &Window,
++    legacy: impl FnOnce(&mut Vec<Target>) -> Vec<Value>,
++) -> Tree {
++    let mut build = Build {
++        paint: Paint {
++            quads: window.painted_quads(),
++            scale: window.scale_factor(),
++        },
++        targets: Vec::new(),
++    };
++    let n = build.next(Target::Root);
++    let mut kids: Vec<Value> = children.iter().map(|c| build.child(c)).collect();
++    kids.extend(legacy(&mut build.targets));
++    let view = Bounds {
++        origin: gpui::Point::default(),
++        size: window.viewport_size(),
++    };
++    Tree {
++        root: json!({ "n": n, "box": rect(view), "clip": rect(view), "children": kids }),
++        targets: build.targets,
++    }
++}
+diff --git a/apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs b/apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs
+new file mode 100644
+index 000000000..f2b9d7186
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs
+@@ -0,0 +1,30 @@
++//! The views a spec can open by name.
++
++mod probe;
++
++use std::sync::Arc;
++
++use gpui::{AnyView, App, AppContext as _, Global, Window};
++use kira_backend::fake::Fake;
++
++/// What a view gets besides its arguments.
++pub(crate) struct Env {
++    pub(crate) backend: Arc<Fake>,
++}
++
++impl Global for Env {}
++
++pub(crate) fn build(
++    name: &str,
++    args: Vec<String>,
++    window: &mut Window,
++    cx: &mut App,
++) -> Option<AnyView> {
++    match name {
++        "grid" => Some(grid::build(grid::parse_args(args), window, cx).into()),
++        "probe" => Some(cx.new(|cx| probe::Probe::new(window, cx)).into()),
++        _ => None,
++    }
++}
++
++pub(crate) const BUILT: [&str; 2] = ["grid", "probe"];
+diff --git a/apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs b/apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs
+new file mode 100644
+index 000000000..dda5c8007
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs
+@@ -0,0 +1,513 @@
++//! One view with every case the driver contract needs: text shapes, clicks that must wait,
++//! visibility, focus and typing, timers and calls, and ways to fail.
++
++use std::sync::Arc;
++use std::time::Duration;
++
++use gpui::{
++    AppContext as _, ClipboardItem, Context, Entity, FocusHandle, InteractiveElement as _,
++    IntoElement, KeyBinding, KeyDownEvent, ParentElement as _, Render, Role, ScrollHandle,
++    SharedString, StatefulInteractiveElement as _, Styled as _, Task, Toggled, Window, actions,
++    div, px, rgb,
++};
++use gpui_component::input::{InputEvent, InputState};
++use kira_backend::Backend;
++use kira_ui::{button, mark, text, text_input};
++use kira_wire::Json;
++
++use super::Env;
++
++actions!(probe, [FocusNext, FocusPrev]);
++
++const CONTEXT: &str = "Probe";
++const DEBOUNCE: Duration = Duration::from_millis(300);
++const SHORT: Duration = Duration::from_millis(100);
++const POPUP: Duration = Duration::from_millis(200);
++const ROWS: usize = 20;
++const OPTIONS: [&str; 3] = ["red", "green", "blue"];
++
++#[derive(Default)]
++pub(crate) struct Probe {
++    clicks: usize,
++    enabled_later: bool,
++    popup: bool,
++    under_clicks: usize,
++    removed: bool,
++    checked: bool,
++    select_open: bool,
++    color: Option<SharedString>,
++    submitted: Option<SharedString>,
++    escaped: bool,
++    pasted: Option<SharedString>,
++    searched: Option<SharedString>,
++    ticks: usize,
++    held: Option<SharedString>,
++    results: Vec<SharedString>,
++    late: Option<SharedString>,
++    panel: bool,
++    raw: bool,
++    name: Option<Entity<InputState>>,
++    second: Option<Entity<InputState>>,
++    search: Option<Entity<InputState>>,
++    check_focus: Option<FocusHandle>,
++    scroll: ScrollHandle,
++    debounce: Option<Task<()>>,
++    ticking: Option<Task<()>>,
++    late_call: Option<Task<()>>,
++}
++
++fn shown(result: Result<Json, kira_backend::CallError>) -> SharedString {
++    match result {
++        Ok(Json::String(text)) => text.into(),
++        Ok(other) => other.to_string().into(),
++        Err(error) => format!("error: {error}").into(),
++    }
++}
++
++impl Probe {
++    pub(crate) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
++        cx.bind_keys([
++            KeyBinding::new("tab", FocusNext, Some(CONTEXT)),
++            KeyBinding::new("shift-tab", FocusPrev, Some(CONTEXT)),
++        ]);
++        let name = cx.new(|cx| InputState::new(window, cx).placeholder("Name"));
++        let second = cx.new(|cx| InputState::new(window, cx).placeholder("Second"));
++        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Search"));
++        cx.subscribe(&name, |this, state, event: &InputEvent, cx| {
++            if matches!(event, InputEvent::PressEnter { .. }) {
++                this.submitted = Some(state.read(cx).value());
++            }
++            cx.notify();
++        })
++        .detach();
++        cx.subscribe(&second, |_, _, _: &InputEvent, cx| cx.notify())
++            .detach();
++        cx.subscribe(&search, |this, state, event: &InputEvent, cx| {
++            if !matches!(event, InputEvent::Change) {
++                return;
++            }
++            let value = state.read(cx).value();
++            // A new keystroke drops the pending run.
++            this.debounce = Some(cx.spawn(async move |this, cx| {
++                cx.background_executor().timer(DEBOUNCE).await;
++                this.update(cx, |this, cx| {
++                    this.searched = Some(value);
++                    cx.notify();
++                })
++                .ok();
++            }));
++            cx.notify();
++        })
++        .detach();
++        Self {
++            panel: true,
++            name: Some(name),
++            second: Some(second),
++            search: Some(search),
++            check_focus: Some(cx.focus_handle().tab_stop(true)),
++            ..Self::default()
++        }
++    }
++
++    /// Changes the view after `after` on the app's clock.
++    fn later(cx: &mut Context<Self>, after: Duration, change: fn(&mut Self)) {
++        cx.spawn(async move |this, cx| {
++            cx.background_executor().timer(after).await;
++            this.update(cx, |this, cx| {
++                change(this);
++                cx.notify();
++            })
++            .ok();
++        })
++        .detach();
++    }
++
++    fn call(
++        cx: &mut Context<Self>,
++        method: &'static str,
++        take: fn(&mut Self, SharedString),
++    ) -> Task<()> {
++        let backend: Arc<dyn Backend> = cx.global::<Env>().backend.clone();
++        let call = backend.call_raw(method, Json::Array(Vec::new()));
++        cx.spawn(async move |this, cx| {
++            let result = shown(call.await);
++            this.update(cx, |this, cx| {
++                take(this, result);
++                cx.notify();
++            })
++            .ok();
++        })
++    }
++
++    fn texts(&self) -> impl IntoElement {
++        let items = ["alpha", "beta", "gamma"]
++            .map(|name| mark("item", div().child(text(format!("item {name}")))).data("name", name));
++        div()
++            .child(mark("greeting", div().child(text("Hello World"))))
++            .child(mark("whitespace", div().child(text("  spaced    out  "))))
++            .child(mark(
++                "wrapped",
++                div()
++                    .w(px(120.))
++                    .child(text("a line long enough to wrap onto a second one")),
++            ))
++            .child(mark(
++                "pieces",
++                div().flex().child(text("Con")).child(text("cat")),
++            ))
++            .child(mark("list", div().flex().gap_2().children(items)))
++            .child(mark(
++                "card",
++                div().child(mark("badge", div().child(text("new")))),
++            ))
++            .child(mark("twin", div().child(text("twin"))))
++            .child(mark("twin", div().child(text("twin"))))
++            .child(mark(
++                "swatch",
++                div()
++                    .w(px(40.))
++                    .h(px(10.))
++                    .bg(rgb(0x336699))
++                    .border_1()
++                    .border_color(rgb(0xff8800)),
++            ))
++    }
++
++    fn clicks(&self, cx: &mut Context<Self>) -> impl IntoElement {
++        let count = format!("clicked {}", self.clicks);
++        let under = format!("under {}", self.under_clicks);
++        div()
++            .flex()
++            .flex_wrap()
++            .gap_2()
++            .child(
++                button("normal", "Normal").on_click(cx.listener(|this, _, _, cx| {
++                    this.clicks += 1;
++                    cx.notify();
++                })),
++            )
++            .child(mark("count", div().child(text(count))))
++            .child(
++                div()
++                    .relative()
++                    .child(button("covered", "Covered"))
++                    .child(mark(
++                        "cover",
++                        div().absolute().top_0().left_0().size_full().occlude(),
++                    )),
++            )
++            .child(button("disabled", "Disabled").disabled(true))
++            .child(
++                button("enable", "Enable soon").on_click(cx.listener(|_, _, _, cx| {
++                    Self::later(cx, SHORT, |this| this.enabled_later = true);
++                })),
++            )
++            .child(button("enabled-after-timer", "Later").disabled(!self.enabled_later))
++            .child(
++                button("popup-open", "Popup").on_click(cx.listener(|this, _, _, cx| {
++                    this.popup = true;
++                    cx.notify();
++                    Self::later(cx, POPUP, |this| this.popup = false);
++                })),
++            )
++            .child(
++                div()
++                    .relative()
++                    .child(
++                        button("under", "Under").on_click(cx.listener(|this, _, _, cx| {
++                            this.under_clicks += 1;
++                            cx.notify();
++                        })),
++                    )
++                    .children(self.popup.then(|| {
++                        mark(
++                            "popup",
++                            div()
++                                .absolute()
++                                .top_0()
++                                .left_0()
++                                .size_full()
++                                .occlude()
++                                .bg(rgb(0x444444)),
++                        )
++                    })),
++            )
++            .child(mark("under-count", div().child(text(under))))
++    }
++
++    fn visibility(&self, cx: &mut Context<Self>) -> impl IntoElement {
++        let rows = (0..ROWS).map(|row| {
++            mark("row", div().h(px(20.)).child(text(format!("row {row}"))))
++                .data("index", row.to_string())
++        });
++        div()
++            .flex()
++            .gap_2()
++            .child(mark("zero", div().w(px(0.)).h(px(0.))))
++            .child(
++                div()
++                    .h(px(0.))
++                    .overflow_hidden()
++                    .child(mark("clipped", div().child(text("clipped away")))),
++            )
++            .child(
++                mark(
++                    "scroller",
++                    div()
++                        .id("scroller")
++                        .w(px(160.))
++                        .h(px(100.))
++                        .overflow_y_scroll()
++                        .track_scroll(&self.scroll)
++                        .children(rows),
++                )
++                .scroll(&self.scroll),
++            )
++            .children((!self.removed).then(|| mark("removable", div().child(text("here for now")))))
++            .child(
++                button("remove", "Remove").on_click(cx.listener(|this, _, _, cx| {
++                    this.removed = true;
++                    cx.notify();
++                })),
++            )
++    }
++
++    fn typing(&self, cx: &mut Context<Self>) -> impl IntoElement {
++        let inputs = [
++            ("name", &self.name),
++            ("second", &self.second),
++            ("search", &self.search),
++        ]
++        .into_iter()
++        .filter_map(|(id, state)| Some(div().w(px(160.)).child(text_input(id, state.as_ref()?))));
++        let toggled = if self.checked {
++            Toggled::True
++        } else {
++            Toggled::False
++        };
++        let toggle = |this: &mut Self, cx: &mut Context<Self>| {
++            this.checked = !this.checked;
++            cx.notify();
++        };
++        let checkbox = self.check_focus.as_ref().map(|focus| {
++            mark(
++                "agree",
++                div()
++                    .id("agree")
++                    .role(Role::CheckBox)
++                    .aria_label("Agree")
++                    .aria_toggled(toggled)
++                    .track_focus(focus)
++                    .on_click(cx.listener(move |this, _, _, cx| toggle(this, cx)))
++                    .child(text(if self.checked {
++                        "[x] Agree"
++                    } else {
++                        "[ ] Agree"
++                    })),
++            )
++            .focus(focus)
++        });
++        div()
++            .flex()
++            .flex_wrap()
++            .gap_2()
++            .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
++                if event.keystroke.key == "escape" {
++                    this.escaped = true;
++                    cx.notify();
++                }
++            }))
++            .children(inputs)
++            .children(checkbox)
++            .children(self.submitted.as_ref().map(|value| {
++                mark(
++                    "submitted",
++                    div().child(text(format!("submitted: {value}"))),
++                )
++            }))
++            .children(
++                self.escaped
++                    .then(|| mark("escaped", div().child(text("escaped")))),
++            )
++            .children(
++                self.searched
++                    .as_ref()
++                    .map(|value| mark("searched", div().child(text(format!("searched: {value}"))))),
++            )
++    }
++
++    fn choosing(&self, cx: &mut Context<Self>) -> impl IntoElement {
++        let chosen = self.color.clone().unwrap_or_else(|| "none".into());
++        let options = self.select_open.then(|| {
++            let items = OPTIONS.map(|color| {
++                mark(
++                    "option",
++                    div()
++                        .id(color)
++                        .role(Role::ListBoxOption)
++                        .aria_selected(self.color.as_deref() == Some(color))
++                        .on_click(cx.listener(move |this, _, _, cx| {
++                            this.color = Some(color.into());
++                            this.select_open = false;
++                            cx.notify();
++                        }))
++                        .child(text(color)),
++                )
++                .data("value", color)
++            });
++            mark(
++                "options",
++                div().id("options").role(Role::ListBox).children(items),
++            )
++        });
++        div()
++            .flex()
++            .gap_2()
++            .child(
++                button("select", chosen).on_click(cx.listener(|this, _, _, cx| {
++                    this.select_open = !this.select_open;
++                    cx.notify();
++                })),
++            )
++            .children(options)
++            .child(button("copy", "Copy").on_click(cx.listener(|_, _, _, cx| {
++                cx.write_to_clipboard(ClipboardItem::new_string("copied text".into()));
++            })))
++            .child(
++                button("paste", "Paste").on_click(cx.listener(|this, _, _, cx| {
++                    this.pasted = cx
++                        .read_from_clipboard()
++                        .and_then(|item| item.text())
++                        .map(Into::into);
++                    cx.notify();
++                })),
++            )
++            .children(
++                self.pasted
++                    .as_ref()
++                    .map(|value| mark("pasted", div().child(text(value.clone())))),
++            )
++    }
++
++    fn calling(&self, cx: &mut Context<Self>) -> impl IntoElement {
++        let ticks = format!("ticks {}", self.ticks);
++        let results = self
++            .results
++            .iter()
++            .map(|result| mark("result", div().child(text(result.clone()))));
++        let panel = self.panel.then(|| {
++            mark(
++                "panel",
++                div()
++                    .flex()
++                    .gap_2()
++                    .child(
++                        button("late", "Load late").on_click(cx.listener(|this, _, _, cx| {
++                            this.late_call =
++                                Some(Self::call(cx, "Probe.late", |this, v| this.late = Some(v)));
++                        })),
++                    )
++                    .child(button("close-panel", "Close panel").on_click(cx.listener(
++                        |this, _, _, cx| {
++                            this.panel = false;
++                            this.late_call = None;
++                            cx.notify();
++                        },
++                    ))),
++            )
++        });
++        div()
++            .flex()
++            .flex_wrap()
++            .gap_2()
++            .child(
++                button("tick", "Tick").on_click(cx.listener(|this, _, _, cx| {
++                    this.ticking = Some(cx.spawn(async move |this, cx| {
++                        loop {
++                            cx.background_executor().timer(SHORT).await;
++                            let alive = this.update(cx, |this, cx| {
++                                this.ticks += 1;
++                                cx.notify();
++                            });
++                            if alive.is_err() {
++                                return;
++                            }
++                        }
++                    }));
++                })),
++            )
++            .child(mark("ticks", div().child(text(ticks))))
++            .child(
++                button("held", "Held call").on_click(cx.listener(|_, _, _, cx| {
++                    Self::call(cx, "Probe.held", |this, v| this.held = Some(v)).detach();
++                })),
++            )
++            .children(
++                self.held
++                    .as_ref()
++                    .map(|value| mark("held-result", div().child(text(value.clone())))),
++            )
++            .child(
++                button("two", "Two calls").on_click(cx.listener(|_, _, _, cx| {
++                    for method in ["Probe.first", "Probe.second"] {
++                        Self::call(cx, method, |this, v| this.results.push(v)).detach();
++                    }
++                })),
++            )
++            .children(results)
++            .children(panel)
++            .children(
++                self.late
++                    .as_ref()
++                    .map(|value| mark("late-result", div().child(text(value.clone())))),
++            )
++    }
++
++    fn failing(cx: &mut Context<Self>) -> impl IntoElement {
++        div()
++            .flex()
++            .gap_2()
++            .child(button("panic", "Panic").on_click(cx.listener(|_, _, _, _| {
++                panic!("probe: asked to panic");
++            })))
++            .child(
++                button("log-error", "Log error").on_click(cx.listener(|_, _, _, _| {
++                    log::error!("probe: asked to log an error");
++                })),
++            )
++            // Its value says other than what it draws.
++            .child(mark("lying", div().child(text("drawn"))).data("value", "claimed"))
++            .child(
++                button("raw", "Show raw text").on_click(cx.listener(|this, _, _, cx| {
++                    this.raw = true;
++                    cx.notify();
++                })),
++            )
++    }
++}
++
++impl Render for Probe {
++    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        mark(
++            "probe",
++            div()
++                .key_context(CONTEXT)
++                .on_action(cx.listener(|_, _: &FocusNext, window, cx| window.focus_next(cx)))
++                .on_action(cx.listener(|_, _: &FocusPrev, window, cx| window.focus_prev(cx)))
++                .size_full()
++                .flex()
++                .flex_col()
++                .gap_2()
++                .p_2()
++                .child(self.texts())
++                .child(self.clicks(cx))
++                .child(self.visibility(cx))
++                .child(self.typing(cx))
++                .child(self.choosing(cx))
++                .child(self.calling(cx))
++                .child(Self::failing(cx))
++                // Drawn without `text`: what `rawText` must report.
++                .children(self.raw.then_some("unrecorded raw text")),
++        )
++    }
++}
+diff --git a/apps/kira-space-gpui/specs/parity.spec.ts b/apps/kira-space-gpui/specs/parity.spec.ts
+index c3b71f3f5..b9675e22f 100644
+--- a/apps/kira-space-gpui/specs/parity.spec.ts
++++ b/apps/kira-space-gpui/specs/parity.spec.ts
+@@ -3,19 +3,22 @@
+ // test shows as a different selected cell, not only as a moved box.
+ 
+ import { afterAll, beforeAll, expect, test } from 'bun:test';
+-import { type App, type HostKind, launch, type NodeInfo } from './driver';
++import { type App, launch, type NodeInfo } from './driver';
++import { launchTestHost, type TestHostApp } from './testhost';
+ 
+ const BIG_ROWS = `${import.meta.dir}/../examples/grid/testdata/big-rows.json`;
+ const BOX_TOLERANCE = 1;
+ 
+ let windowApp: App;
+-let inprocess: App;
++let inprocess: TestHostApp;
+ let steps = 0;
+ 
+-const start = (host: HostKind) =>
+-  launch('grid', ['--fixture', BIG_ROWS], { KIRA_POC_WINDOW: '746x440', KIRA_POC_HOST: host });
++const ARGS = ['--fixture', BIG_ROWS];
+ 
+-const both = async <T>(f: (app: App) => Promise<T>): Promise<[T, T]> => [
++/** What a scenario step drives, on either side. */
++type Driven = Pick<App, 'mouse' | 'wheel' | 'press' | 'type' | 'clipboard' | 'frame' | 'nodes'>;
++
++const both = async <T>(f: (app: Driven) => Promise<T>): Promise<[T, T]> => [
+   await f(windowApp),
+   await f(inprocess),
+ ];
+@@ -25,10 +28,17 @@ const ids = (nodes: NodeInfo[]) => nodes.map((n) => n.id);
+ const selected = (nodes: NodeInfo[]) =>
+   ids(nodes.filter((n) => n.selected && !n.id.endsWith('/text')));
+ 
++// The window hook also lists each text and the viewport on their own; the host's tree holds them
++// inside their cells.
++const cellsOf = (nodes: NodeInfo[]) =>
++  nodes
++    .filter((n) => !/\/(text|badge)$/.test(n.id) && n.id !== 'grid-viewport')
++    .sort((a, b) => a.id.localeCompare(b.id));
++
+ // Compares everything a spec can read, and returns the window's picture of the state.
+ const same = async (step: string): Promise<NodeInfo[]> => {
+   steps += 1;
+-  const [a, b] = await both((app) => app.nodes(''));
++  const [a, b] = (await both((app) => app.nodes(''))).map(cellsOf);
+   expect({ step, ids: ids(b) }).toEqual({ step, ids: ids(a) });
+   const moved = a.flatMap((n, i) => {
+     const m = b[i];
+@@ -64,12 +74,11 @@ const click = async ([x, y]: Point, clicks = 1) => {
+ };
+ 
+ beforeAll(async () => {
+-  windowApp = await start('window');
+-  inprocess = await start('inprocess');
+-  await both(async (app) => {
+-    await app.node('grid-cell:0:id').waitVisible();
+-    await app.setClipboard('');
+-  });
++  windowApp = await launch('grid', ARGS, { KIRA_POC_WINDOW: '746x440' });
++  inprocess = await launchTestHost('grid', ARGS, 746, 440);
++  await windowApp.node('grid-cell:0:id').waitVisible();
++  await windowApp.setClipboard('');
++  await inprocess.setClipboard('');
+ }, 600_000);
+ 
+ afterAll(async () => {
+diff --git a/apps/kira-space-gpui/specs/testhost.ts b/apps/kira-space-gpui/specs/testhost.ts
+new file mode 100644
+index 000000000..60ca09d29
+--- /dev/null
++++ b/apps/kira-space-gpui/specs/testhost.ts
+@@ -0,0 +1,126 @@
++// The `grid` view on `kira-testhost`, seen through the node list the window hook gives, so a spec
++// can compare the two hosts. Protocol: `docs/architecture/gpui-testing.md`.
++
++import { spawn } from 'node:child_process';
++import { createInterface } from 'node:readline';
++import { binary, buildCrate } from './cargo';
++import type { Button, Modifier, NodeInfo } from './driver';
++
++interface Rect {
++  x: number;
++  y: number;
++  w: number;
++  h: number;
++}
++
++interface TreeNode {
++  testid?: string;
++  attrs?: Record<string, string>;
++  selected?: boolean;
++  box: Rect;
++  text?: string;
++  children?: TreeNode[];
++}
++
++interface Reply {
++  result?: unknown;
++  error?: { kind: string; message: string };
++  errors?: { message: string }[];
++  tree?: TreeNode;
++}
++
++/** The hook's id of a node of the data grid. */
++const idOf = (node: TreeNode, row: string): string => {
++  const column = node.attrs?.['data-column'];
++  if (node.testid === 'grid-header-cell') return `grid-header:${column}`;
++  if (node.testid === 'grid-gutter-cell') return `grid-gutter:${row}`;
++  if (node.testid === 'grid-cell') return `grid-cell:${row}:${column}`;
++  return node.testid ?? '';
++};
++
++const WRAPPERS = new Set(['', 'data-grid', 'grid-viewport', 'grid-row']);
++
++const listOf = (node: TreeNode, row: string, into: NodeInfo[]): NodeInfo[] => {
++  const id = idOf(node, row);
++  if (node.text === undefined && !WRAPPERS.has(id)) {
++    into.push({
++      id,
++      ...node.box,
++      text: node.children?.find((child) => child.text !== undefined)?.text ?? '',
++      color: '',
++      background: null,
++      fontSize: 0,
++      selected: node.selected ?? false,
++      attrs: node.attrs ?? {},
++    });
++    return into;
++  }
++  for (const child of node.children ?? []) listOf(child, node.attrs?.['data-row'] ?? row, into);
++  return into;
++};
++
++export const launchTestHost = async (
++  view: string,
++  args: string[],
++  width: number,
++  height: number,
++) => {
++  buildCrate('kira-testhost', process.env);
++  const proc = spawn(binary('kira-testhost'), [], { stdio: ['pipe', 'pipe', 'inherit'] });
++  const waiting: Array<(line: string) => void> = [];
++  createInterface({ input: proc.stdout }).on('line', (line) => waiting.shift()?.(line));
++  let tree: TreeNode = { box: { x: 0, y: 0, w: 0, h: 0 } };
++  let id = 0;
++
++  const send = async (cmd: string, fields: Record<string, unknown> = {}): Promise<unknown> => {
++    const line = new Promise<string>((done, fail) => {
++      proc.once('exit', () => fail(new Error(`kira-testhost exited during ${cmd}`)));
++      waiting.push(done);
++    });
++    id += 1;
++    proc.stdin.write(`${JSON.stringify({ id, cmd, ...fields })}\n`);
++    const reply = JSON.parse(await line) as Reply;
++    proc.removeAllListeners('exit');
++    const failure = reply.error ?? reply.errors?.[0];
++    if (failure) throw new Error(`${cmd}: ${failure.message}`);
++    if (reply.tree) tree = reply.tree;
++    return reply.result;
++  };
++
++  await send('open', { view, args, width, height, storage: {}, now: 0, windowKey: 'main' });
++
++  return {
++    mouse: async (
++      type: 'move' | 'down' | 'up',
++      x: number,
++      y: number,
++      modifiers: Modifier[] = [],
++      clicks = 1,
++      button: Button = 'left',
++    ): Promise<void> => {
++      await send('mouse', { type, x, y, modifiers, clicks, button });
++    },
++    wheel: async (x: number, y: number, dx: number, dy: number): Promise<void> => {
++      await send('wheel', { x, y, dx, dy });
++    },
++    press: async (key: string): Promise<boolean> =>
++      ((await send('key', { key })) as { handled: boolean }).handled,
++    type: async (text: string): Promise<void> => {
++      await send('text', { text });
++    },
++    clipboard: async (): Promise<string | null> =>
++      ((await send('clipboard')) as { text: string | null }).text,
++    setClipboard: async (text: string): Promise<void> => {
++      await send('clipboard', { text });
++    },
++    // Every reply comes after a full draw.
++    frame: async (): Promise<void> => {},
++    nodes: async (prefix: string): Promise<NodeInfo[]> =>
++      listOf(tree, '', []).filter((node) => node.id.startsWith(prefix)),
++    close: async (): Promise<void> => {
++      proc.stdin.end();
++    },
++  };
++};
++
++export type TestHostApp = Awaited<ReturnType<typeof launchTestHost>>;
+diff --git a/docs/architecture/gpui-testing.md b/docs/architecture/gpui-testing.md
+index 40cb25ec6..0cfe2c4ba 100644
+--- a/docs/architecture/gpui-testing.md
++++ b/docs/architecture/gpui-testing.md
+@@ -113,3 +113,28 @@ checked, text, colour and disabled come from the drawn element.
+ - A call no mock answers fails the test at teardown.
+ - `toBeVisible` needs a non-empty box with a non-empty `clip`: an element scrolled out of sight is not visible here,
+   though Playwright accepts it. Actions scroll into view first.
++
++## Host internals
++
++`crates/kira-testhost`, layer `test`. One app context is a `TestAppContext` with the platform's own text system,
++the bundled Inter and JetBrains Mono, reduced motion and GPUI leak detection.
++
++Views: `grid` (arguments of `examples/grid`) and `probe` (no arguments), one case per driver contract item, in
++`src/views/probe.rs`. A new view is one arm in `src/views/mod.rs`. `storage`, `now` and `windowKey` are accepted and
++not read by either.
++
++Choices the wire leaves open:
++
++- `runs` offsets count UTF-16 units, as a JavaScript string does.
++- `key` and `text` send key down, then key up: GPUI clicks a focused element when `enter` or `space` is released.
++- `background` and `border` come from quads painted on a mark's exact box. Two elements on one box are not told
++  apart.
++- `top` of `hit` is the last node in paint order hovered at the point.
++
++`grid` marks through `harness/src/hook.rs`, not `kira_ui::mark`. The host rebuilds its node list into the web
++grid's shape (`data-grid`, `grid-header-cell`, `grid-viewport`, `grid-row`, `grid-gutter-cell`, `grid-cell`); the
++active cell carries `data-active`. For this view `rawText` is not reported, and `hit` is geometry, not a hitbox.
++`close` reports a leaked `TableState` and `SelectionEvents` for it: the table of `gpui-component` outlives its
++window once it has been drawn.
++
++`apps/kira-space-gpui/specs/parity.spec.ts` runs one grid scenario on a real window and on this host.
+diff --git a/docs/architecture/primitives.md b/docs/architecture/primitives.md
+index 1dc079f11..b4f8bdc8b 100644
+--- a/docs/architecture/primitives.md
++++ b/docs/architecture/primitives.md
+@@ -9,6 +9,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
+ | Agent sandbox tool denials (read-only edits, network-off web tools) | `internal/harness` | `sandbox-denies` | Provider sandbox denial or install prefix: `SandboxDenies`, `InstallPrefix`; only for an owner-picked sandbox, Kira adds no deny of its own (N25); providers keep config dirs, protect lists, `QuietEnv`, `APIHosts` |
+ | Backend access from Rust | `apps/kira-space-gpui/crates/kira-backend` | - | Any Go call, event, stream or host call from the GPUI app: `Backend`, `start`, `HostCalls`; `fake::Fake` in tests; never a second codec or pipe client |
+ | Element marks (test id, `data-*`, state, text read from the drawn element) | `apps/kira-space-gpui/crates/kira-ui/src/mark.rs` | - | A view a UI spec must reach: `mark`, `text`, `button`, `text_input`; state comes from the element, never an argument |
++| GPUI test host (view in a test window, JSON lines) | `apps/kira-space-gpui/crates/kira-testhost` | - | A view a UI spec opens: one arm in `src/views/mod.rs`; a driver need: a command of `docs/architecture/gpui-testing.md`, never a second host |
+ | Owner sandbox resolver and allowlist proxy (access, harden, network, hosts to a launch policy) | `internal/agentsandbox` | `owner-sandbox` | Every agent launch sandbox: `OwnerPolicy` (`Places.GitRoots` grants the task repos' git dirs), `HostAllowlist`, `StartProxy`; Kira sets no sandbox the owner did not configure (N25) |
+ | Bound method walk | `internal/boundmethods` | - | Anything that needs the callable methods of the bound services: `Of`; never a second reflection walk over them |
+ | Byte-budget LRU cache | `internal/bytelru` | `byte-lru` | Any cache bounded by bytes; pick an oversize policy, never a second list |
+-- 
+2.43.0
+

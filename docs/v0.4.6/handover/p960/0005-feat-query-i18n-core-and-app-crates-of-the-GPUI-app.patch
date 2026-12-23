@@ -1,0 +1,2422 @@
+From b6eb9b5bb5c10eea9934eecc5cd91b69e75853b9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 06:09:42 +0000
+Subject: [PATCH 5/5] feat: query, i18n, core and app crates of the GPUI app
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01SXaFcuzhJ7pNLoUugEooMH
+---
+ apps/kira-space-gpui/Cargo.lock               | 264 ++++++++++++++++++
+ apps/kira-space-gpui/Cargo.toml               |  12 +
+ .../crates/kira-app/Cargo.toml                |  28 ++
+ .../crates/kira-app/src/host.rs               |  62 ++++
+ .../crates/kira-app/src/main.rs               |  67 +++++
+ .../crates/kira-app/src/start.rs              |  13 +
+ .../crates/kira-app/src/window.rs             |   1 +
+ .../crates/kira-core/Cargo.toml               |  27 ++
+ .../crates/kira-core/src/agents.rs            |   1 +
+ .../crates/kira-core/src/approvals.rs         |   1 +
+ .../crates/kira-core/src/behaviour.rs         |   1 +
+ .../crates/kira-core/src/boot.rs              |  23 ++
+ .../crates/kira-core/src/clock.rs             |  71 +++++
+ .../crates/kira-core/src/commands.rs          |   1 +
+ .../crates/kira-core/src/dialogs.rs           |   1 +
+ .../crates/kira-core/src/external.rs          |  13 +
+ .../crates/kira-core/src/ids.rs               |   6 +
+ .../crates/kira-core/src/layout.rs            |   1 +
+ .../crates/kira-core/src/lib.rs               |  33 +++
+ .../crates/kira-core/src/log.rs               |   1 +
+ .../crates/kira-core/src/mobile.rs            |   1 +
+ .../crates/kira-core/src/mode.rs              |   1 +
+ .../crates/kira-core/src/opened.rs            |   1 +
+ .../crates/kira-core/src/oplog.rs             |   1 +
+ .../crates/kira-core/src/persisted.rs         |  66 +++++
+ .../crates/kira-core/src/prompts.rs           |   1 +
+ .../crates/kira-core/src/repos.rs             |   1 +
+ .../crates/kira-core/src/scripts.rs           |   1 +
+ .../crates/kira-core/src/settings.rs          |   1 +
+ .../kira-core/src/shortcuts/generated.rs      | 180 ++++++++++++
+ .../crates/kira-core/src/shortcuts/mod.rs     |  42 +++
+ .../crates/kira-core/src/slices.rs            |  29 ++
+ .../crates/kira-core/src/tabs.rs              | 102 +++++++
+ .../crates/kira-core/src/terminals.rs         |   1 +
+ .../crates/kira-core/src/timer.rs             | 106 +++++++
+ .../crates/kira-core/src/update.rs            |   1 +
+ .../crates/kira-core/src/view/mod.rs          |   1 +
+ .../crates/kira-core/src/windows.rs           |   1 +
+ .../crates/kira-core/src/work.rs              |   1 +
+ .../crates/kira-core/src/workspace.rs         |   1 +
+ .../crates/kira-i18n/Cargo.toml               |  25 ++
+ .../kira-space-gpui/crates/kira-i18n/build.rs |  31 ++
+ .../crates/kira-i18n/src/format.rs            |  52 ++++
+ .../crates/kira-i18n/src/lib.rs               |   4 +
+ .../crates/kira-i18n/src/messages.rs          |  30 ++
+ .../crates/kira-query/Cargo.toml              |  25 ++
+ .../crates/kira-query/src/channels.rs         |   1 +
+ .../crates/kira-query/src/client.rs           |  68 +++++
+ .../crates/kira-query/src/error.rs            |  14 +
+ .../crates/kira-query/src/hub.rs              |  94 +++++++
+ .../crates/kira-query/src/hydrate.rs          |   1 +
+ .../crates/kira-query/src/key.rs              |  78 ++++++
+ .../crates/kira-query/src/lib.rs              |  11 +
+ .../crates/kira-query/src/mutate.rs           |   1 +
+ .../crates/kira-query/src/query.rs            |  56 ++++
+ docs/architecture/primitives.md               |   9 +-
+ package.json                                  |   2 +-
+ scripts/checks/licensePolicy.json             |  27 ++
+ scripts/dedup/families.ts                     |  11 +-
+ scripts/generate-shortcuts.ts                 |  81 ++++++
+ scripts/hook-scope.sh                         |   4 +
+ 61 files changed, 1787 insertions(+), 4 deletions(-)
+ create mode 100644 apps/kira-space-gpui/crates/kira-app/Cargo.toml
+ create mode 100644 apps/kira-space-gpui/crates/kira-app/src/host.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-app/src/main.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-app/src/start.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-app/src/window.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/Cargo.toml
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/agents.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/approvals.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/behaviour.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/boot.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/clock.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/commands.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/dialogs.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/external.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/ids.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/layout.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/lib.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/log.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/mobile.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/mode.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/opened.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/oplog.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/persisted.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/prompts.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/repos.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/scripts.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/settings.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/shortcuts/generated.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/shortcuts/mod.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/slices.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/tabs.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/terminals.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/timer.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/update.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/view/mod.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/windows.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/work.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-core/src/workspace.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-i18n/Cargo.toml
+ create mode 100644 apps/kira-space-gpui/crates/kira-i18n/build.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-i18n/src/format.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-i18n/src/lib.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-i18n/src/messages.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-query/Cargo.toml
+ create mode 100644 apps/kira-space-gpui/crates/kira-query/src/channels.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-query/src/client.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-query/src/error.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-query/src/hub.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-query/src/hydrate.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-query/src/key.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-query/src/lib.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-query/src/mutate.rs
+ create mode 100644 apps/kira-space-gpui/crates/kira-query/src/query.rs
+ create mode 100644 scripts/generate-shortcuts.ts
+
+diff --git a/apps/kira-space-gpui/Cargo.lock b/apps/kira-space-gpui/Cargo.lock
+index 09eeb8a8f..aca47e01d 100644
+--- a/apps/kira-space-gpui/Cargo.lock
++++ b/apps/kira-space-gpui/Cargo.lock
+@@ -798,6 +798,16 @@ version = "0.2.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "cd17eb909a8c6a894926bfcc3400a4bb0e732f5a57d37b1f14e8b29e329bace8"
+ 
++[[package]]
++name = "calendrical_calculations"
++version = "0.2.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5abbd6eeda6885048d357edc66748eea6e0268e3dd11f326fff5bd248d779c26"
++dependencies = [
++ "core_maths",
++ "displaydoc",
++]
++
+ [[package]]
+ name = "calloop"
+ version = "0.14.5"
+@@ -1683,6 +1693,18 @@ version = "0.1.18"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
+ 
++[[package]]
++name = "fixed_decimal"
++version = "0.7.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2214fb00f669ee96bee5bb29dfb1ddabe058b2bc426817efc79afa03c9bc55ae"
++dependencies = [
++ "displaydoc",
++ "ryu",
++ "smallvec",
++ "writeable",
++]
++
+ [[package]]
+ name = "fixedbitset"
+ version = "0.5.9"
+@@ -3097,6 +3119,29 @@ dependencies = [
+  "windows-registry 0.101.0",
+ ]
+ 
++[[package]]
++name = "icu_calendar"
++version = "2.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a68ffb801cc7acb8dcae62da7c692c47934698d2dd4f479ddee1eb442763dea1"
++dependencies = [
++ "calendrical_calculations",
++ "displaydoc",
++ "icu_calendar_data",
++ "icu_locale_core",
++ "icu_locale_fallback",
++ "icu_provider",
++ "ixdtf",
++ "tinystr",
++ "zerovec",
++]
++
++[[package]]
++name = "icu_calendar_data"
++version = "2.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "514da54e79efa36b5976232d5b3d1d8ee1b47b19ab658f1b1ebe39221696c2d8"
++
+ [[package]]
+ name = "icu_collections"
+ version = "2.4.0"
+@@ -3111,6 +3156,78 @@ dependencies = [
+  "zerovec",
+ ]
+ 
++[[package]]
++name = "icu_datetime"
++version = "2.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3c338aa7ebff734470e216a4196fa84b123a366cc786c445741b6f5647412c3c"
++dependencies = [
++ "displaydoc",
++ "fixed_decimal",
++ "icu_calendar",
++ "icu_datetime_data",
++ "icu_decimal",
++ "icu_locale_core",
++ "icu_locale_fallback",
++ "icu_pattern",
++ "icu_plurals",
++ "icu_provider",
++ "icu_time",
++ "potential_utf",
++ "tinystr",
++ "writeable",
++ "zerovec",
++]
++
++[[package]]
++name = "icu_datetime_data"
++version = "2.4.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "03801a886f2a71cebe1f45967cfd189d5c13330e0ab1ad3dde2ec4189ac123de"
++
++[[package]]
++name = "icu_decimal"
++version = "2.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1150ad5e272740670464934ee76facda43ef2e11f85c27b7ba76ccb33edf2d05"
++dependencies = [
++ "displaydoc",
++ "fixed_decimal",
++ "icu_decimal_data",
++ "icu_locale_core",
++ "icu_locale_fallback",
++ "icu_plurals",
++ "icu_provider",
++ "writeable",
++ "zerovec",
++]
++
++[[package]]
++name = "icu_decimal_data"
++version = "2.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5595ab78370d48abd24a062f3db115d5108dd0b65634352036cae532aebb0df8"
++
++[[package]]
++name = "icu_list"
++version = "2.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "61b7401916042e00e2ff603d4a1dd4767772ec361d341a03e549ed2879b56591"
++dependencies = [
++ "icu_list_data",
++ "icu_locale_fallback",
++ "icu_provider",
++ "regex-automata",
++ "writeable",
++ "zerovec",
++]
++
++[[package]]
++name = "icu_list_data"
++version = "2.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "22b55746bcc43fb7397bc6590980c78a4981d62c04bd7a0db1e3cbc1d2d63457"
++
+ [[package]]
+ name = "icu_locale_core"
+ version = "2.4.0"
+@@ -3165,6 +3282,38 @@ version = "2.4.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "20f0088bfb7441f7a37fa0c9e20cb1e9cba1cac6b9ce8cd2a6dc44294f8e8cbc"
+ 
++[[package]]
++name = "icu_pattern"
++version = "0.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bc43ce0e76ee8cb0482dc6e2dbb9b76278e8038f45daabf2a2877577e2ceb18f"
++dependencies = [
++ "displaydoc",
++ "either",
++ "serde",
++ "writeable",
++ "zerovec",
++]
++
++[[package]]
++name = "icu_plurals"
++version = "2.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2ef046647b445acf95ce0f8083fa292467d3df649959fa9a20f3f8abfd957c5d"
++dependencies = [
++ "fixed_decimal",
++ "icu_locale_fallback",
++ "icu_plurals_data",
++ "icu_provider",
++ "zerovec",
++]
++
++[[package]]
++name = "icu_plurals_data"
++version = "2.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d43ff7df2c1a1d41588a6ddcba354d513d4a3e10eec22c06fe56d13c12a848ea"
++
+ [[package]]
+ name = "icu_properties"
+ version = "2.4.0"
+@@ -3226,6 +3375,31 @@ version = "2.4.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "913a7d294ad056474749152107309fdee3ec17d2482d1ab70fdc61a81c64b9a3"
+ 
++[[package]]
++name = "icu_time"
++version = "2.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "17d45ee651f21433b1c6352311f2ad9b5253c26be0e25d9a0869cb8247b8cfde"
++dependencies = [
++ "calendrical_calculations",
++ "displaydoc",
++ "icu_calendar",
++ "icu_locale_core",
++ "icu_provider",
++ "icu_time_data",
++ "ixdtf",
++ "serde",
++ "writeable",
++ "zerotrie",
++ "zerovec",
++]
++
++[[package]]
++name = "icu_time_data"
++version = "2.4.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a6d7d711f44237fa9300406ab6e521148594056862343370b5df265a0d15c088"
++
+ [[package]]
+ name = "idna"
+ version = "1.1.0"
+@@ -3428,6 +3602,12 @@ version = "1.0.19"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
+ 
++[[package]]
++name = "ixdtf"
++version = "0.6.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4754a1731458af0443709c9667302793d3f63cc90ec4ba4c8259f2b9515478e5"
++
+ [[package]]
+ name = "jiff"
+ version = "0.2.46"
+@@ -3622,6 +3802,23 @@ version = "3.1.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
+ 
++[[package]]
++name = "kira-app"
++version = "0.0.0"
++dependencies = [
++ "anyhow",
++ "async-channel",
++ "gpui",
++ "gpui-component",
++ "gpui-kit-assets",
++ "gpui_platform",
++ "kira-backend",
++ "kira-core",
++ "kira-i18n",
++ "kira-query",
++ "kira-wire",
++]
++
+ [[package]]
+ name = "kira-backend"
+ version = "0.0.0"
+@@ -3633,6 +3830,49 @@ dependencies = [
+  "serde_json",
+ ]
+ 
++[[package]]
++name = "kira-core"
++version = "0.0.0"
++dependencies = [
++ "anyhow",
++ "gpui",
++ "jiff 1.1.1",
++ "kira-backend",
++ "kira-i18n",
++ "kira-query",
++ "kira-wire",
++ "serde",
++ "serde_json",
++ "uuid",
++]
++
++[[package]]
++name = "kira-i18n"
++version = "0.0.0"
++dependencies = [
++ "icu_datetime",
++ "icu_decimal",
++ "icu_list",
++ "icu_locale_core",
++ "jiff 1.1.1",
++ "serde_json",
++ "sys-locale",
++]
++
++[[package]]
++name = "kira-query"
++version = "0.0.0"
++dependencies = [
++ "gpui",
++ "kira-backend",
++ "kira-i18n",
++ "kira-wire",
++ "serde",
++ "serde_json",
++ "swr-core",
++ "swr-gpui",
++]
++
+ [[package]]
+ name = "kira-testhost"
+ version = "0.0.0"
+@@ -7060,6 +7300,27 @@ dependencies = [
+  "zeno",
+ ]
+ 
++[[package]]
++name = "swr-core"
++version = "0.4.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d7b90aaf310540cfd83476af26f6cd9e4a0f6a0a568bf13a89214b43d59817c0"
++dependencies = [
++ "parking_lot",
++ "tokio",
++ "web-time",
++]
++
++[[package]]
++name = "swr-gpui"
++version = "0.4.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2a60876c2751f47e91065ea1a369928b623740bc6b858ee8ff54ff45fff71793"
++dependencies = [
++ "gpui",
++ "swr-core",
++]
++
+ [[package]]
+ name = "syn"
+ version = "2.0.119"
+@@ -8800,6 +9061,9 @@ name = "writeable"
+ version = "0.6.4"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
++dependencies = [
++ "either",
++]
+ 
+ [[package]]
+ name = "x11"
+diff --git a/apps/kira-space-gpui/Cargo.toml b/apps/kira-space-gpui/Cargo.toml
+index 7eed66c24..ee2e7764d 100644
+--- a/apps/kira-space-gpui/Cargo.toml
++++ b/apps/kira-space-gpui/Cargo.toml
+@@ -9,6 +9,9 @@ publish = false
+ [workspace.dependencies]
+ harness = { path = "harness" }
+ kira-backend = { path = "crates/kira-backend" }
++kira-core = { path = "crates/kira-core" }
++kira-i18n = { path = "crates/kira-i18n" }
++kira-query = { path = "crates/kira-query" }
+ kira-ui = { path = "crates/kira-ui" }
+ kira-wire = { path = "crates/kira-wire" }
+ async-channel = "2.5.0"
+@@ -26,6 +29,15 @@ alacritty_terminal = "=0.26.0"
+ global-hotkey = "=0.11.0"
+ merman = "=0.13.1"
+ x11rb = { version = "0.13.2", features = ["xtest"] }
++swr-core = "=0.4.1"
++swr-gpui = "=0.4.1"
++icu_decimal = { version = "=2.4.0", features = ["ryu"] }
++icu_datetime = "=2.4.0"
++icu_list = "=2.4.0"
++icu_locale_core = "=2.4.0"
++jiff = "=1.1.1"
++sys-locale = "=0.3.2"
++uuid = { version = "=1.29.3", features = ["v4"] }
+ 
+ [workspace.lints.rust]
+ dead_code = "warn"
+diff --git a/apps/kira-space-gpui/crates/kira-app/Cargo.toml b/apps/kira-space-gpui/crates/kira-app/Cargo.toml
+new file mode 100644
+index 000000000..9f72ebf19
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-app/Cargo.toml
+@@ -0,0 +1,28 @@
++[package]
++name = "kira-app"
++version = "0.0.0"
++edition.workspace = true
++publish.workspace = true
++
++[dependencies]
++anyhow.workspace = true
++async-channel.workspace = true
++gpui.workspace = true
++gpui-component.workspace = true
++gpui-kit-assets.workspace = true
++gpui_platform.workspace = true
++kira-backend.workspace = true
++kira-core.workspace = true
++kira-i18n.workspace = true
++kira-query.workspace = true
++kira-wire.workspace = true
++
++[dev-dependencies]
++gpui = { workspace = true, features = ["test-support"] }
++kira-backend = { workspace = true, features = ["fake"] }
++
++[lints]
++workspace = true
++
++[package.metadata.kira]
++layer = "app"
+diff --git a/apps/kira-space-gpui/crates/kira-app/src/host.rs b/apps/kira-space-gpui/crates/kira-app/src/host.rs
+new file mode 100644
+index 000000000..4940cdc89
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-app/src/host.rs
+@@ -0,0 +1,62 @@
++//! The calls the backend makes to the desktop. A call without an implementation answers
++//! `E_UNAVAILABLE`: none succeeds silently.
++
++use kira_backend::message::WireError;
++use kira_backend::{HostCalls, HostResult, codes};
++use kira_wire::hostcall::{
++    ClipboardTextResult, Empty, Notification, NotifyClearArgs, OpenDirectoryArgs, OpenFileArgs,
++    PathArgs, PathResult, PathsResult, SaveFileArgs, SetImageArgs, ShortcutArgs, UrlArgs,
++    WindowKeyArgs, WindowOpenArgs, WindowResult, WindowTitleArgs,
++};
++
++pub(crate) struct Host {
++    exit: async_channel::Sender<()>,
++}
++
++impl Host {
++    pub(crate) fn new(exit: async_channel::Sender<()>) -> Self {
++        Self { exit }
++    }
++}
++
++macro_rules! unavailable {
++    ($($name:ident($args:ident) -> $result:ident;)*) => {
++        $(
++            fn $name(&self, _: $args) -> HostResult<$result> {
++                Err(WireError {
++                    code: codes::UNAVAILABLE.into(),
++                    message: concat!(stringify!($name), " is not built yet").into(),
++                    details: None,
++                })
++            }
++        )*
++    };
++}
++
++impl HostCalls for Host {
++    unavailable! {
++        dialog_save_file(SaveFileArgs) -> PathResult;
++        dialog_open_file(OpenFileArgs) -> PathResult;
++        dialog_open_files(OpenFileArgs) -> PathsResult;
++        dialog_open_directory(OpenDirectoryArgs) -> PathResult;
++        clipboard_text(Empty) -> ClipboardTextResult;
++        clipboard_set_image(SetImageArgs) -> Empty;
++        browser_open_url(UrlArgs) -> Empty;
++        file_open(PathArgs) -> Empty;
++        file_reveal(PathArgs) -> Empty;
++        window_open(WindowOpenArgs) -> Empty;
++        window_close(WindowKeyArgs) -> WindowResult;
++        window_raise(WindowKeyArgs) -> WindowResult;
++        window_set_title(WindowTitleArgs) -> WindowResult;
++        shortcut_register(ShortcutArgs) -> Empty;
++        shortcut_unregister(ShortcutArgs) -> Empty;
++        notify_show(Notification) -> Empty;
++        notify_clear(NotifyClearArgs) -> Empty;
++    }
++
++    fn app_exit(&self, _: Empty) -> HostResult<Empty> {
++        // A full channel already holds the request.
++        self.exit.try_send(()).ok();
++        Ok(Empty::default())
++    }
++}
+diff --git a/apps/kira-space-gpui/crates/kira-app/src/main.rs b/apps/kira-space-gpui/crates/kira-app/src/main.rs
+new file mode 100644
+index 000000000..ce786973d
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-app/src/main.rs
+@@ -0,0 +1,67 @@
++//! Kira Space, the desktop app: it starts the backend and shows its windows.
++
++mod host;
++mod start;
++mod window;
++
++use std::process::ExitCode;
++use std::sync::Arc;
++
++use gpui::{App, AppContext as _, Context, IntoElement, Render, Window, WindowOptions, div};
++use gpui_component::Root;
++use kira_backend::Backend;
++use kira_core::clock::Clock;
++
++fn main() -> ExitCode {
++    let (exit, exited) = async_channel::bounded(1);
++    let host = Arc::new(host::Host::new(exit));
++    let backend = match start::backend(env!("CARGO_PKG_VERSION"), host) {
++        Ok(backend) => backend,
++        Err(error) => {
++            let title = kira_i18n::messages::boot_failure_title("Kira Space");
++            eprintln!("{title}: {error}");
++            return ExitCode::FAILURE;
++        }
++    };
++    run(backend, exited);
++    ExitCode::SUCCESS
++}
++
++struct Shell;
++
++impl Render for Shell {
++    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
++        div()
++    }
++}
++
++/// Runs the app until it quits or the backend asks it to exit, then ends the backend.
++fn run(backend: Arc<dyn Backend>, exited: async_channel::Receiver<()>) {
++    let running = backend.clone();
++    gpui_platform::application()
++        .with_assets(gpui_kit_assets::Assets)
++        .run(move |cx: &mut App| {
++            gpui_component::init(cx);
++            kira_query::client::install(running.clone(), cx);
++            kira_query::hub::install(running.events(), cx);
++            Clock::install_system(cx);
++            cx.spawn(async move |cx| {
++                if exited.recv().await.is_ok() {
++                    cx.update(|cx| cx.quit());
++                }
++            })
++            .detach();
++            let opened = cx.open_window(WindowOptions::default(), |window, cx| {
++                let view = cx.new(|_| Shell);
++                cx.new(|cx| Root::new(view, window, cx))
++            });
++            cx.spawn(async move |cx| {
++                if let Err(error) = opened.await {
++                    eprintln!("kira-app: cannot open the window: {error:#}");
++                    cx.update(|cx| cx.quit());
++                }
++            })
++            .detach();
++        });
++    backend.shutdown();
++}
+diff --git a/apps/kira-space-gpui/crates/kira-app/src/start.rs b/apps/kira-space-gpui/crates/kira-app/src/start.rs
+new file mode 100644
+index 000000000..5b44871a6
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-app/src/start.rs
+@@ -0,0 +1,13 @@
++//! Starts the Go backend that ships beside the app.
++
++use std::sync::Arc;
++
++use anyhow::Context as _;
++use kira_backend::{Backend, HostCalls, StartOptions, start};
++
++pub(crate) fn backend(version: &str, host: Arc<dyn HostCalls>) -> anyhow::Result<Arc<dyn Backend>> {
++    let app = std::env::current_exe().context("cannot find the app's own path")?;
++    let mut options = StartOptions::new(app.with_file_name("kira-backend"), version);
++    options.host = Some(host);
++    start(options).context("cannot start the backend")
++}
+diff --git a/apps/kira-space-gpui/crates/kira-app/src/window.rs b/apps/kira-space-gpui/crates/kira-app/src/window.rs
+new file mode 100644
+index 000000000..58e9fcc86
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-app/src/window.rs
+@@ -0,0 +1 @@
++//! The main window: its frame, bound to state.
+diff --git a/apps/kira-space-gpui/crates/kira-core/Cargo.toml b/apps/kira-space-gpui/crates/kira-core/Cargo.toml
+new file mode 100644
+index 000000000..2a506e02a
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/Cargo.toml
+@@ -0,0 +1,27 @@
++[package]
++name = "kira-core"
++version = "0.0.0"
++edition.workspace = true
++publish.workspace = true
++
++[dependencies]
++anyhow.workspace = true
++gpui.workspace = true
++jiff.workspace = true
++kira-backend.workspace = true
++kira-i18n.workspace = true
++kira-query.workspace = true
++kira-wire.workspace = true
++serde.workspace = true
++serde_json.workspace = true
++uuid.workspace = true
++
++[dev-dependencies]
++gpui = { workspace = true, features = ["test-support"] }
++kira-backend = { workspace = true, features = ["fake"] }
++
++[lints]
++workspace = true
++
++[package.metadata.kira]
++layer = "core"
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/agents.rs b/apps/kira-space-gpui/crates/kira-core/src/agents.rs
+new file mode 100644
+index 000000000..880532867
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/agents.rs
+@@ -0,0 +1 @@
++//! Agent sessions, their activity and usage.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/approvals.rs b/apps/kira-space-gpui/crates/kira-core/src/approvals.rs
+new file mode 100644
+index 000000000..ebb14db80
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/approvals.rs
+@@ -0,0 +1 @@
++//! Approval requests waiting for the user.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/behaviour.rs b/apps/kira-space-gpui/crates/kira-core/src/behaviour.rs
+new file mode 100644
+index 000000000..10048492c
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/behaviour.rs
+@@ -0,0 +1 @@
++//! Async actions, ordered writes, drafts and the other shared state rules.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/boot.rs b/apps/kira-space-gpui/crates/kira-core/src/boot.rs
+new file mode 100644
+index 000000000..b324ee9cc
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/boot.rs
+@@ -0,0 +1,23 @@
++//! What runs before a window shows.
++
++use gpui::{App, Task};
++
++/// The web app's two groups of start-up work.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum BootPhase {
++    /// Needed before the window mounts. A failure shows the boot error.
++    BeforeMount,
++    /// May fail alone; the failure is logged.
++    Optional,
++}
++
++/// The work of a step. It can run again, for Retry.
++pub type BootRun = Box<dyn Fn(&mut App) -> Task<anyhow::Result<()>>>;
++
++/// One piece of start-up work.
++pub struct BootStep {
++    /// Names it in the log.
++    pub name: &'static str,
++    pub phase: BootPhase,
++    pub run: BootRun,
++}
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/clock.rs b/apps/kira-space-gpui/crates/kira-core/src/clock.rs
+new file mode 100644
+index 000000000..e5d8eb9e1
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/clock.rs
+@@ -0,0 +1,71 @@
++//! Wall time, zone and locale: what the formats take. Time is a start value plus the executor's
++//! monotonic time, so a test moves the clock. Nothing else reads the system's time.
++
++use std::time::Instant;
++
++use gpui::{App, Global};
++use jiff::Timestamp;
++use jiff::tz::TimeZone;
++use kira_i18n::format::{Locale, system_locale};
++
++pub struct Clock {
++    start: Timestamp,
++    since: Instant,
++    zone: TimeZone,
++    locale: Locale,
++}
++
++impl Global for Clock {}
++
++impl Clock {
++    /// A clock that reads `start` now. A test host passes its own time, zone and locale.
++    pub fn install(start: Timestamp, zone: TimeZone, locale: Locale, cx: &mut App) {
++        let since = cx.background_executor().now();
++        cx.set_global(Self {
++            start,
++            since,
++            zone,
++            locale,
++        });
++    }
++
++    /// The app's clock: the system's time, zone and locale, read once.
++    pub fn install_system(cx: &mut App) {
++        Self::install(Timestamp::now(), TimeZone::system(), system_locale(), cx);
++    }
++
++    pub fn now(cx: &App) -> Timestamp {
++        let clock = cx.global::<Self>();
++        let elapsed = cx.background_executor().now().duration_since(clock.since);
++        clock.start.checked_add(elapsed).unwrap_or(Timestamp::MAX)
++    }
++
++    pub fn zone(cx: &App) -> TimeZone {
++        cx.global::<Self>().zone.clone()
++    }
++
++    pub fn locale(cx: &App) -> &Locale {
++        &cx.global::<Self>().locale
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use std::time::Duration;
++
++    use gpui::TestAppContext;
++    use jiff::Timestamp;
++    use jiff::tz::TimeZone;
++    use kira_i18n::format::system_locale;
++
++    use super::Clock;
++
++    #[gpui::test]
++    fn follows_the_executors_time(cx: &mut TestAppContext) {
++        let start = Timestamp::UNIX_EPOCH;
++        cx.update(|cx| Clock::install(start, TimeZone::UTC, system_locale(), cx));
++        cx.executor().advance_clock(Duration::from_secs(90));
++        let now = cx.update(|cx| Clock::now(cx));
++        assert_eq!(now.as_second(), 90);
++    }
++}
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/commands.rs b/apps/kira-space-gpui/crates/kira-core/src/commands.rs
+new file mode 100644
+index 000000000..37f388672
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/commands.rs
+@@ -0,0 +1 @@
++//! The command registry and its GPUI key bindings.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/dialogs.rs b/apps/kira-space-gpui/crates/kira-core/src/dialogs.rs
+new file mode 100644
+index 000000000..76c8468ec
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/dialogs.rs
+@@ -0,0 +1 @@
++//! Which dialog, confirm or context menu is open.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/external.rs b/apps/kira-space-gpui/crates/kira-core/src/external.rs
+new file mode 100644
+index 000000000..cc984441b
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/external.rs
+@@ -0,0 +1,13 @@
++//! Links that leave the app.
++
++use gpui::App;
++use kira_backend::Call;
++use kira_wire::bridge::{LINK_SERVICE_OPEN_EXTERNAL, LinkOpenExternalArgs};
++
++/// Opens `url` in the system's browser. The backend refuses anything but http and https.
++pub fn open_url(url: &str, cx: &App) -> Call<()> {
++    let args = LinkOpenExternalArgs {
++        url: url.to_owned(),
++    };
++    kira_query::client::call(LINK_SERVICE_OPEN_EXTERNAL, (args,), cx)
++}
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/ids.rs b/apps/kira-space-gpui/crates/kira-core/src/ids.rs
+new file mode 100644
+index 000000000..eb05a71a4
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/ids.rs
+@@ -0,0 +1,6 @@
++//! New ids, the shape the web app gives them.
++
++/// A random UUID in its hyphenated form.
++pub fn new_uuid() -> String {
++    uuid::Uuid::new_v4().to_string()
++}
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/layout.rs b/apps/kira-space-gpui/crates/kira-core/src/layout.rs
+new file mode 100644
+index 000000000..2612d80d1
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/layout.rs
+@@ -0,0 +1 @@
++//! Panel sizes and visibility.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/lib.rs b/apps/kira-space-gpui/crates/kira-core/src/lib.rs
+new file mode 100644
+index 000000000..90208db34
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/lib.rs
+@@ -0,0 +1,33 @@
++//! State and behaviour of the GPUI app, without widgets: what the web keeps in Pinia stores and
++//! composables. Each module is one concern.
++
++pub mod agents;
++pub mod approvals;
++pub mod behaviour;
++pub mod boot;
++pub mod clock;
++pub mod commands;
++pub mod dialogs;
++pub mod external;
++pub mod ids;
++pub mod layout;
++pub mod log;
++pub mod mobile;
++pub mod mode;
++pub mod opened;
++pub mod oplog;
++pub mod persisted;
++pub mod prompts;
++pub mod repos;
++pub mod scripts;
++pub mod settings;
++pub mod shortcuts;
++pub mod slices;
++pub mod tabs;
++pub mod terminals;
++pub mod timer;
++pub mod update;
++pub mod view;
++pub mod windows;
++pub mod work;
++pub mod workspace;
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/log.rs b/apps/kira-space-gpui/crates/kira-core/src/log.rs
+new file mode 100644
+index 000000000..02a98acfb
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/log.rs
+@@ -0,0 +1 @@
++//! Log lines for the backend.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/mobile.rs b/apps/kira-space-gpui/crates/kira-core/src/mobile.rs
+new file mode 100644
+index 000000000..05d837158
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/mobile.rs
+@@ -0,0 +1 @@
++//! Phone access and the terminals a phone may see.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/mode.rs b/apps/kira-space-gpui/crates/kira-core/src/mode.rs
+new file mode 100644
+index 000000000..3fb64d3c8
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/mode.rs
+@@ -0,0 +1 @@
++//! The active module.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/opened.rs b/apps/kira-space-gpui/crates/kira-core/src/opened.rs
+new file mode 100644
+index 000000000..227bf0b57
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/opened.rs
+@@ -0,0 +1 @@
++//! Files opened from outside, and their window.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/oplog.rs b/apps/kira-space-gpui/crates/kira-core/src/oplog.rs
+new file mode 100644
+index 000000000..324de7e3f
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/oplog.rs
+@@ -0,0 +1 @@
++//! The operation log and what is running.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/persisted.rs b/apps/kira-space-gpui/crates/kira-core/src/persisted.rs
+new file mode 100644
+index 000000000..18080b726
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/persisted.rs
+@@ -0,0 +1,66 @@
++//! Values the web keeps in local storage, under the same keys and as the same JSON.
++
++use std::cell::RefCell;
++use std::collections::BTreeMap;
++use std::rc::Rc;
++
++use gpui::{App, Global};
++use kira_wire::Json;
++use serde::Serialize;
++use serde::de::DeserializeOwned;
++
++/// Where the values stay. `None` removes a value.
++pub trait Storage {
++    fn get(&self, key: &str) -> Option<Json>;
++    fn set(&self, key: &str, value: Option<Json>);
++    /// Every value, as a test reads it back.
++    fn entries(&self) -> BTreeMap<String, Json>;
++}
++
++/// Values that live as long as the app, for tests.
++#[derive(Default)]
++pub struct MemoryStorage(RefCell<BTreeMap<String, Json>>);
++
++impl MemoryStorage {
++    pub fn new(entries: BTreeMap<String, Json>) -> Self {
++        Self(RefCell::new(entries))
++    }
++}
++
++impl Storage for MemoryStorage {
++    fn get(&self, key: &str) -> Option<Json> {
++        self.0.borrow().get(key).cloned()
++    }
++
++    fn set(&self, key: &str, value: Option<Json>) {
++        let mut entries = self.0.borrow_mut();
++        match value {
++            Some(value) => entries.insert(key.to_owned(), value),
++            None => entries.remove(key),
++        };
++    }
++
++    fn entries(&self) -> BTreeMap<String, Json> {
++        self.0.borrow().clone()
++    }
++}
++
++/// The app's storage, set at boot.
++#[derive(Clone)]
++pub struct Persisted(pub Rc<dyn Storage>);
++
++impl Global for Persisted {}
++
++impl Persisted {
++    /// The value of `key`; `None` when there is none or it has another shape.
++    pub fn read<T: DeserializeOwned>(key: &str, cx: &App) -> Option<T> {
++        let stored = cx.global::<Self>().0.get(key)?;
++        serde_json::from_value(stored).ok()
++    }
++
++    pub fn write<T: Serialize>(key: &str, value: &T, cx: &App) -> serde_json::Result<()> {
++        let value = serde_json::to_value(value)?;
++        cx.global::<Self>().0.set(key, Some(value));
++        Ok(())
++    }
++}
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/prompts.rs b/apps/kira-space-gpui/crates/kira-core/src/prompts.rs
+new file mode 100644
+index 000000000..bd70e0de3
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/prompts.rs
+@@ -0,0 +1 @@
++//! Prompt requests and the text drafts behind them.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/repos.rs b/apps/kira-space-gpui/crates/kira-core/src/repos.rs
+new file mode 100644
+index 000000000..63ec7f37b
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/repos.rs
+@@ -0,0 +1 @@
++//! Code repositories.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/scripts.rs b/apps/kira-space-gpui/crates/kira-core/src/scripts.rs
+new file mode 100644
+index 000000000..d82340d94
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/scripts.rs
+@@ -0,0 +1 @@
++//! Custom scripts and their runs.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/settings.rs b/apps/kira-space-gpui/crates/kira-core/src/settings.rs
+new file mode 100644
+index 000000000..c54c5fce6
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/settings.rs
+@@ -0,0 +1 @@
++//! The user's settings.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/shortcuts/generated.rs b/apps/kira-space-gpui/crates/kira-core/src/shortcuts/generated.rs
+new file mode 100644
+index 000000000..14ff15509
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/shortcuts/generated.rs
+@@ -0,0 +1,180 @@
++// Code generated by scripts/generate-shortcuts.ts. DO NOT EDIT.
++
++use super::{Binding, Chord, Scope};
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
++pub enum ShortcutId {
++    AppSettings,
++    AppNew,
++    AppNewAlternate,
++    AppImport,
++    AppCheckForUpdates,
++    AppEnvironments,
++    ViewToggleProjectPanel,
++    ViewToggleOperationsPanel,
++    ViewCommandPalette,
++    ViewFind,
++    PanelFind,
++    ViewRefresh,
++    ViewRun,
++    ViewRunAll,
++    ViewFormat,
++    ViewExplain,
++    ApiCopyAsCurl,
++    ApiEditRaw,
++    DataFilterColumns,
++    TabNext,
++    TabPrev,
++    TabClose,
++    WindowNew,
++    WindowClose,
++    ReviewNextUnreviewed,
++    ReviewPreviousUnreviewed,
++    AdeReviewCode,
++    GridCopy,
++    GridPaste,
++    GridEdit,
++    GridRename,
++    GridDuplicateRows,
++    GridDeleteRows,
++    FormSubmit,
++    FormCancel,
++    PromptDeny,
++    PromptHide,
++    FormSave,
++    MenuOpen,
++    ListMoveUp,
++    ListMoveDown,
++    ListMoveLeft,
++    ListMoveRight,
++    EditorSuggest,
++    TreeOpen,
++    TreeCopyName,
++    TreeCopyUri,
++    TreeRename,
++    TreeSelectAll,
++    TreeDuplicate,
++    TreeDelete,
++}
++
++impl ShortcutId {
++    /// The id in the TypeScript table.
++    pub fn name(self) -> &'static str {
++        match self {
++            Self::AppSettings => "app.settings",
++            Self::AppNew => "app.new",
++            Self::AppNewAlternate => "app.newAlternate",
++            Self::AppImport => "app.import",
++            Self::AppCheckForUpdates => "app.checkForUpdates",
++            Self::AppEnvironments => "app.environments",
++            Self::ViewToggleProjectPanel => "view.toggleProjectPanel",
++            Self::ViewToggleOperationsPanel => "view.toggleOperationsPanel",
++            Self::ViewCommandPalette => "view.commandPalette",
++            Self::ViewFind => "view.find",
++            Self::PanelFind => "panel.find",
++            Self::ViewRefresh => "view.refresh",
++            Self::ViewRun => "view.run",
++            Self::ViewRunAll => "view.runAll",
++            Self::ViewFormat => "view.format",
++            Self::ViewExplain => "view.explain",
++            Self::ApiCopyAsCurl => "api.copyAsCurl",
++            Self::ApiEditRaw => "api.editRaw",
++            Self::DataFilterColumns => "data.filterColumns",
++            Self::TabNext => "tab.next",
++            Self::TabPrev => "tab.prev",
++            Self::TabClose => "tab.close",
++            Self::WindowNew => "window.new",
++            Self::WindowClose => "window.close",
++            Self::ReviewNextUnreviewed => "review.nextUnreviewed",
++            Self::ReviewPreviousUnreviewed => "review.previousUnreviewed",
++            Self::AdeReviewCode => "ade.reviewCode",
++            Self::GridCopy => "grid.copy",
++            Self::GridPaste => "grid.paste",
++            Self::GridEdit => "grid.edit",
++            Self::GridRename => "grid.rename",
++            Self::GridDuplicateRows => "grid.duplicateRows",
++            Self::GridDeleteRows => "grid.deleteRows",
++            Self::FormSubmit => "form.submit",
++            Self::FormCancel => "form.cancel",
++            Self::PromptDeny => "prompt.deny",
++            Self::PromptHide => "prompt.hide",
++            Self::FormSave => "form.save",
++            Self::MenuOpen => "menu.open",
++            Self::ListMoveUp => "list.moveUp",
++            Self::ListMoveDown => "list.moveDown",
++            Self::ListMoveLeft => "list.moveLeft",
++            Self::ListMoveRight => "list.moveRight",
++            Self::EditorSuggest => "editor.suggest",
++            Self::TreeOpen => "tree.open",
++            Self::TreeCopyName => "tree.copyName",
++            Self::TreeCopyUri => "tree.copyUri",
++            Self::TreeRename => "tree.rename",
++            Self::TreeSelectAll => "tree.selectAll",
++            Self::TreeDuplicate => "tree.duplicate",
++            Self::TreeDelete => "tree.delete",
++        }
++    }
++}
++
++pub const SHORTCUTS: &[Binding] = &[
++    Binding { id: ShortcutId::AppSettings, scope: Scope::Global, chord: Chord { key: ",", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::AppNew, scope: Scope::Global, chord: Chord { key: "N", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::AppNewAlternate, scope: Scope::Global, chord: Chord { key: "N", cmd_or_ctrl: true, ctrl: false, shift: false, alt: true }, mac: None },
++    Binding { id: ShortcutId::AppImport, scope: Scope::Global, chord: Chord { key: "O", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::AppCheckForUpdates, scope: Scope::Global, chord: Chord { key: "U", cmd_or_ctrl: true, ctrl: false, shift: true, alt: false }, mac: None },
++    Binding { id: ShortcutId::AppEnvironments, scope: Scope::Global, chord: Chord { key: "E", cmd_or_ctrl: true, ctrl: false, shift: false, alt: true }, mac: None },
++    Binding { id: ShortcutId::ViewToggleProjectPanel, scope: Scope::Global, chord: Chord { key: "B", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::ViewToggleOperationsPanel, scope: Scope::Global, chord: Chord { key: "J", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::ViewCommandPalette, scope: Scope::Global, chord: Chord { key: "P", cmd_or_ctrl: true, ctrl: false, shift: true, alt: false }, mac: None },
++    Binding { id: ShortcutId::ViewFind, scope: Scope::View, chord: Chord { key: "F", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::PanelFind, scope: Scope::Panel, chord: Chord { key: "F", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::ViewRefresh, scope: Scope::View, chord: Chord { key: "F5", cmd_or_ctrl: false, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::ViewRun, scope: Scope::View, chord: Chord { key: "Return", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::ViewRunAll, scope: Scope::View, chord: Chord { key: "Return", cmd_or_ctrl: true, ctrl: false, shift: true, alt: false }, mac: None },
++    Binding { id: ShortcutId::ViewFormat, scope: Scope::View, chord: Chord { key: "F", cmd_or_ctrl: false, ctrl: false, shift: true, alt: true }, mac: None },
++    Binding { id: ShortcutId::ViewExplain, scope: Scope::View, chord: Chord { key: "X", cmd_or_ctrl: true, ctrl: false, shift: true, alt: false }, mac: None },
++    Binding { id: ShortcutId::ApiCopyAsCurl, scope: Scope::View, chord: Chord { key: "C", cmd_or_ctrl: true, ctrl: false, shift: true, alt: false }, mac: None },
++    Binding { id: ShortcutId::ApiEditRaw, scope: Scope::View, chord: Chord { key: "E", cmd_or_ctrl: true, ctrl: false, shift: true, alt: false }, mac: None },
++    Binding { id: ShortcutId::DataFilterColumns, scope: Scope::View, chord: Chord { key: "F", cmd_or_ctrl: true, ctrl: false, shift: true, alt: false }, mac: None },
++    Binding { id: ShortcutId::TabNext, scope: Scope::Global, chord: Chord { key: "Tab", cmd_or_ctrl: false, ctrl: true, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::TabPrev, scope: Scope::Global, chord: Chord { key: "Tab", cmd_or_ctrl: false, ctrl: true, shift: true, alt: false }, mac: None },
++    Binding { id: ShortcutId::TabClose, scope: Scope::Global, chord: Chord { key: "W", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::WindowNew, scope: Scope::Global, chord: Chord { key: "N", cmd_or_ctrl: true, ctrl: false, shift: true, alt: false }, mac: None },
++    Binding { id: ShortcutId::WindowClose, scope: Scope::Global, chord: Chord { key: "W", cmd_or_ctrl: true, ctrl: false, shift: true, alt: false }, mac: None },
++    Binding { id: ShortcutId::ReviewNextUnreviewed, scope: Scope::View, chord: Chord { key: "F8", cmd_or_ctrl: false, ctrl: false, shift: false, alt: true }, mac: None },
++    Binding { id: ShortcutId::ReviewPreviousUnreviewed, scope: Scope::View, chord: Chord { key: "F8", cmd_or_ctrl: false, ctrl: false, shift: true, alt: true }, mac: None },
++    Binding { id: ShortcutId::AdeReviewCode, scope: Scope::Global, chord: Chord { key: "R", cmd_or_ctrl: true, ctrl: false, shift: true, alt: false }, mac: None },
++    Binding { id: ShortcutId::GridCopy, scope: Scope::Grid, chord: Chord { key: "C", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::GridPaste, scope: Scope::Grid, chord: Chord { key: "V", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::GridEdit, scope: Scope::Grid, chord: Chord { key: "Return", cmd_or_ctrl: false, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::GridRename, scope: Scope::Grid, chord: Chord { key: "F2", cmd_or_ctrl: false, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::GridDuplicateRows, scope: Scope::Grid, chord: Chord { key: "D", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::GridDeleteRows, scope: Scope::Grid, chord: Chord { key: "Delete", cmd_or_ctrl: false, ctrl: false, shift: false, alt: false }, mac: Some(Chord { key: "Backspace", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }) },
++    Binding { id: ShortcutId::FormSubmit, scope: Scope::Form, chord: Chord { key: "Return", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::FormCancel, scope: Scope::Form, chord: Chord { key: "Escape", cmd_or_ctrl: false, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::PromptDeny, scope: Scope::Prompt, chord: Chord { key: "Backspace", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::PromptHide, scope: Scope::Prompt, chord: Chord { key: "Escape", cmd_or_ctrl: false, ctrl: false, shift: true, alt: false }, mac: None },
++    Binding { id: ShortcutId::FormSave, scope: Scope::Form, chord: Chord { key: "S", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::MenuOpen, scope: Scope::View, chord: Chord { key: "F10", cmd_or_ctrl: false, ctrl: false, shift: true, alt: false }, mac: None },
++    Binding { id: ShortcutId::ListMoveUp, scope: Scope::List, chord: Chord { key: "ArrowUp", cmd_or_ctrl: false, ctrl: false, shift: false, alt: true }, mac: None },
++    Binding { id: ShortcutId::ListMoveDown, scope: Scope::List, chord: Chord { key: "ArrowDown", cmd_or_ctrl: false, ctrl: false, shift: false, alt: true }, mac: None },
++    Binding { id: ShortcutId::ListMoveLeft, scope: Scope::List, chord: Chord { key: "ArrowLeft", cmd_or_ctrl: false, ctrl: false, shift: false, alt: true }, mac: None },
++    Binding { id: ShortcutId::ListMoveRight, scope: Scope::List, chord: Chord { key: "ArrowRight", cmd_or_ctrl: false, ctrl: false, shift: false, alt: true }, mac: None },
++    Binding { id: ShortcutId::EditorSuggest, scope: Scope::Editor, chord: Chord { key: "Space", cmd_or_ctrl: false, ctrl: true, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::TreeOpen, scope: Scope::Tree, chord: Chord { key: "Return", cmd_or_ctrl: false, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::TreeCopyName, scope: Scope::Tree, chord: Chord { key: "C", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::TreeCopyUri, scope: Scope::Tree, chord: Chord { key: "C", cmd_or_ctrl: false, ctrl: false, shift: true, alt: true }, mac: Some(Chord { key: "C", cmd_or_ctrl: true, ctrl: false, shift: false, alt: true }) },
++    Binding { id: ShortcutId::TreeRename, scope: Scope::Tree, chord: Chord { key: "F2", cmd_or_ctrl: false, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::TreeSelectAll, scope: Scope::Tree, chord: Chord { key: "A", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::TreeDuplicate, scope: Scope::Tree, chord: Chord { key: "D", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }, mac: None },
++    Binding { id: ShortcutId::TreeDelete, scope: Scope::Tree, chord: Chord { key: "Delete", cmd_or_ctrl: false, ctrl: false, shift: false, alt: false }, mac: Some(Chord { key: "Backspace", cmd_or_ctrl: true, ctrl: false, shift: false, alt: false }) },
++];
++
++/// Per module, the global chords its dispatcher handles.
++pub const MODULE_SHORTCUTS: &[(&str, &[ShortcutId])] = &[
++    ("studio", &[ShortcutId::AppNew, ShortcutId::AppImport, ShortcutId::AppEnvironments]),
++    ("api", &[ShortcutId::AppNew, ShortcutId::AppNewAlternate, ShortcutId::AppImport, ShortcutId::AppEnvironments]),
++    ("automations", &[ShortcutId::AppNew, ShortcutId::AppNewAlternate, ShortcutId::AppEnvironments]),
++    ("ade", &[ShortcutId::AppNew, ShortcutId::AppEnvironments]),
++    ("git", &[ShortcutId::AppNew, ShortcutId::AppEnvironments]),
++];
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/shortcuts/mod.rs b/apps/kira-space-gpui/crates/kira-core/src/shortcuts/mod.rs
+new file mode 100644
+index 000000000..72911e02e
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/shortcuts/mod.rs
+@@ -0,0 +1,42 @@
++//! Key chords. The table is generated from the TypeScript one, which the web and the phone read.
++
++// The generator writes one line per entry.
++#[rustfmt::skip]
++pub mod generated;
++
++pub use generated::{MODULE_SHORTCUTS, SHORTCUTS, ShortcutId};
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Chord {
++    /// The key as the TypeScript table names it, `Return` or `F2`.
++    pub key: &'static str,
++    /// Cmd on macOS, Ctrl elsewhere.
++    pub cmd_or_ctrl: bool,
++    /// Control on every platform.
++    pub ctrl: bool,
++    pub shift: bool,
++    pub alt: bool,
++}
++
++/// Where a chord is live.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Scope {
++    Global,
++    View,
++    Tree,
++    Grid,
++    Form,
++    Editor,
++    List,
++    Prompt,
++    Panel,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Binding {
++    pub id: ShortcutId,
++    pub scope: Scope,
++    pub chord: Chord,
++    /// Replaces `chord` on macOS.
++    pub mac: Option<Chord>,
++}
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/slices.rs b/apps/kira-space-gpui/crates/kira-core/src/slices.rs
+new file mode 100644
+index 000000000..8352ce7f4
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/slices.rs
+@@ -0,0 +1,29 @@
++//! What one area of the app adds to the shell. The app lists its slices: this crate knows none.
++
++use std::rc::Rc;
++
++use gpui::{AnyView, App, Window};
++use kira_wire::model::TabRecord;
++
++use crate::boot::BootStep;
++use crate::tabs::TabKind;
++
++pub trait Slice {
++    fn name(&self) -> &'static str;
++
++    fn tab_kinds(&self) -> Vec<Rc<dyn TabKind>> {
++        Vec::new()
++    }
++
++    fn boot_steps(&self) -> Vec<BootStep> {
++        Vec::new()
++    }
++
++    /// Adds its commands to the command registry.
++    fn register_commands(&self, _cx: &mut App) {}
++
++    /// The view of one of its tabs; `None` for a tab of another slice.
++    fn tab_view(&self, _tab: &TabRecord, _window: &mut Window, _cx: &mut App) -> Option<AnyView> {
++        None
++    }
++}
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/tabs.rs b/apps/kira-space-gpui/crates/kira-core/src/tabs.rs
+new file mode 100644
+index 000000000..f477d9eac
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/tabs.rs
+@@ -0,0 +1,102 @@
++//! Open tabs: the kinds they come in, and how other concerns reach them.
++
++use std::rc::Rc;
++
++use gpui::{App, Global, SharedString, Task};
++use kira_wire::Json;
++use kira_wire::model::TabRecord;
++
++/// What a tab shows as its icon.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum TabIcon {
++    /// A codicon name.
++    Named(SharedString),
++    /// The file whose icon it is.
++    File(SharedString),
++}
++
++/// One kind of tab. A tab's state is JSON, the same the web app stores.
++pub trait TabKind {
++    /// The `kind` of its records.
++    fn kind(&self) -> &'static str;
++
++    /// The stored state in today's shape; `None` when it cannot be read, which resets it to
++    /// [`TabKind::default_state`].
++    fn parse(&self, stored: Json) -> Option<Json>;
++
++    fn default_state(&self) -> Json;
++
++    /// The state of a copy of `tab`.
++    fn duplicate(&self, tab: &TabRecord) -> Json;
++
++    fn title(&self, tab: &TabRecord, cx: &App) -> SharedString;
++
++    fn icon(&self, tab: &TabRecord, cx: &App) -> TabIcon;
++
++    /// True while the tab holds unsaved work, so that closing it asks first.
++    fn is_dirty(&self, _tab_id: &str, _cx: &App) -> bool {
++        false
++    }
++
++    /// The kind's own question for closing a dirty tab, `true` to close. `None` asks the generic
++    /// discard question.
++    fn confirm_close(&self, _tab_id: &str, _cx: &mut App) -> Option<Task<bool>> {
++        None
++    }
++
++    /// Frees what the tab holds, after it closed.
++    fn drop_resources(&self, tab_id: &str, cx: &mut App);
++
++    /// One per app: sorts first and refuses close and move.
++    fn pinned(&self) -> bool {
++        false
++    }
++
++    /// Its view stays, hidden, from first activation until the tab closes.
++    fn keep_mounted(&self) -> bool {
++        false
++    }
++}
++
++/// How to open a tab.
++#[derive(Clone, Debug, Default)]
++pub struct OpenTab {
++    pub kind: String,
++    pub connection_id: Option<String>,
++    pub path: String,
++    /// The state of a new tab. A reused one keeps its own.
++    pub state: Json,
++    pub workspace_id: Option<String>,
++    /// Activates an open tab of the same kind, connection, path and workspace instead.
++    pub reuse: bool,
++    pub preview: bool,
++    pub preview_cohort: bool,
++    /// The tab the new one replaces in its place in the strip.
++    pub replace: Option<String>,
++}
++
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Opened {
++    pub id: String,
++    pub reused: bool,
++}
++
++/// The tabs as other concerns use them.
++pub trait TabAccess {
++    fn find(&self, id: &str, cx: &App) -> Option<TabRecord>;
++
++    /// The tabs of one workspace slot, in strip order.
++    fn list(&self, workspace: &str, cx: &App) -> Vec<TabRecord>;
++
++    fn active_id(&self, workspace: &str, cx: &App) -> Option<String>;
++
++    fn activate(&self, id: &str, cx: &mut App);
++
++    fn open(&self, tab: OpenTab, cx: &mut App) -> Opened;
++}
++
++/// The app's tabs, set at boot.
++#[derive(Clone)]
++pub struct Tabs(pub Rc<dyn TabAccess>);
++
++impl Global for Tabs {}
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/terminals.rs b/apps/kira-space-gpui/crates/kira-core/src/terminals.rs
+new file mode 100644
+index 000000000..49993971e
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/terminals.rs
+@@ -0,0 +1 @@
++//! Terminal state; the screen is another crate's.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/timer.rs b/apps/kira-space-gpui/crates/kira-core/src/timer.rs
+new file mode 100644
+index 000000000..1f9b6e39f
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/timer.rs
+@@ -0,0 +1,106 @@
++//! Delayed and repeating work. The task lives in its owner and dies with it.
++
++use std::cell::RefCell;
++use std::rc::Rc;
++use std::time::{Duration, Instant};
++
++use gpui::{Context, Task};
++
++type Run<V> = Box<dyn FnOnce(&mut V, &mut Context<V>)>;
++
++struct Pending<V> {
++    run: Run<V>,
++    /// When the first call of this burst came.
++    since: Instant,
++}
++
++/// Runs the latest call once, after `delay` without another one, and at the latest `max_wait` after
++/// the first.
++pub struct Debounce<V: 'static> {
++    delay: Duration,
++    max_wait: Option<Duration>,
++    pending: Rc<RefCell<Option<Pending<V>>>>,
++    timer: Option<Task<()>>,
++}
++
++impl<V: 'static> Debounce<V> {
++    pub fn new(delay: Duration) -> Self {
++        Self {
++            delay,
++            max_wait: None,
++            pending: Rc::default(),
++            timer: None,
++        }
++    }
++
++    #[must_use]
++    pub fn max_wait(mut self, max_wait: Duration) -> Self {
++        self.max_wait = Some(max_wait);
++        self
++    }
++
++    /// Replaces what waits with `run`.
++    pub fn call(
++        &mut self,
++        cx: &mut Context<V>,
++        run: impl FnOnce(&mut V, &mut Context<V>) + 'static,
++    ) {
++        let now = cx.background_executor().now();
++        let since = self.pending.borrow().as_ref().map_or(now, |p| p.since);
++        let wait = self.max_wait.map_or(self.delay, |max| {
++            self.delay
++                .min(max.saturating_sub(now.duration_since(since)))
++        });
++        *self.pending.borrow_mut() = Some(Pending {
++            run: Box::new(run),
++            since,
++        });
++        let pending = self.pending.clone();
++        self.timer = Some(cx.spawn(async move |owner, cx| {
++            cx.background_executor().timer(wait).await;
++            // A dropped owner has nothing left to run.
++            owner
++                .update(cx, |owner, cx| {
++                    let due = pending.borrow_mut().take();
++                    if let Some(due) = due {
++                        (due.run)(owner, cx);
++                    }
++                })
++                .ok();
++        }));
++    }
++
++    /// Takes what waits, for the caller to run now.
++    pub fn flush(&mut self) -> Option<Run<V>> {
++        self.timer = None;
++        self.pending.borrow_mut().take().map(|p| p.run)
++    }
++
++    /// Drops what waits.
++    pub fn cancel(&mut self) {
++        self.flush();
++    }
++}
++
++/// Runs `tick` every `period` while it is held.
++pub struct Interval {
++    _task: Task<()>,
++}
++
++impl Interval {
++    pub fn new<V: 'static>(
++        period: Duration,
++        cx: &mut Context<V>,
++        mut tick: impl FnMut(&mut V, &mut Context<V>) + 'static,
++    ) -> Self {
++        let task = cx.spawn(async move |owner, cx| {
++            loop {
++                cx.background_executor().timer(period).await;
++                if owner.update(cx, |owner, cx| tick(owner, cx)).is_err() {
++                    break;
++                }
++            }
++        });
++        Self { _task: task }
++    }
++}
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/update.rs b/apps/kira-space-gpui/crates/kira-core/src/update.rs
+new file mode 100644
+index 000000000..edec1eb4e
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/update.rs
+@@ -0,0 +1 @@
++//! The app update.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/view/mod.rs b/apps/kira-space-gpui/crates/kira-core/src/view/mod.rs
+new file mode 100644
+index 000000000..7c86e1cbc
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/view/mod.rs
+@@ -0,0 +1 @@
++//! Hosts that bind shared widgets to state.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/windows.rs b/apps/kira-space-gpui/crates/kira-core/src/windows.rs
+new file mode 100644
+index 000000000..3fe065ec3
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/windows.rs
+@@ -0,0 +1 @@
++//! Window keys and their GPUI handles; the backend decides close, order and count.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/work.rs b/apps/kira-space-gpui/crates/kira-core/src/work.rs
+new file mode 100644
+index 000000000..be2657f7e
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/work.rs
+@@ -0,0 +1 @@
++//! Running work: metrics, keep-awake, git status and the other live facts.
+diff --git a/apps/kira-space-gpui/crates/kira-core/src/workspace.rs b/apps/kira-space-gpui/crates/kira-core/src/workspace.rs
+new file mode 100644
+index 000000000..1bed37a15
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-core/src/workspace.rs
+@@ -0,0 +1 @@
++//! Open repositories and the active workspace.
+diff --git a/apps/kira-space-gpui/crates/kira-i18n/Cargo.toml b/apps/kira-space-gpui/crates/kira-i18n/Cargo.toml
+new file mode 100644
+index 000000000..dffc13a60
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-i18n/Cargo.toml
+@@ -0,0 +1,25 @@
++[package]
++name = "kira-i18n"
++version = "0.0.0"
++edition.workspace = true
++publish.workspace = true
++
++[dependencies]
++icu_datetime.workspace = true
++icu_decimal.workspace = true
++icu_list.workspace = true
++icu_locale_core.workspace = true
++jiff.workspace = true
++sys-locale.workspace = true
++
++[build-dependencies]
++serde_json.workspace = true
++
++[dev-dependencies]
++serde_json.workspace = true
++
++[lints]
++workspace = true
++
++[package.metadata.kira]
++layer = "i18n"
+diff --git a/apps/kira-space-gpui/crates/kira-i18n/build.rs b/apps/kira-space-gpui/crates/kira-i18n/build.rs
+new file mode 100644
+index 000000000..96dcedce9
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-i18n/build.rs
+@@ -0,0 +1,31 @@
++//! Writes one constant per message of the web catalog.
++
++use std::error::Error;
++use std::path::PathBuf;
++
++const CATALOG: &str = concat!(
++    env!("CARGO_MANIFEST_DIR"),
++    "/../../../../packages/theme/src/i18n/en.json"
++);
++
++fn main() -> Result<(), Box<dyn Error>> {
++    println!("cargo::rerun-if-changed={CATALOG}");
++    let catalog: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(CATALOG)?)?;
++    let mut out = String::new();
++    for (name, pointer) in [
++        ("COMMON_ERROR_CONTRACT_BODY", "/common/error/contract/body"),
++        (
++            "WORKBENCH_BOOT_FAILURE_TITLE",
++            "/workbench/bootFailure/title",
++        ),
++    ] {
++        let message = catalog
++            .pointer(pointer)
++            .and_then(serde_json::Value::as_str)
++            .ok_or_else(|| format!("en.json lacks {pointer}"))?;
++        out.push_str(&format!("pub(super) const {name}: &str = {message:?};\n"));
++    }
++    let directory = PathBuf::from(std::env::var("OUT_DIR")?);
++    std::fs::write(directory.join("messages.rs"), out)?;
++    Ok(())
++}
+diff --git a/apps/kira-space-gpui/crates/kira-i18n/src/format.rs b/apps/kira-space-gpui/crates/kira-i18n/src/format.rs
+new file mode 100644
+index 000000000..b3fa6fff6
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-i18n/src/format.rs
+@@ -0,0 +1,52 @@
++//! The web's number, date and list formats. Time and zone are arguments: this crate has no clock.
++//! Text is in the system's locale, as in the browser.
++
++use icu_datetime::DateTimeFormatter;
++use icu_datetime::fieldsets::YMD;
++use icu_datetime::input::Date;
++use icu_decimal::DecimalFormatter;
++use icu_decimal::input::Decimal;
++use icu_list::ListFormatter;
++use icu_list::options::ListFormatterOptions;
++use jiff::Timestamp;
++use jiff::tz::TimeZone;
++
++pub use icu_locale_core::Locale;
++
++/// The system's locale, or `en-US` when it names none.
++pub fn system_locale() -> Locale {
++    sys_locale::get_locale()
++        .and_then(|name| name.parse().ok())
++        .unwrap_or(icu_locale_core::locale!("en-US"))
++}
++
++/// A zone of the time zone database, `None` for an unknown name.
++pub fn zone(name: &str) -> Option<TimeZone> {
++    TimeZone::get(name).ok()
++}
++
++/// A count with the locale's digit grouping. `None` when the locale data is unusable.
++pub fn count(locale: &Locale, n: i64) -> Option<String> {
++    let formatter = DecimalFormatter::try_new(locale.into(), Default::default()).ok()?;
++    Some(formatter.format(&Decimal::from(n)).to_string())
++}
++
++/// The medium date of `at` in `zone`.
++pub fn medium_date(locale: &Locale, at: Timestamp, zone: &TimeZone) -> Option<String> {
++    let date = at.to_zoned_datetime(zone.clone()).date();
++    let input = Date::try_new_iso(
++        i32::from(date.year()),
++        u8::try_from(date.month()).ok()?,
++        u8::try_from(date.day()).ok()?,
++    )
++    .ok()?;
++    let formatter = DateTimeFormatter::try_new(locale.into(), YMD::medium()).ok()?;
++    Some(formatter.format(&input).to_string())
++}
++
++/// `a, b and c` in the locale's words.
++pub fn and_list(locale: &Locale, items: &[&str]) -> Option<String> {
++    let formatter =
++        ListFormatter::try_new_and(locale.into(), ListFormatterOptions::default()).ok()?;
++    Some(formatter.format(items.iter()).to_string())
++}
+diff --git a/apps/kira-space-gpui/crates/kira-i18n/src/lib.rs b/apps/kira-space-gpui/crates/kira-i18n/src/lib.rs
+new file mode 100644
+index 000000000..d889fd450
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-i18n/src/lib.rs
+@@ -0,0 +1,4 @@
++//! The UI's text: the web catalog and the number, date and list formats of the browser.
++
++pub mod format;
++pub mod messages;
+diff --git a/apps/kira-space-gpui/crates/kira-i18n/src/messages.rs b/apps/kira-space-gpui/crates/kira-i18n/src/messages.rs
+new file mode 100644
+index 000000000..0cab0d05c
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-i18n/src/messages.rs
+@@ -0,0 +1,30 @@
++//! Messages of `packages/theme/src/i18n/en.json`, the file the web app reads.
++
++mod catalog {
++    include!(concat!(env!("OUT_DIR"), "/messages.rs"));
++}
++
++/// The text of a contract violation, a Kira bug; `detail` is the backend's message.
++pub fn contract_error(detail: &str) -> String {
++    catalog::COMMON_ERROR_CONTRACT_BODY.replace("{detail}", detail)
++}
++
++/// The heading of the view that replaces a window that could not start.
++pub fn boot_failure_title(product: &str) -> String {
++    catalog::WORKBENCH_BOOT_FAILURE_TITLE.replace("{product}", product)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::{boot_failure_title, contract_error};
++
++    #[test]
++    fn placeholders_are_the_ones_the_catalog_uses() {
++        assert!(!contract_error("x").contains('{'));
++        assert!(!boot_failure_title("x").contains('{'));
++        let catalog: Result<serde_json::Value, _> = serde_json::from_str(include_str!(
++            "../../../../../packages/theme/src/i18n/en.json"
++        ));
++        assert!(catalog.is_ok());
++    }
++}
+diff --git a/apps/kira-space-gpui/crates/kira-query/Cargo.toml b/apps/kira-space-gpui/crates/kira-query/Cargo.toml
+new file mode 100644
+index 000000000..5080ee7ed
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-query/Cargo.toml
+@@ -0,0 +1,25 @@
++[package]
++name = "kira-query"
++version = "0.0.0"
++edition.workspace = true
++publish.workspace = true
++
++[dependencies]
++gpui.workspace = true
++kira-backend.workspace = true
++kira-i18n.workspace = true
++kira-wire.workspace = true
++serde.workspace = true
++serde_json.workspace = true
++swr-core.workspace = true
++swr-gpui.workspace = true
++
++[dev-dependencies]
++gpui = { workspace = true, features = ["test-support"] }
++kira-backend = { workspace = true, features = ["fake"] }
++
++[lints]
++workspace = true
++
++[package.metadata.kira]
++layer = "query"
+diff --git a/apps/kira-space-gpui/crates/kira-query/src/channels.rs b/apps/kira-space-gpui/crates/kira-query/src/channels.rs
+new file mode 100644
+index 000000000..5b0529fb8
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-query/src/channels.rs
+@@ -0,0 +1 @@
++//! Which push channel renews which keys.
+diff --git a/apps/kira-space-gpui/crates/kira-query/src/client.rs b/apps/kira-space-gpui/crates/kira-query/src/client.rs
+new file mode 100644
+index 000000000..e12a431ba
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-query/src/client.rs
+@@ -0,0 +1,68 @@
++//! The app's one query cache, over the one backend.
++
++use std::sync::Arc;
++use std::time::Duration;
++
++use gpui::{App, Global};
++use kira_backend::{Backend, Call};
++use kira_wire::Method;
++use serde::Serialize;
++use serde::de::DeserializeOwned;
++use swr_core::{CancellationPolicy, QueryOptions, SwrClient};
++use swr_gpui::GpuiRuntime;
++
++use crate::key::Prefix;
++
++/// How long an entry without a reader stays.
++const IDLE: Duration = Duration::from_secs(5 * 60);
++
++pub(crate) struct Client {
++    pub(crate) swr: SwrClient,
++    pub(crate) backend: Arc<dyn Backend>,
++}
++
++impl Global for Client {}
++
++/// How long an answer stays once nothing reads it.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub enum Keep {
++    #[default]
++    Idle,
++    /// For a key with few values, whose use removes it.
++    WhileOpen,
++}
++
++impl Keep {
++    /// The web client's defaults: never stale by time, no retry, no focus or reconnect fetch.
++    pub(crate) fn options(self) -> QueryOptions {
++        QueryOptions {
++            stale_time: Duration::MAX,
++            gc_time: match self {
++                Self::Idle => IDLE,
++                Self::WhileOpen => Duration::MAX,
++            },
++            revalidate_on_focus: false,
++            revalidate_on_online: false,
++            ..QueryOptions::default()
++        }
++    }
++}
++
++/// Sets up the cache. Once, before the first query.
++pub fn install(backend: Arc<dyn Backend>, cx: &mut App) {
++    let swr = SwrClient::builder()
++        .default_options(Keep::default().options())
++        .cancellation_policy(CancellationPolicy::CancelWhenUnused)
++        .build(Arc::new(GpuiRuntime::new(cx)));
++    cx.set_global(Client { swr, backend });
++}
++
++/// One uncached call, for writes and commands. Views use a query or a mutation instead.
++pub fn call<A: Serialize, R: DeserializeOwned>(method: Method<A, R>, args: A, cx: &App) -> Call<R> {
++    cx.global::<Client>().backend.call(method, args)
++}
++
++/// Marks every answer under `prefix` stale; those with a reader are fetched again.
++pub fn invalidate(prefix: &Prefix, cx: &App) {
++    cx.global::<Client>().swr.invalidate(prefix.segments());
++}
+diff --git a/apps/kira-space-gpui/crates/kira-query/src/error.rs b/apps/kira-space-gpui/crates/kira-query/src/error.rs
+new file mode 100644
+index 000000000..1e53711a7
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-query/src/error.rs
+@@ -0,0 +1,14 @@
++//! The text a view shows for a failed call.
++
++use kira_backend::CallError;
++
++/// The backend's message; a contract violation (a Kira bug) gets a fixed sentence.
++pub fn error_text(error: &CallError) -> String {
++    match error {
++        CallError::Remote(wire) if wire.code == "E_CONTRACT" => {
++            kira_i18n::messages::contract_error(&wire.message)
++        }
++        CallError::Remote(wire) => wire.message.clone(),
++        other => other.to_string(),
++    }
++}
+diff --git a/apps/kira-space-gpui/crates/kira-query/src/hub.rs b/apps/kira-space-gpui/crates/kira-query/src/hub.rs
+new file mode 100644
+index 000000000..9af4833e8
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-query/src/hub.rs
+@@ -0,0 +1,94 @@
++//! The only reader of `Backend::events`: clones of the receiver share one queue, so a second reader
++//! would steal events. Handlers run on the foreground thread, in arrival order.
++
++use gpui::{App, AppContext as _, Entity, EventEmitter, Global, Subscription};
++use kira_backend::message::{Event, Events};
++use kira_wire::Channel;
++use serde::de::DeserializeOwned;
++
++struct Hub;
++
++impl EventEmitter<Event> for Hub {}
++
++struct HubHandle(Entity<Hub>);
++
++impl Global for HubHandle {}
++
++/// One push event of a channel.
++pub struct Push<T> {
++    /// The window the event is for, when it is for one.
++    pub window: Option<String>,
++    /// Set when the event is for the focused window only.
++    pub focused: bool,
++    pub payload: Result<T, serde_json::Error>,
++}
++
++/// Starts reading `events`. Once, before the first subscriber.
++pub fn install(events: Events, cx: &mut App) {
++    let hub = cx.new(|_| Hub);
++    let weak = hub.downgrade();
++    cx.spawn(async move |cx| {
++        while let Ok(event) = events.recv().await {
++            if weak.update(cx, |_, cx| cx.emit(event)).is_err() {
++                break;
++            }
++        }
++    })
++    .detach();
++    cx.set_global(HubHandle(hub));
++}
++
++/// Calls `handler` for each event of `channel` until the subscription drops.
++pub fn subscribe<T: DeserializeOwned + 'static>(
++    channel: Channel<T>,
++    cx: &mut App,
++    mut handler: impl FnMut(Push<T>, &mut App) + 'static,
++) -> Subscription {
++    let hub = cx.global::<HubHandle>().0.clone();
++    cx.subscribe(&hub, move |_, event: &Event, cx| {
++        if event.channel == channel.name() {
++            let push = Push {
++                window: event.window.clone(),
++                focused: event.focused,
++                payload: kira_wire::decode(event.payload.clone()),
++            };
++            handler(push, cx);
++        }
++    })
++}
++
++#[cfg(test)]
++mod tests {
++    use std::cell::RefCell;
++    use std::rc::Rc;
++
++    use gpui::TestAppContext;
++    use kira_backend::Backend as _;
++    use kira_backend::fake::Fake;
++    use kira_wire::Channel;
++
++    const NAMES: Channel<String> = Channel::new("test:names");
++    const OTHER: Channel<String> = Channel::new("test:other");
++
++    #[gpui::test]
++    fn a_subscriber_gets_its_channel_in_order(cx: &mut TestAppContext) {
++        let fake = Fake::new();
++        let got = Rc::new(RefCell::new(Vec::new()));
++        let seen = got.clone();
++        let subscription = cx.update(|cx| {
++            super::install(fake.events(), cx);
++            super::subscribe(NAMES, cx, move |push, _| {
++                seen.borrow_mut().extend(push.payload);
++            })
++        });
++        for (channel, name) in [(NAMES, "a"), (OTHER, "x"), (NAMES, "b")] {
++            assert!(fake.publish(channel, &name.to_owned()).is_ok());
++        }
++        cx.run_until_parked();
++        assert_eq!(*got.borrow(), ["a", "b"]);
++        drop(subscription);
++        assert!(fake.publish(NAMES, &"c".to_owned()).is_ok());
++        cx.run_until_parked();
++        assert_eq!(got.borrow().len(), 2);
++    }
++}
+diff --git a/apps/kira-space-gpui/crates/kira-query/src/hydrate.rs b/apps/kira-space-gpui/crates/kira-query/src/hydrate.rs
+new file mode 100644
+index 000000000..e4beade45
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-query/src/hydrate.rs
+@@ -0,0 +1 @@
++//! A snapshot followed by its events: subscribe, fetch, newest wins.
+diff --git a/apps/kira-space-gpui/crates/kira-query/src/key.rs b/apps/kira-space-gpui/crates/kira-query/src/key.rs
+new file mode 100644
+index 000000000..a0111b514
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-query/src/key.rs
+@@ -0,0 +1,78 @@
++//! The cache key of one method call: subsystem, method, arguments.
++
++use std::fmt;
++
++use kira_wire::{Json, Method};
++use serde::Serialize;
++use swr_core::{IntoSegment as _, Segment};
++
++/// Names one call and its cached answer. Its segments are subsystem, method and arguments, so a
++/// [`Prefix`] reaches one method or one subsystem.
++pub struct Key<A, R> {
++    method: Method<A, R>,
++    args: Json,
++}
++
++impl<A: Serialize, R> Key<A, R> {
++    pub fn new(method: Method<A, R>, args: &A) -> Result<Self, serde_json::Error> {
++        Ok(Self {
++            method,
++            args: serde_json::to_value(args)?,
++        })
++    }
++}
++
++impl<A, R> Key<A, R> {
++    pub fn method(&self) -> Method<A, R> {
++        self.method
++    }
++
++    pub(crate) fn args(&self) -> &Json {
++        &self.args
++    }
++
++    pub(crate) fn segments(&self) -> Vec<Segment> {
++        let mut segments = Prefix::method(self.method).segments();
++        segments.push(self.args.to_string().into_segment());
++        segments
++    }
++}
++
++impl<A, R> Clone for Key<A, R> {
++    fn clone(&self) -> Self {
++        Self {
++            method: self.method,
++            args: self.args.clone(),
++        }
++    }
++}
++
++/// Arguments may hold secrets, so only the method is printed.
++impl<A, R> fmt::Debug for Key<A, R> {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        write!(f, "Key({})", self.method.name())
++    }
++}
++
++/// The leading segments of the keys to invalidate.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Prefix(Vec<String>);
++
++impl Prefix {
++    /// Every method of one bound service, `TabsService`.
++    pub fn service(name: &str) -> Self {
++        Self(vec![name.to_owned()])
++    }
++
++    pub(crate) fn segments(&self) -> Vec<Segment> {
++        self.0
++            .iter()
++            .map(|part| part.as_str().into_segment())
++            .collect()
++    }
++
++    /// Every argument list of one method.
++    pub fn method<A, R>(method: Method<A, R>) -> Self {
++        Self(method.name().split('.').map(str::to_owned).collect())
++    }
++}
+diff --git a/apps/kira-space-gpui/crates/kira-query/src/lib.rs b/apps/kira-space-gpui/crates/kira-query/src/lib.rs
+new file mode 100644
+index 000000000..cb38787a3
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-query/src/lib.rs
+@@ -0,0 +1,11 @@
++//! Server state of the GPUI app: cached backend calls and the push events that renew them. Views
++//! never see `Backend` or the cache library behind this crate.
++
++pub mod channels;
++pub mod client;
++pub mod error;
++pub mod hub;
++pub mod hydrate;
++pub mod key;
++pub mod mutate;
++pub mod query;
+diff --git a/apps/kira-space-gpui/crates/kira-query/src/mutate.rs b/apps/kira-space-gpui/crates/kira-query/src/mutate.rs
+new file mode 100644
+index 000000000..ec174908d
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-query/src/mutate.rs
+@@ -0,0 +1 @@
++//! Writes: pending flag, optimistic value, rollback, keys to invalidate.
+diff --git a/apps/kira-space-gpui/crates/kira-query/src/query.rs b/apps/kira-space-gpui/crates/kira-query/src/query.rs
+new file mode 100644
+index 000000000..e01f932cb
+--- /dev/null
++++ b/apps/kira-space-gpui/crates/kira-query/src/query.rs
+@@ -0,0 +1,56 @@
++//! One cached answer as a view reads it.
++
++use gpui::{App, Context, Subscription};
++use kira_backend::CallError;
++use kira_wire::{Json, Method};
++use serde::de::DeserializeOwned;
++
++use crate::client::{Client, Keep};
++use crate::key::Key;
++
++/// What a view renders.
++pub struct State<'a, R> {
++    pub data: Option<&'a R>,
++    /// The last failure. Old data stays beside it.
++    pub error: Option<&'a CallError>,
++    /// The first fetch, with no data yet.
++    pub loading: bool,
++    /// Any fetch in flight.
++    pub refreshing: bool,
++}
++
++/// A view's hold on one key. Dropping it ends the subscription.
++pub struct Query<R: 'static>(swr_gpui::Query<R, CallError>);
++
++impl<R> Query<R>
++where
++    R: DeserializeOwned + PartialEq + Send + Sync + 'static,
++{
++    pub fn new<A: 'static>(key: &Key<A, R>, keep: Keep, cx: &mut App) -> Self {
++        let client = cx.global::<Client>();
++        let backend = client.backend.clone();
++        let method = Method::<Json, R>::new(key.method().name());
++        let args = key.args().clone();
++        let handle = client.swr.subscribe_eq(
++            key.segments(),
++            move |_| backend.call(method, args.clone()).wait(),
++            keep.options(),
++        );
++        Self(swr_gpui::Query::from_handle(handle, cx))
++    }
++
++    pub fn state<'a>(&'a self, cx: &'a App) -> State<'a, R> {
++        let state = self.0.read(cx);
++        State {
++            data: state.data.as_deref(),
++            error: state.error.as_deref(),
++            loading: state.is_loading,
++            refreshing: state.is_validating,
++        }
++    }
++
++    /// Renders `V` again on every change.
++    pub fn observe<V: 'static>(&self, cx: &mut Context<V>) -> Subscription {
++        cx.observe(self.0.state(), |_, _, cx| cx.notify())
++    }
++}
+diff --git a/docs/architecture/primitives.md b/docs/architecture/primitives.md
+index 433eaf563..c599a7498 100644
+--- a/docs/architecture/primitives.md
++++ b/docs/architecture/primitives.md
+@@ -24,7 +24,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
+ | File watching | `internal/fswatch` | `file-watch` | Any fs watch; only it imports fsnotify |
+ | Git diff and patch | `packages/git-core/src`, `apps/kira-space/internal/gitclient` | `diff` | Diff, patch, hunk logic |
+ | Hook endpoint (session events, usage) | `internal/harness/hookhttp` | `hook-endpoint` | A provider listener route that takes an agent post: `Handler` for events (decode, answer), `Guard` and `ReadBody` for any other route; never method, terminal header and token checks by hand. The runner relay keeps its own endpoint: it journals and answers from a desktop that may be offline |
+-| Id generation | `internal/ids`, `packages/shared/ids.ts` | `id-gen` | Any new id |
++| Id generation | `internal/ids`, `packages/shared/ids.ts`, `apps/kira-space-gpui/crates/kira-core/src/ids.rs` | `id-gen` | Any new id |
+ | In-memory TS cache | `lib:@tanstack/vue-query` | `cache` | Fetched state: TanStack Query cache. Other TS cache with size or ttl: add `lru-cache` first, never a `Map` with hand-written eviction |
+ | Length-prefixed frames | `internal/lenframe` | `frame-prefix` | Any uvarint(length) framed stream: `Append`, `Read` with a caller limit; never a hand-rolled prefix. The journal keeps its own checksummed records |
+ | Identifier casing for generated Rust | `apps/kira-space/cmd/genwire/names.go` | `case` | Turning a Go or wire identifier into a Rust one: extend `words` and its casings |
+@@ -72,3 +72,10 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
+ | Wire types for Rust | `apps/kira-space-gpui/crates/kira-wire` | - | Any type, method or channel shared with Go: generated, never written by hand |
+ | YAML edit keeping comments | `internal/configfs` | `yaml-edit` | Change YAML keys in place: `ParseMapping`, `SetKey`, `RemoveKey`, `EncodeYAML` |
+ | Compile gate (compiles never beside a timed test batch) | `scripts/build-gate.sh` | - | Any command that compiles or a batch that times tests: `batch` or `build`; `scripts/cargo.sh` takes it itself; never a second lock |
++| Debounce and interval (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/timer.rs` | `debounce` | Delayed, quiet-plus-max-wait or repeating work in the GPUI app: `Debounce`, `Interval`; never a timer task kept by hand |
++| Push events (GPUI) | `apps/kira-space-gpui/crates/kira-query/src/hub.rs` | `event-bus` | Any backend push event in the app: `hub::subscribe`; the only reader of `Backend::events` |
++| Server state (GPUI) | `apps/kira-space-gpui/crates/kira-query` | `cache` | Anything fetched from Go that a view shows: `Key`, `Query`, `invalidate`; views never see `Backend` or `swr` |
++| Shortcut table for Rust | `scripts/generate-shortcuts.ts` | - | A chord or a module's chord list: edit `packages/shared/domain/shortcuts.ts` or `moduleShortcuts.ts`, regenerate; never a Rust copy by hand |
++| UI text and formats (GPUI) | `apps/kira-space-gpui/crates/kira-i18n` | `format` | Any message, count, date or list text of the GPUI app; the catalog stays `en.json` |
++| Wall time, zone and locale (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/clock.rs` | - | Any reading of the time, zone or locale: `Clock::now`, `Clock::zone`, `Clock::locale` |
++| Local storage values (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/persisted.rs` | - | A value the web keeps in local storage: `Persisted::read` and `write` under the web's key; never a second file |
+diff --git a/package.json b/package.json
+index f09945ca9..a06b86d0d 100644
+--- a/package.json
++++ b/package.json
+@@ -39,7 +39,7 @@
+     "build:mobile": "cd apps/kira-space/frontend && bun run build:mobile",
+     "build:test": "cd apps/kira-space/frontend && bun run build:test",
+     "lint": "biome check . && bun run lint:rules",
+-    "lint:rules": "sh scripts/check-tokens.sh && sh scripts/check-theme-classes.sh && sh scripts/check-ui-primitives.sh && sh scripts/check-ade-colours.sh && bun scripts/check-class-conflicts.ts && bun scripts/check-conventions.ts && bun scripts/copy/check-copy.ts && bun scripts/copy/check-catalog.ts --unused && go run ./internal/llmprompts/cmd/checkprompts && bun site/scripts/check-docs.ts && bun run lint:skips && bun run lint:deps",
++    "lint:rules": "sh scripts/check-tokens.sh && sh scripts/check-theme-classes.sh && sh scripts/check-ui-primitives.sh && sh scripts/check-ade-colours.sh && bun scripts/check-class-conflicts.ts && bun scripts/check-conventions.ts && bun scripts/generate-shortcuts.ts --check && bun scripts/copy/check-copy.ts && bun scripts/copy/check-catalog.ts --unused && go run ./internal/llmprompts/cmd/checkprompts && bun site/scripts/check-docs.ts && bun run lint:skips && bun run lint:deps",
+     "lint:go": "sh scripts/install-golangci-lint.sh && \"$(go env GOPATH)/bin/golangci-lint\" run",
+     "lint:dead": "knip",
+     "lint:dup": "bun scripts/dedup/ratchet.ts",
+diff --git a/scripts/checks/licensePolicy.json b/scripts/checks/licensePolicy.json
+index a4aac2ff9..ec582cd73 100644
+--- a/scripts/checks/licensePolicy.json
++++ b/scripts/checks/licensePolicy.json
+@@ -113,6 +113,21 @@
+       "hdrhistogram": {
+         "reviewed": "2026-12-22"
+       },
++      "icu_datetime": {
++        "reviewed": "2026-12-23"
++      },
++      "icu_decimal": {
++        "reviewed": "2026-12-23"
++      },
++      "icu_list": {
++        "reviewed": "2026-12-23"
++      },
++      "icu_locale_core": {
++        "reviewed": "2026-12-23"
++      },
++      "jiff": {
++        "reviewed": "2026-12-23"
++      },
+       "libc": {
+         "reviewed": "2026-12-22"
+       },
+@@ -137,6 +152,15 @@
+       "similar": {
+         "reviewed": "2026-12-22"
+       },
++      "swr-core": {
++        "reviewed": "2026-12-23"
++      },
++      "swr-gpui": {
++        "reviewed": "2026-12-23"
++      },
++      "sys-locale": {
++        "reviewed": "2026-12-23"
++      },
+       "tree-sitter": {
+         "reviewed": "2026-12-22"
+       },
+@@ -146,6 +170,9 @@
+       "ureq": {
+         "reviewed": "2026-12-22"
+       },
++      "uuid": {
++        "reviewed": "2026-12-23"
++      },
+       "x11rb": {
+         "reviewed": "2026-12-22"
+       }
+diff --git a/scripts/dedup/families.ts b/scripts/dedup/families.ts
+index 25caed8c2..9be97b0c5 100644
+--- a/scripts/dedup/families.ts
++++ b/scripts/dedup/families.ts
+@@ -42,6 +42,8 @@ export const FAMILIES: readonly Family[] = [
+       name: n('debounce|throttle|coalesce'),
+       // A timer task kept in a field: replacing it cancels the run before.
+       body: /\.\w+\s*=\s*(?:Some\(\s*)?cx\.spawn(?:_in)?\([\s\S]*?\.timer\(/,
++      // Owns the GPUI app's timers.
++      notIn: /(?:^|\/)crates\/kira-core\/src\/timer/,
+     },
+     lib: {
+       go: /fswatch\.NewDebouncer/,
+@@ -63,8 +65,13 @@ export const FAMILIES: readonly Family[] = [
+     id: 'id-gen',
+     go: { name: n('newid|genid|nanoid|uuid'), body: /rand\.Read\(/ },
+     ts: { name: n('newid|genid|nanoid|uuid'), body: /crypto\.randomUUID\(/ },
+-    rs: { name: n('new_?id|gen_?id|next_?id|nanoid|uuid'), body: /Uuid::new_v|getrandom::|rand::/ },
+-    lib: { go: /internal\/ids|\bids\.New/, ts: /@shared\/ids/ },
++    rs: {
++      name: n('new_?id|gen_?id|next_?id|nanoid|uuid'),
++      body: /Uuid::new_v|getrandom::|rand::/,
++      // Owns the GPUI app's ids.
++      notIn: /(?:^|\/)crates\/kira-core\/src\/ids\.rs$/,
++    },
++    lib: { go: /internal\/ids|\bids\.New/, ts: /@shared\/ids/, rs: /\bids::new_uuid/ },
+   },
+   {
+     id: 'error-map',
+diff --git a/scripts/generate-shortcuts.ts b/scripts/generate-shortcuts.ts
+new file mode 100644
+index 000000000..d65972f85
+--- /dev/null
++++ b/scripts/generate-shortcuts.ts
+@@ -0,0 +1,81 @@
++#!/usr/bin/env bun
++/**
++ * Writes the GPUI app's shortcut table from the TypeScript one. Usage: bun
++ * scripts/generate-shortcuts.ts [--check]; `--check` fails when the written file is stale.
++ */
++import { readFileSync, writeFileSync } from 'node:fs';
++import { join } from 'node:path';
++import { MODULE_SHORTCUTS } from '../packages/shared/domain/moduleShortcuts';
++import { type Binding, type Chord, SHORTCUTS } from '../packages/shared/domain/shortcuts';
++
++export const OUTPUT = 'apps/kira-space-gpui/crates/kira-core/src/shortcuts/generated.rs';
++
++const pascal = (text: string): string =>
++  text
++    .split(/[.\-_]/)
++    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
++    .join('');
++
++const chord = (c: Chord): string =>
++  `Chord { key: ${JSON.stringify(c.key)}, cmd_or_ctrl: ${c.cmdOrCtrl === true}, ctrl: ${c.ctrl === true}, shift: ${c.shift === true}, alt: ${c.alt === true} }`;
++
++export function render(): string {
++  const entries = Object.entries(SHORTCUTS) as [string, Binding][];
++  const ids = entries.map(([id]) => pascal(id));
++  if (new Set(ids).size !== ids.length) throw new Error('two shortcut ids share one Rust name');
++  const bindings = entries.map(([id, b]) => {
++    const mac = b.mac ? `Some(${chord(b.mac)})` : 'None';
++    return `    Binding { id: ShortcutId::${pascal(id)}, scope: Scope::${pascal(b.scope)}, chord: ${chord(b.chord)}, mac: ${mac} },`;
++  });
++  const modules = Object.entries(MODULE_SHORTCUTS).map(
++    ([mode, actions]) =>
++      `    (${JSON.stringify(mode)}, &[${actions.map((a) => `ShortcutId::${pascal(a)}`).join(', ')}]),`,
++  );
++  return `// Code generated by scripts/generate-shortcuts.ts. DO NOT EDIT.
++
++use super::{Binding, Chord, Scope};
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
++pub enum ShortcutId {
++${ids.map((id) => `    ${id},`).join('\n')}
++}
++
++impl ShortcutId {
++    /// The id in the TypeScript table.
++    pub fn name(self) -> &'static str {
++        match self {
++${entries.map(([id]) => `            Self::${pascal(id)} => ${JSON.stringify(id)},`).join('\n')}
++        }
++    }
++}
++
++pub const SHORTCUTS: &[Binding] = &[
++${bindings.join('\n')}
++];
++
++/// Per module, the global chords its dispatcher handles.
++pub const MODULE_SHORTCUTS: &[(&str, &[ShortcutId])] = &[
++${modules.join('\n')}
++];
++`;
++}
++
++if (import.meta.main) {
++  const path = join(import.meta.dir, '..', OUTPUT);
++  const text = render();
++  if (process.argv.includes('--check')) {
++    let current = '';
++    try {
++      current = readFileSync(path, 'utf8');
++    } catch {
++      // A missing file is stale.
++    }
++    if (current !== text) {
++      console.error(`${OUTPUT} is stale: run bun scripts/generate-shortcuts.ts`);
++      process.exit(1);
++    }
++    console.log(`generate-shortcuts: ${OUTPUT} matches the TypeScript table.`);
++  } else {
++    writeFileSync(path, text);
++  }
++}
+diff --git a/scripts/hook-scope.sh b/scripts/hook-scope.sh
+index d9176fb34..b83543815 100644
+--- a/scripts/hook-scope.sh
++++ b/scripts/hook-scope.sh
+@@ -59,6 +59,10 @@ rust_targets() {
+     if any "$1" '^(internal/sidecar|apps/kira-space/cmd/kira-backend)/'; then
+       echo kira-backend
+     fi
++    # Read at build time.
++    if any "$1" '^packages/theme/src/i18n/en\.json$'; then
++      echo kira-i18n
++    fi
+   } | sort -u
+ }
+ 
+-- 
+2.43.0
+

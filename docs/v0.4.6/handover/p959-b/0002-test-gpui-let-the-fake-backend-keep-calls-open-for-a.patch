@@ -1,0 +1,223 @@
+From 41a6f606dd6979a27462566490a8fc028db48f9a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 06:02:08 +0000
+Subject: [PATCH 2/4] test(gpui): let the fake backend keep calls open for a
+ driver
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01SXaFcuzhJ7pNLoUugEooMH
+---
+ .../crates/kira-backend/src/fake.rs           | 147 +++++++++++++++++-
+ 1 file changed, 139 insertions(+), 8 deletions(-)
+
+diff --git a/apps/kira-space-gpui/crates/kira-backend/src/fake.rs b/apps/kira-space-gpui/crates/kira-backend/src/fake.rs
+index f4c6df8bd..e0990f3c8 100644
+--- a/apps/kira-space-gpui/crates/kira-backend/src/fake.rs
++++ b/apps/kira-space-gpui/crates/kira-backend/src/fake.rs
+@@ -1,7 +1,7 @@
+ //! An in-memory [`Backend`] for tests: answers from a table, records what the app did, pushes
+ //! events and plays the other end of streams.
+ 
+-use std::collections::HashMap;
++use std::collections::{BTreeMap, HashMap};
+ use std::sync::atomic::{AtomicU64, Ordering};
+ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+ 
+@@ -31,6 +31,24 @@ pub struct FakeCall {
+     pub args: Json,
+ }
+ 
++/// A call that waits for [`Fake::answer`], once [`Fake::answer_later`] is on.
++#[derive(Clone, Debug, PartialEq)]
++pub struct OpenCall {
++    pub id: u64,
++    pub method: String,
++    pub args: Json,
++}
++
++#[derive(Default)]
++struct OpenCalls {
++    on: bool,
++    waiting: BTreeMap<u64, async_channel::Sender<Reply>>,
++    /// Made and not yet taken.
++    made: Vec<OpenCall>,
++    /// Dropped by the app and not yet taken.
++    cancelled: Vec<u64>,
++}
++
+ /// The backend's end of a stream the app opened. Dropping it closes the app's side.
+ pub struct FakeStream {
+     pub name: StreamName,
+@@ -65,6 +83,7 @@ struct State {
+     calls: Vec<FakeCall>,
+     held: HashMap<u64, (String, async_channel::Sender<Reply>)>,
+     cancelled: Vec<String>,
++    open: OpenCalls,
+     events: Option<async_channel::Sender<Event>>,
+     host: Option<Arc<dyn HostCalls>>,
+     windows: Vec<WindowState>,
+@@ -128,6 +147,37 @@ impl Fake {
+             .insert(method.name().into(), Answer::Hold);
+     }
+ 
++    /// From now on a method without an entry stays open until [`Fake::answer`].
++    pub fn answer_later(&self) {
++        lock(&self.state).open.on = true;
++    }
++
++    /// The open calls made since the last take, in order.
++    pub fn take_calls(&self) -> Vec<OpenCall> {
++        std::mem::take(&mut lock(&self.state).open.made)
++    }
++
++    /// Open calls the app dropped since the last take.
++    pub fn take_cancelled(&self) -> Vec<u64> {
++        std::mem::take(&mut lock(&self.state).open.cancelled)
++    }
++
++    /// Open calls still waiting for an answer.
++    pub fn open_calls(&self) -> Vec<u64> {
++        lock(&self.state).open.waiting.keys().copied().collect()
++    }
++
++    /// Answers one open call. `false` when the app dropped it or it was answered before.
++    pub fn answer(&self, id: u64, result: HostResult<Json>) -> bool {
++        let Some(reply) = lock(&self.state).open.waiting.remove(&id) else {
++            return false;
++        };
++        let value = result.map_err(CallError::Remote).and_then(|value| {
++            serde_json::to_vec(&value).map_err(|error| CallError::Encode(error.to_string()))
++        });
++        reply.try_send(value).is_ok()
++    }
++
+     pub fn calls(&self) -> Vec<FakeCall> {
+         lock(&self.state).calls.clone()
+     }
+@@ -197,13 +247,20 @@ impl Fake {
+             reason: reason.into(),
+             stderr: String::new(),
+         };
+-        let held = {
++        let (held, open) = {
+             let mut state = lock(&self.state);
+             state.gone = Some(gone.clone());
+             state.events = None;
+-            std::mem::take(&mut state.held)
++            (
++                std::mem::take(&mut state.held),
++                std::mem::take(&mut state.open.waiting),
++            )
+         };
+-        for (_, reply) in held.into_values() {
++        for reply in held
++            .into_values()
++            .map(|(_, reply)| reply)
++            .chain(open.into_values())
++        {
+             reply
+                 .try_send(Err(CallError::BackendGone(gone.clone())))
+                 .ok();
+@@ -211,6 +268,36 @@ impl Fake {
+     }
+ }
+ 
++impl Fake {
++    fn unanswered(&self, method: &str, args: Json) -> Call<Json> {
++        let mut state = lock(&self.state);
++        if !state.open.on {
++            return Call::ready(Err(CallError::Remote(wire_error(
++                codes::UNKNOWN_METHOD,
++                format!("the fake has no answer for {method}"),
++            ))));
++        }
++        let id = self.ids.fetch_add(1, Ordering::Relaxed);
++        let (tx, rx) = async_channel::bounded(1);
++        state.open.waiting.insert(id, tx);
++        state.open.made.push(OpenCall {
++            id,
++            method: method.into(),
++            args,
++        });
++        let state = self.state.clone();
++        Call::new(
++            rx,
++            Box::new(move || {
++                let mut state = lock(&state);
++                if state.open.waiting.remove(&id).is_some() {
++                    state.open.cancelled.push(id);
++                }
++            }),
++        )
++    }
++}
++
+ impl Backend for Fake {
+     fn call_raw(&self, method: &str, args: Json) -> Call<Json> {
+         let answer = {
+@@ -244,10 +331,7 @@ impl Backend for Fake {
+                     }),
+                 )
+             }
+-            None => Call::ready(Err(CallError::Remote(wire_error(
+-                codes::UNKNOWN_METHOD,
+-                format!("the fake has no answer for {method}"),
+-            )))),
++            None => self.unanswered(method, args),
+         }
+     }
+ 
+@@ -358,3 +442,50 @@ impl FakeHost {
+         }
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use serde_json::json;
++
++    use super::*;
++
++    fn open() -> Arc<Fake> {
++        let fake = Fake::new();
++        fake.answer_later();
++        fake
++    }
++
++    /// Answer against cancel, order of answers, and the backend ending under open calls.
++    #[test]
++    fn open_calls() {
++        let fake = open();
++        let dropped = fake.call_raw("A.drop", json!([]));
++        let first = fake.call_raw("A.first", json!([1]));
++        let second = fake.call_raw("A.second", json!([2]));
++        let ids: Vec<u64> = fake.take_calls().iter().map(|call| call.id).collect();
++        assert_eq!(fake.open_calls(), ids);
++        assert!(fake.take_calls().is_empty());
++
++        drop(dropped);
++        assert_eq!(fake.take_cancelled(), ids[..1]);
++        assert!(!fake.answer(ids[0], Ok(json!(0))));
++
++        assert!(fake.answer(ids[2], Ok(json!("two"))));
++        assert!(!fake.answer(ids[2], Ok(json!("again"))));
++        assert!(fake.answer(ids[1], Err(wire_error("E_X", "no"))));
++        assert_eq!(second.typed::<String>().wait_blocking(), Ok("two".into()));
++        assert_eq!(
++            first.wait_blocking(),
++            Err(CallError::Remote(wire_error("E_X", "no")))
++        );
++        assert!(fake.take_cancelled().is_empty());
++
++        let pending = fake.call_raw("A.pending", json!([]));
++        fake.exit("gone");
++        assert!(fake.open_calls().is_empty());
++        assert!(matches!(
++            pending.wait_blocking(),
++            Err(CallError::BackendGone(_))
++        ));
++    }
++}
+-- 
+2.43.0
+

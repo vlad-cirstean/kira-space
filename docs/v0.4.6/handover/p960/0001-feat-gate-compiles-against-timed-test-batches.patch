@@ -1,0 +1,269 @@
+From e1190f0c649725f4097d92fac612ed386b85137e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 06:02:13 +0000
+Subject: [PATCH 1/5] feat: gate compiles against timed test batches
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01SXaFcuzhJ7pNLoUugEooMH
+---
+ docs/DEV_ENVIRONMENT.md          |  7 +++
+ docs/architecture/primitives.md  |  1 +
+ scripts/build-gate.sh            | 58 ++++++++++++++++++++
+ scripts/cargo.sh                 |  9 ++++
+ scripts/checks/buildGate.spec.ts | 90 ++++++++++++++++++++++++++++++++
+ scripts/rust-check.sh            |  4 +-
+ 6 files changed, 167 insertions(+), 2 deletions(-)
+ create mode 100755 scripts/build-gate.sh
+ create mode 100644 scripts/checks/buildGate.spec.ts
+
+diff --git a/docs/DEV_ENVIRONMENT.md b/docs/DEV_ENVIRONMENT.md
+index 7966eae39..15eff0207 100644
+--- a/docs/DEV_ENVIRONMENT.md
++++ b/docs/DEV_ENVIRONMENT.md
+@@ -1117,6 +1117,13 @@ worktree's first `check --workspace --all-targets` took 23 s, built the 10 membe
+ by 23 MB (six writers: about 0.14 GB, limit 0.5 GB). A target
+ binary's name is shared between worktrees: run it right after building it.
+ 
++Compile gate: `scripts/build-gate.sh` keeps compiles and timed test batches apart, across all worktrees.
++`build-gate.sh batch <command>` holds it alone for a test batch; `build-gate.sh build <command>` shares it among
++compiles (`go build`, `go test`, `bun run build:*`, full typecheck, `git commit`, since hooks compile). `cargo.sh` takes
++it itself for compiling subcommands and `fetch`. A blocked call prints one line and waits without a timeout: run it in
++the background. A nested call passes (`KIRA_BUILD_GATE=held`). Children inherit the lock, so build through `cargo.sh`
++and then start a long-lived binary directly, never `cargo run`. Without `flock` (macOS) nothing is guarded.
++
+ `bun run rust-check [crate...]` runs every Rust check: format, `lint:crates`, unused dependencies, clippy, tests and
+ the generated wire code. Named crates limit format, clippy and tests to them and their dependents. `bun run lint:rust`
+ skips tests and generated code. Pre-commit runs the latter for touched crates; pre-push runs `rust-check`, and only
+diff --git a/docs/architecture/primitives.md b/docs/architecture/primitives.md
+index b01f7d2bd..433eaf563 100644
+--- a/docs/architecture/primitives.md
++++ b/docs/architecture/primitives.md
+@@ -71,3 +71,4 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
+ | UI spec driver | `packages/workbench/src/testing/ui/driver` | - | A spec or UI support file reads or drives the app: `UiPage`, `UiLocator`, `style`, `scroll`, `clipboard`, `settle`; never `evaluate` in a spec, never a driver name |
+ | Wire types for Rust | `apps/kira-space-gpui/crates/kira-wire` | - | Any type, method or channel shared with Go: generated, never written by hand |
+ | YAML edit keeping comments | `internal/configfs` | `yaml-edit` | Change YAML keys in place: `ParseMapping`, `SetKey`, `RemoveKey`, `EncodeYAML` |
++| Compile gate (compiles never beside a timed test batch) | `scripts/build-gate.sh` | - | Any command that compiles or a batch that times tests: `batch` or `build`; `scripts/cargo.sh` takes it itself; never a second lock |
+diff --git a/scripts/build-gate.sh b/scripts/build-gate.sh
+new file mode 100755
+index 000000000..3e8aee95e
+--- /dev/null
++++ b/scripts/build-gate.sh
+@@ -0,0 +1,58 @@
++#!/bin/sh
++# build-gate.sh: keeps compiles and timed test batches apart, across every worktree.
++# Usage: scripts/build-gate.sh batch <command...>   exclusive: nothing compiles while it runs
++#        scripts/build-gate.sh build <command...>   shared: compiles run together
++# Locks are kernel locks, so a crash never leaves one stale. A blocked call prints one line and
++# waits, without a timeout. A command under the gate exports KIRA_BUILD_GATE=held, so nested calls
++# pass. Children inherit the lock: never start a long-lived process through it.
++# Without flock (macOS) the command runs unguarded.
++set -eu
++
++case "${1:-}" in
++  batch) flag=-x ;;
++  build) flag=-s ;;
++  *)
++    echo "usage: build-gate.sh batch|build <command...>" >&2
++    exit 2
++    ;;
++esac
++mode=$1
++shift
++[ $# -gt 0 ] || {
++  echo "build-gate.sh: $mode needs a command" >&2
++  exit 2
++}
++
++if [ "${KIRA_BUILD_GATE:-}" = held ] || ! command -v flock >/dev/null 2>&1; then
++  exec "$@"
++fi
++
++dir="${XDG_CACHE_HOME:-$HOME/.cache}"
++mkdir -p "$dir"
++waited=""
++announce() {
++  [ -n "$waited" ] || echo "build-gate: $mode waits, $1" >&2
++  waited=1
++}
++
++# Every caller passes the turn file first. A waiting batch keeps it, so later compiles queue behind
++# the batch instead of starving it.
++exec 8>>"$dir/kira-build.gate.turn"
++if ! flock -n -x 8; then
++  announce "another caller is queued for the gate"
++  flock -x 8
++fi
++exec 9>>"$dir/kira-build.gate"
++if ! flock -n "$flag" 9; then
++  if [ "$mode" = batch ]; then
++    announce "compiles or a batch are running"
++  else
++    announce "a test batch holds the gate"
++  fi
++  flock "$flag" 9
++fi
++exec 8>&-
++
++KIRA_BUILD_GATE=held
++export KIRA_BUILD_GATE
++exec "$@"
+diff --git a/scripts/cargo.sh b/scripts/cargo.sh
+index 8dca8d5ce..fe4fc984b 100755
+--- a/scripts/cargo.sh
++++ b/scripts/cargo.sh
+@@ -3,6 +3,8 @@
+ # Usage: scripts/cargo.sh <cargo args>       plain cargo on the shared target dir
+ #        scripts/cargo.sh lint <check args>  `cargo check` with clippy-driver, warnings denied
+ #        scripts/cargo.sh target-dir         prints the shared target dir
++# Compiling and fetching subcommands wait at the compile gate (build-gate.sh). Start a long-lived
++# binary directly, never through `run`: it would keep the gate.
+ # Acts on the worktree the caller stands in. Env: KIRA_CARGO_TARGET (shared target dir).
+ #
+ # Worktrees share one target dir so dependencies build once. Cargo alone would give two worktrees
+@@ -12,6 +14,7 @@ set -eu
+ 
+ # A hook in a linked worktree exports these; they would answer for the main checkout.
+ unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
++gate="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/build-gate.sh"
+ ws="$(git rev-parse --show-toplevel)/apps/kira-space-gpui"
+ export CARGO_TARGET_DIR="${KIRA_CARGO_TARGET:-${XDG_CACHE_HOME:-$HOME/.cache}/kira-cargo-target}"
+ 
+@@ -28,6 +31,11 @@ wrapper() {
+   export RUSTC_WORKSPACE_WRAPPER="$w"
+ }
+ 
++gated=""
++case "${1:-}" in
++  check | c | build | b | test | t | run | r | bench | doc | d | lint | fetch) gated=1 ;;
++esac
++
+ case "${1:-}" in
+   target-dir)
+     echo "$CARGO_TARGET_DIR"
+@@ -52,4 +60,5 @@ esac
+ 
+ # rustup picks the pinned toolchain from the working directory.
+ cd "$ws"
++[ -z "$gated" ] || exec sh "$gate" build cargo "$@"
+ exec cargo "$@"
+diff --git a/scripts/checks/buildGate.spec.ts b/scripts/checks/buildGate.spec.ts
+new file mode 100644
+index 000000000..2cd818128
+--- /dev/null
++++ b/scripts/checks/buildGate.spec.ts
+@@ -0,0 +1,90 @@
++import { afterAll, describe, expect, test } from 'bun:test';
++import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++
++const gate = join(import.meta.dir, '..', 'build-gate.sh');
++const root = mkdtempSync(join(tmpdir(), 'kira-gate-'));
++const started: Array<{ kill(signal?: number): void }> = [];
++
++afterAll(() => {
++  for (const p of started) p.kill(9);
++  rmSync(root, { recursive: true, force: true });
++});
++
++const { KIRA_BUILD_GATE: _held, ...clean } = process.env;
++
++/** One gate directory per test, so cases cannot block each other. */
++function scene() {
++  const dir = mkdtempSync(join(root, 's-'));
++  const run = (mode: 'batch' | 'build', script: string) => {
++    const p = Bun.spawn(['sh', gate, mode, 'sh', '-c', script], {
++      env: { ...clean, XDG_CACHE_HOME: dir },
++      stderr: 'pipe',
++    });
++    started.push(p);
++    return p;
++  };
++  /** Holds the gate until `release(name)`. */
++  const hold = (mode: 'batch' | 'build', name: string) =>
++    run(mode, `touch ${dir}/in.${name}; while [ ! -e ${dir}/go.${name} ]; do sleep 0.02; done`);
++  const entered = (name: string) => existsSync(join(dir, `in.${name}`));
++  const inside = async (name: string) => {
++    while (!entered(name)) await Bun.sleep(5);
++  };
++  const release = (name: string) => writeFileSync(join(dir, `go.${name}`), '');
++  return { run, hold, entered, inside, release };
++}
++
++/** The line a blocked call prints before it waits. */
++async function waitLine(p: ReturnType<ReturnType<typeof scene>['run']>): Promise<string> {
++  const reader = p.stderr.getReader();
++  const { value } = await reader.read();
++  reader.releaseLock();
++  return new TextDecoder().decode(value);
++}
++
++describe('build-gate.sh', () => {
++  test('two builds run together, a batch waits for both, a later build waits for the batch', async () => {
++    const s = scene();
++    const first = s.hold('build', 'first');
++    const second = s.hold('build', 'second');
++    await s.inside('first');
++    await s.inside('second');
++
++    const batch = s.hold('batch', 'batch');
++    expect(await waitLine(batch)).toContain('batch waits');
++    const third = s.hold('build', 'third');
++    expect(await waitLine(third)).toContain('build waits');
++
++    s.release('first');
++    await first.exited;
++    s.release('second');
++    await second.exited;
++    await s.inside('batch');
++    expect(s.entered('third')).toBe(false);
++    s.release('third');
++    s.release('batch');
++    expect(await batch.exited).toBe(0);
++    expect(await third.exited).toBe(0);
++  });
++
++  test('a nested call passes', async () => {
++    const s = scene();
++    const nested = s.run('build', `sh ${gate} batch true`);
++    expect(await nested.exited).toBe(0);
++  });
++
++  test('a killed holder frees the lock', async () => {
++    const s = scene();
++    const holder = s.hold('batch', 'holder');
++    await s.inside('holder');
++    holder.kill(9);
++    await holder.exited;
++    expect(await s.run('batch', 'true').exited).toBe(0);
++  });
++
++  test('the exit code of the command passes through', async () => {
++    expect(await scene().run('build', 'exit 3').exited).toBe(3);
++  });
++});
+diff --git a/scripts/rust-check.sh b/scripts/rust-check.sh
+index ffed96ab4..e8d444349 100755
+--- a/scripts/rust-check.sh
++++ b/scripts/rust-check.sh
+@@ -39,7 +39,7 @@ check_generated() {
+     git status --short >&2
+     exit 1
+   fi
+-  go run -tags server ./apps/kira-space/cmd/genwire -check
++  sh scripts/build-gate.sh build go run -tags server ./apps/kira-space/cmd/genwire -check
+ }
+ 
+ if [ "$mode" = generated ]; then
+@@ -72,7 +72,7 @@ shear="$(sh scripts/install-cargo-shear.sh)"
+ sh scripts/cargo.sh lint --locked --all-targets --all-features $select
+ [ "$mode" = quick ] && exit 0
+ # The sidecar tests serve the built phone page.
+-[ -d apps/kira-space/frontend/dist-mobile/assets ] || bun run build:mobile
++[ -d apps/kira-space/frontend/dist-mobile/assets ] || sh scripts/build-gate.sh build bun run build:mobile
+ # shellcheck disable=SC2086
+ sh scripts/cargo.sh test --locked --all-features $select
+ check_generated
+-- 
+2.43.0
+
