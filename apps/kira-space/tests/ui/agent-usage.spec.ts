@@ -117,14 +117,10 @@ test('one colour and spaced parts', async ({ relaunch }) => {
   await expect(windowsOf(page)).toHaveText(['5h 23%', '7d 41%']);
   await expectOneColour(page);
 
-  const box = (selector: string, nth = 0) =>
-    page
-      .locator(selector)
-      .nth(nth)
-      .evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        return { left: r.left, right: r.right, width: r.width };
-      });
+  const box = async (selector: string, nth = 0) => {
+    const r = (await page.locator(selector).nth(nth).boundingBox())!;
+    return { left: r.x, right: r.x + r.width, width: r.width };
+  };
   const gap = (selector: string) => style(page.locator(selector).first(), 'column-gap');
   // Label to value, then window to window: spacing only.
   expect(await gap('[data-testid="agent-usage-window"]')).toBe('6px');
@@ -149,14 +145,12 @@ test('one colour and spaced parts', async ({ relaunch }) => {
 
   await item(page).hover();
   const tip = page.locator('[data-testid="agent-usage-tooltip"]');
-  const dt = await style(tip.locator('dt').first(), 'color');
-  const used = await tip
-    .locator('[data-testid="agent-usage-tip-used"]')
-    .nth(1)
-    .evaluate((el) => {
-      const s = getComputedStyle(el);
-      return { color: s.color, weight: Number(s.fontWeight) };
-    });
+  const dt = await style(tip.getByRole('term').first(), 'color');
+  const tipUsed = tip.locator('[data-testid="agent-usage-tip-used"]').nth(1);
+  const used = {
+    color: await style(tipUsed, 'color'),
+    weight: Number(await style(tipUsed, 'font-weight')),
+  };
   expect(used.color).not.toBe(dt);
   expect(used.weight).toBeGreaterThanOrEqual(500);
   // A warn row's bar is toned, a calm row's keeps the default fill.
@@ -179,7 +173,9 @@ test('the loading state says it is reading', async ({ relaunch }) => {
   );
 });
 
-test('the readout uses the interface font like the rest of the bar', async ({ relaunch }) => {
+test('the readout uses the interface font like the rest of the bar', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(23, 41)));
   const family = (selector: string) => style(page.locator(selector).first(), 'font-family');
   expect(await family('[data-testid="agent-usage-text"]')).toBe(await family('body'));

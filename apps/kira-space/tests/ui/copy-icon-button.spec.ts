@@ -60,7 +60,9 @@ test('a copy shows the check glyph, then reverts after the feedback window', asy
   await expect(button.locator('.codicon-copy')).toBeVisible();
 });
 
-test('a rejected clipboard write puts the button in error tone', async ({ relaunch }) => {
+test('a rejected clipboard write puts the button in error tone', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const button = await openRow(relaunch, "async () => { throw new Error('denied'); }");
   await button.click();
   await expect(button).toHaveAttribute('data-tone', 'error');

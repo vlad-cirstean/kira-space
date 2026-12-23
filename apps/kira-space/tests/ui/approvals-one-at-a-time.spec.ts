@@ -1,6 +1,6 @@
 import { CHANNEL } from '@shared/protocol/events';
 import { answeredOk, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, part, studioTest as test } from './fixtures';
+import { expect, part, scroll, studioTest as test } from './fixtures';
 import { dbQueryItem, execRequestItem } from './support/approvalItems';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -29,7 +29,9 @@ test('one item shows at a time, the footer stays put and a long body scrolls', a
 
   const approve = dialog.locator('[data-testid^="approval-approve-"]');
   const bodyOf = () =>
-    dialog.locator('[data-slot="dialog-body"]').evaluate((e) => e.scrollHeight > e.clientHeight);
+    scroll(dialog.locator('[data-slot="dialog-body"]'))
+      .read()
+      .then((s) => s.height > s.clientHeight);
   await expect.poll(bodyOf).toBe(false);
   const first = await approve.boundingBox();
 

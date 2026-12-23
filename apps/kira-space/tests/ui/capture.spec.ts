@@ -115,7 +115,9 @@ test('a GitHub issue shows its label; Enter adds it to Later', async ({ relaunch
   });
 });
 
-test('the title is focused and selected on open; a key replaces it', async ({ relaunch }) => {
+test('the title is focused and selected on open; a key replaces it', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const { window: page, control } = await relaunch({ control: captureControl(githubIssueItem) });
   const title = page.locator(t('capture-title'));
   await expect(title).toBeFocused();
@@ -133,7 +135,7 @@ test('the title is focused and selected on open; a key replaces it', async ({ re
   expect(ready.windowKey).toBeTruthy();
 });
 
-test('a pushed item refocuses and selects its title', async ({ relaunch }) => {
+test('a pushed item refocuses and selects its title', { tag: '@web' }, async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: captureControl(textItem) });
   const title = page.locator(t('capture-title'));
   await page.keyboard.type('x');

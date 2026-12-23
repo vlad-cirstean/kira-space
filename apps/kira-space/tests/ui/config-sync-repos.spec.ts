@@ -1,3 +1,4 @@
+import { lastClipboardWrite, recordClipboard } from '@workbench/testing/ui/webOnly';
 import { configSyncReviewTest, expect, test } from './fixtures';
 import { openAdeRepos } from './support/adeV2';
 import { contract } from './support/contract';
@@ -62,7 +63,7 @@ test('contract: the pane offers Keep local and Combined for repository settings'
   await expect(page.locator(t('config-sync-mode-repos'))).toHaveValue('combined');
   const options = await page
     .locator(t('config-sync-mode-repos'))
-    .locator('option')
+    .getByRole('option', { includeHidden: true })
     .allTextContents();
   expect(options).toEqual(['Keep local', 'Combined']);
 });
@@ -118,18 +119,8 @@ test('contract: Copy for shared config writes the backend text to the clipboard'
     { channel: IPC.configSyncRepoSharedText, response: sharedText },
   ]);
   await page.locator(t('repo-file')).waitFor();
-  await page.evaluate(() => {
-    const w = window as unknown as { __clipboard: string[] };
-    w.__clipboard = [];
-    navigator.clipboard.writeText = async (text: string) => {
-      w.__clipboard.push(text);
-    };
-  });
+  await recordClipboard(page);
   await page.locator(t('repo-file-copy-shared')).click();
   await expect.poll(() => calls(control, IPC.configSyncRepoSharedText)).toHaveLength(1);
-  await expect
-    .poll(() =>
-      page.evaluate(() => (window as unknown as { __clipboard: string[] }).__clipboard[0]),
-    )
-    .toBe(sharedText);
+  await expect.poll(() => lastClipboardWrite(page)).toBe(sharedText);
 });

@@ -186,7 +186,7 @@ test('contract: the run and mode choices are single-select toggles; arrows move 
     .poll(() => mcpEdits('mcp.run'))
     .toEqual([expect.objectContaining({ value: 'allow', unset: false })]);
   await expectStaysOnAfterClick(allow);
-  await settle(page, 'REASON?', 500);
+  await settle(page, 'a second edit from the same click would be sent in this time', 500);
   expect(mcpEdits('mcp.run')).toHaveLength(1);
 
   const short = dialog(page).locator('[data-testid="script-mcp-short"]');
@@ -298,7 +298,8 @@ test("an agent run's log tab scrolls inside the tab", async ({ relaunch }) => {
   const main = await page.locator('[data-testid="main-view"]').boundingBox();
   const box = await log.boundingBox();
   expect(box!.y + box!.height).toBeLessThanOrEqual(main!.y + main!.height + 1);
-  expect(await log.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  const size = await scroll(log).read();
+  expect(size.height > size.clientHeight).toBe(true);
   await log.hover();
   await page.mouse.wheel(0, 2000);
   await expect
@@ -308,13 +309,11 @@ test("an agent run's log tab scrolls inside the tab", async ({ relaunch }) => {
         .then((s) => s.top),
     )
     .toBeGreaterThan(0);
-  await log.evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-  });
+  await scroll(log).to({ top: (await scroll(log).read()).height });
   await expect(log).toContainText('line 300 of the log');
 });
 
-test("an agent run's log text selects", async ({ relaunch }) => {
+test("an agent run's log text selects", { tag: '@web' }, async ({ relaunch }) => {
   const { page, log } = await openAgentRunLog(relaunch);
   const rows = log.locator('[data-testid="run-log-line"]');
   expect(await style(log, 'user-select')).toBe('text');

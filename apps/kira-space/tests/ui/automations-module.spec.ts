@@ -206,10 +206,10 @@ test('scripts group under collapsible collection rows; empty collections show', 
 
   await expect(page.locator('[data-testid="script-s-free"]')).toHaveCSS('text-align', 'left');
 
-  await group('Backend').locator('button:has-text("Backend")').click();
+  await group('Backend').getByRole('button', { name: 'Backend' }).click();
   await expect(page.locator('[data-testid="script-s-a1"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="script-s-b1"]')).toBeVisible();
-  await group('Backend').locator('button:has-text("Backend")').click();
+  await group('Backend').getByRole('button', { name: 'Backend' }).click();
   await expect(page.locator('[data-testid="script-s-a1"]')).toBeVisible();
 
   await page.locator('[data-testid="toggle-search"]').click();

@@ -62,7 +62,7 @@ test('a payload the kind cannot read shows an error and Deny, never a blank card
 const monacoLoaded = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.evaluate(() => 'MonacoEnvironment' in self);
 
-test('an ADE approval does not load Monaco', async ({ relaunch }) => {
+test('an ADE approval does not load Monaco', { tag: '@web' }, async ({ relaunch }) => {
   const it = first('ade-orchestrator', 'ApprovalsService.List#taskCreateNoBase');
   const { window: page } = await relaunch({});
   await pushApprovals(page, [it]);
@@ -70,7 +70,7 @@ test('an ADE approval does not load Monaco', async ({ relaunch }) => {
   expect(await monacoLoaded(page)).toBe(false);
 });
 
-test('a db.query approval loads Monaco', async ({ relaunch }) => {
+test('a db.query approval loads Monaco', { tag: '@web' }, async ({ relaunch }) => {
   const it = dbQueryItem('db.query:1', 3);
   const { window: page } = await relaunch({});
   await pushApprovals(page, [it]);
