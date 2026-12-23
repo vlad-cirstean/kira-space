@@ -9,3 +9,6 @@ pub mod hydrate;
 pub mod key;
 pub mod mutate;
 pub mod query;
+
+#[cfg(test)]
+mod acceptance;

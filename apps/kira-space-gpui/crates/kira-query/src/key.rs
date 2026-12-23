@@ -71,6 +71,11 @@ impl Prefix {
             .collect()
     }
 
+    /// A service (`"TabsService"`) or one method (`"TabsService.List"`) by its wire name.
+    pub fn named(name: &str) -> Self {
+        Self(name.split('.').map(str::to_owned).collect())
+    }
+
     /// Every argument list of one method.
     pub fn method<A, R>(method: Method<A, R>) -> Self {
         Self(method.name().split('.').map(str::to_owned).collect())

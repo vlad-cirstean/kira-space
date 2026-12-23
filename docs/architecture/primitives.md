@@ -76,7 +76,7 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Compile gate (compiles never beside a timed test batch) | `scripts/build-gate.sh` | - | Any command that compiles or a batch that times tests: `batch` or `build`; `scripts/cargo.sh` takes it itself; never a second lock |
 | Debounce and interval (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/timer.rs` | `debounce` | Delayed, quiet-plus-max-wait or repeating work in the GPUI app: `Debounce`, `Interval`; never a timer task kept by hand |
 | Push events (GPUI) | `apps/kira-space-gpui/crates/kira-query/src/hub.rs` | `event-bus` | Any backend push event in the app: `hub::subscribe`; the only reader of `Backend::events` |
-| Server state (GPUI) | `apps/kira-space-gpui/crates/kira-query` | `cache` | Anything fetched from Go that a view shows: `Key`, `Query`, `invalidate`; views never see `Backend` or `swr` |
+| Server state (GPUI) | `apps/kira-space-gpui/crates/kira-query` | `cache` | Anything fetched from Go that a view shows: `Key`, `Query`, `Mutation`, `hydrate`, `invalidate`; views never see `Backend` or `swr` |
 | Shortcut table for Rust | `scripts/generate-shortcuts.ts` | - | A chord or a module's chord list: edit `packages/shared/domain/shortcuts.ts` or `moduleShortcuts.ts`, regenerate; never a Rust copy by hand |
 | UI text and formats (GPUI) | `apps/kira-space-gpui/crates/kira-i18n` | `format` | Any message, count, date or list text of the GPUI app; the catalog stays `en.json` |
 | Wall time, zone and locale (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/clock.rs` | - | Any reading of the time, zone or locale: `Clock::now`, `Clock::zone`, `Clock::locale` |

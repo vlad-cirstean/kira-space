@@ -3,16 +3,34 @@
 
 use gpui::{App, AppContext as _, Entity, EventEmitter, Global, Subscription};
 use kira_backend::message::{Event, Events};
+use kira_backend::{BackendGone, CallError};
 use kira_wire::Channel;
 use serde::de::DeserializeOwned;
+
+use crate::channels;
+use crate::client::{self, Client};
+
+/// Events waiting behind a stalled foreground thread past this many are dropped.
+const BACKLOG: usize = 4096;
 
 struct Hub;
 
 impl EventEmitter<Event> for Hub {}
 
+impl EventEmitter<Signal> for Hub {}
+
 struct HubHandle(Entity<Hub>);
 
 impl Global for HubHandle {}
+
+/// What a subscriber of whole-state events must act on besides the events.
+#[derive(Clone, Debug)]
+pub(crate) enum Signal {
+    /// Events were dropped: read the state again.
+    Resync,
+    /// The backend ended.
+    Gone(BackendGone),
+}
 
 /// One push event of a channel.
 pub struct Push<T> {
@@ -25,17 +43,61 @@ pub struct Push<T> {
 
 /// Starts reading `events`. Once, before the first subscriber.
 pub fn install(events: Events, cx: &mut App) {
+    install_limited(events, BACKLOG, cx);
+}
+
+pub(crate) fn install_limited(events: Events, backlog: usize, cx: &mut App) {
     let hub = cx.new(|_| Hub);
     let weak = hub.downgrade();
     cx.spawn(async move |cx| {
         while let Ok(event) = events.recv().await {
-            if weak.update(cx, |_, cx| cx.emit(event)).is_err() {
-                break;
+            // Dropping the backlog loses pushes, so every cached answer is read again and every
+            // snapshot holder is told.
+            let lagged = events.len() > backlog;
+            if lagged {
+                while events.try_recv().is_ok() {}
+            }
+            let delivered = weak.update(cx, |_, cx| {
+                channels::renew(&event, cx);
+                cx.emit(event);
+                if lagged {
+                    client::invalidate_all(cx);
+                    cx.emit(Signal::Resync);
+                }
+            });
+            if delivered.is_err() {
+                return;
             }
         }
+        let backend = cx.update(|cx| {
+            cx.try_global::<Client>()
+                .map(|client| client.backend.clone())
+        });
+        let gone = match backend {
+            Some(backend) => match backend
+                .call_raw("AppService.Info", kira_wire::Json::Array(Vec::new()))
+                .await
+            {
+                Err(CallError::BackendGone(gone)) => gone,
+                _ => closed(),
+            },
+            None => closed(),
+        };
+        weak.update(cx, |_, cx| {
+            client::invalidate_all(cx);
+            cx.emit(Signal::Gone(gone));
+        })
+        .ok();
     })
     .detach();
     cx.set_global(HubHandle(hub));
+}
+
+fn closed() -> BackendGone {
+    BackendGone {
+        reason: "the event stream closed".into(),
+        stderr: String::new(),
+    }
 }
 
 /// Calls `handler` for each event of `channel` until the subscription drops.
@@ -55,6 +117,14 @@ pub fn subscribe<T: DeserializeOwned + 'static>(
             handler(push, cx);
         }
     })
+}
+
+pub(crate) fn on_signal(
+    cx: &mut App,
+    mut handler: impl FnMut(&Signal, &mut App) + 'static,
+) -> Subscription {
+    let hub = cx.global::<HubHandle>().0.clone();
+    cx.subscribe(&hub, move |_, signal: &Signal, cx| handler(signal, cx))
 }
 
 #[cfg(test)]

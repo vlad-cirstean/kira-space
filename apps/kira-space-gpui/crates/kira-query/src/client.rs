@@ -66,3 +66,10 @@ pub fn call<A: Serialize, R: DeserializeOwned>(method: Method<A, R>, args: A, cx
 pub fn invalidate(prefix: &Prefix, cx: &App) {
     cx.global::<Client>().swr.invalidate(prefix.segments());
 }
+
+/// Marks every answer stale; those with a reader are fetched again.
+pub(crate) fn invalidate_all(cx: &App) {
+    if let Some(client) = cx.try_global::<Client>() {
+        client.swr.invalidate(Vec::<swr_core::Segment>::new());
+    }
+}
