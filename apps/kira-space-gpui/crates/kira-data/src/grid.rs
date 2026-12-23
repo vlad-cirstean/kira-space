@@ -1,6 +1,7 @@
 //! The grid data view: the `data` tab of a table or view.
 
 mod columns;
+mod dirty;
 mod edit;
 mod find;
 mod history;
@@ -22,7 +23,7 @@ use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::ShortcutId;
 use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
-use kira_core::tabs::{TabIcon, TabKind};
+use kira_core::tabs::{Redraw, TabIcon, TabKind};
 use kira_grid::{GridEvent, GridView, RowSource};
 use kira_i18n::messages::catalog::studio;
 use kira_query::client;
@@ -125,7 +126,17 @@ impl TabKind for DataKind {
         (colour != "none").then(|| colour.into())
     }
 
-    fn drop_resources(&self, _tab_id: &str, _cx: &mut App) {}
+    fn is_dirty(&self, tab_id: &str, cx: &App) -> bool {
+        dirty::is_dirty(tab_id, cx)
+    }
+
+    fn watch(&self, redraw: Redraw, cx: &mut App) -> Vec<Subscription> {
+        vec![dirty::watch(redraw, cx)]
+    }
+
+    fn drop_resources(&self, tab_id: &str, cx: &mut App) {
+        dirty::set(tab_id, false, cx);
+    }
 
     fn module(&self) -> Option<&'static str> {
         Some("studio")
@@ -211,6 +222,9 @@ impl DataView {
         let filters = tools::Filters::new(filter.as_deref(), sort.as_ref(), window, cx);
         let mut subscriptions = vec![
             cx.observe(&connections, |view, _, cx| view.load_if_due(cx)),
+            cx.observe_self(|view, cx| {
+                dirty::set(&view.tab_id, !view.pending.is_empty(), cx);
+            }),
             cx.subscribe_in(&grid, window, |view, _, event, window, cx| {
                 view.on_grid(*event, window, cx);
             }),
