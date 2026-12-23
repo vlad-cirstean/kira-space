@@ -1,6 +1,9 @@
 //! The mark tree of a drawn frame as JSON, numbered in paint order.
 
-use gpui::{Bounds, Hitbox, Hsla, Pixels, Quad, Rgba, Role, Toggled, Window};
+use std::collections::BTreeMap;
+
+use gpui::{Bounds, Hitbox, Hsla, Pixels, Quad, Role, Toggled, Window};
+use harness::hook::{hex, round2};
 use kira_ui::mark::record::{Child, Node, TextNode};
 use serde_json::{Map, Value, json};
 
@@ -19,10 +22,6 @@ pub(crate) struct Tree {
     pub(crate) targets: Vec<Target>,
 }
 
-fn round2(value: f32) -> f64 {
-    (f64::from(value) * 100.0).round() / 100.0
-}
-
 pub(crate) fn rect(bounds: Bounds<Pixels>) -> Value {
     json!({
         "x": round2(bounds.origin.x.into()),
@@ -30,17 +29,6 @@ pub(crate) fn rect(bounds: Bounds<Pixels>) -> Value {
         "w": round2(bounds.size.width.into()),
         "h": round2(bounds.size.height.into()),
     })
-}
-
-pub(crate) fn hex(color: impl Into<Rgba>) -> String {
-    let color = color.into();
-    let byte = |v: f32| (v * 255.0).round() as u8;
-    let (r, g, b, a) = (byte(color.r), byte(color.g), byte(color.b), byte(color.a));
-    if a == 255 {
-        format!("#{r:02x}{g:02x}{b:02x}")
-    } else {
-        format!("#{r:02x}{g:02x}{b:02x}{a:02x}")
-    }
 }
 
 /// The ARIA name of a role, as far as the two differ.
@@ -60,6 +48,16 @@ fn role_name(role: Role) -> Option<String> {
 /// The widest border a strip is taken for, logical px.
 const STRIP: f32 = 4.0;
 
+/// What was painted exactly on a box.
+#[derive(Default)]
+struct Painted {
+    fill: Option<Hsla>,
+    /// The border's colour, whichever side it is on.
+    border: Option<Hsla>,
+    /// Each side with a border: width in logical px and colour.
+    sides: BTreeMap<&'static str, (f32, Hsla)>,
+}
+
 /// Quads painted exactly on a box: the element's own fill and border.
 struct Paint {
     quads: Vec<Quad>,
@@ -68,11 +66,12 @@ struct Paint {
 
 impl Paint {
     /// The topmost fill and border on `bounds`.
-    fn on(&self, bounds: Bounds<Pixels>) -> (Option<Hsla>, Option<Hsla>) {
+    fn on(&self, bounds: Bounds<Pixels>) -> Painted {
         let near =
             |scaled: f32, logical: Pixels| (scaled / self.scale - f32::from(logical)).abs() < 1.0;
-        let mut fill: Option<(u32, Hsla)> = None;
-        let mut border: Option<(u32, Hsla)> = None;
+        let mut painted = Painted::default();
+        let mut fill_order = 0;
+        let mut border_order = 0;
         for quad in &self.quads {
             let b = quad.bounds;
             if !(near(b.origin.x.0, bounds.origin.x)
@@ -84,28 +83,49 @@ impl Paint {
             }
             // GPUI paints a square border as the quad masked to thin strips, filled with the
             // border's colour.
-            let shown = b.intersect(&quad.content_mask.bounds).size;
+            let shown = b.intersect(&quad.content_mask.bounds);
             let thin = |shown: f32, whole: f32| shown < whole && shown <= STRIP * self.scale;
-            let strip =
-                thin(shown.width.0, b.size.width.0) || thin(shown.height.0, b.size.height.0);
+            let strip = thin(shown.size.width.0, b.size.width.0)
+                || thin(shown.size.height.0, b.size.height.0);
             if let Some(color) = quad.background.as_solid().filter(|c| c.a > 0.0) {
-                let slot = if strip { &mut border } else { &mut fill };
-                if slot.is_none_or(|(order, _)| order <= quad.order) {
-                    *slot = Some((quad.order, color));
+                if strip {
+                    if border_order <= quad.order {
+                        border_order = quad.order;
+                        painted.border = Some(color);
+                    }
+                    let (side, width) = if shown.size.height.0 < b.size.height.0 {
+                        let top = (shown.origin.y.0 - b.origin.y.0).abs() < 1.0;
+                        (if top { "top" } else { "bottom" }, shown.size.height.0)
+                    } else {
+                        let left = (shown.origin.x.0 - b.origin.x.0).abs() < 1.0;
+                        (if left { "left" } else { "right" }, shown.size.width.0)
+                    };
+                    painted.sides.insert(side, (width / self.scale, color));
+                } else if fill_order <= quad.order {
+                    fill_order = quad.order;
+                    painted.fill = Some(color);
                 }
             }
             let w = quad.border_widths;
-            let edged = [w.top.0, w.right.0, w.bottom.0, w.left.0]
-                .iter()
-                .any(|width| *width > 0.0);
-            if edged
-                && quad.border_color.a > 0.0
-                && border.is_none_or(|(order, _)| order <= quad.order)
-            {
-                border = Some((quad.order, quad.border_color));
+            let edges = [
+                ("top", w.top.0),
+                ("right", w.right.0),
+                ("bottom", w.bottom.0),
+                ("left", w.left.0),
+            ];
+            if quad.border_color.a > 0.0 && edges.iter().any(|(_, width)| *width > 0.0) {
+                if border_order <= quad.order {
+                    border_order = quad.order;
+                    painted.border = Some(quad.border_color);
+                }
+                for (side, width) in edges.into_iter().filter(|(_, width)| *width > 0.0) {
+                    painted
+                        .sides
+                        .insert(side, (width / self.scale, quad.border_color));
+                }
             }
         }
-        (fill.map(|f| f.1), border.map(|b| b.1))
+        painted
     }
 }
 
@@ -160,9 +180,24 @@ impl Build {
         );
         put("disabled", node.disabled.then_some(Value::Bool(true)));
         put("focused", node.focused.then_some(Value::Bool(true)));
-        let (fill, border) = self.paint.on(node.bounds);
-        put("background", fill.map(|c| hex(c).into()));
-        put("border", border.map(|c| hex(c).into()));
+        let painted = self.paint.on(node.bounds);
+        put("background", painted.fill.map(|c| hex(c).into()));
+        put("border", painted.border.map(|c| hex(c).into()));
+        put(
+            "borders",
+            (!painted.sides.is_empty()).then(|| {
+                painted
+                    .sides
+                    .iter()
+                    .map(|(side, (width, color))| {
+                        let edge = json!({ "width": round2(*width), "color": hex(*color) });
+                        ((*side).to_owned(), edge)
+                    })
+                    .collect::<Map<String, Value>>()
+                    .into()
+            }),
+        );
+        put("level", node.level.map(Value::from));
         put(
             "scroll",
             node.scroll.map(|s| {

@@ -130,7 +130,9 @@ pub fn text_child(text: SharedString, id: impl Into<SharedString>, node: Node) -
         .into_any_element()
 }
 
-fn hex(c: Rgba) -> String {
+/// `#rrggbb`, or `#rrggbbaa` when not opaque.
+pub fn hex(c: impl Into<Rgba>) -> String {
+    let c = c.into();
     let byte = |v: f32| (v * 255.0).round() as u8;
     let (r, g, b, a) = (byte(c.r), byte(c.g), byte(c.b), byte(c.a));
     if a == 255 {
@@ -140,8 +142,9 @@ fn hex(c: Rgba) -> String {
     }
 }
 
-fn round2(v: f32) -> f64 {
-    (f64::from(v) * 100.0).round() / 100.0
+/// Two decimals; zero never carries a sign.
+pub fn round2(v: f32) -> f64 {
+    (f64::from(v) * 100.0).round() / 100.0 + 0.0
 }
 
 fn node_json(id: &str, e: &Entry) -> Value {

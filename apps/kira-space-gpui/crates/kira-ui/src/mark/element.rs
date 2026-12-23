@@ -61,6 +61,7 @@ impl<E: Element> Marked<E> {
                 .or_else(|| info.value().map(str::to_owned)),
             selected: info.is_selected(),
             expanded: info.is_expanded(),
+            level: info.level(),
             checked: info.toggled(),
             disabled: *disabled,
             focused: self

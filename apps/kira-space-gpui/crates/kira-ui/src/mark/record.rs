@@ -17,6 +17,8 @@ pub struct Node {
     pub value: Option<String>,
     pub selected: Option<bool>,
     pub expanded: Option<bool>,
+    /// Heading level, or depth in a tree.
+    pub level: Option<usize>,
     pub checked: Option<Toggled>,
     pub disabled: bool,
     pub focused: bool,
