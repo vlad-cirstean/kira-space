@@ -1,12 +1,9 @@
 //! The confirm dialog's host, and the discard question closing dirty tabs asks through it.
 
-use std::cell::{Cell, RefCell};
-use std::collections::BTreeMap;
+use std::cell::Cell;
 use std::rc::Rc;
 
-use gpui::{
-    App, Context, Entity, Global, IntoElement, Render, Subscription, Task, Window, WindowId, div,
-};
+use gpui::{App, Context, Entity, IntoElement, Render, Subscription, Task, Window, div};
 use kira_i18n::messages::catalog::common;
 use kira_ui::overlay::{self, Tone as UiTone};
 
@@ -80,43 +77,17 @@ impl Render for ConfirmHost {
     }
 }
 
-/// The confirm dialog of each open window.
-#[derive(Default)]
-pub struct ConfirmDialogs(Rc<RefCell<BTreeMap<WindowId, Entity<ConfirmDialog>>>>);
-
-impl Global for ConfirmDialogs {}
-
-impl ConfirmDialogs {
-    /// Sets the registry and the discard question that reads it. Once, at start.
-    pub fn install(cx: &mut App) {
-        let registry = Self::default();
-        cx.set_global(Discard(Rc::new(DiscardAsk(registry.0.clone()))));
-        cx.set_global(registry);
-    }
-
-    pub fn register(window: WindowId, dialog: Entity<ConfirmDialog>, cx: &App) {
-        cx.global::<Self>().0.borrow_mut().insert(window, dialog);
-    }
-
-    pub fn unregister(window: WindowId, cx: &App) {
-        cx.global::<Self>().0.borrow_mut().remove(&window);
-    }
+/// Sets the discard question closing dirty tabs asks, answered in the window the user is in.
+pub(super) fn install_discard(overlays: super::overlays::Map, cx: &mut App) {
+    cx.set_global(Discard(Rc::new(DiscardAsk(overlays))));
 }
 
-/// Asks the discard question in the window the user is in. Closing several dirty tabs asks it
-/// once, with their count.
-struct DiscardAsk(Rc<RefCell<BTreeMap<WindowId, Entity<ConfirmDialog>>>>);
+/// Asks the discard question. Closing several dirty tabs asks it once, with their count.
+struct DiscardAsk(super::overlays::Map);
 
 impl DiscardPrompt for DiscardAsk {
     fn confirm(&self, count: usize, cx: &mut App) -> Task<bool> {
-        let dialog = {
-            let dialogs = self.0.borrow();
-            cx.active_window()
-                .and_then(|window| dialogs.get(&window.window_id()))
-                .or_else(|| dialogs.values().next())
-                .cloned()
-        };
-        let Some(dialog) = dialog else {
+        let Some(dialog) = super::overlays::active(&self.0, cx).map(|o| o.confirm) else {
             return Task::ready(false);
         };
         let question = Question {
@@ -148,24 +119,26 @@ impl DiscardPrompt for DiscardAsk {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{AppContext as _, Empty, TestAppContext};
+    use gpui::{Empty, TestAppContext};
     use jiff::Timestamp;
     use jiff::tz::TimeZone;
     use kira_i18n::format::system_locale;
 
     use super::*;
     use crate::clock::Clock;
+    use crate::view::overlays::{OverlayRegistry, WindowOverlays};
 
     #[gpui::test]
     fn the_discard_question_goes_to_the_active_window_and_answers_once(cx: &mut TestAppContext) {
         cx.update(|cx| {
             Clock::install(Timestamp::UNIX_EPOCH, TimeZone::UTC, system_locale(), cx);
-            ConfirmDialogs::install(cx);
+            OverlayRegistry::install(cx);
         });
         let window = cx.add_window(|_, _| Empty);
-        let dialog = cx.new(|_| ConfirmDialog::default());
+        let overlays = cx.update(WindowOverlays::new);
+        let dialog = overlays.confirm.clone();
         let id = window.window_id();
-        cx.update(|cx| ConfirmDialogs::register(id, dialog.clone(), cx));
+        cx.update(|cx| OverlayRegistry::register(id, overlays, cx));
         let discard = cx.update(|cx| cx.global::<Discard>().clone());
 
         let asked = cx.update(|cx| discard.0.confirm(3, cx));

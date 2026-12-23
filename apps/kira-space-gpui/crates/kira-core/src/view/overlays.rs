@@ -1,0 +1,71 @@
+//! The overlay models of each open window, so a view reaches its window's menu, toasts and
+//! confirm dialog, and the discard question reaches the window the user is in.
+
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::rc::Rc;
+
+use gpui::{App, AppContext as _, Entity, Global, WindowId};
+
+use super::layers::LayerStack;
+use super::toasts::Toasts;
+use crate::dialogs::confirm::ConfirmDialog;
+use crate::dialogs::context_menu::ContextMenu;
+
+/// One window's overlay models.
+#[derive(Clone)]
+pub struct WindowOverlays {
+    pub layers: Entity<LayerStack>,
+    pub confirm: Entity<ConfirmDialog>,
+    pub menu: Entity<ContextMenu>,
+    pub toasts: Entity<Toasts>,
+}
+
+impl WindowOverlays {
+    pub fn new(cx: &mut App) -> Self {
+        Self {
+            layers: LayerStack::new(cx),
+            confirm: cx.new(|_| ConfirmDialog::default()),
+            menu: cx.new(|_| ContextMenu::default()),
+            toasts: cx.new(|_| Toasts::default()),
+        }
+    }
+}
+
+pub(super) type Map = Rc<RefCell<BTreeMap<WindowId, WindowOverlays>>>;
+
+/// The overlays of every open window, one registry per app.
+#[derive(Default)]
+pub struct OverlayRegistry(Map);
+
+impl Global for OverlayRegistry {}
+
+impl OverlayRegistry {
+    /// Sets the registry and the discard question that reads it. Once, at start.
+    pub fn install(cx: &mut App) {
+        let registry = Self::default();
+        super::confirm::install_discard(registry.0.clone(), cx);
+        cx.set_global(registry);
+    }
+
+    pub fn register(window: WindowId, overlays: WindowOverlays, cx: &App) {
+        cx.global::<Self>().0.borrow_mut().insert(window, overlays);
+    }
+
+    pub fn unregister(window: WindowId, cx: &App) {
+        cx.global::<Self>().0.borrow_mut().remove(&window);
+    }
+
+    pub fn of(window: WindowId, cx: &App) -> Option<WindowOverlays> {
+        cx.global::<Self>().0.borrow().get(&window).cloned()
+    }
+}
+
+/// The overlays of the window the user is in, else of any open one.
+pub(super) fn active(map: &Map, cx: &App) -> Option<WindowOverlays> {
+    let overlays = map.borrow();
+    cx.active_window()
+        .and_then(|window| overlays.get(&window.window_id()))
+        .or_else(|| overlays.values().next())
+        .cloned()
+}

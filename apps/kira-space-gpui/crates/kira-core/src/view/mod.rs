@@ -11,6 +11,7 @@ pub mod frame;
 pub mod hue;
 pub mod layers;
 pub mod menu;
+pub mod overlays;
 pub mod palette;
 pub mod relative;
 pub mod tabs;
