@@ -913,11 +913,12 @@
     "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "6593ebf2f7ed08d865bde8890cc60753f2165c0a",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "dcff645a9213940f37cf310854ff6fba9fae7ef6",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "671c52e0f6c853b597aec0a127b9bcc48311266a",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "ca8a95033f773eda737480159426a1dc18ee8736",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "0bddcd07dace7a2b3eb79b4c9dd2390ef6cb2a1a",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "2b797c8a7ec5a62295437946f7eb9b9e675a2e6b",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "24d8c741a7d2e7fd90dbfce40202d1d93a0ba017",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "1b45c4a5ae842524fd75bfdf70439dae87dac74b",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "5d58ad394ebd178f8ea349e1831593065d81ab89",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs": "8b091e9fe8e6a09861cabc56e5b0c1b9019f0ab4",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/wrap.rs": "30763c024de02c37d2240598bd1f803f6d90803f",
     "apps/kira-space/playwright.gpui.config.ts": "1f1da14dc7d5eb9eb382050d9bc2c04fbe1b5d71",
     "apps/kira-space/tests/contract/ade-adhoc.json": "1151d8c16fbafdf55e4b8dbf448ed563ba7396f2",
     "apps/kira-space/tests/contract/ade-agent-multi-worktree.json": "ba47e2183ba415ed02bbab225926ed5d33231282",
@@ -2202,6 +2203,30 @@
       "old": "477697e04c2fc67306c5bbc8c6c76f1013a68207",
       "new": "0bddcd07dace7a2b3eb79b4c9dd2390ef6cb2a1a",
       "reason": "feat: marks carry placeholder, checked state and aria-invalid, masked text is recorded, ARIA names img radio separator, for the shared widget specs"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "ca8a95033f773eda737480159426a1dc18ee8736",
+      "new": "24d8c741a7d2e7fd90dbfce40202d1d93a0ba017",
+      "reason": "refactor: mark and fade share one wrapping element (wrap.rs), recorded output unchanged"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs",
+      "old": "0bddcd07dace7a2b3eb79b4c9dd2390ef6cb2a1a",
+      "new": "1b45c4a5ae842524fd75bfdf70439dae87dac74b",
+      "reason": "refactor: mark and fade share one wrapping element (wrap.rs), recorded output unchanged"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs",
+      "old": "2b797c8a7ec5a62295437946f7eb9b9e675a2e6b",
+      "new": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
+      "reason": "refactor: mark and fade share one wrapping element (wrap.rs), recorded output unchanged"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/wrap.rs",
+      "old": null,
+      "new": "30763c024de02c37d2240598bd1f803f6d90803f",
+      "reason": "refactor: mark and fade share one wrapping element (wrap.rs), recorded output unchanged"
     }
   ]
 }
