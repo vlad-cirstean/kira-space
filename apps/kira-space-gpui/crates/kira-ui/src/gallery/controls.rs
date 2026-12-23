@@ -1,1 +1,458 @@
-//! Gallery page of the `controls` family.
+//! Gallery page of the `controls` family: every widget in every state.
+
+use gpui::{
+    AnyElement, Context, IntoElement, ParentElement as _, Render, SharedString, Styled as _,
+    Window, div, px,
+};
+
+use crate::controls::{
+    AlertVariant, BadgeVariant, ButtonSize, ButtonVariant, CardVariant, ChipVariant, Hue,
+    InlineKind, KeyValueColumns, KeyValueDensity, Outline, SpinnerIcon, Tone, action_button, alert,
+    badge, branch_chip, card, colour_chip, disclosure, empty_state, inline_state, kbd,
+    key_value_list, path_chip, progress, skeleton, spinner, status_dot, value_chip,
+};
+use crate::mark::text;
+use crate::style::{KiraStyle as _, TextSize};
+use crate::tokens::{colours, lengths};
+
+/// The widgets this page draws, one name per public widget of `controls`.
+pub const WIDGETS: &[&str] = &[
+    "action_button",
+    "badge",
+    "branch_chip",
+    "path_chip",
+    "value_chip",
+    "colour_chip",
+    "status_dot",
+    "kbd",
+    "spinner",
+    "progress",
+    "skeleton",
+    "card",
+    "alert",
+    "empty_state",
+    "inline_state",
+    "disclosure",
+    "key_value_list",
+];
+
+/// A labelled row of states.
+pub(crate) fn section(title: &'static str, items: Vec<AnyElement>) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(lengths::S_3))
+        .child(
+            div()
+                .text_scale(TextSize::Sm)
+                .text_color(colours::FG_SUBTLE.hsla())
+                .child(text(title)),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(px(lengths::S_4))
+                .children(items),
+        )
+}
+
+pub struct ControlsGallery {
+    open: bool,
+}
+
+impl ControlsGallery {
+    pub fn new() -> Self {
+        Self { open: true }
+    }
+}
+
+impl Default for ControlsGallery {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+const VARIANTS: [ButtonVariant; 10] = [
+    ButtonVariant::Ghost,
+    ButtonVariant::Link,
+    ButtonVariant::LinkMeta,
+    ButtonVariant::Toolbar,
+    ButtonVariant::Dialog,
+    ButtonVariant::DialogPrimary,
+    ButtonVariant::DialogApprove,
+    ButtonVariant::DialogDeny,
+    ButtonVariant::DialogDanger,
+    ButtonVariant::Title,
+];
+
+const SIZES: [ButtonSize; 10] = [
+    ButtonSize::IconSm,
+    ButtonSize::Kira,
+    ButtonSize::KiraLg,
+    ButtonSize::KiraIcon,
+    ButtonSize::Status,
+    ButtonSize::Touch,
+    ButtonSize::TouchIcon,
+    ButtonSize::Inline,
+    ButtonSize::Title,
+    ButtonSize::TitleLabelled,
+];
+
+const OUTLINES: [Outline; 5] = [
+    Outline::Agent,
+    Outline::Green,
+    Outline::Amber,
+    Outline::Red,
+    Outline::Purple,
+];
+
+const BADGES: [BadgeVariant; 7] = [
+    BadgeVariant::Default,
+    BadgeVariant::Chip,
+    BadgeVariant::Ok,
+    BadgeVariant::Warn,
+    BadgeVariant::Error,
+    BadgeVariant::Info,
+    BadgeVariant::Count,
+];
+
+const HUES: [Option<Hue>; 12] = [
+    None,
+    Some(Hue::Red),
+    Some(Hue::Teal),
+    Some(Hue::Amber),
+    Some(Hue::Violet),
+    Some(Hue::Blue),
+    Some(Hue::Orange),
+    Some(Hue::Magenta),
+    Some(Hue::Green),
+    Some(Hue::Lime),
+    Some(Hue::Sky),
+    Some(Hue::Grey),
+];
+
+const TONES: [Tone; 6] = [
+    Tone::Ok,
+    Tone::Warn,
+    Tone::Error,
+    Tone::Info,
+    Tone::Muted,
+    Tone::StateOn,
+];
+
+fn buttons() -> impl IntoElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(lengths::S_5))
+        .child(section(
+            "action_button: variants",
+            VARIANTS
+                .iter()
+                .map(|variant| {
+                    action_button(format!("button-{}", variant.name()))
+                        .variant(*variant)
+                        .size(ButtonSize::KiraLg)
+                        .label(variant.name())
+                        .into_any_element()
+                })
+                .collect(),
+        ))
+        .child(section(
+            "action_button: sizes",
+            SIZES
+                .iter()
+                .map(|size| {
+                    action_button(format!("button-size-{}", size.name()))
+                        .variant(ButtonVariant::Dialog)
+                        .size(*size)
+                        .label(size.name())
+                        .into_any_element()
+                })
+                .collect(),
+        ))
+        .child(section(
+            "action_button: states",
+            vec![
+                action_button("button-icon")
+                    .icon("add")
+                    .label("With icon")
+                    .into_any_element(),
+                action_button("button-icon-only")
+                    .icon("close")
+                    .size(ButtonSize::KiraIcon)
+                    .label("Close")
+                    .into_any_element(),
+                action_button("button-disabled")
+                    .variant(ButtonVariant::Dialog)
+                    .label("Disabled")
+                    .disabled(true)
+                    .into_any_element(),
+                action_button("button-pending")
+                    .variant(ButtonVariant::DialogPrimary)
+                    .label("Saving")
+                    .pending(true)
+                    .into_any_element(),
+                action_button("button-pressed")
+                    .label("Pressed")
+                    .pressed(true)
+                    .into_any_element(),
+                action_button("button-shortcut")
+                    .variant(ButtonVariant::Dialog)
+                    .label("Save")
+                    .shortcut("Cmd+S")
+                    .into_any_element(),
+                action_button("button-tone")
+                    .tone(Tone::Error)
+                    .label("Error tone")
+                    .into_any_element(),
+            ],
+        ))
+        .child(section(
+            "action_button: outline tones",
+            OUTLINES
+                .iter()
+                .flat_map(|outline| {
+                    [ButtonVariant::Dialog, ButtonVariant::Toolbar].map(|variant| {
+                        action_button(format!(
+                            "button-outline-{}-{}",
+                            variant.name(),
+                            outline.name()
+                        ))
+                        .variant(variant)
+                        .outline(*outline)
+                        .label(outline.name())
+                        .into_any_element()
+                    })
+                })
+                .collect(),
+        ))
+}
+
+fn marks() -> impl IntoElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(lengths::S_5))
+        .child(section(
+            "badge",
+            BADGES
+                .iter()
+                .map(|variant| {
+                    badge(format!("badge-{}", variant.name()))
+                        .variant(*variant)
+                        .label(if *variant == BadgeVariant::Count {
+                            "12"
+                        } else {
+                            variant.name()
+                        })
+                        .into_any_element()
+                })
+                .chain([
+                    badge("badge-icon")
+                        .icon("check")
+                        .label("With icon")
+                        .into_any_element(),
+                    badge("badge-data")
+                        .data_font(true)
+                        .label("v0.4.6")
+                        .into_any_element(),
+                ])
+                .collect(),
+        ))
+        .child(section(
+            "branch_chip, path_chip, value_chip",
+            vec![
+                branch_chip("chapter/v0.4.6", ChipVariant::Default).into_any_element(),
+                branch_chip("main", ChipVariant::Info).into_any_element(),
+                path_chip("/Users/dev/kira-space", ChipVariant::Warn).into_any_element(),
+                value_chip("path", "folder", "", ChipVariant::Default).into_any_element(),
+            ],
+        ))
+        .child(section(
+            "colour_chip",
+            HUES.iter()
+                .map(|hue| colour_chip(*hue, hue.map_or("none", Hue::name)).into_any_element())
+                .collect(),
+        ))
+        .child(section(
+            "status_dot",
+            TONES
+                .iter()
+                .map(|tone| status_dot(*tone, false, None).into_any_element())
+                .chain([
+                    status_dot(Tone::Warn, true, None).into_any_element(),
+                    status_dot(Tone::Ok, false, Some(SharedString::from("Running")))
+                        .into_any_element(),
+                ])
+                .collect(),
+        ))
+        .child(section(
+            "kbd",
+            vec![
+                kbd("Cmd+K").into_any_element(),
+                kbd("Esc").into_any_element(),
+            ],
+        ))
+        .child(section(
+            "spinner",
+            vec![
+                spinner(12.0, SpinnerIcon::Loading, None).into_any_element(),
+                spinner(13.0, SpinnerIcon::Sync, Some("Syncing".into())).into_any_element(),
+                spinner(24.0, SpinnerIcon::Refresh, None).into_any_element(),
+            ],
+        ))
+        .child(section(
+            "progress",
+            [0.0, 35.0, 100.0]
+                .iter()
+                .map(|value| {
+                    div()
+                        .w(px(160.0))
+                        .child(progress(*value))
+                        .into_any_element()
+                })
+                .collect(),
+        ))
+        .child(section(
+            "skeleton",
+            vec![
+                skeleton(px(160.0), px(12.0)).into_any_element(),
+                skeleton(px(40.0), px(40.0)).into_any_element(),
+            ],
+        ))
+}
+
+impl Render for ControlsGallery {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let entity = cx.entity();
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_6))
+            .p(px(lengths::S_6))
+            .bg(colours::BG.hsla())
+            .text_color(colours::FG.hsla())
+            .child(buttons())
+            .child(marks())
+            .child(section(
+                "card",
+                [CardVariant::Inset, CardVariant::Section, CardVariant::List]
+                    .iter()
+                    .map(|variant| {
+                        div()
+                            .w(px(180.0))
+                            .child(card(*variant).child(text(variant.name())))
+                            .into_any_element()
+                    })
+                    .collect(),
+            ))
+            .child(section(
+                "alert",
+                [AlertVariant::Error, AlertVariant::Warn, AlertVariant::Info]
+                    .iter()
+                    .map(|variant| {
+                        div()
+                            .w(px(260.0))
+                            .child(alert(*variant).child(text(format!("{} alert", variant.name()))))
+                            .into_any_element()
+                    })
+                    .chain([div()
+                        .w(px(260.0))
+                        .child(
+                            alert(AlertVariant::Info)
+                                .no_icon()
+                                .strip(true)
+                                .child(text("Banner strip")),
+                        )
+                        .into_any_element()])
+                    .collect(),
+            ))
+            .child(section(
+                "empty_state",
+                vec![
+                    div()
+                        .w(px(240.0))
+                        .child(
+                            empty_state("No tasks yet")
+                                .icon("list-tree")
+                                .description("Create one to start.")
+                                .child(
+                                    action_button("empty-action")
+                                        .variant(ButtonVariant::Dialog)
+                                        .label("New task"),
+                                ),
+                        )
+                        .into_any_element(),
+                    div()
+                        .w(px(240.0))
+                        .child(empty_state("Loading").loading(true))
+                        .into_any_element(),
+                ],
+            ))
+            .child(section(
+                "inline_state",
+                [InlineKind::Loading, InlineKind::Empty, InlineKind::Error]
+                    .iter()
+                    .map(|kind| {
+                        inline_state(*kind)
+                            .child(text(kind.name()))
+                            .into_any_element()
+                    })
+                    .collect(),
+            ))
+            .child(section(
+                "disclosure",
+                vec![
+                    div()
+                        .w(px(220.0))
+                        .child(
+                            disclosure("gallery-disclosure")
+                                .label("Details")
+                                .open(self.open)
+                                .on_toggle(move |open, _, cx| {
+                                    entity.update(cx, |this, cx| {
+                                        this.open = open;
+                                        cx.notify();
+                                    });
+                                })
+                                .child(text("Hidden until opened")),
+                        )
+                        .into_any_element(),
+                    div()
+                        .w(px(220.0))
+                        .child(
+                            disclosure("gallery-disclosure-meta")
+                                .label("Meta")
+                                .meta(true),
+                        )
+                        .into_any_element(),
+                ],
+            ))
+            .child(section(
+                "key_value_list",
+                vec![
+                    key_value_list(
+                        KeyValueDensity::Default,
+                        KeyValueColumns::Auto,
+                        [("Name", "kira"), ("Branch", "main")],
+                    )
+                    .into_any_element(),
+                    key_value_list(
+                        KeyValueDensity::Compact,
+                        KeyValueColumns::Fixed,
+                        [("Name", "kira"), ("Branch", "main")],
+                    )
+                    .into_any_element(),
+                    key_value_list(
+                        KeyValueDensity::Approval,
+                        KeyValueColumns::Approval,
+                        [("Command", "git push")],
+                    )
+                    .into_any_element(),
+                ],
+            ))
+    }
+}

@@ -1,0 +1,557 @@
+//! Cards, alerts, empty and inline states, disclosures and key-value lists.
+//!
+//! gpui-component's `Alert`, `Empty`, `Collapsible` and `DescriptionList` draw from the theme's
+//! palette and own spacing and carry no variant or state values; these draw the web's recipes from
+//! tokens and keep the mark values a spec reads.
+
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, App, FontWeight, IntoElement, ParentElement as _, RenderOnce, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Window, div, px,
+};
+
+use super::press::{Press, focus_for, pressable};
+use super::spinner::{SpinnerIcon, delayed, spinner};
+use super::tone::{TINT, tint};
+use crate::icon::icon;
+use crate::mark::{Widget, mark, text};
+use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate};
+use crate::tokens::{Colour, colours, lengths};
+
+macro_rules! parent {
+    ($ty:ty) => {
+        impl gpui::ParentElement for $ty {
+            fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
+                self.children.extend(elements);
+            }
+        }
+    };
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum CardVariant {
+    /// A box inside a form or pane, text only.
+    #[default]
+    Inset,
+    /// A titled block in a detail pane.
+    Section,
+    /// A box of rows on the elevated fill.
+    List,
+}
+
+impl CardVariant {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Inset => "inset",
+            Self::Section => "section",
+            Self::List => "list",
+        }
+    }
+}
+
+#[derive(IntoElement)]
+pub struct Card {
+    variant: CardVariant,
+    children: Vec<AnyElement>,
+}
+
+pub fn card(variant: CardVariant) -> Card {
+    Card {
+        variant,
+        children: Vec::new(),
+    }
+}
+
+parent!(Card);
+
+impl RenderOnce for Card {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let el = div().flex().flex_col().min_w_0().radius();
+        let el = match self.variant {
+            CardVariant::Inset => el
+                .gap(px(lengths::S_3))
+                .px(px(10.0))
+                .py(px(lengths::S_4))
+                .bg(colours::BG_INPUT.hsla()),
+            CardVariant::Section => el.bg(colours::BG_ELEVATED.hsla()),
+            CardVariant::List => el.p(px(lengths::S_2)).bg(colours::BG_ELEVATED.hsla()),
+        };
+        mark("card", el.children(self.children)).variant(self.variant.name())
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum AlertVariant {
+    Error,
+    Warn,
+    #[default]
+    Info,
+}
+
+impl AlertVariant {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Error => "error",
+            Self::Warn => "warn",
+            Self::Info => "info",
+        }
+    }
+
+    /// Fill tone, text colour and icon colour; the readable text token for warn and info.
+    fn colours(self) -> (Colour, Colour, Colour) {
+        match self {
+            Self::Error => (colours::ERROR, colours::ERROR, colours::ERROR),
+            Self::Warn => (colours::WARN, colours::WARN_TEXT, colours::WARN),
+            Self::Info => (colours::INFO, colours::NOTE_TEXT, colours::INFO),
+        }
+    }
+
+    fn icon(self) -> &'static str {
+        match self {
+            Self::Error => "error",
+            Self::Warn => "warning",
+            Self::Info => "info",
+        }
+    }
+}
+
+#[derive(IntoElement)]
+pub struct Alert {
+    variant: AlertVariant,
+    /// `None`: the tone's icon; `Some(None)`: no icon.
+    icon: Option<Option<SharedString>>,
+    strip: bool,
+    children: Vec<AnyElement>,
+}
+
+pub fn alert(variant: AlertVariant) -> Alert {
+    Alert {
+        variant,
+        icon: None,
+        strip: false,
+        children: Vec::new(),
+    }
+}
+
+impl Alert {
+    #[must_use]
+    pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
+        self.icon = Some(Some(name.into()));
+        self
+    }
+
+    #[must_use]
+    pub fn no_icon(mut self) -> Self {
+        self.icon = Some(None);
+        self
+    }
+
+    /// A top-of-view banner: no radius.
+    #[must_use]
+    pub fn strip(mut self, strip: bool) -> Self {
+        self.strip = strip;
+        self
+    }
+}
+
+parent!(Alert);
+
+impl RenderOnce for Alert {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let (fill, text_colour, icon_colour) = self.variant.colours();
+        let glyph = match self.icon {
+            None => Some(SharedString::from(self.variant.icon())),
+            Some(glyph) => glyph,
+        };
+        let el = div()
+            .flex()
+            .items_start()
+            .gap(px(lengths::S_4))
+            .px(px(10.0))
+            .py(px(lengths::S_4))
+            .text_scale(TextSize::Md)
+            .text_color(text_colour.hsla())
+            .bg(tint(fill, TINT))
+            .when(!self.strip, |el| el.radius())
+            .when_some(glyph, |el, glyph| {
+                el.child(
+                    div()
+                        .mt(px(1.0))
+                        .text_color(icon_colour.hsla())
+                        .child(icon(glyph).size(lengths::T_LG)),
+                )
+            })
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .min_w_0()
+                    .flex_1()
+                    .children(self.children),
+            );
+        mark("alert", el)
+            .variant(self.variant.name())
+            .flag("strip", self.strip)
+            .widget(Widget {
+                role: Some(Role::Alert),
+                ..Widget::default()
+            })
+    }
+}
+
+/// The one empty or unavailable view. `loading` shows a spinner after the spinner delay and stays
+/// invisible before it, so the box does not jump.
+#[derive(IntoElement)]
+pub struct EmptyState {
+    icon: Option<SharedString>,
+    title: SharedString,
+    description: Option<SharedString>,
+    fill: bool,
+    loading: bool,
+    children: Vec<AnyElement>,
+}
+
+pub fn empty_state(title: impl Into<SharedString>) -> EmptyState {
+    EmptyState {
+        icon: None,
+        title: title.into(),
+        description: None,
+        fill: false,
+        loading: false,
+        children: Vec::new(),
+    }
+}
+
+impl EmptyState {
+    #[must_use]
+    pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
+        self.icon = Some(name.into());
+        self
+    }
+
+    #[must_use]
+    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    #[must_use]
+    pub fn fill(mut self, fill: bool) -> Self {
+        self.fill = fill;
+        self
+    }
+
+    #[must_use]
+    pub fn loading(mut self, loading: bool) -> Self {
+        self.loading = loading;
+        self
+    }
+}
+
+parent!(EmptyState);
+
+impl RenderOnce for EmptyState {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let shown = delayed("empty-state-delay", self.loading, window, cx);
+        let media = if self.loading {
+            Some(spinner(24.0, SpinnerIcon::Loading, None).into_any_element())
+        } else {
+            self.icon
+                .map(|name| icon(name).size(24.0).into_any_element())
+        };
+        let el = div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .gap(px(lengths::S_5))
+            .p(px(24.0))
+            .text_center()
+            .when(self.fill, |el| el.size_full())
+            .when(self.loading && !shown, |el| el.invisible())
+            .when_some(media, |el, media| {
+                el.child(div().text_color(colours::FG_MUTED.hsla()).child(media))
+            })
+            .child(
+                div()
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_scale(TextSize::Md)
+                    .child(text(self.title)),
+            )
+            .when_some(self.description, |el, description| {
+                el.child(
+                    div()
+                        .text_scale(TextSize::Sm)
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(text(description)),
+                )
+            })
+            .when(!self.children.is_empty(), |el| {
+                el.child(div().flex().gap(px(lengths::S_3)).children(self.children))
+            });
+        mark("empty-state", el).flag("loading", self.loading)
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum InlineKind {
+    Loading,
+    Empty,
+    Error,
+}
+
+impl InlineKind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Loading => "loading",
+            Self::Empty => "empty",
+            Self::Error => "error",
+        }
+    }
+}
+
+/// The loading, empty or error line of a list or popover. A loading line appears after the spinner
+/// delay.
+#[derive(IntoElement)]
+pub struct InlineState {
+    kind: InlineKind,
+    children: Vec<AnyElement>,
+}
+
+pub fn inline_state(kind: InlineKind) -> InlineState {
+    InlineState {
+        kind,
+        children: Vec::new(),
+    }
+}
+
+parent!(InlineState);
+
+impl RenderOnce for InlineState {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let loading = self.kind == InlineKind::Loading;
+        let shown = delayed("inline-state-delay", loading, window, cx);
+        if loading && !shown {
+            return div().into_any_element();
+        }
+        let el = div()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_3))
+            .px(px(lengths::S_3))
+            .py(px(lengths::S_2))
+            .text_scale(TextSize::Sm)
+            .text_color(if self.kind == InlineKind::Error {
+                colours::ERROR.hsla()
+            } else {
+                colours::FG_SUBTLE.hsla()
+            })
+            .when(loading, |el| {
+                el.child(spinner(13.0, SpinnerIcon::Loading, None))
+            })
+            .children(self.children);
+        mark("inline-state", el)
+            .data("kind", self.kind.name())
+            .widget(Widget {
+                role: match self.kind {
+                    InlineKind::Error => Some(Role::Alert),
+                    InlineKind::Loading => Some(Role::Status),
+                    InlineKind::Empty => None,
+                },
+                ..Widget::default()
+            })
+            .into_any_element()
+    }
+}
+
+/// A collapsible block with a chevron toggle. The caller owns `open`.
+#[derive(IntoElement)]
+pub struct Disclosure {
+    testid: SharedString,
+    label: Option<SharedString>,
+    meta: bool,
+    open: bool,
+    on_toggle: Option<Toggle>,
+    children: Vec<AnyElement>,
+}
+
+pub fn disclosure(testid: impl Into<SharedString>) -> Disclosure {
+    Disclosure {
+        testid: testid.into(),
+        label: None,
+        meta: false,
+        open: false,
+        on_toggle: None,
+        children: Vec::new(),
+    }
+}
+
+impl Disclosure {
+    #[must_use]
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    /// A secondary disclosure: small muted text.
+    #[must_use]
+    pub fn meta(mut self, meta: bool) -> Self {
+        self.meta = meta;
+        self
+    }
+
+    #[must_use]
+    pub fn open(mut self, open: bool) -> Self {
+        self.open = open;
+        self
+    }
+
+    /// Runs with the new open state.
+    #[must_use]
+    pub fn on_toggle(mut self, toggle: impl Fn(bool, &mut Window, &mut App) + 'static) -> Self {
+        self.on_toggle = Some(std::rc::Rc::new(toggle));
+        self
+    }
+}
+
+parent!(Disclosure);
+
+impl RenderOnce for Disclosure {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = focus_for(&self.testid, window, cx);
+        let open = self.open;
+        let press: Option<Press> = self.on_toggle.map(|toggle| {
+            std::rc::Rc::new(move |w: &mut Window, c: &mut App| toggle(!open, w, c)) as Press
+        });
+        let header = pressable(self.testid.clone(), &focus, false, press)
+            .role(Role::Button)
+            .aria_expanded(open)
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_2))
+            .w_full()
+            .min_w_0()
+            .cursor_default()
+            .text_scale(if self.meta {
+                TextSize::Sm
+            } else {
+                TextSize::Md
+            })
+            .text_color(if self.meta {
+                colours::FG_MUTED.hsla()
+            } else {
+                colours::FG.hsla()
+            })
+            .focus_ring()
+            .child(
+                icon(if open {
+                    "chevron-down"
+                } else {
+                    "chevron-right"
+                })
+                .size(12.0),
+            )
+            .when_some(self.label, |el, label| el.child(text(label)));
+        div()
+            .flex()
+            .flex_col()
+            .child(mark(self.testid, header).focus(&focus).flag("open", open))
+            .when(open, |el| {
+                el.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(lengths::S_4))
+                        .pt(px(lengths::S_2))
+                        .children(self.children),
+                )
+            })
+    }
+}
+
+type Toggle = std::rc::Rc<dyn Fn(bool, &mut Window, &mut App)>;
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum KeyValueDensity {
+    #[default]
+    Default,
+    Compact,
+    Approval,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum KeyValueColumns {
+    /// Keys as wide as the widest.
+    #[default]
+    Auto,
+    /// 72 px keys.
+    Fixed,
+    /// 96 px keys.
+    Approval,
+}
+
+/// Key and value rows in two columns.
+pub fn key_value_list<K: Into<SharedString>, V: Into<SharedString>>(
+    density: KeyValueDensity,
+    columns: KeyValueColumns,
+    rows: impl IntoIterator<Item = (K, V)>,
+) -> impl IntoElement {
+    let key_width = match columns {
+        KeyValueColumns::Auto => None,
+        KeyValueColumns::Fixed => Some(px(72.0)),
+        KeyValueColumns::Approval => Some(px(96.0)),
+    };
+    let (gap, size) = match density {
+        KeyValueDensity::Default => (lengths::S_2, TextSize::Md),
+        KeyValueDensity::Compact => (lengths::S_1, TextSize::Sm),
+        KeyValueDensity::Approval => (lengths::S_3, TextSize::Md),
+    };
+    let rows: Vec<(SharedString, SharedString)> = rows
+        .into_iter()
+        .map(|(k, v)| (k.into(), v.into()))
+        .collect();
+    let widest = rows
+        .iter()
+        .map(|(k, _)| k.chars().count())
+        .max()
+        .unwrap_or(0);
+    let list = div()
+        .flex()
+        .flex_col()
+        .gap(px(gap))
+        .text_scale(size)
+        .children(rows.into_iter().map(|(key, value)| {
+            let key_cell = div()
+                .flex_none()
+                .text_color(colours::FG_MUTED.hsla())
+                .when_some(key_width, |el, width| el.w(width))
+                // `ch` units are not available: the widest key sets an estimate of its own width.
+                .when(key_width.is_none(), |el| {
+                    el.min_w(px(widest as f32 * lengths::T_MD * 0.55))
+                })
+                .child(text(key));
+            let value_cell = div()
+                .min_w_0()
+                .flex_1()
+                .truncated(Truncate::End)
+                .text_color(colours::FG.hsla())
+                .child(text(value));
+            mark(
+                "key-value-row",
+                div()
+                    .flex()
+                    .items_baseline()
+                    .gap(px(lengths::S_5))
+                    .child(key_cell)
+                    .child(value_cell),
+            )
+        }));
+    mark("key-value-list", list).data(
+        "density",
+        match density {
+            KeyValueDensity::Default => "default",
+            KeyValueDensity::Compact => "compact",
+            KeyValueDensity::Approval => "approval",
+        },
+    )
+}

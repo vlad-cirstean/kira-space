@@ -1,0 +1,287 @@
+//! Badges and the chips built on them: value, branch, path and colour-band chips.
+//!
+//! gpui-component's `Badge` is a count or dot overlay on another element and `Tag` has no token
+//! tints, so the inline pill of the web's `Badge` is drawn here.
+
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, App, Hsla, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled as _,
+    Window, div, px,
+};
+
+use super::tone::{DATA_FONT, TINT, tint};
+use crate::icon::icon;
+use crate::mark::{mark, text};
+use crate::style::{KiraStyle as _, TextSize, Truncate};
+use crate::tokens::{Colour, colours, lengths};
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum BadgeVariant {
+    #[default]
+    Default,
+    /// No fill or text colour of its own: the caller's colour wins.
+    Chip,
+    Ok,
+    Warn,
+    Error,
+    Info,
+    Count,
+}
+
+impl BadgeVariant {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Default => "default",
+            Self::Chip => "chip",
+            Self::Ok => "ok",
+            Self::Warn => "warn",
+            Self::Error => "error",
+            Self::Info => "info",
+            Self::Count => "count",
+        }
+    }
+
+    fn colours(self) -> (Option<Hsla>, Hsla) {
+        let toned = |c: Colour| (Some(tint(c, TINT)), c.hsla());
+        match self {
+            Self::Default => (Some(colours::BG_INPUT.hsla()), colours::FG_MUTED.hsla()),
+            Self::Chip => (None, colours::FG.hsla()),
+            Self::Ok => toned(colours::OK),
+            Self::Warn => toned(colours::WARN),
+            Self::Error => toned(colours::ERROR),
+            Self::Info => toned(colours::INFO),
+            Self::Count => (Some(colours::BG_INPUT.hsla()), colours::FG.hsla()),
+        }
+    }
+}
+
+#[derive(IntoElement)]
+pub struct Badge {
+    testid: SharedString,
+    variant: BadgeVariant,
+    icon: Option<SharedString>,
+    data: bool,
+    attrs: Vec<(&'static str, SharedString)>,
+    fill: Option<Hsla>,
+    truncate: bool,
+    children: Vec<AnyElement>,
+}
+
+/// A pill of the height of a control's inline row.
+pub fn badge(testid: impl Into<SharedString>) -> Badge {
+    Badge {
+        testid: testid.into(),
+        variant: BadgeVariant::Default,
+        icon: None,
+        data: false,
+        attrs: Vec::new(),
+        fill: None,
+        truncate: false,
+        children: Vec::new(),
+    }
+}
+
+impl Badge {
+    #[must_use]
+    pub fn variant(mut self, variant: BadgeVariant) -> Self {
+        self.variant = variant;
+        self
+    }
+
+    /// A codicon name drawn first, 12 px.
+    #[must_use]
+    pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
+        self.icon = Some(name.into());
+        self
+    }
+
+    /// The content came from data: it draws in the data font.
+    #[must_use]
+    pub fn data_font(mut self, data: bool) -> Self {
+        self.data = data;
+        self
+    }
+
+    /// A `data-<name>` value on the badge's mark.
+    #[must_use]
+    pub fn attr(mut self, name: &'static str, value: impl Into<SharedString>) -> Self {
+        self.attrs.push((name, value.into()));
+        self
+    }
+
+    /// The fill of a `Chip` badge.
+    #[must_use]
+    pub fn fill(mut self, fill: Hsla) -> Self {
+        self.fill = Some(fill);
+        self
+    }
+
+    /// The pill shrinks below its content, which then ends with an ellipsis.
+    #[must_use]
+    pub fn truncate(mut self, truncate: bool) -> Self {
+        self.truncate = truncate;
+        self
+    }
+
+    #[must_use]
+    pub fn label(self, label: impl Into<SharedString>) -> Self {
+        self.child(text(label))
+    }
+}
+
+impl gpui::ParentElement for Badge {
+    fn extend(&mut self, elements: impl IntoIterator<Item = AnyElement>) {
+        self.children.extend(elements);
+    }
+}
+
+impl RenderOnce for Badge {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let (fill, colour) = self.variant.colours();
+        let count = self.variant == BadgeVariant::Count;
+        let mut el = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .h(px(lengths::CONTROL_H_SM))
+            .gap(px(lengths::S_2))
+            .px(px(if count { lengths::S_3 } else { lengths::S_2 }))
+            .whitespace_nowrap()
+            .text_scale(TextSize::Sm)
+            .text_color(colour)
+            .when_some(self.fill.or(fill), |el, fill| el.bg(fill))
+            .when(count, |el| {
+                el.min_w(px(lengths::CONTROL_H_SM))
+                    .justify_center()
+                    .rounded_full()
+            })
+            .when(!count, |el| el.radius_sm());
+        if self.data {
+            el = el.font_family(DATA_FONT);
+        }
+        if self.truncate {
+            el = el.truncated(Truncate::End);
+        }
+        if let Some(name) = self.icon {
+            el = el.child(icon(name).size(lengths::T_XS + 2.0));
+        }
+        let mut marked = mark(self.testid, el.children(self.children))
+            .variant(self.variant.name())
+            .flag("data", self.data);
+        for (name, value) in self.attrs {
+            marked = marked.data(name, value);
+        }
+        marked
+    }
+}
+
+/// An icon, then a value that truncates, in a data-font badge: `chip` names the kind.
+pub fn value_chip(
+    kind: &'static str,
+    icon_name: &'static str,
+    value: impl Into<SharedString>,
+    variant: ChipVariant,
+) -> impl IntoElement {
+    let value: SharedString = value.into();
+    let mut chip = badge(format!("{kind}-chip"))
+        .variant(variant.badge())
+        .icon(icon_name)
+        .attr("chip", kind)
+        .data_font(true)
+        .truncate(true);
+    if !value.is_empty() {
+        chip = chip.label(value);
+    }
+    chip
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum ChipVariant {
+    #[default]
+    Default,
+    Info,
+    Warn,
+}
+
+impl ChipVariant {
+    fn badge(self) -> BadgeVariant {
+        match self {
+            Self::Default => BadgeVariant::Default,
+            Self::Info => BadgeVariant::Info,
+            Self::Warn => BadgeVariant::Warn,
+        }
+    }
+}
+
+pub fn branch_chip(name: impl Into<SharedString>, variant: ChipVariant) -> impl IntoElement {
+    value_chip("branch", "git-branch", name, variant)
+}
+
+pub fn path_chip(path: impl Into<SharedString>, variant: ChipVariant) -> impl IntoElement {
+    value_chip("path", "folder", path, variant)
+}
+
+/// The owner hues of the theme, each with a band fill.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Hue {
+    Red,
+    Teal,
+    Amber,
+    Violet,
+    Blue,
+    Orange,
+    Magenta,
+    Green,
+    Lime,
+    Sky,
+    Grey,
+}
+
+impl Hue {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Red => "red",
+            Self::Teal => "teal",
+            Self::Amber => "amber",
+            Self::Violet => "violet",
+            Self::Blue => "blue",
+            Self::Orange => "orange",
+            Self::Magenta => "magenta",
+            Self::Green => "green",
+            Self::Lime => "lime",
+            Self::Sky => "sky",
+            Self::Grey => "grey",
+        }
+    }
+
+    fn band(self) -> Colour {
+        match self {
+            Self::Red => colours::HUE_RED_BAND,
+            Self::Teal => colours::HUE_TEAL_BAND,
+            Self::Amber => colours::HUE_AMBER_BAND,
+            Self::Violet => colours::HUE_VIOLET_BAND,
+            Self::Blue => colours::HUE_BLUE_BAND,
+            Self::Orange => colours::HUE_ORANGE_BAND,
+            Self::Magenta => colours::HUE_MAGENTA_BAND,
+            Self::Green => colours::HUE_GREEN_BAND,
+            Self::Lime => colours::HUE_LIME_BAND,
+            Self::Sky => colours::HUE_SKY_BAND,
+            Self::Grey => colours::HUE_GREY_BAND,
+        }
+    }
+}
+
+/// An owner reference on the owner's band; `None` is no colour, grey sits on the field ground.
+pub fn colour_chip(hue: Option<Hue>, label: impl Into<SharedString>) -> impl IntoElement {
+    let (fill, text_colour) = match hue {
+        None => (colours::BG_INPUT.hsla(), colours::FG_MUTED.hsla()),
+        Some(Hue::Grey) => (colours::BG_INPUT.hsla(), colours::FG.hsla()),
+        Some(hue) => (hue.band().hsla(), colours::FG.hsla()),
+    };
+    badge("colour-chip")
+        .variant(BadgeVariant::Chip)
+        .fill(fill)
+        .data_font(true)
+        .attr("hue", hue.map_or("", Hue::name))
+        .child(div().text_color(text_colour).child(text(label)))
+}

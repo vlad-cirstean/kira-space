@@ -1,0 +1,443 @@
+//! The button family: variants, sizes, outline tones, pending state and chord chip.
+//!
+//! gpui-component's `Button` takes its look from the theme's variant set and has no per-variant
+//! border, outline tone or token hover recipe, so this draws the web's `buttonVariants` from
+//! tokens.
+//! The press seam is `press::pressable`.
+
+use gpui::{
+    App, FontWeight, Hsla, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
+    SharedString, Styled as _, Window, px,
+};
+
+use super::kbd::kbd;
+use super::press::{Press, focus_for, pressable};
+use super::tone::{TINT, Tone, tint};
+use crate::icon::icon;
+use crate::mark::{Widget, mark, text};
+use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded};
+use crate::tokens::{Colour, colours, lengths};
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum ButtonVariant {
+    Ghost,
+    Link,
+    LinkMeta,
+    #[default]
+    Toolbar,
+    Dialog,
+    DialogPrimary,
+    DialogApprove,
+    DialogDeny,
+    DialogDanger,
+    Title,
+}
+
+impl ButtonVariant {
+    /// The value of `data-variant`, as the web names it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Ghost => "ghost",
+            Self::Link => "link",
+            Self::LinkMeta => "link-meta",
+            Self::Toolbar => "toolbar",
+            Self::Dialog => "dialog",
+            Self::DialogPrimary => "dialog-primary",
+            Self::DialogApprove => "dialog-approve",
+            Self::DialogDeny => "dialog-deny",
+            Self::DialogDanger => "dialog-danger",
+            Self::Title => "title",
+        }
+    }
+
+    fn is_link(self) -> bool {
+        matches!(self, Self::Link | Self::LinkMeta)
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum ButtonSize {
+    IconSm,
+    #[default]
+    Kira,
+    KiraLg,
+    KiraIcon,
+    Status,
+    Touch,
+    TouchIcon,
+    Inline,
+    Title,
+    TitleLabelled,
+}
+
+impl ButtonSize {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::IconSm => "icon-sm",
+            Self::Kira => "kira",
+            Self::KiraLg => "kira-lg",
+            Self::KiraIcon => "kira-icon",
+            Self::Status => "status",
+            Self::Touch => "touch",
+            Self::TouchIcon => "touch-icon",
+            Self::Inline => "inline",
+            Self::Title => "title",
+            Self::TitleLabelled => "title-labelled",
+        }
+    }
+}
+
+/// The outline tone of a dialog button, or the text tone of a toolbar one.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Outline {
+    Agent,
+    Green,
+    Amber,
+    Red,
+    Purple,
+}
+
+impl Outline {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Agent => "agent",
+            Self::Green => "green",
+            Self::Amber => "amber",
+            Self::Red => "red",
+            Self::Purple => "purple",
+        }
+    }
+
+    fn colour(self) -> Colour {
+        match self {
+            Self::Agent => colours::AGENT,
+            Self::Green => colours::STATUS_GREEN,
+            Self::Amber => colours::STATUS_AMBER,
+            Self::Red => colours::ERROR,
+            Self::Purple => colours::STATUS_VIOLET,
+        }
+    }
+}
+
+struct Look {
+    text: Hsla,
+    hover_text: Hsla,
+    fill: Option<Hsla>,
+    hover_fill: Option<Hsla>,
+    border: Option<Hsla>,
+}
+
+impl Look {
+    fn plain(text: Colour, hover_text: Colour, hover_fill: Option<Hsla>) -> Self {
+        Self {
+            text: text.hsla(),
+            hover_text: hover_text.hsla(),
+            fill: None,
+            hover_fill,
+            border: None,
+        }
+    }
+}
+
+#[derive(IntoElement)]
+pub struct ActionButton {
+    testid: SharedString,
+    label: Option<SharedString>,
+    icon: Option<SharedString>,
+    variant: ButtonVariant,
+    size: ButtonSize,
+    outline: Option<Outline>,
+    tone: Option<Tone>,
+    pending: bool,
+    disabled: bool,
+    pressed: Option<bool>,
+    shortcut: Option<SharedString>,
+    on_press: Option<Press>,
+}
+
+/// A button whose test id is also its element id.
+pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
+    ActionButton {
+        testid: testid.into(),
+        label: None,
+        icon: None,
+        variant: ButtonVariant::default(),
+        size: ButtonSize::default(),
+        outline: None,
+        tone: None,
+        pending: false,
+        disabled: false,
+        pressed: None,
+        shortcut: None,
+        on_press: None,
+    }
+}
+
+impl ActionButton {
+    #[must_use]
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
+    /// A codicon name drawn before the label; an icon-only button names itself with `label`.
+    #[must_use]
+    pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
+        self.icon = Some(name.into());
+        self
+    }
+
+    #[must_use]
+    pub fn variant(mut self, variant: ButtonVariant) -> Self {
+        self.variant = variant;
+        self
+    }
+
+    #[must_use]
+    pub fn size(mut self, size: ButtonSize) -> Self {
+        self.size = size;
+        self
+    }
+
+    #[must_use]
+    pub fn outline(mut self, outline: Outline) -> Self {
+        self.outline = Some(outline);
+        self
+    }
+
+    /// The text tone of a toolbar button (`data-tone`).
+    #[must_use]
+    pub fn tone(mut self, tone: Tone) -> Self {
+        self.tone = Some(tone);
+        self
+    }
+
+    /// An async action runs: the button is disabled, busy, and a spinner replaces its icon.
+    #[must_use]
+    pub fn pending(mut self, pending: bool) -> Self {
+        self.pending = pending;
+        self
+    }
+
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// A toggle button's state (`data-pressed`).
+    #[must_use]
+    pub fn pressed(mut self, pressed: bool) -> Self {
+        self.pressed = Some(pressed);
+        self
+    }
+
+    /// The chord text shown after the label.
+    #[must_use]
+    pub fn shortcut(mut self, chord: impl Into<SharedString>) -> Self {
+        self.shortcut = Some(chord.into());
+        self
+    }
+
+    #[must_use]
+    pub fn on_press(mut self, press: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_press = Some(std::rc::Rc::new(press));
+        self
+    }
+
+    fn look(&self) -> Look {
+        let pressed = self.pressed.unwrap_or(false);
+        let field = Some(colours::BG_INPUT.hsla());
+        let mut look = match self.variant {
+            ButtonVariant::Ghost => Look::plain(colours::FG, colours::FG, field),
+            ButtonVariant::Link => Look::plain(colours::ACCENT, colours::ACCENT, None),
+            ButtonVariant::LinkMeta => Look::plain(colours::FG_MUTED, colours::FG_MUTED, None),
+            ButtonVariant::Toolbar => {
+                let mut look = Look::plain(colours::FG_MUTED, colours::FG, field);
+                if pressed {
+                    look.text = colours::FG.hsla();
+                    look.fill = field;
+                }
+                if let Some(tone) = self.tone {
+                    look.text = tone.colour().hsla();
+                    look.hover_text = look.text;
+                }
+                look
+            }
+            ButtonVariant::Dialog => {
+                let mut look = Look::plain(colours::FG, colours::FG, field);
+                look.border = Some(if pressed {
+                    colours::SELECT_EDGE.hsla()
+                } else {
+                    colours::BORDER.hsla()
+                });
+                if pressed {
+                    look.fill = Some(colours::SELECT.hsla());
+                }
+                look
+            }
+            ButtonVariant::DialogPrimary => {
+                let mut look = Look::plain(colours::FG, colours::FG, None);
+                look.border = Some(colours::ACCENT.hsla());
+                look.hover_fill = Some(tint(colours::ACCENT, TINT));
+                look
+            }
+            ButtonVariant::DialogApprove => Self::outlined(colours::OK),
+            ButtonVariant::DialogDeny | ButtonVariant::DialogDanger => {
+                Self::outlined(colours::ERROR)
+            }
+            ButtonVariant::Title => {
+                let mut look = Look::plain(colours::FG_MUTED, colours::FG_MUTED, field);
+                if pressed {
+                    look.text = colours::FG.hsla();
+                    look.fill = Some(colours::BG_ELEVATED.hsla());
+                }
+                look
+            }
+        };
+        if let Some(outline) = self.outline {
+            let colour = outline.colour();
+            match self.variant {
+                ButtonVariant::Dialog => {
+                    look.text = colour.hsla();
+                    look.hover_text = look.text;
+                    look.border = Some(colour.hsla());
+                }
+                ButtonVariant::Toolbar => {
+                    look.text = colour.hsla();
+                    look.hover_text = look.text;
+                }
+                _ => {}
+            }
+        }
+        look
+    }
+
+    fn outlined(colour: Colour) -> Look {
+        Look {
+            text: colour.hsla(),
+            hover_text: colour.hsla(),
+            fill: None,
+            hover_fill: Some(tint(colour, TINT)),
+            border: Some(colour.hsla()),
+        }
+    }
+}
+
+impl RenderOnce for ActionButton {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let look = self.look();
+        let focus = focus_for(&self.testid, window, cx);
+        let disabled = self.disabled || self.pending;
+        let label = self.label.clone();
+        let size = self.size;
+        let mut el = pressable(self.testid.clone(), &focus, disabled, self.on_press.clone())
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .whitespace_nowrap()
+            .radius_sm()
+            .border_1()
+            .border_color(look.border.unwrap_or_default())
+            .text_color(look.text)
+            .font_weight(if self.variant == ButtonVariant::LinkMeta {
+                FontWeight::NORMAL
+            } else {
+                FontWeight::MEDIUM
+            })
+            .text_scale(match (self.variant, size) {
+                (ButtonVariant::LinkMeta, _) | (_, ButtonSize::Status) => TextSize::Sm,
+                (_, ButtonSize::Touch | ButtonSize::TouchIcon) => TextSize::Lg,
+                _ => TextSize::Md,
+            })
+            .focus_ring();
+        el = match size {
+            ButtonSize::IconSm => el.size(px(lengths::ROW_HEIGHT)),
+            ButtonSize::Kira => el
+                .h(px(lengths::CONTROL_H))
+                .gap(px(lengths::S_3))
+                .px(px(lengths::S_5)),
+            ButtonSize::KiraLg => el
+                .h(px(lengths::CONTROL_H_LG))
+                .gap(px(lengths::S_3))
+                .px(px(lengths::S_5)),
+            ButtonSize::KiraIcon => el.size(px(lengths::CONTROL_H)),
+            ButtonSize::Status => el
+                .h(px(lengths::CONTROL_H_SM))
+                .gap(px(lengths::S_2))
+                .px(px(lengths::S_3)),
+            ButtonSize::Touch => el.h(px(lengths::TOUCH_TARGET)).px(px(lengths::S_6)),
+            ButtonSize::TouchIcon => el.size(px(lengths::TOUCH_TARGET)),
+            ButtonSize::Inline => el,
+            ButtonSize::Title => el.size(px(lengths::H_SM)),
+            ButtonSize::TitleLabelled => el
+                .h(px(lengths::H_SM))
+                .gap(px(lengths::S_2))
+                .px(px(lengths::S_2)),
+        };
+        if let Some(fill) = look.fill {
+            el = el.bg(fill);
+        }
+        let (hover_text, hover_fill, link) =
+            (look.hover_text, look.hover_fill, self.variant.is_link());
+        if !disabled {
+            el = el.cursor_pointer().hover(move |style| {
+                let style = style.text_color(hover_text);
+                let style = if let Some(fill) = hover_fill {
+                    style.bg(fill)
+                } else {
+                    style
+                };
+                if link { style.underline() } else { style }
+            });
+        }
+        if self.pending {
+            el = el.child(icon("loading").spinning(true).size(lengths::T_MD));
+        } else if let Some(name) = self.icon {
+            el = el.child(icon(name).size(lengths::T_MD));
+        }
+        if let Some(label) = label.clone() {
+            el = el.child(text(label));
+        }
+        if let Some(chord) = self.shortcut {
+            el = el.child(kbd(chord));
+        }
+        let widget = Widget {
+            disabled,
+            role: Some(gpui::Role::Button),
+            label,
+            ..Widget::default()
+        };
+        let mut marked = mark(self.testid, faded_if(el, disabled))
+            .variant(self.variant.name())
+            .data("size", size.name())
+            .focus(&focus)
+            .widget(widget);
+        if let Some(outline) = self.outline {
+            marked = marked.data("outline", outline.name());
+        }
+        if let Some(tone) = self.tone {
+            marked = marked.tone(tone.name());
+        }
+        if self.pending {
+            marked = marked.data("busy", "true");
+        }
+        if let Some(pressed) = self.pressed {
+            marked = marked.flag("pressed", pressed);
+        }
+        marked
+    }
+}
+
+/// A disabled control draws at half alpha, as the web's `disabled:opacity-50`.
+pub(crate) fn faded_if<E: gpui::Styled + IntoElement>(el: E, disabled: bool) -> impl IntoElement {
+    if disabled {
+        faded(el, DISABLED_ALPHA).into_any_element()
+    } else {
+        el.into_any_element()
+    }
+}
+
+/// `disabled:opacity-50`.
+pub const DISABLED_ALPHA: f32 = 0.5;
