@@ -42,6 +42,13 @@ pub struct RerunOperation {
     pub op_id: String,
 }
 
+/// Runs a logged command again in a console of its connection.
+pub struct RerunStatements {
+    pub connection_id: String,
+    pub path: String,
+    pub command: String,
+}
+
 impl Action for OpenConsole {
     const NAME: &'static str = "openConsole";
 }
@@ -56,6 +63,9 @@ impl Action for OpenRepo {
 }
 impl Action for RerunOperation {
     const NAME: &'static str = "rerunOperation";
+}
+impl Action for RerunStatements {
+    const NAME: &'static str = "rerunStatements";
 }
 
 type Handler = Rc<dyn Fn(Box<dyn Any>, &mut Window, &mut App)>;
