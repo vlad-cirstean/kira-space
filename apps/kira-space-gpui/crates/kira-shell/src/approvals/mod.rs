@@ -19,10 +19,9 @@ use kira_core::clock::Clock;
 use kira_core::slices::SliceWindow;
 use kira_core::text::t;
 use kira_i18n::format;
-use kira_i18n::messages::catalog::{common, workbench};
+use kira_i18n::messages::catalog::workbench;
 use kira_query::hydrate::{Hydrated, hydrate};
 use kira_query::{client, hub};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::timer::Interval;
 use kira_ui::tokens::colours;
@@ -243,20 +242,17 @@ impl Approvals {
             );
             words.push(muted("approvals-toast-expires", next));
         }
-        let me = cx.weak_entity();
-        let show = action_button("approvals-toast-review")
-            .label(t(cx, common::ACTION_SHOW_LABEL, &[]))
-            .variant(ButtonVariant::Dialog)
-            .size(ButtonSize::KiraLg)
-            .on_press(move |_, cx| {
-                me.update(cx, |this, cx| {
-                    // Asked for by hand: past the gate, whatever holds the focus.
-                    this.typing.gated.update(Some(WANT), true);
-                    this.typing.gated.force();
-                    this.open(None, cx);
-                })
-                .ok();
-            });
-        toast("approvals-toast", words, show)
+        toast(
+            "approvals-toast",
+            words,
+            "approvals-toast-review",
+            cx,
+            |this, cx| {
+                // Asked for by hand: past the gate, whatever holds the focus.
+                this.typing.gated.update(Some(WANT), true);
+                this.typing.gated.force();
+                this.open(None, cx);
+            },
+        )
     }
 }

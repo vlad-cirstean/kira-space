@@ -16,7 +16,6 @@ use kira_i18n::collate::natural_cmp;
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_query::hub;
 use kira_query::hydrate::{Hydrated, hydrate};
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::bridge::PROMPTS_SERVICE_LIST;
@@ -183,19 +182,16 @@ impl PromptHost {
         }
         let typing = muted(t(cx, workbench::PROMPTS_TOAST_TYPING_STATUS, &[]));
         words.push(mark("prompts-toast-typing", typing).into_any_element());
-        let me = cx.weak_entity();
-        let show = action_button("prompts-toast-show")
-            .label(t(cx, common::ACTION_SHOW_LABEL, &[]))
-            .variant(ButtonVariant::Dialog)
-            .size(ButtonSize::KiraLg)
-            .on_press(move |_, cx| {
-                me.update(cx, |this, cx| {
-                    this.typing.gated.force();
-                    cx.notify();
-                })
-                .ok();
-            });
-        toast("prompts-toast", words, show)
+        toast(
+            "prompts-toast",
+            words,
+            "prompts-toast-show",
+            cx,
+            |this, cx| {
+                this.typing.gated.force();
+                cx.notify();
+            },
+        )
     }
 }
 

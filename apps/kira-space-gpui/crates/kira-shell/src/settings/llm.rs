@@ -27,6 +27,7 @@ use kira_ui::controls::{
 use kira_ui::forms::{ToggleSize, ToggleSpec, ToggleVariant, form_textarea, toggle_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::panel::{SplitPane, split_panes};
+use kira_ui::timer::Debounce;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::agentsvc::Info;
 use kira_wire::bridge::{
@@ -64,6 +65,7 @@ struct Preview {
     /// The draft last asked for; the outer `None` before the first ask.
     asked: Option<Option<String>>,
     answer: Option<Result<PromptPreview, String>>,
+    pause: Option<Debounce<LlmPane>>,
     _call: Option<Task<()>>,
 }
 
@@ -196,23 +198,25 @@ impl LlmPane {
         if preview.asked.as_ref() == Some(&draft) {
             return;
         }
-        let wait = draft.is_some().then_some(PREVIEW_DELAY);
+        let wait = draft.as_ref().map_or(Duration::ZERO, |_| PREVIEW_DELAY);
         preview.asked = Some(draft.clone());
+        preview._call = None;
         let id = view.id.clone();
-        preview._call = Some(cx.spawn(async move |this, cx| {
-            if let Some(wait) = wait {
-                cx.background_executor().timer(wait).await;
-            }
-            let Ok(call) = this.update(cx, |_, cx| {
-                let args = PreviewArgs {
-                    id: id.clone(),
-                    text: draft.clone(),
-                    ..PreviewArgs::default()
-                };
-                client::call(LLM_PROMPTS_SERVICE_PREVIEW, (args,), cx)
-            }) else {
-                return;
-            };
+        preview
+            .pause
+            .get_or_insert_with(|| Debounce::new(PREVIEW_DELAY))
+            .call_after(wait, cx, move |this, cx| this.preview(id, draft, cx));
+    }
+
+    fn preview(&mut self, id: String, draft: Option<String>, cx: &mut Context<Self>) {
+        let args = PreviewArgs {
+            id: id.clone(),
+            text: draft.clone(),
+            ..PreviewArgs::default()
+        };
+        let call = client::call(LLM_PROMPTS_SERVICE_PREVIEW, (args,), cx);
+        let id_kept = id.clone();
+        let task = cx.spawn(async move |this, cx| {
             let answer = call.wait().await.map_err(|error| error.to_string());
             this.update(cx, |this, cx| {
                 // Only a drafted entry blocks Save: a stored override gone invalid falls back to
@@ -228,7 +232,10 @@ impl LlmPane {
                 cx.notify();
             })
             .ok();
-        }));
+        });
+        if let Some(entry) = self.previews.get_mut(&id_kept) {
+            entry._call = Some(task);
+        }
     }
 
     fn problems(&self, id: &str) -> Vec<Problem> {

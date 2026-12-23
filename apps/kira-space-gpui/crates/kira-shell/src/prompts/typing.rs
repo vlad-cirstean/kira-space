@@ -5,7 +5,9 @@ use gpui::{
     Styled as _, Subscription, Window, div, px,
 };
 use kira_core::prompts::gate::{GatedOpen, PromptGate};
-use kira_ui::controls::ActionButton;
+use kira_core::text::t;
+use kira_i18n::messages::catalog::common;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::mark;
 use kira_ui::overlay::surface::Surface as _;
 use kira_ui::tokens::lengths;
@@ -65,11 +67,21 @@ impl Typing {
 }
 
 /// The card of a waiting request: its words, then the button that opens it.
-pub(crate) fn toast(
+pub(crate) fn toast<V: 'static>(
     testid: &'static str,
     words: Vec<AnyElement>,
-    show: ActionButton,
+    show: &'static str,
+    cx: &mut Context<V>,
+    on_show: impl Fn(&mut V, &mut Context<V>) + 'static,
 ) -> AnyElement {
+    let me = cx.weak_entity();
+    let show = action_button(show)
+        .label(t(cx, common::ACTION_SHOW_LABEL, &[]))
+        .variant(ButtonVariant::Dialog)
+        .size(ButtonSize::KiraLg)
+        .on_press(move |_, cx| {
+            me.update(cx, &on_show).ok();
+        });
     let card = div()
         .flex()
         .items_center()
