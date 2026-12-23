@@ -127,7 +127,10 @@ checked, text, colour and disabled come from the drawn element.
 - `bun scripts/spec-conversion/phoneGraph.ts <file>...` fails for a file the phone build bundles. A new test id or
   a moved constant stays out of those.
 - check-conventions N28 (`scripts/checks/specNeutral.ts`) refuses browser access, class, tag and XPath selectors
-  and `'REASON?'` in a spec. An unconverted file has a lower-only hit count in `baselines/n28.json`.
+  and `'REASON?'` in a spec. It has no allow list.
+- A test only a browser can run carries Playwright's `tag: '@web'`, never `@web` in its title. A spec takes web-only
+  helpers (`testing/ui/webOnly.ts`) from its fixtures import. The raw hatches (`webEval`, `webEvalAll`,
+  `cdpSession`, `webRoute`, `webInitScript`) sit in a helper or an `@web` test, never in an untagged test body.
 - `scripts/checks/specLock.ts` holds the blob id of each spec and of the files that decide what a spec proves
   (`baselines/spec-lock.json`). Without that file nothing is locked; `--write` locks the first time, `--row
   "<reason>"` records a later change. Rows are append-only and their commit holds only locked files.
