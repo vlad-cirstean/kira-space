@@ -254,6 +254,7 @@ impl RenderOnce for VirtualList {
                 .child(list),
         )
         .focus(&focus)
+        .scroll(&scroll.0.borrow().base_handle.clone())
         .widget(Widget {
             role: Some(Role::ListBox),
             ..Widget::default()
