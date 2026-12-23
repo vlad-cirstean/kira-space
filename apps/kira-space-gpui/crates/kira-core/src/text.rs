@@ -7,11 +7,25 @@ use kira_i18n::{Arg, Translator};
 
 struct Text(Translator);
 
+/// Params every message may use without the call passing them, kept across a locale change.
+#[derive(Default)]
+struct Defaults(Vec<(String, Arg)>);
+
+impl Global for Defaults {}
+
 impl Global for Text {}
 
 /// Sets the translator of `locale`. [`crate::clock::Clock`] calls this with its own locale.
 pub(crate) fn install(locale: Locale, cx: &mut App) {
-    cx.set_global(Text(Translator::new(locale)));
+    let mut translator = Translator::new(locale);
+    translator.set_defaults(cx.default_global::<Defaults>().0.clone());
+    cx.set_global(Text(translator));
+}
+
+/// Sets the params every message can use, such as the active agent's names.
+pub fn set_message_defaults(defaults: Vec<(String, Arg)>, cx: &mut App) {
+    cx.set_global(Defaults(defaults.clone()));
+    cx.global_mut::<Text>().0.set_defaults(defaults);
 }
 
 /// The catalog text of `message` in the app's locale, parameters filled in.

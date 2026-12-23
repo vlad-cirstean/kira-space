@@ -310,12 +310,21 @@ impl Hue {
 
 /// An owner reference on the owner's band; `None` is no colour, grey sits on the field ground.
 pub fn colour_chip(hue: Option<Hue>, label: impl Into<SharedString>) -> impl IntoElement {
+    named_colour_chip("colour-chip", hue, label)
+}
+
+/// [`colour_chip`] under the test id its owner's specs read.
+pub fn named_colour_chip(
+    testid: impl Into<SharedString>,
+    hue: Option<Hue>,
+    label: impl Into<SharedString>,
+) -> impl IntoElement {
     let (fill, text_colour) = match hue {
         None => (colours::BG_INPUT.hsla(), colours::FG_MUTED.hsla()),
         Some(Hue::Grey) => (colours::BG_INPUT.hsla(), colours::FG.hsla()),
         Some(hue) => (hue.band().hsla(), colours::FG.hsla()),
     };
-    badge("colour-chip")
+    badge(testid)
         .variant(BadgeVariant::Chip)
         .fill(fill)
         .data_font(true)

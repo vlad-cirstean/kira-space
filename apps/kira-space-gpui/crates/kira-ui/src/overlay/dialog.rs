@@ -14,6 +14,7 @@
 //!   the first 700 ms.
 //! - Resizable: handles on the right and bottom edge; the dialog grows from its centre.
 
+use gpui::ScrollHandle;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, DragMoveEvent, InteractiveElement as _, IntoElement, MouseButton,
@@ -240,6 +241,12 @@ impl RenderOnce for Dialog {
             cx,
         );
         let key = SharedString::from(format!("{}#{}", self.testid, self.instance));
+        let scroll = window
+            .use_keyed_state(SharedString::from(format!("{key}:scroll")), cx, |_, _| {
+                ScrollHandle::new()
+            })
+            .read(cx)
+            .clone();
         let was_open = was_open(&key, window, cx);
         let guard =
             (self.prompt && !self.inline).then(|| ChordGuard::keep(&key, self.top, window, cx));
@@ -341,22 +348,28 @@ impl RenderOnce for Dialog {
             })
             .when(self.header, |el| el.child(header))
             .child(
-                div()
-                    .id(SharedString::from(format!("{key}:body")))
-                    .flex()
-                    .flex_col()
-                    .flex_1()
-                    .min_h_0()
-                    .map(|el| {
-                        if self.flush {
-                            el.overflow_hidden()
-                        } else {
-                            el.overflow_y_scroll()
-                                .gap(px(lengths::S_3))
-                                .p(px(lengths::S_4))
-                        }
-                    })
-                    .children(self.body),
+                mark(
+                    "dialog-body",
+                    div()
+                        .id(SharedString::from(format!("{key}:body")))
+                        .flex()
+                        .flex_col()
+                        .flex_1()
+                        .min_h_0()
+                        .map(|el| {
+                            if self.flush {
+                                el.overflow_hidden()
+                            } else {
+                                el.overflow_y_scroll()
+                                    .track_scroll(&scroll)
+                                    .gap(px(lengths::S_3))
+                                    .p(px(lengths::S_4))
+                            }
+                        })
+                        .children(self.body),
+                )
+                .data("slot", "dialog-body")
+                .scroll(&scroll),
             )
             .when(!self.footer.is_empty(), |el| {
                 el.child(

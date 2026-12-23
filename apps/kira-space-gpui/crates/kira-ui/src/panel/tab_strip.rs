@@ -395,7 +395,12 @@ impl RenderOnce for TabStrip {
                 )),
             ));
         }
-        mark(
+        let wrapper = if self.tabs.is_empty() {
+            "tab-strip-empty"
+        } else {
+            "tab-strip-wrapper"
+        };
+        let strip = mark(
             self.testid.clone(),
             root.track_focus(&focus)
                 .on_key_down(keys)
@@ -413,7 +418,8 @@ impl RenderOnce for TabStrip {
         .widget(crate::mark::Widget {
             role: Some(Role::TabList),
             ..crate::mark::Widget::default()
-        })
+        });
+        mark(wrapper, div().w_full().child(strip))
     }
 }
 
