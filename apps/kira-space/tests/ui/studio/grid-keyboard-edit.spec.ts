@@ -62,11 +62,11 @@ test('Delete clears a nullable cell to NULL and refuses a NOT NULL column', asyn
   await gridCell(page, 0, 'tenant_id').click();
   await page.keyboard.press('Delete');
   await expect(page.locator('[data-testid="data-action-error"]')).toContainText('tenant_id');
-  await expect(gridCell(page, 0, 'tenant_id')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'tenant_id')).not.toHaveAttribute('data-pending', 'true');
 
   await gridCell(page, 0, 'name').click();
   await page.keyboard.press('Delete');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 0, 'name')).toBe('NULL');
 
   await page.click('[data-testid="toolbar-commit-changes"]');

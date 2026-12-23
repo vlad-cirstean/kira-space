@@ -110,7 +110,7 @@ test('mask preview copies masked text in every format, stale included; only prev
 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/cell-masked/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-masked', 'true');
   await gutterCell(page, 0).click();
   await gutterCell(page, ROWS.length - 1).click({ modifiers: ['Shift'] });
   const keyboard = await keyboardCopy(page, browserName);

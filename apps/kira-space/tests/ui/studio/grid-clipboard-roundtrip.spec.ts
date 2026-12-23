@@ -58,7 +58,7 @@ test('pasting an empty last field stages NULL and sends the contract ops', async
   await gridCell(page, 2, 'tenant_id').click();
   await grid.focus();
   await page.keyboard.press(await primaryChord(page, 'v'));
-  await expect(gridCell(page, 2, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 2, 'name')).toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 2, 'name')).toBe('NULL');
   const insertInputs = page
     .locator('[data-testid="grid-row-insert"]')

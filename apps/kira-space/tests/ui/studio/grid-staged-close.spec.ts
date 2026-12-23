@@ -48,7 +48,7 @@ test('closing a grid tab with staged edits asks, and cancel keeps them', async (
   await gridCell(page, 0, 'name').dblclick();
   await page.locator('[data-testid="grid-cell-input"]').fill('staged');
   await page.keyboard.press('Enter');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
 
   await tabClose(page, 'data').click();
   const dialog = page.locator('[data-testid="confirm-dialog"]');
@@ -56,7 +56,7 @@ test('closing a grid tab with staged edits asks, and cancel keeps them', async (
   await page.click('[data-testid="confirm-dialog-close"]');
   await expect(dialog).toHaveCount(0);
   await expect(tabClose(page, 'data')).toHaveCount(1);
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
 
   await tabClose(page, 'data').click();
   await page.click('[data-testid="confirm-dialog-confirm"]');

@@ -580,7 +580,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
 
   await rightClick(gridCell(page, 0, 'name'));
   await page.click('[data-testid="menu-item-set-null"]');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   await expect(nullMarker(gridCell(page, 0, 'name'))).toHaveText('NULL');
 
   // No fixture row has a NULL name, so 0 matching rows proves the clause is IS NULL, not = ''.
@@ -593,10 +593,10 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await page.fill('[data-testid="filter-where-input"]', '');
   await page.press('[data-testid="filter-where-input"]', 'Enter');
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(3, { timeout: 10_000 });
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   await rightClick(gutterCell(page, 0));
   await page.click('[data-testid="menu-item-revert-row"]');
-  await expect(gridCell(page, 0, 'name')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).not.toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 0, 'name')).toBe(row0Name);
 
   await gutterCell(page, 0).click();
@@ -654,9 +654,9 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(page.locator(`[data-testid="grid-cell"]${part('grid-cell-selected')}`)).toHaveCount(
     3,
   );
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/kira-cell-selected/);
-  await expect(gridCell(page, 1, 'name')).toHaveClass(/kira-cell-selected/);
-  await expect(gridCell(page, 2, 'name')).toHaveClass(/kira-cell-selected/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-selected', 'true');
+  await expect(gridCell(page, 1, 'name')).toHaveAttribute('data-selected', 'true');
+  await expect(gridCell(page, 2, 'name')).toHaveAttribute('data-selected', 'true');
 
   await gutterCell(page, 0).click();
   await rightClick(gutterCell(page, 0));
@@ -675,8 +675,9 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await gutterCell(page, 1).click();
   await rightClick(gutterCell(page, 1));
   await page.click('[data-testid="menu-item-delete-row"]');
-  await expect(page.locator('[data-testid="grid-row"][data-row="1"]')).toHaveClass(
-    /pending-delete/,
+  await expect(page.locator('[data-testid="grid-row"][data-row="1"]')).toHaveAttribute(
+    'data-pending',
+    'deleted',
   );
   await discardChanges(page);
 
@@ -684,10 +685,10 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await gridCell(page, 0, 'name').dblclick();
   await page.locator('[data-testid="grid-cell-input"]').fill('reverted via row menu');
   await page.keyboard.press('Enter');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   await rightClick(gutterCell(page, 0));
   await page.click('[data-testid="menu-item-revert-row"]');
-  await expect(gridCell(page, 0, 'name')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).not.toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 0, 'name')).toBe(row0OriginalName);
 
   await rightClick(headerCell(page, 'entity_id'));
@@ -738,7 +739,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await gridCell(page, 0, 'name').click();
   await grid.focus();
   await page.keyboard.press(await primaryChord(page, 'v'));
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 0, 'name')).toBe('typed via paste');
   await discardChanges(page);
 
@@ -746,7 +747,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await gridCell(page, 2, 'tenant_id').click();
   await grid.focus();
   await page.keyboard.press(await primaryChord(page, 'v'));
-  await expect(gridCell(page, 2, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 2, 'name')).toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 2, 'name')).toBe('edited last row');
   const pastedInsertRow = page.locator('[data-testid="grid-row-insert"]');
   await expect(pastedInsertRow).toHaveCount(1);
@@ -774,7 +775,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
     /^(⌘V|Ctrl\+V)$/,
   );
   await page.click('[data-testid="menu-item-paste"]');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 0, 'name')).toBe('typed via paste menu');
   await discardChanges(page);
 
@@ -788,10 +789,10 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await page.keyboard.press('ControlOrMeta+V');
   await expect(editorInput).toBeVisible();
   expect(await cellText(page, 1, 'name')).toBe(editorBefore);
-  await expect(gridCell(page, 1, 'name')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 1, 'name')).not.toHaveAttribute('data-pending', 'true');
   await editorInput.fill('a\nb');
   await page.keyboard.press('Enter');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   await gridCell(page, 0, 'name').dblclick();
   await expect(editorInput).toHaveValue('a\nb');
   await page.keyboard.press('Escape');
@@ -810,8 +811,9 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await gutterCell(page, 1).click();
   await grid.focus();
   await page.keyboard.press(DELETE_KEY);
-  await expect(page.locator('[data-testid="grid-row"][data-row="1"]')).toHaveClass(
-    /pending-delete/,
+  await expect(page.locator('[data-testid="grid-row"][data-row="1"]')).toHaveAttribute(
+    'data-pending',
+    'deleted',
   );
   await discardChanges(page);
 
@@ -940,7 +942,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await page.keyboard.press(SELECT_ALL);
   await page.keyboard.type('"Deluxe Widget"');
   await page.keyboard.press(await primaryChord(page, 'Enter'));
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 0, 'name')).toBe('"Deluxe Widget"');
 
   const orderItemsRowAgain = await findRow(page, ORDER_ITEMS_PATH);

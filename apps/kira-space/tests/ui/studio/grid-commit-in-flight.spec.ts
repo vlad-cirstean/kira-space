@@ -118,7 +118,7 @@ test('a dock edit made while a commit is in flight is refused, not staged then d
   await gridCell(page, 0, 'name').dblclick();
   await page.locator('[data-testid="grid-cell-input"]').fill('committed value');
   await page.keyboard.press('Enter');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
 
   // The dock publishes its stage closure before the commit starts; a programmatic click keeps the
   // dock focused.

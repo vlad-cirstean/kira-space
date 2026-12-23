@@ -144,8 +144,8 @@ test('console grid — right-click copy acts on the selection and matches the ke
   await gutterAt(0).click();
   await gutterAt(1).click({ modifiers: ['Shift'] });
   expect(await menuCopy(cellAt(2, 0), 'copy-as-json')).toBe('"5"');
-  await expect(cellAt(2, 0)).toHaveClass(/kira-cell-selected/);
-  await expect(cellAt(0, 0)).not.toHaveClass(/kira-cell-selected/);
+  await expect(cellAt(2, 0)).toHaveAttribute('data-selected', 'true');
+  await expect(cellAt(0, 0)).not.toHaveAttribute('data-selected', 'true');
 
   await cellAt(0, 0).click();
   await cellAt(2, 1).click({ modifiers: ['Shift'] });

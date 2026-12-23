@@ -872,7 +872,9 @@ test('P182 — a gutter click or right-click while scrolled right selects the ro
   await expect(page.locator('[data-testid="grid-header-cell"][data-column="col5"]')).toBeVisible();
 
   await gutterCell(page, 3).click();
-  await expect(gridCell(page, 3, 'col5')).toHaveClass(/kira-cell-selected/, { timeout: 5_000 });
+  await expect(gridCell(page, 3, 'col5')).toHaveAttribute('data-selected', 'true', {
+    timeout: 5_000,
+  });
   await expect(
     scroll(viewport)
       .read()
@@ -1100,7 +1102,7 @@ test('P22 Pass B follow-up — the cell selection highlight tracks its row throu
   await expect(page.locator(`[data-testid="data-grid"] ${part('grid-cell')}`)).not.toHaveCount(0);
 
   await gridCell(page, 1, 'id').click();
-  await expect(gridCell(page, 1, 'id')).toHaveClass(/kira-cell-selected/);
+  await expect(gridCell(page, 1, 'id')).toHaveAttribute('data-selected', 'true');
 
   // Filter to ids 2/4: id=4 renders at display position 1, where a stale position-keyed highlight
   // would point.
@@ -1112,16 +1114,16 @@ test('P22 Pass B follow-up — the cell selection highlight tracks its row throu
   await page.click('[data-testid="search-filter-rows"]');
   await expect(page.locator('[data-testid="grid-row"]')).toHaveCount(2);
 
-  await expect(gridCell(page, 1, 'id')).toHaveClass(/kira-cell-selected/);
-  await expect(gridCell(page, 3, 'id')).not.toHaveClass(/kira-cell-selected/);
+  await expect(gridCell(page, 1, 'id')).toHaveAttribute('data-selected', 'true');
+  await expect(gridCell(page, 3, 'id')).not.toHaveAttribute('data-selected', 'true');
 
   await page
     .locator(`${part('grid-focus')}`)
     .first()
     .focus();
   await page.keyboard.press(DELETE_KEY);
-  await expect(gridRow(page, 1)).toHaveClass(/pending-delete/);
-  await expect(gridRow(page, 3)).not.toHaveClass(/pending-delete/);
+  await expect(gridRow(page, 1)).toHaveAttribute('data-pending', 'deleted');
+  await expect(gridRow(page, 3)).not.toHaveAttribute('data-pending', 'deleted');
 });
 
 test('P22 Pass B follow-up — a range selection under an active filter only copies/deletes the visible rows in its span (finding 3)', async ({
@@ -1175,7 +1177,7 @@ test('P22 Pass B follow-up — a range selection under an active filter only cop
 
   await page.keyboard.press(DELETE_KEY);
   for (const row of [0, 1, 2, 89]) {
-    await expect(gridRow(page, row)).toHaveClass(/pending-delete/);
+    await expect(gridRow(page, row)).toHaveAttribute('data-pending', 'deleted');
   }
   await expect(page.locator('[data-testid="pending-count-chip"]')).toHaveText('4 rows pending');
 });

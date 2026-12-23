@@ -135,7 +135,7 @@ test('a typed change set sends the contract ops; a refusal keeps it staged', asy
   await page.keyboard.press('Enter');
   await gridCell(page, 0, 'ünï').click();
   await page.keyboard.press('Delete');
-  await expect(gridCell(page, 0, 'ünï')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'ünï')).toHaveAttribute('data-pending', 'true');
 
   await page.click('[data-testid="toolbar-add-row"]');
   const insertInputs = page.locator(
@@ -148,7 +148,7 @@ test('a typed change set sends the contract ops; a refusal keeps it staged', asy
 
   await page.click('[data-testid="toolbar-commit-changes"]');
   await expect(page.locator('[data-testid="data-action-error"]')).toContainText(REFUSAL.Message);
-  await expect(gridCell(page, 0, 'select')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'select')).toHaveAttribute('data-pending', 'true');
   await expect(page.locator('[data-testid="grid-row-insert"]')).toHaveCount(1);
 
   await page.click('[data-testid="toolbar-commit-changes"]');

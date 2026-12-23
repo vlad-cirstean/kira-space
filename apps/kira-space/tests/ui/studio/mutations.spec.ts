@@ -172,7 +172,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
 
   const originalName = await cellText(page, 0, 'name');
   await editCell(page, 0, 'name', 'edited via UI');
-  await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).toHaveAttribute('data-pending', 'true');
   expect(await cellText(page, 0, 'name')).toBe('edited via UI');
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeVisible();
   await expect(page.locator('[data-testid="toolbar-discard-changes"]')).toBeVisible();
@@ -236,7 +236,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await gutterCell(page, 1).click();
   await page.click('[data-testid="toolbar-delete-row"]');
   const deletedRow = page.locator('[data-testid="grid-row"][data-row="1"]');
-  await expect(deletedRow).toHaveClass(/pending-delete/);
+  await expect(deletedRow).toHaveAttribute('data-pending', 'deleted');
 
   const countButton = page.locator('[data-testid="toolbar-count"]');
   const countTip = page.locator('[data-slot="tooltip-content"]').first();
@@ -255,7 +255,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await editCell(page, 0, 'name', 'committed value');
   await page.click('[data-testid="toolbar-commit-changes"]');
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toHaveCount(0);
-  await expect(gridCell(page, 0, 'name')).not.toHaveClass(/pending-edit/);
+  await expect(gridCell(page, 0, 'name')).not.toHaveAttribute('data-pending', 'true');
   await expect(gridCell(page, 0, 'name')).toHaveText('committed value', { timeout: 10_000 });
   const remainingNames = await page
     .locator('[data-testid="grid-cell"][data-column="name"]')

@@ -1571,19 +1571,19 @@
     "apps/kira-space/tests/ui/studio/font-roles.spec.ts": "a10cc74356bac400cede0e29c02fb5cead6f1b8f",
     "apps/kira-space/tests/ui/studio/global.d.ts": "3c4aec92a19ff43387edadf64d27269c3b22f8ba",
     "apps/kira-space/tests/ui/studio/grid-clipboard-bytes.spec.ts": "65c9cb50e4ee7218c5481bb751af6ba2515df332",
-    "apps/kira-space/tests/ui/studio/grid-clipboard-roundtrip.spec.ts": "775f14da31545a1bbbf177cbff27fba0318c1ce0",
-    "apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts": "33968a1494ea0afc646f4ff6ac2ce6832f56e0db",
-    "apps/kira-space/tests/ui/studio/grid-commit-roundtrip.spec.ts": "1b85be495a3de17427cce0d6e0dde5b574a32e7b",
+    "apps/kira-space/tests/ui/studio/grid-clipboard-roundtrip.spec.ts": "c7b99c63dbbf93c4bab1dbfad6543cd76049fa06",
+    "apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts": "ea503fb909f9de1eeea42d61d0697f9d4419836c",
+    "apps/kira-space/tests/ui/studio/grid-commit-roundtrip.spec.ts": "34c230c8d7691c5f6e128af4c5126ef4efa87ee3",
     "apps/kira-space/tests/ui/studio/grid-connection-drop.spec.ts": "471f3dd28da74ee28b212c52cf1307fc9839eacc",
     "apps/kira-space/tests/ui/studio/grid-copy-insert.spec.ts": "8aa81d9770e5386ff9cfc06e2a2cbc3fdda3835c",
-    "apps/kira-space/tests/ui/studio/grid-copy-menu.spec.ts": "fa5c2dbc6cc0b2b23d4564ce8ea42d339cb49cdd",
+    "apps/kira-space/tests/ui/studio/grid-copy-menu.spec.ts": "714f9b8eb569b0e9a5346a9893cac59af42af682",
     "apps/kira-space/tests/ui/studio/grid-copy-truncated.spec.ts": "72eab2e9a5efcaa65b23aaa1849f24d667082eb6",
     "apps/kira-space/tests/ui/studio/grid-filter-by-value.spec.ts": "27df84ae5afdbea5f929e176fe787cee8f7a3e42",
-    "apps/kira-space/tests/ui/studio/grid-keyboard-edit.spec.ts": "9998345fe5b893887ce253d3838e200e9445b491",
-    "apps/kira-space/tests/ui/studio/grid-lost-ack.spec.ts": "557a33f5a951823e17b05a486bde48de0a507c99",
-    "apps/kira-space/tests/ui/studio/grid-staged-close.spec.ts": "da4941079b6a58e768d553128831847a347faca6",
-    "apps/kira-space/tests/ui/studio/grid-staged-survive.spec.ts": "126940c75bb485ea9ab2e8384f2ccd36efa8bf81",
-    "apps/kira-space/tests/ui/studio/grid-stale-row.spec.ts": "5e485da13bed15027e181a69d079d6471550d680",
+    "apps/kira-space/tests/ui/studio/grid-keyboard-edit.spec.ts": "3dc20553af208d8f473146697de81e09e5a373c6",
+    "apps/kira-space/tests/ui/studio/grid-lost-ack.spec.ts": "8e31cf424b0230b2ab7f4e4f8949383ec8efc37c",
+    "apps/kira-space/tests/ui/studio/grid-staged-close.spec.ts": "8f983f95ca35ae09654e0c40aad3a1d2b6d77729",
+    "apps/kira-space/tests/ui/studio/grid-staged-survive.spec.ts": "fa439007785019b3d137310988eb9e7c71dd9109",
+    "apps/kira-space/tests/ui/studio/grid-stale-row.spec.ts": "9532f2046909e1dfec848d621f804a9ed7169e12",
     "apps/kira-space/tests/ui/studio/grpc-request-conflict.spec.ts": "0b1234d15e9d689ad4a96b159d0c85ca3e49a2ff",
     "apps/kira-space/tests/ui/studio/grpc-request.spec.ts": "ba67f695990d9f1cb17dcb6b0ade89fc1d9e0eb6",
     "apps/kira-space/tests/ui/studio/http-curl.spec.ts": "745fef237bec778ccc2689e0ef74b66da33109b3",
@@ -1595,17 +1595,17 @@
     "apps/kira-space/tests/ui/studio/http-request.spec.ts": "18822641e3a9a70bf3705448fcb455bde402dc8d",
     "apps/kira-space/tests/ui/studio/http-variables.spec.ts": "2330d27d68561aff529145e464937ac2b49d01eb",
     "apps/kira-space/tests/ui/studio/immediate-write-connection-drop.spec.ts": "deacaa840949ceef12935ae3e9c96e36853aea7a",
-    "apps/kira-space/tests/ui/studio/interaction.spec.ts": "81d6a3fca61ea6a6a8d30a3017f916784bd716f1",
+    "apps/kira-space/tests/ui/studio/interaction.spec.ts": "49be4456ca8f4b79981ca126b81383eb9e0a087f",
     "apps/kira-space/tests/ui/studio/kept-variables-user.spec.ts": "eef8796fb21a6a632660ad541c1884efa291140d",
     "apps/kira-space/tests/ui/studio/kept-variables.spec.ts": "e1e1196ecac8b070f5592967b7980a1bf1158204",
     "apps/kira-space/tests/ui/studio/leaks.spec.ts": "e53b1195ab6f02000762fac7c76174639056c236",
     "apps/kira-space/tests/ui/studio/list-keyboard-docker.spec.ts": "e49aaab237fe126035d567edd91e09360889fe1f",
-    "apps/kira-space/tests/ui/studio/mask-copy.spec.ts": "ff31e15060ba363ff029e8220316664f8ed11bc9",
+    "apps/kira-space/tests/ui/studio/mask-copy.spec.ts": "37c8f93d83b14fd5e25e60dfd4dde3264ebb60ef",
     "apps/kira-space/tests/ui/studio/mask-preview.spec.ts": "fa6b421adb4b9c3bd10204fea30918ed0955f6d0",
     "apps/kira-space/tests/ui/studio/mcp-prepare.spec.ts": "a0490df1f71aec6926be0de327af30a929939df7",
     "apps/kira-space/tests/ui/studio/mode-switch.spec.ts": "03ea2a3f632b68158f0d9a14749e1a2101f39f33",
     "apps/kira-space/tests/ui/studio/module-state.spec.ts": "a1a6985f45f11eac0a67d1f310898b0a67a45076",
-    "apps/kira-space/tests/ui/studio/mutations.spec.ts": "8cc12e9c6ff20c83e6eb0af8661a034481964806",
+    "apps/kira-space/tests/ui/studio/mutations.spec.ts": "7cd2727fd61d1f8139c058b032df5f439f63307a",
     "apps/kira-space/tests/ui/studio/native-copy.spec.ts": "a455eee63762a1e703fc75d6e249f617419fc0d3",
     "apps/kira-space/tests/ui/studio/op-id-guard.spec.ts": "dd0f7e29e6d20fe842e23ee3e3d66c7909e3e2d9",
     "apps/kira-space/tests/ui/studio/op-ids.spec.ts": "705c7b901acdaf95c88713f15c6ecd3f40de1bb5",
@@ -1634,7 +1634,7 @@
     "apps/kira-space/tests/ui/studio/settings-apply-on-save.spec.ts": "7c72e4307fd6745d4cba06b24c452db723ce6ec2",
     "apps/kira-space/tests/ui/studio/settings-cache.spec.ts": "859b4a6b300011df43614f3b9a0b73a4b88757d9",
     "apps/kira-space/tests/ui/studio/slick-grid-layers.spec.ts": "e7dab1f0d3483b7fdf0bb7760ed2917a038eb402",
-    "apps/kira-space/tests/ui/studio/slick-grid.spec.ts": "5afc619aacb61b2564b1495e6d19f773ce4e1067",
+    "apps/kira-space/tests/ui/studio/slick-grid.spec.ts": "a86bb4973ce2c427a67138b35ada6b5dfa9e97eb",
     "apps/kira-space/tests/ui/studio/smoke.spec.ts": "d76f98f380f6f430048457c43b779cee3348b975",
     "apps/kira-space/tests/ui/studio/sql-schema.spec.ts": "4b30dad01bc850e04d1203d0dd7cd6a383e1f6a7",
     "apps/kira-space/tests/ui/studio/sqs-poll-visibility.spec.ts": "ce48505ef75cd247a92ec08f99818939b650dc13",
@@ -2521,6 +2521,84 @@
       "old": "b0ff9e53b6fc957c9a89fa80a6f87f4ccb859a18",
       "new": "b3c0c57b8c322e34a8de0093cd00304ed6de47fc",
       "reason": "test host runs pending library timers before closing its window, so a keystroke leaks nothing"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-clipboard-roundtrip.spec.ts",
+      "old": "775f14da31545a1bbbf177cbff27fba0318c1ce0",
+      "new": "c7b99c63dbbf93c4bab1dbfad6543cd76049fa06",
+      "reason": "class checks become data-* attribute checks, which GPUI marks carry (P961 harness item 9)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-commit-in-flight.spec.ts",
+      "old": "33968a1494ea0afc646f4ff6ac2ce6832f56e0db",
+      "new": "ea503fb909f9de1eeea42d61d0697f9d4419836c",
+      "reason": "class checks become data-* attribute checks, which GPUI marks carry (P961 harness item 9)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-commit-roundtrip.spec.ts",
+      "old": "1b85be495a3de17427cce0d6e0dde5b574a32e7b",
+      "new": "34c230c8d7691c5f6e128af4c5126ef4efa87ee3",
+      "reason": "class checks become data-* attribute checks, which GPUI marks carry (P961 harness item 9)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-copy-menu.spec.ts",
+      "old": "fa5c2dbc6cc0b2b23d4564ce8ea42d339cb49cdd",
+      "new": "714f9b8eb569b0e9a5346a9893cac59af42af682",
+      "reason": "class checks become data-* attribute checks, which GPUI marks carry (P961 harness item 9)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-keyboard-edit.spec.ts",
+      "old": "9998345fe5b893887ce253d3838e200e9445b491",
+      "new": "3dc20553af208d8f473146697de81e09e5a373c6",
+      "reason": "class checks become data-* attribute checks, which GPUI marks carry (P961 harness item 9)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-lost-ack.spec.ts",
+      "old": "557a33f5a951823e17b05a486bde48de0a507c99",
+      "new": "8e31cf424b0230b2ab7f4e4f8949383ec8efc37c",
+      "reason": "class checks become data-* attribute checks, which GPUI marks carry (P961 harness item 9)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-staged-close.spec.ts",
+      "old": "da4941079b6a58e768d553128831847a347faca6",
+      "new": "8f983f95ca35ae09654e0c40aad3a1d2b6d77729",
+      "reason": "class checks become data-* attribute checks, which GPUI marks carry (P961 harness item 9)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-staged-survive.spec.ts",
+      "old": "126940c75bb485ea9ab2e8384f2ccd36efa8bf81",
+      "new": "fa439007785019b3d137310988eb9e7c71dd9109",
+      "reason": "class checks become data-* attribute checks, which GPUI marks carry (P961 harness item 9)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/grid-stale-row.spec.ts",
+      "old": "5e485da13bed15027e181a69d079d6471550d680",
+      "new": "9532f2046909e1dfec848d621f804a9ed7169e12",
+      "reason": "class checks become data-* attribute checks, which GPUI marks carry (P961 harness item 9)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/interaction.spec.ts",
+      "old": "81d6a3fca61ea6a6a8d30a3017f916784bd716f1",
+      "new": "49be4456ca8f4b79981ca126b81383eb9e0a087f",
+      "reason": "class checks become data-* attribute checks, which GPUI marks carry (P961 harness item 9)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mask-copy.spec.ts",
+      "old": "ff31e15060ba363ff029e8220316664f8ed11bc9",
+      "new": "37c8f93d83b14fd5e25e60dfd4dde3264ebb60ef",
+      "reason": "class checks become data-* attribute checks, which GPUI marks carry (P961 harness item 9)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mutations.spec.ts",
+      "old": "8cc12e9c6ff20c83e6eb0af8661a034481964806",
+      "new": "7cd2727fd61d1f8139c058b032df5f439f63307a",
+      "reason": "class checks become data-* attribute checks, which GPUI marks carry (P961 harness item 9)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/slick-grid.spec.ts",
+      "old": "5afc619aacb61b2564b1495e6d19f773ce4e1067",
+      "new": "a86bb4973ce2c427a67138b35ada6b5dfa9e97eb",
+      "reason": "class checks become data-* attribute checks, which GPUI marks carry (P961 harness item 9)"
     }
   ]
 }
