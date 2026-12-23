@@ -15,6 +15,7 @@ pub struct Node {
     pub role: Option<Role>,
     pub label: Option<String>,
     pub value: Option<String>,
+    pub placeholder: Option<String>,
     pub selected: Option<bool>,
     pub expanded: Option<bool>,
     /// Heading level, or depth in a tree.

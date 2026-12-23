@@ -41,6 +41,9 @@ fn role_name(role: Role) -> Option<String> {
         Role::ListBoxOption | Role::MenuListOption => "option".into(),
         Role::Cell => "cell".into(),
         Role::GridCell => "gridcell".into(),
+        Role::Image => "img".into(),
+        Role::RadioButton => "radio".into(),
+        Role::Splitter => "separator".into(),
         other => format!("{other:?}").to_lowercase(),
     })
 }
@@ -166,6 +169,7 @@ impl Build {
         put("role", node.role.and_then(role_name).map(Value::from));
         put("label", node.label.clone().map(Value::from));
         put("value", node.value.clone().map(Value::from));
+        put("placeholder", node.placeholder.clone().map(Value::from));
         put("selected", node.selected.map(Value::from));
         put("expanded", node.expanded.map(Value::from));
         put(

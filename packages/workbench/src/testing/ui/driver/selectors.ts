@@ -21,6 +21,8 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   if (node.role !== undefined) attribs.role = node.role;
   if (node.label !== undefined) attribs['aria-label'] = node.label;
   if (node.value !== undefined) attribs.value = node.value;
+  if (node.placeholder !== undefined) attribs.placeholder = node.placeholder;
+  if (node.attrs?.['data-invalid'] === 'true') attribs['aria-invalid'] = 'true';
   if (node.selected !== undefined) attribs['aria-selected'] = String(node.selected);
   if (node.expanded !== undefined) attribs['aria-expanded'] = String(node.expanded);
   // A toggled button is `aria-pressed` on the web; checkbox, switch and radio are `aria-checked`.
@@ -37,6 +39,8 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
 const ATTRIBUTES = new Set([
   'role',
   'value',
+  'placeholder',
+  'aria-invalid',
   'disabled',
   'aria-label',
   'aria-selected',

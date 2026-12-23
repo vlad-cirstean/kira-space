@@ -44,6 +44,8 @@ impl<E: Element> Marked<E> {
             role: widget_role,
             label,
             value,
+            placeholder,
+            checked: widget_checked,
             level: widget_level,
             ..
         } = &self.mark.widget;
@@ -60,10 +62,11 @@ impl<E: Element> Marked<E> {
                 .as_ref()
                 .map(ToString::to_string)
                 .or_else(|| info.value().map(str::to_owned)),
+            placeholder: placeholder.as_ref().map(ToString::to_string),
             selected: info.is_selected(),
             expanded: info.is_expanded(),
             level: widget_level.or(info.level()),
-            checked: info.toggled(),
+            checked: widget_checked.or(info.toggled()),
             disabled: *disabled,
             focused: self
                 .mark
@@ -154,6 +157,15 @@ impl<E: Element> Element for Marked<E> {
     ) {
         if let Some(value) = &self.mark.widget.value {
             record::note(value);
+            // A masked input draws a bullet per character.
+            if self
+                .mark
+                .data
+                .iter()
+                .any(|(k, v)| k == "masked" && v == "true")
+            {
+                record::note(&"\u{2022}".repeat(value.chars().count()));
+            }
         }
         if let Some(placeholder) = &self.mark.widget.placeholder {
             record::note(placeholder);

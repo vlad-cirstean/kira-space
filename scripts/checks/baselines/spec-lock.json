@@ -909,14 +909,14 @@
     "apps/kira-space-gpui/crates/kira-testhost/src/main.rs": "452bf614a99a43db01aaa3ab02fa67d75eab39fe",
     "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "56af7b08e359885c2544d12f95a63b63023a91f6",
     "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "e4acafb9cd936793d1fe0288a4ead7575eb89dec",
-    "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "1331d5470a54a673524cb685513a9e7f3f990e42",
+    "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "6c352d3a34e7ea7163c1be9adb11cb0701b978b1",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "6593ebf2f7ed08d865bde8890cc60753f2165c0a",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "dcff645a9213940f37cf310854ff6fba9fae7ef6",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "671c52e0f6c853b597aec0a127b9bcc48311266a",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "8381fcf89e2980952a5b110bf863f0ac0d35e4a4",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "96dd1671e469250c50104a1c88c1e5f0e376f476",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "ca8a95033f773eda737480159426a1dc18ee8736",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "0bddcd07dace7a2b3eb79b4c9dd2390ef6cb2a1a",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "2b797c8a7ec5a62295437946f7eb9b9e675a2e6b",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "99f626eca991c3fa9f11742cf9c487dc461a9d29",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "5d58ad394ebd178f8ea349e1831593065d81ab89",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs": "8b091e9fe8e6a09861cabc56e5b0c1b9019f0ab4",
     "apps/kira-space/playwright.gpui.config.ts": "1f1da14dc7d5eb9eb382050d9bc2c04fbe1b5d71",
     "apps/kira-space/tests/contract/ade-adhoc.json": "1151d8c16fbafdf55e4b8dbf448ed563ba7396f2",
@@ -1785,11 +1785,11 @@
     "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue": "ecb35fd05b941766d373561887cd1b1e862d9256",
     "packages/workbench/src/testing/ui/driver/gpui.ts": "41e122babb8fc32b1d15af2e4d2637434f17d321",
     "packages/workbench/src/testing/ui/driver/gpuiExpect.ts": "7c9330d1493b15659ac304e8cda309da9970bea4",
-    "packages/workbench/src/testing/ui/driver/host.ts": "d312b4e940917bba493e16cbd98c05d484fc630d",
+    "packages/workbench/src/testing/ui/driver/host.ts": "880483053f01ff68cb59ff01a3ef7777892ac965",
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
     "packages/workbench/src/testing/ui/driver/realm.ts": "26ae99472b613477b9f70764d443cee410d2c02d",
     "packages/workbench/src/testing/ui/driver/selectorSyntax.ts": "df954800e24c7ae9eca900bf45582de11feeca4f",
-    "packages/workbench/src/testing/ui/driver/selectors.ts": "3015ed615480d5c2925e6e1d97688d29ce0dd288",
+    "packages/workbench/src/testing/ui/driver/selectors.ts": "2d04c04d0a50127d423b1e3ff907b5a4b4bca80a",
     "packages/workbench/src/testing/ui/driver/style.ts": "5d1ab6a6225c8e1b382cf2929668a1b4c2da77bc",
     "packages/workbench/src/testing/ui/driver/surface.ts": "e6f6697c96507de258c6f09b36956c87a5d2f987",
     "packages/workbench/src/testing/ui/driver/surfaceTypecheck.ts": "ffeb3106d9a33b318776e1c92c22ff652aa39268",
@@ -2160,6 +2160,48 @@
       "old": null,
       "new": "a509315738a9555d61ec6a446b60fbb02f1bb899",
       "reason": "splits widget spec with its web twin"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs",
+      "old": "1331d5470a54a673524cb685513a9e7f3f990e42",
+      "new": "6c352d3a34e7ea7163c1be9adb11cb0701b978b1",
+      "reason": "feat: marks carry placeholder, checked state and aria-invalid, masked text is recorded, ARIA names img radio separator, for the shared widget specs"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "8381fcf89e2980952a5b110bf863f0ac0d35e4a4",
+      "new": "ca8a95033f773eda737480159426a1dc18ee8736",
+      "reason": "feat: marks carry placeholder, checked state and aria-invalid, masked text is recorded, ARIA names img radio separator, for the shared widget specs"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs",
+      "old": "96dd1671e469250c50104a1c88c1e5f0e376f476",
+      "new": "477697e04c2fc67306c5bbc8c6c76f1013a68207",
+      "reason": "feat: marks carry placeholder, checked state and aria-invalid, masked text is recorded, ARIA names img radio separator, for the shared widget specs"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs",
+      "old": "99f626eca991c3fa9f11742cf9c487dc461a9d29",
+      "new": "5d58ad394ebd178f8ea349e1831593065d81ab89",
+      "reason": "feat: marks carry placeholder, checked state and aria-invalid, masked text is recorded, ARIA names img radio separator, for the shared widget specs"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/host.ts",
+      "old": "d312b4e940917bba493e16cbd98c05d484fc630d",
+      "new": "880483053f01ff68cb59ff01a3ef7777892ac965",
+      "reason": "feat: marks carry placeholder, checked state and aria-invalid, masked text is recorded, ARIA names img radio separator, for the shared widget specs"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "3015ed615480d5c2925e6e1d97688d29ce0dd288",
+      "new": "2d04c04d0a50127d423b1e3ff907b5a4b4bca80a",
+      "reason": "feat: marks carry placeholder, checked state and aria-invalid, masked text is recorded, ARIA names img radio separator, for the shared widget specs"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs",
+      "old": "477697e04c2fc67306c5bbc8c6c76f1013a68207",
+      "new": "0bddcd07dace7a2b3eb79b4c9dd2390ef6cb2a1a",
+      "reason": "feat: marks carry placeholder, checked state and aria-invalid, masked text is recorded, ARIA names img radio separator, for the shared widget specs"
     }
   ]
 }

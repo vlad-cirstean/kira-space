@@ -27,6 +27,7 @@ pub(crate) struct Widget {
     pub(crate) label: Option<SharedString>,
     pub(crate) value: Option<SharedString>,
     pub(crate) placeholder: Option<SharedString>,
+    pub(crate) checked: Option<gpui::Toggled>,
     pub(crate) level: Option<usize>,
 }
 
@@ -236,12 +237,13 @@ impl<E: IntoElement> IntoElement for Mark<E> {
                     label,
                     value,
                     placeholder,
+                    checked,
                     level,
                 },
             element,
         } = self;
         let _ = (testid, data, focus, scroll);
-        let _ = (disabled, role, label, value, placeholder, level);
+        let _ = (disabled, role, label, value, placeholder, checked, level);
         element.into_element()
     }
 }

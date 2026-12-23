@@ -29,6 +29,7 @@ export interface MarkNode {
   role?: string;
   label?: string;
   value?: string;
+  placeholder?: string;
   selected?: boolean;
   expanded?: boolean;
   checked?: 'true' | 'false' | 'mixed';
