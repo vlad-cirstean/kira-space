@@ -273,6 +273,11 @@ impl ConsoleView {
         self.starting || self.run.status() == Status::Loading
     }
 
+    /// Restores the session; no statement runs again.
+    fn reconnect(&mut self, cx: &mut Context<Self>) {
+        self.with_connection(|_, cx| cx.notify(), cx);
+    }
+
     /// Runs `then` with the connection up, connecting first when it is not.
     fn with_connection(
         &mut self,
@@ -499,6 +504,7 @@ impl ConsoleView {
         let running = self.run.status() == Status::Loading;
         let formats = self.kind == "mongodb" || SqlDialect::of_kind(&self.kind).is_some();
         let typed = !self.typed(cx).trim().is_empty();
+        let connected = Connections::shared(cx).read(cx).status(&self.connection_id) == "connected";
         let new_set = if self.new_result_set {
             studio::CONSOLE_NEW_RESULT_SET_ADD_TOOLTIP
         } else {
@@ -511,6 +517,12 @@ impl ConsoleView {
             .gap_1()
             .px_2()
             .py_1()
+            .child(
+                button("console-refresh", "refresh")
+                    .tooltip(tooltip_card(say(common::ACTION_REFRESH_LABEL, cx)))
+                    .disabled(connected || self.starting)
+                    .on_press(press(|view, _, cx| view.reconnect(cx))),
+            )
             .child(
                 button("console-stop", "debug-stop")
                     .tooltip(tooltip_card(say(common::ACTION_STOP_LABEL, cx)))

@@ -16,6 +16,7 @@ use kira_grid::{
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
+use kira_studio::connections::Connections;
 use kira_studio::page::Page;
 use kira_studio::pending::{Pending, RowIndex};
 use kira_studio::view_op::Status;
@@ -232,10 +233,32 @@ impl ConsoleView {
             .flex()
             .flex_col()
             .min_h_0()
+            .children(self.stale_strip(cx))
             .child(mark("console-result-strip", strip))
             .children(truncated)
             .child(div().flex_1().min_h_0().child(shown));
         mark("console-results", panel).into_any_element()
+    }
+
+    /// The shown results outlived their connection.
+    fn stale_strip(&self, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
+        if Connections::shared(cx).read(cx).status(&self.connection_id) == "connected" {
+            return None;
+        }
+        let view = cx.entity().downgrade();
+        let reconnect = action_button("console-stale-reconnect")
+            .label(say(studio::COMMON_RECONNECT_LABEL, cx))
+            .variant(ButtonVariant::DialogPrimary)
+            .pending(self.starting)
+            .on_press(move |_, cx| {
+                view.update(cx, |view, cx| view.reconnect(cx)).ok();
+            });
+        let body = text(say(studio::COMMON_CONNECTION_LOST_DESCRIPTION, cx));
+        let strip = alert(AlertVariant::Warn)
+            .strip(true)
+            .child(body)
+            .child(reconnect);
+        Some(mark("console-stale", strip).into_any_element())
     }
 
     fn snapshots(&self, rows: &[u64], columns: &[usize], cx: &App) -> Vec<RowSnapshot> {
