@@ -6,6 +6,15 @@ use kira_i18n as _;
 use kira_ui as _;
 use serde_json as _;
 
+mod clipboard;
+mod selection;
+
+pub use clipboard::{
+    RowSnapshot, SqlWriter, columns_to_tsv, disambiguate_names, parse_delimited, rows_to_csv,
+    rows_to_insert, rows_to_tsv, tsv_field,
+};
+pub use selection::{Pos, Selection};
+
 use std::rc::Rc;
 
 use gpui::{Context, EventEmitter, IntoElement, Pixels, Point, Render, SharedString, Window, div};
