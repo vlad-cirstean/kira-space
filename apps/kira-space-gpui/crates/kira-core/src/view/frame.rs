@@ -9,6 +9,7 @@ use kira_ui::panel::workbench_frame;
 
 use super::tabs::TabStripView;
 use super::window_boot::WindowStores;
+use crate::dialogs::context_menu::ContextMenu;
 
 /// The regions a slice or the app fills. An empty one draws nothing.
 #[derive(Clone, Default)]
@@ -33,12 +34,13 @@ impl WorkbenchFrameView {
     pub fn new(
         stores: WindowStores,
         parts: FrameParts,
+        menu: Entity<ContextMenu>,
         overlays: Vec<AnyView>,
         cx: &mut Context<Self>,
     ) -> Self {
         let tab_strip = {
             let (tabs, workspace) = (stores.tabs.clone(), stores.workspace.clone());
-            cx.new(|cx| TabStripView::new(tabs, workspace, cx))
+            cx.new(|cx| TabStripView::new(tabs, workspace, menu, cx))
         };
         let subscriptions = vec![
             cx.observe(&stores.layout, |_, _, cx| cx.notify()),

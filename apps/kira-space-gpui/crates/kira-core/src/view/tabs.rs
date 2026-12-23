@@ -8,7 +8,7 @@ use kira_ui::panel::{TabItem, tab_strip};
 use kira_wire::model::TabRecord;
 
 use super::hue::hue;
-use crate::dialogs::context_menu::{Entry, MenuItem};
+use crate::dialogs::context_menu::{ContextMenu, Entry, MenuItem};
 use crate::tabs::TabIcon;
 use crate::tabs::store::TabsStore;
 use crate::text::t;
@@ -116,6 +116,7 @@ pub fn tab_menu(store: &Entity<TabsStore>, tab: &TabRecord, cx: &App) -> Vec<Men
 pub struct TabStripView {
     store: Entity<TabsStore>,
     workspace: Entity<WorkspaceStore>,
+    menu: Entity<ContextMenu>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -123,6 +124,7 @@ impl TabStripView {
     pub fn new(
         store: Entity<TabsStore>,
         workspace: Entity<WorkspaceStore>,
+        menu: Entity<ContextMenu>,
         cx: &mut Context<Self>,
     ) -> Self {
         let subscriptions = vec![
@@ -132,6 +134,7 @@ impl TabStripView {
         Self {
             store,
             workspace,
+            menu,
             _subscriptions: subscriptions,
         }
     }
@@ -142,6 +145,7 @@ impl Render for TabStripView {
         let key = self.workspace.read(cx).visible_workspace(cx);
         let items = tab_items(self.store.read(cx), &key, cx);
         let (activate, close, moved) = (self.store.clone(), self.store.clone(), self.store.clone());
+        let (menus, menu) = (self.store.clone(), self.menu.clone());
         tab_strip(TEST_ID, items)
             .on_activate(move |id, _, cx| activate.update(cx, |s, cx| s.activate(id, cx)))
             .on_close(move |id, _, cx| {
@@ -149,6 +153,13 @@ impl Render for TabStripView {
                 close.update(cx, |s, cx| s.close_tab(id, cx)).detach();
             })
             .on_move(move |from, to, _, cx| moved.update(cx, |s, cx| s.move_tab(from, to, cx)))
+            .on_context_menu(move |id, at, _, cx| {
+                let Some(tab) = menus.read(cx).tab(id).cloned() else {
+                    return;
+                };
+                let items = tab_menu(&menus, &tab, cx);
+                menu.update(cx, |menu, cx| menu.open_at(at, items, None, cx));
+            })
     }
 }
 

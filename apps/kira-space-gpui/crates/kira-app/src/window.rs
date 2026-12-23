@@ -15,6 +15,7 @@ use gpui_component::Root;
 use kira_backend::Backend;
 use kira_core::boot::{Boot, BootStatus};
 use kira_core::clock::Clock;
+use kira_core::dialogs::context_menu::ContextMenu;
 use kira_core::log;
 use kira_core::slices::Slices;
 use kira_core::tabs::access::TabStores;
@@ -24,6 +25,7 @@ use kira_core::view::confirm::ConfirmHost;
 use kira_core::view::frame::{FrameParts, WorkbenchFrameView};
 use kira_core::view::menu::MenuHost;
 use kira_core::view::overlays::{OverlayRegistry, WindowOverlays};
+use kira_core::view::palette::PaletteHost;
 use kira_core::view::toasts::ToastHost;
 use kira_core::view::update::{self, UpdateView};
 use kira_core::view::window_boot::WindowBoot;
@@ -251,6 +253,7 @@ struct Shell {
     key: String,
     boot: Entity<Boot>,
     hosts: Vec<AnyView>,
+    menu: Entity<ContextMenu>,
     window_boot: Option<Entity<WindowBoot>>,
     frame: Option<Entity<WorkbenchFrameView>>,
     _subscriptions: Vec<Subscription>,
@@ -304,6 +307,7 @@ impl Shell {
             key,
             boot,
             hosts,
+            menu: overlays.menu.clone(),
             window_boot: None,
             frame: None,
             _subscriptions: subscriptions,
@@ -326,6 +330,10 @@ impl Shell {
             let (menu, layers) = (overlays.menu.clone(), overlays.layers.clone());
             cx.new(|cx| MenuHost::new(menu, layers, window, cx))
         };
+        let palette = {
+            let (palette, layers) = (overlays.palette.clone(), overlays.layers.clone());
+            cx.new(|cx| PaletteHost::new(palette, layers, window, cx))
+        };
         let toasts = {
             let toasts = overlays.toasts.clone();
             cx.new(|cx| ToastHost::new(toasts, cx))
@@ -334,7 +342,13 @@ impl Shell {
             let (update, layers) = (update::ensure_poll(cx), overlays.layers.clone());
             cx.new(|cx| UpdateView::new(update, layers, window, cx))
         };
-        vec![confirm.into(), menu.into(), toasts.into(), update.into()]
+        vec![
+            confirm.into(),
+            menu.into(),
+            palette.into(),
+            toasts.into(),
+            update.into(),
+        ]
     }
 
     /// Takes the next step once the one before it is done: the window's boot after the app's,
@@ -365,8 +379,9 @@ impl Shell {
             && *state.status() == BootStatus::Ready
             && let Some(stores) = state.stores().cloned()
         {
-            let (parts, hosts) = (FrameParts::default(), self.hosts.clone());
-            self.frame = Some(cx.new(|cx| WorkbenchFrameView::new(stores, parts, hosts, cx)));
+            let (parts, menu, hosts) =
+                (FrameParts::default(), self.menu.clone(), self.hosts.clone());
+            self.frame = Some(cx.new(|cx| WorkbenchFrameView::new(stores, parts, menu, hosts, cx)));
         }
     }
 }
