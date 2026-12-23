@@ -6,6 +6,9 @@ use gpui::{
 
 use crate::list::{ListRow, virtual_list};
 use crate::mark::{mark, text};
+use crate::picker::{
+    BranchItem, PickerOption, ProjectItem, branch_picker, combobox, picker_popover, project_picker,
+};
 use crate::style::{Density, KiraStyle as _};
 use crate::tokens::colours;
 use crate::tree::{TreeNode, tree};
@@ -22,8 +25,8 @@ fn section(title: &'static str, body: impl IntoElement) -> impl IntoElement {
         .child(mark(format!("gallery-{title}"), text(title)).heading(2))
         .child(
             div()
-                .h(px(140.0))
-                .w(px(280.0))
+                .h(px(220.0))
+                .w(px(300.0))
                 .edge()
                 .border_1()
                 .child(body),
@@ -104,6 +107,113 @@ impl RenderOnce for Lists {
             .child(section(
                 "Tree, collapsed, selection",
                 tree("gallery-tree-selected", sample_tree()).selected(Some("readme")),
+            ))
+            .child(section(
+                "Combobox, capped at 5 of 40",
+                combobox(
+                    "gallery-combobox",
+                    (0..40)
+                        .map(|i| PickerOption::new(format!("o{i}"), format!("Option {i}")))
+                        .collect(),
+                )
+                .step(5)
+                .placeholder("Search")
+                .more_label("Show more"),
+            ))
+            .child(section(
+                "Combobox, loading",
+                combobox("gallery-combobox-loading", Vec::new())
+                    .placeholder("Search")
+                    .loading("Loading…"),
+            ))
+            .child(section(
+                "Combobox, error",
+                combobox("gallery-combobox-error", Vec::new())
+                    .placeholder("Search")
+                    .error("Couldn’t load"),
+            ))
+            .child(section(
+                "Combobox, empty",
+                combobox("gallery-combobox-empty", Vec::new())
+                    .placeholder("Search")
+                    .empty("No options"),
+            ))
+            .child(section(
+                "Combobox, custom entry",
+                combobox(
+                    "gallery-combobox-custom",
+                    vec![
+                        PickerOption::new("a", "alpha").current(true),
+                        PickerOption::new("b", "beta").disabled(true),
+                    ],
+                )
+                .placeholder("Search")
+                .custom(
+                    "Use",
+                    |text| (text.len() > 12).then(|| "Too long".into()),
+                    |_, _, _| {},
+                ),
+            ))
+            .child(section(
+                "Project picker",
+                project_picker(
+                    "gallery-project-picker",
+                    &[
+                        ProjectItem {
+                            id: "p1".into(),
+                            name: "kira-space".into(),
+                            path: "~/Work/kira-space".into(),
+                            current: true,
+                        },
+                        ProjectItem {
+                            id: "p2".into(),
+                            name: "site".into(),
+                            path: "~/Work/site".into(),
+                            current: false,
+                        },
+                    ],
+                )
+                .placeholder("Search projects"),
+            ))
+            .child(section(
+                "Branch picker",
+                branch_picker(
+                    "gallery-branch-picker",
+                    &[
+                        BranchItem {
+                            name: "main".into(),
+                            current: true,
+                            remote: false,
+                        },
+                        BranchItem {
+                            name: "feature/login".into(),
+                            current: false,
+                            remote: false,
+                        },
+                        BranchItem {
+                            name: "origin/main".into(),
+                            current: false,
+                            remote: true,
+                        },
+                    ],
+                    "Local",
+                    "Remote",
+                )
+                .placeholder("Search branches")
+                .custom("Create branch", |_| None, |_, _, _| {}),
+            ))
+            .child(section(
+                "Picker popover",
+                picker_popover("gallery-picker-popover", "Choose a branch", |_, _| {
+                    combobox(
+                        "gallery-popover-body",
+                        vec![
+                            PickerOption::new("main", "main"),
+                            PickerOption::new("dev", "dev"),
+                        ],
+                    )
+                    .into_any_element()
+                }),
             ))
             .child(section(
                 "Tree, compact density",
