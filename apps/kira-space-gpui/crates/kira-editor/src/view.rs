@@ -5,11 +5,12 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Bounds, Context, Entity, EventEmitter, Focusable as _,
-    Global, InteractiveElement as _, IntoElement, KeyBinding, KeyDownEvent, ParentElement as _,
-    Pixels, Render, SharedString, Styled as _, Subscription, TextAlign, TextRun, Window, actions,
-    canvas, div, point, px,
+    AnyElement, App, AppContext as _, AvailableSpace, Bounds, Context, Entity, EventEmitter,
+    Focusable as _, Global, InteractiveElement as _, IntoElement, KeyBinding, KeyDownEvent,
+    ParentElement as _, Pixels, Render, SharedString, Styled as _, Subscription, TextAlign,
+    TextRun, Window, actions, canvas, div, point, px,
 };
+use gpui_component::ActiveTheme as _;
 use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity};
 use gpui_component::input::{
     EditorState, InputEvent, PopoverPart, RangeDecoration, RangeDecorationCollection,
@@ -21,6 +22,7 @@ use kira_ui::tokens::colours;
 
 use crate::edit::{self, Edit};
 use crate::find::{FindQuery, Walk};
+use crate::find_panel::{self, FindPanel, PanelEvent};
 use crate::highlight;
 use crate::lsp::{Completer, Hoverer};
 use crate::{CompletionSource, Diagnostics, EditorLanguage, HoverSource, Severity};
@@ -30,7 +32,13 @@ const LINT_DELAY: Duration = Duration::from_millis(250);
 
 actions!(
     kira_editor,
-    [ToggleComment, MoveLineUp, MoveLineDown, AddNextOccurrence]
+    [
+        ToggleComment,
+        MoveLineUp,
+        MoveLineDown,
+        AddNextOccurrence,
+        Find
+    ]
 );
 
 /// The key context of the wrapper around the library's "Input".
@@ -43,12 +51,12 @@ impl Global for Keys {}
 /// Space between a line's end and its blame.
 const BLAME_GAP: Pixels = px(24.);
 
-/// Comment, next occurrence and redo under the platform's main modifier. `KeyBinding::new` reads
-/// no `secondary-`.
-const MAIN_KEYS: [&str; 3] = if cfg!(target_os = "macos") {
-    ["cmd-/", "cmd-d", "cmd-shift-z"]
+/// Find, comment, next occurrence and redo under the platform's main modifier. `KeyBinding::new`
+/// reads no `secondary-`.
+const MAIN_KEYS: [&str; 4] = if cfg!(target_os = "macos") {
+    ["cmd-f", "cmd-/", "cmd-d", "cmd-shift-z"]
 } else {
-    ["ctrl-/", "ctrl-d", "ctrl-shift-z"]
+    ["ctrl-f", "ctrl-/", "ctrl-d", "ctrl-shift-z"]
 };
 
 /// The marks of the library's completion menu and hover card.
@@ -71,8 +79,11 @@ pub(crate) fn init(cx: &mut App) {
     highlight::register_sql();
     set_popover_decorator(cx, Rc::new(mark_popover));
     let context = Some("KiraEditor > Input");
-    let [comment, next, redo] = MAIN_KEYS;
+    let [find, comment, next, redo] = MAIN_KEYS;
     cx.bind_keys([
+        KeyBinding::new(find, Find, context),
+        KeyBinding::new(find, Find, Some(find_panel::CONTEXT)),
+        KeyBinding::new(find, Find, Some(crate::diff::CONTEXT)),
         KeyBinding::new(comment, ToggleComment, context),
         KeyBinding::new("alt-up", MoveLineUp, context),
         KeyBinding::new("alt-down", MoveLineDown, context),
@@ -114,6 +125,8 @@ pub struct Editor {
     diagnostics: Option<Rc<dyn Diagnostics>>,
     lint: Debounce<Self>,
     query: FindQuery,
+    /// The find bar, while open.
+    panel: Option<(Entity<FindPanel>, Subscription)>,
     walk: Walk,
     found: RangeDecorationCollection,
     blame: Option<SharedString>,
@@ -164,6 +177,7 @@ impl Editor {
                 diagnostics: None,
                 lint: Debounce::new(LINT_DELAY),
                 query: FindQuery::default(),
+                panel: None,
                 walk: Walk::default(),
                 found,
                 blame: None,
@@ -296,6 +310,60 @@ impl Editor {
         .size_full()
     }
 
+    /// One unseen box per visible line with its text, for specs: the library paints the lines
+    /// itself and records none. A release build draws none.
+    fn line_probe(&self) -> impl IntoElement {
+        let state = self.state.clone();
+        let (matches, current) = (self.walk.matches.clone(), self.walk.current);
+        canvas(
+            move |_, window, cx| {
+                let font = cx.theme().mono_font_family.clone();
+                let size = cx.theme().mono_font_size;
+                let state = state.read(cx);
+                let text = state.text();
+                let mut shown = Vec::new();
+                for row in 0..text.lines_len() {
+                    let start = text.line_start_offset(row);
+                    let Some(at) = state.range_to_bounds(&(start..start)) else {
+                        if shown.is_empty() {
+                            continue;
+                        }
+                        break;
+                    };
+                    let line = text.slice_line(row).to_string();
+                    let line = div()
+                        .font_family(font.clone())
+                        .text_size(size)
+                        .whitespace_nowrap()
+                        .h(at.size.height)
+                        .text_color(kira_ui::mark::unseen())
+                        .child(kira_ui::mark::text(line));
+                    shown.push((at.origin, mark("editor-line", line).into_any_element()));
+                }
+                for (at, range) in matches.iter().enumerate() {
+                    let Some(found) = state.range_to_bounds(range) else {
+                        continue;
+                    };
+                    let area = || div().w(found.size.width).h(found.size.height);
+                    let inner = (at == current).then(|| mark("editor-find-current", area()));
+                    let found_mark = mark("editor-find-match", area().children(inner));
+                    shown.push((found.origin, found_mark.into_any_element()));
+                }
+                for (origin, line) in &mut shown {
+                    line.prepaint_as_root(*origin, AvailableSpace::min_size(), window, cx);
+                }
+                shown
+            },
+            |_, shown, window, cx| {
+                for (_, mut line) in shown {
+                    line.paint(window, cx);
+                }
+            },
+        )
+        .absolute()
+        .size_full()
+    }
+
     pub fn set_completions(&mut self, source: Rc<dyn CompletionSource>, cx: &mut Context<Self>) {
         self.state.update(cx, |state, _| {
             state.lsp_mut().completion_provider = Some(Rc::new(Completer(source)));
@@ -402,6 +470,57 @@ impl Editor {
 
     pub fn focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.state.update(cx, |state, cx| state.focus(window, cx));
+    }
+
+    /// Opens the find bar, or focuses it.
+    fn open_find(&mut self, _: &Find, window: &mut Window, cx: &mut Context<Self>) {
+        let selection = self.selection(cx);
+        let selected = self.text(cx)[selection].to_owned();
+        let panel = match &self.panel {
+            Some((panel, _)) => panel.clone(),
+            None => {
+                let panel = cx.new(|cx| FindPanel::new(window, cx));
+                let events = cx.subscribe_in(&panel, window, Self::on_panel);
+                self.panel = Some((panel.clone(), events));
+                panel
+            }
+        };
+        panel.update(cx, |panel, cx| panel.open(&selected, window, cx));
+        cx.notify();
+    }
+
+    fn on_panel(
+        &mut self,
+        panel: &Entity<FindPanel>,
+        event: &PanelEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            PanelEvent::Query => {
+                let query = panel.read(cx).query();
+                self.find(query, cx);
+            }
+            PanelEvent::Next => self.find_step(true, cx),
+            PanelEvent::Previous => self.find_step(false, cx),
+            PanelEvent::Close => return self.close_find(window, cx),
+        }
+        let counter = self.find_counter();
+        panel.update(cx, |panel, cx| panel.set_counter(counter, cx));
+    }
+
+    fn close_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.panel = None;
+        self.clear_find(cx);
+        self.focus(window, cx);
+    }
+
+    /// Escape in the document closes an open find bar.
+    fn escape(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if event.keystroke.key == "escape" && self.panel.is_some() {
+            cx.stop_propagation();
+            self.close_find(window, cx);
+        }
     }
 
     fn comment_token(&self) -> Option<&'static str> {
@@ -518,21 +637,35 @@ impl Render for Editor {
             .readonly(self.options.readonly)
             .appearance(!self.options.flush)
             .bordered(!self.options.flush);
-        let lines = mark("editor-lines", div().size_full().child(input));
+        let probe = kira_ui::mark::RECORDING.then(|| self.line_probe());
+        let lines = mark(
+            "editor-lines",
+            div().size_full().relative().child(input).children(probe),
+        );
         let blame = self.blame.clone().map(|blame| self.blame_layer(blame));
         let editor = mark(
             "editor",
             div().size_full().relative().child(lines).children(blame),
         );
-        let host = div()
-            .size_full()
+        // The editing keys sit on the document alone, so none edits it from the find input.
+        let document = div()
+            .flex_1()
+            .min_h_0()
             .key_context(CONTEXT)
             .on_action(cx.listener(Self::toggle_comment))
             .on_action(cx.listener(Self::move_up))
             .on_action(cx.listener(Self::move_down))
             .on_action(cx.listener(Self::add_next))
             .capture_key_down(cx.listener(Self::wrap_selection))
+            .capture_key_down(cx.listener(Self::escape))
             .child(editor);
+        let host = div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .on_action(cx.listener(Self::open_find))
+            .children(self.panel.as_ref().map(|(panel, _)| panel.clone()))
+            .child(document);
         let host = mark("editor-host", host)
             .data("language", self.options.language.id())
             .data("kira-editor-text", self.text.clone());

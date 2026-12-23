@@ -4,20 +4,27 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{Entity, TestAppContext, VisualTestContext};
+use gpui::{Entity, Focusable as _, TestAppContext, VisualTestContext};
 use gpui_component::Root;
+use kira_core::clock::Clock;
 
 use crate::{
     Completion, CompletionSource, Completions, Diagnostic, Diagnostics, DiffView, Editor,
     EditorEvent, EditorLanguage, EditorOptions, FindQuery, Severity,
 };
 
+/// The library and the app's translator, which the find bar reads.
+fn init(cx: &mut gpui::App) {
+    gpui_component::init(cx);
+    Clock::install_system(cx);
+}
+
 fn open<'a>(
     language: EditorLanguage,
     text: &'static str,
     cx: &'a mut TestAppContext,
 ) -> (Entity<Editor>, &'a mut VisualTestContext) {
-    cx.update(gpui_component::init);
+    cx.update(init);
     let held = Rc::new(RefCell::new(None));
     let out = held.clone();
     let (_, cx) = cx.add_window_view(move |window, cx| {
@@ -180,8 +187,39 @@ fn find_selects_and_steps(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn the_find_bar_opens_searches_and_closes(cx: &mut TestAppContext) {
+    let (editor, cx) = open(EditorLanguage::Sql, "ab AB ab", cx);
+    select(&editor, 0..0, cx);
+    let found = |cx: &mut VisualTestContext| cx.read(|cx| editor.read(cx).find_counter());
+    cx.simulate_keystrokes("ctrl-f");
+    cx.run_until_parked();
+    cx.simulate_input("ab");
+    cx.run_until_parked();
+    assert_eq!(found(cx), "1/3");
+    cx.simulate_keystrokes("enter");
+    assert_eq!(found(cx), "2/3");
+    cx.simulate_keystrokes("shift-enter");
+    assert_eq!(found(cx), "1/3");
+    cx.simulate_keystrokes("ctrl-/");
+    assert_eq!(
+        text(&editor, cx),
+        "ab AB ab",
+        "the find input edits no document"
+    );
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
+    assert_eq!(found(cx), "0/0");
+    cx.simulate_keystrokes("ctrl-/");
+    assert_eq!(
+        text(&editor, cx),
+        "-- ab AB ab",
+        "the document has focus again"
+    );
+}
+
+#[gpui::test]
 fn the_diff_draws_and_finds(cx: &mut TestAppContext) {
-    cx.update(gpui_component::init);
+    cx.update(init);
     let (view, cx) = cx.add_window_view(|_, cx| {
         DiffView::new("select 1\n", "select 2\n", EditorLanguage::Sql, cx)
     });
@@ -196,4 +234,13 @@ fn the_diff_draws_and_finds(cx: &mut TestAppContext) {
         view.find_step(false, cx);
         assert_eq!(view.find_counter(), "2/2");
     });
+    cx.update(|window, cx| window.focus(&view.focus_handle(cx), cx));
+    cx.run_until_parked();
+    cx.simulate_keystrokes("ctrl-f");
+    cx.run_until_parked();
+    cx.simulate_input("from");
+    cx.run_until_parked();
+    cx.read(|cx| assert_eq!(view.read(cx).find_counter(), "0/0"));
+    cx.simulate_keystrokes("escape");
+    cx.run_until_parked();
 }

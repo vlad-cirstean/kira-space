@@ -2,9 +2,6 @@
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
 use anyhow as _;
-use kira_core as _;
-use kira_i18n as _;
-use kira_ui as _;
 use lsp_types as _;
 use regex as _;
 use similar as _;
@@ -12,6 +9,7 @@ use similar as _;
 mod diff;
 mod edit;
 mod find;
+mod find_panel;
 mod highlight;
 mod lsp;
 mod service;
@@ -28,7 +26,8 @@ pub use service::{
     Hover, HoverSource, Severity,
 };
 pub use view::{
-    AddNextOccurrence, Editor, EditorEvent, EditorOptions, MoveLineDown, MoveLineUp, ToggleComment,
+    AddNextOccurrence, Editor, EditorEvent, EditorOptions, Find, MoveLineDown, MoveLineUp,
+    ToggleComment,
 };
 
 /// The languages a Kira editor highlights with a bundled grammar.

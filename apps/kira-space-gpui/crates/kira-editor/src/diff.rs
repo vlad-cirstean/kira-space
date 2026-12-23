@@ -3,8 +3,8 @@
 use std::ops::Range;
 
 use gpui::{
-    AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, SharedString, Styled as _, Window, div,
+    AppContext as _, Context, Entity, FocusHandle, Focusable, InteractiveElement as _, IntoElement,
+    ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
 };
 use gpui_component::diff::{
     Diff, DiffFile, DiffLinePosition, DiffMode, DiffSide, DiffSpanHighlight, DiffState,
@@ -14,7 +14,10 @@ use kira_ui::tokens::colours;
 use similar::{ChangeTag, TextDiff};
 
 use crate::find::Walk;
-use crate::{EditorLanguage, FindQuery};
+use crate::find_panel::{FindPanel, PanelEvent};
+use crate::{EditorLanguage, Find, FindQuery};
+
+pub(crate) const CONTEXT: &str = "KiraDiff";
 
 /// Lines kept around each change; the rest folds.
 const CONTEXT_LINES: usize = 3;
@@ -74,6 +77,15 @@ pub struct DiffView {
     state: Option<Entity<DiffState>>,
     hits: Vec<Hit>,
     walk: Walk,
+    focus: FocusHandle,
+    /// The find bar, while open.
+    panel: Option<(Entity<FindPanel>, Subscription)>,
+}
+
+impl Focusable for DiffView {
+    fn focus_handle(&self, _: &gpui::App) -> FocusHandle {
+        self.focus.clone()
+    }
 }
 
 impl DiffView {
@@ -98,6 +110,8 @@ impl DiffView {
             state,
             hits: Vec::new(),
             walk: Walk::default(),
+            focus: cx.focus_handle(),
+            panel: None,
         }
     }
 
@@ -128,6 +142,45 @@ impl DiffView {
         self.hits = Vec::new();
         self.walk = Walk::default();
         cx.notify();
+    }
+
+    /// Opens the find bar, or focuses it.
+    fn open_find(&mut self, _: &Find, window: &mut Window, cx: &mut Context<Self>) {
+        let panel = match &self.panel {
+            Some((panel, _)) => panel.clone(),
+            None => {
+                let panel = cx.new(|cx| FindPanel::new(window, cx));
+                let events = cx.subscribe_in(&panel, window, Self::on_panel);
+                self.panel = Some((panel.clone(), events));
+                panel
+            }
+        };
+        panel.update(cx, |panel, cx| panel.open("", window, cx));
+        cx.notify();
+    }
+
+    fn on_panel(
+        &mut self,
+        panel: &Entity<FindPanel>,
+        event: &PanelEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        match event {
+            PanelEvent::Query => {
+                let query = panel.read(cx).query();
+                self.find(&query, cx);
+            }
+            PanelEvent::Next => self.find_step(true, cx),
+            PanelEvent::Previous => self.find_step(false, cx),
+            PanelEvent::Close => {
+                self.panel = None;
+                self.clear_find(cx);
+                return window.focus(&self.focus, cx);
+            }
+        }
+        let counter = self.find_counter();
+        panel.update(cx, |panel, cx| panel.set_counter(counter, cx));
     }
 
     fn position(&self, hit: &Hit, cx: &Context<Self>) -> Option<DiffLinePosition> {
@@ -178,7 +231,16 @@ impl Render for DiffView {
             // Equal sides show the one text.
             None => body.child(div().child(self.modified.clone())),
         };
-        mark("diff-editor", body)
+        let host = div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .key_context(CONTEXT)
+            .track_focus(&self.focus)
+            .on_action(cx.listener(Self::open_find))
+            .children(self.panel.as_ref().map(|(panel, _)| panel.clone()))
+            .child(div().flex_1().min_h_0().child(body));
+        mark("diff-editor", host)
             .data("kira-diff-original-text", self.original.clone())
             .data("kira-diff-modified-text", self.modified.clone())
     }
