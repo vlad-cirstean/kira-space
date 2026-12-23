@@ -331,6 +331,11 @@ impl gpui::RenderOnce for FormSwitch {
         }
         mark(self.testid, switch).widget(Widget {
             disabled: self.disabled,
+            checked: Some(if self.checked {
+                Toggled::True
+            } else {
+                Toggled::False
+            }),
             role: Some(Role::Switch),
             label: Some(self.label),
             ..Widget::default()
