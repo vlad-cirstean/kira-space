@@ -148,11 +148,7 @@ impl PlanView {
     ) {
         let Some(model) = self.model(cx) else { return };
         let Some(board) = self.board(cx) else { return };
-        let Some((day, card)) = model
-            .bands
-            .iter()
-            .find_map(|band| Some((band.key, band.cards.iter().find(|c| c.task_id == task_id)?)))
-        else {
+        let Some((day, card)) = model.card(task_id) else {
             return;
         };
         let Some(task) = board.tasks.iter().find(|t| t.id == task_id) else {

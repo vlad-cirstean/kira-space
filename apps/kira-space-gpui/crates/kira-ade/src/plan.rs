@@ -6,12 +6,16 @@ mod day;
 mod drag;
 mod edit;
 mod fold;
+mod later;
 mod menu;
 mod model;
 mod row;
+mod shell;
 
 use drag::PlanDrag;
 use edit::Estimating;
+use later::ShelfDrag;
+use shell::{Capture, Tab};
 
 use std::collections::{HashMap, HashSet};
 
@@ -86,6 +90,9 @@ impl Queries {
 }
 
 pub(crate) struct PlanView {
+    tab: Tab,
+    capture: Capture,
+    shelf_drag: ShelfDrag,
     pub(crate) confirm: Confirm,
     pub(crate) ops: Ops,
     renaming: Option<(String, Option<Entity<InlineEdit>>)>,
@@ -126,6 +133,9 @@ impl PlanView {
             ]);
         }
         Self {
+            tab: Tab::Plan,
+            capture: Capture::default(),
+            shelf_drag: ShelfDrag::default(),
             queries,
             selected: None,
             unfolded: HashSet::new(),
@@ -507,6 +517,7 @@ impl PlanView {
 impl Render for PlanView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.ensure_rename_field(window, cx);
+        self.ensure_capture(window, cx);
         if let Some(task_id) = self.pending_estimate.take() {
             self.open_estimate(task_id, None, window, cx);
         }
@@ -515,8 +526,20 @@ impl Render for PlanView {
             .queries
             .as_ref()
             .and_then(|q| q.board.state(cx).error.map(ToString::to_string));
-        let content = div().flex().flex_col().size_full();
+        if self.tab == Tab::Later
+            && let Some(model) = &model
+        {
+            self.select_shelved(model);
+        }
+        let content = div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .child(self.shell_bar(cx));
         let content = match (&model, error) {
+            (Some(model), _) if self.tab == Tab::Later => {
+                content.child(self.later_page(model, window, cx))
+            }
             (Some(model), _) => {
                 let slot = self.drop_slot(model, cx);
                 let bands = self.bands(model, slot.as_ref(), cx);
@@ -551,14 +574,18 @@ impl Render for PlanView {
         };
         let content = content
             .children(self.confirm_dialog(cx))
-            .children(self.estimate_popover(cx))
+            .children(self.estimate_popover(cx));
+        if self.tab == Tab::Later {
+            return content.into_any_element();
+        }
+        let content = content
             .on_drag_move(cx.listener(|this, event, _, cx| this.drag_over(event, cx)))
             .on_drop(cx.listener(|this, dragged, _, cx| this.drop_task(dragged, cx)));
         let mut plan = mark("ade-plan", content).scroll(&self.scroll);
         if self.drag.active(cx) {
             plan = plan.data("dragging", "true");
         }
-        plan
+        plan.into_any_element()
     }
 }
 

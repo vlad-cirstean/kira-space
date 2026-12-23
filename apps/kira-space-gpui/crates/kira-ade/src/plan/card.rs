@@ -97,40 +97,12 @@ impl PlanView {
                         .child(text(card.key.clone())),
                 ))
             });
-        let chips = card.chips.iter().enumerate().map(|(i, kind)| {
-            let testid = if i == 0 {
-                "ade-task-status"
-            } else {
-                "ade-task-status-extra"
-            };
-            chip(testid, *kind, cx)
-        });
-        let cell = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_1()
-            .when(!card.step.is_empty(), |cell| {
-                cell.child(mark("ade-task-step", div().child(text(card.step.clone()))))
-            })
-            .children(chips)
-            .when(card.chips.is_empty() && card.parked, |cell| {
-                cell.child(
-                    badge("ade-task-status")
-                        .attr("kind", "parked")
-                        .attr("tone", "")
-                        .label(t(cx, space::ADE_BOARD_NO_TRACKING_LABEL, &[])),
-                )
-            })
-            .when(card.more_chips > 0, |cell| {
-                cell.child(badge("ade-task-status-more").label(format!("+{}", card.more_chips)))
-            });
         let second = div()
             .flex()
             .flex_row()
             .items_center()
             .gap_2()
-            .child(mark("ade-status-cell", cell))
+            .child(self.status_cell(card, cx))
             .child(mark(
                 "ade-card-meta",
                 div()
@@ -178,8 +150,41 @@ impl PlanView {
         mark("ade-card-head", head)
     }
 
+    /// The step, the wait chips, and the untracked badge of a parked task.
+    pub(super) fn status_cell(&self, card: &Card, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let chips = card.chips.iter().enumerate().map(|(i, kind)| {
+            let testid = if i == 0 {
+                "ade-task-status"
+            } else {
+                "ade-task-status-extra"
+            };
+            chip(testid, *kind, cx)
+        });
+        let cell = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_1()
+            .when(!card.step.is_empty(), |cell| {
+                cell.child(mark("ade-task-step", div().child(text(card.step.clone()))))
+            })
+            .children(chips)
+            .when(card.chips.is_empty() && card.parked, |cell| {
+                cell.child(
+                    badge("ade-task-status")
+                        .attr("kind", "parked")
+                        .attr("tone", "")
+                        .label(t(cx, space::ADE_BOARD_NO_TRACKING_LABEL, &[])),
+                )
+            })
+            .when(card.more_chips > 0, |cell| {
+                cell.child(badge("ade-task-status-more").label(format!("+{}", card.more_chips)))
+            });
+        mark("ade-status-cell", cell)
+    }
+
     /// The title, or the field that renames it; a double-click opens the field.
-    fn card_title(&self, card: &Card, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn card_title(&self, card: &Card, cx: &mut Context<Self>) -> AnyElement {
         if let Some((task_id, Some(field))) = &self.renaming
             && *task_id == card.task_id
         {

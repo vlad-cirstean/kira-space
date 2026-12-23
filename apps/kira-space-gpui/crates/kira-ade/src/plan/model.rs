@@ -10,6 +10,7 @@ use kira_ade_state::board::fold::{FOLD_CAP, FoldRow, fold_rows, keep_shown};
 use kira_ade_state::board::needs::{NeedsInput, WaitKind, needs_you, status_kinds};
 use kira_ade_state::board::order::Entry;
 use kira_ade_state::board::order::is_work_kind;
+use kira_ade_state::board::shelf::{Shelf, shelf_ids};
 use kira_ade_state::board::tags::TagInput;
 use kira_ade_state::board::timeline::{
     Band, HistoryItem, Timeline, TimelineInput, WINDOW_DAYS, build,
@@ -38,6 +39,9 @@ pub(super) struct Card {
     pub(super) estimate: String,
     /// Working days the task spans.
     pub(super) span: i64,
+    pub(super) repos: Vec<String>,
+    pub(super) notes: bool,
+    pub(super) created: i64,
     /// The step the agent is on, empty when it named none.
     pub(super) step: String,
     pub(super) parked: bool,
@@ -82,6 +86,8 @@ pub(super) struct PlanModel {
     pub(super) plan: Plan,
     pub(super) today: String,
     pub(super) bands: Vec<BandModel>,
+    pub(super) later: Vec<Card>,
+    pub(super) backlog: Vec<Card>,
     pub(super) hidden_count: usize,
     pub(super) can_collapse: bool,
     pub(super) history_count: usize,
@@ -273,6 +279,12 @@ impl Cards<'_> {
         let waits = self.waits.get(task_id).map(Vec::as_slice);
         let (chips, more_chips) = status_kinds(waits.unwrap_or_default(), MAX_CHIPS);
         let task = self.timeline.graph.by_task.get(task_id);
+        let mut repos: Vec<String> = Vec::new();
+        for row in &rows {
+            if !repos.contains(&row.repo) {
+                repos.push(row.repo.clone());
+            }
+        }
         Some(Card {
             task_id: task_id.to_string(),
             title: self.title(task_id, cx),
@@ -285,6 +297,9 @@ impl Cards<'_> {
                 .map_or_else(String::new, |jira| jira.key.clone()),
             meta: meta_of(self.timeline, entry, cx),
             span: entry.span,
+            repos,
+            notes: task.is_some_and(|task| !task.notes.is_empty()),
+            created: task.map_or(0, |task| task.created_at),
             estimate: self
                 .timeline
                 .graph
@@ -298,6 +313,13 @@ impl Cards<'_> {
             rows,
             hidden_rows,
         })
+    }
+
+    fn shelf(&self, shelf: Shelf, cx: &App) -> Vec<Card> {
+        shelf_ids(self.inputs.board, shelf)
+            .iter()
+            .filter_map(|id| self.card(id, cx))
+            .collect()
     }
 
     /// `Merged and archived · app · api`.
@@ -376,12 +398,14 @@ impl Cards<'_> {
 }
 
 impl PlanModel {
-    pub(super) fn span_of(&self, task_id: &str) -> Option<i64> {
-        let cards = self.bands.iter().flat_map(|b| b.cards.iter());
-        cards
-            .into_iter()
-            .find(|c| c.task_id == task_id)
-            .map(|c| c.span)
+    /// The card of a task and the day it is drawn on, [`LATER`] for a shelved one.
+    pub(super) fn card(&self, task_id: &str) -> Option<(i64, &Card)> {
+        let banded = self
+            .bands
+            .iter()
+            .flat_map(|b| b.cards.iter().map(|c| (b.key, c)));
+        let shelved = self.later.iter().chain(&self.backlog).map(|c| (LATER, c));
+        banded.chain(shelved).find(|(_, c)| c.task_id == task_id)
     }
 
     /// The card holding a branch row, and the row.
@@ -438,6 +462,8 @@ impl PlanModel {
             plan: inputs.board.plan.clone(),
             today: today.clone(),
             bands: timeline.bands.iter().map(|b| cards.band(b, cx)).collect(),
+            later: cards.shelf(Shelf::Later, cx),
+            backlog: cards.shelf(Shelf::Backlog, cx),
             hidden_count: timeline.hidden_count,
             can_collapse: timeline.can_collapse,
             history_count: timeline.history_count,

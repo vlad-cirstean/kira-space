@@ -151,7 +151,7 @@ impl PlanView {
         let (number, unit) = split(&task.est);
         let days = self
             .model(cx)
-            .and_then(|m| m.span_of(&task_id))
+            .and_then(|m| m.card(&task_id).map(|(_, c)| c.span))
             .unwrap_or_default();
         let input = cx.new(|cx| InputState::new(window, cx).default_value(number));
         let subscription = cx.subscribe(&input, |this, _, event, cx| {

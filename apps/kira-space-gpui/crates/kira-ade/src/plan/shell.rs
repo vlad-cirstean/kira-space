@@ -1,0 +1,202 @@
+//! The board's top bar: the Later and Plan tabs around the capture box.
+
+use std::time::Duration;
+
+use gpui::{
+    AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
+    Role, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+};
+use gpui_component::input::{InputEvent, InputState};
+use kira_core::behaviour::action::AsyncAction;
+use kira_core::text::t;
+use kira_i18n::messages::catalog::{common, space};
+use kira_query::client;
+use kira_ui::forms::form_input;
+use kira_ui::timer::Debounce;
+use kira_ui::tokens::colours;
+use kira_ui::{mark, text};
+use kira_wire::adewire::CaptureTaskArgs;
+use kira_wire::bridge;
+
+use super::PlanView;
+
+/// How long the "added" note stays.
+const NOTE: Duration = Duration::from_millis(1500);
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Tab {
+    Later,
+    Plan,
+}
+
+pub(super) struct Capture {
+    input: Option<(Entity<InputState>, Subscription)>,
+    write: AsyncAction,
+    added: bool,
+    hide: Debounce<PlanView>,
+}
+
+impl Default for Capture {
+    fn default() -> Self {
+        Self {
+            input: None,
+            write: AsyncAction::default(),
+            added: false,
+            hide: Debounce::new(NOTE),
+        }
+    }
+}
+
+impl PlanView {
+    /// The box needs a window, so the first draw builds it.
+    pub(super) fn ensure_capture(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.capture.input.is_some() {
+            return;
+        }
+        let hint = t(cx, space::ADE_LATER_ADD_PLACEHOLDER, &[]);
+        let input = cx.new(|cx| InputState::new(window, cx).placeholder(hint));
+        let subscription = cx.subscribe_in(&input, window, |this, _, event, window, cx| {
+            if matches!(event, InputEvent::PressEnter { .. }) {
+                this.capture_task(window, cx);
+            }
+        });
+        self.capture.input = Some((input, subscription));
+    }
+
+    fn capture_task(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((input, _)) = &self.capture.input else {
+            return;
+        };
+        let input = input.clone();
+        let title = input.read(cx).value().trim().to_string();
+        if title.is_empty() || self.capture.write.pending() {
+            return;
+        }
+        self.capture.added = false;
+        let args = CaptureTaskArgs {
+            title,
+            link: String::new(),
+            day: None,
+        };
+        let window = window.window_handle();
+        self.capture.write.run(
+            cx,
+            |this: &mut Self| &mut this.capture.write,
+            move |cx| {
+                let call = client::call(bridge::ADE_TASK_SERVICE_CAPTURE_TASK, (args,), cx);
+                async move { call.await }
+            },
+            move |_, this, cx| {
+                this.capture.added = true;
+                window
+                    .update(cx, |_, window, cx| {
+                        input.update(cx, |input, cx| input.set_value("", window, cx));
+                    })
+                    .ok();
+                this.hide_capture_note(cx);
+            },
+        );
+    }
+
+    fn hide_capture_note(&mut self, cx: &mut Context<Self>) {
+        self.capture.hide.call(cx, |this, cx| {
+            this.capture.added = false;
+            this.capture.write.reset();
+            cx.notify();
+        });
+    }
+
+    fn tab(&self, tab: Tab, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let (testid, label) = match tab {
+            Tab::Later => ("ade-tab-later", t(cx, common::LATER_LABEL, &[])),
+            Tab::Plan => ("ade-tab-plan", t(cx, space::COMMON_PLAN_LABEL, &[])),
+        };
+        let on = self.tab == tab;
+        let body = div()
+            .id(testid)
+            .role(Role::Tab)
+            .focusable()
+            .tab_stop(true)
+            .px_3()
+            .py_1()
+            .rounded_sm()
+            .cursor_pointer()
+            .text_color(if on {
+                colours::FG.hsla()
+            } else {
+                colours::FG_MUTED.hsla()
+            })
+            .bg(if on {
+                colours::SELECT.hsla()
+            } else {
+                gpui::transparent_black()
+            })
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.tab = tab;
+                cx.notify();
+            }))
+            .child(text(label));
+        mark(testid, body).selected(on)
+    }
+
+    pub(super) fn shell_bar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let note = match self.capture.write.error() {
+            Some(error) => Some(error.to_string()),
+            None => self
+                .capture
+                .added
+                .then(|| t(cx, space::ADE_LATER_ADDED_ANNOUNCE, &[])),
+        };
+        let note = note.map(|note| {
+            let body = div()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .right_full()
+                .mr_2()
+                .flex()
+                .items_center()
+                .whitespace_nowrap()
+                .text_color(colours::FG_MUTED.hsla())
+                .child(text(note));
+            mark("ade-capture-note", body)
+        });
+        let capture = self.capture.input.as_ref().map(|(input, _)| {
+            div()
+                .relative()
+                .w(px(288.))
+                .max_w_full()
+                .child(form_input("ade-capture", input))
+                .children(note)
+        });
+        let bar = div()
+            .flex()
+            .flex_row()
+            .flex_wrap()
+            .items_center()
+            .justify_between()
+            .gap_0p5()
+            .px_1()
+            .py_0p5()
+            .bg(colours::BG_CHROME.hsla())
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .child(self.tab(Tab::Later, cx))
+                    .child(self.tab(Tab::Plan, cx)),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .justify_center()
+                    .gap_2()
+                    .mx_2()
+                    .flex_1()
+                    .children(capture),
+            );
+        mark("ade-shell-bar", bar)
+    }
+}
