@@ -1,9 +1,8 @@
 //! The operations log: recent ops newest first, two lanes (foreground, background), filters, and
 //! the snapshot-then-events join that keeps a finished op from showing as running.
 
-use std::collections::BTreeMap;
-
 use gpui::{App, Context, Subscription};
+use jiff::Timestamp;
 use kira_query::client;
 use kira_query::hub;
 use kira_wire::bridge::{OPS_SERVICE_CANCEL, OPS_SERVICE_RECENT, OpsCancelArgs, OpsRecentArgs};
@@ -109,36 +108,52 @@ pub struct OpLog {
     /// Epoch milliseconds of the last Clear; rows of other stores older than it stay hidden.
     pub cleared_at: i64,
     pub show_background: bool,
-    /// Updates that came before the snapshot, by id; `None` once the log is live.
-    buffered: Option<BTreeMap<String, Record>>,
+    /// Updates that came before the snapshot, in arrival order; `None` once the log is live.
+    buffered: Option<Vec<Record>>,
     subscriptions: Vec<Subscription>,
 }
 
 impl OpLog {
     /// Starts buffering events. Call before asking for the snapshot.
     pub fn begin_hydrate(&mut self) {
-        self.buffered = Some(BTreeMap::new());
+        self.buffered = Some(Vec::new());
     }
 
     /// One pushed record: buffered until the snapshot lands, applied after.
     pub fn receive(&mut self, record: Record) {
         match &mut self.buffered {
-            Some(buffer) => {
-                buffer.insert(record.id.clone(), record);
-            }
+            // A later state of one op keeps the op's first place.
+            Some(buffer) => match buffer.iter_mut().find(|r| r.id == record.id) {
+                Some(slot) => *slot = record,
+                None => buffer.push(record),
+            },
             None => apply_update(&mut self.records, record),
         }
     }
 
-    /// Joins the snapshot with what was buffered. A failed snapshot still goes live, or the
-    /// buffer would grow and no update would apply.
-    pub fn finish_hydrate(&mut self, snapshot: Vec<Record>) {
-        let mut records = snapshot;
-        for (_, record) in std::mem::take(&mut self.buffered).unwrap_or_default() {
+    /// Joins the snapshot with what was buffered. A failed snapshot (`None`) keeps what is shown
+    /// and still goes live, or the buffer would grow and no update would apply.
+    pub fn finish_hydrate(&mut self, snapshot: Option<Vec<Record>>) {
+        let mut records = match snapshot {
+            Some(mut records) => {
+                records.retain(|record| !self.cleared(record));
+                records
+            }
+            None => std::mem::take(&mut self.records),
+        };
+        for record in self.buffered.take().unwrap_or_default() {
             apply_update(&mut records, record);
         }
         self.records = records;
         self.hydrated = true;
+    }
+
+    /// Whether `record` started before the last Clear.
+    fn cleared(&self, record: &Record) -> bool {
+        record
+            .started_at
+            .parse::<Timestamp>()
+            .is_ok_and(|at| at.as_millisecond() < self.cleared_at)
     }
 
     pub fn clear(&mut self, now_ms: i64) {
@@ -237,10 +252,10 @@ impl OpLog {
         );
         cx.spawn(async move |this, cx| {
             let snapshot = match call.wait().await {
-                Ok(records) => records,
+                Ok(records) => Some(records),
                 Err(error) => {
                     log::warn("opLog", "cannot load recent ops", Some(&error));
-                    Vec::new()
+                    None
                 }
             };
             this.update(cx, |log, cx| {
@@ -284,12 +299,39 @@ mod tests {
     }
 
     #[test]
+    fn a_resync_keeps_order_old_rows_and_the_last_clear() {
+        let started = |id: &str, at: &str| Record {
+            started_at: at.into(),
+            ..op(id, "ok", false)
+        };
+        let ids = |log: &OpLog| log.records.iter().map(|r| r.id.clone()).collect::<Vec<_>>();
+        let mut log = OpLog::default();
+        log.begin_hydrate();
+        log.receive(op("z", "ok", false));
+        log.receive(op("a", "ok", false));
+        log.finish_hydrate(Some(Vec::new()));
+        assert_eq!(ids(&log), ["a", "z"], "arrival order, newest first");
+
+        log.begin_hydrate();
+        log.finish_hydrate(None);
+        assert_eq!(ids(&log), ["a", "z"], "a failed read wipes nothing");
+
+        log.clear(2_000);
+        log.begin_hydrate();
+        log.finish_hydrate(Some(vec![
+            started("new", "1970-01-01T00:00:03Z"),
+            started("old", "1970-01-01T00:00:01Z"),
+        ]));
+        assert_eq!(ids(&log), ["new"], "cleared rows stay cleared");
+    }
+
+    #[test]
     fn an_update_during_the_snapshot_wins_over_it() {
         let mut log = OpLog::default();
         log.begin_hydrate();
         log.receive(op("a", "ok", false));
         log.receive(op("b", "running", false));
-        log.finish_hydrate(vec![op("a", "running", false)]);
+        log.finish_hydrate(Some(vec![op("a", "running", false)]));
         assert_eq!(log.records.len(), 2);
         let a = log
             .records
