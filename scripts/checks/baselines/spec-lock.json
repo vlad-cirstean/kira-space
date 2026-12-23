@@ -910,7 +910,7 @@
     "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "56af7b08e359885c2544d12f95a63b63023a91f6",
     "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "e4acafb9cd936793d1fe0288a4ead7575eb89dec",
     "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "6c352d3a34e7ea7163c1be9adb11cb0701b978b1",
-    "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "6593ebf2f7ed08d865bde8890cc60753f2165c0a",
+    "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "38f5f79859a85bc0dc8f46bfe0e197dc25f0b083",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "dcff645a9213940f37cf310854ff6fba9fae7ef6",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "671c52e0f6c853b597aec0a127b9bcc48311266a",
     "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "24d8c741a7d2e7fd90dbfce40202d1d93a0ba017",
@@ -1750,7 +1750,7 @@
     "apps/kira-space/tests/ui/widgets/fixtures.ts": "3b7ec5ee495827cc41d323e4e96412a359ec8323",
     "apps/kira-space/tests/ui/widgets/forms.spec.ts": "03f16eb10c9d8b7132508e5ee267a9585b3df3a2",
     "apps/kira-space/tests/ui/widgets/list.spec.ts": "f5e15bf42e3fdff0b6363597d9a03b6758669337",
-    "apps/kira-space/tests/ui/widgets/log.spec.ts": "f517b46ccaf41f3e9fd426cc227b59f7281de41d",
+    "apps/kira-space/tests/ui/widgets/log.spec.ts": "41c9122682b6a8d6d2f966d188fc718abb158b20",
     "apps/kira-space/tests/ui/widgets/menus.spec.ts": "a541da28ccfcb77dba3b0fc4172587e77dc11454",
     "apps/kira-space/tests/ui/widgets/pickers.spec.ts": "446ca231ef9593d89ef8f5cb916c7a318aa8e2d9",
     "apps/kira-space/tests/ui/widgets/splits.spec.ts": "1f20a3534727de50347185e862fb37c514cc0995",
@@ -1781,7 +1781,7 @@
     "packages/workbench/src/testing/ui/driver/gallery/pages/ControlsPage.vue": "3a9f5fd678d8d473ba206cb51c1c20743d3f427c",
     "packages/workbench/src/testing/ui/driver/gallery/pages/FormsPage.vue": "da75dbc5bc5f869d60df72882480e3c77790baac",
     "packages/workbench/src/testing/ui/driver/gallery/pages/ListsPage.vue": "83cd836124a9d78e2716942398bef380ac8b1916",
-    "packages/workbench/src/testing/ui/driver/gallery/pages/LogLivePage.vue": "b777c627a6a938bd98745b49aae356a691d35d9f",
+    "packages/workbench/src/testing/ui/driver/gallery/pages/LogLivePage.vue": "d60e58f1d32b98a60e08e113091f15292df6a319",
     "packages/workbench/src/testing/ui/driver/gallery/pages/OverlayPage.vue": "c15d8b464463f8840542c62e51523d367ecd1fb6",
     "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue": "ecb35fd05b941766d373561887cd1b1e862d9256",
     "packages/workbench/src/testing/ui/driver/gpui.ts": "41e122babb8fc32b1d15af2e4d2637434f17d321",
@@ -2257,6 +2257,24 @@
       "old": "79aa388d5bd2fa18b693e92b1ad2725cdeb9722f",
       "new": "da75dbc5bc5f869d60df72882480e3c77790baac",
       "reason": "widget specs for the menu surface and for disabled and read-only fields, with the forms web twin page"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs",
+      "old": "6593ebf2f7ed08d865bde8890cc60753f2165c0a",
+      "new": "38f5f79859a85bc0dc8f46bfe0e197dc25f0b083",
+      "reason": "log-live view gains a log that starts empty, with cases for following a large batch and scrolling a long line sideways"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/log.spec.ts",
+      "old": "f517b46ccaf41f3e9fd426cc227b59f7281de41d",
+      "new": "41c9122682b6a8d6d2f966d188fc718abb158b20",
+      "reason": "log-live view gains a log that starts empty, with cases for following a large batch and scrolling a long line sideways"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/LogLivePage.vue",
+      "old": "b777c627a6a938bd98745b49aae356a691d35d9f",
+      "new": "d60e58f1d32b98a60e08e113091f15292df6a319",
+      "reason": "log-live view gains a log that starts empty, with cases for following a large batch and scrolling a long line sideways"
     }
   ]
 }

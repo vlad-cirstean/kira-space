@@ -7,21 +7,37 @@ use kira_ui::{button, text};
 
 /// Lines at the start; each click on `log-live-append` adds one.
 const FIRST: u64 = 60;
+/// Lines `log-batch-load` puts in the second log at once. Its last is wider than the log.
+const BATCH: u64 = 200;
 
 pub(crate) struct LogLive {
     lines: u64,
+    batch: u64,
 }
 
 impl LogLive {
     pub(crate) fn new() -> Self {
-        Self { lines: FIRST }
+        Self {
+            lines: FIRST,
+            batch: 0,
+        }
     }
 }
 
 impl Render for LogLive {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let lines = (0..self.lines)
+        let lines: Vec<LogLine> = (0..self.lines)
             .map(|i| LogLine::new(i, "stdout", format!("line {i}")))
+            .collect();
+        let batch: Vec<LogLine> = (0..self.batch)
+            .map(|i| {
+                let body = if i + 1 == BATCH {
+                    format!("batch {i} {}", "wide ".repeat(60))
+                } else {
+                    format!("batch {i}")
+                };
+                LogLine::new(i, "stdout", body)
+            })
             .collect();
         div()
             .flex()
@@ -40,7 +56,20 @@ impl Render for LogLive {
                 "log-live",
                 lines,
                 "No output yet.",
+                "Jump to latest",
             )))
             .child(text(format!("{} lines", self.lines)))
+            .child(
+                button("log-batch-load", "Load").on_click(cx.listener(|this, _, _, cx| {
+                    this.batch = BATCH;
+                    cx.notify();
+                })),
+            )
+            .child(div().w(px(520.0)).h(px(140.0)).child(log_lines(
+                "log-batch",
+                batch,
+                "Nothing loaded.",
+                "Jump to latest",
+            )))
     }
 }
