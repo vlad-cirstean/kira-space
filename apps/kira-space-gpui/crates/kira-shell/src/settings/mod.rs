@@ -46,6 +46,8 @@ use kira_wire::model::Settings;
 use kira_wire::{Method, NoArgs};
 use serde::de::DeserializeOwned;
 
+use crate::discard::ask_discard;
+
 /// A read a pane follows while it lives: the query, or nothing when its key cannot be built.
 struct Followed<T: 'static> {
     query: Option<Query<T>>,
@@ -389,6 +391,13 @@ impl Render for SettingsView {
             weak.update(cx, |this, cx| this.save(cx)).ok();
         };
         let cancel = close.clone();
+        let weak = cx.weak_entity();
+        let discard = move |window: &mut Window, cx: &mut App| {
+            let weak = weak.clone();
+            ask_discard(window, cx, move |cx| {
+                weak.update(cx, |this, cx| this.close(cx)).ok();
+            });
+        };
         dialog(
             "settings-dialog",
             t(cx, common::MODULE_SETTINGS_LABEL, &[]),
@@ -399,6 +408,7 @@ impl Render for SettingsView {
         .dirty(dirty)
         .top(self.top)
         .on_close(close)
+        .on_discard(discard)
         .body(self.nav(cx))
         .footer(status)
         .footer(

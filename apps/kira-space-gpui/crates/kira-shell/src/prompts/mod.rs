@@ -2,10 +2,14 @@
 //! shows the oldest (or the revealed one), holds it back while the user types, and lets
 //! Shift+Escape hide it here.
 
+mod git_credential;
 mod pairing;
 mod typing;
 mod update;
 mod work;
+
+use std::cell::Cell;
+use std::rc::Rc;
 
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
@@ -29,6 +33,7 @@ use crate::approvals::Approvals;
 
 fn supported(kind: &Kind) -> bool {
     [
+        Kind::GIT_CREDENTIAL,
         Kind::MOBILE_PAIRING,
         Kind::QUIT,
         Kind::STOP_WORK,
@@ -52,6 +57,8 @@ pub(crate) struct PromptHost {
     approvals: Entity<Approvals>,
     /// The open prompt's id and view.
     open: Option<(String, AnyView)>,
+    /// Prompts waiting behind the open one.
+    more: Rc<Cell<usize>>,
     /// The waiting head: its title and how many wait behind it.
     deferred: Option<(String, usize)>,
     _subscriptions: Vec<Subscription>,
@@ -80,6 +87,7 @@ impl PromptHost {
             typing,
             approvals,
             open: None,
+            more: Rc::default(),
             deferred: None,
             _subscriptions: subscriptions,
         }
@@ -129,6 +137,7 @@ impl PromptHost {
                 .then_with(|| natural_cmp(&a.id, &b.id))
         });
         let more = visible.len().saturating_sub(1);
+        self.more.set(more);
         let head = visible
             .iter()
             .find(|p| Some(&p.id) == self.revealed.as_ref())
@@ -158,7 +167,11 @@ impl PromptHost {
                 me.update(cx, |this, cx| this.hide(&id, cx)).ok();
             }
         };
-        let view: AnyView = if head.kind == Kind::MOBILE_PAIRING {
+        let view: AnyView = if head.kind == Kind::GIT_CREDENTIAL {
+            let more = self.more.clone();
+            cx.new(|cx| git_credential::CredentialPrompt::new(head.r#ref, more, hide, window, cx))
+                .into()
+        } else if head.kind == Kind::MOBILE_PAIRING {
             cx.new(|cx| pairing::PairingDialog::new(head.r#ref, hide, cx))
                 .into()
         } else if head.kind == Kind::UPDATE {
