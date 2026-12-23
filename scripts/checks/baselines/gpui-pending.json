@@ -1,5 +1,5 @@
 {
-  "base": "8b952a96ec87b61879d9aecaaba3d3d91ea79313",
+  "base": "e64d1d7cc8553b9cea5d49b36990f4d1cd97f38a",
   "metrics": {
     "ade-agent-context.spec.ts › Save sends the text with the loaded hash": 1,
     "ade-agent-context.spec.ts › a broken file shows its line and the last-good note": 1,
@@ -2273,14 +2273,8 @@
     "ui-leftovers.spec.ts › the review code event opens the review; a window keydown does not": 1,
     "update-dialog.spec.ts › Update click installs: control log shows the install call": 1,
     "update-dialog.spec.ts › databases module › a failed install shows the error and re-enables Try again": 1,
-    "update-dialog.spec.ts › databases module › a failed menu check does not stick to the dialog once an update is available": 1,
-    "update-dialog.spec.ts › databases module › menu check failing shows the error, Retry checks again": 1,
-    "update-dialog.spec.ts › databases module › menu check finding an update shows it without a second popup": 1,
-    "update-dialog.spec.ts › menu check, up to date: shows the latest-version text, Close closes": 1,
-    "update-dialog.spec.ts › no update available: no status-bar item, no dialog": 1,
     "update-dialog.spec.ts › stepped update: offers the last patch of the next minor and names the newest": 1,
     "update-dialog.spec.ts › update available: the routed dialog shows, Later dismisses it, the item reopens it": 1,
-    "window-chrome.spec.ts › a pushed kira:app:metrics sample renders CPU and memory, with App, Agents and Scripts in the tooltip": 1,
     "window-chrome.spec.ts › kira:menu:toggleOperationsPanel toggles the operations dock": 1,
     "window-chrome.spec.ts › kira:menu:toggleProjectPanel toggles the project panel": 1,
     "window-chrome.spec.ts › the date-format choice shows its real value on open (P117 S2)": 1

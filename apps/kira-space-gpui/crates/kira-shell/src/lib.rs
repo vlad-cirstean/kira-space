@@ -7,6 +7,7 @@ use qrcode as _;
 
 // Window.
 mod notify;
+mod status;
 mod tabs;
 mod window;
 
@@ -18,7 +19,7 @@ pub use settings::settings_dialog;
 use std::rc::Rc;
 
 use gpui::{AnyView, App, AppContext as _, Window};
-use kira_core::slices::{SettingsPane, Slice, SliceWindow, ViewFactory};
+use kira_core::slices::{SettingsPane, Slice, SliceWindow, StatusItem, StatusSide, ViewFactory};
 use kira_core::tabs::TabKind;
 use kira_core::tabs::kinds::SpaceKind;
 use kira_wire::model::TabRecord;
@@ -49,6 +50,22 @@ impl Slice for ShellSlice {
             let win = win.clone();
             cx.new(|cx| window::TitleBar::new(&win, window, cx)).into()
         }))
+    }
+
+    fn status_items(&self) -> Vec<StatusItem> {
+        vec![
+            // App-wide first on the left, so a module's items never shift it.
+            StatusItem {
+                side: StatusSide::Left,
+                order: 0,
+                view: Rc::new(|_, _, cx| cx.new(status::UpdateItem::new).into()),
+            },
+            StatusItem {
+                side: StatusSide::Right,
+                order: 100,
+                view: Rc::new(|_, _, cx| cx.new(status::MetricsItem::new).into()),
+            },
+        ]
     }
 
     fn settings_panes(&self) -> Vec<SettingsPane> {
