@@ -4,6 +4,7 @@
 
 mod pairing;
 mod typing;
+mod update;
 mod work;
 
 use gpui::{
@@ -27,7 +28,13 @@ pub(crate) use typing::{Typing, in_text_surface, toast};
 use crate::approvals::Approvals;
 
 fn supported(kind: &Kind) -> bool {
-    [Kind::MOBILE_PAIRING, Kind::QUIT, Kind::STOP_WORK].contains(kind)
+    [
+        Kind::MOBILE_PAIRING,
+        Kind::QUIT,
+        Kind::STOP_WORK,
+        Kind::UPDATE,
+    ]
+    .contains(kind)
 }
 
 /// The user's own act: never deferred.
@@ -154,6 +161,8 @@ impl PromptHost {
         let view: AnyView = if head.kind == Kind::MOBILE_PAIRING {
             cx.new(|cx| pairing::PairingDialog::new(head.r#ref, hide, cx))
                 .into()
+        } else if head.kind == Kind::UPDATE {
+            cx.new(|cx| update::UpdatePrompt::new(window, cx)).into()
         } else if head.kind == Kind::QUIT {
             cx.new(work::QuitPrompt::new).into()
         } else {

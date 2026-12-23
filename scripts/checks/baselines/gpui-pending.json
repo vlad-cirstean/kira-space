@@ -2156,10 +2156,6 @@
     "ui-leftovers.spec.ts › the Claude usage status item is one control-sm row high": 1,
     "ui-leftovers.spec.ts › the notes toolbar toggles expose aria-pressed": 1,
     "ui-leftovers.spec.ts › the review code event opens the review; a window keydown does not": 1,
-    "update-dialog.spec.ts › Update click installs: control log shows the install call": 1,
-    "update-dialog.spec.ts › databases module › a failed install shows the error and re-enables Try again": 1,
-    "update-dialog.spec.ts › stepped update: offers the last patch of the next minor and names the newest": 1,
-    "update-dialog.spec.ts › update available: the routed dialog shows, Later dismisses it, the item reopens it": 1,
     "window-chrome.spec.ts › kira:menu:toggleOperationsPanel toggles the operations dock": 1,
     "window-chrome.spec.ts › kira:menu:toggleProjectPanel toggles the project panel": 1,
     "window-chrome.spec.ts › the date-format choice shows its real value on open (P117 S2)": 1
