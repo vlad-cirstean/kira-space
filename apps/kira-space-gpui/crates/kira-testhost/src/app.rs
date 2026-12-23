@@ -210,6 +210,10 @@ impl ViewContext {
             let framed = cx.new(|_| Framed(view));
             Root::new(framed, window, cx)
         });
+        // A real window is the active one; chords and app menus look for it.
+        window
+            .update(&mut cx, |_, window, _| window.activate_window())
+            .map_err(|e| Error::bad(e.to_string()))?;
         Ok(Self {
             cx,
             dispatcher,
@@ -640,7 +644,11 @@ impl ViewContext {
     pub(crate) fn close(mut self, reply: &mut Reply) -> Value {
         let open = self.fake.open_calls();
         let window = self.window;
-        // A keystroke leaves library timers (cursor blink) that hold their entity.
+        // A focused input keeps library timers (cursor blink) that hold their entity.
+        self.cx.update(|app| {
+            window.update(app, |_, window, app| window.blur(app)).ok();
+        });
+        self.cx.run_until_parked();
         self.cx.executor().advance_clock(Duration::from_secs(5));
         self.cx.run_until_parked();
         self.cx.update(|app| {

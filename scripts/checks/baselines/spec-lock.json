@@ -903,7 +903,7 @@
   "files": {
     "apps/kira-space-gpui/crates/kira-backend/src/fake.rs": "97598e5bae657d54c4087a3bdf7afe7f971b643c",
     "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml": "c7f9db842f687f711d89068258dd4de6857d8ea3",
-    "apps/kira-space-gpui/crates/kira-testhost/src/app.rs": "b3c0c57b8c322e34a8de0093cd00304ed6de47fc",
+    "apps/kira-space-gpui/crates/kira-testhost/src/app.rs": "af3e582f0a31aee20c7119fbb40f14d272b7ad65",
     "apps/kira-space-gpui/crates/kira-testhost/src/faults.rs": "c98b80337ada3988d9fe4ff59801c4f2c230f390",
     "apps/kira-space-gpui/crates/kira-testhost/src/legacy.rs": "a2008627d94f82c434321564c7b8cb63aa12dcae",
     "apps/kira-space-gpui/crates/kira-testhost/src/main.rs": "452bf614a99a43db01aaa3ab02fa67d75eab39fe",
@@ -2623,6 +2623,12 @@
       "old": "a86bb4973ce2c427a67138b35ada6b5dfa9e97eb",
       "new": "c202c1d9d60afcdcab18ddffc25026bb99c76778",
       "reason": "GPUI port: Meta+Backspace deletes rows on every host, state by widget semantics, platform chord for column search"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "b3c0c57b8c322e34a8de0093cd00304ed6de47fc",
+      "new": "af3e582f0a31aee20c7119fbb40f14d272b7ad65",
+      "reason": "test host activates its window so chords and app menus reach it, and blurs before teardown"
     }
   ]
 }
