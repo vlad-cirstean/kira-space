@@ -424,8 +424,10 @@ impl Shell {
         self._commands = commands;
         self._subscriptions
             .extend(menu_events(&win, window.window_handle(), cx));
-        let mut hosts = self.hosts.clone();
-        hosts.extend(slices.window_hosts(&win, window, cx));
+        // Layers of one priority paint in tree order: confirm, menu and toasts go over a slice's
+        // dialog.
+        let mut hosts = slices.window_hosts(&win, window, cx);
+        hosts.extend(self.hosts.iter().cloned());
         let menu = self.overlays.menu.clone();
         self.frame =
             Some(cx.new(|cx| WorkbenchFrameView::new(win, slices, menu, hosts, window, cx)));
