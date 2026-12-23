@@ -171,7 +171,8 @@ Each check runs once per content, as late as safe. Where each runs, stamp rule a
   own tests and specs, touched typecheck, `lint:rules` when TS, Vue or CSS changed), then handover
   with stamp lines. No lint per commit, no dependents, no `lint:all`, no confirming rerun.
 - Join runner: replay (rebase, or `--ff-only` for one stream; never cherry-pick), combination check
-  (workspace `check`, `lint:rules`, typecheck when two streams touched TS), wiring, pin tip. One
+  (workspace `check`, `lint:rules`, typecheck when two streams touched TS) with `KIRA_CHECK_BASE`
+  exported as the chapter tip, wiring, pin tip. One
   lasting join worktree per chapter. Wave gate runs once, after the fixer; with no review it
   follows the join and the combination check is dropped.
 - Reviewer: reads diff and source. Never builds, lints or tests to confirm green; cargo only for
