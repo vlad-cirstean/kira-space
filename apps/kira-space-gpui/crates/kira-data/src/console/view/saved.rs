@@ -185,8 +185,8 @@ impl ConsoleView {
             editor.set_selection(end..end, cx);
             editor.focus(window, cx);
         });
-        let typed = body.text;
-        self.patch(json!({ "text": typed }), cx);
+        // `set_text` raises no change event.
+        self.edited(cx);
     }
 
     fn name_prompt(&mut self, of: Naming, window: &mut Window, cx: &mut Context<Self>) {
