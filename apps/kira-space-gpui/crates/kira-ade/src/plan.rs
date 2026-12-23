@@ -322,8 +322,15 @@ impl PlanView {
         let days = usize::try_from(model.history_days).unwrap_or_default();
         let history_tip = t(
             cx,
-            space::ADE_PLAN_VIEW_HISTORY_DAYS_TOOLTIP,
-            &[("tasks", Arg::Text(tasks)), ("count", count(days))],
+            if days % 7 == 0 {
+                space::ADE_PLAN_VIEW_HISTORY_WEEKS_TOOLTIP
+            } else {
+                space::ADE_PLAN_VIEW_HISTORY_DAYS_TOOLTIP
+            },
+            &[
+                ("tasks", Arg::Text(tasks)),
+                ("count", count(if days % 7 == 0 { days / 7 } else { days })),
+            ],
         );
         let load = {
             action_button("ade-load-history")

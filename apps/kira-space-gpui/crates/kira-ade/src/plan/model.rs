@@ -17,7 +17,9 @@ use kira_ade_state::board::timeline::{
 };
 use kira_ade_state::task_sessions::{TaskSessions, last_said_of, task_sessions_of};
 use kira_core::clock::Clock;
+use kira_core::repos::CodeRepos;
 use kira_core::settings::SettingsStore;
+use kira_core::stores::Shared;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, format, space};
@@ -221,6 +223,9 @@ impl Cards<'_> {
                 let input = LineInput {
                     tags,
                     repo: repo_label(self.inputs.repos, &branch.code_repo_id),
+                    repo_hue: Shared::<CodeRepos>::try_get(cx).map_or_else(String::new, |r| {
+                        r.read(cx).color_of(&branch.code_repo_id).to_string()
+                    }),
                     request: self.inputs.change_requests.get(&branch.id),
                     depth: row.depth,
                     folded: !fold.shown.contains(&row.id),

@@ -15,7 +15,7 @@ use kira_core::text::t;
 use kira_i18n::format::compact_duration;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
-use kira_ui::controls::{BadgeVariant, ButtonSize, action_button, badge};
+use kira_ui::controls::{BadgeVariant, ButtonSize, Hue, action_button, badge, colour_chip};
 use kira_ui::overlay::{tooltip, tooltip_card};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
@@ -43,6 +43,7 @@ pub(super) struct BranchLine {
     pub(super) id: String,
     pub(super) depth: usize,
     pub(super) repo: String,
+    repo_hue: String,
     pub(super) name: String,
     /// Behind the fold.
     pub(super) folded: bool,
@@ -127,6 +128,8 @@ fn context_of(
 pub(super) struct LineInput<'a> {
     pub(super) tags: TagInput<'a>,
     pub(super) repo: String,
+    /// The repo's stored palette name.
+    pub(super) repo_hue: String,
     pub(super) request: Option<&'a ChangeRequest>,
     pub(super) depth: usize,
     pub(super) folded: bool,
@@ -150,6 +153,7 @@ impl BranchLine {
             id: branch.id.clone(),
             depth: input.depth,
             repo: input.repo,
+            repo_hue: input.repo_hue,
             name: if draft {
                 t(cx, common::NEW_BRANCH_LABEL, &[])
             } else {
@@ -421,7 +425,7 @@ fn chip_line(testid: &'static str, chip: &Chip) -> impl IntoElement + use<> {
         div()
             .flex_none()
             .text_color(if chip.stale {
-                colours::WARN.hsla()
+                colours::STATUS_AMBER.hsla()
             } else {
                 colours::FG_SUBTLE.hsla()
             })
@@ -512,7 +516,7 @@ pub(super) fn draw(
         .gap_2()
         .child(mark(
             "ade-branch-repo",
-            div().text_color(muted).child(text(row.repo.clone())),
+            div().child(colour_chip(Hue::from_name(&row.repo_hue), row.repo.clone())),
         ))
         .when_some(row.owner.clone(), |line, owner| {
             line.child(
