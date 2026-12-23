@@ -285,50 +285,43 @@ impl Tree {
 
     /// Reads one row again and leaves it open.
     pub fn refresh(&mut self, connection_id: &str, path: &str, cx: &mut Context<Self>) {
-        let epoch = self.epoch(connection_id);
         self.cache.expanded.insert(row_key(connection_id, path));
-        let call = self.invalidate(connection_id, Some(path), cx);
-        let (connection_id, path) = (connection_id.to_owned(), path.to_owned());
+        self.after_invalidate(connection_id, Some(path), cx, |this, id, path, cx| {
+            this.load_children(id, path, cx).detach();
+        });
+    }
+
+    /// Drops one object's cached row: a leaf has no listing to read.
+    pub fn refresh_object(&mut self, connection_id: &str, path: &str, cx: &mut Context<Self>) {
+        self.after_invalidate(connection_id, Some(path), cx, |_, _, _, _| {});
+    }
+
+    pub fn refresh_connection(&mut self, connection_id: &str, cx: &mut Context<Self>) {
+        self.after_invalidate(connection_id, None, cx, |this, id, _, cx| {
+            this.reload_expanded(id, cx);
+        });
+    }
+
+    /// Invalidates, then reports a failure or reads again, unless the connection's state was
+    /// dropped meanwhile.
+    fn after_invalidate(
+        &mut self,
+        connection_id: &str,
+        path: Option<&str>,
+        cx: &mut Context<Self>,
+        read: impl FnOnce(&mut Self, &str, &str, &mut Context<Self>) + 'static,
+    ) {
+        let epoch = self.epoch(connection_id);
+        let call = self.invalidate(connection_id, path, cx);
+        let connection_id = connection_id.to_owned();
+        let path = path.unwrap_or_default().to_owned();
         cx.spawn(async move |this, cx| {
             let result = call.wait().await;
             this.update(cx, |this, cx| {
                 if let Err(error) = result {
                     this.report(&connection_id, &path, &error, cx);
                 } else if this.epoch(&connection_id) == epoch {
-                    this.load_children(&connection_id, &path, cx).detach();
-                }
-            })
-            .ok();
-        })
-        .detach();
-    }
-
-    /// Drops one object's cached row: a leaf has no listing to read.
-    pub fn refresh_object(&mut self, connection_id: &str, path: &str, cx: &mut Context<Self>) {
-        let call = self.invalidate(connection_id, Some(path), cx);
-        let (connection_id, path) = (connection_id.to_owned(), path.to_owned());
-        cx.spawn(async move |this, cx| {
-            if let Err(error) = call.wait().await {
-                this.update(cx, |this, cx| {
-                    this.report(&connection_id, &path, &error, cx)
-                })
-                .ok();
-            }
-        })
-        .detach();
-    }
-
-    pub fn refresh_connection(&mut self, connection_id: &str, cx: &mut Context<Self>) {
-        let epoch = self.epoch(connection_id);
-        let call = self.invalidate(connection_id, None, cx);
-        let connection_id = connection_id.to_owned();
-        cx.spawn(async move |this, cx| {
-            let result = call.wait().await;
-            this.update(cx, |this, cx| {
-                if let Err(error) = result {
-                    this.report(&connection_id, "", &error, cx);
-                } else if this.epoch(&connection_id) == epoch {
-                    this.reload_expanded(&connection_id, cx);
+                    read(this, &connection_id, &path, cx);
                 }
             })
             .ok();
