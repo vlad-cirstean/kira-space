@@ -1245,7 +1245,7 @@
     "apps/kira-space/tests/ui/ade-v2-agent-multi-worktree.spec.ts": "8f3e0a2ebbe9f943e35c25a7a57fad8ac70c4dff",
     "apps/kira-space/tests/ui/ade-v2-agent-ops.spec.ts": "874689679d736cc0ae5cad7287942da79f414fa6",
     "apps/kira-space/tests/ui/ade-v2-archive.spec.ts": "6006f9c1d4d97796554d452e7804a74ae3033d5d",
-    "apps/kira-space/tests/ui/ade-v2-archived.spec.ts": "4d008d1d6697938e3f4e67b80ac48b4f5fd3e875",
+    "apps/kira-space/tests/ui/ade-v2-archived.spec.ts": "a678fc843f1686f94b824311e69feb28d91c30c6",
     "apps/kira-space/tests/ui/ade-v2-artifacts-open.spec.ts": "fd4ed05e9a591952ff44477a9308661600970815",
     "apps/kira-space/tests/ui/ade-v2-artifacts.spec.ts": "a9306f80614e684cc099dd4a9727c98af53ade48",
     "apps/kira-space/tests/ui/ade-v2-automations.spec.ts": "7cb463c3f6b8d808455ccbca4d5cf155e95e56b3",
@@ -2755,6 +2755,12 @@
       "old": "7df819028a57591f3833fe480607376ca9937819",
       "new": "26309ecf70585237358069f14f3a1dabebcc8678",
       "reason": "test(ui): read the sessions indicator's value from data-sessions"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-archived.spec.ts",
+      "old": "4d008d1d6697938e3f4e67b80ac48b4f5fd3e875",
+      "new": "a678fc843f1686f94b824311e69feb28d91c30c6",
+      "reason": "archived finder types into the picker's search test id, which both hosts mark"
     }
   ]
 }

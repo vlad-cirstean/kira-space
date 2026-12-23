@@ -37,7 +37,7 @@ test('the archived finder lists archived tasks and filters them', async ({ relau
   await expect(page.locator(t('ade-tab-archived'))).toHaveCount(0);
   await page.locator(t('ade-archived-find')).click();
   await expect(page.locator('[data-testid^="ade-archived-find-option-"]')).toHaveCount(5);
-  const input = page.getByPlaceholder('Find archived task');
+  const input = page.locator(t('ade-archived-find-search'));
   await input.fill('login');
   await expect(page.locator('[data-testid^="ade-archived-find-option-"]')).toHaveCount(1);
   await expect(page.locator('[data-testid^="ade-archived-find-option-"]')).toContainText(
@@ -50,7 +50,7 @@ test('the archived finder lists archived tasks and filters them', async ({ relau
 test('the archived finder matches a task by its Jira key', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await page.locator(t('ade-archived-find')).click();
-  await page.getByPlaceholder('Find archived task').fill('KIRA-77');
+  await page.locator(t('ade-archived-find-search')).fill('KIRA-77');
   await expect(page.locator('[data-testid^="ade-archived-find-option-"]')).toHaveCount(1);
   await expect(page.locator('[data-testid^="ade-archived-find-option-"]')).toContainText(
     'Fix login redirect loop',
