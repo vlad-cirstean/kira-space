@@ -31,3 +31,43 @@ Not started: A2 (search, filter, copy menu, masks; 18 specs), A3 (staged edits; 
 
 Known differences: a restored tab loads as soon as its connection is up (no per-tab hydrated
 flag); only `data:invalidate`, `cache:*` and `ping` have the 30 s timeout.
+
+## A1 to A3 (High tier)
+
+Branch `stream/p961-a`, on `chapter/v0.4.6`. Replaces the "A1 left" and "Not started" lists above.
+
+Landed: cell and insert editing, staged edits, commit, discard, preview, cell and header menus,
+copy formats, search and filter, value filter, column menu, masks, FK/PK navigation, scrollbars,
+run state, connection colour, row colouring, `GridMarks` for a second grid.
+
+Specs: 47 of 61 pass and left `gpui-pending.json`. The 14 left:
+
+- `grid-commit-in-flight`, `grid-connection-drop` (1 each): cell editor panel, wave 2.
+- `grid-copy-menu` (1): console results must use `GridMarks::CONSOLE_RESULT` (stream B).
+- `grid-staged-close` (3): console close confirmation (stream B).
+- `tab-filter-state` (4): stream, browse, definition and HTTP views, other view kinds, wave 2.
+- `interaction` (1): menu separator mark needs `data-slot` (kira-ui).
+- `mutations` (1): `DiffView` paints text no mark records (kira-editor). Passes to the end with the
+  diff hidden.
+- `op-ids` (1): v7 operation ids (kira-core) and a status-bar operations widget.
+- `row-coloring` (1): `SettingsStore` must apply the `Set` reply (kira-core).
+
+Review targets: `kira-data/src/grid/{edit,dirty,preview,run_state}.rs`, `kira-studio/src/{pending,
+mask,search}.rs`, `kira-grid/src/clipboard.rs` (no masked value may reach the clipboard).
+
+Spec changes: web-only reads are in `tests/ui/studio/support/webOnly.ts`, each with a lock row.
+
+Differences from web: scrollbar is hand-drawn (`gpui-component` takes `f32`); a restored tab loads
+as soon as its connection is up; filter by value is off on masked columns; Escape in column search
+closes the popover at once; preview diff pretty-prints JSON only; cell editor panel is not built.
+
+Open:
+
+- Console find toolbar: `grid/find.rs` is still tied to `DataView`. Its host shape depends on the
+  console's row source and redraw, so one writer should change both.
+- `rs.prod` clones with `console/` (four pairs in `kira-data`) and `examples/grid` (three pairs in
+  `kira-grid/src/clipboard.rs`).
+- `lint -p` of the stream's crates stops on `kira-ui/src/panel/split.rs:132`
+  (`too_many_arguments`, from `951011c73`). Clean with that one warning allowed locally.
+- `lint:rules` reds in `kira-shell`: `skips` and `tokens`.
+
