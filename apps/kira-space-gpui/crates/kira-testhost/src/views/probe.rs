@@ -1,11 +1,13 @@
-//! One view with every case the driver contract needs: text shapes, clicks that must wait,
-//! visibility, focus and typing, timers and calls, and ways to fail.
+//! The view of the driver contract: the same screen as `driver/contract/probe/index.html`, one
+//! test id for one. Text shapes, clicks that must wait, visibility, focus and typing, timers and
+//! calls, and ways to fail.
 
+use std::cell::RefCell;
 use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
-    AppContext as _, ClipboardItem, Context, Entity, FocusHandle, InteractiveElement as _,
+    AppContext as _, ClipboardItem, Context, Div, Entity, FocusHandle, InteractiveElement as _,
     IntoElement, KeyBinding, KeyDownEvent, ParentElement as _, Render, Role, ScrollHandle,
     SharedString, StatefulInteractiveElement as _, Styled as _, Task, Toggled, Window, actions,
     div, px, rgb,
@@ -21,47 +23,68 @@ actions!(probe, [FocusNext, FocusPrev]);
 
 const CONTEXT: &str = "Probe";
 const DEBOUNCE: Duration = Duration::from_millis(300);
-const SHORT: Duration = Duration::from_millis(100);
-const POPUP: Duration = Duration::from_millis(200);
-const ROWS: usize = 20;
-const OPTIONS: [&str; 3] = ["red", "green", "blue"];
+const TICK: Duration = Duration::from_millis(100);
+const ARM: Duration = Duration::from_millis(1000);
+const POPUP: Duration = Duration::from_millis(500);
+const ROWS: usize = 50;
+
+thread_local! {
+    /// What the `leak` button keeps past the window: the host reports it when the view closes.
+    static KEPT: RefCell<Vec<Entity<()>>> = const { RefCell::new(Vec::new()) };
+}
 
 #[derive(Default)]
 pub(crate) struct Probe {
-    clicks: usize,
-    enabled_later: bool,
+    plain: usize,
+    later: bool,
+    later_clicked: bool,
     popup: bool,
-    under_clicks: usize,
+    under: usize,
+    picked: Option<usize>,
     removed: bool,
     checked: bool,
-    select_open: bool,
-    color: Option<SharedString>,
-    submitted: Option<SharedString>,
+    submitted: SharedString,
     escaped: bool,
-    pasted: Option<SharedString>,
-    searched: Option<SharedString>,
-    ticks: usize,
-    held: Option<SharedString>,
-    results: Vec<SharedString>,
-    late: Option<SharedString>,
+    debounced: SharedString,
+    never: Option<usize>,
+    call_result: SharedString,
+    held_result: Option<SharedString>,
+    answers: Vec<(usize, SharedString)>,
+    event: Option<SharedString>,
     panel: bool,
     raw: bool,
-    name: Option<Entity<InputState>>,
+    open: bool,
+    first: Option<Entity<InputState>>,
     second: Option<Entity<InputState>>,
-    search: Option<Entity<InputState>>,
+    debounce: Option<Entity<InputState>>,
     check_focus: Option<FocusHandle>,
     scroll: ScrollHandle,
-    debounce: Option<Task<()>>,
+    debouncing: Option<Task<()>>,
     ticking: Option<Task<()>>,
-    late_call: Option<Task<()>>,
+    calls: Vec<Task<()>>,
+    held_call: Option<Task<()>>,
+    /// Held so the subscription ends with the view.
+    _events: Option<Task<()>>,
 }
 
+/// What `AppService.Info` answered, or why not.
 fn shown(result: Result<Json, kira_backend::CallError>) -> SharedString {
     match result {
-        Ok(Json::String(text)) => text.into(),
-        Ok(other) => other.to_string().into(),
+        Ok(value) => value["version"]
+            .as_str()
+            .map_or_else(|| value.to_string(), str::to_owned)
+            .into(),
         Err(error) => format!("error: {error}").into(),
     }
+}
+
+/// An element placed in the probe's 1440 x 960 plane.
+fn at(x: f32, y: f32, w: f32, h: f32) -> Div {
+    div().absolute().left(px(x)).top(px(y)).w(px(w)).h(px(h))
+}
+
+fn at_xy(x: f32, y: f32) -> Div {
+    div().absolute().left(px(x)).top(px(y))
 }
 
 impl Probe {
@@ -70,28 +93,28 @@ impl Probe {
             KeyBinding::new("tab", FocusNext, Some(CONTEXT)),
             KeyBinding::new("shift-tab", FocusPrev, Some(CONTEXT)),
         ]);
-        let name = cx.new(|cx| InputState::new(window, cx).placeholder("Name"));
-        let second = cx.new(|cx| InputState::new(window, cx).placeholder("Second"));
-        let search = cx.new(|cx| InputState::new(window, cx).placeholder("Search"));
-        cx.subscribe(&name, |this, state, event: &InputEvent, cx| {
+        let first = cx.new(|cx| InputState::new(window, cx));
+        let second = cx.new(|cx| InputState::new(window, cx));
+        let debounce = cx.new(|cx| InputState::new(window, cx));
+        cx.subscribe(&first, |this, state, event: &InputEvent, cx| {
             if matches!(event, InputEvent::PressEnter { .. }) {
-                this.submitted = Some(state.read(cx).value());
+                this.submitted = state.read(cx).value();
             }
             cx.notify();
         })
         .detach();
         cx.subscribe(&second, |_, _, _: &InputEvent, cx| cx.notify())
             .detach();
-        cx.subscribe(&search, |this, state, event: &InputEvent, cx| {
+        cx.subscribe(&debounce, |this, state, event: &InputEvent, cx| {
             if !matches!(event, InputEvent::Change) {
                 return;
             }
             let value = state.read(cx).value();
             // A new keystroke drops the pending run.
-            this.debounce = Some(cx.spawn(async move |this, cx| {
+            this.debouncing = Some(cx.spawn(async move |this, cx| {
                 cx.background_executor().timer(DEBOUNCE).await;
                 this.update(cx, |this, cx| {
-                    this.searched = Some(value);
+                    this.debounced = value;
                     cx.notify();
                 })
                 .ok();
@@ -99,12 +122,31 @@ impl Probe {
             cx.notify();
         })
         .detach();
+        let pushed = cx.global::<Env>().backend.events();
+        let events = cx.spawn(async move |this, cx| {
+            while let Ok(event) = pushed.recv().await {
+                if event.channel != "probe:event" {
+                    continue;
+                }
+                let words = event.payload["text"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned();
+                this.update(cx, |this, cx| {
+                    this.event = Some(words.into());
+                    cx.notify();
+                })
+                .ok();
+            }
+        });
         Self {
             panel: true,
-            name: Some(name),
+            first: Some(first),
             second: Some(second),
-            search: Some(search),
+            debounce: Some(debounce),
             check_focus: Some(cx.focus_handle().tab_stop(true)),
+            held_result: Some("none".into()),
+            _events: Some(events),
             ..Self::default()
         }
     }
@@ -122,13 +164,14 @@ impl Probe {
         .detach();
     }
 
-    fn call(
+    /// `AppService.Info` with `args`; `take` gets what it answered.
+    fn info(
         cx: &mut Context<Self>,
-        method: &'static str,
-        take: fn(&mut Self, SharedString),
+        args: Json,
+        take: impl FnOnce(&mut Self, SharedString) + 'static,
     ) -> Task<()> {
         let backend: Arc<dyn Backend> = cx.global::<Env>().backend.clone();
-        let call = backend.call_raw(method, Json::Array(Vec::new()));
+        let call = backend.call_raw("AppService.Info", Json::Array(vec![args]));
         cx.spawn(async move |this, cx| {
             let result = shown(call.await);
             this.update(cx, |this, cx| {
@@ -139,350 +182,412 @@ impl Probe {
         })
     }
 
-    fn texts(&self) -> impl IntoElement {
-        let items = ["alpha", "beta", "gamma"]
-            .map(|name| mark("item", div().child(text(format!("item {name}")))).data("name", name));
+    fn words(&self) -> impl IntoElement {
+        let word = |index: usize, name: &'static str| {
+            mark("word", div().child(text(name))).data("index", index.to_string())
+        };
+        let item = |id: &'static str, name: &'static str, tag: Option<&'static str>| {
+            mark(
+                "item",
+                div()
+                    .flex()
+                    .gap_1()
+                    .h(px(20.))
+                    .child(mark("item-name", div().child(text(name))))
+                    .children(tag.map(|tag| mark("item-tag", div().child(text(tag))))),
+            )
+            .data("id", id)
+        };
         div()
-            .child(mark("greeting", div().child(text("Hello World"))))
-            .child(mark("whitespace", div().child(text("  spaced    out  "))))
+            .child(mark(
+                "words",
+                at(20., 20., 300., 20.)
+                    .flex()
+                    .gap_2()
+                    .child(word(0, "alpha"))
+                    .child(word(1, "beta"))
+                    .child(word(2, "gamma")),
+            ))
+            .child(mark(
+                "spaced",
+                at(20., 50., 300., 20.).child(text("  two   spaces  ")),
+            ))
             .child(mark(
                 "wrapped",
-                div()
-                    .w(px(120.))
-                    .child(text("a line long enough to wrap onto a second one")),
+                at_xy(20., 80.)
+                    .w(px(80.))
+                    .child(text("one two three four five six")),
             ))
             .child(mark(
-                "pieces",
-                div().flex().child(text("Con")).child(text("cat")),
-            ))
-            .child(mark("list", div().flex().gap_2().children(items)))
-            .child(mark(
-                "card",
-                div().child(mark("badge", div().child(text("new")))),
-            ))
-            .child(mark("twin", div().child(text("twin"))))
-            .child(mark("twin", div().child(text("twin"))))
-            .child(mark(
-                "swatch",
-                div()
-                    .w(px(40.))
-                    .h(px(10.))
-                    .bg(rgb(0x336699))
-                    .border_1()
-                    .border_color(rgb(0xff8800)),
+                "list",
+                at_xy(20., 150.)
+                    .w(px(200.))
+                    .child(item("a", "Apple", None))
+                    .child(item("b", "Banana", Some("new")))
+                    .child(item("c", "Cherry", None)),
             ))
     }
 
     fn clicks(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let count = format!("clicked {}", self.clicks);
-        let under = format!("under {}", self.under_clicks);
+        let popup = self.popup.then(|| {
+            mark(
+                "popup",
+                at(125., 355., 110., 34.)
+                    .occlude()
+                    .bg(rgb(0xcccccc))
+                    .child(text("popup")),
+            )
+        });
         div()
-            .flex()
-            .flex_wrap()
-            .gap_2()
             .child(
-                button("normal", "Normal").on_click(cx.listener(|this, _, _, cx| {
-                    this.clicks += 1;
-                    cx.notify();
+                at_xy(20., 240.).child(button("plain", "Plain").on_click(cx.listener(
+                    |this, _, _, cx| {
+                        this.plain += 1;
+                        cx.notify();
+                    },
+                ))),
+            )
+            .child(mark(
+                "plain-count",
+                at(130., 244., 60., 16.).child(text(self.plain.to_string())),
+            ))
+            .child(at_xy(20., 270.).child(button("covered", "Covered")))
+            .child(mark(
+                "cover",
+                at(15., 266., 110., 32.)
+                    .occlude()
+                    .bg(rgb(0xeeeeee))
+                    .child(text("cover")),
+            ))
+            .child(at_xy(20., 300.).child(button("disabled", "Disabled").disabled(true)))
+            .child(at_xy(20., 330.).child(button("arm", "Arm").on_click(
+                cx.listener(|_, _, _, cx| Self::later(cx, ARM, |this| this.later = true)),
+            )))
+            .child(
+                at_xy(130., 330.).child(button("later", "Later").disabled(!self.later).on_click(
+                    cx.listener(|this, _, _, cx| {
+                        this.later_clicked = true;
+                        cx.notify();
+                    }),
+                )),
+            )
+            .child(mark(
+                "later-result",
+                at(240., 334., 100., 16.).child(text(if self.later_clicked {
+                    "clicked"
+                } else {
+                    "waiting"
                 })),
-            )
-            .child(mark("count", div().child(text(count))))
+            ))
             .child(
-                div()
-                    .relative()
-                    .child(button("covered", "Covered"))
-                    .child(mark(
-                        "cover",
-                        div().absolute().top_0().left_0().size_full().occlude(),
-                    )),
-            )
-            .child(button("disabled", "Disabled").disabled(true))
-            .child(
-                button("enable", "Enable soon").on_click(cx.listener(|_, _, _, cx| {
-                    Self::later(cx, SHORT, |this| this.enabled_later = true);
-                })),
-            )
-            .child(button("enabled-after-timer", "Later").disabled(!self.enabled_later))
-            .child(
-                button("popup-open", "Popup").on_click(cx.listener(|this, _, _, cx| {
-                    this.popup = true;
-                    cx.notify();
-                    Self::later(cx, POPUP, |this| this.popup = false);
-                })),
+                at_xy(20., 360.).child(button("open-popup", "Open popup").on_click(cx.listener(
+                    |this, _, _, cx| {
+                        this.popup = true;
+                        cx.notify();
+                        Self::later(cx, POPUP, |this| this.popup = false);
+                    },
+                ))),
             )
             .child(
-                div()
-                    .relative()
-                    .child(
-                        button("under", "Under").on_click(cx.listener(|this, _, _, cx| {
-                            this.under_clicks += 1;
-                            cx.notify();
-                        })),
-                    )
-                    .children(self.popup.then(|| {
-                        mark(
-                            "popup",
-                            div()
-                                .absolute()
-                                .top_0()
-                                .left_0()
-                                .size_full()
-                                .occlude()
-                                .bg(rgb(0x444444)),
-                        )
-                    })),
+                at_xy(130., 360.).child(button("under", "Under").on_click(cx.listener(
+                    |this, _, _, cx| {
+                        this.under += 1;
+                        cx.notify();
+                    },
+                ))),
             )
-            .child(mark("under-count", div().child(text(under))))
+            .child(mark(
+                "under-count",
+                at(240., 364., 60., 16.).child(text(self.under.to_string())),
+            ))
+            .children(popup)
     }
 
     fn visibility(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let rows = (0..ROWS).map(|row| {
-            mark("row", div().h(px(20.)).child(text(format!("row {row}"))))
-                .data("index", row.to_string())
-        });
-        div()
-            .flex()
-            .gap_2()
-            .child(mark("zero", div().w(px(0.)).h(px(0.))))
-            .child(
+            mark(
+                "row",
                 div()
-                    .h(px(0.))
-                    .overflow_hidden()
-                    .child(mark("clipped", div().child(text("clipped away")))),
+                    .id(("row", row))
+                    .h(px(20.))
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.picked = Some(row);
+                        cx.notify();
+                    }))
+                    .child(text(format!("row {row}"))),
             )
+            .data("row", row.to_string())
+        });
+        let picked = self
+            .picked
+            .map_or_else(|| "none".to_owned(), |row| format!("row {row}"));
+        div()
             .child(
                 mark(
                     "scroller",
-                    div()
+                    at(400., 20., 200., 100.)
                         .id("scroller")
-                        .w(px(160.))
-                        .h(px(100.))
                         .overflow_y_scroll()
                         .track_scroll(&self.scroll)
                         .children(rows),
                 )
                 .scroll(&self.scroll),
             )
-            .children((!self.removed).then(|| mark("removable", div().child(text("here for now")))))
+            .child(mark(
+                "picked",
+                at(400., 130., 200., 16.).child(text(picked)),
+            ))
+            .child(mark("zero", at(400., 160., 0., 0.)))
             .child(
-                button("remove", "Remove").on_click(cx.listener(|this, _, _, cx| {
-                    this.removed = true;
-                    cx.notify();
-                })),
+                at(400., 170., 50., 20.).overflow_hidden().child(mark(
+                    "clipper",
+                    div()
+                        .size_full()
+                        .child(mark("clipped", at(100., 0., 40., 16.).child(text("gone")))),
+                )),
+            )
+            .children((!self.removed).then(|| {
+                mark(
+                    "removable",
+                    at(400., 200., 100., 16.).child(text("removable")),
+                )
+            }))
+            .child(
+                at_xy(510., 196.).child(button("remove", "Remove").on_click(cx.listener(
+                    |this, _, _, cx| {
+                        this.removed = true;
+                        cx.notify();
+                    },
+                ))),
             )
     }
 
     fn typing(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let inputs = [
-            ("name", &self.name),
-            ("second", &self.second),
-            ("search", &self.search),
-        ]
-        .into_iter()
-        .filter_map(|(id, state)| Some(div().w(px(160.)).child(text_input(id, state.as_ref()?))));
+        let input =
+            |id: &'static str, label: &'static str, y: f32, state: &Option<Entity<InputState>>| {
+                state
+                    .as_ref()
+                    .map(|state| at(400., y, 200., 24.).child(text_input(id, state).label(label)))
+            };
         let toggled = if self.checked {
             Toggled::True
         } else {
             Toggled::False
         };
-        let toggle = |this: &mut Self, cx: &mut Context<Self>| {
-            this.checked = !this.checked;
-            cx.notify();
-        };
         let checkbox = self.check_focus.as_ref().map(|focus| {
             mark(
-                "agree",
-                div()
-                    .id("agree")
+                "checkbox",
+                at(400., 340., 16., 16.)
+                    .id("checkbox")
                     .role(Role::CheckBox)
-                    .aria_label("Agree")
+                    .aria_label("Check")
                     .aria_toggled(toggled)
                     .track_focus(focus)
-                    .on_click(cx.listener(move |this, _, _, cx| toggle(this, cx)))
-                    .child(text(if self.checked {
-                        "[x] Agree"
-                    } else {
-                        "[ ] Agree"
-                    })),
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.checked = !this.checked;
+                        cx.notify();
+                    }))
+                    .child(text(if self.checked { "x" } else { " " })),
             )
             .focus(focus)
         });
         div()
-            .flex()
-            .flex_wrap()
-            .gap_2()
             .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
                 if event.keystroke.key == "escape" {
                     this.escaped = true;
                     cx.notify();
                 }
             }))
-            .children(inputs)
+            .children(input("first-input", "First", 240., &self.first))
+            .children(input("second-input", "Second", 270., &self.second))
+            .child(mark(
+                "submitted",
+                at(400., 300., 200., 16.).child(text(self.submitted.clone())),
+            ))
+            .child(mark(
+                "escaped",
+                at(400., 320., 200., 16.).child(text(if self.escaped { "yes" } else { "no" })),
+            ))
             .children(checkbox)
-            .children(self.submitted.as_ref().map(|value| {
-                mark(
-                    "submitted",
-                    div().child(text(format!("submitted: {value}"))),
-                )
-            }))
-            .children(
-                self.escaped
-                    .then(|| mark("escaped", div().child(text("escaped")))),
-            )
-            .children(
-                self.searched
-                    .as_ref()
-                    .map(|value| mark("searched", div().child(text(format!("searched: {value}"))))),
-            )
-    }
-
-    fn choosing(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let chosen = self.color.clone().unwrap_or_else(|| "none".into());
-        let options = self.select_open.then(|| {
-            let items = OPTIONS.map(|color| {
-                mark(
-                    "option",
-                    div()
-                        .id(color)
-                        .role(Role::ListBoxOption)
-                        .aria_selected(self.color.as_deref() == Some(color))
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.color = Some(color.into());
-                            this.select_open = false;
-                            cx.notify();
-                        }))
-                        .child(text(color)),
-                )
-                .data("value", color)
-            });
-            mark(
-                "options",
-                div().id("options").role(Role::ListBox).children(items),
-            )
-        });
-        div()
-            .flex()
-            .gap_2()
             .child(
-                button("select", chosen).on_click(cx.listener(|this, _, _, cx| {
-                    this.select_open = !this.select_open;
-                    cx.notify();
-                })),
+                at_xy(400., 370.).child(button("copy", "Copy").on_click(cx.listener(
+                    |_, _, _, cx| cx.write_to_clipboard(ClipboardItem::new_string("copied".into())),
+                ))),
             )
-            .children(options)
-            .child(button("copy", "Copy").on_click(cx.listener(|_, _, _, cx| {
-                cx.write_to_clipboard(ClipboardItem::new_string("copied text".into()));
-            })))
+            .children(input("debounce", "Debounce", 400., &self.debounce))
+            .child(mark(
+                "debounced",
+                at(400., 430., 200., 16.).child(text(self.debounced.clone())),
+            ))
             .child(
-                button("paste", "Paste").on_click(cx.listener(|this, _, _, cx| {
-                    this.pasted = cx
-                        .read_from_clipboard()
-                        .and_then(|item| item.text())
-                        .map(Into::into);
-                    cx.notify();
+                at_xy(400., 450.).child(button("never", "Never").on_click(cx.listener(
+                    |this, _, _, cx| {
+                        this.never = Some(0);
+                        this.ticking = Some(cx.spawn(async move |this, cx| {
+                            loop {
+                                cx.background_executor().timer(TICK).await;
+                                let alive = this.update(cx, |this, cx| {
+                                    this.never = this.never.map(|ticks| ticks + 1);
+                                    cx.notify();
+                                });
+                                if alive.is_err() {
+                                    return;
+                                }
+                            }
+                        }));
+                        cx.notify();
+                    },
+                ))),
+            )
+            .child(mark(
+                "never-state",
+                at(510., 454., 100., 16.).child(text(match self.never {
+                    None => "idle".to_owned(),
+                    Some(0) => "armed".to_owned(),
+                    Some(ticks) => format!("tick {ticks}"),
                 })),
-            )
-            .children(
-                self.pasted
-                    .as_ref()
-                    .map(|value| mark("pasted", div().child(text(value.clone())))),
-            )
+            ))
     }
 
     fn calling(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let ticks = format!("ticks {}", self.ticks);
-        let results = self
-            .results
-            .iter()
-            .map(|result| mark("result", div().child(text(result.clone()))));
+        let answers = self.answers.iter().map(|(n, version)| {
+            mark("answer", div().child(text(version.clone()))).data("n", n.to_string())
+        });
         let panel = self.panel.then(|| {
             mark(
                 "panel",
-                div()
-                    .flex()
-                    .gap_2()
+                at(700., 60., 500., 60.)
                     .child(
-                        button("late", "Load late").on_click(cx.listener(|this, _, _, cx| {
-                            this.late_call =
-                                Some(Self::call(cx, "Probe.late", |this, v| this.late = Some(v)));
-                        })),
+                        at_xy(0., 0.).child(button("call-held", "Call held").on_click(
+                            cx.listener(|this, _, _, cx| {
+                                this.held_call = Some(Self::info(
+                                    cx,
+                                    serde_json::json!({ "held": true }),
+                                    |this, answer| this.held_result = Some(answer),
+                                ));
+                            }),
+                        )),
                     )
-                    .child(button("close-panel", "Close panel").on_click(cx.listener(
-                        |this, _, _, cx| {
-                            this.panel = false;
-                            this.late_call = None;
-                            cx.notify();
-                        },
-                    ))),
+                    .child(mark(
+                        "held-result",
+                        at(110., 4., 300., 16.)
+                            .child(text(self.held_result.clone().unwrap_or_default())),
+                    )),
             )
         });
         div()
-            .flex()
-            .flex_wrap()
-            .gap_2()
             .child(
-                button("tick", "Tick").on_click(cx.listener(|this, _, _, cx| {
-                    this.ticking = Some(cx.spawn(async move |this, cx| {
-                        loop {
-                            cx.background_executor().timer(SHORT).await;
-                            let alive = this.update(cx, |this, cx| {
-                                this.ticks += 1;
-                                cx.notify();
-                            });
-                            if alive.is_err() {
-                                return;
-                            }
-                        }
-                    }));
-                })),
+                at_xy(700., 20.).child(button("call", "Call").on_click(cx.listener(
+                    |this, _, _, cx| {
+                        this.calls
+                            .push(Self::info(cx, serde_json::json!({}), |this, a| {
+                                this.call_result = a;
+                            }));
+                    },
+                ))),
             )
-            .child(mark("ticks", div().child(text(ticks))))
-            .child(
-                button("held", "Held call").on_click(cx.listener(|_, _, _, cx| {
-                    Self::call(cx, "Probe.held", |this, v| this.held = Some(v)).detach();
-                })),
-            )
-            .children(
-                self.held
-                    .as_ref()
-                    .map(|value| mark("held-result", div().child(text(value.clone())))),
-            )
-            .child(
-                button("two", "Two calls").on_click(cx.listener(|_, _, _, cx| {
-                    for method in ["Probe.first", "Probe.second"] {
-                        Self::call(cx, method, |this, v| this.results.push(v)).detach();
-                    }
-                })),
-            )
-            .children(results)
+            .child(mark(
+                "call-result",
+                at(810., 24., 400., 16.).child(text(self.call_result.clone())),
+            ))
             .children(panel)
-            .children(
-                self.late
-                    .as_ref()
-                    .map(|value| mark("late-result", div().child(text(value.clone())))),
+            .child(
+                at_xy(700., 130.).child(button("close-panel", "Close").on_click(cx.listener(
+                    |this, _, _, cx| {
+                        this.panel = false;
+                        this.held_call = None;
+                        cx.notify();
+                    },
+                ))),
             )
+            .child(
+                at_xy(700., 170.).child(button("call-two", "Call two").on_click(cx.listener(
+                    |this, _, _, cx| {
+                        for n in 1..=2_usize {
+                            this.calls.push(Self::info(
+                                cx,
+                                serde_json::json!({ "n": n }),
+                                move |this, a| this.answers.push((n, a)),
+                            ));
+                        }
+                    },
+                ))),
+            )
+            .child(mark("answers", at(700., 200., 300., 60.).children(answers)))
     }
 
-    fn failing(cx: &mut Context<Self>) -> impl IntoElement {
+    fn failing(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let open = self.open;
         div()
-            .flex()
-            .gap_2()
-            .child(button("panic", "Panic").on_click(cx.listener(|_, _, _, _| {
-                panic!("probe: asked to panic");
-            })))
             .child(
-                button("log-error", "Log error").on_click(cx.listener(|_, _, _, _| {
-                    log::error!("probe: asked to log an error");
-                })),
+                at_xy(810., 270.).child(button("leak", "Leak").on_click(cx.listener(
+                    |_, _, _, cx| {
+                        let kept = cx.new(|_| ());
+                        KEPT.with_borrow_mut(|all| all.push(kept));
+                    },
+                ))),
             )
+            .child(
+                at_xy(700., 270.).child(
+                    button("log-error", "Log error")
+                        .on_click(cx.listener(|_, _, _, _| log::error!("probe logged error"))),
+                ),
+            )
+            .child(at_xy(700., 300.).child(
+                button("panic", "Panic").on_click(cx.listener(|_, _, _, _| panic!("probe panic"))),
+            ))
+            .child(mark(
+                "event",
+                at(700., 340., 300., 16.).child(text(
+                    self.event.clone().unwrap_or_else(|| "no event".into()),
+                )),
+            ))
+            .child(
+                at_xy(700., 370.).child(button("raw", "Raw").on_click(cx.listener(
+                    |this, _, _, cx| {
+                        this.raw = true;
+                        cx.notify();
+                    },
+                ))),
+            )
+            // Drawn without `text`: what `rawText` must report.
+            .children(
+                self.raw
+                    .then(|| at(810., 374., 200., 16.).child("unmarked words")),
+            )
+            .child(mark("twin", at(700., 410., 100., 16.).child(text("one"))))
+            .child(mark("twin", at(700., 430., 100., 16.).child(text("two"))))
             // Its value says other than what it draws.
-            .child(mark("lying", div().child(text("drawn"))).data("value", "claimed"))
             .child(
-                button("raw", "Show raw text").on_click(cx.listener(|this, _, _, cx| {
-                    this.raw = true;
-                    cx.notify();
-                })),
+                mark(
+                    "lying",
+                    at(700., 460., 100., 16.)
+                        .text_color(rgb(0xcc0000))
+                        .bg(rgb(0xdddddd))
+                        .child(text("Red")),
+                )
+                .data("label", "Green"),
             )
+            .child(mark(
+                "toggle",
+                at_xy(700., 490.)
+                    .id("toggle")
+                    .role(Role::Button)
+                    .aria_expanded(open)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.open = !this.open;
+                        cx.notify();
+                    }))
+                    .child(text("Toggle")),
+            ))
+            .child(mark(
+                "tab",
+                at(700., 520., 100., 16.)
+                    .id("tab")
+                    .role(Role::Tab)
+                    .aria_selected(open)
+                    .child(text("Tab")),
+            ))
     }
 }
 
@@ -494,20 +599,14 @@ impl Render for Probe {
                 .key_context(CONTEXT)
                 .on_action(cx.listener(|_, _: &FocusNext, window, cx| window.focus_next(cx)))
                 .on_action(cx.listener(|_, _: &FocusPrev, window, cx| window.focus_prev(cx)))
+                .relative()
                 .size_full()
-                .flex()
-                .flex_col()
-                .gap_2()
-                .p_2()
-                .child(self.texts())
+                .child(self.words())
                 .child(self.clicks(cx))
                 .child(self.visibility(cx))
                 .child(self.typing(cx))
-                .child(self.choosing(cx))
                 .child(self.calling(cx))
-                .child(Self::failing(cx))
-                // Drawn without `text`: what `rawText` must report.
-                .children(self.raw.then_some("unrecorded raw text")),
+                .child(self.failing(cx)),
         )
     }
 }

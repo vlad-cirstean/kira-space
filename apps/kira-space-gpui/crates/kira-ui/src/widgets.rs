@@ -86,6 +86,7 @@ impl RenderOnce for Button {
 pub struct TextInput {
     testid: SharedString,
     state: Entity<InputState>,
+    label: Option<SharedString>,
     disabled: bool,
 }
 
@@ -93,11 +94,19 @@ pub fn text_input(testid: impl Into<SharedString>, state: &Entity<InputState>) -
     TextInput {
         testid: testid.into(),
         state: state.clone(),
+        label: None,
         disabled: false,
     }
 }
 
 impl TextInput {
+    /// The name a spec finds the input by.
+    #[must_use]
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = Some(label.into());
+        self
+    }
+
     #[must_use]
     pub fn disabled(mut self, disabled: bool) -> Self {
         self.disabled = disabled;
@@ -112,9 +121,9 @@ impl RenderOnce for TextInput {
         let widget = Widget {
             disabled: self.disabled,
             role: Some(Role::TextInput),
+            label: self.label,
             value: Some(state.value()),
             placeholder: Some(presentation.placeholder().clone()).filter(|text| !text.is_empty()),
-            ..Widget::default()
         };
         let focus = presentation.focus_handle().clone();
         mark(self.testid, Input::new(&self.state).disabled(self.disabled))
