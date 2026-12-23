@@ -8,10 +8,9 @@ use kira_wire::model::TabRecord;
 
 use super::store::TabsStore;
 use super::{OpenTab, Opened, TabAccess, Tabs};
-use crate::windows::WindowRole;
 
-/// The open windows' stores. A query about a workspace goes to the main window's store, which owns
-/// the repository workspaces; `find` and `activate` look in every window.
+/// The open windows' stores. A query about a workspace names its window; `find` and `activate`
+/// look in every window.
 #[derive(Default)]
 pub struct AppTabs {
     stores: RefCell<Vec<(String, Entity<TabsStore>)>>,
@@ -46,13 +45,7 @@ impl TabStores {
     }
 
     pub fn store(window_key: &str, cx: &App) -> Option<Entity<TabsStore>> {
-        cx.global::<Self>()
-            .0
-            .stores
-            .borrow()
-            .iter()
-            .find(|(key, _)| key == window_key)
-            .map(|(_, store)| store.clone())
+        cx.global::<Self>().0.of(window_key)
     }
 }
 
@@ -65,12 +58,12 @@ impl AppTabs {
             .collect()
     }
 
-    fn main(&self, cx: &App) -> Option<Entity<TabsStore>> {
-        let all = self.all();
-        all.iter()
-            .find(|s| s.read(cx).window().role == WindowRole::Main)
-            .or_else(|| all.first())
-            .cloned()
+    fn of(&self, window: &str) -> Option<Entity<TabsStore>> {
+        self.stores
+            .borrow()
+            .iter()
+            .find(|(key, _)| key == window)
+            .map(|(_, store)| store.clone())
     }
 
     fn holding(&self, id: &str, cx: &App) -> Option<Entity<TabsStore>> {
@@ -85,8 +78,8 @@ impl TabAccess for AppTabs {
         self.holding(id, cx)?.read(cx).tab(id).cloned()
     }
 
-    fn list(&self, workspace: &str, cx: &App) -> Vec<TabRecord> {
-        self.main(cx).map_or_else(Vec::new, |store| {
+    fn list(&self, window: &str, workspace: &str, cx: &App) -> Vec<TabRecord> {
+        self.of(window).map_or_else(Vec::new, |store| {
             store
                 .read(cx)
                 .tabs_for_workspace(workspace)
@@ -96,8 +89,8 @@ impl TabAccess for AppTabs {
         })
     }
 
-    fn active_id(&self, workspace: &str, cx: &App) -> Option<String> {
-        self.main(cx)?
+    fn active_id(&self, window: &str, workspace: &str, cx: &App) -> Option<String> {
+        self.of(window)?
             .read(cx)
             .active_id(workspace)
             .map(str::to_owned)
@@ -109,13 +102,8 @@ impl TabAccess for AppTabs {
         }
     }
 
-    fn open(&self, tab: OpenTab, cx: &mut App) -> Opened {
-        match self.main(cx) {
-            Some(store) => store.update(cx, |store, cx| store.open(tab, cx)),
-            None => Opened {
-                id: String::new(),
-                reused: false,
-            },
-        }
+    fn open(&self, window: &str, tab: OpenTab, cx: &mut App) -> Option<Opened> {
+        let store = self.of(window)?;
+        Some(store.update(cx, |store, cx| store.open(tab, cx)))
     }
 }

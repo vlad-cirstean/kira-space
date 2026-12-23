@@ -225,7 +225,7 @@ impl TabKind for SpaceKind {
         }
     }
 
-    fn persisted(&self) -> bool {
+    fn persisted(&self, _tab: &TabRecord) -> bool {
         !matches!(self.kind, TERMINAL | SCRIPT_RUN)
     }
 

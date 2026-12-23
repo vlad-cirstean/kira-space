@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 /// Output queued per tab before a sink attaches; the oldest chunk drops past this.
 pub const DRAIN_LIMIT_BYTES: usize = 256 * 1024;
 
+/// Receives a terminal's output while the registry is borrowed: never read the registry from it.
 type Sink = Box<dyn FnMut(&[u8])>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -140,17 +141,15 @@ impl Terminals {
         }
     }
 
-    /// Running claim of a terminal no window owns: the session exists from now, output queues
-    /// until [`Terminals::replay_adopted`].
+    /// Claim of a terminal no window owns: the session exists from now, starting until
+    /// [`Terminals::replay_adopted`]; output queues meanwhile.
     pub fn begin_claim(&mut self, tab_id: &str, code_repo_id: &str, cwd: &str, command: &str) {
         self.register(tab_id, code_repo_id, cwd, command);
-        if let Some(session) = self.sessions.get_mut(tab_id) {
-            session.status = Status::Running;
-        }
         self.adopting.insert(tab_id.to_owned(), Vec::new());
     }
 
-    /// A refused claim leaves no trace; the terminal belongs to another window.
+    /// A refused claim: drops the queued output. The session stays for the caller to forget; the
+    /// terminal belongs to another window.
     pub fn end_claim_failed(&mut self, tab_id: &str) {
         self.adopting.remove(tab_id);
     }
@@ -177,22 +176,21 @@ impl Terminals {
 
     /// One terminal event: bytes to a sink or the drain, the end noted, the status applied.
     pub fn receive(&mut self, output: Output) {
-        if !output.bytes.is_empty() {
-            self.route_data(
-                &output.terminal_id,
-                output.bytes.clone(),
-                output.end.unwrap_or(0),
-            );
+        let Output {
+            terminal_id,
+            bytes,
+            end,
+            exited,
+            exit_code,
+            error,
+        } = output;
+        if !bytes.is_empty() {
+            self.route_data(&terminal_id, bytes, end.unwrap_or(0));
         }
-        if let Some(end) = output.end {
-            self.routed_end.insert(output.terminal_id.clone(), end);
+        if let Some(end) = end {
+            self.routed_end.insert(terminal_id.clone(), end);
         }
-        self.apply_status(
-            &output.terminal_id,
-            output.exited,
-            output.exit_code,
-            &output.error,
-        );
+        self.apply_status(&terminal_id, exited, exit_code, &error);
     }
 
     /// Whether every event up to `end` is routed: the move's wait condition.
@@ -307,9 +305,7 @@ impl Terminals {
                 self.deliver(tab_id, bytes);
             }
         }
-        if result.exited {
-            self.apply_status(tab_id, true, result.exit_code, &result.error);
-        }
+        self.apply_status(tab_id, result.exited, result.exit_code, &result.error);
     }
 
     /// Target side of a tab move: re-creates the entry. Returns whether the terminal is running

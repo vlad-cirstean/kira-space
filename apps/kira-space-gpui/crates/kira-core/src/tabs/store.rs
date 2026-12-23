@@ -6,13 +6,13 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{App, Context, EventEmitter, Global, Task};
-use kira_backend::Call;
+use kira_backend::{Call, CallError};
 use kira_query::client;
 use kira_wire::Json;
 use kira_wire::bridge::{self, TabsListArgs, TabsSaveArgs};
 use kira_wire::model::TabRecord;
 
-use super::save::Saves;
+use super::save::{Saves, Snapshot};
 use super::selection::TabSelection;
 use super::{OpenTab, Opened, TabKind};
 use crate::ids::new_uuid;
@@ -77,6 +77,9 @@ pub struct TabsStore {
     saves: Saves,
     debounce: Debounce<Self>,
     selection: TabSelection,
+    /// The saved tabs were read. Until then nothing is saved: a save would replace the stored
+    /// list with the few tabs opened since.
+    hydrated: bool,
     _flush: FlushHandle,
 }
 
@@ -159,6 +162,7 @@ impl TabsStore {
             saves: Saves::default(),
             debounce: Debounce::new(SAVE_DELAY),
             selection: TabSelection::default(),
+            hydrated: false,
             _flush: flush,
         }
     }
@@ -234,8 +238,9 @@ impl TabsStore {
 
     // --- restore ---
 
-    /// Reads the saved tabs of the window.
-    pub fn hydrate(&mut self, cx: &mut Context<Self>) -> Task<()> {
+    /// Reads the saved tabs of the window. A failure leaves the store unhydrated and unsaving; the
+    /// boot step reports it.
+    pub fn hydrate(&mut self, cx: &mut Context<Self>) -> Task<Result<(), CallError>> {
         let call = client::call(
             bridge::TABS_SERVICE_LIST,
             (TabsListArgs {
@@ -243,17 +248,17 @@ impl TabsStore {
             },),
             cx,
         );
-        cx.spawn(async move |this, cx| match call.await {
-            Ok(raw) => {
-                this.update(cx, |store, cx| store.apply_listed(raw, cx))
-                    .ok();
-            }
-            Err(error) => log::error("tabs", "cannot read the saved tabs", Some(&error)),
+        cx.spawn(async move |this, cx| {
+            let raw = call.await?;
+            this.update(cx, |store, cx| store.apply_listed(raw, cx))
+                .ok();
+            Ok(())
         })
     }
 
     /// Takes the saved tabs. A row whose state does not parse resets to its kind's default.
     pub fn apply_listed(&mut self, raw: Vec<TabRecord>, cx: &mut Context<Self>) {
+        self.hydrated = true;
         self.tabs = raw
             .into_iter()
             .map(|mut tab| {
@@ -465,13 +470,16 @@ impl TabsStore {
     // --- close ---
 
     /// Frees what a tab holds: every kind's resources, the registered runtime cleanups and the
-    /// view state kept for it.
+    /// view state kept for it. Runs once the current update ended, so the hooks may read tabs.
     pub fn drop_all_pages(&self, id: &str, cx: &mut App) {
         let kinds: Vec<_> = self.kinds.values().cloned().collect();
-        for kind in kinds {
-            kind.drop_resources(id, cx);
-        }
-        super::runtime::TabRuntime::cleanup(id, cx);
+        let id = id.to_owned();
+        cx.defer(move |cx| {
+            for kind in kinds {
+                kind.drop_resources(&id, cx);
+            }
+            super::runtime::TabRuntime::cleanup(&id, cx);
+        });
     }
 
     fn close_internal(&mut self, id: &str, cx: &mut Context<Self>) {
@@ -957,16 +965,20 @@ impl TabsStore {
 
     // --- save ---
 
-    fn snapshot(&self) -> String {
-        let saved: Vec<&TabRecord> = self
-            .tabs
-            .iter()
-            .filter(|t| self.kinds.get(&t.kind).is_none_or(|k| k.persisted()))
-            .collect();
-        serde_json::to_string(&saved).unwrap_or_default()
+    fn snapshot(&self) -> Snapshot {
+        Snapshot::of(
+            self.tabs
+                .iter()
+                .filter(|t| self.kinds.get(&t.kind).is_none_or(|k| k.persisted(t)))
+                .cloned()
+                .collect(),
+        )
     }
 
     fn enqueue_save(&mut self, cx: &mut Context<Self>) -> Done {
+        if !self.hydrated {
+            return Done::ended();
+        }
         let (done, start) = self.saves.queue(self.snapshot());
         if start {
             cx.spawn(async move |this, cx| {
@@ -999,9 +1011,9 @@ impl TabsStore {
         done
     }
 
-    fn next_save(&mut self, cx: &mut Context<Self>) -> Option<(String, Vec<Done>, Call<()>)> {
+    fn next_save(&mut self, cx: &mut Context<Self>) -> Option<(Snapshot, Vec<Done>, Call<()>)> {
         let (snapshot, batch) = self.saves.take()?;
-        let tabs: Vec<TabRecord> = serde_json::from_str(&snapshot).unwrap_or_default();
+        let tabs = snapshot.tabs.clone();
         let call = client::call(
             bridge::TABS_SERVICE_SAVE,
             (TabsSaveArgs {

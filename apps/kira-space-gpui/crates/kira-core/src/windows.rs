@@ -9,15 +9,18 @@ use std::rc::Rc;
 use std::task::{Context, Poll, Waker};
 
 use gpui::{AnyWindowHandle, App, AsyncApp, Global, Subscription};
+use kira_backend::{Call, CallError};
 use kira_query::{client, hub};
 use kira_wire::bridge::{
-    ConfigSyncWindowArgs, LifecycleFlushedArgs, LifecycleWindowFlushedArgs, OpenedFilesWindowArgs,
+    CaptureWindowArgs, ConfigSyncWindowArgs, LifecycleFlushedArgs, LifecycleWindowFlushedArgs,
+    OpenedFilesWindowArgs,
 };
-use kira_wire::{bridge, channels};
+use kira_wire::{adewire, bridge, channels};
 
 use crate::log;
 
-/// What a window shows, set when it opens and never changed.
+/// What a window shows, set when it opens and never changed. One role per window kind of the
+/// web's `mountShell`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum WindowRole {
     #[default]
@@ -26,7 +29,18 @@ pub enum WindowRole {
     OpenedFiles,
     /// The shared-config review.
     ConfigSyncReview,
+    /// The quick-capture popup.
+    Capture,
+    /// The review of one task branch.
+    AdeReview,
+    /// The files of one task branch.
+    TaskFiles,
+    /// A proof window; it boots only what it shows.
+    Proof,
 }
+
+/// A proof window's key starts with this.
+pub const PROOF_WINDOW_PREFIX: &str = "proof-";
 
 /// The key the backend knows a window by, with its role.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -47,8 +61,12 @@ impl WindowIdentity {
         self.role == WindowRole::OpenedFiles
     }
 
-    /// Asks the backend which role `key` has.
-    pub async fn resolve(key: String, cx: &mut AsyncApp) -> Self {
+    /// Asks the backend which role `key` has. A failed call is an error: a guessed role would
+    /// load another window's tabs and save over them.
+    pub async fn resolve(key: String, cx: &mut AsyncApp) -> Result<Self, CallError> {
+        if key.starts_with(PROOF_WINDOW_PREFIX) {
+            return Ok(Self::new(key, WindowRole::Proof));
+        }
         let files = cx.update(|cx| {
             client::call(
                 bridge::OPENED_FILES_SERVICE_IS_FILES_WINDOW,
@@ -58,8 +76,8 @@ impl WindowIdentity {
                 cx,
             )
         });
-        if files.await.unwrap_or(false) {
-            return Self::new(key, WindowRole::OpenedFiles);
+        if files.await? {
+            return Ok(Self::new(key, WindowRole::OpenedFiles));
         }
         let review = cx.update(|cx| {
             client::call(
@@ -70,21 +88,58 @@ impl WindowIdentity {
                 cx,
             )
         });
-        let role = if review.await.unwrap_or(false) {
-            WindowRole::ConfigSyncReview
+        if review.await? {
+            return Ok(Self::new(key, WindowRole::ConfigSyncReview));
+        }
+        let capture = cx.update(|cx| {
+            client::call(
+                bridge::CAPTURE_SERVICE_WINDOW_ITEM,
+                (CaptureWindowArgs {
+                    window_key: key.clone(),
+                },),
+                cx,
+            )
+        });
+        if capture.await?.is_some() {
+            return Ok(Self::new(key, WindowRole::Capture));
+        }
+        let task_review = cx.update(|cx| {
+            client::call(
+                bridge::ADE_TASK_SERVICE_REVIEW_WINDOW_TARGET,
+                (adewire::WindowKeyArgs {
+                    window_key: key.clone(),
+                },),
+                cx,
+            )
+        });
+        if task_review.await?.is_some() {
+            return Ok(Self::new(key, WindowRole::AdeReview));
+        }
+        let task_files = cx.update(|cx| {
+            client::call(
+                bridge::ADE_TASK_SERVICE_FILES_WINDOW_TARGET,
+                (adewire::WindowKeyArgs {
+                    window_key: key.clone(),
+                },),
+                cx,
+            )
+        });
+        let role = if task_files.await?.is_some() {
+            WindowRole::TaskFiles
         } else {
             WindowRole::Main
         };
-        Self::new(key, role)
+        Ok(Self::new(key, role))
     }
 }
 
 struct Entry {
     handle: AnyWindowHandle,
-    role: WindowRole,
+    /// Unknown until the window's boot resolved it.
+    role: Option<WindowRole>,
 }
 
-/// The open windows by backend key.
+/// The open windows by backend key: the one registry of handles and roles.
 #[derive(Default)]
 pub struct Windows {
     by_key: BTreeMap<String, Entry>,
@@ -97,14 +152,17 @@ impl Windows {
         cx.set_global(Self::default());
     }
 
-    pub fn register(identity: &WindowIdentity, handle: AnyWindowHandle, cx: &mut App) {
-        cx.global_mut::<Self>().by_key.insert(
-            identity.key.clone(),
-            Entry {
-                handle,
-                role: identity.role,
-            },
-        );
+    pub fn register(key: &str, handle: AnyWindowHandle, cx: &mut App) {
+        cx.global_mut::<Self>()
+            .by_key
+            .insert(key.to_owned(), Entry { handle, role: None });
+    }
+
+    /// Records the role the window's boot resolved.
+    pub fn set_role(key: &str, role: WindowRole, cx: &mut App) {
+        if let Some(entry) = cx.global_mut::<Self>().by_key.get_mut(key) {
+            entry.role = Some(role);
+        }
     }
 
     pub fn unregister(key: &str, cx: &mut App) {
@@ -116,7 +174,7 @@ impl Windows {
     }
 
     pub fn role(key: &str, cx: &App) -> Option<WindowRole> {
-        cx.global::<Self>().by_key.get(key).map(|e| e.role)
+        cx.global::<Self>().by_key.get(key)?.role
     }
 
     pub fn keys(cx: &App) -> Vec<String> {
@@ -255,16 +313,33 @@ impl FlushBarriers {
         })
     }
 
+    /// Every window the app has: the open ones and any that holds a barrier. One without a barrier
+    /// answers at once.
     fn windows(cx: &App) -> Vec<String> {
-        cx.global::<Self>()
-            .0
-            .borrow()
-            .by_window
-            .iter()
-            .filter(|(_, list)| !list.is_empty())
-            .map(|(key, _)| key.clone())
-            .collect()
+        let mut keys = Windows::keys(cx);
+        keys.extend(cx.global::<Self>().0.borrow().by_window.keys().cloned());
+        keys.sort();
+        keys.dedup();
+        keys
     }
+}
+
+/// Runs the barriers of `key`, then sends the answer.
+fn flush_then_answer(
+    key: String,
+    what: &'static str,
+    answer: impl Fn(String, &mut App) -> Call<()> + 'static,
+    cx: &mut App,
+) {
+    let flushed = FlushBarriers::run(&key, cx);
+    cx.spawn(async move |cx| {
+        flushed.await;
+        let call = cx.update(|cx| answer(key, cx));
+        if let Err(error) = call.await {
+            log::warn("windows", what, Some(&error));
+        }
+    })
+    .detach();
 }
 
 /// The two flush events, held for the app's life.
@@ -281,40 +356,34 @@ impl FlushWiring {
         FlushBarriers::install(cx);
         let app = hub::subscribe(channels::APP_FLUSH_BEFORE_CLOSE, cx, |_, cx| {
             for key in FlushBarriers::windows(cx) {
-                let flushed = FlushBarriers::run(&key, cx);
-                cx.spawn(async move |cx| {
-                    flushed.await;
-                    let call = cx.update(|cx| {
+                flush_then_answer(
+                    key,
+                    "flush answer failed",
+                    |window_key, cx| {
                         client::call(
                             bridge::LIFECYCLE_SERVICE_FLUSHED,
-                            (LifecycleFlushedArgs { window_key: key },),
+                            (LifecycleFlushedArgs { window_key },),
                             cx,
                         )
-                    });
-                    if let Err(error) = call.await {
-                        log::warn("windows", "flush answer failed", Some(&error));
-                    }
-                })
-                .detach();
+                    },
+                    cx,
+                );
             }
         });
         let window = hub::subscribe(channels::WINDOW_FLUSH_BEFORE_CLOSE, cx, |push, cx| {
             let Some(key) = push.window else { return };
-            let flushed = FlushBarriers::run(&key, cx);
-            cx.spawn(async move |cx| {
-                flushed.await;
-                let call = cx.update(|cx| {
+            flush_then_answer(
+                key,
+                "window flush answer failed",
+                |window_key, cx| {
                     client::call(
                         bridge::LIFECYCLE_SERVICE_WINDOW_FLUSHED,
-                        (LifecycleWindowFlushedArgs { window_key: key },),
+                        (LifecycleWindowFlushedArgs { window_key },),
                         cx,
                     )
-                });
-                if let Err(error) = call.await {
-                    log::warn("windows", "window flush answer failed", Some(&error));
-                }
-            })
-            .detach();
+                },
+                cx,
+            );
         });
         cx.set_global(Self {
             _subscriptions: [app, window],
@@ -335,7 +404,7 @@ mod tests {
     use kira_query::{client, hub};
     use kira_wire::{bridge, channels};
 
-    use super::{FlushBarriers, FlushWiring};
+    use super::{FlushBarriers, FlushWiring, Windows};
 
     #[gpui::test]
     fn a_window_flush_answers_after_its_barriers(cx: &mut TestAppContext) {
@@ -383,5 +452,37 @@ mod tests {
         assert!(ended.get());
         assert_eq!(answered(), 1);
         drop(handle);
+    }
+
+    #[gpui::test]
+    fn an_app_flush_answers_for_each_window_with_or_without_a_barrier(cx: &mut TestAppContext) {
+        let fake = Fake::new();
+        fake.on(bridge::LIFECYCLE_SERVICE_FLUSHED, |_| Ok(()));
+        let backend: Arc<dyn Backend> = fake.clone();
+        let handle = cx.add_window(|_, _| gpui::Empty).into();
+        let _barrier = cx.update(|cx| {
+            client::install(backend, cx);
+            hub::install(fake.events(), cx);
+            Windows::install(cx);
+            FlushWiring::install(cx);
+            Windows::register("w1", handle, cx);
+            Windows::register("w2", handle, cx);
+            FlushBarriers::add("w1", |_| Box::pin(async {}), cx)
+        });
+        fake.emit(kira_backend::message::Event {
+            channel: channels::APP_FLUSH_BEFORE_CLOSE.name().into(),
+            window: None,
+            focused: false,
+            payload: serde_json::Value::Null,
+        });
+        cx.run_until_parked();
+        let mut answered: Vec<_> = fake
+            .calls()
+            .iter()
+            .filter(|c| c.method == "LifecycleService.Flushed")
+            .map(|c| c.args[0]["windowKey"].as_str().unwrap().to_owned())
+            .collect();
+        answered.sort();
+        assert_eq!(answered, ["w1", "w2"]);
     }
 }

@@ -10,7 +10,7 @@ use kira_backend::fake::Fake;
 use kira_backend::message::WireError;
 use kira_query::{client, hub};
 use kira_wire::Json;
-use kira_wire::bridge::{self, TabsSaveArgs};
+use kira_wire::bridge::{self, TabsListArgs, TabsSaveArgs};
 use kira_wire::model::TabRecord;
 use serde_json::json;
 
@@ -77,6 +77,13 @@ fn rig(cx: &mut TestAppContext) -> Rig {
 
 /// `answers` false leaves saves open until the test answers them.
 fn rig_with(answers: bool, cx: &mut TestAppContext) -> Rig {
+    let rig = rig_unhydrated(answers, cx);
+    rig.store.update(cx, |s, cx| s.apply_listed(Vec::new(), cx));
+    rig
+}
+
+/// A store whose saved tabs were not read yet.
+fn rig_unhydrated(answers: bool, cx: &mut TestAppContext) -> Rig {
     let fake = Fake::new();
     if answers {
         fake.on(bridge::TABS_SERVICE_SAVE, |_: (TabsSaveArgs,)| Ok(()));
@@ -531,4 +538,117 @@ fn a_row_that_does_not_parse_resets_and_the_rest_restores(cx: &mut TestAppContex
     let saves = rig.saves();
     let saved = saves.last().unwrap()[0]["tabs"].as_array().unwrap().clone();
     assert!(saved.iter().all(|t| t["kind"] != "terminal"));
+}
+
+fn refuse<A: serde::de::DeserializeOwned + 'static>(_: A) -> Result<Vec<TabRecord>, WireError> {
+    Err(WireError {
+        code: "E_FAIL".into(),
+        message: "denied".into(),
+        details: None,
+    })
+}
+
+#[gpui::test]
+fn a_failed_restore_saves_nothing_and_a_flush_answers_at_once(cx: &mut TestAppContext) {
+    let rig = rig_unhydrated(true, cx);
+    rig.fake
+        .on(bridge::TABS_SERVICE_LIST, refuse::<(TabsListArgs,)>);
+    let restored = rig.store.update(cx, |s, cx| s.hydrate(cx));
+    cx.run_until_parked();
+    let failed = Rc::new(Cell::new(false));
+    let flag = failed.clone();
+    cx.update(|cx| {
+        cx.spawn(async move |_| flag.set(restored.await.is_err()))
+            .detach();
+    });
+    cx.run_until_parked();
+    assert!(failed.get(), "the boot step gets the error");
+    rig.file("r1", "a.ts", false, false, cx);
+    cx.run_until_parked();
+    assert!(
+        rig.saves().is_empty(),
+        "a save would replace the stored tabs"
+    );
+    let flushed = cx.update(|cx| FlushBarriers::run("w1", cx));
+    let ended = Rc::new(Cell::new(false));
+    let flag = ended.clone();
+    cx.update(|cx| {
+        cx.spawn(async move |_| {
+            flushed.await;
+            flag.set(true);
+        })
+        .detach();
+    });
+    cx.run_until_parked();
+    assert!(ended.get());
+    assert!(rig.saves().is_empty());
+}
+
+/// Keeps the tabs whose state says `incognito` out of storage.
+struct Private;
+
+impl TabKind for Private {
+    fn kind(&self) -> &'static str {
+        "private"
+    }
+    fn parse(&self, stored: Json) -> Option<Json> {
+        Some(stored)
+    }
+    fn default_state(&self) -> Json {
+        json!({})
+    }
+    fn duplicate(&self, tab: &TabRecord) -> Json {
+        tab.state.clone()
+    }
+    fn title(&self, _: &TabRecord, _: &App) -> SharedString {
+        "private".into()
+    }
+    fn icon(&self, _: &TabRecord, _: &App) -> super::TabIcon {
+        super::TabIcon::Named("lock".into())
+    }
+    fn drop_resources(&self, _: &str, _: &mut App) {}
+    fn persisted(&self, tab: &TabRecord) -> bool {
+        tab.state["incognito"] != true
+    }
+}
+
+#[gpui::test]
+fn a_kind_keeps_one_tab_out_of_storage_by_its_state(cx: &mut TestAppContext) {
+    let rig = rig(cx);
+    let store = cx.update(|cx| {
+        cx.new(|cx| {
+            TabsStore::new(
+                WindowIdentity::new("w2", WindowRole::Main),
+                vec![Rc::new(Private) as Rc<dyn TabKind>],
+                cx,
+            )
+        })
+    });
+    store.update(cx, |s, cx| {
+        s.apply_listed(Vec::new(), cx);
+        for incognito in [false, true] {
+            s.open(
+                OpenTab {
+                    kind: "private".into(),
+                    path: format!("p{incognito}"),
+                    state: json!({ "incognito": incognito }),
+                    ..OpenTab::default()
+                },
+                cx,
+            );
+        }
+    });
+    cx.run_until_parked();
+    let saved = rig
+        .saves()
+        .into_iter()
+        .rfind(|args| args[0]["windowKey"] == "w2")
+        .unwrap();
+    let paths: Vec<_> = saved[0]["tabs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["path"].clone())
+        .collect();
+    assert_eq!(paths, [json!("pfalse")]);
 }

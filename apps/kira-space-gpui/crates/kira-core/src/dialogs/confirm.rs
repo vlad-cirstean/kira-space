@@ -1,4 +1,5 @@
 //! The confirm dialog: one question at a time. A second question settles the first as a decline.
+//! An answer runs once the dialog's update ended, so it may ask the next question.
 
 use gpui::{App, Context, Task};
 
@@ -88,9 +89,7 @@ impl ConfirmDialog {
         answer: impl FnOnce(Choice, &mut App) + 'static,
         cx: &mut Context<Self>,
     ) {
-        if let Some(previous) = self.answer.take() {
-            previous(Choice::Cancel, cx);
-        }
+        let previous = self.answer.take();
         self.title = question.title;
         self.message = question.message;
         self.tone = question.tone;
@@ -103,16 +102,20 @@ impl ConfirmDialog {
         self.answer = Some(Box::new(answer));
         self.open = true;
         cx.notify();
+        if let Some(previous) = previous {
+            cx.defer(move |cx| previous(Choice::Cancel, cx));
+        }
     }
 
     fn finish(&mut self, choice: Choice, cx: &mut Context<Self>) {
-        if let Some(answer) = self.answer.take() {
-            answer(choice, cx);
-        }
+        let answer = self.answer.take();
         self.open = false;
         self.run = None;
         self.task = None;
         cx.notify();
+        if let Some(answer) = answer {
+            cx.defer(move |cx| answer(choice, cx));
+        }
     }
 
     pub fn accept(&mut self, cx: &mut Context<Self>) {
@@ -125,8 +128,9 @@ impl ConfirmDialog {
         };
         self.busy = true;
         self.error = None;
-        let work = run(cx);
         self.task = Some(cx.spawn(async move |this, cx| {
+            // Outside the dialog's update: the work may ask a question itself.
+            let work = cx.update(run);
             let result = work.await;
             this.update(cx, |dialog, cx| {
                 dialog.busy = false;
@@ -196,6 +200,26 @@ mod tests {
             [("first", Choice::Cancel), ("second", Choice::Confirm)]
         );
         assert!(!dialog.read_with(cx, |d, _| d.is_open()));
+    }
+
+    #[gpui::test]
+    fn an_answer_may_ask_the_next_question(cx: &mut TestAppContext) {
+        let dialog = cx.new(|_| ConfirmDialog::default());
+        let again = dialog.clone();
+        dialog.update(cx, |d, cx| {
+            d.ask(
+                question(None),
+                move |_, cx| {
+                    again.update(cx, |d, cx| d.ask(question(None), |_, _| {}, cx));
+                },
+                cx,
+            );
+        });
+        dialog.update(cx, |d, cx| d.accept(cx));
+        assert!(
+            dialog.read_with(cx, |d, _| d.is_open()),
+            "the second question stays"
+        );
     }
 
     #[gpui::test]

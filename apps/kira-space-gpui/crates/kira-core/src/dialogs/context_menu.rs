@@ -173,20 +173,21 @@ impl ContextMenu {
         self.restore_focus.take()
     }
 
-    /// Runs `work` once the menu closed; at once when it is closed. For an item that moves focus
+    /// Runs `work` once the menu closed; when it is closed, once this update ended. It may open a
+    /// menu. For an item that moves focus
     /// itself (inline rename): an open menu traps focus, and closing would take it back.
     pub fn after_close(&mut self, work: impl FnOnce(&mut App) + 'static, cx: &mut Context<Self>) {
         if self.open {
             self.after_close.push(Box::new(work));
         } else {
-            work(cx);
+            cx.defer(work);
         }
     }
 
-    /// The menu calls this once its close has finished.
+    /// The menu calls this once its close has finished. The work runs after this update.
     pub fn run_after_close(&mut self, cx: &mut Context<Self>) {
         for work in std::mem::take(&mut self.after_close) {
-            work(cx);
+            cx.defer(work);
         }
     }
 }
@@ -231,6 +232,22 @@ mod tests {
         assert_eq!(hit.get(), 1);
         let blocked = vec![with_shortcut(id, true, hit.clone())];
         assert!(!cx.update(|cx| run_shortcut(&blocked, id, cx)));
+    }
+
+    #[gpui::test]
+    fn work_after_the_close_may_open_a_menu(cx: &mut TestAppContext) {
+        let menu = cx.new(|_| ContextMenu::default());
+        menu.update(cx, |m, cx| m.open_at(origin(), Vec::new(), None, cx));
+        let again = menu.clone();
+        menu.update(cx, |m, cx| {
+            m.after_close(
+                move |cx| again.update(cx, |m, cx| m.open_at(origin(), Vec::new(), None, cx)),
+                cx,
+            );
+            m.close(cx);
+            m.run_after_close(cx);
+        });
+        assert!(menu.read_with(cx, |m, _| m.is_open()));
     }
 
     #[gpui::test]

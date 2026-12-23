@@ -18,6 +18,8 @@ use gpui::{App, Global, SharedString, Task};
 use kira_wire::Json;
 use kira_wire::model::TabRecord;
 
+use crate::dialogs::context_menu::MenuItem;
+
 /// What a tab shows as its icon.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TabIcon {
@@ -25,6 +27,13 @@ pub enum TabIcon {
     Named(SharedString),
     /// The file whose icon it is.
     File(SharedString),
+}
+
+/// A marker beside a tab's title: a codicon with a tooltip.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TabBadge {
+    pub icon: SharedString,
+    pub tooltip: SharedString,
 }
 
 /// One kind of tab. A tab's state is JSON, the same the web app stores.
@@ -38,14 +47,16 @@ pub trait TabKind {
 
     fn default_state(&self) -> Json;
 
-    /// The state of a copy of `tab`.
+    /// The state of a copy of `tab`. Runs while the tab store is borrowed: never read a tab store
+    /// from here, take what is needed from `tab`.
     fn duplicate(&self, tab: &TabRecord) -> Json;
 
     fn title(&self, tab: &TabRecord, cx: &App) -> SharedString;
 
     fn icon(&self, tab: &TabRecord, cx: &App) -> TabIcon;
 
-    /// True while the tab holds unsaved work, so that closing it asks first.
+    /// True while the tab holds unsaved work, so that closing it asks first. Runs while the tab
+    /// store is borrowed: never read a tab store from here.
     fn is_dirty(&self, _tab_id: &str, _cx: &App) -> bool {
         false
     }
@@ -62,7 +73,8 @@ pub trait TabKind {
         None
     }
 
-    /// Frees what the tab holds, after it closed.
+    /// Frees what the tab holds, after it closed. Runs once the store's update ended, so it may
+    /// read tabs.
     fn drop_resources(&self, tab_id: &str, cx: &mut App);
 
     /// The module whose workspace holds this kind's tabs; `None` for a kind that lives in a
@@ -71,9 +83,25 @@ pub trait TabKind {
         None
     }
 
-    /// False for a kind whose content is a live process: its tabs are never saved.
-    fn persisted(&self) -> bool {
+    /// False for a tab that is never saved: a live process, or a private one. Runs while the tab
+    /// store is borrowed: never read a tab store from here.
+    fn persisted(&self, _tab: &TabRecord) -> bool {
         true
+    }
+
+    /// The token name of the colour on the tab's rail edge, when it has one.
+    fn rail_colour(&self, _tab: &TabRecord) -> Option<SharedString> {
+        None
+    }
+
+    /// A small marker beside the title.
+    fn badge(&self, _tab: &TabRecord, _cx: &App) -> Option<TabBadge> {
+        None
+    }
+
+    /// Entries the kind adds to the tab's context menu.
+    fn menu_extras(&self, _tab: &TabRecord, _cx: &App) -> Vec<MenuItem> {
+        Vec::new()
     }
 
     /// One per app: sorts first and refuses close and move.
@@ -114,14 +142,15 @@ pub struct Opened {
 pub trait TabAccess {
     fn find(&self, id: &str, cx: &App) -> Option<TabRecord>;
 
-    /// The tabs of one workspace slot, in strip order.
-    fn list(&self, workspace: &str, cx: &App) -> Vec<TabRecord>;
+    /// The tabs of one workspace slot of window `window`, in strip order.
+    fn list(&self, window: &str, workspace: &str, cx: &App) -> Vec<TabRecord>;
 
-    fn active_id(&self, workspace: &str, cx: &App) -> Option<String>;
+    fn active_id(&self, window: &str, workspace: &str, cx: &App) -> Option<String>;
 
     fn activate(&self, id: &str, cx: &mut App);
 
-    fn open(&self, tab: OpenTab, cx: &mut App) -> Opened;
+    /// Opens in window `window`; `None` when that window has no tab store.
+    fn open(&self, window: &str, tab: OpenTab, cx: &mut App) -> Option<Opened>;
 }
 
 /// The app's tabs, set at boot.
