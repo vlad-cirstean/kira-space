@@ -902,15 +902,15 @@
   },
   "files": {
     "apps/kira-space-gpui/crates/kira-backend/src/fake.rs": "97598e5bae657d54c4087a3bdf7afe7f971b643c",
-    "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml": "1b4f6141da019157eff2a0f77b0c9638ccb54397",
-    "apps/kira-space-gpui/crates/kira-testhost/src/app.rs": "d8979b9a28f3de55730700309bd3d1952df12490",
+    "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml": "347c78809c60d4a14aaada3c6a7ecb4e67fff8b9",
+    "apps/kira-space-gpui/crates/kira-testhost/src/app.rs": "49825db66d1426d1ceeb2d4127e25c64a474f739",
     "apps/kira-space-gpui/crates/kira-testhost/src/faults.rs": "c98b80337ada3988d9fe4ff59801c4f2c230f390",
     "apps/kira-space-gpui/crates/kira-testhost/src/legacy.rs": "a2008627d94f82c434321564c7b8cb63aa12dcae",
     "apps/kira-space-gpui/crates/kira-testhost/src/main.rs": "452bf614a99a43db01aaa3ab02fa67d75eab39fe",
     "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "56af7b08e359885c2544d12f95a63b63023a91f6",
     "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "e4acafb9cd936793d1fe0288a4ead7575eb89dec",
     "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "1331d5470a54a673524cb685513a9e7f3f990e42",
-    "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "f6c6bdaaaf7b095894f102a3bddb839f1ddc0567",
+    "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "d4094720cca59a40605659cb7ecb3e68193acc52",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "671c52e0f6c853b597aec0a127b9bcc48311266a",
     "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "8db10e9282c0d4494f10e41847ed81378da3bf97",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "96dd1671e469250c50104a1c88c1e5f0e376f476",
@@ -1879,6 +1879,24 @@
       "old": "d46b3b37d054d88d6c9814ba1cad1e24bf7e13d1",
       "new": "3a757cc88e715c5542de2bbdd00117639a14a423",
       "reason": "checkBase: history rules compare with KIRA_CHECK_BASE (push, join), the merge base in CI, else HEAD"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml",
+      "old": "1b4f6141da019157eff2a0f77b0c9638ccb54397",
+      "new": "347c78809c60d4a14aaada3c6a7ecb4e67fff8b9",
+      "reason": "testhost opens the gallery pages as views gallery-<page>, built by kira-gallery, for the shared widget specs"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "d8979b9a28f3de55730700309bd3d1952df12490",
+      "new": "49825db66d1426d1ceeb2d4127e25c64a474f739",
+      "reason": "testhost opens the gallery pages as views gallery-<page>, built by kira-gallery, for the shared widget specs"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs",
+      "old": "f6c6bdaaaf7b095894f102a3bddb839f1ddc0567",
+      "new": "d4094720cca59a40605659cb7ecb3e68193acc52",
+      "reason": "testhost opens the gallery pages as views gallery-<page>, built by kira-gallery, for the shared widget specs"
     }
   ]
 }

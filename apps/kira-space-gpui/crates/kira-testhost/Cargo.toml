@@ -10,6 +10,7 @@ grid = { path = "../../examples/grid" }
 kira-backend = { workspace = true, features = ["fake"] }
 jiff.workspace = true
 kira-core.workspace = true
+kira-gallery = { path = "../kira-gallery" }
 kira-i18n.workspace = true
 kira-ui = { workspace = true, features = ["record"] }
 kira-wire.workspace = true

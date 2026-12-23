@@ -154,7 +154,7 @@ pub(crate) struct ViewContext {
 impl ViewContext {
     /// `view` is `None` for the blank view.
     pub(crate) fn open(open: Open, blank: bool) -> Result<Self, Error> {
-        if !blank && !views::BUILT.contains(&open.view.as_str()) {
+        if !blank && !views::is_built(&open.view) {
             return Err(Error::new(
                 ErrorKind::NotBuilt,
                 format!("not built: {}", open.view),

@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use gpui::{AnyView, App, AppContext as _, Global, Window};
 use kira_backend::fake::Fake;
+use kira_gallery::Page;
 
 /// What a view gets besides its arguments.
 pub(crate) struct Env {
@@ -25,8 +26,15 @@ pub(crate) fn build(
     match name {
         "grid" => Some(grid::build(grid::parse_args(args), window, cx).into()),
         "probe" => Some(cx.new(|cx| probe::Probe::new(window, cx)).into()),
-        _ => None,
+        _ => gallery_page(name).map(|page| kira_gallery::build(page, window, cx)),
     }
 }
 
-pub(crate) const BUILT: [&str; 2] = ["grid", "probe"];
+/// A gallery view is `gallery-<page>`, the page's name in `kira-gallery`.
+fn gallery_page(view: &str) -> Option<Page> {
+    view.strip_prefix("gallery-").and_then(Page::parse)
+}
+
+pub(crate) fn is_built(view: &str) -> bool {
+    matches!(view, "grid" | "probe") || gallery_page(view).is_some()
+}
