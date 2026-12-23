@@ -3,7 +3,7 @@
 use std::rc::Rc;
 use std::time::Duration;
 
-use gpui::{App, AppContext as _, Context, Entity, Global, Task};
+use gpui::{App, AppContext as _, Context, FutureExt as _, Task};
 use kira_core::agents::AgentSessions;
 use kira_core::boot::{BootPhase, BootStep};
 use kira_core::mobile::MobileAccess;
@@ -11,23 +11,14 @@ use kira_core::oplog::OpLog;
 use kira_core::scripts::CustomScripts;
 use kira_core::settings::SettingsStore;
 use kira_core::slices::Slice;
-use kira_core::tabs::access::TabStores;
+use kira_core::stores::Shared;
 use kira_core::terminals::mobile::MobileTerminals;
-use kira_core::windows::{FlushWiring, Windows};
 use kira_core::work::app_metrics::AppMetrics;
 use kira_core::work::git_credential::GitCredentials;
 use kira_core::work::keep_awake::KeepAwake;
 
 /// How long the first settings answer may take before boot fails.
 const SETTINGS_WAIT: Duration = Duration::from_secs(15);
-const SETTINGS_POLL: Duration = Duration::from_millis(20);
-
-/// An app-wide store, kept alive for the app's life.
-pub(crate) struct Held<T: 'static> {
-    _store: Entity<T>,
-}
-
-impl<T: 'static> Global for Held<T> {}
 
 pub(crate) struct AppState;
 
@@ -38,25 +29,17 @@ impl Slice for AppState {
 
     fn boot_steps(&self) -> Vec<BootStep> {
         vec![
-            before_mount("window registries", |cx| {
-                Windows::install(cx);
-                FlushWiring::install(cx);
-                TabStores::install(cx);
-                Task::ready(Ok(()))
-            }),
             before_mount("settings", |cx| {
                 SettingsStore::install(cx);
-                cx.spawn(async move |cx| {
-                    let mut waited = Duration::ZERO;
-                    while !cx.update(|cx| SettingsStore::loaded(cx)) {
-                        if waited >= SETTINGS_WAIT {
-                            anyhow::bail!("the backend sent no settings");
-                        }
-                        cx.background_executor().timer(SETTINGS_POLL).await;
-                        waited += SETTINGS_POLL;
-                    }
-                    Ok(())
-                })
+                let ready = SettingsStore::ready(cx);
+                let executor = cx.background_executor().clone();
+                cx.spawn(
+                    async move |_| match ready.with_timeout(SETTINGS_WAIT, &executor).await {
+                        Ok(Ok(())) => Ok(()),
+                        Ok(Err(error)) => anyhow::bail!("settings: {error}"),
+                        Err(_) => anyhow::bail!("the backend sent no settings"),
+                    },
+                )
             }),
             follow("custom scripts", CustomScripts::follow),
             follow("mobile access", MobileAccess::follow),
@@ -95,8 +78,59 @@ fn follow<T: Default + 'static>(
                 follow(&mut store, cx);
                 store
             });
-            cx.set_global(Held { _store: store });
+            Shared::install(store, cx);
             Task::ready(Ok(()))
         }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use std::sync::Arc;
+
+    use gpui::TestAppContext;
+    use kira_backend::Backend;
+    use kira_backend::fake::Fake;
+    use kira_backend::message::WireError;
+    use kira_core::clock::Clock;
+    use kira_query::{client, hub};
+    use kira_wire::bridge;
+    use kira_wire::model::Settings;
+
+    use super::*;
+
+    #[gpui::test]
+    fn a_refused_settings_call_fails_the_step_at_once_with_its_text(cx: &mut TestAppContext) {
+        let fake = Fake::new();
+        fake.on(bridge::SETTINGS_SERVICE_GET_ALL, |_: [(); 0]| {
+            Err::<Settings, _>(WireError {
+                code: "E_DENIED".into(),
+                message: "no access".into(),
+                details: None,
+            })
+        });
+        let backend: Arc<dyn Backend> = fake.clone();
+        let step = AppState.boot_steps().remove(0);
+        let task = cx.update(|cx| {
+            client::install(backend, cx);
+            hub::install(fake.events(), cx);
+            Clock::install_system(cx);
+            (step.run)(cx)
+        });
+        let outcome = Rc::new(RefCell::new(None));
+        let seen = outcome.clone();
+        cx.update(|cx| {
+            cx.spawn(async move |_| *seen.borrow_mut() = Some(task.await))
+                .detach();
+        });
+        cx.run_until_parked();
+        let error = outcome
+            .borrow_mut()
+            .take()
+            .expect("the step ended")
+            .unwrap_err();
+        assert!(error.to_string().contains("E_DENIED: no access"), "{error}");
     }
 }

@@ -10,7 +10,6 @@ use std::process::ExitCode;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use std::time::Duration;
 
 use gpui::{App, AppContext as _};
 use kira_backend::Backend;
@@ -19,12 +18,13 @@ use kira_core::clock::Clock;
 use kira_core::commands::Commands;
 use kira_core::log;
 use kira_core::persisted::{FileStorage, Persisted};
+use kira_core::shortcuts;
 use kira_core::slices::Slices;
+use kira_core::tabs::access::TabStores;
+use kira_core::windows::{FlushWiring, Windows};
+use kira_query::hub;
 
 use crate::lifecycle::Lifecycle;
-
-/// How often the app looks for a backend that ended without being asked to.
-const BACKEND_WATCH: Duration = Duration::from_millis(500);
 
 fn main() -> ExitCode {
     let data_dir = start::data_dir(std::env::args_os().skip(1));
@@ -64,9 +64,17 @@ fn run(
             kira_query::client::install(backend.clone(), cx);
             kira_query::hub::install(backend.events(), cx);
             Clock::install_system(cx);
+            // Held for the app's life: after sleep the clock goes back to wall time.
+            Clock::watch_drift(cx).detach();
+            // Registries the windows fill and the flush events read; a boot Retry must not
+            // install them again.
+            Windows::install(cx);
+            FlushWiring::install(cx);
+            TabStores::install(cx);
             let storage = FileStorage::open(settings, cx);
             cx.set_global(Persisted(Rc::new(storage)));
             // Fonts and theme: kira-ui's, from the first widgets on.
+            shortcuts::bind(cx);
             Commands::install(cx);
             let slices = Slices::new(slices::all());
             slices.register_commands(cx);
@@ -80,7 +88,7 @@ fn run(
                 }
             })
             .detach();
-            watch_backend(backend.clone(), lifecycle, cx);
+            watch_backend(lifecycle, cx);
             // The save is written before the process ends: the backend's flush handshake of each
             // window has finished by the time `app.exit` arrives.
             cx.on_app_quit(|cx| {
@@ -92,19 +100,14 @@ fn run(
 }
 
 /// A backend that ends on its own ends the app with a failure code.
-fn watch_backend(backend: Arc<dyn Backend>, lifecycle: Lifecycle, cx: &mut App) {
-    let events = backend.events();
-    cx.spawn(async move |cx| {
-        loop {
-            cx.background_executor().timer(BACKEND_WATCH).await;
-            if !events.is_closed() || lifecycle.exiting.load(Ordering::SeqCst) {
-                continue;
-            }
-            log::error("backend", "the backend ended", None);
-            lifecycle.code.store(5, Ordering::SeqCst);
-            cx.update(|cx| cx.quit());
+fn watch_backend(lifecycle: Lifecycle, cx: &mut App) {
+    hub::on_gone(cx, move |gone, cx| {
+        if lifecycle.exiting.load(Ordering::SeqCst) {
             return;
         }
+        log::error("backend", "the backend ended", Some(gone));
+        lifecycle.code.store(5, Ordering::SeqCst);
+        cx.quit();
     })
     .detach();
 }

@@ -3,7 +3,6 @@
 use std::rc::Rc;
 
 use gpui::{App, SharedString};
-use kira_i18n::Translator;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
 use kira_wire::Json;
@@ -14,7 +13,7 @@ use super::state::{
     ScriptRunState, TabState, TerminalState, to_json,
 };
 use super::{TabIcon, TabKind};
-use crate::clock::Clock;
+use crate::text::t as translate;
 
 pub const REPO_GRAPH: &str = "repo-graph";
 pub const REPO_FILE: &str = "repo-file";
@@ -73,9 +72,7 @@ impl SpaceKind {
 }
 
 fn say(message: Message, cx: &App) -> SharedString {
-    Translator::new(Clock::locale(cx).clone())
-        .t(message, &[])
-        .into()
+    translate(cx, message, &[]).into()
 }
 
 fn text<'a>(state: &'a Json, key: &str) -> Option<&'a str> {

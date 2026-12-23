@@ -44,6 +44,7 @@ impl Clock {
 
     fn set(start: Timestamp, zone: TimeZone, locale: Locale, follows_wall: bool, cx: &mut App) {
         let since = cx.background_executor().now();
+        crate::text::install(locale.clone(), cx);
         cx.set_global(Self {
             start,
             since,

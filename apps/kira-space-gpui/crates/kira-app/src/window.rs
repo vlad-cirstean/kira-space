@@ -5,9 +5,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use gpui::{
-    AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, Global, IntoElement,
-    ParentElement as _, Render, Subscription, Window, WindowBounds, WindowOptions, div, point, px,
-    size,
+    App, AppContext as _, Bounds, Context, Entity, Global, IntoElement, ParentElement as _, Render,
+    Subscription, Window, WindowBounds, WindowOptions, div, point, px, size,
 };
 use gpui_component::Root;
 use gpui_component::button::Button;
@@ -15,6 +14,7 @@ use kira_backend::Backend;
 use kira_core::boot::{Boot, BootStatus};
 use kira_core::clock::Clock;
 use kira_core::log;
+use kira_core::windows::Windows as Registry;
 use kira_i18n::Translator;
 use kira_i18n::messages::catalog;
 use kira_wire::appstorage::WindowBounds as ReportedBounds;
@@ -40,8 +40,10 @@ pub(crate) fn decide(action: &CloseAction) -> Closing {
     }
 }
 
+/// Close state of a window; its handle lives in the one registry of `kira_core::windows`. An
+/// entry exists from the open call on, so a second open of the key does not make a second window.
+#[derive(Default)]
 struct Entry {
-    handle: AnyWindowHandle,
     hidden: bool,
     /// A close request is waiting for the backend's answer.
     asking: bool,
@@ -89,6 +91,9 @@ pub(crate) fn open(args: &WindowOpenArgs, cx: &mut App) {
     if raise(&key, cx) {
         return;
     }
+    cx.global_mut::<Windows>()
+        .open
+        .insert(key.clone(), Entry::default());
     let bounds = args.record.bounds.as_ref().map(|b| {
         Bounds::new(
             point(px(b.x as f32), px(b.y as f32)),
@@ -122,31 +127,31 @@ pub(crate) fn open(args: &WindowOpenArgs, cx: &mut App) {
     );
     cx.spawn(async move |cx| match opened.await {
         Ok(handle) => cx.update(|cx| {
-            cx.global_mut::<Windows>().open.insert(
-                key.clone(),
-                Entry {
-                    handle: handle.into(),
-                    hidden: false,
-                    asking: false,
-                },
-            );
+            Registry::register(&key, handle.into(), cx);
             report(&key, WindowEvent::OPENED, None, cx);
         }),
-        Err(error) => log::error("window", "cannot open the window", Some(&error)),
+        Err(error) => {
+            log::error("window", "cannot open the window", Some(&error));
+            cx.update(|cx| {
+                cx.global_mut::<Windows>().open.remove(&key);
+                report(&key, WindowEvent::CLOSED, None, cx);
+            });
+        }
     })
     .detach();
 }
 
-/// Brings the window to the front; false when there is none.
+/// Brings the window to the front; false when there is none. One still opening counts as there.
 pub(crate) fn raise(key: &str, cx: &mut App) -> bool {
     let Some(entry) = cx.global_mut::<Windows>().open.get_mut(key) else {
         return false;
     };
     let was_hidden = std::mem::take(&mut entry.hidden);
-    let handle = entry.handle;
-    handle
-        .update(cx, |_, window, _| window.activate_window())
-        .ok();
+    if let Some(handle) = Registry::handle(key, cx) {
+        handle
+            .update(cx, |_, window, _| window.activate_window())
+            .ok();
+    }
     if was_hidden {
         report(key, WindowEvent::SHOWN, None, cx);
     }
@@ -154,7 +159,7 @@ pub(crate) fn raise(key: &str, cx: &mut App) -> bool {
 }
 
 pub(crate) fn set_title(key: &str, title: &str, cx: &mut App) -> bool {
-    let Some(handle) = cx.global::<Windows>().open.get(key).map(|e| e.handle) else {
+    let Some(handle) = Registry::handle(key, cx) else {
         return false;
     };
     handle
@@ -198,10 +203,9 @@ fn begin_close(key: &str, cx: &mut App) {
 }
 
 fn apply(key: &str, closing: Closing, cx: &mut App) {
-    let Some(entry) = cx.global_mut::<Windows>().open.get_mut(key) else {
+    let Some(handle) = Registry::handle(key, cx) else {
         return;
     };
-    let handle = entry.handle;
     match closing {
         Closing::Close => {
             // The release of the shell view reports `closed` and drops the entry.
@@ -210,7 +214,9 @@ fn apply(key: &str, closing: Closing, cx: &mut App) {
                 .ok();
         }
         Closing::Hide => {
-            entry.hidden = true;
+            if let Some(entry) = cx.global_mut::<Windows>().open.get_mut(key) {
+                entry.hidden = true;
+            }
             handle
                 .update(cx, |_, window, _| window.minimize_window())
                 .ok();
@@ -233,6 +239,8 @@ impl Shell {
             let key = key.clone();
             cx.observe_window_activation(window, move |_, window, cx| {
                 let event = if window.is_window_active() {
+                    // Coming back from sleep: ages and "just now" read the clock.
+                    Clock::check_drift(cx);
                     WindowEvent::FOCUSED
                 } else {
                     WindowEvent::BLURRED
@@ -253,6 +261,7 @@ impl Shell {
         });
         subscriptions.push(cx.on_release(move |_, cx| {
             cx.global_mut::<Windows>().open.remove(&key);
+            Registry::unregister(&key, cx);
             report(&key, WindowEvent::CLOSED, None, cx);
         }));
         Self {

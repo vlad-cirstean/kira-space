@@ -1,11 +1,15 @@
 //! `t(message, params)`: the catalog text with its parameters filled in.
 
-use std::collections::BTreeMap;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, HashMap};
+use std::rc::Rc;
 
 use icu_locale_core::Locale;
 
 use crate::format;
 use crate::message::{self, Message, Part};
+
+type Branches = Rc<Vec<Vec<Part>>>;
 
 /// A value for a placeholder.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -58,6 +62,8 @@ pub struct Translator {
     locale: Locale,
     pseudo: bool,
     defaults: BTreeMap<String, Arg>,
+    /// Parsed messages by key and pseudo switch, shared by clones: a message parses once.
+    parsed: Rc<RefCell<HashMap<(&'static str, bool), Branches>>>,
 }
 
 impl Translator {
@@ -66,6 +72,30 @@ impl Translator {
             locale,
             pseudo: false,
             defaults: BTreeMap::new(),
+            parsed: Rc::default(),
+        }
+    }
+
+    fn branches(&self, message: Message) -> Option<Branches> {
+        let slot = (message.key(), self.pseudo);
+        if let Some(hit) = self.parsed.borrow().get(&slot) {
+            return Some(hit.clone());
+        }
+        let text = if self.pseudo {
+            message::pseudo(message.text())
+        } else {
+            message.text().to_owned()
+        };
+        match message::parse(&text) {
+            Ok(branches) => {
+                let branches = Rc::new(branches);
+                self.parsed.borrow_mut().insert(slot, branches.clone());
+                Some(branches)
+            }
+            Err(error) => {
+                debug_assert!(false, "{}: {error}", message.key());
+                None
+            }
         }
     }
 
@@ -86,17 +116,8 @@ impl Translator {
 
     /// A parameter missing at a call panics in a debug build; a release build shows `{name}`.
     pub fn t(&self, message: Message, params: &[(&str, Arg)]) -> String {
-        let text = if self.pseudo {
-            message::pseudo(message.text())
-        } else {
-            message.text().to_owned()
-        };
-        let branches = match message::parse(&text) {
-            Ok(branches) => branches,
-            Err(error) => {
-                debug_assert!(false, "{}: {error}", message.key());
-                return message.key().to_owned();
-            }
+        let Some(branches) = self.branches(message) else {
+            return message.key().to_owned();
         };
         let lookup = |name: &str| {
             params

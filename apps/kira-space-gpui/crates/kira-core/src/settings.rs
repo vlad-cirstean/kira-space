@@ -167,6 +167,12 @@ impl SettingsStore {
         cx.global::<Self>().live.state(cx).value.is_some()
     }
 
+    /// Ends with the first settings, or with the first failure: a boot step waits on it.
+    pub fn ready(cx: &mut App) -> gpui::Task<Result<(), CallError>> {
+        let live = cx.global::<Self>().live.clone();
+        live.ready(cx)
+    }
+
     /// Writes `patch`. A write while another is pending is refused: `false`.
     pub fn patch(patch: SettingsPatch, cx: &mut App) -> bool {
         // Cloned out so that the call can borrow the app.
