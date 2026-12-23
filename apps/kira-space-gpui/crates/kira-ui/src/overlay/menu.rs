@@ -7,12 +7,14 @@
 //! opens a submenu, Left closes it, Enter or Space runs, Escape closes the open submenu and then
 //! the menu. The menu closes before an item runs, so an item may move focus.
 //!
+//! A menu taller than the window scrolls; an open submenu is drawn above the scrolled rows.
+//!
 //! A submenu opens to the right of its row and does not flip at the window edge.
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Entity, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
-    Pixels, Point, RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Pixels, Point, RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled,
     Toggled, Window, anchored, deferred, div, px,
 };
 
@@ -395,8 +397,6 @@ setters!(Menu {
     on_close: cb,
 });
 
-impl Menu {}
-
 #[derive(Clone)]
 struct Ctx {
     testid: SharedString,
@@ -435,8 +435,12 @@ impl RenderOnce for Menu {
         };
         let key_ctx = ctx.clone();
         let top = self.top;
+        let max_height = window.viewport_size().height - px(2.0 * lengths::S_1);
         let panel = div()
             .id(SharedString::from(format!("{}:panel", self.testid)))
+            .menu_surface()
+            .max_h(max_height)
+            .overflow_y_scroll()
             .track_focus(&focus)
             .on_key_down(move |event, window, cx| {
                 let Some(key) = plain_key(event).filter(|_| top) else {
@@ -463,7 +467,7 @@ impl RenderOnce for Menu {
                 }
                 cx.stop_propagation();
             })
-            .child(level(&ctx, &ctx.items, 0));
+            .child(level(&ctx, &ctx.items, 0, max_height));
         mark(self.testid, panel).focus(&focus).widget(Widget {
             role: Some(Role::Menu),
             ..Widget::default()
@@ -472,7 +476,7 @@ impl RenderOnce for Menu {
 }
 
 /// One surface of rows; a submenu is another, nested in its row.
-fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize) -> AnyElement {
+fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> AnyElement {
     let highlighted = ctx.snapshot.highlight(depth);
     let mut at = 0usize;
     let mut rows: Vec<AnyElement> = Vec::new();
@@ -544,6 +548,7 @@ fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize) -> AnyElement {
                 items: children,
             } => {
                 let open = ctx.snapshot.open.get(depth) == Some(&at);
+                // Deferred: the scrolling parent would clip it.
                 let sub = open.then(|| {
                     div()
                         .absolute()
@@ -551,7 +556,14 @@ fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize) -> AnyElement {
                         .top(px(-lengths::S_1))
                         .ml(px(SUB_OFFSET))
                         .w(px(MENU_MIN_WIDTH))
-                        .child(surface(ctx, children, depth + 1))
+                        .child(
+                            deferred(
+                                anchored()
+                                    .snap_to_window_with_margin(px(lengths::S_1))
+                                    .child(surface(ctx, children, depth + 1, max_height)),
+                            )
+                            .priority(numbers::Z_MENU as usize + depth + 1),
+                        )
                         .into_any_element()
                 });
                 rows.push(row_el(
@@ -620,18 +632,38 @@ fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize) -> AnyElement {
             }
         }
     }
-    div().flex().flex_col().children(rows).into_any_element()
-}
-
-fn surface(ctx: &Ctx, items: &[MenuEntry], depth: usize) -> AnyElement {
     div()
         .flex()
         .flex_col()
-        .min_w(px(MENU_MIN_WIDTH))
-        .p(px(lengths::S_1))
-        .floating_surface()
-        .text_scale(TextSize::Md)
-        .child(level(ctx, items, depth))
+        .flex_none()
+        .children(rows)
+        .into_any_element()
+}
+
+/// The floating box of a menu level.
+trait MenuSurface: Styled + Sized {
+    fn menu_surface(self) -> Self {
+        self.flex()
+            .flex_col()
+            .min_w(px(MENU_MIN_WIDTH))
+            .p(px(lengths::S_1))
+            .floating_surface()
+            .text_scale(TextSize::Md)
+    }
+}
+
+impl<T: Styled + Sized> MenuSurface for T {}
+
+fn surface(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> AnyElement {
+    div()
+        .id(SharedString::from(format!("{}:sub:{depth}", ctx.testid)))
+        .menu_surface()
+        .max_h(max_height)
+        .overflow_y_scroll()
+        .occlude()
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
+        .child(level(ctx, items, depth, max_height))
         .into_any_element()
 }
 

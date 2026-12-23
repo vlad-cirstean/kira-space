@@ -8,7 +8,6 @@ use kira_ui::overlay::{LayerId, Layers};
 #[derive(Default)]
 pub struct LayerStack {
     layers: Layers,
-    open: Vec<LayerId>,
 }
 
 impl LayerStack {
@@ -46,12 +45,11 @@ impl LayerSlot {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let held = self.id.filter(|id| stack.read(cx).open.contains(id));
+        let held = self.id.filter(|id| stack.read(cx).layers.contains(*id));
         match (shown, held) {
             (true, None) => {
                 self.id = Some(stack.update(cx, |stack, cx| {
                     let id = stack.layers.push(window, cx);
-                    stack.open.push(id);
                     cx.notify();
                     id
                 }));
@@ -60,10 +58,6 @@ impl LayerSlot {
                 self.id = None;
                 let back = stack.update(cx, |stack, cx| {
                     let back = stack.layers.close(id);
-                    let at = stack.open.iter().position(|open| *open == id);
-                    if let Some(at) = at {
-                        stack.open.truncate(at);
-                    }
                     cx.notify();
                     back
                 });
@@ -91,13 +85,26 @@ pub fn follow<T: 'static>(stack: &Entity<LayerStack>, cx: &mut Context<T>) -> gp
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Empty, FocusHandle, TestAppContext, VisualTestContext};
+    use gpui::{
+        FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _, Render,
+        TestAppContext, VisualTestContext, div,
+    };
 
     use super::*;
 
+    struct Drawn([FocusHandle; 3]);
+
+    impl Render for Drawn {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().children(self.0.iter().map(|handle| div().track_focus(handle)))
+        }
+    }
+
     fn window(cx: &mut TestAppContext) -> (VisualTestContext, [FocusHandle; 3]) {
-        let window = cx.add_window(|_, _| Empty);
-        let handles = cx.update(|cx| std::array::from_fn(|_| cx.focus_handle()));
+        let handles: [FocusHandle; 3] = cx.update(|cx| std::array::from_fn(|_| cx.focus_handle()));
+        let drawn = handles.clone();
+        let window = cx.add_window(|_, _| Drawn(drawn));
+        cx.run_until_parked();
         (VisualTestContext::from_window(window.into(), cx), handles)
     }
 
@@ -132,7 +139,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn closing_a_lower_layer_drops_the_ones_above_it(cx: &mut TestAppContext) {
+    fn closing_a_lower_layer_leaves_the_upper_one_top(cx: &mut TestAppContext) {
         let (mut cx, _) = window(cx);
         let stack = cx.update(|_, cx| LayerStack::new(cx));
         let (mut low, mut high) = (LayerSlot::default(), LayerSlot::default());
@@ -142,10 +149,10 @@ mod tests {
             low.sync(false, &stack, window, cx);
         });
         cx.update(|window, cx| {
-            assert!(stack.read(cx).is_empty());
-            // The host above learns on its next sync and does not pop a second time.
+            assert_eq!(stack.read(cx).len(), 1);
+            assert!(high.is_top(&stack, cx));
             high.sync(false, &stack, window, cx);
-            assert!(!high.is_top(&stack, cx));
+            assert!(stack.read(cx).is_empty());
         });
     }
 }
