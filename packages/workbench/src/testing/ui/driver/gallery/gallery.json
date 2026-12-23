@@ -260,5 +260,52 @@
       "remove": "Remove",
       "placeholder": "Add a host"
     }
+  },
+  "overlay": {
+    "dialog": {
+      "title": "Edit connection",
+      "body": "Body of the dialog.",
+      "save": "Save",
+      "open": "Open dialog",
+      "openDanger": "Open destructive dialog"
+    },
+    "menu": {
+      "open": "Open context menu",
+      "sort": "name",
+      "checked": ["hidden"]
+    },
+    "tooltips": [
+      {
+        "text": "Copy name"
+      },
+      {
+        "text": "Close",
+        "shortcut": "Esc"
+      },
+      {
+        "text": "Fetch",
+        "details": "Downloads new commits without changing files."
+      }
+    ],
+    "toasts": [
+      {
+        "kind": "success",
+        "title": "Copied name"
+      },
+      {
+        "kind": "error",
+        "title": "Couldn’t save",
+        "description": "The file is read-only.",
+        "action": "Retry"
+      },
+      {
+        "kind": "loading",
+        "title": "Fetching…"
+      },
+      {
+        "kind": "warning",
+        "title": "Update waiting"
+      }
+    ]
   }
 }

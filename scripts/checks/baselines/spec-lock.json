@@ -1745,12 +1745,15 @@
     "apps/kira-space/tests/ui/ui-leftovers.spec.ts": "20641a08d2c53407753699ba0699c753466929af",
     "apps/kira-space/tests/ui/update-dialog.spec.ts": "08c0d103a5fad45326d4e9f322b4381a0abe157d",
     "apps/kira-space/tests/ui/widgets/controls.spec.ts": "ac2292e3aee56ed482d18bbb823ba0645825bd49",
+    "apps/kira-space/tests/ui/widgets/dialogs.spec.ts": "efacd9d6a7027a9edb5b144e74a202901925509a",
     "apps/kira-space/tests/ui/widgets/fixtures.ts": "3b7ec5ee495827cc41d323e4e96412a359ec8323",
     "apps/kira-space/tests/ui/widgets/forms.spec.ts": "906bd01404167499bddfdac22af624ff5192f5e5",
     "apps/kira-space/tests/ui/widgets/list.spec.ts": "f5e15bf42e3fdff0b6363597d9a03b6758669337",
     "apps/kira-space/tests/ui/widgets/log.spec.ts": "cc1674a46ffb372ab88fbdf5263048e14af087fa",
+    "apps/kira-space/tests/ui/widgets/menus.spec.ts": "ad2038f9046c11e34271a10b4cf02ab7b5828c01",
     "apps/kira-space/tests/ui/widgets/pickers.spec.ts": "446ca231ef9593d89ef8f5cb916c7a318aa8e2d9",
     "apps/kira-space/tests/ui/widgets/tabs.spec.ts": "cea5bb59313187800543553187bf38db35e587b8",
+    "apps/kira-space/tests/ui/widgets/tooltips-and-toasts.spec.ts": "412de85224ebd5ea60b90fd6f489087ef610b981",
     "apps/kira-space/tests/ui/widgets/tree.spec.ts": "93efd28cbeb2a5f5b696662e7d8dcfd6ca1b2233",
     "apps/kira-space/tests/ui/window-chrome.spec.ts": "dc4f42f2a5d00650dc0804032c530a1e2d3e7534",
     "packages/workbench/src/testing/ui/approvals.ts": "3bc8ed898eba0192f1e2478871631580884e07b4",
@@ -1768,7 +1771,7 @@
     "packages/workbench/src/testing/ui/driver/gallery/components/GalleryTree.vue": "b7ebb044f7b0b07a0be50e0cfaca869f0237d01f",
     "packages/workbench/src/testing/ui/driver/gallery/data.ts": "ccf0a14378d53005736535861995d462cd725d97",
     "packages/workbench/src/testing/ui/driver/gallery/env.d.ts": "02768d162b7b5444c1d8cfa1d1724b217777670d",
-    "packages/workbench/src/testing/ui/driver/gallery/gallery.json": "172ed1f108515aa3d29105845c40a813488ad712",
+    "packages/workbench/src/testing/ui/driver/gallery/gallery.json": "4a6e86d21e91c8d381b2fbb345d7783db9764cff",
     "packages/workbench/src/testing/ui/driver/gallery/index.html": "4ac651c47bf1504eae64e69427c3b1d1ad800436",
     "packages/workbench/src/testing/ui/driver/gallery/main.ts": "33de979d39282734ba8ca0c2917158d6d265f321",
     "packages/workbench/src/testing/ui/driver/gallery/pages.ts": "96b318f291e8a6e600162913d9e7db612b7ec3c9",
@@ -1776,6 +1779,7 @@
     "packages/workbench/src/testing/ui/driver/gallery/pages/FormsPage.vue": "79aa388d5bd2fa18b693e92b1ad2725cdeb9722f",
     "packages/workbench/src/testing/ui/driver/gallery/pages/ListsPage.vue": "83cd836124a9d78e2716942398bef380ac8b1916",
     "packages/workbench/src/testing/ui/driver/gallery/pages/LogLivePage.vue": "b777c627a6a938bd98745b49aae356a691d35d9f",
+    "packages/workbench/src/testing/ui/driver/gallery/pages/OverlayPage.vue": "c15d8b464463f8840542c62e51523d367ecd1fb6",
     "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue": "de87aba88b56228a617f61c14e5e6455c8d13452",
     "packages/workbench/src/testing/ui/driver/gpui.ts": "41e122babb8fc32b1d15af2e4d2637434f17d321",
     "packages/workbench/src/testing/ui/driver/gpuiExpect.ts": "7c9330d1493b15659ac304e8cda309da9970bea4",
@@ -2100,6 +2104,36 @@
       "old": null,
       "new": "79aa388d5bd2fa18b693e92b1ad2725cdeb9722f",
       "reason": "forms widget spec with its web twin page"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/gallery.json",
+      "old": "172ed1f108515aa3d29105845c40a813488ad712",
+      "new": "4a6e86d21e91c8d381b2fbb345d7783db9764cff",
+      "reason": "dialogs, menus and tooltips-and-toasts widget specs with the overlay web twin page"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/dialogs.spec.ts",
+      "old": null,
+      "new": "efacd9d6a7027a9edb5b144e74a202901925509a",
+      "reason": "dialogs, menus and tooltips-and-toasts widget specs with the overlay web twin page"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/menus.spec.ts",
+      "old": null,
+      "new": "ad2038f9046c11e34271a10b4cf02ab7b5828c01",
+      "reason": "dialogs, menus and tooltips-and-toasts widget specs with the overlay web twin page"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/tooltips-and-toasts.spec.ts",
+      "old": null,
+      "new": "412de85224ebd5ea60b90fd6f489087ef610b981",
+      "reason": "dialogs, menus and tooltips-and-toasts widget specs with the overlay web twin page"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/OverlayPage.vue",
+      "old": null,
+      "new": "c15d8b464463f8840542c62e51523d367ecd1fb6",
+      "reason": "dialogs, menus and tooltips-and-toasts widget specs with the overlay web twin page"
     }
   ]
 }
