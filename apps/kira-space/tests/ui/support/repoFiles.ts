@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { IPC } from './ipcChannels';
 import { type ControlMockHandle, emitWailsEvent } from './mockRuntime';
 import type { ControlSnapshot } from './types';
@@ -30,7 +30,7 @@ export function filesWindowControl(
 }
 
 export async function openMoreFiles(
-  page: Page,
+  page: UiPage,
   control: ControlMockHandle,
   repo: RepoFx,
   relPaths: readonly string[],

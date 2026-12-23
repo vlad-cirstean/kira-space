@@ -1,4 +1,5 @@
-import type { Locator } from '@playwright/test';
+import type { UiLocator } from '@workbench/testing/ui/driver/api';
+import { webLocator } from '@workbench/testing/ui/webOnly';
 
 export type KeyBox = { x: number; y: number; w: number; h: number; right: number };
 
@@ -13,11 +14,11 @@ export type KeyGeometry = {
 
 /** Boxes of a task head's title and Jira key, and how they sit against each other. */
 export async function keyGeometry(
-  root: Locator,
+  root: UiLocator,
   titleSel: string,
   keySel: string,
 ): Promise<KeyGeometry> {
-  return root.evaluate(
+  return webLocator(root).evaluate(
     (el, [ts, ks]) => {
       const box = (e: Element | null): KeyBox | null => {
         const b = e?.getBoundingClientRect();

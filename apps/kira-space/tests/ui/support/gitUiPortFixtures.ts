@@ -1,5 +1,7 @@
 import { buildPackedChunk, type PackedChunkRow } from '@kira/git-core/testing/packedChunk';
-import { expect, type Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { KiraApp, RelaunchOptions } from '../fixtures';
 import { installGitStreamMock } from './gitStreamMock';
 import { buildGraphStreamChunk, type GraphStreamChunkFixture } from './graphStreamFixture';
@@ -192,7 +194,10 @@ export interface OpenGraphOptions {
   readonly control?: ControlSnapshot[];
 }
 
-export async function openPortGraph(relaunch: Relaunch, options: OpenGraphOptions): Promise<Page> {
+export async function openPortGraph(
+  relaunch: Relaunch,
+  options: OpenGraphOptions,
+): Promise<UiPage> {
   const { window: page } = await relaunch({ control: options.control ?? PORT_CONTROL });
   await installGitStreamMock(
     page,
@@ -232,7 +237,7 @@ export async function restorePortGraph(
   viewState: Record<string, unknown>,
   chunks: readonly GraphStreamChunkFixture[],
   results: Record<string, unknown> = {},
-): Promise<Page> {
+): Promise<UiPage> {
   const { window: page } = await relaunch({
     control: [
       ...PORT_CONTROL,
@@ -289,12 +294,12 @@ export const COMMIT_DETAIL = {
   files: [file('modified', 'src/example.ts'), file('added', 'README.md')],
 };
 
-export async function openCommitDetail(relaunch: Relaunch): Promise<Page> {
+export async function openCommitDetail(relaunch: Relaunch): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([rootRow(SHA_A, COMMIT_DETAIL.subject)]),
     results: { 'commit.detail': COMMIT_DETAIL },
   });
-  const row = page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]');
+  const row = page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`);
   await expect(row).toBeVisible();
   await row.click();
   await expect(page.locator('[data-testid="meta-subject"]')).toBeVisible();
@@ -345,12 +350,14 @@ export const PICKER_RESULTS = {
   },
 };
 
-export async function openRefsPopover(relaunch: Relaunch): Promise<Page> {
+export async function openRefsPopover(relaunch: Relaunch): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
     results: PICKER_RESULTS,
   });
-  await expect(page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]')).toBeVisible();
+  await expect(
+    page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`),
+  ).toBeVisible();
   await page.locator('[data-testid="branch-trigger"]').click();
   await expect(page.getByRole('dialog')).toBeVisible();
   return page;
@@ -414,12 +421,14 @@ export const REVIEW_RESULTS = {
 export async function openReviewListing(
   relaunch: Relaunch,
   options: { chunks?: readonly GraphStreamChunkFixture[]; results?: Record<string, unknown> } = {},
-): Promise<Page> {
+): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     chunks: options.chunks ?? singleRowChunks([rootRow(SHA_A, COMMIT_DETAIL.subject)]),
     results: { ...REVIEW_RESULTS, ...options.results },
   });
-  await expect(page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]')).toBeVisible();
+  await expect(
+    page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`),
+  ).toBeVisible();
   await page.locator('[data-testid="git-panel-tab-review"]').click();
   const host = page.locator('[data-testid="repo-review-host"]');
   await host.locator(`[data-testid="review-branch-option-${REVIEW_BRANCH}"]`).click();
@@ -465,7 +474,7 @@ export interface OpenGraphWithFileOptions extends OpenGraphOptions {
 export async function openPortGraphWithFile(
   relaunch: Relaunch,
   options: OpenGraphWithFileOptions,
-): Promise<Page> {
+): Promise<UiPage> {
   const { window: page } = await relaunch({
     control: [
       ...(options.control ?? PORT_CONTROL),

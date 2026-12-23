@@ -1,8 +1,8 @@
-import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot, PortSnapshot } from '../../../ipc/support/types';
-import { expect } from '../../fixtures';
 import { IPC } from '../../support/ipcChannels';
 import { connectAndExpand } from './connect';
 import { newConnectionControl, postgresCreateArgs } from './connectionArgs';
@@ -197,7 +197,7 @@ export const CONTROL: ControlSnapshot[] = [
 export const PORT: PortSnapshot[] = [readSnapshot(100), readSnapshot(1000)];
 
 export async function connectAndOpenSpikeGrid(
-  page: Page,
+  page: UiPage,
   readySelector = '[data-testid="data-grid"] .slick-cell',
 ): Promise<void> {
   await connectAndExpand(page, 'Slick Spike DB');

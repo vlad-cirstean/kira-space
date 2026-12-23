@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
 import type { ProofViewStateEntry } from '@shared/domain/proof';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { webPage } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../../ipc/support/types';
 import { contract } from '../../support/contract';
 import { IPC } from '../../support/ipcChannels';
@@ -190,7 +191,11 @@ export function viewState(
   };
 }
 
-export async function openProofWindow(page: Page, baseUrl: string, key = 'proof-1'): Promise<void> {
+export async function openProofWindow(
+  page: UiPage,
+  baseUrl: string,
+  key = 'proof-1',
+): Promise<void> {
   await page.goto(`${baseUrl}?window=${key}`);
   await page.waitForSelector('[data-testid="proof-window"]');
 }
@@ -198,11 +203,11 @@ export async function openProofWindow(page: Page, baseUrl: string, key = 'proof-
 export const RESULT_VIEWPORT = '[data-testid="proof-step-result"] .slick-viewport';
 
 export async function diffClipboardImage(
-  page: Page,
+  page: UiPage,
   shot: Buffer,
   index = 0,
 ): Promise<{ width: number; height: number; mean: number; over: number }> {
-  return page.evaluate(
+  return webPage(page).evaluate(
     async ({ b64, index }) => {
       const clip = (window as unknown as { __clipboardImages: Blob[] }).__clipboardImages[index];
       if (!clip) throw new Error('no copied image');

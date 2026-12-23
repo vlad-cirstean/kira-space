@@ -1,4 +1,5 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { reviewTest } from '../fixtures';
 import { adeFixture, adeV2Control } from './adeV2';
 import { contract } from './contract';
@@ -80,15 +81,15 @@ export function webAppRepoControl(color = 'none'): ControlSnapshot[] {
   ];
 }
 
-export const boxOf = async (l: Locator) => {
+export const boxOf = async (l: UiLocator) => {
   const b = await l.boundingBox();
   if (!b) throw new Error('no box');
   return b;
 };
 
-export const renderedLine = (modified: Locator, text: string) =>
+export const renderedLine = (modified: UiLocator, text: string) =>
   modified
-    .locator('.view-lines .view-line')
+    .locator(`${part('editor-lines')} ${part('editor-line')}`)
     .filter({ hasText: new RegExp(`^\\s*${text.replace(' ', '\\s')}`) });
 
 export type Relaunch = Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'];
@@ -118,7 +119,7 @@ export interface HunkDiffOptions {
 export async function openHunkDiff(
   relaunch: Relaunch,
   opts: HunkDiffOptions = {},
-): Promise<{ page: Page; modified: Locator }> {
+): Promise<{ page: UiPage; modified: UiLocator }> {
   const read = (side: 'left' | 'right') => {
     const blob = contract<{ content: string }>('git-review-hunks', `git:file.read#${side}`);
     if (opts.line101 === undefined) return blob;
@@ -150,7 +151,7 @@ export async function openHunkDiff(
   await page
     .locator(`${t('review-files-tree')} ${t('file-tree-row')}`, { hasText: 'pending.ts' })
     .click();
-  const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+  const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
   return { page, modified };
 }
 
@@ -159,7 +160,7 @@ export async function openDiffWindow(
   relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'],
   files: readonly string[],
   extraResults: Record<string, unknown>,
-): Promise<Page> {
+): Promise<UiPage> {
   const { window: page } = await relaunch({
     control: reviewControl([...webAppRepoControl()]),
     gitStream: {

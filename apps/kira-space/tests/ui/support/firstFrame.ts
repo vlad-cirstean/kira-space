@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { webPage } from '@workbench/testing/ui/driver/web';
 
 export interface FirstFrame {
   /** Frame index (from arming) at which the dialog element first existed; null if never. */
@@ -25,11 +26,11 @@ const MAX_FRAMES = 180;
 
 /** Starts a per-frame probe; call before the action that opens the dialog, then `firstFrame`. */
 export async function armFirstFrame(
-  page: Page,
+  page: UiPage,
   dialogTestId: string,
   contentTestId: string,
 ): Promise<void> {
-  await page.evaluate(
+  await webPage(page).evaluate(
     ([dialogId, contentId, max]) => {
       const probe: Probe = {
         settled: false,
@@ -66,9 +67,9 @@ export async function armFirstFrame(
 }
 
 /** Resolves once the armed probe settles. Content is instant when both frames are equal. */
-export async function firstFrame(page: Page): Promise<FirstFrame> {
-  await page.waitForFunction(() => window.__firstFrame?.settled === true);
-  return page.evaluate(() => (window.__firstFrame as Probe).result);
+export async function firstFrame(page: UiPage): Promise<FirstFrame> {
+  await webPage(page).waitForFunction(() => window.__firstFrame?.settled === true);
+  return webPage(page).evaluate(() => (window.__firstFrame as Probe).result);
 }
 
 /** Frames the content lagged the dialog by; Infinity when the content never appeared. */

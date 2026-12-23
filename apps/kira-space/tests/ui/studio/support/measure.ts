@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { webPage } from '@workbench/testing/ui/driver/web';
 
 export function percentile(values: number[], p: number): number {
   if (values.length === 0) return 0;
@@ -19,7 +20,7 @@ export function percentileNearestRank(values: number[], p: number): number {
  * ms.
  */
 export function measureClickToDom(
-  page: Page,
+  page: UiPage,
   opts: {
     click: string;
     observe: string;
@@ -28,7 +29,7 @@ export function measureClickToDom(
   },
 ): Promise<number> {
   const { click, observe, until, timeoutMs = 5000 } = opts;
-  return page.evaluate(
+  return webPage(page).evaluate(
     ({ click, observe, until, timeoutMs }) => {
       return new Promise<number>((resolve, reject) => {
         const clickEl = document.querySelector<HTMLElement>(click);
@@ -82,12 +83,12 @@ export interface ScrollResponseDeltas {
  * gating on end-to-end would reintroduce the vsync floor.
  */
 export function measureScrollResponses(
-  page: Page,
+  page: UiPage,
   gridSelector: string,
   steps: number,
   axis: 'vertical' | 'horizontal' = 'vertical',
 ): Promise<ScrollResponseDeltas> {
-  return page.evaluate(
+  return webPage(page).evaluate(
     ({ gridSelector, steps, axis }) => {
       const el = document.querySelector<HTMLElement>(gridSelector);
       if (!el) throw new Error(`measureScrollResponses: ${gridSelector} not found`);
@@ -151,12 +152,12 @@ export interface SustainedScrollResult {
  * offsets agree by construction.
  */
 export function measureSustainedScroll(
-  page: Page,
+  page: UiPage,
   gridSelector: string,
   opts: { pxPerFrame: number; frames: number },
 ): Promise<SustainedScrollResult> {
   const { pxPerFrame, frames } = opts;
-  return page.evaluate(
+  return webPage(page).evaluate(
     ({ gridSelector, pxPerFrame, frames }) => {
       const found = document.querySelector<HTMLElement>(gridSelector);
       if (!found) throw new Error(`measureSustainedScroll: ${gridSelector} not found`);

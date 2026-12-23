@@ -1,9 +1,10 @@
-import { expect, type Locator, type Page } from '@playwright/test';
 import {
   type ScriptRunRestoreItem,
   scriptRunRestoreResultSchema,
   scriptRunRestoreStateSchema,
 } from '@shared/domain/scriptRuns';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../mockRuntime';
 import type { ScenarioEnv } from './env';
 
@@ -20,7 +21,7 @@ type Env = ScenarioEnv<
 export interface Options {
   /** Both apps' extra boot answers, e.g. Kira Space's window mode. */
   extraBase: readonly ControlSnapshot[];
-  modeTab: (page: Page) => Locator;
+  modeTab: (page: UiPage) => UiLocator;
 }
 
 // The Runs banner after a restart and the shared restore dialog it opens. Backend half: termflow
@@ -82,14 +83,14 @@ export function registerRestoreScenarios(env: Env, options: Options): void {
     ),
   });
 
-  const banner = (page: Page) => page.locator('[data-testid="runs-restore-banner"]');
-  const dialog = (page: Page) => page.locator('[data-testid="restore-dialog"]');
-  const row = (page: Page, id: string) =>
+  const banner = (page: UiPage) => page.locator('[data-testid="runs-restore-banner"]');
+  const dialog = (page: UiPage) => page.locator('[data-testid="restore-dialog"]');
+  const row = (page: UiPage, id: string) =>
     page.locator(`[data-testid="restore-row"][data-id="${id}"]`);
   const calls = (control: { log(): { channel: string; args?: unknown }[] }, channel: string) =>
     control.log().filter((e) => e.channel === channel);
 
-  async function openDialog(page: Page): Promise<void> {
+  async function openDialog(page: UiPage): Promise<void> {
     await options.modeTab(page).click();
     await banner(page).locator('[data-testid="runs-restore-review"]').click();
     await expect(dialog(page)).toBeVisible();

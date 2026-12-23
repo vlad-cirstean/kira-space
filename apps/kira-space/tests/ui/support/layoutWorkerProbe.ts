@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { webPage } from '@workbench/testing/ui/driver/web';
 
 // Test support only; the app has no hook for it.
 
@@ -13,8 +14,8 @@ interface ProbeWindow {
   __kiraRaceSubject?: string | null;
 }
 
-export async function installLayoutWorkerProbe(page: Page): Promise<void> {
-  await page.evaluate(() => {
+export async function installLayoutWorkerProbe(page: UiPage): Promise<void> {
+  await webPage(page).evaluate(() => {
     const w = window as unknown as ProbeWindow;
     w.__kiraLayoutReplies = 0;
     const descriptor = Object.getOwnPropertyDescriptor(Worker.prototype, 'onmessage');
@@ -70,13 +71,17 @@ export async function installLayoutWorkerProbe(page: Page): Promise<void> {
 }
 
 /** Layout worker replies handled so far. */
-export async function layoutReplies(page: Page): Promise<number> {
-  return page.evaluate(() => (window as unknown as ProbeWindow).__kiraLayoutReplies ?? 0);
+export async function layoutReplies(page: UiPage): Promise<number> {
+  return webPage(page).evaluate(() => (window as unknown as ProbeWindow).__kiraLayoutReplies ?? 0);
 }
 
 /** Runs `action` `depth` microtasks after the next layout reply is handled. */
-export async function armAfterLayout(page: Page, depth: number, action: RaceAction): Promise<void> {
-  await page.evaluate(
+export async function armAfterLayout(
+  page: UiPage,
+  depth: number,
+  action: RaceAction,
+): Promise<void> {
+  await webPage(page).evaluate(
     (arg) => {
       const w = window as unknown as ProbeWindow;
       w.__kiraRaceSubject = undefined;
@@ -86,6 +91,6 @@ export async function armAfterLayout(page: Page, depth: number, action: RaceActi
   );
 }
 
-export async function raceSubject(page: Page): Promise<string | null | undefined> {
-  return page.evaluate(() => (window as unknown as ProbeWindow).__kiraRaceSubject);
+export async function raceSubject(page: UiPage): Promise<string | null | undefined> {
+  return webPage(page).evaluate(() => (window as unknown as ProbeWindow).__kiraRaceSubject);
 }

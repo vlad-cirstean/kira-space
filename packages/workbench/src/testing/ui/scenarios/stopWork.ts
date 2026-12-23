@@ -1,5 +1,5 @@
-import { expect } from '@playwright/test';
 import type { WorkSummary } from '@shared/domain/prompts';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { expectCatalogText, setPseudoLocale } from '../copyCoverage';
 import { emitWailsEvent } from '../mockRuntime';
 import { routed, showConfirmDialog } from '../prompts';

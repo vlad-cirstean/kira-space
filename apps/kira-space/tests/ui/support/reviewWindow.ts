@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
 import type { reviewTest } from '../fixtures';
 import { adeFixture, adeV2Control } from './adeV2';
 import { IPC } from './ipcChannels';
@@ -65,7 +65,7 @@ export async function openWindow(
   comments: Wire[] = ANSWERED,
   extra: readonly ControlSnapshot[] = [],
   listed?: unknown,
-): Promise<{ page: Page; control: Awaited<ReturnType<typeof relaunch>>['control'] }> {
+): Promise<{ page: UiPage; control: Awaited<ReturnType<typeof relaunch>>['control'] }> {
   const { window: page, control } = await relaunch({
     control: adeV2Control([{ channel: IPC.adeTaskReviewWindowTarget, response: target }, ...extra]),
     gitStream: GIT(comments, listed),

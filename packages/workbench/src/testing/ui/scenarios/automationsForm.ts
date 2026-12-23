@@ -1,9 +1,10 @@
-import { expect, type Page } from '@playwright/test';
 import {
   runFormResultSchema,
   scriptFileViewSchema,
   scriptsSnapshotSchema,
 } from '@shared/domain/scripts';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { codeEditorText, expectHighlighted, replaceCodeEditorText } from '../codeEditor';
 import type { ScenarioEnv } from './env';
 
@@ -17,7 +18,7 @@ type Env = ScenarioEnv<
 
 export interface Options {
   extraBase: readonly { channel: string; response?: unknown }[];
-  modeTab: (page: Page) => ReturnType<Page['locator']>;
+  modeTab: (page: UiPage) => ReturnType<UiPage['locator']>;
 }
 
 // A run file as a form and as YAML over one draft. Backend half: termflow TestRunsForm writes the
@@ -38,8 +39,8 @@ export function registerFormScenarios(env: Env, options: Options): void {
     };
   };
 
-  const dialog = (page: Page) => page.locator('[data-testid="run-file-dialog"]');
-  const editor = (page: Page) => dialog(page).locator('[data-testid="run-file-text"]');
+  const dialog = (page: UiPage) => page.locator('[data-testid="run-file-dialog"]');
+  const editor = (page: UiPage) => dialog(page).locator('[data-testid="run-file-text"]');
 
   function base(
     extra: readonly {
@@ -59,7 +60,7 @@ export function registerFormScenarios(env: Env, options: Options): void {
     ];
   }
 
-  async function openDialog(page: Page): Promise<void> {
+  async function openDialog(page: UiPage): Promise<void> {
     await options.modeTab(page).click();
     await page.locator('[data-testid="script-ship"]').dblclick();
     await expect(dialog(page)).toBeVisible();

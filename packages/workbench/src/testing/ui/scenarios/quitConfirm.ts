@@ -1,5 +1,5 @@
-import { expect } from '@playwright/test';
 import type { QuitStatus } from '@shared/domain/prompts';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { expectCatalogText, setPseudoLocale } from '../copyCoverage';
 import { routed, showConfirmDialog } from '../prompts';
 import type { ScenarioEnv } from './env';

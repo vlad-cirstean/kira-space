@@ -1,6 +1,7 @@
-import { expect, type Page } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { emitWailsEvent } from '../mockRuntime';
 import type { ScenarioEnv } from './env';
 
@@ -24,7 +25,7 @@ export function registerResumeScenarios(env: Env): void {
     contract('smart-resume', `ScriptRunsService.Get#${key}`, { schema: scriptRunSchema });
   const times = { createdAt: 1_000, startedAt: 1_000, finishedAt: 4_000 };
 
-  async function openInterrupted(page: Page, interrupted: ReturnType<typeof run>) {
+  async function openInterrupted(page: UiPage, interrupted: ReturnType<typeof run>) {
     await page.locator('[data-testid="mode-tab"][data-mode="automations"]').click();
     await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
     await page.locator(`[data-testid="script-${script.id}"] [data-testid="script-play"]`).click();

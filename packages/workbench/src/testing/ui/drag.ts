@@ -1,4 +1,5 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { settle } from '@workbench/testing/ui/driver/web';
 
 export interface Point {
   x: number;
@@ -12,7 +13,7 @@ export function boxCenter(box: { x: number; y: number; width: number; height: nu
 /** Presses at `from`, drags to `to`, hovers; the caller releases with `page.mouse.up()` (too early
  * drops before Sortable swaps). */
 export async function sortableHover(
-  page: Page,
+  page: UiPage,
   from: Point,
   to: Point,
   { start = { x: 0, y: 10 } }: { start?: Point } = {},
@@ -24,12 +25,12 @@ export async function sortableHover(
   await page.mouse.move(to.x, to.y, { steps: 2 });
   // Sortable's fallback mode emulates dragover on a 50ms interval, one swap per tick; no DOM signal
   // marks it done.
-  await page.waitForTimeout(300);
+  await settle(page, 'Sortable samples the pointer every 50ms, one swap per sample', 300);
 }
 
 /** Drags `source` past the window edge (client `to`; negative x is left) and releases; the captured
  * pointer still reaches the page. */
-export async function dragTabOut(page: Page, source: Locator, to: Point): Promise<void> {
+export async function dragTabOut(page: UiPage, source: UiLocator, to: Point): Promise<void> {
   const from = await source.boundingBox();
   if (!from) throw new Error('dragTabOut: chip has no box');
   const start = boxCenter(from);
@@ -37,11 +38,11 @@ export async function dragTabOut(page: Page, source: Locator, to: Point): Promis
   await page.mouse.down();
   await page.mouse.move(start.x + 10, start.y, { steps: 5 });
   await page.mouse.move(to.x, to.y, { steps: 15 });
-  await page.waitForTimeout(150);
+  await settle(page, 'Sortable takes the outside position before the release', 150);
   await page.mouse.up();
 }
 
-export async function dragTab(page: Page, source: Locator, target: Locator): Promise<void> {
+export async function dragTab(page: UiPage, source: UiLocator, target: UiLocator): Promise<void> {
   const from = await source.boundingBox();
   const to = await target.boundingBox();
   if (!from || !to) throw new Error('dragTab: chip has no box');

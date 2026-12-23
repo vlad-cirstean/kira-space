@@ -1,4 +1,6 @@
-import { expect, type Locator } from '@playwright/test';
+import { editorWithin } from '@workbench/testing/ui/codeEditor';
+import type { UiLocator } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 
 // Monaco virtualises lines: `.view-lines` holds only the rendered subset of a large document.
 
@@ -6,10 +8,8 @@ import { expect, type Locator } from '@playwright/test';
  * Full text of one `MonacoHost` mount (or the Locator wrapping it); '' while the attribute is
  * absent.
  */
-export async function editorText(container: Locator): Promise<string> {
-  const host = container.locator(
-    'xpath=./descendant-or-self::*[contains(concat(" ", normalize-space(@class), " "), " monaco-host ")]',
-  );
+export async function editorText(container: UiLocator): Promise<string> {
+  const host = editorWithin(container);
   await expect(host).toHaveAttribute('data-kira-editor-text', /^[\s\S]*$/);
   return (await host.getAttribute('data-kira-editor-text')) ?? '';
 }
@@ -19,7 +19,7 @@ export async function editorText(container: Locator): Promise<string> {
  * once their models exist.
  */
 export async function diffEditorText(
-  container: Locator,
+  container: UiLocator,
 ): Promise<{ original: string; modified: string }> {
   await expect(container).toHaveAttribute('data-kira-diff-original-text', /^[\s\S]*$/);
   const [original, modified] = await Promise.all([
@@ -34,9 +34,9 @@ export async function diffEditorText(
  * re-resolves the locator.
  */
 export async function stableBoundingBox(
-  locator: Locator,
+  locator: UiLocator,
 ): Promise<{ x: number; y: number; width: number; height: number }> {
-  let box: Awaited<ReturnType<Locator['boundingBox']>> = null;
+  let box: Awaited<ReturnType<UiLocator['boundingBox']>> = null;
   await expect
     .poll(async () => {
       box = await locator.boundingBox();

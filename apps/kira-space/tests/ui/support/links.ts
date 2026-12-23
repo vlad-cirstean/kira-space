@@ -1,23 +1,23 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { adeBoard } from './adeV2';
 import { IPC } from './ipcChannels';
 
 // Page object for the link strip; the card and add popover render in a portal, so locate them from
 // the page.
 
-export const row = (scope: Page | Locator, target: string): Locator =>
+export const row = (scope: UiPage | UiLocator, target: string): UiLocator =>
   target.startsWith('http')
     ? scope.locator(`[data-testid="ade-links-row"][data-url="${target}"]`)
     : scope.locator('[data-testid="ade-links-row"]', { hasText: target });
 
-export const section = (scope: Page | Locator, category: string): Locator =>
+export const section = (scope: UiPage | UiLocator, category: string): UiLocator =>
   scope.locator(`[data-testid="ade-links-section"][data-category="${category}"]`);
 
-const cardOf = (scope: Page | Locator): Locator =>
+const cardOf = (scope: UiPage | UiLocator): UiLocator =>
   ('page' in scope ? scope.page() : scope).locator('[data-testid="ade-links-card"]');
 
 /** Right-clicks the row (a plain click opens the link) and returns the open card. */
-export async function openCard(scope: Page | Locator, target: string): Promise<Locator> {
+export async function openCard(scope: UiPage | UiLocator, target: string): Promise<UiLocator> {
   await row(scope, target).click({ button: 'right' });
   const card = cardOf(scope);
   await card.waitFor();
@@ -25,12 +25,12 @@ export async function openCard(scope: Page | Locator, target: string): Promise<L
 }
 
 /** Clicks the row: opens the link in the browser. */
-export async function openIn(scope: Page | Locator, target: string): Promise<void> {
+export async function openIn(scope: UiPage | UiLocator, target: string): Promise<void> {
   await row(scope, target).click();
 }
 
 /** Opens the add popover with `+`, types the text and presses Enter. */
-export async function addLine(page: Page, text: string): Promise<void> {
+export async function addLine(page: UiPage, text: string): Promise<void> {
   await page.locator('[data-testid="ade-links-add"]').click();
   const input = page.locator('[data-testid="ade-links-paste"]');
   await input.fill(text);

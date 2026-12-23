@@ -1,5 +1,6 @@
-import { expect, type Page } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
 import type { ScenarioEnv } from './env';
 
@@ -18,7 +19,7 @@ type Env = ScenarioEnv<
 
 export interface Options {
   extraBase: readonly ControlSnapshot[];
-  modeTab: (page: Page) => ReturnType<Page['locator']>;
+  modeTab: (page: UiPage) => ReturnType<UiPage['locator']>;
 }
 
 // One tab per script. Backend half: termflow TestScriptRunTwice (contract
@@ -133,13 +134,13 @@ export function registerTabScenarios(env: Env, options: Options): void {
     },
   ];
 
-  const row = (page: Page, id: string) => page.locator(`[data-testid="script-${id}"]`);
-  const play = (page: Page, id: string) =>
+  const row = (page: UiPage, id: string) => page.locator(`[data-testid="script-${id}"]`);
+  const play = (page: UiPage, id: string) =>
     page.locator(`[data-testid="script-${id}"] [data-testid="script-play"]`);
-  const tabs = (page: Page) =>
+  const tabs = (page: UiPage) =>
     page.locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"]');
 
-  async function openPanel(page: Page): Promise<void> {
+  async function openPanel(page: UiPage): Promise<void> {
     await options.modeTab(page).click();
     await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
   }
@@ -199,7 +200,7 @@ export function registerTabScenarios(env: Env, options: Options): void {
     };
   }
 
-  async function exit(page: Page, terminalId: string): Promise<void> {
+  async function exit(page: UiPage, terminalId: string): Promise<void> {
     await emitWailsEvent(page, IPC.terminal, { terminalId, data: '', exited: true, exitCode: 0 });
   }
 

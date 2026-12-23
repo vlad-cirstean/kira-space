@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { installDockerMocks } from '../../../../../../packages/docker-ui/src/testing/ui/dockerMock';
-import { expect, type studioTest as test } from '../../fixtures';
+import type { studioTest as test } from '../../fixtures';
 import { contract } from '../../support/contract';
 import { modeTab } from './apiMode';
 
@@ -50,12 +51,12 @@ export function seedContainers() {
   ];
 }
 
-export async function openDocker(page: Page): Promise<void> {
+export async function openDocker(page: UiPage): Promise<void> {
   await modeTab(page, 'docker').click();
   await expect(page.locator('[data-testid="docker-panel"]')).toBeVisible();
 }
 
-export async function openContainer(page: Page, name: string, tab?: string): Promise<void> {
+export async function openContainer(page: UiPage, name: string, tab?: string): Promise<void> {
   await page.locator(`[data-testid="docker-row"][data-name="${name}"]`).click();
   await expect(page.locator('[data-testid="docker-container-detail"]')).toBeVisible();
   if (tab) await page.locator(`[data-testid="docker-tab-${tab}"]`).click();

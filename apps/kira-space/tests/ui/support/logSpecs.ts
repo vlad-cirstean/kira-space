@@ -1,4 +1,6 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { webPage } from '@workbench/testing/ui/driver/web';
+import { clipboardWrites, recordClipboard } from '@workbench/testing/ui/webOnly';
 import type { KiraApp, RelaunchOptions } from '../fixtures';
 import { IPC } from './ipcChannels';
 
@@ -11,7 +13,7 @@ export const longLog = (n: number) =>
     text: `${i === 0 ? '\u001b[32mfirst\u001b[0m' : `line ${i + 1}`} of the log\n`,
   }));
 
-export async function dragSelect(page: Page, rows: Locator): Promise<string> {
+export async function dragSelect(page: UiPage, rows: UiLocator): Promise<string> {
   const first = rows.and(page.locator('[data-index="1"]'));
   const second = rows.and(page.locator('[data-index="2"]'));
   await first.waitFor();
@@ -22,7 +24,7 @@ export async function dragSelect(page: Page, rows: Locator): Promise<string> {
   await page.mouse.down();
   await page.mouse.move(b.x + b.width - 2, b.y + b.height / 2, { steps: 5 });
   await page.mouse.up();
-  return page.evaluate(() => window.getSelection()?.toString() ?? '');
+  return webPage(page).evaluate(() => window.getSelection()?.toString() ?? '');
 }
 
 /** The `longLog(n)` text as Copy log writes it: ANSI stripped, one line each. */
@@ -31,16 +33,10 @@ export const longLogText = (n: number) =>
     '\n',
   );
 
-/** Replaces the clipboard write with a recorder in `window.__clipboard`. */
-export async function stubClipboard(page: Page): Promise<() => Promise<string[]>> {
-  await page.evaluate(() => {
-    const w = window as unknown as { __clipboard: string[] };
-    w.__clipboard = [];
-    navigator.clipboard.writeText = async (text: string) => {
-      w.__clipboard.push(text);
-    };
-  });
-  return () => page.evaluate(() => (window as unknown as { __clipboard: string[] }).__clipboard);
+/** Records clipboard writes; the reader returns every one. */
+export async function stubClipboard(page: UiPage): Promise<() => Promise<string[]>> {
+  await recordClipboard(page);
+  return () => clipboardWrites(page);
 }
 
 /** Opens `run`'s log tab from the Operations panel with `chunks` as its log. */
@@ -49,7 +45,7 @@ export async function openRunLog(
   script: unknown,
   run: unknown & { id: string },
   chunks: unknown,
-): Promise<{ page: Page; log: Locator }> {
+): Promise<{ page: UiPage; log: UiLocator }> {
   const { window: page } = await relaunch({
     control: [
       { channel: IPC.customScriptsList, response: { collections: [], scripts: [script] } },

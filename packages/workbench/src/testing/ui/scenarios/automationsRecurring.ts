@@ -1,7 +1,8 @@
-import { expect, type Page } from '@playwright/test';
 import type { RoutedPrompt } from '@shared/domain/prompts';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
 import { emitPrompts, routed } from '../prompts';
 import type { ScenarioEnv } from './env';
@@ -27,7 +28,7 @@ export interface Options {
 export type Ctx = {
   BASE: ControlSnapshot[];
   SCRIPT: Record<string, unknown> & { id: string };
-  openPanel: (page: Page) => Promise<void>;
+  openPanel: (page: UiPage) => Promise<void>;
 };
 
 export function registerRecurringScenarios(
@@ -141,9 +142,10 @@ export function registerRecurringScenarios(
     { channel: IPC.scriptRunsReadLog, response: { chunks: [], truncated: false } },
   ];
 
-  const modeTab = (page: Page) => page.locator('[data-testid="mode-tab"][data-mode="automations"]');
+  const modeTab = (page: UiPage) =>
+    page.locator('[data-testid="mode-tab"][data-mode="automations"]');
 
-  async function openPanel(page: Page): Promise<void> {
+  async function openPanel(page: UiPage): Promise<void> {
     await modeTab(page).click();
     await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
   }
@@ -240,7 +242,11 @@ export function registerRecurringScenarios(
     );
 
     await emitWailsEvent(page, IPC.scriptRunsChanged, run('running', { id: 'run-h' }));
-    await page.locator('[data-testid="run-row"][data-state="running"] button').first().click();
+    await page
+      .locator('[data-testid="run-row"][data-state="running"]')
+      .getByRole('button')
+      .first()
+      .click();
     const view = page.locator('[data-testid="script-run-view"]');
     await expect(view).toBeVisible();
     await expect(view.locator('[data-testid="script-run-command"]')).toContainText('make build');

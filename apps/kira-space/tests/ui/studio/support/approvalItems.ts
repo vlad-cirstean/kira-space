@@ -1,6 +1,8 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem } from '@workbench/testing/ui/approvals';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { webLocator } from '@workbench/testing/ui/webOnly';
 import { contract } from '../../support/contract';
 
 const pick = (file: string, key: string): ApprovalItem => {
@@ -100,25 +102,26 @@ export function exemptionItem(over: { sql: string; plan?: typeof PLAN_OVER | nul
 
 const DIALOG_BODY = '[data-testid="approvals-dialog"] [data-slot="dialog-body"]';
 
-export async function scrollBodyToEnd(page: Page): Promise<{
+export async function scrollBodyToEnd(page: UiPage): Promise<{
   scrollable: boolean;
   scrollTop: number;
 }> {
-  return page.locator(DIALOG_BODY).evaluate((el) => {
+  return webLocator(page.locator(DIALOG_BODY)).evaluate((el) => {
     const scrollable = el.scrollHeight > el.clientHeight;
     el.scrollTop = el.scrollHeight;
     return { scrollable, scrollTop: el.scrollTop };
   });
 }
 
-export function editorOverflows(page: Page): Promise<number[]> {
-  return page.locator('[data-testid="approvals-dialog"] .monaco-editor').evaluateAll((els) =>
-    els.map((el) => {
-      const right = el.getBoundingClientRect().right;
-      const ends = [...el.querySelectorAll('.view-line span')].map(
-        (s) => s.getBoundingClientRect().right,
-      );
-      return Math.max(0, ...ends) - right;
-    }),
+export function editorOverflows(page: UiPage): Promise<number[]> {
+  return webLocator(page.locator(`[data-testid="approvals-dialog"] ${part('editor')}`)).evaluateAll(
+    (els) =>
+      els.map((el) => {
+        const right = el.getBoundingClientRect().right;
+        const ends = [...el.querySelectorAll('.view-line span')].map(
+          (s) => s.getBoundingClientRect().right,
+        );
+        return Math.max(0, ...ends) - right;
+      }),
   );
 }

@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../mockRuntime';
 import type { ScenarioEnv } from './env';
 import { customScript, scriptCollection } from './scriptFixtures';
@@ -9,7 +10,7 @@ type Env = ScenarioEnv<
 
 export interface Options {
   extraBase: readonly ControlSnapshot[];
-  modeTab: (page: Page) => Locator;
+  modeTab: (page: UiPage) => UiLocator;
 }
 
 const SNAPSHOT = {
@@ -23,19 +24,19 @@ const SNAPSHOT = {
   ],
 };
 
-const groupIds = (page: Page) =>
-  page
-    .locator('[data-testid="script-group"]')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-name')));
+const groupIds = async (page: UiPage) => {
+  const groups = await page.locator('[data-testid="script-group"]').all();
+  return Promise.all(groups.map((group) => group.getAttribute('data-name')));
+};
 const calls = (control: { log(): { channel: string; args?: unknown }[] }, channel: string) =>
   control
     .log()
     .filter((e) => e.channel === channel)
     .map((e) => e.args);
-const row = (page: Page, id: string) => page.locator(`[data-testid="script-${id}"]`);
-const header = (page: Page, name: string) =>
+const row = (page: UiPage, id: string) => page.locator(`[data-testid="script-${id}"]`);
+const header = (page: UiPage, name: string) =>
   page.locator(`[data-testid="script-group"][data-name="${name}"]`);
-const menuItem = (page: Page, id: string) => page.locator(`[data-testid="menu-item-${id}"]`);
+const menuItem = (page: UiPage, id: string) => page.locator(`[data-testid="menu-item-${id}"]`);
 
 // Backend half: termflow TestScriptOrder (Reorder, ReorderCollections); its contract fixes the call
 // shapes.
@@ -47,7 +48,7 @@ export function registerOrderScenarios(env: Env, options: Options): void {
     response: SNAPSHOT,
   };
   const BASE = [...options.extraBase, LIST];
-  async function openPanel(page: Page): Promise<void> {
+  async function openPanel(page: UiPage): Promise<void> {
     await options.modeTab(page).click();
     await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
   }

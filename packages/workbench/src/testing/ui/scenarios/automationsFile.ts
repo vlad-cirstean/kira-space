@@ -1,5 +1,6 @@
-import { expect, type Page } from '@playwright/test';
 import { scriptFileViewSchema, scriptsSnapshotSchema } from '@shared/domain/scripts';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { codeEditorText, expectHighlighted, replaceCodeEditorText } from '../codeEditor';
 import type { ScenarioEnv } from './env';
 
@@ -9,7 +10,7 @@ type Env = ScenarioEnv<
 
 export interface Options {
   extraBase: readonly { channel: string; response?: unknown }[];
-  modeTab: (page: Page) => ReturnType<Page['locator']>;
+  modeTab: (page: UiPage) => ReturnType<UiPage['locator']>;
 }
 
 // A run is a YAML file. Backend half: termflow TestRunsConfigFile writes a valid file, one edited
@@ -22,7 +23,7 @@ export function registerFileScenarios(env: Env, options: Options): void {
   const file = (key: string) =>
     contract('runs-file', `file#${key}`, { schema: scriptFileViewSchema });
 
-  const dialog = (page: Page) => page.locator('[data-testid="run-file-dialog"]');
+  const dialog = (page: UiPage) => page.locator('[data-testid="run-file-dialog"]');
   // Form decode of a loaded file: the YAML tab is the subject, the form only has to load.
   const decoded = (view: ReturnType<typeof file>) => ({
     text: view.text,
@@ -39,9 +40,9 @@ export function registerFileScenarios(env: Env, options: Options): void {
         ]
       : []),
   ];
-  const yamlTab = (page: Page) => dialog(page).locator('[data-testid="run-file-tab-yaml"]');
+  const yamlTab = (page: UiPage) => dialog(page).locator('[data-testid="run-file-tab-yaml"]');
 
-  async function openPanel(page: Page): Promise<void> {
+  async function openPanel(page: UiPage): Promise<void> {
     await options.modeTab(page).click();
     await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
   }

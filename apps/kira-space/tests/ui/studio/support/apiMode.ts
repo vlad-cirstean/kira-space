@@ -1,13 +1,16 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect } from '../../fixtures';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 
 // One shared copy of ModeTab/openHttpModeAndNewRequest/grpcTab/httpResponse/savedHttpRequest.
 
-export function modeTab(page: Page, mode: 'studio' | 'api' | 'automations' | 'docker'): Locator {
+export function modeTab(
+  page: UiPage,
+  mode: 'studio' | 'api' | 'automations' | 'docker',
+): UiLocator {
   return page.locator(`[data-testid="mode-tab"][data-mode="${mode}"]`);
 }
 
-export async function openHttpModeAndNewRequest(page: Page): Promise<void> {
+export async function openHttpModeAndNewRequest(page: UiPage): Promise<void> {
   await modeTab(page, 'api').click();
   await expect(page.locator('[data-testid="api-start"]')).toBeVisible();
   await page.click('[data-testid="new-request-start"]');
@@ -74,11 +77,11 @@ export function httpResponse(
   return { ...base, ...overrides };
 }
 
-export async function openHttpMode(page: Page): Promise<void> {
+export async function openHttpMode(page: UiPage): Promise<void> {
   await modeTab(page, 'api').click();
 }
 
-export async function openHttpRequestView(page: Page): Promise<void> {
+export async function openHttpRequestView(page: UiPage): Promise<void> {
   await openHttpModeAndNewRequest(page);
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
 }
@@ -127,7 +130,7 @@ export const UNARY_SCHEMA = {
 };
 
 /** A new scratch request reads no environment; this binds it to the active one. */
-export async function bindActiveEnvironment(page: Page): Promise<void> {
+export async function bindActiveEnvironment(page: UiPage): Promise<void> {
   await page.click('[data-testid="api-environment-select"]');
   await page.click('[data-testid="api-environment-option-active"]');
   await expect(page.locator('[data-testid="api-environment-select"]')).toHaveAttribute(

@@ -1,7 +1,7 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
 
 /** Collects page and console errors from now on; assert the array is empty at the end. */
-export function trackErrors(page: Page): string[] {
+export function trackErrors(page: UiPage): string[] {
   const errors: string[] = [];
   // Benign browser notice when a layout settles mid-observation; fires nondeterministically.
   const benign = (text: string) => text.includes('ResizeObserver loop');

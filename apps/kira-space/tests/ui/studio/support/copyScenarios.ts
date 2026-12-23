@@ -1,4 +1,6 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot, PortSnapshot } from '../../../ipc/support/types';
 import { IPC } from '../../support/ipcChannels';
 import { connectFirst } from './connect';
@@ -34,20 +36,20 @@ export const PG_ALLOW: RegExp[] = [
   /tenant|entity|postgres|127\.0\.0\.1/i,
 ];
 
-export async function connectPostgres(page: Page): Promise<void> {
+export async function connectPostgres(page: UiPage): Promise<void> {
   await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
   await expandRow(page, APP_PATH);
 }
 
-export async function openCompositeTable(page: Page): Promise<void> {
+export async function openCompositeTable(page: UiPage): Promise<void> {
   await connectPostgres(page);
   await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
 }
 
-export async function openContextMenu(target: Locator): Promise<Locator> {
+export async function openContextMenu(target: UiLocator): Promise<UiLocator> {
   const page = target.page();
   const menu = page.locator('[data-testid="context-menu"]');
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -66,14 +68,17 @@ export async function openContextMenu(target: Locator): Promise<Locator> {
   return menu;
 }
 
-export async function menuLabels(page: Page): Promise<string[]> {
-  return page
-    .locator(
-      '[data-testid="context-menu"] [data-testid^="menu-item-"]:not([data-testid$="-shortcut"])',
-    )
-    .evaluateAll((els) =>
-      els.map((el) => (el.querySelector('.flex-1') ?? el).textContent?.trim() ?? ''),
-    );
+export async function menuLabels(page: UiPage): Promise<string[]> {
+  const items = page.locator(
+    '[data-testid="context-menu"] [data-testid^="menu-item-"]:not([data-testid$="-shortcut"])',
+  );
+  const labels: string[] = [];
+  for (const item of await items.all()) {
+    const label = item.locator(part('menu-label'));
+    const source = (await label.count()) > 0 ? label.first() : item;
+    labels.push((await source.textContent())?.trim() ?? '');
+  }
+  return labels;
 }
 
 export const ITEMS_CONN = postgresConnectionSummary('conn-copy-items', 'Items DB', 'green');
@@ -141,7 +146,7 @@ export const ITEMS_ALLOW: RegExp[] = [
   /Items DB|order_items|Big orders|SELECT|184,153/,
 ];
 
-export async function openItemsConsole(page: Page): Promise<void> {
+export async function openItemsConsole(page: UiPage): Promise<void> {
   await connectPostgres(page);
   await openRowMenu(page, ORDER_ITEMS_PATH);
   await page.click('[data-testid="menu-item-open-console"]');

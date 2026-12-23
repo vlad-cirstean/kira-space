@@ -1,6 +1,8 @@
-import { expect, type Locator, type Page } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { appNow, lastClipboardWrite, recordClipboard } from '@workbench/testing/ui/webOnly';
 import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
 import type { ScenarioEnv } from './env';
 
@@ -17,7 +19,7 @@ type Env = ScenarioEnv<
 
 export interface Options {
   extraBase: readonly ControlSnapshot[];
-  modeTab: (page: Page) => Locator;
+  modeTab: (page: UiPage) => UiLocator;
 }
 
 // Automation runs in the Operations panel. Backend half: termflow TestScriptRunNonZeroExit stores
@@ -82,13 +84,13 @@ export function registerOpsScenarios(env: Env, options: Options): void {
       },
     });
 
-  const ops = (page: Page) => page.locator('[data-testid="operations-panel"]');
-  const opRow = (page: Page, id: string) => ops(page).locator(`[data-op-id="run:${id}"]`);
-  async function openOps(page: Page): Promise<void> {
+  const ops = (page: UiPage) => page.locator('[data-testid="operations-panel"]');
+  const opRow = (page: UiPage, id: string) => ops(page).locator(`[data-op-id="run:${id}"]`);
+  async function openOps(page: UiPage): Promise<void> {
     await page.locator('[data-testid="toggle-operations-panel"]').click();
     await expect(ops(page)).toBeVisible();
   }
-  async function menu(page: Page, id: string, item: string): Promise<void> {
+  async function menu(page: UiPage, id: string, item: string): Promise<void> {
     await opRow(page, id).click({ button: 'right' });
     await page.locator(`[data-testid="menu-item-${item}"]`).click();
   }
@@ -130,25 +132,10 @@ export function registerOpsScenarios(env: Env, options: Options): void {
       control: [...BASE, { channel: IPC.scriptRunsList, response: [failed] }],
     });
     await openOps(page);
-    await page.evaluate(() => {
-      const w = window as unknown as { __clipboard: string[] };
-      w.__clipboard = [];
-      navigator.clipboard.writeText = (text: string) => {
-        w.__clipboard.push(text);
-        return Promise.resolve();
-      };
-    });
+    await recordClipboard(page);
     await menu(page, failed.id, 'copy-for-agent');
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () => (window as unknown as { __clipboard: string[] }).__clipboard.at(-1) ?? '',
-        ),
-      )
-      .toContain('boom');
-    const copied = await page.evaluate(
-      () => (window as unknown as { __clipboard: string[] }).__clipboard.at(-1) ?? '',
-    );
+    await expect.poll(() => lastClipboardWrite(page)).toContain('boom');
+    const copied = await lastClipboardWrite(page);
     expect(copied).toContain(`Script: ${failed.scriptName}`);
     expect(copied).toContain('Exit code: 3');
   });
@@ -158,7 +145,7 @@ export function registerOpsScenarios(env: Env, options: Options): void {
   }) => {
     const { window: page, control } = await relaunch({ control: BASE });
     await openOps(page);
-    const now = await page.evaluate(() => Date.now());
+    const now = await appNow(page);
     const at = { createdAt: now, startedAt: now };
     await emitWailsEvent(page, IPC.scriptRunsChanged, run('run-r', 'running', at));
     await emitWailsEvent(
@@ -187,7 +174,7 @@ export function registerOpsScenarios(env: Env, options: Options): void {
     await expect(opRow(page, failed.id)).toBeVisible();
     await ops(page).getByRole('button', { name: 'Clear' }).click();
     await expect(opRow(page, failed.id)).toHaveCount(0);
-    const now = await page.evaluate(() => Date.now());
+    const now = await appNow(page);
     await emitWailsEvent(
       page,
       IPC.scriptRunsChanged,

@@ -1,4 +1,5 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { settle, webPage } from '@workbench/testing/ui/driver/web';
 
 export interface FreezeReading {
   maxGapMs: number;
@@ -15,8 +16,8 @@ interface ProbeWindow {
  * Installs a rAF-gap probe on every navigation; WebKit has no `longtask` entries, so the frame gap
  * is the assertion.
  */
-export async function installFreezeProbe(page: Page): Promise<void> {
-  await page.addInitScript(() => {
+export async function installFreezeProbe(page: UiPage): Promise<void> {
+  await webPage(page).addInitScript(() => {
     let last = performance.now();
     let maxGap = 0;
     let blocked = 0;
@@ -59,15 +60,19 @@ export async function installFreezeProbe(page: Page): Promise<void> {
   });
 }
 
-export function resetFreezeProbe(page: Page): Promise<void> {
-  return page.evaluate(() => (globalThis as unknown as ProbeWindow).__kiraFreeze.reset());
+export function resetFreezeProbe(page: UiPage): Promise<void> {
+  return webPage(page).evaluate(() => (globalThis as unknown as ProbeWindow).__kiraFreeze.reset());
 }
 
-export function readFreezeProbe(page: Page): Promise<FreezeReading> {
-  return page.evaluate(() => (globalThis as unknown as ProbeWindow).__kiraFreeze.read());
+export function readFreezeProbe(page: UiPage): Promise<FreezeReading> {
+  return webPage(page).evaluate(() => (globalThis as unknown as ProbeWindow).__kiraFreeze.read());
 }
 
-export async function expectResponsive(page: Page, label: string, budgetMs: number): Promise<void> {
+export async function expectResponsive(
+  page: UiPage,
+  label: string,
+  budgetMs: number,
+): Promise<void> {
   const r = await readFreezeProbe(page);
   console.log(
     `freeze-probe ${label}: maxGapMs=${r.maxGapMs} blockedMs=${r.blockedMs} longTasks=${r.longTasks}`,
@@ -81,8 +86,8 @@ export async function expectResponsive(page: Page, label: string, budgetMs: numb
 }
 
 export async function measureClickLatency(
-  page: Page,
-  target: Locator,
+  page: UiPage,
+  target: UiLocator,
   changed: () => Promise<boolean>,
   timeoutMs = 30_000,
 ): Promise<number> {
@@ -90,7 +95,7 @@ export async function measureClickLatency(
   await target.click({ timeout: timeoutMs });
   while (!(await changed())) {
     if (Date.now() - start > timeoutMs) throw new Error('click had no visible effect');
-    await page.waitForTimeout(10);
+    await settle(page, 'the next sample of the frame probe', 10);
   }
   return Date.now() - start;
 }

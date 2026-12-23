@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { defaultSettings } from '../../../../frontend/src/state/settingsDomain';
 import { IPC } from '../../support/ipcChannels';
 import { openSettings } from './settings';
@@ -10,7 +10,7 @@ export const settingsWith = (dbMcp: object) => ({
   response: { ...defaultSettings, dbMcp: { ...execBase, ...dbMcp } },
 });
 
-export async function openExecPane(page: Page): Promise<void> {
+export async function openExecPane(page: UiPage): Promise<void> {
   await openSettings(page);
   await page.click('[data-testid="settings-section-Studio MCP exec"]');
 }

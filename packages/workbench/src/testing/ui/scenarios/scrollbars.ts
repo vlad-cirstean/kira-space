@@ -1,4 +1,7 @@
-import { expect, type Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { scroll, webPage } from '@workbench/testing/ui/driver/web';
+import { webLocator } from '@workbench/testing/ui/webOnly';
 import type { ScenarioTest } from './env';
 
 // Native scrollbar thumbs show only while the pointer is inside the scroller (base.css); the probe
@@ -13,8 +16,8 @@ interface Box {
   height: number;
 }
 
-async function addProbe(page: Page, id: string, left: number, nested = false) {
-  await page.evaluate(
+async function addProbe(page: UiPage, id: string, left: number, nested = false) {
+  await webPage(page).evaluate(
     ({ id, left, nested }) => {
       const outer = document.createElement('div');
       outer.id = id;
@@ -38,20 +41,20 @@ async function addProbe(page: Page, id: string, left: number, nested = false) {
   return page.locator(`#${id}`);
 }
 
-async function boxOf(page: Page, selector: string): Promise<Box> {
+async function boxOf(page: UiPage, selector: string): Promise<Box> {
   const box = await page.locator(selector).boundingBox();
   if (!box) throw new Error(`no box for ${selector}`);
   return box;
 }
 
 // Count strip pixels whose red channel differs from the black probe background.
-async function thumbPixels(page: Page, box: Box, edge: 'right' | 'bottom'): Promise<number> {
+async function thumbPixels(page: UiPage, box: Box, edge: 'right' | 'bottom'): Promise<number> {
   const clip =
     edge === 'right'
       ? { x: box.x + box.width - GUTTER, y: box.y, width: GUTTER, height: box.height - GUTTER }
       : { x: box.x, y: box.y + box.height - GUTTER, width: box.width - GUTTER, height: GUTTER };
-  const png = (await page.screenshot({ clip })).toString('base64');
-  return page.evaluate(async (data) => {
+  const png = (await webPage(page).screenshot({ clip })).toString('base64');
+  return webPage(page).evaluate(async (data) => {
     const img = new Image();
     img.src = `data:image/png;base64,${data}`;
     await img.decode();
@@ -71,14 +74,14 @@ async function thumbPixels(page: Page, box: Box, edge: 'right' | 'bottom'): Prom
 export function registerScrollbarScenarios(env: { test: ScenarioTest }): void {
   const { test } = env;
 
-  const shown = (page: Page, selector: string, edge: 'right' | 'bottom') =>
+  const shown = (page: UiPage, selector: string, edge: 'right' | 'bottom') =>
     expect
       .poll(async () => thumbPixels(page, await boxOf(page, selector), edge))
       .toBeGreaterThan(0);
-  const hidden = (page: Page, selector: string, edge: 'right' | 'bottom') =>
+  const hidden = (page: UiPage, selector: string, edge: 'right' | 'bottom') =>
     expect.poll(async () => thumbPixels(page, await boxOf(page, selector), edge)).toBe(0);
 
-  async function centre(page: Page, selector: string) {
+  async function centre(page: UiPage, selector: string) {
     const b = await boxOf(page, selector);
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   }
@@ -92,7 +95,7 @@ export function registerScrollbarScenarios(env: { test: ScenarioTest }): void {
     await page.mouse.move(5, 5);
     await hidden(page, '#sb-a', 'right');
     await hidden(page, '#sb-a', 'bottom');
-    const size = () => a.evaluate((el) => [el.clientWidth, el.clientHeight]);
+    const size = () => webLocator(a).evaluate((el) => [el.clientWidth, el.clientHeight]);
     const idle = await size();
 
     await centre(page, '#sb-a');
@@ -135,7 +138,13 @@ export function registerScrollbarScenarios(env: { test: ScenarioTest }): void {
     await page.mouse.down();
     await page.mouse.move(x + 50, y + 150, { steps: 5 });
     await shown(page, '#sb-a', 'right');
-    await expect.poll(() => a.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await expect
+      .poll(() =>
+        scroll(a)
+          .read()
+          .then((s) => s.top),
+      )
+      .toBeGreaterThan(0);
 
     await page.mouse.up();
     await page.mouse.move(x + 60, y + 160);

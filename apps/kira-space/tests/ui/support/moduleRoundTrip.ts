@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
-import { expect } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 
 export type ModuleMode = 'ade' | 'automations' | 'git' | 'studio' | 'api' | 'docker';
 
@@ -13,7 +13,7 @@ const READY: Record<ModuleMode, string> = {
   docker: 'docker-panel',
 };
 
-export async function switchModule(page: Page, mode: ModuleMode): Promise<void> {
+export async function switchModule(page: UiPage, mode: ModuleMode): Promise<void> {
   const tab = page.locator(`[data-testid="mode-tab"][data-mode="${mode}"]`);
   await tab.click();
   await expect(tab).toHaveClass(/is-active/);
@@ -21,7 +21,7 @@ export async function switchModule(page: Page, mode: ModuleMode): Promise<void> 
 }
 
 /** Leaves `back` for `away` and returns, so every surface of `back` remounts. */
-export async function roundTrip(page: Page, away: ModuleMode, back: ModuleMode): Promise<void> {
+export async function roundTrip(page: UiPage, away: ModuleMode, back: ModuleMode): Promise<void> {
   await switchModule(page, away);
   await switchModule(page, back);
 }

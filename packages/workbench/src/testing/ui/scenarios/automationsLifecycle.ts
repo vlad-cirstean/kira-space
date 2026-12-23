@@ -1,4 +1,6 @@
-import { expect, type Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { settle } from '@workbench/testing/ui/driver/web';
 import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
 import type { ScenarioEnv } from './env';
 import { customScript, scriptCollection } from './scriptFixtures';
@@ -13,7 +15,7 @@ type Env = ScenarioEnv<
 
 export interface Options {
   extraBase: readonly ControlSnapshot[];
-  modeTab: (page: Page) => ReturnType<Page['locator']>;
+  modeTab: (page: UiPage) => ReturnType<UiPage['locator']>;
 }
 
 const SNAPSHOT = {
@@ -28,10 +30,10 @@ const SNAPSHOT = {
   ],
 };
 
-const row = (page: Page, id: string) => page.locator(`[data-testid="script-${id}"]`);
-const header = (page: Page, name: string) =>
+const row = (page: UiPage, id: string) => page.locator(`[data-testid="script-${id}"]`);
+const header = (page: UiPage, name: string) =>
   page.locator(`[data-testid="script-group"][data-name="${name}"]`);
-const menuItem = (page: Page, id: string) => page.locator(`[data-testid="menu-item-${id}"]`);
+const menuItem = (page: UiPage, id: string) => page.locator(`[data-testid="menu-item-${id}"]`);
 const calls = (control: { log(): { channel: string; args?: unknown }[] }, channel: string) =>
   control
     .log()
@@ -51,7 +53,7 @@ export function registerLifecycleScenarios(env: Env, options: Options): void {
     { channel: IPC.customScriptsRenameCollection },
     { channel: IPC.customScriptsDeleteCollection },
   ];
-  async function openPanel(page: Page): Promise<void> {
+  async function openPanel(page: UiPage): Promise<void> {
     await options.modeTab(page).click();
     await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
   }
@@ -147,10 +149,11 @@ export function registerLifecycleScenarios(env: Env, options: Options): void {
     await expect(async () => {
       nudge += 1;
       await page.mouse.move(end.x + (nudge % 4), end.y, { steps: 2 });
-      await page.waitForTimeout(80);
-      ids = await page
+      await settle(page, 'Sortable samples the pointer on its own interval', 80);
+      const entries = await page
         .locator('[data-group-entry]:last-child [data-nav-key^="script:"]')
-        .evaluateAll((els) => els.map((el) => el.getAttribute('data-nav-key')));
+        .all();
+      ids = await Promise.all(entries.map((entry) => entry.getAttribute('data-nav-key')));
       expect(ids).toContain('script:u1');
     }).toPass({ timeout: 10_000 });
     // The drop lands where the placeholder sits: before the run that follows it.

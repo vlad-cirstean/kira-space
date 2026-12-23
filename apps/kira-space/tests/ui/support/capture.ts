@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { createUiFixtures } from '@workbench/testing/ui/fixtures';
 import type { RelaunchOptions } from '../fixtures';
 import { mergeBootSnapshots } from './bootSnapshots';
@@ -13,7 +13,7 @@ import type { ControlSnapshot } from './types';
 const DIST_DIR = resolve(__dirname, '../../../frontend/dist');
 
 const installMocks = async (
-  page: Page,
+  page: UiPage,
   options?: RelaunchOptions,
 ): Promise<{ control: ControlMockHandle }> => ({
   control: await installControlMocks(page, mergeBootSnapshots(options?.control ?? [])),

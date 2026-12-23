@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect } from '../fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { style } from '@workbench/testing/ui/driver/web';
 import { BAND_RGB } from './adeV2';
 
 // Shared assertions for the Files, Review and Proof window title bars (TaskWindowTitleBar).
@@ -15,10 +17,10 @@ export interface TaskWindowBarExpect {
 const slot = (name: string) => `[data-slot="${name}"]`;
 
 export async function expectTaskWindowTitleBar(
-  page: Page,
+  page: UiPage,
   want: TaskWindowBarExpect,
 ): Promise<void> {
-  const bar = page.locator('.wails-drag');
+  const bar = page.locator(part('title-drag'));
   await expect(bar).toHaveCount(1);
   expect((await bar.boundingBox())?.height).toBe(34);
   await expect(bar).toHaveCSS('padding-left', '84px');
@@ -27,7 +29,7 @@ export async function expectTaskWindowTitleBar(
   const identity = bar.locator(slot('window-identity'));
   await expect(identity.locator(slot('window-kind'))).toHaveText(want.kind);
   await expect(identity.locator(`.codicon-${want.icon}`)).toBeVisible();
-  const title = identity.locator('span.font-medium');
+  const title = identity.locator(part('window-title'));
   if ((await title.count()) > 0) await expect(title).toHaveCSS('font-weight', '500');
 
   const meta = bar.locator(slot('window-meta'));
@@ -50,14 +52,14 @@ export async function expectTaskWindowTitleBar(
     // TitleBarBase pads the right edge 6px.
     const right = (actionsBox?.x ?? 0) + (actionsBox?.width ?? 0);
     expect(Math.abs((barBox?.x ?? 0) + (barBox?.width ?? 0) - 6 - right)).toBeLessThanOrEqual(1);
-    for (const button of await actions.locator('button').all()) {
+    for (const button of await actions.getByRole('button', { includeHidden: true }).all()) {
       expect((await button.boundingBox())?.height).toBe(22);
     }
   }
 
   const band = page.locator('[data-testid="ade-task-band"]');
   if (want.banded) {
-    expect(BAND_RGB).toContain(await band.evaluate((el) => getComputedStyle(el).backgroundColor));
+    expect(BAND_RGB).toContain(await style(band, 'background-color'));
     await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   } else {
     await expect(band).toHaveCount(0);

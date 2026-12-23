@@ -1,6 +1,9 @@
-import { expect, type Page } from '@playwright/test';
+import { expect as playwrightExpect } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { appNow, webLocator } from '@workbench/testing/ui/webOnly';
 import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
 import type { ScenarioEnv } from './env';
 
@@ -19,7 +22,7 @@ type Env = ScenarioEnv<
   | 'terminalOpen'
 >;
 
-export type Ctx = { BASE: ControlSnapshot[]; openPanel: (page: Page) => Promise<void> };
+export type Ctx = { BASE: ControlSnapshot[]; openPanel: (page: UiPage) => Promise<void> };
 
 export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): void {
   const { test, contract, ipc: IPC } = env;
@@ -156,9 +159,10 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     };
   }
 
-  const modeTab = (page: Page) => page.locator('[data-testid="mode-tab"][data-mode="automations"]');
+  const modeTab = (page: UiPage) =>
+    page.locator('[data-testid="mode-tab"][data-mode="automations"]');
 
-  async function openPanel(page: Page): Promise<void> {
+  async function openPanel(page: UiPage): Promise<void> {
     await modeTab(page).click();
     await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
   }
@@ -328,7 +332,7 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
       .toEqual([]);
 
     const select = dialog.locator('[data-testid="run-param-input-region"]');
-    await expect(select).toHaveJSProperty('tagName', 'SELECT');
+    await playwrightExpect(webLocator(select)).toHaveJSProperty('tagName', 'SELECT');
     await select.selectOption('eu-west-1');
     await expect
       .poll(
@@ -388,7 +392,7 @@ export function registerSmartScenarios(env: Env, extra?: (ctx: Ctx) => void): vo
     await openPanel(page);
     await page.clock.install();
     await page.clock.pauseAt(Date.now() + 10_000);
-    const now = await page.evaluate(() => Date.now());
+    const now = await appNow(page);
 
     await page.locator(`[data-testid="script-${SMART.id}"] [data-testid="script-play"]`).click();
     await page.locator('[data-testid="run-start"]').click();

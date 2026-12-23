@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { IPC } from './ipcChannels';
 import { repoRowById } from './repoRows';
@@ -22,7 +22,7 @@ export function repoTerminalControl(...extra: ControlSnapshot[]): ControlSnapsho
   ];
 }
 
-export async function openRepoTerminal(page: Page): Promise<void> {
+export async function openRepoTerminal(page: UiPage): Promise<void> {
   await repoRowById(page, TERMINAL_REPO.id).click();
   await page.locator('[data-testid="tab-strip-new"]').click();
 }

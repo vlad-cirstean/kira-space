@@ -1,7 +1,9 @@
-import { expect, type Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { webPage } from '@workbench/testing/ui/driver/web';
 
-async function surfaces(page: Page, logs: readonly string[]): Promise<Record<string, string>> {
-  const dom = await page.evaluate(() => ({
+async function surfaces(page: UiPage, logs: readonly string[]): Promise<Record<string, string>> {
+  const dom = await webPage(page).evaluate(() => ({
     body: document.body.innerText,
     inputs: [...document.querySelectorAll('input, textarea')]
       .map((el) => (el as HTMLInputElement).value)
@@ -14,7 +16,7 @@ async function surfaces(page: Page, logs: readonly string[]): Promise<Record<str
 
 /** Fails when value shows in body text, input values, storage or console lines. */
 export async function expectNoLeak(
-  page: Page,
+  page: UiPage,
   value: string,
   logs: readonly string[],
 ): Promise<void> {

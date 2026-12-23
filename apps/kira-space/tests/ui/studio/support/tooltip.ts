@@ -1,7 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect } from '../../fixtures';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 
-export const tooltipContent = (page: Page): Locator =>
+export const tooltipContent = (page: UiPage): UiLocator =>
   page.locator('[data-slot="tooltip-content"]');
 
 /**
@@ -15,8 +15,8 @@ const ATTEMPT_TIMEOUT_MS = 600;
  * span). Retries after moving the pointer: reka opens on `pointermove`.
  */
 export async function assertTooltipShows(
-  page: Page,
-  trigger: Locator,
+  page: UiPage,
+  trigger: UiLocator,
   text: string | RegExp,
   timeoutMs = 1_000,
 ): Promise<void> {

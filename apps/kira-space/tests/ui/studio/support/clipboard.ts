@@ -1,44 +1,14 @@
-import { expect, type Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { clipboard, onWeb, webPage } from '@workbench/testing/ui/driver/web';
+import { lastClipboardWrite, recordClipboard } from '@workbench/testing/ui/webOnly';
 
 // One shared copy of installClipboardSpy/lastClipboardWrite.
 
 /** Off by default: Monaco's own copy calls `write` too and fails on the stub. */
-export async function installClipboardSpy(
-  page: Page,
-  opts: { lazy?: boolean; image?: boolean } = {},
-): Promise<void> {
-  await page.evaluate(
-    ({ lazy, image }) => {
-      const w = window as unknown as { __clipboard: string[]; __clipboardImages: Blob[] };
-      w.__clipboard = [];
-      w.__clipboardImages = [];
-      navigator.clipboard.writeText = (text: string) => {
-        w.__clipboard.push(text);
-        return Promise.resolve();
-      };
-      if (lazy) {
-        navigator.clipboard.write = async (items: ClipboardItem[]) => {
-          for (const item of items) {
-            const blob = await item.getType('text/plain');
-            w.__clipboard.push(await blob.text());
-          }
-        };
-      }
-      if (image) {
-        navigator.clipboard.write = async (items: ClipboardItem[]) => {
-          for (const item of items) w.__clipboardImages.push(await item.getType('image/png'));
-        };
-      }
-    },
-    { lazy: opts.lazy ?? false, image: opts.image ?? false },
-  );
-}
+export const installClipboardSpy = recordClipboard;
 
-export async function lastClipboardWrite(page: Page): Promise<string> {
-  return page.evaluate(
-    () => (window as unknown as { __clipboard: string[] }).__clipboard.at(-1) ?? '',
-  );
-}
+export { lastClipboardWrite };
 
 /**
  * Replaces `navigator.clipboard` with an in-memory stub: WebKit refuses an ungestured `readText()`.
@@ -53,8 +23,8 @@ export const CLIPBOARD_SHIM = `(() => {
   Object.defineProperty(navigator, 'clipboard', { value: clip, configurable: true });
 })();`;
 
-export async function installClipboardShim(page: Page): Promise<void> {
-  await page.addInitScript(CLIPBOARD_SHIM);
+export async function installClipboardShim(page: UiPage): Promise<void> {
+  await onWeb(page, (web) => web.addInitScript(CLIPBOARD_SHIM));
   await page.reload();
   await page.waitForSelector('[data-testid="status-bar"]');
   await page.locator('[data-testid="mode-tab"][data-mode="studio"]').click();
@@ -66,40 +36,44 @@ const SENTINEL = '__kira-clipboard-sentinel__';
 
 type RealClipboardLog = { entries: { ok?: string; err?: string }[]; read: number };
 
-export async function prepareRealClipboard(page: Page, browserName: string): Promise<void> {
+export async function prepareRealClipboard(page: UiPage, browserName: string): Promise<void> {
   if (browserName === 'chromium') {
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await onWeb(page, (web) =>
+      web.context().grantPermissions(['clipboard-read', 'clipboard-write']),
+    );
     return;
   }
-  await page.addInitScript(() => {
-    const log: RealClipboardLog = { entries: [], read: 0 };
-    (window as unknown as { __realClipboard: RealClipboardLog }).__realClipboard = log;
-    const clip = navigator.clipboard;
-    const orig = clip.writeText.bind(clip);
-    clip.writeText = async (text: string) => {
-      try {
-        await orig(text);
-        log.entries.push({ ok: text });
-      } catch (err) {
-        log.entries.push({ err: String(err) });
-        throw err;
-      }
-    };
-  });
+  await onWeb(page, (web) =>
+    web.addInitScript(() => {
+      const log: RealClipboardLog = { entries: [], read: 0 };
+      (window as unknown as { __realClipboard: RealClipboardLog }).__realClipboard = log;
+      const clip = navigator.clipboard;
+      const orig = clip.writeText.bind(clip);
+      clip.writeText = async (text: string) => {
+        try {
+          await orig(text);
+          log.entries.push({ ok: text });
+        } catch (err) {
+          log.entries.push({ err: String(err) });
+          throw err;
+        }
+      };
+    }),
+  );
 }
 
-export async function clipboardReset(page: Page, browserName: string): Promise<void> {
+export async function clipboardReset(page: UiPage, browserName: string): Promise<void> {
   if (browserName !== 'chromium') return;
-  await page.evaluate((s) => navigator.clipboard.writeText(s), SENTINEL);
+  await clipboard.write(page, SENTINEL);
 }
 
-export async function clipboardRead(page: Page, browserName: string): Promise<string> {
+export async function clipboardRead(page: UiPage, browserName: string): Promise<string> {
   if (browserName === 'chromium') {
     let text = SENTINEL;
     await expect
       .poll(
         async () => {
-          text = await page.evaluate(() => navigator.clipboard.readText());
+          text = await clipboard.read(page);
           return text;
         },
         { timeout: 10_000, message: 'clipboard was never written' },
@@ -107,7 +81,7 @@ export async function clipboardRead(page: Page, browserName: string): Promise<st
       .not.toBe(SENTINEL);
     return text;
   }
-  const handle = await page.waitForFunction(() => {
+  const handle = await webPage(page).waitForFunction(() => {
     const log = (window as unknown as { __realClipboard: RealClipboardLog }).__realClipboard;
     const entry = log.entries[log.read];
     if (!entry) return null;

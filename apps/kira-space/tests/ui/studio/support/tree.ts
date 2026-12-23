@@ -1,54 +1,43 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect } from '../../fixtures';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { scroll, settle } from '@workbench/testing/ui/driver/web';
 
-export function treeContainer(page: Page): Locator {
-  return page.locator('[data-testid="tree-background"] .virtual-list');
+export function treeContainer(page: UiPage): UiLocator {
+  return page.locator(`[data-testid="tree-background"] ${part('tree-list')}`);
 }
 
 export async function scrollAndSettle(
-  container: Locator,
+  container: UiLocator,
   mode: 'reset' | 'advance',
 ): Promise<void> {
-  await container.evaluate(
-    (el, m) =>
-      new Promise<void>((resolve) => {
-        const before = el.scrollTop;
-        const target = m === 'reset' ? 0 : before + Math.max(200, el.clientHeight);
-        if (target === before) {
-          resolve();
-          return;
-        }
-        const onScroll = () => {
-          el.removeEventListener('scroll', onScroll);
-          resolve();
-        };
-        el.addEventListener('scroll', onScroll);
-        el.scrollTop = target;
-        setTimeout(() => {
-          el.removeEventListener('scroll', onScroll);
-          resolve();
-        }, 300);
-      }),
-    mode,
-  );
+  const page = container.page();
+  const before = await scroll(container).read();
+  const target = mode === 'reset' ? 0 : before.top + Math.max(200, before.clientHeight);
+  if (target === before.top) return;
+  await scroll(container).to({ top: target });
+  await settle(page, 'the virtual list renders after its scroll');
 }
 
 // Scroll the row clear of the band's measured height, once, here.
-async function clearStickyBand(page: Page, container: Locator, target: Locator): Promise<void> {
+async function clearStickyBand(
+  page: UiPage,
+  container: UiLocator,
+  target: UiLocator,
+): Promise<void> {
   if ((await target.count()) === 0) return;
   // findRow's fast path skips the scroll-search loop, so `target` can be present yet scrolled above
   // the viewport.
   await target.scrollIntoViewIfNeeded({ timeout: 5_000 });
   const band = page.locator('[data-testid="tree-sticky-band"]');
   if ((await band.count()) === 0) return;
-  const bandHeight = await band.evaluate((el) => {
-    const bandTop = el.getBoundingClientRect().top;
-    let bottom = 0;
-    for (const child of Array.from(el.children)) {
-      bottom = Math.max(bottom, child.getBoundingClientRect().bottom - bandTop);
-    }
-    return bottom;
-  });
+  const bandBox = await band.boundingBox();
+  if (!bandBox) return;
+  let bandHeight = 0;
+  for (const child of await band.locator(':scope > *').all()) {
+    const box = await child.boundingBox();
+    if (box) bandHeight = Math.max(bandHeight, box.y + box.height - bandBox.y);
+  }
   if (bandHeight <= 0) return;
   const [targetBox, containerBox] = await Promise.all([
     target.boundingBox(),
@@ -58,13 +47,12 @@ async function clearStickyBand(page: Page, container: Locator, target: Locator):
   const occludedBottom = containerBox.y + bandHeight;
   if (targetBox.y >= occludedBottom) return;
   const shortfall = occludedBottom - targetBox.y;
-  await container.evaluate((el, delta) => {
-    el.scrollTop += delta;
-  }, shortfall);
+  const { top } = await scroll(container).read();
+  await scroll(container).to({ top: top + shortfall });
   await settleFrames(page);
 }
 
-export async function findRow(page: Page, path: string): Promise<Locator> {
+export async function findRow(page: UiPage, path: string): Promise<UiLocator> {
   const container = treeContainer(page);
   const target = page.locator(`[data-testid="tree-row"][data-path="${path}"]`);
   if ((await target.count()) > 0) {
@@ -78,9 +66,8 @@ export async function findRow(page: Page, path: string): Promise<Locator> {
   await scrollAndSettle(container, 'reset');
   for (let i = 0; i < 80; i++) {
     if ((await target.count()) > 0) break;
-    const atBottom = await container.evaluate(
-      (el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1,
-    );
+    const at = await scroll(container).read();
+    const atBottom = at.top + at.clientHeight >= at.height - 1;
     if (atBottom) break;
     await scrollAndSettle(container, 'advance');
   }
@@ -88,7 +75,7 @@ export async function findRow(page: Page, path: string): Promise<Locator> {
   return target;
 }
 
-export async function expandRow(page: Page, path: string): Promise<Locator> {
+export async function expandRow(page: UiPage, path: string): Promise<UiLocator> {
   const row = await findRow(page, path);
   await expect(row).toBeVisible();
   await row.locator('[data-testid="tree-twisty"]').click();
@@ -100,16 +87,11 @@ export async function expandRow(page: Page, path: string): Promise<Locator> {
   return row;
 }
 
-export async function settleFrames(page: Page): Promise<void> {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      }),
-  );
+export async function settleFrames(page: UiPage): Promise<void> {
+  await settle(page, 'the screen catches up after a scroll or a drag');
 }
 
-export async function openRowMenu(page: Page, path: string): Promise<void> {
+export async function openRowMenu(page: UiPage, path: string): Promise<void> {
   const row = await findRow(page, path);
   await row.scrollIntoViewIfNeeded();
   await settleFrames(page);
@@ -118,12 +100,12 @@ export async function openRowMenu(page: Page, path: string): Promise<void> {
 }
 
 /** The connection row, optionally filtered by visible name. */
-export function connectionRow(page: Page, name?: string): Locator {
+export function connectionRow(page: UiPage, name?: string): UiLocator {
   const base = page.locator('[data-testid="tree-row"][data-kind="connection"]');
   return name ? base.filter({ hasText: name }) : base;
 }
 
-export async function openBrowseLeaf(page: Page, path: string): Promise<void> {
+export async function openBrowseLeaf(page: UiPage, path: string): Promise<void> {
   await page
     .locator(`[data-testid="browse-view"] [data-testid="browse-row"][data-path="${path}"]`)
     .click({ button: 'right' });
@@ -131,9 +113,9 @@ export async function openBrowseLeaf(page: Page, path: string): Promise<void> {
 }
 
 export async function dragRow(
-  page: Page,
-  from: Locator,
-  to: Locator,
+  page: UiPage,
+  from: UiLocator,
+  to: UiLocator,
   fraction: number,
 ): Promise<void> {
   const src = await from.boundingBox();

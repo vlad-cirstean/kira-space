@@ -1,4 +1,7 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { webPage } from '@workbench/testing/ui/driver/web';
+import { webLocator } from '@workbench/testing/ui/webOnly';
 
 // Proves chrome text is catalog-sourced: the pseudo-locale wraps messages as `⟦…⟧`, so a letter
 // outside one bypassed `t()`. Test builds only.
@@ -18,8 +21,8 @@ interface Offender {
   value: string;
 }
 
-export async function setPseudoLocale(page: Page): Promise<void> {
-  const installed = await page.evaluate(() => {
+export async function setPseudoLocale(page: UiPage): Promise<void> {
+  const installed = await webPage(page).evaluate(() => {
     const hook = (window as unknown as { __kiraSetLocale?: (locale: 'en' | 'pseudo') => void })
       .__kiraSetLocale;
     if (!hook) return false;
@@ -34,11 +37,11 @@ export async function setPseudoLocale(page: Page): Promise<void> {
 /** Fails on any text, aria-label, title or placeholder under `locator` with a letter outside `⟦…⟧`;
  * Reka renders tooltips twice. */
 export async function expectCatalogText(
-  locator: Locator,
+  locator: UiLocator,
   options: CatalogTextOptions = {},
 ): Promise<void> {
   const allow = (options.allow ?? []).map((re) => ({ source: re.source, flags: re.flags }));
-  const offenders = await locator.evaluateAll(
+  const offenders = await webLocator(locator).evaluateAll(
     (roots, args): Offender[] => {
       const allowed = args.allow.map((a) => new RegExp(a.source, a.flags));
       const found: Offender[] = [];

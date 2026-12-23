@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test';
 import type { ConnectionKind } from '@shared/domain/connection';
 import { DEFAULT_PORT } from '@shared/domain/connection';
-import { expect } from '../../fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import { APP_PATH, DB_PATH } from './postgresFixture';
 import { connectionRow, expandRow, openRowMenu } from './tree';
 
@@ -49,7 +50,7 @@ export function connectionCreateArgs(name: string, _color?: string): Record<stri
 
 /** Creates a connection through the dialog and closes the file dialog that opens next. */
 export async function createConnection(
-  page: Page,
+  page: UiPage,
   kind: string,
   name: string,
   database?: string,
@@ -65,12 +66,12 @@ export async function createConnection(
 }
 
 /** Connects the first connection row from its menu; `name` narrows the row the waits watch. */
-export async function connectFirst(page: Page, name?: string): Promise<void> {
+export async function connectFirst(page: UiPage, name?: string): Promise<void> {
   const row = connectionRow(page, name);
   await expect(row).toBeVisible();
   await openRowMenu(page, '');
   await page.click('[data-testid="menu-item-connect"]');
-  await expect(row.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
+  await expect(row.locator(part('status-dot'))).toHaveAttribute('data-status', 'connected', {
     timeout: 10_000,
   });
 }
@@ -80,7 +81,7 @@ export interface ConnectAndExpandOptions {
 }
 
 export async function connectAndExpand(
-  page: Page,
+  page: UiPage,
   name: string,
   _color?: string,
   _options: ConnectAndExpandOptions = {},
@@ -92,7 +93,7 @@ export async function connectAndExpand(
   await expandRow(page, APP_PATH);
 }
 
-export async function connectRedis(page: Page, name: string, _color: string): Promise<void> {
+export async function connectRedis(page: UiPage, name: string, _color: string): Promise<void> {
   await createConnection(page, 'redis', name);
   await connectFirst(page);
 }
@@ -103,7 +104,7 @@ export interface ConnectMongoOptions {
 }
 
 export async function connectMongo(
-  page: Page,
+  page: UiPage,
   name: string,
   _color: string,
   options: ConnectMongoOptions = {},
@@ -117,12 +118,12 @@ export async function connectMongo(
   }
 }
 
-export async function openConsoleFromMenu(page: Page, path: string): Promise<void> {
+export async function openConsoleFromMenu(page: UiPage, path: string): Promise<void> {
   await openRowMenu(page, path);
   await page.click('[data-testid="menu-item-open-console"]');
 }
 
-export async function disconnectConnection(page: Page): Promise<void> {
+export async function disconnectConnection(page: UiPage): Promise<void> {
   await openRowMenu(page, '');
   await page.click('[data-testid="menu-item-disconnect"]');
 }

@@ -1,7 +1,8 @@
 import type { ConnectionSummary } from '@shared/domain/connection';
 import type { ConnectionConfigView, ConnectionFileDetail } from '@shared/domain/connectionConfig';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../../ipc/support/types';
-import { expect, type studioTest as test } from '../../fixtures';
+import type { studioTest as test } from '../../fixtures';
 import { contract } from '../../support/contract';
 import { IPC } from '../../support/ipcChannels';
 import { connectionRow } from './tree';

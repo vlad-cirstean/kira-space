@@ -14,6 +14,7 @@ import { ROOT } from '../dedup/config';
 
 const API = '@workbench/testing/ui/driver/api';
 const EXPECT = '@workbench/testing/ui/driver/expect';
+const FIXTURES = /^(\.{1,2}\/(.*\/)?|@workbench\/testing\/ui\/)fixtures$/;
 const WEB = '@workbench/testing/ui/driver/web';
 const PARTS_MODULE = '@workbench/testing/ui/driver/parts';
 
@@ -78,12 +79,16 @@ const importTypes: Pass = (_source, ast, use) => {
   const edits: Edit[] = [];
   const renamed = new Map<string, string>();
   for (const node of ast.body as Node[]) {
-    if (node.type !== 'ImportDeclaration' || node.source.value !== '@playwright/test') continue;
+    if (node.type !== 'ImportDeclaration') continue;
+    const from: string = node.source.value;
+    const playwright = from === '@playwright/test';
+    // The fixtures modules re-export Playwright's `expect`.
+    if (!playwright && !FIXTURES.test(from)) continue;
     const kept: Node[] = [];
     for (const spec of node.specifiers as Node[]) {
       const imported: string = spec.imported?.name ?? '';
       const local: string = spec.local.name;
-      const neutral = TYPE_NAMES[imported];
+      const neutral = playwright ? TYPE_NAMES[imported] : undefined;
       if (neutral) {
         use.local(API, neutral, true);
         renamed.set(local, neutral);
@@ -101,7 +106,7 @@ const importTypes: Pass = (_source, ast, use) => {
     edits.push({
       start: node.start,
       end: node.end,
-      text: names.length ? `import ${kind}{ ${names.join(', ')} } from '@playwright/test';` : '',
+      text: names.length ? `import ${kind}{ ${names.join(', ')} } from '${from}';` : '',
     });
   }
   walk(ast, (node) => {

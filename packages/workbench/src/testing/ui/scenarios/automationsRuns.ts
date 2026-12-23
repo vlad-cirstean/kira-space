@@ -1,6 +1,8 @@
-import { expect, type Locator, type Page } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { lastClipboardWrite, recordClipboard } from '@workbench/testing/ui/webOnly';
 import { type ControlSnapshot, emitWailsEvent } from '../mockRuntime';
 import type { ScenarioEnv } from './env';
 
@@ -15,7 +17,7 @@ type Env = ScenarioEnv<
 
 export interface Options {
   extraBase: readonly ControlSnapshot[];
-  modeTab: (page: Page) => Locator;
+  modeTab: (page: UiPage) => UiLocator;
   /** The home directory the legacy-home notice shows for a script resolving to `dirPath`. */
 }
 
@@ -85,7 +87,7 @@ export function registerRunsScenarios(env: Env, options: Options): void {
     };
   }
 
-  async function startRun(page: Page, control: { log(): { channel: string; args?: unknown }[] }) {
+  async function startRun(page: UiPage, control: { log(): { channel: string; args?: unknown }[] }) {
     await page.locator(`[data-testid="script-${SCRIPT.id}"] [data-testid="script-play"]`).click();
     let terminalId = '';
     await expect
@@ -100,15 +102,8 @@ export function registerRunsScenarios(env: Env, options: Options): void {
 
   const modeTab = options.modeTab;
 
-  async function installClipboardSpy(page: Page): Promise<void> {
-    await page.evaluate(() => {
-      const w = window as unknown as { __clipboard: string[] };
-      w.__clipboard = [];
-      navigator.clipboard.writeText = (text: string) => {
-        w.__clipboard.push(text);
-        return Promise.resolve();
-      };
-    });
+  async function installClipboardSpy(page: UiPage): Promise<void> {
+    await recordClipboard(page);
   }
 
   test('the module is named Runs', async ({ relaunch }) => {
@@ -172,16 +167,8 @@ export function registerRunsScenarios(env: Env, options: Options): void {
       'exited with status 3',
     );
     await outcome.locator('[data-testid="run-copy"]').click();
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () => (window as unknown as { __clipboard: string[] }).__clipboard.at(-1) ?? '',
-        ),
-      )
-      .toContain('exited with status 3');
-    const copied = await page.evaluate(
-      () => (window as unknown as { __clipboard: string[] }).__clipboard.at(-1) ?? '',
-    );
+    await expect.poll(() => lastClipboardWrite(page)).toContain('exited with status 3');
+    const copied = await lastClipboardWrite(page);
     expect(copied).toContain('Script: Build all');
     expect(copied).toContain('Exit code: 3');
   });

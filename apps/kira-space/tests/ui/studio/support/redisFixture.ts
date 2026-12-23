@@ -1,7 +1,7 @@
-import type { Page } from '@playwright/test';
 import type { ConnectionSummary } from '@shared/domain/connection';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../../ipc/support/types';
-import { expect } from '../../fixtures';
 import { IPC } from '../../support/ipcChannels';
 import { connectFirst } from './connect';
 import { connectionSummary } from './engineFixture';
@@ -63,7 +63,7 @@ export function redisConnectionSummary(
 
 export const REDIS_DB0 = 'database:db0';
 
-export async function openRedisBrowse(page: Page): Promise<void> {
+export async function openRedisBrowse(page: UiPage): Promise<void> {
   await connectFirst(page);
   await expandRow(page, '');
   await (await findRow(page, REDIS_DB0)).dblclick();
