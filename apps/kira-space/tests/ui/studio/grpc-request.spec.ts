@@ -3,7 +3,7 @@ import { expect, part, scroll, style, apiTest as test, type UiPage } from '../fi
 import { installFakeTimers } from '../support/clock';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
-import { CHANNEL_TO_FQN, emitWailsEvent } from '../support/mockRuntime';
+import { emitWailsEvent } from '../support/mockRuntime';
 import { grpcTab as buildGrpcTab, modeTab, UNARY_SCHEMA } from './support/apiMode';
 import { collectionRow } from './support/apiRows';
 import { acceptConfirm } from './support/dialogs';
@@ -291,28 +291,13 @@ test('gRPC request — a non-OK status is a result, not an error', async ({ rela
   await expect(page.locator('[data-testid="grpc-call-error"]')).toHaveCount(0);
 });
 
-/**
- * Holds `GrpcService.Call` open, as the real `runServerStream` blocks for the stream's life;
- * registered after `relaunch()` so it wins (routes evaluate in reverse order).
- */
-async function holdGrpcCallPending(page: UiPage): Promise<() => string | undefined> {
-  let opId: string | undefined;
-  await page.route('**/wails/runtime', async (route, request) => {
-    if (request.method() !== 'POST') {
-      await route.fallback();
-      return;
-    }
-    const body = JSON.parse(request.postData() ?? '{}') as {
-      args?: { methodName?: string; args?: [{ opId?: string }] };
-    };
-    if (body.args?.methodName === CHANNEL_TO_FQN[IPC.grpcCall]) {
-      opId = body.args.args?.[0]?.opId;
-      return;
-    }
-    await route.fallback();
-  });
-  return () => opId;
-}
+/** Holds `GrpcService.Call` open, as the real `runServerStream` blocks for the stream's life. */
+const HELD_CALL: ControlSnapshot = { channel: IPC.grpcCall, hold: true, response: null };
+
+/** The op id the held call carried, once the app made it. */
+const grpcCallOpId = (control: { log(): { channel: string; args?: unknown }[] }) => () =>
+  (control.log().find((e) => e.channel === IPC.grpcCall)?.args as { opId?: string } | undefined)
+    ?.opId;
 
 test('gRPC request — a server-streaming call appends messages as they arrive', async ({
   relaunch,
@@ -330,9 +315,10 @@ test('gRPC request — a server-streaming call appends messages as they arrive',
       ],
     },
     { channel: IPC.grpcDescribe, response: STREAM_SCHEMA },
+    HELD_CALL,
   ];
-  const { window: page } = await relaunch({ control: CONTROL });
-  const getOpId = await holdGrpcCallPending(page);
+  const { window: page, control } = await relaunch({ control: CONTROL });
+  const getOpId = grpcCallOpId(control);
 
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
   await page.click('[data-testid="grpc-call"]');
@@ -398,9 +384,10 @@ test('gRPC request — the live message list caps at 10,000 and shows the true t
       ],
     },
     { channel: IPC.grpcDescribe, response: STREAM_SCHEMA },
+    HELD_CALL,
   ];
-  const { window: page } = await relaunch({ control: CONTROL });
-  const getOpId = await holdGrpcCallPending(page);
+  const { window: page, control } = await relaunch({ control: CONTROL });
+  const getOpId = grpcCallOpId(control);
 
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
   await page.click('[data-testid="grpc-call"]');
@@ -466,9 +453,10 @@ test('gRPC request — Stop cancels an in-flight stream and keeps what arrived',
       ],
     },
     { channel: IPC.grpcDescribe, response: STREAM_SCHEMA },
+    HELD_CALL,
   ];
   const { window: page, control } = await relaunch({ control: CONTROL });
-  const getOpId = await holdGrpcCallPending(page);
+  const getOpId = grpcCallOpId(control);
 
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
   await page.click('[data-testid="grpc-call"]');
@@ -1232,9 +1220,10 @@ test('gRPC contract — a server stream delivers messages and Stop ends it', asy
       ],
     },
     { channel: IPC.grpcDescribe, response: schema },
+    HELD_CALL,
   ];
   const { window: page, control } = await relaunch({ control: CONTROL });
-  const getOpId = await holdGrpcCallPending(page);
+  const getOpId = grpcCallOpId(control);
 
   await page.click('[data-testid="grpc-call"]');
   await expect.poll(getOpId).toBeTruthy();

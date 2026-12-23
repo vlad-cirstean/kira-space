@@ -261,16 +261,16 @@ test('contract: a lifted limit leads with the reason and keeps a Read-only badge
   await pushApprovals(page, [exemptionItem({ sql: READ_SQL, plan: PLAN_OVER })]);
   await expect(page.locator('[data-testid="approval-operation"]')).toHaveText('Lift limit');
   await expect(page.locator('[data-testid="approval-fact"]')).toHaveText('Read-only');
-  const signals = page.locator('[data-testid="approval-signals"] li');
+  const signals = page.locator('[data-testid="approval-signals"]').getByRole('listitem');
   await expect(signals.first()).toContainText('The monthly churn report needs every order');
   await expect(page.locator('[data-testid="db-mcp-exemption-limit"]')).toHaveText(
     'Estimated 1,240,000 rows, over the 100,000 row limit (explain ran before asking)',
   );
 });
 
-test('contract: a long statement scrolls the body, wraps, and shows the divider only while more is below', async ({
-  relaunch,
-}) => {
+test('contract: a long statement scrolls the body, wraps, and shows the divider only while more is below', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({});
   await page.setViewportSize({ width: 1280, height: 900 });
   await pushApprovals(page, [
@@ -288,7 +288,7 @@ test('contract: a long statement scrolls the body, wraps, and shows the divider 
   await expect(page.locator('[data-testid="approval-origin"]')).toBeInViewport();
 });
 
-test('contract: the statement is syntax highlighted', async ({ relaunch }) => {
+test('contract: the statement is syntax highlighted', { tag: '@web' }, async ({ relaunch }) => {
   const { window: page } = await relaunch({});
   await pushApprovals(page, [dbItem({ cls: 'read', sql: READ_SQL, enforcement: 'session' })]);
   const tokens = page.locator(

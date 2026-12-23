@@ -130,7 +130,7 @@ test('Http request — a header value completes from its own name', async ({ rel
   await openHttpModeAndNewRequest(page);
   await page.click('[data-testid="http-request-pane-headers"]');
   const rows = page.locator('[data-testid="http-header-row"]');
-  const suggestions = page.locator(`${part('completion-list')} li`);
+  const suggestions = page.locator(`${part('completion-list')} [role="option"]`);
 
   const firstRow = rows.first();
   await firstRow.locator('[data-testid="http-header-name"]').fill('Content-Type');

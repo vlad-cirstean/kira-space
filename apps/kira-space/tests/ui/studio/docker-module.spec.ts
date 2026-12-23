@@ -299,8 +299,8 @@ test('engine overview tabulates containers with humanized stats; section tabs sh
     '[data-testid="docker-section-containers"], [data-testid="docker-section-images"], [data-testid="docker-section-volumes"], [data-testid="docker-section-networks"]',
   );
   await expect(tabs).toHaveCount(4);
-  const tops = await tabs.evaluateAll((els) =>
-    els.map((el) => Math.round(el.getBoundingClientRect().top)),
+  const tops = await Promise.all(
+    (await tabs.all()).map(async (el) => Math.round((await el.boundingBox())?.y ?? Number.NaN)),
   );
   expect(new Set(tops).size).toBe(1);
 
@@ -348,9 +348,15 @@ test('start is green, stop is red, and a selected row has no bar', async ({ rela
   const stopped = page.locator('[data-testid="docker-row"][data-name="old-job"]');
   const running = page.locator('[data-testid="docker-row"][data-name="solo"]');
   await stopped.hover();
-  await expect(stopped.locator('[data-testid="docker-row-start"]')).toHaveClass(/text-ok/);
+  await expect(stopped.locator('[data-testid="docker-row-start"]')).toHaveAttribute(
+    'data-tone',
+    'ok',
+  );
   await running.hover();
-  await expect(running.locator('[data-testid="docker-row-stop"]')).toHaveClass(/text-error/);
+  await expect(running.locator('[data-testid="docker-row-stop"]')).toHaveAttribute(
+    'data-tone',
+    'error',
+  );
 
   await running.click();
   await expect(running).toHaveAttribute('aria-selected', 'true');

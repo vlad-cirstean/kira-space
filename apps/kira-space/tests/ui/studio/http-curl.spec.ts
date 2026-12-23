@@ -41,7 +41,9 @@ test('import populates a new tab, and the first tab is left intact', async ({ re
   const summary = page.locator('[data-testid="import-curl-summary"]');
   await expect(summary).toContainText('POST');
   await expect(summary).toContainText('api.example.com/v1/orders');
-  await expect(page.locator('[data-testid="import-curl-warnings"] li')).toHaveCount(0);
+  await expect(
+    page.locator('[data-testid="import-curl-warnings"]').getByRole('listitem'),
+  ).toHaveCount(0);
 
   await page.click('[data-testid="import-curl-submit"]');
   await expect(page.locator('[data-testid="import-curl-dialog"]')).toHaveCount(0);
@@ -99,7 +101,7 @@ test('warnings are shown before Import, and the coerced method sticks after impo
     '[data-testid="import-curl-textarea"]',
     'curl -k -X PROPFIND https://api.example.com/x',
   );
-  const warnings = page.locator('[data-testid="import-curl-warnings"] li');
+  const warnings = page.locator('[data-testid="import-curl-warnings"]').getByRole('listitem');
   await expect(warnings).toHaveCount(2);
   await expect(warnings.nth(0)).toHaveAttribute('data-kind', 'unsupported-flag');
   await expect(warnings.nth(1)).toHaveAttribute('data-kind', 'method-coerced');

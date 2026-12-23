@@ -1,7 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { defaultSettings } from '../../support/appConstants';
-import { expect, studioTest as test, type UiLocator } from '../fixtures';
+import { expect, scroll, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
@@ -54,9 +54,7 @@ test('contract: the held result shows as a table and Send answers by item id', a
   const rows = page.locator('[data-testid="db-mcp-preview-row"]');
   await expect(rows).toHaveCount(result.rows.length);
   for (const [i, row] of result.rows.entries()) {
-    await expect(rows.nth(i).locator('td:not(:first-child):not(:last-child)')).toHaveText(
-      row.map((cell) => cell ?? 'NULL'),
-    );
+    await expect(rows.nth(i).locator('[data-col]')).toHaveText(row.map((cell) => cell ?? 'NULL'));
   }
   await expect(page.locator('[data-testid="db-mcp-preview-view-as-sent"]')).toHaveText('Raw');
 
@@ -122,7 +120,7 @@ test('contract: a click expands a row in place and a second click collapses it',
 }) => {
   const { rows } = await openBig(relaunch);
   const first = rows.first();
-  const note = first.locator('td').nth(2);
+  const note = first.locator('[data-col="1"]');
   await expect(first).toHaveAttribute('aria-expanded', 'false');
   expect(
     await note.locator('span.truncate').evaluate((el) => el.scrollWidth > el.clientWidth),
@@ -131,7 +129,11 @@ test('contract: a click expands a row in place and a second click collapses it',
   await note.click({ position: { x: 20, y: 6 } });
   await expect(first).toHaveAttribute('aria-expanded', 'true');
   await expect(note).toContainText(LONG.trim());
-  expect(await note.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect(
+    await scroll(note)
+      .read()
+      .then((s) => s.width <= s.clientWidth),
+  ).toBe(true);
   await expect.poll(async () => (await first.boundingBox())?.height ?? 0).toBeGreaterThan(closed);
   await note.click({ position: { x: 20, y: 6 } });
   await expect(first).toHaveAttribute('aria-expanded', 'false');
@@ -187,8 +189,8 @@ test('contract: the full value opens in a popover with Copy, shown and copied as
   const { page, rows } = await openBig(relaunch);
   await installClipboardSpy(page);
   const jsonRow = rows.nth(1);
-  await jsonRow.locator('td').nth(3).hover();
-  const expand = jsonRow.locator('td').nth(3).locator('[data-testid="db-mcp-preview-expand"]');
+  await jsonRow.locator('[data-col="2"]').hover();
+  const expand = jsonRow.locator('[data-col="2"]').locator('[data-testid="db-mcp-preview-expand"]');
   await expect(expand).toBeVisible();
   await expand.click();
   const popover = page.locator('[data-testid="db-mcp-preview-cell"]');
@@ -198,14 +200,18 @@ test('contract: the full value opens in a popover with Copy, shown and copied as
   await expect.poll(() => lastClipboardWrite(page)).toBe(JSON_CELL);
   await page.keyboard.press('Escape');
   await expect(popover).toHaveCount(0);
-  await rows.first().locator('td').nth(2).hover();
-  await rows.first().locator('td').nth(2).locator('[data-testid="db-mcp-preview-expand"]').focus();
+  await rows.first().locator('[data-col="1"]').hover();
+  await rows
+    .first()
+    .locator('[data-col="1"]')
+    .locator('[data-testid="db-mcp-preview-expand"]')
+    .focus();
   await page.keyboard.press('Enter');
   await expect(popover).toContainText(LONG.trim());
   await page.keyboard.press('Escape');
-  await rows.nth(2).locator('td[data-null]').hover();
+  await rows.nth(2).locator('[data-null]').hover();
   await expect(
-    rows.nth(2).locator('td[data-null] [data-testid="db-mcp-preview-expand"]'),
+    rows.nth(2).locator('[data-null] [data-testid="db-mcp-preview-expand"]'),
   ).toHaveCount(0);
 });
 
@@ -215,10 +221,10 @@ test('contract: the chevron and expand controls are buttons in the Tab order', a
   const { page, rows } = await openBig(relaunch);
   const chevron = rows.first().locator('[data-testid="db-mcp-preview-row-toggle"]');
   const expand = rows.first().locator('[data-testid="db-mcp-preview-expand"]');
-  await expect(chevron).toHaveJSProperty('tagName', 'BUTTON');
+  await expect(chevron.and(page.getByRole('button'))).toHaveCount(1);
   await chevron.focus();
   await expect(expand).toHaveCount(1);
-  await expect(expand).toHaveJSProperty('tagName', 'BUTTON');
+  await expect(expand.and(page.getByRole('button'))).toHaveCount(1);
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(expand).toBeFocused();
@@ -235,14 +241,15 @@ test('contract: arrows rove the expand button across cells, focus survives the p
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(row.locator(expand)).toBeFocused();
-  const col = (el: UiLocator) => el.evaluate((n) => n.closest('td')?.getAttribute('data-col'));
-  const start = await col(row.locator(expand));
+  const col = (inner: typeof row) =>
+    row.locator('[data-col]').filter({ has: inner }).getAttribute('data-col');
+  const start = await col(page.locator(expand));
   await page.keyboard.press('ArrowRight');
   await expect(row.locator(expand)).toBeFocused();
-  expect(await col(row.locator(expand))).not.toBe(start);
+  expect(await col(page.locator(expand))).not.toBe(start);
   await page.keyboard.press('ArrowLeft');
   await expect(row.locator(expand)).toBeFocused();
-  expect(await col(row.locator(expand))).toBe(start);
+  expect(await col(page.locator(expand))).toBe(start);
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
