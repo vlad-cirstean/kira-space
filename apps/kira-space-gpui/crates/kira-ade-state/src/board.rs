@@ -7,4 +7,5 @@ pub mod graph;
 pub mod needs;
 pub mod order;
 pub mod shelf;
+pub mod tags;
 pub mod timeline;
