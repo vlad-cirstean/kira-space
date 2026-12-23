@@ -8,13 +8,13 @@ use gpui::{
 use gpui_component::input::InputState;
 
 use crate::controls::ButtonVariant;
+use crate::forms::form_input;
 use crate::overlay::{
     Callback,
     dialog::{DialogSize, dialog},
     parts::{Action, action_button},
 };
 use crate::setters::setters;
-use crate::widgets::text_input;
 
 #[derive(IntoElement)]
 pub struct TextPrompt {
@@ -84,7 +84,7 @@ impl RenderOnce for TextPrompt {
                     submit(window, cx);
                 }
             })
-            .child(text_input(format!("{ID}-input"), &self.input).label(self.title));
+            .child(form_input(format!("{ID}-input"), &self.input).label(self.title));
         dialog
             .body(field)
             .footer(action_button(Action {

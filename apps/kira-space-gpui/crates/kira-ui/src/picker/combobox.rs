@@ -17,11 +17,12 @@ use gpui_component::input::InputState;
 use super::rank::{
     Capped, PickerGroup, PickerOption, Ranked, RankedOptions, rank_options, sectionize,
 };
+use crate::controls::{ButtonSize, ButtonVariant, action_button};
+use crate::forms::form_input;
 use crate::list::{NavAction, NavRow, navigate};
 use crate::mark::{Widget, mark, text};
 use crate::style::{KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
-use crate::widgets::{button, text_input};
 
 type OnValue = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 type OnClose = Rc<dyn Fn(&mut Window, &mut App)>;
@@ -428,7 +429,7 @@ impl RenderOnce for Combobox {
             .child(
                 div()
                     .p(px(lengths::S_3))
-                    .child(text_input(format!("{}-search", self.testid), &input)),
+                    .child(form_input(format!("{}-search", self.testid), &input)),
             )
             .child(body);
         let status = |name: &str, text_: SharedString, tone: gpui::Hsla| {
@@ -457,9 +458,12 @@ impl RenderOnce for Combobox {
             let more = state.clone();
             frame = frame.child(
                 div().p(px(lengths::S_3)).child(
-                    button(format!("{}-more", self.testid), self.labels.more.clone())
+                    action_button(format!("{}-more", self.testid))
+                        .label(self.labels.more.clone())
+                        .variant(ButtonVariant::LinkMeta)
+                        .size(ButtonSize::Inline)
                         .data("hidden", hidden.to_string())
-                        .on_click(move |_, _, cx| {
+                        .on_press(move |_, cx| {
                             more.update(cx, |s, cx| {
                                 s.cap.show_more();
                                 cx.notify();

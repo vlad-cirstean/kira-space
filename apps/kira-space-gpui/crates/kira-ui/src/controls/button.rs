@@ -7,7 +7,7 @@
 
 use gpui::{
     App, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, SharedString, Styled as _, Window, px,
+    RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, px,
 };
 
 use super::kbd::kbd;
@@ -15,6 +15,8 @@ use super::press::{Press, focus_for, pressable};
 use super::tone::{TINT, Tone, tint};
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
+use crate::overlay::TooltipCard;
+use crate::overlay::tooltip::tooltip_of;
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded};
 use crate::tokens::{Colour, colours, lengths};
 
@@ -155,6 +157,8 @@ pub struct ActionButton {
     on_press: Option<Press>,
     focus_key: Option<SharedString>,
     focus: Option<FocusHandle>,
+    data: Vec<(SharedString, SharedString)>,
+    tip: Option<TooltipCard>,
 }
 
 /// A button whose test id is also its element id.
@@ -174,6 +178,8 @@ pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
         on_press: None,
         focus_key: None,
         focus: None,
+        data: Vec::new(),
+        tip: None,
     }
 }
 
@@ -260,6 +266,20 @@ impl ActionButton {
     #[must_use]
     pub fn focus_handle(mut self, handle: &FocusHandle) -> Self {
         self.focus = Some(handle.clone());
+        self
+    }
+
+    /// A `data-*` value a spec reads.
+    #[must_use]
+    pub fn data(mut self, name: impl Into<SharedString>, value: impl Into<SharedString>) -> Self {
+        self.data.push((name.into(), value.into()));
+        self
+    }
+
+    /// The card shown when the pointer rests on the button.
+    #[must_use]
+    pub fn tooltip(mut self, card: TooltipCard) -> Self {
+        self.tip = Some(card);
         self
     }
 
@@ -430,6 +450,9 @@ impl RenderOnce for ActionButton {
             label,
             ..Widget::default()
         };
+        if let Some(card) = self.tip {
+            el = el.tooltip(tooltip_of(card));
+        }
         let mut marked = mark(self.testid, faded_if(el, disabled))
             .variant(self.variant.name())
             .data("size", size.name())
@@ -446,6 +469,9 @@ impl RenderOnce for ActionButton {
         }
         if let Some(pressed) = self.pressed {
             marked = marked.flag("pressed", pressed);
+        }
+        for (name, value) in self.data {
+            marked = marked.data(&name, value);
         }
         marked
     }

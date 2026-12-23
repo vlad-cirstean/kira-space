@@ -15,6 +15,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 
+use crate::forms::form_input;
 use crate::mark::{Widget, mark, text};
 use crate::overlay::dialog::dialog;
 use crate::overlay::nav::{Step, step};
@@ -23,7 +24,6 @@ use crate::overlay::surface::Surface as _;
 use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
-use crate::widgets::text_input;
 
 type OnRun = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 
@@ -286,7 +286,7 @@ impl RenderOnce for Palette {
             .child(
                 div()
                     .p(px(lengths::S_2))
-                    .child(text_input(format!("{ID}-input"), &self.query).label(self.input_label)),
+                    .child(form_input(format!("{ID}-input"), &self.query).label(self.input_label)),
             )
             .child(list);
         let input_focus = self.query.read(cx).presentation().focus_handle().clone();

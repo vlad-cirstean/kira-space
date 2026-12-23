@@ -8,6 +8,7 @@ use gpui::{
 };
 use gpui_component::input::InputState;
 
+use crate::controls::{ActionButton, ButtonVariant, action_button};
 use crate::mark::{mark, text};
 use crate::overlay::Callback;
 use crate::overlay::autocomplete::{Completion, autocomplete};
@@ -22,7 +23,6 @@ use crate::overlay::toast::{ToastData, ToastKind, toast};
 use crate::overlay::tooltip::tooltip_card;
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
-use crate::widgets::button;
 
 /// Every public overlay widget, by its type name. A test fails when one has no section below.
 pub const WIDGETS: &[&str] = &[
@@ -67,6 +67,13 @@ pub struct OverlayGallery {
     sort: Option<&'static str>,
 }
 
+/// A dialog-outline button, as the web gallery draws its openers.
+fn opener(testid: impl Into<SharedString>, label: impl Into<SharedString>) -> ActionButton {
+    action_button(testid)
+        .label(label)
+        .variant(ButtonVariant::Dialog)
+}
+
 impl OverlayGallery {
     pub fn new(window: &mut Window, cx: &mut App) -> Entity<Self> {
         let prompt = cx.new(|cx| InputState::new(window, cx).default_value("Release notes"));
@@ -100,13 +107,10 @@ impl OverlayGallery {
         })
     }
 
-    /// A click handler that opens `what` and remembers the focused opener.
-    fn opens(
-        this: &Entity<Self>,
-        what: Open,
-    ) -> impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static {
+    /// A press handler that opens `what` and remembers the focused opener.
+    fn opens(this: &Entity<Self>, what: Open) -> impl Fn(&mut Window, &mut App) + 'static {
         let this = this.clone();
-        move |_, window, cx| {
+        move |window, cx| {
             let back = FocusReturn::capture(window, cx);
             this.update(cx, |gallery, cx| {
                 gallery.open = Some(what);
@@ -253,25 +257,30 @@ impl Render for OverlayGallery {
                     move |window, cx| close(window, cx)
                 })
                 .body(div().child(text("Body of the dialog.")))
-                .footer(button(
-                    if danger {
+                .footer(
+                    action_button(if danger {
                         "gallery-dialog-danger-confirm"
                     } else {
                         "gallery-dialog-save"
-                    },
-                    "Save",
-                ))
+                    })
+                    .label("Save")
+                    .variant(if danger {
+                        ButtonVariant::DialogDanger
+                    } else {
+                        ButtonVariant::DialogPrimary
+                    }),
+                )
         };
         let dialogs = div()
             .flex()
             .gap(px(lengths::S_2))
             .child(
-                button("gallery-dialog-open", "Open dialog")
-                    .on_click(Self::opens(&this, Open::Dialog)),
+                opener("gallery-dialog-open", "Open dialog")
+                    .on_press(Self::opens(&this, Open::Dialog)),
             )
             .child(
-                button("gallery-dialog-danger-open", "Open destructive dialog")
-                    .on_click(Self::opens(&this, Open::DialogDanger)),
+                opener("gallery-dialog-danger-open", "Open destructive dialog")
+                    .on_press(Self::opens(&this, Open::DialogDanger)),
             )
             .when(open == Some(Open::Dialog), |el| {
                 el.child(dialog_cell(false))
@@ -317,8 +326,8 @@ impl Render for OverlayGallery {
                     .into_iter()
                     .enumerate()
                     .map(|(at, label)| {
-                        button(format!("gallery-confirm-open-{at}"), label)
-                            .on_click(Self::opens(&this, Open::Confirm(at)))
+                        opener(format!("gallery-confirm-open-{at}"), label)
+                            .on_press(Self::opens(&this, Open::Confirm(at)))
                     }),
             )
             .when_some(
@@ -332,7 +341,7 @@ impl Render for OverlayGallery {
 
         let prompt = div()
             .child(
-                button("gallery-prompt-open", "Rename").on_click(Self::opens(&this, Open::Prompt)),
+                opener("gallery-prompt-open", "Rename").on_press(Self::opens(&this, Open::Prompt)),
             )
             .when(open == Some(Open::Prompt), |el| {
                 let (submit, cancel) = (close.clone(), close.clone());
@@ -350,11 +359,11 @@ impl Render for OverlayGallery {
             .flex()
             .gap(px(lengths::S_2))
             .child(
-                button("gallery-context-open", "Open context menu")
-                    .on_click(Self::opens(&this, Open::Context)),
+                opener("gallery-context-open", "Open context menu")
+                    .on_press(Self::opens(&this, Open::Context)),
             )
             .child(
-                button("gallery-menu-open", "Open menu").on_click(Self::opens(&this, Open::Menu)),
+                opener("gallery-menu-open", "Open menu").on_press(Self::opens(&this, Open::Menu)),
             )
             .when(open == Some(Open::Context), |el| {
                 let close = close.clone();
@@ -381,7 +390,7 @@ impl Render for OverlayGallery {
             .enumerate()
             .map(|(at, card)| {
                 let label = card.label();
-                button(format!("gallery-tooltip-{at}"), label)
+                opener(format!("gallery-tooltip-{at}"), label)
                     .tooltip(card)
                     .into_any_element()
             })

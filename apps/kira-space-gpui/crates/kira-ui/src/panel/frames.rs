@@ -10,6 +10,8 @@ use gpui::{
 use gpui_component::status_bar::StatusBar as NativeStatusBar;
 
 use super::split::{SplitPane, split_panes};
+use crate::controls::action_button;
+use crate::forms::{InputSize, form_input};
 use crate::mark::{mark, text};
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
@@ -565,7 +567,7 @@ impl RenderOnce for FindBar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let call = |f: &Option<OnText>| {
             let f = f.clone();
-            move |_: &gpui::ClickEvent, window: &mut Window, cx: &mut App| {
+            move |window: &mut Window, cx: &mut App| {
                 if let Some(f) = &f {
                     f(window, cx);
                 }
@@ -610,9 +612,11 @@ impl RenderOnce for FindBar {
                 .px(px(lengths::S_4))
                 .bg(colours::BG_ELEVATED.hsla())
                 .capture_key_down(close_key)
-                .child(div().flex_1().capture_key_down(input_keys).child(
-                    crate::widgets::text_input(format!("{id}-input"), &self.input),
-                ))
+                .child(
+                    div().flex_1().capture_key_down(input_keys).child(
+                        form_input(format!("{id}-input"), &self.input).size(InputSize::Kira),
+                    ),
+                )
                 .child(
                     div()
                         .text_scale(TextSize::Sm)
@@ -620,16 +624,19 @@ impl RenderOnce for FindBar {
                         .child(mark(format!("{id}-count"), text(self.counter))),
                 )
                 .child(
-                    crate::widgets::button(format!("{id}-previous"), self.labels.previous)
-                        .on_click(call(&self.on_previous)),
+                    action_button(format!("{id}-previous"))
+                        .label(self.labels.previous)
+                        .on_press(call(&self.on_previous)),
                 )
                 .child(
-                    crate::widgets::button(format!("{id}-next"), self.labels.next)
-                        .on_click(call(&self.on_next)),
+                    action_button(format!("{id}-next"))
+                        .label(self.labels.next)
+                        .on_press(call(&self.on_next)),
                 )
                 .child(
-                    crate::widgets::button(format!("{id}-close"), self.labels.close)
-                        .on_click(call(&self.on_close)),
+                    action_button(format!("{id}-close"))
+                        .label(self.labels.close)
+                        .on_press(call(&self.on_close)),
                 ),
         )
     }

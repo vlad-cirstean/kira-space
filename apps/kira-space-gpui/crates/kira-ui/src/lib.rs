@@ -20,9 +20,7 @@ pub mod theme;
 pub mod timer;
 pub mod tokens;
 pub mod tree;
-mod widgets;
 
 pub use icon::{KiraIcon, icon};
 pub use mark::{Mark, Pending, Text, mark, text};
 pub use style::{Density, FocusRing, KiraStyle, TextSize, Truncate, faded};
-pub use widgets::{Button, TextInput, button, text_input};

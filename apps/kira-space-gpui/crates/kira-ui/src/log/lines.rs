@@ -22,10 +22,10 @@ use gpui_component::ActiveTheme as _;
 
 use super::ansi::{AnsiColour, AnsiSegment, LogLevel, log_level_of, parse_ansi};
 use super::follow::FollowTail;
+use crate::controls::{ButtonVariant, action_button};
 use crate::mark::{mark, text};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
-use crate::widgets::button;
 
 #[derive(Clone, Debug)]
 pub struct LogLine {
@@ -635,9 +635,13 @@ impl RenderOnce for LogLines {
                     .absolute()
                     .bottom(px(lengths::S_4))
                     .right(px(lengths::S_4))
+                    .radius_sm()
+                    .bg(colours::BG_ELEVATED.hsla())
                     .child(
-                        button(format!("{testid}-jump"), self.jump_label.clone()).on_click(
-                            move |_, window, cx| {
+                        action_button(format!("{testid}-jump"))
+                            .label(self.jump_label.clone())
+                            .variant(ButtonVariant::Dialog)
+                            .on_press(move |window, cx| {
                                 resume.update(cx, |s, cx| {
                                     s.tail.resume();
                                     s.scroll.scroll_to_bottom();
@@ -649,8 +653,7 @@ impl RenderOnce for LogLines {
                                 if let Some(f) = &notify {
                                     f(true, window, cx);
                                 }
-                            },
-                        ),
+                            }),
                     ),
             );
         }
