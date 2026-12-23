@@ -9,7 +9,7 @@ const ZONES = ['UTC', 'Europe/Berlin'] as const;
 const OUT = join(import.meta.dir, '..', 'testdata', 'format-cases.json');
 const NOW = Date.UTC(2026, 9, 11, 4, 29, 57, 123);
 
-export interface Case {
+interface Case {
   fn: string;
   args: unknown[];
   out: unknown;
