@@ -107,7 +107,10 @@ function testTitle(node: Node, source: string): string | undefined {
   const body = node.arguments.at(-1);
   if (!TEST_CALL.test(dotted(node.callee)) || node.arguments.length < 2) return undefined;
   if (title?.type !== 'StringLiteral' && title?.type !== 'TemplateLiteral') return undefined;
-  return body && isFunction(body) ? source.slice(title.start, title.end) : undefined;
+  // `@web` in a title is the old spelling of the `tag` option; the test is the same one.
+  return body && isFunction(body)
+    ? source.slice(title.start, title.end).replace(/ @web(?=['"`]$)/, '')
+    : undefined;
 }
 
 function describeTitle(node: Node, source: string): string | undefined {

@@ -1,13 +1,13 @@
 /**
  * N28, the driver-neutral spec rule: a spec under `tests/ui` names no browser. No
  * `@playwright/test` import, no page script, route or raw timeout, no XPath, no class or tag
- * selector (`parts.ts` owns those).
+ * selector (`parts.ts` owns those). A raw web escape hatch sits in a helper or a test tagged
+ * `@web`, so that a test that runs on every driver reads as one.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, readJson } from '../dedup/config';
+import { ROOT } from '../dedup/config';
 import { dotted, lineOf, type Node, parseTs, walk } from './astWalk';
-import { type Baseline, type Metrics, raisedMetrics, runRatchet } from './ratchet';
 
 /** Members that only a browser has. */
 const BROWSER_MEMBERS = new Set([
@@ -25,6 +25,12 @@ const BROWSER_MEMBERS = new Set([
   'waitForFunction',
   'waitForTimeout',
 ]);
+
+/** `webOnly.ts` hatches that take a page script or a browser-only object. */
+const RAW_WEB = new Set(['cdpSession', 'webEval', 'webEvalAll', 'webInitScript', 'webRoute']);
+
+const TEST_CALL = /^(?:\w*[tT]est)(?:\.(?:only|fixme|fail|slow))?$/;
+const DESCRIBE_CALL = /(?:^|\.)describe(?:\.(?:only|fixme|serial|parallel))*$/;
 
 const HTML_TAGS = new Set(
   (
@@ -89,12 +95,46 @@ export interface NeutralHit {
   message: string;
 }
 
+const isWebTagged = (source: string, call: Node): boolean => {
+  const details = call.arguments[1] as Node | undefined;
+  if (details?.type !== 'ObjectExpression') return false;
+  return /\btag\s*:[^\n]*['"]@web['"]/.test(source.slice(details.start, details.end));
+};
+
+/** Raw web calls written in the body of a test that every driver runs. */
+function untaggedRawWeb(source: string, program: Node): Node[] {
+  const tagged: Node[] = [];
+  const tests: Node[] = [];
+  walk(program, (node) => {
+    if (node.type !== 'CallExpression') return;
+    const callee = dotted(node.callee);
+    if (DESCRIBE_CALL.test(callee) || TEST_CALL.test(callee)) {
+      if (isWebTagged(source, node)) tagged.push(node);
+      else if (TEST_CALL.test(callee)) tests.push(node);
+    }
+  });
+  const within = (outer: Node, inner: Node): boolean =>
+    outer.start <= inner.start && inner.end <= outer.end;
+  const found: Node[] = [];
+  for (const test of tests) {
+    if (tagged.some((t) => within(t, test))) continue;
+    walk(test, (node) => {
+      if (node.type === 'CallExpression' && RAW_WEB.has(dotted(node.callee))) found.push(node);
+    });
+  }
+  return found;
+}
+
 export function specNeutralHits(source: string): NeutralHit[] {
   const hits: NeutralHit[] = [];
   const hit = (node: Node, message: string): void => {
     hits.push({ line: lineOf(source, node.start), message });
   };
-  walk(parseTs(source), (node) => {
+  const program = parseTs(source);
+  for (const node of untaggedRawWeb(source, program)) {
+    hit(node, `'${dotted(node.callee)}' in an untagged test; move it to a helper or tag it @web`);
+  }
+  walk(program, (node) => {
     if (node.type === 'ImportDeclaration' && node.source.value === '@playwright/test') {
       hit(node, "imports '@playwright/test'; use the driver's api and expect modules");
     }
@@ -109,6 +149,10 @@ export function specNeutralHits(source: string): NeutralHit[] {
     }
     if (node.type !== 'CallExpression') return;
     const callee = dotted(node.callee);
+    const title = selectorText(node.arguments[0] as Node | undefined);
+    if (title?.endsWith(' @web') && (TEST_CALL.test(callee) || DESCRIBE_CALL.test(callee))) {
+      hit(node, "'@web' in a title; use the `tag` option");
+    }
     if (callee === 'onWeb' || callee === 'webPage') {
       hit(node, `'${callee}' escapes the driver; a support helper may, a spec may not`);
     }
@@ -126,8 +170,6 @@ export function specNeutralHits(source: string): NeutralHit[] {
 }
 
 const SPEC_ROOT = 'apps/kira-space/tests/ui';
-/** Hits per unconverted spec, lower-only. Once every spec speaks the driver surface, delete it. */
-const BASELINE = join(ROOT, 'scripts', 'checks', 'baselines', 'n28.json');
 
 export function specHitsByFile(): Map<string, NeutralHit[]> {
   const out = new Map<string, NeutralHit[]>();
@@ -140,27 +182,8 @@ export function specHitsByFile(): Map<string, NeutralHit[]> {
   return out;
 }
 
-const counts = (found: Map<string, NeutralHit[]>): Metrics =>
-  Object.fromEntries([...found].map(([path, hits]) => [path, hits.length]));
-
-/** Specs holding more hits than the baseline allows them; a file without a row is allowed none. */
 export function specNeutralViolations(): { path: string; message: string }[] {
-  const allowed = existsSync(BASELINE) ? readJson<Baseline>(BASELINE).metrics : {};
-  const found = specHitsByFile();
-  return raisedMetrics(allowed, counts(found), { strictNew: true }).flatMap((path) =>
-    (found.get(path) ?? []).map((h) => ({
-      path: `${path}:${h.line}`,
-      message: allowed[path] ? `${h.message} (file allows ${allowed[path]})` : h.message,
-    })),
-  );
-}
-
-if (import.meta.main) {
-  process.exit(
-    await runRatchet({
-      name: 'scripts/checks/specNeutral.ts',
-      baselinePath: BASELINE,
-      measure: async () => ({ metrics: counts(specHitsByFile()) }),
-    }),
+  return [...specHitsByFile()].flatMap(([path, hits]) =>
+    hits.map((h) => ({ path: `${path}:${h.line}`, message: h.message })),
   );
 }

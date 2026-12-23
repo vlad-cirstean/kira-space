@@ -74,7 +74,8 @@
  *
  * N28 a spec under `tests/ui` names no browser: no `@playwright/test` import, page script, route or
  * raw timeout, XPath, or class or tag selector (`parts.ts` owns those). Phone specs are exempt.
- * `scripts/checks/specNeutral.ts` holds the rule and the baseline of unconverted specs. The same
+ * `scripts/checks/specNeutral.ts` holds the rule; it has no allow list. A page script or CDP call
+ * sits in a helper or a test tagged `@web`, and `@web` is a tag, not title text. The same
  * run checks the spec lock and that the GPUI pending list only shrinks.
  */
 
