@@ -189,6 +189,14 @@ impl InlineEdit {
         self.logic.is_pending()
     }
 
+    /// Focuses the field with its whole text selected, as a rename opens.
+    pub fn focus(&self, window: &mut Window, cx: &mut App) {
+        self.state.update(cx, |state, cx| {
+            state.focus(window, cx);
+            state.select_all(window, cx);
+        });
+    }
+
     pub fn commit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         match self.logic.commit() {
             Step::Commit(text) => {

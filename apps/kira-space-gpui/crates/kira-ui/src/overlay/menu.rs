@@ -623,7 +623,7 @@ fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> An
                             deferred(
                                 anchored()
                                     .snap_to_window_with_margin(px(lengths::S_1))
-                                    .child(surface(ctx, children, depth + 1, max_height)),
+                                    .child(submenu(ctx, children, depth + 1, max_height)),
                             )
                             .priority(numbers::Z_MENU as usize + depth + 1),
                         )
@@ -716,6 +716,20 @@ trait MenuSurface: Styled + Sized {
 }
 
 impl<T: Styled + Sized> MenuSurface for T {}
+
+/// A submenu's surface; a context menu's is marked `context-submenu`.
+fn submenu(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> AnyElement {
+    let panel = surface(ctx, items, depth, max_height);
+    if ctx.testid != "context-menu" {
+        return panel;
+    }
+    mark("context-submenu", panel)
+        .widget(Widget {
+            role: Some(Role::Menu),
+            ..Widget::default()
+        })
+        .into_any_element()
+}
 
 fn surface(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> AnyElement {
     div()

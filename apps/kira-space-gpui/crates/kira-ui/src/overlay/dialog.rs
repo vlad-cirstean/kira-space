@@ -80,6 +80,7 @@ pub struct Dialog {
     testid: SharedString,
     title: SharedString,
     close_label: SharedString,
+    close_testid: Option<SharedString>,
     size: DialogSize,
     fixed_height: bool,
     destructive: bool,
@@ -110,6 +111,7 @@ pub fn dialog(
         testid: testid.into(),
         title: title.into(),
         close_label: close_label.into(),
+        close_testid: None,
         size: DialogSize::Md,
         fixed_height: false,
         destructive: false,
@@ -152,6 +154,13 @@ setters!(Dialog {
 });
 
 impl Dialog {
+    /// The close button's test id; `{testid}-close` without one.
+    #[must_use]
+    pub fn close_testid(mut self, id: impl Into<SharedString>) -> Self {
+        self.close_testid = Some(id.into());
+        self
+    }
+
     /// No header: no title and no X. The command palette.
     #[must_use]
     pub fn headerless(mut self) -> Self {
@@ -281,7 +290,9 @@ impl RenderOnce for Dialog {
                 ),
             )
             .child(close_button(
-                format!("{}-close", self.testid).into(),
+                self.close_testid
+                    .clone()
+                    .unwrap_or_else(|| format!("{}-close", self.testid).into()),
                 self.close_label,
                 &x,
                 close,
