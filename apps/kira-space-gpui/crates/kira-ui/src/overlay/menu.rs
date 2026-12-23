@@ -1,0 +1,1031 @@
+//! Menus: item, submenu, radio group, checkbox row, label and separator, with detail line, hint,
+//! shortcut text and swatch; and the same menu opened at a point.
+//!
+//! `gpui-component`'s `PopupMenu` draws its rows inside the library, so a spec cannot find a row by
+//! test id, and it has no radio group or per-row hint. This menu is drawn from plain `MenuEntry`
+//! data. Keys: Up and Down move over enabled rows with wrap, Home and End jump, Right or Enter
+//! opens a submenu, Left closes it, Enter or Space runs, Escape closes the open submenu and then
+//! the menu. The menu closes before an item runs, so an item may move focus.
+//!
+//! A submenu opens to the right of its row and does not flip at the window edge.
+
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, App, Entity, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
+    Pixels, Point, RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Toggled, Window, anchored, deferred, div, px,
+};
+
+use crate::icon::icon;
+use crate::mark::{Widget, mark, text};
+use crate::overlay::Callback;
+use crate::overlay::nav::{Step, step};
+use crate::overlay::parts::{focus_handle, plain_key};
+use crate::overlay::surface::Surface as _;
+use crate::overlay::tooltip::tooltip;
+use crate::style::{KiraStyle as _, TextSize, Truncate};
+use crate::tokens::{Colour, colours, lengths, numbers};
+
+/// What every kind of row shows.
+#[derive(Clone, Default)]
+pub struct Row {
+    pub id: SharedString,
+    /// Test handle; defaults to `menu-item-<id>`.
+    pub test_id: Option<SharedString>,
+    pub label: SharedString,
+    pub detail: Option<SharedString>,
+    pub icon: Option<SharedString>,
+    pub swatch: Option<Colour>,
+    /// Why the row is disabled or what it does; shown as a tooltip and kept as text a spec reads.
+    pub hint: Option<SharedString>,
+    /// The printed key chord.
+    pub shortcut: Option<SharedString>,
+    pub disabled: bool,
+}
+
+impl Row {
+    pub fn new(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
+        Self {
+            id: id.into(),
+            label: label.into(),
+            ..Self::default()
+        }
+    }
+
+    #[must_use]
+    pub fn detail(mut self, detail: impl Into<SharedString>) -> Self {
+        self.detail = Some(detail.into());
+        self
+    }
+
+    #[must_use]
+    pub fn icon(mut self, icon: impl Into<SharedString>) -> Self {
+        self.icon = Some(icon.into());
+        self
+    }
+
+    #[must_use]
+    pub fn swatch(mut self, swatch: Colour) -> Self {
+        self.swatch = Some(swatch);
+        self
+    }
+
+    #[must_use]
+    pub fn hint(mut self, hint: impl Into<SharedString>) -> Self {
+        self.hint = Some(hint.into());
+        self
+    }
+
+    #[must_use]
+    pub fn shortcut(mut self, shortcut: impl Into<SharedString>) -> Self {
+        self.shortcut = Some(shortcut.into());
+        self
+    }
+
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    #[must_use]
+    pub fn test_id(mut self, test_id: impl Into<SharedString>) -> Self {
+        self.test_id = Some(test_id.into());
+        self
+    }
+
+    fn testid(&self) -> SharedString {
+        self.test_id
+            .clone()
+            .unwrap_or_else(|| format!("menu-item-{}", self.id).into())
+    }
+}
+
+#[derive(Clone)]
+pub struct RadioOption {
+    pub row: Row,
+    /// Unique within the group; `None` is the "none" option.
+    pub value: Option<SharedString>,
+    /// Reselecting the current option does nothing unless set.
+    pub rerun: bool,
+    pub run: Option<Callback>,
+}
+
+#[derive(Clone)]
+pub enum RadioRow {
+    Option(Box<RadioOption>),
+    Separator,
+}
+
+#[derive(Clone)]
+pub enum MenuEntry {
+    Item {
+        row: Box<Row>,
+        danger: bool,
+        run: Option<Callback>,
+    },
+    Submenu {
+        row: Box<Row>,
+        items: Vec<MenuEntry>,
+    },
+    Separator,
+    /// `value` marks the current option.
+    Radio {
+        id: SharedString,
+        value: Option<SharedString>,
+        rows: Vec<RadioRow>,
+    },
+    Checkbox {
+        row: Box<Row>,
+        checked: bool,
+        /// For a facet list toggled several times in a row.
+        keep_open: bool,
+        run: Option<Callback>,
+    },
+    Label(SharedString),
+}
+
+impl MenuEntry {
+    pub fn item(row: Row, run: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        Self::Item {
+            row: Box::new(row),
+            danger: false,
+            run: Some(std::rc::Rc::new(run)),
+        }
+    }
+
+    #[must_use]
+    pub fn danger(mut self) -> Self {
+        if let Self::Item { danger, .. } = &mut self {
+            *danger = true;
+        }
+        self
+    }
+
+    pub fn submenu(row: Row, items: Vec<MenuEntry>) -> Self {
+        Self::Submenu {
+            row: Box::new(row),
+            items,
+        }
+    }
+
+    pub fn checkbox(
+        row: Row,
+        checked: bool,
+        run: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> Self {
+        Self::Checkbox {
+            row: Box::new(row),
+            checked,
+            keep_open: false,
+            run: Some(std::rc::Rc::new(run)),
+        }
+    }
+
+    pub fn radio(id: impl Into<SharedString>, value: Option<&str>, rows: Vec<RadioRow>) -> Self {
+        Self::Radio {
+            id: id.into(),
+            value: value.map(|v| v.to_owned().into()),
+            rows,
+        }
+    }
+}
+
+impl RadioRow {
+    pub fn option(
+        row: Row,
+        value: Option<&str>,
+        run: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> Self {
+        Self::Option(Box::new(RadioOption {
+            row,
+            value: value.map(|v| v.to_owned().into()),
+            rerun: false,
+            run: Some(std::rc::Rc::new(run)),
+        }))
+    }
+}
+
+/// What a row does when reached by key or click.
+enum Act<'a> {
+    Run {
+        run: Option<&'a Callback>,
+        close: bool,
+    },
+    Open(&'a [MenuEntry]),
+}
+
+struct Nav<'a> {
+    enabled: bool,
+    act: Act<'a>,
+}
+
+/// The rows that take the highlight, in order: separators and labels are skipped.
+fn navigable(items: &[MenuEntry]) -> Vec<Nav<'_>> {
+    let mut out = Vec::new();
+    for entry in items {
+        match entry {
+            MenuEntry::Item { row, run, .. } => out.push(Nav {
+                enabled: !row.disabled,
+                act: Act::Run {
+                    run: run.as_ref(),
+                    close: true,
+                },
+            }),
+            MenuEntry::Submenu { row, items } => out.push(Nav {
+                enabled: !row.disabled,
+                act: Act::Open(items),
+            }),
+            MenuEntry::Checkbox {
+                row,
+                keep_open,
+                run,
+                ..
+            } => out.push(Nav {
+                enabled: !row.disabled,
+                act: Act::Run {
+                    run: run.as_ref(),
+                    close: !keep_open,
+                },
+            }),
+            MenuEntry::Radio { value, rows, .. } => {
+                for radio in rows {
+                    let RadioRow::Option(option) = radio else {
+                        continue;
+                    };
+                    let current = option.value == *value && !option.rerun;
+                    out.push(Nav {
+                        enabled: !option.row.disabled,
+                        act: Act::Run {
+                            run: if current { None } else { option.run.as_ref() },
+                            close: true,
+                        },
+                    });
+                }
+            }
+            MenuEntry::Separator | MenuEntry::Label(_) => {}
+        }
+    }
+    out
+}
+
+/// What a key did.
+pub enum Outcome {
+    /// Not a menu key: let it propagate.
+    Ignored,
+    /// Moved the highlight or a submenu.
+    Handled,
+    Close,
+    Run {
+        run: Option<Callback>,
+        close: bool,
+    },
+}
+
+/// Highlight and open submenus of one menu.
+#[derive(Clone, Default, Debug, PartialEq, Eq)]
+pub struct MenuState {
+    /// Rows whose submenus are open, one per level; each stays highlighted.
+    open: Vec<usize>,
+    /// The highlighted row of the deepest open level.
+    cursor: Option<usize>,
+}
+
+impl MenuState {
+    fn level<'a>(&self, root: &'a [MenuEntry]) -> &'a [MenuEntry] {
+        let mut items = root;
+        for &at in &self.open {
+            match navigable(items).get(at).map(|nav| &nav.act) {
+                Some(Act::Open(children)) => items = children,
+                _ => break,
+            }
+        }
+        items
+    }
+
+    fn highlight(&self, depth: usize) -> Option<usize> {
+        self.open
+            .get(depth)
+            .copied()
+            .or(if depth == self.open.len() {
+                self.cursor
+            } else {
+                None
+            })
+    }
+
+    fn open_at(&mut self, root: &[MenuEntry], at: usize) -> bool {
+        let items = self.level(root);
+        let navs = navigable(items);
+        let Some(Nav {
+            enabled: true,
+            act: Act::Open(children),
+        }) = navs.get(at)
+        else {
+            return false;
+        };
+        let enabled: Vec<bool> = navigable(children).iter().map(|nav| nav.enabled).collect();
+        let first = step(&enabled, None, Step::Next);
+        self.open.push(at);
+        self.cursor = first;
+        true
+    }
+
+    /// Applies a key to the menu at `root`.
+    pub fn key(&mut self, root: &[MenuEntry], key: &str) -> Outcome {
+        let items = self.level(root);
+        let navs = navigable(items);
+        let enabled: Vec<bool> = navs.iter().map(|nav| nav.enabled).collect();
+        let go = |s: &mut Self, to: Step| {
+            if let Some(i) = step(&enabled, s.cursor, to) {
+                s.cursor = Some(i);
+            }
+            Outcome::Handled
+        };
+        match key {
+            "down" => go(self, Step::Next),
+            "up" => go(self, Step::Prev),
+            "home" => go(self, Step::First),
+            "end" => go(self, Step::Last),
+            "right" => {
+                if let Some(at) = self.cursor {
+                    self.open_at(root, at);
+                }
+                Outcome::Handled
+            }
+            "left" => {
+                if let Some(at) = self.open.pop() {
+                    self.cursor = Some(at);
+                }
+                Outcome::Handled
+            }
+            "escape" => match self.open.pop() {
+                Some(at) => {
+                    self.cursor = Some(at);
+                    Outcome::Handled
+                }
+                None => Outcome::Close,
+            },
+            "tab" => Outcome::Close,
+            "enter" | "space" => {
+                let Some(at) = self.cursor else {
+                    return Outcome::Handled;
+                };
+                match navs.get(at) {
+                    Some(Nav {
+                        enabled: true,
+                        act: Act::Run { run, close },
+                    }) => Outcome::Run {
+                        run: run.cloned(),
+                        close: *close,
+                    },
+                    Some(Nav {
+                        enabled: true,
+                        act: Act::Open(_),
+                    }) => {
+                        self.open_at(root, at);
+                        Outcome::Handled
+                    }
+                    _ => Outcome::Handled,
+                }
+            }
+            _ => Outcome::Ignored,
+        }
+    }
+
+    /// The pointer moved onto row `at` of level `depth`.
+    fn hover(&mut self, root: &[MenuEntry], depth: usize, at: usize) {
+        if self.highlight(depth) == Some(at) && self.open.len() > depth {
+            return;
+        }
+        self.open.truncate(depth);
+        self.cursor = Some(at);
+        self.open_at(root, at);
+    }
+}
+
+#[derive(IntoElement)]
+pub struct Menu {
+    testid: SharedString,
+    items: Vec<MenuEntry>,
+    top: bool,
+    autofocus: bool,
+    on_close: Option<Callback>,
+}
+
+/// A menu of `items`; `testid` is `context-menu` for a context menu.
+pub fn menu(testid: impl Into<SharedString>, items: Vec<MenuEntry>) -> Menu {
+    Menu {
+        testid: testid.into(),
+        items,
+        top: true,
+        autofocus: true,
+        on_close: None,
+    }
+}
+
+impl Menu {
+    /// Takes the focus when it first shows. Off for a menu drawn in the gallery.
+    #[must_use]
+    pub fn autofocus(mut self, on: bool) -> Self {
+        self.autofocus = on;
+        self
+    }
+
+    #[must_use]
+    pub fn top(mut self, on: bool) -> Self {
+        self.top = on;
+        self
+    }
+
+    /// Escape, Tab and every run that closes the menu. The host closes it and returns focus.
+    #[must_use]
+    pub fn on_close(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_close = Some(std::rc::Rc::new(f));
+        self
+    }
+}
+
+#[derive(Clone)]
+struct Ctx {
+    testid: SharedString,
+    items: std::rc::Rc<Vec<MenuEntry>>,
+    state: Entity<MenuState>,
+    snapshot: MenuState,
+    on_close: Option<Callback>,
+}
+
+impl Ctx {
+    fn close(&self, window: &mut Window, cx: &mut App) {
+        if let Some(close) = &self.on_close {
+            close(window, cx);
+        }
+    }
+}
+
+const SUB_OFFSET: f32 = 2.0;
+const MENU_MIN_WIDTH: f32 = 192.0;
+const SWATCH: f32 = 10.0;
+
+impl RenderOnce for Menu {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let focus = focus_handle(window, cx, format!("{}:focus", self.testid));
+        let state = window.use_keyed_state(
+            SharedString::from(format!("{}:state", self.testid)),
+            cx,
+            |_, _| MenuState::default(),
+        );
+        let opened = window.use_keyed_state(
+            SharedString::from(format!("{}:opened", self.testid)),
+            cx,
+            |_, _| false,
+        );
+        if !*opened.read(cx) {
+            opened.update(cx, |opened, _| *opened = true);
+            let target = focus.clone();
+            if self.autofocus {
+                window.defer(cx, move |window, cx| window.focus(&target, cx));
+            }
+        }
+        let ctx = Ctx {
+            testid: self.testid.clone(),
+            items: std::rc::Rc::new(self.items),
+            snapshot: state.read(cx).clone(),
+            state,
+            on_close: self.on_close,
+        };
+        let key_ctx = ctx.clone();
+        let top = self.top;
+        let panel = div()
+            .id(SharedString::from(format!("{}:panel", self.testid)))
+            .track_focus(&focus)
+            .on_key_down(move |event, window, cx| {
+                let Some(key) = plain_key(event).filter(|_| top) else {
+                    return;
+                };
+                let outcome = key_ctx.state.update(cx, |state, cx| {
+                    let outcome = state.key(&key_ctx.items, key);
+                    cx.notify();
+                    outcome
+                });
+                // The state lease ended: a callback may touch any entity.
+                match outcome {
+                    Outcome::Ignored => return,
+                    Outcome::Handled => {}
+                    Outcome::Close => key_ctx.close(window, cx),
+                    Outcome::Run { run, close } => {
+                        if close {
+                            key_ctx.close(window, cx);
+                        }
+                        if let Some(run) = run {
+                            run(window, cx);
+                        }
+                    }
+                }
+                cx.stop_propagation();
+            })
+            .child(level(&ctx, &ctx.items, 0));
+        mark(self.testid, panel).focus(&focus).widget(Widget {
+            role: Some(Role::Menu),
+            ..Widget::default()
+        })
+    }
+}
+
+/// One surface of rows; a submenu is another, nested in its row.
+fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize) -> AnyElement {
+    let highlighted = ctx.snapshot.highlight(depth);
+    let mut at = 0usize;
+    let mut rows: Vec<AnyElement> = Vec::new();
+    for entry in items {
+        match entry {
+            MenuEntry::Separator => rows.push(
+                mark(
+                    "menu-separator",
+                    div()
+                        .h(px(lengths::BORDER_WIDTH))
+                        .my(px(lengths::S_1))
+                        .bg(colours::BORDER.hsla()),
+                )
+                .into_any_element(),
+            ),
+            MenuEntry::Label(label) => rows.push(
+                mark(
+                    "menu-label",
+                    div()
+                        .px(px(lengths::S_2))
+                        .py(px(lengths::S_1))
+                        .text_scale(TextSize::Sm)
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(text(label.clone())),
+                )
+                .into_any_element(),
+            ),
+            MenuEntry::Item { row, danger, run } => {
+                let kind = Kind::Item { danger: *danger };
+                rows.push(row_el(
+                    ctx,
+                    Cell {
+                        depth,
+                        at,
+                        row,
+                        kind,
+                        highlighted: highlighted == Some(at),
+                        run: run.clone(),
+                        closes: true,
+                        extra: Extra::None,
+                    },
+                ));
+                at += 1;
+            }
+            MenuEntry::Checkbox {
+                row,
+                checked,
+                keep_open,
+                run,
+            } => {
+                let kind = Kind::Check { checked: *checked };
+                rows.push(row_el(
+                    ctx,
+                    Cell {
+                        depth,
+                        at,
+                        row,
+                        kind,
+                        highlighted: highlighted == Some(at),
+                        run: run.clone(),
+                        closes: !keep_open,
+                        extra: Extra::None,
+                    },
+                ));
+                at += 1;
+            }
+            MenuEntry::Submenu {
+                row,
+                items: children,
+            } => {
+                let open = ctx.snapshot.open.get(depth) == Some(&at);
+                let sub = open.then(|| {
+                    div()
+                        .absolute()
+                        .left_full()
+                        .top(px(-lengths::S_1))
+                        .ml(px(SUB_OFFSET))
+                        .child(surface(ctx, children, depth + 1))
+                        .into_any_element()
+                });
+                rows.push(row_el(
+                    ctx,
+                    Cell {
+                        depth,
+                        at,
+                        row,
+                        kind: Kind::Sub { open },
+                        highlighted: highlighted == Some(at) || open,
+                        run: None,
+                        closes: false,
+                        extra: Extra::Submenu(sub),
+                    },
+                ));
+                at += 1;
+            }
+            MenuEntry::Radio {
+                id,
+                value,
+                rows: options,
+            } => {
+                let mut group = Vec::new();
+                for option in options {
+                    match option {
+                        RadioRow::Separator => group.push(
+                            div()
+                                .h(px(lengths::BORDER_WIDTH))
+                                .my(px(lengths::S_1))
+                                .bg(colours::BORDER.hsla())
+                                .into_any_element(),
+                        ),
+                        RadioRow::Option(option) => {
+                            let current = option.value == *value;
+                            let run = (!current || option.rerun)
+                                .then(|| option.run.clone())
+                                .flatten();
+                            group.push(row_el(
+                                ctx,
+                                Cell {
+                                    depth,
+                                    at,
+                                    row: &option.row,
+                                    kind: Kind::Radio { current },
+                                    highlighted: highlighted == Some(at),
+                                    run,
+                                    closes: true,
+                                    extra: Extra::Value(option.value.clone()),
+                                },
+                            ));
+                            at += 1;
+                        }
+                    }
+                }
+                rows.push(
+                    mark(
+                        format!("menu-radio-{id}"),
+                        div().flex().flex_col().children(group),
+                    )
+                    .widget(Widget {
+                        role: Some(Role::RadioGroup),
+                        ..Widget::default()
+                    })
+                    .into_any_element(),
+                );
+            }
+        }
+    }
+    div().flex().flex_col().children(rows).into_any_element()
+}
+
+fn surface(ctx: &Ctx, items: &[MenuEntry], depth: usize) -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .min_w(px(MENU_MIN_WIDTH))
+        .p(px(lengths::S_1))
+        .floating_surface()
+        .text_scale(TextSize::Md)
+        .child(level(ctx, items, depth))
+        .into_any_element()
+}
+
+/// What a row carries besides itself.
+enum Extra {
+    None,
+    /// A radio option's value (`data-value`).
+    Value(Option<SharedString>),
+    /// The open submenu panel.
+    Submenu(Option<AnyElement>),
+}
+
+#[derive(Clone, Copy)]
+enum Kind {
+    Item { danger: bool },
+    Check { checked: bool },
+    Radio { current: bool },
+    Sub { open: bool },
+}
+
+/// One drawn row: where it sits and what it does.
+struct Cell<'a> {
+    depth: usize,
+    at: usize,
+    row: &'a Row,
+    kind: Kind,
+    highlighted: bool,
+    run: Option<Callback>,
+    closes: bool,
+    extra: Extra,
+}
+
+fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
+    let Cell {
+        depth,
+        at,
+        row,
+        kind,
+        highlighted,
+        run,
+        closes,
+        extra,
+    } = cell;
+    let testid = row.testid();
+    let disabled = row.disabled;
+    let danger = matches!(kind, Kind::Item { danger: true });
+    let id = SharedString::from(format!("{}:{}:{}", ctx.testid, depth, at));
+    let opens = matches!(kind, Kind::Sub { .. });
+    let (hover_ctx, click_ctx) = (ctx.clone(), ctx.clone());
+
+    let leading = div()
+        .size(px(lengths::ICON_BOX))
+        .flex_none()
+        .flex()
+        .items_center()
+        .justify_center()
+        .when_some(row.icon.clone(), |el, name| el.child(icon(name)))
+        .when_some(row.swatch, |el, colour| {
+            el.child(mark(
+                "menu-swatch",
+                div().size(px(SWATCH)).radius_sm().bg(colour.hsla()),
+            ))
+        });
+    let label = div()
+        .flex_1()
+        .min_w_0()
+        .child(
+            div()
+                .truncated(Truncate::End)
+                .child(text(row.label.clone())),
+        )
+        .when_some(row.detail.clone(), |el, detail| {
+            el.child(
+                div()
+                    .truncated(Truncate::End)
+                    .text_scale(TextSize::Sm)
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(detail)),
+            )
+        });
+    let trailing = match kind {
+        Kind::Check { checked: true } | Kind::Radio { current: true } => {
+            Some(div().flex_none().child(icon("check")).into_any_element())
+        }
+        Kind::Sub { .. } => Some(
+            div()
+                .flex_none()
+                .child(icon("chevron-right"))
+                .into_any_element(),
+        ),
+        _ => None,
+    };
+    let shortcut = row.shortcut.clone().map(|s| {
+        div()
+            .flex_none()
+            .text_scale(TextSize::Sm)
+            .text_color(colours::FG_MUTED.hsla())
+            .child(text(s))
+    });
+    let hint_text = row.hint.clone().map(|hint| {
+        // Text a spec reads and a screen reader would; the sighted user gets the tooltip.
+        mark(
+            format!("{testid}-reason"),
+            div().size(px(1.0)).overflow_hidden().child(text(hint)),
+        )
+    });
+
+    let mut el = div()
+        .id(id)
+        .flex()
+        .items_center()
+        .list_row()
+        .when(highlighted && !disabled, |el| {
+            el.bg(colours::BG_INPUT.hsla())
+        })
+        .when(danger, |el| el.text_color(colours::ERROR.hsla()))
+        .when(disabled, |el| el.text_color(colours::FG_SUBTLE.hsla()))
+        .when(row.detail.is_some(), |el| el.h_auto().py(px(lengths::S_1)))
+        .when(!disabled, |el| el.cursor_pointer())
+        .child(leading)
+        .child(label)
+        .children(shortcut)
+        .children(trailing)
+        .children(hint_text);
+    el = el.on_hover(move |hovered, _, cx| {
+        if *hovered && !disabled {
+            let items = hover_ctx.items.clone();
+            hover_ctx.state.update(cx, |state, cx| {
+                state.hover(&items, depth, at);
+                cx.notify();
+            });
+        }
+    });
+    if !disabled && !opens {
+        el = el.on_click(move |_, window, cx| {
+            if closes {
+                click_ctx.close(window, cx);
+            }
+            if let Some(run) = &run {
+                run(window, cx);
+            }
+        });
+    }
+    if let Some(hint) = row.hint.clone() {
+        el = el.tooltip(tooltip(hint, None));
+    }
+
+    let widget_role = match kind {
+        Kind::Check { .. } => Role::MenuItemCheckBox,
+        Kind::Radio { .. } => Role::MenuItemRadio,
+        _ => Role::MenuItem,
+    };
+    let mut el = el.role(widget_role).aria_selected(highlighted && !disabled);
+    match kind {
+        Kind::Check { checked } | Kind::Radio { current: checked } => {
+            el = el.aria_toggled(if checked {
+                Toggled::True
+            } else {
+                Toggled::False
+            });
+        }
+        Kind::Sub { open } => el = el.aria_expanded(open),
+        Kind::Item { .. } => {}
+    }
+    let mut marked = mark(testid, el).widget(Widget {
+        disabled,
+        role: Some(widget_role),
+        label: Some(row.label.clone()),
+        ..Widget::default()
+    });
+    if danger {
+        marked = marked.variant("danger");
+    }
+    if opens {
+        marked = marked.data("haspopup", "menu");
+    }
+    if row.hint.is_some() {
+        marked = marked.data("describedby", format!("{}-reason", row.testid()));
+    }
+    let sub = match extra {
+        Extra::Value(Some(value)) => {
+            marked = marked.data("value", value);
+            None
+        }
+        Extra::Submenu(sub) => sub,
+        _ => None,
+    };
+    let item = marked.into_any_element();
+    match sub {
+        Some(sub) => div().relative().child(item).child(sub).into_any_element(),
+        None => item,
+    }
+}
+
+/// A menu opened at a point of the window, with an invisible backdrop that closes it.
+#[derive(IntoElement)]
+pub struct ContextMenu {
+    menu: Menu,
+    at: Point<Pixels>,
+}
+
+pub fn context_menu(at: Point<Pixels>, items: Vec<MenuEntry>) -> ContextMenu {
+    ContextMenu {
+        menu: menu("context-menu", items),
+        at,
+    }
+}
+
+impl ContextMenu {
+    #[must_use]
+    pub fn top(mut self, on: bool) -> Self {
+        self.menu = self.menu.top(on);
+        self
+    }
+
+    #[must_use]
+    pub fn on_close(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.menu = self.menu.on_close(f);
+        self
+    }
+}
+
+impl RenderOnce for ContextMenu {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        let close = self.menu.on_close.clone();
+        let close_right = close.clone();
+        deferred(
+            div()
+                .id("context-menu-backdrop")
+                .absolute()
+                .inset_0()
+                .occlude()
+                .on_mouse_down(MouseButton::Left, move |_, window, cx| {
+                    if let Some(close) = &close {
+                        close(window, cx);
+                    }
+                })
+                .on_mouse_down(MouseButton::Right, move |_, window, cx| {
+                    if let Some(close) = &close_right {
+                        close(window, cx);
+                    }
+                })
+                .child(
+                    anchored()
+                        .position(self.at)
+                        .snap_to_window_with_margin(px(lengths::S_1))
+                        .child(self.menu),
+                ),
+        )
+        .priority(numbers::Z_MENU as usize)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn item(id: &str, disabled: bool) -> MenuEntry {
+        MenuEntry::item(Row::new(id, id).disabled(disabled), |_, _| {})
+    }
+
+    fn tree() -> Vec<MenuEntry> {
+        vec![
+            item("a", false),
+            MenuEntry::Separator,
+            MenuEntry::submenu(
+                Row::new("more", "More"),
+                vec![item("off", true), item("b", false), item("c", false)],
+            ),
+            item("d", false),
+        ]
+    }
+
+    #[test]
+    fn escape_closes_the_submenu_before_the_menu() {
+        let items = tree();
+        let mut state = MenuState::default();
+        state.key(&items, "down");
+        state.key(&items, "down");
+        assert!(matches!(state.key(&items, "right"), Outcome::Handled));
+        // The submenu opens on its first enabled row.
+        assert_eq!(state.open, vec![1]);
+        assert_eq!(state.cursor, Some(1));
+        assert!(matches!(state.key(&items, "escape"), Outcome::Handled));
+        assert!(state.open.is_empty());
+        assert_eq!(state.cursor, Some(1));
+        assert!(matches!(state.key(&items, "escape"), Outcome::Close));
+    }
+
+    #[test]
+    fn enter_runs_the_highlighted_row_and_skips_disabled() {
+        let items = tree();
+        let mut state = MenuState::default();
+        state.key(&items, "down");
+        state.key(&items, "right");
+        assert!(state.open.is_empty(), "a plain item opens nothing");
+        match state.key(&items, "enter") {
+            Outcome::Run { run, close } => assert!(run.is_some() && close),
+            _ => panic!("enter runs"),
+        }
+        assert!(matches!(state.key(&items, "x"), Outcome::Ignored));
+    }
+
+    #[test]
+    fn reselecting_the_current_radio_option_runs_nothing() {
+        let items = vec![MenuEntry::radio(
+            "sort",
+            Some("name"),
+            vec![
+                RadioRow::option(Row::new("n", "Name"), Some("name"), |_, _| {}),
+                RadioRow::option(Row::new("s", "Size"), Some("size"), |_, _| {}),
+            ],
+        )];
+        let mut state = MenuState::default();
+        state.key(&items, "down");
+        match state.key(&items, "enter") {
+            Outcome::Run { run, close } => assert!(run.is_none() && close),
+            _ => panic!("enter selects"),
+        }
+        state.key(&items, "down");
+        match state.key(&items, "enter") {
+            Outcome::Run { run, .. } => assert!(run.is_some()),
+            _ => panic!("enter selects"),
+        }
+    }
+
+    #[test]
+    fn hover_opens_a_submenu_and_leaving_the_row_closes_it() {
+        let items = tree();
+        let mut state = MenuState::default();
+        state.hover(&items, 0, 1);
+        assert_eq!(state.open, vec![1]);
+        state.hover(&items, 0, 0);
+        assert!(state.open.is_empty());
+        assert_eq!(state.cursor, Some(0));
+    }
+}

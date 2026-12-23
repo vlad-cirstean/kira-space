@@ -1,0 +1,285 @@
+//! The command palette view: a query field over a ranked list in a headerless dialog.
+//!
+//! The host ranks and passes `PaletteItem`s with the matched byte ranges; the view owns only the
+//! highlighted row, which returns to the first when the list changes. Keys: Up and Down move with
+//! wrap, Enter runs, Escape clears a typed query first and closes on an empty one.
+
+use std::ops::Range;
+use std::rc::Rc;
+
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    App, Entity, FontWeight, HighlightStyle, InteractiveElement as _, IntoElement,
+    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window, div, px,
+};
+use gpui_component::input::InputState;
+
+use crate::mark::{Widget, mark, text};
+use crate::overlay::dialog::dialog;
+use crate::overlay::nav::{Step, step};
+use crate::overlay::parts::plain_key;
+use crate::overlay::surface::Surface as _;
+use crate::style::{KiraStyle as _, TextSize, Truncate};
+use crate::tokens::{colours, lengths};
+use crate::widgets::text_input;
+
+type OnRun = Rc<dyn Fn(&str, &mut Window, &mut App)>;
+
+const WIDTH: f32 = 420.0;
+const LIST_MAX_H: f32 = 288.0;
+
+#[derive(Clone)]
+pub struct PaletteItem {
+    pub id: SharedString,
+    pub label: SharedString,
+    /// Byte ranges of the label the query matched.
+    pub matched: Vec<Range<usize>>,
+}
+
+impl PaletteItem {
+    pub fn new(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
+        Self {
+            id: id.into(),
+            label: label.into(),
+            matched: Vec::new(),
+        }
+    }
+
+    /// Marks a byte range of the label the query matched; call in order.
+    #[must_use]
+    pub fn matched(mut self, range: Range<usize>) -> Self {
+        self.matched.push(range);
+        self
+    }
+}
+
+#[derive(Default)]
+struct Selection {
+    row: usize,
+    /// The ids the row indexes; a different list starts over.
+    ids: Vec<SharedString>,
+}
+
+#[derive(IntoElement)]
+pub struct Palette {
+    query: Entity<InputState>,
+    items: Vec<PaletteItem>,
+    empty_label: SharedString,
+    close_label: SharedString,
+    input_label: SharedString,
+    top: bool,
+    inline: bool,
+    on_run: Option<OnRun>,
+    on_close: Option<crate::overlay::Callback>,
+}
+
+pub fn palette(
+    query: &Entity<InputState>,
+    items: Vec<PaletteItem>,
+    empty_label: impl Into<SharedString>,
+) -> Palette {
+    Palette {
+        query: query.clone(),
+        items,
+        empty_label: empty_label.into(),
+        close_label: SharedString::default(),
+        input_label: SharedString::default(),
+        top: true,
+        inline: false,
+        on_run: None,
+        on_close: None,
+    }
+}
+
+impl Palette {
+    /// The accessible name of the query field.
+    #[must_use]
+    pub fn input_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.input_label = label.into();
+        self
+    }
+
+    #[must_use]
+    pub fn top(mut self, on: bool) -> Self {
+        self.top = on;
+        self
+    }
+
+    #[must_use]
+    pub fn inline(mut self, on: bool) -> Self {
+        self.inline = on;
+        self
+    }
+
+    /// Runs with the id of the chosen item. The host closes the palette first.
+    #[must_use]
+    pub fn on_run(mut self, f: impl Fn(&str, &mut Window, &mut App) + 'static) -> Self {
+        self.on_run = Some(Rc::new(f));
+        self
+    }
+
+    #[must_use]
+    pub fn on_close(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.on_close = Some(Rc::new(f));
+        self
+    }
+}
+
+const ID: &str = "command-palette";
+
+impl RenderOnce for Palette {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let selection =
+            window.use_keyed_state(SharedString::from(format!("{ID}:row")), cx, |_, _| {
+                Selection::default()
+            });
+        let ids: Vec<SharedString> = self.items.iter().map(|item| item.id.clone()).collect();
+        if selection.read(cx).ids != ids {
+            selection.update(cx, |s, _| {
+                *s = Selection {
+                    row: 0,
+                    ids: ids.clone(),
+                }
+            });
+        }
+        let row = selection
+            .read(cx)
+            .row
+            .min(self.items.len().saturating_sub(1));
+
+        let (query, on_run, on_close) = (
+            self.query.clone(),
+            self.on_run.clone(),
+            self.on_close.clone(),
+        );
+        let (key_ids, key_selection) = (ids.clone(), selection.clone());
+        let keys = move |event: &gpui::KeyDownEvent, window: &mut Window, cx: &mut App| {
+            let Some(key) = plain_key(event) else { return };
+            let to = match key {
+                "down" => Some(Step::Next),
+                "up" => Some(Step::Prev),
+                _ => None,
+            };
+            if let Some(to) = to {
+                cx.stop_propagation();
+                let at = key_selection.read(cx).row;
+                if let Some(next) = step(&vec![true; key_ids.len()], Some(at), to) {
+                    key_selection.update(cx, |s, cx| {
+                        s.row = next;
+                        cx.notify();
+                    });
+                }
+            } else if key == "enter" {
+                cx.stop_propagation();
+                let at = key_selection.read(cx).row;
+                if let (Some(id), Some(run)) = (key_ids.get(at), &on_run) {
+                    run(id, window, cx);
+                }
+            } else if key == "escape" && !query.read(cx).value().is_empty() {
+                cx.stop_propagation();
+                query.update(cx, |state, cx| state.set_value("", window, cx));
+            }
+        };
+
+        let list = if self.items.is_empty() {
+            mark(
+                format!("{ID}-empty"),
+                div()
+                    .py(px(lengths::S_4))
+                    .flex()
+                    .justify_center()
+                    .text_scale(TextSize::Md)
+                    .text_color(colours::FG_SUBTLE.hsla())
+                    .child(text(self.empty_label)),
+            )
+            .into_any_element()
+        } else {
+            let rows = self.items.into_iter().enumerate().map(|(at, item)| {
+                let (run, hover) = (self.on_run.clone(), selection.clone());
+                let id = item.id.clone();
+                let highlights = item.matched.iter().map(|range| {
+                    (
+                        range.clone(),
+                        HighlightStyle {
+                            font_weight: Some(FontWeight::MEDIUM),
+                            color: Some(colours::FG.hsla()),
+                            ..HighlightStyle::default()
+                        },
+                    )
+                });
+                let el = div()
+                    .id(SharedString::from(format!("{ID}:{at}")))
+                    .flex()
+                    .items_center()
+                    .list_row()
+                    .cursor_pointer()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .when(at == row, |el| {
+                        el.bg(colours::BG_INPUT.hsla())
+                            .text_color(colours::FG.hsla())
+                    })
+                    .child(
+                        div()
+                            .truncated(Truncate::End)
+                            .child(text(item.label.clone()).highlights(highlights)),
+                    )
+                    .on_hover(move |hovered, _, cx| {
+                        if *hovered {
+                            hover.update(cx, |s, cx| {
+                                s.row = at;
+                                cx.notify();
+                            });
+                        }
+                    })
+                    .on_click(move |_, window, cx| {
+                        if let Some(run) = &run {
+                            run(&id, window, cx);
+                        }
+                    })
+                    .role(Role::ListBoxOption)
+                    .aria_selected(at == row);
+                mark(format!("{ID}-item"), el)
+                    .data("command-id", item.id)
+                    .widget(Widget {
+                        role: Some(Role::ListBoxOption),
+                        label: Some(item.label),
+                        ..Widget::default()
+                    })
+            });
+            div()
+                .id(SharedString::from(format!("{ID}:list")))
+                .flex()
+                .flex_col()
+                .p(px(lengths::S_1))
+                .max_h(px(LIST_MAX_H))
+                .overflow_y_scroll()
+                .children(rows)
+                .into_any_element()
+        };
+
+        let body = div()
+            .capture_key_down(keys)
+            .flex()
+            .flex_col()
+            .child(
+                div()
+                    .p(px(lengths::S_2))
+                    .child(text_input(format!("{ID}-input"), &self.query).label(self.input_label)),
+            )
+            .child(list);
+        let input_focus = self.query.read(cx).presentation().focus_handle().clone();
+        let mut dlg = dialog(ID, "", self.close_label)
+            .headerless()
+            .flush_body()
+            .width(WIDTH)
+            .top(self.top)
+            .inline(self.inline)
+            .initial_focus(&input_focus)
+            .body(body);
+        if let Some(close) = on_close {
+            dlg = dlg.on_close(move |window, cx| close(window, cx));
+        }
+        dlg
+    }
+}
