@@ -60,11 +60,10 @@ impl Render for AboutPane {
         let state = self.info.as_ref().map(|q| q.state(cx));
         let info = state.as_ref().and_then(|s| s.data).cloned();
         let failed = state.as_ref().and_then(|s| s.error).map(error_text);
-        let mut view = div().flex().flex_col().gap(px(lengths::S_3)).child(text(t(
-            cx,
-            common::PRODUCT_KIRA_SPACE_LABEL,
-            &[],
-        )));
+        let mut view = div().flex().flex_col().gap(px(lengths::S_3)).child(mark(
+            "settings-about-product",
+            div().child(text(t(cx, common::PRODUCT_KIRA_SPACE_LABEL, &[]))),
+        ));
         if let Some(info) = info {
             let weak = cx.weak_entity();
             let url = info.repo_url.clone();
