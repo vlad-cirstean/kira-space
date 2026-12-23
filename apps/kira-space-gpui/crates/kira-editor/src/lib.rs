@@ -16,6 +16,8 @@ mod highlight;
 mod lsp;
 mod service;
 mod view;
+#[cfg(test)]
+mod window_tests;
 
 use gpui_component::highlighter::Language;
 
