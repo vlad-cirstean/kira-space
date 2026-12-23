@@ -81,3 +81,8 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | UI text and formats (GPUI) | `apps/kira-space-gpui/crates/kira-i18n` | `format` | Any message, count, date or list text of the GPUI app: a `catalog::` constant through `Translator::t`, a `format::` function; the catalog stays `en.json` |
 | Wall time, zone and locale (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/clock.rs` | `clock` | Any reading of the time, zone or locale: `Clock::now`, `Clock::zone`, `Clock::locale` |
 | Local storage values (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/persisted.rs` | - | A value the web keeps in local storage: `Persisted::read` and `write` under the web's key; never a second file |
+| Backend write with pending and error (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/behaviour/action.rs` | - | A view's write or newest-wins request: `AsyncAction::run`, `run_latest`; never a pending flag or task kept by hand |
+| Hash-guarded draft (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/behaviour/draft.rs` | - | A form saved against a hash, with Reload and Overwrite on `E_CONFLICT`: `GuardedDraft` |
+| Kept view state (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/behaviour/view_state.rs` | - | Filter, scroll or selection of a surface that must outlive its view: `KeptState`; never a static map |
+| Chords and commands (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/shortcuts/mod.rs` | - | A key binding, chord text or menu hint: `shortcuts::bind`, `hint`; a handler goes through `commands::Commands::register`; never a binding by hand |
+| Log line (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/log.rs` | - | Any diagnostic of the GPUI app: `log::warn`, `log::error`; never `eprintln!` in another module |

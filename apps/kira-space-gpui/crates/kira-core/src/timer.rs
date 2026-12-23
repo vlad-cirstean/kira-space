@@ -104,3 +104,99 @@ impl Interval {
         Self { _task: task }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use gpui::{AppContext as _, Context, Entity, TestAppContext};
+
+    use super::{Debounce, Interval};
+
+    struct Owner {
+        debounce: Debounce<Owner>,
+        last: u32,
+        runs: u32,
+        ticks: u32,
+        interval: Option<Interval>,
+    }
+
+    fn owner(cx: &mut TestAppContext, debounce: Debounce<Owner>) -> Entity<Owner> {
+        cx.new(|_| Owner {
+            debounce,
+            last: 0,
+            runs: 0,
+            ticks: 0,
+            interval: None,
+        })
+    }
+
+    fn call(cx: &mut TestAppContext, owner: &Entity<Owner>, value: u32) {
+        owner.update(cx, |owner, cx| {
+            owner
+                .debounce
+                .call(cx, move |owner: &mut Owner, _: &mut Context<Owner>| {
+                    owner.last = value;
+                    owner.runs += 1;
+                });
+        });
+    }
+
+    fn wait(cx: &mut TestAppContext, millis: u64) {
+        cx.executor().advance_clock(Duration::from_millis(millis));
+        cx.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn runs_the_latest_call_once_after_quiet(cx: &mut TestAppContext) {
+        let owner = owner(cx, Debounce::new(Duration::from_millis(100)));
+        call(cx, &owner, 1);
+        wait(cx, 60);
+        call(cx, &owner, 2);
+        wait(cx, 60);
+        assert_eq!(owner.read_with(cx, |o, _| o.runs), 0);
+        wait(cx, 60);
+        assert_eq!(owner.read_with(cx, |o, _| (o.runs, o.last)), (1, 2));
+    }
+
+    #[gpui::test]
+    fn max_wait_ends_a_burst_that_never_goes_quiet(cx: &mut TestAppContext) {
+        let debounce =
+            Debounce::new(Duration::from_millis(100)).max_wait(Duration::from_millis(250));
+        let owner = owner(cx, debounce);
+        for value in 1..=4 {
+            call(cx, &owner, value);
+            wait(cx, 70);
+        }
+        assert_eq!(owner.read_with(cx, |o, _| (o.runs, o.last)), (1, 4));
+    }
+
+    #[gpui::test]
+    fn flush_hands_back_the_call_and_cancel_drops_it(cx: &mut TestAppContext) {
+        let owner = owner(cx, Debounce::new(Duration::from_millis(100)));
+        call(cx, &owner, 7);
+        let run = owner.update(cx, |o, _| o.debounce.flush());
+        assert!(run.is_some());
+        wait(cx, 200);
+        assert_eq!(owner.read_with(cx, |o, _| o.runs), 0);
+        call(cx, &owner, 8);
+        owner.update(cx, |o, _| o.debounce.cancel());
+        wait(cx, 200);
+        assert_eq!(owner.read_with(cx, |o, _| o.runs), 0);
+    }
+
+    #[gpui::test]
+    fn interval_ticks_until_its_holder_lets_go(cx: &mut TestAppContext) {
+        let owner = owner(cx, Debounce::new(Duration::from_millis(100)));
+        owner.update(cx, |owner, cx| {
+            owner.interval = Some(Interval::new(Duration::from_millis(50), cx, |o, _| {
+                o.ticks += 1
+            }));
+        });
+        wait(cx, 160);
+        assert_eq!(owner.read_with(cx, |o, _| o.ticks), 3);
+        owner.update(cx, |o, _| o.interval = None);
+        wait(cx, 200);
+        assert_eq!(owner.read_with(cx, |o, _| o.ticks), 3);
+    }
+}
