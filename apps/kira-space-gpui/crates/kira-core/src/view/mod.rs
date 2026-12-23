@@ -3,4 +3,7 @@
 //! per concern; a host reads its model and draws the matching `kira_ui` widget.
 
 pub mod confirm;
+pub mod hue;
 pub mod layers;
+pub mod menu;
+pub mod toasts;
