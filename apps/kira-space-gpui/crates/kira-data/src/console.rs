@@ -5,4 +5,4 @@ mod mongo;
 mod redis;
 mod shell;
 
-pub use language::{ConsoleLanguage, MongoNames, format_console};
+pub use language::{ConsoleLanguage, MongoNames, ddl_from_cached, format_console};

@@ -10,11 +10,37 @@ use kira_editor::{
 use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, Translator};
 use kira_studio::sql::{
-    CandidateKind, DdlSchema, Formatted, Problem, Reason, SqlDialect, SqlHover, ddl_problems,
-    format_script, format_sql, lexical_problems, sql_completion, sql_hover,
+    CandidateKind, DdlColumn, DdlSchema, DdlTable, Formatted, Problem, Reason, SqlDialect,
+    SqlHover, ddl_problems, format_script, format_sql, lexical_problems, sql_completion, sql_hover,
 };
+use kira_wire::model::RelationColumns;
 
 use super::{mongo, redis};
+
+/// The cached columns in the DDL model, for a connection with no DDL document.
+pub fn ddl_from_cached(relations: &[RelationColumns]) -> DdlSchema {
+    let tables = relations
+        .iter()
+        .map(|relation| DdlTable {
+            name: relation.name.clone(),
+            schema: None,
+            is_view: relation.kind != "table",
+            columns: relation
+                .columns
+                .iter()
+                .map(|c| DdlColumn {
+                    name: c.name.clone(),
+                    data_type: c.data_type.clone(),
+                    primary_key: c.is_primary_key,
+                    not_null: !c.nullable,
+                    description: c.comment.clone(),
+                    ..DdlColumn::default()
+                })
+                .collect(),
+        })
+        .collect();
+    DdlSchema { tables }
+}
 
 /// What the tree and the field sample know of a Mongo database.
 #[derive(Default)]
