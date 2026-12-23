@@ -9,6 +9,7 @@ use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
+use kira_ui::tokens::Colour;
 use kira_ui::tokens::{colours, lengths};
 use kira_wire::gitrpc::ChangeRequestRecord;
 
@@ -57,12 +58,12 @@ fn spec(decoration: &DecorationRef) -> Spec {
     }
 }
 
-fn tone_colour(tone: &str) -> gpui::Hsla {
+fn tone_colour(tone: &str) -> Colour {
     match tone {
-        "ok" => colours::OK.hsla(),
-        "info" => colours::INFO.hsla(),
-        "warn" => colours::WARN_TEXT.hsla(),
-        _ => colours::FG_MUTED.hsla(),
+        "ok" => colours::OK,
+        "info" => colours::INFO,
+        "warn" => colours::WARN_TEXT,
+        _ => colours::FG_MUTED,
     }
 }
 
@@ -80,7 +81,7 @@ fn pill(colour: gpui::Hsla) -> gpui::Div {
 }
 
 fn badge(spec: Spec, cx: &App) -> AnyElement {
-    let colour = tone_colour(spec.tone);
+    let colour = tone_colour(spec.tone).hsla();
     let mut body = pill(colour)
         .child(mark("badge-icon", div().child(icon(spec.icon))).data("icon", spec.icon))
         .child(
@@ -130,7 +131,7 @@ fn change_request_badge(requests: &[ChangeRequestRecord], cx: &App) -> Option<An
         );
         tip = format!("{tip}\n{more}");
     }
-    let body = pill(tone_colour(tone)).child(text(format!("#{}", best.number)));
+    let body = pill(tone_colour(tone).hsla()).child(text(format!("#{}", best.number)));
     Some(
         mark("badge-change-request", body)
             .data("kira-tip", tip)
