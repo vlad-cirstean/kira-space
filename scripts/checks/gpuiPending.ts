@@ -1,0 +1,90 @@
+#!/usr/bin/env bun
+/**
+ * UI tests that fail on GPUI today, lower-only. A key is `<file under tests/ui> › <describe
+ * titles> › <title>`; `playwright.gpui.config.ts` leaves listed tests out.
+ *
+ * bun scripts/checks/gpuiPending.ts <report.json> [--update] [--full]
+ *
+ * `report.json` is Playwright's JSON report of a GPUI run that included the pending tests. A listed
+ * test the run did not reach stays listed; `--full` drops it. A new key needs a spec lock row.
+ */
+import { join } from 'node:path';
+import { ROOT, readJson } from '../dedup/config';
+import { type Baseline, type Metrics, raisedMetrics, runRatchet } from './ratchet';
+import { LOCK_PATH, newRows, PENDING_PATH, readHead, readWorking, type SpecLock } from './specLock';
+
+export interface ReportSuite {
+  title: string;
+  suites?: ReportSuite[];
+  specs?: { title: string; tests: { status: string }[] }[];
+}
+
+export const KEY_SEPARATOR = ' › ';
+
+/** Keys of the report: 1 failing, 0 passing. A skipped test was not reached. */
+export function reportMetrics(report: { suites: ReportSuite[] }): Metrics {
+  const out: Metrics = {};
+  const visit = (suite: ReportSuite, path: string[]): void => {
+    for (const spec of suite.specs ?? []) {
+      const ran = spec.tests.filter((t) => t.status !== 'skipped');
+      if (ran.length === 0) continue;
+      const failing = ran.some((t) => t.status !== 'expected');
+      const key = [...path, spec.title].join(KEY_SEPARATOR);
+      out[key] = failing || out[key] ? 1 : 0;
+    }
+    for (const child of suite.suites ?? []) visit(child, [...path, child.title]);
+  };
+  for (const file of report.suites) visit(file, [file.title]);
+  return out;
+}
+
+/** Listed tests after a run: failures, plus listed ones it did not reach unless `full`. */
+export function pendingAfter(listed: Metrics, run: Metrics, full: boolean): Metrics {
+  const next: Metrics = {};
+  for (const [key, failing] of Object.entries(run)) if (failing) next[key] = 1;
+  if (!full) for (const key of Object.keys(listed)) if (!(key in run)) next[key] = 1;
+  return next;
+}
+
+/** Keys added since `HEAD` with no new lock row for their spec file. */
+export function unlistedAdditions(
+  head: Metrics,
+  working: Metrics,
+  rows: readonly { path: string; reason: string }[],
+): string[] {
+  return raisedMetrics(head, working, { strictNew: true }).filter((key) => {
+    const path = `apps/kira-space/tests/ui/${key.split(KEY_SEPARATOR)[0]}`;
+    return !rows.some((r) => r.path === path && r.reason.trim() !== '');
+  });
+}
+
+export function pendingHits(): string[] {
+  const head = readHead<Baseline>(PENDING_PATH);
+  const working = readWorking<Baseline>(PENDING_PATH);
+  // The first list comes from a run; there is nothing to compare it with.
+  if (!head || !working) return [];
+  const lock = readWorking<SpecLock>(LOCK_PATH);
+  const rows = lock ? newRows(lock, readHead<SpecLock>(LOCK_PATH)) : [];
+  return unlistedAdditions(head.metrics, working.metrics, rows).map(
+    (key) => `new pending test without a spec lock row: ${key}`,
+  );
+}
+
+async function main(argv: string[]): Promise<number> {
+  const report = argv.find((a) => !a.startsWith('--'));
+  if (!report) {
+    console.error('usage: gpuiPending.ts <report.json> [--update] [--full]');
+    return 2;
+  }
+  return runRatchet({
+    name: 'scripts/checks/gpuiPending.ts',
+    baselinePath: join(ROOT, PENDING_PATH),
+    measure: async () => {
+      const run = reportMetrics(readJson(report));
+      const listed = readWorking<Baseline>(PENDING_PATH)?.metrics ?? {};
+      return { metrics: pendingAfter(listed, run, argv.includes('--full')) };
+    },
+  });
+}
+
+if (import.meta.main) process.exit(await main(process.argv.slice(2)));

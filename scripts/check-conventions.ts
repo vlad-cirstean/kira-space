@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N27. Every hit fails; no pending list.
+ * Code convention guard N1-N28. Every hit fails; only N28 has a lower-only baseline.
  *
  * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
  * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
@@ -71,10 +71,18 @@
  * N27 the `loopbacklan` build tag opens the phone server to loopback, so no build or packaging
  * file names it: only its two `network*.go` files, the Rust integration tests, docs and this
  * guard may.
+ *
+ * N28 a spec under `tests/ui` names no browser: no `@playwright/test` import, page script, route or
+ * raw timeout, XPath, or class or tag selector (`parts.ts` owns those). Phone specs are exempt.
+ * `scripts/checks/specNeutral.ts` holds the rule and the baseline of unconverted specs. The same
+ * run checks the spec lock and that the GPUI pending list only shrinks.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pendingHits } from './checks/gpuiPending';
+import { LOCK_PATH, PENDING_PATH, specLockHits } from './checks/specLock';
+import { specNeutralViolations } from './checks/specNeutral';
 
 export type Rule =
   | 'N1'
@@ -103,7 +111,8 @@ export type Rule =
   | 'N24'
   | 'N25'
   | 'N26'
-  | 'N27';
+  | 'N27'
+  | 'N28';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -1917,8 +1926,17 @@ function collectHits(): Hit[] {
   return hits;
 }
 
+function specGuardHits(): Hit[] {
+  const hit = (path: string, message: string): Hit => ({ rule: 'N28', path, message });
+  return [
+    ...specNeutralViolations().map((v) => hit(v.path, v.message)),
+    ...specLockHits().map((m) => hit(LOCK_PATH, m)),
+    ...pendingHits().map((m) => hit(PENDING_PATH, m)),
+  ];
+}
+
 function main(): number {
-  const hits = collectHits();
+  const hits = [...collectHits(), ...specGuardHits()];
   for (const h of hits) console.error(`check-conventions: ${h.path}: ${h.rule} ${h.message}`);
   if (hits.length > 0) {
     console.error(
@@ -1926,7 +1944,7 @@ function main(): number {
     );
     return 1;
   }
-  console.log('check-conventions: every convention holds (N1-N27).');
+  console.log('check-conventions: every convention holds (N1-N28).');
   return 0;
 }
 
