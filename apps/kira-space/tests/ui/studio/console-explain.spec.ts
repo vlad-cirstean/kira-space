@@ -1,5 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
+import { isMacUserAgent } from '@workbench/testing/ui/webOnly';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { defaultSettings } from '../../support/appConstants';
 import { codicon, expect, studioTest as test } from '../fixtures';
@@ -78,7 +79,7 @@ test('Query console — Explain produces a plan result set', async ({ relaunch }
   await expect(view).toBeVisible();
 
   await typeInto(view, page, JOIN_SQL);
-  await page.keyboard.press('Meta+Shift+X');
+  await page.keyboard.press((await isMacUserAgent(page)) ? 'Meta+Shift+X' : 'Control+Shift+X');
 
   const resultTab = view.locator('[data-testid="console-result-tab"]');
   await expect(resultTab).toHaveCount(1);

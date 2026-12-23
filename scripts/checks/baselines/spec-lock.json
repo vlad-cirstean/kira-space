@@ -1516,7 +1516,7 @@
     "apps/kira-space/tests/ui/studio/connections.spec.ts": "16c4c810566a2d3fcc7a8a796415c1c78cc7a64d",
     "apps/kira-space/tests/ui/studio/consistency-docker-automations.spec.ts": "e289ce06e96921087545c8c09e2114de3b97eb9c",
     "apps/kira-space/tests/ui/studio/console-copy-all.spec.ts": "ce263328fa833b12ac874cb9459df22fcb2db1e4",
-    "apps/kira-space/tests/ui/studio/console-explain.spec.ts": "24c655cf4edc6fb3d4086166c0ec660de07eeea7",
+    "apps/kira-space/tests/ui/studio/console-explain.spec.ts": "e8caaf9184735926061b07fddd177ee10b4fc34f",
     "apps/kira-space/tests/ui/studio/console-format.spec.ts": "0e35d8c8d460563d745a7f63c306d0de33a867b7",
     "apps/kira-space/tests/ui/studio/console-large-result.spec.ts": "8d867917fe6e4fb42c8afcedc693d3940d575843",
     "apps/kira-space/tests/ui/studio/console-script.spec.ts": "399ae0028e12ab333a6ccd2cdcf41f01ae76fd6e",
@@ -2767,6 +2767,12 @@
       "old": "76e646baac6050898a6625520fa5eccd4b61f4b0",
       "new": "f42dd1f823315ea2dc3f1662ea0b680e2acbed46",
       "reason": "the splitter drag-state check reads web internals, so it runs on web; the callers assert the sizes on both"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console-explain.spec.ts",
+      "old": "24c655cf4edc6fb3d4086166c0ec660de07eeea7",
+      "new": "e8caaf9184735926061b07fddd177ee10b4fc34f",
+      "reason": "The Explain chord is picked by platform: it is Control+Shift+X off macOS, which the GPUI runtime reads literally"
     }
   ]
 }
