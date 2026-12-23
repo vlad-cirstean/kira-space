@@ -3,6 +3,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::hash::Hash;
 use std::rc::Rc;
 
 use gpui::{AnyWindowHandle, App, Global, Window, WindowId};
@@ -11,37 +12,65 @@ use crate::shortcuts::{Shortcut, ShortcutId};
 
 type Handler = Rc<dyn Fn(&mut Window, &mut App)>;
 
-#[derive(Default)]
-struct Registry {
-    handlers: HashMap<(WindowId, ShortcutId), (u64, Handler)>,
+/// Handlers by key, the last taker holding it.
+pub(crate) struct Table<K, H> {
+    handlers: HashMap<K, (u64, H)>,
     next: u64,
+}
+
+impl<K, H> Default for Table<K, H> {
+    fn default() -> Self {
+        Self {
+            handlers: HashMap::new(),
+            next: 0,
+        }
+    }
+}
+
+pub(crate) type Shared<K, H> = Rc<RefCell<Table<K, H>>>;
+
+/// Gives `key` to `handler` until the registration drops or another takes the key.
+pub(crate) fn hold<K, H>(table: &Shared<K, H>, key: K, handler: H) -> Registration
+where
+    K: Copy + Eq + Hash + 'static,
+    H: 'static,
+{
+    let token = {
+        let mut table = table.borrow_mut();
+        table.next += 1;
+        let token = table.next;
+        table.handlers.insert(key, (token, handler));
+        token
+    };
+    let table = table.clone();
+    Registration(Some(Box::new(move || {
+        let mut table = table.borrow_mut();
+        if table.handlers.get(&key).is_some_and(|(t, _)| *t == token) {
+            table.handlers.remove(&key);
+        }
+    })))
+}
+
+/// A clone, so the table is free while the handler runs and may change under it.
+pub(crate) fn holder<K: Eq + Hash, H: Clone>(table: &Shared<K, H>, key: &K) -> Option<H> {
+    table.borrow().handlers.get(key).map(|(_, h)| h.clone())
 }
 
 /// The handlers of every window, one registry per app; a chord runs the handler of the window it
 /// was pressed in.
 #[derive(Clone, Default)]
-pub struct Commands(Rc<RefCell<Registry>>);
+pub struct Commands(Shared<(WindowId, ShortcutId), Handler>);
 
 impl Global for Commands {}
 
-/// A handler's hold on its id in its window. Dropping it removes the handler, unless another view
-/// of that window took the id.
+/// A handler's hold on its key. Dropping it removes the handler, unless another took the key.
 #[must_use = "dropping a registration removes the handler"]
-pub struct Registration {
-    key: (WindowId, ShortcutId),
-    token: u64,
-    registry: Rc<RefCell<Registry>>,
-}
+pub struct Registration(Option<Box<dyn FnOnce()>>);
 
 impl Drop for Registration {
     fn drop(&mut self) {
-        let mut registry = self.registry.borrow_mut();
-        if registry
-            .handlers
-            .get(&self.key)
-            .is_some_and(|(token, _)| *token == self.token)
-        {
-            registry.handlers.remove(&self.key);
+        if let Some(release) = self.0.take() {
+            release();
         }
     }
 }
@@ -69,33 +98,14 @@ impl Commands {
         handler: impl Fn(&mut Window, &mut App) + 'static,
         cx: &App,
     ) -> Registration {
-        let registry = cx.global::<Self>().0.clone();
         let key = (window.window_handle().window_id(), id);
-        let token = {
-            let mut registry = registry.borrow_mut();
-            registry.next += 1;
-            let token = registry.next;
-            registry.handlers.insert(key, (token, Rc::new(handler)));
-            token
-        };
-        Registration {
-            key,
-            token,
-            registry,
-        }
+        hold(&cx.global::<Self>().0, key, Rc::new(handler))
     }
 
     /// Runs the handler of `id` in `window` once the current update ended, since the window may
     /// be borrowed by the dispatch; `false` when none is registered.
     pub fn run(window: AnyWindowHandle, id: ShortcutId, cx: &mut App) -> bool {
-        // Out of the borrow first: a handler may register or drop another.
-        let handler = cx
-            .global::<Self>()
-            .0
-            .borrow()
-            .handlers
-            .get(&(window.window_id(), id))
-            .map(|(_, handler)| handler.clone());
+        let handler = holder(&cx.global::<Self>().0, &(window.window_id(), id));
         let Some(handler) = handler else {
             return false;
         };

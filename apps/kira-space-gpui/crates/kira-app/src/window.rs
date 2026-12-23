@@ -5,25 +5,24 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use crate::slices;
-
 use gpui::{
-    AnyView, App, AppContext as _, Bounds, Context, Entity, Global, IntoElement, Render,
-    Subscription, Window, WindowBounds, WindowOptions, div, point, px, size,
+    AnyView, AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, Global, IntoElement,
+    Render, Subscription, Window, WindowBounds, WindowOptions, div, point, px, size,
 };
 use gpui_component::Root;
 use kira_backend::Backend;
+use kira_core::actions::Actions;
 use kira_core::boot::{Boot, BootStatus};
 use kira_core::clock::Clock;
-use kira_core::commands::Registration;
-use kira_core::dialogs::context_menu::ContextMenu;
+use kira_core::commands::{Commands, Registration};
 use kira_core::log;
-use kira_core::slices::Slices;
+use kira_core::shortcuts::ShortcutId;
+use kira_core::slices::{SliceWindow, Slices};
 use kira_core::tabs::access::TabStores;
 use kira_core::view::PRODUCT;
 use kira_core::view::boot_failure::boot_failure;
 use kira_core::view::confirm::ConfirmHost;
-use kira_core::view::frame::{FrameParts, WorkbenchFrameView};
+use kira_core::view::frame::WorkbenchFrameView;
 use kira_core::view::menu::MenuHost;
 use kira_core::view::overlays::{OverlayRegistry, WindowOverlays};
 use kira_core::view::palette::PaletteHost;
@@ -32,7 +31,12 @@ use kira_core::view::update::{self, UpdateView};
 use kira_core::view::window_boot::WindowBoot;
 use kira_core::windows::Windows as Registry;
 use kira_core::workspace::RepoRelease;
+use kira_query::hub;
+use kira_wire::Channel;
 use kira_wire::appstorage::WindowBounds as ReportedBounds;
+use kira_wire::channels::{
+    MENU_COMMAND_PALETTE, MENU_TOGGLE_OPERATIONS_PANEL, MENU_TOGGLE_PROJECT_PANEL,
+};
 use kira_wire::hostcall::{CloseAction, WindowEvent, WindowKind, WindowOpenArgs, WindowState};
 
 /// What a window does with the backend's answer to its close request.
@@ -66,6 +70,7 @@ struct Entry {
 
 struct Windows {
     backend: Arc<dyn Backend>,
+    slices: Slices,
     boot: Entity<Boot>,
     open: HashMap<String, Entry>,
 }
@@ -73,10 +78,13 @@ struct Windows {
 impl Global for Windows {}
 
 /// Windows open from now on. Once, before the first window.
-pub(crate) fn install(backend: Arc<dyn Backend>, boot: Entity<Boot>, cx: &mut App) {
+pub(crate) fn install(backend: Arc<dyn Backend>, boot: Entity<Boot>, slices: Slices, cx: &mut App) {
     OverlayRegistry::install(cx);
+    Actions::install(cx);
+    cx.set_global(slices.contributions());
     cx.set_global(Windows {
         backend,
+        slices,
         boot,
         open: HashMap::new(),
     });
@@ -270,7 +278,7 @@ struct Shell {
     key: String,
     boot: Entity<Boot>,
     hosts: Vec<AnyView>,
-    menu: Entity<ContextMenu>,
+    overlays: WindowOverlays,
     window_boot: Option<Entity<WindowBoot>>,
     frame: Option<Entity<WorkbenchFrameView>>,
     _subscriptions: Vec<Subscription>,
@@ -283,7 +291,6 @@ impl Shell {
         let id = window.window_handle().window_id();
         OverlayRegistry::register(id, overlays.clone(), cx);
         let hosts = Self::hosts(&overlays, window, cx);
-        let commands = Slices::new(slices::all()).register_commands(window, cx);
         let mut subscriptions = vec![cx.observe_in(&boot, window, |this, _, window, cx| {
             this.advance(window, cx);
             cx.notify();
@@ -326,11 +333,11 @@ impl Shell {
             key,
             boot,
             hosts,
-            menu: overlays.menu.clone(),
+            overlays,
             window_boot: None,
             frame: None,
             _subscriptions: subscriptions,
-            _commands: commands,
+            _commands: Vec::new(),
         };
         shell.advance(window, cx);
         shell
@@ -376,7 +383,7 @@ impl Shell {
     /// the frame after the window's boot.
     fn advance(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.window_boot.is_none() && *self.boot.read(cx).status() == BootStatus::Ready {
-            let kinds = Slices::new(slices::all()).tab_kinds();
+            let kinds = cx.global::<Windows>().slices.tab_kinds();
             let key = self.key.clone();
             let window_boot = cx.new(|cx| WindowBoot::new(key, kinds, Rc::new(NoRelease), cx));
             self._subscriptions
@@ -400,11 +407,93 @@ impl Shell {
             && *state.status() == BootStatus::Ready
             && let Some(stores) = state.stores().cloned()
         {
-            let (parts, menu, hosts) =
-                (FrameParts::default(), self.menu.clone(), self.hosts.clone());
-            self.frame = Some(cx.new(|cx| WorkbenchFrameView::new(stores, parts, menu, hosts, cx)));
+            let win = SliceWindow {
+                key: self.key.clone(),
+                stores,
+            };
+            self.build_frame(win, window, cx);
         }
     }
+
+    /// The frame and what the slices add to the window, once its stores exist.
+    fn build_frame(&mut self, win: SliceWindow, window: &mut Window, cx: &mut Context<Self>) {
+        let slices = cx.global::<Windows>().slices.clone();
+        let mut commands = slices.register_commands(&win, window, cx);
+        commands.extend(shell_commands(&win, &slices, &self.overlays, window, cx));
+        self._commands = commands;
+        self._subscriptions
+            .extend(menu_events(&win, window.window_handle(), cx));
+        let mut hosts = self.hosts.clone();
+        hosts.extend(slices.window_hosts(&win, window, cx));
+        let menu = self.overlays.menu.clone();
+        self.frame =
+            Some(cx.new(|cx| WorkbenchFrameView::new(win, slices, menu, hosts, window, cx)));
+    }
+}
+
+/// The chords the shell itself serves: the palette and the two panels.
+fn shell_commands(
+    win: &SliceWindow,
+    slices: &Slices,
+    overlays: &WindowOverlays,
+    window: &Window,
+    cx: &App,
+) -> [Registration; 3] {
+    let palette = {
+        let (win, slices, palette) = (win.clone(), slices.clone(), overlays.palette.clone());
+        move |_: &mut Window, cx: &mut App| {
+            let commands = slices.palette_commands(&win, cx);
+            palette.update(cx, |palette, cx| {
+                palette.set_commands(commands, cx);
+                palette.toggle(cx);
+            });
+        }
+    };
+    let (project, operations) = (win.stores.layout.clone(), win.stores.layout.clone());
+    [
+        Commands::register(window, ShortcutId::ViewCommandPalette, palette, cx),
+        Commands::register(
+            window,
+            ShortcutId::ViewToggleProjectPanel,
+            move |_, cx| project.update(cx, |s, cx| s.toggle_project_panel(cx)),
+            cx,
+        ),
+        Commands::register(
+            window,
+            ShortcutId::ViewToggleOperationsPanel,
+            move |_, cx| operations.update(cx, |s, cx| s.toggle_operations_panel(cx)),
+            cx,
+        ),
+    ]
+}
+
+/// The application menu's items for the chords above, run in the window the event is for.
+fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Subscription; 3] {
+    let run = |channel: Channel<()>, id: ShortcutId, cx: &mut App| {
+        let key = win.key.clone();
+        hub::subscribe(channel, cx, move |push, cx| {
+            let ours = match &push.window {
+                Some(window) => *window == key,
+                None => cx.active_window() == Some(handle),
+            };
+            if ours {
+                Commands::run(handle, id, cx);
+            }
+        })
+    };
+    [
+        run(MENU_COMMAND_PALETTE, ShortcutId::ViewCommandPalette, cx),
+        run(
+            MENU_TOGGLE_PROJECT_PANEL,
+            ShortcutId::ViewToggleProjectPanel,
+            cx,
+        ),
+        run(
+            MENU_TOGGLE_OPERATIONS_PANEL,
+            ShortcutId::ViewToggleOperationsPanel,
+            cx,
+        ),
+    ]
 }
 
 impl Render for Shell {

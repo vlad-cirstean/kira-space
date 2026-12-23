@@ -6,16 +6,22 @@ use std::time::Duration;
 use gpui::{App, AppContext as _, Context, FutureExt as _, Task};
 use kira_core::agents::AgentSessions;
 use kira_core::boot::{BootPhase, BootStep};
+use kira_core::log;
 use kira_core::mobile::MobileAccess;
 use kira_core::oplog::OpLog;
 use kira_core::scripts::CustomScripts;
 use kira_core::settings::SettingsStore;
-use kira_core::slices::Slice;
+use kira_core::slices::{Slice, SliceWindow};
 use kira_core::stores::Shared;
 use kira_core::terminals::mobile::MobileTerminals;
+use kira_core::text::t;
+use kira_core::view::palette::PaletteCommand;
 use kira_core::work::app_metrics::AppMetrics;
 use kira_core::work::git_credential::GitCredentials;
 use kira_core::work::keep_awake::KeepAwake;
+use kira_i18n::messages::catalog::common;
+use kira_query::client;
+use kira_wire::bridge::{self, WorkHostArgs};
 
 /// How long the first settings answer may take before boot fails.
 const SETTINGS_WAIT: Duration = Duration::from_secs(15);
@@ -25,6 +31,20 @@ pub(crate) struct AppState;
 impl Slice for AppState {
     fn name(&self) -> &'static str {
         "app-state"
+    }
+
+    /// Stop all has no other entry point in a window's own views.
+    fn palette_commands(&self, _win: &SliceWindow, cx: &mut App) -> Vec<PaletteCommand> {
+        vec![PaletteCommand {
+            id: "work.stopAll".into(),
+            label: t(cx, common::ACTION_STOP_ALL_LABEL, &[]).into(),
+            run: Rc::new(|cx| {
+                let args = WorkHostArgs::default();
+                let call = client::call(bridge::WORK_SERVICE_ASK_STOP_ALL, (args,), cx);
+                log::fire(call, "work", "cannot ask to stop all", cx);
+            }),
+            moves_focus: false,
+        }]
     }
 
     fn boot_steps(&self) -> Vec<BootStep> {

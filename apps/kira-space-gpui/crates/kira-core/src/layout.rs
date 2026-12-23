@@ -151,6 +151,8 @@ pub struct LayoutStore {
     /// Changes not yet sent.
     pending: RefCell<LayoutPatch>,
     write: Debounce<Self>,
+    /// Per window, never saved.
+    operations_visible: bool,
 }
 
 impl LayoutStore {
@@ -171,6 +173,7 @@ impl LayoutStore {
             }),
             pending: RefCell::default(),
             write: Debounce::new(PERSIST_DELAY),
+            operations_visible: false,
         }
     }
 
@@ -212,6 +215,20 @@ impl LayoutStore {
         let patch = std::mem::take(&mut *self.pending.borrow_mut());
         let call = client::call(bridge::LAYOUT_SERVICE_SET, (LayoutSetArgs { patch },), cx);
         log::fire(call, "layout", "cannot save the layout", cx);
+    }
+
+    pub fn operations_visible(&self) -> bool {
+        self.operations_visible
+    }
+
+    pub fn toggle_operations_panel(&mut self, cx: &mut Context<Self>) {
+        self.operations_visible = !self.operations_visible;
+        cx.notify();
+    }
+
+    pub fn show_operations_panel(&mut self, cx: &mut Context<Self>) {
+        self.operations_visible = true;
+        cx.notify();
     }
 
     pub fn toggle_project_panel(&mut self, cx: &mut Context<Self>) {

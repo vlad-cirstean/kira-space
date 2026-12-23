@@ -4,6 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use gpui::{AnyView, App, Entity, SharedString, Window};
+
 use kira_wire::Json;
 use kira_wire::approvals::{AnswerArgs, Item, Result as AnswerResult};
 use kira_wire::prompts::{Kind, Routed};
@@ -180,6 +182,114 @@ pub fn mine<'a>(items: &'a [Item], prompts: &[Routed], window_key: &str) -> Vec<
             .then_with(|| a.id.cmp(&b.id))
     });
     list
+}
+
+/// The tone of a badge or a tag on an approval card.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Tone {
+    #[default]
+    Neutral,
+    Ok,
+    Caution,
+    Warn,
+    Error,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Fact {
+    pub text: SharedString,
+    pub tone: Tone,
+    pub icon: &'static str,
+    pub tooltip: Option<SharedString>,
+    /// Replaces the `approval-fact` testid.
+    pub testid: Option<SharedString>,
+}
+
+/// The badge row of a card: the kind badge and its facts.
+#[derive(Clone, Debug, Default)]
+pub struct Verdict {
+    pub label: SharedString,
+    pub tone: Tone,
+    /// `explain`, `read`, `write`, `schema` or `delete`.
+    pub hue: Option<&'static str>,
+    pub icon: &'static str,
+    pub lock: bool,
+    pub tooltip: Option<SharedString>,
+    pub facts: Vec<Fact>,
+}
+
+/// One part of the line saying where an operation runs.
+#[derive(Clone, Debug, Default)]
+pub struct WherePart {
+    pub text: SharedString,
+    /// Names the part (`data-part`): host, database, namespace, environment.
+    pub label: Option<&'static str>,
+    pub chip: bool,
+    /// Drawn in the data font: host, path, folder.
+    pub data: bool,
+    /// A connection colour.
+    pub color: Option<SharedString>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Risk {
+    pub text: SharedString,
+    pub tone: Tone,
+    pub testid: Option<SharedString>,
+    pub tooltip: Option<SharedString>,
+}
+
+/// How the card of one kind of approval reads. A slice lists it; the approvals dialog draws it.
+/// A method left at its default draws nothing.
+pub trait ApprovalKind {
+    /// The operation word: the badge when there is no verdict.
+    fn operation(&self, item: &Item, cx: &App) -> SharedString;
+
+    /// The body of the card. It reports the person's choices with `view`'s `set_option` and
+    /// `set_input`.
+    fn content(
+        &self,
+        item: &Item,
+        view: &Entity<ApprovalsView>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyView;
+
+    fn details(&self, _item: &Item, _window: &mut Window, _cx: &mut App) -> Option<AnyView> {
+        None
+    }
+
+    fn verdict(&self, _item: &Item, _cx: &App) -> Option<Verdict> {
+        None
+    }
+
+    fn where_parts(&self, _item: &Item, _cx: &App) -> Vec<WherePart> {
+        Vec::new()
+    }
+
+    fn risks(&self, _item: &Item, _cx: &App) -> Vec<Risk> {
+        Vec::new()
+    }
+
+    /// `None` shows the item's origin.
+    fn requester(&self, _item: &Item, _cx: &App) -> Option<SharedString> {
+        None
+    }
+
+    /// Approve and deny words where those do not fit.
+    fn labels(&self, _item: &Item, _cx: &App) -> Option<(SharedString, SharedString)> {
+        None
+    }
+
+    /// Secrets the agent asks for, as `(name, label)`.
+    fn required_inputs(&self, _item: &Item, _cx: &App) -> Vec<(SharedString, SharedString)> {
+        Vec::new()
+    }
+
+    /// The body draws its own box per section, so the card adds no frame.
+    fn sections(&self) -> bool {
+        false
+    }
 }
 
 #[cfg(test)]

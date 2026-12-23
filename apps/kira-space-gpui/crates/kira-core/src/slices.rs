@@ -1,13 +1,95 @@
 //! What one area of the app adds to the shell. The app lists its slices: this crate knows none.
+//! Every hook has an empty default, so a slice states only what it has.
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::{AnyView, App, Window};
-use kira_wire::model::TabRecord;
+use gpui::{AnyView, App, Entity, Global, Window};
+use kira_i18n::message::Message;
+use kira_wire::model::{SettingsPatch, TabRecord};
 
+use crate::approvals::ApprovalKind;
 use crate::boot::BootStep;
 use crate::commands::Registration;
+use crate::mode::MODES;
 use crate::tabs::TabKind;
+use crate::view::palette::PaletteCommand;
+use crate::view::window_boot::WindowStores;
+
+/// The window a hook builds for.
+#[derive(Clone)]
+pub struct SliceWindow {
+    pub key: String,
+    pub stores: WindowStores,
+}
+
+/// Builds one view of a window. Called once per window, at first show.
+pub type ViewFactory = Rc<dyn Fn(&SliceWindow, &mut Window, &mut App) -> AnyView>;
+
+/// One module of the workbench.
+#[derive(Clone)]
+pub struct ModuleDef {
+    /// One of [`MODES`].
+    pub mode: &'static str,
+    pub title: Message,
+    pub icon: &'static str,
+    /// A full-area module has no side panel and no tabs.
+    pub full: bool,
+    pub tab_strip: bool,
+    pub panel: Option<ViewFactory>,
+    /// Shown while the module has no tab.
+    pub start: Option<ViewFactory>,
+    /// Replaces the tabs and the start view.
+    pub main: Option<ViewFactory>,
+}
+
+impl ModuleDef {
+    pub fn new(mode: &'static str, title: Message, icon: &'static str) -> Self {
+        Self {
+            mode,
+            title,
+            icon,
+            full: false,
+            tab_strip: true,
+            panel: None,
+            start: None,
+            main: None,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StatusSide {
+    Left,
+    Right,
+}
+
+/// One item of the status bar. A view with nothing to say renders nothing.
+#[derive(Clone)]
+pub struct StatusItem {
+    pub side: StatusSide,
+    /// Ascending from the left.
+    pub order: i32,
+    pub view: ViewFactory,
+}
+
+/// The changes the settings dialog has not saved yet. A pane edits `patch`; the dialog saves it
+/// with `SettingsStore::patch`.
+#[derive(Default)]
+pub struct SettingsDraft {
+    pub patch: SettingsPatch,
+}
+
+pub type PaneFactory = Rc<dyn Fn(Entity<SettingsDraft>, &mut Window, &mut App) -> AnyView>;
+
+#[derive(Clone)]
+pub struct SettingsPane {
+    /// One of `settings::SECTIONS`.
+    pub section: &'static str,
+    /// Ascending within a section.
+    pub order: i32,
+    pub view: PaneFactory,
+}
 
 pub trait Slice {
     fn name(&self) -> &'static str;
@@ -20,8 +102,14 @@ pub trait Slice {
         Vec::new()
     }
 
-    /// Its command handlers for one window, which holds them as long as it lives.
-    fn register_commands(&self, _window: &mut Window, _cx: &mut App) -> Vec<Registration> {
+    /// Its command handlers and served [`crate::actions`] for one window, which holds them as long
+    /// as it lives. Called once the window's stores exist.
+    fn register_commands(
+        &self,
+        _win: &SliceWindow,
+        _window: &mut Window,
+        _cx: &mut App,
+    ) -> Vec<Registration> {
         Vec::new()
     }
 
@@ -29,14 +117,73 @@ pub trait Slice {
     fn tab_view(&self, _tab: &TabRecord, _window: &mut Window, _cx: &mut App) -> Option<AnyView> {
         None
     }
+
+    fn modules(&self) -> Vec<ModuleDef> {
+        Vec::new()
+    }
+
+    fn title_bar(&self) -> Option<ViewFactory> {
+        None
+    }
+
+    /// The panel under the tabs, shown while the window's operations panel is.
+    fn bottom_panel(&self) -> Option<ViewFactory> {
+        None
+    }
+
+    fn status_items(&self) -> Vec<StatusItem> {
+        Vec::new()
+    }
+
+    fn settings_panes(&self) -> Vec<SettingsPane> {
+        Vec::new()
+    }
+
+    /// Kind of an approval item, and how its card reads.
+    fn approval_kinds(&self) -> Vec<(&'static str, Rc<dyn ApprovalKind>)> {
+        Vec::new()
+    }
+
+    /// Views over the frame: its dialogs and other layers.
+    fn window_hosts(
+        &self,
+        _win: &SliceWindow,
+        _window: &mut Window,
+        _cx: &mut App,
+    ) -> Vec<AnyView> {
+        Vec::new()
+    }
+
+    /// Asked each time the palette opens.
+    fn palette_commands(&self, _win: &SliceWindow, _cx: &mut App) -> Vec<PaletteCommand> {
+        Vec::new()
+    }
 }
 
+/// What the slices add that another slice draws: set once at start, read by the shell, the
+/// settings dialog and the approvals dialog.
+#[derive(Clone, Default)]
+pub struct Contributions {
+    /// In the order of [`MODES`].
+    pub modules: Vec<ModuleDef>,
+    pub title_bar: Option<ViewFactory>,
+    pub bottom_panel: Option<ViewFactory>,
+    /// By `order`.
+    pub status_items: Vec<StatusItem>,
+    /// By `order`.
+    pub settings_panes: Vec<SettingsPane>,
+    pub approval_kinds: HashMap<&'static str, Rc<dyn ApprovalKind>>,
+}
+
+impl Global for Contributions {}
+
 /// The slices the app lists, in the order it lists them.
-pub struct Slices(Vec<Rc<dyn Slice>>);
+#[derive(Clone)]
+pub struct Slices(Rc<[Rc<dyn Slice>]>);
 
 impl Slices {
     pub fn new(slices: Vec<Rc<dyn Slice>>) -> Self {
-        Self(slices)
+        Self(slices.into())
     }
 
     pub fn tab_kinds(&self) -> Vec<Rc<dyn TabKind>> {
@@ -47,10 +194,15 @@ impl Slices {
         self.0.iter().flat_map(|slice| slice.boot_steps()).collect()
     }
 
-    pub fn register_commands(&self, window: &mut Window, cx: &mut App) -> Vec<Registration> {
+    pub fn register_commands(
+        &self,
+        win: &SliceWindow,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Vec<Registration> {
         self.0
             .iter()
-            .flat_map(|slice| slice.register_commands(window, cx))
+            .flat_map(|slice| slice.register_commands(win, window, cx))
             .collect()
     }
 
@@ -59,5 +211,41 @@ impl Slices {
         self.0
             .iter()
             .find_map(|slice| slice.tab_view(tab, window, cx))
+    }
+
+    pub fn window_hosts(
+        &self,
+        win: &SliceWindow,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Vec<AnyView> {
+        self.0
+            .iter()
+            .flat_map(|slice| slice.window_hosts(win, window, cx))
+            .collect()
+    }
+
+    pub fn palette_commands(&self, win: &SliceWindow, cx: &mut App) -> Vec<PaletteCommand> {
+        self.0
+            .iter()
+            .flat_map(|slice| slice.palette_commands(win, cx))
+            .collect()
+    }
+
+    pub fn contributions(&self) -> Contributions {
+        let mut all = Contributions::default();
+        for slice in self.0.iter() {
+            all.modules.extend(slice.modules());
+            all.title_bar = all.title_bar.or_else(|| slice.title_bar());
+            all.bottom_panel = all.bottom_panel.or_else(|| slice.bottom_panel());
+            all.status_items.extend(slice.status_items());
+            all.settings_panes.extend(slice.settings_panes());
+            all.approval_kinds.extend(slice.approval_kinds());
+        }
+        all.modules
+            .sort_by_key(|m| MODES.iter().position(|mode| *mode == m.mode));
+        all.status_items.sort_by_key(|item| item.order);
+        all.settings_panes.sort_by_key(|pane| pane.order);
+        all
     }
 }

@@ -1,6 +1,7 @@
 //! State and behaviour of the GPUI app, without widgets: what the web keeps in Pinia stores and
 //! composables. Each module is one concern.
 
+pub mod actions;
 pub mod agents;
 pub mod approvals;
 pub mod behaviour;

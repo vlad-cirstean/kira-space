@@ -29,5 +29,5 @@ pub fn start(backend: Arc<dyn Backend>, cx: &mut App) {
     Commands::install(cx);
     let slices = Slices::new(slices::all());
     let boot = cx.new(|cx| Boot::new(slices.boot_steps(), cx));
-    window::install(backend, boot, cx);
+    window::install(backend, boot, slices, cx);
 }

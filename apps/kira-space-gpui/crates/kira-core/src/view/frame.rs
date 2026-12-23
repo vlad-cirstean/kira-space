@@ -1,30 +1,39 @@
-//! The workbench frame bound to a window's layout and mode: the sidebar's visibility and width,
-//! the operations panel, the tab strip and the regions the slices fill.
+//! The workbench frame bound to a window's layout and mode: the active module's side panel and
+//! start view, the tab strip and its tabs' views, the bottom panel and the status bar.
+
+use std::collections::HashMap;
 
 use gpui::{
-    AnyView, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
+    AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     Styled as _, Subscription, Window, div,
 };
-use kira_ui::panel::workbench_frame;
+use kira_ui::panel::{status_bar, workbench_frame};
 
 use super::tabs::TabStripView;
-use super::window_boot::WindowStores;
 use crate::dialogs::context_menu::ContextMenu;
+use crate::slices::{Contributions, ModuleDef, SliceWindow, Slices, StatusSide, ViewFactory};
 
-/// The regions a slice or the app fills. An empty one draws nothing.
-#[derive(Clone, Default)]
-pub struct FrameParts {
-    pub title_bar: Option<AnyView>,
-    pub sidebar: Option<AnyView>,
-    pub main: Option<AnyView>,
-    pub bottom: Option<AnyView>,
-    pub status: Option<AnyView>,
+/// Test handle of the status bar.
+pub const STATUS_BAR_ID: &str = "status-bar";
+
+#[derive(Default)]
+struct ModuleViews {
+    panel: Option<AnyView>,
+    start: Option<AnyView>,
+    main: Option<AnyView>,
 }
 
 pub struct WorkbenchFrameView {
-    stores: WindowStores,
+    win: SliceWindow,
+    slices: Slices,
     tab_strip: Entity<TabStripView>,
-    parts: FrameParts,
+    title_bar: Option<AnyView>,
+    bottom: Option<AnyView>,
+    status: Vec<(StatusSide, AnyView)>,
+    /// Built at a module's first show, kept while the window lives.
+    modules: HashMap<&'static str, ModuleViews>,
+    /// By tab id; dropped with the tab.
+    tabs: HashMap<String, AnyView>,
     /// The layers over the frame: dialogs, menus, toasts.
     overlays: Vec<AnyView>,
     _subscriptions: Vec<Subscription>,
@@ -32,12 +41,14 @@ pub struct WorkbenchFrameView {
 
 impl WorkbenchFrameView {
     pub fn new(
-        stores: WindowStores,
-        parts: FrameParts,
+        win: SliceWindow,
+        slices: Slices,
         menu: Entity<ContextMenu>,
         overlays: Vec<AnyView>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let stores = &win.stores;
         let tab_strip = {
             let (tabs, workspace) = (stores.tabs.clone(), stores.workspace.clone());
             cx.new(|cx| TabStripView::new(tabs, workspace, menu, cx))
@@ -45,64 +56,131 @@ impl WorkbenchFrameView {
         let subscriptions = vec![
             cx.observe(&stores.layout, |_, _, cx| cx.notify()),
             cx.observe(&stores.mode, |_, _, cx| cx.notify()),
+            cx.observe(&stores.tabs, |_, _, cx| cx.notify()),
+            cx.observe(&stores.workspace, |_, _, cx| cx.notify()),
         ];
+        let added = cx
+            .try_global::<Contributions>()
+            .cloned()
+            .unwrap_or_default();
+        let title_bar = added.title_bar.map(|view| view(&win, window, cx));
+        let bottom = added.bottom_panel.map(|view| view(&win, window, cx));
+        let status = added
+            .status_items
+            .iter()
+            .map(|item| (item.side, (item.view)(&win, window, cx)))
+            .collect();
         Self {
-            stores,
+            win,
+            slices,
             tab_strip,
-            parts,
+            title_bar,
+            bottom,
+            status,
+            modules: HashMap::new(),
+            tabs: HashMap::new(),
             overlays,
             _subscriptions: subscriptions,
         }
     }
+
+    fn module_views(
+        &mut self,
+        module: &ModuleDef,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> &ModuleViews {
+        let win = &self.win;
+        self.modules.entry(module.mode).or_insert_with(|| {
+            let mut build =
+                |factory: &Option<ViewFactory>| factory.as_ref().map(|view| view(win, window, cx));
+            ModuleViews {
+                panel: build(&module.panel),
+                start: build(&module.start),
+                main: build(&module.main),
+            }
+        })
+    }
+
+    /// The view of the visible workspace's active tab.
+    fn tab_view(&mut self, window: &mut Window, cx: &mut App) -> Option<AnyView> {
+        let key = self.win.stores.workspace.read(cx).visible_workspace(cx);
+        let store = self.win.stores.tabs.read(cx);
+        self.tabs.retain(|id, _| store.tab(id).is_some());
+        let tab = store.tab(store.active_id(&key)?)?.clone();
+        if let Some(view) = self.tabs.get(&tab.id) {
+            return Some(view.clone());
+        }
+        let view = self.slices.tab_view(&tab, window, cx)?;
+        self.tabs.insert(tab.id, view.clone());
+        Some(view)
+    }
 }
 
 impl Render for WorkbenchFrameView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let layout = self.stores.layout.read(cx).layout(cx);
-        let mode = self.stores.mode.read(cx).active().to_owned();
-        let sizes = self.stores.layout.read(cx).sizes_for(&mode, cx);
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let layout = self.win.stores.layout.read(cx).layout(cx);
+        let bottom_shown = self.win.stores.layout.read(cx).operations_visible();
+        let mode = self.win.stores.mode.read(cx).active().to_owned();
+        let sizes = self.win.stores.layout.read(cx).sizes_for(&mode, cx);
+        let module = cx
+            .try_global::<Contributions>()
+            .and_then(|added| added.modules.iter().find(|m| m.mode == mode))
+            .cloned();
+        let (full, tab_strip) = module
+            .as_ref()
+            .map_or((false, true), |m| (m.full, m.tab_strip && !m.full));
+        let (panel, start, main) = module.as_ref().map_or((None, None, None), |m| {
+            let views = self.module_views(m, window, cx);
+            (views.panel.clone(), views.start.clone(), views.main.clone())
+        });
+        let main = main
+            .or_else(|| tab_strip.then(|| self.tab_view(window, cx)).flatten())
+            .or(start);
+
         let mut frame = workbench_frame("workbench")
-            .tabs(self.tab_strip.clone())
             .sidebar_width(sizes.project.width as f32)
             .bottom_height(sizes.operations.height as f32)
             .on_sidebar_resize({
-                let (store, mode) = (self.stores.layout.clone(), mode.clone());
+                let (store, mode) = (self.win.stores.layout.clone(), mode.clone());
                 move |width, _, cx| {
                     store.update(cx, |s, cx| s.set_project_width(&mode, width.into(), cx));
                 }
             })
             .on_bottom_resize({
-                let (store, mode) = (self.stores.layout.clone(), mode.clone());
+                let (store, mode) = (self.win.stores.layout.clone(), mode.clone());
                 move |height, _, cx| {
                     store.update(cx, |s, cx| {
                         s.set_operations_height(&mode, height.into(), cx)
                     });
                 }
             });
-        if let Some(title_bar) = &self.parts.title_bar {
+        if tab_strip {
+            frame = frame.tabs(self.tab_strip.clone());
+        }
+        if let Some(title_bar) = &self.title_bar {
             frame = frame.title_bar(title_bar.clone());
         }
-        if let Some(sidebar) = self
-            .parts
-            .sidebar
-            .clone()
-            .filter(|_| layout.panel.project.visible)
-        {
-            frame = frame.sidebar(sidebar);
+        if let Some(panel) = panel.filter(|_| !full && layout.panel.project.visible) {
+            frame = frame.sidebar(panel);
         }
-        if let Some(main) = &self.parts.main {
-            frame = frame.main(main.clone());
+        if let Some(main) = main {
+            frame = frame.main(main);
         }
-        if let Some(bottom) = &self.parts.bottom {
-            frame = frame.bottom(bottom.clone());
+        if let Some(bottom) = self.bottom.clone().filter(|_| bottom_shown) {
+            frame = frame.bottom(bottom);
         }
-        if let Some(status) = &self.parts.status {
-            frame = frame.status(status.clone());
+        let mut bar = status_bar(STATUS_BAR_ID);
+        for (side, view) in &self.status {
+            bar = match side {
+                StatusSide::Left => bar.left(view.clone()),
+                StatusSide::Right => bar.right(view.clone()),
+            };
         }
         div()
             .relative()
             .size_full()
-            .child(frame)
+            .child(frame.status(bar))
             .children(self.overlays.iter().cloned())
     }
 }
