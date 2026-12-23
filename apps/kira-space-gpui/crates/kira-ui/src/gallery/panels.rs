@@ -1,7 +1,8 @@
 //! Gallery page of the `panels` family.
 
 use gpui::{
-    App, Axis, ElementId, IntoElement, ParentElement as _, RenderOnce, Styled as _, Window, div, px,
+    App, Axis, ElementId, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled as _,
+    Window, div, px,
 };
 use gpui_component::input::InputState;
 
@@ -27,7 +28,7 @@ fn section(title: &'static str, height: f32, body: impl IntoElement) -> impl Int
         .child(
             div()
                 .h(px(height))
-                .w(px(520.0))
+                .w(px(460.0))
                 .edge()
                 .border_1()
                 .child(body),
@@ -54,6 +55,12 @@ fn sample_log() -> Vec<LogLine> {
     lines
 }
 
+/// What a click changes on the page: the strip's tabs and the chosen tab of the list.
+struct PanelsState {
+    strip: Vec<TabItem>,
+    selected: SharedString,
+}
+
 impl RenderOnce for Panels {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let find_input = window.use_keyed_state(
@@ -64,17 +71,31 @@ impl RenderOnce for Panels {
         let many: Vec<LogLine> = (0..300)
             .map(|i| LogLine::new(i, "stdout", format!("line {i}")))
             .collect();
-        let strip = vec![
-            TabItem::new("pin", "Home").icon("home").pinned(true),
-            TabItem::new("a", "main.rs").active(true),
-            TabItem::new("b", "scratch").preview(true),
-            TabItem::new("c", "notes.md").dirty(true),
-            TabItem::new("d", "term")
-                .rail(Some(Colour::new(0x2d9cdb, 1.0)))
-                .badge("warning", "Needs attention"),
-        ];
+        let state = window.use_keyed_state(ElementId::Name("gallery-panels".into()), cx, |_, _| {
+            PanelsState {
+                strip: vec![
+                    TabItem::new("pin", "Home").icon("home").pinned(true),
+                    TabItem::new("a", "main.rs").active(true),
+                    TabItem::new("b", "scratch").preview(true),
+                    TabItem::new("c", "notes.md"),
+                    TabItem::new("d", "term")
+                        .rail(Some(Colour::new(0x2d9cdb, 1.0)))
+                        .badge("warning", "Needs attention"),
+                ],
+                selected: "two".into(),
+            }
+        });
+        let (strip, selected) = {
+            let s = state.read(cx);
+            (s.strip.clone(), s.selected.clone())
+        };
+        let (activate, close, choose) = (state.clone(), state.clone(), state.clone());
         let crowded: Vec<TabItem> = (0..30)
-            .map(|i| TabItem::new(format!("t{i}"), format!("document {i}")).active(i == 12))
+            .map(|i| {
+                TabItem::new(format!("t{i}"), format!("document {i}"))
+                    .active(i == 12)
+                    .dirty(i == 14)
+            })
             .collect();
         div()
             .flex()
@@ -90,18 +111,68 @@ impl RenderOnce for Panels {
                         TabSpec::new("two", "Two"),
                         TabSpec::new("three", "Three").disabled(true),
                     ],
-                    "two",
-                ),
+                    selected,
+                )
+                .on_select(move |id, _, cx| {
+                    choose.update(cx, |s, cx| {
+                        s.selected = id.to_owned().into();
+                        cx.notify();
+                    });
+                }),
             ))
             .child(section(
                 "Tab strip, pinned, preview, dirty, rail, badge",
                 40.0,
-                tab_strip("gallery-tab-strip", strip),
+                tab_strip("gallery-tab-strip", strip)
+                    .on_activate(move |id, _, cx| {
+                        activate.update(cx, |s, cx| {
+                            for tab in &mut s.strip {
+                                tab.active = tab.id == id;
+                            }
+                            cx.notify();
+                        });
+                    })
+                    .on_close(move |id, _, cx| {
+                        close.update(cx, |s, cx| {
+                            s.strip.retain(|tab| tab.id != id);
+                            cx.notify();
+                        });
+                    }),
             ))
             .child(section(
                 "Tab strip, overflow",
                 40.0,
                 tab_strip("gallery-tab-strip-overflow", crowded),
+            ))
+            .child(section(
+                "Log lines, ANSI, levels, numbers, timestamps, needle",
+                180.0,
+                log_lines("gallery-log", sample_log(), "No output yet.")
+                    .levels(true)
+                    .line_numbers(true)
+                    .timestamps(true)
+                    .needle("line"),
+            ))
+            .child(section(
+                "Log lines, 300 lines following the tail",
+                140.0,
+                log_lines("gallery-log-many", many, "No output yet."),
+            ))
+            .child(section(
+                "Log lines, truncated",
+                100.0,
+                log_lines("gallery-log-truncated", sample_log(), "No output yet.")
+                    .truncated("Earlier output dropped"),
+            ))
+            .child(section(
+                "Log lines, empty",
+                60.0,
+                log_lines("gallery-log-empty", Vec::new(), "No output yet."),
+            ))
+            .child(section(
+                "Log lines, error",
+                60.0,
+                log_lines("gallery-log-error", Vec::new(), "No output yet.").error("Couldn’t load"),
             ))
             .child(section(
                 "Split panes, horizontal",
@@ -190,36 +261,6 @@ impl RenderOnce for Panels {
                 "Find bar",
                 40.0,
                 find_bar("gallery-find-bar", &find_input, "3 of 12"),
-            ))
-            .child(section(
-                "Log lines, ANSI, levels, numbers, timestamps, needle",
-                180.0,
-                log_lines("gallery-log", sample_log(), "No output")
-                    .levels(true)
-                    .line_numbers(true)
-                    .timestamps(true)
-                    .needle("line"),
-            ))
-            .child(section(
-                "Log lines, 300 lines following the tail",
-                140.0,
-                log_lines("gallery-log-many", many, "No output"),
-            ))
-            .child(section(
-                "Log lines, truncated",
-                100.0,
-                log_lines("gallery-log-truncated", sample_log(), "No output")
-                    .truncated("Older output was dropped"),
-            ))
-            .child(section(
-                "Log lines, empty",
-                60.0,
-                log_lines("gallery-log-empty", Vec::new(), "No output"),
-            ))
-            .child(section(
-                "Log lines, error",
-                60.0,
-                log_lines("gallery-log-error", Vec::new(), "No output").error("Couldn’t load"),
             ))
             .child(section(
                 "Operation log steps",

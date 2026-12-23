@@ -13,7 +13,7 @@ use crate::overlay::autocomplete::{Completion, autocomplete};
 use crate::overlay::confirm::{Tone, confirm};
 use crate::overlay::dialog::{DialogSize, dialog};
 use crate::overlay::menu::{MenuEntry, RadioRow, Row, context_menu, menu};
-use crate::overlay::palette::{PaletteItem, palette};
+use crate::overlay::palette::{PaletteItem, PaletteQuery, palette};
 use crate::overlay::popover::point_popover;
 use crate::overlay::prompt::text_prompt;
 use crate::overlay::toast::{ToastData, ToastKind, ToastQueue, toast};
@@ -38,7 +38,7 @@ pub const WIDGETS: &[&str] = &[
 
 pub struct OverlayGallery {
     prompt: Entity<InputState>,
-    query: Entity<InputState>,
+    query: PaletteQuery,
     context_at: Option<gpui::Point<gpui::Pixels>>,
     toasts: ToastQueue,
 }
@@ -46,7 +46,7 @@ pub struct OverlayGallery {
 impl OverlayGallery {
     pub fn new(window: &mut Window, cx: &mut App) -> Entity<Self> {
         let prompt = cx.new(|cx| InputState::new(window, cx).default_value("Release notes"));
-        let query = cx.new(|cx| InputState::new(window, cx).placeholder("Type a command"));
+        let query = PaletteQuery::new("Type a command", window, cx);
         let mut toasts = ToastQueue::default();
         toasts.push(ToastData::new(ToastKind::Ok, "Copied name").ttl_ms(None));
         toasts.push(

@@ -7,7 +7,8 @@ use std::rc::Rc;
 
 use gpui::{
     App, ElementId, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Toggled, Window,
+    div, px,
 };
 
 use crate::list::{NavAction, NavRow, navigate};
@@ -109,8 +110,8 @@ impl RenderOnce for Tabs {
             let (id, on_select, disabled) = (tab.id.clone(), self.on_select.clone(), tab.disabled);
             let mut item = div()
                 .id(ElementId::Name(format!("tab-{}", tab.id).into()))
-                .role(Role::Tab)
-                .aria_selected(on)
+                .role(Role::Button)
+                .aria_toggled(if on { Toggled::True } else { Toggled::False })
                 .px(px(lengths::S_4))
                 .h(px(lengths::H_MD))
                 .flex()
@@ -141,7 +142,11 @@ impl RenderOnce for Tabs {
                 mark(format!("{}-tab", self.testid), item)
                     .data("tab-id", tab.id.clone())
                     .selected(on)
-                    .flag("disabled", tab.disabled),
+                    .flag("disabled", tab.disabled)
+                    .widget(Widget {
+                        disabled: tab.disabled,
+                        ..Widget::default()
+                    }),
             );
         }
         mark(

@@ -9,9 +9,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, ElementId, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, Pixels, Point, Render, RenderOnce, Role, ScrollHandle,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, AppContext as _, Context, ElementId, FocusHandle, InteractiveElement as _,
+    IntoElement, MouseButton, ParentElement as _, Pixels, Point, Render, RenderOnce, Role,
+    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
 use crate::icon::icon;
@@ -115,6 +115,14 @@ pub fn step_tab(tabs: &[TabItem], delta: isize) -> Option<usize> {
 
 type OnId = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 type OnMove = Rc<dyn Fn(&str, &str, &mut Window, &mut App)>;
+type OnMenu = Rc<dyn Fn(&str, Point<Pixels>, &mut Window, &mut App)>;
+
+struct StripState {
+    scroll: ScrollHandle,
+    focus: FocusHandle,
+    /// The active tab the row was last scrolled to: a wheel moves the row until it changes.
+    revealed: Option<SharedString>,
+}
 
 #[derive(Clone)]
 struct Dragged {
@@ -143,9 +151,12 @@ pub struct TabStrip {
     on_activate: Option<OnId>,
     on_close: Option<OnId>,
     on_move: Option<OnMove>,
+    on_menu: Option<OnMenu>,
 }
 
-/// A strip of `tabs`. Its test id is the row's; tabs are `<id>-tab`, the lead slot `<id>-pinned`.
+/// A strip of `tabs`. Its test id is the strip's. Inside: the lead slot `tab-strip-pinned`, the
+/// scrolling row `tab-strip-row`, each tab `tab` with `data-tab-id`, then `tab-title`, `tab-badge`
+/// and `tab-close`, as the web's.
 pub fn tab_strip(testid: impl Into<SharedString>, tabs: Vec<TabItem>) -> TabStrip {
     TabStrip {
         testid: testid.into(),
@@ -153,6 +164,7 @@ pub fn tab_strip(testid: impl Into<SharedString>, tabs: Vec<TabItem>) -> TabStri
         on_activate: None,
         on_close: None,
         on_move: None,
+        on_menu: None,
     }
 }
 
@@ -170,6 +182,16 @@ impl TabStrip {
         self
     }
 
+    /// A right click on a tab: its id and the pointer position in window coordinates.
+    #[must_use]
+    pub fn on_context_menu(
+        mut self,
+        f: impl Fn(&str, Point<Pixels>, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_menu = Some(Rc::new(f));
+        self
+    }
+
     /// A drag of tab `from` dropped on tab `to`.
     #[must_use]
     pub fn on_move(mut self, f: impl Fn(&str, &str, &mut Window, &mut App) + 'static) -> Self {
@@ -181,18 +203,29 @@ impl TabStrip {
 impl RenderOnce for TabStrip {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(self.testid.clone());
-        let scroll = window
-            .use_keyed_state(id.clone(), cx, |_, _| ScrollHandle::new())
-            .read(cx)
-            .clone();
-        if let Some(at) = self
-            .tabs
-            .iter()
-            .filter(|t| !t.pinned)
-            .position(|t| t.active)
-        {
-            scroll.scroll_to_item(at);
-        }
+        let (scroll, focus) = {
+            let state = window.use_keyed_state(id.clone(), cx, |_, cx| StripState {
+                scroll: ScrollHandle::new(),
+                focus: cx.focus_handle().tab_stop(true),
+                revealed: None,
+            });
+            let active = self.tabs.iter().find(|t| t.active && !t.pinned);
+            state.update(cx, |s, _| {
+                let at = active.map(|t| t.id.clone());
+                if at != s.revealed {
+                    if let Some(at) = self
+                        .tabs
+                        .iter()
+                        .filter(|t| !t.pinned)
+                        .position(|t| Some(&t.id) == at.as_ref())
+                    {
+                        s.scroll.scroll_to_item(at);
+                    }
+                    s.revealed = at;
+                }
+                (s.scroll.clone(), s.focus.clone())
+            })
+        };
         let make = |tab: &TabItem| self.tab(tab);
         let pinned: Vec<_> = self.tabs.iter().filter(|t| t.pinned).map(make).collect();
         let loose: Vec<_> = self.tabs.iter().filter(|t| !t.pinned).map(make).collect();
@@ -215,19 +248,37 @@ impl RenderOnce for TabStrip {
                 })
                 .children(loose)
         };
+        let row = mark("tab-strip-row", row).scroll(&scroll);
+        let keys = {
+            let (tabs, activate) = (self.tabs.clone(), self.on_activate.clone());
+            move |event: &gpui::KeyDownEvent, window: &mut Window, cx: &mut App| {
+                let delta = match event.keystroke.key.as_str() {
+                    "left" => -1,
+                    "right" => 1,
+                    _ => return,
+                };
+                if let (Some(to), Some(f)) = (step_tab(&tabs, delta), &activate) {
+                    f(&tabs[to].id, window, cx);
+                }
+                cx.stop_propagation();
+            }
+        };
         mark(
             self.testid.clone(),
             div()
+                .track_focus(&focus)
+                .on_key_down(keys)
                 .flex()
                 .items_center()
                 .h(px(lengths::TABBAR_H))
                 .bg(colours::BG_CHROME.hsla())
                 .child(mark(
-                    format!("{}-pinned", self.testid),
+                    "tab-strip-pinned",
                     div().flex().flex_none().children(pinned),
                 ))
                 .child(row),
         )
+        .focus(&focus)
         .widget(crate::mark::Widget {
             role: Some(Role::TabList),
             ..crate::mark::Widget::default()
@@ -237,10 +288,11 @@ impl RenderOnce for TabStrip {
 
 impl TabStrip {
     fn tab(&self, tab: &TabItem) -> AnyElement {
-        let (activate, close, moved) = (
+        let (activate, close, moved, menu) = (
             self.on_activate.clone(),
             self.on_close.clone(),
             self.on_move.clone(),
+            self.on_menu.clone(),
         );
         let id = tab.id.clone();
         let closable = !tab.pinned && close.is_some();
@@ -313,7 +365,14 @@ impl TabStrip {
             title: tab.title.clone(),
         };
         let (click_id, drop_id, middle_id) = (id.clone(), id.clone(), id.clone());
+        let menu_id = id.clone();
         let body = body
+            .on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                if let Some(f) = &menu {
+                    f(&menu_id, event.position, window, cx);
+                    cx.stop_propagation();
+                }
+            })
             .on_click(move |_, window, cx| {
                 if let Some(f) = &activate {
                     f(&click_id, window, cx);
@@ -336,9 +395,9 @@ impl TabStrip {
                 }
             })
         };
-        mark(format!("{}-tab", self.testid), body)
+        mark("tab", body)
             .data("tab-id", tab.id.clone())
-            .selected(tab.active)
+            .active(tab.active)
             .flag("preview", tab.preview)
             .flag("pinned", tab.pinned)
             .flag("dirty", tab.dirty)

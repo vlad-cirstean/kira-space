@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, Entity, FontWeight, HighlightStyle, InteractiveElement as _, IntoElement,
+    App, AppContext as _, Entity, FontWeight, HighlightStyle, InteractiveElement as _, IntoElement,
     ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
     Styled as _, Window, div, px,
 };
@@ -61,6 +61,27 @@ struct Selection {
     ids: Vec<SharedString>,
 }
 
+/// The palette's query field. A host holds one per palette, so it never names `gpui_component`.
+#[derive(Clone)]
+pub struct PaletteQuery(Entity<InputState>);
+
+impl PaletteQuery {
+    pub fn new(placeholder: impl Into<SharedString>, window: &mut Window, cx: &mut App) -> Self {
+        let placeholder = placeholder.into();
+        Self(cx.new(|cx| InputState::new(window, cx).placeholder(placeholder)))
+    }
+
+    /// The typed text.
+    pub fn text(&self, cx: &App) -> SharedString {
+        self.0.read(cx).value()
+    }
+
+    pub fn clear(&self, window: &mut Window, cx: &mut App) {
+        self.0
+            .update(cx, |state, cx| state.set_value("", window, cx));
+    }
+}
+
 #[derive(IntoElement)]
 pub struct Palette {
     query: Entity<InputState>,
@@ -75,12 +96,12 @@ pub struct Palette {
 }
 
 pub fn palette(
-    query: &Entity<InputState>,
+    query: &PaletteQuery,
     items: Vec<PaletteItem>,
     empty_label: impl Into<SharedString>,
 ) -> Palette {
     Palette {
-        query: query.clone(),
+        query: query.0.clone(),
         items,
         empty_label: empty_label.into(),
         close_label: SharedString::default(),

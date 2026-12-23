@@ -35,7 +35,7 @@ pub use confirm::{Confirm, Tone, confirm};
 pub use dialog::{Dialog, DialogSize, dialog};
 pub use layers::{FocusReturn, LayerId, Layers};
 pub use menu::{ContextMenu, Menu, MenuEntry, MenuState, context_menu, menu};
-pub use palette::{Palette, PaletteItem, palette};
+pub use palette::{Palette, PaletteItem, PaletteQuery, palette};
 pub use popover::{PointPopover, point_popover};
 pub use prompt::{TextPrompt, text_prompt};
 pub use toast::{Toast, ToastData, ToastKind, ToastQueue, toast};

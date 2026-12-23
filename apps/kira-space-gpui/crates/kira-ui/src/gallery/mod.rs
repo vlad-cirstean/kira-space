@@ -47,11 +47,11 @@ mod smoke {
                         "gallery-list",
                         "plain-row-0",
                         "gallery-tree-row",
-                        "gallery-combobox-option",
+                        "gallery-combobox-option-o0",
                     ]
                 } else {
                     &[
-                        "gallery-tab-strip-tab",
+                        "tab",
                         "gallery-log-line",
                         "gallery-split-h",
                         "gallery-step-done",
