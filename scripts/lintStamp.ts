@@ -77,15 +77,14 @@ export function inputsDigest(m: Member, inp: Inputs, own: readonly string[]): st
   const h = createHash('sha256');
   h.update(`${m.cmd}\0`);
   const ownSet = new Set([...RUNNER_FILES, ...own]);
+  const reads = (f: string): boolean =>
+    ownSet.has(f) || (m.reads ? m.reads.test(f) : !m.skips?.test(f));
   for (const f of inp.all) {
-    if (m.reads ? !m.reads.test(f) && !ownSet.has(f) : m.skips?.test(f) && !ownSet.has(f)) continue;
-    h.update(`${f}\0${inp.work.get(f)}\0${inp.index.get(f) ?? '-'}\n`);
+    if (reads(f)) h.update(`${f}\0${inp.work.get(f)}\0${inp.index.get(f) ?? '-'}\n`);
   }
   // A path deleted from the working tree but still indexed is an input too.
   for (const [f, id] of inp.index) {
-    if (inp.work.has(f)) continue;
-    if (m.reads ? !m.reads.test(f) && !ownSet.has(f) : m.skips?.test(f) && !ownSet.has(f)) continue;
-    h.update(`${f}\0gone\0${id}\n`);
+    if (!inp.work.has(f) && reads(f)) h.update(`${f}\0gone\0${id}\n`);
   }
   if (m.installed) {
     const dir = join(ROOT, 'node_modules/.bun');
@@ -124,11 +123,8 @@ async function runMember(m: Member, full: boolean): Promise<Outcome> {
     // A nested stamped runner must not skip under a full run.
     env: { ...process.env, FORCE_COLOR: '0', ...(full ? { KIRA_LINT_FULL: '1' } : {}) },
   });
-  const [out, err, code] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ]);
+  const text = (stream: ReadableStream): Promise<string> => new Response(stream).text();
+  const [out, err, code] = await Promise.all([text(proc.stdout), text(proc.stderr), proc.exited]);
   return {
     member: m,
     status: code === 0 ? 'pass' : 'fail',
