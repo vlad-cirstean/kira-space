@@ -9,4 +9,5 @@ pub mod form;
 pub mod log_filter;
 pub mod optimistic;
 pub mod ordered;
+pub mod reorder;
 pub mod view_state;

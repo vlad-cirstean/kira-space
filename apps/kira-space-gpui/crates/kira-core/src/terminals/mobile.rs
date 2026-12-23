@@ -58,10 +58,5 @@ pub fn reclaim(terminal_id: &str, size: Option<(i64, i64)>, cx: &App) {
         },),
         cx,
     );
-    cx.spawn(async move |_| {
-        if let Err(error) = call.wait().await {
-            log::warn("mobileTerminals", "reclaim failed", Some(&error));
-        }
-    })
-    .detach();
+    log::fire(call, "mobileTerminals", "reclaim failed", cx);
 }

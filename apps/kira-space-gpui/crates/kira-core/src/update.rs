@@ -189,13 +189,12 @@ fn fire<A: serde::Serialize, R: serde::de::DeserializeOwned + 'static>(
     args: A,
     cx: &App,
 ) {
-    let call = client::call(method, args, cx);
-    cx.spawn(async move |_| {
-        if let Err(error) = call.wait().await {
-            log::warn("appUpdate", "call failed", Some(&error));
-        }
-    })
-    .detach();
+    log::fire(
+        client::call(method, args, cx),
+        "appUpdate",
+        "call failed",
+        cx,
+    );
 }
 
 /// One window's update dialog.

@@ -211,12 +211,7 @@ impl LayoutStore {
     fn send(&mut self, cx: &mut Context<Self>) {
         let patch = std::mem::take(&mut *self.pending.borrow_mut());
         let call = client::call(bridge::LAYOUT_SERVICE_SET, (LayoutSetArgs { patch },), cx);
-        cx.spawn(async move |_, _| {
-            if let Err(error) = call.await {
-                log::warn("layout", "cannot save the layout", Some(&error));
-            }
-        })
-        .detach();
+        log::fire(call, "layout", "cannot save the layout", cx);
     }
 
     pub fn toggle_project_panel(&mut self, cx: &mut Context<Self>) {

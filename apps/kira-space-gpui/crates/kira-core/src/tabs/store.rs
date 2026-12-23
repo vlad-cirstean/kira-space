@@ -15,6 +15,7 @@ use kira_wire::model::TabRecord;
 use super::save::{Saves, Snapshot};
 use super::selection::TabSelection;
 use super::{OpenTab, Opened, TabKind};
+use crate::behaviour::reorder::move_block;
 use crate::ids::new_uuid;
 use crate::log;
 use crate::timer::Debounce;
@@ -95,35 +96,6 @@ fn key_for(files: bool, kinds: &Kinds, kind: &str, workspace_id: Option<&str>) -
         .map(str::to_owned)
         .or_else(|| kinds.get(kind).and_then(|k| k.module()).map(str::to_owned))
         .unwrap_or_else(|| GENERAL_WORKSPACE.to_owned())
-}
-
-/// Moves `moving` as one block to `to`'s slot: after it when `to` is past the block's first item,
-/// else before.
-fn move_block(ids: &[String], moving: &[String], to: &str) -> Vec<String> {
-    let block: Vec<&String> = ids.iter().filter(|id| moving.contains(id)).collect();
-    let Some(to_index) = ids.iter().position(|id| id == to) else {
-        return ids.to_vec();
-    };
-    let Some(first) = block.first() else {
-        return ids.to_vec();
-    };
-    if moving.iter().any(|id| id == to) {
-        return ids.to_vec();
-    }
-    let after = ids
-        .iter()
-        .position(|id| id == *first)
-        .is_some_and(|f| to_index > f);
-    let mut rest: Vec<String> = ids
-        .iter()
-        .filter(|id| !moving.contains(id))
-        .cloned()
-        .collect();
-    let at = rest.iter().position(|id| id == to).unwrap_or(0) + usize::from(after);
-    for (offset, id) in block.into_iter().enumerate() {
-        rest.insert(at + offset, id.clone());
-    }
-    rest
 }
 
 impl TabsStore {

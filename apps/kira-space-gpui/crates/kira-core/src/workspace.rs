@@ -6,7 +6,6 @@ use std::rc::Rc;
 use gpui::{App, Context, Entity, Subscription};
 use kira_query::client;
 use kira_wire::bridge::{self, CodeWorkspaceIdArgs};
-use serde::de::DeserializeOwned;
 
 use crate::log;
 use crate::mode::{ModeStore, is_mode};
@@ -52,19 +51,6 @@ pub struct WorkspaceStore {
     mode: Entity<ModeStore>,
     release: Rc<dyn RepoRelease>,
     _restored: Subscription,
-}
-
-fn fire<T: DeserializeOwned + 'static>(
-    call: kira_backend::Call<T>,
-    what: &'static str,
-    cx: &mut Context<WorkspaceStore>,
-) {
-    cx.spawn(async move |_, _| {
-        if let Err(error) = call.await {
-            log::warn("workspace", what, Some(&error));
-        }
-    })
-    .detach();
 }
 
 impl WorkspaceStore {
@@ -161,7 +147,7 @@ impl WorkspaceStore {
         self.add_repo(repo_id);
         self.tabs
             .update(cx, |tabs, cx| tabs.ensure_workspace_shell(repo_id, cx));
-        fire(
+        log::fire(
             client::call(
                 bridge::CODE_WORKSPACE_SERVICE_OPEN_WORKSPACE,
                 (CodeWorkspaceIdArgs {
@@ -169,6 +155,7 @@ impl WorkspaceStore {
                 },),
                 cx,
             ),
+            "workspace",
             "cannot tell the backend a workspace opened",
             cx,
         );
@@ -179,7 +166,7 @@ impl WorkspaceStore {
     /// A review window shows diff tabs only: no graph tab, no module change.
     pub fn open_review_workspace(&mut self, repo_id: &str, cx: &mut Context<Self>) {
         self.add_repo(repo_id);
-        fire(
+        log::fire(
             client::call(
                 bridge::CODE_WORKSPACE_SERVICE_OPEN_WORKSPACE,
                 (CodeWorkspaceIdArgs {
@@ -187,6 +174,7 @@ impl WorkspaceStore {
                 },),
                 cx,
             ),
+            "workspace",
             "cannot tell the backend a workspace opened",
             cx,
         );
@@ -198,7 +186,7 @@ impl WorkspaceStore {
         self.tabs
             .update(cx, |tabs, cx| tabs.close_workspace_tabs(repo_id, cx));
         self.open_repos.retain(|id| id != repo_id);
-        fire(
+        log::fire(
             client::call(
                 bridge::CODE_WORKSPACE_SERVICE_CLOSE_WORKSPACE,
                 (CodeWorkspaceIdArgs {
@@ -206,6 +194,7 @@ impl WorkspaceStore {
                 },),
                 cx,
             ),
+            "workspace",
             "cannot tell the backend a workspace closed",
             cx,
         );

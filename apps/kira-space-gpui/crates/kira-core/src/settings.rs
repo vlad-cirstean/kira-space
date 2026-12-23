@@ -6,7 +6,6 @@ use std::rc::Rc;
 use gpui::{App, Context, Global};
 use kira_backend::CallError;
 use kira_query::hydrate::{Hydrated, hydrate};
-use kira_query::mutate::{Mutation, Write};
 use kira_wire::bridge::{self, SettingsSetArgs};
 use kira_wire::channels;
 use kira_wire::model::{
@@ -15,6 +14,7 @@ use kira_wire::model::{
     SettingsPatch,
 };
 
+use crate::behaviour::ordered::OrderedWrites;
 use crate::log;
 
 const DEFAULT_AGENT_PROVIDER: &str = "claude";
@@ -129,10 +129,10 @@ pub const SECTIONS: [&str; 20] = [
 ];
 
 /// The settings of the app, set at boot. A write shows once the backend confirms: its event
-/// carries the new whole state.
+/// carries the new whole state. Writes go one at a time, in the order they were made.
 pub struct SettingsStore {
     live: Rc<Hydrated<Settings>>,
-    write: Rc<Mutation>,
+    writes: Rc<OrderedWrites<SettingsPatch>>,
 }
 
 impl Global for SettingsStore {}
@@ -145,10 +145,29 @@ impl SettingsStore {
             [],
             cx,
         );
-        let write = Rc::new(Mutation::new(cx));
+        let app = cx.to_async();
+        let writes = OrderedWrites::new(
+            move |_, patches| {
+                let app = app.clone();
+                Box::pin(async move {
+                    for patch in patches {
+                        let call = app.update(|cx| {
+                            kira_query::client::call(
+                                bridge::SETTINGS_SERVICE_SET,
+                                (SettingsSetArgs { patch },),
+                                cx,
+                            )
+                        });
+                        call.wait().await?;
+                    }
+                    Ok(())
+                })
+            },
+            |_, error| log::warn("settings", "cannot save settings", Some(&error)),
+        );
         cx.set_global(Self {
             live: Rc::new(live),
-            write,
+            writes: Rc::new(writes),
         });
     }
 
@@ -173,21 +192,10 @@ impl SettingsStore {
         live.ready(cx)
     }
 
-    /// Writes `patch`. A write while another is pending is refused: `false`.
-    pub fn patch(patch: SettingsPatch, cx: &mut App) -> bool {
-        // Cloned out so that the call can borrow the app.
-        let write = cx.global::<Self>().write.clone();
-        write.run(
-            bridge::SETTINGS_SERVICE_SET,
-            (SettingsSetArgs { patch },),
-            Write::default(),
-            |answer: Result<Settings, CallError>, _| {
-                if let Err(error) = answer {
-                    log::warn("settings", "cannot save settings", Some(&error));
-                }
-            },
-            cx,
-        )
+    /// Writes `patch`, after the writes before it.
+    pub fn patch(patch: SettingsPatch, cx: &mut App) {
+        let writes = cx.global::<Self>().writes.clone();
+        writes.write("settings", vec![patch], cx);
     }
 
     /// Renders `V` again on every change of the settings.

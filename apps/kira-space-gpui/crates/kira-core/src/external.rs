@@ -2,7 +2,6 @@
 
 use gpui::App;
 use kira_backend::Call;
-use kira_query::error::error_text;
 use kira_wire::bridge::{LINK_SERVICE_OPEN_EXTERNAL, LinkOpenExternalArgs};
 
 use crate::log;
@@ -34,16 +33,7 @@ pub fn open_url(url: &str, cx: &App) -> bool {
         return false;
     }
     let call = call(url, cx);
-    cx.spawn(async move |_| {
-        if let Err(error) = call.wait().await {
-            log::warn(
-                "openExternal",
-                "cannot open the link",
-                Some(&error_text(&error)),
-            );
-        }
-    })
-    .detach();
+    log::fire(call, "openExternal", "cannot open the link", cx);
     true
 }
 

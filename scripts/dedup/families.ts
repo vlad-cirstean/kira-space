@@ -243,6 +243,13 @@ export const FAMILIES: readonly Family[] = [
     },
   },
   {
+    id: 'reorder',
+    rs: {
+      name: n('^(move_?(id|key|block)|place_?ordered)$'),
+      notIn: /kira-ui\/src\/tree\/reorder\.rs|kira-core\/src\/behaviour\/reorder\.rs/,
+    },
+  },
+  {
     id: 'natural-sort',
     go: { name: n('naturalcompare|collat') },
     ts: { name: n('naturalcompare|collat|localecompare'), body: /Intl\.Collator|localeCompare/ },

@@ -1,5 +1,5 @@
-//! Per-id ordered writes: one in flight per id; chunks that come meanwhile join into the next
-//! write. No timers.
+//! Per-id ordered writes: one in flight per id; what comes meanwhile joins into the next write.
+//! No timers.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -10,30 +10,40 @@ use std::rc::Rc;
 use gpui::App;
 use kira_backend::CallError;
 
-type SendFn = Rc<dyn Fn(&str, Vec<u8>) -> Pin<Box<dyn Future<Output = Result<(), CallError>>>>>;
+type Sent = Pin<Box<dyn Future<Output = Result<(), CallError>>>>;
+type SendFn<T> = Rc<dyn Fn(&str, Vec<T>) -> Sent>;
 type OnError = Rc<dyn Fn(&str, CallError)>;
 
-struct Lane {
+struct Lane<T> {
     /// Tells a lane that was dropped and made again from the one an old write belongs to.
     generation: u64,
-    queued: Vec<Vec<u8>>,
+    queued: Vec<T>,
 }
 
-#[derive(Default)]
-struct Lanes {
-    by_id: HashMap<String, Lane>,
+struct Lanes<T> {
+    by_id: HashMap<String, Lane<T>>,
     next_generation: u64,
 }
 
-pub struct OrderedWrites {
-    send: SendFn,
-    on_error: OnError,
-    lanes: Rc<RefCell<Lanes>>,
+impl<T> Default for Lanes<T> {
+    fn default() -> Self {
+        Self {
+            by_id: HashMap::new(),
+            next_generation: 0,
+        }
+    }
 }
 
-impl OrderedWrites {
+/// `T` is one unit of a write: a byte of a stream, or a whole patch of a store.
+pub struct OrderedWrites<T = u8> {
+    send: SendFn<T>,
+    on_error: OnError,
+    lanes: Rc<RefCell<Lanes<T>>>,
+}
+
+impl<T: 'static> OrderedWrites<T> {
     pub fn new(
-        send: impl Fn(&str, Vec<u8>) -> Pin<Box<dyn Future<Output = Result<(), CallError>>>> + 'static,
+        send: impl Fn(&str, Vec<T>) -> Sent + 'static,
         on_error: impl Fn(&str, CallError) + 'static,
     ) -> Self {
         Self {
@@ -43,11 +53,11 @@ impl OrderedWrites {
         }
     }
 
-    pub fn write(&self, id: &str, bytes: Vec<u8>, cx: &App) {
+    pub fn write(&self, id: &str, items: Vec<T>, cx: &App) {
         let generation = {
             let mut lanes = self.lanes.borrow_mut();
             if let Some(lane) = lanes.by_id.get_mut(id) {
-                lane.queued.push(bytes);
+                lane.queued.extend(items);
                 return;
             }
             lanes.next_generation += 1;
@@ -68,7 +78,7 @@ impl OrderedWrites {
             id.to_owned(),
         );
         cx.spawn(async move |_| {
-            let mut chunk = bytes;
+            let mut chunk = items;
             loop {
                 if let Err(error) = send(&id, chunk).await {
                     on_error(&id, error);
@@ -80,7 +90,7 @@ impl OrderedWrites {
                             lanes.by_id.remove(&id);
                             return;
                         }
-                        chunk = lane.queued.drain(..).flatten().collect();
+                        chunk = std::mem::take(&mut lane.queued);
                     }
                     _ => return,
                 }

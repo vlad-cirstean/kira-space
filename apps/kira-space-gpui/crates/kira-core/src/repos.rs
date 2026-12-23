@@ -6,6 +6,7 @@ use gpui::{App, Context};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_query::hub;
+use kira_ui::tree::move_key;
 use kira_wire::bridge::{
     CODE_WORKSPACE_SERVICE_LIST_REPOS, CODE_WORKSPACE_SERVICE_REORDER_REPOS,
     CodeWorkspaceReorderArgs,
@@ -15,22 +16,6 @@ use kira_wire::model::CodeRepo;
 
 use crate::log;
 use crate::terminals::canonical_path;
-
-/// Moves to `to_id`'s pre-removal index.
-pub fn move_id(ids: &[String], from_id: &str, to_id: &str) -> Vec<String> {
-    let from = ids.iter().position(|i| i == from_id);
-    let to = ids.iter().position(|i| i == to_id);
-    let (Some(from), Some(to)) = (from, to) else {
-        return ids.to_vec();
-    };
-    if from == to {
-        return ids.to_vec();
-    }
-    let mut next = ids.to_vec();
-    let moved = next.remove(from);
-    next.insert(to, moved);
-    next
-}
 
 /// Gets the ids of an accepted list.
 type OnList = Rc<dyn Fn(Vec<String>, &mut App)>;
@@ -132,14 +117,14 @@ impl CodeRepos {
     /// Shows the new order at once in the tab strip and Git panel; a rejected save re-reads the
     /// persisted order and keeps the error.
     pub fn reorder(&mut self, from_id: &str, to_id: &str, cx: &mut Context<Self>) {
-        let ids = move_id(
+        let ids = move_key(
             &self
                 .records
                 .iter()
                 .map(|r| r.id.clone())
                 .collect::<Vec<_>>(),
-            from_id,
-            to_id,
+            &from_id.to_owned(),
+            &to_id.to_owned(),
         );
         self.records = ids
             .iter()
@@ -184,15 +169,6 @@ mod tests {
 
     use super::*;
     use crate::ids::id_list as ids;
-
-    #[test]
-    fn move_id_takes_the_target_index_in_either_direction() {
-        let list = ids(&["a", "b", "c", "d"]);
-        assert_eq!(move_id(&list, "a", "c"), ids(&["b", "c", "a", "d"]));
-        assert_eq!(move_id(&list, "d", "b"), ids(&["a", "d", "b", "c"]));
-        assert_eq!(move_id(&list, "a", "a"), list);
-        assert_eq!(move_id(&list, "a", "zz"), list);
-    }
 
     #[test]
     fn path_lookup_ignores_a_trailing_slash() {

@@ -277,12 +277,7 @@ pub fn cancel(op_id: &str, cx: &App) {
         },),
         cx,
     );
-    cx.spawn(async move |_| {
-        if let Err(error) = call.wait().await {
-            log::warn("opLog", "cancel failed", Some(&error));
-        }
-    })
-    .detach();
+    log::fire(call, "opLog", "cancel failed", cx);
 }
 
 #[cfg(test)]

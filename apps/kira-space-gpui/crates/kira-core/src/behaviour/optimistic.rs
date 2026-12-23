@@ -14,6 +14,12 @@ pub struct OptimisticList<T> {
     next: u64,
 }
 
+impl<T: Clone> Default for OptimisticList<T> {
+    fn default() -> Self {
+        Self::new(Vec::new())
+    }
+}
+
 impl<T: Clone> OptimisticList<T> {
     pub fn new(rows: Vec<T>) -> Self {
         Self {

@@ -12,6 +12,21 @@ pub fn error(scope: &str, message: &str, cause: Option<&dyn Display>) {
     eprintln!("{}", line("error", scope, message, cause));
 }
 
+/// Waits for a write nothing else reads and logs its failure.
+pub fn fire<T: serde::de::DeserializeOwned + 'static>(
+    call: kira_backend::Call<T>,
+    scope: &'static str,
+    what: &'static str,
+    cx: &gpui::App,
+) {
+    cx.spawn(async move |_| {
+        if let Err(error) = call.wait().await {
+            warn(scope, what, Some(&error));
+        }
+    })
+    .detach();
+}
+
 fn line(level: &str, scope: &str, message: &str, cause: Option<&dyn Display>) -> String {
     match cause {
         Some(cause) => format!("{level} [{scope}] {message}: {cause}"),

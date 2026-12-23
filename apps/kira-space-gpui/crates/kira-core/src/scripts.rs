@@ -1,7 +1,7 @@
 //! Custom scripts: the run files' snapshot, replaced whole by each push so a file edited in an
-//! editor shows in every window, and the optimistic order while a reorder saves.
+//! editor shows in every window, with reorders applied while they save.
 
-use gpui::{App, Context};
+use gpui::{App, Context, Subscription};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_query::hydrate::{Hydrated, hydrate};
@@ -12,46 +12,35 @@ use kira_wire::bridge::{
 use kira_wire::channels::CUSTOM_SCRIPTS_CHANGED;
 use kira_wire::scripts::{Collection, CustomScript, ReorderArgs, ReorderCollectionsArgs, Snapshot};
 
-/// Puts the listed items in `keys` order at the positions the listed items already hold. A key
-/// with no item is skipped.
-pub fn place_ordered<T: Clone>(list: &[T], keys: &[String], key_of: impl Fn(&T) -> &str) -> Vec<T> {
-    let mut queue = keys
-        .iter()
-        .filter_map(|k| list.iter().find(|x| key_of(x) == k))
-        .cloned();
-    let listed: Vec<&str> = keys
-        .iter()
-        .filter(|k| list.iter().any(|x| key_of(x) == k.as_str()))
-        .map(String::as_str)
-        .collect();
-    list.iter()
-        .map(|x| {
-            if listed.contains(&key_of(x)) {
-                queue.next().unwrap_or_else(|| x.clone())
-            } else {
-                x.clone()
-            }
-        })
-        .collect()
-}
+use crate::behaviour::optimistic::OptimisticList;
+use crate::behaviour::reorder::place_ordered;
 
 #[derive(Default)]
 pub struct CustomScripts {
     snapshot: Option<Hydrated<Snapshot>>,
-    /// Order shown while a reorder saves; dropped when its call ends.
-    pending_scripts: Option<Vec<String>>,
-    pending_collections: Option<Vec<String>>,
+    scripts: OptimisticList<CustomScript>,
+    collections: OptimisticList<Collection>,
     pub error: Option<String>,
+    followed: Option<Subscription>,
 }
 
 impl CustomScripts {
     pub fn follow(&mut self, cx: &mut Context<Self>) {
-        self.snapshot = Some(hydrate(
-            CUSTOM_SCRIPTS_CHANGED,
-            CUSTOM_SCRIPTS_SERVICE_LIST,
-            [],
-            cx,
-        ));
+        let snapshot = hydrate(CUSTOM_SCRIPTS_CHANGED, CUSTOM_SCRIPTS_SERVICE_LIST, [], cx);
+        self.followed = Some(snapshot.on_change(cx, |this, cx| {
+            this.sync(cx);
+            cx.notify();
+        }));
+        self.snapshot = Some(snapshot);
+        self.sync(cx);
+    }
+
+    fn sync(&mut self, cx: &App) {
+        let Some(value) = self.value(cx).cloned() else {
+            return;
+        };
+        self.scripts.confirm_rows(value.scripts);
+        self.collections.confirm_rows(value.collections);
     }
 
     fn value<'a>(&'a self, cx: &'a App) -> Option<&'a Snapshot> {
@@ -64,25 +53,20 @@ impl CustomScripts {
         self.value(cx).map_or("", |s| s.dir.as_str())
     }
 
-    pub fn scripts(&self, cx: &App) -> Vec<CustomScript> {
-        let list = self.value(cx).map_or(&[][..], |s| s.scripts.as_slice());
-        match &self.pending_scripts {
-            Some(ids) => place_ordered(list, ids, |s| s.id.as_str()),
-            None => list.to_vec(),
-        }
+    pub fn scripts(&self) -> &[CustomScript] {
+        self.scripts.rows()
     }
 
-    pub fn collections(&self, cx: &App) -> Vec<Collection> {
-        let list = self.value(cx).map_or(&[][..], |s| s.collections.as_slice());
-        match &self.pending_collections {
-            Some(names) => place_ordered(list, names, |c| c.name.as_str()),
-            None => list.to_vec(),
-        }
+    pub fn collections(&self) -> &[Collection] {
+        self.collections.rows()
     }
 
-    /// Shows the new order at once; a refused save drops it and keeps the error.
+    /// Shows the new order at once; a refused save takes it back and keeps the error.
     pub fn reorder_scripts(&mut self, collection: &str, ids: Vec<String>, cx: &mut Context<Self>) {
-        self.pending_scripts = Some(ids.clone());
+        let order = ids.clone();
+        let ticket = self
+            .scripts
+            .apply(move |rows| *rows = place_ordered(rows, &order, |s| s.id.as_str()));
         let call = client::call(
             CUSTOM_SCRIPTS_SERVICE_REORDER,
             (ReorderArgs {
@@ -91,23 +75,40 @@ impl CustomScripts {
             },),
             cx,
         );
-        self.settle(call, |this| this.pending_scripts = None, cx);
+        self.finish(
+            call,
+            move |this, saved| match saved {
+                true => this.scripts.settle(ticket),
+                false => this.scripts.roll_back(ticket),
+            },
+            cx,
+        );
     }
 
     pub fn reorder_collections(&mut self, names: Vec<String>, cx: &mut Context<Self>) {
-        self.pending_collections = Some(names.clone());
+        let order = names.clone();
+        let ticket = self
+            .collections
+            .apply(move |rows| *rows = place_ordered(rows, &order, |c| c.name.as_str()));
         let call = client::call(
             CUSTOM_SCRIPTS_SERVICE_REORDER_COLLECTIONS,
             (ReorderCollectionsArgs { names },),
             cx,
         );
-        self.settle(call, |this| this.pending_collections = None, cx);
+        self.finish(
+            call,
+            move |this, saved| match saved {
+                true => this.collections.settle(ticket),
+                false => this.collections.roll_back(ticket),
+            },
+            cx,
+        );
     }
 
-    fn settle(
+    fn finish(
         &mut self,
         call: kira_backend::Call<()>,
-        clear: impl FnOnce(&mut Self) + 'static,
+        end: impl FnOnce(&mut Self, bool) + 'static,
         cx: &mut Context<Self>,
     ) {
         self.error = None;
@@ -115,7 +116,7 @@ impl CustomScripts {
         cx.spawn(async move |this, cx| {
             let result = call.wait().await;
             this.update(cx, |this, cx| {
-                clear(this);
+                end(this, result.is_ok());
                 if let Err(error) = result {
                     this.error = Some(error_text(&error));
                 }
@@ -124,28 +125,5 @@ impl CustomScripts {
             .ok();
         })
         .detach();
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn keys(list: &[&str]) -> Vec<String> {
-        list.iter().map(|s| (*s).to_owned()).collect()
-    }
-
-    #[test]
-    fn listed_items_take_the_new_order_at_their_old_slots() {
-        let list = keys(&["a", "x", "b", "y", "c"]);
-        let out = place_ordered(&list, &keys(&["c", "a", "b"]), |s| s.as_str());
-        assert_eq!(out, keys(&["c", "x", "a", "y", "b"]));
-    }
-
-    #[test]
-    fn unknown_keys_are_skipped() {
-        let list = keys(&["a", "b"]);
-        let out = place_ordered(&list, &keys(&["b", "gone", "a"]), |s| s.as_str());
-        assert_eq!(out, keys(&["b", "a"]));
     }
 }

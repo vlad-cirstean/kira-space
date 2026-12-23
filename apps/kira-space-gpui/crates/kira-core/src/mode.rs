@@ -95,6 +95,8 @@ impl ModeStore {
             return done;
         }
         let mode = self.active.clone();
+        // Set at send, so a change back while the call runs is written too.
+        let before = std::mem::replace(&mut self.written, mode.clone());
         let call = client::call(
             bridge::WINDOWS_SERVICE_SET_MODE,
             (SetModeArgs {
@@ -106,11 +108,15 @@ impl ModeStore {
         let finished = done.clone();
         cx.spawn(async move |store, cx| {
             let answer = call.await;
-            match answer {
-                Ok(()) => {
-                    store.update(cx, |store, _| store.written = mode).ok();
-                }
-                Err(error) => log::warn("mode", "cannot save the mode", Some(&error)),
+            if let Err(error) = answer {
+                store
+                    .update(cx, |store, _| {
+                        if store.written == mode {
+                            store.written = before;
+                        }
+                    })
+                    .ok();
+                log::warn("mode", "cannot save the mode", Some(&error));
             }
             finished.finish();
         })

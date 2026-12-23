@@ -282,12 +282,7 @@ impl FocusReport {
             },),
             cx,
         );
-        cx.spawn(async move |_| {
-            if let Err(error) = call.wait().await {
-                log::warn("agentNotify", "cannot report focus", Some(&error));
-            }
-        })
-        .detach();
+        log::fire(call, "agentNotify", "cannot report focus", cx);
     }
 }
 
