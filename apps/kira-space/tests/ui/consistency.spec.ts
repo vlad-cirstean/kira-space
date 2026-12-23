@@ -186,6 +186,9 @@ test('day band labels use the locale weekday names', async ({ relaunch }) => {
   ).toContainText(`${weekday} ${tomorrow.getUTCDate()}`);
 });
 
+// The load-error icon's colour: the muted one, not the error tone.
+const MUTED_ICON = 'rgb(142, 142, 151)';
+
 studioTest.describe('databases module', () => {
   // UI half of the consistency audit; Go half: internal/flows/appflow/errors_test.go.
 
@@ -258,6 +261,8 @@ studioTest.describe('databases module', () => {
       '24px',
     );
     await expect(failure.locator(`${part('error-tone')}`)).toHaveCount(0);
+    const icon = failure.locator(`[data-slot="empty-icon"] ${codicon()}`);
+    await expect.poll(() => style(icon, 'color')).toBe(MUTED_ICON);
   });
 
   studioTest(

@@ -33,12 +33,20 @@ const rowPaths = (p: UiPage, row: number) =>
 
 const pathCount = (p: UiPage, row: number) => rowPaths(p, row).count();
 
+/** Every edge is drawn solid. The solid count fails when edges carry no dash state at all. */
+async function expectSolidEdges(p: UiPage): Promise<void> {
+  const edges = p.locator(`${grid} ${part('graph-edge')}`);
+  await expect(edges.first()).toBeAttached();
+  await expect(p.locator(`${grid} ${part('graph-edge-solid')}`)).toHaveCount(await edges.count());
+  await expect(p.locator(`${grid} ${part('graph-edge-dashed')}`)).toHaveCount(0);
+}
+
 test('no dashed fork stubs; the placeholder and G1 connect by lane down to M1 and M2', async ({
   relaunch,
 }) => {
   const page = await bootBranchOrder(relaunch);
 
-  await expect(page.locator(`${grid} ${part('graph-edge-dashed')}`)).toHaveCount(0);
+  await expectSolidEdges(page);
   await expect(messageCell(page, 5)).toContainText('main M1');
   await expect(messageCell(page, 3)).toContainText('feature-older oldest (G1)');
   await expect(messageCell(page, 6)).toContainText('main root (M2)');
@@ -93,7 +101,7 @@ test('collapse toggled off lists every row in store order and never overlaps row
   await expect(messageCell(page, 4)).toContainText('feature-newer oldest (F4)');
   await expect(messageCell(page, 5)).toContainText('feature-older tip (G0)');
   await expect(messageCell(page, 7)).toContainText('main tip (M0)');
-  await expect(page.locator(`${grid} ${part('graph-edge-dashed')}`)).toHaveCount(0);
+  await expectSolidEdges(page);
 
   // The first viewport is the left pane's.
   const viewport = await scroll(
@@ -129,7 +137,7 @@ test('sibling branches that interleave render contiguously, each with a real edg
   for (const [row, subject] of FORK_INTERLEAVE_DISPLAY_SUBJECTS.entries()) {
     await expect(messageCell(page, row)).toContainText(new RegExp(`\\b${subject}\\b`));
   }
-  await expect(page.locator(`${grid} ${part('graph-edge-dashed')}`)).toHaveCount(0);
+  await expectSolidEdges(page);
 
   for (const [tipRow, lastRow] of [
     [7, 10],

@@ -102,6 +102,11 @@ export const PARTS = {
   'window-title': { web: 'span.font-medium', mark: 'window-title' },
   'diff-modified': { web: '.editor.modified', mark: 'diff-modified' },
   'graph-edge': { web: 'path', mark: 'graph-edge' },
+  'graph-edge-solid': {
+    web: 'path:not([stroke-dasharray])',
+    mark: 'graph-edge',
+    attr: '[data-dashed="false"]',
+  },
   'graph-edge-dashed': {
     web: 'path[stroke-dasharray]',
     mark: 'graph-edge',

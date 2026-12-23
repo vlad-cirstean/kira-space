@@ -34,4 +34,5 @@ test('a never-opened agent terminal has no xterm DOM; its pane shows the earlier
   await expect(page.locator(`${t('repo-terminal-host')} ${part('terminal-rows')}`)).toContainText(
     'hello from the agent',
   );
+  await expect(page.locator(part('terminal'))).toHaveCount(1);
 });

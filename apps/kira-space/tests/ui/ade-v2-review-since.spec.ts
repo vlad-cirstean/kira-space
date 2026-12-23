@@ -164,6 +164,7 @@ reviewTest('a file changed since its review colours like a normal diff', async (
   };
   await check(modified);
   await expect(host.locator(`${part('diff-original')} ${part('diff-line-delete')}`)).toHaveCount(1);
+  await expect(host.locator(part('diff-char-delete')).first()).toBeAttached();
 
   await page.locator(t('repo-diff-layout-inline')).click();
   await expect(host.locator(part('diff-editor'))).not.toHaveClass(/side-by-side/);

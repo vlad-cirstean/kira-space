@@ -26,6 +26,12 @@ test('collections empty state has no duplicate action buttons (D6)', async ({ re
   await expect(page.locator('[data-testid="new-request"]')).toBeVisible();
   await expect(page.locator('[data-testid="new-collection"]')).toBeVisible();
   await expect(page.locator('[data-testid="import-collection"]')).toHaveCount(0);
+  for (const id of ['new-request', 'new-collection']) {
+    await expect(page.locator(`[data-testid="${id}"]`)).toHaveAttribute(
+      'data-variant',
+      /^(?!dialog)/,
+    );
+  }
   await expect(
     page.locator(`${part('side-empty')} [data-slot="button"][data-variant^="dialog"]`),
   ).toHaveCount(0);
@@ -443,6 +449,7 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
   );
   await expect(hover).toBeVisible({ timeout: 15_000 });
 
+  await expect(page.locator(part('app-root')).locator('[data-testid="status-bar"]')).toBeVisible();
   const [escapesRequestPane, escapesMonacoHost, escapesAppRoot, isInBody] = await Promise.all([
     body
       .locator(part('editor-hover'))
@@ -640,6 +647,7 @@ test('the response find bar counts and steps through matches, and Escape clears 
 
   await page.fill('[data-testid="http-find-input"]', 'Ada');
   await expect(page.locator('[data-testid="http-find-count"]')).toHaveText('Match 1 of 2');
+  await expect(page.locator(part('editor-find-match')).first()).toBeAttached();
   await page.click('[data-testid="http-find-next"]');
   await expect(page.locator('[data-testid="http-find-count"]')).toHaveText('Match 2 of 2');
   await expect(page.locator(part('editor-find-current'))).toHaveCount(1);
