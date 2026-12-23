@@ -1,13 +1,17 @@
 //! One drawn snapshot of a tab: the page in display column order with staged changes on top.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::SharedString;
-use kira_grid::{Cell, ColumnKind, GridColumn, Header, KeyMark, RowSource, RowState};
+use kira_grid::{Cell, ColumnKind, GridColumn, Header, KeyMark, Match, RowSource, RowState};
 use kira_studio::page::{TabularPage, TypeClass};
 use kira_studio::pending::{Pending, RowIndex};
+use kira_studio::search::Scan;
 use kira_wire::model::SortSpec;
+
+use super::privacy::Masks;
 
 /// A drawn cell reads no more of a value than this.
 const CELL_BYTES: usize = 8 * 1024;
@@ -26,11 +30,17 @@ pub(crate) fn column_order(page: &TabularPage, wanted: &[String]) -> Vec<usize> 
     order
 }
 
-/// What the header of a tab's columns shows beside the names.
+/// What the source draws over the page's own values.
 #[derive(Default)]
 pub(crate) struct Meta {
     pub(crate) sort: Option<SortSpec>,
     pub(crate) foreign: Vec<String>,
+    pub(crate) masks: Option<Rc<Masks>>,
+    /// The page rows shown, when a search filters them; inserted rows follow.
+    pub(crate) shown: Option<Rc<Vec<usize>>>,
+    pub(crate) scan: Option<Rc<RefCell<Scan>>>,
+    /// Display position of the current match.
+    pub(crate) current: Option<(usize, usize)>,
 }
 
 pub(crate) struct PageSource {
@@ -87,6 +97,23 @@ impl PageSource {
         self.rows.page().row_count
     }
 
+    /// The page row, or insert past the page, drawn at display row `at`.
+    fn data_row(&self, at: u64) -> Option<usize> {
+        let at = usize::try_from(at).ok()?;
+        Some(match &self.meta.shown {
+            Some(shown) => shown
+                .get(at)
+                .copied()
+                .unwrap_or_else(|| self.page_rows() + at - shown.len()),
+            None => at,
+        })
+    }
+
+    /// The mask of `value` in `column`, when the preview hides it.
+    fn masked(&self, column: usize, value: &str) -> Option<String> {
+        self.meta.masks.as_ref()?.apply(self.name(column)?, value)
+    }
+
     /// The staged or loaded value of an existing or inserted row, `None` for NULL.
     pub(crate) fn value(&self, row: usize, column: usize) -> Option<String> {
         let page = self.rows.page();
@@ -132,11 +159,16 @@ impl RowSource for PageSource {
     }
 
     fn row_count(&self) -> u64 {
-        (self.page_rows() + self.pending.inserts().len()) as u64
+        let loaded = self
+            .meta
+            .shown
+            .as_ref()
+            .map_or(self.page_rows(), |s| s.len());
+        (loaded + self.pending.inserts().len()) as u64
     }
 
     fn cell(&self, row: u64, column: usize) -> Cell {
-        let (Ok(row), Some(&source)) = (usize::try_from(row), self.order.get(column)) else {
+        let (Some(row), Some(&source)) = (self.data_row(row), self.order.get(column)) else {
             return Cell::default();
         };
         let page = self.rows.page();
@@ -153,17 +185,25 @@ impl RowSource for PageSource {
             }
             _ => self.value(row, column),
         };
+        let null = text.is_none();
+        let mut text = text.unwrap_or_default();
+        let mask = (!staged).then(|| self.masked(column, &text)).flatten();
+        let masked = mask.is_some() && !null;
+        if let Some(mask) = mask {
+            text = mask;
+        }
         Cell {
-            null: text.is_none(),
-            text: text.unwrap_or_default().into(),
-            masked: false,
+            null,
+            text: text.into(),
+            masked,
             truncated: loaded && !staged && chunk.is_some_and(|c| c.is_truncated(row)),
             staged,
         }
     }
 
     fn copy_text(&self, row: u64, column: usize) -> Option<String> {
-        self.value(usize::try_from(row).ok()?, column)
+        let value = self.value(self.data_row(row)?, column)?;
+        Some(self.masked(column, &value).unwrap_or(value))
     }
 
     fn kind(&self, column: usize) -> ColumnKind {
@@ -201,8 +241,23 @@ impl RowSource for PageSource {
         }
     }
 
+    fn matched(&self, row: u64, column: usize) -> Match {
+        let (Some(scan), Some(data), Some(&source)) =
+            (&self.meta.scan, self.data_row(row), self.order.get(column))
+        else {
+            return Match::None;
+        };
+        if self.meta.current == usize::try_from(row).ok().map(|row| (row, column)) {
+            Match::Current
+        } else if scan.borrow().has(data, source) {
+            Match::Found
+        } else {
+            Match::None
+        }
+    }
+
     fn row_state(&self, row: u64) -> RowState {
-        let Ok(row) = usize::try_from(row) else {
+        let Some(row) = self.data_row(row) else {
             return RowState::Clean;
         };
         if row >= self.page_rows() {

@@ -1,7 +1,9 @@
 //! The grid data view: the `data` tab of a table or view.
 
 mod edit;
+mod find;
 mod menu;
+mod privacy;
 mod source;
 mod tools;
 
@@ -137,12 +139,17 @@ pub(crate) struct DataView {
     rows: Option<Rc<RowIndex>>,
     meta: Option<ObjectMeta>,
     pending: Pending,
+    /// The page rows the grid shows when a search filters them.
+    shown: Option<Rc<Vec<usize>>>,
+    find: find::Find,
+    privacy: privacy::Privacy,
     edit: edit::EditState,
     grid: Entity<GridView>,
     jump: Entity<InputState>,
     filters: tools::Filters,
     reconnecting: bool,
     refresh_key: Option<Registration>,
+    find_key: Option<Registration>,
     /// Dropping it stops waiting for the reply.
     loading: Option<Task<()>>,
     counting: Option<Task<()>>,
@@ -191,6 +198,8 @@ impl DataView {
             }),
         ];
         subscriptions.extend(filters.subscribe(window, cx));
+        let find = find::Find::new(window, cx);
+        subscriptions.push(find.subscribe(window, cx));
         let default = SettingsStore::get(cx).data.default_page_size;
         let mut view = Self {
             tab_id: tab.id.clone(),
@@ -207,18 +216,23 @@ impl DataView {
             rows: None,
             meta: None,
             pending: Pending::default(),
+            shown: None,
+            find,
+            privacy: privacy::Privacy::default(),
             edit: edit::EditState::default(),
             grid,
             jump,
             filters,
             reconnecting: false,
             refresh_key: None,
+            find_key: None,
             loading: None,
             counting: None,
             _subscriptions: subscriptions,
         };
         view.sync_jump(window, cx);
         view.load_if_due(cx);
+        view.load_rules(cx, |_, _| {});
         view
     }
 
@@ -313,6 +327,7 @@ impl DataView {
         let key = self.meta.as_ref().map(|m| m.primary_key.as_slice());
         self.rows = Some(Rc::new(RowIndex::new(Rc::new(page), key)));
         self.edit.clear(&self.grid, cx);
+        self.rescan(cx);
         self.redraw(false, cx);
         if self.meta.is_none() {
             self.describe(cx);
@@ -329,9 +344,14 @@ impl DataView {
             let keys = meta.foreign_keys.iter().flat_map(|k| k.columns.clone());
             keys.collect()
         });
+        self.shown = self.find.filtered().map(Rc::new);
         let meta = Meta {
             sort: self.sort.clone(),
             foreign,
+            masks: self.privacy.masks.clone(),
+            shown: self.shown.clone(),
+            scan: self.find.scan.clone(),
+            current: self.current_match(),
         };
         let empty = say(studio::COMMON_NO_MATCHING_ROWS_EMPTY, cx);
         let source: Rc<dyn RowSource> = Rc::new(PageSource::new(
@@ -349,6 +369,27 @@ impl DataView {
             }
         });
         cx.notify();
+    }
+
+    /// The page row, or insert past the page, at display row `at`.
+    fn data_row(&self, at: u64) -> usize {
+        let at = usize::try_from(at).unwrap_or(usize::MAX);
+        match &self.shown {
+            Some(shown) => shown
+                .get(at)
+                .copied()
+                .unwrap_or_else(|| self.page_rows() + at.saturating_sub(shown.len())),
+            None => at,
+        }
+    }
+
+    /// Where page row or insert `row` is drawn.
+    fn display_row(&self, row: usize) -> Option<usize> {
+        match &self.shown {
+            Some(shown) if row < self.page_rows() => shown.iter().position(|&r| r == row),
+            Some(shown) => Some(shown.len() + row - self.page_rows()),
+            None => Some(row),
+        }
     }
 
     /// Keys for the grid: a failure leaves the badges and jump buttons out, rows still show.
@@ -556,6 +597,15 @@ impl Render for DataView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // Only the drawn tab renders, so it is the one that holds the key.
         let view = cx.entity().downgrade();
+        let find = cx.entity().downgrade();
+        self.find_key = Some(Commands::register(
+            window,
+            ShortcutId::ViewFind,
+            move |window, cx| {
+                find.update(cx, |view, cx| view.open_find(window, cx)).ok();
+            },
+            cx,
+        ));
         self.refresh_key = Some(Commands::register(
             window,
             ShortcutId::ViewRefresh,
@@ -573,7 +623,8 @@ impl Render for DataView {
             .on_key_down(cx.listener(Self::view_key))
             .child(self.head(cx))
             .child(self.toolbar(cx))
-            .child(self.filter_bar(cx));
+            .child(self.filter_bar(cx))
+            .children(self.search_bar(cx));
         if !self.connected(cx) && self.rows.is_none() {
             return root.child(self.disconnected(cx));
         }
@@ -582,6 +633,15 @@ impl Render for DataView {
                 .strip(true)
                 .child(text(say(studio::COMMON_CONNECTION_LOST_DESCRIPTION, cx)));
             root = root.child(mark("grid-stale", strip));
+        }
+        if self.privacy.on() {
+            let why = say(studio::GRID_MASK_PREVIEW_DESCRIPTION, cx);
+            let strip = alert(AlertVariant::Info).strip(true).child(text(why));
+            root = root.child(mark("mask-preview-strip", strip));
+        }
+        if self.shown.as_ref().is_some_and(|s| s.is_empty()) && self.pending.inserts().is_empty() {
+            let none = say(studio::COMMON_NO_MATCHING_ROWS_EMPTY, cx);
+            root = root.child(mark("grid-no-matching-rows", div().child(text(none))));
         }
         if let Some(error) = &self.state.error {
             let strip = alert(AlertVariant::Error)

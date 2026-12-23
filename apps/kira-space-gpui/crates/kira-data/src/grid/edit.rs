@@ -98,7 +98,8 @@ fn detail(error: &EngineError, flag: &str) -> bool {
 
 impl DataView {
     pub(super) fn writable(&self, cx: &mut gpui::App) -> bool {
-        gate::can(&self.connection_id, "writable", cx) && !self.stale(cx)
+        // Masked values must never commit: the preview locks every edit.
+        gate::can(&self.connection_id, "writable", cx) && !self.stale(cx) && !self.privacy.on()
     }
 
     pub(super) fn can_edit(&self, cx: &mut gpui::App) -> bool {
@@ -153,9 +154,11 @@ impl DataView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let (Ok(row), true) = (usize::try_from(row), self.can_edit(cx)) else {
+        if !self.can_edit(cx) {
             return;
-        };
+        }
+        let at_display = row;
+        let row = self.data_row(row);
         let Some(rows) = self.rows.clone() else {
             return;
         };
@@ -179,7 +182,7 @@ impl DataView {
             view.end_edit(matches!(done, Done::Commit), window, cx);
         });
         let at = Pos {
-            row: row as u64,
+            row: at_display,
             column,
         };
         let view = editor.clone().into();
@@ -256,7 +259,7 @@ impl DataView {
         let rows: Vec<usize> = selection
             .rows(count)
             .into_iter()
-            .filter_map(|r| usize::try_from(r).ok())
+            .map(|r| self.data_row(r))
             .collect();
         if matches!(selection, Selection::Rows { .. }) {
             self.delete_rows(&rows, cx);
@@ -318,8 +321,12 @@ impl DataView {
         let columns = rows.page().columns.iter().filter(|c| !c.generated);
         self.pending.add_insert(columns.map(|c| c.name.as_str()));
         self.redraw(true, cx);
+        let added = rows.page().row_count + self.pending.inserts().len() - 1;
+        let Some(row) = self.display_row(added) else {
+            return;
+        };
         let at = Pos {
-            row: (rows.page().row_count + self.pending.inserts().len() - 1) as u64,
+            row: row as u64,
             column: 0,
         };
         self.grid.update(cx, |grid, cx| {
@@ -345,19 +352,20 @@ impl DataView {
         let page_rows = rows.page().row_count;
         let grid = self.grid.read(cx);
         let count = grid.source().row_count();
+        let shown = self.shown.as_deref().map(Vec::as_slice);
         let target = match grid.selection() {
             selection @ Selection::Rows { .. } => {
-                let marked = selection.rows(count);
-                let marked = marked.into_iter().filter_map(|r| usize::try_from(r).ok());
-                PasteTarget::rows(marked.collect(), page_rows)
+                let marked = selection.rows(count).into_iter();
+                PasteTarget::rows(marked.map(|r| self.data_row(r)).collect(), page_rows)
             }
-            Selection::Cells { anchor, .. } => PasteTarget::block(
-                usize::try_from(anchor.row).unwrap_or(0),
-                anchor.column,
-                None,
-                page_rows,
-            ),
-            _ => PasteTarget::block(0, 0, None, page_rows),
+            Selection::Cells { anchor, .. } => {
+                let row = self.data_row(anchor.row);
+                PasteTarget::block(row, anchor.column, shown, page_rows)
+            }
+            _ => {
+                let first = shown.and_then(|s| s.first().copied()).unwrap_or(0);
+                PasteTarget::block(first, 0, shown, page_rows)
+            }
         };
         let names: Vec<String> = self
             .order()

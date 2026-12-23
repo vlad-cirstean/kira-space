@@ -118,7 +118,7 @@ impl DataView {
                         if cut {
                             truncated.insert(described.name.clone());
                         }
-                        Some(self.value_at(row, c))
+                        Some(self.shown_at(row, c))
                     })
                     .collect();
                 RowSnapshot {
@@ -139,9 +139,7 @@ impl DataView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Ok(row) = usize::try_from(row) else {
-            return;
-        };
+        let row = self.data_row(row);
         let items = if matches!(self.grid.read(cx).selection(), Selection::Rows { .. }) {
             self.row_items(row, window, cx)
         } else {
@@ -160,7 +158,7 @@ impl DataView {
         let Some(name) = self.column_name(column) else {
             return Vec::new();
         };
-        let shown = self.value_at(row, column).unwrap_or_default();
+        let shown = self.shown_at(row, column).unwrap_or_default();
         let json = rows_to_json(&self.snapshots(&[row], &[column]));
         let editable = self.can_edit(cx)
             && self.rows.as_ref().is_some_and(|rows| {
@@ -379,8 +377,9 @@ impl DataView {
             say(studio::COPY_COLUMN_NAME_LABEL, cx),
             move |cx| write_clipboard(copied.clone(), cx),
         ));
-        let values: Vec<String> = (0..self.page_rows())
-            .map(|row| self.value_at(row, column).unwrap_or_default())
+        let count = self.shown.as_ref().map_or(self.page_rows(), |s| s.len());
+        let values: Vec<String> = (0..count as u64)
+            .map(|at| self.shown_at(self.data_row(at), column).unwrap_or_default())
             .collect();
         let values = values.join("\n");
         items.push(with(
@@ -391,7 +390,17 @@ impl DataView {
             ),
             ShortcutId::GridCopy,
         ));
+        items.push(MenuItem::Separator);
+        items.push(self.mask_submenu(&name, window, cx));
         self.open_menu(at, items, window, cx);
+    }
+
+    /// The value as the grid shows it: what may leave the app.
+    fn shown_at(&self, row: usize, column: usize) -> Option<String> {
+        let value = self.value_at(row, column)?;
+        let masks = self.privacy.masks.as_ref();
+        let masked = masks.and_then(|m| m.apply(&self.column_name(column)?, &value));
+        Some(masked.unwrap_or(value))
     }
 
     pub(super) fn preview_panel(&self, cx: &mut Context<Self>) -> Option<AnyElement> {

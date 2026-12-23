@@ -406,6 +406,31 @@ impl DataView {
                     cx.notify();
                 })),
             );
+        bar = bar.child(
+            button(
+                "toolbar-search",
+                "search",
+                say(common::ACTION_SEARCH_LABEL, cx),
+            )
+            .disabled(!has_page)
+            .pressed(self.find.open)
+            .on_press(press(|view, window, cx| view.open_find(window, cx))),
+        );
+        if self.privacy.has_rules() {
+            let tooltip = if !self.pending.is_empty() {
+                studio::GRID_MASK_PREVIEW_PENDING_FIRST_TOOLTIP
+            } else if self.privacy.on() {
+                studio::GRID_MASK_PREVIEW_OFF_TOOLTIP
+            } else {
+                studio::GRID_MASK_PREVIEW_ON_TOOLTIP
+            };
+            bar = bar.child(
+                button("toolbar-mask-preview", "shield", say(tooltip, cx))
+                    .disabled(!self.pending.is_empty() && !self.privacy.on())
+                    .pressed(self.privacy.on())
+                    .on_press(press(|view, _, cx| view.toggle_mask_preview(cx))),
+            );
+        }
         let writable = self.writable(cx);
         let edits = self.can_edit(cx);
         let marked = self.selected_rows(cx);
@@ -511,7 +536,7 @@ impl DataView {
         let grid = self.grid.read(cx);
         let count = grid.source().row_count();
         let rows = grid.selection().rows(count).into_iter();
-        rows.filter_map(|r| usize::try_from(r).ok()).collect()
+        rows.map(|r| self.data_row(r)).collect()
     }
 
     fn sizes_menu(&self, at: Point<Pixels>, cx: &mut Context<Self>) -> AnyElement {
