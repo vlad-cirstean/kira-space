@@ -8,7 +8,9 @@ use gpui::{
     ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
 };
 use kira_ade_state::board::graph::{BranchGraph, is_draft, short_branch_name};
-use kira_ade_state::board::rebase::{ActKind, Fix, RowAction, fix_items, rebase_acts, row_actions};
+use kira_ade_state::board::rebase::{
+    ActKind, Fix, RowAction, base_name, fix_items, rebase_acts, row_actions,
+};
 use kira_ade_state::board::review::{ReviewTip, review_choice};
 use kira_ade_state::board::tags::{
     Chip, PrLook, Tag, TagInput, Tone, branch_tag, deployment_chips, integration_chips, pr_look,
@@ -22,7 +24,7 @@ use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{
     BadgeVariant, ButtonSize, ButtonVariant, Hue, action_button, badge, colour_chip,
 };
-use kira_ui::overlay::{tooltip, tooltip_card};
+use kira_ui::overlay::{TooltipCard, tooltip, tooltip_card};
 use kira_ui::tokens::{Colour, colours};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{Branch, ChangeRequest};
@@ -71,6 +73,7 @@ pub(super) struct BranchLine {
     deployed: Vec<Chip>,
     pub(super) branch_url: String,
     actions: Vec<RowAction>,
+    start_tip: String,
     /// The menu's fixes; `None` for a branch that is not mine.
     pub(super) fixes: Option<Vec<Fix>>,
     /// Whether Review code can open, and why.
@@ -152,6 +155,7 @@ pub(super) struct LineInput<'a> {
     /// The repo's integration branches.
     pub(super) targets: &'a [String],
     pub(super) had_session: bool,
+    pub(super) names: &'a [(&'static str, Arg)],
 }
 
 impl BranchLine {
@@ -199,6 +203,7 @@ impl BranchLine {
             }),
             base: base_of(branch, graph, input.tags.main_name),
             context: context_of(branch, graph, input.request, cx),
+            start_tip: t(cx, space::ADE_BOARD_BRANCH_TAG_START_TOOLTIP, input.names),
             actions: row_actions(&tag, branch, &acts, input.had_session),
             fixes: fix_items(
                 branch,
@@ -208,8 +213,10 @@ impl BranchLine {
                 tags.unpushed,
                 tags.main_name,
             ),
-            review: review_choice(branch, graph, tags.main_name)
-                .map(|(disabled, tip)| (disabled, review_tip(&tip, cx))),
+            review: review_choice(branch).map(|(disabled, tip)| {
+                let base = base_name(branch, graph, tags.main_name);
+                (disabled, review_tip(tip, &branch.name, &base, cx))
+            }),
             tag,
             branch_url: input.branch_url,
             pr: input.request.map(|request| {
@@ -502,27 +509,23 @@ fn chip_line(testid: &'static str, chip: &Chip) -> impl IntoElement + use<> {
 
 const ROW_GROUP: &str = "ade-branch-row";
 
-fn review_tip(tip: &ReviewTip, cx: &App) -> String {
-    let (message, args) = match tip {
-        ReviewTip::CreateFirst => (space::ADE_BOARD_REVIEW_CHOICE_CREATE_FIRST_TOOLTIP, vec![]),
-        ReviewTip::BaseMissing { base } => (
-            space::ADE_REBASE_BASE_MISSING_TOOLTIP,
-            vec![("base", text_of(base))],
-        ),
-        ReviewTip::Nothing { base, branch } => (
-            space::ADE_BOARD_REVIEW_CHOICE_NOTHING_TOOLTIP,
-            vec![("base", text_of(base)), ("branch", text_of(branch))],
-        ),
-        ReviewTip::Uncommitted { count: n } => (
+fn review_tip(tip: ReviewTip, branch: &str, base: &str, cx: &App) -> String {
+    let (message, changes) = match tip {
+        ReviewTip::CreateFirst => (space::ADE_BOARD_REVIEW_CHOICE_CREATE_FIRST_TOOLTIP, 0),
+        ReviewTip::BaseMissing => (space::ADE_REBASE_BASE_MISSING_TOOLTIP, 0),
+        ReviewTip::Nothing => (space::ADE_BOARD_REVIEW_CHOICE_NOTHING_TOOLTIP, 0),
+        ReviewTip::Uncommitted { count } => (
             space::ADE_BOARD_REVIEW_CHOICE_REVIEW_UNCOMMITTED_TOOLTIP,
-            vec![("count", count(*n))],
+            count,
         ),
-        ReviewTip::Mixed { count: n } => (
-            space::ADE_BOARD_REVIEW_CHOICE_REVIEW_MIXED_TOOLTIP,
-            vec![("count", count(*n))],
-        ),
-        ReviewTip::Review => (space::ADE_BOARD_REVIEW_CHOICE_REVIEW_TOOLTIP, vec![]),
+        ReviewTip::Mixed { count } => (space::ADE_BOARD_REVIEW_CHOICE_REVIEW_MIXED_TOOLTIP, count),
+        ReviewTip::Review => (space::ADE_BOARD_REVIEW_CHOICE_REVIEW_TOOLTIP, 0),
     };
+    let args = [
+        ("branch", text_of(branch)),
+        ("base", text_of(base)),
+        ("count", count(changes)),
+    ];
     t(cx, message, &args)
 }
 
@@ -531,24 +534,24 @@ struct Face {
     testid: &'static str,
     icon: &'static str,
     label: String,
-    tip: String,
+    tip: TooltipCard,
     disabled: bool,
 }
 
-fn face(action: &RowAction, cx: &App) -> Face {
+fn face(action: &RowAction, start_tip: &str, cx: &App) -> Face {
     match action {
         RowAction::ForcePush => Face {
             testid: "ade-force-push",
             icon: "repo-force-push",
             label: t(cx, common::FORCE_PUSH_LABEL, &[]),
-            tip: "git push --force-with-lease".to_string(),
+            tip: tooltip_card("git push --force-with-lease".to_string()),
             disabled: false,
         },
         RowAction::Start => Face {
             testid: "ade-start",
             icon: "debug-start",
             label: t(cx, common::ACTION_START_LABEL, &[]),
-            tip: t(cx, space::ADE_BOARD_BRANCH_TAG_START_TOOLTIP, &[]),
+            tip: tooltip_card(start_tip.to_string()),
             disabled: false,
         },
         RowAction::Act(act) => {
@@ -561,7 +564,7 @@ fn face(action: &RowAction, cx: &App) -> Face {
                 testid,
                 icon,
                 label: acts::short_label(act, cx),
-                tip: acts::tip(act, cx),
+                tip: acts::tip_card(act, cx),
                 disabled: act.disabled,
             }
         }
@@ -579,11 +582,12 @@ fn split(actions: &[RowAction]) -> (&[RowAction], &[RowAction]) {
 
 fn action_of(
     row_id: &str,
+    start_tip: &str,
     action: &RowAction,
     view: &Entity<PlanView>,
     cx: &App,
 ) -> impl IntoElement + use<> {
-    let face = face(action, cx);
+    let face = face(action, start_tip, cx);
     let key = match action {
         RowAction::Act(act) => act.id,
         _ => face.testid,
@@ -596,7 +600,7 @@ fn action_of(
         .name(face.label)
         .size(ButtonSize::KiraIcon)
         .disabled(face.disabled)
-        .tooltip(tooltip_card(face.tip))
+        .tooltip(face.tip)
         .on_press(move |window, cx| {
             view.update(cx, |this, cx| {
                 this.row_action(&branch, &action, window, cx);
@@ -634,7 +638,11 @@ fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> impl IntoElem
             .flex()
             .invisible()
             .group_hover(ROW_GROUP, |style| style.visible())
-            .children(hovered.iter().map(|a| action_of(&row.id, a, view, cx)))
+            .children(
+                hovered
+                    .iter()
+                    .map(|a| action_of(&row.id, &row.start_tip, a, view, cx)),
+            )
             .children(review);
         mark("ade-branch-actions", cluster)
     });
@@ -642,7 +650,11 @@ fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> impl IntoElem
         .flex()
         .flex_none()
         .items_center()
-        .children(pinned.iter().map(|a| action_of(&row.id, a, view, cx)))
+        .children(
+            pinned
+                .iter()
+                .map(|a| action_of(&row.id, &row.start_tip, a, view, cx)),
+        )
         .children(cluster)
 }
 

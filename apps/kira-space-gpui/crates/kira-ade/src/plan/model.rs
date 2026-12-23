@@ -114,6 +114,8 @@ pub(super) struct Inputs<'a> {
     pub(super) repos: &'a [Repo],
     pub(super) show_all: bool,
     pub(super) show_history: bool,
+    /// The `{agent}` and `{product}` of a message.
+    pub(super) names: &'a [(&'static str, Arg)],
 }
 
 /// The local ISO date of an epoch time.
@@ -243,6 +245,7 @@ impl Cards<'_> {
                         .iter()
                         .find(|r| r.code_repo_id == branch.code_repo_id)
                         .map_or(&[], |r| r.integration_branches.as_slice()),
+                    names: self.inputs.names,
                     had_session: self
                         .inputs
                         .sessions

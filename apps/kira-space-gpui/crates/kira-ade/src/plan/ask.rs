@@ -35,6 +35,8 @@ use super::add::{combobox_labels, watched};
 use super::model::repo_label;
 use crate::text::count;
 
+type Names = [(&'static str, Arg); 2];
+
 type Read<A, T> = Option<(A, Query<T>, Subscription)>;
 
 pub(super) struct Asking {
@@ -346,6 +348,7 @@ impl PlanView {
         let template = self.template(&facts, cx);
         let sessions = self.sessions(cx);
         let agent = self.agent_label(cx);
+        let names = self.agent_args(cx);
         let graph = BranchGraph::new(&facts.board);
         let asking = self.asking.as_mut()?;
         let message = asking.message.clone().unwrap_or(template);
@@ -394,7 +397,7 @@ impl PlanView {
             },
         );
 
-        let mut body = div().flex().flex_col().gap_3();
+        let mut body = div().w_full().flex().flex_col().gap_3();
         if !busy_rows.is_empty() {
             body = body.child(self.busy_alert(&busy_rows, overridden, cx));
         }
@@ -430,7 +433,9 @@ impl PlanView {
         if spec.kind == Kind::Archive {
             body = body.child(mark(
                 "ade-dialog-risk",
-                div().child(alert(AlertVariant::Warn).child(text(risk_line(&facts, spec, cx)))),
+                div().child(
+                    alert(AlertVariant::Warn).child(text(risk_line(&facts, spec, &names, cx))),
+                ),
             ));
         }
         for (index, target) in spec.targets.iter().enumerate() {
@@ -454,7 +459,7 @@ impl PlanView {
                         });
                     })
             });
-            let label = t(cx, space::ADE_AGENT_DIALOG_MESSAGE_LABEL, &[]);
+            let label = t(cx, space::ADE_AGENT_DIALOG_MESSAGE_LABEL, &names);
             body = body.child(
                 div()
                     .flex()
@@ -483,11 +488,11 @@ impl PlanView {
             body = body.child(error_line("ade-dialog-error", message));
         }
 
-        let title = dialog_title(spec, &asking.act_title, cx);
+        let title = dialog_title(spec, &asking.act_title, &names, cx);
         let send = if asking.waiting_setup {
             t(cx, space::ADE_AGENT_DIALOG_STARTS_WHEN_READY_LOADING, &[])
         } else {
-            send_label(spec, overridden, noop, cx)
+            send_label(spec, overridden, noop, &names, cx)
         };
         let view = cx.entity();
         let footer_send = action_button("ade-dialog-send")
@@ -511,7 +516,7 @@ impl PlanView {
                 .tooltip(tooltip_card(t(
                     cx,
                     space::ADE_AGENT_DIALOG_DELETE_ANYWAY_TOOLTIP,
-                    &[],
+                    &names,
                 )))
                 .on_press(move |window, cx| {
                     view.update(cx, |this, cx| this.delete_anyway(window, cx));
@@ -668,8 +673,8 @@ impl PlanView {
         let chosen = SharedString::from(rules::resolved_choice(sessions, target));
         let testid = SharedString::from(format!("ade-dialog-target-{index}"));
         let view = cx.entity();
-        let group =
-            toggle_group(testid.clone(), items, vec![chosen]).on_change(move |picked, _, cx| {
+        let group = toggle_group(format!("{testid}-group"), items, vec![chosen]).on_change(
+            move |picked, _, cx| {
                 let Some(choice) = picked.first().map(ToString::to_string) else {
                     return;
                 };
@@ -683,7 +688,8 @@ impl PlanView {
                         cx.notify();
                     }
                 });
-            });
+            },
+        );
         let row = div()
             .flex()
             .items_center()
@@ -843,7 +849,7 @@ fn base_options(
     (out, groups)
 }
 
-fn dialog_title(spec: &Spec, act_title: &str, cx: &App) -> String {
+fn dialog_title(spec: &Spec, act_title: &str, names: &Names, cx: &App) -> String {
     match &spec.kind {
         Kind::Merge { target, stale } => t(
             cx,
@@ -854,14 +860,14 @@ fn dialog_title(spec: &Spec, act_title: &str, cx: &App) -> String {
             },
             &[("target", Arg::Text(target.clone()))],
         ),
-        Kind::Start => t(cx, space::ADE_AGENT_DIALOG_START_TITLE, &[]),
+        Kind::Start => t(cx, space::ADE_AGENT_DIALOG_START_TITLE, names),
         Kind::Archive => t(cx, space::ADE_AGENT_DIALOG_ARCHIVE_TITLE, &[]),
         Kind::ChangeBase { .. } => t(cx, space::ADE_AGENT_DIALOG_CHANGE_BASE_TITLE, &[]),
         Kind::Rebase | Kind::Queue => act_title.to_string(),
     }
 }
 
-fn send_label(spec: &Spec, overridden: bool, noop: bool, cx: &App) -> String {
+fn send_label(spec: &Spec, overridden: bool, noop: bool, names: &Names, cx: &App) -> String {
     let draft = spec.kind == (Kind::ChangeBase { draft: true });
     let message = if overridden {
         space::ADE_AGENT_DIALOG_SEND_ANYWAY_LABEL
@@ -877,10 +883,10 @@ fn send_label(spec: &Spec, overridden: bool, noop: bool, cx: &App) -> String {
             Kind::Merge { .. } => space::ADE_AGENT_DIALOG_SEND_LABEL,
         }
     };
-    t(cx, message, &[])
+    t(cx, message, names)
 }
 
-fn risk_line(facts: &Facts, spec: &Spec, cx: &App) -> String {
+fn risk_line(facts: &Facts, spec: &Spec, names: &Names, cx: &App) -> String {
     let parts: Vec<String> = spec
         .risk
         .iter()
@@ -925,6 +931,6 @@ fn risk_line(facts: &Facts, spec: &Spec, cx: &App) -> String {
     t(
         cx,
         space::ADE_AGENT_DIALOG_RISK_BODY,
-        &[("risk", Arg::Text(parts.join(" · ")))],
+        &[("risk", Arg::Text(parts.join(" · "))), names[0].clone()],
     )
 }

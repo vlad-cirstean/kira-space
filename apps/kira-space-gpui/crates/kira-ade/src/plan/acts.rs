@@ -1,10 +1,13 @@
 //! The words of a rebase act: its menu label, its button label and its tooltip.
 
-use gpui::App;
+use gpui::{App, IntoElement as _, ParentElement as _, Styled as _, div};
 use kira_ade_state::board::rebase::{Act, ActKind, Tip};
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
+use kira_ui::controls::{BadgeVariant, badge};
+use kira_ui::overlay::{TooltipCard, tooltip_card};
+use kira_ui::text;
 
 pub(super) fn label(act: &Act, cx: &App) -> String {
     let message = match act.id {
@@ -26,38 +29,70 @@ pub(super) fn short_label(act: &Act, cx: &App) -> String {
     t(cx, message, &[])
 }
 
+/// Stands in for the base while the sentence renders, so the chip can take its place.
+const SLOT: char = '\u{1}';
+
+/// The tooltip of an act's button: its sentence with the base as a branch chip.
+pub(super) fn tip_card(act: &Act, cx: &App) -> TooltipCard {
+    let sentence = sentence(act, &SLOT.to_string(), cx);
+    let base = act.base.clone();
+    let Some((before, after)) = sentence.split_once(SLOT) else {
+        return tooltip_card(sentence);
+    };
+    let (before, after) = (before.to_string(), after.to_string());
+    tooltip_card(String::new()).body(move || {
+        div()
+            .flex()
+            .flex_row()
+            .flex_wrap()
+            .items_center()
+            .child(text(before.clone()))
+            .child(
+                badge("branch-chip")
+                    .variant(BadgeVariant::Info)
+                    .icon("git-branch")
+                    .attr("var", "base")
+                    .label(base.clone()),
+            )
+            .child(text(after.clone()))
+            .into_any_element()
+    })
+}
+
 pub(super) fn tip(act: &Act, cx: &App) -> String {
+    let base = match &act.tip {
+        Tip::BaseMissing { base }
+        | Tip::Onto { base, .. }
+        | Tip::SharesFile { base, .. }
+        | Tip::ConflictWith { base, .. }
+        | Tip::ChangeBase { base, .. }
+        | Tip::ChangeBaseDraft { base } => base,
+    };
+    sentence(act, base, cx)
+}
+
+fn sentence(act: &Act, base: &str, cx: &App) -> String {
     let text = |name: &'static str, value: &str| (name, Arg::Text(value.to_string()));
-    match &act.tip {
-        Tip::BaseMissing { base } => t(
-            cx,
-            space::ADE_REBASE_BASE_MISSING_TOOLTIP,
-            &[text("base", base)],
-        ),
-        Tip::Onto { branch, base } => t(
-            cx,
-            space::ADE_REBASE_ONTO_TOOLTIP,
-            &[text("branch", branch), text("base", base)],
-        ),
-        Tip::SharesFile { base, file } => t(
-            cx,
+    let (message, extra) = match &act.tip {
+        Tip::BaseMissing { .. } => (space::ADE_REBASE_BASE_MISSING_TOOLTIP, None),
+        Tip::Onto { branch, .. } => (space::ADE_REBASE_ONTO_TOOLTIP, Some(text("branch", branch))),
+        Tip::SharesFile { file, .. } => (
             space::ADE_REBASE_SHARES_FILE_TOOLTIP,
-            &[text("base", base), text("file", file)],
+            Some(text("file", file)),
         ),
-        Tip::ConflictWith { base, files } => t(
-            cx,
+        Tip::ConflictWith { files, .. } => (
             space::ADE_REBASE_CONFLICT_WITH_TOOLTIP,
-            &[text("base", base), text("files", &files.join(", "))],
+            Some(text("files", &files.join(", "))),
         ),
-        Tip::ChangeBase { branch, base } => t(
-            cx,
+        Tip::ChangeBase { branch, .. } => (
             space::ADE_REBASE_CHANGE_BASE_TOOLTIP,
-            &[text("branch", branch), text("base", base)],
+            Some(text("branch", branch)),
         ),
-        Tip::ChangeBaseDraft { base } => t(
-            cx,
-            space::ADE_REBASE_CHANGE_BASE_DRAFT_TOOLTIP,
-            &[text("base", base)],
-        ),
-    }
+        Tip::ChangeBaseDraft { .. } => (space::ADE_REBASE_CHANGE_BASE_DRAFT_TOOLTIP, None),
+    };
+    let args: Vec<_> = [Some(text("base", base)), extra]
+        .into_iter()
+        .flatten()
+        .collect();
+    t(cx, message, &args)
 }

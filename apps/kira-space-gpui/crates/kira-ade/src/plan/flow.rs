@@ -507,11 +507,12 @@ async fn deliver(
             let done = started.clone();
             let watched = tab_id.clone();
             let watching = cx.observe(&store, move |_, store, cx| {
-                let starting = store
+                // The open answers with the shell; the terminal runs from its first output.
+                let opening = store
                     .read(cx)
                     .session(&watched)
-                    .is_some_and(|s| s.status == Status::Starting);
-                if !starting {
+                    .is_some_and(|s| s.status == Status::Starting && s.shell.is_empty());
+                if !opening {
                     done.finish();
                 }
             });

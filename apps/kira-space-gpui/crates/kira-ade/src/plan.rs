@@ -254,6 +254,19 @@ impl PlanView {
             )
     }
 
+    /// The `{agent}` and `{product}` of a message.
+    fn agent_args(&self, cx: &App) -> [(&'static str, Arg); 2] {
+        let product = self
+            .queries
+            .as_ref()
+            .and_then(|q| q.agent.state(cx).data)
+            .map_or_else(|| self.agent_label(cx), |info| info.product_label.clone());
+        [
+            ("agent", Arg::Text(self.agent_label(cx))),
+            ("product", Arg::Text(product)),
+        ]
+    }
+
     fn repos(&self, cx: &Context<Self>) -> Vec<Repo> {
         self.queries
             .as_ref()
@@ -297,7 +310,9 @@ impl PlanView {
             .collect();
         let requests = queries.change_requests.state(cx).data;
         let sessions = self.sessions(cx);
+        let names = self.agent_args(cx);
         let inputs = Inputs {
+            names: &names,
             board,
             sessions: &sessions,
             history: queries
