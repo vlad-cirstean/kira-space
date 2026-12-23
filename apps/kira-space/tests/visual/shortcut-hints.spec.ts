@@ -1,4 +1,5 @@
-import { expect, studioTest, test } from '../ui/fixtures';
+import { expect } from '@playwright/test';
+import { studioTest, test } from '../ui/fixtures';
 import {
   connectAndExpand,
   connectionCreateArgs,

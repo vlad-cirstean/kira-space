@@ -1,8 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
+import { webPage } from '@workbench/testing/ui/driver/web';
+import { webLocator } from '@workbench/testing/ui/webOnly';
 import type { ControlSnapshot } from '../ipc/support/types';
-import { expect, reviewTest, studioTest, taskFilesWindowTest, test } from '../ui/fixtures';
+import { reviewTest, studioTest, taskFilesWindowTest, test } from '../ui/fixtures';
 import { modeTab, savedHttpRequest } from '../ui/studio/support/apiMode';
 import { openVariablesTab } from '../ui/studio/support/apiRows';
 import { connectionCreateArgs, createConnection } from '../ui/studio/support/connect';
@@ -57,7 +60,7 @@ studioTest('studio: tree groups, data head and tabs', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control, stream: FIXTURE.port });
   await page.setViewportSize({ width: 1400, height: 900 });
   await createConnection(page, 'postgres', 'Orders DB');
-  const conn = connectionRow(page, 'Orders DB');
+  const conn = webLocator(connectionRow(page, 'Orders DB'));
   await expect(conn).toBeVisible();
   await conn.click({ button: 'right' });
   await page.click(t('menu-item-connect'));
@@ -337,7 +340,7 @@ test('ade: add link target repo chip', async ({ relaunch }) => {
 });
 
 reviewTest('ade: review window title bar with repo chip', async ({ relaunch }) => {
-  const { page } = await openWindow(relaunch);
+  const page = webPage((await openWindow(relaunch)).page);
   await page.setViewportSize({ width: 1400, height: 900 });
   await expect(page.locator(t('ade-task-band'))).toBeVisible();
   await shot(page, page.locator(t('ade-task-band')), 'ade-review-bar');

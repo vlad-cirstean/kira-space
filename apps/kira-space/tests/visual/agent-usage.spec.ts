@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '../ui/fixtures';
+import { expect } from '@playwright/test';
+import { test } from '../ui/fixtures';
 import { FIXED_NOW, openPlan } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 

@@ -5,6 +5,7 @@ import {
   measureFlick,
   RssSampler,
 } from '@workbench/testing/ui/perfProbe';
+import { webLocator } from '@workbench/testing/ui/webOnly';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../../ui/fixtures';
 import { connectAndExpand, connectionCreateArgs } from '../../ui/studio/support/connect';
@@ -68,7 +69,7 @@ test('perf: data grid, 10k rows, momentum flicks', async ({ relaunch }, info) =>
   await (await findRow(page, BIG_ROWS_PATH)).dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await page.click('[data-testid="page-size-10000"]');
-  const viewport = gridScroller(page);
+  const viewport = webLocator(gridScroller(page));
   await expect
     .poll(() => viewport.evaluate((el) => el.scrollHeight), { timeout: 15_000 })
     .toBeGreaterThan(200_000);

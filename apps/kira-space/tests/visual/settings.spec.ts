@@ -1,4 +1,5 @@
-import { expect, test } from '../ui/fixtures';
+import { expect } from '@playwright/test';
+import { test } from '../ui/fixtures';
 
 // No shared openSettings() helper exists; repo-workspace.spec.ts inlines the same two lines.
 const sections = ['Appearance', 'Git', 'Advanced'] as const;

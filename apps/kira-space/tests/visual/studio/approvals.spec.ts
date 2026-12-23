@@ -1,6 +1,7 @@
+import { expect } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../../ui/fixtures';
+import { studioTest as test } from '../../ui/fixtures';
 import { withTimes } from '../../ui/studio/support/keptTimes';
 import { contract } from '../../ui/support/contract';
 import { settleFonts } from './support/settle';

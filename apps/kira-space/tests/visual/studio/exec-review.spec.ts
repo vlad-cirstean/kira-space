@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../../ui/fixtures';
+import { studioTest as test } from '../../ui/fixtures';
 import { contract } from '../../ui/support/contract';
 import { IPC } from '../../ui/support/ipcChannels';
 import { settleFonts } from './support/settle';

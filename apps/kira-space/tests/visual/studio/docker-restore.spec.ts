@@ -1,4 +1,5 @@
-import { expect, studioTest as test } from '../../ui/fixtures';
+import { expect } from '@playwright/test';
+import { studioTest as test } from '../../ui/fixtures';
 import { openDocker, setupDocker } from '../../ui/studio/support/dockerFixture';
 import { contract } from '../../ui/support/contract';
 import { settleFonts } from './support/settle';

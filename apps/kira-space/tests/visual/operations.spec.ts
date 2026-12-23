@@ -1,4 +1,5 @@
-import { expect, test } from '../ui/fixtures';
+import { expect } from '@playwright/test';
+import { test } from '../ui/fixtures';
 import { gitOp } from '../ui/support/dbOps';
 import { IPC } from '../ui/support/ipcChannels';
 

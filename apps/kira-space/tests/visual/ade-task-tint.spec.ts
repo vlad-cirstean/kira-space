@@ -1,4 +1,6 @@
-import { expect, reviewTest, test } from '../ui/fixtures';
+import { expect } from '@playwright/test';
+import { webPage } from '@workbench/testing/ui/driver/web';
+import { reviewTest, test } from '../ui/fixtures';
 import { openPlan, openTask } from '../ui/support/adeV2';
 import { openWindow } from '../ui/support/reviewWindow';
 
@@ -28,7 +30,7 @@ test('task band: details header', async ({ relaunch }) => {
 });
 
 reviewTest('task band: review window title bar', async ({ relaunch }) => {
-  const { page } = await openWindow(relaunch);
+  const page = webPage((await openWindow(relaunch)).page);
   await page.setViewportSize({ width: 1400, height: 900 });
   await expect(page.locator(t('ade-task-band'))).toBeVisible();
   await expect(page.locator(t('ade-task-band'))).toHaveScreenshot('task-tint-review.png');

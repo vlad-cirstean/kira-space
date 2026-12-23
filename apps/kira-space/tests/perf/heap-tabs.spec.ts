@@ -1,3 +1,4 @@
+import { webPage } from '@workbench/testing/ui/driver/web';
 import {
   closeAllTabs,
   type HeapTab,
@@ -107,17 +108,19 @@ const CONTROL: ControlSnapshot[] = [
 
 test('heap: repo graph, repo file, diff', async ({ relaunch }) => {
   let control: KiraApp['control'] | undefined;
-  const page = await openPortGraph(
-    async (o) => {
-      const app = await relaunch(o);
-      control = app.control;
-      return app;
-    },
-    {
-      chunks: singleRowChunks(manyRows(300)),
-      results: { 'refs.list': refsAtTip(manyRowShas(0)) },
-      control: CONTROL,
-    },
+  const page = webPage(
+    await openPortGraph(
+      async (o) => {
+        const app = await relaunch(o);
+        control = app.control;
+        return app;
+      },
+      {
+        chunks: singleRowChunks(manyRows(300)),
+        results: { 'refs.list': refsAtTip(manyRowShas(0)) },
+        control: CONTROL,
+      },
+    ),
   );
   await page.clock.install();
   const tabs: HeapTab[] = [

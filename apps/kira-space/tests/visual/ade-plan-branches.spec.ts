@@ -1,4 +1,5 @@
-import { expect, test } from '../ui/fixtures';
+import { expect } from '@playwright/test';
+import { test } from '../ui/fixtures';
 import { adeBoard, openPlan, revealRow } from '../ui/support/adeV2';
 import { IPC } from '../ui/support/ipcChannels';
 

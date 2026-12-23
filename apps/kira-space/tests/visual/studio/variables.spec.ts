@@ -1,5 +1,6 @@
+import { expect } from '@playwright/test';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../../ui/fixtures';
+import { studioTest as test } from '../../ui/fixtures';
 import { openHttpMode, savedHttpRequest } from '../../ui/studio/support/apiMode';
 import { openVariablesTab } from '../../ui/studio/support/apiRows';
 import { IPC } from '../../ui/support/ipcChannels';

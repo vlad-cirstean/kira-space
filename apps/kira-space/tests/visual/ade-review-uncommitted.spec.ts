@@ -1,4 +1,5 @@
-import { expect, reviewTest } from '../ui/fixtures';
+import { expect } from '@playwright/test';
+import { reviewTest } from '../ui/fixtures';
 import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
 import { GIT, reviewControl, t, target } from '../ui/support/reviewHunkDiff';

@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { CAPTURE_LAUNCH } from '@workbench/testing/screenshots/capture';
+import { webLocator } from '@workbench/testing/ui/webOnly';
 import { defaultSettings } from '../../frontend/src/state/settingsDomain';
 import { expect, studioTest as test } from '../ui/fixtures';
 import { connectAndExpand } from '../ui/studio/support/connect';
@@ -203,7 +204,9 @@ test('gpui reference grid', async ({ relaunch }) => {
   await shot(grid, 'grid-selection');
 
   await gridCell(page, 0, 'col1').dblclick();
-  const editor = gridCell(page, 0, 'col1').locator('input, textarea').first();
+  const editor = webLocator(gridCell(page, 0, 'col1'))
+    .locator('input, textarea')
+    .first();
   await expect(editor).toBeVisible();
   await settle(page);
   // The value panel opens under the grid and shortens it.

@@ -1,3 +1,4 @@
+import { webLocator } from '@workbench/testing/ui/webOnly';
 import { expect, studioTest as test } from '../../ui/fixtures';
 import { gridScroller } from '../../ui/studio/support/grid';
 import { CONTROL, connectAndOpenSpikeGrid, PORT } from '../../ui/studio/support/spikeGrid';
@@ -31,7 +32,7 @@ test('perf: grid scroll dispatch per axis', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await page.setViewportSize({ width: 1440, height: 900 });
   await connectAndOpenSpikeGrid(page);
-  const viewport = gridScroller(page);
+  const viewport = webLocator(gridScroller(page));
   const cells = await viewport.evaluate((el) => el.querySelectorAll('.slick-cell').length);
   console.log(`PERF axis mounted cells ${cells}`);
 

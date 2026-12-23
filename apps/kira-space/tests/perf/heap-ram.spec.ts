@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
+import { webPage } from '@workbench/testing/ui/driver/web';
 import { closeAllTabs } from '@workbench/testing/ui/heapProbe';
 import { diffSnapshotFiles } from '@workbench/testing/ui/heapSnapshot';
 import { MemSampler, type MemStep, runMemSteps, SNAPSHOTS } from '@workbench/testing/ui/memProbe';
@@ -283,11 +284,13 @@ async function openGraphWithFiles(
   relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch'],
   kind: 'repo-file' | 'repo-diff',
 ) {
-  return openPortGraph(async (o) => relaunch(o), {
-    chunks: singleRowChunks(manyRows(300)),
-    results: { 'refs.list': refsAtTip(manyRowShas(0)) },
-    control: fileControl(kind),
-  });
+  return webPage(
+    await openPortGraph(async (o) => relaunch(o), {
+      chunks: singleRowChunks(manyRows(300)),
+      results: { 'refs.list': refsAtTip(manyRowShas(0)) },
+      control: fileControl(kind),
+    }),
+  );
 }
 
 test('ram: repo-file', async ({ relaunch }, info) => {

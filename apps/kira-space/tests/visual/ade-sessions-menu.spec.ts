@@ -1,4 +1,5 @@
-import { expect, test } from '../ui/fixtures';
+import { expect } from '@playwright/test';
+import { test } from '../ui/fixtures';
 import { openPlan } from '../ui/support/adeV2';
 
 // The Sessions dropdown of a task, a stopped row highlighted.

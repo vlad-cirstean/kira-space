@@ -1,4 +1,5 @@
-import { expect, studioTest as test } from '../../ui/fixtures';
+import { expect } from '@playwright/test';
+import { studioTest as test } from '../../ui/fixtures';
 import { modeTab } from '../../ui/studio/support/apiMode';
 import { contract } from '../../ui/support/contract';
 import { IPC } from '../../ui/support/ipcChannels';

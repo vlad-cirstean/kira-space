@@ -1,4 +1,5 @@
-import { expect, studioTest as test } from '../../ui/fixtures';
+import { expect } from '@playwright/test';
+import { studioTest as test } from '../../ui/fixtures';
 import { openPrivacyTab } from '../../ui/studio/support/privacyTab';
 
 // The connection Privacy tab at rest: two rules (one naming a table), column review with one

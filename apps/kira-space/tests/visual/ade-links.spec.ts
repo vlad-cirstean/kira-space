@@ -1,4 +1,6 @@
-import { expect, test } from '../ui/fixtures';
+import { expect } from '@playwright/test';
+import { webLocator } from '@workbench/testing/ui/webOnly';
+import { test } from '../ui/fixtures';
 import { openPlan, openTask } from '../ui/support/adeV2';
 import { contract } from '../ui/support/contract';
 import { IPC } from '../ui/support/ipcChannels';
@@ -34,7 +36,7 @@ test('the open change request card', async ({ relaunch }) => {
     { channel: IPC.adeTaskArtifacts, response: { artifacts: artifacts(), gaps: [] } },
   ]);
   await openTask(page, 'T_alerts');
-  const card = await openCard(page, 'api!9');
+  const card = webLocator(await openCard(page, 'api!9'));
   await expect(card).toBeVisible();
   await expect(card).toHaveScreenshot('ade-links-card.png');
 });
