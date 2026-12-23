@@ -7,4 +7,5 @@ use serde as _;
 pub mod activity;
 pub mod agents;
 pub mod board;
+pub mod links;
 pub mod sessions;
