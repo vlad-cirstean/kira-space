@@ -330,10 +330,11 @@ impl RepoGraphView {
             .then(|| self.selection.row())
             .flatten()
             .and_then(|row| plan.display_row_of(row));
+        // A kept row beyond the history lands on the last one.
         let kept_scroll = self
             .pending_scroll
-            .filter(|row| *row < plan.store_len())
-            .map(|row| plan.containing_display_row(row));
+            .filter(|row| *row < plan.store_len() || (rows > 0 && loading == Loading::Idle))
+            .map(|row| plan.containing_display_row(row.min(plan.store_len().saturating_sub(1))));
         if self.pending_sha.is_some() && (selected || exhausted) {
             self.pending_sha = None;
             if kept_scroll.is_none()

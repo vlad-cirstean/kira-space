@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, InteractiveElement as _, IntoElement as _, MouseButton,
-    ParentElement as _, Pixels, SharedString, Size, StatefulInteractiveElement as _, Styled as _,
-    div, px, size,
+    ParentElement as _, Pixels, Role, SharedString, Size, StatefulInteractiveElement as _,
+    Styled as _, div, px, size,
 };
 use gpui_component::v_virtual_list;
 use kira_core::clock::Clock;
@@ -258,6 +258,8 @@ impl RepoGraphView {
         };
         let mut body = div()
             .id(("commit-row", row as usize))
+            .role(Role::Row)
+            .aria_selected(selected)
             .flex()
             .text_size(px(metrics.font))
             .w_full()
