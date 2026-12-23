@@ -794,6 +794,23 @@ automatically: idempotent, skips when the browser and all five packages are pres
 `KIRA_SKIP_WEBKIT=1` to skip. Failure (offline, apt error) warns with the manual commands and
 exits 0. It overrides `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` for that one install only.
 
+## Playwright UI tier on a macOS dev machine
+
+- macOS WebKit does not Tab to buttons or links: from an input, `Tab` lands on `body`, then the
+  input again (Chromium lands on the button). Specs that assert Tab order or `toBeFocused()` after
+  a Tab or a focus ring fail here and pass on Linux CI. A `test:ui` run on `9e536dbda` shows 22 such
+  red specs: ade-v2-review-open:52, ade-v2-review:1346, automations-smart (`automationsSmart.ts:388`),
+  focus-ring:32, prompts-typing:57, selection-colour:185, shortcut-hints:345, stop-work
+  (`stopWork.ts:39`), api-ui-consistency:613, control-sizing:302 and :312, dbmcp-preview:147, :220,
+  :235, grid-copy-menu:66 (ui and ui-clipboard), interaction:507, slick-grid:277, sql-schema:388,
+  ui-leftovers:321, grid-commit-in-flight:109. Only the Tab behaviour is verified; the
+  `ui-clipboard` (Chromium) row is not. Fix those on Linux or in CI, not by a spec change.
+- A full `bun run test:ui` here uses `--workers=4`. 8 workers on 8 cores gave 5 load flakes
+  (`locator.fill: Target page, context or browser has been closed`, 60 s timeouts) in
+  grid-commit-in-flight:89, grid-commit-roundtrip:101, grid-connection-drop:27, grid-stale-row:125
+  and mutations:157. All pass alone. At 4 workers the same 5 files passed in 2 of 3 runs; the third
+  flaked once in grid-commit-in-flight:89. Rerun a lone red spec before reading it as a regression.
+
 ## Mobile agents web — build, test, try on a phone (P212)
 
 - Build: `bun run build:mobile` writes `apps/kira-space/frontend/dist-mobile`, which `main.go`
