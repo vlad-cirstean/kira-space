@@ -123,7 +123,7 @@ test('a stopped auto-fetch shows the marker', async ({ relaunch }) => {
         state: 'stopped',
         kind: 'AuthFailed',
         message: 'denied',
-        at: 1,
+        at: '2026-01-01T00:00:00Z',
       }),
     },
     goodChunks,

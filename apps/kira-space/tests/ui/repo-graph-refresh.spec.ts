@@ -121,7 +121,12 @@ test('an autoFetch.changed event raises and clears the stopped marker', async ({
 
   await gitStreamEmit(page, 'autoFetch.changed', {
     repoId: PORT_REPO.repoId,
-    autoFetch: { state: 'stopped', kind: 'AuthFailed', message: 'denied', at: 1 },
+    autoFetch: {
+      state: 'stopped',
+      kind: 'AuthFailed',
+      message: 'denied',
+      at: '2026-01-01T00:00:00Z',
+    },
   });
   await expect(marker).toBeVisible();
 

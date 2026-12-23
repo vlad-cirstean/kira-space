@@ -82,6 +82,7 @@ export function createRealm(options: {
     TextEncoder,
     TextDecoder,
     URL,
+    URLSearchParams,
     Response,
     DOMException,
     AbortController,

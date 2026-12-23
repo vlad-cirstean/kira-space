@@ -913,7 +913,7 @@
     "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "d6f7d3ebb7f6ed60d707d2b8d15b0c1349966754",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "2c5aad9adc34cbe1b251ded851d5227e86ccc563",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "662cc365c43c3532bcfef2e6915c7ab3c240bb72",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "86dc24791fb68677951aa45808e182d6c0d9a17a",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "8ceb9d5a78b63d3e09d91509e8f46a8e9e18258b",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "b2fe38cd6b86058a871ae9fd1d3ef4d955d39a3c",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "8466fb9e1ab03d6eafb00dfdf0d24fd144e495d3",
@@ -1425,12 +1425,12 @@
     "apps/kira-space/tests/ui/repo-graph-change-request-badge.spec.ts": "5ac5f58c7844609d6bb23c614fd4faedcc8fa881",
     "apps/kira-space/tests/ui/repo-graph-change-request-index.spec.ts": "d6b30694bd794df1d1367dd8bd9702cd8e7d8de9",
     "apps/kira-space/tests/ui/repo-graph-columns.spec.ts": "f895b37f1044d7aacabe3eed9b425d0d4222eb12",
-    "apps/kira-space/tests/ui/repo-graph-failures.spec.ts": "cab029266da9612be1cac8a71990e5da2cee7c00",
+    "apps/kira-space/tests/ui/repo-graph-failures.spec.ts": "4ca1955f5519f0d755cd4c0b2e9ef07ba6d0c9aa",
     "apps/kira-space/tests/ui/repo-graph-keep-state.spec.ts": "5a93184f4fec9c365efb1eb32a35954eb78fafbc",
     "apps/kira-space/tests/ui/repo-graph-lifecycle.spec.ts": "a5512d99475d5f15bda1b5d9b19c610144253255",
     "apps/kira-space/tests/ui/repo-graph-lines.spec.ts": "9a986bf25343db5436c592d6085537eab1eecf87",
     "apps/kira-space/tests/ui/repo-graph-paging.spec.ts": "29d33470c5bcee9696dd9eca24a0a805e4cb3042",
-    "apps/kira-space/tests/ui/repo-graph-refresh.spec.ts": "939c41969ccdf42b890be72811be46f7624a4f86",
+    "apps/kira-space/tests/ui/repo-graph-refresh.spec.ts": "b816f868053f29a7799d9ce21098effffca63780",
     "apps/kira-space/tests/ui/repo-graph-rewalk.spec.ts": "4bd103c0c58835b88166cdc2183583b27fb69b64",
     "apps/kira-space/tests/ui/repo-graph-stream-lanes.spec.ts": "2e1b6214c850dd405efaa0197d4520aff098de3d",
     "apps/kira-space/tests/ui/repo-graph-toolbar.spec.ts": "c8ea6d330c613fdb0768672b4f01dff793cbea86",
@@ -1788,7 +1788,7 @@
     "packages/workbench/src/testing/ui/driver/gpuiExpect.ts": "7c9330d1493b15659ac304e8cda309da9970bea4",
     "packages/workbench/src/testing/ui/driver/host.ts": "8116aed2c728825f00214a1b429b5047a2ca1952",
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
-    "packages/workbench/src/testing/ui/driver/realm.ts": "26ae99472b613477b9f70764d443cee410d2c02d",
+    "packages/workbench/src/testing/ui/driver/realm.ts": "14ef094e6c86472c0a4dac85c970e3d7fdcfd3b3",
     "packages/workbench/src/testing/ui/driver/selectorSyntax.ts": "df954800e24c7ae9eca900bf45582de11feeca4f",
     "packages/workbench/src/testing/ui/driver/selectors.ts": "f02fe7c13546051fef164da7117a2006aca29189",
     "packages/workbench/src/testing/ui/driver/style.ts": "5d1ab6a6225c8e1b382cf2929668a1b4c2da77bc",
@@ -2461,12 +2461,36 @@
       "old": "dc4f42f2a5d00650dc0804032c530a1e2d3e7534",
       "new": "9532a36a7fff578df60739bd417fa6361722b15f",
       "reason": "the two-tab window specs mock the terminal calls their terminal tabs make"
-      },
-      {
+    },
+    {
       "path": "apps/kira-space/tests/support/encodeFrame.ts",
       "old": "929d0eb40fcdf411634360a8fc65215710aad569",
       "new": "4b01e05d964320758bc60d1ed9f3777c236b07ea",
       "reason": "the mock page position writes no offset for an absent token: the GPUI frame verifier rejects it"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "86dc24791fb68677951aa45808e182d6c0d9a17a",
+      "new": "8ceb9d5a78b63d3e09d91509e8f46a8e9e18258b",
+      "reason": "gpui harness: an image mark, URLSearchParams in the driver realm, autoFetch.at fixtures as the wire string"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-failures.spec.ts",
+      "old": "cab029266da9612be1cac8a71990e5da2cee7c00",
+      "new": "4ca1955f5519f0d755cd4c0b2e9ef07ba6d0c9aa",
+      "reason": "gpui harness: an image mark, URLSearchParams in the driver realm, autoFetch.at fixtures as the wire string"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/repo-graph-refresh.spec.ts",
+      "old": "939c41969ccdf42b890be72811be46f7624a4f86",
+      "new": "b816f868053f29a7799d9ce21098effffca63780",
+      "reason": "gpui harness: an image mark, URLSearchParams in the driver realm, autoFetch.at fixtures as the wire string"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/realm.ts",
+      "old": "26ae99472b613477b9f70764d443cee410d2c02d",
+      "new": "14ef094e6c86472c0a4dac85c970e3d7fdcfd3b3",
+      "reason": "gpui harness: an image mark, URLSearchParams in the driver realm, autoFetch.at fixtures as the wire string"
     }
   ]
 }
