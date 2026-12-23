@@ -109,7 +109,13 @@ impl WindowBoot {
                         stores.tabs.update(cx, |t, cx| t.hydrate(cx))
                     })
                     .map_err(|e| ("window tabs", e.to_string()))?;
-                tabs.await.map_err(|e| ("window tabs", e.to_string()))
+                tabs.await.map_err(|e| ("window tabs", e.to_string()))?;
+                this.update(cx, |boot, cx| {
+                    if let Some(stores) = &boot.stores {
+                        stores.workspace.update(cx, |w, cx| w.settle_restored(cx));
+                    }
+                })
+                .map_err(|e| ("window tabs", e.to_string()))
             }
             .await;
             this.update(cx, |boot, cx| {
