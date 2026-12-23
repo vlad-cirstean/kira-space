@@ -10,6 +10,7 @@ use gpui_component::diff::{
     Diff, DiffFile, DiffLinePosition, DiffMode, DiffSide, DiffSpanHighlight, DiffState,
 };
 use kira_ui::mark::mark;
+use kira_ui::search_match;
 use kira_ui::tokens::colours;
 use similar::{ChangeTag, TextDiff};
 
@@ -208,16 +209,13 @@ impl DiffView {
             .iter()
             .enumerate()
             .filter_map(|(at, hit)| {
-                // No token carries the web's 25% match mix: the selection fill stands in.
                 let fill = if at == self.walk.current {
-                    colours::SEARCH_MATCH_CURRENT
+                    colours::SEARCH_MATCH_CURRENT.hsla()
                 } else {
-                    colours::SELECT_TEXT
+                    search_match()
                 };
                 let position = self.position(hit, cx)?;
-                Some(
-                    DiffSpanHighlight::new(position, hit.span.clone()).with_background(fill.hsla()),
-                )
+                Some(DiffSpanHighlight::new(position, hit.span.clone()).with_background(fill))
             })
             .collect()
     }

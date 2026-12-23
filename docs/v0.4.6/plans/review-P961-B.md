@@ -23,7 +23,6 @@
 ## gpui-component editor gaps
 
 - Find is literal only. Closed in `kira-editor`: own bar with regex, case and word toggles; the diff view uses the same bar.
-- Match highlight: non-current matches are framed in the editor and filled with `SELECT_TEXT` in the diff, not filled with `--kira-search-match` (no token carries that mix; requested from the `kira-ui` owner).
 - No add-next-occurrence, comment toggle or line move; no ctrl-shift-z redo on Linux. Closed in `kira-editor`.
 - No snippet completions. `kira-editor` puts the text after `$0` in as a second edit.
 - Inlay hints are read again only after a text change (`gpui-base`, not vendored). Blame at line end is painted by `kira-editor` instead.

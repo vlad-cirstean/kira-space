@@ -17,6 +17,7 @@ use gpui_component::input::{
     RangeDecorationStyle, Redo, RopeExt as _, set_popover_decorator,
 };
 use kira_ui::mark::mark;
+use kira_ui::search_match;
 use kira_ui::timer::Debounce;
 use kira_ui::tokens::colours;
 
@@ -254,15 +255,14 @@ impl Editor {
             .iter()
             .enumerate()
             .map(|(at, range)| {
-                // The web mixes 25% for other matches; no token carries it, so they are framed.
-                let style = if at == self.walk.current {
-                    RangeDecorationStyle::Fill
+                let fill = if at == self.walk.current {
+                    colours::SEARCH_MATCH_CURRENT.hsla()
                 } else {
-                    RangeDecorationStyle::Frame
+                    search_match()
                 };
                 RangeDecoration::new(range.clone())
-                    .with_style(style)
-                    .with_color(colours::SEARCH_MATCH_CURRENT.hsla())
+                    .with_style(RangeDecorationStyle::Fill)
+                    .with_color(fill)
             })
             .collect();
         self.found.set(decorations, cx);
