@@ -23,6 +23,7 @@ pub mod review_ranges;
 mod scope;
 pub mod search;
 pub mod selection;
+pub mod session;
 pub mod stash;
 pub mod store;
 pub mod view_state;
