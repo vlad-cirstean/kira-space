@@ -45,6 +45,11 @@ impl TooltipCard {
         self
     }
 
+    /// The text line, which names the element the card belongs to.
+    pub fn label(&self) -> SharedString {
+        self.text.clone()
+    }
+
     fn unframed(mut self) -> Self {
         self.framed = false;
         self
@@ -104,16 +109,18 @@ pub fn tooltip(
     text: impl Into<SharedString>,
     details: Option<SharedString>,
 ) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
-    let (text, details) = (text.into(), details);
+    let mut card = tooltip_card(text);
+    if let Some(details) = details {
+        card = card.details(details);
+    }
+    tooltip_of(card)
+}
+
+/// `tooltip` for a card with a shortcut chip or details already set.
+pub(crate) fn tooltip_of(card: TooltipCard) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     move |window, cx| {
-        let (text, details) = (text.clone(), details.clone());
-        gpui_component::tooltip::Tooltip::element(move |_, _| {
-            let mut card = tooltip_card(text.clone()).unframed();
-            if let Some(details) = details.clone() {
-                card = card.details(details);
-            }
-            card
-        })
-        .build(window, cx)
+        let card = card.clone();
+        gpui_component::tooltip::Tooltip::element(move |_, _| card.clone().unframed())
+            .build(window, cx)
     }
 }

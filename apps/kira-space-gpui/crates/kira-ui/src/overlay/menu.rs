@@ -360,14 +360,7 @@ impl MenuState {
                 }
                 Outcome::Handled
             }
-            "escape" => match self.open.pop() {
-                Some(at) => {
-                    self.cursor = Some(at);
-                    Outcome::Handled
-                }
-                None => Outcome::Close,
-            },
-            "tab" => Outcome::Close,
+            "escape" | "tab" => Outcome::Close,
             "enter" | "space" => {
                 let Some(at) = self.cursor else {
                     return Outcome::Handled;
@@ -616,6 +609,7 @@ fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize) -> AnyElement {
                         .left_full()
                         .top(px(-lengths::S_1))
                         .ml(px(SUB_OFFSET))
+                        .w(px(MENU_MIN_WIDTH))
                         .child(surface(ctx, children, depth + 1))
                         .into_any_element()
                 });
@@ -861,12 +855,14 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
         Kind::Sub { open } => el = el.aria_expanded(open),
         Kind::Item { .. } => {}
     }
-    let mut marked = mark(testid, el).widget(Widget {
-        disabled,
-        role: Some(widget_role),
-        label: Some(row.label.clone()),
-        ..Widget::default()
-    });
+    let mut marked = mark(testid, el)
+        .highlighted(highlighted && !disabled)
+        .widget(Widget {
+            disabled,
+            role: Some(widget_role),
+            label: Some(row.label.clone()),
+            ..Widget::default()
+        });
     if danger {
         marked = marked.variant("danger");
     }
@@ -943,7 +939,13 @@ impl RenderOnce for ContextMenu {
                     anchored()
                         .position(self.at)
                         .snap_to_window_with_margin(px(lengths::S_1))
-                        .child(self.menu),
+                        .child(
+                            // A press on the menu is not a press on the backdrop.
+                            div()
+                                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                                .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
+                                .child(self.menu),
+                        ),
                 ),
         )
         .priority(numbers::Z_MENU as usize)
@@ -971,7 +973,7 @@ mod tests {
     }
 
     #[test]
-    fn escape_closes_the_submenu_before_the_menu() {
+    fn escape_closes_every_level_and_left_one() {
         let items = tree();
         let mut state = MenuState::default();
         state.key(&items, "down");
@@ -980,9 +982,10 @@ mod tests {
         // The submenu opens on its first enabled row.
         assert_eq!(state.open, vec![1]);
         assert_eq!(state.cursor, Some(1));
-        assert!(matches!(state.key(&items, "escape"), Outcome::Handled));
+        assert!(matches!(state.key(&items, "left"), Outcome::Handled));
         assert!(state.open.is_empty());
         assert_eq!(state.cursor, Some(1));
+        state.key(&items, "right");
         assert!(matches!(state.key(&items, "escape"), Outcome::Close));
     }
 

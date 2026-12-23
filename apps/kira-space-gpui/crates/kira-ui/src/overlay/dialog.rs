@@ -239,6 +239,11 @@ impl RenderOnce for Dialog {
             cx,
             |_, _| false,
         );
+        if *opened.read(cx) && self.top && !self.inline && !root.contains_focused(window, cx) {
+            // Tab past the last stop leaves the dialog: the page behind stays out of reach.
+            let target = root.clone();
+            window.defer(cx, move |window, cx| window.focus(&target, cx));
+        }
         if !*opened.read(cx) {
             opened.update(cx, |opened, _| *opened = true);
             let target = if self.destructive {

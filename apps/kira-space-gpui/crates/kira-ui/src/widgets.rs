@@ -1,13 +1,16 @@
 //! Widgets of `gpui-component` with their mark. One field drives the widget and what a spec reads.
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, ClickEvent, Entity, IntoElement, ParentElement as _, RenderOnce, Role, SharedString,
-    Window,
+    App, ClickEvent, Entity, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
+    Role, SharedString, StatefulInteractiveElement as _, Window, div,
 };
 use gpui_component::Disableable as _;
 use gpui_component::input::{Input, InputState};
 
 use crate::mark::{Widget, mark, text};
+use crate::overlay::TooltipCard;
+use crate::overlay::tooltip::tooltip_of;
 
 type OnClick = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
@@ -18,6 +21,7 @@ pub struct Button {
     disabled: bool,
     data: Vec<(SharedString, SharedString)>,
     on_click: Option<OnClick>,
+    tip: Option<TooltipCard>,
 }
 
 /// A button whose test id is also its element id.
@@ -28,6 +32,7 @@ pub fn button(testid: impl Into<SharedString>, label: impl Into<SharedString>) -
         disabled: false,
         data: Vec::new(),
         on_click: None,
+        tip: None,
     }
 }
 
@@ -41,6 +46,13 @@ impl Button {
     #[must_use]
     pub fn data(mut self, name: &str, value: impl Into<SharedString>) -> Self {
         self.data.push((name.to_owned().into(), value.into()));
+        self
+    }
+
+    /// The card shown when the pointer rests on the button.
+    #[must_use]
+    pub fn tooltip(mut self, card: TooltipCard) -> Self {
+        self.tip = Some(card);
         self
     }
 
@@ -67,8 +79,14 @@ impl RenderOnce for Button {
             .disabled(self.disabled)
             .track_focus(&focus);
         if let Some(on_click) = self.on_click {
-            button = button.on_click(on_click);
+            let focus = focus.clone();
+            // A click focuses the button, so what it opens can hand the focus back.
+            button = button.on_click(move |event, window, cx| {
+                window.focus(&focus, cx);
+                on_click(event, window, cx);
+            });
         }
+        let tip_id = SharedString::from(format!("{}-tip", self.testid));
         let mut marked = mark(self.testid, button).focus(&focus).widget(Widget {
             disabled: self.disabled,
             role: Some(Role::Button),
@@ -78,7 +96,10 @@ impl RenderOnce for Button {
         for (name, value) in self.data {
             marked = marked.data(&name, value);
         }
-        marked
+        div()
+            .id(tip_id)
+            .when_some(self.tip, |el, card| el.tooltip(tooltip_of(card)))
+            .child(marked)
     }
 }
 
