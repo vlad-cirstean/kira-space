@@ -1,4 +1,4 @@
-import { expect, reviewTest, type UiPage } from './fixtures';
+import { expect, part, reviewTest, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
@@ -178,7 +178,7 @@ reviewTest('next and previous walk the files still to review', async ({ relaunch
   await expect(committedRow(page, COMMITTED)).toHaveAttribute('aria-selected', 'true');
 
   await workingRow(page).click();
-  await page.locator(t('repo-diff-editor')).locator('.editor.modified').click();
+  await page.locator(t('repo-diff-editor')).locator(part('diff-modified')).click();
   await page.keyboard.press('Alt+F8');
   await expect(committedRow(page, 'a.txt')).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Shift+Alt+F8');

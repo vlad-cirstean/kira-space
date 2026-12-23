@@ -26,11 +26,12 @@ async function pressReview(page: UiPage): Promise<void> {
 }
 
 async function pickerIds(page: UiPage): Promise<string[]> {
-  return page
-    .locator(
-      `${t('context-menu')} [data-testid^="menu-item-ade-review-pick-"]:not([data-testid$="-reason"])`,
-    )
-    .evaluateAll((els) => els.map((e) => (e.getAttribute('data-testid') ?? '').slice(25)));
+  const items = page.locator(
+    `${t('context-menu')} [data-testid^="menu-item-ade-review-pick-"]:not([data-testid$="-reason"])`,
+  );
+  return Promise.all(
+    (await items.all()).map(async (e) => ((await e.getAttribute('data-testid')) ?? '').slice(25)),
+  );
 }
 
 test('the branch row button opens its branch and previews branch and base', async ({
@@ -92,7 +93,7 @@ test('an uncreated branch is disabled in the panel button and its row', async ({
   await revealRow(page, 'd_alerts_api', 'board', 'ade-branch-review');
   const btn = page.locator(`${row('d_alerts_api')} ${t('ade-branch-review')}`);
   await expect(btn).toBeDisabled();
-  await btn.locator('xpath=..').hover();
+  await btn.hover({ force: true });
   await expect(page.locator(tip)).toContainText('Create the branch first');
   expect(calls(control)).toHaveLength(0);
 });
@@ -234,7 +235,7 @@ for (const phase of ['uncommitted', 'committed'] as const) {
     ]);
     const btn = page.locator(`${row('b_deps')} ${t('ade-branch-review')}`);
     await revealRow(page, 'b_deps', 'board', 'ade-branch-review');
-    await btn.locator('xpath=..').hover();
+    await btn.hover({ force: true });
     const tooltip = page.locator(tip);
     await expect(btn).toBeEnabled();
     if (phase === 'uncommitted') {

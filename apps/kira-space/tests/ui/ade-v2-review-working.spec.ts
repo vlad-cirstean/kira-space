@@ -102,7 +102,7 @@ reviewTest('a working tab is badged and its hunk mark reviews the lines', async 
     .first()
     .click();
   await expect(page.locator(t('repo-diff-uncommitted'))).toHaveText('Uncommitted');
-  const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+  const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
   await expect(renderedLine(modified, 'C!')).toHaveCount(1, { timeout: 15_000 });
   const mark = modified.getByTestId('review-hunk-mark');
   await expect(mark).toHaveAttribute('data-state', 'actionable');
@@ -137,7 +137,7 @@ reviewTest(
       .locator(`${t('review-working-tree')} ${t('file-tree-row')}`)
       .first()
       .click();
-    const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+    const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
     await expect(renderedLine(modified, 'C!')).toHaveCount(1, { timeout: 15_000 });
     await modified.locator(part('editor-lines')).click();
     await page.keyboard.press('ArrowUp');
@@ -163,7 +163,7 @@ reviewTest(
       .locator(`${t('review-working-tree')} ${t('file-tree-row')}`)
       .first()
       .click();
-    const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+    const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
     const line = renderedLine(modified, 'C!');
     await expect(line).toHaveCount(1, { timeout: 15_000 });
     await line.hover();
@@ -207,7 +207,7 @@ reviewTest('a working comment paints on its line and carries the badge', async (
     .locator(`${t('review-working-tree')} ${t('file-tree-row')}`)
     .first()
     .click();
-  const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+  const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
   await expect(modified.locator(part('review-line-number-comment'))).toHaveText(
     String(comment.range.start),
     { timeout: 15_000 },
@@ -233,7 +233,7 @@ reviewTest('a refused hunk mark reloads the file and tells the user', async ({ r
     .locator(`${t('review-working-tree')} ${t('file-tree-row')}`)
     .first()
     .click();
-  const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+  const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
   await expect(renderedLine(modified, 'C!')).toHaveCount(1, { timeout: 15_000 });
   const diffReads = () => calls(mock, IPC.adeTaskReviewWorkingDiff).length;
   const before = diffReads();

@@ -35,7 +35,7 @@ test('Review code opens a branch with only uncommitted changes', async ({ relaun
   const btn = page.locator(`${row('b_deps')} ${t('ade-branch-review')}`);
   await revealRow(page, 'b_deps', 'board', 'ade-branch-review');
   await expect(btn).toBeEnabled();
-  await btn.locator('xpath=..').hover();
+  await btn.hover({ force: true });
   const tooltip = page.locator(tip);
   await expect(tooltip).toContainText('uncommitted change');
   await expect(tooltip).toContainText('no commits yet');
@@ -61,7 +61,7 @@ test('a mixed branch says it adds uncommitted changes', async ({ relaunch }) => 
   const btn = page.locator(`${row('b_deps')} ${t('ade-branch-review')}`);
   await revealRow(page, 'b_deps', 'board', 'ade-branch-review');
   await expect(btn).toBeEnabled();
-  await btn.locator('xpath=..').hover();
+  await btn.hover({ force: true });
   await expect(page.locator(tip)).toContainText('plus 1 uncommitted change');
 });
 
@@ -73,7 +73,7 @@ test('a branch with nothing to review stays disabled', async ({ relaunch }) => {
   const btn = page.locator(`${row('b_deps')} ${t('ade-branch-review')}`);
   await revealRow(page, 'b_deps', 'board', 'ade-branch-review');
   await expect(btn).toBeDisabled();
-  await btn.locator('xpath=..').hover();
+  await btn.hover({ force: true });
   await expect(page.locator(tip)).toContainText('no uncommitted changes');
   await emitWailsEvent(page, IPC.reviewCode, null);
   expect(openCalls(control)).toHaveLength(0);

@@ -1,4 +1,4 @@
-import { expect, part, reviewTest, type UiLocator, type UiPage } from './fixtures';
+import { expect, part, reviewTest, scroll, type UiLocator, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { openDiffWindow, type Relaunch, t } from './support/reviewHunkDiff';
 
@@ -30,10 +30,10 @@ async function inView(page: UiPage, target: UiLocator): Promise<boolean> {
 const expectInView = (page: UiPage, target: UiLocator) =>
   expect.poll(() => inView(page, target)).toBe(true);
 
-const scrollTree = (page: UiPage, to: 'top' | 'bottom') =>
-  scroller(page).evaluate((el, edge) => {
-    el.scrollTop = edge === 'top' ? 0 : el.scrollHeight;
-  }, to);
+const scrollTree = async (page: UiPage, edge: 'top' | 'bottom') => {
+  const tree = scroll(scroller(page));
+  await tree.to({ top: edge === 'top' ? 0 : (await tree.read()).height });
+};
 
 reviewTest('next and previous change reveal the file in the list', async ({ relaunch }) => {
   const page = await open(relaunch, ['a', 'b', 'a']);
@@ -42,7 +42,7 @@ reviewTest('next and previous change reveal the file in the list', async ({ rela
   await row(page, 'zz').click();
   await expect(row(page, 'zz')).toHaveAttribute('aria-expanded', 'false');
   await scrollTree(page, 'top');
-  const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+  const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
   const next = page.locator(t('repo-diff-next-change'));
   await expect(modified.locator(part('editor-lines'))).toContainText('CHANGED 20');
 

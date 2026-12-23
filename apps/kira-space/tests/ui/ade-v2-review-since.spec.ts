@@ -136,7 +136,7 @@ reviewTest('a file changed since its review colours like a normal diff', async (
     .first()
     .click();
   const host = page.locator(t('repo-diff-editor'));
-  const modified = host.locator('.editor.modified');
+  const modified = host.locator(part('diff-modified'));
   await expect(renderedLine(modified, 'LINE2')).toHaveCount(1, { timeout: 15_000 });
   await expect(modified.locator(part('diff-line-insert'))).toHaveCount(2);
   const ok = await okColor(page);
@@ -167,8 +167,8 @@ reviewTest('a file changed since its review colours like a normal diff', async (
 
   await page.locator(t('repo-diff-layout-inline')).click();
   await expect(host.locator(part('diff-editor'))).not.toHaveClass(/side-by-side/);
-  await expect(renderedLine(host.locator('.editor.modified'), 'LINE2')).toHaveCount(1);
-  await check(host.locator('.editor.modified'));
+  await expect(renderedLine(host.locator(part('diff-modified')), 'LINE2')).toHaveCount(1);
+  await check(host.locator(part('diff-modified')));
 });
 
 reviewTest('a fully reviewed file shows no rail and no tint', async ({ relaunch }) => {
@@ -178,7 +178,7 @@ reviewTest('a fully reviewed file shows no rail and no tint', async ({ relaunch 
     .locator(`${t('review-files-tree')} ${t('file-tree-row')}`)
     .first()
     .click();
-  const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+  const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
   await expect(renderedLine(modified, 'LINE2')).toHaveCount(1, { timeout: 15_000 });
   await expect(modified.locator(part('diff-line-insert'))).toHaveCount(2);
   const o = await overlays(modified);
@@ -226,7 +226,7 @@ const addedBackground = async (relaunch: Relaunch, variant: 'reviewed' | 'unrevi
     .locator(`${t('review-working-tree')} ${t('file-tree-row')}`)
     .first()
     .click();
-  const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+  const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
   await expect(renderedLine(modified, 'C!')).toHaveCount(1, { timeout: 15_000 });
   await expect(modified.locator(part('diff-line-insert'))).toHaveCount(1);
   if (variant === 'reviewed') {
@@ -301,7 +301,7 @@ reviewTest('an added file colours every line the same, reviewed or not', async (
     .locator(`${t('review-working-tree')} ${t('file-tree-row')}`)
     .first()
     .click();
-  const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+  const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
   await expect(renderedLine(modified, 'three')).toHaveCount(1, { timeout: 15_000 });
   // Monaco also marks the empty line after the final newline.
   await expect(modified.locator(part('diff-line-insert'))).toHaveCount(4);

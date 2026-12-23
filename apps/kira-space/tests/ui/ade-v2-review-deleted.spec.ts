@@ -72,7 +72,7 @@ async function expectOldTextAlone(page: UiPage, oldText: string): Promise<UiLoca
   const firstLine = oldText.split('\n')[0] ?? '';
   await expect(renderedLine(host, firstLine)).toHaveCount(1);
   await expect(host.locator(part('diff-editor'))).toHaveCount(0);
-  await expect(host.locator('.editor.modified')).toHaveCount(0);
+  await expect(host.locator(part('diff-modified'))).toHaveCount(0);
   await expect(
     host.locator(
       `${part('diff-char-delete')}, ${part('diff-line-insert')}, ${part('diff-line-delete')}`,
@@ -123,6 +123,6 @@ reviewTest('a deleted file restored on disk switches to a diff', async ({ relaun
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   const host = page.locator(t('repo-diff-editor'));
-  await expect(host.locator('.editor.modified')).toHaveCount(1, { timeout: 15_000 });
+  await expect(host.locator(part('diff-modified'))).toHaveCount(1, { timeout: 15_000 });
   await expect(page.locator(t('repo-diff-deleted'))).toHaveCount(0);
 });

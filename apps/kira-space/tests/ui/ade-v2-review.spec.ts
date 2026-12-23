@@ -65,7 +65,8 @@ reviewTest('at 640px the facts clip and the actions stay', async ({ relaunch }) 
   const page = await openReview(relaunch);
   await page.setViewportSize({ width: 640, height: 800 });
   const bar = page.locator(part('title-drag'));
-  expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const { width, clientWidth } = await scroll(bar).read();
+  expect(width <= clientWidth).toBe(true);
   const actions = await page.locator('[data-slot="window-actions"]').boundingBox();
   expect((actions?.x ?? 0) + (actions?.width ?? 0)).toBeLessThanOrEqual(640);
   await expect(page.locator(t('ade-review-title'))).toBeVisible();
@@ -310,7 +311,7 @@ reviewTest(
     };
     const page = await openPendingDiff(relaunch, { 'blame.line': blame });
     const modified = page.locator(
-      `${t('repo-diff-editor')} .editor.modified ${part('editor-lines')}`,
+      `${t('repo-diff-editor')} ${part('diff-modified')} ${part('editor-lines')}`,
     );
     await expect(modified).toContainText('export const a = 1;');
     await modified.click();
@@ -462,7 +463,7 @@ reviewTest('a folder checkbox marks every file under it', async ({ relaunch }) =
   await mixed.locator(t('ade-review-window')).waitFor();
   const tree = mixed.locator(t('review-files-tree'));
   const folder = tree.locator(t('review-folder-check'));
-  const files = tree.locator(`${t('file-tree-row')} button[role="checkbox"]`);
+  const files = tree.locator(`${t('file-tree-row')} [role="checkbox"]`);
   await expect(folder).toHaveAttribute('aria-checked', 'mixed');
   await expect(folder.locator('svg.lucide-minus')).toBeVisible();
   await expect(mixed.locator('[data-slot="checkbox"] .codicon-check')).toHaveCount(0);
@@ -503,7 +504,7 @@ reviewTest('next and previous change walk hunks and cross files', async ({ relau
   await page
     .locator(`${t('review-files-tree')} ${t('file-tree-row')}`, { hasText: 'a.txt' })
     .click();
-  const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
+  const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
   const active = modified.locator(`${part('editor-line-numbers')}.active-line-number`);
   const next = page.locator(t('repo-diff-next-change'));
   const previous = page.locator(t('repo-diff-prev-change'));
@@ -618,7 +619,7 @@ reviewTest('an uncommitted file opens a worktree diff', async ({ relaunch }) => 
   await expect
     .poll(() => calls(control, IPC.adeTaskReviewWorkingDiff).map((c) => c.args))
     .toContainEqual({ branchId: target.branchId, path: 'keep.txt' });
-  await expect(page.locator(t('repo-diff-editor')).locator('.editor.modified')).toContainText(
+  await expect(page.locator(t('repo-diff-editor')).locator(part('diff-modified'))).toContainText(
     'unstaged edit',
   );
 });
@@ -689,7 +690,7 @@ reviewTest('a file already marked reviewed still opens its diff', async ({ relau
     .click();
   const editor = page.locator(t('repo-diff-editor'));
   await expect(editor.locator(`${part('diff-editor')} .editor.original`)).toBeVisible();
-  await expect(editor.locator(`${part('diff-editor')} .editor.modified`)).toBeVisible();
+  await expect(editor.locator(`${part('diff-editor')} ${part('diff-modified')}`)).toBeVisible();
 });
 
 const openComment = (id: number, state: 'open' | 'addressed' = 'open') => ({
@@ -1160,7 +1161,7 @@ reviewTest('a branch with no change request shows why Review is off', async ({ r
   const page = await openReview(relaunch, [], { 'changeRequest.reviewState': { kind: 'none' } });
   const trigger = page.locator(t('ade-review-actions-trigger'));
   await expect(trigger).toBeDisabled();
-  await trigger.locator('..').hover();
+  await trigger.hover({ force: true });
   await expect(page.locator('[data-slot="tooltip-content"]')).toContainText(
     'No CR found for this branch.',
   );
@@ -1314,7 +1315,12 @@ reviewTest(
     const grown = await boxOf(thread);
     expect(grown.height).toBeLessThanOrEqual(editor.height * 0.8 + 1);
     expect(grown.y + grown.height).toBeLessThanOrEqual((await boxOf(below)).y + 1);
-    await expect.poll(() => thread.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    await expect
+      .poll(async () => {
+        const { height, clientHeight } = await scroll(thread).read();
+        return height > clientHeight;
+      })
+      .toBe(true);
   },
 );
 
