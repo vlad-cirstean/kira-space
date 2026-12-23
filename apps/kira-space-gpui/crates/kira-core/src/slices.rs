@@ -115,7 +115,13 @@ pub trait Slice {
     }
 
     /// The view of one of its tabs; `None` for a tab of another slice.
-    fn tab_view(&self, _tab: &TabRecord, _window: &mut Window, _cx: &mut App) -> Option<AnyView> {
+    fn tab_view(
+        &self,
+        _tab: &TabRecord,
+        _win: &SliceWindow,
+        _window: &mut Window,
+        _cx: &mut App,
+    ) -> Option<AnyView> {
         None
     }
 
@@ -215,10 +221,16 @@ impl Slices {
     }
 
     /// The first slice that knows the tab gives its view.
-    pub fn tab_view(&self, tab: &TabRecord, window: &mut Window, cx: &mut App) -> Option<AnyView> {
+    pub fn tab_view(
+        &self,
+        tab: &TabRecord,
+        win: &SliceWindow,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<AnyView> {
         self.0
             .iter()
-            .find_map(|slice| slice.tab_view(tab, window, cx))
+            .find_map(|slice| slice.tab_view(tab, win, window, cx))
     }
 
     pub fn window_hosts(

@@ -111,7 +111,7 @@ impl WorkbenchFrameView {
         if let Some(view) = self.tabs.get(&tab.id) {
             return Some(view.clone());
         }
-        let view = self.slices.tab_view(&tab, window, cx)?;
+        let view = self.slices.tab_view(&tab, &self.win, window, cx)?;
         self.tabs.insert(tab.id, view.clone());
         Some(view)
     }

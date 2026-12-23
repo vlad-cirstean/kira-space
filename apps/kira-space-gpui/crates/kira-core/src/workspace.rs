@@ -10,6 +10,8 @@ use kira_wire::bridge::{self, CodeWorkspaceIdArgs};
 use crate::log;
 use crate::mode::{ModeStore, is_mode};
 use crate::persisted::Persisted;
+use crate::repos::{CodeRepos, ReposListed};
+use crate::stores::Shared;
 use crate::tabs::store::{TabsEvent, TabsStore};
 use crate::windows::WindowIdentity;
 
@@ -75,6 +77,7 @@ pub struct WorkspaceStore {
     mode: Entity<ModeStore>,
     release: Rc<dyn RepoRelease>,
     _restored: Subscription,
+    _repos: Option<Subscription>,
 }
 
 impl WorkspaceStore {
@@ -97,8 +100,14 @@ impl WorkspaceStore {
                     }
                 }
                 this.open_repos = open;
+                this.close_listed_out(cx);
                 cx.notify();
             }
+        });
+        let repos = Shared::<CodeRepos>::try_get(cx).map(|repos| {
+            cx.subscribe(&repos, |this, _, listed: &ReposListed, cx| {
+                this.close_missing(&listed.0, cx);
+            })
         });
         Self {
             window,
@@ -109,6 +118,22 @@ impl WorkspaceStore {
             mode,
             release,
             _restored: restored,
+            _repos: repos,
+        }
+    }
+
+    /// Against the last list, for workspaces restored after it came.
+    fn close_listed_out(&mut self, cx: &mut Context<Self>) {
+        if let Some(live) = Shared::<CodeRepos>::try_get(cx).and_then(|r| r.read(cx).listed()) {
+            self.close_missing(&live, cx);
+        }
+    }
+
+    fn close_missing(&mut self, live: &[String], cx: &mut Context<Self>) {
+        for repo in self.open_repos.clone() {
+            if !live.contains(&repo) {
+                self.close_repo_workspace(&repo, cx);
+            }
         }
     }
 

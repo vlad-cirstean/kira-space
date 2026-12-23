@@ -9,6 +9,7 @@ use kira_core::boot::{BootPhase, BootStep};
 use kira_core::log;
 use kira_core::mobile::MobileAccess;
 use kira_core::oplog::OpLog;
+use kira_core::repos::CodeRepos;
 use kira_core::scripts::CustomScripts;
 use kira_core::settings::SettingsStore;
 use kira_core::slices::{Slice, SliceWindow};
@@ -64,6 +65,11 @@ impl Slice for AppState {
             follow("custom scripts", CustomScripts::follow),
             follow("mobile access", MobileAccess::follow),
             follow("mobile terminals", MobileTerminals::follow),
+            // Before mount: each window's workspaces follow this list from their first moment.
+            BootStep {
+                phase: BootPhase::BeforeMount,
+                ..follow("code repos", CodeRepos::follow)
+            },
             follow("keep awake", KeepAwake::follow),
             follow("git credentials", GitCredentials::follow),
             follow("agent sessions", AgentSessions::follow),

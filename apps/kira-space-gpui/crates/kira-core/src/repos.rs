@@ -1,8 +1,6 @@
 //! The code repository list: re-read on each push, optimistic reorder, lookup by path.
 
-use std::rc::Rc;
-
-use gpui::{App, Context};
+use gpui::{Context, EventEmitter};
 use kira_query::client;
 use kira_query::error::error_text;
 use kira_query::hub;
@@ -17,8 +15,11 @@ use kira_wire::model::CodeRepo;
 use crate::log;
 use crate::terminals::canonical_path;
 
-/// Gets the ids of an accepted list.
-type OnList = Rc<dyn Fn(Vec<String>, &mut App)>;
+/// The ids of an accepted list: the live repositories, not a difference, so that a removal from
+/// before the first list is seen too.
+pub struct ReposListed(pub Vec<String>);
+
+impl EventEmitter<ReposListed> for CodeRepos {}
 
 #[derive(Default)]
 pub struct CodeRepos {
@@ -28,7 +29,7 @@ pub struct CodeRepos {
     seq: u64,
     pub error: Option<String>,
     subscriptions: Vec<gpui::Subscription>,
-    on_list: Option<OnList>,
+    listed: bool,
 }
 
 impl CodeRepos {
@@ -60,27 +61,26 @@ impl CodeRepos {
             .find(|r| canonical_path(&r.root) == target || canonical_path(&r.repo_id) == target)
     }
 
-    /// Takes a list the backend answered and hands its ids to the owner, which closes every
-    /// open workspace not among them (they would answer every call not-found). The ids are the
-    /// live ones, not a difference: a removal from before the first list is seen too.
+    /// The ids of the last accepted list; `None` before the first one.
+    pub fn listed(&self) -> Option<Vec<String>> {
+        self.listed
+            .then(|| self.records.iter().map(|r| r.id.clone()).collect())
+    }
+
+    /// Takes a list the backend answered; every window closes the open workspaces not among
+    /// them, as those would answer every call not-found.
     fn accept(&mut self, list: Vec<CodeRepo>, cx: &mut Context<Self>) {
         self.records = list;
+        self.listed = true;
+        cx.emit(ReposListed(
+            self.records.iter().map(|r| r.id.clone()).collect(),
+        ));
         cx.notify();
-        if let Some(on_list) = self.on_list.clone() {
-            let live = self.records.iter().map(|r| r.id.clone()).collect();
-            // After the update: the owner reads this store while it closes.
-            cx.defer(move |cx| on_list(live, cx));
-        }
     }
 
     /// Subscribes first so a push landing mid-call is not lost; each push is payload-free and
-    /// re-reads. `on_list` gets the live ids after every accepted list.
-    pub fn follow(
-        &mut self,
-        on_list: impl Fn(Vec<String>, &mut App) + 'static,
-        cx: &mut Context<Self>,
-    ) {
-        self.on_list = Some(Rc::new(on_list));
+    /// re-reads.
+    pub fn follow(&mut self, cx: &mut Context<Self>) {
         let weak = cx.entity().downgrade();
         let push = hub::subscribe(ADETASK_REPOS, cx, {
             let weak = weak.clone();
@@ -161,6 +161,7 @@ impl CodeRepos {
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
+    use std::rc::Rc;
 
     use gpui::{AppContext as _, Entity, TestAppContext};
     use kira_backend::fake::Fake;
@@ -222,9 +223,13 @@ mod tests {
         let repos = cx.new(|_| CodeRepos::default());
         let lists: Rc<RefCell<Vec<Vec<String>>>> = Rc::default();
         let seen = lists.clone();
-        repos.update(cx, |r, cx| {
-            r.follow(move |live, _| seen.borrow_mut().push(live), cx)
+        cx.update(|cx| {
+            cx.subscribe(&repos, move |_, listed: &ReposListed, _| {
+                seen.borrow_mut().push(listed.0.clone());
+            })
+            .detach();
         });
+        repos.update(cx, |r, cx| r.follow(cx));
         answer(&fake, &[Ok(&["a", "b"])], cx);
         assert_eq!(*lists.borrow(), [ids(&["a", "b"])], "the first list too");
 

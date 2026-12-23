@@ -50,7 +50,13 @@ impl Slice for DataSlice {
         Vec::new()
     }
 
-    fn tab_view(&self, tab: &TabRecord, window: &mut Window, cx: &mut App) -> Option<AnyView> {
+    fn tab_view(
+        &self,
+        tab: &TabRecord,
+        _: &SliceWindow,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<AnyView> {
         if tab.kind != grid::KIND {
             return None;
         }
