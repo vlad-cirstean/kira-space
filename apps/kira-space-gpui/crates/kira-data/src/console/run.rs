@@ -1,13 +1,29 @@
 //! What a console runs and keeps: the statements under the caret, the run in flight and its result
 //! sets.
 
+use std::rc::Rc;
+
 use gpui::{App, Task};
 use kira_studio::engine::{self, EngineError};
 use kira_studio::frame::{self, Frame, Payload, Transaction};
 use kira_studio::page::Page;
 use kira_studio::sql::{LexOptions, RunOutcome, SqlDialect, split_statements, statement_at_cursor};
 use kira_studio::view_op::{Failed, PagedState, Status};
+use kira_wire::queryplan;
 use serde_json::json;
+
+/// A parsed `EXPLAIN` of one statement, under the threshold its verdict used.
+pub struct PlanResult {
+    pub plan: queryplan::Plan,
+    pub statement: String,
+    pub threshold_rows: i64,
+}
+
+/// What a result set holds: a page of rows, or a plan.
+pub enum Body {
+    Page(Page),
+    Plan(Rc<PlanResult>),
+}
 
 /// Result sets one tab keeps; only results of earlier runs are evicted for it.
 const MAX_RESULTS: usize = 50;
@@ -184,7 +200,7 @@ impl<P> Results<P> {
 #[derive(Default)]
 pub struct ConsoleRun {
     state: PagedState,
-    pub results: Results<Page>,
+    pub results: Results<Body>,
 }
 
 impl ConsoleRun {
@@ -199,6 +215,20 @@ impl ConsoleRun {
     /// Starts a run and answers its operation id.
     pub fn begin(&mut self) -> String {
         self.state.begin()
+    }
+
+    /// Ends `op_id` with nothing of its own to apply. `false` when it was stopped or superseded.
+    pub fn finish(&mut self, op_id: &str) -> bool {
+        if self.state.op_id.as_deref() != Some(op_id) {
+            return false;
+        }
+        self.state.op_id = None;
+        self.state.status = Status::Idle;
+        true
+    }
+
+    pub fn awaits(&self, op_id: &str) -> bool {
+        self.state.op_id.as_deref() == Some(op_id)
     }
 
     /// Stops waiting and answers the operation to cancel.
@@ -222,7 +252,8 @@ impl ConsoleRun {
             Ok(executed) => {
                 self.state.op_id = None;
                 self.state.status = Status::Idle;
-                self.results.push(executed.pages, append);
+                let pages = executed.pages.into_iter().map(Body::Page).collect();
+                self.results.push(pages, append);
                 Failed::Shown
             }
             Err(error) => self.state.fail(op_id, error),

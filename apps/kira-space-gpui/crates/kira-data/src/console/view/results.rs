@@ -20,10 +20,10 @@ use kira_studio::page::Page;
 use kira_studio::pending::{Pending, RowIndex};
 use kira_studio::view_op::Status;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
-use kira_ui::{mark, text};
+use kira_ui::{icon, mark, text};
 
 use super::ConsoleView;
-use crate::console::run::Results;
+use crate::console::run::{Body, ResultSet, Results};
 use crate::grid::source::{Empty, Meta, PageSource, column_order};
 use crate::view::{say, say_with};
 
@@ -49,7 +49,7 @@ impl ConsoleView {
     /// Points the grid at the result the strip shows.
     pub(super) fn show_active(&mut self, cx: &mut Context<Self>) {
         let page = self.run.results.active().map(|r| &r.page);
-        let Some(Page::Tabular(page)) = page else {
+        let Some(Body::Page(Page::Tabular(page))) = page else {
             self.grid
                 .update(cx, |grid, cx| grid.set_source(Rc::new(Empty), cx));
             cx.notify();
@@ -69,7 +69,7 @@ impl ConsoleView {
         cx.notify();
     }
 
-    fn close_results(&mut self, close: impl FnOnce(&mut Results<Page>), cx: &mut Context<Self>) {
+    fn close_results(&mut self, close: impl FnOnce(&mut Results<Body>), cx: &mut Context<Self>) {
         close(&mut self.run.results);
         self.show_active(cx);
     }
@@ -88,7 +88,7 @@ impl ConsoleView {
         let entry = |id: &'static str,
                      label: Message,
                      disabled: bool,
-                     close: fn(&mut Results<Page>, u64)| {
+                     close: fn(&mut Results<Body>, u64)| {
             let view = view.clone();
             let entry = Entry {
                 id: id.into(),
@@ -134,8 +134,18 @@ impl ConsoleView {
                     view.close_results(|results| results.close(seq), cx);
                 });
             });
+        let planned = self
+            .run
+            .results
+            .items()
+            .iter()
+            .any(|r| r.seq == seq && matches!(r.page, Body::Plan(_)));
         let name = div()
             .id(("console-result", seq))
+            .flex()
+            .items_center()
+            .gap_1()
+            .children(planned.then(|| icon("list-tree")))
             .child(text(label))
             .on_click(move |_, _, cx| {
                 select.update(cx, |view, cx| {
@@ -189,7 +199,9 @@ impl ConsoleView {
             strip = strip.child(mark("console-status", div().ml_auto().child(text(status))));
         }
         let truncated = match self.run.results.active().map(|r| &r.page) {
-            Some(Page::Tabular(page)) if page.position.truncated => Some(page.row_count),
+            Some(Body::Page(Page::Tabular(page))) if page.position.truncated => {
+                Some(page.row_count)
+            }
             _ => None,
         };
         let truncated = truncated.map(|count| {
@@ -201,7 +213,20 @@ impl ConsoleView {
             let strip = alert(AlertVariant::Warn).strip(true).child(text(body));
             mark("console-result-truncated", strip)
         });
-        let grid = div().flex_1().min_h_0().child(self.grid.clone());
+        let plan = match self.run.results.active() {
+            Some(ResultSet {
+                seq,
+                page: Body::Plan(plan),
+            }) => Some((*seq, plan.clone())),
+            _ => None,
+        };
+        let shown = match plan {
+            Some((seq, plan)) => self.plan_view(seq, &plan, cx),
+            None => {
+                let grid = div().size_full().child(self.grid.clone());
+                mark("console-result-grid", grid).into_any_element()
+            }
+        };
         let panel = div()
             .h(relative(0.6))
             .flex()
@@ -209,7 +234,7 @@ impl ConsoleView {
             .min_h_0()
             .child(mark("console-result-strip", strip))
             .children(truncated)
-            .child(mark("console-result-grid", grid));
+            .child(div().flex_1().min_h_0().child(shown));
         mark("console-results", panel).into_any_element()
     }
 
@@ -221,7 +246,7 @@ impl ConsoleView {
             .collect();
         let names = disambiguate_names(&names);
         let page = match self.run.results.active().map(|r| &r.page) {
-            Some(Page::Tabular(page)) => page,
+            Some(Body::Page(Page::Tabular(page))) => page,
             _ => return Vec::new(),
         };
         rows.iter()

@@ -1,5 +1,7 @@
 //! The SQL console: the `console` tab of a connection.
 
+mod explain;
+mod plan;
 mod results;
 mod saved;
 mod schema;
@@ -7,8 +9,9 @@ mod schema;
 use std::rc::Rc;
 
 use gpui::{
-    App, AppContext as _, BorrowAppContext as _, Context, Entity, Global, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div,
+    App, AppContext as _, BorrowAppContext as _, Context, Entity, Global, InteractiveElement as _,
+    IntoElement, ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window,
+    div,
 };
 use kira_core::commands::{Commands, Registration};
 use kira_core::shortcuts::ShortcutId;
@@ -136,6 +139,12 @@ pub(crate) struct ConsoleView {
     format_error: Option<String>,
     format_warning: Option<String>,
     format_note: Option<String>,
+    explain_error: Option<String>,
+    /// What the check before the last run found.
+    warning: Option<explain::Warning>,
+    /// The check's own operation, which Stop cancels too.
+    explain_op: Option<String>,
+    plan: plan::PlanUi,
     saved: saved::Saved,
     schema: schema::Schema,
     keys: Vec<Registration>,
@@ -173,6 +182,8 @@ impl ConsoleView {
             cx.observe_self(Self::schema_answered),
             cx.observe(&connections, |view, _, cx| view.refresh_names(cx)),
             cx.observe(&tree, |view, _, cx| view.refresh_names(cx)),
+            // Explain follows the statement under the caret.
+            cx.observe(&editor, |_, _, cx| cx.notify()),
             cx.subscribe_in(&editor, window, |view, _, event, _, cx| {
                 if *event == EditorEvent::Changed {
                     view.edited(cx);
@@ -199,6 +210,10 @@ impl ConsoleView {
             format_error: None,
             format_warning: None,
             format_note: None,
+            explain_error: None,
+            warning: None,
+            explain_op: None,
+            plan: plan::PlanUi::default(),
             saved: saved::Saved::default(),
             schema: schema::Schema::default(),
             keys: Vec::new(),
@@ -241,6 +256,7 @@ impl ConsoleView {
         let typed = self.typed(cx);
         self.patch(json!({ "text": typed.as_ref() }), cx);
         self.clear_messages();
+        self.warning = None;
         cx.notify();
     }
 
@@ -249,6 +265,7 @@ impl ConsoleView {
         self.format_error = None;
         self.format_warning = None;
         self.format_note = None;
+        self.explain_error = None;
     }
 
     fn busy(&self) -> bool {
@@ -305,11 +322,18 @@ impl ConsoleView {
         if self.busy() || statements.is_empty() {
             return;
         }
-        self.with_connection(move |view, cx| view.send(statements, cx), cx);
+        self.explain_error = None;
+        self.warning = None;
+        self.with_connection(
+            move |view, cx| {
+                let op_id = view.run.begin();
+                view.check_then_send(op_id, statements, cx);
+            },
+            cx,
+        );
     }
 
-    fn send(&mut self, statements: Vec<String>, cx: &mut Context<Self>) {
-        let op_id = self.run.begin();
+    fn send(&mut self, op_id: String, statements: Vec<String>, cx: &mut Context<Self>) {
         let reply = execute(
             &op_id,
             &self.tab_id,
@@ -363,6 +387,9 @@ impl ConsoleView {
                 cx,
             );
             kira_studio::data::cancel(&op_id, cx);
+            if let Some(explain_op) = self.explain_op.take() {
+                kira_studio::data::cancel(&explain_op, cx);
+            }
             self.running = None;
         }
         cx.notify();
@@ -453,6 +480,7 @@ impl ConsoleView {
                 view.run_everything(cx)
             }),
             key(ShortcutId::ViewFormat, Self::format),
+            key(ShortcutId::ViewExplain, |view, _, cx| view.explain(cx)),
         ];
     }
 
@@ -511,6 +539,21 @@ impl ConsoleView {
                     .disabled(!typed || !formats)
                     .on_press(press(Self::format))
             }))
+            .children(self.explains().then(|| {
+                let can = self.explainable(cx).is_some();
+                let tip = if self.busy() {
+                    studio::CONSOLE_EXPLAIN_RUNNING_TOOLTIP
+                } else if can {
+                    studio::CONSOLE_EXPLAIN_READY_TOOLTIP
+                } else {
+                    studio::CONSOLE_EXPLAIN_BLOCKED_TOOLTIP
+                };
+                button("console-explain", "list-tree")
+                    .label(say(studio::CONSOLE_EXPLAIN_LABEL, cx))
+                    .tooltip(tooltip_card(say(tip, cx)))
+                    .disabled(!can || self.busy())
+                    .on_press(press(|view, _, cx| view.explain(cx)))
+            }))
             .child(
                 button("console-new-result-toggle", "layers")
                     .tooltip(tooltip_card(say(new_set, cx)))
@@ -529,7 +572,7 @@ impl ConsoleView {
             )
     }
 
-    fn strips(&self) -> Vec<gpui::AnyElement> {
+    fn strips(&self, cx: &mut Context<Self>) -> Vec<gpui::AnyElement> {
         let error = self
             .run
             .error()
@@ -557,6 +600,11 @@ impl ConsoleView {
                 AlertVariant::Error,
                 self.connect_error.clone(),
             ),
+            (
+                "console-explain-error",
+                AlertVariant::Error,
+                self.explain_error.clone(),
+            ),
         ];
         strips
             .into_iter()
@@ -564,6 +612,7 @@ impl ConsoleView {
                 let strip = alert(variant).strip(true).child(text(message?));
                 Some(mark(id, strip).into_any_element())
             })
+            .chain(self.warning_strip(cx))
             .collect()
     }
 }
@@ -580,14 +629,16 @@ impl Render for ConsoleView {
             .px_2()
             .py_1()
             .child(mark("console-target", div().child(text(target))));
+        // The view's chords are bound in this context.
         let mut root = div()
+            .key_context("KiraView")
             .size_full()
             .flex()
             .flex_col()
             .min_h_0()
             .child(head)
             .child(self.toolbar(cx))
-            .children(self.strips())
+            .children(self.strips(cx))
             .child(div().flex_1().min_h_0().child(self.editor.clone()))
             .children(self.saved_popover(cx));
         if !self.run.results.items().is_empty() {
