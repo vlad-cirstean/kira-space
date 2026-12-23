@@ -182,7 +182,7 @@ Each check runs once per content, as late as safe. Where each runs, stamp rule a
   seeded breaks. May start on the join's pinned tip while the runner wires; wiring commits go
   into its second read. Join and review stay separate steps.
 - Fixer: `check -p` per fix, stream-end set once for touched crates, commit per group. No
-  whole-workspace check per finding. One fixer takes red combination check, lint and review findings.
+  whole-workspace check per finding. One of the fixers takes red combination check and lint.
 - Orchestrator: reads stamps (`gate --status` where present), `git log` and greps. Never asks an
   agent to rerun a check to verify. Next wave may start from a pinned tip not yet through the wave
   gate when its streams touch no file with an open important finding; it rebases onto the gated
@@ -243,9 +243,10 @@ Each check runs once per content, as late as safe. Where each runs, stamp rule a
   Find that session in git (last commit of prior review's findings or fixes), diff from there, state
   base commit in findings file. Every round covers full diff since that same base. Commits by any
   fixer since base, earlier rounds' included, are unreviewed code.
-- Reviewer writes findings to a file under `plans/` and commits it before any fixer starts. Then one
-  sequential Sonnet subagent fixes every finding (parallel only for batches genuinely isolated from
-  each other). Fixer commits per logical group of related findings (same file, module or root cause),
+- Reviewer writes findings to a file under `plans/` and commits it before any fixer starts. Then Sonnet
+  fixers, count by findings: up to 15, one; 16 to 30, two; over 30, three. More than one only when
+  findings divide by file and each fixer gets at least 8 findings or about 30 minutes of work.
+  Important findings in the same files go to one fixer. Fixer commits per logical group of related findings (same file, module or root cause),
   not per finding.
 - Reviewer pins a tip in its own worktree, fixer works in its own stream worktree, commits rebase
   onto the chapter branch when done. Later rounds start after the previous round lands.
