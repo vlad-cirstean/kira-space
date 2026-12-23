@@ -3,6 +3,9 @@
 
 mod card;
 mod dialog;
+mod kinds;
+
+pub(crate) use kinds::kinds;
 
 use std::collections::HashMap;
 use std::time::Duration;

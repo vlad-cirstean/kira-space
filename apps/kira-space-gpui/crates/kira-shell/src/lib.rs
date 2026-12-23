@@ -19,6 +19,7 @@ pub use settings::settings_dialog;
 use std::rc::Rc;
 
 use gpui::{AnyView, App, AppContext as _, Window};
+use kira_core::approvals::ApprovalKind;
 use kira_core::slices::{SettingsPane, Slice, SliceWindow, StatusItem, StatusSide, ViewFactory};
 use kira_core::tabs::TabKind;
 use kira_core::tabs::kinds::SpaceKind;
@@ -70,6 +71,10 @@ impl Slice for ShellSlice {
 
     fn settings_panes(&self) -> Vec<SettingsPane> {
         settings::panes()
+    }
+
+    fn approval_kinds(&self) -> Vec<(&'static str, Rc<dyn ApprovalKind>)> {
+        approvals::kinds()
     }
 
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {

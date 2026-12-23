@@ -1,0 +1,890 @@
+//! The approval kinds of the database tools: how a `db.query` and an `exec.run` card read.
+
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _,
+    Render, SharedString, Styled as _, Window, div, px,
+};
+use kira_core::approvals::{ApprovalKind, ApprovalsView, Fact, Risk, Tone, Verdict, WherePart};
+use kira_core::clock::Clock;
+use kira_core::text::t;
+use kira_editor::{Editor, EditorLanguage, EditorOptions};
+use kira_i18n::Arg;
+use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::{common, studio};
+use kira_ui::mark::{mark, text};
+use kira_ui::tokens::{colours, lengths};
+use kira_wire::approvals::Item;
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+
+use super::card::detail_row;
+
+/// An editor row's height in the theme's code size.
+const ROW: f32 = 20.0;
+/// Characters a wrapped row holds in the dialog.
+const WRAP: usize = 90;
+const MAX_PLAN_ISSUES: usize = 2;
+
+pub(crate) fn kinds() -> Vec<(&'static str, Rc<dyn ApprovalKind>)> {
+    vec![
+        ("db.query", Rc::new(DbQuery)),
+        ("exec.run", Rc::new(ExecRun)),
+    ]
+}
+
+#[derive(Clone, Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct KeptUse {
+    name: String,
+    expires_at: String,
+    pending: bool,
+    source: KeptSource,
+}
+
+#[derive(Clone, Default, Deserialize)]
+#[serde(default)]
+struct KeptSource {
+    request: String,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct PlanIssue {
+    severity: String,
+    message: String,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct Plan {
+    estimated_rows_read: Option<f64>,
+    threshold_rows: i64,
+    issues: Vec<PlanIssue>,
+    issues_omitted: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Query {
+    statement: String,
+    mode: String,
+    detected: String,
+    enforcement: String,
+    #[serde(default)]
+    explain: bool,
+    #[serde(default)]
+    plan: Option<Plan>,
+    #[serde(default)]
+    host: String,
+    #[serde(default)]
+    path: String,
+    #[serde(default)]
+    params: Option<Vec<String>>,
+    #[serde(default)]
+    placeholders: Option<Vec<String>>,
+    #[serde(default)]
+    kept: Option<Vec<KeptUse>>,
+    #[serde(default)]
+    keeps: Option<Vec<String>>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Pair {
+    name: String,
+    value: String,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+struct Body {
+    content_type: String,
+    text: String,
+    truncated: bool,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Input {
+    name: String,
+    state: String,
+}
+
+#[derive(Deserialize)]
+struct Request {
+    method: String,
+    url: String,
+    host: String,
+    #[serde(default)]
+    headers: Vec<Pair>,
+    #[serde(default)]
+    body: Option<Body>,
+    #[serde(default)]
+    variables: Vec<Pair>,
+    #[serde(default)]
+    kept: Option<Vec<KeptUse>>,
+    #[serde(default)]
+    inputs: Vec<Input>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Command {
+    raw: String,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Stage {
+    binary: String,
+    raw: String,
+    view: Option<Command>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Note {
+    text: String,
+}
+
+#[derive(Deserialize)]
+struct Exec {
+    effect: String,
+    declared: String,
+    outside: bool,
+    #[serde(default)]
+    raw: String,
+    #[serde(default)]
+    facts: Vec<Note>,
+    #[serde(default)]
+    server: String,
+    #[serde(default)]
+    stage: Option<Stage>,
+    #[serde(default)]
+    request: Option<Request>,
+}
+
+impl Exec {
+    /// The kept variables a request reads; a pending one has no stored row.
+    fn kept(&self) -> Vec<KeptUse> {
+        let kept = self.request.as_ref().and_then(|r| r.kept.as_deref());
+        let held = kept.unwrap_or_default().iter().filter(|u| !u.pending);
+        held.cloned().collect()
+    }
+}
+
+fn parse<T: DeserializeOwned>(item: &Item) -> Option<T> {
+    T::deserialize(&item.payload).ok()
+}
+
+fn fact(text: impl Into<SharedString>, tone: Tone, icon: &'static str) -> Fact {
+    Fact {
+        text: text.into(),
+        tone,
+        icon,
+        ..Fact::default()
+    }
+}
+
+fn risk(text: impl Into<SharedString>, tone: Tone, testid: &'static str) -> Risk {
+    Risk {
+        text: text.into(),
+        tone,
+        testid: Some(testid.into()),
+        tooltip: None,
+    }
+}
+
+fn verdict(
+    label: String,
+    tone: Tone,
+    hue: Option<&'static str>,
+    icon: &'static str,
+    facts: Vec<Fact>,
+) -> Verdict {
+    Verdict {
+        label: label.into(),
+        tone,
+        hue,
+        icon,
+        facts,
+        ..Verdict::default()
+    }
+}
+
+/// Chips for the kept variables a request uses and the names its keep stores.
+fn kept_facts(kept: &[KeptUse], keeps: &[String], prefix: &str, cx: &App) -> Vec<Fact> {
+    let mut out = Vec::new();
+    if !kept.is_empty() {
+        let names: Vec<&str> = kept.iter().map(|u| u.name.as_str()).collect();
+        let words = t(
+            cx,
+            studio::KEPT_CHIP_USES_STATUS,
+            &[("names", names.join(", ").into())],
+        );
+        let sources: Vec<String> = kept
+            .iter()
+            .map(|u| {
+                t(
+                    cx,
+                    studio::KEPT_RISK_SOURCE_LABEL,
+                    &[
+                        ("name", u.name.clone().into()),
+                        ("request", u.source.request.clone().into()),
+                    ],
+                )
+            })
+            .collect();
+        let mut chip = fact(words, Tone::Neutral, "symbol-variable");
+        chip.testid = Some(format!("{prefix}-kept").into());
+        chip.tooltip = Some(sources.join("\n").into());
+        out.push(chip);
+    }
+    if !keeps.is_empty() {
+        let names = [("names", keeps.join(", ").into())];
+        let words = t(cx, studio::KEPT_CHIP_KEEPS_STATUS, &names);
+        let mut chip = fact(words, Tone::Neutral, "symbol-variable");
+        chip.testid = Some(format!("{prefix}-kept-writes").into());
+        out.push(chip);
+    }
+    out
+}
+
+/// The tag for a kept variable that expires before the card does.
+fn kept_risk(kept: &[KeptUse], item: &Item, testid: &'static str, cx: &App) -> Option<Risk> {
+    // The clock's type parses the time; the crate that names it is not a dependency here.
+    let now = Clock::now(cx);
+    let early = |u: &KeptUse| {
+        let mut at = now;
+        u.expires_at.parse().map(|parsed| at = parsed).is_ok()
+            && at.as_millisecond() < item.expires_at
+    };
+    (item.expires_at > 0 && kept.iter().any(early)).then(|| {
+        let words = t(cx, studio::KEPT_RISK_EXPIRING_STATUS, &[]);
+        risk(words, Tone::Warn, testid)
+    })
+}
+
+struct DbQuery;
+
+impl DbQuery {
+    fn class_words(class: &str) -> Option<Message> {
+        Some(match class {
+            "read" => studio::PROJECT_CONNECTION_DIALOG_MCP_READ_LABEL,
+            "write" => studio::PROJECT_CONNECTION_DIALOG_MCP_WRITE_LABEL,
+            "ddl" => studio::PROJECT_CONNECTION_DIALOG_MCP_DDL_LABEL,
+            "unknown" => studio::DB_MCP_APPROVAL_TARGET_UNCLASSIFIED_LABEL,
+            _ => return None,
+        })
+    }
+
+    /// Kira's own check is not the database's, so it earns a badge and the kind badge no lock.
+    fn read_verdict(item: &Item, p: &Query, mut facts: Vec<Fact>, cx: &App) -> Verdict {
+        let hint = match p.enforcement.as_str() {
+            "session" => studio::DB_MCP_APPROVAL_READ_ONLY_SESSION_HINT,
+            "app" => studio::DB_MCP_APPROVAL_READ_ONLY_APP_HINT,
+            _ => studio::DB_MCP_APPROVAL_READ_ONLY_NONE_HINT,
+        };
+        let mut wording = t(cx, hint, &[]);
+        if item.target.read_only {
+            let also = t(cx, studio::DB_MCP_APPROVAL_READ_ONLY_CONNECTION_HINT, &[]);
+            wording = kira_i18n::format::join_sentences(&[&wording, &also]);
+        }
+        let by_app = p.enforcement == "app";
+        if by_app {
+            let words = t(cx, studio::DB_MCP_APPROVAL_FACT_CHECKED_BY_KIRA_STATUS, &[]);
+            let mut chip = fact(words, Tone::Caution, "shield");
+            chip.tooltip = Some(wording.clone().into());
+            facts.insert(0, chip);
+        }
+        let (message, hue, icon) = if p.explain {
+            (studio::CONSOLE_EXPLAIN_LABEL, "explain", "graph")
+        } else if p.mode == "masked" {
+            (studio::DB_MCP_APPROVAL_OP_MASKED_READ_LABEL, "read", "eye")
+        } else {
+            (
+                studio::PROJECT_CONNECTION_DIALOG_MCP_READ_LABEL,
+                "read",
+                "eye",
+            )
+        };
+        let mut out = verdict(t(cx, message, &[]), Tone::Ok, Some(hue), icon, facts);
+        if !by_app {
+            out.lock = true;
+            out.tooltip = Some(wording.into());
+        }
+        out
+    }
+
+    fn plan_risks(plan: &Plan, cx: &App) -> Vec<Risk> {
+        let mut out = Vec::new();
+        if let Some(rows) = plan.estimated_rows_read {
+            let over = rows > plan.threshold_rows as f64;
+            if over || plan.issues.iter().any(|i| i.severity == "warn") {
+                let args = [
+                    ("rows", Arg::Count(rows as i64)),
+                    ("limit", Arg::Count(plan.threshold_rows)),
+                ];
+                let (message, tone) = if over {
+                    (studio::DB_MCP_APPROVAL_PLAN_ROWS_OVER_STATUS, Tone::Warn)
+                } else {
+                    (
+                        studio::DB_MCP_APPROVAL_PLAN_ROWS_UNDER_STATUS,
+                        Tone::Neutral,
+                    )
+                };
+                out.push(risk(
+                    t(cx, message, &args),
+                    tone,
+                    "db-mcp-approval-plan-rows",
+                ));
+            }
+        }
+        for issue in plan.issues.iter().take(MAX_PLAN_ISSUES) {
+            let tone = if issue.severity == "warn" {
+                Tone::Warn
+            } else {
+                Tone::Neutral
+            };
+            let mut line = risk(issue.message.clone(), tone, "db-mcp-approval-plan-issue");
+            line.tooltip = Some(issue.message.clone().into());
+            out.push(line);
+        }
+        let rest = plan.issues.len().saturating_sub(MAX_PLAN_ISSUES) as i64 + plan.issues_omitted;
+        if rest > 0 {
+            let words = t(cx, common::MORE_LABEL, &[("count", Arg::Count(rest))]);
+            out.push(risk(words, Tone::Warn, "approval-risk"));
+        }
+        out
+    }
+}
+
+impl ApprovalKind for DbQuery {
+    fn operation(&self, item: &Item, cx: &App) -> SharedString {
+        let p = parse::<Query>(item);
+        let message = match &p {
+            Some(p) if p.explain => Some(studio::CONSOLE_EXPLAIN_LABEL),
+            Some(p) if p.mode == "masked" => Some(studio::DB_MCP_APPROVAL_OP_MASKED_READ_LABEL),
+            _ => Self::class_words(&item.operation.class),
+        };
+        message.map_or_else(
+            || item.operation.class.clone().into(),
+            |m| t(cx, m, &[]).into(),
+        )
+    }
+
+    fn verdict(&self, item: &Item, cx: &App) -> Option<Verdict> {
+        let p = parse::<Query>(item)?;
+        let facts = kept_facts(
+            p.kept.as_deref().unwrap_or_default(),
+            p.keeps.as_deref().unwrap_or_default(),
+            "db-approval",
+            cx,
+        );
+        Some(match item.operation.class.as_str() {
+            "read" => Self::read_verdict(item, &p, facts, cx),
+            "write" => verdict(
+                t(cx, studio::PROJECT_CONNECTION_DIALOG_MCP_WRITE_LABEL, &[]),
+                Tone::Warn,
+                Some("write"),
+                "edit",
+                facts,
+            ),
+            "ddl" => verdict(
+                t(cx, studio::DB_MCP_APPROVAL_VERDICT_SCHEMA_CHANGE_LABEL, &[]),
+                Tone::Error,
+                Some("schema"),
+                "symbol-structure",
+                facts,
+            ),
+            _ => verdict(
+                t(cx, studio::DB_MCP_APPROVAL_TARGET_UNCLASSIFIED_LABEL, &[]),
+                Tone::Warn,
+                None,
+                "question",
+                facts,
+            ),
+        })
+    }
+
+    fn where_parts(&self, item: &Item, _cx: &App) -> Vec<WherePart> {
+        let Some(p) = parse::<Query>(item) else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        if !p.host.is_empty() {
+            out.push(where_data(p.host, "host"));
+        }
+        if !p.path.is_empty() {
+            let mut part = where_data(p.path, "database");
+            part.chip = true;
+            out.push(part);
+        }
+        out
+    }
+
+    fn risks(&self, item: &Item, cx: &App) -> Vec<Risk> {
+        let Some(p) = parse::<Query>(item) else {
+            return Vec::new();
+        };
+        let mut out = p
+            .plan
+            .as_ref()
+            .map_or_else(Vec::new, |plan| Self::plan_risks(plan, cx));
+        let kept = p.kept.as_deref().unwrap_or_default();
+        out.extend(kept_risk(kept, item, "db-approval-kept-expiring", cx));
+        // The statement looks less powerful than the mode the agent declared.
+        let rank = |class: &str| ["read", "write", "ddl"].iter().position(|c| *c == class);
+        if let (Some(detected), Some(mode)) = (rank(&p.detected), rank(&p.mode))
+            && detected < mode
+        {
+            let class = [("class", p.detected.clone().into())];
+            let words = t(cx, studio::DB_MCP_APPROVAL_DETECTED_LABEL, &class);
+            out.push(risk(words, Tone::Warn, "db-mcp-approval-declared-higher"));
+        }
+        out
+    }
+
+    fn content(
+        &self,
+        item: &Item,
+        view: &Entity<ApprovalsView>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyView {
+        let Some(p) = parse::<Query>(item) else {
+            return unreadable(item, view, cx);
+        };
+        let statement = Code::new(
+            "db-mcp-approval-statement",
+            EditorLanguage::Sql,
+            p.statement,
+            common::FIELD_COMMAND_LABEL,
+            window,
+            cx,
+        );
+        let params = p.params.unwrap_or_default();
+        let placeholders = p.placeholders.unwrap_or_default();
+        let bound = params
+            .into_iter()
+            .enumerate()
+            .map(|(at, name)| Pair {
+                name: placeholders.get(at).cloned().unwrap_or_default(),
+                value: name,
+            })
+            .collect();
+        cx.new(|_| QueryBody {
+            statement,
+            params: bound,
+        })
+        .into()
+    }
+
+    fn details(&self, item: &Item, _window: &mut Window, cx: &mut App) -> Option<AnyView> {
+        let p = parse::<Query>(item)?;
+        let read_only = item.target.read_only;
+        Some(cx.new(|_| QueryDetails { p, read_only }).into())
+    }
+
+    fn sections(&self) -> bool {
+        true
+    }
+}
+
+fn where_data(text: String, label: &'static str) -> WherePart {
+    WherePart {
+        text: text.into(),
+        label: Some(label),
+        data: true,
+        ..WherePart::default()
+    }
+}
+
+/// A payload the kind cannot read: the card says so and offers Deny only.
+fn unreadable(item: &Item, view: &Entity<ApprovalsView>, cx: &mut App) -> AnyView {
+    let id = item.id.clone();
+    view.update(cx, |view, cx| {
+        view.mark_broken(&id);
+        cx.notify();
+    });
+    cx.new(|_| Nothing).into()
+}
+
+struct Nothing;
+
+impl Render for Nothing {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+    }
+}
+
+/// A read-only editor as tall as its text.
+struct Code {
+    testid: &'static str,
+    editor: Entity<Editor>,
+    rows: usize,
+}
+
+impl Code {
+    fn new(
+        testid: &'static str,
+        language: EditorLanguage,
+        value: String,
+        label: Message,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self {
+        let rows = value
+            .split('\n')
+            .map(|line| line.chars().count().div_ceil(WRAP).max(1))
+            .sum();
+        let options = EditorOptions {
+            language,
+            label: t(cx, label, &[]).into(),
+            readonly: true,
+            flush: true,
+            soft_wrap: true,
+        };
+        Self {
+            testid,
+            editor: Editor::new(options, value, window, cx),
+            rows,
+        }
+    }
+
+    fn element(&self) -> AnyElement {
+        let frame = div()
+            .h(px(ROW * self.rows as f32))
+            .flex_none()
+            .child(self.editor.clone());
+        mark(self.testid, frame).into_any_element()
+    }
+}
+
+fn boxed(testid: &'static str, body: gpui::Div) -> AnyElement {
+    let body = body
+        .flex()
+        .flex_col()
+        .gap(px(lengths::S_1))
+        .p(px(lengths::S_3))
+        .border_1()
+        .border_color(colours::BORDER.hsla())
+        .rounded(px(lengths::S_1));
+    mark(testid, body).into_any_element()
+}
+
+fn pairs(testid: &'static str, rows: &[Pair]) -> AnyElement {
+    let lines = rows.iter().map(|pair| {
+        div()
+            .flex()
+            .gap(px(lengths::S_2))
+            .font_family("JetBrains Mono")
+            .child(
+                div()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(pair.name.clone())),
+            )
+            .child(div().min_w_0().child(text(pair.value.clone())))
+    });
+    mark(testid, div().flex().flex_col().children(lines)).into_any_element()
+}
+
+struct QueryBody {
+    statement: Code,
+    params: Vec<Pair>,
+}
+
+impl Render for QueryBody {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let mut body = div().child(mark(
+            "db-mcp-approval-body",
+            div().child(self.statement.element()),
+        ));
+        if !self.params.is_empty() {
+            body = body.child(pairs("db-approval-params", &self.params));
+        }
+        boxed("db-approval-box-statement", body)
+    }
+}
+
+struct QueryDetails {
+    p: Query,
+    read_only: bool,
+}
+
+impl Render for QueryDetails {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let words = |m: Message| t(cx, m, &[]);
+        let mut column = div().flex().flex_col().gap(px(lengths::S_1)).child(mark(
+            "db-approval-detail-mode",
+            detail_row(
+                words(studio::DB_MCP_APPROVAL_DETAIL_DECLARED_LABEL),
+                text(self.p.mode.clone()),
+            ),
+        ));
+        if !self.p.detected.is_empty() && self.p.detected != self.p.mode {
+            column = column.child(detail_row(
+                words(studio::DB_MCP_APPROVAL_DETAIL_LOOKS_LIKE_LABEL),
+                text(self.p.detected.clone()),
+            ));
+        }
+        let enforcement = match self.p.enforcement.as_str() {
+            "session" => Some(studio::DB_MCP_APPROVAL_ENFORCEMENT_SESSION_BODY),
+            "app" => Some(studio::DB_MCP_APPROVAL_ENFORCEMENT_APP_BODY),
+            "none" => Some(studio::DB_MCP_APPROVAL_ENFORCEMENT_NONE_BODY),
+            _ => None,
+        };
+        if let Some(enforcement) = enforcement {
+            column = column.child(mark(
+                "db-approval-detail-enforcement",
+                detail_row(
+                    words(common::STATE_READ_ONLY_STATUS),
+                    text(words(enforcement)),
+                ),
+            ));
+        }
+        if self.read_only {
+            column = column.child(detail_row(
+                words(common::FIELD_CONNECTION_LABEL),
+                text(words(
+                    studio::DB_MCP_APPROVAL_DETAIL_CONNECTION_READ_ONLY_BODY,
+                )),
+            ));
+        }
+        let bound = self.p.params.as_ref().map_or(0, Vec::len);
+        if bound > 0 {
+            let count = [("count", Arg::Count(bound as i64))];
+            let status = t(
+                cx,
+                studio::DB_MCP_APPROVAL_DETAIL_PARAMS_BOUND_STATUS,
+                &count,
+            );
+            column = column.child(detail_row(
+                t(cx, common::FIELD_PARAMETERS_LABEL, &[]),
+                text(status),
+            ));
+        }
+        column
+    }
+}
+
+struct ExecRun;
+
+impl ApprovalKind for ExecRun {
+    fn operation(&self, _: &Item, cx: &App) -> SharedString {
+        t(cx, common::FIELD_COMMAND_LABEL, &[]).into()
+    }
+
+    /// Read is green, write amber, destructive red; a command outside the supported subset is
+    /// amber, as Kira cannot classify it.
+    fn verdict(&self, item: &Item, cx: &App) -> Option<Verdict> {
+        let p = parse::<Exec>(item)?;
+        let mut facts = kept_facts(&p.kept(), &[], "exec-approval", cx);
+        if p.outside {
+            let words = t(cx, studio::DB_MCP_APPROVAL_EXEC_OUTSIDE_LABEL, &[]);
+            let mut outside = fact(words, Tone::Warn, "warning");
+            outside.testid = Some("exec-approval-outside".into());
+            outside.tooltip = Some(t(cx, studio::DB_MCP_APPROVAL_EXEC_OUTSIDE_HINT, &[]).into());
+            facts.push(outside);
+            let effect = [("effect", p.declared.clone().into())];
+            let words = t(cx, studio::DB_MCP_APPROVAL_EXEC_DECLARED_STATUS, &effect);
+            let mut declared = fact(words, Tone::Neutral, "info");
+            declared.testid = Some("exec-approval-declared".into());
+            facts.push(declared);
+        }
+        for note in &p.facts {
+            let mut chip = fact(note.text.clone(), Tone::Neutral, "info");
+            chip.testid = Some("exec-approval-fact".into());
+            facts.push(chip);
+        }
+        let (message, tone, hue, icon) = match p.effect.as_str() {
+            "read" if !p.outside => (
+                studio::PROJECT_CONNECTION_DIALOG_MCP_READ_LABEL,
+                Tone::Ok,
+                "read",
+                "eye",
+            ),
+            "destructive" => (
+                studio::DB_MCP_APPROVAL_EXEC_DESTRUCTIVE_LABEL,
+                Tone::Error,
+                "delete",
+                "trash",
+            ),
+            _ => (
+                studio::PROJECT_CONNECTION_DIALOG_MCP_WRITE_LABEL,
+                Tone::Warn,
+                "write",
+                "edit",
+            ),
+        };
+        Some(verdict(t(cx, message, &[]), tone, Some(hue), icon, facts))
+    }
+
+    /// The CLI and its endpoint, or curl's host; a part equal to the target name is dropped.
+    fn where_parts(&self, item: &Item, _cx: &App) -> Vec<WherePart> {
+        let Some(p) = parse::<Exec>(item) else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        if let Some(request) = p.request {
+            out.push(where_data(request.host, "host"));
+        } else {
+            let binary = p.stage.map(|s| s.binary).unwrap_or_default();
+            for (value, label) in [(binary, "tool"), (p.server, "server")] {
+                if !value.is_empty() {
+                    out.push(where_data(value, label));
+                }
+            }
+        }
+        out.retain(|part| part.text.as_ref() != item.target.name);
+        out
+    }
+
+    fn risks(&self, item: &Item, cx: &App) -> Vec<Risk> {
+        parse::<Exec>(item)
+            .and_then(|p| kept_risk(&p.kept(), item, "exec-approval-kept-expiring", cx))
+            .into_iter()
+            .collect()
+    }
+
+    fn required_inputs(&self, item: &Item, _cx: &App) -> Vec<(SharedString, SharedString)> {
+        let request = parse::<Exec>(item).and_then(|p| p.request);
+        let inputs = request.map(|r| r.inputs).unwrap_or_default();
+        inputs
+            .into_iter()
+            .filter(|i| i.state == "needed")
+            .map(|i| (i.name.clone().into(), i.name.into()))
+            .collect()
+    }
+
+    fn content(
+        &self,
+        item: &Item,
+        view: &Entity<ApprovalsView>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyView {
+        let Some(p) = parse::<Exec>(item) else {
+            return unreadable(item, view, cx);
+        };
+        let Some(request) = p.request else {
+            let stage = p.stage.unwrap_or_default();
+            let command = stage
+                .view
+                .map(|view| view.raw)
+                .filter(|raw| !raw.is_empty());
+            let raw = command.unwrap_or(if p.outside { p.raw } else { stage.raw });
+            return cx.new(|_| CommandBody { raw }).into();
+        };
+        let body = request.body.map(|body| {
+            let json = (body.content_type.to_ascii_lowercase().contains("json") && !body.truncated)
+                .then(|| serde_json::from_str::<serde_json::Value>(&body.text).ok())
+                .flatten()
+                .and_then(|value| serde_json::to_string_pretty(&value).ok());
+            match json {
+                Some(pretty) => Ok(Code::new(
+                    "api-approval-body-text",
+                    EditorLanguage::Json,
+                    pretty,
+                    studio::HTTP_PANE_HEADERS_LABEL,
+                    window,
+                    cx,
+                )),
+                None => Err((body.text, body.content_type)),
+            }
+        });
+        let mut headers = request.headers;
+        let named = headers
+            .iter()
+            .any(|h| h.name.eq_ignore_ascii_case("content-type"));
+        let content_type = match &body {
+            Some(Err((_, content_type))) => content_type.clone(),
+            Some(Ok(_)) => "application/json".to_owned(),
+            None => String::new(),
+        };
+        // The body's type is sent either way, so it shows as a header.
+        if !named && !content_type.is_empty() {
+            headers.push(Pair {
+                name: "Content-Type".to_owned(),
+                value: content_type,
+            });
+        }
+        cx.new(|_| RequestBody {
+            method: request.method,
+            url: request.url,
+            body: body.map(|body| body.map_err(|(text, _)| text)),
+            headers,
+            variables: request.variables,
+        })
+        .into()
+    }
+
+    fn sections(&self) -> bool {
+        true
+    }
+}
+
+struct CommandBody {
+    raw: String,
+}
+
+impl Render for CommandBody {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let raw = div()
+            .font_family("JetBrains Mono")
+            .child(text(self.raw.clone()));
+        let body = div().child(mark("exec-approval-raw", raw));
+        mark(
+            "exec-approval-body",
+            div().child(boxed("exec-approval-box-command", body)),
+        )
+    }
+}
+
+struct RequestBody {
+    method: String,
+    url: String,
+    /// A JSON body as an editor, else its text.
+    body: Option<Result<Code, String>>,
+    headers: Vec<Pair>,
+    variables: Vec<Pair>,
+}
+
+impl Render for RequestBody {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let line = div()
+            .flex()
+            .flex_wrap()
+            .gap(px(lengths::S_2))
+            .font_family("JetBrains Mono")
+            .child(text(self.method.clone()))
+            .child(div().min_w_0().child(text(self.url.clone())));
+        let mut inner = div().child(mark("api-approval-url", line));
+        match &self.body {
+            Some(Ok(code)) => inner = inner.child(code.element()),
+            Some(Err(raw)) => {
+                let raw = div().font_family("JetBrains Mono").child(text(raw.clone()));
+                inner = inner.child(mark("api-approval-body-text", raw));
+            }
+            None => {}
+        }
+        if !self.headers.is_empty() {
+            inner = inner.child(detail_row(
+                t(cx, studio::HTTP_PANE_HEADERS_LABEL, &[]),
+                pairs("api-approval-headers", &self.headers),
+            ));
+        }
+        if !self.variables.is_empty() {
+            inner = inner.child(detail_row(
+                t(cx, common::MODULE_VARIABLES_LABEL, &[]),
+                pairs("api-approval-variables", &self.variables),
+            ));
+        }
+        mark(
+            "exec-approval-body",
+            div().child(boxed("exec-approval-box-request", inner)),
+        )
+    }
+}

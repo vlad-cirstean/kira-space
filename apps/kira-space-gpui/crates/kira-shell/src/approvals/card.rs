@@ -143,8 +143,9 @@ fn risk_line(risk: Risk, at: usize) -> AnyElement {
     mark(testid, line).into_any_element()
 }
 
-fn asked_by(who: String, cx: &App) -> AnyElement {
-    let row = div()
+/// A label beside its value, as the details list them.
+pub(super) fn detail_row(label: String, value: impl gpui::IntoElement) -> gpui::Div {
+    div()
         .flex()
         .gap(px(lengths::S_5))
         .child(
@@ -152,12 +153,14 @@ fn asked_by(who: String, cx: &App) -> AnyElement {
                 .w(px(96.0))
                 .flex_none()
                 .text_color(colours::FG_MUTED.hsla())
-                .child(text(t(cx, workbench::APPROVALS_ASKED_BY_LABEL, &[]))),
+                .child(text(label)),
         )
-        .child(mark(
-            "approval-origin",
-            div().min_w_0().flex_1().child(text(who)),
-        ));
+        .child(div().min_w_0().flex_1().child(value))
+}
+
+fn asked_by(who: String, cx: &App) -> AnyElement {
+    let label = t(cx, workbench::APPROVALS_ASKED_BY_LABEL, &[]);
+    let row = detail_row(label, mark("approval-origin", div().child(text(who))));
     mark("approval-details", row).into_any_element()
 }
 
@@ -320,10 +323,6 @@ impl Approvals {
                 ..Verdict::default()
             });
         let hue = verdict.hue.and_then(hue_colour);
-        let mut label = verdict.label.clone();
-        if verdict.lock {
-            label = format!("{label} \u{1f512}").into();
-        }
         let mut row = div()
             .flex()
             .flex_wrap()
@@ -332,11 +331,12 @@ impl Approvals {
             .child(pill(
                 "approval-operation".into(),
                 verdict.icon,
-                label,
+                verdict.label,
                 verdict.tone,
                 hue,
                 verdict.tooltip.clone(),
             ))
+            .children(verdict.lock.then(|| icon("lock").size(13.0)))
             .children(verdict.facts.into_iter().map(|fact| {
                 let testid = fact.testid.unwrap_or_else(|| "approval-fact".into());
                 pill(testid, fact.icon, fact.text, fact.tone, None, fact.tooltip)
