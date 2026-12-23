@@ -8,6 +8,7 @@ publish.workspace = true
 harness.workspace = true
 grid = { path = "../../examples/grid" }
 kira-backend = { workspace = true, features = ["fake"] }
+kira-core.workspace = true
 kira-ui = { workspace = true, features = ["record"] }
 kira-wire.workspace = true
 gpui = { workspace = true, features = ["leak-detection", "test-support"] }

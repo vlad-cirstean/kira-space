@@ -14,6 +14,7 @@ use gpui::{
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_backend::Backend;
+use kira_core::timer::{Debounce, Interval};
 use kira_ui::{button, mark, text, text_input};
 use kira_wire::Json;
 
@@ -59,8 +60,8 @@ pub(crate) struct Probe {
     debounce: Option<Entity<InputState>>,
     check_focus: Option<FocusHandle>,
     scroll: ScrollHandle,
-    debouncing: Option<Task<()>>,
-    ticking: Option<Task<()>>,
+    debouncing: Option<Debounce<Self>>,
+    ticking: Option<Interval>,
     calls: Vec<Task<()>>,
     held_call: Option<Task<()>>,
     /// Held so the subscription ends with the view.
@@ -111,14 +112,12 @@ impl Probe {
             }
             let value = state.read(cx).value();
             // A new keystroke drops the pending run.
-            this.debouncing = Some(cx.spawn(async move |this, cx| {
-                cx.background_executor().timer(DEBOUNCE).await;
-                this.update(cx, |this, cx| {
+            this.debouncing
+                .get_or_insert_with(|| Debounce::new(DEBOUNCE))
+                .call(cx, move |this, cx| {
                     this.debounced = value;
                     cx.notify();
-                })
-                .ok();
-            }));
+                });
             cx.notify();
         })
         .detach();
@@ -423,17 +422,9 @@ impl Probe {
                 at_xy(400., 450.).child(button("never", "Never").on_click(cx.listener(
                     |this, _, _, cx| {
                         this.never = Some(0);
-                        this.ticking = Some(cx.spawn(async move |this, cx| {
-                            loop {
-                                cx.background_executor().timer(TICK).await;
-                                let alive = this.update(cx, |this, cx| {
-                                    this.never = this.never.map(|ticks| ticks + 1);
-                                    cx.notify();
-                                });
-                                if alive.is_err() {
-                                    return;
-                                }
-                            }
+                        this.ticking = Some(Interval::new(TICK, cx, |this: &mut Self, cx| {
+                            this.never = this.never.map(|ticks| ticks + 1);
+                            cx.notify();
                         }));
                         cx.notify();
                     },

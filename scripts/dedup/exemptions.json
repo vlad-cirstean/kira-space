@@ -16,5 +16,11 @@
     "kind": "path",
     "paths": ["apps/kira-space/tests/claude/**"],
     "reason": "opt-in real claude module, own go.mod"
+  },
+  {
+    "id": "E4",
+    "kind": "path",
+    "paths": ["apps/kira-space-gpui/vendor/**"],
+    "reason": "third-party crates carried for patches, not ours to dedupe"
   }
 ]

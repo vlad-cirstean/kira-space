@@ -3886,6 +3886,7 @@ dependencies = [
  "grid",
  "harness",
  "kira-backend",
+ "kira-core",
  "kira-ui",
  "kira-wire",
  "log",

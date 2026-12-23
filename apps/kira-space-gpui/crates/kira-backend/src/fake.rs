@@ -101,8 +101,8 @@ pub struct Fake {
     ),
 }
 
-/// Call ids never repeat in one process, whichever fake made the call.
-fn next_id() -> u64 {
+/// Call numbers never repeat in one process, whichever fake made the call.
+fn next_call() -> u64 {
     static IDS: AtomicU64 = AtomicU64::new(1);
     IDS.fetch_add(1, Ordering::Relaxed)
 }
@@ -281,7 +281,7 @@ impl Fake {
                 format!("the fake has no answer for {method}"),
             ))));
         }
-        let id = next_id();
+        let id = next_call();
         let (tx, rx) = async_channel::bounded(1);
         state.open.waiting.insert(id, tx);
         state.open.made.push(OpenCall {
@@ -321,7 +321,7 @@ impl Backend for Fake {
                 Err(error) => Call::ready(Err(CallError::Remote(error))),
             },
             Some(Answer::Hold) => {
-                let id = next_id();
+                let id = next_call();
                 let (tx, rx) = async_channel::bounded(1);
                 lock(&self.state).held.insert(id, (method.into(), tx));
                 let state = self.state.clone();
