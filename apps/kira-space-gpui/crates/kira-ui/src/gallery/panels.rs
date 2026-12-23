@@ -134,32 +134,53 @@ impl RenderOnce for Panels {
             .child(section(
                 "Log lines, ANSI, levels, numbers, timestamps, needle",
                 180.0,
-                log_lines("gallery-log", sample_log(), "No output yet.")
-                    .levels(true)
-                    .line_numbers(true)
-                    .timestamps(true)
-                    .needle("line"),
+                log_lines(
+                    "gallery-log",
+                    sample_log(),
+                    "No output yet.",
+                    "Jump to latest",
+                )
+                .levels(true)
+                .line_numbers(true)
+                .timestamps(true)
+                .needle("line"),
             ))
             .child(section(
                 "Log lines, 300 lines following the tail",
                 140.0,
-                log_lines("gallery-log-many", many, "No output yet."),
+                log_lines("gallery-log-many", many, "No output yet.", "Jump to latest"),
             ))
             .child(section(
                 "Log lines, truncated",
                 100.0,
-                log_lines("gallery-log-truncated", sample_log(), "No output yet.")
-                    .truncated("Earlier output dropped"),
+                log_lines(
+                    "gallery-log-truncated",
+                    sample_log(),
+                    "No output yet.",
+                    "Jump to latest",
+                )
+                .truncated("Earlier output dropped"),
             ))
             .child(section(
                 "Log lines, empty",
                 60.0,
-                log_lines("gallery-log-empty", Vec::new(), "No output yet."),
+                log_lines(
+                    "gallery-log-empty",
+                    Vec::new(),
+                    "No output yet.",
+                    "Jump to latest",
+                ),
             ))
             .child(section(
                 "Log lines, error",
                 60.0,
-                log_lines("gallery-log-error", Vec::new(), "No output yet.").error("Couldn’t load"),
+                log_lines(
+                    "gallery-log-error",
+                    Vec::new(),
+                    "No output yet.",
+                    "Jump to latest",
+                )
+                .error("Couldn’t load"),
             ))
             .child(section(
                 "Split panes, horizontal",

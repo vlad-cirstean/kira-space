@@ -1,18 +1,23 @@
-//! Log lines: one fixed-height row each over `uniform_list`, ANSI colour, level tint, search
-//! highlight, gutter and timestamp, following the tail until the reader scrolls up.
+//! Log lines: ANSI colour, level tint, search highlight, gutter and timestamp, following the tail
+//! until the reader scrolls up. A click picks a line, Shift+click a range, and the copy keys copy
+//! them.
 //!
-//! Gap against the web viewer: a line never wraps, since `uniform_list` needs one row height.
-//! gpui-component's virtual list has no scroll-to-end or scroll mark either, so the list is gpui's.
+//! Unwrapped lines are one fixed height over `uniform_list` and scroll sideways; `wrap` draws them
+//! over gpui's `list`, which measures each row. gpui-component's virtual list has neither a
+//! scroll-to-end nor a scroll mark, so both lists are gpui's.
 
 use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    App, ElementId, FontWeight, HighlightStyle, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, RenderOnce, SharedString, Styled as _, UniformListScrollHandle,
-    Window, div, px, uniform_list,
+    AnyElement, App, ClipboardItem, ElementId, Entity, FocusHandle, FontWeight, HighlightStyle,
+    Hsla, InteractiveElement as _, IntoElement, KeyDownEvent, ListAlignment,
+    ListHorizontalSizingBehavior, ListOffset, ListState, ParentElement as _, Pixels, RenderOnce,
+    SharedString, StatefulInteractiveElement as _, Styled as _, UniformListScrollHandle, Window,
+    div, list, px, uniform_list,
 };
 
+use gpui::FollowMode;
 use gpui_component::ActiveTheme as _;
 
 use super::ansi::{AnsiColour, AnsiSegment, LogLevel, log_level_of, parse_ansi};
@@ -42,9 +47,18 @@ impl LogLine {
     }
 }
 
+type OnFollow = Rc<dyn Fn(bool, &mut Window, &mut App)>;
+
 struct LogState {
     scroll: UniformListScrollHandle,
     tail: FollowTail,
+    focus: FocusHandle,
+    /// The picked lines, by id: where the pick began and where it ends.
+    picked: Option<(u64, u64)>,
+    /// The wrapped list and the lines it holds.
+    wrapped: Option<(ListState, Rc<Vec<LogLine>>)>,
+    /// The widest line of the lines it was found in.
+    widest: Option<(Rc<Vec<LogLine>>, usize)>,
 }
 
 #[derive(IntoElement)]
@@ -58,26 +72,36 @@ pub struct LogLines {
     show_timestamps: bool,
     line_numbers: bool,
     levels: bool,
+    wrap: bool,
+    follow: Option<bool>,
+    on_follow: Option<OnFollow>,
     line_height: Pixels,
     needle: SharedString,
 }
 
-/// A log of `lines`. `empty` is the line shown without any.
+/// A log of `lines`. `empty` is the line shown without any, `jump_label` the button that returns to
+/// the newest line.
+///
+/// Pass lines as a shared `Rc` that changes only when they do.
 pub fn log_lines(
     testid: impl Into<SharedString>,
-    lines: Vec<LogLine>,
+    lines: impl Into<Rc<Vec<LogLine>>>,
     empty: impl Into<SharedString>,
+    jump_label: impl Into<SharedString>,
 ) -> LogLines {
     LogLines {
         testid: testid.into(),
-        lines: Rc::new(lines),
+        lines: lines.into(),
         error: None,
         truncated: None,
         empty: empty.into(),
-        jump_label: "Jump to latest".into(),
+        jump_label: jump_label.into(),
         show_timestamps: false,
         line_numbers: false,
         levels: false,
+        wrap: false,
+        follow: None,
+        on_follow: None,
         line_height: px(lengths::ROW_HEIGHT - lengths::S_3),
         needle: SharedString::default(),
     }
@@ -99,12 +123,6 @@ impl LogLines {
     }
 
     #[must_use]
-    pub fn jump_label(mut self, label: impl Into<SharedString>) -> Self {
-        self.jump_label = label.into();
-        self
-    }
-
-    #[must_use]
     pub fn timestamps(mut self, on: bool) -> Self {
         self.show_timestamps = on;
         self
@@ -120,6 +138,27 @@ impl LogLines {
     #[must_use]
     pub fn levels(mut self, on: bool) -> Self {
         self.levels = on;
+        self
+    }
+
+    /// Breaks a long line instead of scrolling sideways to its end.
+    #[must_use]
+    pub fn wrap(mut self, on: bool) -> Self {
+        self.wrap = on;
+        self
+    }
+
+    /// The host owns whether the log follows its newest line, and hears of a change through
+    /// `on_follow_change`.
+    #[must_use]
+    pub fn follow(mut self, follow: bool) -> Self {
+        self.follow = Some(follow);
+        self
+    }
+
+    #[must_use]
+    pub fn on_follow_change(mut self, f: impl Fn(bool, &mut Window, &mut App) + 'static) -> Self {
+        self.on_follow = Some(Rc::new(f));
         self
     }
 
@@ -237,29 +276,287 @@ pub(crate) fn runs(
     (shown, out)
 }
 
+/// The text of a line without its escapes.
+fn plain(line: &LogLine) -> String {
+    parse_ansi(line.text.trim_end_matches('\n'))
+        .into_iter()
+        .map(|segment| segment.text)
+        .collect()
+}
+
+/// The index of the line that draws widest.
+fn widest(lines: &[LogLine]) -> usize {
+    let width = |line: &LogLine| {
+        let text = if line.text.contains('\u{1b}') {
+            plain(line).chars().count()
+        } else {
+            line.text.chars().count()
+        };
+        text + line.ts.as_ref().map_or(0, |ts| ts.len())
+    };
+    (0..lines.len())
+        .max_by_key(|&at| width(&lines[at]))
+        .unwrap_or(0)
+}
+
+/// The rows between the two picked ids, whichever came first.
+fn picked_range(lines: &[LogLine], picked: Option<(u64, u64)>) -> Option<Range<usize>> {
+    let (from, to) = picked?;
+    let at = |id| lines.iter().position(|line| line.id == id);
+    let (from, to) = (at(from)?, at(to)?);
+    Some(from.min(to)..from.max(to) + 1)
+}
+
+/// What one row is drawn from.
+#[derive(Clone)]
+struct Rows {
+    line_id: SharedString,
+    lines: Rc<Vec<LogLine>>,
+    needle: SharedString,
+    stamps: bool,
+    numbers: bool,
+    levels: bool,
+    wrap: bool,
+    height: Pixels,
+    gutter: Pixels,
+    picked: Option<Range<usize>>,
+    state: Entity<LogState>,
+}
+
+impl Rows {
+    fn row(&self, index: usize) -> AnyElement {
+        let line = &self.lines[index];
+        let body = line.text.trim_end_matches('\n');
+        let (shown, styles) = runs(&parse_ansi(body), &self.needle);
+        let (state, id) = (self.state.clone(), line.id);
+        let mut row = div()
+            .id(("log-row", index))
+            .flex()
+            .gap(px(lengths::S_3))
+            .px(px(lengths::S_3))
+            .text_color(line_colour(line, self.levels))
+            .on_click(move |event, window, cx| {
+                let extend = event.modifiers().shift;
+                state.update(cx, |s, cx| {
+                    let anchor = s.picked.filter(|_| extend).map_or(id, |(from, _)| from);
+                    s.picked = Some((anchor, id));
+                    s.focus.focus(window, cx);
+                    cx.notify();
+                });
+            });
+        row = if self.wrap {
+            row.w_full().min_h(self.height).items_start()
+        } else {
+            row.h(self.height).items_center().whitespace_nowrap()
+        };
+        if self.picked.as_ref().is_some_and(|r| r.contains(&index)) {
+            row = row.bg(colours::SELECT.hsla());
+        }
+        if self.numbers {
+            row = row.child(
+                div()
+                    .w(self.gutter)
+                    .flex_none()
+                    .text_right()
+                    .text_color(colours::FG_SUBTLE.hsla())
+                    .child(text((index + 1).to_string())),
+            );
+        }
+        if let (true, Some(ts)) = (self.stamps, &line.ts) {
+            row = row.child(
+                div()
+                    .flex_none()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(ts.clone())),
+            );
+        }
+        // A list shapes rows it does not paint, to size itself.
+        #[cfg(feature = "record")]
+        {
+            crate::mark::record::note(&shown);
+            crate::mark::record::note(&(index + 1).to_string());
+            if let Some(ts) = &line.ts {
+                crate::mark::record::note(ts);
+            }
+        }
+        let content = text(shown).highlights(styles);
+        row = if self.wrap {
+            row.child(div().flex_1().min_w_0().child(content))
+        } else {
+            row.child(content)
+        };
+        mark(format!("{}-line", self.line_id), row)
+            .data("stream", line.stream.clone())
+            .data("n", (index + 1).to_string())
+            .into_any_element()
+    }
+
+    /// The clipboard text of the picked rows.
+    fn copy_text(&self, range: Range<usize>) -> String {
+        let lines: Vec<String> = self.lines[range]
+            .iter()
+            .map(|line| match (self.stamps, &line.ts) {
+                (true, Some(ts)) => format!("{ts} {}", plain(line)),
+                _ => plain(line),
+            })
+            .collect();
+        lines.join("\n")
+    }
+}
+
+/// Copy, pick all and drop the pick.
+fn keys(rows: Rows) -> impl Fn(&KeyDownEvent, &mut Window, &mut App) {
+    move |event, _, cx| {
+        let stroke = &event.keystroke;
+        let picked = rows.state.read(cx).picked;
+        match stroke.key.as_str() {
+            "c" if stroke.modifiers.secondary(cx) => {
+                let Some(range) = picked_range(&rows.lines, picked) else {
+                    return;
+                };
+                cx.write_to_clipboard(ClipboardItem::new_string(rows.copy_text(range)));
+            }
+            "a" if stroke.modifiers.secondary(cx) => {
+                let (Some(first), Some(last)) = (rows.lines.first(), rows.lines.last()) else {
+                    return;
+                };
+                let all = (first.id, last.id);
+                rows.state.update(cx, |s, cx| {
+                    s.picked = Some(all);
+                    cx.notify();
+                });
+            }
+            "escape" if picked.is_some() => rows.state.update(cx, |s, cx| {
+                s.picked = None;
+                cx.notify();
+            }),
+            _ => return,
+        }
+        cx.stop_propagation();
+    }
+}
+
+/// Brings the wrapped list up to `lines`: rows dropped from the top and added at the end keep the
+/// reader's place, anything else starts over.
+fn splice(list: &ListState, held: &[LogLine], lines: &[LogLine]) {
+    let dropped = lines.first().map_or(held.len(), |first| {
+        held.iter()
+            .position(|line| line.id == first.id)
+            .unwrap_or(held.len())
+    });
+    let kept = held.len() - dropped;
+    let same = kept <= lines.len() && held[dropped..].iter().zip(lines).all(|(a, b)| a.id == b.id);
+    if same {
+        list.splice(0..dropped, 0);
+        list.splice(kept..kept, lines.len() - kept);
+    } else {
+        list.reset(lines.len());
+    }
+}
+
+/// Where the follow rule of an unwrapped log stands before a draw.
+struct Tail {
+    following: bool,
+    /// The first draw of a log that has lines: it opens at its top.
+    opening: bool,
+}
+
+impl LogLines {
+    fn tail(&self, state: &Entity<LogState>, cx: &mut App) -> Tail {
+        let count = self.lines.len();
+        let follow = self.follow;
+        state.update(cx, |s, _| {
+            let opening = follow.is_none() && s.tail.unseen() && count > 0;
+            match follow {
+                Some(on) => s.tail.set(on, count),
+                None => s.tail.observe(count, s.scroll.is_scrolled_to_end()),
+            }
+            let following = s.tail.following();
+            if following && count > 0 && !opening {
+                s.scroll.scroll_to_bottom();
+            }
+            Tail { following, opening }
+        })
+    }
+
+    fn wrapped_list(&self, state: &Entity<LogState>, cx: &mut App) -> ListState {
+        let (lines, follow) = (self.lines.clone(), self.follow);
+        let list = state.update(cx, |s, _| match &mut s.wrapped {
+            Some((list, held)) => {
+                if !Rc::ptr_eq(held, &lines) {
+                    splice(list, held, &lines);
+                    *held = lines;
+                }
+                list.clone()
+            }
+            None => {
+                let list = ListState::new(0, ListAlignment::Top, px(200.0));
+                list.set_follow_mode(FollowMode::Tail);
+                list.splice(0..0, lines.len());
+                if follow.is_none() && !lines.is_empty() {
+                    list.scroll_to(ListOffset::default());
+                }
+                s.wrapped = Some((list.clone(), lines));
+                list
+            }
+        });
+        match follow {
+            Some(true) if !list.is_following_tail() => list.set_follow_mode(FollowMode::Tail),
+            Some(false) => list.pause_following_tail(),
+            _ => {}
+        }
+        list
+    }
+}
+
 impl RenderOnce for LogLines {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(self.testid.clone());
-        let state = window.use_keyed_state(id.clone(), cx, |_, _| LogState {
+        let state = window.use_keyed_state(id.clone(), cx, |_, cx| LogState {
             scroll: UniformListScrollHandle::new(),
             tail: FollowTail::default(),
+            focus: cx.focus_handle().tab_stop(true),
+            picked: None,
+            wrapped: None,
+            widest: None,
         });
         let count = self.lines.len();
-        // A log opens at its top, as on the web; the first layout then decides whether it follows.
-        let (scroll, following, opening) = state.update(cx, |s, _| {
-            let opening = s.tail.unseen() && count > 0;
-            s.tail.observe(count, s.scroll.is_scrolled_to_end());
-            if s.tail.following() && count > 0 && !opening {
-                s.scroll.scroll_to_bottom();
+        let testid = self.testid.clone();
+        let drawn = self.error.is_none() && count > 0;
+        let wrapped = (self.wrap && drawn).then(|| self.wrapped_list(&state, cx));
+        let following = match &wrapped {
+            Some(list) => list.is_following_tail(),
+            None => {
+                let tail = self.tail(&state, cx);
+                if tail.opening {
+                    let again = state.clone();
+                    window.on_next_frame(move |_, cx| again.update(cx, |_, cx| cx.notify()));
+                }
+                tail.following
             }
-            (s.scroll.clone(), s.tail.following(), opening)
-        });
-        if opening {
-            let again = state.clone();
-            window.on_next_frame(move |_, cx| again.update(cx, |_, cx| cx.notify()));
-        }
+        };
+        let (scroll, focus, picked) = {
+            let s = state.read(cx);
+            (s.scroll.clone(), s.focus.clone(), s.picked)
+        };
+        let digits = count.to_string().len();
+        let rows = Rows {
+            line_id: testid.clone(),
+            lines: self.lines.clone(),
+            needle: self.needle.clone(),
+            stamps: self.show_timestamps,
+            numbers: self.line_numbers,
+            levels: self.levels,
+            wrap: self.wrap,
+            height: self.line_height,
+            gutter: px(digits as f32 * lengths::T_SM * 0.62),
+            picked: picked_range(&self.lines, picked),
+            state: state.clone(),
+        };
         let frame = div()
             .id(id)
+            .track_focus(&focus)
+            .on_key_down(keys(rows.clone()))
             .relative()
             .flex()
             .flex_col()
@@ -272,8 +569,7 @@ impl RenderOnce for LogLines {
             .edge()
             .radius_sm();
         let base = scroll.0.borrow().base_handle.clone();
-        let testid = self.testid.clone();
-        let body = if let Some(message) = self.error {
+        let body = if let Some(message) = self.error.clone() {
             div()
                 .p(px(lengths::S_3))
                 .text_color(colours::ERROR.hsla())
@@ -283,65 +579,46 @@ impl RenderOnce for LogLines {
             div()
                 .p(px(lengths::S_3))
                 .text_color(colours::FG_SUBTLE.hsla())
-                .child(text(self.empty))
+                .child(text(self.empty.clone()))
+                .into_any_element()
+        } else if let Some(wrapped) = &wrapped {
+            let (notify, again) = (self.on_follow.clone(), state.clone());
+            let was = following;
+            wrapped.set_scroll_handler(move |event, window, cx| {
+                again.update(cx, |_, cx| cx.notify());
+                if event.is_following_tail != was
+                    && let Some(f) = &notify
+                {
+                    f(event.is_following_tail, window, cx);
+                }
+            });
+            list(wrapped.clone(), move |index, _, _| rows.row(index))
+                .with_sizing_behavior(gpui::ListSizingBehavior::Auto)
+                .flex_1()
                 .into_any_element()
         } else {
-            let (lines, needle) = (self.lines.clone(), self.needle.clone());
-            let (stamps, numbers, levels) = (self.show_timestamps, self.line_numbers, self.levels);
-            let (height, digits) = (self.line_height, count.to_string().len());
-            let gutter = px(digits as f32 * lengths::T_SM * 0.62);
-            let line_id = testid.clone();
+            let lines = self.lines.clone();
+            let longest = state.update(cx, |s, _| match &s.widest {
+                Some((held, at)) if Rc::ptr_eq(held, &lines) => *at,
+                _ => {
+                    let at = widest(&lines);
+                    s.widest = Some((lines, at));
+                    at
+                }
+            });
             uniform_list(
                 ElementId::Name(format!("{testid}-rows").into()),
                 count,
-                move |range, _, _| {
-                    range
-                        .map(|index| {
-                            let line = &lines[index];
-                            let plain = line.text.trim_end_matches('\n');
-                            let (shown, styles) = runs(&parse_ansi(plain), &needle);
-                            let mut row = div()
-                                .h(height)
-                                .flex()
-                                .items_center()
-                                .gap(px(lengths::S_3))
-                                .px(px(lengths::S_3))
-                                .whitespace_nowrap()
-                                .text_color(line_colour(line, levels));
-                            if numbers {
-                                row = row.child(
-                                    div()
-                                        .w(gutter)
-                                        .flex_none()
-                                        .text_right()
-                                        .text_color(colours::FG_SUBTLE.hsla())
-                                        .child(text((index + 1).to_string())),
-                                );
-                            }
-                            if let (true, Some(ts)) = (stamps, &line.ts) {
-                                row = row.child(
-                                    div()
-                                        .flex_none()
-                                        .text_color(colours::FG_MUTED.hsla())
-                                        .child(text(ts.clone())),
-                                );
-                            }
-                            mark(
-                                format!("{line_id}-line"),
-                                row.child(text(shown).highlights(styles)),
-                            )
-                            .data("stream", line.stream.clone())
-                            .data("n", (index + 1).to_string())
-                        })
-                        .collect()
-                },
+                move |range, _, _| range.map(|index| rows.row(index)).collect(),
             )
             .track_scroll(&scroll)
+            .with_horizontal_sizing_behavior(ListHorizontalSizingBehavior::Unconstrained)
+            .with_width_from_item(Some(longest))
             .flex_1()
             .into_any_element()
         };
         let mut frame = frame;
-        if let Some(message) = self.truncated {
+        if let Some(message) = self.truncated.clone() {
             frame = frame.child(
                 div()
                     .px(px(lengths::S_3))
@@ -350,35 +627,59 @@ impl RenderOnce for LogLines {
             );
         }
         frame = frame.child(body);
-        if !following && count > 0 {
-            let resume = state.clone();
+        if !following && drawn {
+            let (resume, notify) = (state.clone(), self.on_follow.clone());
+            let wrapped = wrapped.clone();
             frame = frame.child(
                 div()
                     .absolute()
                     .bottom(px(lengths::S_4))
                     .right(px(lengths::S_4))
-                    .child(button(format!("{testid}-jump"), self.jump_label).on_click(
-                        move |_, _, cx| {
-                            resume.update(cx, |s, cx| {
-                                s.tail.resume();
-                                s.scroll.scroll_to_bottom();
-                                cx.notify();
-                            });
-                        },
-                    )),
+                    .child(
+                        button(format!("{testid}-jump"), self.jump_label.clone()).on_click(
+                            move |_, window, cx| {
+                                resume.update(cx, |s, cx| {
+                                    s.tail.resume();
+                                    s.scroll.scroll_to_bottom();
+                                    cx.notify();
+                                });
+                                if let Some(list) = &wrapped {
+                                    list.set_follow_mode(FollowMode::Tail);
+                                }
+                                if let Some(f) = &notify {
+                                    f(true, window, cx);
+                                }
+                            },
+                        ),
+                    ),
             );
         }
-        let watch = state.clone();
-        mark(
-            self.testid,
-            frame.on_scroll(move |_, _, cx| {
-                watch.update(cx, |s, cx| {
-                    s.tail.observe(count, s.scroll.is_scrolled_to_end());
-                    cx.notify();
-                });
-            }),
-        )
-        .scroll(&base)
-        .flag("following", following)
+        let (watch, notify, follow) = (state.clone(), self.on_follow, self.follow);
+        let wraps = wrapped.is_some();
+        let frame = frame.on_scroll(move |_, window, cx| {
+            if wraps {
+                return;
+            }
+            let changed = watch.update(cx, |s, cx| {
+                cx.notify();
+                let at_end = s.scroll.is_scrolled_to_end();
+                match follow {
+                    Some(on) => (on && at_end == Some(false)).then_some(false),
+                    None => {
+                        let was = s.tail.following();
+                        s.tail.observe(count, at_end);
+                        (was != s.tail.following()).then_some(s.tail.following())
+                    }
+                }
+            });
+            if let (Some(on), Some(f)) = (changed, &notify) {
+                f(on, window, cx);
+            }
+        });
+        let marked = mark(self.testid, frame)
+            .focus(&focus)
+            .flag("following", following);
+        // A wrapped list keeps its own offset.
+        if wraps { marked } else { marked.scroll(&base) }
     }
 }

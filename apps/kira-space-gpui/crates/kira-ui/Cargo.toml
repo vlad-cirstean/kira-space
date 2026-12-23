@@ -12,6 +12,7 @@ record = []
 [dependencies]
 gpui.workspace = true
 gpui-component.workspace = true
+vte.workspace = true
 
 [build-dependencies]
 kira-css.workspace = true

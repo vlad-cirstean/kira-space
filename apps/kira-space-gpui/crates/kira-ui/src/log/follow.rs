@@ -4,14 +4,15 @@
 #[derive(Clone, Copy, Debug)]
 pub struct FollowTail {
     following: bool,
-    seen: usize,
+    /// The line count at the last read; `None` before the first.
+    seen: Option<usize>,
 }
 
 impl Default for FollowTail {
     fn default() -> Self {
         Self {
             following: true,
-            seen: 0,
+            seen: None,
         }
     }
 }
@@ -20,8 +21,8 @@ impl FollowTail {
     /// Reads the scroller before a render. `at_end` is `None` before the first layout. When lines
     /// arrived since the last read the scroller shows an old bottom, so it is not trusted then.
     pub fn observe(&mut self, lines: usize, at_end: Option<bool>) {
-        let grew = lines != self.seen;
-        self.seen = lines;
+        let grew = self.seen != Some(lines);
+        self.seen = Some(lines);
         if !grew && let Some(at_end) = at_end {
             self.following = at_end;
         }
@@ -29,7 +30,13 @@ impl FollowTail {
 
     /// No render has read a line count yet.
     pub fn unseen(&self) -> bool {
-        self.seen == 0
+        self.seen.is_none()
+    }
+
+    /// The host decides whether the log follows.
+    pub fn set(&mut self, following: bool, lines: usize) {
+        self.following = following;
+        self.seen = Some(lines);
     }
 
     pub fn following(&self) -> bool {

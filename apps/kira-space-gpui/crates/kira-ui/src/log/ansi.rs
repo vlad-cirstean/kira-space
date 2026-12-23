@@ -42,21 +42,32 @@ fn xterm(n: u8) -> AnsiColour {
 
 /// Reads an extended colour (`5;n` or `2;r;g;b`) from `params` at `at`; returns it and the count
 /// of parameters used after the introducer.
-fn extended(params: &[u32], at: usize) -> Option<(AnsiColour, usize)> {
+fn extended(params: &[u16], at: usize) -> Option<(AnsiColour, usize)> {
+    let channel = |i: usize| u8::try_from(*params.get(at + i)?).ok();
     match params.get(at)? {
-        5 => Some((xterm(u8::try_from(*params.get(at + 1)?).ok()?), 2)),
-        2 => {
-            let channel = |i: usize| u8::try_from(*params.get(at + i)?).ok();
-            Some((AnsiColour::Rgb(channel(1)?, channel(2)?, channel(3)?), 4))
-        }
+        5 => Some((xterm(channel(1)?), 2)),
+        2 => Some((AnsiColour::Rgb(channel(1)?, channel(2)?, channel(3)?), 4)),
         _ => None,
     }
 }
 
-fn apply(style: &mut Style, params: &[u32]) {
+/// The colon form of an extended colour, one parameter with its parts: `38:5:n`, `38:2:r:g:b` or
+/// `38:2:space:r:g:b`.
+fn joined(parts: &[u16]) -> Option<AnsiColour> {
+    let channel = |v: &u16| u8::try_from(*v).ok();
+    match parts {
+        [_, 5, n, ..] => Some(xterm(channel(n)?)),
+        [_, 2, .., r, g, b] => Some(AnsiColour::Rgb(channel(r)?, channel(g)?, channel(b)?)),
+        _ => None,
+    }
+}
+
+fn apply(style: &mut Style, params: &vte::Params) {
+    let groups: Vec<&[u16]> = params.iter().collect();
+    let first: Vec<u16> = groups.iter().map(|g| g[0]).collect();
     let mut i = 0;
-    while i < params.len() {
-        let code = params[i];
+    while i < groups.len() {
+        let (code, parts) = (first[i], groups[i]);
         i += 1;
         match code {
             0 => *style = Style::default(),
@@ -73,13 +84,20 @@ fn apply(style: &mut Style, params: &[u32]) {
             39 => style.fg = None,
             49 => style.bg = None,
             38 | 48 => {
-                if let Some((colour, used)) = extended(params, i) {
+                let colour = if parts.len() > 1 {
+                    joined(parts)
+                } else {
+                    extended(&first, i).map(|(colour, used)| {
+                        i += used;
+                        colour
+                    })
+                };
+                if let Some(colour) = colour {
                     if code == 38 {
                         style.fg = Some(colour);
                     } else {
                         style.bg = Some(colour);
                     }
-                    i += used;
                 }
             }
             _ => {}
@@ -87,50 +105,53 @@ fn apply(style: &mut Style, params: &[u32]) {
     }
 }
 
-/// Splits `line` at its SGR escapes. Any other escape sequence is dropped.
-pub fn parse_ansi(line: &str) -> Vec<AnsiSegment> {
-    let mut out: Vec<AnsiSegment> = Vec::new();
-    let mut style = Style::default();
-    let mut text = String::new();
-    let flush = |text: &mut String, style: &Style, out: &mut Vec<AnsiSegment>| {
-        if !text.is_empty() {
-            out.push(AnsiSegment {
-                text: std::mem::take(text),
-                fg: style.fg,
-                bg: style.bg,
-                bold: style.bold,
-                faint: style.faint,
+#[derive(Default)]
+struct Segments {
+    out: Vec<AnsiSegment>,
+    style: Style,
+    text: String,
+}
+
+impl Segments {
+    fn flush(&mut self) {
+        if !self.text.is_empty() {
+            self.out.push(AnsiSegment {
+                text: std::mem::take(&mut self.text),
+                fg: self.style.fg,
+                bg: self.style.bg,
+                bold: self.style.bold,
+                faint: self.style.faint,
             });
         }
-    };
-    let mut chars = line.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c != '\u{1b}' || chars.peek() != Some(&'[') {
-            text.push(c);
-            continue;
-        }
-        chars.next();
-        let mut body = String::new();
-        let mut last = None;
-        for c in chars.by_ref() {
-            if ('\u{40}'..='\u{7e}').contains(&c) {
-                last = Some(c);
-                break;
-            }
-            body.push(c);
-        }
-        if last == Some('m') {
-            flush(&mut text, &style, &mut out);
-            let params: Vec<u32> = if body.is_empty() {
-                vec![0]
-            } else {
-                body.split(';').map(|p| p.parse().unwrap_or(0)).collect()
-            };
-            apply(&mut style, &params);
+    }
+}
+
+impl vte::Perform for Segments {
+    fn print(&mut self, c: char) {
+        self.text.push(c);
+    }
+
+    fn execute(&mut self, byte: u8) {
+        if byte == b'\t' {
+            self.text.push('\t');
         }
     }
-    flush(&mut text, &style, &mut out);
-    out
+
+    fn csi_dispatch(&mut self, params: &vte::Params, marks: &[u8], _: bool, action: char) {
+        if action == 'm' && marks.is_empty() {
+            self.flush();
+            apply(&mut self.style, params);
+        }
+    }
+}
+
+/// Splits `line` at its SGR escapes. Every other escape sequence and control byte but the tab is
+/// dropped.
+pub fn parse_ansi(line: &str) -> Vec<AnsiSegment> {
+    let mut segments = Segments::default();
+    vte::Parser::new().advance(&mut segments, line.as_bytes());
+    segments.flush();
+    segments.out
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -203,6 +224,19 @@ mod tests {
                 ("c", Some(AnsiColour::Rgb(1, 2, 3)), false),
             ]
         );
+    }
+
+    #[test]
+    fn other_escapes_drop_and_colon_colours_resolve() {
+        let s = parse_ansi("\u{1b}]8;;http://x\u{1b}\\link\u{1b}]8;;\u{7}\u{1b}]0;title\u{7}!");
+        assert_eq!(
+            s.iter().map(|s| s.text.as_str()).collect::<String>(),
+            "link!"
+        );
+        let s = parse_ansi("\u{1b}[1m\u{1b}[38:2::1:2:3mx\u{1b}[48:5:196my");
+        assert_eq!(s[0].fg, Some(AnsiColour::Rgb(1, 2, 3)));
+        assert!(s[0].bold);
+        assert_eq!(s[1].bg, Some(AnsiColour::Rgb(255, 0, 0)));
     }
 
     #[test]
