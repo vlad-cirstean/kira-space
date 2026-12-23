@@ -1,7 +1,8 @@
 #!/bin/sh
-# Heavy gate, scoped to the pushed range: Go lint and tests for changed Go packages only, knip only
-# when frontend code or package config changed, every rule check and typecheck, clippy and
-# cargo-shear through rust-check.sh. The pre-commit hook runs only the fast gate.
+# Every call runs under a stamp (scripts/lintStamp.ts) and is skipped when its inputs match a green
+# run, wherever that ran. Heavy gate, scoped to the pushed range: Go lint and tests for changed Go
+# packages only, knip only when frontend code or package config changed, every rule check and
+# typecheck, clippy and cargo-shear through rust-check.sh. Pre-commit runs only the fast gate.
 set -e
 
 # A linked worktree push exports GIT_DIR/GIT_INDEX_FILE; tests that run git in temp repos then fail.
@@ -37,6 +38,8 @@ while read -r _lref lsha _rref rsha; do
   if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
     FULL=1
   else
+    # The history rules (spec lock, pending list) compare with the remote tip, not with HEAD.
+    export KIRA_CHECK_BASE="$base"
     FILES="$FILES
 $(git diff --name-only --diff-filter=ACMRD "$base" "$lsha")"
   fi
@@ -48,20 +51,21 @@ if [ "$PUSHED" = 1 ] && [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 FILES="$(printf '%s\n' "$FILES" | sed '/^$/d' | sort -u)"
+NO_NATIVE='\.(go|rs)$|(^|/)(go\.(mod|sum)|Cargo\.(toml|lock))$'
+NO_DOCS='^(docs|site)/'
+BINDINGS=apps/kira-space/frontend/bindings
+GO_BUNDLES="--ignored apps/kira-space/frontend/dist --ignored apps/kira-space/frontend/dist-mobile"
+stamped() { bun scripts/stamped.ts "$@"; }
+# shellcheck disable=SC2086
+rust_stamped() { stamped rust --skips "$NO_DOCS" --rust --go --installed $GO_BUNDLES -- "sh scripts/rust-check.sh $*"; }
 if [ "$FULL" = 1 ] || { [ -n "$FILES" ] && is_full "$FILES"; }; then
   echo "pre-push: config or unknown range, full run"
   go build ./...
   bun run lint
-  bun run typecheck
-  bun run lint:go
-  bun run lint:dead
-  bun run lint:cycles
-  bun run lint:dead:go
-  # A lockfile, package.json, go.mod or go.sum change always lands here (is_full), so the scoped
-  # path below needs no licence check.
-  bun run lint:licenses
-  bun run lint:dup
-  sh scripts/rust-check.sh
+  stamped typecheck --skips "$NO_NATIVE" --installed --ignored "$BINDINGS" -- 'bun run typecheck'
+  bun scripts/lint-all.ts go dead cycles dead-go licenses
+  stamped dup --skips "$NO_DOCS" --installed --go -- 'bun run lint:dup'
+  rust_stamped
   exit 0
 fi
 [ "$PUSHED" = 1 ] || exit 0
@@ -70,21 +74,22 @@ go build ./...
 DIRS="$(go_dirs "$FILES" | while read -r d; do if [ -d "$d" ]; then echo "$d"; fi; done)"
 if [ -n "$DIRS" ]; then
   sh scripts/install-golangci-lint.sh
-  # shellcheck disable=SC2086
-  "$(go env GOPATH)/bin/golangci-lint" run $DIRS
+  LINT="$(go env GOPATH)/bin/golangci-lint"
+  stamped golangci --skips "$NO_DOCS" --go -- "$LINT run $DIRS"
   # Container packages need Docker and run in CI; test the rest.
   # shellcheck disable=SC2086
   TESTDIRS="$(echo $DIRS | tr ' ' '\n' | grep -Ev '/internal/adapters/|/internal/ipcfixture|/flows/dockerflow|/flows/dbflow' || true)"
+  # -p 1: flow packages bind dbmcp fixed port 8766; parallel packages collide. The command is part
+  # of the digest, so a scoped run never stands for a wider one.
   # shellcheck disable=SC2086
-  # -p 1: flow packages bind dbmcp fixed port 8766; parallel packages collide.
-  [ -z "$TESTDIRS" ] || go test -p 1 $TESTDIRS
+  [ -z "$TESTDIRS" ] || stamped go-test --skips "$NO_DOCS" --go $GO_BUNDLES -- "go test -p 1 $TESTDIRS"
 fi
 # Nested modules (apps/*/tests/claude) lint on their own; their tests are opt-in and cost tokens.
 NESTED="$(nested_go_mods "$FILES" | while read -r m; do if [ -d "$m" ]; then echo "$m"; fi; done)"
 if [ -n "$NESTED" ]; then
   sh scripts/install-golangci-lint.sh
   for m in $NESTED; do
-    (cd "$m" && "$(go env GOPATH)/bin/golangci-lint" run)
+    stamped "golangci-$m" --skips "$NO_DOCS" --go -- "cd $m && $(go env GOPATH)/bin/golangci-lint run"
   done
 fi
 # Every rule check, each skipped when its inputs match its last green run.
@@ -93,11 +98,11 @@ if any "$FILES" '\.(ts|mts|vue|css|astro|js|go|rs|md|mdx)$|^internal/llmprompts/
 fi
 TARGETS="$(typecheck_targets "$FILES")"
 if printf '%s\n' "$TARGETS" | grep -qx full; then
-  bun run typecheck
+  stamped typecheck --skips "$NO_NATIVE" --installed --ignored "$BINDINGS" -- 'bun run typecheck'
 else
   PIDS=""
   for t in $TARGETS; do
-    bun run "typecheck:$t" &
+    stamped "typecheck-$t" --skips "$NO_NATIVE" --installed --ignored "$BINDINGS" -- "bun run typecheck:$t" &
     PIDS="$PIDS $!"
   done
   fail=0
@@ -106,28 +111,29 @@ else
   done
   [ "$fail" = 0 ] || exit 1
 fi
+# knip and TS import cycles (dependency-cruiser): lower-only baselines.
 if any "$FILES" '\.(ts|mts|vue)$'; then
-  bun run lint:dead
-  # TS import cycles (dependency-cruiser): lower-only baseline.
-  bun run lint:cycles
+  bun scripts/lint-all.ts dead cycles
 fi
 # Whole-program Go dead code (deadcode, linux and darwin): lower-only baseline.
 if any "$FILES" '\.go$'; then
-  bun run lint:dead:go
+  bun scripts/lint-all.ts dead-go
 fi
 # Duplication ratchet (jscpd, dupl, family counts): lower-only baseline.
 if any "$FILES" '\.(go|rs|ts|mts|vue)$'; then
-  bun run lint:dup
+  stamped dup --skips "$NO_DOCS" --installed --go -- 'bun run lint:dup'
 fi
 # Cargo manifests are no `is_full` path, unlike the other lockfiles.
 if any "$FILES" '(^|/)Cargo\.(toml|lock)$'; then
-  bun run lint:licenses
+  bun scripts/lint-all.ts licenses
 fi
 # GPUI app: the touched crates and their dependents. A Go type or a schema alone can still leave the
 # generated wire code behind.
 RUST="$(rust_targets "$FILES")"
 if [ -n "$RUST" ]; then
-  rust_check "$RUST"
+  [ "$RUST" = all ] && RUST=""
+  # shellcheck disable=SC2086
+  rust_stamped $RUST
 elif any "$FILES" '\.(go|fbs)$'; then
-  sh scripts/rust-check.sh --generated
+  rust_stamped --generated
 fi

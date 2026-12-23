@@ -9,7 +9,7 @@
  * every member. `reads` lists what a member can read; `scripts/` is an input of each, so a
  * changed check always reruns.
  */
-import { isFull, type Member, runSet } from './lintStamp';
+import { GENERATED, isFull, type Member, runSet } from './lintStamp';
 
 const SCRIPTS = '|scripts';
 const FRONTEND = 'apps/kira-space/frontend';
@@ -32,6 +32,7 @@ const MEMBERS: Member[] = [
     cmd: 'bun run lint:deps',
     reads: /\.(ts|mts|vue|js|json)$|^scripts\//,
     installed: true,
+    ignored: GENERATED,
   },
   { name: 'conventions', cmd: 'bun scripts/check-conventions.ts', installed: true, history: true },
   {
@@ -89,7 +90,6 @@ if (import.meta.main) {
       label: 'lint:rules',
       members: MEMBERS,
       asked: argv.filter((a) => !a.startsWith('--')),
-      stamps: 'lint-rules',
       own: ['scripts/lint-rules.ts'],
       full: isFull(argv),
     }),

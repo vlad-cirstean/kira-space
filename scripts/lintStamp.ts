@@ -1,17 +1,27 @@
 /**
- * Input stamps shared by `lint-all.ts` and `lint-rules.ts`: a member whose inputs hash to the stamp
- * of its last green run would only repeat that run, so it is skipped.
+ * Input stamps shared by `lint-all.ts`, `lint-rules.ts` and `stamped.ts`: a member whose inputs
+ * hash to a green receipt would only repeat that run, so it is skipped.
  *
- * The digest covers the member's command, each input file's working-tree blob id and its index
- * blob id (a staged edit counts even when the working tree differs), and on request the install,
- * the Go version and the history a check compares with. Stamps are content keys, so they live in
- * the git common dir, shared by every worktree. A stamp is written after a green run only, and
- * only when the inputs are unchanged by the run; `CI`, `KIRA_LINT_FULL=1` and `--full` ignore them.
+ * The digest covers the member's command, runner files, each input file's working-tree blob id and
+ * index blob id (a staged edit counts even when the working tree differs), the OS and Bun version,
+ * and on request the install, git-ignored input directories hashed by content, the Go and Rust
+ * toolchains and the history a check compares with. A receipt is one file per digest under
+ * `<git common dir>/kira-stamps/<member>/`, shared by every worktree (`KIRA_STAMP_DIR` moves it),
+ * written after a green run only and only when the inputs are unchanged by the run. A red run
+ * leaves its output in `<digest>.log`. `CI`, `KIRA_LINT_FULL=1` and `--full` ignore stamps.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
-import { LOCK_PATH, PENDING_PATH } from './checks/specLock';
+import { checkBase, LOCK_PATH, PENDING_PATH } from './checks/specLock';
 import { git, ROOT, runCmd } from './dedup/config';
 
 export interface Member {
@@ -25,21 +35,33 @@ export interface Member {
   installed?: boolean;
   /** Go toolchain version joins the stamp. */
   go?: boolean;
-  /** Compares with git history (spec lock and pending list): those files at HEAD and at the base
-   * branch, and the staged names, join the stamp. */
+  /** Rust toolchain version joins the stamp. */
+  rust?: boolean;
+  /** Git-ignored directories the member reads, hashed by content (generated bindings, bundles). */
+  ignored?: string[];
+  /** Compares with git history (spec lock and pending list): those files at the check base and
+   * the staged names join the stamp. */
   history?: boolean;
 }
 
 /** Files every member depends on through its own runner. */
 export const RUNNER_FILES = ['package.json', 'scripts/lintStamp.ts'];
 
+/** Git-ignored directories that feed typecheck and the Go sidecar tests. */
+export const GENERATED = ['apps/kira-space/frontend/bindings'];
+export const BUNDLES = ['apps/kira-space/frontend/dist', 'apps/kira-space/frontend/dist-mobile'];
+
+const KEEP_DAYS = 14;
+
 export interface Inputs {
   all: string[];
   work: Map<string, string>;
   index: Map<string, string>;
   go: string;
+  rust: string;
   history: string;
   install: string;
+  ignored: Map<string, string>;
 }
 
 export function isFull(argv: string[]): boolean {
@@ -57,6 +79,7 @@ function files(): string[] {
 }
 
 async function blobIds(paths: string[]): Promise<string[]> {
+  if (paths.length === 0) return [];
   const out = await runCmd(['git', 'hash-object', '--stdin-paths'], ROOT, {
     input: `${paths.join('\n')}\n`,
   });
@@ -65,30 +88,58 @@ async function blobIds(paths: string[]): Promise<string[]> {
 
 const HISTORY_FILES = [LOCK_PATH, PENDING_PATH];
 
-/** What the history rules read: the lock files at HEAD and at the base, and the staged names. */
+/** What the history rules read: the lock files at the check base and the staged names. */
 function historyState(): string {
-  const base = process.env.GITHUB_BASE_REF;
-  const refs = ['HEAD'];
-  if (base) refs.push(git(['merge-base', `origin/${base}`, 'HEAD']).trim());
-  const ids = refs.flatMap((r) =>
-    HISTORY_FILES.map((f) => {
-      try {
-        return git(['rev-parse', `${r}:${f}`]).trim();
-      } catch {
-        return 'none';
-      }
-    }),
-  );
+  const base = checkBase();
+  const ids = HISTORY_FILES.map((f) => {
+    try {
+      return git(['rev-parse', `${base}:${f}`]).trim();
+    } catch {
+      return 'none';
+    }
+  });
   const staged = git(['diff', '--cached', '--name-only', '-z']);
-  return `${ids.join(' ')} ${base ?? ''} ${createHash('sha256').update(staged).digest('hex')}`;
+  return `${base ? ids.join(' ') : 'nobase'} ${createHash('sha256').update(staged).digest('hex')}`;
 }
 
-/** The lockfile fixes the install; the Bun version is the only other input. */
+/** The lockfile and the sorted entry names of the install: stable across worktrees. */
 function installState(work: Map<string, string>): string {
-  return `${work.get('bun.lock') ?? 'none'} ${Bun.version}`;
+  const dir = join(ROOT, 'node_modules/.bun');
+  const names = existsSync(dir) ? readdirSync(dir).sort().join('\n') : 'none';
+  return `${work.get('bun.lock') ?? 'none'} ${createHash('sha256').update(names).digest('hex')}`;
 }
 
-export async function readInputs(): Promise<Inputs> {
+function filesUnder(dir: string): string[] {
+  const base = join(ROOT, dir);
+  if (!existsSync(base)) return [];
+  return readdirSync(base, { recursive: true, encoding: 'utf8' })
+    .map((rel) => `${dir}/${rel}`)
+    .filter((p) => statSync(join(ROOT, p)).isFile())
+    .sort();
+}
+
+/** Content hash of a git-ignored directory, which no `git ls-files` lists. */
+async function ignoredState(dirs: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  for (const dir of dirs) {
+    const paths = filesUnder(dir);
+    const ids = await blobIds(paths);
+    out.set(
+      dir,
+      createHash('sha256')
+        .update(paths.map((p, i) => `${p}\0${ids[i]}`).join('\n'))
+        .digest('hex'),
+    );
+  }
+  return out;
+}
+
+const version = (cmd: string[]): Promise<string> =>
+  runCmd(cmd, ROOT)
+    .then((v) => v.trim())
+    .catch(() => 'none');
+
+export async function readInputs(members: readonly Member[]): Promise<Inputs> {
   const all = files();
   const work = new Map((await blobIds(all)).map((id, i) => [all[i] as string, id]));
   const index = new Map<string, string>();
@@ -96,14 +147,22 @@ export async function readInputs(): Promise<Inputs> {
     const m = /^\d+ ([0-9a-f]+) \d\t(.*)$/.exec(line);
     if (m) index.set(m[2] as string, m[1] as string);
   }
-  const go = (await runCmd(['go', 'env', 'GOVERSION'], ROOT).catch(() => 'none')).trim();
-  return { all, work, index, go, history: historyState(), install: installState(work) };
+  return {
+    all,
+    work,
+    index,
+    go: members.some((m) => m.go) ? await version(['go', 'env', 'GOVERSION']) : '',
+    rust: members.some((m) => m.rust) ? await version(['rustc', '-V']) : '',
+    history: historyState(),
+    install: installState(work),
+    ignored: await ignoredState([...new Set(members.flatMap((m) => m.ignored ?? []))]),
+  };
 }
 
 /** What the member reads, as one digest. `own` are the runner's files: always inputs. */
 export function inputsDigest(m: Member, inp: Inputs, own: readonly string[]): string {
   const h = createHash('sha256');
-  h.update(`${m.cmd}\0`);
+  h.update(`${m.cmd}\0${process.platform} ${process.arch} bun ${Bun.version}\0`);
   const ownSet = new Set([...RUNNER_FILES, ...own]);
   const reads = (f: string): boolean =>
     ownSet.has(f) || (m.reads ? m.reads.test(f) : !m.skips?.test(f));
@@ -116,21 +175,52 @@ export function inputsDigest(m: Member, inp: Inputs, own: readonly string[]): st
   }
   if (m.installed) h.update(`installed ${inp.install}\n`);
   if (m.go) h.update(`go ${inp.go}\n`);
+  if (m.rust) h.update(`rust ${inp.rust}\n`);
+  for (const dir of m.ignored ?? []) h.update(`ignored ${dir} ${inp.ignored.get(dir)}\n`);
   if (m.history) h.update(`history ${inp.history}\n`);
   return h.digest('hex');
 }
 
-export const stampDir = (set: string): string =>
-  join(resolve(ROOT, git(['rev-parse', '--git-common-dir']).trim()), 'kira-lint-stamps', set);
-
-export function isFresh(dir: string, m: Member, digest: string): boolean {
-  const stamp = join(dir, m.name);
-  return existsSync(stamp) && readFileSync(stamp, 'utf8') === digest;
+function stampRoot(): string {
+  return (
+    process.env.KIRA_STAMP_DIR ??
+    join(resolve(ROOT, git(['rev-parse', '--git-common-dir']).trim()), 'kira-stamps')
+  );
 }
 
-export function writeStamp(dir: string, m: Member, digest: string): void {
+export const isFresh = (m: Member, digest: string): boolean =>
+  existsSync(join(stampRoot(), m.name, digest));
+
+function prune(dir: string): void {
+  const limit = Date.now() - KEEP_DAYS * 86_400_000;
+  for (const f of readdirSync(dir)) {
+    const p = join(dir, f);
+    if (statSync(p).mtimeMs < limit) unlinkSync(p);
+  }
+}
+
+/** The receipt an orchestrator reads: when, how long, where, which commit. */
+export function writeStamp(m: Member, digest: string, seconds: number): void {
+  const dir = join(stampRoot(), m.name);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, m.name), digest);
+  const receipt = JSON.stringify({
+    time: new Date().toISOString(),
+    seconds,
+    worktree: ROOT,
+    commit: git(['rev-parse', 'HEAD']).trim(),
+    cmd: m.cmd,
+  });
+  const tmp = join(dir, `.${digest}.${process.pid}`);
+  writeFileSync(tmp, `${receipt}\n`);
+  renameSync(tmp, join(dir, digest));
+  prune(dir);
+}
+
+/** A red run keeps its output for the one who fixes it. */
+export function writeLog(m: Member, digest: string, output: string): void {
+  const dir = join(stampRoot(), m.name);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `${digest}.log`), output);
 }
 
 export interface Outcome {
@@ -140,7 +230,8 @@ export interface Outcome {
   output: string;
 }
 
-async function runMember(m: Member, full: boolean): Promise<Outcome> {
+/** Runs the member; `stream` prints its output as it comes, else the caller prints it. */
+export async function runMember(m: Member, full: boolean, stream = false): Promise<Outcome> {
   const started = Date.now();
   const proc = Bun.spawn(['sh', '-c', m.cmd], {
     cwd: ROOT,
@@ -149,8 +240,20 @@ async function runMember(m: Member, full: boolean): Promise<Outcome> {
     // A nested stamped runner must not skip under a full run.
     env: { ...process.env, FORCE_COLOR: '0', ...(full ? { KIRA_LINT_FULL: '1' } : {}) },
   });
-  const text = (stream: ReadableStream): Promise<string> => new Response(stream).text();
-  const [out, err, code] = await Promise.all([text(proc.stdout), text(proc.stderr), proc.exited]);
+  const text = async (s: ReadableStream<Uint8Array>, to: NodeJS.WriteStream): Promise<string> => {
+    let all = '';
+    for await (const chunk of s) {
+      const piece = Buffer.from(chunk).toString('utf8');
+      all += piece;
+      if (stream) to.write(piece);
+    }
+    return all;
+  };
+  const [out, err, code] = await Promise.all([
+    text(proc.stdout, process.stdout),
+    text(proc.stderr, process.stderr),
+    proc.exited,
+  ]);
   return {
     member: m,
     status: code === 0 ? 'pass' : 'fail',
@@ -159,13 +262,30 @@ async function runMember(m: Member, full: boolean): Promise<Outcome> {
   };
 }
 
+/**
+ * After a run: stamp a green one whose inputs the run left unchanged, log a red one. An edit made
+ * while the member ran was not checked, so it gets no stamp.
+ */
+export async function settle(
+  r: Outcome,
+  digest: string,
+  members: readonly Member[],
+  own: readonly string[],
+  label: string,
+): Promise<void> {
+  const m = r.member;
+  if (r.status === 'fail') return writeLog(m, digest, r.output);
+  const again = inputsDigest(m, await readInputs(members), own);
+  if (again === digest) writeStamp(m, digest, r.seconds);
+  else console.log(`${label}: ${m.name} inputs changed during the run, no stamp`);
+}
+
 export interface RunSet {
   label: string;
   /** Every member, in start order: the summary lists them so. */
   members: Member[];
   /** Subset to run; defaults to all. */
   asked?: string[];
-  stamps: string;
   /** Files of the calling runner, inputs of every member. */
   own: readonly string[];
   full: boolean;
@@ -180,16 +300,15 @@ export async function runSet(set: RunSet): Promise<number> {
     ? set.members.filter((m) => set.asked?.includes(m.name))
     : set.members;
   const jobs = Math.max(1, Number(process.env.KIRA_LINT_JOBS) || 3);
-  const dir = stampDir(set.stamps);
   const digests = new Map<string, string>();
   if (!set.full) {
-    const inputs = await readInputs();
+    const inputs = await readInputs(members);
     for (const m of members) digests.set(m.name, inputsDigest(m, inputs, set.own));
   }
   const outcomes: Outcome[] = [];
   const queue: Member[] = [];
   for (const m of members) {
-    if (!set.full && isFresh(dir, m, digests.get(m.name) as string)) {
+    if (!set.full && isFresh(m, digests.get(m.name) as string)) {
       outcomes.push({ member: m, status: 'skipped', seconds: 0, output: '' });
       console.log(`${set.label}: ${m.name} skipped, inputs unchanged since its last green run`);
     } else queue.push(m);
@@ -201,12 +320,7 @@ export async function runSet(set: RunSet): Promise<number> {
         `\n=== ${m.name} (${m.cmd}): ${r.status === 'pass' ? 'pass' : 'FAIL'} in ${r.seconds.toFixed(1)}s`,
       );
       if (r.output.trim()) console.log(r.output.trimEnd());
-      // An edit made while the member ran was not checked: stamp only unchanged inputs.
-      if (r.status === 'pass' && !set.full) {
-        const again = inputsDigest(m, await readInputs(), set.own);
-        if (again === digests.get(m.name)) writeStamp(dir, m, again);
-        else console.log(`${set.label}: ${m.name} inputs changed during the run, no stamp`);
-      }
+      if (!set.full) await settle(r, digests.get(m.name) as string, members, set.own, set.label);
       outcomes.push(r);
     }
   };
