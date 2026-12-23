@@ -27,3 +27,33 @@ pub trait Slice {
         None
     }
 }
+
+/// The slices the app lists, in the order it lists them.
+pub struct Slices(Vec<Rc<dyn Slice>>);
+
+impl Slices {
+    pub fn new(slices: Vec<Rc<dyn Slice>>) -> Self {
+        Self(slices)
+    }
+
+    pub fn tab_kinds(&self) -> Vec<Rc<dyn TabKind>> {
+        self.0.iter().flat_map(|slice| slice.tab_kinds()).collect()
+    }
+
+    pub fn boot_steps(&self) -> Vec<BootStep> {
+        self.0.iter().flat_map(|slice| slice.boot_steps()).collect()
+    }
+
+    pub fn register_commands(&self, cx: &mut App) {
+        for slice in &self.0 {
+            slice.register_commands(cx);
+        }
+    }
+
+    /// The first slice that knows the tab gives its view.
+    pub fn tab_view(&self, tab: &TabRecord, window: &mut Window, cx: &mut App) -> Option<AnyView> {
+        self.0
+            .iter()
+            .find_map(|slice| slice.tab_view(tab, window, cx))
+    }
+}

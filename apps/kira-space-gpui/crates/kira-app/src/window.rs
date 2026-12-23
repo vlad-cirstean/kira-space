@@ -1,1 +1,296 @@
-//! The main window: its frame, bound to state.
+//! The windows the backend opens: one shell view per window key, bound to boot and the backend's
+//! close decision.
+
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use gpui::{
+    AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, Global, IntoElement,
+    ParentElement as _, Render, Subscription, Window, WindowBounds, WindowOptions, div, point, px,
+    size,
+};
+use gpui_component::Root;
+use gpui_component::button::Button;
+use kira_backend::Backend;
+use kira_core::boot::{Boot, BootStatus};
+use kira_core::clock::Clock;
+use kira_core::log;
+use kira_i18n::Translator;
+use kira_i18n::messages::catalog;
+use kira_wire::appstorage::WindowBounds as ReportedBounds;
+use kira_wire::hostcall::{CloseAction, WindowEvent, WindowKind, WindowOpenArgs, WindowState};
+
+/// What a window does with the backend's answer to its close request.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Closing {
+    Close,
+    Hide,
+    Hold,
+}
+
+/// An action this app does not know holds the window: closing could lose what the backend still
+/// keeps.
+pub(crate) fn decide(action: &CloseAction) -> Closing {
+    if *action == CloseAction::CLOSE {
+        Closing::Close
+    } else if *action == CloseAction::HIDE {
+        Closing::Hide
+    } else {
+        Closing::Hold
+    }
+}
+
+struct Entry {
+    handle: AnyWindowHandle,
+    hidden: bool,
+    /// A close request is waiting for the backend's answer.
+    asking: bool,
+}
+
+struct Windows {
+    backend: Arc<dyn Backend>,
+    boot: Entity<Boot>,
+    open: HashMap<String, Entry>,
+}
+
+impl Global for Windows {}
+
+/// Windows open from now on. Once, before the first window.
+pub(crate) fn install(backend: Arc<dyn Backend>, boot: Entity<Boot>, cx: &mut App) {
+    cx.set_global(Windows {
+        backend,
+        boot,
+        open: HashMap::new(),
+    });
+}
+
+fn report(key: &str, event: WindowEvent, bounds: Option<ReportedBounds>, cx: &App) {
+    cx.global::<Windows>().backend.report_window(WindowState {
+        event,
+        key: key.to_owned(),
+        bounds,
+        accelerator: String::new(),
+    });
+}
+
+fn reported(bounds: Bounds<gpui::Pixels>) -> ReportedBounds {
+    ReportedBounds {
+        x: f64::from(f32::from(bounds.origin.x)),
+        y: f64::from(f32::from(bounds.origin.y)),
+        width: f64::from(f32::from(bounds.size.width)),
+        height: f64::from(f32::from(bounds.size.height)),
+    }
+}
+
+/// Opens the window of `args.record.key`, or raises it when it exists. The window shows later; the
+/// backend hears `opened` then.
+pub(crate) fn open(args: &WindowOpenArgs, cx: &mut App) {
+    let key = args.record.key.clone();
+    if raise(&key, cx) {
+        return;
+    }
+    let bounds = args.record.bounds.as_ref().map(|b| {
+        Bounds::new(
+            point(px(b.x as f32), px(b.y as f32)),
+            size(px(b.width as f32), px(b.height as f32)),
+        )
+    });
+    let bounds = match bounds {
+        // A popup's bounds give its size only.
+        Some(bounds) if args.kind == WindowKind::POPUP => {
+            Some(Bounds::centered(None, bounds.size, cx))
+        }
+        bounds => bounds,
+    };
+    let boot = cx.global::<Windows>().boot.clone();
+    let shell_key = key.clone();
+    let opened = cx.open_window(
+        WindowOptions {
+            window_bounds: bounds.map(WindowBounds::Windowed),
+            ..WindowOptions::default()
+        },
+        move |window, cx| {
+            let ask = shell_key.clone();
+            window.on_window_should_close(cx, move |_, cx| {
+                // The close waits for the backend's answer.
+                begin_close(&ask, cx);
+                false
+            });
+            let view = cx.new(|cx| Shell::new(shell_key, boot, window, cx));
+            cx.new(|cx| Root::new(view, window, cx))
+        },
+    );
+    cx.spawn(async move |cx| match opened.await {
+        Ok(handle) => cx.update(|cx| {
+            cx.global_mut::<Windows>().open.insert(
+                key.clone(),
+                Entry {
+                    handle: handle.into(),
+                    hidden: false,
+                    asking: false,
+                },
+            );
+            report(&key, WindowEvent::OPENED, None, cx);
+        }),
+        Err(error) => log::error("window", "cannot open the window", Some(&error)),
+    })
+    .detach();
+}
+
+/// Brings the window to the front; false when there is none.
+pub(crate) fn raise(key: &str, cx: &mut App) -> bool {
+    let Some(entry) = cx.global_mut::<Windows>().open.get_mut(key) else {
+        return false;
+    };
+    let was_hidden = std::mem::take(&mut entry.hidden);
+    let handle = entry.handle;
+    handle
+        .update(cx, |_, window, _| window.activate_window())
+        .ok();
+    if was_hidden {
+        report(key, WindowEvent::SHOWN, None, cx);
+    }
+    true
+}
+
+pub(crate) fn set_title(key: &str, title: &str, cx: &mut App) -> bool {
+    let Some(handle) = cx.global::<Windows>().open.get(key).map(|e| e.handle) else {
+        return false;
+    };
+    handle
+        .update(cx, |_, window, _| window.set_window_title(title))
+        .is_ok()
+}
+
+/// A close request from the backend; false when there is no such window.
+pub(crate) fn request_close(key: &str, cx: &mut App) -> bool {
+    if !cx.global::<Windows>().open.contains_key(key) {
+        return false;
+    }
+    begin_close(key, cx);
+    true
+}
+
+/// Reports `closing` and does what the backend answers.
+fn begin_close(key: &str, cx: &mut App) {
+    let windows = cx.global_mut::<Windows>();
+    let Some(entry) = windows.open.get_mut(key) else {
+        return;
+    };
+    if std::mem::replace(&mut entry.asking, true) {
+        return;
+    }
+    let answer = windows.backend.request_close(key);
+    let key = key.to_owned();
+    cx.spawn(async move |cx| {
+        let answer = answer.await;
+        cx.update(|cx| {
+            if let Some(entry) = cx.global_mut::<Windows>().open.get_mut(&key) {
+                entry.asking = false;
+            }
+            match answer {
+                Ok(answer) => apply(&key, decide(&answer.action), cx),
+                Err(error) => log::warn("window", "no answer to a close request", Some(&error)),
+            }
+        })
+    })
+    .detach();
+}
+
+fn apply(key: &str, closing: Closing, cx: &mut App) {
+    let Some(entry) = cx.global_mut::<Windows>().open.get_mut(key) else {
+        return;
+    };
+    let handle = entry.handle;
+    match closing {
+        Closing::Close => {
+            // The release of the shell view reports `closed` and drops the entry.
+            handle
+                .update(cx, |_, window, _| window.remove_window())
+                .ok();
+        }
+        Closing::Hide => {
+            entry.hidden = true;
+            handle
+                .update(cx, |_, window, _| window.minimize_window())
+                .ok();
+            report(key, WindowEvent::HIDDEN, None, cx);
+        }
+        Closing::Hold => {}
+    }
+}
+
+/// The content of every window.
+struct Shell {
+    boot: Entity<Boot>,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl Shell {
+    fn new(key: String, boot: Entity<Boot>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let mut subscriptions = vec![cx.observe(&boot, |_, _, cx| cx.notify())];
+        subscriptions.push({
+            let key = key.clone();
+            cx.observe_window_activation(window, move |_, window, cx| {
+                let event = if window.is_window_active() {
+                    WindowEvent::FOCUSED
+                } else {
+                    WindowEvent::BLURRED
+                };
+                report(&key, event, None, cx);
+            })
+        });
+        subscriptions.push({
+            let key = key.clone();
+            cx.observe_window_bounds(window, move |_, window, cx| {
+                report(
+                    &key,
+                    WindowEvent::BOUNDS,
+                    Some(reported(window.bounds())),
+                    cx,
+                );
+            })
+        });
+        subscriptions.push(cx.on_release(move |_, cx| {
+            cx.global_mut::<Windows>().open.remove(&key);
+            report(&key, WindowEvent::CLOSED, None, cx);
+        }));
+        Self {
+            boot,
+            _subscriptions: subscriptions,
+        }
+    }
+}
+
+impl Render for Shell {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let BootStatus::Failed { error, .. } = self.boot.read(cx).status().clone() else {
+            return div();
+        };
+        let text = Translator::new(Clock::locale(cx).clone());
+        let title = text.t(
+            catalog::workbench::BOOT_FAILURE_TITLE,
+            &[("product", "Kira Space".into())],
+        );
+        let retry = text.t(catalog::common::ACTION_RETRY_LABEL, &[]);
+        let boot = self.boot.clone();
+        div().child(title).child(error).child(
+            Button::new("boot-retry")
+                .label(retry)
+                .on_click(move |_, _, cx| boot.update(cx, |boot, cx| boot.retry(cx))),
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_known_answers_close_or_hide() {
+        assert_eq!(decide(&CloseAction::CLOSE), Closing::Close);
+        assert_eq!(decide(&CloseAction::HIDE), Closing::Hide);
+        assert_eq!(decide(&CloseAction::HELD), Closing::Hold);
+        assert_eq!(decide(&CloseAction("later".into())), Closing::Hold);
+    }
+}

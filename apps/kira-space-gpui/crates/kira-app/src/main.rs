@@ -1,67 +1,110 @@
-//! Kira Space, the desktop app: it starts the backend and shows its windows.
+//! Kira Space, the desktop app: it starts the backend and shows the windows the backend opens.
 
 mod host;
+mod lifecycle;
+mod slices;
 mod start;
 mod window;
 
 use std::process::ExitCode;
+use std::rc::Rc;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
+use std::time::Duration;
 
-use gpui::{App, AppContext as _, Context, IntoElement, Render, Window, WindowOptions, div};
-use gpui_component::Root;
+use gpui::{App, AppContext as _};
 use kira_backend::Backend;
+use kira_core::boot::Boot;
 use kira_core::clock::Clock;
+use kira_core::commands::Commands;
+use kira_core::log;
+use kira_core::persisted::{FileStorage, Persisted};
+use kira_core::slices::Slices;
+
+use crate::lifecycle::Lifecycle;
+
+/// How often the app looks for a backend that ended without being asked to.
+const BACKEND_WATCH: Duration = Duration::from_millis(500);
 
 fn main() -> ExitCode {
-    let (exit, exited) = async_channel::bounded(1);
-    let host = Arc::new(host::Host::new(exit));
-    let backend = match start::backend(env!("CARGO_PKG_VERSION"), host) {
+    let data_dir = start::data_dir(std::env::args_os().skip(1));
+    let (jobs, ui_jobs) = async_channel::unbounded();
+    let lifecycle = Lifecycle::default();
+    let host = Arc::new(host::Host::new(jobs, lifecycle.clone()));
+    let backend = match start::backend(env!("CARGO_PKG_VERSION"), &data_dir, host) {
         Ok(backend) => backend,
         Err(error) => {
             let title = kira_i18n::messages::boot_failure_title("Kira Space");
             eprintln!("{title}: {error}");
-            return ExitCode::FAILURE;
+            return ExitCode::from(error.exit_code());
         }
     };
-    run(backend, exited);
-    ExitCode::SUCCESS
+    run(
+        backend.clone(),
+        start::settings_path(&data_dir),
+        ui_jobs,
+        &lifecycle,
+    );
+    backend.shutdown();
+    ExitCode::from(lifecycle.code.load(Ordering::SeqCst))
 }
 
-struct Shell;
-
-impl Render for Shell {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div()
-    }
-}
-
-/// Runs the app until it quits or the backend asks it to exit, then ends the backend.
-fn run(backend: Arc<dyn Backend>, exited: async_channel::Receiver<()>) {
-    let running = backend.clone();
+/// Runs the app until it quits, then writes what waits. The windows come from the backend.
+fn run(
+    backend: Arc<dyn Backend>,
+    settings: std::path::PathBuf,
+    ui_jobs: async_channel::Receiver<host::UiJob>,
+    lifecycle: &Lifecycle,
+) {
+    let lifecycle = lifecycle.clone();
     gpui_platform::application()
         .with_assets(gpui_kit_assets::Assets)
         .run(move |cx: &mut App| {
             gpui_component::init(cx);
-            kira_query::client::install(running.clone(), cx);
-            kira_query::hub::install(running.events(), cx);
+            kira_query::client::install(backend.clone(), cx);
+            kira_query::hub::install(backend.events(), cx);
             Clock::install_system(cx);
+            let storage = FileStorage::open(settings, cx);
+            cx.set_global(Persisted(Rc::new(storage)));
+            // Fonts and theme: kira-ui's, from the first widgets on.
+            Commands::install(cx);
+            let slices = Slices::new(slices::all());
+            slices.register_commands(cx);
+            let boot = cx.new(|cx| Boot::new(slices.boot_steps(), cx));
+            window::install(backend.clone(), boot, cx);
+
+            // Host calls reach the UI thread here, and `app.exit` ends the loop.
             cx.spawn(async move |cx| {
-                if exited.recv().await.is_ok() {
-                    cx.update(|cx| cx.quit());
+                while let Ok(job) = ui_jobs.recv().await {
+                    cx.update(|cx| job(cx));
                 }
             })
             .detach();
-            let opened = cx.open_window(WindowOptions::default(), |window, cx| {
-                let view = cx.new(|_| Shell);
-                cx.new(|cx| Root::new(view, window, cx))
-            });
-            cx.spawn(async move |cx| {
-                if let Err(error) = opened.await {
-                    eprintln!("kira-app: cannot open the window: {error:#}");
-                    cx.update(|cx| cx.quit());
-                }
+            watch_backend(backend.clone(), lifecycle, cx);
+            // The save is written before the process ends: the backend's flush handshake of each
+            // window has finished by the time `app.exit` arrives.
+            cx.on_app_quit(|cx| {
+                Persisted::flush(cx);
+                async {}
             })
             .detach();
         });
-    backend.shutdown();
+}
+
+/// A backend that ends on its own ends the app with a failure code.
+fn watch_backend(backend: Arc<dyn Backend>, lifecycle: Lifecycle, cx: &mut App) {
+    let events = backend.events();
+    cx.spawn(async move |cx| {
+        loop {
+            cx.background_executor().timer(BACKEND_WATCH).await;
+            if !events.is_closed() || lifecycle.exiting.load(Ordering::SeqCst) {
+                continue;
+            }
+            log::error("backend", "the backend ended", None);
+            lifecycle.code.store(5, Ordering::SeqCst);
+            cx.update(|cx| cx.quit());
+            return;
+        }
+    })
+    .detach();
 }
