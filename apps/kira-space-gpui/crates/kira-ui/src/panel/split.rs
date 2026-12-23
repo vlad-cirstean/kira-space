@@ -128,18 +128,27 @@ impl SplitPanes {
     }
 }
 
+/// A divider after the pane at `index`, resizing that one or the next (`target`).
+struct Divider {
+    index: usize,
+    target: usize,
+    label: Option<SharedString>,
+}
+
 /// The keyboard's hold on a divider, over the hairline. The pointer drag is the library's.
 fn divider(
     testid: &SharedString,
-    index: usize,
-    // The pane it resizes: `index`, or the one after it.
-    target: usize,
+    at: Divider,
     axis: Axis,
-    label: Option<SharedString>,
     state: &Entity<ResizableState>,
     window: &mut Window,
     cx: &mut App,
 ) -> impl IntoElement + use<> {
+    let Divider {
+        index,
+        target,
+        label,
+    } = at;
     let id = SharedString::from(format!("{testid}-handle-{index}"));
     let focus = window
         .use_keyed_state(ElementId::Name(id.clone()), cx, |_, cx| {
@@ -239,7 +248,7 @@ impl RenderOnce for SplitPanes {
             }
         }
         // Each divider resizes the sized pane beside it, the one before it first.
-        let resizes: Vec<Option<(usize, Option<SharedString>)>> = (0..self.panes.len())
+        let dividers: Vec<Option<Divider>> = (0..self.panes.len())
             .map(|at| {
                 if lines[at] == 0.0 {
                     return None;
@@ -249,23 +258,17 @@ impl RenderOnce for SplitPanes {
                     .into_iter()
                     .flatten()
                     .find(|pane| self.panes[*pane].size.is_some())
-                    .map(|pane| (pane, self.panes[pane].divider_label.clone()))
+                    .map(|target| Divider {
+                        index: at,
+                        target,
+                        label: self.panes[target].divider_label.clone(),
+                    })
             })
             .collect();
-        for ((index, pane), resizes) in self.panes.into_iter().enumerate().zip(resizes) {
+        for ((index, pane), divider_at) in self.panes.into_iter().enumerate().zip(dividers) {
             let line = lines[index];
-            let divider = resizes.map(|(target, label)| {
-                divider(
-                    &self.testid,
-                    index,
-                    target,
-                    self.axis,
-                    label,
-                    &state,
-                    window,
-                    cx,
-                )
-            });
+            let divider =
+                divider_at.map(|at| divider(&self.testid, at, self.axis, &state, window, cx));
             let max = pane.max.map_or(Pixels::MAX, |max| px(max + line));
             let mut panel = resizable_panel()
                 .size_range(px(pane.min + line)..max)

@@ -100,7 +100,8 @@ fn match_term(label: &str, term: &str) -> Option<(u8, Vec<Range<usize>>)> {
         return Some((score, Vec::from([found])));
     }
     let (start, end) = one_typo(hay.as_bytes(), pin.as_bytes())?;
-    Some((3, Vec::from([from[start].start..from[end - 1].end])))
+    let found = from[start].start..from[end - 1].end;
+    Some((3, Vec::from([found])))
 }
 
 /// The first stretch of `hay` that is `pin` with one typo past its first letter: a swap from three
