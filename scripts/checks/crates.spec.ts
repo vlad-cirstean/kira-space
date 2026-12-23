@@ -59,9 +59,36 @@ describe('crateHits', () => {
   });
 
   test('test-support outside a test crate fails, by dependency or by feature', () => {
-    const on = dep('gpui', { kind: 'dev', features: ['test-support'] });
+    const on = dep('gpui', { features: ['test-support'] });
     expect(messages(crate('v', 'slice', [on]))).toHaveLength(1);
     expect(messages(crate('v', 'app', [], { probe: ['gpui/test-support'] }))).toHaveLength(1);
+  });
+
+  test('a dev-dependency may turn on test-support', () => {
+    const on = dep('gpui', { kind: 'dev', features: ['test-support'] });
+    expect(messages(crate('v', 'slice', [on]))).toEqual([]);
+  });
+
+  test('a query crate that depends on a ui crate fails', () => {
+    const ui = crate('kira-ui', 'ui');
+    expect(messages(ui, crate('kira-query', 'query', [dep('kira-ui')]))).toHaveLength(1);
+    expect(messages(ui, crate('kira-core', 'core', [dep('kira-ui')]))).toEqual([]);
+  });
+
+  test('the i18n crate depends on no workspace crate', () => {
+    const wire = crate('kira-wire', 'wire');
+    expect(messages(wire, crate('kira-i18n', 'i18n', [dep('kira-wire')]))).toHaveLength(1);
+    const registry = dep('jiff', { path: undefined });
+    expect(messages(crate('kira-i18n', 'i18n', [registry]))).toEqual([]);
+  });
+
+  test('a core crate that depends on a widget or a slice fails', () => {
+    for (const layer of ['widget', 'slice']) {
+      const core = crate('kira-core', 'core', [dep('v')]);
+      expect(messages(crate('v', layer), core)).toHaveLength(1);
+    }
+    const query = crate('kira-query', 'query');
+    expect(messages(query, crate('kira-core', 'core', [dep('kira-query')]))).toEqual([]);
   });
 });
 
@@ -76,6 +103,14 @@ describe('sidecarHits', () => {
     expect(sidecarHits('kira-app', file('use kira_backend::start;'))).toEqual([]);
     expect(sidecarHits('kira-app', file('// starts "kira-backend"'))).toEqual([]);
     expect(sidecarHits('grid', file('Source::Sidecar(s) => s.row_count(),'))).toEqual([]);
+  });
+
+  test('the app names it where it starts the backend, nowhere else', () => {
+    const line = 'app.with_file_name("kira-backend")';
+    const at = (path: string) => new Map([[path, line]]);
+    expect(sidecarHits('kira-app', at('a/crates/kira-app/src/start.rs'))).toEqual([]);
+    expect(sidecarHits('kira-app', at('a/crates/kira-app/src/main.rs'))).toHaveLength(1);
+    expect(sidecarHits('kira-git', at('a/crates/kira-app/src/start.rs'))).toHaveLength(1);
   });
 });
 

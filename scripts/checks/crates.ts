@@ -5,13 +5,15 @@
  *
  * Each member declares `[package.metadata.kira] layer`, so a new crate cannot escape the rules.
  * A slice never depends on a slice. Views (`ui`, `widget`, `slice`) never depend on
- * `kira-backend`. Only a `test` crate turns on a `test-support` feature. Only `kira-backend` names
- * the sidecar.
+ * `kira-backend`. A `query` crate never depends on a `ui` crate, the `i18n` crate on no other
+ * crate of this repo, the `core` crate on no `widget` or `slice`. Outside a `test` crate, only a
+ * dev-dependency turns on a `test-support` feature. Only `kira-backend` names the sidecar, and
+ * the app where it starts it.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { git, ROOT } from '../dedup/config';
-import { type CargoPackage, cargoMetadata, WORKSPACE_DIR } from './cargo';
+import { type CargoDep, type CargoPackage, cargoMetadata, WORKSPACE_DIR } from './cargo';
 
 export const LAYERS = [
   'wire',
@@ -27,6 +29,13 @@ export const LAYERS = [
   'poc',
 ];
 const VIEW_LAYERS = new Set(['ui', 'widget', 'slice']);
+/** Layers a layer's crates never depend on. */
+const BARRED: Record<string, readonly string[]> = {
+  query: ['ui'],
+  core: ['widget', 'slice'],
+};
+/** The one file outside `kira-backend` that starts the sidecar. */
+const SIDECAR_STARTER = { crate: 'kira-app', file: '/kira-app/src/start.rs' };
 const BACKEND = 'kira-backend';
 const TEST_SUPPORT = 'test-support';
 /** The sidecar's binary name in a string, or the client type behind `Backend`. */
@@ -38,6 +47,28 @@ export interface Hit {
 }
 
 const layerOf = (p: CargoPackage) => p.metadata?.kira?.layer;
+
+/** What one dependency of the layered crate `p` breaks. */
+function dependencyHits(
+  p: CargoPackage,
+  d: CargoDep,
+  layers: ReadonlyMap<string, string | undefined>,
+): string[] {
+  const layer = layerOf(p) ?? '';
+  const hits: string[] = [];
+  const inner = d.path && d.name !== p.name;
+  const theirs = inner ? layers.get(d.name) : undefined;
+  if (layer === 'slice' && theirs === 'slice')
+    hits.push(`slice depends on slice ${d.name}; move the shared part down`);
+  if (VIEW_LAYERS.has(layer) && d.name === BACKEND)
+    hits.push(`a ${layer} crate depends on ${BACKEND}; views go through queries`);
+  if (inner && layer === 'i18n') hits.push(`the i18n crate depends on ${d.name}; it stands alone`);
+  if (theirs && BARRED[layer]?.includes(theirs))
+    hits.push(`a ${layer} crate depends on the ${theirs} crate ${d.name}`);
+  if (layer !== 'test' && d.kind !== 'dev' && d.features.includes(TEST_SUPPORT))
+    hits.push(`turns on ${d.name}'s ${TEST_SUPPORT}; only test crates may`);
+  return hits;
+}
 
 export function crateHits(packages: readonly CargoPackage[]): Hit[] {
   const hits: Hit[] = [];
@@ -51,12 +82,7 @@ export function crateHits(packages: readonly CargoPackage[]): Hit[] {
     }
     if (!LAYERS.includes(layer)) hit(`unknown layer "${layer}" (one of ${LAYERS.join(', ')})`);
     for (const d of p.dependencies) {
-      if (layer === 'slice' && d.path && layers.get(d.name) === 'slice')
-        hit(`slice depends on slice ${d.name}; move the shared part down`);
-      if (VIEW_LAYERS.has(layer) && d.name === BACKEND)
-        hit(`a ${layer} crate depends on ${BACKEND}; views go through queries`);
-      if (layer !== 'test' && d.features.includes(TEST_SUPPORT))
-        hit(`turns on ${d.name}'s ${TEST_SUPPORT}; only test crates may`);
+      for (const message of dependencyHits(p, d, layers)) hit(message);
     }
     for (const [name, enables] of Object.entries(p.features)) {
       if (layer !== 'test' && enables.some((e) => e.endsWith(`/${TEST_SUPPORT}`)))
@@ -71,6 +97,7 @@ export function sidecarHits(crate: string, files: ReadonlyMap<string, string>): 
   if (crate === BACKEND) return [];
   const hits: Hit[] = [];
   for (const [path, text] of files) {
+    if (crate === SIDECAR_STARTER.crate && path.endsWith(SIDECAR_STARTER.file)) continue;
     text.split('\n').forEach((line, i) => {
       if (/^\s*\/\//.test(line) || !NAMES_SIDECAR.test(line)) return;
       hits.push({ crate, message: `${path}:${i + 1} names the sidecar; only ${BACKEND} may` });
