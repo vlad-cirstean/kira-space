@@ -7,7 +7,7 @@ mod input;
 mod save_bar;
 
 pub use choice::{
-    Change, FormCheckbox, FormRadioGroup, FormSwitch, SelectSize, TagsInput, ToggleGroup,
+    Change, Choice, FormCheckbox, FormRadioGroup, FormSwitch, SelectSize, TagsInput, ToggleGroup,
     ToggleItem, ToggleSize, ToggleSpec, ToggleVariant, form_checkbox, form_radio_group,
     form_select, form_switch, tags_input, toggle_button, toggle_group,
 };

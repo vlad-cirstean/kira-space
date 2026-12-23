@@ -1,19 +1,21 @@
 //! Gallery page of the `forms` family: every widget in every state.
 
+use std::collections::HashMap;
+
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     SharedString, Styled as _, Window, div, px,
 };
 use gpui_component::IndexPath;
-use gpui_component::input::{InputState, TextareaState};
+use gpui_component::input::{InputEvent, InputState, TextareaState};
 use gpui_component::select::SelectState;
 
 use super::controls::section;
 use crate::forms::{
-    Align, InlineEdit, InputAppearance, InputSize, Orientation, SelectSize, ToggleItem, ToggleSize,
-    ToggleSpec, ToggleVariant, error_text, field, form_checkbox, form_input, form_radio_group,
-    form_select, form_switch, form_textarea, input_group, number_stepper, save_bar, search_field,
-    secret_input, tags_input, toggle_button, toggle_group,
+    Align, Choice, InlineEdit, InputAppearance, InputSize, Orientation, SelectSize, ToggleItem,
+    ToggleSize, ToggleSpec, ToggleVariant, error_text, field, form_checkbox, form_input,
+    form_radio_group, form_select, form_switch, form_textarea, input_group, number_stepper,
+    save_bar, search_field, secret_input, tags_input, toggle_button, toggle_group,
 };
 use crate::icon::icon;
 use crate::mark::text;
@@ -41,15 +43,12 @@ pub const WIDGETS: &[&str] = &[
 ];
 
 pub struct FormsGallery {
-    text: Entity<InputState>,
-    filled: Entity<InputState>,
+    /// One state per input: two editors on one state would share a focus handle.
+    inputs: HashMap<&'static str, Entity<InputState>>,
     area: Entity<TextareaState>,
-    search: Entity<InputState>,
-    secret: Entity<InputState>,
-    number: Entity<InputState>,
+    area_invalid: Entity<TextareaState>,
     tag_input: Entity<InputState>,
-    group_input: Entity<InputState>,
-    select: Entity<SelectState<Vec<SharedString>>>,
+    select: Entity<SelectState<Vec<Choice>>>,
     inline: Entity<InlineEdit>,
     tags: Vec<SharedString>,
     checked: bool,
@@ -59,6 +58,30 @@ pub struct FormsGallery {
     visible: bool,
     dirty: bool,
 }
+
+/// Each input's test id, placeholder and starting value.
+const INPUTS: &[(&str, &str, &str)] = &[
+    ("input-lg", "Name", ""),
+    ("input-kira", "Name", "kira-space"),
+    ("input-fluid", "Name", "kira-space"),
+    ("input-touch", "Name", "kira-space"),
+    ("input-inline", "Name", "kira-space"),
+    ("input-invalid", "Name", "kira-space"),
+    ("input-disabled", "Name", "kira-space"),
+    ("input-readonly", "Name", "kira-space"),
+    ("field-input", "Name", ""),
+    ("field-invalid", "Name", "kira-space"),
+    ("field-responsive", "Name", "kira-space"),
+    ("field-narrow", "Name", "kira-space"),
+    ("group-input", "Amount", ""),
+    ("group-invalid-input", "Amount", ""),
+    ("group-disabled-input", "Amount", ""),
+    ("search", "Search", ""),
+    ("search-filled", "Name", "kira-space"),
+    ("secret", "Token", "s3cret"),
+    ("secret-saved", "Name", ""),
+    ("number", "Count", "12"),
+];
 
 fn input_state(
     placeholder: &'static str,
@@ -74,22 +97,33 @@ fn input_state(
 }
 
 impl FormsGallery {
+    fn state(&self, testid: &str) -> &Entity<InputState> {
+        &self.inputs[testid]
+    }
+
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let text = input_state("Name", "", window, cx);
-        let filled = input_state("Name", "kira-space", window, cx);
-        let search = input_state("Search", "", window, cx);
-        let secret = input_state("Token", "s3cret", window, cx);
-        let number = input_state("Count", "12", window, cx);
+        let inputs = INPUTS
+            .iter()
+            .map(|(testid, placeholder, value)| {
+                (*testid, input_state(placeholder, value, window, cx))
+            })
+            .collect();
         let tag_input = input_state("Add a host", "", window, cx);
-        let group_input = input_state("Amount", "", window, cx);
-        let area = cx.new(|cx| TextareaState::new(window, cx).placeholder("Notes"));
+        let area = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .soft_wrap(false)
+                .placeholder("Notes")
+        });
+        let area_invalid = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .soft_wrap(false)
+                .placeholder("Notes")
+        });
         let select = cx.new(|cx| {
             SelectState::new(
-                vec![
-                    SharedString::from("main"),
-                    "develop".into(),
-                    "release".into(),
-                ],
+                ["main", "develop", "release"]
+                    .map(|name| Choice(name.into()))
+                    .to_vec(),
                 Some(IndexPath::default()),
                 window,
                 cx,
@@ -106,15 +140,27 @@ impl FormsGallery {
                 cx,
             )
         });
+        cx.subscribe_in(
+            &tag_input,
+            window,
+            |this: &mut Self, state, event: &InputEvent, window, cx| {
+                if !matches!(event, InputEvent::PressEnter { .. }) {
+                    return;
+                }
+                let tag = SharedString::from(state.read(cx).value().trim().to_owned());
+                if !tag.is_empty() && !this.tags.contains(&tag) {
+                    this.tags.push(tag);
+                    state.update(cx, |state, cx| state.set_value("", window, cx));
+                    cx.notify();
+                }
+            },
+        )
+        .detach();
         Self {
-            text,
-            filled,
+            inputs,
             area,
-            search,
-            secret,
-            number,
+            area_invalid,
             tag_input,
-            group_input,
             select,
             inline,
             tags: vec!["github.com".into(), "crates.io".into()],
@@ -165,34 +211,34 @@ impl FormsGallery {
             .child(section(
                 "form_input: sizes, states",
                 row(vec![
-                    form_input("input-lg", &self.text)
+                    form_input("input-lg", self.state("input-lg"))
                         .label("Large")
                         .into_any_element(),
-                    form_input("input-kira", &self.filled)
+                    form_input("input-kira", self.state("input-kira"))
                         .size(InputSize::Kira)
                         .label("Kira")
                         .into_any_element(),
-                    form_input("input-fluid", &self.filled)
+                    form_input("input-fluid", self.state("input-fluid"))
                         .size(InputSize::Fluid)
                         .label("Fluid")
                         .into_any_element(),
-                    form_input("input-touch", &self.filled)
+                    form_input("input-touch", self.state("input-touch"))
                         .size(InputSize::Touch)
                         .label("Touch")
                         .into_any_element(),
-                    form_input("input-inline", &self.filled)
+                    form_input("input-inline", self.state("input-inline"))
                         .appearance(InputAppearance::Inline)
                         .label("Inline")
                         .into_any_element(),
-                    form_input("input-invalid", &self.filled)
+                    form_input("input-invalid", self.state("input-invalid"))
                         .invalid(true)
                         .label("Invalid")
                         .into_any_element(),
-                    form_input("input-disabled", &self.filled)
+                    form_input("input-disabled", self.state("input-disabled"))
                         .disabled(true)
                         .label("Disabled")
                         .into_any_element(),
-                    form_input("input-readonly", &self.filled)
+                    form_input("input-readonly", self.state("input-readonly"))
                         .readonly(true)
                         .label("Read only")
                         .into_any_element(),
@@ -204,7 +250,7 @@ impl FormsGallery {
                     form_textarea("textarea", &self.area)
                         .label("Notes")
                         .into_any_element(),
-                    form_textarea("textarea-invalid", &self.area)
+                    form_textarea("textarea-invalid", &self.area_invalid)
                         .invalid(true)
                         .label("Notes")
                         .into_any_element(),
@@ -216,13 +262,13 @@ impl FormsGallery {
                     field("Name")
                         .required(true)
                         .description("Shown in the tab.")
-                        .child(form_input("field-input", &self.text).label("Name"))
+                        .child(form_input("field-input", self.state("field-input")).label("Name"))
                         .into_any_element(),
                     field("Name")
                         .error("Already taken.")
                         .error("Too long.")
                         .child(
-                            form_input("field-invalid", &self.filled)
+                            form_input("field-invalid", self.state("field-invalid"))
                                 .invalid(true)
                                 .label("Name"),
                         )
@@ -233,12 +279,17 @@ impl FormsGallery {
                         .into_any_element(),
                     field("Responsive")
                         .orientation(Orientation::Responsive)
-                        .child(form_input("field-responsive", &self.filled).label("Responsive"))
+                        .child(
+                            form_input("field-responsive", self.state("field-responsive"))
+                                .label("Responsive"),
+                        )
                         .into_any_element(),
                     field("Narrow")
                         .orientation(Orientation::Responsive)
                         .narrow(true)
-                        .child(form_input("field-narrow", &self.filled).label("Narrow"))
+                        .child(
+                            form_input("field-narrow", self.state("field-narrow")).label("Narrow"),
+                        )
                         .into_any_element(),
                     error_text(["Couldn’t save."])
                         .map_or_else(|| div().into_any_element(), IntoElement::into_any_element),
@@ -247,14 +298,15 @@ impl FormsGallery {
     }
 
     fn groups(&self, this: &Entity<Self>, cx: &App) -> impl IntoElement {
-        let focus = self
-            .group_input
-            .read(cx)
-            .presentation()
-            .focus_handle()
-            .clone();
+        let focus = |testid: &str| {
+            self.state(testid)
+                .read(cx)
+                .presentation()
+                .focus_handle()
+                .clone()
+        };
         let inner = |testid: &'static str, disabled: bool| {
-            form_input(testid, &self.group_input)
+            form_input(testid, self.state(testid))
                 .appearance(InputAppearance::Inline)
                 .disabled(disabled)
                 .label("Amount")
@@ -268,43 +320,54 @@ impl FormsGallery {
                 row(vec![
                     input_group("group")
                         .addon(Align::InlineStart, icon("search").size(lengths::T_LG))
-                        .control(inner("group-input", false), &focus)
+                        .control(inner("group-input", false), &focus("group-input"))
                         .addon(Align::InlineEnd, text("EUR"))
                         .into_any_element(),
                     input_group("group-invalid")
                         .invalid(true)
-                        .control(inner("group-invalid-input", false), &focus)
+                        .control(
+                            inner("group-invalid-input", false),
+                            &focus("group-invalid-input"),
+                        )
                         .into_any_element(),
                     input_group("group-disabled")
                         .disabled(true)
-                        .control(inner("group-disabled-input", true), &focus)
+                        .control(
+                            inner("group-disabled-input", true),
+                            &focus("group-disabled-input"),
+                        )
                         .into_any_element(),
                 ]),
             ))
             .child(section(
                 "search_field",
                 row(vec![
-                    search_field("search", &self.search, "Search", "Clear search")
+                    search_field("search", self.state("search"), "Search", "Clear search")
                         .shortcut("Cmd+F")
                         .into_any_element(),
-                    search_field("search-filled", &self.filled, "Filter", "Clear filter")
-                        .size(InputSize::Kira)
-                        .into_any_element(),
+                    search_field(
+                        "search-filled",
+                        self.state("search-filled"),
+                        "Filter",
+                        "Clear filter",
+                    )
+                    .size(InputSize::Kira)
+                    .into_any_element(),
                 ]),
             ))
             .child(section(
                 "secret_input, number_stepper",
                 row(vec![
-                    secret_input("secret", &self.secret, "Reveal")
+                    secret_input("secret", self.state("secret"), "Reveal")
                         .visible(self.visible)
                         .on_toggle(Self::change(this, |g| g.visible = !g.visible))
                         .label("Token")
                         .into_any_element(),
-                    secret_input("secret-saved", &self.text, "Reveal")
+                    secret_input("secret-saved", self.state("secret-saved"), "Reveal")
                         .revealable(false)
                         .label("Saved token")
                         .into_any_element(),
-                    number_stepper("number", &self.number)
+                    number_stepper("number", self.state("number"))
                         .label("Count")
                         .into_any_element(),
                 ]),
@@ -393,7 +456,7 @@ impl FormsGallery {
                             });
                         })
                         .into_any_element(),
-                    form_radio_group("radio-disabled", ["One", "Two"], Some(1))
+                    form_radio_group("radio-disabled", ["Alpha", "Beta"], Some(1))
                         .horizontal(true)
                         .disabled(true)
                         .into_any_element(),

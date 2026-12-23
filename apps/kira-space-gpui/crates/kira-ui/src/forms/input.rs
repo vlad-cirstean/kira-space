@@ -119,6 +119,7 @@ struct BoxParts {
     focus: FocusHandle,
     focused: bool,
     multiline: bool,
+    masked: bool,
 }
 
 fn marked_box(parts: BoxParts, look: BoxLook, editor: impl IntoElement) -> impl IntoElement {
@@ -130,6 +131,7 @@ fn marked_box(parts: BoxParts, look: BoxLook, editor: impl IntoElement) -> impl 
         focus,
         focused,
         multiline,
+        masked,
     } = parts;
     let el = boxed(look, focused, multiline).child(editor);
     let el = if look.disabled {
@@ -137,20 +139,22 @@ fn marked_box(parts: BoxParts, look: BoxLook, editor: impl IntoElement) -> impl 
     } else {
         el.into_any_element()
     };
-    mark(testid, el)
+    let marked = mark(testid, el)
         .variant(look.size.name())
         .data("appearance", look.appearance.name())
         .flag("invalid", look.invalid)
         .flag("readonly", look.readonly)
-        .focus(&focus)
-        .widget(Widget {
-            disabled: look.disabled,
-            role: Some(Role::TextInput),
-            label,
-            value: Some(value),
-            placeholder,
-            level: None,
-        })
+        .focus(&focus);
+    let marked = if masked { marked.masked(true) } else { marked };
+    marked.widget(Widget {
+        disabled: look.disabled,
+        role: Some(Role::TextInput),
+        label,
+        value: Some(value),
+        placeholder,
+        checked: None,
+        level: None,
+    })
 }
 
 macro_rules! look_methods {
@@ -237,6 +241,7 @@ impl RenderOnce for FormInput {
                 focus,
                 focused,
                 multiline: false,
+                masked: presentation.is_masked(),
             },
             self.look,
             editor,
@@ -289,6 +294,7 @@ impl RenderOnce for FormTextarea {
                 focus,
                 focused,
                 multiline: true,
+                masked: false,
             },
             self.look,
             editor,
@@ -494,7 +500,7 @@ impl RenderOnce for SearchField {
         let focus = self.state.read(cx).presentation().focus_handle().clone();
         let empty = self.state.read(cx).value().is_empty();
         let control = FormInput {
-            testid: format!("{}-input", self.testid).into(),
+            testid: self.testid.clone(),
             state: self.state.clone(),
             look: BoxLook {
                 appearance: InputAppearance::Inline,
@@ -511,7 +517,7 @@ impl RenderOnce for SearchField {
                 focus.focus(window, cx);
             }
         };
-        let mut group = input_group(self.testid.clone())
+        let mut group = input_group(format!("{}-group", self.testid))
             .size(self.size)
             .addon(Align::InlineStart, icon("search").size(lengths::T_LG))
             .control(control, &focus);
@@ -677,6 +683,7 @@ impl RenderOnce for NumberStepper {
                 focus,
                 focused,
                 multiline: false,
+                masked: presentation.is_masked(),
             },
             self.look,
             editor,

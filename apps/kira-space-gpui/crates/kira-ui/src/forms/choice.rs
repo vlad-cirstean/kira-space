@@ -11,9 +11,9 @@ use gpui::{
     AnyElement, App, Entity, FontWeight, IntoElement, ParentElement as _, Role, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
+use gpui::{FocusHandle, KeyDownEvent, Toggled};
 use gpui_component::Disableable as _;
 use gpui_component::checkbox::Checkbox;
-use gpui_component::radio::{Radio, RadioGroup};
 use gpui_component::select::{Select, SelectState};
 use gpui_component::switch::Switch;
 
@@ -105,22 +105,40 @@ impl FormCheckbox {
 }
 
 impl gpui::RenderOnce for FormCheckbox {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let mut checkbox = Checkbox::new(self.testid.clone())
-            .label(self.label.clone())
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        // The wrapper owns focus and the press, so a spec finds one focusable element; the
+        // gpui-component checkbox only draws the state.
+        let focus = focus_for(&self.testid, window, cx);
+        let checked = self.checked;
+        let press: Option<Press> = self.on_change.clone().map(|change| {
+            Rc::new(move |w: &mut Window, c: &mut App| change(!checked, w, c)) as Press
+        });
+        let checkbox = Checkbox::new(format!("{}-box", self.testid))
+            .accessibility_label(self.label.clone())
+            .child(text(self.label.clone()))
             .checked(self.checked)
             .indeterminate(self.indeterminate)
-            .disabled(self.disabled);
-        if let Some(change) = self.on_change {
-            checkbox = checkbox.on_click(move |checked, window, cx| change(*checked, window, cx));
-        }
+            .disabled(self.disabled)
+            .tab_stop(false);
         let frame = invalid_frame(checkbox, self.invalid);
-        mark(self.testid, frame)
+        let el = pressable(self.testid.clone(), &focus, self.disabled, press)
+            .cursor_default()
+            .focus_ring()
+            .child(frame);
+        mark(self.testid, el)
             .flag("invalid", self.invalid)
+            .focus(&focus)
             .widget(Widget {
                 disabled: self.disabled,
                 role: Some(Role::CheckBox),
                 label: Some(self.label),
+                checked: Some(if self.indeterminate {
+                    Toggled::Mixed
+                } else if self.checked {
+                    Toggled::True
+                } else {
+                    Toggled::False
+                }),
                 ..Widget::default()
             })
     }
@@ -173,22 +191,97 @@ impl FormRadioGroup {
 }
 
 impl gpui::RenderOnce for FormRadioGroup {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let mut group = if self.horizontal {
-            RadioGroup::horizontal(self.testid.clone())
-        } else {
-            RadioGroup::vertical(self.testid.clone())
-        }
-        .selected_index(self.selected)
-        .disabled(self.disabled)
-        .children(
-            self.options
-                .iter()
-                .map(|label| Radio::new(label.clone()).label(label.clone())),
-        );
-        if let Some(change) = self.on_change {
-            group = group.on_click(move |index, window, cx| change(*index, window, cx));
-        }
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        // One mark per option, which gpui-component's group does not give.
+        let count = self.options.len();
+        let ids: Vec<SharedString> = (0..count)
+            .map(|index| format!("{}-option-{index}", self.testid).into())
+            .collect();
+        let focuses: Vec<FocusHandle> = ids.iter().map(|id| focus_for(id, window, cx)).collect();
+        let options = self.options.iter().enumerate().map(|(index, label)| {
+            let checked = self.selected == Some(index);
+            let press: Option<Press> = self.on_change.clone().map(|change| {
+                Rc::new(move |w: &mut Window, c: &mut App| change(index, w, c)) as Press
+            });
+            let step = self.on_change.clone().map(|change| {
+                let focuses = focuses.clone();
+                move |event: &KeyDownEvent, w: &mut Window, c: &mut App| {
+                    let next = match event.keystroke.key.as_str() {
+                        "down" | "right" => (index + 1) % count,
+                        "up" | "left" => (index + count - 1) % count,
+                        _ => return,
+                    };
+                    c.stop_propagation();
+                    change(next, w, c);
+                    focuses[next].focus(w, c);
+                }
+            });
+            let ring = if checked {
+                colours::PROGRESS_FILL
+            } else {
+                colours::CONTROL_EDGE
+            };
+            let el = pressable(ids[index].clone(), &focuses[index], self.disabled, press)
+                .role(Role::RadioButton)
+                .aria_label(label.clone())
+                .aria_toggled(if checked {
+                    Toggled::True
+                } else {
+                    Toggled::False
+                })
+                .flex()
+                .items_center()
+                .gap(px(lengths::S_3))
+                .cursor_default()
+                .focus_ring()
+                .text_scale(TextSize::Md)
+                .when_some(step, |el, step| el.on_key_down(step))
+                .child(
+                    div()
+                        .flex_none()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .size(px(16.0))
+                        .rounded_full()
+                        .border_1()
+                        .border_color(ring.hsla())
+                        .bg(colours::BG_INPUT.hsla())
+                        .when(checked, |el| {
+                            el.child(
+                                div()
+                                    .size(px(lengths::S_4))
+                                    .rounded_full()
+                                    .bg(colours::PROGRESS_FILL.hsla()),
+                            )
+                        }),
+                )
+                .child(text(label.clone()));
+            let el = if self.disabled {
+                faded(el, DISABLED_ALPHA).into_any_element()
+            } else {
+                el.into_any_element()
+            };
+            mark(ids[index].clone(), el)
+                .focus(&focuses[index])
+                .widget(Widget {
+                    disabled: self.disabled,
+                    role: Some(Role::RadioButton),
+                    label: Some(label.clone()),
+                    checked: Some(if checked {
+                        Toggled::True
+                    } else {
+                        Toggled::False
+                    }),
+                    ..Widget::default()
+                })
+        });
+        let group = div()
+            .flex()
+            .gap(px(lengths::S_5))
+            .when(!self.horizontal, |el| el.flex_col())
+            .when(self.horizontal, |el| el.flex_row().flex_wrap())
+            .children(options);
         mark(self.testid, group).widget(Widget {
             disabled: self.disabled,
             role: Some(Role::RadioGroup),
@@ -592,6 +685,30 @@ pub enum SelectSize {
     Kira,
     #[default]
     KiraLg,
+}
+
+/// One choice of a select; its trigger and rows draw marked text so a spec can read them.
+#[derive(Clone)]
+pub struct Choice(pub SharedString);
+
+impl gpui_component::searchable_list::SearchableListItem for Choice {
+    type Value = SharedString;
+
+    fn title(&self) -> SharedString {
+        self.0.clone()
+    }
+
+    fn display_title(&self) -> Option<AnyElement> {
+        Some(text(self.0.clone()).into_any_element())
+    }
+
+    fn render(&self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        text(self.0.clone())
+    }
+
+    fn value(&self) -> &Self::Value {
+        &self.0
+    }
 }
 
 /// A select that opens a list of choices. gpui-component draws the list and keys; the box here

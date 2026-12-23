@@ -124,6 +124,7 @@ impl RenderOnce for TextInput {
             label: self.label,
             value: Some(state.value()),
             placeholder: Some(presentation.placeholder().clone()).filter(|text| !text.is_empty()),
+            checked: None,
             level: None,
         };
         let focus = presentation.focus_handle().clone();
