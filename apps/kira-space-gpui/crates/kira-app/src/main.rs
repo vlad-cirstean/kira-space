@@ -77,7 +77,6 @@ fn run(
             shortcuts::bind(cx);
             Commands::install(cx);
             let slices = Slices::new(slices::all());
-            slices.register_commands(cx);
             let boot = cx.new(|cx| Boot::new(slices.boot_steps(), cx));
             window::install(backend.clone(), boot, cx);
 

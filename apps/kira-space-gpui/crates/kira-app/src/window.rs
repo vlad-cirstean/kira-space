@@ -15,6 +15,7 @@ use gpui_component::Root;
 use kira_backend::Backend;
 use kira_core::boot::{Boot, BootStatus};
 use kira_core::clock::Clock;
+use kira_core::commands::Registration;
 use kira_core::dialogs::context_menu::ContextMenu;
 use kira_core::log;
 use kira_core::slices::Slices;
@@ -257,6 +258,7 @@ struct Shell {
     window_boot: Option<Entity<WindowBoot>>,
     frame: Option<Entity<WorkbenchFrameView>>,
     _subscriptions: Vec<Subscription>,
+    _commands: Vec<Registration>,
 }
 
 impl Shell {
@@ -265,6 +267,7 @@ impl Shell {
         let id = window.window_handle().window_id();
         OverlayRegistry::register(id, overlays.clone(), cx);
         let hosts = Self::hosts(&overlays, window, cx);
+        let commands = Slices::new(slices::all()).register_commands(window, cx);
         let mut subscriptions = vec![cx.observe_in(&boot, window, |this, _, window, cx| {
             this.advance(window, cx);
             cx.notify();
@@ -311,6 +314,7 @@ impl Shell {
             window_boot: None,
             frame: None,
             _subscriptions: subscriptions,
+            _commands: commands,
         };
         shell.advance(window, cx);
         shell

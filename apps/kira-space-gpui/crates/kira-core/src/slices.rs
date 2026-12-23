@@ -6,6 +6,7 @@ use gpui::{AnyView, App, Window};
 use kira_wire::model::TabRecord;
 
 use crate::boot::BootStep;
+use crate::commands::Registration;
 use crate::tabs::TabKind;
 
 pub trait Slice {
@@ -19,8 +20,10 @@ pub trait Slice {
         Vec::new()
     }
 
-    /// Adds its commands to the command registry.
-    fn register_commands(&self, _cx: &mut App) {}
+    /// Its command handlers for one window, which holds them as long as it lives.
+    fn register_commands(&self, _window: &mut Window, _cx: &mut App) -> Vec<Registration> {
+        Vec::new()
+    }
 
     /// The view of one of its tabs; `None` for a tab of another slice.
     fn tab_view(&self, _tab: &TabRecord, _window: &mut Window, _cx: &mut App) -> Option<AnyView> {
@@ -44,10 +47,11 @@ impl Slices {
         self.0.iter().flat_map(|slice| slice.boot_steps()).collect()
     }
 
-    pub fn register_commands(&self, cx: &mut App) {
-        for slice in &self.0 {
-            slice.register_commands(cx);
-        }
+    pub fn register_commands(&self, window: &mut Window, cx: &mut App) -> Vec<Registration> {
+        self.0
+            .iter()
+            .flat_map(|slice| slice.register_commands(window, cx))
+            .collect()
     }
 
     /// The first slice that knows the tab gives its view.
