@@ -1750,7 +1750,7 @@
     "apps/kira-space/tests/ui/widgets/fixtures.ts": "3b7ec5ee495827cc41d323e4e96412a359ec8323",
     "apps/kira-space/tests/ui/widgets/forms.spec.ts": "03f16eb10c9d8b7132508e5ee267a9585b3df3a2",
     "apps/kira-space/tests/ui/widgets/list.spec.ts": "f5e15bf42e3fdff0b6363597d9a03b6758669337",
-    "apps/kira-space/tests/ui/widgets/log.spec.ts": "41c9122682b6a8d6d2f966d188fc718abb158b20",
+    "apps/kira-space/tests/ui/widgets/log.spec.ts": "79bd854ef456446539d1562fa2b314c84bb70e71",
     "apps/kira-space/tests/ui/widgets/menus.spec.ts": "a541da28ccfcb77dba3b0fc4172587e77dc11454",
     "apps/kira-space/tests/ui/widgets/pickers.spec.ts": "fc06034bfeb1bbf1b181656a27790c955475abdd",
     "apps/kira-space/tests/ui/widgets/splits.spec.ts": "1f20a3534727de50347185e862fb37c514cc0995",
@@ -2311,6 +2311,12 @@
       "old": "671c52e0f6c853b597aec0a127b9bcc48311266a",
       "new": "662cc365c43c3532bcfef2e6915c7ab3c240bb72",
       "reason": "testhost probe and log views move to the controls button and forms input, cases unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/log.spec.ts",
+      "old": "41c9122682b6a8d6d2f966d188fc718abb158b20",
+      "new": "79bd854ef456446539d1562fa2b314c84bb70e71",
+      "reason": "log specs share the load-a-batch step, assertions unchanged"
     }
   ]
 }

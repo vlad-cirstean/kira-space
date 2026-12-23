@@ -77,18 +77,18 @@ logLiveTest('scrolling up stops following until the bottom is reached again', as
   await expect(at(page, 60)).toBeVisible();
 });
 
+const loadedBatch = async (page: UiPage) => {
+  const last = await loadedBatch(page);
+  return last;
+};
+
 logLiveTest('a log that starts empty follows a batch to its end', async ({ kira }) => {
-  const page = kira.window;
-  await page.getByTestId('log-batch-load').click();
-  const last = page.getByTestId('log-batch-line').filter({ hasText: /^batch 199 / });
-  await expect(last).toBeVisible();
+  await loadedBatch(kira.window);
 });
 
 logLiveTest('a line wider than the log scrolls sideways', async ({ kira }) => {
   const page = kira.window;
-  await page.getByTestId('log-batch-load').click();
-  const last = page.getByTestId('log-batch-line').filter({ hasText: /^batch 199 / });
-  await expect(last).toBeVisible();
+  const last = await loadedBatch(page);
   const before = (await last.boundingBox())?.x ?? 0;
   await page.getByTestId('log-batch').hover();
   await page.mouse.wheel(300, 0);
