@@ -70,7 +70,7 @@ test('RunFolderTab: Kira folder is on, picking a fixed folder sends dir once, a 
   await expect(dialog.locator('[data-testid="script-dialog-workingdir-choose"]')).toBeVisible();
   await expect.poll(dirEdits).toEqual([expect.objectContaining({ value: 'fixed' })]);
   await expectStaysOnAfterClick(fixed);
-  await settle(page, 'REASON?', 500);
+  await settle(page, 'a second edit from the same click would be sent in this time', 500);
   expect(dirEdits()).toHaveLength(1);
 });
 

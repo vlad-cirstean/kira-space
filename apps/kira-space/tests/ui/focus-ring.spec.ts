@@ -29,7 +29,9 @@ async function tabUntilTestId(
   throw new Error(`tabUntilTestId: never reached [data-testid="${testid}"] within ${cap} tabs`);
 }
 
-test('settings dialog Input and Button focus rings never animate', async ({ kira }) => {
+test('settings dialog Input and Button focus rings never animate', { tag: '@web' }, async ({
+  kira,
+}) => {
   const { window } = kira;
   await window.click('[data-testid="open-settings"]');
   await expect(window.locator('[data-testid="settings-dialog"]')).toBeVisible();

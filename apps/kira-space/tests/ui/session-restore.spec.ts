@@ -103,9 +103,8 @@ test('contract: the dialog opens at launch with Scripts, Docker and Agents and t
 
   await expect(dialog(page)).toBeVisible();
   await expect(page.locator('[data-testid="restore-group"]')).toHaveCount(3);
-  const groups = await page
-    .locator('[data-testid="restore-group"]')
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-group')));
+  const shown = await page.locator('[data-testid="restore-group"]').all();
+  const groups = await Promise.all(shown.map((e) => e.getAttribute('data-group')));
   expect(groups).toEqual(['Scripts', 'Docker', 'Agents']);
   await expect(page.locator('[data-testid="restore-selection"]')).toHaveText('4 of 4 selected');
 
@@ -231,7 +230,7 @@ test('contract: a partial result keeps the dialog open with the row errors and n
     agentFail.error,
   );
   await expect(dialog(page)).toBeVisible();
-  await settle(page, 'REASON?', 2000);
+  await settle(page, 'a failure toast would appear in this time', 2000);
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
   expect(
     calls(control, IPC.terminalOpen).filter(

@@ -51,9 +51,7 @@ test('update available: the routed dialog shows, Later dismisses it, the item re
   ).toHaveCount(0);
   await expect
     .poll(() =>
-      window
-        .locator('[data-testid="status-bar-left"]')
-        .evaluate((el) => el.firstElementChild?.getAttribute('data-testid')),
+      window.locator('[data-testid="status-bar-left"] > *').first().getAttribute('data-testid'),
     )
     .toBe('update-available');
 

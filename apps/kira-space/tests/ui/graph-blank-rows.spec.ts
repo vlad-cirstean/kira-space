@@ -1,4 +1,4 @@
-import { expect, part, scroll, test, type UiPage } from './fixtures';
+import { expect, part, scroll, settle, test, type UiPage } from './fixtures';
 import { freezeClock, runCoalesceWindow } from './support/clock';
 import {
   gitStreamDelivered,
@@ -71,11 +71,7 @@ async function openGraph(relaunch: Relaunch, options: OpenOptions): Promise<UiPa
   return page;
 }
 
-const frames = (p: UiPage) =>
-  p.evaluate(
-    () =>
-      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
-  );
+const frames = (p: UiPage) => settle(p, 'the grid repaints what the scroll uncovered');
 
 async function gridProblems(p: UiPage, rowCount?: number): Promise<string[]> {
   return p.evaluate(
@@ -153,9 +149,8 @@ async function snapshot(p: UiPage): Promise<Snapshot> {
 }
 
 async function setScrollTop(p: UiPage, top: number | 'end'): Promise<void> {
-  await p.locator(VIEWPORT).evaluate((viewport, to) => {
-    viewport.scrollTop = to === 'end' ? viewport.scrollHeight : to;
-  }, top);
+  const viewport = scroll(p.locator(VIEWPORT));
+  await viewport.to({ top: top === 'end' ? (await viewport.read()).height : top });
   await frames(p);
 }
 

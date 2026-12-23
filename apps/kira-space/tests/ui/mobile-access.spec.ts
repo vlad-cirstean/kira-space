@@ -108,7 +108,7 @@ test('trusting the network confirms first, then shows the QR and URL', async ({ 
 
   const app = window.locator('[data-testid="mobile-access-step-app"]');
   await expect(app).toContainText('http://192.168.1.20:7790/');
-  await expect(app.locator('svg')).toHaveCount(1);
+  await expect(app.locator('[role="img"] > *')).toHaveCount(1);
   await expect(window.locator('[data-testid="mobile-access-trusted"]')).toContainText(
     '192.168.1.0/24, router 192.168.1.1 (aa:bb:cc:dd:ee:ff)',
   );

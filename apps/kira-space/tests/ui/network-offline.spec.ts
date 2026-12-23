@@ -13,7 +13,7 @@ import { IPC } from './support/ipcChannels';
 const t = (id: string) => `[data-testid="${id}"]`;
 const goOffline = (page: UiPage) => page.evaluate(() => window.dispatchEvent(new Event('offline')));
 
-test('a raw mutation runs after the window goes offline', async ({ relaunch }) => {
+test('a raw mutation runs after the window goes offline', { tag: '@web' }, async ({ relaunch }) => {
   const [item] = contract<ApprovalItem[]>('approvals-space', 'ApprovalsService.List');
   if (!item) throw new Error('contract has no item');
   const it = liveItem(item, 1800, FIXED_NOW);

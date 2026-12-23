@@ -77,9 +77,9 @@ for (const { name, release } of releases) {
   });
 }
 
-test('project panel handle: a release the splitter never sees still ends the drag', async ({
-  relaunch,
-}) => {
+test('project panel handle: a release the splitter never sees still ends the drag', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch();
   const handle = page.locator(PROJECT_HANDLE).first();
   const panel = page.locator('[data-testid="project-panel"]');

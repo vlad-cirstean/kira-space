@@ -60,7 +60,7 @@ async function expectHoverAndDrag(
 
 test('project panel handle: idle transparent, grey hover, grey drag', async ({ relaunch }) => {
   const { window: page } = await relaunch();
-  const handle = page.locator('.workbench-shell [data-slot="resizable-handle"]').first();
+  const handle = page.locator('[data-slot="resizable-handle"]').first();
   expect(await bg(handle)).toBe(TRANSPARENT);
   await expectHoverAndDrag(page, handle, bg, 'x');
   await page.mouse.move(5, 5);
@@ -71,62 +71,68 @@ test('project panel handle: idle transparent, grey hover, grey drag', async ({ r
 test('ops dock handle: grey hover, grey drag', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await openDock(page);
-  const handle = page.locator(
-    '.workbench-shell [role="separator"][aria-label="Resize operations panel"]',
-  );
+  const handle = page.locator('[role="separator"][aria-label="Resize operations panel"]');
   await expectHoverAndDrag(page, handle, bg, 'y');
 });
 
-apiTest('line handle: grey idle divider, grey hover, grey drag', async ({ relaunch }) => {
-  const { window: page } = await relaunch();
-  await openHttpModeAndNewRequest(page);
-  const handle = page.locator('[data-testid="http-request-view"]').locator('.request-splitter');
-  await expect.poll(() => shadow(handle)).toContain(IDLE_LINE);
-  await expectHoverAndDrag(page, handle, bg, 'y');
-});
+apiTest(
+  'line handle: grey idle divider, grey hover, grey drag',
+  { tag: '@web' },
+  async ({ relaunch }) => {
+    const { window: page } = await relaunch();
+    await openHttpModeAndNewRequest(page);
+    const handle = page
+      .locator('[data-testid="http-request-view"]')
+      .locator('[role="separator"][aria-label="Resize request pane"]');
+    await expect.poll(() => shadow(handle)).toContain(IDLE_LINE);
+    await expectHoverAndDrag(page, handle, bg, 'y');
+  },
+);
 
-apiTest('monaco sash hover border is grey', async ({ relaunch }) => {
+apiTest('monaco sash hover border is grey', { tag: '@web' }, async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await openHttpModeAndNewRequest(page);
   await page.click('[data-testid="http-request-pane-body"]');
   await page.click('[data-testid="http-body-mode-code"]');
   const root = page.locator(`[data-testid="http-request-pane"] ${part('editor')}`).first();
   await expect(root).toBeVisible();
-  const value = await root.evaluate((n) =>
-    getComputedStyle(n).getPropertyValue('--vscode-sash-hoverBorder').trim().toLowerCase(),
-  );
+  const value = (await style(root, '--vscode-sash-hoverBorder')).trim().toLowerCase();
   expect(['#52525b', '#52525bff']).toContain(value);
 });
 
-studioTest('slickgrid column handle: grey hover, grey drag', async ({ relaunch }) => {
-  const CONNECTION_ID = 'conn-resize-colour';
-  const control: ControlSnapshot[] = [
-    ...newConnectionControl(
-      postgresCreateArgs('Resize Colour DB'),
-      postgresConnectionSummary(CONNECTION_ID, 'Resize Colour DB', 'cyan'),
-    ),
-    ...orderItemsFixture(CONNECTION_ID).control,
-  ];
-  const { window: page } = await relaunch({
-    control,
-    stream: orderItemsFixture(CONNECTION_ID).port,
-  });
-  await connectAndExpand(page, 'Resize Colour DB');
-  await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
+studioTest(
+  'slickgrid column handle: grey hover, grey drag',
+  { tag: '@web' },
+  async ({ relaunch }) => {
+    const CONNECTION_ID = 'conn-resize-colour';
+    const control: ControlSnapshot[] = [
+      ...newConnectionControl(
+        postgresCreateArgs('Resize Colour DB'),
+        postgresConnectionSummary(CONNECTION_ID, 'Resize Colour DB', 'cyan'),
+      ),
+      ...orderItemsFixture(CONNECTION_ID).control,
+    ];
+    const { window: page } = await relaunch({
+      control,
+      stream: orderItemsFixture(CONNECTION_ID).port,
+    });
+    await connectAndExpand(page, 'Resize Colour DB');
+    await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
 
-  const header = page.locator('[data-testid="grid-header-cell"][data-column="quantity"]');
-  await expect(header).toBeVisible();
-  const handle = header.locator(part('grid-resize-handle'));
-  await expect(handle).toHaveCount(1);
-  const after = (el: UiLocator) =>
-    el.evaluate((n) => getComputedStyle(n, '::after').backgroundColor);
+    const header = page.locator('[data-testid="grid-header-cell"][data-column="quantity"]');
+    await expect(header).toBeVisible();
+    const handle = header.locator(part('grid-resize-handle'));
+    await expect(handle).toHaveCount(1);
+    const after = (el: UiLocator) =>
+      el.evaluate((n) => getComputedStyle(n, '::after').backgroundColor);
 
-  await handle.hover();
-  await expect.poll(() => after(handle)).toBe(HOVER);
-  const at = await center(handle);
-  await page.mouse.down();
-  await page.mouse.move(at.x + 30, at.y, { steps: 4 });
-  await expect.poll(() => after(handle)).toBe(DRAG);
-  expectNeutral(await after(handle));
-  await page.mouse.up();
-});
+    await handle.hover();
+    await expect.poll(() => after(handle)).toBe(HOVER);
+    const at = await center(handle);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 30, at.y, { steps: 4 });
+    await expect.poll(() => after(handle)).toBe(DRAG);
+    expectNeutral(await after(handle));
+    await page.mouse.up();
+  },
+);

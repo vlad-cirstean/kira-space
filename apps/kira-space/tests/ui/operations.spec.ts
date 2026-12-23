@@ -1,4 +1,5 @@
 import type { ContractJson } from '@workbench/testing/ui/contract';
+import { clipboardWrites, recordClipboard } from '@workbench/testing/ui/webOnly';
 import { expect, style, test } from './fixtures';
 import { contract } from './support/contract';
 import { gitOp } from './support/dbOps';
@@ -280,7 +281,7 @@ test('an expanded failed op keeps the newlines of its error and stderr, and seve
   await expect(window.locator('[data-testid="op-detail"]')).toHaveCount(1);
 });
 
-test('Copy details and Copy error write the clipboard', async ({ relaunch }) => {
+test('Copy details and Copy error write the clipboard', { tag: '@web' }, async ({ relaunch }) => {
   const rec = opRecord({
     id: 'op-copy',
     status: 'error',
@@ -297,15 +298,8 @@ test('Copy details and Copy error write the clipboard', async ({ relaunch }) => 
     ],
   });
   const { window } = await openDock(relaunch, [rec]);
-  await window.evaluate(() => {
-    const w = window as unknown as { __clipboard: string[] };
-    w.__clipboard = [];
-    navigator.clipboard.writeText = async (text: string) => {
-      w.__clipboard.push(text);
-    };
-  });
-  const clip = () =>
-    window.evaluate(() => (window as unknown as { __clipboard: string[] }).__clipboard);
+  await recordClipboard(window);
+  const clip = () => clipboardWrites(window);
 
   await window.locator('[data-testid="op-row"]').first().click({ button: 'right' });
   await window.getByRole('menuitem', { name: 'Copy details' }).click();
@@ -373,7 +367,7 @@ test('contract: a child op renders under its MCP parent, indented', async ({ rel
   const { window } = await openDock(relaunch, [child, parent, other]);
   const rows = window.locator('[data-testid="op-row"]');
   await expect(rows).toHaveCount(3);
-  const ids = () => rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-op-id')));
+  const ids = async () => Promise.all((await rows.all()).map((r) => r.getAttribute('data-op-id')));
   expect(await ids()).toEqual(['op-parent', 'op-child', 'op-other']);
   const childRow = window.locator('[data-op-id="op-child"]');
   await expect(childRow).toHaveAttribute('data-depth', '1');
@@ -418,21 +412,15 @@ test('status tabs, the module facet and Clear filters narrow and restore the lis
   await expect(window.locator('[data-testid="ops-filter"]')).toHaveValue('');
 });
 
-test('hovering a row shows Copy command, which writes the clipboard', async ({ relaunch }) => {
+test('hovering a row shows Copy command, which writes the clipboard', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const { window } = await openDock(relaunch, [opRecord({ id: 'op-copy' })]);
-  await window.evaluate(() => {
-    const w = window as unknown as { __clipboard: string[] };
-    w.__clipboard = [];
-    navigator.clipboard.writeText = async (text: string) => {
-      w.__clipboard.push(text);
-    };
-  });
+  await recordClipboard(window);
   const row = window.locator('[data-testid="op-row"]').first();
   await row.hover();
   await row.locator('[data-testid="op-copy"]').click();
-  await expect
-    .poll(() => window.evaluate(() => (window as unknown as { __clipboard: string[] }).__clipboard))
-    .toEqual(['git branch feat main']);
+  await expect.poll(() => clipboardWrites(window)).toEqual(['git branch feat main']);
 });
 
 test('a narrow window drops low-priority columns and keeps the command', async ({ relaunch }) => {

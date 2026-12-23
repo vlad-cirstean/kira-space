@@ -56,7 +56,7 @@ async function settledToast(page: UiPage): Promise<Box> {
 }
 
 const titlebarBottom = async (page: UiPage) => {
-  const b = await page.locator(t('titlebar-app-title')).locator('..').boundingBox();
+  const b = await page.locator(`:has(> ${t('titlebar-app-title')})`).boundingBox();
   if (!b) throw new Error('no title bar');
   return b.y + b.height;
 };

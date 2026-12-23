@@ -101,7 +101,7 @@ test('contract: a file path opens in Kira Space only on Cmd/Ctrl-click, with a h
 }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   const terminalId = await printLine(page, LINE);
-  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: PATHS[0] });
+  const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
   const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
 
@@ -131,7 +131,7 @@ test('contract: right-click on a file path offers Open and Copy path, opening no
 }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   await printLine(page, LINE);
-  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: PATHS[0] });
+  const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
   const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
 
@@ -147,7 +147,7 @@ test('contract: right-click on a file path offers Open and Copy path, opening no
 test('contract: Copy path copies the absolute resolved path', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: BASE });
   await printLine(page, LINE);
-  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: PATHS[0] });
+  const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
   const clipboard = await stubClipboard(page);
   const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
@@ -163,7 +163,7 @@ test('contract: Copy path copies the absolute resolved path', async ({ relaunch 
 test('contract: Open from the menu opens the path at its line and column', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   const terminalId = await printLine(page, LINE);
-  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: PATHS[0] });
+  const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
   const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
 
@@ -185,7 +185,7 @@ test('contract: right-click away from a link shows no menu; Cmd+right-click open
 }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   await printLine(page, LINE);
-  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: PATHS[0] });
+  const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
 
   await page
@@ -204,7 +204,7 @@ test('contract: a path soft-wrapped over several rows is one link', async ({ rel
   const { window: page, control } = await relaunch({ control: BASE });
   const long = `wrapped/${'dir/'.repeat(150)}last.go`;
   await printLine(page, long);
-  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: 'last.go' });
+  const row = page.locator(part('terminal-row'), { hasText: 'last.go' });
   await expect(row).toBeVisible();
   const clipboard = await stubClipboard(page);
   const at = await over(row, 'last.go');
@@ -231,7 +231,7 @@ test('contract: a path soft-wrapped over several rows is one link', async ({ rel
 test('contract: a quoted path with a space links and opens', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   await printLine(page, 'edited "My Docs/a.ts" today');
-  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: 'My Docs/a.ts' });
+  const row = page.locator(part('terminal-row'), { hasText: 'My Docs/a.ts' });
   await expect(row).toBeVisible();
   const at = await over(row, 'My Docs/a.ts');
 
@@ -248,7 +248,7 @@ test('contract: a quoted path with a space links and opens', async ({ relaunch }
 test('contract: a path that is not a file is not a link', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   await printLine(page, LINE);
-  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: PATHS[0] });
+  const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
 
   for (const name of ['missing.go', ' src ']) {
@@ -267,7 +267,7 @@ test('contract: a path that is not a file is not a link', async ({ relaunch }) =
 test('contract: a web link on the same line still opens in the browser', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   await printLine(page, `${url} ${PATHS[0]}`);
-  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: url });
+  const row = page.locator(part('terminal-row'), { hasText: url });
   await expect(row).toBeVisible();
   const at = await over(row, url);
 
@@ -289,7 +289,7 @@ test('contract: a file gone by click time announces the error', async ({ relaunc
     ],
   });
   await printLine(page, LINE);
-  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: PATHS[0] });
+  const row = page.locator(part('terminal-row'), { hasText: PATHS[0] });
   await expect(row).toBeVisible();
   const at = await over(row, PATHS[0] ?? '');
 

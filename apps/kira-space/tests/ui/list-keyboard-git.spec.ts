@@ -57,7 +57,7 @@ test('branch picker — filter hands off to rows, arrows and Home/End move, Shif
   relaunch,
 }) => {
   const page = await openRefsPopover(relaunch);
-  const filter = page.locator('input[aria-label="Filter branches"]');
+  const filter = page.locator('[aria-label="Filter branches"]');
   const main = page.locator('[data-row-id="branch:refs/heads/main"]');
   const auth = page.locator('[data-row-id="branch:refs/heads/feature-auth"]');
   await expect(filter).toBeFocused();

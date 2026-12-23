@@ -5,7 +5,9 @@ import { openRepoTerminal, repoTerminalControl } from './support/repoTerminal';
 // A pasted bracketed-paste end marker must not reach the pty: it would end the paste early and run
 // the rest as typed commands. The filter is client-side, so no backend half.
 
-test('a native paste carrying ESC reaches the pty without it', async ({ relaunch }) => {
+test('a native paste carrying ESC reaches the pty without it', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const { window: page, control } = await relaunch({
     control: repoTerminalControl({ channel: IPC.terminalWrite, response: null }),
   });

@@ -6,7 +6,7 @@ import {
   SCHEMA_PATH,
   SUMMARY,
 } from '../screenshots/studio/support/acme';
-import { expect, part, studioTest, test, type UiPage } from './fixtures';
+import { expect, part, studioTest, style, test, type UiPage } from './fixtures';
 import { openHttpMode } from './studio/support/apiMode';
 import { connectFirst } from './studio/support/connect';
 import { gutterCell } from './studio/support/grid';
@@ -52,7 +52,7 @@ test('a selected plan card holds its hover band inside a same-width fg edge, hov
   await expect(other).toHaveCSS('background-color', bandOfTask('T_auth').hover);
 });
 
-test('text selection is the grey --kira-select-text', async ({ relaunch }) => {
+test('text selection is the grey --kira-select-text', { tag: '@web' }, async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   const color = await page.evaluate(
     () => getComputedStyle(document.body, '::selection').backgroundColor,
@@ -109,17 +109,15 @@ studioTest(
     await openSettings(page);
     const on = page
       .locator(
-        '[data-slot="dialog-content"] [data-slot="switch"][data-state="checked"], [data-slot="dialog-content"] [data-slot="checkbox"][data-state="checked"]',
+        '[data-slot="dialog-content"] [data-slot="switch"][aria-checked="true"], [data-slot="dialog-content"] [data-slot="checkbox"][aria-checked="true"]',
       )
       .first();
     await expect(on).toBeVisible();
     await expect(on).toHaveCSS('background-color', ON);
     await expect(on).toHaveCSS('border-top-color', ON_EDGE);
     const mark = on.locator('[data-slot="switch-thumb"], [data-slot="checkbox-indicator"]').first();
-    const color = await mark.evaluate((el) => {
-      const cs = getComputedStyle(el);
-      return el.getAttribute('data-slot') === 'switch-thumb' ? cs.backgroundColor : cs.color;
-    });
+    const thumb = (await mark.getAttribute('data-slot')) === 'switch-thumb';
+    const color = await style(mark, thumb ? 'background-color' : 'color');
     expect(color).toBe(MARK);
   },
 );
@@ -156,7 +154,10 @@ test('environment radios: checked is dark filled with a light edge and bright do
   await expect(checked).toHaveAttribute('aria-checked', 'true');
   await expect(checked).toHaveCSS('background-color', ON);
   await expect(checked).toHaveCSS('border-top-color', ON_EDGE);
-  await expect(checked.locator('span span')).toHaveCSS('background-color', MARK);
+  await expect(checked.locator('[data-slot="radio-group-indicator"] > *')).toHaveCSS(
+    'background-color',
+    MARK,
+  );
   const unchecked = radios.nth(1);
   await expect(unchecked).toHaveAttribute('aria-checked', 'false');
   await expect(unchecked).toHaveCSS('background-color', FIELD);
@@ -180,7 +181,9 @@ test('an unchecked switch keeps a dim edge and grey knob on the field fill', asy
   await expect(off.locator('[data-slot="switch-thumb"]')).toHaveCSS('background-color', KNOB);
 });
 
-test('a keyboard-focused checked switch rings 2px outside its edge', async ({ relaunch }) => {
+test('a keyboard-focused checked switch rings 2px outside its edge', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch({
     control: [{ channel: IPC.connectionsList, response: [] }],
   });

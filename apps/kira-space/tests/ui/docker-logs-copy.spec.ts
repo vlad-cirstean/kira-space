@@ -9,9 +9,9 @@ const BATCH = 5_000;
 
 // J-DKR-015: the viewer keeps the newest 20,000 lines of a live follow; a copy carries exactly the
 // selected rows' text.
-test('docker logs: a live follow keeps the newest 20000 lines and a selection copies exactly', async ({
-  relaunch,
-}) => {
+test('docker logs: a live follow keeps the newest 20000 lines and a selection copies exactly', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { page, docker } = await setupDocker(relaunch);
   await openDocker(page);
   await openContainer(page, 'solo', 'logs');
@@ -33,7 +33,7 @@ test('docker logs: a live follow keeps the newest 20000 lines and a selection co
   await scroll(scroller).to({ top: 0 });
   await expect(rows.first()).toHaveAttribute('data-index', '0');
   await expect(rows.first()).toHaveText(`line ${TOTAL - CAP + 1}`);
-  const total = await scroll(scroller.locator('div.relative').first())
+  const total = await scroll(page.locator('[data-testid="docker-log"] > *').last())
     .read()
     .then((s) => s.clientHeight);
   expect(total).toBe(CAP * 18);

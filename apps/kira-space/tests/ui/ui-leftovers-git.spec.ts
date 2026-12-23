@@ -1,4 +1,4 @@
-import { expect, part, test, type UiPage } from './fixtures';
+import { expect, part, scroll, test, type UiPage } from './fixtures';
 import { gitStreamRequests } from './support/gitStreamMock';
 import {
   COMMIT_DETAIL,
@@ -31,7 +31,7 @@ test('search: arrows move the active option, the first Esc closes the dropdown a
   await gridRow(page).click();
   await page.keyboard.press('Control+f');
 
-  const input = page.locator('[data-testid="search-input"] input');
+  const input = page.locator('[data-testid="search-input"] [role="combobox"]');
   await expect(input).toBeFocused();
   await input.fill('feature');
   await expect(page.locator('[data-testid="search-results"]')).toBeVisible();
@@ -112,9 +112,8 @@ test('file tree renders a window of 1100 files', async ({ relaunch }) => {
   expect(await rows.count()).toBeLessThan(100);
   await expect(tree.getByRole('button', { name: /^Show more/ })).toHaveCount(0);
 
-  await tree.getByRole('tree').evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-  });
+  const list = scroll(tree.getByRole('tree'));
+  await list.to({ top: (await list.read()).height });
   await expect(rows.filter({ hasText: 'file-1099.ts' })).toBeVisible();
   expect(await rows.count()).toBeLessThan(100);
 });

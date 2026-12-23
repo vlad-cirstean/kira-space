@@ -71,7 +71,9 @@ test('contract: the picker labels Local, a local-daemon host and a remote one', 
     hostsControl([dockerLocal as Host, dockerRemote as Host]),
   );
   await page.locator(t('ade-add')).click();
-  await expect(page.locator(t('host-picker')).locator('option').first()).toHaveText('Local');
+  await expect(
+    page.locator(t('host-picker')).getByRole('option', { includeHidden: true }).first(),
+  ).toHaveText('Local');
   await expect(page.locator(t('host-picker-local box'))).toHaveText('local box');
   await expect(page.locator(t('host-picker-far box'))).toHaveText('far box · remote');
 });

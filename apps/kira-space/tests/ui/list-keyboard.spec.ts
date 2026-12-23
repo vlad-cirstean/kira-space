@@ -68,7 +68,9 @@ test('operations list — roving tab stop, arrows, Home/End, Enter, Shift+F10 an
   await page.click('[data-testid="toggle-operations-panel"]');
   const rows = page.locator('[data-testid="op-row"]');
   await expect(rows).toHaveCount(IDS.length);
-  const ids = await rows.evaluateAll((els) => els.map((el) => el.getAttribute('data-op-id') ?? ''));
+  const ids = await Promise.all(
+    (await rows.all()).map(async (r) => (await r.getAttribute('data-op-id')) ?? ''),
+  );
 
   await expect(page.locator('[data-testid="op-row"][tabindex="0"]')).toHaveCount(1);
   const row = (i: number) => page.locator(`[data-testid="op-row"][data-op-id="${ids[i]}"]`);
@@ -902,10 +904,10 @@ studioTest.describe('databases module', () => {
       await page.keyboard.press('b');
       await expect(entries.nth(2)).toBeFocused();
       // After the buffer resets, a two-letter prefix picks the matching row.
-      await settle(page, 'REASON?', 600);
+      await settle(page, 'the type-ahead buffer resets only after its timeout', 600);
       await page.keyboard.type('be');
       await expect(entries.nth(3)).toBeFocused();
-      await settle(page, 'REASON?', 600);
+      await settle(page, 'the type-ahead buffer resets only after its timeout', 600);
       await page.keyboard.press('a');
       await expect(entries.nth(0)).toBeFocused();
 

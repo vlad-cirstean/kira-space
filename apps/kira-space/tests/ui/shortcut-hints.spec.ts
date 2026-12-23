@@ -1,5 +1,5 @@
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
-import { apiTest, expect, studioTest, test, type UiLocator, type UiPage } from './fixtures';
+import { apiTest, expect, studioTest, style, test, type UiLocator, type UiPage } from './fixtures';
 import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import {
   connectAndExpand,
@@ -106,11 +106,13 @@ for (const platform of PLATFORMS) {
   const launch = { prepare: platform.prepare };
 
   async function sweep(page: UiPage): Promise<void> {
-    const found = await page
-      .locator('[data-shortcut]')
-      .evaluateAll((els) =>
-        els.map((e) => [e.getAttribute('data-shortcut') ?? '', e.textContent ?? '']),
-      );
+    const chips = await page.locator('[data-shortcut]').all();
+    const found = await Promise.all(
+      chips.map(async (e) => [
+        (await e.getAttribute('data-shortcut')) ?? '',
+        (await e.textContent()) ?? '',
+      ]),
+    );
     for (const [id, text] of found) expect(text, id).toBe(expected(id));
   }
 
@@ -129,14 +131,8 @@ for (const platform of PLATFORMS) {
     const text = (await tip.innerText()).replace(expected(id), '').trim();
     expect(text.length, `${id} tooltip has a label before the chip`).toBeGreaterThan(0);
     // reka appends a visually hidden role=tooltip copy for assistive tech; skip it.
-    expect(
-      await tip.evaluate((el) =>
-        [...el.children]
-          .filter((c) => c.getAttribute('role') !== 'tooltip')
-          .at(-1)
-          ?.hasAttribute('data-shortcut'),
-      ),
-    ).toBe(true);
+    const last = tip.locator(':scope > :not([role="tooltip"])').last();
+    expect((await last.getAttribute('data-shortcut')) !== null).toBe(true);
     await sweep(page);
     await page.mouse.move(0, 0);
     await expect(page.locator(TIP)).toHaveCount(0);
@@ -147,7 +143,9 @@ for (const platform of PLATFORMS) {
     await sweep(page);
   }
 
-  test.describe(`contract: shortcut hints, ${platform.name}`, () => {
+  // The Linux UA is a browser override; only the Mac run exists without a browser.
+  const tags = platform.prepare ? ['@web'] : [];
+  test.describe(`contract: shortcut hints, ${platform.name}`, { tag: tags }, () => {
     test('title bar buttons: tooltip on hover and on keyboard focus, aria-keyshortcuts', async ({
       relaunch,
     }) => {
@@ -167,7 +165,7 @@ for (const platform of PLATFORMS) {
         await expect(page.locator(TIP).locator(chip(id)).first()).toHaveText(expected(id));
         const shift = id === 'window.new' ? 'Shift+' : '';
         await expect(button).toHaveAttribute('aria-keyshortcuts', `${mod}+${shift}${key}`);
-        await page.locator('body').click({ position: { x: 5, y: 5 } });
+        await page.mouse.click(5, 5);
       }
     });
 
@@ -363,17 +361,18 @@ for (const platform of PLATFORMS) {
     async function expectRightAligned(page: UiPage): Promise<void> {
       const menu = page.locator('[data-testid="context-menu"]');
       await expect(menu.locator('[data-slot="dropdown-menu-shortcut"]').first()).toBeVisible();
-      const rows = await menu.locator('[data-slot="dropdown-menu-shortcut"]').evaluateAll((els) =>
-        els.map((el) => {
-          const item = el.closest('[role="menuitem"]') as HTMLElement;
-          const box = el.getBoundingClientRect();
-          const itemBox = item.getBoundingClientRect();
-          const padRight = Number.parseFloat(getComputedStyle(item).paddingRight);
+      const chips = page.locator('[data-slot="dropdown-menu-shortcut"]');
+      const items = await menu.locator('[role="menuitem"]').filter({ has: chips }).all();
+      const rows = await Promise.all(
+        items.map(async (item) => {
+          const chip = (await item.locator(chips).boundingBox())!;
+          const itemBox = (await item.boundingBox())!;
+          const padRight = Number.parseFloat(await style(item, 'padding-right'));
           return {
-            right: box.right,
-            innerRight: itemBox.right - padRight,
-            left: box.left,
-            itemLeft: itemBox.left,
+            right: chip.x + chip.width,
+            innerRight: itemBox.x + itemBox.width - padRight,
+            left: chip.x,
+            itemLeft: itemBox.x,
             width: itemBox.width,
           };
         }),
@@ -386,9 +385,9 @@ for (const platform of PLATFORMS) {
       }
     }
 
-    test('git repo row menu: Open, Rename and Remove show their chords right-aligned', async ({
-      relaunch,
-    }) => {
+    test('git repo row menu: Open, Rename and Remove show their chords right-aligned', {
+      tag: '@web',
+    }, async ({ relaunch }) => {
       const { window: page } = await relaunch({ control: GIT_CONTROL, ...launch });
       await repoRowById(page, REPO.id).click({ button: 'right' });
       await menuHint(page, 'open', 'tree.open');
@@ -397,12 +396,20 @@ for (const platform of PLATFORMS) {
       await expectRightAligned(page);
     });
 
-    studioTest('studio project row menu shows right-aligned chords', async ({ relaunch }) => {
-      const { window: page } = await relaunch({ control: DB_CONTROL, stream: BIG.port, ...launch });
-      await connectAndExpand(page, 'Hints DB', 'green');
-      await openRowMenu(page, BIG_ROWS_PATH);
-      await expectRightAligned(page);
-      await sweep(page);
-    });
+    studioTest(
+      'studio project row menu shows right-aligned chords',
+      { tag: '@web' },
+      async ({ relaunch }) => {
+        const { window: page } = await relaunch({
+          control: DB_CONTROL,
+          stream: BIG.port,
+          ...launch,
+        });
+        await connectAndExpand(page, 'Hints DB', 'green');
+        await openRowMenu(page, BIG_ROWS_PATH);
+        await expectRightAligned(page);
+        await sweep(page);
+      },
+    );
   });
 }

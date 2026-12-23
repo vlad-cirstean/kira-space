@@ -17,9 +17,9 @@ registerTerminalLinkScenarios(
 
 // The pty hears a size only when the grid changed: a container wobble with the same cols and rows
 // sends nothing.
-test('container resizes that keep the grid send no resize; a real change sends one', async ({
-  relaunch,
-}) => {
+test('container resizes that keep the grid send no resize; a real change sends one', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
     control: repoTerminalControl({ channel: IPC.terminalResize, response: null }),
   });
@@ -36,13 +36,17 @@ test('container resizes that keep the grid send no resize; a real change sends o
     }
     el.style.paddingRight = '';
   });
-  await settle(page, 'REASON?', 400);
+  await settle(page, 'a resize from the padding jitter would be sent within the debounce', 400);
   expect(calls(control, IPC.terminalResize)).toHaveLength(0);
 
   await host.evaluate((el) => {
     el.style.marginRight = '300px';
   });
   await expect.poll(() => calls(control, IPC.terminalResize)).toHaveLength(1);
-  await settle(page, 'REASON?', 400);
+  await settle(
+    page,
+    'a second resize for the one width change would be sent within the debounce',
+    400,
+  );
   expect(calls(control, IPC.terminalResize)).toHaveLength(1);
 });

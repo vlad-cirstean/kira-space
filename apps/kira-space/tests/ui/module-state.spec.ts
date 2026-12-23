@@ -74,7 +74,7 @@ test('Automations: search bar, text and list scroll survive a module round trip'
   await switchModule(page, 'automations');
   await page.locator(t('toggle-search')).click();
   await page.locator(t('tree-search')).fill('Script');
-  const list = page.locator(`${t('automations-body')} > div`);
+  const list = page.locator(`${t('automations-body')} > *`);
   await expect(page.locator(t('script-script-39'))).toHaveCount(1);
   await scrollTo(list, 300);
   const scrolled = await scrollTop(list);
@@ -82,7 +82,7 @@ test('Automations: search bar, text and list scroll survive a module round trip'
   await roundTrip(page, 'git', 'automations');
 
   await expect(page.locator(t('tree-search'))).toHaveValue('Script');
-  await expect.poll(() => scrollTop(page.locator(`${t('automations-body')} > div`))).toBe(scrolled);
+  await expect.poll(() => scrollTop(page.locator(`${t('automations-body')} > *`))).toBe(scrolled);
 });
 
 test('Agents: plan scroll and picked file survive page and module switches', async ({
@@ -132,11 +132,7 @@ test('Terminal tab: output scrolled up survives a module round trip', async ({ r
     data: Buffer.from(lines).toString('base64'),
     exited: false,
   });
-  const topLine = () =>
-    page
-      .locator(`${part('terminal-rows')} > div`)
-      .first()
-      .innerText();
+  const topLine = () => page.locator(part('terminal-row')).first().innerText();
   await expect.poll(topLine).toContain('output line');
   const atBottom = await topLine();
   await page.locator(part('terminal-screen')).hover();
