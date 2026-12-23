@@ -141,6 +141,8 @@ pub(crate) struct ViewContext {
     /// The mouse button held down.
     pressed: Option<MouseButton>,
     before_view: LeakDetectorSnapshot,
+    /// The whole app, whose stores live in globals.
+    whole_app: bool,
     /// Views the harness hook marks instead of `kira_ui::mark`.
     legacy: bool,
     legacy_marks: Value,
@@ -200,6 +202,7 @@ impl ViewContext {
         });
         let name = open.view.clone();
         let legacy = !blank && name == "grid";
+        let whole_app = !blank && name == "app";
         let window = cx.open_window(size(px(open.width), px(open.height)), |window, cx| {
             let view = (!blank)
                 .then(|| views::build(&name, open.args, window, cx))
@@ -215,6 +218,7 @@ impl ViewContext {
             storage,
             pressed: None,
             before_view,
+            whole_app,
             legacy,
             legacy_marks: Value::Null,
             streams: Vec::new(),
@@ -612,6 +616,11 @@ impl ViewContext {
                 .ok();
         });
         self.cx.run_until_parked();
+        if self.whole_app {
+            // App-wide stores live as long as their globals: only what outlives those leaks.
+            self.cx.update(App::clear_globals);
+            self.cx.run_until_parked();
+        }
         // Releases what only the window's last frames held.
         self.cx.update(|_| {});
         self.cx.run_until_parked();

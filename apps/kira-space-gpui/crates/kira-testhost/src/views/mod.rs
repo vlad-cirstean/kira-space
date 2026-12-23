@@ -25,6 +25,12 @@ pub(crate) fn build(
     cx: &mut App,
 ) -> Option<AnyView> {
     match name {
+        "app" => {
+            let env = cx.global::<Env>();
+            let (backend, key) = (env.backend.clone(), env.window_key.clone());
+            kira_app::start(backend, cx);
+            Some(kira_app::window::mount(&key, window, cx))
+        }
         "grid" => Some(grid::build(grid::parse_args(args), window, cx).into()),
         "probe" => Some(cx.new(|cx| probe::Probe::new(window, cx)).into()),
         "gallery-log-live" => Some(cx.new(|_| log_live::LogLive::new()).into()),
@@ -38,7 +44,7 @@ fn gallery_page(view: &str) -> Option<Page> {
 }
 
 pub(crate) fn is_built(view: &str) -> bool {
-    matches!(view, "grid" | "probe" | "gallery-log-live") || gallery_page(view).is_some()
+    matches!(view, "app" | "grid" | "probe" | "gallery-log-live") || gallery_page(view).is_some()
 }
 
 /// `cx.listener` for a button press, which carries no event.
