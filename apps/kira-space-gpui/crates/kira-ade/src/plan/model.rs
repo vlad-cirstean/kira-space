@@ -117,7 +117,7 @@ pub(super) struct Inputs<'a> {
 }
 
 /// The local ISO date of an epoch time.
-fn local_day(ms: i64, cx: &App) -> String {
+pub(super) fn local_day(ms: i64, cx: &App) -> String {
     let now = Clock::now(cx);
     let at = SystemTime::UNIX_EPOCH + Duration::from_millis(u64::try_from(ms).unwrap_or_default());
     let mut stamp = now;

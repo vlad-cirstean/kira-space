@@ -7,6 +7,7 @@ mod card;
 mod day;
 mod drag;
 mod edit;
+mod finder;
 mod fold;
 mod later;
 mod menu;
@@ -104,6 +105,7 @@ pub(crate) struct PlanView {
     capture: Capture,
     shelf_drag: ShelfDrag,
     add: Option<Box<AddForm>>,
+    finder: Option<finder::Finder>,
     adding: AsyncAction,
     card_add: Option<CardAdd>,
     card_repo: AsyncAction,
@@ -160,6 +162,7 @@ impl PlanView {
             capture: Capture::default(),
             shelf_drag: ShelfDrag::default(),
             add: None,
+            finder: None,
             adding: AsyncAction::default(),
             card_add: None,
             card_repo: AsyncAction::default(),
@@ -356,6 +359,7 @@ impl PlanView {
             .gap_2()
             .p_2()
             .child(load)
+            .children(self.finder_control(cx))
             .child(self.refresh_button(model, cx))
     }
 

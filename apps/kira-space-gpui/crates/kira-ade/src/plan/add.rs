@@ -824,7 +824,7 @@ impl PlanView {
     }
 }
 
-fn combobox_labels(cx: &Context<PlanView>) -> ComboboxLabels {
+pub(super) fn combobox_labels(cx: &Context<PlanView>) -> ComboboxLabels {
     ComboboxLabels::new(
         t(cx, common::ACTION_SHOW_MORE_LABEL, &[]),
         t(cx, common::PICKER_CURRENT_LABEL, &[]),
