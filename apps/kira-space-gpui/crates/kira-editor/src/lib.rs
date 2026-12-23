@@ -11,6 +11,8 @@ use similar as _;
 
 mod diff;
 mod edit;
+mod find;
+mod highlight;
 mod lsp;
 mod service;
 mod view;
@@ -18,6 +20,7 @@ mod view;
 use gpui_component::highlighter::Language;
 
 pub use diff::DiffView;
+pub use find::FindQuery;
 pub use service::{
     Completion, CompletionKind, CompletionSource, Completions, Diagnostic, Diagnostics, Formatter,
     Hover, HoverSource, Severity,

@@ -1,14 +1,20 @@
 //! The side by side view of two versions of a document.
 
+use std::ops::Range;
+
 use gpui::{
     AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
     Render, SharedString, Styled as _, Window, div,
 };
-use gpui_component::diff::{Diff, DiffFile, DiffMode, DiffState};
+use gpui_component::diff::{
+    Diff, DiffFile, DiffLinePosition, DiffMode, DiffSide, DiffSpanHighlight, DiffState,
+};
 use kira_ui::mark::mark;
-use similar::TextDiff;
+use kira_ui::tokens::colours;
+use similar::{ChangeTag, TextDiff};
 
-use crate::EditorLanguage;
+use crate::find::Walk;
+use crate::{EditorLanguage, FindQuery};
 
 /// Lines kept around each change; the rest folds.
 const CONTEXT_LINES: usize = 3;
@@ -30,11 +36,44 @@ fn files(original: &str, modified: &str, language: EditorLanguage) -> Option<Vec
     Some(files.into_iter().map(|f| f.with_language(name)).collect())
 }
 
+/// A match on one line of one side.
+#[derive(Debug, PartialEq, Eq)]
+struct Hit {
+    side: DiffSide,
+    /// From one.
+    line: usize,
+    span: Range<usize>,
+}
+
+/// The matches over the lines the view shows, in its order: a removed line in the original, every
+/// other line once in the modified text.
+fn hits(original: &str, modified: &str, query: &FindQuery) -> Vec<Hit> {
+    let mut out = Vec::new();
+    for change in TextDiff::from_lines(original, modified).iter_all_changes() {
+        let (side, index) = match change.tag() {
+            ChangeTag::Delete => (DiffSide::Original, change.old_index()),
+            ChangeTag::Insert | ChangeTag::Equal => (DiffSide::Modified, change.new_index()),
+        };
+        let Some(index) = index else { continue };
+        let line = change.value().trim_end_matches(['\n', '\r']);
+        for span in query.matches(line).unwrap_or_default() {
+            out.push(Hit {
+                side,
+                line: index + 1,
+                span,
+            });
+        }
+    }
+    out
+}
+
 pub struct DiffView {
     original: SharedString,
     modified: SharedString,
     /// `None` while both sides are equal.
     state: Option<Entity<DiffState>>,
+    hits: Vec<Hit>,
+    walk: Walk,
 }
 
 impl DiffView {
@@ -44,6 +83,7 @@ impl DiffView {
         language: EditorLanguage,
         cx: &mut Context<Self>,
     ) -> Self {
+        crate::view::init(cx);
         let (original, modified) = (original.into(), modified.into());
         let state = files(&original, &modified, language).map(|files| {
             cx.new(|cx| {
@@ -56,20 +96,115 @@ impl DiffView {
             original,
             modified,
             state,
+            hits: Vec::new(),
+            walk: Walk::default(),
         }
+    }
+
+    /// Marks every match of `query` on the shown lines and scrolls to the first.
+    pub fn find(&mut self, query: &FindQuery, cx: &mut Context<Self>) {
+        self.hits = hits(&self.original, &self.modified, query);
+        let spans = self.hits.iter().map(|hit| hit.span.clone()).collect();
+        self.walk = Walk::new(spans, 0);
+        self.walk.current = 0;
+        // A match inside folded lines has to show.
+        if let Some(state) = self.state.as_ref().filter(|_| !self.hits.is_empty()) {
+            state.update(cx, DiffState::expand_unchanged);
+        }
+        self.reveal(cx);
+    }
+
+    pub fn find_step(&mut self, forward: bool, cx: &mut Context<Self>) {
+        self.walk.step(forward);
+        self.reveal(cx);
+    }
+
+    /// The current match and the count, as "3/7".
+    pub fn find_counter(&self) -> String {
+        self.walk.counter()
+    }
+
+    pub fn clear_find(&mut self, cx: &mut Context<Self>) {
+        self.hits = Vec::new();
+        self.walk = Walk::default();
+        cx.notify();
+    }
+
+    fn position(&self, hit: &Hit, cx: &Context<Self>) -> Option<DiffLinePosition> {
+        let file = self.state.as_ref()?.read(cx).files().first()?;
+        Some(DiffLinePosition::new(
+            file.path().clone(),
+            hit.side,
+            hit.line,
+        ))
+    }
+
+    fn reveal(&mut self, cx: &mut Context<Self>) {
+        let target = self
+            .hits
+            .get(self.walk.current)
+            .and_then(|hit| self.position(hit, cx));
+        if let (Some(state), Some(target)) = (&self.state, target) {
+            state.update(cx, |state, cx| state.scroll_to_line(target, cx));
+        }
+        cx.notify();
+    }
+
+    fn highlights(&self, cx: &Context<Self>) -> Vec<DiffSpanHighlight> {
+        self.hits
+            .iter()
+            .enumerate()
+            .filter_map(|(at, hit)| {
+                let alpha = if at == self.walk.current { 0.55 } else { 0.25 };
+                let position = self.position(hit, cx)?;
+                Some(
+                    DiffSpanHighlight::new(position, hit.span.clone())
+                        .with_background(colours::WARN.hsla().opacity(alpha)),
+                )
+            })
+            .collect()
     }
 }
 
 impl Render for DiffView {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let body = div().id("diff-editor").size_full();
         let body = match &self.state {
-            Some(state) => body.child(Diff::new(state).size_full()),
+            Some(state) => body.child(
+                Diff::new(state)
+                    .span_highlights(self.highlights(cx))
+                    .size_full(),
+            ),
             // Equal sides show the one text.
             None => body.child(div().child(self.modified.clone())),
         };
         mark("diff-editor", body)
             .data("kira-diff-original-text", self.original.clone())
             .data("kira-diff-modified-text", self.modified.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn matches_follow_the_lines_shown() {
+        let query = FindQuery {
+            text: "a".to_owned(),
+            ..FindQuery::default()
+        };
+        let found: Vec<_> = hits("a\nb a\nc\n", "a\nxx\nc a\n", &query)
+            .into_iter()
+            .map(|hit| (hit.side, hit.line, hit.span))
+            .collect();
+        assert_eq!(
+            found,
+            [
+                (DiffSide::Modified, 1, 0..1),
+                (DiffSide::Original, 2, 2..3),
+                (DiffSide::Modified, 3, 2..3),
+            ]
+        );
     }
 }

@@ -5,16 +5,23 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    App, AppContext as _, Context, Entity, EventEmitter, Focusable as _, Global,
+    App, AppContext as _, Bounds, Context, Entity, EventEmitter, Focusable as _, Global,
     InteractiveElement as _, IntoElement, KeyBinding, KeyDownEvent, ParentElement as _, Pixels,
-    Render, SharedString, Styled as _, Subscription, Window, actions, div, point, px,
+    Render, SharedString, Styled as _, Subscription, TextAlign, TextRun, Window, actions, canvas,
+    div, point, px,
 };
 use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity};
-use gpui_component::input::{EditorState, InputEvent, Redo, RopeExt as _};
+use gpui_component::input::{
+    EditorState, InputEvent, RangeDecoration, RangeDecorationCollection, RangeDecorationStyle,
+    Redo, RopeExt as _,
+};
 use kira_ui::mark::mark;
 use kira_ui::timer::Debounce;
+use kira_ui::tokens::colours;
 
 use crate::edit::{self, Edit};
+use crate::find::{FindQuery, Walk};
+use crate::highlight;
 use crate::lsp::{Completer, Hoverer};
 use crate::{CompletionSource, Diagnostics, EditorLanguage, HoverSource, Severity};
 
@@ -33,12 +40,16 @@ struct Keys;
 
 impl Global for Keys {}
 
-/// Binds the keys once, at the first editor.
-fn bind_keys(cx: &mut App) {
+/// Space between a line's end and its blame.
+const BLAME_GAP: Pixels = px(24.);
+
+/// Binds the keys and registers the grammar once, at the first editor.
+pub(crate) fn init(cx: &mut App) {
     if cx.has_global::<Keys>() {
         return;
     }
     cx.set_global(Keys);
+    highlight::register_sql();
     let context = Some("KiraEditor > Input");
     cx.bind_keys([
         KeyBinding::new("secondary-/", ToggleComment, context),
@@ -81,6 +92,10 @@ pub struct Editor {
     cursor: usize,
     diagnostics: Option<Rc<dyn Diagnostics>>,
     lint: Debounce<Self>,
+    query: FindQuery,
+    walk: Walk,
+    found: RangeDecorationCollection,
+    blame: Option<SharedString>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -93,14 +108,22 @@ impl Editor {
         window: &mut Window,
         cx: &mut App,
     ) -> Entity<Self> {
-        bind_keys(cx);
+        init(cx);
         let (language, wrap, text) = (options.language, options.soft_wrap, text.into());
         let shown = text.clone();
         let state = cx.new(|cx| {
+            // The library's own search matches literals only; `open_find` replaces it.
             EditorState::new(window, cx)
                 .language(language.highlighter().name())
+                .searchable(false)
                 .soft_wrap(wrap)
                 .default_value(text)
+        });
+        let found = state.update(cx, |state, cx| {
+            if language == EditorLanguage::Redis {
+                state.set_highlighter_factory(highlight::redis_factory(), cx);
+            }
+            state.create_range_decorations_collection(Vec::new(), cx)
         });
         cx.new(|cx| {
             let changes = cx.subscribe(&state, Self::on_input);
@@ -119,6 +142,10 @@ impl Editor {
                 cursor: 0,
                 diagnostics: None,
                 lint: Debounce::new(LINT_DELAY),
+                query: FindQuery::default(),
+                walk: Walk::default(),
+                found,
+                blame: None,
                 _subscriptions: [changes, moves],
             }
         })
@@ -133,12 +160,119 @@ impl Editor {
                 }
                 // The library drops the set on every change.
                 self.lint.call(cx, Self::diagnose);
+                self.search(cx);
                 cx.notify();
             }
             InputEvent::Focus => cx.emit(EditorEvent::Focus),
             InputEvent::Blur => cx.emit(EditorEvent::Blur),
             InputEvent::PressEnter { .. } => {}
         }
+    }
+
+    /// Marks every match of `query` and selects the first from the caret. An expression that does
+    /// not compile matches nothing.
+    pub fn find(&mut self, query: FindQuery, cx: &mut Context<Self>) {
+        let matches = query.matches(&self.text).unwrap_or_default();
+        self.query = query;
+        self.walk = Walk::new(matches, self.selection(cx).start);
+        self.reveal(cx);
+    }
+
+    /// Selects the next or previous match, wrapping.
+    pub fn find_step(&mut self, forward: bool, cx: &mut Context<Self>) {
+        self.walk.step(forward);
+        self.reveal(cx);
+    }
+
+    /// The current match and the count, as "3/7".
+    pub fn find_counter(&self) -> String {
+        self.walk.counter()
+    }
+
+    pub fn clear_find(&mut self, cx: &mut Context<Self>) {
+        self.query = FindQuery::default();
+        self.walk = Walk::default();
+        self.decorate(cx);
+    }
+
+    /// The matches of the query over a changed text, without moving the caret.
+    fn search(&mut self, cx: &mut Context<Self>) {
+        if self.query.text.is_empty() {
+            return;
+        }
+        let matches = self.query.matches(&self.text).unwrap_or_default();
+        self.walk = Walk::new(matches, self.cursor(cx));
+        self.decorate(cx);
+    }
+
+    fn reveal(&mut self, cx: &mut Context<Self>) {
+        if let Some(range) = self.walk.at().cloned() {
+            self.set_selection(range, cx);
+        }
+        self.decorate(cx);
+    }
+
+    fn decorate(&mut self, cx: &mut Context<Self>) {
+        let decorations = self
+            .walk
+            .matches
+            .iter()
+            .enumerate()
+            .map(|(at, range)| {
+                let alpha = if at == self.walk.current { 0.55 } else { 0.25 };
+                RangeDecoration::new(range.clone())
+                    .with_style(RangeDecorationStyle::Fill)
+                    .with_color(colours::WARN.hsla().opacity(alpha))
+            })
+            .collect();
+        self.found.set(decorations, cx);
+        cx.notify();
+    }
+
+    /// Text shown muted after the caret's line, such as who last changed it.
+    pub fn set_blame(&mut self, blame: Option<SharedString>, cx: &mut Context<Self>) {
+        self.blame = blame;
+        cx.notify();
+    }
+
+    /// Paints the blame after the text is laid out, so it follows the caret and the scroll.
+    fn blame_layer(&self, blame: SharedString) -> impl IntoElement {
+        let state = self.state.clone();
+        canvas(
+            |_, _, _| {},
+            move |area: Bounds<Pixels>, (), window, cx| {
+                let state = state.read(cx);
+                let text = state.text();
+                let row = text.offset_to_position(state.cursor()).line as usize;
+                let end = text.line_end_offset(row);
+                let Some(line) = state.range_to_bounds(&(end..end)) else {
+                    return;
+                };
+                if !area.contains(&line.origin) {
+                    return;
+                }
+                let style = window.text_style();
+                let size = style.font_size.to_pixels(window.rem_size());
+                let run = TextRun {
+                    len: blame.len(),
+                    font: style.font(),
+                    color: colours::FG_MUTED.hsla(),
+                    background_color: None,
+                    underline: None,
+                    strikethrough: None,
+                };
+                let shaped = window
+                    .text_system()
+                    .shape_line(blame.clone(), size, &[run], None);
+                let origin = point(line.origin.x + BLAME_GAP, line.origin.y);
+                // A font that cannot paint leaves the line without its blame.
+                shaped
+                    .paint(origin, line.size.height, TextAlign::Left, None, window, cx)
+                    .ok();
+            },
+        )
+        .absolute()
+        .size_full()
     }
 
     pub fn set_completions(&mut self, source: Rc<dyn CompletionSource>, cx: &mut Context<Self>) {
@@ -364,7 +498,11 @@ impl Render for Editor {
             .appearance(!self.options.flush)
             .bordered(!self.options.flush);
         let lines = mark("editor-lines", div().size_full().child(input));
-        let editor = mark("editor", div().size_full().child(lines));
+        let blame = self.blame.clone().map(|blame| self.blame_layer(blame));
+        let editor = mark(
+            "editor",
+            div().size_full().relative().child(lines).children(blame),
+        );
         let host = div()
             .size_full()
             .key_context(CONTEXT)
@@ -374,8 +512,12 @@ impl Render for Editor {
             .on_action(cx.listener(Self::add_next))
             .capture_key_down(cx.listener(Self::wrap_selection))
             .child(editor);
-        mark("editor-host", host)
+        let host = mark("editor-host", host)
             .data("language", self.options.language.id())
-            .data("kira-editor-text", self.text.clone())
+            .data("kira-editor-text", self.text.clone());
+        match &self.blame {
+            Some(blame) => host.data("blame", blame.clone()),
+            None => host,
+        }
     }
 }
