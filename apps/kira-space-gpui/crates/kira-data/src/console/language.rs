@@ -1,0 +1,184 @@
+//! One console's language, as the editor's completion, hover and lint sources.
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use kira_editor::{
+    Completion, CompletionKind, CompletionSource, Completions, Diagnostic, Diagnostics, Hover,
+    HoverSource, Severity,
+};
+use kira_i18n::messages::catalog::{common, studio};
+use kira_i18n::{Arg, Translator};
+use kira_studio::sql::{
+    CandidateKind, DdlSchema, Formatted, Problem, Reason, SqlDialect, SqlHover, ddl_problems,
+    format_script, format_sql, lexical_problems, sql_completion, sql_hover,
+};
+
+use super::{mongo, redis};
+
+/// What the tree and the field sample know of a Mongo database.
+#[derive(Default)]
+pub struct MongoNames {
+    pub collections: Vec<String>,
+    /// Sampled field names by collection.
+    pub fields: HashMap<String, Vec<String>>,
+}
+
+pub enum ConsoleLanguage {
+    Sql {
+        dialect: SqlDialect,
+        /// The DDL document's tables, else the cached columns.
+        schema: Rc<DdlSchema>,
+        /// Table names from the tree.
+        relations: Vec<String>,
+    },
+    Mongo(MongoNames),
+    Redis,
+}
+
+/// A console's sources share one of these.
+pub struct ConsoleService {
+    language: ConsoleLanguage,
+    text: Rc<Translator>,
+}
+
+impl ConsoleLanguage {
+    pub fn service(self, text: Rc<Translator>) -> Rc<ConsoleService> {
+        Rc::new(ConsoleService {
+            language: self,
+            text,
+        })
+    }
+}
+
+impl CompletionSource for ConsoleService {
+    fn complete(&self, text: &str, offset: usize) -> Option<Completions> {
+        match &self.language {
+            ConsoleLanguage::Sql {
+                dialect,
+                schema,
+                relations,
+            } => {
+                let found = sql_completion(*dialect, schema, relations, text, offset)?;
+                let options = found
+                    .options
+                    .into_iter()
+                    .map(|c| Completion {
+                        label: c.label,
+                        insert: c.insert,
+                        detail: c.detail,
+                        kind: Some(match c.kind {
+                            CandidateKind::Table => CompletionKind::Class,
+                            CandidateKind::Column => CompletionKind::Property,
+                            CandidateKind::Keyword => CompletionKind::Keyword,
+                        }),
+                        boost: c.boost,
+                        snippet: false,
+                    })
+                    .collect();
+                Some(Completions {
+                    from: found.from,
+                    options,
+                    incomplete: false,
+                })
+            }
+            ConsoleLanguage::Mongo(names) => {
+                mongo::completion(text, offset, &names.collections, |collection| {
+                    names.fields.get(collection).cloned().unwrap_or_default()
+                })
+            }
+            ConsoleLanguage::Redis => redis::completion(text, offset),
+        }
+    }
+}
+
+impl Diagnostics for ConsoleService {
+    fn diagnose(&self, text: &str) -> Vec<Diagnostic> {
+        let problems: Vec<Problem> = match &self.language {
+            ConsoleLanguage::Sql {
+                dialect, schema, ..
+            } => {
+                let mut found = lexical_problems(text, &dialect.lex_options());
+                found.extend(ddl_problems(*dialect, text, schema));
+                found
+            }
+            ConsoleLanguage::Mongo(_) if text.trim().is_empty() => Vec::new(),
+            ConsoleLanguage::Mongo(_) => mongo::problems(text),
+            ConsoleLanguage::Redis => redis::problems(text),
+        };
+        problems
+            .into_iter()
+            .map(|p| Diagnostic {
+                message: self.text.t(p.message, &p.params),
+                severity: if p.warning {
+                    Severity::Warning
+                } else {
+                    Severity::Error
+                },
+                range: p.range,
+            })
+            .collect()
+    }
+}
+
+impl HoverSource for ConsoleService {
+    fn hover(&self, text: &str, offset: usize) -> Option<Hover> {
+        let ConsoleLanguage::Sql {
+            dialect, schema, ..
+        } = &self.language
+        else {
+            return None;
+        };
+        Some(match sql_hover(*dialect, schema, text, offset)? {
+            SqlHover::Column { range, lines } => Hover {
+                range,
+                lines,
+                value: None,
+            },
+            SqlHover::Table {
+                range,
+                name,
+                is_view,
+                columns,
+                more,
+            } => {
+                let title = if is_view {
+                    self.text.t(
+                        studio::CONSOLE_HOVER_VIEW_LABEL,
+                        &[("name", name.as_str().into())],
+                    )
+                } else {
+                    name
+                };
+                let mut lines = vec![title];
+                lines.extend(columns.into_iter().map(|c| format!("  {c}")));
+                if more > 0 {
+                    let count = Arg::Count(more as i64);
+                    let more = self.text.t(common::MORE_LABEL, &[("count", count)]);
+                    lines.push(format!("  {more}"));
+                }
+                Hover {
+                    range,
+                    lines,
+                    value: None,
+                }
+            }
+        })
+    }
+}
+
+/// `None` for a console with no formatter.
+pub fn format_console(language: &ConsoleLanguage, text: &str) -> Option<Formatted> {
+    match language {
+        ConsoleLanguage::Sql { dialect, .. } => Some(format_sql(text, *dialect)),
+        ConsoleLanguage::Mongo(_) => Some(format_script(
+            text,
+            &mongo::lex_options(),
+            |statement: &str| -> Result<String, Reason> { mongo::format_statement(statement) },
+        )),
+        ConsoleLanguage::Redis => None,
+    }
+}
+
+#[cfg(test)]
+mod tests;

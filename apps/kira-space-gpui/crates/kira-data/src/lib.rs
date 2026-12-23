@@ -5,7 +5,7 @@ use kira_editor as _;
 use kira_query as _;
 use serde as _;
 
-mod console;
+pub mod console;
 mod grid;
 mod view;
 
