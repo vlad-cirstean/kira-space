@@ -1,5 +1,6 @@
 //! The grid data view: the `data` tab of a table or view.
 
+mod columns;
 mod edit;
 mod find;
 mod history;
@@ -19,6 +20,7 @@ use gpui_component::input::{InputEvent, InputState};
 use kira_core::commands::{Commands, Registration};
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::ShortcutId;
+use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{TabIcon, TabKind};
 use kira_grid::{GridEvent, GridView, RowSource};
@@ -116,6 +118,13 @@ impl TabKind for DataKind {
         })
     }
 
+    fn rail_colour(&self, tab: &TabRecord, cx: &App) -> Option<SharedString> {
+        let all = Shared::<Connections>::try_get(cx)?;
+        let id = tab.connection_id.as_deref()?;
+        let colour = all.read(cx).record(id)?.color.clone();
+        (colour != "none").then(|| colour.into())
+    }
+
     fn drop_resources(&self, _tab_id: &str, _cx: &mut App) {}
 
     fn module(&self) -> Option<&'static str> {
@@ -155,6 +164,7 @@ pub(crate) struct DataView {
     find: find::Find,
     privacy: privacy::Privacy,
     history: history::History,
+    columns: Option<columns::Draft>,
     edit: edit::EditState,
     grid: Entity<GridView>,
     jump: Entity<InputState>,
@@ -234,6 +244,7 @@ impl DataView {
             find,
             privacy: privacy::Privacy::default(),
             history: history::History::default(),
+            columns: None,
             edit: edit::EditState::default(),
             grid,
             jump,

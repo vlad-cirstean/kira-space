@@ -8,6 +8,17 @@ pub fn tail(path: &str) -> Option<(&str, String)> {
     Some((kind, decode(name)))
 }
 
+/// The decoded names of every segment above the last.
+pub fn parents(path: &str) -> Vec<String> {
+    let mut names: Vec<String> = path
+        .split('/')
+        .filter_map(|segment| segment.split_once(':'))
+        .map(|(_, name)| decode(name))
+        .collect();
+    names.pop();
+    names
+}
+
 fn decode(name: &str) -> String {
     let bytes = name.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());

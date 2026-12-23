@@ -5,11 +5,12 @@ use gpui::{
     Pixels, Point, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{Input, InputEvent, InputState};
+use kira_core::view::hue::hue;
 use kira_i18n::messages::catalog::{common, studio};
-use kira_studio::path;
 use kira_studio::view_op::{Move, Status};
+use kira_studio::{Connections, path};
 use kira_ui::controls::{BadgeVariant, ButtonVariant, action_button, badge};
-use kira_ui::forms::{form_checkbox, form_input};
+use kira_ui::forms::form_input;
 use kira_ui::overlay::point_popover;
 use kira_ui::{mark, text};
 use kira_wire::model::{SortSpec, SortTerm};
@@ -21,8 +22,7 @@ use crate::view::{counted, say, say_with};
 pub(crate) struct Filters {
     pub(crate) filter: Entity<InputState>,
     pub(crate) order_by: Entity<InputState>,
-    search: Entity<InputState>,
-    pub(crate) columns_at: Option<Point<Pixels>>,
+    pub(crate) search: Entity<InputState>,
     pub(crate) sizes_at: Option<Point<Pixels>>,
 }
 
@@ -51,7 +51,6 @@ impl Filters {
             filter: input(filter.unwrap_or_default().to_owned(), "WHERE"),
             order_by: input(order_text(sort), "ORDER BY"),
             search: input(String::new(), ""),
-            columns_at: None,
             sizes_at: None,
         }
     }
@@ -78,17 +77,6 @@ impl Filters {
         }));
         list
     }
-}
-
-/// Names matching any term of `query`, split on spaces and commas; all when blank.
-fn matches(name: &str, query: &str) -> bool {
-    let name = name.to_lowercase();
-    let query = query.to_lowercase();
-    let mut terms = query
-        .split(|c: char| c.is_whitespace() || c == ',')
-        .filter(|t| !t.is_empty())
-        .peekable();
-    terms.peek().is_none() || terms.any(|t| name.contains(t))
 }
 
 fn term(column: &str, direction: &str) -> SortTerm {
@@ -207,40 +195,6 @@ impl DataView {
         self.redraw(false, cx);
     }
 
-    /// Every column the object has, the loaded page's order when its description is not in.
-    pub(super) fn all_columns(&self) -> Vec<String> {
-        match (&self.meta, &self.rows) {
-            (Some(meta), _) => meta.columns.iter().map(|c| c.name.clone()).collect(),
-            (None, Some(rows)) => rows.page().columns.iter().map(|c| c.name.clone()).collect(),
-            (None, None) => Vec::new(),
-        }
-    }
-
-    /// Shows or hides `name`; none or all shown means no projection at all.
-    pub(super) fn toggle_column(
-        &mut self,
-        name: &str,
-        shown: bool,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let all = self.all_columns();
-        let current = self.projection.clone().unwrap_or_else(|| all.clone());
-        let next: Vec<String> = all
-            .iter()
-            .filter(|c| {
-                if c.as_str() == name {
-                    shown
-                } else {
-                    current.contains(c)
-                }
-            })
-            .cloned()
-            .collect();
-        let whole = next.is_empty() || next.len() == all.len();
-        self.set_projection((!whole).then_some(next), window, cx);
-    }
-
     /// The find and refresh keys, and Escape in the filter boxes.
     pub(super) fn view_key(
         &mut self,
@@ -255,6 +209,20 @@ impl DataView {
 
     pub(super) fn head(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let mut head = div().flex().items_center().gap_2().px_2().h(px(28.0));
+        let all = Connections::shared(cx);
+        let record = all.read(cx).record(&self.connection_id);
+        let connection = record.map(|r| r.name.clone());
+        let rail = record.and_then(|r| hue(&r.color));
+        if let Some(colour) = rail {
+            head = head.border_l_2().border_color(colour.hsla());
+        }
+        let parts: Vec<String> = connection
+            .into_iter()
+            .chain(path::parents(&self.path))
+            .collect();
+        if !parts.is_empty() {
+            head = head.child(text(format!("{} / ", parts.join(" / "))));
+        }
         let target = path::tail(&self.path);
         if let Some((kind, name)) = target {
             head = head
@@ -403,8 +371,7 @@ impl DataView {
                     },
                 )
                 .on_press(press(|view, window, cx| {
-                    view.filters.columns_at = Some(window.mouse_position());
-                    cx.notify();
+                    view.open_columns(window.mouse_position(), cx);
                 })),
             );
         bar = bar.child(
@@ -505,9 +472,7 @@ impl DataView {
                 );
         }
         let mut wrap = div().child(mark("data-toolbar", bar));
-        if let Some(at) = self.filters.columns_at {
-            wrap = wrap.child(self.columns_menu(at, cx));
-        }
+        wrap = wrap.children(self.columns_menu(cx));
         if let Some(at) = self.filters.sizes_at {
             wrap = wrap.child(self.sizes_menu(at, cx));
         }
@@ -562,50 +527,6 @@ impl DataView {
                     });
                 });
             popover = popover.child(row);
-        }
-        popover.into_any_element()
-    }
-
-    fn columns_menu(&self, at: Point<Pixels>, cx: &mut Context<Self>) -> AnyElement {
-        let view = cx.entity();
-        let close = view.clone();
-        let mut popover = point_popover("columns-menu", at).on_close(move |_, cx| {
-            close.update(cx, |view, cx| {
-                view.filters.columns_at = None;
-                cx.notify();
-            });
-        });
-        popover = popover.child(form_input("columns-menu-search", &self.filters.search));
-        let all = view.clone();
-        popover = popover.child(
-            action_button("columns-select-all")
-                .label(say(studio::GRID_MENU_SHOW_ALL_COLUMNS_LABEL, cx))
-                .variant(ButtonVariant::Toolbar)
-                .disabled(self.projection.is_none())
-                .on_press(move |window, cx| {
-                    all.update(cx, |view, cx| view.set_projection(None, window, cx));
-                }),
-        );
-        let query = self.filters.search.read(cx).value().to_string();
-        let names = self.all_columns();
-        let mut any = false;
-        for name in names.iter().filter(|n| matches(n, &query)) {
-            any = true;
-            let shown = self.projection.as_ref().is_none_or(|p| p.contains(name));
-            let (toggle, column) = (view.clone(), name.clone());
-            let checkbox = form_checkbox("columns-menu-item", name.clone())
-                .checked(shown)
-                .on_change(move |checked, window, cx| {
-                    toggle.update(cx, |view, cx| {
-                        view.toggle_column(&column, checked, window, cx);
-                    });
-                });
-            let row = mark("columns-menu-row", div().child(checkbox)).data("name", name.clone());
-            popover = popover.child(row);
-        }
-        if !any {
-            let none = say(studio::GRID_COLUMNS_NO_MATCH_STATUS, cx);
-            popover = popover.child(mark("columns-menu-no-match", div().child(text(none))));
         }
         popover.into_any_element()
     }

@@ -1,0 +1,265 @@
+//! The columns popover: a draft of shown columns and their order, applied when it closes.
+
+use std::collections::HashSet;
+
+use gpui::{
+    AnyElement, AppContext as _, Context, InteractiveElement as _, IntoElement, ParentElement as _,
+    Pixels, Point, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+};
+use kira_core::behaviour::reorder::move_block;
+use kira_grid::{Pos, Selection};
+use kira_i18n::messages::catalog::{common, studio};
+use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::forms::{form_checkbox, form_input};
+use kira_ui::overlay::point_popover;
+use kira_ui::{mark, text};
+use serde_json::json;
+
+use super::DataView;
+use crate::view::say;
+
+pub(crate) struct Draft {
+    at: Point<Pixels>,
+    shown: HashSet<String>,
+    order: Vec<String>,
+}
+
+/// The column name under a drag, drawn at the pointer.
+#[derive(Clone)]
+struct Dragged(SharedString);
+
+impl Render for Dragged {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().child(self.0.clone())
+    }
+}
+
+/// Names matching any term of `query`, split on spaces and commas; all when blank.
+fn matches(name: &str, query: &str) -> bool {
+    let name = name.to_lowercase();
+    let query = query.to_lowercase();
+    let mut terms = query
+        .split(|c: char| c.is_whitespace() || c == ',')
+        .filter(|t| !t.is_empty())
+        .peekable();
+    terms.peek().is_none() || terms.any(|t| name.contains(t))
+}
+
+impl DataView {
+    /// Every column the object has, the loaded page's when its description is not in.
+    pub(super) fn all_columns(&self) -> Vec<String> {
+        match (&self.meta, &self.rows) {
+            (Some(meta), _) => meta.columns.iter().map(|c| c.name.clone()).collect(),
+            (None, Some(rows)) => rows.page().columns.iter().map(|c| c.name.clone()).collect(),
+            (None, None) => Vec::new(),
+        }
+    }
+
+    /// A primary key column is always shown: a row is identified by it.
+    fn is_key(&self, name: &str) -> bool {
+        self.meta
+            .as_ref()
+            .is_some_and(|m| m.primary_key.iter().any(|k| k == name))
+    }
+
+    /// The projection that shows exactly `shown`; none or all shown means no projection.
+    fn projection_of(&self, shown: &HashSet<String>) -> Option<Vec<String>> {
+        let all = self.all_columns();
+        let next: Vec<String> = all.iter().filter(|c| shown.contains(*c)).cloned().collect();
+        (!next.is_empty() && next.len() < all.len()).then_some(next)
+    }
+
+    pub(super) fn hide_column(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let current = self
+            .projection
+            .clone()
+            .unwrap_or_else(|| self.all_columns());
+        let shown = current.into_iter().filter(|c| c != name).collect();
+        let next = self.projection_of(&shown);
+        self.set_projection(next, window, cx);
+    }
+
+    pub(super) fn open_columns(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+        let all = self.all_columns();
+        let shown = self.projection.clone().unwrap_or_else(|| all.clone());
+        let mut order: Vec<String> = self
+            .column_order
+            .iter()
+            .filter(|n| all.contains(n))
+            .cloned()
+            .collect();
+        order.extend(all.into_iter().filter(|n| !self.column_order.contains(n)));
+        self.columns = Some(Draft {
+            at,
+            shown: shown.into_iter().collect(),
+            order,
+        });
+        cx.notify();
+    }
+
+    fn close_columns(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(draft) = self.columns.take() else {
+            return;
+        };
+        cx.notify();
+        let natural = self.all_columns();
+        if natural.is_empty() {
+            return;
+        }
+        let order = if draft.order == natural {
+            Vec::new()
+        } else {
+            draft.order
+        };
+        if order != self.column_order {
+            self.edit.clear(&self.grid, cx);
+            self.column_order = order;
+            self.save(json!({ "columnOrder": self.column_order }), cx);
+            self.redraw(false, cx);
+        }
+        let projection = self.projection_of(&draft.shown);
+        if projection != self.projection {
+            self.set_projection(projection, window, cx);
+        }
+    }
+
+    fn reveal_column(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_columns(window, cx);
+        let column =
+            (0..self.order().len()).find(|&at| self.column_name(at).as_deref() == Some(name));
+        let Some(column) = column else {
+            return;
+        };
+        let row = self.grid.read(cx).first_visible();
+        let at = Pos { row, column };
+        self.grid.update(cx, |grid, cx| {
+            grid.select(Selection::cell(at), cx);
+            grid.show_cell(at, cx);
+        });
+    }
+
+    fn column_row(&self, at: usize, name: &str, shown: bool, cx: &mut Context<Self>) -> AnyElement {
+        let view = cx.entity();
+        let (toggle, reveal, moved) = (view.clone(), view.clone(), view);
+        let owned = name.to_owned();
+        let checkbox = form_checkbox("columns-menu-item", owned.clone())
+            .checked(shown)
+            .disabled(self.is_key(name))
+            .on_change(move |checked, _, cx| {
+                toggle.update(cx, |view, cx| {
+                    if let Some(draft) = &mut view.columns {
+                        if checked {
+                            draft.shown.insert(owned.clone());
+                        } else {
+                            draft.shown.remove(&owned);
+                        }
+                        cx.notify();
+                    }
+                });
+            });
+        let rendered = self
+            .rows
+            .as_ref()
+            .is_some_and(|r| r.page().columns.iter().any(|c| c.name == name));
+        let target = name.to_owned();
+        let eye = action_button(format!("columns-menu-reveal-{at}"))
+            .icon("eye")
+            .variant(ButtonVariant::Toolbar)
+            .disabled(!rendered)
+            .on_press(move |window, cx| {
+                reveal.update(cx, |view, cx| view.reveal_column(&target, window, cx));
+            });
+        let onto = name.to_owned();
+        let row = div()
+            .id(("column", at))
+            .flex()
+            .items_center()
+            .justify_between()
+            .child(checkbox)
+            .child(mark("columns-menu-reveal", eye))
+            .on_drag(Dragged(name.to_owned().into()), |dragged, _, _, cx| {
+                cx.new(|_| dragged.clone())
+            })
+            .on_drop(move |dragged: &Dragged, _, cx| {
+                moved.update(cx, |view, cx| {
+                    if let Some(draft) = &mut view.columns {
+                        let moving = [dragged.0.to_string()];
+                        draft.order = move_block(&draft.order, &moving, &onto);
+                        cx.notify();
+                    }
+                });
+            });
+        mark("columns-menu-row", row)
+            .data("name", name.to_owned())
+            .into_any_element()
+    }
+
+    pub(super) fn columns_menu(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let draft = self.columns.as_ref()?;
+        let view = cx.entity();
+        let (close, all, none) = (view.clone(), view.clone(), view);
+        let mut popover = point_popover("columns-menu", draft.at).on_close(move |window, cx| {
+            close.update(cx, |view, cx| view.close_columns(window, cx));
+        });
+        popover = popover.child(form_input("columns-menu-search", &self.filters.search));
+        let bar = div()
+            .flex()
+            .gap_1()
+            .child(
+                action_button("columns-select-all")
+                    .icon("check-all")
+                    .label(say(common::STATE_ALL_OPTION, cx))
+                    .variant(ButtonVariant::Toolbar)
+                    .on_press(move |_, cx| {
+                        all.update(cx, |view, cx| {
+                            let every = view.all_columns();
+                            if let Some(draft) = &mut view.columns {
+                                draft.shown = every.into_iter().collect();
+                                cx.notify();
+                            }
+                        });
+                    }),
+            )
+            .child(
+                action_button("columns-select-none")
+                    .icon("clear-all")
+                    .label(say(common::STATE_NONE_OPTION, cx))
+                    .variant(ButtonVariant::Toolbar)
+                    .on_press(move |_, cx| {
+                        none.update(cx, |view, cx| {
+                            let keys = view.meta.as_ref().map(|m| m.primary_key.clone());
+                            if let Some(draft) = &mut view.columns {
+                                draft.shown = keys.unwrap_or_default().into_iter().collect();
+                                cx.notify();
+                            }
+                        });
+                    }),
+            );
+        popover = popover.child(bar);
+        let query = self.filters.search.read(cx).value().to_string();
+        let mut any = false;
+        for (at, name) in draft.order.iter().enumerate() {
+            if matches(name, &query) {
+                any = true;
+                let shown = draft.shown.contains(name);
+                popover = popover.child(self.column_row(at, name, shown, cx));
+            }
+        }
+        if !any && !query.trim().is_empty() {
+            let none = say(studio::GRID_COLUMNS_NO_MATCH_STATUS, cx);
+            popover = popover.child(mark("columns-menu-no-match", div().child(text(none))));
+        }
+        let all = kira_studio::Connections::shared(cx);
+        let projected = all.read(cx).has_cap(&self.connection_id, "projection");
+        let hint = if projected {
+            studio::GRID_COLUMNS_FOOTER_SERVER_HINT
+        } else {
+            studio::GRID_COLUMNS_FOOTER_CLIENT_HINT
+        };
+        popover = popover.child(mark(
+            "columns-menu-footer",
+            div().child(text(say(hint, cx))),
+        ));
+        Some(popover.into_any_element())
+    }
+}

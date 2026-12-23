@@ -361,7 +361,7 @@ impl DataView {
             say(studio::GRID_MENU_HIDE_COLUMN_LABEL, cx),
             window,
             cx,
-            move |view, window, cx| view.toggle_column(&hidden, false, window, cx),
+            move |view, window, cx| view.hide_column(&hidden, window, cx),
         ));
         items.push(self.action(
             "show-all-columns",
