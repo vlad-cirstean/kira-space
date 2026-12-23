@@ -158,11 +158,21 @@ pub fn frame(child: impl IntoElement) -> AnyElement {
         .into_any_element()
 }
 
+/// The first marked node with `id`, depth first.
+#[cfg(test)]
+pub(crate) fn find<'a>(children: &'a [Child], id: &str) -> Option<&'a Node> {
+    children.iter().find_map(|child| match child {
+        Child::Node(node) if node.testid == id => Some(&**node),
+        Child::Node(node) => find(&node.children, id),
+        Child::Text(_) => None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use gpui::{ParentElement as _, TestAppContext, div, point, px, size};
 
-    use super::{Child, reset, tree};
+    use super::{Child, find, reset, tree};
     use crate::style::faded;
     use crate::{mark, text};
 
@@ -185,13 +195,5 @@ mod tests {
             panic!("the text is recorded under its mark");
         };
         assert!((shown.runs[0].1.a - 0.25).abs() < 1e-6);
-    }
-
-    fn find<'a>(children: &'a [Child], id: &str) -> Option<&'a super::Node> {
-        children.iter().find_map(|child| match child {
-            Child::Node(node) if node.testid == id => Some(&**node),
-            Child::Node(node) => find(&node.children, id),
-            Child::Text(_) => None,
-        })
     }
 }

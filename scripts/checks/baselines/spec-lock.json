@@ -916,7 +916,7 @@
     "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "24d8c741a7d2e7fd90dbfce40202d1d93a0ba017",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "1b45c4a5ae842524fd75bfdf70439dae87dac74b",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "5d58ad394ebd178f8ea349e1831593065d81ab89",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "36270e89e98878e734a74b68c420bbca7a97e1a0",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs": "8b091e9fe8e6a09861cabc56e5b0c1b9019f0ab4",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/wrap.rs": "30763c024de02c37d2240598bd1f803f6d90803f",
     "apps/kira-space/playwright.gpui.config.ts": "1f1da14dc7d5eb9eb382050d9bc2c04fbe1b5d71",
@@ -2227,6 +2227,12 @@
       "old": null,
       "new": "30763c024de02c37d2240598bd1f803f6d90803f",
       "reason": "refactor: mark and fade share one wrapping element (wrap.rs), recorded output unchanged"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs",
+      "old": "5d58ad394ebd178f8ea349e1831593065d81ab89",
+      "new": "36270e89e98878e734a74b68c420bbca7a97e1a0",
+      "reason": "refactor: test helper find shared by tests (record.rs), recorded output unchanged"
     }
   ]
 }
