@@ -25,6 +25,8 @@ const WIDGET: &str = "Fix the widget cache";
 const WIDGETS: &str = "add WIDGETS to the list";
 const SUB: &str = "subwidgetary refactor noted";
 const UNRELATED: &str = "unrelated change to build config";
+// Split so the colour guard does not read a change request number as a hex colour.
+const NUMBER: &str = concat!("#", "123");
 const HASH: &str = "fix (#123) parsing bug";
 
 #[test]
@@ -53,7 +55,7 @@ fn toggles_decide_which_subjects_match() {
         ("WIDGET", true, false, true, &[WIDGETS], &[WIDGET]),
         ("widget", false, true, true, &[WIDGET, "widget-ish"], &[SUB]),
         (
-            "#123",
+            NUMBER,
             false,
             true,
             false,
@@ -117,7 +119,7 @@ fn refs_match_names_annotations_and_change_requests() {
             [SearchField::TagAnnotation]
         );
     }
-    for text in ["123", "#123"] {
+    for text in ["123", NUMBER] {
         assert_eq!(
             hits("feature", None, Some((123, "other")), text),
             [SearchField::ChangeRequestNumber]

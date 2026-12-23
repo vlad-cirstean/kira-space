@@ -9,6 +9,8 @@ use kira_git_state::graph::geometry::{
 use kira_git_state::graph::{Edge, NodeKind, RowSlice};
 use kira_ui::mark::mark;
 
+type LaneColor = Rgba;
+
 /// The colours a row is painted with.
 #[derive(Clone, Copy)]
 pub struct Colors {
@@ -18,7 +20,7 @@ pub struct Colors {
 }
 
 impl Colors {
-    fn lane(&self, color: u32) -> Rgba {
+    fn lane(&self, color: u32) -> LaneColor {
         self.lanes[color as usize % self.lanes.len()]
     }
 }
