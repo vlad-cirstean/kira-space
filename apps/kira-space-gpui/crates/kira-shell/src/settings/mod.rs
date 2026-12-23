@@ -8,6 +8,7 @@ mod appearance;
 mod cli_tools;
 mod draft;
 mod file_types;
+mod llm;
 mod mobile;
 mod qr;
 mod rows;
@@ -27,7 +28,7 @@ use kira_core::slices::{Contributions, SettingsDraft, SettingsPane};
 use kira_core::text::t;
 use kira_core::view::layers::{LayerSlot, LayerStack, follow};
 use kira_core::view::overlays::OverlayRegistry;
-use kira_i18n::messages::catalog::{common, llm_prompts, space, studio};
+use kira_i18n::messages::catalog::{common, space, studio};
 use kira_query::client::{self, Keep};
 use kira_query::hub;
 use kira_query::key::Key;
@@ -204,7 +205,7 @@ fn section_label(section: &str, cx: &App) -> String {
         "Studio MCP scripts" => common::MODULE_SCRIPTS_LABEL,
         "Studio MCP exec" => studio::SETTINGS_NAV_STUDIO_MCP_EXEC_LABEL,
         "Studio MCP variables" => common::TEMPORARY_VARIABLES_LABEL,
-        "Prompts" => llm_prompts::NAV_LABEL,
+        "Prompts" => llm::NAV_LABEL,
         "Advanced" => common::ADVANCED_LABEL,
         "About" => space::SETTINGS_NAV_ABOUT_LABEL,
         // The agent's product name is the label; its own pane shows it.
@@ -222,6 +223,8 @@ struct SettingsView {
     section: &'static str,
     /// The contributed panes in order, each built when its section is first shown.
     panes: Vec<(SettingsPane, Option<AnyView>)>,
+    /// The Prompts section, built when first shown; its drafts wait for Save with the settings.
+    prompts: Option<Entity<llm::LlmPane>>,
     saving: AsyncAction,
     /// The shown section's scroll, marked so a control below the fold can be reached.
     scroll: ScrollHandle,
@@ -243,6 +246,7 @@ impl SettingsView {
             base: SettingsStore::get(cx),
             section: SECTIONS[0],
             panes,
+            prompts: None,
             saving: AsyncAction::default(),
             scroll: ScrollHandle::new(),
             top: true,
@@ -257,6 +261,11 @@ impl SettingsView {
             self.scroll.set_offset(gpui::Point::default());
         }
         self.section = section;
+        if section == "Prompts" && self.prompts.is_none() {
+            let pane = cx.new(llm::LlmPane::new);
+            cx.observe(&pane, |_, _, cx| cx.notify()).detach();
+            self.prompts = Some(pane);
+        }
         for (pane, view) in &mut self.panes {
             if pane.section == section && view.is_none() {
                 *view = Some((pane.view)(self.draft.clone(), window, cx));
@@ -270,16 +279,35 @@ impl SettingsView {
         self.model.update(cx, |m, cx| m.close(cx));
     }
 
+    /// Prompts first, then the settings patch; a failure keeps the dialog open.
     fn save(&mut self, cx: &mut Context<Self>) {
-        let Some(patch) = draft::pending(&self.draft.read(cx).patch, &self.base) else {
+        let patch = draft::pending(&self.draft.read(cx).patch, &self.base);
+        let prompts = self
+            .prompts
+            .clone()
+            .and_then(|pane| pane.update(cx, |pane, cx| pane.save(cx)));
+        if patch.is_none() && prompts.is_none() {
             self.close(cx);
             return;
-        };
-        let call = client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx);
+        }
+        // Built when its turn comes: the settings are not written if the prompts are refused.
         self.saving.run(
             cx,
             |this| &mut this.saving,
-            move |_| async move { call.wait().await.map(|_| ()) },
+            move |cx| {
+                cx.spawn(async move |_, cx| {
+                    if let Some(prompts) = prompts {
+                        prompts.await?;
+                    }
+                    if let Some(patch) = patch {
+                        let call = cx.update(|cx| {
+                            client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx)
+                        });
+                        call.wait().await?;
+                    }
+                    Ok(())
+                })
+            },
             |(), this, cx| this.close(cx),
         );
     }
@@ -310,6 +338,11 @@ impl SettingsView {
                     .filter_map(|(_, view)| view.clone()),
             );
         let content = mark("settings-pane-scroll", content).scroll(&self.scroll);
+        // The prompts pane scrolls its two columns itself.
+        let content = match &self.prompts {
+            Some(pane) if self.section == "Prompts" => pane.clone().into_any_element(),
+            _ => content.into_any_element(),
+        };
         settings_frame("settings", entries, self.section)
             .content(content)
             .on_select(move |id, window, cx| {
@@ -325,8 +358,10 @@ impl SettingsView {
 
 impl Render for SettingsView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let dirty = draft::pending(&self.draft.read(cx).patch, &self.base).is_some();
-        let invalid = rows::FieldErrors::any(&self.draft, cx);
+        let drafts = self.prompts.as_ref().map(|pane| &pane.read(cx).drafts);
+        let dirty = drafts.is_some_and(|d| d.dirty())
+            || draft::pending(&self.draft.read(cx).patch, &self.base).is_some();
+        let invalid = drafts.is_some_and(|d| !d.valid()) || rows::FieldErrors::any(&self.draft, cx);
         let status = match self.saving.error() {
             Some(error) => mark(
                 "settings-save-error",

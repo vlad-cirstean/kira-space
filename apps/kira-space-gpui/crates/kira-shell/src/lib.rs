@@ -1,8 +1,6 @@
 //! The window's chrome, settings, approvals, restore and operations.
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
-use kira_backend as _;
-use kira_editor as _;
 use kira_studio as _;
 
 // Window.
