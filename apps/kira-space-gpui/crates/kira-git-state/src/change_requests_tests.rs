@@ -22,7 +22,7 @@ fn store() -> CommitStore {
             parents: (n < 4).then(|| sha(n + 2)).into_iter().collect(),
             decoration: (n == 3)
                 .then(|| DecorationRef::Branch {
-                    name: "refs/heads/main".into(),
+                    name: "main".into(),
                     is_head: false,
                 })
                 .into_iter()
