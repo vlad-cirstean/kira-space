@@ -19,7 +19,12 @@ pub mod packed_stream;
 pub mod ref_name;
 pub mod refs;
 pub mod repo_settings;
+pub mod review;
+pub mod review_comments;
+pub mod review_files;
 pub mod review_ranges;
+#[cfg(test)]
+mod review_tests;
 mod scope;
 pub mod search;
 pub mod selection;

@@ -39,9 +39,19 @@ pub struct PackedStream {
     generation: u64,
     corruptions: u32,
     staging: Option<Staging>,
+    /// A restart empties the shown rows at once.
+    in_place: bool,
 }
 
 impl PackedStream {
+    /// For a list that may show a restarted walk as it arrives.
+    pub fn in_place() -> Self {
+        Self {
+            in_place: true,
+            ..Self::default()
+        }
+    }
+
     pub fn store(&self) -> &CommitStore {
         &self.store
     }
@@ -101,7 +111,11 @@ impl PackedStream {
 
     pub fn apply(&mut self, walk: Walk, rows: Option<&PackedChunk>) -> Applied {
         let mut reset = false;
-        if rows.is_some_and(|rows| rows.from == 0) && !self.store.is_empty() {
+        let restart = rows.is_some_and(|rows| rows.from == 0) && !self.store.is_empty();
+        if restart && self.in_place {
+            self.clear();
+            reset = true;
+        } else if restart {
             self.staging = Some(Staging {
                 store: CommitStore::default(),
                 target: self.store.len(),
