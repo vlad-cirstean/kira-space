@@ -491,18 +491,25 @@ impl GridDelegate {
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |t, ev: &MouseDownEvent, window, cx| {
-                    commit_edit(t, window, cx);
-                    t.delegate().focus.clone().focus(window, cx);
-                    let anchor = if ev.modifiers.shift {
-                        None
-                    } else {
-                        Some((row, 0))
-                    };
-                    select(t, anchor, (row, last), cx);
+                    header_down(t, ev, (row, 0), (row, last), window, cx)
                 }),
             );
         hook::mark(cell, id, node(number)).into_any_element()
     }
+}
+
+/// A header press: selects the run from `anchor` to `lead`; shift extends the old selection.
+fn header_down(
+    t: &mut Table,
+    ev: &MouseDownEvent,
+    anchor: (usize, usize),
+    lead: (usize, usize),
+    window: &mut Window,
+    cx: &mut Context<Table>,
+) {
+    commit_edit(t, window, cx);
+    t.delegate().focus.clone().focus(window, cx);
+    select(t, (!ev.modifiers.shift).then_some(anchor), lead, cx);
 }
 
 fn cell_down(
@@ -527,6 +534,12 @@ fn cell_down(
     };
     select(t, anchor, (row, col), cx);
     t.delegate_mut().dragging = true;
+}
+
+fn edit_lead(t: &mut Table, window: &mut Window, cx: &mut Context<Table>) {
+    if let Some(sel) = t.delegate().selection {
+        start_edit(t, sel.lead.0, sel.lead.1, window, cx)
+    }
 }
 
 /// Moves the lead to `lead`. `anchor` of `None` keeps the current anchor (extend).
@@ -869,14 +882,7 @@ impl TableDelegate for GridDelegate {
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |t, ev: &MouseDownEvent, window, cx| {
-                    commit_edit(t, window, cx);
-                    t.delegate().focus.clone().focus(window, cx);
-                    let anchor = if ev.modifiers.shift {
-                        None
-                    } else {
-                        Some((0, col))
-                    };
-                    select(t, anchor, (rows - 1, col), cx);
+                    header_down(t, ev, (0, col), (rows - 1, col), window, cx)
                 }),
             );
         hook::mark(base, id, node(name, self.palette.fg, self.head_size))
@@ -1025,16 +1031,8 @@ impl Render for GridView {
         let root = on!(root, cx, Copy, |t, w, c| copy(t, c));
         let root = on!(root, cx, Paste, |t, w, c| paste(t, c));
         let root = on!(root, cx, ClearCells, |t, w, c| clear_cells(t, c));
-        let root = on!(root, cx, StartEdit, |t, w, c| {
-            if let Some(sel) = t.delegate().selection {
-                start_edit(t, sel.lead.0, sel.lead.1, w, c)
-            }
-        });
-        let root = on!(root, cx, EnterKey, |t, w, c| {
-            if let Some(sel) = t.delegate().selection {
-                start_edit(t, sel.lead.0, sel.lead.1, w, c)
-            }
-        });
+        let root = on!(root, cx, StartEdit, |t, w, c| edit_lead(t, w, c));
+        let root = on!(root, cx, EnterKey, |t, w, c| edit_lead(t, w, c));
         let root = on!(root, cx, EscapeKey, |t, w, c| {
             if cancel_edit(t, w, c) {
                 return;

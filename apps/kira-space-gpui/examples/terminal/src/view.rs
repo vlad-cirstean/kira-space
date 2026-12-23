@@ -1,6 +1,7 @@
 //! The view: a snapshot of the model per frame, drawn by one canvas element, and input turned into
 //! bytes. With the hook on, invisible boxes per row carry the same snapshot for specs.
 
+use std::ops::DerefMut;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
@@ -219,6 +220,21 @@ impl TerminalView {
     }
 
     /// The viewport cell under a window position, clamped to the grid, and the half that was hit.
+    /// The locked term with the grid point and cell side under `position`.
+    fn locked_cell(
+        &self,
+        position: Point<Pixels>,
+    ) -> (
+        impl DerefMut<Target = term::Term<Proxy>> + '_,
+        GridPoint,
+        Side,
+    ) {
+        let (column, row, side) = self.cell_at(position);
+        let term = self.session.term.lock();
+        let at = grid_point(&term, row, column);
+        (term, at, side)
+    }
+
     fn cell_at(&self, position: Point<Pixels>) -> (usize, usize, Side) {
         let x = f32::from(position.x - self.origin.x) / f32::from(self.cell.0);
         let y = f32::from(position.y - self.origin.y) / f32::from(self.cell.1);
@@ -333,12 +349,7 @@ impl TerminalView {
         if self.report(0, event.position, event.modifiers, false) {
             return;
         }
-        let (column, row, side) = self.cell_at(event.position);
-        let mut term = self.session.term.lock();
-        let at = viewport_to_point(
-            term.grid().display_offset(),
-            alacritty_terminal::index::Point::new(row, Column(column)),
-        );
+        let (mut term, at, side) = self.locked_cell(event.position);
         let primary = if cx.platform_info().is_mac() {
             event.modifiers.platform
         } else {
@@ -365,12 +376,7 @@ impl TerminalView {
         if !self.selecting || event.pressed_button != Some(MouseButton::Left) {
             return;
         }
-        let (column, row, side) = self.cell_at(event.position);
-        let mut term = self.session.term.lock();
-        let at = viewport_to_point(
-            term.grid().display_offset(),
-            alacritty_terminal::index::Point::new(row, Column(column)),
-        );
+        let (mut term, at, side) = self.locked_cell(event.position);
         if let Some(selection) = term.selection.as_mut() {
             selection.update(at, side);
         }
@@ -688,4 +694,11 @@ impl Render for TerminalView {
             .child(area)
             .children(marks)
     }
+}
+
+fn grid_point(term: &term::Term<Proxy>, row: usize, column: usize) -> GridPoint {
+    viewport_to_point(
+        term.grid().display_offset(),
+        GridPoint::new(row, Column(column)),
+    )
 }

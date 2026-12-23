@@ -97,7 +97,7 @@ mod tests {
 
     fn window(cx: &mut TestAppContext) -> (VisualTestContext, [FocusHandle; 3]) {
         let window = cx.add_window(|_, _| Empty);
-        let handles = cx.update(|cx| [cx.focus_handle(), cx.focus_handle(), cx.focus_handle()]);
+        let handles = cx.update(|cx| std::array::from_fn(|_| cx.focus_handle()));
         (VisualTestContext::from_window(window.into(), cx), handles)
     }
 
