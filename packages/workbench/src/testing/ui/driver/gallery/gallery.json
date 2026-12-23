@@ -307,5 +307,20 @@
         "title": "Update waiting"
       }
     ]
+  },
+  "splits": {
+    "horizontal": {
+      "size": 160,
+      "min": 80,
+      "max": 300,
+      "first": "Left",
+      "second": "Right"
+    },
+    "vertical": {
+      "size": 50,
+      "min": 20,
+      "first": "Top",
+      "second": "Bottom"
+    }
   }
 }

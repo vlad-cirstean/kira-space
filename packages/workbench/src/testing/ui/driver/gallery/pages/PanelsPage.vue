@@ -6,6 +6,7 @@ import TabStrip from '@workbench/components/TabStrip.vue';
 import type { TabLike, TabStripHost } from '@workbench/host';
 import { computed, reactive } from 'vue';
 import GallerySection from '../components/GallerySection.vue';
+import GallerySplit from '../components/GallerySplit.vue';
 import { gallery } from '../data';
 
 // The panels family: the real TabStrip, tabs and LogLines over the shared data.
@@ -112,6 +113,12 @@ const many = Array.from({ length: logs.many }, (_, i) => ({
         <div data-testid="gallery-tab-strip-overflow" class="h-full"
           ><TabStrip :host="crowded" /></div
         >
+      </GallerySection>
+      <GallerySection title="Split panes, horizontal" :width="520" :height="120">
+        <GallerySplit testid="gallery-split-h" axis="x" v-bind="gallery.splits.horizontal" />
+      </GallerySection>
+      <GallerySection title="Split panes, vertical" :width="520" :height="120">
+        <GallerySplit testid="gallery-split-v" axis="y" v-bind="gallery.splits.vertical" />
       </GallerySection>
       <GallerySection
         title="Log lines, ANSI, levels, numbers, timestamps, needle"
