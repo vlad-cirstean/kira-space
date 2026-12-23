@@ -1400,7 +1400,7 @@
     "apps/kira-space/tests/ui/mobile-access.spec.ts": "009e9a6ee481b075f311ea3f35d5758bce149440",
     "apps/kira-space/tests/ui/module-actions.spec.ts": "c23ab52cf63760fb50a347dc9c9d06f851b7e88d",
     "apps/kira-space/tests/ui/module-state.spec.ts": "f034ecdfcb538efce837f1871b4066e8da7daf17",
-    "apps/kira-space/tests/ui/modules.spec.ts": "d7d5722a5c0b5cf8c970c8923e5cfc9e730d736d",
+    "apps/kira-space/tests/ui/modules.spec.ts": "04201c12c2008334b3268702829dc438a51a51ad",
     "apps/kira-space/tests/ui/network-offline.spec.ts": "59fb2c518cd1ca3b4ea193794bacff36393b32bd",
     "apps/kira-space/tests/ui/opened-file-edit.spec.ts": "11f4a95bcd2d18517c8862cf9636ea3940a39f73",
     "apps/kira-space/tests/ui/opened-files.spec.ts": "1b684315b43eea3bcc43a9d91ff0e31579bd1bf4",
@@ -2443,6 +2443,12 @@
       "old": "b7d4ef7924736a231c15bf30c19eec6a6eeb3b59",
       "new": "f02fe7c13546051fef164da7117a2006aca29189",
       "reason": "a current element reads aria-current"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/modules.spec.ts",
+      "old": "d7d5722a5c0b5cf8c970c8923e5cfc9e730d736d",
+      "new": "04201c12c2008334b3268702829dc438a51a51ad",
+      "reason": "the active mode tab is asserted by aria-pressed, which both renderers expose, not by a CSS class"
     }
   ]
 }

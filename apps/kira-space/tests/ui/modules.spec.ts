@@ -16,7 +16,7 @@ test('the title bar lists Agents, Runs, the Studio modules, then Git last', asyn
   const switcher = await page.locator('[data-testid="mode-tab"]').all();
   const modes = await Promise.all(switcher.map((e) => e.getAttribute('data-mode')));
   expect(modes).toEqual(['ade', 'automations', 'studio', 'api', 'docker', 'git']);
-  await expect(modeTab(page, 'git')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'git')).toHaveAttribute('aria-pressed', 'true');
   const tabs = page.locator('[data-testid="mode-tab"]');
   const names = ['Agents', 'Runs'];
   for (const [i, name] of names.entries()) {
@@ -36,8 +36,8 @@ test('a window boots into whatever mode windowsEnsure answers with, with no Git 
     control: [{ channel: IPC.windowsEnsure, response: { mode: 'automations' } }],
   });
 
-  await expect(modeTab(page, 'automations')).toHaveClass(/is-active/);
-  await expect(modeTab(page, 'git')).not.toHaveClass(/is-active/);
+  await expect(modeTab(page, 'automations')).toHaveAttribute('aria-pressed', 'true');
+  await expect(modeTab(page, 'git')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
   await expect(page.locator('[data-testid="automations-start"]')).toBeVisible();
   // The Git panel never mounts alongside another module's (one panel at a time).
@@ -101,7 +101,7 @@ test('round trip: a repo\'s tabs hide behind Terminal, a Terminal-module tab ope
   await expect(tab(page, 'repo-graph')).toHaveCount(1);
 
   await modeTab(page, 'automations').click();
-  await expect(modeTab(page, 'automations')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'automations')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-testid="automations-start"]')).toBeVisible();
   await expect(tab(page)).toHaveCount(0);
 
@@ -111,13 +111,13 @@ test('round trip: a repo\'s tabs hide behind Terminal, a Terminal-module tab ope
   await expect(tab(page)).toHaveCount(1);
 
   await modeTab(page, 'git').click();
-  await expect(modeTab(page, 'git')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'git')).toHaveAttribute('aria-pressed', 'true');
   await expect(tab(page)).toHaveCount(1);
   await expect(tab(page, 'repo-graph')).toHaveCount(1);
   await expect(tab(page, 'terminal')).toHaveCount(0);
 
   await modeTab(page, 'ade').click();
-  await expect(modeTab(page, 'ade')).toHaveClass(/is-active/);
+  await expect(modeTab(page, 'ade')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('[data-testid="ade-view"]')).toBeVisible();
   await expect(page.locator('[data-testid="tab-strip"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="project-panel"]')).toHaveCount(0);
