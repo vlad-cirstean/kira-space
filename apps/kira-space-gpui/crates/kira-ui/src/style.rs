@@ -144,3 +144,11 @@ pub(crate) fn drag_ghost(label: SharedString) -> Div {
         .text_scale(TextSize::Md)
         .child(label)
 }
+
+/// `--kira-search-match`, a colour-mix the token generator skips: the warn colour at 25%.
+pub fn search_match() -> gpui::Hsla {
+    gpui::Hsla {
+        a: 0.25,
+        ..colours::WARN.hsla()
+    }
+}

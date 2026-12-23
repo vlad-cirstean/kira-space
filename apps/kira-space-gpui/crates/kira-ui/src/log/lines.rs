@@ -24,7 +24,7 @@ use super::ansi::{AnsiColour, AnsiSegment, LogLevel, log_level_of, parse_ansi};
 use super::follow::FollowTail;
 use crate::controls::{ButtonVariant, action_button};
 use crate::mark::{mark, text};
-use crate::style::{KiraStyle as _, TextSize};
+use crate::style::{KiraStyle as _, TextSize, search_match};
 use crate::tokens::{colours, lengths};
 
 #[derive(Clone, Debug)]
@@ -172,14 +172,6 @@ impl LogLines {
     pub fn needle(mut self, needle: impl Into<SharedString>) -> Self {
         self.needle = needle.into();
         self
-    }
-}
-
-/// `--kira-search-match` is a colour-mix the token generator skips: the warn colour at 25%.
-fn search_match() -> Hsla {
-    Hsla {
-        a: 0.25,
-        ..colours::WARN.hsla()
     }
 }
 
