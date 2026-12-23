@@ -120,8 +120,14 @@ impl<E> Mark<E> {
 
     /// An image named `label`: `getByRole('img', { name })`.
     #[must_use]
-    pub fn image(mut self, label: impl Into<SharedString>) -> Self {
-        self.widget.role = Some(gpui::Role::Image);
+    pub fn image(self, label: impl Into<SharedString>) -> Self {
+        self.role(gpui::Role::Image, label)
+    }
+
+    /// A `role` named `label`, for an element no widget of this crate stands for.
+    #[must_use]
+    pub fn role(mut self, role: gpui::Role, label: impl Into<SharedString>) -> Self {
+        self.widget.role = Some(role);
         self.widget.label = Some(label.into());
         self
     }

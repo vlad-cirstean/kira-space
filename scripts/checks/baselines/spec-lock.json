@@ -913,7 +913,7 @@
     "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "d6f7d3ebb7f6ed60d707d2b8d15b0c1349966754",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "2c5aad9adc34cbe1b251ded851d5227e86ccc563",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "662cc365c43c3532bcfef2e6915c7ab3c240bb72",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "8ceb9d5a78b63d3e09d91509e8f46a8e9e18258b",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "c75d062fa462745fe08828c75701f9978245a2e7",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "b2fe38cd6b86058a871ae9fd1d3ef4d955d39a3c",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "8466fb9e1ab03d6eafb00dfdf0d24fd144e495d3",
@@ -1790,7 +1790,7 @@
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
     "packages/workbench/src/testing/ui/driver/realm.ts": "14ef094e6c86472c0a4dac85c970e3d7fdcfd3b3",
     "packages/workbench/src/testing/ui/driver/selectorSyntax.ts": "df954800e24c7ae9eca900bf45582de11feeca4f",
-    "packages/workbench/src/testing/ui/driver/selectors.ts": "f02fe7c13546051fef164da7117a2006aca29189",
+    "packages/workbench/src/testing/ui/driver/selectors.ts": "0a73d3699a04aedadda2af55d2dd630508fbb8f8",
     "packages/workbench/src/testing/ui/driver/style.ts": "5d1ab6a6225c8e1b382cf2929668a1b4c2da77bc",
     "packages/workbench/src/testing/ui/driver/surface.ts": "e6f6697c96507de258c6f09b36956c87a5d2f987",
     "packages/workbench/src/testing/ui/driver/surfaceTypecheck.ts": "ffeb3106d9a33b318776e1c92c22ff652aa39268",
@@ -2497,6 +2497,18 @@
       "old": "4b01e05d964320758bc60d1ed9f3777c236b07ea",
       "new": "3376a86dd3f0c260d7a62b607b3ce7c6688bcf98",
       "reason": "mock page position skips a null offset, as the Go encoder does"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "8ceb9d5a78b63d3e09d91509e8f46a8e9e18258b",
+      "new": "c75d062fa462745fe08828c75701f9978245a2e7",
+      "reason": "gpui harness: a role mark, and aria-busy read from data-busy"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "f02fe7c13546051fef164da7117a2006aca29189",
+      "new": "0a73d3699a04aedadda2af55d2dd630508fbb8f8",
+      "reason": "gpui harness: a role mark, and aria-busy read from data-busy"
     }
   ]
 }
