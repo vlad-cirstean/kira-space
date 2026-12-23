@@ -1,15 +1,19 @@
 //! The Git module's side panel: the code repositories, opened by a click.
 
 use gpui::{
-    Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    Context, Entity, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
+    ParentElement as _, Pixels, Point, Render, Role, StatefulInteractiveElement as _, Styled as _,
+    Subscription, Window, div, px,
 };
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::repos::CodeRepos;
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::text::t;
+use kira_core::view::overlays;
 use kira_core::workspace::{WorkspaceStore, repo_id_of_workspace};
 use kira_i18n::messages::catalog::{common, space};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
@@ -36,11 +40,40 @@ impl RepoList {
     }
 }
 
+impl RepoList {
+    /// Close is offered while the repository is open.
+    fn row_menu(&self, id: &str, at: Point<Pixels>, window: &Window, cx: &mut Context<Self>) {
+        if !self.workspace.read(cx).open_repos().iter().any(|r| r == id) {
+            return;
+        }
+        let workspace = self.workspace.downgrade();
+        let id = id.to_owned();
+        let entry = Entry {
+            id: "close".into(),
+            test_id: None,
+            label: t(cx, common::ACTION_CLOSE_LABEL, &[]).into(),
+            detail: None,
+            icon: Some("close".into()),
+            swatch: None,
+            hint: None,
+            disabled: false,
+        };
+        let close = MenuItem::item(entry, move |cx| {
+            workspace
+                .update(cx, |w, cx| w.close_repo_workspace(&id, cx))
+                .ok();
+        });
+        overlays::open_menu(window, at, vec![close], cx);
+    }
+}
+
 impl Render for RepoList {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let records = &self.repos.read(cx).records;
         let active = repo_id_of_workspace(self.workspace.read(cx).active()).map(str::to_owned);
         let mut list = div()
+            .id("repo-list")
+            .role(Role::ListBox)
             .flex()
             .flex_col()
             .size_full()
@@ -59,6 +92,8 @@ impl Render for RepoList {
             let id = repo.id.clone();
             let mut row = div()
                 .id(("repo", index))
+                .role(Role::ListBoxOption)
+                .aria_selected(selected)
                 .flex()
                 .items_center()
                 .gap(px(lengths::S_4))
@@ -72,6 +107,15 @@ impl Render for RepoList {
                         .min_w_0()
                         .truncate()
                         .child(text(repo.name.clone())),
+                )
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener({
+                        let id = repo.id.clone();
+                        move |this, event: &MouseDownEvent, window, cx| {
+                            this.row_menu(&id, event.position, window, cx);
+                        }
+                    }),
                 )
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.workspace
@@ -90,8 +134,22 @@ impl Render for RepoList {
             );
         }
         let label = t(cx, common::MODULE_REPOSITORIES_LABEL, &[]);
+        // The panel's one tab until review lands beside it.
+        let tab = action_button("git-panel-tab-repos")
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::Kira)
+            .label(label.clone())
+            .pressed(true);
         div()
+            .flex()
+            .flex_col()
             .size_full()
-            .child(mark("repo-section", list).data("name", label))
+            .child(div().flex().flex_none().px(px(lengths::S_2)).child(tab))
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .child(mark("repo-section", list).data("name", label)),
+            )
     }
 }
