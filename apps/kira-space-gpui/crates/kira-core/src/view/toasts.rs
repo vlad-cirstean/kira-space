@@ -184,22 +184,17 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_waiting_toast_starts_its_time_when_it_shows(cx: &mut TestAppContext) {
+    fn sticky_toasts_never_hold_back_a_newer_one(cx: &mut TestAppContext) {
         let toasts = toasts(cx);
         toasts.update(cx, |t, cx| {
-            for name in ["a", "b", "c", "d"] {
-                let data = ToastData::new(ToastKind::Info, name).ttl_ms(Some(1_000));
+            for (name, ttl) in [("a", None), ("b", None), ("c", None), ("d", Some(1_000))] {
+                let data = ToastData::new(ToastKind::Info, name).ttl_ms(ttl);
                 t.push(data, None, cx);
             }
         });
+        assert_eq!(titles(&toasts, cx), ["b", "c", "d"]);
         cx.executor().advance_clock(Duration::from_millis(1_000));
         cx.run_until_parked();
-        assert_eq!(titles(&toasts, cx), ["d"]);
-        cx.executor().advance_clock(Duration::from_millis(999));
-        cx.run_until_parked();
-        assert_eq!(titles(&toasts, cx), ["d"]);
-        cx.executor().advance_clock(Duration::from_millis(1));
-        cx.run_until_parked();
-        assert!(titles(&toasts, cx).is_empty());
+        assert_eq!(titles(&toasts, cx), ["a", "b", "c"]);
     }
 }

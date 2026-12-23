@@ -92,8 +92,8 @@ impl ToastData {
 pub const DEFAULT_TTL_MS: u64 = 5_000;
 pub const MAX_VISIBLE: usize = 3;
 
-/// Toasts in arrival order. The first `MAX_VISIBLE` show; the rest wait and start their time when
-/// they show.
+/// Toasts in arrival order. The newest `MAX_VISIBLE` show, so an error is never held back by older
+/// sticky ones; a toast's time starts when it first shows.
 #[derive(Default)]
 pub struct ToastQueue {
     next: u64,
@@ -117,7 +117,7 @@ impl ToastQueue {
         id
     }
 
-    /// Ends a pending toast with its outcome; the outcome's time starts now.
+    /// Ends a pending toast with its outcome; a shown one's time starts again.
     pub fn resolve(&mut self, id: u64, kind: ToastKind, title: impl Into<SharedString>, now: u64) {
         if let Some(toast) = self.items.iter_mut().find(|t| t.id == id) {
             toast.pending = false;
@@ -125,7 +125,7 @@ impl ToastQueue {
             toast.title = title.into();
             toast.description = None;
             toast.action = None;
-            toast.shown_at = Some(now);
+            toast.shown_at = toast.shown_at.map(|_| now);
             toast.ttl_ms.get_or_insert(DEFAULT_TTL_MS);
         }
     }
@@ -137,7 +137,7 @@ impl ToastQueue {
     }
 
     pub fn visible(&self) -> &[ToastData] {
-        &self.items[..self.items.len().min(MAX_VISIBLE)]
+        &self.items[self.waiting()..]
     }
 
     pub fn waiting(&self) -> usize {
@@ -145,12 +145,13 @@ impl ToastQueue {
     }
 
     /// Starts the time of toasts that just showed and removes the ones whose time is up. A removal
-    /// shows the next waiting toast, which starts at `now`. Returns the removed ids.
+    /// shows the newest hidden toast. Returns the removed ids.
     pub fn expire(&mut self, now: u64) -> Vec<u64> {
         let mut gone = Vec::new();
         loop {
             let mut removed = None;
-            for (at, toast) in self.items.iter_mut().take(MAX_VISIBLE).enumerate() {
+            let first = self.waiting();
+            for (at, toast) in self.items.iter_mut().enumerate().skip(first) {
                 let shown = *toast.shown_at.get_or_insert(now);
                 if let Some(ttl) = toast.ttl_ms
                     && !toast.pending
@@ -303,20 +304,34 @@ mod tests {
     }
 
     #[test]
-    fn only_three_show_and_a_waiting_toast_starts_when_one_leaves() {
+    fn the_newest_three_show_and_a_hidden_toast_starts_when_first_shown() {
         let mut queue = ToastQueue::default();
         for name in ["a", "b", "c", "d"] {
             queue.push(data(name));
         }
         assert!(queue.expire(0).is_empty());
-        assert_eq!(queue.visible().len(), 3);
+        assert_eq!(queue.visible()[0].title, "b");
         assert_eq!(queue.waiting(), 1);
-        // a, b and c leave together; d shows at 1000 and runs to 2000.
-        assert_eq!(queue.expire(1_000), vec![1, 2, 3]);
-        assert_eq!(queue.visible()[0].title, "d");
+        // b, c and d leave together; a shows at 1000 and runs to 2000.
+        assert_eq!(queue.expire(1_000), vec![2, 3, 4]);
+        assert_eq!(queue.visible()[0].title, "a");
         assert_eq!(queue.next_deadline(), Some(2_000));
         assert!(queue.expire(1_999).is_empty());
-        assert_eq!(queue.expire(2_000), vec![4]);
+        assert_eq!(queue.expire(2_000), vec![1]);
+    }
+
+    #[test]
+    fn resolving_a_hidden_toast_leaves_its_time_unstarted() {
+        let mut queue = ToastQueue::default();
+        let id = queue.push(data("working").pending());
+        for name in ["a", "b", "c"] {
+            queue.push(data(name).ttl_ms(None));
+        }
+        queue.expire(0);
+        queue.resolve(id, ToastKind::Ok, "done", 0);
+        queue.dismiss(4);
+        assert!(queue.expire(60_000).is_empty());
+        assert_eq!(queue.next_deadline(), Some(61_000));
     }
 
     #[test]
