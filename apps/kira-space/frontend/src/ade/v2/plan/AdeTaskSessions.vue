@@ -60,7 +60,7 @@ function clickHint(): string {
         :aria-label="tip()"
         class="shrink-0 gap-0.5 rounded-full border-0"
         :class="sz.button"
-        :data-state="sessions.state"
+        :data-sessions="sessions.state"
         :data-testid="testid"
         @click.stop="open"
       >

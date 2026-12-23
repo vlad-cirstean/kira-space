@@ -4,6 +4,18 @@ use kira_wire::adewire::Session;
 
 use crate::activity::{ActivityKind, activity_kind};
 
+impl TaskSessionState {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Input => "input",
+            Self::Running => "running",
+            Self::Unseen => "unseen",
+            Self::Open => "open",
+            Self::None => "none",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum TaskSessionState {
     Input,

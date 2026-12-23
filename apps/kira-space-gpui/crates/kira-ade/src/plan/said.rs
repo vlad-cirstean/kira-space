@@ -40,6 +40,7 @@ impl PlanView {
             .name(tip.clone())
             .variant(ButtonVariant::Toolbar)
             .size(ButtonSize::KiraIcon)
+            .data("sessions", state.name())
             .tooltip(tooltip_card(tip).hint(t(cx, hint, &[])))
             .on_press(move |_, cx| {
                 view.update(cx, |this, cx| {
