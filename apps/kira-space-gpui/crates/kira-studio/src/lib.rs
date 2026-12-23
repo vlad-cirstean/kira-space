@@ -7,6 +7,7 @@ use kira_backend as _;
 use kira_core as _;
 use kira_i18n as _;
 use kira_query as _;
+use regex as _;
 use serde as _;
 use sha2 as _;
 use sqlformat as _;
