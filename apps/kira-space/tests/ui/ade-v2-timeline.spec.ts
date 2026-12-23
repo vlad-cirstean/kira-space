@@ -111,7 +111,7 @@ test('task events join the Details list behind the Timeline toggle', async ({ re
     .map((e) => e.kind);
   await expect(records).toHaveCount(kinds.length);
   expect(
-    await records.evaluateAll((els) => els.map((el) => el.getAttribute('data-event'))),
+    await Promise.all((await records.all()).map((el) => el.getAttribute('data-event'))),
   ).toEqual(kinds);
   await expect(page.locator(t('ade-step-rail'))).toHaveCount(0);
 });

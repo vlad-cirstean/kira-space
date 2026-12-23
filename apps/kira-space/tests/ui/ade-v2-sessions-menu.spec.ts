@@ -11,9 +11,8 @@ import { IPC } from './support/ipcChannels';
 const rowOf = (id: string) => `${t('ade-sessions-row')}[data-session-id="${id}"]`;
 
 async function rowIds(page: UiPage): Promise<(string | null)[]> {
-  return page
-    .locator(`${t('ade-sessions-menu-popover')} ${t('ade-sessions-row')}`)
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-session-id')));
+  const rows = page.locator(`${t('ade-sessions-menu-popover')} ${t('ade-sessions-row')}`);
+  return Promise.all((await rows.all()).map((e) => e.getAttribute('data-session-id')));
 }
 
 test('the trigger counts every session; the popover groups Running, then Stopped', async ({
@@ -114,10 +113,12 @@ test('opening a stopped session reveals it checked and highlighted', async ({ re
 test('the row menu opens by right-click and Shift+F10', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
-  const menuIds = () =>
-    page
-      .locator('[data-testid^="menu-item-ade-session-"]')
-      .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+  const menuIds = async () =>
+    Promise.all(
+      (await page.locator('[data-testid^="menu-item-ade-session-"]').all()).map((e) =>
+        e.getAttribute('data-testid'),
+      ),
+    );
   await page.locator(t('ade-sessions-menu-trigger')).click();
   await page.locator(rowOf('sp11')).click({ button: 'right' });
   expect(await menuIds()).toEqual([

@@ -17,10 +17,12 @@ import { emitWailsEvent } from './support/mockRuntime';
 test('the task strip lists sessions by recency', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
-  const tabs = page.locator(`${t('ade-session-strip')} button`);
+  const tabs = page.locator(t('ade-session-strip')).getByRole('button', { includeHidden: true });
   await expect(tabs).toHaveCount(4);
-  const ids = await tabs.evaluateAll((els) =>
-    els.map((e) => e.getAttribute('data-testid')?.replace('ade-session-tab-', '')),
+  const ids = await Promise.all(
+    (await tabs.all()).map(async (e) =>
+      (await e.getAttribute('data-testid'))?.replace('ade-session-tab-', ''),
+    ),
   );
   expect(ids).toEqual(['b1c2', 'tk01', 'm111', '9d10']);
   await expect(page.locator(t('ade-session-tab-tk01'))).toContainText('(resumed)');
@@ -93,9 +95,11 @@ test('the tab menu lists Restart, Close and Copy session ID in order', async ({ 
   const { window: page } = await openPlan(relaunch);
   await openSessions(page, 'T_bill');
   await page.locator(t('ade-session-tab-tk01')).click({ button: 'right' });
-  const ids = await page
-    .locator('[data-testid^="menu-item-ade-session-"]')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')));
+  const ids = await Promise.all(
+    (await page.locator('[data-testid^="menu-item-ade-session-"]').all()).map((el) =>
+      el.getAttribute('data-testid'),
+    ),
+  );
   expect(ids).toEqual([
     'menu-item-ade-session-restart',
     'menu-item-ade-session-close',
@@ -193,7 +197,7 @@ test('opening the Sessions tab gives the keyboard to the agent terminal; reselec
     taskId: 'T_bill',
     branchId: 'b_billdash',
   });
-  const input = page.locator(`${t('repo-terminal-host')} textarea`);
+  const input = page.locator(t('repo-terminal-host')).getByRole('textbox');
   await expect(input).toBeFocused();
 
   await selectTask(page, 'T_cart');

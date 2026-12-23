@@ -12,7 +12,9 @@ const TOLERANCE = 810;
 const modeTab = (page: UiPage, mode: string) =>
   page.locator(`[data-testid="mode-tab"][data-mode="${mode}"]`);
 
-test('leaving ADE collects the shell and a return adds no duplicate tree', async ({ relaunch }) => {
+test('leaving ADE collects the shell and a return adds no duplicate tree', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const board = adeBoard((b) => {
     padTasks(b, TASKS);
   });

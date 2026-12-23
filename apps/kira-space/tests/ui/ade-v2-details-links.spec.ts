@@ -141,7 +141,9 @@ const SECTION_ORDER = [
 ];
 const sectionIds = async (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   Promise.all(
-    (await page.locator(t('ade-links-section')).all()).map((e) => e.getAttribute('data-category')),
+    (await page.locator(t('ade-links-section')).all()).map((e) =>
+      e.getAttribute('data-category', { timeout: 500 }).catch(() => null),
+    ),
   );
 
 test('links file under their category sections in draw order', async ({ relaunch }) => {

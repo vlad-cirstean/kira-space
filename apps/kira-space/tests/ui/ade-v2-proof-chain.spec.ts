@@ -93,7 +93,7 @@ async function expandProof(page: UiPage, slug = 'login-checks'): Promise<void> {
 const kinds = async (page: UiPage) =>
   Promise.all(
     (await page.locator(`${t('ade-task-chain')} [data-kind]`).all()).map((e) =>
-      e.getAttribute('data-kind'),
+      e.getAttribute('data-kind', { timeout: 500 }).catch(() => null),
     ),
   );
 
@@ -185,8 +185,7 @@ test('summary and step text select', { tag: '@web' }, async ({ relaunch }) => {
   const entry = page.locator(t('ade-proof-entry'));
   const step = entry.locator(`${t('ade-proof-step')}[data-view="table"]`);
   const description = step.locator('span.select-text').first();
-  const summary = entry.locator('p.select-text');
-  for (const target of [summary, description]) {
+  for (const target of [entry.locator('p.select-text'), description]) {
     await target.click({ clickCount: 3 });
     const text = ((await target.textContent()) ?? '').trim();
     expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toContain(text);

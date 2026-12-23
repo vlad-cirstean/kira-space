@@ -80,7 +80,9 @@ async function openActivity(
 const sequence = async (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   Promise.all(
     (await page.locator(`${t('ade-task-chain')} [data-kind]`).all()).map(
-      async (e) => (await e.getAttribute('data-event')) ?? e.getAttribute('data-kind'),
+      async (e) =>
+        (await e.getAttribute('data-event', { timeout: 500 }).catch(() => null)) ??
+        e.getAttribute('data-kind', { timeout: 500 }).catch(() => null),
     ),
   );
 
