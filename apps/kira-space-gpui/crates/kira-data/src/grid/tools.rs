@@ -5,7 +5,7 @@ use gpui::{
     Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{Input, InputEvent, InputState};
-use kira_core::view::hue::hue;
+use kira_core::view::hue::{band, hue};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::Strategy;
@@ -14,7 +14,7 @@ use kira_studio::{Connections, path};
 use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, status_dot};
 use kira_ui::forms::{ToggleItem, form_input, toggle_group};
 use kira_ui::tokens::colours;
-use kira_ui::{mark, text};
+use kira_ui::{icon, mark, text};
 use kira_wire::model::{SortSpec, SortTerm};
 use serde_json::json;
 
@@ -225,9 +225,19 @@ impl DataView {
         let all = Connections::shared(cx);
         let record = all.read(cx).record(&self.connection_id);
         let connection = record.map(|r| r.name.clone());
-        let rail = record.and_then(|r| hue(&r.color));
-        if let Some(colour) = rail {
-            head = head.border_l_2().border_color(colour.hsla());
+        // The connection colour bands the head and tints its icon.
+        let tinted = record.and_then(|r| {
+            let (rest, _) = band(&r.color)?;
+            Some((r.color.clone(), hue(&r.color)?, rest))
+        });
+        if let Some((name, colour, rest)) = &tinted {
+            let glyph = div()
+                .flex_none()
+                .text_color(colour.hsla())
+                .child(icon("table"));
+            head = head
+                .bg(rest.hsla())
+                .child(mark(format!("hue-icon-{name}"), glyph));
         }
         let parts: Vec<String> = connection
             .into_iter()
@@ -267,7 +277,8 @@ impl DataView {
                 .variant(BadgeVariant::Info);
             head = head.child(chip);
         }
-        mark("view-head", head).into_any_element()
+        let hue = tinted.map_or_else(String::new, |(name, ..)| name);
+        mark("view-head", head).data("hue", hue).into_any_element()
     }
 
     pub(super) fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {

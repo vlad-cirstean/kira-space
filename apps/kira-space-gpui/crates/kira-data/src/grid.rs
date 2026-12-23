@@ -259,6 +259,7 @@ impl DataView {
             }),
         ];
         subscriptions.extend(filters.subscribe(window, cx));
+        subscriptions.push(SettingsStore::observe(cx));
         if let Some(log) = Shared::<OpLog>::try_get(cx) {
             subscriptions.push(cx.observe(&log, |_, _, cx| cx.notify()));
         }
