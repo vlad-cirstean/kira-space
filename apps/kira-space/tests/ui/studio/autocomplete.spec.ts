@@ -209,8 +209,8 @@ test('Mongo filter row — an idle blur is a no-op, Escape reverts', async ({
   // read/count round trip.
   const opsBeforeBlur = await stream.ops();
   await filterInput.click();
-  // The pager's text takes no focus and starts nothing.
-  await page.locator('[data-testid="document-pager"]').getByText('of 1').click();
+  // The view title takes no focus and starts nothing.
+  await page.locator('[data-testid="document-target"]').click();
   await expect(filterInput).not.toBeFocused();
   await expect.poll(async () => (await stream.ops()).length).toBe(opsBeforeBlur.length);
   expect(readOpsCount(await stream.ops(), DATA_OP.read)).toBe(
