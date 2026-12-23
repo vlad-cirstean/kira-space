@@ -1,24 +1,29 @@
 # P961 stream B review packets
 
-- B-1 (partial): base `81d6743f3`, tip `6da4d695c`, slices B1 in part plus the B2 transaction and explain rules, tier High, web lines about 1614 ported in full (editor component sources in part). Left pending: all 70 stream specs, no key deleted from `gpui-pending.json`.
+- B-1: base `81d6743f3`, tip `41b13bde9`, slices B1 and the parts of B2 and B3 that need no console view, tier High, web lines about 3600 ported (editor component in part). Left pending: all 70 stream specs, no key deleted from `gpui-pending.json`.
 
 ## Left in B1
 
-- Regex find bar: needs own UI in `kira-editor` over the `regex` crate. Find in the diff view: same bar over `Diff` decorations.
-- SQL highlight renames (manifest request filed), Redis tokenizer.
-- Blame at line end: no wave 1 consumer; needs the gap below closed.
+- No wave 1 screen or gallery story renders `kira-editor`, so no UI spec has run against it. Behaviour is covered by window tests (`window_tests.rs`).
 
 ## Left in B2 and B3
 
 - B2 whole (console view, run, results, copy, menu): needs A1 (`execute`, frame decode, grid) and F1 connect on the chapter branch.
-- B3 whole except the explain gate: completion, hover, diagnostics, format, plan view, saved queries, schema tab.
+- B3: plan view, saved queries (list, save, guarded overwrite), schema tab and DDL document, the `schemas` and `schemaColumns` readers over the bridge, console container and relation-name resolution from the tree, format's caret mapping and partial-failure notice. All need the console view.
+- B3 done without a view: `kira_studio::sql` completion, hover, DDL diagnostics and format; `kira_data::console` services for SQL, Mongo and Redis.
+
+## Differences from the web, for review
+
+- SQL format uses `sqlformat`, so layout differs from `sql-formatter`. It has no parse errors: a statement is refused on an unterminated run or unbalanced parenthesis. Only PostgreSQL has its own dialect.
+- Completion has no explicit trigger: a bare cursor offers nothing.
+- `select u.| from users u` offers no columns: `u. from` tokenises as one dotted name, as on the web.
+- `beautify.ts` JSON and XML parts are not ported: no console consumer yet. Its shell-literal half is `kira-data/src/console/shell.rs`, for any later document view to reuse.
 
 ## gpui-component editor gaps
 
-- Find is literal only: no regex.
+- Find is literal only. Closed in `kira-editor`: own bar with regex, case and word toggles; the diff view uses the same bar.
 - No add-next-occurrence, comment toggle or line move; no ctrl-shift-z redo on Linux. Closed in `kira-editor`.
 - No snippet completions. `kira-editor` puts the text after `$0` in as a second edit.
-- Inlay hints are read again only after a text change (`gpui-base`, not vendored), so a hint cannot follow the caret.
-- Completion menu and hover card take no marks: vendor patch requested, not served. Specs on `suggest-widget`, `editor-list-row`, `editor-hover` wait on it.
-- Lines are drawn inside the element: `editor-lines` marks the whole text area with its gutter; no `editor-line` or `editor-line-numbers` mark.
-- Diff view has no find.
+- Inlay hints are read again only after a text change (`gpui-base`, not vendored). Blame at line end is painted by `kira-editor` instead.
+- Lines are drawn inside the element and record no text. `kira-editor` draws unseen `editor-line`, `editor-find-match` and `editor-find-current` boxes in recording builds. No `editor-line-numbers` mark.
+- Completion menu and hover card take marks through the vendored popover decorator.
