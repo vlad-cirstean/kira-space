@@ -147,6 +147,11 @@ fn marked_box(parts: BoxParts, look: BoxLook, editor: impl IntoElement) -> impl 
         .flag("readonly", look.readonly)
         .focus(&focus);
     let marked = if masked { marked.masked(true) } else { marked };
+    let marked = if multiline {
+        marked
+    } else {
+        marked.data("type", if masked { "password" } else { "text" })
+    };
     marked.widget(Widget {
         disabled: look.disabled,
         role: Some(Role::TextInput),
@@ -436,7 +441,11 @@ impl RenderOnce for InputGroup {
 }
 
 /// A small icon button for an input group's end addon.
-fn addon_button(testid: &'static str, label: &'static str, name: &'static str) -> ActionButton {
+fn addon_button(
+    testid: impl Into<SharedString>,
+    label: &'static str,
+    name: &'static str,
+) -> ActionButton {
     action_button(testid)
         .variant(ButtonVariant::Ghost)
         .size(ButtonSize::KiraIcon)
@@ -595,7 +604,7 @@ impl RenderOnce for SecretInput {
             .update(cx, |state, cx| state.set_masked(masked, window, cx));
         let focus = self.state.read(cx).presentation().focus_handle().clone();
         let control = FormInput {
-            testid: format!("{}-input", self.testid).into(),
+            testid: self.testid.clone(),
             state: self.state.clone(),
             look: BoxLook {
                 appearance: InputAppearance::Inline,
@@ -604,7 +613,7 @@ impl RenderOnce for SecretInput {
             label: self.label,
         };
         let mut eye = addon_button(
-            "secret-reveal",
+            format!("{}-reveal", self.testid),
             "",
             if self.visible { "eye-closed" } else { "eye" },
         )
@@ -614,7 +623,7 @@ impl RenderOnce for SecretInput {
             eye = eye.on_press(move |w, c| toggle(w, c));
         }
         mark(
-            self.testid.clone(),
+            format!("{}-field", self.testid),
             input_group(format!("{}-group", self.testid))
                 .size(self.look.size)
                 .invalid(self.look.invalid)
