@@ -1,8 +1,9 @@
 //! The saved queries popover: apply, pin, rename or delete one, or save the document under a name.
 
 use gpui::{
-    AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window, div, point, px,
+    AnyElement, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _,
+    IntoElement, ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window, div,
+    point, px,
 };
 use gpui_component::input::InputState;
 use kira_core::behaviour::action::is_conflict;
@@ -43,6 +44,8 @@ pub(crate) struct Saved {
     /// Held once first opened, so reopening reads nothing and a push renews it.
     list: Held<Vec<SavedQuery>>,
     naming: Option<(Naming, Entity<InputState>)>,
+    /// The focus the prompt took, for the popover to hear Escape again.
+    back: Option<FocusHandle>,
     /// The overwrite question is open.
     asking: bool,
     error: Option<String>,
@@ -176,9 +179,10 @@ impl ConsoleView {
         cx.spawn(async move |_, _| call.wait().await.ok()).detach();
         self.close_saved(cx);
         self.editor.update(cx, |editor, cx| {
-            let all = 0..editor.text(cx).len();
-            editor.set_selection(all, cx);
-            editor.insert_text(&body.text, window, cx);
+            // Selecting first would have undo bring the selection back with the text.
+            editor.set_text(body.text.clone(), window, cx);
+            let end = body.text.len();
+            editor.set_selection(end..end, cx);
             editor.focus(window, cx);
         });
         let typed = body.text;
@@ -186,6 +190,7 @@ impl ConsoleView {
     }
 
     fn name_prompt(&mut self, of: Naming, window: &mut Window, cx: &mut Context<Self>) {
+        self.saved.back = window.focused(cx);
         let input = cx.new(|cx| InputState::new(window, cx));
         input.update(cx, |input, cx| {
             if let Naming::Renaming(entry) = &of {
@@ -197,10 +202,17 @@ impl ConsoleView {
         cx.notify();
     }
 
+    fn refocus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(back) = self.saved.back.take() {
+            window.focus(&back, cx);
+        }
+    }
+
     fn named(&mut self, name: String, window: &mut Window, cx: &mut Context<Self>) {
         let Some((of, _)) = self.saved.naming.take() else {
             return;
         };
+        self.refocus(window, cx);
         cx.notify();
         if name.is_empty() {
             return;
@@ -360,9 +372,10 @@ impl ConsoleView {
                 let name = value.read(cx).value().trim().to_string();
                 submit.update(cx, |view, cx| view.named(name, window, cx));
             })
-            .on_close(move |_, cx| {
+            .on_close(move |window, cx| {
                 cancel.update(cx, |view, cx| {
                     view.saved.naming = None;
+                    view.refocus(window, cx);
                     cx.notify();
                 });
             })
