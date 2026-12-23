@@ -99,26 +99,68 @@ fn match_term(label: &str, term: &str) -> Option<(u8, Vec<Range<usize>>)> {
         let found = from[at].start..from[at + pin.len() - 1].end;
         return Some((score, Vec::from([found])));
     }
-    let mut ranges: Vec<Range<usize>> = Vec::new();
-    let mut chars = pin.chars().peekable();
-    for (at, c) in hay.char_indices() {
-        let Some(&want) = chars.peek() else { break };
-        if c == want {
-            chars.next();
-            let range = from[at].clone();
-            match ranges.last_mut() {
-                Some(last) if last.end >= range.start => last.end = last.end.max(range.end),
-                _ => ranges.push(range),
-            }
-        }
+    let (start, end) = one_typo(hay.as_bytes(), pin.as_bytes())?;
+    Some((3, Vec::from([from[start].start..from[end - 1].end])))
+}
+
+/// The first stretch of `hay` that is `pin` with one typo past its first letter: a swap from three
+/// letters, an extra letter in the label from four, a wrong or missing letter from five.
+fn one_typo(hay: &[u8], pin: &[u8]) -> Option<(usize, usize)> {
+    let n = pin.len();
+    if n < 3 || !pin.iter().all(u8::is_ascii_alphabetic) {
+        return None;
     }
-    chars.peek().is_none().then_some((3, ranges))
+    let typed = u8::is_ascii_alphanumeric;
+    (0..hay.len())
+        .filter(|&at| hay[at] == pin[0])
+        .find_map(|at| {
+            let rest = &hay[at..];
+            let end = |len: usize| Some((at, at + len));
+            let same = |skip_hay: usize, skip_pin: usize| {
+                rest.get(skip_hay..)
+                    .is_some_and(|r| r.starts_with(&pin[skip_pin..]))
+            };
+            for i in 1..n {
+                if !rest.starts_with(&pin[..i]) {
+                    break;
+                }
+                if n >= 5 && rest.get(i).is_some_and(typed) && same(i + 1, i + 1) {
+                    return end(n);
+                }
+                let swapped = i + 1 < n
+                    && rest.get(i) == Some(&pin[i + 1])
+                    && rest.get(i + 1) == Some(&pin[i]);
+                if swapped && same(i + 2, i + 2) {
+                    return end(n);
+                }
+                if n >= 5 && same(i, i + 1) {
+                    return end(n - 1);
+                }
+                if n >= 4 && rest.get(i).is_some_and(typed) && same(i + 1, i) {
+                    return end(n + 1);
+                }
+            }
+            None
+        })
+}
+
+/// A query's words, split at punctuation; a query of punctuation alone is one word.
+fn terms(query: &str) -> Vec<&str> {
+    let words: Vec<&str> = query
+        .split(|c: char| !c.is_alphanumeric() && c != '\'')
+        .filter(|word| !word.is_empty())
+        .collect();
+    if words.is_empty() {
+        query.split_whitespace().collect()
+    } else {
+        words
+    }
 }
 
 fn match_label(label: &str, query: &str) -> Option<(u8, Vec<Range<usize>>)> {
     let mut worst = 0;
     let mut ranges: Vec<Range<usize>> = Vec::new();
-    for term in query.split_whitespace() {
+    for term in terms(query) {
         let (score, found) = match_term(label, term)?;
         worst = worst.max(score);
         ranges.extend(found);
@@ -362,10 +404,23 @@ mod tests {
     }
 
     #[test]
-    fn subsequence_and_multi_term_queries_match() {
-        let ranked = rank_options(&options(), &groups(), "fl", &[]);
-        assert_eq!(picked(&ranked), [1]);
-        assert_eq!(ranked.ordered[0].ranges, [0..1, 8..9]);
+    fn one_typo_and_multi_term_queries_match() {
+        assert!(
+            rank_options(&options(), &groups(), "fl", &[])
+                .ordered
+                .is_empty()
+        );
+        // Swapped, extra, wrong and missing letters; never a scattered subsequence.
+        for typo in ["lgoin", "featre", "featuer", "feamure", "featture"] {
+            assert_eq!(
+                picked(&rank_options(&options(), &groups(), typo, &[])),
+                [1],
+                "{typo}"
+            );
+        }
+        for miss in ["ftrlg", "feaxxre", "xeature"] {
+            assert!(match_label("feature/login", miss).is_none(), "{miss}");
+        }
         let ranked = rank_options(&options(), &groups(), "log feat", &[]);
         assert_eq!(picked(&ranked), [1]);
     }

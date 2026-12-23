@@ -1,5 +1,5 @@
 {
-  "base": "8f4459a4f47646e97b773c8bb5615d2d93e4e994",
+  "base": "11e8264ae30a3801d2e00e65bad0a4a1cc07f9cb",
   "metrics": {
     "ade-agent-context.spec.ts › Save sends the text with the loaded hash": 1,
     "ade-agent-context.spec.ts › a broken file shows its line and the last-good note": 1,
@@ -75,8 +75,6 @@
     "ade-v2-archived.spec.ts › archived history refetches only on a push that flags it": 1,
     "ade-v2-archived.spec.ts › finding a task archived today opens History on Today": 1,
     "ade-v2-archived.spec.ts › picking an old archived task reveals its day and opens its panel": 1,
-    "ade-v2-archived.spec.ts › the archived finder lists archived tasks and filters them": 1,
-    "ade-v2-archived.spec.ts › the archived finder matches a task by its Jira key": 1,
     "ade-v2-artifacts-open.spec.ts › contract: Main shows the stored and notes links before the host answered, the PR joins on the push": 1,
     "ade-v2-artifacts-open.spec.ts › returning to Activity keeps the links": 1,
     "ade-v2-artifacts.spec.ts › an archived task shows the links read-only": 1,

@@ -553,6 +553,7 @@ fn level(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> An
                         .my(px(lengths::S_1))
                         .bg(colours::BORDER.hsla()),
                 )
+                .data("slot", "dropdown-menu-separator")
                 .into_any_element(),
             ),
             MenuEntry::Label(label) => rows.push(
