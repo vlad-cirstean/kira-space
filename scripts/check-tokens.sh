@@ -54,4 +54,18 @@ else
   echo "check-tokens: no --kui-* reference anywhere."
 fi
 
+# GPUI app: colour and opacity come from kira-ui's tokens. kira-ui owns the constructors; the
+# harness, examples and vendored crates are outside the app.
+rs_hits=$(git ls-files -z -- 'apps/kira-space-gpui/*.rs' |
+  xargs -0 grep -nE -- '\b(rgb|rgba|hsla)\(|\.opacity\(|"#[0-9a-fA-F]{3,8}"|0x[0-9a-fA-F]{6,8}' 2>/dev/null |
+  grep -vE '^apps/kira-space-gpui/(crates/kira-ui/|harness/|examples/|vendor/|crates/kira-testhost/src/views/)' |
+  grep -vE '^[^:]+:[0-9]+:\s*//' || true)
+if [ -n "$rs_hits" ]; then
+  echo "check-tokens: colour or opacity literal outside kira-ui (use kira_ui::tokens, kira_ui::faded):" >&2
+  echo "$rs_hits" >&2
+  STATUS=1
+else
+  echo "check-tokens: no colour or opacity literal in the GPUI app outside kira-ui."
+fi
+
 exit $STATUS

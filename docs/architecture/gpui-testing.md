@@ -87,6 +87,7 @@ Node = { "n": 12, "testid": "grid-cell", "attrs": { "data-column": "id" },
          "role"?: string, "label"?: string, "value"?: string,
          "selected"?: bool, "expanded"?: bool, "checked"?: "true"|"false"|"mixed",
          "disabled"?: bool, "focused"?: bool,
+         "opacity"?: number,
          "box": Rect, "clip": Rect | null,
          "level"?: number,
          "background"?: colour, "border"?: colour,
@@ -105,6 +106,32 @@ box, `clip` its part inside the content mask (`null` when none). `scroll.width` 
 
 A view gives a mark a test id and plain `data-*` values, nothing else. Role, label, value, selected, expanded,
 checked, text, colour and disabled come from the drawn element.
+
+`opacity` is the product of the `kira_ui::faded` ancestors' alpha, present below 1. GPUI applies an element's
+opacity at paint, so a recorded text colour would otherwise miss a parent's fade: the record scales each text run's
+alpha by it. `faded` is the only way the app sets opacity (`scripts/check-tokens.sh` refuses `.opacity(`).
+
+Typed `data-*` on `Mark` (`kira-ui/src/mark.rs`): `variant`, `tone`, `kind`, `pane`, `layout`, `diff`, `depth`,
+`pending` (`edit`, `delete`), and the booleans `selected`, `masked`, `indicator`, `active`, `focused`, `solid`,
+`stale`, `dragging`, `dashed`, `spinning`, `visible`, `fk`, each `"true"` or `"false"`. `heading(level)` sets role
+`heading` and the level. An icon is `kira_ui::icon(name)`: test id `icon`, `data-icon`, `data-spinning`.
+
+### Attributes without a mark field
+
+The web attributes below have no drawn-element field. A mark carries each as the native field or `data-*` named here;
+a spec reads that name.
+
+| Web | Mark |
+|---|---|
+| `data-state` (filter checkbox: `on`, `off`, `partial`) | native `checked`: `true`, `false`, `mixed` |
+| `aria-valuenow` | native `value` |
+| `aria-pressed`, `aria-current`, `aria-busy`, `aria-invalid` | `data-pressed`, `data-current`, `data-busy`, `data-invalid` (`"true"`/`"false"`) |
+| `aria-describedby`, `aria-activedescendant` | `data-describedby`, `data-activedescendant`: the test id of the mark named |
+| `aria-haspopup` | `data-haspopup`: `menu`, `dialog`, `listbox` |
+| `aria-level` (not a heading) | `data-level`; a heading is role `heading` with its level |
+| `aria-posinset`, `aria-setsize`, `aria-rowcount`, `aria-valuemin` | `data-posinset`, `data-setsize`, `data-rowcount`, `data-valuemin` |
+| `aria-keyshortcuts` | `data-keyshortcuts` |
+| `placeholder`, `type`, `readonly`, `tabindex`, `src`, `alt`, `width` | `data-placeholder`, `data-type`, `data-readonly`, `data-tabindex`, `data-src`, `data-alt`, `data-width` |
 
 ## Run rules
 
@@ -227,8 +254,10 @@ positions and sizes (window 1440 x 960, absolute boxes), with the same behaviour
 the bundled Inter and JetBrains Mono, reduced motion and GPUI leak detection.
 
 Views: `grid` (arguments of `examples/grid`) and `probe` (no arguments), one case per driver contract item, in
-`src/views/probe.rs`. A new view is one arm in `src/views/mod.rs`. `storage` is kept: `close` returns it and the next `open` starts
-from it (no view writes it yet). `now` and `windowKey` are accepted and not read by either.
+`src/views/probe.rs`. A new view is one arm in `src/views/mod.rs`. `open` installs a fixed `kira_core::clock::Clock` at `now` (UTC, locale `en-US`),
+and a `MemoryStorage` of `storage` as `kira_core::persisted::Persisted`. Each storage value is parsed as JSON, or kept
+as a string when it is not JSON. `close` returns what the app wrote, a string as itself and anything else as JSON text,
+and the next `open` starts from it. `windowKey` is `Env::window_key`; the `probe` root shows it as `data-window-key`.
 
 Choices the wire leaves open:
 
