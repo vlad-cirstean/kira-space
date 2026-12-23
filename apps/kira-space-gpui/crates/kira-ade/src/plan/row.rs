@@ -19,7 +19,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
 use kira_ui::controls::{BadgeVariant, ButtonSize, Hue, action_button, badge, colour_chip};
 use kira_ui::overlay::{tooltip, tooltip_card};
-use kira_ui::tokens::colours;
+use kira_ui::tokens::{Colour, colours};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{Branch, ChangeRequest};
 
@@ -187,7 +187,7 @@ impl BranchLine {
             branch_url: input.branch_url,
             pr: input.request.map(|request| {
                 let look = pr_look(request);
-                let tip = PrTip::new(request, &look, tone_colour(look.tone), cx);
+                let tip = PrTip::new(request, &look, tone_colour(look.tone).hsla(), cx);
                 Pr {
                     look,
                     title: request.title.clone(),
@@ -226,7 +226,7 @@ impl BranchLine {
     }
 }
 
-fn tone_colour(tone: Tone) -> gpui::Hsla {
+fn tone_colour(tone: Tone) -> Colour {
     match tone {
         Tone::Red => colours::ERROR,
         Tone::Amber => colours::WARN,
@@ -235,7 +235,6 @@ fn tone_colour(tone: Tone) -> gpui::Hsla {
         Tone::Green => colours::OK,
         Tone::Purple => colours::STATUS_PURPLE,
     }
-    .hsla()
 }
 
 fn tag_glyph(tag: &Tag) -> &'static str {
@@ -430,7 +429,7 @@ fn pr_glyph(row_id: &str, pr: &Pr) -> impl IntoElement + use<> {
         .cursor_pointer()
         .role(Role::Button)
         .aria_label(SharedString::from(pr.title.clone()))
-        .text_color(tone_colour(look.tone))
+        .text_color(tone_colour(look.tone).hsla())
         .tooltip(pr_tip::builder(&pr.tip))
         .on_click(move |_, _, cx| {
             cx.stop_propagation();
@@ -541,7 +540,7 @@ pub(super) fn draw(
             .flex_none()
             .role(Role::Image)
             .aria_label(SharedString::from(tag_label(&row.tag, cx)))
-            .text_color(tone_colour(row.tag.tone()))
+            .text_color(tone_colour(row.tag.tone()).hsla())
             .tooltip(tooltip(tip, None))
             .child(icon(tag_glyph(&row.tag))),
     )

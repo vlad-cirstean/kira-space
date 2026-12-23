@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
     Role, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
@@ -215,11 +216,7 @@ pub(super) fn tab_button<F: Fn(&mut PlanView, &mut Context<PlanView>) + 'static>
         } else {
             colours::FG_MUTED.hsla()
         })
-        .bg(if on {
-            colours::SELECT.hsla()
-        } else {
-            gpui::transparent_black()
-        })
+        .when(on, |tab| tab.bg(colours::SELECT.hsla()))
         .on_click(cx.listener(move |this, _, _, cx| pick(this, cx)))
         .child(text(label.clone()));
     mark(testid, body).role(Role::Tab, label).selected(on)
