@@ -11,10 +11,10 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use gpui::{
     AnyView, AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, IntoElement,
-    KeyBinding, KeyUpEvent, Keystroke, LeakDetectorSnapshot, Modifiers, ModifiersChangedEvent,
-    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput,
-    PlatformTextSystem, Point, Render, ScrollDelta, ScrollEvent, TestAppContext, TestDispatcher,
-    TouchPhase, Window, div, point, px, size,
+    KeyUpEvent, Keystroke, LeakDetectorSnapshot, Modifiers, ModifiersChangedEvent, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput, PlatformTextSystem, Point,
+    Render, ScrollDelta, ScrollEvent, TestAppContext, TestDispatcher, TouchPhase, Window, div,
+    point, px, size,
 };
 use gpui_component::Root;
 use harness::{hook, keys};
@@ -185,12 +185,6 @@ impl ViewContext {
             harness::init(app);
             // Over the harness theme, which the legacy grid view still reads tokens from.
             kira_ui::theme::apply(app);
-            // Specs report macOS, where the field's select-all is Cmd+A.
-            app.bind_keys([KeyBinding::new(
-                "cmd-a",
-                gpui_component::input::SelectAll,
-                Some("Input"),
-            )]);
             // Widget animations read the wall clock, not the test clock: how many frames one
             // takes would depend on the machine.
             app.set_reduce_motion(true);

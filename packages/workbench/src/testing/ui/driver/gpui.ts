@@ -68,11 +68,12 @@ type Modifier = 'shift' | 'ctrl' | 'alt' | 'cmd';
 
 const SECONDARY: Modifier = process.platform === 'darwin' ? 'cmd' : 'ctrl';
 
+// Specs report macOS to the app, so their Meta is its shortcut modifier.
 const MODIFIERS: Readonly<Record<string, string>> = {
   Shift: 'shift',
   Control: 'ctrl',
   Alt: 'alt',
-  Meta: 'cmd',
+  Meta: 'secondary',
   ControlOrMeta: 'secondary',
 };
 

@@ -903,7 +903,7 @@
   "files": {
     "apps/kira-space-gpui/crates/kira-backend/src/fake.rs": "97598e5bae657d54c4087a3bdf7afe7f971b643c",
     "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml": "c7f9db842f687f711d89068258dd4de6857d8ea3",
-    "apps/kira-space-gpui/crates/kira-testhost/src/app.rs": "ca2d097a8e464f2c169e0d38357bd7a16e5ae31c",
+    "apps/kira-space-gpui/crates/kira-testhost/src/app.rs": "af3e582f0a31aee20c7119fbb40f14d272b7ad65",
     "apps/kira-space-gpui/crates/kira-testhost/src/faults.rs": "c98b80337ada3988d9fe4ff59801c4f2c230f390",
     "apps/kira-space-gpui/crates/kira-testhost/src/legacy.rs": "a2008627d94f82c434321564c7b8cb63aa12dcae",
     "apps/kira-space-gpui/crates/kira-testhost/src/main.rs": "452bf614a99a43db01aaa3ab02fa67d75eab39fe",
@@ -1784,7 +1784,7 @@
     "packages/workbench/src/testing/ui/driver/gallery/pages/LogLivePage.vue": "d60e58f1d32b98a60e08e113091f15292df6a319",
     "packages/workbench/src/testing/ui/driver/gallery/pages/OverlayPage.vue": "c15d8b464463f8840542c62e51523d367ecd1fb6",
     "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue": "ecb35fd05b941766d373561887cd1b1e862d9256",
-    "packages/workbench/src/testing/ui/driver/gpui.ts": "76ee16dd75186954c6a1e4666050c19fcaa54c92",
+    "packages/workbench/src/testing/ui/driver/gpui.ts": "93b36c53e3c4b203705daf9afa6adb1a7afc56ec",
     "packages/workbench/src/testing/ui/driver/gpuiExpect.ts": "7c9330d1493b15659ac304e8cda309da9970bea4",
     "packages/workbench/src/testing/ui/driver/host.ts": "8116aed2c728825f00214a1b429b5047a2ca1952",
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
@@ -2689,6 +2689,18 @@
       "old": "009e9a6ee481b075f311ea3f35d5758bce149440",
       "new": "289581478f38c25dfa1519677ab9661a78036f2b",
       "reason": "scroll the off-screen devices empty state and pushed row into view: GPUI refuses a clipped row as visible"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "ca2d097a8e464f2c169e0d38357bd7a16e5ae31c",
+      "new": "af3e582f0a31aee20c7119fbb40f14d272b7ad65",
+      "reason": "driver sends Meta as the platform's shortcut modifier, as specs report macOS; the Cmd+A binding it replaces is gone"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "76ee16dd75186954c6a1e4666050c19fcaa54c92",
+      "new": "93b36c53e3c4b203705daf9afa6adb1a7afc56ec",
+      "reason": "driver sends Meta as the platform's shortcut modifier, as specs report macOS; the Cmd+A binding it replaces is gone"
     }
   ]
 }
