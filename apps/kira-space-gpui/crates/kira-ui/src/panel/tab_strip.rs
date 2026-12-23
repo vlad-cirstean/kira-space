@@ -1,6 +1,6 @@
 //! The tab strip: pinned tabs in a fixed lead slot, the rest in a row that scrolls sideways, a
-//! preview tab in italics, a dirty dot where the close icon sits, a rail colour on the tab's
-//! edge and a badge beside the title.
+//! preview tab in italics, a dirty dot beside the close icon, a rail colour bar on the tab's
+//! left edge and a badge with a tooltip beside the title.
 //!
 //! gpui-component's `TabBar` draws tabs without marks, with neither preview style, dirty state,
 //! rail colour, badge nor a pinned slot, so the strip is written here; drag and drop and the
@@ -16,6 +16,8 @@ use gpui::{
 
 use crate::icon::icon;
 use crate::mark::{mark, text};
+use crate::overlay::tooltip::tooltip_of;
+use crate::overlay::tooltip_card;
 use crate::style::{KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{Colour, colours, lengths};
 
@@ -27,7 +29,7 @@ pub struct TabItem {
     pub active: bool,
     /// Replaced by the next tab opened beside it; its title is italic.
     pub preview: bool,
-    /// Holds unsaved work: a dot replaces the close icon.
+    /// Holds unsaved work: a dot before the close icon.
     pub dirty: bool,
     /// Sits in the lead slot, refuses close and move.
     pub pinned: bool,
@@ -97,13 +99,6 @@ impl TabItem {
         self.badge = Some((icon.into(), tooltip.into()));
         self
     }
-}
-
-/// The offset of a row scrolled by a wheel: a vertical wheel moves it sideways, kept in
-/// `-max..=0`. `offset` is gpui's scroll offset (zero or negative).
-pub fn wheel_offset(offset: f32, delta: (f32, f32), max: f32) -> f32 {
-    let step = if delta.0 == 0.0 { delta.1 } else { delta.0 };
-    (offset + step).clamp(-max.max(0.0), 0.0)
 }
 
 /// The tab a step of `delta` from the active one lands on, never wrapping.
@@ -229,25 +224,14 @@ impl RenderOnce for TabStrip {
         let make = |tab: &TabItem| self.tab(tab);
         let pinned: Vec<_> = self.tabs.iter().filter(|t| t.pinned).map(make).collect();
         let loose: Vec<_> = self.tabs.iter().filter(|t| !t.pinned).map(make).collect();
-        let row = {
-            let handle = scroll.clone();
-            div()
-                .id(ElementId::Name(format!("{}-row", self.testid).into()))
-                .flex()
-                .flex_1()
-                .min_w_0()
-                .overflow_x_scroll()
-                .track_scroll(&scroll)
-                .on_scroll(move |event, window, cx| {
-                    let delta = event.delta.pixel_delta(window.line_height());
-                    let max = handle.max_offset().x;
-                    let at = handle.offset();
-                    let x = wheel_offset(at.x.into(), (delta.x.into(), delta.y.into()), max.into());
-                    handle.set_offset(Point::<Pixels> { x: px(x), y: at.y });
-                    cx.stop_propagation();
-                })
-                .children(loose)
-        };
+        let row = div()
+            .id(ElementId::Name(format!("{}-row", self.testid).into()))
+            .flex()
+            .flex_1()
+            .min_w_0()
+            .overflow_x_scroll()
+            .track_scroll(&scroll)
+            .children(loose);
         let row = mark("tab-strip-row", row).scroll(&scroll);
         let keys = {
             let (tabs, activate) = (self.tabs.clone(), self.on_activate.clone());
@@ -321,7 +305,15 @@ impl TabStrip {
             body = body.bg(colours::BG.hsla());
         }
         if let Some(rail) = tab.rail {
-            body = body.border_l_2().border_color(rail.hsla());
+            body = body.relative().child(
+                div()
+                    .absolute()
+                    .left_0()
+                    .top_0()
+                    .bottom_0()
+                    .w(px(lengths::S_1))
+                    .bg(rail.hsla()),
+            );
         }
         if let Some(name) = &tab.icon {
             body = body.child(icon(name.clone()));
@@ -331,8 +323,15 @@ impl TabStrip {
             .child(mark("tab-title", text(tab.title.clone())));
         body = body.child(if tab.preview { title.italic() } else { title });
         if let Some((glyph, tip)) = &tab.badge {
+            let card = tooltip_card(tip.clone());
             body = body.child(
-                mark("tab-badge", div().child(icon(glyph.clone()))).data("tooltip", tip.clone()),
+                div()
+                    .id(ElementId::Name(format!("badge-{id}").into()))
+                    .tooltip(tooltip_of(card))
+                    .child(
+                        mark("tab-badge", div().child(icon(glyph.clone())))
+                            .data("tooltip", tip.clone()),
+                    ),
             );
         }
         if tab.dirty {
@@ -346,7 +345,8 @@ impl TabStrip {
                 )
                 .flag("dirty", true),
             );
-        } else if closable {
+        }
+        if closable {
             let (close, id) = (close.clone(), id.clone());
             body = body.child(
                 div()
@@ -378,8 +378,12 @@ impl TabStrip {
                     f(&click_id, window, cx);
                 }
             })
-            .on_mouse_up(MouseButton::Middle, move |_, window, cx| {
-                if closable && let Some(f) = &close {
+            // Fires only when the press and the release both landed on this tab.
+            .on_aux_click(move |event, window, cx| {
+                if event.is_middle_click()
+                    && closable
+                    && let Some(f) = &close
+                {
                     f(&middle_id, window, cx);
                 }
             });
@@ -408,15 +412,6 @@ impl TabStrip {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_vertical_wheel_scrolls_sideways_within_the_content() {
-        assert_eq!(wheel_offset(0.0, (0.0, -30.0), 100.0), -30.0);
-        assert_eq!(wheel_offset(-90.0, (0.0, -30.0), 100.0), -100.0);
-        assert_eq!(wheel_offset(-10.0, (0.0, 30.0), 100.0), 0.0);
-        assert_eq!(wheel_offset(-10.0, (-5.0, 99.0), 100.0), -15.0);
-        assert_eq!(wheel_offset(0.0, (0.0, -30.0), 0.0), 0.0);
-    }
 
     #[test]
     fn stepping_stops_at_both_ends() {

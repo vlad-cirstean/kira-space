@@ -15,5 +15,5 @@ pub use frames::{
     panel, settings_frame, status_bar, view_bar, workbench_frame,
 };
 pub use split::{SplitPane, SplitPanes, split_panes};
-pub use tab_strip::{TabItem, TabStrip, step_tab, tab_strip, wheel_offset};
+pub use tab_strip::{TabItem, TabStrip, step_tab, tab_strip};
 pub use tabs::{TabSpec, Tabs, tabs};

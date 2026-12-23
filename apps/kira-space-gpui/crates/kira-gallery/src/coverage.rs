@@ -26,7 +26,7 @@ const PAGES: [&str; 5] = [
 ];
 
 /// Re-exported functions that are not widgets, each with why.
-const NOT_WIDGETS: [(&str, &str); 17] = [
+const NOT_WIDGETS: [(&str, &str); 16] = [
     ("focus_for", "focus handle lookup for a press target"),
     ("pressable", "press behaviour added to any element"),
     ("delayed", "timing rule of the spinner"),
@@ -40,7 +40,6 @@ const NOT_WIDGETS: [(&str, &str); 17] = [
     ("rank_options", "picker ranking"),
     ("sectionize", "picker grouping"),
     ("step_tab", "tab key arithmetic"),
-    ("wheel_offset", "tab wheel arithmetic"),
     ("parse_ansi", "log text parser"),
     ("log_level_of", "log text parser"),
     ("tooltip", "hover attachment, drawn through tooltip_card"),
