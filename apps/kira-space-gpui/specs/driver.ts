@@ -2,7 +2,6 @@
 // event reaches the app through the window's own input path. Nothing here calls into the example's
 // code. `KIRA_POC_HOST` picks what runs the example:
 // - `window` (default): under Xvfb on lavapipe via `scripts/run-headless.sh --serve`;
-// - `inprocess`: the view in a test window inside the `testhost` binary;
 // - `direct`: the example's own binary on the session's display, for a host without Xvfb.
 // Runs on Bun and Node, so `bun test` and Playwright Test both use it.
 
@@ -12,7 +11,7 @@ import { binary, buildCrate } from './cargo';
 
 export type Modifier = 'shift' | 'ctrl' | 'alt' | 'cmd';
 export type Button = 'left' | 'right';
-export type HostKind = 'window' | 'inprocess' | 'direct';
+export type HostKind = 'window' | 'direct';
 
 export interface NodeInfo {
   id: string;
@@ -37,7 +36,7 @@ const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 const hostKind = (value: string | undefined): HostKind => {
   if (value === undefined || value === '') return 'window';
-  if (value === 'window' || value === 'inprocess' || value === 'direct') return value;
+  if (value === 'window' || value === 'direct') return value;
   throw new Error(`unknown KIRA_POC_HOST ${value}`);
 };
 
@@ -49,11 +48,10 @@ const hostCommand = (
   env: NodeJS.ProcessEnv,
 ): [string, string[]] => {
   if (kind === 'window') return ['sh', [SCRIPT, '--serve', example, '--', ...args]];
-  const crate = kind === 'inprocess' ? 'testhost' : example;
   // For a host where the default feature set does not build (macOS without the Metal toolchain).
   const features = env.KIRA_POC_CARGO_FEATURES ? ['--features', env.KIRA_POC_CARGO_FEATURES] : [];
-  buildCrate(crate, env, features);
-  return [binary(crate, env), kind === 'inprocess' ? [example, ...args] : args];
+  buildCrate(example, env, features);
+  return [binary(example, env), args];
 };
 
 interface Pending {
@@ -170,9 +168,7 @@ export class App {
     const host = new Host(example, proc);
     const app = new App(host, 0);
     try {
-      if (kind !== 'inprocess') {
-        await host.waitFor(() => host.log.some((l) => l.startsWith('gpu:')), 'gpu line');
-      }
+      await host.waitFor(() => host.log.some((l) => l.startsWith('gpu:')), 'gpu line');
       if (kind === 'window' && !host.log.some((l) => /^gpu:.*driver=llvmpipe/.test(l))) {
         throw new Error(`not on lavapipe\n${host.log.join('\n')}`);
       }

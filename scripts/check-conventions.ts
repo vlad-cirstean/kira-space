@@ -1790,7 +1790,7 @@ export function ownerSettingHits(path: string, source: string): Hit[] {
 const N26_RUST = /^apps\/kira-space-gpui\/.+\.rs$/;
 /** The hook module and the test hosts, which may know a test drives them. */
 const N26_HOOK_OWNERS =
-  /^apps\/kira-space-gpui\/(?:harness\/src\/hook\.rs|crates\/kira-ui\/src\/mark(?:\.rs|\/.+)|examples\/testhost\/.+|crates\/kira-testhost\/.+)$/;
+  /^apps\/kira-space-gpui\/(?:harness\/src\/hook\.rs|crates\/kira-ui\/src\/mark(?:\.rs|\/.+)|crates\/kira-testhost\/.+)$/;
 const N26_UNDER_TEST =
   /\bfeature\s*=\s*"(?:[\w-]*hook|test-support)"|\bhook::enabled\b|\bhook_enabled\b|\bKIRA_[A-Z0-9_]*HOOK\b|\bdata-testid\b/;
 const N26_SPEC = /^apps\/kira-space\/tests\/ui\/.+\.spec\.ts$/;

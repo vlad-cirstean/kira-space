@@ -7491,21 +7491,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "testhost"
-version = "0.0.0"
-dependencies = [
- "anyhow",
- "gpui",
- "gpui-component",
- "gpui-kit-assets",
- "gpui_platform",
- "gpui_renderer_wgpu",
- "grid",
- "harness",
- "serde_json",
-]
-
-[[package]]
 name = "thiserror"
 version = "1.0.69"
 source = "registry+https://github.com/rust-lang/crates.io-index"

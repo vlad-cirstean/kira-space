@@ -70,8 +70,9 @@ Without the variable nothing starts and the examples paint as before.
 `mouse` takes `"button":"right"`. Any request takes `"window":n`: 0 (default) is the first window, others follow
 in the order they are first seen open. A node also carries `attrs`, extra strings one example sets.
 
-`specs/driver.ts` picks the host from `KIRA_POC_HOST`: `window` (default, the script above), `inprocess` (the
-`testhost` binary) or `direct` (the example's binary on the current display).
+`specs/driver.ts` picks the host from `KIRA_POC_HOST`: `window` (default, the script above) or `direct` (the
+example's binary on the current display). The in-process test host has its own protocol:
+`docs/architecture/gpui-testing.md`.
 
 Errors come back as `{"id":1,"error":"..."}`. Nodes are marked in the examples with `hook::mark` (an absolute
 full-size `canvas` that records its box when the frame prepaints, no hitbox). Grid ids: `grid-cell:<row>:<column>`,

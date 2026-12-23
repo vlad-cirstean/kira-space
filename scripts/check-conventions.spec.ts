@@ -800,7 +800,9 @@ describe('N26 code under test', () => {
   test('the hook module and a test host may', () => {
     const line = 'if hook::enabled() {}';
     expect(underTestHits('apps/kira-space-gpui/harness/src/hook.rs', line)).toEqual([]);
-    expect(underTestHits('apps/kira-space-gpui/examples/testhost/src/main.rs', line)).toEqual([]);
+    expect(underTestHits('apps/kira-space-gpui/crates/kira-testhost/src/main.rs', line)).toEqual(
+      [],
+    );
   });
 
   test('an allow entry with nothing left to allow is reported', () => {
