@@ -237,5 +237,28 @@
       "action": "New task",
       "loading": "Loading"
     }
+  },
+  "forms": {
+    "filled": "kira-space",
+    "placeholder": "Name",
+    "notes": "Notes",
+    "field": {
+      "label": "Name",
+      "description": "Shown in the tab.",
+      "errors": ["Already taken.", "Too long."]
+    },
+    "search": {
+      "placeholder": "Search",
+      "clear": "Clear search"
+    },
+    "radio": {
+      "options": ["One", "Two", "Three"],
+      "selected": "One"
+    },
+    "tags": {
+      "items": ["github.com", "crates.io"],
+      "remove": "Remove",
+      "placeholder": "Add a host"
+    }
   }
 }

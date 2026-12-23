@@ -1746,6 +1746,7 @@
     "apps/kira-space/tests/ui/update-dialog.spec.ts": "08c0d103a5fad45326d4e9f322b4381a0abe157d",
     "apps/kira-space/tests/ui/widgets/controls.spec.ts": "ac2292e3aee56ed482d18bbb823ba0645825bd49",
     "apps/kira-space/tests/ui/widgets/fixtures.ts": "3b7ec5ee495827cc41d323e4e96412a359ec8323",
+    "apps/kira-space/tests/ui/widgets/forms.spec.ts": "906bd01404167499bddfdac22af624ff5192f5e5",
     "apps/kira-space/tests/ui/widgets/list.spec.ts": "f5e15bf42e3fdff0b6363597d9a03b6758669337",
     "apps/kira-space/tests/ui/widgets/log.spec.ts": "cc1674a46ffb372ab88fbdf5263048e14af087fa",
     "apps/kira-space/tests/ui/widgets/pickers.spec.ts": "446ca231ef9593d89ef8f5cb916c7a318aa8e2d9",
@@ -1767,11 +1768,12 @@
     "packages/workbench/src/testing/ui/driver/gallery/components/GalleryTree.vue": "b7ebb044f7b0b07a0be50e0cfaca869f0237d01f",
     "packages/workbench/src/testing/ui/driver/gallery/data.ts": "ccf0a14378d53005736535861995d462cd725d97",
     "packages/workbench/src/testing/ui/driver/gallery/env.d.ts": "02768d162b7b5444c1d8cfa1d1724b217777670d",
-    "packages/workbench/src/testing/ui/driver/gallery/gallery.json": "8f5990dde5b4892e32212575a9140c7c1376ef55",
+    "packages/workbench/src/testing/ui/driver/gallery/gallery.json": "172ed1f108515aa3d29105845c40a813488ad712",
     "packages/workbench/src/testing/ui/driver/gallery/index.html": "4ac651c47bf1504eae64e69427c3b1d1ad800436",
     "packages/workbench/src/testing/ui/driver/gallery/main.ts": "33de979d39282734ba8ca0c2917158d6d265f321",
     "packages/workbench/src/testing/ui/driver/gallery/pages.ts": "96b318f291e8a6e600162913d9e7db612b7ec3c9",
     "packages/workbench/src/testing/ui/driver/gallery/pages/ControlsPage.vue": "3a9f5fd678d8d473ba206cb51c1c20743d3f427c",
+    "packages/workbench/src/testing/ui/driver/gallery/pages/FormsPage.vue": "79aa388d5bd2fa18b693e92b1ad2725cdeb9722f",
     "packages/workbench/src/testing/ui/driver/gallery/pages/ListsPage.vue": "83cd836124a9d78e2716942398bef380ac8b1916",
     "packages/workbench/src/testing/ui/driver/gallery/pages/LogLivePage.vue": "b777c627a6a938bd98745b49aae356a691d35d9f",
     "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue": "de87aba88b56228a617f61c14e5e6455c8d13452",
@@ -2080,6 +2082,24 @@
       "old": null,
       "new": "3a9f5fd678d8d473ba206cb51c1c20743d3f427c",
       "reason": "controls and tree widget specs with their web twin"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/gallery.json",
+      "old": "8f5990dde5b4892e32212575a9140c7c1376ef55",
+      "new": "172ed1f108515aa3d29105845c40a813488ad712",
+      "reason": "forms widget spec with its web twin page"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/forms.spec.ts",
+      "old": null,
+      "new": "906bd01404167499bddfdac22af624ff5192f5e5",
+      "reason": "forms widget spec with its web twin page"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/FormsPage.vue",
+      "old": null,
+      "new": "79aa388d5bd2fa18b693e92b1ad2725cdeb9722f",
+      "reason": "forms widget spec with its web twin page"
     }
   ]
 }
