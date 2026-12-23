@@ -2,6 +2,7 @@
 
 mod display_order;
 mod lanes;
+mod layout_store;
 mod row_plan;
 
 pub use display_order::local_topo_order;
@@ -9,4 +10,5 @@ pub use lanes::{
     Edge, EdgePatch, Frontier, LayoutChunk, LayoutInput, PALETTE_SIZE, UNRESOLVED_ROW,
     layout_append,
 };
+pub use layout_store::{LayoutStore, OutOfOrderChunk};
 pub use row_plan::{OTHER_GROUP_KEY, RowEntry, RowKind, RowPlan, TipRef, project_layout_input};
