@@ -801,11 +801,16 @@ export class GpuiLocator implements UiLocator {
     await this.session.page.mouse.move(x, y);
   }
 
-  /** Focus is where a click put it: the host has no other way to move it. */
+  /** The host focuses the first mark in the element that tracks a handle; with none, a click. */
   async focus(options: ClickOptions = {}): Promise<void> {
     if (this.session.blank) return;
     const found = await this.one(options.timeout);
-    if (!hasFocus(found.doc, found.element)) await this.click(options);
+    if (hasFocus(found.doc, found.element)) return;
+    for (const n of marksIn(found.doc, found.element)) {
+      const reply = await this.session.input('focus', { node: n });
+      if ((reply.result as { focused: boolean }).focused) return;
+    }
+    await this.click(options);
   }
 
   async blur(): Promise<void> {
@@ -1018,6 +1023,12 @@ export class GpuiLocator implements UiLocator {
 
 export function hasFocus(doc: Doc, element: Element): boolean {
   return !!doc.mark(element).focused || elementsOf(element).some((child) => hasFocus(doc, child));
+}
+
+/** Tree numbers of the element's mark and those under it, outermost first. */
+function marksIn(doc: Doc, element: Element): number[] {
+  const own = doc.mark(element).n;
+  return [own, ...elementsOf(element).flatMap((child) => marksIn(doc, child))];
 }
 
 function findMark(element: Element, doc: Doc, n: number): MarkNode | undefined {

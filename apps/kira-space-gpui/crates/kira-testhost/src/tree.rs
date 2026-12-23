@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use gpui::{Bounds, Hitbox, Hsla, Pixels, Quad, Role, Toggled, Window};
+use gpui::{Bounds, FocusHandle, Hitbox, Hsla, Pixels, Quad, Role, Toggled, Window};
 use harness::hook::{hex, round2};
 use kira_ui::mark::record::{Child, Node, TextNode};
 use serde_json::{Map, Value, json};
@@ -10,7 +10,7 @@ use serde_json::{Map, Value, json};
 /// What `hit` asks about a node of the last tree.
 pub(crate) enum Target {
     /// Hovered as GPUI's own hit test says, occlusion and content mask included.
-    Marked(Hitbox),
+    Marked(Hitbox, Option<FocusHandle>),
     /// A harness hook mark, which has no hitbox: the point is inside what shows of it.
     Legacy(Option<Bounds<Pixels>>),
     Root,
@@ -151,7 +151,7 @@ impl Build {
     }
 
     fn node(&mut self, node: &Node) -> Value {
-        let n = self.next(Target::Marked(node.hitbox.clone()));
+        let n = self.next(Target::Marked(node.hitbox.clone(), node.focus.clone()));
         let mut out = Map::new();
         out.insert("n".into(), n.into());
         out.insert("testid".into(), node.testid.as_str().into());

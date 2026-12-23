@@ -4,8 +4,8 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 
 use gpui::{
-    AnyElement, Bounds, Hitbox, Hsla, IntoElement, ParentElement as _, Pixels, Role, SharedString,
-    Styled as _, Toggled, canvas, div,
+    AnyElement, Bounds, FocusHandle, Hitbox, Hsla, IntoElement, ParentElement as _, Pixels, Role,
+    SharedString, Styled as _, Toggled, canvas, div,
 };
 
 #[derive(Clone, Debug)]
@@ -23,6 +23,8 @@ pub struct Node {
     pub checked: Option<Toggled>,
     pub disabled: bool,
     pub focused: bool,
+    /// The handle the element tracks, so a host can focus it without a click.
+    pub focus: Option<FocusHandle>,
     /// Product of the `faded` ancestors' alpha; GPUI applies it at paint, below the colours read.
     pub opacity: f32,
     pub bounds: Bounds<Pixels>,

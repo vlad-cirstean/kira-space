@@ -36,6 +36,9 @@ pub(crate) enum Command {
         x: f32,
         y: f32,
     },
+    Focus {
+        node: usize,
+    },
     Key {
         key: String,
     },

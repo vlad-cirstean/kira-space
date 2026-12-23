@@ -70,6 +70,7 @@ impl Mark<()> {
                 .focus
                 .as_ref()
                 .is_some_and(|handle| handle.is_focused(window)),
+            focus: self.focus.clone(),
             opacity: record::opacity(),
             bounds,
             clip: (!clip.is_empty()).then_some(clip),

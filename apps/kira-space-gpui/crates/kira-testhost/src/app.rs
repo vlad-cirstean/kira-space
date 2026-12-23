@@ -373,6 +373,7 @@ impl ViewContext {
                     Some(json!({ "text": text }))
                 }
             }),
+            Command::Focus { node } => self.focus(node),
             Command::Open(_) | Command::Close => Err(Error::bad("handled by the caller")),
         }
     }
@@ -425,7 +426,7 @@ impl ViewContext {
         let targets = std::mem::take(&mut self.targets);
         let outcome = self.with_window(|window, _| {
             let under = |target: &Target| match target {
-                Target::Marked(hitbox) => hitbox.is_hovered_at(at, window),
+                Target::Marked(hitbox, _) => hitbox.is_hovered_at(at, window),
                 Target::Legacy(shown) => shown.is_some_and(|b| b.contains(&at)),
                 Target::Root => true,
             };
@@ -436,6 +437,21 @@ impl ViewContext {
         let (hit, top) = outcome?;
         let hit = hit.ok_or_else(|| Error::bad(format!("no node {node}")))?;
         Ok(Some(json!({ "hit": hit, "top": top })))
+    }
+
+    /// Gives a mark the keyboard focus, when it tracks a handle of its own.
+    fn focus(&mut self, node: usize) -> Result<Option<Value>, Error> {
+        let handle = match self.targets.get(node) {
+            Some(Target::Marked(_, handle)) => handle.clone(),
+            Some(_) => None,
+            None => return Err(Error::bad(format!("no node {node}"))),
+        };
+        let focused = handle.is_some();
+        if let Some(handle) = handle {
+            self.with_window(|window, cx| window.focus(&handle, cx))?;
+            self.settle()?;
+        }
+        Ok(Some(json!({ "focused": focused })))
     }
 
     fn answer(

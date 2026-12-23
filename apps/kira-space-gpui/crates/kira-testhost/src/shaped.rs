@@ -10,6 +10,10 @@ use gpui::{
     MissingGlyphSink, Pixels, PlatformTextSystem, RenderGlyphParams, Size, TextRenderingMode,
 };
 
+/// gpui-component's text area shapes every printable ASCII character once to measure advances;
+/// nothing of it is drawn.
+const ADVANCE_PROBE: &str = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~";
+
 /// Strings shaped since the last take, each reported once per app context.
 #[derive(Default)]
 pub(crate) struct Shaped {
@@ -24,7 +28,9 @@ impl Shaped {
     pub(crate) fn unrecorded(log: &Log, known: impl Fn(&str) -> bool) -> Vec<String> {
         let mut shaped = log.lock().unwrap_or_else(PoisonError::into_inner);
         let new = std::mem::take(&mut shaped.new);
-        new.into_iter().filter(|text| !known(text)).collect()
+        new.into_iter()
+            .filter(|text| text != ADVANCE_PROBE && !known(text))
+            .collect()
     }
 }
 
