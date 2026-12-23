@@ -2,13 +2,15 @@
 //! keys and Alt+Up/Down reorder. The container holds focus and names the active row, so rows are
 //! plain elements the caller marks.
 
+use std::cell::RefCell;
+use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ElementId, Entity, FocusHandle, InteractiveElement as _, IntoElement,
-    KeyDownEvent, ParentElement as _, Pixels, RenderOnce, Role, ScrollStrategy, SharedString,
-    StatefulInteractiveElement as _, Styled as _, UniformListScrollHandle, Window, div,
-    uniform_list,
+    KeyDownEvent, MouseButton, ParentElement as _, Pixels, Point, RenderOnce, Role, ScrollStrategy,
+    SharedString, StatefulInteractiveElement as _, Styled as _, UniformListScrollHandle, Window,
+    div, point, px, uniform_list,
 };
 
 use super::keys::{NavAction, NavRow, Typeahead, navigate};
@@ -64,6 +66,68 @@ pub struct RowCtx {
     pub focused: bool,
 }
 
+#[derive(Default)]
+struct Requests {
+    active: Option<SharedString>,
+    /// Waits for a row with this key.
+    wanted: Option<Wanted>,
+}
+
+#[derive(Clone)]
+struct Wanted {
+    key: SharedString,
+    activate: bool,
+    focus: bool,
+}
+
+/// The host's hold on a list: it reads the active row and asks the list to move to a row. A
+/// request applies at the list's next draw that has the row, so the host notifies its own view
+/// after one.
+#[derive(Clone, Default)]
+pub struct ListHandle(Rc<RefCell<Requests>>);
+
+impl ListHandle {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The key of the row that holds the roving stop, once a key, a click or the host set one.
+    pub fn active(&self) -> Option<SharedString> {
+        self.0.borrow().active.clone()
+    }
+
+    fn ask(&self, key: impl Into<SharedString>, activate: bool, focus: bool) {
+        self.0.borrow_mut().wanted = Some(Wanted {
+            key: key.into(),
+            activate,
+            focus,
+        });
+    }
+
+    /// Scrolls the row into view and leaves the active row alone.
+    pub fn reveal(&self, key: impl Into<SharedString>) {
+        self.ask(key, false, false);
+    }
+
+    /// Makes the row active and scrolls it into view.
+    pub fn set_active(&self, key: impl Into<SharedString>) {
+        self.ask(key, true, false);
+    }
+
+    /// As `set_active`, and focuses the list: after a menu of the row closes.
+    pub fn focus(&self, key: impl Into<SharedString>) {
+        self.ask(key, true, true);
+    }
+
+    pub(crate) fn wanted(&self) -> Option<SharedString> {
+        self.0.borrow().wanted.as_ref().map(|w| w.key.clone())
+    }
+}
+
+type OnActive = Rc<dyn Fn(&str, &mut Window, &mut App)>;
+type OnMenu = Rc<dyn Fn(usize, Point<Pixels>, &mut Window, &mut App)>;
+type OnVisible = Rc<dyn Fn(Range<usize>, &mut Window, &mut App)>;
+
 type Render = Rc<dyn Fn(RowCtx, &mut Window, &mut App) -> AnyElement>;
 type OnRow = Rc<dyn Fn(usize, &mut Window, &mut App)>;
 type OnToggle = Rc<dyn Fn(usize, bool, &mut Window, &mut App)>;
@@ -76,12 +140,14 @@ struct ListState {
     ahead: Typeahead,
     /// Bumped by each type-ahead key; a quiet timer resets the buffer only for the newest.
     ahead_gen: u64,
+    /// The range last reported to `on_visible`.
+    visible: Range<usize>,
 }
 
 #[derive(IntoElement)]
 pub struct VirtualList {
     testid: SharedString,
-    rows: Vec<ListRow>,
+    rows: Rc<Vec<ListRow>>,
     row_height: Pixels,
     tree: bool,
     render_row: Render,
@@ -89,18 +155,22 @@ pub struct VirtualList {
     on_open: Option<OnRow>,
     on_toggle: Option<OnToggle>,
     on_reorder: Option<OnMove>,
+    handle: Option<ListHandle>,
+    on_active: Option<OnActive>,
+    on_menu: Option<OnMenu>,
+    on_visible: Option<OnVisible>,
 }
 
 /// A list of `rows`, each `row_height` tall, drawn by `render_row`.
 pub fn virtual_list(
     testid: impl Into<SharedString>,
-    rows: Vec<ListRow>,
+    rows: impl Into<Rc<Vec<ListRow>>>,
     row_height: Pixels,
     render_row: impl Fn(RowCtx, &mut Window, &mut App) -> AnyElement + 'static,
 ) -> VirtualList {
     VirtualList {
         testid: testid.into(),
-        rows,
+        rows: rows.into(),
         row_height,
         tree: false,
         render_row: Rc::new(render_row),
@@ -108,10 +178,45 @@ pub fn virtual_list(
         on_open: None,
         on_toggle: None,
         on_reorder: None,
+        handle: None,
+        on_active: None,
+        on_menu: None,
+        on_visible: None,
     }
 }
 
 impl VirtualList {
+    #[must_use]
+    pub fn handle(mut self, handle: &ListHandle) -> Self {
+        self.handle = Some(handle.clone());
+        self
+    }
+
+    /// The reader moved the active row, by a key or a click.
+    #[must_use]
+    pub fn on_active_change(mut self, f: impl Fn(&str, &mut Window, &mut App) + 'static) -> Self {
+        self.on_active = Some(Rc::new(f));
+        self
+    }
+
+    /// A right click, the context menu key or Shift+F10: the row and where its menu opens, in
+    /// window coordinates.
+    #[must_use]
+    pub fn on_menu(
+        mut self,
+        f: impl Fn(usize, Point<Pixels>, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_menu = Some(Rc::new(f));
+        self
+    }
+
+    /// The rows drawn changed.
+    #[must_use]
+    pub fn on_visible(mut self, f: impl Fn(Range<usize>, &mut Window, &mut App) + 'static) -> Self {
+        self.on_visible = Some(Rc::new(f));
+        self
+    }
+
     /// Space and click.
     #[must_use]
     pub fn on_select(mut self, f: impl Fn(usize, &mut Window, &mut App) + 'static) -> Self {
@@ -158,8 +263,27 @@ impl RenderOnce for VirtualList {
             scroll: UniformListScrollHandle::new(),
             ahead: Typeahead::default(),
             ahead_gen: 0,
+            visible: 0..0,
         });
-        let rows = Rc::new(self.rows);
+        let rows = self.rows;
+        if let Some(handle) = &self.handle {
+            let wanted = handle.0.borrow().wanted.clone();
+            if let Some(wanted) = wanted
+                && let Some(index) = rows.iter().position(|r| r.key == wanted.key)
+            {
+                handle.0.borrow_mut().wanted = None;
+                state.update(cx, |s, _| {
+                    if wanted.activate {
+                        s.active = Some(wanted.key);
+                    }
+                    s.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
+                });
+                if wanted.focus {
+                    let focus = state.read(cx).focus.clone();
+                    focus.focus(window, cx);
+                }
+            }
+        }
         let (focus, scroll, active_key) = {
             let s = state.read(cx);
             (s.focus.clone(), s.scroll.clone(), s.active.clone())
@@ -170,6 +294,9 @@ impl RenderOnce for VirtualList {
             .and_then(|key| rows.iter().position(|r| &r.key == key))
             .or_else(|| rows.iter().position(|r| !r.disabled));
         let focused = focus.is_focused(window);
+        if let Some(handle) = &self.handle {
+            handle.0.borrow_mut().active.clone_from(&active_key);
+        }
 
         let list = {
             let render_row = self.render_row.clone();
@@ -177,11 +304,23 @@ impl RenderOnce for VirtualList {
             let state = state.clone();
             let focus = focus.clone();
             let (on_select, on_open) = (self.on_select.clone(), self.on_open.clone());
+            let report = Report {
+                handle: self.handle.clone(),
+                on_active: self.on_active.clone(),
+            };
+            let (on_menu, on_visible) = (self.on_menu.clone(), self.on_visible.clone());
             let row_height = self.row_height;
             uniform_list(
                 ElementId::from((id.clone(), "rows")),
                 rows.len(),
                 move |range, window, cx| {
+                    if let Some(f) = &on_visible
+                        && state.read(cx).visible != range
+                    {
+                        state.update(cx, |s, _| s.visible = range.clone());
+                        let (f, range) = (f.clone(), range.clone());
+                        window.defer(cx, move |window, cx| f(range, window, cx));
+                    }
                     range
                         .map(|index| {
                             let body = render_row(
@@ -196,6 +335,9 @@ impl RenderOnce for VirtualList {
                             let (state, focus) = (state.clone(), focus.clone());
                             let (key, disabled) = (rows[index].key.clone(), rows[index].disabled);
                             let (on_select, on_open) = (on_select.clone(), on_open.clone());
+                            let (report, menu) = (report.clone(), on_menu.clone());
+                            let menu_state = (state.clone(), focus.clone(), key.clone());
+                            let menu_report = report.clone();
                             div()
                                 .id(ElementId::from((SharedString::from("row"), index)))
                                 .h(row_height)
@@ -206,6 +348,7 @@ impl RenderOnce for VirtualList {
                                     }
                                     focus.focus(window, cx);
                                     state.update(cx, |s, _| s.active = Some(key.clone()));
+                                    report.active(&key, window, cx);
                                     if let Some(f) = &on_select {
                                         f(index, window, cx);
                                     }
@@ -214,6 +357,21 @@ impl RenderOnce for VirtualList {
                                     {
                                         f(index, window, cx);
                                     }
+                                })
+                                .on_mouse_down(MouseButton::Right, move |event, window, cx| {
+                                    let Some(f) = &menu else { return };
+                                    if disabled {
+                                        return;
+                                    }
+                                    let (state, focus, key) = &menu_state;
+                                    focus.focus(window, cx);
+                                    state.update(cx, |s, cx| {
+                                        s.active = Some(key.clone());
+                                        cx.notify();
+                                    });
+                                    menu_report.active(key, window, cx);
+                                    f(index, event.position, window, cx);
+                                    cx.stop_propagation();
                                 })
                                 .child(body)
                         })
@@ -232,6 +390,12 @@ impl RenderOnce for VirtualList {
             on_open: self.on_open,
             on_toggle: self.on_toggle,
             on_reorder: self.on_reorder,
+            report: Report {
+                handle: self.handle,
+                on_active: self.on_active,
+            },
+            on_menu: self.on_menu,
+            row_height: self.row_height,
         };
         let mut marked = mark(
             self.testid.clone(),
@@ -256,6 +420,24 @@ impl RenderOnce for VirtualList {
     }
 }
 
+/// Tells the host where the roving stop went.
+#[derive(Clone)]
+struct Report {
+    handle: Option<ListHandle>,
+    on_active: Option<OnActive>,
+}
+
+impl Report {
+    fn active(&self, key: &SharedString, window: &mut Window, cx: &mut App) {
+        if let Some(handle) = &self.handle {
+            handle.0.borrow_mut().active = Some(key.clone());
+        }
+        if let Some(f) = &self.on_active {
+            f(key, window, cx);
+        }
+    }
+}
+
 struct KeyContext {
     rows: Rc<Vec<ListRow>>,
     state: Entity<ListState>,
@@ -264,6 +446,9 @@ struct KeyContext {
     on_open: Option<OnRow>,
     on_toggle: Option<OnToggle>,
     on_reorder: Option<OnMove>,
+    report: Report,
+    on_menu: Option<OnMenu>,
+    row_height: Pixels,
 }
 
 impl KeyContext {
@@ -281,6 +466,23 @@ impl KeyContext {
         if mods.control || mods.platform || mods.function {
             return;
         }
+        let menu_key = key == "menu" || (key == "f10" && mods.shift);
+        if menu_key && let (Some(index), Some(f)) = (active, &self.on_menu) {
+            let at = {
+                let s = self.state.read(cx);
+                s.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
+                let handle = s.scroll.0.borrow().base_handle.clone();
+                let bounds = handle.bounds();
+                let below = self.row_height * (index + 1) as f32 + handle.offset().y;
+                point(
+                    bounds.left() + px(crate::tokens::lengths::S_5),
+                    (bounds.top() + below).clamp(bounds.top(), bounds.bottom()),
+                )
+            };
+            f(index, at, window, cx);
+            cx.stop_propagation();
+            return;
+        }
         if mods.alt {
             if let (Some(from), Some(f)) = (active, &self.on_reorder) {
                 let to = match key {
@@ -290,7 +492,7 @@ impl KeyContext {
                 };
                 if let Some(to) = to {
                     f(from, to, window, cx);
-                    self.set_active(rows[from].key.clone(), to, cx);
+                    self.set_active(rows[from].key.clone(), to, window, cx);
                     cx.stop_propagation();
                 }
             }
@@ -313,7 +515,7 @@ impl KeyContext {
                 let nav: Vec<NavRow> = rows.iter().map(ListRow::nav).collect();
                 match navigate(&nav, active, key, self.tree) {
                     NavAction::Move(to) => {
-                        self.set_active(rows[to].key.clone(), to, cx);
+                        self.set_active(rows[to].key.clone(), to, window, cx);
                         if let Some(f) = &self.on_select {
                             f(to, window, cx);
                         }
@@ -332,11 +534,12 @@ impl KeyContext {
                 }
                 cx.stop_propagation();
             }
-            _ => self.type_ahead(stroke.key_char.as_deref(), active, cx),
+            _ => self.type_ahead(stroke.key_char.as_deref(), active, window, cx),
         }
     }
 
-    fn set_active(&self, key: SharedString, index: usize, cx: &mut App) {
+    fn set_active(&self, key: SharedString, index: usize, window: &mut Window, cx: &mut App) {
+        self.report.active(&key, window, cx);
         self.state.update(cx, |s, cx| {
             s.active = Some(key);
             s.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
@@ -344,7 +547,13 @@ impl KeyContext {
         });
     }
 
-    fn type_ahead(&self, ch: Option<&str>, active: Option<usize>, cx: &mut App) {
+    fn type_ahead(
+        &self,
+        ch: Option<&str>,
+        active: Option<usize>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
         let Some(ch) = ch.and_then(|c| c.chars().next()).filter(|c| *c != ' ') else {
             return;
         };
@@ -369,7 +578,7 @@ impl KeyContext {
             s.ahead.press(ch, &texts, active)
         });
         if let Some(to) = hit {
-            self.set_active(self.rows[to].key.clone(), to, cx);
+            self.set_active(self.rows[to].key.clone(), to, window, cx);
             cx.stop_propagation();
         }
     }

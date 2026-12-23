@@ -9,4 +9,4 @@ mod keys;
 mod virtual_list;
 
 pub use keys::{NavAction, NavRow, Typeahead, navigate};
-pub use virtual_list::{ListRow, RowCtx, VirtualList, virtual_list};
+pub use virtual_list::{ListHandle, ListRow, RowCtx, VirtualList, virtual_list};

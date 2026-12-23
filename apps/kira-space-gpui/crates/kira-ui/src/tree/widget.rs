@@ -1,22 +1,34 @@
-//! A tree of rows over `VirtualList`: chevrons, indent by depth, expansion kept in the widget.
+//! A tree of rows over `VirtualList`: chevrons, indent by depth. Expansion and selection are the
+//! host's when it listens for their change, the widget's otherwise.
 
 use std::collections::HashSet;
+use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point,
+    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
-use super::rows::{TreeNode, TreeRow, flatten};
+use super::rows::{TreeNode, TreeRow, flatten, reveal};
 use crate::icon::icon;
-use crate::list::{ListRow, virtual_list};
+use crate::list::{ListHandle, ListRow, virtual_list};
 use crate::mark::{mark, text};
 use crate::style::{Density, KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
 
 type OnKey = Rc<dyn Fn(&str, &mut Window, &mut App)>;
 type OnToggle = Rc<dyn Fn(&str, bool, &mut Window, &mut App)>;
+type OnMenu = Rc<dyn Fn(&str, Point<Pixels>, &mut Window, &mut App)>;
+type OnVisible = Rc<dyn Fn(&[SharedString], &mut Window, &mut App)>;
+
+/// The flattened rows, kept until the nodes or the open groups change.
+struct Flat {
+    nodes: Rc<Vec<TreeNode>>,
+    open: HashSet<SharedString>,
+    rows: Rc<Vec<TreeRow>>,
+    list: Rc<Vec<ListRow>>,
+}
 
 #[derive(IntoElement)]
 pub struct Tree {
@@ -28,23 +40,32 @@ pub struct Tree {
     on_select: Option<OnKey>,
     on_open: Option<OnKey>,
     on_toggle: Option<OnToggle>,
+    handle: Option<ListHandle>,
+    on_menu: Option<OnMenu>,
+    on_visible: Option<OnVisible>,
 }
 
-/// A tree whose groups in `expanded` start open. Its test id is the list's; rows are `<id>-row`.
-pub fn tree(testid: impl Into<SharedString>, nodes: Vec<TreeNode>) -> Tree {
+/// A tree with the groups in `expanded` open. Its test id is the list's; rows are `<id>-row`.
+///
+/// Pass nodes as a shared `Rc` that changes only when they do: the rows are kept per `Rc`.
+pub fn tree(testid: impl Into<SharedString>, nodes: impl Into<Rc<Vec<TreeNode>>>) -> Tree {
     Tree {
         testid: testid.into(),
-        nodes: Rc::new(nodes),
+        nodes: nodes.into(),
         expanded: Vec::new(),
         selected: None,
         density: Density::default(),
         on_select: None,
         on_open: None,
         on_toggle: None,
+        handle: None,
+        on_menu: None,
+        on_visible: None,
     }
 }
 
 impl Tree {
+    /// The open groups: where the widget starts, or what it shows when `on_toggle` is set.
     #[must_use]
     pub fn expanded(mut self, keys: impl IntoIterator<Item = impl Into<SharedString>>) -> Self {
         self.expanded = keys.into_iter().map(Into::into).collect();
@@ -71,10 +92,40 @@ impl Tree {
         self
     }
 
-    /// A group opened or closed, by key and by the keys or a click on the chevron.
+    /// The reader opened or closed a group, by the keys or a click on the chevron. With it the
+    /// host owns the open groups and passes them in `expanded`.
     #[must_use]
     pub fn on_toggle(mut self, f: impl Fn(&str, bool, &mut Window, &mut App) + 'static) -> Self {
         self.on_toggle = Some(Rc::new(f));
+        self
+    }
+
+    /// The host's hold on the active row. A request for a row in a closed group opens its
+    /// ancestors when the widget owns the open groups; a host that owns them opens them itself
+    /// (`reveal`).
+    #[must_use]
+    pub fn handle(mut self, handle: &ListHandle) -> Self {
+        self.handle = Some(handle.clone());
+        self
+    }
+
+    /// A right click, the context menu key or Shift+F10 on a row.
+    #[must_use]
+    pub fn on_menu(
+        mut self,
+        f: impl Fn(&str, Point<Pixels>, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_menu = Some(Rc::new(f));
+        self
+    }
+
+    /// The keys of the rows drawn changed.
+    #[must_use]
+    pub fn on_visible(
+        mut self,
+        f: impl Fn(&[SharedString], &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_visible = Some(Rc::new(f));
         self
     }
 }
@@ -146,11 +197,22 @@ fn row_element(
 impl RenderOnce for Tree {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let initial: HashSet<SharedString> = self.expanded.iter().cloned().collect();
+        let own_open = self.on_toggle.is_none();
         let open = window.use_keyed_state(
             ElementId::Name(format!("{}-expanded", self.testid).into()),
             cx,
-            move |_, _| initial,
+            {
+                let initial = initial.clone();
+                move |_, _| initial
+            },
         );
+        if !own_open && *open.read(cx) != initial {
+            open.update(cx, |set, _| *set = initial);
+        }
+        if own_open && let Some(wanted) = self.handle.as_ref().and_then(ListHandle::wanted) {
+            let above = reveal(&self.nodes, &wanted);
+            open.update(cx, |set, _| set.extend(above));
+        }
         // Without `on_select` the tree keeps its own selection, starting at `selected`.
         let picked = window.use_keyed_state(
             ElementId::Name(format!("{}-selected", self.testid).into()),
@@ -161,35 +223,56 @@ impl RenderOnce for Tree {
             },
         );
         let own_selection = self.on_select.is_none();
-        let rows: Rc<Vec<TreeRow>> = Rc::new(flatten(&self.nodes, open.read(cx)));
-        let list_rows: Vec<ListRow> = rows
-            .iter()
-            .map(|r| ListRow {
-                key: r.key.clone(),
-                testid: format!("{}-row", self.testid).into(),
-                label: Some(r.label.clone()),
-                disabled: r.disabled,
-                depth: r.depth,
-                has_children: r.has_children,
-                expanded: r.expanded,
-            })
-            .collect();
+        let kept = window.use_keyed_state(
+            ElementId::Name(format!("{}-rows", self.testid).into()),
+            cx,
+            |_, _| None::<Flat>,
+        );
+        let fresh = kept.read(cx).as_ref().is_none_or(|flat| {
+            !Rc::ptr_eq(&flat.nodes, &self.nodes) || flat.open != *open.read(cx)
+        });
+        if fresh {
+            let set = open.read(cx).clone();
+            let rows = flatten(&self.nodes, &set);
+            let list = rows
+                .iter()
+                .map(|r| ListRow {
+                    key: r.key.clone(),
+                    testid: format!("{}-row", self.testid).into(),
+                    label: Some(r.label.clone()),
+                    disabled: r.disabled,
+                    depth: r.depth,
+                    has_children: r.has_children,
+                    expanded: r.expanded,
+                })
+                .collect();
+            let flat = Flat {
+                nodes: self.nodes.clone(),
+                open: set,
+                rows: Rc::new(rows),
+                list: Rc::new(list),
+            };
+            kept.update(cx, |kept, _| *kept = Some(flat));
+        }
+        let (rows, list_rows) = kept
+            .read(cx)
+            .as_ref()
+            .map(|flat| (flat.rows.clone(), flat.list.clone()))
+            .unwrap_or_default();
 
         let set_open = {
             let open = open.clone();
             let notify = self.on_toggle.clone();
-            move |key: &str, expand: bool, window: &mut Window, cx: &mut App| {
-                open.update(cx, |set, cx| {
+            move |key: &str, expand: bool, window: &mut Window, cx: &mut App| match &notify {
+                Some(f) => f(key, expand, window, cx),
+                None => open.update(cx, |set, cx| {
                     if expand {
                         set.insert(SharedString::from(key.to_owned()));
                     } else {
                         set.remove(key);
                     }
                     cx.notify();
-                });
-                if let Some(f) = &notify {
-                    f(key, expand, window, cx);
-                }
+                }),
             }
         };
         let set_open = Rc::new(set_open);
@@ -243,6 +326,25 @@ impl RenderOnce for Tree {
         if let Some(f) = self.on_open {
             let rows = rows.clone();
             list = list.on_open(move |index, window, cx| f(&rows[index].key, window, cx));
+        }
+        if let Some(handle) = &self.handle {
+            list = list.handle(handle);
+        }
+        if let Some(f) = self.on_menu {
+            let rows = rows.clone();
+            list = list.on_menu(move |index, at, window, cx| f(&rows[index].key, at, window, cx));
+        }
+        if let Some(f) = self.on_visible {
+            let rows = rows.clone();
+            list = list.on_visible(move |range: Range<usize>, window, cx| {
+                let keys: Vec<SharedString> = rows
+                    .get(range)
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|r| r.key.clone())
+                    .collect();
+                f(&keys, window, cx);
+            });
         }
         list
     }
