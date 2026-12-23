@@ -28,7 +28,8 @@ struct ComboState {
     input: Entity<InputState>,
     cap: Capped,
     query: SharedString,
-    active: usize,
+    /// The highlighted row: none until a key or typing moves it, as on the web.
+    active: Option<usize>,
     scroll: ScrollHandle,
     focus: FocusHandle,
 }
@@ -45,6 +46,7 @@ pub struct Combobox {
     error: Option<SharedString>,
     empty: SharedString,
     more_label: SharedString,
+    current_label: SharedString,
     custom_label: Option<SharedString>,
     validate: Option<Validate>,
     on_select: Option<OnValue>,
@@ -52,8 +54,9 @@ pub struct Combobox {
     on_close: Option<OnClose>,
 }
 
-/// A combobox over `options`. Its test id is the body's; rows are `<id>-option`, the search is
-/// `<id>-search`, the show-more row `<id>-more` and the empty line `<id>-empty`.
+/// A combobox over `options`. Its test id is the body's; rows are `<id>-option-<value>`, the search
+/// is `<id>-search`, the show-more row `<id>-more`, the empty line `<id>-empty` and a failed list
+/// `<id>-failed`.
 pub fn combobox(testid: impl Into<SharedString>, options: Vec<PickerOption>) -> Combobox {
     Combobox {
         testid: testid.into(),
@@ -66,6 +69,7 @@ pub fn combobox(testid: impl Into<SharedString>, options: Vec<PickerOption>) -> 
         error: None,
         empty: SharedString::default(),
         more_label: "Show more".into(),
+        current_label: "Current".into(),
         custom_label: None,
         validate: None,
         on_select: None,
@@ -126,6 +130,13 @@ impl Combobox {
         self
     }
 
+    /// The badge text of the current option.
+    #[must_use]
+    pub fn current_label(mut self, text: impl Into<SharedString>) -> Self {
+        self.current_label = text.into();
+        self
+    }
+
     /// Offers the typed text as an option labelled `label`, unless an option has that label.
     #[must_use]
     pub fn custom(
@@ -167,13 +178,17 @@ impl RenderOnce for Combobox {
         let id = ElementId::Name(self.testid.clone());
         let placeholder = self.placeholder.clone();
         let step = self.step;
-        let state = window.use_keyed_state(id.clone(), cx, move |window, cx| ComboState {
-            input: cx.new(|cx| InputState::new(window, cx).placeholder(placeholder)),
-            cap: Capped::new(step),
-            query: SharedString::default(),
-            active: 0,
-            scroll: ScrollHandle::new(),
-            focus: cx.focus_handle(),
+        let state = window.use_keyed_state(id.clone(), cx, move |window, cx| {
+            let input = cx.new(|cx| InputState::new(window, cx).placeholder(placeholder));
+            input.update(cx, |input, cx| input.focus(window, cx));
+            ComboState {
+                input,
+                cap: Capped::new(step),
+                query: SharedString::default(),
+                active: None,
+                scroll: ScrollHandle::new(),
+                focus: cx.focus_handle(),
+            }
         });
         let (input, query) = {
             let s = state.read(cx);
@@ -183,7 +198,7 @@ impl RenderOnce for Combobox {
             if s.query != query {
                 s.query = query.clone();
                 s.cap.reset();
-                s.active = 0;
+                s.active = (!query.trim().is_empty()).then_some(0);
             }
         });
         let typed = query.trim().to_owned();
@@ -203,7 +218,7 @@ impl RenderOnce for Combobox {
             .and_then(|v| v(&typed));
         // Keyboard order: the shown options, then the custom row.
         let rows = shown.len() + usize::from(show_custom);
-        let active = active.min(rows.saturating_sub(1));
+        let active = active.filter(|_| rows > 0).map(|at| at.min(rows - 1));
 
         let options = self.options.clone();
         let pick: Pick = {
@@ -250,7 +265,7 @@ impl RenderOnce for Combobox {
                     let option = &options[r.index];
                     let index = at;
                     at += 1;
-                    let on = index == active;
+                    let on = active == Some(index);
                     let pick = pick.clone();
                     let mut row = div()
                         .id(ElementId::Name(
@@ -280,23 +295,38 @@ impl RenderOnce for Combobox {
                                 .child(text(detail.clone())),
                         );
                     }
+                    if option.current {
+                        row = row.child(
+                            div()
+                                .flex_none()
+                                .text_scale(TextSize::Sm)
+                                .text_color(colours::FG_MUTED.hsla())
+                                .child(text(self.current_label.clone())),
+                        );
+                    }
                     if on {
                         row = row.bg(colours::SELECT.hsla());
                     }
                     list = list.child(
                         mark(
-                            format!("{}-option", self.testid),
+                            format!("{}-option-{}", self.testid, option.value),
                             row.on_click(move |_, window, cx| pick(index, window, cx)),
                         )
                         .data("value", option.value.clone())
+                        .highlighted(on)
                         .selected(on)
                         .flag("current", option.current)
-                        .flag("disabled", option.disabled),
+                        .flag("disabled", option.disabled)
+                        .widget(Widget {
+                            disabled: option.disabled,
+                            role: Some(gpui::Role::ListBoxOption),
+                            ..Widget::default()
+                        }),
                     );
                 }
             }
             if show_custom {
-                let on = at == active;
+                let on = active == Some(at);
                 let pick = pick.clone();
                 let index = at;
                 let label = self.custom_label.clone().unwrap_or_default();
@@ -313,10 +343,9 @@ impl RenderOnce for Combobox {
                     row = row.bg(colours::SELECT.hsla());
                 }
                 if let Some(error) = &custom_error {
-                    row = row.text_color(colours::ERROR.hsla()).child(mark(
-                        format!("{}-custom-error", self.testid),
-                        text(error.clone()),
-                    ));
+                    row = row
+                        .text_color(colours::ERROR.hsla())
+                        .child(mark(format!("{}-error", self.testid), text(error.clone())));
                 }
                 list = list.child(
                     mark(
@@ -351,7 +380,7 @@ impl RenderOnce for Combobox {
             )
         };
         if let Some(message) = &self.error {
-            frame = frame.child(status("error", message.clone(), colours::ERROR.hsla()));
+            frame = frame.child(status("failed", message.clone(), colours::ERROR.hsla()));
         } else if rows == 0 {
             if let Some(loading) = &self.loading {
                 frame = frame.child(status("loading", loading.clone(), colours::FG_MUTED.hsla()));
@@ -421,20 +450,22 @@ impl Keys {
             "down" | "up" if self.rows > 0 => {
                 let down = stroke.key == "down";
                 self.state.update(cx, |s, cx| {
-                    s.active = if down {
-                        (s.active + 1).min(self.rows - 1)
-                    } else {
-                        s.active.saturating_sub(1)
+                    let at = match (s.active, down) {
+                        (None, _) => 0,
+                        (Some(at), true) => (at + 1).min(self.rows - 1),
+                        (Some(at), false) => at.saturating_sub(1),
                     };
-                    s.scroll.scroll_to_item(s.active);
+                    s.active = Some(at);
+                    s.scroll.scroll_to_item(at);
                     cx.notify();
                 });
                 cx.stop_propagation();
             }
             "enter" if self.rows > 0 => {
-                let at = self.state.read(cx).active.min(self.rows - 1);
-                (self.pick)(at, window, cx);
-                cx.stop_propagation();
+                if let Some(at) = self.state.read(cx).active {
+                    (self.pick)(at.min(self.rows - 1), window, cx);
+                    cx.stop_propagation();
+                }
             }
             "escape" => {
                 if self.query {
