@@ -14,7 +14,11 @@ fn cases() -> Value {
         env!("CARGO_MANIFEST_DIR"),
         "/../../../kira-space/tests/twins/cases.json"
     );
-    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+    let read = std::fs::read_to_string(path).map_err(|error| error.to_string());
+    match read.and_then(|text| serde_json::from_str(&text).map_err(|error| error.to_string())) {
+        Ok(cases) => cases,
+        Err(error) => panic!("{path}: {error}"),
+    }
 }
 
 fn list(value: &Value) -> &[Value] {

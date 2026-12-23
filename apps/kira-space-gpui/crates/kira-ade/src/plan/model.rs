@@ -1,0 +1,334 @@
+//! What the Plan draws, built once per change of its queries.
+
+use std::collections::{HashMap, HashSet};
+use std::time::{Duration, SystemTime};
+
+use gpui::App;
+use kira_ade_state::activity::{ActivityKind, activity_kind};
+use kira_ade_state::board::calendar::{LATER, iso_to_days};
+use kira_ade_state::board::fold::{FOLD_CAP, FoldRow, fold_rows, keep_shown};
+use kira_ade_state::board::needs::{NeedsInput, WaitKind, needs_you, status_kinds};
+use kira_ade_state::board::order::Entry;
+use kira_ade_state::board::timeline::{Band, Timeline, TimelineInput, WINDOW_DAYS, build};
+use kira_core::clock::Clock;
+use kira_core::settings::SettingsStore;
+use kira_core::text::t;
+use kira_i18n::Arg;
+use kira_i18n::messages::catalog::{common, format, space};
+use kira_wire::adewire::{Board, ChangeRequest, HistoryEntry, Repo, Session};
+
+use crate::text::{count, day_label, month_name};
+
+/// Most wait chips a card shows; the rest fold into `+N`.
+const MAX_CHIPS: usize = 3;
+
+pub(super) struct BranchLine {
+    pub(super) id: String,
+    pub(super) depth: usize,
+    pub(super) repo: String,
+    pub(super) name: String,
+    /// Behind the fold.
+    pub(super) folded: bool,
+}
+
+pub(super) struct Card {
+    pub(super) task_id: String,
+    pub(super) title: String,
+    pub(super) meta: String,
+    pub(super) estimate: String,
+    pub(super) chips: Vec<WaitKind>,
+    pub(super) more_chips: usize,
+    pub(super) rows: Vec<BranchLine>,
+    pub(super) hidden_rows: usize,
+}
+
+pub(super) struct SpanLine {
+    pub(super) task_id: String,
+    pub(super) title: String,
+    pub(super) day: usize,
+    pub(super) days: usize,
+}
+
+pub(super) struct HistoryLine {
+    pub(super) task_id: String,
+    pub(super) title: String,
+}
+
+pub(super) struct BandModel {
+    pub(super) key: i64,
+    pub(super) label: String,
+    pub(super) hours: String,
+    pub(super) today: bool,
+    pub(super) weekend: bool,
+    pub(super) cards: Vec<Card>,
+    pub(super) spans: Vec<SpanLine>,
+    pub(super) history: Vec<HistoryLine>,
+}
+
+#[derive(Default)]
+pub(super) struct PlanModel {
+    pub(super) bands: Vec<BandModel>,
+    pub(super) hidden_count: usize,
+    pub(super) can_collapse: bool,
+    pub(super) history_count: usize,
+}
+
+pub(super) struct Inputs<'a> {
+    pub(super) board: &'a Board,
+    pub(super) sessions: &'a [Session],
+    pub(super) history: &'a [HistoryEntry],
+    pub(super) change_requests: &'a HashMap<String, ChangeRequest>,
+    pub(super) approval_tasks: &'a HashSet<String>,
+    pub(super) repos: &'a [Repo],
+    pub(super) show_all: bool,
+    pub(super) show_history: bool,
+}
+
+/// The local ISO date of an epoch time.
+fn local_day(ms: i64, cx: &App) -> String {
+    let now = Clock::now(cx);
+    let at = SystemTime::UNIX_EPOCH + Duration::from_millis(u64::try_from(ms).unwrap_or_default());
+    let mut stamp = now;
+    if let Ok(converted) = at.try_into() {
+        stamp = converted;
+    }
+    let date = Clock::zone(cx).to_datetime(stamp).date();
+    format!("{}-{:02}-{:02}", date.year(), date.month(), date.day())
+}
+
+fn repo_label(repos: &[Repo], code_repo_id: &str) -> String {
+    let repo = repos.iter().find(|r| r.code_repo_id == code_repo_id);
+    repo.map(|r| {
+        if r.nickname.is_empty() {
+            r.name.clone()
+        } else {
+            r.nickname.clone()
+        }
+    })
+    .filter(|label| !label.is_empty())
+    .unwrap_or_else(|| code_repo_id.to_string())
+}
+
+fn hours_text(hours: f64, cx: &App) -> String {
+    if hours == 0.0 {
+        return String::new();
+    }
+    t(
+        cx,
+        format::RELATIVE_UNIT_HOUR,
+        &[("count", Arg::Text(hours.to_string()))],
+    )
+}
+
+/// The date past the window and the end of a span.
+fn meta_of(timeline: &Timeline, entry: &Entry, cx: &App) -> String {
+    let calendar = &timeline.calendar;
+    let mut parts = Vec::new();
+    if entry.day != LATER && entry.day >= WINDOW_DAYS {
+        let month = month_name(calendar.date(entry.day).month, cx);
+        parts.push(format!("{} {month}", day_label(calendar, entry.day, cx)));
+    }
+    if entry.days.len() > 1 {
+        let end = day_label(calendar, entry.end, cx);
+        parts.push(format!("{}d → {end}", entry.span));
+    }
+    parts.join(" · ")
+}
+
+struct Cards<'a> {
+    inputs: &'a Inputs<'a>,
+    timeline: &'a Timeline<'a>,
+    waits: HashMap<String, Vec<kira_ade_state::board::needs::NeedsItem>>,
+    live: HashSet<&'a str>,
+}
+
+impl Cards<'_> {
+    fn rows(&self, task_id: &str, cx: &App) -> (Vec<BranchLine>, usize) {
+        let graph = &self.timeline.graph;
+        let rows = self.timeline.rows.get(task_id).map(Vec::as_slice);
+        let rows = rows.unwrap_or_default();
+        let folds: Vec<FoldRow> = rows
+            .iter()
+            .map(|row| {
+                let branch = graph.by_branch.get(row.id.as_str());
+                FoldRow {
+                    id: row.id.clone(),
+                    depth: row.depth,
+                    temp: branch.is_some_and(|b| b.temp),
+                    keep: branch.is_some_and(|b| {
+                        keep_shown(
+                            b,
+                            self.inputs.change_requests.contains_key(&b.id),
+                            self.live.contains(b.id.as_str()),
+                        )
+                    }),
+                }
+            })
+            .collect();
+        let fold = fold_rows(&folds, FOLD_CAP);
+        let lines = rows
+            .iter()
+            .filter_map(|row| {
+                let branch = graph.by_branch.get(row.id.as_str())?;
+                Some(BranchLine {
+                    id: row.id.clone(),
+                    depth: row.depth,
+                    repo: repo_label(self.inputs.repos, &branch.code_repo_id),
+                    name: if branch.name.is_empty() {
+                        t(cx, common::NEW_BRANCH_LABEL, &[])
+                    } else {
+                        branch.name.clone()
+                    },
+                    folded: !fold.shown.contains(&row.id),
+                })
+            })
+            .collect();
+        (lines, fold.hidden)
+    }
+
+    fn title(&self, task_id: &str, cx: &App) -> String {
+        let graph = &self.timeline.graph;
+        let Some(task) = graph.by_task.get(task_id) else {
+            return String::new();
+        };
+        let first = self
+            .timeline
+            .rows
+            .get(task_id)
+            .and_then(|rows| rows.first())
+            .and_then(|row| graph.by_branch.get(row.id.as_str()));
+        let request = first
+            .and_then(|b| self.inputs.change_requests.get(&b.id))
+            .map(|r| r.title.as_str());
+        [
+            Some(task.title.as_str()),
+            task.jira.as_ref().map(|j| j.key.as_str()),
+            request,
+            first.map(|b| b.name.as_str()),
+        ]
+        .into_iter()
+        .flatten()
+        .find(|text| !text.is_empty())
+        .map_or_else(
+            || t(cx, space::ADE_BOARD_NEW_TASK_LABEL, &[]),
+            str::to_string,
+        )
+    }
+
+    fn card(&self, task_id: &str, cx: &App) -> Option<Card> {
+        let entry = self.timeline.entries.get(task_id)?;
+        let (rows, hidden_rows) = self.rows(task_id, cx);
+        let waits = self.waits.get(task_id).map(Vec::as_slice);
+        let (chips, more_chips) = status_kinds(waits.unwrap_or_default(), MAX_CHIPS);
+        Some(Card {
+            task_id: task_id.to_string(),
+            title: self.title(task_id, cx),
+            meta: meta_of(self.timeline, entry, cx),
+            estimate: self
+                .timeline
+                .graph
+                .by_task
+                .get(task_id)
+                .map_or_else(String::new, |task| task.est.clone()),
+            chips,
+            more_chips,
+            rows,
+            hidden_rows,
+        })
+    }
+
+    fn band(&self, band: &Band, cx: &App) -> BandModel {
+        let calendar = &self.timeline.calendar;
+        let mut label = if band.key == LATER {
+            t(cx, space::ADE_PLAN_BAND_FURTHER_LABEL, &[])
+        } else {
+            day_label(calendar, band.key, cx)
+        };
+        if band.month_label {
+            label = format!("{label} {}", month_name(calendar.date(band.key).month, cx));
+        }
+        BandModel {
+            key: band.key,
+            label,
+            hours: hours_text(band.hours, cx),
+            today: band.today,
+            weekend: band.weekend,
+            cards: band
+                .task_ids
+                .iter()
+                .filter_map(|id| self.card(id, cx))
+                .collect(),
+            spans: band
+                .spans
+                .iter()
+                .map(|span| SpanLine {
+                    task_id: span.task_id.clone(),
+                    title: self.title(&span.task_id, cx),
+                    day: span.day_number,
+                    days: span.day_count,
+                })
+                .collect(),
+            history: band
+                .history
+                .iter()
+                .map(|item| HistoryLine {
+                    task_id: item.task_id.clone(),
+                    title: item.title.clone(),
+                })
+                .collect(),
+        }
+    }
+}
+
+impl PlanModel {
+    pub(super) fn build(inputs: &Inputs, cx: &App) -> Self {
+        let settings = SettingsStore::get(cx).ade;
+        let today = local_day(Clock::now(cx).as_millisecond(), cx);
+        // A date that does not parse would put every task decades out.
+        debug_assert!(iso_to_days(&today) > 0);
+        let local_day_of = |ms| local_day(ms, cx);
+        let label_of = |id: &str| repo_label(inputs.repos, id);
+        let timeline = build(&TimelineInput {
+            board: inputs.board,
+            history: inputs.history,
+            settings: &settings,
+            today: &today,
+            local_day_of: &local_day_of,
+            repo_label: &label_of,
+            show_all: inputs.show_all,
+            show_history: inputs.show_history,
+        });
+        let mut waits: HashMap<String, Vec<_>> = HashMap::new();
+        for item in needs_you(&NeedsInput {
+            board: inputs.board,
+            sessions: inputs.sessions,
+            change_requests: inputs.change_requests,
+            approval_tasks: inputs.approval_tasks,
+            now_ms: Clock::now(cx).as_millisecond(),
+        }) {
+            waits.entry(item.task_id.clone()).or_default().push(item);
+        }
+        let live = inputs
+            .sessions
+            .iter()
+            .filter(|s| activity_kind(s) != ActivityKind::Stopped && s.state == "running")
+            .map(|s| s.branch_id.as_str())
+            .collect();
+        let cards = Cards {
+            inputs,
+            timeline: &timeline,
+            waits,
+            live,
+        };
+        Self {
+            bands: timeline.bands.iter().map(|b| cards.band(b, cx)).collect(),
+            hidden_count: timeline.hidden_count,
+            can_collapse: timeline.can_collapse,
+            history_count: timeline.history_count,
+        }
+    }
+}
+
+pub(super) fn more_label(n: usize, cx: &App) -> String {
+    t(cx, common::MORE_LABEL, &[("count", count(n))])
+}
