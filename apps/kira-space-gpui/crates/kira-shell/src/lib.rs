@@ -12,6 +12,7 @@ mod window;
 
 // Settings, approvals, restore, operations.
 mod prompts;
+mod restore;
 mod settings;
 
 pub use settings::settings_dialog;
@@ -81,6 +82,12 @@ impl Slice for ShellSlice {
         let settings = cx.new(|cx| settings::SettingsHost::new(&win.key, window, cx));
         let prompts = cx.new(|cx| prompts::PromptHost::new(win, window, cx));
         let notify = cx.new(|cx| notify::AgentNotifyHost::new(win, window, cx));
-        vec![settings.into(), prompts.into(), notify.into()]
+        let restore = cx.new(|cx| restore::RestoreHost::new(win, window, cx));
+        vec![
+            restore.into(),
+            settings.into(),
+            prompts.into(),
+            notify.into(),
+        ]
     }
 }
