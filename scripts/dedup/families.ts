@@ -253,6 +253,8 @@ export const FAMILIES: readonly Family[] = [
     id: 'natural-sort',
     go: { name: n('naturalcompare|collat') },
     ts: { name: n('naturalcompare|collat|localecompare'), body: /Intl\.Collator|localeCompare/ },
+    rs: { name: n('naturalcompare|naturalcmp|collat'), body: /Collator::try_new/ },
+    lib: { rs: /\bicu_collator::/ },
   },
   {
     id: 'url',

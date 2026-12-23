@@ -47,6 +47,7 @@ x11rb = { version = "0.13.2", features = ["xtest"] }
 swr-core = "=0.4.1"
 swr-gpui = "=0.4.1"
 icu_decimal = { version = "=2.4.0", features = ["ryu"] }
+icu_collator = "=2.4.0"
 icu_datetime = "=2.4.0"
 icu_list = "=2.4.0"
 icu_locale_core = "=2.4.0"

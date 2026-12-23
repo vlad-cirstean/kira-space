@@ -5,6 +5,7 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+icu_collator.workspace = true
 icu_datetime.workspace = true
 icu_decimal.workspace = true
 icu_list.workspace = true

@@ -116,6 +116,9 @@
       "hmac": {
         "reviewed": "2026-12-23"
       },
+      "icu_collator": {
+        "reviewed": "2026-12-23"
+      },
       "icu_datetime": {
         "reviewed": "2026-12-23"
       },
