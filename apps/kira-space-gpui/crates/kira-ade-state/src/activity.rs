@@ -24,6 +24,18 @@ impl ActivityKind {
             Self::Stopped => "stopped",
         }
     }
+
+    /// The catalog key of the state's label.
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Input => "space.ade.activity.input.status",
+            Self::Unseen => "space.ade.activity.unseen.status",
+            Self::Working => "space.ade.activity.working.status",
+            Self::Waiting => "space.ade.activity.waiting.status",
+            Self::Idle => "common.state.idle.status",
+            Self::Stopped => "space.ade.activity.stopped.status",
+        }
+    }
 }
 
 /// A busy running session shows that; else unseen; else idle or stopped.

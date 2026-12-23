@@ -1,0 +1,290 @@
+{
+  "activity": [
+    { "session": { "state": "running", "activity": "input", "unseen": true }, "kind": "input" },
+    { "session": { "state": "running", "activity": "working" }, "kind": "working" },
+    { "session": { "state": "running", "activity": "waiting" }, "kind": "waiting" },
+    { "session": { "state": "running", "activity": "idle", "unseen": true }, "kind": "unseen" },
+    { "session": { "state": "running", "activity": "idle" }, "kind": "idle" },
+    { "session": { "state": "stopped", "activity": "working" }, "kind": "stopped" },
+    { "session": { "state": "stopped", "activity": "idle", "unseen": true }, "kind": "unseen" }
+  ],
+  "waitKinds": {
+    "request queued": "space.ade.needs.kind.requestQueued.label",
+    "setup failed": "space.ade.needs.kind.setupFailed.label",
+    "approval": "space.ade.needs.kind.approval.label",
+    "question": "common.kind.question.label",
+    "sandbox blocked": "space.ade.needs.kind.sandboxBlocked.label",
+    "review requested": "space.ade.needs.kind.reviewRequested.label",
+    "CI failed": "space.ade.needs.kind.ciFailed.label",
+    "rebase pending": "space.ade.needs.kind.rebasePending.label",
+    "uncommitted": "space.ade.needs.kind.uncommitted.label",
+    "push pending": "space.ade.needs.kind.pushPending.label",
+    "idle long": "space.ade.needs.kind.idleLong.label",
+    "finished": "space.ade.needs.kind.finished.label",
+    "worktree unattached": "space.ade.needs.kind.worktreeUnattached.label",
+    "CI running": "space.ade.needs.kind.ciRunning.label",
+    "PR awaiting merge": "space.ade.needs.kind.prAwaitingMerge.label",
+    "stale merge": "space.ade.needs.kind.staleMerge.label",
+    "stopped": "space.ade.needs.kind.stopped.label"
+  },
+  "activityKinds": {
+    "input": "space.ade.activity.input.status",
+    "unseen": "space.ade.activity.unseen.status",
+    "working": "space.ade.activity.working.status",
+    "waiting": "space.ade.activity.waiting.status",
+    "idle": "common.state.idle.status",
+    "stopped": "space.ade.activity.stopped.status"
+  },
+  "fold": [
+    {
+      "name": "temp rows never fill free slots",
+      "cap": 5,
+      "rows": [
+        { "id": "a", "depth": 0, "temp": false, "keep": false },
+        { "id": "b", "depth": 0, "temp": true, "keep": false },
+        { "id": "c", "depth": 0, "temp": false, "keep": false }
+      ],
+      "shown": ["a", "c"],
+      "hidden": 1
+    },
+    {
+      "name": "a keep row brings its ancestors past the cap",
+      "cap": 2,
+      "rows": [
+        { "id": "p", "depth": 0, "temp": false, "keep": false },
+        { "id": "q", "depth": 1, "temp": true, "keep": false },
+        { "id": "r", "depth": 2, "temp": false, "keep": true },
+        { "id": "s", "depth": 0, "temp": false, "keep": false }
+      ],
+      "shown": ["p", "q", "r"],
+      "hidden": 1
+    },
+    {
+      "name": "a row whose ancestors overflow the cap is skipped",
+      "cap": 2,
+      "rows": [
+        { "id": "a", "depth": 0, "temp": false, "keep": false },
+        { "id": "b", "depth": 1, "temp": false, "keep": false },
+        { "id": "c", "depth": 2, "temp": false, "keep": false },
+        { "id": "d", "depth": 0, "temp": false, "keep": false }
+      ],
+      "shown": ["a", "b"],
+      "hidden": 2
+    },
+    {
+      "name": "all temp shows the first row",
+      "cap": 5,
+      "rows": [
+        { "id": "a", "depth": 0, "temp": true, "keep": false },
+        { "id": "b", "depth": 0, "temp": true, "keep": false }
+      ],
+      "shown": ["a"],
+      "hidden": 1
+    }
+  ],
+  "keepShown": [
+    { "branch": {}, "hasPr": false, "sessionLive": false, "keep": false },
+    { "branch": {}, "hasPr": true, "sessionLive": false, "keep": true },
+    { "branch": {}, "hasPr": false, "sessionLive": true, "keep": true },
+    { "branch": { "rebaseInProgress": true }, "hasPr": false, "sessionLive": false, "keep": true },
+    { "branch": { "worktreeOp": "creating" }, "hasPr": false, "sessionLive": false, "keep": true },
+    { "branch": { "worktreeError": "boom" }, "hasPr": false, "sessionLive": false, "keep": true },
+    {
+      "branch": { "dirty": [{ "code": " M", "path": "a" }] },
+      "hasPr": false,
+      "sessionLive": false,
+      "keep": true
+    },
+    {
+      "branch": {
+        "setup": {
+          "state": "running",
+          "startedAt": 1,
+          "finishedAt": null,
+          "exitCode": null,
+          "note": ""
+        }
+      },
+      "hasPr": false,
+      "sessionLive": false,
+      "keep": true
+    }
+  ],
+  "needsYou": [
+    {
+      "name": "task waits rank above branch waits, ties oldest first",
+      "nowMs": 10000000,
+      "tasks": [
+        {
+          "id": "t1",
+          "branchIds": ["b1", "b2"],
+          "needsYou": true,
+          "orchestrator": { "state": "off", "waiting": 2 },
+          "reminder": { "kind": "step", "step": "build", "at": 9000000 }
+        },
+        {
+          "id": "t2",
+          "branchIds": ["b3"],
+          "sandboxDenial": { "sessionId": "s9", "op": "write", "target": "/etc", "at": 1000 }
+        }
+      ],
+      "branches": [
+        {
+          "id": "b1",
+          "taskId": "t1",
+          "kind": "mine",
+          "name": "feat/b1",
+          "basePendingFrom": "main",
+          "upstreamAhead": 1,
+          "integration": [{ "target": "dev", "status": "stale", "note": "", "recorded": true }]
+        },
+        {
+          "id": "b2",
+          "taskId": "t1",
+          "kind": "mine",
+          "name": "feat/b2",
+          "dirty": [{ "code": " M", "path": "a" }],
+          "upstream": "refs/remotes/origin/b2",
+          "setup": {
+            "state": "failed",
+            "startedAt": 100,
+            "finishedAt": 4100,
+            "exitCode": 1,
+            "note": ""
+          }
+        },
+        {
+          "id": "b3",
+          "taskId": "t2",
+          "kind": "mine",
+          "name": "feat/b3",
+          "tip": "aaaaaaa",
+          "ahead": 0
+        }
+      ],
+      "unattached": [
+        {
+          "codeRepoId": "r",
+          "path": "/w/x",
+          "branch": "feat/x",
+          "candidates": ["t2"],
+          "seenAt": 2000
+        }
+      ],
+      "sessions": [
+        {
+          "id": "s1",
+          "taskId": "t1",
+          "branchId": "b2",
+          "mode": "headless",
+          "state": "stopped",
+          "lastActiveAt": 5000000
+        },
+        {
+          "id": "s2",
+          "taskId": "t2",
+          "branchId": "b3",
+          "mode": "tui",
+          "state": "running",
+          "activity": "input",
+          "lastActiveAt": 8000000
+        },
+        {
+          "id": "s3",
+          "taskId": "t2",
+          "branchId": "b3",
+          "mode": "tui",
+          "state": "running",
+          "activity": "working",
+          "lastActiveAt": 100
+        },
+        {
+          "id": "s4",
+          "taskId": "t2",
+          "branchId": "b3",
+          "mode": "headless",
+          "state": "stopped",
+          "unseen": true,
+          "lastActiveAt": 7000000
+        }
+      ],
+      "changeRequests": {
+        "b1": { "number": 7, "state": "open", "checksState": "failure" },
+        "b3": { "number": 8, "state": "open", "checksState": "success" }
+      },
+      "approvalTaskIds": ["t1"],
+      "expect": [
+        { "id": "requests:t1", "action": "Open", "branchId": "", "sessionId": "", "ageMs": null },
+        {
+          "id": "setup:b2",
+          "action": "See error",
+          "branchId": "b2",
+          "sessionId": "",
+          "ageMs": 9995900
+        },
+        {
+          "id": "approval:t1",
+          "action": "Approve",
+          "branchId": "",
+          "sessionId": "",
+          "ageMs": null
+        },
+        {
+          "id": "question:s2",
+          "action": "Open",
+          "branchId": "b3",
+          "sessionId": "s2",
+          "ageMs": 2000000
+        },
+        {
+          "id": "sandbox:t2",
+          "action": "Acknowledge",
+          "branchId": "",
+          "sessionId": "s9",
+          "ageMs": 9999000
+        },
+        { "id": "review:t1", "action": "Open", "branchId": "", "sessionId": "", "ageMs": null },
+        { "id": "ci:b1", "action": "Open", "branchId": "b1", "sessionId": "", "ageMs": null },
+        { "id": "rebase:b1", "action": "Open", "branchId": "b1", "sessionId": "", "ageMs": null },
+        {
+          "id": "uncommitted:b2",
+          "action": "Open",
+          "branchId": "b2",
+          "sessionId": "s1",
+          "ageMs": 5000000
+        },
+        { "id": "push:b1", "action": "Open", "branchId": "b1", "sessionId": "", "ageMs": null },
+        {
+          "id": "idle:s3",
+          "action": "Open",
+          "branchId": "b3",
+          "sessionId": "s3",
+          "ageMs": 9999900
+        },
+        {
+          "id": "finished:s4",
+          "action": "Open",
+          "branchId": "b3",
+          "sessionId": "s4",
+          "ageMs": 3000000
+        },
+        {
+          "id": "unattached:t2:/w/x",
+          "action": "Attach",
+          "branchId": "",
+          "sessionId": "",
+          "ageMs": 9998000
+        },
+        { "id": "pr:b3", "action": "Open", "branchId": "b3", "sessionId": "", "ageMs": null },
+        {
+          "id": "stale:b1:dev",
+          "action": "Re-merge",
+          "branchId": "b1",
+          "sessionId": "",
+          "ageMs": null
+        },
+        { "id": "stopped:t1", "action": "Open", "branchId": "", "sessionId": "", "ageMs": 1000000 }
+      ]
+    }
+  ]
+}

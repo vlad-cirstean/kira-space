@@ -70,6 +70,29 @@ impl WaitKind {
         }
     }
 
+    /// The catalog key of the kind's label.
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::RequestQueued => "space.ade.needs.kind.requestQueued.label",
+            Self::SetupFailed => "space.ade.needs.kind.setupFailed.label",
+            Self::Approval => "space.ade.needs.kind.approval.label",
+            Self::SandboxBlocked => "space.ade.needs.kind.sandboxBlocked.label",
+            Self::ReviewRequested => "space.ade.needs.kind.reviewRequested.label",
+            Self::CiFailed => "space.ade.needs.kind.ciFailed.label",
+            Self::RebasePending => "space.ade.needs.kind.rebasePending.label",
+            Self::Uncommitted => "space.ade.needs.kind.uncommitted.label",
+            Self::PushPending => "space.ade.needs.kind.pushPending.label",
+            Self::IdleLong => "space.ade.needs.kind.idleLong.label",
+            Self::Finished => "space.ade.needs.kind.finished.label",
+            Self::WorktreeUnattached => "space.ade.needs.kind.worktreeUnattached.label",
+            Self::CiRunning => "space.ade.needs.kind.ciRunning.label",
+            Self::PrAwaitingMerge => "space.ade.needs.kind.prAwaitingMerge.label",
+            Self::StaleMerge => "space.ade.needs.kind.staleMerge.label",
+            Self::Stopped => "space.ade.needs.kind.stopped.label",
+            Self::Question => "common.kind.question.label",
+        }
+    }
+
     pub fn tone(self) -> WaitTone {
         match self {
             Self::SetupFailed | Self::CiFailed => WaitTone::Error,
@@ -90,6 +113,20 @@ impl WaitKind {
             Self::WorktreeUnattached => NeedsAction::Attach,
             Self::StaleMerge => NeedsAction::ReMerge,
             _ => NeedsAction::Open,
+        }
+    }
+}
+
+impl NeedsAction {
+    /// The web's name of the action.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Open => "Open",
+            Self::Approve => "Approve",
+            Self::SeeError => "See error",
+            Self::ReMerge => "Re-merge",
+            Self::Acknowledge => "Acknowledge",
+            Self::Attach => "Attach",
         }
     }
 }

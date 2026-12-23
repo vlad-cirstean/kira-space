@@ -1,0 +1,4 @@
+{
+  "extends": "../unit/tsconfig.json",
+  "include": ["*.ts", "../unit/support/adeV2Fixtures.ts", "../../../../packages/workbench/env.d.ts"]
+}
