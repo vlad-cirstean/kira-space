@@ -7,6 +7,7 @@ use kira_terminal as _;
 use serde as _;
 
 // Window.
+mod notify;
 mod window;
 
 // Settings, approvals, restore, operations.
@@ -38,7 +39,8 @@ impl Slice for ShellSlice {
     }
 
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
-        let host = cx.new(|cx| settings::SettingsHost::new(&win.key, window, cx));
-        vec![host.into()]
+        let settings = cx.new(|cx| settings::SettingsHost::new(&win.key, window, cx));
+        let notify = cx.new(|cx| notify::AgentNotifyHost::new(win, window, cx));
+        vec![settings.into(), notify.into()]
     }
 }

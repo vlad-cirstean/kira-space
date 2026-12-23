@@ -1,7 +1,7 @@
 //! The only reader of `Backend::events`: clones of the receiver share one queue, so a second reader
 //! would steal events. Handlers run on the foreground thread, in arrival order.
 
-use gpui::{App, AppContext as _, Entity, EventEmitter, Global, Subscription};
+use gpui::{AnyWindowHandle, App, AppContext as _, Entity, EventEmitter, Global, Subscription};
 use kira_backend::message::{Event, Events};
 use kira_backend::{BackendGone, CallError};
 use kira_wire::Channel;
@@ -39,6 +39,19 @@ pub struct Push<T> {
     /// Set when the event is for the focused window only.
     pub focused: bool,
     pub payload: Result<T, serde_json::Error>,
+}
+
+impl<T> Push<T> {
+    /// Whether the window `handle`, known to the backend as `key`, takes this event. With no
+    /// window named it is the active one's, and with none active a sole window's.
+    pub fn reaches(&self, key: &str, handle: AnyWindowHandle, cx: &App) -> bool {
+        match &self.window {
+            Some(window) => window == key,
+            None => cx
+                .active_window()
+                .map_or_else(|| cx.windows().len() == 1, |active| active == handle),
+        }
+    }
 }
 
 /// Starts reading `events`. Once, before the first subscriber.

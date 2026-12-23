@@ -315,14 +315,7 @@ impl SettingsHost {
         }
         let (key, opened) = (window_key.to_owned(), model.clone());
         subscriptions.push(hub::subscribe(MENU_OPEN_SETTINGS, cx, move |push, cx| {
-            let ours = match &push.window {
-                Some(window) => *window == key,
-                // With no active window, a sole window takes it.
-                None => cx
-                    .active_window()
-                    .map_or_else(|| cx.windows().len() == 1, |w| w == handle),
-            };
-            if ours {
+            if push.reaches(&key, handle, cx) {
                 opened.update(cx, |m, cx| m.open(cx));
             }
         }));

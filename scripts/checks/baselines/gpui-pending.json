@@ -1,5 +1,5 @@
 {
-  "base": "2f753a0295bc479082a6d881bd78410669db21b5",
+  "base": "c111690d266672ce7e8587265b1fe9ed36c85474",
   "metrics": {
     "ade-agent-context.spec.ts › Save sends the text with the loaded hash": 1,
     "ade-agent-context.spec.ts › a broken file shows its line and the last-good note": 1,
@@ -1331,12 +1331,7 @@
     "session-restore.spec.ts › nothing ready: no claim and no dialog": 1,
     "session-restore.spec.ts › the X closes the dialog and restores nothing": 1,
     "session-restore.spec.ts › unchecking Resume unchecks and disables Continue; a required Continue stays checked": 1,
-    "settings-agent-notify.spec.ts › Save writes the changed notify leaves and reset restores a default": 1,
-    "settings-agent-notify.spec.ts › a window reports its focus at boot": 1,
-    "settings-agent-notify.spec.ts › contract: reveal-task switches to the Agents module": 1,
     "settings-agent-notify.spec.ts › contract: reveal-terminal switches to the Terminal module and shows that tab": 1,
-    "settings-agent-notify.spec.ts › every notification switch starts on and the master switch gates the four others": 1,
-    "settings-agent.spec.ts › the Claude Code switch saves agent.keepAwakeWithAgents with the dialog": 1,
     "settings-capture.spec.ts › Save writes the toggle": 1,
     "settings-capture.spec.ts › a bare key is ignored and Backspace clears with an inline error": 1,
     "settings-capture.spec.ts › a failed registration shows the OS reason and a push updates the status": 1,

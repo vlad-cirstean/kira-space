@@ -473,14 +473,7 @@ fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Sub
     let run = |channel: Channel<()>, id: ShortcutId, cx: &mut App| {
         let key = win.key.clone();
         hub::subscribe(channel, cx, move |push, cx| {
-            let ours = match &push.window {
-                Some(window) => *window == key,
-                // With no active window, a sole one takes it.
-                None => cx
-                    .active_window()
-                    .map_or_else(|| cx.windows().len() == 1, |active| active == handle),
-            };
-            if ours {
+            if push.reaches(&key, handle, cx) {
                 Commands::run(handle, id, cx);
             }
         })

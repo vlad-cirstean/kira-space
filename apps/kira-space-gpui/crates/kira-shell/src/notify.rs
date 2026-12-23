@@ -1,0 +1,131 @@
+//! Tells the backend what this window shows, so that no note is raised for the viewed tab, and
+//! shows what a clicked note names.
+
+use gpui::{Context, Empty, Entity, IntoElement, Render, Subscription, Window};
+use kira_core::agents::FocusReport;
+use kira_core::mode::{ModeStore, PERSIST_DELAY};
+use kira_core::slices::SliceWindow;
+use kira_core::tabs::kinds::{SCRIPT_RUN, TERMINAL};
+use kira_core::tabs::store::TabsStore;
+use kira_core::timer::Debounce;
+use kira_core::workspace::{WorkspaceStore, is_repo_workspace};
+use kira_query::hub;
+use kira_wire::channels::{AGENT_REVEAL_TASK, AGENT_REVEAL_TERMINAL};
+
+pub(crate) struct AgentNotifyHost {
+    key: String,
+    mode: Entity<ModeStore>,
+    tabs: Entity<TabsStore>,
+    workspace: Entity<WorkspaceStore>,
+    report: Debounce<Self>,
+    sent: Option<FocusReport>,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl AgentNotifyHost {
+    pub(crate) fn new(win: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let stores = &win.stores;
+        let mut subscriptions = vec![
+            cx.observe_in(&stores.mode, window, |this, _, window, cx| {
+                this.changed(window, cx);
+            }),
+            cx.observe_in(&stores.tabs, window, |this, _, window, cx| {
+                this.changed(window, cx);
+            }),
+            cx.observe_in(&stores.workspace, window, |this, _, window, cx| {
+                this.changed(window, cx);
+            }),
+            cx.observe_window_activation(window, |this, window, cx| this.changed(window, cx)),
+        ];
+        let handle = window.window_handle();
+        let weak = cx.weak_entity();
+        subscriptions.push(hub::subscribe(AGENT_REVEAL_TASK, cx, {
+            let (weak, key) = (weak.clone(), win.key.clone());
+            move |push, cx| {
+                if push.reaches(&key, handle, cx) {
+                    weak.update(cx, |this, cx| {
+                        this.mode.update(cx, |m, cx| m.set_mode("ade", cx));
+                    })
+                    .ok();
+                }
+            }
+        }));
+        let key = win.key.clone();
+        subscriptions.push(hub::subscribe(
+            AGENT_REVEAL_TERMINAL,
+            cx,
+            move |push, cx| {
+                if !push.reaches(&key, handle, cx) {
+                    return;
+                }
+                let Ok(event) = push.payload else { return };
+                weak.update(cx, |this, cx| this.reveal_terminal(&event.terminal_id, cx))
+                    .ok();
+            },
+        ));
+        let mut host = Self {
+            key: win.key.clone(),
+            mode: stores.mode.clone(),
+            tabs: stores.tabs.clone(),
+            workspace: stores.workspace.clone(),
+            report: Debounce::new(PERSIST_DELAY),
+            sent: None,
+            _subscriptions: subscriptions,
+        };
+        host.changed(window, cx);
+        host
+    }
+
+    fn reveal_terminal(&mut self, id: &str, cx: &mut Context<Self>) {
+        let tabs = self.tabs.read(cx);
+        let Some(key) = tabs.tab(id).map(|tab| tabs.key_of(tab)) else {
+            return;
+        };
+        if key == "automations" {
+            self.mode.update(cx, |m, cx| m.set_mode("automations", cx));
+        } else {
+            if is_repo_workspace(&key) {
+                self.workspace
+                    .update(cx, |w, cx| w.activate_workspace(&key, cx));
+            }
+            self.mode.update(cx, |m, cx| m.set_mode("git", cx));
+        }
+        self.tabs.update(cx, |t, cx| t.activate(id, cx));
+    }
+
+    fn shown(&self, window: &Window, cx: &Context<Self>) -> FocusReport {
+        let module = self.mode.read(cx).active().to_owned();
+        let tabs = self.tabs.read(cx);
+        let visible = self.workspace.read(cx).visible_workspace(cx);
+        let tab = tabs.active_id(&visible).and_then(|id| tabs.tab(id));
+        let terminal = tab.filter(|tab| module != "ade" && tab.kind == TERMINAL);
+        let run = tab.filter(|tab| module == "automations" && tab.kind == SCRIPT_RUN);
+        FocusReport {
+            focused: window.is_window_active(),
+            active_terminal_id: terminal.map(|tab| tab.id.clone()).unwrap_or_default(),
+            ade_task_id: String::new(),
+            active_script_run_id: run
+                .and_then(|tab| tab.state.get("runId")?.as_str())
+                .unwrap_or_default()
+                .to_owned(),
+            module,
+        }
+    }
+
+    fn changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let report = self.shown(window, cx);
+        if self.sent.as_ref() == Some(&report) {
+            return;
+        }
+        self.report.call(cx, move |this, cx| {
+            report.send(&this.key, cx);
+            this.sent = Some(report.clone());
+        });
+    }
+}
+
+impl Render for AgentNotifyHost {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Empty
+    }
+}
