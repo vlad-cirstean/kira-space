@@ -8,6 +8,7 @@ mod fk;
 mod history;
 mod menu;
 mod privacy;
+mod run_state;
 pub(crate) mod source;
 mod sql;
 mod tips;
@@ -19,24 +20,28 @@ use std::rc::Rc;
 use gpui::prelude::*;
 use gpui::{App, Context, Entity, SharedString, Subscription, Task, Window, div};
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
+use kira_core::oplog::OpLog;
 use kira_core::settings::SettingsStore;
 use kira_core::shortcuts::{Scope as KeyScope, ShortcutId};
 use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{Redraw, TabIcon, TabKind};
 use kira_grid::{GridEvent, GridView, RowSource};
+use kira_i18n::Translator;
 use kira_i18n::messages::catalog::studio;
 use kira_query::client;
 use kira_studio::data::{self, Read, Scope};
 use kira_studio::engine::EngineError;
 use kira_studio::page::{Page, TabularPage};
 use kira_studio::pending::{Pending, RowIndex};
-use kira_studio::view_op::{Failed, Move, PagedState, Status};
+use kira_studio::view_op::{Failed, Move, PagedState, Status, text_sort_terms};
 use kira_studio::{Connections, path};
 use kira_ui::controls::{
     AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
 };
+use kira_ui::timer::Interval;
 use kira_ui::{mark, text};
 use kira_wire::Json;
 use kira_wire::bridge::{TREE_SERVICE_DESCRIBE, TreeDescribeArgs};
@@ -188,6 +193,9 @@ pub(crate) struct DataView {
     fk_preview: Option<fk::Preview>,
     /// Dropping it stops waiting for the reply.
     loading: Option<Task<()>>,
+    tr: Translator,
+    /// Redraws the elapsed time while an op of this tab runs.
+    tick: Option<Interval>,
     counting: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
 }
@@ -238,13 +246,22 @@ impl DataView {
                 view.on_grid(*event, window, cx);
             }),
             cx.subscribe_in(&jump, window, |view, input, event, window, cx| {
-                if matches!(event, InputEvent::PressEnter { .. }) {
-                    let typed = input.read(cx).value().trim().parse::<i64>().ok();
+                let typed = input.read(cx).value().trim().parse::<i64>().ok();
+                let apply = match event {
+                    InputEvent::PressEnter { .. } => true,
+                    // Leaving a changed field applies it; a tab switch does not.
+                    InputEvent::Blur => typed != Some(view.page_index + 1) && view.on_screen(cx),
+                    _ => false,
+                };
+                if apply {
                     view.jump_to(typed, window, cx);
                 }
             }),
         ];
         subscriptions.extend(filters.subscribe(window, cx));
+        if let Some(log) = Shared::<OpLog>::try_get(cx) {
+            subscriptions.push(cx.observe(&log, |_, _, cx| cx.notify()));
+        }
         let find = find::Find::new(window, cx);
         subscriptions.push(find.subscribe(window, cx));
         let default = SettingsStore::get(cx).data.default_page_size;
@@ -278,6 +295,8 @@ impl DataView {
             columns_key: None,
             fk_preview: None,
             loading: None,
+            tr: Translator::new(Clock::locale(cx).clone()),
+            tick: None,
             counting: None,
             _subscriptions: subscriptions,
         };
@@ -411,7 +430,7 @@ impl DataView {
         self.shown = next;
         let meta = Meta {
             tips: self.column_tips(cx),
-            sort: self.sort.clone(),
+            sort: shown_sort(self.sort.as_ref(), rows.page()),
             foreign,
             referenced,
             badges: (
@@ -420,10 +439,11 @@ impl DataView {
             ),
             masks: self.privacy.masks.clone(),
             shown: self.shown.clone(),
+            first_row: u64::try_from(self.page_index * self.page_size).unwrap_or(0),
             scan: self.find.scan.clone(),
             current: self.current_match(),
         };
-        let empty = say(studio::COMMON_NO_MATCHING_ROWS_EMPTY, cx);
+        let empty = say(studio::COMMON_NO_ROWS_EMPTY, cx);
         let source: Rc<dyn RowSource> = Rc::new(PageSource::new(
             rows,
             order,
@@ -746,10 +766,6 @@ impl Render for DataView {
             let strip = alert(AlertVariant::Info).strip(true).child(text(why));
             root = root.child(mark("mask-preview-strip", strip));
         }
-        if self.shown.as_ref().is_some_and(|s| s.is_empty()) && self.pending.inserts().is_empty() {
-            let none = say(studio::COMMON_NO_MATCHING_ROWS_EMPTY, cx);
-            root = root.child(mark("grid-no-matching-rows", div().child(text(none))));
-        }
         if let Some(error) = &self.state.error {
             let strip = alert(AlertVariant::Error)
                 .strip(true)
@@ -769,8 +785,25 @@ impl Render for DataView {
         let coloured = SettingsStore::get(cx).appearance.row_coloring;
         self.grid
             .update(cx, |grid, cx| grid.set_coloured(coloured, cx));
-        let grid = div().flex_1().min_h_0().child(self.grid.clone());
+        let grid = div()
+            .relative()
+            .flex_1()
+            .min_h_0()
+            .child(self.grid.clone())
+            .children(self.no_matches(cx));
         root.child(mark("data-grid", grid))
             .children(self.fk_preview_popover(cx))
+    }
+}
+
+/// The sort the headers show: typed text as far as it names columns of the page.
+fn shown_sort(sort: Option<&SortSpec>, page: &TabularPage) -> Option<SortSpec> {
+    let sort = sort?;
+    match &sort.text {
+        Some(text) => {
+            let names: Vec<&str> = page.columns.iter().map(|c| c.name.as_str()).collect();
+            tools::sort_by(text_sort_terms(text, &names))
+        }
+        None => Some(sort.clone()),
     }
 }

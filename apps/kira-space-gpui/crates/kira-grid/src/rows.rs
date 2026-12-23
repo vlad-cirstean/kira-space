@@ -172,6 +172,7 @@ impl GridView {
             .data("column", meta.key.clone())
             .selected(selected)
             .masked(value.masked)
+            .flag("active", head)
             .flag("pending", value.staged);
         cell.into_any_element()
     }
@@ -200,6 +201,8 @@ impl GridView {
         // Drawn last: it covers cells scrolled under it.
         let gutter = div()
             .id("gutter")
+            // A press here must not reach the cell scrolled beneath.
+            .block_mouse_except_scroll()
             .absolute()
             .top_0()
             .left_0()
@@ -293,12 +296,14 @@ fn cell_mark(state: RowState) -> &'static str {
     }
 }
 
-/// The mark over a cell the search found.
+/// The mark over a cell the search found. The current match is a match too.
 fn hit(found: Match) -> Option<impl IntoElement> {
-    let test = match found {
+    let current = match found {
         Match::None => return None,
-        Match::Found => "grid-search-match",
-        Match::Current => "grid-search-match-current",
+        Match::Found => false,
+        Match::Current => true,
     };
-    Some(mark(test, div().absolute().inset_0()))
+    let fill = || div().absolute().inset_0();
+    let inner = current.then(|| mark("grid-search-match-current", fill()));
+    Some(mark("grid-search-match", fill().children(inner)))
 }

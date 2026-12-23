@@ -33,6 +33,7 @@ impl GridView {
         let all = self.all_selected();
         let corner = div()
             .id("select-all")
+            .block_mouse_except_scroll()
             .absolute()
             .top_0()
             .left_0()

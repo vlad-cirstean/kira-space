@@ -6,11 +6,14 @@ use gpui::{
 };
 use gpui_component::input::{Input, InputEvent, InputState};
 use kira_core::view::hue::hue;
+use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
+use kira_studio::page::Strategy;
 use kira_studio::view_op::{Move, Status};
 use kira_studio::{Connections, path};
-use kira_ui::controls::{BadgeVariant, ButtonVariant, action_button, badge};
+use kira_ui::controls::{BadgeVariant, ButtonVariant, Tone, action_button, badge, status_dot};
 use kira_ui::forms::{ToggleItem, form_input, toggle_group};
+use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::model::{SortSpec, SortTerm};
 use serde_json::json;
@@ -98,7 +101,7 @@ pub(crate) fn sort_by(terms: Vec<SortTerm>) -> Option<SortSpec> {
 }
 
 impl DataView {
-    fn on_screen(&self, cx: &gpui::App) -> bool {
+    pub(super) fn on_screen(&self, cx: &gpui::App) -> bool {
         self.tabs
             .read(cx)
             .tab(&self.tab_id)
@@ -257,7 +260,7 @@ impl DataView {
         }
         let keys = self.meta.as_ref().map(|m| m.primary_key.join(", "));
         if let Some(names) = keys.filter(|k| !k.is_empty()) {
-            let args = [("names", kira_i18n::Arg::from(names.as_str()))];
+            let args = [("names", Arg::from(names.as_str()))];
             let label = say_with(studio::GRID_PRIMARY_KEY_STATUS, &args, cx);
             let chip = badge("grid-pk-chip")
                 .label(label)
@@ -291,13 +294,66 @@ impl DataView {
                 let total = meta.columns.len();
                 let shown = self.projection.as_ref().map_or(total, Vec::len);
                 let args = [
-                    ("shown", kira_i18n::Arg::from(shown as i64)),
-                    ("total", kira_i18n::Arg::from(total as i64)),
+                    ("shown", Arg::from(shown as i64)),
+                    ("total", Arg::from(total as i64)),
                 ];
                 say_with(studio::GRID_COLUMNS_SHOWN_TOOLTIP, &args, cx).into()
             }
             None => say(studio::COMMON_COLUMNS_LABEL, cx),
         };
+        let strategy =
+            self.rows
+                .as_ref()
+                .map_or("offset", |rows| match rows.page().position.strategy {
+                    Strategy::Keyset => "keyset",
+                    Strategy::Offset => "offset",
+                    Strategy::Cursor => "cursor",
+                    Strategy::OffsetWindow => "offsetWindow",
+                    Strategy::Batch => "batch",
+                });
+        let pager = div()
+            .flex()
+            .items_center()
+            .gap_1()
+            .child(
+                button("pager-first", "chevron-left-double", "First page".into())
+                    .disabled(!has_page || page == 0)
+                    .on_press(press(|view, window, cx| {
+                        view.go(Some(Move::to(0, view.page_size)), window, cx);
+                    })),
+            )
+            .child(
+                button("pager-prev", "chevron-left", "Previous page".into())
+                    .disabled(!has_page || page == 0)
+                    .on_press(press(|view, window, cx| {
+                        let to = view.state.previous(view.page_index, view.page_size);
+                        view.go(to, window, cx);
+                    })),
+            )
+            .child(
+                mark(
+                    "pager-page-input",
+                    div().w(px(56.0)).child(Input::new(&self.jump)),
+                )
+                .text_input(self.jump.read(cx).value()),
+            )
+            .child(text(self.of_total(cx)))
+            .child(
+                button("pager-next", "chevron-right", "Next page".into())
+                    .disabled(!self.state.has_more)
+                    .on_press(press(|view, window, cx| {
+                        let to = view.state.next(view.page_index, view.page_size);
+                        view.go(to, window, cx);
+                    })),
+            )
+            .child(
+                button("pager-last", "chevron-right-double", "Last page".into())
+                    .disabled(last.is_none())
+                    .on_press(press(|view, window, cx| {
+                        let to = view.state.last(view.page_size);
+                        view.go(to, window, cx);
+                    })),
+            );
         let mut bar = div()
             .flex()
             .flex_wrap()
@@ -324,62 +380,22 @@ impl DataView {
                 .disabled(!loading)
                 .on_press(press(|view, _, cx| view.stop(cx))),
             )
-            .child(
-                button("pager-first", "chevron-left-double", "First page".into())
-                    .disabled(!has_page || page == 0)
-                    .on_press(press(|view, window, cx| {
-                        view.go(Some(Move::to(0, view.page_size)), window, cx);
-                    })),
-            )
-            .child(
-                button("pager-prev", "chevron-left", "Previous page".into())
-                    .disabled(!has_page || page == 0)
-                    .on_press(press(|view, window, cx| {
-                        let to = view.state.previous(view.page_index, view.page_size);
-                        view.go(to, window, cx);
-                    })),
-            )
-            .child(mark(
-                "pager-page-input",
-                div().w(px(56.0)).child(Input::new(&self.jump)),
-            ))
-            .child(
-                button("pager-next", "chevron-right", "Next page".into())
-                    .disabled(!self.state.has_more)
-                    .on_press(press(|view, window, cx| {
-                        let to = view.state.next(view.page_index, view.page_size);
-                        view.go(to, window, cx);
-                    })),
-            )
-            .child(
-                button("pager-last", "chevron-right-double", "Last page".into())
-                    .disabled(last.is_none())
-                    .on_press(press(|view, window, cx| {
-                        let to = view.state.last(view.page_size);
-                        view.go(to, window, cx);
-                    })),
-            )
+            .child(separator())
+            .child(mark("pager", pager).data("pagination", strategy))
             .child(self.page_sizes(size, cx))
             .child(
-                button(
-                    "toolbar-count",
-                    "symbol-numeric",
-                    say(studio::GRID_COUNT_TOOLTIP, cx),
-                )
-                .pending(self.counting.is_some())
-                .on_press(press(|view, _, cx| view.count(cx))),
+                button("toolbar-count", "symbol-numeric", self.count_tooltip(cx))
+                    .pending(self.counting.is_some())
+                    .on_press(press(|view, _, cx| view.count(cx))),
             )
             .child(
                 button("toolbar-columns", "list-flat", columns_tip)
                     .disabled(!has_page)
-                    .data(
-                        "indicator",
-                        if self.projection.is_some() || !self.column_order.is_empty() {
-                            "true"
-                        } else {
-                            "false"
-                        },
-                    )
+                    .content(div().children(
+                        (self.projection.is_some() || !self.column_order.is_empty()).then(|| {
+                            status_dot(Tone::Info, false, None).data("slot", "status-dot")
+                        }),
+                    ))
                     .on_press(press(|view, window, cx| {
                         view.open_columns(window.mouse_position(), window, cx);
                     })),
@@ -481,12 +497,58 @@ impl DataView {
                     .on_press(press(|view, window, cx| view.commit(window, cx))),
                 );
         }
+        bar = bar.child(self.run_state(cx));
         let mut wrap = div().child(mark("data-toolbar", bar));
         wrap = wrap.children(self.columns_menu(cx));
         if let Some(preview) = self.preview_panel(cx) {
             wrap = wrap.child(preview);
         }
         wrap.into_any_element()
+    }
+
+    /// The pages the last count gives, after the page number.
+    fn of_total(&self, cx: &mut Context<Self>) -> gpui::SharedString {
+        let total = self.state.last(self.page_size).map(|to| to.page_index + 1);
+        let total = total.map_or_else(|| Arg::from("?"), Arg::from);
+        let args = [("value", Arg::from("")), ("total", total)];
+        say_with(common::OF_TOTAL_LABEL, &args, cx)
+            .trim()
+            .to_owned()
+            .into()
+    }
+
+    /// A failed refresh keeps the old count; a failed first count has none to keep.
+    fn count_tooltip(&self, cx: &mut Context<Self>) -> gpui::SharedString {
+        let error = self.state.count_error.as_deref();
+        let Some(count) = self.state.count else {
+            return match error {
+                Some(error) => say_with(
+                    studio::COMMON_COUNT_FAILED_TOOLTIP,
+                    &[("error", Arg::from(error))],
+                    cx,
+                )
+                .into(),
+                None => say(studio::GRID_COUNT_TOOLTIP, cx),
+            };
+        };
+        let total = if count.exact {
+            studio::GRID_COUNT_EXACT_TOOLTIP
+        } else {
+            studio::GRID_COUNT_APPROX_TOOLTIP
+        };
+        let mut parts = vec![counted(total, count.value as i64, cx).to_string()];
+        if count.stale {
+            parts.push(say(studio::GRID_COUNT_STALE_TOOLTIP, cx).to_string());
+        }
+        if let Some(error) = error {
+            let args = [("error", Arg::from(error))];
+            parts.push(say_with(
+                studio::GRID_COUNT_REFRESH_FAILED_TOOLTIP,
+                &args,
+                cx,
+            ));
+        }
+        parts.join(". ").into()
     }
 
     fn delete_tooltip(&mut self, marked: &[usize], cx: &mut Context<Self>) -> gpui::SharedString {
@@ -499,7 +561,7 @@ impl DataView {
         } else if marked.is_empty() {
             say(studio::GRID_SELECT_ROWS_FIRST_TOOLTIP, cx)
         } else {
-            let count = [("count", kira_i18n::Arg::from(marked.len() as i64))];
+            let count = [("count", Arg::from(marked.len() as i64))];
             say_with(studio::GRID_DELETE_ROWS_LABEL, &count, cx).into()
         }
     }
@@ -580,4 +642,15 @@ impl DataView {
     pub(super) fn end_editing_before_redraw(&mut self, cx: &mut Context<Self>) {
         self.edit.clear(&self.grid, cx);
     }
+}
+
+fn separator() -> impl IntoElement {
+    mark(
+        "toolbar-separator",
+        div()
+            .flex_none()
+            .w(px(1.0))
+            .h(px(14.0))
+            .bg(colours::BORDER.hsla()),
+    )
 }

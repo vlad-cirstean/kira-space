@@ -13,7 +13,7 @@ use kira_grid::{Pos, Selection};
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::search::{Query, Scan};
-use kira_ui::controls::{ActionButton, ButtonVariant, action_button};
+use kira_ui::controls::{ActionButton, ButtonVariant, action_button, empty_state};
 use kira_ui::forms::form_input;
 use kira_ui::timer::Interval;
 use kira_ui::{mark, text};
@@ -86,13 +86,38 @@ impl DataView {
 
     fn close_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.find.open = false;
-        self.find.query.text.clear();
+        self.find.query = Query::default();
         self.find.filter_rows = false;
         self.find
             .input
             .update(cx, |input, cx| input.set_value("", window, cx));
         self.research(cx);
         self.grid.update(cx, |grid, cx| grid.focus(window, cx));
+    }
+
+    /// Covers the grid when the search filters every loaded row away.
+    pub(super) fn no_matches(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let none = self.shown.as_ref().is_some_and(|rows| rows.is_empty())
+            && self.pending.inserts().is_empty();
+        if !none {
+            return None;
+        }
+        let view = cx.entity().downgrade();
+        let show_all = action_button("grid-show-all-rows")
+            .label(say(studio::SEARCH_SHOW_ALL_ROWS_LABEL, cx))
+            .variant(ButtonVariant::Dialog)
+            .on_press(move |_, cx| {
+                view.update(cx, |view, cx| {
+                    view.find.filter_rows = false;
+                    view.redraw(false, cx);
+                })
+                .ok();
+            });
+        let panel = empty_state(say(studio::COMMON_NO_MATCHING_ROWS_EMPTY, cx))
+            .icon("table")
+            .child(show_all);
+        let note = div().absolute().inset_0().child(panel);
+        Some(mark("grid-no-matching-rows", note).into_any_element())
     }
 
     fn research(&mut self, cx: &mut Context<Self>) {

@@ -45,6 +45,8 @@ pub(crate) struct Meta {
     pub(crate) masks: Option<Rc<Masks>>,
     /// The page rows shown, when a search filters them; inserted rows follow.
     pub(crate) shown: Option<Rc<Vec<usize>>>,
+    /// Rows on the pages before this one.
+    pub(crate) first_row: u64,
     pub(crate) scan: Option<Rc<RefCell<Scan>>>,
     /// Display position of the current match.
     pub(crate) current: Option<(usize, usize)>,
@@ -164,6 +166,12 @@ impl PageSource {
 impl RowSource for PageSource {
     fn columns(&self) -> &[GridColumn] {
         &self.columns
+    }
+
+    fn gutter(&self, row: u64) -> SharedString {
+        (self.meta.first_row + self.record(row) + 1)
+            .to_string()
+            .into()
     }
 
     fn record(&self, row: u64) -> u64 {
@@ -305,7 +313,8 @@ impl RowSource for PageSource {
     }
 
     fn empty(&self) -> Option<SharedString> {
-        Some(self.empty.clone())
+        // A search that filters every row away says so itself.
+        self.meta.shown.is_none().then(|| self.empty.clone())
     }
 }
 

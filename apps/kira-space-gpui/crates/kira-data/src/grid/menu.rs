@@ -185,7 +185,13 @@ impl DataView {
         cx: &mut Context<Self>,
     ) {
         let row = self.data_row(row);
-        let items = if matches!(self.grid.read(cx).selection(), Selection::Rows { .. }) {
+        // Inside a selection of several cells the menu acts on all of its rows.
+        let several = match self.grid.read(cx).selection() {
+            Selection::None => false,
+            Selection::Cells { anchor, head } => anchor != head,
+            Selection::Rows { .. } | Selection::Columns { .. } => true,
+        };
+        let items = if several {
             self.row_items(row, window, cx)
         } else {
             self.cell_items(row, column, window, cx)
@@ -205,7 +211,9 @@ impl DataView {
         };
         let shown = self.shown_at(row, column).unwrap_or_default();
         let snapshot = self.snapshots(&[row], &[column]);
-        let json = rows_to_json(&snapshot);
+        // One cell copies as the bare JSON value.
+        let null = self.value_at(row, column).is_none();
+        let json = serde_json::to_string(&(!null).then_some(&shown)).unwrap_or_default();
         let cell_said = copied(&snapshot, studio::COPY_CELL_ANNOUNCE, cx);
         let header_said = say(studio::COPY_WITH_HEADER_ANNOUNCE, cx);
         let json_said = copied(&snapshot, common::COPY_COPIED_JSON_ANNOUNCE, cx);
@@ -322,7 +330,9 @@ impl DataView {
         let tsv_said = copied(&snapshots, studio::COPY_TSV_ANNOUNCE, cx);
         let csv_said = copied(&snapshots, studio::COPY_CSV_ANNOUNCE, cx);
         let json_said = copied(&snapshots, common::COPY_COPIED_JSON_ANNOUNCE, cx);
-        let formats = vec![
+        // The copy chord takes a row selection only: over cells it copies the cells.
+        let by_rows = matches!(self.grid.read(cx).selection(), Selection::Rows { .. });
+        let mut formats = vec![
             with(
                 item(
                     "copy-rows-tsv",
@@ -355,6 +365,9 @@ impl DataView {
                 },
             ),
         ];
+        if !by_rows && let Some(MenuItem::Item { shortcut, .. }) = formats.first_mut() {
+            *shortcut = None;
+        }
         let count = marked.len() as i64;
         let editable = self.can_edit(cx);
         let changed = !self.edit.committing
