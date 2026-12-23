@@ -1,14 +1,9 @@
 //! Git state of the open repos.
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
-use async_channel as _;
-use gpui as _;
-use kira_backend as _;
-use kira_core as _;
-use kira_query as _;
-use serde as _;
 use serde_json as _;
 
+pub mod client;
 pub mod detail;
 pub mod diff;
 pub mod graph;
