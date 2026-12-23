@@ -13,8 +13,7 @@ Playwright's browser. GPUI runs them against `kira-testhost`: no browser, no win
 | Call matcher contract | `driver/calls.ts` |
 | Part names for what web marks with a class only | `driver/parts.ts` |
 
-While specs are converted, `api` resolves to `surfaceTransitional.ts` (Playwright's own types).
-`apps/kira-space/tsconfig.neutral.json` maps it to the strict `surface.ts` and prints the residue.
+`api` resolves to `surface.ts`, so `bun run typecheck:tests` refuses anything only a browser has.
 
 The driver is per run: `apps/kira-space/playwright.gpui.config.ts` sets `KIRA_UI_DRIVER=gpui`, which only the
 fixtures read. `bun run test:ui:gpui [--blank] [playwright args]` builds the host and runs that config.
