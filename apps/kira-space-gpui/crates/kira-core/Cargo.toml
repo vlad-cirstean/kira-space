@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+async-channel.workspace = true
 gpui.workspace = true
 jiff.workspace = true
 kira-backend.workspace = true

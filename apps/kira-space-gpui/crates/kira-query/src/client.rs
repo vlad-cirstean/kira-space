@@ -4,7 +4,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{App, Global};
-use kira_backend::{Backend, Call};
+use kira_backend::message::StreamName;
+use kira_backend::{Backend, Call, CallError, Stream};
 use kira_wire::Method;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -60,6 +61,11 @@ pub fn install(backend: Arc<dyn Backend>, cx: &mut App) {
 /// One uncached call, for writes and commands. Views use a query or a mutation instead.
 pub fn call<A: Serialize, R: DeserializeOwned>(method: Method<A, R>, args: A, cx: &App) -> Call<R> {
     cx.global::<Client>().backend.call(method, args)
+}
+
+/// Opens one stream of the app's backend; `core::streams` runs requests over it.
+pub fn open_stream(name: StreamName, cx: &App) -> Result<Stream, CallError> {
+    cx.global::<Client>().backend.open_stream(name)
 }
 
 /// Marks every answer under `prefix` stale; those with a reader are fetched again.

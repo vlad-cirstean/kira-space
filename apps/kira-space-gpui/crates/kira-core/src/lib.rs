@@ -24,6 +24,7 @@ pub mod settings;
 pub mod shortcuts;
 pub mod slices;
 pub mod stores;
+pub mod streams;
 pub mod tabs;
 pub mod terminals;
 #[cfg(test)]

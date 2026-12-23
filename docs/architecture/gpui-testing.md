@@ -274,11 +274,12 @@ positions and sizes (window 1440 x 960, absolute boxes), with the same behaviour
 `crates/kira-testhost`, layer `test`. One app context is a `TestAppContext` with the platform's own text system,
 the bundled Inter and JetBrains Mono, reduced motion and GPUI leak detection.
 
-Views: `grid` (arguments of `examples/grid`) and `probe` (no arguments), one case per driver contract item, in
-`src/views/probe.rs`. A new view is one arm in `src/views/mod.rs`. `open` installs a fixed `kira_core::clock::Clock` at `now` (UTC, locale `en-US`),
+Views: `app` (`kira-app`'s window over the fake backend, what most specs open), `grid` (arguments of `examples/grid`)
+and `probe` (no arguments), one case per driver contract item, in `src/views/probe.rs`. A new view is one arm in `src/views/mod.rs`. `open` installs a fixed `kira_core::clock::Clock` at `now` (UTC, locale `en-US`),
 and a `MemoryStorage` of `storage` as `kira_core::persisted::Persisted`. Each storage value is parsed as JSON, or kept
 as a string when it is not JSON. `close` returns what the app wrote, a string as itself and anything else as JSON text,
-and the next `open` starts from it. `windowKey` is `Env::window_key`; the `probe` root shows it as `data-window-key`.
+and the next `open` starts from it. For `app`, `close` drops the app's globals before the leak check.
+`windowKey` is `Env::window_key`; the `probe` root shows it as `data-window-key`.
 
 Choices the wire leaves open:
 
