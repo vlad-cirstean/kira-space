@@ -14,6 +14,7 @@ import {
   historyCommentHits,
   idRegistryHits,
   menuShortcutHits,
+  messageHits,
   migrationHits,
   modelLiteralHits,
   neutralTokenHits,
@@ -815,6 +816,18 @@ describe('N26 code under test', () => {
     expect(underTestHits(spec, "test.skip(isGpui, 'gpui only');")).toHaveLength(1);
     expect(underTestHits(spec, "if (driver === 'web') return;")).toHaveLength(1);
     expect(underTestHits(spec, "const conn = { driver: 'local' };")).toEqual([]);
+  });
+});
+
+describe('N29 message catalog', () => {
+  const view = 'apps/kira-space-gpui/crates/kira-git/src/view.rs';
+  test('a hand-made message is refused outside kira-i18n', () => {
+    const line = 'use kira_i18n::message::Message; let m = Message::new("git.x.y", "text");';
+    expect(messageHits(view, line)).toHaveLength(1);
+    expect(messageHits(view, 'let m = Message::new(frame);')).toEqual([]);
+    expect(messageHits('apps/kira-space-gpui/crates/kira-i18n/src/messages.rs', line)).toEqual([]);
+    expect(messageHits(view, 'tr.t(catalog::git::X, &[]);')).toEqual([]);
+    expect(messageHits(view, '// Message::new(...) is not used')).toEqual([]);
   });
 });
 

@@ -88,6 +88,9 @@ UI rules every surface follows: copy, i18n, consistency, pickers, uniformity.
 - To add a locale, copy en.json to <locale>.json keeping keys, placeholders and plural branches, register it in packages/theme/src/i18n/index.ts messages, add it to CopyLocale, and add a switch in settings.
 - Monaco, SlickGrid and xterm need their own locale packs when adding a locale.
 
+- GPUI app: `kira-i18n` reads the same `en.json`. `build.rs` writes one constant per key, `catalog::<top key>::<REST_OF_KEY>` (camelCase to SNAKE_CASE; two keys with one name fail the build), so a missing key is a compile error; N29 refuses a hand-made `Message` elsewhere. `Translator::t` takes named `Arg`s: a `Count` is grouped in the locale and `count` picks the branch, as on the web. A parameter missing at a call panics in debug builds and shows `{name}` in release. `check-catalog.ts --unused` counts `module::NAME` uses in `.rs` files.
+- GPUI formats: `kira-i18n::format` ports `format.ts` and `number.ts` with `now` and the zone as arguments. `testdata/format-cases.json` (written by `crates/kira-i18n/scripts/format-cases.ts` under Bun, `en-US` and `de-DE`, zones UTC and Europe/Berlin) is read by the crate's tests and by `format.spec.ts`. Known ICU differences, ignored by the comparison on punctuation only: `formatDateTime` (Bun joins date and time with ` at ` and a plain space before AM/PM, ICU4X with `, ` and U+202F), `formatWeekdayDate` and `formatZonedWeekdayClock` (comma and period around the weekday). `formatCurrency` knows the dollar's place only as prefix (`$0.42`) or, for `de` and the languages that follow its pattern, suffix (`0,42 $`); the symbol itself is always `$`.
+
 ### Consistency conventions (P266)
 
 - Consistency conventions are enforced by guards: scripts/check-ui-primitives.sh (U72-U82), scripts/check-conventions.ts (N1-N23), internal/conventiontest (G1-G3, G5-G8), Biome noConsole, golangci sloglint.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Code convention guard N1-N28. Every hit fails; only N28 has a lower-only baseline.
+ * Code convention guard N1-N29. Every hit fails; only N28 has a lower-only baseline.
  *
  * N1 file names (.ts camelCase, .vue PascalCase). N2 no `.test.ts`. N3 no util/utils/helpers
  * folder. N4 Pinia id is the export name minus `use`/`create` and `Store`. N5 event names are
@@ -77,6 +77,9 @@
  * `scripts/checks/specNeutral.ts` holds the rule; it has no allow list. A page script or CDP call
  * sits in a helper or a test tagged `@web`, and `@web` is a tag, not title text. The same
  * run checks the spec lock and that the GPUI pending list only shrinks.
+ *
+ * N29 UI text of the GPUI app is a constant of the generated catalog (`kira_i18n::messages::catalog`):
+ * outside `crates/kira-i18n/` no Rust builds a `Message` by hand, so a missing key stays a compile error.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -1935,8 +1938,34 @@ function collectHits(): Hit[] {
 }
 
 // N29: message catalog of the GPUI app.
+const N29_OWNER = /^apps\/kira-space-gpui\/crates\/kira-i18n\//;
+const N29_HAND_MADE = /\bMessage::new\s*\(/;
+
+/** UI text is a generated catalog constant; a hand-made `Message` skips the missing-key error. */
+export function messageHits(path: string, source: string): Hit[] {
+  if (!N26_RUST.test(path) || N29_OWNER.test(path) || !source.includes('kira_i18n')) return [];
+  const hits: Hit[] = [];
+  source.split('\n').forEach((line, i) => {
+    if (/^\s*(?:\/\/|\/\*|\*\s)/.test(line) || !N29_HAND_MADE.test(line)) return;
+    hits.push({
+      rule: 'N29',
+      path: `${path}:${i + 1}`,
+      message: 'a message is a constant of kira_i18n::messages::catalog, never built by hand',
+    });
+  });
+  return hits;
+}
+
 function catalogHits(): Hit[] {
-  return [];
+  const listed = Bun.spawnSync(['git', 'ls-files', '-z', '--', 'apps/kira-space-gpui/*.rs'], {
+    cwd: REPO_ROOT,
+  });
+  const hits: Hit[] = [];
+  for (const path of new TextDecoder().decode(listed.stdout).split('\0').filter(Boolean)) {
+    const file = join(REPO_ROOT, path);
+    if (existsSync(file)) hits.push(...messageHits(path, readFileSync(file, 'utf8')));
+  }
+  return hits;
 }
 
 // N30: wall time and zone come from the app's clock.
