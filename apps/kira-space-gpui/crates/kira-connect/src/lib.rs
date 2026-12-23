@@ -1,22 +1,60 @@
 //! Connections: the project tree and the connection dialogs.
 
-// Declared ahead of their first use: Cargo denies an unused dependency.
-use gpui as _;
-use gpui_component as _;
-use kira_backend as _;
-use kira_i18n as _;
-use kira_query as _;
-use kira_studio as _;
-use kira_ui as _;
-use kira_wire as _;
-use serde_json as _;
+mod dialogs;
+mod engines;
+mod file_dialog;
+mod menu;
+mod new_dialog;
+mod panel;
+mod row;
+mod uri;
 
-use kira_core::slices::Slice;
+use std::rc::Rc;
+
+use gpui::{AnyView, App, AppContext as _, Window};
+use kira_core::boot::{BootPhase, BootStep};
+use kira_core::slices::{ModuleDef, Slice, SliceWindow};
+use kira_i18n::messages::catalog::studio;
+use kira_studio::{Connections, tree::Tree};
 
 pub struct ConnectSlice;
 
 impl Slice for ConnectSlice {
     fn name(&self) -> &'static str {
         "connect"
+    }
+
+    fn boot_steps(&self) -> Vec<BootStep> {
+        vec![BootStep {
+            name: "connections",
+            phase: BootPhase::BeforeMount,
+            run: Rc::new(|cx: &mut App| {
+                Tree::shared(cx);
+                let hydrate = Connections::shared(cx).update(cx, |c, cx| c.hydrate(cx));
+                cx.spawn(async move |_| hydrate.await.map_err(Into::into))
+            }),
+        }]
+    }
+
+    fn modules(&self) -> Vec<ModuleDef> {
+        let mut module = ModuleDef::new("studio", studio::MODE_STUDIO_LABEL, "database");
+        module.panel = Some(Rc::new(
+            |win: &SliceWindow, window: &mut Window, cx: &mut App| -> AnyView {
+                let dialogs = dialogs::Dialogs::of(&win.key, cx);
+                let mode = win.stores.mode.clone();
+                let tabs = win.stores.tabs.clone();
+                cx.new(|cx| panel::ProjectPanel::new(dialogs, mode, tabs, window, cx))
+                    .into()
+            },
+        ));
+        vec![module]
+    }
+
+    fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
+        let dialogs = dialogs::Dialogs::of(&win.key, cx);
+        vec![
+            cx.new(|cx| dialogs::ConnectHost::new(dialogs, window, cx))
+                .into(),
+        ]
     }
 }
