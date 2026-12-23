@@ -18,7 +18,7 @@ export interface Row extends Value {
 }
 
 // Differences kept on purpose. Each has a reason; anything else fails the run.
-export const ACCEPTED: { match: (v: Value) => boolean; reason: string }[] = [
+const ACCEPTED: { match: (v: Value) => boolean; reason: string }[] = [
   {
     match: (v) => v.node.endsWith(' PK') && v.prop.startsWith('text '),
     reason:

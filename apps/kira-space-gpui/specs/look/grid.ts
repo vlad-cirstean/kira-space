@@ -6,13 +6,13 @@ import { hex, run, type Value } from './table';
 
 const SPIKE = `${ROOT}/examples/grid/testdata/spike-grid.json`;
 
-export interface WebText {
+interface WebText {
   text: string;
   rect: { x: number; y: number; w: number; h: number };
   fontSize: number;
   color: string;
 }
-export interface WebNode {
+interface WebNode {
   id: string;
   rect: { x: number; y: number; w: number; h: number };
   background: string;
@@ -46,10 +46,10 @@ export const GRID_CASES: GridCase[] = [
   },
 ];
 
-export const gridArgs = (extra: string[]) => ['--fixture', SPIKE, '--no-status', ...extra];
-export const shotEnv = (window: string) => ({ KIRA_POC_WINDOW: window, KIRA_POC_NO_HOVER: '1' });
+const gridArgs = (extra: string[]) => ['--fixture', SPIKE, '--no-status', ...extra];
+const shotEnv = (window: string) => ({ KIRA_POC_WINDOW: window, KIRA_POC_NO_HOVER: '1' });
 
-export const pick = (list: NodeInfo[], id: string) => list.find((n) => n.id === id);
+const pick = (list: NodeInfo[], id: string) => list.find((n) => n.id === id);
 
 const compareGrid = async (c: GridCase, web: WebState): Promise<Value[]> => {
   const app: App = await launch('grid', gridArgs(c.args), shotEnv(c.window));
