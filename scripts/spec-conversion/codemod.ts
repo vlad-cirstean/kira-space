@@ -301,7 +301,13 @@ function elementRead(
   return undefined;
 }
 
-function clipboardUse(
+// Callee names this pass recognises in spec source.
+const PAGE_PASTEBOARD = {
+  read: 'navigator.clipboard.readText',
+  write: 'navigator.clipboard.writeText',
+};
+
+function navigatorCall(
   e: NonNullable<ReturnType<typeof evaluation>>,
   on: string,
   source: string,
@@ -309,10 +315,10 @@ function clipboardUse(
 ): string | undefined {
   if (e.body.type !== 'CallExpression') return undefined;
   const callee = dotted(e.body.callee);
-  if (callee === 'navigator.clipboard.readText' && e.params === 0 && e.args.length === 0) {
+  if (callee === PAGE_PASTEBOARD.read && e.params === 0 && e.args.length === 0) {
     return `${use.local(WEB, 'clipboard')}.read(${on})`;
   }
-  if (callee !== 'navigator.clipboard.writeText') return undefined;
+  if (callee !== PAGE_PASTEBOARD.write) return undefined;
   const [value] = e.body.arguments as Node[];
   if (!value) return undefined;
   let written: Node | undefined;
@@ -329,7 +335,7 @@ const reads: Pass = (source, ast, use) => {
     const e = evaluation(node);
     if (!e) return;
     const on = source.slice(e.receiver.start, e.receiver.end);
-    let text = clipboardUse(e, on, source, use);
+    let text = navigatorCall(e, on, source, use);
     if (!text && e.param && e.args.length === 0) text = elementRead(e, on, use);
     if (text) edits.push({ start: node.start, end: node.end, text });
   });

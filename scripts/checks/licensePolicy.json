@@ -355,6 +355,9 @@
       "golang.org/x/time": {
         "reviewed": "baseline"
       },
+      "golang.org/x/tools": {
+        "reviewed": "2026-12-23"
+      },
       "google.golang.org/grpc": {
         "reviewed": "baseline"
       },
