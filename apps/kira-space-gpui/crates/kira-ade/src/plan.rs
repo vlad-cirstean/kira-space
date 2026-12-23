@@ -7,22 +7,29 @@ use std::collections::{HashMap, HashSet};
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     Context, Div, InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, WindowId,
+    div, px,
 };
 use kira_ade_state::board::calendar::LATER;
 use kira_ade_state::board::needs::{WaitKind, WaitTone};
+use kira_core::behaviour::action::AsyncAction;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
+use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::client::Keep;
+use kira_query::client::{self, Keep};
+use kira_query::error::error_text;
 use kira_query::key::Key;
 use kira_query::query::Query;
-use kira_ui::controls::{BadgeVariant, ButtonVariant, action_button, badge};
-use kira_ui::overlay::{tooltip, tooltip_card};
+use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::overlay::{ToastData, ToastKind, tooltip, tooltip_card};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
-use kira_wire::adewire::{Board, ChangeRequestsResult, HistoryResult, ReposResult, SessionsResult};
+use kira_wire::adewire::{
+    Board, ChangeRequestsResult, HistoryResult, RefreshArgs, RemoteOpError, ReposResult,
+    SessionsResult,
+};
 use kira_wire::approvals::Item;
 use kira_wire::bridge;
 
@@ -66,6 +73,7 @@ pub(crate) struct PlanView {
     show_all: bool,
     show_history: bool,
     scroll: ScrollHandle,
+    refresh: AsyncAction,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -92,6 +100,7 @@ impl PlanView {
             show_all: false,
             show_history: false,
             scroll: ScrollHandle::new(),
+            refresh: AsyncAction::default(),
             _subscriptions: subscriptions,
         }
     }
@@ -172,7 +181,6 @@ impl PlanView {
             &[("tasks", Arg::Text(tasks)), ("count", count(days))],
         );
         let load = {
-            let view = view.clone();
             action_button("ade-load-history")
                 .label(history_label)
                 .icon("history")
@@ -185,6 +193,18 @@ impl PlanView {
                     });
                 })
         };
+        div()
+            .flex()
+            .flex_row()
+            .gap_2()
+            .p_2()
+            .child(load)
+            .child(self.refresh_button(model, cx))
+    }
+
+    /// "Load all" and "Collapse" below the bands.
+    fn footer(&self, model: &PlanModel, cx: &mut Context<Self>) -> Div {
+        let view = cx.entity();
         let show_all = move |show: bool| {
             let view = view.clone();
             move |_: &mut Window, cx: &mut gpui::App| {
@@ -202,6 +222,7 @@ impl PlanView {
             );
             action_button("ade-load-all")
                 .label(label)
+                .icon("arrow-down")
                 .on_press(show_all(true))
         });
         let collapse = model.can_collapse.then(|| {
@@ -212,16 +233,110 @@ impl PlanView {
             );
             action_button("ade-collapse")
                 .label(label)
+                .icon("fold")
                 .on_press(show_all(false))
         });
         div()
             .flex()
-            .flex_row()
+            .flex_col()
             .gap_2()
-            .p_2()
-            .child(load)
+            .py_2()
             .children(more)
             .children(collapse)
+    }
+
+    fn refresh_button(
+        &self,
+        model: &PlanModel,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let view = cx.entity();
+        let tip = if model.updating.is_empty() {
+            t(cx, common::REFRESH_ALL_LABEL, &[])
+        } else {
+            let repos = model.updating.join(", ");
+            t(
+                cx,
+                space::ADE_PLAN_REFRESH_ALL_UPDATING_TOOLTIP,
+                &[("repos", Arg::Text(repos))],
+            )
+        };
+        let mut button = action_button("ade-refresh-all")
+            .label(t(cx, common::REFRESH_ALL_LABEL, &[]))
+            .icon("refresh")
+            .size(ButtonSize::KiraIcon)
+            .pending(self.refresh.pending())
+            .tooltip(tooltip_card(tip))
+            .on_press(move |window, cx| {
+                let window = window.window_handle().window_id();
+                view.update(cx, |this, cx| this.refresh_all(window, cx));
+            });
+        if !model.updating.is_empty() {
+            button = button.data("updating", "true");
+        }
+        button
+    }
+
+    /// Fetches every repo the board holds; a failure is a toast per repo.
+    fn refresh_all(&mut self, window: WindowId, cx: &mut Context<Self>) {
+        let Some(board) = self.queries.as_ref().and_then(|q| q.board.state(cx).data) else {
+            return;
+        };
+        let ids: Vec<String> = board.repos.iter().map(|r| r.code_repo_id.clone()).collect();
+        let args = RefreshArgs {
+            code_repo_ids: ids.clone(),
+        };
+        self.refresh.run(
+            cx,
+            |this: &mut Self| &mut this.refresh,
+            move |cx| {
+                let call = client::call(bridge::ADE_TASK_SERVICE_REFRESH, (args,), cx);
+                async move { Ok(call.await) }
+            },
+            move |result, this, cx| {
+                let failures: Vec<(String, String)> = match result {
+                    Ok(done) => done
+                        .repos
+                        .into_iter()
+                        .filter_map(|repo| {
+                            let error = repo.error?;
+                            Some((repo.code_repo_id, remote_error_text(&error, cx)))
+                        })
+                        .collect(),
+                    Err(error) => {
+                        let message = error_text(&error);
+                        ids.into_iter().map(|id| (id, message.clone())).collect()
+                    }
+                };
+                this.fail(window, failures, cx);
+            },
+        );
+        cx.notify();
+    }
+
+    fn fail(&self, window: WindowId, failures: Vec<(String, String)>, cx: &mut Context<Self>) {
+        let Some(overlays) = OverlayRegistry::of(window, cx) else {
+            return;
+        };
+        let repos = self
+            .queries
+            .as_ref()
+            .and_then(|q| q.repos.state(cx).data)
+            .map(|r| r.repos.clone())
+            .unwrap_or_default();
+        for (code_repo_id, message) in failures {
+            let title = t(
+                cx,
+                common::DASH_PAIR_LABEL,
+                &[
+                    ("first", Arg::Text(model::repo_label(&repos, &code_repo_id))),
+                    ("second", Arg::Text(message)),
+                ],
+            );
+            overlays.toasts.update(cx, |toasts, cx| {
+                toasts.push(ToastData::new(ToastKind::Error, title), None, cx);
+            });
+        }
     }
 
     fn card(&self, card: &Card, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -472,7 +587,8 @@ impl Render for PlanView {
                         .flex()
                         .flex_col()
                         .px_2()
-                        .children(bands),
+                        .children(bands)
+                        .child(self.footer(model, cx)),
                 )
             }
             (None, Some(error)) => content.child(mark(
@@ -491,4 +607,19 @@ impl Render for PlanView {
         };
         mark("ade-plan", content).scroll(&self.scroll)
     }
+}
+
+/// The remote's own words when it sent any.
+fn remote_error_text(error: &RemoteOpError, cx: &gpui::App) -> String {
+    let Some(remote) = error.remote_message.as_ref().filter(|m| !m.is_empty()) else {
+        return error.message.clone();
+    };
+    t(
+        cx,
+        common::DASH_PAIR_LABEL,
+        &[
+            ("first", Arg::Text(error.message.clone())),
+            ("second", Arg::Text(remote.clone())),
+        ],
+    )
 }

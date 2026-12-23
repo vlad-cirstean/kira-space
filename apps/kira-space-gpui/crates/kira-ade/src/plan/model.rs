@@ -74,6 +74,8 @@ pub(super) struct PlanModel {
     pub(super) can_collapse: bool,
     pub(super) history_count: usize,
     pub(super) history_days: i64,
+    /// Repos whose facts are past the deadline.
+    pub(super) updating: Vec<String>,
 }
 
 pub(super) struct Inputs<'a> {
@@ -99,7 +101,7 @@ fn local_day(ms: i64, cx: &App) -> String {
     format!("{}-{:02}-{:02}", date.year(), date.month(), date.day())
 }
 
-fn repo_label(repos: &[Repo], code_repo_id: &str) -> String {
+pub(super) fn repo_label(repos: &[Repo], code_repo_id: &str) -> String {
     let repo = repos.iter().find(|r| r.code_repo_id == code_repo_id);
     repo.map(|r| {
         if r.nickname.is_empty() {
@@ -336,6 +338,13 @@ impl PlanModel {
             can_collapse: timeline.can_collapse,
             history_count: timeline.history_count,
             history_days: settings.history_days,
+            updating: inputs
+                .board
+                .repos
+                .iter()
+                .filter(|r| r.updating)
+                .map(|r| repo_label(inputs.repos, &r.code_repo_id))
+                .collect(),
         }
     }
 }
