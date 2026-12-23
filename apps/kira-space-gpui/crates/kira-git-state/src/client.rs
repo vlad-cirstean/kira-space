@@ -196,6 +196,12 @@ impl GitWindow {
         once
     }
 
+    /// Done once the window reset is; a stream opens only after it.
+    pub fn when_ready(&mut self, cx: &mut Context<Self>) -> Task<Result<(), CallError>> {
+        let ready = self.ready(cx);
+        cx.spawn(async move |_, _| ready.get().await.unwrap_or(Ok(())))
+    }
+
     /// Calls `method` after the window reset. Dropping the task cancels the call.
     pub fn call<A, R>(
         &mut self,
