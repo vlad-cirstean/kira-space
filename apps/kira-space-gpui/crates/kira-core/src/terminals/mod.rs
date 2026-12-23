@@ -5,5 +5,6 @@ pub mod mobile;
 pub mod registry;
 
 pub use registry::{
-    AdoptedOutput, DRAIN_LIMIT_BYTES, Output, Status, TerminalSession, Terminals, canonical_path,
+    AdoptedOutput, Adoption, DRAIN_LIMIT_BYTES, Output, Status, TerminalSession, Terminals,
+    canonical_path,
 };

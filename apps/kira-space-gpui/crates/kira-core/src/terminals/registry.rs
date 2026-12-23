@@ -61,6 +61,15 @@ pub struct AdoptedOutput {
     pub error: String,
 }
 
+/// One [`Terminals::begin_adopt`], named again to [`Terminals::fail_adopt`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Adoption {
+    /// The terminal is running, so its output is to be taken over.
+    pub running: bool,
+    /// Set for a claim.
+    claim: Option<u64>,
+}
+
 #[derive(Default)]
 struct Drain {
     chunks: VecDeque<Vec<u8>>,
@@ -91,6 +100,9 @@ pub struct Terminals {
     /// Source-window screens waiting for the new sink; written first, exempt from the cap.
     snapshots: HashMap<String, String>,
     last_size: HashMap<String, (i64, i64)>,
+    /// The claim that made each claimed entry. A status event changes the entry, not this.
+    claims: HashMap<String, u64>,
+    next_claim: u64,
 }
 
 impl Terminals {
@@ -113,6 +125,8 @@ impl Terminals {
     /// Registers a launching session before any await, so a mount meanwhile sees one and opens
     /// no second.
     pub fn register(&mut self, tab_id: &str, code_repo_id: &str, cwd: &str, command: &str) {
+        // A launch owns the entry from now: a claim that fails later leaves it.
+        self.claims.remove(tab_id);
         self.sessions.insert(
             tab_id.to_owned(),
             TerminalSession {
@@ -172,6 +186,7 @@ impl Terminals {
         self.routed_end.remove(tab_id);
         self.adopting.remove(tab_id);
         self.snapshots.remove(tab_id);
+        self.claims.remove(tab_id);
     }
 
     /// One terminal event: bytes to a sink or the drain, the end noted, the status applied.
@@ -308,8 +323,8 @@ impl Terminals {
         self.apply_status(tab_id, result.exited, result.exit_code, &result.error);
     }
 
-    /// Target side of a tab move: re-creates the entry. Returns whether the terminal is running
-    /// and so must take over its output; the caller then calls Adopt (or Claim) and
+    /// Target side of a tab move: re-creates the entry. When the answer says the terminal is
+    /// running, it must take over its output: the caller then calls Adopt (or Claim) and
     /// [`Terminals::replay_adopted`], or [`Terminals::fail_adopt`] on error. A claim of an id
     /// that already has a session does nothing and returns `None`.
     pub fn begin_adopt(
@@ -318,7 +333,7 @@ impl Terminals {
         size: (i64, i64),
         snapshot: &str,
         claim: bool,
-    ) -> Option<bool> {
+    ) -> Option<Adoption> {
         if claim && self.sessions.contains_key(&entry.tab_id) {
             return None;
         }
@@ -326,26 +341,31 @@ impl Terminals {
         let running = entry.status == Status::Running;
         self.last_size.insert(tab_id.clone(), size);
         self.sessions.insert(tab_id.clone(), entry);
+        let claim = claim.then(|| {
+            self.next_claim += 1;
+            self.claims.insert(tab_id.clone(), self.next_claim);
+            self.next_claim
+        });
         if !snapshot.is_empty() {
             self.snapshots.insert(tab_id.clone(), snapshot.to_owned());
         }
         if running {
             self.adopting.insert(tab_id, Vec::new());
         }
-        Some(running)
+        Some(Adoption { running, claim })
     }
 
     /// A refused claim leaves no trace unless a launch registered the id meanwhile; a failed
     /// move marks the session failed.
-    pub fn fail_adopt(&mut self, entry: &TerminalSession, claim: bool, error: String) {
-        self.adopting.remove(&entry.tab_id);
-        if claim {
-            if self.sessions.get(&entry.tab_id) == Some(entry) {
-                self.forget(&entry.tab_id);
+    pub fn fail_adopt(&mut self, tab_id: &str, adoption: Adoption, error: String) {
+        self.adopting.remove(tab_id);
+        if let Some(claim) = adoption.claim {
+            if self.claims.get(tab_id) == Some(&claim) {
+                self.forget(tab_id);
             }
             return;
         }
-        self.fail(&entry.tab_id, error);
+        self.fail(tab_id, error);
     }
 
     /// Status a moving terminal reports: one the backend says is not live is never sent as
@@ -435,7 +455,10 @@ mod tests {
             error: None,
             shell: String::new(),
         };
-        assert_eq!(t.begin_adopt(entry, (80, 24), "", false), Some(true));
+        assert!(
+            t.begin_adopt(entry, (80, 24), "", false)
+                .is_some_and(|a| a.running)
+        );
         // Two live chunks arrive while the Adopt call is out; the held buffer covers up to 10.
         t.receive(out("a", b"old", Some(8)));
         t.receive(out("a", b"new", Some(14)));
@@ -482,8 +505,14 @@ mod tests {
             error: None,
             shell: String::new(),
         };
-        t.begin_adopt(entry.clone(), (1, 1), "", true);
-        t.fail_adopt(&entry, true, "no".into());
+        let adoption = t.begin_adopt(entry, (1, 1), "", true).unwrap();
+        // A status event before the refusal changes the entry, not whose it is.
+        t.receive(Output {
+            terminal_id: "b".into(),
+            exited: true,
+            ..Output::default()
+        });
+        t.fail_adopt("b", adoption, "no".into());
         assert!(t.session("b").is_none());
     }
 

@@ -1,7 +1,8 @@
 //! Ctrl-click file links in terminal output: resolve and open through the backend, with the
 //! session's cwd as fallback for an exited terminal.
 
-use gpui::App;
+use gpui::{App, Task};
+use kira_backend::CallError;
 use kira_query::client;
 use kira_wire::bridge::{
     OPENED_FILES_SERVICE_TERMINAL_OPEN, OPENED_FILES_SERVICE_TERMINAL_RESOLVE,
@@ -65,19 +66,17 @@ pub fn open(
     .detach();
 }
 
-/// The subset of `paths` that exist, in the terminal's cwd.
-pub async fn resolve(
+/// The subset of `paths` that exist, in the terminal's cwd. The call is sent at once.
+pub fn resolve(
     terminal_id: &str,
     fallback_cwd: &str,
     paths: Vec<String>,
     cx: &App,
-) -> Result<Vec<String>, kira_backend::CallError> {
-    client::call(
+) -> Task<Result<Vec<String>, CallError>> {
+    let call = client::call(
         OPENED_FILES_SERVICE_TERMINAL_RESOLVE,
         (resolve_args(terminal_id, fallback_cwd, paths),),
         cx,
-    )
-    .wait()
-    .await
-    .map(|result| result.paths)
+    );
+    cx.spawn(async move |_| call.wait().await.map(|result| result.paths))
 }
