@@ -94,12 +94,17 @@ struct State {
 
 pub struct Fake {
     state: Arc<Mutex<State>>,
-    ids: AtomicU64,
     events: Events,
     opened: (
         async_channel::Sender<FakeStream>,
         async_channel::Receiver<FakeStream>,
     ),
+}
+
+/// Call ids never repeat in one process, whichever fake made the call.
+fn next_id() -> u64 {
+    static IDS: AtomicU64 = AtomicU64::new(1);
+    IDS.fetch_add(1, Ordering::Relaxed)
 }
 
 fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
@@ -122,7 +127,6 @@ impl Fake {
                 close_action: CloseAction::CLOSE,
                 ..State::default()
             })),
-            ids: AtomicU64::new(1),
             events,
             opened: async_channel::unbounded(),
         })
@@ -277,7 +281,7 @@ impl Fake {
                 format!("the fake has no answer for {method}"),
             ))));
         }
-        let id = self.ids.fetch_add(1, Ordering::Relaxed);
+        let id = next_id();
         let (tx, rx) = async_channel::bounded(1);
         state.open.waiting.insert(id, tx);
         state.open.made.push(OpenCall {
@@ -317,7 +321,7 @@ impl Backend for Fake {
                 Err(error) => Call::ready(Err(CallError::Remote(error))),
             },
             Some(Answer::Hold) => {
-                let id = self.ids.fetch_add(1, Ordering::Relaxed);
+                let id = next_id();
                 let (tx, rx) = async_channel::bounded(1);
                 lock(&self.state).held.insert(id, (method.into(), tx));
                 let state = self.state.clone();
