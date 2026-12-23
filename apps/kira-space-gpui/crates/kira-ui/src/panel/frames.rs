@@ -233,11 +233,7 @@ impl SettingsFrame {
         self
     }
 
-    #[must_use]
-    pub fn on_select(mut self, f: impl Fn(&str, &mut Window, &mut App) + 'static) -> Self {
-        self.on_select = Some(Rc::new(f));
-        self
-    }
+    on_select_method!();
 }
 
 impl RenderOnce for SettingsFrame {

@@ -1,5 +1,7 @@
 //! Shared GPUI views: element marks and the widgets that carry them.
 
+#[macro_use]
+mod builder;
 pub mod controls;
 pub mod fonts;
 pub mod forms;

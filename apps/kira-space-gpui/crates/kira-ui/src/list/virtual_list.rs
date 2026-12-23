@@ -42,17 +42,7 @@ impl ListRow {
         }
     }
 
-    #[must_use]
-    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
-        self.label = Some(label.into());
-        self
-    }
-
-    #[must_use]
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
+    label_disabled_methods!();
 
     fn nav(&self) -> NavRow {
         NavRow {

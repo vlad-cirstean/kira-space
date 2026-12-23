@@ -121,18 +121,7 @@ pub fn text_input(testid: impl Into<SharedString>, state: &Entity<InputState>) -
 }
 
 impl TextInput {
-    /// The name a spec finds the input by.
-    #[must_use]
-    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
-        self.label = Some(label.into());
-        self
-    }
-
-    #[must_use]
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
+    label_disabled_methods!();
 }
 
 impl RenderOnce for TextInput {
