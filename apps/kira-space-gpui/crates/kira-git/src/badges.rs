@@ -1,5 +1,6 @@
 //! The ref badges of a commit row and the text a row is announced as.
 
+use crate::list::RowMetrics;
 use gpui::{
     AnyElement, App, IntoElement as _, ParentElement as _, SharedString, Styled as _, div, px,
 };
@@ -144,12 +145,20 @@ fn change_request_badge(requests: &[ChangeRequestRecord], cx: &App) -> Option<An
 pub(crate) fn ref_badges(
     decorations: &[DecorationRef],
     requests: &[ChangeRequestRecord],
+    metrics: RowMetrics,
     cx: &App,
 ) -> Option<AnyElement> {
     if decorations.is_empty() && requests.is_empty() {
         return None;
     }
-    let mut line = div().flex().items_center().gap(px(lengths::S_2)).min_w_0();
+    // The badges fill their line: a tall row is a plain row plus this box.
+    let mut line = div()
+        .flex()
+        .h(px(metrics.line))
+        .text_size(px(metrics.font - 2.0))
+        .line_height(px(metrics.font))
+        .gap(px(lengths::S_2))
+        .min_w_0();
     for decoration in decorations.iter().take(MAX_VISIBLE) {
         line = line.child(badge(spec(decoration), cx));
     }

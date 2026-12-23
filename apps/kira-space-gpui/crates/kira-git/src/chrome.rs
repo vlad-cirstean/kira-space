@@ -93,17 +93,19 @@ fn blocked_copy(status: &GitStatus, cx: &gpui::App) -> (String, String) {
 }
 
 impl RepoGraphView {
+    pub(crate) fn unusable_panel(&self, status: &GitStatus, cx: &Context<Self>) -> AnyElement {
+        let (title, detail) = blocked_copy(status, cx);
+        mark(
+            "git-blocked-panel",
+            empty_state(title).icon("warning").description(detail),
+        )
+        .into_any_element()
+    }
+
     /// Git cannot be used, or the folder is no repository.
     pub(crate) fn blocked_panel(&self, opened: &RepoOpenResult, cx: &Context<Self>) -> AnyElement {
         match opened.git.as_ref().filter(|git| git.kind != "ok") {
-            Some(status) => {
-                let (title, detail) = blocked_copy(status, cx);
-                mark(
-                    "git-blocked-panel",
-                    empty_state(title).icon("warning").description(detail),
-                )
-                .into_any_element()
-            }
+            Some(status) => self.unusable_panel(status, cx),
             None => mark(
                 "no-repository-panel",
                 empty_state(t(cx, git::NO_REPOSITORY_OPEN_TITLE, &[]))

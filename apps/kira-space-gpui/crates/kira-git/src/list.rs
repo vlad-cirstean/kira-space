@@ -4,12 +4,13 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement as _, MouseButton,
+    AnyElement, App, Context, InteractiveElement as _, IntoElement as _, MouseButton,
     ParentElement as _, Pixels, SharedString, Size, StatefulInteractiveElement as _, Styled as _,
     div, px, size,
 };
 use gpui_component::v_virtual_list;
 use kira_core::clock::Clock;
+use kira_core::settings::SettingsStore;
 use kira_git_state::graph::geometry::graph_column_width;
 use kira_git_state::graph::{RowKind, row_slice};
 use kira_git_state::store::{CommitStore, DecorationRef};
@@ -28,11 +29,32 @@ const CELL_PADDING: f32 = lengths::S_4;
 pub(crate) const MIN_COLUMN: f32 = 40.0;
 pub(crate) const MIN_MESSAGE: f32 = 120.0;
 
-/// Height of a row with one line, and of one with a badge line over it.
-pub(crate) fn row_heights() -> (f32, f32) {
-    let line = lengths::FONT_SIZE + 6.0;
+/// The row geometry, which scales with the git graph font size.
+#[derive(Clone, Copy)]
+pub(crate) struct RowMetrics {
+    pub(crate) font: f32,
+    /// The badge line.
+    pub(crate) line: f32,
+    /// A row with one line, and one with a badge line over it.
+    pub(crate) compact: f32,
+    pub(crate) tall: f32,
+}
+
+pub(crate) fn row_metrics(cx: &App) -> RowMetrics {
+    let chosen = SettingsStore::get(cx).git.graph_font_size;
+    let font = if chosen > 0 {
+        chosen as f32
+    } else {
+        lengths::FONT_SIZE
+    };
+    let line = font + 6.0;
     let compact = lengths::ROW_HEIGHT.max(line + 2.0);
-    (compact, compact + line)
+    RowMetrics {
+        font,
+        line,
+        compact,
+        tall: compact + line,
+    }
 }
 
 pub(crate) fn lane_colors() -> Colors {
@@ -96,9 +118,10 @@ impl RepoGraphView {
             plan.revision(),
             plan.len(),
             graph.store().len(),
+            row_metrics(cx).line as u32,
         );
         if self.sizes.0 != key {
-            let (compact, tall) = row_heights();
+            let RowMetrics { compact, tall, .. } = row_metrics(cx);
             let store = graph.store();
             let sizes = (0..plan.len())
                 .map(|row| {
@@ -129,6 +152,7 @@ impl RepoGraphView {
             "grid-viewport",
             div().flex_1().min_h_0().relative().child(list),
         )
+        .scroll(self.scroll.base_handle())
         .data("pane", "top")
         .into_any_element()
     }
@@ -148,7 +172,8 @@ impl RepoGraphView {
             return div().into_any_element();
         }
         let entry = plan.entry(row);
-        let (compact, tall) = row_heights();
+        let metrics = row_metrics(cx);
+        let RowMetrics { compact, tall, .. } = metrics;
         let fit = self.fit;
         let slice = row_slice(graph.layout(), store, plan, row, true);
         let collapsed = entry.kind == RowKind::Collapsed;
@@ -234,6 +259,7 @@ impl RepoGraphView {
         let mut body = div()
             .id(("commit-row", row as usize))
             .flex()
+            .text_size(px(metrics.font))
             .w_full()
             .h(px(height))
             .cursor_pointer()
@@ -285,12 +311,18 @@ impl RepoGraphView {
         let stash = decorations
             .iter()
             .any(|d| matches!(d, DecorationRef::Stash { .. }));
-        let mut line = div().min_w_0().truncate().child(text(subject));
+        let metrics = row_metrics(cx);
+        let mut line = div()
+            .min_w_0()
+            .h(px(metrics.compact))
+            .line_height(px(metrics.compact))
+            .truncate()
+            .child(text(subject));
         if stash {
             line = line.italic();
         }
         let mut cell = div().flex().flex_col().min_w_0();
-        if let Some(badges) = ref_badges(decorations, requests, cx) {
+        if let Some(badges) = ref_badges(decorations, requests, metrics, cx) {
             cell = cell.child(badges);
         }
         let cell = cell.child(mark("message-subject", line));
