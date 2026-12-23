@@ -2,8 +2,8 @@
 //! a failed install, from [`AppUpdate`].
 
 use gpui::{
-    App, Context, Entity, IntoElement, ParentElement as _, Render, SharedString, Subscription,
-    Window, div,
+    App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
+    Subscription, Window, div,
 };
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{ButtonVariant, action_button};
@@ -12,6 +12,7 @@ use kira_ui::overlay::{DialogSize, dialog};
 
 use super::PRODUCT;
 use super::layers::{LayerSlot, LayerStack, follow};
+use crate::stores::Shared;
 use crate::text::t;
 use crate::update::AppUpdate;
 
@@ -240,4 +241,31 @@ impl Render for UpdateView {
         }
         view.into_any_element()
     }
+}
+
+/// How often the update status is read.
+const POLL: std::time::Duration = std::time::Duration::from_secs(3600);
+
+/// The app's update state, with its first read and hourly poll started: once, by the first main
+/// window. Later calls return the same entity.
+pub fn ensure_poll(cx: &mut App) -> Entity<AppUpdate> {
+    if let Some(update) = Shared::try_get(cx) {
+        return update;
+    }
+    let update = cx.new(|cx| {
+        let mut update = AppUpdate::default();
+        update.load_dismissed(cx);
+        update
+    });
+    update.update(cx, |update, cx| update.refresh_status(cx));
+    Shared::install(update.clone(), cx);
+    let polled = update.clone();
+    cx.spawn(async move |cx| {
+        loop {
+            cx.background_executor().timer(POLL).await;
+            polled.update(cx, |update, cx| update.refresh_status(cx));
+        }
+    })
+    .detach();
+    update
 }
