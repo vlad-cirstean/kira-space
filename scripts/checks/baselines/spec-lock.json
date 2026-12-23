@@ -903,12 +903,12 @@
   "files": {
     "apps/kira-space-gpui/crates/kira-backend/src/fake.rs": "97598e5bae657d54c4087a3bdf7afe7f971b643c",
     "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml": "c7f9db842f687f711d89068258dd4de6857d8ea3",
-    "apps/kira-space-gpui/crates/kira-testhost/src/app.rs": "af3e582f0a31aee20c7119fbb40f14d272b7ad65",
+    "apps/kira-space-gpui/crates/kira-testhost/src/app.rs": "ca2d097a8e464f2c169e0d38357bd7a16e5ae31c",
     "apps/kira-space-gpui/crates/kira-testhost/src/faults.rs": "c98b80337ada3988d9fe4ff59801c4f2c230f390",
     "apps/kira-space-gpui/crates/kira-testhost/src/legacy.rs": "a2008627d94f82c434321564c7b8cb63aa12dcae",
     "apps/kira-space-gpui/crates/kira-testhost/src/main.rs": "452bf614a99a43db01aaa3ab02fa67d75eab39fe",
     "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "3085df3637d713a12431b07b873d93c1740008e9",
-    "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "038f7f25724cd0c37f85fbb023eefb7978dbfbe6",
+    "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "be8c790984c2d06afd2429507c94dc97b2c50eef",
     "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "65318a7cf0312a78ce1f7a311102e6db06fea82a",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "d6f7d3ebb7f6ed60d707d2b8d15b0c1349966754",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "2c5aad9adc34cbe1b251ded851d5227e86ccc563",
@@ -2665,6 +2665,18 @@
       "old": "b2fe38cd6b86058a871ae9fd1d3ef4d955d39a3c",
       "new": "c1495df25cc117218fe2e12ec6cd9894be078811",
       "reason": "marks state a scroll position given as numbers, and a text drawn in place of an input"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "af3e582f0a31aee20c7119fbb40f14d272b7ad65",
+      "new": "ca2d097a8e464f2c169e0d38357bd7a16e5ae31c",
+      "reason": "test host skips the soft wrapper's measuring strings and binds Cmd+A to select all, as the pages report macOS"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs",
+      "old": "038f7f25724cd0c37f85fbb023eefb7978dbfbe6",
+      "new": "be8c790984c2d06afd2429507c94dc97b2c50eef",
+      "reason": "test host skips the soft wrapper's measuring strings and binds Cmd+A to select all, as the pages report macOS"
     }
   ]
 }

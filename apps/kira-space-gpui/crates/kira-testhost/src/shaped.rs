@@ -29,10 +29,47 @@ impl Shaped {
     pub(crate) fn unrecorded(log: &Log, known: impl Fn(&str) -> bool) -> Vec<String> {
         let mut shaped = log.lock().unwrap_or_else(PoisonError::into_inner);
         let new = std::mem::take(&mut shaped.new);
+        // The wrapper's monospace check also shapes every printable character alone.
+        let checking = new.iter().any(|t| t.len() == TABLE_CHARS && zeros(t));
         new.into_iter()
-            .filter(|text| text != ADVANCE_PROBE && !known(text) && !width_probe(text))
+            .filter(|text| {
+                text != ADVANCE_PROBE
+                    && !known(text)
+                    && !width_probe(text)
+                    && !wrap_probe(text)
+                    && !(checking && text.len() == 1 && text.is_ascii())
+            })
             .collect()
     }
+}
+
+/// The soft wrapper checks that a font is monospace by shaping runs of zeros, the printable
+/// ASCII characters over and over, each character beside every other, and ligature samples.
+const TABLE_CHARS: usize = 4096;
+
+const LIGATURE_SAMPLES: [&str; 3] = [
+    "-> => <- <= >= != == === !== <> :: ::: ... .. // /* */ /// <!-- --> && || ++ -- ** |> <|",
+    "fi fl ffi ffl www 0x 0o 0b 1x #{ ${ #[ ]# ;; ?? ?. .= := =: =~ !~ ~> <~ ~~ ## ### __ <<= >>=",
+    "{\"key\": [1, -2.5e-3, true, null], 'x': \"https://example.com/a?b=c&d=e#f\"}",
+];
+
+fn zeros(text: &str) -> bool {
+    text.bytes().all(|b| b == b'0')
+}
+
+fn wrap_probe(text: &str) -> bool {
+    let printable = |i: usize| ADVANCE_PROBE.as_bytes()[i % ADVANCE_PROBE.len()];
+    let bytes = text.as_bytes();
+    let run = bytes.len() >= 8 && zeros(text);
+    let cycle = bytes.len() >= 8 && bytes.iter().enumerate().all(|(i, &b)| b == printable(i));
+    let pairs = bytes.len() == 2 * ADVANCE_PROBE.len()
+        && bytes
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .enumerate()
+            .all(|(i, pair)| pair[0] == bytes[0] && pair[1] == printable(i));
+    run || cycle || pairs || LIGATURE_SAMPLES.contains(&text)
 }
 
 /// gpui's line wrapper cuts a truncated text by measuring its characters one by one, and the
