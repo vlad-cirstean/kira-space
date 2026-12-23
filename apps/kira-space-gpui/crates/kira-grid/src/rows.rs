@@ -12,6 +12,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_ui::{KiraStyle as _, Truncate, icon, mark, text};
 
 use crate::selection::Pos;
+use crate::selection::Selection;
 use crate::view::{GUTTER, GridView, drawn, row_height};
 use crate::{ColumnKind, GridEvent, Match, RowState};
 
@@ -211,7 +212,9 @@ impl GridView {
                 MouseButton::Right,
                 cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
                     grid.take_focus(window, cx);
-                    if !grid.selection.rows(grid.source.row_count()).contains(&row) {
+                    // The gutter always opens the row menu, so a cell selection gives way.
+                    if !matches!(&grid.selection, Selection::Rows { rows, .. } if rows.contains(&row))
+                    {
                         let next = grid.selection.click_row(row, false, false);
                         grid.select(next, cx);
                     }
@@ -259,7 +262,7 @@ impl GridView {
             RowState::Insert => "insert",
         };
         mark(test, line)
-            .data("row", row.to_string())
+            .data("row", self.source.record(row).to_string())
             .data("pending", name)
             .into_any_element()
     }

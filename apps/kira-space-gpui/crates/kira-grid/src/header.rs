@@ -29,6 +29,7 @@ impl GridView {
             cells.push(self.header_cell(column, x, cx));
             x += self.widths[column];
         }
+        cells.extend(self.outside_header_cells(shown));
         let all = self.all_selected();
         let corner = div()
             .id("select-all")
@@ -61,6 +62,31 @@ impl GridView {
             .children(cells)
             .child(mark("grid-select-all", corner))
             .into_any_element()
+    }
+
+    /// Bare marked boxes for the columns out of view, so each column stays locatable.
+    fn outside_header_cells(&self, shown: &Range<usize>) -> Vec<AnyElement> {
+        let columns = self.source.columns();
+        let mut x = GUTTER - self.left;
+        let mut cells = Vec::new();
+        for (column, &width) in self.widths.iter().enumerate() {
+            if !shown.contains(&column) {
+                let cell = div()
+                    .absolute()
+                    .top_0()
+                    .left(px(x as f32))
+                    .w(px(width as f32))
+                    .h_full();
+                let key = columns[column].key.clone();
+                cells.push(
+                    mark("grid-header-cell", cell)
+                        .data("column", key)
+                        .into_any_element(),
+                );
+            }
+            x += width;
+        }
+        cells
     }
 
     fn header_cell(&self, column: usize, x: f64, cx: &mut Context<Self>) -> AnyElement {

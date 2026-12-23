@@ -70,6 +70,29 @@ impl Selection {
         }
     }
 
+    /// The same selection with rows renumbered; a range that loses an end is dropped.
+    pub fn map_rows(&self, map: impl Fn(u64) -> Option<u64>) -> Self {
+        let pos = |at: Pos| map(at.row).map(|row| Pos { row, ..at });
+        match self {
+            Self::None => Self::None,
+            Self::Cells { anchor, head } => match (pos(*anchor), pos(*head)) {
+                (Some(anchor), Some(head)) => Self::Cells { anchor, head },
+                _ => Self::None,
+            },
+            Self::Rows { rows, anchor } => {
+                let rows: BTreeSet<u64> = rows.iter().filter_map(|&row| map(row)).collect();
+                match rows.first() {
+                    Some(&first) => Self::Rows {
+                        anchor: map(*anchor).unwrap_or(first),
+                        rows,
+                    },
+                    None => Self::None,
+                }
+            }
+            columns @ Self::Columns { .. } => columns.clone(),
+        }
+    }
+
     /// Moves the head, keeping the anchor when `extend`.
     pub fn move_to(&self, to: Pos, extend: bool) -> Self {
         match self {

@@ -79,7 +79,12 @@ impl DataView {
         self.set_projection(next, window, cx);
     }
 
-    pub(super) fn open_columns(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+    pub(super) fn open_columns(
+        &mut self,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let all = self.all_columns();
         let shown = self.projection.clone().unwrap_or_else(|| all.clone());
         let mut order: Vec<String> = self
@@ -93,6 +98,12 @@ impl DataView {
             at,
             shown: shown.into_iter().collect(),
             order,
+        });
+        // The popover takes the focus on its first frame, so the box asks after it.
+        let search = self.filters.search.clone();
+        search.update(cx, |input, cx| input.set_value("", window, cx));
+        window.on_next_frame(move |window, cx| {
+            search.update(cx, |input, cx| input.focus(window, cx));
         });
         cx.notify();
     }
@@ -123,8 +134,7 @@ impl DataView {
         }
     }
 
-    fn reveal_column(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
-        self.close_columns(window, cx);
+    fn reveal_column(&mut self, name: &str, cx: &mut Context<Self>) {
         let column =
             (0..self.order().len()).find(|&at| self.column_name(at).as_deref() == Some(name));
         let Some(column) = column else {
@@ -157,17 +167,23 @@ impl DataView {
                     }
                 });
             });
-        let rendered = self
-            .rows
-            .as_ref()
-            .is_some_and(|r| r.page().columns.iter().any(|c| c.name == name));
+        // Display only: a hidden column has no cells to scroll to.
+        let rendered =
+            (0..self.order().len()).any(|at| self.column_name(at).as_deref() == Some(name));
+        let tip = if rendered {
+            studio::GRID_COLUMNS_REVEAL_TOOLTIP
+        } else {
+            studio::GRID_COLUMNS_REVEAL_HIDDEN_TOOLTIP
+        };
+        let tip = say(tip, cx);
         let target = name.to_owned();
-        let eye = action_button(format!("columns-menu-reveal-{at}"))
+        let eye = action_button("columns-menu-reveal")
             .icon("eye")
             .variant(ButtonVariant::Toolbar)
             .disabled(!rendered)
-            .on_press(move |window, cx| {
-                reveal.update(cx, |view, cx| view.reveal_column(&target, window, cx));
+            .tooltip(kira_ui::overlay::tooltip_card(tip))
+            .on_press(move |_, cx| {
+                reveal.update(cx, |view, cx| view.reveal_column(&target, cx));
             });
         let onto = name.to_owned();
         let row = div()
@@ -176,7 +192,7 @@ impl DataView {
             .items_center()
             .justify_between()
             .child(checkbox)
-            .child(mark("columns-menu-reveal", eye))
+            .child(eye)
             .on_drag(Dragged(name.to_owned().into()), |dragged, _, _, cx| {
                 cx.new(|_| dragged.clone())
             })

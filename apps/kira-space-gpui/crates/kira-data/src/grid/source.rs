@@ -160,6 +160,18 @@ impl RowSource for PageSource {
         &self.columns
     }
 
+    fn record(&self, row: u64) -> u64 {
+        let at = usize::try_from(row).unwrap_or(usize::MAX);
+        let record = match &self.meta.shown {
+            Some(shown) => shown
+                .get(at)
+                .copied()
+                .unwrap_or_else(|| self.page_rows() + at.saturating_sub(shown.len())),
+            None => at,
+        };
+        record as u64
+    }
+
     fn row_count(&self) -> u64 {
         let loaded = self
             .meta

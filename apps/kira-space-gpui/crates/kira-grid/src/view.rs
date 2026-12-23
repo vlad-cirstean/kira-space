@@ -330,7 +330,11 @@ impl GridView {
                 return true;
             }
             "delete" | "backspace" if !self.selection.is_empty() => {
-                cx.emit(GridEvent::Clear);
+                cx.emit(if command {
+                    GridEvent::DeleteRows
+                } else {
+                    GridEvent::Clear
+                });
                 return true;
             }
             "escape" => {

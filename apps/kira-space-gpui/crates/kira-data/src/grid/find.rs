@@ -87,6 +87,7 @@ impl DataView {
     fn close_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.find.open = false;
         self.find.query.text.clear();
+        self.find.filter_rows = false;
         self.find
             .input
             .update(cx, |input, cx| input.set_value("", window, cx));

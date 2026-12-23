@@ -20,7 +20,7 @@ use gpui::{App, Context, Entity, SharedString, Subscription, Task, Window, div};
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::commands::{Commands, Registration};
 use kira_core::settings::SettingsStore;
-use kira_core::shortcuts::ShortcutId;
+use kira_core::shortcuts::{Scope as KeyScope, ShortcutId};
 use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{Redraw, TabIcon, TabKind};
@@ -183,6 +183,7 @@ pub(crate) struct DataView {
     reconnecting: bool,
     refresh_key: Option<Registration>,
     find_key: Option<Registration>,
+    columns_key: Option<Registration>,
     /// Dropping it stops waiting for the reply.
     loading: Option<Task<()>>,
     counting: Option<Task<()>>,
@@ -221,7 +222,13 @@ impl DataView {
             .and_then(|s| serde_json::from_value(s.clone()).ok());
         let filters = tools::Filters::new(filter.as_deref(), sort.as_ref(), window, cx);
         let mut subscriptions = vec![
-            cx.observe(&connections, |view, _, cx| view.load_if_due(cx)),
+            cx.observe_in(&connections, window, |view, _, window, cx| {
+                // An edit still being typed is staged: the lost page takes no more input.
+                if view.stale(cx) {
+                    view.end_edit(true, window, cx);
+                }
+                view.load_if_due(cx);
+            }),
             cx.observe_self(|view, cx| {
                 dirty::set(&view.tab_id, !view.pending.is_empty(), cx);
             }),
@@ -266,6 +273,7 @@ impl DataView {
             reconnecting: false,
             refresh_key: None,
             find_key: None,
+            columns_key: None,
             loading: None,
             counting: None,
             _subscriptions: subscriptions,
@@ -367,6 +375,8 @@ impl DataView {
         let key = self.meta.as_ref().map(|m| m.primary_key.as_slice());
         self.rows = Some(Rc::new(RowIndex::new(Rc::new(page), key)));
         self.edit.clear(&self.grid, cx);
+        // Another page's records: nothing to carry the selection over to.
+        self.shown = None;
         self.rescan(cx);
         self.redraw(false, cx);
         if self.meta.is_none() {
@@ -384,7 +394,13 @@ impl DataView {
             let keys = meta.foreign_keys.iter().flat_map(|k| k.columns.clone());
             keys.collect()
         });
-        self.shown = self.find.filtered().map(Rc::new);
+        let next = self.find.filtered().map(Rc::new);
+        // A changed filter moves records; the selection follows them.
+        let selected = (next != self.shown).then(|| {
+            let selection = self.grid.read(cx).selection();
+            selection.map_rows(|at| Some(self.data_row(at) as u64))
+        });
+        self.shown = next;
         let meta = Meta {
             tips: self.column_tips(cx),
             sort: self.sort.clone(),
@@ -409,6 +425,13 @@ impl DataView {
                 grid.set_source(source, cx);
             }
         });
+        if let Some(selected) = selected {
+            let selected = selected.map_rows(|row| {
+                let row = usize::try_from(row).ok()?;
+                self.display_row(row).map(|at| at as u64)
+            });
+            self.grid.update(cx, |grid, cx| grid.select(selected, cx));
+        }
         cx.notify();
     }
 
@@ -622,6 +645,10 @@ impl DataView {
             GridEvent::Reorder { from, to } => self.reorder(from, to, cx),
             GridEvent::Resized => self.save_widths(cx),
             GridEvent::Clear => self.clear_selection(cx),
+            GridEvent::DeleteRows => {
+                let rows = self.selected_rows(cx);
+                self.delete_rows(&rows, cx);
+            }
             GridEvent::Paste => self.paste(cx),
             GridEvent::Copied => self.announce_selection(cx),
             GridEvent::Selection { .. } | GridEvent::Nav { .. } | GridEvent::NearEnd => cx.notify(),
@@ -656,6 +683,18 @@ impl Render for DataView {
             },
             cx,
         ));
+        let columns = cx.entity().downgrade();
+        self.columns_key = Some(Commands::register(
+            window,
+            ShortcutId::DataFilterColumns,
+            move |window, cx| {
+                let at = window.mouse_position();
+                columns
+                    .update(cx, |view, cx| view.open_columns(at, window, cx))
+                    .ok();
+            },
+            cx,
+        ));
         self.refresh_key = Some(Commands::register(
             window,
             ShortcutId::ViewRefresh,
@@ -666,6 +705,7 @@ impl Render for DataView {
         ));
         let mut root = div()
             .id("data-view")
+            .key_context(KeyScope::View.key_context().unwrap_or_default())
             .size_full()
             .flex()
             .flex_col()

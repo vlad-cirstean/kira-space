@@ -85,7 +85,7 @@ fn term(column: &str, direction: &str) -> SortTerm {
 
 pub(crate) fn sort_by(terms: Vec<SortTerm>) -> Option<SortSpec> {
     (!terms.is_empty()).then(|| SortSpec {
-        kind: "columns".to_owned(),
+        kind: "structured".to_owned(),
         terms,
         text: None,
     })
@@ -368,7 +368,7 @@ impl DataView {
                         },
                     )
                     .on_press(press(|view, window, cx| {
-                        view.open_columns(window.mouse_position(), cx);
+                        view.open_columns(window.mouse_position(), window, cx);
                     })),
             );
         bar = bar.child(

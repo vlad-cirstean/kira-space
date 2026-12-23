@@ -100,6 +100,11 @@ pub trait RowSource {
         RowState::Clean
     }
 
+    /// The record drawn at `row`; a filtered source skips records.
+    fn record(&self, row: u64) -> u64 {
+        row
+    }
+
     /// The row number the gutter shows.
     fn gutter(&self, row: u64) -> SharedString {
         (row + 1).to_string().into()
@@ -161,6 +166,8 @@ pub enum GridEvent {
     Nav { row: u64, column: usize },
     /// Delete or Backspace on the selection.
     Clear,
+    /// Cmd or Ctrl with Delete: the rows under the selection, whatever it spans.
+    DeleteRows,
     /// The paste key: the host reads the clipboard.
     Paste,
     /// The selection went to the clipboard.
