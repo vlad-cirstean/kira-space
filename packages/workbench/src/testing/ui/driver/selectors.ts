@@ -4,6 +4,7 @@
 import { selectAll } from 'css-select';
 import { Element, Text } from 'domhandler';
 import type { MarkNode, TextNode } from './host.ts';
+import { compoundsOf, splitTopLevel } from './selectorSyntax.ts';
 
 export interface Doc {
   root: Element;
@@ -119,47 +120,37 @@ export function textMatches(actual: string, wanted: string | RegExp, exact = fal
   return exact ? a === w : a.toLowerCase().includes(w.toLowerCase());
 }
 
-export function isVisibleMark(node: MarkNode): boolean {
-  return node.box.w > 0 && node.box.h > 0 && !!node.clip && node.clip.w > 0 && node.clip.h > 0;
+/** `clipped`: laid out, but no part of it inside its content mask. Neither visible nor hidden. */
+export type Visibility = 'visible' | 'hidden' | 'clipped';
+
+/** A non-empty box: what `:visible` and `visible: true` keep, as a browser does. */
+export const isLaidOut = (node: MarkNode): boolean => node.box.w > 0 && node.box.h > 0;
+
+export function visibilityOf(node: MarkNode): Visibility {
+  if (!isLaidOut(node)) return 'hidden';
+  return node.clip && node.clip.w > 0 && node.clip.h > 0 ? 'visible' : 'clipped';
 }
 
-/** Cuts `text` at each top-level occurrence of `separator`, quotes and brackets respected. */
-function splitTopLevel(text: string, separator: string): string[] {
-  const parts: string[] = [];
-  let quote = '';
-  let depth = 0;
-  let from = 0;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quote) {
-      if (c === '\\') i++;
-      else if (c === quote) quote = '';
-    } else if (c === '"' || c === "'") quote = c;
-    else if (c === '[' || c === '(') depth++;
-    else if (c === ']' || c === ')') depth--;
-    else if (depth === 0 && text.startsWith(separator, i)) {
-      parts.push(text.slice(from, i));
-      from = i + separator.length;
-      i = from - 1;
-    }
-  }
-  parts.push(text.slice(from));
-  return parts.map((part) => part.trim());
-}
+export const isVisibleMark = (node: MarkNode): boolean => visibilityOf(node) === 'visible';
 
 const unsupported = (selector: string, what: string): Error =>
   new Error(`selector ${JSON.stringify(selector)}: ${what} has no meaning on GPUI marks`);
 
 function checkSelector(selector: string): void {
-  for (const match of selector.matchAll(/\[\s*([\w-]+)/g)) {
-    if (!isMarkAttribute(match[1])) throw unsupported(selector, `attribute [${match[1]}]`);
+  for (const { tags, attributes } of compoundsOf(selector)) {
+    if (tags.length > 0) throw unsupported(selector, 'a tag name');
+    const ids = new Set<string>();
+    for (const attribute of attributes) {
+      if (attribute.form !== 'attribute') throw unsupported(selector, 'a class or id');
+      if (!isMarkAttribute(attribute.name)) {
+        throw unsupported(selector, `attribute [${attribute.name}]`);
+      }
+      if (attribute.name === 'data-testid' && attribute.exact) ids.add(attribute.value);
+    }
+    if (ids.size > 1) {
+      throw unsupported(selector, `one element with the test ids ${[...ids].join(' and ')}`);
+    }
   }
-  const bare = selector
-    .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""')
-    .replace(/\[[^\]]*\]/g, '')
-    .replace(/:(?:has-text|nth-[\w-]+)\([^()]*\)/g, '');
-  if (/[.#][A-Za-z_-]/.test(bare)) throw unsupported(selector, 'a class or id');
-  if (/(^|[\s>+~,(])[A-Za-z]/.test(bare)) throw unsupported(selector, 'a tag name');
 }
 
 export interface Filter {
@@ -177,7 +168,30 @@ export interface RoleOptions {
   disabled?: boolean;
   expanded?: boolean;
   selected?: boolean;
+  /** Every laid-out mark is in the tree here, so it changes nothing. */
+  includeHidden?: boolean;
 }
+
+const ROLE_OPTIONS = [
+  'name',
+  'exact',
+  'checked',
+  'disabled',
+  'expanded',
+  'selected',
+  'includeHidden',
+];
+
+/** An option the driver does not read would let a wrong element satisfy the claim. */
+export function checkOptions(what: string, options: object, known: readonly string[]): void {
+  const unknown = Object.entries(options).find(
+    ([name, value]) => value !== undefined && !known.includes(name),
+  );
+  if (unknown) throw new Error(`${what}: the option "${unknown[0]}" has no meaning on GPUI`);
+}
+
+export const checkRoleOptions = (options: RoleOptions): void =>
+  checkOptions('getByRole', options, ROLE_OPTIONS);
 
 export type Step =
   | { kind: 'css'; selector: string }
@@ -211,10 +225,13 @@ function hasRole(doc: Doc, element: Element, role: string, options: RoleOptions)
     const name = mark.label ?? textContent(mark);
     if (!textMatches(name, options.name, options.exact)) return false;
   }
-  if (options.checked !== undefined && (mark.checked === 'true') !== options.checked) return false;
+  // A mark with no such state is neither: `expanded: false` asks for one that is collapsed.
+  if (options.checked !== undefined) {
+    if (mark.checked === undefined || (mark.checked === 'true') !== options.checked) return false;
+  }
   if (options.disabled !== undefined && !!mark.disabled !== options.disabled) return false;
-  if (options.expanded !== undefined && !!mark.expanded !== options.expanded) return false;
-  return options.selected === undefined || !!mark.selected === options.selected;
+  if (options.expanded !== undefined && mark.expanded !== options.expanded) return false;
+  return options.selected === undefined || mark.selected === options.selected;
 }
 
 function css(doc: Doc, scopes: Element[], selector: string): Element[] {
@@ -229,7 +246,7 @@ function css(doc: Doc, scopes: Element[], selector: string): Element[] {
   }
   if (selector.startsWith('visible=')) {
     const wanted = selector.slice(8) === 'true';
-    return scopes.filter((element) => isVisibleMark(doc.mark(element)) === wanted);
+    return scopes.filter((element) => isLaidOut(doc.mark(element)) === wanted);
   }
   if (/^(xpath=|\/\/|\.\.|text=|role=|internal:)/.test(selector)) {
     throw unsupported(selector, 'this selector engine');
@@ -245,7 +262,7 @@ function css(doc: Doc, scopes: Element[], selector: string): Element[] {
             textContent(doc.mark(element as Element)),
             (wanted ?? '').replace(/^(["'])(.*)\1$/, '$2'),
           ),
-        visible: (element) => isVisibleMark(doc.mark(element as Element)),
+        visible: (element) => isLaidOut(doc.mark(element as Element)),
       },
     }),
   );
@@ -260,7 +277,7 @@ function keep(doc: Doc, element: Element, filter: Filter): boolean {
   if (filter.hasNotText !== undefined && textMatches(textContent(mark), filter.hasNotText)) {
     return false;
   }
-  return filter.visible === undefined || isVisibleMark(mark) === filter.visible;
+  return filter.visible === undefined || isLaidOut(mark) === filter.visible;
 }
 
 function apply(doc: Doc, found: Element[], step: Step, scopes: Element[]): Element[] {

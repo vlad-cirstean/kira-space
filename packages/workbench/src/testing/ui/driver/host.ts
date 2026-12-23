@@ -84,6 +84,8 @@ const LOG_LINES = 40;
 
 export interface TestHost {
   readonly exited: boolean;
+  /** That the process ended, with the last lines it wrote. */
+  exitMessage(): string;
   /** Writes one request and resolves with its reply, errors included. */
   request(cmd: string, fields?: Record<string, unknown>): Promise<Reply>;
   close(): Promise<void>;
@@ -125,11 +127,12 @@ export function startHost(command: string, args: readonly string[]): TestHost {
   });
   // A write after the process died fails here; `end` reports it.
   proc.stdin.on('error', () => {});
+  const exitMessage = (): string => `kira-testhost exited\n${log.join('\n')}`;
   const closed = new Promise<void>((done) => {
     const end = (): void => {
       exited = true;
       for (const waiting of pending.values()) {
-        waiting.fail(new HostFailure('closed', `kira-testhost exited\n${log.join('\n')}`));
+        waiting.fail(new HostFailure('closed', exitMessage()));
       }
       pending.clear();
       done();
@@ -145,9 +148,10 @@ export function startHost(command: string, args: readonly string[]): TestHost {
     get exited() {
       return exited;
     },
+    exitMessage,
     request(cmd, fields) {
       if (exited) {
-        return Promise.reject(new HostFailure('closed', `kira-testhost exited\n${log.join('\n')}`));
+        return Promise.reject(new HostFailure('closed', exitMessage()));
       }
       const id = nextId++;
       return new Promise((done, fail) => {

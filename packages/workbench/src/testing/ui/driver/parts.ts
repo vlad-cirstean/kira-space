@@ -2,7 +2,8 @@
  * and the GPUI mark's test id. Add an entry here, never a class selector in a spec. */
 export interface UiPart {
   readonly web: string;
-  readonly mark: string;
+  /** The mark's test id. Absent for a state that marks of several kinds carry. */
+  readonly mark?: string;
   /** Narrows the mark, for a web selector that also names a state. */
   readonly attr?: string;
 }
@@ -11,7 +12,18 @@ export const PARTS = {
   'grid-viewport': { web: '.slick-viewport', mark: 'grid-viewport' },
   'grid-row': { web: '.slick-row', mark: 'grid-row' },
   'grid-cell': { web: '.slick-cell', mark: 'grid-cell' },
-  'grid-viewport-top': { web: '.slick-viewport-top', mark: 'grid-viewport-top' },
+  'grid-viewport-left': {
+    web: '.slick-viewport-top.slick-viewport-left',
+    mark: 'grid-viewport',
+    attr: '[data-pane="top"]',
+  },
+  'app-root': { web: '#app', mark: 'app-root' },
+  'estimate-row': { web: '[id^="ade-row-est-"]', mark: 'ade-row-est' },
+  'grid-viewport-top': {
+    web: '.slick-viewport-top',
+    mark: 'grid-viewport',
+    attr: '[data-pane="top"]',
+  },
   'grid-canvas': { web: '.grid-canvas', mark: 'grid-canvas' },
   'grid-header-column': { web: '.slick-header-column', mark: 'grid-header-column' },
   'grid-column-name': { web: '.slick-column-name', mark: 'grid-column-name' },
@@ -19,10 +31,26 @@ export const PARTS = {
   'grid-sort-asc': { web: '.slick-sort-indicator-asc', mark: 'grid-sort-asc' },
   'grid-sort-desc': { web: '.slick-sort-indicator-desc', mark: 'grid-sort-desc' },
   'grid-null': { web: '.cell-null', mark: 'grid-null' },
-  'grid-cell-selected': { web: '.kira-cell-selected', mark: 'grid-cell-selected' },
-  'grid-cell-date': { web: '.kira-cell-date', mark: 'grid-cell-date' },
-  'grid-cell-message': { web: '.kira-cell-message', mark: 'grid-cell-message' },
-  'grid-cell-sha': { web: '.kira-cell-sha', mark: 'grid-cell-sha' },
+  'grid-cell-selected': {
+    web: '.kira-cell-selected',
+    mark: 'grid-cell',
+    attr: '[data-selected="true"]',
+  },
+  'grid-cell-date': {
+    web: '.kira-cell-date',
+    mark: 'grid-cell',
+    attr: '[data-kind="date"]',
+  },
+  'grid-cell-message': {
+    web: '.kira-cell-message',
+    mark: 'grid-cell',
+    attr: '[data-kind="message"]',
+  },
+  'grid-cell-sha': {
+    web: '.kira-cell-sha',
+    mark: 'grid-cell',
+    attr: '[data-kind="sha"]',
+  },
   'grid-gutter': { web: '.kira-gutter', mark: 'grid-gutter-cell' },
   'grid-cell-active': {
     web: '.slick-cell.active',
@@ -42,8 +70,8 @@ export const PARTS = {
   'editor-list-row': { web: '.monaco-list-row', mark: 'editor-list-row' },
   'editor-squiggly-error': { web: '.squiggly-error', mark: 'editor-squiggly-error' },
   'editor-squiggly-warning': { web: '.squiggly-warning', mark: 'editor-squiggly-warning' },
-  'diff-line-insert': { web: '.line-insert', mark: 'diff-line-insert' },
-  'diff-line-delete': { web: '.line-delete', mark: 'diff-line-delete' },
+  'diff-line-insert': { web: '.line-insert', attr: '[data-diff="insert"]' },
+  'diff-line-delete': { web: '.line-delete', attr: '[data-diff="delete"]' },
   'diff-char-delete': { web: '.char-delete', mark: 'diff-char-delete' },
   'diff-hidden-lines': { web: '.diff-hidden-lines', mark: 'diff-hidden-lines' },
   'editor-find-current': { web: '.kira-ed-find-match-current', mark: 'editor-find-current' },
@@ -173,7 +201,8 @@ export function selectMarkParts(): void {
 /** A CSS selector for the part, safe to compose: `${part('grid-row')}[data-row="3"]`. */
 export function part(name: UiPartName): string {
   const { web, mark, attr = '' }: UiPart = PARTS[name];
-  return marked ? `[data-testid="${mark}"]${attr}` : web;
+  if (!marked) return web;
+  return mark ? `[data-testid="${mark}"]${attr}` : attr;
 }
 
 /** A codicon, any of them without `name`. */

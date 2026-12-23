@@ -2,7 +2,7 @@
  * surface and fails loudly on a driver with no browser. */
 import type { CDPSession, Locator, Route } from '@playwright/test';
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { clipboard, inMockPage, onWeb, webPage } from './driver/web';
+import { clipboard, inMockPage, onWeb, otherDriver, webPage } from './driver/web';
 
 export type { CDPSession } from '@playwright/test';
 
@@ -24,19 +24,17 @@ export async function isMacUserAgent(page: UiPage): Promise<boolean> {
 
 /** `Date.now()` as the app sees it. */
 export async function appNow(page: UiPage): Promise<number> {
-  let now = Date.now();
-  await onWeb(page, async (web) => {
-    now = await web.evaluate(() => Date.now());
-  });
-  return now;
+  const driver = otherDriver(page);
+  return driver ? driver.now() : webPage(page).evaluate(() => Date.now());
 }
 
 /** Records every clipboard write; `lazy` and `image` also stub `ClipboardItem` writes. Another
- * driver keeps its own clipboard, so nothing is installed there. */
+ * driver keeps its own clipboard, which is emptied instead. */
 export async function recordClipboard(
   page: UiPage,
   opts: { lazy?: boolean; image?: boolean } = {},
 ): Promise<void> {
+  await otherDriver(page)?.clipboardReset();
   await onWeb(page, (web) =>
     web.evaluate(
       ({ lazy, image }) => {

@@ -30,6 +30,10 @@ export interface UiDriverOps {
   scrollTo(locator: UiLocator, to: { left?: number; top?: number }): Promise<void>;
   clipboardRead(page: UiPage): Promise<string>;
   clipboardWrite(page: UiPage, text: string): Promise<void>;
+  /** Forgets what was copied, so a later read shows only a later copy. */
+  clipboardReset(): Promise<void>;
+  /** `Date.now()` as the app sees it. */
+  now(): Promise<number>;
   settle(page: UiPage, reason: string, ms?: number): Promise<void>;
   /** Runs `run` where the in-page mocks of this page live. `run` sees only its argument and the
    * globals there. */

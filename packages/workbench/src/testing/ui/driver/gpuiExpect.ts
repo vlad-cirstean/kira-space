@@ -3,9 +3,17 @@
  * marks throws, which also fails it under `not`. */
 import { expect as playwrightExpect } from '@playwright/test';
 import type { UiExpect } from '@workbench/testing/ui/driver/api';
-import type { GpuiLocator, GpuiSession } from './gpui.ts';
+import { CLIPPED, type GpuiLocator, type GpuiSession } from './gpui.ts';
 import type { MarkNode } from './host.ts';
-import { innerText, isMarkAttribute, isVisibleMark, normalize, textContent } from './selectors.ts';
+import {
+  checkOptions,
+  innerText,
+  isMarkAttribute,
+  isVisibleMark,
+  normalize,
+  textContent,
+  visibilityOf,
+} from './selectors.ts';
 import { checkStyleProperty, styleOf } from './style.ts';
 
 const POLL_TIMEOUT = 5_000;
@@ -55,11 +63,30 @@ async function assert(
     const verdict = check();
     return { ok: verdict.holds !== state.isNot, ...verdict };
   }, options?.timeout ?? state.timeout);
-  const failure = locator.describeMiss(
-    `expect(locator).${state.isNot ? 'not.' : ''}${name} failed\n` +
-      `Expected: ${shown(expected)}\nReceived: ${shown(result.received)}`,
-  ).message;
-  return { pass: result.holds, message: () => failure, name };
+  // Built only when asked for: the tree excerpt costs more than the check it explains.
+  const message = (): string =>
+    locator.describeMiss(
+      `expect(locator).${state.isNot ? 'not.' : ''}${name} failed\n` +
+        `Expected: ${shown(expected)}\nReceived: ${shown(result.received)}`,
+    ).message;
+  return { pass: result.holds, message, name };
+}
+
+/** A visibility claim. A clipped element fails it in both directions: the browser counts it
+ * visible, the content mask does not show it. */
+function visibility(
+  state: MatcherState,
+  name: string,
+  locator: GpuiLocator,
+  visible: boolean,
+  options: MatchOptions | undefined,
+) {
+  return assert(state, name, locator, visible ? 'visible' : 'hidden', options, () => {
+    const found = locator.single();
+    const actual = found ? visibilityOf(found.mark) : 'hidden';
+    if (actual === 'clipped') return { holds: state.isNot, received: CLIPPED };
+    return { holds: (actual === 'visible') === visible, received: found ? actual : 'no element' };
+  });
 }
 
 /** One element's matcher; with no element it fails in both directions, as Playwright's does. */
@@ -160,21 +187,15 @@ const matchers = {
     locator: GpuiLocator,
     options?: MatchOptions & { visible?: boolean },
   ) {
-    const wanted = options?.visible ?? true;
-    return assert(this, 'toBeVisible', locator, wanted, options, () => {
-      const found = locator.single();
-      const visible = !!found && isVisibleMark(found.mark);
-      return { holds: visible === wanted, received: found ? { visible } : 'no element' };
-    });
+    checkOptions('toBeVisible', options ?? {}, ['timeout', 'visible']);
+    return visibility(this, 'toBeVisible', locator, options?.visible ?? true, options);
   },
   toBeHidden(this: MatcherState, locator: GpuiLocator, options?: MatchOptions) {
-    return assert(this, 'toBeHidden', locator, 'hidden', options, () => {
-      const found = locator.single();
-      const hidden = !found || !isVisibleMark(found.mark);
-      return { holds: hidden, received: hidden ? 'hidden' : 'visible' };
-    });
+    checkOptions('toBeHidden', options ?? {}, ['timeout']);
+    return visibility(this, 'toBeHidden', locator, false, options);
   },
   toBeInViewport(this: MatcherState, locator: GpuiLocator, options?: MatchOptions) {
+    checkOptions('toBeInViewport', options ?? {}, ['timeout']);
     return onMark(this, 'toBeInViewport', locator, 'in viewport', options, (mark) => ({
       holds: isVisibleMark(mark),
       received: mark.clip,
@@ -309,45 +330,60 @@ interface PollOptions {
   timeout?: number;
 }
 
-/** `expect.poll` on the virtual clock: Playwright's own waits in real time. */
-function poll(actual: () => unknown, options: PollOptions | string = {}): unknown {
-  const { message, timeout = POLL_TIMEOUT } =
-    typeof options === 'string' ? { message: options } : options;
-  const build = (isNot: boolean): unknown =>
-    new Proxy(
-      {},
-      {
-        get(_target, name) {
-          if (name === 'not') return build(!isNot);
-          if (typeof name !== 'string' || name === 'then') return undefined;
-          return async (...args: unknown[]) => {
-            const result = await retry(
-              async () => {
-                const assertion = playwrightExpect(await actual(), message);
+/** `expect.poll` on the virtual clock: Playwright's own waits in real time. As Playwright's, a
+ * callback that throws rejects at once; only the matcher is retried. */
+function pollWith(configured: number | undefined) {
+  return (actual: () => unknown, options: PollOptions | string = {}): unknown => {
+    const { message, timeout = configured ?? POLL_TIMEOUT } =
+      typeof options === 'string' ? { message: options } : options;
+    const build = (isNot: boolean): unknown =>
+      new Proxy(
+        {},
+        {
+          get(_target, name) {
+            if (name === 'not') return build(!isNot);
+            if (typeof name !== 'string' || name === 'then') return undefined;
+            return (...args: unknown[]) =>
+              pollUntil(timeout, actual, async (value) => {
+                const assertion = playwrightExpect(value, message);
                 const matchersOf = (isNot ? assertion.not : assertion) as unknown as Record<
                   string,
                   (...all: unknown[]) => unknown
                 >;
                 await matchersOf[name](...args);
-              },
-              timeout,
-              false,
-            );
-            if (!result.pass) throw result.error;
-          };
+              });
+          },
         },
-      },
-    );
-  return build(false);
+      );
+    return build(false);
+  };
 }
 
-function withPoll(instance: typeof playwrightExpect): typeof playwrightExpect {
+async function pollUntil(
+  timeout: number,
+  actual: () => unknown,
+  match: (value: unknown) => Promise<void>,
+): Promise<void> {
+  if (!session) throw new Error('no GPUI session: expect was used outside a test');
+  const result = await session.until(async () => {
+    const value = await actual();
+    try {
+      await match(value);
+      return { ok: true, error: undefined as unknown };
+    } catch (error) {
+      return { ok: false, error: error as unknown };
+    }
+  }, timeout);
+  if (!result.ok) throw result.error;
+}
+
+function withPoll(instance: typeof playwrightExpect, timeout?: number): typeof playwrightExpect {
   return new Proxy(instance, {
     get(target, name, receiver) {
-      if (name === 'poll') return poll;
+      if (name === 'poll') return pollWith(timeout);
       if (name === 'configure') {
         return (config: Parameters<typeof playwrightExpect.configure>[0]) =>
-          withPoll(target.configure(config) as typeof playwrightExpect);
+          withPoll(target.configure(config) as typeof playwrightExpect, config.timeout ?? timeout);
       }
       return Reflect.get(target, name, receiver);
     },

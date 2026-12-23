@@ -81,6 +81,8 @@ export interface CallMatcher {
   /** From now on answers every call on `channel` with `response`. */
   respond(channel: string, response: unknown): void;
   log(): ControlLogEntry[];
+  /** A call of a method no channel is known for: a miss, though not in `log`. */
+  unmapped(method: string, args: unknown): CallAnswer;
   misses(): CallMiss[];
 }
 
@@ -224,6 +226,10 @@ export function createCallMatcher(
     release: gate.release,
     respond: (channel, response) => void responders.set(channel, response),
     log: () => log,
+    unmapped(method, args) {
+      misses.push({ channel: method, args });
+      return missingSnapshotAnswer(method, args);
+    },
     misses: () => misses,
   };
 }

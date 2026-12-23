@@ -2,17 +2,7 @@
 import type { MarkNode } from './host.ts';
 import { textsOf } from './selectors.ts';
 
-const SUPPORTED = [
-  'color',
-  'background-color',
-  'border-color',
-  'border-top-color',
-  'border-right-color',
-  'border-bottom-color',
-  'border-left-color',
-  'width',
-  'height',
-];
+const SUPPORTED = ['color', 'background-color', 'border-color', 'width', 'height'];
 
 export function checkStyleProperty(property: string): void {
   if (!SUPPORTED.includes(property)) {
@@ -36,7 +26,7 @@ export function styleOf(mark: MarkNode, property: string): string {
   if (property === 'width') return `${mark.box.w}px`;
   if (property === 'height') return `${mark.box.h}px`;
   if (property === 'background-color') return rgb(mark.background);
-  if (property.startsWith('border')) return rgb(mark.border);
+  if (property === 'border-color') return rgb(mark.border);
   const colours = new Set(textsOf(mark).flatMap((text) => text.runs?.map((r) => r.color) ?? []));
   if (colours.size !== 1) {
     throw new Error(`color: the mark "${mark.testid}" draws ${colours.size} text colours, not one`);

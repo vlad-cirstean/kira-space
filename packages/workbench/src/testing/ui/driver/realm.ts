@@ -25,6 +25,9 @@ export function createTimers() {
     clear(id: number): void {
       pending.delete(id);
     },
+    clearAll(): void {
+      pending.clear();
+    },
     /** Milliseconds until the next timer, `null` with none. */
     nextDelay(): number | null {
       if (pending.size === 0) return null;
@@ -55,8 +58,8 @@ export interface MockSocket {
 }
 
 export interface Realm {
-  /** Runs a script source, or `(fn)(arg)` with `arg` passed as JSON, as an init script does. */
-  addScript(script: string, arg?: unknown): void;
+  /** Runs a script source, as an init script does. */
+  addScript(script: string): void;
   evaluate(run: (arg: never) => unknown, arg: unknown): Promise<unknown>;
   fetch(url: string, init: RequestInit): Promise<Response>;
   openSocket(name: string): MockSocket | undefined;
@@ -100,9 +103,8 @@ export function createRealm(options: {
   global._wails = { dispatchWailsEvent: ({ name, data }) => emit(name, data) };
 
   return {
-    addScript(script, arg) {
-      if (arg === undefined) runInContext(script, context);
-      else runInContext(`(${script})(${JSON.stringify(arg)})`, context);
+    addScript(script) {
+      runInContext(script, context);
     },
     async evaluate(run, arg) {
       const inside = runInContext(`(${run.toString()})`, context) as (value: unknown) => unknown;

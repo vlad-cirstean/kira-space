@@ -7,6 +7,8 @@ import { httpReplyOf, missingSnapshotAnswer } from './calls.ts';
 import { HostFailure, type MarkNode, type Reply, type StreamEvent, type TestHost } from './host.ts';
 import { createRealm, createTimers, type MockSocket, type Realm, type Timers } from './realm.ts';
 import {
+  checkOptions,
+  checkRoleOptions,
   type Doc,
   documentOf,
   elementsOf,
@@ -18,6 +20,8 @@ import {
   resolve,
   type Step,
   textContent,
+  type Visibility,
+  visibilityOf,
 } from './selectors.ts';
 import { styleOf } from './style.ts';
 import type {
@@ -30,6 +34,8 @@ import type {
   UiSize,
 } from './surface';
 import { registerDriver, type UiDriverOps, type UiReport } from './web.ts';
+
+export const CLIPPED = 'laid out but clipped out of view: neither visible nor hidden on GPUI';
 
 /** Virtual time an action waits for its target. */
 const ACTION_TIMEOUT = 60_000;
@@ -45,17 +51,17 @@ export interface OpenOptions {
   windowKey: string;
 }
 
-interface Script {
-  run: string;
-  arg?: unknown;
-}
-
 interface Delivery {
   matcher: CallMatcher;
   channel: string;
   args: unknown;
   answer: CallAnswer;
 }
+
+type Outbound =
+  | { kind: 'answer'; call: number; response: Response }
+  | { kind: 'emit'; name: string; data: unknown }
+  | { kind: 'stream'; fields: Record<string, unknown> };
 
 type Modifier = 'shift' | 'ctrl' | 'alt' | 'cmd';
 
@@ -130,7 +136,7 @@ export class GpuiSession {
   private readonly errorListeners: Array<(error: Error) => unknown> = [];
   private matcher: CallMatcher | undefined;
   private fqnToChannel: Readonly<Record<string, string>> = {};
-  private readonly scripts: Script[] = [];
+  private readonly scripts: string[] = [];
   private storage: Record<string, string> = {};
   private realm: Realm;
   private options: OpenOptions | undefined;
@@ -139,9 +145,10 @@ export class GpuiSession {
   private dead = false;
   private pumping = false;
   private readonly aborts = new Map<number, AbortController>();
-  private readonly answers: Array<{ call: number; response: Response }> = [];
-  private readonly events: Array<{ name: string; data: unknown }> = [];
-  private readonly outbox: Array<Record<string, unknown>> = [];
+  /** Answers, events and stream bytes on their way to the app, in the order the mocks made them. */
+  private readonly queue: Outbound[] = [];
+  /** What views before a reload left behind. */
+  private readonly leaks: string[] = [];
   private readonly sockets = new Map<number, { socket: MockSocket; waiting: string[] }>();
   private readonly deliveries = new WeakMap<Response, Delivery>();
 
@@ -163,9 +170,9 @@ export class GpuiSession {
     const realm = createRealm({
       timers: this.timers,
       fetch: (input, init) => this.carry(input, init),
-      emit: (name, data) => void this.events.push({ name, data }),
+      emit: (name, data) => void this.queue.push({ kind: 'emit', name, data }),
     });
-    for (const script of this.scripts) realm.addScript(script.run, script.arg);
+    for (const script of this.scripts) realm.addScript(script);
     return realm;
   }
 
@@ -175,7 +182,8 @@ export class GpuiSession {
     this.tree = undefined;
     this.doc = undefined;
     const { viewport, ...rest } = options;
-    await this.send('open', { ...rest, ...viewport, storage: this.storage });
+    // The app's clock goes on over a reload.
+    await this.send('open', { ...rest, ...viewport, now: this.wallTime, storage: this.storage });
     await this.pump();
   }
 
@@ -183,28 +191,42 @@ export class GpuiSession {
   async reopen(windowKey?: string): Promise<void> {
     const options = this.options;
     if (!options) throw new Error('reload before the app was opened');
-    await this.endContext();
+    this.leaks.push(...(await this.endContext()));
     this.aborts.clear();
     this.sockets.clear();
-    this.answers.length = 0;
-    this.events.length = 0;
-    this.outbox.length = 0;
+    this.queue.length = 0;
+    // The old view's mocks are gone, so are their timers.
+    this.timers.clearAll();
     this.realm = this.newRealm();
     await this.open({ ...options, windowKey: windowKey ?? options.windowKey });
   }
 
+  /** Takes what the app wrote to storage, so the next view reads it. */
   private async endContext(): Promise<string[]> {
     if (this.dead || this.host.exited) return [];
-    const reply = await this.send('close');
-    return (reply.result as { leaks?: string[] } | undefined)?.leaks ?? [];
+    let reply: Reply;
+    try {
+      reply = await this.send('close');
+    } catch (error) {
+      // A host that died here is reported by `close`.
+      if (this.host.exited) return [];
+      throw error;
+    }
+    const result = reply.result as
+      | { leaks?: string[]; storage?: Record<string, string> }
+      | undefined;
+    if (result?.storage) this.storage = result.storage;
+    return result?.leaks ?? [];
   }
 
   /** Ends the context and returns everything that must fail the test. */
   async close(): Promise<string[]> {
-    const leaks = this.options ? await this.endContext() : [];
+    const leaks = [...this.leaks, ...(this.options ? await this.endContext() : [])];
+    const died = this.options && this.host.exited ? [this.host.exitMessage()] : [];
     this.dead = true;
     const report = this.report();
     return [
+      ...died,
       ...report.misses.map((channel) => `no mock answers ${channel}`),
       ...report.errors.map((message) => `app error: ${message}`),
       ...report.rawText.map((text) => `text no mark records: ${JSON.stringify(text)}`),
@@ -284,7 +306,7 @@ export class GpuiSession {
     this.realm
       .fetch('/wails/runtime', { method: 'POST', body: JSON.stringify(body), signal: abort.signal })
       .then(
-        (response) => void this.answers.push({ call: id, response }),
+        (response) => void this.queue.push({ kind: 'answer', call: id, response }),
         (error: unknown) => {
           if (!abort.signal.aborted) this.fault({ kind: 'log', message: String(error) });
         },
@@ -302,8 +324,12 @@ export class GpuiSession {
     let answer: CallAnswer;
     if (!channel || !matcher) {
       const method = args.methodName;
-      this.errors.push(`no mock answers ${method}`);
-      answer = missingSnapshotAnswer(method, first);
+      // A miss of the matcher fails the test and is written to the call trace.
+      if (matcher) answer = matcher.unmapped(method, first);
+      else {
+        this.errors.push(`no mock answers ${method}`);
+        answer = missingSnapshotAnswer(method, first);
+      }
     } else {
       const outcome = matcher.call(channel, first);
       answer = outcome.kind === 'held' ? await outcome.answer : outcome;
@@ -325,12 +351,10 @@ export class GpuiSession {
       }
       const entry = { socket, waiting: [] as string[] };
       this.sockets.set(event.stream, entry);
-      socket.onmessage = ({ data }) =>
-        void this.outbox.push({
-          stream: event.stream,
-          data: Buffer.from(data).toString('base64'),
-        });
-      socket.onclose = () => void this.outbox.push({ stream: event.stream, close: true });
+      const send = (fields: Record<string, unknown>): void =>
+        void this.queue.push({ kind: 'stream', fields: { stream: event.stream, ...fields } });
+      socket.onmessage = ({ data }) => send({ data: Buffer.from(data).toString('base64') });
+      socket.onclose = () => send({ close: true });
       socket.onopen = () => {
         for (const text of entry.waiting.splice(0)) socket.send(text);
       };
@@ -373,13 +397,12 @@ export class GpuiSession {
         // Lets the mocks' promises and microtasks run.
         await new Promise((done) => setImmediate(done));
         if (this.dead) return;
-        const answer = this.answers.shift();
-        const event = this.events.shift();
-        const out = this.outbox.shift();
-        if (answer) await this.answer(answer);
-        if (event) await this.send('emit', { channel: event.name, payload: event.data ?? null });
-        if (out) await this.send('stream', out);
-        if (!answer && !event && !out && !this.timers.runDue()) return;
+        const next = this.queue.shift();
+        if (next?.kind === 'answer') await this.answer(next);
+        else if (next?.kind === 'emit') {
+          await this.send('emit', { channel: next.name, payload: next.data ?? null });
+        } else if (next) await this.send('stream', next.fields);
+        else if (!this.timers.runDue()) return;
       }
       throw new Error('the app and its mocks never come to rest');
     } finally {
@@ -467,10 +490,16 @@ export class GpuiSession {
         await this.pump();
         return result as R;
       },
+      now: async () => this.wallTime,
+      clipboardReset: async () => {
+        // Before the first view there is nothing to forget.
+        if (this.options) await this.input('clipboard', { text: '' });
+      },
       addMockScript: async (run, arg) => {
-        const script = { run: typeof run === 'string' ? run : run.toString(), arg };
+        const given = arg === undefined ? '' : JSON.stringify(arg);
+        const script = typeof run === 'string' ? run : `(${run.toString()})(${given})`;
         this.scripts.push(script);
-        this.realm.addScript(script.run, script.arg);
+        this.realm.addScript(script);
         if (this.options) await this.pump();
       },
       presetStorage: (entries) => {
@@ -481,7 +510,7 @@ export class GpuiSession {
         this.fqnToChannel = fqnToChannel;
       },
       emit: async (name, data) => {
-        this.events.push({ name, data });
+        this.queue.push({ kind: 'emit', name, data });
         await this.pump();
       },
       // The app subscribes as it opens; a settled app has.
@@ -521,6 +550,19 @@ interface Found {
   element: Element;
   mark: MarkNode;
 }
+
+const CLICK_OPTIONS = [
+  'button',
+  'clickCount',
+  'modifiers',
+  'position',
+  'force',
+  'timeout',
+  // A pause between keys, which virtual time does not need.
+  'delay',
+  'sourcePosition',
+  'targetPosition',
+];
 
 interface ClickOptions {
   button?: 'left' | 'right' | 'middle';
@@ -572,14 +614,17 @@ export class GpuiLocator implements UiLocator {
   }
 
   getByRole(role: string, options: RoleOptions = {}): GpuiLocator {
+    checkRoleOptions(options);
     return this.with({ kind: 'role', role, options });
   }
 
   getByText(text: string | RegExp, options?: { exact?: boolean }): GpuiLocator {
+    checkOptions('getByText', options ?? {}, ['exact']);
     return this.with({ kind: 'text', text, exact: options?.exact ?? false });
   }
 
   getByLabel(text: string | RegExp, options?: { exact?: boolean }): GpuiLocator {
+    checkOptions('getByLabel', options ?? {}, ['exact']);
     return this.with({ kind: 'label', text, exact: options?.exact ?? false });
   }
 
@@ -700,7 +745,9 @@ export class GpuiLocator implements UiLocator {
   private async target(
     options: ClickOptions & { enabled?: boolean; hit?: boolean } = {},
   ): Promise<Found & { x: number; y: number }> {
-    const { force, position, enabled = true, hit = true } = options;
+    const { enabled = true, hit = true, ...pointer } = options;
+    checkOptions('a pointer action', pointer, CLICK_OPTIONS);
+    const { force, position } = pointer;
     let why = 'no element';
     const check = async () => {
       let found = this.single();
@@ -876,18 +923,20 @@ export class GpuiLocator implements UiLocator {
   ): Promise<void> {
     if (this.session.blank) return;
     const state = options.state ?? 'visible';
-    const { ok } = await this.session.until(() => {
+    const { ok, shown } = await this.session.until(() => {
       const found = this.single();
-      const visible = !!found && isVisibleMark(found.mark);
+      const shown: Visibility = found ? visibilityOf(found.mark) : 'hidden';
       const holds = {
         attached: !!found,
         detached: !found,
-        visible,
-        hidden: !visible,
+        visible: shown === 'visible',
+        hidden: shown === 'hidden',
       }[state];
-      return { ok: holds };
+      return { ok: holds, shown };
     }, options.timeout ?? ACTION_TIMEOUT);
-    if (!ok) throw this.describeMiss(`did not become ${state}`);
+    if (ok) return;
+    const why = shown === 'clipped' ? `: ${CLIPPED}` : '';
+    throw this.describeMiss(`did not become ${state}${why}`);
   }
 
   // ---- reads
@@ -937,14 +986,21 @@ export class GpuiLocator implements UiLocator {
     return mark.box.w > 0 || mark.box.h > 0 ? uiBox(mark) : null;
   }
 
-  async isVisible(): Promise<boolean> {
+  /** A clipped element is neither, so both reads throw on one rather than answer. */
+  private async shown(): Promise<Visibility> {
     await this.session.pump();
     const found = this.single();
-    return !!found && isVisibleMark(found.mark);
+    const shown = found ? visibilityOf(found.mark) : 'hidden';
+    if (shown === 'clipped') throw this.describeMiss(CLIPPED);
+    return shown;
+  }
+
+  async isVisible(): Promise<boolean> {
+    return (await this.shown()) === 'visible';
   }
 
   async isHidden(): Promise<boolean> {
-    return !(await this.isVisible());
+    return (await this.shown()) === 'hidden';
   }
 
   isDisabled(options?: { timeout?: number }): Promise<boolean> {

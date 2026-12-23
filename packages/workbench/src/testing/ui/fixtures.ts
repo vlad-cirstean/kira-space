@@ -64,6 +64,9 @@ interface KiraWorkerFixtures {
 
 const WINDOW = { width: 1440, height: 960 };
 
+const fileSlug = (testInfo: TestInfo): string =>
+  testInfo.titlePath.join('--').replace(/[^\w.-]+/g, '_');
+
 /** `KIRA_UI_TRACE` names a directory: the backend calls of each launch, on either driver. */
 async function writeCallTrace(page: Page, testInfo: TestInfo, launch: number): Promise<void> {
   const dir = process.env.KIRA_UI_TRACE;
@@ -72,9 +75,11 @@ async function writeCallTrace(page: Page, testInfo: TestInfo, launch: number): P
   const calls = matchers.flatMap((matcher) => matcher.log());
   const misses = matchers.flatMap((matcher) => matcher.misses()).map((miss) => miss.channel);
   if (misses.length > 0) console.log(`no mock: ${testInfo.titlePath.join(' > ')}: ${misses}`);
-  const slug = testInfo.titlePath.join('--').replace(/[^\w.-]+/g, '_');
   await mkdir(dir, { recursive: true });
-  await writeFile(join(dir, `${slug}.${launch}.json`), JSON.stringify({ calls, misses }));
+  await writeFile(
+    join(dir, `${fileSlug(testInfo)}.${launch}.json`),
+    JSON.stringify({ calls, misses }),
+  );
 }
 
 export function createUiFixtures<
@@ -111,8 +116,7 @@ export function createUiFixtures<
         await writeCallTrace(current, testInfo, launches);
         const dir = process.env.KIRA_STYLE_PROBE;
         if (dir) {
-          const slug = testInfo.titlePath.join('--').replace(/[^\w.-]+/g, '_');
-          await dumpComputedStyles(current, join(dir, `${slug}.${launches}.json`));
+          await dumpComputedStyles(current, join(dir, `${fileSlug(testInfo)}.${launches}.json`));
         }
         await current.close();
         current = undefined;

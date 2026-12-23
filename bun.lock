@@ -59,6 +59,7 @@
         "@vue/compiler-sfc": "3.5.46",
         "bun-types": "1.4.4",
         "css-select": "6.0.0",
+        "css-what": "7.0.0",
         "dependency-cruiser": "18.9.0",
         "domhandler": "6.0.1",
         "flatbuffers": "25.9.23",

@@ -122,6 +122,8 @@ function createInFlight(page: Page): {
   idle(): Promise<void>;
 } {
   const open = new Set<Request>();
+  // A held call released after the browser aborted its request has nothing left to wait for.
+  const failed = new WeakSet<Request>();
   const waiting: Array<() => void> = [];
   const drain = (): void => {
     if (open.size > 0) return;
@@ -131,12 +133,19 @@ function createInFlight(page: Page): {
     open.clear();
     drain();
   });
+  const remove = (request: Request): void => {
+    open.delete(request);
+    drain();
+  };
+  page.on('requestfailed', (request) => {
+    failed.add(request);
+    remove(request);
+  });
   return {
-    add: (request) => void open.add(request),
-    remove: (request) => {
-      open.delete(request);
-      drain();
+    add: (request) => {
+      if (!failed.has(request)) open.add(request);
     },
+    remove,
     idle: () =>
       open.size === 0 ? Promise.resolve() : new Promise((done) => void waiting.push(done)),
   };
@@ -161,6 +170,7 @@ async function serveWebCalls(
     const args = body.args?.args?.[0];
 
     if (!channel) {
+      matcher.unmapped(String(methodName), args);
       await route.fulfill({
         status: 422,
         contentType: 'application/json',
@@ -181,15 +191,14 @@ async function serveWebCalls(
 
   page.on('requestfinished', async (request) => {
     const call = answered.get(request);
-    inFlight.remove(request);
-    if (!call) return;
     try {
-      await matcher.delivered(call.channel, call.args, call.answer);
+      if (call) await matcher.delivered(call.channel, call.args, call.answer);
     } catch {
       // page closed mid-request
     }
+    // Only now: `delivered` sends the pushes that follow the answer.
+    inFlight.remove(request);
   });
-  page.on('requestfailed', (request) => inFlight.remove(request));
 
   await page.route('**/wails/**', async (route) => {
     const request = route.request();
