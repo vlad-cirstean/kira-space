@@ -12,7 +12,9 @@ use gpui::{
     ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::commands::{Commands, Registration};
 use kira_core::settings::SettingsStore;
+use kira_core::shortcuts::ShortcutId;
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{TabIcon, TabKind};
 use kira_grid::{GridEvent, GridView, RowSource};
@@ -140,6 +142,7 @@ pub(crate) struct DataView {
     jump: Entity<InputState>,
     filters: tools::Filters,
     reconnecting: bool,
+    refresh_key: Option<Registration>,
     /// Dropping it stops waiting for the reply.
     loading: Option<Task<()>>,
     counting: Option<Task<()>>,
@@ -209,6 +212,7 @@ impl DataView {
             jump,
             filters,
             reconnecting: false,
+            refresh_key: None,
             loading: None,
             counting: None,
             _subscriptions: subscriptions,
@@ -549,7 +553,17 @@ impl DataView {
 }
 
 impl Render for DataView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Only the drawn tab renders, so it is the one that holds the key.
+        let view = cx.entity().downgrade();
+        self.refresh_key = Some(Commands::register(
+            window,
+            ShortcutId::ViewRefresh,
+            move |_, cx| {
+                view.update(cx, |view, cx| view.refresh(cx)).ok();
+            },
+            cx,
+        ));
         let mut root = div()
             .id("data-view")
             .size_full()

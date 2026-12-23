@@ -426,10 +426,10 @@ impl GridView {
             self.thumb = None;
             return;
         }
-        if let Some(drag) = &mut self.drag {
-            if f32::from(event.position.x - drag.x).abs() > 4.0 {
-                drag.moved = true;
-            }
+        if let Some(drag) = &mut self.drag
+            && f32::from(event.position.x - drag.x).abs() > 4.0
+        {
+            drag.moved = true;
         }
         if self.thumb.is_some() {
             self.drag_thumb(event.position, cx);
