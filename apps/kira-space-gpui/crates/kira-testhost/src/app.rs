@@ -18,8 +18,13 @@ use gpui::{
 };
 use gpui_component::Root;
 use harness::{hook, keys};
+use jiff::Timestamp;
+use jiff::tz::TimeZone;
 use kira_backend::fake::{Fake, FakeStream};
 use kira_backend::message::{Event, StreamName, WireError};
+use kira_core::clock::Clock;
+use kira_core::persisted::{MemoryStorage, Persisted, Storage as _};
+use kira_i18n::format::Locale;
 use kira_ui::mark::record;
 use serde_json::{Value, json};
 
@@ -96,6 +101,31 @@ fn secondary(key: &str) -> String {
         .join("-")
 }
 
+/// The driver keeps local storage as text: each value is JSON, or a bare string.
+fn stored(entries: &BTreeMap<String, String>) -> BTreeMap<String, Value> {
+    entries
+        .iter()
+        .map(|(key, text)| {
+            let value = serde_json::from_str(text).unwrap_or_else(|_| Value::String(text.clone()));
+            (key.clone(), value)
+        })
+        .collect()
+}
+
+fn written(storage: &MemoryStorage) -> BTreeMap<String, String> {
+    storage
+        .entries()
+        .into_iter()
+        .map(|(key, value)| {
+            let text = match value {
+                Value::String(text) => text,
+                other => other.to_string(),
+            };
+            (key, text)
+        })
+        .collect()
+}
+
 struct LiveStream {
     id: u64,
     stream: FakeStream,
@@ -107,7 +137,7 @@ pub(crate) struct ViewContext {
     window: AnyWindowHandle,
     fake: Arc<Fake>,
     /// What the app wrote: `close` returns it and the next `open` starts from it.
-    storage: BTreeMap<String, String>,
+    storage: Rc<MemoryStorage>,
     /// The mouse button held down.
     pressed: Option<MouseButton>,
     before_view: LeakDetectorSnapshot,
@@ -137,19 +167,35 @@ impl ViewContext {
         let mut cx = TestAppContext::build_with_text_system(dispatcher.clone(), None, text_system);
         let fake = Fake::new();
         fake.answer_later();
-        let storage = open.storage;
+        let storage = Rc::new(MemoryStorage::new(stored(&open.storage)));
+        let start = open
+            .now
+            .and_then(|ms| Timestamp::from_millisecond(ms).ok())
+            .unwrap_or(Timestamp::UNIX_EPOCH);
         let env = Env {
             backend: fake.clone(),
+            window_key: open.window_key.clone().unwrap_or_default(),
         };
         let before_view = cx.update(|app| {
             if let Err(error) = app.text_system().add_fonts(kira_ui::fonts::all()) {
                 log::error!("fonts: {error:#}");
             }
             harness::init(app);
+            // Over the harness theme, which the legacy grid view still reads tokens from.
+            kira_ui::theme::apply(app);
             // Widget animations read the wall clock, not the test clock: how many frames one
             // takes would depend on the machine.
             app.set_reduce_motion(true);
             app.set_global(env);
+            // The clock and the saved values are the driver's: the app reads neither system time
+            // nor a file.
+            Clock::install(
+                start,
+                TimeZone::UTC,
+                "en-US".parse::<Locale>().unwrap_or(Locale::UNKNOWN),
+                app,
+            );
+            app.set_global(Persisted(storage.clone()));
             app.leak_detector_snapshot()
         });
         let name = open.view.clone();
@@ -594,7 +640,7 @@ impl ViewContext {
                     .collect()
             }
         };
-        let storage = std::mem::take(&mut self.storage);
+        let storage = written(&self.storage);
         if leaks.is_empty() {
             drop(self);
         } else {

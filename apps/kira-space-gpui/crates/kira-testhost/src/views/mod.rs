@@ -10,6 +10,8 @@ use kira_backend::fake::Fake;
 /// What a view gets besides its arguments.
 pub(crate) struct Env {
     pub(crate) backend: Arc<Fake>,
+    /// The key the driver gives the window, as the web's `window.name`.
+    pub(crate) window_key: String,
 }
 
 impl Global for Env {}

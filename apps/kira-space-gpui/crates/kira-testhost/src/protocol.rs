@@ -87,6 +87,10 @@ pub(crate) struct Open {
     pub(crate) height: f32,
     #[serde(default)]
     pub(crate) storage: BTreeMap<String, String>,
+    /// Wall time at the start, in ms since the epoch.
+    pub(crate) now: Option<i64>,
+    #[serde(rename = "windowKey")]
+    pub(crate) window_key: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]

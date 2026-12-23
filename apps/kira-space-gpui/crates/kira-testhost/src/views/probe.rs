@@ -599,5 +599,6 @@ impl Render for Probe {
                 .child(self.calling(cx))
                 .child(self.failing(cx)),
         )
+        .data("window-key", cx.global::<Env>().window_key.clone())
     }
 }
