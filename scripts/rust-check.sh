@@ -1,8 +1,9 @@
 #!/bin/sh
 # rust-check.sh — every check of apps/kira-space-gpui: format, crate rules, unused dependencies,
 # clippy, tests and the generated wire code.
-# Usage: scripts/rust-check.sh [--quick | --generated] [crate...]
-#   --quick      no tests and no generated code (pre-commit)
+# Usage: scripts/rust-check.sh [--fmt | --quick | --generated] [crate...]
+#   --fmt        format only (pre-commit)
+#   --quick      no tests and no generated code
 #   --generated  only the generated code, for a change of the Go types or schemas behind it
 # Named crates limit format, clippy and tests to them and the crates depending on them.
 set -eu
@@ -13,6 +14,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 mode=all
 case "${1:-}" in
+  --fmt) mode=fmt && shift ;;
   --quick) mode=quick && shift ;;
   --generated) mode=generated && shift ;;
   --*)
@@ -64,6 +66,7 @@ fi
 
 # shellcheck disable=SC2086
 sh scripts/cargo.sh fmt --check $fmt_select
+[ "$mode" = fmt ] && exit 0
 bun scripts/checks/crates.ts
 shear="$(sh scripts/install-cargo-shear.sh)"
 (cd apps/kira-space-gpui && "$shear" --offline --locked)

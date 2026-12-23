@@ -254,7 +254,7 @@ historical prose.
   `internal` itself for the layering test, not the whole tree — `git show bd0c224688d9:docs/v1.3/SPEC.md`'s own "Full
   verification scope" note fixes the list and the reason. The unscoped tree stays worth running
   occasionally as a backstop, not per phase.
-- **A fresh worktree fails `bun run typecheck`/the pre-commit hook on any change**, even after
+- **A fresh worktree fails `bun run typecheck`/the pre-push hook on any change**, even after
   `bun install` — `typecheck:web`/`typecheck:tests`/
   `typecheck:unit` all resolve the frontend's Wails-generated `@bindings/*` modules, and `go build ./...` (pre-push) fails
   separately on `//go:embed all:frontend/dist` finding no built frontend. **Run
@@ -264,9 +264,7 @@ historical prose.
   worktree that also needs the code index. For a change confined to
   `packages/git-core`/`git-ipc`/`git-ui` where running the full script is disproportionate, verify
   instead with `bun run typecheck:git` (or the five `tsgo`/`vue-tsc` invocations it chains, run
-  separately) plus each touched package's own `bun test`; the pre-commit hook itself still runs the
-  unscoped `bun run typecheck`, so it fails regardless — its own header comments a `--no-verify`
-  bypass for exactly that narrower case.
+  separately) plus each touched package's own `bun test`; pre-push runs the typecheck of each touched project.
 
 - **A fresh `git worktree` in this container can check out an orphaned "Initial commit" scaffold
   instead of the real branch tip.** Hit by 5 of P79's 6 fix batches. It is a provisioning race, not
@@ -655,6 +653,13 @@ stamp. `lint:all:full`, `--full`, `KIRA_LINT_FULL=1` and any `CI` run every memb
 (H1 to H6), the chapter close and the chapter's pre-push use the full mode. The pre-push hook calls the members itself,
 not `lint:all`.
 
+Hooks split by cost. Pre-commit, the fast gate: rustfmt of touched crates, `biome check --staged` (all files when
+config changed) and the `conventions` and `docs` members of `lint:rules`. Pre-push, the heavy gate over the pushed
+range: every `lint:rules` member, typecheck of each touched project, clippy and cargo-shear (`rust-check.sh`), plus
+the Go and dead-code checks. `bun run lint:rules` (`scripts/lint-rules.ts`) is stamped like `lint:all` (shared
+`scripts/lintStamp.ts`); a stamp also hashes the index blob of each file, so a staged edit always reruns its members.
+`KIRA_LINT_FULL=1` or `--full` skips every stamp. A commit made with `--no-verify` is still checked at push.
+
 ## Codebase checks: `scripts/checks/` (P838)
 
 Each check is one `bun run` script over the whole tree. All share `scripts/checks/ratchet.ts`:
@@ -762,8 +767,7 @@ The sandbox (P287) enforces on macOS only. The sandbox session cannot run Seatbe
   `--dry-run` prints the choice; one-app change saves about 17 min). UI suites run in PR CI, not as a full local run.
   Re-run failures with
   `playwright test --last-failed`; `--only-changed=<ref>` selects spec and support files only, since app code is a
-  built bundle. Hooks run no UI test: pre-commit lints and typechecks only the staged files (full run when config,
-  a lockfile, `scripts/` or a shared package changed), pre-push builds, lints and tests only changed Go packages.
+  built bundle. Hooks run no UI test: pre-commit is the fast gate (below), pre-push builds, lints, typechecks and tests only changed packages.
   Timing report: `PLAYWRIGHT_JSON_OUTPUT_NAME=out.json playwright test ... --reporter=json`, then
   `bun scripts/ui-timings.ts <label> out.json` (per-project table, slowest files and tests).
   `sh scripts/prepare-ui-tests.sh` also installs the chromium headless shell `ipc-frontend` needs.
@@ -1163,7 +1167,7 @@ and then start a long-lived binary directly, never `cargo run`. Without `flock` 
 
 `bun run rust-check [crate...]` runs every Rust check: format, `lint:crates`, unused dependencies, clippy, tests and
 the generated wire code. Named crates limit format, clippy and tests to them and their dependents. `bun run lint:rust`
-skips tests and generated code. Pre-commit runs the latter for touched crates; pre-push runs `rust-check`, and only
+skips tests and generated code. Pre-commit runs only `rust-check.sh --fmt` for touched crates; pre-push runs `rust-check`, and only
 `rust-check.sh --generated` when Go or `.fbs` files change without a crate.
 
 Unused dependencies need `cargo-shear` as well as the `unused_dependencies` lint: the lint stays silent about an

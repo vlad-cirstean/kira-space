@@ -1,6 +1,7 @@
 #!/bin/sh
-# Scoped to the pushed range: Go lint and tests for changed Go packages only, knip only when
-# frontend code or package config changed.
+# Heavy gate, scoped to the pushed range: Go lint and tests for changed Go packages only, knip only
+# when frontend code or package config changed, every rule check and typecheck, clippy and
+# cargo-shear through rust-check.sh. The pre-commit hook runs only the fast gate.
 set -e
 
 # A linked worktree push exports GIT_DIR/GIT_INDEX_FILE; tests that run git in temp repos then fail.
@@ -41,6 +42,8 @@ FILES="$(printf '%s\n' "$FILES" | sed '/^$/d' | sort -u)"
 if [ "$FULL" = 1 ] || { [ -n "$FILES" ] && is_full "$FILES"; }; then
   echo "pre-push: config or unknown range, full run"
   go build ./...
+  bun run lint
+  bun run typecheck
   bun run lint:go
   bun run lint:dead
   bun run lint:cycles
@@ -74,6 +77,25 @@ if [ -n "$NESTED" ]; then
   for m in $NESTED; do
     (cd "$m" && "$(go env GOPATH)/bin/golangci-lint" run)
   done
+fi
+# Every rule check, each skipped when its inputs match its last green run.
+if any "$FILES" '\.(ts|mts|vue|css|astro|js|go|rs|md|mdx)$|^internal/llmprompts/|^packages/theme/src/i18n/'; then
+  bun run lint:rules
+fi
+TARGETS="$(typecheck_targets "$FILES")"
+if printf '%s\n' "$TARGETS" | grep -qx full; then
+  bun run typecheck
+else
+  PIDS=""
+  for t in $TARGETS; do
+    bun run "typecheck:$t" &
+    PIDS="$PIDS $!"
+  done
+  fail=0
+  for p in $PIDS; do
+    wait "$p" || fail=1
+  done
+  [ "$fail" = 0 ] || exit 1
 fi
 if any "$FILES" '\.(ts|mts|vue)$'; then
   bun run lint:dead
