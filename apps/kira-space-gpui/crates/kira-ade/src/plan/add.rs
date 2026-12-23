@@ -1,0 +1,793 @@
+//! The Add popover (a new task, or an existing branch) and a card's own add menu.
+
+use std::rc::Rc;
+use std::time::Duration;
+
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Pixels, Point,
+    SharedString, Styled as _, Subscription, Window, div, px,
+};
+use gpui_component::input::{InputEvent, InputState, TextareaState};
+use kira_core::clock::Clock;
+use kira_core::prompts::picker_recents::PickerRecents;
+use kira_core::text::t;
+use kira_core::view::overlays::open_menu;
+use kira_i18n::format;
+use kira_i18n::messages::catalog::{common, space};
+use kira_i18n::{Arg, Translator};
+use kira_query::client::{self, Keep};
+use kira_query::key::{Key, Prefix};
+use kira_query::query::Query;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::forms::{Orientation, field, form_input, form_textarea};
+use kira_ui::overlay::popover::point_popover;
+use kira_ui::picker::{
+    ComboboxLabels, PickerGroup, PickerOption, ProjectItem, combobox, project_options,
+    project_picker,
+};
+use kira_ui::timer::Debounce;
+use kira_ui::tokens::colours;
+use kira_ui::{mark, text};
+use kira_wire::adewire::{
+    AddExistingBranchArgs, AddTaskRepoArgs, CandidateBranchesArgs, CandidateBranchesResult,
+    CreateTaskArgs, LinkReading, LinkTextArgs,
+};
+use kira_wire::bridge::{self, HostView};
+
+use super::PlanView;
+use super::model::{Card, repo_label};
+use super::shell::tab_button;
+use crate::ops::OpKind;
+
+/// How long typing rests before a pasted link is read.
+const SETTLE: Duration = Duration::from_millis(150);
+
+const RECENT: &str = "ade.branch";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum AddTab {
+    New,
+    Branch,
+}
+
+/// The candidate list as the picker takes it, rebuilt only when the answer changes.
+#[derive(Default)]
+struct Candidates {
+    seen: Vec<(String, String)>,
+    options: Rc<Vec<PickerOption>>,
+    groups: Vec<PickerGroup>,
+    /// Option value to repo and branch name.
+    picks: Vec<(SharedString, String, String)>,
+}
+
+pub(super) struct AddForm {
+    at: Point<Pixels>,
+    tab: AddTab,
+    /// The task a picked branch joins, with its title.
+    attach: Option<(String, String)>,
+    title: Entity<InputState>,
+    link: Entity<InputState>,
+    notes: Entity<TextareaState>,
+    host: String,
+    hosts: Option<(Query<Vec<HostView>>, Subscription)>,
+    reading: Option<(String, Query<LinkReading>, Subscription)>,
+    settle: Debounce<PlanView>,
+    listing: Option<(Query<CandidateBranchesResult>, Subscription)>,
+    candidates: Candidates,
+    _subscriptions: Vec<Subscription>,
+}
+
+/// The menu under a card's add button.
+pub(super) struct CardAdd {
+    task_id: String,
+    at: Point<Pixels>,
+}
+
+impl PlanView {
+    pub(super) fn open_add(
+        &mut self,
+        at: Point<Pixels>,
+        attach: Option<(String, String)>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let hint = |message, cx: &Context<Self>| t(cx, message, &[]);
+        let title_hint = hint(space::ADE_ADD_TITLE_PLACEHOLDER, cx);
+        let link_hint = hint(space::ADE_ADD_LINK_PLACEHOLDER, cx);
+        let notes_hint = t(
+            cx,
+            space::ADE_ADD_NOTES_PLACEHOLDER,
+            &[("agent", Arg::Text(self.agent_label(cx)))],
+        );
+        let title = cx.new(|cx| InputState::new(window, cx).placeholder(title_hint));
+        let link = cx.new(|cx| InputState::new(window, cx).placeholder(link_hint));
+        let notes = cx.new(|cx| TextareaState::new(window, cx).placeholder(notes_hint));
+        let subscriptions = vec![
+            cx.subscribe_in(&title, window, |this, _, event, _, cx| match event {
+                InputEvent::PressEnter { .. } => this.create_from_form(cx),
+                InputEvent::Change => cx.notify(),
+                _ => {}
+            }),
+            cx.subscribe_in(&link, window, |this, _, event, _, cx| match event {
+                InputEvent::PressEnter { .. } => this.create_from_form(cx),
+                InputEvent::Change => this.settle_link(cx),
+                _ => {}
+            }),
+        ];
+        let tab = if attach.is_some() {
+            AddTab::Branch
+        } else {
+            // The popover takes the focus as it opens, so the title asks after that.
+            let title = title.clone();
+            window.defer(cx, move |window, cx| {
+                title.update(cx, |title, cx| title.focus(window, cx));
+            });
+            AddTab::New
+        };
+        let hosts = Key::new(bridge::HOSTS_SERVICE_LIST, &[]).ok().map(|key| {
+            let query = Query::new(&key, Keep::Idle, cx);
+            let subscription = query.observe(cx);
+            (query, subscription)
+        });
+        self.adding.reset();
+        self.add = Some(Box::new(AddForm {
+            at,
+            tab,
+            attach,
+            title,
+            link,
+            notes,
+            host: String::new(),
+            hosts,
+            reading: None,
+            settle: Debounce::new(SETTLE),
+            listing: None,
+            candidates: Candidates::default(),
+            _subscriptions: subscriptions,
+        }));
+        if tab == AddTab::Branch {
+            self.list_candidates(cx);
+        }
+        cx.notify();
+    }
+
+    fn close_add(&mut self, cx: &mut Context<Self>) {
+        self.add = None;
+        cx.notify();
+    }
+
+    fn list_candidates(&mut self, cx: &mut Context<Self>) {
+        // Branches move under git's feet, so every showing reads them again.
+        client::invalidate(
+            &Prefix::method(bridge::ADE_TASK_SERVICE_CANDIDATE_BRANCHES),
+            cx,
+        );
+        let args = CandidateBranchesArgs {
+            code_repo_id: String::new(),
+        };
+        let Ok(key) = Key::new(bridge::ADE_TASK_SERVICE_CANDIDATE_BRANCHES, &(args,)) else {
+            return;
+        };
+        let query = Query::new(&key, Keep::Idle, cx);
+        let subscription = query.observe(cx);
+        if let Some(add) = &mut self.add {
+            add.listing = Some((query, subscription));
+        }
+    }
+
+    fn settle_link(&mut self, cx: &mut Context<Self>) {
+        cx.notify();
+        let Some(add) = &mut self.add else {
+            return;
+        };
+        add.settle.call(cx, |this, cx| {
+            let Some(add) = &mut this.add else {
+                return;
+            };
+            let typed = add.link.read(cx).value().trim().to_string();
+            if typed.is_empty() {
+                return;
+            }
+            let args = LinkTextArgs {
+                text: typed.clone(),
+            };
+            let Ok(key) = Key::new(bridge::ADE_TASK_SERVICE_READ_LINK_TEXT, &(args,)) else {
+                return;
+            };
+            let query = Query::new(&key, Keep::Idle, cx);
+            let subscription = query.observe(cx);
+            add.reading = Some((typed, query, subscription));
+            cx.notify();
+        });
+    }
+
+    /// What the settled link field holds, in the backend's words.
+    fn link_reading(&self, add: &AddForm, cx: &Context<Self>) -> Option<String> {
+        let (text_read, query, _) = add.reading.as_ref()?;
+        if add.link.read(cx).value().trim() != text_read {
+            return None;
+        }
+        let reading = query.state(cx).data?;
+        Some(if reading.kind.is_empty() || reading.kind == "branch" {
+            t(cx, space::ADE_ADD_LINK_NOT_TRACKER_HINT, &[])
+        } else {
+            reading.label.clone()
+        })
+    }
+
+    fn cant_create(&self, add: &AddForm, cx: &Context<Self>) -> bool {
+        (add.title.read(cx).value().trim().is_empty()
+            && add.link.read(cx).value().trim().is_empty())
+            || self.adding.pending()
+    }
+
+    fn create_from_form(&mut self, cx: &mut Context<Self>) {
+        let Some(add) = &self.add else {
+            return;
+        };
+        if self.cant_create(add, cx) {
+            return;
+        }
+        let Some(model) = self.model(cx) else {
+            return;
+        };
+        let args = CreateTaskArgs {
+            title: add.title.read(cx).value().trim().to_string(),
+            link_text: add.link.read(cx).value().trim().to_string(),
+            notes: add.notes.read(cx).value().to_string(),
+            day: Some(model.add_day),
+            host_id: add.host.clone(),
+            ..CreateTaskArgs::default()
+        };
+        self.adding.run(
+            cx,
+            |this: &mut Self| &mut this.adding,
+            move |cx| {
+                let call = client::call(bridge::ADE_TASK_SERVICE_CREATE_TASK, (args,), cx);
+                async move { call.await }
+            },
+            |task, this, cx| {
+                this.selected = Some(task.id);
+                this.close_add(cx);
+            },
+        );
+    }
+
+    /// Adds the picked branch behind a chip on its task, or a toast on failure.
+    fn attach_branch(&mut self, value: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(add) = &self.add else {
+            return;
+        };
+        let Some((_, repo, name)) = add.candidates.picks.iter().find(|p| p.0.as_ref() == value)
+        else {
+            return;
+        };
+        let task_id = add
+            .attach
+            .as_ref()
+            .map_or_else(String::new, |a| a.0.clone());
+        let args = AddExistingBranchArgs {
+            code_repo_id: repo.clone(),
+            name: name.clone(),
+            task_id: task_id.clone(),
+        };
+        let target = format!("{repo}:{name}");
+        PickerRecents::load(cx).note(RECENT, &target, cx);
+        self.close_add(cx);
+        let view = cx.entity().downgrade();
+        self.run_op(
+            OpKind::AttachBranch,
+            task_id,
+            &target,
+            window.window_handle().window_id(),
+            move |cx| {
+                let call = client::call(bridge::ADE_TASK_SERVICE_ADD_EXISTING_BRANCH, (args,), cx);
+                cx.spawn(async move |_, cx| {
+                    let added = call
+                        .await
+                        .map_err(|error| kira_query::error::error_text(&error))?;
+                    view.update(cx, |this, cx| {
+                        this.selected = Some(added.task.id);
+                        cx.notify();
+                    })
+                    .ok();
+                    Ok(())
+                })
+            },
+            cx,
+        );
+    }
+
+    /// Rebuilds the options when the listing changed.
+    fn sync_candidates(&mut self, cx: &mut Context<Self>) {
+        let repos = self.repos(cx);
+        let Some(add) = &mut self.add else {
+            return;
+        };
+        let Some(data) = add.listing.as_ref().and_then(|l| l.0.state(cx).data) else {
+            return;
+        };
+        let seen: Vec<_> = data
+            .branches
+            .iter()
+            .map(|b| (b.code_repo_id.clone(), b.name.clone()))
+            .collect();
+        if seen == add.candidates.seen {
+            return;
+        }
+        let translator = Translator::new(Clock::locale(cx).clone());
+        let now = Clock::now(cx).as_millisecond();
+        let mut groups: Vec<PickerGroup> = Vec::new();
+        let mut ids: Vec<&str> = data
+            .branches
+            .iter()
+            .map(|b| b.code_repo_id.as_str())
+            .collect();
+        ids.sort_unstable();
+        ids.dedup();
+        let several = ids.len() > 1;
+        if several {
+            groups = ids
+                .iter()
+                .map(|id| PickerGroup {
+                    id: SharedString::from((*id).to_string()),
+                    label: repo_label(&repos, id).into(),
+                })
+                .collect();
+            groups.sort_by(|a, b| a.label.to_lowercase().cmp(&b.label.to_lowercase()));
+        }
+        let mut picks = Vec::new();
+        let options = data
+            .branches
+            .iter()
+            .map(|b| {
+                let repo = repo_label(&repos, &b.code_repo_id);
+                let twice = data.branches.iter().filter(|o| o.name == b.name).count() > 1;
+                let value: SharedString = if twice {
+                    format!("{} ({repo})", b.name).into()
+                } else {
+                    b.name.clone().into()
+                };
+                picks.push((value.clone(), b.code_repo_id.clone(), b.name.clone()));
+                let author = if b.mine {
+                    t(cx, common::PICKER_YOU_LABEL, &[])
+                } else {
+                    b.author.clone()
+                };
+                let source = if b.remote_only {
+                    t(cx, space::ADE_ADD_REMOTE_ONLY_STATUS, &[])
+                } else {
+                    b.upstream.clone()
+                };
+                let detail = [
+                    if several { repo.clone() } else { String::new() },
+                    source,
+                    author,
+                    format::relative(&translator, b.last_commit_at, now),
+                ]
+                .into_iter()
+                .filter(|part| !part.is_empty())
+                .collect::<Vec<_>>()
+                .join(" · ");
+                let mut option = PickerOption::new(value, b.name.clone())
+                    .detail(detail)
+                    .current(b.current);
+                option.keywords = vec![repo.into(), b.author.clone().into()];
+                if several {
+                    option = option.group(b.code_repo_id.clone());
+                }
+                option
+            })
+            .collect();
+        add.candidates = Candidates {
+            seen,
+            options: Rc::new(options),
+            groups,
+            picks,
+        };
+    }
+
+    fn branch_tab(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        self.sync_candidates(cx);
+        let Some(add) = &self.add else {
+            return div().into_any_element();
+        };
+        let state = add.listing.as_ref().map(|l| l.0.state(cx));
+        let loading = state.as_ref().is_none_or(|s| s.loading);
+        let error = state
+            .as_ref()
+            .and_then(|s| s.error)
+            .map(kira_query::error::error_text);
+        let recents = PickerRecents::load(cx);
+        let recent: Vec<SharedString> = recents
+            .recent(RECENT)
+            .iter()
+            .filter_map(|target| {
+                add.candidates
+                    .picks
+                    .iter()
+                    .find(|p| format!("{}:{}", p.1, p.2) == *target)
+                    .map(|p| p.0.clone())
+            })
+            .collect();
+        let view = cx.entity();
+        let close = view.clone();
+        let mut picker = combobox(
+            "ade-branch",
+            add.candidates.options.clone(),
+            combobox_labels(cx),
+        )
+        .placeholder(t(cx, space::ADE_ADD_SEARCH_BRANCHES_PLACEHOLDER, &[]))
+        .groups(add.candidates.groups.clone())
+        .recent(recent)
+        .empty(t(cx, common::PICKER_NO_BRANCHES_EMPTY, &[]))
+        .on_select(move |value, window, cx| {
+            view.update(cx, |this, cx| this.attach_branch(value, window, cx));
+        })
+        .on_close(move |_, cx| close.update(cx, |this, cx| this.close_add(cx)));
+        if loading {
+            picker = picker.loading(t(cx, space::ADE_ADD_LINK_PENDING_LABEL, &[]));
+        }
+        if let Some(error) = error {
+            picker = picker.error(error);
+        }
+        let attach = add.attach.as_ref().map(|(_, title)| {
+            let line = t(
+                cx,
+                space::ADE_ADD_ATTACH_LABEL,
+                &[("title", Arg::Text(title.clone()))],
+            );
+            mark("ade-add-attach", div().px_2().truncate().child(text(line)))
+        });
+        div()
+            .flex()
+            .flex_col()
+            .children(attach)
+            .child(div().h(px(320.)).child(picker))
+            .into_any_element()
+    }
+
+    fn new_tab(&self, add: &AddForm, cx: &mut Context<Self>) -> AnyElement {
+        let labelled =
+            |label, cx: &Context<Self>| field(t(cx, label, &[])).orientation(Orientation::Vertical);
+        let reading = self.link_reading(add, cx).map(|reading| {
+            mark(
+                "ade-nw-link-reading",
+                div()
+                    .text_color(colours::FG_SUBTLE.hsla())
+                    .child(text(reading)),
+            )
+        });
+        let view = cx.entity();
+        div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .p_2()
+            .child(
+                labelled(common::FIELD_TITLE_LABEL, cx)
+                    .child(form_input("ade-nw-title", &add.title)),
+            )
+            .child(
+                labelled(space::ADE_ADD_LINK_LABEL, cx)
+                    .child(form_input("ade-nw-link", &add.link))
+                    .children(reading),
+            )
+            .child(
+                labelled(space::COMMON_NOTES_LABEL, cx)
+                    .child(form_textarea("ade-nw-notes", &add.notes)),
+            )
+            .children(self.host_field(add, cx))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap_3()
+                    .child(
+                        action_button("ade-nw-add")
+                            .label(t(cx, space::ADE_ADD_ADD_TO_TODAY_LABEL, &[]))
+                            .variant(ButtonVariant::DialogPrimary)
+                            .disabled(self.cant_create(add, cx))
+                            .on_press(move |_, cx| {
+                                view.update(cx, |this, cx| this.create_from_form(cx));
+                            }),
+                    )
+                    .child(div().text_color(colours::FG_SUBTLE.hsla()).child(text(t(
+                        cx,
+                        space::ADE_ADD_NO_BRANCHES_YET_HINT,
+                        &[("agent", Arg::Text(self.agent_label(cx)))],
+                    )))),
+            )
+            .into_any_element()
+    }
+
+    /// Local or a Docker host. Hidden until a host exists.
+    fn host_field(&self, add: &AddForm, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let hosts = add.hosts.as_ref()?.0.state(cx).data?.clone();
+        if hosts.is_empty() {
+            return None;
+        }
+        let local = t(cx, common::LOCAL_LABEL, &[]);
+        let picked = hosts.iter().find(|h| h.id == add.host);
+        let label = picked.map_or_else(|| local.clone(), |h| host_label(h, cx));
+        let hint = picked.and_then(|h| {
+            let message = match h.state.as_str() {
+                "stopped" => space::HOSTS_PICKER_STOPPED_HINT,
+                "absent" => space::HOSTS_PICKER_ABSENT_HINT,
+                _ => return None,
+            };
+            Some(t(cx, message, &[("name", Arg::Text(h.name.clone()))]))
+        });
+        let view = cx.entity();
+        let button = action_button("host-picker")
+            .label(label)
+            .variant(ButtonVariant::Dialog)
+            .on_press(move |window, cx| {
+                let at = window.mouse_position();
+                let pick = |id: String| {
+                    let view = view.clone();
+                    move |cx: &mut gpui::App| {
+                        view.update(cx, |this, cx| {
+                            if let Some(add) = &mut this.add {
+                                add.host = id.clone();
+                            }
+                            cx.notify();
+                        });
+                    }
+                };
+                let mut items = vec![super::menu::plain(
+                    "host-picker-local",
+                    &local,
+                    pick(String::new()),
+                )];
+                items.extend(hosts.iter().map(|host| {
+                    super::menu::choice(
+                        format!("host-picker-{}", host.name),
+                        &host_option(host, cx),
+                        launchable(&host.state),
+                        pick(host.id.clone()),
+                    )
+                }));
+                open_menu(window, at, items, cx);
+            });
+        Some(
+            field(t(cx, space::HOSTS_PICKER_LABEL, &[]))
+                .child(button)
+                .children(hint.map(|hint| {
+                    mark(
+                        "host-picker-hint",
+                        div()
+                            .text_color(colours::FG_SUBTLE.hsla())
+                            .child(text(hint)),
+                    )
+                }))
+                .into_any_element(),
+        )
+    }
+
+    pub(super) fn add_popover(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let add = self.add.as_ref()?;
+        // The textarea sizes itself on a run of zeros it never shows.
+        if kira_ui::mark::RECORDING && add.tab == AddTab::New {
+            kira_ui::mark::painted(&"0".repeat(4096));
+        }
+        let (at, current, attaching) = (add.at, add.tab, add.attach.is_some());
+        let body = match current {
+            AddTab::New => self.new_tab(self.add.as_ref()?, cx),
+            AddTab::Branch => self.branch_tab(cx),
+        };
+        let tab = |testid: &'static str, message, tab: AddTab, cx: &mut Context<Self>| {
+            let label = t(cx, message, &[]);
+            tab_button(testid, label, current == tab, cx, move |this, cx| {
+                if let Some(add) = &mut this.add
+                    && add.tab != tab
+                {
+                    add.tab = tab;
+                    if tab == AddTab::Branch {
+                        this.list_candidates(cx);
+                    }
+                    cx.notify();
+                }
+            })
+        };
+        let tabs = div()
+            .flex()
+            .flex_row()
+            .px_2()
+            .pt_1()
+            .when(!attaching, |tabs| {
+                tabs.child(tab(
+                    "ade-add-tab-new",
+                    space::ADE_BOARD_NEW_TASK_LABEL,
+                    AddTab::New,
+                    cx,
+                ))
+            })
+            .child(tab(
+                "ade-add-tab-branch",
+                space::ADE_ADD_TAB_BRANCH_LABEL,
+                AddTab::Branch,
+                cx,
+            ));
+        let error = self.adding.error().map(|error| {
+            mark(
+                "ade-add-error",
+                div()
+                    .p_2()
+                    .text_color(colours::ERROR.hsla())
+                    .child(text(error.to_string())),
+            )
+        });
+        let view = cx.entity();
+        Some(
+            point_popover("ade-add-popover", at)
+                .flush(true)
+                .on_close(move |_, cx| view.update(cx, |this, cx| this.close_add(cx)))
+                .child(tabs)
+                .child(body)
+                .child(div().children(error))
+                .into_any_element(),
+        )
+    }
+
+    pub(super) fn open_card_add(
+        &mut self,
+        task_id: String,
+        at: Point<Pixels>,
+        cx: &mut Context<Self>,
+    ) {
+        self.card_repo.reset();
+        self.card_add = Some(CardAdd { task_id, at });
+        cx.notify();
+    }
+
+    fn close_card_add(&mut self, cx: &mut Context<Self>) {
+        self.card_add = None;
+        cx.notify();
+    }
+
+    pub(super) fn card_add_button(&self, card: &Card, cx: &mut Context<Self>) -> AnyElement {
+        let view = cx.entity();
+        let task_id = card.task_id.clone();
+        action_button("ade-card-add")
+            .focus_key(format!("ade-card-add-{}", card.task_id))
+            .icon("add")
+            .name(t(cx, space::ADE_PLAN_CARD_ADD_ARIA, &[]))
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraIcon)
+            .on_press(move |window, cx| {
+                let at = window.mouse_position();
+                view.update(cx, |this, cx| this.open_card_add(task_id.clone(), at, cx));
+            })
+            .into_any_element()
+    }
+
+    fn add_repo(&mut self, code_repo_id: String, cx: &mut Context<Self>) {
+        let Some(open) = &self.card_add else {
+            return;
+        };
+        let args = AddTaskRepoArgs {
+            task_id: open.task_id.clone(),
+            code_repo_id,
+            base: None,
+        };
+        self.card_repo.run(
+            cx,
+            |this: &mut Self| &mut this.card_repo,
+            move |cx| {
+                let call = client::call(bridge::ADE_TASK_SERVICE_ADD_TASK_REPO, (args,), cx);
+                async move { call.await }
+            },
+            |_, this, cx| this.close_card_add(cx),
+        );
+    }
+
+    pub(super) fn card_add_menu(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let open = self.card_add.as_ref()?;
+        let model = self.model(cx)?;
+        let (_, card) = model.card(&open.task_id)?;
+        let taken = self.draft_repos(&open.task_id, cx);
+        let repos = self.repos(cx);
+        let projects: Vec<ProjectItem> = repos
+            .iter()
+            .filter(|r| !taken.contains(&r.code_repo_id))
+            .map(|r| ProjectItem {
+                id: r.code_repo_id.clone().into(),
+                name: repo_label(&repos, &r.code_repo_id).into(),
+                path: r.path.clone().into(),
+                current: false,
+            })
+            .collect();
+        let (task_id, title, at) = (open.task_id.clone(), card.title.clone(), open.at);
+        let view = cx.entity();
+        let (picked, close, branch) = (view.clone(), view.clone(), view.clone());
+        let picker = project_picker(
+            "ade-card-add-repo",
+            project_options(&projects),
+            combobox_labels(cx),
+        )
+        .placeholder(t(cx, space::ADE_TASK_TAB_ADD_REPO_OPTION, &[]))
+        .on_select(move |value, _, cx| {
+            picked.update(cx, |this, cx| this.add_repo(value.to_string(), cx));
+        })
+        .on_close(move |_, cx| close.update(cx, |this, cx| this.close_card_add(cx)));
+        let error = self.card_repo.error().map(|error| {
+            mark(
+                "ade-card-add-error",
+                div()
+                    .p_1()
+                    .text_color(colours::ERROR.hsla())
+                    .child(text(error.to_string())),
+            )
+        });
+        let add_branch = action_button("ade-card-add-branch")
+            .label(format!(
+                "{}…",
+                t(cx, space::ADE_TASK_TAB_ADD_BRANCH_LABEL, &[])
+            ))
+            .icon("add")
+            .variant(ButtonVariant::Toolbar)
+            .on_press(move |window, cx| {
+                let (task_id, title) = (task_id.clone(), title.clone());
+                branch.update(cx, |this, cx| {
+                    this.close_card_add(cx);
+                    this.open_add(at, Some((task_id, title)), window, cx);
+                });
+            });
+        let dismiss = view;
+        Some(
+            point_popover("ade-card-add-menu", at)
+                .flush(true)
+                .on_close(move |_, cx| dismiss.update(cx, |this, cx| this.close_card_add(cx)))
+                .child(div().h(px(240.)).child(picker))
+                .child(div().children(error))
+                .child(div().p_1().child(add_branch))
+                .into_any_element(),
+        )
+    }
+}
+
+fn combobox_labels(cx: &Context<PlanView>) -> ComboboxLabels {
+    ComboboxLabels::new(
+        t(cx, common::ACTION_SHOW_MORE_LABEL, &[]),
+        t(cx, common::PICKER_CURRENT_LABEL, &[]),
+    )
+}
+
+fn host_label(host: &HostView, cx: &gpui::App) -> String {
+    if host.remote {
+        t(
+            cx,
+            space::HOSTS_LOCATION_REMOTE_LABEL,
+            &[("name", Arg::Text(host.name.clone()))],
+        )
+    } else {
+        host.name.clone()
+    }
+}
+
+/// A host that cannot take the task stays listed, with its state.
+fn host_option(host: &HostView, cx: &gpui::App) -> String {
+    let label = host_label(host, cx);
+    if launchable(&host.state) {
+        return label;
+    }
+    let state = match host.state.as_str() {
+        "building" => space::HOSTS_STATE_BUILDING_STATUS,
+        "reconnecting" => space::HOSTS_STATE_RECONNECTING_STATUS,
+        "offline" => space::HOSTS_STATE_OFFLINE_STATUS,
+        _ => space::HOSTS_STATE_ERROR_STATUS,
+    };
+    let state = t(cx, state, &[]);
+    t(
+        cx,
+        common::WITH_DETAIL_LABEL,
+        &[("first", Arg::Text(label)), ("second", Arg::Text(state))],
+    )
+}
+
+fn launchable(state: &str) -> bool {
+    matches!(state, "absent" | "stopped" | "starting" | "connected")
+}

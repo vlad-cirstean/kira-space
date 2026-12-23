@@ -11,6 +11,7 @@ use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
+use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::forms::form_input;
 use kira_ui::timer::Debounce;
 use kira_ui::tokens::colours;
@@ -106,37 +107,15 @@ impl PlanView {
         });
     }
 
-    fn tab(&self, tab: Tab, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+    fn view_tab(&self, tab: Tab, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let (testid, label) = match tab {
             Tab::Later => ("ade-tab-later", t(cx, common::LATER_LABEL, &[])),
             Tab::Plan => ("ade-tab-plan", t(cx, space::COMMON_PLAN_LABEL, &[])),
         };
-        let on = self.tab == tab;
-        let body = div()
-            .id(testid)
-            .role(Role::Tab)
-            .focusable()
-            .tab_stop(true)
-            .px_3()
-            .py_1()
-            .rounded_sm()
-            .cursor_pointer()
-            .text_color(if on {
-                colours::FG.hsla()
-            } else {
-                colours::FG_MUTED.hsla()
-            })
-            .bg(if on {
-                colours::SELECT.hsla()
-            } else {
-                gpui::transparent_black()
-            })
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.tab = tab;
-                cx.notify();
-            }))
-            .child(text(label));
-        mark(testid, body).selected(on)
+        tab_button(testid, label, self.tab == tab, cx, move |this, cx| {
+            this.tab = tab;
+            cx.notify();
+        })
     }
 
     pub(super) fn shell_bar(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -183,8 +162,8 @@ impl PlanView {
                 div()
                     .flex()
                     .flex_row()
-                    .child(self.tab(Tab::Later, cx))
-                    .child(self.tab(Tab::Plan, cx)),
+                    .child(self.view_tab(Tab::Later, cx))
+                    .child(self.view_tab(Tab::Plan, cx)),
             )
             .child(
                 div()
@@ -195,8 +174,53 @@ impl PlanView {
                     .gap_2()
                     .mx_2()
                     .flex_1()
-                    .children(capture),
+                    .children(capture)
+                    .child(self.add_button(cx)),
             );
         mark("ade-shell-bar", bar)
     }
+
+    fn add_button(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let view = cx.entity();
+        action_button("ade-add")
+            .label(t(cx, space::ADE_ADD_TRIGGER_LABEL, &[]))
+            .icon("add")
+            .variant(ButtonVariant::Toolbar)
+            .on_press(move |window, cx| {
+                let at = window.mouse_position();
+                view.update(cx, |this, cx| this.open_add(at, None, window, cx));
+            })
+    }
+}
+
+/// One tab of a row of tabs, the chosen one marked.
+pub(super) fn tab_button<F: Fn(&mut PlanView, &mut Context<PlanView>) + 'static>(
+    testid: &'static str,
+    label: String,
+    on: bool,
+    cx: &mut Context<PlanView>,
+    pick: F,
+) -> impl IntoElement + use<F> {
+    let body = div()
+        .id(testid)
+        .role(Role::Tab)
+        .focusable()
+        .tab_stop(true)
+        .px_3()
+        .py_1()
+        .rounded_sm()
+        .cursor_pointer()
+        .text_color(if on {
+            colours::FG.hsla()
+        } else {
+            colours::FG_MUTED.hsla()
+        })
+        .bg(if on {
+            colours::SELECT.hsla()
+        } else {
+            gpui::transparent_black()
+        })
+        .on_click(cx.listener(move |this, _, _, cx| pick(this, cx)))
+        .child(text(label));
+    mark(testid, body).selected(on)
 }

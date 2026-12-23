@@ -1,5 +1,6 @@
 //! The Plan: day bands of task cards, over the board and the reads around it.
 
+mod add;
 mod archive;
 mod card;
 mod day;
@@ -12,6 +13,7 @@ mod model;
 mod row;
 mod shell;
 
+use add::{AddForm, CardAdd};
 use drag::PlanDrag;
 use edit::Estimating;
 use later::ShelfDrag;
@@ -21,7 +23,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::confirm::Confirm;
 use crate::ops::Ops;
-use gpui::{Entity, Pixels, Point};
+use gpui::{App, Entity, Pixels, Point};
 use kira_ui::forms::InlineEdit;
 
 use gpui::{
@@ -46,7 +48,7 @@ use kira_ui::overlay::{ToastData, ToastKind, tooltip_card};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
-    Board, ChangeRequestsResult, HistoryResult, RefreshArgs, RemoteOpError, ReposResult,
+    Board, ChangeRequestsResult, HistoryResult, RefreshArgs, RemoteOpError, Repo, ReposResult,
     SessionsResult,
 };
 use kira_wire::agentsvc::Info;
@@ -93,6 +95,10 @@ pub(crate) struct PlanView {
     tab: Tab,
     capture: Capture,
     shelf_drag: ShelfDrag,
+    add: Option<Box<AddForm>>,
+    adding: AsyncAction,
+    card_add: Option<CardAdd>,
+    card_repo: AsyncAction,
     pub(crate) confirm: Confirm,
     pub(crate) ops: Ops,
     renaming: Option<(String, Option<Entity<InlineEdit>>)>,
@@ -136,6 +142,10 @@ impl PlanView {
             tab: Tab::Plan,
             capture: Capture::default(),
             shelf_drag: ShelfDrag::default(),
+            add: None,
+            adding: AsyncAction::default(),
+            card_add: None,
+            card_repo: AsyncAction::default(),
             queries,
             selected: None,
             unfolded: HashSet::new(),
@@ -153,6 +163,36 @@ impl PlanView {
             refresh: AsyncAction::default(),
             _subscriptions: subscriptions,
         }
+    }
+
+    /// The coding agent's name, as the app words it.
+    fn agent_label(&self, cx: &App) -> String {
+        self.queries
+            .as_ref()
+            .and_then(|q| q.agent.state(cx).data)
+            .map_or_else(
+                || t(cx, common::ORIGIN_AGENT_LABEL, &[]),
+                |info| info.label.clone(),
+            )
+    }
+
+    fn repos(&self, cx: &Context<Self>) -> Vec<Repo> {
+        self.queries
+            .as_ref()
+            .and_then(|q| q.repos.state(cx).data)
+            .map_or_else(Vec::new, |r| r.repos.clone())
+    }
+
+    /// The repos a task already waits on a branch for.
+    fn draft_repos(&self, task_id: &str, cx: &Context<Self>) -> Vec<String> {
+        self.board(cx).map_or_else(Vec::new, |board| {
+            board
+                .branches
+                .iter()
+                .filter(|branch| branch.task_id == task_id && branch.name.is_empty())
+                .map(|branch| branch.code_repo_id.clone())
+                .collect()
+        })
     }
 
     /// `None` until the board has loaded.
@@ -574,7 +614,9 @@ impl Render for PlanView {
         };
         let content = content
             .children(self.confirm_dialog(cx))
-            .children(self.estimate_popover(cx));
+            .children(self.estimate_popover(cx))
+            .children(self.add_popover(cx))
+            .children(self.card_add_menu(cx));
         if self.tab == Tab::Later {
             return content.into_any_element();
         }

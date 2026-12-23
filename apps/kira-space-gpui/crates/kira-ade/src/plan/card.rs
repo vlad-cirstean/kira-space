@@ -75,9 +75,13 @@ impl PlanView {
         );
         let mut card_mark = mark("ade-card", body).data("task-id", task_id.clone());
         if selected {
-            card_mark = card_mark.data("selected", "true").data("current", "true");
+            card_mark = card_mark.data("current", "true");
         }
-        mark("ade-task", card_mark).data("task-id", task_id)
+        let mut task_mark = mark("ade-task", card_mark).data("task-id", task_id);
+        if selected {
+            task_mark = task_mark.data("selected", "true");
+        }
+        task_mark
     }
 
     /// Two lines: the title and key, then the status cell, schedule and estimate.
@@ -146,7 +150,18 @@ impl PlanView {
                     .min_w_0()
                     .child(title)
                     .child(second),
-            );
+            )
+            .relative()
+            .child(mark(
+                "ade-card-actions",
+                div()
+                    .absolute()
+                    .top_1()
+                    .right_1()
+                    .invisible()
+                    .group_hover(HEAD_GROUP, |style| style.visible())
+                    .child(self.card_add_button(card, cx)),
+            ));
         mark("ade-card-head", head)
     }
 

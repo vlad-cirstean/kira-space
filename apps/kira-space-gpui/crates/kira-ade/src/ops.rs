@@ -19,18 +19,21 @@ use crate::plan::PlanView;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum OpKind {
     ForcePush,
+    AttachBranch,
 }
 
 impl OpKind {
     fn name(self) -> &'static str {
         match self {
             Self::ForcePush => "forcePush",
+            Self::AttachBranch => "attachBranch",
         }
     }
 
     fn loading(self, cx: &App) -> String {
         let message = match self {
             Self::ForcePush => git::TOOLBAR_FORCE_PUSHING_LOADING,
+            Self::AttachBranch => space::ADE_OPS_ATTACH_BRANCH_LOADING,
         };
         t(cx, message, &[])
     }

@@ -5,7 +5,7 @@ use std::time::{Duration, SystemTime};
 
 use gpui::App;
 use kira_ade_state::activity::{ActivityKind, activity_kind};
-use kira_ade_state::board::calendar::{LATER, iso_to_days};
+use kira_ade_state::board::calendar::{LATER, iso_to_days, offset_to_iso};
 use kira_ade_state::board::fold::{FOLD_CAP, FoldRow, fold_rows, keep_shown};
 use kira_ade_state::board::needs::{NeedsInput, WaitKind, needs_you, status_kinds};
 use kira_ade_state::board::order::Entry;
@@ -85,6 +85,8 @@ pub(super) struct PlanModel {
     /// The stored plan and today's date, what a dropped card is written against.
     pub(super) plan: Plan,
     pub(super) today: String,
+    /// Where a new task lands: today, or the next work day.
+    pub(super) add_day: String,
     pub(super) bands: Vec<BandModel>,
     pub(super) later: Vec<Card>,
     pub(super) backlog: Vec<Card>,
@@ -460,6 +462,7 @@ impl PlanModel {
         };
         Self {
             plan: inputs.board.plan.clone(),
+            add_day: offset_to_iso(&today, timeline.calendar.first_work(0)),
             today: today.clone(),
             bands: timeline.bands.iter().map(|b| cards.band(b, cx)).collect(),
             later: cards.shelf(Shelf::Later, cx),

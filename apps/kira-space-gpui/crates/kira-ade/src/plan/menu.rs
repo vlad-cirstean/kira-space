@@ -33,6 +33,27 @@ fn entry(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Entry {
 
 type Run = Box<dyn Fn(&mut PlanView, WindowId, &mut Context<PlanView>)>;
 
+/// A menu item with its own action.
+pub(super) fn plain(
+    id: impl Into<SharedString>,
+    label: &str,
+    run: impl Fn(&mut gpui::App) + 'static,
+) -> MenuItem {
+    MenuItem::item(entry(id, label.to_string()), run)
+}
+
+/// [`plain`], greyed out unless `enabled`.
+pub(super) fn choice(
+    id: impl Into<SharedString>,
+    label: &str,
+    enabled: bool,
+    run: impl Fn(&mut gpui::App) + 'static,
+) -> MenuItem {
+    let mut entry = entry(id, label.to_string());
+    entry.disabled = !enabled;
+    MenuItem::item(entry, run)
+}
+
 /// An item whose action runs on the view.
 fn item(
     view: &Entity<PlanView>,
@@ -560,14 +581,7 @@ impl PlanView {
                 latest,
             ));
         }
-        let agent = self
-            .queries
-            .as_ref()
-            .and_then(|q| q.agent.state(cx).data)
-            .map_or_else(
-                || t(cx, common::ORIGIN_AGENT_LABEL, &[]),
-                |info| info.label.clone(),
-            );
+        let agent = self.agent_label(cx);
         let items = copies
             .into_iter()
             .map(|(id, label, value)| {
