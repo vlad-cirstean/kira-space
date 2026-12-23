@@ -39,7 +39,7 @@ check_generated() {
     git status --short >&2
     exit 1
   fi
-  go run -tags server ./apps/kira-space/cmd/genwire -check
+  sh scripts/build-gate.sh build go run -tags server ./apps/kira-space/cmd/genwire -check
 }
 
 if [ "$mode" = generated ]; then
@@ -72,7 +72,7 @@ shear="$(sh scripts/install-cargo-shear.sh)"
 sh scripts/cargo.sh lint --locked --all-targets --all-features $select
 [ "$mode" = quick ] && exit 0
 # The sidecar tests serve the built phone page.
-[ -d apps/kira-space/frontend/dist-mobile/assets ] || bun run build:mobile
+[ -d apps/kira-space/frontend/dist-mobile/assets ] || sh scripts/build-gate.sh build bun run build:mobile
 # shellcheck disable=SC2086
 sh scripts/cargo.sh test --locked --all-features $select
 check_generated

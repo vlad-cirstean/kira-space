@@ -3,6 +3,8 @@
 # Usage: scripts/cargo.sh <cargo args>       plain cargo on the shared target dir
 #        scripts/cargo.sh lint <check args>  `cargo check` with clippy-driver, warnings denied
 #        scripts/cargo.sh target-dir         prints the shared target dir
+# Compiling and fetching subcommands wait at the compile gate (build-gate.sh). Start a long-lived
+# binary directly, never through `run`: it would keep the gate.
 # Acts on the worktree the caller stands in. Env: KIRA_CARGO_TARGET (shared target dir).
 #
 # Worktrees share one target dir so dependencies build once. Cargo alone would give two worktrees
@@ -12,6 +14,7 @@ set -eu
 
 # A hook in a linked worktree exports these; they would answer for the main checkout.
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+gate="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/build-gate.sh"
 ws="$(git rev-parse --show-toplevel)/apps/kira-space-gpui"
 export CARGO_TARGET_DIR="${KIRA_CARGO_TARGET:-${XDG_CACHE_HOME:-$HOME/.cache}/kira-cargo-target}"
 
@@ -27,6 +30,11 @@ wrapper() {
   fi
   export RUSTC_WORKSPACE_WRAPPER="$w"
 }
+
+gated=""
+case "${1:-}" in
+  check | c | build | b | test | t | run | r | bench | doc | d | lint | fetch) gated=1 ;;
+esac
 
 case "${1:-}" in
   target-dir)
@@ -52,4 +60,5 @@ esac
 
 # rustup picks the pinned toolchain from the working directory.
 cd "$ws"
+[ -z "$gated" ] || exec sh "$gate" build cargo "$@"
 exec cargo "$@"

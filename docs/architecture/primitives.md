@@ -71,3 +71,4 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | UI spec driver | `packages/workbench/src/testing/ui/driver` | - | A spec or UI support file reads or drives the app: `UiPage`, `UiLocator`, `style`, `scroll`, `clipboard`, `settle`; never `evaluate` in a spec, never a driver name |
 | Wire types for Rust | `apps/kira-space-gpui/crates/kira-wire` | - | Any type, method or channel shared with Go: generated, never written by hand |
 | YAML edit keeping comments | `internal/configfs` | `yaml-edit` | Change YAML keys in place: `ParseMapping`, `SetKey`, `RemoveKey`, `EncodeYAML` |
+| Compile gate (compiles never beside a timed test batch) | `scripts/build-gate.sh` | - | Any command that compiles or a batch that times tests: `batch` or `build`; `scripts/cargo.sh` takes it itself; never a second lock |

@@ -1117,6 +1117,13 @@ worktree's first `check --workspace --all-targets` took 23 s, built the 10 membe
 by 23 MB (six writers: about 0.14 GB, limit 0.5 GB). A target
 binary's name is shared between worktrees: run it right after building it.
 
+Compile gate: `scripts/build-gate.sh` keeps compiles and timed test batches apart, across all worktrees.
+`build-gate.sh batch <command>` holds it alone for a test batch; `build-gate.sh build <command>` shares it among
+compiles (`go build`, `go test`, `bun run build:*`, full typecheck, `git commit`, since hooks compile). `cargo.sh` takes
+it itself for compiling subcommands and `fetch`. A blocked call prints one line and waits without a timeout: run it in
+the background. A nested call passes (`KIRA_BUILD_GATE=held`). Children inherit the lock, so build through `cargo.sh`
+and then start a long-lived binary directly, never `cargo run`. Without `flock` (macOS) nothing is guarded.
+
 `bun run rust-check [crate...]` runs every Rust check: format, `lint:crates`, unused dependencies, clippy, tests and
 the generated wire code. Named crates limit format, clippy and tests to them and their dependents. `bun run lint:rust`
 skips tests and generated code. Pre-commit runs the latter for touched crates; pre-push runs `rust-check`, and only
