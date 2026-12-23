@@ -92,6 +92,10 @@ fn label(name: &str, query: &str) -> impl IntoElement {
 }
 
 fn twisty(row: &TreeRow, panel: &WeakEntity<ProjectPanel>, cx: &App) -> AnyElement {
+    // A leaf keeps the column, so names stay aligned.
+    if !row.has_children {
+        return div().flex_none().size(px(14.0)).into_any_element();
+    }
     let (panel, key, expanded) = (panel.clone(), row.key.clone(), row.expanded);
     let glyph = if row.loading {
         mark(
@@ -113,7 +117,6 @@ fn twisty(row: &TreeRow, panel: &WeakEntity<ProjectPanel>, cx: &App) -> AnyEleme
     } else {
         common::ACTION_EXPAND_LABEL
     };
-    let has_children = row.has_children;
     mark(
         "tree-twisty",
         div()
@@ -126,14 +129,11 @@ fn twisty(row: &TreeRow, panel: &WeakEntity<ProjectPanel>, cx: &App) -> AnyEleme
             .justify_center()
             .size(px(14.0))
             .text_color(colours::FG_MUTED.hsla())
-            .when(!has_children, |el| el.invisible())
             .on_click(move |_, window: &mut Window, cx: &mut App| {
                 cx.stop_propagation();
-                if has_children {
-                    panel
-                        .update(cx, |panel, cx| panel.toggle(&key, window, cx))
-                        .ok();
-                }
+                panel
+                    .update(cx, |panel, cx| panel.toggle(&key, window, cx))
+                    .ok();
             })
             .child(glyph),
     )

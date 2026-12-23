@@ -32,6 +32,9 @@ use kira_wire::oplog::Record;
 
 use tree::TreeRow;
 
+/// Rows laid out past the dock, so a tall expanded op does not drop the next ones.
+const OVERDRAW: Pixels = px(1000.0);
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Item {
     id: String,
@@ -95,7 +98,7 @@ impl OpsPanel {
             expanded: HashSet::new(),
             items: Rc::default(),
             records: Rc::default(),
-            list: ListState::new(0, ListAlignment::Top, px(200.0)),
+            list: ListState::new(0, ListAlignment::Top, OVERDRAW),
             active: None,
             focus: cx.focus_handle(),
             width: 0.0,
