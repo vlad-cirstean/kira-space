@@ -125,15 +125,22 @@ mod tests {
         (writes, log)
     }
 
+    fn write_all(writes: &OrderedWrites, chunks: &[(&str, &[u8])], cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            for (id, bytes) in chunks {
+                writes.write(id, bytes.to_vec(), cx);
+            }
+        });
+    }
+
     #[gpui::test]
     fn chunks_typed_meanwhile_join_into_the_next_write(cx: &mut TestAppContext) {
         let (writes, log) = writes(cx);
-        cx.update(|cx| {
-            writes.write("a", b"1".to_vec(), cx);
-            writes.write("a", b"2".to_vec(), cx);
-            writes.write("a", b"3".to_vec(), cx);
-            writes.write("b", b"x".to_vec(), cx);
-        });
+        write_all(
+            &writes,
+            &[("a", b"1"), ("a", b"2"), ("a", b"3"), ("b", b"x")],
+            cx,
+        );
         cx.run_until_parked();
         cx.executor().advance_clock(Duration::from_millis(10));
         cx.run_until_parked();
@@ -151,10 +158,7 @@ mod tests {
     #[gpui::test]
     fn a_dropped_lane_discards_what_waits(cx: &mut TestAppContext) {
         let (writes, log) = writes(cx);
-        cx.update(|cx| {
-            writes.write("a", b"1".to_vec(), cx);
-            writes.write("a", b"2".to_vec(), cx);
-        });
+        write_all(&writes, &[("a", b"1"), ("a", b"2")], cx);
         writes.drop_lane("a");
         cx.run_until_parked();
         cx.executor().advance_clock(Duration::from_millis(50));

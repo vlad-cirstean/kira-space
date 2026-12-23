@@ -74,10 +74,10 @@ impl WindowBoot {
 
     /// Runs the steps again after a failure.
     pub fn retry(&mut self, cx: &mut Context<Self>) {
-        if self.status.restart() {
-            cx.notify();
-            self.start(cx);
+        if !self.status.restart(cx) {
+            return;
         }
+        self.start(cx);
     }
 
     fn start(&mut self, cx: &mut Context<Self>) {

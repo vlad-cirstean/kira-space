@@ -17,7 +17,6 @@ use super::repo::{DiffOpen, OpenRepoFile, Revisions};
 use super::store::{Discard, DiscardPrompt, TabsStore};
 use super::{OpenTab, TabKind};
 use crate::behaviour::view_state::{KeptState, tab_view_key};
-use crate::clock::Clock;
 use crate::windows::{Done, FlushBarriers, WindowIdentity, WindowRole};
 
 const FIXTURE: &str = include_str!("../../testdata/tab-states.json");
@@ -98,10 +97,7 @@ fn rig_unhydrated(answers: bool, cx: &mut TestAppContext) -> Rig {
         dropped: dropped.clone(),
     });
     let store = cx.update(|cx| {
-        crate::testing::install_backend(&fake, cx);
-        Clock::install_system(cx);
-        FlushBarriers::install(cx);
-        cx.set_global(KeptState::default());
+        crate::testing::install_tabs_env(&fake, cx);
         cx.set_global(Discard(Rc::new(Prompt {
             asked: asked.clone(),
             counted: counted.clone(),

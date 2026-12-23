@@ -172,11 +172,9 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::behaviour::view_state::KeptState;
-    use crate::clock::Clock;
     use crate::tabs::OpenTab;
     use crate::tabs::kinds::{SpaceKind, SpaceTabHooks};
-    use crate::windows::{FlushBarriers, WindowIdentity, WindowRole};
+    use crate::windows::{WindowIdentity, WindowRole};
 
     struct Hooks;
 
@@ -196,10 +194,7 @@ mod tests {
         let fake = Fake::new();
         fake.answer_later();
         let store = cx.update(|cx| {
-            crate::testing::install_backend(&fake, cx);
-            Clock::install_system(cx);
-            FlushBarriers::install(cx);
-            cx.set_global(KeptState::default());
+            crate::testing::install_tabs_env(&fake, cx);
             cx.new(|cx| {
                 TabsStore::new(
                     WindowIdentity::new("w1", WindowRole::Main),

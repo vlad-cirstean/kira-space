@@ -36,11 +36,12 @@ pub enum BootStatus {
 
 impl BootStatus {
     /// Flips a failure back to running; `false` while a run goes or after success.
-    pub fn restart(&mut self) -> bool {
+    pub fn restart<T: 'static>(&mut self, cx: &mut Context<T>) -> bool {
         if !matches!(self, Self::Failed { .. }) {
             return false;
         }
         *self = Self::Running;
+        cx.notify();
         true
     }
 }
@@ -71,8 +72,7 @@ impl Boot {
 
     /// Runs everything again after a failure. Does nothing while a run is going or after success.
     pub fn retry(&mut self, cx: &mut Context<Self>) {
-        if self.status.restart() {
-            cx.notify();
+        if self.status.restart(cx) {
             self.start(cx);
         }
     }

@@ -66,13 +66,19 @@ fn open_all(fake: &Fake, text: &str) {
     }
 }
 
-#[gpui::test]
-fn two_views_share_one_call(cx: &mut TestAppContext) {
+/// Two views on one key, the call still unanswered.
+fn two_views(cx: &mut TestAppContext) -> (Arc<Fake>, Query<String>, Query<String>) {
     let fake = setup(4096, cx);
     fake.answer_later();
     let k = key(GET, "a");
-    let (first, second) = (query(&k, Keep::Idle, cx), query(&k, Keep::Idle, cx));
+    let views = (query(&k, Keep::Idle, cx), query(&k, Keep::Idle, cx));
     cx.run_until_parked();
+    (fake, views.0, views.1)
+}
+
+#[gpui::test]
+fn two_views_share_one_call(cx: &mut TestAppContext) {
+    let (fake, first, second) = two_views(cx);
     assert_eq!(fake.take_calls().len(), 1);
     open_all(&fake, "x");
     cx.run_until_parked();
@@ -82,11 +88,7 @@ fn two_views_share_one_call(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn last_view_gone_cancels_and_first_gone_does_not(cx: &mut TestAppContext) {
-    let fake = setup(4096, cx);
-    fake.answer_later();
-    let k = key(GET, "a");
-    let (first, second) = (query(&k, Keep::Idle, cx), query(&k, Keep::Idle, cx));
-    cx.run_until_parked();
+    let (fake, first, second) = two_views(cx);
     drop(first);
     cx.run_until_parked();
     assert!(fake.take_cancelled().is_empty());
@@ -138,8 +140,10 @@ fn a_prefix_hits_only_its_keys(cx: &mut TestAppContext) {
     drop(held);
 }
 
-#[gpui::test]
-fn a_failed_write_restores_the_value(cx: &mut TestAppContext) {
+/// A held write showing "optimistic" over the cached "base:a".
+fn optimistic_write(
+    cx: &mut TestAppContext,
+) -> (Arc<Fake>, Key<(String,), String>, Query<String>, Mutation) {
     let fake = setup(4096, cx);
     answer_with(&fake, GET, "base");
     fake.hold(SAVE);
@@ -158,6 +162,12 @@ fn a_failed_write_restores_the_value(cx: &mut TestAppContext) {
         )
     });
     assert!(started);
+    (fake, k, q, mutation)
+}
+
+#[gpui::test]
+fn a_failed_write_restores_the_value(cx: &mut TestAppContext) {
+    let (fake, _, q, mutation) = optimistic_write(cx);
     cx.run_until_parked();
     assert_eq!(data(&q, cx).as_deref(), Some("optimistic"));
     assert!(cx.read(|cx| mutation.status(cx).pending()));
@@ -169,23 +179,7 @@ fn a_failed_write_restores_the_value(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn rollback_is_skipped_after_a_newer_write(cx: &mut TestAppContext) {
-    let fake = setup(4096, cx);
-    answer_with(&fake, GET, "base");
-    fake.hold(SAVE);
-    let k = key(GET, "a");
-    let q = query(&k, Keep::Idle, cx);
-    cx.run_until_parked();
-    let mutation = cx.update(Mutation::new);
-    cx.update(|cx| {
-        mutation.run_optimistic(
-            SAVE,
-            ("v".into(),),
-            Optimistic::new(&k, "optimistic".to_owned()),
-            Write::default(),
-            |_, _| {},
-            cx,
-        )
-    });
+    let (fake, k, q, _mutation) = optimistic_write(cx);
     cx.run_until_parked();
     cx.update(|cx| {
         cx.global::<Client>()

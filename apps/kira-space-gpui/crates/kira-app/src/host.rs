@@ -1,6 +1,7 @@
 //! The calls the backend makes to the desktop. A call without an implementation answers
 //! `E_UNAVAILABLE` and names the phase that builds it: none succeeds silently.
 
+use std::future::Future;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, SyncSender};
@@ -52,17 +53,50 @@ impl Host {
         answer.recv().map_err(|_| closing())?
     }
 
-    fn pick(&self, options: PathPromptOptions) -> HostResult<Vec<PathBuf>> {
+    /// Opens a system dialog on the UI thread and maps what it answers.
+    fn dialog<T, R: Send + 'static, Er, C, F>(
+        &self,
+        open: impl FnOnce(&mut App) -> F + Send + 'static,
+        map: impl FnOnce(T) -> R + Send + 'static,
+    ) -> HostResult<R>
+    where
+        T: 'static,
+        Er: std::fmt::Display,
+        F: Future<Output = Result<Result<T, Er>, C>> + 'static,
+    {
         self.ask(move |cx, reply| {
-            let picked = cx.prompt_for_paths(options);
+            let answer = open(cx);
             cx.spawn(async move |_| {
-                reply.send(match picked.await {
-                    Ok(Ok(paths)) => Ok(paths.unwrap_or_default()),
+                reply.send(match answer.await {
+                    Ok(Ok(value)) => Ok(map(value)),
                     Ok(Err(error)) => Err(error_of(codes::INTERNAL, &error)),
                     Err(_) => Err(closing()),
                 });
             })
             .detach();
+        })
+    }
+
+    fn pick(&self, options: PathPromptOptions) -> HostResult<Vec<PathBuf>> {
+        self.dialog(
+            move |cx| cx.prompt_for_paths(options),
+            Option::unwrap_or_default,
+        )
+    }
+
+    /// One file or directory dialog, answered with the first path.
+    fn pick_first(&self, files: bool, title: &str) -> HostResult<PathResult> {
+        let paths = self.pick(PathPromptOptions {
+            files,
+            directories: !files,
+            multiple: false,
+            prompt: prompt(title),
+        })?;
+        Ok(PathResult {
+            path: paths
+                .first()
+                .map(|path| path_text(path))
+                .unwrap_or_default(),
         })
     }
 }
@@ -120,37 +154,21 @@ macro_rules! unavailable {
 impl HostCalls for Host {
     // The pattern filter of a file dialog has no GPUI counterpart: the dialog lists every file.
     fn dialog_save_file(&self, args: SaveFileArgs) -> HostResult<PathResult> {
-        self.ask(move |cx, reply| {
-            let chosen = cx.prompt_for_new_path(
-                std::path::Path::new(&args.directory),
-                (!args.filename.is_empty()).then_some(args.filename.as_str()),
-            );
-            cx.spawn(async move |_| {
-                reply.send(match chosen.await {
-                    Ok(Ok(path)) => Ok(PathResult {
-                        path: path.map(|path| path_text(&path)).unwrap_or_default(),
-                    }),
-                    Ok(Err(error)) => Err(error_of(codes::INTERNAL, &error)),
-                    Err(_) => Err(closing()),
-                });
-            })
-            .detach();
-        })
+        self.dialog(
+            move |cx| {
+                cx.prompt_for_new_path(
+                    std::path::Path::new(&args.directory),
+                    (!args.filename.is_empty()).then_some(args.filename.as_str()),
+                )
+            },
+            |path| PathResult {
+                path: path.map(|path| path_text(&path)).unwrap_or_default(),
+            },
+        )
     }
 
     fn dialog_open_file(&self, args: OpenFileArgs) -> HostResult<PathResult> {
-        let paths = self.pick(PathPromptOptions {
-            files: true,
-            directories: false,
-            multiple: false,
-            prompt: prompt(&args.title),
-        })?;
-        Ok(PathResult {
-            path: paths
-                .first()
-                .map(|path| path_text(path))
-                .unwrap_or_default(),
-        })
+        self.pick_first(true, &args.title)
     }
 
     fn dialog_open_files(&self, args: OpenFileArgs) -> HostResult<PathsResult> {
@@ -166,18 +184,7 @@ impl HostCalls for Host {
     }
 
     fn dialog_open_directory(&self, args: OpenDirectoryArgs) -> HostResult<PathResult> {
-        let paths = self.pick(PathPromptOptions {
-            files: false,
-            directories: true,
-            multiple: false,
-            prompt: prompt(&args.title),
-        })?;
-        Ok(PathResult {
-            path: paths
-                .first()
-                .map(|path| path_text(path))
-                .unwrap_or_default(),
-        })
+        self.pick_first(false, &args.title)
     }
 
     fn clipboard_text(&self, _: Empty) -> HostResult<ClipboardTextResult> {
