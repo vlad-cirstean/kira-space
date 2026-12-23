@@ -133,6 +133,24 @@ a spec reads that name.
 | `aria-keyshortcuts` | `data-keyshortcuts` |
 | `placeholder`, `type`, `readonly`, `tabindex`, `src`, `alt`, `width` | `data-placeholder`, `data-type`, `data-readonly`, `data-tabindex`, `data-src`, `data-alt`, `data-width` |
 
+## Widget gallery and shared widget specs
+
+Specs of `kira-ui` widgets live in `apps/kira-space/tests/ui/widgets/`, one file per group, and run on both drivers.
+
+| Part | Where |
+|---|---|
+| GPUI pages (`controls`, `forms`, `overlay`, `lists`, `panels`) | `crates/kira-gallery`; window binary needs feature `gallery`, off in `kira-app` |
+| Test host views | `gallery-<page>`, plus `gallery-log-live` (a log with an append button) |
+| Coverage check | `crates/kira-gallery/src/coverage.rs`: every public widget export of a `kira-ui` family appears in a gallery page, or sits in `NOT_WIDGETS` with a reason |
+| Web twin | `driver/gallery/`: one Vite build per page of the real Vue components, `bun run build:gallery`, output `node_modules/.cache/kira-gallery/<page>` |
+| Shared data | `driver/gallery/gallery.json`, read by the twin |
+| Fixture | `tests/ui/widgets/fixtures.ts`: `galleryTest(page, readySelector)` serves the build on web and opens `gallery-<page>` on GPUI |
+
+`build:test` builds the twin. The twin ships in no build: it is not under any app's source root.
+
+Web states the truth: a spec is written and run on web first, then on GPUI. A difference between the two is a widget
+bug or a recorded divergence (`docs/v0.4.6/handover/V2.md`), never a looser assertion.
+
 ## Run rules
 
 - An action ends when no open call is left that the spec does not hold.
