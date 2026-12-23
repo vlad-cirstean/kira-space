@@ -172,6 +172,8 @@ impl DataView {
         if !self.can_edit(cx) {
             return;
         }
+        // Moving to another cell commits the one being typed, as leaving an input does.
+        self.end_edit(true, window, cx);
         let at_display = row;
         let row = self.data_row(row);
         let Some((rows, source)) = self.source_column(column) else {
@@ -542,11 +544,23 @@ impl DataView {
         cx: &mut Context<Self>,
         then: impl FnOnce(&mut Self, bool, &mut Window, &mut Context<Self>) + 'static,
     ) {
+        self.edit.error = None;
         let dropped = data::invalidate(&self.connection_id, &self.path, Some(Scope::Pages), cx);
         let handle = window.window_handle();
         cx.spawn(async move |this, cx| {
-            // A failed invalidation shows as the read's own error.
-            dropped.await.ok();
+            // The cached page would answer the read, so it must be gone first.
+            if let Err(error) = dropped.await {
+                handle
+                    .update(cx, |_, window, cx| {
+                        this.update(cx, |view, cx| {
+                            view.edit.error = Some(error.message);
+                            then(view, false, window, cx);
+                        })
+                        .ok();
+                    })
+                    .ok();
+                return;
+            }
             this.update(cx, |view, cx| {
                 let at = Move::to(view.page_index, view.page_size);
                 let done = Box::new(move |view: &mut Self, landed, cx: &mut Context<Self>| {
@@ -578,10 +592,11 @@ impl DataView {
         self.reload_after_mutation(window, cx, move |view, landed, window, cx| {
             let rows = view.rows.clone().filter(|_| landed);
             let Some(rows) = rows else {
-                let error = view.state.error.as_ref().map_or_else(
-                    || say(studio::COMMON_CONNECTION_LOST_ERROR, cx).to_string(),
-                    |e| e.message.clone(),
-                );
+                let read = view.state.error.as_ref().map(|e| e.message.clone());
+                let error =
+                    view.edit.error.take().or(read).unwrap_or_else(|| {
+                        say(studio::COMMON_CONNECTION_LOST_ERROR, cx).to_string()
+                    });
                 let args = [("error", Arg::from(error.as_str()))];
                 let failed = say_with(studio::GRID_COMMIT_UNKNOWN_RELOAD_FAILED_ERROR, &args, cx);
                 view.refused(join(cause, failed), cx);

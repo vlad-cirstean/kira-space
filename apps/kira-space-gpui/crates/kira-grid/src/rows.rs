@@ -112,6 +112,13 @@ impl GridView {
                 cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
                     grid.take_focus(window, cx);
                     grid.press_cell(at, event, cx);
+                    // An insert cell is an input: one press types into it.
+                    if state == RowState::Insert && event.click_count == 1 {
+                        cx.emit(GridEvent::Activate {
+                            row: at.row,
+                            column: at.column,
+                        });
+                    }
                 }),
             )
             .on_mouse_down(
@@ -128,6 +135,10 @@ impl GridView {
                     let next = grid.selection.move_to(at, true);
                     grid.select(next, cx);
                 }
+            }))
+            .children((state == RowState::Insert).then(|| {
+                mark("grid-cell-insert-input", div().absolute().inset_0())
+                    .text_input(value.text.clone())
             }))
             .children(nav)
             .child(body)

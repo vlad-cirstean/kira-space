@@ -585,7 +585,12 @@ impl Render for GridView {
                 cx.listener(|grid, _, _, cx| grid.released(cx)),
             )
             .child(self.header(&shown, start, cx))
-            .child(mark("grid-viewport", body).focus(&focus));
+            .child(mark("grid-viewport", body).focus(&focus).scroll_at(
+                self.left,
+                self.top.row as f64 * height + self.top.offset,
+                GUTTER + self.total_width(),
+                rows as f64 * height,
+            ));
         mark("grid-host", host).flag("select-all", self.all_selected())
     }
 }
