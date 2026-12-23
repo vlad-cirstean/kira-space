@@ -44,11 +44,14 @@ impl Render for Dragged {
     }
 }
 
-/// Where bands and their cards were last painted. A slot's entry has no task.
+/// A child of a band's card list; the drop slot has no task.
+type Painted = (Option<String>, Bounds<Pixels>);
+
+/// Where bands and their cards were last painted.
 #[derive(Default)]
 struct Geometry {
     bands: Vec<(i64, Bounds<Pixels>)>,
-    cards: HashMap<i64, Vec<(Option<String>, Bounds<Pixels>)>>,
+    cards: HashMap<i64, Vec<Painted>>,
 }
 
 impl Geometry {
