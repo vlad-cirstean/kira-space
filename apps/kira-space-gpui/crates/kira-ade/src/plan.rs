@@ -13,11 +13,13 @@ use kira_ade_state::board::calendar::LATER;
 use kira_ade_state::board::needs::{WaitKind, WaitTone};
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
+use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::Keep;
 use kira_query::key::Key;
 use kira_query::query::Query;
 use kira_ui::controls::{BadgeVariant, ButtonVariant, action_button, badge};
+use kira_ui::overlay::{tooltip, tooltip_card};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
 use kira_wire::adewire::{Board, ChangeRequestsResult, HistoryResult, ReposResult, SessionsResult};
@@ -150,16 +152,30 @@ impl PlanView {
         let view = cx.entity();
         let history_label = if self.show_history {
             t(cx, space::ADE_PLAN_HISTORY_HIDE_LABEL, &[])
+        } else if model.history_count > 0 {
+            let history = t(cx, common::MODULE_HISTORY_LABEL, &[]);
+            format!("{history} {}", model.history_count)
         } else {
             t(cx, common::MODULE_HISTORY_LABEL, &[])
         };
+        let tasks = t(
+            cx,
+            space::ADE_PLAN_VIEW_ARCHIVED_TASKS_LABEL,
+            &[("count", count(model.history_count))],
+        );
+        let days = usize::try_from(model.history_days).unwrap_or_default();
+        let history_tip = t(
+            cx,
+            space::ADE_PLAN_VIEW_HISTORY_DAYS_TOOLTIP,
+            &[("tasks", Arg::Text(tasks)), ("count", count(days))],
+        );
         let load = {
             let view = view.clone();
             action_button("ade-load-history")
                 .label(history_label)
                 .icon("history")
                 .pressed(self.show_history)
-                .disabled(model.history_count == 0)
+                .tooltip(tooltip_card(history_tip))
                 .on_press(move |_, cx| {
                     view.update(cx, |this, cx| {
                         this.show_history = !this.show_history;
@@ -225,12 +241,31 @@ impl PlanView {
                     this.selected = Some(task_id.clone());
                     cx.notify();
                 }))
-                .child(div().flex_1().truncate().child(text(card.title.clone())))
+                .when(!card.key.is_empty(), |head| {
+                    head.child(mark(
+                        "ade-task-key",
+                        div()
+                            .text_color(colours::FG_MUTED.hsla())
+                            .child(text(card.key.clone())),
+                    ))
+                })
+                .child(mark(
+                    "ade-card-title",
+                    div()
+                        .id(SharedString::from(format!(
+                            "ade-card-title-{}",
+                            card.task_id
+                        )))
+                        .flex_1()
+                        .truncate()
+                        .tooltip(tooltip(card.title.clone(), None))
+                        .child(text(card.title.clone())),
+                ))
                 .when(!card.estimate.is_empty(), |head| {
-                    head.child(
-                        badge(format!("ade-estimate-{}", card.task_id))
-                            .label(card.estimate.clone()),
-                    )
+                    head.child(mark(
+                        "ade-card-est",
+                        div().child(text(card.estimate.clone())),
+                    ))
                 })
         };
         let chips = card.chips.iter().enumerate().map(|(i, kind)| {
@@ -336,7 +371,10 @@ impl PlanView {
                 } else {
                     colours::FG_MUTED.hsla()
                 })
-                .child(text(band.label.clone()))
+                .child(mark(
+                    "ade-band-label",
+                    div().child(text(band.label.clone())),
+                ))
                 .child(text(band.hours.clone())),
         );
         let spans: Vec<_> = band

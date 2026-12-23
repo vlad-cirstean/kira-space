@@ -34,6 +34,8 @@ pub(super) struct BranchLine {
 pub(super) struct Card {
     pub(super) task_id: String,
     pub(super) title: String,
+    /// The Jira key shown before the title, when the task has one.
+    pub(super) key: String,
     pub(super) meta: String,
     pub(super) estimate: String,
     pub(super) chips: Vec<WaitKind>,
@@ -71,6 +73,7 @@ pub(super) struct PlanModel {
     pub(super) hidden_count: usize,
     pub(super) can_collapse: bool,
     pub(super) history_count: usize,
+    pub(super) history_days: i64,
 }
 
 pub(super) struct Inputs<'a> {
@@ -223,6 +226,13 @@ impl Cards<'_> {
         Some(Card {
             task_id: task_id.to_string(),
             title: self.title(task_id, cx),
+            key: self
+                .timeline
+                .graph
+                .by_task
+                .get(task_id)
+                .and_then(|task| task.jira.as_ref())
+                .map_or_else(String::new, |jira| jira.key.clone()),
             meta: meta_of(self.timeline, entry, cx),
             estimate: self
                 .timeline
@@ -325,6 +335,7 @@ impl PlanModel {
             hidden_count: timeline.hidden_count,
             can_collapse: timeline.can_collapse,
             history_count: timeline.history_count,
+            history_days: settings.history_days,
         }
     }
 }
