@@ -1,5 +1,5 @@
 {
-  "base": "e64d1d7cc8553b9cea5d49b36990f4d1cd97f38a",
+  "base": "172af295918fa9d2eb3691634ef99fd0af4368d1",
   "metrics": {
     "ade-agent-context.spec.ts › Save sends the text with the loaded hash": 1,
     "ade-agent-context.spec.ts › a broken file shows its line and the last-good note": 1,
@@ -1632,8 +1632,6 @@
     "studio/console-explain.spec.ts › Query console — not explainable (an UPDATE) disables the button": 1,
     "studio/console-explain.spec.ts › Query console — the connection’s own threshold beats the app default and the verdict names it": 1,
     "studio/console-explain.spec.ts › Query console — the threshold flags a wide scan, and a higher threshold does not": 1,
-    "studio/console-format.spec.ts › Query console — Format immediately after typing, then undo, restores the typed text (not empty)": 1,
-    "studio/console-format.spec.ts › Query console — Format on unparseable SQL leaves the text untouched": 1,
     "studio/console-large-result.spec.ts › a held console run cancels on Stop without a freeze": 1,
     "studio/console-large-result.spec.ts › data grid tab stays responsive on a page of huge cells": 1,
     "studio/console-large-result.spec.ts › document console result stays responsive on arrival and remount": 1,

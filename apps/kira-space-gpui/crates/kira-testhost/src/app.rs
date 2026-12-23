@@ -640,6 +640,9 @@ impl ViewContext {
     pub(crate) fn close(mut self, reply: &mut Reply) -> Value {
         let open = self.fake.open_calls();
         let window = self.window;
+        // A keystroke leaves library timers (cursor blink) that hold their entity.
+        self.cx.executor().advance_clock(Duration::from_secs(5));
+        self.cx.run_until_parked();
         self.cx.update(|app| {
             window
                 .update(app, |_, window, _| window.remove_window())
