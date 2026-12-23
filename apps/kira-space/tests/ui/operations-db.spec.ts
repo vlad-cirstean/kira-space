@@ -201,7 +201,7 @@ test('Operations panel — arrows, Home/End, Enter and Space toggle detail, Shif
 
   await page.click('[data-testid="toggle-operations-panel"]');
   const rows = page.locator('[data-testid="op-row"]');
-  const items = page.locator('ul[aria-label="Operations"] > li');
+  const items = page.locator('[data-testid="virtual-list"] [aria-label="Operations"] > *');
   await expect(rows).toHaveCount(3);
   await expect(items).toHaveCount(3);
 

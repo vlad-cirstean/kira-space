@@ -166,7 +166,7 @@ test('branch picker tabs and row menu use catalog text', async ({ relaunch }) =>
   await tid(page, 'branch-trigger').click();
   const picker = page.getByRole('dialog');
   await expect(picker).toBeVisible();
-  const tabs = tid(page, 'branch-tabs').locator('button');
+  const tabs = tid(page, 'branch-tabs').getByRole('button', { includeHidden: true });
   await expect(tabs).toHaveCount(4);
   for (let i = 0; i < 4; i++) {
     await tabs.nth(i).click();

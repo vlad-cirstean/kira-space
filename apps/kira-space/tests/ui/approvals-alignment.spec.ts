@@ -380,12 +380,12 @@ async function show(page: UiPage, item: ApprovalItem) {
   await pushApprovals(page, [item]);
   const dialog = page.locator(t('approvals-dialog'));
   await expect(dialog.locator(t(`approval-item-${item.id}`))).toBeVisible();
-  await expect(dialog.locator('section[data-kind]')).toHaveCount(1);
+  await expect(dialog.locator('[data-kind]')).toHaveCount(1);
   if (item.kind === 'db.response')
     await expect(page.locator(t('db-mcp-preview-row')).first()).toBeVisible();
   if (item.kind === 'exec.response')
     await expect(page.locator(t('exec-review-result'))).toBeVisible();
-  await settle(page, 'REASON?', 500);
+  await settle(page, 'late content of the item lays out before it is measured', 500);
 }
 
 async function checkItems(page: UiPage, items: ApprovalItem[]) {
@@ -403,7 +403,7 @@ async function checkItem(
 ) {
   const dialog = page.locator(t('approvals-dialog'));
   const titleX = await left(dialog.locator('[data-slot="dialog-title"]'));
-  const sections = dialog.locator('section[data-kind]');
+  const sections = dialog.locator('[data-kind]');
   for (let n = 0; n < (await sections.count()); n++) {
     const item = sections.nth(n);
     const itemBox = await box(item);
@@ -458,18 +458,17 @@ async function checkItem(
     const toggle = item.locator(t('approval-details-toggle'));
     if (await toggle.count()) {
       await toggle.click();
-      const dts = item.locator(`${t('approval-details-section')} ${t('approval-details')} > dt`);
+      const details = item.locator(`${t('approval-details-section')} ${t('approval-details')}`);
+      // The list's own children alternate term and definition; nested lists stay out.
+      const dts = details.locator(':scope > :nth-child(2n+1)');
+      const dds = details.locator(':scope > :nth-child(2n)');
       for (let i = 0; i < (await dts.count()); i++) {
         const dt = dts.nth(i);
         near(await left(dt), await left(dts.first()), `${kind} dt ${i} x`);
         dtX.push(await left(dt));
-        const dd = dt.locator('xpath=following-sibling::dd[1]');
+        const dd = dds.nth(i);
         ddX.push(await left(dd));
-        near(
-          await left(dd),
-          await left(dts.first().locator('xpath=following-sibling::dd[1]')),
-          `${kind} dd ${i} x`,
-        );
+        near(await left(dd), await left(dds.first()), `${kind} dd ${i} x`);
         near(await baseline(dt), await baseline(dd), `${kind} dt ${i} baseline`);
       }
       await toggle.click();
@@ -482,7 +481,7 @@ async function checkItem(
 studioTest.describe('approval dialog alignment (Studio)', () => {
   studioTest.use({ viewport: { width: 1400, height: 900 } });
 
-  studioTest('every Studio kind lines up', async ({ relaunch }) => {
+  studioTest('every Studio kind lines up', { tag: '@web' }, async ({ relaunch }) => {
     const items = studioItems();
     const { window: page } = await relaunch({
       control: [
@@ -605,7 +604,7 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
     const cd = item('db.query:1').locator(t('approval-countdown'));
     expect(await style(cd, 'font-variant-numeric')).toContain('tabular-nums');
     const w1 = (await box(cd)).width;
-    await settle(page, 'REASON?', 1200);
+    await settle(page, 'the countdown ticks at least once', 1200);
     near((await box(cd)).width, w1, 'countdown width across ticks');
   });
 });
@@ -613,7 +612,7 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
 test.describe('approval dialog alignment (Space)', () => {
   test.use({ viewport: { width: 1400, height: 900 } });
 
-  test('task requests line up', async ({ relaunch }) => {
+  test('task requests line up', { tag: '@web' }, async ({ relaunch }) => {
     const [create] = contract<ApprovalItem[]>(
       'ade-orchestrator',
       'ApprovalsService.List#taskCreate',
@@ -628,7 +627,7 @@ test.describe('approval dialog alignment (Space)', () => {
 
     const titleX = await left(dialog.locator('[data-slot="dialog-title"]'));
     const indent = titleX + 13;
-    const brief = dialog.locator(`${t('ade-task-create-brief')} p`).first();
+    const brief = dialog.locator(t('ade-task-create-brief')).getByRole('paragraph').first();
     near(await left(brief), indent, 'brief x');
   });
 });

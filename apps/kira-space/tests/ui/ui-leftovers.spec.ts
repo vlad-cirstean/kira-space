@@ -181,8 +181,8 @@ taskFilesWindowTest(
     await page.locator(t('ade-files-view-reading')).click();
     const pane = page.locator(t('ade-files-markdown'));
     await expect(pane).toBeVisible();
-    const heading = pane.locator('#bottom');
-    await pane.locator('a[href="#bottom"]').click();
+    const heading = pane.getByRole('heading', { name: 'Bottom' });
+    await pane.getByRole('link', { name: 'jump' }).click();
     await expect
       .poll(async () => {
         const top = (await pane.boundingBox())?.y ?? 0;
@@ -255,7 +255,7 @@ test('a review diff that fails to load shows an Alert with Retry, and Retry relo
   });
   const alert = page.locator('[data-slot="alert"]');
   await expect(alert).toBeVisible();
-  const retry = alert.locator('button', { hasText: 'Retry' });
+  const retry = alert.locator('[data-slot="button"]', { hasText: 'Retry' });
   await expect(retry).toBeVisible();
   expect(await gitStreamParams(page, 'review.resolveBase')).toHaveLength(1);
 
@@ -491,6 +491,7 @@ studioTest.describe('databases module', () => {
 
   studioTest(
     'right-click on a KeyValue row selects it before the menu shows',
+    { tag: '@web' },
     async ({ relaunch }) => {
       const { window: page } = await relaunch({ control: redisControl, stream: redisPorts });
       await openRedisBrowse(page);
@@ -589,7 +590,7 @@ studioTest.describe('databases module', () => {
       await page.click('[data-testid="http-send"]');
       const pending = page.locator('[data-testid="http-response-formatting"]');
       // Behavior under test: the formatting indicator shows only after a delay.
-      await settle(page, 'REASON?', 100);
+      await settle(page, 'the indicator is still held back by its show delay', 100);
       await expect(pending).toHaveCount(0);
       await expect(pending).toBeVisible({ timeout: 1_000 });
     },
@@ -653,33 +654,38 @@ studioTest.describe('databases module', () => {
     await expect(collectionRow(page, 'item-health')).toBeVisible();
   });
 
-  studioTest('a tooltip layer sits above TextPromptDialog', async ({ relaunch }) => {
-    const { window: page } = await relaunch({
-      control: [...GRID_CONTROL, { channel: IPC.queriesList, response: [] }],
-      stream: GRID_FIXTURE.port,
-    });
-    await connectAndExpand(page, 'Leftover DB', 'green');
-    await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
-    await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
-    await page.click('[data-testid="filter-history-button"]');
-    await page.click('[data-testid="save-current-filter"]');
-    const prompt = page.locator('[data-testid="text-prompt"]');
-    await expect(prompt).toBeVisible();
+  studioTest(
+    'a tooltip layer sits above TextPromptDialog',
+    { tag: '@web' },
+    async ({ relaunch }) => {
+      const { window: page } = await relaunch({
+        control: [...GRID_CONTROL, { channel: IPC.queriesList, response: [] }],
+        stream: GRID_FIXTURE.port,
+      });
+      await connectAndExpand(page, 'Leftover DB', 'green');
+      await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
+      await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
+      await page.click('[data-testid="filter-history-button"]');
+      await page.click('[data-testid="save-current-filter"]');
+      const prompt = page.locator('[data-testid="text-prompt"]');
+      await expect(prompt).toBeVisible();
 
-    const [promptZ, tooltipZ] = await page.evaluate(() => {
-      const scrim = document.querySelector('[data-testid="text-prompt"]') as HTMLElement;
-      const probe = document.createElement('div');
-      probe.style.cssText = 'position:fixed;z-index:var(--kira-z-tooltip)';
-      document.body.appendChild(probe);
-      const z = getComputedStyle(probe).zIndex;
-      probe.remove();
-      return [getComputedStyle(scrim).zIndex, z];
-    });
-    expect(Number(tooltipZ)).toBeGreaterThan(Number(promptZ));
-  });
+      const [promptZ, tooltipZ] = await page.evaluate(() => {
+        const scrim = document.querySelector('[data-testid="text-prompt"]') as HTMLElement;
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:fixed;z-index:var(--kira-z-tooltip)';
+        document.body.appendChild(probe);
+        const z = getComputedStyle(probe).zIndex;
+        probe.remove();
+        return [getComputedStyle(scrim).zIndex, z];
+      });
+      expect(Number(tooltipZ)).toBeGreaterThan(Number(promptZ));
+    },
+  );
 
   studioTest(
     'tree rows and toolbar buttons use the default cursor; a link button uses pointer',
+    { tag: '@web' },
     async ({ relaunch }) => {
       const { window: page } = await relaunch({
         control: [

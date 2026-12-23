@@ -259,10 +259,12 @@ studioTest.describe('databases module', () => {
       control: [{ channel: IPC.connectionsList, response: [] }],
     });
     await setPseudoLocale(page);
-    await expectCatalogText(page.locator('.h-titlebar'), { allow: ALLOW });
+    await expectCatalogText(page.locator(':has(> [data-testid="titlebar-app-title"])'), {
+      allow: ALLOW,
+    });
     await expectCatalogText(page.locator('[data-testid="mode-tab"]'), { allow: ALLOW });
     await expectCatalogText(loc(page, 'status-bar'), { allow: ALLOW });
-    await expectCatalogText(page.locator(t('toggle-project-panel')).locator('xpath=..'));
+    await expectCatalogText(page.locator(`:has(> ${t('toggle-project-panel')})`));
   });
 
   studioTest('project panel header and empty state', async ({ relaunch }) => {
