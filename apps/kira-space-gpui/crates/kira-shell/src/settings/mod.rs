@@ -123,7 +123,8 @@ struct SettingsView {
     /// The settings the dialog opened on.
     base: Settings,
     section: &'static str,
-    panes: Vec<(&'static str, AnyView)>,
+    /// The contributed panes in order, each built when its section is first shown.
+    panes: Vec<(SettingsPane, Option<AnyView>)>,
     saving: AsyncAction,
     top: bool,
     _subscription: Subscription,
@@ -135,21 +136,30 @@ impl SettingsView {
         let draft = cx.new(|_| SettingsDraft::default());
         let mut contributed = cx.global::<Contributions>().settings_panes.clone();
         contributed.sort_by_key(|p| p.order);
-        let panes = contributed
-            .iter()
-            .map(|p| (p.section, (p.view)(draft.clone(), window, cx)))
-            .collect();
+        let panes = contributed.into_iter().map(|p| (p, None)).collect();
         let subscription = cx.observe(&draft, |_, _, cx| cx.notify());
-        Self {
+        let mut view = Self {
             model,
             draft,
             base: SettingsStore::get(cx),
-            section: linked.unwrap_or(SECTIONS[0]),
+            section: SECTIONS[0],
             panes,
             saving: AsyncAction::default(),
             top: true,
             _subscription: subscription,
+        };
+        view.show(linked.unwrap_or(SECTIONS[0]), window, cx);
+        view
+    }
+
+    fn show(&mut self, section: &'static str, window: &mut Window, cx: &mut Context<Self>) {
+        self.section = section;
+        for (pane, view) in &mut self.panes {
+            if pane.section == section && view.is_none() {
+                *view = Some((pane.view)(self.draft.clone(), window, cx));
+            }
         }
+        cx.notify();
     }
 
     fn close(&mut self, cx: &mut Context<Self>) {
@@ -188,20 +198,17 @@ impl SettingsView {
             .children(
                 self.panes
                     .iter()
-                    .filter(|(section, _)| *section == self.section)
-                    .map(|(_, view)| view.clone()),
+                    .filter(|(pane, _)| pane.section == self.section)
+                    .filter_map(|(_, view)| view.clone()),
             );
         settings_frame("settings", entries, self.section)
             .content(content)
-            .on_select(move |id, _, cx| {
+            .on_select(move |id, window, cx| {
                 let Some(section) = SECTIONS.iter().copied().find(|s| *s == id) else {
                     return;
                 };
-                weak.update(cx, |this, cx| {
-                    this.section = section;
-                    cx.notify();
-                })
-                .ok();
+                weak.update(cx, |this, cx| this.show(section, window, cx))
+                    .ok();
             })
             .into_any_element()
     }
@@ -287,7 +294,10 @@ impl SettingsHost {
         subscriptions.push(hub::subscribe(MENU_OPEN_SETTINGS, cx, move |push, cx| {
             let ours = match &push.window {
                 Some(window) => *window == key,
-                None => cx.active_window() == Some(handle),
+                // With no active window, a sole window takes it.
+                None => cx
+                    .active_window()
+                    .map_or_else(|| cx.windows().len() == 1, |w| w == handle),
             };
             if ours {
                 opened.update(cx, |m, cx| m.open(cx));

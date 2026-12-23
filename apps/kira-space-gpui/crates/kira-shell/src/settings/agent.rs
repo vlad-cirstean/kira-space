@@ -10,6 +10,7 @@ use kira_core::log;
 use kira_core::settings::{SettingsStore, default_settings};
 use kira_core::slices::SettingsDraft;
 use kira_core::text::t;
+use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client::{self, Keep};
@@ -234,6 +235,20 @@ impl AgentPane {
         });
     }
 
+    /// The names a catalog message takes as `{agent}`, `{product}`, `{headless}` and `{command}`.
+    fn names(&self, cx: &App) -> [(&'static str, Arg); 4] {
+        let fallback = t(cx, common::ORIGIN_AGENT_LABEL, &[]);
+        let info = self.info.as_ref().and_then(|q| q.state(cx).data);
+        let name =
+            |pick: fn(&Info) -> &str| info.map_or_else(|| fallback.clone(), |i| pick(i).to_owned());
+        [
+            ("agent", name(|i| &i.label).into()),
+            ("product", name(|i| &i.product_label).into()),
+            ("headless", name(|i| &i.headless_label).into()),
+            ("command", name(|i| &i.command).into()),
+        ]
+    }
+
     fn row(
         &self,
         leaf: Leaf,
@@ -243,7 +258,8 @@ impl AgentPane {
     ) -> AnyElement {
         let on = (leaf.get)(current);
         let at_default = on == (leaf.get)(&default_settings().agent);
-        let label = t(cx, leaf.label, &[]);
+        let params = self.names(cx);
+        let label = t(cx, leaf.label, &params);
         let weak = cx.weak_entity();
         let change = {
             let weak = weak.clone();
@@ -266,7 +282,7 @@ impl AgentPane {
             .min_w_0()
             .child(text(label.clone()));
         if let Some(description) = leaf.description {
-            body = body.child(muted(t(cx, description, &[])));
+            body = body.child(muted(t(cx, description, &params)));
         }
         div()
             .flex()
@@ -311,6 +327,17 @@ impl AgentPane {
         self.sync_providers(chosen, window, cx);
         let label = t(cx, common::ORIGIN_AGENT_LABEL, &[]);
         let at_default = chosen == default_settings().agent.provider;
+        let picked = self.providers.read(cx).selected_index(cx).is_some();
+        let select = picked.then(|| {
+            form_select(
+                "settings-agent-provider",
+                &self.providers,
+                label.clone(),
+                SelectSize::Kira,
+                false,
+                false,
+            )
+        });
         let weak = cx.weak_entity();
         let reset = move |_: &mut Window, cx: &mut App| {
             weak.update(cx, |this, cx| {
@@ -324,16 +351,9 @@ impl AgentPane {
             .gap(px(lengths::S_3))
             .child(
                 div().flex_1().child(
-                    field(label.clone())
+                    field(label)
                         .description(t(cx, space::SETTINGS_AGENT_PROVIDER_DESCRIPTION, &[]))
-                        .child(form_select(
-                            "settings-agent-provider",
-                            &self.providers,
-                            label,
-                            SelectSize::Kira,
-                            false,
-                            false,
-                        )),
+                        .children(select),
                 ),
             )
             .child(reset_button(
