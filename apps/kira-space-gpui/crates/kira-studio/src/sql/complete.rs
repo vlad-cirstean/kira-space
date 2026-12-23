@@ -157,13 +157,15 @@ fn qualified_columns(
     (!in_schema.is_empty()).then_some(in_schema)
 }
 
-/// `relations` are the tree's table names, offered where a table is expected.
+/// `relations` are the tree's table names, offered where a table is expected. `explicit`: the user
+/// asked, so a bare cursor offers too.
 pub fn sql_completion(
     dialect: SqlDialect,
     schema: &DdlSchema,
     relations: &[String],
     source: &str,
     offset: usize,
+    explicit: bool,
 ) -> Option<Candidates> {
     let before = source.get(..offset)?;
     let from = run_start(before, |b| word_byte(b) || !b.is_ascii());
@@ -185,14 +187,14 @@ pub fn sql_completion(
                 .iter()
                 .map(|r| name(dialect, r, CandidateKind::Table))
                 .collect()
-        } else if typed {
+        } else if typed || explicit {
             keywords(dialect)
         } else {
             return None;
         };
         return Some(Candidates { from, options });
     }
-    if !typed && !wants_relation {
+    if !typed && !wants_relation && !explicit {
         return None;
     }
     // Schema names, then table names, then tree relations the DDL does not know.
@@ -208,7 +210,7 @@ pub fn sql_completion(
             options.push(name(dialect, label, CandidateKind::Table));
         }
     }
-    if typed {
+    if typed || explicit {
         options.extend(keywords(dialect));
     }
     Some(Candidates { from, options })

@@ -5,16 +5,17 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AnyElement, App, AppContext as _, AvailableSpace, Bounds, Context, Entity, EventEmitter,
+    AnyElement, App, AppContext as _, AvailableSpace, Bounds, Context, Div, Entity, EventEmitter,
     Focusable as _, Global, InteractiveElement as _, IntoElement, KeyBinding, KeyDownEvent,
-    ParentElement as _, Pixels, Render, SharedString, Styled as _, Subscription, TextAlign,
+    ParentElement as _, Pixels, Render, Role, SharedString, Styled as _, Subscription, TextAlign,
     TextRun, Window, actions, canvas, div, point, px,
 };
 use gpui_component::ActiveTheme as _;
 use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity};
 use gpui_component::input::{
-    EditorState, InputEvent, PopoverPart, RangeDecoration, RangeDecorationCollection,
-    RangeDecorationStyle, Redo, RopeExt as _, set_popover_decorator,
+    EditorState, Enter, IndentInline, InputEvent, PopoverPart, RangeDecoration,
+    RangeDecorationCollection, RangeDecorationStyle, Redo, RopeExt as _, ShowCompletions,
+    set_popover_decorator,
 };
 use kira_ui::mark::mark;
 use kira_ui::search_match;
@@ -60,14 +61,52 @@ const MAIN_KEYS: [&str; 4] = if cfg!(target_os = "macos") {
     ["ctrl-f", "ctrl-/", "ctrl-d", "ctrl-shift-z"]
 };
 
+/// `range` cut at each line break.
+fn per_line(text: &str, range: Range<usize>) -> impl Iterator<Item = Range<usize>> {
+    let mut at = range.start;
+    let lines = text.get(range).unwrap_or_default().split('\n');
+    lines.map(move |line| {
+        let start = at;
+        at += line.len() + 1;
+        start..start + line.len()
+    })
+}
+
+/// The element with unseen text over it: the library shapes the popover's text itself, and no
+/// mark records it.
+fn read_as(element: AnyElement, texts: impl IntoIterator<Item = SharedString>) -> Div {
+    let texts = texts.into_iter().filter(|_| kira_ui::mark::RECORDING);
+    div().relative().child(element).children(texts.map(|text| {
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .whitespace_nowrap()
+            .text_color(kira_ui::mark::unseen())
+            .child(kira_ui::mark::text(text))
+    }))
+}
+
 /// The marks of the library's completion menu and hover card.
 fn mark_popover(part: PopoverPart, element: AnyElement) -> AnyElement {
     match part {
         PopoverPart::CompletionMenu => mark("suggest-widget", element).into_any_element(),
-        PopoverPart::CompletionRow { selected, .. } => mark("editor-list-row", element)
-            .selected(selected)
-            .into_any_element(),
-        PopoverPart::Hover { .. } => mark("editor-hover", element).into_any_element(),
+        PopoverPart::CompletionRow {
+            label,
+            detail,
+            selected,
+        } => {
+            let name = label.clone();
+            let texts = [Some(label), detail].into_iter().flatten();
+            mark("editor-list-row", read_as(element, texts))
+                .role(Role::ListBoxOption, name)
+                .selected(selected)
+                .into_any_element()
+        }
+        PopoverPart::Hover { text } => {
+            let text = crate::lsp::plain(&text).into();
+            mark("editor-hover", read_as(element, [text])).into_any_element()
+        }
     }
 }
 
@@ -90,6 +129,7 @@ pub(crate) fn init(cx: &mut App) {
         KeyBinding::new("alt-down", MoveLineDown, context),
         KeyBinding::new(next, AddNextOccurrence, context),
         KeyBinding::new(redo, Redo, context),
+        KeyBinding::new("ctrl-space", ShowCompletions, context),
     ]);
 }
 
@@ -126,6 +166,8 @@ pub struct Editor {
     text: SharedString,
     cursor: usize,
     diagnostics: Option<Rc<dyn Diagnostics>>,
+    /// What the library underlines now, for the probe.
+    problems: Vec<(Range<usize>, Severity)>,
     lint: Debounce<Self>,
     query: FindQuery,
     /// The find bar, while open.
@@ -186,6 +228,7 @@ impl Editor {
                 text: shown,
                 cursor: 0,
                 diagnostics: None,
+                problems: Vec::new(),
                 lint: Debounce::new(LINT_DELAY),
                 query: FindQuery::default(),
                 panel: None,
@@ -205,6 +248,7 @@ impl Editor {
                     cx.emit(EditorEvent::Changed);
                 }
                 // The library drops the set on every change.
+                self.problems.clear();
                 self.lint.call(cx, Self::diagnose);
                 self.search(cx);
                 cx.notify();
@@ -319,6 +363,7 @@ impl Editor {
     fn line_probe(&self) -> impl IntoElement {
         let state = self.state.clone();
         let (matches, current) = (self.walk.matches.clone(), self.walk.current);
+        let problems = self.problems.clone();
         canvas(
             move |_, window, cx| {
                 let font = cx.theme().mono_font_family.clone();
@@ -360,6 +405,17 @@ impl Editor {
                     let found_mark = mark("editor-find-match", area().children(inner));
                     shown.push((found.origin, found_mark.into_any_element()));
                 }
+                for (range, severity) in &problems {
+                    let Some(found) = state.range_to_bounds(range) else {
+                        continue;
+                    };
+                    let id = match severity {
+                        Severity::Error => "editor-squiggly-error",
+                        Severity::Warning => "editor-squiggly-warning",
+                    };
+                    let area = div().w(found.size.width).h(found.size.height);
+                    shown.push((found.origin, mark(id, area).into_any_element()));
+                }
                 for (origin, line) in &mut shown {
                     line.prepaint_as_root(*origin, AvailableSpace::min_size(), window, cx);
                 }
@@ -398,8 +454,18 @@ impl Editor {
         let Some(source) = self.diagnostics.clone() else {
             return;
         };
+        let text = self.text(cx);
+        let found = source.diagnose(&text);
+        self.problems = found
+            .iter()
+            .flat_map(|d| {
+                // The library underlines, and marks its card, per line.
+                kira_ui::mark::painted(&d.message);
+                per_line(&text, d.range.clone()).map(|line| (line, d.severity))
+            })
+            .collect();
+        cx.notify();
         self.state.update(cx, |state, cx| {
-            let found = source.diagnose(&state.value());
             let found: Vec<_> = found
                 .into_iter()
                 .map(|d| {
@@ -555,6 +621,21 @@ impl Editor {
         });
     }
 
+    /// Tab accepts from an open menu: the library routes only Enter, Escape and the arrows to it.
+    fn accept_completion(&mut self, _: &IndentInline, window: &mut Window, cx: &mut Context<Self>) {
+        let enter = Enter {
+            secondary: false,
+            shift: false,
+        };
+        let accepted = self.state.update(cx, |state, cx| {
+            state.completion_menu_state().open
+                && state.route_overlay_action(Box::new(enter), window, cx)
+        });
+        if accepted {
+            cx.stop_propagation();
+        }
+    }
+
     /// Selects the word at the caret, then each next occurrence of the selection.
     fn add_next(&mut self, _: &AddNextOccurrence, _: &mut Window, cx: &mut Context<Self>) {
         self.state.update(cx, |state, cx| {
@@ -637,6 +718,7 @@ impl Render for Editor {
             .on_action(cx.listener(Self::move_up))
             .on_action(cx.listener(Self::move_down))
             .on_action(cx.listener(Self::add_next))
+            .capture_action(cx.listener(Self::accept_completion))
             .capture_key_down(cx.listener(Self::wrap_selection))
             .capture_key_down(cx.listener(Self::escape))
             .child(editor);

@@ -18,6 +18,7 @@ fn labels(source: &str) -> Vec<String> {
         &["audit".to_owned()],
         source,
         source.len(),
+        false,
     )
     .map(|c| c.options.into_iter().map(|o| o.label).collect())
     .unwrap_or_default()
@@ -43,7 +44,7 @@ fn ddl_reads_types_flags_and_later_statements() {
 fn completion_follows_the_position() {
     let source = "select * from users u where u.";
     let at = source.len();
-    let columns = sql_completion(DIALECT, &schema(), &[], source, at).unwrap();
+    let columns = sql_completion(DIALECT, &schema(), &[], source, at, false).unwrap();
     assert_eq!(columns.from, at);
     assert_eq!(columns.options[0].label, "id");
     assert_eq!(columns.options[0].boost, 1);

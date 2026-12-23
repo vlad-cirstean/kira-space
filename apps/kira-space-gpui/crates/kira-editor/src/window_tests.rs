@@ -133,7 +133,7 @@ fn lint_waits_for_typing_to_rest(cx: &mut TestAppContext) {
 struct Functions;
 
 impl CompletionSource for Functions {
-    fn complete(&self, text: &str, offset: usize) -> Option<Completions> {
+    fn complete(&self, text: &str, offset: usize, _: bool) -> Option<Completions> {
         let word = text[..offset]
             .rfind(|c: char| !c.is_alphanumeric())
             .map_or(0, |at| at + 1);

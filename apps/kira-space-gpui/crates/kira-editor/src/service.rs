@@ -35,7 +35,8 @@ pub struct Completions {
 }
 
 pub trait CompletionSource {
-    fn complete(&self, text: &str, offset: usize) -> Option<Completions>;
+    /// `explicit`: the user asked, so a bare cursor may offer something.
+    fn complete(&self, text: &str, offset: usize, explicit: bool) -> Option<Completions>;
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

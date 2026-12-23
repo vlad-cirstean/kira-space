@@ -78,14 +78,14 @@ impl ConsoleLanguage {
 }
 
 impl CompletionSource for ConsoleService {
-    fn complete(&self, text: &str, offset: usize) -> Option<Completions> {
+    fn complete(&self, text: &str, offset: usize, explicit: bool) -> Option<Completions> {
         match &self.language {
             ConsoleLanguage::Sql {
                 dialect,
                 schema,
                 relations,
             } => {
-                let found = sql_completion(*dialect, schema, relations, text, offset)?;
+                let found = sql_completion(*dialect, schema, relations, text, offset, explicit)?;
                 let options = found
                     .options
                     .into_iter()

@@ -86,8 +86,8 @@ fn redis_lint_and_commands() {
         ["GET a\nGET b"]
     );
     let redis = ConsoleLanguage::Redis.service(english());
-    assert!(redis.complete("GET a; SE", 9).is_some());
-    assert!(redis.complete("GET SE", 6).is_none());
+    assert!(redis.complete("GET a; SE", 9, false).is_some());
+    assert!(redis.complete("GET SE", 6, false).is_none());
 }
 
 #[test]
@@ -95,7 +95,7 @@ fn mongo_completion_follows_the_position() {
     let service = mongo().service(english());
     let labels = |input: &str| -> Vec<String> {
         service
-            .complete(input, input.len())
+            .complete(input, input.len(), false)
             .map(|c| c.options.into_iter().map(|o| o.label).collect())
             .unwrap_or_default()
     };

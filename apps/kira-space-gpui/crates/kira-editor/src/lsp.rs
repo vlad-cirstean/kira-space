@@ -8,7 +8,7 @@ use gpui::{App, Task, Window};
 use gpui_component::input::{CompletionProvider, HoverProvider, Rope, RopeExt as _};
 use lsp_types::{
     CompletionContext, CompletionItem, CompletionItemKind, CompletionList, CompletionResponse,
-    CompletionTextEdit, HoverContents, MarkupContent, MarkupKind, TextEdit,
+    CompletionTextEdit, CompletionTriggerKind, HoverContents, MarkupContent, MarkupKind, TextEdit,
 };
 
 use crate::{Completion, CompletionKind, CompletionSource, Hover, HoverSource};
@@ -23,14 +23,16 @@ impl CompletionProvider for Completer {
         &self,
         text: &Rope,
         offset: usize,
-        _: CompletionContext,
+        context: CompletionContext,
         _: &mut Window,
         _: &mut App,
     ) -> Task<Result<CompletionResponse>> {
-        let found = self.0.complete(&text.to_string(), offset);
+        let explicit = context.trigger_kind == CompletionTriggerKind::INVOKED;
+        let found = self.0.complete(&text.to_string(), offset, explicit);
         let (items, incomplete) = found.map_or_else(Default::default, |found| {
-            let mut options = found.options;
-            options.sort_by_key(|option| std::cmp::Reverse(option.boost));
+            let text_of = text.to_string();
+            let typed = text_of.get(found.from..offset).unwrap_or_default();
+            let options = narrow(found.options, typed);
             let items = options
                 .into_iter()
                 .enumerate()
@@ -50,6 +52,24 @@ impl CompletionProvider for Completer {
             .next_back()
             .is_some_and(|c| c.is_alphanumeric() || c == '_' || TRIGGERS.contains(&c))
     }
+}
+
+/// What `typed` keeps, as Monaco does: the label holds its characters in order from the same
+/// first one. Prefix matches come first, then the higher boost, then the source's order.
+fn narrow(options: Vec<Completion>, typed: &str) -> Vec<Completion> {
+    let typed = typed.to_lowercase();
+    let mut kept: Vec<(bool, Completion)> = options
+        .into_iter()
+        .filter_map(|option| {
+            let label = option.label.to_lowercase();
+            let mut rest = label.chars();
+            let anchored = typed.chars().next() == label.chars().next() || typed.is_empty();
+            let holds = typed.chars().all(|c| rest.any(|have| have == c));
+            (anchored && holds).then(|| (!label.starts_with(&typed), option))
+        })
+        .collect();
+    kept.sort_by_key(|(weak, option)| (*weak, std::cmp::Reverse(option.boost)));
+    kept.into_iter().map(|(_, option)| option).collect()
 }
 
 fn kind(kind: CompletionKind) -> CompletionItemKind {
@@ -131,6 +151,29 @@ fn fenced(text: &str) -> String {
         .unwrap_or_default();
     let fence = "`".repeat((longest + 1).max(3));
     format!("{fence}\n{text}\n{fence}")
+}
+
+/// What [`markdown`] shows, for the card's mark.
+pub(crate) fn plain(markdown: &str) -> String {
+    let mut fence = None;
+    let mut lines = Vec::new();
+    for line in markdown.lines() {
+        match fence {
+            Some(open) if line == open => fence = None,
+            Some(_) => lines.push(line.to_owned()),
+            None if line.starts_with("```") => fence = Some(line),
+            None if line.is_empty() => {}
+            None => {
+                let mut chars = line.chars();
+                let unescaped = std::iter::from_fn(|| match chars.next()? {
+                    '\\' => chars.next(),
+                    c => Some(c),
+                });
+                lines.push(unescaped.collect());
+            }
+        }
+    }
+    lines.join("\n")
 }
 
 /// The card's lines as markdown that shows them literally: they may hold database content.
