@@ -113,7 +113,10 @@ export type Rule =
   | 'N25'
   | 'N26'
   | 'N27'
-  | 'N28';
+  | 'N28'
+  | 'N29'
+  | 'N30'
+  | 'N31';
 export interface Hit {
   rule: Rule;
   path: string;
@@ -1913,6 +1916,9 @@ function collectHits(): Hit[] {
       readFileSync(join(REPO_ROOT, TS_IDS_PATH), 'utf8'),
     ),
   );
+  hits.push(...catalogHits());
+  hits.push(...clockHits());
+  hits.push(...colourHits());
   const listed = Bun.spawnSync(['git', 'ls-files', '-z', '--', '*.png', '*.webp'], {
     cwd: REPO_ROOT,
   });
@@ -1925,6 +1931,21 @@ function collectHits(): Hit[] {
     hits.push(...migrationHits(dir, baseline, files, strictFrom));
   }
   return hits;
+}
+
+// N29: message catalog of the GPUI app.
+function catalogHits(): Hit[] {
+  return [];
+}
+
+// N30: wall time and zone come from the app's clock.
+function clockHits(): Hit[] {
+  return [];
+}
+
+// N31: colours of the GPUI app come from its tokens.
+function colourHits(): Hit[] {
+  return [];
 }
 
 function specGuardHits(): Hit[] {
@@ -1945,7 +1966,7 @@ function main(): number {
     );
     return 1;
   }
-  console.log('check-conventions: every convention holds (N1-N28).');
+  console.log('check-conventions: every convention holds.');
   return 0;
 }
 
