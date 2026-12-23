@@ -27,6 +27,11 @@ impl FollowTail {
         }
     }
 
+    /// No render has read a line count yet.
+    pub fn unseen(&self) -> bool {
+        self.seen == 0
+    }
+
     pub fn following(&self) -> bool {
         self.following
     }

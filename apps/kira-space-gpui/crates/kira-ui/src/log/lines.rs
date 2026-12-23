@@ -245,13 +245,19 @@ impl RenderOnce for LogLines {
             tail: FollowTail::default(),
         });
         let count = self.lines.len();
-        let (scroll, following) = state.update(cx, |s, _| {
+        // A log opens at its top, as on the web; the first layout then decides whether it follows.
+        let (scroll, following, opening) = state.update(cx, |s, _| {
+            let opening = s.tail.unseen() && count > 0;
             s.tail.observe(count, s.scroll.is_scrolled_to_end());
-            if s.tail.following() && count > 0 {
+            if s.tail.following() && count > 0 && !opening {
                 s.scroll.scroll_to_bottom();
             }
-            (s.scroll.clone(), s.tail.following())
+            (s.scroll.clone(), s.tail.following(), opening)
         });
+        if opening {
+            let again = state.clone();
+            window.on_next_frame(move |_, cx| again.update(cx, |_, cx| cx.notify()));
+        }
         let frame = div()
             .id(id)
             .relative()
