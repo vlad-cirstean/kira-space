@@ -1,5 +1,5 @@
 {
-  "base": "a3e9ebb75f77cbb2a9e520949fd7e94e0aea2940",
+  "base": "8f4459a4f47646e97b773c8bb5615d2d93e4e994",
   "metrics": {
     "ade-agent-context.spec.ts › Save sends the text with the loaded hash": 1,
     "ade-agent-context.spec.ts › a broken file shows its line and the last-good note": 1,
@@ -464,7 +464,6 @@
     "ade-v2-row-actions.spec.ts › the row pencil opens Change branch under itself and sends the existing branch": 1,
     "ade-v2-row-tips.spec.ts › action tooltips stack title above hint": 1,
     "ade-v2-row-tips.spec.ts › branch tip groups facts in rows": 1,
-    "ade-v2-row-tips.spec.ts › sessions indicator says what a click does": 1,
     "ade-v2-sandbox.spec.ts › a machine that cannot enforce a setting shows the chip as advisory": 1,
     "ade-v2-sandbox.spec.ts › a task with the sandbox off and no denial has no chip": 1,
     "ade-v2-sandbox.spec.ts › contract: Acknowledge posts the flow test args once and clears the wait": 1,
