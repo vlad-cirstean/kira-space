@@ -16,6 +16,6 @@ Deviations from the web, for review:
 - Approval statements show as sent: no formatted toggle, no kept-value highlights, URL not tokenised, no review-result footer option, no user-input panel (needed inputs block Approve).
 - `db.exemption`, `db.response`, `exec.response` and `script.run` kinds are not registered: Deny only.
 - Restore does not open a restored agent's ADE board session, and gives unsupported options no tooltip.
-- Operations has no Re-run, no automation-run rows, no syntax colouring; "show background" is not persisted.
+- Operations has no Re-run, no automation-run rows, no syntax colouring.
 
 Waiting on the join: the connection menu's "Schema (DDL)…" item needs `kira_studio::sql::OpenSchema` (stream B), then `Actions::run` from `kira-connect/src/menu.rs`.

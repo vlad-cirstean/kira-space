@@ -17,6 +17,7 @@ use kira_core::announce::announce;
 use kira_core::clock::Clock;
 use kira_core::mode::ModeStore;
 use kira_core::oplog::{self, OpLog};
+use kira_core::persisted::Persisted;
 use kira_core::slices::SliceWindow;
 use kira_core::stores::Shared;
 use kira_core::tabs::store::TabsStore;
@@ -102,6 +103,9 @@ impl OpsPanel {
             tick: None,
             _subscriptions: subscriptions,
         };
+        if Persisted::read(oplog::SHOW_BACKGROUND_KEY, cx) == Some(true) {
+            this.edit(cx, |log| log.show_background = true);
+        }
         this.logged(cx);
         this
     }

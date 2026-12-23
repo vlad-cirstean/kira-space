@@ -6,6 +6,7 @@ use gpui::{
 };
 use kira_core::clock::Clock;
 use kira_core::oplog::{self, StatusFilter};
+use kira_core::persisted::Persisted;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
@@ -144,7 +145,12 @@ impl OpsPanel {
             t(cx, space::OPERATIONS_BACKGROUND_LABEL, &[])
         };
         let show = cx.listener(move |this: &mut Self, (), _, cx| {
-            this.edit(cx, |log| log.show_background = !log.show_background);
+            let Some(log) = &this.log else { return };
+            let show = !log.read(cx).show_background;
+            this.edit(cx, |log| log.show_background = show);
+            if let Err(error) = Persisted::write(oplog::SHOW_BACKGROUND_KEY, &show, cx) {
+                kira_core::log::warn("oplog", "cannot save the background toggle", Some(&error));
+            }
         });
         let facet = div().on_mouse_down(
             MouseButton::Left,
