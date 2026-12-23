@@ -81,6 +81,8 @@ export interface CallMatcher {
   /** From now on answers every call on `channel` with `response`. */
   respond(channel: string, response: unknown): void;
   log(): ControlLogEntry[];
+  /** `log` with each call's arguments in the form snapshots are matched by. */
+  trace(): { channel: string; args: string }[];
   /** A call of a method no channel is known for: a miss, though not in `log`. */
   unmapped(method: string, args: unknown): CallAnswer;
   misses(): CallMiss[];
@@ -226,6 +228,11 @@ export function createCallMatcher(
     release: gate.release,
     respond: (channel, response) => void responders.set(channel, response),
     log: () => log,
+    trace: () =>
+      log.map(({ channel, args }) => ({
+        channel,
+        args: canonical(args, config.canonicalOptions),
+      })),
     unmapped(method, args) {
       misses.push({ channel: method, args });
       return missingSnapshotAnswer(method, args);

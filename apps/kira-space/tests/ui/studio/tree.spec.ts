@@ -8,7 +8,6 @@ import {
   style,
   studioTest as test,
   type UiLocator,
-  type UiPage,
   webEval,
 } from '../fixtures';
 import { hueBand } from '../support/adeV2';

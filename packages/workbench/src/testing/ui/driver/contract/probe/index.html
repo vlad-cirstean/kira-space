@@ -68,6 +68,7 @@
   <div data-testid="event" class="at" style="left:700px;top:340px;width:300px;height:16px">no event</div>
   <button type="button" data-testid="raw" class="at" style="left:700px;top:370px;width:100px;height:24px">Raw</button>
   <div class="at" id="raw-host" style="left:810px;top:374px;width:200px;height:16px"></div>
+  <button type="button" data-testid="leak" class="at" style="left:810px;top:270px;width:100px;height:24px">Leak</button>
   <div data-testid="twin" class="at" style="left:700px;top:410px;width:100px;height:16px">one</div>
   <div data-testid="twin" class="at" style="left:700px;top:430px;width:100px;height:16px">two</div>
   <div data-testid="lying" data-label="Green" class="at" style="left:700px;top:460px;width:100px;height:16px;color:#cc0000;background:#dddddd">Red</div>
@@ -173,6 +174,8 @@
       if (name === 'probe:event') text('event', data.text);
     },
   };
+  // A browser page has no host to leave an entity in; the GPUI probe keeps one after it closes.
+  on('leak', 'click', () => {});
   on('raw', 'click', () => {
     document.getElementById('raw-host').textContent = 'unmarked words';
   });

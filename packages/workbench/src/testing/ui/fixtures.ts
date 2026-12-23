@@ -72,7 +72,7 @@ async function writeCallTrace(page: Page, testInfo: TestInfo, launch: number): P
   const dir = process.env.KIRA_UI_TRACE;
   if (!dir) return;
   const matchers = matchersOf(page);
-  const calls = matchers.flatMap((matcher) => matcher.log());
+  const calls = matchers.flatMap((matcher) => matcher.trace());
   const misses = matchers.flatMap((matcher) => matcher.misses()).map((miss) => miss.channel);
   if (misses.length > 0) console.log(`no mock: ${testInfo.titlePath.join(' > ')}: ${misses}`);
   await mkdir(dir, { recursive: true });

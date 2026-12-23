@@ -174,13 +174,24 @@ export function defineDriverContract<T extends { relaunch: ProbeRelaunch }>(
     const clipped = page.getByTestId('clipped');
     await expect(row).toBeAttached();
     await expect(clipped).toBeAttached();
-    // Playwright counts what an ancestor scrolled or clipped away; GPUI sees the content mask.
-    if (driver === 'web') {
-      await expect(row).toBeVisible();
-      await expect(clipped).toBeVisible();
-    } else {
-      await expect(row).toBeHidden();
-      await expect(clipped).toBeHidden();
+    // Playwright counts what an ancestor scrolled or clipped away. GPUI sees the content mask and
+    // calls it neither, so no claim on it holds in either direction.
+    for (const target of [row, clipped]) {
+      if (driver === 'web') {
+        await expect(target).toBeVisible();
+        continue;
+      }
+      await expect(async () => {
+        await expect(target).toBeVisible(FAST);
+      }).rejects.toThrow(/clipped/);
+      await expect(async () => {
+        await expect(target).not.toBeVisible(FAST);
+      }).rejects.toThrow(/clipped/);
+      await expect(async () => {
+        await expect(target).toBeHidden(FAST);
+      }).rejects.toThrow(/clipped/);
+      await expect(target.waitFor({ state: 'hidden', ...FAST })).rejects.toThrow(/clipped/);
+      await expect(target.isVisible()).rejects.toThrow(/clipped/);
     }
   });
 
@@ -312,8 +323,11 @@ export function defineDriverContract<T extends { relaunch: ProbeRelaunch }>(
     relaunch: ProbeRelaunch;
   }) => {
     const page = await open(relaunch);
+    const debounced = page.getByTestId('debounced');
+    await expect(debounced).toHaveText('');
     await page.getByTestId('debounce').fill('typed');
-    await expect(page.getByTestId('debounced')).toHaveText('typed');
+    await expect(debounced).toHaveText('');
+    await expect(debounced).toHaveText('typed');
   });
 
   test('time: nothing happens in a settled stretch', async ({
@@ -506,6 +520,29 @@ export function defineDriverContract<T extends { relaunch: ProbeRelaunch }>(
       await expect(twins).toHaveText('one', FAST);
     }).rejects.toThrow(/strict mode violation/);
   });
+
+  // Each drains nothing, so what went wrong is left for the fixture teardown. On GPUI that fails
+  // the test, which `test.fail` then expects: a teardown that let it pass turns the case red.
+  // Marked after the act, so a failing act stays a failure. Web has no such teardown.
+  const UNDRAINED: ReadonlyArray<readonly [string, string, string | RegExp]> = [
+    ['a call nothing mocks', 'call', 'call-result'],
+    ['a logged error', 'log-error', 'plain-count'],
+    ['a crash', 'panic', 'plain-count'],
+    ['text no mark records', 'raw', 'plain-count'],
+    ['a timer left running', 'leak', 'plain-count'],
+  ];
+  for (const [what, button, seen] of UNDRAINED) {
+    test(`teardown: ${what} fails the test`, async ({ relaunch }: { relaunch: ProbeRelaunch }) => {
+      const page = await open(relaunch);
+      const { driver } = await report(page);
+      await page.getByTestId(button).click();
+      // Lets the app act before the view closes.
+      await expect(page.getByTestId(seen)).toHaveText(
+        button === 'call' ? /no fixture snapshot/ : '0',
+      );
+      test.fail(driver === 'gpui', 'the fixture teardown is the claim');
+    });
+  }
 
   test('page: reload starts over', async ({ relaunch }: { relaunch: ProbeRelaunch }) => {
     const page = await open(relaunch);
