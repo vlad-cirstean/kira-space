@@ -1790,7 +1790,7 @@
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
     "packages/workbench/src/testing/ui/driver/realm.ts": "26ae99472b613477b9f70764d443cee410d2c02d",
     "packages/workbench/src/testing/ui/driver/selectorSyntax.ts": "df954800e24c7ae9eca900bf45582de11feeca4f",
-    "packages/workbench/src/testing/ui/driver/selectors.ts": "b7d4ef7924736a231c15bf30c19eec6a6eeb3b59",
+    "packages/workbench/src/testing/ui/driver/selectors.ts": "f02fe7c13546051fef164da7117a2006aca29189",
     "packages/workbench/src/testing/ui/driver/style.ts": "5d1ab6a6225c8e1b382cf2929668a1b4c2da77bc",
     "packages/workbench/src/testing/ui/driver/surface.ts": "e6f6697c96507de258c6f09b36956c87a5d2f987",
     "packages/workbench/src/testing/ui/driver/surfaceTypecheck.ts": "ffeb3106d9a33b318776e1c92c22ff652aa39268",
@@ -2437,6 +2437,12 @@
       "old": "1afe59f36823122b40df256b2f0224f1a444c70d",
       "new": "35116ffc847ad6c8c629173bcbd87bb571fe9feb",
       "reason": "truncation width probes are not raw text; hovering a word asks the driver where it is"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "b7d4ef7924736a231c15bf30c19eec6a6eeb3b59",
+      "new": "f02fe7c13546051fef164da7117a2006aca29189",
+      "reason": "a current element reads aria-current"
     }
   ]
 }

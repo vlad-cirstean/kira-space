@@ -23,6 +23,7 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   if (node.value !== undefined) attribs.value = node.value;
   if (node.placeholder !== undefined) attribs.placeholder = node.placeholder;
   if (node.attrs?.['data-invalid'] === 'true') attribs['aria-invalid'] = 'true';
+  if (node.attrs?.['data-current'] === 'true') attribs['aria-current'] = 'true';
   if (node.selected !== undefined) attribs['aria-selected'] = String(node.selected);
   if (node.expanded !== undefined) attribs['aria-expanded'] = String(node.expanded);
   if (node.level !== undefined) attribs['aria-level'] = String(node.level);
@@ -42,6 +43,7 @@ const ATTRIBUTES = new Set([
   'value',
   'placeholder',
   'aria-invalid',
+  'aria-current',
   'disabled',
   'aria-label',
   'aria-selected',
