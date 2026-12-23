@@ -10,6 +10,7 @@ publish = false
 harness = { path = "harness" }
 kira-backend = { path = "crates/kira-backend" }
 kira-core = { path = "crates/kira-core" }
+kira-css = { path = "crates/kira-css" }
 kira-i18n = { path = "crates/kira-i18n" }
 kira-query = { path = "crates/kira-query" }
 kira-ui = { path = "crates/kira-ui" }

@@ -10,7 +10,7 @@ const CSS: &str = "../../../../packages/theme/src/tokens.css";
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed={CSS}");
     let css = std::fs::read_to_string(CSS).unwrap_or_else(|e| panic!("{CSS}: {e}"));
-    let tokens = parse(&strip_comments(&css));
+    let tokens = parse(&kira_css::strip_comments(&css));
     let mut colours = String::new();
     let mut lengths = String::new();
     let mut times = String::new();
@@ -57,19 +57,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let dir = PathBuf::from(std::env::var("OUT_DIR")?);
     std::fs::write(dir.join("tokens.rs"), out)?;
     Ok(())
-}
-
-fn strip_comments(css: &str) -> String {
-    let mut out = String::with_capacity(css.len());
-    let mut rest = css;
-    while let Some(start) = rest.find("/*") {
-        out.push_str(&rest[..start]);
-        rest = rest[start..]
-            .find("*/")
-            .map_or("", |end| &rest[start + end + 2..]);
-    }
-    out.push_str(rest);
-    out
 }
 
 /// `--kira-*` declarations by name.
@@ -140,18 +127,7 @@ fn colour(value: &str) -> Option<(u32, f32)> {
 
 /// `Npx`, or `calc(var(--x) +/- Npx)`.
 fn length(tokens: &BTreeMap<String, String>, value: &str) -> Option<f32> {
-    if let Some(n) = value.strip_suffix("px") {
-        return n.trim().parse().ok();
-    }
-    let inner = value.strip_prefix("calc(")?.strip_suffix(')')?;
-    let (base, rest) = inner.split_once(' ')?;
-    let (sign, delta) = rest.trim().split_once(' ')?;
-    let base = base.strip_prefix("var(--")?.strip_suffix(')')?;
-    let base = length(tokens, &resolve(tokens, base, &mut Vec::new())?)?;
-    let delta: f32 = delta.strip_suffix("px")?.trim().parse().ok()?;
-    match sign {
-        "+" => Some(base + delta),
-        "-" => Some(base - delta),
-        _ => None,
-    }
+    kira_css::length(value, |base| {
+        length(tokens, &resolve(tokens, base, &mut Vec::new())?)
+    })
 }

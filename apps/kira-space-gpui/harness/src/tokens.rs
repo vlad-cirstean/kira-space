@@ -15,7 +15,7 @@ impl Tokens {
     }
 
     fn parse(css: &str) -> Self {
-        let css = strip_comments(css);
+        let css = kira_css::strip_comments(css);
         let mut map = HashMap::new();
         let mut rest = css.as_str();
         while let Some(at) = rest.find("--kira-") {
@@ -72,41 +72,9 @@ impl Tokens {
     /// `Npx`, or `calc(var(--x) +/- Npx)`.
     pub fn px(&self, name: &str) -> f32 {
         let value = self.raw(name);
-        parse_px(self, value)
-            .unwrap_or_else(|| panic!("token --kira-{name} is not a px length: {value}"))
+        kira_css::length(value, |base| {
+            base.strip_prefix("kira-").map(|name| self.px(name))
+        })
+        .unwrap_or_else(|| panic!("token --kira-{name} is not a px length: {value}"))
     }
-}
-
-fn parse_px(tokens: &Tokens, value: &str) -> Option<f32> {
-    if let Some(n) = value.strip_suffix("px") {
-        return n.trim().parse().ok();
-    }
-    let inner = value.strip_prefix("calc(")?.strip_suffix(')')?;
-    let (base, sign, delta) = {
-        let (base, rest) = inner.split_once(' ')?;
-        let (sign, delta) = rest.trim().split_once(' ')?;
-        (base, sign, delta)
-    };
-    let base = base.strip_prefix("var(--kira-")?.strip_suffix(')')?;
-    let base = tokens.px(base);
-    let delta: f32 = delta.strip_suffix("px")?.trim().parse().ok()?;
-    match sign {
-        "+" => Some(base + delta),
-        "-" => Some(base - delta),
-        _ => None,
-    }
-}
-
-fn strip_comments(css: &str) -> String {
-    let mut out = String::with_capacity(css.len());
-    let mut rest = css;
-    while let Some(start) = rest.find("/*") {
-        out.push_str(&rest[..start]);
-        rest = match rest[start..].find("*/") {
-            Some(end) => &rest[start + end + 2..],
-            None => "",
-        };
-    }
-    out.push_str(rest);
-    out
 }

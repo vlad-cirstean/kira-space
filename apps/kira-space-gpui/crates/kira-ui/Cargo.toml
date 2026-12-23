@@ -13,6 +13,9 @@ record = []
 gpui.workspace = true
 gpui-component.workspace = true
 
+[build-dependencies]
+kira-css.workspace = true
+
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
 
