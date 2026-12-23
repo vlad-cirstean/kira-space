@@ -61,20 +61,16 @@ impl PromptHost {
     pub(crate) fn new(win: &SliceWindow, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let list = hydrate(PROMPTS_CHANGED, PROMPTS_SERVICE_LIST, [], cx);
         let gate = cx.new(|_| PromptGate::default());
-        let me = cx.weak_entity();
         let home = window.window_handle();
-        let keys = cx.observe_keystrokes(move |_, _, window, cx| {
+        let keys = cx.observe_keystrokes(move |this, _, window, cx| {
             if window.window_handle() != home {
                 return;
             }
             let text = in_text_surface(window);
-            me.update(cx, |this, cx| {
-                this.gate.update(cx, |gate, cx| {
-                    gate.set_focus_in_text_surface(text, cx);
-                    gate.note_key(text, cx);
-                });
-            })
-            .ok();
+            this.gate.update(cx, |gate, cx| {
+                gate.set_focus_in_text_surface(text, cx);
+                gate.note_key(text, cx);
+            });
         });
         let pushed = cx.weak_entity();
         let subscriptions = vec![
@@ -246,7 +242,11 @@ impl PromptHost {
 impl Render for PromptHost {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync(window, cx);
-        let mut host = div();
+        if self.open.is_none() && self.deferred.is_none() {
+            return div();
+        }
+        // Fills the window: a dialog's scrim and the toast are placed against it.
+        let mut host = div().absolute().inset_0();
         if let Some((_, view)) = &self.open {
             host = host.child(view.clone());
         }

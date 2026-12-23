@@ -1,7 +1,7 @@
 //! The routed `quit` and `stop-work` prompts. Every dismissal cancels, and the backend closes the
 //! router entry.
 
-use gpui::{App, Context, IntoElement, ParentElement as _, Render, Window, div};
+use gpui::{App, Context, IntoElement, Render, Window};
 use kira_core::clock::Clock;
 use kira_core::text::t;
 use kira_core::view::PRODUCT;
@@ -187,7 +187,7 @@ impl Render for QuitPrompt {
                 .secondary(t(cx, workbench::QUIT_CONFIRM_KEEP_LABEL, &[]))
                 .on_secondary(press(act, quit("keep"), cx));
         }
-        div().child(view)
+        view
     }
 }
 
@@ -254,10 +254,8 @@ impl Render for StopWorkPrompt {
         };
         let label = t(cx, common::ACTION_STOP_ALL_LABEL, &[]);
         let act: fn(&mut Self) -> &mut Act = |v| &mut v.act;
-        div().child(
-            asks(title, message, label, &self.act, cx)
-                .on_confirm(press(act, stop, cx))
-                .on_cancel(press(act, dismiss, cx)),
-        )
+        asks(title, message, label, &self.act, cx)
+            .on_confirm(press(act, stop, cx))
+            .on_cancel(press(act, dismiss, cx))
     }
 }

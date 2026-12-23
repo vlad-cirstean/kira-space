@@ -9,6 +9,7 @@ mod cli_tools;
 mod draft;
 mod file_types;
 mod mobile;
+mod qr;
 mod rows;
 
 use std::collections::HashMap;
@@ -93,6 +94,8 @@ fn opens<V: 'static>(
         .ok();
     }
 }
+
+pub(crate) use mobile::follow_access;
 
 /// The panes of this slice.
 pub(crate) fn panes() -> Vec<SettingsPane> {

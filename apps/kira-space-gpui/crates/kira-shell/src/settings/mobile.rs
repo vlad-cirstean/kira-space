@@ -20,6 +20,7 @@ use kira_i18n::Translator;
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
+use kira_query::hub;
 use kira_ui::controls::{AlertVariant, ButtonSize, ButtonVariant, action_button, alert};
 use kira_ui::forms::{form_switch, number_stepper};
 use kira_ui::mark::{mark, text};
@@ -31,6 +32,7 @@ use kira_wire::bridge::{
     MOBILE_ACCESS_SERVICE_TRUST_CURRENT_NETWORK, MobileDevicePermissionsArgs, MobileIdArgs,
     MobileSetAgentInputArgs, MobileSetEnabledArgs, MobileSetPortArgs, MobileStatus,
 };
+use kira_wire::channels::{MOBILE_DEVICES, MOBILE_PAIRING, MOBILE_STATUS};
 use kira_wire::model::MobileDevice;
 
 use super::muted;
@@ -79,6 +81,20 @@ fn ask(
     });
 }
 
+/// Calls `on_push` for each mobile access push, with whether it was the status. The shared model
+/// holds the values and announces nothing; this subscribes after it, so it already holds the push.
+pub(crate) fn follow_access<V: 'static>(
+    cx: &mut Context<V>,
+    on_push: impl Fn(bool, &mut App) + Clone + 'static,
+) -> [Subscription; 3] {
+    let (status, devices) = (on_push.clone(), on_push.clone());
+    [
+        hub::subscribe(MOBILE_STATUS, cx, move |_, cx| status(true, cx)),
+        hub::subscribe(MOBILE_DEVICES, cx, move |_, cx| devices(false, cx)),
+        hub::subscribe(MOBILE_PAIRING, cx, move |_, cx| on_push(false, cx)),
+    ]
+}
+
 /// Applies a write's answer to the pane ahead of the push.
 fn apply(
     pane: &WeakEntity<MobilePane>,
@@ -122,12 +138,16 @@ impl MobilePane {
                 cx.notify();
             }
         })];
-        if let Some(access) = &access {
-            subscriptions.push(cx.observe(access, |this, _, cx| {
-                this.answered = None;
+        let pane = cx.weak_entity();
+        subscriptions.extend(follow_access(cx, move |status, cx| {
+            pane.update(cx, |pane, cx| {
+                if status {
+                    pane.answered = None;
+                }
                 cx.notify();
-            }));
-        }
+            })
+            .ok();
+        }));
         if let Some(phones) = &phones {
             subscriptions.push(cx.observe(phones, |_, _, cx| cx.notify()));
         }
@@ -143,6 +163,9 @@ impl MobilePane {
     }
 
     fn status(&self, cx: &App) -> MobileStatus {
+        if let Some(status) = &self.answered {
+            return status.clone();
+        }
         self.access
             .as_ref()
             .map_or_else(kira_core::mobile::default_status, |a| a.read(cx).status(cx))
@@ -604,6 +627,14 @@ impl Render for MobilePane {
                         space::SETTINGS_MOBILE_ACCESS_OPEN_APP_TITLE,
                         &[],
                     )))
+                    .children(super::qr::qr(
+                        &status.app_url,
+                        t(
+                            cx,
+                            space::SETTINGS_MOBILE_ACCESS_QR_ARIA,
+                            &[("url", status.app_url.clone().into())],
+                        ),
+                    ))
                     .child(
                         div()
                             .font_family("monospace")

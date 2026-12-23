@@ -41,7 +41,7 @@ pub(super) struct PairingDialog {
     access: Option<Entity<MobileAccess>>,
     decision: PendingDecision,
     hide: Rc<dyn Fn(&mut App)>,
-    _subscription: Option<Subscription>,
+    _subscriptions: [Subscription; 3],
 }
 
 impl PairingDialog {
@@ -51,15 +51,16 @@ impl PairingDialog {
         cx: &mut Context<Self>,
     ) -> Self {
         let access = Shared::<MobileAccess>::try_get(cx);
-        let subscription = access
-            .as_ref()
-            .map(|a| cx.observe(a, |_, _, cx| cx.notify()));
+        let dialog = cx.weak_entity();
+        let subscriptions = crate::settings::follow_access(cx, move |_, cx| {
+            dialog.update(cx, |_, cx| cx.notify()).ok();
+        });
         Self {
             request_id,
             access,
             decision: PendingDecision::default(),
             hide: Rc::new(hide),
-            _subscription: subscription,
+            _subscriptions: subscriptions,
         }
     }
 
@@ -135,7 +136,7 @@ impl Render for PairingDialog {
         if queued > 0 {
             view = view.footer(mark(
                 "mobile-pairing-queue-count",
-                div().flex_1().child(text(t(
+                div().flex_1().min_w_0().truncate().child(text(t(
                     cx,
                     common::MORE_WAITING_STATUS,
                     &[("count", queued.into())],
@@ -162,6 +163,8 @@ impl Render for PairingDialog {
         let id = request.request_id;
         // The dialog's chord guard stops these until they are meant for it.
         div()
+            .absolute()
+            .inset_0()
             .on_key_down(move |event: &KeyDownEvent, _, cx| {
                 let key = &event.keystroke;
                 if !key.modifiers.secondary(cx) {
