@@ -9,10 +9,11 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use gpui::{
-    AppContext as _, ClipboardItem, Context, Entity, FocusHandle, Focusable as _, KeyDownEvent,
-    ListAlignment, ListState, Pixels, Point, Subscription, Window, px,
+    AnyWindowHandle, AppContext as _, ClipboardItem, Context, Entity, FocusHandle, Focusable as _,
+    KeyDownEvent, ListAlignment, ListState, Pixels, Point, Subscription, Window, px,
 };
 use gpui_component::input::{InputEvent, InputState};
+use kira_core::actions::{Actions, RerunStatements};
 use kira_core::announce::announce;
 use kira_core::clock::Clock;
 use kira_core::mode::ModeStore;
@@ -331,6 +332,23 @@ impl OpsPanel {
                 Action::Reveal(tab),
                 open,
             );
+            // A truncated command is a prefix, so it does not run again.
+            let connection_id = record.connection_id.clone().unwrap_or_default();
+            let rerunnable = !command.is_empty()
+                && !record.command_truncated
+                && record.kind != "preconnect"
+                && self.connections.read(cx).has_cap(&connection_id, "sql");
+            push(
+                "re-run",
+                t(cx, studio::OPERATIONS_MENU_RERUN_LABEL, &[]),
+                "play",
+                Action::Rerun {
+                    connection_id,
+                    path: record.path.clone().unwrap_or_default(),
+                    command: command.clone(),
+                },
+                rerunnable,
+            );
         }
         let has_command = !command.is_empty();
         push(
@@ -366,11 +384,23 @@ impl OpsPanel {
         out
     }
 
-    fn run(&mut self, action: Action, cx: &mut Context<Self>) {
+    fn run(&mut self, action: Action, window: AnyWindowHandle, cx: &mut Context<Self>) {
         match action {
             Action::Reveal(tab) => self.reveal(&tab, cx),
             Action::Copy(value, announced) => self.copy(value, announced, cx),
             Action::Cancel(id) => oplog::cancel(&id, cx),
+            Action::Rerun {
+                connection_id,
+                path,
+                command,
+            } => {
+                let action = RerunStatements {
+                    connection_id,
+                    path,
+                    command,
+                };
+                Actions::run(action, window, cx);
+            }
         }
     }
 
@@ -382,10 +412,12 @@ impl OpsPanel {
     fn row_entries(&self, id: &str, cx: &mut Context<Self>) -> Vec<MenuEntry> {
         let mut entries = Vec::new();
         for (row, action) in self.actions(id, cx) {
-            if row.id.as_ref() == "cancel" {
+            if matches!(row.id.as_ref(), "cancel" | "copy-command") {
                 entries.push(MenuEntry::Separator);
             }
-            let run = cx.listener(move |this: &mut Self, (), _, cx| this.run(action.clone(), cx));
+            let run = cx.listener(move |this: &mut Self, (), window, cx| {
+                this.run(action.clone(), window.window_handle(), cx);
+            });
             entries.push(MenuEntry::item(row, move |window, cx| run(&(), window, cx)));
         }
         entries
@@ -404,4 +436,9 @@ enum Action {
     Reveal(String),
     Copy(String, kira_i18n::message::Message),
     Cancel(String),
+    Rerun {
+        connection_id: String,
+        path: String,
+        command: String,
+    },
 }

@@ -426,8 +426,8 @@ impl OpsPanel {
             .into_iter()
             .filter(|(row, _)| !row.disabled)
             .map(|(row, action)| {
-                let run = cx.listener(move |this: &mut Self, (), _, cx| {
-                    this.run(action.clone(), cx);
+                let run = cx.listener(move |this: &mut Self, (), window, cx| {
+                    this.run(action.clone(), window.window_handle(), cx);
                 });
                 let mut button = action_button(SharedString::from(format!("op-action-{}", row.id)))
                     .label(row.label.clone())

@@ -14,8 +14,10 @@ use std::rc::Rc;
 
 use gpui::{AnyView, App, AppContext as _, Entity, Global, WeakEntity, Window, WindowId};
 use kira_core::actions::Actions;
+use kira_core::actions::RerunStatements;
 use kira_core::commands::Registration;
 use kira_core::slices::{Slice, SliceWindow};
+use kira_core::tabs::OpenTab;
 use kira_core::tabs::TabKind;
 use kira_core::tabs::store::TabsStore;
 use kira_studio::sql::OpenSchema;
@@ -32,6 +34,12 @@ impl Global for Windows {}
 struct SchemaHosts(HashMap<WindowId, WeakEntity<console::SchemaHost>>);
 
 impl Global for SchemaHosts {}
+
+/// The statements a console opened by Re-run has still to run, by tab.
+#[derive(Default)]
+struct Reruns(HashMap<String, String>);
+
+impl Global for Reruns {}
 
 pub struct DataSlice;
 
@@ -55,7 +63,7 @@ impl Slice for DataSlice {
         cx.default_global::<Windows>()
             .0
             .insert(id, win.stores.tabs.clone());
-        vec![Actions::serve::<OpenSchema>(
+        let schema = Actions::serve::<OpenSchema>(
             window,
             move |action, window, cx| {
                 let host = cx.try_global::<SchemaHosts>().and_then(|h| h.0.get(&id));
@@ -64,7 +72,31 @@ impl Slice for DataSlice {
                 }
             },
             cx,
-        )]
+        );
+        let (tabs, mode) = (win.stores.tabs.clone(), win.stores.mode.clone());
+        let rerun = Actions::serve::<RerunStatements>(
+            window,
+            move |action, _, cx| {
+                mode.update(cx, |mode, cx| mode.set_mode("studio", cx));
+                let tab = OpenTab {
+                    kind: console::KIND.to_owned(),
+                    connection_id: Some(action.connection_id),
+                    path: action.path,
+                    state: kira_wire::Json::Null,
+                    workspace_id: None,
+                    reuse: false,
+                    preview: false,
+                    preview_cohort: false,
+                    replace: None,
+                };
+                let opened = tabs.update(cx, |tabs, cx| tabs.open(tab, cx));
+                cx.default_global::<Reruns>()
+                    .0
+                    .insert(opened.id, action.command);
+            },
+            cx,
+        );
+        vec![schema, rerun]
     }
 
     fn window_hosts(&self, _: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
@@ -90,10 +122,18 @@ impl Slice for DataSlice {
                 cx.new(|cx| grid::DataView::new(tab, tabs, window, cx))
                     .into(),
             ),
-            console::KIND => Some(
-                cx.new(|cx| console::ConsoleView::new(tab, tabs, window, cx))
-                    .into(),
-            ),
+            console::KIND => {
+                let pending = cx
+                    .try_global::<Reruns>()
+                    .is_some_and(|r| r.0.contains_key(&tab.id))
+                    .then(|| cx.global_mut::<Reruns>().0.remove(&tab.id))
+                    .flatten();
+                let view = cx.new(|cx| console::ConsoleView::new(tab, tabs, window, cx));
+                if let Some(command) = pending {
+                    view.update(cx, |view, cx| view.rerun(&command, cx));
+                }
+                Some(view.into())
+            }
             _ => None,
         }
     }

@@ -319,6 +319,11 @@ impl ConsoleView {
         }
     }
 
+    /// Runs a logged command's statements; the editor stays as it is.
+    pub(crate) fn rerun(&mut self, command: &str, cx: &mut Context<Self>) {
+        self.start(run_all(command, &self.kind), cx);
+    }
+
     fn run_everything(&mut self, cx: &mut Context<Self>) {
         let statements = run_all(&self.typed(cx), &self.kind);
         self.start(statements, cx);
