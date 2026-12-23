@@ -3,9 +3,13 @@
 
 use kira_i18n::Arg;
 use kira_i18n::message::Message;
+use kira_i18n::messages::catalog::studio;
 use sqlformat::{Dialect, FormatOptions, QueryParams};
 
-use super::{Directive, LexOptions, SqlDialect, Statement, lexical_problems, split_script};
+use super::{
+    Directive, LexOptions, Node, NodeKind, SqlDialect, Statement, TokenOptions, lexical_problems,
+    split_script, tokenize,
+};
 
 /// Why one statement was left alone.
 #[derive(Clone, Debug)]
@@ -134,6 +138,15 @@ pub fn format_script(
     }
 }
 
+fn stray_backslash(node: &Node, source: &str) -> bool {
+    matches!(node.kind, NodeKind::Punctuation | NodeKind::Operator)
+        && node.text(source).contains('\\')
+        || node
+            .children
+            .iter()
+            .any(|child| stray_backslash(child, source))
+}
+
 /// Keyword case stays as typed: uppercasing rewrites identifiers that collide with a keyword. A
 /// statement with an unterminated run or an unbalanced parenthesis is refused.
 pub fn format_sql(source: &str, dialect: SqlDialect) -> Formatted {
@@ -145,7 +158,15 @@ pub fn format_sql(source: &str, dialect: SqlDialect) -> Formatted {
         },
         ..FormatOptions::default()
     };
+    let tokens = TokenOptions::for_dialect(dialect);
     format_script(source, &lex, |statement| {
+        // `sqlformat` never fails, so a client command such as `\dt` is refused here.
+        if stray_backslash(&tokenize(statement, &tokens), statement) {
+            return Err(Reason {
+                message: studio::CONSOLE_FORMAT_ENGINE_ERROR,
+                params: vec![("message", Arg::from("Unexpected \"\\\""))],
+            });
+        }
         match lexical_problems(statement, &lex).into_iter().next() {
             Some(problem) => Err(Reason {
                 message: problem.message,

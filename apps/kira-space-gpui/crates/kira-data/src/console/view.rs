@@ -23,6 +23,7 @@ use kira_studio::engine::EngineError;
 
 use kira_studio::sql::{
     DdlSchema, Failure, Formatted, RunOutcome, SessionEnd, SqlDialect, Target, Transactions,
+    split_statements, statement_at_offset,
 };
 use kira_studio::view_op::{Status, new_op_id};
 use kira_studio::{Connections, path};
@@ -36,7 +37,7 @@ use serde_json::json;
 
 use super::{
     ConsoleLanguage, ConsoleRun, Executed, MongoNames, ddl_from_columns, execute, format_console,
-    outcome, run_all, run_statement,
+    outcome, run, run_all, run_statement,
 };
 use crate::grid::source::Empty;
 use crate::view::{say, say_with};
@@ -420,6 +421,7 @@ impl ConsoleView {
 
     fn format(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let typed = self.typed(cx);
+        let cursor = self.editor.read(cx).cursor(cx);
         self.clear_messages();
         let Some(language) = self.language() else {
             return;
@@ -432,19 +434,51 @@ impl ConsoleView {
         else {
             return;
         };
-        let count = failures.len() as i64;
+        let options = run::lex_options(&self.kind);
+        let before = split_statements(&typed, &options);
+        let first = failures.first().map(|(at, reason)| {
+            let text = say_with(reason.message, &reason.params, cx);
+            (*at, text)
+        });
         if !ok {
-            self.format_error = Some(say(studio::CONSOLE_FORMAT_FAILED_ERROR, cx).to_string());
+            self.format_error = Some(first.map_or_else(
+                || say(studio::CONSOLE_FORMAT_FAILED_ERROR, cx).to_string(),
+                |(_, reason)| reason,
+            ));
+            cx.notify();
+            return;
+        }
+        if let Some((at, reason)) = first {
+            let args = [
+                ("formatted", Arg::from(before.len() - failures.len())),
+                ("count", Arg::from(before.len())),
+                ("index", Arg::from(at + 1)),
+                ("reason", Arg::from(reason)),
+            ];
+            self.format_warning = Some(say_with(studio::CONSOLE_FORMAT_PARTIAL_ERROR, &args, cx));
         } else if formatted == typed.as_ref() {
-            self.format_note = Some(say(studio::CONSOLE_FORMAT_ALREADY_BODY, cx).to_string());
-        } else {
-            if count > 0 {
-                let args = [("count", Arg::from(count))];
-                self.format_warning =
-                    Some(say_with(studio::CONSOLE_FORMAT_PARTIAL_ERROR, &args, cx));
-            }
+            let note = if self.kind == "clickhouse" {
+                studio::CONSOLE_FORMAT_ALREADY_CLICKHOUSE_BODY
+            } else {
+                studio::CONSOLE_FORMAT_ALREADY_BODY
+            };
+            self.format_note = Some(say(note, cx).to_string());
+        }
+        if formatted != typed.as_ref() {
+            // The caret stays in its statement, so Run statement still takes that one.
+            let held = statement_at_offset(&before, &typed, cursor)
+                .and_then(|held| before.iter().position(|s| s.start == held.start));
+            let caret = held.and_then(|at| {
+                let after = split_statements(&formatted, &options);
+                let target = after.get(at)?;
+                let body = &formatted[target.start..target.end];
+                Some(target.start + body.len() - body.trim_start().len())
+            });
             self.editor.update(cx, |editor, cx| {
                 editor.set_text(formatted, window, cx);
+                if let Some(caret) = caret {
+                    editor.set_selection(caret..caret, cx);
+                }
             });
             let typed = self.typed(cx);
             self.patch(json!({ "text": typed.as_ref() }), cx);

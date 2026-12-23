@@ -12,7 +12,7 @@ use serde_json::json;
 /// Result sets one tab keeps; only results of earlier runs are evicted for it.
 const MAX_RESULTS: usize = 50;
 
-fn lex_options(kind: &str) -> LexOptions {
+pub(super) fn lex_options(kind: &str) -> LexOptions {
     LexOptions {
         slash_comments: kind == "mongodb",
         ..LexOptions::for_dialect(SqlDialect::of_kind(kind))
