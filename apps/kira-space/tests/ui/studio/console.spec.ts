@@ -274,7 +274,7 @@ test('Query console — result-set strip, new-vs-reuse toggle, find toolbar (P40
   await expect(results).toContainText('2');
 
   await resultTabs.nth(0).click();
-  await expect(resultTabs.nth(0)).toHaveClass(/is-active/);
+  await expect(resultTabs.nth(0)).toHaveAttribute('data-active', 'true');
   await expect(results).toHaveCount(1);
   await expect(results).toContainText('1');
 

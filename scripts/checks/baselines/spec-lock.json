@@ -1520,7 +1520,7 @@
     "apps/kira-space/tests/ui/studio/console-format.spec.ts": "0e35d8c8d460563d745a7f63c306d0de33a867b7",
     "apps/kira-space/tests/ui/studio/console-large-result.spec.ts": "8d867917fe6e4fb42c8afcedc693d3940d575843",
     "apps/kira-space/tests/ui/studio/console-script.spec.ts": "399ae0028e12ab333a6ccd2cdcf41f01ae76fd6e",
-    "apps/kira-space/tests/ui/studio/console.spec.ts": "c7f03b1eeb8aa25b577d6caed29f2c649b0b26bd",
+    "apps/kira-space/tests/ui/studio/console.spec.ts": "4f20098ca77ee31cd319ac1c4722165aa1a20dc1",
     "apps/kira-space/tests/ui/studio/control-sizing.spec.ts": "77656bbcfccadc582c62c369e0ad112724488605",
     "apps/kira-space/tests/ui/studio/copy-coverage-docker-automations.spec.ts": "6794dea7a4131636ed05cd516c9828b8efa6fc61",
     "apps/kira-space/tests/ui/studio/copy-wording-docker-automations.spec.ts": "d5a9a9683c1397cdfbc850dbca4175a4f82652f3",
@@ -2773,6 +2773,12 @@
       "old": "24c655cf4edc6fb3d4086166c0ec660de07eeea7",
       "new": "e8caaf9184735926061b07fddd177ee10b4fc34f",
       "reason": "The Explain chord is picked by platform: it is Control+Shift+X off macOS, which the GPUI runtime reads literally"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/console.spec.ts",
+      "old": "c7f03b1eeb8aa25b577d6caed29f2c649b0b26bd",
+      "new": "4f20098ca77ee31cd319ac1c4722165aa1a20dc1",
+      "reason": "The result tab's active state is read from data-active, which both runtimes set; a GPUI mark has no classes"
     }
   ]
 }
