@@ -66,7 +66,7 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P957: Spikes and gate | Plan M1 (section 5.2): in-process host, terminal, git graph, macOS CI build, global shortcut, stdio latency, Mermaid renderer. Go/no-go per spike with fallback. | Done |
 | P958: Workspace, sidecar, types | Plan M2 (5.3): `apps/kira-space-gpui/` workspace with all dependencies, Go sidecar over stdio behind a `Backend` trait, generated wire types, guards. Rust guards of the review strategy, section 4. `kira-backend` reviewed. | Done |
 | P959: Specs on both drivers | Plan M3 (5.4): driver-neutral fixtures, web and GPUI adapters, codemod, per-directory conversion. Heavy batch H1. Harness review, conversion compare, blank-app run, spec lock after H1. | Done |
-| P960: Core and shared widgets | Plan M4 (5.5). Full review before the freeze. | Open |
+| P960: Core and shared widgets | Plan M4 (5.5). Full review before the freeze. | Done |
 | P961: Wave 1 | Plan M5 (5.6): heavy widgets, shell, board. Heavy batch H2. Rolling packet review; no important finding open at the heavy batch. | Open |
 | P962: Wave 2 | Plan M6 (5.7): all other screens. Heavy batch H3. Rolling packet review; no important finding open at the heavy batch. | Open |
 | P963: Windows and system integration | Plan M7 (5.8). Rolling packet review; no important finding open at phase end. | Open |
@@ -224,3 +224,22 @@ Row Done. Chapter stays open.
   `locale`); 45 pass. The 4 grid copy specs wait on the `app` view. Spec lock: 898 files.
 - `gpui-component` 1.1.0 is vendored with one patch (table leak); the two darwin-only build-time licence reviews
   (`sharp-libvips`, `lightningcss`) are baselined; the sidecar integration tests run on Linux only.
+
+### P960: Core and shared widgets
+
+Built under `apps/kira-space-gpui/crates/`: `kira-query`, `kira-core`, `kira-ui`, `kira-i18n`, `kira-css`, `kira-app`, `kira-gallery`.
+Early review round and closing review fixed (closing: 0 critical, 10 important, each read once more and closed).
+`kira-ui`, `kira-core` and `kira-query` are frozen.
+
+Wave gate green: rust-check, `lint:all`, `lint:dup`, typecheck, `lint:rules`. Widget and driver-contract specs: web 142/142,
+GPUI 139/142.
+
+Carried to P961 and later:
+
+- 3 GPUI widget specs fail: textarea multi-line text (harness guard `text no mark records`), Space flips a focused checkbox
+  (host has no `Focus` command), splitter divider focusable (needs `gpui-base` patch or replacement handle).
+- Minor: keyboard highlight does not scroll into view in a long menu. Read-only `NumberInput` loses its accessibility label.
+  Splitter draws one extra frame on first mount.
+- Repo workspace closing (`repos.follow`) and tab rail colour and badge hooks have no production caller yet.
+- No clean quit route on Linux: closing the last window minimises it, and no quit key or menu exists.
+- W items in `plans/P960.md` "Left for later phases".

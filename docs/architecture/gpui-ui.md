@@ -3,6 +3,11 @@
 Rust crates of the GPUI app (`apps/kira-space-gpui`). Backend stays Go (`gpui-backend.md`), so the Rust side
 needs UI, text, terminal and format crates only.
 
+## Freeze
+
+`kira-ui`, `kira-core` and `kira-query` are frozen. Only one owner agent changes them. A slice sends it each request as:
+need, slice, proposed signature.
+
 ## Dependencies
 
 Workspace `Cargo.lock` is frozen after P960. Cargo writes only used crates, so a crate with no consumer
