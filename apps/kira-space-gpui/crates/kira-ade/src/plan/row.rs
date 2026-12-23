@@ -206,6 +206,13 @@ fn text_of(value: &str) -> Arg {
     Arg::Text(value.to_string())
 }
 
+fn ahead(commits: i64, upstream: &str) -> [(&'static str, Arg); 2] {
+    [
+        ("count", count(usize::try_from(commits).unwrap_or_default())),
+        ("upstream", text_of(upstream)),
+    ]
+}
+
 /// The words of a tag.
 fn tag_label(tag: &Tag, cx: &App) -> String {
     use kira_i18n::messages::catalog::space as s;
@@ -244,10 +251,7 @@ fn tag_label(tag: &Tag, cx: &App) -> String {
         Tag::RemoteAhead { count: n, upstream } => t(
             cx,
             s::ADE_BOARD_BRANCH_TAG_REMOTE_AHEAD_LABEL,
-            &[
-                ("count", count(usize::try_from(*n).unwrap_or_default())),
-                ("upstream", text_of(upstream)),
-            ],
+            &ahead(*n, upstream),
         ),
         Tag::Behind { behind, base } => t(
             cx,
@@ -326,10 +330,7 @@ fn tag_tip(tag: &Tag, cx: &App) -> String {
         Tag::RemoteAhead { count: n, upstream } => t(
             cx,
             s::ADE_BOARD_BRANCH_TAG_REMOTE_AHEAD_TOOLTIP,
-            &[
-                ("count", count(usize::try_from(*n).unwrap_or_default())),
-                ("upstream", text_of(upstream)),
-            ],
+            &ahead(*n, upstream),
         ),
         Tag::Behind { behind, base } => t(
             cx,
