@@ -2,7 +2,7 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import { boxCenter, sortableHover } from '@workbench/testing/ui/drag';
 import type { ControlSnapshot, LogicalPage } from '../../ipc/support/types';
 import { MD5_ROWS } from '../../support/seeds/md5Rows';
-import { expect, part, scroll, studioTest as test, type UiPage, webEval } from '../fixtures';
+import { expect, part, scroll, studioTest as test, type UiPage } from '../fixtures';
 import { dbOp } from '../support/dbOps';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
@@ -18,6 +18,7 @@ import {
   nullMarker,
   sortIndicators,
 } from './support/grid';
+import { expectCurrentMatchContrast } from './support/inlineColor';
 import type { StudioPortSnapshot } from './support/mockStream';
 import {
   BIG_ROWS_COLUMNS,
@@ -617,27 +618,14 @@ async function readOpsCount(
   return (await stream.ops()).filter((o) => o.op === op).length;
 }
 
-/** The current search match's text colour, and `--kira-bg` resolved. */
-const currentMatchColours = (page: UiPage) =>
-  webEval(page, () => {
-    const el = document.querySelector('.search-match-current');
-    const probe = document.createElement('div');
-    probe.style.color = 'var(--kira-bg)';
-    document.body.appendChild(probe);
-    const resolved: [string | null, string] = [
-      el ? getComputedStyle(el).color : null,
-      getComputedStyle(probe).color,
-    ];
-    probe.remove();
-    return resolved;
-  });
-
-// `data-row` lives on the row, not the cell: read the number from the closest row ancestor.
-const currentMatchRow = (page: UiPage) =>
-  webEval(page.locator(`${part('grid-search-match-current')}`), (el) => {
-    const rowEl = el.closest('[data-testid="grid-row"]');
-    return Number(rowEl?.getAttribute('data-row') ?? Number.NaN);
-  });
+// `data-row` lives on the row, not the cell: read it from the row that holds the match.
+const currentMatchRow = async (page: UiPage) =>
+  Number(
+    await page
+      .locator('[data-testid="grid-row"]')
+      .filter({ has: page.locator(part('grid-search-match-current')) })
+      .getAttribute('data-row'),
+  );
 
 test('data view — pagination, count, projection, sort, filter, search, stop, NULLs', async ({
   relaunch,
@@ -930,10 +918,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.click('[data-testid="search-next"]');
   await expect(page.locator('[data-testid="search-count"]')).toContainText('2 of 3');
   await expect(page.locator(`${part('grid-search-match-current')}`)).toBeVisible();
-  // Contrast guard: `.search-match-current` needs `color: var(--kira-bg)` or inherited light-grey
-  // text sits at ~1.45:1 on the navigated cell.
-  const [matchColor, bgTokenColor] = await currentMatchColours(page);
-  expect(matchColor).toBe(bgTokenColor);
+  await expectCurrentMatchContrast(page);
 
   await gridCell(page, 1, 'id').click();
   await page.keyboard.press('ArrowDown');

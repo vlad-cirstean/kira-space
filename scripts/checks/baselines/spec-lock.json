@@ -1526,7 +1526,7 @@
     "apps/kira-space/tests/ui/studio/copy-wording-docker-automations.spec.ts": "d5a9a9683c1397cdfbc850dbca4175a4f82652f3",
     "apps/kira-space/tests/ui/studio/credential-reveal.spec.ts": "5a9f39b6257cc7d16dacd3dcec38ee21f2a31500",
     "apps/kira-space/tests/ui/studio/data-view-column-search.spec.ts": "2fd1b44b607388ecd674b2e5b387e4ea28def48d",
-    "apps/kira-space/tests/ui/studio/data-view.spec.ts": "76cc78f598c0cd9fc2e51d7e934e1081eff569aa",
+    "apps/kira-space/tests/ui/studio/data-view.spec.ts": "55390902e3c7389a069b8996999d351847a0b776",
     "apps/kira-space/tests/ui/studio/datagrip-import.spec.ts": "ce7b795082f59edd29553a82dc7e7524ad79b4bb",
     "apps/kira-space/tests/ui/studio/dbmcp-approval-mode.spec.ts": "89f865273a030b4ad0a8cc44d0bb8c95ec33fd8b",
     "apps/kira-space/tests/ui/studio/dbmcp-approval-script.spec.ts": "a9f49c778fbebf44bd10c20779571cdc85e2c5cb",
@@ -1664,7 +1664,7 @@
     "apps/kira-space/tests/ui/studio/support/explainContract.ts": "71f8421272100e65d2e319e028adaca345830fd2",
     "apps/kira-space/tests/ui/studio/support/grid.ts": "9d3dbc05e01ebe7eff93df1e9dbc0ed232ec8c3d",
     "apps/kira-space/tests/ui/studio/support/gutterScenarios.ts": "215dfb895836222aafe0d8f395f413581dee671b",
-    "apps/kira-space/tests/ui/studio/support/inlineColor.ts": "c873ea7e256e878c3935a31a31a93fbb1d733bcc",
+    "apps/kira-space/tests/ui/studio/support/inlineColor.ts": "bd14d58d8c8691b81bcaacdff0baf4686e8c0eb6",
     "apps/kira-space/tests/ui/studio/support/keptTimes.ts": "e2dd1b64cbc90d049fd6412305946515e8ce7e24",
     "apps/kira-space/tests/ui/studio/support/mariadbFixture.ts": "958e3aa6d31c46213d183e1e0ef0bf90e5abd0b5",
     "apps/kira-space/tests/ui/studio/support/measure.ts": "4c4d1994b4ef38b9f45be5e3a22802aebb9db719",
@@ -2810,6 +2810,18 @@
       "old": null,
       "new": "c873ea7e256e878c3935a31a31a93fbb1d733bcc",
       "reason": "GPUI port: inline style is read only where a DOM exists"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/data-view.spec.ts",
+      "old": "76cc78f598c0cd9fc2e51d7e934e1081eff569aa",
+      "new": "55390902e3c7389a069b8996999d351847a0b776",
+      "reason": "data view: the match contrast check reads computed CSS on the web only, and the match row is found through the row that holds it"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/inlineColor.ts",
+      "old": "c873ea7e256e878c3935a31a31a93fbb1d733bcc",
+      "new": "bd14d58d8c8691b81bcaacdff0baf4686e8c0eb6",
+      "reason": "data view: the match contrast check reads computed CSS on the web only, and the match row is found through the row that holds it"
     }
   ]
 }
