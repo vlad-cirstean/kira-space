@@ -126,6 +126,7 @@ mod tests {
 
     use super::*;
     use crate::clock::Clock;
+    use crate::persisted::{MemoryStorage, Persisted};
     use crate::view::overlays::{OverlayRegistry, WindowOverlays};
 
     #[gpui::test]
@@ -133,6 +134,7 @@ mod tests {
         cx.update(|cx| {
             Clock::install(Timestamp::UNIX_EPOCH, TimeZone::UTC, system_locale(), cx);
             OverlayRegistry::install(cx);
+            cx.set_global(Persisted(Rc::new(MemoryStorage::new(Default::default()))));
         });
         let window = cx.add_window(|_, _| Empty);
         let overlays = cx.update(WindowOverlays::new);

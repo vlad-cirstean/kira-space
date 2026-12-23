@@ -8,17 +8,19 @@ use std::rc::Rc;
 use gpui::{App, AppContext as _, Entity, Global, WindowId};
 
 use super::layers::LayerStack;
+use super::palette::Palette;
 use super::toasts::Toasts;
 use crate::dialogs::confirm::ConfirmDialog;
 use crate::dialogs::context_menu::ContextMenu;
 
-/// One window's overlay models.
+/// One window's overlay models. Needs the `Persisted` global: the palette reads its recents.
 #[derive(Clone)]
 pub struct WindowOverlays {
     pub layers: Entity<LayerStack>,
     pub confirm: Entity<ConfirmDialog>,
     pub menu: Entity<ContextMenu>,
     pub toasts: Entity<Toasts>,
+    pub palette: Entity<Palette>,
 }
 
 impl WindowOverlays {
@@ -28,6 +30,7 @@ impl WindowOverlays {
             confirm: cx.new(|_| ConfirmDialog::default()),
             menu: cx.new(|_| ContextMenu::default()),
             toasts: cx.new(|_| Toasts::default()),
+            palette: cx.new(|cx| Palette::new(cx)),
         }
     }
 }

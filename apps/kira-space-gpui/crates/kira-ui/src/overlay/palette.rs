@@ -9,11 +9,11 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, AppContext as _, Entity, FontWeight, HighlightStyle, InteractiveElement as _, IntoElement,
-    ParentElement as _, RenderOnce, Role, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Window, div, px,
+    App, AppContext as _, Context, Entity, FontWeight, HighlightStyle, InteractiveElement as _,
+    IntoElement, ParentElement as _, RenderOnce, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
-use gpui_component::input::InputState;
+use gpui_component::input::{InputEvent, InputState};
 
 use crate::mark::{Widget, mark, text};
 use crate::overlay::dialog::dialog;
@@ -74,6 +74,20 @@ impl PaletteQuery {
     /// The typed text.
     pub fn text(&self, cx: &App) -> SharedString {
         self.0.read(cx).value()
+    }
+
+    /// Runs `f` on every edit of the text, so the host re-ranks.
+    pub fn on_change<T: 'static>(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<T>,
+        f: impl Fn(&mut T, &mut Window, &mut Context<T>) + 'static,
+    ) -> Subscription {
+        cx.subscribe_in(&self.0, window, move |this, _, event, window, cx| {
+            if matches!(event, InputEvent::Change) {
+                f(this, window, cx);
+            }
+        })
     }
 
     pub fn clear(&self, window: &mut Window, cx: &mut App) {

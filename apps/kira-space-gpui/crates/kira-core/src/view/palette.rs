@@ -1,16 +1,16 @@
 //! The command palette's model: the commands, ranking by the typed query, recent picks first on an
-//! empty one, and when a chosen command runs.
-//!
-//! No host draws it yet: `kira_ui::overlay::palette` takes a `gpui_component` input state that
-//! this crate cannot name.
+//! empty one, and when a chosen command runs; and the host that draws it as a layer.
 
 use std::rc::Rc;
 
-use gpui::{App, Context, SharedString};
-use kira_ui::overlay::PaletteItem;
+use gpui::{App, Context, Entity, IntoElement, Render, SharedString, Subscription, Window, div};
+use kira_i18n::messages::catalog::space;
+use kira_ui::overlay::{self, PaletteItem, PaletteQuery};
 use kira_ui::picker::{PickerOption, rank_options};
 
+use super::layers::{LayerSlot, LayerStack, follow};
 use crate::prompts::picker_recents::PickerRecents;
+use crate::text::t;
 
 /// The recents key the web's palette uses.
 const RECENTS_KEY: &str = "palette";
@@ -115,6 +115,77 @@ impl Palette {
             self.close(cx);
             cx.defer(move |cx| (command.run)(cx));
         }
+    }
+}
+
+/// Draws the window's [`Palette`] over a query field while it is open. Escape clears a typed
+/// query, then closes; a chosen command runs after the layer closed and gave focus back.
+pub struct PaletteHost {
+    palette: Entity<Palette>,
+    layers: Entity<LayerStack>,
+    query: PaletteQuery,
+    slot: LayerSlot,
+    shown: bool,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl PaletteHost {
+    pub fn new(
+        palette: Entity<Palette>,
+        layers: Entity<LayerStack>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let placeholder = t(cx, space::SHORTCUTS_PALETTE_PLACEHOLDER, &[]);
+        let query = PaletteQuery::new(placeholder, window, cx);
+        let subscriptions = vec![
+            cx.observe_in(&palette, window, |this, palette, window, cx| {
+                let open = palette.read(cx).is_open();
+                if open && !this.shown {
+                    this.query.clear(window, cx);
+                }
+                this.shown = open;
+                this.slot.sync(open, &this.layers, window, cx);
+                if !open {
+                    // After the slot's focus restore, which the layer defers.
+                    window.defer(cx, move |_, cx| {
+                        palette.update(cx, |palette, cx| palette.run_waiting(cx));
+                    });
+                }
+                cx.notify();
+            }),
+            query.on_change(window, cx, |_, _, cx| cx.notify()),
+            follow(&layers, cx),
+        ];
+        Self {
+            palette,
+            layers,
+            query,
+            slot: LayerSlot::default(),
+            shown: false,
+            _subscriptions: subscriptions,
+        }
+    }
+}
+
+impl Render for PaletteHost {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let model = self.palette.read(cx);
+        if !model.is_open() {
+            return div().into_any_element();
+        }
+        let items = model.items(&self.query.text(cx));
+        let (run, close) = (self.palette.clone(), self.palette.clone());
+        overlay::palette(
+            &self.query,
+            items,
+            t(cx, space::SHORTCUTS_PALETTE_EMPTY, &[]),
+        )
+        .input_label(t(cx, space::SHORTCUTS_PALETTE_PLACEHOLDER, &[]))
+        .top(self.slot.is_top(&self.layers, cx))
+        .on_run(move |id, _, cx| run.update(cx, |palette, cx| palette.choose(id, cx)))
+        .on_close(move |_, cx| close.update(cx, |palette, cx| palette.close(cx)))
+        .into_any_element()
     }
 }
 
