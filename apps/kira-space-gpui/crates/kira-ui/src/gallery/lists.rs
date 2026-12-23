@@ -206,7 +206,7 @@ impl RenderOnce for Lists {
                     |close, _, _| {
                         let close = close.clone();
                         combobox(
-                            "gallery-popover",
+                            "gallery-picker-popover",
                             vec![
                                 PickerOption::new("main", "main"),
                                 PickerOption::new("dev", "dev"),
