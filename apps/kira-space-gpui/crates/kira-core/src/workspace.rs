@@ -40,6 +40,22 @@ fn last_repo_key(window_key: &str) -> String {
     format!("kira.space.lastRepo.{window_key}")
 }
 
+/// Tells the backend the window now shows the repository.
+fn tell_opened(repo_id: &str, cx: &mut App) {
+    log::fire(
+        client::call(
+            bridge::CODE_WORKSPACE_SERVICE_OPEN_WORKSPACE,
+            (CodeWorkspaceIdArgs {
+                id: repo_id.to_owned(),
+            },),
+            cx,
+        ),
+        "workspace",
+        "cannot tell the backend a workspace opened",
+        cx,
+    );
+}
+
 pub struct WorkspaceStore {
     window: WindowIdentity,
     /// The repository the git module shows, or the general slot.
@@ -147,18 +163,7 @@ impl WorkspaceStore {
         self.add_repo(repo_id);
         self.tabs
             .update(cx, |tabs, cx| tabs.ensure_workspace_shell(repo_id, cx));
-        log::fire(
-            client::call(
-                bridge::CODE_WORKSPACE_SERVICE_OPEN_WORKSPACE,
-                (CodeWorkspaceIdArgs {
-                    id: repo_id.to_owned(),
-                },),
-                cx,
-            ),
-            "workspace",
-            "cannot tell the backend a workspace opened",
-            cx,
-        );
+        tell_opened(repo_id, cx);
         self.activate_workspace(repo_id, cx);
         self.mode.update(cx, |mode, cx| mode.set_mode("git", cx));
     }
@@ -166,18 +171,7 @@ impl WorkspaceStore {
     /// A review window shows diff tabs only: no graph tab, no module change.
     pub fn open_review_workspace(&mut self, repo_id: &str, cx: &mut Context<Self>) {
         self.add_repo(repo_id);
-        log::fire(
-            client::call(
-                bridge::CODE_WORKSPACE_SERVICE_OPEN_WORKSPACE,
-                (CodeWorkspaceIdArgs {
-                    id: repo_id.to_owned(),
-                },),
-                cx,
-            ),
-            "workspace",
-            "cannot tell the backend a workspace opened",
-            cx,
-        );
+        tell_opened(repo_id, cx);
         self.activate_workspace(repo_id, cx);
     }
 

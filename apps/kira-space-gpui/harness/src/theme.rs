@@ -5,9 +5,6 @@ use gpui_component::theme::{Theme, ThemeMode};
 
 use crate::tokens::Tokens;
 
-const UI_FONT: &str = "Inter";
-const MONO_FONT: &str = "JetBrains Mono";
-
 /// Maps app tokens onto `gpui-component`'s dark theme and switches to it.
 pub(crate) fn apply(tokens: &Tokens, cx: &mut App) {
     let t = |name: &str| Some(SharedString::from(tokens.hex(name)));
@@ -17,17 +14,8 @@ pub(crate) fn apply(tokens: &Tokens, cx: &mut App) {
         tokens.px("radius"),
     );
 
-    let fonts = cx.text_system().all_font_names();
-    let has = |family: &str| fonts.iter().any(|f| f == family);
-    if has(UI_FONT) {
-        config.font_family = Some(UI_FONT.into());
-    } else {
-        eprintln!("harness: font {UI_FONT} not installed, using the system font");
-    }
-    if has(MONO_FONT) {
-        config.mono_font_family = Some(MONO_FONT.into());
-    } else {
-        eprintln!("harness: font {MONO_FONT} not installed, using the system font");
+    for family in kira_ui::theme::set_fonts(&mut config, cx) {
+        eprintln!("harness: font {family} not installed, using the system font");
     }
 
     let c = &mut config.colors;

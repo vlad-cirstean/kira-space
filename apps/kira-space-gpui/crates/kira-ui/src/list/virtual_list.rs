@@ -16,8 +16,8 @@ use gpui::{
 
 use super::keys::{NavAction, NavRow, Typeahead, navigate};
 use crate::mark::{Widget, mark};
-use crate::style::{KiraStyle as _, TextSize};
-use crate::tokens::{colours, lengths};
+use crate::style::drag_ghost;
+use crate::tokens::lengths;
 
 /// What the keys and the marks read of one row.
 #[derive(Clone, Debug)]
@@ -158,13 +158,7 @@ struct DraggedRow {
 
 impl gpui::Render for DraggedRow {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .px(px(lengths::S_4))
-            .h(px(lengths::H_MD))
-            .bg(colours::BG_ELEVATED.hsla())
-            .text_color(colours::FG.hsla())
-            .text_scale(TextSize::Md)
-            .child(self.label.clone())
+        drag_ghost(self.label.clone())
     }
 }
 

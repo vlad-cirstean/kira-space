@@ -26,19 +26,30 @@ pub fn dark_config(font_size: f32, radius_sm: f32, radius: f32) -> ThemeConfig {
     config
 }
 
+/// Puts the app's two font families into `config` where the system has them. Returns the families
+/// it lacks.
+pub fn set_fonts(config: &mut ThemeConfig, cx: &App) -> Vec<&'static str> {
+    let fonts = cx.text_system().all_font_names();
+    let mut missing = Vec::new();
+    for (family, slot) in [
+        (UI_FONT, &mut config.font_family),
+        (MONO_FONT, &mut config.mono_font_family),
+    ] {
+        if fonts.iter().any(|f| f == family) {
+            *slot = Some(family.into());
+        } else {
+            missing.push(family);
+        }
+    }
+    missing
+}
+
 /// Switches the app to the token theme. Call after `gpui_component::init` and after the fonts are
 /// added.
 pub fn apply(cx: &mut App) {
     let mut config = dark_config(lengths::FONT_SIZE, lengths::RADIUS_SM, lengths::RADIUS);
 
-    let fonts = cx.text_system().all_font_names();
-    let has = |family: &str| fonts.iter().any(|f| f == family);
-    if has(UI_FONT) {
-        config.font_family = Some(UI_FONT.into());
-    }
-    if has(MONO_FONT) {
-        config.mono_font_family = Some(MONO_FONT.into());
-    }
+    set_fonts(&mut config, cx);
 
     let c = &mut config.colors;
     c.background = hex(colours::BG);

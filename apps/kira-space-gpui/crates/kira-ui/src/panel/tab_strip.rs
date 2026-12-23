@@ -20,7 +20,7 @@ use crate::icon::icon;
 use crate::mark::{mark, text};
 use crate::overlay::tooltip::tooltip_of;
 use crate::overlay::tooltip_card;
-use crate::style::{KiraStyle as _, TextSize, Truncate};
+use crate::style::{KiraStyle as _, TextSize, Truncate, drag_ghost};
 use crate::tokens::{Colour, colours, lengths};
 
 #[derive(Clone, Debug)]
@@ -133,13 +133,7 @@ struct Ghost(SharedString);
 
 impl Render for Ghost {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .px(px(lengths::S_4))
-            .h(px(lengths::H_MD))
-            .bg(colours::BG_ELEVATED.hsla())
-            .text_color(colours::FG.hsla())
-            .text_scale(TextSize::Md)
-            .child(self.0.clone())
+        drag_ghost(self.0.clone())
     }
 }
 

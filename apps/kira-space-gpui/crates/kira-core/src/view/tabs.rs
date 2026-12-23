@@ -195,34 +195,10 @@ mod tests {
 
     use super::*;
     use crate::tabs::OpenTab;
-    use crate::tabs::kinds::{RunState, SpaceKind, SpaceTabHooks};
+    use crate::tabs::kinds::SpaceKind;
     use crate::terminals::Status;
+    use crate::testing::StubHooks;
     use crate::windows::{WindowIdentity, WindowRole};
-
-    struct Hooks;
-
-    impl SpaceTabHooks for Hooks {
-        fn repo_name(&self, _: &str, _: &App) -> Option<SharedString> {
-            Some("Kira".into())
-        }
-        fn file_dirty(&self, _: &str, _: &App) -> bool {
-            true
-        }
-        fn drop_file(&self, _: &str, _: &mut App) {}
-        fn drop_terminal(&self, _: &str, _: &mut App) {}
-        fn repo_colour(&self, _: &str, _: &App) -> Option<SharedString> {
-            Some("red".into())
-        }
-        fn session_status(&self, _: &str, _: &App) -> Option<(Status, Option<i64>)> {
-            Some((Status::Exited, Some(2)))
-        }
-        fn run_state(&self, _: &str, _: &App) -> Option<RunState> {
-            None
-        }
-        fn watch(&self, _: Redraw, _: &mut App) -> Vec<Subscription> {
-            Vec::new()
-        }
-    }
 
     #[gpui::test]
     fn the_strip_shows_what_each_kind_says_of_its_tab(cx: &mut TestAppContext) {
@@ -233,7 +209,13 @@ mod tests {
             cx.new(|cx| {
                 TabsStore::new(
                     WindowIdentity::new("w1", WindowRole::Main),
-                    SpaceKind::all(Rc::new(Hooks)),
+                    SpaceKind::all(Rc::new(StubHooks {
+                        repo_name: Some("Kira"),
+                        colour: Some("red"),
+                        session: Some((Status::Exited, Some(2))),
+                        all_dirty: true,
+                        ..StubHooks::default()
+                    })),
                     cx,
                 )
             })

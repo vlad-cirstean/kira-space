@@ -1,6 +1,8 @@
 //! Layout, text and focus styling from the tokens, and the one place opacity is set.
 
-use gpui::{Pixels, StatefulInteractiveElement, Styled, px};
+use gpui::{
+    Div, ParentElement as _, Pixels, SharedString, StatefulInteractiveElement, Styled, div, px,
+};
 
 use crate::tokens::{colours, lengths};
 
@@ -130,4 +132,15 @@ impl<E: gpui::IntoElement> gpui::IntoElement for Faded<E> {
         let _ = self.alpha;
         self.element.into_element()
     }
+}
+
+/// What follows the pointer while a row or a tab is dragged.
+pub(crate) fn drag_ghost(label: SharedString) -> Div {
+    div()
+        .px(px(lengths::S_4))
+        .h(px(lengths::H_MD))
+        .bg(colours::BG_ELEVATED.hsla())
+        .text_color(colours::FG.hsla())
+        .text_scale(TextSize::Md)
+        .child(label)
 }
