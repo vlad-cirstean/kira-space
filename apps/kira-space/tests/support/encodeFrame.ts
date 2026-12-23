@@ -152,7 +152,7 @@ function encodePagePosition(b: flatbuffers.Builder, p: PagePosition): flatbuffer
   const prevTokenOff = p.prevToken !== null ? b.createString(p.prevToken) : 0;
   // Not createPagePosition: under forceDefaults an absent token would be written as a null offset.
   wire.PagePosition.startPagePosition(b);
-  wire.PagePosition.addOffset(b, p.offset);
+  if (p.offset !== null) wire.PagePosition.addOffset(b, p.offset);
   wire.PagePosition.addPageSize(b, p.pageSize);
   wire.PagePosition.addHasMore(b, p.hasMore);
   if (nextTokenOff) wire.PagePosition.addNextToken(b, nextTokenOff);
