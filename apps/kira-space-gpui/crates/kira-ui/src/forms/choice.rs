@@ -449,7 +449,7 @@ pub fn toggle_button(spec: ToggleSpec, window: &mut Window, cx: &mut App) -> imp
                 .hover(|style| style.text_color(colours::FG.hsla()))
         })
         .when_some(glyph, |el, glyph| el.child(icon(glyph).size(lengths::T_LG)))
-        .child(text(label));
+        .child(text(label.clone()));
     mark(testid, el)
         .variant(match variant {
             ToggleVariant::Default => "default",
@@ -458,6 +458,16 @@ pub fn toggle_button(spec: ToggleSpec, window: &mut Window, cx: &mut App) -> imp
         .data("size", size.name())
         .flag("pressed", pressed)
         .focus(&focus)
+        .widget(Widget {
+            role: Some(Role::Button),
+            label: Some(label),
+            checked: Some(if pressed {
+                Toggled::True
+            } else {
+                Toggled::False
+            }),
+            ..Widget::default()
+        })
 }
 
 /// An item of a toggle group: its value, label and optional codicon.
