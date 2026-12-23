@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
 /**
  * Shows that a conversion kept every claim. Per test and per helper it compares assertions
- * (matcher, negation, expected values, message, await, guards), waits, loop data and test
- * modifiers against `<base>`. `FAIL` lines are lost or changed claims; `note` lines are changes a
+ * (matcher, negation, expected values, message, await, guards), the awaited actions and helper
+ * calls in order, the values claims read from variables, waits, loop data and test modifiers
+ * against `<base>`. `FAIL` lines are lost or changed claims; `note` lines are changes a
  * reviewer reads.
  *
  * bun scripts/spec-conversion/compare.ts <base> [file...]
@@ -11,8 +12,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { dotted, type Node, parseTs, walk } from '../checks/astWalk';
 import { git, gitOk, ROOT } from '../dedup/config';
+import { convert } from './codemod';
 
-const SCOPE = ['apps/kira-space/tests/ui', 'packages/workbench/src/testing/ui'];
+const SCOPE = [
+  'apps/kira-space/tests/ui',
+  'packages/workbench/src/testing/ui',
+  // The drivers answer claims and hold none of a spec's.
+  ':!packages/workbench/src/testing/ui/driver',
+];
 
 interface Claim {
   matcher: string;
@@ -32,12 +39,33 @@ interface Claim {
   shown: string;
   /** Sources of the expected values, to tell a converted read from a changed value. */
   argSource: string;
+  /** Variables the subject and the expected values name. */
+  reads: string[];
+}
+
+interface Initial {
+  literals: string;
+  /** Written out, with nothing read at run time. */
+  data: boolean;
+  shown: string;
 }
 
 interface Scope {
   claims: Claim[];
   controls: string[];
+  /** Awaited actions and helper calls, in order, by name and literal arguments. */
+  steps: string[];
+  forced: number;
+  values: Map<string, Initial>;
 }
+
+const emptyScope = (): Scope => ({
+  claims: [],
+  controls: [],
+  steps: [],
+  forced: 0,
+  values: new Map(),
+});
 
 const IGNORED = new Set([
   'start',
@@ -82,6 +110,7 @@ function literalsOf(nodes: Node[]): string {
 const EXPECT_HEAD = /^(?:expect|\w+Expect)(?:\.soft|\.poll)?$/;
 const TEST_CALL = /^(?:\w*[tT]est|it)(?:\.(?:only|skip|fixme|slow|fail))?$/;
 const DESCRIBE_CALL = /(?:^|\.)describe(?:\.(?:only|skip|fixme|serial|parallel))?$/;
+const SKIPPED_GROUP = /(?:^|\.)describe(?:\.\w+)*\.(?:only|skip|fixme)$/;
 const MODIFIER = /(?:\.(?:only|skip|fixme|slow|fail|setTimeout|configure|use)|^expect\.configure)$/;
 const WAITER =
   /^(?:waitFor|waitForSelector|waitForURL|waitForEvent|waitForResponse|waitForRequest)$/;
@@ -203,6 +232,14 @@ function second(head: string, node: Node | undefined): { message: string; option
   return { message, options: rest.join() };
 }
 
+function identifiersOf(nodes: (Node | undefined)[]): string[] {
+  const found = new Set<string>();
+  for (const node of nodes) {
+    if (node) walk(node, (n) => void (n.type === 'Identifier' && found.add(n.name)));
+  }
+  return [...found];
+}
+
 function matcherClaim(node: Node, chain: Chain, place: Place, slice: Slice): Claim {
   const head = dotted(chain.head.callee);
   const [subject, extra] = chain.head.arguments as Node[];
@@ -222,6 +259,7 @@ function matcherClaim(node: Node, chain: Chain, place: Place, slice: Slice): Cla
     literalSubject: !!subject && /Literal$/.test(subject.type),
     shown: slice(node).replace(/\s+/g, ' ').slice(0, 160),
     argSource: args.map(slice).join(),
+    reads: identifiersOf([subject, ...expected]),
   };
 }
 
@@ -253,7 +291,50 @@ function callClaim(node: Node, place: Place, slice: Slice): Claim | undefined {
     literalSubject: false,
     shown: slice(node).replace(/\s+/g, ' ').slice(0, 160),
     argSource: args.map(slice).join(),
+    reads: identifiersOf(args),
   };
+}
+
+/** Methods that change what the app shows or what a mock answers. */
+const ACTIONS = new Set(
+  (
+    'blur check clear click dblclick dispatchEvent down dragTo emit fail fill focus goto hold hover ' +
+    'insertText move press pressSequentially release reload respond scrollIntoViewIfNeeded ' +
+    'selectOption selectText setInputFiles setViewportSize tap type uncheck up wheel'
+  ).split(' '),
+);
+
+/** Helpers that only read or wait; a conversion replaces them freely. */
+const READERS = new Set(['scroll', 'settle', 'sleep', 'style', 'uiStyle', 'webEval', 'webEvalAll']);
+
+/** An awaited action, or an awaited call of a function, which may act or assert. */
+function stepOf(node: Node, ancestors: readonly Node[]): string | undefined {
+  if (node.type !== 'CallExpression' || ancestors.at(-1)?.type !== 'AwaitExpression') {
+    return undefined;
+  }
+  const name = calledName(node);
+  const helper = node.callee.type === 'Identifier';
+  if (
+    helper ? READERS.has(name) || /^(?:expect|assert)(?:$|[A-Z])/.test(name) : !ACTIONS.has(name)
+  ) {
+    return undefined;
+  }
+  const args = (node.arguments as Node[]).filter((a) => !hasTimeout(a) && !isFunction(a));
+  return `${name}${literalsOf(args)}`;
+}
+
+const isForced = (node: Node): boolean =>
+  node.type === 'ObjectProperty' && node.key.name === 'force' && node.value.value === true;
+
+function isData(node: Node | null | undefined): boolean {
+  if (!node) return false;
+  if (node.type === 'ArrayExpression') return (node.elements as Node[]).every(isData);
+  if (node.type === 'ObjectExpression') {
+    return (node.properties as Node[]).every((p) => p.type === 'ObjectProperty' && isData(p.value));
+  }
+  if (node.type === 'UnaryExpression') return isData(node.argument);
+  if (node.type === 'TemplateLiteral') return node.expressions.length === 0;
+  return /Literal$/.test(node.type);
 }
 
 function claimOf(node: Node, ancestors: readonly Node[], depth: number, source: string) {
@@ -272,11 +353,18 @@ function hasTimeout(node: Node): boolean {
   );
 }
 
+/** What decides how often a loop's claims run. */
+function loopCases(node: Node): Node | undefined {
+  if (node.type === 'ForOfStatement' || node.type === 'ForInStatement') return node.right;
+  return node.type === 'ForStatement' || node.type === 'WhileStatement' ? node.test : undefined;
+}
+
 function controlOf(node: Node, ancestors: readonly Node[], source: string): string[] {
   const slice = (n: Node): string => source.slice(n.start, n.end).replace(/\s+/g, ' ');
   const out: string[] = [];
   if (node.type === 'CallExpression') {
     const name = dotted(node.callee);
+    if (SKIPPED_GROUP.test(name)) out.push(`modifier ${name}`);
     if (MODIFIER.test(name) && TEST_CALL.test(name.replace(MODIFIER, '') || 'test')) {
       out.push(
         `modifier ${name}(${node.arguments.filter((a: Node) => !isFunction(a)).map(slice)})`,
@@ -296,12 +384,8 @@ function controlOf(node: Node, ancestors: readonly Node[], source: string): stri
   }
   if (node.type === 'ObjectProperty' && node.key.name === 'tag')
     out.push(`tag ${slice(node.value)}`);
-  if (node.type === 'ForOfStatement' || node.type === 'ForInStatement') {
-    out.push(`data ${slice(node.right)}`);
-  }
-  if ((node.type === 'ForStatement' || node.type === 'WhileStatement') && node.test) {
-    out.push(`data ${slice(node.test)}`);
-  }
+  const cases = loopCases(node);
+  if (cases) out.push(`data ${slice(cases)}`);
   if (node.type === 'ReturnStatement' && !node.argument) out.push('return');
   if (
     node.type === 'VariableDeclarator' &&
@@ -331,7 +415,7 @@ export function scopes(source: string): Map<string, Scope> {
   const at = (name: string): Scope => {
     let scope = out.get(name);
     if (!scope) {
-      scope = { claims: [], controls: [] };
+      scope = emptyScope();
       out.set(name, scope);
     }
     return scope;
@@ -343,6 +427,17 @@ export function scopes(source: string): Map<string, Scope> {
     if (claim) at(name).claims.push(claim);
     const controls = controlOf(node, ancestors, source);
     if (controls.length) at(name).controls.push(...controls);
+    const step = stepOf(node, ancestors);
+    if (step) at(name).steps.push(step);
+    if (isForced(node)) at(name).forced++;
+    if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier' && node.init) {
+      if (isFunction(node.init)) return;
+      at(name).values.set(node.id.name, {
+        literals: literalsOf([node.init]),
+        data: isData(node.init),
+        shown: source.slice(node.start, node.end).replace(/\s+/g, ' ').slice(0, 120),
+      });
+    }
   });
   return out;
 }
@@ -380,6 +475,8 @@ function allowed(before: Claim, after: Claim): boolean {
   if (before.negated !== after.negated) return false;
   if (!/^(?:toBe|toEqual|toStrictEqual|toContain|toHaveLength)$/.test(before.matcher)) return false;
   if (before.matcher === 'toContain' && !/Contain/.test(after.matcher)) return false;
+  // An equality never becomes a substring match.
+  if (after.matcher === 'toContainText' && before.matcher !== 'toContain') return false;
   return want.length > 0 && want.every((l) => have.includes(l));
 }
 
@@ -394,7 +491,18 @@ function take<T>(list: T[], pred: (item: T) => boolean): T | undefined {
   return i < 0 ? undefined : list.splice(i, 1)[0];
 }
 
-function compareClaims(scope: string, before: Claim[], after: Claim[]): Difference[] {
+/** A claim that holds when its subject finds nothing. */
+const holdsOnNothing = (c: Claim): boolean =>
+  c.negated ||
+  c.matcher === 'toBeHidden' ||
+  (/^(?:toHaveCount|toBe|toHaveLength)$/.test(c.matcher) && c.literals === '["0"]');
+
+function compareClaims(
+  scope: string,
+  before: Claim[],
+  after: Claim[],
+  codemod: ReadonlySet<string>,
+): Difference[] {
   const out: Difference[] = [];
   const fail = (message: string) => out.push({ fail: true, scope, message });
   const note = (message: string) => out.push({ fail: false, scope, message });
@@ -416,7 +524,9 @@ function compareClaims(scope: string, before: Claim[], after: Claim[]): Differen
     }
     pairs.push([b, a]);
     if (a.literalSubject && !b.literalSubject) fail(`subject became a constant: ${a.shown}`);
-    else note(`subject changed: ${b.shown}  ->  ${a.shown}`);
+    else if (holdsOnNothing(b) && !codemod.has(a.subject)) {
+      fail(`subject of a claim that holds on nothing changed: ${b.shown}  ->  ${a.shown}`);
+    } else note(`subject changed: ${b.shown}  ->  ${a.shown}`);
   }
   for (const b of lost) {
     const same = (x: Claim) => x.matcher === b.matcher && x.negated === b.negated;
@@ -479,18 +589,65 @@ function compareControls(scope: string, before: string[], after: string[]): Diff
   return out;
 }
 
+/** Steps of `before` that `after` no longer makes in that order: the rest of their longest common
+ * subsequence. */
+function lostSteps(before: string[], after: string[]): string[] {
+  const best = Array.from({ length: before.length + 1 }, () =>
+    new Array<number>(after.length + 1).fill(0),
+  );
+  const at = (i: number, j: number): number => best[i]?.[j] ?? 0;
+  for (let i = before.length - 1; i >= 0; i--) {
+    for (let j = after.length - 1; j >= 0; j--) {
+      (best[i] as number[])[j] =
+        before[i] === after[j] ? at(i + 1, j + 1) + 1 : Math.max(at(i + 1, j), at(i, j + 1));
+    }
+  }
+  const lost: string[] = [];
+  let j = 0;
+  for (let i = 0; i < before.length; i++) {
+    while (j < after.length && before[i] !== after[j] && at(i, j + 1) >= at(i + 1, j)) j++;
+    if (before[i] === after[j]) j++;
+    else lost.push(before[i] as string);
+  }
+  return lost;
+}
+
+function compareActing(scope: string, was: Scope, now: Scope, module: Scope[]): Difference[] {
+  const out: Difference[] = [];
+  const fail = (message: string) => out.push({ fail: true, scope, message });
+  for (const step of lostSteps(was.steps, now.steps)) fail(`call lost: ${step}`);
+  if (now.forced > was.forced) fail('a new `force: true`');
+  const read = new Set(was.claims.flatMap((c) => c.reads));
+  const [moduleBefore, moduleAfter] = module;
+  for (const name of read) {
+    const before = was.values.get(name) ?? moduleBefore?.values.get(name);
+    const after = now.values.get(name) ?? moduleAfter?.values.get(name);
+    if (!before || !after) continue;
+    // A read may be rewritten; data may not change, and a read may not become data.
+    if (after.data && (!before.data || before.literals !== after.literals)) {
+      fail(`a value a claim reads changed: ${before.shown}  ->  ${after.shown}`);
+    }
+  }
+  return out;
+}
+
 export function compareSources(before: string, after: string): Difference[] {
   const was = scopes(before);
   const now = scopes(after);
+  // The codemod's own renames are no difference.
+  const converted = scopes(convert(before));
   const out: Difference[] = [];
-  const empty: Scope = { claims: [], controls: [] };
+  const empty = emptyScope();
   for (const [name, scope] of was) {
     const next = now.get(name);
     if (!next && name.startsWith('test ')) {
       out.push({ fail: true, scope: name, message: 'test is gone' });
       continue;
     }
-    out.push(...compareClaims(name, scope.claims, (next ?? empty).claims));
+    const renamed = new Set((converted.get(name) ?? empty).claims.map((c) => c.subject));
+    out.push(...compareClaims(name, scope.claims, (next ?? empty).claims, renamed));
+    const module = [converted.get('<module>') ?? empty, now.get('<module>') ?? empty];
+    out.push(...compareActing(name, converted.get(name) ?? scope, next ?? empty, module));
     out.push(...compareControls(name, scope.controls, (next ?? empty).controls));
   }
   for (const [name, scope] of now) {

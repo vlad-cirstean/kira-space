@@ -58,6 +58,7 @@ describe('compare', () => {
     'a raised timeout': ['timeout: 1000', 'timeout: 30_000'],
     'a dropped wait': ["await page.locator('[data-w]').waitFor({ state: 'visible' });", ''],
     'a skipped test': ["test('selects'", "test.skip('selects'"],
+    'a skipped describe': ["test.describe('grid'", "test.describe.skip('grid'"],
     'an early return': ['for (const row', 'return;\n    for (const row'],
     'another test name': ["test('selects'", "test('select'"],
   };
@@ -71,5 +72,44 @@ describe('compare', () => {
   test('a focus read may not become another matcher', () => {
     const after = converted.replace('toBeFocused()', 'toBeVisible()');
     expect(failures(after)).not.toEqual([]);
+  });
+});
+
+const ACTING = `import { expect, test } from './fixtures';
+
+test('acts', async ({ page }) => {
+  const want = 'x';
+  await page.locator('[data-a]').click();
+  await checkGrid(page);
+  const n = await page.locator('[data-n]').count();
+  expect(n).toBe(3);
+  expect(await page.locator('[data-t]').evaluate((el) => el.textContent)).toBe(want);
+  await expect(page.locator('[data-gone]')).toHaveCount(0);
+});
+`;
+
+describe('compare of what a test does', () => {
+  const PLANTED: Record<string, [string, string]> = {
+    'a lost click': ["await page.locator('[data-a]').click();", ''],
+    'a forced click': ['.click()', '.click({ force: true })'],
+    'a lost helper': ['await checkGrid(page);', ''],
+    'a changed constant': ["const want = 'x'", "const want = ''"],
+    'a read replaced by a value': ["await page.locator('[data-n]').count()", '3'],
+    'a changed subject under a count of zero': ['[data-gone]', '[data-nowhere]'],
+    'an equality become a substring': [
+      "expect(await page.locator('[data-t]').evaluate((el) => el.textContent)).toBe(want)",
+      "await expect(page.locator('[data-t]')).toContainText(want)",
+    ],
+  };
+  for (const [name, [from, to]] of Object.entries(PLANTED)) {
+    test(`catches ${name}`, () => {
+      const after = ACTING.replace(from, to);
+      expect(after).not.toBe(ACTING);
+      expect(compareSources(ACTING, after).filter((d) => d.fail)).not.toEqual([]);
+    });
+  }
+
+  test('an unchanged file passes', () => {
+    expect(compareSources(ACTING, ACTING)).toEqual([]);
   });
 });
