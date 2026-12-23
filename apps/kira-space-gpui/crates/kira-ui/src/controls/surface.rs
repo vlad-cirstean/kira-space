@@ -15,6 +15,7 @@ use super::spinner::{SpinnerIcon, delayed, spinner_unmarked};
 use super::tone::{TINT, tint};
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
+use crate::setters::setters;
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate, faded};
 use crate::tokens::{Colour, colours, lengths};
 
@@ -222,31 +223,14 @@ pub fn empty_state(title: impl Into<SharedString>) -> EmptyState {
     }
 }
 
-impl EmptyState {
-    #[must_use]
-    pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
-        self.icon = Some(name.into());
-        self
-    }
+setters!(EmptyState {
+    icon: opt_text,
+    description: opt_text,
+    fill: val(bool),
+    loading: val(bool),
+});
 
-    #[must_use]
-    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
-        self.description = Some(description.into());
-        self
-    }
-
-    #[must_use]
-    pub fn fill(mut self, fill: bool) -> Self {
-        self.fill = fill;
-        self
-    }
-
-    #[must_use]
-    pub fn loading(mut self, loading: bool) -> Self {
-        self.loading = loading;
-        self
-    }
-}
+impl EmptyState {}
 
 parent!(EmptyState);
 

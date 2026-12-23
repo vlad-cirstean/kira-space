@@ -1,8 +1,6 @@
 //! The text prompt: one input in a small dialog with Cancel and Save. Enter submits, Escape closes,
 //! and focus opens on the input.
 
-use std::rc::Rc;
-
 use gpui::{
     App, Entity, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
     SharedString, Window,
@@ -10,9 +8,12 @@ use gpui::{
 use gpui_component::input::InputState;
 
 use crate::controls::ButtonVariant;
-use crate::overlay::Callback;
-use crate::overlay::dialog::{DialogSize, dialog};
-use crate::overlay::parts::{Action, action_button};
+use crate::overlay::{
+    Callback,
+    dialog::{DialogSize, dialog},
+    parts::{Action, action_button},
+};
+use crate::setters::setters;
 use crate::widgets::text_input;
 
 #[derive(IntoElement)]
@@ -49,31 +50,14 @@ pub fn text_prompt(
     }
 }
 
-impl TextPrompt {
-    #[must_use]
-    pub fn top(mut self, on: bool) -> Self {
-        self.top = on;
-        self
-    }
+setters!(TextPrompt {
+    top: val(bool),
+    inline: val(bool),
+    on_submit: cb,
+    on_close: cb,
+});
 
-    #[must_use]
-    pub fn inline(mut self, on: bool) -> Self {
-        self.inline = on;
-        self
-    }
-
-    #[must_use]
-    pub fn on_submit(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        self.on_submit = Some(Rc::new(f));
-        self
-    }
-
-    #[must_use]
-    pub fn on_close(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        self.on_close = Some(Rc::new(f));
-        self
-    }
-}
+impl TextPrompt {}
 
 const ID: &str = "text-prompt";
 

@@ -10,11 +10,12 @@ use gpui::{
     Point, RenderOnce, SharedString, Styled as _, Window, anchored, deferred, div, px,
 };
 
-use crate::controls::focus_for;
 use crate::mark::mark;
 use crate::overlay::Callback;
+use crate::overlay::chrome::open_focus;
 use crate::overlay::parts::plain_key;
 use crate::overlay::surface::Surface as _;
+use crate::setters::setters;
 use crate::style::KiraStyle as _;
 use crate::style::TextSize;
 use crate::tokens::{lengths, numbers};
@@ -45,59 +46,26 @@ pub fn point_popover(testid: impl Into<SharedString>, at: Point<Pixels>) -> Poin
     }
 }
 
-impl PointPopover {
+setters!(PointPopover {
     /// A list popover with its own header, scroll list and footer rows: no padding or gap.
-    #[must_use]
-    pub fn flush(mut self, on: bool) -> Self {
-        self.flush = on;
-        self
-    }
-
-    #[must_use]
-    pub fn top(mut self, on: bool) -> Self {
-        self.top = on;
-        self
-    }
-
+    flush: val(bool),
+    top: val(bool),
     /// Draws the surface where it stands: the gallery.
-    #[must_use]
-    pub fn inline(mut self, on: bool) -> Self {
-        self.inline = on;
-        self
-    }
+    inline: val(bool),
+    on_close: cb,
+});
 
+impl PointPopover {
     #[must_use]
     pub fn child(mut self, child: impl IntoElement) -> Self {
         self.children.push(child.into_any_element());
-        self
-    }
-
-    #[must_use]
-    pub fn on_close(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        self.on_close = Some(std::rc::Rc::new(f));
         self
     }
 }
 
 impl RenderOnce for PointPopover {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let focus = focus_for(
-            &SharedString::from(format!("{}:focus", self.testid)),
-            window,
-            cx,
-        );
-        let opened = window.use_keyed_state(
-            SharedString::from(format!("{}:opened", self.testid)),
-            cx,
-            |_, _| false,
-        );
-        if !*opened.read(cx) {
-            opened.update(cx, |opened, _| *opened = true);
-            let target = focus.clone();
-            if !self.inline {
-                window.defer(cx, move |window, cx| window.focus(&target, cx));
-            }
-        }
+        let focus = open_focus(&self.testid, !self.inline, window, cx);
         let (top, on_key, on_back) = (self.top, self.on_close.clone(), self.on_close);
         let surface = div()
             .id(SharedString::from(format!("{}:surface", self.testid)))

@@ -20,6 +20,7 @@ use crate::overlay::dialog::dialog;
 use crate::overlay::nav::{Step, step};
 use crate::overlay::parts::plain_key;
 use crate::overlay::surface::Surface as _;
+use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
 use crate::widgets::text_input;
@@ -127,36 +128,19 @@ pub fn palette(
     }
 }
 
-impl Palette {
+setters!(Palette {
     /// The accessible name of the query field.
-    #[must_use]
-    pub fn input_label(mut self, label: impl Into<SharedString>) -> Self {
-        self.input_label = label.into();
-        self
-    }
+    input_label: text,
+    top: val(bool),
+    inline: val(bool),
+    on_close: cb,
+});
 
-    #[must_use]
-    pub fn top(mut self, on: bool) -> Self {
-        self.top = on;
-        self
-    }
-
-    #[must_use]
-    pub fn inline(mut self, on: bool) -> Self {
-        self.inline = on;
-        self
-    }
-
+impl Palette {
     /// Runs with the id of the chosen item. The host closes the palette first.
     #[must_use]
     pub fn on_run(mut self, f: impl Fn(&str, &mut Window, &mut App) + 'static) -> Self {
         self.on_run = Some(Rc::new(f));
-        self
-    }
-
-    #[must_use]
-    pub fn on_close(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        self.on_close = Some(Rc::new(f));
         self
     }
 }

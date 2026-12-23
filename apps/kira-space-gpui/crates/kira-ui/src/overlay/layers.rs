@@ -88,27 +88,19 @@ impl Layers {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{IntoElement, Render, TestAppContext, VisualTestContext, div};
+    use gpui::{Empty, TestAppContext, VisualTestContext};
 
     use super::*;
 
-    struct Empty;
-
-    impl Render for Empty {
-        fn render(&mut self, _: &mut Window, _: &mut gpui::Context<Self>) -> impl IntoElement {
-            div()
-        }
-    }
-
-    fn window(cx: &mut TestAppContext) -> (VisualTestContext, [FocusHandle; 3]) {
+    fn open(cx: &mut TestAppContext) -> (VisualTestContext, [FocusHandle; 3]) {
         let window = cx.add_window(|_, _| Empty);
-        let handles = cx.update(|cx| [cx.focus_handle(), cx.focus_handle(), cx.focus_handle()]);
+        let handles = cx.update(|cx| std::array::from_fn(|_| cx.focus_handle()));
         (VisualTestContext::from_window(window.into(), cx), handles)
     }
 
     #[gpui::test]
     fn escape_closes_top_and_returns_focus(cx: &mut TestAppContext) {
-        let (mut cx, [row, button, other]) = window(cx);
+        let (mut cx, [row, button, other]) = open(cx);
         let mut layers = Layers::default();
         cx.update(|window, cx| window.focus(&row, cx));
         let dialog = cx.update(|window, cx| layers.push(window, cx));
@@ -131,7 +123,7 @@ mod tests {
 
     #[gpui::test]
     fn closing_a_layer_closes_those_above(cx: &mut TestAppContext) {
-        let (mut cx, _) = window(cx);
+        let (mut cx, _) = open(cx);
         let mut layers = Layers::default();
         let bottom = cx.update(|window, cx| layers.push(window, cx));
         let _mid = cx.update(|window, cx| layers.push(window, cx));
@@ -143,7 +135,7 @@ mod tests {
 
     #[gpui::test]
     fn nothing_focused_runs_the_fallback(cx: &mut TestAppContext) {
-        let (mut cx, _) = window(cx);
+        let (mut cx, _) = open(cx);
         let mut layers = Layers::default();
         cx.update(|window, cx| layers.push(window, cx));
         let (_, back) = layers.escape().unwrap();

@@ -11,6 +11,7 @@ pub mod mark;
 pub mod overlay;
 pub mod panel;
 pub mod picker;
+mod setters;
 pub mod style;
 pub mod theme;
 pub mod tokens;

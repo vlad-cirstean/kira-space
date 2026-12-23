@@ -10,6 +10,8 @@ use std::ops::Range;
 
 use gpui::SharedString;
 
+use crate::setters::setters;
+
 #[derive(Clone, Debug, Default)]
 pub struct PickerOption {
     pub value: SharedString,
@@ -22,6 +24,13 @@ pub struct PickerOption {
     pub disabled: bool,
 }
 
+setters!(PickerOption {
+    detail: opt_text,
+    group: opt_text,
+    current: val(bool),
+    disabled: val(bool),
+});
+
 impl PickerOption {
     pub fn new(value: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
         Self {
@@ -29,30 +38,6 @@ impl PickerOption {
             label: label.into(),
             ..Self::default()
         }
-    }
-
-    #[must_use]
-    pub fn detail(mut self, detail: impl Into<SharedString>) -> Self {
-        self.detail = Some(detail.into());
-        self
-    }
-
-    #[must_use]
-    pub fn group(mut self, group: impl Into<SharedString>) -> Self {
-        self.group = Some(group.into());
-        self
-    }
-
-    #[must_use]
-    pub fn current(mut self, current: bool) -> Self {
-        self.current = current;
-        self
-    }
-
-    #[must_use]
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
     }
 }
 

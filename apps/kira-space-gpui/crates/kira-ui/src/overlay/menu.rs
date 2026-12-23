@@ -16,14 +16,15 @@ use gpui::{
     Toggled, Window, anchored, deferred, div, px,
 };
 
-use crate::controls::focus_for;
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
 use crate::overlay::Callback;
+use crate::overlay::chrome::open_focus;
 use crate::overlay::nav::{Step, step};
 use crate::overlay::parts::plain_key;
 use crate::overlay::surface::Surface as _;
 use crate::overlay::tooltip::tooltip;
+use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{Colour, colours, lengths, numbers};
 
@@ -44,6 +45,16 @@ pub struct Row {
     pub disabled: bool,
 }
 
+setters!(Row {
+    detail: opt_text,
+    icon: opt_text,
+    swatch: opt(Colour),
+    hint: opt_text,
+    shortcut: opt_text,
+    disabled: val(bool),
+    test_id: opt_text,
+});
+
 impl Row {
     pub fn new(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
         Self {
@@ -51,48 +62,6 @@ impl Row {
             label: label.into(),
             ..Self::default()
         }
-    }
-
-    #[must_use]
-    pub fn detail(mut self, detail: impl Into<SharedString>) -> Self {
-        self.detail = Some(detail.into());
-        self
-    }
-
-    #[must_use]
-    pub fn icon(mut self, icon: impl Into<SharedString>) -> Self {
-        self.icon = Some(icon.into());
-        self
-    }
-
-    #[must_use]
-    pub fn swatch(mut self, swatch: Colour) -> Self {
-        self.swatch = Some(swatch);
-        self
-    }
-
-    #[must_use]
-    pub fn hint(mut self, hint: impl Into<SharedString>) -> Self {
-        self.hint = Some(hint.into());
-        self
-    }
-
-    #[must_use]
-    pub fn shortcut(mut self, shortcut: impl Into<SharedString>) -> Self {
-        self.shortcut = Some(shortcut.into());
-        self
-    }
-
-    #[must_use]
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
-
-    #[must_use]
-    pub fn test_id(mut self, test_id: impl Into<SharedString>) -> Self {
-        self.test_id = Some(test_id.into());
-        self
     }
 
     fn testid(&self) -> SharedString {
@@ -418,27 +387,15 @@ pub fn menu(testid: impl Into<SharedString>, items: Vec<MenuEntry>) -> Menu {
     }
 }
 
-impl Menu {
+setters!(Menu {
     /// Takes the focus when it first shows. Off for a menu drawn in the gallery.
-    #[must_use]
-    pub fn autofocus(mut self, on: bool) -> Self {
-        self.autofocus = on;
-        self
-    }
-
-    #[must_use]
-    pub fn top(mut self, on: bool) -> Self {
-        self.top = on;
-        self
-    }
-
+    autofocus: val(bool),
+    top: val(bool),
     /// Escape, Tab and every run that closes the menu. The host closes it and returns focus.
-    #[must_use]
-    pub fn on_close(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        self.on_close = Some(std::rc::Rc::new(f));
-        self
-    }
-}
+    on_close: cb,
+});
+
+impl Menu {}
 
 #[derive(Clone)]
 struct Ctx {
@@ -463,28 +420,12 @@ const SWATCH: f32 = 10.0;
 
 impl RenderOnce for Menu {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let focus = focus_for(
-            &SharedString::from(format!("{}:focus", self.testid)),
-            window,
-            cx,
-        );
+        let focus = open_focus(&self.testid, self.autofocus, window, cx);
         let state = window.use_keyed_state(
             SharedString::from(format!("{}:state", self.testid)),
             cx,
             |_, _| MenuState::default(),
         );
-        let opened = window.use_keyed_state(
-            SharedString::from(format!("{}:opened", self.testid)),
-            cx,
-            |_, _| false,
-        );
-        if !*opened.read(cx) {
-            opened.update(cx, |opened, _| *opened = true);
-            let target = focus.clone();
-            if self.autofocus {
-                window.defer(cx, move |window, cx| window.focus(&target, cx));
-            }
-        }
         let ctx = Ctx {
             testid: self.testid.clone(),
             items: std::rc::Rc::new(self.items),

@@ -10,10 +10,12 @@ use gpui::{
 };
 
 use super::tone::{DATA_FONT, TINT, tint};
-use crate::icon::icon;
-use crate::mark::{mark, text};
-use crate::style::{KiraStyle as _, TextSize, Truncate};
-use crate::tokens::{Colour, colours, lengths};
+use crate::{
+    icon::icon,
+    mark::{mark, text},
+    style::{KiraStyle as _, TextSize, Truncate},
+    tokens::{Colour, colours, lengths},
+};
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum BadgeVariant {

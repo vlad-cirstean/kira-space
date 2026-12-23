@@ -20,8 +20,10 @@ use gpui::{
 use crate::controls::focus_for;
 use crate::mark::{Widget, mark, text};
 use crate::overlay::Callback;
+use crate::overlay::chrome::was_open;
 use crate::overlay::parts::{close_button, plain_key};
 use crate::overlay::surface::Surface as _;
+use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{lengths, numbers};
 
@@ -115,46 +117,23 @@ pub fn dialog(
     }
 }
 
-impl Dialog {
-    #[must_use]
-    pub fn size(mut self, size: DialogSize) -> Self {
-        self.size = size;
-        self
-    }
-
-    #[must_use]
-    pub fn fixed_height(mut self, on: bool) -> Self {
-        self.fixed_height = on;
-        self
-    }
-
-    #[must_use]
-    pub fn destructive(mut self, on: bool) -> Self {
-        self.destructive = on;
-        self
-    }
-
+setters!(Dialog {
+    size: val(DialogSize),
+    fixed_height: val(bool),
+    destructive: val(bool),
     /// Unsaved edits: closing asks `on_discard` first.
-    #[must_use]
-    pub fn dirty(mut self, on: bool) -> Self {
-        self.dirty = on;
-        self
-    }
-
+    dirty: val(bool),
     /// Whether this is the top layer; only the top one answers Escape.
-    #[must_use]
-    pub fn top(mut self, on: bool) -> Self {
-        self.top = on;
-        self
-    }
-
+    top: val(bool),
     /// Draws the surface where it stands, without the scrim: the gallery and a layer test.
-    #[must_use]
-    pub fn inline(mut self, on: bool) -> Self {
-        self.inline = on;
-        self
-    }
+    inline: val(bool),
+    /// A width in px instead of the size's.
+    width: opt(f32),
+    on_close: cb,
+    on_discard: cb,
+});
 
+impl Dialog {
     /// No header: no title and no X. The command palette.
     #[must_use]
     pub fn headerless(mut self) -> Self {
@@ -166,13 +145,6 @@ impl Dialog {
     #[must_use]
     pub fn flush_body(mut self) -> Self {
         self.flush = true;
-        self
-    }
-
-    /// A width in px instead of the size's.
-    #[must_use]
-    pub fn width(mut self, px: f32) -> Self {
-        self.width = Some(px);
         self
     }
 
@@ -192,18 +164,6 @@ impl Dialog {
     #[must_use]
     pub fn footer(mut self, child: impl IntoElement) -> Self {
         self.footer.push(child.into_any_element());
-        self
-    }
-
-    #[must_use]
-    pub fn on_close(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        self.on_close = Some(std::rc::Rc::new(f));
-        self
-    }
-
-    #[must_use]
-    pub fn on_discard(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        self.on_discard = Some(std::rc::Rc::new(f));
         self
     }
 }
@@ -234,18 +194,13 @@ impl RenderOnce for Dialog {
             window,
             cx,
         );
-        let opened = window.use_keyed_state(
-            SharedString::from(format!("{}:opened", self.testid)),
-            cx,
-            |_, _| false,
-        );
-        if *opened.read(cx) && self.top && !self.inline && !root.contains_focused(window, cx) {
+        let was_open = was_open(&self.testid, window, cx);
+        if was_open && self.top && !self.inline && !root.contains_focused(window, cx) {
             // Tab past the last stop leaves the dialog: the page behind stays out of reach.
             let target = root.clone();
             window.defer(cx, move |window, cx| window.focus(&target, cx));
         }
-        if !*opened.read(cx) {
-            opened.update(cx, |opened, _| *opened = true);
+        if !was_open {
             let target = if self.destructive {
                 x.clone()
             } else {

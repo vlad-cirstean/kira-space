@@ -11,11 +11,16 @@ use gpui::{
 
 use crate::controls::{ButtonVariant, focus_for};
 use crate::mark::{mark, text};
-use crate::overlay::Callback;
-use crate::overlay::dialog::{DialogSize, dialog};
-use crate::overlay::parts::{Action, action_button};
-use crate::style::{KiraStyle as _, TextSize};
-use crate::tokens::{colours, lengths};
+use crate::overlay::{
+    Callback,
+    dialog::{DialogSize, dialog},
+    parts::{Action, action_button},
+};
+use crate::{
+    setters::setters,
+    style::{KiraStyle as _, TextSize},
+    tokens::{colours, lengths},
+};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Tone {
@@ -69,13 +74,20 @@ pub fn confirm(
     }
 }
 
-impl Confirm {
-    #[must_use]
-    pub fn tone(mut self, tone: Tone) -> Self {
-        self.tone = tone;
-        self
-    }
+setters!(Confirm {
+    tone: val(Tone),
+    pending: val(bool),
+    /// A failure of the confirmed work, shown inline.
+    error: text,
+    top: val(bool),
+    inline: val(bool),
+    on_confirm: cb,
+    on_secondary: cb,
+    /// Cancel, the X and Escape.
+    on_cancel: cb,
+});
 
+impl Confirm {
     /// A second button beside confirm (Discard beside Save).
     #[must_use]
     pub fn secondary(mut self, label: impl Into<SharedString>) -> Self {
@@ -84,52 +96,8 @@ impl Confirm {
     }
 
     #[must_use]
-    pub fn pending(mut self, on: bool) -> Self {
-        self.pending = on;
-        self
-    }
-
-    /// A failure of the confirmed work, shown inline.
-    #[must_use]
-    pub fn error(mut self, error: impl Into<SharedString>) -> Self {
-        self.error = error.into();
-        self
-    }
-
-    #[must_use]
-    pub fn top(mut self, on: bool) -> Self {
-        self.top = on;
-        self
-    }
-
-    #[must_use]
-    pub fn inline(mut self, on: bool) -> Self {
-        self.inline = on;
-        self
-    }
-
-    #[must_use]
     pub fn child(mut self, child: impl IntoElement) -> Self {
         self.extra.push(child.into_any_element());
-        self
-    }
-
-    #[must_use]
-    pub fn on_confirm(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        self.on_confirm = Some(Rc::new(f));
-        self
-    }
-
-    #[must_use]
-    pub fn on_secondary(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        self.on_secondary = Some(Rc::new(f));
-        self
-    }
-
-    /// Cancel, the X and Escape.
-    #[must_use]
-    pub fn on_cancel(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        self.on_cancel = Some(Rc::new(f));
         self
     }
 }

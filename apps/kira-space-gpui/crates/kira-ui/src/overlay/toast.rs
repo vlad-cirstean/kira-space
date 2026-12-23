@@ -15,9 +15,12 @@ use gpui::{
 use crate::controls::{ButtonVariant, focus_for};
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
-use crate::overlay::Callback;
-use crate::overlay::parts::{Action, action_button, close_button};
-use crate::overlay::surface::Surface as _;
+use crate::overlay::{
+    Callback,
+    parts::{Action, action_button, close_button},
+    surface::Surface as _,
+};
+use crate::setters::setters;
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
@@ -57,6 +60,13 @@ pub struct ToastData {
     shown_at: Option<u64>,
 }
 
+setters!(ToastData {
+        key: opt_text,
+        description: opt_text,
+        action: opt_text,
+        ttl_ms: val(Option<u64>),
+});
+
 impl ToastData {
     pub fn new(kind: ToastKind, title: impl Into<SharedString>) -> Self {
         Self {
@@ -73,32 +83,8 @@ impl ToastData {
     }
 
     #[must_use]
-    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
-        self.key = Some(key.into());
-        self
-    }
-
-    #[must_use]
-    pub fn description(mut self, description: impl Into<SharedString>) -> Self {
-        self.description = Some(description.into());
-        self
-    }
-
-    #[must_use]
     pub fn pending(mut self) -> Self {
         self.pending = true;
-        self
-    }
-
-    #[must_use]
-    pub fn action(mut self, label: impl Into<SharedString>) -> Self {
-        self.action = Some(label.into());
-        self
-    }
-
-    #[must_use]
-    pub fn ttl_ms(mut self, ttl: Option<u64>) -> Self {
-        self.ttl_ms = ttl;
         self
     }
 }
