@@ -1,6 +1,7 @@
 //! Open tabs: the kinds they come in, and how other concerns reach them.
 
 pub mod access;
+pub mod buffers;
 pub mod kinds;
 pub mod repo;
 pub mod runtime;
