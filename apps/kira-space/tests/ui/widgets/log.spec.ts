@@ -78,7 +78,9 @@ logLiveTest('scrolling up stops following until the bottom is reached again', as
 });
 
 const loadedBatch = async (page: UiPage) => {
-  const last = await loadedBatch(page);
+  await page.getByTestId('log-batch-load').click();
+  const last = page.getByTestId('log-batch-line').filter({ hasText: /^batch 199 / });
+  await expect(last).toBeVisible();
   return last;
 };
 
