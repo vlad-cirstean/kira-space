@@ -43,13 +43,20 @@ impl AsyncAction {
     }
 
     /// Runs `work` unless one is running. `done` runs on success; a failure lands in `error`.
-    /// `false` when refused.
-    pub fn run<V, T, S, W, D>(&mut self, cx: &mut Context<V>, select: S, work: W, done: D) -> bool
+    /// `false` when refused, and then `work` is never called: a call it would send is not sent.
+    pub fn run<V, T, S, W, F, D>(
+        &mut self,
+        cx: &mut Context<V>,
+        select: S,
+        work: W,
+        done: D,
+    ) -> bool
     where
         V: 'static,
         T: 'static,
         S: Fn(&mut V) -> &mut Self + 'static,
-        W: Future<Output = Result<T, CallError>> + 'static,
+        W: FnOnce(&mut Context<V>) -> F,
+        F: Future<Output = Result<T, CallError>> + 'static,
         D: FnOnce(T, &mut V, &mut Context<V>) + 'static,
     {
         if self.pending {
@@ -67,15 +74,18 @@ impl AsyncAction {
 
     /// Runs `work` and drops the run before it, which cancels that call; only the newest answer is
     /// ever delivered.
-    pub fn run_latest<V: 'static, T: 'static>(
+    pub fn run_latest<V: 'static, T: 'static, F>(
         &mut self,
         cx: &mut Context<V>,
         select: impl Fn(&mut V) -> &mut Self + 'static,
-        work: impl Future<Output = Result<T, CallError>> + 'static,
+        work: impl FnOnce(&mut Context<V>) -> F,
         done: impl FnOnce(T, &mut V, &mut Context<V>) + 'static,
-    ) {
+    ) where
+        F: Future<Output = Result<T, CallError>> + 'static,
+    {
         self.pending = true;
         self.reset();
+        let work = work(cx);
         self.task = Some(cx.spawn(async move |owner, cx| {
             let result = work.await;
             owner
@@ -101,9 +111,11 @@ pub fn is_conflict(error: &CallError) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
     use std::time::Duration;
 
-    use gpui::{AppContext as _, Entity, TestAppContext};
+    use gpui::{AppContext as _, Context, Entity, TestAppContext};
     use kira_backend::CallError;
 
     use super::AsyncAction;
@@ -111,12 +123,14 @@ mod tests {
     struct Owner {
         action: AsyncAction,
         saved: Vec<u32>,
+        sent: Rc<RefCell<Vec<u32>>>,
     }
 
     fn owner(cx: &mut TestAppContext) -> Entity<Owner> {
         cx.new(|_| Owner {
             action: AsyncAction::default(),
             saved: Vec::new(),
+            sent: Rc::default(),
         })
     }
 
@@ -129,12 +143,16 @@ mod tests {
     ) -> bool {
         let executor = cx.executor();
         owner.update(cx, |owner, cx| {
-            let work = async move {
-                executor.timer(Duration::from_millis(millis)).await;
-                if fail {
-                    Err(CallError::Encode("no".into()))
-                } else {
-                    Ok(value)
+            let sent = owner.sent.clone();
+            let work = move |_: &mut Context<Owner>| {
+                sent.borrow_mut().push(value);
+                async move {
+                    executor.timer(Duration::from_millis(millis)).await;
+                    if fail {
+                        Err(CallError::Encode("no".into()))
+                    } else {
+                        Ok(value)
+                    }
                 }
             };
             owner.action.run(
@@ -151,6 +169,9 @@ mod tests {
         let owner = owner(cx);
         assert!(start(cx, &owner, 1, 100, false));
         assert!(!start(cx, &owner, 2, 10, false));
+        owner.read_with(cx, |o, _| {
+            assert_eq!(*o.sent.borrow(), [1], "refused, not sent")
+        });
         assert!(owner.read_with(cx, |o, _| o.action.pending()));
         cx.executor().advance_clock(Duration::from_millis(100));
         cx.run_until_parked();
@@ -178,7 +199,7 @@ mod tests {
                 owner.action.run_latest(
                     cx,
                     |owner| &mut owner.action,
-                    work,
+                    move |_| work,
                     move |value, owner, _| owner.saved.push(value),
                 );
             });

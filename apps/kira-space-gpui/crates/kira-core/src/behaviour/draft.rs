@@ -105,11 +105,11 @@ impl<T: Clone + PartialEq + 'static> GuardedDraft<T> {
             return false;
         }
         let sent = self.draft.clone();
-        let work = write(sent.clone(), self.base_hash.clone());
+        let (value, base) = (sent.clone(), self.base_hash.clone());
         self.save.run(
             cx,
             move |owner| &mut select(owner).save,
-            work,
+            move |_| write(value, base),
             move |hash, owner, cx| {
                 let draft = select(owner);
                 draft.base_hash = hash;
