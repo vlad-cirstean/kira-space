@@ -8,6 +8,7 @@ import {
   type UiPage,
   style as uiStyle,
   webEval,
+  webEvalAll,
 } from './fixtures';
 import {
   adeBoard,
@@ -868,11 +869,15 @@ test('the timeline has no date gutter and each date shows once', { tag: '@web' }
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch);
-  let gutters = 0;
-  for (const el of await page.locator('[data-testid="ade-plan"] *').all()) {
-    if ((await uiStyle(el, 'width')) !== '60px') continue;
-    if ((await uiStyle(el, 'border-right-width')) === '2px') gutters++;
-  }
+  // One read: a style read per node outlasts the test timeout.
+  const gutters = await webEvalAll(
+    page.locator('[data-testid="ade-plan"] *'),
+    (els) =>
+      els.filter((e) => {
+        const cs = getComputedStyle(e);
+        return cs.width === '60px' && cs.borderRightWidth === '2px';
+      }).length,
+  );
   expect(gutters).toBe(0);
   const band = bandOf(page, 0);
   const cards = band.locator('[data-testid="ade-card"]');
