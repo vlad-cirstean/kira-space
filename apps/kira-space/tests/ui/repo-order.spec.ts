@@ -1,8 +1,5 @@
 import { boxCenter, sortableHover } from '@workbench/testing/ui/drag';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { settle } from '@workbench/testing/ui/driver/web';
-import { test } from './fixtures';
+import { expect, settle, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { installGitStreamMock } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';

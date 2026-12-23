@@ -1,8 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';

@@ -1,6 +1,4 @@
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test, type UiLocator, type UiPage } from './fixtures';
 import { openCommitDetail } from './support/gitUiPortFixtures';
 
 // The git detail pane and commit grid columns resize through one ResizeHandle: drag, arrows, Home,

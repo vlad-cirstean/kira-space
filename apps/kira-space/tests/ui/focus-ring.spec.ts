@@ -1,5 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 
 async function resolveFocusColor(
   window: import('@workbench/testing/ui/driver/api').UiPage,

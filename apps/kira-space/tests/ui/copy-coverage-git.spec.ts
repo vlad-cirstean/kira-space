@@ -1,11 +1,8 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
 import {
   expectCatalogText,
   setPseudoLocale,
 } from '../../../../packages/workbench/src/testing/ui/copyCoverage';
-import { test } from './fixtures';
+import { expect, part, test, type UiPage } from './fixtures';
 import {
   COMMIT_DETAIL,
   openPortGraph,

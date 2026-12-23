@@ -1,7 +1,4 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { test } from './fixtures';
+import { expect, part, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import {
   gitBoundWindowKeys,

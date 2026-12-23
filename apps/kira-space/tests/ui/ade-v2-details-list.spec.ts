@@ -1,6 +1,5 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
 import { HIDDEN_UNTIL_SHOW_ALL } from '../support/taskLayout';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import {
   adeBoard,
   archivedTaskFx,

@@ -1,9 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { style } from '@workbench/testing/ui/driver/web';
-import { studioTest as test } from '../fixtures';
+import { expect, part, style, studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';

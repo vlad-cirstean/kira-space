@@ -1,8 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import type { DbMcpPendingResponse } from '@shared/domain/dbmcp';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { withTimes } from './support/keptTimes';

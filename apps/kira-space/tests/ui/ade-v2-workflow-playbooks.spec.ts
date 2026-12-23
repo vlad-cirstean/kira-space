@@ -1,7 +1,5 @@
 import { codeEditorText, replaceCodeEditorText } from '@workbench/testing/ui/codeEditor';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { test } from './fixtures';
+import { expect, part, test } from './fixtures';
 import { openWorkflows } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';

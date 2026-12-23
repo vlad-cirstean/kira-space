@@ -1,6 +1,5 @@
 import { hueOfSlot } from '@theme/colour';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import { openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';

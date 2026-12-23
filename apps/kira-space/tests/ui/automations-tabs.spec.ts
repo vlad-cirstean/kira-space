@@ -1,6 +1,5 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
 import { registerTabScenarios } from '@workbench/testing/ui/scenarios/automationsTabs';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import { openPlan, SCRIPTS, SMART } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';

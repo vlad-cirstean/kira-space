@@ -1,7 +1,4 @@
-import type { UiLocator } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { reviewTest } from './fixtures';
+import { expect, part, reviewTest, type UiLocator } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import {

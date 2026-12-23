@@ -1,8 +1,5 @@
 import type { CDPSession } from '@playwright/test';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { scroll } from '@workbench/testing/ui/driver/web';
-import { studioTest as test } from '../fixtures';
+import { expect, scroll, studioTest as test, type UiPage } from '../fixtures';
 import { gridScroller } from './support/grid';
 import { CONTROL, connectAndOpenSpikeGrid, PORT } from './support/spikeGrid';
 

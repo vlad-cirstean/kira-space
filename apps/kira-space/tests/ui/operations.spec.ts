@@ -1,7 +1,5 @@
 import type { ContractJson } from '@workbench/testing/ui/contract';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { style } from '@workbench/testing/ui/driver/web';
-import { test } from './fixtures';
+import { expect, style, test } from './fixtures';
 import { contract } from './support/contract';
 import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';

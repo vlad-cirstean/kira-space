@@ -1,10 +1,8 @@
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
 import { replaceCodeEditorText } from '@workbench/testing/ui/codeEditor';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';

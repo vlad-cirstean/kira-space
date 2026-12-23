@@ -1,6 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { settle } from '@workbench/testing/ui/driver/web';
-import { test } from './fixtures';
+import { expect, settle, test } from './fixtures';
 import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';

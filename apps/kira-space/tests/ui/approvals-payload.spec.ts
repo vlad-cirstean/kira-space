@@ -1,7 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import { editorText } from './studio/support/editorText';
 import { dbQueryItem } from './support/approvalItems';
 import { contract } from './support/contract';

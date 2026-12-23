@@ -1,9 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { expensiveQueryCheckOf } from '@shared/domain/dbmcp';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { openConnectionTab } from './support/connectionForm';
 import { openSettings } from './support/settings';

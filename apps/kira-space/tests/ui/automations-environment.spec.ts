@@ -5,9 +5,7 @@ import {
   scriptsSnapshotSchema,
 } from '@shared/domain/scripts';
 import { codeEditorText } from '@workbench/testing/ui/codeEditor';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';

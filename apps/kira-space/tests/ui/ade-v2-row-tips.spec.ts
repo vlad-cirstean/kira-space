@@ -1,6 +1,4 @@
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test, type UiLocator, type UiPage } from './fixtures';
 import { adeBoard, openPlan, openPlanWithTuiActivity, revealRow } from './support/adeV2';
 import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';

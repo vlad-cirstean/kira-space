@@ -1,7 +1,5 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { scroll } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, scroll, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';

@@ -1,10 +1,7 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { scroll, style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, part, scroll, style, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import type { ControlLogEntry } from '../support/mockRuntime';

@@ -1,8 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { FIXED_NOW, openPlan, openTask } from './support/adeV2';
 import { seedApprovals } from './support/approvals';
 import { pick } from './support/branchMenu';

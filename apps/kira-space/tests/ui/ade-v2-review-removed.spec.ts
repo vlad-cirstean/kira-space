@@ -1,6 +1,5 @@
 import type { ReviewRemovedEntry } from '@kira/git-ipc';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { reviewTest } from './fixtures';
+import { expect, reviewTest } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import { GIT, reviewControl, t, target } from './support/reviewHunkDiff';

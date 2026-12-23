@@ -35,6 +35,12 @@ describe('compare', () => {
     expect(failures(converted)).toEqual([]);
   });
 
+  test('driver names arrive through the one fixtures import', () => {
+    expect(converted).not.toContain('testing/ui/driver');
+    expect(converted).toMatch(/import \{[^}]*\bexpect\b[^}]*\} from '\.\/fixtures';/);
+    expect(convert(converted)).toBe(converted);
+  });
+
   // Each plants one weakening in the converted file.
   const PLANTED: Record<string, [string, string]> = {
     'a dropped assertion': ["expect(await page.locator('[data-y]').count()).toBe(2);", ''],

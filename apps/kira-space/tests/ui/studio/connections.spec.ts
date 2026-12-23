@@ -1,8 +1,6 @@
 import type { ConnectionSummary } from '@shared/domain/connection';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';

@@ -1,6 +1,3 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../ipc/support/types';
 import {
   ACME,
@@ -9,7 +6,7 @@ import {
   SCHEMA_PATH,
   SUMMARY,
 } from '../screenshots/studio/support/acme';
-import { studioTest, test } from './fixtures';
+import { expect, part, studioTest, test, type UiPage } from './fixtures';
 import { openHttpMode } from './studio/support/apiMode';
 import { connectFirst } from './studio/support/connect';
 import { gutterCell } from './studio/support/grid';

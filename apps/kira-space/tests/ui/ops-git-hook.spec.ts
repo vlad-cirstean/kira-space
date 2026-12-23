@@ -1,5 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import { contract } from './support/contract';
 import { unmaskedOps } from './support/dbOps';
 import { IPC } from './support/ipcChannels';

@@ -1,12 +1,10 @@
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
 import {
   expectCatalogText,
   setPseudoLocale,
 } from '../../../../../packages/workbench/src/testing/ui/copyCoverage';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';

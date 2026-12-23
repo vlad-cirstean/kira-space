@@ -1,6 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { style } from '@workbench/testing/ui/driver/web';
-import { test } from './fixtures';
+import { expect, style, test } from './fixtures';
 import {
   adeBoard,
   adeCard,

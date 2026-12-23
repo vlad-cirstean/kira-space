@@ -1,6 +1,5 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
 import { installDockerMocks } from '../../../../packages/docker-ui/src/testing/ui/dockerMock';
-import { studioTest, test } from './fixtures';
+import { expect, studioTest, test } from './fixtures';
 import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { installClipboardSpy } from './studio/support/clipboard';
 import { connectFirst } from './studio/support/connect';

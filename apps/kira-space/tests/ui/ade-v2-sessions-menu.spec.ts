@@ -1,7 +1,5 @@
 import { TIMING } from '@workbench/behaviour/timing';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { emitAgentEvent, emitOpenSession, openPlan, openSessions } from './support/adeV2';
 import { t } from './support/capture';
 import { calls } from './support/ipcCalls';

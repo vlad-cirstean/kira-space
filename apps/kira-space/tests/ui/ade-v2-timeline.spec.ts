@@ -1,7 +1,6 @@
 import { compareNatural } from '@workbench/behaviour/match';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import { parseStepsText, renderedSteps } from '../support/stepsText';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import {
   adeBoard,
   openActivity,

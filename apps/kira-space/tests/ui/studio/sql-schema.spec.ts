@@ -1,9 +1,5 @@
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { settle } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, part, settle, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectFirst, createConnection, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';

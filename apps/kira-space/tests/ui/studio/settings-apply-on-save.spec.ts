@@ -1,7 +1,5 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import { defaultSettings, defaultSettings as spaceDefaults } from '../../support/appConstants';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { openSettings } from './support/settings';
 

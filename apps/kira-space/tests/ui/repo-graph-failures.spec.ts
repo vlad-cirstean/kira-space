@@ -1,6 +1,5 @@
 import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamRequests, installGitStreamMock } from './support/gitStreamMock';
 import { buildGraphStreamChunk, buildOneCommitChunk } from './support/graphStreamFixture';

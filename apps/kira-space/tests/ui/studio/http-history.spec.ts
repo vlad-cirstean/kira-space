@@ -1,7 +1,5 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { apiTest as test } from '../fixtures';
+import { expect, part, apiTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { httpResponse, modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { diffEditorText, editorText } from './support/editorText';

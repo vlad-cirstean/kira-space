@@ -1,8 +1,14 @@
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { scroll, settle, style } from '@workbench/testing/ui/driver/web';
-import { reviewTest, test } from './fixtures';
+import {
+  expect,
+  part,
+  reviewTest,
+  scroll,
+  settle,
+  style,
+  test,
+  type UiLocator,
+  type UiPage,
+} from './fixtures';
 import { BAND_RGB, bandOfTask, emitAgentEvent, emitAgentSessions, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { gitStreamEmit, gitStreamParams, gitStreamRequests } from './support/gitStreamMock';

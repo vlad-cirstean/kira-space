@@ -1,7 +1,5 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { apiTest, studioTest as test } from '../fixtures';
+import { apiTest, expect, part, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { roundTrip } from '../support/moduleRoundTrip';

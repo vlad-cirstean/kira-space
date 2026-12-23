@@ -1,9 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import {
   connectAndExpand,
   connectMongo,

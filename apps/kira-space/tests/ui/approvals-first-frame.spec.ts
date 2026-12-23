@@ -1,6 +1,5 @@
 import { pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { studioTest as test } from './fixtures';
+import { expect, studioTest as test } from './fixtures';
 import { dbQueryItem, execRequestItem } from './support/approvalItems';
 import { armFirstFrame, firstFrame, framesLate } from './support/firstFrame';
 

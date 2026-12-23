@@ -1,5 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import { adeBoardSnapshot, openPlan } from './support/adeV2';
 
 // A pair whose conflict check failed all retries reads as unknown, never clean or conflicting.

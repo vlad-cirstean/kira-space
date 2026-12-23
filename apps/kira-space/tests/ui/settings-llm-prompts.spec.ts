@@ -1,6 +1,4 @@
 import type { ContractJson } from '@workbench/testing/ui/contract';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import {
   previewAnswer,
   promptBadges,
@@ -9,7 +7,7 @@ import {
   promptRow,
   typeDraft,
 } from '@workbench/testing/ui/llmPrompts';
-import { test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';

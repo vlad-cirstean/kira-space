@@ -1,8 +1,4 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { scroll } from '@workbench/testing/ui/driver/web';
-import { test } from './fixtures';
+import { expect, part, scroll, test, type UiPage } from './fixtures';
 import { gitStreamEmit, gitStreamReleaseNext } from './support/gitStreamMock';
 import {
   chunkedRows,

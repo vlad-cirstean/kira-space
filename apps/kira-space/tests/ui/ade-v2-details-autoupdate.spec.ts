@@ -1,7 +1,4 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { settle } from '@workbench/testing/ui/driver/web';
-import { test } from './fixtures';
+import { expect, settle, test, type UiPage } from './fixtures';
 import { openActivity, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';

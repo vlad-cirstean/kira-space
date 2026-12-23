@@ -1,7 +1,4 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { scroll } from '@workbench/testing/ui/driver/web';
-import { test } from './fixtures';
+import { expect, scroll, test, type UiPage } from './fixtures';
 import {
   manyReviewFiles,
   manyRowShas,

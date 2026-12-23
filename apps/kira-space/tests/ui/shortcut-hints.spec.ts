@@ -1,7 +1,5 @@
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
-import { apiTest, studioTest, test } from './fixtures';
+import { apiTest, expect, studioTest, test, type UiLocator, type UiPage } from './fixtures';
 import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import {
   connectAndExpand,

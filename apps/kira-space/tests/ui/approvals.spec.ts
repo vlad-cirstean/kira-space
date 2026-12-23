@@ -1,8 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { CHANNEL } from '@shared/protocol/events';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { studioTest, test } from './fixtures';
+import { expect, studioTest, test } from './fixtures';
 import { FIXED_NOW, openPlan } from './support/adeV2';
 import { seedApprovals } from './support/approvals';
 import { contract } from './support/contract';

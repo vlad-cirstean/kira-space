@@ -1,8 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { withTimes } from './support/keptTimes';
 

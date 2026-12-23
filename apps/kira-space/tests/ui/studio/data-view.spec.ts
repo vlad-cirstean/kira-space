@@ -1,12 +1,8 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import { boxCenter, sortableHover } from '@workbench/testing/ui/drag';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { scroll } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, LogicalPage } from '../../ipc/support/types';
 import { MD5_ROWS } from '../../support/seeds/md5Rows';
-import { studioTest as test } from '../fixtures';
+import { expect, part, scroll, studioTest as test, type UiPage } from '../fixtures';
 import { dbOp } from '../support/dbOps';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';

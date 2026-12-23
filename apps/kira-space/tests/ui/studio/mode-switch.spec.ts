@@ -1,7 +1,11 @@
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { test as bootTest, studioTest as test } from '../fixtures';
+import {
+  test as bootTest,
+  expect,
+  studioTest as test,
+  type UiLocator,
+  type UiPage,
+} from '../fixtures';
 import { installFakeTimers } from '../support/clock';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';

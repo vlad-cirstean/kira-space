@@ -1,6 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { scroll } from '@workbench/testing/ui/driver/web';
-import { studioTest as test } from './fixtures';
+import { expect, scroll, studioTest as test } from './fixtures';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
 import { openContainer, openDocker, setupDocker } from './studio/support/dockerFixture';
 import { emitWailsEvent } from './support/mockRuntime';

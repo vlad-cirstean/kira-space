@@ -1,9 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import type { KeptList } from '@shared/domain/kept';
 import { answeredOk, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { withTimes } from './support/keptTimes';

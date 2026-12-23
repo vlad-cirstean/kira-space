@@ -1,7 +1,5 @@
 import { TASK_HUES } from '@theme/colour';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { adeFixture, bandOfTask, FILES_TASK, hueBand } from '../support/adeV2';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';

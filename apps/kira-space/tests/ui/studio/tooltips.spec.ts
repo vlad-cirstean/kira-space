@@ -1,8 +1,11 @@
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part as uiPart } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import {
+  expect,
+  studioTest as test,
+  type UiLocator,
+  type UiPage,
+  part as uiPart,
+} from '../fixtures';
 import {
   installFakeTimers,
   runPastTooltipDelay,

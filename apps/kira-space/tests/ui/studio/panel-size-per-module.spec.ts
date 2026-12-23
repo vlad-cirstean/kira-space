@@ -1,8 +1,6 @@
 import { defaultLayout } from '@shared/domain/layout';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import { center, openDock } from '../../../../../packages/workbench/src/testing/ui/panelResize';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';

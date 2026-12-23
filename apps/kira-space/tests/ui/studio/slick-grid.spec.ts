@@ -1,8 +1,5 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { clipboard, scroll, settle, style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { clipboard, expect, part, scroll, settle, style, studioTest as test } from '../fixtures';
 import { primaryChord } from './support/chord';
 import { installClipboardShim } from './support/clipboard';
 import { connectAndExpand } from './support/connect';

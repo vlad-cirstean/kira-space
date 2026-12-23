@@ -1,9 +1,14 @@
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { scroll, settle, style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import {
+  expect,
+  part,
+  scroll,
+  settle,
+  style,
+  studioTest as test,
+  type UiLocator,
+  type UiPage,
+} from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { connectFirst, connectionCreateArgs, createConnection } from './support/connect';

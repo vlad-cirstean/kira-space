@@ -1,9 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { style } from '@workbench/testing/ui/driver/web';
-import { studioTest as test } from '../fixtures';
+import { expect, style, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { box, left, near, right, TOL } from '../support/approvalGeometry';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';

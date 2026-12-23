@@ -1,5 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { emitWailsEvent, waitForWailsListener } from '../support/mockRuntime';
 import { openDocker, setupDocker } from './support/dockerFixture';

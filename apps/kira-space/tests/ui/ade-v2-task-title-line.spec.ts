@@ -1,7 +1,4 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { style } from '@workbench/testing/ui/driver/web';
-import { test } from './fixtures';
+import { expect, style, test, type UiPage } from './fixtures';
 import { adeBoardSnapshot, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 

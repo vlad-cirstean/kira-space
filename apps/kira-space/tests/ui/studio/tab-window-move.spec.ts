@@ -1,9 +1,5 @@
 import { dragTabOut } from '@workbench/testing/ui/drag';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { settle } from '@workbench/testing/ui/driver/web';
-import { filesTest, studioTest as test } from '../fixtures';
+import { expect, filesTest, part, settle, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';

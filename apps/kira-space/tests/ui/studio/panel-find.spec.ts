@@ -1,6 +1,5 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { apiTest, studioTest as test } from '../fixtures';
+import { apiTest, expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { expectPanelFind } from '../support/panelFind';

@@ -1,5 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import { openReviewListing, SHA_A } from './support/gitUiPortFixtures';
 
 // One geometry case per floating mechanism of the shared git-ui stack (tooltip, dropdown menu,

@@ -1,6 +1,6 @@
 # P959 step 2: files per stream, and what a writer must know
 
-Codemod commit `5170d6e0d`, on top of `dbcfcd4ac`. Paths below are under `apps/kira-space/tests/ui/`. Every spec is in
+Codemod commit `5170d6e0d`, on top of `dbcfcd4ac`; its driver imports are since folded into the `fixtures` import. Paths below are under `apps/kira-space/tests/ui/`. Every spec is in
 exactly one stream (429). `driver-contract.spec.ts` belongs to the harness and to no stream.
 
 ## Writer rules
@@ -8,6 +8,9 @@ exactly one stream (429). `driver-contract.spec.ts` belongs to the harness and t
 Read `docs/architecture/gpui-testing.md` ("Converting and locking specs" and "TypeScript driver") first. The plan's
 step 2 rules hold: change how a value is read, never what is claimed.
 
+- Import `expect`, `part`, `style`, `scroll`, `clipboard`, `settle`, `report` and the `Ui*` types on the spec's
+  `./fixtures` (or `../fixtures`) line. Never add a second import from a `driver/` module to such a spec: `lint:dup`
+  counts repeated import blocks. Run `bun run lint:dup` before handing a stream over.
 - GPUI marks have no classes, ids, tags or `data-state`. `toHaveClass`, `toContainClass`, `toHaveJSProperty` and
   `toHaveScreenshot` throw on GPUI, negated too. Assert a state attribute or `toHaveCSS`, or tag the test `@web`.
 - `toHaveCSS` and `style` read only `color`, `background-color`, `border-*-color`, `width`, `height` on GPUI.
@@ -17,7 +20,7 @@ step 2 rules hold: change how a value is read, never what is claimed.
 - Every `'REASON?'` the codemod wrote needs a real reason: `settle(page, '<why time must pass>', ms)`. N28 refuses
   the placeholder. Drop the call instead only if a web-first assertion already waits for the same thing.
 - A call with no mock, an app error, unrecorded text or a host leak fails a GPUI test at teardown. A spec that means
-  one drains it with `report(page)` from `driver/web.ts`.
+  one drains it with `report(page)`.
 - Web-by-nature helpers live in `testing/ui/webOnly.ts`. `@web` in a title keeps a test off GPUI.
 - Do not edit `scripts/checks/baselines/n28.json`: the count is lower-only, so a converted file passes as it is.
 - Check each converted file with `bun scripts/spec-conversion/compare.ts dbcfcd4ac <file>` (base: before the
@@ -33,14 +36,6 @@ step 2 rules hold: change how a value is read, never what is claimed.
 the type annotation of the module table `releases` went from `Page` to `UiPage`. Data and claims are the same.
 Notes: 237 "subject changed" (class selector to `part()`, `scrollTop`/`scrollLeft` to `scroll`), 3 "read another way"
 (`getComputedStyle` to `style`). The reviewer reads them in step 3.
-
-## Open: `lint:dup` after the codemod
-
-`bun run lint:dup` passes at `dbcfcd4ac` and fails after the codemod: `ts.test` is 14680 clone lines, baseline 14454.
-Measured with the ratchet's jscpd settings over `apps/kira-space/tests`, clone lines rose by 333, of which 272 are
-import lines: the codemod adds up to three driver imports to each file. It must be green by H1. The baseline is not
-raised. Fix either in the import layout (one driver specifier for types, `expect`, `part` and the web functions) or
-by removing real repeats in the specs while converting; the harness owner decides before the lock.
 
 ## Residue and web-only counts
 

@@ -1,8 +1,5 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
 import { defaultSettings } from '../support/appConstants';
-import { taskFilesWindowTest as test } from './fixtures';
+import { expect, part, taskFilesWindowTest as test, type UiPage } from './fixtures';
 import {
   FILES_BRANCH,
   FILES_TASK,

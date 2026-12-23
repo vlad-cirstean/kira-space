@@ -7,9 +7,15 @@ import {
   scriptsSnapshotSchema,
 } from '@shared/domain/scripts';
 import { codeEditorText } from '@workbench/testing/ui/codeEditor';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { scroll, settle, style } from '@workbench/testing/ui/driver/web';
-import { type KiraApp, type RelaunchOptions, test } from './fixtures';
+import {
+  expect,
+  type KiraApp,
+  type RelaunchOptions,
+  scroll,
+  settle,
+  style,
+  test,
+} from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { openSettings } from './studio/support/settings';
 import { contract } from './support/contract';

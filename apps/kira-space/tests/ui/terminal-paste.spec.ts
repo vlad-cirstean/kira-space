@@ -1,6 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { test } from './fixtures';
+import { expect, part, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import { openRepoTerminal, repoTerminalControl } from './support/repoTerminal';
 

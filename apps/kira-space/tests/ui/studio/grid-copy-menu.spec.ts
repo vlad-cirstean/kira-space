@@ -1,9 +1,6 @@
 import type { ColumnDescriptor } from '@shared/protocol/page';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test, type UiPage } from '../fixtures';
 import { primaryChord } from './support/chord';
 import { clipboardRead, clipboardReset, prepareRealClipboard } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';

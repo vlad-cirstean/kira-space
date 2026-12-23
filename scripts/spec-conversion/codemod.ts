@@ -17,6 +17,9 @@ const EXPECT = '@workbench/testing/ui/driver/expect';
 const FIXTURES = /^(\.{1,2}\/(.*\/)?|@workbench\/testing\/ui\/)fixtures$/;
 const WEB = '@workbench/testing/ui/driver/web';
 const PARTS_MODULE = '@workbench/testing/ui/driver/parts';
+const DRIVER_MODULES: ReadonlySet<string> = new Set([API, EXPECT, WEB, PARTS_MODULE]);
+// The app's `tests/ui/fixtures.ts`, which re-exports the driver modules' spec surface.
+const APP_FIXTURES = /^(?:\.\/|(?:\.\.\/)+)fixtures$/;
 
 const TYPE_NAMES: Readonly<Record<string, string>> = {
   Page: 'UiPage',
@@ -82,8 +85,8 @@ const importTypes: Pass = (_source, ast, use) => {
     if (node.type !== 'ImportDeclaration') continue;
     const from: string = node.source.value;
     const playwright = from === '@playwright/test';
-    // The fixtures modules re-export Playwright's `expect`.
-    if (!playwright && !FIXTURES.test(from)) continue;
+    // The workbench fixtures re-export `expect` alone; the app's re-export the whole surface.
+    if (!playwright && (APP_FIXTURES.test(from) || !FIXTURES.test(from))) continue;
     const kept: Node[] = [];
     for (const spec of node.specifiers as Node[]) {
       const imported: string = spec.imported?.name ?? '';
@@ -449,6 +452,41 @@ function addImports(source: string, use: Uses): string {
   return `${source.slice(0, last.end)}\n${lines.join('\n')}${source.slice(last.end)}`;
 }
 
+/** `name`, `name as local`, or with a `type` marker unless the whole import has one. */
+function specifierText(spec: Node, declKind: string): string {
+  const type = declKind !== 'type' && spec.importKind === 'type' ? 'type ' : '';
+  const imported: string = spec.imported.name;
+  const local: string = spec.local.name;
+  return `${type}${imported === local ? local : `${imported} as ${local}`}`;
+}
+
+/** One import line per spec: the driver names move into its `fixtures` import. Separate lines per
+ * driver module are the same block in every spec. */
+function foldDriverImports(source: string): string {
+  const imports = (parseTs(source).body as Node[]).filter((n) => n.type === 'ImportDeclaration');
+  const target = imports.find((n) => APP_FIXTURES.test(n.source.value) && n.importKind !== 'type');
+  const driver = imports.filter((n) => DRIVER_MODULES.has(n.source.value));
+  if (!target || driver.length === 0) return source;
+  const names = (target.specifiers as Node[]).map((s) => specifierText(s, 'value'));
+  for (const decl of driver) {
+    for (const spec of decl.specifiers as Node[]) {
+      const own = specifierText(spec, decl.importKind);
+      names.push(decl.importKind === 'type' ? `type ${own}` : own);
+    }
+  }
+  const text = `import { ${[...new Set(names)].join(', ')} } from '${target.source.value}';`;
+  const edits = [
+    { start: target.start, end: target.end, text },
+    ...driver.map((n) => ({
+      start: n.start,
+      // The line goes with its break.
+      end: source[n.end] === '\n' ? n.end + 1 : n.end,
+      text: '',
+    })),
+  ];
+  return apply(source, edits);
+}
+
 const APP_MODULE =
   /^((?:\.\.\/)+)\.\.\/frontend\/src\/(?:state\/(?:settings|tab)Domain|studio\/views\/shared\/page\/display)$/;
 
@@ -473,12 +511,14 @@ export function convert(source: string): string {
       out = apply(out, edits);
     }
   }
-  if (out === source) return source;
-  // An emptied import line leaves no blank behind.
-  return addImports(out.replace(/^\n(?=import )/, ''), use).replace(
-    /(import [^\n]*\n)\n(?=import )/g,
-    '$1',
-  );
+  if (out !== source) {
+    // An emptied import line leaves no blank behind.
+    out = addImports(out.replace(/^\n(?=import )/, ''), use).replace(
+      /(import [^\n]*\n)\n(?=import )/g,
+      '$1',
+    );
+  }
+  return foldDriverImports(out);
 }
 
 const WEB_ONLY =

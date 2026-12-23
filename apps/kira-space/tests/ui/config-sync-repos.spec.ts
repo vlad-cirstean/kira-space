@@ -1,5 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { configSyncReviewTest, test } from './fixtures';
+import { configSyncReviewTest, expect, test } from './fixtures';
 import { openAdeRepos } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';

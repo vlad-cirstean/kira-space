@@ -1,8 +1,13 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { settle } from '@workbench/testing/ui/driver/web';
-import { filesTest, type KiraApp, type RelaunchOptions, test } from './fixtures';
+import {
+  expect,
+  filesTest,
+  type KiraApp,
+  part,
+  type RelaunchOptions,
+  settle,
+  test,
+  type UiPage,
+} from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { filesWindowControl, openMoreFiles } from './support/repoFiles';

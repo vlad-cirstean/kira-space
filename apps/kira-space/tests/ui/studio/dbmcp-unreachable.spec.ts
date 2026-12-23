@@ -1,10 +1,8 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import type { ConnectionSummary } from '@shared/domain/connection';
 import { CHANNEL } from '@shared/protocol/events';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';

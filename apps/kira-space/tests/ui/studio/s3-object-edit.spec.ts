@@ -1,8 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
 import type { PortSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { OBJECT_PATH, openS3Browse, S3_ID, s3Control } from './support/s3Fixture';
 import { openBrowseLeaf } from './support/tree';

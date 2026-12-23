@@ -1,8 +1,6 @@
 import { CHANNEL } from '@shared/protocol/events';
 import { answeredOk, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { studioTest as test } from './fixtures';
+import { expect, part, studioTest as test } from './fixtures';
 import { dbQueryItem, execRequestItem } from './support/approvalItems';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';

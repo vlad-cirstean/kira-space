@@ -1,10 +1,13 @@
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { style as uiStyle } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { defaultSettings, defaultSettings as spaceDefaults } from '../../support/appConstants';
-import { studioTest as test } from '../fixtures';
+import {
+  expect,
+  part,
+  studioTest as test,
+  type UiLocator,
+  type UiPage,
+  style as uiStyle,
+} from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';

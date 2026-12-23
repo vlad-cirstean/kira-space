@@ -4,10 +4,8 @@ import type {
   ConnectionFileDetail,
   ConnectionSecret,
 } from '@shared/domain/connectionConfig';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
 import { connectionSummary } from './support/engineFixture';

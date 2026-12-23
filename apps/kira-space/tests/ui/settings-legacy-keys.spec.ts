@@ -1,6 +1,5 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
 import { defaultSettings } from '../support/appConstants';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 

@@ -1,8 +1,6 @@
 import type { PreparedItem } from '@shared/domain/prepared';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { settle } from '@workbench/testing/ui/driver/web';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
-import { test } from '../fixtures';
+import { expect, settle, test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import type { ControlSnapshot } from '../support/types';

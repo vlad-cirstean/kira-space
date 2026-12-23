@@ -1,10 +1,15 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { settle, style } from '@workbench/testing/ui/driver/web';
-import { studioTest, test } from './fixtures';
+import {
+  expect,
+  part,
+  settle,
+  studioTest,
+  style,
+  test,
+  type UiLocator,
+  type UiPage,
+} from './fixtures';
 import { FIXED_NOW, openPlan } from './support/adeV2';
 import { box, left, near, right, TOL } from './support/approvalGeometry';
 import { seedApprovals } from './support/approvals';

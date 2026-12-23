@@ -1,8 +1,5 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { style } from '@workbench/testing/ui/driver/web';
 import { defaultSettings } from '../support/appConstants';
-import { test } from './fixtures';
+import { expect, style, test, type UiPage } from './fixtures';
 import { FIXED_NOW, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';

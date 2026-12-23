@@ -3,11 +3,7 @@ import {
   scriptFileViewSchema,
   scriptsSnapshotSchema,
 } from '@shared/domain/scripts';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { settle } from '@workbench/testing/ui/driver/web';
-import { test } from './fixtures';
+import { expect, part, settle, test, type UiPage } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';

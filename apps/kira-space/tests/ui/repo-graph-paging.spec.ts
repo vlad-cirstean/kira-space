@@ -1,8 +1,5 @@
 import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { test } from './fixtures';
+import { expect, part, test, type UiPage } from './fixtures';
 import { installGitStreamMock } from './support/gitStreamMock';
 import {
   CHUNK_ROWS,

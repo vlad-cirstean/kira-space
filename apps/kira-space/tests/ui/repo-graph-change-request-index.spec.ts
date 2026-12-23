@@ -1,7 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { settle } from '@workbench/testing/ui/driver/web';
-import { test } from './fixtures';
+import { expect, part, settle, test } from './fixtures';
 import {
   gitStreamEmit,
   gitStreamParams,

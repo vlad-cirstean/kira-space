@@ -1,6 +1,5 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test } from '../fixtures';
 import {
   NULLS_AND_UNICODE_COLUMNS,
   NULLS_AND_UNICODE_ROWS,

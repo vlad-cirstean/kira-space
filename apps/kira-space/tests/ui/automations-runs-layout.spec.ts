@@ -1,6 +1,4 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';

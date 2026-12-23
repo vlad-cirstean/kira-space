@@ -1,8 +1,5 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { style } from '@workbench/testing/ui/driver/web';
 import en from '../../../../../packages/theme/src/i18n/en.json';
-import { studioTest as test } from '../fixtures';
+import { expect, part, style, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';

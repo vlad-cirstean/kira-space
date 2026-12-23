@@ -1,6 +1,5 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test } from '../fixtures';
 import { primaryChord } from './support/chord';
 import { clipboardRead, clipboardReset, prepareRealClipboard } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';

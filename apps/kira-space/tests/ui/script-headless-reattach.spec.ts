@@ -1,7 +1,6 @@
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import { contract } from './support/contract';
 import { openRunLog } from './support/logSpecs';
 

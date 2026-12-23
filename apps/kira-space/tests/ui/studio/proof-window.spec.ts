@@ -1,8 +1,4 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { scroll, settle, style } from '@workbench/testing/ui/driver/web';
-import { studioTest as test } from '../fixtures';
+import { expect, part, scroll, settle, style, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy } from './support/clipboard';

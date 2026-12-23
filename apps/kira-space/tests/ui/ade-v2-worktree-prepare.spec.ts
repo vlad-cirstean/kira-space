@@ -1,7 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem } from '@workbench/testing/ui/approvals';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import { FIXED_NOW, openPlan } from './support/adeV2';
 import { seedApprovals } from './support/approvals';
 import { t } from './support/capture';

@@ -1,11 +1,10 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import {
   controlSnapshots as kafkaControl,
   portSnapshots as kafkaPorts,
 } from '../../ipc/kafka/kafka.fixture';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { connectFirst } from './support/connect';

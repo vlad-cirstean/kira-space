@@ -1,8 +1,5 @@
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { scroll } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { apiTest as test } from '../fixtures';
+import { expect, scroll, apiTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { grpcTab, openHttpModeAndNewRequest } from './support/apiMode';
 

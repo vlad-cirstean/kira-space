@@ -1,5 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import { type AdeBoardFx, adeBoard, openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';

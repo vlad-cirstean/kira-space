@@ -2,9 +2,6 @@ import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
 import {
   expectCatalogText,
   setPseudoLocale,
@@ -14,7 +11,7 @@ import {
   portSnapshots as redisPorts,
 } from '../ipc/redis/redis.fixture';
 import { controlSnapshots as sqsControl, portSnapshots as sqsPorts } from '../ipc/sqs/sqs.fixture';
-import { apiTest, reviewTest, studioTest, test } from './fixtures';
+import { apiTest, expect, part, reviewTest, studioTest, test, type UiPage } from './fixtures';
 import { grpcTab, modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { connectFirst } from './studio/support/connect';
 import {

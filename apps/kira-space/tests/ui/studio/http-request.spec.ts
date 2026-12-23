@@ -1,9 +1,5 @@
-import type { UiLocator } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { scroll, style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { apiTest as test } from '../fixtures';
+import { expect, part, scroll, style, apiTest as test, type UiLocator } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { httpResponse, modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';

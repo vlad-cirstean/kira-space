@@ -1,10 +1,8 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
 } from '../../ipc/redis/redis.fixture';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
 import { BUCKET_PATH, OBJECT_PATH, openS3Browse, s3Control } from './support/s3Fixture';
 

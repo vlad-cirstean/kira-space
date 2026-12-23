@@ -1,9 +1,8 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import type { RoutedPrompt } from '@shared/domain/prompts';
 import { liveItem } from '@workbench/testing/ui/approvals';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
-import { studioTest, test } from './fixtures';
+import { expect, studioTest, test } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';

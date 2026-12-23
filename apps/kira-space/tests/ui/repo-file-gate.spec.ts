@@ -1,9 +1,7 @@
 // A repo file tab remounts without re-sending content; the mock stands in for repoflow's "ifStat
 // skips an unchanged file".
 
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { filesTest } from './fixtures';
+import { expect, filesTest, part } from './fixtures';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { filesWindowControl, openMoreFiles } from './support/repoFiles';

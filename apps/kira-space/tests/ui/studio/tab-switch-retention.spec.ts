@@ -1,11 +1,8 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { settle } from '@workbench/testing/ui/driver/web';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
 } from '../../ipc/redis/redis.fixture';
-import { studioTest as test } from '../fixtures';
+import { expect, settle, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { grpcTab, modeTab } from './support/apiMode';
 import { connectFirst, openConsoleFromMenu } from './support/connect';

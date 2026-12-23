@@ -1,6 +1,5 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
 import { ACTIVITY, ACTIVITY_LABEL, expectStackedInOrder, MAIN } from '../support/taskLayout';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import { openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';

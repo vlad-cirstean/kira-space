@@ -1,10 +1,6 @@
 import { dragTab } from '@workbench/testing/ui/drag';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { settle, style } from '@workbench/testing/ui/driver/web';
 import { defaultSettings } from '../support/appConstants';
-import { test } from './fixtures';
+import { expect, part, settle, style, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams, gitStreamRequests, installGitStreamMock } from './support/gitStreamMock';
 import {

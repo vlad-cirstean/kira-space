@@ -1,8 +1,5 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../ipc/support/types';
-import { studioTest as test } from './fixtures';
+import { expect, part, style, studioTest as test } from './fixtures';
 import {
   POSTGRES_CAPS,
   postgresConnectionSummary,

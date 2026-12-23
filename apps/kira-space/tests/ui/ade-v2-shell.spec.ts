@@ -1,6 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { style } from '@workbench/testing/ui/driver/web';
-import { test } from './fixtures';
+import { expect, style, test } from './fixtures';
 import { adeFixture, openPlan } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 

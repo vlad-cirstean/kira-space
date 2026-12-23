@@ -1,6 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { test } from './fixtures';
+import { expect, part, test } from './fixtures';
 import { adeBoardSnapshot, adeFixture, openPlan, openSessions } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';

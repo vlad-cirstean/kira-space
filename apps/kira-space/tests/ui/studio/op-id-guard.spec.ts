@@ -1,7 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { dbOp, unmaskedOps } from '../support/dbOps';
 import { IPC } from '../support/ipcChannels';

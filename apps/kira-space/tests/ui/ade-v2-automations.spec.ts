@@ -1,8 +1,6 @@
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { adeCard as card, openPlan, SCRIPTS, SMART, selectTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';

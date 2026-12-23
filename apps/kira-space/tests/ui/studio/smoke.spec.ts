@@ -1,5 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test } from '../fixtures';
 
 // Ported from tests/e2e/smoke.spec.ts. The app-name assertion has no analogue here: it stays a
 // manual macOS check.

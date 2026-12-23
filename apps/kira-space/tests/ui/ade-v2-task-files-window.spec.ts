@@ -1,8 +1,4 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { style } from '@workbench/testing/ui/driver/web';
-import { taskFilesWindowTest, test } from './fixtures';
+import { expect, part, style, taskFilesWindowTest, test, type UiPage } from './fixtures';
 import {
   adeFixture,
   BAND_RGB,

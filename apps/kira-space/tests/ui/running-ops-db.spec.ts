@@ -1,8 +1,7 @@
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../ipc/support/types';
-import { studioTest as test } from './fixtures';
+import { expect, studioTest as test } from './fixtures';
 import { postgresConnectionSummary } from './studio/support/postgresFixture';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';

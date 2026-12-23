@@ -1,8 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import { CHANNEL } from '@shared/protocol/events';
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { emitWailsEvent } from '../support/mockRuntime';
 import {
   BUCKET_PATH,

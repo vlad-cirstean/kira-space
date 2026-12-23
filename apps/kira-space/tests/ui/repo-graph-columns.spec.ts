@@ -1,9 +1,5 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { style as uiStyle } from '@workbench/testing/ui/driver/web';
 import { defaultSettings } from '../support/appConstants';
-import { test } from './fixtures';
+import { expect, part, test, type UiPage, style as uiStyle } from './fixtures';
 import { gitStreamRelease } from './support/gitStreamMock';
 import {
   manyRowShas,

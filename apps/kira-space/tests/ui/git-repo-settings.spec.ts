@@ -1,5 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams, gitStreamRequests } from './support/gitStreamMock';
 import {

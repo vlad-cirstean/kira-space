@@ -1,8 +1,6 @@
 import { dragTab } from '@workbench/testing/ui/drag';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { scroll, style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { studioTest as test } from '../fixtures';
+import { expect, scroll, style, studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';

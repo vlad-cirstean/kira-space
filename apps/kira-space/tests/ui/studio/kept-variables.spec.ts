@@ -1,7 +1,6 @@
 import type { KeptList, KeptValue } from '@shared/domain/kept';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import { defaultSettings } from '../../support/appConstants';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openKeptPane } from './support/settings';

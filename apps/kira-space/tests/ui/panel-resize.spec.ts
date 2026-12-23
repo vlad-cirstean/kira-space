@@ -1,11 +1,9 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import {
   center,
   expectIdle,
   openDock,
 } from '../../../../packages/workbench/src/testing/ui/panelResize';
-import { test } from './fixtures';
+import { expect, test, type UiPage } from './fixtures';
 import { openPlan, selectTask } from './support/adeV2';
 
 const PROJECT_HANDLE = '.workbench-shell [data-slot="resizable-handle"]';

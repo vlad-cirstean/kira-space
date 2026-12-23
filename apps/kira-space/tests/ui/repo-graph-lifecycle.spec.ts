@@ -1,5 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 import { freezeClock, runCoalesceWindow } from './support/clock';
 import { gitStreamEmit, gitStreamRequests, installGitStreamMock } from './support/gitStreamMock';
 import {

@@ -119,6 +119,9 @@ checked, text, colour and disabled come from the drawn element.
 - `bun scripts/spec-conversion/codemod.ts [--dry] (--all | <file>...)` rewrites types, waits, part selectors,
   focus polls and browser reads. It changes how a value is read, never what is claimed. It prints `residue` (hand
   work) and `web-only` (tests that need a fate) lines. Every `'REASON?'` it writes needs a real reason.
+- A spec takes `test`, `expect`, `part`, `style`, `scroll`, `clipboard`, `settle`, `report` and the `Ui*` types from
+  its `tests/ui/fixtures` import, not from the driver modules: one import line, or `lint:dup` counts the same block in
+  every spec. The codemod folds them there. Support files and scenarios import the driver modules.
 - `bun scripts/spec-conversion/compare.ts <base> [file...]` fails on a claim that is lost or changed against
   `<base>`. A `note` line is for a reader to check. Run it on every converted file.
 - `bun scripts/spec-conversion/phoneGraph.ts <file>...` fails for a file the phone build bundles. A new test id or

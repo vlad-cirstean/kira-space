@@ -1,9 +1,5 @@
-import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { scroll } from '@workbench/testing/ui/driver/web';
 import { defaultSettings } from '../support/appConstants';
-import { test } from './fixtures';
+import { expect, part, scroll, test, type UiPage } from './fixtures';
 import { freezeClock, runCoalesceWindow } from './support/clock';
 import { gitStreamEmit, gitStreamRequests } from './support/gitStreamMock';
 import {

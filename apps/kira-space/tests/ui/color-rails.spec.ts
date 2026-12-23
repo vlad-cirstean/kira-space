@@ -1,8 +1,5 @@
 import type { ConnectionSummary } from '@shared/domain/connection';
-import type { UiLocator } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { style } from '@workbench/testing/ui/driver/web';
-import { studioTest, test } from './fixtures';
+import { expect, studioTest, style, test, type UiLocator } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { connectionSummary } from './studio/support/engineFixture';
 import { gotoAdeRepos, hueBand, openAdeRepos } from './support/adeV2';

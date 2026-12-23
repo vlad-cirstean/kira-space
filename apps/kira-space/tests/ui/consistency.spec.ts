@@ -1,9 +1,6 @@
 import { defaultLayout } from '@shared/domain/layout';
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
 import { installDockerMocks } from '../../../../packages/docker-ui/src/testing/ui/dockerMock';
-import { studioTest, test } from './fixtures';
+import { expect, part, studioTest, test, type UiLocator, type UiPage } from './fixtures';
 import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { PG_CONN } from './studio/support/copyScenarios';
 import { openExecPane, settingsWith } from './studio/support/execPane';

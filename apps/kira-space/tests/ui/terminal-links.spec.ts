@@ -1,8 +1,5 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { settle } from '@workbench/testing/ui/driver/web';
 import { registerTerminalLinkScenarios } from '@workbench/testing/ui/scenarios/terminalLinks';
-import { test } from './fixtures';
+import { expect, part, settle, test } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';

@@ -1,8 +1,6 @@
 import { sortableHover } from '@workbench/testing/ui/drag';
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
 import { registerOrderScenarios } from '@workbench/testing/ui/scenarios/automationsOrder';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';

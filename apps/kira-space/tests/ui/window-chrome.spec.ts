@@ -1,7 +1,5 @@
 import type { AppMetricsSample } from '@shared/protocol/events';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { style } from '@workbench/testing/ui/driver/web';
-import { test } from './fixtures';
+import { expect, style, test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import { expectOn } from './support/toggleGroup';

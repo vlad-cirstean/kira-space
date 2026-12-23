@@ -1,6 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { scroll, style } from '@workbench/testing/ui/driver/web';
-import { test } from './fixtures';
+import { expect, scroll, style, test } from './fixtures';
 import { contract } from './support/contract';
 import {
   openCommitDetail,

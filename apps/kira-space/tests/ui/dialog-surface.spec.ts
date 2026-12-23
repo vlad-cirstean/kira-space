@@ -1,5 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { studioTest } from './fixtures';
+import { expect, studioTest } from './fixtures';
 import { PG_CONN } from './studio/support/copyScenarios';
 import { openSettings } from './studio/support/settings';
 import { connectionRow } from './studio/support/tree';

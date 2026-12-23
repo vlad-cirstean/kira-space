@@ -1,10 +1,6 @@
 // The backend half is dbflow/console_large_test.go; sizes mirror the cap it asserts.
 
 import { DATA_OP } from '@shared/protocol/dataOps';
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { settle } from '@workbench/testing/ui/driver/web';
 import {
   controlSnapshots as kafkaControl,
   portSnapshots as kafkaPorts,
@@ -12,7 +8,7 @@ import {
 import { controlSnapshots as redisControl } from '../../ipc/redis/redis.fixture';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { CELL_DISPLAY_CHARS } from '../../support/appConstants';
-import { studioTest as test } from '../fixtures';
+import { expect, part, settle, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import {
   expectResponsive,
   installFreezeProbe,

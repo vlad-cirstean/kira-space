@@ -1,5 +1,4 @@
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { apiTest as test } from '../fixtures';
+import { expect, apiTest as test } from '../fixtures';
 import { modeTab } from './support/apiMode';
 
 test('API tab strip "+" opens an HTTP or gRPC request tab; Databases has none', async ({

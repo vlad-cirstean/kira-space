@@ -1,14 +1,21 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { settle, style } from '@workbench/testing/ui/driver/web';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
 } from '../ipc/redis/redis.fixture';
-import { apiTest, studioTest, taskFilesWindowTest, test } from './fixtures';
+import {
+  apiTest,
+  expect,
+  part,
+  settle,
+  studioTest,
+  style,
+  taskFilesWindowTest,
+  test,
+  type UiLocator,
+  type UiPage,
+} from './fixtures';
 import { httpResponse, modeTab, savedHttpRequest } from './studio/support/apiMode';
 import { collectionRow } from './studio/support/apiRows';
 import { primaryChord } from './studio/support/chord';

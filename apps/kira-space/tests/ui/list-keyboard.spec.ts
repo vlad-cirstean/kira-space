@@ -1,13 +1,10 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { settle } from '@workbench/testing/ui/driver/web';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
 } from '../ipc/redis/redis.fixture';
 import { controlSnapshots as sqsControl, portSnapshots as sqsPorts } from '../ipc/sqs/sqs.fixture';
-import { studioTest, taskFilesWindowTest, test } from './fixtures';
+import { expect, part, settle, studioTest, taskFilesWindowTest, test } from './fixtures';
 import {
   grpcTab,
   modeTab,

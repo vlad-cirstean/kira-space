@@ -1,6 +1,4 @@
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { studioTest as test } from '../fixtures';
+import { expect, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { openProofWindow, proofControl, threeSteps } from './support/proof';
 
 // The proof window grids draw cell and row lines in --kira-grid-line; rendering only.

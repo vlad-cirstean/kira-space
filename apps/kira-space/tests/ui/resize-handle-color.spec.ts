@@ -1,10 +1,15 @@
-import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { expect } from '@workbench/testing/ui/driver/expect';
-import { part } from '@workbench/testing/ui/driver/parts';
-import { style } from '@workbench/testing/ui/driver/web';
 import { center, expectIdle, openDock } from '@workbench/testing/ui/panelResize';
 import type { ControlSnapshot } from '../ipc/support/types';
-import { apiTest, studioTest, test } from './fixtures';
+import {
+  apiTest,
+  expect,
+  part,
+  studioTest,
+  style,
+  test,
+  type UiLocator,
+  type UiPage,
+} from './fixtures';
 import { openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { connectAndExpand } from './studio/support/connect';
 import { newConnectionControl, postgresCreateArgs } from './studio/support/connectionArgs';
