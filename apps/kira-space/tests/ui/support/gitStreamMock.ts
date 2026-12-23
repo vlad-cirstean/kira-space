@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { addMockScript, inMockPage } from '@workbench/testing/ui/driver/web';
 import type { GraphStreamChunkFixture } from './graphStreamFixture';
 
 // Bound GitService methods the transport routes off the stream, by the Wails call name POSTed to
@@ -423,7 +424,7 @@ function installInBrowser({
 }
 
 export async function installGitStreamMock(
-  page: Page,
+  page: UiPage,
   gitRepoId: string,
   extraResults?: Record<string, unknown>,
   graphStreamChunks?: readonly GraphStreamChunkFixture[],
@@ -431,7 +432,8 @@ export async function installGitStreamMock(
   graphStreamHoldAfter?: number,
   graphStreamHoldOpen?: number,
 ): Promise<void> {
-  await page.evaluate(
+  await inMockPage(
+    page,
     installInBrowser,
     installArgs({
       repoId: gitRepoId,
@@ -445,50 +447,54 @@ export async function installGitStreamMock(
 }
 
 export async function installGitStreamMockOnInit(
-  page: Page,
+  page: UiPage,
   args: GitStreamMockArgs,
 ): Promise<void> {
-  await page.addInitScript(installInBrowser, installArgs(args));
+  await addMockScript(page, installInBrowser, installArgs(args));
 }
 
 /**
  * Every method seen in a `t: 'req'` frame, in order, answered or not. Mirrors `mockStream.ts`'s
  * `ops()`.
  */
-export async function gitStreamRequests(page: Page): Promise<string[]> {
-  return page.evaluate(
+export async function gitStreamRequests(page: UiPage): Promise<string[]> {
+  return inMockPage(
+    page,
     () => (window as unknown as { __kiraGitRequests?: string[] }).__kiraGitRequests ?? [],
   );
 }
 
 export async function gitGraphFrames(
-  page: Page,
+  page: UiPage,
 ): Promise<{ t: string; id?: string; windowKey?: string; credit?: number; params?: unknown }[]> {
-  return page.evaluate(
+  return inMockPage(
+    page,
     () => (window as unknown as { __kiraGitGraphFrames?: never[] }).__kiraGitGraphFrames ?? [],
   );
 }
 
-export async function gitGraphDials(page: Page): Promise<number> {
-  return page.evaluate(() =>
+export async function gitGraphDials(page: UiPage): Promise<number> {
+  return inMockPage(page, () =>
     (window as unknown as { __kiraGitGraphDials: () => number }).__kiraGitGraphDials(),
   );
 }
 
-export async function gitGraphClose(page: Page): Promise<void> {
-  await page.evaluate(() =>
+export async function gitGraphClose(page: UiPage): Promise<void> {
+  await inMockPage(page, () =>
     (window as unknown as { __kiraGitGraphClose: () => void }).__kiraGitGraphClose(),
   );
 }
 
-export async function gitBoundWindowKeys(page: Page): Promise<string[]> {
-  return page.evaluate(
+export async function gitBoundWindowKeys(page: UiPage): Promise<string[]> {
+  return inMockPage(
+    page,
     () => (window as unknown as { __kiraGitWindowKeys?: string[] }).__kiraGitWindowKeys ?? [],
   );
 }
 
-export async function gitStreamParams(page: Page, method: string): Promise<unknown[]> {
-  return page.evaluate(
+export async function gitStreamParams(page: UiPage, method: string): Promise<unknown[]> {
+  return inMockPage(
+    page,
     (m) =>
       (
         (window as unknown as { __kiraGitParams?: { method: string; params: unknown }[] })
@@ -504,8 +510,9 @@ export async function gitStreamParams(page: Page, method: string): Promise<unkno
  * Pushes a server event (`t: 'evt'`) to every open git socket, as the daemon announces
  * `repo.changed`.
  */
-export async function gitStreamEmit(page: Page, method: string, payload: unknown): Promise<void> {
-  await page.evaluate(
+export async function gitStreamEmit(page: UiPage, method: string, payload: unknown): Promise<void> {
+  await inMockPage(
+    page,
     ({ method, payload }) =>
       (
         window as unknown as {
@@ -516,21 +523,22 @@ export async function gitStreamEmit(page: Page, method: string, payload: unknown
   );
 }
 
-export async function gitStreamDelivered(page: Page, open: number): Promise<number> {
-  return page.evaluate(
+export async function gitStreamDelivered(page: UiPage, open: number): Promise<number> {
+  return inMockPage(
+    page,
     (n) => (window as unknown as { __kiraGitDelivered?: number[] }).__kiraGitDelivered?.[n] ?? 0,
     open,
   );
 }
 
-export async function gitStreamRelease(page: Page): Promise<void> {
-  await page.evaluate(() =>
+export async function gitStreamRelease(page: UiPage): Promise<void> {
+  await inMockPage(page, () =>
     (window as unknown as { __kiraGitRelease: () => void }).__kiraGitRelease(),
   );
 }
 
-export async function gitStreamReleaseNext(page: Page): Promise<void> {
-  await page.evaluate(() =>
+export async function gitStreamReleaseNext(page: UiPage): Promise<void> {
+  await inMockPage(page, () =>
     (window as unknown as { __kiraGitReleaseNext: () => void }).__kiraGitReleaseNext(),
   );
 }

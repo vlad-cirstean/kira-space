@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
-import type { Page } from '@playwright/test';
 import { defaultLayout } from '@shared/domain/layout';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { inMockPage } from '@workbench/testing/ui/driver/web';
 import {
   buildChannelMaps,
   type ControlMockHandle,
@@ -759,14 +760,15 @@ function inferredBootMode(byChannel: ReadonlyMap<string, MockSnapshot[]>): strin
 }
 
 export async function installControlMocks(
-  page: Page,
+  page: UiPage,
   snapshots: readonly ControlSnapshot[],
 ): Promise<ControlMockHandle> {
-  const handle = await sharedInstallControlMocks(page, snapshots, {
+  return sharedInstallControlMocks(page, snapshots, {
     fqnToChannel: FQN_TO_CHANNEL,
     wildcardDefaults: WILDCARD_DEFAULTS,
     runtimeJsPath: WAILS_RUNTIME_JS,
     canonicalOptions: CANONICAL_OPTIONS,
+    onAnswered: (channel, _args, answer) => emulateAdeTaskPush(page, channel, answer.kind),
     resolveSnapshotFallback: (_channel, args, findSnap) => {
       if (args && typeof args === 'object' && (args as { refresh?: unknown }).refresh === true) {
         return findSnap({ ...args, refresh: false });
@@ -776,13 +778,11 @@ export async function installControlMocks(
     resolveMissingBody: (channel, byChannel, callArgs) => {
       if (channel === IPC.environmentsEffective) return effectiveBody(byChannel, callArgs);
       if (channel === IPC.opsCancel) {
-        void page
-          .evaluate(() =>
-            (
-              globalThis as unknown as { __kiraReleaseCancelled?: () => void }
-            ).__kiraReleaseCancelled?.(),
-          )
-          .catch(() => {});
+        void inMockPage(page, () =>
+          (
+            globalThis as unknown as { __kiraReleaseCancelled?: () => void }
+          ).__kiraReleaseCancelled?.(),
+        ).catch(() => {});
         return 'null';
       }
       if (channel === IPC.windowsEnsure) {
@@ -792,10 +792,7 @@ export async function installControlMocks(
       return undefined;
     },
   });
-  emulateAdeTaskPush(page);
-  return handle;
 }
-
 const ADE_TASK_PUSHES: Readonly<Record<string, readonly string[]>> = {
   [IPC.adeTaskSetPlan]: [IPC.adeTaskBoardChanged],
   [IPC.adeTaskShelveTask]: [IPC.adeTaskBoardChanged],
@@ -847,21 +844,14 @@ const ADE_TASK_PUSHES: Readonly<Record<string, readonly string[]>> = {
   [IPC.adeTaskRemoveFolder]: [IPC.adeTaskReposChanged],
 };
 
-function emulateAdeTaskPush(page: Page): void {
-  page.on('requestfinished', async (request) => {
-    if (request.method() !== 'POST' || !request.url().includes('/wails/')) return;
-    try {
-      const body = JSON.parse(request.postData() ?? '{}') as { args?: { methodName?: string } };
-      const channel = FQN_TO_CHANNEL[body.args?.methodName ?? ''];
-      const pushes = channel ? ADE_TASK_PUSHES[channel] : undefined;
-      if (!pushes) return;
-      const response = await request.response();
-      if (!response?.ok()) return;
-      for (const push of pushes) await emitWailsEvent(page, push, null);
-    } catch {
-      // page closed mid-request
-    }
-  });
+/** The push the real backend sends once it has answered a changing call. */
+async function emulateAdeTaskPush(
+  page: UiPage,
+  channel: string,
+  outcome: 'value' | 'error',
+): Promise<void> {
+  if (outcome !== 'value') return;
+  for (const push of ADE_TASK_PUSHES[channel] ?? []) await sharedEmitWailsEvent(page, push, null);
 }
 
 export const emitWailsEvent = sharedEmitWailsEvent;

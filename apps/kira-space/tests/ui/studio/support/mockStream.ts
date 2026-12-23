@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { Page } from '@playwright/test';
 import { DATA_OP, PORT_EVENT } from '@shared/protocol/dataOps';
 import {
   createDocumentPageBuilder,
@@ -10,6 +9,8 @@ import {
   pageByteSize,
   type Page as WirePage,
 } from '@shared/protocol/page';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { addMockScript, inMockPage } from '@workbench/testing/ui/driver/web';
 import type { LogicalPage, LogicalPortResponse, PortSnapshot } from '../../../ipc/support/types';
 import { type EncodedFrame, encodeFrame, type FramePayload } from '../../../support/encodeFrame';
 
@@ -23,7 +24,7 @@ export interface SeenPortRequest {
 export type StudioPortSnapshot = PortSnapshot & { untilCancel?: true };
 
 export async function pushCacheStats(
-  page: Page,
+  page: UiPage,
   stats: {
     l2Bytes: number;
     l2BudgetBytes: number;
@@ -39,7 +40,8 @@ export async function pushCacheStats(
     payload: { type: 'cacheStats', ...stats },
   });
   const base64 = toBase64(bytes);
-  await page.evaluate(
+  await inMockPage(
+    page,
     (b) => (globalThis as unknown as { __kiraPushFrame(b: string): void }).__kiraPushFrame(b),
     base64,
   );
@@ -192,11 +194,11 @@ const BROWSER_SCRIPT = readFileSync(resolve(__dirname, 'mockStreamBrowser.js'), 
   .replace(/;$/, '');
 
 /**
- * `bridge/port.ts` calls `Stream('engine')` at module scope: install via `page.addInitScript`,
- * never `page.evaluate`.
+ * `bridge/port.ts` calls `Stream('engine')` at module scope: install via `addMockScript`,
+ * never `inMockPage`.
  */
 export async function installMockStream(
-  page: Page,
+  page: UiPage,
   snapshots: readonly StudioPortSnapshot[],
 ): Promise<MockStreamHandle> {
   const init = {
@@ -204,11 +206,12 @@ export async function installMockStream(
     ping: PING_FRAME,
     miss: MISS_FRAMES,
   };
-  await page.addInitScript(`(${BROWSER_SCRIPT})(${JSON.stringify(init)});`);
+  await addMockScript(page, `(${BROWSER_SCRIPT})(${JSON.stringify(init)});`);
 
   return {
     ops: () =>
-      page.evaluate(
+      inMockPage(
+        page,
         () => (globalThis as unknown as { __kiraStreamSeen: SeenPortRequest[] }).__kiraStreamSeen,
       ),
   };

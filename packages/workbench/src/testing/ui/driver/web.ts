@@ -1,6 +1,7 @@
 /** Reads and waits the surface cannot express as a locator member. Free functions, so Playwright's
  * objects stay unwrapped; each looks up the driver of its page and defaults to Playwright's. */
 import type { Locator, Page } from '@playwright/test';
+import type { CallMatcher } from './calls.ts';
 import type { UiLocator, UiPage } from './surface';
 
 export interface UiScrollState {
@@ -12,6 +13,17 @@ export interface UiScrollState {
   clientHeight: number;
 }
 
+/** What a driver saw go wrong since the last read. */
+export interface UiReport {
+  driver: 'web' | 'gpui';
+  /** Channels a call asked for that nothing answers. */
+  misses: string[];
+  /** Logged errors and panics. */
+  errors: string[];
+  /** Text the screen laid out that no mark recorded; always empty on web. */
+  rawText: string[];
+}
+
 export interface UiDriverOps {
   style(locator: UiLocator, property: string): Promise<string>;
   scrollRead(locator: UiLocator): Promise<UiScrollState>;
@@ -19,10 +31,30 @@ export interface UiDriverOps {
   clipboardRead(page: UiPage): Promise<string>;
   clipboardWrite(page: UiPage, text: string): Promise<void>;
   settle(page: UiPage, reason: string, ms?: number): Promise<void>;
+  /** Runs `run` where the in-page mocks of this page live. `run` sees only its argument and the
+   * globals there. */
+  inMockPage<A, R>(run: (arg: A) => R | Promise<R>, arg: A): Promise<R>;
+  /** Loads `run` there before the app starts; a function or a source text. */
+  addMockScript<A>(run: ((arg: A) => void) | string, arg?: A): Promise<void>;
+  /** Local-storage entries the app starts with. */
+  presetStorage(entries: Readonly<Record<string, string>>): void;
+  /** The call carrier: answers the app's backend calls from `matcher`. */
+  serveCalls(matcher: CallMatcher, fqnToChannel: Readonly<Record<string, string>>): void;
+  emit(name: string, data: unknown): Promise<void>;
+  listenerReady(name: string): Promise<void>;
+  report(): Promise<UiReport>;
 }
+
+/** What Playwright's pages need no registration for. */
+type WebOps = Pick<
+  UiDriverOps,
+  'style' | 'scrollRead' | 'scrollTo' | 'clipboardRead' | 'clipboardWrite' | 'settle'
+>;
 
 const drivers = new WeakMap<UiPage, UiDriverOps>();
 const pendingCalls = new WeakMap<UiPage, () => Promise<void>>();
+const matchers = new WeakMap<UiPage, CallMatcher[]>();
+const webErrors = new WeakMap<UiPage, string[]>();
 
 /** For a driver other than Playwright's. */
 export function registerDriver(page: UiPage, ops: UiDriverOps): void {
@@ -34,10 +66,25 @@ export function registerPendingCalls(page: UiPage, idle: () => Promise<void>): v
   pendingCalls.set(page, idle);
 }
 
+/** The driver of a page that is not Playwright's. */
+export const otherDriver = (page: UiPage): UiDriverOps | undefined => drivers.get(page);
+
+/** Keeps each matcher of a page, for its call trace and report. */
+export function registerMatcher(page: UiPage, matcher: CallMatcher): void {
+  matchers.set(page, [...(matchers.get(page) ?? []), matcher]);
+}
+
+export const matchersOf = (page: UiPage): readonly CallMatcher[] => matchers.get(page) ?? [];
+
+/** For the web fixtures: the console errors of `page`, for `report`. */
+export function registerWebErrors(page: UiPage, errors: string[]): void {
+  webErrors.set(page, errors);
+}
+
 const asLocator = (locator: UiLocator): Locator => locator as Locator;
 const asPage = (page: UiPage): Page => page as Page;
 
-const webDriver: UiDriverOps = {
+const webDriver: WebOps = {
   style: (locator, property) =>
     asLocator(locator).evaluate(
       (el, name) => getComputedStyle(el).getPropertyValue(name),
@@ -80,7 +127,7 @@ const webDriver: UiDriverOps = {
   },
 };
 
-const driverOf = (page: UiPage): UiDriverOps => drivers.get(page) ?? webDriver;
+const driverOf = (page: UiPage): WebOps => drivers.get(page) ?? webDriver;
 
 /** The computed value of a CSS property of the one element `locator` finds. */
 export const style = (locator: UiLocator, property: string): Promise<string> =>
@@ -106,6 +153,58 @@ export const clipboard = {
  * passes, only for a claim that nothing happens in it. */
 export const settle = (page: UiPage, reason: string, ms?: number): Promise<void> =>
   driverOf(page).settle(page, reason, ms);
+
+/** Runs a function where the page's in-page mocks live: the browser page, or the driver's own
+ * realm. For support helpers that read or drive a mock. */
+export function inMockPage<R>(page: UiPage, run: () => R | Promise<R>): Promise<R>;
+export function inMockPage<A, R>(page: UiPage, run: (arg: A) => R | Promise<R>, arg: A): Promise<R>;
+export function inMockPage<A, R>(
+  page: UiPage,
+  run: (arg: A) => R | Promise<R>,
+  arg?: A,
+): Promise<R> {
+  const driver = drivers.get(page);
+  if (driver) return driver.inMockPage(run, arg as A);
+  return asPage(page).evaluate(run as never, arg as never) as Promise<R>;
+}
+
+/** `page.addInitScript`, on either driver. */
+export async function addMockScript<A>(
+  page: UiPage,
+  run: ((arg: A) => void) | string,
+  arg?: A,
+): Promise<void> {
+  const driver = drivers.get(page);
+  if (driver) await driver.addMockScript(run, arg);
+  else await asPage(page).addInitScript(run as never, arg as never);
+}
+
+export async function presetStorage(
+  page: UiPage,
+  entries: Readonly<Record<string, string>>,
+): Promise<void> {
+  const driver = drivers.get(page);
+  if (driver) {
+    driver.presetStorage(entries);
+    return;
+  }
+  await asPage(page).addInitScript((all: Record<string, string>) => {
+    for (const [key, value] of Object.entries(all)) localStorage.setItem(key, value);
+  }, entries);
+}
+
+/** Drains what went wrong since the last call, on either driver. */
+export async function report(page: UiPage): Promise<UiReport> {
+  const driver = drivers.get(page);
+  if (driver) return driver.report();
+  const misses = matchersOf(page).flatMap((matcher) => matcher.misses().splice(0));
+  return {
+    driver: 'web',
+    misses: misses.map((miss) => miss.channel),
+    errors: webErrors.get(page)?.splice(0) ?? [],
+    rawText: [],
+  };
+}
 
 /** Runs browser-only set-up of a support helper; does nothing on another driver. */
 export async function onWeb(page: UiPage, run: (page: Page) => Promise<unknown>): Promise<void> {

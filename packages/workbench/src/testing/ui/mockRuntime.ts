@@ -1,27 +1,31 @@
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import type { Page, Route } from '@playwright/test';
+import type { Page, Request, Route } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import {
+  type CallAnswer,
+  type CallMatcher,
+  type CallMatcherConfig,
+  type CallOutcome,
+  type ControlLogEntry,
+  type ControlSnapshot,
+  createCallMatcher,
+  httpReplyOf,
+  runtimeErrorBody,
+} from './driver/calls.ts';
+import { otherDriver, registerMatcher, registerPendingCalls } from './driver/web.ts';
+
+export {
+  type CanonicalOptions,
+  type ControlLogEntry,
+  type ControlSnapshot,
+  canonical,
+  runtimeErrorBody,
+} from './driver/calls.ts';
 
 /** The `/wails/` mock core; the app's `tests/ui/support/mockRuntime.ts` adds the bound-call
  * table, wildcard defaults and two app hooks. Path resolution is a parameter. */
-
-/** One control-channel snapshot, structurally the app's `ControlSnapshot`, so a fixture type
- * does not come from a test-infra package. */
-export interface ControlSnapshot<T = unknown> {
-  channel: string;
-  args?: unknown;
-  response?: T;
-  error?: { code: string; message: string; details?: unknown };
-  /** Holds this call's reply until the spec calls `release()`, to stage an ordering race. Never
-   * set by a `tests/ipc/**` capture. */
-  hold?: boolean;
-}
-
-export interface ControlLogEntry {
-  channel: string;
-  args: unknown;
-}
 
 export interface ControlMockHandle {
   /** Every Call this mock actually answered, in order. */
@@ -79,49 +83,6 @@ export function buildChannelMaps(
   return { channelToFqn, fqnToChannel };
 }
 
-export interface CanonicalOptions {
-  /** A key excluded outright: a per-window/tab/terminal id generated at runtime, never
-   * reproducible from a committed fixture. */
-  excludeKeys: readonly string[];
-  /** True drops a key that survived `excludeKeys` and is not `undefined`. */
-  dropKey?: (key: string, value: unknown) => boolean;
-}
-
-// Structured clone keeps a key whose value is `undefined`, JSON drops it: normalise both before
-// comparing.
-export function canonical(value: unknown, options: CanonicalOptions): string {
-  if (value && typeof value === 'object' && !Array.isArray(value)) {
-    const out: Record<string, unknown> = {};
-    for (const key of Object.keys(value as Record<string, unknown>).sort((a, b) =>
-      a < b ? -1 : a > b ? 1 : 0,
-    )) {
-      if (options.excludeKeys.includes(key)) continue;
-      const v = (value as Record<string, unknown>)[key];
-      if (v === undefined) continue;
-      if (options.dropKey?.(key, v)) continue;
-      out[key] = v;
-    }
-    return JSON.stringify(out, (_k, v: unknown) => sortNested(v));
-  }
-  return JSON.stringify(value, (_k, v: unknown) => sortNested(v));
-}
-
-// Nested objects compare by content, not key order (a Go contract writes keys sorted).
-function sortNested(v: unknown): unknown {
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
-  return Object.fromEntries(
-    Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-  );
-}
-
-/** Shape `internal/bridge` writes for a bound method's error: `.message` is `ipcerr.Error`'s
- * JSON, `.cause` the same; `unwrap` reads `.cause` first. */
-export function runtimeErrorBody(code: string, message: string, details?: unknown): string {
-  const body: Record<string, unknown> = { code, message };
-  if (details !== undefined) body.details = details;
-  return JSON.stringify({ kind: 'RuntimeError', message: JSON.stringify(body), cause: body });
-}
-
 const runtimeJsCache = new Map<string, Buffer>();
 
 /** Publishes the bundle's private event-listener map as `globalThis.__wailsListeners`, so a test
@@ -147,110 +108,88 @@ async function serveWailsRuntimeJs(route: Route, runtimeJsPath: string): Promise
   await route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body });
 }
 
-export interface InstallControlMocksConfig {
+export interface InstallControlMocksConfig extends CallMatcherConfig {
   fqnToChannel: Readonly<Record<string, string>>;
-  wildcardDefaults: Readonly<Record<string, string>>;
   runtimeJsPath: string;
-  canonicalOptions: CanonicalOptions;
-  /** Called with the live args when the direct lookup finds no snapshot; receives `findSnap` to
-   * re-run the lookup against rewritten args. */
-  resolveSnapshotFallback?: (
-    channel: string,
-    callArgs: unknown,
-    findSnap: (args: unknown) => ControlSnapshot | undefined,
-  ) => ControlSnapshot | undefined;
-  /** Called when no snapshot answers a channel, before `wildcardDefaults`; returns the JSON
-   * response body, or undefined to fall through. */
-  resolveMissingBody?: (
-    channel: string,
-    byChannel: ReadonlyMap<string, ControlSnapshot[]>,
-    callArgs: unknown,
-  ) => string | undefined;
+  /** Runs for each answer the app received, on either driver. */
+  onAnswered?: Parameters<CallMatcher['onAnswered']>[0];
 }
 
-/** Replaces control-channel answers at the network layer: `page.route` serves the real runtime
- * bundle and bound-call endpoint, so specs still exercise `unwrap`/`trust`. */
-export async function installControlMocks(
+/** Calls the page has sent and the matcher has neither answered nor held. */
+function createInFlight(page: Page): {
+  add(request: Request): void;
+  remove(request: Request): void;
+  idle(): Promise<void>;
+} {
+  const open = new Set<Request>();
+  const waiting: Array<() => void> = [];
+  const drain = (): void => {
+    if (open.size > 0) return;
+    for (const done of waiting.splice(0)) done();
+  };
+  page.on('close', () => {
+    open.clear();
+    drain();
+  });
+  return {
+    add: (request) => void open.add(request),
+    remove: (request) => {
+      open.delete(request);
+      drain();
+    },
+    idle: () =>
+      open.size === 0 ? Promise.resolve() : new Promise((done) => void waiting.push(done)),
+  };
+}
+
+/** The web carrier: `page.route` serves the real runtime bundle and bound-call endpoint, so specs
+ * still exercise `unwrap`/`trust`. */
+async function serveWebCalls(
   page: Page,
-  snapshots: readonly ControlSnapshot[],
+  matcher: CallMatcher,
   config: InstallControlMocksConfig,
-): Promise<ControlMockHandle> {
-  const log: ControlLogEntry[] = [];
-  const byChannel = new Map<string, ControlSnapshot[]>();
-  for (const snap of snapshots) {
-    const list = byChannel.get(snap.channel) ?? [];
-    list.push(snap);
-    byChannel.set(snap.channel, list);
-  }
-  // Two or more snapshots can share one (channel, args) key on purpose.
-  const byKey = new Map<string, Map<string, ControlSnapshot[]>>();
-  for (const [channel, list] of byChannel) {
-    const grouped = new Map<string, ControlSnapshot[]>();
-    for (const snap of list) {
-      const key = canonical(snap.args, config.canonicalOptions);
-      const group = grouped.get(key) ?? [];
-      group.push(snap);
-      grouped.set(key, group);
-    }
-    byKey.set(channel, grouped);
-  }
-  const cursors = new Map<string, number>();
-  const responders = new Map<string, unknown>();
+): Promise<void> {
+  const inFlight = createInFlight(page);
+  registerPendingCalls(page, inFlight.idle);
+  const answered = new WeakMap<Request, ControlLogEntry & { answer: CallAnswer }>();
 
-  // Rendezvous per channel, order-independent: whichever of "hold arrived" or "release() called"
-  // comes second resolves the wait.
-  const heldResolvers = new Map<string, Array<() => void>>();
-  const releaseCredits = new Map<string, number>();
+  async function answerRuntimeCall(route: Route): Promise<void> {
+    const request = route.request();
+    const body = JSON.parse(request.postData() ?? '{}') as CallRequestBody;
+    const methodName = body.args?.methodName;
+    const channel = methodName ? config.fqnToChannel[methodName] : undefined;
+    const args = body.args?.args?.[0];
 
-  function release(channel: string): void {
-    const waiting = heldResolvers.get(channel);
-    const resolve = waiting?.shift();
-    if (resolve) {
-      resolve();
+    if (!channel) {
+      await route.fulfill({
+        status: 422,
+        contentType: 'application/json',
+        body: runtimeErrorBody('E_FIXTURE_MISS', `no CHANNEL_TO_FQN entry for ${methodName}`),
+      });
       return;
     }
-    releaseCredits.set(channel, (releaseCredits.get(channel) ?? 0) + 1);
+    inFlight.add(request);
+    let answer: CallOutcome = matcher.call(channel, args);
+    if (answer.kind === 'held') {
+      inFlight.remove(request);
+      answer = await answer.answer;
+      inFlight.add(request);
+    }
+    answered.set(request, { channel, args, answer });
+    await route.fulfill({ contentType: 'application/json', ...httpReplyOf(answer) });
   }
 
-  function waitForRelease(channel: string): Promise<void> {
-    const credits = releaseCredits.get(channel) ?? 0;
-    if (credits > 0) {
-      releaseCredits.set(channel, credits - 1);
-      return Promise.resolve();
+  page.on('requestfinished', async (request) => {
+    const call = answered.get(request);
+    inFlight.remove(request);
+    if (!call) return;
+    try {
+      await matcher.delivered(call.channel, call.args, call.answer);
+    } catch {
+      // page closed mid-request
     }
-    return new Promise((resolve) => {
-      const waiting = heldResolvers.get(channel) ?? [];
-      waiting.push(resolve);
-      heldResolvers.set(channel, waiting);
-    });
-  }
-
-  // Split out to keep the route handler under biome's cognitive-complexity cap: the "no snapshot"
-  // fallback.
-  async function fulfillMissingSnapshot(
-    route: Route,
-    channel: string,
-    callArgs: unknown,
-  ): Promise<void> {
-    const missingBody = config.resolveMissingBody?.(channel, byChannel, callArgs);
-    if (missingBody !== undefined) {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: missingBody });
-      return;
-    }
-    const wildcard = config.wildcardDefaults[channel];
-    if (wildcard !== undefined) {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: wildcard });
-      return;
-    }
-    await route.fulfill({
-      status: 422,
-      contentType: 'application/json',
-      body: runtimeErrorBody(
-        'E_FIXTURE_MISS',
-        `no fixture snapshot for ${channel} args ${JSON.stringify(callArgs)}`,
-      ),
-    });
-  }
+  });
+  page.on('requestfailed', (request) => inFlight.remove(request));
 
   await page.route('**/wails/**', async (route) => {
     const request = route.request();
@@ -277,74 +216,38 @@ export async function installControlMocks(
       return;
     }
 
-    const body = JSON.parse(request.postData() ?? '{}') as CallRequestBody;
-    const methodName = body.args?.methodName;
-    const channel = methodName ? config.fqnToChannel[methodName] : undefined;
-    const callArgs = body.args?.args?.[0];
-
-    if (!channel) {
-      await route.fulfill({
-        status: 422,
-        contentType: 'application/json',
-        body: runtimeErrorBody('E_FIXTURE_MISS', `no CHANNEL_TO_FQN entry for ${methodName}`),
-      });
-      return;
-    }
-    log.push({ channel, args: callArgs });
-
-    if (responders.has(channel)) {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(responders.get(channel) ?? null),
-      });
-      return;
-    }
-
-    const grouped = byKey.get(channel);
-    const list = byChannel.get(channel) ?? [];
-    // A channel called with the same args every time has exactly one snapshot and answers
-    // regardless of the exact args.
-    function findSnap(args: unknown): ControlSnapshot | undefined {
-      if (!grouped) return undefined;
-      const key = canonical(args, config.canonicalOptions);
-      const group = grouped.get(key);
-      if (!group) return undefined;
-      const at = cursors.get(`${channel}:${key}`) ?? 0;
-      cursors.set(`${channel}:${key}`, at + 1);
-      return group[Math.min(at, group.length - 1)];
-    }
-    const snap =
-      list.length === 1
-        ? list[0]
-        : (findSnap(callArgs) ?? config.resolveSnapshotFallback?.(channel, callArgs, findSnap));
-    if (!snap) {
-      await fulfillMissingSnapshot(route, channel, callArgs);
-      return;
-    }
-    if (snap.hold) await waitForRelease(channel);
-    if (snap.error) {
-      await route.fulfill({
-        status: 422,
-        contentType: 'application/json',
-        body: runtimeErrorBody(snap.error.code, snap.error.message, snap.error.details),
-      });
-      return;
-    }
-    const responseBody = snap.response === undefined ? 'null' : JSON.stringify(snap.response);
-    await route.fulfill({ status: 200, contentType: 'application/json', body: responseBody });
+    await answerRuntimeCall(route);
   });
+}
+
+/** Replaces control-channel answers at the transport of the page's driver. */
+export async function installControlMocks(
+  page: UiPage,
+  snapshots: readonly ControlSnapshot[],
+  config: InstallControlMocksConfig,
+): Promise<ControlMockHandle> {
+  const matcher = createCallMatcher(snapshots, config);
+  if (config.onAnswered) matcher.onAnswered(config.onAnswered);
+  registerMatcher(page, matcher);
+  const driver = otherDriver(page);
+  if (driver) driver.serveCalls(matcher, config.fqnToChannel);
+  else await serveWebCalls(page as Page, matcher, config);
 
   return {
-    log: () => log,
-    release,
-    respond: (channel, response) => void responders.set(channel, response),
+    log: () => matcher.log(),
+    release: matcher.release,
+    respond: matcher.respond,
   };
 }
 
 /** Resolves once a view has subscribed to `name` through the real runtime's `Events.On`. */
-export async function waitForWailsListener(page: Page, name: string): Promise<void> {
-  await page.waitForFunction((n) => {
+export async function waitForWailsListener(page: UiPage, name: string): Promise<void> {
+  const driver = otherDriver(page);
+  if (driver) {
+    await driver.listenerReady(name);
+    return;
+  }
+  await (page as Page).waitForFunction((n) => {
     const map = (
       globalThis as unknown as {
         __wailsListeners?: Map<string, { length?: number; size?: number }>;
@@ -357,8 +260,13 @@ export async function waitForWailsListener(page: Page, name: string): Promise<vo
 
 /** Delivers a pushed Wails event into a page running real runtime.js, which
  * `installControlMocks` does not cover (it intercepts only `Call`). */
-export async function emitWailsEvent(page: Page, name: string, data: unknown): Promise<void> {
-  await page.evaluate(
+export async function emitWailsEvent(page: UiPage, name: string, data: unknown): Promise<void> {
+  const driver = otherDriver(page);
+  if (driver) {
+    await driver.emit(name, data);
+    return;
+  }
+  await (page as Page).evaluate(
     ({ name, data }) => {
       (
         window as unknown as {
