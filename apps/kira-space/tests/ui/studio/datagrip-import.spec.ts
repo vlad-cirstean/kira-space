@@ -99,7 +99,7 @@ test('datagrip import — the preview lists every row, greys the unsupported one
   const dialog = page.locator('[data-testid="datagrip-import-dialog"]');
   await expect(dialog).toBeVisible();
   await expect(
-    page.locator('[data-testid="datagrip-preview-rows"] > div[data-testid^="datagrip-row-"]'),
+    page.locator('[data-testid="datagrip-preview-rows"] > [data-testid^="datagrip-row-"]'),
   ).toHaveCount(4);
 
   const oracleRow = page.locator('[data-testid="datagrip-row-uuid-oracle"]');
@@ -241,7 +241,7 @@ test('datagrip import — shows the secret-storage-unavailable banner and still 
   await expect(banner).toContainText('No system keychain');
 
   await expect(
-    page.locator('[data-testid="datagrip-preview-rows"] > div[data-testid^="datagrip-row-"]'),
+    page.locator('[data-testid="datagrip-preview-rows"] > [data-testid^="datagrip-row-"]'),
   ).toHaveCount(4);
 });
 

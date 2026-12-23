@@ -238,7 +238,7 @@ async function measureKeyToPopup(page: UiPage, key: string): Promise<number> {
   );
 }
 
-test('interaction budgets — scroll, cell→editor, cached tab switch, cached tree expand', async ({
+test('interaction budgets — scroll, cell→editor, cached tab switch, cached tree expand @web', async ({
   relaunch,
   consoleErrors,
 }) => {
@@ -300,7 +300,7 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   const scrollGrid = page.locator('[data-testid="data-grid"]');
   await expect(scrollGrid).toBeVisible();
   const scrollGridTabId = await page
-    .locator('[data-testid="tab"].is-active')
+    .locator('[data-testid="tab"][data-active="true"]')
     .getAttribute('data-tab-id');
   await expect
     .poll(
@@ -455,7 +455,7 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
     el.scrollTop = t;
   }, subRowBaseline);
   await page.mouse.move(0, 0);
-  await settle(page, 'REASON?', 500);
+  await settle(page, 'the grid goes quiet before mutations are counted', 500);
   const subRowMutations = await viewport.evaluate(async (el) => {
     let count = 0;
     const observer = new MutationObserver((records) => {

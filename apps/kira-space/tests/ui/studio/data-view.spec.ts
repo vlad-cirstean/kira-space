@@ -581,9 +581,8 @@ const PORT: StudioPortSnapshot[] = [
 // not counting DOM nodes.
 async function scrollGridToBottom(page: UiPage): Promise<void> {
   const grid = gridScroller(page);
-  await grid.evaluate((el) => {
-    el.scrollTop = el.scrollHeight;
-  });
+  const { height } = await scroll(grid).read();
+  await scroll(grid).to({ top: height });
   await settleFrames(page);
 }
 
@@ -597,16 +596,16 @@ async function firstGutterNumber(page: UiPage): Promise<string> {
 
 async function lastGutterNumber(page: UiPage): Promise<string> {
   await scrollGridToBottom(page);
-  return page.evaluate(() => {
-    let best: { row: number; text: string } | null = null;
-    for (const el of document.querySelectorAll(
-      '[data-testid="data-grid"] .slick-row[data-row] [data-testid="grid-gutter-cell"]',
-    )) {
-      const row = Number(el.closest('.slick-row')?.getAttribute('data-row'));
-      if (!best || row > best.row) best = { row, text: (el.textContent ?? '').trim() };
-    }
-    return best?.text ?? '';
-  });
+  const rows = page
+    .locator(`[data-testid="data-grid"] ${part('grid-row')}[data-row]`)
+    .filter({ has: page.locator('[data-testid="grid-gutter-cell"]') });
+  let best: { row: number; text: string } | null = null;
+  for (const el of await rows.all()) {
+    const row = Number(await el.getAttribute('data-row'));
+    const text = await el.locator('[data-testid="grid-gutter-cell"]').first().textContent();
+    if (!best || row > best.row) best = { row, text: (text ?? '').trim() };
+  }
+  return best?.text ?? '';
 }
 
 // Playwright's clipboard grant is Chromium-only and this tier runs WebKit; a `writeText` spy stands
@@ -678,10 +677,11 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   const runStateLabel = page.locator('[data-testid="run-state-label"]').first();
   await expect(runStateLabel).toBeVisible();
   const leftEdges = () =>
-    page.evaluate(() =>
-      ['pager', 'page-size-picker', 'toolbar-search'].map(
-        (id) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect().x ?? -1,
-      ),
+    Promise.all(
+      ['pager', 'page-size-picker', 'toolbar-search'].map(async (id) => {
+        const el = page.locator(`[data-testid="${id}"]`).first();
+        return (await el.count()) ? ((await el.boundingBox())?.x ?? -1) : -1;
+      }),
     );
   const edgesAfterFirstLoad = await leftEdges();
   expect(edgesAfterFirstLoad.every((x) => x >= 0)).toBe(true);
@@ -794,11 +794,13 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
 
   // Dragging a Columns menu row stages a custom order (indicator dot, kept on reopen); dragging
   // back restores it and clears the dot.
-  const columnsDot = page.locator('[data-testid="toolbar-columns"] span');
-  const menuOrder = () =>
-    page
-      .locator('[data-testid="columns-menu-row"]')
-      .evaluateAll((els) => els.map((el) => el.getAttribute('data-name')));
+  const columnsDot = page.locator('[data-testid="toolbar-columns"] [data-slot="status-dot"]');
+  const menuOrder = async () =>
+    Promise.all(
+      (await page.locator('[data-testid="columns-menu-row"]').all()).map((el) =>
+        el.getAttribute('data-name'),
+      ),
+    );
   const dragColumnRow = async (from: string, to: string) => {
     await page.click('[data-testid="toolbar-columns"]');
     const src = await page

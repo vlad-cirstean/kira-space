@@ -38,7 +38,9 @@ const PORT: PortSnapshot[] = [
   bigRowsHugePage(CONNECTION_ID),
 ];
 
-test('perf tripwires — scroll frame time, DOM cell bound, retained bytes', async ({ relaunch }) => {
+test('perf tripwires — scroll frame time, DOM cell bound, retained bytes @web', async ({
+  relaunch,
+}) => {
   test.setTimeout(120_000);
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
 

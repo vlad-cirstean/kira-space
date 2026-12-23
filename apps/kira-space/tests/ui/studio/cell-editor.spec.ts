@@ -118,19 +118,14 @@ async function scrollColumnIntoView(
     await settleFrames(page);
     for (let i = 0; i < 80; i++) {
       if ((await target.count()) > 0) break;
-      const atEnd = await grid.evaluate(
-        (el) => el.scrollLeft + el.clientWidth >= el.scrollWidth - 1,
-      );
-      if (atEnd) break;
-      await grid.evaluate((el) => {
-        el.scrollLeft += Math.max(200, el.clientWidth);
-      });
+      const { left, clientWidth, width } = await scroll(grid).read();
+      if (left + clientWidth >= width - 1) break;
+      await scroll(grid).to({ left: left + Math.max(200, clientWidth) });
       await settleFrames(page);
     }
     if ((await target.count()) === 0) {
-      await grid.evaluate((el) => {
-        el.scrollLeft = el.scrollWidth;
-      });
+      const { width } = await scroll(grid).read();
+      await scroll(grid).to({ left: width });
       await settleFrames(page);
     }
   }
@@ -262,7 +257,9 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await expect(page.locator('[data-testid="cell-editor-target"]')).toContainText('row 1');
   expect(await editorText(page)).toBe(await cellText(page, 0, 'sample'));
 
-  await expect.poll(() => style(page.locator('.cell-splitter'), 'box-shadow')).not.toBe('none');
+  await expect
+    .poll(() => style(page.locator('[aria-label="Resize cell editor"]'), 'box-shadow'))
+    .not.toBe('none');
 
   await page.click('[data-testid="cell-editor-search-toggle"]');
   const findBar = panel.locator('[data-testid="http-find-bar"]');
@@ -488,7 +485,9 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await selectCell(page, 0, 'sample');
   await panel.waitFor();
   await page
-    .locator('[data-testid="grid-header-cell"][data-column="kind"] .header-select-zone')
+    .locator(
+      '[data-testid="grid-header-cell"][data-column="kind"] [data-testid="grid-header-select"]',
+    )
     .click();
   await expect(page.locator('[data-testid="cell-editor"]')).toBeHidden();
 
@@ -979,7 +978,7 @@ test('cell editor — timestamp controls stay in view at small dock height', asy
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-testid="http-find-bar"]')).toHaveCount(0);
 
-  await page.locator('.cell-splitter').focus();
+  await page.locator('[aria-label="Resize cell editor"]').focus();
   await page.keyboard.press('Home');
   await expect
     .poll(async () => (await dock.boundingBox())?.height ?? Number.NaN)
@@ -1029,7 +1028,7 @@ test('contract: the dock opens at the stored height and a drag persists the new 
   const dockHeight = async () => (await dock.boundingBox())?.height ?? Number.NaN;
   await expect.poll(dockHeight).toBeCloseTo(stored, 0);
 
-  const handle = await page.locator('.cell-splitter').boundingBox();
+  const handle = await page.locator('[aria-label="Resize cell editor"]').boundingBox();
   if (!handle) throw new Error('no resize handle');
   const x = handle.x + handle.width / 2;
   const y = handle.y + handle.height / 2;

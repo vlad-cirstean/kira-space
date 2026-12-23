@@ -1,6 +1,8 @@
+import { appNow } from '@workbench/testing/ui/webOnly';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import {
   expect,
+  settle,
   studioTest as test,
   type UiLocator,
   type UiPage,
@@ -95,9 +97,7 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
 
   await page.click('[data-testid="toolbar-columns"]');
   await expect(page.locator('[data-testid="columns-menu"]')).toBeVisible();
-  const pkCheckbox = page
-    .locator('.columns-menu-item.is-pk [data-testid="columns-menu-item"]')
-    .first();
+  const pkCheckbox = page.locator('[data-testid="columns-menu-item"][disabled]').first();
   await expect(pkCheckbox).toBeVisible();
   await assertTooltipShows(page, pkCheckbox, /Primary key, always shown/);
   await page.mouse.move(4, 4);
@@ -130,7 +130,11 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
 
   const addRowButton = page.locator('[data-testid="toolbar-add-row"]');
   await expect(addRowButton).toBeDisabled();
-  await assertTooltipShows(page, addRowButton.locator('xpath=..'), 'Connection is read-only');
+  await assertTooltipShows(
+    page,
+    page.locator(':has(> [data-testid="toolbar-add-row"])'),
+    'Connection is read-only',
+  );
 
   const projectPanel = page.locator('[data-testid="project-panel"]');
   const wasVisible = (await projectPanel.count()) > 0;
@@ -170,7 +174,7 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   await page.mouse.move(4, 4);
   await expect(tooltipContent(page)).toHaveCount(0);
 
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 10_000);
+  await page.clock.pauseAt((await appNow(page)) + 10_000);
   await settleTooltipSkipDelay(page);
   await refreshButton.hover();
   await runToJustBeforeTooltipDelay(page);
@@ -228,7 +232,7 @@ async function hoverInjectedTrigger(trigger: UiLocator): Promise<void> {
   });
 }
 
-test('tooltips — flips below the trigger when there is no room above', async ({
+test('tooltips — flips below the trigger when there is no room above @web', async ({
   relaunch,
   consoleErrors,
 }) => {
@@ -258,22 +262,20 @@ test('tooltips — flips below the trigger when there is no room above', async (
   expect(consoleErrors).toEqual([]);
 });
 
-test('tooltips — shifts back on-screen near a horizontal viewport edge', async ({
+test('tooltips — shifts back on-screen near a horizontal viewport edge @web', async ({
   relaunch,
   consoleErrors,
 }) => {
   const { window: page } = await relaunch({ control: RW_CONTROL, stream: RW_PORT });
   await openConnectionAndGrid(page);
   await page.setViewportSize({ width: 400, height: 400 });
-  await page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  );
+  await settle(page, 'the grid lays out at the narrow viewport before the trigger is placed');
 
   const trigger = await injectHeaderTooltipTrigger(page, { top: '200px', right: '4px' });
   await hoverInjectedTrigger(trigger);
   const tip = tooltipContent(page);
   await expect(tip).toBeVisible({ timeout: 3_000 });
-  const viewportWidth = await page.evaluate(() => window.innerWidth);
+  const viewportWidth = page.viewportSize()?.width ?? 0;
   await expect
     .poll(
       async () => {

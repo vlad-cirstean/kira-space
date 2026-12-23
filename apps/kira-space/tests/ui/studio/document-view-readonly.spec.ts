@@ -61,12 +61,20 @@ test('a read-only MongoDB connection disables Add/Edit/Delete on the document vi
 
   const addButton = page.locator('[data-testid="document-add"]');
   await expect(addButton).toBeDisabled();
-  await assertTooltipShows(page, addButton.locator('xpath=..'), 'Connection is read-only');
+  await assertTooltipShows(
+    page,
+    page.locator(':has(> [data-testid="document-add"])'),
+    'Connection is read-only',
+  );
 
   const deleteButton = page.locator('[data-testid="document-delete"]').first();
   await expect(deleteButton).toBeDisabled();
 
   const editButton = page.locator('[data-testid="document-edit"]').first();
   await expect(editButton).toBeDisabled();
-  await assertTooltipShows(page, editButton.locator('xpath=..'), 'Connection is read-only');
+  await assertTooltipShows(
+    page,
+    page.locator(':has(> [data-testid="document-edit"])').first(),
+    'Connection is read-only',
+  );
 });
