@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::future::Future;
 use std::pin::Pin;
 use std::rc::Rc;
+use std::task::{Context, Poll, Waker};
 
 use gpui::{AnyWindowHandle, App, AsyncApp, Global, Subscription};
 use kira_query::{client, hub};
@@ -120,6 +121,59 @@ impl Windows {
 
     pub fn keys(cx: &App) -> Vec<String> {
         cx.global::<Self>().by_key.keys().cloned().collect()
+    }
+}
+
+#[derive(Default)]
+struct DoneState {
+    done: bool,
+    wakers: Vec<Waker>,
+}
+
+/// A future that ends when some work does, for a flush barrier to return. Every clone ends
+/// together.
+#[derive(Clone, Default)]
+pub struct Done(Rc<RefCell<DoneState>>);
+
+impl Done {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// A `Done` that has ended.
+    pub fn ended() -> Self {
+        let done = Self::new();
+        done.finish();
+        done
+    }
+
+    pub fn finish(&self) {
+        let wakers = {
+            let mut state = self.0.borrow_mut();
+            state.done = true;
+            std::mem::take(&mut state.wakers)
+        };
+        for waker in wakers {
+            waker.wake();
+        }
+    }
+
+    pub fn is_done(&self) -> bool {
+        self.0.borrow().done
+    }
+}
+
+impl Future for Done {
+    type Output = ();
+
+    fn poll(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<()> {
+        let mut state = self.0.borrow_mut();
+        if state.done {
+            Poll::Ready(())
+        } else {
+            state.wakers.push(cx.waker().clone());
+            Poll::Pending
+        }
     }
 }
 

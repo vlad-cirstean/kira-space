@@ -1,0 +1,70 @@
+{
+  "appearance": {
+    "fontFamily": "Menlo, monospace",
+    "fontSize": 12,
+    "rowDensity": "comfortable",
+    "wordWrap": true,
+    "rowColoring": true,
+    "inlineBlame": true,
+    "dateFormat": "relative"
+  },
+  "advanced": {
+    "gitLogLevel": "info",
+    "notifyPrompts": true,
+    "opLogRetentionDays": 30,
+    "expensiveQueryRows": 100000
+  },
+  "git": {
+    "protectedBranches": ["main", "master", "release/*"],
+    "fetchAutoIntervalMinutes": 0,
+    "gitPath": "",
+    "graphFontSize": 0
+  },
+  "ade": {
+    "historyDays": 14,
+    "offDays": [],
+    "workWeekendDays": [],
+    "workdayHours": 6,
+    "spanDayShare": 0.5,
+    "headlessSettingSources": "all"
+  },
+  "mobile": { "enabled": false, "port": 7790, "agentInput": false },
+  "capture": { "enabled": true, "hotkey": "CmdOrCtrl+Shift+K" },
+  "agent": {
+    "provider": "claude",
+    "hermetic": false,
+    "keepAwakeWithAgents": false,
+    "notifyEnabled": true,
+    "notifyOnFinished": true,
+    "notifyOnNeedsInput": true,
+    "notifyOnRunEnded": true,
+    "notifyIncludeMessage": true,
+    "usageEnabled": true,
+    "stopGate": false,
+    "confirmTaskCreate": false,
+    "stepAgentsSpawn": true
+  },
+  "data": { "defaultPageSize": 100 },
+  "cache": { "l2BudgetMb": 64 },
+  "api": {
+    "httpVersion": "2",
+    "requestTimeoutMs": 0,
+    "maxResponseMb": 5,
+    "sslVerify": true,
+    "followRedirects": true,
+    "maxRedirects": 10,
+    "disableCookieJar": true
+  },
+  "dbMcp": {
+    "serverEnabled": false,
+    "previewResponses": false,
+    "focusOnApproval": true,
+    "execRules": [],
+    "execDefaults": {},
+    "execReview": {},
+    "execRulesInvalid": false,
+    "keptRetentionMinutes": 60,
+    "execTool": false,
+    "execUnknown": "allow"
+  }
+}

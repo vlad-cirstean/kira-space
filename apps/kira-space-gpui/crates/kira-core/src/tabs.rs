@@ -1,5 +1,17 @@
 //! Open tabs: the kinds they come in, and how other concerns reach them.
 
+pub mod access;
+pub mod kinds;
+pub mod repo;
+pub mod runtime;
+pub mod save;
+pub mod selection;
+pub mod state;
+pub mod store;
+
+#[cfg(test)]
+mod tests;
+
 use std::rc::Rc;
 
 use gpui::{App, Global, SharedString, Task};
@@ -38,6 +50,12 @@ pub trait TabKind {
         false
     }
 
+    /// True when [`TabKind::confirm_close`] has a question of its own; the store never builds a
+    /// question only to see whether there is one.
+    fn has_close_question(&self) -> bool {
+        false
+    }
+
     /// The kind's own question for closing a dirty tab, `true` to close. `None` asks the generic
     /// discard question.
     fn confirm_close(&self, _tab_id: &str, _cx: &mut App) -> Option<Task<bool>> {
@@ -46,6 +64,17 @@ pub trait TabKind {
 
     /// Frees what the tab holds, after it closed.
     fn drop_resources(&self, tab_id: &str, cx: &mut App);
+
+    /// The module whose workspace holds this kind's tabs; `None` for a kind that lives in a
+    /// repository workspace or the general one.
+    fn module(&self) -> Option<&'static str> {
+        None
+    }
+
+    /// False for a kind whose content is a live process: its tabs are never saved.
+    fn persisted(&self) -> bool {
+        true
+    }
 
     /// One per app: sorts first and refuses close and move.
     fn pinned(&self) -> bool {
