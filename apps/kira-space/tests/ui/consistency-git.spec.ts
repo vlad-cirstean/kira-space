@@ -1,5 +1,5 @@
 import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
-import { expect, part, test, type UiPage } from './fixtures';
+import { codicon, expect, part, test, type UiPage } from './fixtures';
 import {
   COMMIT_DETAIL,
   openCommitDetail,
@@ -172,6 +172,6 @@ test('row remove buttons use codicons: worktree trash', async ({ relaunch }) => 
 
   await page.getByRole('button', { name: /^Worktrees/ }).click();
   await expect(
-    page.getByRole('button', { name: 'Remove worktree' }).locator('.codicon-trash'),
+    page.getByRole('button', { name: 'Remove worktree' }).locator(`${codicon('trash')}`),
   ).toBeVisible();
 });

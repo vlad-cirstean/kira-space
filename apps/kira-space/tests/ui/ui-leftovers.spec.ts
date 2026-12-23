@@ -15,6 +15,7 @@ import {
   test,
   type UiLocator,
   type UiPage,
+  webEval,
 } from './fixtures';
 import { httpResponse, modeTab, savedHttpRequest } from './studio/support/apiMode';
 import { collectionRow } from './studio/support/apiRows';
@@ -504,7 +505,8 @@ studioTest.describe('databases module', () => {
       await expect(rows.nth(2)).toBeVisible({ timeout: 15_000 });
 
       // Records the row's aria-selected at the instant the menu node is inserted.
-      await page.evaluate(
+      await webEval(
+        page,
         ({ menu }) => {
           const w = window as unknown as { __selectedAtMenu: string | null };
           w.__selectedAtMenu = null;
@@ -522,7 +524,8 @@ studioTest.describe('databases module', () => {
       await expect(page.locator(MENU)).toBeVisible();
       await expect(rows.nth(2)).toHaveAttribute('aria-selected', 'true');
       expect(
-        await page.evaluate(
+        await webEval(
+          page,
           () => (window as unknown as { __selectedAtMenu: string }).__selectedAtMenu,
         ),
       ).toBe('true');
@@ -636,7 +639,7 @@ studioTest.describe('databases module', () => {
     });
     await page.click('[data-testid="toggle-search"]');
     await page.fill('[data-testid="tree-search"]', 'Alpha');
-    const mark = page.locator('[data-slot="highlighted-text"] mark').first();
+    const mark = page.locator(`[data-slot="highlighted-text"] ${part('text-mark')}`).first();
     await expect(mark).toHaveText('Alpha');
     await expect(mark).toHaveClass(/bg-search-match/);
   });
@@ -670,7 +673,7 @@ studioTest.describe('databases module', () => {
       const prompt = page.locator('[data-testid="text-prompt"]');
       await expect(prompt).toBeVisible();
 
-      const [promptZ, tooltipZ] = await page.evaluate(() => {
+      const [promptZ, tooltipZ] = await webEval(page, () => {
         const scrim = document.querySelector('[data-testid="text-prompt"]') as HTMLElement;
         const probe = document.createElement('div');
         probe.style.cssText = 'position:fixed;z-index:var(--kira-z-tooltip)';

@@ -2,7 +2,7 @@ import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
 import { replaceCodeEditorText } from '@workbench/testing/ui/codeEditor';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test, type UiPage } from '../fixtures';
+import { expect, part, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
@@ -42,7 +42,10 @@ test('docker logs: ANSI colour renders as styled spans', { tag: '@web' }, async 
   });
   const line = page.locator('[data-testid="docker-log-line"]').first();
   await expect(line).toContainText('red plain');
-  await expect(line.locator('span', { hasText: 'red' }).first()).toHaveAttribute('style', /color/);
+  await expect(line.locator(`${part('ansi-span')}`, { hasText: 'red' }).first()).toHaveAttribute(
+    'style',
+    /color/,
+  );
 });
 
 test('docker logs: filter keeps matching lines and marks them', async ({ relaunch }) => {
@@ -61,7 +64,7 @@ test('docker logs: filter keeps matching lines and marks them', async ({ relaunc
   const rows = page.locator('[data-testid="docker-log-line"]');
   await field.fill('boom');
   await expect(rows).toHaveCount(2);
-  await expect(page.locator('[data-testid="docker-log-line"] mark')).toHaveCount(2);
+  await expect(page.locator(`[data-testid="docker-log-line"] ${part('text-mark')}`)).toHaveCount(2);
   await expect(page.locator('[data-testid="docker-logs-matches"]')).toHaveText('2 of 3 lines');
   await field.press('Escape');
   await expect(rows).toHaveCount(3);
@@ -183,7 +186,10 @@ test('contract: the run log keeps ANSI colour', { tag: '@web' }, async ({ relaun
   await page.locator('[data-testid="menu-item-open-run"]').click();
   const log = page.locator('[data-testid="script-run-view"] [data-testid="run-log"]');
   await expect(log).toContainText('green tail');
-  await expect(log.locator('span', { hasText: 'green' }).first()).toHaveAttribute('style', /color/);
+  await expect(log.locator(`${part('ansi-span')}`, { hasText: 'green' }).first()).toHaveAttribute(
+    'style',
+    /color/,
+  );
 });
 
 test('tab strip: Alt+ArrowRight moves the focused tab one place', async ({ relaunch }) => {

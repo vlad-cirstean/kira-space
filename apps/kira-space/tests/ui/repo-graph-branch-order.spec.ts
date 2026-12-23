@@ -1,4 +1,4 @@
-import { expect, part, scroll, test, type UiPage } from './fixtures';
+import { expect, part, scroll, test, type UiPage, webEvalAll } from './fixtures';
 import { openPortGraph, PORT_REPO, type Relaunch } from './support/gitUiPortFixtures';
 import {
   buildForkInterleaveChunk,
@@ -27,7 +27,9 @@ const messageCell = (p: UiPage, row: number) =>
   p.locator(`${grid} ${part('grid-row')}[data-row="${row}"] ${part('grid-cell-message')}`).first();
 
 const rowPaths = (p: UiPage, row: number) =>
-  p.locator(`${grid} ${part('grid-row')}[data-row="${row}"] [data-testid="graph-svg"] path`);
+  p.locator(
+    `${grid} ${part('grid-row')}[data-row="${row}"] [data-testid="graph-svg"] ${part('graph-edge')}`,
+  );
 
 const pathCount = (p: UiPage, row: number) => rowPaths(p, row).count();
 
@@ -36,7 +38,7 @@ test('no dashed fork stubs; the placeholder and G1 connect by lane down to M1 an
 }) => {
   const page = await bootBranchOrder(relaunch);
 
-  await expect(page.locator(`${grid} path[stroke-dasharray]`)).toHaveCount(0);
+  await expect(page.locator(`${grid} ${part('graph-edge-dashed')}`)).toHaveCount(0);
   await expect(messageCell(page, 5)).toContainText('main M1');
   await expect(messageCell(page, 3)).toContainText('feature-older oldest (G1)');
   await expect(messageCell(page, 6)).toContainText('main root (M2)');
@@ -91,7 +93,7 @@ test('collapse toggled off lists every row in store order and never overlaps row
   await expect(messageCell(page, 4)).toContainText('feature-newer oldest (F4)');
   await expect(messageCell(page, 5)).toContainText('feature-older tip (G0)');
   await expect(messageCell(page, 7)).toContainText('main tip (M0)');
-  await expect(page.locator(`${grid} path[stroke-dasharray]`)).toHaveCount(0);
+  await expect(page.locator(`${grid} ${part('graph-edge-dashed')}`)).toHaveCount(0);
 
   // The first viewport is the left pane's.
   const viewport = await scroll(
@@ -114,9 +116,9 @@ test('collapse toggled off lists every row in store order and never overlaps row
   }
 });
 
-test('sibling branches that interleave render contiguously, each with a real edge to the fork @web', async ({
-  relaunch,
-}) => {
+test('sibling branches that interleave render contiguously, each with a real edge to the fork', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const page = await openPortGraph(relaunch, {
     chunks: [buildGraphStreamChunk(PORT_REPO.repoId, 0, buildForkInterleaveChunk())],
     results: { 'refs.list': buildForkInterleaveRefsList() },
@@ -127,19 +129,21 @@ test('sibling branches that interleave render contiguously, each with a real edg
   for (const [row, subject] of FORK_INTERLEAVE_DISPLAY_SUBJECTS.entries()) {
     await expect(messageCell(page, row)).toContainText(new RegExp(`\\b${subject}\\b`));
   }
-  await expect(page.locator(`${grid} path[stroke-dasharray]`)).toHaveCount(0);
+  await expect(page.locator(`${grid} ${part('graph-edge-dashed')}`)).toHaveCount(0);
 
   for (const [tipRow, lastRow] of [
     [7, 10],
     [9, 10],
   ]) {
     const cx = await page
-      .locator(`${grid} ${part('grid-row')}[data-row="${tipRow}"] [data-testid="graph-svg"] circle`)
+      .locator(
+        `${grid} ${part('grid-row')}[data-row="${tipRow}"] [data-testid="graph-svg"] ${part('graph-node')}`,
+      )
       .first()
       .getAttribute('cx');
     const laneStart = new RegExp(`(^|[ M])${cx}[, ]`);
     for (let row = tipRow; row <= lastRow; row++) {
-      const ds = await rowPaths(page, row).evaluateAll((els) =>
+      const ds = await webEvalAll(rowPaths(page, row), (els) =>
         els.map((el) => el.getAttribute('d') ?? ''),
       );
       expect(ds.some((d) => laneStart.test(d))).toBe(true);

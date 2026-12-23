@@ -2,7 +2,7 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
 import { defaultSettings } from '../../support/appConstants';
-import { expect, studioTest as test } from '../fixtures';
+import { codicon, expect, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -82,7 +82,7 @@ test('Query console — Explain produces a plan result set', async ({ relaunch }
 
   const resultTab = view.locator('[data-testid="console-result-tab"]');
   await expect(resultTab).toHaveCount(1);
-  await expect(resultTab.locator('.codicon-list-tree')).toBeVisible();
+  await expect(resultTab.locator(`${codicon('list-tree')}`)).toBeVisible();
 
   const explainView = view.locator('[data-testid="explain-result-view"]');
   await expect(explainView).toBeVisible();

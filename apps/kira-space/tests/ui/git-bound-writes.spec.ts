@@ -5,6 +5,7 @@ import {
   gitStreamEmit,
   gitStreamParams,
   gitStreamRequests,
+  pageWindowKey,
 } from './support/gitStreamMock';
 import {
   openPortGraph,
@@ -50,9 +51,7 @@ test('a fetch, its progress and its cancel go through GitService for the opened 
   relaunch,
 }) => {
   const page = await openBound(relaunch);
-  const pageKey = await page.evaluate(
-    () => new URLSearchParams(location.search).get('window') ?? 'main',
-  );
+  const pageKey = await pageWindowKey(page);
   const boundBefore = (await gitBoundWindowKeys(page)).length;
 
   await page.locator('[data-testid="fetch-button"]').click();

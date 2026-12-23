@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { codicon, expect, test, webEval } from './fixtures';
 import { openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -79,7 +79,8 @@ const pasteEvent = (
   text: string,
   has = '',
 ) =>
-  page.evaluate(
+  webEval(
+    page,
     ([id, value, within]) => {
       const els = [...document.querySelectorAll(`[data-testid="${id}"]`)];
       const el = els.find((e) => e.textContent?.includes(within ?? '')) ?? els[0];
@@ -126,7 +127,7 @@ test('the card copies the link and shows it copied', async ({ relaunch }) => {
   const copy = card.locator(t('ade-links-card-copy'));
   await copy.click();
   await expect.poll(written).toEqual([feat.url]);
-  await expect(copy.locator('.codicon-check')).toBeVisible();
+  await expect(copy.locator(`${codicon('check')}`)).toBeVisible();
 });
 
 const SECTION_ORDER = [

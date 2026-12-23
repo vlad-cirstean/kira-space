@@ -1,5 +1,5 @@
 import { HIDDEN_UNTIL_SHOW_ALL } from '../support/taskLayout';
-import { expect, test } from './fixtures';
+import { expect, storedItem, test } from './fixtures';
 import {
   adeBoard,
   archivedTaskFx,
@@ -132,7 +132,7 @@ test('Show all adds the branch events', async ({ relaunch }) => {
 
   await showAll.click();
   await expect.poll(() => sequence(page)).toEqual(plain);
-  expect(await page.evaluate((k) => localStorage.getItem(k), SHOW_ALL_KEY)).toBe('false');
+  expect(await storedItem(page, SHOW_ALL_KEY)).toBe('false');
 });
 
 test('the choice persists across a reload and a relaunch', async ({ relaunch }) => {

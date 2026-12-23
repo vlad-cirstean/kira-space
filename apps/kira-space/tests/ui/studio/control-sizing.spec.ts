@@ -7,6 +7,7 @@ import {
   type UiLocator,
   type UiPage,
   style as uiStyle,
+  webEval,
 } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
@@ -39,16 +40,20 @@ async function connectAndOpenGrid(page: UiPage): Promise<void> {
 }
 
 function rootVar(page: UiPage, name: string): Promise<number> {
-  return page.evaluate((n) => {
-    // `getComputedStyle` keeps calc() literal in custom properties; --kira-t-sm/-lg need a real
-    // property to reduce it.
-    const probe = document.createElement('div');
-    probe.style.cssText = `position:absolute;visibility:hidden;width:var(${n})`;
-    document.documentElement.appendChild(probe);
-    const value = Number.parseFloat(getComputedStyle(probe).width);
-    probe.remove();
-    return value;
-  }, name);
+  return webEval(
+    page,
+    (n) => {
+      // `getComputedStyle` keeps calc() literal in custom properties; --kira-t-sm/-lg need a real
+      // property to reduce it.
+      const probe = document.createElement('div');
+      probe.style.cssText = `position:absolute;visibility:hidden;width:var(${n})`;
+      document.documentElement.appendChild(probe);
+      const value = Number.parseFloat(getComputedStyle(probe).width);
+      probe.remove();
+      return value;
+    },
+    name,
+  );
 }
 
 async function expectFocusRing(el: UiLocator): Promise<void> {

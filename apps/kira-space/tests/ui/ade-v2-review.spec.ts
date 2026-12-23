@@ -1,13 +1,17 @@
 import {
+  codicon,
+  debugShot,
   expect,
   part,
   reviewTest,
   scroll,
   settle,
+  storedItem,
   style,
   test,
   type UiLocator,
   type UiPage,
+  windowEvent,
 } from './fixtures';
 import { BAND_RGB, bandOfTask, emitAgentEvent, emitAgentSessions, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
@@ -291,9 +295,9 @@ reviewTest(
 reviewTest('a review diff opens side by side', async ({ relaunch }) => {
   const page = await openPendingDiff(relaunch);
   const editor = page.locator(t('repo-diff-editor'));
-  await expect(editor.locator(`${part('diff-editor')} .editor.original`)).toBeVisible();
+  await expect(editor.locator(`${part('diff-editor')} ${part('diff-original')}`)).toBeVisible();
   const width = await editor
-    .locator(`${part('diff-editor')} .editor.original`)
+    .locator(`${part('diff-editor')} ${part('diff-original')}`)
     .boundingBox()
     .then((b) => b?.width ?? Number.NaN);
   expect(width).toBeGreaterThan(100);
@@ -346,10 +350,14 @@ reviewTest('a review diff shows only the hunk and the commented line', async ({ 
   const placeholders = modified.locator(part('diff-hidden-lines'));
   await expect(placeholders).toHaveCount(2);
 
-  await page.screenshot({ path: 'test-results/review-hunks-only.png' });
+  await debugShot(page, 'test-results/review-hunks-only.png');
 
   const before = await lines.count();
-  await placeholders.last().locator('a').first().click();
+  await placeholders
+    .last()
+    .locator(`${part('diff-hidden-link')}`)
+    .first()
+    .click();
   await expect.poll(() => lines.count()).toBeGreaterThan(before);
 });
 
@@ -357,10 +365,10 @@ reviewTest(
   'the review gutter has no glyph margin and a hunk row holds the mark',
   async ({ relaunch }) => {
     const { page, modified } = await openHunkDiff(relaunch);
-    const original = page.locator(t('repo-diff-editor')).locator('.editor.original');
+    const original = page.locator(t('repo-diff-editor')).locator(`${part('diff-original')}`);
     await expect(renderedLine(modified, 'CHANGED 100')).toHaveCount(1, { timeout: 15_000 });
     for (const pane of [original, modified]) {
-      const margin = pane.locator('.glyph-margin');
+      const margin = pane.locator(`${part('editor-glyph-margin')}`);
       expect((await margin.count()) === 0 || (await boxOf(margin)).width === 0).toBe(true);
     }
     const mark = modified.getByTestId('review-hunk-mark');
@@ -465,14 +473,14 @@ reviewTest('a folder checkbox marks every file under it', async ({ relaunch }) =
   const folder = tree.locator(t('review-folder-check'));
   const files = tree.locator(`${t('file-tree-row')} [role="checkbox"]`);
   await expect(folder).toHaveAttribute('aria-checked', 'mixed');
-  await expect(folder.locator('svg.lucide-minus')).toBeVisible();
-  await expect(mixed.locator('[data-slot="checkbox"] .codicon-check')).toHaveCount(0);
+  await expect(folder.locator(`${part('checkbox-mixed-mark')}`)).toBeVisible();
+  await expect(mixed.locator(`[data-slot="checkbox"] ${codicon('check')}`)).toHaveCount(0);
 
   await folder.click();
   await expect(folder).toHaveAttribute('aria-checked', 'true');
   await expect(files).toHaveCount(4);
   for (const i of [0, 1, 2, 3]) await expect(files.nth(i)).toHaveAttribute('aria-checked', 'true');
-  await mixed.screenshot({ path: 'test-results/review-folder-marked.png' });
+  await debugShot(mixed, 'test-results/review-folder-marked.png');
 
   await folder.click();
   await expect(folder).toHaveAttribute('aria-checked', 'false');
@@ -505,7 +513,7 @@ reviewTest('next and previous change walk hunks and cross files', async ({ relau
     .locator(`${t('review-files-tree')} ${t('file-tree-row')}`, { hasText: 'a.txt' })
     .click();
   const modified = page.locator(t('repo-diff-editor')).locator(part('diff-modified'));
-  const active = modified.locator(`${part('editor-line-numbers')}.active-line-number`);
+  const active = modified.locator(`${part('editor-line-number-active')}`);
   const next = page.locator(t('repo-diff-next-change'));
   const previous = page.locator(t('repo-diff-prev-change'));
   await expect(modified.locator(part('editor-lines'))).toContainText('CHANGED 20');
@@ -519,7 +527,7 @@ reviewTest('next and previous change walk hunks and cross files', async ({ relau
   await expect(modified.locator(part('editor-lines'))).toContainText('CHANGED 60');
   await expect(active).toHaveText('60');
   await expect(next).toBeDisabled();
-  await page.screenshot({ path: 'test-results/review-change-nav.png' });
+  await debugShot(page, 'test-results/review-change-nav.png');
 
   await previous.click();
   await expect(modified.locator(part('editor-lines'))).toContainText('CHANGED 150');
@@ -547,8 +555,8 @@ reviewTest('the diff layout toggle switches to inline and persists', async ({ re
   await page.locator(t('repo-diff-layout-inline')).click();
   await expect(diff).not.toHaveClass(/side-by-side/);
   await expect(page.locator(t('repo-diff-layout-inline'))).toHaveAttribute('data-state', 'on');
-  expect(await page.evaluate(() => localStorage.getItem('kira.repo.diffLayout'))).toBe('inline');
-  await page.screenshot({ path: 'test-results/review-diff-inline.png' });
+  expect(await storedItem(page, 'kira.repo.diffLayout')).toBe('inline');
+  await debugShot(page, 'test-results/review-diff-inline.png');
 
   await page.reload();
   await page.locator(t('ade-review-window')).waitFor();
@@ -689,7 +697,7 @@ reviewTest('a file already marked reviewed still opens its diff', async ({ relau
     })
     .click();
   const editor = page.locator(t('repo-diff-editor'));
-  await expect(editor.locator(`${part('diff-editor')} .editor.original`)).toBeVisible();
+  await expect(editor.locator(`${part('diff-editor')} ${part('diff-original')}`)).toBeVisible();
   await expect(editor.locator(`${part('diff-editor')} ${part('diff-modified')}`)).toBeVisible();
 });
 
@@ -827,7 +835,7 @@ reviewTest(
     if (!box) throw new Error('no handle');
     const x = box.x + box.width / 2;
     const y = box.y + 200;
-    const stored = () => page.evaluate(() => localStorage.getItem('kira.ade.review.leftWidth'));
+    const stored = () => storedItem(page, 'kira.ade.review.leftWidth');
     await page.mouse.click(x, y);
     expect(await stored()).toBeNull();
     await page.mouse.move(x, y);
@@ -846,7 +854,7 @@ reviewTest('arrow keys on a pane handle resize and store the left width', async 
   await handle.focus();
   await page.keyboard.press('ArrowRight');
   await expect.poll(async () => (await left.boundingBox())?.width ?? 0).toBeGreaterThan(start);
-  const stored = await page.evaluate(() => localStorage.getItem('kira.ade.review.leftWidth'));
+  const stored = await storedItem(page, 'kira.ade.review.leftWidth');
   expect(Number(stored)).toBeGreaterThan(start);
 });
 
@@ -1217,7 +1225,7 @@ reviewTest('the review dialog resizes from its edges', async ({ relaunch }) => {
   await page.mouse.down();
   await page.mouse.move(hb.x + hb.width / 2 + 80, hb.y + hb.height / 2, { steps: 6 });
   await expect.poll(async () => (await boxOf(dialog)).width).toBeGreaterThan(d0.width + 100);
-  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await windowEvent(page, 'blur');
   await expect.poll(async () => (await boxOf(dialog)).width).toBeCloseTo(d0.width, -1);
   await page.mouse.up();
 

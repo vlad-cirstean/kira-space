@@ -1,6 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, part, style, studioTest as test } from '../fixtures';
+import { expect, part, style, studioTest as test, webEvalAll } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -292,10 +292,10 @@ test('contract: the statement is syntax highlighted', { tag: '@web' }, async ({ 
   const { window: page } = await relaunch({});
   await pushApprovals(page, [dbItem({ cls: 'read', sql: READ_SQL, enforcement: 'session' })]);
   const tokens = page.locator(
-    `[data-testid="db-mcp-approval-statement"] ${part('editor')} ${part('editor-line')} span[class*="mtk"]`,
+    `[data-testid="db-mcp-approval-statement"] ${part('editor')} ${part('editor-line')} ${part('editor-token-any')}`,
   );
   await expect
-    .poll(async () => new Set(await tokens.evaluateAll((els) => els.map((e) => e.className))).size)
+    .poll(async () => new Set(await webEvalAll(tokens, (els) => els.map((e) => e.className))).size)
     .toBeGreaterThan(1);
 });
 

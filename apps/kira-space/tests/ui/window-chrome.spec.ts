@@ -1,5 +1,5 @@
 import type { AppMetricsSample } from '@shared/protocol/events';
-import { expect, scroll, style, test } from './fixtures';
+import { expect, part, scroll, style, test, webEval } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import { expectOn } from './support/toggleGroup';
@@ -211,17 +211,21 @@ test('a pushed kira:app:metrics sample renders CPU and memory, with App, Agents 
   );
 
   const tipSel = '[data-slot="tooltip-content"][data-variant="default"]';
-  const ground = await window.evaluate((sel) => {
-    const probe = document.createElement('div');
-    probe.style.backgroundColor = 'var(--kira-bg-elevated)';
-    document.body.appendChild(probe);
-    const elevated = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    const el = document.querySelector(sel);
-    return { elevated, actual: el ? getComputedStyle(el).backgroundColor : '' };
-  }, tipSel);
+  const ground = await webEval(
+    window,
+    (sel) => {
+      const probe = document.createElement('div');
+      probe.style.backgroundColor = 'var(--kira-bg-elevated)';
+      document.body.appendChild(probe);
+      const elevated = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      const el = document.querySelector(sel);
+      return { elevated, actual: el ? getComputedStyle(el).backgroundColor : '' };
+    },
+    tipSel,
+  );
   expect(ground.actual).toBe(ground.elevated);
-  await expect(window.locator('[data-slot="tooltip-content"] svg')).toHaveCount(0);
+  await expect(window.locator(`[data-slot="tooltip-content"] ${part('icon-svg')}`)).toHaveCount(0);
   const [tip, box] = await Promise.all([
     window.locator(tipSel).boundingBox(),
     trigger.boundingBox(),

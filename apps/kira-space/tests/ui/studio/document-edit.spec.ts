@@ -1,6 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, part, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test, webEval } from '../fixtures';
 import { contract } from '../support/contract';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { connectFirst, createConnection } from './support/connect';
@@ -105,9 +105,9 @@ async function replaceWord(
   from: string,
   to: string,
 ): Promise<void> {
-  const point = await page
-    .locator(`[data-testid="document-body"] ${part('editor-lines')}`)
-    .evaluate((el, word) => {
+  const point = await webEval(
+    page.locator(`[data-testid="document-body"] ${part('editor-lines')}`),
+    (el, word) => {
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const idx = (node.textContent ?? '').indexOf(word);
@@ -120,7 +120,9 @@ async function replaceWord(
         }
       }
       return null;
-    }, from);
+    },
+    from,
+  );
   if (!point) throw new Error(`"${from}" not found in the editor`);
   await page.mouse.dblclick(point.x, point.y);
   await page.keyboard.type(to);

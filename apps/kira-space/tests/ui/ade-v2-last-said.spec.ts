@@ -1,6 +1,6 @@
 // Contract ade-last-said, backend half: adeflow TestSessionLastSaid.
 
-import { expect, style, test } from './fixtures';
+import { expect, style, tagName, test } from './fixtures';
 import {
   adeFixture,
   emitSessions,
@@ -82,7 +82,7 @@ test('contract: the reply is phrasing content with an ellipsis, named apart from
   await selectTask(page, TASK);
   const said = main(page).locator(t('ade-main-last-said'));
   await expect(said).toContainText('…');
-  expect(await said.evaluate((el) => el.tagName)).toBe('SPAN');
+  expect(await tagName(said)).toBe('SPAN');
   // Inside the button: no block element, and the reply stays out of its accessible name.
   const button = main(page).getByRole('button');
   expect(await button.getByRole('paragraph', { includeHidden: true }).count()).toBe(0);

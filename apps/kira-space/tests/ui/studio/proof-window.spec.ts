@@ -1,4 +1,13 @@
-import { expect, part, scroll, settle, style, studioTest as test, type UiPage } from '../fixtures';
+import {
+  expect,
+  part,
+  scroll,
+  settle,
+  style,
+  studioTest as test,
+  type UiPage,
+  webEval,
+} from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy } from './support/clipboard';
@@ -25,7 +34,8 @@ import {
 const CAPTURE_MS = 60_000;
 
 const copiedImageCount = (page: UiPage) =>
-  page.evaluate(
+  webEval(
+    page,
     () => (window as unknown as { __clipboardImages: Blob[] }).__clipboardImages.length,
   );
 
@@ -89,7 +99,7 @@ test('tabs follow step order and the data renders literally', { tag: '@web' }, a
   await expect(
     result.locator('[data-testid="console-result-cell"]', { hasText: '<b>bold</b>' }),
   ).toBeVisible();
-  await expect(result.locator('b')).toHaveCount(0);
+  await expect(result.locator(`${part('rich-bold')}`)).toHaveCount(0);
   expect(await editorText(page.locator('[data-testid="proof-step-query"]'))).toBe(
     'select id, name, tags from orders',
   );
@@ -150,7 +160,10 @@ test('a long key-value value shows in full', { tag: '@web' }, async ({ relaunch,
   await page.locator('[data-testid="tab"]', { hasText: '#3 Stats' }).click();
   const rows = page.locator('[data-testid="console-result-kv-row"]');
   await expect(rows).toHaveCount(2);
-  const first = rows.first().locator('.cell').nth(1);
+  const first = rows
+    .first()
+    .locator(`${part('record-cell')}`)
+    .nth(1);
   await expect(first).toContainText('word59');
   const fit = await scroll(first)
     .read()
@@ -166,7 +179,7 @@ test('proof text selects', { tag: '@web' }, async ({ relaunch, uiServer }) => {
   const { window: page } = await relaunch({ control: explainedControl() });
   await openProofWindow(page, uiServer.url);
   await stepsReady(page);
-  const selectionOf = () => page.evaluate(() => window.getSelection()?.toString() ?? '');
+  const selectionOf = () => webEval(page, () => window.getSelection()?.toString() ?? '');
   for (const id of ['proof-summary', 'proof-step-description']) {
     const target = page.locator(`[data-testid="${id}"]`);
     await target.click({ clickCount: 3 });
@@ -184,7 +197,7 @@ test('proof document text selects', { tag: '@web' }, async ({ relaunch, uiServer
     .first();
   await value.click({ clickCount: 3 });
   const text = ((await value.textContent()) ?? '').trim();
-  expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toContain(text);
+  expect(await webEval(page, () => window.getSelection()?.toString() ?? '')).toContain(text);
 });
 
 test('the header shows the proof folder; open, reveal and delete reach the backend', async ({
@@ -336,7 +349,7 @@ test('a restored result scroll renders at rest, not as a fling', { tag: '@web' }
 
   await page.locator('[data-testid="tab"]', { hasText: '#2 Doc hit' }).click();
   await expect(page.locator('[data-testid="console-result-doc-row"]').first()).toBeVisible();
-  await page.evaluate(() => window.__kiraScrollTrace?.start());
+  await webEval(page, () => window.__kiraScrollTrace?.start());
   await page.locator('[data-testid="tab"]', { hasText: '#1 Orders before' }).click();
   await expect
     .poll(() =>
@@ -346,7 +359,7 @@ test('a restored result scroll renders at rest, not as a fling', { tag: '@web' }
     )
     .toBe(400);
   await settle(page, 'the scroll trace records the frames after the restore', 300);
-  const result = await page.evaluate(() => window.__kiraScrollTrace?.stop());
+  const result = await webEval(page, () => window.__kiraScrollTrace?.stop());
   expect(result).not.toBeNull();
   // No gesture happened: any runway velocity is the restore jump.
   expect(result?.summary.runwayVelocity.max).toBe(0);
@@ -448,7 +461,7 @@ test('save screenshots writes every tab into a new Desktop folder with no picker
     '02-Doc-hit.jpg',
     '03-Stats.jpg',
   ]);
-  const dpr = await page.evaluate(() => window.devicePixelRatio);
+  const dpr = await webEval(page, () => window.devicePixelRatio);
   for (const f of files) {
     expect(f.folderId).toBe('shot_test');
     expect(f.jpegBase64.startsWith('/9j/')).toBe(true);
@@ -495,7 +508,7 @@ test('the menu shows and changes the save location', { tag: '@web' }, async ({
   const location = page.locator('[data-testid="proof-shot-location"]');
   // Block must not clip, uppercase, or overprint the item below it.
   const expectLocationLayout = async (): Promise<void> => {
-    const layout = await location.evaluate((el) => {
+    const layout = await webEval(location, (el) => {
       const choose = document.querySelector('[data-testid="proof-shot-location-choose"]');
       return {
         clipped: el.scrollHeight > el.clientHeight + 1,

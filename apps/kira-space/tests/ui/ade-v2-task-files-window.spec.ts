@@ -1,4 +1,4 @@
-import { expect, part, style, taskFilesWindowTest, test, type UiPage } from './fixtures';
+import { codicon, expect, part, style, taskFilesWindowTest, test, type UiPage } from './fixtures';
 import {
   adeFixture,
   BAND_RGB,
@@ -25,8 +25,8 @@ test('contract: the header icon opens the task Files window once', async ({ rela
   ]);
   await openTask(page, FILES_TASK);
   const icon = page.locator(t('ade-panel-files'));
-  await expect(icon.locator('.codicon-list-tree')).toBeVisible();
-  await expect(icon.locator('.codicon-files')).toHaveCount(0);
+  await expect(icon.locator(`${codicon('list-tree')}`)).toBeVisible();
+  await expect(icon.locator(`${codicon('files')}`)).toHaveCount(0);
   await expect(icon).toHaveText('Files');
   await expect(icon).toBeEnabled();
   const actions = page.locator(

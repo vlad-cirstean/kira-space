@@ -1,7 +1,15 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, part, scroll, settle, studioTest as test, type UiPage } from '../fixtures';
+import {
+  expect,
+  part,
+  scroll,
+  settle,
+  studioTest as test,
+  type UiPage,
+  webEval,
+} from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
@@ -208,7 +216,7 @@ function suggestPopupShown(): boolean {
 }
 
 async function measureKeyToPopup(page: UiPage, key: string): Promise<number> {
-  await page.evaluate(() => {
+  await webEval(page, () => {
     const w = window as unknown as { __kiraKeyProbe?: Promise<number>; __kiraKeyStart?: number };
     w.__kiraKeyProbe = new Promise<number>((resolve) => {
       const shown = (): boolean => {
@@ -233,15 +241,15 @@ async function measureKeyToPopup(page: UiPage, key: string): Promise<number> {
     });
   });
   await page.keyboard.press(key);
-  return page.evaluate(
+  return webEval(
+    page,
     () => (window as unknown as { __kiraKeyProbe: Promise<number> }).__kiraKeyProbe,
   );
 }
 
-test('interaction budgets — scroll, cell→editor, cached tab switch, cached tree expand @web', async ({
-  relaunch,
-  consoleErrors,
-}) => {
+test('interaction budgets — scroll, cell→editor, cached tab switch, cached tree expand', {
+  tag: '@web',
+}, async ({ relaunch, consoleErrors }) => {
   // The overscan-invariant loops poll (up to 2s each) while the chase mechanism grows the window
   // across rAF turns: 22 iterations need headroom.
   test.setTimeout(90_000);
@@ -330,39 +338,47 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   // Measure body cells: SlickGrid never virtualizes the header row, so every column always has a
   // header cell.
   const colPositions = 10;
-  const { scrollWidth, clientWidth } = await viewport.evaluate((el) => ({
+  const { scrollWidth, clientWidth } = await webEval(viewport, (el) => ({
     scrollWidth: el.scrollWidth,
     clientWidth: el.clientWidth,
   }));
   const maxScrollLeft = Math.max(0, scrollWidth - clientWidth);
   const readColBounds = () =>
-    page.evaluate((scrollerSelector) => {
-      const scroller = document.querySelector<HTMLElement>(scrollerSelector);
-      if (!scroller) return null;
-      const scrollerRect = scroller.getBoundingClientRect();
-      const scrollLeft = scroller.scrollLeft;
-      const els = Array.from(
-        document.querySelectorAll('[data-testid="grid-cell"]'),
-      ) as HTMLElement[];
-      if (els.length === 0) return null;
-      let left = Number.POSITIVE_INFINITY;
-      let right = Number.NEGATIVE_INFINITY;
-      let maxWidth = 0;
-      for (const el of els) {
-        const rect = el.getBoundingClientRect();
-        const contentLeft = rect.left - scrollerRect.left + scrollLeft;
-        const contentRight = rect.right - scrollerRect.left + scrollLeft;
-        if (contentLeft < left) left = contentLeft;
-        if (contentRight > right) right = contentRight;
-        if (rect.width > maxWidth) maxWidth = rect.width;
-      }
-      return { left, right, maxWidth };
-    }, GRID_SCROLLER_SELECTOR);
+    webEval(
+      page,
+      (scrollerSelector) => {
+        const scroller = document.querySelector<HTMLElement>(scrollerSelector);
+        if (!scroller) return null;
+        const scrollerRect = scroller.getBoundingClientRect();
+        const scrollLeft = scroller.scrollLeft;
+        const els = Array.from(
+          document.querySelectorAll('[data-testid="grid-cell"]'),
+        ) as HTMLElement[];
+        if (els.length === 0) return null;
+        let left = Number.POSITIVE_INFINITY;
+        let right = Number.NEGATIVE_INFINITY;
+        let maxWidth = 0;
+        for (const el of els) {
+          const rect = el.getBoundingClientRect();
+          const contentLeft = rect.left - scrollerRect.left + scrollLeft;
+          const contentRight = rect.right - scrollerRect.left + scrollLeft;
+          if (contentLeft < left) left = contentLeft;
+          if (contentRight > right) right = contentRight;
+          if (rect.width > maxWidth) maxWidth = rect.width;
+        }
+        return { left, right, maxWidth };
+      },
+      GRID_SCROLLER_SELECTOR,
+    );
   for (let i = 0; i <= colPositions; i++) {
     const target = Math.round((maxScrollLeft * i) / colPositions);
-    await viewport.evaluate((el, t) => {
-      el.scrollLeft = t;
-    }, target);
+    await webEval(
+      viewport,
+      (el, t) => {
+        el.scrollLeft = t;
+      },
+      target,
+    );
     await expect
       .poll(
         async () => {
@@ -380,17 +396,17 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
 
   await scroll(viewport).to({ left: 0 });
   const rowPositions = 10;
-  const { scrollHeight, clientHeight } = await viewport.evaluate((el) => ({
+  const { scrollHeight, clientHeight } = await webEval(viewport, (el) => ({
     scrollHeight: el.scrollHeight,
     clientHeight: el.clientHeight,
   }));
-  const headerRowHeight = await page.evaluate(() => {
+  const headerRowHeight = await webEval(page, () => {
     const row = document.querySelector<HTMLElement>('[data-testid="grid-row"]');
     return row ? row.offsetHeight : 0;
   });
   const maxScrollTop = Math.max(0, scrollHeight - clientHeight);
   const readRowBounds = () =>
-    page.evaluate(() => {
+    webEval(page, () => {
       const els = Array.from(
         document.querySelectorAll('[data-testid="grid-row"]'),
       ) as HTMLElement[];
@@ -406,9 +422,13 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
     });
   for (let i = 0; i <= rowPositions; i++) {
     const target = Math.round((maxScrollTop * i) / rowPositions);
-    await viewport.evaluate((el, t) => {
-      el.scrollTop = t;
-    }, target);
+    await webEval(
+      viewport,
+      (el, t) => {
+        el.scrollTop = t;
+      },
+      target,
+    );
     // The chase mechanism (scheduleChase) grows the row window over several rAF turns; a fixed
     // sleep raced it.
     await expect
@@ -451,12 +471,16 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   await scroll(viewport).to({ top: 0 });
 
   const subRowBaseline = Math.round(maxScrollTop / 2);
-  await viewport.evaluate((el, t) => {
-    el.scrollTop = t;
-  }, subRowBaseline);
+  await webEval(
+    viewport,
+    (el, t) => {
+      el.scrollTop = t;
+    },
+    subRowBaseline,
+  );
   await page.mouse.move(0, 0);
   await settle(page, 'the grid goes quiet before mutations are counted', 500);
-  const subRowMutations = await viewport.evaluate(async (el) => {
+  const subRowMutations = await webEval(viewport, async (el) => {
     let count = 0;
     const observer = new MutationObserver((records) => {
       count += records.length;
@@ -469,24 +493,28 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   });
   expect(subRowMutations).toBe(0);
 
-  const rowHeight = await viewport.evaluate((el) => {
+  const rowHeight = await webEval(viewport, (el) => {
     const row = el.querySelector('[data-testid="grid-row"]');
     return row ? row.getBoundingClientRect().height : 28;
   });
   // Cap to the room left below the sub-row baseline: an uncapped delta near the ceiling clamps to
   // where it started and sees zero movement.
   const crossRowDelta = Math.min(rowHeight + OVERSCAN_PX + 100, maxScrollTop - subRowBaseline);
-  const crossRowMutations = await viewport.evaluate(async (el, delta) => {
-    let count = 0;
-    const observer = new MutationObserver((records) => {
-      count += records.length;
-    });
-    observer.observe(el, { childList: true, subtree: true, attributes: true });
-    el.scrollTop += delta;
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    observer.disconnect();
-    return count;
-  }, crossRowDelta);
+  const crossRowMutations = await webEval(
+    viewport,
+    async (el, delta) => {
+      let count = 0;
+      const observer = new MutationObserver((records) => {
+        count += records.length;
+      });
+      observer.observe(el, { childList: true, subtree: true, attributes: true });
+      el.scrollTop += delta;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      observer.disconnect();
+      return count;
+    },
+    crossRowDelta,
+  );
   expect(crossRowMutations).toBeGreaterThan(0);
 
   if (!scrollGridTabId || !bigRowsFirstTabId) throw new Error('tab ids not found');
@@ -499,7 +527,7 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
 
   await page.click('[data-testid="page-size-100"]');
   await expect
-    .poll(() => viewport.evaluate((el) => el.scrollHeight > 500 && el.scrollHeight < 10_000), {
+    .poll(() => webEval(viewport, (el) => el.scrollHeight > 500 && el.scrollHeight < 10_000), {
       timeout: 15_000,
     })
     .toBe(true);
@@ -509,7 +537,7 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   await page.click(gridCellSelector(0, 'id'));
   await expect(page.locator('[data-testid="cell-editor-panel"]')).toBeVisible();
 
-  const renderedRows: number[] = await page.evaluate(() =>
+  const renderedRows: number[] = await webEval(page, () =>
     Array.from(document.querySelectorAll('[data-testid="grid-row"]'))
       .map((el) => Number(el.getAttribute('data-row')))
       .filter((n) => Number.isInteger(n))
@@ -554,7 +582,7 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
 
   // Deterministic guard: a switch remounts the grid, and a per-grid SlickGrid `<style>` is what
   // made WebKit rebuild every element's style.
-  await page.evaluate(() => {
+  await webEval(page, () => {
     const w = window as unknown as { __kiraHeadChurn?: { count: number; stop: () => void } };
     const churn = { count: 0, stop: () => observer.disconnect() };
     const observer = new MutationObserver((records) => {
@@ -593,7 +621,7 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   // Not 50: a DataView + SlickGrid remount is ~47 ms of Vue work in this sandbox; real WKWebView is
   // unmeasured (PERF.md §2.1).
   expect(percentileNearestRank(tabDeltas, 95)).toBeLessThanOrEqual(300);
-  const headChurn = await page.evaluate(() => {
+  const headChurn = await webEval(page, () => {
     const w = window as unknown as { __kiraHeadChurn: { count: number; stop: () => void } };
     w.__kiraHeadChurn.stop();
     const perGridRules = Array.from(document.styleSheets).filter((sheet) => {
@@ -634,12 +662,12 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   await expect(consoleView).toBeVisible();
   await consoleView.locator(part('editor-lines')).click();
   await page.keyboard.type('SEL');
-  await expect.poll(() => page.evaluate(suggestPopupShown), { timeout: 5_000 }).toBe(true);
+  await expect.poll(() => webEval(page, suggestPopupShown), { timeout: 5_000 }).toBe(true);
 
   const keyDeltas: number[] = [];
   for (let i = 0; i < 20; i++) {
     await page.keyboard.press('Escape');
-    await expect.poll(() => page.evaluate(suggestPopupShown)).toBe(false);
+    await expect.poll(() => webEval(page, suggestPopupShown)).toBe(false);
     await page.keyboard.press('Backspace');
     keyDeltas.push(await measureKeyToPopup(page, 'l'));
   }

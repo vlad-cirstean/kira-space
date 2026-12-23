@@ -1,6 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, test, type UiPage } from './fixtures';
+import { expect, insideAt, test, type UiPage } from './fixtures';
 import { FIXED_NOW, openPlan, openTask } from './support/adeV2';
 import { seedApprovals } from './support/approvals';
 import { pick } from './support/branchMenu';
@@ -151,10 +151,6 @@ test('clicks pass through the column outside the chips', async ({ relaunch }) =>
   const sync = await box(page, t('config-sync-toast'));
   const y = Math.min(approvals.y + approvals.height, sync.y) + GAP / 2;
   const x = stack.x + stack.width / 2;
-  const inside = await page.evaluate(
-    ([px, py]) =>
-      !!document.elementFromPoint(px ?? 0, py ?? 0)?.closest('[data-testid="corner-stack"]'),
-    [x, y],
-  );
+  const inside = await insideAt(page, x, y, 'corner-stack');
   expect(inside).toBe(false);
 });

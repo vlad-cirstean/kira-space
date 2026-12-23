@@ -7,6 +7,7 @@ import {
   type UiLocator,
   type UiPage,
   part as uiPart,
+  webEval,
 } from '../fixtures';
 import {
   installFakeTimers,
@@ -189,38 +190,42 @@ async function injectHeaderTooltipTrigger(
   page: UiPage,
   style: { top?: string; bottom?: string; left?: string; right?: string },
 ): Promise<UiLocator> {
-  await page.evaluate((s) => {
-    const header = document.querySelector('.slick-header-columns');
-    if (!header) throw new Error('.slick-header-columns not found — grid not open');
-    const rect = header.getBoundingClientRect();
-    const px = (v: string | undefined): number | null =>
-      v === undefined ? null : Number.parseFloat(v);
-    const relative: Record<string, string> = {};
-    const top = px(s.top);
-    if (top !== null) relative.top = `${top - rect.top}px`;
-    const left = px(s.left);
-    if (left !== null) relative.left = `${left - rect.left}px`;
-    const right = px(s.right);
-    if (right !== null) relative.right = `${right - (window.innerWidth - rect.right)}px`;
-    const bottom = px(s.bottom);
-    if (bottom !== null) relative.bottom = `${bottom - (window.innerHeight - rect.bottom)}px`;
-    const btn = document.createElement('button');
-    btn.id = 'g20-tooltip-trigger';
-    btn.textContent = 'x';
-    btn.setAttribute('data-kira-tip', 'Geometry test tooltip');
-    Object.assign(btn.style, {
-      position: 'fixed',
-      width: '20px',
-      height: '20px',
-      ...relative,
-    });
-    header.appendChild(btn);
-  }, style);
+  await webEval(
+    page,
+    (s) => {
+      const header = document.querySelector('.slick-header-columns');
+      if (!header) throw new Error('.slick-header-columns not found — grid not open');
+      const rect = header.getBoundingClientRect();
+      const px = (v: string | undefined): number | null =>
+        v === undefined ? null : Number.parseFloat(v);
+      const relative: Record<string, string> = {};
+      const top = px(s.top);
+      if (top !== null) relative.top = `${top - rect.top}px`;
+      const left = px(s.left);
+      if (left !== null) relative.left = `${left - rect.left}px`;
+      const right = px(s.right);
+      if (right !== null) relative.right = `${right - (window.innerWidth - rect.right)}px`;
+      const bottom = px(s.bottom);
+      if (bottom !== null) relative.bottom = `${bottom - (window.innerHeight - rect.bottom)}px`;
+      const btn = document.createElement('button');
+      btn.id = 'g20-tooltip-trigger';
+      btn.textContent = 'x';
+      btn.setAttribute('data-kira-tip', 'Geometry test tooltip');
+      Object.assign(btn.style, {
+        position: 'fixed',
+        width: '20px',
+        height: '20px',
+        ...relative,
+      });
+      header.appendChild(btn);
+    },
+    style,
+  );
   return page.locator('#g20-tooltip-trigger');
 }
 
 async function hoverInjectedTrigger(trigger: UiLocator): Promise<void> {
-  await trigger.evaluate((el) => {
+  await webEval(trigger, (el) => {
     const rect = el.getBoundingClientRect();
     el.dispatchEvent(
       new PointerEvent('pointermove', {
@@ -232,7 +237,7 @@ async function hoverInjectedTrigger(trigger: UiLocator): Promise<void> {
   });
 }
 
-test('tooltips — flips below the trigger when there is no room above @web', async ({
+test('tooltips — flips below the trigger when there is no room above', { tag: '@web' }, async ({
   relaunch,
   consoleErrors,
 }) => {
@@ -262,7 +267,7 @@ test('tooltips — flips below the trigger when there is no room above @web', as
   expect(consoleErrors).toEqual([]);
 });
 
-test('tooltips — shifts back on-screen near a horizontal viewport edge @web', async ({
+test('tooltips — shifts back on-screen near a horizontal viewport edge', { tag: '@web' }, async ({
   relaunch,
   consoleErrors,
 }) => {

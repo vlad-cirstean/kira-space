@@ -1,5 +1,5 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, part, apiTest as test, type UiLocator, type UiPage } from '../fixtures';
+import { expect, part, apiTest as test, type UiLocator, type UiPage, webEval } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { httpResponse, openHttpModeAndNewRequest } from './support/apiMode';
 import { typeInto as typeIntoView } from './support/editor';
@@ -18,12 +18,16 @@ async function typeInto(view: UiLocator, page: UiPage, text: string): Promise<vo
  * opaque.
  */
 async function hasTokenColor(view: UiLocator, rgb: string): Promise<boolean> {
-  return view.locator(part('editor-lines')).evaluate((el, wantRgb) => {
-    for (const node of el.querySelectorAll('*')) {
-      if (getComputedStyle(node).color === wantRgb) return true;
-    }
-    return false;
-  }, rgb);
+  return webEval(
+    view.locator(part('editor-lines')),
+    (el, wantRgb) => {
+      for (const node of el.querySelectorAll('*')) {
+        if (getComputedStyle(node).color === wantRgb) return true;
+      }
+      return false;
+    },
+    rgb,
+  );
 }
 
 const HTTP_SEND_OK = httpResponse({ elapsedMs: 3, finalUrl: 'https://api.example.com/echo' });

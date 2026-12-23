@@ -119,7 +119,7 @@ test('Http history — browse a request’s past responses', async ({ relaunch }
   );
   await expect(page.locator('[data-testid="http-status-hint"]')).toHaveCount(0);
 
-  const bodyEditor = page.locator('[data-testid="http-response-pane"] .response-body');
+  const bodyEditor = page.locator(`[data-testid="http-response-pane"] ${part('response-body')}`);
   await expect(bodyEditor.locator(part('editor-host'))).toBeVisible();
   expect(await editorText(bodyEditor)).toBe('{\n  "error": "not found"\n}');
 
@@ -228,7 +228,9 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
   await expect(page.locator('[data-testid="http-history-binary-note"]')).toBeVisible();
   await expect(page.locator('[data-testid="http-history-fields-elided"]')).toHaveCount(0);
   await expect(
-    page.locator(`[data-testid="http-response-pane"] .response-body ${part('editor-host')}`),
+    page.locator(
+      `[data-testid="http-response-pane"] ${part('response-body')} ${part('editor-host')}`,
+    ),
   ).toHaveCount(0);
 
   await page.click('[data-testid="http-response-pane-history"]');

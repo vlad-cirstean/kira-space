@@ -9,6 +9,8 @@ import {
   test,
   type UiLocator,
   type UiPage,
+  webEval,
+  webEvalAll,
 } from './fixtures';
 import { FIXED_NOW, openPlan } from './support/adeV2';
 import { box, left, near, right, TOL } from './support/approvalGeometry';
@@ -28,7 +30,7 @@ const midY = async (l: UiLocator) => {
 // The alphabetic baseline of an element's first text line, measured with a zero-size inline-block
 // probe.
 async function baseline(l: UiLocator): Promise<number> {
-  return l.evaluate((el) => {
+  return webEval(l, (el) => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     let text: Text | null = null;
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -533,16 +535,15 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
     }
     // A11: flush editor
     async function checkFlush(it: UiLocator) {
-      const colours = await it
-        .locator(`${part('editor')}, .monaco-editor-background`)
-        .evaluateAll((els) =>
-          els.map((e) => `${e.className}=${getComputedStyle(e).backgroundColor}`),
-        );
+      const colours = await webEvalAll(
+        it.locator(`${part('editor')}, ${part('editor-background')}`),
+        (els) => els.map((e) => `${e.className}=${getComputedStyle(e).backgroundColor}`),
+      );
       expect(
         colours.filter((c) => !c.endsWith('=rgba(0, 0, 0, 0)')),
         'opaque editor layers',
       ).toEqual([]);
-      const margin = it.locator(`${part('editor')} .margin`).first();
+      const margin = it.locator(`${part('editor')} ${part('editor-margin-area')}`).first();
       if (await margin.count()) expect((await box(margin)).width).toBeLessThanOrEqual(TOL);
     }
 

@@ -1,7 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
-import { expect, test, type UiPage } from './fixtures';
+import { expect, test, type UiPage, webEval } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -20,7 +20,7 @@ function approval(): ApprovalItem {
 }
 
 async function startTyping(page: UiPage): Promise<void> {
-  await page.evaluate(() => {
+  await webEval(page, () => {
     const input = document.createElement('input');
     input.setAttribute('data-testid', 'typing-field');
     document.body.appendChild(input);

@@ -1,5 +1,5 @@
 import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
-import { expect, part, scroll, settle, test, type UiPage } from './fixtures';
+import { expect, part, scroll, settle, test, type UiPage, webEval } from './fixtures';
 import { installGitStreamMock } from './support/gitStreamMock';
 import {
   CHUNK_ROWS,
@@ -121,7 +121,8 @@ async function openRepo(p: UiPage, errors: string[]): Promise<void> {
  * centred.
  */
 async function scrollToRow(p: UiPage, row: number, loadedRows: number): Promise<void> {
-  await p.locator(VIEWPORT).evaluate(
+  await webEval(
+    p.locator(VIEWPORT),
     async (vp, args) => {
       const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       const avg = vp.scrollHeight / args.loadedRows;
@@ -153,7 +154,8 @@ async function scrollToRow(p: UiPage, row: number, loadedRows: number): Promise<
 
 /** Per visible row: node x's the row SVG clips, full-height runs' x's, node x's. */
 async function visibleReports(p: UiPage): Promise<RowReport[]> {
-  return p.evaluate(
+  return webEval(
+    p,
     ({ viewportSel, gridSel }) => {
       const vp = document.querySelector(viewportSel)!.getBoundingClientRect();
       const out: RowReport[] = [];
@@ -235,9 +237,9 @@ async function loadMore(p: UiPage): Promise<void> {
   );
 }
 
-test('outer-lane commits keep their node across scroll, click and Load more @web', async ({
-  relaunch,
-}) => {
+test('outer-lane commits keep their node across scroll, click and Load more', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: win } = await relaunch({ control: CONTROL });
   const errors: string[] = [];
   await openRepo(win, errors);
@@ -256,9 +258,9 @@ test('outer-lane commits keep their node across scroll, click and Load more @web
   expect(errors).toEqual([]);
 });
 
-test("a merge's second-parent line keeps its own lane, before and after Load more @web", async ({
-  relaunch,
-}) => {
+test("a merge's second-parent line keeps its own lane, before and after Load more", {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: win } = await relaunch({ control: CONTROL });
   const errors: string[] = [];
   await openRepo(win, errors);
@@ -323,7 +325,9 @@ async function diagonalWheel(p: UiPage): Promise<void> {
   await settle(p, 'the grid applies wheel deltas over two frames');
 }
 
-test('columns resized wide never push the graph out of view @web', async ({ relaunch }) => {
+test('columns resized wide never push the graph out of view', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const { window: win } = await relaunch({ control: CONTROL });
   const errors: string[] = [];
   await openRepo(win, errors);
@@ -356,7 +360,9 @@ test('columns resized wide never push the graph out of view @web', async ({ rela
   expect(errors).toEqual([]);
 });
 
-test('a resized graph column keeps every node after Load more @web', async ({ relaunch }) => {
+test('a resized graph column keeps every node after Load more', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const { window: win } = await relaunch({ control: CONTROL });
   const errors: string[] = [];
   await openRepo(win, errors);

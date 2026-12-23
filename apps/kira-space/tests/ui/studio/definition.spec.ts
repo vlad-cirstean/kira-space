@@ -214,7 +214,9 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
     'on',
   );
   expect(await editorText(definitionView)).toContain('CREATE TABLE app.order_items');
-  expect(await definitionView.locator(`${part('editor-lines')} span`).count()).toBeGreaterThan(0);
+  expect(
+    await definitionView.locator(`${part('editor-lines')} ${part('editor-token-span')}`).count(),
+  ).toBeGreaterThan(0);
 
   await page.click('[data-testid="definition-search-toggle"]');
   const findBar = definitionView.locator('[data-testid="http-find-bar"]');

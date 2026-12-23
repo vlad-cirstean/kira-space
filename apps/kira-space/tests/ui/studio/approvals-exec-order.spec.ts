@@ -1,6 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { codicon, expect, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 
 const t = (id: string) => `[data-testid="${id}"]`;
@@ -92,7 +92,7 @@ test('contract: a read-only mount is one badge and no note', async ({ relaunch }
   await pushApprovals(page, [liveItem(contract<ApprovalItem>('dbmcp-exec-cli', 'dockerRunMount'))]);
   const first = page.locator(`${t('exec-approval-field-mounts')} [data-shape="mount"]`).first();
   await expect(first.locator(t('exec-mount-mode'))).toHaveText('ro');
-  await expect(first.locator('.codicon-lock')).toHaveCount(1);
+  await expect(first.locator(`${codicon('lock')}`)).toHaveCount(1);
   await expect(
     page.locator(`${t('exec-approval-field-mounts')} ${t('exec-approval-field-note')}`),
   ).toHaveCount(1);

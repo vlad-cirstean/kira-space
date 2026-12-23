@@ -1,4 +1,4 @@
-import { expect, part, reviewTest, type UiLocator } from './fixtures';
+import { expect, part, reviewTest, type UiLocator, webEval } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import {
@@ -47,7 +47,7 @@ type Overlays = Record<string, { content: Row; margin: Row }>;
 // Per rendered line: classes, computed background and box-shadow of every overlay node; rows pair
 // with lines by `top`.
 async function overlays(pane: UiLocator): Promise<Overlays> {
-  return pane.evaluate((el): Overlays => {
+  return webEval(pane, (el): Overlays => {
     const row = (line: Element | undefined): Row => {
       const nodes = line ? Array.from(line.querySelectorAll('div')) : [];
       const styled = nodes
@@ -77,7 +77,7 @@ async function overlays(pane: UiLocator): Promise<Overlays> {
 }
 
 const okColor = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
-  page.evaluate(() => {
+  webEval(page, () => {
     const probe = document.createElement('div');
     probe.style.color = 'var(--kira-ok)';
     document.body.append(probe);
@@ -163,7 +163,7 @@ reviewTest('a file changed since its review colours like a normal diff', async (
     }
   };
   await check(modified);
-  await expect(host.locator(`.editor.original ${part('diff-line-delete')}`)).toHaveCount(1);
+  await expect(host.locator(`${part('diff-original')} ${part('diff-line-delete')}`)).toHaveCount(1);
 
   await page.locator(t('repo-diff-layout-inline')).click();
   await expect(host.locator(part('diff-editor'))).not.toHaveClass(/side-by-side/);

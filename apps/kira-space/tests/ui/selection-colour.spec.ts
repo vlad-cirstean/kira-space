@@ -6,7 +6,7 @@ import {
   SCHEMA_PATH,
   SUMMARY,
 } from '../screenshots/studio/support/acme';
-import { expect, part, studioTest, style, test, type UiPage } from './fixtures';
+import { expect, part, studioTest, style, test, type UiPage, webEval } from './fixtures';
 import { openHttpMode } from './studio/support/apiMode';
 import { connectFirst } from './studio/support/connect';
 import { gutterCell } from './studio/support/grid';
@@ -54,7 +54,8 @@ test('a selected plan card holds its hover band inside a same-width fg edge, hov
 
 test('text selection is the grey --kira-select-text', { tag: '@web' }, async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
-  const color = await page.evaluate(
+  const color = await webEval(
+    page,
     () => getComputedStyle(document.body, '::selection').backgroundColor,
   );
   expect(color).toBe(TEXT);

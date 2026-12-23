@@ -6,6 +6,7 @@ import {
   gitStreamParams,
   gitStreamRequests,
   installGitStreamMock,
+  pageWindowKey,
 } from './support/gitStreamMock';
 import {
   manyRowShas,
@@ -30,8 +31,7 @@ const REVIEW_STATE = contract<Record<string, unknown>>(
   SCENARIO,
   'git:changeRequest.reviewState#bound',
 );
-const pageKey = (page: UiPage) =>
-  page.evaluate(() => new URLSearchParams(location.search).get('window') ?? 'main');
+const pageKey = (page: UiPage) => pageWindowKey(page);
 const count = async (page: UiPage, method: string) =>
   (await gitStreamRequests(page)).filter((m) => m === method).length;
 

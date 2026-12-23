@@ -1,5 +1,5 @@
 import type { ConnectionSummary } from '@shared/domain/connection';
-import { expect, studioTest, style, test, type UiLocator } from './fixtures';
+import { codicon, expect, studioTest, style, test, type UiLocator } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { connectionSummary } from './studio/support/engineFixture';
 import { gotoAdeRepos, hueBand, openAdeRepos } from './support/adeV2';
@@ -254,6 +254,6 @@ studioTest.describe('databases module', () => {
 
     const plain = page.locator('[data-testid="script-b"]');
     await expect(plain).toHaveAttribute('data-hue', '');
-    await expect(plain.locator('.codicon-play')).toBeVisible();
+    await expect(plain.locator(`${codicon('play')}`)).toBeVisible();
   });
 });

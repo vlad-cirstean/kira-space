@@ -1,5 +1,5 @@
 import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
-import { expect, part, scroll, test, type UiPage } from './fixtures';
+import { expect, part, screenshot, scroll, test, type UiPage, webEval } from './fixtures';
 import { installGitStreamMock } from './support/gitStreamMock';
 import { buildGraphStreamChunk } from './support/graphStreamFixture';
 import { IPC } from './support/ipcChannels';
@@ -88,11 +88,12 @@ async function laneLineCoverage(p: UiPage): Promise<number> {
     .first()
     .boundingBox();
   if (!box || !viewport) throw new Error('no graph svg rendered');
-  const shot = await p.screenshot({
+  const shot = await screenshot(p, {
     clip: { x: box.x, y: viewport.y, width: GRAPH_MIN + 20, height: 200 },
     scale: 'css',
   });
-  return p.evaluate(
+  return webEval(
+    p,
     async ({ b64, x }) => {
       const stroke = getComputedStyle(
         document.querySelector('svg[data-testid="graph-svg"] path.stroke-graph-lane-0')!,
@@ -128,9 +129,9 @@ async function expectLines(p: UiPage, minWidth: number): Promise<void> {
   await expect.poll(() => laneLineCoverage(p)).toBeGreaterThanOrEqual(0.9);
 }
 
-test('first-ever mount: lane lines paint, and survive a row click and a scroll @web', async ({
-  relaunch,
-}) => {
+test('first-ever mount: lane lines paint, and survive a row click and a scroll', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: win } = await relaunch({ control: CONTROL });
   await installGitStreamMock(win, REPO.repoId, MOCK_RESULTS, STREAM_CHUNKS);
   await win.locator(`[data-testid="repo-row"][data-repo-id="${REPO.id}"]`).click();
@@ -151,9 +152,9 @@ test('first-ever mount: lane lines paint, and survive a row click and a scroll @
   await expectLines(win, TWO_LANE_WIDTH);
 });
 
-test('restored tab with a persisted graph width below the column minimum still paints lanes @web', async ({
-  relaunch,
-}) => {
+test('restored tab with a persisted graph width below the column minimum still paints lanes', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const viewState = {
     version: 8,
     repoId: REPO.repoId,

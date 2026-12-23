@@ -1,7 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { defaultSettings } from '../../support/appConstants';
-import { expect, studioTest as test, type UiPage } from '../fixtures';
+import { codicon, expect, part, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { expectOn } from '../support/toggleGroup';
@@ -40,11 +40,11 @@ test('contract: a destructive kubectl command shows its facts and Run answers by
     page.locator(`${t('exec-approval-fields')} ${t('exec-approval-caption')}`),
   ).toHaveText(['Namespace']);
   await expect(field(page, 'action')).toContainText('delete');
-  await expect(field(page, 'action').locator('.codicon-trash')).toHaveClass(/text-error/);
+  await expect(field(page, 'action').locator(`${codicon('trash')}`)).toHaveClass(/text-error/);
   await expect(field(page, 'action').locator('[data-token="verb"]')).toHaveCount(0);
   await expect(headline).toContainText('pod');
   await expect(headline).toContainText('web-1');
-  await expect(field(page, 'kind').locator('.codicon-vm')).toHaveCount(1);
+  await expect(field(page, 'kind').locator(`${codicon('vm')}`)).toHaveCount(1);
   await expect(field(page, 'name')).toContainText('web-1');
   await expect(field(page, 'namespace')).toHaveText('default');
   await expect(page.locator(t('exec-approval-field-context'))).toHaveCount(0);
@@ -90,7 +90,7 @@ test('contract: a kubectl scale shows its replicas as a field and no note on a p
   await installClipboardSpy(page);
   await expect(page.locator(t('exec-approval-headline'))).toContainText('scale');
   await expect(field(page, 'resource')).toContainText('deployment');
-  await expect(field(page, 'resource').locator('.codicon-layers')).toHaveCount(1);
+  await expect(field(page, 'resource').locator(`${codicon('layers')}`)).toHaveCount(1);
   await expect(field(page, 'resource')).toContainText('orders-api');
   await expect(
     page.locator(`${t('exec-approval-fields')} ${t('exec-approval-caption')}`),
@@ -98,7 +98,9 @@ test('contract: a kubectl scale shows its replicas as a field and no note on a p
   await expect(field(page, 'namespace')).toHaveText('default');
   await expect(field(page, 'replicas')).toHaveText('3');
   await expect(field(page, 'replicas').locator('[data-token="number"]')).toHaveCount(1);
-  await expect(page.locator(`${t('exec-approval-fields')} dt .codicon`)).toHaveCount(2);
+  await expect(page.locator(`${t('exec-approval-fields')} ${part('field-term-icon')}`)).toHaveCount(
+    2,
+  );
   await expect(page.locator(t('exec-approval-fields'))).not.toContainText('\\');
   await expect(page.locator(t('exec-approval-fields'))).not.toContainText('--');
   await expect(page.locator(t('exec-approval-field-note'))).toHaveCount(0);
@@ -187,7 +189,7 @@ test('contract: an unsupported command shows each note on the line of its flag',
     );
   for (const flag of ['--grace-period=0', '--force']) {
     await expect(line(flag)).toHaveAttribute('data-tone', 'error');
-    await expect(line(flag).locator('.codicon-error')).toHaveCount(1);
+    await expect(line(flag).locator(`${codicon('error')}`)).toHaveCount(1);
   }
   await expect(page.locator(t('exec-approval-field-note'))).toHaveCount(2);
 });

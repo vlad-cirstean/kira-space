@@ -9,6 +9,7 @@ import {
   test,
   type UiLocator,
   type UiPage,
+  webEval,
 } from './fixtures';
 import { openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { connectAndExpand } from './studio/support/connect';
@@ -124,7 +125,7 @@ studioTest(
     const handle = header.locator(part('grid-resize-handle'));
     await expect(handle).toHaveCount(1);
     const after = (el: UiLocator) =>
-      el.evaluate((n) => getComputedStyle(n, '::after').backgroundColor);
+      webEval(el, (n) => getComputedStyle(n, '::after').backgroundColor);
 
     await handle.hover();
     await expect.poll(() => after(handle)).toBe(HOVER);

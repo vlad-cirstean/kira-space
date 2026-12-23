@@ -1,4 +1,4 @@
-import { expect, test, type UiPage } from './fixtures';
+import { codicon, expect, test, type UiPage } from './fixtures';
 import {
   adeBoard,
   adeCard as card,
@@ -147,7 +147,9 @@ test('Cmd/Ctrl+Shift+R reviews the focused or selected target', async ({ relaunc
 test('the task panel header opens the review', async ({ relaunch }) => {
   const { window: page, control } = await openPlan(relaunch, [OPEN]);
   await selectTask(page, 'T_deps');
-  await expect(page.locator(t('ade-panel-review')).locator('.codicon-git-compare')).toBeVisible();
+  await expect(
+    page.locator(t('ade-panel-review')).locator(`${codicon('git-compare')}`),
+  ).toBeVisible();
   await page.locator(t('ade-panel-review')).click();
   await expect.poll(() => calls(control)).toHaveLength(1);
   expect(calls(control)[0]?.args).toMatchObject({ branchId: 'b_deps', agent: null });

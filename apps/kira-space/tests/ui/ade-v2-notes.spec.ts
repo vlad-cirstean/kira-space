@@ -1,4 +1,14 @@
-import { expect, part, scroll, style, test, type UiLocator, type UiPage } from './fixtures';
+import {
+  expect,
+  part,
+  scroll,
+  selectedText,
+  style,
+  test,
+  type UiLocator,
+  type UiPage,
+  webEval,
+} from './fixtures';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
 import {
   adeFixture,
@@ -38,6 +48,22 @@ async function openActivity(page: UiPage, taskId = 'T_alerts'): Promise<void> {
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();
 }
+
+/** Selects the note's first block and records what each copy takes. */
+const selectFirstBlock = (body: UiLocator) =>
+  webEval(body, (el) => {
+    const w = window as unknown as { __selectionCopied: string[] };
+    w.__selectionCopied = [];
+    document.addEventListener('copy', () => w.__selectionCopied.push(String(getSelection())));
+    const first = el.querySelector('p, li, h1, h2, div') ?? el;
+    const range = document.createRange();
+    range.selectNodeContents(first);
+    getSelection()?.removeAllRanges();
+    getSelection()?.addRange(range);
+  });
+
+const selectionCopies = (page: UiPage) =>
+  webEval(page, () => (window as unknown as { __selectionCopied: string[] }).__selectionCopied);
 
 test('contract: the chain lists notes and the agent handover newest first, marked by author', async ({
   relaunch,
@@ -245,25 +271,12 @@ test('contract: Copy puts the stored note on the clipboard byte for byte; a sele
   await expect.poll(() => lastClipboardWrite(page)).toBe(note.body);
 
   const body = page.locator(`${t('ade-task-chain')} ${t('ade-handover-body')}`).first();
-  await body.evaluate((el) => {
-    const w = window as unknown as { __selectionCopied: string[] };
-    w.__selectionCopied = [];
-    document.addEventListener('copy', () => w.__selectionCopied.push(String(getSelection())));
-    const first = el.querySelector('p, li, h1, h2, div') ?? el;
-    const range = document.createRange();
-    range.selectNodeContents(first);
-    getSelection()?.removeAllRanges();
-    getSelection()?.addRange(range);
-  });
-  const selected = await page.evaluate(() => String(getSelection()));
+  await selectFirstBlock(body);
+  const selected = await selectedText(page);
   expect(selected.length).toBeGreaterThan(0);
   expect(selected.length).toBeLessThan(note.body.length);
   await page.keyboard.press('ControlOrMeta+C');
-  await expect
-    .poll(() =>
-      page.evaluate(() => (window as unknown as { __selectionCopied: string[] }).__selectionCopied),
-    )
-    .toEqual([selected]);
+  await expect.poll(() => selectionCopies(page)).toEqual([selected]);
 });
 
 test('contract: a long note shows its first lines; Show more expands it and the choice survives a tab switch', async ({

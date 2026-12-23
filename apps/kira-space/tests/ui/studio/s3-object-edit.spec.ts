@@ -1,6 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { PortSnapshot } from '../../ipc/support/types';
-import { expect, part, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test, webEval } from '../fixtures';
 import { contract } from '../support/contract';
 import { OBJECT_PATH, openS3Browse, S3_ID, s3Control } from './support/s3Fixture';
 import { openBrowseLeaf } from './support/tree';
@@ -87,7 +87,7 @@ async function stageEdit(page: import('@workbench/testing/ui/driver/api').UiPage
   await page.locator(`[data-testid="cell-editor-panel"] ${part('editor-lines')}`).click();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('new');
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await webEval(page, () => (document.activeElement as HTMLElement | null)?.blur());
   await expect(page.locator('[data-testid="keyvalue-object-edit-pending"]')).toBeVisible();
 }
 

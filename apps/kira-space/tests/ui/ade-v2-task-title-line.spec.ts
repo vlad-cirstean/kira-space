@@ -1,4 +1,4 @@
-import { expect, scroll, style, test, type UiPage } from './fixtures';
+import { expect, scroll, style, test, type UiPage, webEval } from './fixtures';
 import { adeBoardSnapshot, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 
@@ -25,7 +25,8 @@ async function expectClear(page: UiPage): Promise<void> {
 }
 
 const setFont = (page: UiPage, px: number) =>
-  page.evaluate(
+  webEval(
+    page,
     (v) => document.documentElement.style.setProperty('--kira-font-size', `${v}px`),
     px,
   );

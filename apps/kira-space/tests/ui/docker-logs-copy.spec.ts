@@ -1,4 +1,4 @@
-import { expect, scroll, studioTest as test } from './fixtures';
+import { expect, scroll, studioTest as test, webEval } from './fixtures';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
 import { openContainer, openDocker, setupDocker } from './studio/support/dockerFixture';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -40,7 +40,7 @@ test('docker logs: a live follow keeps the newest 20000 lines and a selection co
 
   const want = Array.from({ length: 5 }, (_, i) => `line ${TOTAL - CAP + 1 + i}`);
   await expect(rows.nth(4)).toHaveText(want[4] ?? '');
-  await page.evaluate(() => {
+  await webEval(page, () => {
     const els = document.querySelectorAll('[data-testid="docker-log-line"]');
     const range = document.createRange();
     range.setStartBefore(els[0] as Element);
@@ -50,7 +50,7 @@ test('docker logs: a live follow keeps the newest 20000 lines and a selection co
     sel?.addRange(range);
   });
   // WebKit refuses an ungestured clipboard read, so record the text the copy handler stores.
-  await page.evaluate(() => {
+  await webEval(page, () => {
     const w = window as unknown as { __copied: string[] };
     w.__copied = [];
     const orig = DataTransfer.prototype.setData;
@@ -61,9 +61,10 @@ test('docker logs: a live follow keeps the newest 20000 lines and a selection co
   });
   await page.keyboard.press('ControlOrMeta+C');
   await expect
-    .poll(() => page.evaluate(() => (window as unknown as { __copied: string[] }).__copied.length))
+    .poll(() => webEval(page, () => (window as unknown as { __copied: string[] }).__copied.length))
     .toBe(1);
-  const copied = await page.evaluate(
+  const copied = await webEval(
+    page,
     () => (window as unknown as { __copied: string[] }).__copied[0] ?? '',
   );
   expect(copied.trim().split(/\r?\n/)).toEqual(want);

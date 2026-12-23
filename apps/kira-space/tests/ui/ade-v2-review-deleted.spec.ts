@@ -1,4 +1,4 @@
-import { expect, part, reviewTest, type UiLocator, type UiPage } from './fixtures';
+import { expect, part, reviewTest, type UiLocator, type UiPage, windowEvent } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import {
@@ -120,8 +120,8 @@ reviewTest('a deleted file restored on disk switches to a diff', async ({ relaun
     worktree: { kind: 'found', text: 'gone.txt\nrestored\n', bytes: 17, limitBytes: 8_388_608 },
     contentHash: 'restored',
   });
-  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await windowEvent(page, 'blur');
+  await windowEvent(page, 'focus');
   const host = page.locator(t('repo-diff-editor'));
   await expect(host.locator(part('diff-modified'))).toHaveCount(1, { timeout: 15_000 });
   await expect(page.locator(t('repo-diff-deleted'))).toHaveCount(0);

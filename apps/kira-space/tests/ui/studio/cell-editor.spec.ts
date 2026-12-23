@@ -1,7 +1,7 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, part, scroll, style, studioTest as test } from '../fixtures';
+import { expect, part, scroll, stampNode, style, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import type { ControlLogEntry } from '../support/mockRuntime';
@@ -594,7 +594,7 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
 
   // MonacoHost creates its editor once in onMounted; a re-create would drop the marker below.
   const monacoRoot = panel.locator(`[data-testid="cell-editor-encoded"] ${part('editor')}`);
-  await monacoRoot.evaluate((el) => el.setAttribute('data-kira-p81-instance', 'pinned'));
+  await stampNode(monacoRoot, 'data-kira-p81-instance', 'pinned');
   await selectCell(page, 3, 'sample');
   await expect
     .poll(async () => (await panel.getAttribute('data-cell-key')) ?? '')
@@ -707,7 +707,7 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   await expect(panel).toHaveAttribute('data-detected', 'epochSeconds');
   const tsField = page.locator('[data-testid="cell-editor-timestamp-field"]');
   await expect(tsField).toBeVisible();
-  await expect(page.locator('input[type="datetime-local"]')).toHaveCount(0);
+  await expect(page.locator(`${part('native-datetime-input')}`)).toHaveCount(0);
 
   await tsField.fill('2030-06-15 12:30:15');
   await expect.poll(encodedText).toMatch(/^\d+$/);
@@ -887,7 +887,7 @@ test('cell editor — UUID generate, timestamp translate pane, hex/base64 decode
   await expect(panel).toHaveAttribute('data-read-only-reason', 'value-truncated');
   // Monaco has no contenteditable: read-only is `readonly` on its hidden `textarea.inputarea`.
   await expect(
-    page.locator('[data-testid="cell-editor-encoded"] textarea.inputarea'),
+    page.locator(`[data-testid="cell-editor-encoded"] ${part('editor-native-input')}`),
   ).toHaveAttribute('readonly', 'true');
   expect(await sharedEditorText(page.locator('[data-testid="cell-editor-encoded"]'))).not.toBe('');
   await gridCell(page, 3, 'big_text').dblclick();

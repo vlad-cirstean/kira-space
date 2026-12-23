@@ -1,6 +1,13 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { expect, part, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
+import {
+  expect,
+  part,
+  studioTest as test,
+  type UiLocator,
+  type UiPage,
+  webEval,
+} from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectionCreateArgs, createConnection, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -43,11 +50,11 @@ async function openDefinitionFromMenu(page: UiPage, path: string): Promise<void>
 }
 
 async function retainedBytes(page: UiPage): Promise<number> {
-  return page.evaluate(() => window.__kiraRetainedBytes?.() ?? -1);
+  return webEval(page, () => window.__kiraRetainedBytes?.() ?? -1);
 }
 
 async function retention(page: UiPage): Promise<unknown> {
-  return page.evaluate(() => window.__kiraRetention?.() ?? null);
+  return webEval(page, () => window.__kiraRetention?.() ?? null);
 }
 
 async function waitForGrid(page: UiPage): Promise<void> {
@@ -232,7 +239,7 @@ test('leak sweep — tab/store symmetry, connection delete purges the tree', { t
   await (await findRow(page, ORDER_ITEMS_PATH)).dblclick();
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(3);
 
-  expect(await page.evaluate(() => window.__kiraTreeConnectionIds?.())).toContain(CONN_A);
+  expect(await webEval(page, () => window.__kiraTreeConnectionIds?.())).toContain(CONN_A);
 
   await connectionRootRow(page, 'Leaks A').click({ button: 'right' });
   await page.click('[data-testid="menu-item-delete"]');

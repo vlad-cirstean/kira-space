@@ -1,5 +1,5 @@
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, scroll, studioTest as test } from '../fixtures';
+import { expect, scroll, studioTest as test, webEval } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
@@ -55,18 +55,18 @@ test('__kiraScrollTrace — inert until start(), documented shape on stop()', {
     )
     .toBeGreaterThan(200_000);
 
-  const hookShape = await page.evaluate(() => ({
+  const hookShape = await webEval(page, () => ({
     hasHook: typeof window.__kiraScrollTrace === 'object',
     hasStart: typeof window.__kiraScrollTrace?.start === 'function',
     hasStop: typeof window.__kiraScrollTrace?.stop === 'function',
   }));
   expect(hookShape).toEqual({ hasHook: true, hasStart: true, hasStop: true });
 
-  const stopBeforeStart = await page.evaluate(() => window.__kiraScrollTrace?.stop());
+  const stopBeforeStart = await webEval(page, () => window.__kiraScrollTrace?.stop());
   expect(stopBeforeStart).toBeNull();
 
-  await page.evaluate(() => window.__kiraScrollTrace?.start());
-  const result = await viewport.evaluate(async (el) => {
+  await webEval(page, () => window.__kiraScrollTrace?.start());
+  const result = await webEval(viewport, async (el) => {
     const total = Math.max(0, el.scrollHeight - el.clientHeight);
     for (let i = 1; i <= 5; i++) {
       el.scrollTop = Math.round((total * i) / 20);
@@ -95,11 +95,11 @@ test('__kiraScrollTrace — inert until start(), documented shape on stop()', {
   expect(typeof result?.summary.renderMs.p95).toBe('number');
   expect(typeof result?.summary.scrollEventsHistogram).toBe('object');
 
-  const secondStop = await page.evaluate(() => window.__kiraScrollTrace?.stop());
+  const secondStop = await webEval(page, () => window.__kiraScrollTrace?.stop());
   expect(secondStop).toBeNull();
 
   // start() again resets state. One evaluate: a round trip lets real frames land under load.
-  const freshResult = await page.evaluate(() => {
+  const freshResult = await webEval(page, () => {
     window.__kiraScrollTrace?.start();
     return window.__kiraScrollTrace?.stop();
   });

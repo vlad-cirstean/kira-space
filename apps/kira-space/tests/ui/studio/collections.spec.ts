@@ -1,6 +1,6 @@
 import { CHANNEL } from '@shared/protocol/events';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
@@ -89,13 +89,19 @@ test('collections — the tree renders and a request opens into the existing tab
   await expect(collectionRow(page, 'col-1')).toHaveAttribute('data-depth', '0');
   await expect(collectionRow(page, 'item-health')).toHaveAttribute('data-depth', '1');
 
-  await expect(collectionRow(page, 'item-health').locator('.method')).toHaveText('GET');
-  await expect(collectionRow(page, 'item-folder').locator('.method')).toHaveCount(0);
+  await expect(collectionRow(page, 'item-health').locator(`${part('method-label')}`)).toHaveText(
+    'GET',
+  );
+  await expect(collectionRow(page, 'item-folder').locator(`${part('method-label')}`)).toHaveCount(
+    0,
+  );
 
   await collectionRow(page, 'item-folder').locator('[data-testid="tree-twisty"]').click();
   await expect(collectionRow(page, 'item-create')).toBeVisible();
   await expect(collectionRow(page, 'item-create')).toHaveAttribute('data-depth', '2');
-  await expect(collectionRow(page, 'item-create').locator('.method')).toHaveText('POST');
+  await expect(collectionRow(page, 'item-create').locator(`${part('method-label')}`)).toHaveText(
+    'POST',
+  );
   await collectionRow(page, 'item-folder').locator('[data-testid="tree-twisty"]').click();
   await expect(collectionRow(page, 'item-create')).toHaveCount(0);
 
@@ -294,7 +300,9 @@ test('collections — search filters the tree, keeps ancestors, and restores the
   await expect(collectionRow(page, 'col-1')).toBeVisible();
   await expect(collectionRow(page, 'item-folder')).toBeVisible();
   await expect(collectionRow(page, 'item-health')).toHaveCount(0);
-  await expect(collectionRow(page, 'item-create').locator('mark')).toHaveText('Create');
+  await expect(collectionRow(page, 'item-create').locator(`${part('text-mark')}`)).toHaveText(
+    'Create',
+  );
 
   await page.fill('[data-testid="tree-search"]', 'healthz');
   await expect(collectionRow(page, 'item-health')).toBeVisible();

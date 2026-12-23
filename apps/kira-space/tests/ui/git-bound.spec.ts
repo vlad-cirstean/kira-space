@@ -1,7 +1,12 @@
 import { expect, part, test, type UiPage } from './fixtures';
 import { freezeClock, runCoalesceWindow } from './support/clock';
 import { contract } from './support/contract';
-import { gitBoundWindowKeys, gitStreamEmit, gitStreamRequests } from './support/gitStreamMock';
+import {
+  gitBoundWindowKeys,
+  gitStreamEmit,
+  gitStreamRequests,
+  pageWindowKey,
+} from './support/gitStreamMock';
 import {
   openPortGraph,
   PORT_REPO,
@@ -38,9 +43,7 @@ test('the repo view reads refs and opens its repo through GitService with the pa
   const requests = await gitStreamRequests(page);
   expect(requests).toContain('repo.open');
   expect(requests).toContain('refs.list');
-  const pageKey = await page.evaluate(
-    () => new URLSearchParams(location.search).get('window') ?? 'main',
-  );
+  const pageKey = await pageWindowKey(page);
   const keys = await gitBoundWindowKeys(page);
   expect(keys.length).toBeGreaterThan(0);
   expect(new Set(keys)).toEqual(new Set([pageKey]));

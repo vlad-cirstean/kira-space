@@ -1,4 +1,4 @@
-import { expect, test, type UiPage } from './fixtures';
+import { expect, part, test, type UiPage } from './fixtures';
 import { adeFixture, openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -59,7 +59,12 @@ test('fuzzy filter ranks and highlights', async ({ relaunch }) => {
     'data-testid',
     'ade-branch-option-feat/tracked',
   );
-  await expect(page.locator(option('feat/tracked')).locator('mark').first()).toBeVisible();
+  await expect(
+    page
+      .locator(option('feat/tracked'))
+      .locator(`${part('text-mark')}`)
+      .first(),
+  ).toBeVisible();
   await page.locator(t('ade-branch-search')).fill('sara');
   await expect(page.locator(ROWS)).toHaveCount(1);
   await expect(page.locator(option('feat/theirs'))).toBeVisible();

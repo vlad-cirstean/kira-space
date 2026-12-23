@@ -1,5 +1,5 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, style, studioTest as test } from '../fixtures';
+import { expect, part, style, studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
@@ -47,5 +47,5 @@ test('a connection colour bands its data view head and tree rows, and leaves the
   await expect(head).toHaveCSS('background-color', sky.rest);
   await expect(head.locator('[data-testid="conn-dot"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="toolbar-rail"]')).toHaveCount(0);
-  await expect(head.locator('.text-hue-sky').first()).toBeVisible();
+  await expect(head.locator(`${part('hue-icon-sky')}`).first()).toBeVisible();
 });

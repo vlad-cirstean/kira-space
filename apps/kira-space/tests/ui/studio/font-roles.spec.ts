@@ -109,9 +109,9 @@ test('font-roles — chrome renders in the interface font, and it differs from t
   expect(await style(runBtn, 'font-family')).toBe(uiFont);
 
   const row = await findRow(page, ORDER_ITEMS_PATH);
-  expect(await style(row.locator('.label'), 'font-family')).toBe(uiFont);
+  expect(await style(row.locator(`${part('tree-label')}`), 'font-family')).toBe(uiFont);
 
-  const tabTitle = page.locator('[data-testid="tab"] .tab-title').first();
+  const tabTitle = page.locator(`[data-testid="tab"] ${part('tab-title')}`).first();
   await expect(tabTitle).toBeVisible();
   expect(await style(tabTitle, 'font-family')).toBe(uiFont);
 

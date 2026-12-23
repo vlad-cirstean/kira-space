@@ -1,5 +1,15 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, part, scroll, style, apiTest as test, type UiLocator } from '../fixtures';
+import {
+  domClick,
+  expect,
+  parentElement,
+  part,
+  scroll,
+  style,
+  apiTest as test,
+  type UiLocator,
+  webEval,
+} from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { httpResponse, modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
@@ -28,7 +38,9 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
   const view = page.locator('[data-testid="http-request-view"]');
   await expect(view).toBeVisible();
 
-  await expect.poll(() => style(view.locator('.request-splitter'), 'box-shadow')).not.toBe('none');
+  await expect
+    .poll(() => style(view.locator(`${part('request-splitter')}`), 'box-shadow'))
+    .not.toBe('none');
 
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/users?limit=10');
   const paramRows = page.locator('[data-testid="http-param-row"]');
@@ -66,7 +78,7 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
 
   expect(control.log().some((e) => e.channel === IPC.tabsSave)).toBe(true);
 
-  const bodyEditor = page.locator('[data-testid="http-response-pane"] .response-body');
+  const bodyEditor = page.locator(`[data-testid="http-response-pane"] ${part('response-body')}`);
   await expect(bodyEditor.locator(part('editor-host'))).toBeVisible();
   expect(await editorText(bodyEditor)).toBe('{\n  "id": 1,\n  "name": "Ada"\n}');
 
@@ -371,10 +383,7 @@ test('Http request — deleting a header row does not scroll (D16 guard)', async
   ).resolves.toBe(0);
 
   const rows = table.locator('[data-testid="http-header-row"]');
-  await rows
-    .nth(20)
-    .locator('[data-testid="http-header-remove"]')
-    .evaluate((el: HTMLElement) => el.click());
+  await domClick(rows.nth(20).locator('[data-testid="http-header-remove"]'));
   await expect(rows).toHaveCount(30);
   await expect(
     scroll(table)
@@ -554,7 +563,7 @@ interface GrowMeasurement {
 }
 
 function measureGrowField(wrap: UiLocator): Promise<GrowMeasurement> {
-  return wrap.evaluate((wrapEl) => {
+  return webEval(wrap, (wrapEl) => {
     const textarea = wrapEl.querySelector('textarea') as HTMLTextAreaElement;
     const overlay = wrapEl.querySelector('.highlight-overlay') as HTMLElement;
     const textareaRect = textarea.getBoundingClientRect();
@@ -599,6 +608,39 @@ function measureGrowField(wrap: UiLocator): Promise<GrowMeasurement> {
   });
 }
 
+/** Viewport centre of the overlay's character at `charIndex`. */
+const charCentre = (wrap: UiLocator, charIndex: number) =>
+  webEval(
+    wrap,
+    (wrapEl, charIndex: number) => {
+      const overlay = wrapEl.querySelector('.highlight-overlay') as HTMLElement;
+      const walker = document.createTreeWalker(overlay, NodeFilter.SHOW_TEXT);
+      const textNodes: Text[] = [];
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) textNodes.push(n as Text);
+      let remaining = charIndex;
+      let node = textNodes[0];
+      let offset = 0;
+      for (const n of textNodes) {
+        if (remaining <= n.length) {
+          node = n;
+          offset = remaining;
+          break;
+        }
+        remaining -= n.length;
+      }
+      const range = document.createRange();
+      const end = Math.min(offset + 1, node.length);
+      range.setStart(node, offset);
+      range.setEnd(node, end);
+      const rect = range.getClientRects()[0];
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    },
+    charIndex,
+  );
+
+const selectionStartOf = (field: UiLocator) =>
+  webEval(field, (el: HTMLTextAreaElement) => el.selectionStart ?? 0);
+
 test('Http request — a grow field wraps its textarea and overlay onto the same lines', async ({
   relaunch,
 }) => {
@@ -609,11 +651,11 @@ test('Http request — a grow field wraps its textarea and overlay onto the same
   const firstRow = page.locator('[data-testid="http-header-row"]').first();
   await firstRow.locator('[data-testid="http-header-name"]').fill('X-Long');
   const valueField = firstRow.locator('[data-testid="http-header-value"]');
-  const wrap = valueField.locator('xpath=..');
+  const wrap = parentElement(valueField);
 
   let length = 40;
   await valueField.fill('x'.repeat(length));
-  await expect(wrap.locator('.highlight-overlay')).toBeVisible();
+  await expect(wrap.locator(`${part('highlight-overlay')}`)).toBeVisible();
   let measurement = await measureGrowField(wrap);
   while (measurement.lineCount < 3 && length < 1000) {
     length += 20;
@@ -631,35 +673,11 @@ test('Http request — a grow field wraps its textarea and overlay onto the same
   const line4Start = measurement.lineStarts[3] as number | undefined;
   const nearEndIndex = (line4Start ?? measurement.lineStarts[2] + 1) - 1;
 
-  const click = await wrap.evaluate((wrapEl, charIndex: number) => {
-    const overlay = wrapEl.querySelector('.highlight-overlay') as HTMLElement;
-    const walker = document.createTreeWalker(overlay, NodeFilter.SHOW_TEXT);
-    const textNodes: Text[] = [];
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) textNodes.push(n as Text);
-    let remaining = charIndex;
-    let node = textNodes[0];
-    let offset = 0;
-    for (const n of textNodes) {
-      if (remaining <= n.length) {
-        node = n;
-        offset = remaining;
-        break;
-      }
-      remaining -= n.length;
-    }
-    const range = document.createRange();
-    const end = Math.min(offset + 1, node.length);
-    range.setStart(node, offset);
-    range.setEnd(node, end);
-    const rect = range.getClientRects()[0];
-    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-  }, nearEndIndex);
+  const click = await charCentre(wrap, nearEndIndex);
 
   await page.mouse.click(click.x, click.y);
 
-  const selectionStart = await valueField.evaluate(
-    (el: HTMLTextAreaElement) => el.selectionStart ?? 0,
-  );
+  const selectionStart = await selectionStartOf(valueField);
   expect(selectionStart).toBeGreaterThanOrEqual(line3Start);
   if (line4Start !== undefined) expect(selectionStart).toBeLessThan(line4Start);
 });

@@ -7,6 +7,7 @@ import {
   type UiLocator,
   type UiPage,
   style as uiStyle,
+  webEval,
 } from './fixtures';
 import {
   adeBoard,
@@ -133,7 +134,7 @@ test('weekend bands carry the hatched pattern; workdays do not', { tag: '@web' }
   expect(await image(weekend.first())).toContain('repeating-linear-gradient');
   expect(await image(weekend.first())).toContain('rgb(50, 50, 55)');
   expect(await image(bandOf(page, 0))).toBe('none');
-  const rowHeight = await page.evaluate(() =>
+  const rowHeight = await webEval(page, () =>
     Number.parseFloat(
       getComputedStyle(document.documentElement).getPropertyValue('--kira-row-height'),
     ),
@@ -510,7 +511,7 @@ test('a card is a 6px rounded box with a 1px edge in its task colour on the plan
   expect(style.topColor).toBe(style.leftColor);
   expect(style.topColor).toBe(bandOfTask('T_search').rest);
   const [chrome, plan] = await Promise.all([
-    page.evaluate(() => {
+    webEval(page, () => {
       const span = document.createElement('span');
       span.style.color = 'var(--kira-bg-chrome)';
       document.body.appendChild(span);
@@ -599,7 +600,7 @@ test('pressing a card shows no ring, border or outline; keyboard focus still rin
   tag: '@web',
 }, async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
-  const focusColor = await page.evaluate(() => {
+  const focusColor = await webEval(page, () => {
     const span = document.createElement('span');
     span.style.color = 'var(--kira-focus)';
     document.body.appendChild(span);

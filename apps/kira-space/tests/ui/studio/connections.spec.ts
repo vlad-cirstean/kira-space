@@ -86,7 +86,7 @@ test('connection menu and lifecycle over files', async ({ relaunch }) => {
     'data-state',
     'unchecked',
   );
-  await expect(pgCard.locator('svg.icon')).toHaveAttribute('width', '16');
+  await expect(pgCard.locator(`${part('kind-icon')}`)).toHaveAttribute('width', '16');
   await pgCard.click();
   await page.fill('[data-testid="new-connection-name"]', 'Test PG');
   await page.click('[data-testid="new-connection-create"]');

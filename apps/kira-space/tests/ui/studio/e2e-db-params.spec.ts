@@ -1,6 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
@@ -38,9 +38,9 @@ test('contract: the write card pairs ? 1 with the kept text, quote and statement
   await expect(row.locator('[data-testid="kept-value-preview"]')).toContainText('drop table');
   const params = card.locator('[data-testid="db-approval-params"]');
   await expect(params.locator('[data-testid="db-approval-param-0-placeholder"]')).toHaveText('? 1');
-  await expect(params.locator('[data-testid="db-approval-param-0-value"] mark')).toHaveText(
-    '{{plain.word}}',
-  );
+  await expect(
+    params.locator(`[data-testid="db-approval-param-0-value"] ${part('text-mark')}`),
+  ).toHaveText('{{plain.word}}');
 });
 
 test('contract: Approve answers the item id', async ({ relaunch }) => {

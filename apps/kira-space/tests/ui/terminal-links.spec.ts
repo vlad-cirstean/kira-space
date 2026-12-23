@@ -1,5 +1,5 @@
 import { registerTerminalLinkScenarios } from '@workbench/testing/ui/scenarios/terminalLinks';
-import { expect, part, settle, test } from './fixtures';
+import { expect, part, settle, test, webEval } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -28,7 +28,7 @@ test('container resizes that keep the grid send no resize; a real change sends o
   await expect(host.locator(part('terminal-rows'))).toBeVisible();
   await expect.poll(() => calls(control, IPC.terminalOpen)).toHaveLength(1);
 
-  await host.evaluate(async (el) => {
+  await webEval(host, async (el) => {
     const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
     for (let i = 0; i < 6; i++) {
       el.style.paddingRight = i % 2 === 0 ? '1px' : '0px';
@@ -39,7 +39,7 @@ test('container resizes that keep the grid send no resize; a real change sends o
   await settle(page, 'a resize from the padding jitter would be sent within the debounce', 400);
   expect(calls(control, IPC.terminalResize)).toHaveLength(0);
 
-  await host.evaluate((el) => {
+  await webEval(host, (el) => {
     el.style.marginRight = '300px';
   });
   await expect.poll(() => calls(control, IPC.terminalResize)).toHaveLength(1);

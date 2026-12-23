@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, test, webEval } from './fixtures';
 import { openReviewListing, SHA_A } from './support/gitUiPortFixtures';
 
 // One geometry case per floating mechanism of the shared git-ui stack (tooltip, dropdown menu,
@@ -12,26 +12,32 @@ async function expandedRow(relaunch: Parameters<typeof openReviewListing>[0]) {
   return page;
 }
 
-test('a tooltip flips above a trigger with no room below @web', async ({ relaunch }) => {
+test('a tooltip flips above a trigger with no room below', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const page = await expandedRow(relaunch);
   const { height } = page.viewportSize() ?? { height: 720 };
 
   const tree = page.locator('[data-testid="file-tree"] [role="tree"]');
   await expect(tree).toBeVisible();
-  await tree.evaluate((container, top) => {
-    const btn = document.createElement('button');
-    btn.id = 'geometry-tooltip-trigger';
-    btn.textContent = 'x';
-    btn.setAttribute('data-kira-tip', 'Geometry test tooltip');
-    Object.assign(btn.style, {
-      position: 'fixed',
-      top: `${top}px`,
-      left: '400px',
-      width: '20px',
-      height: '20px',
-    });
-    container.appendChild(btn);
-  }, height - 24);
+  await webEval(
+    tree,
+    (container, top) => {
+      const btn = document.createElement('button');
+      btn.id = 'geometry-tooltip-trigger';
+      btn.textContent = 'x';
+      btn.setAttribute('data-kira-tip', 'Geometry test tooltip');
+      Object.assign(btn.style, {
+        position: 'fixed',
+        top: `${top}px`,
+        left: '400px',
+        width: '20px',
+        height: '20px',
+      });
+      container.appendChild(btn);
+    },
+    height - 24,
+  );
 
   const trigger = page.locator('#geometry-tooltip-trigger');
   await trigger.focus();

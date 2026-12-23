@@ -1,5 +1,5 @@
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test, type UiPage } from '../fixtures';
+import { expect, part, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { primaryChord } from './support/chord';
@@ -72,7 +72,10 @@ async function copyRows(page: UiPage, browserName: string, id: string): Promise<
 
 async function keyboardCopy(page: UiPage, browserName: string): Promise<string> {
   await clipboardReset(page, browserName);
-  await page.locator('[data-testid="data-grid"] .kira-sg > [tabindex="0"]').first().focus();
+  await page
+    .locator(`[data-testid="data-grid"] ${part('grid-focus')}`)
+    .first()
+    .focus();
   await page.keyboard.press(await primaryChord(page, 'c'));
   return clipboardRead(page, browserName);
 }

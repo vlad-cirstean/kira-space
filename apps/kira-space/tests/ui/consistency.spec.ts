@@ -1,6 +1,15 @@
 import { defaultLayout } from '@shared/domain/layout';
 import { installDockerMocks } from '../../../../packages/docker-ui/src/testing/ui/dockerMock';
-import { expect, part, studioTest, style, test, type UiLocator, type UiPage } from './fixtures';
+import {
+  codicon,
+  expect,
+  part,
+  studioTest,
+  style,
+  test,
+  type UiLocator,
+  type UiPage,
+} from './fixtures';
 import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { PG_CONN } from './studio/support/copyScenarios';
 import { openExecPane, settingsWith } from './studio/support/execPane';
@@ -102,9 +111,7 @@ test('the menu find event focuses the open diff find widget', async ({ relaunch 
     .click();
   await waitForWailsListener(page, IPC.viewFind);
   await emitWailsEvent(page, IPC.viewFind, undefined);
-  await expect(
-    page.locator(`${part('editor')} ${part('find-widget')}.visible`).first(),
-  ).toBeVisible();
+  await expect(page.locator(`${part('editor')} ${part('find-widget-open')}`).first()).toBeVisible();
 });
 
 test('the ADE panel width comes back from the stored layout', async ({ relaunch }) => {
@@ -246,11 +253,11 @@ studioTest.describe('databases module', () => {
     await expect(panel.locator('[data-testid="query-error"]')).toContainText('database is locked');
     await expect(panel.locator('[data-testid="query-retry"]')).toHaveText('Retry');
     const failure = panel.locator('[data-testid="query-error"]');
-    await expect(failure.locator('[data-slot="empty-icon"] .codicon')).toHaveCSS(
+    await expect(failure.locator(`[data-slot="empty-icon"] ${codicon()}`)).toHaveCSS(
       'font-size',
       '24px',
     );
-    await expect(failure.locator('.text-error')).toHaveCount(0);
+    await expect(failure.locator(`${part('error-tone')}`)).toHaveCount(0);
   });
 
   studioTest(
@@ -323,7 +330,7 @@ studioTest.describe('databases module', () => {
       await modeTab(page, 'docker').click();
       await expect(
         page.locator(
-          '[data-testid="docker-panel"] [data-testid="query-loading"] .codicon.animate-spin',
+          `[data-testid="docker-panel"] [data-testid="query-loading"] ${codicon()}${part('spinning')}`,
         ),
       ).toBeVisible();
     },
@@ -375,8 +382,7 @@ studioTest.describe('databases module', () => {
     await expect(collections.getByRole('button', { includeHidden: true })).toHaveCount(0);
   });
 
-  const icon = (el: UiLocator, name: string) =>
-    expect(el.locator(`.codicon-${name}`)).toBeVisible();
+  const icon = (el: UiLocator, name: string) => expect(el.locator(codicon(name))).toBeVisible();
 
   studioTest('delete is trash in the connection menu', async ({ relaunch }) => {
     const { window: page } = await relaunch({

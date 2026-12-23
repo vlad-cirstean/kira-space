@@ -1,5 +1,5 @@
 import { defaultSettings, defaultSettings as spaceDefaults } from '../../support/appConstants';
-import { expect, studioTest as test, type UiPage } from '../fixtures';
+import { expect, studioTest as test, type UiPage, webEval } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { openSettings } from './support/settings';
 
@@ -15,7 +15,7 @@ function densityButton(page: UiPage, density: 'compact' | 'comfortable') {
 }
 
 function rowHeightVar(page: UiPage): Promise<string> {
-  return page.evaluate(() => document.documentElement.style.getPropertyValue('--kira-row-height'));
+  return webEval(page, () => document.documentElement.style.getPropertyValue('--kira-row-height'));
 }
 
 function settingsSetCalls(control: { log(): { channel: string; args: unknown }[] }) {

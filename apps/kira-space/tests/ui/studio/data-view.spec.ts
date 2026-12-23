@@ -2,7 +2,7 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import { boxCenter, sortableHover } from '@workbench/testing/ui/drag';
 import type { ControlSnapshot, LogicalPage } from '../../ipc/support/types';
 import { MD5_ROWS } from '../../support/seeds/md5Rows';
-import { expect, part, scroll, studioTest as test, type UiPage } from '../fixtures';
+import { expect, part, scroll, studioTest as test, type UiPage, webEval } from '../fixtures';
 import { dbOp } from '../support/dbOps';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
@@ -617,6 +617,28 @@ async function readOpsCount(
   return (await stream.ops()).filter((o) => o.op === op).length;
 }
 
+/** The current search match's text colour, and `--kira-bg` resolved. */
+const currentMatchColours = (page: UiPage) =>
+  webEval(page, () => {
+    const el = document.querySelector('.search-match-current');
+    const probe = document.createElement('div');
+    probe.style.color = 'var(--kira-bg)';
+    document.body.appendChild(probe);
+    const resolved: [string | null, string] = [
+      el ? getComputedStyle(el).color : null,
+      getComputedStyle(probe).color,
+    ];
+    probe.remove();
+    return resolved;
+  });
+
+// `data-row` lives on the row, not the cell: read the number from the closest row ancestor.
+const currentMatchRow = (page: UiPage) =>
+  webEval(page.locator(`${part('grid-search-match-current')}`), (el) => {
+    const rowEl = el.closest('[data-testid="grid-row"]');
+    return Number(rowEl?.getAttribute('data-row') ?? Number.NaN);
+  });
+
 test('data view — pagination, count, projection, sort, filter, search, stop, NULLs', async ({
   relaunch,
   consoleErrors,
@@ -904,21 +926,10 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
 
   await page.click('[data-testid="search-next"]');
   await expect(page.locator('[data-testid="search-count"]')).toContainText('2 of 3');
-  await expect(page.locator('.search-match-current')).toBeVisible();
+  await expect(page.locator(`${part('grid-search-match-current')}`)).toBeVisible();
   // Contrast guard: `.search-match-current` needs `color: var(--kira-bg)` or inherited light-grey
   // text sits at ~1.45:1 on the navigated cell.
-  const [matchColor, bgTokenColor] = await page.evaluate(() => {
-    const el = document.querySelector('.search-match-current');
-    const probe = document.createElement('div');
-    probe.style.color = 'var(--kira-bg)';
-    document.body.appendChild(probe);
-    const resolved: [string | null, string] = [
-      el ? getComputedStyle(el).color : null,
-      getComputedStyle(probe).color,
-    ];
-    probe.remove();
-    return resolved;
-  });
+  const [matchColor, bgTokenColor] = await currentMatchColours(page);
   expect(matchColor).toBe(bgTokenColor);
 
   await gridCell(page, 1, 'id').click();
@@ -980,7 +991,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.click('[data-testid="search-regex"]');
   await page.fill('[data-testid="search-input"]', '^9999$'); // id=9999 — one row, near the bottom
 
-  await expect(page.locator('.search-match')).toBeVisible({ timeout: 2_000 });
+  await expect(page.locator(`${part('grid-search-match')}`)).toBeVisible({ timeout: 2_000 });
 
   await filterToggle.click();
   await expect(page.locator('[data-testid="search-count"]')).toContainText('1 of 1', {
@@ -999,10 +1010,7 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   for (let i = 0; i < 3; i++) {
     // `data-row` lives on the `.slick-row`, not the cell: read the row number from the closest row
     // ancestor.
-    const row = await page.locator('.search-match-current').evaluate((el) => {
-      const rowEl = el.closest('[data-testid="grid-row"]');
-      return Number(rowEl?.getAttribute('data-row') ?? Number.NaN);
-    });
+    const row = await currentMatchRow(page);
     expect(row).toBeGreaterThan(lastMatchRow);
     lastMatchRow = row;
     await page.click('[data-testid="search-next"]');

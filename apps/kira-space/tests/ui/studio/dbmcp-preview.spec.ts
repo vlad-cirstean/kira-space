@@ -1,7 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import { defaultSettings } from '../../support/appConstants';
-import { expect, scroll, studioTest as test } from '../fixtures';
+import { expect, part, scroll, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
@@ -123,7 +123,7 @@ test('contract: a click expands a row in place and a second click collapses it',
   const note = first.locator('[data-col="1"]');
   await expect(first).toHaveAttribute('aria-expanded', 'false');
   expect(
-    await scroll(note.locator('span.truncate'))
+    await scroll(note.locator(`${part('truncated-text')}`))
       .read()
       .then((s) => s.width > s.clientWidth),
   ).toBe(true);
@@ -197,7 +197,7 @@ test('contract: the full value opens in a popover with Copy, shown and copied as
   await expand.click();
   const popover = page.locator('[data-testid="db-mcp-preview-cell"]');
   await expect(popover).toContainText('meta · row 2');
-  await expect(popover.locator('pre')).toHaveText(JSON_CELL);
+  await expect(popover.locator(`${part('popover-text')}`)).toHaveText(JSON_CELL);
   await popover.locator('[data-testid="db-mcp-preview-cell-copy"]').click();
   await expect.poll(() => lastClipboardWrite(page)).toBe(JSON_CELL);
   await page.keyboard.press('Escape');
@@ -223,10 +223,10 @@ test('contract: the chevron and expand controls are buttons in the Tab order', a
   const { page, rows } = await openBig(relaunch);
   const chevron = rows.first().locator('[data-testid="db-mcp-preview-row-toggle"]');
   const expand = rows.first().locator('[data-testid="db-mcp-preview-expand"]');
-  await expect(chevron.and(page.getByRole('button'))).toHaveCount(1);
+  await expect(chevron).toHaveJSProperty('tagName', 'BUTTON');
   await chevron.focus();
   await expect(expand).toHaveCount(1);
-  await expect(expand.and(page.getByRole('button'))).toHaveCount(1);
+  await expect(expand).toHaveJSProperty('tagName', 'BUTTON');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(expand).toBeFocused();
@@ -318,6 +318,10 @@ test('contract: the statement in Details is syntax highlighted', async ({ relaun
   await pushApprovals(page, [item]);
   await page.click('[data-testid="approval-details-toggle"]');
   await expect(
-    page.locator('[data-testid="db-mcp-preview-statement"] [data-colorized] span').first(),
+    page
+      .locator(
+        `[data-testid="db-mcp-preview-statement"] [data-colorized] ${part('colorized-token')}`,
+      )
+      .first(),
   ).toBeVisible();
 });

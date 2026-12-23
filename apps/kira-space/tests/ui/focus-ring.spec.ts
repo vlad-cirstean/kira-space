@@ -1,9 +1,9 @@
-import { expect, test } from './fixtures';
+import { expect, test, webEval } from './fixtures';
 
 async function resolveFocusColor(
   window: import('@workbench/testing/ui/driver/api').UiPage,
 ): Promise<string> {
-  return window.evaluate(() => {
+  return webEval(window, () => {
     const span = document.createElement('span');
     span.style.color = 'var(--kira-focus)';
     document.body.appendChild(span);
@@ -21,7 +21,7 @@ async function tabUntilTestId(
   const cap = 30;
   for (let i = 0; i < cap; i++) {
     await window.keyboard.press('Tab');
-    const current = await window.evaluate(() =>
+    const current = await webEval(window, () =>
       document.activeElement?.getAttribute('data-testid'),
     );
     if (current === testid) return;
@@ -41,9 +41,9 @@ test('settings dialog Input and Button focus rings never animate', { tag: '@web'
 
   // Blur first: the dialog auto-focuses its first field, and a no-op focus() would false-pass.
   const input = window.locator('[data-testid="settings-git-path"]');
-  await window.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await expect.poll(() => input.evaluate((el) => el.getAnimations().length)).toBe(0);
-  const inputSample = await input.evaluate((el) => {
+  await webEval(window, () => (document.activeElement as HTMLElement | null)?.blur());
+  await expect.poll(() => webEval(input, (el) => el.getAnimations().length)).toBe(0);
+  const inputSample = await webEval(input, (el) => {
     (el as HTMLElement).focus();
     const outlineTransitions: string[] = [];
     for (const animation of el.getAnimations()) {
@@ -61,7 +61,7 @@ test('settings dialog Input and Button focus rings never animate', { tag: '@web'
   expect(inputSample.outlineTransitions).toEqual([]);
 
   await tabUntilTestId(window, 'settings-save');
-  const buttonSample = await window.evaluate(() => {
+  const buttonSample = await webEval(window, () => {
     const el = document.activeElement as HTMLElement;
     const outlineTransitions: string[] = [];
     for (const animation of el.getAnimations()) {

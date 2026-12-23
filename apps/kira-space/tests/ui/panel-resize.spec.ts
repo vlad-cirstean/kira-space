@@ -3,7 +3,7 @@ import {
   expectIdle,
   openDock,
 } from '../../../../packages/workbench/src/testing/ui/panelResize';
-import { expect, test, type UiPage } from './fixtures';
+import { expect, test, type UiPage, webEval } from './fixtures';
 import { openPlan, selectTask } from './support/adeV2';
 
 const PROJECT_HANDLE = '.workbench-shell [data-slot="resizable-handle"]';
@@ -87,7 +87,7 @@ test('project panel handle: a release the splitter never sees still ends the dra
   await page.mouse.move(at.x, at.y);
   await page.mouse.down();
   await page.mouse.move(at.x + 30, at.y, { steps: 3 });
-  await page.evaluate(() => {
+  await webEval(page, () => {
     window.addEventListener('mouseup', (e) => e.stopImmediatePropagation(), {
       capture: true,
       once: true,

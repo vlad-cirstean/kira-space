@@ -1,5 +1,5 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { codicon, expect, part, studioTest as test, webEvalAll } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
 import {
@@ -95,11 +95,12 @@ test('docker origin icons are codicons, not lucide svgs', { tag: '@web' }, async
 
   const icon = page.locator('[data-testid="docker-group-icon"]').first();
   await expect(icon).toBeVisible();
-  await expect(icon.locator('.codicon')).toBeVisible();
+  await expect(icon.locator(`${codicon()}`)).toBeVisible();
   // shadcn's checkbox draws its check mark with lucide; every other glyph is a codicon.
-  const stray = await page
-    .locator('[data-testid="docker-panel"] svg.lucide')
-    .evaluateAll((els) => els.filter((el) => !el.closest('[data-slot^="checkbox"]')).length);
+  const stray = await webEvalAll(
+    page.locator(`[data-testid="docker-panel"] ${part('lucide-icon')}`),
+    (els) => els.filter((el) => !el.closest('[data-slot^="checkbox"]')).length,
+  );
   expect(stray).toBe(0);
 });
 

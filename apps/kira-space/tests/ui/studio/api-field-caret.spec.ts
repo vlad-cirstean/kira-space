@@ -1,5 +1,5 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, scroll, apiTest as test, type UiLocator, type UiPage } from '../fixtures';
+import { expect, scroll, apiTest as test, type UiLocator, type UiPage, webEval } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { grpcTab, openHttpModeAndNewRequest } from './support/apiMode';
 
@@ -90,8 +90,8 @@ const GRPC_CONTROL: ControlSnapshot[] = [
 async function caretWalk(page: UiPage, field: UiLocator): Promise<void> {
   const expected = await field.inputValue();
   await field.focus();
-  await field.evaluate((el: HTMLInputElement | HTMLTextAreaElement) => el.setSelectionRange(0, 0));
-  const sel = () => field.evaluate((el: HTMLInputElement) => el.selectionStart);
+  await webEval(field, (el: HTMLInputElement | HTMLTextAreaElement) => el.setSelectionRange(0, 0));
+  const sel = () => webEval(field, (el: HTMLInputElement) => el.selectionStart);
   for (let i = 0; i < expected.length; i++) {
     await page.keyboard.press('ArrowRight');
     expect(await sel()).toBe(i + 1);
@@ -104,7 +104,7 @@ async function caretWalk(page: UiPage, field: UiLocator): Promise<void> {
 }
 
 async function ownership(field: UiLocator): Promise<void> {
-  const m = await field.evaluate((el) => {
+  const m = await webEval(field, (el) => {
     const wrap = el.parentElement as HTMLElement;
     const overlay = wrap.querySelector('.highlight-overlay') as HTMLElement;
     const unknown = overlay.querySelector('.kira-ed-var-unknown') as HTMLElement;
@@ -166,10 +166,10 @@ test('multi-line cell keeps native Up/Down; one-line cell still steps rows', {
   await openHttpModeAndNewRequest(page);
   const field = await headerValue(page, 'a\nb');
   await field.focus();
-  await field.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(3, 3));
+  await webEval(field, (el: HTMLTextAreaElement) => el.setSelectionRange(3, 3));
   await page.keyboard.press('ArrowUp');
   await expect(field).toBeFocused();
-  expect(await field.evaluate((el: HTMLTextAreaElement) => el.selectionStart)).toBeLessThanOrEqual(
+  expect(await webEval(field, (el: HTMLTextAreaElement) => el.selectionStart)).toBeLessThanOrEqual(
     1,
   );
 

@@ -161,7 +161,7 @@ test('Http raw — a stored entry reconstructs its raw view (P18 D8)', async ({ 
   expect(await editorText(responseEditor)).toContain('{"id":1,"name":"Ada"}');
 
   await page.click('[data-testid="http-response-pane-body"]');
-  const bodyEditor = page.locator('[data-testid="http-response-pane"] .response-body');
+  const bodyEditor = page.locator(`[data-testid="http-response-pane"] ${part('response-body')}`);
   await expect(bodyEditor.locator(part('editor-host'))).toBeVisible();
   expect(await editorText(bodyEditor)).toBe('{\n  "id": 1,\n  "name": "Ada"\n}');
 });

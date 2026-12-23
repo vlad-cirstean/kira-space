@@ -1,5 +1,13 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, part, apiTest as test, style as uiStyle } from '../fixtures';
+import {
+  codicon,
+  expect,
+  offsetHeight,
+  part,
+  apiTest as test,
+  style as uiStyle,
+  webEval,
+} from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import {
@@ -27,7 +35,7 @@ test('collections empty state has no duplicate action buttons (D6)', async ({ re
   await expect(page.locator('[data-testid="new-collection"]')).toBeVisible();
   await expect(page.locator('[data-testid="import-collection"]')).toHaveCount(0);
   await expect(
-    page.locator('.side-empty [data-slot="button"][data-variant^="dialog"]'),
+    page.locator(`${part('side-empty')} [data-slot="button"][data-variant^="dialog"]`),
   ).toHaveCount(0);
 });
 
@@ -282,7 +290,7 @@ test('the URL field paints a resolved reference and an unknown one differently',
 
   await page.fill('[data-testid="http-url"]', 'https://{{base_url}}/v1?missing={{not_defined}}');
 
-  const overlay = page.locator('.url-field .highlight-overlay');
+  const overlay = page.locator(`${part('url-field')} ${part('highlight-overlay')}`);
   await expect(overlay.locator(part('editor-var'))).toHaveCount(1);
   await expect(overlay.locator(part('editor-var-unknown'))).toHaveCount(1);
 });
@@ -298,7 +306,7 @@ test('hovering a resolved reference shows its value; hovering a secret never doe
 
   await page.fill('[data-testid="http-url"]', 'https://{{base_url}}/{{api_key}}');
 
-  const resolvedSpan = page.locator(`.url-field ${part('editor-var')}`);
+  const resolvedSpan = page.locator(`${part('url-field')} ${part('editor-var')}`);
   await expect(resolvedSpan).toHaveCount(1);
   const resolvedBox = await stableBoundingBox(resolvedSpan);
   await page.mouse.move(
@@ -313,7 +321,7 @@ test('hovering a resolved reference shows its value; hovering a secret never doe
   await page.mouse.move(0, 0);
   await expect(hover).toHaveCount(0);
 
-  const secretSpan = page.locator(`.url-field ${part('editor-var-secret')}`);
+  const secretSpan = page.locator(`${part('url-field')} ${part('editor-var-secret')}`);
   await expect(secretSpan).toHaveCount(1);
   const secretBox = await secretSpan.boundingBox();
   if (!secretBox) throw new Error('secret reference span has no box');
@@ -359,7 +367,7 @@ test('the request body: a resolved {{variable}} has a colour of its own, hovers,
   await expect(unknownSpan).toHaveCSS('color', 'rgb(213, 180, 73)');
   let keyColor = '';
   const readKeyColor = (): Promise<string> =>
-    body.evaluate((el) => {
+    webEval(body, (el) => {
       for (const node of el.querySelectorAll('.view-lines span')) {
         if (
           node.classList.contains('kira-ed-var') ||
@@ -540,9 +548,9 @@ test('http-method-select and http-url report the same height (D6)', async ({ rel
     .locator('[data-testid="http-method-select"]')
     .boundingBox()
     .then((b) => Math.round(b?.height ?? Number.NaN));
-  const urlBoxHeight = await page
-    .locator('.p-input:has([data-testid="http-url"])')
-    .evaluate((el) => (el as HTMLElement).offsetHeight);
+  const urlBoxHeight = await offsetHeight(
+    page.locator(`${part('field-box')}:has([data-testid="http-url"])`),
+  );
   expect(urlBoxHeight).toBe(methodHeight);
 });
 
@@ -556,26 +564,30 @@ test('a placeholder is muted text, and the elapsed caption is secondary (muted) 
   ];
   const { window: page } = await relaunch({ control: CONTROL });
 
-  const [placeholderColor, mutedToken] = await page.evaluate(() => {
+  const [placeholderColor, mutedToken] = await webEval(page, () => {
     const input = document.querySelector('[data-testid="http-url"]') as HTMLElement;
     const cs = getComputedStyle(input, '::placeholder');
     const root = getComputedStyle(document.documentElement);
     return [cs.color, root.getPropertyValue('--kira-fg-muted').trim()];
   });
   expect(placeholderColor).not.toBe('');
-  const mutedRgb = await page.evaluate((hex) => {
-    const probe = document.createElement('span');
-    probe.style.color = hex;
-    document.body.appendChild(probe);
-    const rgb = getComputedStyle(probe).color;
-    probe.remove();
-    return rgb;
-  }, mutedToken);
+  const mutedRgb = await webEval(
+    page,
+    (hex) => {
+      const probe = document.createElement('span');
+      probe.style.color = hex;
+      document.body.appendChild(probe);
+      const rgb = getComputedStyle(probe).color;
+      probe.remove();
+      return rgb;
+    },
+    mutedToken,
+  );
   expect(placeholderColor).toBe(mutedRgb);
 
   await page.click('[data-testid="http-send"]');
   await expect(page.locator('[data-testid="http-elapsed"]')).toBeVisible();
-  const [dimColor, mutedElapsedRgb] = await page.evaluate(() => {
+  const [dimColor, mutedElapsedRgb] = await webEval(page, () => {
     const el = document.querySelector('[data-testid="http-elapsed"]') as HTMLElement;
     const probe = document.createElement('span');
     probe.style.color = getComputedStyle(document.documentElement)
@@ -616,8 +628,8 @@ test('the response find bar counts and steps through matches, and Escape clears 
   await expect(page.locator('[data-testid="http-find-bar"]')).toBeVisible();
 
   const findBarBox = await page.locator('[data-testid="http-find-bar"]').boundingBox();
-  const toolbarBox = await page.locator('.response-status-row').boundingBox();
-  const bodyBox = await page.locator('.response-body').boundingBox();
+  const toolbarBox = await page.locator(`${part('response-status-row')}`).boundingBox();
+  const bodyBox = await page.locator(`${part('response-body')}`).boundingBox();
   if (!findBarBox || !toolbarBox || !bodyBox) {
     throw new Error('http-find-bar, response-status-row or response-body has no bounding box');
   }
@@ -742,7 +754,7 @@ test('the URL field paints a piped reference resolved and an unrecognised transf
     'https://{{base_url | base64}}/v1?x={{base_url | nope}}',
   );
 
-  const overlay = page.locator('.url-field .highlight-overlay');
+  const overlay = page.locator(`${part('url-field')} ${part('highlight-overlay')}`);
   await expect(overlay.locator(part('editor-var'))).toHaveCount(1);
   await expect(overlay.locator(part('editor-var-unknown'))).toHaveCount(1);
 });
@@ -758,7 +770,7 @@ test("hovering a piped secret names the transform and shows no value (Â§5's UI-h
 
   await page.fill('[data-testid="http-url"]', 'https://{{base_url}}/{{api_key | base64}}');
 
-  const secretSpan = page.locator(`.url-field ${part('editor-var-secret')}`);
+  const secretSpan = page.locator(`${part('url-field')} ${part('editor-var-secret')}`);
   await expect(secretSpan).toHaveCount(1);
   const secretBox = await secretSpan.boundingBox();
   if (!secretBox) throw new Error('secret reference span has no box');
@@ -812,7 +824,9 @@ test('the method select opens an app-drawn menu, and PATCH gets its own colour, 
   const trigger = page.locator('[data-testid="http-method-select"]');
   await trigger.click();
   await expect(page.locator('[data-testid="method-menu"]')).toBeVisible();
-  await expect(page.locator('[data-testid="method-menu-item-GET"] .codicon-check')).toHaveCount(1);
+  await expect(
+    page.locator(`[data-testid="method-menu-item-GET"] ${codicon('check')}`),
+  ).toHaveCount(1);
 
   await page.click('[data-testid="method-menu-item-PATCH"]');
   await expect(page.locator('[data-testid="method-menu"]')).toHaveCount(0);
@@ -1017,7 +1031,7 @@ test('the gRPC target paints a resolved reference and an unknown one differently
 
   await page.fill('[data-testid="grpc-target"]', '{{target}}/{{not_defined}}');
 
-  const overlay = page.locator('.grpc-target-field .highlight-overlay');
+  const overlay = page.locator(`${part('grpc-target-field')} ${part('highlight-overlay')}`);
   await expect(overlay.locator(part('editor-var'))).toHaveCount(1);
   await expect(overlay.locator(part('editor-var-unknown'))).toHaveCount(1);
 });
@@ -1069,9 +1083,9 @@ test('the environment select opens an app-drawn menu carrying each environmentâ€
   await expect(select.locator('[data-testid="conn-dot"]')).toHaveCount(0);
 
   const selectHeight = await select.boundingBox().then((b) => Math.round(b?.height ?? Number.NaN));
-  const urlBoxHeight = await page
-    .locator('.p-input:has([data-testid="http-url"])')
-    .evaluate((el) => (el as HTMLElement).offsetHeight);
+  const urlBoxHeight = await offsetHeight(
+    page.locator(`${part('field-box')}:has([data-testid="http-url"])`),
+  );
   expect(selectHeight).toBe(urlBoxHeight);
 
   await select.click();

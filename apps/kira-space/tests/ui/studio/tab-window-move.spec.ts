@@ -1,5 +1,13 @@
 import { dragTabOut } from '@workbench/testing/ui/drag';
-import { expect, filesTest, part, settle, studioTest as test, type UiPage } from '../fixtures';
+import {
+  codicon,
+  expect,
+  filesTest,
+  part,
+  settle,
+  studioTest as test,
+  type UiPage,
+} from '../fixtures';
 import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
@@ -145,7 +153,7 @@ test('an incognito tab arrives marked and is never saved here', async ({ relaunc
   await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
 
   await expect(tabLocator(page, 'h1')).toBeVisible();
-  await expect(tabLocator(page, 'h1').locator('.codicon-eye-closed')).toBeVisible();
+  await expect(tabLocator(page, 'h1').locator(`${codicon('eye-closed')}`)).toBeVisible();
   await expect.poll(() => calls(control, IPC.tabsSave).length).toBeGreaterThan(0);
   expect(lastSave(control)).not.toContain('h1');
 });

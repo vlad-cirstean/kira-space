@@ -1,4 +1,5 @@
 import { expect } from '@workbench/testing/ui/driver/expect';
+import { webEval } from './fixtures';
 import {
   calls,
   captureControl,
@@ -121,7 +122,7 @@ test('the title is focused and selected on open; a key replaces it', { tag: '@we
   const { window: page, control } = await relaunch({ control: captureControl(githubIssueItem) });
   const title = page.locator(t('capture-title'));
   await expect(title).toBeFocused();
-  const sel = await title.evaluate((el: HTMLInputElement) => [
+  const sel = await webEval(title, (el: HTMLInputElement) => [
     el.selectionStart,
     el.selectionEnd,
     el.value.length,
@@ -139,13 +140,13 @@ test('a pushed item refocuses and selects its title', { tag: '@web' }, async ({ 
   const { window: page } = await relaunch({ control: captureControl(textItem) });
   const title = page.locator(t('capture-title'));
   await page.keyboard.type('x');
-  await title.evaluate((el: HTMLInputElement) => el.blur());
+  await webEval(title, (el: HTMLInputElement) => el.blur());
   await expect(title).not.toBeFocused();
   // Contract ids are masked, so a pushed item needs its own.
   await emitWailsEvent(page, IPC.captureItem, { ...githubIssueItem, id: 'pushed-item' });
   await expect(title).toBeFocused();
   await expect(title).toHaveValue(githubIssueItem.title);
-  const sel = await title.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd]);
+  const sel = await webEval(title, (el: HTMLInputElement) => [el.selectionStart, el.selectionEnd]);
   expect(sel).toEqual([0, githubIssueItem.title.length]);
 });
 

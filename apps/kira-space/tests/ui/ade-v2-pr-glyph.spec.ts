@@ -1,4 +1,4 @@
-import { expect, style, test, type UiLocator, type UiPage } from './fixtures';
+import { codicon, expect, style, test, type UiLocator, type UiPage } from './fixtures';
 import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -153,7 +153,7 @@ test('a merged branch with a PR shows one merge glyph, without a PR it keeps the
   const merged = withPr.window.locator(row('b_cart'));
   await expect(merged.locator(t('ade-branch-pr'))).toHaveAttribute('data-pr-state', 'merged');
   await expect(merged.locator(t('ade-tag'))).toHaveCount(0);
-  await expect(merged.locator('[data-icon="git-merge"], .codicon-git-merge')).toHaveCount(1);
+  await expect(merged.locator(`[data-icon="git-merge"], ${codicon('git-merge')}`)).toHaveCount(1);
   await expect(withPr.window.locator(`${row('b_hooks')} ${t('ade-tag')}`)).toHaveCount(1);
 });
 

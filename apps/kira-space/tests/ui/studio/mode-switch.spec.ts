@@ -2,9 +2,11 @@ import type { ControlSnapshot } from '../../ipc/support/types';
 import {
   test as bootTest,
   expect,
+  screenshot,
   studioTest as test,
   type UiLocator,
   type UiPage,
+  webEval,
 } from '../fixtures';
 import { installFakeTimers } from '../support/clock';
 import { IPC } from '../support/ipcChannels';
@@ -226,46 +228,50 @@ async function inkBounds(
 ): Promise<{ top: number; bottom: number; left: number; right: number } | null> {
   const box = await locator.boundingBox();
   if (!box) return null;
-  const base64 = (await locator.screenshot()).toString('base64');
-  const rel = await locator.page().evaluate(async (b64) => {
-    const img = new Image();
-    const loaded = new Promise<void>((resolve, reject) => {
-      img.onload = () => resolve();
-      img.onerror = () => reject(new Error('mode-tab ink screenshot failed to decode'));
-    });
-    img.src = `data:image/png;base64,${b64}`;
-    await loaded;
-    const canvas = document.createElement('canvas');
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('mode-tab ink measurement: no 2d context');
-    ctx.drawImage(img, 0, 0);
-    const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    // The crop's corner pixel is its background: the icon box paints no fill.
-    const bg = [data[0], data[1], data[2]];
-    const THRESHOLD = 24; // per-channel delta counted as "ink"
-    let minX = Number.POSITIVE_INFINITY;
-    let maxX = Number.NEGATIVE_INFINITY;
-    let minY = Number.POSITIVE_INFINITY;
-    let maxY = Number.NEGATIVE_INFINITY;
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const i = (y * width + x) * 4;
-        const dr = Math.abs(data[i] - bg[0]);
-        const dg = Math.abs(data[i + 1] - bg[1]);
-        const db = Math.abs(data[i + 2] - bg[2]);
-        if (dr > THRESHOLD || dg > THRESHOLD || db > THRESHOLD) {
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
+  const base64 = (await screenshot(locator)).toString('base64');
+  const rel = await webEval(
+    locator.page(),
+    async (b64) => {
+      const img = new Image();
+      const loaded = new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error('mode-tab ink screenshot failed to decode'));
+      });
+      img.src = `data:image/png;base64,${b64}`;
+      await loaded;
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('mode-tab ink measurement: no 2d context');
+      ctx.drawImage(img, 0, 0);
+      const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      // The crop's corner pixel is its background: the icon box paints no fill.
+      const bg = [data[0], data[1], data[2]];
+      const THRESHOLD = 24; // per-channel delta counted as "ink"
+      let minX = Number.POSITIVE_INFINITY;
+      let maxX = Number.NEGATIVE_INFINITY;
+      let minY = Number.POSITIVE_INFINITY;
+      let maxY = Number.NEGATIVE_INFINITY;
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const i = (y * width + x) * 4;
+          const dr = Math.abs(data[i] - bg[0]);
+          const dg = Math.abs(data[i + 1] - bg[1]);
+          const db = Math.abs(data[i + 2] - bg[2]);
+          if (dr > THRESHOLD || dg > THRESHOLD || db > THRESHOLD) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
         }
       }
-    }
-    if (minX === Number.POSITIVE_INFINITY) return null;
-    return { minX, maxX, minY, maxY, width, height };
-  }, base64);
+      if (minX === Number.POSITIVE_INFINITY) return null;
+      return { minX, maxX, minY, maxY, width, height };
+    },
+    base64,
+  );
   if (!rel) return null;
   const scaleX = box.width / rel.width;
   const scaleY = box.height / rel.height;

@@ -1,4 +1,4 @@
-import { expect, part, scroll, test, type UiPage } from './fixtures';
+import { expect, part, scroll, test, type UiPage, webEval } from './fixtures';
 import { gitStreamEmit, gitStreamReleaseNext } from './support/gitStreamMock';
 import {
   chunkedRows,
@@ -16,9 +16,9 @@ const grid = '[data-testid="commit-grid"]';
 const TOTAL = 1500;
 const CHUNK = 250;
 
-test('rows never render without their lanes while later chunks keep streaming in @web', async ({
-  relaunch,
-}) => {
+test('rows never render without their lanes while later chunks keep streaming in', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const page = await openPortGraph(relaunch, {
     control: PORT_CONTROL,
     chunks: chunkedRows(realisticRows(TOTAL), CHUNK),
@@ -28,7 +28,7 @@ test('rows never render without their lanes while later chunks keep streaming in
   await page.setViewportSize({ width: 1280, height: 760 });
   await expect(page.locator(`${grid} ${part('grid-row')}[data-row="0"]`)).toBeVisible();
 
-  await page.evaluate(() => {
+  await webEval(page, () => {
     const w = window as unknown as { __laneless: number; __rowsSeen: number };
     w.__laneless = 0;
     w.__rowsSeen = 0;
@@ -76,7 +76,7 @@ test('rows never render without their lanes while later chunks keep streaming in
   }
 
   await expectAllRenderedRowsHaveLanes(page);
-  const { laneless, seen } = await page.evaluate(() => {
+  const { laneless, seen } = await webEval(page, () => {
     const w = window as unknown as { __laneless: number; __rowsSeen: number };
     return { laneless: w.__laneless, seen: w.__rowsSeen };
   });
@@ -88,7 +88,7 @@ async function expectAllRenderedRowsHaveLanes(page: UiPage): Promise<void> {
   await expect
     .poll(
       () =>
-        page.evaluate(() => {
+        webEval(page, () => {
           const svgs = document.querySelectorAll(
             `${'[data-testid="commit-grid"]'} [data-testid="graph-svg"]`,
           );

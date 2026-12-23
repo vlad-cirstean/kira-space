@@ -1,4 +1,4 @@
-import { expect, test, type UiPage } from './fixtures';
+import { codicon, expect, test, type UiPage } from './fixtures';
 import { adeV2Control, emitAgentEvent, emitAgentSessions, FIXED_NOW } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -58,7 +58,7 @@ test('contract: the bar counts the running agents in git mode and the tooltip co
   await emitAgentEvent(page, 'term-qa01', 'UserPromptSubmit');
   await expect(item(page)).toHaveAttribute('data-kind', 'working');
   await expect(item(page)).toHaveAttribute('aria-label', 'Running agents: 2 agents');
-  await expect(item(page).locator('.codicon-robot')).toHaveCount(1);
+  await expect(item(page).locator(`${codicon('robot')}`)).toHaveCount(1);
   await item(page).hover();
   const tip = page.locator(t('tooltip-details'));
   await expect(tip.locator(t('tooltip-details-title'))).toHaveText('Running agents');

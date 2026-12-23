@@ -1,4 +1,4 @@
-import { expect, part, scroll, test, type UiLocator, type UiPage } from './fixtures';
+import { expect, part, scroll, test, type UiLocator, type UiPage, webEval } from './fixtures';
 import {
   chunkedRows,
   manyRowShas,
@@ -58,7 +58,7 @@ async function expectBadgeLineGeometry(page: UiPage): Promise<void> {
     expect(strip.bottom).toBeLessThanOrEqual(subject.top + 0.5);
     expect(Math.abs(decorated.height - (plain.height + badge.height))).toBeLessThanOrEqual(1);
 
-    const { cy, rowTop } = await row(page, n).evaluate((el) => ({
+    const { cy, rowTop } = await webEval(row(page, n), (el) => ({
       cy: Number(el.querySelector('[data-testid="graph-svg"] circle')?.getAttribute('cy')),
       rowTop: el.getBoundingClientRect().top,
     }));

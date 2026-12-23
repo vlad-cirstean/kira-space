@@ -1,7 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { relaunchWithApproval } from '@workbench/testing/ui/approvals';
 import { defaultSettings } from '../../support/appConstants';
-import { expect, studioTest as test, type UiPage } from '../fixtures';
+import { codicon, expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { execBase, openExecPane, settingsWith } from './support/execPane';
@@ -28,19 +28,22 @@ test('contract: a docker run card shows the image, command, mounts, endpoint and
   await expect(mounts.locator('[data-shape="mount"]')).toHaveCount(2);
   await expect(mounts.locator('[data-shape="mount"]').first()).toContainText('./data');
   await expect(
-    mounts.locator('[data-shape="mount"]').first().locator('.codicon-arrow-right'),
+    mounts
+      .locator('[data-shape="mount"]')
+      .first()
+      .locator(`${codicon('arrow-right')}`),
   ).toHaveCount(1);
   const modes = mounts.locator(t('exec-mount-mode'));
   await expect(modes).toHaveText(['ro', 'rw']);
-  await expect(modes.first().locator('.codicon-lock')).toHaveCount(1);
-  await expect(modes.nth(1).locator('.codicon-unlock')).toHaveCount(1);
+  await expect(modes.first().locator(`${codicon('lock')}`)).toHaveCount(1);
+  await expect(modes.nth(1).locator(`${codicon('unlock')}`)).toHaveCount(1);
   await expect(mounts.locator('[data-token="path"]').first()).toHaveClass(/text-syntax-function/);
   await expect(mounts.locator(t('exec-approval-field-note'))).toHaveText([
     'The container can change these host files.',
   ]);
   const ports = field('ports').locator('[data-shape="port"]');
   await expect(ports.locator('[data-token="number"]')).toHaveText(['8080', '80']);
-  await expect(ports.locator('.codicon-arrow-right')).toHaveCount(1);
+  await expect(ports.locator(`${codicon('arrow-right')}`)).toHaveCount(1);
   await expect(field('env').locator('[data-shape="kv"]')).toContainText('LOG=debug');
   const options = page.locator(t('exec-approval-options'));
   const rm = options.locator(t('exec-approval-field-autoRemove'));

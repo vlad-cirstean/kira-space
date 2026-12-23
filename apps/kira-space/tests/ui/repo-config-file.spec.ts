@@ -44,9 +44,9 @@ async function open(relaunch: Parameters<typeof openPlan>[0], extra: ControlSnap
   return app;
 }
 
-test('contract: the pane shows the file and Save sends the hash it loaded @web', async ({
-  relaunch,
-}) => {
+test('contract: the pane shows the file and Save sends the hash it loaded', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const fx = saved();
   const { window: page, control } = await open(relaunch, [
     { channel: IPC.repoConfigFile, response: fx },

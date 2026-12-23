@@ -1,5 +1,5 @@
 import { TIMING } from '@workbench/behaviour/timing';
-import { expect, test } from './fixtures';
+import { codicon, expect, test, webEval } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
@@ -37,11 +37,15 @@ async function openRow(
   const control: ControlSnapshot[] = [{ channel: IPC.opsRecent, response: [RECORD] }];
   const { window } = await relaunch({ control });
   await window.click('[data-testid="toggle-operations-panel"]');
-  await window.evaluate((impl) => {
-    navigator.clipboard.writeText = new Function(
-      `return (${impl})`,
-    )() as typeof navigator.clipboard.writeText;
-  }, writeText);
+  await webEval(
+    window,
+    (impl) => {
+      navigator.clipboard.writeText = new Function(
+        `return (${impl})`,
+      )() as typeof navigator.clipboard.writeText;
+    },
+    writeText,
+  );
   await window.clock.install();
   const row = window.locator('[data-testid="op-row"]').first();
   await row.hover();
@@ -52,12 +56,12 @@ test('a copy shows the check glyph, then reverts after the feedback window', asy
   relaunch,
 }) => {
   const button = await openRow(relaunch, 'async () => {}');
-  await expect(button.locator('.codicon-copy')).toBeVisible();
+  await expect(button.locator(`${codicon('copy')}`)).toBeVisible();
   await button.click();
-  await expect(button.locator('.codicon-check')).toBeVisible();
+  await expect(button.locator(`${codicon('check')}`)).toBeVisible();
   await expect(button).not.toHaveAttribute('data-tone', 'error');
   await button.page().clock.runFor(TIMING.copiedFeedback + 100);
-  await expect(button.locator('.codicon-copy')).toBeVisible();
+  await expect(button.locator(`${codicon('copy')}`)).toBeVisible();
 });
 
 test('a rejected clipboard write puts the button in error tone', { tag: '@web' }, async ({
@@ -66,5 +70,5 @@ test('a rejected clipboard write puts the button in error tone', { tag: '@web' }
   const button = await openRow(relaunch, "async () => { throw new Error('denied'); }");
   await button.click();
   await expect(button).toHaveAttribute('data-tone', 'error');
-  await expect(button.locator('.codicon-check')).toHaveCount(0);
+  await expect(button.locator(`${codicon('check')}`)).toHaveCount(0);
 });

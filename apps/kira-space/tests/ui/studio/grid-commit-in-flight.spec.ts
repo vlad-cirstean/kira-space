@@ -1,6 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, part, settle, studioTest as test } from '../fixtures';
+import { domClick, expect, part, settle, studioTest as test } from '../fixtures';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { readSnapshot } from './support/engineFixture';
@@ -128,9 +128,7 @@ test('a dock edit made while a commit is in flight is refused, not staged then d
   await panel.locator(part('editor-lines')).click();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('typed mid-flight');
-  await page.evaluate(() =>
-    (document.querySelector('[data-testid="toolbar-commit-changes"]') as HTMLButtonElement).click(),
-  );
+  await domClick(page.locator('[data-testid="toolbar-commit-changes"]'));
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeDisabled();
   await page.keyboard.press('ControlOrMeta+Enter');
 

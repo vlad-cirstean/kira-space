@@ -1,5 +1,14 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, scroll, studioTest as test, type UiPage } from '../fixtures';
+import {
+  codicon,
+  expect,
+  part,
+  scroll,
+  studioTest as test,
+  type UiPage,
+  webEval,
+  webRoute,
+} from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy } from './support/clipboard';
 import {
@@ -63,7 +72,9 @@ test('contract: the table step draws its cells and its bar chart', { tag: '@web'
   uiServer,
 }) => {
   const { window: page } = await open(relaunch, uiServer.url);
-  const icons = page.locator('[data-testid="proof-tabs"] [data-testid="tab"] .codicon-markdown');
+  const icons = page.locator(
+    `[data-testid="proof-tabs"] [data-testid="tab"] ${codicon('markdown')}`,
+  );
   await expect(icons).toHaveCount(4);
 
   await tab(page, 1).click();
@@ -76,8 +87,8 @@ test('contract: the table step draws its cells and its bar chart', { tag: '@web'
     await expect(cells.nth(i).getByRole('cell')).toHaveText(row);
   }
   await expect(diagram(page)).toHaveAttribute('data-diagram-type', 'xychart-beta');
-  await expect(diagram(page).locator('svg')).toBeVisible();
-  await expect(diagram(page).locator('svg g[class^="bar-plot"] rect')).toHaveCount(rows.length - 1);
+  await expect(diagram(page).locator(`${part('diagram-svg')}`)).toBeVisible();
+  await expect(diagram(page).locator(`${part('diagram-bar')}`)).toHaveCount(rows.length - 1);
   await stepReady(page);
 });
 
@@ -91,7 +102,7 @@ test('contract: the pie draws one slice per entry', { tag: '@web' }, async ({
   const slices = markdownText('pie')
     .split('\n')
     .filter((l) => /^\s+"/.test(l)).length;
-  await expect(diagram(page).locator('svg path.pieCircle')).toHaveCount(slices);
+  await expect(diagram(page).locator(`${part('diagram-slice')}`)).toHaveCount(slices);
   await expect(markdown(page)).toContainText('Share by endpoint.');
   await stepReady(page);
 });
@@ -103,12 +114,20 @@ test('contract: flowchart and sequence steps draw', { tag: '@web' }, async ({
   const { window: page } = await open(relaunch, uiServer.url);
   await tab(page, 3).click();
   await expect(diagram(page)).toHaveAttribute('data-diagram-type', 'flowchart');
-  await expect(diagram(page).locator('svg text', { hasText: 'Checkout' }).first()).toBeVisible();
+  await expect(
+    diagram(page)
+      .locator(`${part('diagram-label')}`, { hasText: 'Checkout' })
+      .first(),
+  ).toBeVisible();
   await stepReady(page);
 
   await tab(page, 4).click();
   await expect(diagram(page)).toHaveAttribute('data-diagram-type', 'sequenceDiagram');
-  await expect(diagram(page).locator('svg text', { hasText: 'API' }).first()).toBeVisible();
+  await expect(
+    diagram(page)
+      .locator(`${part('diagram-label')}`, { hasText: 'API' })
+      .first(),
+  ).toBeVisible();
   await stepReady(page);
 });
 
@@ -118,9 +137,9 @@ test('contract: the drawn svg holds no script, image or outside link', { tag: '@
 }) => {
   const { window: page } = await open(relaunch, uiServer.url);
   await tab(page, 3).click();
-  await expect(diagram(page).locator('svg')).toBeVisible();
+  await expect(diagram(page).locator(`${part('diagram-svg')}`)).toBeVisible();
   await stepReady(page);
-  const unsafe = await diagram(page).evaluate((root) => ({
+  const unsafe = await webEval(diagram(page), (root) => ({
     tags: root.querySelectorAll('script, foreignObject, image, a, iframe').length,
     links: [...root.querySelectorAll('*')].filter((el) =>
       ['href', 'xlink:href'].some((a) => {
@@ -142,7 +161,7 @@ test('contract: a remote image node is never fetched', { tag: '@web' }, async ({
   const text =
     'Before.\n\n```mermaid\nflowchart LR\n  I@{ img: "https://example.invalid/x.png" }\n  I --> J\n```';
   const { window: page } = await open(relaunch, uiServer.url, [], { 3: { data: { text } } });
-  await page.route('**/example.invalid/**', (route) => {
+  await webRoute(page, '**/example.invalid/**', (route) => {
     remote++;
     return route.abort();
   });
@@ -180,7 +199,9 @@ test('markdown holding HTML draws it as literal text', { tag: '@web' }, async ({
   const { window: page } = await open(relaunch, uiServer.url, [], { 1: { data: { text } } });
   await tab(page, 1).click();
   await expect(markdown(page)).toContainText('<b>bold</b>');
-  await expect(markdown(page).locator('b, img')).toHaveCount(0);
+  await expect(markdown(page).locator(`${part('rich-bold')}, ${part('rich-image')}`)).toHaveCount(
+    0,
+  );
   await stepReady(page);
 });
 
@@ -249,7 +270,7 @@ test('contract: the copied screenshot holds the markdown', { tag: '@web' }, asyn
   test.setTimeout(180_000);
   const { window: page } = await open(relaunch, uiServer.url);
   await tab(page, 1).click();
-  await expect(diagram(page).locator('svg')).toBeVisible();
+  await expect(diagram(page).locator(`${part('diagram-svg')}`)).toBeVisible();
   await installClipboardSpy(page, { image: true });
   const button = page.locator('[data-testid="proof-shot-more"]');
   await button.hover();
@@ -258,13 +279,14 @@ test('contract: the copied screenshot holds the markdown', { tag: '@web' }, asyn
   await expect
     .poll(
       () =>
-        page.evaluate(
+        webEval(
+          page,
           () => (window as unknown as { __clipboardImages: Blob[] }).__clipboardImages.length,
         ),
       { timeout: CAPTURE_MS },
     )
     .toBe(1);
-  const bytes = await page.evaluate(async () => {
+  const bytes = await webEval(page, async () => {
     const blob = (window as unknown as { __clipboardImages: Blob[] }).__clipboardImages[0];
     const buf = new Uint8Array((await blob?.arrayBuffer()) ?? new ArrayBuffer(0));
     return btoa(String.fromCharCode(...buf.slice(0, 44)));

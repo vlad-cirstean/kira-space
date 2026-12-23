@@ -1,4 +1,4 @@
-import { expect, style, test, type UiLocator, type UiPage } from './fixtures';
+import { dispatchDomEvent, expect, style, test, type UiLocator, type UiPage } from './fixtures';
 import { openCommitDetail } from './support/gitUiPortFixtures';
 
 const diffTabs = (p: UiPage) =>
@@ -21,16 +21,16 @@ test('a single click opens one preview diff tab', async ({ relaunch }) => {
   await expect(diffTabs(page)).toHaveAttribute('data-preview', 'true');
 });
 
-test('a double click event opens a pinned diff tab @web', async ({ relaunch }) => {
+test('a double click event opens a pinned diff tab', { tag: '@web' }, async ({ relaunch }) => {
   const { page, fileRow } = await fileTreeRows(relaunch);
 
   // Space switches to the diff tab on the first open, so dispatch the dblclick alone.
-  await fileRow.dispatchEvent('dblclick');
+  await dispatchDomEvent(fileRow, 'dblclick');
   await expect(diffTabs(page)).toHaveCount(1);
   await expect(diffTabs(page)).toHaveAttribute('data-preview', 'false');
 });
 
-test('the status letter is smaller than its row @web', async ({ relaunch }) => {
+test('the status letter is smaller than its row', { tag: '@web' }, async ({ relaunch }) => {
   const { fileRow } = await fileTreeRows(relaunch);
 
   const fontSize = async (of: UiLocator) => Number.parseFloat(await style(of, 'font-size'));

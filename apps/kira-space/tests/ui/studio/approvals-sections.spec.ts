@@ -1,6 +1,6 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, style, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
+import { expect, part, style, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
 import { box, left, near, right, TOL } from '../support/approvalGeometry';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -69,8 +69,8 @@ for (const count of [1, 2, 3, 4]) {
     await expect(rows).toHaveCount(count);
     await allNear(panel.locator(FIELDS), left, 'field left');
     await allNear(panel.locator(FIELDS), right, 'field right');
-    await allNear(panel.locator('label'), left, 'label left');
-    const labels = panel.locator('label');
+    await allNear(panel.locator(`${part('field-label')}`), left, 'label left');
+    const labels = panel.locator(`${part('field-label')}`);
     const fields = panel.locator(FIELDS);
     for (let i = 0; i < count; i++) {
       expect(await right(labels.nth(i))).toBeLessThanOrEqual((await left(fields.nth(i))) + TOL);

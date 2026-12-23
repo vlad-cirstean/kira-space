@@ -36,9 +36,9 @@ test('collapsed, the pane shows the title, a short SHA and Open all changes, and
   expect(tree / pane).toBeGreaterThanOrEqual(0.75);
 });
 
-test('Show more reveals the full body, trailers, identities and refs, and the pane scrolls @web', async ({
-  relaunch,
-}) => {
+test('Show more reveals the full body, trailers, identities and refs, and the pane scrolls', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const page = await openCommitDetail(relaunch);
   const meta = page.locator('[data-testid="commit-meta"]');
   const collapsedHeight = await scroll(meta)

@@ -1,6 +1,6 @@
 import { dragTab } from '@workbench/testing/ui/drag';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, scroll, style, studioTest as test } from '../fixtures';
+import { expect, part, scroll, style, studioTest as test, type UiPage } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
@@ -182,6 +182,13 @@ test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', { tag: '@web' },
     .toBe(true);
 });
 
+/** Sortable's ghost class, which no tab keeps once the drop lands. */
+async function expectNoGhostTab(page: UiPage): Promise<void> {
+  for (const tab of await page.locator('[data-testid="tab"]').all()) {
+    await expect(tab).not.toHaveClass(/(^|\s)opacity-50(\s|$)/);
+  }
+}
+
 test('tab strip: drag reorders tabs; click, middle-click and close still work (P137)', async ({
   relaunch,
 }) => {
@@ -199,7 +206,7 @@ test('tab strip: drag reorders tabs; click, middle-click and close still work (P
 
   await dragTab(page, tabLocator(page, c), tabLocator(page, a));
   await expect.poll(rowOrder).toEqual([c, a, b]);
-  await expect(page.locator('[data-testid="tab"].opacity-50')).toHaveCount(0);
+  await expectNoGhostTab(page);
   await expect
     .poll(() => {
       const saves = control.log().filter((e) => e.channel === IPC.tabsSave);
@@ -210,7 +217,7 @@ test('tab strip: drag reorders tabs; click, middle-click and close still work (P
 
   await dragTab(page, tabLocator(page, c), tabLocator(page, b));
   await expect.poll(rowOrder).toEqual([a, b, c]);
-  await expect(page.locator('[data-testid="tab"].opacity-50')).toHaveCount(0);
+  await expectNoGhostTab(page);
 
   await tabLocator(page, a).getByRole('button').first().click();
   await expect(tabLocator(page, a)).toHaveAttribute('data-active', 'true');

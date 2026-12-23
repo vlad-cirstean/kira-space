@@ -1,5 +1,12 @@
-import type { CDPSession } from '@playwright/test';
-import { expect, scroll, studioTest as test, type UiPage } from '../fixtures';
+import {
+  type CDPSession,
+  cdpSession,
+  expect,
+  scroll,
+  studioTest as test,
+  type UiPage,
+  webEval,
+} from '../fixtures';
 import { gridScroller } from './support/grid';
 import { CONTROL, connectAndOpenSpikeGrid, PORT } from './support/spikeGrid';
 
@@ -21,7 +28,7 @@ async function openLayerProbe(page: UiPage): Promise<{
   canvasLayers: () => Promise<number>;
   close: () => Promise<void>;
 }> {
-  const cdp: CDPSession = await page.context().newCDPSession(page);
+  const cdp: CDPSession = await cdpSession(page);
   let layers: Layer[] = [];
   cdp.on('LayerTree.layerTreeDidChange', (e: LayerTreeEvent) => {
     layers = e.layers ?? [];
@@ -31,7 +38,8 @@ async function openLayerProbe(page: UiPage): Promise<{
   return {
     // Counts layers backed by an element inside `.grid-canvas`, after two frames for the commit.
     async canvasLayers() {
-      await page.evaluate(
+      await webEval(
+        page,
         () =>
           new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
       );
@@ -57,25 +65,27 @@ async function openLayerProbe(page: UiPage): Promise<{
   };
 }
 
-test('P848 — fast scroll mounts grid rows without compositor layers @web', async ({ relaunch }) => {
+test('P848 — fast scroll mounts grid rows without compositor layers', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndOpenSpikeGrid(page);
   const viewport = gridScroller(page);
   const probe = await openLayerProbe(page);
 
-  await viewport.evaluate((el) => {
+  await webEval(viewport, (el) => {
     el.scrollTop = Math.floor((el.scrollHeight - el.clientHeight) / 2);
   });
   await expect.poll(() => probe.canvasLayers(), { timeout: 10_000 }).toBe(0);
 
   await scroll(viewport).to({ left: 300 });
   // The sideways scroll runs per-row sticky for 150 ms; the vertical fling follows at rest.
-  await expect.poll(() => viewport.evaluate((el) => !el.closest('.kira-gutter-sticky'))).toBe(true);
-  await viewport.evaluate((el) => {
+  await expect.poll(() => webEval(viewport, (el) => !el.closest('.kira-gutter-sticky'))).toBe(true);
+  await webEval(viewport, (el) => {
     el.scrollTop += 3000;
   });
   await expect.poll(() => probe.canvasLayers(), { timeout: 10_000 }).toBe(0);
-  const offset = await viewport.evaluate((el) => {
+  const offset = await webEval(viewport, (el) => {
     const gutter = el.querySelector('[data-testid="grid-gutter-cell"]');
     return (
       (gutter?.getBoundingClientRect().left ?? Number.NaN) -
@@ -96,7 +106,7 @@ interface TraceChunk {
 
 /** Sums `UpdateLayoutTree.elementCount` (restyled elements) over the frames `drive` runs. */
 async function restyledElements(page: UiPage, drive: () => Promise<void>): Promise<number> {
-  const cdp = await page.context().newCDPSession(page);
+  const cdp = await cdpSession(page);
   const events: TraceEvent[] = [];
   cdp.on('Tracing.dataCollected', (chunk: TraceChunk) => {
     events.push(...chunk.value);
@@ -107,7 +117,8 @@ async function restyledElements(page: UiPage, drive: () => Promise<void>): Promi
     transferMode: 'ReportEvents',
   });
   await drive();
-  await page.evaluate(
+  await webEval(
+    page,
     () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
   );
   await cdp.send('Tracing.end');
@@ -118,18 +129,20 @@ async function restyledElements(page: UiPage, drive: () => Promise<void>): Promi
     .reduce((sum, e) => sum + (e.args?.elementCount ?? 0), 0);
 }
 
-test('P859 — sideways and diagonal scroll restyle the gutter, not the grid @web', async ({
-  relaunch,
-}) => {
+test('P859 — sideways and diagonal scroll restyle the gutter, not the grid', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
   await connectAndOpenSpikeGrid(page);
   const viewport = gridScroller(page);
-  const mountedCells = await viewport.evaluate(
+  const mountedCells = await webEval(
+    viewport,
     (el) => el.querySelectorAll('.grid-canvas .slick-cell').length,
   );
   const steps = 20;
   const run = (dy: number, dx: number): Promise<void> =>
-    viewport.evaluate(
+    webEval(
+      viewport,
       (el, { y, x, n }) =>
         new Promise<void>((resolve) => {
           let i = 0;
@@ -145,7 +158,7 @@ test('P859 — sideways and diagonal scroll restyle the gutter, not the grid @we
     );
   const sideways = await restyledElements(page, () => run(0, 40));
   await scroll(viewport).to({ left: 0 });
-  await page.evaluate(() => new Promise((r) => setTimeout(r, 400)));
+  await webEval(page, () => new Promise((r) => setTimeout(r, 400)));
   const diagonal = await restyledElements(page, () => run(4, 3));
   // A whole-grid restyle per step (inherited custom property) is ~mountedCells * 2 per step.
   expect(sideways / steps).toBeLessThan(mountedCells / 4);

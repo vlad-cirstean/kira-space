@@ -1,5 +1,5 @@
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test, type UiPage } from '../fixtures';
+import { expect, studioTest as test, type UiPage, webEval } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
@@ -20,7 +20,7 @@ const CONNECTION_ID = 'conn-perf';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Perf DB', 'grey');
 
 async function retainedBytes(page: UiPage): Promise<number> {
-  return page.evaluate(() => window.__kiraGridRetainedBytes?.() ?? -1);
+  return webEval(page, () => window.__kiraGridRetainedBytes?.() ?? -1);
 }
 
 const CONTROL: ControlSnapshot[] = [
@@ -38,7 +38,7 @@ const PORT: PortSnapshot[] = [
   bigRowsHugePage(CONNECTION_ID),
 ];
 
-test('perf tripwires — scroll frame time, DOM cell bound, retained bytes @web', async ({
+test('perf tripwires — scroll frame time, DOM cell bound, retained bytes', { tag: '@web' }, async ({
   relaunch,
 }) => {
   test.setTimeout(120_000);
@@ -58,7 +58,7 @@ test('perf tripwires — scroll frame time, DOM cell bound, retained bytes @web'
     .toBeGreaterThan(0);
 
   const viewport = gridScroller(page);
-  const { deltas, cellCounts } = await viewport.evaluate((el) => {
+  const { deltas, cellCounts } = await webEval(viewport, (el) => {
     const STEPS = 20;
     const total = Math.max(0, el.scrollHeight - el.clientHeight);
     const deltas: number[] = [];

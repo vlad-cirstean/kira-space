@@ -1,5 +1,14 @@
 import { defaultSettings } from '../support/appConstants';
-import { expect, part, scroll, test, type UiPage, style as uiStyle } from './fixtures';
+import {
+  expect,
+  part,
+  scroll,
+  test,
+  type UiPage,
+  style as uiStyle,
+  webEval,
+  webEvalAll,
+} from './fixtures';
 import { gitStreamRelease } from './support/gitStreamMock';
 import {
   manyRowShas,
@@ -21,6 +30,27 @@ import { IPC } from './support/ipcChannels';
 const grid = '[data-testid="commit-grid"]';
 const row = (p: UiPage, n: number) => p.locator(`${grid} ${part('grid-row')}[data-row="${n}"]`);
 const detail = (p: UiPage) => p.locator('[data-testid="detail-region"]');
+
+/** The graph node's centre and the subject's, in the viewport, for one row. */
+const nodeAndSubjectY = (p: UiPage, n: number) =>
+  webEval(
+    p,
+    (index) => {
+      const rowEl = document.querySelector(
+        `[data-testid="commit-grid"] .slick-row[data-row="${index}"]`,
+      );
+      const circle = rowEl?.querySelector('[data-testid="graph-svg"] circle');
+      const subject = rowEl?.querySelector('[data-testid="message-subject"]');
+      if (!rowEl || !circle || !subject) throw new Error(`row ${index}: missing element`);
+      const rowTop = rowEl.getBoundingClientRect().top;
+      const box = subject.getBoundingClientRect();
+      return {
+        nodeY: rowTop + Number(circle.getAttribute('cy')),
+        subjectY: box.top + box.height / 2,
+      };
+    },
+    n,
+  );
 
 async function closeDetail(p: UiPage): Promise<void> {
   await p.keyboard.press('Escape');
@@ -49,9 +79,9 @@ const TAGGED = [
   rootRow(SHA_B, 'A second commit', { decoration: [{ kind: 'tag', name: 'v1' }] }),
 ];
 
-test('the grid has the four columns and no SHA cell, and the date column fits its widest rendering @web', async ({
-  relaunch,
-}) => {
+test('the grid has the four columns and no SHA cell, and the date column fits its widest rendering', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const page = await bootGrid(relaunch, ONE);
 
   const headers = page.locator(`${grid} ${part('grid-header-column')}`);
@@ -63,10 +93,9 @@ test('the grid has the four columns and no SHA cell, and the date column fits it
     'Add the graph column fixture',
   );
 
-  const { cellWidth, widest } = await row(page, 0)
-    .locator(part('grid-cell-date'))
-    .first()
-    .evaluate((span) => {
+  const { cellWidth, widest } = await webEval(
+    row(page, 0).locator(part('grid-cell-date')).first(),
+    (span) => {
       const cell = span.closest('.slick-cell');
       if (!cell) throw new Error('.kira-cell-date has no ancestor .slick-cell');
       const style = getComputedStyle(span);
@@ -77,7 +106,8 @@ test('the grid has the four columns and no SHA cell, and the date column fits it
         cellWidth: cell.getBoundingClientRect().width,
         widest: ctx.measureText('2024-12-30 22:48').width,
       };
-    });
+    },
+  );
   expect(cellWidth).toBeGreaterThanOrEqual(widest);
 });
 
@@ -95,28 +125,21 @@ test('a decorated row is a plain row plus the badge line, and each graph node si
   const badgeHeight = await badge.boundingBox().then((b) => b?.height ?? Number.NaN);
   expect(Math.abs((await height(1)) - ((await height(0)) + badgeHeight))).toBeLessThanOrEqual(1);
 
-  await expect(row(page, 0).locator('[data-testid="graph-svg"] circle')).toBeVisible();
-  await expect(row(page, 1).locator('[data-testid="graph-svg"] circle')).toBeVisible();
+  await expect(
+    row(page, 0).locator(`[data-testid="graph-svg"] ${part('graph-node')}`),
+  ).toBeVisible();
+  await expect(
+    row(page, 1).locator(`[data-testid="graph-svg"] ${part('graph-node')}`),
+  ).toBeVisible();
   for (const n of [0, 1]) {
-    const { nodeY, subjectY } = await page.evaluate((index) => {
-      const rowEl = document.querySelector(
-        `[data-testid="commit-grid"] .slick-row[data-row="${index}"]`,
-      );
-      const circle = rowEl?.querySelector('[data-testid="graph-svg"] circle');
-      const subject = rowEl?.querySelector('[data-testid="message-subject"]');
-      if (!rowEl || !circle || !subject) throw new Error(`row ${index}: missing element`);
-      const rowTop = rowEl.getBoundingClientRect().top;
-      const box = subject.getBoundingClientRect();
-      return {
-        nodeY: rowTop + Number(circle.getAttribute('cy')),
-        subjectY: box.top + box.height / 2,
-      };
-    }, n);
+    const { nodeY, subjectY } = await nodeAndSubjectY(page, n);
     expect(Math.abs(nodeY - subjectY)).toBeLessThanOrEqual(2);
   }
 });
 
-test('Git graph font size scales grid text and row height @web', async ({ relaunch }) => {
+test('Git graph font size scales grid text and row height', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const page = await bootGrid(relaunch, TAGGED, {
     control: [
       ...PORT_CONTROL,
@@ -160,9 +183,9 @@ test('one click opens the detail pane, a second on the same row closes it', asyn
   await expect(detail(page)).toHaveCount(0);
 });
 
-test('every cell shows a pointer cursor, and clicking the date cell leaves its text alone @web', async ({
-  relaunch,
-}) => {
+test('every cell shows a pointer cursor, and clicking the date cell leaves its text alone', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const page = await bootGrid(relaunch, ONE);
   await expect(row(page, 0)).toHaveCSS('cursor', 'pointer');
   await expect(row(page, 0).locator(part('grid-cell-message')).first()).toHaveCSS(
@@ -238,7 +261,7 @@ test('a tall grid never grows a horizontal scrollbar, open or closed, and keeps 
   await expect(page.locator(`${grid} ${part('grid-row')}[tabindex="0"]`)).toHaveCount(1);
 });
 
-test('a second chunk at the same lane count keeps the header columns @web', async ({
+test('a second chunk at the same lane count keeps the header columns', { tag: '@web' }, async ({
   relaunch,
 }) => {
   const page = await bootGrid(
@@ -248,13 +271,14 @@ test('a second chunk at the same lane count keeps the header columns @web', asyn
   );
   const headers = page.locator(`${grid} ${part('grid-header-column')}`);
   await expect(headers).toHaveCount(4);
-  await headers.evaluateAll((nodes) => {
+  await webEvalAll(headers, (nodes) => {
     for (const node of nodes) node.setAttribute('data-rebuild-marker', 'still-here');
   });
 
   await gitStreamRelease(page);
   await expect(row(page, 1)).toBeVisible();
-  const marked = await headers.evaluateAll(
+  const marked = await webEvalAll(
+    headers,
     (nodes) => nodes.filter((n) => n.getAttribute('data-rebuild-marker') === 'still-here').length,
   );
   expect(marked).toBe(4);

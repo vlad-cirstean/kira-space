@@ -1,5 +1,6 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import {
+  codicon,
   expect,
   part,
   scroll,
@@ -8,12 +9,14 @@ import {
   studioTest as test,
   type UiLocator,
   type UiPage,
+  webEval,
 } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { connectFirst, connectionCreateArgs, createConnection } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { acceptConfirm } from './support/dialogs';
+import { menuItemIds } from './support/menu';
 import {
   ANALYTICS_CHILDREN,
   ANALYTICS_PATH,
@@ -100,22 +103,6 @@ function opsCount(log: { channel: string }[]): number {
   return log.filter((e) => OP_CHANNELS.has(e.channel)).length;
 }
 
-async function menuItemIds(page: UiPage): Promise<string[]> {
-  const menu = page.locator('[data-testid="context-menu"]');
-  const items = await menu
-    .locator(
-      '[data-testid^="menu-item-"]:not([data-testid$="-shortcut"]), [data-slot="dropdown-menu-separator"]',
-    )
-    .all();
-  return Promise.all(
-    items.map(async (el) =>
-      (await el.getAttribute('data-slot')) === 'dropdown-menu-separator'
-        ? '--separator--'
-        : ((await el.getAttribute('data-testid')) ?? '').replace('menu-item-', ''),
-    ),
-  );
-}
-
 /** Scrolls `container` until `row` starts at its top edge. */
 async function alignTop(container: UiLocator, row: UiLocator): Promise<void> {
   const [box, outer] = await Promise.all([row.boundingBox(), container.boundingBox()]);
@@ -138,7 +125,7 @@ async function expectConnectionTint(row: UiLocator): Promise<void> {
   await expect(row).toHaveAttribute('data-hue', 'blue');
   const paint = await style(row, 'background-color');
   expect([hueBand('blue').rest, hueBand('blue').hover]).toContain(paint);
-  const stripe = await row.evaluate((el) => {
+  const stripe = await webEval(row, (el) => {
     const s = getComputedStyle(el, '::before');
     return { content: s.content, border: getComputedStyle(el).borderLeftWidth };
   });
@@ -264,20 +251,20 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     'open-console',
     'set-as-default',
   ]);
-  await expect(page.locator('[data-testid="menu-item-set-as-default"] .codicon-check')).toHaveCount(
-    0,
-  );
+  await expect(
+    page.locator(`[data-testid="menu-item-set-as-default"] ${codicon('check')}`),
+  ).toHaveCount(0);
   await page.click('[data-testid="menu-item-set-as-default"]');
 
   await openRowMenu(page, DB_PATH);
-  await expect(page.locator('[data-testid="menu-item-set-as-default"] .codicon-check')).toHaveCount(
-    0,
-  );
+  await expect(
+    page.locator(`[data-testid="menu-item-set-as-default"] ${codicon('check')}`),
+  ).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   await openRowMenu(page, APP_PATH);
   await expect(
-    page.locator('[data-testid="menu-item-set-as-default"] .codicon-check'),
+    page.locator(`[data-testid="menu-item-set-as-default"] ${codicon('check')}`),
   ).toBeVisible();
   await page.keyboard.press('Escape');
 
@@ -521,7 +508,9 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await openFilters(APP_PATH);
   await expect(filterObjectRow(APP_PATH)).toBeVisible();
   await expect(page.locator('[data-testid="filters-preview"]')).toBeVisible();
-  await expect(page.locator('.cached-note')).toContainText('Only cached nodes are listed');
+  await expect(page.locator(`${part('cached-note')}`)).toContainText(
+    'Only cached nodes are listed',
+  );
   await filterObjectRow(APP_PATH).locator('[data-testid="tree-twisty"]').click();
   await expect(filterObjectRow(WIDE_TABLE_PATH)).toBeVisible();
   await filterObjectCheckbox(APP_PATH).click();
@@ -551,7 +540,9 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await expect(filterObjectCheckbox(SEQUENCE_PATH)).toBeDisabled();
   await expect(filterObjectRow(SEQUENCE_PATH)).toHaveAttribute('data-state', 'off');
   await page.mouse.move(0, 0);
-  await filterObjectRow(SEQUENCE_PATH).locator('.object-checkbox-label').hover();
+  await filterObjectRow(SEQUENCE_PATH)
+    .locator(`${part('object-checkbox-label')}`)
+    .hover();
   await expect(page.locator('[data-slot="tooltip-content"]')).not.toHaveCount(0);
   await expect(page.locator('[data-slot="tooltip-content"]')).not.toHaveText('');
   await page.mouse.move(0, 0);

@@ -1,4 +1,4 @@
-import { expect, style, studioTest as test } from '../fixtures';
+import { expect, part, style, studioTest as test, webEval } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 
@@ -6,7 +6,7 @@ test('the workbench is inset from the window edge on two sides, none from the ti
   tag: '@web',
 }, async ({ kira }) => {
   const { window } = kira;
-  const shell = window.locator('.workbench-shell');
+  const shell = window.locator(`${part('workbench-shell')}`);
   const [top, right, bottom, left] = await Promise.all(
     ['top', 'right', 'bottom', 'left'].map((side) => style(shell, `padding-${side}`)),
   );
@@ -29,7 +29,8 @@ test("the scrollbar corner is not left at Chromium's opaque-white default (P42 F
   tag: '@web',
 }, async ({ kira }) => {
   const { window } = kira;
-  const corner = await window.evaluate(
+  const corner = await webEval(
+    window,
     () => getComputedStyle(document.documentElement, '::-webkit-scrollbar-corner').backgroundColor,
   );
   expect(corner).not.toBe('rgb(255, 255, 255)');

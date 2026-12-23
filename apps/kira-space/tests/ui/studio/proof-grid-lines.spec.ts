@@ -1,4 +1,11 @@
-import { expect, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
+import {
+  expect,
+  part,
+  studioTest as test,
+  type UiLocator,
+  type UiPage,
+  webEval,
+} from '../fixtures';
 import { openProofWindow, proofControl, threeSteps } from './support/proof';
 
 // The proof window grids draw cell and row lines in --kira-grid-line; rendering only.
@@ -8,7 +15,7 @@ const openTab = (page: UiPage, title: string) =>
   page.locator('[data-testid="tab"]', { hasText: title }).click();
 
 const gridLine = (page: UiPage) =>
-  page.evaluate(() => {
+  webEval(page, () => {
     const probe = document.createElement('span');
     probe.style.color = 'var(--kira-grid-line)';
     document.body.append(probe);
@@ -18,7 +25,7 @@ const gridLine = (page: UiPage) =>
   });
 
 const rowLine = (row: UiLocator) =>
-  row.evaluate((el) => {
+  webEval(row, (el) => {
     const after = getComputedStyle(el, '::after');
     return { background: after.backgroundColor, height: after.height };
   });
@@ -33,10 +40,10 @@ test('table cells draw grid lines', { tag: '@web' }, async ({ relaunch, uiServer
   const { window: page } = await relaunch({ control: proofControl(threeSteps()) });
   await open(page, uiServer.url, '#1 Orders before');
   const line = await gridLine(page);
-  await expect(result(page).locator('.slick-grid-host')).toHaveClass(/kira-grid--lined/);
+  await expect(result(page).locator(`${part('grid-host')}`)).toHaveClass(/kira-grid--lined/);
   const cell = result(page).locator('[data-testid="console-result-cell"]').first();
   await expect(cell).toBeVisible();
-  const borders = await cell.evaluate((el) => {
+  const borders = await webEval(cell, (el) => {
     const s = getComputedStyle(el);
     return { bottom: s.borderBottomColor, right: s.borderRightColor };
   });
@@ -54,7 +61,12 @@ test('key-value rows draw lines', { tag: '@web' }, async ({ relaunch, uiServer }
   for (const row of await rows.all()) {
     expect(await rowLine(row)).toEqual({ background: line, height: '1px' });
   }
-  await expect(rows.first().locator('.cell').first()).toHaveCSS('border-right-color', line);
+  await expect(
+    rows
+      .first()
+      .locator(`${part('record-cell')}`)
+      .first(),
+  ).toHaveCSS('border-right-color', line);
 });
 
 test('document rows draw lines', { tag: '@web' }, async ({ relaunch, uiServer }) => {

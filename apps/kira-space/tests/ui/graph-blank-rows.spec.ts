@@ -1,4 +1,4 @@
-import { expect, part, scroll, settle, test, type UiPage } from './fixtures';
+import { expect, part, scroll, settle, test, type UiPage, webEval } from './fixtures';
 import { freezeClock, runCoalesceWindow } from './support/clock';
 import {
   gitStreamDelivered,
@@ -74,7 +74,8 @@ async function openGraph(relaunch: Relaunch, options: OpenOptions): Promise<UiPa
 const frames = (p: UiPage) => settle(p, 'the grid repaints what the scroll uncovered');
 
 async function gridProblems(p: UiPage, rowCount?: number): Promise<string[]> {
-  return p.evaluate(
+  return webEval(
+    p,
     ({ rows }) => {
       const host = document.querySelector<HTMLElement>('[data-testid="grid-host"]');
       const viewport = host?.querySelector<HTMLElement>('.slick-viewport-top.slick-viewport-left');
@@ -124,7 +125,7 @@ interface Snapshot {
 }
 
 async function snapshot(p: UiPage): Promise<Snapshot> {
-  return p.evaluate(() => {
+  return webEval(p, () => {
     const host = document.querySelector<HTMLElement>('[data-testid="grid-host"]');
     const viewport = host?.querySelector<HTMLElement>('.slick-viewport-top.slick-viewport-left');
     if (!host || !viewport) throw new Error('no grid');
@@ -175,7 +176,7 @@ async function wheel(p: UiPage, steps: number, deltaY: number): Promise<void> {
 
 /** The subject of the selected row, scrolling the list until that row is rendered. */
 async function selectedSubject(p: UiPage): Promise<string | null> {
-  return p.evaluate(async () => {
+  return webEval(p, async () => {
     const viewport = document.querySelector<HTMLElement>(
       '[data-testid="grid-host"] .slick-viewport-top.slick-viewport-left',
     );

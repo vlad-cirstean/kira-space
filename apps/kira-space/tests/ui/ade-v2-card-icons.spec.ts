@@ -1,4 +1,4 @@
-import { expect, style, test, type UiPage } from './fixtures';
+import { expect, style, test, type UiLocator, type UiPage, webEval } from './fixtures';
 import { type AdeBoardFx, adeBoard, adeFixture, menuItem as item, openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
@@ -32,6 +32,10 @@ async function open(relaunch: Parameters<typeof openPlan>[0], edit: Edit) {
   const board = adeBoard(edit);
   return openPlan(relaunch, [{ channel: IPC.adeTaskBoard, response: board }]);
 }
+
+/** Left edge of the PR slot, read by position: the grid cell has no mark of its own. */
+const prSlotLeft = (row: UiLocator) =>
+  webEval(row, (el) => el.children[1]?.children[3]?.getBoundingClientRect().x);
 
 test('the left action column is gone', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
@@ -163,7 +167,7 @@ test('hover actions sit right', async ({ relaunch }) => {
   const name = await r.locator(t('ade-branch-name')).boundingBox();
   const rb = await rowActions.boundingBox();
   // Left edge of the PR slot, the first fixed column right of the text.
-  const prSlotX = await r.evaluate((el) => el.children[1]?.children[3]?.getBoundingClientRect().x);
+  const prSlotX = await prSlotLeft(r);
   if (!name || !rb || prSlotX === undefined) throw new Error('no box');
   expect(rb.x + rb.width).toBeLessThanOrEqual(prSlotX + 1);
   expect(name).toEqual(nameBefore);

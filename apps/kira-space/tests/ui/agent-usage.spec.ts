@@ -1,5 +1,5 @@
 import { defaultSettings } from '../support/appConstants';
-import { expect, style, test, type UiPage } from './fixtures';
+import { codicon, expect, style, test, type UiPage, webEval } from './fixtures';
 import { FIXED_NOW, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -90,7 +90,7 @@ test('shows both windows, and the tooltip lists both reset times and the source 
 
 // Computed colours of the item, its icon and every text-bearing element inside it.
 const widgetColours = (page: UiPage) =>
-  item(page).evaluate((root) => {
+  webEval(item(page), (root) => {
     const colour = (el: Element) => getComputedStyle(el).color;
     const out = [colour(root)];
     for (const icon of root.querySelectorAll('.codicon')) out.push(colour(icon));
@@ -208,7 +208,7 @@ test('the usage item sits in the left group right after the environment, with th
   const usage = await item(page).boundingBox();
   if (!(env && usage)) throw new Error('status bar item not laid out');
   expect(usage.x).toBeGreaterThanOrEqual(env.x + env.width);
-  await expect(item(page).locator('.codicon-dashboard')).toHaveCount(1);
+  await expect(item(page).locator(`${codicon('dashboard')}`)).toHaveCount(1);
 });
 
 test('no tone at warn or error levels', async ({ relaunch }) => {

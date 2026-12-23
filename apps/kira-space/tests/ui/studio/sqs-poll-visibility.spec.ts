@@ -4,7 +4,7 @@ import {
   portSnapshots as sqsPorts,
 } from '../../ipc/sqs/sqs.fixture';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, studioTest as test, webEval } from '../fixtures';
 import { contract } from '../support/contract';
 import { connectFirst } from './support/connect';
 import { acceptConfirm } from './support/dialogs';
@@ -97,7 +97,7 @@ test('opening the tab and moving window focus never polls; only Poll reads', {
   });
   const view = await openQueue(page);
   await expect(view.locator('[data-testid="stream-poll"]')).toBeEnabled();
-  await page.evaluate(() => {
+  await webEval(page, () => {
     window.dispatchEvent(new Event('blur'));
     window.dispatchEvent(new Event('focus'));
     document.dispatchEvent(new Event('visibilitychange'));
@@ -109,7 +109,7 @@ test('opening the tab and moving window focus never polls; only Poll reads', {
   await view.locator('[data-testid="stream-poll"]').click();
   await expect(view.locator('[data-testid="stream-row"]').first()).toBeVisible({ timeout: 15_000 });
   expect(await reads()).toBe(1);
-  await page.evaluate(() => {
+  await webEval(page, () => {
     window.dispatchEvent(new Event('blur'));
     window.dispatchEvent(new Event('focus'));
   });

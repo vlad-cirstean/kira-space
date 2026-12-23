@@ -1,6 +1,13 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test, type UiLocator, type UiPage } from '../fixtures';
+import {
+  codicon,
+  expect,
+  part,
+  studioTest as test,
+  type UiLocator,
+  type UiPage,
+} from '../fixtures';
 import { contract } from '../support/contract';
 
 // Contracts dbmcp-exec-cli, dbmcp-exec, ade-git-exec. Geometry and testids only, never note text.
@@ -112,7 +119,7 @@ test('contract: the rw mount note is on the cache line', async ({ relaunch }) =>
 
 const captionsMatchKeys = async (page: UiPage, expected: string[]) => {
   const fields = page.locator(t('exec-approval-fields'));
-  await expect(fields.locator('dt .sr-only')).toHaveCount(0);
+  await expect(fields.locator(`${part('field-sr-label')}`)).toHaveCount(0);
   await expect(fields.locator(t('exec-approval-caption'))).toHaveText(expected);
   await expect(page.locator(t('exec-approval-caption'))).toHaveText(expected);
   for (const c of await page.locator(t('exec-approval-caption')).all())
@@ -147,7 +154,7 @@ test('contract: captions end at one x and icons share one centre with the action
   const rights = await rightEdges(page.locator(t('exec-approval-caption')));
   for (const r of rights) expect(Math.abs(r - (rights[0] ?? 0))).toBeLessThanOrEqual(1);
   const glyphs = page.locator(
-    `${t('exec-approval-fields')} dt .codicon, ${t('exec-approval-field-action')} .codicon`,
+    `${t('exec-approval-fields')} ${part('field-term-icon')}, ${t('exec-approval-field-action')} ${codicon()}`,
   );
   const centres = await Promise.all(
     (await glyphs.all()).map(async (glyph) => boxOf(glyph).then((b) => b.x + b.width / 2)),

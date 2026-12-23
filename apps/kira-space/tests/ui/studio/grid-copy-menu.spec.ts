@@ -106,7 +106,10 @@ test('console grid — right-click copy acts on the selection and matches the ke
 
   const keyboardCopy = async (): Promise<string> => {
     await clipboardReset(page, browserName);
-    await results.locator('.kira-sg > [tabindex="0"]').first().focus();
+    await results
+      .locator(`${part('grid-focus')}`)
+      .first()
+      .focus();
     await page.keyboard.press(copyChord);
     return clipboardRead(page, browserName);
   };
@@ -200,7 +203,10 @@ test('data grid — right-click copy matches the keyboard per selection kind', a
 
   const keyboardCopy = async (): Promise<string> => {
     await clipboardReset(page, browserName);
-    await page.locator('[data-testid="data-grid"] .kira-sg > [tabindex="0"]').first().focus();
+    await page
+      .locator(`[data-testid="data-grid"] ${part('grid-focus')}`)
+      .first()
+      .focus();
     await page.keyboard.press(copyChord);
     return clipboardRead(page, browserName);
   };

@@ -1,6 +1,6 @@
 import { recordClipboard } from '@workbench/testing/ui/webOnly';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { expect, part, studioTest as test } from '../fixtures';
 import {
   NULLS_AND_UNICODE_COLUMNS,
   NULLS_AND_UNICODE_ROWS,
@@ -57,7 +57,7 @@ test('copying a truncated cell announces the truncation', async ({ relaunch }) =
   await (await findRow(page, NULLS_PATH)).dblclick();
   const live = page.locator('[data-testid="app-live-region"]');
   const chord = await primaryChord(page, 'c');
-  const grid = page.locator('[data-testid="data-grid"] .kira-sg > [tabindex="0"]').first();
+  const grid = page.locator(`[data-testid="data-grid"] ${part('grid-focus')}`).first();
 
   await gridCell(page, 3, 'big_text').click();
   await grid.focus();

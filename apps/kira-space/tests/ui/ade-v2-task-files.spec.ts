@@ -1,5 +1,5 @@
 import { defaultSettings } from '../support/appConstants';
-import { expect, part, taskFilesWindowTest as test, type UiPage } from './fixtures';
+import { codicon, expect, part, taskFilesWindowTest as test, type UiPage } from './fixtures';
 import {
   FILES_BRANCH,
   FILES_TASK,
@@ -244,8 +244,8 @@ test('file rows carry per-language icons, directories keep their codicon', async
     taskFilesControl(taskDirSnaps(FILES_BRANCH, { '': ['src/', 'app.ts', 'main.go'] })),
   );
   const row = (path: string) => page.locator(`${t('ade-files-row')}[data-path="${path}"]`);
-  const goIcon = row('main.go').locator('.node-icon');
-  const tsIcon = row('app.ts').locator('.node-icon');
+  const goIcon = row('main.go').locator(`${part('tree-node-icon')}`);
+  const tsIcon = row('app.ts').locator(`${part('tree-node-icon')}`);
   await expect(goIcon).toBeVisible();
   await expect(tsIcon).toBeVisible();
   const [goStyle, tsStyle] = await Promise.all([
@@ -258,8 +258,8 @@ test('file rows carry per-language icons, directories keep their codicon', async
 
   // The src folder keeps a codicon glyph, not a mask icon.
   const dir = row('src');
-  await expect(dir.locator('.codicon-folder, .codicon-folder-opened')).toHaveCount(1);
-  await expect(dir.locator('.node-icon[style*="mask-image"]')).toHaveCount(0);
+  await expect(dir.locator(`${codicon('folder')}, ${codicon('folder-opened')}`)).toHaveCount(1);
+  await expect(dir.locator(`${part('tree-node-icon')}[style*="mask-image"]`)).toHaveCount(0);
 });
 
 test('contract: a refused read shows the message in the viewer', async ({ relaunch }) => {
@@ -297,8 +297,8 @@ test('the header buttons reveal and open the open file, else the root; same look
   const editor = page.locator(t('ade-files-open-editor'));
   await expect(reveal).toHaveText('Reveal in file manager');
   await expect(editor).toHaveText('Open in VS Code');
-  await expect(reveal.locator('.codicon-folder-opened')).toBeVisible();
-  await expect(editor.locator('.codicon-code')).toBeVisible();
+  await expect(reveal.locator(`${codicon('folder-opened')}`)).toBeVisible();
+  await expect(editor.locator(`${codicon('code')}`)).toBeVisible();
   const cls = async (l: typeof reveal) => (await l.getAttribute('class')) ?? '';
   expect(await cls(reveal)).toBe(await cls(editor));
   expect(await cls(reveal)).toContain('h-control');

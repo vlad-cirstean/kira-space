@@ -1,4 +1,4 @@
-import { expect, scroll, style, test, type UiPage } from './fixtures';
+import { expect, part, scroll, style, test, type UiPage, webEval } from './fixtures';
 import {
   archivedTaskFx,
   FIXED_NOW,
@@ -184,11 +184,11 @@ test('summary and step text select', { tag: '@web' }, async ({ relaunch }) => {
   await expandProof(page);
   const entry = page.locator(t('ade-proof-entry'));
   const step = entry.locator(`${t('ade-proof-step')}[data-view="table"]`);
-  const description = step.locator('span.select-text').first();
-  for (const target of [entry.locator('p.select-text'), description]) {
+  const description = step.locator(`${part('proof-step-text')}`).first();
+  for (const target of [entry.locator(`${part('proof-summary-text')}`), description]) {
     await target.click({ clickCount: 3 });
     const text = ((await target.textContent()) ?? '').trim();
-    expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toContain(text);
+    expect(await webEval(page, () => window.getSelection()?.toString() ?? '')).toContain(text);
   }
   const { width: scrollWidth, clientWidth } = await scroll(description).read();
   const wrap = {

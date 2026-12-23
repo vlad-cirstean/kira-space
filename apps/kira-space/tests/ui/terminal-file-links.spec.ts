@@ -1,4 +1,4 @@
-import { expect, filesTest, part, test, type UiLocator, type UiPage } from './fixtures';
+import { expect, filesTest, part, test, type UiLocator, type UiPage, webEval } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { stubClipboard } from './support/logSpecs';
@@ -68,26 +68,30 @@ async function printLine(page: UiPage, line: string): Promise<string> {
 
 /** Pointer position, inside `row`, over the middle of the first occurrence of `needle`. */
 async function over(row: UiLocator, needle: string): Promise<{ x: number; y: number }> {
-  const point = await row.evaluate((el, text) => {
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    const nodes: Text[] = [];
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n as Text);
-    const all = nodes.map((n) => n.data).join('');
-    const mid = all.indexOf(text) + Math.floor(text.length / 2);
-    let seen = 0;
-    for (const node of nodes) {
-      if (mid < seen + node.data.length) {
-        const range = document.createRange();
-        range.setStart(node, mid - seen);
-        range.setEnd(node, mid - seen + 1);
-        const r = range.getBoundingClientRect();
-        const box = el.getBoundingClientRect();
-        return { x: r.left - box.left + r.width / 2, y: box.height / 2 };
+  const point = await webEval(
+    row,
+    (el, text) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const nodes: Text[] = [];
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n as Text);
+      const all = nodes.map((n) => n.data).join('');
+      const mid = all.indexOf(text) + Math.floor(text.length / 2);
+      let seen = 0;
+      for (const node of nodes) {
+        if (mid < seen + node.data.length) {
+          const range = document.createRange();
+          range.setStart(node, mid - seen);
+          range.setEnd(node, mid - seen + 1);
+          const r = range.getBoundingClientRect();
+          const box = el.getBoundingClientRect();
+          return { x: r.left - box.left + r.width / 2, y: box.height / 2 };
+        }
+        seen += node.data.length;
       }
-      seen += node.data.length;
-    }
-    return null;
-  }, needle);
+      return null;
+    },
+    needle,
+  );
   if (!point) throw new Error(`${needle} not on the row`);
   return point;
 }
@@ -372,7 +376,7 @@ async function cursorAt(
   page: UiPage,
   editor: string,
 ): Promise<{ line: number; col: number } | null> {
-  return page.locator(editor).evaluate((el) => {
+  return webEval(page.locator(editor), (el) => {
     const cursor = el.querySelector('.cursor')?.getBoundingClientRect();
     const rows = [...el.querySelectorAll('.view-lines .view-line')].map((r) => ({
       r: r.getBoundingClientRect(),

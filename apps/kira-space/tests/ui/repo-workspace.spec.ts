@@ -337,7 +337,7 @@ test('contract: a repo workspace: a commit diff blames the modified side at its 
   });
 
   const modified = page.locator(
-    `[data-testid="repo-diff-editor"] .editor.modified ${part('editor-lines')}`,
+    `[data-testid="repo-diff-editor"] ${part('diff-modified')} ${part('editor-lines')}`,
   );
   await expect(modified).toContainText('export const c = 4;');
   await modified.click();
@@ -352,7 +352,7 @@ test('contract: a repo workspace: a commit diff blames the modified side at its 
 
   const sent = (await gitStreamParams(page, 'blame.line')).length;
   await page
-    .locator(`[data-testid="repo-diff-editor"] .editor.original ${part('editor-lines')}`)
+    .locator(`[data-testid="repo-diff-editor"] ${part('diff-original')} ${part('editor-lines')}`)
     .click();
   await page.keyboard.press('ArrowDown');
   await settle(page, 'no blame request may follow; spans 3x the debounce', 500);
@@ -372,7 +372,7 @@ test('a repo workspace: a HEAD-vs-worktree diff blames the working tree, without
   });
 
   const modified = page.locator(
-    `[data-testid="repo-diff-editor"] .editor.modified ${part('editor-lines')}`,
+    `[data-testid="repo-diff-editor"] ${part('diff-modified')} ${part('editor-lines')}`,
   );
   await expect(modified).toContainText('export const c = 2;');
   await modified.click();
@@ -415,7 +415,7 @@ test('a repo workspace: a multi-diff section blames its own file at the diff rev
   await expect(view).toBeVisible();
   await view.locator('[data-testid="repo-multi-diff-toggle"]').nth(1).click();
   const second = view.locator('[data-testid="repo-multi-diff-editor"]').nth(1);
-  const modified = second.locator(`.editor.modified ${part('editor-lines')}`);
+  const modified = second.locator(`${part('diff-modified')} ${part('editor-lines')}`);
   await expect(modified).toContainText('export const c = 4;');
   await modified.click();
   await cursorToLine2(page);
@@ -751,15 +751,15 @@ test('every repo row shows its checked-out branch, main worktree first', async (
     },
   });
 
-  await expect(repoRowById(page, REPO.id).locator('.repo-head')).toHaveText('main');
+  await expect(repoRowById(page, REPO.id).locator(`${part('repo-head')}`)).toHaveText('main');
   const repo2Row = page.locator(`[data-testid="repo-row"][data-repo-id="${REPO2.id}"]`);
-  await expect(repo2Row.locator('.repo-head')).toHaveText('Detached at abc1234');
+  await expect(repo2Row.locator(`${part('repo-head')}`)).toHaveText('Detached at abc1234');
 
   await repoRowById(page, REPO.id).locator('[data-testid="repo-row-expand"]').click();
   const worktreeRows = page.locator('[data-testid="repo-worktree-row"]');
   await expect(worktreeRows).toHaveCount(2);
   await expect(worktreeRows.first()).toHaveAttribute('data-worktree-path', REPO.repoId);
-  await expect(worktreeRows.first().locator('.worktree-badge')).toHaveText('Main');
+  await expect(worktreeRows.first().locator(`${part('worktree-badge')}`)).toHaveText('Main');
 });
 
 // `file.read` stays unanswered: section headers render from the tab's file list with no diff editor
@@ -833,7 +833,7 @@ test('a repo workspace: "Open all changes" on a commit opens one multi-diff tab 
 
   const multiDiffView = page.locator('[data-testid="repo-multi-diff-view"]');
   await expect(multiDiffView).toBeVisible();
-  const paths = await multiDiffView.locator('.path-dir').allTextContents();
+  const paths = await multiDiffView.locator(`${part('multi-diff-path-dir')}`).allTextContents();
   expect(paths).toEqual(['a.ts', 'b.ts']);
 });
 
@@ -862,9 +862,9 @@ test('the pinned graph tab and a file tab sit vertically centred in the tab-stri
   await assertCentred(repoTab(page, 'repo-file'));
 });
 
-test('the Git panel top-level tabs render at 4px radius with normal letter spacing (P121 S1) @web', async ({
-  relaunch,
-}) => {
+test('the Git panel top-level tabs render at 4px radius with normal letter spacing (P121 S1)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL });
   await repoRowById(page, REPO.id).click();
   await page.locator('[data-testid="git-panel-tab-repos"]').click();

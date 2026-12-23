@@ -1,5 +1,13 @@
 import en from '../../../../../packages/theme/src/i18n/en.json';
-import { expect, part, style, studioTest as test } from '../fixtures';
+import {
+  codicon,
+  expect,
+  part,
+  style,
+  studioTest as test,
+  type UiPage,
+  webEvalAll,
+} from '../fixtures';
 import { contract } from '../support/contract';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
@@ -23,6 +31,26 @@ const DOWN_STATUS = {
 
 const execOpenArgs = () =>
   contract<Record<string, unknown>>('docker-exec', 'args:DockerService.ExecOpen');
+
+/** Menu items that overlap the one above, or whose text spills out. */
+const menuItemProblems = (page: UiPage) =>
+  webEvalAll(
+    page.locator('[data-testid="docker-context-menu"] [role="menuitemradio"]'),
+    (items) => {
+      const problems: string[] = [];
+      let prevBottom = Number.NEGATIVE_INFINITY;
+      for (const item of items) {
+        const r = item.getBoundingClientRect();
+        if (r.top < prevBottom - 0.5) problems.push('items overlap');
+        prevBottom = r.bottom;
+        for (const span of item.querySelectorAll('span')) {
+          const s = span.getBoundingClientRect();
+          if (s.top < r.top - 0.5 || s.bottom > r.bottom + 0.5) problems.push('text spills');
+        }
+      }
+      return problems;
+    },
+  );
 
 test('daemon down shows the unavailable state; Retry refetches and renders the lists', async ({
   relaunch,
@@ -155,7 +183,7 @@ test('logs: stream args, appended lines, filter, stderr styling, timestamps reop
   await page.locator('[data-testid="docker-logs-filter"]').fill('boom');
   await expect(lines).toHaveCount(1);
   await expect(page.locator('[data-testid="docker-logs-matches"]')).toHaveText('1 of 2 lines');
-  await expect(lines.first().locator('mark')).toHaveText('boom');
+  await expect(lines.first().locator(`${part('text-mark')}`)).toHaveText('boom');
 
   await page.locator('[data-testid="docker-logs-timestamps"]').click();
   await expect.poll(() => docker.calls('LogsOpen').length).toBe(2);
@@ -239,22 +267,7 @@ test('engine dropdown items do not overlap', async ({ relaunch }) => {
   await page.getByTestId('docker-panel').getByTestId('docker-endpoint-chip').click();
   await expect(page.locator('[data-testid="docker-context-option"]')).toHaveCount(3);
 
-  const bad = await page
-    .locator('[data-testid="docker-context-menu"] [role="menuitemradio"]')
-    .evaluateAll((items) => {
-      const problems: string[] = [];
-      let prevBottom = Number.NEGATIVE_INFINITY;
-      for (const item of items) {
-        const r = item.getBoundingClientRect();
-        if (r.top < prevBottom - 0.5) problems.push('items overlap');
-        prevBottom = r.bottom;
-        for (const span of item.querySelectorAll('span')) {
-          const s = span.getBoundingClientRect();
-          if (s.top < r.top - 0.5 || s.bottom > r.bottom + 0.5) problems.push('text spills');
-        }
-      }
-      return problems;
-    });
+  const bad = await menuItemProblems(page);
   expect(bad).toEqual([]);
 });
 
@@ -333,7 +346,7 @@ test('engine overview tabulates containers with humanized stats; section tabs sh
 
   await page.locator('[data-testid="docker-table-row"][data-name="solo"]').click();
   await expect(page.locator('[data-testid="docker-detail-name"]')).toHaveText('solo');
-  await expect(page.locator('[data-testid="docker-action-start"] .codicon')).toHaveCSS(
+  await expect(page.locator(`[data-testid="docker-action-start"] ${codicon()}`)).toHaveCSS(
     'font-size',
     '13px',
   );

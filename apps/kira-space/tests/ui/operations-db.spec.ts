@@ -385,7 +385,7 @@ test('Operations panel — detail shows highlighted command, full error and fiel
   await expect(error).toContainText('does not exist');
   await expect(error).toContainText('LINE 1: select * from missing');
   await expect(
-    detail.locator('[data-testid="op-detail-command"] span[class^="mtk"]').first(),
+    detail.locator(`[data-testid="op-detail-command"] ${part('editor-token')}`).first(),
   ).toBeVisible();
   await expect(detail).toContainText('Warehouse DB');
 });

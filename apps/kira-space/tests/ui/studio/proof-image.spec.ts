@@ -1,4 +1,4 @@
-import { expect, scroll, studioTest as test, type UiPage } from '../fixtures';
+import { expect, scroll, studioTest as test, type UiPage, webEval } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { imageControl, jpegHeight, openProofWindow, shotFolder } from './support/proof';
 
@@ -41,7 +41,7 @@ test('contract: an image step draws each stored format', { tag: '@web' }, async 
     const want = FORMATS[n - 1] as (typeof FORMATS)[number];
     expect(await img.getAttribute('src')).toContain(`data:${want.mime};base64,`);
     await expect
-      .poll(() => img.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight]))
+      .poll(() => webEval(img, (el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight]))
       .toEqual(want.size);
     await stepReady(page);
   }
@@ -53,7 +53,7 @@ test('contract: an image step fits the window', { tag: '@web' }, async ({ relaun
   await stepReady(page);
   await tab(page, 4).click();
   const img = region(page).getByRole('img');
-  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalHeight)).toBe(2000);
+  await expect.poll(() => webEval(img, (el: HTMLImageElement) => el.naturalHeight)).toBe(2000);
   await stepReady(page);
 
   const expectFits = async () => {
@@ -108,9 +108,10 @@ test('contract: saving writes a JPEG of the image step', { tag: '@web' }, async 
   await stepReady(page);
   await expect
     .poll(() =>
-      region(page)
-        .getByRole('img')
-        .evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth),
+      webEval(
+        region(page).getByRole('img'),
+        (el: HTMLImageElement) => el.complete && el.naturalWidth,
+      ),
     )
     .toBe(64);
 

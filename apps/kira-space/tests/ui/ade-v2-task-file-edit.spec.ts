@@ -1,4 +1,4 @@
-import { expect, part, taskFilesWindowTest as test, type UiPage } from './fixtures';
+import { expect, part, taskFilesWindowTest as test, type UiPage, windowEvent } from './fixtures';
 import {
   adeBoardSnapshot,
   FILES_BRANCH,
@@ -170,9 +170,7 @@ test('a focus refetch with a new hash while dirty shows the conflict strip', asy
   await expect(lines(page)).toContainText('the needle is here');
   await typeAtEnd(page, 'x');
   control.respond(IPC.adeTaskFileRead, CHANGED);
-  await page.evaluate(() =>
-    document.dispatchEvent(new Event('visibilitychange', { bubbles: true })),
-  );
+  await windowEvent(page, 'visibilitychange');
   await expect(page.locator(t('ade-files-save-error'))).toBeVisible();
   await expect(lines(page)).toContainText('x');
 });

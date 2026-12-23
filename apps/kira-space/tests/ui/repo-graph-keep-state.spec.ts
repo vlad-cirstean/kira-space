@@ -1,5 +1,5 @@
 import { defaultSettings } from '../support/appConstants';
-import { expect, part, scroll, test, type UiPage } from './fixtures';
+import { expect, part, scroll, test, type UiPage, webEval } from './fixtures';
 import { freezeClock, runCoalesceWindow } from './support/clock';
 import { gitStreamEmit, gitStreamRequests } from './support/gitStreamMock';
 import {
@@ -74,13 +74,13 @@ async function openFileTab(page: UiPage): Promise<void> {
 }
 
 const tag = (p: UiPage) =>
-  p.locator(grid).evaluate((el) => {
+  webEval(p.locator(grid), (el) => {
     (el as HTMLElement).dataset.p342 = 'kept';
   });
 
-test('opening a file and returning keeps the graph mounted with scroll and selection @web', async ({
-  relaunch,
-}) => {
+test('opening a file and returning keeps the graph mounted with scroll and selection', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const page = await boot(relaunch);
   const errors = trackErrors(page);
   await scroll(viewport(page)).to({ top: 2000 });
@@ -168,7 +168,9 @@ test('"Open in graph" from a file scrolls the hidden graph to the commit once sh
     .toBeGreaterThan(5000);
 });
 
-test('switching to the ADE module and back keeps the graph mounted @web', async ({ relaunch }) => {
+test('switching to the ADE module and back keeps the graph mounted', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const page = await boot(relaunch);
   await tag(page);
   const before = { init: await count(page, 'app.init'), stream: await count(page, 'graph.stream') };
@@ -183,7 +185,9 @@ test('switching to the ADE module and back keeps the graph mounted @web', async 
   expect(await count(page, 'graph.stream')).toBe(before.stream);
 });
 
-test('a date-format change applies to the already-mounted graph @web', async ({ relaunch }) => {
+test('a date-format change applies to the already-mounted graph', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const page = await boot(relaunch, {}, [
     ...CONTROL,
     {
@@ -209,9 +213,9 @@ test('a date-format change applies to the already-mounted graph @web', async ({ 
   await expect(page.locator(grid)).toHaveAttribute('data-p342', 'kept');
 });
 
-test('a refresh while the graph is hidden defers to one in-place refresh on show @web', async ({
-  relaunch,
-}) => {
+test('a refresh while the graph is hidden defers to one in-place refresh on show', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const page = await boot(relaunch);
   await tag(page);
   await openFileTab(page);
@@ -234,9 +238,9 @@ test('a refresh while the graph is hidden defers to one in-place refresh on show
   expect(await count(page, 'graph.stream')).toBe(stream);
 });
 
-test('closing the workspace unmounts the kept graph; reopening mounts cold @web', async ({
-  relaunch,
-}) => {
+test('closing the workspace unmounts the kept graph; reopening mounts cold', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const page = await boot(relaunch);
   const errors = trackErrors(page);
   await tag(page);
@@ -258,7 +262,7 @@ test('closing the workspace unmounts the kept graph; reopening mounts cold @web'
   expect(errors).toEqual([]);
 });
 
-test('opening a file and returning keeps the commit detail pane open @web', async ({
+test('opening a file and returning keeps the commit detail pane open', { tag: '@web' }, async ({
   relaunch,
 }) => {
   const page = await boot(relaunch);
@@ -269,7 +273,7 @@ test('opening a file and returning keeps the commit detail pane open @web', asyn
     .nth(3)
     .click();
   await expect(detail).toBeVisible();
-  await detail.evaluate((el) => {
+  await webEval(detail, (el) => {
     (el as HTMLElement).dataset.p343 = 'kept';
   });
 

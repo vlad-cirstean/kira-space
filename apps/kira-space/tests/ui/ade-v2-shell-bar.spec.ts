@@ -1,4 +1,4 @@
-import { expect, scroll, test } from './fixtures';
+import { expect, scroll, test, webEval } from './fixtures';
 import { openPlan } from './support/adeV2';
 
 // The shell top bar keeps every control reachable: it wraps when narrow.
@@ -37,7 +37,7 @@ test('at 1440px the top bar is one grid line', { tag: '@web' }, async ({ relaunc
   await page.setViewportSize({ width: 1440, height: 900 });
   const nav = page.locator(bar);
   await expect(nav).toHaveCSS('display', 'grid');
-  const { height, tabbar } = await nav.evaluate((el) => {
+  const { height, tabbar } = await webEval(nav, (el) => {
     const probe = document.createElement('div');
     probe.style.height = 'var(--kira-tabbar-h)';
     document.body.appendChild(probe);

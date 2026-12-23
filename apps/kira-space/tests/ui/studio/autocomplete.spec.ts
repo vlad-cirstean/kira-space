@@ -1,6 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, part, settle, style, studioTest as test, type UiPage } from '../fixtures';
+import { expect, part, settle, style, studioTest as test, type UiPage, webEval } from '../fixtures';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import {
   connectFirst,
@@ -185,7 +185,7 @@ test('Mongo filter row — the FILTER label lights up, an idle blur is a no-op, 
   // AutocompleteField's prefix label is a sibling of the input, not a descendant; `data-testid`
   // lands on the input via `$attrs`.
   const filterLabel = page
-    .locator('.p-input:has([data-testid="document-search"]) span')
+    .locator(`${part('field-box')}:has([data-testid="document-search"]) ${part('filter-label')}`)
     .filter({ hasText: 'FILTER' });
   await expect(filterLabel).toHaveText('FILTER');
   await expect(filterLabel).not.toHaveClass(/text-state-on/);
@@ -321,7 +321,7 @@ test('Mongo document row — Copy document surfaces a rejected clipboard write',
   const firstRow = page.locator('[data-testid="document-row"]').first();
   await expect(firstRow).toBeVisible({ timeout: 15_000 });
 
-  await page.evaluate(() => {
+  await webEval(page, () => {
     navigator.clipboard.writeText = () => Promise.reject(new Error('NotAllowedError: denied'));
   });
 
@@ -403,7 +403,7 @@ test('autocomplete — the plain-field popup and the console popup both render, 
   // Each suggestion row's `.main` div carries the data font inline from MonacoHost's `fontFamily`,
   // unlike the widget chrome.
   const suggestRowFont = await style(
-    suggestWidget.locator(`${part('editor-list-row')} .main`).first(),
+    suggestWidget.locator(`${part('editor-list-row')} ${part('suggest-row-main')}`).first(),
     'font-family',
   );
   expect(suggestRowFont.startsWith(plainRowFont)).toBe(true);

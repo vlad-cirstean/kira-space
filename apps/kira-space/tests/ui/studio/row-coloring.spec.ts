@@ -1,6 +1,6 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { defaultSettings, defaultSettings as spaceDefaults } from '../../support/appConstants';
-import { expect, style, studioTest as test, type UiPage } from '../fixtures';
+import { expect, style, studioTest as test, type UiPage, webEval } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand } from './support/connect';
 import { postgresCreateArgs } from './support/connectionArgs';
@@ -41,7 +41,7 @@ async function computedColor(page: UiPage, column: string): Promise<string> {
 }
 
 async function inlineColor(page: UiPage, column: string): Promise<string> {
-  return gridCell(page, column).evaluate((el) => (el as HTMLElement).style.color);
+  return webEval(gridCell(page, column), (el) => (el as HTMLElement).style.color);
 }
 
 test('colouring on (default boot) — a number column is coloured, a text column is not', async ({

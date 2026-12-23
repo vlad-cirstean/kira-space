@@ -28,6 +28,7 @@ import {
   headerCell,
   nullMarker,
 } from './support/grid';
+import { menuItemIds } from './support/menu';
 import {
   APP_PATH,
   COMPOSITE_PK_COLUMNS,
@@ -460,22 +461,6 @@ const PORT: PortSnapshot[] = [
   ]),
   readSnap(previewPayload(CUSTOMERS_PATH, `id = 2`), CUSTOMERS_COLUMNS, []),
 ];
-
-async function menuItemIds(page: UiPage): Promise<string[]> {
-  const menu = page.locator('[data-testid="context-menu"]');
-  const items = await menu
-    .locator(
-      '[data-testid^="menu-item-"]:not([data-testid$="-shortcut"]), [data-slot="dropdown-menu-separator"]',
-    )
-    .all();
-  return Promise.all(
-    items.map(async (el) =>
-      (await el.getAttribute('data-slot')) === 'dropdown-menu-separator'
-        ? '--separator--'
-        : ((await el.getAttribute('data-testid')) ?? '').replace('menu-item-', ''),
-    ),
-  );
-}
 
 // v6 anchors a drag at the cell under the first pointer move; Playwright teleports the pointer, so
 // nudge inside the start cell first.

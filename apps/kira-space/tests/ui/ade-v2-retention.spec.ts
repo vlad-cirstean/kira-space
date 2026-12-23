@@ -1,4 +1,4 @@
-import { expect, test, type UiPage } from './fixtures';
+import { cdpSession, expect, test, type UiPage, webEval } from './fixtures';
 import { adeBoard, adeV2Control, openTask, padTasks } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 
@@ -22,7 +22,7 @@ test('leaving ADE collects the shell and a return adds no duplicate tree', { tag
     control: adeV2Control([{ channel: IPC.adeTaskBoard, response: board }]),
   });
   await expect(page.locator('[data-testid="ade-card"]').first()).toBeVisible();
-  const cdp = await page.context().newCDPSession(page);
+  const cdp = await cdpSession(page);
   const collect = async (): Promise<void> => {
     await cdp.send('HeapProfiler.collectGarbage');
     await cdp.send('HeapProfiler.collectGarbage');
@@ -36,7 +36,7 @@ test('leaving ADE collects the shell and a return adds no duplicate tree', { tag
   await expect(page.locator('[data-testid="ade-shell"]')).toBeVisible();
   // The open task panel is restored on return, so the baseline holds it.
   const atTask = await nodes();
-  await page.evaluate(() => {
+  await webEval(page, () => {
     (window as unknown as { __adeShellRef: WeakRef<Element> }).__adeShellRef = new WeakRef(
       document.querySelector('[data-testid="ade-shell"]') as Element,
     );
@@ -45,7 +45,8 @@ test('leaving ADE collects the shell and a return adds no duplicate tree', { tag
   await modeTab(page, 'git').click();
   await expect(page.locator('[data-testid="ade-shell"]')).toHaveCount(0);
   await collect();
-  const collected = await page.evaluate(
+  const collected = await webEval(
+    page,
     () =>
       (window as unknown as { __adeShellRef: WeakRef<Element> }).__adeShellRef.deref() ===
       undefined,

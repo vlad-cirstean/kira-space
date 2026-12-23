@@ -7,6 +7,7 @@ import {
   gitStreamRequests,
   installGitStreamMock,
   installGitStreamMockOnInit,
+  pageWindowKey,
 } from './support/gitStreamMock';
 import { BASE_RESULTS, PORT_CONTROL, PORT_REPO, type Relaunch } from './support/gitUiPortFixtures';
 import {
@@ -33,8 +34,7 @@ const ROW = `[data-testid="repo-row"][data-repo-id="${PORT_REPO.id}"]`;
 
 const loadButton = (p: UiPage) =>
   p.locator('[data-testid="repo-graph-host"]').getByRole('button', { name: /^Load / });
-const pageKey = (p: UiPage) =>
-  p.evaluate(() => new URLSearchParams(location.search).get('window') ?? 'main');
+const pageKey = (p: UiPage) => pageWindowKey(p);
 const framesOf = async (p: UiPage, t: string) => (await gitGraphFrames(p)).filter((f) => f.t === t);
 
 async function openGraph(

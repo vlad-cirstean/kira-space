@@ -1,5 +1,14 @@
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
-import { apiTest, expect, studioTest, style, test, type UiLocator, type UiPage } from './fixtures';
+import {
+  apiTest,
+  expect,
+  studioTest,
+  style,
+  test,
+  type UiLocator,
+  type UiPage,
+  webInitScript,
+} from './fixtures';
 import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import {
   connectAndExpand,
@@ -65,9 +74,13 @@ const PLATFORMS = [
     name: 'Linux UA',
     col: 1,
     prepare: async (page: UiPage): Promise<void> => {
-      await page.addInitScript((ua) => {
-        Object.defineProperty(navigator, 'userAgent', { get: () => ua });
-      }, LINUX_UA);
+      await webInitScript(
+        page,
+        (ua: string) => {
+          Object.defineProperty(navigator, 'userAgent', { get: () => ua });
+        },
+        LINUX_UA,
+      );
     },
   },
 ] as const;
