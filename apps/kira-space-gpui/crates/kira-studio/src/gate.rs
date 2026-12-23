@@ -1,6 +1,22 @@
 //! Whether a connection tab may load, or shows only its reconnect button.
 
+use gpui::{App, AppContext as _, Entity, Global};
+
 use crate::connections::Connections;
+
+struct Shared(Entity<Connections>);
+
+impl Global for Shared {}
+
+/// The app's one connection-state entity, created on first use.
+pub fn connections(cx: &mut App) -> Entity<Connections> {
+    if let Some(shared) = cx.try_global::<Shared>() {
+        return shared.0.clone();
+    }
+    let entity = cx.new(|_| Connections::default());
+    cx.set_global(Shared(entity.clone()));
+    entity
+}
 
 /// One tab's gate. A restored tab loads nothing until the user asks.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -326,7 +326,9 @@ fn page(p: fb::Page<'_>) -> Result<Page, FrameError> {
         fb::PageBody::KeyValuePage => p
             .body_as_key_value_page()
             .map(|b| key_value(b).map(Page::KeyValue)),
-        fb::PageBody::StreamPage => p.body_as_stream_page().map(|b| stream(b).map(Page::Stream)),
+        fb::PageBody::StreamPage => p
+            .body_as_stream_page()
+            .map(|b| stream(b).map(|page| Page::Stream(Box::new(page)))),
         other => return Err(FrameError(format!("unhandled page body {}", other.0))),
     };
     body.ok_or_else(|| missing("the page body"))?

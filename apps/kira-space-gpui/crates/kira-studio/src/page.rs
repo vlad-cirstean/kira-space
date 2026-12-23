@@ -213,7 +213,7 @@ pub enum Page {
     Tabular(TabularPage),
     Document(DocumentPage),
     KeyValue(KeyValuePage),
-    Stream(StreamPage),
+    Stream(Box<StreamPage>),
 }
 
 impl Page {

@@ -114,6 +114,10 @@ impl PagedState {
             }
             _ => {
                 self.status = Status::Error;
+                let mut error = error;
+                if error.code.is_empty() {
+                    error.code = "E_QUERY".into();
+                }
                 self.error = Some(error);
             }
         }
