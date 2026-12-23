@@ -79,5 +79,5 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Server state (GPUI) | `apps/kira-space-gpui/crates/kira-query` | `cache` | Anything fetched from Go that a view shows: `Key`, `Query`, `Mutation`, `hydrate`, `invalidate`; views never see `Backend` or `swr` |
 | Shortcut table for Rust | `scripts/generate-shortcuts.ts` | - | A chord or a module's chord list: edit `packages/shared/domain/shortcuts.ts` or `moduleShortcuts.ts`, regenerate; never a Rust copy by hand |
 | UI text and formats (GPUI) | `apps/kira-space-gpui/crates/kira-i18n` | `format` | Any message, count, date or list text of the GPUI app: a `catalog::` constant through `Translator::t`, a `format::` function; the catalog stays `en.json` |
-| Wall time, zone and locale (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/clock.rs` | - | Any reading of the time, zone or locale: `Clock::now`, `Clock::zone`, `Clock::locale` |
+| Wall time, zone and locale (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/clock.rs` | `clock` | Any reading of the time, zone or locale: `Clock::now`, `Clock::zone`, `Clock::locale` |
 | Local storage values (GPUI) | `apps/kira-space-gpui/crates/kira-core/src/persisted.rs` | - | A value the web keeps in local storage: `Persisted::read` and `write` under the web's key; never a second file |

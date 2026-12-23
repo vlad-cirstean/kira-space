@@ -72,6 +72,10 @@
  * file names it: only its two `network*.go` files, the Rust integration tests, docs and this
  * guard may.
  *
+ * N30 app crates of the GPUI app read no system time or zone (`SystemTime`, `Instant`, `Timestamp`,
+ * `Zoned` `::now`, `TimeZone::system`): `kira-core/src/clock.rs` owns them. The backend crate and the
+ * test host are outside.
+ *
  * N28 a spec under `tests/ui` names no browser: no `@playwright/test` import, page script, route or
  * raw timeout, XPath, or class or tag selector (`parts.ts` owns those). Phone specs are exempt.
  * `scripts/checks/specNeutral.ts` holds the rule; it has no allow list. A page script or CDP call
@@ -1877,6 +1881,7 @@ function historyHits(): Hit[] {
     hits.push(...agentBlockHits(path, source));
     hits.push(...ownerSettingHits(path, source));
     hits.push(...underTestHits(path, source));
+    hits.push(...clockReadHits(path, source));
   }
   return hits;
 }
@@ -1921,7 +1926,6 @@ function collectHits(): Hit[] {
     ),
   );
   hits.push(...catalogHits());
-  hits.push(...clockHits());
   hits.push(...colourHits());
   const listed = Bun.spawnSync(['git', 'ls-files', '-z', '--', '*.png', '*.webp'], {
     cwd: REPO_ROOT,
@@ -1969,8 +1973,23 @@ function catalogHits(): Hit[] {
 }
 
 // N30: wall time and zone come from the app's clock.
-function clockHits(): Hit[] {
-  return [];
+const N30_RUST =
+  /^apps\/kira-space-gpui\/crates\/(?!kira-backend\/|kira-testhost\/)[^/]+\/src\/.+\.rs$/;
+const N30_OWNER = /^apps\/kira-space-gpui\/crates\/kira-core\/src\/clock\.rs$/;
+const N30_READ = /\b(?:SystemTime|Instant|Timestamp|Zoned)::now\b|\bTimeZone::system\b/;
+
+export function clockReadHits(path: string, source: string): Hit[] {
+  if (!N30_RUST.test(path) || N30_OWNER.test(path)) return [];
+  const hits: Hit[] = [];
+  source.split('\n').forEach((line, i) => {
+    if (/^\s*(?:\/\/|\/\*|\*\s)/.test(line) || !N30_READ.test(line)) return;
+    hits.push({
+      rule: 'N30',
+      path: `${path}:${i + 1}`,
+      message: 'reads the system time or zone; use Clock::now, Clock::zone or the executor clock',
+    });
+  });
+  return hits;
 }
 
 // N31: colours of the GPUI app come from its tokens.

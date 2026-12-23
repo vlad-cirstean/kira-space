@@ -36,13 +36,6 @@ pub fn zone(name: &str) -> Option<TimeZone> {
     TimeZone::get(name).ok()
 }
 
-/// The system's zone name, `UTC` when it has none.
-pub fn local_timezone() -> String {
-    TimeZone::system()
-        .iana_name()
-        .map_or_else(|| "UTC".to_owned(), str::to_owned)
-}
-
 // JavaScript number rounding.
 
 /// `Math.round`: halves go up.

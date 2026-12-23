@@ -3,6 +3,7 @@ import {
   agentBlockHits,
   brokenCommentHits,
   buttonVariantHits,
+  clockReadHits,
   codeParityHits,
   componentsTsHit,
   cssFileHits,
@@ -841,5 +842,32 @@ describe('N27 loopback test tag', () => {
       ]),
     ).toEqual([]);
     expect(testTagHits(['apps/kira-space/build/darwin/Taskfile.yml'])[0]?.rule).toBe('N27');
+  });
+});
+
+describe('N30 clock reads', () => {
+  const view = 'apps/kira-space-gpui/crates/kira-git/src/view.rs';
+  test('app code reads time through the clock', () => {
+    for (const line of [
+      'let at = Timestamp::now();',
+      'let t = std::time::SystemTime::now();',
+      'let began = Instant::now();',
+      'let zone = TimeZone::system();',
+    ]) {
+      expect(clockReadHits(view, line)).toHaveLength(1);
+    }
+    expect(clockReadHits(view, 'let at = Clock::now(cx);')).toEqual([]);
+    expect(clockReadHits(view, '// Instant::now is not read here')).toEqual([]);
+  });
+
+  test('the clock, the backend crate and the test host may', () => {
+    const line = 'let at = Timestamp::now();';
+    expect(clockReadHits('apps/kira-space-gpui/crates/kira-core/src/clock.rs', line)).toEqual([]);
+    expect(
+      clockReadHits('apps/kira-space-gpui/crates/kira-backend/src/sidecar/process.rs', line),
+    ).toEqual([]);
+    expect(clockReadHits('apps/kira-space-gpui/crates/kira-testhost/src/main.rs', line)).toEqual(
+      [],
+    );
   });
 });

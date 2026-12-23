@@ -352,6 +352,15 @@ export const FAMILIES: readonly Family[] = [
     lib: { ts: /attachModelEditKeys|replaceAsUndoableEdit/ },
   },
   {
+    id: 'clock',
+    rs: {
+      body: /Timestamp::now|SystemTime::now|Zoned::now|TimeZone::system/,
+      // Owns the GPUI app's time and zone.
+      notIn: /(?:^|\/)crates\/kira-core\/src\/clock\.rs$/,
+    },
+    lib: { rs: /\bClock::(?:now|zone|locale)/ },
+  },
+  {
     id: 'tooltip-body',
     ts: {
       body: /<TooltipContent\b[^>]*>\s*<(?:div|dl|KeyValueList)\b/,
