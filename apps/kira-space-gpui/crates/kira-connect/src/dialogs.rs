@@ -4,8 +4,7 @@
 use std::collections::HashMap;
 
 use gpui::{
-    App, AppContext as _, Context, Entity, Global, IntoElement, ParentElement as _, Render,
-    Subscription, Window, div,
+    App, AppContext as _, Context, Empty, Entity, Global, IntoElement, Render, Subscription, Window,
 };
 use kira_core::view::layers::{LayerSlot, LayerStack};
 use kira_core::view::overlays::OverlayRegistry;
@@ -131,8 +130,11 @@ impl Render for ConnectHost {
                 view.update(cx, |v, cx| v.set_top(file_top, cx));
             }
         }
-        div()
-            .children(self.new.clone())
-            .children(self.file.as_ref().map(|(_, view)| view.clone()))
+        // The dialog is the root: its absolute scrim would clip to nothing in a wrapping box.
+        match (&self.new, &self.file) {
+            (_, Some((_, view))) => view.clone().into_any_element(),
+            (Some(view), None) => view.clone().into_any_element(),
+            (None, None) => Empty.into_any_element(),
+        }
     }
 }

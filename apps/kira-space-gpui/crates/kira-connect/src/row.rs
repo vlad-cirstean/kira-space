@@ -268,12 +268,15 @@ pub(crate) fn render(
                 .child(icon(node_icon(row)).size(13.0)),
         );
     }
+    let query = if row.matched { query } else { "" };
+    // The name keeps its width: what follows it gives way first.
     el = el.child(mark(
         "tree-label",
         div()
-            .min_w_0()
+            .flex_none()
+            .max_w_full()
             .truncate()
-            .child(label(&name, if row.matched { query } else { "" })),
+            .child(label(&name, query)),
     ));
     if !row.badges.is_empty() {
         el = el.child(
@@ -293,9 +296,10 @@ pub(crate) fn render(
         el = el.child(mark(
             "connection-error-detail",
             div()
-                .ml_auto()
+                .flex_1()
                 .min_w_0()
                 .truncate()
+                .text_right()
                 .text_color(colours::ERROR.hsla())
                 .child(text(message.to_owned())),
         ));
