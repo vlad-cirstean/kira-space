@@ -2,6 +2,7 @@
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
 use kira_backend as _;
+use kira_editor as _;
 use kira_studio as _;
 use qrcode as _;
 

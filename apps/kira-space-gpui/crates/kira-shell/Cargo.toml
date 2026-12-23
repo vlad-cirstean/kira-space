@@ -18,6 +18,7 @@ kira-i18n.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 qrcode.workspace = true
+kira-editor.workspace = true
 
 [lints]
 workspace = true
