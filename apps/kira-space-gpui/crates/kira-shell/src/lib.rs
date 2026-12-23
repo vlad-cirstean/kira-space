@@ -4,6 +4,7 @@
 use kira_backend as _;
 use kira_studio as _;
 use kira_terminal as _;
+use qrcode as _;
 use serde as _;
 
 // Window.
