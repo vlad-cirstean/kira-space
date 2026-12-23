@@ -1802,7 +1802,7 @@
     "packages/workbench/src/testing/ui/locators.ts": "7fe561a8eab02edc0abd334dcf2b2e214b71d423",
     "packages/workbench/src/testing/ui/memProbe.ts": "45ae67d161e09b2d5db157abe5809cfde1273232",
     "packages/workbench/src/testing/ui/mockRuntime.ts": "e0d986e2cb35a725664f586dfe5660db1d35bae9",
-    "packages/workbench/src/testing/ui/panelResize.ts": "76e646baac6050898a6625520fa5eccd4b61f4b0",
+    "packages/workbench/src/testing/ui/panelResize.ts": "f42dd1f823315ea2dc3f1662ea0b680e2acbed46",
     "packages/workbench/src/testing/ui/perfProbe.ts": "34be10beea5d152a2443b0210bf7a239a68c5b5e",
     "packages/workbench/src/testing/ui/prompts.ts": "6a9d0a4348d796998e6725cada622fc2a56249bb",
     "packages/workbench/src/testing/ui/scenarios/automationsFile.ts": "ccd4680b9c6685ca45d3a46aeed725cdf3481631",
@@ -2761,6 +2761,12 @@
       "old": "4d008d1d6697938e3f4e67b80ac48b4f5fd3e875",
       "new": "a678fc843f1686f94b824311e69feb28d91c30c6",
       "reason": "archived finder types into the picker's search test id, which both hosts mark"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/panelResize.ts",
+      "old": "76e646baac6050898a6625520fa5eccd4b61f4b0",
+      "new": "f42dd1f823315ea2dc3f1662ea0b680e2acbed46",
+      "reason": "the splitter drag-state check reads web internals, so it runs on web; the callers assert the sizes on both"
     }
   ]
 }
