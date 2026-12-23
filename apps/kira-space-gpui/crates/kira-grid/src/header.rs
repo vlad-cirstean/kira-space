@@ -47,12 +47,7 @@ impl GridView {
                     grid.select_all(cx);
                 }),
             )
-            .children(all.then(|| {
-                mark(
-                    "grid-select-all-active",
-                    div().absolute().inset_0().bg(colours::SELECT.hsla()),
-                )
-            }));
+            .children(all.then(|| div().absolute().inset_0().bg(colours::SELECT.hsla())));
         div()
             .relative()
             .w_full()
@@ -100,11 +95,12 @@ impl GridView {
             .items_center()
             .gap(px(lengths::S_2))
             .children(info.key.map(|key| {
-                let (test, name, colour) = match key {
-                    KeyMark::Primary => ("grid-header-key-pk", "key", colours::WARN),
-                    KeyMark::Foreign => ("grid-header-key-fk", "references", colours::INFO),
+                let (flag, name, colour) = match key {
+                    KeyMark::Primary => ("pk", "key", colours::WARN),
+                    KeyMark::Foreign => ("fk", "references", colours::INFO),
                 };
-                mark(test, div().flex_none().text_color(colour).child(icon(name)))
+                let glyph = div().flex_none().text_color(colour).child(icon(name));
+                mark("grid-header-key", glyph).flag(flag, true)
             }))
             .child(
                 div()

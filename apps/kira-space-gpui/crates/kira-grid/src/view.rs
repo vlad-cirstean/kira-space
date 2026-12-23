@@ -538,7 +538,10 @@ impl Render for GridView {
                 cx.stop_propagation();
             }))
             .child(measure)
-            .children(lines)
+            .child(mark(
+                "grid-canvas",
+                div().absolute().inset_0().children(lines),
+            ))
             .children((rows == 0).then(|| self.empty_state()).flatten())
             .children(self.scrollbars(cx));
         let host = div()
@@ -556,7 +559,7 @@ impl Render for GridView {
             )
             .child(self.header(&shown, start, cx))
             .child(mark("grid-viewport", body).focus(&focus));
-        mark("grid-host", host)
+        mark("grid-host", host).flag("select-all", self.all_selected())
     }
 }
 

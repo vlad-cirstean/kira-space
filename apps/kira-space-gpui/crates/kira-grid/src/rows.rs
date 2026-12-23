@@ -124,6 +124,7 @@ impl GridView {
             }))
             .children(nav)
             .child(body)
+            .children(hit(found))
             .children(value.truncated.then(|| {
                 mark(
                     "grid-truncated",
@@ -154,11 +155,7 @@ impl GridView {
             .selected(selected)
             .masked(value.masked)
             .flag("pending", value.staged);
-        match found {
-            Match::None => cell.into_any_element(),
-            Match::Found => cell.data("search", "match").into_any_element(),
-            Match::Current => cell.data("search", "current").into_any_element(),
-        }
+        cell.into_any_element()
     }
 
     pub(crate) fn row(
@@ -274,4 +271,14 @@ fn cell_mark(state: RowState) -> &'static str {
     } else {
         "grid-cell"
     }
+}
+
+/// The mark over a cell the search found.
+fn hit(found: Match) -> Option<impl IntoElement> {
+    let test = match found {
+        Match::None => return None,
+        Match::Found => "grid-search-match",
+        Match::Current => "grid-search-match-current",
+    };
+    Some(mark(test, div().absolute().inset_0()))
 }
