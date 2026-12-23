@@ -1,5 +1,10 @@
 //! The real sidecar on a temporary home: its lifetime, both streams, the host calls and the phone
 //! page.
+//!
+//! Linux only: the harness finds the sidecar's processes through `/proc/<pid>/environ`, and the
+//! macOS sidecar ignores `KIRA_INSECURE_SECRETS` and uses the real Keychain, which the temp home
+//! lacks.
+#![cfg(target_os = "linux")]
 
 mod common;
 mod latency;
