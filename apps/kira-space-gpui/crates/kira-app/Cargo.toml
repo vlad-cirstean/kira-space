@@ -11,10 +11,16 @@ gpui.workspace = true
 gpui-component.workspace = true
 gpui-kit-assets.workspace = true
 gpui_platform.workspace = true
+kira-ade.workspace = true
 kira-backend.workspace = true
+kira-connect.workspace = true
 kira-core.workspace = true
+kira-data.workspace = true
+kira-git.workspace = true
 kira-i18n.workspace = true
 kira-query.workspace = true
+kira-ui.workspace = true
+kira-shell.workspace = true
 kira-wire.workspace = true
 
 [dev-dependencies]

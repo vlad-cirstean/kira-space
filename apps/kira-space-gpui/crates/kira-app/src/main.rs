@@ -2,26 +2,18 @@
 
 mod host;
 mod lifecycle;
-mod slices;
 mod start;
-mod window;
 
 use std::process::ExitCode;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use gpui::{App, AppContext as _};
+use gpui::App;
 use kira_backend::Backend;
-use kira_core::boot::Boot;
 use kira_core::clock::Clock;
-use kira_core::commands::Commands;
 use kira_core::log;
 use kira_core::persisted::{FileStorage, Persisted};
-use kira_core::shortcuts;
-use kira_core::slices::Slices;
-use kira_core::tabs::access::TabStores;
-use kira_core::windows::{FlushWiring, Windows};
 use kira_query::hub;
 
 use crate::lifecycle::Lifecycle;
@@ -61,24 +53,17 @@ fn run(
         .with_assets(gpui_kit_assets::Assets)
         .run(move |cx: &mut App| {
             gpui_component::init(cx);
-            kira_query::client::install(backend.clone(), cx);
-            kira_query::hub::install(backend.events(), cx);
             Clock::install_system(cx);
             // Held for the app's life: after sleep the clock goes back to wall time.
             Clock::watch_drift(cx).detach();
-            // Registries the windows fill and the flush events read; a boot Retry must not
-            // install them again.
-            Windows::install(cx);
-            FlushWiring::install(cx);
-            TabStores::install(cx);
+            if let Err(error) = cx.text_system().add_fonts(kira_ui::fonts::all()) {
+                log::error("boot", "fonts", Some(&error));
+            }
+            kira_ui::theme::apply(cx);
             let storage = FileStorage::open(settings, cx);
             cx.set_global(Persisted(Rc::new(storage)));
             // Fonts and theme: kira-ui's, from the first widgets on.
-            shortcuts::bind(cx);
-            Commands::install(cx);
-            let slices = Slices::new(slices::all());
-            let boot = cx.new(|cx| Boot::new(slices.boot_steps(), cx));
-            window::install(backend.clone(), boot, cx);
+            kira_app::start(backend.clone(), cx);
 
             // Host calls reach the UI thread here, and `app.exit` ends the loop.
             cx.spawn(async move |cx| {

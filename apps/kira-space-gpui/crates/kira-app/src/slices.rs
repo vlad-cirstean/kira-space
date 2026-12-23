@@ -8,5 +8,12 @@ use std::rc::Rc;
 use kira_core::slices::Slice;
 
 pub(crate) fn all() -> Vec<Rc<dyn Slice>> {
-    vec![Rc::new(app_state::AppState)]
+    vec![
+        Rc::new(app_state::AppState),
+        Rc::new(kira_shell::ShellSlice),
+        Rc::new(kira_connect::ConnectSlice),
+        Rc::new(kira_data::DataSlice),
+        Rc::new(kira_git::GitSlice),
+        Rc::new(kira_ade::AdeSlice),
+    ]
 }

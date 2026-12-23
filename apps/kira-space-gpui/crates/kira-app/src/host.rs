@@ -15,8 +15,9 @@ use kira_wire::hostcall::{
     WindowKeyArgs, WindowOpenArgs, WindowResult, WindowTitleArgs,
 };
 
+use kira_app::window;
+
 use crate::lifecycle::Lifecycle;
-use crate::window;
 
 /// Work for the UI thread. A host call runs on a thread of its own and sends one of these.
 pub(crate) type UiJob = Box<dyn FnOnce(&mut App) + Send>;

@@ -252,11 +252,16 @@ pub fn ensure_poll(cx: &mut App) -> Entity<AppUpdate> {
     }
     cx.set_global(Polling);
     update.update(cx, |update, cx| update.refresh_status(cx));
-    let polled = update.clone();
+    let polled = update.downgrade();
     cx.spawn(async move |cx| {
         loop {
             cx.background_executor().timer(POLL).await;
-            polled.update(cx, |update, cx| update.refresh_status(cx));
+            if polled
+                .update(cx, |update, cx| update.refresh_status(cx))
+                .is_err()
+            {
+                return;
+            }
         }
     })
     .detach();

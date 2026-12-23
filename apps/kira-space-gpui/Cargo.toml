@@ -8,11 +8,17 @@ publish = false
 
 [workspace.dependencies]
 harness = { path = "harness" }
+kira-ade = { path = "crates/kira-ade" }
+kira-app = { path = "crates/kira-app" }
 kira-backend = { path = "crates/kira-backend" }
+kira-connect = { path = "crates/kira-connect" }
 kira-core = { path = "crates/kira-core" }
 kira-css = { path = "crates/kira-css" }
+kira-data = { path = "crates/kira-data" }
+kira-git = { path = "crates/kira-git" }
 kira-i18n = { path = "crates/kira-i18n" }
 kira-query = { path = "crates/kira-query" }
+kira-shell = { path = "crates/kira-shell" }
 kira-ui = { path = "crates/kira-ui" }
 kira-wire = { path = "crates/kira-wire" }
 async-channel = "2.5.0"

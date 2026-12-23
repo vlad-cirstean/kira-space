@@ -102,7 +102,7 @@ fn reported(bounds: Bounds<gpui::Pixels>) -> ReportedBounds {
 
 /// Opens the window of `args.record.key`, or raises it when it exists. The window shows later; the
 /// backend hears `opened` then.
-pub(crate) fn open(args: &WindowOpenArgs, cx: &mut App) {
+pub fn open(args: &WindowOpenArgs, cx: &mut App) {
     let key = args.record.key.clone();
     if raise(&key, cx) {
         return;
@@ -131,13 +131,7 @@ pub(crate) fn open(args: &WindowOpenArgs, cx: &mut App) {
             ..WindowOptions::default()
         },
         move |window, cx| {
-            let ask = shell_key.clone();
-            window.on_window_should_close(cx, move |_, cx| {
-                // The close waits for the backend's answer.
-                begin_close(&ask, cx);
-                false
-            });
-            let view = cx.new(|cx| Shell::new(shell_key, boot, window, cx));
+            let view = shell(shell_key, boot, window, cx);
             cx.new(|cx| Root::new(view, window, cx))
         },
     );
@@ -157,8 +151,30 @@ pub(crate) fn open(args: &WindowOpenArgs, cx: &mut App) {
     .detach();
 }
 
+fn shell(key: String, boot: Entity<Boot>, window: &mut Window, cx: &mut App) -> Entity<Shell> {
+    let ask = key.clone();
+    window.on_window_should_close(cx, move |_, cx| {
+        // The close waits for the backend's answer.
+        begin_close(&ask, cx);
+        false
+    });
+    cx.new(|cx| Shell::new(key, boot, window, cx))
+}
+
+/// The content of the window of `key` in a window the caller opened, as the UI specs' host does.
+pub fn mount(key: &str, window: &mut Window, cx: &mut App) -> AnyView {
+    cx.global_mut::<Windows>()
+        .open
+        .insert(key.to_owned(), Entry::default());
+    let boot = cx.global::<Windows>().boot.clone();
+    let view = shell(key.to_owned(), boot, window, cx);
+    Registry::register(key, window.window_handle(), cx);
+    report(key, WindowEvent::OPENED, None, cx);
+    view.into()
+}
+
 /// Brings the window to the front; false when there is none. One still opening counts as there.
-pub(crate) fn raise(key: &str, cx: &mut App) -> bool {
+pub fn raise(key: &str, cx: &mut App) -> bool {
     let Some(entry) = cx.global_mut::<Windows>().open.get_mut(key) else {
         return false;
     };
@@ -174,7 +190,7 @@ pub(crate) fn raise(key: &str, cx: &mut App) -> bool {
     true
 }
 
-pub(crate) fn set_title(key: &str, title: &str, cx: &mut App) -> bool {
+pub fn set_title(key: &str, title: &str, cx: &mut App) -> bool {
     let Some(handle) = Registry::handle(key, cx) else {
         return false;
     };
@@ -184,7 +200,7 @@ pub(crate) fn set_title(key: &str, title: &str, cx: &mut App) -> bool {
 }
 
 /// A close request from the backend; false when there is no such window.
-pub(crate) fn request_close(key: &str, cx: &mut App) -> bool {
+pub fn request_close(key: &str, cx: &mut App) -> bool {
     if !cx.global::<Windows>().open.contains_key(key) {
         return false;
     }
