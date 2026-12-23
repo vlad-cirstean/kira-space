@@ -102,6 +102,8 @@ pub struct EditorOptions {
     /// Blends into its surface: no border or background of its own.
     pub flush: bool,
     pub soft_wrap: bool,
+    /// Types the closing bracket or quote with the opening one.
+    pub auto_close: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -151,12 +153,14 @@ impl Editor {
     ) -> Entity<Self> {
         init(cx);
         let (language, wrap, text) = (options.language, options.soft_wrap, text.into());
+        let auto_close = options.auto_close;
         let shown = text.clone();
         let state = cx.new(|cx| {
             // The library's own search matches literals only; `open_find` replaces it.
             EditorState::new(window, cx)
                 .language(language.highlighter().name())
                 .searchable(false)
+                .auto_close(auto_close)
                 .soft_wrap(wrap)
                 .default_value(text)
         });

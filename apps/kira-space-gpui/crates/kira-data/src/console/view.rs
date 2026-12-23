@@ -520,13 +520,13 @@ impl ConsoleView {
                     .disabled(self.busy())
                     .on_press(press(|view, _, cx| view.run_everything(cx))),
             )
-            .child(
+            .children((self.kind != "redis").then(|| {
                 button("console-format", "indent")
                     .label(say(studio::CONSOLE_FORMAT_LABEL, cx))
                     .tooltip(tooltip_card(say(studio::CONSOLE_FORMAT_TOOLTIP, cx)))
                     .disabled(!typed || self.language().is_none())
-                    .on_press(press(Self::format)),
-            )
+                    .on_press(press(Self::format))
+            }))
             .child(
                 button("console-new-result-toggle", "layers")
                     .tooltip(tooltip_card(say(new_set, cx)))
