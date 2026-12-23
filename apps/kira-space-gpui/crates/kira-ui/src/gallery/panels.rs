@@ -195,8 +195,10 @@ impl RenderOnce for Panels {
                     "gallery-split-v",
                     Axis::Vertical,
                     vec![
-                        SplitPane::new(div().p(px(8.0)).child(text("Top"))).size(50.0),
-                        SplitPane::new(div().p(px(8.0)).child(text("Bottom"))),
+                        SplitPane::new(div().p(px(8.0)).child(text("Top")))
+                            .size(50.0)
+                            .min_size(20.0),
+                        SplitPane::new(div().p(px(8.0)).child(text("Bottom"))).min_size(20.0),
                     ],
                 ),
             ))

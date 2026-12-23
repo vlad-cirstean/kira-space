@@ -1,13 +1,15 @@
 //! Split panes over gpui-component's resizable group, which clamps each pane to its range and
 //! shares a container resize. Only the mark and the plain-data panes are added.
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Axis, ElementId, IntoElement, ParentElement as _, Pixels, RenderOnce,
-    SharedString, Window, px,
+    SharedString, Styled as _, Window, px,
 };
 use gpui_component::resizable::{h_resizable, resizable_panel, v_resizable};
 
 use crate::mark::mark;
+use crate::tokens::colours;
 
 /// One pane: initial size and the range a drag may take it to, along the split axis.
 pub struct SplitPane {
@@ -40,6 +42,13 @@ impl SplitPane {
     pub fn range(mut self, min: f32, max: f32) -> Self {
         self.min = min;
         self.max = Some(max);
+        self
+    }
+
+    /// The smallest size, with no upper bound.
+    #[must_use]
+    pub fn min_size(mut self, min: f32) -> Self {
+        self.min = min;
         self
     }
 
@@ -78,16 +87,31 @@ impl RenderOnce for SplitPanes {
             Axis::Horizontal => h_resizable(id),
             Axis::Vertical => v_resizable(id),
         };
-        for pane in self.panes {
-            let max = pane.max.map_or(Pixels::MAX, px);
-            let mut panel = resizable_panel().size_range(px(pane.min)..max);
+        // Like the web divider, a 1px hairline takes layout space at the end of each pane but the
+        // last; the handle sits on the pane's far edge.
+        let last = self.panes.len().saturating_sub(1);
+        for (index, pane) in self.panes.into_iter().enumerate() {
+            let line = if index < last { 1.0 } else { 0.0 };
+            let max = pane.max.map_or(Pixels::MAX, |max| px(max + line));
+            let mut panel = resizable_panel().size_range(px(pane.min + line)..max);
             if let Some(size) = pane.size {
-                panel = panel.size(px(size));
+                panel = panel.size(px(size + line));
             }
             if pane.fixed {
                 panel = panel.fixed();
             }
-            group = group.child(panel.child(pane.content));
+            let content = gpui::div()
+                .size_full()
+                .overflow_hidden()
+                .border_color(colours::BORDER.hsla())
+                .when(index < last, |el| match self.axis {
+                    Axis::Horizontal => el.border_r_1(),
+                    Axis::Vertical => el.border_b_1(),
+                })
+                .child(pane.content);
+            // A mark per pane, as the web twin's pane box, so a spec reads where it starts.
+            group =
+                group.child(panel.child(mark(format!("{}-pane-{index}", self.testid), content)));
         }
         let name = if self.axis == Axis::Horizontal {
             "horizontal"

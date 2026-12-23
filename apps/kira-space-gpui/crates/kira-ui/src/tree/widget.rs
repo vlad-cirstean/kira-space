@@ -155,6 +155,16 @@ impl RenderOnce for Tree {
             cx,
             move |_, _| initial,
         );
+        // Without `on_select` the tree keeps its own selection, starting at `selected`.
+        let picked = window.use_keyed_state(
+            ElementId::Name(format!("{}-selected", self.testid).into()),
+            cx,
+            {
+                let initial = self.selected.clone();
+                move |_, _| initial
+            },
+        );
+        let own_selection = self.on_select.is_none();
         let rows: Rc<Vec<TreeRow>> = Rc::new(flatten(&self.nodes, open.read(cx)));
         let list_rows: Vec<ListRow> = rows
             .iter()
@@ -187,7 +197,11 @@ impl RenderOnce for Tree {
             }
         };
         let set_open = Rc::new(set_open);
-        let selected = self.selected.clone();
+        let selected = if own_selection {
+            picked.read(cx).clone()
+        } else {
+            self.selected.clone()
+        };
         let testid = self.testid.clone();
         let render_rows = rows.clone();
         let toggler = set_open.clone();
@@ -215,9 +229,20 @@ impl RenderOnce for Tree {
             let set_open = set_open.clone();
             move |index, expand, window, cx| set_open(&rows[index].key, expand, window, cx)
         });
-        if let Some(f) = self.on_select {
+        {
             let rows = rows.clone();
-            list = list.on_select(move |index, window, cx| f(&rows[index].key, window, cx));
+            let on_select = self.on_select;
+            list = list.on_select(move |index, window, cx| {
+                if own_selection {
+                    picked.update(cx, |picked, cx| {
+                        *picked = Some(rows[index].key.clone());
+                        cx.notify();
+                    });
+                }
+                if let Some(f) = &on_select {
+                    f(&rows[index].key, window, cx);
+                }
+            });
         }
         if let Some(f) = self.on_open {
             let rows = rows.clone();
