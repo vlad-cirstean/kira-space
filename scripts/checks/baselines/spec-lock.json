@@ -914,7 +914,7 @@
     "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "2c5aad9adc34cbe1b251ded851d5227e86ccc563",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "662cc365c43c3532bcfef2e6915c7ab3c240bb72",
     "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "1fc90ba98ea30d6557ae6e0166240319fa2b552d",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "c1495df25cc117218fe2e12ec6cd9894be078811",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "14083a721da09e11e2d8919eb17a02db59df1f57",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "8466fb9e1ab03d6eafb00dfdf0d24fd144e495d3",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs": "351970e1750d8ccbc239cb75dae5c5f300eb408c",
@@ -2677,6 +2677,12 @@
       "old": "038f7f25724cd0c37f85fbb023eefb7978dbfbe6",
       "new": "be8c790984c2d06afd2429507c94dc97b2c50eef",
       "reason": "test host skips the soft wrapper's measuring strings and binds Cmd+A to select all, as the pages report macOS"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs",
+      "old": "c1495df25cc117218fe2e12ec6cd9894be078811",
+      "new": "14083a721da09e11e2d8919eb17a02db59df1f57",
+      "reason": "drop an allow the lint set does not need"
     }
   ]
 }

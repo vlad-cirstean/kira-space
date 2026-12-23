@@ -91,7 +91,6 @@ impl Mark<()> {
                 })
                 .or_else(|| {
                     self.scrolled.map(|at| {
-                        #[allow(clippy::cast_possible_truncation)]
                         let [left, top, width, height] = at.map(|v| px(v as f32));
                         Scroll {
                             left,
