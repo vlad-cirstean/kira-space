@@ -22,6 +22,8 @@ sh scripts/build-gate.sh batch sh -euc '
   sh scripts/cargo.sh build --locked -p kira-testhost@0.0.0
   built="$(sh scripts/cargo.sh target-dir)/debug/kira-testhost"
   mkdir -p "$(dirname "$KIRA_TESTHOST")"
+  # mv refuses two links to one file, so an unchanged build is left as it is.
+  [ "$built" -ef "$KIRA_TESTHOST" ] && exit 0
   ln -f "$built" "$KIRA_TESTHOST.$$" 2>/dev/null || cp "$built" "$KIRA_TESTHOST.$$"
   mv -f "$KIRA_TESTHOST.$$" "$KIRA_TESTHOST"
 '
