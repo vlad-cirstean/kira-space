@@ -72,7 +72,8 @@ impl GridView {
         div()
             .id(if vertical { "thumb-y" } else { "thumb-x" })
             .absolute()
-            .bg(colours::FG_SUBTLE.hsla().opacity(0.4))
+            .bg(colours::SCROLLBAR.hsla())
+            .hover(|thumb| thumb.bg(colours::SCROLLBAR_HOVER.hsla()))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |grid, event: &MouseDownEvent, _, cx| {

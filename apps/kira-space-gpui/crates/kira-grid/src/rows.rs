@@ -6,15 +6,14 @@ use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
     MouseMoveEvent, ParentElement as _, Styled as _, div, px,
 };
+use kira_ui::controls::{TINT, tint};
+use kira_ui::search_match;
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{KiraStyle as _, Truncate, icon, mark, text};
 
 use crate::selection::Pos;
 use crate::view::{GUTTER, GridView, drawn, row_height};
 use crate::{ColumnKind, GridEvent, Match, RowState};
-
-/// How strong a state tint sits under a cell's text.
-const TINT: f32 = 0.16;
 
 impl GridView {
     fn cell(&self, at: Pos, x: f64, state: RowState, cx: &mut Context<Self>) -> AnyElement {
@@ -87,10 +86,10 @@ impl GridView {
             body
         };
         let tint = match () {
-            () if found == Match::Current => Some(colours::WARN.hsla().opacity(TINT * 3.0)),
-            () if found == Match::Found => Some(colours::WARN.hsla().opacity(TINT)),
+            () if found == Match::Current => Some(tint(colours::WARN, TINT * 3.0)),
+            () if found == Match::Found => Some(search_match()),
             () if selected => Some(colours::SELECT.hsla()),
-            () if value.staged => Some(colours::WARN.hsla().opacity(TINT)),
+            () if value.staged => Some(tint(colours::WARN, TINT)),
             () => None,
         };
         let cell = div()
@@ -254,8 +253,8 @@ impl GridView {
             .border_b_1()
             .border_color(colours::GRID_LINE);
         let line = match state {
-            RowState::Deleted => line.bg(colours::ERROR.hsla().opacity(TINT)).line_through(),
-            RowState::Insert => line.bg(colours::OK.hsla().opacity(TINT)).italic(),
+            RowState::Deleted => line.bg(tint(colours::ERROR, TINT)).line_through(),
+            RowState::Insert => line.bg(tint(colours::OK, TINT)).italic(),
             RowState::Clean | RowState::Edited => line,
         };
         let line = line.children(cells).child(mark("grid-gutter-cell", gutter));
