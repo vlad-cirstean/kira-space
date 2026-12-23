@@ -139,16 +139,18 @@ impl Global for SettingsStore {}
 
 impl SettingsStore {
     pub fn install(cx: &mut App) {
-        let live = hydrate(
+        let live = Rc::new(hydrate(
             channels::SETTINGS_CHANGED,
             bridge::SETTINGS_SERVICE_GET_ALL,
             [],
             cx,
-        );
+        ));
         let app = cx.to_async();
+        let written = live.clone();
         let writes = OrderedWrites::new(
             move |_, patches| {
                 let app = app.clone();
+                let written = written.clone();
                 Box::pin(async move {
                     for patch in patches {
                         let call = app.update(|cx| {
@@ -158,7 +160,9 @@ impl SettingsStore {
                                 cx,
                             )
                         });
-                        call.wait().await?;
+                        // The reply is the state written; the event may come later.
+                        let settings = call.wait().await?;
+                        app.update(|cx| written.set(settings, cx));
                     }
                     Ok(())
                 })
@@ -166,7 +170,7 @@ impl SettingsStore {
             |_, error| log::warn("settings", "cannot save settings", Some(&error)),
         );
         cx.set_global(Self {
-            live: Rc::new(live),
+            live,
             writes: Rc::new(writes),
         });
     }

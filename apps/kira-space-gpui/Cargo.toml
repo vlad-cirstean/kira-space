@@ -63,7 +63,7 @@ qrcode = { version = "=0.14.1", default-features = false }
 sys-locale = "=0.3.2"
 unicode-normalization = "0.1"
 base64 = "0.22"
-uuid = { version = "=1.29.3", features = ["v4"] }
+uuid = { version = "=1.29.3", features = ["v4", "v7"] }
 
 [workspace.lints.rust]
 dead_code = "warn"

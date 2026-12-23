@@ -1,21 +1,10 @@
 //! The load, paging and count state every paged view shares. A later request supersedes an
 //! earlier one: only the reply that still holds the current stamp lands.
 
-use std::sync::atomic::{AtomicU64, Ordering};
-
 use crate::data::{Count, Cursor};
 use crate::engine::EngineError;
 use crate::page::PagePosition;
-
-/// A new operation id, unique in this process.
-pub fn new_op_id() -> String {
-    static NEXT: AtomicU64 = AtomicU64::new(1);
-    format!(
-        "op-{}-{}",
-        std::process::id(),
-        NEXT.fetch_add(1, Ordering::Relaxed)
-    )
-}
+pub use kira_core::ids::new_op_uuid as new_op_id;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Status {
