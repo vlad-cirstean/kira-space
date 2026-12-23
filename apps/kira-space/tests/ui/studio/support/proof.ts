@@ -1,5 +1,6 @@
 import type { ProofViewStateEntry } from '@shared/domain/proof';
 import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { part } from '@workbench/testing/ui/driver/parts';
 import { webPage } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../../ipc/support/types';
 import { contract } from '../../support/contract';
@@ -200,7 +201,7 @@ export async function openProofWindow(
   await page.waitForSelector('[data-testid="proof-window"]');
 }
 
-export const RESULT_VIEWPORT = '[data-testid="proof-step-result"] .slick-viewport';
+export const RESULT_VIEWPORT = `[data-testid="proof-step-result"] ${part('grid-viewport')}`;
 
 export async function diffClipboardImage(
   page: UiPage,

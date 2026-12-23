@@ -59,7 +59,7 @@ export function insertRow(page: UiPage): UiLocator {
   return page.locator('[data-testid="grid-row-insert"]');
 }
 
-export const GRID_SCROLLER_SELECTOR = '[data-testid="data-grid"] .slick-viewport';
+export const GRID_SCROLLER_SELECTOR = `[data-testid="data-grid"] ${part('grid-viewport')}`;
 
 export function gridScroller(page: UiPage): UiLocator {
   return page.locator(`[data-testid="data-grid"] ${part('grid-viewport')}`);

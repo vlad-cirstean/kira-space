@@ -102,10 +102,6 @@ export function registerRunsScenarios(env: Env, options: Options): void {
 
   const modeTab = options.modeTab;
 
-  async function installClipboardSpy(page: UiPage): Promise<void> {
-    await recordClipboard(page);
-  }
-
   test('the module is named Runs', async ({ relaunch }) => {
     const { window: page } = await relaunch({ control: [] });
     await expect(modeTab(page)).toHaveAccessibleName('Runs');
@@ -148,7 +144,7 @@ export function registerRunsScenarios(env: Env, options: Options): void {
     const { window: page, control } = await relaunch({ control: BASE });
     await modeTab(page).click();
     const terminalId = await startRun(page, control);
-    await installClipboardSpy(page);
+    await recordClipboard(page);
     await emitWailsEvent(
       page,
       IPC.scriptRunsChanged,

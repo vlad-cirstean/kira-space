@@ -2,6 +2,7 @@ import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot, PortSnapshot } from '../../../ipc/support/types';
 import { IPC } from '../../support/ipcChannels';
 import { connectAndExpand } from './connect';
@@ -198,7 +199,7 @@ export const PORT: PortSnapshot[] = [readSnapshot(100), readSnapshot(1000)];
 
 export async function connectAndOpenSpikeGrid(
   page: UiPage,
-  readySelector = '[data-testid="data-grid"] .slick-cell',
+  readySelector = `[data-testid="data-grid"] ${part('grid-cell')}`,
 ): Promise<void> {
   await connectAndExpand(page, 'Slick Spike DB');
 
