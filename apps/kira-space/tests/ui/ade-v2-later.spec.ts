@@ -170,9 +170,11 @@ test('contract: dragging into Backlog sends ShelveTask for that shelf', async ({
 test('contract: the menu offers Move to backlog right above Archive', async ({ relaunch }) => {
   const { window: page, control } = await openLater(relaunch);
   await row(page, 'one').click({ button: 'right' });
-  const items = await page
-    .locator(`${t('context-menu')} [role="menuitem"]`)
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-testid')));
+  const items = await Promise.all(
+    (await page.locator(`${t('context-menu')} [role="menuitem"]`).all()).map((el) =>
+      el.getAttribute('data-testid'),
+    ),
+  );
   const at = items.indexOf('menu-item-ade-task-backlog');
   expect(at).toBeGreaterThan(-1);
   expect(items[at + 1]).toBe('menu-item-ade-task-archive');

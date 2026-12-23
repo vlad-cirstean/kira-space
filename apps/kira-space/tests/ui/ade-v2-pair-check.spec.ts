@@ -5,10 +5,10 @@ import { adeBoardSnapshot, openPlan } from './support/adeV2';
 
 type PairFx = { a: string; b: string; checking?: boolean; checkFailed?: boolean };
 
-const kinds = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
-  page
-    .locator('[data-testid="ade-tag"]')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-kind')));
+const kinds = async (page: import('@workbench/testing/ui/driver/api').UiPage) =>
+  Promise.all(
+    (await page.locator('[data-testid="ade-tag"]').all()).map((el) => el.getAttribute('data-kind')),
+  );
 
 const FAILED = ['b_bill', 'b_billdash'];
 

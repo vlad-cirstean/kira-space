@@ -106,7 +106,7 @@ test('no live agent: Forward is disabled and the tooltip says so', async ({ rela
   await openTask(page, TASK);
   const send = page.locator(t('ade-panel-forward'));
   await expect(send).toBeDisabled();
-  await send.locator('xpath=..').hover();
+  await send.hover({ force: true });
   await expect(page.getByRole('tooltip')).toContainText('No agent session is running');
   expect(calls(control, IPC.adeTaskForwardPanelEdits)).toHaveLength(0);
 });

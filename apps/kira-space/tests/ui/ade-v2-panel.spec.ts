@@ -197,9 +197,10 @@ test('Main tab has no notes rows; notes live in the Activity tab', async ({ rela
     },
   ]);
   await openTask(page, 'T_bill');
-  const labels = (await page.locator('[data-testid="ade-main-tab"] dt').allTextContents()).map(
-    (s) => s.trim(),
-  );
+  const terms = page
+    .locator('[data-testid="ade-main-tab"]')
+    .getByRole('term', { includeHidden: true });
+  const labels = (await terms.allTextContents()).map((s) => s.trim());
   for (const label of ['Issue', 'PR', 'Notes']) expect(labels).not.toContain(label);
   await expect(page.locator('[data-testid="ade-task-notes-row"]')).toHaveCount(0);
   await page.locator('[data-testid="ade-panel-tab-activity"]').click();

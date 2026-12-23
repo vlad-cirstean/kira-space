@@ -102,7 +102,11 @@ test('eight links stack in category sections; only the task own links sit in a c
   await openTask(page, 'T_alerts');
   const strip = page.locator(t('ade-links'));
   await expect(
-    strip.locator(t('ade-links-section')).evaluateAll((els) => els.map((e) => e.dataset.category)),
+    Promise.all(
+      (await strip.locator(t('ade-links-section')).all()).map((e) =>
+        e.getAttribute('data-category'),
+      ),
+    ),
   ).resolves.toEqual(['changeRequest', 'issue', 'branch', 'docs', 'other']);
   await expect(strip.locator(t('ade-links-row'))).toHaveCount(8);
   await expect(strip.locator(`${t('ade-links-row')}[data-tier="main"]`)).toHaveCount(2);

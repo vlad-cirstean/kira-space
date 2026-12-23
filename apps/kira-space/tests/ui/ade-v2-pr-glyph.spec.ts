@@ -92,12 +92,12 @@ async function expectStacked(
 ): Promise<void> {
   const body = tip.locator(t('pr-glyph-tip'));
   if (title !== null) await expect(body.locator(t('tooltip-details-title'))).toHaveText(title);
-  const values = body.locator('dd');
+  const values = body.getByRole('definition', { includeHidden: true });
   await expect(values.first()).toBeVisible();
-  const boxes = await values.evaluateAll((els) =>
-    els.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { left: r.left, top: r.top, bottom: r.bottom };
+  const boxes = await Promise.all(
+    (await values.all()).map(async (el) => {
+      const r = await el.boundingBox();
+      return { left: r?.x ?? 0, top: r?.y ?? 0, bottom: r ? r.y + r.height : 0 };
     }),
   );
   expect(boxes.length).toBeGreaterThanOrEqual(min);
@@ -132,9 +132,9 @@ test('the task view PR tooltip stacks its rows too', async ({ relaunch }) => {
   await expectState(tip, 'Open');
 });
 
-test('the pending dot pulses, and stops pulsing under reduced motion while staying visible', async ({
-  relaunch,
-}) => {
+test('the pending dot pulses, and stops pulsing under reduced motion while staying visible', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, control());
   const dot = page.locator(`${glyph('b_authui')} [data-slot="status-dot"]`);
   await expect(dot).toBeVisible();

@@ -1,4 +1,4 @@
-import { expect, test, type UiPage } from './fixtures';
+import { expect, test, type UiLocator, type UiPage } from './fixtures';
 import { openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -60,9 +60,9 @@ test('contract: each link sits in its backend category', async ({ relaunch }) =>
     const r = row(section(page, a.category), a.url.replace(/\/$/, ''));
     await expect(r, a.url).toHaveCount(1);
   }
-  const present = await page
-    .locator(t('ade-links-section'))
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-category')));
+  const present = await Promise.all(
+    (await page.locator(t('ade-links-section')).all()).map((e) => e.getAttribute('data-category')),
+  );
   expect(present).toEqual(CATEGORIES.filter((c) => present.includes(c)));
 });
 
@@ -83,9 +83,11 @@ test('contract: the Jira slot is a main link and related categories are muted', 
   const page = await open(relaunch);
   await expect(row(section(page, 'issue'), taskJira.url)).toHaveAttribute('data-tier', 'main');
   for (const category of ['chat', 'design', 'other']) {
-    const tiers = await section(page, category)
-      .locator(t('ade-links-row'))
-      .evaluateAll((els) => els.map((e) => e.getAttribute('data-tier')));
+    const tiers = await Promise.all(
+      (await section(page, category).locator(t('ade-links-row')).all()).map((e) =>
+        e.getAttribute('data-tier'),
+      ),
+    );
     expect(new Set(tiers), category).toEqual(new Set(['related']));
   }
   await expect(page.locator(`${t('ade-links-related')} ${t('ade-links-row-state')}`)).toHaveCount(
@@ -93,10 +95,55 @@ test('contract: the Jira slot is a main link and related categories are muted', 
   );
 });
 
-const columnsOf = (page: UiPage, scope = t('ade-links')) =>
-  page
-    .locator(`${scope} ${t('ade-links-row')}`)
-    .evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().left))).size);
+type Box = { x: number; y: number; width: number; height: number };
+
+const boxOf = async (l: UiLocator): Promise<Box | null> =>
+  (await l.count()) > 0 ? await l.first().boundingBox() : null;
+
+const boxesOf = async (l: UiLocator) => Promise.all((await l.all()).map((e) => e.boundingBox()));
+
+async function readBoxes(page: UiPage) {
+  const sections = await page.locator(t('ade-links-section')).all();
+  const found = await Promise.all(
+    sections.map(async (s) => {
+      const category = (await s.getAttribute('data-category')) ?? undefined;
+      const boxes = await s.locator(`:scope > ${t('ade-links-box')}`).all();
+      return Promise.all(boxes.map((e) => readBox(e, category)));
+    }),
+  );
+  return found.flat();
+}
+
+async function readBox(e: UiLocator, category: string | undefined) {
+  const box = (await e.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  const rows = await boxesOf(e.locator(t('ade-links-row')));
+  const head = await boxOf(e.locator(t('ade-links-section-title')));
+  const main = e.locator(t('ade-links-main'));
+  const mainBox = await boxOf(main);
+  const mainRows = await boxesOf(main.first().locator(t('ade-links-row')));
+  const children = await boxesOf(e.locator(':scope > *'));
+  const right = box.x + box.width;
+  return {
+    category,
+    rows: rows.length,
+    height: box.height,
+    content: children.reduce((h, c) => h + (c?.height ?? 0), 0),
+    rowLefts: [...new Set(rows.map((r) => Math.round(r?.x ?? 0) - Math.round(box.x)))],
+    rowInColumn: rows.every((r) => (r?.x ?? 0) >= box.x && (r ? r.x + r.width : 0) <= right),
+    headLeft: Math.round((head?.x ?? 0) - box.x),
+    headTop: Math.round((head?.y ?? 0) - box.y),
+    headHeight: Math.round(head?.height ?? 0),
+    cardLeft: mainBox ? Math.round(mainBox.x - box.x) : null,
+    cardWholeHeight: mainBox ? Math.round(mainBox.height) : null,
+    mainRowsHeight: mainBox ? mainRows.reduce((h, r) => h + (r?.height ?? 0), 0) : null,
+  };
+}
+
+const columnsOf = async (page: UiPage, scope = t('ade-links')) => {
+  const rows = await page.locator(`${scope} ${t('ade-links-row')}`).all();
+  const boxes = await Promise.all(rows.map((e) => e.boundingBox()));
+  return new Set(boxes.map((r) => Math.round(r?.x ?? 0))).size;
+};
 
 const columnsAt = async (relaunch: Parameters<typeof openPlan>[0], width: number) => {
   const { window: page } = await openPlan(
@@ -140,36 +187,7 @@ test('ten pull requests make two whole boxes and stretch nothing', async ({ rela
   }
   expect(await columnsOf(page)).toBeGreaterThan(1);
 
-  const boxes = await page.locator(t('ade-links-box')).evaluateAll((els) =>
-    els.map((e) => {
-      const r = (el: Element | null | undefined) => el?.getBoundingClientRect();
-      const box = e.getBoundingClientRect();
-      const rows = Array.from(e.querySelectorAll('[data-testid="ade-links-row"]'));
-      const head = e.querySelector('[data-testid="ade-links-section-title"]');
-      const main = e.querySelector('[data-testid="ade-links-main"]');
-      return {
-        category: (e.parentElement as HTMLElement).dataset.category,
-        rows: rows.length,
-        height: box.height,
-        content: Array.from(e.children).reduce((h, c) => h + c.getBoundingClientRect().height, 0),
-        rowLefts: [...new Set(rows.map((x) => Math.round(r(x)?.left ?? 0) - Math.round(box.left)))],
-        rowInColumn: rows.every(
-          (x) => (r(x)?.left ?? 0) >= box.left && (r(x)?.right ?? 0) <= box.right,
-        ),
-        headLeft: Math.round((r(head)?.left ?? 0) - box.left),
-        headTop: Math.round((r(head)?.top ?? 0) - box.top),
-        headHeight: Math.round(r(head)?.height ?? 0),
-        cardLeft: main ? Math.round((r(main)?.left ?? 0) - box.left) : null,
-        cardWholeHeight: main ? Math.round(r(main)?.height ?? 0) : null,
-        mainRowsHeight: main
-          ? Array.from(main.querySelectorAll('[data-testid="ade-links-row"]')).reduce(
-              (h, x) => h + (r(x)?.height ?? 0),
-              0,
-            )
-          : null,
-      };
-    }),
-  );
+  const boxes = await readBoxes(page);
   expect(boxes.length).toBeGreaterThan(2);
   // One left edge: header and card border on the box edge, equal row indent, equal header height.
   expect(new Set(boxes.map((b) => b.headLeft))).toEqual(new Set([0]));

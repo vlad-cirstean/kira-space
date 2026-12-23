@@ -103,7 +103,7 @@ test('contract: a finished session nobody viewed shows unseen everywhere until i
   await page.locator(t('ade-session-tab-tk01')).hover();
   await expect(page.locator(t('ade-session-tip'))).toContainText('Finished, not viewed');
 
-  await settle(page, 'REASON?', 800);
+  await settle(page, 'a finished session nobody looks at must not be marked seen', 800);
   expect(calls(control, IPC.adeTaskMarkSessionSeen)).toHaveLength(0);
 
   await emitWailsEvent(page, IPC.mobileOpenLaunch, {

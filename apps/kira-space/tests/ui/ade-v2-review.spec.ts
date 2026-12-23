@@ -656,7 +656,7 @@ reviewTest(
     await expect.poll(reads).toBeGreaterThan(0);
     const before = reads();
     await emitWailsEvent(page, IPC.adeTaskBoardChanged, null);
-    await settle(page, 'REASON?', 600);
+    await settle(page, 'a board push must not refetch the working list', 600);
     expect(reads()).toBe(before);
   },
 );

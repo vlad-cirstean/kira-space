@@ -1,4 +1,4 @@
-import { expect, test, type UiPage } from './fixtures';
+import { expect, scroll, style, test, type UiPage } from './fixtures';
 import {
   archivedTaskFx,
   FIXED_NOW,
@@ -90,19 +90,22 @@ async function expandProof(page: UiPage, slug = 'login-checks'): Promise<void> {
   await expect(entry.locator(t('ade-proof-toggle'))).toHaveAttribute('aria-expanded', 'true');
 }
 
-const kinds = (page: UiPage) =>
-  page
-    .locator(`${t('ade-task-chain')} [data-kind]`)
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-kind')));
+const kinds = async (page: UiPage) =>
+  Promise.all(
+    (await page.locator(`${t('ade-task-chain')} [data-kind]`).all()).map((e) =>
+      e.getAttribute('data-kind'),
+    ),
+  );
 
 test('Activity holds the task chain, not the links, with the Timeline toggle in its header', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), markdownStep]);
   await openChain(page);
-  const order = await page
-    .locator(`${t('ade-activity-tab')} > :is(${t('ade-links')}, ${t('ade-task-chain')})`)
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+  const sections = page.locator(
+    `${t('ade-activity-tab')} > :is(${t('ade-links')}, ${t('ade-task-chain')})`,
+  );
+  const order = await Promise.all((await sections.all()).map((e) => e.getAttribute('data-testid')));
   expect(order).toEqual(['ade-task-chain']);
   await expect(
     page.locator(`${t('ade-task-chain')} ${t('ade-details-timeline-toggle')}`),
@@ -148,27 +151,28 @@ test('contract: the markdown step draws inline', async ({ relaunch }) => {
   await expandProof(page);
   const diagram = page.locator(`${t('ade-proof-markdown')} ${t('proof-diagram')}`);
   await expect(diagram).toHaveAttribute('data-diagram-type', 'flowchart');
-  await expect(diagram.locator('svg text', { hasText: 'Check' }).first()).toBeVisible();
+  await expect(diagram.getByText('Check').first()).toBeVisible();
 });
 
-test('the markdown step draws at full height', async ({ relaunch }) => {
+test('the markdown step draws at full height', { tag: '@web' }, async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), markdownStep]);
   await openChain(page);
   await expandProof(page);
   const body = page.locator(`${t('ade-proof-markdown')} ${t('proof-markdown')}`);
-  await expect(body.locator('svg').first()).toBeVisible();
-  const fit = await body.evaluate((el) => ({
-    clipped: el.scrollHeight > el.clientHeight + 1,
-    overflowY: getComputedStyle(el).overflowY,
-    svg: el.querySelector('svg')?.getBoundingClientRect().height ?? 0,
-    height: el.getBoundingClientRect().height,
-  }));
+  const svg = body.locator('[aria-roledescription]').first();
+  await expect(svg).toBeVisible();
+  const { height: scrollHeight, clientHeight } = await scroll(body).read();
+  const fit = {
+    clipped: scrollHeight > clientHeight + 1,
+    svg: (await svg.boundingBox())?.height ?? 0,
+    height: (await body.boundingBox())?.height ?? 0,
+  };
   expect(fit.clipped).toBe(false);
   expect(fit.height).toBeGreaterThanOrEqual(fit.svg);
   await expect(page.locator(t('ade-proof-markdown'))).not.toHaveCSS('overflow', 'hidden');
 });
 
-test('summary and step text select', async ({ relaunch }) => {
+test('summary and step text select', { tag: '@web' }, async ({ relaunch }) => {
   const long = 'A long step description that must wrap instead of ending in an ellipsis '.repeat(6);
   const list = proofs().map((p) => ({
     ...p,
@@ -181,15 +185,17 @@ test('summary and step text select', async ({ relaunch }) => {
   const entry = page.locator(t('ade-proof-entry'));
   const step = entry.locator(`${t('ade-proof-step')}[data-view="table"]`);
   const description = step.locator('span.select-text').first();
-  for (const target of [entry.locator('p.select-text'), description]) {
+  const summary = entry.locator('p.select-text');
+  for (const target of [summary, description]) {
     await target.click({ clickCount: 3 });
     const text = ((await target.textContent()) ?? '').trim();
     expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toContain(text);
   }
-  const wrap = await description.evaluate((el) => ({
-    ellipsis: getComputedStyle(el).textOverflow === 'ellipsis',
-    clipped: el.scrollWidth > el.clientWidth + 1,
-  }));
+  const { width: scrollWidth, clientWidth } = await scroll(description).read();
+  const wrap = {
+    ellipsis: (await style(description, 'text-overflow')) === 'ellipsis',
+    clipped: scrollWidth > clientWidth + 1,
+  };
   expect(wrap).toEqual({ ellipsis: false, clipped: false });
 });
 
@@ -233,7 +239,9 @@ test('a proof starts collapsed: title and summary only', async ({ relaunch }) =>
   await openChain(page);
   const entry = page.locator(t('ade-proof-entry'));
   await expect(entry.locator(t('ade-proof-name'))).toHaveText('Login checks');
-  await expect(entry.locator('p')).toHaveText('Summary of the login checks');
+  await expect(entry.getByRole('paragraph', { includeHidden: true })).toHaveText(
+    'Summary of the login checks',
+  );
   await expect(entry.locator(t('ade-proof-toggle'))).toHaveAttribute('aria-expanded', 'false');
   await expect(entry.locator(t('ade-proof-step'))).toHaveCount(0);
   await expect(entry.locator(t('ade-proof-markdown'))).toHaveCount(0);

@@ -1,4 +1,4 @@
-import { expect, part, test, type UiPage } from './fixtures';
+import { expect, part, scroll, style, test, type UiLocator, type UiPage } from './fixtures';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
 import {
   adeFixture,
@@ -46,12 +46,12 @@ test('contract: the chain lists notes and the agent handover newest first, marke
   await openActivity(page);
   const entries = page.locator(`${t('ade-task-chain')} [data-author]`);
   await expect(entries).toHaveCount(4);
-  expect(await entries.evaluateAll((els) => els.map((e) => e.getAttribute('data-author')))).toEqual(
-    ['user', 'agent', 'user', 'user'],
-  );
+  expect(
+    await Promise.all((await entries.all()).map((e) => e.getAttribute('data-author'))),
+  ).toEqual(['user', 'agent', 'user', 'user']);
   await expect(entries.first()).toContainText('Ship on Friday.');
   await expect(entries.nth(1)).toContainText('Form wired.');
-  await expect(entries.nth(2).locator('strong')).toHaveText('new');
+  await expect(entries.nth(2).getByRole('strong')).toHaveText('new');
   await expect(entries.nth(2).locator(t('ade-note-stage'))).toHaveCount(0);
   await expect(page.locator(t('ade-note-composer'))).toHaveCount(0);
   await expect(page.locator(t('ade-notes-toolbar-btn'))).toHaveCount(0);
@@ -207,18 +207,21 @@ test('a read-only body renders its Markdown statically and links open only with 
   ]);
   await openActivity(page);
   const view = page.locator(`${t('ade-task-chain')} ${t('ade-handover-body')}`).first();
-  await expect(view.locator('h1')).toHaveText('Plan');
-  await expect(view.locator('ul:not([data-type]) li')).toHaveCount(2);
-  await expect(view.locator('input[type="checkbox"]')).toHaveCount(2);
-  await expect(view.locator('input[type="checkbox"]').first()).toBeDisabled();
+  await expect(view.getByRole('heading', { level: 1, includeHidden: true })).toHaveText('Plan');
+  const items = view.getByRole('listitem', { includeHidden: true });
+  const checkbox = page.getByRole('checkbox', { includeHidden: true });
+  await expect(items.filter({ hasNot: checkbox })).toHaveCount(2);
+  const boxes = view.getByRole('checkbox', { includeHidden: true });
+  await expect(boxes).toHaveCount(2);
+  await expect(boxes.first()).toBeDisabled();
   await expect(view.locator('[contenteditable]')).toHaveCount(0);
-  const link = view.locator('a', { hasText: 'site' });
+  const link = view.getByRole('link').filter({ hasText: 'site' });
   await link.click();
   expect(calls(control, IPC.linkOpenExternal)).toHaveLength(0);
   await link.click({ modifiers: ['Meta'] });
   await expect.poll(() => calls(control, IPC.linkOpenExternal)).toHaveLength(1);
   expect(calls(control, IPC.linkOpenExternal)[0]?.args).toEqual({ url: 'https://example.com/a' });
-  const bad = view.locator('a', { hasText: 'bad' });
+  const bad = view.getByText('bad', { exact: true });
   expect(await bad.getAttribute('href')).toBeFalsy();
 });
 
@@ -281,7 +284,10 @@ test('contract: a long note shows its first lines; Show more expands it and the 
   const box = page.locator(`${t('ade-handover-clamp')} [data-slot="clamped-content-box"]`);
   await expect(more).toHaveText('Show more');
   await expect(more).toHaveAttribute('aria-expanded', 'false');
-  const sizes = () => box.evaluate((el) => ({ h: el.clientHeight, s: el.scrollHeight }));
+  const sizes = async () => {
+    const { clientHeight, height } = await scroll(box).read();
+    return { h: clientHeight, s: height };
+  };
   const clamped = await sizes();
   expect(clamped.h).toBeLessThan(200);
   expect(clamped.s).toBeGreaterThan(clamped.h);
@@ -297,30 +303,28 @@ test('contract: a long note shows its first lines; Show more expands it and the 
   await expect(more).toHaveText('Show more');
 });
 
-test('contract: short notes show in full with no Show more; entries sit close', async ({
-  relaunch,
-}) => {
+test('contract: short notes show in full with no Show more; entries sit close', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [chainSnapshot('T_alerts')]);
   await openActivity(page);
   await expect(page.locator(t('ade-handover-more'))).toHaveCount(0);
   const cards = page.locator(`${t('ade-task-chain')} [data-kind="handover"]`);
   const first = cards.first();
-  const geometry = await first.evaluate((card) => {
-    const left = (el: Element | null) => (el ? el.getBoundingClientRect().left : Number.NaN);
-    const header = card.firstElementChild;
-    const body = card.querySelector('[data-testid="ade-handover-body"]');
-    return {
-      headerInset: left(header) - left(card),
-      bodyInset: left(body) - left(card),
-      paddingTop: getComputedStyle(card).paddingTop,
-    };
-  });
+  const left = async (el: UiLocator) => (await el.boundingBox())?.x ?? Number.NaN;
+  const header = first.locator(':scope > :first-child');
+  const body = first.locator(t('ade-handover-body'));
+  const geometry = {
+    headerInset: (await left(header)) - (await left(first)),
+    bodyInset: (await left(body)) - (await left(first)),
+    paddingTop: await style(first, 'padding-top'),
+  };
   expect(Math.abs(geometry.bodyInset - geometry.headerInset)).toBeLessThanOrEqual(1);
   expect(geometry.paddingTop).toBe('6px');
-  const boxes = await cards.evaluateAll((els) =>
-    els.map((e) => {
-      const r = e.getBoundingClientRect();
-      return { top: r.top, bottom: r.bottom };
+  const boxes = await Promise.all(
+    (await cards.all()).map(async (e) => {
+      const r = await e.boundingBox();
+      return { top: r?.y ?? 0, bottom: r ? r.y + r.height : 0 };
     }),
   );
   for (let i = 1; i < boxes.length; i++) {
