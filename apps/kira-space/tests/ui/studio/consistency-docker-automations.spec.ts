@@ -89,7 +89,7 @@ test('docker unavailable state is an empty state with a Retry button', async ({ 
   await expect(state.locator('[data-testid="docker-retry"]')).toBeVisible();
 });
 
-test('docker origin icons are codicons, not lucide svgs', async ({ relaunch }) => {
+test('docker origin icons are codicons, not lucide svgs', { tag: '@web' }, async ({ relaunch }) => {
   const page = await dockerPage(relaunch);
   await openDocker(page);
 

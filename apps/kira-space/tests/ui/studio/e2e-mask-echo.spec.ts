@@ -22,5 +22,5 @@ test('contract: the review shows only the reference for every echoed form', asyn
   for (const form of ['b64', 'b64url', 'json', 'path', 'query', 'raw']) {
     await expect(result).toContainText(`"${form}": "{{secret.apikey}}"`);
   }
-  await expect(page.locator('body')).not.toContainText('e2e mask/echo+Q9=z');
+  await expect(page.locator(':root')).not.toContainText('e2e mask/echo+Q9=z');
 });

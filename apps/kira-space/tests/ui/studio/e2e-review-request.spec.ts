@@ -56,9 +56,8 @@ for (const c of cases) {
       await page.click(`[data-testid="${c.prefix}-box-request-toggle"]`);
     }
     await expect(page.locator(`[data-testid="${c.prefix}-box-request-content"]`)).toBeHidden();
-    const order = await page
-      .locator(`[data-testid^="${c.prefix}-box-"]:not([data-testid*="-request-"])`)
-      .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+    const boxes = page.locator(`[data-testid^="${c.prefix}-box-"]:not([data-testid*="-request-"])`);
+    const order = await Promise.all((await boxes.all()).map((e) => e.getAttribute('data-testid')));
     expect(order[0]).toBe(`${c.prefix}-box-result`);
     expect(order.at(-1)).toBe(`${c.prefix}-box-request`);
   });

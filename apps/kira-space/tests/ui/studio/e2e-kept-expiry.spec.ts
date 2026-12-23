@@ -114,7 +114,9 @@ test('contract: after the clear the pane is empty', async ({ relaunch }) => {
   await expect(page.locator('[data-testid="settings-kept-clear-all"]')).toHaveCount(0);
 });
 
-test('contract: the retention setting is sent as the recorded patch', async ({ relaunch }) => {
+test('contract: the retention setting is sent as the recorded patch', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const set = contract<unknown>(SC, 'args:SettingsService.Set#retention');
   const { window: page, control } = await relaunch({
     control: [

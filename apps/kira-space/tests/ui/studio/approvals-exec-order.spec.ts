@@ -65,9 +65,11 @@ for (const c of CASES) {
     const { window: page } = await relaunch({});
     await pushApprovals(page, [liveItem(contract<ApprovalItem>(c.file, c.key))]);
     await expect(page.locator(t('exec-approval-fields'))).toBeVisible();
-    const ids = await page
-      .locator(`${t('exec-approval-fields')} [data-field]`)
-      .evaluateAll((els) => els.map((e) => e.getAttribute('data-field')));
+    const ids = await Promise.all(
+      (await page.locator(`${t('exec-approval-fields')} [data-field]`).all()).map((e) =>
+        e.getAttribute('data-field'),
+      ),
+    );
     expect(ids).toEqual(c.order);
   });
 }
@@ -113,10 +115,7 @@ test('contract: a kubectl get lists its scope pills before the display pills', a
   await pushApprovals(page, [
     liveItem(contract<ApprovalItem>('dbmcp-exec', 'cardOrderKubectlGet')),
   ]);
-  await expect(page.locator(`${t('exec-approval-fields')} dt`)).toHaveText([
-    'Selector',
-    'Scope',
-    'Output',
-    'Display',
-  ]);
+  await expect(
+    page.locator(`${t('exec-approval-fields')} ${t('exec-approval-caption')}`),
+  ).toHaveText(['Selector', 'Scope', 'Output', 'Display']);
 });

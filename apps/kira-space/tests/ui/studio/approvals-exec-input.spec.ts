@@ -67,7 +67,7 @@ test('contract: Send carries the typed value with the answer; the page keeps no 
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.approvalsAnswer)?.args)
     .toEqual({ ids: answer.ids, approve: true, options: answer.options });
-  await expect(page.locator('body')).not.toContainText(TYPED);
+  await expect(page.locator(':root')).not.toContainText(TYPED);
   expect(logs.filter((l) => l.includes(TYPED))).toEqual([]);
 });
 

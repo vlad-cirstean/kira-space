@@ -161,17 +161,19 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await expect(constraintsSection).toContainText('FK');
   await expect(constraintsSection).toContainText('Check');
 
-  const idColumnRow = columnsSection.locator('tr', { has: page.getByText('id', { exact: true }) });
+  const idColumnRow = columnsSection
+    .getByRole('row')
+    .filter({ has: page.getByText('id', { exact: true }) });
   await idColumnRow.scrollIntoViewIfNeeded();
   await settleFrames(page);
   await idColumnRow.click({ button: 'right' });
   const contextMenu = page.locator('[data-testid="context-menu"]');
   await expect(contextMenu).toBeVisible();
-  const menuIds = await contextMenu
-    .locator(':scope > div')
-    .evaluateAll((els) =>
-      els.map((el) => (el.getAttribute('data-testid') ?? '').replace('menu-item-', '')),
-    );
+  const menuIds = await Promise.all(
+    (await contextMenu.locator(':scope > *').all()).map(async (el) =>
+      ((await el.getAttribute('data-testid')) ?? '').replace('menu-item-', ''),
+    ),
+  );
   expect(menuIds).toEqual(['copy-name', 'add-to-projection', 'sort-by']);
   await page.click('[data-testid="menu-item-add-to-projection"]');
   const dataTabAfterProjection = page.locator('[data-testid="tab"][data-active="true"]');
@@ -251,7 +253,9 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await page.locator(`[data-testid="tab"][data-tab-id="${orderItemsTabId}"]`).click();
   await expect(definitionView).toHaveAttribute('data-path', ORDER_ITEMS_PATH);
 
-  await page.locator(`[data-testid="tab"][data-tab-id="${orderItemsTabId}"] .tab-close`).click();
+  await page
+    .locator(`[data-testid="tab"][data-tab-id="${orderItemsTabId}"] [data-testid="tab-close"]`)
+    .click();
   await openRowMenu(page, ORDER_ITEMS_PATH);
   await page.click('[data-testid="menu-item-open-definition"]');
   await expect(definitionView).toHaveAttribute('data-path', ORDER_ITEMS_PATH);

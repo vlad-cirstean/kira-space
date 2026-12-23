@@ -51,11 +51,12 @@ function withInputs(it: ApprovalItem, inputs: Input[]): ApprovalItem {
 const card = (page: UiPage, it: ApprovalItem) => page.locator(t(`approval-item-${it.id}`));
 
 async function boxIds(c: UiLocator): Promise<string[]> {
-  return c
-    .locator(t('approval-body'))
-    .locator(BOX)
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-testid') ?? ''));
+  const boxes = await c.locator(t('approval-body')).locator(BOX).all();
+  return Promise.all(boxes.map(async (e) => (await e.getAttribute('data-testid')) ?? ''));
 }
+
+// The inputs alone: each one's reveal button shares the prefix.
+const FIELDS = '[data-testid^="api-input-"]:not([data-testid$="-reveal"])';
 
 for (const count of [1, 2, 3, 4]) {
   test(`value rows align: ${count} row(s), mixed name lengths`, async ({ relaunch }) => {
@@ -66,11 +67,11 @@ for (const count of [1, 2, 3, 4]) {
     await expect(panel).toBeVisible();
     const rows = panel.locator('[data-testid^="api-approval-input-"]');
     await expect(rows).toHaveCount(count);
-    await allNear(panel.locator('[data-testid^="api-input-"][id]'), left, 'field left');
-    await allNear(panel.locator('[data-testid^="api-input-"][id]'), right, 'field right');
+    await allNear(panel.locator(FIELDS), left, 'field left');
+    await allNear(panel.locator(FIELDS), right, 'field right');
     await allNear(panel.locator('label'), left, 'label left');
     const labels = panel.locator('label');
-    const fields = panel.locator('[data-testid^="api-input-"][id]');
+    const fields = panel.locator(FIELDS);
     for (let i = 0; i < count; i++) {
       expect(await right(labels.nth(i))).toBeLessThanOrEqual((await left(fields.nth(i))) + TOL);
     }
@@ -79,7 +80,9 @@ for (const count of [1, 2, 3, 4]) {
   });
 }
 
-test('an opened stored row puts its field in the same column', async ({ relaunch }) => {
+test('an opened stored row puts its field in the same column', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const needed = inputsOf(2);
   const stored: Input = {
     name: 'saved',
@@ -137,8 +140,7 @@ test('curl card: kept, request, values, select boxes in order, 8px apart', async
   }
   for (const out of ['approval-signals', 'approval-details-section', 'approval-operation']) {
     const l = c.locator(t(out));
-    if (await l.count())
-      expect(await l.locator(`xpath=ancestor::*[@data-approval-box]`).count()).toBe(0);
+    if (await l.count()) expect(await c.locator(`[data-approval-box] ${t(out)}`).count()).toBe(0);
   }
 });
 

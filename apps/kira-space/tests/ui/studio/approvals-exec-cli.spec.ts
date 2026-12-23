@@ -161,7 +161,7 @@ test('contract: a gh rule takes repository targets and sends the list the backen
   await openExecPane(page);
   await page.click(t('settings-exec-rules-add-gh'));
   await expect(page.locator(t('exec-rule-dialog'))).toContainText('Repositories');
-  const input = page.locator('[data-testid="exec-rule-targets"] input');
+  const input = page.getByTestId('exec-rule-targets').getByRole('textbox');
   await expect(input).toHaveAttribute('placeholder', 'github.com/acme/*');
   await page.click(t('exec-rule-action-allow'));
   await input.fill('github.com/acme/*');
