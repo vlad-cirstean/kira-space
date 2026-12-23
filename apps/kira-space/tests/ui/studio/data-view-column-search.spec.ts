@@ -1,5 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
 import { boxCenter, sortableHover } from '@workbench/testing/ui/drag';
+import { isMacUserAgent } from '@workbench/testing/ui/webOnly';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test } from '../fixtures';
 import { WIDE_TABLE_COLUMNS, WIDE_TABLE_ROWS } from './support/cellEditorCaptures';
@@ -91,10 +92,7 @@ test('contract: Columns menu search and scroll to column, display-only', async (
   await rows.locator('[data-testid="columns-menu-reveal"]').click();
   await expect.poll(inGrid).toBe(true);
   await expect(page.locator('[data-testid="columns-menu"]')).toBeVisible();
-  await expect(rows.locator('[data-testid="columns-menu-item"]')).toHaveAttribute(
-    'data-state',
-    'checked',
-  );
+  await expect(rows.locator('[data-testid="columns-menu-item"]')).toBeChecked();
 
   const [a, b] = ['text_a', 'text_b'];
   await search.fill('text_');
@@ -141,7 +139,7 @@ test('contract: Columns menu search and scroll to column, display-only', async (
 
   await page.locator('[data-testid="grid-cell"]').first().click();
   await expect(search).toHaveCount(0);
-  await page.keyboard.press('Meta+Shift+F');
+  await page.keyboard.press((await isMacUserAgent(page)) ? 'Meta+Shift+F' : 'Control+Shift+F');
   await expect(search).toBeFocused();
 
   const reads = await wideReads();

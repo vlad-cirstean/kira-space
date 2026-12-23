@@ -791,7 +791,10 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await page.click('[data-testid="toolbar-columns"]');
   await expect(page.locator('[data-testid="columns-menu"]')).toBeVisible();
   await page.keyboard.press('Escape'); // reka Popover has no backdrop element to click
-  await expect(page.locator('[data-testid="toolbar-columns"]')).not.toHaveClass(/has-indicator/);
+  await expect(page.locator('[data-testid="toolbar-columns"]')).not.toHaveAttribute(
+    'data-indicator',
+    'true',
+  );
 
   await page.click('[data-testid="toolbar-columns"]');
   await expect(page.locator('[data-testid="columns-menu"]')).toBeVisible();

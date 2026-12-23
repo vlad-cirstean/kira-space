@@ -1,4 +1,3 @@
-import { isMacUserAgent } from '@workbench/testing/ui/webOnly';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
 import {
   ancestorByClass,
@@ -1093,8 +1092,8 @@ test('P22 Pass B follow-up — the cell selection highlight tracks its row throu
   ];
 
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
-  const isMac = await isMacUserAgent(page);
-  const DELETE_KEY = isMac ? 'Meta+Backspace' : 'Delete';
+  // Deletes rows; a plain Delete on cells sets NULL.
+  const DELETE_KEY = 'Meta+Backspace';
 
   await connectAndExpand(page, 'Select Highlight Filter DB');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
@@ -1144,8 +1143,8 @@ test('P22 Pass B follow-up — a range selection under an active filter only cop
 
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await installClipboardShim(page);
-  const isMac = await isMacUserAgent(page);
-  const DELETE_KEY = isMac ? 'Meta+Backspace' : 'Delete';
+  // Deletes rows; a plain Delete on cells sets NULL.
+  const DELETE_KEY = 'Meta+Backspace';
 
   await connectAndExpand(page, 'Range Filter Span DB');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);

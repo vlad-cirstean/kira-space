@@ -514,7 +514,8 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   const isMac = await isMacUserAgent(page);
   const DUPLICATE_KEY = isMac ? 'Meta+d' : 'Control+d';
   const COPY_KEY = isMac ? 'Meta+c' : 'Control+c';
-  const DELETE_KEY = isMac ? 'Meta+Backspace' : 'Delete';
+  // Deletes rows; a plain Delete on cells sets NULL.
+  const DELETE_KEY = 'Meta+Backspace';
 
   await page.click('[data-testid="toggle-operations-panel"]');
   await expect(page.locator('[data-testid="operations-panel"]')).toBeVisible();

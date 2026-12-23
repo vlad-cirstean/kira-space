@@ -1525,8 +1525,8 @@
     "apps/kira-space/tests/ui/studio/copy-coverage-docker-automations.spec.ts": "6794dea7a4131636ed05cd516c9828b8efa6fc61",
     "apps/kira-space/tests/ui/studio/copy-wording-docker-automations.spec.ts": "d5a9a9683c1397cdfbc850dbca4175a4f82652f3",
     "apps/kira-space/tests/ui/studio/credential-reveal.spec.ts": "5a9f39b6257cc7d16dacd3dcec38ee21f2a31500",
-    "apps/kira-space/tests/ui/studio/data-view-column-search.spec.ts": "99a1972d981c299b7e30726f2ef2ad7c2dcaf211",
-    "apps/kira-space/tests/ui/studio/data-view.spec.ts": "88a942b7b62c6a4d08add6a92899e20232e6d159",
+    "apps/kira-space/tests/ui/studio/data-view-column-search.spec.ts": "2fd1b44b607388ecd674b2e5b387e4ea28def48d",
+    "apps/kira-space/tests/ui/studio/data-view.spec.ts": "76cc78f598c0cd9fc2e51d7e934e1081eff569aa",
     "apps/kira-space/tests/ui/studio/datagrip-import.spec.ts": "ce7b795082f59edd29553a82dc7e7524ad79b4bb",
     "apps/kira-space/tests/ui/studio/dbmcp-approval-mode.spec.ts": "89f865273a030b4ad0a8cc44d0bb8c95ec33fd8b",
     "apps/kira-space/tests/ui/studio/dbmcp-approval-script.spec.ts": "a9f49c778fbebf44bd10c20779571cdc85e2c5cb",
@@ -1595,7 +1595,7 @@
     "apps/kira-space/tests/ui/studio/http-request.spec.ts": "18822641e3a9a70bf3705448fcb455bde402dc8d",
     "apps/kira-space/tests/ui/studio/http-variables.spec.ts": "2330d27d68561aff529145e464937ac2b49d01eb",
     "apps/kira-space/tests/ui/studio/immediate-write-connection-drop.spec.ts": "deacaa840949ceef12935ae3e9c96e36853aea7a",
-    "apps/kira-space/tests/ui/studio/interaction.spec.ts": "49be4456ca8f4b79981ca126b81383eb9e0a087f",
+    "apps/kira-space/tests/ui/studio/interaction.spec.ts": "2fac9ccb1637ec3102c829a435955977e9b95261",
     "apps/kira-space/tests/ui/studio/kept-variables-user.spec.ts": "eef8796fb21a6a632660ad541c1884efa291140d",
     "apps/kira-space/tests/ui/studio/kept-variables.spec.ts": "e1e1196ecac8b070f5592967b7980a1bf1158204",
     "apps/kira-space/tests/ui/studio/leaks.spec.ts": "e53b1195ab6f02000762fac7c76174639056c236",
@@ -1634,7 +1634,7 @@
     "apps/kira-space/tests/ui/studio/settings-apply-on-save.spec.ts": "7c72e4307fd6745d4cba06b24c452db723ce6ec2",
     "apps/kira-space/tests/ui/studio/settings-cache.spec.ts": "859b4a6b300011df43614f3b9a0b73a4b88757d9",
     "apps/kira-space/tests/ui/studio/slick-grid-layers.spec.ts": "e7dab1f0d3483b7fdf0bb7760ed2917a038eb402",
-    "apps/kira-space/tests/ui/studio/slick-grid.spec.ts": "a86bb4973ce2c427a67138b35ada6b5dfa9e97eb",
+    "apps/kira-space/tests/ui/studio/slick-grid.spec.ts": "c202c1d9d60afcdcab18ddffc25026bb99c76778",
     "apps/kira-space/tests/ui/studio/smoke.spec.ts": "d76f98f380f6f430048457c43b779cee3348b975",
     "apps/kira-space/tests/ui/studio/sql-schema.spec.ts": "4b30dad01bc850e04d1203d0dd7cd6a383e1f6a7",
     "apps/kira-space/tests/ui/studio/sqs-poll-visibility.spec.ts": "ce48505ef75cd247a92ec08f99818939b650dc13",
@@ -2599,6 +2599,30 @@
       "old": "5afc619aacb61b2564b1495e6d19f773ce4e1067",
       "new": "a86bb4973ce2c427a67138b35ada6b5dfa9e97eb",
       "reason": "class checks become data-* attribute checks, which GPUI marks carry (P961 harness item 9)"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/data-view-column-search.spec.ts",
+      "old": "99a1972d981c299b7e30726f2ef2ad7c2dcaf211",
+      "new": "2fd1b44b607388ecd674b2e5b387e4ea28def48d",
+      "reason": "GPUI port: Meta+Backspace deletes rows on every host, state by widget semantics, platform chord for column search"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/data-view.spec.ts",
+      "old": "88a942b7b62c6a4d08add6a92899e20232e6d159",
+      "new": "76cc78f598c0cd9fc2e51d7e934e1081eff569aa",
+      "reason": "GPUI port: Meta+Backspace deletes rows on every host, state by widget semantics, platform chord for column search"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/interaction.spec.ts",
+      "old": "49be4456ca8f4b79981ca126b81383eb9e0a087f",
+      "new": "2fac9ccb1637ec3102c829a435955977e9b95261",
+      "reason": "GPUI port: Meta+Backspace deletes rows on every host, state by widget semantics, platform chord for column search"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/slick-grid.spec.ts",
+      "old": "a86bb4973ce2c427a67138b35ada6b5dfa9e97eb",
+      "new": "c202c1d9d60afcdcab18ddffc25026bb99c76778",
+      "reason": "GPUI port: Meta+Backspace deletes rows on every host, state by widget semantics, platform chord for column search"
     }
   ]
 }
