@@ -122,5 +122,27 @@ export const probeTest = createUiFixtures<{ control: ControlMockHandle }, Relaun
 // The driver surface a spec imports, so that it needs this one module only.
 export type * from '@workbench/testing/ui/driver/api';
 export { expect } from '@workbench/testing/ui/driver/expect';
-export { part } from '@workbench/testing/ui/driver/parts';
+export { codicon, part } from '@workbench/testing/ui/driver/parts';
 export { clipboard, report, scroll, settle, style } from '@workbench/testing/ui/driver/web';
+export {
+  ancestorByClass,
+  type CDPSession,
+  cdpSession,
+  debugShot,
+  dispatchDomEvent,
+  domClick,
+  insideAt,
+  offsetHeight,
+  parentElement,
+  pasteText,
+  screenshot,
+  selectedText,
+  stampNode,
+  storedItem,
+  tagName,
+  webEval,
+  webEvalAll,
+  webInitScript,
+  webRoute,
+  windowEvent,
+} from '@workbench/testing/ui/webOnly';

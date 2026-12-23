@@ -73,6 +73,92 @@ export const PARTS = {
   'title-drag': { web: '.wails-drag', mark: 'title-drag' },
   'window-title': { web: 'span.font-medium', mark: 'window-title' },
   'diff-modified': { web: '.editor.modified', mark: 'diff-modified' },
+  'graph-edge': { web: 'path', mark: 'graph-edge' },
+  'graph-edge-dashed': {
+    web: 'path[stroke-dasharray]',
+    mark: 'graph-edge',
+    attr: '[data-dashed="true"]',
+  },
+  'graph-node': { web: 'circle', mark: 'graph-node' },
+  'text-mark': { web: 'mark', mark: 'text-mark' },
+  'error-tone': { web: '.text-error', mark: 'error-tone' },
+  'proof-step-text': { web: 'span.select-text', mark: 'proof-step-text' },
+  'proof-summary-text': { web: 'p.select-text', mark: 'proof-summary-text' },
+  'editor-margin-area': { web: '.margin', mark: 'editor-margin-area' },
+  'editor-token': { web: 'span[class^="mtk"]', mark: 'editor-token' },
+  'diff-original': { web: '.editor.original', mark: 'diff-original' },
+  'repo-head': { web: '.repo-head', mark: 'repo-head' },
+  'worktree-badge': { web: '.worktree-badge', mark: 'worktree-badge' },
+  'multi-diff-path-dir': { web: '.path-dir', mark: 'multi-diff-path-dir' },
+  'tree-node-icon': { web: '.node-icon', mark: 'tree-node-icon' },
+  'diff-hidden-link': { web: 'a', mark: 'diff-hidden-link' },
+  'editor-glyph-margin': { web: '.glyph-margin', mark: 'editor-glyph-margin' },
+  'checkbox-mixed-mark': { web: 'svg.lucide-minus', mark: 'checkbox-mixed-mark' },
+  'icon-svg': { web: 'svg', mark: 'icon-svg' },
+  'grid-select-all-active': {
+    web: '.slick-grid-host.kira-select-all',
+    mark: 'grid-host',
+    attr: '[data-select-all="true"]',
+  },
+  'grid-focus': { web: '.kira-sg > [tabindex="0"]', mark: 'grid-focus' },
+  'grid-header-key-fk': {
+    web: '.header-key.is-fk',
+    mark: 'grid-header-key',
+    attr: '[data-fk="true"]',
+  },
+  'grid-search-match-current': { web: '.search-match-current', mark: 'grid-search-match-current' },
+  'grid-search-match': { web: '.search-match', mark: 'grid-search-match' },
+  'kind-icon': { web: 'svg.icon', mark: 'kind-icon' },
+  'response-body': { web: '.response-body', mark: 'response-body' },
+  'diagram-svg': { web: 'svg', mark: 'diagram-svg' },
+  'diagram-bar': { web: 'svg g[class^="bar-plot"] rect', mark: 'diagram-bar' },
+  'diagram-slice': { web: 'svg path.pieCircle', mark: 'diagram-slice' },
+  'diagram-label': { web: 'svg text', mark: 'diagram-label' },
+  'rich-image': { web: 'img', mark: 'rich-image' },
+  'rich-bold': { web: 'b', mark: 'rich-bold' },
+  'cached-note': { web: '.cached-note', mark: 'cached-note' },
+  'object-checkbox-label': { web: '.object-checkbox-label', mark: 'object-checkbox-label' },
+  'record-cell': { web: '.cell', mark: 'record-cell' },
+  'side-empty': { web: '.side-empty', mark: 'side-empty' },
+  'highlight-overlay': { web: '.highlight-overlay', mark: 'highlight-overlay' },
+  'url-field': { web: '.url-field', mark: 'url-field' },
+  'field-box': { web: '.p-input', mark: 'field-box' },
+  'response-status-row': { web: '.response-status-row', mark: 'response-status-row' },
+  'grpc-target-field': { web: '.grpc-target-field', mark: 'grpc-target-field' },
+  'truncated-text': { web: 'span.truncate', mark: 'truncated-text' },
+  'popover-text': { web: 'pre', mark: 'popover-text' },
+  'colorized-token': { web: 'span', mark: 'colorized-token' },
+  'hue-icon-sky': { web: '.text-hue-sky', mark: 'hue-icon-sky' },
+  'field-label': { web: 'label', mark: 'field-label' },
+  'field-sr-label': { web: 'dt .sr-only', mark: 'field-sr-label' },
+  'field-term-icon': { web: 'dt .codicon', mark: 'field-term-icon' },
+  'tree-label': { web: '.label', mark: 'tree-label' },
+  'tab-title': { web: '.tab-title', mark: 'tab-title' },
+  'request-splitter': { web: '.request-splitter', mark: 'request-splitter' },
+  'workbench-shell': { web: '.workbench-shell', mark: 'workbench-shell' },
+  'editor-token-span': { web: 'span', mark: 'editor-token' },
+  'grid-host': { web: '.slick-grid-host', mark: 'grid-host' },
+  'editor-token-any': { web: 'span[class*="mtk"]', mark: 'editor-token' },
+  'suggest-row-main': { web: '.main', mark: 'suggest-row-main' },
+  'native-datetime-input': { web: 'input[type="datetime-local"]', mark: 'native-datetime-input' },
+  'editor-native-input': { web: 'textarea.inputarea', mark: 'editor-native-input' },
+  'ansi-span': { web: 'span', mark: 'ansi-span' },
+  'method-label': { web: '.method', mark: 'method-label' },
+  'find-widget-open': {
+    web: '.find-widget.visible',
+    mark: 'find-widget',
+    attr: '[data-visible="true"]',
+  },
+  'editor-line-number-active': {
+    web: '.line-numbers.active-line-number',
+    mark: 'editor-line-numbers',
+    attr: '[data-active="true"]',
+  },
+  spinning: { web: '[data-spinning="true"]', mark: 'icon', attr: '[data-spinning="true"]' },
+  'lucide-icon': { web: 'svg.lucide', mark: 'lucide-icon' },
+  'editor-background': { web: '.monaco-editor-background', mark: 'editor-background' },
+  'filter-label': { web: 'span', mark: 'filter-label' },
+  'console-input': { web: 'textarea', mark: 'console-input' },
 } as const satisfies Record<string, UiPart>;
 
 export type UiPartName = keyof typeof PARTS;
@@ -88,4 +174,10 @@ export function selectMarkParts(): void {
 export function part(name: UiPartName): string {
   const { web, mark, attr = '' }: UiPart = PARTS[name];
   return marked ? `[data-testid="${mark}"]${attr}` : web;
+}
+
+/** A codicon, any of them without `name`. */
+export function codicon(name?: string): string {
+  if (!marked) return name ? `.codicon-${name}` : '.codicon';
+  return name ? `[data-testid="icon"][data-icon="${name}"]` : '[data-testid="icon"]';
 }

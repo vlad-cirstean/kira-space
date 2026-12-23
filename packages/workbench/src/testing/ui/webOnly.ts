@@ -1,8 +1,10 @@
 /** What a support helper that is web by nature goes through, so it typechecks on the neutral
  * surface and fails loudly on a driver with no browser. */
-import type { Locator } from '@playwright/test';
+import type { CDPSession, Locator, Route } from '@playwright/test';
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
-import { clipboard, onWeb, webPage } from './driver/web';
+import { clipboard, inMockPage, onWeb, webPage } from './driver/web';
+
+export type { CDPSession } from '@playwright/test';
 
 /** The Playwright locator; throws on another driver. */
 export function webLocator(locator: UiLocator): Locator {
@@ -70,4 +72,128 @@ export const lastClipboardWrite = (page: UiPage): Promise<string> => clipboard.r
 /** Every write since `recordClipboard`. Web only: a clipboard keeps no history. */
 export async function clipboardWrites(page: UiPage): Promise<string[]> {
   return webPage(page).evaluate(() => (window as unknown as { __clipboard: string[] }).__clipboard);
+}
+
+type El = HTMLElement | SVGElement;
+
+/** `page.evaluate` and `locator.evaluate`, for what only a browser can read. Throws elsewhere. */
+export function webEval<R>(page: UiPage, run: () => R | Promise<R>): Promise<R>;
+export function webEval<R, A>(page: UiPage, run: (arg: A) => R | Promise<R>, arg: A): Promise<R>;
+export function webEval<R, E extends El = El>(
+  locator: UiLocator,
+  run: (el: E) => R | Promise<R>,
+): Promise<R>;
+export function webEval<R, A, E extends El = El>(
+  locator: UiLocator,
+  run: (el: E, arg: A) => R | Promise<R>,
+  arg: A,
+): Promise<R>;
+export async function webEval(
+  target: UiPage | UiLocator,
+  run: unknown,
+  arg?: unknown,
+): Promise<unknown> {
+  const web = 'mouse' in target ? webPage(target) : webLocator(target);
+  return (web.evaluate as (run: unknown, arg: unknown) => Promise<unknown>).call(web, run, arg);
+}
+
+/** `locator.evaluateAll`. */
+export async function webEvalAll<R, A = undefined, E extends El = El>(
+  locator: UiLocator,
+  run: (els: E[], arg: A) => R | Promise<R>,
+  arg?: A,
+): Promise<R> {
+  return webLocator(locator).evaluateAll(run as never, arg) as Promise<R>;
+}
+
+export const cdpSession = (page: UiPage): Promise<CDPSession> => {
+  const web = webPage(page);
+  return web.context().newCDPSession(web);
+};
+
+export const webRoute = (
+  page: UiPage,
+  url: string,
+  handler: (route: Route) => unknown,
+): Promise<unknown> => webPage(page).route(url, handler);
+
+export async function webInitScript<A>(page: UiPage, run: (arg: A) => void, arg: A): Promise<void> {
+  await webPage(page).addInitScript(run as never, arg as never);
+}
+
+/** A local-storage entry as the app sees it. */
+export const storedItem = (page: UiPage, key: string): Promise<string | null> =>
+  inMockPage(page, (name) => localStorage.getItem(name), key);
+
+/** A window or document event the app listens for (`blur`, `focus`, `visibilitychange`). */
+export async function windowEvent(page: UiPage, type: string): Promise<void> {
+  await webPage(page).evaluate((name) => {
+    if (name === 'visibilitychange') {
+      document.dispatchEvent(new Event(name, { bubbles: true }));
+    } else {
+      window.dispatchEvent(new Event(name));
+    }
+  }, type);
+}
+
+export const selectedText = (page: UiPage): Promise<string> =>
+  webPage(page).evaluate(() => String(window.getSelection() ?? ''));
+
+export const tagName = (locator: UiLocator): Promise<string> =>
+  webLocator(locator).evaluate((el) => el.tagName);
+
+/** A DOM click: no scroll, no focus change. */
+export async function domClick(locator: UiLocator): Promise<void> {
+  await webLocator(locator).evaluate((el) => (el as HTMLElement).click());
+}
+
+/** Marks the DOM node, to prove later that it was not rebuilt. */
+export async function stampNode(locator: UiLocator, name: string, value: string): Promise<void> {
+  await webLocator(locator).evaluate((el, [key, val]) => el.setAttribute(key, val), [
+    name,
+    value,
+  ] as const);
+}
+
+/** A synthetic paste of `text`, which a key chord cannot do without a clipboard grant. */
+export async function pasteText(target: UiLocator, text: string): Promise<void> {
+  await webLocator(target).evaluate((el, value) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', value);
+    el.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  }, text);
+}
+
+/** Whether the topmost element at a viewport point is inside `[data-testid=testid]`. */
+export const insideAt = (page: UiPage, x: number, y: number, testid: string): Promise<boolean> =>
+  webPage(page).evaluate(
+    ([px, py, id]) =>
+      !!document.elementFromPoint(px as number, py as number)?.closest(`[data-testid="${id}"]`),
+    [x, y, testid] as const,
+  );
+
+export const offsetHeight = (locator: UiLocator): Promise<number> =>
+  webLocator(locator).evaluate((el) => (el as HTMLElement).offsetHeight);
+
+export const parentElement = (locator: UiLocator): UiLocator =>
+  webLocator(locator).locator('xpath=..');
+
+/** The nearest ancestor carrying a class the app sets for layout only. */
+export const ancestorByClass = (locator: UiLocator, name: string): UiLocator =>
+  webLocator(locator).locator(`xpath=ancestor::*[contains(@class,"${name}")][1]`);
+
+export const screenshot = (target: UiPage | UiLocator, options?: object): Promise<Buffer> =>
+  ('mouse' in target ? webPage(target) : webLocator(target)).screenshot(options as never);
+
+/** A picture for whoever reads the test output; nothing is claimed about it. */
+export async function debugShot(target: UiPage | UiLocator, path: string): Promise<void> {
+  const page = 'mouse' in target ? target : target.page();
+  await onWeb(page, () => screenshot(target, { path }));
+}
+
+/** One synthetic event on the element, without the pointer events a real gesture sends first. */
+export async function dispatchDomEvent(locator: UiLocator, type: string): Promise<void> {
+  await webLocator(locator).dispatchEvent(type);
 }

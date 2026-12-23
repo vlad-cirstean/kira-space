@@ -542,3 +542,7 @@ export async function gitStreamReleaseNext(page: UiPage): Promise<void> {
     (window as unknown as { __kiraGitReleaseNext: () => void }).__kiraGitReleaseNext(),
   );
 }
+
+/** The window key the app sends on its git transport. */
+export const pageWindowKey = (page: UiPage): Promise<string> =>
+  inMockPage(page, () => new URLSearchParams(location?.search ?? '').get('window') ?? 'main');

@@ -156,6 +156,7 @@ type LocatorMatcher =
   | 'toHaveCSS'
   | 'toHaveClass'
   | 'toHaveCount'
+  | 'toHaveJSProperty'
   | 'toHaveText'
   | 'toHaveValue';
 
