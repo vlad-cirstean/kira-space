@@ -246,12 +246,15 @@ pub fn text(content: impl Into<SharedString>) -> Text {
     Text {
         content: content.into(),
         highlights: Vec::new(),
+        marked_ranges: None,
     }
 }
 
 pub struct Text {
     content: SharedString,
     highlights: Vec<(Range<usize>, HighlightStyle)>,
+    /// The test id of a mark stated over each highlighted range.
+    marked_ranges: Option<&'static str>,
 }
 
 impl Text {
@@ -262,6 +265,13 @@ impl Text {
         highlights: impl IntoIterator<Item = (Range<usize>, HighlightStyle)>,
     ) -> Self {
         self.highlights = highlights.into_iter().collect();
+        self
+    }
+
+    /// States each highlighted range as its own mark, as a web `<mark>` is.
+    #[must_use]
+    pub fn mark_highlights(mut self, testid: &'static str) -> Self {
+        self.marked_ranges = Some(testid);
         self
     }
 

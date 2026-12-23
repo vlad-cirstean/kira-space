@@ -2,8 +2,9 @@ use std::ops::Range;
 use std::panic::Location;
 
 use gpui::{
-    App, Bounds, Element, ElementId, GlobalElementId, HighlightStyle, Hsla, InspectorElementId,
-    IntoElement, LayoutId, Pixels, SharedString, StyledText, Window,
+    App, Bounds, Element, ElementId, GlobalElementId, HighlightStyle, Hitbox, HitboxBehavior, Hsla,
+    InspectorElementId, IntoElement, LayoutId, Pixels, SharedString, StyledText, TextLayout,
+    Window, size,
 };
 
 use super::Text;
@@ -17,6 +18,7 @@ impl IntoElement for Text {
             inner: self.styled(),
             content: self.content,
             highlights: self.highlights,
+            marked_ranges: self.marked_ranges,
         }
     }
 }
@@ -25,6 +27,25 @@ pub struct MarkedText {
     inner: StyledText,
     content: SharedString,
     highlights: Vec<(Range<usize>, HighlightStyle)>,
+    marked_ranges: Option<&'static str>,
+}
+
+/// The box of each highlighted range, on the line where it starts.
+fn range_bounds<'a>(
+    layout: &'a TextLayout,
+    highlights: &'a [(Range<usize>, HighlightStyle)],
+) -> impl Iterator<Item = Bounds<Pixels>> + 'a {
+    let height = layout.line_height();
+    highlights.iter().filter_map(move |(range, _)| {
+        let from = layout.position_for_index(range.start)?;
+        let to = layout.position_for_index(range.end)?;
+        let right = if to.y == from.y {
+            to.x
+        } else {
+            layout.bounds().right()
+        };
+        Some(Bounds::new(from, size(right - from.x, height)))
+    })
 }
 
 /// The colour of each byte range of a `len` byte string, as `StyledText` shapes it.
@@ -60,7 +81,7 @@ fn runs(
 impl Element for MarkedText {
     /// The text colour in force when the text was shaped.
     type RequestLayoutState = Hsla;
-    type PrepaintState = ();
+    type PrepaintState = Vec<(Bounds<Pixels>, Hitbox)>;
 
     fn id(&self) -> Option<ElementId> {
         None
@@ -90,9 +111,15 @@ impl Element for MarkedText {
         _: &mut Self::RequestLayoutState,
         window: &mut Window,
         cx: &mut App,
-    ) {
+    ) -> Self::PrepaintState {
         self.inner
             .prepaint(id, inspector_id, bounds, &mut (), window, cx);
+        if self.marked_ranges.is_none() {
+            return Vec::new();
+        }
+        range_bounds(self.inner.layout(), &self.highlights)
+            .map(|at| (at, window.insert_hitbox(at, HitboxBehavior::Normal)))
+            .collect()
     }
 
     fn paint(
@@ -101,7 +128,7 @@ impl Element for MarkedText {
         inspector_id: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
         color: &mut Self::RequestLayoutState,
-        _: &mut (),
+        ranges: &mut Self::PrepaintState,
         window: &mut Window,
         cx: &mut App,
     ) {
@@ -116,6 +143,12 @@ impl Element for MarkedText {
         let mut runs = runs(self.content.len(), *color, &self.highlights);
         for (_, colour) in &mut runs {
             colour.a *= opacity;
+        }
+        if let Some(testid) = self.marked_ranges {
+            for (at, hitbox) in ranges.drain(..) {
+                record::begin(record::Node::plain(testid, at, clip, hitbox));
+                record::end();
+            }
         }
         // The whole string, as a browser holds it under `text-overflow: ellipsis`.
         record::text(TextNode {

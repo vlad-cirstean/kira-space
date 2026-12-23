@@ -35,6 +35,39 @@ pub struct Node {
     pub children: Vec<Child>,
 }
 
+impl Node {
+    /// A node that states a box and nothing else.
+    pub(crate) fn plain(
+        testid: &'static str,
+        bounds: Bounds<Pixels>,
+        clip: Bounds<Pixels>,
+        hitbox: Hitbox,
+    ) -> Self {
+        let clip = clip.intersect(&bounds);
+        Self {
+            testid: testid.into(),
+            data: Vec::new(),
+            role: None,
+            label: None,
+            value: None,
+            placeholder: None,
+            selected: None,
+            expanded: None,
+            level: None,
+            checked: None,
+            disabled: false,
+            focused: false,
+            focus: None,
+            opacity: opacity(),
+            bounds,
+            clip: (!clip.is_empty()).then_some(clip),
+            hitbox,
+            scroll: None,
+            children: Vec::new(),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Scroll {
     pub left: Pixels,
