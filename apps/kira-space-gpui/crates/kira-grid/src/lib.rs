@@ -151,6 +151,8 @@ pub enum GridEvent {
     HeaderMenu { column: usize, at: Point<Pixels> },
     /// The header's sort control; `additive` keeps the other sort terms.
     Sort { column: usize, additive: bool },
+    /// A column was dragged to a new width: see [`GridView::widths_set`].
+    Resized,
     /// A header was dragged onto another.
     Reorder { from: usize, to: usize },
     /// The jump button of a cell.

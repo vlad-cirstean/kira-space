@@ -8,6 +8,7 @@ mod privacy;
 mod source;
 mod tools;
 
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{
@@ -125,6 +126,15 @@ impl TabKind for DataKind {
 /// What a finished load tells whoever asked for it: whether the page arrived.
 type Then = Box<dyn FnOnce(&mut DataView, bool, &mut Context<DataView>)>;
 
+fn widths_of(state: &Json) -> HashMap<SharedString, f64> {
+    let saved = state.get("columnWidths").and_then(Json::as_object);
+    saved
+        .into_iter()
+        .flatten()
+        .filter_map(|(column, width)| Some((column.clone().into(), width.as_f64()?)))
+        .collect()
+}
+
 pub(crate) struct DataView {
     tab_id: String,
     connection_id: String,
@@ -177,6 +187,8 @@ impl DataView {
         let connections = Connections::shared(cx);
         let jump = cx.new(|cx| InputState::new(window, cx));
         let grid = cx.new(|_| GridView::new(Rc::new(Empty)));
+        let widths = widths_of(&tab.state);
+        grid.update(cx, |grid, _| grid.restore_widths(widths));
         let filter = tab
             .state
             .get("filter")
@@ -454,6 +466,15 @@ impl DataView {
         });
     }
 
+    fn save_widths(&mut self, cx: &mut Context<Self>) {
+        let widths = self.grid.read(cx).widths_set();
+        let widths: serde_json::Map<String, Json> = widths
+            .iter()
+            .map(|(column, width)| (column.to_string(), json!(width)))
+            .collect();
+        self.save(json!({ "columnWidths": widths }), cx);
+    }
+
     /// A state-changing control goes back to page one: the tokens of the old query are stale.
     fn restart(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.state.reset_tokens();
@@ -573,6 +594,7 @@ impl DataView {
             GridEvent::HeaderMenu { column, at } => self.header_menu(column, at, window, cx),
             GridEvent::Sort { column, additive } => self.cycle_sort(column, additive, window, cx),
             GridEvent::Reorder { from, to } => self.reorder(from, to, cx),
+            GridEvent::Resized => self.save_widths(cx),
             GridEvent::Clear => self.clear_selection(cx),
             GridEvent::Paste => self.paste(cx),
             GridEvent::Selection { .. }

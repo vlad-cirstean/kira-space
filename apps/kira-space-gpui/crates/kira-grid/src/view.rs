@@ -119,6 +119,16 @@ impl GridView {
         }
     }
 
+    /// The widths the user set, by column key.
+    pub fn widths_set(&self) -> &HashMap<SharedString, f64> {
+        &self.dragged
+    }
+
+    /// Restores widths saved from an earlier run; they apply from the next source.
+    pub fn restore_widths(&mut self, widths: HashMap<SharedString, f64>) {
+        self.dragged = widths;
+    }
+
     pub fn source(&self) -> &Rc<dyn RowSource> {
         &self.source
     }
@@ -404,7 +414,9 @@ impl GridView {
     }
 
     fn released(&mut self, cx: &mut Context<Self>) {
-        self.resize = None;
+        if self.resize.take().is_some() {
+            cx.emit(GridEvent::Resized);
+        }
         self.thumb = None;
         if let Some(drag) = self.drag.take()
             && drag.moved
