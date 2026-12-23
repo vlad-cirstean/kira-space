@@ -1,10 +1,6 @@
 //! Studio state: connections, the schema tree, SQL rules, the engine stream and its pages.
 
-use async_channel as _;
 // Declared ahead of their first use: Cargo denies an unused dependency.
-use kira_i18n as _;
-use regex as _;
-use kira_query as _;
 use serde as _;
 use sqlformat as _;
 
