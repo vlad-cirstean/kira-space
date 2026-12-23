@@ -177,12 +177,20 @@ impl StatusBar {
 impl RenderOnce for StatusBar {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let mut bar = NativeStatusBar::new();
-        for item in self.left {
-            bar = bar.left(item);
-        }
-        for item in self.right {
-            bar = bar.right(item);
-        }
+        // Each side is one mark, so a spec tells which side an item sits on.
+        let side = |id: &'static str, items: Vec<AnyElement>| {
+            mark(
+                id,
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(lengths::S_2))
+                    .children(items),
+            )
+        };
+        bar = bar
+            .left(side("status-bar-left", self.left))
+            .right(side("status-bar-right", self.right));
         mark(
             self.testid,
             div()

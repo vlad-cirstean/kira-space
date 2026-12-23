@@ -7,8 +7,9 @@
 
 use gpui::Toggled;
 use gpui::{
-    App, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement,
+    ParentElement as _, RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Window, div, px,
 };
 
 use super::kbd::kbd;
@@ -145,6 +146,7 @@ impl Look {
 
 #[derive(IntoElement)]
 pub struct ActionButton {
+    content: Option<AnyElement>,
     testid: SharedString,
     label: Option<SharedString>,
     name: Option<SharedString>,
@@ -167,6 +169,7 @@ pub struct ActionButton {
 /// A button whose test id is also its element id.
 pub fn action_button(testid: impl Into<SharedString>) -> ActionButton {
     ActionButton {
+        content: None,
         testid: testid.into(),
         label: None,
         name: None,
@@ -277,6 +280,13 @@ impl ActionButton {
     #[must_use]
     pub fn focus_handle(mut self, handle: &FocusHandle) -> Self {
         self.focus = Some(handle.clone());
+        self
+    }
+
+    /// What the button draws after its icon and label. The caller names the button then.
+    #[must_use]
+    pub fn content(mut self, content: impl IntoElement) -> Self {
+        self.content = Some(content.into_any_element());
         self
     }
 
@@ -452,6 +462,7 @@ impl RenderOnce for ActionButton {
         if let Some(label) = label.clone() {
             el = el.child(text(label));
         }
+        el = el.children(self.content);
         if let Some(chord) = self.shortcut {
             el = el.child(kbd(chord));
         }

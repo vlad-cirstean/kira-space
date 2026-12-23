@@ -4,10 +4,12 @@
 //! `Tooltip`; `tooltip` hands it this card as content. `tooltip_card` draws the same card framed in
 //! place, for the gallery and for a spec that reads a tooltip without hovering.
 
+use std::rc::Rc;
+
 use gpui::{
-    AnyElement, AnyView, App, Div, ElementId, FocusHandle, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, RenderOnce, Role, SharedString, Stateful, Styled as _, Window,
-    anchored, deferred, div, px,
+    AnyElement, AnyView, App, Div, ElementId, FocusHandle, FontWeight, InteractiveElement as _,
+    IntoElement, MouseButton, ParentElement as _, RenderOnce, Role, SharedString, Stateful,
+    Styled as _, Window, anchored, deferred, div, px,
 };
 
 use crate::mark::{Widget, mark, text};
@@ -15,9 +17,15 @@ use crate::overlay::surface::Surface as _;
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths, numbers};
 
+/// The width the hint of a detailed card wraps at.
+const HINT_MAX_W: f32 = 280.0;
+
 #[derive(IntoElement, Clone)]
 pub struct TooltipCard {
     text: SharedString,
+    rows: Vec<(SharedString, SharedString)>,
+    hint: Option<SharedString>,
+    body: Option<Rc<dyn Fn() -> AnyElement>>,
     details: Option<SharedString>,
     shortcut: Option<SharedString>,
     framed: bool,
@@ -26,6 +34,9 @@ pub struct TooltipCard {
 pub fn tooltip_card(text: impl Into<SharedString>) -> TooltipCard {
     TooltipCard {
         text: text.into(),
+        rows: Vec::new(),
+        hint: None,
+        body: None,
         details: None,
         shortcut: None,
         framed: true,
@@ -46,6 +57,71 @@ impl TooltipCard {
         self
     }
 
+    /// A label and value line. With rows, a hint or a body, the text is the card's title.
+    #[must_use]
+    pub fn row(mut self, label: impl Into<SharedString>, value: impl Into<SharedString>) -> Self {
+        self.rows.push((label.into(), value.into()));
+        self
+    }
+
+    /// The muted line under everything else.
+    #[must_use]
+    pub fn hint(mut self, hint: impl Into<SharedString>) -> Self {
+        self.hint = Some(hint.into());
+        self
+    }
+
+    /// Content of its own between the rows and the hint, drawn at each show.
+    #[must_use]
+    pub fn body(mut self, body: impl Fn() -> AnyElement + 'static) -> Self {
+        self.body = Some(Rc::new(body));
+        self
+    }
+
+    fn detailed(&self) -> bool {
+        !self.rows.is_empty() || self.hint.is_some() || self.body.is_some()
+    }
+
+    /// Title, rows, body and hint in one column.
+    fn column(&self) -> AnyElement {
+        let muted = colours::FG_MUTED.hsla();
+        let line = |(label, value): &(SharedString, SharedString)| {
+            mark(
+                "tooltip-details-row",
+                div()
+                    .flex()
+                    .justify_between()
+                    .gap(px(lengths::S_5))
+                    .child(div().text_color(muted).child(text(label.clone())))
+                    .child(div().child(text(value.clone()))),
+            )
+            .data("label", label.clone())
+        };
+        let column = div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_2))
+            .child(mark(
+                "tooltip-details-title",
+                div()
+                    .font_weight(FontWeight::MEDIUM)
+                    .child(text(self.text.clone())),
+            ))
+            .children(self.rows.iter().map(line))
+            .children(self.body.as_ref().map(|body| body()))
+            .children(self.hint.clone().map(|hint| {
+                mark(
+                    "tooltip-details-hint",
+                    div()
+                        .max_w(px(HINT_MAX_W))
+                        .text_scale(TextSize::Sm)
+                        .text_color(muted)
+                        .child(text(hint)),
+                )
+            }));
+        mark("tooltip-details", column).into_any_element()
+    }
+
     /// The text line, which names the element the card belongs to.
     pub fn label(&self) -> SharedString {
         self.text.clone()
@@ -59,37 +135,41 @@ impl TooltipCard {
 
 impl RenderOnce for TooltipCard {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let body = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_3))
-            .text_scale(TextSize::Md)
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .min_w_0()
-                    .child(mark("tooltip-text", div().child(text(self.text.clone()))))
-                    .children(self.details.map(|details| {
-                        mark(
-                            "tooltip-details",
-                            div()
-                                .text_scale(TextSize::Sm)
-                                .text_color(colours::FG_MUTED.hsla())
-                                .child(text(details)),
-                        )
-                    })),
-            )
-            .children(self.shortcut.map(|chord| {
-                mark(
-                    "tooltip-shortcut",
+        let body = if self.detailed() {
+            div().text_scale(TextSize::Md).child(self.column())
+        } else {
+            div()
+                .flex()
+                .items_center()
+                .gap(px(lengths::S_3))
+                .text_scale(TextSize::Md)
+                .child(
                     div()
-                        .flex_none()
-                        .text_scale(TextSize::Sm)
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(chord)),
+                        .flex()
+                        .flex_col()
+                        .min_w_0()
+                        .child(mark("tooltip-text", div().child(text(self.text.clone()))))
+                        .children(self.details.map(|details| {
+                            mark(
+                                "tooltip-details",
+                                div()
+                                    .text_scale(TextSize::Sm)
+                                    .text_color(colours::FG_MUTED.hsla())
+                                    .child(text(details)),
+                            )
+                        })),
                 )
-            }));
+                .children(self.shortcut.map(|chord| {
+                    mark(
+                        "tooltip-shortcut",
+                        div()
+                            .flex_none()
+                            .text_scale(TextSize::Sm)
+                            .text_color(colours::FG_MUTED.hsla())
+                            .child(text(chord)),
+                    )
+                }))
+        };
         let body = if self.framed {
             body.px(px(lengths::S_2))
                 .py(px(lengths::S_1))

@@ -62,6 +62,7 @@ const GLYPHS: &[(&str, &str)] = &[
     ("loading", "loader-circle"),
     ("new-folder", "folder-plus"),
     ("play", "play"),
+    ("pulse", "activity"),
     ("refresh", "refresh-cw"),
     ("robot", "bot"),
     ("run-all", "list-video"),
