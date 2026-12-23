@@ -83,10 +83,13 @@ fn write_generation(writer: &Writer, path: &Path, generation: u64, bytes: &[u8])
 
 /// Values in one JSON file of the data directory. Starts empty when the file is missing; one that
 /// does not parse is kept as `.json.bad`. A change is written after a quiet moment, by replacing
-/// the file whole.
+/// the file whole. A file that could not be read or kept is never replaced: changes then last for
+/// the run only.
 pub struct FileStorage {
     path: PathBuf,
     delay: Duration,
+    /// The old file is still the only copy of its values.
+    read_only: bool,
     state: Rc<RefCell<FileState>>,
     writer: Writer,
     foreground: ForegroundExecutor,
@@ -99,6 +102,7 @@ impl FileStorage {
     }
 
     fn open_with(path: PathBuf, delay: Duration, cx: &App) -> Self {
+        let mut read_only = false;
         let entries = match std::fs::read(&path) {
             Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|error| {
                 let kept = path.with_extension("json.bad");
@@ -108,19 +112,23 @@ impl FileStorage {
                         "saved settings do not parse, kept as .json.bad and starting empty",
                         Some(&error),
                     ),
-                    Err(rename) => log::error(
-                        "persisted",
-                        "saved settings do not parse and cannot be kept",
-                        Some(&rename),
-                    ),
+                    Err(rename) => {
+                        read_only = true;
+                        log::error(
+                            "persisted",
+                            "saved settings do not parse and cannot be kept, not saving",
+                            Some(&rename),
+                        );
+                    }
                 }
                 BTreeMap::new()
             }),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => BTreeMap::new(),
             Err(error) => {
+                read_only = true;
                 log::warn(
                     "persisted",
-                    "cannot read saved settings, starting empty",
+                    "cannot read saved settings, starting empty and not saving",
                     Some(&error),
                 );
                 BTreeMap::new()
@@ -129,6 +137,7 @@ impl FileStorage {
         Self {
             path,
             delay,
+            read_only,
             state: Rc::new(RefCell::new(FileState {
                 entries,
                 scheduled: false,
@@ -141,6 +150,9 @@ impl FileStorage {
     }
 
     fn schedule(&self) {
+        if self.read_only {
+            return;
+        }
         if std::mem::replace(&mut self.state.borrow_mut().scheduled, true) {
             return;
         }
@@ -190,6 +202,9 @@ impl Storage for FileStorage {
     }
 
     fn flush(&self) {
+        if self.read_only {
+            return;
+        }
         let (generation, bytes) = {
             let state = self.state.borrow();
             (state.generation, serde_json::to_vec(&state.entries))
@@ -307,6 +322,22 @@ mod tests {
         storage.set("kira.a", None);
         storage.flush();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "{}");
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[gpui::test]
+    fn a_file_that_cannot_be_kept_is_never_replaced(cx: &mut TestAppContext) {
+        let path = scratch();
+        // The rename to `.json.bad` fails: a directory stands there.
+        std::fs::create_dir_all(path.with_extension("json.bad").join("x")).unwrap();
+        std::fs::write(&path, "not json").unwrap();
+        let storage = cx.update(|cx| FileStorage::open(path.clone(), cx));
+        storage.set("kira.a", Some(json!(1)));
+        cx.executor().advance_clock(Duration::from_millis(200));
+        cx.run_until_parked();
+        storage.flush();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "not json");
+        assert_eq!(storage.get("kira.a"), Some(json!(1)));
         std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
 

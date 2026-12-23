@@ -260,8 +260,13 @@ pub struct FlushHandle {
 
 impl Drop for FlushHandle {
     fn drop(&mut self) {
-        if let Some(list) = self.barriers.borrow_mut().by_window.get_mut(&self.window) {
+        let by_window = &mut self.barriers.borrow_mut().by_window;
+        if let Some(list) = by_window.get_mut(&self.window) {
             list.retain(|(token, _)| *token != self.token);
+            // An empty list would keep a closed window counted as one still to flush.
+            if list.is_empty() {
+                by_window.remove(&self.window);
+            }
         }
     }
 }
@@ -447,6 +452,8 @@ mod tests {
         assert!(ended.get());
         assert_eq!(answered(), 1);
         drop(handle);
+        let left = cx.update(|cx| cx.global::<FlushBarriers>().0.borrow().by_window.len());
+        assert_eq!(left, 0, "a closed window leaves no key");
     }
 
     #[gpui::test]

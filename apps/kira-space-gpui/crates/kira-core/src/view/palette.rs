@@ -53,13 +53,17 @@ impl Palette {
     }
 
     pub fn open(&mut self, cx: &mut Context<Self>) {
+        self.recents.reload(cx);
         self.open = true;
         cx.notify();
     }
 
     pub fn toggle(&mut self, cx: &mut Context<Self>) {
-        self.open = !self.open;
-        cx.notify();
+        if self.open {
+            self.close(cx);
+        } else {
+            self.open(cx);
+        }
     }
 
     pub fn close(&mut self, cx: &mut Context<Self>) {

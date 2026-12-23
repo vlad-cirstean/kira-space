@@ -21,12 +21,19 @@ impl PickerRecents {
         }
     }
 
+    /// Reads the map again: every window holds its own copy and another may have picked since.
+    pub fn reload(&mut self, cx: &App) {
+        *self = Self::load(cx);
+    }
+
     pub fn recent(&self, key: &str) -> &[String] {
         self.by_key.get(key).map_or(&[], Vec::as_slice)
     }
 
     /// Puts `value` first under `key`, once, and saves.
     pub fn note(&mut self, key: &str, value: &str, cx: &App) {
+        // Writing a stale copy would erase what another window added.
+        self.reload(cx);
         let list = self.by_key.entry(key.to_owned()).or_default();
         list.retain(|v| v != value);
         list.insert(0, value.to_owned());
@@ -55,7 +62,14 @@ mod tests {
             for i in 0..12 {
                 recents.note("palette", &format!("v{i}"), cx);
             }
+            let mut other = PickerRecents::load(cx);
+            other.note("ade.task", "t1", cx);
             recents.note("palette", "v5", cx);
+            assert_eq!(
+                recents.recent("ade.task"),
+                ["t1"],
+                "another window's pick stays"
+            );
             let list = recents.recent("palette");
             assert_eq!(list.len(), 10);
             assert_eq!(list[0], "v5");
