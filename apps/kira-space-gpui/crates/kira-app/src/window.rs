@@ -7,11 +7,13 @@ use std::sync::Arc;
 
 use gpui::{
     AnyView, AnyWindowHandle, App, AppContext as _, Bounds, Context, Entity, Global, IntoElement,
-    Render, Subscription, Window, WindowBounds, WindowOptions, div, point, px, size,
+    ParentElement as _, Render, Styled as _, Subscription, Window, WindowBounds, WindowOptions,
+    div, point, px, size,
 };
 use gpui_component::Root;
 use kira_backend::Backend;
 use kira_core::actions::Actions;
+use kira_core::announce;
 use kira_core::boot::{Boot, BootStatus};
 use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
@@ -467,7 +469,10 @@ fn menu_events(win: &SliceWindow, handle: AnyWindowHandle, cx: &mut App) -> [Sub
         hub::subscribe(channel, cx, move |push, cx| {
             let ours = match &push.window {
                 Some(window) => *window == key,
-                None => cx.active_window() == Some(handle),
+                // With no active window, a sole one takes it.
+                None => cx
+                    .active_window()
+                    .map_or_else(|| cx.windows().len() == 1, |active| active == handle),
             };
             if ours {
                 Commands::run(handle, id, cx);
@@ -515,7 +520,11 @@ impl Render for Shell {
             return boot_failure(PRODUCT, error, move |_, cx| retry(cx), cx).into_any_element();
         }
         match &self.frame {
-            Some(frame) => frame.clone().into_any_element(),
+            Some(frame) => div()
+                .size_full()
+                .child(frame.clone())
+                .child(announce::region(cx))
+                .into_any_element(),
             None => div().into_any_element(),
         }
     }

@@ -3,6 +3,7 @@
 
 pub mod actions;
 pub mod agents;
+pub mod announce;
 pub mod approvals;
 pub mod behaviour;
 pub mod boot;
