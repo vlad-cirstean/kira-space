@@ -26,6 +26,7 @@ impl GridView {
         let head = self.selection.head() == Some(at);
         let colour = match kind {
             _ if value.null => colours::FG_SUBTLE,
+            _ if !self.coloured => colours::FG,
             ColumnKind::Number => colours::SYNTAX_NUMBER,
             ColumnKind::Boolean => colours::SYNTAX_KEYWORD,
             ColumnKind::Temporal => colours::SYNTAX_CONTROL,

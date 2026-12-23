@@ -60,6 +60,8 @@ pub struct GridView {
     editor: Option<(Pos, AnyView)>,
     /// The row count [`GridEvent::NearEnd`] was last sent for.
     ended_at: Option<u64>,
+    /// Whether values are tinted by their type.
+    pub(crate) coloured: bool,
     pub(crate) focus: Option<FocusHandle>,
 }
 
@@ -115,6 +117,7 @@ impl GridView {
             thumb: None,
             editor: None,
             ended_at: None,
+            coloured: true,
             focus: None,
         }
     }
@@ -122,6 +125,13 @@ impl GridView {
     /// The widths the user set, by column key.
     pub fn widths_set(&self) -> &HashMap<SharedString, f64> {
         &self.dragged
+    }
+
+    pub fn set_coloured(&mut self, coloured: bool, cx: &mut Context<Self>) {
+        if self.coloured != coloured {
+            self.coloured = coloured;
+            cx.notify();
+        }
     }
 
     /// Restores widths saved from an earlier run; they apply from the next source.

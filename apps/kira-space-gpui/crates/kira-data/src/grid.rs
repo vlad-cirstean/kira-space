@@ -766,6 +766,9 @@ impl Render for DataView {
         if self.meta.is_some() && self.rows.is_some() && fk::EditRequests::take(&self.tab_id, cx) {
             cx.defer_in(window, |view, window, cx| view.edit_first_value(window, cx));
         }
+        let coloured = SettingsStore::get(cx).appearance.row_coloring;
+        self.grid
+            .update(cx, |grid, cx| grid.set_coloured(coloured, cx));
         let grid = div().flex_1().min_h_0().child(self.grid.clone());
         root.child(mark("data-grid", grid))
             .children(self.fk_preview_popover(cx))
