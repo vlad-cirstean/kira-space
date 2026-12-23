@@ -1,6 +1,7 @@
 //! What one area of the app adds to the shell. The app lists its slices: this crate knows none.
 //! Every hook has an empty default, so a slice states only what it has.
 
+use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -79,6 +80,8 @@ pub struct StatusItem {
 #[derive(Default)]
 pub struct SettingsDraft {
     pub patch: SettingsPatch,
+    /// A pane's refused fields, by field name.
+    pub errors: BTreeMap<&'static str, String>,
 }
 
 pub type PaneFactory = Rc<dyn Fn(Entity<SettingsDraft>, &mut Window, &mut App) -> AnyView>;

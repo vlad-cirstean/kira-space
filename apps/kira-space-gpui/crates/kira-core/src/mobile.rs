@@ -45,6 +45,13 @@ impl MobileAccess {
             [],
             cx,
         ));
+        if let (Some(status), Some(devices), Some(pairing)) =
+            (&self.status, &self.devices, &self.pairing)
+        {
+            status.observe(cx).detach();
+            devices.observe(cx).detach();
+            pairing.observe(cx).detach();
+        }
     }
 
     pub fn status(&self, cx: &App) -> MobileStatus {
