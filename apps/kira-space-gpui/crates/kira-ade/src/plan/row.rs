@@ -24,6 +24,7 @@ use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{Branch, ChangeRequest};
 
 use super::PlanView;
+use super::pr_tip::{self, PrTip};
 use super::tip::{self, BranchTip, TipInput};
 use crate::text::count;
 
@@ -40,6 +41,7 @@ pub(super) struct Pr {
     url: String,
     /// The host's word for it, with its number.
     label: String,
+    tip: Rc<PrTip>,
 }
 
 pub(super) struct BranchLine {
@@ -183,11 +185,16 @@ impl BranchLine {
             force_push: branch_tag(&input.tags) == Tag::NotPushed,
             tag: branch_tag(&input.tags),
             branch_url: input.branch_url,
-            pr: input.request.map(|request| Pr {
-                look: pr_look(request),
-                title: request.title.clone(),
-                url: request.url.clone(),
-                label: input.request_short.clone(),
+            pr: input.request.map(|request| {
+                let look = pr_look(request);
+                let tip = PrTip::new(request, &look, tone_colour(look.tone), cx);
+                Pr {
+                    look,
+                    title: request.title.clone(),
+                    url: request.url.clone(),
+                    label: input.request_short.clone(),
+                    tip,
+                }
             }),
             merged: integration_chips(branch),
             deployed: deployment_chips(branch),
@@ -424,7 +431,7 @@ fn pr_glyph(row_id: &str, pr: &Pr) -> impl IntoElement + use<> {
         .role(Role::Button)
         .aria_label(SharedString::from(pr.title.clone()))
         .text_color(tone_colour(look.tone))
-        .tooltip(tooltip(pr.title.clone(), None))
+        .tooltip(pr_tip::builder(&pr.tip))
         .on_click(move |_, _, cx| {
             cx.stop_propagation();
             external::open_url(&url, cx);
@@ -444,6 +451,11 @@ fn pr_glyph(row_id: &str, pr: &Pr) -> impl IntoElement + use<> {
     }
     if look.auto_merge {
         glyph = glyph.data("auto-merge", "true");
+    }
+    for (name, total) in [("comments", look.comments), ("reviews", look.reviews)] {
+        if let Some(total) = total {
+            glyph = glyph.data(name, total.to_string());
+        }
     }
     glyph
 }

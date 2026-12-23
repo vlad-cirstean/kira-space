@@ -338,6 +338,9 @@ pub struct PrLook {
     pub review: Option<&'static str>,
     pub mergeable: Option<&'static str>,
     pub auto_merge: bool,
+    /// The host's totals; `None` when it does not say, or says zero.
+    pub comments: Option<i64>,
+    pub reviews: Option<i64>,
 }
 
 /// Shape is the state; the tone is the first of conflicts, changes requested, auto-merge and
@@ -358,6 +361,8 @@ pub fn pr_look(request: &ChangeRequest) -> PrLook {
         review: None,
         mergeable: None,
         auto_merge: false,
+        comments: request.comments.filter(|n| *n > 0),
+        reviews: request.reviews.filter(|n| *n > 0),
     };
     if !live {
         return look;

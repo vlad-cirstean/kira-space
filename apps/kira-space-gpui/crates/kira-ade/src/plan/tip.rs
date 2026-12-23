@@ -418,7 +418,9 @@ impl BranchTip {
                     .data("density", "compact"),
             )
             .children(hint);
-        mark("ade-branch-tip", card).into_any_element()
+        mark("ade-branch-tip", card)
+            .data("slot", "tooltip-content")
+            .into_any_element()
     }
 }
 

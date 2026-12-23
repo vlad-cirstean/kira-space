@@ -10,6 +10,7 @@ mod fold;
 mod later;
 mod menu;
 mod model;
+mod pr_tip;
 mod row;
 mod said;
 mod shell;
