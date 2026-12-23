@@ -6,7 +6,7 @@ mod find;
 mod history;
 mod menu;
 mod privacy;
-mod source;
+pub(crate) mod source;
 mod tools;
 
 use std::collections::HashMap;
@@ -608,10 +608,8 @@ impl DataView {
             GridEvent::Resized => self.save_widths(cx),
             GridEvent::Clear => self.clear_selection(cx),
             GridEvent::Paste => self.paste(cx),
-            GridEvent::Selection { .. }
-            | GridEvent::Nav { .. }
-            | GridEvent::Copied
-            | GridEvent::NearEnd => cx.notify(),
+            GridEvent::Copied => self.announce_selection(cx),
+            GridEvent::Selection { .. } | GridEvent::Nav { .. } | GridEvent::NearEnd => cx.notify(),
         }
     }
 

@@ -4,12 +4,14 @@ use std::collections::HashSet;
 
 use gpui::{
     AnyElement, App, ClipboardItem, Context, IntoElement, ParentElement as _, Pixels, Point,
-    Styled as _, Window, div, px,
+    SharedString, Styled as _, Window, div, px,
 };
+use kira_core::announce::announce;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::view::overlays::OverlayRegistry;
 use kira_grid::{RowSnapshot, Selection, rows_to_csv, rows_to_json, rows_to_tsv};
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::TypeClass;
 use kira_ui::controls::{ButtonVariant, action_button};
@@ -49,11 +51,36 @@ fn danger(mut item: MenuItem) -> MenuItem {
     item
 }
 
-fn write_clipboard(text: String, cx: &mut App) {
+/// Puts `text` on the clipboard and says so: a menu copy changes nothing on screen.
+fn write_clipboard(text: String, said: SharedString, cx: &mut App) {
     cx.write_to_clipboard(ClipboardItem::new_string(text));
+    announce(said, cx);
+}
+
+/// What a copy of `rows` says: the cut cells when it holds any, `plain` else.
+fn copied(rows: &[RowSnapshot], plain: Message, cx: &App) -> SharedString {
+    let cut: usize = rows.iter().map(|r| r.truncated.len()).sum();
+    if cut > 0 {
+        counted(studio::COPY_TRUNCATED_ANNOUNCE, cut as i64, cx)
+    } else {
+        say(plain, cx)
+    }
 }
 
 impl DataView {
+    /// The keyboard copy is the grid's own; only its outcome is said here.
+    pub(super) fn announce_selection(&self, cx: &mut Context<Self>) {
+        let grid = self.grid.read(cx);
+        let selection = grid.selection().clone();
+        let rows = selection.rows(grid.source().row_count());
+        let columns = selection.columns(grid.source().columns().len());
+        let rows: Vec<usize> = rows.into_iter().map(|r| self.data_row(r)).collect();
+        let snapshots = self.snapshots(&rows, &columns);
+        let said = copied(&snapshots, studio::COPY_SELECTION_ANNOUNCE, cx);
+        announce(said, cx);
+        cx.notify();
+    }
+
     /// A menu entry that runs on the view with its window.
     fn action(
         &self,
@@ -159,7 +186,11 @@ impl DataView {
             return Vec::new();
         };
         let shown = self.shown_at(row, column).unwrap_or_default();
-        let json = rows_to_json(&self.snapshots(&[row], &[column]));
+        let snapshot = self.snapshots(&[row], &[column]);
+        let json = rows_to_json(&snapshot);
+        let cell_said = copied(&snapshot, studio::COPY_CELL_ANNOUNCE, cx);
+        let header_said = say(studio::COPY_WITH_HEADER_ANNOUNCE, cx);
+        let json_said = copied(&snapshot, common::COPY_COPIED_JSON_ANNOUNCE, cx);
         let editable = self.can_edit(cx)
             && self.rows.as_ref().is_some_and(|rows| {
                 let source = self.order().get(column).copied();
@@ -174,19 +205,19 @@ impl DataView {
         let mut items = vec![
             with(
                 item("copy", say(common::ACTION_COPY_LABEL, cx), move |cx| {
-                    write_clipboard(copy.clone(), cx);
+                    write_clipboard(copy.clone(), cell_said.clone(), cx);
                 }),
                 ShortcutId::GridCopy,
             ),
             item(
                 "copy-with-header",
                 say(studio::COPY_WITH_HEADER_LABEL, cx),
-                move |cx| write_clipboard(headed.clone(), cx),
+                move |cx| write_clipboard(headed.clone(), header_said.clone(), cx),
             ),
             item(
                 "copy-as-json",
                 say(common::ACTION_COPY_AS_JSON_LABEL, cx),
-                move |cx| write_clipboard(json.clone(), cx),
+                move |cx| write_clipboard(json.clone(), json_said.clone(), cx),
             ),
         ];
         let paste = self.action(
@@ -245,13 +276,16 @@ impl DataView {
             rows_to_csv(&snapshots),
             rows_to_json(&snapshots),
         );
+        let tsv_said = copied(&snapshots, studio::COPY_TSV_ANNOUNCE, cx);
+        let csv_said = copied(&snapshots, studio::COPY_CSV_ANNOUNCE, cx);
+        let json_said = copied(&snapshots, common::COPY_COPIED_JSON_ANNOUNCE, cx);
         let formats = vec![
             with(
                 item(
                     "copy-rows-tsv",
                     say(studio::COPY_FORMAT_TSV_LABEL, cx),
                     move |cx| {
-                        write_clipboard(tsv.clone(), cx);
+                        write_clipboard(tsv.clone(), tsv_said.clone(), cx);
                     },
                 ),
                 ShortcutId::GridCopy,
@@ -260,14 +294,14 @@ impl DataView {
                 "copy-rows-csv",
                 say(studio::COPY_FORMAT_CSV_LABEL, cx),
                 move |cx| {
-                    write_clipboard(csv.clone(), cx);
+                    write_clipboard(csv.clone(), csv_said.clone(), cx);
                 },
             ),
             item(
                 "copy-rows-json",
                 say(common::COPY_FORMAT_JSON_LABEL, cx),
                 move |cx| {
-                    write_clipboard(json.clone(), cx);
+                    write_clipboard(json.clone(), json_said.clone(), cx);
                 },
             ),
         ];
@@ -371,22 +405,24 @@ impl DataView {
             |view, window, cx| view.set_projection(None, window, cx),
         ));
         items.push(MenuItem::Separator);
-        let copied = name.clone();
+        let named = name.clone();
+        let named_said = say(studio::COPY_COLUMN_NAME_ANNOUNCE, cx);
         items.push(item(
             "copy-column-name",
             say(studio::COPY_COLUMN_NAME_LABEL, cx),
-            move |cx| write_clipboard(copied.clone(), cx),
+            move |cx| write_clipboard(named.clone(), named_said.clone(), cx),
         ));
         let count = self.shown.as_ref().map_or(self.page_rows(), |s| s.len());
         let values: Vec<String> = (0..count as u64)
             .map(|at| self.shown_at(self.data_row(at), column).unwrap_or_default())
             .collect();
         let values = values.join("\n");
+        let values_said = say(studio::COPY_COLUMN_VALUES_ANNOUNCE, cx);
         items.push(with(
             item(
                 "copy-column-values",
                 say(studio::COPY_COLUMN_VALUES_LABEL, cx),
-                move |cx| write_clipboard(values.clone(), cx),
+                move |cx| write_clipboard(values.clone(), values_said.clone(), cx),
             ),
             ShortcutId::GridCopy,
         ));
