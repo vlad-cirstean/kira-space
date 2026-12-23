@@ -411,7 +411,7 @@ export class GpuiSession {
     }
     const reply = await this.send('clock', { next: true });
     const advanced = (reply.result as { advanced?: number } | null | undefined)?.advanced;
-    if (advanced === undefined) return null;
+    if (typeof advanced !== 'number') return null;
     this.timers.pass(advanced);
     await this.pump();
     return advanced;

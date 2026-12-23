@@ -1,0 +1,186 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Driver probe</title>
+<style>
+  body { margin: 0; font: 13px/16px sans-serif; }
+  [data-testid] { box-sizing: border-box; }
+  .at { position: absolute; }
+  button.at { padding: 0; }
+  .row { height: 20px; }
+</style>
+<div data-testid="probe" class="at probe-root" style="left:0;top:0;width:1440px;height:960px">
+  <div data-testid="words" class="at" style="left:20px;top:20px;width:300px;height:20px">
+    <span data-testid="word" data-index="0">alpha</span>
+    <span data-testid="word" data-index="1">beta</span>
+    <span data-testid="word" data-index="2">gamma</span>
+  </div>
+  <div data-testid="spaced" class="at" style="left:20px;top:50px;width:300px;height:20px">  two   spaces  </div>
+  <div data-testid="wrapped" class="at" style="left:20px;top:80px;width:80px">one two three four five six</div>
+  <div data-testid="list" class="at" style="left:20px;top:150px;width:200px">
+    <div data-testid="item" data-id="a" class="row"><span data-testid="item-name">Apple</span></div>
+    <div data-testid="item" data-id="b" class="row"><span data-testid="item-name">Banana</span> <span data-testid="item-tag">new</span></div>
+    <div data-testid="item" data-id="c" class="row"><span data-testid="item-name">Cherry</span></div>
+  </div>
+
+  <button type="button" data-testid="plain" class="at" style="left:20px;top:240px;width:100px;height:24px">Plain</button>
+  <div data-testid="plain-count" class="at" style="left:130px;top:244px;width:60px;height:16px">0</div>
+  <button type="button" data-testid="covered" class="at" style="left:20px;top:270px;width:100px;height:24px">Covered</button>
+  <div data-testid="cover" class="at" style="left:15px;top:266px;width:110px;height:32px;background:#eee">cover</div>
+  <button type="button" data-testid="disabled" class="at" style="left:20px;top:300px;width:100px;height:24px" disabled>Disabled</button>
+  <button type="button" data-testid="arm" class="at" style="left:20px;top:330px;width:100px;height:24px">Arm</button>
+  <button type="button" data-testid="later" class="at" style="left:130px;top:330px;width:100px;height:24px" disabled>Later</button>
+  <div data-testid="later-result" class="at" style="left:240px;top:334px;width:100px;height:16px">waiting</div>
+  <button type="button" data-testid="open-popup" class="at" style="left:20px;top:360px;width:100px;height:24px">Open popup</button>
+  <button type="button" data-testid="under" class="at" style="left:130px;top:360px;width:100px;height:24px">Under</button>
+  <div data-testid="under-count" class="at" style="left:240px;top:364px;width:60px;height:16px">0</div>
+
+  <div data-testid="scroller" class="at" style="left:400px;top:20px;width:200px;height:100px;overflow:auto"></div>
+  <div data-testid="picked" class="at" style="left:400px;top:130px;width:200px;height:16px">none</div>
+  <div data-testid="zero" class="at" style="left:400px;top:160px;width:0;height:0"></div>
+  <div data-testid="clipper" class="at" style="left:400px;top:170px;width:50px;height:20px;overflow:hidden">
+    <div data-testid="clipped" class="at" style="left:100px;top:0;width:40px;height:16px">gone</div>
+  </div>
+  <div data-testid="removable" class="at" style="left:400px;top:200px;width:100px;height:16px">removable</div>
+  <button type="button" data-testid="remove" class="at" style="left:510px;top:196px;width:80px;height:24px">Remove</button>
+
+  <input data-testid="first-input" class="at" aria-label="First" style="left:400px;top:240px;width:200px;height:24px">
+  <input data-testid="second-input" class="at" aria-label="Second" style="left:400px;top:270px;width:200px;height:24px">
+  <div data-testid="submitted" class="at" style="left:400px;top:300px;width:200px;height:16px"></div>
+  <div data-testid="escaped" class="at" style="left:400px;top:320px;width:200px;height:16px">no</div>
+  <input data-testid="checkbox" type="checkbox" class="at" aria-label="Check" style="left:400px;top:340px;width:16px;height:16px">
+  <button type="button" data-testid="copy" class="at" style="left:400px;top:370px;width:100px;height:24px">Copy</button>
+  <input data-testid="debounce" class="at" aria-label="Debounce" style="left:400px;top:400px;width:200px;height:24px">
+  <div data-testid="debounced" class="at" style="left:400px;top:430px;width:200px;height:16px"></div>
+  <button type="button" data-testid="never" class="at" style="left:400px;top:450px;width:100px;height:24px">Never</button>
+  <div data-testid="never-state" class="at" style="left:510px;top:454px;width:100px;height:16px">idle</div>
+
+  <button type="button" data-testid="call" class="at" style="left:700px;top:20px;width:100px;height:24px">Call</button>
+  <div data-testid="call-result" class="at" style="left:810px;top:24px;width:400px;height:16px"></div>
+  <div data-testid="panel" class="at" style="left:700px;top:60px;width:500px;height:60px">
+    <button type="button" data-testid="call-held" class="at" style="left:0;top:0;width:100px;height:24px">Call held</button>
+    <div data-testid="held-result" class="at" style="left:110px;top:4px;width:300px;height:16px">none</div>
+  </div>
+  <button type="button" data-testid="close-panel" class="at" style="left:700px;top:130px;width:100px;height:24px">Close</button>
+  <button type="button" data-testid="call-two" class="at" style="left:700px;top:170px;width:100px;height:24px">Call two</button>
+  <div data-testid="answers" class="at" style="left:700px;top:200px;width:300px;height:60px"></div>
+  <button type="button" data-testid="log-error" class="at" style="left:700px;top:270px;width:100px;height:24px">Log error</button>
+  <button type="button" data-testid="panic" class="at" style="left:700px;top:300px;width:100px;height:24px">Panic</button>
+  <div data-testid="event" class="at" style="left:700px;top:340px;width:300px;height:16px">no event</div>
+  <button type="button" data-testid="raw" class="at" style="left:700px;top:370px;width:100px;height:24px">Raw</button>
+  <div class="at" id="raw-host" style="left:810px;top:374px;width:200px;height:16px"></div>
+  <div data-testid="twin" class="at" style="left:700px;top:410px;width:100px;height:16px">one</div>
+  <div data-testid="twin" class="at" style="left:700px;top:430px;width:100px;height:16px">two</div>
+  <div data-testid="lying" data-label="Green" class="at" style="left:700px;top:460px;width:100px;height:16px;color:#cc0000;background:#dddddd">Red</div>
+  <button type="button" data-testid="toggle" class="at" aria-expanded="false" style="left:700px;top:490px;width:100px;height:24px">Toggle</button>
+  <div role="tab" tabindex="0" data-testid="tab" aria-selected="false" class="at tab-off" style="left:700px;top:520px;width:100px;height:16px">Tab</div>
+</div>
+<script>
+(() => {
+  const $ = (id) => document.querySelector(`[data-testid="${id}"]`);
+  const text = (id, value) => {
+    const node = $(id);
+    if (node) node.textContent = value;
+  };
+  const on = (id, event, run) => $(id).addEventListener(event, run);
+  const bump = (id) => text(id, String(Number($(id).textContent) + 1));
+
+  for (let i = 0; i < 50; i++) {
+    const row = document.createElement('div');
+    row.dataset.testid = 'row';
+    row.dataset.row = String(i);
+    row.className = 'row';
+    row.textContent = `row ${i}`;
+    row.addEventListener('click', () => text('picked', `row ${i}`));
+    $('scroller').append(row);
+  }
+
+  on('plain', 'click', () => bump('plain-count'));
+  on('arm', 'click', () =>
+    setTimeout(() => {
+      $('later').disabled = false;
+    }, 1000),
+  );
+  on('later', 'click', () => text('later-result', 'clicked'));
+  on('open-popup', 'click', () => {
+    const popup = document.createElement('div');
+    popup.dataset.testid = 'popup';
+    popup.style.cssText = 'position:absolute;left:125px;top:355px;width:110px;height:34px;background:#ccc';
+    popup.textContent = 'popup';
+    $('probe').append(popup);
+    setTimeout(() => popup.remove(), 500);
+  });
+  on('under', 'click', () => bump('under-count'));
+  on('remove', 'click', () => $('removable').remove());
+
+  on('first-input', 'keydown', (event) => {
+    if (event.key === 'Enter') text('submitted', event.target.value);
+    if (event.key === 'Escape') text('escaped', 'yes');
+  });
+  window.__clipboard = [];
+  on('copy', 'click', () => window.__clipboard.push('copied'));
+  let debounce;
+  on('debounce', 'input', (event) => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => text('debounced', event.target.value), 300);
+  });
+  on('never', 'click', () => {
+    let ticks = 0;
+    text('never-state', 'armed');
+    setInterval(() => text('never-state', `tick ${++ticks}`), 100);
+  });
+
+  const info = async (args) => {
+    const reply = await fetch('/wails/runtime', {
+      method: 'POST',
+      body: JSON.stringify({
+        object: 0,
+        method: 0,
+        args: {
+          methodName: 'github.com/kirathecat/kira-studio/apps/kira-space/internal/bridge.AppService.Info',
+          args: [args],
+        },
+      }),
+    });
+    const body = await reply.json();
+    if (!reply.ok) throw new Error(body.cause.message);
+    return body;
+  };
+  const show = (id, args) =>
+    info(args).then(
+      (result) => text(id, result.version),
+      (error) => text(id, `error: ${error.message}`),
+    );
+  on('call', 'click', () => show('call-result', {}));
+  on('call-held', 'click', () => show('held-result', { held: true }));
+  on('close-panel', 'click', () => $('panel').remove());
+  on('call-two', 'click', () => {
+    for (const n of [1, 2]) {
+      info({ n }).then((result) => {
+        const row = document.createElement('div');
+        row.dataset.testid = 'answer';
+        row.dataset.n = String(n);
+        row.textContent = result.version;
+        $('answers').append(row);
+      });
+    }
+  });
+  on('log-error', 'click', () => console.error('probe logged error'));
+  on('panic', 'click', () => {
+    throw new Error('probe panic');
+  });
+  window._wails = {
+    dispatchWailsEvent: ({ name, data }) => {
+      if (name === 'probe:event') text('event', data.text);
+    },
+  };
+  on('raw', 'click', () => {
+    document.getElementById('raw-host').textContent = 'unmarked words';
+  });
+  on('toggle', 'click', () => {
+    const open = $('toggle').getAttribute('aria-expanded') !== 'true';
+    $('toggle').setAttribute('aria-expanded', String(open));
+    $('tab').setAttribute('aria-selected', String(open));
+    $('tab').className = open ? 'at tab-on' : 'at tab-off';
+  });
+})();
+</script>

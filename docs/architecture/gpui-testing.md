@@ -131,3 +131,57 @@ checked, text, colour and disabled come from the drawn element.
 - `bun scripts/checks/gpuiPending.ts <report.json> [--update] [--full]` compares a Playwright JSON report with
   `baselines/gpui-pending.json`. A key is `<file under tests/ui> › <describe titles> › <title>`. The list only
   shrinks; `--full` also drops keys the run did not reach.
+
+## TypeScript driver
+
+`driver/gpui.ts` (session, page, locator), `gpuiExpect.ts`, `selectors.ts`, `style.ts`, `realm.ts`, `host.ts`.
+`fixtures.ts` is the one reader of `KIRA_UI_DRIVER`; on GPUI no browser and no static server start.
+
+In-page mocks run unchanged in a Node `vm` realm per context, with virtual timers. A host call is a `fetch` of
+`/wails/runtime` in that realm, so a mock that wraps `fetch` sees it first. Host streams reach the realm's
+`window._wails.streamFactory`.
+
+### Differences from web
+
+| Spec writes | On GPUI |
+|---|---|
+| `toHaveClass`, `toContainClass`, `toHaveJSProperty`, `toHaveScreenshot` | Throws, negated too: a mark has no class or DOM property. Assert a state attribute, `toHaveCSS`, or tag `@web` |
+| `toHaveCSS`, `style` | `color`, `background-color`, `border-*-color`, `width`, `height`. Another property throws |
+| Selector | `data-*`, `role`, `value`, `disabled`, `aria-label`, `aria-selected`, `aria-expanded`, `aria-checked`, `aria-disabled`. A class, id, tag, `data-state`, other attribute or XPath throws; so does `getAttribute` of one |
+| `focus`, `press` on a locator | Clicks first when it is not focused |
+| `blur`, `selectOption` | Throws |
+| `clock.setFixedTime`, `clock.setSystemTime` | Throws |
+| `timezoneId`, `locale` options | Throws |
+| `goto`, `reload` | Fresh view and mocks, same backend answers |
+
+A missing element passes `toBeHidden`, `not.toBeVisible`, `not.toBeAttached` and `toHaveCount(0)`. It fails every
+other assertion in both directions, as in Playwright. `expect.poll` and `toPass` retry on virtual time.
+
+### Teardown
+
+A call with no mock, an app error, text no mark records and a host leak each fail the test. A spec that means one
+drains it first: `report(page)` from `driver/web.ts`.
+
+### Pending tests
+
+`scripts/checks/baselines/gpui-pending.json`, ratchet format: one metric per test, key
+`<file under tests/ui> › <describe titles> › <title>`. The config leaves them out;
+`KIRA_UI_PENDING=include` runs them, and so does a blank run.
+
+### Driver contract
+
+`driver/contract/cases.ts` holds the cases; `apps/kira-space/tests/ui/driver-contract.spec.ts` runs them. Web loads
+`driver/contract/probe/index.html`; GPUI opens the view `probe`, which must draw that page's test ids, at its
+positions and sizes (window 1440 x 960, absolute boxes), with the same behaviour:
+
+- Every backend call is `AppService.Info` with one argument object: `{}` (`call`), `{ held: true }` (`call-held`),
+  `{ n: 1 }` and `{ n: 2 }` (`call-two`). The screen shows the result's `version`, or `error: <message>`.
+- `probe:event` with `{ text }` sets `event`.
+- `arm` enables `later` after 1000 ms. `open-popup` covers `under` for 500 ms. `debounce` copies its value to
+  `debounced` 300 ms after the last change. `never` shows `armed`, then `tick <n>` every 100 ms without end.
+- `copy` writes `copied` to the clipboard. `panic` panics. `log-error` logs `probe logged error`. `raw` draws
+  `unmarked words` outside any mark.
+- `scroller`: 200 x 100, fifty `row` marks of 20 px (`data-row`), a click sets `picked`. `clipped` lies outside
+  `clipper`'s content mask. `cover` lies over `covered`.
+- `toggle` flips its `expanded` and `tab`'s `selected`. `lying`: draws `Red`, colour `#cc0000` on `#dddddd`, with
+  `data-label="Green"`.

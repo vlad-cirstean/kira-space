@@ -7,10 +7,12 @@ process.env.KIRA_UI_DRIVER = 'gpui';
 
 /** Tests that do not pass on GPUI yet, keys as `scripts/checks/gpuiPending.ts` writes them:
  * `<spec file under tests/ui> › <describe titles> › <title>`. They are left out here, never
- * `test.skip`ped; `KIRA_UI_PENDING=include` runs them to find those that pass. */
+ * `test.skip`ped; `KIRA_UI_PENDING=include` runs them to find those that pass, and a blank run
+ * takes every test. */
 function pending(): RegExp[] {
   const path = resolve(__dirname, '../../scripts/checks/baselines/gpui-pending.json');
-  if (process.env.KIRA_UI_PENDING === 'include' || !existsSync(path)) return [];
+  const all = process.env.KIRA_UI_PENDING === 'include' || process.env.KIRA_UI_BLANK === '1';
+  if (all || !existsSync(path)) return [];
   const { metrics } = JSON.parse(readFileSync(path, 'utf8')) as {
     metrics: Record<string, number>;
   };

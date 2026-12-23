@@ -109,8 +109,6 @@ export const configSyncReviewTest = createUiFixtures<KiraAppExtra, RelaunchOptio
   view: 'config-sync-window',
 });
 
-export type ProbeRelaunch = RelaunchOf<{ control: ControlMockHandle }, RelaunchOptions>;
-
 /** The driver contract's page: `driver/contract/probe/` on web, the `probe` view on GPUI. */
 export const probeTest = createUiFixtures<{ control: ControlMockHandle }, RelaunchOptions>({
   distDir: PROBE_DIR,
