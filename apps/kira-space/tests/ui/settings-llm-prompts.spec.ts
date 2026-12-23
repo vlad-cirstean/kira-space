@@ -198,7 +198,9 @@ test('a refused save shows the failure, keeps the dialog and the draft', async (
   });
   await openPrompts(window);
   await promptRow(window, finishStep.id).click();
-  const field = window.locator(`[data-testid="llm-prompt-arg"][data-id="${statusID}"] textarea`);
+  const field = window
+    .locator(`[data-testid="llm-prompt-arg"][data-id="${statusID}"]`)
+    .getByRole('textbox');
   await field.fill(BROKEN_STATUS);
 
   await window.locator('[data-testid="settings-save"]').click();

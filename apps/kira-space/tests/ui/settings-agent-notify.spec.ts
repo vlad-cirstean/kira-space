@@ -66,7 +66,10 @@ test('contract: reveal-task switches to the Agents module', async ({ relaunch })
   const reveal = contract<{ taskId: string }>('notify-reveal', 'event:kira:agent:revealTask');
   const { window: page } = await relaunch();
   await emitWailsEvent(page, IPC.agentRevealTask, reveal);
-  await expect(page.locator('[data-testid="mode-tab"][data-mode="ade"]')).toHaveClass(/is-active/);
+  await expect(page.locator('[data-testid="mode-tab"][data-mode="ade"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
 
 test('contract: reveal-terminal switches to the Terminal module and shows that tab', async ({
@@ -93,8 +96,8 @@ test('contract: reveal-terminal switches to the Terminal module and shows that t
   await expect.poll(openedId).toBeTruthy();
 
   await mode('git').click();
-  await expect(mode('git')).toHaveClass(/is-active/);
+  await expect(mode('git')).toHaveAttribute('aria-pressed', 'true');
   await emitWailsEvent(page, IPC.agentRevealTerminal, { ...reveal, terminalId: openedId() });
-  await expect(mode('automations')).toHaveClass(/is-active/);
+  await expect(mode('automations')).toHaveAttribute('aria-pressed', 'true');
   await expect(tabs).toHaveCount(1);
 });

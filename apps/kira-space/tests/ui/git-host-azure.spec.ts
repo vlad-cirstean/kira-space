@@ -61,7 +61,7 @@ test('contract: the repository settings offer Azure Repos', async ({ relaunch })
     },
   });
   await page.locator(t('repo-settings-button')).click();
-  await expect(page.getByLabel('Show status from').locator('option')).toHaveText([
+  await expect(page.getByLabel('Show status from').getByRole('option')).toHaveText([
     'Detect from remote',
     'Off',
     'GitHub',

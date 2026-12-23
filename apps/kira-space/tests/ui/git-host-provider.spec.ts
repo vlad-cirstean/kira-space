@@ -90,7 +90,7 @@ test('the repository settings offer every registered host', async ({ relaunch })
   });
   await page.locator(t('repo-settings-button')).click();
   const select = page.getByLabel('Show status from');
-  await expect(select.locator('option')).toHaveText([
+  await expect(select.getByRole('option')).toHaveText([
     'Detect from remote',
     'Off',
     'GitHub',

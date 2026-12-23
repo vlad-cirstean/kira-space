@@ -1,4 +1,5 @@
 import { expect, test, type UiPage } from './fixtures';
+import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -102,17 +103,7 @@ test('contract: copying the extension command', async ({ relaunch }) => {
   const { page } = await openPane(relaunch, [
     { channel: IPC.cliTools, response: azure('azure-ready') },
   ]);
-  await page.evaluate(() => {
-    const w = window as unknown as { __clipboard: string[] };
-    w.__clipboard = [];
-    navigator.clipboard.writeText = async (text: string) => {
-      w.__clipboard.push(text);
-    };
-  });
+  await installClipboardSpy(page);
   await page.locator(t('cli-tool-copy-azure-extension')).click();
-  await expect
-    .poll(() =>
-      page.evaluate(() => (window as unknown as { __clipboard: string[] }).__clipboard[0]),
-    )
-    .toBe('az extension add --name azure-devops');
+  await expect.poll(() => lastClipboardWrite(page)).toBe('az extension add --name azure-devops');
 });

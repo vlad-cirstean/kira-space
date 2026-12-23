@@ -37,9 +37,10 @@ test('opening a repo from the Repos list leaves the Repos tab selected', async (
 test('a stored Files choice falls back to Repos; the panel has no Files tab', async ({
   relaunch,
 }) => {
-  const { window: page } = await relaunch({ control: CONTROL });
-  await page.evaluate(() => localStorage.setItem('kira.git.panelTab', 'files'));
-  await page.reload();
+  const { window: page } = await relaunch({
+    control: CONTROL,
+    storage: { 'kira.git.panelTab': 'files' },
+  });
   await expect(panelTab(page, 'repos')).toHaveAttribute('aria-pressed', 'true');
   await expect(panelTab(page, 'files')).toHaveCount(0);
 });

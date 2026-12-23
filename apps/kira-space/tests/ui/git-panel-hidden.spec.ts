@@ -134,7 +134,9 @@ test('all repos hidden shows the empty state without a button; the header toggle
   await expect(page.locator(t('repos-all-hidden'))).toContainText('All repositories are hidden');
   await expect(page.locator(t('repo-row'))).toHaveCount(0);
   expect(calls(control, IPC.codeWorkspaceRepoHeads)).toHaveLength(0);
-  await expect(page.locator(t('repos-all-hidden')).locator('button')).toHaveCount(0);
+  await expect(
+    page.locator(t('repos-all-hidden')).getByRole('button', { includeHidden: true }),
+  ).toHaveCount(0);
   await page.locator(t('repos-show-hidden')).click();
   await expect(repoRow(page, HIDDEN.id)).toBeVisible();
 });
