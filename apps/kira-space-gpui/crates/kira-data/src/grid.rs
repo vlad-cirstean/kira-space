@@ -2,6 +2,7 @@
 
 mod edit;
 mod find;
+mod history;
 mod menu;
 mod privacy;
 mod source;
@@ -143,6 +144,7 @@ pub(crate) struct DataView {
     shown: Option<Rc<Vec<usize>>>,
     find: find::Find,
     privacy: privacy::Privacy,
+    history: history::History,
     edit: edit::EditState,
     grid: Entity<GridView>,
     jump: Entity<InputState>,
@@ -219,6 +221,7 @@ impl DataView {
             shown: None,
             find,
             privacy: privacy::Privacy::default(),
+            history: history::History::default(),
             edit: edit::EditState::default(),
             grid,
             jump,

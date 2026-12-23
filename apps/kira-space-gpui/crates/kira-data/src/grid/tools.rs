@@ -124,11 +124,12 @@ impl DataView {
         };
         if filter != self.filter || sort != self.sort {
             self.set_query(filter, sort, window, cx);
+            self.record_history(cx);
         }
     }
 
     /// Puts the applied query back into the boxes.
-    fn revert_query(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn revert_query(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let filter = self.filter.clone().unwrap_or_default();
         let order = order_text(self.sort.as_ref());
         self.filters
@@ -625,16 +626,28 @@ impl DataView {
         let boxed = |id: &'static str, input: &Entity<InputState>| {
             div().flex_1().child(form_input(id, input))
         };
+        let open = cx.entity();
+        let history = action_button("filter-history-button")
+            .icon("history")
+            .variant(ButtonVariant::Toolbar)
+            .on_press(move |window, cx| {
+                open.update(cx, |view, cx| {
+                    view.open_history(window.mouse_position(), cx)
+                });
+            });
         let bar = div()
             .flex()
             .items_center()
             .gap_2()
             .px_2()
             .h(px(32.0))
+            .child(history)
             .child(boxed("filter-where-input", &self.filters.filter))
             .child(boxed("filter-orderby-input", &self.filters.order_by))
             .child(clear);
-        mark("filter-toolbar", bar).into_any_element()
+        let popover = self.history_popover(cx);
+        let toolbar = mark("filter-toolbar", bar);
+        div().child(toolbar).children(popover).into_any_element()
     }
 
     pub(super) fn end_editing_before_redraw(&mut self, cx: &mut Context<Self>) {
