@@ -32,6 +32,23 @@ test('a disabled input cannot be edited, a read-only one can be focused but not 
   await expect(page.locator(id('input-readonly'))).toHaveValue('kira-space');
 });
 
+test('a read-only textarea and a disabled number keep their value under typing', async ({
+  kira,
+}) => {
+  const page = kira.window;
+  const area = page.locator(id('textarea-readonly'));
+  await area.focus();
+  await page.keyboard.type('x');
+  await expect(area).toHaveValue('');
+  const count = page.locator(id('number-disabled'));
+  await expect(count).toBeDisabled();
+  const box = await count.boundingBox();
+  if (!box) throw new Error('number-disabled is not on screen');
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.keyboard.type('9');
+  await expect(count).toHaveValue('12');
+});
+
 test('an invalid input says so', async ({ kira }) => {
   const page = kira.window;
   await expect(page.locator(id('input-invalid'))).toHaveAttribute('aria-invalid', 'true');

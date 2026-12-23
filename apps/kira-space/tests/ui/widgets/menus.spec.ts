@@ -1,4 +1,4 @@
-import { expect, overlayTest as test, type UiPage } from './fixtures';
+import { expect, style, overlayTest as test, type UiPage } from './fixtures';
 
 // The menu of the overlay page: opening, rows, the keys that move and close it.
 
@@ -14,6 +14,14 @@ test('the menu lists its rows and a click on the button opens it', async ({ kira
   for (const row of ['open', 'rename', 'locked', 'hidden', 'sizes', 'copy']) {
     await expect(page.locator(id(`menu-item-${row}`))).toHaveCount(1);
   }
+});
+
+test('the menu is drawn on a surface of its own', async ({ kira }) => {
+  const page = kira.window;
+  await open(page);
+  await expect
+    .poll(() => style(page.getByRole('menu').last(), 'background-color'))
+    .not.toBe('rgba(0, 0, 0, 0)');
 });
 
 test('a disabled row is marked disabled', async ({ kira }) => {

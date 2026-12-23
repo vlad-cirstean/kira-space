@@ -65,7 +65,23 @@ const tags = ref([...f.tags.items]);
       </div>
     </GallerySection>
     <GallerySection title="form_textarea" :width="900" :height="100">
-      <Textarea v-model="notes" data-testid="textarea" :placeholder="f.notes" aria-label="Notes" />
+      <div class="flex gap-2">
+        <Textarea
+          v-model="notes"
+          data-testid="textarea"
+          :placeholder="f.notes"
+          aria-label="Notes"
+        />
+        <Textarea data-testid="textarea-readonly" readonly aria-label="Read only notes" />
+        <Input
+          data-testid="number-disabled"
+          type="number"
+          size="kira-lg"
+          default-value="12"
+          disabled
+          aria-label="Disabled count"
+        />
+      </div>
     </GallerySection>
     <GallerySection title="field, error_text" :width="900" :height="200">
       <div class="flex gap-4">
