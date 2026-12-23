@@ -12,7 +12,7 @@ use serde::de::DeserializeOwned;
 use swr_core::{CancellationPolicy, QueryOptions, SwrClient};
 use swr_gpui::GpuiRuntime;
 
-use crate::key::Prefix;
+use crate::key::{Key, Prefix};
 
 /// How long an entry without a reader stays.
 const IDLE: Duration = Duration::from_secs(5 * 60);
@@ -66,6 +66,13 @@ pub fn call<A: Serialize, R: DeserializeOwned>(method: Method<A, R>, args: A, cx
 /// Opens one stream of the app's backend; `core::streams` runs requests over it.
 pub fn open_stream(name: StreamName, cx: &App) -> Result<Stream, CallError> {
     cx.global::<Client>().backend.open_stream(name)
+}
+
+/// Writes `value` as the fresh answer of `key`, for a write whose result is already known.
+pub fn set<A: Serialize, R: Send + Sync + 'static>(key: &Key<A, R>, value: R, cx: &App) {
+    cx.global::<Client>()
+        .swr
+        .set::<_, R, CallError>(key.segments(), value);
 }
 
 /// Marks every answer under `prefix` stale; those with a reader are fetched again.
