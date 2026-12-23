@@ -11,6 +11,7 @@ use gpui::{
     AnyElement, App, Entity, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _,
     RenderOnce, Role, SharedString, Styled as _, Window, div, px,
 };
+use gpui_component::Disableable as _;
 use gpui_component::input::{Input, InputState, NumberInput, Textarea, TextareaState};
 
 use crate::controls::{
@@ -303,6 +304,7 @@ impl RenderOnce for FormTextarea {
             Textarea::new(&self.state)
                 .appearance(false)
                 .disabled(self.look.disabled)
+                .readonly(self.look.readonly)
         )
     }
 }
@@ -656,12 +658,24 @@ impl RenderOnce for NumberStepper {
             window,
             cx,
             false,
-            NumberInput::new(&self.state)
-                .appearance(false)
-                .stepper(true)
-                .when_some(self.label.clone(), |input, label| {
-                    input.accessibility_label(label)
-                })
+            // `NumberInput` has no read-only mode, so a read-only value is a plain input: no step
+            // buttons and no arrow stepping.
+            if self.look.readonly {
+                Input::new(&self.state)
+                    .appearance(false)
+                    .disabled(self.look.disabled)
+                    .readonly(true)
+                    .into_any_element()
+            } else {
+                NumberInput::new(&self.state)
+                    .appearance(false)
+                    .stepper(true)
+                    .disabled(self.look.disabled)
+                    .when_some(self.label.clone(), |input, label| {
+                        input.accessibility_label(label)
+                    })
+                    .into_any_element()
+            }
         )
     }
 }

@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
-    SharedString, Styled as _, Window, div, px,
+    SharedString, Styled as _, Task, Window, div, px,
 };
 use gpui_component::IndexPath;
 use gpui_component::input::{InputEvent, InputState, TextareaState};
@@ -47,6 +47,7 @@ pub struct FormsGallery {
     inputs: HashMap<&'static str, Entity<InputState>>,
     area: Entity<TextareaState>,
     area_invalid: Entity<TextareaState>,
+    area_readonly: Entity<TextareaState>,
     tag_input: Entity<InputState>,
     select: Entity<SelectState<Vec<Choice>>>,
     inline: Entity<InlineEdit>,
@@ -81,6 +82,7 @@ const INPUTS: &[(&str, &str, &str)] = &[
     ("secret", "Token", "s3cret"),
     ("secret-saved", "Name", ""),
     ("number", "Count", "12"),
+    ("number-disabled", "Count", "12"),
 ];
 
 fn input_state(
@@ -119,6 +121,11 @@ impl FormsGallery {
                 .soft_wrap(false)
                 .placeholder("Notes")
         });
+        let area_readonly = cx.new(|cx| {
+            TextareaState::new(window, cx)
+                .soft_wrap(false)
+                .placeholder("Notes")
+        });
         let select = cx.new(|cx| {
             SelectState::new(
                 ["main", "develop", "release"]
@@ -134,7 +141,7 @@ impl FormsGallery {
                 "gallery-inline-edit",
                 "Task name",
                 "Write the plan",
-                |_, _, _| Ok(()),
+                |_, _, _| Task::ready(Ok(())),
                 |_, _| {},
                 window,
                 cx,
@@ -160,6 +167,7 @@ impl FormsGallery {
             inputs,
             area,
             area_invalid,
+            area_readonly,
             tag_input,
             select,
             inline,
@@ -253,6 +261,10 @@ impl FormsGallery {
                     form_textarea("textarea-invalid", &self.area_invalid)
                         .invalid(true)
                         .label("Notes")
+                        .into_any_element(),
+                    form_textarea("textarea-readonly", &self.area_readonly)
+                        .readonly(true)
+                        .label("Read only notes")
                         .into_any_element(),
                 ]),
             ))
@@ -369,6 +381,10 @@ impl FormsGallery {
                         .into_any_element(),
                     number_stepper("number", self.state("number"))
                         .label("Count")
+                        .into_any_element(),
+                    number_stepper("number-disabled", self.state("number-disabled"))
+                        .disabled(true)
+                        .label("Disabled count")
                         .into_any_element(),
                 ]),
             ))

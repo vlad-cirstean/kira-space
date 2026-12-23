@@ -1,9 +1,10 @@
 //! Inline row-name editing: Enter and blur commit, Escape cancels, as does a blank or unchanged
-//! name. A commit the owner refuses keeps the field open with its error.
+//! name. A commit runs as a task: the field is read-only meanwhile, and a refusal keeps it open
+//! with its error.
 
 use gpui::{
     App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
+    ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 
@@ -24,6 +25,8 @@ pub struct EditLogic {
     text: String,
     dirty: bool,
     settled: bool,
+    /// A commit is in flight; no second one starts.
+    pending: bool,
     /// The field closes after its first commit or cancel, so the blur after an Enter is ignored.
     once: bool,
     /// A blank commit is valid, as in a settings field; otherwise blank cancels.
@@ -39,6 +42,7 @@ impl EditLogic {
             source,
             dirty: false,
             settled: false,
+            pending: false,
             once,
             allow_empty,
             trim,
@@ -67,13 +71,14 @@ impl EditLogic {
             return Step::Ignore;
         }
         self.settled = self.once;
+        self.pending = false;
         self.text = self.source.clone();
         self.dirty = false;
         Step::Cancel
     }
 
     pub fn commit(&mut self) -> Step {
-        if self.settled {
+        if self.settled || self.pending {
             return Step::Ignore;
         }
         let next = if self.trim {
@@ -84,11 +89,18 @@ impl EditLogic {
         if next == self.source || (next.is_empty() && !self.allow_empty) {
             return self.cancel();
         }
-        Step::Commit(next.to_owned())
+        let next = next.to_owned();
+        self.pending = true;
+        Step::Commit(next)
+    }
+
+    pub fn is_pending(&self) -> bool {
+        self.pending
     }
 
     /// The owner took (`true`) or refused the committed text.
     pub fn committed(&mut self, accepted: bool) {
+        self.pending = false;
         if accepted {
             self.settled = self.once;
             self.dirty = false;
@@ -96,7 +108,7 @@ impl EditLogic {
     }
 }
 
-type Commit = Box<dyn Fn(&str, &mut Window, &mut App) -> Result<(), SharedString>>;
+type Commit = Box<dyn Fn(&str, &mut Window, &mut App) -> Task<Result<(), SharedString>>>;
 type Cancel = Box<dyn Fn(&mut Window, &mut App)>;
 
 pub struct InlineEdit {
@@ -105,19 +117,22 @@ pub struct InlineEdit {
     state: Entity<InputState>,
     logic: EditLogic,
     error: Option<SharedString>,
+    /// Numbers the commits, so a result outlived by a cancel is dropped.
+    attempt: u64,
     on_commit: Commit,
     on_cancel: Cancel,
     _subscription: Subscription,
 }
 
 impl InlineEdit {
-    /// A field over `name`; `label` is its accessible name.
-    /// `on_commit` returns the refusal, if any.
+    /// A field over `name`; `label` is its accessible name. `on_commit` persists the text and
+    /// resolves to the refusal, if any. It settles once, trims and takes no blank text; see the
+    /// setters.
     pub fn new(
         testid: impl Into<SharedString>,
         label: impl Into<SharedString>,
         name: &str,
-        on_commit: impl Fn(&str, &mut Window, &mut App) -> Result<(), SharedString> + 'static,
+        on_commit: impl Fn(&str, &mut Window, &mut App) -> Task<Result<(), SharedString>> + 'static,
         on_cancel: impl Fn(&mut Window, &mut App) + 'static,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -142,21 +157,58 @@ impl InlineEdit {
             state,
             logic: EditLogic::new(name, true, false, true),
             error: None,
+            attempt: 0,
             on_commit: Box::new(on_commit),
             on_cancel: Box::new(on_cancel),
             _subscription: subscription,
         }
     }
 
+    /// Whether the field closes after its first commit or cancel. Off for a settings field.
+    #[must_use]
+    pub fn once(mut self, once: bool) -> Self {
+        self.logic.once = once;
+        self
+    }
+
+    /// Off keeps the text as typed: a secret.
+    #[must_use]
+    pub fn trim(mut self, trim: bool) -> Self {
+        self.logic.trim = trim;
+        self
+    }
+
+    /// Whether a blank commit is valid; otherwise blank cancels.
+    #[must_use]
+    pub fn allow_empty(mut self, allow: bool) -> Self {
+        self.logic.allow_empty = allow;
+        self
+    }
+
+    pub fn is_pending(&self) -> bool {
+        self.logic.is_pending()
+    }
+
     pub fn commit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         match self.logic.commit() {
-            Step::Commit(text) => match (self.on_commit)(&text, window, cx) {
-                Ok(()) => {
-                    self.logic.committed(true);
-                    self.error = None;
-                }
-                Err(error) => self.error = Some(error),
-            },
+            Step::Commit(text) => {
+                self.attempt += 1;
+                let attempt = self.attempt;
+                let work = (self.on_commit)(&text, window, cx);
+                // Detached: a host that drops the editor must not abort the write.
+                cx.spawn(async move |this, cx| {
+                    let result = work.await;
+                    this.update(cx, |this, cx| {
+                        if this.attempt == attempt && this.logic.is_pending() {
+                            this.logic.committed(result.is_ok());
+                            this.error = result.err();
+                            cx.notify();
+                        }
+                    })
+                    .ok();
+                })
+                .detach();
+            }
             Step::Cancel => (self.on_cancel)(window, cx),
             Step::Ignore => {}
         }
@@ -178,7 +230,8 @@ impl Render for InlineEdit {
             .label(self.label.clone())
             .size(InputSize::Kira)
             .appearance(InputAppearance::Inline)
-            .invalid(self.error.is_some());
+            .invalid(self.error.is_some())
+            .readonly(self.logic.is_pending());
         div()
             .flex_1()
             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, window, cx| {
@@ -214,6 +267,7 @@ mod tests {
         let mut edit = EditLogic::new("alpha", true, false, true);
         edit.input(" beta ");
         assert_eq!(edit.commit(), Step::Commit("beta".into()), "trimmed");
+        assert_eq!(edit.commit(), Step::Ignore, "one commit at a time");
         edit.committed(false);
         assert_eq!(
             edit.commit(),
