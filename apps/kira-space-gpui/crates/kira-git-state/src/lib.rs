@@ -27,6 +27,7 @@ pub mod review_ranges;
 mod review_tests;
 mod scope;
 pub mod search;
+pub mod search_state;
 pub mod selection;
 pub mod session;
 pub mod stash;

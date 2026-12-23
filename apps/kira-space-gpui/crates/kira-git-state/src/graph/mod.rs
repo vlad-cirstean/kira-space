@@ -5,6 +5,7 @@ pub mod geometry;
 mod lanes;
 mod layout_store;
 mod row_plan;
+mod row_slice;
 
 pub use display_order::local_topo_order;
 pub use lanes::{
@@ -13,3 +14,4 @@ pub use lanes::{
 };
 pub use layout_store::{LayoutStore, OutOfOrderChunk};
 pub use row_plan::{OTHER_GROUP_KEY, RowEntry, RowKind, RowPlan, TipRef, project_layout_input};
+pub use row_slice::{NodeKind, RowSlice, row_slice};

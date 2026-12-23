@@ -16,6 +16,7 @@ use crate::graph_view::GraphView;
 use crate::ops::Ops;
 use crate::refs::Refs;
 use crate::repo_settings::RepoSettings;
+use crate::search_state::Search;
 use crate::stash::Stashes;
 use crate::working::Working;
 use crate::worktrees::Worktrees;
@@ -42,6 +43,7 @@ pub struct GitSession {
     pub worktrees: Entity<Worktrees>,
     pub detail: Entity<Detail>,
     pub change_requests: Entity<ChangeRequests>,
+    pub search: Entity<Search>,
     reading: Option<Task<()>>,
 }
 
@@ -51,13 +53,25 @@ impl GitSession {
         let refs = cx.new(|cx| Refs::new(window.clone(), cx));
         let settings = cx.new(|cx| RepoSettings::new(window.clone(), cx));
         let ops = cx.new(|cx| Ops::new(window.clone(), refs.clone(), settings.clone(), cx));
+        let graph = cx.new(|cx| GraphView::new(window.clone(), cx));
+        let change_requests = cx.new(|cx| ChangeRequests::new(window.clone(), cx));
+        let search = cx.new(|cx| {
+            Search::new(
+                window.clone(),
+                refs.clone(),
+                graph.clone(),
+                change_requests.clone(),
+                cx,
+            )
+        });
         let mut session = Self {
-            graph: cx.new(|cx| GraphView::new(window.clone(), cx)),
+            graph,
+            search,
             working: cx.new(|_| Working::new(window.clone())),
             stashes: cx.new(|cx| Stashes::new(window.clone(), cx)),
             worktrees: cx.new(|cx| Worktrees::new(window.clone(), cx)),
             detail: cx.new(|_| Detail::new(window.clone())),
-            change_requests: cx.new(|cx| ChangeRequests::new(window.clone(), cx)),
+            change_requests,
             refs,
             settings,
             ops,
@@ -137,6 +151,8 @@ impl GitSession {
         self.detail
             .update(cx, |s, _| s.set_repo_id(repo_id.clone()));
         self.change_requests
+            .update(cx, |s, cx| s.set_repo_id(repo_id.clone(), cx));
+        self.search
             .update(cx, |s, cx| s.set_repo_id(repo_id.clone(), cx));
         self.graph.update(cx, |s, cx| match &repo_id {
             Some(repo_id) => s.open(repo_id, cx),
