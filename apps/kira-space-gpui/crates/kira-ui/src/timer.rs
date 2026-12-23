@@ -45,11 +45,20 @@ impl<V: 'static> Debounce<V> {
         cx: &mut Context<V>,
         run: impl FnOnce(&mut V, &mut Context<V>) + 'static,
     ) {
+        self.call_after(self.delay, cx, run);
+    }
+
+    /// Like `call`, with a delay for this call alone.
+    pub fn call_after(
+        &mut self,
+        delay: Duration,
+        cx: &mut Context<V>,
+        run: impl FnOnce(&mut V, &mut Context<V>) + 'static,
+    ) {
         let now = cx.background_executor().now();
         let since = self.pending.borrow().as_ref().map_or(now, |p| p.since);
-        let wait = self.max_wait.map_or(self.delay, |max| {
-            self.delay
-                .min(max.saturating_sub(now.duration_since(since)))
+        let wait = self.max_wait.map_or(delay, |max| {
+            delay.min(max.saturating_sub(now.duration_since(since)))
         });
         *self.pending.borrow_mut() = Some(Pending {
             run: Box::new(run),

@@ -2,9 +2,10 @@
 
 use std::time::Duration;
 
-use gpui::{Context, IntoElement, ParentElement as _, Render, Task, Window, div};
+use gpui::{Context, IntoElement, ParentElement as _, Render, Window, div};
 use kira_i18n::{Translator, format};
 use kira_ui::mark::{mark, text};
+use kira_ui::timer::Debounce;
 
 use crate::clock::Clock;
 
@@ -42,7 +43,7 @@ fn now_ms(cx: &gpui::App) -> i64 {
 pub struct RelativeTime {
     at_ms: i64,
     translator: Translator,
-    timer: Option<Task<()>>,
+    timer: Debounce<Self>,
 }
 
 impl RelativeTime {
@@ -50,7 +51,7 @@ impl RelativeTime {
         let mut relative = Self {
             at_ms,
             translator: Translator::new(Clock::locale(cx).clone()),
-            timer: None,
+            timer: Debounce::new(Duration::ZERO),
         };
         relative.schedule(cx);
         relative
@@ -68,16 +69,11 @@ impl RelativeTime {
 
     fn schedule(&mut self, cx: &mut Context<Self>) {
         let wait = next_change(now_ms(cx) - self.at_ms);
-        self.timer = Some(cx.spawn(async move |this, cx| {
-            cx.background_executor()
-                .timer(Duration::from_millis(wait))
-                .await;
-            this.update(cx, |relative, cx| {
+        self.timer
+            .call_after(Duration::from_millis(wait), cx, |relative, cx| {
                 relative.schedule(cx);
                 cx.notify();
-            })
-            .ok();
-        }));
+            });
     }
 }
 
