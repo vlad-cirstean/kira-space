@@ -60,7 +60,7 @@ pub struct GridView {
     editor: Option<(Pos, AnyView)>,
     /// The row count [`GridEvent::NearEnd`] was last sent for.
     ended_at: Option<u64>,
-    focus: Option<FocusHandle>,
+    pub(crate) focus: Option<FocusHandle>,
 }
 
 impl EventEmitter<GridEvent> for GridView {}

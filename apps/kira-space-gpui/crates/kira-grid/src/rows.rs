@@ -137,14 +137,19 @@ impl GridView {
                 )
             }))
             .children(head.then(|| {
-                mark(
+                let ring = mark(
                     "grid-focus",
                     div()
                         .absolute()
                         .inset_0()
                         .border_1()
                         .border_color(colours::FOCUS),
-                )
+                );
+                // The driver focuses through the handle; a click would move the selection.
+                match &self.focus {
+                    Some(handle) => ring.focus(handle),
+                    None => ring,
+                }
             }));
         let cell = match tint {
             Some(tint) => cell.bg(tint),
