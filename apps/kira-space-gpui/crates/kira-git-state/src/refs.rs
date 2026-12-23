@@ -129,3 +129,7 @@ impl Refs {
         }));
     }
 }
+
+#[cfg(test)]
+#[path = "refs_tests.rs"]
+mod tests;

@@ -1,6 +1,7 @@
 //! The shown commit graph of one repository: the walk, the rows' plan and layout, and the loads
 //! and refreshes that move it.
 
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{AppContext as _, Context, Entity, EventEmitter, Subscription, Task};
@@ -48,11 +49,29 @@ pub struct GraphFailure {
 /// The plan and layout were rebuilt.
 pub struct Published;
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 enum Load {
     More(u32),
     All,
+    /// Pages until the commit is loaded.
+    Until(Rc<str>),
     Refresh,
+}
+
+/// How a reveal of one commit ends.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Revealed {
+    Found,
+    NotFound,
+    Cancelled,
+    /// The load failed; the graph holds the failure.
+    Failed(String),
+}
+
+pub enum RevealStart {
+    Done(Revealed),
+    /// The history is being paged; a closed channel means the graph was reset.
+    Paging(async_channel::Receiver<Revealed>),
 }
 
 pub struct GraphView {
@@ -74,6 +93,7 @@ pub struct GraphView {
     load: Option<Task<()>>,
     /// The load call in flight; dropping it cancels the call and the load goes on to walk.
     request: Option<Task<()>>,
+    reveal_done: Option<async_channel::Sender<Revealed>>,
     _changed: Subscription,
 }
 
@@ -110,6 +130,7 @@ impl GraphView {
             stream: None,
             load: None,
             request: None,
+            reveal_done: None,
             _changed: changed,
         }
     }
@@ -168,6 +189,7 @@ impl GraphView {
         self.stream = None;
         self.load = None;
         self.request = None;
+        self.reveal_done = None;
         self.loading = Loading::Idle;
         self.failure = None;
         self.repo_id = None;
@@ -374,6 +396,20 @@ impl GraphView {
         self.run_load(Load::Refresh, cx);
     }
 
+    /// Makes the commit `sha` a loaded row, paging while the history has more.
+    pub fn reveal_sha(&mut self, sha: &str, cx: &mut Context<Self>) -> RevealStart {
+        if self.store().row_of_sha(sha).is_some() {
+            return RevealStart::Done(Revealed::Found);
+        }
+        if self.repo_id.is_none() || self.loading != Loading::Idle {
+            return RevealStart::Done(Revealed::Cancelled);
+        }
+        let (done, answer) = async_channel::bounded(1);
+        self.reveal_done = Some(done);
+        self.run_load(Load::Until(sha.into()), cx);
+        RevealStart::Paging(answer)
+    }
+
     /// Stops the load call; the rows it got are still read.
     pub fn cancel_load(&mut self) {
         self.request = None;
@@ -388,12 +424,14 @@ impl GraphView {
         }
         self.loading = match load {
             Load::Refresh => Loading::Refreshing,
-            Load::More(_) | Load::All => Loading::LoadingMore,
+            Load::More(_) | Load::All | Load::Until(_) => Loading::LoadingMore,
         };
         cx.notify();
         self.load = Some(cx.spawn(async move |this, cx| {
+            let mut stopped = false;
+            let mut failed = None;
             loop {
-                let Ok(call) = this.update(cx, |this, cx| this.call_load(load, &repo_id, cx))
+                let Ok(call) = this.update(cx, |this, cx| this.call_load(&load, &repo_id, cx))
                 else {
                     return;
                 };
@@ -422,10 +460,16 @@ impl GraphView {
                         this.walk_failed(Some(detail.clone()), cx);
                     }
                     cx.notify();
-                    matches!(load, Load::All)
+                    let wanted = match &load {
+                        Load::All => true,
+                        Load::Until(sha) => this.store().row_of_sha(sha).is_none(),
+                        Load::More(_) | Load::Refresh => false,
+                    };
+                    stopped = cancelled || this.request.is_none();
+                    failed = outcome.as_ref().err().cloned();
+                    wanted
                         && outcome.is_ok()
-                        && !cancelled
-                        && this.request.is_some()
+                        && !stopped
                         && !this.walk().exhausted
                         && this.store().len() != before
                 });
@@ -433,7 +477,22 @@ impl GraphView {
                     break;
                 }
             }
-            this.update(cx, Self::set_idle).ok();
+            this.update(cx, |this, cx| {
+                if let (Load::Until(sha), Some(done)) = (&load, this.reveal_done.take()) {
+                    let revealed = if let Some(detail) = failed {
+                        Revealed::Failed(detail)
+                    } else if stopped {
+                        Revealed::Cancelled
+                    } else if this.store().row_of_sha(sha).is_some() {
+                        Revealed::Found
+                    } else {
+                        Revealed::NotFound
+                    };
+                    done.try_send(revealed).ok();
+                }
+                this.set_idle(cx);
+            })
+            .ok();
         }));
     }
 
@@ -441,7 +500,7 @@ impl GraphView {
     /// call is cancelled.
     fn call_load(
         &mut self,
-        load: Load,
+        load: &Load,
         repo_id: &str,
         cx: &mut Context<Self>,
     ) -> async_channel::Receiver<Result<(), String>> {
@@ -457,9 +516,9 @@ impl GraphView {
                 );
                 cx.spawn(async move |_, _| call.await.map(drop))
             }
-            Load::More(_) | Load::All => {
+            Load::More(_) | Load::All | Load::Until(_) => {
                 let pages = match load {
-                    Load::More(pages) => i64::from(pages),
+                    Load::More(pages) => i64::from(*pages),
                     _ => 1,
                 };
                 let params = gitrpc::GraphLoadMoreParams {

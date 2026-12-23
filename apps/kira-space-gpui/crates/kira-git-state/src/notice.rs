@@ -1,9 +1,10 @@
-//! What an operation says when it ends: announcements, and the notice a failure leaves.
+//! What the graph says aloud: operations, loads and reveals, and the notice a failure leaves.
 
 use gpui::App;
+use kira_core::clock::Clock;
 use kira_core::text::t;
 use kira_i18n::Arg;
-use kira_i18n::format::join_sentences;
+use kira_i18n::format::{self, join_sentences};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, git};
 use kira_wire::porcelain::StashEntry;
@@ -212,4 +213,94 @@ pub fn origin_label<'a>(entry: &'a StashEntry, current: Option<&str>) -> Option<
 
 pub fn stash_ref(index: i64) -> String {
     format!("stash@{{{index}}}")
+}
+
+/// Once history is out, "0 remaining" would read as if nothing happened.
+pub fn load_more_announcement(cx: &App, added: i64, remaining: i64, exhausted: bool) -> String {
+    let locale = Clock::locale(cx);
+    let (locale_added, locale_remaining) = (
+        format::count(locale, added),
+        format::count(locale, remaining),
+    );
+    if exhausted {
+        t(
+            cx,
+            git::ANNOUNCE_LOAD_MORE_DONE_ANNOUNCE,
+            &[("added", Arg::Text(locale_added))],
+        )
+    } else {
+        t(
+            cx,
+            git::ANNOUNCE_LOAD_MORE_ANNOUNCE,
+            &[
+                ("added", Arg::Text(locale_added)),
+                ("remaining", Arg::Text(locale_remaining)),
+            ],
+        )
+    }
+}
+
+/// A keyboard user cannot see the spinner stop.
+pub fn refresh_announcement(cx: &App, total_loaded: i64) -> String {
+    t(
+        cx,
+        git::ANNOUNCE_REFRESHED_ANNOUNCE,
+        &[("count", Arg::Count(total_loaded))],
+    )
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RevealNotice {
+    /// Paging takes seconds and must not read as a hang.
+    Loading,
+    NotFound,
+}
+
+pub fn reveal_announcement(cx: &App, notice: RevealNotice) -> String {
+    say(
+        cx,
+        match notice {
+            RevealNotice::Loading => git::ANNOUNCE_REVEAL_LOADING_ANNOUNCE,
+            RevealNotice::NotFound => git::ANNOUNCE_REVEAL_NOT_FOUND_ANNOUNCE,
+        },
+    )
+}
+
+/// What a fire-and-forget call of the graph view was doing when it failed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AsyncFailure {
+    ReloadGraph,
+    ScrollToSelected,
+    RevealSelected,
+    LoadMoreHistory,
+    Refresh,
+    RevealCommit,
+    /// Both texts take `changeRequestNoun`.
+    OpenChangeRequest,
+}
+
+impl AsyncFailure {
+    pub fn title(self) -> Message {
+        match self {
+            Self::ReloadGraph => git::ASYNC_RELOAD_GRAPH_TITLE,
+            Self::ScrollToSelected => git::ASYNC_SCROLL_TO_SELECTED_TITLE,
+            Self::RevealSelected => git::ASYNC_REVEAL_SELECTED_TITLE,
+            Self::LoadMoreHistory => git::ASYNC_LOAD_MORE_HISTORY_TITLE,
+            Self::Refresh => git::ASYNC_REFRESH_TITLE,
+            Self::RevealCommit => git::ASYNC_REVEAL_COMMIT_TITLE,
+            Self::OpenChangeRequest => git::ASYNC_OPEN_CHANGE_REQUEST_TITLE,
+        }
+    }
+
+    pub fn error(self) -> Message {
+        match self {
+            Self::ReloadGraph => git::ASYNC_RELOAD_GRAPH_ERROR,
+            Self::ScrollToSelected => git::ASYNC_SCROLL_TO_SELECTED_ERROR,
+            Self::RevealSelected => git::ASYNC_REVEAL_SELECTED_ERROR,
+            Self::LoadMoreHistory => git::ASYNC_LOAD_MORE_HISTORY_ERROR,
+            Self::Refresh => git::ASYNC_REFRESH_ERROR,
+            Self::RevealCommit => git::ASYNC_REVEAL_COMMIT_ERROR,
+            Self::OpenChangeRequest => git::ASYNC_OPEN_CHANGE_REQUEST_ERROR,
+        }
+    }
 }

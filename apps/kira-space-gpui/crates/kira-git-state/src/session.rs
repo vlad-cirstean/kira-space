@@ -45,6 +45,8 @@ pub struct GitSession {
     pub change_requests: Entity<ChangeRequests>,
     pub search: Entity<Search>,
     reading: Option<Task<()>>,
+    /// A commit asked to be shown, until a view takes it.
+    reveal: Option<String>,
 }
 
 impl GitSession {
@@ -80,9 +82,20 @@ impl GitSession {
             hold: None,
             opening: Opening::Running,
             reading: None,
+            reveal: None,
         };
         session.open(cx);
         session
+    }
+
+    /// Asks the view to show a commit; it stays until a view takes it, so a later one sees it.
+    pub fn request_reveal(&mut self, sha: &str, cx: &mut Context<Self>) {
+        self.reveal = Some(sha.to_owned());
+        cx.notify();
+    }
+
+    pub fn take_reveal(&mut self) -> Option<String> {
+        self.reveal.take()
     }
 
     pub fn window(&self) -> &Entity<GitWindow> {

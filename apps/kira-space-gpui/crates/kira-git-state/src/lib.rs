@@ -12,6 +12,7 @@ pub mod graph;
 pub mod graph_order;
 pub mod graph_stream;
 pub mod graph_view;
+pub mod host;
 pub mod notice;
 pub mod operation;
 pub mod ops;
