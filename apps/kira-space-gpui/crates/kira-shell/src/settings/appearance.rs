@@ -9,6 +9,7 @@ use gpui_component::select::{SelectEvent, SelectGroup, SelectState};
 use kira_core::settings::{SettingsStore, default_settings};
 use kira_core::slices::SettingsDraft;
 use kira_core::text::t;
+use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space, studio, theme, workbench};
 use kira_ui::forms::{Choice, SelectSize, form_select};
 use kira_ui::mark::{mark, text};
@@ -19,6 +20,16 @@ use kira_wire::model::{Appearance, AppearancePatch};
 use super::draft::merged;
 use super::muted;
 use super::rows::{NumberField, SwitchRow, choice, edit, headed, range_error};
+
+/// One on/off appearance setting.
+struct Flag {
+    testid: &'static str,
+    name: &'static str,
+    label: Message,
+    description: Message,
+    get: fn(&Appearance) -> bool,
+    set: fn(&mut AppearancePatch, bool),
+}
 
 const FONT_SIZE: (i64, i64) = (9, 24);
 /// Row heights of the two densities, in pixels.
@@ -184,17 +195,15 @@ impl AppearancePane {
         });
     }
 
-    fn switch(
-        &self,
-        testid: &'static str,
-        name: &str,
-        label: String,
-        description: String,
-        current: &Appearance,
-        get: fn(&Appearance) -> bool,
-        set: fn(&mut AppearancePatch, bool),
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+    fn switch(&self, field: Flag, current: &Appearance, cx: &mut Context<Self>) -> AnyElement {
+        let Flag {
+            testid,
+            name,
+            label,
+            description,
+            get,
+            set,
+        } = field;
         let on = get(current);
         let change = super::rows::writer(cx, move |this: &mut Self, on, cx| {
             this.write(cx, |p| set(p, on))
@@ -208,8 +217,8 @@ impl AppearancePane {
         SwitchRow {
             testid,
             reset_testid: format!("settings-reset-appearance-{name}"),
-            label,
-            description: Some(description),
+            label: t(cx, label, &[]),
+            description: Some(t(cx, description, &[])),
             on,
             disabled: false,
             at_default: on == get(&default_settings().appearance),
@@ -452,37 +461,39 @@ impl Render for AppearancePane {
         );
 
         let wrap = self.switch(
-            "settings-word-wrap",
-            "wordWrap",
-            t(cx, workbench::SETTINGS_WORD_WRAP_LABEL, &[]),
-            t(cx, space::SETTINGS_APPEARANCE_WORD_WRAP_DESCRIPTION, &[]),
+            Flag {
+                testid: "settings-word-wrap",
+                name: "wordWrap",
+                label: workbench::SETTINGS_WORD_WRAP_LABEL,
+                description: space::SETTINGS_APPEARANCE_WORD_WRAP_DESCRIPTION,
+                get: |a| a.word_wrap,
+                set: |p, on| p.word_wrap = Some(on),
+            },
             &current,
-            |a| a.word_wrap,
-            |p, on| p.word_wrap = Some(on),
             cx,
         );
         let coloring = self.switch(
-            "settings-row-coloring",
-            "rowColoring",
-            t(cx, studio::SETTINGS_APPEARANCE_ROW_COLORING_LABEL, &[]),
-            t(
-                cx,
-                studio::SETTINGS_APPEARANCE_ROW_COLORING_DESCRIPTION,
-                &[],
-            ),
+            Flag {
+                testid: "settings-row-coloring",
+                name: "rowColoring",
+                label: studio::SETTINGS_APPEARANCE_ROW_COLORING_LABEL,
+                description: studio::SETTINGS_APPEARANCE_ROW_COLORING_DESCRIPTION,
+                get: |a| a.row_coloring,
+                set: |p, on| p.row_coloring = Some(on),
+            },
             &current,
-            |a| a.row_coloring,
-            |p, on| p.row_coloring = Some(on),
             cx,
         );
         let blame = self.switch(
-            "settings-inline-blame",
-            "inlineBlame",
-            t(cx, space::SETTINGS_APPEARANCE_INLINE_BLAME_LABEL, &[]),
-            t(cx, space::SETTINGS_APPEARANCE_INLINE_BLAME_DESCRIPTION, &[]),
+            Flag {
+                testid: "settings-inline-blame",
+                name: "inlineBlame",
+                label: space::SETTINGS_APPEARANCE_INLINE_BLAME_LABEL,
+                description: space::SETTINGS_APPEARANCE_INLINE_BLAME_DESCRIPTION,
+                get: |a| a.inline_blame,
+                set: |p, on| p.inline_blame = Some(on),
+            },
             &current,
-            |a| a.inline_blame,
-            |p, on| p.inline_blame = Some(on),
             cx,
         );
         div()

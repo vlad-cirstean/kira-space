@@ -139,10 +139,8 @@ impl RestoreHost {
     fn dismiss(&mut self, cx: &mut Context<Self>) {
         let call = client::call(SESSION_RESTORE_SERVICE_CLOSE, [(); 0], cx);
         // The offer is per boot: nothing stays pending on a failed close.
-        cx.background_spawn(async move {
-            let _ = call.wait().await;
-        })
-        .detach();
+        cx.background_spawn(async move { drop(call.wait().await) })
+            .detach();
         self.hide(cx);
     }
 
