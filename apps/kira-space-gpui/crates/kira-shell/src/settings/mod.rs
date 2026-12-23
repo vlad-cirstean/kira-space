@@ -4,7 +4,9 @@
 mod about;
 mod advanced;
 mod agent;
+mod api;
 mod appearance;
+mod cache;
 mod cli_tools;
 mod draft;
 mod file_types;
@@ -117,6 +119,20 @@ pub(crate) fn panes() -> Vec<SettingsPane> {
             view: Rc::new(|draft, window, cx| {
                 cx.new(|cx| advanced::AdvancedPane::new(draft, window, cx))
                     .into()
+            }),
+        },
+        SettingsPane {
+            section: "Cache",
+            order: 0,
+            view: Rc::new(|draft, window, cx| {
+                cx.new(|cx| cache::CachePane::new(draft, window, cx)).into()
+            }),
+        },
+        SettingsPane {
+            section: "Api",
+            order: 0,
+            view: Rc::new(|draft, window, cx| {
+                cx.new(|cx| api::ApiPane::new(draft, window, cx)).into()
             }),
         },
         SettingsPane {

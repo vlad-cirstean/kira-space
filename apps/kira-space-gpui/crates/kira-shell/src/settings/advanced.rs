@@ -19,7 +19,9 @@ use kira_wire::model::{AdvancedPatch, AdvancedSettings};
 
 use super::draft::merged;
 use super::muted;
-use super::rows::{NumberField, SwitchRow, agent_names, choice, edit, headed, range_error};
+use super::rows::{
+    NumberField, SwitchRow, agent_names, choice, edit, headed, range_error, resetter,
+};
 
 const RETENTION: (i64, i64) = (1, 365);
 const EXPENSIVE: (i64, i64) = (1_000, 1_000_000_000);
@@ -30,6 +32,10 @@ pub(crate) struct AdvancedPane {
     expensive: NumberField,
     info: super::Followed<Info>,
     _subscriptions: Vec<Subscription>,
+}
+
+fn defaults() -> AdvancedSettings {
+    default_settings().advanced
 }
 
 fn count(value: i64) -> kira_i18n::Arg {
@@ -96,17 +102,6 @@ impl AdvancedPane {
         });
     }
 
-    fn resetter(
-        cx: &mut Context<Self>,
-        reset: fn(&mut Self, &mut App, AdvancedSettings),
-    ) -> impl Fn(&mut Window, &mut App) + 'static {
-        let weak = cx.weak_entity();
-        move |_, cx| {
-            weak.update(cx, |this, cx| reset(this, cx, default_settings().advanced))
-                .ok();
-        }
-    }
-
     fn log_level(&self, current: &AdvancedSettings, cx: &mut Context<Self>) -> AnyElement {
         let weak = cx.weak_entity();
         let levels = choice(
@@ -127,7 +122,7 @@ impl AdvancedPane {
                 .ok();
             },
         );
-        let reset = Self::resetter(cx, |this, cx, d| {
+        let reset = resetter(cx, defaults, |this: &mut Self, d, cx| {
             this.write(cx, |p| p.git_log_level = Some(d.git_log_level));
         });
         headed(
@@ -199,7 +194,7 @@ impl AdvancedPane {
             })
             .ok();
         };
-        let reset = Self::resetter(cx, |this, cx, d| {
+        let reset = resetter(cx, defaults, |this: &mut Self, d, cx| {
             this.write(cx, |p| p.notify_prompts = Some(d.notify_prompts));
         });
         let row = SwitchRow {
@@ -244,7 +239,7 @@ impl Render for AdvancedPane {
             .show(current.expensive_query_rows, window, cx);
         let level = self.log_level(&current, cx);
         let headless = self.headless(&settings.ade.headless_setting_sources, cx);
-        let reset = Self::resetter(cx, |this, cx, d| {
+        let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
             this.retention.reshow();
             this.write(cx, |p| {
                 p.op_log_retention_days = Some(d.op_log_retention_days)
@@ -258,7 +253,7 @@ impl Render for AdvancedPane {
             reset,
             self.retention.render(None, cx),
         );
-        let reset = Self::resetter(cx, |this, cx, d| {
+        let reset = resetter(cx, self::defaults, |this: &mut Self, d, cx| {
             this.expensive.reshow();
             this.write(cx, |p| {
                 p.expensive_query_rows = Some(d.expensive_query_rows)

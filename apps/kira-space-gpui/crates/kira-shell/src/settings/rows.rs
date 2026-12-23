@@ -100,6 +100,18 @@ pub(crate) fn writer<V: 'static, A: 'static>(
     }
 }
 
+/// The press of a reset button: `reset` gets the default of the settings section it writes.
+pub(crate) fn resetter<V: 'static, D: 'static>(
+    cx: &mut Context<V>,
+    default: fn() -> D,
+    reset: impl Fn(&mut V, D, &mut Context<V>) + 'static,
+) -> impl Fn(&mut Window, &mut App) + 'static {
+    let pane = cx.weak_entity();
+    move |_, cx| {
+        pane.update(cx, |pane, cx| reset(pane, default(), cx)).ok();
+    }
+}
+
 /// A switch with its label and description, then the button that resets it.
 pub(crate) struct SwitchRow {
     pub(crate) testid: &'static str,
@@ -216,6 +228,7 @@ pub(crate) struct NumberField {
     write: fn(&mut SettingsPatch, i64),
     /// The draft value the input shows.
     shown: Option<i64>,
+    disabled: bool,
     _subscription: Subscription,
 }
 
@@ -243,6 +256,7 @@ impl NumberField {
             check,
             write,
             shown: None,
+            disabled: false,
             _subscription: subscription,
         }
     }
@@ -283,6 +297,10 @@ impl NumberField {
         );
     }
 
+    pub(crate) fn set_disabled(&mut self, disabled: bool) {
+        self.disabled = disabled;
+    }
+
     /// The draft's value again, when a reset wrote it.
     pub(crate) fn reshow(&mut self) {
         self.shown = None;
@@ -296,11 +314,11 @@ impl NumberField {
     /// The stepper, then the error or `help`.
     pub(crate) fn render(&self, help: Option<String>, cx: &App) -> AnyElement {
         let error = self.error(cx);
-        let mut body = div()
-            .flex()
-            .flex_col()
-            .gap(px(lengths::S_1))
-            .child(number_stepper(self.testid, &self.input));
+        let mut body = div().flex().flex_col().gap(px(lengths::S_1)).child(
+            number_stepper(self.testid, &self.input)
+                .disabled(self.disabled)
+                .invalid(error.is_some()),
+        );
         match error {
             Some(error) => {
                 body = body.child(mark(
