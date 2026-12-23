@@ -1025,7 +1025,6 @@
     "list-keyboard.spec.ts › task file search results — arrows, Enter on a file header and Home/End": 1,
     "list-keyboard.spec.ts › task file tree — Enter on a file opens it in the viewer": 1,
     "list-keyboard.spec.ts › task file tree — arrows, Home/End, Left/Right parent and child, Shift+F10 menu and focus return": 1,
-    "mobile-access.spec.ts › trusting the network confirms first, then shows the QR and URL": 1,
     "module-actions.spec.ts › Environments in API opens the Variables tab": 1,
     "module-actions.spec.ts › Import in API picks Postman files; in Databases it scans a DataGrip project": 1,
     "module-actions.spec.ts › New in API opens an HTTP request tab; New Alternate opens a gRPC one": 1,

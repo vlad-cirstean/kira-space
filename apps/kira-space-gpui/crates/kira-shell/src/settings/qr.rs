@@ -1,6 +1,8 @@
 //! A QR code of the app's own URL, painted as dark modules on a light square.
 
-use gpui::{Bounds, IntoElement, Styled as _, canvas, fill, point, px, size};
+use gpui::{
+    Bounds, IntoElement, ParentElement as _, Styled as _, canvas, div, fill, point, px, size,
+};
 use kira_ui::mark::mark;
 use qrcode::{Color, EcLevel, QrCode};
 
@@ -34,5 +36,6 @@ pub(super) fn qr(url: &str, label: String) -> Option<impl IntoElement> {
     )
     .size(px(SIDE))
     .flex_none();
-    Some(mark("mobile-access-qr", paint).data("label", label))
+    let code = div().child(mark("mobile-access-qr-code", paint));
+    Some(mark("mobile-access-qr", code).image(label))
 }
