@@ -20,10 +20,10 @@ use kira_wire::bridge;
 use kira_wire::model::{AdePatch, SettingsPatch};
 
 use super::PlanView;
-use super::menu::open_menu;
 use super::model::BandModel;
 use crate::confirm::{Question, Yes};
 use crate::text::{count, day_label};
+use kira_core::view::overlays::open_menu;
 
 /// What the menu of one band needs after the band is gone from the frame.
 #[derive(Clone)]
@@ -88,7 +88,7 @@ impl PlanView {
                 view.update(cx, |this, cx| this.change_day(&asked, &menu, cx));
             }),
         ];
-        open_menu(at, items, window, cx);
+        open_menu(window, at, items, cx);
     }
 
     fn change_day(&mut self, day: &Day, menu: &DayMenu, cx: &mut Context<Self>) {

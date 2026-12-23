@@ -88,6 +88,7 @@ impl PlanView {
         )
         .size(DialogSize::Sm)
         .destructive(question.danger)
+        .close_testid("ade-confirm-close")
         .instance(self.confirm.asked)
         .on_close(move |_, cx| close.update(cx, |this, cx| this.close_question(cx)))
         .body(div().child(text(question.body.clone())));

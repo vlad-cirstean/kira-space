@@ -10,7 +10,7 @@ use kira_core::dialogs::context_menu::{Entry, MenuItem, RadioOption, RadioRow};
 use kira_core::external;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
-use kira_core::view::overlays::OverlayRegistry;
+use kira_core::view::overlays::open_menu;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
@@ -28,19 +28,6 @@ fn entry(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Entry {
         id: id.into(),
         label: label.into(),
         ..Entry::default()
-    }
-}
-
-pub(super) fn open_menu(
-    at: Point<Pixels>,
-    items: Vec<MenuItem>,
-    window: &Window,
-    cx: &mut Context<PlanView>,
-) {
-    if let Some(overlays) = OverlayRegistry::of(window.window_handle().window_id(), cx) {
-        overlays
-            .menu
-            .update(cx, |menu, cx| menu.open_at(at, items, None, cx));
     }
 }
 
@@ -166,7 +153,7 @@ impl PlanView {
             day,
         };
         let items = self.card_items(&target, &model.today, cx);
-        open_menu(at, items, window, cx);
+        open_menu(window, at, items, cx);
         cx.notify();
     }
 
@@ -702,7 +689,7 @@ impl PlanView {
                 move |this, window, cx| this.ask_force_push(&branch, window, cx),
             ));
         }
-        open_menu(at, items, window, cx);
+        open_menu(window, at, items, cx);
     }
 }
 

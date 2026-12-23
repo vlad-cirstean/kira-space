@@ -98,6 +98,9 @@ impl PlanView {
                 cx,
             )
         });
+        field
+            .clone()
+            .update(cx, |field, cx| field.focus(window, cx));
         self.renaming = Some((task_id, Some(field)));
     }
 
