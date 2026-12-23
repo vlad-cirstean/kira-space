@@ -94,7 +94,7 @@ impl Clock {
     }
 
     /// Anchors the clock to `wall` when it is over [`DRIFT`] away.
-    fn follow(wall: Timestamp, cx: &mut App) -> bool {
+    pub(crate) fn follow(wall: Timestamp, cx: &mut App) -> bool {
         let off = wall.duration_since(Self::now(cx)).abs();
         if off <= DRIFT {
             return false;

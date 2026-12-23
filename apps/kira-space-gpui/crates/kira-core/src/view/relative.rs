@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use gpui::{Context, IntoElement, ParentElement as _, Render, Window, div};
+use gpui::{Context, IntoElement, ParentElement as _, Render, Subscription, Window, div};
 use kira_i18n::{Translator, format};
 use kira_ui::mark::{mark, text};
 use kira_ui::timer::Debounce;
@@ -44,6 +44,7 @@ pub struct RelativeTime {
     at_ms: i64,
     translator: Translator,
     timer: Debounce<Self>,
+    _clock: Subscription,
 }
 
 impl RelativeTime {
@@ -52,6 +53,11 @@ impl RelativeTime {
             at_ms,
             translator: Translator::new(Clock::locale(cx).clone()),
             timer: Debounce::new(Duration::ZERO),
+            // A clock moved to wall time after sleep leaves the running timer waiting too long.
+            _clock: cx.observe_global::<Clock>(|relative, cx| {
+                relative.schedule(cx);
+                cx.notify();
+            }),
         };
         relative.schedule(cx);
         relative
@@ -85,6 +91,9 @@ impl Render for RelativeTime {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
     use gpui::{AppContext as _, TestAppContext};
 
     use super::*;
@@ -113,5 +122,14 @@ mod tests {
         cx.executor().advance_clock(Duration::from_secs(2 * 3600));
         cx.run_until_parked();
         assert_eq!(read(cx), "2h ago");
+
+        // A sleep: the clock jumps, and the view is told at once.
+        let told = Rc::new(Cell::new(false));
+        let seen = told.clone();
+        let _subscription = cx.update(|cx| cx.observe(&relative, move |_, _| seen.set(true)));
+        let wall = jiff::Timestamp::from_second(1_000_000 + 4 * 24 * 3600).unwrap();
+        cx.update(|cx| Clock::follow(wall, cx));
+        cx.run_until_parked();
+        assert!(told.get());
     }
 }
