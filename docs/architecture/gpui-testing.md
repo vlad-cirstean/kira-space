@@ -113,3 +113,21 @@ checked, text, colour and disabled come from the drawn element.
 - A call no mock answers fails the test at teardown.
 - `toBeVisible` needs a non-empty box with a non-empty `clip`: an element scrolled out of sight is not visible here,
   though Playwright accepts it. Actions scroll into view first.
+
+## Converting and locking specs
+
+- `bun scripts/spec-conversion/codemod.ts [--dry] (--all | <file>...)` rewrites types, waits, part selectors,
+  focus polls and browser reads. It changes how a value is read, never what is claimed. It prints `residue` (hand
+  work) and `web-only` (tests that need a fate) lines. Every `'REASON?'` it writes needs a real reason.
+- `bun scripts/spec-conversion/compare.ts <base> [file...]` fails on a claim that is lost or changed against
+  `<base>`. A `note` line is for a reader to check. Run it on every converted file.
+- `bun scripts/spec-conversion/phoneGraph.ts <file>...` fails for a file the phone build bundles. A new test id or
+  a moved constant stays out of those.
+- check-conventions N28 (`scripts/checks/specNeutral.ts`) refuses browser access, class, tag and XPath selectors
+  and `'REASON?'` in a spec. An unconverted file has a lower-only hit count in `baselines/n28.json`.
+- `scripts/checks/specLock.ts` holds the blob id of each spec and of the files that decide what a spec proves
+  (`baselines/spec-lock.json`). Without that file nothing is locked; `--write` locks the first time, `--row
+  "<reason>"` records a later change. Rows are append-only and their commit holds only locked files.
+- `bun scripts/checks/gpuiPending.ts <report.json> [--update] [--full]` compares a Playwright JSON report with
+  `baselines/gpui-pending.json`. A key is `<file under tests/ui> › <describe titles> › <title>`. The list only
+  shrinks; `--full` also drops keys the run did not reach.
