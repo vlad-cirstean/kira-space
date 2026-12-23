@@ -66,18 +66,20 @@ test('a Later shelf row leads with the slot and shows the status cell', async ({
 
 const heads = (page: UiPage) => page.locator(`${t('ade-card')} ${t('ade-card-head')}`);
 
-test('a task card has a 1px edge in its colour (no left rail) and a head band in its colour, branch rows stay on the plan ground', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const { window: page } = await openPlan(relaunch, [
-    {
-      channel: IPC.adeTaskBoard,
-      response: adeBoard((b) => {
-        const deps = b.tasks.find((x) => x.id === 'T_deps');
-        if (deps) Object.assign(deps, { kind: 'parked' });
-      }),
-    },
-  ]);
+const parkedDeps = () => [
+  {
+    channel: IPC.adeTaskBoard,
+    response: adeBoard((b) => {
+      const deps = b.tasks.find((x) => x.id === 'T_deps');
+      if (deps) Object.assign(deps, { kind: 'parked' });
+    }),
+  },
+];
+
+test('a task card has a head band in its colour, branch rows stay on the plan ground', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, parkedDeps());
   await page.locator(t('ade-load-all')).click();
   const planBg = await style(page.locator(t('ade-plan')), 'background-color');
   const readCard = async (e: UiLocator) => {
@@ -86,16 +88,6 @@ test('a task card has a 1px edge in its colour (no left rail) and a head band in
     const hasHead = (await head.count()) > 0;
     return {
       id: await e.getAttribute('data-task-id'),
-      current: (await e.getAttribute('aria-current')) === 'true',
-      left: await style(e, 'border-left-width'),
-      right: await style(e, 'border-right-width'),
-      bottom: await style(e, 'border-bottom-width'),
-      top: await style(e, 'border-top-width'),
-      topStyle: await style(e, 'border-top-style'),
-      topColor: await style(e, 'border-top-color'),
-      band: await style(e, '--band'),
-      outline: await style(e, 'outline-style'),
-      leftColor: await style(e, 'border-left-color'),
       bg: await style(e, 'background-color'),
       headBg: hasHead ? await style(head.first(), 'background-color') : '',
       rowBg: (await row.count()) > 0 ? await style(row, 'background-color') : planBg,
@@ -103,15 +95,10 @@ test('a task card has a 1px edge in its colour (no left rail) and a head band in
       swatches: await e.locator(t('ade-task-swatch')).count(),
     };
   };
-  const read = async () => Promise.all((await page.locator(t('ade-card')).all()).map(readCard));
   await page.mouse.move(2, 2);
-  const cards = await read();
+  const cards = await Promise.all((await page.locator(t('ade-card')).all()).map(readCard));
   expect(cards.length).toBeGreaterThan(0);
   for (const c of cards) {
-    expect([c.top, c.right, c.bottom, c.left]).toEqual(['1px', '1px', '1px', '1px']);
-    expect(c.topColor).toBe(c.current ? 'rgb(212, 212, 216)' : bandOfTask(c.id as string).rest);
-    expect(c.leftColor).toBe(c.topColor);
-    expect(c.band).not.toBe('');
     expect(c.bg).toBe(planBg);
     expect(c.rowBg).toBe(planBg);
     expect(c.marks).toBe(0);
@@ -123,16 +110,48 @@ test('a task card has a 1px edge in its colour (no left rail) and a head band in
     'background-color',
     bandOfTask('T_bill').rest,
   );
-  for (const c of cards) expect(c.topStyle).toBe('solid');
   await expect(
     page.locator(`${card('T_deps')} ${t('ade-tag')}[data-kind="noTracking"]`),
   ).toHaveCount(1);
-  const before = cards.find((c) => c.id === 'T_bill');
   await page.locator(head('T_bill')).hover();
   await expect(page.locator(head('T_bill'))).toHaveCSS(
     'background-color',
     bandOfTask('T_bill').hover,
   );
+  await page.locator(head('T_bill')).click();
+  await expect(page.locator(card('T_bill'))).toHaveAttribute('aria-current', 'true');
+});
+
+test('a task card has a 1px edge in its colour (no left rail) and no outline', {
+  tag: '@web',
+}, async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, parkedDeps());
+  await page.locator(t('ade-load-all')).click();
+  const readCard = async (e: UiLocator) => ({
+    id: await e.getAttribute('data-task-id'),
+    current: (await e.getAttribute('aria-current')) === 'true',
+    left: await style(e, 'border-left-width'),
+    right: await style(e, 'border-right-width'),
+    bottom: await style(e, 'border-bottom-width'),
+    top: await style(e, 'border-top-width'),
+    topStyle: await style(e, 'border-top-style'),
+    topColor: await style(e, 'border-top-color'),
+    band: await style(e, '--band'),
+    outline: await style(e, 'outline-style'),
+    leftColor: await style(e, 'border-left-color'),
+  });
+  const read = async () => Promise.all((await page.locator(t('ade-card')).all()).map(readCard));
+  await page.mouse.move(2, 2);
+  const cards = await read();
+  expect(cards.length).toBeGreaterThan(0);
+  for (const c of cards) {
+    expect([c.top, c.right, c.bottom, c.left]).toEqual(['1px', '1px', '1px', '1px']);
+    expect(c.topColor).toBe(c.current ? 'rgb(212, 212, 216)' : bandOfTask(c.id as string).rest);
+    expect(c.leftColor).toBe(c.topColor);
+    expect(c.band).not.toBe('');
+  }
+  for (const c of cards) expect(c.topStyle).toBe('solid');
+  const before = cards.find((c) => c.id === 'T_bill');
   await page.locator(head('T_bill')).click();
   await expect(page.locator(card('T_bill'))).toHaveAttribute('aria-current', 'true');
   const after = (await read()).find((c) => c.id === 'T_bill');
@@ -158,8 +177,10 @@ test('card head buttons stay inside the card with the panel open', async ({ rela
   for (const card of await page.locator(t('ade-card')).all()) {
     const add = card.locator(`${t('ade-card-head')} ${t('ade-card-add')}`).last();
     if ((await add.count()) === 0) continue;
-    const [outer, inner] = [await card.boundingBox(), await add.boundingBox()];
-    if (outer && inner && inner.x + inner.width > outer.x + outer.width + 0.5) {
+    // The buttons show while the pointer is on the head.
+    await card.locator(t('ade-card-head')).first().hover();
+    const [outer, inner] = [await shownBox(card), await shownBox(add)];
+    if (inner.x + inner.width > outer.x + outer.width + 0.5) {
       overflow.push(await card.getAttribute('data-task-id'));
     }
   }
@@ -176,9 +197,11 @@ test('card head fits at a narrow plan pane', async ({ relaunch }) => {
   for (const card of await page.locator(t('ade-card')).all()) {
     for (const head of await card.locator(t('ade-card-head')).all()) {
       const add = head.locator(t('ade-card-add')).last();
-      const addBox = (await add.count()) > 0 ? await add.boundingBox() : null;
-      const headBox = await head.boundingBox();
-      const gap = addBox && headBox ? headBox.x + headBox.width - (addBox.x + addBox.width) : null;
+      // The buttons show while the pointer is on the head.
+      await head.hover();
+      const addBox = (await add.count()) > 0 ? await shownBox(add) : null;
+      const headBox = await shownBox(head);
+      const gap = addBox ? headBox.x + headBox.width - (addBox.x + addBox.width) : null;
       const { width: scrollWidth, clientWidth } = await scroll(head).read();
       const clipped = scrollWidth > clientWidth;
       const tight = gap !== null && gap < 8 - 1;
@@ -234,6 +257,13 @@ const LINE2_LAST = ' > :nth-child(2) > :nth-child(2) > :last-child';
 
 async function boxOf(loc: UiLocator) {
   return (await loc.count()) > 0 ? loc.first().boundingBox() : null;
+}
+
+/** A box to measure; a skipped element would pass the claim unseen. */
+async function shownBox(loc: UiLocator) {
+  const box = await boxOf(loc);
+  if (!box) throw new Error('nothing to measure: no box');
+  return box;
 }
 
 async function rightOf(loc: UiLocator): Promise<number | null> {
@@ -302,12 +332,6 @@ async function rowGeometry(page: UiPage) {
   for (const span of await page.locator(t('ade-span-row')).all()) {
     spanTitle.push((await boxOf(span.locator(':scope > :nth-child(2)')))?.x);
   }
-  let overflow = 0;
-  const named = page.locator(`${t('ade-card-title')}, ${t('ade-branch-name')}`);
-  for (const el of await named.all()) {
-    const { width, clientWidth } = await scroll(el).read();
-    if (width > clientWidth + 1 && (await style(el, 'text-overflow')) !== 'ellipsis') overflow++;
-  }
   return {
     title: heads.map((h) => h.title),
     spanTitle,
@@ -322,8 +346,18 @@ async function rowGeometry(page: UiPage) {
     name: rows.map((r) => r.name),
     tag: rows.map((r) => r.tag),
     rowH: rows.map((r) => r.rowH),
-    overflow,
   };
+}
+
+/** Titles and branch names that are cut without an ellipsis. */
+async function unmarkedCuts(page: UiPage): Promise<number> {
+  let cuts = 0;
+  const named = page.locator(`${t('ade-card-title')}, ${t('ade-branch-name')}`);
+  for (const el of await named.all()) {
+    const { width, clientWidth } = await scroll(el).read();
+    if (width > clientWidth + 1 && (await style(el, 'text-overflow')) !== 'ellipsis') cuts++;
+  }
+  return cuts;
 }
 
 // Layout only. Heads and branch rows share fixed column tracks; hover never moves a box.
@@ -334,21 +368,29 @@ const gridBoard = adeBoard((b) => {
   Object.assign(b.tasks.find((x) => x.id === 'T_notif') ?? {}, { title: 'Fix' });
 });
 
+async function openColumns(
+  relaunch: Parameters<typeof openPlan>[0],
+  width: number,
+  height: number,
+  open: string,
+): Promise<UiPage> {
+  const widened = { ...defaultLayout, panel: { ...defaultLayout.panel, ade: { width: 340 } } };
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskBoard, response: gridBoard },
+    ...(open ? [] : [{ channel: IPC.layoutGetAll, response: widened }]),
+  ]);
+  await page.setViewportSize({ width, height });
+  await page.locator(t('ade-load-all')).click();
+  if (open) await page.locator(head(open)).click();
+  return page;
+}
+
 for (const [name, width, height, open] of [
   ['the widened list', 1440, 1000, ''],
   ['the open-task list', 1280, 900, 'T_cart'],
 ] as const) {
-  test(`plan rows keep fixed columns and hover never reflows (${name})`, { tag: '@web' }, async ({
-    relaunch,
-  }) => {
-    const widened = { ...defaultLayout, panel: { ...defaultLayout.panel, ade: { width: 340 } } };
-    const { window: page } = await openPlan(relaunch, [
-      { channel: IPC.adeTaskBoard, response: gridBoard },
-      ...(open ? [] : [{ channel: IPC.layoutGetAll, response: widened }]),
-    ]);
-    await page.setViewportSize({ width, height });
-    await page.locator(t('ade-load-all')).click();
-    if (open) await page.locator(head(open)).click();
+  test(`plan rows keep fixed columns and hover never reflows (${name})`, async ({ relaunch }) => {
+    const page = await openColumns(relaunch, width, height, open);
 
     const geo = await rowGeometry(page);
     const same = (xs: (number | null | undefined)[]) => {
@@ -375,36 +417,12 @@ for (const [name, width, height, open] of [
     expect(geo.keys.T_search?.text).toBe('SRCH-41');
     expect(geo.keys.T_notif?.text).toBeNull();
     expect(geo.keys.T_bill?.text).toBeNull();
-    const longGeo = await keyGeometry(
-      page.locator(head('T_cart')),
-      t('ade-card-title'),
-      t('ade-task-key'),
-    );
-    const shortGeo = await keyGeometry(
-      page.locator(head('T_search')),
-      t('ade-card-title'),
-      t('ade-task-key'),
-    );
-    for (const g of [longGeo, shortGeo]) {
-      expect(g.key).not.toBeNull();
-      expect(g.keyAfterTitle).toBe(true);
-      expect(g.keyClipped).toBe(false);
-    }
-    // The key keeps its spot whatever the title length: same inset from the head's right edge.
-    const inset = (g: typeof longGeo) => g.root.right - (g.key?.right ?? 0);
-    expect(Math.abs(inset(longGeo) - inset(shortGeo))).toBeLessThanOrEqual(1);
-    // The wide list has room for the whole title; the open-task list cuts it before the key.
-    if (open) expect(longGeo.titleEllipsed).toBe(true);
-    expect(longGeo.title.right).toBeLessThanOrEqual((longGeo.key?.x ?? 0) + 1);
-    const timeRight = await rightOf(page.locator(`${head('T_search')}${LINE2_LAST}`));
-    expect(Math.abs((shortGeo.key?.right ?? 0) - (timeRight ?? -99))).toBeLessThanOrEqual(1);
     for (const k of Object.values(geo.keys)) expect(k.clipped).toBe(false);
     same(geo.meta);
     same(geo.name);
     same(geo.tag);
     expect(new Set(geo.headH)).toEqual(new Set([44]));
     for (const h of geo.rowH) expect([28, 44]).toContain(Math.round(h ?? 0));
-    expect(geo.overflow).toBe(0);
 
     const rounded = async (sel: string) => {
       const b = await boxOf(page.locator(sel));
@@ -432,5 +450,35 @@ for (const [name, width, height, open] of [
     expect((add?.x ?? 0) + (add?.width ?? 0)).toBeLessThanOrEqual((searchKey?.x ?? 0) + 1);
     await page.locator(`${t('ade-branch-row')}[data-branch-id="b_auth"]`).hover();
     expect(await boxes()).toEqual(before);
+  });
+
+  test(`a plan head keeps its key whole beside the title (${name})`, { tag: '@web' }, async ({
+    relaunch,
+  }) => {
+    const page = await openColumns(relaunch, width, height, open);
+    const longGeo = await keyGeometry(
+      page.locator(head('T_cart')),
+      t('ade-card-title'),
+      t('ade-task-key'),
+    );
+    const shortGeo = await keyGeometry(
+      page.locator(head('T_search')),
+      t('ade-card-title'),
+      t('ade-task-key'),
+    );
+    for (const g of [longGeo, shortGeo]) {
+      expect(g.key).not.toBeNull();
+      expect(g.keyAfterTitle).toBe(true);
+      expect(g.keyClipped).toBe(false);
+    }
+    // The key keeps its spot whatever the title length: same inset from the head's right edge.
+    const inset = (g: typeof longGeo) => g.root.right - (g.key?.right ?? 0);
+    expect(Math.abs(inset(longGeo) - inset(shortGeo))).toBeLessThanOrEqual(1);
+    // The wide list has room for the whole title; the open-task list cuts it before the key.
+    if (open) expect(longGeo.titleEllipsed).toBe(true);
+    expect(longGeo.title.right).toBeLessThanOrEqual((longGeo.key?.x ?? 0) + 1);
+    const timeRight = await rightOf(page.locator(`${head('T_search')}${LINE2_LAST}`));
+    expect(Math.abs((shortGeo.key?.right ?? 0) - (timeRight ?? -99))).toBeLessThanOrEqual(1);
+    expect(await unmarkedCuts(page)).toBe(0);
   });
 }

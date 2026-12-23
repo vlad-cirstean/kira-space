@@ -31,6 +31,11 @@ const CONTROL: ControlSnapshot[] = [
   ...FIXTURE.control,
 ];
 
+// Heights at the default font size.
+const CONTROL_H = 22;
+const CONTROL_H_LG = 26;
+const BAR_H = 34;
+
 async function connectAndOpenGrid(page: UiPage): Promise<void> {
   await connectAndExpand(page, 'Sizing DB');
 
@@ -55,6 +60,16 @@ function rootVar(page: UiPage, name: string): Promise<number> {
     name,
   );
 }
+
+test('the control height variables hold the sizes the boxes are held to', { tag: '@web' }, async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch();
+  await expect(page.locator('[data-testid="open-settings"]')).toBeVisible();
+  expect(await rootVar(page, '--kira-control-h')).toBeCloseTo(CONTROL_H, 0);
+  expect(await rootVar(page, '--kira-control-h-lg')).toBeCloseTo(CONTROL_H_LG, 0);
+  expect(await rootVar(page, '--kira-bar-h')).toBeCloseTo(BAR_H, 0);
+});
 
 async function expectFocusRing(el: UiLocator): Promise<void> {
   const readStyle = async () => ({
@@ -90,45 +105,39 @@ async function focusViaTabFrom(
   );
 }
 
-test('every control in the pager toolbar row is one height, equal to --kira-control-h', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('every control in the pager toolbar row is one height, equal to --kira-control-h', async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
-
-  const controlH = await rootVar(page, '--kira-control-h');
-  expect(controlH).toBeGreaterThan(0);
 
   const pageInputHeight = await page
     .locator('[data-testid="pager-page-input"]')
     .boundingBox()
     .then((b) => b?.height ?? Number.NaN);
-  expect(pageInputHeight).toBeCloseTo(controlH, 0);
+  expect(pageInputHeight).toBeCloseTo(CONTROL_H, 0);
 
   for (const testid of ['pager-first', 'pager-prev', 'pager-next', 'pager-last']) {
     const height = await page
       .locator(`[data-testid="${testid}"]`)
       .boundingBox()
       .then((b) => b?.height ?? Number.NaN);
-    expect(height).toBeCloseTo(controlH, 0);
+    expect(height).toBeCloseTo(CONTROL_H, 0);
   }
 
   const searchHeight = await page
     .locator('[data-testid="toolbar-search"]')
     .boundingBox()
     .then((b) => b?.height ?? Number.NaN);
-  expect(searchHeight).toBeCloseTo(controlH, 0);
+  expect(searchHeight).toBeCloseTo(CONTROL_H, 0);
 });
 
-test('the .md control family in SettingsDialog is one height, equal to --kira-control-h-lg', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('the .md control family in SettingsDialog is one height, equal to --kira-control-h-lg', async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch();
   await page.click('[data-testid="open-settings"]');
   await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
-
-  const controlHLg = await rootVar(page, '--kira-control-h-lg');
-  expect(controlHLg).toBeGreaterThan(0);
 
   const fontSizeInputHeight = await page
     .locator('[data-slot="input-group"]')
@@ -136,13 +145,13 @@ test('the .md control family in SettingsDialog is one height, equal to --kira-co
     .last()
     .boundingBox()
     .then((b) => b?.height ?? Number.NaN);
-  expect(fontSizeInputHeight).toBeCloseTo(controlHLg, 0);
+  expect(fontSizeInputHeight).toBeCloseTo(CONTROL_H_LG, 0);
 
   const saveHeight = await page
     .locator('[data-testid="settings-save"]')
     .boundingBox()
     .then((b) => b?.height ?? Number.NaN);
-  expect(saveHeight).toBeCloseTo(controlHLg, 0);
+  expect(saveHeight).toBeCloseTo(CONTROL_H_LG, 0);
 });
 
 test('the role layer changes no rendered control height at the default font size', async ({
@@ -178,14 +187,11 @@ test('the role layer changes no rendered control height at the default font size
   expect(pChipHeight).toBeCloseTo(18, 0);
 });
 
-test('the view-head band and the toolbar beneath it report the same height (F2(c) closed)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('the view-head band and the toolbar beneath it report the same height (F2(c) closed)', async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
-
-  const barH = await rootVar(page, '--kira-bar-h');
-  expect(barH).toBeGreaterThan(0);
 
   const viewHeadHeight = await page
     .locator('[data-testid="view-head"]')
@@ -193,35 +199,30 @@ test('the view-head band and the toolbar beneath it report the same height (F2(c
     .last()
     .boundingBox()
     .then((b) => b?.height);
-  expect(viewHeadHeight).toBeCloseTo(barH, 0);
+  expect(viewHeadHeight).toBeCloseTo(BAR_H, 0);
 
   const toolbarHeight = await page
     .locator('[data-testid="data-toolbar"]')
     .boundingBox()
     .then((b) => b?.height ?? Number.NaN);
-  expect(toolbarHeight).toBeCloseTo(barH, 0);
+  expect(toolbarHeight).toBeCloseTo(BAR_H, 0);
 });
 
-test('the HTTP request pane toggle sits at --kira-control-h (P117 A1)', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('the HTTP request pane toggle sits at --kira-control-h (P117 A1)', async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await openHttpModeAndNewRequest(page);
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
-
-  const controlH = await rootVar(page, '--kira-control-h');
-  expect(controlH).toBeGreaterThan(0);
 
   const height = await page
     .locator('[data-testid="http-request-pane-params"]')
     .boundingBox()
     .then((b) => b?.height ?? Number.NaN);
-  expect(height).toBeCloseTo(controlH, 0);
+  expect(height).toBeCloseTo(CONTROL_H, 0);
 });
 
-test('the variables filter sits at --kira-control-h, and New environment never clips (P117 A2)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('the variables filter sits at --kira-control-h, and New environment never clips (P117 A2)', async ({
+  relaunch,
+}) => {
   const ENVIRONMENTS = [
     {
       id: 'env-1',
@@ -241,14 +242,13 @@ test('the variables filter sits at --kira-control-h, and New environment never c
   await page.click('[data-testid="api-environments"]');
   await expect(page.locator('[data-testid="variables-matrix"]')).toBeVisible();
 
-  const controlH = await rootVar(page, '--kira-control-h');
   const filterHeight = await page
     .locator('[data-slot="search-field"]')
     .filter({ has: page.locator('[data-testid="variables-filter"]') })
     .last()
     .boundingBox()
     .then((b) => b?.height ?? Number.NaN);
-  expect(filterHeight).toBeCloseTo(controlH, 0);
+  expect(filterHeight).toBeCloseTo(CONTROL_H, 0);
 
   const newEnvBox = await page.locator('[data-testid="matrix-new-env"]').boundingBox();
   const viewBox = await page.locator('[data-testid="variables-matrix"]').boundingBox();
@@ -344,26 +344,29 @@ test('the page-size picker renders as one connected segmented row (P121 S23, P26
   expect(Math.abs(secondBox.x - (firstBox.x + firstBox.width))).toBeLessThanOrEqual(1);
 });
 
-test('the HTTP request pane toggle items are rounded, at 22px (P121 S14)', { tag: '@web' }, async ({
+const PANE_ITEMS = ['params', 'headers', 'body', 'settings'].map(
+  (pane) => `[data-testid="http-request-pane-${pane}"]`,
+);
+
+test('the HTTP request pane toggle items are 22px tall (P121 S14)', async ({ relaunch }) => {
+  const { window: page } = await relaunch();
+  await openHttpModeAndNewRequest(page);
+  await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
+
+  for (const item of PANE_ITEMS) {
+    expect((await page.locator(item).boundingBox())?.height).toBeCloseTo(CONTROL_H, 0);
+  }
+});
+
+test('the HTTP request pane toggle items are rounded (P121 S14)', { tag: '@web' }, async ({
   relaunch,
 }) => {
   const { window: page } = await relaunch();
   await openHttpModeAndNewRequest(page);
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
 
-  for (const testid of [
-    'http-request-pane-params',
-    'http-request-pane-headers',
-    'http-request-pane-body',
-    'http-request-pane-settings',
-  ]) {
-    const item = page.locator(`[data-testid="${testid}"]`);
-    const style = {
-      radius: await uiStyle(item, 'border-radius'),
-      height: (await item.boundingBox())?.height,
-    };
-    expect(style.radius).toBe('4px');
-    expect(style.height).toBeCloseTo(22, 0);
+  for (const item of PANE_ITEMS) {
+    expect(await uiStyle(page.locator(item), 'border-radius')).toBe('4px');
   }
 });
 
@@ -401,9 +404,7 @@ test('the row-density ToggleGroup keeps a connected outline with 4px outer corne
   expect(box?.height).toBeCloseTo(26, 0);
 });
 
-test('console result tabs render at tab-strip size, 2px strip gap (P121 T4)', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+async function openTwoResultTabs(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch']) {
   const CONNECTION_ID = 'conn-p121-console';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Console Sizing DB', 'blue');
   const CONSOLE_FIXTURE = orderItemsFixture(CONNECTION_ID);
@@ -431,12 +432,14 @@ test('console result tabs render at tab-strip size, 2px strip gap (P121 T4)', {
   const resultTabs = consoleView.locator('[data-testid="console-result-tab"]');
   await expect(resultTabs).toHaveCount(2);
 
-  const style = {
-    height: (await resultTabs.nth(0).boundingBox())?.height,
-    fontSize: await uiStyle(resultTabs.nth(0), 'font-size'),
-  };
-  expect(style.height).toBeCloseTo(26, 0);
-  expect(style.fontSize).toBe('12px');
+  return resultTabs;
+}
+
+test('console result tabs render at tab-strip size, 2px strip gap (P121 T4)', async ({
+  relaunch,
+}) => {
+  const resultTabs = await openTwoResultTabs(relaunch);
+  expect((await resultTabs.nth(0).boundingBox())?.height).toBeCloseTo(CONTROL_H_LG, 0);
 
   const [firstBox, secondBox] = await Promise.all([
     resultTabs.nth(0).boundingBox(),
@@ -444,6 +447,13 @@ test('console result tabs render at tab-strip size, 2px strip gap (P121 T4)', {
   ]);
   if (!firstBox || !secondBox) throw new Error('expected both result tabs to be measurable');
   expect(secondBox.x - (firstBox.x + firstBox.width)).toBeCloseTo(2, 0);
+});
+
+test('console result tabs use the tab-strip type size (P121 T4)', { tag: '@web' }, async ({
+  relaunch,
+}) => {
+  const resultTabs = await openTwoResultTabs(relaunch);
+  expect(await uiStyle(resultTabs.nth(0), 'font-size')).toBe('12px');
 });
 
 test('the first document tab sits vertically centred in the tab-strip bar (P121 T1)', async ({

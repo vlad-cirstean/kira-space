@@ -2,6 +2,7 @@ import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem } from '@workbench/testing/ui/approvals';
 import type { UiPage } from '@workbench/testing/ui/driver/api';
 import { part } from '@workbench/testing/ui/driver/parts';
+import { scroll } from '@workbench/testing/ui/driver/web';
 import { webLocator } from '@workbench/testing/ui/webOnly';
 import { contract } from '../../support/contract';
 
@@ -106,11 +107,10 @@ export async function scrollBodyToEnd(page: UiPage): Promise<{
   scrollable: boolean;
   scrollTop: number;
 }> {
-  return webLocator(page.locator(DIALOG_BODY)).evaluate((el) => {
-    const scrollable = el.scrollHeight > el.clientHeight;
-    el.scrollTop = el.scrollHeight;
-    return { scrollable, scrollTop: el.scrollTop };
-  });
+  const body = scroll(page.locator(DIALOG_BODY));
+  const before = await body.read();
+  await body.to({ top: before.height });
+  return { scrollable: before.height > before.clientHeight, scrollTop: (await body.read()).top };
 }
 
 export function editorOverflows(page: UiPage): Promise<number[]> {

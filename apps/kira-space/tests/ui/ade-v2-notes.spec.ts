@@ -3,7 +3,6 @@ import {
   part,
   scroll,
   selectedText,
-  style,
   test,
   type UiLocator,
   type UiPage,
@@ -316,9 +315,16 @@ test('contract: a long note shows its first lines; Show more expands it and the 
   await expect(more).toHaveText('Show more');
 });
 
-test('contract: short notes show in full with no Show more; entries sit close', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('a note entry is padded 6px', { tag: '@web' }, async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [chainSnapshot('T_alerts')]);
+  await openActivity(page);
+  const first = page.locator(`${t('ade-task-chain')} [data-kind="handover"]`).first();
+  await expect(first).toHaveCSS('padding-top', '6px');
+});
+
+test('contract: short notes show in full with no Show more; entries sit close', async ({
+  relaunch,
+}) => {
   const { window: page } = await openPlan(relaunch, [chainSnapshot('T_alerts')]);
   await openActivity(page);
   await expect(page.locator(t('ade-handover-more'))).toHaveCount(0);
@@ -330,10 +336,8 @@ test('contract: short notes show in full with no Show more; entries sit close', 
   const geometry = {
     headerInset: (await left(header)) - (await left(first)),
     bodyInset: (await left(body)) - (await left(first)),
-    paddingTop: await style(first, 'padding-top'),
   };
   expect(Math.abs(geometry.bodyInset - geometry.headerInset)).toBeLessThanOrEqual(1);
-  expect(geometry.paddingTop).toBe('6px');
   const boxes = await Promise.all(
     (await cards.all()).map(async (e) => {
       const r = await e.boundingBox();

@@ -114,9 +114,7 @@ test('contract: after the clear the pane is empty', async ({ relaunch }) => {
   await expect(page.locator('[data-testid="settings-kept-clear-all"]')).toHaveCount(0);
 });
 
-test('contract: the retention setting is sent as the recorded patch', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('contract: the retention setting is sent as the recorded patch', async ({ relaunch }) => {
   const set = contract<unknown>(SC, 'args:SettingsService.Set#retention');
   const { window: page, control } = await relaunch({
     control: [
@@ -133,7 +131,8 @@ test('contract: the retention setting is sent as the recorded patch', { tag: '@w
   await openKeptPane(page);
   const field = page.locator('[data-testid="settings-kept-retention"]');
   await field.fill('5');
-  await field.blur();
+  // Leaving the field commits it.
+  await field.press('Tab');
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.settingsSet)?.args)
     .toEqual(set);

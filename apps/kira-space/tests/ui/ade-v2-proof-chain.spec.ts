@@ -154,7 +154,7 @@ test('contract: the markdown step draws inline', async ({ relaunch }) => {
   await expect(diagram.getByText('Check').first()).toBeVisible();
 });
 
-test('the markdown step draws at full height', { tag: '@web' }, async ({ relaunch }) => {
+test('the markdown step draws at full height', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), markdownStep]);
   await openChain(page);
   await expandProof(page);
@@ -169,6 +169,12 @@ test('the markdown step draws at full height', { tag: '@web' }, async ({ relaunc
   };
   expect(fit.clipped).toBe(false);
   expect(fit.height).toBeGreaterThanOrEqual(fit.svg);
+});
+
+test('the markdown step does not hide its overflow', { tag: '@web' }, async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, [proofsSnapshot(proofs()), markdownStep]);
+  await openChain(page);
+  await expandProof(page);
   await expect(page.locator(t('ade-proof-markdown'))).not.toHaveCSS('overflow', 'hidden');
 });
 

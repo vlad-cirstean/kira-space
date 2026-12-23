@@ -79,9 +79,7 @@ const TAGGED = [
   rootRow(SHA_B, 'A second commit', { decoration: [{ kind: 'tag', name: 'v1' }] }),
 ];
 
-test('the grid has the four columns and no SHA cell, and the date column fits its widest rendering', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('the grid has the four columns and no SHA cell', async ({ relaunch }) => {
   const page = await bootGrid(relaunch, ONE);
 
   const headers = page.locator(`${grid} ${part('grid-header-column')}`);
@@ -92,7 +90,10 @@ test('the grid has the four columns and no SHA cell, and the date column fits it
   await expect(row(page, 0).locator(part('grid-cell-message'))).toContainText(
     'Add the graph column fixture',
   );
+});
 
+test('the date column fits its widest rendering', { tag: '@web' }, async ({ relaunch }) => {
+  const page = await bootGrid(relaunch, ONE);
   const { cellWidth, widest } = await webEval(
     row(page, 0).locator(part('grid-cell-date')).first(),
     (span) => {
@@ -137,10 +138,8 @@ test('a decorated row is a plain row plus the badge line, and each graph node si
   }
 });
 
-test('Git graph font size scales grid text and row height', { tag: '@web' }, async ({
-  relaunch,
-}) => {
-  const page = await bootGrid(relaunch, TAGGED, {
+function bootLargeFont(relaunch: Relaunch) {
+  return bootGrid(relaunch, TAGGED, {
     control: [
       ...PORT_CONTROL,
       {
@@ -149,10 +148,18 @@ test('Git graph font size scales grid text and row height', { tag: '@web' }, asy
       },
     ],
   });
-  await expect(row(page, 1)).toBeVisible();
+}
 
+test('Git graph font size scales grid text', { tag: '@web' }, async ({ relaunch }) => {
+  const page = await bootLargeFont(relaunch);
+  await expect(row(page, 1)).toBeVisible();
   const fontSize = await uiStyle(row(page, 0).locator(part('grid-cell-message')), 'font-size');
   expect(fontSize).toBe('20px');
+});
+
+test('Git graph font size scales row height', async ({ relaunch }) => {
+  const page = await bootLargeFont(relaunch);
+  await expect(row(page, 1)).toBeVisible();
   const height = (n: number) =>
     row(page, n)
       .boundingBox()
@@ -183,9 +190,7 @@ test('one click opens the detail pane, a second on the same row closes it', asyn
   await expect(detail(page)).toHaveCount(0);
 });
 
-test('every cell shows a pointer cursor, and clicking the date cell leaves its text alone', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('every cell shows a pointer cursor', { tag: '@web' }, async ({ relaunch }) => {
   const page = await bootGrid(relaunch, ONE);
   await expect(row(page, 0)).toHaveCSS('cursor', 'pointer');
   await expect(row(page, 0).locator(part('grid-cell-message')).first()).toHaveCSS(
@@ -194,6 +199,11 @@ test('every cell shows a pointer cursor, and clicking the date cell leaves its t
   );
   const date = row(page, 0).locator(part('grid-cell-date')).first();
   await expect(date).toHaveCSS('cursor', 'pointer');
+});
+
+test('clicking the date cell leaves its text alone', async ({ relaunch }) => {
+  const page = await bootGrid(relaunch, ONE);
+  const date = row(page, 0).locator(part('grid-cell-date')).first();
   const before = await date.textContent();
 
   await date.click();

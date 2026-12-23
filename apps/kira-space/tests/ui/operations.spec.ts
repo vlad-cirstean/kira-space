@@ -1,6 +1,10 @@
 import type { ContractJson } from '@workbench/testing/ui/contract';
-import { clipboardWrites, recordClipboard } from '@workbench/testing/ui/webOnly';
-import { expect, style, test } from './fixtures';
+import {
+  clipboardWrites,
+  lastClipboardWrite,
+  recordClipboard,
+} from '@workbench/testing/ui/webOnly';
+import { expect, type Relaunch, style, test, type UiPage } from './fixtures';
 import { contract } from './support/contract';
 import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
@@ -281,7 +285,7 @@ test('an expanded failed op keeps the newlines of its error and stderr, and seve
   await expect(window.locator('[data-testid="op-detail"]')).toHaveCount(1);
 });
 
-test('Copy details and Copy error write the clipboard', { tag: '@web' }, async ({ relaunch }) => {
+async function openFailedOp(relaunch: Relaunch) {
   const rec = opRecord({
     id: 'op-copy',
     status: 'error',
@@ -298,20 +302,37 @@ test('Copy details and Copy error write the clipboard', { tag: '@web' }, async (
     ],
   });
   const { window } = await openDock(relaunch, [rec]);
+  return window;
+}
+
+const menuCopy = async (window: UiPage, name: string) => {
+  await window.locator('[data-testid="op-row"]').first().click({ button: 'right' });
+  await window.getByRole('menuitem', { name }).click();
+};
+
+test('Copy details and Copy error write the clipboard', async ({ relaunch }) => {
+  const window = await openFailedOp(relaunch);
   await recordClipboard(window);
-  const clip = () => clipboardWrites(window);
+  const last = () => lastClipboardWrite(window);
 
-  await window.locator('[data-testid="op-row"]').first().click({ button: 'right' });
-  await window.getByRole('menuitem', { name: 'Copy details' }).click();
-  await expect.poll(clip).toHaveLength(1);
-  expect((await clip())[0]).toContain('git branch feat main');
-  expect((await clip())[0]).toContain('git push');
-  expect((await clip())[0]).toContain('fatal: nope');
+  await menuCopy(window, 'Copy details');
+  for (const text of ['git branch feat main', 'git push', 'fatal: nope']) {
+    await expect.poll(last).toContain(text);
+  }
 
-  await window.locator('[data-testid="op-row"]').first().click({ button: 'right' });
-  await window.getByRole('menuitem', { name: 'Copy error' }).click();
-  await expect.poll(clip).toHaveLength(2);
-  expect((await clip())[1]).toBe('fatal: nope');
+  await menuCopy(window, 'Copy error');
+  await expect.poll(last).toBe('fatal: nope');
+});
+
+test('each copy action writes the clipboard once', { tag: '@web' }, async ({ relaunch }) => {
+  const window = await openFailedOp(relaunch);
+  await recordClipboard(window);
+  const count = async () => (await clipboardWrites(window)).length;
+
+  await menuCopy(window, 'Copy details');
+  await expect.poll(count).toBe(1);
+  await menuCopy(window, 'Copy error');
+  await expect.poll(count).toBe(2);
 });
 
 test('a repeated background failure shows its count', async ({ relaunch }) => {
@@ -412,15 +433,13 @@ test('status tabs, the module facet and Clear filters narrow and restore the lis
   await expect(window.locator('[data-testid="ops-filter"]')).toHaveValue('');
 });
 
-test('hovering a row shows Copy command, which writes the clipboard', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('hovering a row shows Copy command, which writes the clipboard', async ({ relaunch }) => {
   const { window } = await openDock(relaunch, [opRecord({ id: 'op-copy' })]);
   await recordClipboard(window);
   const row = window.locator('[data-testid="op-row"]').first();
   await row.hover();
   await row.locator('[data-testid="op-copy"]').click();
-  await expect.poll(() => clipboardWrites(window)).toEqual(['git branch feat main']);
+  await expect.poll(() => lastClipboardWrite(window)).toBe('git branch feat main');
 });
 
 test('a narrow window drops low-priority columns and keeps the command', async ({ relaunch }) => {

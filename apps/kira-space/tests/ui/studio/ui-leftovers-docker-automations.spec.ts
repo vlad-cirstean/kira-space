@@ -2,7 +2,7 @@ import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
 import { replaceCodeEditorText } from '@workbench/testing/ui/codeEditor';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, part, studioTest as test, type UiPage } from '../fixtures';
+import { expect, part, style, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
@@ -32,7 +32,11 @@ async function openLogs(page: UiPage, docker: Awaited<ReturnType<typeof dockerPa
   return (docker.calls('LogsOpen')[0].args as { streamId: string }).streamId;
 }
 
-test('docker logs: ANSI colour renders as styled spans', { tag: '@web' }, async ({ relaunch }) => {
+// The palette's colours for ANSI 31 and 32.
+const ANSI_RED = 'rgb(187, 0, 0)';
+const ANSI_GREEN = 'rgb(0, 187, 0)';
+
+test('docker logs: ANSI colour renders as styled spans', async ({ relaunch }) => {
   const { page, docker } = await dockerPage(relaunch);
   const streamId = await openLogs(page, docker);
   await emitWailsEvent(page, 'kira:docker:logs', {
@@ -42,10 +46,8 @@ test('docker logs: ANSI colour renders as styled spans', { tag: '@web' }, async 
   });
   const line = page.locator('[data-testid="docker-log-line"]').first();
   await expect(line).toContainText('red plain');
-  await expect(line.locator(`${part('ansi-span')}`, { hasText: 'red' }).first()).toHaveAttribute(
-    'style',
-    /color/,
-  );
+  const coloured = line.locator(`${part('ansi-span')}`, { hasText: 'red' }).first();
+  await expect.poll(() => style(coloured, 'color')).toBe(ANSI_RED);
 });
 
 test('docker logs: filter keeps matching lines and marks them', async ({ relaunch }) => {
@@ -151,7 +153,7 @@ test('run file dialog: Escape on unsaved edits asks to discard first', async ({ 
   await expect(dialog).toHaveCount(0);
 });
 
-test('contract: the run log keeps ANSI colour', { tag: '@web' }, async ({ relaunch }) => {
+test('contract: the run log keeps ANSI colour', async ({ relaunch }) => {
   const script = contract('schedule-confirm', 'CustomScriptsService.Create', {
     schema: customScriptSchema,
   });
@@ -186,10 +188,8 @@ test('contract: the run log keeps ANSI colour', { tag: '@web' }, async ({ relaun
   await page.locator('[data-testid="menu-item-open-run"]').click();
   const log = page.locator('[data-testid="script-run-view"] [data-testid="run-log"]');
   await expect(log).toContainText('green tail');
-  await expect(log.locator(`${part('ansi-span')}`, { hasText: 'green' }).first()).toHaveAttribute(
-    'style',
-    /color/,
-  );
+  const coloured = log.locator(`${part('ansi-span')}`, { hasText: 'green' }).first();
+  await expect.poll(() => style(coloured, 'color')).toBe(ANSI_GREEN);
 });
 
 test('tab strip: Alt+ArrowRight moves the focused tab one place', async ({ relaunch }) => {

@@ -327,9 +327,7 @@ test('hovering a resolved reference shows its value; hovering a secret never doe
 
 // A resolved `{{variable}}` in the body editors must not share the JSON keys' colour
 // (`--kira-syntax-property`); guards own colour, hover and completion.
-test('the request body: a resolved {{variable}} has a colour of its own, hovers, and completes', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+async function openVariableBody(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch']) {
   const CONTROL: ControlSnapshot[] = [
     {
       channel: IPC.tabsList,
@@ -352,6 +350,34 @@ test('the request body: a resolved {{variable}} has a colour of its own, hovers,
   const unknownSpan = body.locator(part('editor-var-unknown'));
   await expect(resolvedSpan).toHaveCount(1);
   await expect(unknownSpan).toHaveCount(1);
+  return { page, body, resolvedSpan, unknownSpan };
+}
+
+test('the request body: a resolved {{variable}} hovers and completes', async ({ relaunch }) => {
+  const { page, body, resolvedSpan } = await openVariableBody(relaunch);
+
+  const resolvedBox = await stableBoundingBox(resolvedSpan);
+  await page.mouse.move(
+    resolvedBox.x + resolvedBox.width / 2,
+    resolvedBox.y + resolvedBox.height / 2,
+  );
+  const hover = page.locator(part('editor-hover')).filter({ visible: true });
+  await expect(hover).toBeVisible();
+  await expect(hover).toContainText('api.example.com');
+
+  await body.locator(part('editor-lines')).click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('End');
+  await page.keyboard.type('"x": "{{base');
+  const tooltip = page.locator(part('suggest-widget')).filter({ visible: true });
+  await expect(tooltip).toBeVisible({ timeout: 5_000 });
+  await expect(tooltip).toContainText('base_url');
+});
+
+test('the request body: a resolved {{variable}} has a colour of its own', { tag: '@web' }, async ({
+  relaunch,
+}) => {
+  const { body, resolvedSpan, unknownSpan } = await openVariableBody(relaunch);
 
   // Auto-retrying `toHaveCSS`, not one-shot `evaluate()`: Monaco's debounced marker pass can
   // re-render spans after mount.
@@ -381,23 +407,6 @@ test('the request body: a resolved {{variable}} has a colour of its own, hovers,
     .not.toBe('');
   const resolvedColor = await uiStyle(resolvedSpan, 'color');
   expect(resolvedColor).not.toBe(keyColor);
-
-  const resolvedBox = await stableBoundingBox(resolvedSpan);
-  await page.mouse.move(
-    resolvedBox.x + resolvedBox.width / 2,
-    resolvedBox.y + resolvedBox.height / 2,
-  );
-  const hover = page.locator(part('editor-hover')).filter({ visible: true });
-  await expect(hover).toBeVisible();
-  await expect(hover).toContainText('api.example.com');
-
-  await body.locator(part('editor-lines')).click();
-  await page.keyboard.press('End');
-  await page.keyboard.press('End');
-  await page.keyboard.type('"x": "{{base');
-  const tooltip = page.locator(part('suggest-widget')).filter({ visible: true });
-  await expect(tooltip).toBeVisible({ timeout: 5_000 });
-  await expect(tooltip).toContainText('base_url');
 });
 
 // The `{{variable}}` hover tooltip must escape two `overflow: hidden` ancestors (`.monaco-host`,

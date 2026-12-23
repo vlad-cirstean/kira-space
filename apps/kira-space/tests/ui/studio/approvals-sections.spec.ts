@@ -80,9 +80,7 @@ for (const count of [1, 2, 3, 4]) {
   });
 }
 
-test('an opened stored row puts its field in the same column', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+async function openStoredRow(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch']) {
   const needed = inputsOf(2);
   const stored: Input = {
     name: 'saved',
@@ -97,11 +95,20 @@ test('an opened stored row puts its field in the same column', { tag: '@web' }, 
   await c.locator(`${t('api-approval-input-replace')} [data-slot="collapsible-trigger"]`).click();
   const content = c.locator(`${t('api-approval-input-replace')} [data-slot="collapsible-content"]`);
   await expect(content).toBeVisible();
-  expect(await style(content, 'display')).toBe('grid');
+  return { c, content, needed };
+}
+
+test('an opened stored row puts its field in the same column', async ({ relaunch }) => {
+  const { c, needed } = await openStoredRow(relaunch);
   const needField = c.locator(t(`api-input-${needed[0]?.name}`));
   const storedField = c.locator(t('api-input-saved'));
   near(await left(storedField), await left(needField), 'stored field left');
   near(await right(storedField), await right(needField), 'stored field right');
+});
+
+test('an opened stored row is laid out as a grid', { tag: '@web' }, async ({ relaunch }) => {
+  const { content } = await openStoredRow(relaunch);
+  expect(await style(content, 'display')).toBe('grid');
 });
 
 test('curl card: kept, request, values, select boxes in order, 8px apart', async ({ relaunch }) => {

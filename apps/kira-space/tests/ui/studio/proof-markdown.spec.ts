@@ -67,7 +67,7 @@ async function open(
   return out;
 }
 
-test('contract: the table step draws its cells and its bar chart', { tag: '@web' }, async ({
+test('contract: the table step draws its cells and its bar chart', async ({
   relaunch,
   uiServer,
 }) => {
@@ -92,10 +92,7 @@ test('contract: the table step draws its cells and its bar chart', { tag: '@web'
   await stepReady(page);
 });
 
-test('contract: the pie draws one slice per entry', { tag: '@web' }, async ({
-  relaunch,
-  uiServer,
-}) => {
+test('contract: the pie draws one slice per entry', async ({ relaunch, uiServer }) => {
   const { window: page } = await open(relaunch, uiServer.url);
   await tab(page, 2).click();
   await expect(diagram(page)).toHaveAttribute('data-diagram-type', 'pie');
@@ -107,10 +104,7 @@ test('contract: the pie draws one slice per entry', { tag: '@web' }, async ({
   await stepReady(page);
 });
 
-test('contract: flowchart and sequence steps draw', { tag: '@web' }, async ({
-  relaunch,
-  uiServer,
-}) => {
+test('contract: flowchart and sequence steps draw', async ({ relaunch, uiServer }) => {
   const { window: page } = await open(relaunch, uiServer.url);
   await tab(page, 3).click();
   await expect(diagram(page)).toHaveAttribute('data-diagram-type', 'flowchart');
@@ -191,10 +185,7 @@ test('contract: a mermaid block that does not parse shows the message and its so
   await stepReady(page);
 });
 
-test('markdown holding HTML draws it as literal text', { tag: '@web' }, async ({
-  relaunch,
-  uiServer,
-}) => {
+test('markdown holding HTML draws it as literal text', async ({ relaunch, uiServer }) => {
   const text = 'Use <b>bold</b> and <img src="https://example.invalid/x.png"> here.';
   const { window: page } = await open(relaunch, uiServer.url, [], { 1: { data: { text } } });
   await tab(page, 1).click();

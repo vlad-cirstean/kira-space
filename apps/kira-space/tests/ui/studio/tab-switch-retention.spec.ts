@@ -70,18 +70,15 @@ test('a console tab keeps its cursor across a tab switch', async ({ relaunch }) 
   await expect.poll(() => editorText(view)).toContain('SELECT 2;X');
 });
 
-test('a gRPC tab keeps its schema and history after six minutes away', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('a gRPC tab keeps its schema and history after six minutes away', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({
     control: [
       { channel: IPC.tabsList, response: [grpcTab({ target: 'demo.example.com:443' })] },
       { channel: IPC.grpcHistoryList, args: { itemId: '', tabId: 'tab-grpc-1' }, response: [] },
       { channel: IPC.grpcDescribe, response: { services: [], mode: 'reflection', warnings: [] } },
     ],
+    clockTime: NOW,
   });
-  await page.clock.install({ time: NOW });
-  await page.clock.setFixedTime(NOW);
   await modeTab(page, 'api').click();
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
   const reads = () =>

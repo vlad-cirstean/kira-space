@@ -208,7 +208,7 @@ test('an archived task opens Activity read-only', async ({ relaunch }) => {
 });
 
 // Layout only, no IPC: the backend half has nothing to assert.
-test('Main tab rows share one grid', { tag: '@web' }, async ({ relaunch }) => {
+test('Main tab rows share one grid', async ({ relaunch }) => {
   const withParent = adeBoard((b) => {
     Object.assign(b.tasks.find((x) => x.id === 'T_bill') ?? {}, { parentId: 'T_alerts' });
   });
@@ -251,7 +251,6 @@ test('Main tab rows share one grid', { tag: '@web' }, async ({ relaunch }) => {
         depth: Number(await el.getAttribute('data-depth')),
         lead: (await lead.count()) > 0 ? ((await lead.boundingBox())?.x ?? null) : null,
         height: (await el.boundingBox())?.height ?? 0,
-        minHeight: Number.parseFloat(await style(el, 'min-height')),
       };
     }),
   );
@@ -261,5 +260,16 @@ test('Main tab rows share one grid', { tag: '@web' }, async ({ relaunch }) => {
   for (const d of depths.slice(1)) {
     expect((leadAt(d)[0] ?? 0) - (leadAt(d - 1)[0] ?? 0)).toBe(14);
   }
-  for (const r of rows) expect(Math.round(r.height)).toBe(Math.round(r.minHeight));
+});
+
+test('a Main tab row is as tall as its minimum height', { tag: '@web' }, async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch, panel());
+  await page.setViewportSize({ width: 2200, height: 960 });
+  await openTask(page, 'T_bill');
+  const rows = page.locator(`${t('ade-main-tab')} [data-slot="ade-row"]`);
+  await expect(rows.first()).toBeVisible();
+  for (const row of await rows.all()) {
+    const height = (await row.boundingBox())?.height ?? Number.NaN;
+    expect(Math.round(height)).toBe(Math.round(Number.parseFloat(await style(row, 'min-height'))));
+  }
 });

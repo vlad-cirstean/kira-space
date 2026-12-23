@@ -62,7 +62,6 @@ async function dayInfo(el: UiLocator) {
     band: { x: b.x, y: b.y, bottom: b.bottom },
     bars: barCount,
     bar: bar ? { x: bar.x, y: bar.y, w: bar.width, bottom: bar.bottom } : null,
-    radius: barCount ? Number.parseFloat(await uiStyle(first, 'border-top-left-radius')) : 0,
     width: barCount ? await uiStyle(first, 'width') : undefined,
     color: barCount ? await uiStyle(first, 'background-color') : undefined,
     rule: (await rule.count()) > 0 ? await uiStyle(rule.first(), 'background-color') : '',
@@ -203,17 +202,16 @@ test('a card shows its agent sessions as one state; click opens the Sessions tab
   await expect(page.locator('[data-testid="ade-sessions-tab"]')).toBeVisible();
 });
 
-test('a card shows its step, progress, span and a one-line title with the full text in its tooltip', {
-  tag: '@web',
-}, async ({ relaunch }) => {
-  const longTitle =
-    'Push notification settings with quiet hours, per-channel digests and a very long title';
-  const { window: page } = await openPlan(relaunch, [
+const LONG_PLAN_TITLE =
+  'Push notification settings with quiet hours, per-channel digests and a very long title';
+
+async function openLongTitlePlan(relaunch: Parameters<typeof openPlan>[0]) {
+  const app = await openPlan(relaunch, [
     {
       channel: IPC.adeTaskBoard,
       response: adeBoard((b) => {
         const t = b.tasks.find((x) => x.id === 'T_push') as { title: string } | undefined;
-        if (t) t.title = longTitle;
+        if (t) t.title = LONG_PLAN_TITLE;
       }),
     },
     {
@@ -221,7 +219,14 @@ test('a card shows its step, progress, span and a one-line title with the full t
       response: { ...defaultLayout, panel: { ...defaultLayout.panel, ade: { width: 340 } } },
     },
   ]);
-  await page.setViewportSize({ width: 900, height: 900 });
+  await app.window.setViewportSize({ width: 900, height: 900 });
+  return app;
+}
+
+test('a card shows its step, progress, span and title with the full text in its tooltip', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openLongTitlePlan(relaunch);
   const search = card(page, 'T_search');
   const meta = search.locator('[data-testid="ade-card-meta"]');
   await expect(meta).toHaveText('3d → Mon 28');
@@ -229,7 +234,18 @@ test('a card shows its step, progress, span and a one-line title with the full t
   await expect(search.locator('[data-testid="ade-task-key"]')).toHaveText('SRCH-41');
   await expect(search.locator('[data-testid="ade-card-title"]')).toHaveText('Search v2');
   const title = card(page, 'T_push').locator('[data-testid="ade-card-title"]');
-  await expect(title).toHaveText(longTitle);
+  await expect(title).toHaveText(LONG_PLAN_TITLE);
+  await title.hover();
+  await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(
+    LONG_PLAN_TITLE,
+  );
+});
+
+test('a long card title is cut to one line with an ellipsis', { tag: '@web' }, async ({
+  relaunch,
+}) => {
+  const { window: page } = await openLongTitlePlan(relaunch);
+  const title = card(page, 'T_push').locator('[data-testid="ade-card-title"]');
   const inner = title.locator(':scope > :first-child');
   const { width: scrollWidth, clientWidth } = await scroll(inner).read();
   const line = {
@@ -238,8 +254,6 @@ test('a card shows its step, progress, span and a one-line title with the full t
     cut: scrollWidth > clientWidth,
   };
   expect(line).toEqual({ textOverflow: 'ellipsis', whiteSpace: 'nowrap', cut: true });
-  await title.hover();
-  await expect(page.locator('[data-slot="tooltip-content"]').first()).toContainText(longTitle);
 });
 
 test('the Plan shows 7 days; later work sits in Later with its date; no date control', async ({
@@ -539,12 +553,39 @@ test('a card is a 6px rounded box with a 1px edge in its task colour on the plan
   expect((rects[1]?.top ?? 0) - (rects[0]?.bottom ?? 0)).toBe(8);
 });
 
-test('the task open in the panel is marked on its card and spans; a branch row opens it on the Main tab', {
+test('the task open in the panel is marked on its card and spans; a branch row opens it on the Main tab', async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch);
+  const marked = page.locator('[data-testid="ade-card"][aria-current="true"]');
+  await selectTask(page, 'T_search');
+  await expect(card(page, 'T_search')).toHaveAttribute('aria-current', 'true');
+  await expect(marked).toHaveCount(1);
+
+  await selectTask(page, 'T_push');
+  await expect(card(page, 'T_push')).toHaveAttribute('aria-current', 'true');
+  await expect(card(page, 'T_search')).not.toHaveAttribute('aria-current', 'true');
+
+  const row = card(page, 'T_push').locator('[data-testid="ade-branch-row"]').first();
+  await expect(row).toHaveAttribute('data-branch-id', 'b_pushapi');
+  await row.click();
+  await expect(card(page, 'T_push')).toHaveAttribute('aria-current', 'true');
+  await expect(
+    page.locator('[data-testid="ade-task-branch"][data-branch-id="b_pushapi"]'),
+  ).toBeVisible();
+
+  const span = page.locator('[data-testid="ade-span-row"]').first();
+  const taskId = await span.getAttribute('data-task-id');
+  await span.click();
+  await expect(card(page, taskId ?? '')).toHaveAttribute('aria-current', 'true');
+  await expect(span).toHaveAttribute('data-selected', 'true');
+});
+
+test('the open task is framed by its border colour alone, on cards and spans', {
   tag: '@web',
 }, async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   const fgColor = 'rgb(212, 212, 216)'; // --kira-fg
-  const marked = page.locator('[data-testid="ade-card"][aria-current="true"]');
   const widthsOf = async (loc: ReturnType<typeof card>) => [
     await uiStyle(loc, 'border-top-width'),
     await uiStyle(loc, 'border-right-width'),
@@ -560,7 +601,6 @@ test('the task open in the panel is marked on its card and spans; a branch row o
 
   await selectTask(page, 'T_search');
   await expect(card(page, 'T_search')).toHaveAttribute('aria-current', 'true');
-  await expect(marked).toHaveCount(1);
   const searchFrame = await frame(card(page, 'T_search'));
   expect(searchFrame.widths).toEqual(unselected.widths);
   expect(searchFrame.widths).toEqual(['1px', '1px', '1px', '1px']);
@@ -573,20 +613,9 @@ test('the task open in the panel is marked on its card and spans; a branch row o
   expect(searchAfter.outline).toBe('none');
   expect(searchAfter.widths).toEqual(['1px', '1px', '1px', '1px']);
   expect(searchAfter.color).toBe(bandOfTask('T_search').rest);
-  await expect(card(page, 'T_search')).not.toHaveAttribute('aria-current', 'true');
-
-  const row = card(page, 'T_push').locator('[data-testid="ade-branch-row"]').first();
-  await expect(row).toHaveAttribute('data-branch-id', 'b_pushapi');
-  await row.click();
-  await expect(card(page, 'T_push')).toHaveAttribute('aria-current', 'true');
-  await expect(
-    page.locator('[data-testid="ade-task-branch"][data-branch-id="b_pushapi"]'),
-  ).toBeVisible();
 
   const span = page.locator('[data-testid="ade-span-row"]').first();
-  const taskId = await span.getAttribute('data-task-id');
   await span.click();
-  await expect(card(page, taskId ?? '')).toHaveAttribute('aria-current', 'true');
   await expect(span).toHaveAttribute('data-selected', 'true');
   const spanFrame = {
     widths: await widthsOf(span),
@@ -728,7 +757,7 @@ test('line 2 shows merged and deployed chips with stale in amber and tooltips', 
   ).toBeVisible();
 });
 
-test('branch tooltip shows plan colours', { tag: '@web' }, async ({ relaunch }) => {
+async function openBranchTip(relaunch: Parameters<typeof openPlan>[0]) {
   const { window: page } = await openPlan(relaunch);
   await page
     .locator(
@@ -736,13 +765,21 @@ test('branch tooltip shows plan colours', { tag: '@web' }, async ({ relaunch }) 
     )
     .first()
     .hover();
-  const tip = page.locator('[data-testid="ade-branch-tip"]');
+  return page.locator('[data-testid="ade-branch-tip"]');
+}
+
+test('the branch tooltip shows the chip, the base and a compact list', async ({ relaunch }) => {
+  const tip = await openBranchTip(relaunch);
   await expect(tip).toBeVisible();
   await expect(tip.locator('[data-testid="ade-chip"]').first()).toBeVisible();
   await expect(tip.locator('[data-var="base"]').first()).toBeVisible();
   const list = tip.locator('[data-slot="key-value-list"]');
   await expect(list).toHaveAttribute('data-density', 'compact');
-  await expect(list).toHaveCSS('row-gap', '2px');
+});
+
+test('the branch tooltip list rows sit 2px apart', { tag: '@web' }, async ({ relaunch }) => {
+  const tip = await openBranchTip(relaunch);
+  await expect(tip.locator('[data-slot="key-value-list"]')).toHaveCSS('row-gap', '2px');
 });
 
 function boardWithStates(phase: 'before' | 'after'): BoardFx {
@@ -821,9 +858,21 @@ test('today has no band tint; its heading rule is a subtle grey that differs fro
   expect(lum(todayRule)).toBeGreaterThan(lum(otherRule));
 });
 
-test("each day has a left bar from its heading to its last row; today's is wider and lighter", {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test("a day's left bar has rounded ends", { tag: '@web' }, async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  await page.setViewportSize({ width: 1440, height: 2400 });
+  const bars = page.locator('[data-testid="ade-day-bar"]');
+  await expect(bars.first()).toBeVisible();
+  for (const bar of await bars.all()) {
+    const width = (await bar.boundingBox())?.width ?? Number.NaN;
+    const radius = Number.parseFloat(await uiStyle(bar, 'border-top-left-radius'));
+    expect(radius).toBeGreaterThanOrEqual(width / 2);
+  }
+});
+
+test("each day has a left bar from its heading to its last row; today's is wider and lighter", async ({
+  relaunch,
+}) => {
   const { window: page } = await openPlan(relaunch);
   await page.setViewportSize({ width: 1440, height: 2400 });
   const bands = page.locator('[data-testid="ade-day-band"]');
@@ -842,7 +891,6 @@ test("each day has a left bar from its heading to its last row; today's is wider
     expect(Math.abs(bar.bottom - (d.band.bottom - 4))).toBeLessThanOrEqual(1);
     expect(d.headMid).toBeGreaterThan(bar.y);
     if (d.lastRow) expect(d.lastRow).toBeLessThanOrEqual(bar.bottom);
-    expect(d.radius).toBeGreaterThanOrEqual(bar.w / 2);
     const next = days[n + 1]?.bar;
     if (next) expect(bar.bottom).toBeLessThan(next.y);
   }
@@ -865,9 +913,7 @@ test("each day has a left bar from its heading to its last row; today's is wider
   for (const d of info) expect(d.bg).toBe('rgba(0, 0, 0, 0)');
 });
 
-test('the timeline has no date gutter and each date shows once', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('no element draws a date gutter', { tag: '@web' }, async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   // One read: a style read per node outlasts the test timeout.
   const gutters = await webEvalAll(
@@ -879,6 +925,10 @@ test('the timeline has no date gutter and each date shows once', { tag: '@web' }
       }).length,
   );
   expect(gutters).toBe(0);
+});
+
+test('cards sit at the band edge and each date shows once', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
   const band = bandOf(page, 0);
   const cards = band.locator('[data-testid="ade-card"]');
   const cardBox = (await cards.count()) > 0 ? await cards.first().boundingBox() : null;

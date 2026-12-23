@@ -73,14 +73,23 @@ async function openFileTab(page: UiPage): Promise<void> {
   await expect(page.locator('[data-testid="repo-graph-host"]')).toBeHidden();
 }
 
-const tag = (p: UiPage) =>
-  webEval(p.locator(grid), (el) => {
-    (el as HTMLElement).dataset.p342 = 'kept';
+/** Marks the DOM node, so that a later read proves it was not rebuilt. */
+const stamp = (p: UiPage, selector: string) =>
+  webEval(p.locator(selector), (el) => {
+    (el as HTMLElement).dataset.kept = 'kept';
   });
 
-test('opening a file and returning keeps the graph mounted with scroll and selection', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+const ABSOLUTE_DATES: ControlSnapshot = {
+  channel: IPC.settingsSet,
+  response: {
+    ...defaultSettings,
+    appearance: { ...defaultSettings.appearance, dateFormat: 'absolute' },
+  },
+};
+
+test('opening a file and returning keeps the graph mounted with scroll and selection', async ({
+  relaunch,
+}) => {
   const page = await boot(relaunch);
   const errors = trackErrors(page);
   await scroll(viewport(page)).to({ top: 2000 });
@@ -98,7 +107,6 @@ test('opening a file and returning keeps the graph mounted with scroll and selec
   const visibleRow = page.locator(`${grid} ${part('grid-row')}`).nth(3);
   await visibleRow.click();
   await expect(selected.first()).toBeVisible();
-  await tag(page);
   const before = {
     init: await count(page, 'app.init'),
     stream: await count(page, 'graph.stream'),
@@ -108,7 +116,6 @@ test('opening a file and returning keeps the graph mounted with scroll and selec
   await openFileTab(page);
   await repoTab(page, 'repo-graph').click();
 
-  await expect(page.locator(grid)).toHaveAttribute('data-p342', 'kept');
   expect(await count(page, 'app.init')).toBe(before.init);
   expect(await count(page, 'graph.stream')).toBe(before.stream);
   expect(await count(page, 'graph.refresh')).toBe(before.refresh);
@@ -168,11 +175,8 @@ test('"Open in graph" from a file scrolls the hidden graph to the commit once sh
     .toBeGreaterThan(5000);
 });
 
-test('switching to the ADE module and back keeps the graph mounted', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('switching to the ADE module and back keeps the graph mounted', async ({ relaunch }) => {
   const page = await boot(relaunch);
-  await tag(page);
   const before = { init: await count(page, 'app.init'), stream: await count(page, 'graph.stream') };
 
   await page.locator('[data-testid="mode-tab"][data-mode="ade"]').click();
@@ -180,25 +184,13 @@ test('switching to the ADE module and back keeps the graph mounted', { tag: '@we
   await page.locator('[data-testid="mode-tab"][data-mode="git"]').click();
 
   await expect(row(page, 0)).toBeVisible();
-  await expect(page.locator(grid)).toHaveAttribute('data-p342', 'kept');
   expect(await count(page, 'app.init')).toBe(before.init);
   expect(await count(page, 'graph.stream')).toBe(before.stream);
 });
 
-test('a date-format change applies to the already-mounted graph', { tag: '@web' }, async ({
-  relaunch,
-}) => {
-  const page = await boot(relaunch, {}, [
-    ...CONTROL,
-    {
-      channel: IPC.settingsSet,
-      response: {
-        ...defaultSettings,
-        appearance: { ...defaultSettings.appearance, dateFormat: 'absolute' },
-      },
-    },
-  ]);
-  await tag(page);
+test('a date-format change applies to the already-mounted graph', async ({ relaunch }) => {
+  const page = await boot(relaunch, {}, [...CONTROL, ABSOLUTE_DATES]);
+  const before = { init: await count(page, 'app.init'), stream: await count(page, 'graph.stream') };
   const detail = page.locator('[data-testid="detail-region"]');
   await page.keyboard.press('Escape');
   await expect(detail).toHaveCount(0);
@@ -210,14 +202,14 @@ test('a date-format change applies to the already-mounted graph', { tag: '@web' 
   await page.locator('[data-testid="settings-save"]').click();
 
   await expect(date).not.toHaveText(relative);
-  await expect(page.locator(grid)).toHaveAttribute('data-p342', 'kept');
+  expect(await count(page, 'app.init')).toBe(before.init);
+  expect(await count(page, 'graph.stream')).toBe(before.stream);
 });
 
-test('a refresh while the graph is hidden defers to one in-place refresh on show', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('a refresh while the graph is hidden defers to one in-place refresh on show', async ({
+  relaunch,
+}) => {
   const page = await boot(relaunch);
-  await tag(page);
   await openFileTab(page);
   const init = await count(page, 'app.init');
   const stream = await count(page, 'graph.stream');
@@ -232,18 +224,16 @@ test('a refresh while the graph is hidden defers to one in-place refresh on show
   await repoTab(page, 'repo-graph').click();
   await runCoalesceWindow(page);
   await expect.poll(() => count(page, 'graph.refresh'), { timeout: 2000 }).toBe(refresh + 1);
-  await expect(page.locator(grid)).toHaveAttribute('data-p342', 'kept');
   await expect(row(page, 0)).toBeVisible();
   expect(await count(page, 'app.init')).toBe(init);
   expect(await count(page, 'graph.stream')).toBe(stream);
 });
 
-test('closing the workspace unmounts the kept graph; reopening mounts cold', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('closing the workspace unmounts the kept graph; reopening mounts cold', async ({
+  relaunch,
+}) => {
   const page = await boot(relaunch);
   const errors = trackErrors(page);
-  await tag(page);
   await openFileTab(page);
 
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
@@ -258,13 +248,10 @@ test('closing the workspace unmounts the kept graph; reopening mounts cold', {
   await expect(
     page.locator('[data-testid="repo-graph-host"] [data-testid="connection-state"]'),
   ).toHaveText('connected');
-  await expect(page.locator(grid)).not.toHaveAttribute('data-p342', 'kept');
   expect(errors).toEqual([]);
 });
 
-test('opening a file and returning keeps the commit detail pane open', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('opening a file and returning keeps the commit detail pane open', async ({ relaunch }) => {
   const page = await boot(relaunch);
   const errors = trackErrors(page);
   const detail = page.locator('[data-testid="detail-region"]');
@@ -273,15 +260,65 @@ test('opening a file and returning keeps the commit detail pane open', { tag: '@
     .nth(3)
     .click();
   await expect(detail).toBeVisible();
-  await webEval(detail, (el) => {
-    (el as HTMLElement).dataset.p343 = 'kept';
-  });
+  const before = { init: await count(page, 'app.init'), stream: await count(page, 'graph.stream') };
 
   await openFileTab(page);
   await page.locator('[data-testid="repo-file-editor"]').click();
   await repoTab(page, 'repo-graph').click();
 
   await expect(detail).toBeVisible();
-  await expect(detail).toHaveAttribute('data-p343', 'kept');
+  expect(await count(page, 'app.init')).toBe(before.init);
+  expect(await count(page, 'graph.stream')).toBe(before.stream);
   expect(errors).toEqual([]);
+});
+
+test('the kept graph and detail pane stay the same DOM nodes until the workspace closes', {
+  tag: '@web',
+}, async ({ relaunch }) => {
+  const page = await boot(relaunch, {}, [...CONTROL, ABSOLUTE_DATES]);
+  const detail = '[data-testid="detail-region"]';
+  const kept = async (...selectors: string[]) => {
+    for (const selector of selectors) {
+      await expect(page.locator(selector)).toHaveAttribute('data-kept', 'kept');
+    }
+  };
+  await page
+    .locator(`${grid} ${part('grid-row')}`)
+    .nth(3)
+    .click();
+  await expect(page.locator(detail)).toBeVisible();
+  await stamp(page, grid);
+  await stamp(page, detail);
+
+  await openFileTab(page);
+  await page.locator('[data-testid="repo-file-editor"]').click();
+  await repoTab(page, 'repo-graph').click();
+  await kept(grid, detail);
+
+  await page.locator('[data-testid="mode-tab"][data-mode="ade"]').click();
+  await expect(page.locator('[data-testid="repo-graph-host"]')).toBeHidden();
+  await page.locator('[data-testid="mode-tab"][data-mode="git"]').click();
+  await expect(row(page, 0)).toBeVisible();
+  await kept(grid);
+
+  await page.locator('[data-testid="open-settings"]').click();
+  await page.locator('[data-testid="settings-date-format-absolute"]').click();
+  await page.locator('[data-testid="settings-save"]').click();
+  await kept(grid);
+
+  await openFileTab(page);
+  await gitStreamEmit(page, 'repo.changed', { repoId: PORT_REPO.repoId, kind: 'refsChanged' });
+  await repoTab(page, 'repo-graph').click();
+  await kept(grid);
+
+  await openFileTab(page);
+  await page.locator('[data-testid="git-panel-tab-repos"]').click();
+  await page
+    .locator(`[data-testid="repo-row"][data-repo-id="${PORT_REPO.id}"]`)
+    .click({ button: 'right' });
+  await page.locator('[data-testid="menu-item-close"]').click();
+  await expect(page.locator('[data-testid="repo-graph-host"]')).toHaveCount(0);
+  await page.locator(`[data-testid="repo-row"][data-repo-id="${PORT_REPO.id}"]`).click();
+  await expect(page.locator(grid)).toBeVisible();
+  await expect(page.locator(grid)).not.toHaveAttribute('data-kept', 'kept');
 });

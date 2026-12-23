@@ -83,10 +83,7 @@ test('the explanation and summary show in full at the larger size', { tag: '@web
   );
 });
 
-test('tabs follow step order and the data renders literally', { tag: '@web' }, async ({
-  relaunch,
-  uiServer,
-}) => {
+test('tabs follow step order and the data renders literally', async ({ relaunch, uiServer }) => {
   const { window: page } = await relaunch({ control: proofControl(threeSteps()) });
   await openProofWindow(page, uiServer.url);
   await stepsReady(page);
@@ -139,7 +136,7 @@ test('documents and their nested fields open expanded', async ({ relaunch, uiSer
   await expect(result.locator('[data-testid="document-body"]')).toHaveCount(2);
 });
 
-test('a long key-value value shows in full', { tag: '@web' }, async ({ relaunch, uiServer }) => {
+test('a long key-value value shows in full', async ({ relaunch, uiServer }) => {
   const longValue = Array.from({ length: 60 }, (_, i) => `word${i}`).join(' ');
   const { window: page } = await relaunch({
     control: proofControl([

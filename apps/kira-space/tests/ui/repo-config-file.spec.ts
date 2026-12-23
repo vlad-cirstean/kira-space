@@ -44,16 +44,22 @@ async function open(relaunch: Parameters<typeof openPlan>[0], extra: ControlSnap
   return app;
 }
 
-test('contract: the pane shows the file and Save sends the hash it loaded', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('the file text is highlighted as YAML', { tag: '@web' }, async ({ relaunch }) => {
+  const { window: page } = await open(relaunch, [
+    { channel: IPC.repoConfigFile, response: saved() },
+  ]);
+  await expectHighlighted(page.locator(t('repo-file-text')), 'yaml');
+});
+
+test('contract: the pane shows the file and Save sends the hash it loaded', async ({
+  relaunch,
+}) => {
   const fx = saved();
   const { window: page, control } = await open(relaunch, [
     { channel: IPC.repoConfigFile, response: fx },
   ]);
   await expect.poll(() => codeEditorText(page.locator(t('repo-file-text')))).toBe(fx.text);
   await expect(page.locator(t('config-file-problem'))).toHaveCount(0);
-  await expectHighlighted(page.locator(t('repo-file-text')), 'yaml');
   await expect(page.locator(t('repo-file-save'))).toBeDisabled();
   expect(calls(control, IPC.repoConfigFile)[0]?.args).toEqual({
     path: '/tmp/acme-customer-dashboard-web-frontend',

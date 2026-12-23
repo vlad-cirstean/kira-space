@@ -169,6 +169,22 @@ const PORT: PortSnapshot[] = [
   },
 ];
 
+test('deleting a connection takes its row out of the tree and leaves the other', async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
+  await createConnection(page, 'postgres', 'Leaks A');
+  await connectAndExpand(page, 'Leaks A');
+  await connectionRootRow(page, 'Leaks A').locator('[data-testid="tree-twisty"]').click();
+  await createConnection(page, 'postgres', 'Leaks B');
+
+  await connectionRootRow(page, 'Leaks A').click({ button: 'right' });
+  await page.click('[data-testid="menu-item-delete"]');
+  await acceptConfirm(page);
+  await expect(connectionRootRow(page, 'Leaks A')).toHaveCount(0, { timeout: 10_000 });
+  await expect(connectionRootRow(page, 'Leaks B')).toBeVisible();
+});
+
 test('leak sweep — tab/store symmetry, connection delete purges the tree', { tag: '@web' }, async ({
   relaunch,
 }) => {

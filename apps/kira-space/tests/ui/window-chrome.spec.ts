@@ -74,26 +74,30 @@ test('the title bar has a New window button, rightmost of the action row, that c
   await expect.poll(() => openNewCalls().length).toBe(1);
 });
 
-test('the title bar shows Kira Space right after the window controls, inside the drag region', {
+test('the title bar title sits inside the drag region, clear of the window controls', {
   tag: '@web',
 }, async ({ relaunch }) => {
+  const { window } = await relaunch();
+  const title = window.locator('[data-testid="titlebar-app-title"]');
+  const bar = window.locator(':has(> [data-testid="titlebar-app-title"])');
+  const offset = (await title.boundingBox())!.x - (await bar.boundingBox())!.x;
+  const inset = Number.parseFloat(await style(bar, 'padding-left'));
+  expect(inset).toBe(84);
+  expect(offset).toBe(inset);
+  expect((await style(title, '--wails-draggable')).trim()).toBe('drag');
+});
+
+test('the title bar shows Kira Space first, clear of the switcher and the actions', async ({
+  relaunch,
+}) => {
   const { window } = await relaunch();
   const title = window.locator('[data-testid="titlebar-app-title"]');
   await expect(title).toHaveText('Kira Space');
 
   const bar = window.locator(':has(> [data-testid="titlebar-app-title"])');
-  const info = {
-    first:
-      (await bar.locator(':scope > *').first().getAttribute('data-testid')) ===
-      'titlebar-app-title',
-    offset: (await title.boundingBox())!.x - (await bar.boundingBox())!.x,
-    inset: Number.parseFloat(await style(bar, 'padding-left')),
-    drag: (await style(title, '--wails-draggable')).trim(),
-  };
-  expect(info.first).toBe(true);
-  expect(info.inset).toBe(84);
-  expect(info.offset).toBe(info.inset);
-  expect(info.drag).toBe('drag');
+  expect(await bar.locator(':scope > *').first().getAttribute('data-testid')).toBe(
+    'titlebar-app-title',
+  );
 
   await window.setViewportSize({ width: 1024, height: 640 });
   const box = async (sel: string, parent: boolean) => {
@@ -151,28 +155,26 @@ test('the keep-awake button turns on from a pushed kira:keepAwake:changed event 
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('a pushed kira:app:metrics sample renders CPU and memory, with App, Agents and Scripts in the tooltip', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+const METRICS: AppMetricsSample = {
+  cpuPercent: 4.0,
+  memoryBytes: 600 * 1024 * 1024,
+  logicalCPUs: 8,
+  processCount: 9,
+  app: { cpuPercent: 1.2, memoryBytes: 400 * 1024 * 1024, processCount: 4 },
+  agents: { cpuPercent: 2.2, memoryBytes: 112 * 1024 * 1024, processCount: 3 },
+  scripts: { cpuPercent: 0.6, memoryBytes: 88 * 1024 * 1024, processCount: 2 },
+};
+
+test('a pushed kira:app:metrics sample renders CPU and memory, with App, Agents and Scripts in the tooltip', async ({
+  relaunch,
+}) => {
   const { window } = await relaunch();
   await expect(window.locator('[data-testid="app-metrics"]')).toHaveCount(0);
 
-  const sample: AppMetricsSample = {
-    cpuPercent: 4.0,
-    memoryBytes: 600 * 1024 * 1024,
-    logicalCPUs: 8,
-    processCount: 9,
-    app: { cpuPercent: 1.2, memoryBytes: 400 * 1024 * 1024, processCount: 4 },
-    agents: { cpuPercent: 2.2, memoryBytes: 112 * 1024 * 1024, processCount: 3 },
-    scripts: { cpuPercent: 0.6, memoryBytes: 88 * 1024 * 1024, processCount: 2 },
-  };
-  await emitWailsEvent(window, IPC.appMetrics, sample);
+  await emitWailsEvent(window, IPC.appMetrics, METRICS);
 
   await expect(window.locator('[data-testid="app-metrics"]')).toBeVisible();
   await expect(window.locator('[data-testid="app-metrics-cpu"]')).toHaveText('4.0%');
-
-  const family = (selector: string) => style(window.locator(selector).first(), 'font-family');
-  expect(await family('[data-testid="app-metrics-cpu"]')).toBe(await family('body'));
 
   const trigger = window.locator('[data-testid="app-metrics"]');
   await trigger.hover();
@@ -211,6 +213,29 @@ test('a pushed kira:app:metrics sample renders CPU and memory, with App, Agents 
   );
 
   const tipSel = '[data-slot="tooltip-content"][data-variant="default"]';
+  await expect(window.locator(`[data-slot="tooltip-content"] ${part('icon-svg')}`)).toHaveCount(0);
+  const [tip, box] = await Promise.all([
+    window.locator(tipSel).boundingBox(),
+    trigger.boundingBox(),
+  ]);
+  if (!(tip && box)) throw new Error('tooltip or trigger not laid out');
+  const gap = Math.max(box.y - (tip.y + tip.height), tip.y - (box.y + box.height));
+  expect(gap).toBeGreaterThanOrEqual(3.5);
+});
+
+test('the metrics readout takes the interface font and its tooltip the elevated ground', {
+  tag: '@web',
+}, async ({ relaunch }) => {
+  const { window } = await relaunch();
+  await emitWailsEvent(window, IPC.appMetrics, METRICS);
+  await expect(window.locator('[data-testid="app-metrics-cpu"]')).toHaveText('4.0%');
+
+  const family = (selector: string) => style(window.locator(selector).first(), 'font-family');
+  expect(await family('[data-testid="app-metrics-cpu"]')).toBe(await family('body'));
+
+  await window.locator('[data-testid="app-metrics"]').hover();
+  await expect(window.locator('[data-testid="tooltip-details-title"]')).toBeVisible();
+  const tipSel = '[data-slot="tooltip-content"][data-variant="default"]';
   const ground = await webEval(
     window,
     (sel) => {
@@ -225,14 +250,6 @@ test('a pushed kira:app:metrics sample renders CPU and memory, with App, Agents 
     tipSel,
   );
   expect(ground.actual).toBe(ground.elevated);
-  await expect(window.locator(`[data-slot="tooltip-content"] ${part('icon-svg')}`)).toHaveCount(0);
-  const [tip, box] = await Promise.all([
-    window.locator(tipSel).boundingBox(),
-    trigger.boundingBox(),
-  ]);
-  if (!(tip && box)) throw new Error('tooltip or trigger not laid out');
-  const gap = Math.max(box.y - (tip.y + tip.height), tip.y - (box.y + box.height));
-  expect(gap).toBeGreaterThanOrEqual(3.5);
 });
 
 test('kira:menu:openSettings opens the Settings dialog', async ({ relaunch }) => {

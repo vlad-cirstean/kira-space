@@ -116,10 +116,8 @@ test('a GitHub issue shows its label; Enter adds it to Later', async ({ relaunch
   });
 });
 
-test('the title is focused and selected on open; a key replaces it', { tag: '@web' }, async ({
-  relaunch,
-}) => {
-  const { window: page, control } = await relaunch({ control: captureControl(githubIssueItem) });
+test('the selection covers the whole title on open', { tag: '@web' }, async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: captureControl(githubIssueItem) });
   const title = page.locator(t('capture-title'));
   await expect(title).toBeFocused();
   const sel = await webEval(title, (el: HTMLInputElement) => [
@@ -128,6 +126,13 @@ test('the title is focused and selected on open; a key replaces it', { tag: '@we
     el.value.length,
   ]);
   expect(sel).toEqual([0, githubIssueItem.title.length, githubIssueItem.title.length]);
+});
+
+test('the title is focused and selected on open; a key replaces it', async ({ relaunch }) => {
+  const { window: page, control } = await relaunch({ control: captureControl(githubIssueItem) });
+  const title = page.locator(t('capture-title'));
+  await expect(title).toBeFocused();
+  // The key replaces the whole value, so the whole value was selected.
   await page.keyboard.type('x');
   await expect(title).toHaveValue('x');
   await expect.poll(() => calls(control, IPC.captureReady)).toHaveLength(1);

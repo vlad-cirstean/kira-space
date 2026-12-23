@@ -268,9 +268,9 @@ test('contract: a lifted limit leads with the reason and keeps a Read-only badge
   );
 });
 
-test('contract: a long statement scrolls the body, wraps, and shows the divider only while more is below', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('contract: a long statement scrolls the body and shows the divider only while more is below', async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch({});
   await page.setViewportSize({ width: 1280, height: 900 });
   await pushApprovals(page, [
@@ -283,9 +283,19 @@ test('contract: a long statement scrolls the body, wraps, and shows the divider 
   expect(end.scrollable).toBe(true);
   expect(end.scrollTop).toBeGreaterThan(0);
   await expect(footer).toHaveAttribute('data-more-below', 'false');
-  for (const overflow of await editorOverflows(page)) expect(overflow).toBeLessThanOrEqual(1);
   await expect(page.locator('[data-testid="approval-details-toggle"]')).toBeInViewport();
   await expect(page.locator('[data-testid="approval-origin"]')).toBeInViewport();
+});
+
+test('a long statement wraps inside its editor', { tag: '@web' }, async ({ relaunch }) => {
+  const { window: page } = await relaunch({});
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await pushApprovals(page, [
+    dbItem({ cls: 'read', sql: LONG_SQL, enforcement: 'session', plan: PLAN_OVER }),
+  ]);
+  await page.click('[data-testid="approval-details-toggle"]');
+  await scrollBodyToEnd(page);
+  for (const overflow of await editorOverflows(page)) expect(overflow).toBeLessThanOrEqual(1);
 });
 
 test('contract: the statement is syntax highlighted', { tag: '@web' }, async ({ relaunch }) => {

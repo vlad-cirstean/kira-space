@@ -48,9 +48,7 @@ async function open(relaunch: Parameters<typeof openPlan>[0], extra: ControlSnap
   return app;
 }
 
-test('contract: a form edit lands in the YAML tab with its comments', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+test('contract: a form edit lands in the YAML tab with its comments', async ({ relaunch }) => {
   const { window: page } = await open(relaunch, [formCall('rename')]);
   await page.locator(t('repo-nick')).fill('Web app');
   await page.locator(t('repo-file-tab-yaml')).click();
@@ -59,6 +57,12 @@ test('contract: a form edit lands in the YAML tab with its comments', { tag: '@w
     .toBe(form('rename').text);
   expect(form('rename').text).toContain('# Settings of the web repo.');
   expect(form('rename').text).toContain('# shown in the board');
+});
+
+test('the YAML tab stays highlighted after a form edit', { tag: '@web' }, async ({ relaunch }) => {
+  const { window: page } = await open(relaunch, [formCall('rename')]);
+  await page.locator(t('repo-nick')).fill('Web app');
+  await page.locator(t('repo-file-tab-yaml')).click();
   await expectHighlighted(page.locator(t('repo-file-text')), 'yaml');
 });
 

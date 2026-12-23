@@ -149,9 +149,7 @@ function readOpsCount(ops: { op: string }[], op: string): number {
   return ops.filter((o) => o.op === op).length;
 }
 
-test('Mongo filter row — the FILTER label lights up, an idle blur is a no-op, Escape reverts', {
-  tag: '@web',
-}, async ({ relaunch, consoleErrors }) => {
+async function openWidgetsFilter(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch']) {
   const CONNECTION_ID = 'conn-ac-mongo-noop';
   const CONNECTION_SUMMARY = mongoConnectionSummary(CONNECTION_ID, 'Mongo', 'green');
   const FIXTURE = widgetsFixture(CONNECTION_ID);
@@ -188,12 +186,18 @@ test('Mongo filter row — the FILTER label lights up, an idle blur is a no-op, 
     .locator(`${part('field-box')}:has([data-testid="document-search"]) ${part('filter-label')}`)
     .filter({ hasText: 'FILTER' });
   await expect(filterLabel).toHaveText('FILTER');
-  await expect(filterLabel).not.toHaveClass(/text-state-on/);
+  return { page, stream, filterInput, filterLabel, APPLIED_FILTER };
+}
+
+test('Mongo filter row — an idle blur is a no-op, Escape reverts', async ({
+  relaunch,
+  consoleErrors,
+}) => {
+  const { page, stream, filterInput, APPLIED_FILTER } = await openWidgetsFilter(relaunch);
 
   await filterInput.fill(APPLIED_FILTER);
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-testid="document-row"]')).toHaveCount(1, { timeout: 10_000 });
-  await expect(filterLabel).toHaveClass(/text-state-on/);
 
   await filterInput.click();
   await page.click('[data-testid="document-count"]');
@@ -205,14 +209,15 @@ test('Mongo filter row — the FILTER label lights up, an idle blur is a no-op, 
   // read/count round trip.
   const opsBeforeBlur = await stream.ops();
   await filterInput.click();
-  await filterInput.blur();
+  // The pager's text takes no focus and starts nothing.
+  await page.locator('[data-testid="document-pager"]').getByText('of 1').click();
+  await expect(filterInput).not.toBeFocused();
   await expect.poll(async () => (await stream.ops()).length).toBe(opsBeforeBlur.length);
   expect(readOpsCount(await stream.ops(), DATA_OP.read)).toBe(
     readOpsCount(opsBeforeBlur, DATA_OP.read),
   );
   expect(readOpsCount(await stream.ops(), DATA_OP.count)).toBe(1);
   await expect(page.locator('[data-testid="document-pager"]')).toContainText('of 1');
-  await expect(filterLabel).toHaveClass(/text-state-on/);
 
   await filterInput.click();
   await filterInput.fill('{ bogus: 1 }');
@@ -223,6 +228,22 @@ test('Mongo filter row — the FILTER label lights up, an idle blur is a no-op, 
   );
 
   expect(consoleErrors).toEqual([]);
+});
+
+test('Mongo filter row — the FILTER label lights up once a filter applies', {
+  tag: '@web',
+}, async ({ relaunch }) => {
+  const { page, filterInput, filterLabel, APPLIED_FILTER } = await openWidgetsFilter(relaunch);
+  await expect(filterLabel).not.toHaveClass(/text-state-on/);
+
+  await filterInput.fill(APPLIED_FILTER);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-testid="document-row"]')).toHaveCount(1, { timeout: 10_000 });
+  await expect(filterLabel).toHaveClass(/text-state-on/);
+
+  await filterInput.click();
+  await filterInput.blur();
+  await expect(filterLabel).toHaveClass(/text-state-on/);
 });
 
 test('Mongo document row — Copy document / Copy as JSON / Copy _id', async ({
@@ -369,9 +390,7 @@ test('autocomplete — console shows SQL keywords on a resolved dialect (MariaDB
   expect(consoleErrors).toEqual([]);
 });
 
-test('autocomplete — the plain-field popup and the console popup both render, in the same data font (D8)', {
-  tag: '@web',
-}, async ({ relaunch, consoleErrors }) => {
+async function openPlainPopup(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch']) {
   const CONNECTION_ID = 'conn-ac-mariadb-3';
   const CONNECTION_SUMMARY = mariadbConnectionSummary(CONNECTION_ID, 'MariaDB', 'amber');
   const FIXTURE = orderItemsFixture(CONNECTION_ID);
@@ -391,8 +410,10 @@ test('autocomplete — the plain-field popup and the console popup both render, 
   await whereInput.pressSequentially('quan');
   const plainPopup = page.locator(part('completion-list'));
   await expect(plainPopup).toBeVisible({ timeout: 5_000 });
-  const plainRowFont = await style(plainPopup.getByRole('option').first(), 'font-family');
+  return { page, plainPopup };
+}
 
+async function openConsolePopup(page: UiPage) {
   await openConsoleFromMenu(page, MARIADB_DB_PATH);
   const sqlConsole = page.locator('[data-testid="console-view"]');
   await expect(sqlConsole).toBeVisible();
@@ -400,6 +421,24 @@ test('autocomplete — the plain-field popup and the console popup both render, 
   await page.keyboard.type('SEL');
   const suggestWidget = page.locator(part('suggest-widget')).filter({ visible: true });
   await expect(suggestWidget).toBeVisible({ timeout: 5_000 });
+  return suggestWidget;
+}
+
+test('autocomplete — the plain-field popup and the console popup both render (D8)', async ({
+  relaunch,
+  consoleErrors,
+}) => {
+  const { page } = await openPlainPopup(relaunch);
+  await openConsolePopup(page);
+  expect(consoleErrors).toEqual([]);
+});
+
+test('autocomplete — both popups use the same data font (D8)', { tag: '@web' }, async ({
+  relaunch,
+}) => {
+  const { page, plainPopup } = await openPlainPopup(relaunch);
+  const plainRowFont = await style(plainPopup.getByRole('option').first(), 'font-family');
+  const suggestWidget = await openConsolePopup(page);
   // Each suggestion row's `.main` div carries the data font inline from MonacoHost's `fontFamily`,
   // unlike the widget chrome.
   const suggestRowFont = await style(
@@ -407,8 +446,6 @@ test('autocomplete — the plain-field popup and the console popup both render, 
     'font-family',
   );
   expect(suggestRowFont.startsWith(plainRowFont)).toBe(true);
-
-  expect(consoleErrors).toEqual([]);
 });
 
 // Prec.highest on the completion keymap keeps CodeMirror's defaultKeymap from shadowing

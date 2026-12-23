@@ -140,9 +140,7 @@ test('tabs — independent state, context menu, colours', async ({ relaunch }) =
   );
 });
 
-test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', { tag: '@web' }, async ({
-  relaunch,
-}) => {
+async function openTwelveTabs(relaunch: Parameters<Parameters<typeof test>[2]>[0]['relaunch']) {
   const { window: page } = await relaunch({ control: CONTROL });
   await createAndConnect(page);
   const orderItemsRow = await findRow(page, ORDER_ITEMS_PATH);
@@ -151,10 +149,20 @@ test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', { tag: '@web' },
     await page.click('[data-testid="menu-item-open-data-new-tab"]');
   }
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(12);
+  return page;
+}
 
+test('the overflowing tab strip does not hide its overflow', { tag: '@web' }, async ({
+  relaunch,
+}) => {
+  const page = await openTwelveTabs(relaunch);
   const strip = page.locator('[data-testid="tab-strip-row"]');
-  const overflowX = await style(strip, 'overflow-x');
-  expect(overflowX).not.toBe('hidden');
+  expect(await style(strip, 'overflow-x')).not.toBe('hidden');
+});
+
+test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', async ({ relaunch }) => {
+  const page = await openTwelveTabs(relaunch);
+  const strip = page.locator('[data-testid="tab-strip-row"]');
   const { width: scrollWidth, clientWidth } = await scroll(strip).read();
   expect(scrollWidth).toBeGreaterThan(clientWidth);
 

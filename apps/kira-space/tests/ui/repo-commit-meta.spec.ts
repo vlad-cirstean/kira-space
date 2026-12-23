@@ -36,9 +36,9 @@ test('collapsed, the pane shows the title, a short SHA and Open all changes, and
   expect(tree / pane).toBeGreaterThanOrEqual(0.75);
 });
 
-test('Show more reveals the full body, trailers, identities and refs, and the pane scrolls', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('Show more reveals the full body, trailers, identities and refs, and the pane grows', async ({
+  relaunch,
+}) => {
   const page = await openCommitDetail(relaunch);
   const meta = page.locator('[data-testid="commit-meta"]');
   const collapsedHeight = await scroll(meta)
@@ -71,6 +71,13 @@ test('Show more reveals the full body, trailers, identities and refs, and the pa
     .read()
     .then((s) => s.clientHeight);
   expect(expandedHeight).toBeGreaterThan(collapsedHeight);
+});
+
+test('the expanded commit body sits in a pane that scrolls', { tag: '@web' }, async ({
+  relaunch,
+}) => {
+  const page = await openCommitDetail(relaunch);
+  await page.locator('[data-testid="meta-body-toggle"]').click();
   const scroller = page.locator(':has(> [data-testid="meta-body"])');
   expect(await style(scroller, 'overflow-y')).toBe('auto');
 });
