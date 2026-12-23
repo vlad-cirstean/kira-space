@@ -106,6 +106,11 @@ pub trait RowSource {
         row
     }
 
+    /// The identity of a row staged for insert.
+    fn insert_id(&self, _row: u64) -> Option<u64> {
+        None
+    }
+
     /// The row number the gutter shows.
     fn gutter(&self, row: u64) -> SharedString {
         (row + 1).to_string().into()

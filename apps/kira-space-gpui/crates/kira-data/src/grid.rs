@@ -7,6 +7,7 @@ mod find;
 mod fk;
 mod history;
 mod menu;
+mod preview;
 mod privacy;
 mod run_state;
 pub(crate) mod source;

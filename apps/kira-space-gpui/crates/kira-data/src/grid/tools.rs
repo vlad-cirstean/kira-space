@@ -486,7 +486,7 @@ impl DataView {
                         say(studio::GRID_PREVIEW_COMMAND_LABEL, cx),
                     )
                     .disabled(committing)
-                    .on_press(press(|view, _, cx| view.toggle_preview(cx))),
+                    .on_press(press(|view, window, cx| view.toggle_preview(window, cx))),
                 )
                 .child(
                     button(

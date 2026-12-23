@@ -1,0 +1,249 @@
+//! What a commit would do: each staged cell as a diff, or the statements as SQL.
+
+use gpui::prelude::*;
+use gpui::{AnyElement, Context, Entity, SharedString, Window, div, px};
+use kira_editor::{DiffView, Editor, EditorLanguage, EditorOptions};
+use kira_i18n::messages::catalog::{common, studio};
+use kira_studio::data;
+use kira_studio::pending::CellDiff;
+use kira_ui::controls::{ButtonVariant, action_button, badge};
+use kira_ui::forms::{ToggleItem, toggle_group};
+use kira_ui::tokens::colours;
+use kira_ui::{icon, mark, text};
+use serde_json::Value;
+
+use super::DataView;
+use crate::view::say;
+
+const CHANGES: &str = "changes";
+const SQL: &str = "sql";
+
+pub(crate) struct Preview {
+    /// The view picked; with no edited cell the SQL shows whatever it says.
+    tab: &'static str,
+    selected: Option<String>,
+    diff: Option<Diff>,
+    editor: Entity<Editor>,
+}
+
+/// The diff of one cell, rebuilt when the cell or its values change.
+struct Diff {
+    cell: CellDiff,
+    view: Entity<DiffView>,
+}
+
+/// The two sides of a cell. JSON documents are indented when every side that is not NULL parses.
+fn sides(cell: &CellDiff) -> (String, String, EditorLanguage) {
+    let pretty = |side: &Option<String>| match side {
+        None => Some(String::new()),
+        Some(side) => serde_json::from_str::<Value>(side)
+            .ok()
+            .filter(|v| v.is_object() || v.is_array())
+            .and_then(|v| serde_json::to_string_pretty(&v).ok()),
+    };
+    match (pretty(&cell.before), pretty(&cell.after)) {
+        (Some(before), Some(after)) => (before, after, EditorLanguage::Json),
+        _ => (
+            cell.before.clone().unwrap_or_default(),
+            cell.after.clone().unwrap_or_default(),
+            EditorLanguage::Text,
+        ),
+    }
+}
+
+impl DataView {
+    pub(super) fn toggle_preview(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.edit.preview.take().is_some() {
+            cx.notify();
+            return;
+        }
+        let options = EditorOptions {
+            language: EditorLanguage::Sql,
+            readonly: true,
+            flush: true,
+            ..EditorOptions::default()
+        };
+        self.edit.preview = Some(Preview {
+            tab: CHANGES,
+            selected: None,
+            diff: None,
+            editor: Editor::new(options, String::new(), window, cx),
+        });
+        cx.notify();
+        let ops = self.pending.plan(false);
+        if ops.is_empty() {
+            return;
+        }
+        let reply = data::preview(&self.connection_id, &self.path, &ops, cx);
+        cx.spawn_in(window, async move |this, cx| {
+            let shown = match reply.await {
+                Ok(statements) if statements.is_empty() => String::new(),
+                Ok(statements) => format!("{};", statements.join(";\n\n")),
+                Err(error) => error.message,
+            };
+            this.update_in(cx, |view, window, cx| {
+                if let Some(preview) = &view.edit.preview {
+                    preview
+                        .editor
+                        .update(cx, |editor, cx| editor.set_text(shown, window, cx));
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    pub(super) fn preview_panel(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        self.edit.preview.as_ref()?;
+        let null = say(studio::COMMON_NULL_VALUE_LABEL, cx);
+        let cells = self.pending.diffs(&null);
+        let view = cx.entity();
+        let close = action_button("preview-command-close")
+            .icon("close")
+            .variant(ButtonVariant::Toolbar)
+            .on_press({
+                let view = view.clone();
+                move |window, cx| view.update(cx, |view, cx| view.toggle_preview(window, cx))
+            });
+        let title = text(say(common::CHANGES_PENDING_TITLE, cx));
+        let head = div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .px_2()
+            .child(title)
+            .child(close);
+        let tab = self.edit.preview.as_ref().map_or(SQL, |p| p.tab);
+        let tab = if cells.is_empty() { SQL } else { tab };
+        let mut panel = div().flex().flex_col().w(px(480.0)).child(head);
+        if !cells.is_empty() {
+            let item = |value: &str, label: SharedString| ToggleItem {
+                value: value.to_owned().into(),
+                label,
+                icon: None,
+            };
+            let items = vec![
+                item(CHANGES, say(common::CHANGES_LABEL, cx)),
+                item(SQL, say(studio::CELL_EDITOR_FORMAT_SQL_LABEL, cx)),
+            ];
+            let group = toggle_group("preview-command-view", items, vec![tab.into()]).on_change(
+                move |chosen, _, cx| {
+                    let tab = chosen.first().map(SharedString::as_ref);
+                    // Pressing the shown view again clears a toggle group; keep it.
+                    let Some(tab) = [CHANGES, SQL].into_iter().find(|t| Some(*t) == tab) else {
+                        return;
+                    };
+                    view.update(cx, |view, cx| {
+                        if let Some(preview) = &mut view.edit.preview {
+                            preview.tab = tab;
+                        }
+                        cx.notify();
+                    });
+                },
+            );
+            panel = panel.child(div().px_2().child(group));
+        }
+        let body = if tab == CHANGES {
+            self.changes(&cells, cx)
+        } else {
+            let editor = self.edit.preview.as_ref()?.editor.clone();
+            div().h(px(240.0)).child(editor).into_any_element()
+        };
+        Some(mark("preview-command-panel", panel.child(body)).into_any_element())
+    }
+
+    fn changes(&mut self, cells: &[CellDiff], cx: &mut Context<Self>) -> AnyElement {
+        let wanted = self.edit.preview.as_ref().and_then(|p| p.selected.clone());
+        let shown = cells
+            .iter()
+            .find(|c| Some(&c.id) == wanted.as_ref())
+            .or_else(|| cells.first())
+            .cloned();
+        let mut list = div()
+            .id("pending-diff-list")
+            .flex()
+            .flex_col()
+            .max_h(px(96.0))
+            .overflow_y_scroll();
+        for cell in cells {
+            list = list.child(self.changed_cell(cell, shown.as_ref(), cx));
+        }
+        let mut body = div()
+            .flex()
+            .flex_col()
+            .child(mark("pending-diff-list", list));
+        let diff = shown.map(|cell| {
+            let kept = self
+                .edit
+                .preview
+                .as_ref()
+                .and_then(|p| p.diff.as_ref())
+                .filter(|d| d.cell == cell)
+                .map(|d| d.view.clone());
+            let view = kept.unwrap_or_else(|| {
+                let (before, after, language) = sides(&cell);
+                let view = cx.new(|cx| DiffView::new(before, after, language, cx));
+                if let Some(preview) = &mut self.edit.preview {
+                    let view = view.clone();
+                    preview.diff = Some(Diff {
+                        cell: cell.clone(),
+                        view,
+                    });
+                }
+                view
+            });
+            let (before, after, _) = sides(&cell);
+            mark("pending-diff", div().h(px(240.0)).child(view))
+                .data("kira-diff-original-text", before)
+                .data("kira-diff-modified-text", after)
+        });
+        body = body.children(diff);
+        body.into_any_element()
+    }
+
+    fn changed_cell(
+        &self,
+        cell: &CellDiff,
+        shown: Option<&CellDiff>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let chosen = shown.is_some_and(|s| s.id == cell.id);
+        let id = cell.id.clone();
+        let mut row = div()
+            .id(SharedString::from(cell.id.clone()))
+            .flex()
+            .items_center()
+            .gap_1()
+            .px_2()
+            .cursor_pointer()
+            .child(
+                div()
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(cell.key_label.clone())),
+            )
+            .child(text(cell.column.clone()))
+            .on_click(cx.listener(move |view, _, _, cx| {
+                if let Some(preview) = &mut view.edit.preview {
+                    preview.selected = Some(id.clone());
+                }
+                cx.notify();
+            }));
+        if chosen {
+            row = row.bg(colours::SELECT.hsla());
+        }
+        if cell.before.is_none() || cell.after.is_none() {
+            let null = |side: &Option<String>| {
+                side.is_none().then(|| {
+                    badge("pending-diff-null").label(say(studio::COMMON_NULL_VALUE_LABEL, cx))
+                })
+            };
+            row = row
+                .children(null(&cell.before))
+                .child(icon("arrow-right"))
+                .children(null(&cell.after));
+        }
+        mark("pending-diff-item", row)
+            .data("column", cell.column.clone())
+            .flag("pressed", chosen)
+    }
+}

@@ -281,10 +281,13 @@ impl GridView {
             RowState::Deleted => "deleted",
             RowState::Insert => "insert",
         };
-        mark(test, line)
+        let mut marked = mark(test, line)
             .data("row", self.source.record(row).to_string())
-            .data("pending", name)
-            .into_any_element()
+            .data("pending", name);
+        if let Some(id) = self.source.insert_id(row) {
+            marked = marked.data("insert-id", id.to_string());
+        }
+        marked.into_any_element()
     }
 }
 

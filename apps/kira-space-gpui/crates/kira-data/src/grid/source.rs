@@ -168,6 +168,11 @@ impl RowSource for PageSource {
         &self.columns
     }
 
+    fn insert_id(&self, row: u64) -> Option<u64> {
+        let at = self.data_row(row)?.checked_sub(self.page_rows())?;
+        self.pending.inserts().get(at).map(|insert| insert.id)
+    }
+
     fn gutter(&self, row: u64) -> SharedString {
         (self.meta.first_row + self.record(row) + 1)
             .to_string()

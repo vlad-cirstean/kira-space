@@ -4,8 +4,7 @@ use std::collections::HashSet;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, AnyWindowHandle, App, ClipboardItem, Context, IntoElement, ParentElement as _,
-    Pixels, Point, SharedString, Styled as _, WeakEntity, Window, div, px,
+    AnyWindowHandle, App, ClipboardItem, Context, Pixels, Point, SharedString, WeakEntity, Window,
 };
 use kira_core::announce::announce;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
@@ -15,8 +14,6 @@ use kira_grid::{RowSnapshot, Selection, rows_to_csv, rows_to_insert, rows_to_jso
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::TypeClass;
-use kira_ui::controls::{ButtonVariant, action_button};
-use kira_ui::{mark, text};
 
 use super::DataView;
 use super::sql::qualified_name;
@@ -500,24 +497,5 @@ impl DataView {
         let masks = self.privacy.masks.as_ref();
         let masked = masks.and_then(|m| m.apply(&self.column_name(column)?, &value));
         Some(masked.unwrap_or(value))
-    }
-
-    pub(super) fn preview_panel(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let statements = self.edit.preview.as_ref()?;
-        let view = cx.entity();
-        let close = action_button("preview-command-close")
-            .icon("close")
-            .variant(ButtonVariant::Toolbar)
-            .on_press(move |_, cx| view.update(cx, |view, cx| view.toggle_preview(cx)));
-        let mut body = div().flex().flex_col().gap_1().p_2().max_h(px(240.0));
-        if statements.is_empty() {
-            let empty = say(studio::GRID_PREVIEW_COMMAND_EMPTY, cx);
-            body = body.child(text(empty));
-        }
-        for statement in statements {
-            body = body.child(text(statement.clone()));
-        }
-        let panel = div().flex().flex_col().child(close).child(body);
-        Some(mark("preview-command-panel", panel).into_any_element())
     }
 }

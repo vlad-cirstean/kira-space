@@ -22,6 +22,7 @@ use kira_wire::model::MutationRowOp;
 
 use super::DataView;
 use super::menu::on_view;
+use super::preview::Preview;
 use super::source::column_order;
 use crate::view::{say, say_with};
 
@@ -86,7 +87,7 @@ pub(crate) struct EditState {
     pub(crate) committing: bool,
     /// The last commit may have applied: the next one settles the staged set first.
     unreconciled: bool,
-    pub(crate) preview: Option<Vec<String>>,
+    pub(crate) preview: Option<Preview>,
 }
 
 impl EditState {
@@ -406,34 +407,6 @@ impl DataView {
         self.edit.unreconciled = false;
         self.edit.error = None;
         self.redraw(true, cx);
-    }
-
-    pub(super) fn toggle_preview(&mut self, cx: &mut Context<Self>) {
-        if self.edit.preview.take().is_some() {
-            cx.notify();
-            return;
-        }
-        let ops = self.pending.plan(false);
-        self.edit.preview = Some(Vec::new());
-        cx.notify();
-        if ops.is_empty() {
-            return;
-        }
-        let reply = data::preview(&self.connection_id, &self.path, &ops, cx);
-        cx.spawn(async move |this, cx| {
-            let reply = reply.await;
-            this.update(cx, |view, cx| {
-                if view.edit.preview.is_some() {
-                    match reply {
-                        Ok(statements) => view.edit.preview = Some(statements),
-                        Err(error) => view.edit.preview = Some(vec![error.message]),
-                    }
-                    cx.notify();
-                }
-            })
-            .ok();
-        })
-        .detach();
     }
 
     pub(super) fn commit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
