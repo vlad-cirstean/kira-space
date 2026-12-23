@@ -5,15 +5,15 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    App, AppContext as _, Bounds, Context, Entity, EventEmitter, Focusable as _, Global,
-    InteractiveElement as _, IntoElement, KeyBinding, KeyDownEvent, ParentElement as _, Pixels,
-    Render, SharedString, Styled as _, Subscription, TextAlign, TextRun, Window, actions, canvas,
-    div, point, px,
+    AnyElement, App, AppContext as _, Bounds, Context, Entity, EventEmitter, Focusable as _,
+    Global, InteractiveElement as _, IntoElement, KeyBinding, KeyDownEvent, ParentElement as _,
+    Pixels, Render, SharedString, Styled as _, Subscription, TextAlign, TextRun, Window, actions,
+    canvas, div, point, px,
 };
 use gpui_component::highlighter::{Diagnostic, DiagnosticSeverity};
 use gpui_component::input::{
-    EditorState, InputEvent, RangeDecoration, RangeDecorationCollection, RangeDecorationStyle,
-    Redo, RopeExt as _,
+    EditorState, InputEvent, PopoverPart, RangeDecoration, RangeDecorationCollection,
+    RangeDecorationStyle, Redo, RopeExt as _, set_popover_decorator,
 };
 use kira_ui::mark::mark;
 use kira_ui::timer::Debounce;
@@ -43,6 +43,25 @@ impl Global for Keys {}
 /// Space between a line's end and its blame.
 const BLAME_GAP: Pixels = px(24.);
 
+/// Comment, next occurrence and redo under the platform's main modifier. `KeyBinding::new` reads
+/// no `secondary-`.
+const MAIN_KEYS: [&str; 3] = if cfg!(target_os = "macos") {
+    ["cmd-/", "cmd-d", "cmd-shift-z"]
+} else {
+    ["ctrl-/", "ctrl-d", "ctrl-shift-z"]
+};
+
+/// The marks of the library's completion menu and hover card.
+fn mark_popover(part: PopoverPart, element: AnyElement) -> AnyElement {
+    match part {
+        PopoverPart::CompletionMenu => mark("suggest-widget", element).into_any_element(),
+        PopoverPart::CompletionRow { selected, .. } => mark("editor-list-row", element)
+            .selected(selected)
+            .into_any_element(),
+        PopoverPart::Hover { .. } => mark("editor-hover", element).into_any_element(),
+    }
+}
+
 /// Binds the keys and registers the grammar once, at the first editor.
 pub(crate) fn init(cx: &mut App) {
     if cx.has_global::<Keys>() {
@@ -50,13 +69,15 @@ pub(crate) fn init(cx: &mut App) {
     }
     cx.set_global(Keys);
     highlight::register_sql();
+    set_popover_decorator(cx, Rc::new(mark_popover));
     let context = Some("KiraEditor > Input");
+    let [comment, next, redo] = MAIN_KEYS;
     cx.bind_keys([
-        KeyBinding::new("secondary-/", ToggleComment, context),
+        KeyBinding::new(comment, ToggleComment, context),
         KeyBinding::new("alt-up", MoveLineUp, context),
         KeyBinding::new("alt-down", MoveLineDown, context),
-        KeyBinding::new("secondary-d", AddNextOccurrence, context),
-        KeyBinding::new("secondary-shift-z", Redo, context),
+        KeyBinding::new(next, AddNextOccurrence, context),
+        KeyBinding::new(redo, Redo, context),
     ]);
 }
 
