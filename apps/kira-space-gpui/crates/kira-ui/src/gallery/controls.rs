@@ -11,7 +11,7 @@ use crate::controls::{
     badge, branch_chip, card, colour_chip, disclosure, empty_state, inline_state, kbd,
     key_value_list, path_chip, progress, skeleton, spinner, status_dot, value_chip,
 };
-use crate::mark::text;
+use crate::mark::{mark, text};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
@@ -301,7 +301,6 @@ fn marks() -> impl IntoElement {
             vec![
                 spinner(12.0, SpinnerIcon::Loading, None).into_any_element(),
                 spinner(13.0, SpinnerIcon::Sync, Some("Syncing".into())).into_any_element(),
-                spinner(24.0, SpinnerIcon::Refresh, None).into_any_element(),
             ],
         ))
         .child(section(
@@ -418,7 +417,10 @@ impl Render for ControlsGallery {
                                         cx.notify();
                                     });
                                 })
-                                .child(text("Hidden until opened")),
+                                .child(mark(
+                                    "gallery-disclosure-body",
+                                    text("Hidden until opened"),
+                                )),
                         )
                         .into_any_element(),
                     div()

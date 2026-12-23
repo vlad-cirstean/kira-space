@@ -11,11 +11,11 @@ use gpui::{
 };
 
 use super::press::{Press, focus_for, pressable};
-use super::spinner::{SpinnerIcon, delayed, spinner};
+use super::spinner::{SpinnerIcon, delayed, spinner_unmarked};
 use super::tone::{TINT, tint};
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
-use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate};
+use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate, faded};
 use crate::tokens::{Colour, colours, lengths};
 
 macro_rules! parent {
@@ -254,7 +254,7 @@ impl RenderOnce for EmptyState {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let shown = delayed("empty-state-delay", self.loading, window, cx);
         let media = if self.loading {
-            Some(spinner(24.0, SpinnerIcon::Loading, None).into_any_element())
+            Some(spinner_unmarked(24.0, SpinnerIcon::Loading).into_any_element())
         } else {
             self.icon
                 .map(|name| icon(name).size(24.0).into_any_element())
@@ -268,7 +268,6 @@ impl RenderOnce for EmptyState {
             .p(px(24.0))
             .text_center()
             .when(self.fill, |el| el.size_full())
-            .when(self.loading && !shown, |el| el.invisible())
             .when_some(media, |el, media| {
                 el.child(div().text_color(colours::FG_MUTED.hsla()).child(media))
             })
@@ -289,6 +288,12 @@ impl RenderOnce for EmptyState {
             .when(!self.children.is_empty(), |el| {
                 el.child(div().flex().gap(px(lengths::S_3)).children(self.children))
             });
+        // Transparent, not hidden: hidden text is shaped but never painted, which no mark records.
+        let el = if self.loading && !shown {
+            faded(el, 0.0).into_any_element()
+        } else {
+            el.into_any_element()
+        };
         mark("empty-state", el).flag("loading", self.loading)
     }
 }
@@ -347,7 +352,7 @@ impl RenderOnce for InlineState {
                 colours::FG_SUBTLE.hsla()
             })
             .when(loading, |el| {
-                el.child(spinner(13.0, SpinnerIcon::Loading, None))
+                el.child(spinner_unmarked(13.0, SpinnerIcon::Loading))
             })
             .children(self.children);
         mark("inline-state", el)

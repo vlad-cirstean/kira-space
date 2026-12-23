@@ -39,6 +39,11 @@ pub fn spinner(size: f32, glyph: SpinnerIcon, label: Option<SharedString>) -> im
     })
 }
 
+/// A turning icon no spec addresses: a placeholder's own spinner carries no test id.
+pub(crate) fn spinner_unmarked(size: f32, glyph: SpinnerIcon) -> impl IntoElement {
+    icon(glyph.name()).size(size).spinning(true)
+}
+
 /// Whether a placeholder is due: true once `active` held for `SPINNER_DELAY`.
 #[derive(Default)]
 struct Due {
