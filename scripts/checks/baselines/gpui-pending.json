@@ -1,5 +1,5 @@
 {
-  "base": "972fb75327ac29f255da1729c9713d5b7e008320",
+  "base": "a3e9ebb75f77cbb2a9e520949fd7e94e0aea2940",
   "metrics": {
     "ade-agent-context.spec.ts › Save sends the text with the loaded hash": 1,
     "ade-agent-context.spec.ts › a broken file shows its line and the last-good note": 1,
@@ -110,8 +110,6 @@
     "ade-v2-base-rebase.spec.ts › the same act from the row action, fix menu and task menu has one label and call": 1,
     "ade-v2-board-coalesce.spec.ts › a push naming other tasks leaves this panel and the change requests alone": 1,
     "ade-v2-board-coalesce.spec.ts › five pushes during one slow board fetch give two fetches and the final board": 1,
-    "ade-v2-branch-picker.spec.ts › New task: title focused on open; Enter adds; link reading shows": 1,
-    "ade-v2-branch-picker.spec.ts › an issue link offers a new task": 1,
     "ade-v2-branch-picker.spec.ts › fuzzy filter ranks and highlights": 1,
     "ade-v2-branch-sessions.spec.ts › a board branch row opens its task on the Main tab, with no branch view": 1,
     "ade-v2-branch-sessions.spec.ts › contract: the glyph opens that session in the Sessions tab": 1,
