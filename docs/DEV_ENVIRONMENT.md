@@ -648,7 +648,7 @@ non-zero exit.
 
 A member whose inputs are unchanged since its last green run is skipped, with a printed line. A stamp is a hash of the
 tracked and untracked-unignored files the member can read, its command and the installed packages; it lives in
-`node_modules/.cache/lint-all/`, is never committed, and is written after a green run only. A red member keeps its old
+`<git common dir>/kira-lint-stamps/`, shared by every worktree, and is written after a green run only when the run left the inputs unchanged. A red member keeps its old
 stamp. `lint:all:full`, `--full`, `KIRA_LINT_FULL=1` and any `CI` run every member and write no stamps. Heavy batches
 (H1 to H6), the chapter close and the chapter's pre-push use the full mode. The pre-push hook calls the members itself,
 not `lint:all`.
@@ -657,7 +657,8 @@ Hooks split by cost. Pre-commit, the fast gate: rustfmt of touched crates, `biom
 config changed) and the `conventions` and `docs` members of `lint:rules`. Pre-push, the heavy gate over the pushed
 range: every `lint:rules` member, typecheck of each touched project, clippy and cargo-shear (`rust-check.sh`), plus
 the Go and dead-code checks. `bun run lint:rules` (`scripts/lint-rules.ts`) is stamped like `lint:all` (shared
-`scripts/lintStamp.ts`); a stamp also hashes the index blob of each file, so a staged edit always reruns its members.
+`scripts/lintStamp.ts`); a stamp also hashes the index blob of each file, so a staged edit always reruns its members, and
+the spec lock and pending list at HEAD for the history rules. Pre-push refuses a dirty tree or a pushed commit that is not HEAD.
 `KIRA_LINT_FULL=1` or `--full` skips every stamp. A commit made with `--no-verify` is still checked at push.
 
 ## Codebase checks: `scripts/checks/` (P838)

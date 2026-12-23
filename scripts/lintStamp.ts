@@ -3,13 +3,15 @@
  * of its last green run would only repeat that run, so it is skipped.
  *
  * The digest covers the member's command, each input file's working-tree blob id and its index
- * blob id (a staged edit counts even when the working tree differs), and on request the installed
- * packages, the Go version and HEAD. Stamps live under node_modules/.cache, are written after a
- * green run only, and are ignored under `CI`, `KIRA_LINT_FULL=1` or `--full`.
+ * blob id (a staged edit counts even when the working tree differs), and on request the install,
+ * the Go version and the history a check compares with. Stamps are content keys, so they live in
+ * the git common dir, shared by every worktree. A stamp is written after a green run only, and
+ * only when the inputs are unchanged by the run; `CI`, `KIRA_LINT_FULL=1` and `--full` ignore them.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { LOCK_PATH, PENDING_PATH } from './checks/specLock';
 import { git, ROOT, runCmd } from './dedup/config';
 
 export interface Member {
@@ -23,8 +25,9 @@ export interface Member {
   installed?: boolean;
   /** Go toolchain version joins the stamp. */
   go?: boolean;
-  /** Compares with git history: HEAD and the base branch join the stamp. */
-  head?: boolean;
+  /** Compares with git history (spec lock and pending list): those files at HEAD and at the base
+   * branch, and the staged names, join the stamp. */
+  history?: boolean;
 }
 
 /** Files every member depends on through its own runner. */
@@ -35,7 +38,8 @@ export interface Inputs {
   work: Map<string, string>;
   index: Map<string, string>;
   go: string;
-  head: string;
+  history: string;
+  install: string;
 }
 
 export function isFull(argv: string[]): boolean {
@@ -59,6 +63,31 @@ async function blobIds(paths: string[]): Promise<string[]> {
   return out.trim().split('\n');
 }
 
+const HISTORY_FILES = [LOCK_PATH, PENDING_PATH];
+
+/** What the history rules read: the lock files at HEAD and at the base, and the staged names. */
+function historyState(): string {
+  const base = process.env.GITHUB_BASE_REF;
+  const refs = ['HEAD'];
+  if (base) refs.push(git(['merge-base', `origin/${base}`, 'HEAD']).trim());
+  const ids = refs.flatMap((r) =>
+    HISTORY_FILES.map((f) => {
+      try {
+        return git(['rev-parse', `${r}:${f}`]).trim();
+      } catch {
+        return 'none';
+      }
+    }),
+  );
+  const staged = git(['diff', '--cached', '--name-only', '-z']);
+  return `${ids.join(' ')} ${base ?? ''} ${createHash('sha256').update(staged).digest('hex')}`;
+}
+
+/** The lockfile fixes the install; the Bun version is the only other input. */
+function installState(work: Map<string, string>): string {
+  return `${work.get('bun.lock') ?? 'none'} ${Bun.version}`;
+}
+
 export async function readInputs(): Promise<Inputs> {
   const all = files();
   const work = new Map((await blobIds(all)).map((id, i) => [all[i] as string, id]));
@@ -68,8 +97,7 @@ export async function readInputs(): Promise<Inputs> {
     if (m) index.set(m[2] as string, m[1] as string);
   }
   const go = (await runCmd(['go', 'env', 'GOVERSION'], ROOT).catch(() => 'none')).trim();
-  const head = git(['rev-parse', 'HEAD']).trim();
-  return { all, work, index, go, head };
+  return { all, work, index, go, history: historyState(), install: installState(work) };
 }
 
 /** What the member reads, as one digest. `own` are the runner's files: always inputs. */
@@ -86,16 +114,14 @@ export function inputsDigest(m: Member, inp: Inputs, own: readonly string[]): st
   for (const [f, id] of inp.index) {
     if (!inp.work.has(f) && reads(f)) h.update(`${f}\0gone\0${id}\n`);
   }
-  if (m.installed) {
-    const dir = join(ROOT, 'node_modules/.bun');
-    h.update(`installed ${existsSync(dir) ? statSync(dir).mtimeMs : 'none'}\n`);
-  }
+  if (m.installed) h.update(`installed ${inp.install}\n`);
   if (m.go) h.update(`go ${inp.go}\n`);
-  if (m.head) h.update(`head ${inp.head} ${process.env.GITHUB_BASE_REF ?? ''}\n`);
+  if (m.history) h.update(`history ${inp.history}\n`);
   return h.digest('hex');
 }
 
-export const stampDir = (set: string): string => join(ROOT, 'node_modules/.cache', set);
+export const stampDir = (set: string): string =>
+  join(resolve(ROOT, git(['rev-parse', '--git-common-dir']).trim()), 'kira-lint-stamps', set);
 
 export function isFresh(dir: string, m: Member, digest: string): boolean {
   const stamp = join(dir, m.name);
@@ -175,7 +201,12 @@ export async function runSet(set: RunSet): Promise<number> {
         `\n=== ${m.name} (${m.cmd}): ${r.status === 'pass' ? 'pass' : 'FAIL'} in ${r.seconds.toFixed(1)}s`,
       );
       if (r.output.trim()) console.log(r.output.trimEnd());
-      if (r.status === 'pass' && !set.full) writeStamp(dir, m, digests.get(m.name) as string);
+      // An edit made while the member ran was not checked: stamp only unchanged inputs.
+      if (r.status === 'pass' && !set.full) {
+        const again = inputsDigest(m, await readInputs(), set.own);
+        if (again === digests.get(m.name)) writeStamp(dir, m, again);
+        else console.log(`${set.label}: ${m.name} inputs changed during the run, no stamp`);
+      }
       outcomes.push(r);
     }
   };

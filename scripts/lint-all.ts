@@ -16,7 +16,7 @@ const NO_NATIVE = /\.(go|rs)$|(^|\/)(go\.(mod|sum)|Cargo\.(toml|lock))$/;
 
 // Start order, slowest first, so the job cap leaves the long members the most overlap.
 const MEMBERS: Member[] = [
-  { name: 'rules', cmd: 'bun run lint:rules', installed: true, go: true, head: true },
+  { name: 'rules', cmd: 'bun run lint:rules', installed: true, go: true, history: true },
   {
     name: 'dead-go',
     cmd: 'bun run lint:dead:go',
