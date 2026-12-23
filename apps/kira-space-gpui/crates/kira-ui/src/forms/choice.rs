@@ -45,6 +45,29 @@ fn invalid_frame(el: impl IntoElement, invalid: bool) -> gpui::Div {
         .child(el)
 }
 
+/// Builder methods every on/off control has.
+macro_rules! toggle_methods {
+    () => {
+        #[must_use]
+        pub fn checked(mut self, checked: bool) -> Self {
+            self.checked = checked;
+            self
+        }
+
+        #[must_use]
+        pub fn disabled(mut self, disabled: bool) -> Self {
+            self.disabled = disabled;
+            self
+        }
+
+        #[must_use]
+        pub fn on_change(mut self, change: impl Fn(bool, &mut Window, &mut App) + 'static) -> Self {
+            self.on_change = Some(Rc::new(change));
+            self
+        }
+    };
+}
+
 #[derive(IntoElement)]
 pub struct FormCheckbox {
     testid: SharedString,
@@ -72,11 +95,7 @@ pub fn form_checkbox(
 }
 
 impl FormCheckbox {
-    #[must_use]
-    pub fn checked(mut self, checked: bool) -> Self {
-        self.checked = checked;
-        self
-    }
+    toggle_methods!();
 
     /// The mixed state (`checked="mixed"`).
     #[must_use]
@@ -86,20 +105,8 @@ impl FormCheckbox {
     }
 
     #[must_use]
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
-
-    #[must_use]
     pub fn invalid(mut self, invalid: bool) -> Self {
         self.invalid = invalid;
-        self
-    }
-
-    #[must_use]
-    pub fn on_change(mut self, change: impl Fn(bool, &mut Window, &mut App) + 'static) -> Self {
-        self.on_change = Some(Rc::new(change));
         self
     }
 }
@@ -310,23 +317,7 @@ pub fn form_switch(testid: impl Into<SharedString>, label: impl Into<SharedStrin
 }
 
 impl FormSwitch {
-    #[must_use]
-    pub fn checked(mut self, checked: bool) -> Self {
-        self.checked = checked;
-        self
-    }
-
-    #[must_use]
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.disabled = disabled;
-        self
-    }
-
-    #[must_use]
-    pub fn on_change(mut self, change: impl Fn(bool, &mut Window, &mut App) + 'static) -> Self {
-        self.on_change = Some(Rc::new(change));
-        self
-    }
+    toggle_methods!();
 }
 
 impl gpui::RenderOnce for FormSwitch {

@@ -157,17 +157,38 @@ fn marked_box(parts: BoxParts, look: BoxLook, editor: impl IntoElement) -> impl 
     })
 }
 
-macro_rules! look_methods {
+/// Reads the editor state and draws it in the marked box. `$editor` is built after the read.
+macro_rules! render_box {
+    ($this:ident, $window:expr, $cx:expr, $multiline:expr, $editor:expr) => {{
+        let state = $this.state.read($cx);
+        let presentation = state.presentation();
+        let focus = presentation.focus_handle().clone();
+        let value = state.value();
+        let placeholder = Some(presentation.placeholder().clone()).filter(|p| !p.is_empty());
+        let focused = focus.contains_focused($window, $cx);
+        let editor = $editor;
+        marked_box(
+            BoxParts {
+                testid: $this.testid,
+                label: $this.label,
+                value,
+                placeholder,
+                focus,
+                focused,
+                multiline: $multiline,
+                masked: !$multiline && presentation.is_masked(),
+            },
+            $this.look,
+            editor,
+        )
+    }};
+}
+
+macro_rules! look_core {
     () => {
         #[must_use]
         pub fn size(mut self, size: InputSize) -> Self {
             self.look.size = size;
-            self
-        }
-
-        #[must_use]
-        pub fn appearance(mut self, appearance: InputAppearance) -> Self {
-            self.look.appearance = appearance;
             self
         }
 
@@ -180,6 +201,18 @@ macro_rules! look_methods {
         #[must_use]
         pub fn disabled(mut self, disabled: bool) -> Self {
             self.look.disabled = disabled;
+            self
+        }
+    };
+}
+
+macro_rules! look_methods {
+    () => {
+        look_core!();
+
+        #[must_use]
+        pub fn appearance(mut self, appearance: InputAppearance) -> Self {
+            self.look.appearance = appearance;
             self
         }
 
@@ -222,29 +255,15 @@ impl FormInput {
 
 impl RenderOnce for FormInput {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let state = self.state.read(cx);
-        let presentation = state.presentation();
-        let focus = presentation.focus_handle().clone();
-        let value = state.value();
-        let placeholder = Some(presentation.placeholder().clone()).filter(|p| !p.is_empty());
-        let focused = focus.contains_focused(window, cx);
-        let editor = Input::new(&self.state)
-            .appearance(false)
-            .disabled(self.look.disabled)
-            .readonly(self.look.readonly);
-        marked_box(
-            BoxParts {
-                testid: self.testid,
-                label: self.label,
-                value,
-                placeholder,
-                focus,
-                focused,
-                multiline: false,
-                masked: presentation.is_masked(),
-            },
-            self.look,
-            editor,
+        render_box!(
+            self,
+            window,
+            cx,
+            false,
+            Input::new(&self.state)
+                .appearance(false)
+                .disabled(self.look.disabled)
+                .readonly(self.look.readonly)
         )
     }
 }
@@ -276,28 +295,14 @@ impl FormTextarea {
 
 impl RenderOnce for FormTextarea {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let state = self.state.read(cx);
-        let presentation = state.presentation();
-        let focus = presentation.focus_handle().clone();
-        let value = state.value();
-        let placeholder = Some(presentation.placeholder().clone()).filter(|p| !p.is_empty());
-        let focused = focus.contains_focused(window, cx);
-        let editor = Textarea::new(&self.state)
-            .appearance(false)
-            .disabled(self.look.disabled);
-        marked_box(
-            BoxParts {
-                testid: self.testid,
-                label: self.label,
-                value,
-                placeholder,
-                focus,
-                focused,
-                multiline: true,
-                masked: false,
-            },
-            self.look,
-            editor,
+        render_box!(
+            self,
+            window,
+            cx,
+            true,
+            Textarea::new(&self.state)
+                .appearance(false)
+                .disabled(self.look.disabled)
         )
     }
 }
@@ -331,23 +336,7 @@ pub fn input_group(testid: impl Into<SharedString>) -> InputGroup {
 }
 
 impl InputGroup {
-    #[must_use]
-    pub fn size(mut self, size: InputSize) -> Self {
-        self.look.size = size;
-        self
-    }
-
-    #[must_use]
-    pub fn invalid(mut self, invalid: bool) -> Self {
-        self.look.invalid = invalid;
-        self
-    }
-
-    #[must_use]
-    pub fn disabled(mut self, disabled: bool) -> Self {
-        self.look.disabled = disabled;
-        self
-    }
+    look_core!();
 
     /// The control and the focus handle the group follows and hands the focus to.
     #[must_use]
@@ -662,31 +651,17 @@ impl NumberStepper {
 
 impl RenderOnce for NumberStepper {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let state = self.state.read(cx);
-        let presentation = state.presentation();
-        let focus = presentation.focus_handle().clone();
-        let value = state.value();
-        let placeholder = Some(presentation.placeholder().clone()).filter(|p| !p.is_empty());
-        let focused = focus.contains_focused(window, cx);
-        let editor = NumberInput::new(&self.state)
-            .appearance(false)
-            .stepper(true)
-            .when_some(self.label.clone(), |input, label| {
-                input.accessibility_label(label)
-            });
-        marked_box(
-            BoxParts {
-                testid: self.testid,
-                label: self.label,
-                value,
-                placeholder,
-                focus,
-                focused,
-                multiline: false,
-                masked: presentation.is_masked(),
-            },
-            self.look,
-            editor,
+        render_box!(
+            self,
+            window,
+            cx,
+            false,
+            NumberInput::new(&self.state)
+                .appearance(false)
+                .stepper(true)
+                .when_some(self.label.clone(), |input, label| {
+                    input.accessibility_label(label)
+                })
         )
     }
 }
@@ -740,7 +715,7 @@ mod tests {
     use gpui_component::input::InputState;
 
     use super::{Align, InputAppearance, form_input, input_group};
-    use crate::mark::record::{self, Child, Node};
+    use crate::mark::record::{self, Node, find};
     use crate::mark::text;
 
     struct Probe {
@@ -760,14 +735,6 @@ mod tests {
                     .into_element(),
             )
         }
-    }
-
-    fn find<'a>(children: &'a [Child], id: &str) -> Option<&'a Node> {
-        children.iter().find_map(|child| match child {
-            Child::Node(node) if node.testid == id => Some(&**node),
-            Child::Node(node) => find(&node.children, id),
-            Child::Text(_) => None,
-        })
     }
 
     fn focused(node: &Node) -> bool {
