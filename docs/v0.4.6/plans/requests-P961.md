@@ -113,5 +113,5 @@ Cargo denies an unused dependency, so a line lands with its first use. The first
 - A: kira-ui mark.rs: `Mark::scroll_at(left, top, scroll_width, scroll_height)` (plain numbers) beside `scroll(&ScrollHandle)`; the grid scrolls in f64, so specs get "does not scroll" (6 slick-grid tests).
 - A: kira-ui mark.rs: public `Mark::text_input(value)` (role TextInput + value) so a cell drawn as text can be filled like the web's always-on insert-row inputs (grid-lost-ack, mutations).
 - E to C: `kira_ui::picker::Combobox` keeps its query private and has no slot above the list. Add `.on_query(f(&str, window, cx))` (each change) and `.top(element)` (drawn under the search). The ADE add popover reads typed links (`ade-branch-intake`, link target). Blocks branch-picker "an issue link offers a new task" and add-link specs.
-- E to C: add `kira-editor.workspace = true` to `kira-ade`; the add popover notes and card notes use the shared markdown editor.
+- E to C: add `kira-editor.workspace = true` to `kira-ade`; the add popover notes and card notes use the shared markdown editor. [served 6c0e1cd09]
 - A: kira-ui overlay/menu.rs: mark a row's shortcut text `{testid}-shortcut` (grid-copy-menu); kira-core tab strip: `data-tab-kind` on the `tab` mark (grid-staged-close).
