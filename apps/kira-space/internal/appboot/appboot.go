@@ -92,7 +92,7 @@ func Start(reporter *startupfail.Reporter) (b *Boot, owned bool) {
 	if err != nil {
 		reporter.Fatal(startupfail.StepStorage, err)
 	}
-	cipher := secrets.New()
+	cipher := newCipher()
 	repositories, err := repos.New(db.DB)
 	if err != nil {
 		reporter.Fatal(startupfail.StepRepos, err)

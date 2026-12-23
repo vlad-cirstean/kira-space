@@ -1,0 +1,21 @@
+//go:build kiratest
+
+package appboot
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/kirathecat/kira-studio/internal/secrets"
+)
+
+// Test-only build (`-tags kiratest`): skips the OS keychain so a sidecar boots on a temp home.
+// Refuses to run unless KIRA_TEST_SIDECAR=1.
+func newCipher() *secrets.Cipher {
+	if os.Getenv("KIRA_TEST_SIDECAR") != "1" {
+		fmt.Fprintln(os.Stderr, "kira: this is a kiratest build with an insecure cipher; set KIRA_TEST_SIDECAR=1 to run it")
+		os.Exit(2)
+	}
+	fmt.Fprintln(os.Stderr, "kira: WARNING kiratest build: credentials are NOT protected (hardcoded key, no keychain)")
+	return secrets.NewInsecure(true)
+}

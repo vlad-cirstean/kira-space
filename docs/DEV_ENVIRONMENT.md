@@ -439,6 +439,9 @@ error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 
 - The `kira-backend` sidecar integration tests (`tests/sidecar`) run on Linux only: the harness reads
   `/proc/<pid>/environ`, and the macOS sidecar ignores `KIRA_INSECURE_SECRETS` and uses the Keychain, which the temp home lacks.
+- macOS without the Keychain: add `-tags kiratest` to the build above (opt-in, never default). The binary uses the
+  insecure cipher, prints that credentials are NOT protected, and exits 2 unless `KIRA_TEST_SIDECAR=1`. Combined
+  with `-tags production` it fails to compile (`internal/appboot/cipher_kiratest_production.go`), so no release ships it.
 
 ## Studio flow suites (P232)
 
