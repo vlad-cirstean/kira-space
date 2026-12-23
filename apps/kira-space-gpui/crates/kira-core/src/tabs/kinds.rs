@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use gpui::{App, SharedString};
+use gpui::{App, SharedString, Subscription};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::common;
 use kira_wire::Json;
@@ -12,7 +12,8 @@ use super::state::{
     LocalFileState, RepoDiffState, RepoFileState, RepoGraphState, RepoMultiDiffState,
     ScriptRunState, TabState, TerminalState, to_json,
 };
-use super::{TabIcon, TabKind};
+use super::{Redraw, TabBadge, TabIcon, TabKind};
+use crate::terminals::Status;
 use crate::text::t as translate;
 
 pub const REPO_GRAPH: &str = "repo-graph";
@@ -34,11 +35,35 @@ pub const SPACE_KINDS: [&str; 7] = [
     SCRIPT_RUN,
 ];
 
+/// Where a smart script run is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RunState {
+    Running,
+    Done,
+    Failed,
+    /// It needs the user.
+    Blocked,
+    Waiting,
+}
+
 /// What the kinds need from the rest of the app. A store frees resources by asking every kind
 /// about every closed id, so `drop_file` and `drop_terminal` must ignore an id they do not know.
 pub trait SpaceTabHooks {
     /// A repository's name, for its graph tab.
     fn repo_name(&self, repo_id: &str, cx: &App) -> Option<SharedString>;
+
+    /// The stored colour name of a repository, for the rail of its tabs.
+    fn repo_colour(&self, repo_id: &str, cx: &App) -> Option<SharedString>;
+
+    /// The status and exit code of a terminal tab's session.
+    fn session_status(&self, tab_id: &str, cx: &App) -> Option<(Status, Option<i64>)>;
+
+    /// The state of a smart script run, from the live run list.
+    fn run_state(&self, run_id: &str, cx: &App) -> Option<RunState>;
+
+    /// Observes what the methods above and [`SpaceTabHooks::file_dirty`] read, calling `redraw`
+    /// on each change. Once per tab strip.
+    fn watch(&self, redraw: Redraw, cx: &mut App) -> Vec<Subscription>;
 
     /// True while a file tab holds an unsaved edit buffer.
     fn file_dirty(&self, tab_id: &str, cx: &App) -> bool;
@@ -205,6 +230,56 @@ impl TabKind for SpaceKind {
             // `terminal` is the console kind's glyph.
             TERMINAL => TabIcon::Named("terminal-bash".into()),
             _ => TabIcon::Named("sparkle".into()),
+        }
+    }
+
+    fn rail_colour(&self, tab: &TabRecord, cx: &App) -> Option<SharedString> {
+        match self.kind {
+            REPO_GRAPH | REPO_FILE | REPO_DIFF | REPO_MULTI_DIFF => tab
+                .workspace_id
+                .as_deref()
+                .and_then(|repo| self.hooks.repo_colour(repo, cx)),
+            TERMINAL => text(&tab.state, "color").map(|c| c.to_owned().into()),
+            _ => None,
+        }
+        .filter(|colour| colour != "none")
+    }
+
+    fn badge(&self, tab: &TabRecord, cx: &App) -> Option<TabBadge> {
+        let (icon, tooltip) = match self.kind {
+            // Only a script's terminal reports how it ends.
+            TERMINAL if text(&tab.state, "launchKind") == Some("script") => {
+                match self.hooks.session_status(&tab.id, cx)? {
+                    (Status::Starting | Status::Running, _) => {
+                        ("loading", common::STATE_RUNNING_STATUS)
+                    }
+                    (Status::Failed, _) => ("error", common::STATE_FAILED_STATUS),
+                    (Status::Exited, code) if code.unwrap_or(0) != 0 => {
+                        ("error", common::STATE_FAILED_STATUS)
+                    }
+                    (Status::Exited, _) => ("check", common::STATE_SUCCEEDED_STATUS),
+                }
+            }
+            SCRIPT_RUN => match self.hooks.run_state(text(&tab.state, "runId")?, cx)? {
+                RunState::Running => ("loading", common::STATE_RUNNING_STATUS),
+                RunState::Done => ("check", common::STATE_SUCCEEDED_STATUS),
+                RunState::Failed => ("error", common::STATE_FAILED_STATUS),
+                RunState::Blocked => ("warning", common::NEEDS_YOU_STATUS),
+                RunState::Waiting => ("bell", common::STATE_WAITING_FOR_YOU_STATUS),
+            },
+            _ => return None,
+        };
+        Some(TabBadge {
+            icon: icon.into(),
+            tooltip: say(tooltip, cx),
+        })
+    }
+
+    fn watch(&self, redraw: Redraw, cx: &mut App) -> Vec<Subscription> {
+        // One of the seven asks: they share the hooks.
+        match self.kind {
+            REPO_GRAPH => self.hooks.watch(redraw, cx),
+            _ => Vec::new(),
         }
     }
 

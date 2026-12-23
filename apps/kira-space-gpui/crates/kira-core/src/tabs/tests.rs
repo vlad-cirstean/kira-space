@@ -4,7 +4,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use gpui::{App, AppContext as _, Entity, SharedString, Task, TestAppContext};
+use gpui::{App, AppContext as _, Entity, SharedString, Subscription, Task, TestAppContext};
 use kira_backend::fake::Fake;
 use kira_backend::message::WireError;
 use kira_wire::Json;
@@ -12,11 +12,13 @@ use kira_wire::bridge::{self, TabsListArgs, TabsSaveArgs};
 use kira_wire::model::TabRecord;
 use serde_json::json;
 
-use super::kinds::{SPACE_KINDS, SpaceKind, SpaceTabHooks};
+use super::Redraw;
+use super::kinds::{RunState, SPACE_KINDS, SpaceKind, SpaceTabHooks};
 use super::repo::{DiffOpen, OpenRepoFile, Revisions};
 use super::store::{Discard, DiscardPrompt, TabsStore};
 use super::{OpenTab, TabKind};
 use crate::behaviour::view_state::{KeptState, tab_view_key};
+use crate::terminals::Status;
 use crate::windows::{Done, FlushBarriers, WindowIdentity, WindowRole};
 
 const FIXTURE: &str = include_str!("../../testdata/tab-states.json");
@@ -37,6 +39,18 @@ impl SpaceTabHooks for Hooks {
         self.dropped.borrow_mut().push(id.to_owned());
     }
     fn drop_terminal(&self, _: &str, _: &mut App) {}
+    fn repo_colour(&self, _: &str, _: &App) -> Option<SharedString> {
+        None
+    }
+    fn session_status(&self, _: &str, _: &App) -> Option<(Status, Option<i64>)> {
+        None
+    }
+    fn run_state(&self, _: &str, _: &App) -> Option<RunState> {
+        None
+    }
+    fn watch(&self, _: Redraw, _: &mut App) -> Vec<Subscription> {
+        Vec::new()
+    }
 }
 
 /// Answers the discard question when the test finishes `gate`; counts the questions.

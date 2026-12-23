@@ -14,7 +14,7 @@ mod tests;
 
 use std::rc::Rc;
 
-use gpui::{App, Global, SharedString, Task};
+use gpui::{App, Global, SharedString, Subscription, Task};
 use kira_wire::Json;
 use kira_wire::model::TabRecord;
 
@@ -35,6 +35,9 @@ pub struct TabBadge {
     pub icon: SharedString,
     pub tooltip: SharedString,
 }
+
+/// Draws the tab strip again.
+pub type Redraw = Rc<dyn Fn(&mut App)>;
 
 /// One kind of tab. A tab's state is JSON, the same the web app stores.
 pub trait TabKind {
@@ -90,8 +93,14 @@ pub trait TabKind {
     }
 
     /// The token name of the colour on the tab's rail edge, when it has one.
-    fn rail_colour(&self, _tab: &TabRecord) -> Option<SharedString> {
+    fn rail_colour(&self, _tab: &TabRecord, _cx: &App) -> Option<SharedString> {
         None
+    }
+
+    /// Observes what the other methods read outside the tab store, calling `redraw` on each
+    /// change. Once per strip, which keeps the subscriptions.
+    fn watch(&self, _redraw: Redraw, _cx: &mut App) -> Vec<Subscription> {
+        Vec::new()
     }
 
     /// A small marker beside the title.

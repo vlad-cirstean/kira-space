@@ -183,6 +183,11 @@ impl TabsStore {
         self.tabs.push(tab);
     }
 
+    /// Every registered kind.
+    pub fn kinds(&self) -> Vec<Rc<dyn TabKind>> {
+        self.kinds.values().cloned().collect()
+    }
+
     pub fn kind(&self, kind: &str) -> Option<&Rc<dyn TabKind>> {
         self.kinds.get(kind)
     }

@@ -2,6 +2,8 @@
 //! from its kind, and the close, move and activate gestures go to the store, which asks the
 //! discard question once for what it closes.
 
+use std::rc::Rc;
+
 use gpui::{App, Context, Entity, IntoElement, Render, SharedString, Subscription, Window};
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::panel::{TabItem, tab_strip};
@@ -9,8 +11,8 @@ use kira_wire::model::TabRecord;
 
 use super::hue::hue;
 use crate::dialogs::context_menu::{ContextMenu, Entry, MenuItem};
-use crate::tabs::TabIcon;
 use crate::tabs::store::TabsStore;
+use crate::tabs::{Redraw, TabIcon};
 use crate::text::t;
 use crate::workspace::WorkspaceStore;
 
@@ -36,7 +38,7 @@ pub fn tab_items(store: &TabsStore, key: &str, cx: &App) -> Vec<TabItem> {
             item = item
                 .dirty(kind.is_dirty(&tab.id, cx))
                 .pinned(kind.pinned())
-                .rail(kind.rail_colour(tab).as_deref().and_then(hue));
+                .rail(kind.rail_colour(tab, cx).as_deref().and_then(hue));
             item = match kind.icon(tab, cx) {
                 TabIcon::Named(name) => item.icon(name),
                 TabIcon::File(_) => item.icon("file"),
@@ -127,10 +129,17 @@ impl TabStripView {
         menu: Entity<ContextMenu>,
         cx: &mut Context<Self>,
     ) -> Self {
-        let subscriptions = vec![
+        let mut subscriptions = vec![
             cx.observe(&store, |_, _, cx| cx.notify()),
             cx.observe(&workspace, |_, _, cx| cx.notify()),
         ];
+        let weak = cx.weak_entity();
+        let redraw: Redraw = Rc::new(move |cx| {
+            weak.update(cx, |_, cx| cx.notify()).ok();
+        });
+        for kind in store.read(cx).kinds() {
+            subscriptions.extend(kind.watch(redraw.clone(), cx));
+        }
         Self {
             store,
             workspace,
@@ -165,15 +174,14 @@ impl Render for TabStripView {
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
     use gpui::{AppContext as _, TestAppContext};
     use kira_backend::fake::Fake;
     use serde_json::json;
 
     use super::*;
     use crate::tabs::OpenTab;
-    use crate::tabs::kinds::{SpaceKind, SpaceTabHooks};
+    use crate::tabs::kinds::{RunState, SpaceKind, SpaceTabHooks};
+    use crate::terminals::Status;
     use crate::windows::{WindowIdentity, WindowRole};
 
     struct Hooks;
@@ -187,6 +195,18 @@ mod tests {
         }
         fn drop_file(&self, _: &str, _: &mut App) {}
         fn drop_terminal(&self, _: &str, _: &mut App) {}
+        fn repo_colour(&self, _: &str, _: &App) -> Option<SharedString> {
+            Some("red".into())
+        }
+        fn session_status(&self, _: &str, _: &App) -> Option<(Status, Option<i64>)> {
+            Some((Status::Exited, Some(2)))
+        }
+        fn run_state(&self, _: &str, _: &App) -> Option<RunState> {
+            None
+        }
+        fn watch(&self, _: Redraw, _: &mut App) -> Vec<Subscription> {
+            Vec::new()
+        }
     }
 
     #[gpui::test]
@@ -221,9 +241,24 @@ mod tests {
         };
         open("repo-file", "src/a.rs", true, cx);
         open("repo-graph", "", false, cx);
+        store.update(cx, |s, cx| {
+            s.open(
+                OpenTab {
+                    kind: "terminal".into(),
+                    state: json!({"cwd": "/x", "launchKind": "script", "color": "none"}),
+                    workspace_id: Some("r".into()),
+                    ..OpenTab::default()
+                },
+                cx,
+            )
+        });
         let items = cx.update(|cx| tab_items(store.read(cx), "r", cx));
-        assert_eq!(items.len(), 2);
-        let (graph, file) = (&items[0], &items[1]);
+        assert_eq!(items.len(), 3);
+        let (graph, file, script) = (&items[0], &items[1], &items[2]);
+        assert!(file.rail.is_some(), "the repository's colour");
+        assert!(script.rail.is_none(), "a terminal's own colour, here none");
+        let badge = script.badge.as_ref().map(|(icon, _)| icon.as_ref());
+        assert_eq!(badge, Some("error"), "exit code 2");
         assert!(
             graph.pinned && !graph.dirty,
             "the graph sorts first, pinned"
