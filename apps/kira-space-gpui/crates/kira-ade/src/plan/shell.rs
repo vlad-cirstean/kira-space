@@ -221,6 +221,6 @@ pub(super) fn tab_button<F: Fn(&mut PlanView, &mut Context<PlanView>) + 'static>
             gpui::transparent_black()
         })
         .on_click(cx.listener(move |this, _, _, cx| pick(this, cx)))
-        .child(text(label));
-    mark(testid, body).selected(on)
+        .child(text(label.clone()));
+    mark(testid, body).role(Role::Tab, label).selected(on)
 }

@@ -1,6 +1,7 @@
 //! The Plan: day bands of task cards, over the board and the reads around it.
 
 mod add;
+mod add_link;
 mod archive;
 mod card;
 mod day;

@@ -5,14 +5,15 @@ use std::time::Duration;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Pixels, Point,
-    SharedString, Styled as _, Subscription, Window, div, px,
+    AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
+    ParentElement as _, Pixels, Point, SharedString, Styled as _, Subscription, Window, div, px,
 };
-use gpui_component::input::{InputEvent, InputState, TextareaState};
+use gpui_component::input::{InputEvent, InputState};
 use kira_core::clock::Clock;
 use kira_core::prompts::picker_recents::PickerRecents;
 use kira_core::text::t;
 use kira_core::view::overlays::open_menu;
+use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
@@ -20,7 +21,7 @@ use kira_query::client::{self, Keep};
 use kira_query::key::{Key, Prefix};
 use kira_query::query::Query;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::forms::{Orientation, field, form_input, form_textarea};
+use kira_ui::forms::{Orientation, field, form_input};
 use kira_ui::overlay::popover::point_popover;
 use kira_ui::picker::{
     ComboboxLabels, PickerGroup, PickerOption, ProjectItem, combobox, project_options,
@@ -36,6 +37,7 @@ use kira_wire::adewire::{
 use kira_wire::bridge::{self, HostView};
 
 use super::PlanView;
+use super::add_link::LinkSearch;
 use super::model::{Card, repo_label};
 use super::shell::tab_button;
 use crate::ops::OpKind;
@@ -65,14 +67,15 @@ pub(super) struct AddForm {
     at: Point<Pixels>,
     tab: AddTab,
     /// The task a picked branch joins, with its title.
-    attach: Option<(String, String)>,
+    pub(super) attach: Option<(String, String)>,
     title: Entity<InputState>,
     link: Entity<InputState>,
-    notes: Entity<TextareaState>,
+    notes: Entity<Editor>,
     host: String,
     hosts: Option<(Query<Vec<HostView>>, Subscription)>,
     reading: Option<(String, Query<LinkReading>, Subscription)>,
     settle: Debounce<PlanView>,
+    pub(super) search: LinkSearch,
     listing: Option<(Query<CandidateBranchesResult>, Subscription)>,
     candidates: Candidates,
     _subscriptions: Vec<Subscription>,
@@ -95,15 +98,21 @@ impl PlanView {
         let hint = |message, cx: &Context<Self>| t(cx, message, &[]);
         let title_hint = hint(space::ADE_ADD_TITLE_PLACEHOLDER, cx);
         let link_hint = hint(space::ADE_ADD_LINK_PLACEHOLDER, cx);
-        let notes_hint = t(
-            cx,
-            space::ADE_ADD_NOTES_PLACEHOLDER,
-            &[("agent", Arg::Text(self.agent_label(cx)))],
-        );
         let title = cx.new(|cx| InputState::new(window, cx).placeholder(title_hint));
         let link = cx.new(|cx| InputState::new(window, cx).placeholder(link_hint));
-        let notes = cx.new(|cx| TextareaState::new(window, cx).placeholder(notes_hint));
+        let options = EditorOptions {
+            language: EditorLanguage::Markdown,
+            label: t(cx, space::COMMON_NOTES_LABEL, &[]).into(),
+            soft_wrap: true,
+            ..EditorOptions::default()
+        };
+        let notes = Editor::new(options, "", window, cx);
         let subscriptions = vec![
+            cx.subscribe(&notes, |_, _, event: &EditorEvent, cx| {
+                if matches!(event, EditorEvent::Changed) {
+                    cx.notify();
+                }
+            }),
             cx.subscribe_in(&title, window, |this, _, event, _, cx| match event {
                 InputEvent::PressEnter { .. } => this.create_from_form(cx),
                 InputEvent::Change => cx.notify(),
@@ -120,8 +129,10 @@ impl PlanView {
         } else {
             // The popover takes the focus as it opens, so the title asks after that.
             let title = title.clone();
-            window.defer(cx, move |window, cx| {
-                title.update(cx, |title, cx| title.focus(window, cx));
+            window.on_next_frame(move |window, _| {
+                window.on_next_frame(move |window, cx| {
+                    title.update(cx, |title, cx| title.focus(window, cx));
+                });
             });
             AddTab::New
         };
@@ -142,6 +153,7 @@ impl PlanView {
             hosts,
             reading: None,
             settle: Debounce::new(SETTLE),
+            search: LinkSearch::new(SETTLE),
             listing: None,
             candidates: Candidates::default(),
             _subscriptions: subscriptions,
@@ -152,7 +164,7 @@ impl PlanView {
         cx.notify();
     }
 
-    fn close_add(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn close_add(&mut self, cx: &mut Context<Self>) {
         self.add = None;
         cx.notify();
     }
@@ -229,13 +241,20 @@ impl PlanView {
         if self.cant_create(add, cx) {
             return;
         }
-        let Some(model) = self.model(cx) else {
+        let title = add.title.read(cx).value().trim().to_string();
+        let link = add.link.read(cx).value().trim().to_string();
+        self.create_task(title, link, cx);
+    }
+
+    /// A new task on the Plan's next work day, with the form's notes and host.
+    pub(super) fn create_task(&mut self, title: String, link: String, cx: &mut Context<Self>) {
+        let (Some(add), Some(model)) = (&self.add, self.model(cx)) else {
             return;
         };
         let args = CreateTaskArgs {
-            title: add.title.read(cx).value().trim().to_string(),
-            link_text: add.link.read(cx).value().trim().to_string(),
-            notes: add.notes.read(cx).value().to_string(),
+            title,
+            link_text: link,
+            notes: add.notes.read(cx).text(cx).to_string(),
             day: Some(model.add_day),
             host_id: add.host.clone(),
             ..CreateTaskArgs::default()
@@ -390,6 +409,7 @@ impl PlanView {
 
     fn branch_tab(&mut self, cx: &mut Context<Self>) -> AnyElement {
         self.sync_candidates(cx);
+        let (link, hides_list) = self.link_block(cx);
         let Some(add) = &self.add else {
             return div().into_any_element();
         };
@@ -412,20 +432,32 @@ impl PlanView {
             })
             .collect();
         let view = cx.entity();
-        let close = view.clone();
-        let mut picker = combobox(
-            "ade-branch",
-            add.candidates.options.clone(),
-            combobox_labels(cx),
-        )
-        .placeholder(t(cx, space::ADE_ADD_SEARCH_BRANCHES_PLACEHOLDER, &[]))
-        .groups(add.candidates.groups.clone())
-        .recent(recent)
-        .empty(t(cx, common::PICKER_NO_BRANCHES_EMPTY, &[]))
-        .on_select(move |value, window, cx| {
-            view.update(cx, |this, cx| this.attach_branch(value, window, cx));
-        })
-        .on_close(move |_, cx| close.update(cx, |this, cx| this.close_add(cx)));
+        let (close, search) = (view.clone(), view.clone());
+        let options = if hides_list {
+            Rc::default()
+        } else {
+            add.candidates.options.clone()
+        };
+        let empty = if hides_list {
+            String::new()
+        } else {
+            t(cx, common::PICKER_NO_BRANCHES_EMPTY, &[])
+        };
+        let mut picker = combobox("ade-branch", options, combobox_labels(cx))
+            .placeholder(t(cx, space::ADE_ADD_SEARCH_BRANCHES_PLACEHOLDER, &[]))
+            .groups(add.candidates.groups.clone())
+            .recent(recent)
+            .empty(empty)
+            .on_query(move |typed, _, cx| {
+                search.update(cx, |this, cx| this.search_link(typed, cx));
+            })
+            .on_select(move |value, window, cx| {
+                view.update(cx, |this, cx| this.attach_branch(value, window, cx));
+            })
+            .on_close(move |_, cx| close.update(cx, |this, cx| this.close_add(cx)));
+        if let Some(link) = link {
+            picker = picker.top(link);
+        }
         if loading {
             picker = picker.loading(t(cx, space::ADE_ADD_LINK_PENDING_LABEL, &[]));
         }
@@ -440,9 +472,22 @@ impl PlanView {
             );
             mark("ade-add-attach", div().px_2().truncate().child(text(line)))
         });
+        let entry = self.intake_link(cx);
+        let view = cx.entity();
         div()
             .flex()
             .flex_col()
+            // The intake entry is all the list offers, so Enter takes it.
+            .capture_key_down(move |event, _, cx| {
+                if event.keystroke.key == "enter"
+                    && let Some(link) = entry.clone()
+                {
+                    cx.stop_propagation();
+                    view.update(cx, |this, cx| {
+                        this.create_task(String::new(), link.clone(), cx);
+                    });
+                }
+            })
             .children(attach)
             .child(div().h(px(320.)).child(picker))
             .into_any_element()
@@ -475,8 +520,14 @@ impl PlanView {
                     .children(reading),
             )
             .child(
-                labelled(space::COMMON_NOTES_LABEL, cx)
-                    .child(form_textarea("ade-nw-notes", &add.notes)),
+                labelled(space::COMMON_NOTES_LABEL, cx).child(mark(
+                    "ade-nw-notes",
+                    div()
+                        .h(px(96.))
+                        .relative()
+                        .child(add.notes.clone())
+                        .children(self.notes_hint(add, cx)),
+                )),
             )
             .children(self.host_field(add, cx))
             .child(
@@ -501,6 +552,28 @@ impl PlanView {
                     )))),
             )
             .into_any_element()
+    }
+
+    /// The editor has no placeholder of its own.
+    fn notes_hint(&self, add: &AddForm, cx: &Context<Self>) -> Option<AnyElement> {
+        if !add.notes.read(cx).text(cx).is_empty() {
+            return None;
+        }
+        let words = t(
+            cx,
+            space::ADE_ADD_NOTES_PLACEHOLDER,
+            &[("agent", Arg::Text(self.agent_label(cx)))],
+        );
+        Some(
+            div()
+                .absolute()
+                .top_1()
+                .left_2()
+                .right_2()
+                .text_color(colours::FG_SUBTLE.hsla())
+                .child(text(words))
+                .into_any_element(),
+        )
     }
 
     /// Local or a Docker host. Hidden until a host exists.
@@ -569,7 +642,7 @@ impl PlanView {
 
     pub(super) fn add_popover(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let add = self.add.as_ref()?;
-        // The textarea sizes itself on a run of zeros it never shows.
+        // The notes editor sizes itself on a run of zeros it never shows.
         if kira_ui::mark::RECORDING && add.tab == AddTab::New {
             kira_ui::mark::painted(&"0".repeat(4096));
         }
