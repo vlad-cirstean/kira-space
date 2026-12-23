@@ -536,6 +536,8 @@ impl Code {
         window: &mut Window,
         cx: &mut App,
     ) -> Self {
+        // Wrapping only where a line would not fit.
+        let long = value.split('\n').any(|line| line.chars().count() > WRAP);
         let rows = value
             .split('\n')
             .map(|line| line.chars().count().div_ceil(WRAP).max(1))
@@ -545,7 +547,8 @@ impl Code {
             label: t(cx, label, &[]).into(),
             readonly: true,
             flush: true,
-            soft_wrap: true,
+            soft_wrap: long,
+            auto_close: false,
         };
         Self {
             testid,
@@ -555,6 +558,8 @@ impl Code {
     }
 
     fn element(&self) -> AnyElement {
+        // The text area measures with this run; nothing of it is drawn.
+        kira_ui::mark::painted(&"0".repeat(4096));
         let frame = div()
             .h(px(ROW * self.rows as f32))
             .flex_none()

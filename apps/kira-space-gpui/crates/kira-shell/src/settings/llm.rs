@@ -682,6 +682,8 @@ impl LlmPane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let state = self.argument(view, window, cx);
+        // The text area measures with this run; nothing of it is drawn.
+        kira_ui::mark::painted(&"0".repeat(4096));
         let problems = self.problems(&view.id);
         let head = div()
             .flex()
