@@ -22,6 +22,16 @@ mod tests;
 mod tokens;
 mod transaction;
 
+/// Asks a window to open a connection's "Schema (DDL)" dialog: the tree's menu runs it, the data
+/// slice serves it.
+pub struct OpenSchema {
+    pub connection_id: String,
+}
+
+impl kira_core::actions::Action for OpenSchema {
+    const NAME: &'static str = "openSchema";
+}
+
 pub use complete::{Candidate, CandidateKind, Candidates, sql_completion};
 pub use ddl::{DdlColumn, DdlSchema, DdlTable, parse_ddl};
 pub use diagnostics::ddl_problems;

@@ -2,6 +2,7 @@
 
 mod results;
 mod saved;
+mod schema;
 
 use std::rc::Rc;
 
@@ -18,12 +19,12 @@ use kira_grid::{GridEvent, GridView};
 use kira_i18n::format::system_locale;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, Translator};
-use kira_query::client;
 use kira_studio::engine::EngineError;
+use kira_studio::tree::Tree;
 
 use kira_studio::sql::{
-    DdlSchema, Failure, Formatted, RunOutcome, SessionEnd, SqlDialect, Target, Transactions,
-    split_statements, statement_at_offset,
+    Failure, Formatted, RunOutcome, SessionEnd, SqlDialect, Target, Transactions, split_statements,
+    statement_at_offset,
 };
 use kira_studio::view_op::{Status, new_op_id};
 use kira_studio::{Connections, path};
@@ -31,14 +32,10 @@ use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
 use kira_ui::overlay::tooltip_card;
 use kira_ui::{mark, text};
 use kira_wire::Json;
-use kira_wire::bridge::{TREE_SERVICE_SCHEMA_COLUMNS, TreeDescribeArgs};
 use kira_wire::model::TabRecord;
 use serde_json::json;
 
-use super::{
-    ConsoleLanguage, ConsoleRun, Executed, MongoNames, ddl_from_columns, execute, format_console,
-    outcome, run, run_all, run_statement,
-};
+use super::{ConsoleRun, Executed, execute, format_console, outcome, run, run_all, run_statement};
 use crate::grid::source::Empty;
 use crate::view::{say, say_with};
 
@@ -113,14 +110,6 @@ impl TabKind for ConsoleKind {
     }
 }
 
-/// The database and schema of `path`, which unqualified names resolve in.
-fn container_of(path: &str) -> String {
-    path.split('/')
-        .take_while(|segment| segment.starts_with("database:") || segment.starts_with("schema:"))
-        .collect::<Vec<_>>()
-        .join("/")
-}
-
 fn editor_language(kind: &str) -> EditorLanguage {
     match kind {
         "mongodb" => EditorLanguage::Mongo,
@@ -148,7 +137,7 @@ pub(crate) struct ConsoleView {
     format_warning: Option<String>,
     format_note: Option<String>,
     saved: saved::Saved,
-    schema: Rc<DdlSchema>,
+    schema: schema::Schema,
     keys: Vec<Registration>,
     /// Dropping it stops waiting for the reply.
     running: Option<Task<()>>,
@@ -179,8 +168,11 @@ impl ConsoleView {
         let typed = state["text"].as_str().unwrap_or_default().to_owned();
         let editor = Editor::new(options, typed, window, cx);
         let grid = cx.new(|_| GridView::new(Rc::new(Empty)));
+        let tree = Tree::shared(cx);
         let subscriptions = vec![
-            cx.observe(&connections, |view, _, cx| view.load_schema(cx)),
+            cx.observe_self(Self::schema_answered),
+            cx.observe(&connections, |view, _, cx| view.refresh_names(cx)),
+            cx.observe(&tree, |view, _, cx| view.refresh_names(cx)),
             cx.subscribe_in(&editor, window, |view, _, event, _, cx| {
                 if *event == EditorEvent::Changed {
                     view.edited(cx);
@@ -208,13 +200,14 @@ impl ConsoleView {
             format_warning: None,
             format_note: None,
             saved: saved::Saved::default(),
-            schema: Rc::default(),
+            schema: schema::Schema::default(),
             keys: Vec::new(),
             running: None,
             _subscriptions: subscriptions,
         };
+        view.read_ddl(cx);
         view.serve_language(cx);
-        view.load_schema(cx);
+        view.refresh_names(cx);
         view
     }
 
@@ -222,20 +215,8 @@ impl ConsoleView {
         Connections::shared(cx).read(cx).status(&self.connection_id) == "connected"
     }
 
-    fn language(&self) -> Option<ConsoleLanguage> {
-        Some(match self.kind.as_str() {
-            "mongodb" => ConsoleLanguage::Mongo(MongoNames::default()),
-            "redis" => ConsoleLanguage::Redis,
-            kind => ConsoleLanguage::Sql {
-                dialect: SqlDialect::of_kind(kind)?,
-                schema: self.schema.clone(),
-                relations: self.schema.tables.iter().map(|t| t.name.clone()).collect(),
-            },
-        })
-    }
-
     fn serve_language(&mut self, cx: &mut Context<Self>) {
-        let Some(language) = self.language() else {
+        let Some(language) = self.language(cx) else {
             return;
         };
         let service = language.service(Rc::new(Translator::new(system_locale())));
@@ -244,38 +225,6 @@ impl ConsoleView {
             editor.set_hover(service.clone(), cx);
             editor.set_diagnostics(service, cx);
         });
-    }
-
-    /// The cached columns of the console's schema, once its connection is up.
-    fn load_schema(&mut self, cx: &mut Context<Self>) {
-        cx.notify();
-        let container = container_of(&self.path);
-        if !self.schema.tables.is_empty()
-            || container.is_empty()
-            || SqlDialect::of_kind(&self.kind).is_none()
-            || !self.connected(cx)
-        {
-            return;
-        }
-        let args = TreeDescribeArgs {
-            connection_id: self.connection_id.clone(),
-            path: container,
-            refresh: false,
-            tab_id: None,
-        };
-        let call = client::call(TREE_SERVICE_SCHEMA_COLUMNS, (args,), cx);
-        cx.spawn(async move |this, cx| {
-            // Completion works on keywords alone without it.
-            let Ok(result) = call.wait().await else {
-                return;
-            };
-            this.update(cx, |view, cx| {
-                view.schema = Rc::new(ddl_from_columns(&result.relations));
-                view.serve_language(cx);
-            })
-            .ok();
-        })
-        .detach();
     }
 
     fn typed(&self, cx: &App) -> SharedString {
@@ -423,7 +372,7 @@ impl ConsoleView {
         let typed = self.typed(cx);
         let cursor = self.editor.read(cx).cursor(cx);
         self.clear_messages();
-        let Some(language) = self.language() else {
+        let Some(language) = self.language(cx) else {
             return;
         };
         let Some(Formatted {
@@ -519,6 +468,7 @@ impl ConsoleView {
             action_button(id).icon(icon).variant(ButtonVariant::Toolbar)
         };
         let running = self.run.status() == Status::Loading;
+        let formats = self.kind == "mongodb" || SqlDialect::of_kind(&self.kind).is_some();
         let typed = !self.typed(cx).trim().is_empty();
         let new_set = if self.new_result_set {
             studio::CONSOLE_NEW_RESULT_SET_ADD_TOOLTIP
@@ -558,7 +508,7 @@ impl ConsoleView {
                 button("console-format", "indent")
                     .label(say(studio::CONSOLE_FORMAT_LABEL, cx))
                     .tooltip(tooltip_card(say(studio::CONSOLE_FORMAT_TOOLTIP, cx)))
-                    .disabled(!typed || self.language().is_none())
+                    .disabled(!typed || !formats)
                     .on_press(press(Self::format))
             }))
             .child(
