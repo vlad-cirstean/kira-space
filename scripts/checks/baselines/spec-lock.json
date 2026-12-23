@@ -1631,7 +1631,7 @@
     "apps/kira-space/tests/ui/studio/scroll-trace.spec.ts": "684ee82facf086cb887a2d96a49e793ec5bee23e",
     "apps/kira-space/tests/ui/studio/secret-reveal.spec.ts": "98ab12fe037fa6c0269efbbc926b75aa993bf354",
     "apps/kira-space/tests/ui/studio/secrets.spec.ts": "9d95537e87db9106ce839a5fe8397fe8c7c9e9c7",
-    "apps/kira-space/tests/ui/studio/settings-apply-on-save.spec.ts": "7c72e4307fd6745d4cba06b24c452db723ce6ec2",
+    "apps/kira-space/tests/ui/studio/settings-apply-on-save.spec.ts": "5c415fc704f418c2cc22fd4c1e0937d8c16a1e05",
     "apps/kira-space/tests/ui/studio/settings-cache.spec.ts": "859b4a6b300011df43614f3b9a0b73a4b88757d9",
     "apps/kira-space/tests/ui/studio/slick-grid-layers.spec.ts": "e7dab1f0d3483b7fdf0bb7760ed2917a038eb402",
     "apps/kira-space/tests/ui/studio/slick-grid.spec.ts": "c202c1d9d60afcdcab18ddffc25026bb99c76778",
@@ -2876,6 +2876,12 @@
       "old": "9d3dbc05e01ebe7eff93df1e9dbc0ed232ec8c3d",
       "new": "a28ab791e34a944ee4593bc3ed4ff321a0bb95cb",
       "reason": "grid specs: the gutter helper finds insert rows, which are rows on the web too"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/settings-apply-on-save.spec.ts",
+      "old": "7c72e4307fd6745d4cba06b24c452db723ce6ec2",
+      "new": "5c415fc704f418c2cc22fd4c1e0937d8c16a1e05",
+      "reason": "settings apply-on-save reads the live row height from a tree row and pressed state from aria-pressed, and pushes settings:changed as the backend does"
     }
   ]
 }
