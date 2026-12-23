@@ -291,7 +291,7 @@ impl RenderOnce for SettingsFrame {
                 item = item.bg(colours::SELECT.hsla());
             }
             nav = nav.child(
-                mark(format!("{}-nav", self.testid), item)
+                mark(format!("{}-section-{}", self.testid, entry.id), item)
                     .focus(&focus)
                     .data("section", entry.id.clone())
                     .depth(entry.depth)

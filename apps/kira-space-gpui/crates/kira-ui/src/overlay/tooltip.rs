@@ -99,6 +99,7 @@ impl RenderOnce for TooltipCard {
         };
         mark("tooltip", body)
             .data("slot", "tooltip-content")
+            .variant("default")
             .widget(Widget {
                 role: Some(Role::Tooltip),
                 label: Some(self.text),
