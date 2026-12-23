@@ -22,8 +22,7 @@ import { trackErrors } from './support/pageErrors';
 
 const grid = '[data-testid="commit-grid"]';
 const row = (p: UiPage, n: number) => p.locator(`${grid} ${part('grid-row')}[data-row="${n}"]`);
-const viewport = (p: UiPage) =>
-  p.locator(`${grid} ${part('grid-viewport-top')}.slick-viewport-left`);
+const viewport = (p: UiPage) => p.locator(`${grid} ${part('grid-viewport-top')}`).first();
 const refreshes = async (p: UiPage) =>
   (await gitStreamRequests(p)).filter((m) => m === 'graph.refresh').length;
 
@@ -59,9 +58,15 @@ test('a refresh keeps the scroll position', async ({ relaunch }) => {
   });
   await expect(row(page, 0)).toBeVisible({ timeout: 15_000 });
   await expect
-    .poll(() => viewport(page).evaluate((el) => el.scrollHeight > el.clientHeight * 4), {
-      timeout: 15_000,
-    })
+    .poll(
+      () =>
+        scroll(viewport(page))
+          .read()
+          .then((s) => s.height > s.clientHeight * 4),
+      {
+        timeout: 15_000,
+      },
+    )
     .toBe(true);
   await scroll(viewport(page)).to({ top: 2000 });
   await expect
@@ -149,9 +154,15 @@ test('a restored scrollRow beyond the history clamps to the last row', async ({ 
     timeout: 15_000,
   });
   await expect
-    .poll(() => viewport(page).evaluate((el) => el.scrollHeight > el.clientHeight), {
-      timeout: 15_000,
-    })
+    .poll(
+      () =>
+        scroll(viewport(page))
+          .read()
+          .then((s) => s.height > s.clientHeight),
+      {
+        timeout: 15_000,
+      },
+    )
     .toBe(true);
   await expect
     .poll(

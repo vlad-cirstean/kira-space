@@ -19,14 +19,6 @@ test('graph toolbar dividers are 1x14, centred, transparent', async ({ relaunch 
   const separators = toolbar.locator('[data-testid="toolbar-separator"]');
   await expect(separators.first()).toBeVisible();
 
-  const expected = await page.evaluate(() => {
-    const probe = document.createElement('div');
-    probe.className = 'bg-transparent';
-    document.body.appendChild(probe);
-    const color = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return color;
-  });
   const bar = await toolbar.boundingBox();
   if (!bar) throw new Error('toolbar has no bounding box');
 
@@ -40,6 +32,6 @@ test('graph toolbar dividers are 1x14, centred, transparent', async ({ relaunch 
     expect(box.width).toBe(1);
     expect(box.height).toBe(14);
     expect(Math.abs(box.y + box.height / 2 - (bar.y + bar.height / 2))).toBeLessThanOrEqual(0.5);
-    await expect(sep).toHaveCSS('background-color', expected);
+    await expect(sep).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   }
 });

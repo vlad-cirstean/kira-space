@@ -21,8 +21,7 @@ import type { ControlSnapshot } from './support/types';
 
 const grid = '[data-testid="commit-grid"]';
 const row = (p: UiPage, n: number) => p.locator(`${grid} ${part('grid-row')}[data-row="${n}"]`);
-const viewport = (p: UiPage) =>
-  p.locator(`${grid} ${part('grid-viewport-top')}.slick-viewport-left`);
+const viewport = (p: UiPage) => p.locator(`${grid} ${part('grid-viewport-top')}`).first();
 const count = async (p: UiPage, method: string) =>
   (await gitStreamRequests(p)).filter((m) => m === method).length;
 
@@ -55,9 +54,15 @@ async function boot(
   });
   await expect(row(page, 0)).toBeVisible({ timeout: 15_000 });
   await expect
-    .poll(() => viewport(page).evaluate((el) => el.scrollHeight > el.clientHeight * 4), {
-      timeout: 15_000,
-    })
+    .poll(
+      () =>
+        scroll(viewport(page))
+          .read()
+          .then((s) => s.height > s.clientHeight * 4),
+      {
+        timeout: 15_000,
+      },
+    )
     .toBe(true);
   return page;
 }
@@ -73,7 +78,7 @@ const tag = (p: UiPage) =>
     (el as HTMLElement).dataset.p342 = 'kept';
   });
 
-test('opening a file and returning keeps the graph mounted with scroll and selection', async ({
+test('opening a file and returning keeps the graph mounted with scroll and selection @web', async ({
   relaunch,
 }) => {
   const page = await boot(relaunch);
@@ -163,7 +168,7 @@ test('"Open in graph" from a file scrolls the hidden graph to the commit once sh
     .toBeGreaterThan(5000);
 });
 
-test('switching to the ADE module and back keeps the graph mounted', async ({ relaunch }) => {
+test('switching to the ADE module and back keeps the graph mounted @web', async ({ relaunch }) => {
   const page = await boot(relaunch);
   await tag(page);
   const before = { init: await count(page, 'app.init'), stream: await count(page, 'graph.stream') };
@@ -178,7 +183,7 @@ test('switching to the ADE module and back keeps the graph mounted', async ({ re
   expect(await count(page, 'graph.stream')).toBe(before.stream);
 });
 
-test('a date-format change applies to the already-mounted graph', async ({ relaunch }) => {
+test('a date-format change applies to the already-mounted graph @web', async ({ relaunch }) => {
   const page = await boot(relaunch, {}, [
     ...CONTROL,
     {
@@ -204,7 +209,7 @@ test('a date-format change applies to the already-mounted graph', async ({ relau
   await expect(page.locator(grid)).toHaveAttribute('data-p342', 'kept');
 });
 
-test('a refresh while the graph is hidden defers to one in-place refresh on show', async ({
+test('a refresh while the graph is hidden defers to one in-place refresh on show @web', async ({
   relaunch,
 }) => {
   const page = await boot(relaunch);
@@ -229,7 +234,7 @@ test('a refresh while the graph is hidden defers to one in-place refresh on show
   expect(await count(page, 'graph.stream')).toBe(stream);
 });
 
-test('closing the workspace unmounts the kept graph; reopening mounts cold', async ({
+test('closing the workspace unmounts the kept graph; reopening mounts cold @web', async ({
   relaunch,
 }) => {
   const page = await boot(relaunch);
@@ -253,7 +258,9 @@ test('closing the workspace unmounts the kept graph; reopening mounts cold', asy
   expect(errors).toEqual([]);
 });
 
-test('opening a file and returning keeps the commit detail pane open', async ({ relaunch }) => {
+test('opening a file and returning keeps the commit detail pane open @web', async ({
+  relaunch,
+}) => {
   const page = await boot(relaunch);
   const errors = trackErrors(page);
   const detail = page.locator('[data-testid="detail-region"]');

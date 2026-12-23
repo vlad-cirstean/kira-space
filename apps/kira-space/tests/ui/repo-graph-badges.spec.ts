@@ -1,4 +1,4 @@
-import { expect, part, test, type UiLocator, type UiPage } from './fixtures';
+import { expect, part, scroll, test, type UiLocator, type UiPage } from './fixtures';
 import {
   chunkedRows,
   manyRowShas,
@@ -41,13 +41,18 @@ async function setDetailOpen(page: UiPage, open: boolean): Promise<void> {
   await expect(row(page, TWO_REF_ROW)).toBeVisible();
 }
 
-const rect = (l: UiLocator) => l.evaluate((el) => el.getBoundingClientRect().toJSON());
+async function rect(l: UiLocator) {
+  const box = await l.boundingBox();
+  if (!box) throw new Error('element has no box');
+  const { x, y, width, height } = box;
+  return { left: x, right: x + width, top: y, bottom: y + height, width, height };
+}
 
 async function expectBadgeLineGeometry(page: UiPage): Promise<void> {
   const plain = await rect(row(page, PLAIN_ROW));
   for (const n of [SIX_REF_ROW, TWO_REF_ROW]) {
     const decorated = await rect(row(page, n));
-    const strip = await rect(message(page, n).locator('> span').first());
+    const strip = await rect(message(page, n).locator('> *').first());
     const subject = await rect(message(page, n).locator('[data-testid="message-subject"]'));
     const badge = await rect(message(page, n).locator('[data-kira-tip]').first());
     expect(strip.bottom).toBeLessThanOrEqual(subject.top + 0.5);
@@ -60,14 +65,13 @@ async function expectBadgeLineGeometry(page: UiPage): Promise<void> {
     expect(Math.abs(rowTop + cy - (subject.top + subject.height / 2))).toBeLessThanOrEqual(2);
   }
 
-  const rows = await page.evaluate(() =>
-    Array.from(document.querySelectorAll('[data-testid="commit-grid"] .slick-row'))
-      .map((el) => {
-        const r = el.getBoundingClientRect();
-        return { row: Number(el.getAttribute('data-row')), top: r.top, bottom: r.bottom };
-      })
-      .sort((a, b) => a.row - b.row),
+  const rows = await Promise.all(
+    (await page.locator(`${grid} ${part('grid-row')}`).all()).map(async (el) => ({
+      row: Number(await el.getAttribute('data-row')),
+      ...(await rect(el)),
+    })),
   );
+  rows.sort((a, b) => a.row - b.row);
   for (let i = 1; i < rows.length; i++) {
     expect(Math.abs(rows[i].top - rows[i - 1].bottom)).toBeLessThanOrEqual(1);
   }
@@ -80,19 +84,18 @@ async function expectBadgesWhole(page: UiPage): Promise<void> {
     const count = await badges.count();
     expect(count).toBeGreaterThan(0);
     for (let i = 0; i < count; i++) {
-      const info = await badges.nth(i).evaluate((el) => {
-        const box = el.getBoundingClientRect();
-        const label = el.querySelector(
-          ':scope > span:not([data-testid="badge-icon"]):not(.codicon)',
-        );
-        return {
-          left: box.left,
-          right: box.right,
-          boxClipped: el.scrollWidth > el.clientWidth + 1,
-          labelWidth: (label ?? el).getBoundingClientRect().width,
-          tip: el.getAttribute('data-kira-tip') ?? '',
-        };
-      });
+      const badge = badges.nth(i);
+      const box = await rect(badge);
+      const size = await scroll(badge).read();
+      // The label follows the icon; the overflow chip has neither and is its own label.
+      const label = badge.locator('> :not([data-testid="badge-icon"])');
+      const info = {
+        left: box.left,
+        right: box.right,
+        boxClipped: size.width > size.clientWidth + 1,
+        labelWidth: (await label.count()) > 0 ? (await rect(label.first())).width : box.width,
+        tip: (await badge.getAttribute('data-kira-tip')) ?? '',
+      };
       expect(info.left).toBeGreaterThanOrEqual(cell.left - 0.5);
       expect(info.right).toBeLessThanOrEqual(cell.right + 0.5);
       expect(info.boxClipped, info.tip).toBe(false);

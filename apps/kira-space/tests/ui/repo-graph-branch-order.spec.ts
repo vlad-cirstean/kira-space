@@ -1,4 +1,4 @@
-import { expect, part, test, type UiPage } from './fixtures';
+import { expect, part, scroll, test, type UiPage } from './fixtures';
 import { openPortGraph, PORT_REPO, type Relaunch } from './support/gitUiPortFixtures';
 import {
   buildForkInterleaveChunk,
@@ -93,30 +93,28 @@ test('collapse toggled off lists every row in store order and never overlaps row
   await expect(messageCell(page, 7)).toContainText('main tip (M0)');
   await expect(page.locator(`${grid} path[stroke-dasharray]`)).toHaveCount(0);
 
-  const overflow = await page
-    .locator(`${grid} ${part('grid-viewport-top')}.slick-viewport-left`)
-    .evaluate((el) => el.scrollWidth - el.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  // The first viewport is the left pane's.
+  const viewport = await scroll(
+    page.locator(`${grid} ${part('grid-viewport-top')}`).first(),
+  ).read();
+  expect(viewport.width - viewport.clientWidth).toBeLessThanOrEqual(0);
 
-  const rows = await page.evaluate((sel) => {
-    return Array.from(document.querySelectorAll(`${sel} .slick-row`))
-      .map((el) => {
-        const rect = el.getBoundingClientRect();
-        return {
-          row: Number(el.getAttribute('data-row')),
-          top: rect.top,
-          bottom: rect.bottom,
-        };
-      })
-      .sort((a, b) => a.row - b.row);
-  }, grid);
+  const rows = await Promise.all(
+    (await page.locator(`${grid} ${part('grid-row')}`).all()).map(async (el) => {
+      const box = await el.boundingBox();
+      if (!box) throw new Error('row has no box');
+      const row = Number(await el.getAttribute('data-row'));
+      return { row, top: box.y, bottom: box.y + box.height };
+    }),
+  );
+  rows.sort((a, b) => a.row - b.row);
   expect(rows.length).toBeGreaterThanOrEqual(10);
   for (let i = 1; i < rows.length; i++) {
     expect(rows[i].top).toBeGreaterThanOrEqual(rows[i - 1].bottom - 1);
   }
 });
 
-test('sibling branches that interleave render contiguously, each with a real edge to the fork', async ({
+test('sibling branches that interleave render contiguously, each with a real edge to the fork @web', async ({
   relaunch,
 }) => {
   const page = await openPortGraph(relaunch, {

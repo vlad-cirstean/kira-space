@@ -1,5 +1,5 @@
 import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
-import { expect, part, test, type UiPage } from './fixtures';
+import { expect, part, scroll, settle, test, type UiPage } from './fixtures';
 import { installGitStreamMock } from './support/gitStreamMock';
 import {
   CHUNK_ROWS,
@@ -94,6 +94,8 @@ const MOCK_RESULTS = {
 
 const GRID = '[data-testid="commit-grid"]';
 const VIEWPORT = `${GRID} .slick-viewport-top.slick-viewport-left`;
+// The first viewport is the left pane's.
+const viewportOf = (p: UiPage) => p.locator(`${GRID} ${part('grid-viewport-top')}`).first();
 const rowAt = (p: UiPage, row: number) =>
   p.locator(`${GRID} ${part('grid-row')}[data-row="${row}"]`);
 
@@ -111,7 +113,7 @@ async function openRepo(p: UiPage, errors: string[]): Promise<void> {
   p.on('pageerror', (err) => errors.push(err.message));
   await installGitStreamMock(p, REPO.repoId, MOCK_RESULTS, undefined, OPENS);
   await p.locator(`[data-testid="repo-row"][data-repo-id="${REPO.id}"]`).click();
-  await expect(p.locator(`${GRID} svg[data-testid="graph-svg"]`).first()).toBeVisible();
+  await expect(p.locator(`${GRID} [data-testid="graph-svg"]`).first()).toBeVisible();
 }
 
 /**
@@ -233,7 +235,7 @@ async function loadMore(p: UiPage): Promise<void> {
   );
 }
 
-test('outer-lane commits keep their node across scroll, click and Load more', async ({
+test('outer-lane commits keep their node across scroll, click and Load more @web', async ({
   relaunch,
 }) => {
   const { window: win } = await relaunch({ control: CONTROL });
@@ -254,7 +256,7 @@ test('outer-lane commits keep their node across scroll, click and Load more', as
   expect(errors).toEqual([]);
 });
 
-test("a merge's second-parent line keeps its own lane, before and after Load more", async ({
+test("a merge's second-parent line keeps its own lane, before and after Load more @web", async ({
   relaunch,
 }) => {
   const { window: win } = await relaunch({ control: CONTROL });
@@ -294,36 +296,34 @@ async function drag(p: UiPage, name: string, dx: number): Promise<void> {
 }
 
 async function overflow(p: UiPage): Promise<string[]> {
-  return p.evaluate(
-    (sel) => {
-      const vp = document.querySelector(sel.viewport)!;
-      const out: string[] = [];
-      if (vp.scrollWidth > vp.clientWidth) {
-        out.push(`scrollWidth ${vp.scrollWidth} > clientWidth ${vp.clientWidth}`);
-      }
-      if (vp.scrollLeft !== 0) out.push(`scrollLeft ${vp.scrollLeft}`);
-      const cell = vp.querySelector('.slick-row .kira-cell-graph, .slick-row .l0');
-      if (cell) {
-        const x = Math.round(cell.getBoundingClientRect().left - vp.getBoundingClientRect().left);
-        if (x < 0) out.push(`graph cell at x ${x}`);
-      }
-      return out;
-    },
-    { viewport: VIEWPORT },
-  );
+  const viewport = viewportOf(p);
+  const size = await scroll(viewport).read();
+  const out: string[] = [];
+  if (size.width > size.clientWidth) {
+    out.push(`scrollWidth ${size.width} > clientWidth ${size.clientWidth}`);
+  }
+  if (size.left !== 0) out.push(`scrollLeft ${size.left}`);
+  // The first cell in document order is a graph cell.
+  const cells = viewport.locator(`${part('grid-row')} ${part('grid-cell')}`);
+  if ((await cells.count()) > 0) {
+    const cell = await cells.first().boundingBox();
+    const outer = await viewport.boundingBox();
+    if (cell && outer) {
+      const x = Math.round(cell.x - outer.x);
+      if (x < 0) out.push(`graph cell at x ${x}`);
+    }
+  }
+  return out;
 }
 
 async function diagonalWheel(p: UiPage): Promise<void> {
-  const box = (await p.locator(VIEWPORT).boundingBox())!;
+  const box = (await viewportOf(p).boundingBox())!;
   await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   for (let i = 0; i < 10; i++) await p.mouse.wheel(40, 60);
-  await p.evaluate(
-    () =>
-      new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
-  );
+  await settle(p, 'the grid applies wheel deltas over two frames');
 }
 
-test('columns resized wide never push the graph out of view', async ({ relaunch }) => {
+test('columns resized wide never push the graph out of view @web', async ({ relaunch }) => {
   const { window: win } = await relaunch({ control: CONTROL });
   const errors: string[] = [];
   await openRepo(win, errors);
@@ -356,7 +356,7 @@ test('columns resized wide never push the graph out of view', async ({ relaunch 
   expect(errors).toEqual([]);
 });
 
-test('a resized graph column keeps every node after Load more', async ({ relaunch }) => {
+test('a resized graph column keeps every node after Load more @web', async ({ relaunch }) => {
   const { window: win } = await relaunch({ control: CONTROL });
   const errors: string[] = [];
   await openRepo(win, errors);

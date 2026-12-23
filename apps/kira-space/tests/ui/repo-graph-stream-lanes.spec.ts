@@ -16,7 +16,7 @@ const grid = '[data-testid="commit-grid"]';
 const TOTAL = 1500;
 const CHUNK = 250;
 
-test('rows never render without their lanes while later chunks keep streaming in', async ({
+test('rows never render without their lanes while later chunks keep streaming in @web', async ({
   relaunch,
 }) => {
   const page = await openPortGraph(relaunch, {
@@ -49,7 +49,7 @@ test('rows never render without their lanes while later chunks keep streaming in
     });
   });
 
-  const viewport = page.locator(`${grid} ${part('grid-viewport-top')}.slick-viewport-left`);
+  const viewport = page.locator(`${grid} ${part('grid-viewport-top')}`).first();
   let height = await scroll(viewport)
     .read()
     .then((s) => s.height);

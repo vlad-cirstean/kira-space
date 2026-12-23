@@ -1,4 +1,4 @@
-import { expect, part, test, type UiPage } from './fixtures';
+import { expect, part, scroll, test, type UiPage } from './fixtures';
 import {
   chunkedRows,
   manyRowShas,
@@ -27,13 +27,14 @@ async function boot(relaunch: Parameters<typeof restorePortGraph>[0]): Promise<U
 }
 
 /** Left edges and widths of the four cells of row 0, in column order. */
-const cells = (page: UiPage) =>
-  page.evaluate(() =>
-    Array.from(
-      document.querySelectorAll(`[data-testid="commit-grid"] .slick-row[data-row="0"] .slick-cell`),
-    ).map((el) => {
-      const box = el.getBoundingClientRect();
-      return { left: box.left, width: box.width };
+const cells = async (page: UiPage) =>
+  Promise.all(
+    (
+      await page.locator(`${grid} ${part('grid-row')}[data-row="0"] ${part('grid-cell')}`).all()
+    ).map(async (cell) => {
+      const box = await cell.boundingBox();
+      if (!box) throw new Error('cell has no box');
+      return { left: box.x, width: box.width };
     }),
   );
 
@@ -62,10 +63,11 @@ async function assertLayoutConsistent(page: UiPage): Promise<void> {
     3,
   );
   expect(Math.abs((await handleCenter(page, 'Resize date column')) - date.left)).toBeLessThan(3);
-  const overflow = await page
-    .locator(`${grid} ${part('grid-viewport-top')}.slick-viewport-left`)
-    .evaluate((el) => el.scrollWidth - el.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  // The first viewport is the left pane's.
+  const viewport = await scroll(
+    page.locator(`${grid} ${part('grid-viewport-top')}`).first(),
+  ).read();
+  expect(viewport.width - viewport.clientWidth).toBeLessThanOrEqual(0);
 }
 
 async function drag(page: UiPage, name: string, dx: number): Promise<void> {

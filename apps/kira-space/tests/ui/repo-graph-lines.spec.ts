@@ -1,5 +1,5 @@
 import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
-import { expect, part, test, type UiPage } from './fixtures';
+import { expect, part, scroll, test, type UiPage } from './fixtures';
 import { installGitStreamMock } from './support/gitStreamMock';
 import { buildGraphStreamChunk } from './support/graphStreamFixture';
 import { IPC } from './support/ipcChannels';
@@ -72,7 +72,7 @@ const MOCK_RESULTS = {
   'graph.status': { loaded: ROWS, remaining: 0, exhausted: true },
 };
 
-const svgs = (p: UiPage) => p.locator('[data-testid="commit-grid"] svg[data-testid="graph-svg"]');
+const svgs = (p: UiPage) => p.locator('[data-testid="commit-grid"] [data-testid="graph-svg"]');
 
 async function graphWidth(p: UiPage): Promise<number> {
   return svgs(p)
@@ -84,7 +84,8 @@ async function graphWidth(p: UiPage): Promise<number> {
 async function laneLineCoverage(p: UiPage): Promise<number> {
   const box = await svgs(p).first().boundingBox();
   const viewport = await p
-    .locator(`[data-testid="commit-grid"] ${part('grid-viewport-top')}.slick-viewport-left`)
+    .locator(`[data-testid="commit-grid"] ${part('grid-viewport-top')}`)
+    .first()
     .boundingBox();
   if (!box || !viewport) throw new Error('no graph svg rendered');
   const shot = await p.screenshot({
@@ -127,7 +128,7 @@ async function expectLines(p: UiPage, minWidth: number): Promise<void> {
   await expect.poll(() => laneLineCoverage(p)).toBeGreaterThanOrEqual(0.9);
 }
 
-test('first-ever mount: lane lines paint, and survive a row click and a scroll', async ({
+test('first-ever mount: lane lines paint, and survive a row click and a scroll @web', async ({
   relaunch,
 }) => {
   const { window: win } = await relaunch({ control: CONTROL });
@@ -140,21 +141,17 @@ test('first-ever mount: lane lines paint, and survive a row click and a scroll',
   await win.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="3"]`).click();
   await expectLines(win, TWO_LANE_WIDTH);
 
-  await win
-    .locator(`[data-testid="commit-grid"] ${part('grid-viewport-top')}.slick-viewport-left`)
-    .evaluate(
-      (el, rowHeight) => {
-        el.scrollTop = 150 * rowHeight;
-      },
-      (await svgs(win).first().boundingBox())?.height ?? 28,
-    );
+  const rowHeight = (await svgs(win).first().boundingBox())?.height ?? 28;
+  await scroll(win.locator(`[data-testid="commit-grid"] ${part('grid-viewport-top')}`).first()).to({
+    top: 150 * rowHeight,
+  });
   await expect(
     win.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="150"]`),
   ).toBeVisible();
   await expectLines(win, TWO_LANE_WIDTH);
 });
 
-test('restored tab with a persisted graph width below the column minimum still paints lanes', async ({
+test('restored tab with a persisted graph width below the column minimum still paints lanes @web', async ({
   relaunch,
 }) => {
   const viewState = {

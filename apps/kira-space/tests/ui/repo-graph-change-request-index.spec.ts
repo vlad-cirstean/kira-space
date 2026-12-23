@@ -136,7 +136,7 @@ test('changeRequestsChanged reloads the index and swaps the badge', async ({ rel
   expect(await gitStreamRequests(page)).not.toContain('branch.resolveChangeRequest');
 });
 
-test('a quick blur and focus sends one sync request', async ({ relaunch }) => {
+test('a quick blur and focus sends one sync request @web', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL });
   await open(page);
   await expect(badge(page, OLDER_TIP_ROW)).toBeVisible();
@@ -148,7 +148,7 @@ test('a quick blur and focus sends one sync request', async ({ relaunch }) => {
     .poll(async () => (await gitStreamParams(page, 'branch.syncChangeRequests')).length)
     .toBe(1);
   // Absence of a second sync: spans the throttle window of real time.
-  await settle(page, 'REASON?', 1500);
+  await settle(page, 'a second sync would fire inside the throttle window of real time', 1500);
   const calls = (await gitStreamParams(page, 'branch.syncChangeRequests')) as {
     focused?: boolean;
   }[];
