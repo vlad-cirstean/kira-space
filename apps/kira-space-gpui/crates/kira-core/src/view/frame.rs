@@ -61,7 +61,24 @@ impl Render for WorkbenchFrameView {
         let layout = self.stores.layout.read(cx).layout(cx);
         let mode = self.stores.mode.read(cx).active().to_owned();
         let sizes = self.stores.layout.read(cx).sizes_for(&mode, cx);
-        let mut frame = workbench_frame("workbench").tabs(self.tab_strip.clone());
+        let mut frame = workbench_frame("workbench")
+            .tabs(self.tab_strip.clone())
+            .sidebar_width(sizes.project.width as f32)
+            .bottom_height(sizes.operations.height as f32)
+            .on_sidebar_resize({
+                let (store, mode) = (self.stores.layout.clone(), mode.clone());
+                move |width, _, cx| {
+                    store.update(cx, |s, cx| s.set_project_width(&mode, width.into(), cx));
+                }
+            })
+            .on_bottom_resize({
+                let (store, mode) = (self.stores.layout.clone(), mode.clone());
+                move |height, _, cx| {
+                    store.update(cx, |s, cx| {
+                        s.set_operations_height(&mode, height.into(), cx)
+                    });
+                }
+            });
         if let Some(title_bar) = &self.parts.title_bar {
             frame = frame.title_bar(title_bar.clone());
         }
@@ -71,9 +88,7 @@ impl Render for WorkbenchFrameView {
             .clone()
             .filter(|_| layout.panel.project.visible)
         {
-            frame = frame
-                .sidebar(sidebar)
-                .sidebar_width(sizes.project.width as f32);
+            frame = frame.sidebar(sidebar);
         }
         if let Some(main) = &self.parts.main {
             frame = frame.main(main.clone());

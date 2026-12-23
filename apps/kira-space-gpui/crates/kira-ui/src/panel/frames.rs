@@ -4,13 +4,14 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _,
+    AnyElement, App, Axis, ElementId, InteractiveElement as _, IntoElement, ParentElement as _,
     RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use gpui_component::status_bar::StatusBar as NativeStatusBar;
 
+use super::split::{SplitPane, split_panes};
 use crate::mark::{mark, text};
-use crate::style::{KiraStyle as _, TextSize, Truncate};
+use crate::style::{FocusRing as _, KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
 
 /// A titled region: a heading row with action slots, then the body.
@@ -237,8 +238,13 @@ impl SettingsFrame {
 }
 
 impl RenderOnce for SettingsFrame {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let mut nav = div()
+            .id(ElementId::Name(
+                format!("{}-nav-scroll", self.testid).into(),
+            ))
+            .overflow_y_scroll()
+            .min_h_0()
             .flex()
             .flex_col()
             .w(px(lengths::ROW_HEIGHT * 8.0))
@@ -248,9 +254,21 @@ impl RenderOnce for SettingsFrame {
             .py(px(lengths::S_3));
         for entry in &self.entries {
             let on = entry.id == self.selected;
+            let focus = window
+                .use_keyed_state(
+                    ElementId::Name(format!("{}-focus-{}", self.testid, entry.id).into()),
+                    cx,
+                    |_, cx| cx.focus_handle().tab_stop(true),
+                )
+                .read(cx)
+                .clone();
             let (id, on_select) = (entry.id.clone(), self.on_select.clone());
             let mut item = div()
                 .id(ElementId::Name(format!("settings-{}", entry.id).into()))
+                // Enter and Space click a focused element.
+                .track_focus(&focus)
+                .focus_ring()
+                .flex_none()
                 .flex()
                 .items_center()
                 .h(px(lengths::ROW_HEIGHT))
@@ -272,6 +290,7 @@ impl RenderOnce for SettingsFrame {
             }
             nav = nav.child(
                 mark(format!("{}-nav", self.testid), item)
+                    .focus(&focus)
                     .data("section", entry.id.clone())
                     .depth(entry.depth)
                     .selected(on),
@@ -279,7 +298,15 @@ impl RenderOnce for SettingsFrame {
         }
         let mut frame = div().flex().size_full().bg(colours::BG.hsla()).child(nav);
         if let Some(content) = self.content {
-            frame = frame.child(div().flex_1().min_w_0().overflow_hidden().child(content));
+            frame = frame.child(
+                div()
+                    .id(ElementId::Name(format!("{}-content", self.testid).into()))
+                    .flex_1()
+                    .min_w_0()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .child(content),
+            );
         }
         mark(self.testid, frame)
     }
@@ -296,7 +323,19 @@ pub struct WorkbenchFrame {
     bottom: Option<AnyElement>,
     status: Option<AnyElement>,
     sidebar_width: f32,
+    bottom_height: f32,
+    on_sidebar_resize: Option<OnSize>,
+    on_bottom_resize: Option<OnSize>,
 }
+
+/// The new width or height of a pane after a drag.
+type OnSize = Rc<dyn Fn(f32, &mut Window, &mut App)>;
+
+/// The ranges a drag may take the side panel and the bottom panel to, as the web shell's.
+const SIDEBAR_RANGE: (f32, f32) = (180.0, 480.0);
+const BOTTOM_RANGE: (f32, f32) = (100.0, 500.0);
+const CENTRE_MIN: f32 = 200.0;
+const MAIN_MIN: f32 = 80.0;
 
 pub fn workbench_frame(testid: impl Into<SharedString>) -> WorkbenchFrame {
     WorkbenchFrame {
@@ -308,6 +347,9 @@ pub fn workbench_frame(testid: impl Into<SharedString>) -> WorkbenchFrame {
         bottom: None,
         status: None,
         sidebar_width: 240.0,
+        bottom_height: 200.0,
+        on_sidebar_resize: None,
+        on_bottom_resize: None,
     }
 }
 
@@ -353,38 +395,77 @@ impl WorkbenchFrame {
         self.sidebar_width = width;
         self
     }
+
+    #[must_use]
+    pub fn bottom_height(mut self, height: f32) -> Self {
+        self.bottom_height = height;
+        self
+    }
+
+    #[must_use]
+    pub fn on_sidebar_resize(mut self, f: impl Fn(f32, &mut Window, &mut App) + 'static) -> Self {
+        self.on_sidebar_resize = Some(Rc::new(f));
+        self
+    }
+
+    #[must_use]
+    pub fn on_bottom_resize(mut self, f: impl Fn(f32, &mut Window, &mut App) + 'static) -> Self {
+        self.on_bottom_resize = Some(Rc::new(f));
+        self
+    }
+}
+
+/// The pane holding `content`, or a hidden one, so the panes beside it keep their state.
+fn optional_pane(id: &str, content: Option<AnyElement>) -> SplitPane {
+    match content {
+        Some(content) => SplitPane::new(mark(id.to_owned(), div().size_full().child(content))),
+        None => SplitPane::new(div()).visible(false),
+    }
 }
 
 impl RenderOnce for WorkbenchFrame {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let id = self.testid;
-        let mut centre = div().flex().flex_col().flex_1().min_w_0().min_h_0();
+        let mut centre = div().flex().flex_col().size_full().min_w_0().min_h_0();
         if let Some(tabs) = self.tabs {
             centre = centre.child(tabs);
         }
-        if let Some(main) = self.main {
-            centre = centre.child(div().flex_1().min_h_0().child(main));
+        let mut lower = split_panes(
+            format!("{id}-split-bottom"),
+            Axis::Vertical,
+            vec![
+                SplitPane::new(div().size_full().children(self.main)).min_size(MAIN_MIN),
+                optional_pane(&format!("{id}-bottom"), self.bottom)
+                    .size(self.bottom_height)
+                    .range(BOTTOM_RANGE.0, BOTTOM_RANGE.1)
+                    .fixed(),
+            ],
+        );
+        if let Some(f) = self.on_bottom_resize {
+            lower = lower.on_resize(move |sizes, window, cx| {
+                if let Some(height) = sizes.get(1) {
+                    f(*height, window, cx);
+                }
+            });
         }
-        if let Some(bottom) = self.bottom {
-            centre = centre.child(
-                div()
-                    .h(px(lengths::ROW_HEIGHT * 8.0))
-                    .flex_none()
-                    .border_t_1()
-                    .edge()
-                    .child(mark(format!("{id}-bottom"), bottom)),
-            );
-        }
-        let mut row = div().flex().flex_1().min_h_0();
-        if let Some(sidebar) = self.sidebar {
-            row = row.child(
-                div()
-                    .w(px(self.sidebar_width))
-                    .flex_none()
-                    .border_r_1()
-                    .edge()
-                    .child(mark(format!("{id}-sidebar"), sidebar)),
-            );
+        centre = centre.child(div().flex_1().min_h_0().child(lower));
+        let mut row = split_panes(
+            format!("{id}-split-side"),
+            Axis::Horizontal,
+            vec![
+                optional_pane(&format!("{id}-sidebar"), self.sidebar)
+                    .size(self.sidebar_width)
+                    .range(SIDEBAR_RANGE.0, SIDEBAR_RANGE.1)
+                    .fixed(),
+                SplitPane::new(centre).min_size(CENTRE_MIN),
+            ],
+        );
+        if let Some(f) = self.on_sidebar_resize {
+            row = row.on_resize(move |sizes, window, cx| {
+                if let Some(width) = sizes.first() {
+                    f(*width, window, cx);
+                }
+            });
         }
         let mut frame = div()
             .flex()
@@ -395,7 +476,7 @@ impl RenderOnce for WorkbenchFrame {
         if let Some(bar) = self.title_bar {
             frame = frame.child(div().h(px(lengths::TITLEBAR_H)).flex_none().child(bar));
         }
-        frame = frame.child(row.child(centre));
+        frame = frame.child(div().flex_1().min_h_0().child(row));
         if let Some(status) = self.status {
             frame = frame.child(status);
         }
@@ -485,23 +566,29 @@ impl RenderOnce for FindBar {
                 }
             }
         };
-        let keys = {
-            let (next, previous, close) = (
-                self.on_next.clone(),
-                self.on_previous.clone(),
-                self.on_close.clone(),
-            );
+        let input_keys = {
+            let (next, previous) = (self.on_next.clone(), self.on_previous.clone());
             move |event: &gpui::KeyDownEvent, window: &mut Window, cx: &mut App| {
-                let handler = match (
-                    event.keystroke.key.as_str(),
-                    event.keystroke.modifiers.shift,
-                ) {
-                    ("enter", false) => &next,
-                    ("enter", true) => &previous,
-                    ("escape", _) => &close,
-                    _ => return,
+                if event.keystroke.key != "enter" {
+                    return;
+                }
+                let handler = if event.keystroke.modifiers.shift {
+                    &previous
+                } else {
+                    &next
                 };
                 if let Some(f) = handler {
+                    f(window, cx);
+                    cx.stop_propagation();
+                }
+            }
+        };
+        let close_key = {
+            let close = self.on_close.clone();
+            move |event: &gpui::KeyDownEvent, window: &mut Window, cx: &mut App| {
+                if event.keystroke.key == "escape"
+                    && let Some(f) = &close
+                {
                     f(window, cx);
                     cx.stop_propagation();
                 }
@@ -517,11 +604,10 @@ impl RenderOnce for FindBar {
                 .h(px(lengths::BAR_H))
                 .px(px(lengths::S_4))
                 .bg(colours::BG_ELEVATED.hsla())
-                .capture_key_down(keys)
-                .child(div().flex_1().child(crate::widgets::text_input(
-                    format!("{id}-input"),
-                    &self.input,
-                )))
+                .capture_key_down(close_key)
+                .child(div().flex_1().capture_key_down(input_keys).child(
+                    crate::widgets::text_input(format!("{id}-input"), &self.input),
+                ))
                 .child(
                     div()
                         .text_scale(TextSize::Sm)

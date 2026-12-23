@@ -4,10 +4,12 @@
 //! palette and own spacing and carry no variant or state values; these draw the web's recipes from
 //! tokens and keep the mark values a spec reads.
 
+use std::panic::Location;
+
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, FontWeight, IntoElement, ParentElement as _, RenderOnce, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, ElementId, FontWeight, IntoElement, ParentElement as _, RenderOnce, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
 use super::press::{Press, focus_for, pressable};
@@ -204,6 +206,7 @@ impl RenderOnce for Alert {
 /// invisible before it, so the box does not jump.
 #[derive(IntoElement)]
 pub struct EmptyState {
+    site: &'static Location<'static>,
     icon: Option<SharedString>,
     title: SharedString,
     description: Option<SharedString>,
@@ -212,8 +215,10 @@ pub struct EmptyState {
     children: Vec<AnyElement>,
 }
 
+#[track_caller]
 pub fn empty_state(title: impl Into<SharedString>) -> EmptyState {
     EmptyState {
+        site: Location::caller(),
         icon: None,
         title: title.into(),
         description: None,
@@ -234,7 +239,8 @@ parent!(EmptyState);
 
 impl RenderOnce for EmptyState {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let shown = delayed("empty-state-delay", self.loading, window, cx);
+        let site = ElementId::CodeLocation(*self.site);
+        let shown = delayed(site, self.loading, window, cx);
         let media = if self.loading {
             Some(spinner_unmarked(24.0, SpinnerIcon::Loading).into_any_element())
         } else {
@@ -301,12 +307,15 @@ impl InlineKind {
 /// delay.
 #[derive(IntoElement)]
 pub struct InlineState {
+    site: &'static Location<'static>,
     kind: InlineKind,
     children: Vec<AnyElement>,
 }
 
+#[track_caller]
 pub fn inline_state(kind: InlineKind) -> InlineState {
     InlineState {
+        site: Location::caller(),
         kind,
         children: Vec::new(),
     }
@@ -317,7 +326,8 @@ parent!(InlineState);
 impl RenderOnce for InlineState {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let loading = self.kind == InlineKind::Loading;
-        let shown = delayed("inline-state-delay", loading, window, cx);
+        let site = ElementId::CodeLocation(*self.site);
+        let shown = delayed(site, loading, window, cx);
         if loading && !shown {
             return div().into_any_element();
         }

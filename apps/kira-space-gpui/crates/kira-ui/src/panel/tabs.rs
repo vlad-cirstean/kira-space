@@ -145,9 +145,10 @@ impl RenderOnce for Tabs {
                     }),
             );
         }
+        let row_id = ElementId::Name(format!("{}-row", self.testid).into());
         mark(
             self.testid,
-            row.id("tabs")
+            row.id(row_id)
                 .track_focus(&focus)
                 .on_key_down(keys)
                 .border_b_1()

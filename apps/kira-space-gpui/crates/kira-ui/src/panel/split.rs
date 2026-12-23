@@ -1,12 +1,15 @@
 //! Split panes over gpui-component's resizable group, which clamps each pane to its range and
-//! shares a container resize. Only the mark and the plain-data panes are added.
+//! shares a container resize. Added: the mark, plain-data panes, a size the host may change later
+//! and a callback when a drag ends.
+
+use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Axis, ElementId, IntoElement, ParentElement as _, Pixels, RenderOnce,
-    SharedString, Styled as _, Window, px,
+    AnyElement, App, AppContext as _, Axis, ElementId, Entity, IntoElement, ParentElement as _,
+    Pixels, RenderOnce, SharedString, Styled as _, Window, px,
 };
-use gpui_component::resizable::{h_resizable, resizable_panel, v_resizable};
+use gpui_component::resizable::{ResizableState, h_resizable, resizable_panel, v_resizable};
 
 use crate::mark::mark;
 use crate::tokens::colours;
@@ -19,6 +22,8 @@ pub struct SplitPane {
     pub max: Option<f32>,
     /// Keeps its size when the container resizes.
     pub fixed: bool,
+    /// A hidden pane takes no room and keeps its size for when it shows again.
+    pub visible: bool,
 }
 
 impl SplitPane {
@@ -29,6 +34,7 @@ impl SplitPane {
             min: 80.0,
             max: None,
             fixed: false,
+            visible: true,
         }
     }
 
@@ -57,6 +63,21 @@ impl SplitPane {
         self.fixed = true;
         self
     }
+
+    #[must_use]
+    pub fn visible(mut self, visible: bool) -> Self {
+        self.visible = visible;
+        self
+    }
+}
+
+/// The sizes of every pane after a drag, in pane order; a hidden pane reads 0.
+type OnResize = Rc<dyn Fn(&[f32], &mut Window, &mut App)>;
+
+struct Sizes {
+    state: Entity<ResizableState>,
+    /// The sizes last asked for, to apply only a change.
+    asked: Vec<Option<f32>>,
 }
 
 #[derive(IntoElement)]
@@ -64,6 +85,7 @@ pub struct SplitPanes {
     testid: SharedString,
     axis: Axis,
     panes: Vec<SplitPane>,
+    on_resize: Option<OnResize>,
 }
 
 /// Panes side by side (`Axis::Horizontal`) or stacked (`Axis::Vertical`). The test id carries
@@ -77,23 +99,68 @@ pub fn split_panes(
         testid: testid.into(),
         axis,
         panes,
+        on_resize: None,
+    }
+}
+
+impl SplitPanes {
+    /// Called when a drag of a divider ends, for a host that saves the sizes. A `size` it passes
+    /// back later moves the divider.
+    #[must_use]
+    pub fn on_resize(mut self, f: impl Fn(&[f32], &mut Window, &mut App) + 'static) -> Self {
+        self.on_resize = Some(Rc::new(f));
+        self
     }
 }
 
 impl RenderOnce for SplitPanes {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}-group", self.testid).into());
+        let sizes = window.use_keyed_state(
+            ElementId::Name(format!("{}-sizes", self.testid).into()),
+            cx,
+            |_, cx| Sizes {
+                state: cx.new(|_| ResizableState::default()),
+                asked: Vec::new(),
+            },
+        );
+        let state = sizes.read(cx).state.clone();
         let mut group = match self.axis {
             Axis::Horizontal => h_resizable(id),
             Axis::Vertical => v_resizable(id),
-        };
-        // Like the web divider, a 1px hairline takes layout space at the end of each pane but the
-        // last; the handle sits on the pane's far edge.
-        let last = self.panes.len().saturating_sub(1);
+        }
+        .with_state(&state);
+        // Like the web divider, a 1px hairline takes layout space at the end of each pane that
+        // has another one after it; the handle sits on the pane's far edge.
+        let shown: Vec<bool> = self.panes.iter().map(|pane| pane.visible).collect();
+        let lines: Vec<f32> = (0..shown.len())
+            .map(|at| {
+                if shown[at] && shown[at + 1..].contains(&true) {
+                    1.0
+                } else {
+                    0.0
+                }
+            })
+            .collect();
+        let asked: Vec<Option<f32>> = self.panes.iter().map(|pane| pane.size).collect();
+        let before = std::mem::replace(&mut sizes.as_mut(cx).asked, asked.clone());
+        for (index, size) in asked.iter().enumerate() {
+            if let (Some(size), Some(Some(old))) = (*size, before.get(index))
+                && *old != size
+                && shown[index]
+            {
+                let (state, want) = (state.clone(), px(size + lines[index]));
+                window.defer(cx, move |window, cx| {
+                    state.update(cx, |state, cx| state.resize_panel(index, want, window, cx));
+                });
+            }
+        }
         for (index, pane) in self.panes.into_iter().enumerate() {
-            let line = if index < last { 1.0 } else { 0.0 };
+            let line = lines[index];
             let max = pane.max.map_or(Pixels::MAX, |max| px(max + line));
-            let mut panel = resizable_panel().size_range(px(pane.min + line)..max);
+            let mut panel = resizable_panel()
+                .size_range(px(pane.min + line)..max)
+                .visible(pane.visible);
             if let Some(size) = pane.size {
                 panel = panel.size(px(size + line));
             }
@@ -104,7 +171,7 @@ impl RenderOnce for SplitPanes {
                 .size_full()
                 .overflow_hidden()
                 .border_color(colours::BORDER.hsla())
-                .when(index < last, |el| match self.axis {
+                .when(line > 0.0, |el| match self.axis {
                     Axis::Horizontal => el.border_r_1(),
                     Axis::Vertical => el.border_b_1(),
                 })
@@ -112,6 +179,18 @@ impl RenderOnce for SplitPanes {
             // A mark per pane, as the web twin's pane box, so a spec reads where it starts.
             group =
                 group.child(panel.child(mark(format!("{}-pane-{index}", self.testid), content)));
+        }
+        if let Some(on_resize) = self.on_resize {
+            group = group.on_resize(move |state, window, cx| {
+                let sizes: Vec<f32> = state
+                    .read(cx)
+                    .sizes()
+                    .iter()
+                    .zip(&lines)
+                    .map(|(size, line)| (f32::from(*size) - line).max(0.0))
+                    .collect();
+                on_resize(&sizes, window, cx);
+            });
         }
         let name = if self.axis == Axis::Horizontal {
             "horizontal"

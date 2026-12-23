@@ -1,8 +1,8 @@
 //! Parts of the operation log: a step row and a code block, over plain data.
 
 use gpui::{
-    App, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    App, ElementId, InteractiveElement as _, IntoElement, ParentElement as _, RenderOnce,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use gpui_component::ActiveTheme as _;
 
@@ -162,10 +162,11 @@ impl RenderOnce for OpLogCodeBlock {
         } else {
             colours::FG
         };
+        let scroll_id = ElementId::Name(format!("{}-scroll", self.testid).into());
         mark(
             self.testid,
             div()
-                .id("code-block")
+                .id(scroll_id)
                 .w_full()
                 .max_h(px(lengths::ROW_HEIGHT * 12.0))
                 .overflow_y_scroll()
