@@ -18,6 +18,7 @@ pub mod ops;
 pub mod packed_stream;
 pub mod ref_name;
 pub mod refs;
+pub mod repo_heads;
 pub mod repo_settings;
 pub mod review;
 pub mod review_comments;
