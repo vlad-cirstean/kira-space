@@ -1,11 +1,12 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeBoardSnapshot, openPlan } from './support/adeV2';
 
 // A pair whose conflict check failed all retries reads as unknown, never clean or conflicting.
 
 type PairFx = { a: string; b: string; checking?: boolean; checkFailed?: boolean };
 
-const kinds = (page: import('@playwright/test').Page) =>
+const kinds = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page
     .locator('[data-testid="ade-tag"]')
     .evaluateAll((els) => els.map((el) => el.getAttribute('data-kind')));

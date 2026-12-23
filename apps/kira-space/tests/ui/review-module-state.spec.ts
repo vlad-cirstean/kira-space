@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { scroll } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import {
   manyReviewFiles,
   manyRowShas,
@@ -19,14 +21,14 @@ import { scrollTo, scrollTop } from './support/scroll';
 // trip. Renderer-only.
 
 const t = (id: string) => `[data-testid="${id}"]`;
-const host = (p: Page) => p.locator(t('repo-review-host'));
-const commitRows = (p: Page) => host(p).locator(`${t('review-commit-rows')}`);
-const filesTree = (p: Page) => host(p).locator(`${t('review-files-tree')} [role="tree"]`);
-const firstRow = (p: Page) => host(p).locator(`[data-testid="review-row-${manyRowShas(0)}"]`);
-const fileRow = (p: Page) => host(p).locator(t('file-tree-row'), { hasText: 'file-02.ts' });
-const toolbar = (p: Page) => p.locator(t('review-toolbar'));
+const host = (p: UiPage) => p.locator(t('repo-review-host'));
+const commitRows = (p: UiPage) => host(p).locator(`${t('review-commit-rows')}`);
+const filesTree = (p: UiPage) => host(p).locator(`${t('review-files-tree')} [role="tree"]`);
+const firstRow = (p: UiPage) => host(p).locator(`[data-testid="review-row-${manyRowShas(0)}"]`);
+const fileRow = (p: UiPage) => host(p).locator(t('file-tree-row'), { hasText: 'file-02.ts' });
+const toolbar = (p: UiPage) => p.locator(t('review-toolbar'));
 
-async function open(relaunch: Parameters<typeof openReviewListing>[0]): Promise<Page> {
+async function open(relaunch: Parameters<typeof openReviewListing>[0]): Promise<UiPage> {
   const page = await openReviewListing(relaunch, {
     chunks: oneChunk(manyRows(60)),
     results: {
@@ -68,9 +70,7 @@ test('review place, filter and scroll survive a module round trip', async ({ rel
 
   await toolbar(page).locator(t('review-pane-commits')).click();
   await expect.poll(() => scrollTop(commitRows(page))).toBe(listTop);
-  await commitRows(page).evaluate((e) => {
-    e.scrollTop = 0;
-  });
+  await scroll(commitRows(page)).to({ top: 0 });
   await expect(firstRow(page)).toHaveAttribute('aria-expanded', 'true');
 });
 

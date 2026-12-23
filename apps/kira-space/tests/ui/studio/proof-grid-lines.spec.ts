@@ -1,14 +1,15 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, studioTest as test } from '../fixtures';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { openProofWindow, proofControl, threeSteps } from './support/proof';
 
 // The proof window grids draw cell and row lines in --kira-grid-line; rendering only.
 
-const result = (page: Page) => page.locator('[data-testid="proof-step-result"]');
-const openTab = (page: Page, title: string) =>
+const result = (page: UiPage) => page.locator('[data-testid="proof-step-result"]');
+const openTab = (page: UiPage, title: string) =>
   page.locator('[data-testid="tab"]', { hasText: title }).click();
 
-const gridLine = (page: Page) =>
+const gridLine = (page: UiPage) =>
   page.evaluate(() => {
     const probe = document.createElement('span');
     probe.style.color = 'var(--kira-grid-line)';
@@ -18,13 +19,13 @@ const gridLine = (page: Page) =>
     return colour;
   });
 
-const rowLine = (row: Locator) =>
+const rowLine = (row: UiLocator) =>
   row.evaluate((el) => {
     const after = getComputedStyle(el, '::after');
     return { background: after.backgroundColor, height: after.height };
   });
 
-async function open(page: Page, baseUrl: string, tab: string): Promise<void> {
+async function open(page: UiPage, baseUrl: string, tab: string): Promise<void> {
   await openProofWindow(page, baseUrl);
   await openTab(page, tab);
   await expect(result(page)).toBeVisible();

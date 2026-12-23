@@ -1,7 +1,9 @@
-import type { Locator, Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { style } from '@workbench/testing/ui/driver/web';
+import { studioTest as test } from '../fixtures';
 import { box, left, near, right, TOL } from '../support/approvalGeometry';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -12,7 +14,7 @@ test.use({ viewport: { width: 1400, height: 900 } });
 const t = (id: string) => `[data-testid="${id}"]`;
 const BOX = '[data-approval-box]';
 
-async function allNear(ls: Locator, measure: (l: Locator) => Promise<number>, what: string) {
+async function allNear(ls: UiLocator, measure: (l: UiLocator) => Promise<number>, what: string) {
   const n = await ls.count();
   expect(n, `${what}: count`).toBeGreaterThan(0);
   const first = await measure(ls.first());
@@ -49,9 +51,9 @@ function withInputs(it: ApprovalItem, inputs: Input[]): ApprovalItem {
   payload.request.inputs = inputs;
   return liveItem({ ...it, payload });
 }
-const card = (page: Page, it: ApprovalItem) => page.locator(t(`approval-item-${it.id}`));
+const card = (page: UiPage, it: ApprovalItem) => page.locator(t(`approval-item-${it.id}`));
 
-async function boxIds(c: Locator): Promise<string[]> {
+async function boxIds(c: UiLocator): Promise<string[]> {
   return c
     .locator(t('approval-body'))
     .locator(BOX)
@@ -95,7 +97,7 @@ test('an opened stored row puts its field in the same column', async ({ relaunch
   await c.locator(`${t('api-approval-input-replace')} [data-slot="collapsible-trigger"]`).click();
   const content = c.locator(`${t('api-approval-input-replace')} [data-slot="collapsible-content"]`);
   await expect(content).toBeVisible();
-  expect(await content.evaluate((e) => getComputedStyle(e).display)).toBe('grid');
+  expect(await style(content, 'display')).toBe('grid');
   const needField = c.locator(t(`api-input-${needed[0]?.name}`));
   const storedField = c.locator(t('api-input-saved'));
   near(await left(storedField), await left(needField), 'stored field left');

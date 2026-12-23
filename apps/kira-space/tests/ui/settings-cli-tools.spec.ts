@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -13,7 +14,7 @@ const tools = (key: string) => contract('space-cli-tools', `GitHostService.Tools
 
 async function openPane(
   relaunch: (o: { control: ControlSnapshot[] }) => Promise<{
-    window: Page;
+    window: UiPage;
     control: { log(): { channel: string; args?: unknown }[] };
   }>,
   control: ControlSnapshot[],

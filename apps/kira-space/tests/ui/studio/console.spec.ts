@@ -1,8 +1,10 @@
-import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import {
@@ -363,7 +365,9 @@ test('Query console — a filter change clears the tabular selection, and a gutt
       `[data-testid="console-result-row"][data-row="${row}"] [data-testid="console-result-cell"][data-column="n"]`,
     );
   const gutterAt = (row: number) =>
-    results.locator(`.slick-row[data-row="${row}"] [data-testid="console-result-gutter-cell"]`);
+    results.locator(
+      `${part('grid-row')}[data-row="${row}"] [data-testid="console-result-gutter-cell"]`,
+    );
 
   await cellAt(1).click();
   await expect(cellAt(1)).toHaveClass(/kira-cell-selected/);
@@ -376,7 +380,7 @@ test('Query console — a filter change clears the tabular selection, and a gutt
   await expect(searchToolbar.locator('[data-testid="console-search-count"]')).toContainText('of 2');
   await page.click('[data-testid="console-search-filter-rows"]');
   await expect(results.locator('[data-testid="console-result-row"]')).toHaveCount(2);
-  await expect(results.locator('.kira-cell-selected')).toHaveCount(0);
+  await expect(results.locator(part('grid-cell-selected'))).toHaveCount(0);
 
   await gutterAt(1).click();
   await expect(cellAt(1)).toHaveClass(/kira-cell-selected/);
@@ -442,7 +446,7 @@ test('Query console — the one-cell selection highlight clears (not jumps) when
   await page.click('[data-testid="console-search-filter-rows"]');
   await expect(results.locator('[data-testid="console-result-row"]')).toHaveCount(4);
 
-  await expect(results.locator('.kira-cell-selected')).toHaveCount(0);
+  await expect(results.locator(part('grid-cell-selected'))).toHaveCount(0);
 });
 
 test('Query console — result-tab right-click: close, close others, close to the right (P42)', async ({
@@ -631,8 +635,8 @@ test("Query console — two duplicate-named columns each measure their own width
   await expect(firstDupCell).toHaveText('1');
   await expect(secondDupCell).toHaveText(LONG_VALUE);
 
-  const firstWidth = await firstDupCell.evaluate((el) => el.getBoundingClientRect().width);
-  const secondWidth = await secondDupCell.evaluate((el) => el.getBoundingClientRect().width);
+  const firstWidth = await firstDupCell.boundingBox().then((b) => b?.width ?? Number.NaN);
+  const secondWidth = await secondDupCell.boundingBox().then((b) => b?.width ?? Number.NaN);
   expect(secondWidth - firstWidth).toBeGreaterThan(100);
 });
 
@@ -717,7 +721,9 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
       `[data-testid="console-result-row"][data-row="${row}"] [data-testid="console-result-cell"][data-col-index="${col}"]`,
     );
   const gutterAt = (row: number) =>
-    results.locator(`.slick-row[data-row="${row}"] [data-testid="console-result-gutter-cell"]`);
+    results.locator(
+      `${part('grid-row')}[data-row="${row}"] [data-testid="console-result-gutter-cell"]`,
+    );
   const headerAt = (col: number) =>
     results.locator(
       `[data-testid="console-result-header-cell"][data-column="${col === 0 ? 'a' : 'b'}"]`,
@@ -773,7 +779,7 @@ test('Query console — a tabular selection copies as TSV/CSV/JSON, rows/columns
   expect(await lastClipboardWrite(page)).toBe(JSON.stringify([{ a: '1', b: '2' }], null, 2));
 });
 
-async function clipboardJsonLength(page: Page): Promise<number> {
+async function clipboardJsonLength(page: UiPage): Promise<number> {
   try {
     const parsed = JSON.parse(await lastClipboardWrite(page));
     return Array.isArray(parsed) ? parsed.length : -1;

@@ -1,5 +1,7 @@
 import { TASK_HUES } from '@theme/colour';
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { studioTest as test } from '../fixtures';
 import { adeFixture, bandOfTask, FILES_TASK, hueBand } from '../support/adeV2';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -30,7 +32,7 @@ test('the proof window title sits on its task band', async ({ relaunch, uiServer
   const band = page.locator(t('ade-task-band'));
   await expect(band.locator(t('proof-header'))).toBeVisible();
   await expect(band).toHaveCSS('background-color', bandOfTask(FILES_TASK).rest);
-  await expect(band.locator('.wails-drag')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(band.locator(part('title-drag'))).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 });
 
 test('a recolour repaints the band', async ({ relaunch, uiServer }) => {

@@ -1,5 +1,7 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
@@ -39,7 +41,7 @@ test('a connection colour bands its data view head and tree rows, and leaves the
   await page.mouse.move(2, 2);
   await expect(deep).toHaveAttribute('aria-selected', 'true');
   await expect(deep).toHaveCSS('background-color', sky.hover);
-  expect(await deep.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
+  expect(await style(deep, 'box-shadow')).not.toBe('none');
 
   await deep.dblclick();
   const head = page.locator('[data-testid="view-head"]');

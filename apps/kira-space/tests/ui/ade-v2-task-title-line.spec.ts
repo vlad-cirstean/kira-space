@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { style } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import { adeBoardSnapshot, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 
@@ -8,7 +10,7 @@ import { t } from './support/capture';
 
 const LONG = 'Gypsy hypergraph typography query pyramid '.repeat(8).trim();
 
-async function expectClear(page: Page): Promise<void> {
+async function expectClear(page: UiPage): Promise<void> {
   const [band, title, tab] = await Promise.all([
     page.locator(`${t('ade-panel-head')} ${t('ade-task-band')}`).boundingBox(),
     page.locator(t('ade-panel-title')).boundingBox(),
@@ -19,13 +21,13 @@ async function expectClear(page: Page): Promise<void> {
   expect(title.y + title.height).toBeLessThanOrEqual(band.y + band.height + 1);
   expect(tab.y).toBeGreaterThanOrEqual(band.y + band.height - 1);
   await expect(page.locator(`${t('ade-panel-head')} ${t('ade-task-line')}`)).toHaveCount(0);
-  const lineHeight = await page
-    .locator(t('ade-panel-title'))
-    .evaluate((el) => Number.parseFloat(getComputedStyle(el).lineHeight));
+  const lineHeight = await style(page.locator(t('ade-panel-title')), 'line-height').then(
+    Number.parseFloat,
+  );
   expect(title.height).toBeGreaterThanOrEqual(lineHeight);
 }
 
-const setFont = (page: Page, px: number) =>
+const setFont = (page: UiPage, px: number) =>
   page.evaluate(
     (v) => document.documentElement.style.setProperty('--kira-font-size', `${v}px`),
     px,
@@ -49,7 +51,7 @@ test('a long task title stays inside the colour band at every width and font siz
       await expect(title).toHaveValue(LONG);
       await expectClear(page);
       expect(await title.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
-      expect(await title.evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis');
+      expect(await style(title, 'text-overflow')).toBe('ellipsis');
       await title.focus();
       await expectClear(page);
       await title.evaluate((el) => (el as HTMLInputElement).blur());

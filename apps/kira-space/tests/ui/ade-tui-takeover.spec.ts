@@ -1,4 +1,5 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeFixture, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -29,7 +30,7 @@ function calls(log: { log(): { channel: string; args?: unknown }[] }, channel: s
   return log.log().filter((e) => e.channel === channel);
 }
 
-async function phoneLaunch(page: import('@playwright/test').Page): Promise<void> {
+async function phoneLaunch(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
   await emitWailsEvent(page, IPC.mobileOpenLaunch, {
     launch: adeFixture('launch'),
     taskId: 'T_bill',

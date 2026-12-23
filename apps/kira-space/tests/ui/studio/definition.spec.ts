@@ -1,5 +1,7 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
@@ -119,12 +121,12 @@ const CONTROL: ControlSnapshot[] = [
   },
 ];
 
-async function switchToSource(view: import('@playwright/test').Locator) {
+async function switchToSource(view: import('@workbench/testing/ui/driver/api').UiLocator) {
   await view.locator('[data-testid="definition-pane-source"]').click();
-  await expect(view.locator('.monaco-host')).toBeVisible();
+  await expect(view.locator(part('editor-host'))).toBeVisible();
 }
 
-async function switchToStructure(view: import('@playwright/test').Locator) {
+async function switchToStructure(view: import('@workbench/testing/ui/driver/api').UiLocator) {
   await view.locator('[data-testid="definition-pane-structure"]').click();
 }
 
@@ -149,7 +151,7 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
     'data-state',
     'on',
   );
-  await expect(definitionView.locator('.monaco-host')).toHaveCount(0);
+  await expect(definitionView.locator(part('editor-host'))).toHaveCount(0);
 
   const columnsSection = definitionView.locator('[data-testid="definition-columns"]');
   await expect(columnsSection).toBeVisible();
@@ -212,7 +214,7 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
     'on',
   );
   expect(await editorText(definitionView)).toContain('CREATE TABLE app.order_items');
-  expect(await definitionView.locator('.view-lines span').count()).toBeGreaterThan(0);
+  expect(await definitionView.locator(`${part('editor-lines')} span`).count()).toBeGreaterThan(0);
 
   await page.click('[data-testid="definition-search-toggle"]');
   const findBar = definitionView.locator('[data-testid="http-find-bar"]');
@@ -234,7 +236,7 @@ test('Definition tab — Structure/Source, columns menu, notes, read-only, cache
   await switchToSource(definitionView);
 
   const beforeType = await editorText(definitionView);
-  await definitionView.locator('.view-lines').click();
+  await definitionView.locator(part('editor-lines')).click();
   await page.keyboard.type('DROP TABLE x;');
   expect(await editorText(definitionView)).toBe(beforeType);
   await expect(definitionView).toHaveAttribute('data-read-only-reason', 'definition-not-editable');

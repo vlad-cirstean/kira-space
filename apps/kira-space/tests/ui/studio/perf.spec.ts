@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
@@ -20,7 +21,7 @@ import { findRow, openRowMenu } from './support/tree';
 const CONNECTION_ID = 'conn-perf';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Perf DB', 'grey');
 
-async function retainedBytes(page: Page): Promise<number> {
+async function retainedBytes(page: UiPage): Promise<number> {
   return page.evaluate(() => window.__kiraGridRetainedBytes?.() ?? -1);
 }
 

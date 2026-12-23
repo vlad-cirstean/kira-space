@@ -1,5 +1,7 @@
 import type { ContractJson } from '@workbench/testing/ui/contract';
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { style } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
@@ -35,7 +37,7 @@ test('the dock spans the full shell width, flush under project and main', async 
     project.boundingBox(),
     main.boundingBox(),
     dock.boundingBox(),
-    project.evaluate((el) => getComputedStyle(el).marginBottom),
+    style(project, 'margin-bottom'),
   ]);
   if (!projectBox || !mainBox || !dockBox) throw new Error('bounding boxes not found');
 

@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openHttpMode, savedHttpRequest } from './support/apiMode';
@@ -30,13 +31,13 @@ const idOf = (list: Row[], name: string): string => {
 
 const calls = (control: { log(): { channel: string; args?: unknown }[] }, channel: string) =>
   control.log().filter((e) => e.channel === channel);
-const menuItem = (page: Page, id: string) => page.locator(`[data-testid="menu-item-${id}"]`);
-const twisty = (page: Page, id: string) =>
+const menuItem = (page: UiPage, id: string) => page.locator(`[data-testid="menu-item-${id}"]`);
+const twisty = (page: UiPage, id: string) =>
   collectionRow(page, id).locator('[data-testid="tree-twisty"]');
 const list = (...trees: Tree[]): ControlSnapshot[] =>
   trees.map((response) => ({ channel: IPC.collectionsList, response }));
 
-const primary = (page: Page) =>
+const primary = (page: UiPage) =>
   page.evaluate(() =>
     navigator.userAgent.includes('Mac') ? ('Meta' as const) : ('Control' as const),
   );

@@ -1,6 +1,7 @@
 import { customScriptSchema, scriptsSnapshotSchema } from '@shared/domain/scripts';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { registerFileScenarios } from '@workbench/testing/ui/scenarios/automationsFile';
-import { expect, test } from './fixtures';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 

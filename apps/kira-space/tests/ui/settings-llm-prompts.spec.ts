@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
 import type { ContractJson } from '@workbench/testing/ui/contract';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import {
   previewAnswer,
   promptBadges,
@@ -8,7 +9,7 @@ import {
   promptRow,
   typeDraft,
 } from '@workbench/testing/ui/llmPrompts';
-import { expect, test } from './fixtures';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -96,7 +97,7 @@ const noFindings = { errors: [], parts: [] };
 
 /** Saves the settings dialog, expects the one change sent, and reopens the prompts. */
 async function saveExpecting(
-  window: Page,
+  window: UiPage,
   control: Parameters<typeof calls>[0],
   change: { id: string; text: string; baseHash: string },
 ): Promise<void> {
@@ -107,7 +108,7 @@ async function saveExpecting(
   await openPrompts(window);
 }
 
-async function openPrompts(page: Page): Promise<void> {
+async function openPrompts(page: UiPage): Promise<void> {
   await emitWailsEvent(page, IPC.openSettings, undefined);
   await page.locator('[data-testid="settings-section-Prompts"]').click();
 }

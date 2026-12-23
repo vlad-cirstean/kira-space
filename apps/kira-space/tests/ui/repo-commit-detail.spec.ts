@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
@@ -33,7 +35,7 @@ async function openDetail(
     chunks: singleRowChunks([rootRow(SHA_A, 'merge side')]),
     results: { 'commit.detail': { ...detail, sha: SHA_A, parents } },
   });
-  await page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]').click();
+  await page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`).click();
   await expect(page.locator('[data-testid="file-tree"]')).toBeVisible();
   return page;
 }
@@ -103,7 +105,7 @@ test('contract: the commit sha button copies the full 40-character sha', async (
     chunks: singleRowChunks([rootRow(detail.sha, detail.subject)]),
     results: { 'commit.detail': { ...COMMIT_DETAIL, ...detail, files: [], parents: [] } },
   });
-  await page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]').click();
+  await page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`).click();
   await expect(page.locator('[data-testid="commit-meta-sha"]')).toBeVisible();
   await installClipboardSpy(page);
   await page.locator('[data-testid="commit-meta-sha"]').click();

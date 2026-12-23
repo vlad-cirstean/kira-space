@@ -1,5 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import {
   chunkedRows,
   manyRowShas,
@@ -14,15 +16,15 @@ import {
 // chip.
 
 const grid = '[data-testid="commit-grid"]';
-const row = (p: Page, n: number) => p.locator(`${grid} .slick-row[data-row="${n}"]`);
-const message = (p: Page, n: number) => row(p, n).locator('.kira-cell-message');
-const detail = (p: Page) => p.locator('[data-testid="detail-region"]');
+const row = (p: UiPage, n: number) => p.locator(`${grid} ${part('grid-row')}[data-row="${n}"]`);
+const message = (p: UiPage, n: number) => row(p, n).locator(part('grid-cell-message'));
+const detail = (p: UiPage) => p.locator('[data-testid="detail-region"]');
 
 const SIX_REF_ROW = 0;
 const TWO_REF_ROW = 12;
 const PLAIN_ROW = 1;
 
-async function bootRealistic(relaunch: Relaunch): Promise<Page> {
+async function bootRealistic(relaunch: Relaunch): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     control: PORT_CONTROL,
     chunks: chunkedRows(realisticRows(60), 60),
@@ -33,7 +35,7 @@ async function bootRealistic(relaunch: Relaunch): Promise<Page> {
   return page;
 }
 
-async function setDetailOpen(page: Page, open: boolean): Promise<void> {
+async function setDetailOpen(page: UiPage, open: boolean): Promise<void> {
   const isOpen = (await detail(page).count()) > 0;
   if (isOpen === open) return;
   if (open) await row(page, PLAIN_ROW).click();
@@ -42,9 +44,9 @@ async function setDetailOpen(page: Page, open: boolean): Promise<void> {
   await expect(row(page, TWO_REF_ROW)).toBeVisible();
 }
 
-const rect = (l: Locator) => l.evaluate((el) => el.getBoundingClientRect().toJSON());
+const rect = (l: UiLocator) => l.evaluate((el) => el.getBoundingClientRect().toJSON());
 
-async function expectBadgeLineGeometry(page: Page): Promise<void> {
+async function expectBadgeLineGeometry(page: UiPage): Promise<void> {
   const plain = await rect(row(page, PLAIN_ROW));
   for (const n of [SIX_REF_ROW, TWO_REF_ROW]) {
     const decorated = await rect(row(page, n));
@@ -74,7 +76,7 @@ async function expectBadgeLineGeometry(page: Page): Promise<void> {
   }
 }
 
-async function expectBadgesWhole(page: Page): Promise<void> {
+async function expectBadgesWhole(page: UiPage): Promise<void> {
   for (const n of [SIX_REF_ROW, TWO_REF_ROW]) {
     const cell = await rect(message(page, n));
     const badges = message(page, n).locator('[data-kira-tip]');
@@ -102,7 +104,7 @@ async function expectBadgesWhole(page: Page): Promise<void> {
   }
 }
 
-async function expectPlusChip(page: Page): Promise<void> {
+async function expectPlusChip(page: UiPage): Promise<void> {
   const badges = message(page, SIX_REF_ROW).locator('[data-kira-tip]');
   await expect(badges).toHaveCount(4);
   const chip = badges.last();

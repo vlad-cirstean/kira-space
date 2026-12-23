@@ -1,5 +1,6 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeBoard, openPlan, openPlanWithTuiActivity, revealRow } from './support/adeV2';
 import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
@@ -8,9 +9,9 @@ import { IPC } from './support/ipcChannels';
 // Presentation only, so no flow test: no IPC call or result changes.
 
 const card = (id: string) => `${t('ade-card')}[data-task-id="${id}"]`;
-const tip = (page: Page) => page.locator(t('tooltip-details')).first();
+const tip = (page: UiPage) => page.locator(t('tooltip-details')).first();
 
-async function stacked(details: Locator): Promise<void> {
+async function stacked(details: UiLocator): Promise<void> {
   const title = details.locator(t('tooltip-details-title'));
   const hint = details.locator(t('tooltip-details-hint'));
   await expect(title).toBeVisible();

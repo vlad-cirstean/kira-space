@@ -1,6 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
@@ -35,7 +36,7 @@ async function dockerPage(
   return page;
 }
 
-const tid = (page: Page, id: string): Locator => page.locator(`[data-testid="${id}"]`);
+const tid = (page: UiPage, id: string): UiLocator => page.locator(`[data-testid="${id}"]`);
 
 test('container context menu labels and order', async ({ relaunch }) => {
   const page = await dockerPage(relaunch, [container(OLD_ID, 'solo', 'running')]);
@@ -121,7 +122,7 @@ const AUTOMATIONS: ControlSnapshot[] = [
   { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
 ];
 
-async function openAutomations(page: Page): Promise<void> {
+async function openAutomations(page: UiPage): Promise<void> {
   await modeTab(page, 'automations').click();
   await expect(tid(page, 'automations-panel')).toBeVisible();
 }

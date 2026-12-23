@@ -1,18 +1,19 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 
 // Contracts dbmcp-exec-cli, dbmcp-exec, ade-git-exec. Geometry and testids only, never note text.
 
 const t = (id: string) => `[data-testid="${id}"]`;
 const item = (file: string, key: string) => contract<ApprovalItem>(file, key);
-const show = async (page: Page, file: string, key: string) => {
+const show = async (page: UiPage, file: string, key: string) => {
   await pushApprovals(page, [liveItem(item(file, key))]);
   await expect(page.locator(t('exec-approval-body'))).toBeVisible();
 };
-const left = async (page: Page, selector: string): Promise<number> => {
+const left = async (page: UiPage, selector: string): Promise<number> => {
   const box = await page.locator(selector).first().boundingBox();
   if (!box) throw new Error(`no box for ${selector}`);
   return box.x;
@@ -20,7 +21,7 @@ const left = async (page: Page, selector: string): Promise<number> => {
 
 type NoteGeometry = { left: number; centreInside: boolean; line: string };
 const VALUE_CELL = `${t('exec-approval-line')} > :first-child`;
-const noteGeometry = (page: Page): Promise<NoteGeometry[]> =>
+const noteGeometry = (page: UiPage): Promise<NoteGeometry[]> =>
   page.locator(t('exec-approval-field-note')).evaluateAll((notes) =>
     notes.map((note) => {
       const value = note.parentElement?.firstElementChild;
@@ -36,7 +37,7 @@ const noteGeometry = (page: Page): Promise<NoteGeometry[]> =>
       };
     }),
   );
-const valueRight = (page: Page): Promise<number> =>
+const valueRight = (page: UiPage): Promise<number> =>
   page
     .locator(VALUE_CELL)
     .evaluateAll((cells) => Math.max(...cells.map((c) => c.getBoundingClientRect().right)));
@@ -100,7 +101,7 @@ test('contract: the rw mount note is on the cache line', async ({ relaunch }) =>
   await expect(line).toContainText('cache');
 });
 
-const captionsMatchKeys = async (page: Page, expected: string[]) => {
+const captionsMatchKeys = async (page: UiPage, expected: string[]) => {
   const fields = page.locator(t('exec-approval-fields'));
   await expect(fields.locator('dt .sr-only')).toHaveCount(0);
   await expect(fields.locator('dt')).toHaveText(expected);

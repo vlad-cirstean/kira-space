@@ -1,6 +1,8 @@
 import type { ConnectionSummary } from '@shared/domain/connection';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
@@ -98,7 +100,7 @@ test('connection menu and lifecycle over files', async ({ relaunch }) => {
   const row = await connectionRow(page, 'Test PG');
   await expect(row).toBeVisible();
   await expect(row).toHaveCSS('background-color', hueBand('green').rest);
-  await expect(row.locator('.status-dot')).toHaveAttribute('data-status', 'disconnected');
+  await expect(row.locator(part('status-dot'))).toHaveAttribute('data-status', 'disconnected');
 
   await row.click({ button: 'right' });
   await expect(page.locator('[data-testid="menu-item-edit"]')).toBeVisible();

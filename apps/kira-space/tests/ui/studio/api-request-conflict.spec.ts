@@ -1,7 +1,9 @@
 // UI half of apiflow.TestSavedRequestTwoWindows: another window's request save is not overwritten
 // unseen.
+
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openHttpMode, savedHttpRequest } from './support/apiMode';

@@ -1,5 +1,8 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { scroll } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import {
@@ -20,8 +23,8 @@ import {
 
 // The review sidebar inside Space: row gestures, host-answered actions, the Files pane checkbox.
 
-const reviewRow = (p: Page, sha = SHA_A) => p.locator(`[data-testid="review-row-${sha}"]`);
-const tabOfKind = (p: Page, kind: string) =>
+const reviewRow = (p: UiPage, sha = SHA_A) => p.locator(`[data-testid="review-row-${sha}"]`);
+const tabOfKind = (p: UiPage, kind: string) =>
   p.locator(`[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-tab-kind="${kind}"]`);
 const base = (name: string) => name.split('/').pop();
 
@@ -59,7 +62,9 @@ test('Open in graph activates the graph tab on that commit', async ({ relaunch }
   await row.locator('button[aria-label="Open in graph"]').click();
 
   await expect(tabOfKind(page, 'repo-graph')).toHaveAttribute('data-active', 'true');
-  await expect(page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]')).toBeVisible();
+  await expect(
+    page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`),
+  ).toBeVisible();
 });
 
 test('the Files pane reviewed control is a checkbox with three states', async ({ relaunch }) => {
@@ -132,12 +137,7 @@ test('the focused commit row stays mounted and keyboard navigation works after a
   await expect(first).toHaveAttribute('aria-posinset', '1');
 
   await first.focus();
-  await page
-    .locator('[role="tree"][aria-label="Commits"]')
-    .first()
-    .evaluate((el) => {
-      el.scrollTop = 20000;
-    });
+  await scroll(page.locator('[role="tree"][aria-label="Commits"]').first()).to({ top: 20000 });
   await expect(reviewRow(page, manyRowShas(455))).toBeAttached();
   await expect(first).toBeFocused();
 
@@ -152,7 +152,9 @@ test('Review branch changes from the picker opens the Review tab on that branch'
     chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
     results: { ...PICKER_RESULTS, ...REVIEW_RESULTS, 'refs.list': PICKER_RESULTS['refs.list'] },
   });
-  await expect(page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]')).toBeVisible();
+  await expect(
+    page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`),
+  ).toBeVisible();
   await page.locator('[data-testid="branch-trigger"]').click();
   await page
     .locator('[data-row-id="branch:refs/heads/feature-auth"]')

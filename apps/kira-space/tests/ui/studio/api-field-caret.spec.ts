@@ -1,6 +1,8 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { scroll } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, apiTest as test } from '../fixtures';
+import { apiTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { grpcTab, openHttpModeAndNewRequest } from './support/apiMode';
 
@@ -10,10 +12,10 @@ const MULTI = 'line one {{x}}\nline  two with  spaces\nthree';
 interface Kind {
   name: string;
   value: string;
-  open: (page: Page, value: string) => Promise<Locator>;
+  open: (page: UiPage, value: string) => Promise<UiLocator>;
 }
 
-async function headerValue(page: Page, value: string): Promise<Locator> {
+async function headerValue(page: UiPage, value: string): Promise<UiLocator> {
   await page.click('[data-testid="http-request-pane-headers"]');
   const row = page.locator('[data-testid="http-header-row"]').first();
   await row.locator('[data-testid="http-header-name"]').fill('X-A');
@@ -88,7 +90,7 @@ const GRPC_CONTROL: ControlSnapshot[] = [
   },
 ];
 
-async function caretWalk(page: Page, field: Locator): Promise<void> {
+async function caretWalk(page: UiPage, field: UiLocator): Promise<void> {
   const expected = await field.inputValue();
   await field.focus();
   await field.evaluate((el: HTMLInputElement | HTMLTextAreaElement) => el.setSelectionRange(0, 0));
@@ -104,7 +106,7 @@ async function caretWalk(page: Page, field: Locator): Promise<void> {
   await expect(field).toHaveValue(expected);
 }
 
-async function ownership(field: Locator): Promise<void> {
+async function ownership(field: UiLocator): Promise<void> {
   const m = await field.evaluate((el) => {
     const wrap = el.parentElement as HTMLElement;
     const overlay = wrap.querySelector('.highlight-overlay') as HTMLElement;
@@ -187,5 +189,9 @@ test('a lone CR in a param value grows the box to two lines', async ({ relaunch 
   await expect(value).toBeVisible();
   const fits = await value.evaluate((el) => el.scrollHeight <= el.clientHeight);
   expect(fits).toBe(true);
-  expect(await value.evaluate((el) => el.clientHeight)).toBeGreaterThan(30);
+  expect(
+    await scroll(value)
+      .read()
+      .then((s) => s.clientHeight),
+  ).toBeGreaterThan(30);
 });

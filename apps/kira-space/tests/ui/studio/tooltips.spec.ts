@@ -1,6 +1,8 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part as uiPart } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import {
   installFakeTimers,
   runPastTooltipDelay,
@@ -58,7 +60,7 @@ const PORT: PortSnapshot[] = [...RW_PORT, ...RO_FIXTURE.port];
  * Scenario 1's connect-and-open steps: a real grid must be open for AttributeTooltip's container
  * prop.
  */
-async function openConnectionAndGrid(page: Page): Promise<void> {
+async function openConnectionAndGrid(page: UiPage): Promise<void> {
   await connectAndExpand(page, 'Tooltips DB');
   await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
@@ -110,9 +112,13 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
   await roConnRow.click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   await page.click('[data-testid="menu-item-connect"]');
-  await expect(roConnRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
-    timeout: 10_000,
-  });
+  await expect(roConnRow.locator(uiPart('status-dot'))).toHaveAttribute(
+    'data-status',
+    'connected',
+    {
+      timeout: 10_000,
+    },
+  );
   await roConnRow.locator('[data-testid="tree-twisty"]').click();
   await expandRow(page, DB_PATH);
   await expandRow(page, APP_PATH);
@@ -173,9 +179,9 @@ test('tooltips — app-owned surface: delay, disabled controls, popovers, a11y',
 });
 
 async function injectHeaderTooltipTrigger(
-  page: Page,
+  page: UiPage,
   style: { top?: string; bottom?: string; left?: string; right?: string },
-): Promise<Locator> {
+): Promise<UiLocator> {
   await page.evaluate((s) => {
     const header = document.querySelector('.slick-header-columns');
     if (!header) throw new Error('.slick-header-columns not found — grid not open');
@@ -206,7 +212,7 @@ async function injectHeaderTooltipTrigger(
   return page.locator('#g20-tooltip-trigger');
 }
 
-async function hoverInjectedTrigger(trigger: Locator): Promise<void> {
+async function hoverInjectedTrigger(trigger: UiLocator): Promise<void> {
   await trigger.evaluate((el) => {
     const rect = el.getBoundingClientRect();
     el.dispatchEvent(
@@ -298,7 +304,7 @@ test('tooltips — column header separates explanation from comment', async ({
   await openConnectionAndGrid(page);
 
   const tip = tooltipContent(page);
-  const part = (id: string): Locator => tip.locator(`[data-testid="${id}"]`);
+  const part = (id: string): UiLocator => tip.locator(`[data-testid="${id}"]`);
   const tenantIdHeader = page.locator('[data-testid="grid-header-cell"][data-column="tenant_id"]');
   await tenantIdHeader.hover();
   await expect(tip).toBeVisible({ timeout: 3_000 });

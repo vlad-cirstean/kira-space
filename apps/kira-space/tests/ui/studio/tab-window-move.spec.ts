@@ -1,6 +1,9 @@
-import type { Page } from '@playwright/test';
 import { dragTabOut } from '@workbench/testing/ui/drag';
-import { expect, filesTest, studioTest as test } from '../fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { settle } from '@workbench/testing/ui/driver/web';
+import { filesTest, studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
@@ -34,7 +37,7 @@ const TARGETS = [
   { key: 'win-c', number: 3 },
 ];
 
-const ids = (page: Page) =>
+const ids = (page: UiPage) =>
   page
     .locator('[data-testid="tab"]')
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-tab-id')));
@@ -48,7 +51,7 @@ function setup(opts: { dragOut: boolean; tabs: unknown[] }): ControlSnapshot[] {
   ];
 }
 
-async function openApi(page: Page): Promise<void> {
+async function openApi(page: UiPage): Promise<void> {
   await modeTab(page, 'api').click();
   await expect(modeTab(page, 'api')).toHaveClass(/is-active/);
 }
@@ -83,7 +86,7 @@ test('Escape while the tab is held outside cancels the move', async ({ relaunch 
   await holdOutside(page, tabLocator(page, 'b'));
   await page.keyboard.press('Escape');
   await page.mouse.up();
-  await page.waitForTimeout(200);
+  await settle(page, 'REASON?', 200);
   expect(sentMoves(control)).toHaveLength(0);
   expect(await ids(page)).toEqual(['a', 'b']);
 });
@@ -102,7 +105,7 @@ test('without drag-out the menu moves a tab to a new or another window', async (
     control: setup({ dragOut: false, tabs: [dataTab('a', 0, true), dataTab('b', 1)] }),
   });
   await dragTabOut(page, tabLocator(page, 'a'), { x: -60, y: 200 });
-  await page.waitForTimeout(200);
+  await settle(page, 'REASON?', 200);
   expect(sentMoves(control)).toHaveLength(0);
   await expect(tabLocator(page, 'a')).toHaveCount(1);
 
@@ -212,7 +215,7 @@ filesTest('an opened-files tab offers no move and does not tear off', async ({ r
   const chip = page.locator('[data-testid="tab"]').first();
   await expect(chip).toBeVisible();
   await dragTabOut(page, chip, { x: -60, y: 200 });
-  await page.waitForTimeout(200);
+  await settle(page, 'REASON?', 200);
   expect(sentMoves(control)).toHaveLength(0);
   await chip.click({ button: 'right' });
   await expect(page.locator('[data-testid="menu-item-duplicate-tab"]')).toBeVisible();
@@ -225,14 +228,14 @@ const TERMINAL_OPEN: ControlSnapshot = {
   response: { shell: '/bin/zsh' },
 };
 
-async function openRunsTerminal(page: Page): Promise<string> {
+async function openRunsTerminal(page: UiPage): Promise<string> {
   await modeTab(page, 'automations').click();
   await page.locator('[data-testid="tab-strip-new"]').click();
   const chip = page.locator('[data-testid="tab"]');
   await expect(chip).toHaveCount(1);
   const id = await chip.getAttribute('data-tab-id');
   if (!id) throw new Error('terminal tab has no id');
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
   return id;
 }
 
@@ -257,7 +260,7 @@ test('a live Runs terminal leaves with its screen and is never closed', async ({
     end: 13,
     exited: false,
   });
-  await expect(page.locator('.xterm-rows')).toContainText('hello-moved');
+  await expect(page.locator(part('terminal-rows'))).toContainText('hello-moved');
 
   await dragTabOut(page, tabLocator(page, id), { x: -60, y: 200 });
   await expect(tabLocator(page, id)).toHaveCount(0);
@@ -289,7 +292,7 @@ test('a Runs terminal that exited before the hold leaves as exited, with its cod
     end: 4,
     exited: false,
   });
-  await expect(page.locator('.xterm-rows')).toContainText('a1');
+  await expect(page.locator(part('terminal-rows'))).toContainText('a1');
 
   await dragTabOut(page, tabLocator(page, id), { x: -60, y: 200 });
   await expect.poll(() => calls(control, IPC.terminalHold)).toHaveLength(1);
@@ -376,7 +379,7 @@ test('a live Runs terminal arrives with snapshot, held bytes, then live output',
 
   await expect(modeTab(page, 'automations')).toHaveClass(/is-active/);
   await expect(tabLocator(page, 't1')).toHaveAttribute('data-active', 'true');
-  const rows = page.locator('.xterm-rows');
+  const rows = page.locator(part('terminal-rows'));
   await expect(rows).toContainText('held-bytes');
   await emitWailsEvent(page, IPC.terminal, {
     terminalId: 't1',
@@ -413,7 +416,7 @@ test('an exited Runs terminal arrives with its stored status and adopts nothing'
     },
   ]);
   await emitWailsEvent(page, IPC.tabsInboundEvent, undefined);
-  await expect(page.locator('.xterm-rows')).toContainText('done-screen');
+  await expect(page.locator(part('terminal-rows'))).toContainText('done-screen');
   await expect(page.locator('[data-testid="repo-terminal-footer"]')).toContainText('code 3');
   expect(calls(control, IPC.terminalAdopt)).toHaveLength(0);
   expect(calls(control, IPC.terminalOpen)).toHaveLength(0);

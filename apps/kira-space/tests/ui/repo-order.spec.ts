@@ -1,6 +1,8 @@
-import type { Page } from '@playwright/test';
 import { boxCenter, sortableHover } from '@workbench/testing/ui/drag';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { settle } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { installGitStreamMock } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
@@ -44,12 +46,12 @@ const WORKTREES = {
   })),
 };
 
-const orderOf = (page: Page) =>
+const orderOf = (page: UiPage) =>
   page
     .locator(t('repo-row'))
     .evaluateAll((els) => els.map((el) => el.getAttribute('data-repo-id')));
 
-async function dragAbove(page: Page, from: string, to: string): Promise<void> {
+async function dragAbove(page: UiPage, from: string, to: string): Promise<void> {
   const src = await repoRowById(page, from).boundingBox();
   const dst = await repoRowById(page, to).boundingBox();
   if (!src || !dst) throw new Error('repo row has no box');
@@ -110,7 +112,7 @@ test('an active search pauses drag', async ({ relaunch }) => {
 
   await dragAbove(page, B.id, A.id);
   // Absence of a call: nothing to await, no later event on the same channel.
-  await page.waitForTimeout(100);
+  await settle(page, 'REASON?', 100);
   expect(calls(control, IPC.codeWorkspaceReorderRepos)).toHaveLength(0);
   expect(await orderOf(page)).toEqual([A.id, B.id]);
 });

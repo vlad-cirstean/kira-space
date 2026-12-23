@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { primaryChord } from './support/chord';
@@ -61,7 +62,7 @@ const CONTROL: ControlSnapshot[] = [
   connectionsDisconnectSnapshot(CONNECTION_ID),
 ];
 
-async function copyRows(page: Page, browserName: string, id: string): Promise<string> {
+async function copyRows(page: UiPage, browserName: string, id: string): Promise<string> {
   await clipboardReset(page, browserName);
   await gridCell(page, 3, 'name').click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
@@ -71,7 +72,7 @@ async function copyRows(page: Page, browserName: string, id: string): Promise<st
   return clipboardRead(page, browserName);
 }
 
-async function keyboardCopy(page: Page, browserName: string): Promise<string> {
+async function keyboardCopy(page: UiPage, browserName: string): Promise<string> {
   await clipboardReset(page, browserName);
   await page
     .locator('[data-testid="data-grid"] .kira-sg > [tabindex="0"]')

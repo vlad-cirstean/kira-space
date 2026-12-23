@@ -1,7 +1,8 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { controlSnapshots as redisControl } from '../../ipc/redis/redis.fixture';
 import type { PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { readSnapshot } from './support/engineFixture';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
@@ -55,7 +56,7 @@ const INVALIDATE: PortSnapshot = {
   response: { kind: 'invalidate' },
 };
 
-async function openKey(page: import('@playwright/test').Page): Promise<void> {
+async function openKey(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
   await openRedisBrowse(page);
   const browse = page.locator('[data-testid="browse-view"]');
   await browse.locator(`[data-testid="browse-row"][data-path="${NS}"]`).dblclick();

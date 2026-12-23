@@ -1,7 +1,10 @@
 // UI half of apiflow.TestSavedGrpcRequestTwoWindows: another window's gRPC save is not overwritten
 // unseen.
+
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openHttpMode } from './support/apiMode';
@@ -87,7 +90,7 @@ test('a gRPC Save over a request another window saved asks first and writes only
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
 
   const saves = () => control.log().filter((e) => e.channel === IPC.collectionsSaveGrpcRequest);
-  await page.locator('[data-testid="grpc-message-editor"] .view-lines').click();
+  await page.locator(`[data-testid="grpc-message-editor"] ${part('editor-lines')}`).click();
   await page.keyboard.press('End');
   await page.keyboard.type(' ');
   await expect(page.locator('[data-testid="grpc-dirty"]')).toBeVisible();

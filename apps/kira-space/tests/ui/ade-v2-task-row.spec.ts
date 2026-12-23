@@ -1,6 +1,8 @@
-import type { Page } from '@playwright/test';
 import { defaultLayout } from '@shared/domain/layout';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { style } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import { adeBoard, bandOfTask, adeCard as card, adeHead as head, openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -10,7 +12,7 @@ import { keyGeometry } from './support/taskKey';
 // Task row: agent indicator leads, the read-only status cell follows. Backend half:
 // adeflow TestTaskStepCell.
 
-async function firstChildTestId(page: Page, selector: string): Promise<string | null> {
+async function firstChildTestId(page: UiPage, selector: string): Promise<string | null> {
   return page
     .locator(selector)
     .first()
@@ -67,7 +69,7 @@ test('a Later shelf row leads with the slot and shows the status cell', async ({
   await expect(row.locator(t('ade-status-cell'))).toHaveCount(1);
 });
 
-const heads = (page: Page) => page.locator(`${t('ade-card')} ${t('ade-card-head')}`);
+const heads = (page: UiPage) => page.locator(`${t('ade-card')} ${t('ade-card-head')}`);
 
 test('a task card has a 1px edge in its colour (no left rail) and a head band in its colour, branch rows stay on the plan ground', async ({
   relaunch,
@@ -82,9 +84,7 @@ test('a task card has a 1px edge in its colour (no left rail) and a head band in
     },
   ]);
   await page.locator(t('ade-load-all')).click();
-  const planBg = await page
-    .locator(t('ade-plan'))
-    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  const planBg = await style(page.locator(t('ade-plan')), 'background-color');
   const read = () =>
     page.locator(t('ade-card')).evaluateAll((els) =>
       els.map((e) => {

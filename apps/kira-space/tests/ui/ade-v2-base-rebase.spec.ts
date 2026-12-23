@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { type AdeBoardFx, adeBoard, openBranchRow, openPlan, revealRow } from './support/adeV2';
 import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
@@ -23,7 +24,7 @@ async function open(relaunch: Parameters<typeof openPlan>[0], edit: Edit, extra 
   return openPlan(relaunch, [{ channel: IPC.adeTaskBoard, response: board }, ...extra]);
 }
 
-const authTask = (page: Page) =>
+const authTask = (page: UiPage) =>
   page.locator(`${row('b_auth')} >> xpath=ancestor::*[@data-testid="ade-task"][1]`);
 
 test('the picker disables a branch and its descendants and shows Previous base only when pending', async ({

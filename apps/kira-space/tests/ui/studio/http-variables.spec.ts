@@ -1,6 +1,8 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import {
@@ -51,7 +53,7 @@ const TREE = {
 };
 const HEALTH_REQUEST = savedHttpRequest('https://api.example.com/healthz');
 
-async function openVariablesDialog(page: Page): Promise<void> {
+async function openVariablesDialog(page: UiPage): Promise<void> {
   await openHttpMode(page);
   await expect(collectionRow(page, 'col-1')).toBeVisible();
   await openVariablesTab(page);
@@ -269,7 +271,7 @@ test('an unresolved variable in URL, header and body blocks the send and lists t
   await row.locator('[data-testid="http-header-value"]').fill(sent.headers[0].value);
   await page.click('[data-testid="http-request-pane-body"]');
   await page.click('[data-testid="http-body-mode-raw"]');
-  await page.locator('[data-testid="http-request-pane"]').locator('.view-lines').click();
+  await page.locator('[data-testid="http-request-pane"]').locator(part('editor-lines')).click();
   await page.keyboard.insertText(sent.body.raw);
 
   await expect(page.locator('[data-testid="http-unresolved-chip"]')).toContainText('3 unresolved');
@@ -472,7 +474,7 @@ test("the active environment's base variable reaches the wire", async ({ relaunc
 type Header = { name: string; value: string };
 
 /** Opens HTTP mode, fills a new request with the URL and one header, and sends it. */
-async function sendWithHeader(page: Page, url: string, header: Header): Promise<void> {
+async function sendWithHeader(page: UiPage, url: string, header: Header): Promise<void> {
   await openHttpMode(page);
   await page.click('[data-testid="new-request"]');
   await bindActiveEnvironment(page);

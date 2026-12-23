@@ -1,6 +1,8 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { clipboard } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { primaryChord } from './support/chord';
 import { installClipboardShim } from './support/clipboard';
@@ -54,7 +56,7 @@ test('pasting an empty last field stages NULL and sends the contract ops', async
   await expect(grid).toBeVisible();
   expect(COMPOSITE_PK_COLUMNS.find((c) => c.name === 'name')?.nullable).toBe(true);
 
-  await page.evaluate(() => navigator.clipboard.writeText('2\t1\t\n3\t3\t'));
+  await clipboard.write(page, '2\t1\t\n3\t3\t');
   await gridCell(page, 2, 'tenant_id').click();
   await grid.focus();
   await page.keyboard.press(await primaryChord(page, 'v'));

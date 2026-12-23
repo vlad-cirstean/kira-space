@@ -1,8 +1,9 @@
-import type { Locator } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
-import { expect, studioTest as test } from '../fixtures';
+import type { UiLocator } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { defaultSettings } from '../../support/appConstants';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
@@ -236,7 +237,7 @@ test('contract: arrows rove the expand button across cells, focus survives the p
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(row.locator(expand)).toBeFocused();
-  const col = (el: Locator) => el.evaluate((n) => n.closest('td')?.getAttribute('data-col'));
+  const col = (el: UiLocator) => el.evaluate((n) => n.closest('td')?.getAttribute('data-col'));
   const start = await col(row.locator(expand));
   await page.keyboard.press('ArrowRight');
   await expect(row.locator(expand)).toBeFocused();

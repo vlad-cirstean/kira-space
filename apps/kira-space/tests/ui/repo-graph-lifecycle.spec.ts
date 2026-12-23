@@ -1,4 +1,5 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { freezeClock, runCoalesceWindow } from './support/clock';
 import { gitStreamEmit, gitStreamRequests, installGitStreamMock } from './support/gitStreamMock';
 import {
@@ -43,7 +44,10 @@ const CONTROL: ControlSnapshot[] = [
 
 // Scoped to its own host: Review stays mounted via v-show, so both can carry a `connection-state`
 // span.
-function connectionStateIn(page: import('@playwright/test').Page, hostTestId: string) {
+function connectionStateIn(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+  hostTestId: string,
+) {
   return page.locator(`[data-testid="${hostTestId}"] [data-testid="connection-state"]`);
 }
 

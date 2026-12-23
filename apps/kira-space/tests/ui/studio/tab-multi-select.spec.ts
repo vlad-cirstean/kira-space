@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
 import { dragTab } from '@workbench/testing/ui/drag';
-import { expect, studioTest as test } from '../fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
@@ -43,15 +44,15 @@ function setup(tabs: unknown[], extra: ControlSnapshot[] = []): ControlSnapshot[
   ];
 }
 
-const ids = (page: Page) =>
+const ids = (page: UiPage) =>
   page
     .locator('[data-testid="tab"]')
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-tab-id')));
-const selectedIds = (page: Page) =>
+const selectedIds = (page: UiPage) =>
   page
     .locator('[data-testid="tab"][data-selected="true"]')
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-tab-id')));
-const addTo = (page: Page, id: string) => toggleSelect(page, tabLocator(page, id));
+const addTo = (page: UiPage, id: string) => toggleSelect(page, tabLocator(page, id));
 
 test('Cmd/Ctrl-click toggles, Shift-click ranges, Esc and a plain click clear', async ({
   relaunch,
@@ -246,7 +247,7 @@ const TERMINAL_OPEN: ControlSnapshot = {
   response: { shell: '/bin/zsh' },
 };
 
-async function openTerminal(page: Page): Promise<string> {
+async function openTerminal(page: UiPage): Promise<string> {
   const before = await ids(page);
   await page.locator('[data-testid="tab-strip-new"]').click();
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(before.length + 1);

@@ -1,6 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openHttpMode } from './support/apiMode';
@@ -45,13 +46,13 @@ const list = (...trees: Tree[]): ControlSnapshot[] =>
 
 type Log = { log(): { channel: string; args?: unknown }[] };
 const calls = (control: Log, channel: string) => control.log().filter((e) => e.channel === channel);
-const rowIds = (page: Page) =>
+const rowIds = (page: UiPage) =>
   page
     .locator('[data-testid="collection-row"]')
     .evaluateAll((els) => els.map((el) => el.getAttribute('data-id')));
-const indicator = (page: Page) => page.locator('[data-testid="tree-drop-indicator"]');
-const menuItem = (page: Page, id: string) => page.locator(`[data-testid="menu-item-${id}"]`);
-const twisty = (row: Locator) => row.locator('[data-testid="tree-twisty"]');
+const indicator = (page: UiPage) => page.locator('[data-testid="tree-drop-indicator"]');
+const menuItem = (page: UiPage, id: string) => page.locator(`[data-testid="menu-item-${id}"]`);
+const twisty = (row: UiLocator) => row.locator('[data-testid="tree-twisty"]');
 
 test('drag a collection above another: line on its header, one call, new order', async ({
   relaunch,
@@ -232,7 +233,7 @@ const DEV = envId('dev');
 const PROD = envId('prod');
 const STAGE = envId('stage');
 
-async function openEnvironments(page: Page): Promise<void> {
+async function openEnvironments(page: UiPage): Promise<void> {
   await openHttpMode(page);
   await page.click('[data-testid="api-environments"]');
   await expect(page.locator(`[data-testid="matrix-col-${PROD}"]`)).toBeVisible();

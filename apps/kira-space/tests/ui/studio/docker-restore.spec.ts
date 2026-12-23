@@ -1,4 +1,5 @@
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { emitWailsEvent, waitForWailsListener } from '../support/mockRuntime';
 import { openDocker, setupDocker } from './support/dockerFixture';
@@ -10,10 +11,10 @@ const pendingFixture = () => contract<Json>('docker-restore', 'DockerService.Res
 const argsFixture = () => contract<Json>('docker-restore', 'args:DockerService.RestoreContainers');
 const resultFixture = () => contract<Json>('docker-restore', 'DockerService.RestoreContainers');
 
-const banner = (page: import('@playwright/test').Page) =>
+const banner = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator('[data-testid="docker-restore-banner"]');
 
-async function openDialog(page: import('@playwright/test').Page): Promise<void> {
+async function openDialog(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
   await page.locator('[data-testid="docker-restore-review"]').click();
   await expect(page.locator('[data-testid="restore-dialog"]')).toBeVisible();
 }

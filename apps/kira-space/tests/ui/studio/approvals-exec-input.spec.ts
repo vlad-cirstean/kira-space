@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 
@@ -13,7 +14,7 @@ const item = (key = '') =>
     'approvals-exec-input',
     `ApprovalsService.List${key}`,
   )[0] as ApprovalItem;
-const card = (page: Page, it: ApprovalItem) =>
+const card = (page: UiPage, it: ApprovalItem) =>
   page.locator(`[data-testid="approval-item-${it.id}"]`);
 
 function storedItem() {

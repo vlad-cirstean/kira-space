@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
@@ -33,7 +34,7 @@ const CONTROL: ControlSnapshot[] = [
   { channel: IPC.tabsList, response: [graphTab(X, 0), graphTab(Y, 1)] },
 ];
 
-const row = (page: Page, r: { id: string }) =>
+const row = (page: UiPage, r: { id: string }) =>
   page.locator(`[data-testid="repo-row"][data-repo-id="${r.id}"]`);
 
 test('reload reopens on the last active repo', async ({ relaunch }) => {

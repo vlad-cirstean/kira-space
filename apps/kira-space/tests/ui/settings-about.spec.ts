@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -21,7 +22,7 @@ const snapshot = () => [
   { channel: IPC.linkOpenExternal, response: null },
 ];
 
-async function openPane(page: Page): Promise<void> {
+async function openPane(page: UiPage): Promise<void> {
   await emitWailsEvent(page, IPC.openSettings, undefined);
   await page.locator(id('settings-section-About')).click();
 }

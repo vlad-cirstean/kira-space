@@ -1,5 +1,6 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { registerRecurringScenarios } from '@workbench/testing/ui/scenarios/automationsRecurring';
-import { expect, test } from './fixtures';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 

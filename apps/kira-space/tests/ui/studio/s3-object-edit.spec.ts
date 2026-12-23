@@ -1,6 +1,8 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { OBJECT_PATH, openS3Browse, S3_ID, s3Control } from './support/s3Fixture';
 import { openBrowseLeaf } from './support/tree';
@@ -76,7 +78,7 @@ const INVALIDATE: PortSnapshot = {
   response: { kind: 'invalidate' },
 };
 
-async function stageEdit(page: import('@playwright/test').Page): Promise<void> {
+async function stageEdit(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
   await openS3Browse(page);
   await openBrowseLeaf(page, OBJECT_PATH);
   const view = page.locator(`[data-testid="keyvalue-view"][data-path="${OBJECT_PATH}"]`);
@@ -84,7 +86,7 @@ async function stageEdit(page: import('@playwright/test').Page): Promise<void> {
     timeout: 15_000,
   });
   await page.click('[data-testid="keyvalue-edit"]');
-  await page.locator('[data-testid="cell-editor-panel"] .view-lines').click();
+  await page.locator(`[data-testid="cell-editor-panel"] ${part('editor-lines')}`).click();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('new');
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());

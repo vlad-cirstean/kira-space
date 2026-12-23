@@ -1,5 +1,8 @@
-import type { CDPSession, Page } from '@playwright/test';
-import { expect, studioTest as test } from '../fixtures';
+import type { CDPSession } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { scroll } from '@workbench/testing/ui/driver/web';
+import { studioTest as test } from '../fixtures';
 import { gridScroller } from './support/grid';
 import { CONTROL, connectAndOpenSpikeGrid, PORT } from './support/spikeGrid';
 
@@ -17,7 +20,7 @@ interface CallResult {
 }
 
 /** Layer-tree probe: the session stays open so every later commit reports its layer tree. */
-async function openLayerProbe(page: Page): Promise<{
+async function openLayerProbe(page: UiPage): Promise<{
   canvasLayers: () => Promise<number>;
   close: () => Promise<void>;
 }> {
@@ -68,9 +71,7 @@ test('P848 — fast scroll mounts grid rows without compositor layers', async ({
   });
   await expect.poll(() => probe.canvasLayers(), { timeout: 10_000 }).toBe(0);
 
-  await viewport.evaluate((el) => {
-    el.scrollLeft = 300;
-  });
+  await scroll(viewport).to({ left: 300 });
   // The sideways scroll runs per-row sticky for 150 ms; the vertical fling follows at rest.
   await expect.poll(() => viewport.evaluate((el) => !el.closest('.kira-gutter-sticky'))).toBe(true);
   await viewport.evaluate((el) => {
@@ -97,7 +98,7 @@ interface TraceChunk {
 }
 
 /** Sums `UpdateLayoutTree.elementCount` (restyled elements) over the frames `drive` runs. */
-async function restyledElements(page: Page, drive: () => Promise<void>): Promise<number> {
+async function restyledElements(page: UiPage, drive: () => Promise<void>): Promise<number> {
   const cdp = await page.context().newCDPSession(page);
   const events: TraceEvent[] = [];
   cdp.on('Tracing.dataCollected', (chunk: TraceChunk) => {
@@ -146,9 +147,7 @@ test('P859 — sideways and diagonal scroll restyle the gutter, not the grid', a
       { y: dy, x: dx, n: steps },
     );
   const sideways = await restyledElements(page, () => run(0, 40));
-  await viewport.evaluate((el) => {
-    el.scrollLeft = 0;
-  });
+  await scroll(viewport).to({ left: 0 });
   await page.evaluate(() => new Promise((r) => setTimeout(r, 400)));
   const diagonal = await restyledElements(page, () => run(4, 3));
   // A whole-grid restyle per step (inherited custom property) is ~mountedCells * 2 per step.

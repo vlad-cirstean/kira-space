@@ -1,8 +1,10 @@
 // Save writes through the contract's SaveRequest / CreateItem args; Discard and Cancel write
 // nothing.
-import type { Page } from '@playwright/test';
+
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
@@ -83,20 +85,20 @@ const SAVED: ControlSnapshot[] = [
   },
 ];
 
-const view = (page: Page) => page.locator('[data-testid="http-request-view"]');
-const dialog = (page: Page) => page.locator('[data-testid="confirm-dialog"]');
-const tabs = (page: Page) => page.locator('[data-testid="tab"]');
-const closeButton = (page: Page, index = 0) =>
+const view = (page: UiPage) => page.locator('[data-testid="http-request-view"]');
+const dialog = (page: UiPage) => page.locator('[data-testid="confirm-dialog"]');
+const tabs = (page: UiPage) => page.locator('[data-testid="tab"]');
+const closeButton = (page: UiPage, index = 0) =>
   tabs(page).nth(index).locator('[data-testid="tab-close"]');
 const logOf = (control: { log(): { channel: string; args?: unknown }[] }, channel: string) =>
   control.log().filter((e) => e.channel === channel);
 
-async function expandCollection(page: Page): Promise<void> {
+async function expandCollection(page: UiPage): Promise<void> {
   await openHttpMode(page);
   await collectionRow(page, 'col-shared').locator('[data-testid="tree-twisty"]').click();
 }
 
-async function openAndEdit(page: Page, itemId: string, url: string): Promise<void> {
+async function openAndEdit(page: UiPage, itemId: string, url: string): Promise<void> {
   await collectionRow(page, itemId).dblclick();
   await expect(view(page)).toBeVisible();
   await page.fill('[data-testid="http-url"]', url);

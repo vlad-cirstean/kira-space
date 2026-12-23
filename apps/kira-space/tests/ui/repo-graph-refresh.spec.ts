@@ -1,5 +1,8 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { scroll } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import { freezeClock, runCoalesceWindow } from './support/clock';
 import { contract } from './support/contract';
 import { gitStreamEmit, gitStreamRequests } from './support/gitStreamMock';
@@ -22,9 +25,10 @@ import { trackErrors } from './support/pageErrors';
 // refresh, and the stopped auto-fetch event.
 
 const grid = '[data-testid="commit-grid"]';
-const row = (p: Page, n: number) => p.locator(`${grid} .slick-row[data-row="${n}"]`);
-const viewport = (p: Page) => p.locator(`${grid} .slick-viewport-top.slick-viewport-left`);
-const refreshes = async (p: Page) =>
+const row = (p: UiPage, n: number) => p.locator(`${grid} ${part('grid-row')}[data-row="${n}"]`);
+const viewport = (p: UiPage) =>
+  p.locator(`${grid} ${part('grid-viewport-top')}.slick-viewport-left`);
+const refreshes = async (p: UiPage) =>
   (await gitStreamRequests(p)).filter((m) => m === 'graph.refresh').length;
 
 async function bootOne(relaunch: Relaunch) {
@@ -63,13 +67,19 @@ test('a refresh keeps the scroll position', async ({ relaunch }) => {
       timeout: 15_000,
     })
     .toBe(true);
-  await viewport(page).evaluate((el) => {
-    el.scrollTop = 2000;
-  });
-  await expect.poll(() => viewport(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(1500);
+  await scroll(viewport(page)).to({ top: 2000 });
+  await expect
+    .poll(() =>
+      scroll(viewport(page))
+        .read()
+        .then((s) => s.top),
+    )
+    .toBeGreaterThan(1500);
   // The grid reports its viewport only after repainting at the new offset.
   await expect(row(page, 0)).toHaveCount(0);
-  const before = await viewport(page).evaluate((el) => el.scrollTop);
+  const before = await scroll(viewport(page))
+    .read()
+    .then((s) => s.top);
   const calls = await refreshes(page);
 
   await freezeClock(page);
@@ -79,9 +89,17 @@ test('a refresh keeps the scroll position', async ({ relaunch }) => {
 
   const rowHeight = 28;
   await expect
-    .poll(async () => Math.abs((await viewport(page).evaluate((el) => el.scrollTop)) - before), {
-      timeout: 15_000,
-    })
+    .poll(
+      async () =>
+        Math.abs(
+          (await scroll(viewport(page))
+            .read()
+            .then((s) => s.top)) - before,
+        ),
+      {
+        timeout: 15_000,
+      },
+    )
     .toBeLessThanOrEqual(rowHeight);
 });
 
@@ -131,7 +149,7 @@ test('a restored scrollRow beyond the history clamps to the last row', async ({ 
     { 'refs.list': refsAtTip(manyRowShas(0)) },
   );
   const errors = trackErrors(page);
-  await expect(page.locator(`${grid} .slick-row`).first()).toBeVisible({
+  await expect(page.locator(`${grid} ${part('grid-row')}`).first()).toBeVisible({
     timeout: 15_000,
   });
   await expect
@@ -140,7 +158,13 @@ test('a restored scrollRow beyond the history clamps to the last row', async ({ 
     })
     .toBe(true);
   await expect
-    .poll(() => viewport(page).evaluate((el) => el.scrollTop), { timeout: 15_000 })
+    .poll(
+      () =>
+        scroll(viewport(page))
+          .read()
+          .then((s) => s.top),
+      { timeout: 15_000 },
+    )
     .toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

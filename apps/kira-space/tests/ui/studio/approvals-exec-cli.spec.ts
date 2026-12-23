@@ -1,8 +1,9 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { relaunchWithApproval } from '@workbench/testing/ui/approvals';
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
-import { expect, studioTest as test } from '../fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { defaultSettings } from '../../support/appConstants';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { execBase, openExecPane, settingsWith } from './support/execPane';
@@ -12,7 +13,7 @@ import { execBase, openExecPane, settingsWith } from './support/execPane';
 
 const item = (key: string) => contract<ApprovalItem>('dbmcp-exec-cli', key);
 const t = (id: string) => `[data-testid="${id}"]`;
-const part = (page: Page, label: string) =>
+const part = (page: UiPage, label: string) =>
   page.locator(`[data-testid="approval-target-part"][data-part="${label}"]`);
 
 test('contract: a docker run card shows the image, command, mounts, endpoint and context', async ({

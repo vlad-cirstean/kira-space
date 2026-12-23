@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { openArchivedActivity, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -30,7 +31,7 @@ const initial = () => ({
   response: result('AdeTaskService.Artifacts#initial'),
 });
 
-const found = (page: Page) => page.locator(`${t('ade-links-row')}[data-origin="found"]`);
+const found = (page: UiPage) => page.locator(`${t('ade-links-row')}[data-origin="found"]`);
 
 test('contract: found links draw as related rows in their category sections', async ({
   relaunch,

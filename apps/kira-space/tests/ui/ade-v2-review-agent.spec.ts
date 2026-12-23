@@ -1,4 +1,6 @@
-import { expect, reviewTest, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { reviewTest, test } from './fixtures';
 import { adeFixture, openPlan, openSessions } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -121,7 +123,7 @@ reviewTest(
     });
     const pane = page.locator(t('ade-review-agent'));
     await expect(pane.locator(t('repo-terminal-host'))).toBeVisible();
-    await expect(pane.locator('.xterm-rows')).toContainText(arrival.terminal.snapshot);
+    await expect(pane.locator(part('terminal-rows'))).toContainText(arrival.terminal.snapshot);
 
     await emitWailsEvent(page, IPC.windowFlushBeforeClose, {});
     await expect.poll(() => control.log().some((e) => e.channel === IPC.windowFlushed)).toBe(true);

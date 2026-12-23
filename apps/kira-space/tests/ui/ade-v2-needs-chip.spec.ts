@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { style } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import {
   adeBoard,
   adeCard,
@@ -138,9 +140,7 @@ test('a merged task carries no tag, a done task keeps Done, neither dims', async
     done.locator(`${t('ade-card-head')} ${t('ade-tag')}[data-kind="done"]`),
   ).toHaveAccessibleName('Done');
   for (const card of [merged, done]) {
-    expect(await card.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
-    expect(
-      await card.locator(t('ade-card-title')).evaluate((e) => getComputedStyle(e).opacity),
-    ).toBe('1');
+    expect(await style(card, 'opacity')).toBe('1');
+    expect(await style(card.locator(t('ade-card-title')), 'opacity')).toBe('1');
   }
 });

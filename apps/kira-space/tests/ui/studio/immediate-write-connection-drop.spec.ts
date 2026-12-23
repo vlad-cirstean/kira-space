@@ -1,10 +1,11 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
 } from '../../ipc/redis/redis.fixture';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { connectFirst, createConnection, disconnectConnection } from './support/connect';
 import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
 import {

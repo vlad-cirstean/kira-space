@@ -1,6 +1,8 @@
 import { dragTab } from '@workbench/testing/ui/drag';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { scroll, style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
@@ -23,7 +25,9 @@ const CONTROL: ControlSnapshot[] = [
   ...FIXTURE.control,
 ];
 
-async function menuItemIds(page: import('@playwright/test').Page): Promise<string[]> {
+async function menuItemIds(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<string[]> {
   const menu = page.locator('[data-testid="context-menu"]');
   return menu
     .locator(
@@ -38,7 +42,9 @@ async function menuItemIds(page: import('@playwright/test').Page): Promise<strin
     );
 }
 
-async function createAndConnect(page: import('@playwright/test').Page): Promise<void> {
+async function createAndConnect(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<void> {
   await connectAndExpand(page, 'Tabs DB');
 }
 
@@ -145,7 +151,7 @@ test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', async ({ relaunc
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(12);
 
   const strip = page.locator('[data-testid="tab-strip-row"]');
-  const overflowX = await strip.evaluate((el) => getComputedStyle(el).overflowX);
+  const overflowX = await style(strip, 'overflow-x');
   expect(overflowX).not.toBe('hidden');
   const { scrollWidth, clientWidth } = await strip.evaluate((el) => ({
     scrollWidth: el.scrollWidth,
@@ -153,10 +159,18 @@ test('the tab strip scrolls once tabs overflow it (P31 D6/D7)', async ({ relaunc
   }));
   expect(scrollWidth).toBeGreaterThan(clientWidth);
 
-  const scrollLeftBefore = await strip.evaluate((el) => el.scrollLeft);
+  const scrollLeftBefore = await scroll(strip)
+    .read()
+    .then((s) => s.left);
   await strip.hover();
   await page.mouse.wheel(0, 300);
-  await expect.poll(() => strip.evaluate((el) => el.scrollLeft)).toBeGreaterThan(scrollLeftBefore);
+  await expect
+    .poll(() =>
+      scroll(strip)
+        .read()
+        .then((s) => s.left),
+    )
+    .toBeGreaterThan(scrollLeftBefore);
 
   await page.locator('[data-testid="tab"]').first().click();
   await expect

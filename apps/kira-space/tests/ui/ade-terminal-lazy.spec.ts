@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { adeFixture, openPlan, openTask, selectTask } from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -27,11 +29,11 @@ test('a never-opened agent terminal has no xterm DOM; its pane shows the earlier
     data: Buffer.from('hello from the agent\r\n').toString('base64'),
     exited: false,
   });
-  await expect(page.locator('.xterm')).toHaveCount(0);
+  await expect(page.locator(part('terminal'))).toHaveCount(0);
 
   await selectTask(page, 'T_bill');
   await page.locator(t('ade-panel-tab-sessions')).click();
-  await expect(page.locator(`${t('repo-terminal-host')} .xterm-rows`)).toContainText(
+  await expect(page.locator(`${t('repo-terminal-host')} ${part('terminal-rows')}`)).toContainText(
     'hello from the agent',
   );
 });

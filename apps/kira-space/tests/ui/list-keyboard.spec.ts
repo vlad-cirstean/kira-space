@@ -1,10 +1,13 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { settle } from '@workbench/testing/ui/driver/web';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
 } from '../ipc/redis/redis.fixture';
 import { controlSnapshots as sqsControl, portSnapshots as sqsPorts } from '../ipc/sqs/sqs.fixture';
-import { expect, studioTest, taskFilesWindowTest, test } from './fixtures';
+import { studioTest, taskFilesWindowTest, test } from './fixtures';
 import {
   grpcTab,
   modeTab,
@@ -747,7 +750,7 @@ studioTest.describe('databases module', () => {
       await openRowMenu(page, REDIS_DB0);
       await page.click('[data-testid="menu-item-open-console"]');
       const consoleView = page.locator('[data-testid="console-view"]');
-      await consoleView.locator('.view-lines').click();
+      await consoleView.locator(part('editor-lines')).click();
       await page.keyboard.type('DBSIZE');
       await page.click('[data-testid="console-run-statement"]');
       const rows = consoleView.locator('[data-testid="console-result-kv-row"]');
@@ -826,7 +829,7 @@ studioTest.describe('databases module', () => {
       await openRowMenu(page, 'database:kira_test');
       await page.click('[data-testid="menu-item-open-console"]');
       const consoleView = page.locator('[data-testid="console-view"]');
-      await consoleView.locator('.view-lines').click();
+      await consoleView.locator(part('editor-lines')).click();
       await page.keyboard.type(statement);
       await page.click('[data-testid="console-run-statement"]');
       const rows = consoleView.locator(
@@ -902,10 +905,10 @@ studioTest.describe('databases module', () => {
       await page.keyboard.press('b');
       await expect(entries.nth(2)).toBeFocused();
       // After the buffer resets, a two-letter prefix picks the matching row.
-      await page.waitForTimeout(600);
+      await settle(page, 'REASON?', 600);
       await page.keyboard.type('be');
       await expect(entries.nth(3)).toBeFocused();
-      await page.waitForTimeout(600);
+      await settle(page, 'REASON?', 600);
       await page.keyboard.press('a');
       await expect(entries.nth(0)).toBeFocused();
 

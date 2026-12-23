@@ -1,6 +1,9 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 
-async function resolveFocusColor(window: import('@playwright/test').Page): Promise<string> {
+async function resolveFocusColor(
+  window: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<string> {
   return window.evaluate(() => {
     const span = document.createElement('span');
     span.style.color = 'var(--kira-focus)';
@@ -13,7 +16,7 @@ async function resolveFocusColor(window: import('@playwright/test').Page): Promi
 
 // Capped and asserted so a tab-order change fails loudly instead of sampling the wrong element.
 async function tabUntilTestId(
-  window: import('@playwright/test').Page,
+  window: import('@workbench/testing/ui/driver/api').UiPage,
   testid: string,
 ): Promise<void> {
   const cap = 30;

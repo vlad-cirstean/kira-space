@@ -1,4 +1,5 @@
-import { expect, studioTest as test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from './fixtures';
 import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -12,7 +13,7 @@ const refused = contract<{ code: string; message: string }>(
   'TabsService.Save#ownedElsewhere',
 );
 
-async function newTerminal(page: import('@playwright/test').Page): Promise<void> {
+async function newTerminal(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
   await modeTab(page, 'automations').click();
   await page.locator('[data-testid="tab-strip-new"]').click();
 }

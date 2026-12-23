@@ -1,6 +1,8 @@
 import { CHANNEL } from '@shared/protocol/events';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { scroll } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
@@ -412,7 +414,13 @@ test('20 environments keep a minimum column width and scroll sideways with Name 
   await scroller.evaluate((el) => {
     el.scrollLeft = el.scrollWidth;
   });
-  await expect.poll(async () => scroller.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  await expect
+    .poll(async () =>
+      scroll(scroller)
+        .read()
+        .then((s) => s.left),
+    )
+    .toBeGreaterThan(0);
   const after = await name.boundingBox();
   expect(after?.x).toBeCloseTo(frame?.x ?? -1, 0);
 });

@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, studioTest as test } from '../fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { imageControl, jpegHeight, openProofWindow, shotFolder } from './support/proof';
 
@@ -16,10 +17,10 @@ const FORMATS: { mime: string; size: [number, number] }[] = [
   { mime: 'image/png', size: [8, 8] },
   { mime: 'image/svg+xml', size: [40, 30] },
 ];
-const tab = (page: Page, n: number) =>
+const tab = (page: UiPage, n: number) =>
   page.locator('[data-testid="tab"]', { hasText: TITLES[n - 1] });
-const region = (page: Page) => page.locator('[data-testid="proof-image"]');
-const stepReady = (page: Page) =>
+const region = (page: UiPage) => page.locator('[data-testid="proof-image"]');
+const stepReady = (page: UiPage) =>
   expect(page.locator('[data-testid="proof-step"][data-ready="true"]').first()).toBeVisible({
     timeout: 20_000,
   });

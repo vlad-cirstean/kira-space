@@ -1,7 +1,9 @@
-import type { Page } from '@playwright/test';
 import type { ColumnDescriptor } from '@shared/protocol/page';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { primaryChord } from './support/chord';
 import { clipboardRead, clipboardReset, prepareRealClipboard } from './support/clipboard';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
@@ -55,7 +57,7 @@ const CONSOLE_PAGE: LogicalPage = {
   truncatedCells: 0,
 };
 
-async function openMenuItem(page: Page, id: string, submenu?: string): Promise<void> {
+async function openMenuItem(page: UiPage, id: string, submenu?: string): Promise<void> {
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
   if (submenu) {
     await page.locator(`[data-testid="menu-item-${submenu}"]`).hover();
@@ -99,7 +101,9 @@ test('console grid — right-click copy acts on the selection and matches the ke
       `[data-testid="console-result-row"][data-row="${row}"] [data-testid="console-result-cell"][data-col-index="${c}"]`,
     );
   const gutterAt = (row: number) =>
-    results.locator(`.slick-row[data-row="${row}"] [data-testid="console-result-gutter-cell"]`);
+    results.locator(
+      `${part('grid-row')}[data-row="${row}"] [data-testid="console-result-gutter-cell"]`,
+    );
   const headerB = results.locator('[data-testid="console-result-header-cell"][data-column="b"]');
   const copyChord = await primaryChord(page, 'c');
 

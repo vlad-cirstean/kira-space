@@ -1,5 +1,7 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, apiTest as test } from '../fixtures';
+import { apiTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { httpResponse as buildHttpResponse, openHttpModeAndNewRequest } from './support/apiMode';
 import { editorText } from './support/editorText';
@@ -162,7 +164,7 @@ test('Http raw — a stored entry reconstructs its raw view (P18 D8)', async ({ 
 
   await page.click('[data-testid="http-response-pane-body"]');
   const bodyEditor = page.locator('[data-testid="http-response-pane"] .response-body');
-  await expect(bodyEditor.locator('.monaco-host')).toBeVisible();
+  await expect(bodyEditor.locator(part('editor-host'))).toBeVisible();
   expect(await editorText(bodyEditor)).toBe('{\n  "id": 1,\n  "name": "Ada"\n}');
 });
 
@@ -183,7 +185,7 @@ test('Http raw — the editor', async ({ relaunch }) => {
   expect(initialText).toContain('{{base_url}}');
   expect(initialText).toContain('GET https://{{base_url}}/v2/orders HTTP/1.1');
 
-  const editor = editorHost.locator('.view-lines');
+  const editor = editorHost.locator(part('editor-lines'));
   await editor.click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText('PUT https://{{base_url}}/v2/orders HTTP/1.1\nX-Added: yes\n\n');

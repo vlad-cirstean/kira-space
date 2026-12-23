@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import {
   adeBoard,
   alertsApiBoard,
@@ -35,14 +36,14 @@ function timeline(key: string, edit: (tl: TimelineFx) => void = () => {}): Contr
   return { response: fx, channel: IPC.adeTaskTimeline };
 }
 
-const entries = (page: Page, kind: string) =>
+const entries = (page: UiPage, kind: string) =>
   page.locator(`${t('ade-details-timeline-entry')}[data-event="${kind}"]`);
 
 async function openOrchestrator(
   relaunch: Parameters<typeof openPlan>[0],
   orchestrator: Orchestrator,
   extra: Record<string, unknown> = {},
-): Promise<Page> {
+): Promise<UiPage> {
   const board = adeBoard((b) => {
     const task = b.tasks.find((x) => x.id === TASK) as unknown as Record<string, unknown>;
     task.orchestrator = orchestrator;
@@ -52,7 +53,7 @@ async function openOrchestrator(
   return window;
 }
 
-const cardOf = (page: Page) => page.locator(`${t('ade-card')}[data-task-id="${TASK}"]`);
+const cardOf = (page: UiPage) => page.locator(`${t('ade-card')}[data-task-id="${TASK}"]`);
 
 test('contract: a request waits for an orchestrator that is off', async ({ relaunch }) => {
   const page = await openOrchestrator(

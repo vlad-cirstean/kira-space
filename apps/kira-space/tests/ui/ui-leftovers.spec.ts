@@ -1,11 +1,14 @@
-import type { Locator, Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { settle, style } from '@workbench/testing/ui/driver/web';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
 } from '../ipc/redis/redis.fixture';
-import { apiTest, expect, studioTest, taskFilesWindowTest, test } from './fixtures';
+import { apiTest, studioTest, taskFilesWindowTest, test } from './fixtures';
 import { httpResponse, modeTab, savedHttpRequest } from './studio/support/apiMode';
 import { collectionRow } from './studio/support/apiRows';
 import { primaryChord } from './studio/support/chord';
@@ -56,7 +59,7 @@ test('the notes toolbar toggles expose aria-pressed', async ({ relaunch }) => {
   await selectTask(page, 'T_notif');
   await page.locator(t('ade-panel-tab-activity')).click();
   await page.locator(t('ade-note-add')).click();
-  await page.locator(`${t('ade-note-composer')} .ProseMirror`).click();
+  await page.locator(`${t('ade-note-composer')} ${part('rich-editor')}`).click();
   const bold = page.locator(t('ade-notes-toolbar-btn')).first();
   await expect(bold).toHaveAttribute('aria-pressed', 'false');
   await bold.click();
@@ -269,7 +272,7 @@ studioTest.describe('databases module', () => {
     ...GRID_FIXTURE.control,
   ];
 
-  async function openGridWithStagedEdit(page: Page): Promise<void> {
+  async function openGridWithStagedEdit(page: UiPage): Promise<void> {
     await connectAndExpand(page, 'Leftover DB', 'green');
     await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
     await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
@@ -321,7 +324,7 @@ studioTest.describe('databases module', () => {
     await expect(page.locator('[data-testid="tab"]')).toHaveCount(1);
   });
 
-  async function openNewPostgresDialog(page: Page): Promise<void> {
+  async function openNewPostgresDialog(page: UiPage): Promise<void> {
     await page.click('[data-testid="add-connection"]');
     await expect(page.locator('[data-testid="new-connection-dialog"]')).toBeVisible();
     await page.click('[data-testid="connection-kind-postgres"]');
@@ -467,7 +470,7 @@ studioTest.describe('databases module', () => {
     await expect(page.locator('[data-testid="document-view"]')).toBeVisible();
 
     await page.locator('[data-testid="document-edit"]').first().click();
-    await page.locator('.view-lines').first().click();
+    await page.locator(part('editor-lines')).first().click();
     await page.keyboard.type(' ');
     await page.keyboard.press(await primaryChord(page, 'S'));
     await expect
@@ -579,7 +582,7 @@ studioTest.describe('databases module', () => {
       await page.click('[data-testid="http-send"]');
       const pending = page.locator('[data-testid="http-response-formatting"]');
       // Behavior under test: the formatting indicator shows only after a delay.
-      await page.waitForTimeout(100);
+      await settle(page, 'REASON?', 100);
       await expect(pending).toHaveCount(0);
       await expect(pending).toBeVisible({ timeout: 1_000 });
     },
@@ -604,10 +607,10 @@ studioTest.describe('databases module', () => {
 
       await page.locator('[data-testid="http-find-input"]').press('Enter');
       await expect(count).toHaveText('Match 2 of 2');
-      await expect(page.locator('.kira-ed-find-match-current')).toHaveCount(1);
+      await expect(page.locator(part('editor-find-current'))).toHaveCount(1);
       await page.locator('[data-testid="http-find-input"]').press('Shift+Enter');
       await expect(count).toHaveText('Match 1 of 2');
-      await expect(page.locator('.kira-ed-find-match-current')).toHaveCount(1);
+      await expect(page.locator(part('editor-find-current'))).toHaveCount(1);
     },
   );
 
@@ -680,7 +683,7 @@ studioTest.describe('databases module', () => {
           { channel: IPC.tabsList, response: [httpRequestTab({ requestPane: 'settings' })] },
         ],
       });
-      const cursor = (loc: Locator) => loc.evaluate((el) => getComputedStyle(el).cursor);
+      const cursor = (loc: UiLocator) => style(loc, 'cursor');
       await modeTab(page, 'studio').click();
       await expect
         .poll(() => cursor(page.locator('[data-testid="tree-row"]').first()))

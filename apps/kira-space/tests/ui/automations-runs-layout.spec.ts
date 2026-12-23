@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -61,7 +62,7 @@ function control(runCount: number): ControlSnapshot[] {
   ];
 }
 
-async function heights(page: Page): Promise<{ panel: number; runs: number; list: number }> {
+async function heights(page: UiPage): Promise<{ panel: number; runs: number; list: number }> {
   const box = async (id: string) =>
     (await page.locator(`[data-testid="${id}"]`).boundingBox())?.height ?? 0;
   return {

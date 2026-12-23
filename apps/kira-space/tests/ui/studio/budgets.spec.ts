@@ -1,8 +1,11 @@
-import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { scroll, settle } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
@@ -208,7 +211,7 @@ function suggestPopupShown(): boolean {
   return w.querySelector('.monaco-list-row') !== null;
 }
 
-async function measureKeyToPopup(page: Page, key: string): Promise<number> {
+async function measureKeyToPopup(page: UiPage, key: string): Promise<number> {
   await page.evaluate(() => {
     const w = window as unknown as { __kiraKeyProbe?: Promise<number>; __kiraKeyStart?: number };
     w.__kiraKeyProbe = new Promise<number>((resolve) => {
@@ -265,7 +268,13 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
     .getAttribute('data-tab-id');
   await page.click('[data-testid="page-size-10000"]');
   await expect
-    .poll(() => viewport.evaluate((el) => el.scrollHeight), { timeout: 15_000 })
+    .poll(
+      () =>
+        scroll(viewport)
+          .read()
+          .then((s) => s.height),
+      { timeout: 15_000 },
+    )
     .toBeGreaterThan(200_000);
 
   const { workDeltas: scrollDeltas, e2eDeltas: scrollE2eDeltas } = await measureScrollResponses(
@@ -280,18 +289,14 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   expect(percentile(scrollDeltas, 50)).toBeLessThanOrEqual(16);
   expect(Math.max(...scrollDeltas)).toBeLessThanOrEqual(80);
 
-  await viewport.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(viewport).to({ top: 0 });
   for (const pxPerFrame of SCROLL_COVERAGE_LADDER) {
     const { uncoveredPx } = await measureSustainedScroll(page, GRID_SCROLLER_SELECTOR, {
       pxPerFrame,
       frames: 20,
     });
     logCoverage('big_rows', pxPerFrame, uncoveredPx);
-    await viewport.evaluate((el) => {
-      el.scrollTop = 0;
-    });
+    await scroll(viewport).to({ top: 0 });
   }
 
   await openRowMenu(page, SCROLL_GRID_PATH);
@@ -302,7 +307,13 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
     .locator('[data-testid="tab"].is-active')
     .getAttribute('data-tab-id');
   await expect
-    .poll(() => viewport.evaluate((el) => el.scrollWidth), { timeout: 15_000 })
+    .poll(
+      () =>
+        scroll(viewport)
+          .read()
+          .then((s) => s.width),
+      { timeout: 15_000 },
+    )
     .toBeGreaterThan(2000);
 
   const { workDeltas: horizontalDeltas, e2eDeltas: horizontalE2eDeltas } =
@@ -312,9 +323,7 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   expect(percentile(horizontalDeltas, 50)).toBeLessThanOrEqual(1000);
   expect(Math.max(...horizontalDeltas)).toBeLessThanOrEqual(1000);
 
-  await viewport.evaluate((el) => {
-    el.scrollLeft = 0;
-  });
+  await scroll(viewport).to({ left: 0 });
   const { workDeltas: wideVerticalDeltas, e2eDeltas: wideVerticalE2eDeltas } =
     await measureScrollResponses(page, GRID_SCROLLER_SELECTOR, 20);
   logStats('scroll response (vertical, wide table, work)', wideVerticalDeltas);
@@ -373,9 +382,7 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
       .toBe(true);
   }
 
-  await viewport.evaluate((el) => {
-    el.scrollLeft = 0;
-  });
+  await scroll(viewport).to({ left: 0 });
   const rowPositions = 10;
   const { scrollHeight, clientHeight } = await viewport.evaluate((el) => ({
     scrollHeight: el.scrollHeight,
@@ -429,38 +436,30 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
 
   // Same ladder, wide-and-tall shape: 60 columns make rebuilds costlier; trailing high-rung frames
   // are no-op samples (writes clamp at the bottom).
-  await viewport.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(viewport).to({ top: 0 });
   for (const pxPerFrame of SCROLL_COVERAGE_LADDER) {
     const { uncoveredPx } = await measureSustainedScroll(page, GRID_SCROLLER_SELECTOR, {
       pxPerFrame,
       frames: 20,
     });
     logCoverage('scroll_grid', pxPerFrame, uncoveredPx);
-    await viewport.evaluate((el) => {
-      el.scrollTop = 0;
-    });
+    await scroll(viewport).to({ top: 0 });
   }
 
   // The cell cap holds: the wide table is why it exists (a flat row-count overscan raise would blow
   // the < 2 500 DOM-cell bound).
-  await viewport.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(viewport).to({ top: 0 });
   await measureSustainedScroll(page, GRID_SCROLLER_SELECTOR, { pxPerFrame: 456, frames: 10 });
   const cellCountAtSpeed = await page.locator('[data-testid="grid-cell"]').count();
   expect(cellCountAtSpeed).toBeLessThan(2500);
-  await viewport.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(viewport).to({ top: 0 });
 
   const subRowBaseline = Math.round(maxScrollTop / 2);
   await viewport.evaluate((el, t) => {
     el.scrollTop = t;
   }, subRowBaseline);
   await page.mouse.move(0, 0);
-  await page.waitForTimeout(500);
+  await settle(page, 'REASON?', 500);
   const subRowMutations = await viewport.evaluate(async (el) => {
     let count = 0;
     const observer = new MutationObserver((records) => {
@@ -508,9 +507,7 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
       timeout: 15_000,
     })
     .toBe(true);
-  await viewport.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(viewport).to({ top: 0 });
 
   // `data-row` is on the `.slick-row` (`tagRenderedRows`), not the cell.
   await page.click(gridCellSelector(0, 'id'));
@@ -639,7 +636,7 @@ test('interaction budgets — scroll, cell→editor, cached tab switch, cached t
   await page.click('[data-testid="menu-item-open-console"]');
   const consoleView = page.locator('[data-testid="console-view"]');
   await expect(consoleView).toBeVisible();
-  await consoleView.locator('.view-lines').click();
+  await consoleView.locator(part('editor-lines')).click();
   await page.keyboard.type('SEL');
   await expect.poll(() => page.evaluate(suggestPopupShown), { timeout: 5_000 }).toBe(true);
 

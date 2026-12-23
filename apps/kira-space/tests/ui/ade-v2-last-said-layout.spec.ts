@@ -1,5 +1,6 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import {
   emitSessions,
   openPlan,
@@ -17,7 +18,7 @@ const TASK = 'T_bill';
 const SESSION = 'tk01';
 const LONG = 'word '.repeat(60);
 
-const box = (el: Locator) =>
+const box = (el: UiLocator) =>
   el.evaluate((node) => {
     const style = getComputedStyle(node);
     return {
@@ -28,7 +29,7 @@ const box = (el: Locator) =>
     };
   });
 
-const main = (page: Page, id = SESSION) =>
+const main = (page: UiPage, id = SESSION) =>
   page
     .locator(`${t('ade-main-session')}[data-session-id="${id}"]`)
     .locator(t('ade-main-last-said'));

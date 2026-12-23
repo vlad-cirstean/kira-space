@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -31,7 +32,7 @@ function groupOf(s: Status, ext: string) {
 
 async function openPane(
   relaunch: (o: { control: ControlSnapshot[] }) => Promise<{
-    window: Page;
+    window: UiPage;
     control: { log(): { channel: string; args?: unknown }[] };
   }>,
   control: ControlSnapshot[],

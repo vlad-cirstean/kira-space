@@ -1,6 +1,8 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import {
@@ -85,7 +87,7 @@ test('a typed SQLite script runs as the contract statement list and renders its 
     last.rows[last.rows.length - 1][0],
   );
 
-  await view.locator('.view-lines').click();
+  await view.locator(part('editor-lines')).click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText(dup.statement);
   await page.click('[data-testid="console-run-all"]');
@@ -144,7 +146,7 @@ test('a typed MySQL DELIMITER script runs as the contract statement list', async
 
   const view = page.locator('[data-testid="console-view"]');
   // A paste event, not insertText: Monaco auto-indents inserted lines, changing the text.
-  await view.locator('.view-lines').click();
+  await view.locator(part('editor-lines')).click();
   await view
     .locator('textarea')
     .first()

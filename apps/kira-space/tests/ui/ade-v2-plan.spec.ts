@@ -1,6 +1,8 @@
-import type { Page } from '@playwright/test';
 import { defaultLayout } from '@shared/domain/layout';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { style as uiStyle } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import {
   adeBoard,
   adeFixture,
@@ -27,7 +29,7 @@ interface BoardFx {
   repos: { codeRepoId: string }[];
 }
 
-const card = (page: Page, taskId: string) =>
+const card = (page: UiPage, taskId: string) =>
   page.locator(`[data-testid="ade-card"][data-task-id="${taskId}"]`);
 
 test('shows the first 10 items, loads all and collapses back', async ({ relaunch }) => {
@@ -86,10 +88,8 @@ test('weekend bands carry the hatched pattern; workdays do not', async ({ relaun
   const { window: page } = await openPlan(relaunch);
   const weekend = page.locator('[data-testid="ade-day-band"][data-weekend]');
   expect(await weekend.count()).toBeGreaterThan(0);
-  const image = (band: ReturnType<Page['locator']>) =>
-    band
-      .locator('[data-testid="ade-band-drop"]')
-      .evaluate((el) => getComputedStyle(el).backgroundImage);
+  const image = (band: ReturnType<UiPage['locator']>) =>
+    uiStyle(band.locator('[data-testid="ade-band-drop"]'), 'background-image');
   expect(await image(weekend.first())).toContain('repeating-linear-gradient');
   expect(await image(weekend.first())).toContain('rgb(50, 50, 55)');
   expect(await image(bandOf(page, 0))).toBe('none');
@@ -263,7 +263,7 @@ test('Refresh all sends every repo the plan shows', async ({ relaunch }) => {
 });
 
 /** Waits for the drag to begin: the layout shifts then, so target boxes read earlier are stale. */
-async function dragBegun(page: Page): Promise<void> {
+async function dragBegun(page: UiPage): Promise<void> {
   await expect(page.locator('[data-testid="ade-plan"]')).toHaveAttribute('data-dragging', 'true');
   await page.evaluate(
     () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
@@ -271,7 +271,7 @@ async function dragBegun(page: Page): Promise<void> {
 }
 
 /** Presses a card and moves far enough to start the drag. */
-async function pickUp(page: Page, from: { x: number; y: number; height: number }): Promise<void> {
+async function pickUp(page: UiPage, from: { x: number; y: number; height: number }): Promise<void> {
   const grabY = from.y + Math.min(16, from.height / 2);
   await page.mouse.move(from.x + 120, grabY);
   await page.mouse.down();
@@ -282,7 +282,7 @@ async function pickUp(page: Page, from: { x: number; y: number; height: number }
 /** Moves the held pointer to `spot()`, waits for the layout to stop moving, then aims again. A band
  * the pointer crosses opens its slot and pushes the bands below it down, so the spot read before
  * the move is stale after it. */
-async function aimAt(page: Page, spot: () => Promise<{ x: number; y: number }>): Promise<void> {
+async function aimAt(page: UiPage, spot: () => Promise<{ x: number; y: number }>): Promise<void> {
   const first = await spot();
   await page.mouse.move(first.x, first.y, { steps: 12 });
   let last = '';
@@ -300,7 +300,7 @@ async function aimAt(page: Page, spot: () => Promise<{ x: number; y: number }>):
 
 /** Drags a card onto a day band, waiting for layout to settle first. */
 async function dragCardToBand(
-  page: Page,
+  page: UiPage,
   taskId: string,
   day: number,
   target: 'ade-band-drop' | 'ade-band-head' = 'ade-band-drop',
@@ -482,7 +482,7 @@ test('a card is a 6px rounded box with a 1px edge in its task colour on the plan
       span.remove();
       return color;
     }),
-    page.locator('[data-testid="ade-plan"]').evaluate((el) => getComputedStyle(el).backgroundColor),
+    uiStyle(page.locator('[data-testid="ade-plan"]'), 'background-color'),
   ]);
   expect(plan).toBe(chrome);
   expect(style.bg).toBe(plan);
@@ -644,9 +644,7 @@ test('plan cards use colour only for the edge, head band, status, problems and t
   const repoBadges = page.locator('[data-testid="ade-branch-repo"]');
   await expect(repoBadges.first()).toHaveClass(/\btext-fg\b/);
   await expect(repoBadges.first()).not.toHaveClass(/text-hue-/);
-  expect(BAND_RGB).toContain(
-    await repoBadges.first().evaluate((el) => getComputedStyle(el).backgroundColor),
-  );
+  expect(BAND_RGB).toContain(await uiStyle(repoBadges.first(), 'background-color'));
   await expect(page.locator('[data-testid="ade-branch-repo"][data-hue=""]')).toHaveCount(0);
 });
 
@@ -764,23 +762,22 @@ test('today has no band tint; its heading rule is a subtle grey that differs fro
   const { window: page } = await openPlan(relaunch);
   const today = page.locator('[data-testid="ade-day-band"][data-today="true"]');
   await expect(today).toHaveCount(1);
-  const ruleColor = (band: import('@playwright/test').Locator) =>
-    band
-      .locator('[data-testid="ade-band-head"] > span[aria-hidden="true"]')
-      .evaluate((el) => getComputedStyle(el).backgroundColor);
+  const ruleColor = (band: import('@workbench/testing/ui/driver/api').UiLocator) =>
+    uiStyle(
+      band.locator('[data-testid="ade-band-head"] > span[aria-hidden="true"]'),
+      'background-color',
+    );
   const other = page.locator('[data-testid="ade-day-band"]:not([data-today])').first();
   const todayRule = await ruleColor(today);
   const otherRule = await ruleColor(other);
   expect(todayRule).not.toBe(otherRule);
-  const bg = (band: import('@playwright/test').Locator) =>
-    band.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const bg = (band: import('@workbench/testing/ui/driver/api').UiLocator) =>
+    uiStyle(band, 'background-color');
   expect(await bg(today)).toBe('rgba(0, 0, 0, 0)');
   expect(await bg(other)).toBe('rgba(0, 0, 0, 0)');
-  expect(
-    await today
-      .locator('[data-testid="ade-band-label"]')
-      .evaluate((el) => getComputedStyle(el).backgroundColor),
-  ).toBe('rgba(0, 0, 0, 0)');
+  expect(await uiStyle(today.locator('[data-testid="ade-band-label"]'), 'background-color')).toBe(
+    'rgba(0, 0, 0, 0)',
+  );
   const rgb = (c: string) => {
     const n = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
     return c.startsWith('color(') ? n.map((v) => v * 255) : n;

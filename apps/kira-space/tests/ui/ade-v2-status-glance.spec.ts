@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import {
   type AdeBoardFx,
   adeBoard,
@@ -23,7 +24,7 @@ const SCENARIO = 'ade-status-glance';
 const TASK = 'T_cart';
 const ROW = 'b_cart';
 const card = (id: string) => `${t('ade-card')}[data-task-id="${id}"]`;
-const chips = (page: Page, id: string) => page.locator(`${card(id)} ${t('ade-status-cell')}`);
+const chips = (page: UiPage, id: string) => page.locator(`${card(id)} ${t('ade-status-cell')}`);
 
 interface BranchFx extends Record<string, unknown> {
   dirty: unknown[];

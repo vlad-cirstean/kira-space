@@ -1,6 +1,9 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { scroll, settle, style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { connectFirst, connectionCreateArgs, createConnection } from './support/connect';
@@ -92,7 +95,7 @@ function opsCount(log: { channel: string }[]): number {
   return log.filter((e) => OP_CHANNELS.has(e.channel)).length;
 }
 
-function menuItemIds(page: Page): Promise<string[]> {
+function menuItemIds(page: UiPage): Promise<string[]> {
   const menu = page.locator('[data-testid="context-menu"]');
   return menu
     .locator(
@@ -107,9 +110,9 @@ function menuItemIds(page: Page): Promise<string[]> {
     );
 }
 
-async function expectConnectionTint(row: Locator): Promise<void> {
+async function expectConnectionTint(row: UiLocator): Promise<void> {
   await expect(row).toHaveAttribute('data-hue', 'blue');
-  const paint = await row.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const paint = await style(row, 'background-color');
   expect([hueBand('blue').rest, hueBand('blue').hover]).toContain(paint);
   const stripe = await row.evaluate((el) => {
     const s = getComputedStyle(el, '::before');
@@ -193,7 +196,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   const invalidateBeforeLeafRefresh = invalidateOnRefresh.length;
   await openRowMenu(page, WIDE_TABLE_PATH);
   await page.click('[data-testid="menu-item-refresh"]');
-  await page.waitForTimeout(300);
+  await settle(page, 'REASON?', 300);
   const invalidateAfterLeafRefresh = control.log().filter((e) => e.channel === IPC.treeInvalidate);
   expect(invalidateAfterLeafRefresh).toHaveLength(invalidateBeforeLeafRefresh + 1);
   expect(invalidateAfterLeafRefresh.at(-1)?.args).toEqual({
@@ -292,9 +295,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   const treeScroll = treeContainer(page);
   const stickyRows = page.locator('[data-testid="tree-sticky-row"]');
 
-  await treeScroll.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(treeScroll).to({ top: 0 });
   await settleFrames(page);
   await expect(stickyRows).toHaveCount(0);
 
@@ -361,9 +362,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await (await findRow(page, WIDE_TABLE_PATH)).click();
   await expect(page.locator('[data-testid="context-menu"]')).toHaveCount(0);
 
-  await treeScroll.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(treeScroll).to({ top: 0 });
   await settleFrames(page);
 
   await createConnection(page, 'postgres', 'Tree DB 2');
@@ -377,7 +376,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await settleFrames(page);
   await expect(conn2Row).toBeVisible();
 
-  async function expandNext(row: Locator): Promise<Locator> {
+  async function expandNext(row: UiLocator): Promise<UiLocator> {
     await row.scrollIntoViewIfNeeded();
     await row.locator('[data-testid="tree-twisty"]').click();
     await expect(
@@ -387,7 +386,7 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
     });
     return row.locator('xpath=following-sibling::*[1]');
   }
-  async function findFollowingGroup(start: Locator, label: string): Promise<Locator> {
+  async function findFollowingGroup(start: UiLocator, label: string): Promise<UiLocator> {
     let cur = start.locator('xpath=following-sibling::*[1]');
     for (let i = 0; i < 40; i++) {
       await cur.scrollIntoViewIfNeeded();
@@ -435,20 +434,18 @@ test('project tree — expansion, caching, disconnect/reconnect, search, filters
   await page.click('[data-testid="menu-item-delete"]');
   await acceptConfirm(page);
   await expect(conn2Row).toHaveCount(0);
-  await treeScroll.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(treeScroll).to({ top: 0 });
   await settleFrames(page);
 
   await openRowMenu(page, '');
   await page.click('[data-testid="menu-item-disconnect"]');
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'disconnected');
+  await expect(connRow.locator(part('status-dot'))).toHaveAttribute('data-status', 'disconnected');
 
   const opsBeforeReconnect = opsCount(control.log());
   await (await findRow(page, APP_PATH)).locator('[data-testid="tree-twisty"]').click();
   const appRowAgain = await expandRow(page, APP_PATH);
   await expect(appRowAgain.locator('[data-testid="error-popover-trigger"]')).toHaveCount(0);
-  await expect(connRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
+  await expect(connRow.locator(part('status-dot'))).toHaveAttribute('data-status', 'connected', {
     timeout: 10_000,
   });
   await expect.poll(() => opsCount(control.log())).toBe(opsBeforeReconnect + 1);

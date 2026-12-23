@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { settle } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -26,7 +28,7 @@ test('five pushes during one slow board fetch give two fetches and the final boa
   await expect.poll(() => calls(control, IPC.adeTaskBoard).length).toBe(before + 2);
   control.release(IPC.adeTaskBoard);
   await expect(page.locator('[data-testid="ade-card"]').first()).toBeVisible();
-  await page.waitForTimeout(300);
+  await settle(page, 'REASON?', 300);
   expect(calls(control, IPC.adeTaskBoard)).toHaveLength(before + 2);
 });
 
@@ -41,7 +43,7 @@ test('a push naming other tasks leaves this panel and the change requests alone'
   const requests = calls(control, IPC.adeTaskChangeRequests).length;
   await emitWailsEvent(page, IPC.adeTaskBoardChanged, { refs: false, taskIds: ['T_cart'] });
   await expect.poll(() => calls(control, IPC.adeTaskBoard).length).toBe(board + 1);
-  await page.waitForTimeout(300);
+  await settle(page, 'REASON?', 300);
   expect(forTask(control, 'T_alerts')).toHaveLength(panel);
   expect(calls(control, IPC.adeTaskChangeRequests)).toHaveLength(requests);
   await emitWailsEvent(page, IPC.adeTaskBoardChanged, { refs: true, taskIds: ['T_alerts'] });

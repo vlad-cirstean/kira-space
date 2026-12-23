@@ -1,7 +1,9 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import type { KeptList } from '@shared/domain/kept';
 import { answeredOk, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { withTimes } from './support/keptTimes';
@@ -42,7 +44,9 @@ test('contract: the card names the kept list and marks the reference; Send answe
   const row = c.locator('[data-testid="exec-approval-kept-ids"]');
   await row.locator('[data-testid="kept-name"]').hover();
   await expect(page.locator('[data-testid="kept-details"]')).toContainText('List of 2');
-  await expect(c.locator('[data-testid="api-approval-body-text"] .kira-ed-kept')).toHaveCount(1);
+  await expect(
+    c.locator(`[data-testid="api-approval-body-text"] ${part('editor-kept')}`),
+  ).toHaveCount(1);
   await page.click(`[data-testid="approval-approve-${it.id}"]`);
   await expect
     .poll(() => control.log().find((e) => e.channel === IPC.approvalsAnswer)?.args)

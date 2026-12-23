@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeFixture, openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -35,7 +36,7 @@ const added = () => ({ ...adeFixture<{ task: unknown }>('add-existing-branch'), 
 const listing = { channel: IPC.adeTaskCandidateBranches, response: candidates };
 const issueRead = { channel: IPC.adeTaskReadLinkText, response: issueReading };
 
-async function openBranchTab(page: Page): Promise<void> {
+async function openBranchTab(page: UiPage): Promise<void> {
   await page.locator(t('ade-add')).click();
   await page.locator(t('ade-add-tab-branch')).click();
 }

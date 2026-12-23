@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { adeBoard, adeFixture, openBranchRow, openBranchTip, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -17,10 +19,10 @@ interface BoardFx {
   }[];
 }
 
-const card = (page: Page, id: string) =>
+const card = (page: UiPage, id: string) =>
   page.locator(`[data-testid="ade-card"][data-task-id="${id}"] [data-testid="ade-card-head"]`);
 
-async function openTask(page: Page, id: string): Promise<void> {
+async function openTask(page: UiPage, id: string): Promise<void> {
   await card(page, id).click();
   await expect(page.locator(`[data-testid="ade-card"][data-task-id="${id}"]`)).toHaveAttribute(
     'aria-current',
@@ -214,7 +216,7 @@ test('a note typed in the composer is sent once, as AddNote', async ({ relaunch 
   await openTask(page, 'T_notif');
   await page.locator('[data-testid="ade-panel-tab-activity"]').click();
   await page.locator('[data-testid="ade-note-add"]').click();
-  await page.locator('[data-testid="ade-note-composer"] .ProseMirror').click();
+  await page.locator(`[data-testid="ade-note-composer"] ${part('rich-editor')}`).click();
   await page.keyboard.type('check the digest', { delay: 20 });
   await page.locator('[data-testid="ade-note-save"]').click();
   await expect

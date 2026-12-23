@@ -1,4 +1,5 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeBoard, adeCard as card, openPlan, selectTask } from './support/adeV2';
 import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';

@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeBoard, adeV2Control, openTask, padTasks } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 
@@ -10,7 +11,7 @@ const TASKS = 20;
 // Tolerance: a tenth of the 8098 nodes a duplicated tree held.
 const TOLERANCE = 810;
 
-const modeTab = (page: Page, mode: string) =>
+const modeTab = (page: UiPage, mode: string) =>
   page.locator(`[data-testid="mode-tab"][data-mode="${mode}"]`);
 
 test('leaving ADE collects the shell and a return adds no duplicate tree', async ({ relaunch }) => {

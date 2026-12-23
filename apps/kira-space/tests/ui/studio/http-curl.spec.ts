@@ -1,5 +1,7 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { installFakeTimers } from '../support/clock';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -73,7 +75,7 @@ test('import populates a new tab, and the first tab is left intact', async ({ re
   await expect(page.locator('[data-testid="http-request-pane-body"]')).toContainText('Body (JSON)');
   await page.click('[data-testid="http-request-pane-body"]');
   const pane = page.locator('[data-testid="http-request-pane"]');
-  await expect(pane.locator('.monaco-host')).toBeVisible();
+  await expect(pane.locator(part('editor-host'))).toBeVisible();
   expect(await editorText(pane)).toContain('{"id":1}');
 
   await tabs.nth(0).click();

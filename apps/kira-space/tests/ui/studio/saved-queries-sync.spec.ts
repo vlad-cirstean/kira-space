@@ -1,6 +1,8 @@
 // Backend half: dbflow's SQLite journey asserts Go emits the event for every write.
+
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';

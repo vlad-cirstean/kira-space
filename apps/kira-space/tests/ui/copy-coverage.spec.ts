@@ -1,8 +1,10 @@
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import {
   expectCatalogText,
   setPseudoLocale,
@@ -12,7 +14,7 @@ import {
   portSnapshots as redisPorts,
 } from '../ipc/redis/redis.fixture';
 import { controlSnapshots as sqsControl, portSnapshots as sqsPorts } from '../ipc/sqs/sqs.fixture';
-import { apiTest, expect, reviewTest, studioTest, test } from './fixtures';
+import { apiTest, reviewTest, studioTest, test } from './fixtures';
 import { grpcTab, modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { connectFirst } from './studio/support/connect';
 import {
@@ -253,7 +255,7 @@ studioTest.describe('databases module', () => {
     /^(notes db|\/data\/mcp\.db|id|body|SQLite · \/data\/mcp\.db|select id, body from notes order by id|Claude Code [\d.]+)$/;
 
   const ALLOW: RegExp[] = [...PG_ALLOW, NAMES, BYTES, DBMCP_FIXTURE];
-  const loc = (page: Page, testid: string) => page.locator(`[data-testid="${testid}"]`);
+  const loc = (page: UiPage, testid: string) => page.locator(`[data-testid="${testid}"]`);
 
   studioTest('title bar, mode switcher and status bar', async ({ relaunch }) => {
     const { window: page } = await relaunch({
@@ -445,7 +447,7 @@ studioTest.describe('databases module', () => {
     await loc(page, 'http-edit-raw').click();
     const editorHost = loc(page, 'edit-raw-textarea');
     await expect(editorHost).toBeVisible();
-    await editorHost.locator('.view-lines').click();
+    await editorHost.locator(part('editor-lines')).click();
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.insertText('GET');
     await expect(loc(page, 'edit-raw-error')).toBeVisible();
@@ -506,7 +508,7 @@ studioTest.describe('databases module', () => {
     await expect(view).toHaveAttribute('data-origin', 'composed', { timeout: 15_000 });
     await expectCatalogText(view, { allow: [...ITEMS_ALLOW, NAMES, SCHEMA, BACKEND_NOTE] });
     await view.locator('[data-testid="definition-pane-source"]').click();
-    await expect(view.locator('.monaco-host')).toBeVisible();
+    await expect(view.locator(part('editor-host'))).toBeVisible();
     await expectCatalogText(view, { allow: [...ITEMS_ALLOW, NAMES, SCHEMA, BACKEND_NOTE] });
   });
 

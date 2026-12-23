@@ -1,4 +1,6 @@
-import { expect, studioTest as test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { scroll } from '@workbench/testing/ui/driver/web';
+import { studioTest as test } from './fixtures';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
 import { openContainer, openDocker, setupDocker } from './studio/support/dockerFixture';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -30,15 +32,12 @@ test('docker logs: a live follow keeps the newest 20000 lines and a selection co
   const scroller = page.locator('[data-testid="docker-log"]');
   await expect(rows.last()).toHaveText(`line ${TOTAL}`);
 
-  await scroller.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(scroller).to({ top: 0 });
   await expect(rows.first()).toHaveAttribute('data-index', '0');
   await expect(rows.first()).toHaveText(`line ${TOTAL - CAP + 1}`);
-  const total = await scroller
-    .locator('div.relative')
-    .first()
-    .evaluate((el) => el.clientHeight);
+  const total = await scroll(scroller.locator('div.relative').first())
+    .read()
+    .then((s) => s.clientHeight);
   expect(total).toBe(CAP * 18);
 
   const want = Array.from({ length: 5 }, (_, i) => `line ${TOTAL - CAP + 1 + i}`);

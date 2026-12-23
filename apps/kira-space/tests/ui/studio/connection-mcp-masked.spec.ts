@@ -1,6 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openConnectionTab } from './support/connectionForm';
@@ -21,7 +22,7 @@ async function openTab(
   return openConnectionTab(relaunch, { text, value: { name: 'Local', kind, mcp } });
 }
 
-const masked = (page: import('@playwright/test').Page, value: string) =>
+const masked = (page: import('@workbench/testing/ui/driver/api').UiPage, value: string) =>
   page.locator(`[data-testid="connection-mcp-masked-${value}"]`);
 
 function lastEdits(control: { log(): { channel: string; args: unknown }[] }) {

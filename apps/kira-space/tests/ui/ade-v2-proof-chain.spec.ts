@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import {
   archivedTaskFx,
   FIXED_NOW,
@@ -79,19 +80,19 @@ const markdownStep: ControlSnapshot = {
   channel: IPC.proofStep,
   response: contract('ade-proof-chain', 'ProofService.Step#markdown'),
 };
-async function openChain(page: Page, taskId = 'T_alerts'): Promise<void> {
+async function openChain(page: UiPage, taskId = 'T_alerts'): Promise<void> {
   await openTask(page, taskId);
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();
 }
 
-async function expandProof(page: Page, slug = 'login-checks'): Promise<void> {
+async function expandProof(page: UiPage, slug = 'login-checks'): Promise<void> {
   const entry = page.locator(`${t('ade-proof-entry')}[data-slug="${slug}"]`);
   await entry.locator(t('ade-proof-toggle')).click();
   await expect(entry.locator(t('ade-proof-toggle'))).toHaveAttribute('aria-expanded', 'true');
 }
 
-const kinds = (page: Page) =>
+const kinds = (page: UiPage) =>
   page
     .locator(`${t('ade-task-chain')} [data-kind]`)
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-kind')));

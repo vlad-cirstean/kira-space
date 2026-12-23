@@ -1,7 +1,8 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { CHANNEL } from '@shared/protocol/events';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
@@ -10,7 +11,7 @@ import { openConnectionTab } from './support/connectionForm';
 const KEY = 'dbmcp-review-mode';
 
 const items = (key: string) => contract<ApprovalItem[]>(KEY, `ApprovalsService.List#${key}`);
-const card = (page: import('@playwright/test').Page, it: ApprovalItem) =>
+const card = (page: import('@workbench/testing/ui/driver/api').UiPage, it: ApprovalItem) =>
   page.locator(`[data-testid="approval-item-${it.id}"]`);
 const box = '[data-testid="db-mcp-approval-review-result"]';
 
@@ -29,8 +30,11 @@ async function openTab(
   return openConnectionTab(relaunch, { text, value: { name: 'Local', kind, mcp } });
 }
 
-const checked = (page: import('@playwright/test').Page, mode: string, value: string) =>
-  page.locator(`[data-testid="connection-mcp-review-${mode}-${value}"]`);
+const checked = (
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+  mode: string,
+  value: string,
+) => page.locator(`[data-testid="connection-mcp-review-${mode}-${value}"]`);
 
 test('changing one mode saves the per-mode key', async ({ relaunch }) => {
   const { page, control } = await openTab(relaunch, 'sqlite', {

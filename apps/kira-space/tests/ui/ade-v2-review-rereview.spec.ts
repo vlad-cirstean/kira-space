@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, reviewTest } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { reviewTest } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
@@ -77,9 +78,9 @@ const git = (files: object) => ({
   },
 });
 
-const committedRow = (page: Page, name: string) =>
+const committedRow = (page: UiPage, name: string) =>
   page.locator(`${t('review-files-tree')} ${t('file-tree-row')}`).filter({ hasText: name });
-const workingRow = (page: Page) =>
+const workingRow = (page: UiPage) =>
   page.locator(`${t('review-working-tree')} ${t('file-tree-row')}`).filter({ hasText: WORKING });
 
 reviewTest(

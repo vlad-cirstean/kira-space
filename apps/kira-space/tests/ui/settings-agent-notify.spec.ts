@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -8,12 +9,12 @@ import { emitWailsEvent } from './support/mockRuntime';
 
 const LEAVES = ['finished', 'needs-input', 'run-ended', 'include-message'] as const;
 
-async function openClaudeCodePane(page: Page): Promise<void> {
+async function openClaudeCodePane(page: UiPage): Promise<void> {
   await emitWailsEvent(page, IPC.openSettings, undefined);
   await page.locator('[data-testid="settings-section-Agent"]').click();
 }
 
-const sw = (page: Page, suffix = '') =>
+const sw = (page: UiPage, suffix = '') =>
   page.locator(`[data-testid="settings-agent-notify${suffix}"]`);
 
 test('every notification switch starts on and the master switch gates the four others', async ({

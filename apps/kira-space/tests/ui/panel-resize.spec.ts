@@ -1,10 +1,11 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import {
   center,
   expectIdle,
   openDock,
 } from '../../../../packages/workbench/src/testing/ui/panelResize';
-import { expect, test } from './fixtures';
+import { test } from './fixtures';
 import { openPlan, selectTask } from './support/adeV2';
 
 const PROJECT_HANDLE = '.workbench-shell [data-slot="resizable-handle"]';
@@ -12,7 +13,7 @@ const DOCK_HANDLE = '.workbench-shell [role="separator"][aria-label="Resize oper
 
 const releases: {
   name: string;
-  release: (page: Page, from: { x: number; y: number }, axis: 'x' | 'y') => Promise<void>;
+  release: (page: UiPage, from: { x: number; y: number }, axis: 'x' | 'y') => Promise<void>;
 }[] = [
   {
     name: 'press and release in place',

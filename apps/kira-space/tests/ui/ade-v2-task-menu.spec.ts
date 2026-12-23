@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeBoard, adeCard as card, menuItem as item, openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -9,7 +10,7 @@ import { stubClipboard } from './support/logSpecs';
 
 // The task context menu: right-click, Shift+F10 and the panel's More button.
 
-async function menuIds(page: Page): Promise<string[]> {
+async function menuIds(page: UiPage): Promise<string[]> {
   return page
     .locator(`${t('context-menu')} [data-testid^="menu-item-"]`)
     .evaluateAll((els) => els.map((e) => (e.getAttribute('data-testid') ?? '').slice(10)));

@@ -1,6 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { editorText } from './studio/support/editorText';
 import { dbQueryItem } from './support/approvalItems';
 import { contract } from './support/contract';
@@ -59,7 +60,7 @@ test('a payload the kind cannot read shows an error and Deny, never a blank card
 });
 
 // Monaco and its worker cost tens of MB: only kinds that render in it may load it.
-const monacoLoaded = (page: import('@playwright/test').Page) =>
+const monacoLoaded = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.evaluate(() => 'MonacoEnvironment' in self);
 
 test('an ADE approval does not load Monaco', async ({ relaunch }) => {

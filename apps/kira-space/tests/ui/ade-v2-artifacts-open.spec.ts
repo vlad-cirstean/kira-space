@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { settle } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import { openActivity, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -75,7 +77,7 @@ test('returning to Activity keeps the links', async ({ relaunch }) => {
   await expect(page.locator(t('ade-activity-tab'))).toBeHidden();
   await expect(row(page, 'Fix login')).toBeVisible();
   const artifacts = calls(control, IPC.adeTaskArtifacts).length;
-  await page.waitForTimeout(500);
+  await settle(page, 'REASON?', 500);
 
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-activity-tab'))).toBeVisible();

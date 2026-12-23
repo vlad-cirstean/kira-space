@@ -1,5 +1,8 @@
 // Contract ade-last-said, backend half: adeflow TestSessionLastSaid.
-import { expect, test } from './fixtures';
+
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { style } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import {
   adeFixture,
   emitSessions,
@@ -49,7 +52,7 @@ function sessionsAt(key?: Key, extra = 0): { sessions: WireSession[] } {
 
 const text = lastSaidText;
 
-const main = (page: import('@playwright/test').Page, id = SESSION) =>
+const main = (page: import('@workbench/testing/ui/driver/api').UiPage, id = SESSION) =>
   page.locator(`${t('ade-main-session')}[data-session-id="${id}"]`);
 
 test('contract: the Main tab shows the stored reply under its session and follows each Stop', async ({
@@ -119,9 +122,7 @@ test('the reply clamps to two lines', async ({ relaunch }) => {
     { channel: IPC.adeTaskSessions, response: sessionsAt('first') },
   ]);
   await selectTask(page, TASK);
-  const clamp = await main(page)
-    .locator(t('ade-main-last-said'))
-    .evaluate((el) => getComputedStyle(el).getPropertyValue('-webkit-line-clamp'));
+  const clamp = await style(main(page).locator(t('ade-main-last-said')), '-webkit-line-clamp');
   expect(clamp).toBe('2');
 });
 

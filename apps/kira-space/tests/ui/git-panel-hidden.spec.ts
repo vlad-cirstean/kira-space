@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
 import { type RepoSummary, repoSummarySchema } from '@shared/domain/repo';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -31,7 +32,8 @@ function listRepos(...records: ReturnType<typeof record>[]): ControlSnapshot {
   return { channel: IPC.codeWorkspaceListRepos, response: records };
 }
 
-const repoRow = (page: Page, id: string) => page.locator(`${t('repo-row')}[data-repo-id="${id}"]`);
+const repoRow = (page: UiPage, id: string) =>
+  page.locator(`${t('repo-row')}[data-repo-id="${id}"]`);
 
 test('a hidden repo is absent until Show hidden reveals it, marked', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: [listRepos(SHOWN, HIDDEN)] });

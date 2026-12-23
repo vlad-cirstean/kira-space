@@ -1,4 +1,6 @@
-import { expect, reviewTest, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { reviewTest, test } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import {
@@ -31,7 +33,7 @@ test('contract: the commit detail names the pull request and its host', async ({
       'commit.resolveChangeRequests': resolved,
     },
   });
-  await page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]').click();
+  await page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`).click();
   await expect(page.locator(t('meta-subject'))).toBeVisible();
   await expect(page.locator(t('commit-meta-change-request-icon'))).toHaveAttribute(
     'aria-label',

@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import {
   gitBoundWindowKeys,
@@ -39,11 +41,13 @@ async function openBound(relaunch: Parameters<typeof openPortGraph>[0]) {
     // remote.run and remote.cancel stay unanswered: the fetch hangs, as a running one does.
     results: { 'refs.list': REFS, 'stash.list': STASHES },
   });
-  await expect(page.locator(`${grid} .slick-row[data-row="0"]`)).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator(`${grid} ${part('grid-row')}[data-row="0"]`)).toBeVisible({
+    timeout: 15_000,
+  });
   return page;
 }
 
-const progress = (p: Page) => p.locator('[data-testid="remote-progress"]');
+const progress = (p: UiPage) => p.locator('[data-testid="remote-progress"]');
 
 test('a fetch, its progress and its cancel go through GitService for the opened repo', async ({
   relaunch,

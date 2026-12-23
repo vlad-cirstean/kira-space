@@ -1,10 +1,13 @@
-import type { Locator, Page } from '@playwright/test';
 import type { ConnectionSummary } from '@shared/domain/connection';
 import type { ObjectMeta } from '@shared/domain/tree';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import type { ColumnDescriptor } from '@shared/protocol/page';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { clipboard } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { primaryChord } from './support/chord';
 import { installClipboardShim } from './support/clipboard';
@@ -454,7 +457,7 @@ const PORT: PortSnapshot[] = [
   readSnap(previewPayload(CUSTOMERS_PATH, `id = 2`), CUSTOMERS_COLUMNS, []),
 ];
 
-async function menuItemIds(page: Page): Promise<string[]> {
+async function menuItemIds(page: UiPage): Promise<string[]> {
   const menu = page.locator('[data-testid="context-menu"]');
   return menu
     .locator(
@@ -471,13 +474,13 @@ async function menuItemIds(page: Page): Promise<string[]> {
 
 // v6 anchors a drag at the cell under the first pointer move; Playwright teleports the pointer, so
 // nudge inside the start cell first.
-async function nudgeInside(page: Page, locator: Locator): Promise<void> {
+async function nudgeInside(page: UiPage, locator: UiLocator): Promise<void> {
   const box = await locator.boundingBox();
   if (!box) throw new Error('drag start cell has no box');
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 4);
 }
 
-async function rightClick(locator: Locator): Promise<void> {
+async function rightClick(locator: UiLocator): Promise<void> {
   const page = locator.page();
   const menu = page.locator('[data-testid="context-menu"]');
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -497,16 +500,16 @@ async function rightClick(locator: Locator): Promise<void> {
   await expect(menu).toBeVisible();
 }
 
-async function openSubmenu(page: Page, triggerId: string): Promise<void> {
+async function openSubmenu(page: UiPage, triggerId: string): Promise<void> {
   await page.locator(`[data-testid="menu-item-${triggerId}"]`).hover();
   await expect(page.locator('[data-testid="context-submenu"]')).toBeVisible();
 }
 
-async function clipboardText(page: Page): Promise<string> {
-  return page.evaluate(() => navigator.clipboard.readText());
+async function clipboardText(page: UiPage): Promise<string> {
+  return clipboard.read(page);
 }
 
-async function discardChanges(page: Page): Promise<void> {
+async function discardChanges(page: UiPage): Promise<void> {
   await page.click('[data-testid="toolbar-discard-changes"]');
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toHaveCount(0);
 }
@@ -656,7 +659,9 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await gridCell(page, 1, 'name').hover();
   await gridCell(page, 2, 'name').hover();
   await page.mouse.up();
-  await expect(page.locator('[data-testid="grid-cell"].kira-cell-selected')).toHaveCount(3);
+  await expect(page.locator(`[data-testid="grid-cell"]${part('grid-cell-selected')}`)).toHaveCount(
+    3,
+  );
   await expect(gridCell(page, 0, 'name')).toHaveClass(/kira-cell-selected/);
   await expect(gridCell(page, 1, 'name')).toHaveClass(/kira-cell-selected/);
   await expect(gridCell(page, 2, 'name')).toHaveClass(/kira-cell-selected/);
@@ -714,9 +719,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
 
   await rightClick(headerCell(page, 'entity_id'));
   await page.click('[data-testid="menu-item-clear-sort"]');
-  await expect(page.locator('.slick-sort-indicator-asc, .slick-sort-indicator-desc')).toHaveCount(
-    0,
-  );
+  await expect(page.locator(`${part('grid-sort-asc')}, ${part('grid-sort-desc')}`)).toHaveCount(0);
 
   await rightClick(headerCell(page, 'name'));
   await page.click('[data-testid="menu-item-copy-column-name"]');
@@ -737,7 +740,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await page.click('[data-testid="menu-item-show-all-columns"]');
   await expect(headerCell(page, 'entity_id')).toBeVisible();
 
-  await page.evaluate(() => navigator.clipboard.writeText('typed via paste'));
+  await clipboard.write(page, 'typed via paste');
   await gridCell(page, 0, 'name').click();
   await grid.focus();
   await page.keyboard.press(await primaryChord(page, 'v'));
@@ -745,9 +748,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   expect(await cellText(page, 0, 'name')).toBe('typed via paste');
   await discardChanges(page);
 
-  await page.evaluate(() =>
-    navigator.clipboard.writeText('2\t1\tedited last row\n3\t3\tbrand new row'),
-  );
+  await clipboard.write(page, '2\t1\tedited last row\n3\t3\tbrand new row');
   await gridCell(page, 2, 'tenant_id').click();
   await grid.focus();
   await page.keyboard.press(await primaryChord(page, 'v'));
@@ -761,7 +762,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(pastedInsertInputs.nth(2)).toHaveValue('brand new row');
 
   const pastedRow = Number(await pastedInsertRow.getAttribute('data-row'));
-  await page.evaluate(() => navigator.clipboard.writeText('3\t3\tupdated brand new row'));
+  await clipboard.write(page, '3\t3\tupdated brand new row');
   await gutterCell(page, pastedRow).click();
   await grid.focus();
   await page.keyboard.press(await primaryChord(page, 'v'));
@@ -771,7 +772,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(pastedInsertInputs.nth(2)).toHaveValue('updated brand new row');
   await discardChanges(page);
 
-  await page.evaluate(() => navigator.clipboard.writeText('typed via paste menu'));
+  await clipboard.write(page, 'typed via paste menu');
   await rightClick(gridCell(page, 0, 'name'));
   await expect(page.locator('[data-testid="menu-item-paste-shortcut"]')).toHaveText(
     /^(⌘V|Ctrl\+V)$/,
@@ -784,7 +785,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   // Ctrl/Cmd+V inside the open cell editor is the browser's paste, not the grid's spread-down
   // paste: a multi-line clipboard must not stage rows.
   const editorBefore = await cellText(page, 1, 'name');
-  await page.evaluate(() => navigator.clipboard.writeText('line one\nline two'));
+  await clipboard.write(page, 'line one\nline two');
   await gridCell(page, 0, 'name').dblclick();
   const editorInput = page.locator('[data-testid="grid-cell-input"]');
   await expect(editorInput).toBeVisible();
@@ -939,7 +940,7 @@ test('interaction completeness — grid menus, selection, copy/paste, shortcuts'
   await expect(cellEditorPanel).toHaveAttribute('data-cell-key', /:0:name$/);
 
   const SELECT_ALL = process.platform === 'darwin' ? 'Meta+A' : 'Control+A';
-  await cellEditorPanel.locator('.view-lines').click();
+  await cellEditorPanel.locator(part('editor-lines')).click();
   await page.keyboard.press(SELECT_ALL);
   await page.keyboard.type('"Deluxe Widget"');
   await page.keyboard.press(await primaryChord(page, 'Enter'));

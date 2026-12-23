@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeFixture, openBranchRow, openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
@@ -21,7 +22,7 @@ function sessionsWithout(ids: string[], branches: string[] = []) {
   };
 }
 
-async function editedSend(page: Page, text: string): Promise<void> {
+async function editedSend(page: UiPage, text: string): Promise<void> {
   await page.locator(t('ade-dialog-message')).fill(text);
   await page.locator(t('ade-dialog-send')).click();
 }

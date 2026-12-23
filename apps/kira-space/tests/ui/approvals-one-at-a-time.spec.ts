@@ -1,6 +1,8 @@
 import { CHANNEL } from '@shared/protocol/events';
 import { answeredOk, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { studioTest as test } from './fixtures';
 import { dbQueryItem, execRequestItem } from './support/approvalItems';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -39,7 +41,7 @@ test('one item shows at a time, the footer stays put and a long body scrolls', a
   await expect(dialog.locator(t(`approval-item-${request.id}`))).toBeVisible();
   await expect(dialog.locator(t('approvals-position'))).toHaveCount(0);
   await expect.poll(bodyOf).toBe(true);
-  const lines = dialog.locator(t('api-approval-body-text')).locator('.view-line');
+  const lines = dialog.locator(t('api-approval-body-text')).locator(part('editor-line'));
   await expect.poll(() => lines.count()).toBeGreaterThan(12);
   const second = await approve.boundingBox();
   // Labels differ per kind, so the right edge is the stable anchor.

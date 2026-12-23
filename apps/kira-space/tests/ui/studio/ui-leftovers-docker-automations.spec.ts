@@ -1,9 +1,10 @@
-import type { Page } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
 import { replaceCodeEditorText } from '@workbench/testing/ui/codeEditor';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
@@ -22,10 +23,10 @@ async function dockerPage(relaunch: Parameters<typeof setupDocker>[0]) {
   return { page, docker };
 }
 
-const row = (page: Page, name: string) =>
+const row = (page: UiPage, name: string) =>
   page.locator(`[data-testid="docker-row"][data-name="${name}"]`);
 
-async function openLogs(page: Page, docker: Awaited<ReturnType<typeof dockerPage>>['docker']) {
+async function openLogs(page: UiPage, docker: Awaited<ReturnType<typeof dockerPage>>['docker']) {
   await row(page, 'alpha').dblclick();
   await expect(page.locator('[data-testid="docker-logs"]')).toBeVisible();
   await expect.poll(() => docker.calls('LogsOpen').length).toBeGreaterThan(0);

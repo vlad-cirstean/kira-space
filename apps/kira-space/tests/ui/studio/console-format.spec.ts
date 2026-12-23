@@ -1,7 +1,9 @@
-import type { Locator, Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import {
   connectAndExpand,
   connectMongo,
@@ -31,11 +33,11 @@ import {
 } from './support/redisFixture';
 import { openRowMenu } from './support/tree';
 
-async function connectAndExpandPostgres(page: Page, name: string, _color: string): Promise<void> {
+async function connectAndExpandPostgres(page: UiPage, name: string, _color: string): Promise<void> {
   await connectAndExpand(page, name);
 }
 
-async function consoleText(view: Locator): Promise<string> {
+async function consoleText(view: UiLocator): Promise<string> {
   return editorText(view);
 }
 
@@ -100,7 +102,7 @@ test('Query console — Format on unparseable SQL leaves the text untouched', as
   expect(stripText.split('\n')).toHaveLength(1);
   expect(await consoleText(view)).toBe(broken);
 
-  await view.locator('.view-lines').click();
+  await view.locator(part('editor-lines')).click();
   await page.keyboard.type('x');
   await expect(strip).toHaveCount(0);
 });
@@ -264,7 +266,7 @@ test('Query console — Format leaves the caret in the statement it was in, so R
   await expect(view).toBeVisible();
 
   await typeInto(view, page, 'select 1 as a;\nselect 2 as b;\nselect 3 as c;');
-  await expect(view.locator('.view-line')).toHaveCount(3);
+  await expect(view.locator(part('editor-line'))).toHaveCount(3);
 
   // Escape first closes any completion popup, which would steal ArrowUp.
   await page.keyboard.press('Escape');
@@ -308,7 +310,7 @@ test('Query console — Format immediately after typing, then undo, restores the
   await page.click('[data-testid="console-format"]');
   await expect.poll(() => consoleText(view)).toMatch(/^SELECT\n/);
 
-  await view.locator('.view-lines').click();
+  await view.locator(part('editor-lines')).click();
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(() => consoleText(view)).toBe(original);
 });
@@ -342,7 +344,7 @@ test('Query console — Format after an undo reaches the editor even when the re
   await page.click('[data-testid="console-format"]');
   await expect.poll(() => consoleText(view)).toMatch(/^SELECT\n/);
 
-  await view.locator('.view-lines').click();
+  await view.locator(part('editor-lines')).click();
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(() => consoleText(view)).toBe(original);
 

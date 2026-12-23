@@ -1,6 +1,8 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs, createConnection } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -142,7 +144,7 @@ const PORT: PortSnapshot[] = [
 ];
 
 async function editCell(
-  page: import('@playwright/test').Page,
+  page: import('@workbench/testing/ui/driver/api').UiPage,
   row: number,
   column: string,
   value: string,
@@ -193,9 +195,11 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   });
   const diffHost = diffPanel.locator('[data-testid="pending-diff"]');
   await expect(
-    diffHost.locator('.editor.modified .view-line').filter({ hasText: 'edited via UI' }),
+    diffHost
+      .locator(`.editor.modified ${part('editor-line')}`)
+      .filter({ hasText: 'edited via UI' }),
   ).toBeVisible();
-  const diffBox = await diffHost.locator('.monaco-diff-editor').boundingBox();
+  const diffBox = await diffHost.locator(part('diff-editor')).boundingBox();
   expect(diffBox?.height ?? 0).toBeGreaterThan(200);
   await diffPanel.locator('[data-testid="preview-command-view-sql"]').click();
   await expect(diffPanel.locator('[data-testid="pending-diff"]')).toHaveCount(0);
@@ -219,7 +223,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await page.click('[data-testid="toolbar-preview-command"]');
   const previewPanel = page.locator('[data-testid="preview-command-panel"]');
   await expect(previewPanel).toBeVisible();
-  await expect(previewPanel.locator('.monaco-host')).toBeVisible({
+  await expect(previewPanel.locator(part('editor-host'))).toBeVisible({
     timeout: 10_000,
   });
   const previewText = await editorText(previewPanel);
@@ -302,7 +306,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await expect(roConnRow).toBeVisible();
   await roConnRow.click({ button: 'right' });
   await page.click('[data-testid="menu-item-connect"]');
-  await expect(roConnRow.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
+  await expect(roConnRow.locator(part('status-dot'))).toHaveAttribute('data-status', 'connected', {
     timeout: 10_000,
   });
   await roConnRow.locator('[data-testid="tree-twisty"]').click();

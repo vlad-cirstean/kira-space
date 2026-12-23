@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -122,7 +124,7 @@ test('Terminal tab: output scrolled up survives a module round trip', async ({ r
   });
   await page.locator(`[data-testid="repo-row"][data-repo-id="${REPO.id}"]`).click();
   await page.locator(t('tab-strip-new')).click();
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
   const terminalId = await page
     .locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-tab-kind="terminal"]')
     .getAttribute('data-tab-id');
@@ -132,16 +134,20 @@ test('Terminal tab: output scrolled up survives a module round trip', async ({ r
     data: Buffer.from(lines).toString('base64'),
     exited: false,
   });
-  const topLine = () => page.locator('.xterm-rows > div').first().innerText();
+  const topLine = () =>
+    page
+      .locator(`${part('terminal-rows')} > div`)
+      .first()
+      .innerText();
   await expect.poll(topLine).toContain('output line');
   const atBottom = await topLine();
-  await page.locator('.xterm-screen').hover();
+  await page.locator(part('terminal-screen')).hover();
   await page.mouse.wheel(0, -1500);
   await expect.poll(topLine).not.toBe(atBottom);
   const scrolled = await topLine();
 
   await roundTrip(page, 'automations', 'git');
 
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
   await expect.poll(topLine).toBe(scrolled);
 });

@@ -1,8 +1,9 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import type { KeptList } from '@shared/domain/kept';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { defaultSettings } from '../../support/appConstants';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';

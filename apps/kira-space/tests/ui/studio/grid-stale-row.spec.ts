@@ -1,6 +1,7 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -93,7 +94,9 @@ const OVERWRITE_PORT: PortSnapshot[] = [
   },
 ];
 
-async function stageAndCommit(page: import('@playwright/test').Page): Promise<void> {
+async function stageAndCommit(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<void> {
   await connectAndExpand(page, 'Stale DB', 'green');
   await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
   await expect(gridCell(page, 0, 'name')).toBeVisible();

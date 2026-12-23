@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import {
@@ -85,7 +86,7 @@ function control(
   ];
 }
 
-async function openSaved(page: Page, collection: string, item: string) {
+async function openSaved(page: UiPage, collection: string, item: string) {
   await collectionRow(page, collection).locator('[data-testid="tree-twisty"]').click();
   await page.locator(`[data-testid="collection-row"][data-id="${item}"]`).dblclick();
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
@@ -119,7 +120,7 @@ async function sendSaved(
   return { page, sent };
 }
 
-const picker = (page: Page) => page.locator('[data-testid="api-environment-select"]');
+const picker = (page: UiPage) => page.locator('[data-testid="api-environment-select"]');
 
 test('with no environment active the collection default is sent and the status item says so', async ({
   relaunch,

@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import {
   openPortGraph,
@@ -67,7 +69,9 @@ test('contract: the Stashes tab lists the entry an auto-stash leaves', async ({ 
     chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
     results: { ...PICKER_RESULTS, 'stash.list': list },
   });
-  await expect(page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]')).toBeVisible();
+  await expect(
+    page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`),
+  ).toBeVisible();
   await page.locator('[data-testid="branch-trigger"]').click();
   await page.getByRole('button', { name: /^Stashes/ }).click();
   await expect(

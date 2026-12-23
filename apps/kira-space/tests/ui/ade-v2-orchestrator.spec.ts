@@ -1,8 +1,9 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import type { ContractJson } from '@workbench/testing/ui/contract';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeBoard, adeFixture, FIXED_NOW, openPlan, openTask } from './support/adeV2';
 import { seedApprovals } from './support/approvals';
 import { t } from './support/capture';
@@ -57,7 +58,7 @@ const boardSnapshot = (board = orchestratorBoard()): ControlSnapshot => ({
   response: board,
 });
 
-async function openActivity(page: Page, taskId: string): Promise<void> {
+async function openActivity(page: UiPage, taskId: string): Promise<void> {
   await openTask(page, taskId);
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();

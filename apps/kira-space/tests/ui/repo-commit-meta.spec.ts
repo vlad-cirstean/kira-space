@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { scroll, style } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import {
   openCommitDetail,
@@ -45,7 +47,9 @@ test('Show more reveals the full body, trailers, identities and refs, and the pa
 }) => {
   const page = await openCommitDetail(relaunch);
   const meta = page.locator('[data-testid="commit-meta"]');
-  const collapsedHeight = await meta.evaluate((el) => el.clientHeight);
+  const collapsedHeight = await scroll(meta)
+    .read()
+    .then((s) => s.clientHeight);
 
   const toggle = page.locator('[data-testid="meta-body-toggle"]');
   await toggle.click();
@@ -72,10 +76,12 @@ test('Show more reveals the full body, trailers, identities and refs, and the pa
   await expect(page.locator('[data-testid="commit-meta-sha"]')).toHaveText('2222222');
 
   // The meta root grows; the scroll container is the inner body wrapper.
-  const expandedHeight = await meta.evaluate((el) => el.clientHeight);
+  const expandedHeight = await scroll(meta)
+    .read()
+    .then((s) => s.clientHeight);
   expect(expandedHeight).toBeGreaterThan(collapsedHeight);
   const scroller = page.locator('[data-testid="meta-body"]').locator('xpath=..');
-  expect(await scroller.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto');
+  expect(await style(scroller, 'overflow-y')).toBe('auto');
 });
 
 test('the view head and the detail head are Studio 34px toolbars', async ({ relaunch }) => {
@@ -86,7 +92,7 @@ test('the view head and the detail head are Studio 34px toolbars', async ({ rela
   const detailHead = page.locator('[data-testid="detail-head"]');
   await expect(detailHead).toBeVisible();
   for (const head of [viewHead, detailHead]) {
-    expect(await head.evaluate((el) => el.getBoundingClientRect().height)).toBe(34);
+    expect(await head.boundingBox().then((b) => b?.height ?? Number.NaN)).toBe(34);
   }
 });
 

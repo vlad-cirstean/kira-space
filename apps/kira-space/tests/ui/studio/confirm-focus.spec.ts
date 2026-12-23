@@ -4,8 +4,9 @@ import type {
   ConnectionFileDetail,
   ConnectionSecret,
 } from '@shared/domain/connectionConfig';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { postgresConnectionSummary } from './support/postgresFixture';
 

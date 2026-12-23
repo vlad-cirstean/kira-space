@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import {
@@ -13,7 +14,7 @@ import {
 // Contract git-worktree-remove; backend half: flows/gitflow TestWorktreeRemoveInline
 // (worktree_remove_test.go).
 
-const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
+const tid = (page: UiPage, id: string) => page.locator(`[data-testid="${id}"]`);
 
 const WORKTREE = '/tmp/port-repo-wt';
 

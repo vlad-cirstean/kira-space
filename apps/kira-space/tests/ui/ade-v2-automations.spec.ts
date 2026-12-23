@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test';
 import { scriptRunSchema } from '@shared/domain/scriptRuns';
 import { customScriptSchema } from '@shared/domain/scripts';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeCard as card, openPlan, SCRIPTS, SMART, selectTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -107,7 +108,7 @@ function withBase(...extra: ControlSnapshot[]): ControlSnapshot[] {
   return [...BASE.filter((e) => !over.has(e.channel)), ...extra];
 }
 
-async function rightClick(page: Page, taskId: string): Promise<void> {
+async function rightClick(page: UiPage, taskId: string): Promise<void> {
   await page.locator(card(taskId)).click({ button: 'right', position: { x: 60, y: 30 } });
 }
 

@@ -1,6 +1,8 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { scroll } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy } from './support/clipboard';
 import {
@@ -23,11 +25,11 @@ const CAPTURE_MS = 60_000;
 type Json = Record<string, any>;
 
 const TITLES = ['#1 Errors by service', '#2 Share of 5xx', '#3 Checkout flow', '#4 Pay call'];
-const tab = (page: Page, n: number) =>
+const tab = (page: UiPage, n: number) =>
   page.locator('[data-testid="tab"]', { hasText: TITLES[n - 1] });
-const markdown = (page: Page) => page.locator('[data-testid="proof-markdown"]');
-const diagram = (page: Page) => markdown(page).locator('[data-testid="proof-diagram"]');
-const stepReady = (page: Page) =>
+const markdown = (page: UiPage) => page.locator('[data-testid="proof-markdown"]');
+const diagram = (page: UiPage) => markdown(page).locator('[data-testid="proof-diagram"]');
+const stepReady = (page: UiPage) =>
   expect(page.locator('[data-testid="proof-step"][data-ready="true"]').first()).toBeVisible();
 const viewStateCalls = (log: { channel: string; args: unknown }[]) =>
   log.filter((c) => c.channel === IPC.proofSetViewState).map((c) => c.args as Json);
@@ -48,7 +50,7 @@ const LONG = Array.from({ length: 120 }, (_, i) => `Paragraph ${i + 1}.`).join('
 async function open(
   relaunch: (
     o: Json,
-  ) => Promise<{ window: Page; control: { log(): { channel: string; args: unknown }[] } }>,
+  ) => Promise<{ window: UiPage; control: { log(): { channel: string; args: unknown }[] } }>,
   url: string,
   extra: ControlSnapshot[] = [],
   patches: Record<number, Json> = {},
@@ -181,9 +183,7 @@ test('contract: scroll persists and restores', async ({ relaunch, uiServer }) =>
   });
   await tab(page, 1).click();
   await expect(markdown(page)).toContainText('Paragraph 120.');
-  await markdown(page).evaluate((el) => {
-    el.scrollTop = 300;
-  });
+  await scroll(markdown(page)).to({ top: 300 });
   await expect.poll(() => viewStateCalls(control.log()).at(-1)?.state.resultScrollTop).toBe(300);
 
   const { window: reloaded } = await relaunch({
@@ -195,7 +195,11 @@ test('contract: scroll persists and restores', async ({ relaunch, uiServer }) =>
   await openProofWindow(reloaded, uiServer.url);
   await stepReady(reloaded);
   await expect
-    .poll(() => markdown(reloaded).evaluate((el) => el.scrollTop))
+    .poll(() =>
+      scroll(markdown(reloaded))
+        .read()
+        .then((s) => s.top),
+    )
     .toBe(saved?.resultScrollTop);
 });
 

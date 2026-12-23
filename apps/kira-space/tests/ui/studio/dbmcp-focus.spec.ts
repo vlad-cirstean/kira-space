@@ -1,5 +1,6 @@
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { defaultSettings } from '../../support/appConstants';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openSettings } from './support/settings';

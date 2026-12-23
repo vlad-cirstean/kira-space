@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { type AdeBoardFx, adeBoard, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -77,7 +79,7 @@ test('Task tab shows no handover; Notes lists the draft; an edit sends UpdateHan
   await expect(list.locator(t('ade-note-row')).first()).toContainText(notes[0]?.body ?? '');
 
   await list.locator(t('ade-note-row')).first().locator(t('ade-handover-edit')).click();
-  await list.locator(t('ade-handover-text')).locator('.ProseMirror').fill('Corrected note.');
+  await list.locator(t('ade-handover-text')).locator(part('rich-editor')).fill('Corrected note.');
   await list.locator(t('ade-handover-save')).click();
   await expect.poll(() => calls(control, IPC.adeTaskUpdateHandover)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskUpdateHandover)[0]?.args).toEqual({

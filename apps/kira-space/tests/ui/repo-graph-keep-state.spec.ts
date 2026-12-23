@@ -1,6 +1,9 @@
-import type { Page } from '@playwright/test';
-import { defaultSettings } from '../../frontend/src/state/settingsDomain';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { scroll } from '@workbench/testing/ui/driver/web';
+import { defaultSettings } from '../support/appConstants';
+import { test } from './fixtures';
 import { freezeClock, runCoalesceWindow } from './support/clock';
 import { gitStreamEmit, gitStreamRequests } from './support/gitStreamMock';
 import {
@@ -21,9 +24,10 @@ import type { ControlSnapshot } from './support/types';
 // scroll or selection.
 
 const grid = '[data-testid="commit-grid"]';
-const row = (p: Page, n: number) => p.locator(`${grid} .slick-row[data-row="${n}"]`);
-const viewport = (p: Page) => p.locator(`${grid} .slick-viewport-top.slick-viewport-left`);
-const count = async (p: Page, method: string) =>
+const row = (p: UiPage, n: number) => p.locator(`${grid} ${part('grid-row')}[data-row="${n}"]`);
+const viewport = (p: UiPage) =>
+  p.locator(`${grid} ${part('grid-viewport-top')}.slick-viewport-left`);
+const count = async (p: UiPage, method: string) =>
   (await gitStreamRequests(p)).filter((m) => m === method).length;
 
 const CONTROL: ControlSnapshot[] = [
@@ -45,7 +49,7 @@ async function boot(
   relaunch: Relaunch,
   extra: Record<string, unknown> = {},
   control: ControlSnapshot[] = CONTROL,
-): Promise<Page> {
+): Promise<UiPage> {
   const page = await openPortGraphWithFile(relaunch, {
     chunks: singleRowChunks(manyRows(300)),
     results: { 'refs.list': refsAtTip(manyRowShas(0)), ...extra },
@@ -62,13 +66,13 @@ async function boot(
   return page;
 }
 
-async function openFileTab(page: Page): Promise<void> {
+async function openFileTab(page: UiPage): Promise<void> {
   await repoTab(page, 'repo-file').click();
   await expect(page.locator('[data-testid="repo-file-editor"]')).toBeVisible();
   await expect(page.locator('[data-testid="repo-graph-host"]')).toBeHidden();
 }
 
-const tag = (p: Page) =>
+const tag = (p: UiPage) =>
   p.locator(grid).evaluate((el) => {
     (el as HTMLElement).dataset.p342 = 'kept';
   });
@@ -78,13 +82,19 @@ test('opening a file and returning keeps the graph mounted with scroll and selec
 }) => {
   const page = await boot(relaunch);
   const errors = trackErrors(page);
-  await viewport(page).evaluate((el) => {
-    el.scrollTop = 2000;
-  });
-  await expect.poll(() => viewport(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(1500);
-  const saved = await viewport(page).evaluate((el) => el.scrollTop);
-  const selected = page.locator(`${grid} .slick-row[aria-selected="true"]`);
-  const visibleRow = page.locator(`${grid} .slick-row`).nth(3);
+  await scroll(viewport(page)).to({ top: 2000 });
+  await expect
+    .poll(() =>
+      scroll(viewport(page))
+        .read()
+        .then((s) => s.top),
+    )
+    .toBeGreaterThan(1500);
+  const saved = await scroll(viewport(page))
+    .read()
+    .then((s) => s.top);
+  const selected = page.locator(`${grid} ${part('grid-row')}[aria-selected="true"]`);
+  const visibleRow = page.locator(`${grid} ${part('grid-row')}`).nth(3);
   await visibleRow.click();
   await expect(selected.first()).toBeVisible();
   await tag(page);
@@ -102,9 +112,17 @@ test('opening a file and returning keeps the graph mounted with scroll and selec
   expect(await count(page, 'graph.stream')).toBe(before.stream);
   expect(await count(page, 'graph.refresh')).toBe(before.refresh);
   await expect
-    .poll(async () => Math.abs((await viewport(page).evaluate((el) => el.scrollTop)) - saved), {
-      timeout: 5000,
-    })
+    .poll(
+      async () =>
+        Math.abs(
+          (await scroll(viewport(page))
+            .read()
+            .then((s) => s.top)) - saved,
+        ),
+      {
+        timeout: 5000,
+      },
+    )
     .toBeLessThanOrEqual(28);
   await expect(selected.first()).toBeVisible();
   await expect(page.locator('[data-testid="boot-error"]')).toHaveCount(0);
@@ -125,11 +143,11 @@ test('"Open in graph" from a file scrolls the hidden graph to the commit once sh
   await repoTab(page, 'repo-file').click();
   const editor = page.locator('[data-testid="repo-file-editor"]');
   await expect(editor).toBeVisible();
-  await editor.locator('.view-lines').click();
+  await editor.locator(part('editor-lines')).click();
   await page.keyboard.press('ArrowDown');
   // The reveal action is a no-op until the cursor line's blame has resolved. The keyboard opens
   // the menu: a right-click moves the cursor and restarts the blame lookup.
-  await expect(editor.locator('.kira-blame-inline')).toContainText('Fake Author');
+  await expect(editor.locator(part('editor-blame'))).toContainText('Fake Author');
   await page.keyboard.press('Shift+F10');
   const reveal = page.getByText('Open blame commit in graph');
   // Hover first: a click straight after the menu opens is dropped under load.
@@ -137,8 +155,16 @@ test('"Open in graph" from a file scrolls the hidden graph to the commit once sh
   await reveal.click();
 
   await expect(page.locator('[data-testid="repo-graph-host"]')).toBeVisible();
-  await expect(page.locator(`${grid} .slick-row[aria-selected="true"]`).first()).toBeInViewport();
-  await expect.poll(() => viewport(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(5000);
+  await expect(
+    page.locator(`${grid} ${part('grid-row')}[aria-selected="true"]`).first(),
+  ).toBeInViewport();
+  await expect
+    .poll(() =>
+      scroll(viewport(page))
+        .read()
+        .then((s) => s.top),
+    )
+    .toBeGreaterThan(5000);
 });
 
 test('switching to the ADE module and back keeps the graph mounted', async ({ relaunch }) => {
@@ -171,7 +197,7 @@ test('a date-format change applies to the already-mounted graph', async ({ relau
   const detail = page.locator('[data-testid="detail-region"]');
   await page.keyboard.press('Escape');
   await expect(detail).toHaveCount(0);
-  const date = row(page, 0).locator('.kira-cell-date').first();
+  const date = row(page, 0).locator(part('grid-cell-date')).first();
   const relative = await date.innerText();
 
   await page.locator('[data-testid="open-settings"]').click();
@@ -235,7 +261,10 @@ test('opening a file and returning keeps the commit detail pane open', async ({ 
   const page = await boot(relaunch);
   const errors = trackErrors(page);
   const detail = page.locator('[data-testid="detail-region"]');
-  await page.locator(`${grid} .slick-row`).nth(3).click();
+  await page
+    .locator(`${grid} ${part('grid-row')}`)
+    .nth(3)
+    .click();
   await expect(detail).toBeVisible();
   await detail.evaluate((el) => {
     (el as HTMLElement).dataset.p343 = 'kept';

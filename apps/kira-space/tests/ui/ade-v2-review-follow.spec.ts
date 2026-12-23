@@ -1,5 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, reviewTest } from './fixtures';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { reviewTest } from './fixtures';
 import { contract } from './support/contract';
 import { openDiffWindow, type Relaunch, t } from './support/reviewHunkDiff';
 
@@ -18,19 +20,20 @@ const reads = (order: ('a' | 'b')[]) => ({
 const open = (relaunch: Relaunch, order: ('a' | 'b')[]) =>
   openDiffWindow(relaunch, FILES, { 'file.read': reads(order) });
 
-const tree = (page: Page) => page.locator(t('review-files-tree'));
-const row = (page: Page, name: string) => tree(page).locator(t('file-tree-row'), { hasText: name });
-const scroller = (page: Page) => tree(page).locator('[role="tree"]');
+const tree = (page: UiPage) => page.locator(t('review-files-tree'));
+const row = (page: UiPage, name: string) =>
+  tree(page).locator(t('file-tree-row'), { hasText: name });
+const scroller = (page: UiPage) => tree(page).locator('[role="tree"]');
 
-async function inView(page: Page, target: Locator): Promise<boolean> {
+async function inView(page: UiPage, target: UiLocator): Promise<boolean> {
   const [box, area] = await Promise.all([target.boundingBox(), scroller(page).boundingBox()]);
   if (!box || !area) return false;
   return box.y >= area.y - 1 && box.y + box.height <= area.y + area.height + 1;
 }
-const expectInView = (page: Page, target: Locator) =>
+const expectInView = (page: UiPage, target: UiLocator) =>
   expect.poll(() => inView(page, target)).toBe(true);
 
-const scrollTree = (page: Page, to: 'top' | 'bottom') =>
+const scrollTree = (page: UiPage, to: 'top' | 'bottom') =>
   scroller(page).evaluate((el, edge) => {
     el.scrollTop = edge === 'top' ? 0 : el.scrollHeight;
   }, to);
@@ -44,12 +47,12 @@ reviewTest('next and previous change reveal the file in the list', async ({ rela
   await scrollTree(page, 'top');
   const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
   const next = page.locator(t('repo-diff-next-change'));
-  await expect(modified.locator('.view-lines')).toContainText('CHANGED 20');
+  await expect(modified.locator(part('editor-lines'))).toContainText('CHANGED 20');
 
   await next.click();
   await next.click();
   await next.click();
-  await expect(modified.locator('.view-lines')).toContainText('CHANGED 60');
+  await expect(modified.locator(part('editor-lines'))).toContainText('CHANGED 60');
   await expect(row(page, 'zz')).toHaveAttribute('aria-expanded', 'true');
   await expect(row(page, 'b.txt')).toHaveAttribute('aria-selected', 'true');
   await expect(row(page, 'a.txt')).toHaveAttribute('aria-selected', 'false');
@@ -59,7 +62,7 @@ reviewTest('next and previous change reveal the file in the list', async ({ rela
   const previous = page.locator(t('repo-diff-prev-change'));
   await previous.click();
   await previous.click();
-  await expect(modified.locator('.view-lines')).toContainText('CHANGED 20');
+  await expect(modified.locator(part('editor-lines'))).toContainText('CHANGED 20');
   await expect(row(page, 'a.txt')).toHaveAttribute('aria-selected', 'true');
   await expectInView(page, row(page, 'a.txt'));
 });

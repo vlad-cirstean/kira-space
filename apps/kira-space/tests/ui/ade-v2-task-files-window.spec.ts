@@ -1,5 +1,8 @@
-import type { Page } from '@playwright/test';
-import { expect, taskFilesWindowTest, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { style } from '@workbench/testing/ui/driver/web';
+import { taskFilesWindowTest, test } from './fixtures';
 import {
   adeFixture,
   BAND_RGB,
@@ -118,7 +121,7 @@ test('a task with no repo row shows no Files button', async ({ relaunch }) => {
   await expect(page.locator(t('ade-panel-files'))).toHaveCount(0);
 });
 
-async function moreMenuIds(page: Page): Promise<string[]> {
+async function moreMenuIds(page: UiPage): Promise<string[]> {
   await page.locator(t('ade-panel-more')).click();
   await expect(page.locator(t('context-menu'))).toBeVisible();
   return page
@@ -204,8 +207,11 @@ taskFilesWindowTest(
     await expect(page.locator(t('ade-plan'))).toHaveCount(0);
     // The title bar sits on the task band; no colour line under it.
     const band = page.locator(t('ade-task-band'));
-    expect(BAND_RGB).toContain(await band.evaluate((el) => getComputedStyle(el).backgroundColor));
-    await expect(page.locator('.wails-drag')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    expect(BAND_RGB).toContain(await style(band, 'background-color'));
+    await expect(page.locator(part('title-drag'))).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    );
     await expect(page.locator(t('ade-task-line'))).toHaveCount(0);
   },
 );

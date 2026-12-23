@@ -1,6 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { installDockerMocks } from '../../../../../packages/docker-ui/src/testing/ui/dockerMock';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { modeTab } from './support/apiMode';
 import { container, containerDetail, type Json } from './support/dockerFixture';
@@ -50,7 +51,7 @@ interface Setup {
 
 /** Adds a key/value row to `section` and fills the new row, not the previous last one. */
 async function addKeyedRow(
-  page: Page,
+  page: UiPage,
   section: string,
   prefix: string,
   key: string,
@@ -116,7 +117,7 @@ async function setup(
   return { page, docker, state };
 }
 
-async function openEdit(page: Page, name = 'kira-flow-edit'): Promise<void> {
+async function openEdit(page: UiPage, name = 'kira-flow-edit'): Promise<void> {
   await modeTab(page, 'docker').click();
   await expect(page.locator('[data-testid="docker-panel"]')).toBeVisible();
   await page.locator(`[data-testid="docker-row"][data-name="${name}"]`).click();
@@ -124,10 +125,10 @@ async function openEdit(page: Page, name = 'kira-flow-edit'): Promise<void> {
   await expect(page.locator('[data-testid="docker-edit-inplace"]')).toBeVisible();
 }
 
-const tid = (page: Page, id: string): Locator => page.locator(`[data-testid="${id}"]`);
-const field = (page: Page, id: string): Locator => tid(page, `docker-edit-field-${id}`);
+const tid = (page: UiPage, id: string): UiLocator => page.locator(`[data-testid="${id}"]`);
+const field = (page: UiPage, id: string): UiLocator => tid(page, `docker-edit-field-${id}`);
 
-async function showTab(page: Page, tab: 'inplace' | 'recreate'): Promise<void> {
+async function showTab(page: UiPage, tab: 'inplace' | 'recreate'): Promise<void> {
   await tid(page, `docker-edit-tab-${tab}`).click();
   await expect(tid(page, `docker-edit-section-${tab}`)).toBeVisible();
 }

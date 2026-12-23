@@ -1,7 +1,9 @@
-import type { Locator, Page } from '@playwright/test';
 import { defaultLayout } from '@shared/domain/layout';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import { installDockerMocks } from '../../../../packages/docker-ui/src/testing/ui/dockerMock';
-import { expect, studioTest, test } from './fixtures';
+import { studioTest, test } from './fixtures';
 import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { PG_CONN } from './studio/support/copyScenarios';
 import { openExecPane, settingsWith } from './studio/support/execPane';
@@ -94,11 +96,16 @@ test('the menu find event focuses the open diff find widget', async ({ relaunch 
   });
   await page.locator(`${t('repo-row')}[data-repo-id="${REPO.id}"]`).click();
   await expect(page.locator(t('repo-diff-editor'))).toBeVisible();
-  await expect(page.locator('.monaco-diff-editor .monaco-editor').first()).toBeVisible();
-  await page.locator('.monaco-diff-editor .monaco-editor').first().click();
+  await expect(page.locator(`${part('diff-editor')} ${part('editor')}`).first()).toBeVisible();
+  await page
+    .locator(`${part('diff-editor')} ${part('editor')}`)
+    .first()
+    .click();
   await waitForWailsListener(page, IPC.viewFind);
   await emitWailsEvent(page, IPC.viewFind, undefined);
-  await expect(page.locator('.monaco-editor .find-widget.visible').first()).toBeVisible();
+  await expect(
+    page.locator(`${part('editor')} ${part('find-widget')}.visible`).first(),
+  ).toBeVisible();
 });
 
 test('the ADE panel width comes back from the stored layout', async ({ relaunch }) => {
@@ -210,7 +217,7 @@ studioTest.describe('databases module', () => {
     relaunch: Relaunch,
     handlers: Record<string, (args: unknown) => unknown>,
     control: readonly ControlSnapshot[] = [],
-  ): Promise<Page> {
+  ): Promise<UiPage> {
     const { window: page } = await relaunch({ control });
     await installDockerMocks(page, {
       bridgePkg: BRIDGE_PKG,
@@ -366,7 +373,8 @@ studioTest.describe('databases module', () => {
     await expect(collections.locator('button')).toHaveCount(0);
   });
 
-  const icon = (el: Locator, name: string) => expect(el.locator(`.codicon-${name}`)).toBeVisible();
+  const icon = (el: UiLocator, name: string) =>
+    expect(el.locator(`.codicon-${name}`)).toBeVisible();
 
   studioTest('delete is trash in the connection menu', async ({ relaunch }) => {
     const { window: page } = await relaunch({

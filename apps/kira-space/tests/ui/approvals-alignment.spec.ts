@@ -1,7 +1,10 @@
-import type { Locator, Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest, test } from './fixtures';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { settle, style } from '@workbench/testing/ui/driver/web';
+import { studioTest, test } from './fixtures';
 import { FIXED_NOW, openPlan } from './support/adeV2';
 import { box, left, near, right, TOL } from './support/approvalGeometry';
 import { seedApprovals } from './support/approvals';
@@ -13,13 +16,13 @@ import { IPC } from './support/ipcChannels';
 
 const t = (id: string) => `[data-testid="${id}"]`;
 
-const midY = async (l: Locator) => {
+const midY = async (l: UiLocator) => {
   const b = await box(l);
   return b.y + b.height / 2;
 };
 // The alphabetic baseline of an element's first text line, measured with a zero-size inline-block
 // probe.
-async function baseline(l: Locator): Promise<number> {
+async function baseline(l: UiLocator): Promise<number> {
   return l.evaluate((el) => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     let text: Text | null = null;
@@ -368,7 +371,7 @@ function kubectlResponse(id: string): ApprovalItem {
   );
 }
 
-async function show(page: Page, item: ApprovalItem) {
+async function show(page: UiPage, item: ApprovalItem) {
   await pushApprovals(page, [item]);
   const dialog = page.locator(t('approvals-dialog'));
   await expect(dialog.locator(t(`approval-item-${item.id}`))).toBeVisible();
@@ -377,10 +380,10 @@ async function show(page: Page, item: ApprovalItem) {
     await expect(page.locator(t('db-mcp-preview-row')).first()).toBeVisible();
   if (item.kind === 'exec.response')
     await expect(page.locator(t('exec-review-result'))).toBeVisible();
-  await page.waitForTimeout(500);
+  await settle(page, 'REASON?', 500);
 }
 
-async function checkItems(page: Page, items: ApprovalItem[]) {
+async function checkItems(page: UiPage, items: ApprovalItem[]) {
   // Accumulators live for one call (one viewport): sharing them across tests mixes viewports.
   const acc = { approveRights: [] as number[], dtX: [] as number[], ddX: [] as number[] };
   for (const it of items) {
@@ -390,7 +393,7 @@ async function checkItems(page: Page, items: ApprovalItem[]) {
 }
 
 async function checkItem(
-  page: Page,
+  page: UiPage,
   { approveRights, dtX, ddX }: { approveRights: number[]; dtX: number[]; ddX: number[] },
 ) {
   const dialog = page.locator(t('approvals-dialog'));
@@ -503,7 +506,7 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
     const dialog = page.locator(t('approvals-dialog'));
     await show(page, byId('db.query:1'));
     await expect(dialog).toBeVisible();
-    await expect(dialog.locator('.view-line').first()).toBeVisible();
+    await expect(dialog.locator(part('editor-line')).first()).toBeVisible();
     await checkItems(page, items);
 
     const titleX = await left(dialog.locator('[data-slot="dialog-title"]'));
@@ -511,11 +514,13 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
     const item = (id: string) => dialog.locator(t(`approval-item-${id}`));
 
     // A8: tabs right column
-    async function checkTabs(it: Locator) {
+    async function checkTabs(it: UiLocator) {
       const tabs = it.locator('[data-slot="secondary-tabs"]');
       const framed = await box(it.locator('[data-approval-box]:has([data-slot="secondary-tabs"])'));
       near(await right(tabs), framed.x + framed.width - 13, 'tabs right vs box inner right');
-      const first = it.locator('.view-line, [data-testid="db-mcp-preview-column"]').first();
+      const first = it
+        .locator(`${part('editor-line')}, [data-testid="db-mcp-preview-column"]`)
+        .first();
       near(await midY(tabs), await midY(first), 'tabs centre vs first line');
       const content = it
         .locator('[data-testid="db-mcp-approval-statement"], [data-testid="db-mcp-preview-table"]')
@@ -523,9 +528,9 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
       expect(await left(tabs)).toBeGreaterThanOrEqual((await right(content)) - TOL);
     }
     // A11: flush editor
-    async function checkFlush(it: Locator) {
+    async function checkFlush(it: UiLocator) {
       const colours = await it
-        .locator('.monaco-editor, .monaco-editor-background')
+        .locator(`${part('editor')}, .monaco-editor-background`)
         .evaluateAll((els) =>
           els.map((e) => `${e.className}=${getComputedStyle(e).backgroundColor}`),
         );
@@ -533,23 +538,26 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
         colours.filter((c) => !c.endsWith('=rgba(0, 0, 0, 0)')),
         'opaque editor layers',
       ).toEqual([]);
-      const margin = it.locator('.monaco-editor .margin').first();
+      const margin = it.locator(`${part('editor')} .margin`).first();
       if (await margin.count()) expect((await box(margin)).width).toBeLessThanOrEqual(TOL);
     }
 
     await show(page, byId('db.query:1'));
     const q1 = item('db.query:1');
-    near(await left(q1.locator('.view-line').first()), indent, 'query code x');
+    near(await left(q1.locator(part('editor-line')).first()), indent, 'query code x');
     await checkTabs(q1);
     await checkFlush(q1);
     const stmt = q1.locator(t('db-mcp-approval-statement'));
-    const fontSize = await q1
-      .locator('.view-line')
-      .first()
-      .evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-    const lines = await q1.locator('.view-line').count();
+    const fontSize = await style(q1.locator(part('editor-line')).first(), 'font-size').then(
+      Number.parseFloat,
+    );
+    const lines = await q1.locator(part('editor-line')).count();
     near((await box(stmt)).height, lines * Math.round(1.5 * fontSize), 'statement height');
-    near((await box(q1.locator('.view-line').first())).y, (await box(stmt)).y, 'first line top');
+    near(
+      (await box(q1.locator(part('editor-line')).first())).y,
+      (await box(stmt)).y,
+      'first line top',
+    );
 
     await show(page, byId('exec.run:6'));
     const kube = item('exec.run:6');
@@ -574,7 +582,7 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
     await show(page, byId('exec.run:5'));
     const api = item('exec.run:5');
     near(await left(api.locator(t('api-approval-url'))), indent, 'curl url x');
-    near(await left(api.locator('.view-line').first()), indent, 'curl body x');
+    near(await left(api.locator(part('editor-line')).first()), indent, 'curl body x');
     near(
       await left(api.locator(t('approval-more'))),
       await left(api.locator(t('api-approval-headers'))),
@@ -590,11 +598,9 @@ studioTest.describe('approval dialog alignment (Studio)', () => {
     await show(page, byId('db.query:1'));
     // A7: countdown width stays put across ticks
     const cd = item('db.query:1').locator(t('approval-countdown'));
-    expect(await cd.evaluate((e) => getComputedStyle(e).fontVariantNumeric)).toContain(
-      'tabular-nums',
-    );
+    expect(await style(cd, 'font-variant-numeric')).toContain('tabular-nums');
     const w1 = (await box(cd)).width;
-    await page.waitForTimeout(1200);
+    await settle(page, 'REASON?', 1200);
     near((await box(cd)).width, w1, 'countdown width across ticks');
   });
 });

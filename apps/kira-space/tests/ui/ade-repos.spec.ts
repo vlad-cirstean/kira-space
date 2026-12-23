@@ -1,6 +1,7 @@
 import { type RepoSummary, repoSummarySchema } from '@shared/domain/repo';
 import { replaceCodeEditorText } from '@workbench/testing/ui/codeEditor';
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeFixture, adeV2Control, hueBand, openAdeRepos, type openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';

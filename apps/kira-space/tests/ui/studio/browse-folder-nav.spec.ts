@@ -1,9 +1,10 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
 } from '../../ipc/redis/redis.fixture';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { openRedisBrowse, REDIS_DB0 } from './support/redisFixture';
 import { BUCKET_PATH, OBJECT_PATH, openS3Browse, s3Control } from './support/s3Fixture';
 
@@ -14,11 +15,11 @@ const USER1_NS = `${USER_NS}/namespace:1`;
 const BIGHASH = `${USER1_NS}/key:user%3A1%3Abighash`;
 const PREFIX_LOGS = `${BUCKET_PATH}/prefix:logs`;
 
-const browse = (page: Page) => page.locator('[data-testid="browse-view"]');
-const row = (page: Page, path: string) =>
+const browse = (page: UiPage) => page.locator('[data-testid="browse-view"]');
+const row = (page: UiPage, path: string) =>
   browse(page).locator(`[data-testid="browse-row"][data-path="${path}"]`);
 
-async function expectNavIntact(page: Page, leaf: string): Promise<void> {
+async function expectNavIntact(page: UiPage, leaf: string): Promise<void> {
   await expect(browse(page)).toBeVisible();
   await expect(page.locator('[data-testid="browse-list-head"]')).toBeVisible();
   await expect(row(page, leaf)).toHaveAttribute('aria-selected', 'true');

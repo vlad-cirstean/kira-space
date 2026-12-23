@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { FIXED_NOW, openPlan, openTask } from './support/adeV2';
 import { seedApprovals } from './support/approvals';
 import { pick } from './support/branchMenu';
@@ -36,14 +37,14 @@ function item(): ApprovalItem {
   return liveItem(it, 1800, FIXED_NOW);
 }
 
-async function box(page: Page, selector: string): Promise<Box> {
+async function box(page: UiPage, selector: string): Promise<Box> {
   const b = await page.locator(selector).first().boundingBox();
   if (!b) throw new Error(`no box for ${selector}`);
   return b;
 }
 
 // Sonner's enter animation moves the toast; wait until its box stops changing.
-async function settledToast(page: Page): Promise<Box> {
+async function settledToast(page: UiPage): Promise<Box> {
   let prev = '';
   await expect
     .poll(async () => {
@@ -56,13 +57,13 @@ async function settledToast(page: Page): Promise<Box> {
   return box(page, '[data-sonner-toast]');
 }
 
-const titlebarBottom = async (page: Page) => {
+const titlebarBottom = async (page: UiPage) => {
   const b = await page.locator(t('titlebar-app-title')).locator('..').boundingBox();
   if (!b) throw new Error('no title bar');
   return b.y + b.height;
 };
 
-async function holdToast(page: Page) {
+async function holdToast(page: UiPage) {
   await openTask(page, 'T_cart');
   await pick(page, 'b_cart', 'ade-task-branch-remove');
   const toast = page.locator('[data-sonner-toast]');

@@ -1,5 +1,6 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
-import { expect, test } from './fixtures';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -61,7 +62,7 @@ const device = {
   canAgentInput: false,
 };
 
-async function openPane(window: import('@playwright/test').Page): Promise<void> {
+async function openPane(window: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
   await emitWailsEvent(window, IPC.openSettings, undefined);
   await window.locator('[data-testid="settings-section-Mobile access"]').click();
 }

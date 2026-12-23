@@ -1,7 +1,8 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { statementTimeoutEnforcementOf } from '@shared/domain/dbmcp';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { openConnectionTab } from './support/connectionForm';
 
@@ -40,9 +41,9 @@ async function openTimeoutTab(
   return page;
 }
 
-const field = (page: import('@playwright/test').Page) =>
+const field = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator('[data-testid="connection-mcp-timeout"]');
-const enforcement = (page: import('@playwright/test').Page) =>
+const enforcement = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator('[data-testid="connection-mcp-timeout-enforcement"]');
 
 test('the field defaults to 10 and states what a hit does', async ({ relaunch }) => {

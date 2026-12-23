@@ -1,6 +1,9 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { dbOp } from '../support/dbOps';
 import { IPC } from '../support/ipcChannels';
 import { connectFirst, createConnection } from './support/connect';
@@ -36,7 +39,7 @@ const CONTROL: ControlSnapshot[] = [
   { channel: IPC.opsRecent, response: [dbOp(OP_RECORD)] },
 ];
 
-async function connectAndOpenGrid(page: Page): Promise<void> {
+async function connectAndOpenGrid(page: UiPage): Promise<void> {
   await createConnection(page, 'mariadb', 'FontRoles');
 
   await connectFirst(page);
@@ -49,7 +52,7 @@ async function connectAndOpenGrid(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="grid-row"]').first()).toBeVisible({ timeout: 15_000 });
 }
 
-function rootFontVar(page: Page, name: string): Promise<string> {
+function rootFontVar(page: UiPage, name: string): Promise<string> {
   return page.evaluate(
     (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(),
     name,
@@ -58,11 +61,8 @@ function rootFontVar(page: Page, name: string): Promise<string> {
 
 // Compare an element's computed family against another real element's, so both sides serialise the
 // same way.
-function computedFontFamily(page: Page, selector: string): Promise<string> {
-  return page
-    .locator(selector)
-    .first()
-    .evaluate((el) => getComputedStyle(el).fontFamily);
+function computedFontFamily(page: UiPage, selector: string): Promise<string> {
+  return style(page.locator(selector).first(), 'font-family');
 }
 
 test('font-roles — data surfaces render in the data font, not the interface font (F6)', async ({
@@ -81,19 +81,14 @@ test('font-roles — data surfaces render in the data font, not the interface fo
   await page.click('[data-testid="menu-item-open-console"]');
   const sqlConsole = page.locator('[data-testid="console-view"]');
   await expect(sqlConsole).toBeVisible();
-  const cmFont = await sqlConsole
-    .locator('.view-lines')
-    .first()
-    .evaluate((el) => getComputedStyle(el).fontFamily);
+  const cmFont = await style(sqlConsole.locator(part('editor-lines')).first(), 'font-family');
   expect(cmFont.startsWith(dataFont)).toBe(true);
   expect(cmFont).not.toBe(uiFont);
 
   await page.click('[data-testid="toggle-operations-panel"]');
   const opRow = page.locator('[data-testid="op-row"]').first();
   await expect(opRow).toBeVisible();
-  const opMonoFont = await opRow
-    .locator('[data-testid="op-time-cell"]')
-    .evaluate((el) => getComputedStyle(el).fontFamily);
+  const opMonoFont = await style(opRow.locator('[data-testid="op-time-cell"]'), 'font-family');
   expect(opMonoFont).toBe(dataFont);
   expect(opMonoFont).not.toBe(uiFont);
 });

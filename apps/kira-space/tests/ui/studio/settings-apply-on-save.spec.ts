@@ -1,24 +1,22 @@
-import type { Page } from '@playwright/test';
-import {
-  defaultSettings,
-  defaultSettings as spaceDefaults,
-} from '../../../frontend/src/state/settingsDomain';
-import { expect, studioTest as test } from '../fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { defaultSettings, defaultSettings as spaceDefaults } from '../../support/appConstants';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { openSettings } from './support/settings';
 
 // A settings change is observable via the CSS custom property applyAppearance() writes:
 // --kira-row-height.
 
-function dialog(page: Page) {
+function dialog(page: UiPage) {
   return page.locator('[data-testid="settings-dialog"]');
 }
 
-function densityButton(page: Page, density: 'compact' | 'comfortable') {
+function densityButton(page: UiPage, density: 'compact' | 'comfortable') {
   return dialog(page).locator(`[data-testid="settings-appearance-rowDensity-${density}"]`);
 }
 
-function rowHeightVar(page: Page): Promise<string> {
+function rowHeightVar(page: UiPage): Promise<string> {
   return page.evaluate(() => document.documentElement.style.getPropertyValue('--kira-row-height'));
 }
 

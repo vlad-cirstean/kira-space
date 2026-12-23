@@ -1,5 +1,8 @@
-import type { Page } from '@playwright/test';
-import { expect, studioTest as test } from '../fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { scroll, settle, style } from '@workbench/testing/ui/driver/web';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { installClipboardSpy } from './support/clipboard';
@@ -25,14 +28,14 @@ import {
 // A capture clones thousands of styled nodes; headless WebKit takes seconds per tab.
 const CAPTURE_MS = 60_000;
 
-const copiedImageCount = (page: Page) =>
+const copiedImageCount = (page: UiPage) =>
   page.evaluate(
     () => (window as unknown as { __clipboardImages: Blob[] }).__clipboardImages.length,
   );
 
-const tabTitles = (page: Page) =>
+const tabTitles = (page: UiPage) =>
   page.locator('[data-testid="proof-tabs"] [data-testid="tab"]').allInnerTexts();
-const stepsReady = (page: Page) =>
+const stepsReady = (page: UiPage) =>
   expect(page.locator('[data-testid="proof-step"][data-ready="true"]').first()).toBeVisible({
     timeout: 20_000,
   });
@@ -66,8 +69,7 @@ test('the explanation and summary show in full at the larger size', async ({
   expect(clipped.fits).toBe(true);
   expect(clipped.overflow).not.toBe('ellipsis');
 
-  const size = (loc: typeof description) =>
-    loc.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+  const size = (loc: typeof description) => style(loc, 'font-size').then(Number.parseFloat);
   expect(await size(description)).toBeGreaterThan(
     await size(page.locator('[data-testid="proof-title"]')),
   );
@@ -253,8 +255,11 @@ test('scroll and the highlighted cell persist per tab and across a reload', asyn
   await cell.click();
   await page.locator('[data-testid="proof-step-query"]').hover();
   await page.mouse.wheel(0, 300);
-  const firstQueryLine = (win: Page = page) =>
-    win.locator('[data-testid="proof-step-query"] .view-line').first().innerText();
+  const firstQueryLine = (win: UiPage = page) =>
+    win
+      .locator(`[data-testid="proof-step-query"] ${part('editor-line')}`)
+      .first()
+      .innerText();
   await expect.poll(() => firstQueryLine()).not.toMatch(/line_1,?$/);
   const scrolledQueryLine = await firstQueryLine();
 
@@ -273,12 +278,22 @@ test('scroll and the highlighted cell persist per tab and across a reload', asyn
   expect(saved).toMatchObject({ sessionId: SESSION_ID, rev: 1, ordinal: 1 });
   expect(saved.state.resultScrollLeft).toBeGreaterThan(0);
 
-  const expectRestored = async (win: Page) => {
+  const expectRestored = async (win: UiPage) => {
     await stepsReady(win);
     const viewport = win.locator(RESULT_VIEWPORT);
-    await expect.poll(() => viewport.evaluate((el) => el.scrollTop)).toBeGreaterThan(1000);
-    expect(await viewport.evaluate((el) => el.scrollLeft)).toBeGreaterThan(50);
-    const picked = win.locator('[data-testid="proof-step-result"] .kira-cell-selected');
+    await expect
+      .poll(() =>
+        scroll(viewport)
+          .read()
+          .then((s) => s.top),
+      )
+      .toBeGreaterThan(1000);
+    expect(
+      await scroll(viewport)
+        .read()
+        .then((s) => s.left),
+    ).toBeGreaterThan(50);
+    const picked = win.locator(`[data-testid="proof-step-result"] ${part('grid-cell-selected')}`);
     await expect(picked).toHaveCount(1);
     await expect(picked).toHaveText(selectedText);
     await expect.poll(() => firstQueryLine(win)).toBe(scrolledQueryLine);
@@ -311,17 +326,21 @@ test('a restored result scroll renders at rest, not as a fling', async ({ relaun
 
   const viewport = page.locator(RESULT_VIEWPORT);
   // Inside (0, 800]: a seed taken before the restore write reads this jump as a fling.
-  await viewport.evaluate((el) => {
-    el.scrollTop = 400;
-  });
+  await scroll(viewport).to({ top: 400 });
   await expect.poll(() => setViewStates(log.log()).at(-1)?.state.resultScrollTop).toBe(400);
 
   await page.locator('[data-testid="tab"]', { hasText: '#2 Doc hit' }).click();
   await expect(page.locator('[data-testid="console-result-doc-row"]').first()).toBeVisible();
   await page.evaluate(() => window.__kiraScrollTrace?.start());
   await page.locator('[data-testid="tab"]', { hasText: '#1 Orders before' }).click();
-  await expect.poll(() => viewport.evaluate((el) => el.scrollTop)).toBe(400);
-  await page.waitForTimeout(300);
+  await expect
+    .poll(() =>
+      scroll(viewport)
+        .read()
+        .then((s) => s.top),
+    )
+    .toBe(400);
+  await settle(page, 'REASON?', 300);
   const result = await page.evaluate(() => window.__kiraScrollTrace?.stop());
   expect(result).not.toBeNull();
   // No gesture happened: any runway velocity is the restore jump.
@@ -355,9 +374,9 @@ test('the copied screenshot matches the screen, scroll and highlight included', 
   });
   await openProofWindow(page, uiServer.url);
   await stepsReady(page);
-  await expect(page.locator('[data-testid="proof-step-result"] .kira-cell-selected')).toHaveCount(
-    1,
-  );
+  await expect(
+    page.locator(`[data-testid="proof-step-result"] ${part('grid-cell-selected')}`),
+  ).toHaveCount(1);
   await installClipboardSpy(page, { image: true });
 
   await page.locator('[data-testid="proof-shot-more"]').click();

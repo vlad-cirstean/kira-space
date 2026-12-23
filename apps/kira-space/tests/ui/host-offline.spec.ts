@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeBoardSnapshot, adeFixture, openPlan, selectTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -41,7 +42,7 @@ async function openHostTask(relaunch: Parameters<typeof openPlan>[0], list: Host
   return app;
 }
 
-async function openAgent(page: Page): Promise<void> {
+async function openAgent(page: UiPage): Promise<void> {
   await emitWailsEvent(page, IPC.mobileOpenLaunch, {
     launch: adeFixture('launch'),
     taskId: 'T_bill',
@@ -80,7 +81,7 @@ test('contract: the picker labels Local, a local-daemon host and a remote one', 
 test('contract: the task badge labels Local, a local-daemon host and a remote one', async ({
   relaunch,
 }) => {
-  const badge = (page: Page) => page.locator(t('host-badge'));
+  const badge = (page: UiPage) => page.locator(t('host-badge'));
   const local = adeBoardSnapshot((b) => {
     const task = b.tasks.find((x) => x.id === 'T_bill');
     if (task) task.hostId = '';

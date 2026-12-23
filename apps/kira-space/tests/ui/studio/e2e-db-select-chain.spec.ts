@@ -1,6 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { editorText } from './support/editorText';
@@ -22,7 +23,7 @@ const held = (key: string) => contract<Held>(SC, `DbMcpService.PendingResponse#$
 const approveArgs = (key: string) =>
   contract<{ ids: string[] }>(SC, `args:ApprovalsService.Answer#${key}`);
 
-const approve = async (page: import('@playwright/test').Page, it: ApprovalItem) =>
+const approve = async (page: import('@workbench/testing/ui/driver/api').UiPage, it: ApprovalItem) =>
   page.click(`[data-testid="approval-approve-${it.id}"]`);
 const answered = (control: { log(): { channel: string; args?: unknown }[] }) =>
   control.log().find((e) => e.channel === IPC.approvalsAnswer)?.args;

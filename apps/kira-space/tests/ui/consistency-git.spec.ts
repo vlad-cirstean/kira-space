@@ -1,6 +1,8 @@
 import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import {
   COMMIT_DETAIL,
   openCommitDetail,
@@ -18,9 +20,9 @@ import { buildGraphStreamChunk } from './support/graphStreamFixture';
 // Shared git behaviours (short SHA, capped lists, icons, menus, ages, catalog text); Go suites hold
 // the backend side.
 
-const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
-const firstRow = (page: Page) =>
-  page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]');
+const tid = (page: UiPage, id: string) => page.locator(`[data-testid="${id}"]`);
+const firstRow = (page: UiPage) =>
+  page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`);
 
 test('short SHA is 7 characters in the commit meta', async ({ relaunch }) => {
   const page = await openCommitDetail(relaunch);

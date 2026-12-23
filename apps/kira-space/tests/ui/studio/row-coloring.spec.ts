@@ -1,10 +1,9 @@
-import type { Page } from '@playwright/test';
-import {
-  defaultSettings,
-  defaultSettings as spaceDefaults,
-} from '../../../frontend/src/state/settingsDomain';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { defaultSettings, defaultSettings as spaceDefaults } from '../../support/appConstants';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand } from './support/connect';
 import { postgresCreateArgs } from './support/connectionArgs';
@@ -29,22 +28,22 @@ const CONNECTION_CREATE_SNAPSHOT: ControlSnapshot = {
   response: CONNECTION_SUMMARY,
 };
 
-async function connectAndOpenBigRows(page: Page): Promise<void> {
+async function connectAndOpenBigRows(page: UiPage): Promise<void> {
   await connectAndExpand(page, 'Row Coloring DB');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
   await bigRowsRow.dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
 }
 
-function gridCell(page: Page, column: string) {
+function gridCell(page: UiPage, column: string) {
   return gridCellAt(page, 0, column);
 }
 
-async function computedColor(page: Page, column: string): Promise<string> {
-  return gridCell(page, column).evaluate((el) => getComputedStyle(el).color);
+async function computedColor(page: UiPage, column: string): Promise<string> {
+  return style(gridCell(page, column), 'color');
 }
 
-async function inlineColor(page: Page, column: string): Promise<string> {
+async function inlineColor(page: UiPage, column: string): Promise<string> {
   return gridCell(page, column).evaluate((el) => (el as HTMLElement).style.color);
 }
 

@@ -1,16 +1,18 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, apiTest as test } from '../fixtures';
+import { apiTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { httpResponse, openHttpModeAndNewRequest } from './support/apiMode';
 import { typeInto as typeIntoView } from './support/editor';
 import { editorText } from './support/editorText';
 
-async function openBodyPane(page: Page): Promise<void> {
+async function openBodyPane(page: UiPage): Promise<void> {
   await page.click('[data-testid="http-request-pane-body"]');
 }
 
-async function typeInto(view: Locator, page: Page, text: string): Promise<void> {
+async function typeInto(view: UiLocator, page: UiPage, text: string): Promise<void> {
   await typeIntoView(view, page, text, { paste: true });
 }
 
@@ -18,8 +20,8 @@ async function typeInto(view: Locator, page: Page, text: string): Promise<void> 
  * True when a descendant of `view` has a token painted in the given colour; `mtk*` class names are
  * opaque.
  */
-async function hasTokenColor(view: Locator, rgb: string): Promise<boolean> {
-  return view.locator('.view-lines').evaluate((el, wantRgb) => {
+async function hasTokenColor(view: UiLocator, rgb: string): Promise<boolean> {
+  return view.locator(part('editor-lines')).evaluate((el, wantRgb) => {
     for (const node of el.querySelectorAll('*')) {
       if (getComputedStyle(node).color === wantRgb) return true;
     }

@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import {
   openPortGraph,
   openRefsPopover,
@@ -9,8 +11,8 @@ import {
   singleRowChunks,
 } from './support/gitUiPortFixtures';
 
-const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
-const featureRow = (page: Page) => page.locator('[data-row-id="branch:refs/heads/feature-auth"]');
+const tid = (page: UiPage, id: string) => page.locator(`[data-testid="${id}"]`);
+const featureRow = (page: UiPage) => page.locator('[data-row-id="branch:refs/heads/feature-auth"]');
 
 test('branch row menu labels', async ({ relaunch }) => {
   const page = await openRefsPopover(relaunch);
@@ -28,7 +30,7 @@ test('commit row menu offers New branch', async ({ relaunch }) => {
     chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
     results: PICKER_RESULTS,
   });
-  const row = page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]');
+  const row = page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`);
   await expect(row).toBeVisible();
 
   await row.click({ button: 'right' });
@@ -49,7 +51,9 @@ test('deleting an unmerged branch asks to force delete', async ({ relaunch }) =>
       },
     },
   });
-  await expect(page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]')).toBeVisible();
+  await expect(
+    page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`),
+  ).toBeVisible();
   await tid(page, 'branch-trigger').click();
   await expect(page.getByRole('dialog')).toBeVisible();
 
@@ -65,7 +69,9 @@ test('empty stash list', async ({ relaunch }) => {
     chunks: singleRowChunks([rootRow(SHA_A, 'A commit')]),
     results: { ...PICKER_RESULTS, 'stash.list': { entries: [] } },
   });
-  await expect(page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]')).toBeVisible();
+  await expect(
+    page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`),
+  ).toBeVisible();
   await tid(page, 'branch-trigger').click();
   await page.getByRole('button', { name: /^Stashes/ }).click();
 

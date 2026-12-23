@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import {
   type AdeBoardFx,
   adeBoard,
@@ -23,7 +24,7 @@ const SCENARIO = 'ade-passive-git';
 const TASK = 'T_cart';
 const ROW = 'b_cart';
 const TIP = 'c0ffee0000000000000000000000000000000000';
-const row = (page: Page) => page.locator(`${t('ade-branch-row')}[data-branch-id="${ROW}"]`);
+const row = (page: UiPage) => page.locator(`${t('ade-branch-row')}[data-branch-id="${ROW}"]`);
 
 // The row as the backend reports it, unmerged so the tag rules reach the remote-commits one.
 function remoteAheadFields(): Partial<AdeBoardFx['branches'][number]> {

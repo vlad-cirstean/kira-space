@@ -1,7 +1,8 @@
-import type { Locator, Page } from '@playwright/test';
 import { sortableHover } from '@workbench/testing/ui/drag';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { registerOrderScenarios } from '@workbench/testing/ui/scenarios/automationsOrder';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
@@ -42,11 +43,11 @@ const SNAPSHOT = {
 };
 const LIST = { channel: IPC.customScriptsList, response: SNAPSHOT };
 
-const scriptIds = (page: Page, scope: string) =>
+const scriptIds = (page: UiPage, scope: string) =>
   page
     .locator(`${scope} [data-nav-key^="script:"]`)
     .evaluateAll((els) => els.map((el) => el.getAttribute('data-nav-key')));
-const groupIds = (page: Page) =>
+const groupIds = (page: UiPage) =>
   page
     .locator('[data-testid="script-group"]')
     .evaluateAll((els) => els.map((el) => el.getAttribute('data-name')));
@@ -59,7 +60,7 @@ const calls = (
     .filter((e) => e.channel === channel)
     .map((e) => e.args);
 
-async function open(page: Page): Promise<void> {
+async function open(page: UiPage): Promise<void> {
   await modeTab(page, 'automations').click();
   await expect(page.locator('[data-testid="automations-panel"]')).toBeVisible();
 }
@@ -67,9 +68,9 @@ async function open(page: Page): Promise<void> {
 // `landed` asserts the dragged row reached its slot; if not, the pointer leaves and re-enters the
 // target.
 async function drag(
-  page: Page,
-  from: Locator,
-  to: Locator,
+  page: UiPage,
+  from: UiLocator,
+  to: UiLocator,
   landed?: () => Promise<void>,
 ): Promise<void> {
   const src = await from.boundingBox();
@@ -92,8 +93,8 @@ async function drag(
   await page.mouse.up();
 }
 
-const row = (page: Page, id: string) => page.locator(`[data-testid="script-${id}"]`);
-const header = (page: Page, name: string) =>
+const row = (page: UiPage, id: string) => page.locator(`[data-testid="script-${id}"]`);
+const header = (page: UiPage, name: string) =>
   page.locator(`[data-testid="script-group"][data-name="${name}"]`);
 
 test('drag reorders ungrouped scripts, a collection own scripts and the collections', async ({

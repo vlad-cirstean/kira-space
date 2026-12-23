@@ -1,6 +1,8 @@
 import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { installGitStreamMock } from './support/gitStreamMock';
 import {
   CHUNK_ROWS,
@@ -95,7 +97,8 @@ const MOCK_RESULTS = {
 
 const GRID = '[data-testid="commit-grid"]';
 const VIEWPORT = `${GRID} .slick-viewport-top.slick-viewport-left`;
-const rowAt = (p: Page, row: number) => p.locator(`${GRID} .slick-row[data-row="${row}"]`);
+const rowAt = (p: UiPage, row: number) =>
+  p.locator(`${GRID} ${part('grid-row')}[data-row="${row}"]`);
 
 interface RowReport {
   readonly row: number;
@@ -104,7 +107,7 @@ interface RowReport {
   readonly nodes: readonly number[];
 }
 
-async function openRepo(p: Page, errors: string[]): Promise<void> {
+async function openRepo(p: UiPage, errors: string[]): Promise<void> {
   p.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(msg.text());
   });
@@ -118,7 +121,7 @@ async function openRepo(p: Page, errors: string[]): Promise<void> {
  * Scrolls inside the page, steering by the rendered rows' data-row until `row` is rendered and
  * centred.
  */
-async function scrollToRow(p: Page, row: number, loadedRows: number): Promise<void> {
+async function scrollToRow(p: UiPage, row: number, loadedRows: number): Promise<void> {
   await p.locator(VIEWPORT).evaluate(
     async (vp, args) => {
       const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
@@ -150,7 +153,7 @@ async function scrollToRow(p: Page, row: number, loadedRows: number): Promise<vo
 }
 
 /** Per visible row: node x's the row SVG clips, full-height runs' x's, node x's. */
-async function visibleReports(p: Page): Promise<RowReport[]> {
+async function visibleReports(p: UiPage): Promise<RowReport[]> {
   return p.evaluate(
     ({ viewportSel, gridSel }) => {
       const vp = document.querySelector(viewportSel)!.getBoundingClientRect();
@@ -186,7 +189,7 @@ async function visibleReports(p: Page): Promise<RowReport[]> {
 
 let widestNode = 0;
 
-async function clippedNodes(p: Page): Promise<string[]> {
+async function clippedNodes(p: UiPage): Promise<string[]> {
   const reports = await visibleReports(p);
   for (const report of reports) widestNode = Math.max(widestNode, ...report.nodes);
   return reports
@@ -198,17 +201,17 @@ async function clippedNodes(p: Page): Promise<string[]> {
  * A lane holds one open edge or one node per row; two runs on one x mean a line is drawn over
  * another.
  */
-async function stackedRuns(p: Page): Promise<string[]> {
+async function stackedRuns(p: UiPage): Promise<string[]> {
   return (await visibleReports(p))
     .filter((r) => new Set(r.runs).size < r.runs.length || r.runs.some((x) => r.nodes.includes(x)))
     .map((r) => `row ${r.row}: runs ${r.runs.join(',')} nodes ${r.nodes.join(',')}`);
 }
 
 async function sweep(
-  p: Page,
+  p: UiPage,
   rows: readonly number[],
   loadedRows: number,
-  check: (p: Page) => Promise<string[]>,
+  check: (p: UiPage) => Promise<string[]>,
 ): Promise<string[]> {
   const problems: string[] = [];
   for (const row of rows) {
@@ -221,14 +224,14 @@ async function sweep(
 const range = (from: number, to: number, step: number) =>
   Array.from({ length: Math.ceil((to - from) / step) }, (_, i) => from + i * step);
 
-async function loadMore(p: Page): Promise<void> {
+async function loadMore(p: UiPage): Promise<void> {
   const button = p
     .locator('[data-testid="repo-graph-host"]')
     .getByRole('button', { name: /^Load / });
   await button.click();
   await expect(button).toHaveCount(0);
   await scrollToRow(p, PAGING_ROWS - 1, PAGING_ROWS);
-  await expect(rowAt(p, PAGING_ROWS - 1).locator('.kira-cell-message')).toHaveText(
+  await expect(rowAt(p, PAGING_ROWS - 1).locator(part('grid-cell-message'))).toHaveText(
     `commit ${PAGING_ROWS - 1}`,
   );
 }
@@ -243,7 +246,7 @@ test('outer-lane commits keep their node across scroll, click and Load more', as
   await scrollToRow(win, PAGE_SIZE - 1, PAGE_SIZE);
   expect(await clippedNodes(win)).toEqual([]);
   await rowAt(win, PAGE_SIZE - 5)
-    .locator('.kira-cell-message')
+    .locator(part('grid-cell-message'))
     .click();
   expect(await clippedNodes(win)).toEqual([]);
 
@@ -274,16 +277,16 @@ test("a merge's second-parent line keeps its own lane, before and after Load mor
   expect(errors).toEqual([]);
 });
 
-const handle = (p: Page, name: string) =>
+const handle = (p: UiPage, name: string) =>
   p.getByRole('separator', { name: `Resize ${name} column`, exact: true });
 
-async function closeDetail(p: Page): Promise<void> {
+async function closeDetail(p: UiPage): Promise<void> {
   await expect(p.locator('[data-testid="detail-region"]')).toBeVisible();
   await p.keyboard.press('Escape');
   await expect(handle(p, 'author')).toBeVisible();
 }
 
-async function drag(p: Page, name: string, dx: number): Promise<void> {
+async function drag(p: UiPage, name: string, dx: number): Promise<void> {
   const box = (await handle(p, name).boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
@@ -293,7 +296,7 @@ async function drag(p: Page, name: string, dx: number): Promise<void> {
   await p.mouse.up();
 }
 
-async function overflow(p: Page): Promise<string[]> {
+async function overflow(p: UiPage): Promise<string[]> {
   return p.evaluate(
     (sel) => {
       const vp = document.querySelector(sel.viewport)!;
@@ -313,7 +316,7 @@ async function overflow(p: Page): Promise<string[]> {
   );
 }
 
-async function diagonalWheel(p: Page): Promise<void> {
+async function diagonalWheel(p: UiPage): Promise<void> {
   const box = (await p.locator(VIEWPORT).boundingBox())!;
   await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   for (let i = 0; i < 10; i++) await p.mouse.wheel(40, 60);
@@ -343,7 +346,7 @@ test('columns resized wide never push the graph out of view', async ({ relaunch 
   expect(await clippedNodes(win)).toEqual([]);
 
   await scrollToRow(win, 3, PAGE_SIZE);
-  await rowAt(win, 3).locator('.kira-cell-message').click();
+  await rowAt(win, 3).locator(part('grid-cell-message')).click();
   await win.keyboard.press('Escape');
   expect(await overflow(win)).toEqual([]);
 

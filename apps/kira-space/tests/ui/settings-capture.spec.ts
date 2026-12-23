@@ -1,12 +1,13 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { failedStatus, offStatus, requestedStatus } from './support/capture';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
 // UI half of captureflow's settings scenario: the Capture pane in Settings.
 
-async function openPane(page: Page): Promise<void> {
+async function openPane(page: UiPage): Promise<void> {
   await emitWailsEvent(page, IPC.openSettings, undefined);
   await page.locator('[data-testid="settings-section-Capture"]').click();
 }

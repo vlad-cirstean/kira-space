@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeFixture, openBranchRow, openPlan, PLAIN, SCRIPTS } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -32,7 +33,7 @@ const scripts: ControlSnapshot = {
   },
 };
 
-const gate = (page: Page) => page.locator(t('ade-services-gate'));
+const gate = (page: UiPage) => page.locator(t('ade-services-gate'));
 
 test('a branch Start asks too', async ({ relaunch }) => {
   const sessions = adeFixture<{ sessions: { branchId: string }[] }>('sessions');

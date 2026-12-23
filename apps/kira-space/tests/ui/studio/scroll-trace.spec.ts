@@ -1,5 +1,7 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { scroll } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand } from './support/connect';
 import { newConnectionControl, postgresCreateArgs } from './support/connectionArgs';
@@ -46,7 +48,13 @@ test('__kiraScrollTrace — inert until start(), documented shape on stop()', as
   await page.click('[data-testid="page-size-10000"]');
   const viewport = page.locator(GRID_SCROLLER_SELECTOR);
   await expect
-    .poll(() => viewport.evaluate((el) => el.scrollHeight), { timeout: 15_000 })
+    .poll(
+      () =>
+        scroll(viewport)
+          .read()
+          .then((s) => s.height),
+      { timeout: 15_000 },
+    )
     .toBeGreaterThan(200_000);
 
   const hookShape = await page.evaluate(() => ({

@@ -1,10 +1,12 @@
-import { expect, type Page } from '@playwright/test';
 import {
   type SessionRestoreResult,
   type SessionRestoreState,
   sessionRestoreResultSchema,
   sessionRestoreStateSchema,
 } from '@shared/domain/sessionRestore';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { settle } from '@workbench/testing/ui/driver/web';
 import { test } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -88,12 +90,12 @@ const base = (state: SessionRestoreState, claim = true) => [
   { channel: IPC.sessionRestoreClose, response: null },
 ];
 
-const dialog = (page: Page) => page.locator('[data-testid="restore-dialog"]');
-const row = (page: Page, id: string) =>
+const dialog = (page: UiPage) => page.locator('[data-testid="restore-dialog"]');
+const row = (page: UiPage, id: string) =>
   page.locator(`[data-testid="restore-row"][data-id="${id}"]`);
-const check = (page: Page, id: string) =>
+const check = (page: UiPage, id: string) =>
   row(page, id).locator('[data-testid="restore-row-toggle"]');
-const option = (page: Page, id: string) =>
+const option = (page: UiPage, id: string) =>
   row(page, id).locator('[data-testid="restore-option-toggle"]');
 
 test('contract: the dialog opens at launch with Scripts, Docker and Agents and the Continue defaults', async ({
@@ -232,7 +234,7 @@ test('contract: a partial result keeps the dialog open with the row errors and n
     agentFail.error,
   );
   await expect(dialog(page)).toBeVisible();
-  await page.waitForTimeout(2000);
+  await settle(page, 'REASON?', 2000);
   await expect(page.locator('[data-sonner-toast]')).toHaveCount(0);
   expect(
     calls(control, IPC.terminalOpen).filter(

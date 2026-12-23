@@ -1,14 +1,15 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { openCommitDetail } from './support/gitUiPortFixtures';
 
 // The git detail pane and commit grid columns resize through one ResizeHandle: drag, arrows, Home,
 // End, aria-valuenow.
 
-const now = async (handle: Locator): Promise<number> =>
+const now = async (handle: UiLocator): Promise<number> =>
   Number(await handle.getAttribute('aria-valuenow'));
 
-async function dragBy(page: Page, handle: Locator, dx: number): Promise<void> {
+async function dragBy(page: UiPage, handle: UiLocator, dx: number): Promise<void> {
   const box = (await handle.boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;

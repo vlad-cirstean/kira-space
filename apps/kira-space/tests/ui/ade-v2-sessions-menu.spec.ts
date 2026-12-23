@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
 import { TIMING } from '@workbench/behaviour/timing';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { emitAgentEvent, emitOpenSession, openPlan, openSessions } from './support/adeV2';
 import { t } from './support/capture';
 import { calls } from './support/ipcCalls';
@@ -11,7 +12,7 @@ import { IPC } from './support/ipcChannels';
 
 const rowOf = (id: string) => `${t('ade-sessions-row')}[data-session-id="${id}"]`;
 
-async function rowIds(page: Page): Promise<(string | null)[]> {
+async function rowIds(page: UiPage): Promise<(string | null)[]> {
   return page
     .locator(`${t('ade-sessions-menu-popover')} ${t('ade-sessions-row')}`)
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-session-id')));
@@ -153,7 +154,7 @@ test('a running session that needs input flags the trigger until its tab is open
   await expect(page.locator(t('ade-sessions-menu-attention'))).toHaveCount(0);
 });
 
-const toast = (page: Page) => page.locator('[data-sonner-toast]');
+const toast = (page: UiPage) => page.locator('[data-sonner-toast]');
 const closeChip = `${t('ade-op-status')}[data-op="closeSession"]`;
 
 test('Close shows a chip on the strip tab and in the menu, and no toast even past 2 s', async ({

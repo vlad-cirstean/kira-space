@@ -1,12 +1,15 @@
 // Contract ade-session-status, backend half: adeflow TestSessionStatusBackgroundAndUnseen.
-import type { Page } from '@playwright/test';
+
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { settle } from '@workbench/testing/ui/driver/web';
 import {
   AGENT_CASES,
   type AgentCase,
   expectAgentMark,
   sessionsOf,
 } from '../support/taskAgentState';
-import { expect, test } from './fixtures';
+import { test } from './fixtures';
 import {
   adeFixture,
   emitAgentEvent,
@@ -56,9 +59,9 @@ const sessionsControl = (key: 'background' | 'unseen' | 'seen') => [
   { channel: IPC.mobileLaunchOpened, response: null },
 ];
 
-const tabIcon = (page: Page) => page.locator(`${t('ade-session-tab-tk01')} [data-activity]`);
-const item = (page: Page) => page.locator(t('status-agents'));
-const cardState = (page: Page) =>
+const tabIcon = (page: UiPage) => page.locator(`${t('ade-session-tab-tk01')} [data-activity]`);
+const item = (page: UiPage) => page.locator(t('status-agents'));
+const cardState = (page: UiPage) =>
   page.locator(`${t('ade-card')}[data-task-id="T_bill"] ${t('ade-card-sessions')}`);
 
 test('contract: a Stop with background tasks left keeps the session working until the last Stop', async ({
@@ -103,7 +106,7 @@ test('contract: a finished session nobody viewed shows unseen everywhere until i
   await page.locator(t('ade-session-tab-tk01')).hover();
   await expect(page.locator(t('ade-session-tip'))).toContainText('Finished, not viewed');
 
-  await page.waitForTimeout(800);
+  await settle(page, 'REASON?', 800);
   expect(calls(control, IPC.adeTaskMarkSessionSeen)).toHaveLength(0);
 
   await emitWailsEvent(page, IPC.mobileOpenLaunch, {

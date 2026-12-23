@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import {
   adeFixture,
   adeHistory,
@@ -28,7 +29,7 @@ function sessionsWith(branchId: string) {
   return { channel: IPC.adeTaskSessions, response: { ...fx, sessions: [...fx.sessions, stopped] } };
 }
 
-async function pickArchived(page: Page, taskId: string): Promise<void> {
+async function pickArchived(page: UiPage, taskId: string): Promise<void> {
   await page.locator(t('ade-archived-find')).click();
   await page.locator(t(`ade-archived-find-option-${taskId}`)).click();
 }
@@ -187,7 +188,7 @@ test('a Plan history item opens the same full panel beside the Plan', async ({ r
   await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
 });
 
-async function openArchivedSessions(page: Page): Promise<void> {
+async function openArchivedSessions(page: UiPage): Promise<void> {
   await pickArchived(page, 'H_1');
   await page.locator(t('ade-panel-tab-sessions')).click();
 }

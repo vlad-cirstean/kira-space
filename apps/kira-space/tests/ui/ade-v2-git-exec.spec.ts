@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals, relaunchWithApproval } from '@workbench/testing/ui/approvals';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeBoardRow, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -45,7 +46,8 @@ function boardWith(key: 'followed' | 'renamed' | 'detached' | 'missing') {
   }));
 }
 
-const rowOf = (page: Page, testid: string) => page.locator(`${t(testid)}[data-branch-id="${ROW}"]`);
+const rowOf = (page: UiPage, testid: string) =>
+  page.locator(`${t(testid)}[data-branch-id="${ROW}"]`);
 
 test('contract: after a Bash switch the row shows the new name and no mismatch chip', async ({
   relaunch,

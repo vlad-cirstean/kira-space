@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
 import { TIMING } from '@workbench/behaviour/timing';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { pick } from './support/branchMenu';
 import { t } from './support/capture';
@@ -10,8 +11,8 @@ import { IPC } from './support/ipcChannels';
 // Op kinds show a progress chip and toast only a failure; one kind per surface. Backend half:
 // adeflow bridge calls stay awaitable.
 
-const toast = (page: Page) => page.locator('[data-sonner-toast]');
-const chip = (page: Page, kind: string) =>
+const toast = (page: UiPage) => page.locator('[data-sonner-toast]');
+const chip = (page: UiPage, kind: string) =>
   page.locator(`[data-testid="ade-op-status"][data-op="${kind}"]`);
 
 const candidates = { channel: IPC.adeTaskCandidateBranches, response: adeFixture('candidates') };

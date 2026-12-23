@@ -1,10 +1,11 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import {
   controlSnapshots as sqsControl,
   portSnapshots as sqsPorts,
 } from '../../ipc/sqs/sqs.fixture';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { connectFirst } from './support/connect';
 import { acceptConfirm } from './support/dialogs';
@@ -81,7 +82,7 @@ const mutateOf = (ops: unknown[], reply: Partial<PortSnapshot>): PortSnapshot =>
     ...reply,
   }) as PortSnapshot;
 
-async function openQueue(page: import('@playwright/test').Page) {
+async function openQueue(page: import('@workbench/testing/ui/driver/api').UiPage) {
   await connectFirst(page);
   await expandRow(page, '');
   await (await findRow(page, SQS_QUEUE_PATH)).dblclick();

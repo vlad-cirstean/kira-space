@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { openActivity, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -54,7 +56,7 @@ test('contract: the chain shows the note and the agent draft; Add note sends the
   await expect(entries.nth(0)).toContainText('Form wired; validation missing.');
   await expect(entries.nth(1)).toContainText(args.body);
   await page.locator(t('ade-note-add')).click();
-  await page.locator(`${t('ade-note-composer')} .ProseMirror`).click();
+  await page.locator(`${t('ade-note-composer')} ${part('rich-editor')}`).click();
   await page.keyboard.type(args.body);
   await page.keyboard.press('Meta+Enter');
   await expect.poll(() => calls(control, IPC.adeTaskAddNote)).toHaveLength(1);
@@ -101,7 +103,7 @@ test("contract: only the user's own note offers Edit; Save sends the contract ar
   const mine = page.locator(`${t('ade-task-chain')} [data-author="user"]`);
   await expect(mine.last().locator(t('ade-handover-edit'))).toHaveCount(1);
   await mine.last().locator(t('ade-handover-edit')).click();
-  await mine.last().locator('.ProseMirror').fill(own.body);
+  await mine.last().locator(part('rich-editor')).fill(own.body);
   await mine.last().locator(t('ade-handover-save')).click();
   await expect.poll(() => calls(control, IPC.adeTaskUpdateHandover)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskUpdateHandover)[0]?.args).toMatchObject({ body: own.body });

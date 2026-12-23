@@ -1,6 +1,8 @@
 import type { ConnectionSummary } from '@shared/domain/connection';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectionSummary } from './support/engineFixture';
 import { connectionRow } from './support/tree';
@@ -46,10 +48,10 @@ test('preconnect — a failing script aborts the connect before the adapter is c
   const failRow = await connectionRow(page, 'Preconnect Test');
   await failRow.click({ button: 'right' });
   await page.click('[data-testid="menu-item-connect"]');
-  await expect(failRow.locator('.status-dot')).toHaveAttribute('data-status', 'error', {
+  await expect(failRow.locator(part('status-dot'))).toHaveAttribute('data-status', 'error', {
     timeout: 10_000,
   });
-  await failRow.locator('.status-dot').hover();
+  await failRow.locator(part('status-dot')).hover();
   const statusTooltip = page.locator('[data-slot="tooltip-content"]').first();
   await expect(statusTooltip).toContainText(/exit 3/);
   await expect(statusTooltip).toContainText(/nope/);

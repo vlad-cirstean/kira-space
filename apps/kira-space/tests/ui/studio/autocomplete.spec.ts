@@ -1,7 +1,10 @@
-import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { settle, style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import {
   connectFirst,
@@ -60,7 +63,7 @@ function mariadbCreateArgs(name: string) {
 }
 
 async function connectMariadb(
-  page: Page,
+  page: UiPage,
   name: string,
   _color: string,
   opts: { expand?: boolean } = {},
@@ -92,7 +95,7 @@ test('autocomplete — SQL filter row (WHERE)', async ({ relaunch, consoleErrors
   const whereInput = page.locator('[data-testid="filter-where-input"]');
   await whereInput.click();
   await whereInput.pressSequentially('quan');
-  const suggestions = page.locator('.autocomplete-suggestions li');
+  const suggestions = page.locator(`${part('completion-list')} li`);
   await expect(suggestions.filter({ hasText: 'quantity' })).toBeVisible({ timeout: 5_000 });
 
   await page.keyboard.press('Tab');
@@ -130,7 +133,7 @@ test('autocomplete — Mongo filter row', async ({ relaunch, consoleErrors }) =>
   const filterInput = page.locator('[data-testid="document-search"]');
   await filterInput.click();
   await filterInput.pressSequentially('nam');
-  const suggestions = page.locator('.autocomplete-suggestions li');
+  const suggestions = page.locator(`${part('completion-list')} li`);
   await expect(suggestions.filter({ hasText: 'name' })).toBeVisible({ timeout: 5_000 });
 
   await page.keyboard.press('Tab');
@@ -358,12 +361,12 @@ test('autocomplete — console shows SQL keywords on a resolved dialect (MariaDB
   await openConsoleFromMenu(page, MARIADB_DB_PATH);
   const sqlConsole = page.locator('[data-testid="console-view"]');
   await expect(sqlConsole).toBeVisible();
-  await sqlConsole.locator('.view-lines').click();
+  await sqlConsole.locator(part('editor-lines')).click();
   await page.keyboard.type('SEL');
-  await expect(page.locator('.suggest-widget.visible')).toBeVisible({ timeout: 5_000 });
-  await expect(page.locator('.suggest-widget.visible')).toContainText('SELECT');
+  await expect(page.locator(`${part('suggest-widget')}.visible`)).toBeVisible({ timeout: 5_000 });
+  await expect(page.locator(`${part('suggest-widget')}.visible`)).toContainText('SELECT');
   await page.keyboard.press('Escape');
-  await expect(page.locator('.suggest-widget.visible')).toHaveCount(0);
+  await expect(page.locator(`${part('suggest-widget')}.visible`)).toHaveCount(0);
 
   expect(consoleErrors).toEqual([]);
 });
@@ -389,26 +392,23 @@ test('autocomplete — the plain-field popup and the console popup both render, 
   const whereInput = page.locator('[data-testid="filter-where-input"]');
   await whereInput.click();
   await whereInput.pressSequentially('quan');
-  const plainPopup = page.locator('.autocomplete-suggestions');
+  const plainPopup = page.locator(part('completion-list'));
   await expect(plainPopup).toBeVisible({ timeout: 5_000 });
-  const plainRowFont = await plainPopup
-    .locator('li')
-    .first()
-    .evaluate((el) => getComputedStyle(el).fontFamily);
+  const plainRowFont = await style(plainPopup.locator('li').first(), 'font-family');
 
   await openConsoleFromMenu(page, MARIADB_DB_PATH);
   const sqlConsole = page.locator('[data-testid="console-view"]');
   await expect(sqlConsole).toBeVisible();
-  await sqlConsole.locator('.view-lines').click();
+  await sqlConsole.locator(part('editor-lines')).click();
   await page.keyboard.type('SEL');
-  const suggestWidget = page.locator('.suggest-widget.visible');
+  const suggestWidget = page.locator(`${part('suggest-widget')}.visible`);
   await expect(suggestWidget).toBeVisible({ timeout: 5_000 });
   // Each suggestion row's `.main` div carries the data font inline from MonacoHost's `fontFamily`,
   // unlike the widget chrome.
-  const suggestRowFont = await suggestWidget
-    .locator('.monaco-list-row .main')
-    .first()
-    .evaluate((el) => getComputedStyle(el).fontFamily);
+  const suggestRowFont = await style(
+    suggestWidget.locator(`${part('editor-list-row')} .main`).first(),
+    'font-family',
+  );
   expect(suggestRowFont.startsWith(plainRowFont)).toBe(true);
 
   expect(consoleErrors).toEqual([]);
@@ -432,14 +432,14 @@ test('autocomplete — arrow keys navigate the completion popup, Tab still accep
   await openConsoleFromMenu(page, MARIADB_DB_PATH);
   const sqlConsole = page.locator('[data-testid="console-view"]');
   await expect(sqlConsole).toBeVisible();
-  await sqlConsole.locator('.view-lines').click();
+  await sqlConsole.locator(part('editor-lines')).click();
   await page.keyboard.type('SEL');
-  const tooltip = page.locator('.suggest-widget.visible');
+  const tooltip = page.locator(`${part('suggest-widget')}.visible`);
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
 
   // Monaco's suggest widget marks the highlighted `div.monaco-list-row[role="option"]` with
   // `focused` plus the listbox's `aria-activedescendant`, not `aria-selected`.
-  const options = tooltip.locator('.monaco-list-row[role="option"]');
+  const options = tooltip.locator(`${part('editor-list-row')}[role="option"]`);
   await expect(options.first()).toHaveClass(/focused/);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
@@ -453,9 +453,9 @@ test('autocomplete — arrow keys navigate the completion popup, Tab still accep
 
   await page.keyboard.type(' SEL');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
-  const beforeEnterLines = await sqlConsole.locator('.view-line').count();
+  const beforeEnterLines = await sqlConsole.locator(part('editor-line')).count();
   await page.keyboard.press('Enter');
-  await expect(sqlConsole.locator('.view-line')).toHaveCount(beforeEnterLines + 1);
+  await expect(sqlConsole.locator(part('editor-line'))).toHaveCount(beforeEnterLines + 1);
 
   expect(consoleErrors).toEqual([]);
 });
@@ -479,23 +479,23 @@ test('autocomplete — Mongo console completes collections, methods and operator
   await openConsoleFromMenu(page, MONGO_DB_PATH);
   const mongoConsole = page.locator('[data-testid="console-view"]');
   await expect(mongoConsole).toBeVisible();
-  const tooltip = page.locator('.suggest-widget.visible');
+  const tooltip = page.locator(`${part('suggest-widget')}.visible`);
 
-  await mongoConsole.locator('.view-lines').click();
+  await mongoConsole.locator(part('editor-lines')).click();
   await page.keyboard.type('db.');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('widgets');
   // Unfiltered collections sort alphabetically, so Tab would accept the first, not "widgets": click
   // the exact option.
   await tooltip.getByText('widgets', { exact: true }).click();
-  await expect(mongoConsole.locator('.view-lines')).toContainText('db.widgets');
+  await expect(mongoConsole.locator(part('editor-lines'))).toContainText('db.widgets');
 
   await page.keyboard.type('.');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('find');
   await expect(tooltip).toContainText('aggregate');
   await tooltip.getByText('find', { exact: true }).click();
-  await expect(mongoConsole.locator('.view-lines')).toContainText('db.widgets.find');
+  await expect(mongoConsole.locator(part('editor-lines'))).toContainText('db.widgets.find');
 
   // Position 3: a `$`-prefixed token offers the query-operator vocabulary and no SQL keyword.
   await page.keyboard.type('({ name: $');
@@ -527,11 +527,11 @@ test('autocomplete — Mongo console degrades to methods/operators when the data
   await page.click('[data-testid="menu-item-open-console"]');
   const mongoConsole = page.locator('[data-testid="console-view"]');
   await expect(mongoConsole).toBeVisible();
-  const tooltip = page.locator('.suggest-widget.visible');
+  const tooltip = page.locator(`${part('suggest-widget')}.visible`);
 
-  await mongoConsole.locator('.view-lines').click();
+  await mongoConsole.locator(part('editor-lines')).click();
   await page.keyboard.type('db.');
-  await page.waitForTimeout(300);
+  await settle(page, 'REASON?', 300);
   await expect(tooltip).toHaveCount(0);
 
   await page.keyboard.type('widgets.');
@@ -568,9 +568,9 @@ test("autocomplete — Mongo console offers a loaded collection's own field name
   await openConsoleFromMenu(page, MONGO_DB_PATH);
   const mongoConsole = page.locator('[data-testid="console-view"]');
   await expect(mongoConsole).toBeVisible();
-  const tooltip = page.locator('.suggest-widget.visible');
+  const tooltip = page.locator(`${part('suggest-widget')}.visible`);
 
-  await mongoConsole.locator('.view-lines').click();
+  await mongoConsole.locator(part('editor-lines')).click();
   await page.keyboard.type('db.widgets.find({n');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('name');
@@ -610,17 +610,17 @@ test('autocomplete — Redis console completes command names on the first token 
   await page.click('[data-testid="menu-item-open-console"]');
   const redisConsole = page.locator('[data-testid="console-view"]');
   await expect(redisConsole).toBeVisible();
-  const tooltip = page.locator('.suggest-widget.visible');
+  const tooltip = page.locator(`${part('suggest-widget')}.visible`);
 
-  await redisConsole.locator('.view-lines').click();
+  await redisConsole.locator(part('editor-lines')).click();
   await page.keyboard.type('GE');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('GET key');
   await page.keyboard.press('Tab');
-  await expect(redisConsole.locator('.view-lines')).toContainText('GET');
+  await expect(redisConsole.locator(part('editor-lines'))).toContainText('GET');
 
   await page.keyboard.type(' somek');
-  await page.waitForTimeout(300);
+  await settle(page, 'REASON?', 300);
   await expect(tooltip).toHaveCount(0);
 
   expect(consoleErrors).toEqual([]);
@@ -639,21 +639,27 @@ test('console lint — SQL diagnostics (D24)', async ({ relaunch, consoleErrors 
   await openConsoleFromMenu(page, MARIADB_DB_PATH);
   const stringConsole = page.locator('[data-testid="console-view"]');
   await expect(stringConsole).toBeVisible();
-  await stringConsole.locator('.view-lines').click();
+  await stringConsole.locator(part('editor-lines')).click();
 
   await page.keyboard.type('SELECT 1;');
-  await expect(stringConsole.locator('.squiggly-error')).toHaveCount(0, { timeout: 5_000 });
+  await expect(stringConsole.locator(part('editor-squiggly-error'))).toHaveCount(0, {
+    timeout: 5_000,
+  });
 
   await page.keyboard.type(" SELECT '");
-  await expect(stringConsole.locator('.squiggly-error')).toHaveCount(1, { timeout: 5_000 });
+  await expect(stringConsole.locator(part('editor-squiggly-error'))).toHaveCount(1, {
+    timeout: 5_000,
+  });
 
   await openConsoleFromMenu(page, MARIADB_DB_PATH);
   const parenConsole = page.locator('[data-testid="console-view"]');
   await expect(parenConsole).toBeVisible();
-  await parenConsole.locator('.view-lines').click();
+  await parenConsole.locator(part('editor-lines')).click();
 
   await page.keyboard.type('SELECT (1;');
-  await expect(parenConsole.locator('.squiggly-error')).toHaveCount(1, { timeout: 5_000 });
+  await expect(parenConsole.locator(part('editor-squiggly-error'))).toHaveCount(1, {
+    timeout: 5_000,
+  });
 
   expect(consoleErrors).toEqual([]);
 });
@@ -671,22 +677,24 @@ test('console lint — Mongo diagnostics (D24)', async ({ relaunch, consoleError
   await openConsoleFromMenu(page, MONGO_DB_PATH);
   const mongoConsole = page.locator('[data-testid="console-view"]');
   await expect(mongoConsole).toBeVisible();
-  await mongoConsole.locator('.view-lines').click();
+  await mongoConsole.locator(part('editor-lines')).click();
 
   await page.keyboard.type('db.widgets.find()');
-  await expect(mongoConsole.locator('.squiggly-error')).toHaveCount(0, { timeout: 5_000 });
+  await expect(mongoConsole.locator(part('editor-squiggly-error'))).toHaveCount(0, {
+    timeout: 5_000,
+  });
 
   await openConsoleFromMenu(page, MONGO_DB_PATH);
   const methodConsole = page.locator('[data-testid="console-view"]');
   await expect(methodConsole).toBeVisible();
-  await methodConsole.locator('.view-lines').click();
+  await methodConsole.locator(part('editor-lines')).click();
   await page.keyboard.type('db.widgets.upsert({})');
-  await page.waitForTimeout(500);
+  await settle(page, 'REASON?', 500);
 
-  const underline = methodConsole.locator('.squiggly-error');
+  const underline = methodConsole.locator(part('editor-squiggly-error'));
   await expect(underline).toHaveCount(1, { timeout: 5_000 });
   await hoverWord(page, methodConsole, 'upsert');
-  const markerHover = page.locator('.monaco-hover:not(.hidden)');
+  const markerHover = page.locator(`${part('editor-hover')}:not(.hidden)`);
   await expect(markerHover).toBeVisible({ timeout: 5_000 });
   await expect(markerHover).toContainText('upsert');
   await page.mouse.move(0, 0);
@@ -696,16 +704,18 @@ test('console lint — Mongo diagnostics (D24)', async ({ relaunch, consoleError
   await openConsoleFromMenu(page, MONGO_DB_PATH);
   const brokenArgConsole = page.locator('[data-testid="console-view"]');
   await expect(brokenArgConsole).toBeVisible();
-  await brokenArgConsole.locator('.view-lines').click();
+  await brokenArgConsole.locator(part('editor-lines')).click();
   await page.keyboard.type('db.widgets.find({a:})');
-  await expect(brokenArgConsole.locator('.squiggly-error')).toHaveCount(1, { timeout: 5_000 });
+  await expect(brokenArgConsole.locator(part('editor-squiggly-error'))).toHaveCount(1, {
+    timeout: 5_000,
+  });
 
   await openConsoleFromMenu(page, MONGO_DB_PATH);
   const shellLiteralConsole = page.locator('[data-testid="console-view"]');
   await expect(shellLiteralConsole).toBeVisible();
-  await shellLiteralConsole.locator('.view-lines').click();
+  await shellLiteralConsole.locator(part('editor-lines')).click();
   await page.keyboard.type('db.widgets.find({_id: ObjectId("507f191e810c19729de860ea")})');
-  await expect(shellLiteralConsole.locator('.squiggly-error')).toHaveCount(0, {
+  await expect(shellLiteralConsole.locator(part('editor-squiggly-error'))).toHaveCount(0, {
     timeout: 5_000,
   });
 
@@ -727,22 +737,26 @@ test('console lint — Redis diagnostics (D24)', async ({ relaunch, consoleError
   await page.click('[data-testid="menu-item-open-console"]');
   const stringConsole = page.locator('[data-testid="console-view"]');
   await expect(stringConsole).toBeVisible();
-  await stringConsole.locator('.view-lines').click();
+  await stringConsole.locator(part('editor-lines')).click();
 
   await page.keyboard.type('GET somekey');
-  await expect(stringConsole.locator('.squiggly-error')).toHaveCount(0, { timeout: 5_000 });
+  await expect(stringConsole.locator(part('editor-squiggly-error'))).toHaveCount(0, {
+    timeout: 5_000,
+  });
 
   await page.keyboard.type(" SET k '");
-  await expect(stringConsole.locator('.squiggly-error')).toHaveCount(1, { timeout: 5_000 });
+  await expect(stringConsole.locator(part('editor-squiggly-error'))).toHaveCount(1, {
+    timeout: 5_000,
+  });
 
   await openRowMenu(page, '');
   await page.click('[data-testid="menu-item-open-console"]');
   const multilineConsole = page.locator('[data-testid="console-view"]');
   await expect(multilineConsole).toBeVisible();
-  await multilineConsole.locator('.view-lines').click();
+  await multilineConsole.locator(part('editor-lines')).click();
 
   await page.keyboard.type('GET a\nGET b');
-  await expect(multilineConsole.locator('.squiggly-warning')).toHaveCount(2, {
+  await expect(multilineConsole.locator(part('editor-squiggly-warning'))).toHaveCount(2, {
     timeout: 5_000,
   });
 

@@ -1,4 +1,6 @@
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { settle } from '@workbench/testing/ui/driver/web';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
@@ -22,13 +24,13 @@ const deletedEvent = () => ({
   sessionId: SESSION_ID,
 });
 
-const stepsReady = (page: import('@playwright/test').Page) =>
+const stepsReady = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   expect(page.locator('[data-testid="proof-step"][data-ready="true"]').first()).toBeVisible({
     timeout: 20_000,
   });
-const tabTitles = (page: import('@playwright/test').Page) =>
+const tabTitles = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator('[data-testid="proof-tabs"] [data-testid="tab"]').allInnerTexts();
-const strip = (page: import('@playwright/test').Page) =>
+const strip = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator('[data-testid="proof-stale"]');
 
 const staleControl = () => [
@@ -71,7 +73,7 @@ test('an event for another proof leaves the window alone', async ({ relaunch, ui
   await stepsReady(page);
 
   await emitWailsEvent(page, IPC.proofChanged, { sessionId: 'other' });
-  await page.waitForTimeout(500);
+  await settle(page, 'REASON?', 500);
   expect(calls(control, IPC.proofSession)).toHaveLength(1);
   await expect(strip(page)).toHaveCount(0);
 });

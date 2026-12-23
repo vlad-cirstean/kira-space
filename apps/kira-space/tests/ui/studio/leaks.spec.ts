@@ -1,7 +1,9 @@
-import type { Locator, Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { connectionCreateArgs, createConnection, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -21,16 +23,16 @@ import { expandRow, findRow, openRowMenu } from './support/tree';
 // Leak sweep over `window.__kiraRetainedBytes` and `__kiraTreeConnectionIds`; relaunch and L3-bound
 // scenarios are not ported here.
 
-function connectionRootRow(page: Page, name: string): Locator {
+function connectionRootRow(page: UiPage, name: string): UiLocator {
   return page.locator('[data-testid="tree-row"][data-kind="connection"]').filter({ hasText: name });
 }
 
-async function connectAndExpand(page: Page, name: string): Promise<void> {
+async function connectAndExpand(page: UiPage, name: string): Promise<void> {
   const root = connectionRootRow(page, name);
   await expect(root).toBeVisible();
   await root.click({ button: 'right' });
   await page.click('[data-testid="menu-item-connect"]');
-  await expect(root.locator('.status-dot')).toHaveAttribute('data-status', 'connected', {
+  await expect(root.locator(part('status-dot'))).toHaveAttribute('data-status', 'connected', {
     timeout: 10_000,
   });
   await root.locator('[data-testid="tree-twisty"]').click();
@@ -38,20 +40,20 @@ async function connectAndExpand(page: Page, name: string): Promise<void> {
   await expandRow(page, APP_PATH);
 }
 
-async function openDefinitionFromMenu(page: Page, path: string): Promise<void> {
+async function openDefinitionFromMenu(page: UiPage, path: string): Promise<void> {
   await openRowMenu(page, path);
   await page.click('[data-testid="menu-item-open-definition"]');
 }
 
-async function retainedBytes(page: Page): Promise<number> {
+async function retainedBytes(page: UiPage): Promise<number> {
   return page.evaluate(() => window.__kiraRetainedBytes?.() ?? -1);
 }
 
-async function retention(page: Page): Promise<unknown> {
+async function retention(page: UiPage): Promise<unknown> {
   return page.evaluate(() => window.__kiraRetention?.() ?? null);
 }
 
-async function waitForGrid(page: Page): Promise<void> {
+async function waitForGrid(page: UiPage): Promise<void> {
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
   await expect
     .poll(async () => page.locator('[data-testid="grid-gutter-cell"]').count(), { timeout: 15_000 })

@@ -1,7 +1,9 @@
 // J-COLL-012. A variable and a secret in the URL stay placeholders on the clipboard; nothing is
 // fetched.
+
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openHttpMode } from './support/apiMode';

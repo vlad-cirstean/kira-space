@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, type Relaunch, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { type Relaunch, test } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -46,7 +47,7 @@ async function sent(handle: Handle, channel: string) {
   return JSON.stringify(calls(handle, channel)[0]?.args);
 }
 
-const act = async (page: Page, action: string) => {
+const act = async (page: UiPage, action: string) => {
   await page.locator(t(`host-menu-${id}`)).click();
   await page.locator(t(`host-action-${action}`)).click();
 };

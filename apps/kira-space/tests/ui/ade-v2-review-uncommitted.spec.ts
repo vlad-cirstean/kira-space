@@ -1,4 +1,5 @@
-import { expect, reviewTest, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { reviewTest, test } from './fixtures';
 import { adeBoard, openPlan, revealRow, selectTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';

@@ -1,11 +1,12 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
 import {
   expectCatalogText,
   setPseudoLocale,
 } from '../../../../../packages/workbench/src/testing/ui/copyCoverage';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
@@ -16,7 +17,7 @@ import { customScript } from './support/scriptFixture';
 
 const OLD_ID = 'c-cover-0001';
 
-const tid = (page: Page, id: string): Locator => page.locator(`[data-testid="${id}"]`);
+const tid = (page: UiPage, id: string): UiLocator => page.locator(`[data-testid="${id}"]`);
 
 const CONTAINERS = [container(OLD_ID, 'solo', 'running'), container('c-old', 'old-job', 'exited')];
 
@@ -65,7 +66,7 @@ const DOCKER_DATA = [
   /\bago\b|\bUTC\b|\d{4}-\d{2}-\d{2}/,
 ];
 
-async function dockerPage(relaunch: Parameters<typeof setupDocker>[0]): Promise<Page> {
+async function dockerPage(relaunch: Parameters<typeof setupDocker>[0]): Promise<UiPage> {
   const { page } = await setupDocker(relaunch, {
     containers: CONTAINERS,
     detail: {},
@@ -249,7 +250,7 @@ const AUTOMATIONS_DATA = [
   /\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2}|\b\d+\s?(ms|s|m|h)\b/,
 ];
 
-async function openAutomations(page: Page): Promise<void> {
+async function openAutomations(page: UiPage): Promise<void> {
   await setPseudoLocale(page);
   await modeTab(page, 'automations').click();
   await expect(tid(page, 'automations-panel')).toBeVisible();

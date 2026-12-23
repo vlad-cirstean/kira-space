@@ -1,6 +1,9 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { settle } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
 import { readSnapshot } from './support/engineFixture';
@@ -79,7 +82,7 @@ function portFor(ops: readonly unknown[], secondName: string): PortSnapshot[] {
   ];
 }
 
-async function openGrid(page: import('@playwright/test').Page): Promise<void> {
+async function openGrid(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
   await connectAndExpand(page, 'In-flight DB', 'green');
   await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
@@ -125,7 +128,7 @@ test('a dock edit made while a commit is in flight is refused, not staged then d
   await gridCell(page, 1, 'name').click();
   const panel = page.locator('[data-testid="cell-editor-panel"]');
   await panel.waitFor();
-  await panel.locator('.view-lines').click();
+  await panel.locator(part('editor-lines')).click();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('typed mid-flight');
   await page.evaluate(() =>
@@ -134,7 +137,7 @@ test('a dock edit made while a commit is in flight is refused, not staged then d
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeDisabled();
   await page.keyboard.press('ControlOrMeta+Enter');
 
-  await page.waitForTimeout(300);
+  await settle(page, 'REASON?', 300);
   await expect(page.locator('[data-testid="toolbar-commit-changes"]')).toBeDisabled();
   expect(await gridCell(page, 1, 'name').getAttribute('class')).not.toMatch(/pending-edit/);
   await expect(gridCell(page, 0, 'name')).toHaveText('committed value', { timeout: 15_000 });

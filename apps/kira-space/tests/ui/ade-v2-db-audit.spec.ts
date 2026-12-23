@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import {
   adeBoard,
   archivedTaskFx,
@@ -74,10 +75,10 @@ function snapshots(list: Entry[] = entries()): ControlSnapshot[] {
   ];
 }
 
-const toggle = (page: Page) => page.locator(t('ade-details-dbaudit-toggle'));
-const rows = (page: Page) => page.locator(t('ade-details-dbaudit-entry'));
+const toggle = (page: UiPage) => page.locator(t('ade-details-dbaudit-toggle'));
+const rows = (page: UiPage) => page.locator(t('ade-details-dbaudit-entry'));
 
-async function openActivity(page: Page): Promise<void> {
+async function openActivity(page: UiPage): Promise<void> {
   await openTask(page, 'T_alerts');
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();

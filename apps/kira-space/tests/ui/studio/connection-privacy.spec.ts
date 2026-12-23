@@ -1,5 +1,6 @@
 import { applyVisible } from '@shared/domain/mask';
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { openPrivacyTab, type Page } from './support/privacyTab';
 
 // The connection Privacy tab: a rule masks its column name in every table. Backend half: dbmcpflow

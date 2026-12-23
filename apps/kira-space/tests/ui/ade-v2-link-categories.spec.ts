@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -94,7 +95,7 @@ test('contract: the Jira slot is a main link and related categories are muted', 
   );
 });
 
-const columnsOf = (page: Page, scope = t('ade-links')) =>
+const columnsOf = (page: UiPage, scope = t('ade-links')) =>
   page
     .locator(`${scope} ${t('ade-links-row')}`)
     .evaluateAll((els) => new Set(els.map((e) => Math.round(e.getBoundingClientRect().left))).size);

@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import { openRepoTerminal, repoTerminalControl } from './support/repoTerminal';
 
@@ -10,8 +12,8 @@ test('a native paste carrying ESC reaches the pty without it', async ({ relaunch
     control: repoTerminalControl({ channel: IPC.terminalWrite, response: null }),
   });
   await openRepoTerminal(page);
-  await expect(page.locator('.xterm-rows')).toBeVisible();
-  const textarea = page.locator('.xterm-helper-textarea');
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
+  const textarea = page.locator(part('terminal-input'));
   await textarea.focus();
 
   await textarea.evaluate((el) => {

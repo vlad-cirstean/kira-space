@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -51,15 +53,17 @@ const TERMINAL_OPEN_OK: ControlSnapshot = {
   response: { shell: '/bin/zsh' },
 };
 
-function tab(page: import('@playwright/test').Page) {
+function tab(page: import('@workbench/testing/ui/driver/api').UiPage) {
   return page.locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"]');
 }
 
-function dialog(page: import('@playwright/test').Page) {
+function dialog(page: import('@workbench/testing/ui/driver/api').UiPage) {
   return page.locator('[data-testid="run-file-dialog"]');
 }
 
-async function openTerminalModule(page: import('@playwright/test').Page): Promise<void> {
+async function openTerminalModule(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<void> {
   await modeTab(page, 'automations').click();
   await expect(modeTab(page, 'automations')).toHaveClass(/is-active/);
 }
@@ -94,7 +98,7 @@ test('an unscoped terminal opens from the tab strip at the resolved home directo
   // mockRuntime.ts's boot default for terminalDefaultCwd is '/home/test' — basename 'test'.
   await expect(terminalTab).toContainText('test');
 
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
   await expect
     .poll(() =>
       control

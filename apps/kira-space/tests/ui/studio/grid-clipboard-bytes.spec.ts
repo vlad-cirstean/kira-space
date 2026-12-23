@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot, LogicalPage, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { primaryChord } from './support/chord';
 import { clipboardRead, clipboardReset, prepareRealClipboard } from './support/clipboard';
@@ -52,7 +53,7 @@ const CONTROL: ControlSnapshot[] = [
 ];
 
 async function menuCopy(
-  page: Page,
+  page: UiPage,
   browserName: string,
   target: ReturnType<typeof gridCell>,
   id: string,

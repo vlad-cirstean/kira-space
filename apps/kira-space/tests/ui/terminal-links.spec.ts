@@ -1,5 +1,8 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { settle } from '@workbench/testing/ui/driver/web';
 import { registerTerminalLinkScenarios } from '@workbench/testing/ui/scenarios/terminalLinks';
-import { expect, test } from './fixtures';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -25,7 +28,7 @@ test('container resizes that keep the grid send no resize; a real change sends o
   });
   await openRepoTerminal(page);
   const host = page.locator('[data-testid="repo-terminal-host"]');
-  await expect(host.locator('.xterm-rows')).toBeVisible();
+  await expect(host.locator(part('terminal-rows'))).toBeVisible();
   await expect.poll(() => calls(control, IPC.terminalOpen)).toHaveLength(1);
 
   await host.evaluate(async (el) => {
@@ -36,13 +39,13 @@ test('container resizes that keep the grid send no resize; a real change sends o
     }
     el.style.paddingRight = '';
   });
-  await page.waitForTimeout(400);
+  await settle(page, 'REASON?', 400);
   expect(calls(control, IPC.terminalResize)).toHaveLength(0);
 
   await host.evaluate((el) => {
     el.style.marginRight = '300px';
   });
   await expect.poll(() => calls(control, IPC.terminalResize)).toHaveLength(1);
-  await page.waitForTimeout(400);
+  await settle(page, 'REASON?', 400);
   expect(calls(control, IPC.terminalResize)).toHaveLength(1);
 });

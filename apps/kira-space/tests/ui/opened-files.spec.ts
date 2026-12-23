@@ -1,4 +1,5 @@
-import { expect, filesTest, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { filesTest, test } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -54,7 +55,8 @@ function boot(targets: Target[]): ControlSnapshot[] {
   ];
 }
 
-const tabs = (page: import('@playwright/test').Page) => page.locator('[data-testid="tab"]');
+const tabs = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
+  page.locator('[data-testid="tab"]');
 
 filesTest('contract: a files window shows only its file tabs', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: boot(pending) });

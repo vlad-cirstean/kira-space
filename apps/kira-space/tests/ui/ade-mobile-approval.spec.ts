@@ -1,7 +1,8 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
 import type { ContractJson } from '@workbench/testing/ui/contract';
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeBoard, adeFixture, FIXED_NOW, openPlan } from './support/adeV2';
 import { seedApprovals } from './support/approvals';
 import { contract } from './support/contract';

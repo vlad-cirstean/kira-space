@@ -1,7 +1,9 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { editorText } from './support/editorText';
 
@@ -14,7 +16,7 @@ const exemption = () =>
     'dbmcp-kept-params-exemption',
     'ApprovalsService.List',
   )[0] as ApprovalItem;
-const cardOf = (page: Page, it: ApprovalItem) =>
+const cardOf = (page: UiPage, it: ApprovalItem) =>
   page.locator(`[data-testid="approval-item-${it.id}"]`);
 
 interface KeptPayload {
@@ -56,10 +58,10 @@ test('contract: the placeholder is marked in the statement as sent', async ({ re
   const { window: page } = await relaunch({});
   await pushApprovals(page, [it]);
   const statement = cardOf(page, it).locator('[data-testid="db-mcp-approval-statement"]');
-  await expect(statement.locator('.kira-ed-kept')).toHaveCount(1);
+  await expect(statement.locator(part('editor-kept'))).toHaveCount(1);
   expect((await editorText(statement)).trim()).toBe('insert into notes (body) values (?)');
   await page.click('[data-testid="db-mcp-approval-view-formatted"]');
-  await expect(statement.locator('.kira-ed-kept')).toHaveCount(0);
+  await expect(statement.locator(part('editor-kept'))).toHaveCount(0);
 });
 
 test('contract: the parameters block pairs each placeholder with its variable', async ({
@@ -94,7 +96,9 @@ test('contract: a lifted-limit request shows the same variables and marks', asyn
   await expect(c.locator('[data-testid="db-mcp-exemption-limit"]')).toHaveCount(1);
   await expect(c.locator('[data-testid="db-approval-kept"]')).toHaveText('Uses: n');
   await expect(c.locator('[data-testid="db-approval-param-0-placeholder"]')).toHaveText('? 1');
-  await expect(c.locator('[data-testid="db-mcp-approval-statement"] .kira-ed-kept')).toHaveCount(1);
+  await expect(
+    c.locator(`[data-testid="db-mcp-approval-statement"] ${part('editor-kept')}`),
+  ).toHaveCount(1);
 });
 
 test('contract: Manage temporary variables opens the settings view', async ({ relaunch }) => {

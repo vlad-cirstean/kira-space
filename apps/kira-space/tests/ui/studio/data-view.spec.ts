@@ -1,9 +1,12 @@
-import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
 import { boxCenter, sortableHover } from '@workbench/testing/ui/drag';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { scroll } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, LogicalPage } from '../../ipc/support/types';
 import { MD5_ROWS } from '../../support/seeds/md5Rows';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { dbOp } from '../support/dbOps';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
@@ -580,7 +583,7 @@ const PORT: StudioPortSnapshot[] = [
 
 // The grid is virtualized: assert "N rows loaded" by scrolling to each end and reading the gutter,
 // not counting DOM nodes.
-async function scrollGridToBottom(page: Page): Promise<void> {
+async function scrollGridToBottom(page: UiPage): Promise<void> {
   const grid = gridScroller(page);
   await grid.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
@@ -588,17 +591,15 @@ async function scrollGridToBottom(page: Page): Promise<void> {
   await settleFrames(page);
 }
 
-async function firstGutterNumber(page: Page): Promise<string> {
+async function firstGutterNumber(page: UiPage): Promise<string> {
   const grid = gridScroller(page);
-  await grid.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(grid).to({ top: 0 });
   // Page row 0, not the first DOM node: SlickGrid recycles row nodes, so under load the first holds
   // a stale row.
   return (await gutterCell(page, 0).innerText()).trim();
 }
 
-async function lastGutterNumber(page: Page): Promise<string> {
+async function lastGutterNumber(page: UiPage): Promise<string> {
   await scrollGridToBottom(page);
   return page.evaluate(() => {
     let best: { row: number; text: string } | null = null;
@@ -925,10 +926,10 @@ test('data view — pagination, count, projection, sort, filter, search, stop, N
   await gridCell(page, 1, 'id').click();
   await page.keyboard.press('ArrowDown');
   await expect(
-    page.locator('[data-testid="grid-row"] [data-testid="grid-cell"].kira-cell-selected'),
+    page.locator(`[data-testid="grid-row"] [data-testid="grid-cell"]${part('grid-cell-selected')}`),
   ).toBeVisible();
   await expect(
-    gridRow(page, 4).locator('[data-testid="grid-cell"].kira-cell-selected'),
+    gridRow(page, 4).locator(`[data-testid="grid-cell"]${part('grid-cell-selected')}`),
   ).toHaveCount(1);
 
   await page.click('[data-testid="grid-header-cell"][data-column="id"]', { button: 'right' });

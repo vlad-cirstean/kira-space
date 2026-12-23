@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, reviewTest, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { reviewTest, test } from './fixtures';
 import { contract } from './support/contract';
 import {
   gitBoundWindowKeys,
@@ -31,9 +33,9 @@ const REVIEW_STATE = contract<Record<string, unknown>>(
   SCENARIO,
   'git:changeRequest.reviewState#bound',
 );
-const pageKey = (page: Page) =>
+const pageKey = (page: UiPage) =>
   page.evaluate(() => new URLSearchParams(location.search).get('window') ?? 'main');
-const count = async (page: Page, method: string) =>
+const count = async (page: UiPage, method: string) =>
   (await gitStreamRequests(page)).filter((m) => m === method).length;
 
 async function openReview(relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch']) {
@@ -172,7 +174,7 @@ test('the file blame goes out as a bound BlameLine with the page window key', as
     ],
   });
   await expect(repoTab(page, 'repo-file')).toHaveAttribute('data-active', 'true');
-  await page.locator('[data-testid="repo-file-editor"] .view-lines').click();
+  await page.locator(`[data-testid="repo-file-editor"] ${part('editor-lines')}`).click();
   await page.keyboard.press('ArrowDown');
   await expect.poll(() => count(page, 'blame.line')).toBeGreaterThan(0);
   expect((await gitBoundWindowKeys(page)).length).toBeGreaterThan(0);

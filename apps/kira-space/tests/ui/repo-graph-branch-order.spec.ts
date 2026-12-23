@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { openPortGraph, PORT_REPO, type Relaunch } from './support/gitUiPortFixtures';
 import {
   buildForkInterleaveChunk,
@@ -15,22 +17,22 @@ import {
 
 const grid = '[data-testid="commit-grid"]';
 
-async function bootBranchOrder(relaunch: Relaunch): Promise<Page> {
+async function bootBranchOrder(relaunch: Relaunch): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     chunks: [buildGraphStreamChunk(PORT_REPO.repoId, 0, buildMultiBranchChunk())],
     results: { 'refs.list': buildMultiBranchRefsList() },
   });
-  await expect(page.locator(`${grid} .slick-row[data-row="6"]`)).toBeVisible();
+  await expect(page.locator(`${grid} ${part('grid-row')}[data-row="6"]`)).toBeVisible();
   return page;
 }
 
-const messageCell = (p: Page, row: number) =>
-  p.locator(`${grid} .slick-row[data-row="${row}"] .kira-cell-message`).first();
+const messageCell = (p: UiPage, row: number) =>
+  p.locator(`${grid} ${part('grid-row')}[data-row="${row}"] ${part('grid-cell-message')}`).first();
 
-const rowPaths = (p: Page, row: number) =>
-  p.locator(`${grid} .slick-row[data-row="${row}"] [data-testid="graph-svg"] path`);
+const rowPaths = (p: UiPage, row: number) =>
+  p.locator(`${grid} ${part('grid-row')}[data-row="${row}"] [data-testid="graph-svg"] path`);
 
-const pathCount = (p: Page, row: number) => rowPaths(p, row).count();
+const pathCount = (p: UiPage, row: number) => rowPaths(p, row).count();
 
 test('no dashed fork stubs; the placeholder and G1 connect by lane down to M1 and M2', async ({
   relaunch,
@@ -65,7 +67,7 @@ test('expanding a collapsed group lists its members in order', async ({ relaunch
   const page = await bootBranchOrder(relaunch);
   await messageCell(page, 1).click();
 
-  await expect(page.locator(`${grid} .slick-row[data-row="9"]`)).toBeVisible();
+  await expect(page.locator(`${grid} ${part('grid-row')}[data-row="9"]`)).toBeVisible();
   await expect(page.locator('[data-testid="graph-collapsed-row"]')).toHaveCount(0);
   const expected = [
     'feature-newer tip (F0)',
@@ -86,7 +88,7 @@ test('collapse toggled off lists every row in store order and never overlaps row
 }) => {
   const page = await bootBranchOrder(relaunch);
   await page.locator('[data-testid="graph-collapse-toggle"]').click();
-  await expect(page.locator(`${grid} .slick-row[data-row="9"]`)).toBeVisible();
+  await expect(page.locator(`${grid} ${part('grid-row')}[data-row="9"]`)).toBeVisible();
 
   await expect(messageCell(page, 0)).toContainText('feature-newer tip (F0)');
   await expect(messageCell(page, 4)).toContainText('feature-newer oldest (F4)');
@@ -95,7 +97,7 @@ test('collapse toggled off lists every row in store order and never overlaps row
   await expect(page.locator(`${grid} path[stroke-dasharray]`)).toHaveCount(0);
 
   const overflow = await page
-    .locator(`${grid} .slick-viewport-top.slick-viewport-left`)
+    .locator(`${grid} ${part('grid-viewport-top')}.slick-viewport-left`)
     .evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 
@@ -125,7 +127,7 @@ test('sibling branches that interleave render contiguously, each with a real edg
     results: { 'refs.list': buildForkInterleaveRefsList() },
   });
   await page.locator('[data-testid="graph-collapse-toggle"]').click();
-  await expect(page.locator(`${grid} .slick-row[data-row="11"]`)).toBeVisible();
+  await expect(page.locator(`${grid} ${part('grid-row')}[data-row="11"]`)).toBeVisible();
 
   for (const [row, subject] of FORK_INTERLEAVE_DISPLAY_SUBJECTS.entries()) {
     await expect(messageCell(page, row)).toContainText(new RegExp(`\\b${subject}\\b`));
@@ -137,7 +139,7 @@ test('sibling branches that interleave render contiguously, each with a real edg
     [9, 10],
   ]) {
     const cx = await page
-      .locator(`${grid} .slick-row[data-row="${tipRow}"] [data-testid="graph-svg"] circle`)
+      .locator(`${grid} ${part('grid-row')}[data-row="${tipRow}"] [data-testid="graph-svg"] circle`)
       .first()
       .getAttribute('cx');
     const laneStart = new RegExp(`(^|[ M])${cx}[, ]`);

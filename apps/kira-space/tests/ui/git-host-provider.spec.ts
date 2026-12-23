@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { adeBoard, adeFixture, openPlan, selectTask } from './support/adeV2';
 import {
   COMMIT_DETAIL,
@@ -30,7 +32,7 @@ const t = (id: string) => `[data-testid="${id}"]`;
 
 const GIT_HOST = { 'gitHost.info': { host: FORGE }, 'gitHost.providers': PROVIDERS };
 
-async function openForgeCommit(relaunch: Parameters<typeof openPortGraph>[0]): Promise<Page> {
+async function openForgeCommit(relaunch: Parameters<typeof openPortGraph>[0]): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([rootRow(SHA_A, COMMIT_DETAIL.subject)]),
     results: {
@@ -53,7 +55,7 @@ async function openForgeCommit(relaunch: Parameters<typeof openPortGraph>[0]): P
       },
     },
   });
-  await page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]').click();
+  await page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`).click();
   await expect(page.locator(t('meta-subject'))).toBeVisible();
   return page;
 }

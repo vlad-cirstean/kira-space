@@ -1,5 +1,8 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../ipc/support/types';
-import { expect, studioTest as test } from './fixtures';
+import { studioTest as test } from './fixtures';
 import {
   POSTGRES_CAPS,
   postgresConnectionSummary,
@@ -132,7 +135,7 @@ test('Operations panel — the dock spans the full shell width, flush under proj
     project.boundingBox(),
     main.boundingBox(),
     dock.boundingBox(),
-    project.evaluate((el) => getComputedStyle(el).marginBottom),
+    style(project, 'margin-bottom'),
   ]);
   if (!projectBox || !mainBox || !dockBox) throw new Error('bounding boxes not found');
 
@@ -380,7 +383,7 @@ test('Operations panel — detail shows highlighted command, full error and fiel
   await row.click();
   const detail = page.locator('[data-testid="op-detail"]');
   await expect(detail).toBeVisible();
-  await expect(detail.locator('.monaco-editor')).toHaveCount(0);
+  await expect(detail.locator(part('editor'))).toHaveCount(0);
   const error = detail.locator('[data-testid="op-detail-error"]');
   await expect(error).toContainText('does not exist');
   await expect(error).toContainText('LINE 1: select * from missing');

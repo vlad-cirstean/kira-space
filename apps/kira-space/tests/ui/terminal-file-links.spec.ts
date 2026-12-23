@@ -1,4 +1,6 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import { filesTest, test } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -51,10 +53,10 @@ const BASE: ControlSnapshot[] = [
   { channel: IPC.openedFilesTerminalOpen, response: null },
 ];
 
-async function printLine(page: Page, line: string): Promise<string> {
+async function printLine(page: UiPage, line: string): Promise<string> {
   await repoRowById(page, REPO.id).click();
   await page.locator('[data-testid="tab-strip-new"]').click();
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
   const terminalId = await page
     .locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-active="true"]')
     .getAttribute('data-tab-id');
@@ -68,7 +70,7 @@ async function printLine(page: Page, line: string): Promise<string> {
 }
 
 /** Pointer position, inside `row`, over the middle of the first occurrence of `needle`. */
-async function over(row: Locator, needle: string): Promise<{ x: number; y: number }> {
+async function over(row: UiLocator, needle: string): Promise<{ x: number; y: number }> {
   const point = await row.evaluate((el, text) => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     const nodes: Text[] = [];
@@ -95,14 +97,14 @@ async function over(row: Locator, needle: string): Promise<{ x: number; y: numbe
 
 const calls = (control: { log(): { channel: string; args?: unknown }[] }, channel: string) =>
   control.log().filter((e) => e.channel === channel);
-const hint = (page: Page) => page.locator('[data-testid="terminal-link-hint"]');
+const hint = (page: UiPage) => page.locator('[data-testid="terminal-link-hint"]');
 
 test('contract: a file path opens in Kira Space only on Cmd/Ctrl-click, with a hover hint', async ({
   relaunch,
 }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   const terminalId = await printLine(page, LINE);
-  const row = page.locator('.xterm-rows > div', { hasText: PATHS[0] });
+  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: PATHS[0] });
   await expect(row).toBeVisible();
   const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
 
@@ -125,14 +127,14 @@ test('contract: a file path opens in Kira Space only on Cmd/Ctrl-click, with a h
   });
 });
 
-const menu = (page: Page) => page.locator('[data-testid="context-menu"]');
+const menu = (page: UiPage) => page.locator('[data-testid="context-menu"]');
 
 test('contract: right-click on a file path offers Open and Copy path, opening nothing itself', async ({
   relaunch,
 }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   await printLine(page, LINE);
-  const row = page.locator('.xterm-rows > div', { hasText: PATHS[0] });
+  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: PATHS[0] });
   await expect(row).toBeVisible();
   const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
 
@@ -148,7 +150,7 @@ test('contract: right-click on a file path offers Open and Copy path, opening no
 test('contract: Copy path copies the absolute resolved path', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: BASE });
   await printLine(page, LINE);
-  const row = page.locator('.xterm-rows > div', { hasText: PATHS[0] });
+  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: PATHS[0] });
   await expect(row).toBeVisible();
   const clipboard = await stubClipboard(page);
   const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
@@ -164,7 +166,7 @@ test('contract: Copy path copies the absolute resolved path', async ({ relaunch 
 test('contract: Open from the menu opens the path at its line and column', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   const terminalId = await printLine(page, LINE);
-  const row = page.locator('.xterm-rows > div', { hasText: PATHS[0] });
+  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: PATHS[0] });
   await expect(row).toBeVisible();
   const at = await over(row, `${PATHS[0]}:${openArgs.line}`);
 
@@ -186,11 +188,11 @@ test('contract: right-click away from a link shows no menu; Cmd+right-click open
 }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   await printLine(page, LINE);
-  const row = page.locator('.xterm-rows > div', { hasText: PATHS[0] });
+  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: PATHS[0] });
   await expect(row).toBeVisible();
 
   await page
-    .locator('.xterm-rows')
+    .locator(part('terminal-rows'))
     .click({ position: { x: 300, y: 200 }, button: 'right', force: true });
   await expect(menu(page)).toBeHidden();
 
@@ -205,7 +207,7 @@ test('contract: a path soft-wrapped over several rows is one link', async ({ rel
   const { window: page, control } = await relaunch({ control: BASE });
   const long = `wrapped/${'dir/'.repeat(150)}last.go`;
   await printLine(page, long);
-  const row = page.locator('.xterm-rows > div', { hasText: 'last.go' });
+  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: 'last.go' });
   await expect(row).toBeVisible();
   const clipboard = await stubClipboard(page);
   const at = await over(row, 'last.go');
@@ -232,7 +234,7 @@ test('contract: a path soft-wrapped over several rows is one link', async ({ rel
 test('contract: a quoted path with a space links and opens', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   await printLine(page, 'edited "My Docs/a.ts" today');
-  const row = page.locator('.xterm-rows > div', { hasText: 'My Docs/a.ts' });
+  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: 'My Docs/a.ts' });
   await expect(row).toBeVisible();
   const at = await over(row, 'My Docs/a.ts');
 
@@ -249,7 +251,7 @@ test('contract: a quoted path with a space links and opens', async ({ relaunch }
 test('contract: a path that is not a file is not a link', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   await printLine(page, LINE);
-  const row = page.locator('.xterm-rows > div', { hasText: PATHS[0] });
+  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: PATHS[0] });
   await expect(row).toBeVisible();
 
   for (const name of ['missing.go', ' src ']) {
@@ -268,7 +270,7 @@ test('contract: a path that is not a file is not a link', async ({ relaunch }) =
 test('contract: a web link on the same line still opens in the browser', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: BASE });
   await printLine(page, `${url} ${PATHS[0]}`);
-  const row = page.locator('.xterm-rows > div', { hasText: url });
+  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: url });
   await expect(row).toBeVisible();
   const at = await over(row, url);
 
@@ -290,7 +292,7 @@ test('contract: a file gone by click time announces the error', async ({ relaunc
     ],
   });
   await printLine(page, LINE);
-  const row = page.locator('.xterm-rows > div', { hasText: PATHS[0] });
+  const row = page.locator(`${part('terminal-rows')} > div`, { hasText: PATHS[0] });
   await expect(row).toBeVisible();
   const at = await over(row, PATHS[0] ?? '');
 
@@ -325,7 +327,7 @@ filesTest('contract: the opened window places the cursor', async ({ relaunch }) 
     ],
   });
   await expect(repoTab(page, 'repo-file')).toHaveAttribute('data-active', 'true');
-  const lines = page.locator('[data-testid="repo-file-editor"] .view-lines');
+  const lines = page.locator(`[data-testid="repo-file-editor"] ${part('editor-lines')}`);
   await expect(lines).toContainText('func a() {}');
   await expect
     .poll(() => cursorAt(page, '[data-testid="repo-file-editor"]'))
@@ -360,16 +362,19 @@ filesTest('contract: a local file opens at its line', async ({ relaunch }) => {
       },
     ],
   });
-  await expect(page.locator('[data-testid="local-file-editor"] .view-lines')).toContainText(
-    '"k": 1',
-  );
+  await expect(
+    page.locator(`[data-testid="local-file-editor"] ${part('editor-lines')}`),
+  ).toContainText('"k": 1');
   await expect
     .poll(() => cursorAt(page, '[data-testid="local-file-editor"]'))
     .toMatchObject({ line: outside.line });
 });
 
 /** The cursor's 1-based line and column, read from where Monaco draws it. */
-async function cursorAt(page: Page, editor: string): Promise<{ line: number; col: number } | null> {
+async function cursorAt(
+  page: UiPage,
+  editor: string,
+): Promise<{ line: number; col: number } | null> {
   return page.locator(editor).evaluate((el) => {
     const cursor = el.querySelector('.cursor')?.getBoundingClientRect();
     const rows = [...el.querySelectorAll('.view-lines .view-line')].map((r) => ({

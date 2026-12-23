@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import {
   adeBoard,
   emitAgentEvent,
@@ -16,7 +17,7 @@ import { IPC } from './support/ipcChannels';
 
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
 
-async function openCard(page: Page, taskId: string): Promise<void> {
+async function openCard(page: UiPage, taskId: string): Promise<void> {
   await page
     .locator(`[data-testid="ade-card"][data-task-id="${taskId}"] [data-testid="ade-card-head"]`)
     .click();

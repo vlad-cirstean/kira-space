@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
 import { scriptsSnapshotSchema } from '@shared/domain/scripts';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
@@ -52,7 +53,7 @@ const RESOLVED_DIR: ControlSnapshot = {
   },
 };
 
-function modeTab(page: Page) {
+function modeTab(page: UiPage) {
   return page.locator('[data-testid="mode-tab"][data-mode="automations"]');
 }
 

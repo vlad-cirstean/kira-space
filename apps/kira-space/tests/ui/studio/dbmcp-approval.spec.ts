@@ -1,6 +1,9 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { style } from '@workbench/testing/ui/driver/web';
+import { studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -85,8 +88,8 @@ test('contract: the footer buttons are the stock variants, chords shown, no rest
   await expect(deny).toHaveAttribute('data-variant', 'dialog-deny');
   await expect(approve.locator('[data-shortcut="form.submit"]')).toBeVisible();
   await expect(deny.locator('[data-shortcut="prompt.deny"]')).toBeVisible();
-  const background = (el: import('@playwright/test').Locator) =>
-    el.evaluate((e) => getComputedStyle(e).backgroundColor);
+  const background = (el: import('@workbench/testing/ui/driver/api').UiLocator) =>
+    style(el, 'background-color');
   expect(await background(approve)).toBe('rgba(0, 0, 0, 0)');
   expect(await background(deny)).toBe('rgba(0, 0, 0, 0)');
   await approve.hover();
@@ -129,8 +132,8 @@ test('contract: the target colour fills the dialog header edge to edge', async (
 });
 
 const tooltipText = async (
-  page: import('@playwright/test').Page,
-  target: import('@playwright/test').Locator,
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+  target: import('@workbench/testing/ui/driver/api').UiLocator,
 ) => {
   await target.hover();
   const tip = page.locator('[data-slot="tooltip-content"]').first();
@@ -292,7 +295,7 @@ test('contract: the statement is syntax highlighted', async ({ relaunch }) => {
   const { window: page } = await relaunch({});
   await pushApprovals(page, [dbItem({ cls: 'read', sql: READ_SQL, enforcement: 'session' })]);
   const tokens = page.locator(
-    '[data-testid="db-mcp-approval-statement"] .monaco-editor .view-line span[class*="mtk"]',
+    `[data-testid="db-mcp-approval-statement"] ${part('editor')} ${part('editor-line')} span[class*="mtk"]`,
   );
   await expect
     .poll(async () => new Set(await tokens.evaluateAll((els) => els.map((e) => e.className))).size)

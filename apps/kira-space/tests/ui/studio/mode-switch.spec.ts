@@ -1,6 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { test as bootTest, expect, studioTest as test } from '../fixtures';
+import { test as bootTest, studioTest as test } from '../fixtures';
 import { installFakeTimers } from '../support/clock';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
@@ -27,11 +28,11 @@ const KNOWN_NAMES: Record<string, string> = {
   docker: 'Docker',
 };
 
-function anyModeTab(page: Page, mode: string): Locator {
+function anyModeTab(page: UiPage, mode: string): UiLocator {
   return page.locator(`[data-testid="mode-tab"][data-mode="${mode}"]`);
 }
 
-async function renderedModes(page: Page): Promise<string[]> {
+async function renderedModes(page: UiPage): Promise<string[]> {
   return page
     .locator('[data-testid="mode-tab"]')
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-mode') ?? ''));
@@ -42,7 +43,9 @@ const CONTROL: ControlSnapshot[] = [
   ...FIXTURE.control,
 ];
 
-async function createAndConnect(page: import('@playwright/test').Page): Promise<void> {
+async function createAndConnect(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<void> {
   await connectAndExpand(page, 'Mode DB');
 }
 
@@ -216,7 +219,7 @@ test('every mode tab is icon-only, named, with a tooltip', async ({ relaunch }) 
 
 // Ink measurement: screenshot the icon and find painted pixels, not the fixed box.
 async function inkBounds(
-  locator: Locator,
+  locator: UiLocator,
 ): Promise<{ top: number; bottom: number; left: number; right: number } | null> {
   const box = await locator.boundingBox();
   if (!box) return null;
@@ -272,7 +275,7 @@ async function inkBounds(
 }
 
 async function modeTabInk(
-  page: Page,
+  page: UiPage,
   mode: string,
 ): Promise<{ centreOffsetX: number; centreOffsetY: number; iconRightInset: number }> {
   const tab = anyModeTab(page, mode);

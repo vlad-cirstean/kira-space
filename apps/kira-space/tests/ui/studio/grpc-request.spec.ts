@@ -1,6 +1,9 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { scroll, style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, apiTest as test } from '../fixtures';
+import { apiTest as test } from '../fixtures';
 import { installFakeTimers } from '../support/clock';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
@@ -16,7 +19,7 @@ import { editorText } from './support/editorText';
 // Both wire planes are mocked: `Call` via installControlMocks' snapshots, the pushed channel via
 // `emitWailsEvent`.
 
-async function openHttpModeAndNewGrpcRequest(page: Page): Promise<void> {
+async function openHttpModeAndNewGrpcRequest(page: UiPage): Promise<void> {
   await modeTab(page, 'api').click();
   await expect(page.locator('[data-testid="api-start"]')).toBeVisible();
   await page.click('[data-testid="new-grpc-request-start"]');
@@ -93,9 +96,7 @@ test('gRPC request — open a tab and browse a schema', async ({ relaunch }) => 
   const view = page.locator('[data-testid="grpc-request-view"]');
   await expect(view).toBeVisible();
 
-  await expect
-    .poll(() => view.locator('.request-splitter').evaluate((el) => getComputedStyle(el).boxShadow))
-    .not.toBe('none');
+  await expect.poll(() => style(view.locator('.request-splitter'), 'box-shadow')).not.toBe('none');
 
   const tab = page.locator('[data-testid="tab"]');
   await expect(tab).toHaveCount(1);
@@ -250,7 +251,7 @@ test('gRPC request — a unary call renders its status, message and metadata', a
   await expect(findBar).toBeVisible();
   await page.fill('[data-testid="http-find-input"]', 'Ada');
   await expect(page.locator('[data-testid="http-find-count"]')).toContainText('1 of 1');
-  await expect(messageBody.locator('.kira-ed-find-match-current')).toHaveCount(1);
+  await expect(messageBody.locator(part('editor-find-current'))).toHaveCount(1);
 
   await page.keyboard.press('Escape');
   await expect(findBar).toHaveCount(0);
@@ -298,7 +299,7 @@ test('gRPC request — a non-OK status is a result, not an error', async ({ rela
  * Holds `GrpcService.Call` open, as the real `runServerStream` blocks for the stream's life;
  * registered after `relaunch()` so it wins (routes evaluate in reverse order).
  */
-async function holdGrpcCallPending(page: Page): Promise<() => string | undefined> {
+async function holdGrpcCallPending(page: UiPage): Promise<() => string | undefined> {
   let opId: string | undefined;
   await page.route('**/wails/runtime', async (route, request) => {
     if (request.method() !== 'POST') {
@@ -595,7 +596,7 @@ test('gRPC request — a request in a collection opens the grpc-request tab kind
   if (!targetBoxBefore || !saveBoxBefore) throw new Error('target/save button has no box');
   expect(targetBoxBefore.x + targetBoxBefore.width).toBeLessThanOrEqual(saveBoxBefore.x);
 
-  const messageEditor = page.locator('[data-testid="grpc-message-editor"] .view-lines');
+  const messageEditor = page.locator(`[data-testid="grpc-message-editor"] ${part('editor-lines')}`);
   await messageEditor.click();
   await page.keyboard.press('End');
   await page.keyboard.type('0');
@@ -631,7 +632,7 @@ test('gRPC request — one undo after Beautify undoes only the beautify, not the
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
 
   const editor = page.locator('[data-testid="grpc-message-editor"]');
-  await editor.locator('.view-lines').click();
+  await editor.locator(part('editor-lines')).click();
   await page.keyboard.press('End');
   await page.keyboard.press('Backspace'); // drop the seed's own closing '}' before extending it
   await page.keyboard.type(',"b":2}');
@@ -642,7 +643,7 @@ test('gRPC request — one undo after Beautify undoes only the beautify, not the
   const BEAUTIFIED = '{\n  "a": 1,\n  "b": 2\n}';
   await expect.poll(() => editorText(editor)).toBe(BEAUTIFIED);
 
-  await editor.locator('.view-lines').click();
+  await editor.locator(part('editor-lines')).click();
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
   expect(await editorText(editor)).toBe(TYPED);
 });
@@ -1000,17 +1001,19 @@ test('the gRPC target field fills the toolbar row (P18 D14)', async ({ relaunch 
   });
 
   const target = page.locator('[data-testid="grpc-target"]');
-  const widthAt = () => target.evaluate((el) => el.getBoundingClientRect().width);
+  const widthAt = () => target.boundingBox().then((b) => b?.width ?? Number.NaN);
   // The method select is `flex: 1` like the address field, so both share added width; guards a
   // no-op `flex: 1` on the target field.
   const methodWidthAt = () =>
     page
       .locator('[data-testid="grpc-method-select"]')
-      .evaluate((el) => el.getBoundingClientRect().width);
+      .boundingBox()
+      .then((b) => b?.width ?? Number.NaN);
   const tlsWidthAt = () =>
     page
       .locator('[data-testid="grpc-tls-toggle"]')
-      .evaluate((el) => el.getBoundingClientRect().width);
+      .boundingBox()
+      .then((b) => b?.width ?? Number.NaN);
 
   const viewport = page.viewportSize();
   if (!viewport) throw new Error('no viewport');
@@ -1127,7 +1130,11 @@ test('gRPC request — deleting a metadata row does not scroll (D16 guard)', asy
 
   const table = page.locator('[data-testid="grpc-metadata-table"]');
   await expect(table).toBeVisible();
-  await expect(table.evaluate((el) => el.scrollTop)).resolves.toBe(0);
+  await expect(
+    scroll(table)
+      .read()
+      .then((s) => s.top),
+  ).resolves.toBe(0);
 
   const rows = table.locator('[data-testid="grpc-metadata-row"]');
   await rows
@@ -1135,7 +1142,11 @@ test('gRPC request — deleting a metadata row does not scroll (D16 guard)', asy
     .locator('[data-testid="grpc-metadata-remove"]')
     .evaluate((el: HTMLElement) => el.click());
   await expect(rows).toHaveCount(30);
-  await expect(table.evaluate((el) => el.scrollTop)).resolves.toBe(0);
+  await expect(
+    scroll(table)
+      .read()
+      .then((s) => s.top),
+  ).resolves.toBe(0);
 });
 
 // Contract api-grpc; backend half: grpcflow TestDescribeReflection, TestUnaryMetadataAndStatus,

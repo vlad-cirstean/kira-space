@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { freezeClock, runCoalesceWindow } from './support/clock';
 import { contract } from './support/contract';
 import { gitBoundWindowKeys, gitStreamEmit, gitStreamRequests } from './support/gitStreamMock';
@@ -18,8 +20,8 @@ import {
 const REFS = contract('git-bound', 'git:refs.list#bound');
 
 const grid = '[data-testid="commit-grid"]';
-const row = (p: Page, n: number) => p.locator(`${grid} .slick-row[data-row="${n}"]`);
-const refsRequests = async (p: Page) =>
+const row = (p: UiPage, n: number) => p.locator(`${grid} ${part('grid-row')}[data-row="${n}"]`);
+const refsRequests = async (p: UiPage) =>
   (await gitStreamRequests(p)).filter((m) => m === 'refs.list').length;
 
 async function openBound(relaunch: Parameters<typeof openPortGraph>[0]) {

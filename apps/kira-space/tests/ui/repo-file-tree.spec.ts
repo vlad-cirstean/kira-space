@@ -1,8 +1,9 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { openCommitDetail } from './support/gitUiPortFixtures';
 
-const diffTabs = (p: Page) =>
+const diffTabs = (p: UiPage) =>
   p.locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-tab-kind="repo-diff"]');
 
 async function fileTreeRows(relaunch: Parameters<typeof openCommitDetail>[0]) {

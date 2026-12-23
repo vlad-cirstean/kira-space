@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, taskFilesWindowTest as test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { taskFilesWindowTest as test } from './fixtures';
 import {
   adeBoardSnapshot,
   FILES_BRANCH,
@@ -42,7 +44,7 @@ const CHANGED: Found = {
   stat: { hash: 'c'.repeat(64), size: 16 },
 };
 
-const lines = (page: Page) => page.locator(`${t('ade-files-viewer')} .view-lines`);
+const lines = (page: UiPage) => page.locator(`${t('ade-files-viewer')} ${part('editor-lines')}`);
 const writes = (control: { log(): { channel: string; args?: unknown }[] }) =>
   calls(control, IPC.adeTaskFileWrite);
 
@@ -69,7 +71,7 @@ const otherSnap: ControlSnapshot = {
   },
 };
 
-async function typeAtEnd(page: Page, text: string): Promise<void> {
+async function typeAtEnd(page: UiPage, text: string): Promise<void> {
   await lines(page).click();
   await page.keyboard.type(text);
 }

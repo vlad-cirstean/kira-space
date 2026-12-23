@@ -7,7 +7,9 @@ import {
   scriptsSnapshotSchema,
 } from '@shared/domain/scripts';
 import { codeEditorText } from '@workbench/testing/ui/codeEditor';
-import { expect, type KiraApp, type RelaunchOptions, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { scroll, settle, style } from '@workbench/testing/ui/driver/web';
+import { type KiraApp, type RelaunchOptions, test } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { openSettings } from './studio/support/settings';
 import { contract } from './support/contract';
@@ -39,10 +41,10 @@ function base(
   ];
 }
 
-const dialog = (page: import('@playwright/test').Page) =>
+const dialog = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator('[data-testid="run-file-dialog"]');
 
-async function openDialog(page: import('@playwright/test').Page): Promise<void> {
+async function openDialog(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
   await modeTab(page, 'automations').click();
   await page.locator('[data-testid="script-ship"]').dblclick();
   await expect(dialog(page)).toBeVisible();
@@ -178,7 +180,7 @@ test('contract: the run and mode choices are single-select toggles; arrows move 
     .poll(() => mcpEdits('mcp.run'))
     .toEqual([expect.objectContaining({ value: 'allow', unset: false })]);
   await expectStaysOnAfterClick(allow);
-  await page.waitForTimeout(500);
+  await settle(page, 'REASON?', 500);
   expect(mcpEdits('mcp.run')).toHaveLength(1);
 
   const short = dialog(page).locator('[data-testid="script-mcp-short"]');
@@ -293,7 +295,13 @@ test("an agent run's log tab scrolls inside the tab", async ({ relaunch }) => {
   expect(await log.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
   await log.hover();
   await page.mouse.wheel(0, 2000);
-  await expect.poll(() => log.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expect
+    .poll(() =>
+      scroll(log)
+        .read()
+        .then((s) => s.top),
+    )
+    .toBeGreaterThan(0);
   await log.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });
@@ -303,12 +311,12 @@ test("an agent run's log tab scrolls inside the tab", async ({ relaunch }) => {
 test("an agent run's log text selects", async ({ relaunch }) => {
   const { page, log } = await openAgentRunLog(relaunch);
   const rows = log.locator('[data-testid="run-log-line"]');
-  expect(await log.evaluate((el) => getComputedStyle(el).userSelect)).toBe('text');
+  expect(await style(log, 'user-select')).toBe('text');
   const text = await dragSelect(page, rows);
   expect(text).toContain('line 2 of the log');
   expect(text).toContain('line 3 of the log');
   const command = page.locator('[data-testid="script-run-command"]');
-  expect(await command.evaluate((el) => getComputedStyle(el).userSelect)).toBe('text');
+  expect(await style(command, 'user-select')).toBe('text');
 });
 
 test('Copy log copies the whole agent run log as plain text', async ({ relaunch }) => {

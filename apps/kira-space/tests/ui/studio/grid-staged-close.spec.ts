@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -39,7 +40,7 @@ const executeAt = (statement: string, transaction: 'idle' | 'open'): PortSnapsho
   response: { kind: 'execute', pages: [], transaction },
 });
 
-const tabClose = (page: Page, kind: string) =>
+const tabClose = (page: UiPage, kind: string) =>
   page.locator(`[data-testid="tab"][data-tab-kind="${kind}"] [data-testid="tab-close"]`);
 
 test('closing a grid tab with staged edits asks, and cancel keeps them', async ({ relaunch }) => {

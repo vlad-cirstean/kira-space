@@ -1,5 +1,7 @@
 import type { AppMetricsSample } from '@shared/protocol/events';
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { style } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 import { expectOn } from './support/toggleGroup';
@@ -172,11 +174,7 @@ test('a pushed kira:app:metrics sample renders CPU and memory, with App, Agents 
   await expect(window.locator('[data-testid="app-metrics"]')).toBeVisible();
   await expect(window.locator('[data-testid="app-metrics-cpu"]')).toHaveText('4.0%');
 
-  const family = (selector: string) =>
-    window
-      .locator(selector)
-      .first()
-      .evaluate((el) => getComputedStyle(el).fontFamily);
+  const family = (selector: string) => style(window.locator(selector).first(), 'font-family');
   expect(await family('[data-testid="app-metrics-cpu"]')).toBe(await family('body'));
 
   const trigger = window.locator('[data-testid="app-metrics"]');

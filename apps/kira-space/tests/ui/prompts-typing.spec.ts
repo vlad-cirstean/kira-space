@@ -1,8 +1,9 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
-import { expect, test } from './fixtures';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -20,7 +21,7 @@ function approval(): ApprovalItem {
   return liveItem(it);
 }
 
-async function startTyping(page: Page): Promise<void> {
+async function startTyping(page: UiPage): Promise<void> {
   await page.evaluate(() => {
     const input = document.createElement('input');
     input.setAttribute('data-testid', 'typing-field');

@@ -1,6 +1,8 @@
-import type { Page } from '@playwright/test';
-import { defaultSettings } from '../../frontend/src/state/settingsDomain';
-import { expect, taskFilesWindowTest as test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { defaultSettings } from '../support/appConstants';
+import { taskFilesWindowTest as test } from './fixtures';
 import {
   FILES_BRANCH,
   FILES_TASK,
@@ -16,7 +18,7 @@ import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
 
-const rowPaths = (page: Page) =>
+const rowPaths = (page: UiPage) =>
   page
     .locator(t('ade-files-row'))
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-path')));
@@ -27,7 +29,8 @@ async function expectOpenedInEditor(control: Parameters<typeof calls>[0], path: 
     path,
   });
 }
-const editorText = (page: Page) => page.locator(`${t('ade-files-viewer')} .view-lines`);
+const editorText = (page: UiPage) =>
+  page.locator(`${t('ade-files-viewer')} ${part('editor-lines')}`);
 
 interface DirListing {
   entries: { name: string; dir: boolean }[];
@@ -133,7 +136,7 @@ test('contract: the viewer shows inline blame, Uncommitted for an edited line, a
   );
   await openTaskFile(page, 'README.md');
   await expect(editorText(page)).toContainText('the needle is here');
-  const inline = page.locator('.kira-blame-inline');
+  const inline = page.locator(part('editor-blame'));
 
   await editorText(page).click();
   await page.keyboard.press('ArrowUp');
@@ -282,7 +285,7 @@ test('contract: a refused read shows the message in the viewer', async ({ relaun
 });
 
 const menuItem = (id: string) => t(`menu-item-${id}`);
-async function rowMenu(page: Page, path: string, id: string): Promise<void> {
+async function rowMenu(page: UiPage, path: string, id: string): Promise<void> {
   await page.locator(`${t('ade-files-row')}[data-path="${path}"]`).click({ button: 'right' });
   await page.locator(menuItem(id)).click();
 }

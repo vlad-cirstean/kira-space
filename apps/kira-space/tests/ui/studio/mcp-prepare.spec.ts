@@ -1,6 +1,8 @@
 import type { PreparedItem } from '@shared/domain/prepared';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { settle } from '@workbench/testing/ui/driver/web';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
-import { expect, test } from '../fixtures';
+import { test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import type { ControlSnapshot } from '../support/types';
@@ -35,7 +37,8 @@ const CONTROL: ControlSnapshot[] = [
   take('p-script', script),
 ];
 
-const tabs = (page: import('@playwright/test').Page) => page.locator('[data-testid="tab"]');
+const tabs = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
+  page.locator('[data-testid="tab"]');
 
 test('prepared sql opens unrun in a new console tab of its connection', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: CONTROL });
@@ -93,9 +96,7 @@ test('prepared script opens in a new terminal tab, shown above it and never run'
   await expect(modeTab(page, 'automations')).toHaveClass(/is-active/);
   const bar = page.locator('[data-testid="prepared-script-bar"]');
   await expect(bar).toBeVisible();
-  const shown = await page
-    .locator('[data-testid="prepared-script-text"]')
-    .evaluate((e) => e.textContent);
+  const shown = await page.locator('[data-testid="prepared-script-text"]').textContent();
   expect(shown).toBe(script.text);
   await expect(tabs(page)).toHaveCount(1);
   // A plain shell: the script text is never the command, and nothing is written to it.
@@ -116,7 +117,7 @@ test('prepared script opens in a new terminal tab, shown above it and never run'
 test('a prompt for another window opens nothing and is never taken', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: CONTROL });
   await emitPrompts(page, [routed('prepared', 'p-sql', { target: 'other-window' })]);
-  await page.waitForTimeout(500);
+  await settle(page, 'REASON?', 500);
   expect(control.log().some((e) => e.channel === IPC.preparedTake)).toBe(false);
   await expect(tabs(page)).toHaveCount(0);
   await expect(page.locator('[data-testid="console-view"]')).toHaveCount(0);

@@ -1,4 +1,5 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -67,13 +68,14 @@ const base = (addLink: Partial<ControlSnapshot> = {}): ControlSnapshot[] => [
   },
 ];
 
-const paste = (page: import('@playwright/test').Page) => page.locator(t('ade-links-paste'));
-const openAdd = async (page: import('@playwright/test').Page) => {
+const paste = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
+  page.locator(t('ade-links-paste'));
+const openAdd = async (page: import('@workbench/testing/ui/driver/api').UiPage) => {
   await page.locator(t('ade-links-add')).click();
   await expect(paste(page)).toBeVisible();
 };
 const pasteEvent = (
-  page: import('@playwright/test').Page,
+  page: import('@workbench/testing/ui/driver/api').UiPage,
   testid: string,
   text: string,
   has = '',
@@ -136,7 +138,7 @@ const SECTION_ORDER = [
   'design',
   'other',
 ];
-const sectionIds = (page: import('@playwright/test').Page) =>
+const sectionIds = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page
     .locator(t('ade-links-section'))
     .evaluateAll((els) => els.map((e) => e.getAttribute('data-category')));

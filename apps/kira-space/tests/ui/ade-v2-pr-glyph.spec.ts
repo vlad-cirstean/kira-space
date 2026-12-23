@@ -1,5 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { style } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -68,26 +70,26 @@ test('each PR shows its state, tone and checks', async ({ relaunch }) => {
 
 const TIP = '[data-slot="tooltip-content"]';
 
-async function rowTip(page: Page, id: string): Promise<Locator> {
+async function rowTip(page: UiPage, id: string): Promise<UiLocator> {
   await page.locator(glyph(id)).hover();
   return page.locator(TIP).first();
 }
 
-async function taskTip(page: Page, taskId: string, branchId: string): Promise<Locator> {
+async function taskTip(page: UiPage, taskId: string, branchId: string): Promise<UiLocator> {
   await openTask(page, taskId);
   const line = page.locator(`${t('ade-task-branch-pr')}[data-branch-id="${branchId}"]`);
   await line.locator(t('ade-task-branch-pr-state')).hover();
   return page.locator(TIP).first();
 }
 
-async function expectState(tip: Locator, state: string): Promise<void> {
+async function expectState(tip: UiLocator, state: string): Promise<void> {
   await expect(tip.locator('[data-part="state"]')).toHaveText(state);
   await expect(tip.locator('[data-part="base"]')).toHaveText(/^\S+$/);
 }
 
 /** Every value of the tooltip body sits under the one before it, left aligned. */
 async function expectStacked(
-  tip: Locator,
+  tip: UiLocator,
   title: RegExp | string | null,
   min: number,
 ): Promise<void> {
@@ -139,7 +141,7 @@ test('the pending dot pulses, and stops pulsing under reduced motion while stayi
   const { window: page } = await openPlan(relaunch, control());
   const dot = page.locator(`${glyph('b_authui')} [data-slot="status-dot"]`);
   await expect(dot).toBeVisible();
-  const animation = () => dot.evaluate((el) => getComputedStyle(el).animationName);
+  const animation = () => style(dot, 'animation-name');
   expect(await animation()).not.toBe('none');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect.poll(animation).toBe('none');

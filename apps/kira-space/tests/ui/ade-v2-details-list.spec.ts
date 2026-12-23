@@ -1,5 +1,6 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { HIDDEN_UNTIL_SHOW_ALL } from '../support/taskLayout';
-import { expect, test } from './fixtures';
+import { test } from './fixtures';
 import {
   adeBoard,
   archivedTaskFx,
@@ -66,16 +67,18 @@ function snapshots(): ControlSnapshot[] {
   ];
 }
 
-const toggle = (page: import('@playwright/test').Page) =>
+const toggle = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator(t('ade-details-timeline-toggle'));
 
-async function openActivity(page: import('@playwright/test').Page): Promise<void> {
+async function openActivity(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<void> {
   await openTask(page, 'T_alerts');
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();
 }
 
-const sequence = (page: import('@playwright/test').Page) =>
+const sequence = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page
     .locator(`${t('ade-task-chain')} [data-kind]`)
     .evaluateAll((els) =>

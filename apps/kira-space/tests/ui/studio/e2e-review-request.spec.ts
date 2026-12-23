@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { editorText } from './support/editorText';
@@ -21,7 +22,7 @@ const cases = [
 const flat = (s: string): string => s.replace(/\s+/g, '');
 const requestContent = (key: string) => (key === 'kubectl' ? 'exec-review-fields' : null);
 
-async function cardText(page: Page, key: string, testid: string): Promise<string> {
+async function cardText(page: UiPage, key: string, testid: string): Promise<string> {
   const it = item(`${key}-card`);
   await pushApprovals(page, [liveItem(it)]);
   const box = page.locator(`[data-testid="approval-item-${it.id}"] [data-testid="${testid}"]`);

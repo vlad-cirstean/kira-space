@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeFixture, openPlan, openTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -15,7 +16,7 @@ const fake = contract<{ headlessLabel: string; models: { id: string }[]; default
 );
 const info = [{ channel: IPC.agentInfo, response: fake }];
 
-async function openSettings(page: Page, section: string): Promise<void> {
+async function openSettings(page: UiPage, section: string): Promise<void> {
   await emitWailsEvent(page, IPC.openSettings, undefined);
   await page.locator(`[data-testid="settings-section-${section}"]`).click();
 }

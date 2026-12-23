@@ -1,12 +1,13 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
 // Module switching is cross-store state: mode, workspace and per-workspace tab filtering shift
 // together.
 
-function modeTab(page: Page, mode: 'git' | 'automations' | 'ade') {
+function modeTab(page: UiPage, mode: 'git' | 'automations' | 'ade') {
   return page.locator(`[data-testid="mode-tab"][data-mode="${mode}"]`);
 }
 
@@ -75,11 +76,11 @@ const REPO = {
   createdAt: '2026-01-01T00:00:00.000Z',
 };
 
-function repoRow(page: Page) {
+function repoRow(page: UiPage) {
   return page.locator(`[data-testid="repo-row"][data-repo-id="${REPO.id}"]`);
 }
 
-function tab(page: Page, kind?: string) {
+function tab(page: UiPage, kind?: string) {
   return kind
     ? page.locator(`[data-testid="tab-strip-wrapper"] [data-testid="tab"][data-tab-kind="${kind}"]`)
     : page.locator('[data-testid="tab-strip-wrapper"] [data-testid="tab"]');

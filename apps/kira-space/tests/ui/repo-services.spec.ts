@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
 import { codeEditorText } from '@workbench/testing/ui/codeEditor';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { openAdeRepos, type openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -103,7 +104,7 @@ async function open(
   return app;
 }
 
-async function expectDraft(page: Page, text: string): Promise<void> {
+async function expectDraft(page: UiPage, text: string): Promise<void> {
   await page.locator(t('repo-file-tab-yaml')).click();
   await expect.poll(() => codeEditorText(page.locator(t('repo-file-text')))).toBe(text);
   await page.locator(t('repo-file-tab-form')).click();

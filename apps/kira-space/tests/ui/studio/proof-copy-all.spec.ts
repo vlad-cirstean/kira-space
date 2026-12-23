@@ -1,4 +1,5 @@
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openProofWindow, proofControl, shotFolder, threeSteps } from './support/proof';
@@ -24,7 +25,7 @@ const multiImage = (
   { channel: IPC.proofCommitShotClip, ...commit },
 ];
 
-const stepsReady = (page: import('@playwright/test').Page) =>
+const stepsReady = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   expect(page.locator('[data-testid="proof-step"][data-ready="true"]').first()).toBeVisible({
     timeout: 20_000,
   });

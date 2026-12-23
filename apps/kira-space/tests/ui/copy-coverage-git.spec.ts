@@ -1,9 +1,11 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import {
   expectCatalogText,
   setPseudoLocale,
 } from '../../../../packages/workbench/src/testing/ui/copyCoverage';
-import { expect, test } from './fixtures';
+import { test } from './fixtures';
 import {
   COMMIT_DETAIL,
   openPortGraph,
@@ -33,9 +35,9 @@ const GIT_DATA = [
   /^src$/,
 ];
 
-const tid = (page: Page, id: string) => page.locator(`[data-testid="${id}"]`);
-const gridRow = (page: Page) =>
-  page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]');
+const tid = (page: UiPage, id: string) => page.locator(`[data-testid="${id}"]`);
+const gridRow = (page: UiPage) =>
+  page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`);
 
 const STATUS = {
   head: { kind: 'branch', name: 'main' },
@@ -131,7 +133,7 @@ const DECORATED_ROW = rootRow(SHA_A, 'A commit', {
   ],
 });
 
-async function openGraph(relaunch: Relaunch): Promise<Page> {
+async function openGraph(relaunch: Relaunch): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([DECORATED_ROW]),
     results: RESULTS,
@@ -141,12 +143,12 @@ async function openGraph(relaunch: Relaunch): Promise<Page> {
   return page;
 }
 
-async function openCommitMenu(page: Page): Promise<void> {
+async function openCommitMenu(page: UiPage): Promise<void> {
   await gridRow(page).locator('[data-testid="message-subject"]').click({ button: 'right' });
   await expect(tid(page, 'context-menu')).toBeVisible();
 }
 
-async function expectDialogCatalog(page: Page): Promise<void> {
+async function expectDialogCatalog(page: UiPage): Promise<void> {
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   await expectCatalogText(dialog, { allow: GIT_DATA });

@@ -1,7 +1,10 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { style } from '@workbench/testing/ui/driver/web';
 import { center, expectIdle, openDock } from '@workbench/testing/ui/panelResize';
 import type { ControlSnapshot } from '../ipc/support/types';
-import { apiTest, expect, studioTest, test } from './fixtures';
+import { apiTest, studioTest, test } from './fixtures';
 import { openHttpModeAndNewRequest } from './studio/support/apiMode';
 import { connectAndExpand } from './studio/support/connect';
 import { newConnectionControl, postgresCreateArgs } from './studio/support/connectionArgs';
@@ -26,13 +29,13 @@ function expectNeutral(color: string): void {
   expect(Math.max(...rgb) - Math.min(...rgb)).toBeLessThanOrEqual(12);
 }
 
-const bg = (el: Locator) => el.evaluate((n) => getComputedStyle(n).backgroundColor);
-const shadow = (el: Locator) => el.evaluate((n) => getComputedStyle(n).boxShadow);
+const bg = (el: UiLocator) => style(el, 'background-color');
+const shadow = (el: UiLocator) => style(el, 'box-shadow');
 
 async function expectHoverAndDrag(
-  page: Page,
-  handle: Locator,
-  read: (el: Locator) => Promise<string>,
+  page: UiPage,
+  handle: UiLocator,
+  read: (el: UiLocator) => Promise<string>,
   axis: 'x' | 'y',
 ): Promise<void> {
   await handle.hover();
@@ -82,7 +85,7 @@ apiTest('monaco sash hover border is grey', async ({ relaunch }) => {
   await openHttpModeAndNewRequest(page);
   await page.click('[data-testid="http-request-pane-body"]');
   await page.click('[data-testid="http-body-mode-code"]');
-  const root = page.locator('[data-testid="http-request-pane"] .monaco-editor').first();
+  const root = page.locator(`[data-testid="http-request-pane"] ${part('editor')}`).first();
   await expect(root).toBeVisible();
   const value = await root.evaluate((n) =>
     getComputedStyle(n).getPropertyValue('--vscode-sash-hoverBorder').trim().toLowerCase(),
@@ -108,9 +111,10 @@ studioTest('slickgrid column handle: grey hover, grey drag', async ({ relaunch }
 
   const header = page.locator('[data-testid="grid-header-cell"][data-column="quantity"]');
   await expect(header).toBeVisible();
-  const handle = header.locator('.slick-resizable-handle');
+  const handle = header.locator(part('grid-resize-handle'));
   await expect(handle).toHaveCount(1);
-  const after = (el: Locator) => el.evaluate((n) => getComputedStyle(n, '::after').backgroundColor);
+  const after = (el: UiLocator) =>
+    el.evaluate((n) => getComputedStyle(n, '::after').backgroundColor);
 
   await handle.hover();
   await expect.poll(() => after(handle)).toBe(HOVER);

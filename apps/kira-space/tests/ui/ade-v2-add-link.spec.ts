@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeFixture, openPlan, selectTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -24,7 +25,7 @@ const added = () => ({
   task: { ...adeFixture<Record<string, unknown>>('task'), id: 'T_deps' },
 });
 
-async function openLinkTab(page: Page): Promise<void> {
+async function openLinkTab(page: UiPage): Promise<void> {
   await page.locator(t('ade-add')).click();
   await page.locator(t('ade-add-tab-branch')).click();
 }

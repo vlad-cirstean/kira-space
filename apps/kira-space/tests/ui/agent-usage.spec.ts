@@ -1,6 +1,8 @@
-import type { Page } from '@playwright/test';
-import { defaultSettings } from '../../frontend/src/state/settingsDomain';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { style } from '@workbench/testing/ui/driver/web';
+import { defaultSettings } from '../support/appConstants';
+import { test } from './fixtures';
 import { FIXED_NOW, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -53,9 +55,9 @@ function headline(snap: { fiveHour: UsageWindow | null; sevenDay: UsageWindow | 
 }
 
 const usageControl = (snap: unknown) => [{ channel: IPC.agentUsageGet, response: snap }];
-const item = (page: Page) => page.locator('[data-testid="agent-usage-status"]');
-const text = (page: Page) => page.locator('[data-testid="agent-usage-text"]');
-const windowsOf = (page: Page) => page.locator('[data-testid="agent-usage-window"]');
+const item = (page: UiPage) => page.locator('[data-testid="agent-usage-status"]');
+const text = (page: UiPage) => page.locator('[data-testid="agent-usage-text"]');
+const windowsOf = (page: UiPage) => page.locator('[data-testid="agent-usage-window"]');
 
 test('hidden outside the ADE module', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: usageControl(snapshot(23, 41)) });
@@ -90,7 +92,7 @@ test('shows both windows, and the tooltip lists both reset times and the source 
 });
 
 // Computed colours of the item, its icon and every text-bearing element inside it.
-const widgetColours = (page: Page) =>
+const widgetColours = (page: UiPage) =>
   item(page).evaluate((root) => {
     const colour = (el: Element) => getComputedStyle(el).color;
     const out = [colour(root)];
@@ -100,11 +102,11 @@ const widgetColours = (page: Page) =>
         out.push(colour(el));
     return out;
   });
-const envColour = (page: Page) =>
-  page.locator('[data-testid="status-environment"]').evaluate((el) => getComputedStyle(el).color);
+const envColour = (page: UiPage) =>
+  style(page.locator('[data-testid="status-environment"]'), 'color');
 
 // Unhovered, every part shares one colour, equal to the neighbouring status item.
-async function expectOneColour(page: Page): Promise<string> {
+async function expectOneColour(page: UiPage): Promise<string> {
   await page.mouse.move(0, 0);
   const colours = await widgetColours(page);
   expect(new Set(colours).size).toBe(1);
@@ -126,11 +128,7 @@ test('one colour and spaced parts', async ({ relaunch }) => {
         const r = el.getBoundingClientRect();
         return { left: r.left, right: r.right, width: r.width };
       });
-  const gap = (selector: string) =>
-    page
-      .locator(selector)
-      .first()
-      .evaluate((el) => getComputedStyle(el).columnGap);
+  const gap = (selector: string) => style(page.locator(selector).first(), 'column-gap');
   // Label to value, then window to window: spacing only.
   expect(await gap('[data-testid="agent-usage-window"]')).toBe('6px');
   expect(await gap('[data-testid="agent-usage-text"]')).toBe('16px');
@@ -154,10 +152,7 @@ test('one colour and spaced parts', async ({ relaunch }) => {
 
   await item(page).hover();
   const tip = page.locator('[data-testid="agent-usage-tooltip"]');
-  const dt = await tip
-    .locator('dt')
-    .first()
-    .evaluate((el) => getComputedStyle(el).color);
+  const dt = await style(tip.locator('dt').first(), 'color');
   const used = await tip
     .locator('[data-testid="agent-usage-tip-used"]')
     .nth(1)
@@ -169,10 +164,10 @@ test('one colour and spaced parts', async ({ relaunch }) => {
   expect(used.weight).toBeGreaterThanOrEqual(500);
   // A warn row's bar is toned, a calm row's keeps the default fill.
   const fill = (nth: number) =>
-    tip
-      .locator('[data-testid="agent-usage-tip-bar"] [data-slot="progress-indicator"]')
-      .nth(nth)
-      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    style(
+      tip.locator('[data-testid="agent-usage-tip-bar"] [data-slot="progress-indicator"]').nth(nth),
+      'background-color',
+    );
   expect(await fill(0)).not.toBe(await fill(1));
 });
 
@@ -189,11 +184,7 @@ test('the loading state says it is reading', async ({ relaunch }) => {
 
 test('the readout uses the interface font like the rest of the bar', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, usageControl(snapshot(23, 41)));
-  const family = (selector: string) =>
-    page
-      .locator(selector)
-      .first()
-      .evaluate((el) => getComputedStyle(el).fontFamily);
+  const family = (selector: string) => style(page.locator(selector).first(), 'font-family');
   expect(await family('[data-testid="agent-usage-text"]')).toBe(await family('body'));
 });
 

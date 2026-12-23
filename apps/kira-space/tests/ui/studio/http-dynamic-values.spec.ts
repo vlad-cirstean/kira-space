@@ -1,5 +1,7 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { httpResponse, modeTab, openHttpRequestView } from './support/apiMode';
 
@@ -39,7 +41,7 @@ test('per-occurrence freshness: two {{$guid}}s in one send differ, and a second 
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/echo');
   await page.click('[data-testid="http-request-pane-body"]');
   await page.click('[data-testid="http-body-mode-raw"]');
-  const editor = page.locator('[data-testid="http-request-pane"]').locator('.view-lines');
+  const editor = page.locator('[data-testid="http-request-pane"]').locator(part('editor-lines'));
   await editor.click();
   await page.keyboard.insertText('{{$guid}} {{$guid}}');
 

@@ -1,5 +1,6 @@
-import type { Locator } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiLocator } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -62,7 +63,7 @@ async function openSettings(
   return app;
 }
 
-async function reveal(dialog: Locator, id: string) {
+async function reveal(dialog: UiLocator, id: string) {
   const list = dialog.locator(t('ade-port-items'));
   const row = dialog.locator(t(`ade-port-item-${id}`));
   await list.evaluate((el) => {

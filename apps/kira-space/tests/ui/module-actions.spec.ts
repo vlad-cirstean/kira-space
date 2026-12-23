@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, filesTest, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { filesTest, test } from './fixtures';
 import { openPlan } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 import { emitWailsEvent } from './support/mockRuntime';
@@ -7,7 +9,7 @@ import type { ControlSnapshot } from './support/types';
 
 // Playwright cannot press a native accelerator, so each case emits the channel.
 
-const modeTab = (page: Page, mode: string) =>
+const modeTab = (page: UiPage, mode: string) =>
   page.locator(`[data-testid="mode-tab"][data-mode="${mode}"]`);
 const panel = (id: string) => `[data-testid="${id}"]`;
 
@@ -164,7 +166,7 @@ test('New in Git opens a terminal tab at the active repository root', async ({ r
   });
   await page.locator(`${panel('repo-row')}[data-repo-id="${REPO.id}"]`).click();
   await emitWailsEvent(page, IPC.new, undefined);
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
   await expect
     .poll(() =>
       control
@@ -183,7 +185,7 @@ test('New in Git with no repository active opens nothing', async ({ relaunch }) 
     control: [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }],
   });
   await emitWailsEvent(page, IPC.new, undefined);
-  await expect(page.locator('.xterm-rows')).toHaveCount(0);
+  await expect(page.locator(part('terminal-rows'))).toHaveCount(0);
   expect(control.log().filter((e) => e.channel === IPC.terminalOpen)).toHaveLength(0);
 });
 

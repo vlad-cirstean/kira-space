@@ -1,10 +1,11 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import {
   controlSnapshots as kafkaControl,
   portSnapshots as kafkaPorts,
 } from '../../ipc/kafka/kafka.fixture';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { connectFirst } from './support/connect';
 import { expandRow, findRow } from './support/tree';
@@ -39,7 +40,7 @@ const READ = kafkaPorts.find(
   (s) => s.op === DATA_OP.read && (s.payload as { path: string }).path === TOPIC_PATH,
 ) as PortSnapshot;
 
-async function openTopic(page: import('@playwright/test').Page) {
+async function openTopic(page: import('@workbench/testing/ui/driver/api').UiPage) {
   await connectFirst(page);
   await expandRow(page, '');
   await (await findRow(page, TOPIC_PATH)).dblclick();
@@ -51,7 +52,7 @@ async function openTopic(page: import('@playwright/test').Page) {
 }
 
 async function compose(
-  page: import('@playwright/test').Page,
+  page: import('@workbench/testing/ui/driver/api').UiPage,
   fields: { key?: string; body: string; headers?: string },
 ) {
   if (fields.key) await page.fill('[data-testid="stream-add-message-key"]', fields.key);

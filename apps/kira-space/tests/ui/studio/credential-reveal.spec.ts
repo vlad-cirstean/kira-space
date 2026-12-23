@@ -1,12 +1,13 @@
-import type { Page } from '@playwright/test';
 import type { ConnectionSummary } from '@shared/domain/connection';
 import type {
   ConnectionConfigView,
   ConnectionFileDetail,
   ConnectionSecret,
 } from '@shared/domain/connectionConfig';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
 import { connectionSummary } from './support/engineFixture';
@@ -70,20 +71,20 @@ function boot(secret: ConnectionSecret, extra: ControlSnapshot[]): ControlSnapsh
   ];
 }
 
-function connectionRow(page: Page) {
+function connectionRow(page: UiPage) {
   return page
     .locator('[data-testid="tree-row"][data-kind="connection"]')
     .filter({ hasText: CONN.name });
 }
 
-async function openFile(page: Page): Promise<void> {
+async function openFile(page: UiPage): Promise<void> {
   await connectionRow(page).click({ button: 'right' });
   await page.click('[data-testid="menu-item-edit"]');
   await expect(page.locator('[data-testid="connection-file-dialog"]')).toBeVisible();
 }
 
-const field = (page: Page) => page.locator('[data-testid="connection-password"]');
-const revealButton = (page: Page) => page.locator('[data-testid="connection-password-reveal"]');
+const field = (page: UiPage) => page.locator('[data-testid="connection-password"]');
+const revealButton = (page: UiPage) => page.locator('[data-testid="connection-password-reveal"]');
 
 test('opening the file does not fetch or show the secret', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: boot(PASSWORD_SECRET, []) });

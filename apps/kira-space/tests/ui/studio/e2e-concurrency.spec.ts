@@ -1,6 +1,7 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { calls } from '../support/ipcCalls';
 import { IPC } from '../support/ipcChannels';
@@ -37,7 +38,7 @@ function queue(round: 'five' | 'all'): ApprovalItem[] {
   });
 }
 
-const dialog = (page: import('@playwright/test').Page) =>
+const dialog = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.locator('[data-testid="approvals-dialog"]');
 
 test('contract: five cards show one at a time in arrival order and the typed-value card blocks Approve', async ({

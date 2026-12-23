@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import {
   manyRowShas,
   manyRows,
@@ -12,7 +13,7 @@ import {
 // Git lists bound through useListNavigation: commit file tree, branch picker, review commit list;
 // the menu returns focus to its row.
 
-const menu = (p: Page) => p.locator('[data-testid="context-menu"]');
+const menu = (p: UiPage) => p.locator('[data-testid="context-menu"]');
 
 test('commit file tree — roving tab stop, Left/Right on a folder, Shift+F10 on a file and focus return', async ({
   relaunch,

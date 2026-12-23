@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeV2Control, emitAgentEvent, emitAgentSessions, FIXED_NOW } from './support/adeV2';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
@@ -48,7 +49,7 @@ const control = (extra: readonly ControlSnapshot[] = []): ControlSnapshot[] => {
   return adeV2Control([...base.filter((e) => !overridden.has(e.channel)), ...extra]);
 };
 
-const item = (page: Page) => page.locator(t('status-agents'));
+const item = (page: UiPage) => page.locator(t('status-agents'));
 
 test('contract: the bar counts the running agents in git mode and the tooltip counts them by activity', async ({
   relaunch,

@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem } from '@workbench/testing/ui/approvals';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { FIXED_NOW, openPlan } from './support/adeV2';
 import { seedApprovals } from './support/approvals';
 import { contract } from './support/contract';
@@ -12,7 +13,7 @@ import { IPC } from './support/ipcChannels';
 // comes from TanStack.
 
 const t = (id: string) => `[data-testid="${id}"]`;
-const goOffline = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('offline')));
+const goOffline = (page: UiPage) => page.evaluate(() => window.dispatchEvent(new Event('offline')));
 
 test('a raw mutation runs after the window goes offline', async ({ relaunch }) => {
   const [item] = contract<ApprovalItem[]>('approvals-space', 'ApprovalsService.List');

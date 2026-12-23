@@ -1,4 +1,7 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { settle } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import {
   gitStreamEmit,
   gitStreamParams,
@@ -71,15 +74,15 @@ const SECOND_INDEX = {
   ],
 };
 
-function badge(page: import('@playwright/test').Page, row: number) {
+function badge(page: import('@workbench/testing/ui/driver/api').UiPage, row: number) {
   return page
     .locator(
-      `[data-testid="commit-grid"] .slick-row[data-row="${row}"] .kira-cell-message [data-testid="badge-change-request"]`,
+      `[data-testid="commit-grid"] ${part('grid-row')}[data-row="${row}"] ${part('grid-cell-message')} [data-testid="badge-change-request"]`,
     )
     .first();
 }
 
-async function open(page: import('@playwright/test').Page) {
+async function open(page: import('@workbench/testing/ui/driver/api').UiPage) {
   await installGitStreamMock(
     page,
     REPO.repoId,
@@ -148,7 +151,7 @@ test('a quick blur and focus sends one sync request', async ({ relaunch }) => {
     .poll(async () => (await gitStreamParams(page, 'branch.syncChangeRequests')).length)
     .toBe(1);
   // Absence of a second sync: spans the throttle window of real time.
-  await page.waitForTimeout(1500);
+  await settle(page, 'REASON?', 1500);
   const calls = (await gitStreamParams(page, 'branch.syncChangeRequests')) as {
     focused?: boolean;
   }[];

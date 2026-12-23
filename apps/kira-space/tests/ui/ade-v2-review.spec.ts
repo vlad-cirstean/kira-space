@@ -1,5 +1,8 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, reviewTest, test } from './fixtures';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { scroll, settle, style } from '@workbench/testing/ui/driver/web';
+import { reviewTest, test } from './fixtures';
 import { BAND_RGB, bandOfTask, emitAgentEvent, emitAgentSessions, openPlan } from './support/adeV2';
 import { contract } from './support/contract';
 import { gitStreamEmit, gitStreamParams, gitStreamRequests } from './support/gitStreamMock';
@@ -32,7 +35,7 @@ async function openReview(
   relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'],
   extra: readonly ControlSnapshot[] = [],
   git: Record<string, unknown> = {},
-): Promise<Page> {
+): Promise<UiPage> {
   const { window: page } = await relaunch({
     control: reviewControl(extra),
     gitStream: { ...GIT, extraResults: { ...GIT.extraResults, ...git } },
@@ -55,7 +58,7 @@ reviewTest('the title bar follows the task window structure', async ({ relaunch 
 reviewTest('at 640px the facts clip and the actions stay', async ({ relaunch }) => {
   const page = await openReview(relaunch);
   await page.setViewportSize({ width: 640, height: 800 });
-  const bar = page.locator('.wails-drag');
+  const bar = page.locator(part('title-drag'));
   expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   const actions = await page.locator('[data-slot="window-actions"]').boundingBox();
   expect((actions?.x ?? 0) + (actions?.width ?? 0)).toBeLessThanOrEqual(640);
@@ -72,14 +75,14 @@ reviewTest(
     await expect(page.locator(t('ade-review-centre'))).toBeVisible();
     await expect(page.locator(t('ade-review-forward-bar'))).toBeVisible();
     await expect(page.locator(t('ade-review-empty'))).toBeVisible();
-    const bar = page.locator('.wails-drag');
+    const bar = page.locator(part('title-drag'));
     await expect(bar.locator(t('ade-review-header'))).toBeVisible();
     await expect(bar.locator(t('ade-review-title'))).toBeVisible();
     await expect(bar.locator(t('ade-review-branch'))).toBeVisible();
     expect((await bar.boundingBox())?.height).toBe(34);
     await expect(bar).toHaveCSS('padding-left', '84px');
     const band = page.locator(t('ade-task-band'));
-    expect(BAND_RGB).toContain(await band.evaluate((el) => getComputedStyle(el).backgroundColor));
+    expect(BAND_RGB).toContain(await style(band, 'background-color'));
     await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     const [barBox, bandBox] = await Promise.all([bar.boundingBox(), band.boundingBox()]);
     expect(bandBox?.height).toBe(barBox?.height);
@@ -121,17 +124,17 @@ reviewTest('review tabs wear the task band, not the repo colour', async ({ relau
   await expect(tab).toHaveAttribute('data-hue', 'teal');
   await expect(tab).not.toHaveAttribute('data-color', 'red');
   const band = bandOfTask('T_bill');
-  const paint = await tab.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const paint = await style(tab, 'background-color');
   expect([band.rest, band.hover]).toContain(paint);
   const header = page.locator(t('ade-task-band'));
-  expect(await header.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(band.rest);
+  expect(await style(header, 'background-color')).toBe(band.rest);
 });
 
 async function openPendingDiff(
   relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'],
   extraResults: Record<string, unknown> = {},
   repoColor = 'none',
-): Promise<Page> {
+): Promise<UiPage> {
   const { window: page } = await relaunch({
     control: reviewControl([...webAppRepoControl(repoColor)]),
     gitStream: {
@@ -281,10 +284,11 @@ reviewTest(
 reviewTest('a review diff opens side by side', async ({ relaunch }) => {
   const page = await openPendingDiff(relaunch);
   const editor = page.locator(t('repo-diff-editor'));
-  await expect(editor.locator('.monaco-diff-editor .editor.original')).toBeVisible();
+  await expect(editor.locator(`${part('diff-editor')} .editor.original`)).toBeVisible();
   const width = await editor
-    .locator('.monaco-diff-editor .editor.original')
-    .evaluate((el) => el.getBoundingClientRect().width);
+    .locator(`${part('diff-editor')} .editor.original`)
+    .boundingBox()
+    .then((b) => b?.width ?? Number.NaN);
   expect(width).toBeGreaterThan(100);
 });
 
@@ -299,13 +303,15 @@ reviewTest(
       authorTimeSeconds: 1_700_000_000,
     };
     const page = await openPendingDiff(relaunch, { 'blame.line': blame });
-    const modified = page.locator(`${t('repo-diff-editor')} .editor.modified .view-lines`);
+    const modified = page.locator(
+      `${t('repo-diff-editor')} .editor.modified ${part('editor-lines')}`,
+    );
     await expect(modified).toContainText('export const a = 1;');
     await modified.click();
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowDown');
 
-    await expect(page.locator('.kira-blame-inline')).toContainText(blame.author);
+    await expect(page.locator(part('editor-blame'))).toContainText(blame.author);
     await expect
       .poll(async () => await gitStreamParams(page, 'blame.line'))
       .toContainEqual({
@@ -319,7 +325,7 @@ reviewTest(
 
 reviewTest('a review diff shows only the hunk and the commented line', async ({ relaunch }) => {
   const { page, modified } = await openHunkDiff(relaunch);
-  const lines = modified.locator('.view-lines .view-line');
+  const lines = modified.locator(`${part('editor-lines')} ${part('editor-line')}`);
   const rendered = (text: string) =>
     lines.filter({ hasText: new RegExp(`^\\s*${text.replace(' ', '\\s')}$`) });
 
@@ -327,10 +333,10 @@ reviewTest('a review diff shows only the hunk and the commented line', async ({ 
   for (const n of [97, 98, 99, 101, 102, 103, 12]) {
     await expect(rendered(`line ${n}`)).toHaveCount(1);
   }
-  await expect(modified.locator('.kira-review-ln-comment')).toHaveCount(1);
+  await expect(modified.locator(part('review-line-number-comment'))).toHaveCount(1);
   for (const n of [50, 150]) await expect(rendered(`line ${n}`)).toHaveCount(0);
   expect(await lines.count()).toBeLessThan(40);
-  const placeholders = modified.locator('.diff-hidden-lines');
+  const placeholders = modified.locator(part('diff-hidden-lines'));
   await expect(placeholders).toHaveCount(2);
 
   await page.screenshot({ path: 'test-results/review-hunks-only.png' });
@@ -378,7 +384,9 @@ reviewTest('the hunk row stays above the deleted lines inline', async ({ relaunc
   const mark = page.getByTestId('review-hunk-mark');
   await expect(mark).toBeVisible();
   const markBox = await boxOf(mark);
-  const deleted = await boxOf(page.locator('.view-lines.line-delete .view-line'));
+  const deleted = await boxOf(
+    page.locator(`${part('editor-lines')}${part('diff-line-delete')} ${part('editor-line')}`),
+  );
   expect(markBox.y + markBox.height).toBeLessThanOrEqual(deleted.y + 2);
   expect(markBox.y).toBeGreaterThan((await boxOf(renderedLine(modified, 'line 99'))).y);
 });
@@ -389,30 +397,32 @@ reviewTest(
     const { page, modified } = await openHunkDiff(relaunch, { comments: [] });
     const line = renderedLine(modified, 'CHANGED 100');
     await expect(line).toHaveCount(1, { timeout: 15_000 });
-    const number = modified.locator('.line-numbers').filter({ hasText: /^100$/ });
+    const number = modified.locator(part('editor-line-numbers')).filter({ hasText: /^100$/ });
     const before = await boxOf(number);
-    const contentLeft = (await boxOf(modified.locator('.view-lines'))).x;
+    const contentLeft = (await boxOf(modified.locator(part('editor-lines')))).x;
 
     await line.hover();
-    const add = modified.locator('.kira-review-ln-add');
+    const add = modified.locator(part('review-line-number-added'));
     await expect(add).toHaveCount(1);
-    expect(await add.evaluate((el) => getComputedStyle(el).color)).toBe('rgba(0, 0, 0, 0)');
+    expect(await style(add, 'color')).toBe('rgba(0, 0, 0, 0)');
     expect(await boxOf(add)).toEqual(before);
-    expect((await boxOf(modified.locator('.view-lines'))).x).toBe(contentLeft);
+    expect((await boxOf(modified.locator(part('editor-lines')))).x).toBe(contentLeft);
 
     await add.click();
     const thread = page.locator(t('review-thread'));
     await expect(thread).toBeVisible();
     await expect(thread.getByTestId('review-thread-input')).toBeFocused();
     await page.mouse.move(0, 0);
-    await expect(modified.locator('.kira-review-ln-add')).toHaveCount(0);
+    await expect(modified.locator(part('review-line-number-added'))).toHaveCount(0);
   },
 );
 
 reviewTest('a commented line number is tinted and opens its thread', async ({ relaunch }) => {
   const { page, modified } = await openHunkDiff(relaunch);
-  await expect(modified.locator('.kira-review-ln-comment')).toHaveText('12', { timeout: 15_000 });
-  await modified.locator('.kira-review-ln-comment').click();
+  await expect(modified.locator(part('review-line-number-comment'))).toHaveText('12', {
+    timeout: 15_000,
+  });
+  await modified.locator(part('review-line-number-comment')).click();
   const thread = page.locator(t('review-thread'));
   await expect(thread.getByTestId('review-thread-body')).toHaveText('Why this?');
   await expect(thread.getByTestId('review-thread-kind-chip')).toHaveText('Change');
@@ -488,10 +498,10 @@ reviewTest('next and previous change walk hunks and cross files', async ({ relau
     .locator(`${t('review-files-tree')} ${t('file-tree-row')}`, { hasText: 'a.txt' })
     .click();
   const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
-  const active = modified.locator('.line-numbers.active-line-number');
+  const active = modified.locator(`${part('editor-line-numbers')}.active-line-number`);
   const next = page.locator(t('repo-diff-next-change'));
   const previous = page.locator(t('repo-diff-prev-change'));
-  await expect(modified.locator('.view-lines')).toContainText('CHANGED 20');
+  await expect(modified.locator(part('editor-lines'))).toContainText('CHANGED 20');
   await expect(previous).toBeDisabled();
 
   await next.click();
@@ -499,13 +509,13 @@ reviewTest('next and previous change walk hunks and cross files', async ({ relau
   await next.click();
   await expect(active).toHaveText('150');
   await next.click();
-  await expect(modified.locator('.view-lines')).toContainText('CHANGED 60');
+  await expect(modified.locator(part('editor-lines'))).toContainText('CHANGED 60');
   await expect(active).toHaveText('60');
   await expect(next).toBeDisabled();
   await page.screenshot({ path: 'test-results/review-change-nav.png' });
 
   await previous.click();
-  await expect(modified.locator('.view-lines')).toContainText('CHANGED 150');
+  await expect(modified.locator(part('editor-lines'))).toContainText('CHANGED 150');
   await expect(active).toHaveText('150');
   await previous.click();
   await expect(active).toHaveText('20');
@@ -523,7 +533,7 @@ reviewTest('the diff layout toggle switches to inline and persists', async ({ re
   });
   const open = () =>
     page.locator(`${t('review-files-tree')} ${t('file-tree-row')}`, { hasText: 'a.txt' }).click();
-  const diff = page.locator(t('repo-diff-editor')).locator('.monaco-diff-editor');
+  const diff = page.locator(t('repo-diff-editor')).locator(part('diff-editor'));
   await open();
   await expect(diff).toHaveClass(/side-by-side/);
 
@@ -640,7 +650,7 @@ reviewTest(
     await expect.poll(reads).toBeGreaterThan(0);
     const before = reads();
     await emitWailsEvent(page, IPC.adeTaskBoardChanged, null);
-    await page.waitForTimeout(600);
+    await settle(page, 'REASON?', 600);
     expect(reads()).toBe(before);
   },
 );
@@ -672,8 +682,8 @@ reviewTest('a file already marked reviewed still opens its diff', async ({ relau
     })
     .click();
   const editor = page.locator(t('repo-diff-editor'));
-  await expect(editor.locator('.monaco-diff-editor .editor.original')).toBeVisible();
-  await expect(editor.locator('.monaco-diff-editor .editor.modified')).toBeVisible();
+  await expect(editor.locator(`${part('diff-editor')} .editor.original`)).toBeVisible();
+  await expect(editor.locator(`${part('diff-editor')} .editor.modified`)).toBeVisible();
 });
 
 const openComment = (id: number, state: 'open' | 'addressed' = 'open') => ({
@@ -695,7 +705,7 @@ async function openForward(
   relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'],
   comments: readonly unknown[] | { readonly __sequence: readonly unknown[] },
   extra: readonly ControlSnapshot[] = [],
-): Promise<{ page: Page; control: { log(): { channel: string; args?: unknown }[] } }> {
+): Promise<{ page: UiPage; control: { log(): { channel: string; args?: unknown }[] } }> {
   const { window: page, control } = await relaunch({
     control: reviewControl(extra),
     gitStream: {
@@ -1153,7 +1163,7 @@ reviewTest('a branch with no change request shows why Review is off', async ({ r
 const openCommentDialog = async (
   relaunch: Parameters<Parameters<typeof reviewTest>[2]>[0]['relaunch'],
   viewport?: { width: number; height: number },
-): Promise<Page> => {
+): Promise<UiPage> => {
   const page = await openReview(relaunch, [], actionsGit());
   if (viewport) await page.setViewportSize(viewport);
   await page.locator(t('ade-review-cr-comment')).click();
@@ -1243,9 +1253,9 @@ const ADDED = {
   comment: { ...HUNK_COMMENT, id: '2', range: { start: 100, end: 100 }, body: 'x' },
 };
 
-async function openComposeFromGutter(page: Page, modified: Locator) {
+async function openComposeFromGutter(page: UiPage, modified: UiLocator) {
   await renderedLine(modified, 'CHANGED 100').hover();
-  await modified.locator('.kira-review-ln-add').click();
+  await modified.locator(part('review-line-number-added')).click();
   const thread = page.locator(t('review-thread'));
   await expect(thread).toBeVisible();
   return thread;
@@ -1257,7 +1267,7 @@ reviewTest('a long thread stays inside the editor and scrolls by wheel', async (
     line101: `LONGLINE ${'x'.repeat(400)}`,
   });
   await expect(renderedLine(modified, 'CHANGED 100')).toHaveCount(1, { timeout: 15_000 });
-  await modified.locator('.kira-review-ln-comment').click();
+  await modified.locator(part('review-line-number-comment')).click();
   const thread = page.locator(t('review-thread'));
   await expect(thread).toBeVisible();
 
@@ -1274,7 +1284,9 @@ reviewTest('a long thread stays inside the editor and scrolls by wheel', async (
   await expect
     .poll(async () => {
       await page.mouse.wheel(0, 300);
-      return thread.evaluate((el) => el.scrollTop);
+      return scroll(thread)
+        .read()
+        .then((s) => s.top);
     })
     .toBeGreaterThan(0);
   expect((await boxOf(probe)).y).toBe(probeBefore);
@@ -1378,7 +1390,7 @@ reviewTest(
       },
     });
     await expect(renderedLine(modified, 'CHANGED 100')).toHaveCount(1, { timeout: 15_000 });
-    await modified.locator('.kira-review-ln-comment').click();
+    await modified.locator(part('review-line-number-comment')).click();
     const thread = page.locator(t('review-thread'));
     await expect(thread.getByTestId('review-thread-body')).toHaveText(
       before.comments[0]?.body ?? '',

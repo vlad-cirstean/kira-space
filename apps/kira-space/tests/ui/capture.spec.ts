@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import {
   calls,
   captureControl,

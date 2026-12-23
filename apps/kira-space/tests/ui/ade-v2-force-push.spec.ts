@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
 import { TIMING } from '@workbench/behaviour/timing';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { adeFixture, openPlan, revealRow, selectTask } from './support/adeV2';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -54,7 +55,7 @@ test('the danger dialog opens with Cancel focused and Escape closes it unsent', 
   expect(control.log().filter((e) => e.channel === IPC.adeTaskForcePush)).toHaveLength(0);
 });
 
-const toast = (page: Page) => page.locator('[data-sonner-toast]');
+const toast = (page: UiPage) => page.locator('[data-sonner-toast]');
 const forcePushSnapshot = (response: unknown, hold = false) => ({
   channel: IPC.adeTaskForcePush,
   response,

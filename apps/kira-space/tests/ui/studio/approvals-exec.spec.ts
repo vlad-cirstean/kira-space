@@ -1,8 +1,9 @@
-import type { Page } from '@playwright/test';
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { answeredOk, liveItem, pushApprovals } from '@workbench/testing/ui/approvals';
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
-import { expect, studioTest as test } from '../fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { defaultSettings } from '../../support/appConstants';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { expectOn } from '../support/toggleGroup';
@@ -14,9 +15,9 @@ import { execBase, openExecPane, settingsWith } from './support/execPane';
 
 const item = (key: string) => contract<ApprovalItem>('dbmcp-exec', key);
 const t = (id: string) => `[data-testid="${id}"]`;
-const field = (page: Page, id: string) => page.locator(t(`exec-approval-field-${id}`));
+const field = (page: UiPage, id: string) => page.locator(t(`exec-approval-field-${id}`));
 
-async function openRaw(page: Page) {
+async function openRaw(page: UiPage) {
   const toggle = page.locator(t('exec-approval-raw-toggle'));
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator(t('exec-approval-raw'))).toHaveCount(0);
@@ -265,7 +266,7 @@ const rulesOf = (key: string) =>
   contract<RulesPatch>('dbmcp-exec', `args:SettingsService.Set#${key}`);
 
 async function addRule(
-  page: Page,
+  page: UiPage,
   tool: string,
   rule: { action: Rule['action']; target: string; verbs: string[]; effects: string[] },
 ) {

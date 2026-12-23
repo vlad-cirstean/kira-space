@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { style } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import {
   adeBoard,
   adeFixture,
@@ -79,13 +81,17 @@ const panel = (): ControlSnapshot[] => [
   { channel: IPC.adeTaskSessions, response: sessions() },
 ];
 
-async function openActivity(page: import('@playwright/test').Page): Promise<void> {
+async function openActivity(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<void> {
   await openTask(page, 'T_alerts');
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
 }
 
-async function expectBandUnderTitle(page: import('@playwright/test').Page): Promise<string> {
+async function expectBandUnderTitle(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<string> {
   const band = page.locator(`${t('ade-panel-head')} ${t('ade-task-band')}`);
   const [bandBox, titleBox, tabBox] = await Promise.all([
     band.boundingBox(),
@@ -98,13 +104,13 @@ async function expectBandUnderTitle(page: import('@playwright/test').Page): Prom
   );
   expect((tabBox?.y ?? 0) - ((bandBox?.y ?? 0) + (bandBox?.height ?? 0))).toBeLessThanOrEqual(5);
   await expect(page.locator(`${t('ade-panel-head')} ${t('ade-task-line')}`)).toHaveCount(0);
-  const bg = await band.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const bg = await style(band, 'background-color');
   expect(BAND_RGB).toContain(bg);
   // The tab and actions row under the header carries the same band.
-  const barBg = await page
-    .locator('[data-slot="panel-bar"]:has([data-testid^="ade-panel-tab-"])')
-    .locator('..')
-    .evaluate((el) => getComputedStyle(el).backgroundColor);
+  const barBg = await style(
+    page.locator('[data-slot="panel-bar"]:has([data-testid^="ade-panel-tab-"])').locator('..'),
+    'background-color',
+  );
   expect(barBg).toBe(bg);
   return bg;
 }

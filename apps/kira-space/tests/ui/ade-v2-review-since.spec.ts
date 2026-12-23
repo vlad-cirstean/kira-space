@@ -1,5 +1,7 @@
-import type { Locator } from '@playwright/test';
-import { expect, reviewTest } from './fixtures';
+import type { UiLocator } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { reviewTest } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import {
@@ -47,7 +49,7 @@ type Overlays = Record<string, { content: Row; margin: Row }>;
 
 // Per rendered line: classes, computed background and box-shadow of every overlay node; rows pair
 // with lines by `top`.
-async function overlays(pane: Locator): Promise<Overlays> {
+async function overlays(pane: UiLocator): Promise<Overlays> {
   return pane.evaluate((el): Overlays => {
     const row = (line: Element | undefined): Row => {
       const nodes = line ? Array.from(line.querySelectorAll('div')) : [];
@@ -77,7 +79,7 @@ async function overlays(pane: Locator): Promise<Overlays> {
   });
 }
 
-const okColor = (page: import('@playwright/test').Page) =>
+const okColor = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
   page.evaluate(() => {
     const probe = document.createElement('div');
     probe.style.color = 'var(--kira-ok)';
@@ -139,10 +141,10 @@ reviewTest('a file changed since its review colours like a normal diff', async (
   const host = page.locator(t('repo-diff-editor'));
   const modified = host.locator('.editor.modified');
   await expect(renderedLine(modified, 'LINE2')).toHaveCount(1, { timeout: 15_000 });
-  await expect(modified.locator('.line-insert')).toHaveCount(2);
+  await expect(modified.locator(part('diff-line-insert'))).toHaveCount(2);
   const ok = await okColor(page);
 
-  const check = async (pane: Locator) => {
+  const check = async (pane: UiLocator) => {
     const o = await overlays(pane);
     // The content area never carries the review class; only LINE2 and line5 are added.
     for (const [name, r] of Object.entries(o)) {
@@ -164,10 +166,10 @@ reviewTest('a file changed since its review colours like a normal diff', async (
     }
   };
   await check(modified);
-  await expect(host.locator('.editor.original .line-delete')).toHaveCount(1);
+  await expect(host.locator(`.editor.original ${part('diff-line-delete')}`)).toHaveCount(1);
 
   await page.locator(t('repo-diff-layout-inline')).click();
-  await expect(host.locator('.monaco-diff-editor')).not.toHaveClass(/side-by-side/);
+  await expect(host.locator(part('diff-editor'))).not.toHaveClass(/side-by-side/);
   await expect(renderedLine(host.locator('.editor.modified'), 'LINE2')).toHaveCount(1);
   await check(host.locator('.editor.modified'));
 });
@@ -181,7 +183,7 @@ reviewTest('a fully reviewed file shows no rail and no tint', async ({ relaunch 
     .click();
   const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
   await expect(renderedLine(modified, 'LINE2')).toHaveCount(1, { timeout: 15_000 });
-  await expect(modified.locator('.line-insert')).toHaveCount(2);
+  await expect(modified.locator(part('diff-line-insert'))).toHaveCount(2);
   const o = await overlays(modified);
   expect(
     Object.values(o).some(
@@ -229,11 +231,11 @@ const addedBackground = async (relaunch: Relaunch, variant: 'reviewed' | 'unrevi
     .click();
   const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
   await expect(renderedLine(modified, 'C!')).toHaveCount(1, { timeout: 15_000 });
-  await expect(modified.locator('.line-insert')).toHaveCount(1);
+  await expect(modified.locator(part('diff-line-insert'))).toHaveCount(1);
   if (variant === 'reviewed') {
     // The rail paints once the working file loads, after Monaco renders the diff.
     await expect(
-      modified.locator('.margin-view-overlays .kira-review-line-reviewed').first(),
+      modified.locator(`${part('editor-margin')} ${part('review-line-reviewed')}`).first(),
     ).toBeAttached();
   }
   const ok = await okColor(page);
@@ -305,9 +307,11 @@ reviewTest('an added file colours every line the same, reviewed or not', async (
   const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
   await expect(renderedLine(modified, 'three')).toHaveCount(1, { timeout: 15_000 });
   // Monaco also marks the empty line after the final newline.
-  await expect(modified.locator('.line-insert')).toHaveCount(4);
+  await expect(modified.locator(part('diff-line-insert'))).toHaveCount(4);
   // The rail paints once the working file loads, after Monaco renders the diff.
-  await expect(modified.locator('.margin-view-overlays .kira-review-line-reviewed')).toHaveCount(2);
+  await expect(
+    modified.locator(`${part('editor-margin')} ${part('review-line-reviewed')}`),
+  ).toHaveCount(2);
   const ok = await okColor(page);
   const o = await overlays(modified);
   const lines = ['one', 'two', 'three'].map((n) => o[n]);

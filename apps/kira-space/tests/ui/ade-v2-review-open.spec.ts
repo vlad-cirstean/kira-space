@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import {
   adeBoard,
   adeCard as card,
@@ -22,11 +23,11 @@ function calls(control: { log(): { channel: string; args?: unknown }[] }) {
 }
 
 // The Go menu accelerator pushes this event; no window keydown remains.
-async function pressReview(page: Page): Promise<void> {
+async function pressReview(page: UiPage): Promise<void> {
   await emitWailsEvent(page, IPC.reviewCode, null);
 }
 
-async function pickerIds(page: Page): Promise<string[]> {
+async function pickerIds(page: UiPage): Promise<string[]> {
   return page
     .locator(
       `${t('context-menu')} [data-testid^="menu-item-ade-review-pick-"]:not([data-testid$="-reason"])`,

@@ -1,6 +1,8 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { installClipboardSpy, lastClipboardWrite } from './support/clipboard';
 import { connectFirst, createConnection } from './support/connect';
@@ -87,7 +89,7 @@ const INVALIDATE: PortSnapshot = {
   response: { kind: 'invalidate' },
 };
 
-async function openEditor(page: import('@playwright/test').Page): Promise<void> {
+async function openEditor(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
   await createConnection(page, 'mongodb', 'Mongo Edit');
   await connectFirst(page);
   await expandRow(page, '');
@@ -101,12 +103,12 @@ async function openEditor(page: import('@playwright/test').Page): Promise<void> 
 }
 
 async function replaceWord(
-  page: import('@playwright/test').Page,
+  page: import('@workbench/testing/ui/driver/api').UiPage,
   from: string,
   to: string,
 ): Promise<void> {
   const point = await page
-    .locator('[data-testid="document-body"] .view-lines')
+    .locator(`[data-testid="document-body"] ${part('editor-lines')}`)
     .evaluate((el, word) => {
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -127,7 +129,7 @@ async function replaceWord(
 }
 
 async function expectEditorText(
-  page: import('@playwright/test').Page,
+  page: import('@workbench/testing/ui/driver/api').UiPage,
   text: string,
 ): Promise<void> {
   await expect

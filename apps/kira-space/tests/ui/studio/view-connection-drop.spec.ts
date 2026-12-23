@@ -1,4 +1,6 @@
 import { DATA_OP } from '@shared/protocol/dataOps';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import {
   controlSnapshots as kafkaControl,
   portSnapshots as kafkaPorts,
@@ -8,7 +10,7 @@ import {
   portSnapshots as sqsPorts,
 } from '../../ipc/sqs/sqs.fixture';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import {
   connectAndExpand,
@@ -34,7 +36,9 @@ import { expandRow, findRow, openRowMenu } from './support/tree';
 const KAFKA_TOPIC_PATH = 'topic:orders';
 const SQS_QUEUE_PATH = 'queue:orders-queue';
 
-async function connectFixture(page: import('@playwright/test').Page): Promise<void> {
+async function connectFixture(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<void> {
   await connectFirst(page);
   await expandRow(page, '');
 }
@@ -137,13 +141,13 @@ test('a definition keeps its content read-only after a drop', async ({ relaunch 
   const view = page.locator('[data-testid="definition-view"]');
   await expect(view).toHaveAttribute('data-origin', 'composed', { timeout: 15_000 });
   await view.locator('[data-testid="definition-pane-source"]').click();
-  await expect(view.locator('.monaco-host')).toContainText('order_items');
+  await expect(view.locator(part('editor-host'))).toContainText('order_items');
 
   await disconnectConnection(page);
 
   await expect(view.locator('[data-testid="definition-stale"]')).toBeVisible();
   await expect(view.locator('[data-testid="definition-reconnect"]')).toHaveCount(0);
-  await expect(view.locator('.monaco-host')).toContainText('order_items');
+  await expect(view.locator(part('editor-host'))).toContainText('order_items');
 
   await view.locator('[data-testid="definition-stale-reconnect"]').click();
   await expect(view.locator('[data-testid="definition-stale"]')).toHaveCount(0);

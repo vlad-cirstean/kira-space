@@ -1,7 +1,8 @@
 import type { ConnectionSummary } from '@shared/domain/connection';
 import type { ConnectionConfigView, ConnectionFileDetail } from '@shared/domain/connectionConfig';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectionSummary } from './support/engineFixture';
@@ -74,7 +75,7 @@ function control(available: boolean, set: boolean): ControlSnapshot[] {
   ];
 }
 
-async function openFile(page: import('@playwright/test').Page): Promise<void> {
+async function openFile(page: import('@workbench/testing/ui/driver/api').UiPage): Promise<void> {
   await connectionRow(page, 'Pg').click({ button: 'right' });
   await page.click('[data-testid="menu-item-edit"]');
   await expect(page.locator('[data-testid="connection-file-dialog"]')).toBeVisible();

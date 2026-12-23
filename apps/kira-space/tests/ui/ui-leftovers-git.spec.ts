@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { gitStreamRequests } from './support/gitStreamMock';
 import {
   COMMIT_DETAIL,
@@ -18,7 +20,8 @@ import {
 // Behaviour the UI leftovers pass unified on the git surfaces: search keys, picker trigger and
 // menus, file tree, refresh keys.
 
-const gridRow = (p: Page) => p.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]');
+const gridRow = (p: UiPage) =>
+  p.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`);
 
 test('search: arrows move the active option, the first Esc closes the dropdown and keeps the query', async ({
   relaunch,
@@ -146,7 +149,7 @@ const BLOCKED = {
   },
 };
 
-async function openBlockedCheckout(relaunch: Relaunch): Promise<Page> {
+async function openBlockedCheckout(relaunch: Relaunch): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     chunks: singleRowChunks([rootRow(SHA_A, 'A commit', { parents: [SHA_B] })]),
     results: { ...PICKER_RESULTS, ...BLOCKED },

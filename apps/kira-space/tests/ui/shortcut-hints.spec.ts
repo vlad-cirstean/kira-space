@@ -1,6 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import { emitPrompts, routed } from '@workbench/testing/ui/prompts';
-import { apiTest, expect, studioTest, test } from './fixtures';
+import { apiTest, studioTest, test } from './fixtures';
 import { modeTab, openHttpModeAndNewRequest } from './studio/support/apiMode';
 import {
   connectAndExpand,
@@ -65,7 +66,7 @@ const PLATFORMS = [
   {
     name: 'Linux UA',
     col: 1,
-    prepare: async (page: Page): Promise<void> => {
+    prepare: async (page: UiPage): Promise<void> => {
       await page.addInitScript((ua) => {
         Object.defineProperty(navigator, 'userAgent', { get: () => ua });
       }, LINUX_UA);
@@ -106,7 +107,7 @@ for (const platform of PLATFORMS) {
   };
   const launch = { prepare: platform.prepare };
 
-  async function sweep(page: Page): Promise<void> {
+  async function sweep(page: UiPage): Promise<void> {
     const found = await page
       .locator('[data-shortcut]')
       .evaluateAll((els) =>
@@ -115,7 +116,7 @@ for (const platform of PLATFORMS) {
     for (const [id, text] of found) expect(text, id).toBe(expected(id));
   }
 
-  async function hint(page: Page, trigger: Locator, id: string): Promise<void> {
+  async function hint(page: UiPage, trigger: UiLocator, id: string): Promise<void> {
     // A disabled button hovers through its wrapper span, the tooltip trigger.
     const target = (await trigger.isDisabled())
       ? page.locator('[data-slot="tooltip-trigger"]').filter({ has: trigger })
@@ -143,7 +144,7 @@ for (const platform of PLATFORMS) {
     await expect(page.locator(TIP)).toHaveCount(0);
   }
 
-  async function menuHint(page: Page, itemId: string, id: string): Promise<void> {
+  async function menuHint(page: UiPage, itemId: string, id: string): Promise<void> {
     await expect(page.locator(itemChip(itemId))).toHaveText(expected(id));
     await sweep(page);
   }
@@ -361,7 +362,7 @@ for (const platform of PLATFORMS) {
       },
     );
 
-    async function expectRightAligned(page: Page): Promise<void> {
+    async function expectRightAligned(page: UiPage): Promise<void> {
       const menu = page.locator('[data-testid="context-menu"]');
       await expect(menu.locator('[data-slot="dropdown-menu-shortcut"]').first()).toBeVisible();
       const rows = await menu.locator('[data-slot="dropdown-menu-shortcut"]').evaluateAll((els) =>

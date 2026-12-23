@@ -1,4 +1,3 @@
-import type { Page } from '@playwright/test';
 import { scriptRunPreviewSchema } from '@shared/domain/scriptRuns';
 import {
   runFormResultSchema,
@@ -6,7 +5,9 @@ import {
   scriptsSnapshotSchema,
 } from '@shared/domain/scripts';
 import { codeEditorText } from '@workbench/testing/ui/codeEditor';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
@@ -41,10 +42,10 @@ function base(extra: readonly { channel: string; response?: unknown }[] = []) {
   ];
 }
 
-const dialog = (page: Page) => page.locator('[data-testid="run-file-dialog"]');
-const runDialog = (page: Page) => page.locator('[data-testid="run-dialog"]');
+const dialog = (page: UiPage) => page.locator('[data-testid="run-file-dialog"]');
+const runDialog = (page: UiPage) => page.locator('[data-testid="run-dialog"]');
 
-async function openRunDialog(page: Page, scriptId: string): Promise<void> {
+async function openRunDialog(page: UiPage, scriptId: string): Promise<void> {
   await modeTab(page, 'automations').click();
   await page.locator(`[data-testid="script-${scriptId}"] [data-testid="script-play"]`).click();
   await expect(runDialog(page)).toBeVisible();

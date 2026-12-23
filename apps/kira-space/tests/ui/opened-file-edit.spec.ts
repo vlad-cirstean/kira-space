@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, filesTest } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { filesTest } from './fixtures';
 import { contract } from './support/contract';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
@@ -62,15 +64,15 @@ const boot = (...extra: ControlSnapshot[]): ControlSnapshot[] => [
 ];
 
 const t = (id: string) => `[data-testid="${id}"]`;
-const lines = (page: Page) => page.locator(`${t('local-file-editor')} .view-lines`);
-const tab = (page: Page) => page.locator('[data-testid="tab"][data-tab-kind="local-file"]');
+const lines = (page: UiPage) => page.locator(`${t('local-file-editor')} ${part('editor-lines')}`);
+const tab = (page: UiPage) => page.locator('[data-testid="tab"][data-tab-kind="local-file"]');
 type Log = { log(): { channel: string; args?: unknown }[] };
 const writes = (control: Log) => calls(control, IPC.openedFilesWrite);
 const counts = (control: Log) =>
   calls(control, IPC.lifecycleSetUnsaved).map((c) => (c.args as { count: number }).count);
 
 // {"k": 1} becomes {"k": 2}, the text the contract's write carries: a click lands at the end.
-async function editToTwo(page: Page): Promise<void> {
+async function editToTwo(page: UiPage): Promise<void> {
   await lines(page).click();
   for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
   await page.keyboard.type('2}');

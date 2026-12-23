@@ -1,5 +1,8 @@
-import type { Page } from '@playwright/test';
-import { expect, filesTest, type KiraApp, type RelaunchOptions, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { settle } from '@workbench/testing/ui/driver/web';
+import { filesTest, type KiraApp, type RelaunchOptions, test } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import { filesWindowControl, openMoreFiles } from './support/repoFiles';
@@ -82,14 +85,15 @@ async function openFile(
 }
 
 type ControlLog = { log(): { channel: string; args: unknown }[] };
-const lines = (page: Page) => page.locator('[data-testid="repo-file-editor"] .view-lines');
+const lines = (page: UiPage) =>
+  page.locator(`[data-testid="repo-file-editor"] ${part('editor-lines')}`);
 const writes = (control: ControlLog) =>
   control.log().filter((e) => e.channel === IPC.codeWorkspaceWriteFile);
 
-async function startEditing(page: Page): Promise<void> {
+async function startEditing(page: UiPage): Promise<void> {
   await page.locator('[data-testid="repo-file-edit"]').click();
   await expect(page.locator('[data-testid="repo-file-done"]')).toBeVisible();
-  await page.locator('[data-testid="repo-file-editor"] .view-lines').click();
+  await page.locator(`[data-testid="repo-file-editor"] ${part('editor-lines')}`).click();
   await page.keyboard.press('ControlOrMeta+End');
 }
 
@@ -99,7 +103,7 @@ filesTest('contract: edit and save with the shortcut and the button', async ({ r
     writeSnap(`${base.text}x`, base.hash, saved),
     writeSnap(`${base.text}xy`, saved.hash, { hash: 'd'.repeat(64) }),
   ]);
-  await page.locator('[data-testid="repo-file-editor"] .view-lines').click();
+  await page.locator(`[data-testid="repo-file-editor"] ${part('editor-lines')}`).click();
   await page.keyboard.type('z');
   await expect(lines(page)).not.toContainText('z');
 
@@ -197,8 +201,8 @@ filesTest('no suggestions appear while editing', async ({ relaunch }) => {
   await page.keyboard.type('pack');
   await page.keyboard.press('Control+Space');
   // Absence of a suggest popup: no event to await.
-  await page.waitForTimeout(300);
-  await expect(page.locator('.suggest-widget.visible')).toHaveCount(0);
+  await settle(page, 'REASON?', 300);
+  await expect(page.locator(`${part('suggest-widget')}.visible`)).toHaveCount(0);
 });
 
 filesTest('a file that is not UTF-8 text stays read only', async ({ relaunch }) => {
@@ -209,7 +213,7 @@ filesTest('a file that is not UTF-8 text stays read only', async ({ relaunch }) 
   await page.locator('[data-testid="repo-file-edit"]').click();
   await expect(page.locator('[data-testid="repo-file-edit-error"]')).toBeVisible();
   await expect(page.locator('[data-testid="repo-file-edit"]')).toBeVisible();
-  await page.locator('[data-testid="repo-file-editor"] .view-lines').click();
+  await page.locator(`[data-testid="repo-file-editor"] ${part('editor-lines')}`).click();
   await page.keyboard.type('z');
   await expect(lines(page)).not.toContainText('z');
 });

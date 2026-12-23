@@ -1,5 +1,7 @@
 import { codeEditorText, replaceCodeEditorText } from '@workbench/testing/ui/codeEditor';
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { openWorkflows } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -42,7 +44,7 @@ test('a playbook opens in the markdown editor; typing then Cmd+S saves the text'
   expect(calls(control, IPC.adeTaskSavePlaybook)).toHaveLength(0);
   // A click on the lines sometimes leaves Monaco unfocused, so Cmd+S goes nowhere.
   await area.getByRole('textbox', { name: 'Playbook markdown' }).focus();
-  await expect(area.locator('.monaco-editor')).toHaveClass(/focused/);
+  await expect(area.locator(part('editor'))).toHaveClass(/focused/);
   await page.keyboard.press('Meta+s');
   await expect.poll(() => calls(control, IPC.adeTaskSavePlaybook)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskSavePlaybook)[0]?.args).toMatchObject({
@@ -103,7 +105,7 @@ test('markdown editor: Select All, Undo, Redo and Cmd+S run inside Monaco', asyn
   await expect.poll(() => codeEditorText(area)).not.toBe('');
   const before = await codeEditorText(area);
   const typed = 'replaced';
-  await area.locator('.view-lines').click();
+  await area.locator(part('editor-lines')).click();
   await page.keyboard.press('Meta+a');
   await page.keyboard.insertText(typed);
   await expect.poll(() => codeEditorText(area)).toBe(typed);

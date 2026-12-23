@@ -1,4 +1,5 @@
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { openSettings } from './support/settings';
 
 const CHILDREN = ['connections', 'scripts', 'exec', 'variables'] as const;

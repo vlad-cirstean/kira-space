@@ -1,10 +1,10 @@
-import type { Locator, Page } from '@playwright/test';
-import {
-  defaultSettings,
-  defaultSettings as spaceDefaults,
-} from '../../../frontend/src/state/settingsDomain';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { style as uiStyle } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { defaultSettings, defaultSettings as spaceDefaults } from '../../support/appConstants';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';
@@ -27,7 +27,7 @@ const CONTROL: ControlSnapshot[] = [
   ...FIXTURE.control,
 ];
 
-async function connectAndOpenGrid(page: Page): Promise<void> {
+async function connectAndOpenGrid(page: UiPage): Promise<void> {
   await connectAndExpand(page, 'Sizing DB');
 
   const row = await findRow(page, ORDER_ITEMS_PATH);
@@ -35,7 +35,7 @@ async function connectAndOpenGrid(page: Page): Promise<void> {
   await expect(page.locator('[data-testid="data-grid"]')).toBeVisible();
 }
 
-function rootVar(page: Page, name: string): Promise<number> {
+function rootVar(page: UiPage, name: string): Promise<number> {
   return page.evaluate((n) => {
     // `getComputedStyle` keeps calc() literal in custom properties; --kira-t-sm/-lg need a real
     // property to reduce it.
@@ -48,7 +48,7 @@ function rootVar(page: Page, name: string): Promise<number> {
   }, name);
 }
 
-async function expectFocusRing(el: Locator): Promise<void> {
+async function expectFocusRing(el: UiLocator): Promise<void> {
   const readStyle = () =>
     el.evaluate((node) => {
       const cs = getComputedStyle(node);
@@ -69,7 +69,7 @@ async function expectFocusRing(el: Locator): Promise<void> {
 }
 
 async function focusViaTabFrom(
-  page: Page,
+  page: UiPage,
   anchorTestid: string | null,
   targetTestid: string,
   maxTabs = 8,
@@ -100,19 +100,22 @@ test('every control in the pager toolbar row is one height, equal to --kira-cont
 
   const pageInputHeight = await page
     .locator('[data-testid="pager-page-input"]')
-    .evaluate((el) => el.getBoundingClientRect().height);
+    .boundingBox()
+    .then((b) => b?.height ?? Number.NaN);
   expect(pageInputHeight).toBeCloseTo(controlH, 0);
 
   for (const testid of ['pager-first', 'pager-prev', 'pager-next', 'pager-last']) {
     const height = await page
       .locator(`[data-testid="${testid}"]`)
-      .evaluate((el) => el.getBoundingClientRect().height);
+      .boundingBox()
+      .then((b) => b?.height ?? Number.NaN);
     expect(height).toBeCloseTo(controlH, 0);
   }
 
   const searchHeight = await page
     .locator('[data-testid="toolbar-search"]')
-    .evaluate((el) => el.getBoundingClientRect().height);
+    .boundingBox()
+    .then((b) => b?.height ?? Number.NaN);
   expect(searchHeight).toBeCloseTo(controlH, 0);
 });
 
@@ -129,12 +132,14 @@ test('the .md control family in SettingsDialog is one height, equal to --kira-co
   const fontSizeInputHeight = await page
     .locator('[data-testid="settings-font-size"]')
     .locator('xpath=ancestor::fieldset[@data-slot="input-group"][1]')
-    .evaluate((el) => el.getBoundingClientRect().height);
+    .boundingBox()
+    .then((b) => b?.height ?? Number.NaN);
   expect(fontSizeInputHeight).toBeCloseTo(controlHLg, 0);
 
   const saveHeight = await page
     .locator('[data-testid="settings-save"]')
-    .evaluate((el) => el.getBoundingClientRect().height);
+    .boundingBox()
+    .then((b) => b?.height ?? Number.NaN);
   expect(saveHeight).toBeCloseTo(controlHLg, 0);
 });
 
@@ -148,22 +153,26 @@ test('the role layer changes no rendered control height at the default font size
 
   const pInputHeight = await page
     .locator('[data-testid="pager-page-input"]')
-    .evaluate((el) => el.getBoundingClientRect().height);
+    .boundingBox()
+    .then((b) => b?.height ?? Number.NaN);
   expect(pInputHeight).toBeCloseTo(22, 0);
 
   const pIconbtnHeight = await page
     .locator('[data-testid="pager-first"]')
-    .evaluate((el) => el.getBoundingClientRect().height);
+    .boundingBox()
+    .then((b) => b?.height ?? Number.NaN);
   expect(pIconbtnHeight).toBeCloseTo(22, 0);
 
   const pDlgbtnHeight = await page
     .locator('[data-testid="settings-save"]')
-    .evaluate((el) => el.getBoundingClientRect().height);
+    .boundingBox()
+    .then((b) => b?.height ?? Number.NaN);
   expect(pDlgbtnHeight).toBeCloseTo(26, 0);
 
   const pChipHeight = await page
     .locator('[data-testid="grid-pk-chip"]')
-    .evaluate((el) => el.getBoundingClientRect().height);
+    .boundingBox()
+    .then((b) => b?.height ?? Number.NaN);
   expect(pChipHeight).toBeCloseTo(18, 0);
 });
 
@@ -183,7 +192,8 @@ test('the view-head band and the toolbar beneath it report the same height (F2(c
 
   const toolbarHeight = await page
     .locator('[data-testid="data-toolbar"]')
-    .evaluate((el) => el.getBoundingClientRect().height);
+    .boundingBox()
+    .then((b) => b?.height ?? Number.NaN);
   expect(toolbarHeight).toBeCloseTo(barH, 0);
 });
 
@@ -197,7 +207,8 @@ test('the HTTP request pane toggle sits at --kira-control-h (P117 A1)', async ({
 
   const height = await page
     .locator('[data-testid="http-request-pane-params"]')
-    .evaluate((el) => el.getBoundingClientRect().height);
+    .boundingBox()
+    .then((b) => b?.height ?? Number.NaN);
   expect(height).toBeCloseTo(controlH, 0);
 });
 
@@ -227,7 +238,8 @@ test('the variables filter sits at --kira-control-h, and New environment never c
   const filterHeight = await page
     .locator('[data-testid="variables-filter"]')
     .locator('xpath=ancestor::fieldset[@data-slot="search-field"][1]')
-    .evaluate((el) => el.getBoundingClientRect().height);
+    .boundingBox()
+    .then((b) => b?.height ?? Number.NaN);
   expect(filterHeight).toBeCloseTo(controlH, 0);
 
   const newEnvBox = await page.locator('[data-testid="matrix-new-env"]').boundingBox();
@@ -310,9 +322,7 @@ test('the page-size picker renders as one connected segmented row (P121 S23, P26
     page.locator('[data-testid="page-size-1000"]'),
     page.locator('[data-testid="page-size-10000"]'),
   ];
-  const radii = await Promise.all(
-    items.map((item) => item.evaluate((el) => getComputedStyle(el).borderRadius)),
-  );
+  const radii = await Promise.all(items.map((item) => uiStyle(item, 'border-radius')));
   expect(radii[0]).toBe('4px 0px 0px 4px');
   expect(radii[1]).toBe('0px');
   expect(radii[2]).toBe('0px');
@@ -367,7 +377,7 @@ test('the row-density ToggleGroup keeps a connected outline with 4px outer corne
   expect(comfortableRadii.tl).toBe('0px');
   expect(comfortableRadii.tr).toBe('4px');
 
-  expect(await comfortable.evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe('0px');
+  expect(await uiStyle(comfortable, 'border-left-width')).toBe('0px');
 
   const selected = page.locator(
     '[data-testid^="settings-appearance-rowDensity-"][data-state="on"]',
@@ -441,8 +451,8 @@ test('the first document tab sits vertically centred in the tab-strip bar (P121 
   expect(Math.abs(topGap - bottomGap)).toBeLessThanOrEqual(0.5);
 });
 
-function computedFontSize(el: Locator): Promise<number> {
-  return el.evaluate((node) => Number.parseFloat(getComputedStyle(node).fontSize));
+function computedFontSize(el: UiLocator): Promise<number> {
+  return uiStyle(el, 'font-size').then(Number.parseFloat);
 }
 
 test('the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P123)', async ({
@@ -503,9 +513,11 @@ test('the SQL grid still tracks Data font size after the chrome scale lands (P12
   await page.click('[data-testid="settings-save"]');
   await expect(settingsDialog).toHaveCount(0);
 
-  const cellSize = await computedFontSize(page.locator('.slick-cell:not(.kira-gutter)').first());
+  const cellSize = await computedFontSize(
+    page.locator(`${part('grid-cell')}:not(${part('grid-gutter')})`).first(),
+  );
   expect(cellSize).toBeCloseTo(16, 0);
 
-  const headerSize = await computedFontSize(page.locator('.slick-header-column').first());
+  const headerSize = await computedFontSize(page.locator(part('grid-header-column')).first());
   expect(headerSize).toBeCloseTo(15, 0);
 });

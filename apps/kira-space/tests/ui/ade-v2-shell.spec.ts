@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { style } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import { adeFixture, openPlan } from './support/adeV2';
 import { IPC } from './support/ipcChannels';
 
@@ -7,7 +9,7 @@ import { IPC } from './support/ipcChannels';
 test('the tab bar has no bottom delimiter', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   const bar = page.locator('[data-testid="ade-shell-bar"]');
-  expect(await bar.evaluate((el) => getComputedStyle(el).borderBottomWidth)).toBe('0px');
+  expect(await style(bar, 'border-bottom-width')).toBe('0px');
   const barBox = await bar.boundingBox();
   const planBox = await page.locator('[data-testid="ade-plan"]').boundingBox();
   expect((barBox?.y ?? 0) + (barBox?.height ?? 0)).toBeLessThanOrEqual(planBox?.y ?? 0);

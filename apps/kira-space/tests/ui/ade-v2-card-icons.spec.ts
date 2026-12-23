@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { style } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import { type AdeBoardFx, adeBoard, adeFixture, menuItem as item, openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { IPC } from './support/ipcChannels';
@@ -9,7 +11,7 @@ import { IPC } from './support/ipcChannels';
 
 const task = (id: string) => `[data-testid="ade-task"][data-task-id="${id}"]`;
 const row = (id: string) => `[data-testid="ade-branch-row"][data-branch-id="${id}"]`;
-const fixItem = (page: Page) => page.locator('[data-testid^="menu-item-ade-fix-"]').first();
+const fixItem = (page: UiPage) => page.locator('[data-testid^="menu-item-ade-fix-"]').first();
 
 type Edit = (b: AdeBoardFx) => void;
 
@@ -114,7 +116,7 @@ test('state glyphs and danger actions stay visible; the action cluster shows on 
   const idleVisible = [r.locator(t('ade-tag')), danger];
   for (const el of idleVisible) {
     await expect(el).toBeVisible();
-    expect(await el.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
+    expect(await style(el, 'opacity')).toBe('1');
   }
   const rowCluster = r.locator(t('ade-task-branch-menu'));
   const headCluster = head.locator(t('ade-card-add'));

@@ -1,6 +1,9 @@
-import type { Page } from '@playwright/test';
-import { defaultSettings } from '../../frontend/src/state/settingsDomain';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { style as uiStyle } from '@workbench/testing/ui/driver/web';
+import { defaultSettings } from '../support/appConstants';
+import { test } from './fixtures';
 import { gitStreamRelease } from './support/gitStreamMock';
 import {
   manyRowShas,
@@ -20,10 +23,10 @@ import { IPC } from './support/ipcChannels';
 // layout, tab order.
 
 const grid = '[data-testid="commit-grid"]';
-const row = (p: Page, n: number) => p.locator(`${grid} .slick-row[data-row="${n}"]`);
-const detail = (p: Page) => p.locator('[data-testid="detail-region"]');
+const row = (p: UiPage, n: number) => p.locator(`${grid} ${part('grid-row')}[data-row="${n}"]`);
+const detail = (p: UiPage) => p.locator('[data-testid="detail-region"]');
 
-async function closeDetail(p: Page): Promise<void> {
+async function closeDetail(p: UiPage): Promise<void> {
   await p.keyboard.press('Escape');
   await expect(detail(p)).toHaveCount(0);
 }
@@ -32,7 +35,7 @@ async function bootGrid(
   relaunch: Relaunch,
   rows: Parameters<typeof singleRowChunks>[0],
   options: { holdAfter?: number; tip?: string; control?: typeof PORT_CONTROL } = {},
-): Promise<Page> {
+): Promise<UiPage> {
   const page = await openPortGraph(relaunch, {
     control: options.control,
     chunks: singleRowChunks(rows),
@@ -55,17 +58,17 @@ test('the grid has the four columns and no SHA cell, and the date column fits it
 }) => {
   const page = await bootGrid(relaunch, ONE);
 
-  const headers = page.locator(`${grid} .slick-header-column`);
+  const headers = page.locator(`${grid} ${part('grid-header-column')}`);
   await expect(headers).toHaveCount(4);
   const ids = await headers.evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-id')));
   expect(new Set(ids)).toEqual(new Set(['graph', 'message', 'author', 'date']));
-  await expect(page.locator('.kira-cell-sha')).toHaveCount(0);
-  await expect(row(page, 0).locator('.kira-cell-message')).toContainText(
+  await expect(page.locator(part('grid-cell-sha'))).toHaveCount(0);
+  await expect(row(page, 0).locator(part('grid-cell-message'))).toContainText(
     'Add the graph column fixture',
   );
 
   const { cellWidth, widest } = await row(page, 0)
-    .locator('.kira-cell-date')
+    .locator(part('grid-cell-date'))
     .first()
     .evaluate((span) => {
       const cell = span.closest('.slick-cell');
@@ -88,9 +91,12 @@ test('a decorated row is a plain row plus the badge line, and each graph node si
   const page = await bootGrid(relaunch, TAGGED);
   await expect(row(page, 1)).toBeVisible();
 
-  const height = (n: number) => row(page, n).evaluate((el) => el.getBoundingClientRect().height);
+  const height = (n: number) =>
+    row(page, n)
+      .boundingBox()
+      .then((b) => b?.height ?? Number.NaN);
   const badge = row(page, 1).locator('[data-testid="badge-tag"]');
-  const badgeHeight = await badge.evaluate((el) => el.getBoundingClientRect().height);
+  const badgeHeight = await badge.boundingBox().then((b) => b?.height ?? Number.NaN);
   expect(Math.abs((await height(1)) - ((await height(0)) + badgeHeight))).toBeLessThanOrEqual(1);
 
   await expect(row(page, 0).locator('[data-testid="graph-svg"] circle')).toBeVisible();
@@ -126,11 +132,12 @@ test('Git graph font size scales grid text and row height', async ({ relaunch })
   });
   await expect(row(page, 1)).toBeVisible();
 
-  const fontSize = await row(page, 0)
-    .locator('.kira-cell-message')
-    .evaluate((el) => getComputedStyle(el).fontSize);
+  const fontSize = await uiStyle(row(page, 0).locator(part('grid-cell-message')), 'font-size');
   expect(fontSize).toBe('20px');
-  const height = (n: number) => row(page, n).evaluate((el) => el.getBoundingClientRect().height);
+  const height = (n: number) =>
+    row(page, n)
+      .boundingBox()
+      .then((b) => b?.height ?? Number.NaN);
   expect(await height(0)).toBe(28);
   expect(await height(1)).toBe(28 + 26);
 });
@@ -170,8 +177,11 @@ test('every cell shows a pointer cursor, and clicking the date cell leaves its t
 }) => {
   const page = await bootGrid(relaunch, ONE);
   await expect(row(page, 0)).toHaveCSS('cursor', 'pointer');
-  await expect(row(page, 0).locator('.kira-cell-message').first()).toHaveCSS('cursor', 'pointer');
-  const date = row(page, 0).locator('.kira-cell-date').first();
+  await expect(row(page, 0).locator(part('grid-cell-message')).first()).toHaveCSS(
+    'cursor',
+    'pointer',
+  );
+  const date = row(page, 0).locator(part('grid-cell-date')).first();
   await expect(date).toHaveCSS('cursor', 'pointer');
   const before = await date.textContent();
 
@@ -179,7 +189,7 @@ test('every cell shows a pointer cursor, and clicking the date cell leaves its t
   await expect(detail(page)).toBeVisible();
   await row(page, 0).click();
   await expect(detail(page)).toHaveCount(0);
-  await expect(row(page, 0).locator('.kira-cell-date').first()).toHaveText(before ?? '');
+  await expect(row(page, 0).locator(part('grid-cell-date')).first()).toHaveText(before ?? '');
 });
 
 test('with the detail pane open the grid keeps graph and message, and the message takes the rest', async ({
@@ -189,7 +199,7 @@ test('with the detail pane open the grid keeps graph and message, and the messag
   await row(page, 0).click();
   await expect(detail(page)).toBeVisible();
 
-  const headers = page.locator(`${grid} .slick-header-column`);
+  const headers = page.locator(`${grid} ${part('grid-header-column')}`);
   await expect(headers).toHaveCount(2);
   const ids = await headers.evaluateAll((nodes) => nodes.map((n) => n.getAttribute('data-id')));
   expect(new Set(ids)).toEqual(new Set(['graph', 'message']));
@@ -214,7 +224,7 @@ test('a tall grid never grows a horizontal scrollbar, open or closed, and keeps 
   relaunch,
 }) => {
   const page = await bootGrid(relaunch, manyRows(300), { tip: manyRowShas(0) });
-  const viewport = page.locator(`${grid} .slick-viewport-top.slick-viewport-left`);
+  const viewport = page.locator(`${grid} ${part('grid-viewport-top')}.slick-viewport-left`);
   await expect
     .poll(() => viewport.evaluate((el) => el.scrollHeight > el.clientHeight * 4), {
       timeout: 15_000,
@@ -234,7 +244,7 @@ test('a tall grid never grows a horizontal scrollbar, open or closed, and keeps 
     el.scrollTop = el.scrollHeight;
   });
   await expect(row(page, 2)).toHaveCount(0);
-  await expect(page.locator(`${grid} .slick-row[tabindex="0"]`)).toHaveCount(1);
+  await expect(page.locator(`${grid} ${part('grid-row')}[tabindex="0"]`)).toHaveCount(1);
 });
 
 test('a second chunk at the same lane count keeps the header columns', async ({ relaunch }) => {
@@ -243,7 +253,7 @@ test('a second chunk at the same lane count keeps the header columns', async ({ 
     ONE.concat([rootRow(SHA_B, 'A second, same-lane commit')]),
     { holdAfter: 1 },
   );
-  const headers = page.locator(`${grid} .slick-header-column`);
+  const headers = page.locator(`${grid} ${part('grid-header-column')}`);
   await expect(headers).toHaveCount(4);
   await headers.evaluateAll((nodes) => {
     for (const node of nodes) node.setAttribute('data-rebuild-marker', 'still-here');

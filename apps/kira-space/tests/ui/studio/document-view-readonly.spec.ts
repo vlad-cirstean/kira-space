@@ -1,6 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { connectFirst, createConnection } from './support/connect';
 import { mongoCreateArgs, newConnectionControl } from './support/connectionArgs';
 import {
@@ -23,11 +24,11 @@ const CONTROL: ControlSnapshot[] = [
   ...FIXTURE.control,
 ];
 
-const tooltip = (page: Page): Locator => page.locator('[data-slot="tooltip-content"]');
+const tooltip = (page: UiPage): UiLocator => page.locator('[data-slot="tooltip-content"]');
 
 async function assertTooltipShows(
-  page: Page,
-  trigger: Locator,
+  page: UiPage,
+  trigger: UiLocator,
   text: string | RegExp,
 ): Promise<void> {
   await trigger.hover();

@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { installGitStreamMock } from './support/gitStreamMock';
 import {
   buildGraphStreamChunk,
@@ -25,9 +27,9 @@ const CONTROL: ControlSnapshot[] = [{ channel: IPC.codeWorkspaceListRepos, respo
 const TIP_ROW = 2;
 const NON_TIP_ROW = 3;
 
-function message(page: import('@playwright/test').Page, row: number) {
+function message(page: import('@workbench/testing/ui/driver/api').UiPage, row: number) {
   return page.locator(
-    `[data-testid="commit-grid"] .slick-row[data-row="${row}"] .kira-cell-message`,
+    `[data-testid="commit-grid"] ${part('grid-row')}[data-row="${row}"] ${part('grid-cell-message')}`,
   );
 }
 

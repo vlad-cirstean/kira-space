@@ -1,4 +1,6 @@
-import { expect, reviewTest } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { reviewTest } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams } from './support/gitStreamMock';
 import { calls } from './support/ipcCalls';
@@ -139,11 +141,11 @@ reviewTest(
       .click();
     const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
     await expect(renderedLine(modified, 'C!')).toHaveCount(1, { timeout: 15_000 });
-    await modified.locator('.view-lines').click();
+    await modified.locator(part('editor-lines')).click();
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('ArrowDown');
 
-    await expect(page.locator('.kira-blame-inline')).toContainText(blame.author);
+    await expect(page.locator(part('editor-blame'))).toContainText(blame.author);
     const sent = calls(mock, IPC.adeTaskFileBlame).map((c) => c.args);
     expect(sent.length).toBeGreaterThan(0);
     for (const args of sent) {
@@ -167,7 +169,7 @@ reviewTest(
     const line = renderedLine(modified, 'C!');
     await expect(line).toHaveCount(1, { timeout: 15_000 });
     await line.hover();
-    await modified.locator('.kira-review-ln-add').click();
+    await modified.locator(part('review-line-number-added')).click();
     const thread = page.locator(t('review-thread'));
     await expect(thread.getByTestId('review-thread-kind-question')).toBeVisible();
     await expect(thread.getByTestId('review-thread-kind-host')).toHaveCount(0);
@@ -208,7 +210,7 @@ reviewTest('a working comment paints on its line and carries the badge', async (
     .first()
     .click();
   const modified = page.locator(t('repo-diff-editor')).locator('.editor.modified');
-  await expect(modified.locator('.kira-review-ln-comment')).toHaveText(
+  await expect(modified.locator(part('review-line-number-comment'))).toHaveText(
     String(comment.range.start),
     { timeout: 15_000 },
   );

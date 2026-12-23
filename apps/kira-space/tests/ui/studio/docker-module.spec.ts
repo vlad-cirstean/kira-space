@@ -1,5 +1,8 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { style } from '@workbench/testing/ui/driver/web';
 import en from '../../../../../packages/theme/src/i18n/en.json';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { modeTab } from './support/apiMode';
@@ -175,9 +178,9 @@ test('contract: terminal: exec opens for the container, input is written, closin
   const sent = docker.calls('ExecOpen')[0].args as Record<string, unknown>;
   expect(sent).toMatchObject({ containerId: 'c-solo' });
   expect(Object.keys(sent).sort()).toEqual(Object.keys(execOpenArgs()).sort());
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
 
-  await page.locator('.xterm-helper-textarea').focus();
+  await page.locator(part('terminal-input')).focus();
   await page.keyboard.type('ls');
   await expect.poll(() => docker.calls('ExecWrite').length).toBeGreaterThan(0);
 
@@ -207,7 +210,7 @@ test('contract: terminal: no session opens until New session is clicked; session
     Object.keys(execOpenArgs()).sort(),
   );
   await expect(page.locator('[data-testid="docker-exec-chip"]')).toHaveCount(1);
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
 
   await page.locator('[data-testid="docker-tab-logs"]').click();
   await page.locator('[data-testid="docker-tab-terminal"]').click();
@@ -354,7 +357,7 @@ test('start is green, stop is red, and a selected row has no bar', async ({ rela
 
   await running.click();
   await expect(running).toHaveAttribute('aria-selected', 'true');
-  expect(await running.evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none');
+  expect(await style(running, 'box-shadow')).toBe('none');
 });
 
 test('row tooltips come from one shared tooltip', async ({ relaunch }) => {

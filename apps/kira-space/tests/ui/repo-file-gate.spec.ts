@@ -1,6 +1,9 @@
 // A repo file tab remounts without re-sending content; the mock stands in for repoflow's "ifStat
 // skips an unchanged file".
-import { expect, filesTest } from './fixtures';
+
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { filesTest } from './fixtures';
 import { calls } from './support/ipcCalls';
 import { IPC } from './support/ipcChannels';
 import { filesWindowControl, openMoreFiles } from './support/repoFiles';
@@ -90,8 +93,8 @@ const CONTROL: ControlSnapshot[] = [
 ];
 
 const boot = (relPath: string) => filesWindowControl(REPO, [relPath], CONTROL);
-const editorLines = (page: import('@playwright/test').Page) =>
-  page.locator('[data-testid="repo-file-editor"] .view-lines');
+const editorLines = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
+  page.locator(`[data-testid="repo-file-editor"] ${part('editor-lines')}`);
 
 filesTest(
   'switching away from a file and back sends the previous stat and shows the same text',
@@ -122,14 +125,14 @@ filesTest('a file tab reopens at the scroll position it was left at', async ({ r
   await lines.hover();
   await page.mouse.wheel(0, 3000);
   await expect(lines).not.toContainText('row0 ');
-  const visible = (await lines.locator('.view-line').first().textContent()) ?? '';
+  const visible = (await lines.locator(part('editor-line')).first().textContent()) ?? '';
 
   await openMoreFiles(page, control, REPO, ['b.ts']);
   await expect(lines).toContainText('export const b = 2;');
   await repoTab(page, 'repo-file').first().click();
 
   await expect(lines).not.toContainText('row0 ');
-  await expect(lines.locator('.view-line').first()).toHaveText(visible);
+  await expect(lines.locator(part('editor-line')).first()).toHaveText(visible);
 });
 
 filesTest(

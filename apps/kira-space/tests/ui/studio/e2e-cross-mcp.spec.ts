@@ -1,6 +1,8 @@
 import type { ApprovalItem } from '@shared/domain/approvals';
 import { pushApprovals } from '@workbench/testing/ui/approvals';
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { withTimes } from './support/keptTimes';
 
@@ -23,5 +25,7 @@ test('contract: an exec request that fills its body from SQL rows shows the stat
   await expect(page.locator('[data-testid="kept-details"]')).toContainText('List of 3');
   await expect(page.locator('[data-testid="kept-details"]')).toContainText('notes db: select');
   await expect(row.locator('[data-testid="kept-value-preview"]')).toContainText('big');
-  await expect(c.locator('[data-testid="api-approval-body-text"] .kira-ed-kept')).toHaveCount(1);
+  await expect(
+    c.locator(`[data-testid="api-approval-body-text"] ${part('editor-kept')}`),
+  ).toHaveCount(1);
 });

@@ -1,6 +1,7 @@
 import type { KeptList, KeptValue } from '@shared/domain/kept';
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { defaultSettings } from '../../support/appConstants';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { openKeptPane } from './support/settings';
@@ -24,7 +25,7 @@ const idOf = (name: string) => {
   if (!e) throw new Error(`contract has no ${name}`);
   return e.id;
 };
-const entry = (page: import('@playwright/test').Page, name: string) =>
+const entry = (page: import('@workbench/testing/ui/driver/api').UiPage, name: string) =>
   page.locator('[data-testid="settings-kept-entry"]').filter({
     has: page.locator('[data-testid="kept-name"]', { hasText: new RegExp(`^${name}$`) }),
   });

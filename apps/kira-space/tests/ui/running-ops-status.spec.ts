@@ -1,4 +1,5 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { gitOp } from './support/dbOps';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';

@@ -1,4 +1,5 @@
-import { expect, studioTest as test } from '../fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { openConnectionTab } from './support/connectionForm';
 

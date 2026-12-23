@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test';
 import { DATA_OP } from '@shared/protocol/dataOps';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
 import { newConnectionControl } from './support/connectionArgs';
@@ -103,20 +104,20 @@ const readFails = (): PortSnapshot => ({
 const COMMIT = '[data-testid="toolbar-commit-changes"]';
 const DIALOG = '[data-testid="confirm-dialog"]';
 
-async function openGrid(page: Page): Promise<void> {
+async function openGrid(page: UiPage): Promise<void> {
   await connectAndExpand(page, 'Lost ack DB', 'green');
   await (await findRow(page, COMPOSITE_PK_PATH)).dblclick();
   await expect(gridCell(page, 0, 'name')).toBeVisible();
 }
 
-async function stageEdit(page: Page): Promise<void> {
+async function stageEdit(page: UiPage): Promise<void> {
   await gridCell(page, 0, 'name').dblclick();
   await page.locator('[data-testid="grid-cell-input"]').fill('mine');
   await page.keyboard.press('Enter');
   await expect(gridCell(page, 0, 'name')).toHaveClass(/pending-edit/);
 }
 
-async function stageInsert(page: Page): Promise<void> {
+async function stageInsert(page: UiPage): Promise<void> {
   await page.click('[data-testid="toolbar-add-row"]');
   await page
     .locator('[data-testid="grid-row-insert"] [data-testid="grid-cell-insert"] input')
@@ -124,7 +125,7 @@ async function stageInsert(page: Page): Promise<void> {
     .fill('serial');
 }
 
-async function expectUnknownOutcomeShown(page: Page): Promise<void> {
+async function expectUnknownOutcomeShown(page: UiPage): Promise<void> {
   const error = page.locator('[data-testid="data-action-error"]');
   await expect(error).toContainText('may or may not be saved');
   await expect(error).toContainText(LOST.Message);

@@ -1,9 +1,11 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { settle } from '@workbench/testing/ui/driver/web';
 import {
   controlSnapshots as redisControl,
   portSnapshots as redisPorts,
 } from '../../ipc/redis/redis.fixture';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { grpcTab, modeTab } from './support/apiMode';
 import { connectFirst, openConsoleFromMenu } from './support/connect';
@@ -15,7 +17,7 @@ import { expandRow, findRow, openBrowseLeaf } from './support/tree';
 
 const NOW = new Date('2026-01-15T12:00:00.000Z');
 
-async function connect(page: Page): Promise<void> {
+async function connect(page: UiPage): Promise<void> {
   await connectFirst(page);
   await expandRow(page, '');
 }
@@ -47,7 +49,7 @@ test('a key-value tab re-reads nothing on a tab switch', async ({ relaunch }) =>
 
   await tabs.nth(1).click();
   await expect(rows.first()).toBeVisible();
-  await page.waitForTimeout(500);
+  await settle(page, 'REASON?', 500);
   expect(await rows.count()).toBe(shown);
   expect((await stream.ops()).length).toBe(before);
 });
@@ -87,7 +89,7 @@ test('a gRPC tab keeps its schema and history after six minutes away', async ({ 
     control.log().filter((e) => e.channel === IPC.grpcDescribe || e.channel === IPC.grpcHistoryList)
       .length;
   await expect.poll(reads).toBeGreaterThan(0);
-  await page.waitForTimeout(500);
+  await settle(page, 'REASON?', 500);
   const before = reads();
 
   await modeTab(page, 'studio').click();
@@ -95,6 +97,6 @@ test('a gRPC tab keeps its schema and history after six minutes away', async ({ 
   await modeTab(page, 'api').click();
 
   await expect(page.locator('[data-testid="grpc-request-view"]')).toBeVisible();
-  await page.waitForTimeout(500);
+  await settle(page, 'REASON?', 500);
   expect(reads()).toBe(before);
 });

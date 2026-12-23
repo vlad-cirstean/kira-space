@@ -1,6 +1,8 @@
-import type { Locator } from '@playwright/test';
 import type { ConnectionSummary } from '@shared/domain/connection';
-import { expect, studioTest, test } from './fixtures';
+import type { UiLocator } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { style } from '@workbench/testing/ui/driver/web';
+import { studioTest, test } from './fixtures';
 import { modeTab } from './studio/support/apiMode';
 import { connectionSummary } from './studio/support/engineFixture';
 import { gotoAdeRepos, hueBand, openAdeRepos } from './support/adeV2';
@@ -61,7 +63,7 @@ const WORKTREE_LIST_RESULT = {
   ],
 };
 
-const paintOf = (el: Locator) => el.evaluate((n) => getComputedStyle(n).backgroundColor);
+const paintOf = (el: UiLocator) => style(el, 'background-color');
 
 test('repo, worktree, script and nav rows and the repo tab share one band ground', async ({
   relaunch,
@@ -134,7 +136,7 @@ test('a colour swatch paints the band its owner wears', async ({ relaunch }) => 
   const group = page.locator('[data-testid="repo-color"]');
   const red = group.locator('[data-testid="color-red"]');
   const sky = group.locator('[data-testid="color-sky"]');
-  const border = (el: Locator) => el.evaluate((n) => getComputedStyle(n).borderTopColor);
+  const border = (el: UiLocator) => style(el, 'border-top-color');
   await expect(red).toBeVisible();
   expect(await paintOf(red)).toBe(hueBand('red').rest);
   expect(await border(red)).not.toBe('rgba(0, 0, 0, 0)');

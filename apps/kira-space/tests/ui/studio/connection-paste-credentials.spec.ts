@@ -1,11 +1,12 @@
-import type { Page } from '@playwright/test';
 import {
   type ConnectionKind,
   type ConnectionSummary,
   connectionStateSchema,
 } from '@shared/domain/connection';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectionSummary } from './support/engineFixture';
@@ -41,14 +42,14 @@ const CREDENTIAL_CALLS: readonly string[] = [
   IPC.connectionsConnect,
 ];
 
-function consoleLog(page: Page): string[] {
+function consoleLog(page: UiPage): string[] {
   const seen: string[] = [];
   page.on('console', (m) => seen.push(m.text()));
   page.on('pageerror', (e) => seen.push(String(e)));
   return seen;
 }
 
-async function paste(page: Page, text: string): Promise<void> {
+async function paste(page: UiPage, text: string): Promise<void> {
   await page.fill('[data-testid="paste-credentials-input"]', text);
 }
 

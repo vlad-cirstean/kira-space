@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test';
 import { defaultLayout } from '@shared/domain/layout';
 import { sortableHover } from '@workbench/testing/ui/drag';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { openPlan } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -26,9 +27,9 @@ const idOf = (title: string): string => {
 };
 const BOARD: ControlSnapshot = { channel: IPC.adeTaskBoard, response: board() };
 
-const row = (page: Page, title: string) =>
+const row = (page: UiPage, title: string) =>
   page.locator(`${t('ade-shelf-row')}[data-task-id="${idOf(title)}"]`);
-const titles = (page: Page, shelf: 'later' | 'backlog') =>
+const titles = (page: UiPage, shelf: 'later' | 'backlog') =>
   page.locator(`${t(`ade-shelf-${shelf}`)} ${t('ade-shelf-title')}`).allInnerTexts();
 
 async function openLater(
@@ -42,7 +43,7 @@ async function openLater(
 }
 
 type Box = { x: number; y: number; width: number; height: number };
-async function dragOnto(page: Page, from: string, onto: string, frac: number): Promise<void> {
+async function dragOnto(page: UiPage, from: string, onto: string, frac: number): Promise<void> {
   const src = (await row(page, from).boundingBox()) as Box;
   const dst = (await row(page, onto).boundingBox()) as Box;
   const home = { x: src.x + src.width / 2, y: src.y + src.height / 2 };

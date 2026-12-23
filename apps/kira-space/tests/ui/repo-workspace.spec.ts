@@ -1,7 +1,10 @@
-import type { Page } from '@playwright/test';
 import { dragTab } from '@workbench/testing/ui/drag';
-import { defaultSettings } from '../../frontend/src/state/settingsDomain';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { settle, style } from '@workbench/testing/ui/driver/web';
+import { defaultSettings } from '../support/appConstants';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamParams, gitStreamRequests, installGitStreamMock } from './support/gitStreamMock';
 import {
@@ -32,7 +35,7 @@ const REPO = {
 };
 
 /** Cursor to line 2 whatever line the click landed on (files have at most 3 lines). */
-async function cursorToLine2(page: Page): Promise<void> {
+async function cursorToLine2(page: UiPage): Promise<void> {
   for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowDown');
 }
@@ -189,7 +192,7 @@ test('a repo workspace: the blame annotation stays off with no git record, and i
 
   const editor = page.locator('[data-testid="repo-file-editor"]');
   await expect(editor).toBeVisible();
-  await expect(page.locator('.kira-blame-inline')).toHaveCount(0);
+  await expect(page.locator(part('editor-blame'))).toHaveCount(0);
 
   await page.click('[data-testid="open-settings"]');
   await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
@@ -199,7 +202,7 @@ test('a repo workspace: the blame annotation stays off with no git record, and i
   await expect(page.locator('[data-testid="settings-dialog"]')).toHaveCount(0);
 
   await expect(editor).toBeVisible();
-  await expect(page.locator('.kira-blame-inline')).toHaveCount(0);
+  await expect(page.locator(part('editor-blame'))).toHaveCount(0);
 });
 
 // Status-bar blame on a worktree tab and a revision-pinned tab; the pinned tab sends `rev`.
@@ -229,10 +232,10 @@ test('contract: a repo workspace: the inline blame follows the cursor, the main 
     const blameStatus = page.locator('[data-testid="blame-status"]');
     await expect(blameStatus).toHaveCount(0); // nothing resolved until the cursor actually moves
 
-    await editor.locator('.view-lines').click();
+    await editor.locator(part('editor-lines')).click();
     await page.keyboard.press('ArrowDown');
 
-    await expect(page.locator('.kira-blame-inline')).toContainText(BLAME_RESULT.author);
+    await expect(page.locator(part('editor-blame'))).toContainText(BLAME_RESULT.author);
     await expect(blameStatus).toHaveCount(0); // the main window's bar never shows blame
   }
 
@@ -280,12 +283,12 @@ test('contract: a repo workspace: the inline blame follows the cursor, the main 
     });
 
     const editor = page.locator('[data-testid="repo-file-editor"]');
-    await expect(editor.locator('.view-lines')).toContainText('export const a = 1;');
-    await editor.locator('.view-lines').click();
+    await expect(editor.locator(part('editor-lines'))).toContainText('export const a = 1;');
+    await editor.locator(part('editor-lines')).click();
     await cursorToLine2(page);
 
     const blameStatus = page.locator('[data-testid="blame-status"]');
-    await expect(page.locator('.kira-blame-inline')).toContainText(BLAME_RESULT.author);
+    await expect(page.locator(part('editor-blame'))).toContainText(BLAME_RESULT.author);
     await expect(blameStatus).toHaveCount(0);
     await expect
       .poll(async () => await gitStreamParams(page, 'blame.line'))
@@ -337,12 +340,14 @@ test('contract: a repo workspace: a commit diff blames the modified side at its 
     gitStream: blameDiffStream([found(SIDE_OLD), found(SIDE_NEW)]),
   });
 
-  const modified = page.locator('[data-testid="repo-diff-editor"] .editor.modified .view-lines');
+  const modified = page.locator(
+    `[data-testid="repo-diff-editor"] .editor.modified ${part('editor-lines')}`,
+  );
   await expect(modified).toContainText('export const c = 4;');
   await modified.click();
   await cursorToLine2(page);
 
-  const inline = page.locator('.kira-blame-inline');
+  const inline = page.locator(part('editor-blame'));
   await expect(inline).toContainText(DIFF_BLAME.author);
   await expect(inline).toContainText(DIFF_BLAME.summary);
   await expect
@@ -350,9 +355,11 @@ test('contract: a repo workspace: a commit diff blames the modified side at its 
     .toContainEqual({ repoId: REPO.repoId, path: 'c.ts', line: 2, rev: DIFF_RIGHT });
 
   const sent = (await gitStreamParams(page, 'blame.line')).length;
-  await page.locator('[data-testid="repo-diff-editor"] .editor.original .view-lines').click();
+  await page
+    .locator(`[data-testid="repo-diff-editor"] .editor.original ${part('editor-lines')}`)
+    .click();
   await page.keyboard.press('ArrowDown');
-  await page.waitForTimeout(500); // bounded negative window, 3x the debounce
+  await settle(page, 'REASON?', 500); // bounded negative window, 3x the debounce
   expect(await gitStreamParams(page, 'blame.line')).toHaveLength(sent);
 });
 
@@ -368,12 +375,14 @@ test('a repo workspace: a HEAD-vs-worktree diff blames the working tree, without
     gitStream: blameDiffStream([]),
   });
 
-  const modified = page.locator('[data-testid="repo-diff-editor"] .editor.modified .view-lines');
+  const modified = page.locator(
+    `[data-testid="repo-diff-editor"] .editor.modified ${part('editor-lines')}`,
+  );
   await expect(modified).toContainText('export const c = 2;');
   await modified.click();
   await page.keyboard.press('ArrowDown');
 
-  await expect(page.locator('.kira-blame-inline')).toContainText(DIFF_BLAME.author);
+  await expect(page.locator(part('editor-blame'))).toContainText(DIFF_BLAME.author);
   const sent = await gitStreamParams(page, 'blame.line');
   expect(sent.length).toBeGreaterThan(0);
   for (const params of sent) {
@@ -410,13 +419,13 @@ test('a repo workspace: a multi-diff section blames its own file at the diff rev
   await expect(view).toBeVisible();
   await view.locator('[data-testid="repo-multi-diff-toggle"]').nth(1).click();
   const second = view.locator('[data-testid="repo-multi-diff-editor"]').nth(1);
-  const modified = second.locator('.editor.modified .view-lines');
+  const modified = second.locator(`.editor.modified ${part('editor-lines')}`);
   await expect(modified).toContainText('export const c = 4;');
   await modified.click();
   await cursorToLine2(page);
 
   // Every open section blames its own cursor line, so scope to the section under test.
-  await expect(second.locator('.kira-blame-inline')).toContainText(DIFF_BLAME.author);
+  await expect(second.locator(part('editor-blame'))).toContainText(DIFF_BLAME.author);
   await expect
     .poll(async () => await gitStreamParams(page, 'blame.line'))
     .toContainEqual({ repoId: REPO.repoId, path: 'b.ts', line: 2, rev: DIFF_RIGHT });
@@ -441,12 +450,12 @@ test('a repo workspace: a deleted file diff shows its old text with no blame', a
   });
 
   await expect(page.locator('[data-testid="repo-diff-deleted"]')).toBeVisible();
-  const lines = page.locator('[data-testid="repo-diff-editor"] .view-lines');
+  const lines = page.locator(`[data-testid="repo-diff-editor"] ${part('editor-lines')}`);
   await expect(lines).toContainText('export const a = 1;');
   await lines.click();
   await cursorToLine2(page);
 
-  await page.waitForTimeout(500);
+  await settle(page, 'REASON?', 500);
   expect(await gitStreamRequests(page)).toContain('file.read'); // the mock was live
   expect(await gitStreamParams(page, 'blame.line')).toHaveLength(0);
   await expect(page.locator('[data-testid="blame-status"]')).toHaveCount(0);
@@ -589,7 +598,7 @@ test("the tab strip's + opens a terminal tab at the active repository's root", a
   expect(terminalId).not.toBeNull();
 
   // terminalOpen is fire-and-forget from mount(), so a synchronous check races it: expect.poll.
-  await expect(page.locator('.xterm-rows')).toBeVisible();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
 
   await expect
     .poll(() =>
@@ -608,7 +617,7 @@ test("the tab strip's + opens a terminal tab at the active repository's root", a
     data: Buffer.from('hello\r\n').toString('base64'),
     exited: false,
   });
-  await expect(page.locator('.xterm-rows')).toContainText('hello');
+  await expect(page.locator(part('terminal-rows'))).toContainText('hello');
 });
 
 test('Shift+Enter in a terminal sends meta-Enter (ESC CR); Cmd+Enter and plain Enter stay CR', async ({
@@ -620,8 +629,8 @@ test('Shift+Enter in a terminal sends meta-Enter (ESC CR); Cmd+Enter and plain E
 
   await repoRowById(page, REPO.id).click();
   await page.locator('[data-testid="tab-strip-new"]').click();
-  await expect(page.locator('.xterm-rows')).toBeVisible();
-  await page.locator('.xterm-helper-textarea').focus();
+  await expect(page.locator(part('terminal-rows'))).toBeVisible();
+  await page.locator(part('terminal-input')).focus();
 
   const writes = () =>
     control
@@ -816,7 +825,7 @@ test('a repo workspace: "Open all changes" on a commit opens one multi-diff tab 
   await repoRowById(page, REPO.id).click();
   await expect(page.locator('[data-testid="repo-graph-host"]')).toBeVisible();
 
-  const row = page.locator('[data-testid="commit-grid"] .slick-row[data-row="0"]');
+  const row = page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="0"]`);
   await expect(row).toBeVisible();
   await row.click();
   const openAllChanges = page.locator('[data-testid="open-all-changes-button"]');
@@ -843,7 +852,7 @@ test('the pinned graph tab and a file tab sit vertically centred in the tab-stri
 
   const bar = page.locator('[data-testid="tab-strip"]');
 
-  async function assertCentred(tabLocator: import('@playwright/test').Locator) {
+  async function assertCentred(tabLocator: import('@workbench/testing/ui/driver/api').UiLocator) {
     const [barBox, tabBox] = await Promise.all([bar.boundingBox(), tabLocator.boundingBox()]);
     if (!barBox || !tabBox) throw new Error('expected both the bar and its tab to be measurable');
     const barBottomInterior = barBox.y + barBox.height;
@@ -865,8 +874,8 @@ test('the Git panel top-level tabs render at 4px radius with normal letter spaci
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
 
   const repos = page.locator('[data-testid="git-panel-tab-repos"]');
-  expect(await repos.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('4px');
-  const reposSpacing = await repos.evaluate((el) => getComputedStyle(el).letterSpacing);
+  expect(await style(repos, 'border-radius')).toBe('4px');
+  const reposSpacing = await style(repos, 'letter-spacing');
 
   expect(reposSpacing).toBe('normal');
 });
@@ -892,7 +901,7 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
   }
 
   async function bootMultiBranchGraph(
-    page: import('@playwright/test').Page,
+    page: import('@workbench/testing/ui/driver/api').UiPage,
     extraResults?: Record<string, unknown>,
     preinstalled = false,
   ): Promise<void> {
@@ -905,13 +914,15 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     if (preinstalled) await repoTab(page, 'repo-graph').click();
     await expect(page.locator('[data-testid="repo-graph-host"]')).toBeVisible();
     await expect(
-      page.locator('[data-testid="commit-grid"] .slick-row[data-row="6"]'),
+      page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="6"]`),
     ).toBeVisible();
   }
 
-  function messageCell(page: import('@playwright/test').Page, row: number) {
+  function messageCell(page: import('@workbench/testing/ui/driver/api').UiPage, row: number) {
     return page
-      .locator(`[data-testid="commit-grid"] .slick-row[data-row="${row}"] .kira-cell-message`)
+      .locator(
+        `[data-testid="commit-grid"] ${part('grid-row')}[data-row="${row}"] ${part('grid-cell-message')}`,
+      )
       .first();
   }
 
@@ -927,9 +938,9 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     await expect(placeholder).toContainText(
       `${MULTI_BRANCH_FEATURE_NEWER_HIDDEN_COUNT} more commits on ${MULTI_BRANCH_FEATURE_NEWER_NAME}`,
     );
-    await expect(page.locator('[data-testid="commit-grid"] .slick-row[data-row="7"]')).toHaveCount(
-      0,
-    );
+    await expect(
+      page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="7"]`),
+    ).toHaveCount(0);
   });
 
   test('a manual expand and the toolbar collapse-off choice both survive a tab switch and back', async ({
@@ -947,7 +958,7 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
 
     await messageCell(page, 1).click();
     await expect(
-      page.locator('[data-testid="commit-grid"] .slick-row[data-row="9"]'),
+      page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="9"]`),
     ).toBeVisible();
     await expect(page.locator('[data-testid="graph-collapse-toggle"]')).toHaveAttribute(
       'aria-pressed',
@@ -964,7 +975,7 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     await repoTab(page, 'repo-graph').click();
 
     await expect(
-      page.locator('[data-testid="commit-grid"] .slick-row[data-row="9"]'),
+      page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="9"]`),
     ).toBeVisible();
     await expect(page.locator('[data-testid="graph-collapsed-row"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="graph-collapse-toggle"]')).toHaveAttribute(
@@ -990,7 +1001,7 @@ test.describe('a repo workspace: graph branch collapse (P93 §8.4)', () => {
     await searchInput.press('Enter');
 
     await expect(page.locator('[data-testid="graph-collapsed-row"]')).toHaveCount(0);
-    const targetRow = page.locator('[data-testid="commit-grid"] .slick-row[data-row="2"]');
+    const targetRow = page.locator(`[data-testid="commit-grid"] ${part('grid-row')}[data-row="2"]`);
     await expect(targetRow).toContainText('feature-newer F2');
     await expect(targetRow).toBeVisible();
     await expect(targetRow).toHaveClass(/kira-row-selected/);

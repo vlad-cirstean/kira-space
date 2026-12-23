@@ -1,5 +1,8 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { clipboard, scroll, settle, style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { expect, studioTest as test } from '../fixtures';
+import { studioTest as test } from '../fixtures';
 import { primaryChord } from './support/chord';
 import { installClipboardShim } from './support/clipboard';
 import { connectAndExpand } from './support/connect';
@@ -37,11 +40,13 @@ import { findRow, openRowMenu, settleFrames } from './support/tree';
 
 // Sandbox-provable exit criteria for SlickGrid, the only engine `relaunch()` boots.
 
-async function reopenSpikeGridTab(page: import('@playwright/test').Page): Promise<void> {
+async function reopenSpikeGridTab(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<void> {
   await openRowMenu(page, SPIKE_GRID_PATH);
   await page.click('[data-testid="menu-item-open-data-new-tab"]');
   await expect
-    .poll(async () => page.locator('[data-testid="data-grid"] .slick-cell').count(), {
+    .poll(async () => page.locator(`[data-testid="data-grid"] ${part('grid-cell')}`).count(), {
       timeout: 15_000,
     })
     .toBeGreaterThan(0);
@@ -49,7 +54,9 @@ async function reopenSpikeGridTab(page: import('@playwright/test').Page): Promis
 
 // Counts `<style>` elements with a `.slickgrid_<uid>` rule; none expected (columns use custom
 // properties).
-async function slickStyleTagCount(page: import('@playwright/test').Page): Promise<number> {
+async function slickStyleTagCount(
+  page: import('@workbench/testing/ui/driver/api').UiPage,
+): Promise<number> {
   return page.evaluate(
     () =>
       Array.from(document.querySelectorAll('style')).filter((s) => {
@@ -81,7 +88,7 @@ function doubledFramesDuringScroll(frames: TraceFrames): number[] {
 }
 
 async function wheelFling(
-  page: import('@playwright/test').Page,
+  page: import('@workbench/testing/ui/driver/api').UiPage,
   viewport: ReturnType<typeof rightViewport>,
   steps = 60,
   deltaY = 900,
@@ -104,20 +111,20 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
   await connectAndOpenSpikeGrid(page);
 
   // Right pane column order: id, active, created_at, col1...; the frozen gutter is left only.
-  await rightViewport(page).evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(rightViewport(page)).to({ top: 0 });
   await settleFrames(page);
-  function dataRow(p: import('@playwright/test').Page, row: number) {
+  function dataRow(p: import('@workbench/testing/ui/driver/api').UiPage, row: number) {
     return p.locator(
-      `[data-testid="data-grid"] .grid-canvas .slick-row[data-row="${row}"] .slick-cell:not(.kira-gutter)`,
+      `[data-testid="data-grid"] ${part('grid-canvas')} ${part('grid-row')}[data-row="${row}"] ${part('grid-cell')}:not(${part('grid-gutter')})`,
     );
   }
   await expect(dataRow(page, 0).nth(3)).toHaveText('row 0 col 1');
   await expect(dataRow(page, 0).nth(7)).toHaveText('row 0 col 5');
   await expect(dataRow(page, 3).nth(12)).toHaveText('row 3 col 10');
   await expect(
-    page.locator('[data-testid="data-grid"] .grid-canvas .slick-row[data-row="0"] .kira-gutter'),
+    page.locator(
+      `[data-testid="data-grid"] ${part('grid-canvas')} ${part('grid-row')}[data-row="0"] ${part('grid-gutter')}`,
+    ),
   ).toHaveText('1');
 
   // The class alone would pass without the `.kira-grid--row-coloring` gating class on the host
@@ -127,11 +134,7 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
   await expect(dataRow(page, 0).nth(2)).toHaveClass(/tc-datetime/);
   await expect(dataRow(page, 0).nth(3)).not.toHaveClass(/tc-numeric|tc-boolean|tc-datetime/);
   const [numericColor, boolColor, dateColor, textColor] = await Promise.all(
-    [0, 1, 2, 3].map((i) =>
-      dataRow(page, 0)
-        .nth(i)
-        .evaluate((el) => getComputedStyle(el).color),
-    ),
+    [0, 1, 2, 3].map((i) => style(dataRow(page, 0).nth(i), 'color')),
   );
   expect(numericColor).not.toBe(textColor);
   expect(boolColor).not.toBe(textColor);
@@ -156,16 +159,14 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
     await rightViewport(page).evaluate((el) => {
       el.scrollTop += 400;
     });
-    await page.waitForTimeout(30);
+    await settle(page, 'REASON?', 30);
   }
   const afterScrollRows = await decodeCacheRows();
   expect(afterScrollRows).toBeLessThan(200);
 
   // Wait for the grid to go quiet (no mutations across 6 frames) before arming; a fixed sleep raced
   // convergence.
-  await rightViewport(page).evaluate((el) => {
-    el.scrollTop = 5000;
-  });
+  await scroll(rightViewport(page)).to({ top: 5000 });
   const subRowMutations = await mutationsForScroll(rightViewport(page), 4); // well under a 28px row
   expect(subRowMutations).toBe(0);
 
@@ -187,22 +188,18 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
   expect(convergence[0]).toBeLessThan(convergence[convergence.length - 1]);
 
   for (const pxPerFrame of [40, 100, 200, 456]) {
-    await rightViewport(page).evaluate((el) => {
-      el.scrollTop = 0;
-    });
-    await page.waitForTimeout(50);
+    await scroll(rightViewport(page)).to({ top: 0 });
+    await settle(page, 'REASON?', 50);
     for (let frame = 0; frame < 20; frame++) {
       await rightViewport(page).evaluate((el, delta) => {
         el.scrollTop += delta;
       }, pxPerFrame);
-      await page.waitForTimeout(16);
+      await settle(page, 'REASON?', 16);
     }
-    const cellCount = await page.locator('[data-testid="data-grid"] .slick-cell').count();
+    const cellCount = await page.locator(`[data-testid="data-grid"] ${part('grid-cell')}`).count();
     expect(cellCount).toBeLessThan(2500);
   }
-  await rightViewport(page).evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(rightViewport(page)).to({ top: 0 });
 
   // The mounted row band must cover the viewport height, else users scroll into blank rows.
   const slickBand = () =>
@@ -221,7 +218,9 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
       }
       return { top, bottom, rows: els.length };
     });
-  const viewportHeightPx = await rightViewport(page).evaluate((el) => el.clientHeight);
+  const viewportHeightPx = await scroll(rightViewport(page))
+    .read()
+    .then((s) => s.clientHeight);
   await expect
     .poll(async () => {
       const band = await slickBand();
@@ -248,7 +247,7 @@ test("SlickGrid spike — §7.4(a)'s eight sandbox-provable exit criteria", asyn
     await expect(teardownPage.locator('[data-testid="tab"]')).toHaveCount(0);
   }
 
-  await expect(teardownPage.locator('.slick-viewport')).toHaveCount(0);
+  await expect(teardownPage.locator(part('grid-viewport'))).toHaveCount(0);
   const closedStyles = await slickStyleTagCount(teardownPage);
   expect(closedStyles).toBe(baselineStyles);
   const closedRetention = await teardownPage.evaluate(() =>
@@ -275,14 +274,12 @@ test('P22 iter2-pacing — a catch-up render never shares a frame with a scroll-
 
   // Gates the policy: never render twice in a frame while scroll events arrive. No WKWebView timing
   // claim.
-  await viewport.evaluate((el) => {
-    el.scrollTop = 0;
-  });
-  await page.waitForTimeout(50);
+  await scroll(viewport).to({ top: 0 });
+  await settle(page, 'REASON?', 50);
   await page.evaluate(() => window.__kiraScrollTrace?.start());
   await wheelFling(page, viewport);
   // Trailing quiescent frames let a converging chase clear.
-  await page.waitForTimeout(300);
+  await settle(page, 'REASON?', 300);
   const defaultResult = await page.evaluate(() => window.__kiraScrollTrace?.stop());
   expect(defaultResult).not.toBeNull();
   expect(doubledFramesDuringScroll(defaultResult?.frames ?? [])).toEqual([]);
@@ -297,17 +294,15 @@ test('P22 iter2-pacing — a catch-up render never shares a frame with a scroll-
   expect(frames.some((f) => f.frameMs > 0)).toBe(true);
 
   // Self-verifying half of T1: no doubled frame means the harness misses the doubling condition.
-  await viewport.evaluate((el) => {
-    el.scrollTop = 0;
-  });
-  await page.waitForTimeout(50);
+  await scroll(viewport).to({ top: 0 });
+  await settle(page, 'REASON?', 50);
   await page.evaluate(() => {
     window.__kiraGridTuning ??= {};
     window.__kiraGridTuning.chaseQuietMsOverride = 0;
   });
   await page.evaluate(() => window.__kiraScrollTrace?.start());
   await wheelFling(page, viewport);
-  await page.waitForTimeout(300);
+  await settle(page, 'REASON?', 300);
   const zeroResult = await page.evaluate(() => window.__kiraScrollTrace?.stop());
   await page.evaluate(() => {
     if (window.__kiraGridTuning) window.__kiraGridTuning.chaseQuietMsOverride = undefined;
@@ -345,15 +340,15 @@ test('P22 iter2-pacing — tearing down the grid with a catch-up render still ar
   await rightViewport(page).evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });
-  await page.waitForTimeout(30);
+  await settle(page, 'REASON?', 30);
 
   await page.locator('[data-testid="tab"].is-active [data-testid="tab-close"]').click();
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(0);
   // Past the 300ms quiet window an uncancelled callback would render against the torn-down grid.
-  await page.waitForTimeout(500);
+  await settle(page, 'REASON?', 500);
 
   expect(pageErrors).toEqual([]);
-  await expect(page.locator('.slick-viewport')).toHaveCount(0);
+  await expect(page.locator(part('grid-viewport'))).toHaveCount(0);
   expect(await slickStyleTagCount(page)).toBe(baselineStyles);
   const closedRetention = await page.evaluate(() =>
     JSON.stringify((window as unknown as { __kiraRetention: () => unknown }).__kiraRetention()),
@@ -382,7 +377,7 @@ test('P22 postscript — a scroll event anywhere in the document after grid tear
 
   await page.locator('[data-testid="tab"].is-active [data-testid="tab-close"]').click();
   await expect(page.locator('[data-testid="tab"]')).toHaveCount(0);
-  await expect(page.locator('.slick-viewport')).toHaveCount(0);
+  await expect(page.locator(part('grid-viewport'))).toHaveCount(0);
 
   // Document-level scroll plus a bubbled one from an unrelated scroller: the two ways the listener
   // runs.
@@ -460,21 +455,21 @@ async function pacedScroll(
 }
 
 async function flingFromRest(
-  page: import('@playwright/test').Page,
+  page: import('@workbench/testing/ui/driver/api').UiPage,
   viewport: ReturnType<typeof rightViewport>,
 ): Promise<void> {
   // Past the sampler's 150ms at-rest threshold, so each burst starts from rest.
-  await page.waitForTimeout(500);
+  await settle(page, 'REASON?', 500);
   // deltaY small on purpose: the sampler discards deltas above 800px per frame as a jump, and CDP
   // wheel ticks stack.
   await wheelFling(page, viewport, 40, 60);
 }
 
 async function jumpFromRest(
-  page: import('@playwright/test').Page,
+  page: import('@workbench/testing/ui/driver/api').UiPage,
   viewport: ReturnType<typeof rightViewport>,
 ): Promise<void> {
-  await page.waitForTimeout(400);
+  await settle(page, 'REASON?', 400);
   await viewport.evaluate(
     (el) =>
       new Promise<void>((resolve) => {
@@ -504,15 +499,13 @@ test('P22 iter2-onset — a fresh gesture sizes its runway from that gesture, no
   await connectAndOpenSpikeGrid(page);
   const viewport = rightViewport(page);
 
-  await viewport.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(viewport).to({ top: 0 });
   await page.evaluate(() => window.__kiraScrollTrace?.start());
   for (let burst = 0; burst < 3; burst++) await flingFromRest(page, viewport);
   for (let burst = 0; burst < 3; burst++) await jumpFromRest(page, viewport);
   // Same input as the self-check below, so the doubled-frame assertion guards what it validates.
   await pacedScroll(viewport);
-  await page.waitForTimeout(300);
+  await settle(page, 'REASON?', 300);
   const fixed = await page.evaluate(() => window.__kiraScrollTrace?.stop());
   expect(fixed).not.toBeNull();
   const fixedFrames = fixed?.frames ?? [];
@@ -523,16 +516,14 @@ test('P22 iter2-onset — a fresh gesture sizes its runway from that gesture, no
 
   // Self-verifying half of (a): no stale-velocity frame pre-fix means the harness misses the
   // condition.
-  await viewport.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(viewport).to({ top: 0 });
   await page.evaluate(() => {
     window.__kiraGridTuning ??= {};
     window.__kiraGridTuning.freshVelocitySampleOverride = false;
   });
   await page.evaluate(() => window.__kiraScrollTrace?.start());
   for (let burst = 0; burst < 3; burst++) await jumpFromRest(page, viewport);
-  await page.waitForTimeout(300);
+  await settle(page, 'REASON?', 300);
   const preFix = await page.evaluate(() => window.__kiraScrollTrace?.stop());
   await page.evaluate(() => {
     if (window.__kiraGridTuning) window.__kiraGridTuning.freshVelocitySampleOverride = undefined;
@@ -541,17 +532,15 @@ test('P22 iter2-onset — a fresh gesture sizes its runway from that gesture, no
   expect(staleRunwayFrames(preFix?.frames ?? [])).toBe(3);
 
   // Without it (b) passes on a gate that holds by accident.
-  await viewport.evaluate((el) => {
-    el.scrollTop = 0;
-  });
-  await page.waitForTimeout(50);
+  await scroll(viewport).to({ top: 0 });
+  await settle(page, 'REASON?', 50);
   await page.evaluate(() => {
     window.__kiraGridTuning ??= {};
     window.__kiraGridTuning.chaseFrameGateOverride = false;
   });
   await page.evaluate(() => window.__kiraScrollTrace?.start());
   await pacedScroll(viewport);
-  await page.waitForTimeout(300);
+  await settle(page, 'REASON?', 300);
   const msGateOnly = await page.evaluate(() => window.__kiraScrollTrace?.stop());
   await page.evaluate(() => {
     if (window.__kiraGridTuning) window.__kiraGridTuning.chaseFrameGateOverride = undefined;
@@ -599,10 +588,10 @@ test('P22 Pass B C6 — select-all completes within the 150ms sandbox gate, wide
   await connectAndExpand(tall, 'Select All Big DB');
   const bigRowsRow = await findRow(tall, BIG_ROWS_PATH);
   await bigRowsRow.dblclick();
-  await expect(tall.locator('[data-testid="data-grid"] .slick-cell')).not.toHaveCount(0);
+  await expect(tall.locator(`[data-testid="data-grid"] ${part('grid-cell')}`)).not.toHaveCount(0);
   await tall.click('[data-testid="page-size-10000"]');
   await expect
-    .poll(async () => tall.locator('[data-testid="data-grid"] .slick-cell').count(), {
+    .poll(async () => tall.locator(`[data-testid="data-grid"] ${part('grid-cell')}`).count(), {
       timeout: 15_000,
     })
     .toBeGreaterThan(0);
@@ -643,10 +632,10 @@ test('P22 Pass B C12 T7 — select-all stays within the 150ms sandbox gate with 
   await connectAndExpand(page, 'Search Big DB');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
   await bigRowsRow.dblclick();
-  await expect(page.locator('[data-testid="data-grid"] .slick-cell')).not.toHaveCount(0);
+  await expect(page.locator(`[data-testid="data-grid"] ${part('grid-cell')}`)).not.toHaveCount(0);
   await page.click('[data-testid="page-size-10000"]');
   await expect
-    .poll(async () => page.locator('[data-testid="data-grid"] .slick-cell').count(), {
+    .poll(async () => page.locator(`[data-testid="data-grid"] ${part('grid-cell')}`).count(), {
       timeout: 15_000,
     })
     .toBeGreaterThan(0);
@@ -696,7 +685,7 @@ test('P22 Pass B follow-up — select-all under an active row filter copies only
   await connectAndExpand(page, 'Select All Filter DB');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
   await bigRowsRow.dblclick();
-  await expect(page.locator('[data-testid="data-grid"] .slick-cell')).not.toHaveCount(0);
+  await expect(page.locator(`[data-testid="data-grid"] ${part('grid-cell')}`)).not.toHaveCount(0);
 
   await page.click('[data-testid="toolbar-search"]');
   await expect(page.locator('[data-testid="search-bar"]')).toBeVisible();
@@ -719,7 +708,7 @@ test('P22 Pass B follow-up — select-all under an active row filter copies only
     (document.querySelector('.kira-sg > [tabindex="0"]') as HTMLElement | null)?.focus(),
   );
   await page.keyboard.press(await primaryChord(page, 'c'));
-  const tsv = await page.evaluate(() => navigator.clipboard.readText());
+  const tsv = await clipboard.read(page);
   const lines = tsv.split('\n');
   expect(lines).toHaveLength(3); // not the page row count (~100)
   expect(lines).toEqual([
@@ -739,13 +728,11 @@ test('P22 Pass B C9 — the pacing invariant holds with N staged insert rows on 
   const viewport = rightViewport(page);
 
   async function fling(): Promise<{ doubled: number[]; p95: number }> {
-    await viewport.evaluate((el) => {
-      el.scrollTop = 0;
-    });
-    await page.waitForTimeout(50);
+    await scroll(viewport).to({ top: 0 });
+    await settle(page, 'REASON?', 50);
     await page.evaluate(() => window.__kiraScrollTrace?.start());
     await wheelFling(page, viewport);
-    await page.waitForTimeout(300);
+    await settle(page, 'REASON?', 300);
     const result = await page.evaluate(() => window.__kiraScrollTrace?.stop());
     expect(result).not.toBeNull();
     return {
@@ -782,24 +769,30 @@ test('P22b D17 — a staged insert row scrolls into view, and a discard does not
   await connectAndOpenSpikeGrid(page);
   const viewport = rightViewport(page);
 
-  await viewport.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(viewport).to({ top: 0 });
   await settleFrames(page);
   await expect(page.locator('[data-testid="grid-row-insert"]')).toHaveCount(0);
 
   await page.click('[data-testid="toolbar-add-row"]');
   await expect(page.locator('[data-testid="grid-row-insert"]')).toHaveCount(1);
-  await expect.poll(() => viewport.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expect
+    .poll(() =>
+      scroll(viewport)
+        .read()
+        .then((s) => s.top),
+    )
+    .toBeGreaterThan(0);
   await expect(page.locator('[data-testid="grid-row-insert"]')).toBeVisible();
 
-  await viewport.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(viewport).to({ top: 0 });
   await settleFrames(page);
   await page.click('[data-testid="toolbar-discard-changes"]');
   await expect(page.locator('[data-testid="grid-row-insert"]')).toHaveCount(0);
-  await expect(viewport.evaluate((el) => el.scrollTop)).resolves.toBe(0);
+  await expect(
+    scroll(viewport)
+      .read()
+      .then((s) => s.top),
+  ).resolves.toBe(0);
 });
 
 // The gutter is a per-row cell pinned by KiraSlickGrid in the same scroller as the rows.
@@ -862,18 +855,24 @@ test('P182 — a gutter click or right-click while scrolled right selects the ro
   await connectAndOpenSpikeGrid(page);
   const viewport = rightViewport(page);
   await expect(gutterCell(page, 3)).toBeVisible();
-  await viewport.evaluate((el) => {
-    el.scrollLeft = 300;
-  });
+  await scroll(viewport).to({ left: 300 });
   await expect(page.locator('[data-testid="grid-header-cell"][data-column="col5"]')).toBeVisible();
 
   await gutterCell(page, 3).click();
   await expect(gridCell(page, 3, 'col5')).toHaveClass(/kira-cell-selected/, { timeout: 5_000 });
-  await expect(viewport.evaluate((el) => el.scrollLeft)).resolves.toBe(300);
+  await expect(
+    scroll(viewport)
+      .read()
+      .then((s) => s.left),
+  ).resolves.toBe(300);
 
   await gutterCell(page, 5).click({ button: 'right' });
   await expect(page.locator('[data-testid="context-menu"]')).toBeVisible();
-  await expect(viewport.evaluate((el) => el.scrollLeft)).resolves.toBe(300);
+  await expect(
+    scroll(viewport)
+      .read()
+      .then((s) => s.left),
+  ).resolves.toBe(300);
 });
 
 test('P182 — the wheel over the gutter scrolls the grid', async ({ relaunch }) => {
@@ -986,14 +985,14 @@ test('P22 Pass B follow-up — a column-resize drag does not force a full grid r
 
   const header = page.locator('[data-testid="grid-header-cell"][data-column="quantity"]');
   await expect(header).toBeVisible();
-  const handle = header.locator('.slick-resizable-handle');
+  const handle = header.locator(part('grid-resize-handle'));
   await expect(handle).toHaveCount(1);
 
   let lastWidth = -1;
   await expect
     .poll(
       async () => {
-        const w = await header.evaluate((el) => el.getBoundingClientRect().width);
+        const w = await header.boundingBox().then((b) => b?.width ?? Number.NaN);
         const settled = w === lastWidth;
         lastWidth = w;
         return settled;
@@ -1002,7 +1001,7 @@ test('P22 Pass B follow-up — a column-resize drag does not force a full grid r
     )
     .toBe(true);
   await header.evaluate((el) => el.setAttribute('data-rebuild-probe', '1'));
-  const widthBefore = await header.evaluate((el) => el.getBoundingClientRect().width);
+  const widthBefore = await header.boundingBox().then((b) => b?.width ?? Number.NaN);
 
   const box = await handle.boundingBox();
   if (!box) throw new Error('resize handle has no bounding box');
@@ -1012,10 +1011,10 @@ test('P22 Pass B follow-up — a column-resize drag does not force a full grid r
   await page.mouse.up();
 
   await expect
-    .poll(() => header.evaluate((el) => el.getBoundingClientRect().width))
+    .poll(() => header.boundingBox().then((b) => b?.width ?? Number.NaN))
     .toBeGreaterThan(widthBefore + 30);
 
-  await page.waitForTimeout(200);
+  await settle(page, 'REASON?', 200);
   await expect(
     page.locator(
       '[data-testid="grid-header-cell"][data-column="quantity"][data-rebuild-probe="1"]',
@@ -1049,11 +1048,11 @@ test('P195 — a reload with very different data keeps the settled column widths
   // Table metadata arrives after the first rows and rebuilds the headers with their key badges; a
   // width read before that comes from the replaced node.
   await expect(header).toContainText('FK');
-  const widthBefore = await header.evaluate((el) => el.getBoundingClientRect().width);
+  const widthBefore = await header.boundingBox().then((b) => b?.width ?? Number.NaN);
 
   await page.click('[data-testid="page-size-1000"]');
   await expect(page.locator('[data-testid="data-grid"]')).toContainText('www');
-  const widthAfter = await header.evaluate((el) => el.getBoundingClientRect().width);
+  const widthAfter = await header.boundingBox().then((b) => b?.width ?? Number.NaN);
 
   expect(widthAfter).toBe(widthBefore);
 });
@@ -1081,7 +1080,7 @@ test('P22 Pass B follow-up — the cell selection highlight tracks its row throu
   await connectAndExpand(page, 'Select Highlight Filter DB');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
   await bigRowsRow.dblclick();
-  await expect(page.locator('[data-testid="data-grid"] .slick-cell')).not.toHaveCount(0);
+  await expect(page.locator(`[data-testid="data-grid"] ${part('grid-cell')}`)).not.toHaveCount(0);
 
   await gridCell(page, 1, 'id').click();
   await expect(gridCell(page, 1, 'id')).toHaveClass(/kira-cell-selected/);
@@ -1131,7 +1130,7 @@ test('P22 Pass B follow-up — a range selection under an active filter only cop
   await connectAndExpand(page, 'Range Filter Span DB');
   const bigRowsRow = await findRow(page, BIG_ROWS_PATH);
   await bigRowsRow.dblclick();
-  await expect(page.locator('[data-testid="data-grid"] .slick-cell')).not.toHaveCount(0);
+  await expect(page.locator(`[data-testid="data-grid"] ${part('grid-cell')}`)).not.toHaveCount(0);
 
   // Filter to ids 1/2/3/90: a contiguous run plus a far outlier, so a shift-click spans 86 hidden
   // page rows.
@@ -1146,13 +1145,13 @@ test('P22 Pass B follow-up — a range selection under an active filter only cop
   // Shift-click id=1 to id=90: `range` selection spans every filtered-out row between.
   await gridCell(page, 0, 'id').click();
   await gridCell(page, 89, 'id').click({ modifiers: ['Shift'] });
-  await expect.poll(() => page.locator('.kira-cell-selected').count()).toBeGreaterThan(0);
+  await expect.poll(() => page.locator(part('grid-cell-selected')).count()).toBeGreaterThan(0);
 
   await page.evaluate(() =>
     (document.querySelector('.kira-sg > [tabindex="0"]') as HTMLElement | null)?.focus(),
   );
   await page.keyboard.press(await primaryChord(page, 'c'));
-  const tsv = await page.evaluate(() => navigator.clipboard.readText());
+  const tsv = await clipboard.read(page);
   expect(tsv.split('\n')).toEqual(['1', '2', '3', '90']);
 
   await page.keyboard.press(DELETE_KEY);
@@ -1181,14 +1180,14 @@ test('P16 D3/D4 — a column min-width knows what its header renders, and oversc
 
   const header = page.locator('[data-testid="grid-header-cell"][data-column="product_id"]');
   await expect(header).toBeVisible();
-  const nameEl = header.locator('.slick-column-name');
+  const nameEl = header.locator(part('grid-column-name'));
   const notEllipsised = () =>
     nameEl.evaluate((el) => (el as HTMLElement).scrollWidth <= (el as HTMLElement).clientWidth + 1);
 
   // Measured, not screenshotted: the header text is not ellipsised at rest.
   await expect.poll(notEllipsised).toBe(true);
 
-  const handle = header.locator('.slick-resizable-handle');
+  const handle = header.locator(part('grid-resize-handle'));
   const box = await handle.boundingBox();
   if (!box) throw new Error('resize handle has no bounding box');
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -1197,10 +1196,10 @@ test('P16 D3/D4 — a column min-width knows what its header renders, and oversc
   await page.mouse.up();
   await expect.poll(notEllipsised).toBe(true);
 
-  const viewportCount = await page.locator('.slick-viewport').count();
+  const viewportCount = await page.locator(part('grid-viewport')).count();
   expect(viewportCount).toBeGreaterThan(0);
   const behaviors = await page
-    .locator('.slick-viewport')
+    .locator(part('grid-viewport'))
     .evaluateAll((els) => els.map((el) => getComputedStyle(el).overscrollBehavior));
   for (const b of behaviors) expect(b).toBe('none');
 
@@ -1250,7 +1249,11 @@ test('P801 — a horizontal scroll past the column overscan leaves no visible he
     });
     expect(missing).toEqual([]);
   }
-  expect(await viewport.evaluate((el) => el.scrollLeft)).toBeGreaterThan(1000);
+  expect(
+    await scroll(viewport)
+      .read()
+      .then((s) => s.left),
+  ).toBeGreaterThan(1000);
 });
 
 // The scrolling header is a sticky child of the same scroller as the rows.
@@ -1367,9 +1370,7 @@ test('P848 — fast vertical scroll keeps the viewport covered and the gutter pi
       };
     });
 
-  await viewport.evaluate((el) => {
-    el.scrollTop = 0;
-  });
+  await scroll(viewport).to({ top: 0 });
   await settleFrames(page);
   // Read inside the frame after the scroll event: the sticky phase lasts only 150 ms.
   const moving = await viewport.evaluate(async (el) => {

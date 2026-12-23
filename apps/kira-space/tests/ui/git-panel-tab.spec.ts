@@ -1,5 +1,6 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { IPC } from './support/ipcChannels';
 import type { ControlSnapshot } from './support/types';
 
@@ -18,9 +19,9 @@ const REPO = {
 
 const CONTROL: ControlSnapshot[] = [{ channel: IPC.codeWorkspaceListRepos, response: [REPO] }];
 
-const panelTab = (page: Page, name: 'repos' | 'files' | 'review') =>
+const panelTab = (page: UiPage, name: 'repos' | 'files' | 'review') =>
   page.locator(`[data-testid="git-panel-tab-${name}"]`);
-const modeTab = (page: Page, mode: 'git' | 'automations') =>
+const modeTab = (page: UiPage, mode: 'git' | 'automations') =>
   page.locator(`[data-testid="mode-tab"][data-mode="${mode}"]`);
 
 test('opening a repo from the Repos list leaves the Repos tab selected', async ({ relaunch }) => {

@@ -1,4 +1,5 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { openPortGraph, PORT_REPO } from './support/gitUiPortFixtures';
 import {
   buildGraphStreamChunk,

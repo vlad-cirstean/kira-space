@@ -1,6 +1,9 @@
-import type { Locator } from '@playwright/test';
+import type { UiLocator } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { scroll, style } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, apiTest as test } from '../fixtures';
+import { apiTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { httpResponse, modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { acceptConfirm, cancelConfirm } from './support/dialogs';
@@ -29,9 +32,7 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
   const view = page.locator('[data-testid="http-request-view"]');
   await expect(view).toBeVisible();
 
-  await expect
-    .poll(() => view.locator('.request-splitter').evaluate((el) => getComputedStyle(el).boxShadow))
-    .not.toBe('none');
+  await expect.poll(() => style(view.locator('.request-splitter'), 'box-shadow')).not.toBe('none');
 
   await page.fill('[data-testid="http-url"]', 'https://api.example.com/users?limit=10');
   const paramRows = page.locator('[data-testid="http-param-row"]');
@@ -70,7 +71,7 @@ test('Http request — send, view a JSON response, and Params-table <-> URL sync
   expect(control.log().some((e) => e.channel === IPC.tabsSave)).toBe(true);
 
   const bodyEditor = page.locator('[data-testid="http-response-pane"] .response-body');
-  await expect(bodyEditor.locator('.monaco-host')).toBeVisible();
+  await expect(bodyEditor.locator(part('editor-host'))).toBeVisible();
   expect(await editorText(bodyEditor)).toBe('{\n  "id": 1,\n  "name": "Ada"\n}');
 
   await page.click('[data-testid="http-response-view-raw"]');
@@ -133,7 +134,7 @@ test('Http request — a header value completes from its own name', async ({ rel
   await openHttpModeAndNewRequest(page);
   await page.click('[data-testid="http-request-pane-headers"]');
   const rows = page.locator('[data-testid="http-header-row"]');
-  const suggestions = page.locator('.autocomplete-suggestions li');
+  const suggestions = page.locator(`${part('completion-list')} li`);
 
   const firstRow = rows.first();
   await firstRow.locator('[data-testid="http-header-name"]').fill('Content-Type');
@@ -197,7 +198,7 @@ test('Http request — restore from saved state, no reconnect gate', async ({ re
     'https://api.example.com/widgets',
   );
   const bodyEditor = page.locator('[data-testid="http-request-pane"]');
-  await expect(bodyEditor.locator('.monaco-host')).toBeVisible();
+  await expect(bodyEditor.locator(part('editor-host'))).toBeVisible();
   expect(await editorText(bodyEditor)).toBe('{"name":"gizmo"}');
 
   await page.click('[data-testid="http-request-pane-headers"]');
@@ -367,7 +368,11 @@ test('Http request — deleting a header row does not scroll (D16 guard)', async
 
   const table = page.locator('[data-testid="http-headers-table"]');
   await expect(table).toBeVisible();
-  await expect(table.evaluate((el) => el.scrollTop)).resolves.toBe(0);
+  await expect(
+    scroll(table)
+      .read()
+      .then((s) => s.top),
+  ).resolves.toBe(0);
 
   const rows = table.locator('[data-testid="http-header-row"]');
   await rows
@@ -375,7 +380,11 @@ test('Http request — deleting a header row does not scroll (D16 guard)', async
     .locator('[data-testid="http-header-remove"]')
     .evaluate((el: HTMLElement) => el.click());
   await expect(rows).toHaveCount(30);
-  await expect(table.evaluate((el) => el.scrollTop)).resolves.toBe(0);
+  await expect(
+    scroll(table)
+      .read()
+      .then((s) => s.top),
+  ).resolves.toBe(0);
 });
 
 test('Http request — an incognito tab sends with incognito:true and is never in a tabsSave', async ({
@@ -548,7 +557,7 @@ interface GrowMeasurement {
   lineCount: number;
 }
 
-function measureGrowField(wrap: Locator): Promise<GrowMeasurement> {
+function measureGrowField(wrap: UiLocator): Promise<GrowMeasurement> {
   return wrap.evaluate((wrapEl) => {
     const textarea = wrapEl.querySelector('textarea') as HTMLTextAreaElement;
     const overlay = wrapEl.querySelector('.highlight-overlay') as HTMLElement;

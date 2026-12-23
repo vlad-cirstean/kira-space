@@ -1,5 +1,7 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot, PortSnapshot } from '../../ipc/support/types';
-import { apiTest, expect, studioTest as test } from '../fixtures';
+import { apiTest, studioTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { emitWailsEvent } from '../support/mockRuntime';
 import { roundTrip } from '../support/moduleRoundTrip';
@@ -135,7 +137,7 @@ apiTest('API: response find and body scroll survive a module round trip', async 
   await page.locator(t('toggle-search')).click();
   await page.locator(t('tree-search')).fill('Request');
   await page.locator(`${t('collection-row')}[data-id="col-1"] ${t('tree-twisty')}`).click();
-  const apiTree = page.locator(`${t('tree-background')} .virtual-list`);
+  const apiTree = page.locator(`${t('tree-background')} ${part('tree-list')}`);
   const treeScrolled = await scrollTo(apiTree, 300);
   await page.click(t('new-request-start'));
   await page.fill(t('http-url'), 'https://api.example.com/items');
@@ -147,7 +149,7 @@ apiTest('API: response find and body scroll survive a module round trip', async 
 
   // Monaco scrolls by wheel; its first rendered line moves.
   const firstLine = () =>
-    page.locator(`${t('http-request-view')} .monaco-editor .view-line`).evaluateAll(
+    page.locator(`${t('http-request-view')} ${part('editor')} ${part('editor-line')}`).evaluateAll(
       (els) =>
         els
           .map((e) => ({
@@ -159,7 +161,7 @@ apiTest('API: response find and body scroll survive a module round trip', async 
   // The find reveals its match asynchronously after typing: wait for the first line to hold still.
   const atTop = await settledLine(firstLine);
   await page
-    .locator(`${t('http-request-view')} .monaco-editor`)
+    .locator(`${t('http-request-view')} ${part('editor')}`)
     .last()
     .hover();
   await page.mouse.wheel(0, 2400);
@@ -172,7 +174,7 @@ apiTest('API: response find and body scroll survive a module round trip', async 
 
   await expect(page.locator(t('tree-search'))).toHaveValue('Request');
   await expect
-    .poll(() => scrollTop(page.locator(`${t('tree-background')} .virtual-list`)))
+    .poll(() => scrollTop(page.locator(`${t('tree-background')} ${part('tree-list')}`)))
     .toBe(treeScrolled);
   await expect(page.locator(t('http-find-input'))).toHaveValue('item-3');
   await expect.poll(firstLine).toBe(scrolled);

@@ -1,5 +1,7 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, apiTest as test } from '../fixtures';
+import { apiTest as test } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { httpResponse, modeTab, openHttpModeAndNewRequest } from './support/apiMode';
 import { diffEditorText, editorText } from './support/editorText';
@@ -120,7 +122,7 @@ test('Http history — browse a request’s past responses', async ({ relaunch }
   await expect(page.locator('[data-testid="http-status-hint"]')).toHaveCount(0);
 
   const bodyEditor = page.locator('[data-testid="http-response-pane"] .response-body');
-  await expect(bodyEditor.locator('.monaco-host')).toBeVisible();
+  await expect(bodyEditor.locator(part('editor-host'))).toBeVisible();
   expect(await editorText(bodyEditor)).toBe('{\n  "error": "not found"\n}');
 
   await page.click('[data-testid="http-history-back"]');
@@ -228,7 +230,7 @@ test('Http history — restore, and the storage notices', async ({ relaunch }) =
   await expect(page.locator('[data-testid="http-history-binary-note"]')).toBeVisible();
   await expect(page.locator('[data-testid="http-history-fields-elided"]')).toHaveCount(0);
   await expect(
-    page.locator('[data-testid="http-response-pane"] .response-body .monaco-host'),
+    page.locator(`[data-testid="http-response-pane"] .response-body ${part('editor-host')}`),
   ).toHaveCount(0);
 
   await page.click('[data-testid="http-response-pane-history"]');
@@ -343,7 +345,7 @@ test('Http history — compare two responses', async ({ relaunch }) => {
   await expect(headerRows.filter({ hasText: 'x-new' })).toContainText('Added');
 
   const mergeHost = page.locator('[data-testid="http-diff-merge"]');
-  await expect(mergeHost.locator('.monaco-diff-editor')).toBeVisible({ timeout: 10_000 });
+  await expect(mergeHost.locator(part('diff-editor'))).toBeVisible({ timeout: 10_000 });
   const diffText = await diffEditorText(mergeHost);
   expect(diffText.original).toBe('{\n  "id": 1,\n  "name": "Ada"\n}');
   expect(diffText.modified).toBe('{\n  "id": 1,\n  "name": "Ada",\n  "active": true\n}');

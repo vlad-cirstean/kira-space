@@ -1,5 +1,6 @@
 import { buildPackedChunk } from '@kira/git-core/testing/packedChunk';
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { contract } from './support/contract';
 import { gitStreamRequests, installGitStreamMock } from './support/gitStreamMock';
 import { buildGraphStreamChunk, buildOneCommitChunk } from './support/graphStreamFixture';
@@ -71,7 +72,7 @@ function status(autoFetch: unknown): unknown {
 const base = { 'repo.open': repoOpen, 'refs.list': refsWithRemote };
 const goodChunks = [buildGraphStreamChunk(REPO.repoId, 0, buildOneCommitChunk(SHA, 'one'))];
 
-function openGraph(page: import('@playwright/test').Page) {
+function openGraph(page: import('@workbench/testing/ui/driver/api').UiPage) {
   return page.locator(`[data-testid="repo-row"][data-repo-id="${REPO.id}"]`).click();
 }
 

@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { settle } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import { openActivity, openPlan, openTask } from './support/adeV2';
 import { t } from './support/capture';
 import { contract } from './support/contract';
@@ -48,7 +50,7 @@ const editedProofs = () => {
   };
 };
 
-async function expandProof(page: Page): Promise<void> {
+async function expandProof(page: UiPage): Promise<void> {
   const toggle = page.locator(t('ade-proof-toggle')).first();
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -94,7 +96,7 @@ test('a board push for another task does not refetch this task proofs', async ({
   await expect(page.locator(`${t('ade-task-chain')} ${t('ade-proof-step')}`)).toHaveCount(2);
   const before = calls(control, IPC.adeTaskProofs).length;
   await emitWailsEvent(page, IPC.adeTaskBoardChanged, { refs: false, taskIds: ['T_other'] });
-  await page.waitForTimeout(500);
+  await settle(page, 'REASON?', 500);
   expect(calls(control, IPC.adeTaskProofs).length).toBe(before);
 });
 
@@ -134,7 +136,7 @@ test('contract: an AddNote push refetches this task handovers and artifacts, not
 
   const [h1, a1] = [handovers(), artifacts()];
   await emitWailsEvent(page, IPC.adeTaskBoardChanged, { refs: false, taskIds: ['T_other'] });
-  await page.waitForTimeout(500);
+  await settle(page, 'REASON?', 500);
   expect([handovers(), artifacts()]).toEqual([h1, a1]);
 });
 
@@ -149,7 +151,7 @@ test('a hidden Activity tab skips the push and refetches the artifacts when show
   const hidden = artifacts();
 
   await emitWailsEvent(page, IPC.adeTaskBoardChanged, board('event:kira:adetask:board#scopedPush'));
-  await page.waitForTimeout(500);
+  await settle(page, 'REASON?', 500);
   expect(artifacts()).toBe(hidden);
 
   await page.locator(t('ade-panel-tab-activity')).click();

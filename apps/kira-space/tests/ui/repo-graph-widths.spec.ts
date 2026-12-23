@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import {
   chunkedRows,
   manyRowShas,
@@ -15,7 +17,7 @@ import {
 const grid = '[data-testid="commit-grid"]';
 const SAVED = { author: 180, date: 130, graph: 110 };
 
-async function boot(relaunch: Parameters<typeof restorePortGraph>[0]): Promise<Page> {
+async function boot(relaunch: Parameters<typeof restorePortGraph>[0]): Promise<UiPage> {
   const page = await restorePortGraph(
     relaunch,
     { ...persistedViewState(0), columnWidths: SAVED },
@@ -23,12 +25,12 @@ async function boot(relaunch: Parameters<typeof restorePortGraph>[0]): Promise<P
     { 'refs.list': refsAtTip(manyRowShas(0)) },
   );
   await page.setViewportSize({ width: 1280, height: 760 });
-  await expect(page.locator(`${grid} .slick-row[data-row="12"]`)).toBeVisible();
+  await expect(page.locator(`${grid} ${part('grid-row')}[data-row="12"]`)).toBeVisible();
   return page;
 }
 
 /** Left edges and widths of the four cells of row 0, in column order. */
-const cells = (page: Page) =>
+const cells = (page: UiPage) =>
   page.evaluate(() =>
     Array.from(
       document.querySelectorAll(`[data-testid="commit-grid"] .slick-row[data-row="0"] .slick-cell`),
@@ -38,20 +40,20 @@ const cells = (page: Page) =>
     }),
   );
 
-const handleCenter = async (page: Page, name: string): Promise<number> => {
+const handleCenter = async (page: UiPage, name: string): Promise<number> => {
   const box = await page.getByRole('separator', { name }).boundingBox();
   if (!box) throw new Error(`${name}: no handle box`);
   return box.x + box.width / 2;
 };
 
 // The grid re-lays out on an rAF, then handles follow in a Vue flush; poll until that settles.
-async function expectLayoutConsistent(page: Page): Promise<void> {
+async function expectLayoutConsistent(page: UiPage): Promise<void> {
   await expect(async () => {
     await assertLayoutConsistent(page);
   }).toPass();
 }
 
-async function assertLayoutConsistent(page: Page): Promise<void> {
+async function assertLayoutConsistent(page: UiPage): Promise<void> {
   const [graph, message, author, date] = await cells(page);
   expect(graph.left + graph.width).toBeCloseTo(message.left, 0);
   expect(message.left + message.width).toBeCloseTo(author.left, 0);
@@ -64,12 +66,12 @@ async function assertLayoutConsistent(page: Page): Promise<void> {
   );
   expect(Math.abs((await handleCenter(page, 'Resize date column')) - date.left)).toBeLessThan(3);
   const overflow = await page
-    .locator(`${grid} .slick-viewport-top.slick-viewport-left`)
+    .locator(`${grid} ${part('grid-viewport-top')}.slick-viewport-left`)
     .evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-async function drag(page: Page, name: string, dx: number): Promise<void> {
+async function drag(page: UiPage, name: string, dx: number): Promise<void> {
   const box = await page.getByRole('separator', { name }).boundingBox();
   if (!box) throw new Error(`${name}: no handle box`);
   const x = box.x + box.width / 2;

@@ -1,5 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, reviewTest } from './fixtures';
+import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { reviewTest } from './fixtures';
 import { contract } from './support/contract';
 import { IPC } from './support/ipcChannels';
 import {
@@ -67,20 +69,24 @@ const openCommitted = (relaunch: Relaunch) =>
     },
   });
 
-async function expectOldTextAlone(page: Page, oldText: string): Promise<Locator> {
+async function expectOldTextAlone(page: UiPage, oldText: string): Promise<UiLocator> {
   const host = page.locator(t('repo-diff-editor'));
   await expect(page.locator(t('repo-diff-deleted'))).toHaveText('Deleted', { timeout: 15_000 });
   const firstLine = oldText.split('\n')[0] ?? '';
   await expect(renderedLine(host, firstLine)).toHaveCount(1);
-  await expect(host.locator('.monaco-diff-editor')).toHaveCount(0);
+  await expect(host.locator(part('diff-editor'))).toHaveCount(0);
   await expect(host.locator('.editor.modified')).toHaveCount(0);
-  await expect(host.locator('.char-delete, .line-insert, .line-delete')).toHaveCount(0);
+  await expect(
+    host.locator(
+      `${part('diff-char-delete')}, ${part('diff-line-insert')}, ${part('diff-line-delete')}`,
+    ),
+  ).toHaveCount(0);
   const contentLines = oldText.replace(/\n$/, '').split('\n').length;
-  await expect(host.locator('.kira-diff-line-removed')).toHaveCount(contentLines);
+  await expect(host.locator(part('diff-line-removed'))).toHaveCount(contentLines);
   await expect(page.locator(t('repo-diff-layout-side-by-side'))).toHaveCount(0);
   await expect(page.locator(t('repo-diff-go-to-file'))).toHaveCount(0);
   await renderedLine(host, firstLine).hover();
-  await expect(host.locator('.kira-review-ln-add')).toHaveCount(0);
+  await expect(host.locator(part('review-line-number-added'))).toHaveCount(0);
   return host;
 }
 

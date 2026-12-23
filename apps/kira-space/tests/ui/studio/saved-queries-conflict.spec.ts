@@ -1,6 +1,8 @@
 // OQ-CONS-4: a saved query another window changed is not overwritten unseen. UI half of dbflow
 // TestSavedQueryTwoWindows.
-import { expect, studioTest as test } from '../fixtures';
+
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { studioTest as test } from '../fixtures';
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs, openConsoleFromMenu } from './support/connect';

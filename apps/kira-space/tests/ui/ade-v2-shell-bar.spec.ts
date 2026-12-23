@@ -1,4 +1,5 @@
-import { expect, test } from './fixtures';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { test } from './fixtures';
 import { openPlan } from './support/adeV2';
 
 // The shell top bar keeps every control reachable: it wraps when narrow.

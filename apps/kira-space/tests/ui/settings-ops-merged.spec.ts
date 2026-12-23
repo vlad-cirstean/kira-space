@@ -1,5 +1,6 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
 import type { ControlSnapshot } from '../ipc/support/types';
-import { expect, studioTest as test } from './fixtures';
+import { studioTest as test } from './fixtures';
 import { postgresConnectionSummary } from './studio/support/postgresFixture';
 import { openSettings } from './studio/support/settings';
 import { dbOp } from './support/dbOps';

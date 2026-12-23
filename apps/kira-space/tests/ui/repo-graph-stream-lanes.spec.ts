@@ -1,5 +1,8 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { scroll } from '@workbench/testing/ui/driver/web';
+import { test } from './fixtures';
 import { gitStreamEmit, gitStreamReleaseNext } from './support/gitStreamMock';
 import {
   chunkedRows,
@@ -27,7 +30,7 @@ test('rows never render without their lanes while later chunks keep streaming in
     results: { 'refs.list': refsAtTip(manyRowShas(0)) },
   });
   await page.setViewportSize({ width: 1280, height: 760 });
-  await expect(page.locator(`${grid} .slick-row[data-row="0"]`)).toBeVisible();
+  await expect(page.locator(`${grid} ${part('grid-row')}[data-row="0"]`)).toBeVisible();
 
   await page.evaluate(() => {
     const w = window as unknown as { __laneless: number; __rowsSeen: number };
@@ -50,8 +53,10 @@ test('rows never render without their lanes while later chunks keep streaming in
     });
   });
 
-  const viewport = page.locator(`${grid} .slick-viewport-top.slick-viewport-left`);
-  let height = await viewport.evaluate((el) => el.scrollHeight);
+  const viewport = page.locator(`${grid} ${part('grid-viewport-top')}.slick-viewport-left`);
+  let height = await scroll(viewport)
+    .read()
+    .then((s) => s.height);
   for (let released = 1; released < TOTAL / CHUNK; released++) {
     await gitStreamReleaseNext(page);
     if (released === 3) {
@@ -61,9 +66,17 @@ test('rows never render without their lanes while later chunks keep streaming in
       });
     }
     await expect
-      .poll(() => viewport.evaluate((el) => el.scrollHeight), { timeout: 5000 })
+      .poll(
+        () =>
+          scroll(viewport)
+            .read()
+            .then((s) => s.height),
+        { timeout: 5000 },
+      )
       .toBeGreaterThan(height);
-    height = await viewport.evaluate((el) => el.scrollHeight);
+    height = await scroll(viewport)
+      .read()
+      .then((s) => s.height);
   }
 
   await expectAllRenderedRowsHaveLanes(page);
@@ -75,7 +88,7 @@ test('rows never render without their lanes while later chunks keep streaming in
   expect(laneless).toBe(0);
 });
 
-async function expectAllRenderedRowsHaveLanes(page: Page): Promise<void> {
+async function expectAllRenderedRowsHaveLanes(page: UiPage): Promise<void> {
   await expect
     .poll(
       () =>

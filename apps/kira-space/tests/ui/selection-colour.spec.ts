@@ -1,4 +1,6 @@
-import type { Page } from '@playwright/test';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
 import type { ControlSnapshot } from '../ipc/support/types';
 import {
   ACME,
@@ -7,7 +9,7 @@ import {
   SCHEMA_PATH,
   SUMMARY,
 } from '../screenshots/studio/support/acme';
-import { expect, studioTest, test } from './fixtures';
+import { studioTest, test } from './fixtures';
 import { openHttpMode } from './studio/support/apiMode';
 import { connectFirst } from './studio/support/connect';
 import { gutterCell } from './studio/support/grid';
@@ -66,7 +68,7 @@ const CONTROL: ControlSnapshot[] = [
   ...ACME.control,
 ];
 
-async function openGrid(page: Page): Promise<void> {
+async function openGrid(page: UiPage): Promise<void> {
   await connectFirst(page);
   await expandRow(page, '');
   await expandRow(page, DB_PATH);
@@ -83,7 +85,10 @@ studioTest(
     const rows = page.locator('[data-testid="grid-row"]');
     await rows.nth(2).locator('[data-testid="grid-cell"]').nth(2).click();
     await page.mouse.move(5, 5);
-    await expect(page.locator('.kira-cell-selected').first()).toHaveCSS('background-color', SELECT);
+    await expect(page.locator(part('grid-cell-selected')).first()).toHaveCSS(
+      'background-color',
+      SELECT,
+    );
 
     await gutterCell(page, 4).click();
     await page.mouse.move(5, 5);

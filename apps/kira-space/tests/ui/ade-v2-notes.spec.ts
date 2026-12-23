@@ -1,5 +1,7 @@
-import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import type { UiPage } from '@workbench/testing/ui/driver/api';
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { test } from './fixtures';
 import { installClipboardSpy, lastClipboardWrite } from './studio/support/clipboard';
 import {
   adeFixture,
@@ -34,7 +36,7 @@ function chainSnapshot(taskId: string): ControlSnapshot {
   return { channel: IPC.adeTaskHandovers, response: { handovers: chain(taskId) } };
 }
 
-async function openActivity(page: Page, taskId = 'T_alerts'): Promise<void> {
+async function openActivity(page: UiPage, taskId = 'T_alerts'): Promise<void> {
   await openTask(page, taskId);
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();
@@ -82,7 +84,7 @@ test('Add note reveals the composer; Mod+Enter sends AddNote with Markdown and h
   await page.locator(t('ade-note-add')).click();
   await expect(page.locator(t('ade-note-composer'))).toBeVisible();
   await expect(page.locator(t('ade-notes-toolbar-btn')).first()).toBeVisible();
-  await page.locator(`${t('ade-note-composer')} .ProseMirror`).click();
+  await page.locator(`${t('ade-note-composer')} ${part('rich-editor')}`).click();
   await page.keyboard.type('Check **digest**');
   await page.keyboard.press('Meta+Enter');
   await expect.poll(() => calls(control, IPC.adeTaskAddNote)).toHaveLength(1);
@@ -97,12 +99,14 @@ test('the composer draft survives a switch to the Sessions tab and back', async 
   const { window: page } = await openPlan(relaunch, [chainSnapshot('T_alerts')]);
   await openActivity(page);
   await page.locator(t('ade-note-add')).click();
-  await page.locator(`${t('ade-note-composer')} .ProseMirror`).click();
+  await page.locator(`${t('ade-note-composer')} ${part('rich-editor')}`).click();
   await page.keyboard.type('half a thought');
   await page.locator(t('ade-panel-tab-sessions')).click();
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
   await page.locator(t('ade-panel-tab-activity')).click();
-  await expect(page.locator(`${t('ade-note-composer')} .ProseMirror`)).toHaveText('half a thought');
+  await expect(page.locator(`${t('ade-note-composer')} ${part('rich-editor')}`)).toHaveText(
+    'half a thought',
+  );
 });
 
 test("editing the user's own note uses the same editor and sends UpdateHandover", async ({
@@ -113,7 +117,7 @@ test("editing the user's own note uses the same editor and sends UpdateHandover"
   const row = page.locator(`${t('ade-task-chain')} ${t('ade-note-row')}`).first();
   await row.locator(t('ade-handover-edit')).click();
   await expect(page.locator(t('ade-notes-toolbar-btn')).first()).toBeVisible();
-  await row.locator('.ProseMirror').fill('Corrected handover.');
+  await row.locator(part('rich-editor')).fill('Corrected handover.');
   await row.locator(t('ade-handover-save')).click();
   await expect.poll(() => calls(control, IPC.adeTaskUpdateHandover)).toHaveLength(1);
   expect(calls(control, IPC.adeTaskUpdateHandover)[0]?.args).toEqual({
@@ -133,11 +137,11 @@ test('a save refused for a changed row keeps the text and the next save resends'
   await openActivity(page);
   const row = page.locator(`${t('ade-task-chain')} ${t('ade-note-row')}`).first();
   await row.locator(t('ade-handover-edit')).click();
-  await row.locator('.ProseMirror').fill('Corrected handover.');
+  await row.locator(part('rich-editor')).fill('Corrected handover.');
   await row.locator(t('ade-handover-save')).click();
   await expect.poll(() => calls(control, IPC.adeTaskUpdateHandover)).toHaveLength(1);
   await expect(row.locator(t('ade-handover-error'))).toBeVisible();
-  await expect(row.locator('.ProseMirror')).toHaveText('Corrected handover.');
+  await expect(row.locator(part('rich-editor'))).toHaveText('Corrected handover.');
   await row.locator(t('ade-handover-save')).click();
   await expect.poll(() => calls(control, IPC.adeTaskUpdateHandover)).toHaveLength(2);
 });
@@ -171,7 +175,7 @@ test('the Add popover notes field is the rich editor and CreateTask carries its 
   await expect(
     page.locator(`${t('ade-nw-notes')} ${t('ade-notes-toolbar-btn')}`).first(),
   ).toBeVisible();
-  await page.locator(`${t('ade-nw-notes')} .ProseMirror`).click();
+  await page.locator(`${t('ade-nw-notes')} ${part('rich-editor')}`).click();
   await page.keyboard.type('Mind the **header** row');
   await page.locator(t('ade-nw-add')).click();
   await expect.poll(() => calls(control, IPC.adeTaskCreateTask)).toHaveLength(1);

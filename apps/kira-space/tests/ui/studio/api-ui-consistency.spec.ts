@@ -1,5 +1,8 @@
+import { expect } from '@workbench/testing/ui/driver/expect';
+import { part } from '@workbench/testing/ui/driver/parts';
+import { style as uiStyle } from '@workbench/testing/ui/driver/web';
 import type { ControlSnapshot } from '../../ipc/support/types';
-import { expect, apiTest as test } from '../fixtures';
+import { apiTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import {
@@ -262,7 +265,7 @@ test('the URL field: typing {{ auto-closes, and accepting a suggestion produces 
 
   await url.pressSequentially('b');
   await expect(url).toHaveValue('{{b}}');
-  const suggestions = page.locator('.autocomplete-suggestions li');
+  const suggestions = page.locator(`${part('completion-list')} li`);
   await expect(suggestions.filter({ hasText: 'base_url' })).toBeVisible();
 
   // Accepting yields `{{base_url}}`, not `{{base_url}}}}`: auto-close interacting with accept.
@@ -283,8 +286,8 @@ test('the URL field paints a resolved reference and an unknown one differently',
   await page.fill('[data-testid="http-url"]', 'https://{{base_url}}/v1?missing={{not_defined}}');
 
   const overlay = page.locator('.url-field .highlight-overlay');
-  await expect(overlay.locator('.kira-ed-var')).toHaveCount(1);
-  await expect(overlay.locator('.kira-ed-var-unknown')).toHaveCount(1);
+  await expect(overlay.locator(part('editor-var'))).toHaveCount(1);
+  await expect(overlay.locator(part('editor-var-unknown'))).toHaveCount(1);
 });
 
 test('hovering a resolved reference shows its value; hovering a secret never does', async ({
@@ -298,7 +301,7 @@ test('hovering a resolved reference shows its value; hovering a secret never doe
 
   await page.fill('[data-testid="http-url"]', 'https://{{base_url}}/{{api_key}}');
 
-  const resolvedSpan = page.locator('.url-field .kira-ed-var');
+  const resolvedSpan = page.locator(`.url-field ${part('editor-var')}`);
   await expect(resolvedSpan).toHaveCount(1);
   const resolvedBox = await stableBoundingBox(resolvedSpan);
   await page.mouse.move(
@@ -313,7 +316,7 @@ test('hovering a resolved reference shows its value; hovering a secret never doe
   await page.mouse.move(0, 0);
   await expect(hover).toHaveCount(0);
 
-  const secretSpan = page.locator('.url-field .kira-ed-var-secret');
+  const secretSpan = page.locator(`.url-field ${part('editor-var-secret')}`);
   await expect(secretSpan).toHaveCount(1);
   const secretBox = await secretSpan.boundingBox();
   if (!secretBox) throw new Error('secret reference span has no box');
@@ -346,10 +349,10 @@ test('the request body: a resolved {{variable}} has a colour of its own, hovers,
   const { window: page } = await relaunch({ control: CONTROL });
 
   const body = page.locator('[data-testid="http-request-pane"]');
-  await expect(body.locator('.monaco-host')).toBeVisible();
+  await expect(body.locator(part('editor-host'))).toBeVisible();
 
-  const resolvedSpan = body.locator('.kira-ed-var');
-  const unknownSpan = body.locator('.kira-ed-var-unknown');
+  const resolvedSpan = body.locator(part('editor-var'));
+  const unknownSpan = body.locator(part('editor-var-unknown'));
   await expect(resolvedSpan).toHaveCount(1);
   await expect(unknownSpan).toHaveCount(1);
 
@@ -379,7 +382,7 @@ test('the request body: a resolved {{variable}} has a colour of its own, hovers,
       return keyColor;
     })
     .not.toBe('');
-  const resolvedColor = await resolvedSpan.evaluate((el) => getComputedStyle(el).color);
+  const resolvedColor = await uiStyle(resolvedSpan, 'color');
   expect(resolvedColor).not.toBe(keyColor);
 
   const resolvedBox = await stableBoundingBox(resolvedSpan);
@@ -387,15 +390,15 @@ test('the request body: a resolved {{variable}} has a colour of its own, hovers,
     resolvedBox.x + resolvedBox.width / 2,
     resolvedBox.y + resolvedBox.height / 2,
   );
-  const hover = page.locator('.monaco-hover:not(.hidden)');
+  const hover = page.locator(`${part('editor-hover')}:not(.hidden)`);
   await expect(hover).toBeVisible();
   await expect(hover).toContainText('api.example.com');
 
-  await body.locator('.view-lines').click();
+  await body.locator(part('editor-lines')).click();
   await page.keyboard.press('End');
   await page.keyboard.press('End');
   await page.keyboard.type('"x": "{{base');
-  const tooltip = page.locator('.suggest-widget.visible');
+  const tooltip = page.locator(`${part('suggest-widget')}.visible`);
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('base_url');
 });
@@ -421,12 +424,12 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
   const { window: page } = await relaunch({ control: CONTROL });
 
   const body = page.locator('[data-testid="http-request-pane"]');
-  await expect(body.locator('.monaco-host')).toBeVisible();
+  await expect(body.locator(part('editor-host'))).toBeVisible();
 
-  const resolvedSpan = body.locator('.kira-ed-var');
+  const resolvedSpan = body.locator(part('editor-var'));
   await expect(resolvedSpan).toHaveCount(1);
   const resolvedBox = await stableBoundingBox(resolvedSpan);
-  const hover = page.locator('.monaco-hover:not(.hidden)');
+  const hover = page.locator(`${part('editor-hover')}:not(.hidden)`);
   await page.mouse.move(0, 0);
   await page.mouse.move(
     resolvedBox.x + resolvedBox.width / 2,
@@ -448,7 +451,7 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
   // MonacoHost's global `.monaco-hover` override sets the z-index: read the token's current value,
   // not a library literal.
   const [tooltipZIndex, expectedZIndex] = await Promise.all([
-    hover.evaluate((el) => getComputedStyle(el).zIndex),
+    uiStyle(hover, 'z-index'),
     page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--kira-z-tooltip').trim(),
     ),
@@ -468,7 +471,7 @@ test('a header-name cell suggests Content-Type, and typing Content-T then accept
   const nameInput = page.locator('[data-testid="http-header-name"]').first();
   await nameInput.click();
   await nameInput.pressSequentially('cont');
-  const suggestions = page.locator('.autocomplete-suggestions li');
+  const suggestions = page.locator(`${part('completion-list')} li`);
   await expect(suggestions.filter({ hasText: 'Content-Type' })).toBeVisible();
   await page.keyboard.press('Escape');
   await nameInput.fill('');
@@ -511,7 +514,7 @@ test('ArrowDown moves focus down a column, but not while the completion popup is
   await names.nth(0).click();
   await names.nth(0).fill('');
   await names.nth(0).pressSequentially('cont');
-  const suggestions = page.locator('.autocomplete-suggestions li');
+  const suggestions = page.locator(`${part('completion-list')} li`);
   await expect(suggestions.filter({ hasText: 'Content-Type' })).toBeVisible();
   await page.keyboard.press('ArrowDown');
   await expect(names.nth(0)).toBeFocused();
@@ -615,12 +618,12 @@ test('the response find bar counts and steps through matches, and Escape clears 
   await expect(page.locator('[data-testid="http-find-count"]')).toHaveText('Match 1 of 2');
   await page.click('[data-testid="http-find-next"]');
   await expect(page.locator('[data-testid="http-find-count"]')).toHaveText('Match 2 of 2');
-  await expect(page.locator('.kira-ed-find-match-current')).toHaveCount(1);
+  await expect(page.locator(part('editor-find-current'))).toHaveCount(1);
 
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-testid="http-find-bar"]')).toHaveCount(0);
-  await expect(page.locator('.kira-ed-find-match')).toHaveCount(0);
-  await expect(page.locator('.kira-ed-find-match-current')).toHaveCount(0);
+  await expect(page.locator(part('editor-find-match'))).toHaveCount(0);
+  await expect(page.locator(part('editor-find-current'))).toHaveCount(0);
 });
 
 test('filtering the response headers pane, and filtering the request headers table without losing a row’s identity (D12/D13)', async ({
@@ -706,7 +709,7 @@ test('typing "{{base_url | " in the URL field lists the six transforms, not the 
   await expect(url).toHaveValue('https://{{base_url | }}');
 
   await page.keyboard.press('Control+Space');
-  const suggestions = page.locator('.autocomplete-suggestions li');
+  const suggestions = page.locator(`${part('completion-list')} li`);
   await expect(suggestions).toHaveCount(6);
   await expect(suggestions.filter({ hasText: 'base_url' })).toHaveCount(0);
   await expect(suggestions.filter({ hasText: 'base64 encode' })).toBeVisible();
@@ -730,8 +733,8 @@ test('the URL field paints a piped reference resolved and an unrecognised transf
   );
 
   const overlay = page.locator('.url-field .highlight-overlay');
-  await expect(overlay.locator('.kira-ed-var')).toHaveCount(1);
-  await expect(overlay.locator('.kira-ed-var-unknown')).toHaveCount(1);
+  await expect(overlay.locator(part('editor-var'))).toHaveCount(1);
+  await expect(overlay.locator(part('editor-var-unknown'))).toHaveCount(1);
 });
 
 test("hovering a piped secret names the transform and shows no value (§5's UI-half security assertion)", async ({
@@ -745,7 +748,7 @@ test("hovering a piped secret names the transform and shows no value (§5's UI-h
 
   await page.fill('[data-testid="http-url"]', 'https://{{base_url}}/{{api_key | base64}}');
 
-  const secretSpan = page.locator('.url-field .kira-ed-var-secret');
+  const secretSpan = page.locator(`.url-field ${part('editor-var-secret')}`);
   await expect(secretSpan).toHaveCount(1);
   const secretBox = await secretSpan.boundingBox();
   if (!secretBox) throw new Error('secret reference span has no box');
@@ -805,10 +808,10 @@ test('the method select opens an app-drawn menu, and PATCH gets its own colour, 
   await expect(page.locator('[data-testid="method-menu"]')).toHaveCount(0);
   await expect(trigger).toHaveAttribute('data-value', 'PATCH');
 
-  const patchColor = await trigger.evaluate((el) => getComputedStyle(el).color);
+  const patchColor = await uiStyle(trigger, 'color');
   await trigger.click();
   await page.click('[data-testid="method-menu-item-PUT"]');
-  const putColor = await trigger.evaluate((el) => getComputedStyle(el).color);
+  const putColor = await uiStyle(trigger, 'color');
   expect(putColor).not.toBe(patchColor);
 });
 
@@ -1007,8 +1010,8 @@ test('the gRPC target paints a resolved reference and an unknown one differently
   await page.fill('[data-testid="grpc-target"]', '{{target}}/{{not_defined}}');
 
   const overlay = page.locator('.grpc-target-field .highlight-overlay');
-  await expect(overlay.locator('.kira-ed-var')).toHaveCount(1);
-  await expect(overlay.locator('.kira-ed-var-unknown')).toHaveCount(1);
+  await expect(overlay.locator(part('editor-var'))).toHaveCount(1);
+  await expect(overlay.locator(part('editor-var-unknown'))).toHaveCount(1);
 });
 
 test('a metadata name cell suggests grpc-timeout (P18 D12)', async ({ relaunch }) => {
@@ -1019,7 +1022,7 @@ test('a metadata name cell suggests grpc-timeout (P18 D12)', async ({ relaunch }
   const nameInput = page.locator('[data-testid="grpc-metadata-name"]').first();
   await nameInput.click();
   await nameInput.pressSequentially('grpc-time');
-  const suggestions = page.locator('.autocomplete-suggestions li');
+  const suggestions = page.locator(`${part('completion-list')} li`);
   await expect(suggestions.filter({ hasText: 'grpc-timeout' })).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(nameInput).toHaveValue('grpc-timeout');
