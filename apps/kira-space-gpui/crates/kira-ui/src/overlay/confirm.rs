@@ -9,10 +9,11 @@ use gpui::{
     Window, div, px,
 };
 
+use crate::controls::{ButtonVariant, focus_for};
 use crate::mark::{mark, text};
 use crate::overlay::Callback;
 use crate::overlay::dialog::{DialogSize, dialog};
-use crate::overlay::parts::{Action, Look, action_button, focus_handle};
+use crate::overlay::parts::{Action, action_button};
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
 
@@ -149,9 +150,7 @@ fn unless(pending: bool, f: Option<Callback>) -> Option<Callback> {
 impl RenderOnce for Confirm {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let danger = self.tone == Tone::Danger;
-        let confirm_focus = focus_handle(window, cx, format!("{ID}:confirm"));
-        let cancel_focus = focus_handle(window, cx, format!("{ID}:cancel"));
-        let secondary_focus = focus_handle(window, cx, format!("{ID}:secondary"));
+        let confirm_focus = focus_for(&SharedString::from(format!("{ID}-confirm")), window, cx);
         let cancel = unless(self.pending, self.on_cancel);
 
         let mut dialog = dialog(ID, self.title, self.close_label)
@@ -192,30 +191,34 @@ impl RenderOnce for Confirm {
         dialog = dialog.footer(action_button(Action {
             testid: format!("{ID}-cancel").into(),
             label: self.cancel_label,
-            look: Look::Plain,
+            variant: ButtonVariant::Dialog,
             pending: false,
             disabled: self.pending,
-            focus: cancel_focus,
+            focus_key: None,
             on_click: cancel,
         }));
         if !self.secondary_label.is_empty() {
             dialog = dialog.footer(action_button(Action {
                 testid: format!("{ID}-secondary").into(),
                 label: self.secondary_label,
-                look: Look::Plain,
+                variant: ButtonVariant::Dialog,
                 pending: false,
                 disabled: self.pending,
-                focus: secondary_focus,
+                focus_key: None,
                 on_click: unless(self.pending, self.on_secondary),
             }));
         }
         dialog.footer(action_button(Action {
             testid: format!("{ID}-confirm").into(),
             label: self.confirm_label,
-            look: if danger { Look::Danger } else { Look::Primary },
+            variant: if danger {
+                ButtonVariant::DialogDanger
+            } else {
+                ButtonVariant::DialogPrimary
+            },
             pending: self.pending,
             disabled: false,
-            focus: confirm_focus,
+            focus_key: None,
             on_click: unless(self.pending, self.on_confirm),
         }))
     }

@@ -9,9 +9,10 @@ use gpui::{
 };
 use gpui_component::input::InputState;
 
+use crate::controls::ButtonVariant;
 use crate::overlay::Callback;
 use crate::overlay::dialog::{DialogSize, dialog};
-use crate::overlay::parts::{Action, Look, action_button, focus_handle};
+use crate::overlay::parts::{Action, action_button};
 use crate::widgets::text_input;
 
 #[derive(IntoElement)]
@@ -77,10 +78,8 @@ impl TextPrompt {
 const ID: &str = "text-prompt";
 
 impl RenderOnce for TextPrompt {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let input_focus = self.input.read(cx).presentation().focus_handle().clone();
-        let cancel_focus = focus_handle(window, cx, format!("{ID}:cancel"));
-        let submit_focus = focus_handle(window, cx, format!("{ID}:submit"));
         let submit = self.on_submit;
         let enter = submit.clone();
 
@@ -108,19 +107,19 @@ impl RenderOnce for TextPrompt {
             .footer(action_button(Action {
                 testid: format!("{ID}-cancel").into(),
                 label: self.cancel_label,
-                look: Look::Plain,
+                variant: ButtonVariant::Dialog,
                 pending: false,
                 disabled: false,
-                focus: cancel_focus,
+                focus_key: None,
                 on_click: self.on_close,
             }))
             .footer(action_button(Action {
                 testid: format!("{ID}-ok").into(),
                 label: self.submit_label,
-                look: Look::Primary,
+                variant: ButtonVariant::DialogPrimary,
                 pending: false,
                 disabled: false,
-                focus: submit_focus,
+                focus_key: None,
                 on_click: submit,
             }))
     }

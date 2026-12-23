@@ -10,9 +10,10 @@ use gpui::{
     Point, RenderOnce, SharedString, Styled as _, Window, anchored, deferred, div, px,
 };
 
+use crate::controls::focus_for;
 use crate::mark::mark;
 use crate::overlay::Callback;
-use crate::overlay::parts::{focus_handle, plain_key};
+use crate::overlay::parts::plain_key;
 use crate::overlay::surface::Surface as _;
 use crate::style::KiraStyle as _;
 use crate::style::TextSize;
@@ -80,7 +81,11 @@ impl PointPopover {
 
 impl RenderOnce for PointPopover {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let focus = focus_handle(window, cx, format!("{}:focus", self.testid));
+        let focus = focus_for(
+            &SharedString::from(format!("{}:focus", self.testid)),
+            window,
+            cx,
+        );
         let opened = window.use_keyed_state(
             SharedString::from(format!("{}:opened", self.testid)),
             cx,

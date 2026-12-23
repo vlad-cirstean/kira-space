@@ -16,11 +16,12 @@ use gpui::{
     Toggled, Window, anchored, deferred, div, px,
 };
 
+use crate::controls::focus_for;
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
 use crate::overlay::Callback;
 use crate::overlay::nav::{Step, step};
-use crate::overlay::parts::{focus_handle, plain_key};
+use crate::overlay::parts::plain_key;
 use crate::overlay::surface::Surface as _;
 use crate::overlay::tooltip::tooltip;
 use crate::style::{KiraStyle as _, TextSize, Truncate};
@@ -469,7 +470,11 @@ const SWATCH: f32 = 10.0;
 
 impl RenderOnce for Menu {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let focus = focus_handle(window, cx, format!("{}:focus", self.testid));
+        let focus = focus_for(
+            &SharedString::from(format!("{}:focus", self.testid)),
+            window,
+            cx,
+        );
         let state = window.use_keyed_state(
             SharedString::from(format!("{}:state", self.testid)),
             cx,

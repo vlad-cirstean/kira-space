@@ -12,10 +12,11 @@ use gpui::{
     px,
 };
 
+use crate::controls::{ButtonVariant, focus_for};
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
 use crate::overlay::Callback;
-use crate::overlay::parts::{Action, Look, action_button, close_button, focus_handle};
+use crate::overlay::parts::{Action, action_button, close_button};
 use crate::overlay::surface::Surface as _;
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{colours, lengths};
@@ -248,8 +249,11 @@ impl RenderOnce for Toast {
             })
             .into_any_element()
         };
-        let action_focus = focus_handle(window, cx, format!("toast-{id}:action"));
-        let dismiss_focus = focus_handle(window, cx, format!("toast-{id}:dismiss"));
+        let dismiss_focus = focus_for(
+            &SharedString::from(format!("toast-{id}:dismiss")),
+            window,
+            cx,
+        );
         let body = div()
             .flex()
             .items_center()
@@ -279,10 +283,10 @@ impl RenderOnce for Toast {
                 action_button(Action {
                     testid: "toast-action".into(),
                     label,
-                    look: Look::Primary,
+                    variant: ButtonVariant::DialogPrimary,
                     pending: false,
                     disabled: false,
-                    focus: action_focus,
+                    focus_key: Some(format!("toast-{id}:action").into()),
                     on_click: self.on_action,
                 })
             }))

@@ -17,9 +17,10 @@ use gpui::{
     RenderOnce, Role, SharedString, Styled as _, Window, deferred, div, px,
 };
 
+use crate::controls::focus_for;
 use crate::mark::{Widget, mark, text};
 use crate::overlay::Callback;
-use crate::overlay::parts::{close_button, focus_handle, plain_key};
+use crate::overlay::parts::{close_button, plain_key};
 use crate::overlay::surface::Surface as _;
 use crate::style::{KiraStyle as _, TextSize};
 use crate::tokens::{lengths, numbers};
@@ -223,8 +224,16 @@ fn closer(dirty: bool, on_close: Option<Callback>, on_discard: Option<Callback>)
 
 impl RenderOnce for Dialog {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let root = focus_handle(window, cx, format!("{}:root", self.testid));
-        let x = focus_handle(window, cx, format!("{}:close", self.testid));
+        let root = focus_for(
+            &SharedString::from(format!("{}:root", self.testid)),
+            window,
+            cx,
+        );
+        let x = focus_for(
+            &SharedString::from(format!("{}-close", self.testid)),
+            window,
+            cx,
+        );
         let opened = window.use_keyed_state(
             SharedString::from(format!("{}:opened", self.testid)),
             cx,
