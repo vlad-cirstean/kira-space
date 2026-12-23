@@ -236,6 +236,7 @@ impl Cards<'_> {
                         .cloned()
                         .unwrap_or_default(),
                     request_short: self.request_short(&branch.code_repo_id, cx),
+                    title_of: &|task_id| self.title(task_id, cx),
                 };
                 Some(BranchLine::new(input, cx))
             })

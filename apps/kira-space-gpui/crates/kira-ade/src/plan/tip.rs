@@ -1,0 +1,437 @@
+//! The hover card of a branch row: its state and the facts behind it.
+
+use std::rc::Rc;
+
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, AnyView, App, IntoElement, ParentElement as _, SharedString, Styled as _, Window,
+    div, px,
+};
+use gpui_component::tooltip::Tooltip;
+use kira_ade_state::board::graph::{BranchGraph, short_branch_name};
+use kira_ade_state::board::tags::{Chip, ChipKind};
+use kira_core::text::t;
+use kira_i18n::Arg;
+use kira_i18n::messages::catalog::{common, space};
+use kira_ui::controls::{BadgeVariant, badge};
+use kira_ui::tokens::colours;
+use kira_ui::{mark, text};
+use kira_wire::adewire::Branch;
+
+use crate::text::count;
+
+/// Holds a `{base}` slot apart from the sentence around it.
+const SLOT: char = '\u{1}';
+
+#[derive(Default)]
+struct Row {
+    label: String,
+    value: String,
+    note: String,
+    stale: bool,
+    testid: Option<&'static str>,
+}
+
+#[derive(Default)]
+pub(super) struct BranchTip {
+    name: String,
+    repo: String,
+    /// `Forks from <base>` or a review's title, when no base row says it.
+    context: String,
+    status: String,
+    status_note: String,
+    owner: Option<String>,
+    /// The sentence around the base's name, the name, and whether it was inferred.
+    base: Option<(String, String, String, bool)>,
+    rows: Vec<Row>,
+    agent: bool,
+}
+
+pub(super) struct TipInput<'a> {
+    pub(super) branch: &'a Branch,
+    pub(super) graph: &'a BranchGraph<'a>,
+    pub(super) main_name: &'a str,
+    pub(super) name: &'a str,
+    pub(super) repo: &'a str,
+    pub(super) context: &'a str,
+    pub(super) status: String,
+    pub(super) status_note: String,
+    pub(super) merged: &'a [Chip],
+    pub(super) deployed: &'a [Chip],
+    pub(super) title_of: &'a dyn Fn(&str) -> String,
+}
+
+fn arg(value: &str) -> Arg {
+    Arg::Text(value.to_string())
+}
+
+/// Where the branch starts, unless that is the main branch and nothing is pending.
+fn base_row(input: &TipInput, cx: &App) -> Option<(String, String, String, bool)> {
+    let branch = input.branch;
+    let pending = !branch.base_pending_from.is_empty();
+    let parent = input
+        .graph
+        .parent_of
+        .get(branch.id.as_str())
+        .and_then(|p| input.graph.by_branch.get(p));
+    let slot = arg(&SLOT.to_string());
+    let (name, sentence) = if let Some(parent) = parent {
+        let sentence = if parent.kind == "review" {
+            t(
+                cx,
+                space::ADE_BASE_MARKER_STARTS_FROM_OWNER_TOOLTIP,
+                &[("base", slot), ("owner", arg(&parent.owner))],
+            )
+        } else {
+            let message = if parent.task_id == branch.task_id {
+                space::ADE_BASE_MARKER_STARTS_FROM_NOT_MAIN_TOOLTIP
+            } else {
+                space::ADE_BASE_MARKER_STARTS_FROM_OTHER_TASK_TOOLTIP
+            };
+            t(cx, message, &[("base", slot)])
+        };
+        (parent.name.clone(), sentence)
+    } else if branch.base.is_empty() || branch.base == input.main_name {
+        if !pending {
+            return None;
+        }
+        let name = if branch.base.is_empty() {
+            input.main_name
+        } else {
+            &branch.base
+        };
+        let message = space::ADE_BASE_MARKER_STARTS_FROM_TOOLTIP;
+        (name.to_string(), t(cx, message, &[("base", slot)]))
+    } else if branch.base_owner.is_empty() {
+        let message = space::ADE_BASE_MARKER_STARTS_FROM_NOT_MAIN_TOOLTIP;
+        (branch.base.clone(), t(cx, message, &[("base", slot)]))
+    } else {
+        let args = [("base", slot), ("owner", arg(&branch.base_owner))];
+        let message = space::ADE_BASE_MARKER_STARTS_FROM_OWNER_TOOLTIP;
+        (branch.base.clone(), t(cx, message, &args))
+    };
+    let (before, after) = sentence.split_once(SLOT).unwrap_or((sentence.as_str(), ""));
+    Some((
+        before.to_string(),
+        name,
+        after.to_string(),
+        branch.base_inferred,
+    ))
+}
+
+/// Set when the branch's worktree is elsewhere, or another live row shares the branch.
+fn attach_row(input: &TipInput, cx: &App) -> Option<Row> {
+    let branch = input.branch;
+    let (title, note) = if let Some(detached) = &branch.detached {
+        if !detached.head.is_empty() {
+            let args = [("branch", arg(&branch.name)), ("head", arg(&detached.head))];
+            (
+                space::ADE_PLAN_BRANCH_ROW_SWITCHED_LABEL,
+                t(
+                    cx,
+                    space::ADE_PLAN_BRANCH_ROW_DETACHED_SWITCHED_TOOLTIP,
+                    &args,
+                ),
+            )
+        } else {
+            let holder = &detached.holder;
+            let message = match holder.kind.as_str() {
+                "task" => space::ADE_PLAN_BRANCH_ROW_DETACHED_TASK_TOOLTIP,
+                "main" => space::ADE_PLAN_BRANCH_ROW_DETACHED_MAIN_TOOLTIP,
+                "other" => space::ADE_PLAN_BRANCH_ROW_DETACHED_OTHER_TOOLTIP,
+                _ => space::ADE_PLAN_BRANCH_ROW_DETACHED_NONE_TOOLTIP,
+            };
+            let mut args = vec![
+                ("branch", arg(&branch.name)),
+                ("worktree", arg(&holder.worktree)),
+            ];
+            if holder.kind == "task" {
+                args.push(("task", Arg::Text((input.title_of)(&holder.task_id))));
+            }
+            (
+                space::ADE_PLAN_BRANCH_ROW_CHECKED_OUT_ELSEWHERE_LABEL,
+                t(cx, message, &args),
+            )
+        }
+    } else if !branch.shared.is_empty() && !branch.worktree.is_empty() {
+        let tasks: Vec<_> = branch
+            .shared
+            .iter()
+            .map(|peer| (input.title_of)(&peer.task_id))
+            .collect();
+        let args = [("tasks", Arg::Text(tasks.join(", ")))];
+        (
+            space::ADE_PLAN_BRANCH_ROW_SHARED_TASKS_LABEL,
+            t(cx, space::ADE_PLAN_BRANCH_ROW_SHARED_TOOLTIP, &args),
+        )
+    } else {
+        return None;
+    };
+    Some(Row {
+        label: t(cx, common::WORKTREE_LABEL, &[]),
+        value: t(cx, title, &[]),
+        note,
+        ..Row::default()
+    })
+}
+
+fn chip_note(chip: &Chip, cx: &App) -> String {
+    let subject = arg(&chip.subject);
+    let detail = arg(&chip.detail);
+    let noted = !chip.detail.is_empty();
+    match chip.kind {
+        ChipKind::Merged => t(
+            cx,
+            space::ADE_BOARD_CHIP_MERGED_UP_TO_DATE_TOOLTIP,
+            &[("target", subject)],
+        ),
+        ChipKind::MergeStale if noted => t(
+            cx,
+            space::ADE_BOARD_CHIP_STALE_HINT,
+            &[("target", subject), ("note", detail)],
+        ),
+        ChipKind::MergeStale => t(
+            cx,
+            space::ADE_BOARD_CHIP_STALE_DEFAULT_HINT,
+            &[("target", subject)],
+        ),
+        ChipKind::Deployed => t(
+            cx,
+            space::ADE_BOARD_CHIP_DEPLOYED_TOOLTIP,
+            &[("env", subject), ("sha", detail)],
+        ),
+        ChipKind::DeployUnknown if noted => chip.detail.clone(),
+        ChipKind::DeployUnknown => t(
+            cx,
+            space::ADE_BOARD_CHIP_DEPLOY_UNKNOWN_TOOLTIP,
+            &[("env", subject)],
+        ),
+        ChipKind::DeployStale if noted => t(
+            cx,
+            space::ADE_BOARD_CHIP_DEPLOY_STALE_TOOLTIP,
+            &[("env", subject), ("note", detail)],
+        ),
+        ChipKind::DeployStale => t(
+            cx,
+            space::ADE_BOARD_CHIP_DEPLOY_STALE_DEFAULT_TOOLTIP,
+            &[("env", subject), ("sha", arg(&chip.sha))],
+        ),
+    }
+}
+
+impl BranchTip {
+    pub(super) fn new(input: TipInput, cx: &App) -> Rc<Self> {
+        let branch = input.branch;
+        let mut rows = Vec::new();
+        let fact = |label, value: String, testid| Row {
+            label: t(cx, label, &[]),
+            value,
+            testid: Some(testid),
+            ..Row::default()
+        };
+        if !branch.name.is_empty() && (branch.ahead > 0 || branch.behind > 0) {
+            let value = t(
+                cx,
+                space::ADE_BRANCH_AHEAD_BEHIND_LABEL,
+                &[
+                    ("ahead", Arg::Text(branch.ahead.to_string())),
+                    ("behind", Arg::Text(branch.behind.to_string())),
+                ],
+            );
+            let label = common::MODULE_COMMITS_LABEL;
+            rows.push(fact(label, value, "ade-branch-tip-commits"));
+        }
+        if branch.upstream_behind > 0 {
+            let upstream = branch.upstream.trim_start_matches("refs/remotes/");
+            let waiting = usize::try_from(branch.upstream_behind).unwrap_or_default();
+            let value = t(
+                cx,
+                space::ADE_BRANCH_REMOTE_AHEAD_LABEL,
+                &[("count", count(waiting)), ("upstream", arg(upstream))],
+            );
+            let label = space::ADE_BRANCH_REMOTE_LABEL;
+            rows.push(fact(label, value, "ade-branch-tip-remote"));
+        }
+        if let Some(stat) = branch.diff_stat.as_ref().filter(|s| s.files > 0) {
+            let files = usize::try_from(stat.files).unwrap_or_default();
+            let value = t(
+                cx,
+                space::ADE_BRANCH_CHANGES_LABEL,
+                &[
+                    ("count", count(files)),
+                    ("added", Arg::Text(stat.added.to_string())),
+                    ("deleted", Arg::Text(stat.deleted.to_string())),
+                ],
+            );
+            rows.push(fact(common::CHANGES_LABEL, value, "ade-branch-tip-changes"));
+        }
+        rows.extend(attach_row(&input, cx));
+        for (heading, chips) in [
+            (space::ADE_BRANCH_MERGED_INTO_LABEL, input.merged),
+            (space::ADE_BRANCH_DEPLOYED_TO_LABEL, input.deployed),
+        ] {
+            rows.extend(chips.iter().enumerate().map(|(i, chip)| Row {
+                label: if i == 0 {
+                    t(cx, heading, &[])
+                } else {
+                    String::new()
+                },
+                value: chip.label.clone(),
+                // A merge up to date is said by its check mark.
+                note: if chip.kind == ChipKind::Merged {
+                    String::new()
+                } else {
+                    chip_note(chip, cx)
+                },
+                stale: chip.stale,
+                testid: None,
+            }));
+        }
+        let base = base_row(&input, cx);
+        Rc::new(Self {
+            name: input.name.to_string(),
+            repo: input.repo.to_string(),
+            context: if base.is_some() {
+                String::new()
+            } else {
+                input.context.to_string()
+            },
+            status: input.status,
+            status_note: input.status_note,
+            owner: (branch.kind == "review").then(|| short_branch_name(&branch.owner).to_string()),
+            base,
+            rows,
+            agent: branch.origin == "agent",
+        })
+    }
+
+    fn draw(&self, cx: &App) -> AnyElement {
+        let muted = colours::FG_MUTED.hsla();
+        let line = |label: String, value: AnyElement| {
+            div()
+                .flex()
+                .items_start()
+                .gap_3()
+                .child(
+                    div()
+                        .flex_none()
+                        .w(px(96.))
+                        .text_color(muted)
+                        .child(text(label)),
+                )
+                .child(div().min_w_0().flex_1().child(value))
+        };
+        let status = div()
+            .flex()
+            .flex_col()
+            .items_start()
+            .child(
+                badge("ade-chip")
+                    .variant(BadgeVariant::Chip)
+                    .label(self.status.clone()),
+            )
+            .when(!self.status_note.is_empty(), |el| {
+                el.child(
+                    div()
+                        .text_color(muted)
+                        .child(text(self.status_note.clone())),
+                )
+            });
+        let mut list = div().flex().flex_col().gap_0p5().child(line(
+            t(cx, common::FIELD_STATUS_LABEL, &[]),
+            status.into_any_element(),
+        ));
+        if let Some(owner) = &self.owner {
+            let label = t(cx, space::ADE_ROW_TIP_OWNER_LABEL, &[]);
+            list = list.child(line(label, text(owner.clone()).into_any_element()));
+        }
+        if let Some((before, name, after, inferred)) = &self.base {
+            let sentence = div()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .child(text(before.clone()))
+                .child(
+                    mark("ade-branch-tip-base", div().child(text(name.clone())))
+                        .data("var", "base"),
+                )
+                .child(text(after.clone()));
+            let note = inferred.then(|| {
+                let label = t(cx, space::ADE_BRANCH_BASE_INFERRED_LABEL, &[]);
+                mark(
+                    "ade-branch-tip-base-inferred",
+                    div().text_color(muted).child(text(label)),
+                )
+            });
+            let value = div().flex().flex_col().child(sentence).children(note);
+            let label = t(cx, space::COMMON_BASE_LABEL, &[]);
+            list = list.child(line(label, value.into_any_element()));
+        }
+        for row in &self.rows {
+            let value = div()
+                .when(row.stale, |el| el.text_color(colours::STATUS_AMBER.hsla()))
+                .child(text(row.value.clone()));
+            let value = match row.testid {
+                Some(testid) => mark(testid, value).into_any_element(),
+                None => value.into_any_element(),
+            };
+            let column = div()
+                .flex()
+                .flex_col()
+                .child(value)
+                .when(!row.note.is_empty(), |el| {
+                    el.child(div().text_color(muted).child(text(row.note.clone())))
+                });
+            list = list.child(line(row.label.clone(), column.into_any_element()));
+        }
+        let hint = self.agent.then(|| {
+            let hint = t(cx, space::ADE_AGENT_ORIGIN_TOOLTIP, &[]);
+            div().text_color(muted).child(text(hint))
+        });
+        let card = div()
+            .flex()
+            .flex_col()
+            .gap_1()
+            .max_w(px(360.))
+            .child(
+                div()
+                    .flex()
+                    .justify_between()
+                    .gap_3()
+                    .child(mark(
+                        "ade-branch-tip-name",
+                        div().min_w_0().child(text(self.name.clone())),
+                    ))
+                    .child(
+                        div()
+                            .flex_none()
+                            .text_color(muted)
+                            .child(text(self.repo.clone())),
+                    ),
+            )
+            .when(!self.context.is_empty(), |el| {
+                el.child(div().text_color(muted).child(text(self.context.clone())))
+            })
+            .child(
+                mark("key-value-list", list)
+                    .data("slot", "key-value-list")
+                    .data("density", "compact"),
+            )
+            .children(hint);
+        mark("ade-branch-tip", card).into_any_element()
+    }
+}
+
+/// The builder for `tooltip(..)` of an element that shows `tip`.
+pub(super) fn builder(tip: &Rc<BranchTip>) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
+    let tip = tip.clone();
+    move |window, cx| {
+        let tip = tip.clone();
+        Tooltip::element(move |_, cx| tip.draw(cx)).build(window, cx)
+    }
+}
+
+/// The testid-free id of a row part that carries the tip.
+pub(super) fn part_id(part: &str, row_id: &str) -> SharedString {
+    SharedString::from(format!("ade-branch-{part}-{row_id}"))
+}

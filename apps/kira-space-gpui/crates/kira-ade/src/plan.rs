@@ -13,6 +13,7 @@ mod model;
 mod row;
 mod said;
 mod shell;
+mod tip;
 
 use add::{AddForm, CardAdd};
 use drag::PlanDrag;

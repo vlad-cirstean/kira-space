@@ -1,5 +1,7 @@
 //! One branch row of a task card: what it says and how it is drawn.
 
+use std::rc::Rc;
+
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     App, Entity, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
@@ -22,6 +24,7 @@ use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{Branch, ChangeRequest};
 
 use super::PlanView;
+use super::tip::{self, BranchTip, TipInput};
 use crate::text::count;
 
 pub(super) struct Base {
@@ -63,6 +66,7 @@ pub(super) struct BranchLine {
     /// A local rebase left the remote behind.
     pub(super) unpushed: bool,
     pub(super) force_push: bool,
+    tip: Rc<BranchTip>,
 }
 
 fn base_of(branch: &Branch, graph: &BranchGraph, main_name: &str) -> Option<Base> {
@@ -135,6 +139,7 @@ pub(super) struct LineInput<'a> {
     pub(super) folded: bool,
     pub(super) branch_url: String,
     pub(super) request_short: String,
+    pub(super) title_of: &'a dyn Fn(&str) -> String,
 }
 
 impl BranchLine {
@@ -149,7 +154,7 @@ impl BranchLine {
         let graph = input.tags.graph;
         let draft = is_draft(branch);
         let head = branch.detached.as_ref();
-        Self {
+        let mut line = Self {
             id: branch.id.clone(),
             depth: input.depth,
             repo: input.repo,
@@ -186,7 +191,31 @@ impl BranchLine {
             }),
             merged: integration_chips(branch),
             deployed: deployment_chips(branch),
-        }
+            tip: Rc::default(),
+        };
+        let says_base = line.tag.kind() == "waiting" && line.base.is_some();
+        let status_note = if says_base || line.tag.kind() == "remoteAhead" {
+            String::new()
+        } else {
+            tag_tip(&line.tag, cx)
+        };
+        line.tip = BranchTip::new(
+            TipInput {
+                branch,
+                graph,
+                main_name: input.tags.main_name,
+                name: &line.name,
+                repo: &line.repo,
+                context: &line.context,
+                status: tag_label(&line.tag, cx),
+                status_note,
+                merged: &line.merged,
+                deployed: &line.deployed,
+                title_of: input.title_of,
+            },
+            cx,
+        );
+        line
     }
 }
 
@@ -509,7 +538,11 @@ pub(super) fn draw(
     // A merged request's glyph already says so.
     let merged_pr = row.pr.as_ref().is_some_and(|pr| pr.look.state == "merged");
     let redundant = merged_pr && row.tag == Tag::Merged;
-    let main = div()
+    let facts = div()
+        .id(tip::part_id("facts", &row.id))
+        .tooltip(tip::builder(&row.tip))
+        .flex_1()
+        .min_w_0()
         .flex()
         .flex_row()
         .items_center()
@@ -571,7 +604,13 @@ pub(super) fn draw(
                     .child(text(row.context.clone())),
             )
             .into_any_element()
-        })
+        });
+    let main = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap_2()
+        .child(facts)
         .children(actions(row, view, cx))
         .children(row.pr.as_ref().map(|pr| pr_glyph(&row.id, pr)))
         .children((!redundant).then_some(tag));
@@ -580,6 +619,8 @@ pub(super) fn draw(
         mark(
             "ade-branch-line2",
             div()
+                .id(tip::part_id("line2", &row.id))
+                .tooltip(tip::builder(&row.tip))
                 .flex()
                 .flex_row()
                 .justify_end()

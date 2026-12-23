@@ -401,6 +401,22 @@ pub fn pr_look(request: &ChangeRequest) -> PrLook {
 pub struct Chip {
     pub label: String,
     pub stale: bool,
+    pub kind: ChipKind,
+    /// The integration target or the environment.
+    pub subject: String,
+    /// The backend's note or error, else the deployed sha.
+    pub detail: String,
+    pub sha: String,
+}
+
+/// What a chip says, for the sentence behind it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChipKind {
+    Merged,
+    MergeStale,
+    Deployed,
+    DeployUnknown,
+    DeployStale,
 }
 
 fn chips_apply(branch: &Branch) -> bool {
@@ -428,6 +444,14 @@ pub fn integration_chips(branch: &Branch) -> Vec<Chip> {
             Chip {
                 label: format!("{target} {}", if stale { '⚠' } else { '✓' }),
                 stale,
+                kind: if stale {
+                    ChipKind::MergeStale
+                } else {
+                    ChipKind::Merged
+                },
+                subject: i.target.clone(),
+                detail: i.note.clone(),
+                sha: String::new(),
             }
         })
         .collect()
@@ -444,14 +468,18 @@ pub fn deployment_chips(branch: &Branch) -> Vec<Chip> {
         .filter(|d| d.status != "not deployed");
     deployed
         .map(|d| {
-            let (mark, stale) = match d.status.as_str() {
-                "deployed" => ('✓', false),
-                "unknown" => ('?', false),
-                _ => ('⚠', true),
+            let (mark, stale, kind, detail) = match d.status.as_str() {
+                "deployed" => ('✓', false, ChipKind::Deployed, &d.deployed_sha),
+                "unknown" => ('?', false, ChipKind::DeployUnknown, &d.error),
+                _ => ('⚠', true, ChipKind::DeployStale, &d.note),
             };
             Chip {
                 label: format!("▲{} {mark}", d.env),
                 stale,
+                kind,
+                subject: d.env.clone(),
+                detail: detail.clone(),
+                sha: d.deployed_sha.clone(),
             }
         })
         .collect()
