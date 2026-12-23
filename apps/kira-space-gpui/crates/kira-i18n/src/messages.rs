@@ -1,30 +1,75 @@
-//! Messages of `packages/theme/src/i18n/en.json`, the file the web app reads.
+//! Messages of `packages/theme/src/i18n/en.json`, the file the web app reads. A missing key is a
+//! compile error: call sites name a generated constant.
 
-mod catalog {
+use icu_locale_core::locale;
+
+use crate::Translator;
+
+/// One constant per message, in a module per top-level key: `common::ERROR_CONTRACT_BODY`.
+pub mod catalog {
     include!(concat!(env!("OUT_DIR"), "/messages.rs"));
+}
+
+fn english() -> Translator {
+    Translator::new(locale!("en-US"))
 }
 
 /// The text of a contract violation, a Kira bug; `detail` is the backend's message.
 pub fn contract_error(detail: &str) -> String {
-    catalog::COMMON_ERROR_CONTRACT_BODY.replace("{detail}", detail)
+    english().t(
+        catalog::common::ERROR_CONTRACT_BODY,
+        &[("detail", detail.into())],
+    )
 }
 
 /// The heading of the view that replaces a window that could not start.
 pub fn boot_failure_title(product: &str) -> String {
-    catalog::WORKBENCH_BOOT_FAILURE_TITLE.replace("{product}", product)
+    english().t(
+        catalog::workbench::BOOT_FAILURE_TITLE,
+        &[("product", product.into())],
+    )
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{boot_failure_title, contract_error};
+    use std::collections::BTreeSet;
+
+    use super::catalog::ALL;
+    use crate::message::Part;
+    use crate::message::parse;
+
+    fn known(name: &str) -> bool {
+        let mut chars = name.chars();
+        chars.next().is_some_and(|c| c.is_ascii_lowercase())
+            && chars.all(|c| c.is_ascii_alphanumeric())
+    }
 
     #[test]
-    fn placeholders_are_the_ones_the_catalog_uses() {
-        assert!(!contract_error("x").contains('{'));
-        assert!(!boot_failure_title("x").contains('{'));
-        let catalog: Result<serde_json::Value, _> = serde_json::from_str(include_str!(
-            "../../../../../packages/theme/src/i18n/en.json"
-        ));
-        assert!(catalog.is_ok());
+    fn every_message_parses_and_names_known_parameters() {
+        assert!(ALL.len() > 5000);
+        let mut keys = BTreeSet::new();
+        for message in ALL {
+            assert!(keys.insert(message.key()), "{} twice", message.key());
+            let branches =
+                parse(message.text()).unwrap_or_else(|error| panic!("{}: {error}", message.key()));
+            assert!((1..=3).contains(&branches.len()), "{}", message.key());
+            for branch in &branches {
+                for part in branch {
+                    if let Part::Param(name) = part {
+                        assert!(known(name), "{}: parameter {name}", message.key());
+                    }
+                }
+            }
+            if branches.len() > 1 {
+                assert!(
+                    branches
+                        .iter()
+                        .flatten()
+                        .any(|p| *p == Part::Param("count".into())),
+                    "{} is plural without count",
+                    message.key()
+                );
+            }
+        }
     }
 }
