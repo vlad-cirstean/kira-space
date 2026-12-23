@@ -2,24 +2,26 @@
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, InteractiveElement as _, IntoElement, ParentElement as _, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, div, px,
+    App, Entity, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
+    ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
 };
 use kira_ade_state::board::graph::{BranchGraph, is_draft, short_branch_name};
 use kira_ade_state::board::tags::{
     Chip, PrLook, Tag, TagInput, Tone, branch_tag, deployment_chips, integration_chips, pr_look,
 };
 use kira_core::clock::Clock;
+use kira_core::external;
 use kira_core::text::t;
 use kira_i18n::format::compact_duration;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
-use kira_ui::controls::{BadgeVariant, badge};
-use kira_ui::overlay::tooltip;
+use kira_ui::controls::{BadgeVariant, ButtonSize, action_button, badge};
+use kira_ui::overlay::{tooltip, tooltip_card};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{Branch, ChangeRequest};
 
+use super::PlanView;
 use crate::text::count;
 
 pub(super) struct Base {
@@ -33,6 +35,8 @@ pub(super) struct Pr {
     look: PrLook,
     title: String,
     url: String,
+    /// The host's word for it, with its number.
+    label: String,
 }
 
 pub(super) struct BranchLine {
@@ -54,6 +58,10 @@ pub(super) struct BranchLine {
     pr: Option<Pr>,
     merged: Vec<Chip>,
     deployed: Vec<Chip>,
+    pub(super) branch_url: String,
+    /// A local rebase left the remote behind.
+    pub(super) unpushed: bool,
+    pub(super) force_push: bool,
 }
 
 fn base_of(branch: &Branch, graph: &BranchGraph, main_name: &str) -> Option<Base> {
@@ -122,9 +130,17 @@ pub(super) struct LineInput<'a> {
     pub(super) request: Option<&'a ChangeRequest>,
     pub(super) depth: usize,
     pub(super) folded: bool,
+    pub(super) branch_url: String,
+    pub(super) request_short: String,
 }
 
 impl BranchLine {
+    /// The change request's address and name.
+    pub(super) fn request_link(&self) -> Option<(&str, &str)> {
+        let pr = self.pr.as_ref()?;
+        Some((&pr.url, &pr.label))
+    }
+
     pub(super) fn new(input: LineInput, cx: &App) -> Self {
         let branch = input.tags.branch;
         let graph = input.tags.graph;
@@ -154,11 +170,15 @@ impl BranchLine {
             }),
             base: base_of(branch, graph, input.tags.main_name),
             context: context_of(branch, graph, input.request, cx),
+            unpushed: input.tags.unpushed,
+            force_push: branch_tag(&input.tags) == Tag::NotPushed,
             tag: branch_tag(&input.tags),
+            branch_url: input.branch_url,
             pr: input.request.map(|request| Pr {
                 look: pr_look(request),
                 title: request.title.clone(),
                 url: request.url.clone(),
+                label: input.request_short.clone(),
             }),
             merged: integration_chips(branch),
             deployed: deployment_chips(branch),
@@ -374,7 +394,7 @@ fn pr_glyph(row_id: &str, pr: &Pr) -> impl IntoElement + use<> {
         .tooltip(tooltip(pr.title.clone(), None))
         .on_click(move |_, _, cx| {
             cx.stop_propagation();
-            cx.open_url(&url);
+            external::open_url(&url, cx);
         })
         .child(icon(look.icon));
     let mut glyph = mark("ade-branch-pr", body)
@@ -409,7 +429,40 @@ fn chip_line(testid: &'static str, chip: &Chip) -> impl IntoElement + use<> {
     )
 }
 
-pub(super) fn draw(row: &BranchLine, cx: &App) -> impl IntoElement + use<> {
+const ROW_GROUP: &str = "ade-branch-row";
+
+/// The actions of the row's state, shown while the row is hovered.
+fn actions(
+    row: &BranchLine,
+    view: &Entity<PlanView>,
+    cx: &App,
+) -> Option<impl IntoElement + use<>> {
+    if !row.force_push {
+        return None;
+    }
+    let (view, branch) = (view.clone(), row.id.clone());
+    let button = action_button("ade-force-push")
+        .focus_key(format!("ade-force-push-{}", row.id))
+        .icon("repo-force-push")
+        .name(t(cx, common::FORCE_PUSH_LABEL, &[]))
+        .size(ButtonSize::KiraIcon)
+        .tooltip(tooltip_card("git push --force-with-lease".to_string()))
+        .on_press(move |window, cx| {
+            let window = window.window_handle().window_id();
+            view.update(cx, |this, cx| this.ask_force_push(&branch, window, cx));
+        });
+    let cluster = div()
+        .invisible()
+        .group_hover(ROW_GROUP, |style| style.visible())
+        .child(button);
+    Some(mark("ade-branch-actions", cluster))
+}
+
+pub(super) fn draw(
+    row: &BranchLine,
+    view: &Entity<PlanView>,
+    cx: &App,
+) -> impl IntoElement + use<> {
     let muted = colours::FG_MUTED.hsla();
     let base = row
         .base
@@ -515,6 +568,7 @@ pub(super) fn draw(row: &BranchLine, cx: &App) -> impl IntoElement + use<> {
             )
             .into_any_element()
         })
+        .children(actions(row, view, cx))
         .children(row.pr.as_ref().map(|pr| pr_glyph(&row.id, pr)))
         .children((!redundant).then_some(tag));
     let chips = !row.merged.is_empty() || !row.deployed.is_empty();
@@ -534,9 +588,21 @@ pub(super) fn draw(row: &BranchLine, cx: &App) -> impl IntoElement + use<> {
                 ),
         )
     });
+    let (menu_view, menu_branch) = (view.clone(), row.id.clone());
     mark(
         "ade-branch-row",
         div()
+            .id(SharedString::from(format!("ade-branch-row-{}", row.id)))
+            .group(ROW_GROUP)
+            .on_mouse_down(
+                MouseButton::Right,
+                move |event: &MouseDownEvent, window, cx| {
+                    cx.stop_propagation();
+                    menu_view.update(cx, |this, cx| {
+                        this.open_row_menu(&menu_branch, event.position, window, cx);
+                    });
+                },
+            )
             .flex()
             .flex_col()
             .pr_2()

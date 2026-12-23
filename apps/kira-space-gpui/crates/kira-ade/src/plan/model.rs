@@ -19,7 +19,9 @@ use kira_core::settings::SettingsStore;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, format, space};
-use kira_wire::adewire::{Board, ChangeRequest, HistoryEntry, Plan, Repo, Session};
+use kira_wire::adewire::{
+    Board, ChangeRequest, ChangeRequestsResult, HistoryEntry, Plan, Repo, Session,
+};
 
 use super::row::{BranchLine, LineInput};
 use crate::text::{count, day_label, month_name};
@@ -34,6 +36,8 @@ pub(super) struct Card {
     pub(super) key: String,
     pub(super) meta: String,
     pub(super) estimate: String,
+    /// Working days the task spans.
+    pub(super) span: i64,
     /// The step the agent is on, empty when it named none.
     pub(super) step: String,
     pub(super) parked: bool,
@@ -91,6 +95,7 @@ pub(super) struct Inputs<'a> {
     pub(super) sessions: &'a [Session],
     pub(super) history: &'a [HistoryEntry],
     pub(super) change_requests: &'a HashMap<String, ChangeRequest>,
+    pub(super) requests: Option<&'a ChangeRequestsResult>,
     pub(super) approval_tasks: &'a HashSet<String>,
     pub(super) repos: &'a [Repo],
     pub(super) show_all: bool,
@@ -207,11 +212,30 @@ impl Cards<'_> {
                     request: self.inputs.change_requests.get(&branch.id),
                     depth: row.depth,
                     folded: !fold.shown.contains(&row.id),
+                    branch_url: self
+                        .inputs
+                        .requests
+                        .and_then(|r| r.branch_urls.get(&branch.id))
+                        .cloned()
+                        .unwrap_or_default(),
+                    request_short: self.request_short(&branch.code_repo_id, cx),
                 };
                 Some(BranchLine::new(input, cx))
             })
             .collect();
         (lines, fold.hidden)
+    }
+
+    /// What the repo's host calls a change request.
+    fn request_short(&self, code_repo_id: &str, cx: &App) -> String {
+        self.inputs
+            .requests
+            .and_then(|r| r.repos.iter().find(|r| r.code_repo_id == code_repo_id))
+            .and_then(|r| r.host.as_ref())
+            .map_or_else(
+                || t(cx, common::GIT_HOST_CHANGE_REQUEST_SHORT_LABEL, &[]),
+                |host| host.change_request_short.clone(),
+            )
     }
 
     fn title(&self, task_id: &str, cx: &App) -> String {
@@ -260,6 +284,7 @@ impl Cards<'_> {
                 .and_then(|task| task.jira.as_ref())
                 .map_or_else(String::new, |jira| jira.key.clone()),
             meta: meta_of(self.timeline, entry, cx),
+            span: entry.span,
             estimate: self
                 .timeline
                 .graph
@@ -351,6 +376,25 @@ impl Cards<'_> {
 }
 
 impl PlanModel {
+    pub(super) fn span_of(&self, task_id: &str) -> Option<i64> {
+        let cards = self.bands.iter().flat_map(|b| b.cards.iter());
+        cards
+            .into_iter()
+            .find(|c| c.task_id == task_id)
+            .map(|c| c.span)
+    }
+
+    /// The card holding a branch row, and the row.
+    pub(super) fn row(&self, branch_id: &str) -> Option<(&Card, &BranchLine)> {
+        self.bands
+            .iter()
+            .flat_map(|b| b.cards.iter())
+            .find_map(|card| {
+                let row = card.rows.iter().find(|r| r.id == branch_id)?;
+                Some((card, row))
+            })
+    }
+
     pub(super) fn build(inputs: &Inputs, cx: &App) -> Self {
         let settings = SettingsStore::get(cx).ade;
         let today = local_day(Clock::now(cx).as_millisecond(), cx);

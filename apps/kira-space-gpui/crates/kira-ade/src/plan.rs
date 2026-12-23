@@ -1,26 +1,32 @@
 //! The Plan: day bands of task cards, over the board and the reads around it.
 
+mod archive;
+mod card;
 mod day;
 mod drag;
+mod edit;
 mod fold;
+mod menu;
 mod model;
 mod row;
 
-use day::DayOff;
-use drag::{Dragged, PlanDrag};
-use fold::FoldToggle;
+use drag::PlanDrag;
+use edit::Estimating;
 
 use std::collections::{HashMap, HashSet};
 
-use gpui::prelude::FluentBuilder as _;
+use crate::confirm::Confirm;
+use crate::ops::Ops;
+use gpui::{Entity, Pixels, Point};
+use kira_ui::forms::InlineEdit;
+
 use gpui::{
-    AppContext as _, Context, Div, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
-    Window, WindowId, div, px,
+    Context, Div, InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle,
+    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, WindowId,
+    div, px,
 };
 use kira_ade_state::board::calendar::LATER;
 use kira_ade_state::board::drop::DropTarget;
-use kira_ade_state::board::needs::{WaitKind, WaitTone};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
@@ -31,19 +37,20 @@ use kira_query::client::{self, Keep};
 use kira_query::error::error_text;
 use kira_query::key::Key;
 use kira_query::query::Query;
-use kira_ui::controls::{BadgeVariant, ButtonSize, action_button, badge};
-use kira_ui::overlay::{ToastData, ToastKind, tooltip, tooltip_card};
+use kira_ui::controls::{ButtonSize, action_button};
+use kira_ui::overlay::{ToastData, ToastKind, tooltip_card};
 use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
     Board, ChangeRequestsResult, HistoryResult, RefreshArgs, RemoteOpError, ReposResult,
     SessionsResult,
 };
+use kira_wire::agentsvc::Info;
 use kira_wire::approvals::Item;
-use kira_wire::bridge;
+use kira_wire::bridge::{self, AdeTaskLaunchers};
 
-use self::model::{BandModel, Card, HistoryLine, Inputs, PlanModel, more_label};
-use crate::text::{count, keyed};
+use self::model::{BandModel, HistoryLine, Inputs, PlanModel};
+use crate::text::count;
 
 struct Queries {
     board: Query<Board>,
@@ -52,6 +59,8 @@ struct Queries {
     change_requests: Query<ChangeRequestsResult>,
     repos: Query<ReposResult>,
     approvals: Query<Vec<Item>>,
+    launchers: Query<AdeTaskLaunchers>,
+    agent: Query<Info>,
 }
 
 /// A read with no arguments, renewed by the pushes of its service.
@@ -70,11 +79,22 @@ impl Queries {
             change_requests: read!(bridge::ADE_TASK_SERVICE_CHANGE_REQUESTS, cx),
             repos: read!(bridge::ADE_TASK_SERVICE_REPOS, cx),
             approvals: read!(bridge::APPROVALS_SERVICE_LIST, cx),
+            launchers: read!(bridge::ADE_TASK_SERVICE_TASK_FILES_LAUNCHERS, cx),
+            agent: read!(bridge::AGENT_SERVICE_INFO, cx),
         })
     }
 }
 
 pub(crate) struct PlanView {
+    pub(crate) confirm: Confirm,
+    pub(crate) ops: Ops,
+    renaming: Option<(String, Option<Entity<InlineEdit>>)>,
+    estimating: Option<Estimating>,
+    estimate: AsyncAction,
+    /// Asked by the card menu; the next draw opens it.
+    pending_estimate: Option<String>,
+    /// Where the card menu last opened.
+    menu_at: Point<Pixels>,
     queries: Option<Queries>,
     selected: Option<String>,
     /// Tasks whose folded branch rows are open.
@@ -84,7 +104,6 @@ pub(crate) struct PlanView {
     scroll: ScrollHandle,
     refresh: AsyncAction,
     drag: PlanDrag,
-    day_off: DayOff,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -102,6 +121,8 @@ impl PlanView {
                 queries.change_requests.observe(cx),
                 queries.repos.observe(cx),
                 queries.approvals.observe(cx),
+                queries.launchers.observe(cx),
+                queries.agent.observe(cx),
             ]);
         }
         Self {
@@ -112,7 +133,13 @@ impl PlanView {
             show_history: false,
             scroll: ScrollHandle::new(),
             drag: PlanDrag::default(),
-            day_off: DayOff::default(),
+            confirm: Confirm::default(),
+            ops: Ops::default(),
+            renaming: None,
+            estimating: None,
+            estimate: AsyncAction::default(),
+            pending_estimate: None,
+            menu_at: Point::default(),
             refresh: AsyncAction::default(),
             _subscriptions: subscriptions,
         }
@@ -140,6 +167,7 @@ impl PlanView {
             .map(|item| item.origin.task.clone())
             .filter(|task| !task.is_empty())
             .collect();
+        let requests = queries.change_requests.state(cx).data;
         let inputs = Inputs {
             board,
             sessions: queries
@@ -153,6 +181,7 @@ impl PlanView {
                 .data
                 .map_or(&[], |r| r.history.as_slice()),
             change_requests: &change_requests,
+            requests: requests.as_deref(),
             approval_tasks: &approval_tasks,
             repos: queries
                 .repos
@@ -163,6 +192,21 @@ impl PlanView {
             show_history: self.show_history,
         };
         Some(PlanModel::build(&inputs, cx))
+    }
+
+    fn board(&self, cx: &Context<Self>) -> Option<Board> {
+        self.queries.as_ref()?.board.state(cx).data.cloned()
+    }
+
+    /// The task, name and repo label of a branch row.
+    pub(crate) fn branch_facts(
+        &self,
+        branch_id: &str,
+        cx: &Context<Self>,
+    ) -> Option<(String, String, String)> {
+        let model = self.model(cx)?;
+        let (card, row) = model.row(branch_id)?;
+        Some((card.task_id.clone(), row.name.clone(), row.repo.clone()))
     }
 
     fn toggle_fold(&mut self, task_id: &str, cx: &mut Context<Self>) {
@@ -328,9 +372,6 @@ impl PlanView {
     }
 
     fn fail(&self, window: WindowId, failures: Vec<(String, String)>, cx: &mut Context<Self>) {
-        let Some(overlays) = OverlayRegistry::of(window, cx) else {
-            return;
-        };
         let repos = self
             .queries
             .as_ref()
@@ -346,162 +387,16 @@ impl PlanView {
                     ("second", Arg::Text(message)),
                 ],
             );
+            self.toast_error(window, title, cx);
+        }
+    }
+
+    pub(crate) fn toast_error(&self, window: WindowId, title: String, cx: &mut Context<Self>) {
+        if let Some(overlays) = OverlayRegistry::of(window, cx) {
             overlays.toasts.update(cx, |toasts, cx| {
                 toasts.push(ToastData::new(ToastKind::Error, title), None, cx);
             });
         }
-    }
-
-    fn card(&self, card: &Card, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let task_id = card.task_id.clone();
-        let selected = self.selected.as_deref() == Some(&task_id);
-        let open = self.unfolded.contains(&task_id);
-        let head = self.card_head(card, cx);
-        let rows = card
-            .rows
-            .iter()
-            .filter(|row| open || !row.folded)
-            .map(|row| row::draw(row, cx));
-        let fold = (card.hidden_rows > 0).then(|| {
-            let view = cx.entity();
-            let task_id = task_id.clone();
-            let label = if open {
-                t(cx, common::ACTION_SHOW_LESS_LABEL, &[])
-            } else {
-                more_label(card.hidden_rows, cx)
-            };
-            FoldToggle::new(task_id.clone(), open, label, move |_, cx| {
-                view.update(cx, |this, cx| this.toggle_fold(&task_id, cx));
-            })
-        });
-        let body = div()
-            .flex()
-            .flex_col()
-            .rounded_sm()
-            .border_1()
-            .border_color(if selected {
-                colours::ACCENT.hsla()
-            } else {
-                colours::BORDER.hsla()
-            })
-            .bg(colours::BG_ELEVATED.hsla())
-            .child(head)
-            .children(rows)
-            .children(fold);
-        let dragged = Dragged {
-            task_id: task_id.clone(),
-            title: card.title.clone(),
-        };
-        let body = body
-            .id(SharedString::from(format!("ade-card-{task_id}")))
-            .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()));
-        let mut card_mark = mark("ade-card", body).data("task-id", task_id.clone());
-        if selected {
-            card_mark = card_mark.data("selected", "true").data("current", "true");
-        }
-        mark("ade-task", card_mark).data("task-id", task_id)
-    }
-
-    /// Two lines: the title and key, then the status cell, schedule and estimate.
-    fn card_head(&self, card: &Card, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let task_id = card.task_id.clone();
-        let title = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_2()
-            .child(mark(
-                "ade-card-title",
-                div()
-                    .id(SharedString::from(format!(
-                        "ade-card-title-{}",
-                        card.task_id
-                    )))
-                    .flex_1()
-                    .truncate()
-                    .tooltip(tooltip(card.title.clone(), None))
-                    .child(text(card.title.clone())),
-            ))
-            .when(!card.key.is_empty(), |line| {
-                line.child(mark(
-                    "ade-task-key",
-                    div()
-                        .text_color(colours::FG_MUTED.hsla())
-                        .child(text(card.key.clone())),
-                ))
-            });
-        let chips = card.chips.iter().enumerate().map(|(i, kind)| {
-            let testid = if i == 0 {
-                "ade-task-status"
-            } else {
-                "ade-task-status-extra"
-            };
-            chip(testid, *kind, cx)
-        });
-        let cell = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_1()
-            .when(!card.step.is_empty(), |cell| {
-                cell.child(mark("ade-task-step", div().child(text(card.step.clone()))))
-            })
-            .children(chips)
-            .when(card.chips.is_empty() && card.parked, |cell| {
-                cell.child(
-                    badge("ade-task-status")
-                        .attr("kind", "parked")
-                        .attr("tone", "")
-                        .label(t(cx, space::ADE_BOARD_NO_TRACKING_LABEL, &[])),
-                )
-            })
-            .when(card.more_chips > 0, |cell| {
-                cell.child(badge("ade-task-status-more").label(format!("+{}", card.more_chips)))
-            });
-        let second = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_2()
-            .child(mark("ade-status-cell", cell))
-            .child(mark(
-                "ade-card-meta",
-                div()
-                    .flex_1()
-                    .truncate()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(card.meta.clone())),
-            ))
-            .when(!card.estimate.is_empty(), |line| {
-                line.child(mark(
-                    "ade-card-est",
-                    div().child(text(card.estimate.clone())),
-                ))
-            });
-        let head = div()
-            .id(SharedString::from(format!("ade-card-head-{task_id}")))
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_2()
-            .px_2()
-            .h(px(44.))
-            .cursor_pointer()
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.selected = Some(task_id.clone());
-                cx.notify();
-            }))
-            .child(mark("ade-row-lead", div().flex_none().w(px(24.))))
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_1()
-                    .min_w_0()
-                    .child(title)
-                    .child(second),
-            );
-        mark("ade-card-head", head)
     }
 
     fn history_row(&self, item: &HistoryLine, cx: &mut Context<Self>) -> impl IntoElement + use<> {
@@ -609,21 +504,12 @@ impl PlanView {
     }
 }
 
-fn chip(testid: &'static str, kind: WaitKind, cx: &gpui::App) -> impl IntoElement + use<> {
-    let (variant, tone) = match kind.tone() {
-        WaitTone::Error => (BadgeVariant::Error, "error"),
-        WaitTone::Warn => (BadgeVariant::Warn, "warn"),
-        WaitTone::Info => (BadgeVariant::Info, "info"),
-    };
-    badge(testid)
-        .variant(variant)
-        .attr("kind", kind.name())
-        .attr("tone", tone)
-        .label(keyed(kind.label_key(), cx))
-}
-
 impl Render for PlanView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.ensure_rename_field(window, cx);
+        if let Some(task_id) = self.pending_estimate.take() {
+            self.open_estimate(task_id, None, window, cx);
+        }
         let model = self.model(cx);
         let error = self
             .queries
@@ -664,7 +550,8 @@ impl Render for PlanView {
             ),
         };
         let content = content
-            .children(self.day_off_dialog(cx))
+            .children(self.confirm_dialog(cx))
+            .children(self.estimate_popover(cx))
             .on_drag_move(cx.listener(|this, event, _, cx| this.drag_over(event, cx)))
             .on_drop(cx.listener(|this, dragged, _, cx| this.drop_task(dragged, cx)));
         let mut plan = mark("ade-plan", content).scroll(&self.scroll);

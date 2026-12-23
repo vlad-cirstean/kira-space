@@ -4,6 +4,8 @@
 use gpui_component as _;
 use kira_editor as _;
 
+mod confirm;
+mod ops;
 mod plan;
 mod text;
 

@@ -1,0 +1,224 @@
+//! A task card: its head and its branch rows.
+
+use gpui::prelude::FluentBuilder as _;
+use gpui::{
+    AnyElement, App, AppContext as _, ClickEvent, Context, InteractiveElement as _, IntoElement,
+    KeyDownEvent, MouseButton, MouseDownEvent, ParentElement as _, SharedString,
+    StatefulInteractiveElement as _, Styled as _, div, point, px,
+};
+use kira_ade_state::board::needs::{WaitKind, WaitTone};
+use kira_core::text::t;
+use kira_i18n::messages::catalog::{common, space};
+use kira_ui::controls::{BadgeVariant, badge};
+use kira_ui::overlay::tooltip;
+use kira_ui::tokens::colours;
+use kira_ui::{mark, text};
+
+use super::PlanView;
+use super::drag::Dragged;
+use super::fold::FoldToggle;
+use super::model::{Card, more_label};
+use super::row;
+use crate::text::keyed;
+
+impl PlanView {
+    pub(super) fn card(&self, card: &Card, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let task_id = card.task_id.clone();
+        let selected = self.selected.as_deref() == Some(&task_id);
+        let open = self.unfolded.contains(&task_id);
+        let head = self.card_head(card, cx);
+        let rows = card
+            .rows
+            .iter()
+            .filter(|row| open || !row.folded)
+            .map(|row| row::draw(row, &cx.entity(), cx));
+        let fold = (card.hidden_rows > 0).then(|| {
+            let view = cx.entity();
+            let task_id = task_id.clone();
+            let label = if open {
+                t(cx, common::ACTION_SHOW_LESS_LABEL, &[])
+            } else {
+                more_label(card.hidden_rows, cx)
+            };
+            FoldToggle::new(task_id.clone(), open, label, move |_, cx| {
+                view.update(cx, |this, cx| this.toggle_fold(&task_id, cx));
+            })
+        });
+        let body = div()
+            .flex()
+            .flex_col()
+            .rounded_sm()
+            .border_1()
+            .border_color(if selected {
+                colours::ACCENT.hsla()
+            } else {
+                colours::BORDER.hsla()
+            })
+            .bg(colours::BG_ELEVATED.hsla())
+            .child(head)
+            .children(rows)
+            .children(fold);
+        let dragged = Dragged {
+            task_id: task_id.clone(),
+            title: card.title.clone(),
+        };
+        let body = body
+            .id(SharedString::from(format!("ade-card-{task_id}")))
+            .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()));
+        let menu_task = task_id.clone();
+        let body = body.on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                cx.stop_propagation();
+                this.open_card_menu(&menu_task, event.position, window, cx);
+            }),
+        );
+        let mut card_mark = mark("ade-card", body).data("task-id", task_id.clone());
+        if selected {
+            card_mark = card_mark.data("selected", "true").data("current", "true");
+        }
+        mark("ade-task", card_mark).data("task-id", task_id)
+    }
+
+    /// Two lines: the title and key, then the status cell, schedule and estimate.
+    fn card_head(&self, card: &Card, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let task_id = card.task_id.clone();
+        let title = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_2()
+            .child(self.card_title(card, cx))
+            .when(!card.key.is_empty(), |line| {
+                line.child(mark(
+                    "ade-task-key",
+                    div()
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(text(card.key.clone())),
+                ))
+            });
+        let chips = card.chips.iter().enumerate().map(|(i, kind)| {
+            let testid = if i == 0 {
+                "ade-task-status"
+            } else {
+                "ade-task-status-extra"
+            };
+            chip(testid, *kind, cx)
+        });
+        let cell = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_1()
+            .when(!card.step.is_empty(), |cell| {
+                cell.child(mark("ade-task-step", div().child(text(card.step.clone()))))
+            })
+            .children(chips)
+            .when(card.chips.is_empty() && card.parked, |cell| {
+                cell.child(
+                    badge("ade-task-status")
+                        .attr("kind", "parked")
+                        .attr("tone", "")
+                        .label(t(cx, space::ADE_BOARD_NO_TRACKING_LABEL, &[])),
+                )
+            })
+            .when(card.more_chips > 0, |cell| {
+                cell.child(badge("ade-task-status-more").label(format!("+{}", card.more_chips)))
+            });
+        let second = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_2()
+            .child(mark("ade-status-cell", cell))
+            .child(mark(
+                "ade-card-meta",
+                div()
+                    .flex_1()
+                    .truncate()
+                    .text_color(colours::FG_SUBTLE.hsla())
+                    .child(text(card.meta.clone())),
+            ))
+            .children(self.op_chip(&card.task_id, cx))
+            .child(self.estimate_chip(card, cx));
+        let key_task = task_id.clone();
+        let head = div()
+            .id(SharedString::from(format!("ade-card-head-{task_id}")))
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_2()
+            .px_2()
+            .h(px(44.))
+            .cursor_pointer()
+            .group(HEAD_GROUP)
+            .focusable()
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+                let key = &event.keystroke;
+                if key.key == "menu" || (key.key == "f10" && key.modifiers.shift) {
+                    cx.stop_propagation();
+                    let at = point(px(HEAD_MENU_X), window.mouse_position().y);
+                    this.open_card_menu(&key_task, at, window, cx);
+                }
+            }))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.selected = Some(task_id.clone());
+                cx.notify();
+            }))
+            .child(mark("ade-row-lead", div().flex_none().w(px(24.))))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_w_0()
+                    .child(title)
+                    .child(second),
+            );
+        mark("ade-card-head", head)
+    }
+
+    /// The title, or the field that renames it; a double-click opens the field.
+    fn card_title(&self, card: &Card, cx: &mut Context<Self>) -> AnyElement {
+        if let Some((task_id, Some(field))) = &self.renaming
+            && *task_id == card.task_id
+        {
+            return div()
+                .flex_1()
+                .min_w_0()
+                .child(field.clone())
+                .into_any_element();
+        }
+        let task_id = card.task_id.clone();
+        let body = div()
+            .id(SharedString::from(format!("ade-card-title-{task_id}")))
+            .flex_1()
+            .truncate()
+            .tooltip(tooltip(card.title.clone(), None))
+            .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
+                if event.click_count() == 2 {
+                    cx.stop_propagation();
+                    this.begin_rename(task_id.clone(), cx);
+                }
+            }))
+            .child(text(card.title.clone()));
+        mark("ade-card-title", body).into_any_element()
+    }
+}
+
+pub(super) const HEAD_GROUP: &str = "ade-card-head";
+/// Where the menu opens from the keyboard.
+const HEAD_MENU_X: f32 = 48.;
+
+fn chip(testid: &'static str, kind: WaitKind, cx: &App) -> impl IntoElement + use<> {
+    let (variant, tone) = match kind.tone() {
+        WaitTone::Error => (BadgeVariant::Error, "error"),
+        WaitTone::Warn => (BadgeVariant::Warn, "warn"),
+        WaitTone::Info => (BadgeVariant::Info, "info"),
+    };
+    badge(testid)
+        .variant(variant)
+        .attr("kind", kind.name())
+        .attr("tone", tone)
+        .label(keyed(kind.label_key(), cx))
+}
