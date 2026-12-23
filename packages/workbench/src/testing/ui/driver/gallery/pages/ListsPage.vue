@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BranchPicker from '@workbench/components/pickers/BranchPicker.vue';
 import PickerCombobox from '@workbench/components/pickers/PickerCombobox.vue';
 import VirtualList from '@workbench/components/VirtualList.vue';
 import type { PickerGroup, PickerOption } from '@workbench/lib/pickerOptions';
@@ -14,6 +15,11 @@ const plain = rows('plain', gallery.list.rows);
 const compact = rows('compact', gallery.list.compactRows);
 const active = ref<string | null>(null);
 const compactActive = ref<string | null>(null);
+const popoverChoice = ref<string | null>(null);
+const popoverBranches: PickerOption[] = ['main', 'dev'].map((name) => ({
+  value: name,
+  label: name,
+}));
 
 const options: PickerOption[] = Array.from({ length: gallery.combobox.options }, (_, i) => ({
   value: `o${i}`,
@@ -179,6 +185,15 @@ const none = { loading: false, error: null, recentKey: undefined };
         :groups="branchGroups"
         search-placeholder="Search branches"
         empty-text=""
+      />
+    </GallerySection>
+    <GallerySection title="Picker popover">
+      <BranchPicker
+        v-model="popoverChoice"
+        testid="gallery-picker-popover"
+        :branches="popoverBranches"
+        placeholder="Choose a branch"
+        search-placeholder="Search"
       />
     </GallerySection>
   </div>

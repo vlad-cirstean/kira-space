@@ -1752,9 +1752,9 @@
     "apps/kira-space/tests/ui/widgets/list.spec.ts": "f5e15bf42e3fdff0b6363597d9a03b6758669337",
     "apps/kira-space/tests/ui/widgets/log.spec.ts": "41c9122682b6a8d6d2f966d188fc718abb158b20",
     "apps/kira-space/tests/ui/widgets/menus.spec.ts": "a541da28ccfcb77dba3b0fc4172587e77dc11454",
-    "apps/kira-space/tests/ui/widgets/pickers.spec.ts": "446ca231ef9593d89ef8f5cb916c7a318aa8e2d9",
+    "apps/kira-space/tests/ui/widgets/pickers.spec.ts": "fc06034bfeb1bbf1b181656a27790c955475abdd",
     "apps/kira-space/tests/ui/widgets/splits.spec.ts": "1f20a3534727de50347185e862fb37c514cc0995",
-    "apps/kira-space/tests/ui/widgets/tabs.spec.ts": "cea5bb59313187800543553187bf38db35e587b8",
+    "apps/kira-space/tests/ui/widgets/tabs.spec.ts": "bf9265ae7416cc826f34309299b1eeb94d3d601f",
     "apps/kira-space/tests/ui/widgets/tooltips-and-toasts.spec.ts": "412de85224ebd5ea60b90fd6f489087ef610b981",
     "apps/kira-space/tests/ui/widgets/tree.spec.ts": "93efd28cbeb2a5f5b696662e7d8dcfd6ca1b2233",
     "apps/kira-space/tests/ui/window-chrome.spec.ts": "dc4f42f2a5d00650dc0804032c530a1e2d3e7534",
@@ -1780,7 +1780,7 @@
     "packages/workbench/src/testing/ui/driver/gallery/pages.ts": "96b318f291e8a6e600162913d9e7db612b7ec3c9",
     "packages/workbench/src/testing/ui/driver/gallery/pages/ControlsPage.vue": "3a9f5fd678d8d473ba206cb51c1c20743d3f427c",
     "packages/workbench/src/testing/ui/driver/gallery/pages/FormsPage.vue": "da75dbc5bc5f869d60df72882480e3c77790baac",
-    "packages/workbench/src/testing/ui/driver/gallery/pages/ListsPage.vue": "83cd836124a9d78e2716942398bef380ac8b1916",
+    "packages/workbench/src/testing/ui/driver/gallery/pages/ListsPage.vue": "f65d37ba6eccb194de60c4ae2130e87aa49ad1e7",
     "packages/workbench/src/testing/ui/driver/gallery/pages/LogLivePage.vue": "d60e58f1d32b98a60e08e113091f15292df6a319",
     "packages/workbench/src/testing/ui/driver/gallery/pages/OverlayPage.vue": "c15d8b464463f8840542c62e51523d367ecd1fb6",
     "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue": "ecb35fd05b941766d373561887cd1b1e862d9256",
@@ -2275,6 +2275,24 @@
       "old": "b777c627a6a938bd98745b49aae356a691d35d9f",
       "new": "d60e58f1d32b98a60e08e113091f15292df6a319",
       "reason": "log-live view gains a log that starts empty, with cases for following a large batch and scrolling a long line sideways"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/pickers.spec.ts",
+      "old": "446ca231ef9593d89ef8f5cb916c7a318aa8e2d9",
+      "new": "fc06034bfeb1bbf1b181656a27790c955475abdd",
+      "reason": "lists page gains a popover picker with pick and Escape cases; the tab wheel case asserts the exact distance"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/tabs.spec.ts",
+      "old": "cea5bb59313187800543553187bf38db35e587b8",
+      "new": "bf9265ae7416cc826f34309299b1eeb94d3d601f",
+      "reason": "lists page gains a popover picker with pick and Escape cases; the tab wheel case asserts the exact distance"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/ListsPage.vue",
+      "old": "83cd836124a9d78e2716942398bef380ac8b1916",
+      "new": "f65d37ba6eccb194de60c4ae2130e87aa49ad1e7",
+      "reason": "lists page gains a popover picker with pick and Escape cases; the tab wheel case asserts the exact distance"
     }
   ]
 }

@@ -95,3 +95,21 @@ test('the branch picker groups local and remote branches', async ({ kira }) => {
   await expect(page.locator(options('gallery-branch-picker'))).toHaveCount(3);
   await expect(page.locator(option('gallery-branch-picker', 'main'))).toContainText('Current');
 });
+
+test('picking an option closes the popover', async ({ kira }) => {
+  const page = kira.window;
+  await page.getByTestId('gallery-picker-popover').click();
+  await page.locator(option('gallery-picker-popover', 'dev')).click();
+  await expect(page.locator(search('gallery-picker-popover'))).toHaveCount(0);
+});
+
+test('Escape in the popover clears the typed text first, then closes it', async ({ kira }) => {
+  const page = kira.window;
+  await page.getByTestId('gallery-picker-popover').click();
+  const input = page.locator(search('gallery-picker-popover'));
+  await input.fill('de');
+  await page.keyboard.press('Escape');
+  await expect(input).toHaveValue('');
+  await page.keyboard.press('Escape');
+  await expect(input).toHaveCount(0);
+});

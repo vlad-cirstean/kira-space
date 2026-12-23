@@ -60,7 +60,8 @@ test('a crowded strip opens at its active tab and scrolls sideways when the whee
   expect(before.left).toBeGreaterThan(0);
   await row.hover();
   await page.mouse.wheel(0, -200);
-  await expect.poll(async () => (await scroll(row).read()).left).toBeLessThan(before.left);
+  // One turn moves the strip by the turned distance, once.
+  await expect.poll(async () => (await scroll(row).read()).left).toBeCloseTo(before.left - 200, 0);
   await page.mouse.wheel(0, 2000);
   await expect.poll(async () => (await scroll(row).read()).left).toBeGreaterThan(before.left);
 });
