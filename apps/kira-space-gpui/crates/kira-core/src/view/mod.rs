@@ -2,11 +2,17 @@
 //! the tab strip and workbench frame, and the boot, update and relative-time views. One entity
 //! per concern; a host reads its model and draws the matching `kira_ui` widget.
 
+/// The name the shell shows for the product.
+pub const PRODUCT: &str = "Kira Space";
+
+pub mod boot_failure;
 pub mod confirm;
 pub mod hue;
 pub mod layers;
 pub mod menu;
 pub mod palette;
+pub mod relative;
 pub mod tabs;
 pub mod toasts;
+pub mod update;
 pub mod window_boot;

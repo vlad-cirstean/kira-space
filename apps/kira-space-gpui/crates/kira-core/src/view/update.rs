@@ -1,0 +1,243 @@
+//! The app update's dialog: checking, up to date, a failed check, ready to install, installing and
+//! a failed install, from [`AppUpdate`].
+
+use gpui::{
+    App, Context, Entity, IntoElement, ParentElement as _, Render, SharedString, Subscription,
+    Window, div,
+};
+use kira_i18n::messages::catalog::{common, workbench};
+use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::mark::{mark, text};
+use kira_ui::overlay::{DialogSize, dialog};
+
+use super::PRODUCT;
+use super::layers::{LayerSlot, LayerStack, follow};
+use crate::text::t;
+use crate::update::AppUpdate;
+
+/// Where the dialog is, from the update's flags. Order is the web's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Step {
+    Installing,
+    Checking,
+    CheckFailed,
+    UpToDate,
+    InstallFailed,
+    Ready,
+}
+
+pub fn step(update: &AppUpdate) -> Step {
+    if update.installing() {
+        Step::Installing
+    } else if update.checking() {
+        Step::Checking
+    } else if update.check_error().is_some() {
+        Step::CheckFailed
+    } else if update.check_requested && !update.available() {
+        Step::UpToDate
+    } else if update.install_error().is_some() {
+        Step::InstallFailed
+    } else {
+        Step::Ready
+    }
+}
+
+pub struct UpdateView {
+    update: Entity<AppUpdate>,
+    layers: Entity<LayerStack>,
+    slot: LayerSlot,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl UpdateView {
+    pub fn new(
+        update: Entity<AppUpdate>,
+        layers: Entity<LayerStack>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let subscriptions = vec![
+            cx.observe_in(&update, window, |this, update, window, cx| {
+                let open = update.read(cx).dialog_open;
+                this.slot.sync(open, &this.layers, window, cx);
+                cx.notify();
+            }),
+            follow(&layers, cx),
+        ];
+        Self {
+            update,
+            layers,
+            slot: LayerSlot::default(),
+            _subscriptions: subscriptions,
+        }
+    }
+}
+
+fn line(id: &'static str, message: String) -> impl IntoElement {
+    mark(id, div().child(text(message)))
+}
+
+impl Render for UpdateView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let state = self.update.read(cx);
+        if !state.dialog_open {
+            return div().into_any_element();
+        }
+        let app = || ("app", PRODUCT.into());
+        let step = step(state);
+        let (current, target) = (state.current_version().to_owned(), state.target_version());
+        let log = state.install_log_path().to_owned();
+        let title = t(cx, workbench::UPDATE_DIALOG_TITLE, &[app()]);
+        let mut view = dialog(
+            "update-dialog",
+            title,
+            t(cx, common::ACTION_CLOSE_LABEL, &[]),
+        )
+        .size(DialogSize::Sm)
+        .top(self.slot.is_top(&self.layers, cx));
+        let later = self.update.clone();
+        // Escape and the X mean Later, except while installing.
+        if step != Step::Installing {
+            view = view.on_close(move |_, cx| later.update(cx, |u, cx| u.later(cx)));
+        }
+        let body: Vec<gpui::AnyElement> = match step {
+            Step::Installing => vec![
+                line(
+                    "update-dialog-installing",
+                    t(
+                        cx,
+                        workbench::UPDATE_INSTALLING_BODY,
+                        &[app(), ("version", target.into())],
+                    ),
+                )
+                .into_any_element(),
+            ],
+            Step::Checking => vec![
+                line(
+                    "update-dialog-checking",
+                    t(cx, workbench::UPDATE_CHECKING_STATUS, &[]),
+                )
+                .into_any_element(),
+            ],
+            Step::CheckFailed => vec![
+                line(
+                    "update-dialog-check-error",
+                    state.check_error().unwrap_or_default().to_owned(),
+                )
+                .into_any_element(),
+            ],
+            Step::UpToDate => vec![
+                line(
+                    "update-dialog-up-to-date",
+                    t(
+                        cx,
+                        workbench::UPDATE_UP_TO_DATE_BODY,
+                        &[app(), ("current", current.clone().into())],
+                    ),
+                )
+                .into_any_element(),
+            ],
+            Step::InstallFailed | Step::Ready => {
+                let mut lines = vec![
+                    line(
+                        "update-dialog-versions",
+                        t(
+                            cx,
+                            workbench::UPDATE_VERSIONS_BODY,
+                            &[
+                                app(),
+                                ("target", target.into()),
+                                ("current", current.clone().into()),
+                            ],
+                        ),
+                    )
+                    .into_any_element(),
+                ];
+                if state.stepped() {
+                    lines.push(
+                        line(
+                            "update-dialog-step-note",
+                            t(
+                                cx,
+                                workbench::UPDATE_STEP_NOTE_BODY,
+                                &[app(), ("newest", state.newest_version().into())],
+                            ),
+                        )
+                        .into_any_element(),
+                    );
+                }
+                lines.push(
+                    div()
+                        .child(text(t(
+                            cx,
+                            workbench::UPDATE_EXPLAIN_BODY,
+                            &[
+                                app(),
+                                ("folder", "/Applications".into()),
+                                ("log", log.clone().into()),
+                            ],
+                        )))
+                        .into_any_element(),
+                );
+                if let Some(error) = state.install_error() {
+                    let details = t(
+                        cx,
+                        workbench::UPDATE_INSTALL_DETAILS_ERROR,
+                        &[("log", log.into())],
+                    );
+                    lines.push(
+                        line("update-dialog-error", format!("{error} {details}"))
+                            .into_any_element(),
+                    );
+                }
+                lines
+            }
+        };
+        for part in body {
+            view = view.body(part);
+        }
+        let update = self.update.clone();
+        let button = |id: &'static str, label: SharedString, variant: ButtonVariant| {
+            action_button(id).label(label).variant(variant)
+        };
+        match step {
+            Step::Installing => {
+                view = view.footer(
+                    button(
+                        "update-dialog-cancel",
+                        t(cx, common::ACTION_CANCEL_LABEL, &[]).into(),
+                        ButtonVariant::Dialog,
+                    )
+                    .on_press(move |_, cx: &mut App| update.read(cx).cancel_install(cx)),
+                );
+            }
+            Step::CheckFailed => {
+                view = view.footer(
+                    button(
+                        "update-dialog-retry",
+                        t(cx, common::ACTION_RETRY_LABEL, &[]).into(),
+                        ButtonVariant::DialogPrimary,
+                    )
+                    .on_press(move |_, cx| update.update(cx, |u, cx| u.check_for_updates(cx))),
+                );
+            }
+            Step::Checking | Step::UpToDate => {}
+            Step::InstallFailed | Step::Ready => {
+                let label = if step == Step::InstallFailed {
+                    t(cx, common::ACTION_RETRY_LABEL, &[])
+                } else {
+                    t(cx, workbench::UPDATE_INSTALL_LABEL, &[])
+                };
+                view = view.footer(
+                    button(
+                        "update-dialog-install",
+                        label.into(),
+                        ButtonVariant::DialogPrimary,
+                    )
+                    .on_press(move |_, cx| update.update(cx, |u, cx| u.install(cx))),
+                );
+            }
+        }
+        view.into_any_element()
+    }
+}
