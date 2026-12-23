@@ -8,7 +8,8 @@
 
 ## Left in B2 and B3
 
-- B2 whole (console view, run, results, copy, menu): needs A1 (`execute`, frame decode, grid) and F1 connect on the chapter branch.
+- B2: the console view (tab kind, toolbar, editor, gate, alerts, result strip and grid, copy, menu). Its result grid needs `grid::source` made `pub(crate)` (stream A, filed in `requests-P961.md`).
+- B2 done without a view: `kira_data::console` run model (statement at caret, `execute`, run state with stop and supersede, result sets).
 - B3: plan view, saved queries (list, save, guarded overwrite), schema tab and DDL document, the `schemas` and `schemaColumns` readers over the bridge, console container and relation-name resolution from the tree, format's caret mapping and partial-failure notice. All need the console view.
 - B3 done without a view: `kira_studio::sql` completion, hover, DDL diagnostics and format; `kira_data::console` services for SQL, Mongo and Redis.
 
