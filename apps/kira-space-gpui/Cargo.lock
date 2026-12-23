@@ -3900,6 +3900,7 @@ dependencies = [
  "jiff 1.1.1",
  "kira-backend",
  "kira-core",
+ "kira-gallery",
  "kira-i18n",
  "kira-ui",
  "kira-wire",
