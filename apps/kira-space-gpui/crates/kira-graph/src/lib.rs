@@ -1,7 +1,8 @@
-//! Commit graph lanes and painting.
+//! One row of the commit graph, painted: edges down the lanes and the commit's node.
+
+mod paint;
+
+pub use paint::{Colors, graph_cell};
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
-use gpui as _;
 use kira_core as _;
-use kira_git_state as _;
-use kira_ui as _;
