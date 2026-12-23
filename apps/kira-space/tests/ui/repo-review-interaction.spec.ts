@@ -45,7 +45,7 @@ test('Open all changes on a collapsed row opens one multi-diff tab and leaves th
   const row = reviewRow(page);
   await expect(row).toHaveAttribute('aria-expanded', 'false');
   await row.hover();
-  await row.locator('button[aria-label="Open all changes"]').click();
+  await row.locator('[aria-label="Open all changes"]').click();
 
   await expect(tabOfKind(page, 'repo-multi-diff')).toHaveCount(1);
   await expect(row).toHaveAttribute('aria-expanded', 'false');
@@ -55,7 +55,7 @@ test('Open in graph activates the graph tab on that commit', async ({ relaunch }
   const page = await openReviewListing(relaunch);
   const row = reviewRow(page);
   await row.hover();
-  await row.locator('button[aria-label="Open in graph"]').click();
+  await row.locator('[aria-label="Open in graph"]').click();
 
   await expect(tabOfKind(page, 'repo-graph')).toHaveAttribute('data-active', 'true');
   await expect(

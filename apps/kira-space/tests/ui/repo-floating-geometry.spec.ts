@@ -12,7 +12,7 @@ async function expandedRow(relaunch: Parameters<typeof openReviewListing>[0]) {
   return page;
 }
 
-test('a tooltip flips above a trigger with no room below', async ({ relaunch }) => {
+test('a tooltip flips above a trigger with no room below @web', async ({ relaunch }) => {
   const page = await expandedRow(relaunch);
   const { height } = page.viewportSize() ?? { height: 720 };
 
@@ -82,7 +82,7 @@ test('the base selector popover shifts back on-screen near the right edge', asyn
   await expect(panel).toBeVisible();
   const panelBox = await panel.boundingBox();
   if (!panelBox) throw new Error('base selector panel has no box');
-  const viewportWidth = await page.evaluate(() => window.innerWidth);
+  const viewportWidth = page.viewportSize()?.width ?? Number.NaN;
 
   expect(panelBox.x).toBeGreaterThanOrEqual(0);
   expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(viewportWidth);

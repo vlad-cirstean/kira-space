@@ -44,7 +44,7 @@ async function open(relaunch: Parameters<typeof openPlan>[0], extra: ControlSnap
   return app;
 }
 
-test('contract: the pane shows the file and Save sends the hash it loaded', async ({
+test('contract: the pane shows the file and Save sends the hash it loaded @web', async ({
   relaunch,
 }) => {
   const fx = saved();

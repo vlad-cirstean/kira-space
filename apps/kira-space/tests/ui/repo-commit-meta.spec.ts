@@ -28,19 +28,15 @@ test('collapsed, the pane shows the title, a short SHA and Open all changes, and
     ),
   ).toHaveCount(0);
 
-  const { pane, tree } = await page.evaluate(() => {
-    const height = (sel: string) =>
-      document.querySelector(sel)?.getBoundingClientRect().height ?? 0;
-    return {
-      pane: height('[data-testid="detail-pane"]'),
-      tree: height('[data-testid="file-tree"]'),
-    };
-  });
+  const height = async (id: string) =>
+    (await page.locator(`[data-testid="${id}"]`).boundingBox())?.height ?? 0;
+  const pane = await height('detail-pane');
+  const tree = await height('file-tree');
   expect(pane).toBeGreaterThan(0);
   expect(tree / pane).toBeGreaterThanOrEqual(0.75);
 });
 
-test('Show more reveals the full body, trailers, identities and refs, and the pane scrolls', async ({
+test('Show more reveals the full body, trailers, identities and refs, and the pane scrolls @web', async ({
   relaunch,
 }) => {
   const page = await openCommitDetail(relaunch);
@@ -55,10 +51,7 @@ test('Show more reveals the full body, trailers, identities and refs, and the pa
 
   const body = page.locator('[data-testid="meta-body"]');
   await expect(body).toBeVisible();
-  const { scrollHeight, clientHeight } = await body.evaluate((el) => ({
-    scrollHeight: el.scrollHeight,
-    clientHeight: el.clientHeight,
-  }));
+  const { height: scrollHeight, clientHeight } = await scroll(body).read();
   expect(clientHeight).toBe(scrollHeight);
 
   const trailers = page.locator('[data-testid="meta-trailers"]');
@@ -69,7 +62,7 @@ test('Show more reveals the full body, trailers, identities and refs, and the pa
   await expect(identity).toHaveCount(2);
   await expect(identity.first()).toContainText('Fake Author');
   await expect(identity.last()).toContainText('Fake Committer');
-  await expect(page.locator('dt', { hasText: 'Refs' })).toBeVisible();
+  await expect(page.getByRole('term').filter({ hasText: 'Refs' })).toBeVisible();
   await expect(page.locator('[data-testid="meta-refs"]')).toContainText('main');
   await expect(page.locator('[data-testid="commit-meta-sha"]')).toHaveText('2222222');
 
@@ -78,7 +71,7 @@ test('Show more reveals the full body, trailers, identities and refs, and the pa
     .read()
     .then((s) => s.clientHeight);
   expect(expandedHeight).toBeGreaterThan(collapsedHeight);
-  const scroller = page.locator('[data-testid="meta-body"]').locator('xpath=..');
+  const scroller = page.locator(':has(> [data-testid="meta-body"])');
   expect(await style(scroller, 'overflow-y')).toBe('auto');
 });
 

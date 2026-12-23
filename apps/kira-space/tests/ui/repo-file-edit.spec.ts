@@ -206,8 +206,8 @@ filesTest('no suggestions appear while editing', async ({ relaunch }) => {
   await page.keyboard.type('pack');
   await page.keyboard.press('Control+Space');
   // Absence of a suggest popup: no event to await.
-  await settle(page, 'REASON?', 300);
-  await expect(page.locator(`${part('suggest-widget')}.visible`)).toHaveCount(0);
+  await settle(page, 'a popup would open on a debounce; nothing signals that it never does', 300);
+  await expect(page.locator(part('suggest-widget')).filter({ visible: true })).toHaveCount(0);
 });
 
 filesTest('a file that is not UTF-8 text stays read only', async ({ relaunch }) => {

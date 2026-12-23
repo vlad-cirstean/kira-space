@@ -38,14 +38,14 @@ const row = (page: UiPage, r: { id: string }) =>
 test('reload reopens on the last active repo', async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL });
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
-  await expect(row(page, X)).toHaveClass(/active/);
+  await expect(row(page, X)).toHaveAttribute('aria-selected', 'true');
 
   await row(page, Y).click();
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
-  await expect(row(page, Y)).toHaveClass(/active/);
+  await expect(row(page, Y)).toHaveAttribute('aria-selected', 'true');
 
   await page.reload();
   await page.locator('[data-testid="git-panel-tab-repos"]').click();
-  await expect(row(page, Y)).toHaveClass(/active/);
-  await expect(row(page, X)).not.toHaveClass(/active/);
+  await expect(row(page, Y)).toHaveAttribute('aria-selected', 'true');
+  await expect(row(page, X)).not.toHaveAttribute('aria-selected', 'true');
 });

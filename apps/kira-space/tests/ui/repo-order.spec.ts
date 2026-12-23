@@ -43,10 +43,10 @@ const WORKTREES = {
   })),
 };
 
-const orderOf = (page: UiPage) =>
-  page
-    .locator(t('repo-row'))
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-repo-id')));
+const orderOf = async (page: UiPage) =>
+  Promise.all(
+    (await page.locator(t('repo-row')).all()).map((row) => row.getAttribute('data-repo-id')),
+  );
 
 async function dragAbove(page: UiPage, from: string, to: string): Promise<void> {
   const src = await repoRowById(page, from).boundingBox();
@@ -109,7 +109,7 @@ test('an active search pauses drag', async ({ relaunch }) => {
 
   await dragAbove(page, B.id, A.id);
   // Absence of a call: nothing to await, no later event on the same channel.
-  await settle(page, 'REASON?', 100);
+  await settle(page, 'a paused drag sends nothing; no later event marks its end', 100);
   expect(calls(control, IPC.codeWorkspaceReorderRepos)).toHaveLength(0);
   expect(await orderOf(page)).toEqual([A.id, B.id]);
 });

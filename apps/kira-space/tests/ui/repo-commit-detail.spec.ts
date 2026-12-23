@@ -84,8 +84,8 @@ for (const parent of [0, 1] as const) {
     for (const f of detail.files) {
       await expect(tree).toContainText(f.path);
     }
-    await expect(tree.locator('select option')).toHaveCount(2);
-    await tree.locator('select').selectOption(String(detail.parentIndex));
+    await expect(tree.getByRole('option')).toHaveCount(2);
+    await tree.getByRole('combobox').selectOption(String(detail.parentIndex));
     await expect
       .poll(async () => (await gitStreamParams(page, 'commit.detail')).at(-1))
       .toMatchObject({ parentIndex: detail.parentIndex });

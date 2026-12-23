@@ -48,7 +48,7 @@ async function open(relaunch: Parameters<typeof openPlan>[0], extra: ControlSnap
   return app;
 }
 
-test('contract: a form edit lands in the YAML tab with its comments', async ({ relaunch }) => {
+test('contract: a form edit lands in the YAML tab with its comments @web', async ({ relaunch }) => {
   const { window: page } = await open(relaunch, [formCall('rename')]);
   await page.locator(t('repo-nick')).fill('Web app');
   await page.locator(t('repo-file-tab-yaml')).click();

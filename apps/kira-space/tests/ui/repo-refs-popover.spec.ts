@@ -22,18 +22,18 @@ test('Stashes swaps the body and relabels the filter', async ({ relaunch }) => {
   const page = await openRefsPopover(relaunch);
   await page.getByRole('button', { name: /^Stashes/ }).click();
   await expect(page.locator('[data-testid="branch-section"][aria-label="Stashes"]')).toBeVisible();
-  await expect(page.locator('input[aria-label="Filter stashes"]')).toBeVisible();
+  await expect(page.locator('[aria-label="Filter stashes"]')).toBeVisible();
 });
 
 test('a query on Branches badges Stashes and survives the tab switch', async ({ relaunch }) => {
   const page = await openRefsPopover(relaunch);
-  await page.locator('input[aria-label="Filter branches"]').fill('auth');
+  await page.locator('[aria-label="Filter branches"]').fill('auth');
 
   const stashesTab = page.getByRole('button', { name: /^Stashes/ });
   await expect(stashesTab.locator('[data-testid="picker-tab-badge"]')).toHaveText('1');
 
   await stashesTab.click();
-  await expect(page.locator('input[aria-label="Filter stashes"]')).toHaveValue('auth');
+  await expect(page.locator('[aria-label="Filter stashes"]')).toHaveValue('auth');
   await expect(
     page.locator(
       '[data-testid="branch-section"][aria-label="Stashes"] [data-testid="stash-message"]',
@@ -45,7 +45,7 @@ test('the filter takes focus on open; ArrowDown enters the rows, ArrowUp returns
   relaunch,
 }) => {
   const page = await openRefsPopover(relaunch);
-  const filter = page.locator('input[aria-label="Filter branches"]');
+  const filter = page.locator('[aria-label="Filter branches"]');
   await expect(filter).toBeFocused();
 
   await page.keyboard.press('ArrowDown');
