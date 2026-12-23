@@ -44,6 +44,8 @@ use crate::screen::{self, Screen};
 const PAD: f32 = 4.0;
 /// A burst of layout changes sends one size.
 const RESIZE_DELAY: Duration = Duration::from_millis(100);
+/// A monospace cell in ems, for a font without the probed glyph.
+const FALLBACK_ADVANCE: f32 = 0.6;
 const SCOPE: &str = "terminal";
 
 /// The web renderer's paste filter: an embedded bracketed-paste end marker would run the rest.
@@ -186,25 +188,19 @@ impl TerminalView {
         if let Some(metrics) = self.metrics.filter(|m| m.font_size == font_size) {
             return metrics;
         }
-        let line = window.text_system().shape_line(
-            "M".into(),
-            font_size,
-            &[TextRun {
-                len: 1,
-                font: font(DATA_FONT),
-                color: colours::FG.hsla(),
-                background_color: None,
-                underline: None,
-                strikethrough: None,
-            }],
-            None,
-        );
+        // From the font's own metrics: a shaped probe would draw text no mark records.
+        let text = window.text_system();
+        let face = text.resolve_font(&font(DATA_FONT));
+        let width = text
+            .advance(face, font_size, 'M')
+            .map_or(f32::from(font_size) * FALLBACK_ADVANCE, |a| {
+                f32::from(a.width)
+            });
+        let height = f32::from(text.ascent(face, font_size))
+            + f32::from(text.descent(face, font_size)).abs();
         // Whole device pixels, as xterm.js does, so adjacent block glyphs leave no seam.
         let scale = window.scale_factor();
-        let cell = (
-            px((f32::from(line.width) * scale).floor() / scale),
-            px(f32::from(line.ascent + line.descent).ceil()),
-        );
+        let cell = (px((width * scale).floor() / scale), px(height.ceil()));
         let metrics = Metrics { font_size, cell };
         self.metrics = Some(metrics);
         metrics
