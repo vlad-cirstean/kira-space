@@ -192,3 +192,98 @@ pub(super) fn handle(
         })
         .into_any_element()
 }
+
+#[cfg(all(test, feature = "record"))]
+mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+    use std::time::Duration;
+
+    use gpui::{
+        Context, InteractiveElement as _, IntoElement, KeyDownEvent, Modifiers, MouseButton,
+        ParentElement as _, Render, Styled as _, TestAppContext, Window, div, point, px,
+    };
+
+    use crate::mark::record::{self, find};
+    use crate::overlay::dialog::dialog;
+
+    /// Counts the keys that get past the dialog to its parent.
+    struct Host {
+        keys: Rc<Cell<u32>>,
+        closed: Rc<Cell<u32>>,
+    }
+
+    impl Render for Host {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let (keys, closed) = (self.keys.clone(), self.closed.clone());
+            record::frame(
+                div()
+                    .size_full()
+                    .on_key_down(move |event: &KeyDownEvent, _, _| {
+                        if event.keystroke.key == "enter" {
+                            keys.set(keys.get() + 1);
+                        }
+                    })
+                    .child(
+                        dialog("d", "Title", "Close")
+                            .prompt(true)
+                            .resizable("Width", "Height")
+                            .on_close(move |_, _| closed.set(closed.get() + 1)),
+                    ),
+            )
+        }
+    }
+
+    #[gpui::test]
+    fn a_prompt_waits_for_a_fresh_chord_and_its_edge_resizes_it_from_the_centre(
+        cx: &mut TestAppContext,
+    ) {
+        cx.update(|app| {
+            app.set_reduce_motion(true);
+            gpui_component::init(app);
+        });
+        let held = cx.update(|app| Modifiers::secondary_key(app));
+        record::reset();
+        let (keys, closed) = (Rc::new(Cell::new(0)), Rc::new(Cell::new(0)));
+        let (seen, shut) = (keys.clone(), closed.clone());
+        let (_, cx) = cx.add_window_view(move |_, _| Host {
+            keys: seen,
+            closed: shut,
+        });
+        cx.run_until_parked();
+
+        cx.simulate_modifiers_change(held);
+        cx.simulate_keystrokes("secondary-enter");
+        assert_eq!(keys.get(), 0, "inside the grace");
+        cx.simulate_modifiers_change(Modifiers::none());
+        cx.executor().advance_clock(Duration::from_millis(700));
+        cx.run_until_parked();
+        cx.simulate_modifiers_change(held);
+        cx.simulate_keystrokes("secondary-enter");
+        assert_eq!(keys.get(), 1);
+
+        cx.simulate_keystrokes("escape");
+        assert_eq!(closed.get(), 0);
+        cx.simulate_keystrokes("shift-escape");
+        assert_eq!(closed.get(), 1);
+
+        let edge = find(&record::tree(), "dialog-resize-x")
+            .expect("handle")
+            .bounds;
+        let from = edge.center();
+        let to = point(from.x + px(60.0), from.y);
+        cx.simulate_mouse_down(from, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(
+            from + point(px(10.0), px(0.0)),
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        cx.simulate_mouse_move(to, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_up(to, MouseButton::Left, Modifiers::none());
+        cx.run_until_parked();
+        let moved = find(&record::tree(), "dialog-resize-x")
+            .expect("handle")
+            .bounds;
+        assert!((moved.right() - to.x).abs() <= px(1.0), "{moved:?} {to:?}");
+    }
+}
