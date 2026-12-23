@@ -3890,6 +3890,7 @@ dependencies = [
  "gpui-component",
  "kira-ade-state",
  "kira-core",
+ "kira-editor",
  "kira-i18n",
  "kira-query",
  "kira-ui",

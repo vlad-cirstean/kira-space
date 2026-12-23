@@ -2,6 +2,7 @@
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
 use gpui_component as _;
+use kira_editor as _;
 
 mod plan;
 mod text;
