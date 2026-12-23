@@ -1757,7 +1757,7 @@
     "apps/kira-space/tests/ui/widgets/tabs.spec.ts": "bf9265ae7416cc826f34309299b1eeb94d3d601f",
     "apps/kira-space/tests/ui/widgets/tooltips-and-toasts.spec.ts": "412de85224ebd5ea60b90fd6f489087ef610b981",
     "apps/kira-space/tests/ui/widgets/tree.spec.ts": "93efd28cbeb2a5f5b696662e7d8dcfd6ca1b2233",
-    "apps/kira-space/tests/ui/window-chrome.spec.ts": "dc4f42f2a5d00650dc0804032c530a1e2d3e7534",
+    "apps/kira-space/tests/ui/window-chrome.spec.ts": "9532a36a7fff578df60739bd417fa6361722b15f",
     "packages/workbench/src/testing/ui/approvals.ts": "3bc8ed898eba0192f1e2478871631580884e07b4",
     "packages/workbench/src/testing/ui/codeEditor.ts": "79ac34f9eab33fb1e6c4c85310f02b2196b0ead8",
     "packages/workbench/src/testing/ui/contract.ts": "1221ff109a3f2c10a386084b73f4b35d531ffb5e",
@@ -2455,6 +2455,12 @@
       "old": "8b091e9fe8e6a09861cabc56e5b0c1b9019f0ab4",
       "new": "351970e1750d8ccbc239cb75dae5c5f300eb408c",
       "reason": "a truncated text mark holds the whole string, as the DOM does"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/window-chrome.spec.ts",
+      "old": "dc4f42f2a5d00650dc0804032c530a1e2d3e7534",
+      "new": "9532a36a7fff578df60739bd417fa6361722b15f",
+      "reason": "the two-tab window specs mock the terminal calls their terminal tabs make"
     }
   ]
 }

@@ -39,7 +39,11 @@ const TAB_B = {
     launchKind: 'shell',
   },
 };
-const TWO_TABS: ControlSnapshot[] = [{ channel: IPC.tabsList, response: [TAB_A, TAB_B] }];
+const TWO_TABS: ControlSnapshot[] = [
+  { channel: IPC.tabsList, response: [TAB_A, TAB_B] },
+  { channel: IPC.terminalOpen, response: { shell: '/bin/zsh' } },
+  { channel: IPC.terminalClose, response: null },
+];
 
 test('the title bar has a New window button, rightmost of the action row, that calls WindowsService.OpenNew once per click', async ({
   relaunch,
