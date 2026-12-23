@@ -23,7 +23,7 @@ async function open(relaunch: Parameters<typeof openPlan>[0], edit: Edit, extra 
 }
 
 const authTask = (page: UiPage) =>
-  page.locator(`${row('b_auth')} >> xpath=ancestor::*[@data-testid="ade-task"][1]`);
+  page.locator(t('ade-task'), { has: page.locator(row('b_auth')) });
 
 test('the picker disables a branch and its descendants and shows Previous base only when pending', async ({
   relaunch,

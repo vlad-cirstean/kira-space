@@ -28,7 +28,7 @@ test('Rebase on ↓N main shows the server prompt and starts a background run', 
   const { window: page, control } = await openPlan(relaunch);
   await revealRow(page, 'b_auth', 'board', 'ade-rebase');
   await page
-    .locator(`${row('b_auth')} >> xpath=ancestor::*[@data-testid="ade-task"][1]`)
+    .locator(t('ade-task'), { has: page.locator(row('b_auth')) })
     .locator(t('ade-rebase'))
     .first()
     .click();
@@ -52,7 +52,7 @@ test('a blank message disables Send', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch);
   await revealRow(page, 'b_auth', 'board', 'ade-rebase');
   await page
-    .locator(`${row('b_auth')} >> xpath=ancestor::*[@data-testid="ade-task"][1]`)
+    .locator(t('ade-task'), { has: page.locator(row('b_auth')) })
     .locator(t('ade-rebase'))
     .first()
     .click();
@@ -133,7 +133,7 @@ test('Merge from the fix menu: Go prompt, grant, recorded only after a Stop', as
     });
   const target = page.locator(t('ade-dialog-target-0'));
   await expect(target).toHaveAttribute('data-slot', 'secondary-tabs');
-  const newSession = target.locator('button', { hasText: 'new session' });
+  const newSession = target.getByRole('button').filter({ hasText: 'new session' });
   await newSession.click();
   await expect(newSession).toHaveClass(/data-\[state=on\]:bg-select/);
   await page.locator(t('ade-dialog-send')).click();
@@ -161,7 +161,8 @@ test('a session that ends first records nothing and says so', async ({ relaunch 
   await page.getByRole('menuitem', { name: 'Merge into develop' }).click();
   await page
     .locator(t('ade-dialog-target-0'))
-    .locator('button', { hasText: 'new session' })
+    .getByRole('button')
+    .filter({ hasText: 'new session' })
     .click();
   await page.locator(t('ade-dialog-send')).click();
   await expect.poll(() => calls(control, IPC.adeTaskStartBranch)).toHaveLength(1);

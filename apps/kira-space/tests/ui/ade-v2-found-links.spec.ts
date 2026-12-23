@@ -61,7 +61,9 @@ test('contract: the card lists the sources; adding to links sends AddLink and ma
   const { window: page, control } = await openPlan(relaunch, [initial()]);
   await openTask(page, 'T_alerts');
   const card = await openCard(page, 'https://ex.test/a');
-  await expect(card.locator(t('ade-links-card-found')).locator('li')).toHaveCount(2);
+  await expect(
+    card.locator(t('ade-links-card-found')).getByRole('listitem', { includeHidden: true }),
+  ).toHaveCount(2);
   await expect(card.locator(t('ade-links-card-found'))).toContainText('Draft handover of');
   await expect(card.locator(t('ade-links-card-edit'))).toHaveCount(0);
   await expect(card.locator(t('ade-links-card-remove'))).toHaveCount(0);

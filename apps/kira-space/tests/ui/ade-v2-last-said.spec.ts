@@ -84,8 +84,8 @@ test('contract: the reply is phrasing content with an ellipsis, named apart from
   await expect(said).toContainText('…');
   expect(await said.evaluate((el) => el.tagName)).toBe('SPAN');
   // Inside the button: no block element, and the reply stays out of its accessible name.
-  const button = main(page).locator('button');
-  expect(await button.locator('p').count()).toBe(0);
+  const button = main(page).getByRole('button');
+  expect(await button.getByRole('paragraph', { includeHidden: true }).count()).toBe(0);
   expect(await button.getAttribute('aria-label')).not.toContain('word');
   const describedBy = (await button.getAttribute('aria-describedby')) ?? '';
   await expect(page.locator(`#${describedBy}`)).toContainText('word');
@@ -153,7 +153,7 @@ test('clicking a Main tab session opens it in the Sessions tab', async ({ relaun
     { channel: IPC.adeTaskSessions, response: sessionsAt('first') },
   ]);
   await selectTask(page, TASK);
-  await main(page).locator('button').click();
+  await main(page).getByRole('button').click();
   await expect(page.locator(t('ade-sessions-tab'))).toBeVisible();
   await expect(page.locator(t(`ade-session-tab-${SESSION}`))).toHaveAttribute(
     'data-selected',

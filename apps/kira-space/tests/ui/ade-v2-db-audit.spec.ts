@@ -88,8 +88,8 @@ test('the toggle is on by default and counts the actions', async ({ relaunch }) 
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
   await expect(toggle(page)).toContainText('Kira Studio (7)');
   await expect(rows(page)).toHaveCount(7);
-  const times = await rows(page).evaluateAll((els) =>
-    els.map((e) => e.getAttribute('data-status')),
+  const times = await Promise.all(
+    (await rows(page).all()).map((e) => e.getAttribute('data-status')),
   );
   expect(times).toEqual(['refused', 'refused', 'refused', 'ok', 'error', 'ok', 'ok']);
 });
@@ -99,7 +99,9 @@ test('contract: statuses and approval outcomes match the backend', async ({ rela
   await openActivity(page);
   const approvals = page.locator(t('ade-details-dbaudit-approval'));
   await expect
-    .poll(() => approvals.evaluateAll((els) => els.map((e) => e.getAttribute('data-outcome'))))
+    .poll(async () =>
+      Promise.all((await approvals.all()).map((e) => e.getAttribute('data-outcome'))),
+    )
     .toEqual(['denied', 'denied', 'approved']);
   const exemption = approvals.filter({ hasText: 'Exemption' }).first();
   await expect(exemption).toHaveAttribute('data-subject', 'db.exemption');

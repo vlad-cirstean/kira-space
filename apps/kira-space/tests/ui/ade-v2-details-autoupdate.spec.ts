@@ -93,7 +93,7 @@ test('a board push for another task does not refetch this task proofs', async ({
   await expect(page.locator(`${t('ade-task-chain')} ${t('ade-proof-step')}`)).toHaveCount(2);
   const before = calls(control, IPC.adeTaskProofs).length;
   await emitWailsEvent(page, IPC.adeTaskBoardChanged, { refs: false, taskIds: ['T_other'] });
-  await settle(page, 'REASON?', 500);
+  await settle(page, 'a push for another task must not refetch the proofs', 500);
   expect(calls(control, IPC.adeTaskProofs).length).toBe(before);
 });
 
@@ -133,7 +133,7 @@ test('contract: an AddNote push refetches this task handovers and artifacts, not
 
   const [h1, a1] = [handovers(), artifacts()];
   await emitWailsEvent(page, IPC.adeTaskBoardChanged, { refs: false, taskIds: ['T_other'] });
-  await settle(page, 'REASON?', 500);
+  await settle(page, 'a push for another task must not refetch handovers or artifacts', 500);
   expect([handovers(), artifacts()]).toEqual([h1, a1]);
 });
 
@@ -148,7 +148,7 @@ test('a hidden Activity tab skips the push and refetches the artifacts when show
   const hidden = artifacts();
 
   await emitWailsEvent(page, IPC.adeTaskBoardChanged, board('event:kira:adetask:board#scopedPush'));
-  await settle(page, 'REASON?', 500);
+  await settle(page, 'a hidden Activity tab must not refetch on a push', 500);
   expect(artifacts()).toBe(hidden);
 
   await page.locator(t('ade-panel-tab-activity')).click();

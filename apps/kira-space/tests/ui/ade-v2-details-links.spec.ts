@@ -95,9 +95,11 @@ const pasteEvent = (
 test('contract: stored rows carry their kind', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, base());
   await openTask(page, 'T_alerts');
-  const kinds = await page
-    .locator(`${t('ade-links-row')}[data-origin="stored"]`)
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-kind')));
+  const kinds = await Promise.all(
+    (await page.locator(`${t('ade-links-row')}[data-origin="stored"]`).all()).map((e) =>
+      e.getAttribute('data-kind'),
+    ),
+  );
   expect(kinds.sort()).toEqual(
     listed()
       .filter((a) => a.id)
@@ -137,10 +139,10 @@ const SECTION_ORDER = [
   'design',
   'other',
 ];
-const sectionIds = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
-  page
-    .locator(t('ade-links-section'))
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-category')));
+const sectionIds = async (page: import('@workbench/testing/ui/driver/api').UiPage) =>
+  Promise.all(
+    (await page.locator(t('ade-links-section')).all()).map((e) => e.getAttribute('data-category')),
+  );
 
 test('links file under their category sections in draw order', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, base());

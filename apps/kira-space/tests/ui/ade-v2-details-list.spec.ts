@@ -77,12 +77,12 @@ async function openActivity(
   await expect(page.locator(t('ade-task-chain'))).toBeVisible();
 }
 
-const sequence = (page: import('@workbench/testing/ui/driver/api').UiPage) =>
-  page
-    .locator(`${t('ade-task-chain')} [data-kind]`)
-    .evaluateAll((els) =>
-      els.map((e) => e.getAttribute('data-event') ?? e.getAttribute('data-kind')),
-    );
+const sequence = async (page: import('@workbench/testing/ui/driver/api').UiPage) =>
+  Promise.all(
+    (await page.locator(`${t('ade-task-chain')} [data-kind]`).all()).map(
+      async (e) => (await e.getAttribute('data-event')) ?? e.getAttribute('data-kind'),
+    ),
+  );
 
 test('the Timeline toggle is off by default and the list shows no events', async ({ relaunch }) => {
   const { window: page } = await openPlan(relaunch, snapshots());

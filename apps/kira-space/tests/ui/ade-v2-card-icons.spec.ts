@@ -50,11 +50,10 @@ test('the task tag is an icon in the head line', async ({ relaunch }) => {
   ]);
   const head = page.locator(`${task('T_auth')} ${t('ade-card-head')}`);
   await expect(head.locator(t('ade-status-cell'))).toHaveCount(1);
-  const order = await head.evaluate((el) => {
-    const idx = (id: string) =>
-      [...el.querySelectorAll('*')].findIndex((e) => e.getAttribute('data-testid') === id);
-    return { tag: idx('ade-status-cell'), meta: idx('ade-card-meta') };
-  });
+  const ids = await Promise.all(
+    (await head.locator('[data-testid]').all()).map((e) => e.getAttribute('data-testid')),
+  );
+  const order = { tag: ids.indexOf('ade-status-cell'), meta: ids.indexOf('ade-card-meta') };
   expect(order.tag).toBeGreaterThanOrEqual(0);
   expect(order.tag).toBeLessThan(order.meta);
 });
@@ -73,12 +72,12 @@ test('each branch row has one tag; kinds map to glyphs and urgent ones are solid
       .count();
     await expect(rows.nth(i).locator(t('ade-tag'))).toHaveCount(prMerged ? 0 : 1);
   }
-  const tags = await page.locator(`${t('ade-branch-row')} ${t('ade-tag')}`).evaluateAll((els) =>
-    els.map((e) => ({
-      kind: e.getAttribute('data-kind') ?? '',
-      icon: e.getAttribute('data-icon') ?? '',
-      urgent: e.hasAttribute('data-urgent'),
-      solid: /-solid/.test(e.className),
+  const tags = await Promise.all(
+    (await page.locator(`${t('ade-branch-row')} ${t('ade-tag')}`).all()).map(async (e) => ({
+      kind: (await e.getAttribute('data-kind')) ?? '',
+      icon: (await e.getAttribute('data-icon')) ?? '',
+      urgent: (await e.getAttribute('data-urgent')) !== null,
+      solid: /-solid/.test((await e.getAttribute('class')) ?? ''),
     })),
   );
   const conflictFamily = new Set(['conflict', 'rebaseConflicts', 'reviewConflict']);

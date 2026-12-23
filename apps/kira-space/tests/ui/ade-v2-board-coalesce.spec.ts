@@ -26,7 +26,7 @@ test('five pushes during one slow board fetch give two fetches and the final boa
   await expect.poll(() => calls(control, IPC.adeTaskBoard).length).toBe(before + 2);
   control.release(IPC.adeTaskBoard);
   await expect(page.locator('[data-testid="ade-card"]').first()).toBeVisible();
-  await settle(page, 'REASON?', 300);
+  await settle(page, 'no third board refetch may follow the coalesced pushes', 300);
   expect(calls(control, IPC.adeTaskBoard)).toHaveLength(before + 2);
 });
 
@@ -41,7 +41,7 @@ test('a push naming other tasks leaves this panel and the change requests alone'
   const requests = calls(control, IPC.adeTaskChangeRequests).length;
   await emitWailsEvent(page, IPC.adeTaskBoardChanged, { refs: false, taskIds: ['T_cart'] });
   await expect.poll(() => calls(control, IPC.adeTaskBoard).length).toBe(board + 1);
-  await settle(page, 'REASON?', 300);
+  await settle(page, 'a push for another task must refetch nothing of this panel', 300);
   expect(forTask(control, 'T_alerts')).toHaveLength(panel);
   expect(calls(control, IPC.adeTaskChangeRequests)).toHaveLength(requests);
   await emitWailsEvent(page, IPC.adeTaskBoardChanged, { refs: true, taskIds: ['T_alerts'] });

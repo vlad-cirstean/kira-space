@@ -75,7 +75,7 @@ test('returning to Activity keeps the links', async ({ relaunch }) => {
   await expect(page.locator(t('ade-activity-tab'))).toBeHidden();
   await expect(row(page, 'Fix login')).toBeVisible();
   const artifacts = calls(control, IPC.adeTaskArtifacts).length;
-  await settle(page, 'REASON?', 500);
+  await settle(page, 'leaving the Activity tab must not refetch the artifacts', 500);
 
   await page.locator(t('ade-panel-tab-activity')).click();
   await expect(page.locator(t('ade-activity-tab'))).toBeVisible();
