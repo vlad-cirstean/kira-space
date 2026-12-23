@@ -47,6 +47,9 @@ ratchet metric counts hand-rolled copies, `-` for a seam with no pattern.
 | Error to IPC code | `internal/ipcerr` | `error-map` | Map a Go error to an IPC code; never a local `errors.As` ladder |
 | Event bus | `lib:@vueuse/core` | `event-bus` | In-process pub/sub: `useEventBus` |
 | File watching | `internal/fswatch` | `file-watch` | Any fs watch; only it imports fsnotify |
+| SQL rules in Rust: dialect of a kind, lex options, statement split, lint, keywords, token tree | `apps/kira-space-gpui/crates/kira-studio/src/sql` | - | Anything that reads or splits SQL text |
+| SQL identifier quoting in Rust (`sql::quote_ident`) | `apps/kira-space-gpui/crates/kira-studio/src/sql/dialect.rs` | `sql-ident` | Generated SQL |
+| SQL literal quoting in Rust (`sql::quote_literal`) | `apps/kira-space-gpui/crates/kira-studio/src/sql/dialect.rs` | `quote-escape` | Generated SQL |
 | Git diff and patch | `packages/git-core/src`, `apps/kira-space/internal/gitclient` | `diff` | Diff, patch, hunk logic |
 | Hook endpoint (session events, usage) | `internal/harness/hookhttp` | `hook-endpoint` | A provider listener route that takes an agent post: `Handler` for events (decode, answer), `Guard` and `ReadBody` for any other route; never method, terminal header and token checks by hand. The runner relay keeps its own endpoint: it journals and answers from a desktop that may be offline |
 | Id generation | `internal/ids`, `packages/shared/ids.ts`, `apps/kira-space-gpui/crates/kira-core/src/ids.rs` | `id-gen` | Any new id |

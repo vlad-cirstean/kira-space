@@ -86,7 +86,11 @@ export const FAMILIES: readonly Family[] = [
     id: 'quote-escape',
     go: { name: n('quote|escape|unescape|sanitize') },
     ts: { name: n('quote|escape|unescape|sanitize') },
-    lib: { go: /strconv\.Quote/ },
+    rs: {
+      name: n('quote_?(literal|string)|escape_?sql|sql_?escape'),
+      notIn: /(?:^|\/)crates\/kira-studio\/src\/sql\//,
+    },
+    lib: { go: /strconv\.Quote/, rs: /\bsql::quote_literal\b/ },
   },
   {
     id: 'sql-ident',
@@ -95,6 +99,11 @@ export const FAMILIES: readonly Family[] = [
       body: /"\\""\s*\+[^\n]*\+\s*"\\""|`"`\s*\+[^\n]*\+\s*`"`|"`"\s*\+[^\n]*\+\s*"`"/,
     },
     ts: { name: n('quoteident|quoteidentifier|escapeident') },
+    rs: {
+      name: n('quote_?ident|escape_?ident'),
+      notIn: /(?:^|\/)crates\/kira-studio\/src\/sql\//,
+    },
+    lib: { rs: /\bsql::quote_ident\b/ },
   },
   {
     id: 'json',
