@@ -167,7 +167,8 @@ test('the font-family select is 26px, matching its own row (D6)', async ({ relau
 
   const height = await page
     .locator('[data-testid="settings-font-family"]')
-    .evaluate((el) => (el as HTMLElement).offsetHeight);
+    .boundingBox()
+    .then((b) => Math.round(b?.height ?? Number.NaN));
   expect(height).toBe(26);
 });
 

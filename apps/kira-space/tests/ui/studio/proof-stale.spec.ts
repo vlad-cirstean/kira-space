@@ -71,7 +71,7 @@ test('an event for another proof leaves the window alone', async ({ relaunch, ui
   await stepsReady(page);
 
   await emitWailsEvent(page, IPC.proofChanged, { sessionId: 'other' });
-  await settle(page, 'REASON?', 500);
+  await settle(page, 'a reread for the other proof would reach the backend by now', 500);
   expect(calls(control, IPC.proofSession)).toHaveLength(1);
   await expect(strip(page)).toHaveCount(0);
 });

@@ -58,7 +58,7 @@ async function open(
   return out;
 }
 
-test('contract: the table step draws its cells and its bar chart', async ({
+test('contract: the table step draws its cells and its bar chart', { tag: '@web' }, async ({
   relaunch,
   uiServer,
 }) => {
@@ -68,12 +68,12 @@ test('contract: the table step draws its cells and its bar chart', async ({
 
   await tab(page, 1).click();
   const rows = tableRows(markdownText('table-bar'));
-  const body = markdown(page).locator('table');
-  await expect(body.locator('th')).toHaveText(rows[0] as string[]);
-  const cells = body.locator('tbody tr');
+  const body = markdown(page).getByRole('table');
+  await expect(body.getByRole('columnheader')).toHaveText(rows[0] as string[]);
+  const cells = body.getByRole('row').filter({ has: page.getByRole('cell') });
   await expect(cells).toHaveCount(rows.length - 1);
   for (const [i, row] of rows.slice(1).entries()) {
-    await expect(cells.nth(i).locator('td')).toHaveText(row);
+    await expect(cells.nth(i).getByRole('cell')).toHaveText(row);
   }
   await expect(diagram(page)).toHaveAttribute('data-diagram-type', 'xychart-beta');
   await expect(diagram(page).locator('svg')).toBeVisible();
@@ -81,7 +81,10 @@ test('contract: the table step draws its cells and its bar chart', async ({
   await stepReady(page);
 });
 
-test('contract: the pie draws one slice per entry', async ({ relaunch, uiServer }) => {
+test('contract: the pie draws one slice per entry', { tag: '@web' }, async ({
+  relaunch,
+  uiServer,
+}) => {
   const { window: page } = await open(relaunch, uiServer.url);
   await tab(page, 2).click();
   await expect(diagram(page)).toHaveAttribute('data-diagram-type', 'pie');
@@ -93,7 +96,10 @@ test('contract: the pie draws one slice per entry', async ({ relaunch, uiServer 
   await stepReady(page);
 });
 
-test('contract: flowchart and sequence steps draw', async ({ relaunch, uiServer }) => {
+test('contract: flowchart and sequence steps draw', { tag: '@web' }, async ({
+  relaunch,
+  uiServer,
+}) => {
   const { window: page } = await open(relaunch, uiServer.url);
   await tab(page, 3).click();
   await expect(diagram(page)).toHaveAttribute('data-diagram-type', 'flowchart');
@@ -106,7 +112,7 @@ test('contract: flowchart and sequence steps draw', async ({ relaunch, uiServer 
   await stepReady(page);
 });
 
-test('contract: the drawn svg holds no script, image or outside link', async ({
+test('contract: the drawn svg holds no script, image or outside link', { tag: '@web' }, async ({
   relaunch,
   uiServer,
 }) => {
@@ -128,7 +134,10 @@ test('contract: the drawn svg holds no script, image or outside link', async ({
 
 // Mermaid fails an image node whose load the CSP blocks, so the window shows its error state:
 // nothing leaves the window.
-test('contract: a remote image node is never fetched', async ({ relaunch, uiServer }) => {
+test('contract: a remote image node is never fetched', { tag: '@web' }, async ({
+  relaunch,
+  uiServer,
+}) => {
   let remote = 0;
   const text =
     'Before.\n\n```mermaid\nflowchart LR\n  I@{ img: "https://example.invalid/x.png" }\n  I --> J\n```';
@@ -163,7 +172,10 @@ test('contract: a mermaid block that does not parse shows the message and its so
   await stepReady(page);
 });
 
-test('markdown holding HTML draws it as literal text', async ({ relaunch, uiServer }) => {
+test('markdown holding HTML draws it as literal text', { tag: '@web' }, async ({
+  relaunch,
+  uiServer,
+}) => {
   const text = 'Use <b>bold</b> and <img src="https://example.invalid/x.png"> here.';
   const { window: page } = await open(relaunch, uiServer.url, [], { 1: { data: { text } } });
   await tab(page, 1).click();
@@ -223,12 +235,17 @@ test('contract: an agent edit shows as the current revision with the new table r
   await expect(page.locator('[data-testid="proof-view-compare"]')).toHaveCount(0);
   await tab(page, 1).click();
   const rows = tableRows(markdownText('table-bar-new')).length - 1;
-  const shown = markdown(page).locator('tbody tr');
+  const shown = markdown(page)
+    .getByRole('row')
+    .filter({ has: page.getByRole('cell') });
   await expect(shown).toHaveCount(rows);
   await expect(shown.last()).toContainText('worker');
 });
 
-test('contract: the copied screenshot holds the markdown', async ({ relaunch, uiServer }) => {
+test('contract: the copied screenshot holds the markdown', { tag: '@web' }, async ({
+  relaunch,
+  uiServer,
+}) => {
   test.setTimeout(180_000);
   const { window: page } = await open(relaunch, uiServer.url);
   await tab(page, 1).click();

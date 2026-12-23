@@ -88,9 +88,9 @@ async function openQueue(page: import('@workbench/testing/ui/driver/api').UiPage
   return page.locator(`[data-testid="stream-view"][data-path="${SQS_QUEUE_PATH}"]`);
 }
 
-test('opening the tab and moving window focus never polls; only Poll reads', async ({
-  relaunch,
-}) => {
+test('opening the tab and moving window focus never polls; only Poll reads', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page, stream } = await relaunch({
     control: sqsControl as ControlSnapshot[],
     stream: [INVALIDATE, POLL, ...sqsPorts],

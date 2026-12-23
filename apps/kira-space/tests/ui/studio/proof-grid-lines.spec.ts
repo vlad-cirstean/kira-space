@@ -29,7 +29,7 @@ async function open(page: UiPage, baseUrl: string, tab: string): Promise<void> {
   await expect(result(page)).toBeVisible();
 }
 
-test('table cells draw grid lines', async ({ relaunch, uiServer }) => {
+test('table cells draw grid lines', { tag: '@web' }, async ({ relaunch, uiServer }) => {
   const { window: page } = await relaunch({ control: proofControl(threeSteps()) });
   await open(page, uiServer.url, '#1 Orders before');
   const line = await gridLine(page);
@@ -45,7 +45,7 @@ test('table cells draw grid lines', async ({ relaunch, uiServer }) => {
   await expect(header).toHaveCSS('border-right-color', line);
 });
 
-test('key-value rows draw lines', async ({ relaunch, uiServer }) => {
+test('key-value rows draw lines', { tag: '@web' }, async ({ relaunch, uiServer }) => {
   const { window: page } = await relaunch({ control: proofControl(threeSteps()) });
   await open(page, uiServer.url, '#3 Stats');
   const line = await gridLine(page);
@@ -57,7 +57,7 @@ test('key-value rows draw lines', async ({ relaunch, uiServer }) => {
   await expect(rows.first().locator('.cell').first()).toHaveCSS('border-right-color', line);
 });
 
-test('document rows draw lines', async ({ relaunch, uiServer }) => {
+test('document rows draw lines', { tag: '@web' }, async ({ relaunch, uiServer }) => {
   const { window: page } = await relaunch({ control: proofControl(threeSteps()) });
   await open(page, uiServer.url, '#2 Doc hit');
   const line = await gridLine(page);

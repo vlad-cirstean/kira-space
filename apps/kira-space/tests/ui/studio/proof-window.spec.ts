@@ -41,7 +41,7 @@ const setViewStates = (log: { channel: string; args: unknown }[]) =>
 // biome-ignore lint/suspicious/noExplicitAny: logged bridge args
 type Json = Record<string, any>;
 
-test('the explanation and summary show in full at the larger size', async ({
+test('the explanation and summary show in full at the larger size', { tag: '@web' }, async ({
   relaunch,
   uiServer,
 }) => {
@@ -58,10 +58,12 @@ test('the explanation and summary show in full at the larger size', async ({
   await expect(summary).toHaveText(detail.summary);
   await expect(description).toHaveText(detail.current.steps[0]?.description ?? '');
 
-  const clipped = await description.evaluate((el) => ({
-    fits: el.scrollWidth <= el.clientWidth,
-    overflow: getComputedStyle(el).textOverflow,
-  }));
+  const clipped = {
+    fits: await scroll(description)
+      .read()
+      .then((s) => s.width <= s.clientWidth),
+    overflow: await style(description, 'text-overflow'),
+  };
   expect(clipped.fits).toBe(true);
   expect(clipped.overflow).not.toBe('ellipsis');
 
@@ -71,7 +73,10 @@ test('the explanation and summary show in full at the larger size', async ({
   );
 });
 
-test('tabs follow step order and the data renders literally', async ({ relaunch, uiServer }) => {
+test('tabs follow step order and the data renders literally', { tag: '@web' }, async ({
+  relaunch,
+  uiServer,
+}) => {
   const { window: page } = await relaunch({ control: proofControl(threeSteps()) });
   await openProofWindow(page, uiServer.url);
   await stepsReady(page);
@@ -124,7 +129,7 @@ test('documents and their nested fields open expanded', async ({ relaunch, uiSer
   await expect(result.locator('[data-testid="document-body"]')).toHaveCount(2);
 });
 
-test('a long key-value value shows in full', async ({ relaunch, uiServer }) => {
+test('a long key-value value shows in full', { tag: '@web' }, async ({ relaunch, uiServer }) => {
   const longValue = Array.from({ length: 60 }, (_, i) => `word${i}`).join(' ');
   const { window: page } = await relaunch({
     control: proofControl([
@@ -147,13 +152,17 @@ test('a long key-value value shows in full', async ({ relaunch, uiServer }) => {
   await expect(rows).toHaveCount(2);
   const first = rows.first().locator('.cell').nth(1);
   await expect(first).toContainText('word59');
-  const fit = await first.evaluate((el) => el.scrollHeight <= el.clientHeight + 1);
+  const fit = await scroll(first)
+    .read()
+    .then((s) => s.height <= s.clientHeight + 1);
   expect(fit).toBe(true);
-  const heights = await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+  const heights = await Promise.all(
+    (await rows.all()).map(async (row) => (await row.boundingBox())?.height),
+  );
   expect(heights[0]).toBeGreaterThan(heights[1] ?? 0);
 });
 
-test('proof text selects', async ({ relaunch, uiServer }) => {
+test('proof text selects', { tag: '@web' }, async ({ relaunch, uiServer }) => {
   const { window: page } = await relaunch({ control: explainedControl() });
   await openProofWindow(page, uiServer.url);
   await stepsReady(page);
@@ -165,7 +174,7 @@ test('proof text selects', async ({ relaunch, uiServer }) => {
   }
 });
 
-test('proof document text selects', async ({ relaunch, uiServer }) => {
+test('proof document text selects', { tag: '@web' }, async ({ relaunch, uiServer }) => {
   const { window: page } = await relaunch({ control: proofControl(threeSteps()) });
   await openProofWindow(page, uiServer.url);
   await stepsReady(page);
@@ -235,11 +244,8 @@ test('scroll and the highlighted cell persist per tab and across a reload', asyn
   await stepsReady(page);
 
   const viewport = page.locator(RESULT_VIEWPORT);
-  await viewport.evaluate((el) => {
-    el.scrollTop = 1200;
-    // Small enough that the clicked column_2 stays visible without Playwright scrolling it.
-    el.scrollLeft = 100;
-  });
+  // Left is small enough that the clicked column_2 stays visible without scrolling it.
+  await scroll(viewport).to({ top: 1200, left: 100 });
   const rows = page.locator('[data-testid="proof-step-result"] [data-testid="console-result-row"]');
   await expect
     .poll(async () => Number(await rows.first().getAttribute('data-row')))
@@ -310,7 +316,10 @@ test('scroll and the highlighted cell persist per tab and across a reload', asyn
   await expectRestored(reloaded);
 });
 
-test('a restored result scroll renders at rest, not as a fling', async ({ relaunch, uiServer }) => {
+test('a restored result scroll renders at rest, not as a fling', { tag: '@web' }, async ({
+  relaunch,
+  uiServer,
+}) => {
   const { window: page, control: log } = await relaunch({
     control: proofControl([
       stepSnapshot(SESSION_ID, 1, 1, 'table', { data: bigTable(160, 20), query: LONG_QUERY }),
@@ -336,7 +345,7 @@ test('a restored result scroll renders at rest, not as a fling', async ({ relaun
         .then((s) => s.top),
     )
     .toBe(400);
-  await settle(page, 'REASON?', 300);
+  await settle(page, 'the scroll trace records the frames after the restore', 300);
   const result = await page.evaluate(() => window.__kiraScrollTrace?.stop());
   expect(result).not.toBeNull();
   // No gesture happened: any runway velocity is the restore jump.
@@ -348,10 +357,9 @@ test('a restored result scroll renders at rest, not as a fling', async ({ relaun
     .toBeGreaterThan(5);
 });
 
-test('the copied screenshot matches the screen, scroll and highlight included', async ({
-  relaunch,
-  uiServer,
-}) => {
+test('the copied screenshot matches the screen, scroll and highlight included', {
+  tag: '@web',
+}, async ({ relaunch, uiServer }) => {
   const { window: page } = await relaunch({
     control: proofControl([
       stepSnapshot(SESSION_ID, 1, 1, 'table', { data: bigTable(), query: LONG_QUERY }),
@@ -391,7 +399,10 @@ test('the copied screenshot matches the screen, scroll and highlight included', 
 const savedFiles = (log: { channel: string; args: unknown }[]) =>
   log.filter((c) => c.channel === IPC.proofSaveJpegTo).map((c) => c.args as Json);
 
-test('the copied screenshot includes an open cell editor', async ({ relaunch, uiServer }) => {
+test('the copied screenshot includes an open cell editor', { tag: '@web' }, async ({
+  relaunch,
+  uiServer,
+}) => {
   const { window: page } = await relaunch({ control: proofControl(threeSteps()) });
   await openProofWindow(page, uiServer.url);
   await stepsReady(page);
@@ -413,10 +424,9 @@ test('the copied screenshot includes an open cell editor', async ({ relaunch, ui
   expect(diff.mean).toBeLessThan(6);
 });
 
-test('save screenshots writes every tab into a new Desktop folder with no picker', async ({
-  relaunch,
-  uiServer,
-}) => {
+test('save screenshots writes every tab into a new Desktop folder with no picker', {
+  tag: '@web',
+}, async ({ relaunch, uiServer }) => {
   test.setTimeout(180_000);
   const { window: page, control } = await relaunch({
     control: proofControl([
@@ -463,7 +473,10 @@ test('save screenshots writes every tab into a new Desktop folder with no picker
   ).toMatchObject({ folderId: 'shot_test' });
 });
 
-test('the menu shows and changes the save location', async ({ relaunch, uiServer }) => {
+test('the menu shows and changes the save location', { tag: '@web' }, async ({
+  relaunch,
+  uiServer,
+}) => {
   const { window: page, control } = await relaunch({
     control: proofControl([
       ...threeSteps(),

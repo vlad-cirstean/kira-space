@@ -1,4 +1,4 @@
-import { expect, studioTest as test, type UiPage } from '../fixtures';
+import { expect, scroll, studioTest as test, type UiPage } from '../fixtures';
 import { IPC } from '../support/ipcChannels';
 import { imageControl, jpegHeight, openProofWindow, shotFolder } from './support/proof';
 
@@ -26,14 +26,17 @@ const stepReady = (page: UiPage) =>
 // biome-ignore lint/suspicious/noExplicitAny: logged bridge args
 type Json = Record<string, any>;
 
-test('contract: an image step draws each stored format', async ({ relaunch, uiServer }) => {
+test('contract: an image step draws each stored format', { tag: '@web' }, async ({
+  relaunch,
+  uiServer,
+}) => {
   const { window: page } = await relaunch({ control: imageControl() });
   await openProofWindow(page, uiServer.url);
   await stepReady(page);
   for (const n of [1, 2, 3]) {
     await tab(page, n).click();
     await expect(region(page)).toBeVisible();
-    const img = region(page).locator('img');
+    const img = region(page).getByRole('img');
     await expect(img).toHaveAttribute('alt', TITLES[n - 1]?.replace(/^#\d+ /, '') ?? '');
     const want = FORMATS[n - 1] as (typeof FORMATS)[number];
     expect(await img.getAttribute('src')).toContain(`data:${want.mime};base64,`);
@@ -44,22 +47,21 @@ test('contract: an image step draws each stored format', async ({ relaunch, uiSe
   }
 });
 
-test('contract: an image step fits the window', async ({ relaunch, uiServer }) => {
+test('contract: an image step fits the window', { tag: '@web' }, async ({ relaunch, uiServer }) => {
   const { window: page } = await relaunch({ control: imageControl() });
   await openProofWindow(page, uiServer.url);
   await stepReady(page);
   await tab(page, 4).click();
-  const img = region(page).locator('img');
+  const img = region(page).getByRole('img');
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalHeight)).toBe(2000);
   await stepReady(page);
 
   const expectFits = async () => {
     await expect
       .poll(() =>
-        region(page).evaluate((el) => [
-          el.scrollHeight - el.clientHeight,
-          el.scrollWidth - el.clientWidth,
-        ]),
+        scroll(region(page))
+          .read()
+          .then((s) => [s.height - s.clientHeight, s.width - s.clientWidth]),
       )
       .toEqual([0, 0]);
     await expect
@@ -88,13 +90,16 @@ test('contract: an image step fits the window', async ({ relaunch, uiServer }) =
   await tab(page, 2).click();
   await expect
     .poll(async () => {
-      const i = await region(page).locator('img').boundingBox();
+      const i = await region(page).getByRole('img').boundingBox();
       return i ? [Math.round(i.width), Math.round(i.height)] : null;
     })
     .toEqual([8, 8]);
 });
 
-test('contract: saving writes a JPEG of the image step', async ({ relaunch, uiServer }) => {
+test('contract: saving writes a JPEG of the image step', { tag: '@web' }, async ({
+  relaunch,
+  uiServer,
+}) => {
   test.setTimeout(180_000);
   const { window: page, control } = await relaunch({
     control: imageControl([{ channel: IPC.proofOpenShotFolder, response: shotFolder() }]),
@@ -104,7 +109,7 @@ test('contract: saving writes a JPEG of the image step', async ({ relaunch, uiSe
   await expect
     .poll(() =>
       region(page)
-        .locator('img')
+        .getByRole('img')
         .evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth),
     )
     .toBe(64);

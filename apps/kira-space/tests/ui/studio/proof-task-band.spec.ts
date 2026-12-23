@@ -67,7 +67,7 @@ test('the title bar follows the task window structure', async ({ relaunch, uiSer
     meta: true,
     actions: true,
   });
-  const actions = page.locator('[data-slot="window-actions"] button');
+  const actions = page.locator('[data-slot="window-actions"]').getByRole('button');
   await expect(actions.first()).toHaveAttribute('data-testid', 'proof-shot');
   await expect(actions.last()).toHaveAttribute('data-testid', 'proof-delete');
 });
