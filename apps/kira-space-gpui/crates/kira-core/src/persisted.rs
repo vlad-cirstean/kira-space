@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use gpui::{App, BackgroundExecutor, ForegroundExecutor, Global};
@@ -59,14 +60,35 @@ struct FileState {
     entries: BTreeMap<String, Json>,
     /// A write is queued.
     scheduled: bool,
+    /// Counts changes; a write carries the count of the entries it holds.
+    generation: u64,
 }
 
-/// Values in one JSON file of the data directory. Starts empty when the file is missing or does
-/// not parse. A change is written after a quiet moment, by replacing the file whole.
+/// The one writer of the file, holding the generation that landed last. An older write that
+/// comes late skips, so the newest bytes always stay.
+type Writer = Arc<Mutex<u64>>;
+
+fn write_generation(writer: &Writer, path: &Path, generation: u64, bytes: &[u8]) {
+    let mut landed = writer
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if *landed >= generation {
+        return;
+    }
+    match replace_file(path, bytes) {
+        Ok(()) => *landed = generation,
+        Err(error) => log::error("persisted", "cannot save settings", Some(&error)),
+    }
+}
+
+/// Values in one JSON file of the data directory. Starts empty when the file is missing; one that
+/// does not parse is kept as `.json.bad`. A change is written after a quiet moment, by replacing
+/// the file whole.
 pub struct FileStorage {
     path: PathBuf,
     delay: Duration,
     state: Rc<RefCell<FileState>>,
+    writer: Writer,
     foreground: ForegroundExecutor,
     background: BackgroundExecutor,
 }
@@ -79,11 +101,19 @@ impl FileStorage {
     fn open_with(path: PathBuf, delay: Duration, cx: &App) -> Self {
         let entries = match std::fs::read(&path) {
             Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|error| {
-                log::warn(
-                    "persisted",
-                    "saved settings do not parse, starting empty",
-                    Some(&error),
-                );
+                let kept = path.with_extension("json.bad");
+                match std::fs::rename(&path, &kept) {
+                    Ok(()) => log::warn(
+                        "persisted",
+                        "saved settings do not parse, kept as .json.bad and starting empty",
+                        Some(&error),
+                    ),
+                    Err(rename) => log::error(
+                        "persisted",
+                        "saved settings do not parse and cannot be kept",
+                        Some(&rename),
+                    ),
+                }
                 BTreeMap::new()
             }),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => BTreeMap::new(),
@@ -102,7 +132,9 @@ impl FileStorage {
             state: Rc::new(RefCell::new(FileState {
                 entries,
                 scheduled: false,
+                generation: 0,
             })),
+            writer: Arc::new(Mutex::new(0)),
             foreground: cx.foreground_executor().clone(),
             background: cx.background_executor().clone(),
         }
@@ -113,27 +145,21 @@ impl FileStorage {
             return;
         }
         let state = self.state.clone();
+        let writer = self.writer.clone();
         let path = self.path.clone();
         let background = self.background.clone();
         let wait = self.background.timer(self.delay);
         self.foreground
             .spawn(async move {
                 wait.await;
-                let bytes = {
+                let (generation, bytes) = {
                     let mut state = state.borrow_mut();
-                    // A flush already wrote it.
-                    if !std::mem::replace(&mut state.scheduled, false) {
-                        return;
-                    }
-                    serde_json::to_vec(&state.entries)
+                    state.scheduled = false;
+                    (state.generation, serde_json::to_vec(&state.entries))
                 };
                 match bytes {
                     Ok(bytes) => background
-                        .spawn(async move {
-                            if let Err(error) = replace_file(&path, &bytes) {
-                                log::error("persisted", "cannot save settings", Some(&error));
-                            }
-                        })
+                        .spawn(async move { write_generation(&writer, &path, generation, &bytes) })
                         .detach(),
                     Err(error) => log::error("persisted", "cannot encode settings", Some(&error)),
                 }
@@ -154,6 +180,7 @@ impl Storage for FileStorage {
                 Some(value) => state.entries.insert(key.to_owned(), value),
                 None => state.entries.remove(key),
             };
+            state.generation += 1;
         }
         self.schedule();
     }
@@ -163,19 +190,14 @@ impl Storage for FileStorage {
     }
 
     fn flush(&self) {
-        let bytes = {
-            let mut state = self.state.borrow_mut();
-            if !state.scheduled {
-                return;
-            }
-            state.scheduled = false;
-            serde_json::to_vec(&state.entries)
+        let (generation, bytes) = {
+            let state = self.state.borrow();
+            (state.generation, serde_json::to_vec(&state.entries))
         };
-        let written = bytes
-            .map_err(std::io::Error::other)
-            .and_then(|bytes| replace_file(&self.path, &bytes));
-        if let Err(error) = written {
-            log::error("persisted", "cannot save settings", Some(&error));
+        match bytes {
+            // Waits for a background write in flight, then writes unless that one was as new.
+            Ok(bytes) => write_generation(&self.writer, &self.path, generation, &bytes),
+            Err(error) => log::error("persisted", "cannot encode settings", Some(&error)),
         }
     }
 }
@@ -229,7 +251,7 @@ mod tests {
     use gpui::TestAppContext;
     use serde_json::json;
 
-    use super::{FileStorage, Storage};
+    use super::{FileStorage, Storage, write_generation};
 
     fn scratch() -> PathBuf {
         std::env::temp_dir()
@@ -266,6 +288,11 @@ mod tests {
         std::fs::write(&path, "not json").unwrap();
         let storage = cx.update(|cx| FileStorage::open(path.clone(), cx));
         assert!(storage.entries().is_empty());
+        assert_eq!(
+            std::fs::read_to_string(path.with_extension("json.bad")).unwrap(),
+            "not json",
+            "the bad file is kept"
+        );
         storage.set("kira.a", Some(json!(true)));
         storage.flush();
         assert_eq!(
@@ -275,6 +302,32 @@ mod tests {
         storage.set("kira.a", None);
         storage.flush();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "{}");
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn a_late_older_write_never_replaces_a_newer_one() {
+        let path = scratch();
+        let writer = super::Writer::default();
+        write_generation(&writer, &path, 2, b"new");
+        write_generation(&writer, &path, 1, b"old");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[gpui::test]
+    fn a_flush_after_the_write_started_still_ends_with_the_newest_bytes(cx: &mut TestAppContext) {
+        let path = scratch();
+        let storage =
+            cx.update(|cx| FileStorage::open_with(path.clone(), Duration::from_millis(150), cx));
+        storage.set("kira.a", Some(json!(1)));
+        cx.executor().advance_clock(Duration::from_millis(200));
+        cx.run_until_parked();
+        storage.set("kira.a", Some(json!(2)));
+        storage.flush();
+        cx.executor().advance_clock(Duration::from_millis(200));
+        cx.run_until_parked();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), r#"{"kira.a":2}"#);
         std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
 }
