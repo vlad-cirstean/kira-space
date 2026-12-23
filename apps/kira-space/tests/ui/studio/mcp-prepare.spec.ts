@@ -115,7 +115,7 @@ test('prepared script opens in a new terminal tab, shown above it and never run'
 test('a prompt for another window opens nothing and is never taken', async ({ relaunch }) => {
   const { window: page, control } = await relaunch({ control: CONTROL });
   await emitPrompts(page, [routed('prepared', 'p-sql', { target: 'other-window' })]);
-  await settle(page, 'REASON?', 500);
+  await settle(page, 'a second Prepare call, if one were coming, would arrive in this time', 500);
   expect(control.log().some((e) => e.channel === IPC.preparedTake)).toBe(false);
   await expect(tabs(page)).toHaveCount(0);
   await expect(page.locator('[data-testid="console-view"]')).toHaveCount(0);

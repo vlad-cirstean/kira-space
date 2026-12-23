@@ -49,10 +49,7 @@ async function connectAndOpenGrid(page: UiPage): Promise<void> {
 }
 
 function rootFontVar(page: UiPage, name: string): Promise<string> {
-  return page.evaluate(
-    (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(),
-    name,
-  );
+  return style(page.locator(':root'), name).then((value) => value.trim());
 }
 
 // Compare an element's computed family against another real element's, so both sides serialise the
@@ -61,14 +58,14 @@ function computedFontFamily(page: UiPage, selector: string): Promise<string> {
   return style(page.locator(selector).first(), 'font-family');
 }
 
-test('font-roles — data surfaces render in the data font, not the interface font (F6)', async ({
-  relaunch,
-}) => {
+test('font-roles — data surfaces render in the data font, not the interface font (F6)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
   const uiFont = await computedFontFamily(page, 'body');
-  const dataFont = await computedFontFamily(page, '.slick-cell');
+  const dataFont = await computedFontFamily(page, part('grid-cell'));
   expect(dataFont).not.toBe(uiFont);
 
   // .view-lines (SQL console): Monaco appends fallback fonts after the configured family, so match
@@ -89,14 +86,14 @@ test('font-roles — data surfaces render in the data font, not the interface fo
   expect(opMonoFont).not.toBe(uiFont);
 });
 
-test('font-roles — chrome renders in the interface font, and it differs from the data font (F7/D3)', async ({
-  relaunch,
-}) => {
+test('font-roles — chrome renders in the interface font, and it differs from the data font (F7/D3)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
   const uiFont = await computedFontFamily(page, 'body');
-  const dataFont = await computedFontFamily(page, '.slick-cell');
+  const dataFont = await computedFontFamily(page, part('grid-cell'));
   expect(uiFont).not.toBe(dataFont);
 
   // Catches --kira-font-ui aliased to the data channel: a stack ending in sans-serif never contains
@@ -105,24 +102,22 @@ test('font-roles — chrome renders in the interface font, and it differs from t
   expect(uiFontToken.toLowerCase()).not.toContain('menlo');
   expect(uiFontToken.toLowerCase()).not.toContain('monospace');
 
-  const readFont = (el: Element) => getComputedStyle(el).fontFamily;
-
   await openRowMenu(page, DB_PATH);
   await page.click('[data-testid="menu-item-open-console"]');
   const runBtn = page.locator('[data-testid="console-run-statement"]');
   await expect(runBtn).toBeVisible();
-  expect(await runBtn.evaluate(readFont)).toBe(uiFont);
+  expect(await style(runBtn, 'font-family')).toBe(uiFont);
 
   const row = await findRow(page, ORDER_ITEMS_PATH);
-  expect(await row.locator('.label').evaluate(readFont)).toBe(uiFont);
+  expect(await style(row.locator('.label'), 'font-family')).toBe(uiFont);
 
   const tabTitle = page.locator('[data-testid="tab"] .tab-title').first();
   await expect(tabTitle).toBeVisible();
-  expect(await tabTitle.evaluate(readFont)).toBe(uiFont);
+  expect(await style(tabTitle, 'font-family')).toBe(uiFont);
 
   await page.click('[data-testid="open-settings"]');
   const dialogTitle = page.locator('[data-testid="settings-dialog"] [data-slot="dialog-title"]');
   await expect(dialogTitle).toBeVisible();
-  expect(await dialogTitle.evaluate(readFont)).toBe(uiFont);
+  expect(await style(dialogTitle, 'font-family')).toBe(uiFont);
   await page.click('[data-testid="settings-dialog-close"]');
 });

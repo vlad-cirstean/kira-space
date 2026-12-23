@@ -43,10 +43,7 @@ test('contract: the pane lists each variable on one line with its source in a to
   for (const [i, name] of ['ids', 'word', 'token'].entries()) {
     const row = entry(page, name);
     const nameBox = await row.locator('[data-testid="kept-name"]').boundingBox();
-    const rowBox = await row
-      .locator('[data-testid="kept-name"]')
-      .locator('xpath=ancestor::li[1]')
-      .boundingBox();
+    const rowBox = await row.boundingBox();
     expect(rowBox!.height, `row ${i}`).toBeLessThan(nameBox!.height * 3);
     await expect(rows.nth(i)).not.toContainText(/\d B\b/);
   }

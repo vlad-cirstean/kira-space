@@ -162,7 +162,9 @@ const PORT: PortSnapshot[] = [
   },
 ];
 
-test('leak sweep — tab/store symmetry, connection delete purges the tree', async ({ relaunch }) => {
+test('leak sweep — tab/store symmetry, connection delete purges the tree', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   test.setTimeout(120_000);
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
 

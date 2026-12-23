@@ -4,6 +4,7 @@ import { expect, studioTest as test, type UiLocator, type UiPage } from '../fixt
 import { contract } from '../support/contract';
 import { IPC } from '../support/ipcChannels';
 import { modeTab } from './support/apiMode';
+import { attributeOfEach } from './support/attributes';
 
 const NOW = '2026-01-01T00:00:00.000Z';
 
@@ -42,13 +43,9 @@ const SNAPSHOT = {
 const LIST = { channel: IPC.customScriptsList, response: SNAPSHOT };
 
 const scriptIds = (page: UiPage, scope: string) =>
-  page
-    .locator(`${scope} [data-nav-key^="script:"]`)
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-nav-key')));
+  attributeOfEach(page.locator(`${scope} [data-nav-key^="script:"]`), 'data-nav-key');
 const groupIds = (page: UiPage) =>
-  page
-    .locator('[data-testid="script-group"]')
-    .evaluateAll((els) => els.map((el) => el.getAttribute('data-name')));
+  attributeOfEach(page.locator('[data-testid="script-group"]'), 'data-name');
 const calls = (
   control: { log(): { channel: string; args?: unknown }[] },
   channel: string,

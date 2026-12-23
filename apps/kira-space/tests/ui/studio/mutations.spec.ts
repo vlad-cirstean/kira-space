@@ -194,7 +194,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   const diffHost = diffPanel.locator('[data-testid="pending-diff"]');
   await expect(
     diffHost
-      .locator(`.editor.modified ${part('editor-line')}`)
+      .locator(`${part('diff-modified')} ${part('editor-line')}`)
       .filter({ hasText: 'edited via UI' }),
   ).toBeVisible();
   const diffBox = await diffHost.locator(part('diff-editor')).boundingBox();
@@ -213,7 +213,7 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await expect(insertRow).toHaveCount(1);
   const insertId = await insertRow.getAttribute('data-insert-id');
   expect(insertId).not.toBeNull();
-  const insertInputs = insertRow.locator('[data-testid="grid-cell-insert"] input');
+  const insertInputs = insertRow.locator('[data-testid="grid-cell-insert"]').getByRole('textbox');
   await insertInputs.nth(0).fill('9');
   await insertInputs.nth(1).fill('1');
   await insertInputs.nth(2).fill('inserted row');
@@ -281,7 +281,9 @@ test('mutations — edit, add, delete, preview, commit, discard, read-only guard
   await page.click('[data-testid="toolbar-add-row"]');
   const dupInsertRow = page.locator('[data-testid="grid-row-insert"]');
   await expect(dupInsertRow).toHaveCount(1);
-  const dupInsertInputs = dupInsertRow.locator('[data-testid="grid-cell-insert"] input');
+  const dupInsertInputs = dupInsertRow
+    .locator('[data-testid="grid-cell-insert"]')
+    .getByRole('textbox');
   await dupInsertInputs.nth(0).fill('1');
   await dupInsertInputs.nth(1).fill('1');
   await dupInsertInputs.nth(2).fill('duplicate key');

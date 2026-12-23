@@ -87,7 +87,11 @@ test('Schema (DDL)… dialog stages until Save (D3)', async ({ relaunch }) => {
 
   await typeInto(dialog, page, TWO_TABLE_DDL, { paste: true });
   const opsBeforeSave = control.log().length;
-  await page.locator('[data-slot="dialog-footer"] button', { hasText: /^Save$/ }).click();
+  await page
+    .locator('[data-slot="dialog-footer"]')
+    .getByRole('button')
+    .filter({ hasText: /^Save$/ })
+    .click();
   await expect(dialog).toHaveCount(0);
   expect(control.log().length).toBeGreaterThan(opsBeforeSave);
 
@@ -113,7 +117,7 @@ test('the Schema (DDL) editor now offers keyword completion (P4)', async ({ rela
 
   await dialog.locator(part('editor-lines')).click();
   await page.keyboard.type('sel');
-  const tooltip = page.locator(`${part('suggest-widget')}.visible`);
+  const tooltip = page.locator(part('suggest-widget')).filter({ visible: true });
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('SELECT');
 });
@@ -141,7 +145,11 @@ test('a rejected Save shows the error and leaves the dialog open', async ({ rela
 
   await dialog.locator(part('editor-lines')).click();
   await page.keyboard.type(TWO_TABLE_DDL);
-  await page.locator('[data-slot="dialog-footer"] button', { hasText: /^Save$/ }).click();
+  await page
+    .locator('[data-slot="dialog-footer"]')
+    .getByRole('button')
+    .filter({ hasText: /^Save$/ })
+    .click();
 
   await expect(dialog.locator('[data-testid="schema-save-error"]')).toContainText(
     'schema write failed',
@@ -177,7 +185,7 @@ test('SQL console completes tables, columns and aliases once a DDL document exis
 
   await typeInto(view, page, 'select * from ');
   await page.keyboard.press('Control+Space');
-  const tooltip = page.locator(`${part('suggest-widget')}.visible`);
+  const tooltip = page.locator(part('suggest-widget')).filter({ visible: true });
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('users');
   await expect(tooltip).toContainText('orders');
@@ -216,7 +224,7 @@ test('with no DDL document, table names and columns complete from the cache (D4/
   const view = page.locator('[data-testid="console-view"]');
   await expect(view).toBeVisible();
 
-  const tooltip = page.locator(`${part('suggest-widget')}.visible`);
+  const tooltip = page.locator(part('suggest-widget')).filter({ visible: true });
   await typeInto(view, page, 'select * from ');
   await page.keyboard.press('Control+Space');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
@@ -266,7 +274,7 @@ test('a console opened at the connection root still completes table names from w
   const view = page.locator('[data-testid="console-view"]');
   await expect(view).toBeVisible();
 
-  const tooltip = page.locator(`${part('suggest-widget')}.visible`);
+  const tooltip = page.locator(part('suggest-widget')).filter({ visible: true });
   await typeInto(view, page, 'select * from ');
   await page.keyboard.press('Control+Space');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
@@ -300,9 +308,9 @@ test('a console opened at the connection root with nothing expanded offers no co
   const view = page.locator('[data-testid="console-view"]');
   await expect(view).toBeVisible();
 
-  const tooltip = page.locator(`${part('suggest-widget')}.visible`);
+  const tooltip = page.locator(part('suggest-widget')).filter({ visible: true });
   await clearAndType(view, page, 'sel');
-  await settle(page, 'REASON?', 300);
+  await settle(page, 'a connection root with nothing loaded must open no completion popup', 300);
   await expect(tooltip).toHaveCount(0);
 
   expect(consoleErrors).toEqual([]);
@@ -327,7 +335,7 @@ test('hovering a column the cache knows about, that the user never opened, shows
 
   await typeInto(view, page, 'select quantity from order_items');
   await hoverWord(page, view, 'quantity');
-  const hover = page.locator(`${part('editor-hover')}:not(.hidden)`);
+  const hover = page.locator(part('editor-hover')).filter({ visible: true });
   await expect(hover).toBeVisible({ timeout: 5_000 });
   await expect(hover).toContainText('integer');
 
@@ -362,7 +370,7 @@ test('a DDL document still wins over the cache (D4)', async ({ relaunch, console
   const view = page.locator('[data-testid="console-view"]');
   await expect(view).toBeVisible();
 
-  const tooltip = page.locator(`${part('suggest-widget')}.visible`);
+  const tooltip = page.locator(part('suggest-widget')).filter({ visible: true });
   await typeInto(view, page, 'select * from ');
   await page.keyboard.press('Control+Space');
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
@@ -437,7 +445,7 @@ test('hovering a known column shows its verbatim declared type (D8)', async ({ r
 
   await typeInto(view, page, 'select total from orders');
   await hoverWord(page, view, 'total');
-  const hover = page.locator(`${part('editor-hover')}:not(.hidden)`);
+  const hover = page.locator(part('editor-hover')).filter({ visible: true });
   await expect(hover).toBeVisible({ timeout: 5_000 });
   await expect(hover).toContainText('numeric(10,2)');
 });
@@ -479,6 +487,10 @@ test('the "Fill from connection" button and the no-schema hint are gone (D7)', a
 
   await dialog.locator(part('editor-lines')).click();
   await page.keyboard.type('CREATE TABLE t (id integer PRIMARY KEY);');
-  await page.locator('[data-slot="dialog-footer"] button', { hasText: /^Save$/ }).click();
+  await page
+    .locator('[data-slot="dialog-footer"]')
+    .getByRole('button')
+    .filter({ hasText: /^Save$/ })
+    .click();
   await expect(dialog).toHaveCount(0);
 });

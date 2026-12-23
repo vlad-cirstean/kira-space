@@ -32,9 +32,9 @@ const PORT: PortSnapshot[] = [
   bigRowsHugePage(CONNECTION_ID),
 ];
 
-test('__kiraScrollTrace — inert until start(), documented shape on stop()', async ({
-  relaunch,
-}) => {
+test('__kiraScrollTrace — inert until start(), documented shape on stop()', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: PORT });
 
   await connectAndExpand(page, 'Scroll Trace DB');

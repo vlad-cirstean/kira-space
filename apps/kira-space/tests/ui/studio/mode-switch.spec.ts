@@ -37,9 +37,8 @@ function anyModeTab(page: UiPage, mode: string): UiLocator {
 }
 
 async function renderedModes(page: UiPage): Promise<string[]> {
-  return page
-    .locator('[data-testid="mode-tab"]')
-    .evaluateAll((els) => els.map((e) => e.getAttribute('data-mode') ?? ''));
+  const tabs = await page.locator('[data-testid="mode-tab"]').all();
+  return Promise.all(tabs.map(async (e) => (await e.getAttribute('data-mode')) ?? ''));
 }
 
 const CONTROL: ControlSnapshot[] = [
@@ -297,9 +296,9 @@ async function modeTabInk(
   };
 }
 
-test('a mode tab’s icon renders at its own design size, centred in its tab (P22 D5/D6, P438)', async ({
-  relaunch,
-}) => {
+test('a mode tab’s icon renders at its own design size, centred in its tab (P22 D5/D6, P438)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: [] });
 
   for (const mode of await renderedModes(page)) {

@@ -29,7 +29,7 @@ test('a host tag in the rule dialog can be selected', async ({ relaunch }) => {
   await openSettings(page);
   await page.click('[data-testid="settings-section-Studio MCP exec"]');
   await page.click('[data-testid="settings-exec-rules-add-curl"]');
-  const input = page.locator('[data-testid="exec-rule-targets"] input');
+  const input = page.getByTestId('exec-rule-targets').getByRole('textbox');
   await input.fill('api.example.com');
   await input.press('Enter');
   const tag = page.locator('[data-slot="tags-input-item-text"]');

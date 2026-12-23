@@ -146,16 +146,18 @@ apiTest('API: response find and body scroll survive a module round trip', async 
   await page.locator(t('http-find-input')).fill('item-3');
 
   // Monaco scrolls by wheel; its first rendered line moves.
-  const firstLine = () =>
-    page.locator(`${t('http-request-view')} ${part('editor')} ${part('editor-line')}`).evaluateAll(
-      (els) =>
-        els
-          .map((e) => ({
-            top: Number.parseFloat((e as HTMLElement).style.top),
-            text: e.textContent,
-          }))
-          .sort((a, b) => a.top - b.top)[0]?.text,
+  const firstLine = async () => {
+    const lines = await page
+      .locator(`${t('http-request-view')} ${part('editor')} ${part('editor-line')}`)
+      .all();
+    const placed = await Promise.all(
+      lines.map(async (l) => ({
+        top: (await l.boundingBox())?.y ?? Number.POSITIVE_INFINITY,
+        text: await l.textContent(),
+      })),
     );
+    return placed.sort((a, b) => a.top - b.top)[0]?.text;
+  };
   // The find reveals its match asynchronously after typing: wait for the first line to hold still.
   const atTop = await settledLine(firstLine);
   await page
