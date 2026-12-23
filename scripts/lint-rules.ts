@@ -79,7 +79,7 @@ const MEMBERS: Member[] = [
     cmd: 'sh scripts/check-ade-colours.sh',
     reads: reads(`${FRONTEND}/src/ade`),
   },
-  { name: 'docs', cmd: 'bun site/scripts/check-docs.ts', installed: true, go: true },
+  { name: 'docs', cmd: 'bun run lint:docs', installed: true, go: true },
 ];
 
 if (import.meta.main) {

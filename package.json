@@ -40,6 +40,7 @@
     "build:test": "cd apps/kira-space/frontend && bun run build:test",
     "lint": "biome check . && bun run lint:rules",
     "lint:rules": "bun scripts/lint-rules.ts",
+    "lint:docs": "bun site/scripts/check-docs.ts",
     "lint:go": "sh scripts/install-golangci-lint.sh && \"$(go env GOPATH)/bin/golangci-lint\" run",
     "lint:dead": "knip",
     "lint:dup": "bun scripts/dedup/ratchet.ts",
