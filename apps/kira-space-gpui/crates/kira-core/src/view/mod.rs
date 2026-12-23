@@ -9,3 +9,4 @@ pub mod menu;
 pub mod palette;
 pub mod tabs;
 pub mod toasts;
+pub mod window_boot;
