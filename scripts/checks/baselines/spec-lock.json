@@ -1526,7 +1526,7 @@
     "apps/kira-space/tests/ui/studio/copy-wording-docker-automations.spec.ts": "d5a9a9683c1397cdfbc850dbca4175a4f82652f3",
     "apps/kira-space/tests/ui/studio/credential-reveal.spec.ts": "5a9f39b6257cc7d16dacd3dcec38ee21f2a31500",
     "apps/kira-space/tests/ui/studio/data-view-column-search.spec.ts": "2fd1b44b607388ecd674b2e5b387e4ea28def48d",
-    "apps/kira-space/tests/ui/studio/data-view.spec.ts": "55390902e3c7389a069b8996999d351847a0b776",
+    "apps/kira-space/tests/ui/studio/data-view.spec.ts": "df5e3154891c05ba2303e9f9cf9926254f1306d7",
     "apps/kira-space/tests/ui/studio/datagrip-import.spec.ts": "ce7b795082f59edd29553a82dc7e7524ad79b4bb",
     "apps/kira-space/tests/ui/studio/dbmcp-approval-mode.spec.ts": "89f865273a030b4ad0a8cc44d0bb8c95ec33fd8b",
     "apps/kira-space/tests/ui/studio/dbmcp-approval-script.spec.ts": "a9f49c778fbebf44bd10c20779571cdc85e2c5cb",
@@ -1605,7 +1605,7 @@
     "apps/kira-space/tests/ui/studio/mcp-prepare.spec.ts": "a0490df1f71aec6926be0de327af30a929939df7",
     "apps/kira-space/tests/ui/studio/mode-switch.spec.ts": "631cd17cdaf00e029ce5b52b5344f4bad5a25a93",
     "apps/kira-space/tests/ui/studio/module-state.spec.ts": "a1a6985f45f11eac0a67d1f310898b0a67a45076",
-    "apps/kira-space/tests/ui/studio/mutations.spec.ts": "7cd2727fd61d1f8139c058b032df5f439f63307a",
+    "apps/kira-space/tests/ui/studio/mutations.spec.ts": "877c96be1957f3e6853126fc001b9bf9d7fff577",
     "apps/kira-space/tests/ui/studio/native-copy.spec.ts": "a455eee63762a1e703fc75d6e249f617419fc0d3",
     "apps/kira-space/tests/ui/studio/op-id-guard.spec.ts": "dd0f7e29e6d20fe842e23ee3e3d66c7909e3e2d9",
     "apps/kira-space/tests/ui/studio/op-ids.spec.ts": "705c7b901acdaf95c88713f15c6ecd3f40de1bb5",
@@ -1623,7 +1623,7 @@
     "apps/kira-space/tests/ui/studio/proof-window.spec.ts": "1200aa6a4988a9f2eec41e074b92d756ad54e3e0",
     "apps/kira-space/tests/ui/studio/readonly-connection.spec.ts": "ee2a946744823e8084ab55b40a7685105a1dacab",
     "apps/kira-space/tests/ui/studio/redis-edit.spec.ts": "60726e46a123e0025783fbabe2f147391a175a58",
-    "apps/kira-space/tests/ui/studio/row-coloring.spec.ts": "2f9a68e108938a23917bdc13a344f6f650b6c55c",
+    "apps/kira-space/tests/ui/studio/row-coloring.spec.ts": "e8a1f41938718866ce31999544481898850613ee",
     "apps/kira-space/tests/ui/studio/s3-object-edit.spec.ts": "1df1f2070c7601315871be9d4a31e77ef355ee97",
     "apps/kira-space/tests/ui/studio/saved-queries-conflict.spec.ts": "d536286acee8be808714d7e7a583704dd62416b8",
     "apps/kira-space/tests/ui/studio/saved-queries-sync.spec.ts": "f6bd72b0ac939ddefb9eed955d8e6ba83959efba",
@@ -1664,7 +1664,6 @@
     "apps/kira-space/tests/ui/studio/support/explainContract.ts": "71f8421272100e65d2e319e028adaca345830fd2",
     "apps/kira-space/tests/ui/studio/support/grid.ts": "9d3dbc05e01ebe7eff93df1e9dbc0ed232ec8c3d",
     "apps/kira-space/tests/ui/studio/support/gutterScenarios.ts": "215dfb895836222aafe0d8f395f413581dee671b",
-    "apps/kira-space/tests/ui/studio/support/inlineColor.ts": "3e18275ec2e88c7d00002631b402e7e606f324b2",
     "apps/kira-space/tests/ui/studio/support/keptTimes.ts": "e2dd1b64cbc90d049fd6412305946515e8ce7e24",
     "apps/kira-space/tests/ui/studio/support/mariadbFixture.ts": "958e3aa6d31c46213d183e1e0ef0bf90e5abd0b5",
     "apps/kira-space/tests/ui/studio/support/measure.ts": "4c4d1994b4ef38b9f45be5e3a22802aebb9db719",
@@ -1685,6 +1684,7 @@
     "apps/kira-space/tests/ui/studio/support/tabs.ts": "ec8f2aae78e55f8d9da05eaa66eb65ade6bec355",
     "apps/kira-space/tests/ui/studio/support/tooltip.ts": "7ff541cb2b04931abcb02e60c5a32d20d04cc995",
     "apps/kira-space/tests/ui/studio/support/tree.ts": "4c3c81564a9577fea702c77b10f9d85e559d7f91",
+    "apps/kira-space/tests/ui/studio/support/webOnly.ts": "5098aefd61ed332faebf2af4b20bffb69f53d774",
     "apps/kira-space/tests/ui/studio/support/wideTable.ts": "63230c5e69bd0549d234eccf5870c301b583c459",
     "apps/kira-space/tests/ui/studio/support/wireOps.ts": "a209ea1d6ea6d304c1b04055af4c7bac16249b6e",
     "apps/kira-space/tests/ui/studio/tab-filter-state.spec.ts": "6f305f4c90d958ba8b59e067447e6b4cfcc9764b",
@@ -1697,7 +1697,7 @@
     "apps/kira-space/tests/ui/studio/tree.spec.ts": "193d9e8d69c332bb7c46b218e4c2fd219d377af1",
     "apps/kira-space/tests/ui/studio/ui-leftovers-docker-automations.spec.ts": "051717769b1cf0bfcda9bc6c8e71d3729d3536f8",
     "apps/kira-space/tests/ui/studio/view-connection-drop.spec.ts": "06e853e725df4a8700c92afc05f6a069791ef3d7",
-    "apps/kira-space/tests/ui/studio/view-head-band.spec.ts": "0d81c6f45ff34c5299c481b38eac686c5f4fa3ed",
+    "apps/kira-space/tests/ui/studio/view-head-band.spec.ts": "e5b7884e8d257c10911017dbd2359affec89f789",
     "apps/kira-space/tests/ui/studio/workbench.spec.ts": "cc6197a9dd094effc9984a48a4c4bf6dcfbdaf10",
     "apps/kira-space/tests/ui/support/adeV2.ts": "c2545c7a77d1106d8d3472b5074e7355fbdb09ae",
     "apps/kira-space/tests/ui/support/approvalGeometry.ts": "aa677f8189410e5b037a1bdd7ef5ca1880d3d9a3",
@@ -2834,6 +2834,42 @@
       "old": "e3767a284badc63b5c00fe3f5fd6f50c1f97b949",
       "new": "0d81c6f45ff34c5299c481b38eac686c5f4fa3ed",
       "reason": "view head band: the selected row's inset shadow is read on the web only, a GPUI mark has none"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/data-view.spec.ts",
+      "old": "55390902e3c7389a069b8996999d351847a0b776",
+      "new": "df5e3154891c05ba2303e9f9cf9926254f1306d7",
+      "reason": "grid specs: web-only reads move to one support file, and the chosen toggle and the changed diff line are read per driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/mutations.spec.ts",
+      "old": "7cd2727fd61d1f8139c058b032df5f439f63307a",
+      "new": "877c96be1957f3e6853126fc001b9bf9d7fff577",
+      "reason": "grid specs: web-only reads move to one support file, and the chosen toggle and the changed diff line are read per driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/row-coloring.spec.ts",
+      "old": "2f9a68e108938a23917bdc13a344f6f650b6c55c",
+      "new": "e8a1f41938718866ce31999544481898850613ee",
+      "reason": "grid specs: web-only reads move to one support file, and the chosen toggle and the changed diff line are read per driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/inlineColor.ts",
+      "old": "3e18275ec2e88c7d00002631b402e7e606f324b2",
+      "new": null,
+      "reason": "grid specs: web-only reads move to one support file, and the chosen toggle and the changed diff line are read per driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/view-head-band.spec.ts",
+      "old": "0d81c6f45ff34c5299c481b38eac686c5f4fa3ed",
+      "new": "e5b7884e8d257c10911017dbd2359affec89f789",
+      "reason": "grid specs: web-only reads move to one support file, and the chosen toggle and the changed diff line are read per driver"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/webOnly.ts",
+      "old": null,
+      "new": "5098aefd61ed332faebf2af4b20bffb69f53d774",
+      "reason": "grid specs: web-only reads move to one support file, and the chosen toggle and the changed diff line are read per driver"
     }
   ]
 }

@@ -5,13 +5,13 @@ import { IPC } from '../support/ipcChannels';
 import { connectAndExpand } from './support/connect';
 import { postgresCreateArgs } from './support/connectionArgs';
 import { gridCell as gridCellAt } from './support/grid';
-import { inlineColorOf } from './support/inlineColor';
 import {
   BIG_ROWS_PATH,
   bigRowsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
 import { findRow } from './support/tree';
+import { inlineColorOf } from './support/webOnly';
 
 const CONNECTION_ID = 'conn-row-coloring';
 const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Row Coloring DB', 'blue');

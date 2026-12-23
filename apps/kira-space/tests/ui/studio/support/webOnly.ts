@@ -1,5 +1,5 @@
 import { onWeb } from '@workbench/testing/ui/driver/web';
-import { expect, style, type UiLocator, type UiPage, webEval } from '../../fixtures';
+import { expect, part, style, type UiLocator, type UiPage, webEval } from '../../fixtures';
 
 /** The inline colour of a cell; GPUI marks have none, and the computed colour covers them. */
 export async function inlineColorOf(page: UiPage, cell: UiLocator): Promise<string> {
@@ -36,5 +36,27 @@ export async function expectCurrentMatchContrast(page: UiPage): Promise<void> {
 export async function expectShadowOnWeb(page: UiPage, row: UiLocator): Promise<void> {
   await onWeb(page, async () => {
     expect(await style(row, 'box-shadow')).not.toBe('none');
+  });
+}
+
+/** A chosen toggle: the web states `data-state`, a GPUI mark `data-pressed`. */
+export async function expectToggledOn(page: UiPage, toggle: UiLocator): Promise<void> {
+  let web = false;
+  await onWeb(page, async () => {
+    web = true;
+    await expect(toggle).toHaveAttribute('data-state', 'on');
+  });
+  if (!web) await expect(toggle).toHaveAttribute('data-pressed', 'true');
+}
+
+/** Monaco draws the changed line; the native diff states its two texts, which every run reads. */
+export async function expectModifiedLineOnWeb(
+  page: UiPage,
+  diff: UiLocator,
+  hasText: string,
+): Promise<void> {
+  await onWeb(page, async () => {
+    const line = diff.locator(`${part('diff-modified')} ${part('editor-line')}`);
+    await expect(line.filter({ hasText })).toBeVisible();
   });
 }

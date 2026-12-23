@@ -3,13 +3,13 @@ import { expect, part, studioTest as test } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import { connectAndExpand, connectionCreateArgs } from './support/connect';
-import { expectShadowOnWeb } from './support/inlineColor';
 import {
   ORDER_ITEMS_PATH,
   orderItemsFixture,
   postgresConnectionSummary,
 } from './support/postgresFixture';
 import { connectionRow, findRow } from './support/tree';
+import { expectShadowOnWeb } from './support/webOnly';
 
 const CONNECTION_ID = 'conn-band';
 const FIXTURE = orderItemsFixture(CONNECTION_ID);

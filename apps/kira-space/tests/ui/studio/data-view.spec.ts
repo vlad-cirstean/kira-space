@@ -18,7 +18,6 @@ import {
   nullMarker,
   sortIndicators,
 } from './support/grid';
-import { expectCurrentMatchContrast } from './support/inlineColor';
 import type { StudioPortSnapshot } from './support/mockStream';
 import {
   BIG_ROWS_COLUMNS,
@@ -31,6 +30,7 @@ import {
   postgresConnectionSummary,
 } from './support/postgresFixture';
 import { findRow, settleFrames } from './support/tree';
+import { expectCurrentMatchContrast } from './support/webOnly';
 
 // Real captures of app.big_rows and app.nulls_and_unicode, with cursor backreferences ("after:<i>")
 // and a `cancelAfterMs` step racing `adapter:cancel`.
