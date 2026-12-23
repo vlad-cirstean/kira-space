@@ -6,8 +6,8 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Bounds, Context, DragMoveEvent, InteractiveElement as _,
-    IntoElement, MouseButton, MouseDownEvent, ParentElement as _, Pixels, Point, Role,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Window, div,
+    IntoElement, MouseButton, ParentElement as _, Pixels, Point, Role, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Window, div,
 };
 use kira_ade_state::board::shelf::Shelf;
 use kira_core::behaviour::action::AsyncAction;
@@ -22,6 +22,7 @@ use kira_wire::adewire::ShelveTaskArgs;
 use kira_wire::bridge;
 
 use super::PlanView;
+use super::card::menu_on_right_click;
 use super::drag::Dragged;
 use super::model::{Card, PlanModel};
 
@@ -171,13 +172,7 @@ impl PlanView {
                 this.selected = Some(select_task.clone());
                 cx.notify();
             }))
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
-                    cx.stop_propagation();
-                    this.open_card_menu(&menu_task, event.position, window, cx);
-                }),
-            )
+            .on_mouse_down(MouseButton::Right, menu_on_right_click(&menu_task, cx))
             .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))
             .child(mark(
                 "ade-row-lead",

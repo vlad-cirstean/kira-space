@@ -10,9 +10,7 @@ use kira_core::stores::Shared;
 use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::client::{self, Keep};
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::{client, client::Keep, key::Key, query::Query};
 use kira_ui::controls::{
     BadgeVariant, ButtonVariant, ChipVariant, Hue, action_button, badge, branch_chip, colour_chip,
 };
@@ -23,6 +21,7 @@ use kira_wire::adewire::{HostLinkArgs, HostLinkTarget, LinkReading, LinkTextArgs
 use kira_wire::bridge;
 
 use super::PlanView;
+use super::add::watched;
 use super::model::repo_label;
 
 /// What the branch search holds, as the backend reads it once typing pauses.
@@ -103,12 +102,7 @@ impl PlanView {
             let args = LinkTextArgs {
                 text: add.search.settled.clone(),
             };
-            let Ok(key) = Key::new(bridge::ADE_TASK_SERVICE_READ_LINK_TEXT, &(args,)) else {
-                return;
-            };
-            let query = Query::new(&key, Keep::Idle, cx);
-            let subscription = query.observe(cx);
-            add.search.reading = Some((query, subscription));
+            add.search.reading = watched!(bridge::ADE_TASK_SERVICE_READ_LINK_TEXT, &(args,), cx);
         });
     }
 
@@ -126,12 +120,10 @@ impl PlanView {
             url: add.search.settled.clone(),
             task_id: String::new(),
         };
-        let Ok(key) = Key::new(bridge::ADE_TASK_SERVICE_RESOLVE_HOST_LINK, &(args,)) else {
-            return;
-        };
-        let query = Query::new(&key, Keep::Idle, cx);
-        let subscription = query.observe(cx);
-        add.search.target = Some((query, subscription));
+        let target = watched!(bridge::ADE_TASK_SERVICE_RESOLVE_HOST_LINK, &(args,), cx);
+        if let Some(add) = &mut self.add {
+            add.search.target = target;
+        }
     }
 
     fn add_linked(&mut self, cx: &mut Context<Self>) {

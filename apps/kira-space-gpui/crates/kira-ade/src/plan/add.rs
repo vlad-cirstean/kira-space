@@ -17,9 +17,11 @@ use kira_editor::{Editor, EditorEvent, EditorLanguage, EditorOptions};
 use kira_i18n::format;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
-use kira_query::client::{self, Keep};
-use kira_query::key::{Key, Prefix};
-use kira_query::query::Query;
+use kira_query::{
+    client::{self, Keep},
+    key::{Key, Prefix},
+    query::Query,
+};
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{Orientation, field, form_input};
 use kira_ui::overlay::popover::point_popover;
@@ -81,6 +83,18 @@ pub(super) struct AddForm {
     _subscriptions: Vec<Subscription>,
 }
 
+/// A query of `method`, with the subscription that redraws the view on its changes.
+macro_rules! watched {
+    ($method:expr, $args:expr, $cx:expr) => {
+        Key::new($method, $args).ok().map(|key| {
+            let query = Query::new(&key, Keep::Idle, $cx);
+            let subscription = query.observe($cx);
+            (query, subscription)
+        })
+    };
+}
+pub(super) use watched;
+
 /// The menu under a card's add button.
 pub(super) struct CardAdd {
     task_id: String,
@@ -136,11 +150,7 @@ impl PlanView {
             });
             AddTab::New
         };
-        let hosts = Key::new(bridge::HOSTS_SERVICE_LIST, &[]).ok().map(|key| {
-            let query = Query::new(&key, Keep::Idle, cx);
-            let subscription = query.observe(cx);
-            (query, subscription)
-        });
+        let hosts = watched!(bridge::HOSTS_SERVICE_LIST, &[], cx);
         self.adding.reset();
         self.add = Some(Box::new(AddForm {
             at,
@@ -178,13 +188,9 @@ impl PlanView {
         let args = CandidateBranchesArgs {
             code_repo_id: String::new(),
         };
-        let Ok(key) = Key::new(bridge::ADE_TASK_SERVICE_CANDIDATE_BRANCHES, &(args,)) else {
-            return;
-        };
-        let query = Query::new(&key, Keep::Idle, cx);
-        let subscription = query.observe(cx);
+        let listing = watched!(bridge::ADE_TASK_SERVICE_CANDIDATE_BRANCHES, &(args,), cx);
         if let Some(add) = &mut self.add {
-            add.listing = Some((query, subscription));
+            add.listing = listing;
         }
     }
 
@@ -204,12 +210,8 @@ impl PlanView {
             let args = LinkTextArgs {
                 text: typed.clone(),
             };
-            let Ok(key) = Key::new(bridge::ADE_TASK_SERVICE_READ_LINK_TEXT, &(args,)) else {
-                return;
-            };
-            let query = Query::new(&key, Keep::Idle, cx);
-            let subscription = query.observe(cx);
-            add.reading = Some((typed, query, subscription));
+            let reading = watched!(bridge::ADE_TASK_SERVICE_READ_LINK_TEXT, &(args,), cx);
+            add.reading = reading.map(|(query, subscription)| (typed, query, subscription));
             cx.notify();
         });
     }
@@ -354,7 +356,7 @@ impl PlanView {
                     label: repo_label(&repos, id).into(),
                 })
                 .collect();
-            groups.sort_by(|a, b| a.label.to_lowercase().cmp(&b.label.to_lowercase()));
+            groups.sort_by_key(|group| group.label.to_lowercase());
         }
         let mut picks = Vec::new();
         let options = data

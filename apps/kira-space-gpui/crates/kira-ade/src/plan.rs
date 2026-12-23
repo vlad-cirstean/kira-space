@@ -45,10 +45,12 @@ use kira_core::text::t;
 use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::client::{self, Keep};
-use kira_query::error::error_text;
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::{
+    client::{self, Keep},
+    error::error_text,
+    key::Key,
+    query::Query,
+};
 use kira_ui::controls::{ButtonSize, action_button};
 use kira_ui::overlay::{ToastData, ToastKind, tooltip_card};
 use kira_ui::tokens::colours;
@@ -272,7 +274,7 @@ impl PlanView {
                 .data
                 .map_or(&[], |r| r.history.as_slice()),
             change_requests: &change_requests,
-            requests: requests.as_deref(),
+            requests,
             approval_tasks: &approval_tasks,
             repos: queries
                 .repos

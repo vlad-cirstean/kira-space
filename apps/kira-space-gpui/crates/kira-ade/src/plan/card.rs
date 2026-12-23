@@ -68,14 +68,7 @@ impl PlanView {
         let body = body
             .id(SharedString::from(format!("ade-card-{task_id}")))
             .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()));
-        let menu_task = task_id.clone();
-        let body = body.on_mouse_down(
-            MouseButton::Right,
-            cx.listener(move |this, event: &MouseDownEvent, window, cx| {
-                cx.stop_propagation();
-                this.open_card_menu(&menu_task, event.position, window, cx);
-            }),
-        );
+        let body = body.on_mouse_down(MouseButton::Right, menu_on_right_click(&task_id, cx));
         let mut card_mark = mark("ade-card", body).data("task-id", task_id.clone());
         if selected {
             card_mark = card_mark.data("current", "true");
@@ -250,4 +243,17 @@ fn chip(testid: &'static str, kind: WaitKind, cx: &App) -> impl IntoElement + us
         .attr("kind", kind.name())
         .attr("tone", tone)
         .label(keyed(kind.label_key(), cx))
+}
+
+type RightClick = dyn Fn(&MouseDownEvent, &mut gpui::Window, &mut gpui::App);
+
+/// Opens the task's menu at the pointer.
+pub(super) fn menu_on_right_click(task_id: &str, cx: &mut Context<PlanView>) -> Box<RightClick> {
+    let task_id = task_id.to_string();
+    Box::new(
+        cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+            cx.stop_propagation();
+            this.open_card_menu(&task_id, event.position, window, cx);
+        }),
+    )
 }

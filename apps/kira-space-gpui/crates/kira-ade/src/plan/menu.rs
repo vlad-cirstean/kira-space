@@ -86,6 +86,21 @@ fn radio(
     }))
 }
 
+/// A menu action whose write takes its arguments from the board as it is when pressed.
+fn from_board<T: 'static, E: 'static, C>(
+    text: fn(&E) -> String,
+    build: impl Fn(&Board, &Context<PlanView>) -> C + 'static,
+) -> impl Fn(&mut PlanView, WindowId, &mut Context<PlanView>) + 'static
+where
+    C: IntoFuture<Output = Result<T, E>, IntoFuture: 'static> + 'static,
+{
+    move |this, window, cx| {
+        let Some(board) = this.board(cx) else { return };
+        let call = build(&board, cx);
+        this.send(call, text, window, cx);
+    }
+}
+
 fn submenu(id: &'static str, label: String, items: Vec<MenuItem>) -> MenuItem {
     MenuItem::Submenu {
         entry: entry(id, label),
@@ -425,12 +440,11 @@ impl PlanView {
                     to.view,
                     to.window,
                     entry(id, t(cx, label, &[])),
-                    move |this, window, cx| {
-                        let Some(board) = this.board(cx) else { return };
-                        let args = shift_args(&board.plan, &today, &[task_id.clone()], day);
-                        let call = client::call(bridge::ADE_TASK_SERVICE_SET_PLAN, (args,), cx);
-                        this.send(call, error_text, window, cx);
-                    },
+                    from_board(error_text, move |board, cx| {
+                        let args =
+                            shift_args(&board.plan, &today, std::slice::from_ref(&task_id), day);
+                        client::call(bridge::ADE_TASK_SERVICE_SET_PLAN, (args,), cx)
+                    }),
                 )
             })
             .collect();
@@ -620,17 +634,15 @@ impl PlanView {
             to.view,
             to.window,
             entry(id, t(cx, label, &[])),
-            move |this, window, cx| {
-                let Some(board) = this.board(cx) else { return };
-                let before_id = shelf_ids(&board, shelf).first().cloned();
+            from_board(error_text, move |board, cx| {
+                let before_id = shelf_ids(board, shelf).first().cloned();
                 let args = ShelveTaskArgs {
                     task_id: task_id.clone(),
                     shelf: shelf.name().to_string(),
                     before_id: before_id.unwrap_or_default(),
                 };
-                let call = client::call(bridge::ADE_TASK_SERVICE_SHELVE_TASK, (args,), cx);
-                this.send(call, error_text, window, cx);
-            },
+                client::call(bridge::ADE_TASK_SERVICE_SHELVE_TASK, (args,), cx)
+            }),
         )
     }
 

@@ -2,21 +2,22 @@
 
 use std::time::Duration;
 
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
-    Role, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
+    Role, StatefulInteractiveElement as _, Styled as _, Subscription, Window, div,
+    prelude::FluentBuilder as _, px,
 };
 use gpui_component::input::{InputEvent, InputState};
-use kira_core::behaviour::action::AsyncAction;
-use kira_core::text::t;
+use kira_core::{behaviour::action::AsyncAction, text::t};
 use kira_i18n::messages::catalog::{common, space};
 use kira_query::client;
-use kira_ui::controls::{ButtonVariant, action_button};
-use kira_ui::forms::form_input;
-use kira_ui::timer::Debounce;
-use kira_ui::tokens::colours;
-use kira_ui::{mark, text};
+use kira_ui::{
+    controls::{ButtonVariant, action_button},
+    forms::form_input,
+    mark, text,
+    timer::Debounce,
+    tokens::colours,
+};
 use kira_wire::adewire::CaptureTaskArgs;
 use kira_wire::bridge;
 
