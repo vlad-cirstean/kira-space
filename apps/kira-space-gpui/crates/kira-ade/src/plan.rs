@@ -1,7 +1,10 @@
 //! The Plan: day bands of task cards, over the board and the reads around it.
 
+mod fold;
 mod model;
 mod row;
+
+use fold::FoldToggle;
 
 use std::collections::{HashMap, HashSet};
 
@@ -23,7 +26,7 @@ use kira_query::client::{self, Keep};
 use kira_query::error::error_text;
 use kira_query::key::Key;
 use kira_query::query::Query;
-use kira_ui::controls::{BadgeVariant, ButtonSize, ButtonVariant, action_button, badge};
+use kira_ui::controls::{BadgeVariant, ButtonSize, action_button, badge};
 use kira_ui::overlay::{ToastData, ToastKind, tooltip, tooltip_card};
 use kira_ui::tokens::colours;
 use kira_ui::{mark, text};
@@ -344,73 +347,7 @@ impl PlanView {
         let task_id = card.task_id.clone();
         let selected = self.selected.as_deref() == Some(&task_id);
         let open = self.unfolded.contains(&task_id);
-        let head = {
-            let task_id = task_id.clone();
-            div()
-                .id(SharedString::from(format!("ade-card-head-{task_id}")))
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap_2()
-                .px_2()
-                .h(px(28.))
-                .cursor_pointer()
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.selected = Some(task_id.clone());
-                    cx.notify();
-                }))
-                .when(!card.key.is_empty(), |head| {
-                    head.child(mark(
-                        "ade-task-key",
-                        div()
-                            .text_color(colours::FG_MUTED.hsla())
-                            .child(text(card.key.clone())),
-                    ))
-                })
-                .child(mark(
-                    "ade-card-title",
-                    div()
-                        .id(SharedString::from(format!(
-                            "ade-card-title-{}",
-                            card.task_id
-                        )))
-                        .flex_1()
-                        .truncate()
-                        .tooltip(tooltip(card.title.clone(), None))
-                        .child(text(card.title.clone())),
-                ))
-                .when(!card.estimate.is_empty(), |head| {
-                    head.child(mark(
-                        "ade-card-est",
-                        div().child(text(card.estimate.clone())),
-                    ))
-                })
-        };
-        let chips = card.chips.iter().enumerate().map(|(i, kind)| {
-            let testid = if i == 0 {
-                "ade-task-status"
-            } else {
-                "ade-task-status-extra"
-            };
-            chip(testid, *kind, cx)
-        });
-        let status = div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .gap_2()
-            .px_2()
-            .children(chips)
-            .when(card.more_chips > 0, |status| {
-                status.child(badge("ade-task-status-more").label(format!("+{}", card.more_chips)))
-            })
-            .child(mark(
-                "ade-card-meta",
-                div()
-                    .flex_1()
-                    .text_color(colours::FG_SUBTLE.hsla())
-                    .child(text(card.meta.clone())),
-            ));
+        let head = self.card_head(card, cx);
         let rows = card
             .rows
             .iter()
@@ -424,13 +361,9 @@ impl PlanView {
             } else {
                 more_label(card.hidden_rows, cx)
             };
-            action_button("ade-branch-fold")
-                .label(label)
-                .variant(ButtonVariant::Link)
-                .focus_key(format!("ade-branch-fold-{task_id}"))
-                .on_press(move |_, cx| {
-                    view.update(cx, |this, cx| this.toggle_fold(&task_id, cx));
-                })
+            FoldToggle::new(task_id.clone(), open, label, move |_, cx| {
+                view.update(cx, |this, cx| this.toggle_fold(&task_id, cx));
+            })
         });
         let body = div()
             .flex()
@@ -443,8 +376,7 @@ impl PlanView {
                 colours::BORDER.hsla()
             })
             .bg(colours::BG_ELEVATED.hsla())
-            .child(mark("ade-card-head", head))
-            .child(status)
+            .child(head)
             .children(rows)
             .children(fold);
         let mut card_mark = mark("ade-card", body).data("task-id", task_id.clone());
@@ -452,6 +384,108 @@ impl PlanView {
             card_mark = card_mark.data("selected", "true").data("current", "true");
         }
         mark("ade-task", card_mark).data("task-id", task_id)
+    }
+
+    /// Two lines: the title and key, then the status cell, schedule and estimate.
+    fn card_head(&self, card: &Card, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let task_id = card.task_id.clone();
+        let title = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_2()
+            .child(mark(
+                "ade-card-title",
+                div()
+                    .id(SharedString::from(format!(
+                        "ade-card-title-{}",
+                        card.task_id
+                    )))
+                    .flex_1()
+                    .truncate()
+                    .tooltip(tooltip(card.title.clone(), None))
+                    .child(text(card.title.clone())),
+            ))
+            .when(!card.key.is_empty(), |line| {
+                line.child(mark(
+                    "ade-task-key",
+                    div()
+                        .text_color(colours::FG_MUTED.hsla())
+                        .child(text(card.key.clone())),
+                ))
+            });
+        let chips = card.chips.iter().enumerate().map(|(i, kind)| {
+            let testid = if i == 0 {
+                "ade-task-status"
+            } else {
+                "ade-task-status-extra"
+            };
+            chip(testid, *kind, cx)
+        });
+        let cell = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_1()
+            .when(!card.step.is_empty(), |cell| {
+                cell.child(mark("ade-task-step", div().child(text(card.step.clone()))))
+            })
+            .children(chips)
+            .when(card.chips.is_empty() && card.parked, |cell| {
+                cell.child(
+                    badge("ade-task-status")
+                        .attr("kind", "parked")
+                        .attr("tone", "")
+                        .label(t(cx, space::ADE_BOARD_NO_TRACKING_LABEL, &[])),
+                )
+            })
+            .when(card.more_chips > 0, |cell| {
+                cell.child(badge("ade-task-status-more").label(format!("+{}", card.more_chips)))
+            });
+        let second = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_2()
+            .child(mark("ade-status-cell", cell))
+            .child(mark(
+                "ade-card-meta",
+                div()
+                    .flex_1()
+                    .truncate()
+                    .text_color(colours::FG_SUBTLE.hsla())
+                    .child(text(card.meta.clone())),
+            ))
+            .when(!card.estimate.is_empty(), |line| {
+                line.child(mark(
+                    "ade-card-est",
+                    div().child(text(card.estimate.clone())),
+                ))
+            });
+        let head = div()
+            .id(SharedString::from(format!("ade-card-head-{task_id}")))
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_2()
+            .px_2()
+            .h(px(44.))
+            .cursor_pointer()
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.selected = Some(task_id.clone());
+                cx.notify();
+            }))
+            .child(mark("ade-row-lead", div().flex_none().w(px(24.))))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .min_w_0()
+                    .child(title)
+                    .child(second),
+            );
+        mark("ade-card-head", head)
     }
 
     fn band(&self, band: &BandModel, cx: &mut Context<Self>) -> impl IntoElement + use<> {

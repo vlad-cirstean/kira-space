@@ -31,6 +31,9 @@ pub(super) struct Card {
     pub(super) key: String,
     pub(super) meta: String,
     pub(super) estimate: String,
+    /// The step the agent is on, empty when it named none.
+    pub(super) step: String,
+    pub(super) parked: bool,
     pub(super) chips: Vec<WaitKind>,
     pub(super) more_chips: usize,
     pub(super) rows: Vec<BranchLine>,
@@ -233,6 +236,7 @@ impl Cards<'_> {
         let (rows, hidden_rows) = self.rows(task_id, cx);
         let waits = self.waits.get(task_id).map(Vec::as_slice);
         let (chips, more_chips) = status_kinds(waits.unwrap_or_default(), MAX_CHIPS);
+        let task = self.timeline.graph.by_task.get(task_id);
         Some(Card {
             task_id: task_id.to_string(),
             title: self.title(task_id, cx),
@@ -250,6 +254,8 @@ impl Cards<'_> {
                 .by_task
                 .get(task_id)
                 .map_or_else(String::new, |task| task.est.clone()),
+            step: task.map_or_else(String::new, |task| task.step.clone()),
+            parked: task.is_some_and(|task| task.kind == "parked"),
             chips,
             more_chips,
             rows,
