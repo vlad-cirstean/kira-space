@@ -339,6 +339,8 @@ impl Editor {
                         .text_color(kira_ui::mark::unseen())
                         .child(kira_ui::mark::text(line));
                     shown.push((at.origin, mark("editor-line", line).into_any_element()));
+                    // The gutter's number, which the library paints too.
+                    kira_ui::mark::painted(&(row + 1).to_string());
                 }
                 for (at, range) in matches.iter().enumerate() {
                     let Some(found) = state.range_to_bounds(range) else {
