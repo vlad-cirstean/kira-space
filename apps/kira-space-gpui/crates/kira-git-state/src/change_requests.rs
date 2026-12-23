@@ -8,12 +8,11 @@ use std::time::Duration;
 
 use gpui::{Context, Entity, Subscription, Task};
 use kira_core::timer::Debounce;
-use kira_query::hub;
 use kira_wire::gitrpc::{self, ChangeRequestLookup, ChangeRequestRecord, HostStatus};
 use kira_wire::{channels, githost};
 
 use crate::client::GitWindow;
-use crate::scope::{on_repo_changed, request};
+use crate::scope::{on_repo_changed, on_repo_event, request};
 use crate::store::CommitStore;
 
 const CONCURRENCY: usize = 6;
@@ -83,18 +82,15 @@ impl ChangeRequests {
                 _ => {}
             },
         );
-        let this = cx.weak_entity();
-        let settings = hub::subscribe(channels::GIT_REPO_SETTINGS_CHANGED, cx, move |push, cx| {
-            let Ok(event) = push.payload else {
-                return;
-            };
-            this.update(cx, |this: &mut Self, cx| {
-                if this.repo_id.as_deref() == Some(&event.repo_id) {
-                    this.provider_changed(event.settings.kira_space_git_host_provider, cx);
-                }
-            })
-            .ok();
-        });
+        let settings = on_repo_event(
+            channels::GIT_REPO_SETTINGS_CHANGED,
+            cx,
+            |this: &Self| this.repo_id.as_deref(),
+            |event| &event.repo_id,
+            |this, event, cx| {
+                this.provider_changed(event.settings.kira_space_git_host_provider, cx);
+            },
+        );
         Self {
             window,
             repo_id: None,

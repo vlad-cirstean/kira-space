@@ -1,13 +1,12 @@
 //! The stash list and the changes of the selected entry.
 
 use gpui::{Context, Entity, Subscription, Task};
-use kira_core::log;
 use kira_wire::gitrpc;
 use kira_wire::porcelain::{FileChange, StashEntry};
 
 use crate::client::GitWindow;
 use crate::files::FileCursor;
-use crate::scope::{on_repo_changed, request};
+use crate::scope::{follows_refs, listing, on_refs_changed, request};
 
 pub struct Stashes {
     window: Entity<GitWindow>,
@@ -22,17 +21,11 @@ pub struct Stashes {
     _changed: Subscription,
 }
 
+follows_refs!(Stashes);
+
 impl Stashes {
     pub fn new(window: Entity<GitWindow>, cx: &mut Context<Self>) -> Self {
-        let changed = on_repo_changed(
-            cx,
-            |this: &Self| this.repo_id.as_deref(),
-            |this, kind, cx| {
-                if kind == "refsChanged" {
-                    this.reload(cx);
-                }
-            },
-        );
+        let changed = on_refs_changed(cx);
         Self {
             window,
             repo_id: None,
@@ -95,16 +88,15 @@ impl Stashes {
             gitrpc::StashListParams { repo_id },
             cx
         );
-        self.loading = Some(cx.spawn(async move |this, cx| match call.await {
-            Ok(listed) => {
-                this.update(cx, |this, cx| {
-                    this.entries = listed.entries;
-                    cx.notify();
-                })
-                .ok();
-            }
-            Err(error) => log::warn("gitStash", "stash.list failed", Some(&error)),
-        }));
+        self.loading = Some(listing(
+            call,
+            cx,
+            "gitStash",
+            "stash.list failed",
+            |this: &mut Self, listed| {
+                this.entries = listed.entries;
+            },
+        ));
     }
 
     pub fn select(&mut self, sha: Option<String>, cx: &mut Context<Self>) {

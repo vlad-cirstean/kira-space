@@ -34,6 +34,8 @@ pub mod selection;
 pub mod session;
 pub mod stash;
 pub mod store;
+#[cfg(test)]
+mod testing;
 pub mod view_state;
 pub mod working;
 pub mod worktrees;

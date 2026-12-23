@@ -8,7 +8,6 @@ use kira_core::text::t;
 use kira_i18n::Arg;
 use kira_i18n::format::join_sentences;
 use kira_i18n::messages::catalog::git;
-use kira_query::hub;
 use kira_wire::channels;
 use kira_wire::gitclient::HeadState;
 use kira_wire::gitpreflight::{
@@ -27,7 +26,7 @@ use crate::notice::{
 use crate::operation::can_run_op;
 use crate::refs::Refs;
 use crate::repo_settings::RepoSettings;
-use crate::scope::{Done, finish, on_repo_changed, request};
+use crate::scope::{Done, finish, on_repo_changed, on_repo_event, request};
 
 /// The one question an operation may wait on.
 struct Slot<P, R> {
@@ -585,33 +584,25 @@ impl Ops {
                 }
             },
         );
-        let this = cx.weak_entity();
-        let progress = hub::subscribe(channels::GIT_REMOTE_PROGRESS, cx, move |push, cx| {
-            let Ok(event) = push.payload else {
-                return;
-            };
-            this.update(cx, |this: &mut Self, cx| {
-                if this.repo_id.as_deref() == Some(&event.repo_id)
-                    && this.active_remote_op.is_some()
-                {
+        let progress = on_repo_event(
+            channels::GIT_REMOTE_PROGRESS,
+            cx,
+            |this: &Self| this.repo_id.as_deref(),
+            |event| &event.repo_id,
+            |this, event, cx| {
+                if this.active_remote_op.is_some() {
                     this.remote_progress = Some(event);
                     cx.notify();
                 }
-            })
-            .ok();
-        });
-        let this = cx.weak_entity();
-        let auto_fetch = hub::subscribe(channels::GIT_AUTO_FETCH_CHANGED, cx, move |push, cx| {
-            let Ok(event) = push.payload else {
-                return;
-            };
-            this.update(cx, |this: &mut Self, cx| {
-                if this.repo_id.as_deref() == Some(&event.repo_id) {
-                    this.set_auto_fetch(event.auto_fetch, cx);
-                }
-            })
-            .ok();
-        });
+            },
+        );
+        let auto_fetch = on_repo_event(
+            channels::GIT_AUTO_FETCH_CHANGED,
+            cx,
+            |this: &Self| this.repo_id.as_deref(),
+            |event| &event.repo_id,
+            |this, event, cx| this.set_auto_fetch(event.auto_fetch, cx),
+        );
         Self {
             window,
             refs,
@@ -877,22 +868,33 @@ impl Ops {
         announce: impl FnOnce(&App) -> String + 'static,
         cx: &mut Context<Self>,
     ) -> Done<OpResult> {
+        self.run_started(action, cx, async move |flow, cx| {
+            let result = flow.op(op, cx).await?;
+            let after = After::from(result.clone());
+            flow.apply(cx, &after);
+            if after.ok {
+                flow.say(cx, announce);
+            } else {
+                flow.fail(cx, action, after.error, true, false);
+            }
+            Ok(result)
+        })
+    }
+
+    /// Runs a write that answers with a result; a rejected call answers with a failed one.
+    fn run_started(
+        &mut self,
+        action: OpAction,
+        cx: &mut Context<Self>,
+        run: impl AsyncFnOnce(&Flow, &mut AsyncApp) -> Result<OpResult, CallError> + 'static,
+    ) -> Done<OpResult> {
         let flow = match self.start(action, cx) {
             Ok(flow) => flow,
             Err(result) => return finish(Task::ready(*result), cx),
         };
         let task = cx.spawn(async move |_, cx| {
-            let result = match flow.op(op, cx).await {
-                Ok(result) => {
-                    let after = After::from(result.clone());
-                    flow.apply(cx, &after);
-                    if after.ok {
-                        flow.say(cx, announce);
-                    } else {
-                        flow.fail(cx, action, after.error, true, false);
-                    }
-                    result
-                }
+            let result = match run(&flow, cx).await {
+                Ok(result) => result,
                 Err(error) => {
                     flow.rejected(cx, action, &error, false);
                     flow.update(cx, |ops, cx| ops.failed_result(error_text(&error), cx))
@@ -972,23 +974,9 @@ impl Ops {
     }
 
     pub fn run_stash_push(&mut self, push: StashPush, cx: &mut Context<Self>) -> Done<OpResult> {
-        let flow = match self.start(OpAction::Stash, cx) {
-            Ok(flow) => flow,
-            Err(result) => return finish(Task::ready(*result), cx),
-        };
-        let task = cx.spawn(async move |_, cx| {
-            let result = match stash_push(&flow, push, cx).await {
-                Ok(result) => result,
-                Err(error) => {
-                    flow.rejected(cx, OpAction::Stash, &error, false);
-                    flow.update(cx, |ops, cx| ops.failed_result(error_text(&error), cx))
-                        .unwrap_or_default()
-                }
-            };
-            flow.release(cx);
-            result
-        });
-        finish(task, cx)
+        self.run_started(OpAction::Stash, cx, async move |flow, cx| {
+            stash_push(flow, push, cx).await
+        })
     }
 
     pub fn run_stash_apply(
@@ -1385,29 +1373,13 @@ impl Ops {
         strategy: Option<gitpreflight::PullStrategy>,
         cx: &mut Context<Self>,
     ) -> Done<()> {
-        let flow = self.flow(cx).filter(|_| !self.busy);
-        let task = cx.spawn(async move |_, cx| {
-            let Some(flow) = flow else {
-                return;
-            };
-            if let Err(error) = pull(&flow, remote, branch, strategy, cx).await {
-                flow.rejected(cx, OpAction::Pull, &error, false);
-            }
-        });
-        finish(task, cx)
+        self.run_transfer(OpAction::Pull, cx, async move |flow, cx| {
+            pull(flow, remote, branch, strategy, cx).await
+        })
     }
 
     pub fn run_push(&mut self, remote: String, branch: String, cx: &mut Context<Self>) -> Done<()> {
-        let flow = self.flow(cx).filter(|_| !self.busy);
-        let task = cx.spawn(async move |_, cx| {
-            let Some(flow) = flow else {
-                return;
-            };
-            if let Err(error) = push(&flow, remote, branch, cx).await {
-                flow.rejected(cx, OpAction::Push, &error, false);
-            }
-        });
-        finish(task, cx)
+        self.run_push_like(OpAction::Push, remote, branch, cx, push)
     }
 
     /// Always asks first; the push carries the tip the question showed.
@@ -1417,13 +1389,50 @@ impl Ops {
         branch: String,
         cx: &mut Context<Self>,
     ) -> Done<()> {
+        self.run_push_like(OpAction::ForcePush, remote, branch, cx, force_push)
+    }
+
+    /// Runs `push` on a fresh preflight, unless the repository was left while it ran.
+    fn run_push_like(
+        &mut self,
+        action: OpAction,
+        remote: String,
+        branch: String,
+        cx: &mut Context<Self>,
+        push: impl AsyncFnOnce(
+            &Flow,
+            String,
+            String,
+            gitpreflight::PushPreflight,
+            &mut AsyncApp,
+        ) -> Result<(), CallError>
+        + 'static,
+    ) -> Done<()> {
+        self.run_transfer(action, cx, async move |flow, cx| {
+            let preflight = flow
+                .push_preflight(branch.clone(), remote.clone(), cx)
+                .await?;
+            if !flow.current(cx) {
+                return Ok(());
+            }
+            push(flow, remote, branch, preflight, cx).await
+        })
+    }
+
+    /// Runs a remote operation unless another write holds the repository.
+    fn run_transfer(
+        &mut self,
+        action: OpAction,
+        cx: &mut Context<Self>,
+        run: impl AsyncFnOnce(&Flow, &mut AsyncApp) -> Result<(), CallError> + 'static,
+    ) -> Done<()> {
         let flow = self.flow(cx).filter(|_| !self.busy);
         let task = cx.spawn(async move |_, cx| {
             let Some(flow) = flow else {
                 return;
             };
-            if let Err(error) = force_push(&flow, remote, branch, cx).await {
-                flow.rejected(cx, OpAction::ForcePush, &error, false);
+            if let Err(error) = run(&flow, cx).await {
+                flow.rejected(cx, action, &error, false);
             }
         });
         finish(task, cx)
@@ -1706,14 +1715,9 @@ async fn push(
     flow: &Flow,
     remote: String,
     branch: String,
+    preflight: gitpreflight::PushPreflight,
     cx: &mut AsyncApp,
 ) -> Result<(), CallError> {
-    let preflight = flow
-        .push_preflight(branch.clone(), remote.clone(), cx)
-        .await?;
-    if !flow.current(cx) {
-        return Ok(());
-    }
     let params = RemoteRunParams {
         branch: branch.clone(),
         set_upstream: preflight.would_set_upstream,
@@ -1738,14 +1742,9 @@ async fn force_push(
     flow: &Flow,
     remote: String,
     branch: String,
+    preflight: gitpreflight::PushPreflight,
     cx: &mut AsyncApp,
 ) -> Result<(), CallError> {
-    let preflight = flow
-        .push_preflight(branch.clone(), remote.clone(), cx)
-        .await?;
-    if !flow.current(cx) {
-        return Ok(());
-    }
     let expected_remote_tip = preflight.remote_tip.clone();
     let question = PendingForcePush {
         remote: remote.clone(),

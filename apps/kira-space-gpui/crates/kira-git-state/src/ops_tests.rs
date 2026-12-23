@@ -112,24 +112,33 @@ fn ran(fake: &Fake) -> Vec<String> {
         .collect()
 }
 
+fn meets_dirty_tree(fake: &Fake) {
+    fake.on(bridge::GIT_SERVICE_REMOTE_PULL_PREFLIGHT, |_| {
+        Ok(dirty_pull())
+    });
+}
+
 fn announcement(h: &Harness, cx: &mut TestAppContext) -> String {
     h.ops.read_with(cx, |ops, _| ops.announcement().to_owned())
 }
 
-#[gpui::test]
-async fn a_carry_that_stashed_nothing_leaves_the_users_stash(cx: &mut TestAppContext) {
-    let h = start(cx, |fake| {
-        fake.on(bridge::GIT_SERVICE_REMOTE_PULL_PREFLIGHT, |_| {
-            Ok(dirty_pull())
-        });
-        stash_listings(fake, vec![vec![stash("theirs")]]);
-    });
+/// Pulls `origin/main` and agrees to stash the dirty tree first.
+fn pull_after_stashing(h: &Harness, cx: &mut TestAppContext) {
     h.ops.update(cx, |ops, cx| {
         ops.run_pull("origin".into(), "main".into(), None, cx)
     });
     cx.run_until_parked();
     h.ops.update(cx, |ops, cx| ops.resolve_pull(true, cx));
     cx.run_until_parked();
+}
+
+#[gpui::test]
+async fn a_carry_that_stashed_nothing_leaves_the_users_stash(cx: &mut TestAppContext) {
+    let h = start(cx, |fake| {
+        meets_dirty_tree(fake);
+        stash_listings(fake, vec![vec![stash("theirs")]]);
+    });
+    pull_after_stashing(&h, cx);
     assert_eq!(ran(&h.fake), ["stashPush"]);
     assert_eq!(announcement(&h, cx), "Pulled origin/main (merge)");
     assert!(!h.ops.read_with(cx, |ops, _| ops.busy()));
@@ -138,9 +147,7 @@ async fn a_carry_that_stashed_nothing_leaves_the_users_stash(cx: &mut TestAppCon
 #[gpui::test]
 async fn a_refused_index_restore_is_retried_once_without_it(cx: &mut TestAppContext) {
     let h = start(cx, |fake| {
-        fake.on(bridge::GIT_SERVICE_REMOTE_PULL_PREFLIGHT, |_| {
-            Ok(dirty_pull())
-        });
+        meets_dirty_tree(fake);
         stash_listings(fake, vec![vec![], vec![stash("carried")]]);
         let pops = Mutex::new(0);
         fake.on(bridge::GIT_SERVICE_OP_RUN, move |(args,)| {
@@ -157,12 +164,7 @@ async fn a_refused_index_restore_is_retried_once_without_it(cx: &mut TestAppCont
             })
         });
     });
-    h.ops.update(cx, |ops, cx| {
-        ops.run_pull("origin".into(), "main".into(), None, cx)
-    });
-    cx.run_until_parked();
-    h.ops.update(cx, |ops, cx| ops.resolve_pull(true, cx));
-    cx.run_until_parked();
+    pull_after_stashing(&h, cx);
     assert_eq!(ran(&h.fake), ["stashPush", "stashPop", "stashPop"]);
     let said = announcement(&h, cx);
     assert!(said.contains("Pulled origin/main (merge)"), "{said}");
@@ -172,9 +174,7 @@ async fn a_refused_index_restore_is_retried_once_without_it(cx: &mut TestAppCont
 #[gpui::test]
 async fn a_rejected_pull_after_a_stash_says_the_changes_are_stashed(cx: &mut TestAppContext) {
     let h = start(cx, |fake| {
-        fake.on(bridge::GIT_SERVICE_REMOTE_PULL_PREFLIGHT, |_| {
-            Ok(dirty_pull())
-        });
+        meets_dirty_tree(fake);
         stash_listings(fake, vec![vec![]]);
         fake.on(bridge::GIT_SERVICE_REMOTE_RUN, |_| {
             Err::<RemoteOpResult, _>(WireError {
@@ -184,12 +184,7 @@ async fn a_rejected_pull_after_a_stash_says_the_changes_are_stashed(cx: &mut Tes
             })
         });
     });
-    h.ops.update(cx, |ops, cx| {
-        ops.run_pull("origin".into(), "main".into(), None, cx)
-    });
-    cx.run_until_parked();
-    h.ops.update(cx, |ops, cx| ops.resolve_pull(true, cx));
-    cx.run_until_parked();
+    pull_after_stashing(&h, cx);
     let said = announcement(&h, cx);
     assert!(said.contains("Couldn’t pull."), "{said}");
     assert!(said.contains("socket closed"), "{said}");

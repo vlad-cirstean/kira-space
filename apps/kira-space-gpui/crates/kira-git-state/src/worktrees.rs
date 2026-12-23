@@ -2,13 +2,12 @@
 
 use gpui::{Context, Entity, Subscription, Task};
 use kira_backend::CallError;
-use kira_core::log;
 use kira_wire::gitpreflight::{WorktreeAddPreflight, WorktreeRemovePreflight};
 use kira_wire::gitrpc;
 use kira_wire::gitsession::WorktreeEntry;
 
 use crate::client::GitWindow;
-use crate::scope::{on_repo_changed, request};
+use crate::scope::{RepoListing, follows_refs, listing, on_refs_changed, request};
 use crate::worktree::order_worktrees;
 
 pub struct Worktrees {
@@ -19,35 +18,33 @@ pub struct Worktrees {
     _changed: Subscription,
 }
 
+follows_refs!(Worktrees);
+
+impl RepoListing for Worktrees {
+    fn repo_slot(&mut self) -> &mut Option<String> {
+        &mut self.repo_id
+    }
+
+    fn forget(&mut self) {
+        self.loading = None;
+        self.entries.clear();
+    }
+}
+
 impl Worktrees {
     pub fn new(window: Entity<GitWindow>, cx: &mut Context<Self>) -> Self {
-        let changed = on_repo_changed(
-            cx,
-            |this: &Self| this.repo_id.as_deref(),
-            |this, kind, cx| {
-                if kind == "refsChanged" {
-                    this.reload(cx);
-                }
-            },
-        );
+        let changed = on_refs_changed(cx);
         Self {
             window,
             repo_id: None,
-            entries: Vec::new(),
             loading: None,
+            entries: Vec::new(),
             _changed: changed,
         }
     }
 
     pub fn set_repo_id(&mut self, repo_id: Option<String>, cx: &mut Context<Self>) {
-        self.repo_id = repo_id;
-        if self.repo_id.is_some() {
-            self.reload(cx);
-        } else {
-            self.loading = None;
-            self.entries.clear();
-            cx.notify();
-        }
+        self.follow_repo(repo_id, cx);
     }
 
     /// Current first, then main, then by path.
@@ -66,17 +63,16 @@ impl Worktrees {
             gitrpc::WorktreeListParams { repo_id },
             cx
         );
-        self.loading = Some(cx.spawn(async move |this, cx| match call.await {
-            Ok(mut listed) => {
+        self.loading = Some(listing(
+            call,
+            cx,
+            "gitWorktrees",
+            "worktree.list failed",
+            |this: &mut Self, mut listed| {
                 order_worktrees(&mut listed.worktrees);
-                this.update(cx, |this, cx| {
-                    this.entries = listed.worktrees;
-                    cx.notify();
-                })
-                .ok();
-            }
-            Err(error) => log::warn("gitWorktrees", "worktree.list failed", Some(&error)),
-        }));
+                this.entries = listed.worktrees;
+            },
+        ));
     }
 
     /// `params.repo_id` is filled in here.

@@ -9,7 +9,7 @@ use kira_wire::gitrpc;
 use kira_wire::gitsession::CommentEntry;
 
 use crate::client::GitWindow;
-use crate::scope::{on_repo_changed, request};
+use crate::scope::{follows_refs, on_refs_changed, reading, request};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Target {
@@ -34,17 +34,14 @@ pub struct ReviewComments {
 
 impl EventEmitter<Announced> for ReviewComments {}
 
+follows_refs!(ReviewComments, |this| this
+    .target
+    .as_ref()
+    .map(|t| t.repo_id.as_str()));
+
 impl ReviewComments {
     pub fn new(window: Entity<GitWindow>, cx: &mut Context<Self>) -> Self {
-        let changed = on_repo_changed(
-            cx,
-            |this: &Self| this.target.as_ref().map(|t| t.repo_id.as_str()),
-            |this, kind, cx| {
-                if kind == "refsChanged" {
-                    this.reload(cx);
-                }
-            },
-        );
+        let changed = on_refs_changed(cx);
         Self {
             window,
             target: None,
@@ -100,12 +97,12 @@ impl ReviewComments {
     }
 
     pub fn reload(&mut self, cx: &mut Context<Self>) {
-        let Some(target) = self.target.clone() else {
+        let Some(Target { repo_id, branch }) = self.target.clone() else {
             return;
         };
         let params = gitrpc::ReviewCommentListParams {
-            repo_id: target.repo_id,
-            branch: target.branch,
+            repo_id,
+            branch,
             at: String::new(),
         };
         let call = request!(
@@ -115,17 +112,12 @@ impl ReviewComments {
             params,
             cx
         );
-        self.loading = Some(cx.spawn(async move |this, cx| {
-            let read = call.await;
-            this.update(cx, |this, cx| {
-                this.loading = None;
-                match read {
-                    Ok(read) => this.comments = read.comments,
-                    Err(error) => this.load_error = Some(error.to_string()),
-                }
-                cx.notify();
-            })
-            .ok();
+        self.loading = Some(reading(call, cx, |this: &mut Self, read, _| {
+            this.loading = None;
+            match read {
+                Ok(read) => this.comments = read.comments,
+                Err(error) => this.load_error = Some(error),
+            }
         }));
     }
 

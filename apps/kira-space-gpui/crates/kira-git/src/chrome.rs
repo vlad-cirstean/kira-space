@@ -5,10 +5,11 @@ use kira_core::text::t;
 use kira_git_state::graph_view::Loading;
 use kira_i18n::Arg;
 use kira_i18n::messages::catalog::{common, git};
-use kira_ui::controls::empty_state;
-use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
-use kira_ui::mark::{mark, text};
-use kira_ui::tokens::{colours, lengths};
+use kira_ui::{
+    controls::{ButtonSize, ButtonVariant, action_button, empty_state},
+    mark::{mark, text},
+    tokens::{colours, lengths},
+};
 use kira_wire::gitclient::GitStatus;
 use kira_wire::gitrpc::RepoOpenResult;
 

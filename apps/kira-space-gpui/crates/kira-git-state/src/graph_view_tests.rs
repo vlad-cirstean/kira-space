@@ -3,14 +3,13 @@
 use std::sync::Arc;
 
 use gpui::TestAppContext;
-use kira_backend::Backend;
 use kira_backend::fake::{Fake, FakeStream};
-use kira_query::client;
 use kira_wire::Empty;
 use serde_json::{Value, json};
 
 use super::*;
 use crate::store::PackedChunk;
+use crate::testing;
 
 struct Harness {
     fake: Arc<Fake>,
@@ -19,16 +18,12 @@ struct Harness {
 
 fn start(cx: &mut TestAppContext) -> Harness {
     let fake = Fake::new();
-    let backend: Arc<dyn Backend> = fake.clone();
-    fake.on(bridge::GIT_SERVICE_RESET_WINDOW, |_| Ok(Empty::default()));
     fake.on(bridge::GIT_SERVICE_GRAPH_STATUS, |_| {
         Ok(gitrpc::GraphStatusResult::default())
     });
     fake.hold(bridge::GIT_SERVICE_GRAPH_LOAD_MORE);
     let view = cx.update(|cx| {
-        client::install(backend.clone(), cx);
-        hub::install(backend.events(), cx);
-        let window = GitWindow::of("w1", cx);
+        let window = testing::window(&fake, cx);
         cx.new(|cx| GraphView::new(window, cx))
     });
     Harness { fake, view }
@@ -56,6 +51,17 @@ fn end(stream: &FakeStream, id: u64) {
     stream.send(frame.to_string().into_bytes()).expect("open");
 }
 
+/// Opens `a`, takes its stream and ends the first walk; the frames sent so far are read.
+fn opened(fake: &Fake, view: &Entity<GraphView>, cx: &mut TestAppContext) -> FakeStream {
+    view.update(cx, |v, cx| v.open("a", cx));
+    cx.run_until_parked();
+    let stream = fake.streams().try_recv().expect("the graph stream");
+    assert_eq!(sent(&stream), [msg("open", 1, "a")]);
+    end(&stream, 1);
+    cx.run_until_parked();
+    stream
+}
+
 fn msg(kind: &str, id: u64, repo: &str) -> (String, u64, String) {
     (kind.into(), id, repo.into())
 }
@@ -63,12 +69,7 @@ fn msg(kind: &str, id: u64, repo: &str) -> (String, u64, String) {
 #[gpui::test]
 async fn a_repo_switch_during_a_load_never_walks_the_old_one(cx: &mut TestAppContext) {
     let Harness { fake, view } = start(cx);
-    view.update(cx, |v, cx| v.open("a", cx));
-    cx.run_until_parked();
-    let stream = fake.streams().try_recv().expect("the graph stream");
-    assert_eq!(sent(&stream), [msg("open", 1, "a")]);
-    end(&stream, 1);
-    cx.run_until_parked();
+    let stream = opened(&fake, &view, cx);
     assert_eq!(view.read_with(cx, |v, _| v.loading()), Loading::Idle);
 
     view.update(cx, |v, cx| v.load_more(1, cx));
@@ -90,12 +91,7 @@ async fn a_repo_switch_during_a_load_never_walks_the_old_one(cx: &mut TestAppCon
 #[gpui::test]
 async fn a_cancelled_load_still_reads_what_it_got(cx: &mut TestAppContext) {
     let Harness { fake, view } = start(cx);
-    view.update(cx, |v, cx| v.open("a", cx));
-    cx.run_until_parked();
-    let stream = fake.streams().try_recv().expect("the graph stream");
-    end(&stream, 1);
-    cx.run_until_parked();
-    sent(&stream);
+    let stream = opened(&fake, &view, cx);
 
     view.update(cx, |v, cx| v.load_all(cx));
     cx.run_until_parked();

@@ -1,13 +1,12 @@
 use std::sync::Arc;
 
 use gpui::{AppContext as _, TestAppContext};
-use kira_backend::Backend;
 use kira_backend::fake::Fake;
-use kira_query::{client, hub};
-use kira_wire::{Empty, bridge};
+use kira_wire::bridge;
 
 use super::*;
 use crate::store::{CommitRecord, DecorationRef};
+use crate::testing;
 
 fn sha(n: u8) -> String {
     format!("{n:02x}").repeat(20)
@@ -61,8 +60,6 @@ fn ancestry_stops_at_the_base_and_the_first_branch_wins() {
 
 fn start(cx: &mut TestAppContext) -> (Arc<Fake>, Entity<ChangeRequests>) {
     let fake = Fake::new();
-    let backend: Arc<dyn Backend> = fake.clone();
-    fake.on(bridge::GIT_SERVICE_RESET_WINDOW, |_| Ok(Empty::default()));
     fake.on(bridge::GIT_SERVICE_GIT_HOST_INFO, |_| {
         Ok(gitrpc::GitHostInfoResult::default())
     });
@@ -70,9 +67,7 @@ fn start(cx: &mut TestAppContext) -> (Arc<Fake>, Entity<ChangeRequests>) {
         Ok(gitrpc::BranchChangeRequestIndexResult::default())
     });
     let state = cx.update(|cx| {
-        client::install(backend.clone(), cx);
-        hub::install(backend.events(), cx);
-        let window = GitWindow::of("w1", cx);
+        let window = testing::window(&fake, cx);
         let state = cx.new(|cx| ChangeRequests::new(window, cx));
         state.update(cx, |s, cx| s.set_repo_id(Some("/r".into()), cx));
         state

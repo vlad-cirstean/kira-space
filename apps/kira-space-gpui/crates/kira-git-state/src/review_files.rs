@@ -13,7 +13,7 @@ use kira_wire::gitrpc;
 use kira_wire::gitsession::{ReviewFileDiffResult, ReviewFileEntry, ReviewFileStatus};
 
 use crate::client::GitWindow;
-use crate::scope::{on_repo_changed, request};
+use crate::scope::{RefsFollower, on_refs_changed, reading, request};
 
 const RELOAD_COALESCE: Duration = Duration::from_millis(250);
 
@@ -94,18 +94,20 @@ pub struct ReviewFiles {
 
 impl EventEmitter<OpenRangeDiff> for ReviewFiles {}
 
+impl RefsFollower for ReviewFiles {
+    fn followed_repo(&self) -> Option<&str> {
+        self.target.as_ref().map(|t| t.repo_id.as_str())
+    }
+
+    fn refs_moved(&mut self, cx: &mut Context<Self>) {
+        self.reload_timer
+            .call(cx, |this: &mut Self, cx| this.reload(cx));
+    }
+}
+
 impl ReviewFiles {
     pub fn new(window: Entity<GitWindow>, cx: &mut Context<Self>) -> Self {
-        let changed = on_repo_changed(
-            cx,
-            |this: &Self| this.target.as_ref().map(|t| t.repo_id.as_str()),
-            |this, kind, cx| {
-                if kind == "refsChanged" {
-                    this.reload_timer
-                        .call(cx, |this: &mut Self, cx| this.reload(cx));
-                }
-            },
-        );
+        let changed = on_refs_changed(cx);
         Self {
             window,
             target: None,
@@ -206,23 +208,18 @@ impl ReviewFiles {
             params,
             cx
         );
-        self.loading = Some(cx.spawn(async move |this, cx| {
-            let read = call.await;
-            this.update(cx, |this, cx| {
-                this.loading = None;
-                match read {
-                    Ok(read) => {
-                        this.files = read.files;
-                        this.branch_tip = read.branch_tip;
-                        this.merge_base = read.merge_base;
-                        this.load_error = None;
-                        this.refresh_selected(cx);
-                    }
-                    Err(error) => this.load_error = Some(error.to_string()),
+        self.loading = Some(reading(call, cx, |this: &mut Self, read, cx| {
+            this.loading = None;
+            match read {
+                Ok(read) => {
+                    this.files = read.files;
+                    this.branch_tip = read.branch_tip;
+                    this.merge_base = read.merge_base;
+                    this.load_error = None;
+                    this.refresh_selected(cx);
                 }
-                cx.notify();
-            })
-            .ok();
+                Err(error) => this.load_error = Some(error),
+            }
         }));
     }
 

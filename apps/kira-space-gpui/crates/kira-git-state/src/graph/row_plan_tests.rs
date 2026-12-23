@@ -2,27 +2,7 @@
 
 use super::*;
 use crate::store::CommitRecord;
-
-fn sha(n: u32) -> String {
-    format!("{n:040x}")
-}
-
-fn commit(n: u32, parents: &[u32]) -> CommitRecord {
-    CommitRecord {
-        sha: sha(n),
-        parents: parents.iter().map(|&p| sha(p)).collect(),
-        subject: format!("c{n}"),
-        ..CommitRecord::default()
-    }
-}
-
-fn tip(n: u32, key: &str) -> TipRef {
-    TipRef {
-        sha: sha(n),
-        key: key.into(),
-        label: key.into(),
-    }
-}
+use crate::testing::{commit, tip};
 
 fn store(records: &[CommitRecord]) -> CommitStore {
     let mut store = CommitStore::default();

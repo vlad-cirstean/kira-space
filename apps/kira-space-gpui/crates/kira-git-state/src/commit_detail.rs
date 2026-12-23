@@ -6,7 +6,7 @@ use kira_wire::porcelain::CommitDetail;
 
 use crate::client::GitWindow;
 use crate::files::FileCursor;
-use crate::scope::request;
+use crate::scope::{reading, request};
 
 pub struct Detail {
     window: Entity<GitWindow>,
@@ -90,16 +90,9 @@ impl Detail {
             params,
             cx
         );
-        self.reading = Some(cx.spawn(async move |this, cx| {
-            let read = call.await;
-            this.update(cx, |this, cx| {
-                match read {
-                    Ok(detail) => this.detail = Some(detail),
-                    Err(error) => this.error = Some(error.to_string()),
-                }
-                cx.notify();
-            })
-            .ok();
+        self.reading = Some(reading(call, cx, |this: &mut Self, read, _| match read {
+            Ok(detail) => this.detail = Some(detail),
+            Err(error) => this.error = Some(error),
         }));
     }
 }

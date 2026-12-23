@@ -1,13 +1,10 @@
-use std::sync::Arc;
-
 use gpui::{AppContext as _, TestAppContext};
-use kira_backend::Backend;
 use kira_backend::fake::Fake;
-use kira_query::{client, hub};
-use kira_wire::{Empty, bridge, gitclient, gitsession};
+use kira_wire::{gitclient, gitsession};
 use serde_json::json;
 
 use super::*;
+use crate::testing;
 
 fn head(name: &str) -> gitsession::RefsResult {
     gitsession::RefsResult {
@@ -23,13 +20,9 @@ fn head(name: &str) -> gitsession::RefsResult {
 #[gpui::test]
 fn an_older_reply_answered_last_is_dropped(cx: &mut TestAppContext) {
     let fake = Fake::new();
-    let backend: Arc<dyn Backend> = fake.clone();
-    fake.on(bridge::GIT_SERVICE_RESET_WINDOW, |_| Ok(Empty::default()));
     fake.answer_later();
     let refs = cx.update(|cx| {
-        client::install(backend.clone(), cx);
-        hub::install(backend.events(), cx);
-        let window = GitWindow::of("w1", cx);
+        let window = testing::window(&fake, cx);
         cx.new(|cx| Refs::new(window, cx))
     });
     let branch =
