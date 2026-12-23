@@ -113,13 +113,14 @@ impl Element for MarkedText {
         record::note(&shown);
         let clip = window.content_mask().bounds.intersect(&bounds);
         let opacity = record::opacity();
-        let mut runs = runs(shown.len(), *color, &self.highlights);
+        let mut runs = runs(self.content.len(), *color, &self.highlights);
         for (_, colour) in &mut runs {
             colour.a *= opacity;
         }
+        // The whole string, as a browser holds it under `text-overflow: ellipsis`.
         record::text(TextNode {
             runs,
-            text: shown,
+            text: self.content.to_string(),
             bounds,
             clip: (!clip.is_empty()).then_some(clip),
         });

@@ -917,7 +917,7 @@
     "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "b2fe38cd6b86058a871ae9fd1d3ef4d955d39a3c",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "8466fb9e1ab03d6eafb00dfdf0d24fd144e495d3",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs": "8b091e9fe8e6a09861cabc56e5b0c1b9019f0ab4",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs": "351970e1750d8ccbc239cb75dae5c5f300eb408c",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/wrap.rs": "30763c024de02c37d2240598bd1f803f6d90803f",
     "apps/kira-space/playwright.gpui.config.ts": "1f1da14dc7d5eb9eb382050d9bc2c04fbe1b5d71",
     "apps/kira-space/tests/contract/ade-adhoc.json": "1151d8c16fbafdf55e4b8dbf448ed563ba7396f2",
@@ -2449,6 +2449,12 @@
       "old": "d7d5722a5c0b5cf8c970c8923e5cfc9e730d736d",
       "new": "04201c12c2008334b3268702829dc438a51a51ad",
       "reason": "the active mode tab is asserted by aria-pressed, which both renderers expose, not by a CSS class"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs",
+      "old": "8b091e9fe8e6a09861cabc56e5b0c1b9019f0ab4",
+      "new": "351970e1750d8ccbc239cb75dae5c5f300eb408c",
+      "reason": "a truncated text mark holds the whole string, as the DOM does"
     }
   ]
 }
