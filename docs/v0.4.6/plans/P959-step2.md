@@ -34,6 +34,14 @@ the type annotation of the module table `releases` went from `Page` to `UiPage`.
 Notes: 237 "subject changed" (class selector to `part()`, `scrollTop`/`scrollLeft` to `scroll`), 3 "read another way"
 (`getComputedStyle` to `style`). The reviewer reads them in step 3.
 
+## Open: `lint:dup` after the codemod
+
+`bun run lint:dup` passes at `dbcfcd4ac` and fails after the codemod: `ts.test` is 14680 clone lines, baseline 14454.
+Measured with the ratchet's jscpd settings over `apps/kira-space/tests`, clone lines rose by 333, of which 272 are
+import lines: the codemod adds up to three driver imports to each file. It must be green by H1. The baseline is not
+raised. Fix either in the import layout (one driver specifier for types, `expect`, `part` and the web functions) or
+by removing real repeats in the specs while converting; the harness owner decides before the lock.
+
 ## Residue and web-only counts
 
 The codemod left 984 residue hits, 70 of them `'REASON?'`. It lists 16 web-only tests; the plan counted 91. The

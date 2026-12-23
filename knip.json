@@ -34,11 +34,19 @@
         "apps/kira-space-gpui/specs/**/*.{spec,config}.ts",
         // Run by hand (the workspace README and `specs/compare.ts`).
         "apps/kira-space-gpui/specs/compare.ts",
-        "apps/kira-space-gpui/examples/*/scripts/*.ts"
+        "apps/kira-space-gpui/examples/*/scripts/*.ts",
+        // Its imports are read only as an entry; without them a re-export below looks unused.
+        "apps/kira-space/tests/ui/support/mockRuntime.ts"
       ],
       "vue": false,
       "tailwind": false,
-      "project": ["scripts/**/*.ts", "packages/db-fixtures/**/*.ts", "apps/kira-space-gpui/**/*.ts"]
+      // Knip follows a re-export only through a project file.
+      "project": [
+        "scripts/**/*.ts",
+        "packages/db-fixtures/**/*.ts",
+        "apps/kira-space-gpui/**/*.ts",
+        "apps/kira-space/tests/support/appConstants.ts"
+      ]
     },
     "apps/kira-space/frontend": {
       // src/main.ts is reached through package.json's own field; the moved src/lib/utils.ts and

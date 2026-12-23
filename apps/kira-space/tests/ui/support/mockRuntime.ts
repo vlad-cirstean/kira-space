@@ -11,8 +11,11 @@ import {
   installControlMocks as sharedInstallControlMocks,
   waitForWailsListener as sharedWaitForWailsListener,
 } from '@workbench/testing/ui/mockRuntime';
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
-import { STUDIO_TAB_KIND_MODE, type StudioTabKind } from '../../../frontend/src/state/tabDomain';
+import {
+  defaultSettings,
+  STUDIO_TAB_KIND_MODE,
+  type StudioTabKind,
+} from '../../support/appConstants';
 import { contract } from './contract';
 import { effectiveBody } from './effectiveMock';
 import { IPC } from './ipcChannels';
