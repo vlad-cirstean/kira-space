@@ -1,8 +1,23 @@
 //! Shared GPUI views: element marks and the widgets that carry them.
 
+pub mod controls;
 pub mod fonts;
+pub mod forms;
+pub mod gallery;
+pub mod icon;
+pub mod list;
+pub mod log;
 pub mod mark;
+pub mod overlay;
+pub mod panel;
+pub mod picker;
+pub mod style;
+pub mod theme;
+pub mod tokens;
+pub mod tree;
 mod widgets;
 
-pub use mark::{Mark, Text, mark, text};
+pub use icon::{KiraIcon, icon};
+pub use mark::{Mark, Pending, Text, mark, text};
+pub use style::{Density, FocusRing, KiraStyle, TextSize, Truncate, faded};
 pub use widgets::{Button, TextInput, button, text_input};

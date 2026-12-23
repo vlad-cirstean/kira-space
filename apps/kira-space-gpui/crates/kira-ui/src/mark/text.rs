@@ -112,8 +112,13 @@ impl Element for MarkedText {
         record::note(&self.content);
         record::note(&shown);
         let clip = window.content_mask().bounds.intersect(&bounds);
+        let opacity = record::opacity();
+        let mut runs = runs(shown.len(), *color, &self.highlights);
+        for (_, colour) in &mut runs {
+            colour.a *= opacity;
+        }
         record::text(TextNode {
-            runs: runs(shown.len(), *color, &self.highlights),
+            runs,
             text: shown,
             bounds,
             clip: (!clip.is_empty()).then_some(clip),

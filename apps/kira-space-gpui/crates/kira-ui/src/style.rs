@@ -1,0 +1,133 @@
+//! Layout, text and focus styling from the tokens, and the one place opacity is set.
+
+use gpui::{Pixels, StatefulInteractiveElement, Styled, px};
+
+use crate::tokens::{colours, lengths};
+
+/// Row density of the Appearance setting.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Density {
+    #[default]
+    Comfortable,
+    Compact,
+}
+
+impl Density {
+    /// A single-line row.
+    pub fn row_height(self) -> Pixels {
+        match self {
+            Self::Comfortable => px(lengths::ROW_HEIGHT),
+            Self::Compact => px(lengths::H_SM),
+        }
+    }
+
+    /// A two-line row.
+    pub fn double_row_height(self) -> Pixels {
+        self.row_height() + px(DOUBLE_EXTRA)
+    }
+}
+
+const DOUBLE_EXTRA: f32 = 16.0;
+
+/// The type scale: `--kira-t-*`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum TextSize {
+    Xs,
+    Sm,
+    Md,
+    Lg,
+    Xl,
+}
+
+impl TextSize {
+    pub fn size(self) -> Pixels {
+        px(match self {
+            Self::Xs => lengths::T_XS,
+            Self::Sm => lengths::T_SM,
+            Self::Md => lengths::T_MD,
+            Self::Lg => lengths::T_LG,
+            Self::Xl => lengths::T_XL,
+        })
+    }
+}
+
+/// How an element keeps one line: cut with an ellipsis at the end, the start or the middle.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Truncate {
+    End,
+    Start,
+    Middle,
+}
+
+/// Token-backed styling for any styled element.
+pub trait KiraStyle: Styled + Sized {
+    fn text_scale(self, size: TextSize) -> Self {
+        self.text_size(size.size())
+    }
+
+    /// One line, clipped at the box edge with an ellipsis. `min_w_0` lets a flex child shrink
+    /// below its text.
+    fn truncated(self, at: Truncate) -> Self {
+        let el = self.min_w_0().whitespace_nowrap().overflow_hidden();
+        match at {
+            Truncate::End => el.text_ellipsis(),
+            Truncate::Start => el.text_ellipsis_start(),
+            Truncate::Middle => el.text_ellipsis_middle(),
+        }
+    }
+
+    fn control_height(self) -> Self {
+        self.h(px(lengths::CONTROL_H))
+    }
+
+    fn control_height_lg(self) -> Self {
+        self.h(px(lengths::CONTROL_H_LG))
+    }
+
+    fn radius_sm(self) -> Self {
+        self.rounded(px(lengths::RADIUS_SM))
+    }
+
+    fn radius(self) -> Self {
+        self.rounded(px(lengths::RADIUS))
+    }
+
+    fn edge(self) -> Self {
+        self.border_color(colours::BORDER.hsla())
+    }
+}
+
+impl<T: Styled + Sized> KiraStyle for T {}
+
+/// The keyboard focus ring of an element that tracks a focus handle.
+pub trait FocusRing: StatefulInteractiveElement + Styled + Sized {
+    fn focus_ring(self) -> Self {
+        self.focus_visible(|style| style.border_color(colours::FOCUS.hsla()).border_1())
+    }
+}
+
+impl<T: StatefulInteractiveElement + Styled + Sized> FocusRing for T {}
+
+/// An element drawn at `alpha`. The one opacity seam: a parent's opacity does not reach a colour
+/// the test host records, so the mark layer learns it from here.
+pub struct Faded<E> {
+    pub(crate) element: E,
+    pub(crate) alpha: f32,
+}
+
+pub fn faded<E: Styled>(element: E, alpha: f32) -> Faded<E> {
+    Faded {
+        element: element.opacity(alpha),
+        alpha,
+    }
+}
+
+#[cfg(not(feature = "record"))]
+impl<E: gpui::IntoElement> gpui::IntoElement for Faded<E> {
+    type Element = E::Element;
+
+    fn into_element(self) -> Self::Element {
+        let _ = self.alpha;
+        self.element.into_element()
+    }
+}

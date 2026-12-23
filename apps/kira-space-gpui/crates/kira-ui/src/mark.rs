@@ -6,6 +6,8 @@
 #[cfg(feature = "record")]
 mod element;
 #[cfg(feature = "record")]
+mod fade;
+#[cfg(feature = "record")]
 pub mod record;
 #[cfg(feature = "record")]
 mod text;
@@ -25,6 +27,7 @@ pub(crate) struct Widget {
     pub(crate) label: Option<SharedString>,
     pub(crate) value: Option<SharedString>,
     pub(crate) placeholder: Option<SharedString>,
+    pub(crate) level: Option<usize>,
 }
 
 /// A marked element, not yet built.
@@ -75,9 +78,102 @@ impl<E> Mark<E> {
         self
     }
 
+    /// The widget's variant (`data-variant`).
+    #[must_use]
+    pub fn variant(self, variant: impl Into<SharedString>) -> Self {
+        self.data("variant", variant)
+    }
+
+    /// A `data-*` value that is `"true"` or `"false"`.
+    #[must_use]
+    pub fn flag(self, name: &str, on: bool) -> Self {
+        self.data(name, if on { "true" } else { "false" })
+    }
+
+    /// A heading of `level` (1 to 6): `getByRole('heading', { level })`.
+    #[must_use]
+    pub fn heading(mut self, level: usize) -> Self {
+        self.widget.role = Some(gpui::Role::Heading);
+        self.widget.level = Some(level);
+        self
+    }
+
     pub(crate) fn widget(mut self, widget: Widget) -> Self {
         self.widget = widget;
         self
+    }
+}
+
+/// The boolean state attributes a spec reads (`data-selected="true"`), one method each.
+macro_rules! flags {
+    ($($(#[$doc:meta])* $name:ident),+ $(,)?) => {
+        impl<E> Mark<E> {
+            $(
+                $(#[$doc])*
+                #[must_use]
+                pub fn $name(self, on: bool) -> Self {
+                    self.flag(stringify!($name), on)
+                }
+            )+
+        }
+    };
+}
+
+flags!(
+    selected, masked, indicator, active, focused, solid, stale, dragging, dashed, spinning,
+    visible, fk,
+);
+
+/// What a pending grid cell or row waits for.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Pending {
+    Edit,
+    Delete,
+}
+
+impl<E> Mark<E> {
+    #[must_use]
+    pub fn pending(self, pending: Pending) -> Self {
+        self.data(
+            "pending",
+            match pending {
+                Pending::Edit => "edit",
+                Pending::Delete => "delete",
+            },
+        )
+    }
+
+    /// Status tone: `ok`, `err`, `warn`, `info`, `none`, or a `text-*` tone name.
+    #[must_use]
+    pub fn tone(self, tone: &str) -> Self {
+        self.data("tone", tone.to_owned())
+    }
+
+    #[must_use]
+    pub fn kind(self, kind: &str) -> Self {
+        self.data("kind", kind.to_owned())
+    }
+
+    #[must_use]
+    pub fn pane(self, pane: &str) -> Self {
+        self.data("pane", pane.to_owned())
+    }
+
+    /// Diff layout or line: `side-by-side`, `inline`; `insert`, `delete`.
+    #[must_use]
+    pub fn layout(self, layout: &str) -> Self {
+        self.data("layout", layout.to_owned())
+    }
+
+    #[must_use]
+    pub fn diff(self, diff: &str) -> Self {
+        self.data("diff", diff.to_owned())
+    }
+
+    /// Settings navigation depth, or a count read next to a label.
+    #[must_use]
+    pub fn depth(self, depth: usize) -> Self {
+        self.data("depth", depth.to_string())
     }
 }
 
@@ -128,11 +224,12 @@ impl<E: IntoElement> IntoElement for Mark<E> {
                     label,
                     value,
                     placeholder,
+                    level,
                 },
             element,
         } = self;
         let _ = (testid, data, focus, scroll);
-        let _ = (disabled, role, label, value, placeholder);
+        let _ = (disabled, role, label, value, placeholder, level);
         element.into_element()
     }
 }

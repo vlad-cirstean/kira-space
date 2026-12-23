@@ -180,6 +180,10 @@ impl Build {
         );
         put("disabled", node.disabled.then_some(Value::Bool(true)));
         put("focused", node.focused.then_some(Value::Bool(true)));
+        put(
+            "opacity",
+            (node.opacity < 1.0).then(|| Value::from(round2(node.opacity))),
+        );
         let painted = self.paint.on(node.bounds);
         put("background", painted.fill.map(|c| hex(c).into()));
         put("border", painted.border.map(|c| hex(c).into()));

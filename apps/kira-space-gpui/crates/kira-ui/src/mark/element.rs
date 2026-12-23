@@ -44,6 +44,7 @@ impl<E: Element> Marked<E> {
             role: widget_role,
             label,
             value,
+            level: widget_level,
             ..
         } = &self.mark.widget;
         let clip = window.content_mask().bounds.intersect(&bounds);
@@ -61,7 +62,7 @@ impl<E: Element> Marked<E> {
                 .or_else(|| info.value().map(str::to_owned)),
             selected: info.is_selected(),
             expanded: info.is_expanded(),
-            level: info.level(),
+            level: widget_level.or(info.level()),
             checked: info.toggled(),
             disabled: *disabled,
             focused: self
@@ -69,6 +70,7 @@ impl<E: Element> Marked<E> {
                 .focus
                 .as_ref()
                 .is_some_and(|handle| handle.is_focused(window)),
+            opacity: record::opacity(),
             bounds,
             clip: (!clip.is_empty()).then_some(clip),
             hitbox,

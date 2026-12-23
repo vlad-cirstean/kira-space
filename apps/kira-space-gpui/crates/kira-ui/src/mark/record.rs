@@ -22,6 +22,8 @@ pub struct Node {
     pub checked: Option<Toggled>,
     pub disabled: bool,
     pub focused: bool,
+    /// Product of the `faded` ancestors' alpha; GPUI applies it at paint, below the colours read.
+    pub opacity: f32,
     pub bounds: Bounds<Pixels>,
     /// `bounds` inside the content mask; `None` when nothing is left.
     pub clip: Option<Bounds<Pixels>>,
@@ -59,6 +61,8 @@ struct Store {
     open: Vec<Node>,
     /// Every string a mark or a widget has shown since `reset`, one entry per line.
     known: HashSet<String>,
+    /// Alpha of each open `faded` element.
+    fades: Vec<f32>,
 }
 
 thread_local! {
@@ -95,6 +99,19 @@ pub(crate) fn note(text: &str) {
     });
 }
 
+/// The alpha every open `faded` ancestor leaves on what is painted now.
+pub(crate) fn opacity() -> f32 {
+    with(|store| store.fades.iter().product())
+}
+
+pub(crate) fn fade(alpha: f32) {
+    with(|store| store.fades.push(alpha));
+}
+
+pub(crate) fn unfade() {
+    with(|store| store.fades.pop());
+}
+
 pub(crate) fn begin(node: Node) {
     with(|store| store.open.push(node));
 }
@@ -129,6 +146,7 @@ pub fn frame(child: impl IntoElement) -> AnyElement {
                     with(|store| {
                         store.roots.clear();
                         store.open.clear();
+                        store.fades.clear();
                     });
                 },
             )
@@ -137,4 +155,42 @@ pub fn frame(child: impl IntoElement) -> AnyElement {
         )
         .child(child)
         .into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{ParentElement as _, TestAppContext, div, point, px, size};
+
+    use super::{Child, reset, tree};
+    use crate::style::faded;
+    use crate::{mark, text};
+
+    /// Fades multiply: the node reports its ancestors', the text colour also the element's own.
+    #[gpui::test]
+    fn fade_reaches_recorded_colour(cx: &mut TestAppContext) {
+        cx.update(|app| app.set_reduce_motion(true));
+        let cx = cx.add_empty_window();
+        reset();
+        cx.draw(point(px(0.), px(0.)), size(px(200.), px(100.)), |_, _| {
+            super::frame(faded(
+                div().child(mark("inner", faded(div().child(text("hi")), 0.5))),
+                0.5,
+            ))
+        });
+        let roots = tree();
+        let node = find(&roots, "inner").expect("inner is marked");
+        assert!((node.opacity - 0.5).abs() < 1e-6);
+        let Some(Child::Text(shown)) = node.children.first() else {
+            panic!("the text is recorded under its mark");
+        };
+        assert!((shown.runs[0].1.a - 0.25).abs() < 1e-6);
+    }
+
+    fn find<'a>(children: &'a [Child], id: &str) -> Option<&'a super::Node> {
+        children.iter().find_map(|child| match child {
+            Child::Node(node) if node.testid == id => Some(&**node),
+            Child::Node(node) => find(&node.children, id),
+            Child::Text(_) => None,
+        })
+    }
 }

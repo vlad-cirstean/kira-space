@@ -3,6 +3,7 @@ name = "kira-ui"
 version = "0.0.0"
 edition.workspace = true
 publish.workspace = true
+build = "build.rs"
 
 [features]
 # Keeps what a test reads from a mark. Off, a release build compiles `mark` to the element itself.
@@ -11,6 +12,9 @@ record = []
 [dependencies]
 gpui.workspace = true
 gpui-component.workspace = true
+
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
 
 [lints]
 workspace = true
