@@ -2,21 +2,33 @@
 //! close decision.
 
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::Arc;
 
+use crate::slices;
+
 use gpui::{
-    App, AppContext as _, Bounds, Context, Entity, Global, IntoElement, ParentElement as _, Render,
+    AnyView, App, AppContext as _, Bounds, Context, Entity, Global, IntoElement, Render,
     Subscription, Window, WindowBounds, WindowOptions, div, point, px, size,
 };
 use gpui_component::Root;
-use gpui_component::button::Button;
 use kira_backend::Backend;
 use kira_core::boot::{Boot, BootStatus};
 use kira_core::clock::Clock;
 use kira_core::log;
+use kira_core::slices::Slices;
+use kira_core::tabs::access::TabStores;
+use kira_core::view::PRODUCT;
+use kira_core::view::boot_failure::boot_failure;
+use kira_core::view::confirm::ConfirmHost;
+use kira_core::view::frame::{FrameParts, WorkbenchFrameView};
+use kira_core::view::menu::MenuHost;
+use kira_core::view::overlays::{OverlayRegistry, WindowOverlays};
+use kira_core::view::toasts::ToastHost;
+use kira_core::view::update::{self, UpdateView};
+use kira_core::view::window_boot::WindowBoot;
 use kira_core::windows::Windows as Registry;
-use kira_i18n::Translator;
-use kira_i18n::messages::catalog;
+use kira_core::workspace::RepoRelease;
 use kira_wire::appstorage::WindowBounds as ReportedBounds;
 use kira_wire::hostcall::{CloseAction, WindowEvent, WindowKind, WindowOpenArgs, WindowState};
 
@@ -59,6 +71,7 @@ impl Global for Windows {}
 
 /// Windows open from now on. Once, before the first window.
 pub(crate) fn install(backend: Arc<dyn Backend>, boot: Entity<Boot>, cx: &mut App) {
+    OverlayRegistry::install(cx);
     cx.set_global(Windows {
         backend,
         boot,
@@ -226,15 +239,33 @@ fn apply(key: &str, closing: Closing, cx: &mut App) {
     }
 }
 
-/// The content of every window.
+/// Nothing to release: the repo seams of a window's workspace have no owner yet.
+struct NoRelease;
+
+impl RepoRelease for NoRelease {
+    fn release(&self, _: &str, _: &mut App) {}
+}
+
+/// The content of every window: the failure screen, or the frame once the window's boot is done.
 struct Shell {
+    key: String,
     boot: Entity<Boot>,
+    hosts: Vec<AnyView>,
+    window_boot: Option<Entity<WindowBoot>>,
+    frame: Option<Entity<WorkbenchFrameView>>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl Shell {
     fn new(key: String, boot: Entity<Boot>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let mut subscriptions = vec![cx.observe(&boot, |_, _, cx| cx.notify())];
+        let overlays = WindowOverlays::new(cx);
+        let id = window.window_handle().window_id();
+        OverlayRegistry::register(id, overlays.clone(), cx);
+        let hosts = Self::hosts(&overlays, window, cx);
+        let mut subscriptions = vec![cx.observe_in(&boot, window, |this, _, window, cx| {
+            this.advance(window, cx);
+            cx.notify();
+        })];
         subscriptions.push({
             let key = key.clone();
             cx.observe_window_activation(window, move |_, window, cx| {
@@ -259,37 +290,120 @@ impl Shell {
                 );
             })
         });
-        subscriptions.push(cx.on_release(move |_, cx| {
-            cx.global_mut::<Windows>().open.remove(&key);
-            Registry::unregister(&key, cx);
-            report(&key, WindowEvent::CLOSED, None, cx);
-        }));
-        Self {
+        subscriptions.push({
+            let key = key.clone();
+            cx.on_release(move |_, cx| {
+                OverlayRegistry::unregister(id, cx);
+                TabStores::unregister(&key, cx);
+                cx.global_mut::<Windows>().open.remove(&key);
+                Registry::unregister(&key, cx);
+                report(&key, WindowEvent::CLOSED, None, cx);
+            })
+        });
+        let mut shell = Self {
+            key,
             boot,
+            hosts,
+            window_boot: None,
+            frame: None,
             _subscriptions: subscriptions,
+        };
+        shell.advance(window, cx);
+        shell
+    }
+
+    /// The layers over the frame, from the window's own models.
+    fn hosts(
+        overlays: &WindowOverlays,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyView> {
+        let confirm = {
+            let (dialog, layers) = (overlays.confirm.clone(), overlays.layers.clone());
+            cx.new(|cx| ConfirmHost::new(dialog, layers, window, cx))
+        };
+        let menu = {
+            let (menu, layers) = (overlays.menu.clone(), overlays.layers.clone());
+            cx.new(|cx| MenuHost::new(menu, layers, window, cx))
+        };
+        let toasts = {
+            let toasts = overlays.toasts.clone();
+            cx.new(|cx| ToastHost::new(toasts, cx))
+        };
+        let update = {
+            let (update, layers) = (update::ensure_poll(cx), overlays.layers.clone());
+            cx.new(|cx| UpdateView::new(update, layers, window, cx))
+        };
+        vec![confirm.into(), menu.into(), toasts.into(), update.into()]
+    }
+
+    /// Takes the next step once the one before it is done: the window's boot after the app's,
+    /// the frame after the window's boot.
+    fn advance(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.window_boot.is_none() && *self.boot.read(cx).status() == BootStatus::Ready {
+            let kinds = Slices::new(slices::all()).tab_kinds();
+            let key = self.key.clone();
+            let window_boot = cx.new(|cx| WindowBoot::new(key, kinds, Rc::new(NoRelease), cx));
+            self._subscriptions
+                .push(cx.observe_in(&window_boot, window, |this, _, window, cx| {
+                    this.advance(window, cx);
+                    cx.notify();
+                }));
+            self.window_boot = Some(window_boot);
+        }
+        let Some(window_boot) = self.window_boot.clone() else {
+            return;
+        };
+        let state = window_boot.read(cx);
+        if let Some(identity) = state.identity() {
+            // M11: the role is known before tabs load; a window registered later is told by
+            // the next change of the boot.
+            Registry::set_role(&self.key, identity.role, cx);
+        }
+        let state = window_boot.read(cx);
+        if self.frame.is_none()
+            && *state.status() == BootStatus::Ready
+            && let Some(stores) = state.stores().cloned()
+        {
+            let (parts, hosts) = (FrameParts::default(), self.hosts.clone());
+            self.frame = Some(cx.new(|cx| WorkbenchFrameView::new(stores, parts, hosts, cx)));
         }
     }
 }
 
 impl Render for Shell {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let BootStatus::Failed { error, .. } = self.boot.read(cx).status().clone() else {
-            return div();
+        let failure = match self.boot.read(cx).status() {
+            BootStatus::Failed { error, .. } => {
+                let boot = self.boot.clone();
+                Some((
+                    error.clone(),
+                    Box::new(move |cx: &mut App| boot.update(cx, |b, cx| b.retry(cx))) as Retry,
+                ))
+            }
+            _ => self.window_boot.as_ref().and_then(|window_boot| {
+                let BootStatus::Failed { error, .. } = window_boot.read(cx).status() else {
+                    return None;
+                };
+                let window_boot = window_boot.clone();
+                Some((
+                    error.clone(),
+                    Box::new(move |cx: &mut App| window_boot.update(cx, |b, cx| b.retry(cx)))
+                        as Retry,
+                ))
+            }),
         };
-        let text = Translator::new(Clock::locale(cx).clone());
-        let title = text.t(
-            catalog::workbench::BOOT_FAILURE_TITLE,
-            &[("product", "Kira Space".into())],
-        );
-        let retry = text.t(catalog::common::ACTION_RETRY_LABEL, &[]);
-        let boot = self.boot.clone();
-        div().child(title).child(error).child(
-            Button::new("boot-retry")
-                .label(retry)
-                .on_click(move |_, _, cx| boot.update(cx, |boot, cx| boot.retry(cx))),
-        )
+        if let Some((error, retry)) = failure {
+            return boot_failure(PRODUCT, error, move |_, cx| retry(cx), cx).into_any_element();
+        }
+        match &self.frame {
+            Some(frame) => frame.clone().into_any_element(),
+            None => div().into_any_element(),
+        }
     }
 }
+
+type Retry = Box<dyn Fn(&mut App)>;
 
 #[cfg(test)]
 mod tests {

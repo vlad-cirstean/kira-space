@@ -4,7 +4,7 @@
 
 use std::rc::Rc;
 
-use gpui::{App, AppContext as _, Context, Entity, Task};
+use gpui::{AppContext as _, Context, Entity, Task};
 use kira_query::client;
 use kira_wire::bridge::WINDOWS_SERVICE_ENSURE;
 use kira_wire::windowsvc::EnsureArgs;
@@ -155,11 +155,6 @@ impl WindowBoot {
         self.stores = Some(stores.clone());
         stores
     }
-
-    /// Takes the window's tab store out of the app's registry. Call when the window closes.
-    pub fn close(&self, cx: &mut App) {
-        TabStores::unregister(&self.key, cx);
-    }
 }
 
 #[cfg(test)]
@@ -168,7 +163,7 @@ mod tests {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    use gpui::TestAppContext;
+    use gpui::{App, TestAppContext};
     use kira_backend::Backend;
     use kira_backend::fake::Fake;
     use kira_backend::message::WireError;
