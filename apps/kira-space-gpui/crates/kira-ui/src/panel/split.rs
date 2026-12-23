@@ -6,12 +6,13 @@ use std::rc::Rc;
 
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, AppContext as _, Axis, ElementId, Entity, IntoElement, ParentElement as _,
-    Pixels, RenderOnce, SharedString, Styled as _, Window, px,
+    AnyElement, App, AppContext as _, Axis, ElementId, Entity, InteractiveElement as _,
+    IntoElement, ParentElement as _, Pixels, RenderOnce, Role, SharedString, Styled as _, Window,
+    div, px,
 };
 use gpui_component::resizable::{ResizableState, h_resizable, resizable_panel, v_resizable};
 
-use crate::mark::mark;
+use crate::mark::{Widget, mark};
 use crate::tokens::colours;
 
 /// One pane: initial size and the range a drag may take it to, along the split axis.
@@ -24,7 +25,12 @@ pub struct SplitPane {
     pub fixed: bool,
     /// A hidden pane takes no room and keeps its size for when it shows again.
     pub visible: bool,
+    /// Accessible name of the divider after this pane.
+    pub divider_label: Option<SharedString>,
 }
+
+/// What an arrow key moves a focused divider by.
+const KEY_STEP: f32 = 10.0;
 
 impl SplitPane {
     pub fn new(content: impl IntoElement) -> Self {
@@ -35,7 +41,14 @@ impl SplitPane {
             max: None,
             fixed: false,
             visible: true,
+            divider_label: None,
         }
+    }
+
+    #[must_use]
+    pub fn divider_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.divider_label = Some(label.into());
+        self
     }
 
     #[must_use]
@@ -113,6 +126,57 @@ impl SplitPanes {
     }
 }
 
+/// The keyboard's hold on a divider, over the hairline. The pointer drag is the library's.
+fn divider(
+    testid: &SharedString,
+    index: usize,
+    axis: Axis,
+    label: Option<SharedString>,
+    state: &Entity<ResizableState>,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement + use<> {
+    let id = SharedString::from(format!("{testid}-handle-{index}"));
+    let focus = window
+        .use_keyed_state(ElementId::Name(id.clone()), cx, |_, cx| {
+            cx.focus_handle().tab_stop(true)
+        })
+        .read(cx)
+        .clone();
+    let (back, on) = match axis {
+        Axis::Horizontal => ("left", "right"),
+        Axis::Vertical => ("up", "down"),
+    };
+    let state = state.clone();
+    let el = div()
+        .id(ElementId::Name(id.clone()))
+        .absolute()
+        .track_focus(&focus)
+        .on_key_down(move |event, window, cx| {
+            let step = match event.keystroke.key.as_str() {
+                key if key == back => -KEY_STEP,
+                key if key == on => KEY_STEP,
+                _ => return,
+            };
+            cx.stop_propagation();
+            state.update(cx, |state, cx| {
+                if let Some(size) = state.sizes().get(index).copied() {
+                    state.resize_panel(index, size + px(step), window, cx);
+                }
+            });
+        })
+        .when(focus.is_focused(window), |el| el.bg(colours::FOCUS.hsla()));
+    let el = match axis {
+        Axis::Horizontal => el.top_0().bottom_0().right_0().w(px(1.0)),
+        Axis::Vertical => el.left_0().right_0().bottom_0().h(px(1.0)),
+    };
+    mark(id, el).focus(&focus).widget(Widget {
+        role: Some(Role::Splitter),
+        label,
+        ..Widget::default()
+    })
+}
+
 impl RenderOnce for SplitPanes {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(format!("{}-group", self.testid).into());
@@ -160,6 +224,17 @@ impl RenderOnce for SplitPanes {
         }
         for (index, pane) in self.panes.into_iter().enumerate() {
             let line = lines[index];
+            let divider = (line > 0.0 && pane.size.is_some()).then(|| {
+                divider(
+                    &self.testid,
+                    index,
+                    self.axis,
+                    pane.divider_label.clone(),
+                    &state,
+                    window,
+                    cx,
+                )
+            });
             let max = pane.max.map_or(Pixels::MAX, |max| px(max + line));
             let mut panel = resizable_panel()
                 .size_range(px(pane.min + line)..max)
@@ -178,7 +253,9 @@ impl RenderOnce for SplitPanes {
                     Axis::Horizontal => el.border_r_1(),
                     Axis::Vertical => el.border_b_1(),
                 })
-                .child(pane.content);
+                .relative()
+                .child(pane.content)
+                .children(divider);
             // A mark per pane, as the web twin's pane box, so a spec reads where it starts.
             group =
                 group.child(panel.child(mark(format!("{}-pane-{index}", self.testid), content)));

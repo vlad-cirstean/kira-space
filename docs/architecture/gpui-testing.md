@@ -69,6 +69,7 @@ Every request is `{ "id": n, "cmd": name, ... }`. Coordinates are logical pixels
 | `mouse` | `type` (`move`, `down`, `up`), `x`, `y`, `button?` (`left`, `right`, `middle`), `clicks?`, `modifiers?` (`shift`, `ctrl`, `alt`, `cmd`) | none |
 | `wheel` | `x`, `y`, `dx`, `dy` (DOM sign: positive scrolls right and down), `modifiers?` | none |
 | `hit` | `node` (tree `n`), `x`, `y` | `{ "hit": bool, "top": n or null }`: whether that mark's hitbox is hovered at the point, else what covers it |
+| `focus` | `node` (tree `n`) | `{ "focused": bool }`: the mark takes the keyboard focus; `false` when it tracks no focus handle |
 | `key` | `key`, a GPUI chord such as `ctrl-shift-z`; `secondary` stands for `cmd` on macOS, `ctrl` elsewhere | `{ "handled": bool }` |
 | `text` | `text`, typed one keystroke per character into the focused input | none |
 | `resize` | `width`, `height` | none |

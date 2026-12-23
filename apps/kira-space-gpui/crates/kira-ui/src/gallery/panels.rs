@@ -190,6 +190,7 @@ impl RenderOnce for Panels {
                     Axis::Horizontal,
                     vec![
                         SplitPane::new(div().p(px(8.0)).child(text("Left")))
+                            .divider_label("Left")
                             .size(160.0)
                             .range(80.0, 300.0),
                         SplitPane::new(div().p(px(8.0)).child(text("Right"))),
@@ -204,6 +205,7 @@ impl RenderOnce for Panels {
                     Axis::Vertical,
                     vec![
                         SplitPane::new(div().p(px(8.0)).child(text("Top")))
+                            .divider_label("Top")
                             .size(50.0)
                             .min_size(20.0),
                         SplitPane::new(div().p(px(8.0)).child(text("Bottom"))).min_size(20.0),

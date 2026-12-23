@@ -7,7 +7,7 @@
 
 use gpui::{
     App, FocusHandle, FontWeight, Hsla, InteractiveElement as _, IntoElement, ParentElement as _,
-    RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, px,
+    RenderOnce, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 
 use super::kbd::kbd;
@@ -16,6 +16,7 @@ use super::tone::{TINT, Tone, tint};
 use crate::icon::icon;
 use crate::mark::{Widget, mark, text};
 use crate::overlay::TooltipCard;
+use crate::overlay::tooltip::focus_tipped;
 use crate::overlay::tooltip::tooltip_of;
 use crate::style::{FocusRing as _, KiraStyle as _, TextSize, faded};
 use crate::tokens::{Colour, colours, lengths};
@@ -450,8 +451,11 @@ impl RenderOnce for ActionButton {
             label,
             ..Widget::default()
         };
+        let mut tip = None;
+        let tipped = self.tip.is_some();
         if let Some(card) = self.tip {
-            el = el.tooltip(tooltip_of(card));
+            el = el.tooltip(tooltip_of(card.clone()));
+            (el, tip) = focus_tipped(el, card, &focus, window, cx);
         }
         let mut marked = mark(self.testid, faded_if(el, disabled))
             .variant(self.variant.name())
@@ -473,7 +477,18 @@ impl RenderOnce for ActionButton {
         for (name, value) in self.data {
             marked = marked.data(&name, value);
         }
-        marked
+        if !tipped {
+            return marked.into_any_element();
+        }
+        // A column of one keeps the button's size in whatever row or column holds it.
+        div()
+            .relative()
+            .flex()
+            .flex_col()
+            .flex_none()
+            .child(marked)
+            .children(tip)
+            .into_any_element()
     }
 }
 

@@ -5,14 +5,15 @@
 //! place, for the gallery and for a spec that reads a tooltip without hovering.
 
 use gpui::{
-    AnyView, App, IntoElement, ParentElement as _, RenderOnce, Role, SharedString, Styled as _,
-    Window, div, px,
+    AnyElement, AnyView, App, Div, ElementId, FocusHandle, InteractiveElement as _, IntoElement,
+    MouseButton, ParentElement as _, RenderOnce, Role, SharedString, Stateful, Styled as _, Window,
+    anchored, deferred, div, px,
 };
 
 use crate::mark::{Widget, mark, text};
 use crate::overlay::surface::Surface as _;
 use crate::style::{KiraStyle as _, TextSize};
-use crate::tokens::{colours, lengths};
+use crate::tokens::{colours, lengths, numbers};
 
 #[derive(IntoElement, Clone)]
 pub struct TooltipCard {
@@ -114,6 +115,53 @@ pub fn tooltip(
         card = card.details(details);
     }
     tooltip_of(card)
+}
+
+/// The card under a focused control. A press that focused it keeps the card away, and Escape
+/// hides it until the focus leaves. Lay `control` out as the caller would without a tip.
+pub(crate) fn focus_tipped(
+    control: Stateful<Div>,
+    card: TooltipCard,
+    focus: &FocusHandle,
+    window: &mut Window,
+    cx: &mut App,
+) -> (Stateful<Div>, Option<AnyElement>) {
+    let quiet = window.use_keyed_state(ElementId::from(focus), cx, |_, _| false);
+    let focused = focus.is_focused(window);
+    if !focused {
+        quiet.update(cx, |quiet, _| *quiet = false);
+    }
+    let shown = focused && !*quiet.read(cx);
+    let pressed = quiet.clone();
+    let control = control
+        .on_mouse_down(MouseButton::Left, move |_, _, cx| {
+            pressed.update(cx, |quiet, _| *quiet = true);
+        })
+        .on_key_down(move |event, _, cx| {
+            if shown && event.keystroke.key == "escape" {
+                cx.stop_propagation();
+                quiet.update(cx, |quiet, cx| {
+                    *quiet = true;
+                    cx.notify();
+                });
+            }
+        });
+    let tip = shown.then(|| {
+        div()
+            .absolute()
+            .top_full()
+            .left_0()
+            .child(
+                deferred(
+                    anchored()
+                        .snap_to_window_with_margin(px(lengths::S_1))
+                        .child(card),
+                )
+                .priority(numbers::Z_POPOVER as usize),
+            )
+            .into_any_element()
+    });
+    (control, tip)
 }
 
 /// `tooltip` for a card with a shortcut chip or details already set.
