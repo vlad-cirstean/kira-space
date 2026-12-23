@@ -53,6 +53,7 @@ fact goes in its topic file; a new topic gets a new file and a line here.
 - [`cli-credentials.md`](architecture/cli-credentials.md): CLI credentials: never touched.
 - [`security.md`](architecture/security.md): Renderer security surface.
 - [`testing.md`](architecture/testing.md): Testing.
+- [`check-pipeline.md`](architecture/check-pipeline.md): Check pipeline (where each check runs, stamps).
 - [`site.md`](architecture/site.md): Presentation site.
 - [`primitives.md`](architecture/primitives.md): Shared primitives to extend, never reimplement.
 - [`known-open-items.md`](architecture/known-open-items.md): Known open items, the one list of open limitations.
