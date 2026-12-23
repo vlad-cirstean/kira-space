@@ -1,5 +1,5 @@
 use gpui::accesskit;
-use gpui::{Bounds, Element, Hitbox, HitboxBehavior, IntoElement, Pixels, Role, Window};
+use gpui::{Bounds, Element, Hitbox, HitboxBehavior, IntoElement, Pixels, Role, Window, px};
 
 use super::record::{self, Node, Scroll};
 use super::wrap::{Around, Wrapped};
@@ -16,6 +16,7 @@ impl<E: IntoElement> IntoElement for Mark<E> {
                 data: self.data,
                 focus: self.focus,
                 scroll: self.scroll,
+                scrolled: self.scrolled,
                 widget: self.widget,
                 element: (),
             },
@@ -75,15 +76,31 @@ impl Mark<()> {
             bounds,
             clip: (!clip.is_empty()).then_some(clip),
             hitbox,
-            scroll: self.scroll.as_ref().map(|handle| {
-                let (offset, max, view) = (handle.offset(), handle.max_offset(), handle.bounds());
-                Scroll {
-                    left: -offset.x,
-                    top: -offset.y,
-                    width: view.size.width + max.x,
-                    height: view.size.height + max.y,
-                }
-            }),
+            scroll: self
+                .scroll
+                .as_ref()
+                .map(|handle| {
+                    let (offset, max, view) =
+                        (handle.offset(), handle.max_offset(), handle.bounds());
+                    Scroll {
+                        left: -offset.x,
+                        top: -offset.y,
+                        width: view.size.width + max.x,
+                        height: view.size.height + max.y,
+                    }
+                })
+                .or_else(|| {
+                    self.scrolled.map(|at| {
+                        #[allow(clippy::cast_possible_truncation)]
+                        let [left, top, width, height] = at.map(|v| px(v as f32));
+                        Scroll {
+                            left,
+                            top,
+                            width,
+                            height,
+                        }
+                    })
+                }),
             children: Vec::new(),
         }
     }

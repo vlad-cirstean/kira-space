@@ -56,6 +56,7 @@ pub struct Mark<E> {
     data: Vec<(SharedString, SharedString)>,
     focus: Option<FocusHandle>,
     scroll: Option<ScrollHandle>,
+    scrolled: Option<[f64; 4]>,
     widget: Widget,
     element: E,
 }
@@ -67,6 +68,7 @@ pub fn mark<E: IntoElement>(testid: impl Into<SharedString>, element: E) -> Mark
         data: Vec::new(),
         focus: None,
         scroll: None,
+        scrolled: None,
         widget: Widget::default(),
         element,
     }
@@ -95,6 +97,22 @@ impl<E> Mark<E> {
     #[must_use]
     pub fn scroll(mut self, handle: &ScrollHandle) -> Self {
         self.scroll = Some(handle.clone());
+        self
+    }
+
+    /// The scroll position and content size of an element that scrolls without a
+    /// `ScrollHandle`, in its own pixels.
+    #[must_use]
+    pub fn scroll_at(mut self, left: f64, top: f64, width: f64, height: f64) -> Self {
+        self.scrolled = Some([left, top, width, height]);
+        self
+    }
+
+    /// Text drawn in place of an input that a spec fills: the role and value of one.
+    #[must_use]
+    pub fn text_input(mut self, value: impl Into<SharedString>) -> Self {
+        self.widget.role = Some(gpui::Role::TextInput);
+        self.widget.value = Some(value.into());
         self
     }
 
@@ -263,6 +281,7 @@ impl<E: IntoElement> IntoElement for Mark<E> {
             data,
             focus,
             scroll,
+            scrolled,
             widget:
                 Widget {
                     disabled,
@@ -275,7 +294,7 @@ impl<E: IntoElement> IntoElement for Mark<E> {
                 },
             element,
         } = self;
-        let _ = (testid, data, focus, scroll);
+        let _ = (testid, data, focus, scroll, scrolled);
         let _ = (disabled, role, label, value, placeholder, checked, level);
         element.into_element()
     }

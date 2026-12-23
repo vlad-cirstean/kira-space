@@ -913,8 +913,8 @@
     "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "d6f7d3ebb7f6ed60d707d2b8d15b0c1349966754",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "2c5aad9adc34cbe1b251ded851d5227e86ccc563",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "662cc365c43c3532bcfef2e6915c7ab3c240bb72",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "c75d062fa462745fe08828c75701f9978245a2e7",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "b2fe38cd6b86058a871ae9fd1d3ef4d955d39a3c",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "1fc90ba98ea30d6557ae6e0166240319fa2b552d",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "c1495df25cc117218fe2e12ec6cd9894be078811",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "8466fb9e1ab03d6eafb00dfdf0d24fd144e495d3",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs": "351970e1750d8ccbc239cb75dae5c5f300eb408c",
@@ -2653,6 +2653,18 @@
       "old": "f89de4f002de8b47f13873b0dd0a3287fa30d964",
       "new": "7bf08b85caa5facbc510173b4c6f35d315b009c9",
       "reason": "tab specs assert data and aria attributes both runtimes have, rewind the strip before wheeling, and mock the terminal resize"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "c75d062fa462745fe08828c75701f9978245a2e7",
+      "new": "1fc90ba98ea30d6557ae6e0166240319fa2b552d",
+      "reason": "marks state a scroll position given as numbers, and a text drawn in place of an input"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs",
+      "old": "b2fe38cd6b86058a871ae9fd1d3ef4d955d39a3c",
+      "new": "c1495df25cc117218fe2e12ec6cd9894be078811",
+      "reason": "marks state a scroll position given as numbers, and a text drawn in place of an input"
     }
   ]
 }
