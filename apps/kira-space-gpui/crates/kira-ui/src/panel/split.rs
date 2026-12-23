@@ -25,7 +25,7 @@ pub struct SplitPane {
     pub fixed: bool,
     /// A hidden pane takes no room and keeps its size for when it shows again.
     pub visible: bool,
-    /// Accessible name of the divider after this pane.
+    /// Accessible name of the divider that resizes this pane.
     pub divider_label: Option<SharedString>,
 }
 
@@ -91,6 +91,8 @@ struct Sizes {
     state: Entity<ResizableState>,
     /// The sizes last asked for, to apply only a change.
     asked: Vec<Option<f32>>,
+    /// The panes shown at least once: the library gives one that starts hidden its minimum size.
+    seen: Vec<bool>,
 }
 
 #[derive(IntoElement)]
@@ -130,6 +132,8 @@ impl SplitPanes {
 fn divider(
     testid: &SharedString,
     index: usize,
+    // The pane it resizes: `index`, or the one after it.
+    target: usize,
     axis: Axis,
     label: Option<SharedString>,
     state: &Entity<ResizableState>,
@@ -159,9 +163,11 @@ fn divider(
                 _ => return,
             };
             cx.stop_propagation();
+            // A step toward a pane shrinks it.
+            let step = if target == index { step } else { -step };
             state.update(cx, |state, cx| {
-                if let Some(size) = state.sizes().get(index).copied() {
-                    state.resize_panel(index, size + px(step), window, cx);
+                if let Some(size) = state.sizes().get(target).copied() {
+                    state.resize_panel(target, size + px(step), window, cx);
                 }
             });
         })
@@ -170,11 +176,14 @@ fn divider(
         Axis::Horizontal => el.top_0().bottom_0().right_0().w(px(1.0)),
         Axis::Vertical => el.left_0().right_0().bottom_0().h(px(1.0)),
     };
-    mark(id, el).focus(&focus).widget(Widget {
-        role: Some(Role::Splitter),
-        label,
-        ..Widget::default()
-    })
+    mark(id, el)
+        .focus(&focus)
+        .widget(Widget {
+            role: Some(Role::Splitter),
+            label,
+            ..Widget::default()
+        })
+        .data("slot", "resizable-handle")
 }
 
 impl RenderOnce for SplitPanes {
@@ -186,6 +195,7 @@ impl RenderOnce for SplitPanes {
             |_, cx| Sizes {
                 state: cx.new(|_| ResizableState::default()),
                 asked: Vec::new(),
+                seen: Vec::new(),
             },
         );
         let state = sizes.read(cx).state.clone();
@@ -208,12 +218,18 @@ impl RenderOnce for SplitPanes {
             .collect();
         let asked: Vec<Option<f32>> = self.panes.iter().map(|pane| pane.size).collect();
         // `update`, not `as_mut`: a mutable borrow notifies, which drew a second frame.
-        let before = sizes.update(cx, |sizes, _| {
-            std::mem::replace(&mut sizes.asked, asked.clone())
+        let (before, seen) = sizes.update(cx, |sizes, _| {
+            let seen = sizes.seen.clone();
+            sizes.seen.resize(shown.len(), false);
+            for (seen, shown) in sizes.seen.iter_mut().zip(&shown) {
+                *seen |= *shown;
+            }
+            (std::mem::replace(&mut sizes.asked, asked.clone()), seen)
         });
         for (index, size) in asked.iter().enumerate() {
+            let revealed = seen.get(index) == Some(&false);
             if let (Some(size), Some(Some(old))) = (*size, before.get(index))
-                && *old != size
+                && (*old != size || revealed)
                 && shown[index]
             {
                 let (state, want) = (state.clone(), px(size + lines[index]));
@@ -222,14 +238,29 @@ impl RenderOnce for SplitPanes {
                 });
             }
         }
-        for (index, pane) in self.panes.into_iter().enumerate() {
+        // Each divider resizes the sized pane beside it, the one before it first.
+        let resizes: Vec<Option<(usize, Option<SharedString>)>> = (0..self.panes.len())
+            .map(|at| {
+                if lines[at] == 0.0 {
+                    return None;
+                }
+                let next = (at + 1..self.panes.len()).find(|next| shown[*next]);
+                [Some(at), next]
+                    .into_iter()
+                    .flatten()
+                    .find(|pane| self.panes[*pane].size.is_some())
+                    .map(|pane| (pane, self.panes[pane].divider_label.clone()))
+            })
+            .collect();
+        for ((index, pane), resizes) in self.panes.into_iter().enumerate().zip(resizes) {
             let line = lines[index];
-            let divider = (line > 0.0 && pane.size.is_some()).then(|| {
+            let divider = resizes.map(|(target, label)| {
                 divider(
                     &self.testid,
                     index,
+                    target,
                     self.axis,
-                    pane.divider_label.clone(),
+                    label,
                     &state,
                     window,
                     cx,
@@ -253,12 +284,15 @@ impl RenderOnce for SplitPanes {
                     Axis::Horizontal => el.border_r_1(),
                     Axis::Vertical => el.border_b_1(),
                 })
-                .relative()
-                .child(pane.content)
-                .children(divider);
+                .child(pane.content);
             // A mark per pane, as the web twin's pane box, so a spec reads where it starts.
-            group =
-                group.child(panel.child(mark(format!("{}-pane-{index}", self.testid), content)));
+            // The divider sits beside the content, on its border line, which the content clips.
+            let slot = gpui::div()
+                .size_full()
+                .relative()
+                .child(mark(format!("{}-pane-{index}", self.testid), content))
+                .children(divider);
+            group = group.child(panel.child(slot));
         }
         if let Some(on_resize) = self.on_resize {
             group = group.on_resize(move |state, window, cx| {

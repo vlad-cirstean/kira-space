@@ -334,6 +334,8 @@ pub struct WorkbenchFrame {
     status: Option<AnyElement>,
     sidebar_width: f32,
     bottom_height: f32,
+    sidebar_divider: Option<SharedString>,
+    bottom_divider: Option<SharedString>,
     on_sidebar_resize: Option<OnSize>,
     on_bottom_resize: Option<OnSize>,
 }
@@ -358,6 +360,8 @@ pub fn workbench_frame(testid: impl Into<SharedString>) -> WorkbenchFrame {
         status: None,
         sidebar_width: 240.0,
         bottom_height: 200.0,
+        sidebar_divider: None,
+        bottom_divider: None,
         on_sidebar_resize: None,
         on_bottom_resize: None,
     }
@@ -412,6 +416,18 @@ impl WorkbenchFrame {
         self
     }
 
+    /// Accessible names of the two dividers.
+    #[must_use]
+    pub fn divider_labels(
+        mut self,
+        sidebar: impl Into<SharedString>,
+        bottom: impl Into<SharedString>,
+    ) -> Self {
+        self.sidebar_divider = Some(sidebar.into());
+        self.bottom_divider = Some(bottom.into());
+        self
+    }
+
     #[must_use]
     pub fn on_sidebar_resize(mut self, f: impl Fn(f32, &mut Window, &mut App) + 'static) -> Self {
         self.on_sidebar_resize = Some(Rc::new(f));
@@ -440,15 +456,26 @@ impl RenderOnce for WorkbenchFrame {
         if let Some(tabs) = self.tabs {
             centre = centre.child(tabs);
         }
+        let mut bottom = optional_pane(&format!("{id}-bottom"), self.bottom)
+            .size(self.bottom_height)
+            .range(BOTTOM_RANGE.0, BOTTOM_RANGE.1)
+            .fixed();
+        if let Some(label) = self.bottom_divider {
+            bottom = bottom.divider_label(label);
+        }
+        let mut sidebar = optional_pane(&format!("{id}-sidebar"), self.sidebar)
+            .size(self.sidebar_width)
+            .range(SIDEBAR_RANGE.0, SIDEBAR_RANGE.1)
+            .fixed();
+        if let Some(label) = self.sidebar_divider {
+            sidebar = sidebar.divider_label(label);
+        }
         let mut lower = split_panes(
             format!("{id}-split-bottom"),
             Axis::Vertical,
             vec![
                 SplitPane::new(div().size_full().children(self.main)).min_size(MAIN_MIN),
-                optional_pane(&format!("{id}-bottom"), self.bottom)
-                    .size(self.bottom_height)
-                    .range(BOTTOM_RANGE.0, BOTTOM_RANGE.1)
-                    .fixed(),
+                bottom,
             ],
         );
         if let Some(f) = self.on_bottom_resize {
@@ -462,13 +489,7 @@ impl RenderOnce for WorkbenchFrame {
         let mut row = split_panes(
             format!("{id}-split-side"),
             Axis::Horizontal,
-            vec![
-                optional_pane(&format!("{id}-sidebar"), self.sidebar)
-                    .size(self.sidebar_width)
-                    .range(SIDEBAR_RANGE.0, SIDEBAR_RANGE.1)
-                    .fixed(),
-                SplitPane::new(centre).min_size(CENTRE_MIN),
-            ],
+            vec![sidebar, SplitPane::new(centre).min_size(CENTRE_MIN)],
         );
         if let Some(f) = self.on_sidebar_resize {
             row = row.on_resize(move |sizes, window, cx| {

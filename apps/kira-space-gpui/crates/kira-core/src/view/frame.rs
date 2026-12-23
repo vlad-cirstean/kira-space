@@ -7,11 +7,13 @@ use gpui::{
     AnyView, App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     Styled as _, Subscription, Window, div,
 };
+use kira_i18n::messages::catalog::workbench;
 use kira_ui::panel::{status_bar, workbench_frame};
 
 use super::tabs::TabStripView;
 use crate::dialogs::context_menu::ContextMenu;
 use crate::slices::{Contributions, ModuleDef, SliceWindow, Slices, StatusSide, ViewFactory};
+use crate::text::t;
 
 /// Test handle of the status bar.
 pub const STATUS_BAR_ID: &str = "status-bar";
@@ -138,7 +140,11 @@ impl Render for WorkbenchFrameView {
             .or_else(|| tab_strip.then(|| self.tab_view(window, cx)).flatten())
             .or(start);
 
-        let mut frame = workbench_frame("workbench")
+        let mut frame = workbench_frame("workbench-shell")
+            .divider_labels(
+                t(cx, workbench::SHELL_RESIZE_PROJECT_LABEL, &[]),
+                t(cx, workbench::SHELL_RESIZE_OPS_LABEL, &[]),
+            )
             .sidebar_width(sizes.project.width as f32)
             .bottom_height(sizes.operations.height as f32)
             .on_sidebar_resize({
