@@ -638,6 +638,20 @@ families.
   commits `baseline.json`; `--update` refuses a raise. Exempt paths: `exemptions.json`, kind
   `path`.
 
+## `lint:all`: parallel members and stamps
+
+`bun run lint:all` (`scripts/lint-all.ts`) runs biome, `lint:rules`, `lint:go`, `lint:dead`, `lint:dead:go`,
+`lint:cycles` and `lint:licenses` at once, at most 3 together (`KIRA_LINT_JOBS`). Each member's output prints under
+its own header when it ends, then a summary with duration and result. Every member runs to the end; any red gives a
+non-zero exit.
+
+A member whose inputs are unchanged since its last green run is skipped, with a printed line. A stamp is a hash of the
+tracked and untracked-unignored files the member can read, its command and the installed packages; it lives in
+`node_modules/.cache/lint-all/`, is never committed, and is written after a green run only. A red member keeps its old
+stamp. `lint:all:full`, `--full`, `KIRA_LINT_FULL=1` and any `CI` run every member and write no stamps. Heavy batches
+(H1 to H6), the chapter close and the chapter's pre-push use the full mode. The pre-push hook calls the members itself,
+not `lint:all`.
+
 ## Codebase checks: `scripts/checks/` (P838)
 
 Each check is one `bun run` script over the whole tree. All share `scripts/checks/ratchet.ts`:
