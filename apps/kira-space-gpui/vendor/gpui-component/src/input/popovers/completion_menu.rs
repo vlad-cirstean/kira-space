@@ -54,7 +54,7 @@ use crate::{
     ActiveTheme, IndexPath, Selectable, ThemeStyled as _, actions, h_flex,
     input::{
         self, EditorState,
-        popovers::{CaretAnchoredPopup, editor_popover, render_markdown},
+        popovers::{CaretAnchoredPopup, PopoverPart, decorate, editor_popover, render_markdown},
     },
     label::Label,
     list::{List, ListDelegate, ListEvent, ListState},
@@ -144,7 +144,12 @@ impl RenderOnce for CompletionMenuItem {
         })
         .collect::<Vec<_>>();
 
-        MenuItemElement::new(self.ix)
+        let (label, detail, selected) = (
+            SharedString::from(item.label.clone()),
+            item.detail.clone().map(SharedString::from),
+            self.selected,
+        );
+        let row = MenuItemElement::new(self.ix)
             .aria_label(item.label.clone())
             .selected(self.selected)
             .text_sm()
@@ -173,7 +178,16 @@ impl RenderOnce for CompletionMenuItem {
                         )
                     }),
             )
-            .children(self.children)
+            .children(self.children);
+        decorate(
+            || PopoverPart::CompletionRow {
+                label,
+                detail,
+                selected,
+            },
+            row.into_any_element(),
+            cx,
+        )
     }
 }
 
@@ -462,7 +476,8 @@ impl Render for CompletionMenu {
                     .gap(POPOVER_GAP)
                     .items_start()
                     .when(vertical_layout, |this| this.flex_col())
-                    .child(
+                    .child(decorate(
+                        || PopoverPart::CompletionMenu,
                         editor_popover("completion-menu", cx)
                             .popover_style(cx)
                             .text_sm()
@@ -471,8 +486,10 @@ impl Render for CompletionMenu {
                             .test_support()
                             .max_w(max_width)
                             .min_w(px(120.))
-                            .child(List::new(&list).max_h(MAX_MENU_HEIGHT)),
-                    )
+                            .child(List::new(&list).max_h(MAX_MENU_HEIGHT))
+                            .into_any_element(),
+                        cx,
+                    ))
                     .when_some(selected_documentation, |this, documentation| {
                         let mut doc = match documentation {
                             lsp_types::Documentation::String(s) => s,

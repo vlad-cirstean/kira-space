@@ -1,12 +1,15 @@
 mod caret_anchored;
 mod code_action_menu;
 mod completion_menu;
+mod decorator;
 mod diagnostic_popover;
 mod hover_popover;
 
 pub(crate) use caret_anchored::*;
 pub(crate) use code_action_menu::*;
 pub(crate) use completion_menu::*;
+pub(crate) use decorator::decorate;
+pub use decorator::{PopoverPart, set_popover_decorator};
 pub(crate) use diagnostic_popover::*;
 pub(crate) use hover_popover::*;
 

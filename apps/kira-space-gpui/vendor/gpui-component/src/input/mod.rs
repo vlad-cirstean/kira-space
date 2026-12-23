@@ -14,6 +14,7 @@ mod number_input;
 mod otp_input;
 mod overlay;
 pub(crate) mod popovers;
+pub use popovers::{PopoverPart, set_popover_decorator};
 mod search;
 mod syntax_context;
 
