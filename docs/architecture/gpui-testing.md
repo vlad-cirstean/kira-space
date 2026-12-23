@@ -234,3 +234,8 @@ by `[patch.crates-io]`, with one hunk (`table/state.rs`: the builder holds a `We
 Drop the copy and the patch entry when a release fixes it.
 
 `apps/kira-space-gpui/specs/parity.spec.ts` runs one grid scenario on a real window and on this host.
+
+On Linux the window specs run under Xvfb on lavapipe (default). On macOS run them with
+`KIRA_POC_HOST=direct bun test apps/kira-space-gpui/specs/<spec>`: the example opens a real window on the session
+display, and the harness prints `gpu: unknown driver=` there, which the driver accepts. `press` maps `secondary` to
+cmd on macOS and ctrl elsewhere, as the test host does.

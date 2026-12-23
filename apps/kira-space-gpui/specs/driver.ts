@@ -231,8 +231,10 @@ export class App {
     await this.request({ cmd: 'resize', width, height });
   }
 
+  /** `secondary` is the platform's shortcut modifier: cmd on macOS, ctrl elsewhere. */
   async press(chord: string): Promise<boolean> {
-    return (await this.request({ cmd: 'key', key: chord })) as boolean;
+    const key = chord.replace(/\bsecondary\b/g, process.platform === 'darwin' ? 'cmd' : 'ctrl');
+    return (await this.request({ cmd: 'key', key })) as boolean;
   }
 
   async type(text: string): Promise<void> {
@@ -250,7 +252,7 @@ export class App {
   /** Ctrl-C on an emptied clipboard, so an unhandled chord reads as ''. */
   async keyboardCopy(): Promise<string> {
     await this.setClipboard('');
-    await this.press('ctrl-c');
+    await this.press('secondary-c');
     return (await this.clipboard()) ?? '';
   }
 

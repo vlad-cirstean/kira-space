@@ -124,7 +124,7 @@ test('same boxes and same cell hit', async () => {
     await app.frame();
   });
   expect(selected(await same('drag select')).length).toBeGreaterThan(1);
-  await both((app) => app.press('ctrl-c'));
+  await both((app) => app.press('secondary-c'));
   await same('copy drag selection');
 
   const [wheelX, wheelY] = centre(await node('grid-cell:4:id'));
@@ -152,7 +152,7 @@ test('same boxes and same cell hit', async () => {
   const committed = await same('commit edit');
   expect(committed.find((n) => n.id === 'grid-cell:2:hash')?.text).toBe('parity');
   await click(centre(await node('grid-cell:2:hash')));
-  await both((app) => app.press('ctrl-c'));
+  await both((app) => app.press('secondary-c'));
   await same('copy edited cell');
   expect(await inprocess.clipboard()).toBe('parity');
 }, 600_000);
