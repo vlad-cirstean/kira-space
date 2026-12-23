@@ -84,7 +84,7 @@ incremental = false
 [profile.dev.package."*"]
 opt-level = 1
 
-[profile.dev.package.terminal]
+[profile.dev.package.kira-terminal]
 opt-level = 2
 
 [profile.dev.package.graph]

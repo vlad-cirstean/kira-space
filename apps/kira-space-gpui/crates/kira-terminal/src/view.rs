@@ -1,0 +1,998 @@
+//! The view of one tab's terminal: a snapshot of the model per frame drawn by one canvas, input
+//! turned into bytes, links with their hint and menu, and the footer of an ended process.
+
+use std::sync::Once;
+use std::time::Duration;
+
+use alacritty_terminal::event::WindowSize;
+use alacritty_terminal::grid::{Dimensions as _, Scroll};
+use alacritty_terminal::index::{Column, Point as GridPoint, Side};
+use alacritty_terminal::selection::{Selection, SelectionType};
+use alacritty_terminal::term::cell::Flags;
+use alacritty_terminal::term::{TermMode, point_to_viewport, viewport_to_point};
+use alacritty_terminal::vte::ansi::CursorShape;
+use gpui::{
+    App, AppContext as _, Bounds, ClipboardItem, Context, Entity, FocusHandle, FontStyle,
+    FontWeight, InteractiveElement as _, IntoElement, KeyBinding, KeyDownEvent, Modifiers,
+    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, NoAction, ParentElement as _,
+    Pixels, Point, Render, Rgba, ScrollEvent, SharedString, StatefulInteractiveElement as _,
+    StrikethroughStyle, Styled as _, Subscription, TextAlign, TextRun, UnderlineStyle, Window,
+    canvas, div, fill, font, point, px, size,
+};
+use kira_core::settings::SettingsStore;
+use kira_core::terminals::{Launch, Status, TerminalStore};
+use kira_core::text::t;
+use kira_i18n::Arg;
+use kira_i18n::messages::catalog::{common, workbench};
+use kira_query::client;
+use kira_ui::controls::DATA_FONT;
+use kira_ui::overlay::context_menu;
+use kira_ui::overlay::menu::{MenuEntry, Row};
+use kira_ui::timer::Debounce;
+use kira_ui::tokens::colours;
+use kira_ui::{mark, text};
+use kira_wire::bridge::{
+    OPENED_FILES_SERVICE_TERMINAL_OPEN, OPENED_FILES_SERVICE_TERMINAL_RESOLVE,
+    OpenedFilesTerminalOpenArgs, OpenedFilesTerminalResolveArgs,
+};
+
+use crate::keys;
+use crate::links::{self, Candidate, Span};
+use crate::palette::{self, Theme};
+use crate::screen::{self, Screen};
+
+const PAD: f32 = 4.0;
+/// A burst of layout changes sends one size.
+const RESIZE_DELAY: Duration = Duration::from_millis(100);
+const SCOPE: &str = "terminal";
+
+/// The web renderer's paste filter: an embedded bracketed-paste end marker would run the rest.
+fn is_pasted_control(c: char) -> bool {
+    matches!(c, '\0'..='\x08' | '\x0b' | '\x0c' | '\x0e'..='\x1f' | '\x7f')
+}
+
+/// The window root moves focus on Tab; a terminal needs the key.
+fn bind_keys(cx: &mut App) {
+    static BOUND: Once = Once::new();
+    BOUND.call_once(|| {
+        cx.bind_keys([
+            KeyBinding::new("tab", NoAction {}, Some("Terminal")),
+            KeyBinding::new("shift-tab", NoAction {}, Some("Terminal")),
+        ]);
+    });
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct Style {
+    color: Rgba,
+    bold: bool,
+    italic: bool,
+    underline: bool,
+    strike: bool,
+}
+
+struct Cell {
+    text: String,
+    style: Style,
+    background: Option<Rgba>,
+    wide: bool,
+    spacer: bool,
+    selected: bool,
+}
+
+struct Frame {
+    rows: Vec<Vec<Cell>>,
+    cursor: Option<(usize, usize)>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum Link {
+    Web(String),
+    /// A candidate the backend answered for; `abs` is the file it names.
+    File {
+        path: String,
+        line: i64,
+        col: i64,
+        abs: String,
+    },
+}
+
+impl Link {
+    fn label(&self) -> &str {
+        match self {
+            Self::Web(uri) => uri,
+            Self::File { path, .. } => path,
+        }
+    }
+}
+
+struct Hover {
+    cell: GridPoint,
+    /// Relative to the first cell's corner.
+    at: Point<Pixels>,
+    link: Option<(Link, Span)>,
+}
+
+#[derive(Clone, Copy)]
+struct Metrics {
+    font_size: Pixels,
+    cell: (Pixels, Pixels),
+}
+
+/// The screen of one terminal tab. The process and its output belong to the terminals store.
+pub struct TerminalView {
+    tab_id: SharedString,
+    /// Starts the process at first layout when the tab has no session yet.
+    launch: Option<Launch>,
+    screen: Option<Entity<Screen>>,
+    focus: FocusHandle,
+    focused_once: bool,
+    metrics: Option<Metrics>,
+    grid: (usize, usize),
+    /// Window position of the first cell, from the last layout.
+    origin: Point<Pixels>,
+    height: Pixels,
+    resize: Debounce<Self>,
+    selecting: bool,
+    scrolled: f32,
+    hover: Option<Hover>,
+    menu: Option<(Point<Pixels>, Link)>,
+    watching: Vec<Subscription>,
+}
+
+impl TerminalView {
+    pub fn new(tab_id: impl Into<SharedString>, cx: &mut App) -> Entity<Self> {
+        bind_keys(cx);
+        let tab_id = tab_id.into();
+        let store = TerminalStore::shared(cx);
+        cx.new(|cx| {
+            // The footer follows the session's status.
+            let watching = vec![cx.observe(&store, |_, _, cx| cx.notify())];
+            Self {
+                tab_id,
+                launch: None,
+                screen: None,
+                focus: cx.focus_handle(),
+                focused_once: false,
+                metrics: None,
+                grid: (0, 0),
+                origin: Point::default(),
+                height: px(0.),
+                resize: Debounce::new(RESIZE_DELAY),
+                selecting: false,
+                scrolled: 0.0,
+                hover: None,
+                menu: None,
+                watching,
+            }
+        })
+    }
+
+    pub fn tab_id(&self) -> &SharedString {
+        &self.tab_id
+    }
+
+    /// What to run when the tab has no session: the size comes from the first layout.
+    pub fn set_launch(&mut self, launch: Launch) {
+        self.launch = Some(launch);
+    }
+
+    pub fn focus_handle(&self) -> &FocusHandle {
+        &self.focus
+    }
+
+    fn measure(&mut self, window: &mut Window, cx: &mut App) -> Metrics {
+        let font_size = px(SettingsStore::get(cx).appearance.font_size as f32);
+        if let Some(metrics) = self.metrics.filter(|m| m.font_size == font_size) {
+            return metrics;
+        }
+        let line = window.text_system().shape_line(
+            "M".into(),
+            font_size,
+            &[TextRun {
+                len: 1,
+                font: font(DATA_FONT),
+                color: colours::FG.hsla(),
+                background_color: None,
+                underline: None,
+                strikethrough: None,
+            }],
+            None,
+        );
+        // Whole device pixels, as xterm.js does, so adjacent block glyphs leave no seam.
+        let scale = window.scale_factor();
+        let cell = (
+            px((f32::from(line.width) * scale).floor() / scale),
+            px(f32::from(line.ascent + line.descent).ceil()),
+        );
+        let metrics = Metrics { font_size, cell };
+        self.metrics = Some(metrics);
+        metrics
+    }
+
+    fn cell_size(&self) -> (Pixels, Pixels) {
+        self.metrics.map_or((px(1.), px(1.)), |m| m.cell)
+    }
+
+    /// Fits the model and the process to the area the canvas got.
+    fn layout(&mut self, bounds: Bounds<Pixels>, cx: &mut Context<Self>) {
+        self.origin = bounds.origin + point(px(PAD), px(PAD));
+        self.height = bounds.size.height;
+        let (cw, ch) = self.cell_size();
+        let columns = ((f32::from(bounds.size.width) - 2.0 * PAD) / f32::from(cw)) as usize;
+        let lines = ((f32::from(bounds.size.height) - 2.0 * PAD) / f32::from(ch)) as usize;
+        let grid = (columns.max(2), lines.max(1));
+        if self.screen.is_none() {
+            self.grid = grid;
+            let view = cx.entity();
+            // Starting a process changes entities, which a paint pass must not.
+            cx.defer(move |cx| view.update(cx, |this, cx| this.attach(cx)));
+        } else if grid != self.grid {
+            self.resize.call(cx, move |this, cx| {
+                this.grid = grid;
+                this.fit(cx);
+            });
+        }
+    }
+
+    fn window_size(&self) -> WindowSize {
+        let (cw, ch) = self.cell_size();
+        WindowSize {
+            num_cols: self.grid.0 as u16,
+            num_lines: self.grid.1 as u16,
+            cell_width: f32::from(cw).round() as u16,
+            cell_height: f32::from(ch) as u16,
+        }
+    }
+
+    fn attach(&mut self, cx: &mut Context<Self>) {
+        if self.screen.is_some() {
+            return;
+        }
+        let store = TerminalStore::shared(cx);
+        let kind = self
+            .launch
+            .as_ref()
+            .map_or_else(String::new, |l| l.launch_kind.clone());
+        if store.read(cx).session(&self.tab_id).is_none() {
+            let Some(mut launch) = self.launch.clone() else {
+                return;
+            };
+            (launch.cols, launch.rows) = (self.grid.0 as i64, self.grid.1 as i64);
+            store.update(cx, |store, cx| store.open(launch, cx));
+        }
+        let screen = screen::screen(&self.tab_id, &kind, cx);
+        self.watching
+            .push(cx.observe(&screen, |_, _, cx| cx.notify()));
+        self.screen = Some(screen);
+        self.fit(cx);
+        cx.notify();
+    }
+
+    fn fit(&mut self, cx: &mut Context<Self>) {
+        let size = self.window_size();
+        let Some(screen) = self.screen.clone() else {
+            return;
+        };
+        screen.read(cx).resize(size);
+        let (cols, rows) = (i64::from(size.num_cols), i64::from(size.num_lines));
+        TerminalStore::shared(cx).update(cx, |store, cx| {
+            store.resize(&self.tab_id, cols, rows, cx);
+        });
+        cx.notify();
+    }
+
+    fn snapshot(&self, theme: &Theme, cx: &App) -> Option<Frame> {
+        let screen = self.screen.as_ref()?.read(cx);
+        let term = screen::term(&screen.model);
+        let (columns, lines) = (term.columns(), term.screen_lines());
+        let content = term.renderable_content();
+        let offset = content.display_offset;
+        let linked = self.hover.as_ref().and_then(|h| h.link.as_ref());
+        let mut rows: Vec<Vec<Cell>> = (0..lines).map(|_| Vec::with_capacity(columns)).collect();
+        for indexed in content.display_iter {
+            let Some(at) = point_to_viewport(offset, indexed.point) else {
+                continue;
+            };
+            let Some(row) = rows.get_mut(at.line) else {
+                continue;
+            };
+            let c = indexed.cell;
+            let (color, background) = palette::cell(c.fg, c.bg, c.flags, content.colors, theme);
+            let mut text = String::from(if c.c == '\t' { ' ' } else { c.c });
+            text.extend(c.zerowidth().into_iter().flatten());
+            let underline = c.flags.intersects(Flags::ALL_UNDERLINES)
+                || c.hyperlink().is_some()
+                || linked.is_some_and(|(_, span)| span.contains(indexed.point));
+            row.push(Cell {
+                text,
+                style: Style {
+                    color,
+                    bold: c.flags.contains(Flags::BOLD),
+                    italic: c.flags.contains(Flags::ITALIC),
+                    underline,
+                    strike: c.flags.contains(Flags::STRIKEOUT),
+                },
+                background,
+                wide: c.flags.contains(Flags::WIDE_CHAR),
+                spacer: c
+                    .flags
+                    .intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER),
+                selected: content.selection.is_some_and(|s| s.contains(indexed.point)),
+            });
+        }
+        let cursor = (content.cursor.shape != CursorShape::Hidden)
+            .then(|| point_to_viewport(offset, content.cursor.point))
+            .flatten()
+            .map(|p| (p.column.0, p.line));
+        Some(Frame { rows, cursor })
+    }
+
+    /// The viewport cell under a window position, clamped to the grid, and the half that was hit.
+    fn cell_at(&self, position: Point<Pixels>) -> (usize, usize, Side) {
+        let (cw, ch) = self.cell_size();
+        let x = f32::from(position.x - self.origin.x) / f32::from(cw);
+        let y = f32::from(position.y - self.origin.y) / f32::from(ch);
+        let column = (x.max(0.0) as usize).min(self.grid.0.saturating_sub(1));
+        let row = (y.max(0.0) as usize).min(self.grid.1.saturating_sub(1));
+        let side = if x.fract() > 0.5 {
+            Side::Right
+        } else {
+            Side::Left
+        };
+        (column, row, side)
+    }
+
+    /// The grid point under a window position.
+    fn grid_at(&self, position: Point<Pixels>, cx: &App) -> Option<(GridPoint, Side)> {
+        let screen = self.screen.as_ref()?.read(cx);
+        let term = screen::term(&screen.model);
+        let (column, row, side) = self.cell_at(position);
+        let at = viewport_to_point(
+            term.grid().display_offset(),
+            GridPoint::new(row, Column(column)),
+        );
+        // A resize that waits can leave the grid smaller than the area.
+        let at = GridPoint::new(
+            at.line.min(term.bottommost_line()),
+            at.column.min(term.last_column()),
+        );
+        Some((at, side))
+    }
+
+    fn mode(&self, cx: &App) -> TermMode {
+        self.screen.as_ref().map_or(TermMode::NONE, |screen| {
+            *screen::term(&screen.read(cx).model).mode()
+        })
+    }
+
+    fn send(&self, bytes: Vec<u8>, cx: &mut App) {
+        TerminalStore::shared(cx)
+            .read(cx)
+            .write(&self.tab_id, bytes, cx);
+    }
+
+    /// Typing drops the selection and returns to the live screen.
+    fn send_input(&self, bytes: Vec<u8>, cx: &mut Context<Self>) {
+        if let Some(screen) = &self.screen {
+            let mut term = screen::term(&screen.read(cx).model);
+            term.selection = None;
+            term.scroll_display(Scroll::Bottom);
+        }
+        self.send(bytes, cx);
+    }
+
+    fn scroll(&self, by: Scroll, cx: &App) {
+        if let Some(screen) = &self.screen {
+            screen::term(&screen.read(cx).model).scroll_display(by);
+        }
+    }
+
+    fn paste(&self, cx: &mut Context<Self>) {
+        let Some(text) = cx.read_from_clipboard().and_then(|c| c.text()) else {
+            return;
+        };
+        let clean: String = text.chars().filter(|&c| !is_pasted_control(c)).collect();
+        let lines = clean.replace("\r\n", "\r").replace('\n', "\r");
+        let bytes = if self.mode(cx).contains(TermMode::BRACKETED_PASTE) {
+            format!("\x1b[200~{lines}\x1b[201~")
+        } else {
+            lines
+        };
+        self.send_input(bytes.into_bytes(), cx);
+    }
+
+    fn key_down(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let key = &event.keystroke;
+        let m = key.modifiers;
+        let clipboard = if kira_core::shortcuts::is_mac(cx) {
+            m.platform
+        } else {
+            m.control && m.shift
+        };
+        match key.key.as_str() {
+            "c" if clipboard => {
+                let selected = self
+                    .screen
+                    .as_ref()
+                    .and_then(|screen| screen::term(&screen.read(cx).model).selection_to_string());
+                if let Some(selected) = selected {
+                    cx.write_to_clipboard(ClipboardItem::new_string(selected));
+                }
+            }
+            "v" if clipboard => self.paste(cx),
+            "pageup" if m.shift => self.scroll(Scroll::PageUp, cx),
+            "pagedown" if m.shift => self.scroll(Scroll::PageDown, cx),
+            _ => {
+                let Some(bytes) = keys::encode(key, self.mode(cx)) else {
+                    return;
+                };
+                self.send_input(bytes, cx);
+            }
+        }
+        window.prevent_default();
+        cx.stop_propagation();
+        cx.notify();
+    }
+
+    /// Reports a mouse event in SGR form, when the program asked for the mouse.
+    fn report(
+        &self,
+        button: u8,
+        position: Point<Pixels>,
+        m: Modifiers,
+        released: bool,
+        cx: &mut App,
+    ) -> bool {
+        let mode = self.mode(cx);
+        if m.shift || !mode.intersects(TermMode::MOUSE_MODE) || !mode.contains(TermMode::SGR_MOUSE)
+        {
+            return false;
+        }
+        let (column, row, _) = self.cell_at(position);
+        let code = button + 8 * u8::from(m.alt) + 16 * u8::from(m.control);
+        let end = if released { 'm' } else { 'M' };
+        self.send(
+            format!("\x1b[<{code};{};{}{end}", column + 1, row + 1).into_bytes(),
+            cx,
+        );
+        true
+    }
+
+    /// The link at a cell: a web link of the model, else the file the hover resolved there.
+    fn link_under(&self, at: GridPoint, cx: &App) -> Option<(Link, Span)> {
+        let screen = self.screen.as_ref()?.read(cx);
+        if let Some((uri, span)) = links::web_at(&screen::term(&screen.model), at) {
+            return Some((Link::Web(uri), span));
+        }
+        self.hover
+            .as_ref()
+            .and_then(|h| h.link.clone())
+            .filter(|(_, span)| span.contains(at))
+    }
+
+    fn hover_at(&mut self, position: Point<Pixels>, cx: &mut Context<Self>) {
+        let Some((cell, _)) = self.grid_at(position, cx) else {
+            return;
+        };
+        let at = position - self.origin;
+        if let Some(hover) = &mut self.hover
+            && hover.cell == cell
+        {
+            hover.at = at;
+            return;
+        }
+        let link = self.link_under(cell, cx);
+        let found = link.is_some();
+        self.hover = Some(Hover { cell, at, link });
+        if !found {
+            self.resolve_files(cell, cx);
+        }
+        cx.notify();
+    }
+
+    /// Asks the backend which candidates of the line are openable; only those link.
+    fn resolve_files(&mut self, cell: GridPoint, cx: &mut Context<Self>) {
+        let Some(screen) = &self.screen else {
+            return;
+        };
+        let candidates = links::files_at(&screen::term(&screen.read(cx).model), cell);
+        if candidates.is_empty() {
+            return;
+        }
+        let args = OpenedFilesTerminalResolveArgs {
+            terminal_id: self.tab_id.to_string(),
+            fallback_cwd: self.cwd(cx),
+            paths: candidates.iter().map(|c| c.found.path.clone()).collect(),
+        };
+        let call = client::call(OPENED_FILES_SERVICE_TERMINAL_RESOLVE, (args,), cx);
+        cx.spawn(async move |this, cx| match call.wait().await {
+            Ok(resolved) => {
+                this.update(cx, |this, cx| {
+                    this.resolved(cell, candidates, resolved.paths, cx)
+                })
+                .ok();
+            }
+            Err(error) => kira_core::log::warn(SCOPE, "resolve failed", Some(&error)),
+        })
+        .detach();
+    }
+
+    fn resolved(
+        &mut self,
+        cell: GridPoint,
+        candidates: Vec<Candidate>,
+        paths: Vec<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(hover) = self.hover.as_mut().filter(|h| h.cell == cell) else {
+            return;
+        };
+        hover.link = candidates
+            .into_iter()
+            .zip(paths)
+            .find(|(c, abs)| !abs.is_empty() && c.span.contains(cell))
+            .map(|(c, abs)| {
+                let link = Link::File {
+                    path: c.found.path,
+                    line: c.found.line.unwrap_or(0),
+                    col: c.found.col.unwrap_or(0),
+                    abs,
+                };
+                (link, c.span)
+            });
+        cx.notify();
+    }
+
+    /// The session's directory, which the backend falls back to for an ended process.
+    fn cwd(&self, cx: &mut App) -> String {
+        TerminalStore::shared(cx)
+            .read(cx)
+            .session(&self.tab_id)
+            .map(|s| s.cwd.clone())
+            .unwrap_or_default()
+    }
+
+    fn open_link(&mut self, link: &Link, cx: &mut Context<Self>) {
+        match link {
+            Link::Web(uri) => {
+                kira_core::external::open_url(uri, cx);
+            }
+            Link::File {
+                path, line, col, ..
+            } => {
+                let args = OpenedFilesTerminalOpenArgs {
+                    terminal_id: self.tab_id.to_string(),
+                    fallback_cwd: self.cwd(cx),
+                    path: path.clone(),
+                    line: *line,
+                    col: *col,
+                };
+                let call = client::call(OPENED_FILES_SERVICE_TERMINAL_OPEN, (args,), cx);
+                kira_core::log::fire(call, SCOPE, "open failed", cx);
+            }
+        }
+    }
+
+    fn mouse_down(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus.focus(window, cx);
+        let Some((at, side)) = self.grid_at(event.position, cx) else {
+            return;
+        };
+        let primary = if kira_core::shortcuts::is_mac(cx) {
+            event.modifiers.platform
+        } else {
+            event.modifiers.control
+        };
+        if primary && let Some((link, _)) = self.link_under(at, cx) {
+            self.open_link(&link, cx);
+            return;
+        }
+        if self.report(0, event.position, event.modifiers, false, cx) {
+            return;
+        }
+        if let Some(screen) = &self.screen {
+            let kind = match event.click_count {
+                2 => SelectionType::Semantic,
+                3 => SelectionType::Lines,
+                _ => SelectionType::Simple,
+            };
+            screen::term(&screen.read(cx).model).selection = Some(Selection::new(kind, at, side));
+            self.selecting = true;
+        }
+        cx.notify();
+    }
+
+    fn right_down(&mut self, event: &MouseDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        let Some((at, _)) = self.grid_at(event.position, cx) else {
+            return;
+        };
+        if let Some((link, _)) = self.link_under(at, cx) {
+            self.menu = Some((event.position, link));
+            self.hover = None;
+            cx.notify();
+        }
+    }
+
+    fn mouse_move(&mut self, event: &MouseMoveEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if !self.selecting || event.pressed_button != Some(MouseButton::Left) {
+            if event.pressed_button.is_none() && self.menu.is_none() {
+                self.hover_at(event.position, cx);
+            }
+            return;
+        }
+        let Some((at, side)) = self.grid_at(event.position, cx) else {
+            return;
+        };
+        if let Some(screen) = &self.screen
+            && let Some(selection) = screen::term(&screen.read(cx).model).selection.as_mut()
+        {
+            selection.update(at, side);
+        }
+        cx.notify();
+    }
+
+    fn mouse_up(&mut self, event: &MouseUpEvent, _: &mut Window, cx: &mut Context<Self>) {
+        if !self.selecting {
+            self.report(0, event.position, event.modifiers, true, cx);
+        }
+        self.selecting = false;
+    }
+
+    fn wheel(&mut self, event: &ScrollEvent, _: &mut Window, cx: &mut Context<Self>) {
+        let (_, ch) = self.cell_size();
+        self.scrolled += f32::from(event.delta.pixel_delta(ch).y);
+        let lines = (self.scrolled / f32::from(ch)) as i32;
+        if lines == 0 {
+            return;
+        }
+        self.scrolled -= lines as f32 * f32::from(ch);
+        self.hover = None;
+        let up = lines > 0;
+        let count = lines.unsigned_abs();
+        let mode = self.mode(cx);
+        if !event.modifiers.shift && mode.intersects(TermMode::MOUSE_MODE) {
+            for _ in 0..count {
+                let button = if up { 64 } else { 65 };
+                self.report(button, event.position, event.modifiers, false, cx);
+            }
+        } else if mode.contains(TermMode::ALT_SCREEN | TermMode::ALTERNATE_SCROLL) {
+            let arrow: &[u8] = match (mode.contains(TermMode::APP_CURSOR), up) {
+                (true, true) => b"\x1bOA",
+                (true, false) => b"\x1bOB",
+                (false, true) => b"\x1b[A",
+                (false, false) => b"\x1b[B",
+            };
+            self.send(arrow.repeat(count as usize), cx);
+        } else {
+            self.scroll(Scroll::Delta(lines), cx);
+        }
+        cx.notify();
+    }
+
+    /// One box per row with its text, for specs; a release build records nothing and draws none.
+    fn rows(&self, frame: &Frame) -> Vec<gpui::AnyElement> {
+        if !kira_ui::mark::RECORDING {
+            return Vec::new();
+        }
+        let (cw, ch) = self.cell_size();
+        frame
+            .rows
+            .iter()
+            .enumerate()
+            .map(|(i, row)| {
+                let line: String = row.iter().filter(|c| !c.spacer).map(|c| &*c.text).collect();
+                let cells = div()
+                    .absolute()
+                    .left(px(PAD))
+                    .top(px(PAD) + ch * i as f32)
+                    .w(cw * row.len() as f32)
+                    .h(ch)
+                    .whitespace_nowrap()
+                    .overflow_hidden()
+                    // Read by specs, painted by the canvas.
+                    .text_color(kira_ui::mark::unseen())
+                    .child(text(line.trim_end().to_owned()));
+                mark("terminal-row", cells).into_any_element()
+            })
+            .collect()
+    }
+
+    fn hint(&self, cx: &App) -> Option<gpui::AnyElement> {
+        let hover = self.hover.as_ref()?;
+        let (link, _) = hover.link.as_ref()?;
+        let modifier = if kira_core::shortcuts::is_mac(cx) {
+            "Cmd"
+        } else {
+            "Ctrl"
+        };
+        let line = t(
+            cx,
+            workbench::TERMINAL_LINK_TOOLTIP,
+            &[("modifier", Arg::from(modifier))],
+        );
+        let (_, ch) = self.cell_size();
+        // Two lines and the padding; links sit near the bottom, so flip above the pointer there.
+        let tall = ch * 2.0 + px(10.);
+        let below = hover.at.y + px(PAD + 16.);
+        let top = if below + tall > self.height {
+            (hover.at.y + px(PAD) - tall - px(8.)).max(px(0.))
+        } else {
+            below
+        };
+        let panel = div()
+            .absolute()
+            .top(top)
+            .left((hover.at.x + px(PAD)).max(px(0.)))
+            .flex()
+            .flex_col()
+            .px_2()
+            .py_1()
+            .rounded_sm()
+            .border_1()
+            .border_color(colours::BORDER.hsla())
+            .bg(colours::BG_CHROME.hsla())
+            .text_color(colours::FG.hsla())
+            .whitespace_nowrap()
+            .child(text(link.label().to_owned()))
+            .child(text(line));
+        Some(mark("terminal-link-hint", panel).into_any_element())
+    }
+
+    fn menu_items(&self, link: &Link, cx: &mut Context<Self>) -> Vec<MenuEntry> {
+        let say = |message| SharedString::from(t(cx, message, &[]));
+        let (open, copy, copied, open_id, copy_id, icon) = match link {
+            Link::Web(uri) => (
+                say(common::ACTION_OPEN_LABEL),
+                say(common::ACTION_COPY_LINK_LABEL),
+                uri.clone(),
+                "open-link",
+                "copy-link",
+                "external-link",
+            ),
+            Link::File { abs, .. } => (
+                say(common::ACTION_OPEN_LABEL),
+                say(common::ACTION_COPY_PATH_LABEL),
+                abs.clone(),
+                "open-file",
+                "copy-path",
+                "file",
+            ),
+        };
+        let (view, link) = (cx.entity(), link.clone());
+        vec![
+            MenuEntry::item(Row::new(open_id, open).icon(icon), move |_, cx| {
+                view.update(cx, |this, cx| this.open_link(&link, cx));
+            }),
+            MenuEntry::item(Row::new(copy_id, copy).icon("copy"), move |_, cx| {
+                cx.write_to_clipboard(ClipboardItem::new_string(copied.clone()));
+            }),
+        ]
+    }
+
+    fn footer(&self, cx: &mut App) -> Option<gpui::AnyElement> {
+        let session = TerminalStore::shared(cx)
+            .read(cx)
+            .session(&self.tab_id)
+            .map(|s| (s.status, s.error.clone(), s.exit_code))?;
+        let (said, colour) = match session {
+            (Status::Failed, error, _) => (
+                error.unwrap_or_else(|| t(cx, workbench::TERMINAL_START_FAILED_ERROR, &[])),
+                colours::ERROR,
+            ),
+            (Status::Exited, _, code) => (
+                t(
+                    cx,
+                    workbench::TERMINAL_EXITED_STATUS,
+                    &[("code", Arg::from(code.unwrap_or(0)))],
+                ),
+                colours::FG_MUTED,
+            ),
+            _ => return None,
+        };
+        let footer = div()
+            .flex_none()
+            .px_1()
+            .py_0p5()
+            .text_color(colour.hsla())
+            .child(text(said));
+        Some(mark("repo-terminal-footer", footer).into_any_element())
+    }
+}
+
+/// How a run of glyphs is drawn.
+struct Pen<'a> {
+    metrics: Metrics,
+    window: &'a mut Window,
+    cx: &'a mut App,
+}
+
+impl Pen<'_> {
+    /// Shapes and paints `text` at a cell position. `advance` forces one cell per glyph.
+    fn text(&mut self, text: String, style: Style, at: Point<Pixels>, advance: Option<Pixels>) {
+        let mut face = font(DATA_FONT);
+        if style.bold {
+            face.weight = FontWeight::BOLD;
+        }
+        if style.italic {
+            face.style = FontStyle::Italic;
+        }
+        kira_ui::mark::painted(&text);
+        let run = TextRun {
+            len: text.len(),
+            font: face,
+            color: style.color.into(),
+            background_color: None,
+            underline: style.underline.then(|| UnderlineStyle {
+                thickness: px(1.0),
+                color: Some(style.color.into()),
+                wavy: false,
+            }),
+            strikethrough: style.strike.then(|| StrikethroughStyle {
+                thickness: px(1.0),
+                color: Some(style.color.into()),
+            }),
+        };
+        let line = self.window.text_system().shape_line(
+            text.into(),
+            self.metrics.font_size,
+            &[run],
+            advance,
+        );
+        let height = self.metrics.cell.1;
+        if let Err(error) = line.paint(at, height, TextAlign::Left, None, self.window, self.cx) {
+            kira_core::log::warn(SCOPE, "cannot paint text", Some(&error));
+        }
+    }
+
+    fn frame(&mut self, frame: &Frame, origin: Point<Pixels>, theme: &Theme) {
+        let (cw, ch) = self.metrics.cell;
+        let at = |column: usize, row: usize| origin + point(cw * column as f32, ch * row as f32);
+        let cells = |columns: usize| size(cw * columns as f32, ch);
+        for (y, row) in frame.rows.iter().enumerate() {
+            // Backgrounds first, merged over equal neighbours.
+            let color_of = |c: &Cell| {
+                if c.selected {
+                    Some(theme.selection)
+                } else {
+                    c.background
+                }
+            };
+            let mut start = 0;
+            while start < row.len() {
+                let color = color_of(&row[start]);
+                let end = start
+                    + row[start..]
+                        .iter()
+                        .take_while(|c| color_of(c) == color)
+                        .count();
+                if let Some(color) = color {
+                    self.window
+                        .paint_quad(fill(Bounds::new(at(start, y), cells(end - start)), color));
+                }
+                start = end;
+            }
+            let cursor = frame.cursor.filter(|&(_, r)| r == y).map(|(c, _)| c);
+            if let Some(x) = cursor.filter(|&x| x < row.len()) {
+                let width = if row[x].wide { 2 } else { 1 };
+                self.window
+                    .paint_quad(fill(Bounds::new(at(x, y), cells(width)), theme.foreground));
+            }
+
+            // Then text: plain ASCII of one style as one run, everything else cell by cell, so a
+            // fallback glyph of another width cannot shift the cells after it.
+            let style_of = |x: usize, c: &Cell| {
+                let mut style = c.style;
+                if cursor == Some(x) {
+                    style.color = theme.background;
+                }
+                style
+            };
+            let plain = |c: &Cell| !c.wide && !c.spacer && c.text.len() == 1 && c.text.is_ascii();
+            let mut x = 0;
+            while x < row.len() {
+                let style = style_of(x, &row[x]);
+                if plain(&row[x]) {
+                    let mut text = String::new();
+                    let from = x;
+                    while x < row.len() && plain(&row[x]) && style_of(x, &row[x]) == style {
+                        text.push_str(&row[x].text);
+                        x += 1;
+                    }
+                    if !text.trim().is_empty() || style.underline || style.strike {
+                        self.text(text, style, at(from, y), Some(cw));
+                    }
+                } else {
+                    if !row[x].spacer {
+                        self.text(row[x].text.clone(), style, at(x, y), None);
+                    }
+                    x += 1;
+                }
+            }
+        }
+    }
+}
+
+impl Render for TerminalView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if !self.focused_once {
+            self.focused_once = true;
+            self.focus.focus(window, cx);
+        }
+        let metrics = self.measure(window, cx);
+        let theme = Theme {
+            foreground: colours::FG.hsla().into(),
+            background: colours::BG_CHROME.hsla().into(),
+            selection: colours::SELECT_TEXT.hsla().into(),
+        };
+        let frame = self.snapshot(&theme, cx);
+        let rows = frame.as_ref().map(|f| self.rows(f)).unwrap_or_default();
+        let view = cx.entity();
+        let area = canvas(
+            move |bounds, _, cx| view.update(cx, |this, cx| this.layout(bounds, cx)),
+            move |bounds, (), window, cx| {
+                let Some(frame) = frame else {
+                    return;
+                };
+                let origin = bounds.origin + point(px(PAD), px(PAD));
+                Pen {
+                    metrics,
+                    window,
+                    cx,
+                }
+                .frame(&frame, origin, &theme);
+            },
+        )
+        .size_full();
+        let screen = div()
+            .relative()
+            .size_full()
+            .overflow_hidden()
+            .child(area)
+            .child(mark(
+                "terminal-rows",
+                div().absolute().top_0().left_0().size_full().children(rows),
+            ))
+            .children(self.hint(cx));
+        let host = div()
+            .id("terminal-host")
+            .flex_1()
+            .min_h_0()
+            .on_hover(cx.listener(|this, over: &bool, _, cx| {
+                if !over && this.hover.take().is_some() {
+                    cx.notify();
+                }
+            }))
+            .on_mouse_down(MouseButton::Left, cx.listener(Self::mouse_down))
+            .on_mouse_down(MouseButton::Right, cx.listener(Self::right_down))
+            .on_mouse_move(cx.listener(Self::mouse_move))
+            .on_mouse_up(MouseButton::Left, cx.listener(Self::mouse_up))
+            .on_scroll(cx.listener(Self::wheel))
+            .child(mark("terminal-screen", screen));
+        let footer = self.footer(cx);
+        let menu = self.menu.clone().map(|(at, link)| {
+            let view = cx.entity();
+            context_menu(at, self.menu_items(&link, cx))
+                .top(true)
+                .on_close(move |_, cx| {
+                    view.update(cx, |this, cx| {
+                        this.menu = None;
+                        cx.notify();
+                    });
+                })
+        });
+        div()
+            .flex()
+            .flex_col()
+            .relative()
+            .size_full()
+            .p_1()
+            .bg(colours::BG_CHROME.hsla())
+            .key_context("Terminal")
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(Self::key_down))
+            .child(mark("repo-terminal-host", host).focus(&self.focus))
+            .children(footer)
+            .children(menu)
+    }
+}

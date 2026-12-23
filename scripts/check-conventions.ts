@@ -1806,7 +1806,6 @@ export const N26_POC_ALLOW: readonly string[] = [
   'apps/kira-space-gpui/examples/editor/src/main.rs',
   'apps/kira-space-gpui/examples/graph/src/main.rs',
   'apps/kira-space-gpui/examples/grid/src/grid.rs',
-  'apps/kira-space-gpui/examples/terminal/src/view.rs',
   'apps/kira-space-gpui/harness/src/lib.rs',
 ];
 

@@ -2,7 +2,6 @@
   "base": "e181a25ec512021dec9dd64c889166fc8a14df84",
   "metrics": {
     "allow.rs:apps/kira-space-gpui/examples/grid/src/check.rs": 1,
-    "allow.rs:apps/kira-space-gpui/examples/terminal/src/view.rs": 1,
     "allow.rs:apps/kira-space-gpui/examples/windows/src/shortcut.rs": 1,
     "allow.rs:apps/kira-space-gpui/harness/src/bench.rs": 1,
     "skip.go:apps/kira-space/internal/adapters/mysqlfamily/mysqlfamily_test.go": 1,

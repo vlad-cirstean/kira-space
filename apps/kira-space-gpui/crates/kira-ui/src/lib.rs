@@ -2,6 +2,7 @@
 
 #[macro_use]
 mod builder;
+pub mod ansi;
 pub mod controls;
 pub mod fonts;
 pub mod forms;
