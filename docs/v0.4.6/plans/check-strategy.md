@@ -1,6 +1,6 @@
 # Check strategy: each check once per content, as late as safe
 
-Base `934eac1df`. Read against `stream/hook-speed` at `ff1bb28f6` (its tip `7ec62f073` is a demo violation, not for landing).
+Base `934eac1df`. Read against `stream/hook-speed` at `903cfb70a`, still in work.
 Nothing was run or timed for this plan. Numbers are recorded timings, commit timestamps, or marked as assumption.
 
 Owner ask: keep every check, run each the fewest times, as late as safe. Approved already: commit is the fast gate, push and join
@@ -139,7 +139,7 @@ stops with a message. This makes the gate stronger, at no cost.
 
 Its split is right. These are gaps, not a second design:
 
-| # | Gap in `ff1bb28f6` | Fix |
+| # | Gap in `903cfb70a` | Fix |
 |---|---|---|
 | S1 | `conventions` and `rules` hash the id of `HEAD`. Each commit changes it, docs commits included, so these stamps never survive a commit | Hash the blob ids of `spec-lock.json` and `gpui-pending.json` at `HEAD`: the only history they read. When the staged lock differs from `HEAD`, add the staged names |
 | S2 | Stamps in `node_modules/.cache`, one per member | Store of 2.2 |
@@ -293,7 +293,7 @@ compile gate and model time vary more than these numbers.
 
 ## Order of work
 
-1. hook-speed: S1, S4, S5, then land by fast-forward without its demo commit.
+1. hook-speed: S1, S4, S5, then land by fast-forward.
 2. Briefs of section 3 for the next wave: needs no code. Working-agreement wording in the same commit, once the owner agrees.
 3. One Sonnet stream: sketch of 2, with S2, S3, S6 and 2.3. S7 by the harness owner in its own commit.
 4. First freeze after it runs the gate in full mode. A red there that a stamp had called green is a key bug: fix the key, not the code only.
