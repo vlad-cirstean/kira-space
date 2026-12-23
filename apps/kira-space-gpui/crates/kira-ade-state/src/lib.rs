@@ -7,6 +7,8 @@ use serde as _;
 pub mod activity;
 pub mod agents;
 pub mod board;
+pub mod dialog;
 pub mod links;
 pub mod sessions;
 pub mod task_sessions;
+pub mod turn;
