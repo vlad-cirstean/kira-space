@@ -344,7 +344,7 @@ function pollWith(configured: number | undefined) {
             if (name === 'not') return build(!isNot);
             if (typeof name !== 'string' || name === 'then') return undefined;
             return (...args: unknown[]) =>
-              pollUntil(timeout, actual, async (value) => {
+              pollUntil(timeout, actual, name, async (value) => {
                 const assertion = playwrightExpect(value, message);
                 const matchersOf = (isNot ? assertion.not : assertion) as unknown as Record<
                   string,
@@ -362,11 +362,22 @@ function pollWith(configured: number | undefined) {
 async function pollUntil(
   timeout: number,
   actual: () => unknown,
+  matcher: string,
   match: (value: unknown) => Promise<void>,
 ): Promise<void> {
   if (!session) throw new Error('no GPUI session: expect was used outside a test');
   const result = await session.until(async () => {
-    const value = await actual();
+    let value: unknown;
+    try {
+      value = await actual();
+    } catch (error) {
+      // Like Playwright's poll: a throwing read is a failed check, retried until the timeout.
+      const cause = error instanceof Error ? error.message : String(error);
+      return {
+        ok: false,
+        error: new Error(`expect(received).${matcher}(): the polled function threw\n${cause}`),
+      };
+    }
     try {
       await match(value);
       return { ok: true, error: undefined as unknown };

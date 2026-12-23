@@ -312,7 +312,9 @@ export function defineDriverContract<T extends { relaunch: ProbeRelaunch }>(
   test('scroll: read and move', async ({ relaunch }: { relaunch: ProbeRelaunch }) => {
     const page = await open(relaunch);
     const scroller = scroll(page.getByTestId('scroller'));
-    expect(await scroller.read()).toMatchObject({ top: 0, height: 1000, clientHeight: 100 });
+    await expect
+      .poll(() => scroller.read())
+      .toMatchObject({ top: 0, height: 1000, clientHeight: 100 });
     await scroller.to({ top: 400 });
     await expect.poll(async () => (await scroller.read()).top).toBe(400);
   });
