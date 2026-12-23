@@ -1308,7 +1308,7 @@
     "apps/kira-space/tests/ui/ade-v2-review-uncommitted.spec.ts": "2f1a9529aae1418bd7128c2cde55c649a71c879c",
     "apps/kira-space/tests/ui/ade-v2-review-working.spec.ts": "f80b7ea623bd8babff86d49ef37a11e7a85a3a95",
     "apps/kira-space/tests/ui/ade-v2-review.spec.ts": "bc992b110176828a1ea2a737b33d3b2de22a68fb",
-    "apps/kira-space/tests/ui/ade-v2-row-actions.spec.ts": "4c876f4434533fb7db5859e697155b3146f65245",
+    "apps/kira-space/tests/ui/ade-v2-row-actions.spec.ts": "f3f94ff89159fe193eac5142f87212aae117ad1f",
     "apps/kira-space/tests/ui/ade-v2-row-tips.spec.ts": "bef98806bd551774f33c04ec206ec8ad4771bef2",
     "apps/kira-space/tests/ui/ade-v2-sandbox.spec.ts": "c5b5cbc25b0153720b69bafe1c26b4d5c3c65a99",
     "apps/kira-space/tests/ui/ade-v2-session-status.spec.ts": "34893154b6b3477fdcd6d9495a3cd5f184ab03c6",
@@ -2719,6 +2719,12 @@
       "old": "351970e1750d8ccbc239cb75dae5c5f300eb408c",
       "new": "aafbeafa14794b1ad620f98422bdbcdd30c9f278",
       "reason": "text can state its highlighted ranges as marks, so a spec sees a match highlight as the web's mark element"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/ade-v2-row-actions.spec.ts",
+      "old": "4c876f4434533fb7db5859e697155b3146f65245",
+      "new": "f3f94ff89159fe193eac5142f87212aae117ad1f",
+      "reason": "test(ui): find the estimate field by its test id alone"
     }
   ]
 }
