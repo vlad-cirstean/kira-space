@@ -3,7 +3,9 @@
 
 mod about;
 mod agent;
+mod cli_tools;
 mod draft;
+mod file_types;
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -34,6 +36,16 @@ use kira_wire::model::Settings;
 /// The panes of this slice.
 pub(crate) fn panes() -> Vec<SettingsPane> {
     vec![
+        SettingsPane {
+            section: "CLI tools",
+            order: 0,
+            view: Rc::new(|_, _, cx| cx.new(cli_tools::CliToolsPane::new).into()),
+        },
+        SettingsPane {
+            section: "File types",
+            order: 0,
+            view: Rc::new(|_, _, cx| cx.new(file_types::FileTypesPane::new).into()),
+        },
         SettingsPane {
             section: "Agent",
             order: 0,
