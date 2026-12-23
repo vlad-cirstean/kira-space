@@ -10,6 +10,7 @@ use kira_ui::overlay::tooltip;
 use kira_ui::tokens::{colours, lengths};
 use kira_ui::{KiraStyle as _, TextSize, Truncate, icon, mark, text};
 
+use crate::rows::{cell_box, lined};
 use crate::view::{Drag, GUTTER, GridView, Resize, row_height};
 use crate::{GridEvent, KeyMark};
 
@@ -194,19 +195,7 @@ impl GridView {
         } else {
             format!("{} · {}", meta.title, meta.type_name).into()
         };
-        let cell = div()
-            .id(("header", column))
-            .absolute()
-            .top_0()
-            .left(px(x as f32))
-            .w(px(width as f32))
-            .h_full()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_4))
-            .border_r_1()
-            .border_color(colours::GRID_LINE)
+        let cell = lined(cell_box(("header", column), x, width))
             .tooltip(tooltip(tip, meta.details.clone()))
             .on_mouse_move(cx.listener(move |grid, _: &MouseMoveEvent, _, cx| {
                 if let Some(drag) = &mut grid.drag

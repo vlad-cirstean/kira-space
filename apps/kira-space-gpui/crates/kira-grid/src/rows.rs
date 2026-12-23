@@ -3,8 +3,8 @@
 use std::ops::Range;
 
 use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
-    MouseMoveEvent, ParentElement as _, Styled as _, div, px,
+    AnyElement, Context, Div, ElementId, InteractiveElement as _, IntoElement, MouseButton,
+    MouseDownEvent, MouseMoveEvent, ParentElement as _, Stateful, Styled as _, div, px,
 };
 use kira_ui::controls::{TINT, tint};
 use kira_ui::search_match;
@@ -33,13 +33,7 @@ impl GridView {
             ColumnKind::Text => colours::FG,
         };
         if let Some(editor) = self.editor_at(at) {
-            let host = div()
-                .id(("cell", at.column))
-                .absolute()
-                .top_0()
-                .left(px(x as f32))
-                .w(px(self.widths[at.column] as f32))
-                .h_full()
+            let host = cell_box(("cell", at.column), x, self.widths[at.column])
                 .border_1()
                 .border_color(colours::FOCUS)
                 .child(div().size_full().child(editor));
@@ -93,19 +87,7 @@ impl GridView {
             () if value.staged => Some(tint(colours::WARN, TINT)),
             () => None,
         };
-        let cell = div()
-            .id(("cell", at.column))
-            .absolute()
-            .top_0()
-            .left(px(x as f32))
-            .w(px(self.widths[at.column] as f32))
-            .h_full()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_2))
-            .px(px(lengths::S_4))
-            .border_r_1()
-            .border_color(colours::GRID_LINE)
+        let cell = lined(cell_box(("cell", at.column), x, self.widths[at.column]))
             .text_color(colour)
             .on_mouse_down(
                 MouseButton::Left,
@@ -309,4 +291,25 @@ fn hit(found: Match) -> Option<impl IntoElement> {
     let fill = || div().absolute().inset_0();
     let inner = current.then(|| mark("grid-search-match-current", fill()));
     Some(mark("grid-search-match", fill().children(inner)))
+}
+
+/// The box of one column in a header or body row.
+pub(crate) fn cell_box(id: impl Into<ElementId>, x: f64, width: f64) -> Stateful<Div> {
+    div()
+        .id(id)
+        .absolute()
+        .top_0()
+        .left(px(x as f32))
+        .w(px(width as f32))
+        .h_full()
+}
+
+/// A cell's content line and its right rule.
+pub(crate) fn lined(cell: Stateful<Div>) -> Stateful<Div> {
+    cell.flex()
+        .items_center()
+        .gap(px(lengths::S_2))
+        .px(px(lengths::S_4))
+        .border_r_1()
+        .border_color(colours::GRID_LINE)
 }
