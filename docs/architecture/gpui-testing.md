@@ -69,7 +69,7 @@ Every request is `{ "id": n, "cmd": name, ... }`. Coordinates are logical pixels
 | `mouse` | `type` (`move`, `down`, `up`), `x`, `y`, `button?` (`left`, `right`, `middle`), `clicks?`, `modifiers?` (`shift`, `ctrl`, `alt`, `cmd`) | none |
 | `wheel` | `x`, `y`, `dx`, `dy` (DOM sign: positive scrolls right and down), `modifiers?` | none |
 | `hit` | `node` (tree `n`), `x`, `y` | `{ "hit": bool, "top": n or null }`: whether that mark's hitbox is hovered at the point, else what covers it |
-| `key` | `key`, a GPUI chord such as `ctrl-shift-z` | `{ "handled": bool }` |
+| `key` | `key`, a GPUI chord such as `ctrl-shift-z`; `secondary` stands for `cmd` on macOS, `ctrl` elsewhere | `{ "handled": bool }` |
 | `text` | `text`, typed one keystroke per character into the focused input | none |
 | `resize` | `width`, `height` | none |
 | `answer` | `call`, then `result` or `error` (`{code, message, details?}`), `delayMs?` on the virtual clock | `{ "cancelled": true }` if the app dropped the call, else none |
@@ -88,7 +88,9 @@ Node = { "n": 12, "testid": "grid-cell", "attrs": { "data-column": "id" },
          "selected"?: bool, "expanded"?: bool, "checked"?: "true"|"false"|"mixed",
          "disabled"?: bool, "focused"?: bool,
          "box": Rect, "clip": Rect | null,
+         "level"?: number,
          "background"?: colour, "border"?: colour,
+         "borders"?: { "top"|"right"|"bottom"|"left": { "width": number, "color": colour } },
          "scroll"?: { "left", "top", "width", "height" },
          "children": [ Node | Text ] }
 Text = { "text": string, "box": Rect, "clip": Rect | null, "runs": [ { "start", "end", "color": colour } ] }
@@ -112,7 +114,7 @@ checked, text, colour and disabled come from the drawn element.
 - A call no mock answers fails the test at teardown.
 - `toBeVisible` needs a non-empty box with a non-empty `clip`: an element scrolled out of sight is not visible here,
   though Playwright accepts it. Actions scroll into view first, and an element still clipped is refused (`clipped`).
-- A call id never repeats in one host process.
+- A call id never repeats in one host process, across contexts (`kira-backend`'s fake draws from one counter).
 
 ## Converting and locking specs
 
@@ -196,6 +198,7 @@ positions and sizes (window 1440 x 960, absolute boxes), with the same behaviour
   `unmarked words` outside any mark.
 - `scroller`: 200 x 100, fifty `row` marks of 20 px (`data-row`), a click sets `picked`. `clipped` lies outside
   `clipper`'s content mask. `cover` lies over `covered`.
+- `leak` keeps an entity past the window, so `close` reports it.
 - `toggle` flips its `expanded` and `tab`'s `selected`. `lying`: draws `Red`, colour `#cc0000` on `#dddddd`, with
   `data-label="Green"`.
 
@@ -205,8 +208,8 @@ positions and sizes (window 1440 x 960, absolute boxes), with the same behaviour
 the bundled Inter and JetBrains Mono, reduced motion and GPUI leak detection.
 
 Views: `grid` (arguments of `examples/grid`) and `probe` (no arguments), one case per driver contract item, in
-`src/views/probe.rs`. A new view is one arm in `src/views/mod.rs`. `storage`, `now` and `windowKey` are accepted and
-not read by either.
+`src/views/probe.rs`. A new view is one arm in `src/views/mod.rs`. `storage` is kept: `close` returns it and the next `open` starts
+from it (no view writes it yet). `now` and `windowKey` are accepted and not read by either.
 
 Choices the wire leaves open:
 
@@ -214,12 +217,19 @@ Choices the wire leaves open:
 - `key` and `text` send key down, then key up: GPUI clicks a focused element when `enter` or `space` is released.
 - `background` and `border` come from quads painted on a mark's exact box. Two elements on one box are not told
   apart.
+- `borders` lists the sides with a border, each with its width in logical px and colour; `border` is the colour of
+  the topmost border on the box. `level` is the node's accessibility level (heading, tree depth).
 - `top` of `hit` is the last node in paint order hovered at the point.
+
+`legacy.rs` only reshapes the node list that `harness/src/hook.rs` answers (`nodes`); it holds no copy of the hook's
+store or commands. JSON number and colour formatting is `hook::round2` and `hook::hex`, shared with `tree.rs`.
 
 `grid` marks through `harness/src/hook.rs`, not `kira_ui::mark`. The host rebuilds its node list into the web
 grid's shape (`data-grid`, `grid-header-cell`, `grid-viewport`, `grid-row`, `grid-gutter-cell`, `grid-cell`); the
 active cell carries `data-active`. For this view `rawText` is not reported, and `hit` is geometry, not a hitbox.
-`close` reports a leaked `TableState` and `SelectionEvents` for it: the table of `gpui-component` outlives its
-window once it has been drawn.
+`close` reports a leaked `TableState` and `SelectionEvents` for it. Cause, in `gpui-component` 1.1.0 and not in the
+view: a drawn `TableState` stores its context menu's trigger in `row_menu`, and that trigger holds the menu
+builder, which captures the table's own `Entity` (`table/state.rs` `context_menu`, `menu/context_menu.rs` paint). The
+cycle is never cut, so the table outlives its window.
 
 `apps/kira-space-gpui/specs/parity.spec.ts` runs one grid scenario on a real window and on this host.
