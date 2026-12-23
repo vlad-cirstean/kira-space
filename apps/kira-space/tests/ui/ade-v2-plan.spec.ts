@@ -692,6 +692,13 @@ test('pressing a card shows no ring, border or outline; keyboard focus still rin
   expect(ring).toEqual({ visible: true, style: 'solid', color: focusColor });
 });
 
+test('every repo chip wears a band colour of a hue', async ({ relaunch }) => {
+  const { window: page } = await openPlan(relaunch);
+  const chip = page.locator('[data-testid="ade-branch-repo"]').first();
+  expect(BAND_RGB).toContain(await uiStyle(chip, 'background-color'));
+  await expect(page.locator('[data-testid="ade-branch-repo"][data-hue=""]')).toHaveCount(0);
+});
+
 test('plan cards use colour only for the edge, head band, status, problems and the repo chip', {
   tag: '@web',
 }, async ({ relaunch }) => {
@@ -704,8 +711,6 @@ test('plan cards use colour only for the edge, head band, status, problems and t
   const repoBadges = page.locator('[data-testid="ade-branch-repo"]');
   await expect(repoBadges.first()).toHaveClass(/\btext-fg\b/);
   await expect(repoBadges.first()).not.toHaveClass(/text-hue-/);
-  expect(BAND_RGB).toContain(await uiStyle(repoBadges.first(), 'background-color'));
-  await expect(page.locator('[data-testid="ade-branch-repo"][data-hue=""]')).toHaveCount(0);
 });
 
 test('the Plan scrolls inside the window instead of growing it', async ({ relaunch }) => {

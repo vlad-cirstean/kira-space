@@ -88,7 +88,22 @@ async function openQueue(page: import('@workbench/testing/ui/driver/api').UiPage
   return page.locator(`[data-testid="stream-view"][data-path="${SQS_QUEUE_PATH}"]`);
 }
 
-test('opening the tab and moving window focus never polls; only Poll reads', {
+test('opening the tab never polls; only Poll reads', async ({ relaunch }) => {
+  const { window: page, stream } = await relaunch({
+    control: sqsControl as ControlSnapshot[],
+    stream: [INVALIDATE, POLL, ...sqsPorts],
+  });
+  const view = await openQueue(page);
+  await expect(view.locator('[data-testid="stream-poll"]')).toBeEnabled();
+  const reads = async () => (await stream.ops()).filter((o) => o.op === DATA_OP.read).length;
+  expect(await reads()).toBe(0);
+
+  await view.locator('[data-testid="stream-poll"]').click();
+  await expect(view.locator('[data-testid="stream-row"]').first()).toBeVisible({ timeout: 15_000 });
+  expect(await reads()).toBe(1);
+});
+
+test('moving window focus never polls', {
   tag: '@web',
 }, async ({ relaunch }) => {
   const { window: page, stream } = await relaunch({

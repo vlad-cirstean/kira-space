@@ -257,14 +257,21 @@ test('contract: the header names the curl host once and a CLI keeps tool and ser
   await expect(page.locator(`${t('approval-target-part')}[data-part="server"]`)).toHaveCount(1);
 });
 
-test('contract: the raw command toggle is sentence case at the value edge', {
-  tag: '@web',
-}, async ({ relaunch }) => {
+test('the raw command toggle is not upper-cased by style', { tag: '@web' }, async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({});
+  await show(page, 'dbmcp-exec-cli', 'dockerRunMount');
+  await expect(page.locator(t('exec-approval-raw-toggle'))).toHaveCSS('text-transform', 'none');
+});
+
+test('contract: the raw command toggle is sentence case at the value edge', async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch({});
   await show(page, 'dbmcp-exec-cli', 'dockerRunMount');
   const toggle = page.locator(t('exec-approval-raw-toggle'));
   await expect(toggle).toHaveText('Raw command');
-  await expect(toggle).toHaveCSS('text-transform', 'none');
   const edge = await left(page, t('exec-approval-field-command'));
   const box = await toggle.boundingBox();
   expect(Math.abs((box?.x ?? 0) - edge)).toBeLessThanOrEqual(1);

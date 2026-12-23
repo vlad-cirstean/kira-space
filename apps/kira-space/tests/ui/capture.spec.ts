@@ -141,7 +141,22 @@ test('the title is focused and selected on open; a key replaces it', async ({ re
   expect(ready.windowKey).toBeTruthy();
 });
 
-test('a pushed item refocuses and selects its title', { tag: '@web' }, async ({ relaunch }) => {
+test('a pushed item refocuses its title, and a key replaces it', async ({ relaunch }) => {
+  const { window: page } = await relaunch({ control: captureControl(githubIssueItem) });
+  const title = page.locator(t('capture-title'));
+  await expect(title).toBeFocused();
+  await title.press('Tab');
+  await expect(title).not.toBeFocused();
+  // Contract ids are masked, so a pushed item needs its own.
+  await emitWailsEvent(page, IPC.captureItem, { ...githubIssueItem, id: 'pushed-item' });
+  await expect(title).toBeFocused();
+  await page.keyboard.type('x');
+  await expect(title).toHaveValue('x');
+});
+
+test('the selection covers the whole title of a pushed item', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch({ control: captureControl(textItem) });
   const title = page.locator(t('capture-title'));
   await page.keyboard.type('x');
