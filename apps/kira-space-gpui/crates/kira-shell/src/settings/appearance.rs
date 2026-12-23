@@ -196,14 +196,10 @@ impl AppearancePane {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let on = get(current);
+        let change = super::rows::writer(cx, move |this: &mut Self, on, cx| {
+            this.write(cx, |p| set(p, on))
+        });
         let weak = cx.weak_entity();
-        let change = {
-            let weak = weak.clone();
-            move |on: bool, _: &mut Window, cx: &mut App| {
-                weak.update(cx, |this, cx| this.write(cx, |p| set(p, on)))
-                    .ok();
-            }
-        };
         let reset = move |_: &mut Window, cx: &mut App| {
             let value = get(&default_settings().appearance);
             weak.update(cx, |this, cx| this.write(cx, |p| set(p, value)))

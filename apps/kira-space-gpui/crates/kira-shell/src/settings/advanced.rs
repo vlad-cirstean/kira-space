@@ -10,9 +10,7 @@ use kira_core::settings::{SettingsStore, default_settings};
 use kira_core::slices::SettingsDraft;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space, studio, workbench};
-use kira_query::client::{self, Keep};
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::client;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::tokens::lengths;
 use kira_wire::agentsvc::Info;
@@ -30,7 +28,7 @@ pub(crate) struct AdvancedPane {
     draft: Entity<SettingsDraft>,
     retention: NumberField,
     expensive: NumberField,
-    info: Option<Query<Info>>,
+    info: super::Followed<Info>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -80,11 +78,9 @@ impl AdvancedPane {
             window,
             cx,
         );
-        let info = Key::new(AGENT_SERVICE_INFO, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
-        let mut subscriptions = vec![cx.observe(&draft, |_, _, cx| cx.notify())];
-        subscriptions.extend(info.as_ref().map(|q| q.observe(cx)));
+        let info = super::Followed::new(AGENT_SERVICE_INFO, cx);
+        let subscriptions = vec![cx.observe(&draft, |_, _, cx| cx.notify())];
+
         Self {
             draft,
             retention,

@@ -4,16 +4,14 @@
 use std::collections::HashSet;
 
 use gpui::{
-    AnyElement, App, Context, IntoElement, ParentElement as _, Render, Styled as _, Subscription,
-    Window, div, px,
+    AnyElement, App, Context, IntoElement, ParentElement as _, Render, Styled as _, Window, div, px,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::client::{self, Keep};
+use kira_query::client;
 use kira_query::error::error_text;
-use kira_query::key::{Key, Prefix};
-use kira_query::query::Query;
+use kira_query::key::Prefix;
 use kira_ui::controls::{AlertVariant, alert, disclosure};
 use kira_ui::forms::form_switch;
 use kira_ui::mark::{mark, text};
@@ -24,26 +22,21 @@ use kira_wire::filehandlers::{ExtStatus, Group, SetArgs, StatusResult};
 use super::muted;
 
 pub(crate) struct FileTypesPane {
-    status: Option<Query<StatusResult>>,
+    status: super::Followed<StatusResult>,
     set: AsyncAction,
     /// Types the OS could not give back to their previous app.
     unrestored: Vec<String>,
     open: HashSet<String>,
-    _subscription: Option<Subscription>,
 }
 
 impl FileTypesPane {
     pub(crate) fn new(cx: &mut Context<Self>) -> Self {
-        let status = Key::new(FILE_HANDLERS_SERVICE_STATUS, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
-        let subscription = status.as_ref().map(|q| q.observe(cx));
+        let status = super::Followed::new(FILE_HANDLERS_SERVICE_STATUS, cx);
         Self {
             status,
             set: AsyncAction::default(),
             unrestored: Vec::new(),
             open: HashSet::new(),
-            _subscription: subscription,
         }
     }
 

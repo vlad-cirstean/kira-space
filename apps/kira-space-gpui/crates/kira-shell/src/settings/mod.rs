@@ -8,9 +8,11 @@ mod appearance;
 mod cli_tools;
 mod draft;
 mod file_types;
+mod mobile;
 mod rows;
 
 use std::collections::HashMap;
+use std::ops::Deref;
 use std::rc::Rc;
 
 use gpui::{
@@ -25,16 +27,72 @@ use kira_core::text::t;
 use kira_core::view::layers::{LayerSlot, LayerStack, follow};
 use kira_core::view::overlays::OverlayRegistry;
 use kira_i18n::messages::catalog::{common, llm_prompts, space, studio};
-use kira_query::client;
+use kira_query::client::{self, Keep};
 use kira_query::hub;
+use kira_query::key::Key;
+use kira_query::query::Query;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::mark::{mark, text};
 use kira_ui::overlay::{DialogSize, dialog};
 use kira_ui::panel::{SettingsEntry, settings_frame};
 use kira_ui::tokens::{colours, lengths};
-use kira_wire::bridge::{SETTINGS_SERVICE_SET, SettingsSetArgs};
+use kira_wire::bridge::{
+    LINK_SERVICE_OPEN_EXTERNAL, LinkOpenExternalArgs, SETTINGS_SERVICE_SET, SettingsSetArgs,
+};
 use kira_wire::channels::MENU_OPEN_SETTINGS;
 use kira_wire::model::Settings;
+use kira_wire::{Method, NoArgs};
+use serde::de::DeserializeOwned;
+
+/// A read a pane follows while it lives: the query, or nothing when its key cannot be built.
+struct Followed<T: 'static> {
+    query: Option<Query<T>>,
+    _subscription: Option<Subscription>,
+}
+
+impl<T: 'static> Deref for Followed<T> {
+    type Target = Option<Query<T>>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.query
+    }
+}
+
+impl<T> Followed<T>
+where
+    T: DeserializeOwned + PartialEq + Send + Sync + 'static,
+{
+    fn new<V: 'static>(method: Method<NoArgs, T>, cx: &mut Context<V>) -> Self {
+        let query = Key::new(method, &[(); 0])
+            .ok()
+            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let _subscription = query.as_ref().map(|q| q.observe(cx));
+        Self {
+            query,
+            _subscription,
+        }
+    }
+}
+
+/// A link's press: opens it in the browser, its pending and failure in the pane's `action`.
+fn opens<V: 'static>(
+    url: String,
+    action: fn(&mut V) -> &mut AsyncAction,
+    cx: &mut Context<V>,
+) -> impl Fn(&mut Window, &mut App) + 'static {
+    let pane = cx.weak_entity();
+    move |_, cx| {
+        let call = client::call(
+            LINK_SERVICE_OPEN_EXTERNAL,
+            (LinkOpenExternalArgs { url: url.clone() },),
+            cx,
+        );
+        pane.update(cx, |view, cx| {
+            action(view).run(cx, action, move |_| call.wait(), |(), _, _| {});
+        })
+        .ok();
+    }
+}
 
 /// The panes of this slice.
 pub(crate) fn panes() -> Vec<SettingsPane> {
@@ -54,6 +112,11 @@ pub(crate) fn panes() -> Vec<SettingsPane> {
                 cx.new(|cx| advanced::AdvancedPane::new(draft, window, cx))
                     .into()
             }),
+        },
+        SettingsPane {
+            section: "Mobile access",
+            order: 0,
+            view: Rc::new(|_, window, cx| cx.new(|cx| mobile::MobilePane::new(window, cx)).into()),
         },
         SettingsPane {
             section: "CLI tools",

@@ -89,6 +89,17 @@ pub(crate) fn edit(
     });
 }
 
+/// The change handler of a control that writes through its pane.
+pub(crate) fn writer<V: 'static, A: 'static>(
+    cx: &mut Context<V>,
+    write: impl Fn(&mut V, A, &mut Context<V>) + 'static,
+) -> impl Fn(A, &mut Window, &mut App) + 'static {
+    let pane = cx.weak_entity();
+    move |value, _, cx| {
+        pane.update(cx, |pane, cx| write(pane, value, cx)).ok();
+    }
+}
+
 /// A switch with its label and description, then the button that resets it.
 pub(crate) struct SwitchRow {
     pub(crate) testid: &'static str,

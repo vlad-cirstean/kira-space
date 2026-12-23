@@ -2,7 +2,7 @@
 //! The CLIs own their credentials.
 
 use gpui::{
-    AnyElement, App, ClipboardItem, Context, IntoElement, ParentElement as _, Render, Styled as _,
+    AnyElement, ClipboardItem, Context, IntoElement, ParentElement as _, Render, Styled as _,
     Window, div, px,
 };
 use kira_core::behaviour::action::AsyncAction;
@@ -16,9 +16,7 @@ use kira_ui::controls::{
 use kira_ui::mark::{mark, text};
 use kira_ui::style::KiraStyle as _;
 use kira_ui::tokens::lengths;
-use kira_wire::bridge::{
-    GIT_HOST_SERVICE_TOOLS, LINK_SERVICE_OPEN_EXTERNAL, LinkOpenExternalArgs, Tool, ToolsArgs,
-};
+use kira_wire::bridge::{GIT_HOST_SERVICE_TOOLS, Tool, ToolsArgs};
 
 use super::muted;
 
@@ -58,20 +56,6 @@ impl CliToolsPane {
             |this| &mut this.probe,
             move |_| call.wait(),
             |result, this, _| this.tools = result.tools,
-        );
-    }
-
-    fn open_docs(&mut self, url: String, cx: &mut Context<Self>) {
-        let call = client::call(
-            LINK_SERVICE_OPEN_EXTERNAL,
-            (LinkOpenExternalArgs { url },),
-            cx,
-        );
-        self.opening.run(
-            cx,
-            |this| &mut this.opening,
-            move |_| call.wait(),
-            |(), _, _| {},
         );
     }
 
@@ -165,7 +149,6 @@ impl CliToolsPane {
                 ),
             );
         }
-        let weak = cx.weak_entity();
         let url = tool.setup.docs_url.clone();
         card = card
             .child(mark(format!("cli-tool-steps-{provider}"), steps))
@@ -175,10 +158,7 @@ impl CliToolsPane {
                         .label(t(cx, common::CLI_TOOL_DOCS_LABEL, &[]))
                         .variant(ButtonVariant::Link)
                         .size(ButtonSize::KiraLg)
-                        .on_press(move |_: &mut Window, cx: &mut App| {
-                            let url = url.clone();
-                            weak.update(cx, |this, cx| this.open_docs(url, cx)).ok();
-                        }),
+                        .on_press(super::opens(url, |this: &mut Self| &mut this.opening, cx)),
                 ),
             );
         mark(format!("cli-tool-{provider}"), card).into_any_element()

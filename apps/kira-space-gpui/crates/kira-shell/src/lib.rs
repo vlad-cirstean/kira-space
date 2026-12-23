@@ -4,7 +4,6 @@
 use kira_backend as _;
 use kira_editor as _;
 use kira_studio as _;
-use qrcode as _;
 
 // Window.
 mod notify;
@@ -13,6 +12,7 @@ mod tabs;
 mod window;
 
 // Settings, approvals, restore, operations.
+mod prompts;
 mod settings;
 
 pub use settings::settings_dialog;
@@ -75,7 +75,8 @@ impl Slice for ShellSlice {
 
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
         let settings = cx.new(|cx| settings::SettingsHost::new(&win.key, window, cx));
+        let prompts = cx.new(|cx| prompts::PromptHost::new(win, window, cx));
         let notify = cx.new(|cx| notify::AgentNotifyHost::new(win, window, cx));
-        vec![settings.into(), notify.into()]
+        vec![settings.into(), prompts.into(), notify.into()]
     }
 }

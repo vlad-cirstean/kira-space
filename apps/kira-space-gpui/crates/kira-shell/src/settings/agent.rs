@@ -12,9 +12,7 @@ use kira_core::slices::SettingsDraft;
 use kira_core::text::t;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, space};
-use kira_query::client::{self, Keep};
-use kira_query::key::Key;
-use kira_query::query::Query;
+use kira_query::client;
 use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
 use kira_ui::forms::{Choice, SelectSize, field, form_select};
 use kira_ui::mark::{mark, text};
@@ -140,8 +138,8 @@ type Providers = SelectState<Vec<Choice>>;
 
 pub(crate) struct AgentPane {
     draft: Entity<SettingsDraft>,
-    info: Option<Query<Info>>,
-    list: Option<Query<Vec<Entry>>>,
+    info: super::Followed<Info>,
+    list: super::Followed<Vec<Entry>>,
     providers: Entity<Providers>,
     /// The ids of the select's rows, in order, and whether each can be picked.
     ids: Vec<(String, bool)>,
@@ -154,19 +152,14 @@ impl AgentPane {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let info = Key::new(AGENT_SERVICE_INFO, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
-        let list = Key::new(AGENT_SERVICE_LIST, &[(); 0])
-            .ok()
-            .map(|key| Query::new(&key, Keep::Idle, cx));
+        let info = super::Followed::new(AGENT_SERVICE_INFO, cx);
+        let list = super::Followed::new(AGENT_SERVICE_LIST, cx);
         let providers = cx.new(|cx| SelectState::new(Vec::new(), None, window, cx));
-        let mut subscriptions = vec![
+        let subscriptions = vec![
             cx.observe(&draft, |_, _, cx| cx.notify()),
             cx.subscribe(&providers, Self::picked),
         ];
-        subscriptions.extend(info.as_ref().map(|q| q.observe(cx)));
-        subscriptions.extend(list.as_ref().map(|q| q.observe(cx)));
+
         Self {
             draft,
             info,
@@ -246,14 +239,10 @@ impl AgentPane {
         let at_default = on == (leaf.get)(&default_settings().agent);
         let params = agent_names(self.info.as_ref().and_then(|q| q.state(cx).data), cx);
         let label = t(cx, leaf.label, &params);
+        let change = super::rows::writer(cx, move |this: &mut Self, on, cx| {
+            this.write(cx, |p| (leaf.set)(p, on))
+        });
         let weak = cx.weak_entity();
-        let change = {
-            let weak = weak.clone();
-            move |on: bool, _: &mut Window, cx: &mut App| {
-                weak.update(cx, |this, cx| this.write(cx, |p| (leaf.set)(p, on)))
-                    .ok();
-            }
-        };
         let reset = move |_: &mut Window, cx: &mut App| {
             weak.update(cx, |this, cx| {
                 let value = (leaf.get)(&default_settings().agent);
