@@ -1,5 +1,5 @@
 {
-  "base": "11e8264ae30a3801d2e00e65bad0a4a1cc07f9cb",
+  "base": "f94870368538c7585c0a5e7bdb2bf661f0209163",
   "metrics": {
     "ade-agent-context.spec.ts › Save sends the text with the loaded hash": 1,
     "ade-agent-context.spec.ts › a broken file shows its line and the last-good note": 1,
@@ -1962,9 +1962,6 @@
     "studio/slick-grid.spec.ts › P801 — a horizontal scroll past the column overscan leaves no visible header column without body cells": 1,
     "studio/smoke.spec.ts › workbench launches with all chrome regions and a healthy engine": 1,
     "studio/sql-schema.spec.ts › Schema (DDL)… dialog stages until Save (D3)": 1,
-    "studio/sql-schema.spec.ts › a rejected Save shows the error and leaves the dialog open": 1,
-    "studio/sql-schema.spec.ts › the \"Fill from connection\" button and the no-schema hint are gone (D7)": 1,
-    "studio/sql-schema.spec.ts › the Schema (DDL) editor now offers keyword completion (P4)": 1,
     "studio/sqs-poll-visibility.spec.ts › a repeated attribute name is refused with the engine text and nothing is sent twice": 1,
     "studio/sqs-poll-visibility.spec.ts › deleting a message whose receipt lapsed shows the engine refusal and keeps the row": 1,
     "studio/sqs-poll-visibility.spec.ts › opening the tab never polls; only Poll reads": 1,

@@ -252,7 +252,7 @@ impl ProjectPanel {
             return;
         };
         self.ctx.tree.update(cx, |t, cx| t.select(key, cx));
-        let items = menu::for_row(&self.ctx, &row, cx);
+        let items = menu::for_row(&self.ctx, &row, window.window_handle(), cx);
         open_menu(window, at, items, cx);
     }
 
@@ -312,7 +312,7 @@ impl ProjectPanel {
             self.open(&row.key, window, cx);
             return;
         }
-        let items = menu::for_row(&self.ctx, &row, cx);
+        let items = menu::for_row(&self.ctx, &row, window.window_handle(), cx);
         if !kira_core::dialogs::context_menu::run_shortcut(&items, chord.id, cx) {
             cx.propagate();
         }

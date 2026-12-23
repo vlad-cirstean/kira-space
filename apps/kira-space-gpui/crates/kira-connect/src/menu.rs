@@ -2,8 +2,9 @@
 
 use std::rc::Rc;
 
-use gpui::{App, ClipboardItem, Entity, SharedString, Task};
+use gpui::{AnyWindowHandle, App, ClipboardItem, Entity, SharedString, Task};
 use kira_backend::CallError;
+use kira_core::actions::Actions;
 use kira_core::dialogs::confirm::{Choice, ConfirmDialog, Question, Tone};
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
@@ -13,6 +14,7 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::Connections;
+use kira_studio::sql::{OpenSchema, SqlDialect};
 use kira_studio::tree::{Tree, TreeRow, group_parent};
 use kira_wire::bridge::{CONNECTIONS_SERVICE_REVEAL, ConnectionsRevealArgs};
 use kira_wire::model::ConnectionSummary;
@@ -373,7 +375,23 @@ fn confirm_delete(at: At, name: &str, cx: &mut App) {
     ask(at, title, message, label, Tone::Danger, delete, cx);
 }
 
-fn connection_menu(at: &At, row: &TreeRow, cx: &App) -> Vec<MenuItem> {
+fn schema(connection_id: String, window: AnyWindowHandle, cx: &App) -> MenuItem {
+    item(
+        entry(
+            "schema",
+            t(cx, studio::PROJECT_MENU_EDIT_SCHEMA_LABEL, &[]),
+            "symbol-structure",
+        ),
+        None,
+        false,
+        move |cx| {
+            let connection_id = connection_id.clone();
+            Actions::run(OpenSchema { connection_id }, window, cx);
+        },
+    )
+}
+
+fn connection_menu(at: &At, row: &TreeRow, window: AnyWindowHandle, cx: &App) -> Vec<MenuItem> {
     let ctx = &at.ctx;
     let status = ctx.connections.read(cx).status(&row.connection_id);
     let live = matches!(status, "connected" | "connecting");
@@ -443,6 +461,9 @@ fn connection_menu(at: &At, row: &TreeRow, cx: &App) -> Vec<MenuItem> {
     ));
     items.extend(copy_name(row, false, cx));
 
+    let sql = record
+        .as_ref()
+        .is_some_and(|r| SqlDialect::of_kind(&r.kind).is_some());
     let copied = at.clone();
     items.push(item(
         entry(
@@ -461,6 +482,9 @@ fn connection_menu(at: &At, row: &TreeRow, cx: &App) -> Vec<MenuItem> {
             }
         },
     ));
+    if sql {
+        items.push(schema(row.connection_id.clone(), window, cx));
+    }
     items.extend(console(ctx, row, cx));
     items.push(MenuItem::Separator);
     let deleted = at.clone();
@@ -474,7 +498,12 @@ fn connection_menu(at: &At, row: &TreeRow, cx: &App) -> Vec<MenuItem> {
     items
 }
 
-pub(crate) fn for_row(ctx: &Ctx, row: &TreeRow, cx: &App) -> Vec<MenuItem> {
+pub(crate) fn for_row(
+    ctx: &Ctx,
+    row: &TreeRow,
+    window: AnyWindowHandle,
+    cx: &App,
+) -> Vec<MenuItem> {
     let path = if row.kind == "group" {
         group_parent(&row.path)
     } else {
@@ -503,7 +532,7 @@ pub(crate) fn for_row(ctx: &Ctx, row: &TreeRow, cx: &App) -> Vec<MenuItem> {
     };
     match row.kind.as_str() {
         "group" => vec![listing_refresh(cx), collapse_all(&ctx.tree, cx)],
-        "connection" => connection_menu(&at, row, cx),
+        "connection" => connection_menu(&at, row, window, cx),
         "database" | "schema" | "bucket" => {
             let mut items = Vec::new();
             if tab_kind(ctx, row, cx) == Some("browse") {
