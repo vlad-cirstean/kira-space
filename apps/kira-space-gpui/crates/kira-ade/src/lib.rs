@@ -1,7 +1,6 @@
 //! The ADE board, plan, links and sessions.
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
-use gpui_component as _;
 use kira_editor as _;
 
 mod confirm;
@@ -26,7 +25,10 @@ impl Slice for AdeSlice {
         let mut module = ModuleDef::new("ade", common::MODULE_AGENTS_LABEL, "robot");
         module.full = true;
         module.tab_strip = false;
-        module.main = Some(Rc::new(|_, _, cx| cx.new(plan::PlanView::new).into()));
+        module.main = Some(Rc::new(|slice, window, cx| {
+            let key = slice.key.clone();
+            cx.new(|cx| plan::PlanView::new(key, window, cx)).into()
+        }));
         vec![module]
     }
 }

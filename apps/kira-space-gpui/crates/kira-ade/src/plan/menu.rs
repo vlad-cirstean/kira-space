@@ -1,6 +1,7 @@
 //! The task and branch context menus, and the writes their items send.
 
 use std::future::IntoFuture;
+use std::rc::Rc;
 
 use gpui::{App, ClipboardItem, Context, Entity, Pixels, Point, SharedString, Window, WindowId};
 use kira_ade_state::board::calendar::{Calendar, LATER};
@@ -22,8 +23,9 @@ use kira_wire::bridge::{self, AdeTaskFileArgs};
 
 use super::PlanView;
 use super::model::{self, Card};
+use kira_ade_state::board::rebase::RowAction;
 
-fn entry(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Entry {
+pub(super) fn entry(id: impl Into<SharedString>, label: impl Into<SharedString>) -> Entry {
     Entry {
         id: id.into(),
         label: label.into(),
@@ -65,6 +67,27 @@ fn item(
     let run: Run = Box::new(run);
     MenuItem::item(entry, move |cx| {
         view.update(cx, |this, cx| run(this, window, cx));
+    })
+}
+
+/// An item whose action needs the window itself, to open a dialog. It runs once the menu is gone.
+pub(super) fn windowed(
+    view: &Entity<PlanView>,
+    entry: Entry,
+    run: impl Fn(&mut PlanView, &mut Window, &mut Context<PlanView>) + 'static,
+) -> MenuItem {
+    let (view, run) = (view.clone(), Rc::new(run));
+    MenuItem::item(entry, move |cx| {
+        let (view, run) = (view.clone(), run.clone());
+        cx.defer(move |cx| {
+            let handle = view.read(cx).window;
+            // A window closed meanwhile has no dialog to open.
+            handle
+                .update(cx, |_, window, cx| {
+                    view.update(cx, |this, cx| run(this, window, cx));
+                })
+                .ok();
+        });
     })
 }
 
@@ -253,12 +276,11 @@ impl PlanView {
         out.push(self.shelve_item(to, cx));
         let task_id = id.clone();
         let title = to.card.title.clone();
-        let mut archive = item(
+        let mut archive = windowed(
             view,
-            window,
             entry("ade-task-archive", t(cx, space::COMMON_ARCHIVE_LABEL, &[])),
             move |this, window, cx| {
-                this.request_archive(task_id.clone(), title.clone(), window, cx);
+                this.request_archive(task_id.clone(), title.clone(), true, window, cx);
             },
         );
         if let MenuItem::Item { danger, .. } = &mut archive {
@@ -668,6 +690,18 @@ impl PlanView {
             ],
         );
         let mut items = vec![MenuItem::Label(title.into())];
+        if let Some((disabled, tip)) = &row.review {
+            let branch = row.id.clone();
+            let mut review = entry(
+                "ade-review-code",
+                t(cx, space::ADE_BOARD_TASK_MENU_REVIEW_CODE_LABEL, &[]),
+            );
+            review.disabled = *disabled;
+            review.hint = Some(tip.clone().into());
+            items.push(windowed(&view, review, move |this, window, cx| {
+                this.open_review(&branch, window, cx);
+            }));
+        }
         if !row.branch_url.is_empty() {
             let url = row.branch_url.clone();
             items.push(item(
@@ -706,13 +740,16 @@ impl PlanView {
                 move |_, _, cx| Self::copy(url.clone(), cx),
             ));
         }
-        if row.unpushed {
-            let branch = row.id.clone();
-            items.push(item(
+        if let Some(fixes) = &row.fixes {
+            items.extend(self.fix_menu(&row.id, fixes, cx));
+        }
+        for action in row.overflow().iter().filter(|a| **a == RowAction::Start) {
+            let (branch, action) = (row.id.clone(), action.clone());
+            let label = t(cx, common::ACTION_START_LABEL, &[]);
+            items.push(windowed(
                 &view,
-                id,
-                entry("ade-fix-force-push", t(cx, common::FORCE_PUSH_LABEL, &[])),
-                move |this, window, cx| this.ask_force_push(&branch, window, cx),
+                entry("ade-row-action-start", label),
+                move |this, window, cx| this.row_action(&branch, &action, window, cx),
             ));
         }
         open_menu(window, at, items, cx);

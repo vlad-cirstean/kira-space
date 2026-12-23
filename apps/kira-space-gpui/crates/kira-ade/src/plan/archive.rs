@@ -1,6 +1,7 @@
 //! Archiving a task: the risk read first, then the question that fits it.
 
-use gpui::{App, AppContext as _, Context, WindowId};
+use gpui::{App, AppContext as _, Context, Window, WindowId};
+use kira_ade_state::dialog::at_risk;
 use kira_core::dialogs::confirm::{Question, Run, Tone};
 use kira_core::text::t;
 use kira_core::view::overlays::OverlayRegistry;
@@ -12,7 +13,6 @@ use kira_wire::adewire::{ArchiveRisk, ArchiveTaskArgs, BranchRisk, TaskArgs};
 use kira_wire::bridge;
 
 use super::PlanView;
-use crate::text::count;
 
 fn blocked_reason(reason: &str, cx: &App) -> String {
     let message = match reason {
@@ -26,12 +26,8 @@ fn blocked_reason(reason: &str, cx: &App) -> String {
     t(cx, message, &[])
 }
 
-fn at_risk(branch: &BranchRisk) -> bool {
-    !branch.dirty.is_empty() || branch.unmerged > 0
-}
-
 /// Deletes the worktrees; a token per dirty one refuses a worktree changed since it was read.
-fn archive(task_id: String, risk: &[BranchRisk]) -> Run {
+pub(super) fn archive(task_id: String, risk: &[BranchRisk]) -> Run {
     let discard_tokens = risk
         .iter()
         .filter(|r| !r.dirty_token.is_empty())
@@ -48,37 +44,45 @@ fn archive(task_id: String, risk: &[BranchRisk]) -> Run {
 }
 
 impl PlanView {
+    /// `confirm` asks before a clean task goes; the turns that cleared the risk need no asking.
     pub(super) fn request_archive(
         &mut self,
         task_id: String,
         title: String,
-        window: WindowId,
+        confirm: bool,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         let args = TaskArgs {
             task_id: task_id.clone(),
         };
         let call = client::call(bridge::ADE_TASK_SERVICE_ARCHIVE_RISK, (args,), cx);
-        cx.spawn(async move |this, cx| {
+        cx.spawn_in(window, async move |this, cx| {
             let risk = call.await.map_err(|error| error_text(&error));
-            this.update(cx, |this, cx| match risk {
-                Ok(risk) => this.confirm_archive(task_id, &title, risk, window, cx),
-                Err(message) => this.toast_error(window, message, cx),
+            this.update_in(cx, |this, window, cx| {
+                let id = window.window_handle().window_id();
+                match risk {
+                    Ok(risk) if this.refuse_blocked(&risk, id, cx) => {}
+                    Ok(risk) if risk.branches.iter().any(at_risk) => {
+                        this.ask_archive(&task_id, &risk.branches, window, cx);
+                    }
+                    Ok(_) if confirm => this.confirm_archive(task_id, &title, id, cx),
+                    Ok(_) => this.archive_now(task_id, id, cx),
+                    Err(message) => this.toast_error(id, message, cx),
+                }
             })
             .ok();
         })
         .detach();
     }
 
-    /// A blocked branch is an error; work at risk is named before it is deleted.
-    fn confirm_archive(
+    /// A blocked branch is an error.
+    fn refuse_blocked(
         &mut self,
-        task_id: String,
-        title: &str,
-        risk: ArchiveRisk,
+        risk: &ArchiveRisk,
         window: WindowId,
         cx: &mut Context<Self>,
-    ) {
+    ) -> bool {
         let board = self.board(cx);
         let name = |branch_id: &str| {
             board
@@ -92,68 +96,52 @@ impl PlanView {
             .filter(|r| !r.blocked.is_empty())
             .map(|r| format!("{}: {}", name(&r.branch_id), blocked_reason(&r.blocked, cx)))
             .collect();
-        if !blocked.is_empty() {
-            let message = t(
-                cx,
-                space::ADE_FLOW_CANT_ARCHIVE_ERROR,
-                &[("parts", Arg::Text(blocked.join("; ")))],
-            );
-            self.toast_error(window, message, cx);
-            return;
+        if blocked.is_empty() {
+            return false;
         }
-        let facts: Vec<String> = risk
-            .branches
-            .iter()
-            .filter(|r| at_risk(r))
-            .map(|r| {
-                let mut facts = Vec::new();
-                if !r.dirty.is_empty() {
-                    facts.push(t(
-                        cx,
-                        space::ADE_AGENT_DIALOG_RISK_UNCOMMITTED_LABEL,
-                        &[("count", count(r.dirty.len()))],
-                    ));
-                }
-                if r.unmerged > 0 {
-                    facts.push(t(
-                        cx,
-                        space::ADE_AGENT_DIALOG_RISK_UNMERGED_LABEL,
-                        &[(
-                            "count",
-                            count(usize::try_from(r.unmerged).unwrap_or_default()),
-                        )],
-                    ));
-                }
-                format!("{}: {}", name(&r.branch_id), facts.join(", "))
-            })
-            .collect();
-        let question = if facts.is_empty() {
-            Question {
-                title: t(cx, space::ADE_ARCHIVE_CONFIRM_TITLE, &[]),
-                message: t(
-                    cx,
-                    space::ADE_ARCHIVE_CONFIRM_BODY,
-                    &[("title", Arg::Text(title.to_string()))],
-                ),
-                confirm_label: t(cx, space::COMMON_ARCHIVE_LABEL, &[]),
-                tone: Tone::Danger,
-                secondary_label: String::new(),
-                run: Some(archive(task_id, &[])),
-            }
-        } else {
-            Question {
-                title: t(cx, space::ADE_AGENT_DIALOG_ARCHIVE_TITLE, &[]),
-                message: facts.join("\n"),
-                confirm_label: t(cx, space::ADE_AGENT_DIALOG_DELETE_ANYWAY_LABEL, &[]),
-                tone: Tone::Danger,
-                secondary_label: String::new(),
-                run: Some(archive(task_id, &risk.branches)),
-            }
+        let message = t(
+            cx,
+            space::ADE_FLOW_CANT_ARCHIVE_ERROR,
+            &[("parts", Arg::Text(blocked.join("; ")))],
+        );
+        self.toast_error(window, message, cx);
+        true
+    }
+
+    fn confirm_archive(
+        &mut self,
+        task_id: String,
+        title: &str,
+        window: WindowId,
+        cx: &mut Context<Self>,
+    ) {
+        let question = Question {
+            title: t(cx, space::ADE_ARCHIVE_CONFIRM_TITLE, &[]),
+            message: t(
+                cx,
+                space::ADE_ARCHIVE_CONFIRM_BODY,
+                &[("title", Arg::Text(title.to_string()))],
+            ),
+            confirm_label: t(cx, space::COMMON_ARCHIVE_LABEL, &[]),
+            tone: Tone::Danger,
+            secondary_label: String::new(),
+            run: Some(archive(task_id, &[])),
         };
         if let Some(overlays) = OverlayRegistry::of(window, cx) {
             overlays
                 .confirm
                 .update(cx, |confirm, cx| confirm.ask(question, |_, _| {}, cx));
         }
+    }
+
+    fn archive_now(&mut self, task_id: String, window: WindowId, cx: &mut Context<Self>) {
+        let done = archive(task_id, &[])(cx);
+        cx.spawn(async move |this, cx| {
+            if let Err(message) = done.await {
+                this.update(cx, |this, cx| this.toast_error(window, message, cx))
+                    .ok();
+            }
+        })
+        .detach();
     }
 }

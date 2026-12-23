@@ -1,8 +1,6 @@
 //! The rules of the one dialog that asks an agent: rebase, change base, merge, start and archive.
 //! The prompts an agent reads are English, never translated.
 
-use std::fmt::Write as _;
-
 use kira_wire::adewire::{BaseChoice, Branch, BranchRisk, RebaseBlocker, RebasePreview, Session};
 
 use crate::activity::{ActivityKind, activity_kind, short_id};
@@ -273,13 +271,13 @@ impl Prompts<'_> {
                 r.worktree.clone()
             };
             let nick = (self.repo)(&branch.code_repo_id).nick;
-            let _ = write!(out, "- {nick} · {} · {worktree}", branch.name);
+            out.extend(["- ", &nick, " · ", &branch.name, " · ", &worktree]);
             if !r.dirty.is_empty() {
                 let paths: Vec<&str> = r.dirty.iter().map(|d| d.path.as_str()).collect();
-                let _ = write!(out, " · uncommitted: {}", paths.join(", "));
+                out.extend([" · uncommitted: ", &paths.join(", ")]);
             }
             if r.unmerged > 0 {
-                let _ = write!(out, " · commits not merged into main: {}", r.unmerged);
+                out.extend([" · commits not merged into main: ", &r.unmerged.to_string()]);
             }
             out.push('\n');
         }

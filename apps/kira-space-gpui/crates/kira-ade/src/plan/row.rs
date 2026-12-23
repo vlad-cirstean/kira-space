@@ -8,6 +8,8 @@ use gpui::{
     ParentElement as _, Role, SharedString, StatefulInteractiveElement as _, Styled as _, div, px,
 };
 use kira_ade_state::board::graph::{BranchGraph, is_draft, short_branch_name};
+use kira_ade_state::board::rebase::{ActKind, Fix, RowAction, fix_items, rebase_acts, row_actions};
+use kira_ade_state::board::review::{ReviewTip, review_choice};
 use kira_ade_state::board::tags::{
     Chip, PrLook, Tag, TagInput, Tone, branch_tag, deployment_chips, integration_chips, pr_look,
 };
@@ -17,13 +19,16 @@ use kira_core::text::t;
 use kira_i18n::format::compact_duration;
 use kira_i18n::messages::catalog::{common, space};
 use kira_i18n::{Arg, Translator};
-use kira_ui::controls::{BadgeVariant, ButtonSize, Hue, action_button, badge, colour_chip};
+use kira_ui::controls::{
+    BadgeVariant, ButtonSize, ButtonVariant, Hue, action_button, badge, colour_chip,
+};
 use kira_ui::overlay::{tooltip, tooltip_card};
 use kira_ui::tokens::{Colour, colours};
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{Branch, ChangeRequest};
 
 use super::PlanView;
+use super::acts;
 use super::pr_tip::{self, PrTip};
 use super::tip::{self, BranchTip, TipInput};
 use crate::text::count;
@@ -65,9 +70,11 @@ pub(super) struct BranchLine {
     merged: Vec<Chip>,
     deployed: Vec<Chip>,
     pub(super) branch_url: String,
-    /// A local rebase left the remote behind.
-    pub(super) unpushed: bool,
-    pub(super) force_push: bool,
+    actions: Vec<RowAction>,
+    /// The menu's fixes; `None` for a branch that is not mine.
+    pub(super) fixes: Option<Vec<Fix>>,
+    /// Whether Review code can open, and why.
+    pub(super) review: Option<(bool, String)>,
     tip: Rc<BranchTip>,
 }
 
@@ -142,6 +149,9 @@ pub(super) struct LineInput<'a> {
     pub(super) branch_url: String,
     pub(super) request_short: String,
     pub(super) title_of: &'a dyn Fn(&str) -> String,
+    /// The repo's integration branches.
+    pub(super) targets: &'a [String],
+    pub(super) had_session: bool,
 }
 
 impl BranchLine {
@@ -151,11 +161,19 @@ impl BranchLine {
         Some((&pr.url, &pr.label))
     }
 
+    /// The buttons that do not fit the row.
+    pub(super) fn overflow(&self) -> &[RowAction] {
+        split(&self.actions).1
+    }
+
     pub(super) fn new(input: LineInput, cx: &App) -> Self {
         let branch = input.tags.branch;
         let graph = input.tags.graph;
         let draft = is_draft(branch);
         let head = branch.detached.as_ref();
+        let tags = &input.tags;
+        let tag = branch_tag(tags);
+        let acts = rebase_acts(branch, graph, tags.after, tags.main_name);
         let mut line = Self {
             id: branch.id.clone(),
             depth: input.depth,
@@ -181,9 +199,18 @@ impl BranchLine {
             }),
             base: base_of(branch, graph, input.tags.main_name),
             context: context_of(branch, graph, input.request, cx),
-            unpushed: input.tags.unpushed,
-            force_push: branch_tag(&input.tags) == Tag::NotPushed,
-            tag: branch_tag(&input.tags),
+            actions: row_actions(&tag, branch, &acts, input.had_session),
+            fixes: fix_items(
+                branch,
+                graph,
+                input.targets,
+                tags.after,
+                tags.unpushed,
+                tags.main_name,
+            ),
+            review: review_choice(branch, graph, tags.main_name)
+                .map(|(disabled, tip)| (disabled, review_tip(&tip, cx))),
+            tag,
             branch_url: input.branch_url,
             pr: input.request.map(|request| {
                 let look = pr_look(request);
@@ -475,31 +502,148 @@ fn chip_line(testid: &'static str, chip: &Chip) -> impl IntoElement + use<> {
 
 const ROW_GROUP: &str = "ade-branch-row";
 
-/// The actions of the row's state, shown while the row is hovered.
-fn actions(
-    row: &BranchLine,
+fn review_tip(tip: &ReviewTip, cx: &App) -> String {
+    let (message, args) = match tip {
+        ReviewTip::CreateFirst => (space::ADE_BOARD_REVIEW_CHOICE_CREATE_FIRST_TOOLTIP, vec![]),
+        ReviewTip::BaseMissing { base } => (
+            space::ADE_REBASE_BASE_MISSING_TOOLTIP,
+            vec![("base", text_of(base))],
+        ),
+        ReviewTip::Nothing { base, branch } => (
+            space::ADE_BOARD_REVIEW_CHOICE_NOTHING_TOOLTIP,
+            vec![("base", text_of(base)), ("branch", text_of(branch))],
+        ),
+        ReviewTip::Uncommitted { count: n } => (
+            space::ADE_BOARD_REVIEW_CHOICE_REVIEW_UNCOMMITTED_TOOLTIP,
+            vec![("count", count(*n))],
+        ),
+        ReviewTip::Mixed { count: n } => (
+            space::ADE_BOARD_REVIEW_CHOICE_REVIEW_MIXED_TOOLTIP,
+            vec![("count", count(*n))],
+        ),
+        ReviewTip::Review => (space::ADE_BOARD_REVIEW_CHOICE_REVIEW_TOOLTIP, vec![]),
+    };
+    t(cx, message, &args)
+}
+
+/// How a row's button looks and says.
+struct Face {
+    testid: &'static str,
+    icon: &'static str,
+    label: String,
+    tip: String,
+    disabled: bool,
+}
+
+fn face(action: &RowAction, cx: &App) -> Face {
+    match action {
+        RowAction::ForcePush => Face {
+            testid: "ade-force-push",
+            icon: "repo-force-push",
+            label: t(cx, common::FORCE_PUSH_LABEL, &[]),
+            tip: "git push --force-with-lease".to_string(),
+            disabled: false,
+        },
+        RowAction::Start => Face {
+            testid: "ade-start",
+            icon: "debug-start",
+            label: t(cx, common::ACTION_START_LABEL, &[]),
+            tip: t(cx, space::ADE_BOARD_BRANCH_TAG_START_TOOLTIP, &[]),
+            disabled: false,
+        },
+        RowAction::Act(act) => {
+            let (testid, icon) = match act.kind {
+                ActKind::ChangeBase { .. } => ("ade-change-base", "git-branch"),
+                _ if act.id == "queue" => ("ade-queue-after", "list-ordered"),
+                _ => ("ade-rebase", "repo-sync"),
+            };
+            Face {
+                testid,
+                icon,
+                label: acts::short_label(act, cx),
+                tip: acts::tip(act, cx),
+                disabled: act.disabled,
+            }
+        }
+    }
+}
+
+/// Every button but the first moves to the menu when there are more than two.
+fn split(actions: &[RowAction]) -> (&[RowAction], &[RowAction]) {
+    if actions.len() <= 2 {
+        (actions, &[])
+    } else {
+        actions.split_at(1)
+    }
+}
+
+fn action_of(
+    row_id: &str,
+    action: &RowAction,
     view: &Entity<PlanView>,
     cx: &App,
-) -> Option<impl IntoElement + use<>> {
-    if !row.force_push {
-        return None;
-    }
-    let (view, branch) = (view.clone(), row.id.clone());
-    let button = action_button("ade-force-push")
-        .focus_key(format!("ade-force-push-{}", row.id))
-        .icon("repo-force-push")
-        .name(t(cx, common::FORCE_PUSH_LABEL, &[]))
+) -> impl IntoElement + use<> {
+    let face = face(action, cx);
+    let key = match action {
+        RowAction::Act(act) => act.id,
+        _ => face.testid,
+    };
+    let (view, branch, action) = (view.clone(), row_id.to_string(), action.clone());
+    let queue = face.testid == "ade-queue-after";
+    let button = action_button(face.testid)
+        .focus_key(format!("{key}-{row_id}"))
+        .icon(face.icon)
+        .name(face.label)
         .size(ButtonSize::KiraIcon)
-        .tooltip(tooltip_card("git push --force-with-lease".to_string()))
+        .disabled(face.disabled)
+        .tooltip(tooltip_card(face.tip))
         .on_press(move |window, cx| {
-            let window = window.window_handle().window_id();
-            view.update(cx, |this, cx| this.ask_force_push(&branch, window, cx));
+            view.update(cx, |this, cx| {
+                this.row_action(&branch, &action, window, cx);
+            });
         });
-    let cluster = div()
-        .invisible()
-        .group_hover(ROW_GROUP, |style| style.visible())
-        .child(button);
-    Some(mark("ade-branch-actions", cluster))
+    if queue {
+        button.variant(ButtonVariant::DialogDanger)
+    } else {
+        button
+    }
+}
+
+/// The actions of the row's state, shown while the row is hovered.
+fn actions(row: &BranchLine, view: &Entity<PlanView>, cx: &App) -> impl IntoElement + use<> {
+    // Queue after is a warning, so it stays without a hover.
+    let (shown, _) = split(&row.actions);
+    let (pinned, hovered): (Vec<&RowAction>, Vec<&RowAction>) = shown
+        .iter()
+        .partition(|a| matches!(a, RowAction::Act(act) if act.id == "queue"));
+    let review = row.review.as_ref().map(|(disabled, tip)| {
+        let (view, branch) = (view.clone(), row.id.clone());
+        action_button("ade-branch-review")
+            .focus_key(format!("ade-branch-review-{}", row.id))
+            .icon("git-compare")
+            .name(t(cx, space::ADE_BOARD_TASK_MENU_REVIEW_CODE_LABEL, &[]))
+            .size(ButtonSize::KiraIcon)
+            .disabled(*disabled)
+            .tooltip(tooltip_card(tip.clone()))
+            .on_press(move |window, cx| {
+                view.update(cx, |this, cx| this.open_review(&branch, window, cx));
+            })
+    });
+    let cluster = (!hovered.is_empty() || review.is_some()).then(|| {
+        let cluster = div()
+            .flex()
+            .invisible()
+            .group_hover(ROW_GROUP, |style| style.visible())
+            .children(hovered.iter().map(|a| action_of(&row.id, a, view, cx)))
+            .children(review);
+        mark("ade-branch-actions", cluster)
+    });
+    div()
+        .flex()
+        .flex_none()
+        .items_center()
+        .children(pinned.iter().map(|a| action_of(&row.id, a, view, cx)))
+        .children(cluster)
 }
 
 pub(super) fn draw(
@@ -622,7 +766,7 @@ pub(super) fn draw(
         .items_center()
         .gap_2()
         .child(facts)
-        .children(actions(row, view, cx))
+        .child(actions(row, view, cx))
         .children(row.pr.as_ref().map(|pr| pr_glyph(&row.id, pr)))
         .children((!redundant).then_some(tag));
     let chips = !row.merged.is_empty() || !row.deployed.is_empty();

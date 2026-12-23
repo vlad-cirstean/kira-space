@@ -1,19 +1,23 @@
 //! The Plan: day bands of task cards, over the board and the reads around it.
 
+mod acts;
 mod add;
 mod add_link;
 mod archive;
+mod ask;
 mod card;
 mod day;
 mod drag;
 mod edit;
 mod finder;
+mod flow;
 mod fold;
 mod later;
 mod menu;
 mod model;
 mod pr_tip;
 mod row;
+mod rowact;
 mod said;
 mod shell;
 mod tip;
@@ -32,9 +36,9 @@ use gpui::{App, AppContext as _, Entity, Pixels, Point};
 use kira_ui::forms::InlineEdit;
 
 use gpui::{
-    Context, Div, InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, WindowId,
-    div, px,
+    AnyWindowHandle, Context, Div, InteractiveElement as _, IntoElement, ParentElement as _,
+    Render, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
+    WeakEntity, Window, WindowId, div, px,
 };
 use kira_ade_state::activity::{HookState, with_tui_activity};
 use kira_ade_state::board::calendar::LATER;
@@ -49,6 +53,7 @@ use kira_i18n::messages::catalog::{common, space};
 use kira_query::{
     client::{self, Keep},
     error::error_text,
+    hub,
     key::Key,
     query::Query,
 };
@@ -63,6 +68,7 @@ use kira_wire::adewire::{
 use kira_wire::agentsvc::Info;
 use kira_wire::approvals::Item;
 use kira_wire::bridge::{self, AdeTaskLaunchers};
+use kira_wire::channels::AGENT_EVENT;
 
 use self::model::{BandModel, HistoryLine, Inputs, PlanModel};
 use crate::text::count;
@@ -128,11 +134,19 @@ pub(crate) struct PlanView {
     scroll: ScrollHandle,
     refresh: AsyncAction,
     drag: PlanDrag,
+    /// The open agent dialog, and how many were opened before it.
+    asking: Option<Box<ask::Asking>>,
+    asked: u64,
+    /// Delivered prompts whose turn is still awaited.
+    turns: Vec<flow::Waiting>,
+    window: AnyWindowHandle,
+    window_key: String,
+    view: WeakEntity<PlanView>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl PlanView {
-    pub(crate) fn new(cx: &mut Context<Self>) -> Self {
+    pub(crate) fn new(window_key: String, window: &Window, cx: &mut Context<Self>) -> Self {
         let queries = Queries::new(cx)
             .map_err(|error| kira_core::log::warn("ade", "plan reads", Some(&error)))
             .ok();
@@ -143,8 +157,17 @@ impl PlanView {
         });
         let mut subscriptions = vec![
             SettingsStore::observe(cx),
-            cx.observe(&hooks, |_, _, cx| cx.notify()),
+            cx.observe(&hooks, |this, _, cx| {
+                this.turns_live(cx);
+                cx.notify();
+            }),
         ];
+        let weak = cx.entity().downgrade();
+        subscriptions.push(hub::subscribe(AGENT_EVENT, cx, move |push, cx| {
+            if let Ok(event) = push.payload {
+                weak.update(cx, |this, _| this.turn_event(&event)).ok();
+            }
+        }));
         if let Some(queries) = &queries {
             subscriptions.extend([
                 queries.board.observe(cx),
@@ -182,6 +205,12 @@ impl PlanView {
             pending_estimate: None,
             menu_at: Point::default(),
             refresh: AsyncAction::default(),
+            asking: None,
+            asked: 0,
+            turns: Vec::new(),
+            window: window.window_handle(),
+            window_key,
+            view: cx.entity().downgrade(),
             _subscriptions: subscriptions,
         }
     }
@@ -667,6 +696,7 @@ impl Render for PlanView {
             ),
         };
         let content = content
+            .children(self.agent_dialog(window, cx))
             .children(self.confirm_dialog(cx))
             .children(self.estimate_popover(cx))
             .children(self.add_popover(cx))

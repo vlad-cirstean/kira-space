@@ -237,6 +237,17 @@ impl Cards<'_> {
                         .unwrap_or_default(),
                     request_short: self.request_short(&branch.code_repo_id, cx),
                     title_of: &|task_id| self.title(task_id, cx),
+                    targets: self
+                        .inputs
+                        .repos
+                        .iter()
+                        .find(|r| r.code_repo_id == branch.code_repo_id)
+                        .map_or(&[], |r| r.integration_branches.as_slice()),
+                    had_session: self
+                        .inputs
+                        .sessions
+                        .iter()
+                        .any(|s| s.branch_id == branch.id),
                 };
                 Some(BranchLine::new(input, cx))
             })
