@@ -3845,6 +3845,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "kira-gallery"
+version = "0.0.0"
+dependencies = [
+ "gpui",
+ "gpui-component",
+ "gpui-kit-assets",
+ "gpui_platform",
+ "kira-ui",
+]
+
+[[package]]
 name = "kira-i18n"
 version = "0.0.0"
 dependencies = [

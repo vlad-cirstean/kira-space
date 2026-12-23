@@ -1,0 +1,113 @@
+//! Fails when a public widget of `kira-ui` has no gallery entry.
+//!
+//! A widget is a lowercase name re-exported by a family's `mod.rs` (its builder), or a struct that
+//! is a view of its own. An entry is a call of the builder in a gallery page.
+
+const MODS: [(&str, &str); 8] = [
+    (
+        "controls",
+        include_str!("../../kira-ui/src/controls/mod.rs"),
+    ),
+    ("forms", include_str!("../../kira-ui/src/forms/mod.rs")),
+    ("overlay", include_str!("../../kira-ui/src/overlay/mod.rs")),
+    ("list", include_str!("../../kira-ui/src/list/mod.rs")),
+    ("tree", include_str!("../../kira-ui/src/tree/mod.rs")),
+    ("picker", include_str!("../../kira-ui/src/picker/mod.rs")),
+    ("panel", include_str!("../../kira-ui/src/panel/mod.rs")),
+    ("log", include_str!("../../kira-ui/src/log/mod.rs")),
+];
+
+const PAGES: [&str; 5] = [
+    include_str!("../../kira-ui/src/gallery/controls.rs"),
+    include_str!("../../kira-ui/src/gallery/forms.rs"),
+    include_str!("../../kira-ui/src/gallery/overlay.rs"),
+    include_str!("../../kira-ui/src/gallery/lists.rs"),
+    include_str!("../../kira-ui/src/gallery/panels.rs"),
+];
+
+/// Re-exported functions that are not widgets, each with why.
+const NOT_WIDGETS: [(&str, &str); 17] = [
+    ("focus_for", "focus handle lookup for a press target"),
+    ("pressable", "press behaviour added to any element"),
+    ("delayed", "timing rule of the spinner"),
+    ("tint", "colour helper"),
+    ("navigate", "key table of a list"),
+    ("flatten", "tree rows from nodes"),
+    ("reveal", "tree path expansion"),
+    ("drop_slot", "reorder arithmetic"),
+    ("landing", "reorder arithmetic"),
+    ("move_key", "reorder arithmetic"),
+    ("rank_options", "picker ranking"),
+    ("sectionize", "picker grouping"),
+    ("step_tab", "tab key arithmetic"),
+    ("wheel_offset", "tab wheel arithmetic"),
+    ("parse_ansi", "log text parser"),
+    ("log_level_of", "log text parser"),
+    ("tooltip", "hover attachment, drawn through tooltip_card"),
+];
+
+/// Views that are structs with their own state, so no builder fn names them.
+const STRUCT_WIDGETS: [&str; 1] = ["InlineEdit"];
+
+fn exports(source: &str) -> Vec<String> {
+    let mut names = Vec::new();
+    let mut in_use = false;
+    for line in source.lines() {
+        if line.starts_with("pub use ") {
+            in_use = true;
+        }
+        if in_use {
+            let body = line.trim_start_matches("pub use ");
+            for part in body.split(['{', '}', ',', ';', ' ']) {
+                let name = part.rsplit("::").next().unwrap_or(part);
+                if name.chars().next().is_some_and(|c| c.is_ascii_lowercase())
+                    && name.chars().all(|c| c.is_ascii_lowercase() || c == '_')
+                    && !matches!(name, "pub" | "use" | "crate" | "self" | "super" | "as")
+                {
+                    names.push(name.to_owned());
+                }
+            }
+            if line.ends_with(';') {
+                in_use = false;
+            }
+        }
+    }
+    names
+}
+
+#[test]
+fn every_public_widget_has_a_gallery_entry() {
+    let pages = PAGES.concat();
+    let mut missing = Vec::new();
+    for (family, source) in MODS {
+        for name in exports(source) {
+            if NOT_WIDGETS.iter().any(|(skip, _)| *skip == name) {
+                continue;
+            }
+            if !pages.contains(&format!("{name}(")) {
+                missing.push(format!("{family}::{name}"));
+            }
+        }
+    }
+    for name in STRUCT_WIDGETS {
+        if !pages.contains(&format!("{name}::new(")) {
+            missing.push(name.to_owned());
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "public widgets without a gallery entry: {}",
+        missing.join(", ")
+    );
+}
+
+#[test]
+fn skipped_names_are_exported() {
+    let all: Vec<String> = MODS.iter().flat_map(|(_, s)| exports(s)).collect();
+    for (name, why) in NOT_WIDGETS {
+        assert!(
+            all.iter().any(|n| n == name),
+            "{name} ({why}) is no longer exported: drop it from NOT_WIDGETS"
+        );
+    }
+}
