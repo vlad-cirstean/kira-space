@@ -17,7 +17,7 @@ use kira_core::clock::Clock;
 use kira_core::commands::{Commands, Registration};
 use kira_core::log;
 use kira_core::shortcuts::ShortcutId;
-use kira_core::slices::{SliceWindow, Slices};
+use kira_core::slices::{Contributions, SliceWindow, Slices};
 use kira_core::tabs::access::TabStores;
 use kira_core::view::PRODUCT;
 use kira_core::view::boot_failure::boot_failure;
@@ -30,7 +30,6 @@ use kira_core::view::toasts::ToastHost;
 use kira_core::view::update::{self, UpdateView};
 use kira_core::view::window_boot::WindowBoot;
 use kira_core::windows::Windows as Registry;
-use kira_core::workspace::RepoRelease;
 use kira_query::hub;
 use kira_wire::Channel;
 use kira_wire::appstorage::WindowBounds as ReportedBounds;
@@ -266,13 +265,6 @@ fn apply(key: &str, closing: Closing, cx: &mut App) {
     }
 }
 
-/// Nothing to release: the repo seams of a window's workspace have no owner yet.
-struct NoRelease;
-
-impl RepoRelease for NoRelease {
-    fn release(&self, _: &str, _: &mut App) {}
-}
-
 /// The content of every window: the failure screen, or the frame once the window's boot is done.
 struct Shell {
     key: String,
@@ -385,7 +377,8 @@ impl Shell {
         if self.window_boot.is_none() && *self.boot.read(cx).status() == BootStatus::Ready {
             let kinds = cx.global::<Windows>().slices.tab_kinds();
             let key = self.key.clone();
-            let window_boot = cx.new(|cx| WindowBoot::new(key, kinds, Rc::new(NoRelease), cx));
+            let releases = Rc::new(cx.global::<Contributions>().repo_releases.clone());
+            let window_boot = cx.new(|cx| WindowBoot::new(key, kinds, releases, cx));
             self._subscriptions
                 .push(cx.observe_in(&window_boot, window, |this, _, window, cx| {
                     this.advance(window, cx);

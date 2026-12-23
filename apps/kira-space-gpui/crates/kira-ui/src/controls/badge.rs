@@ -256,6 +256,41 @@ impl Hue {
         }
     }
 
+    pub fn from_name(name: &str) -> Option<Self> {
+        Some(match name {
+            "red" => Self::Red,
+            "teal" => Self::Teal,
+            "amber" => Self::Amber,
+            "violet" => Self::Violet,
+            "blue" => Self::Blue,
+            "orange" => Self::Orange,
+            "magenta" => Self::Magenta,
+            "green" => Self::Green,
+            "lime" => Self::Lime,
+            "sky" => Self::Sky,
+            "grey" => Self::Grey,
+            _ => return None,
+        })
+    }
+
+    /// The band fill at rest and under the pointer.
+    pub fn bands(self) -> (Colour, Colour) {
+        let hover = match self {
+            Self::Red => colours::HUE_RED_BAND_HOVER,
+            Self::Teal => colours::HUE_TEAL_BAND_HOVER,
+            Self::Amber => colours::HUE_AMBER_BAND_HOVER,
+            Self::Violet => colours::HUE_VIOLET_BAND_HOVER,
+            Self::Blue => colours::HUE_BLUE_BAND_HOVER,
+            Self::Orange => colours::HUE_ORANGE_BAND_HOVER,
+            Self::Magenta => colours::HUE_MAGENTA_BAND_HOVER,
+            Self::Green => colours::HUE_GREEN_BAND_HOVER,
+            Self::Lime => colours::HUE_LIME_BAND_HOVER,
+            Self::Sky => colours::HUE_SKY_BAND_HOVER,
+            Self::Grey => colours::HUE_GREY_BAND_HOVER,
+        };
+        (self.band(), hover)
+    }
+
     fn band(self) -> Colour {
         match self {
             Self::Red => colours::HUE_RED_BAND,

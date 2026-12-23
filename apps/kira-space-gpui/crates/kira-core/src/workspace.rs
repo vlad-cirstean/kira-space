@@ -36,6 +36,14 @@ pub trait RepoRelease {
     fn release(&self, repo_id: &str, cx: &mut App);
 }
 
+impl RepoRelease for Vec<Rc<dyn RepoRelease>> {
+    fn release(&self, repo_id: &str, cx: &mut App) {
+        for one in self {
+            one.release(repo_id, cx);
+        }
+    }
+}
+
 fn last_repo_key(window_key: &str) -> String {
     format!("kira.space.lastRepo.{window_key}")
 }

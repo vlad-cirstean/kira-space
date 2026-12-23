@@ -15,6 +15,7 @@ use crate::mode::MODES;
 use crate::tabs::TabKind;
 use crate::view::palette::PaletteCommand;
 use crate::view::window_boot::WindowStores;
+use crate::workspace::RepoRelease;
 
 /// The window a hook builds for.
 #[derive(Clone)]
@@ -126,6 +127,11 @@ pub trait Slice {
         None
     }
 
+    /// What closing a repository workspace frees of this slice's own.
+    fn repo_release(&self) -> Option<Rc<dyn RepoRelease>> {
+        None
+    }
+
     /// The panel under the tabs, shown while the window's operations panel is.
     fn bottom_panel(&self) -> Option<ViewFactory> {
         None
@@ -168,6 +174,8 @@ pub struct Contributions {
     pub modules: Vec<ModuleDef>,
     pub title_bar: Option<ViewFactory>,
     pub bottom_panel: Option<ViewFactory>,
+    /// Every slice's, all run for a closed repository.
+    pub repo_releases: Vec<Rc<dyn RepoRelease>>,
     /// By `order`.
     pub status_items: Vec<StatusItem>,
     /// By `order`.
@@ -238,6 +246,7 @@ impl Slices {
             all.modules.extend(slice.modules());
             all.title_bar = all.title_bar.or_else(|| slice.title_bar());
             all.bottom_panel = all.bottom_panel.or_else(|| slice.bottom_panel());
+            all.repo_releases.extend(slice.repo_release());
             all.status_items.extend(slice.status_items());
             all.settings_panes.extend(slice.settings_panes());
             all.approval_kinds.extend(slice.approval_kinds());

@@ -6,19 +6,19 @@
 use std::time::Duration;
 
 use gpui::{
-    Animation, AnimationExt as _, InteractiveElement as _, IntoElement, ParentElement as _, Role,
-    SharedString, Styled as _, div, pulsating_between, px, relative,
+    Animation, AnimationExt as _, AnyElement, InteractiveElement as _, IntoElement,
+    ParentElement as _, Role, SharedString, Styled as _, div, pulsating_between, px, relative,
 };
 
 use super::tone::{Tone, tint};
-use crate::mark::{Widget, mark};
+use crate::mark::{Mark, Widget, mark};
 use crate::style::KiraStyle as _;
 use crate::tokens::{colours, lengths};
 
 const PULSE: Duration = Duration::from_millis(2000);
 
 /// One 8 px status dot. `pulse` marks a transitional state; `label` names it for a spec.
-pub fn status_dot(tone: Tone, pulse: bool, label: Option<SharedString>) -> impl IntoElement {
+pub fn status_dot(tone: Tone, pulse: bool, label: Option<SharedString>) -> Mark<AnyElement> {
     let dot = div()
         .flex_none()
         .size(px(lengths::S_4))

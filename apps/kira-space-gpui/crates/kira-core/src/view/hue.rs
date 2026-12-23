@@ -1,17 +1,26 @@
 //! Colour names a record stores (a tab's rail, a menu swatch), as tokens.
 
+use kira_ui::controls::Hue;
 use kira_ui::tokens::{Colour, colours};
 
-/// The token of a stored colour name; `None` for `none` and a name the tokens lack.
-pub fn hue(name: &str) -> Option<Colour> {
-    // Old records: the web maps these three the same way (`LEGACY` in `packages/theme`).
-    let name = match name {
+/// Old records: the web maps these three the same way (`LEGACY` in `packages/theme`).
+fn current(name: &str) -> &str {
+    match name {
         "olive" => "lime",
         "cyan" => "sky",
         "indigo" => "blue",
         other => other,
-    };
-    Some(match name {
+    }
+}
+
+/// The band fill of a stored colour name, at rest and under the pointer.
+pub fn band(name: &str) -> Option<(Colour, Colour)> {
+    Hue::from_name(current(name)).map(Hue::bands)
+}
+
+/// The token of a stored colour name; `None` for `none` and a name the tokens lack.
+pub fn hue(name: &str) -> Option<Colour> {
+    Some(match current(name) {
         "red" => colours::HUE_RED,
         "orange" => colours::HUE_ORANGE,
         "amber" => colours::HUE_AMBER,
