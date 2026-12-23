@@ -6,6 +6,7 @@ use kira_studio as _;
 // Window.
 mod approvals;
 mod notify;
+mod operations;
 mod status;
 mod tabs;
 mod window;
@@ -76,6 +77,13 @@ impl Slice for ShellSlice {
 
     fn approval_kinds(&self) -> Vec<(&'static str, Rc<dyn ApprovalKind>)> {
         approvals::kinds()
+    }
+
+    fn bottom_panel(&self) -> Option<ViewFactory> {
+        Some(Rc::new(|win, window, cx| {
+            cx.new(|cx| operations::OpsPanel::new(win, window, cx))
+                .into()
+        }))
     }
 
     fn window_hosts(&self, win: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {

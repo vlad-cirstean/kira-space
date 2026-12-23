@@ -1,0 +1,215 @@
+//! The panel's one toolbar row and its facet menu.
+
+use gpui::{
+    AnyElement, Context, InteractiveElement as _, IntoElement as _, MouseButton,
+    ParentElement as _, Styled as _, div, px,
+};
+use kira_core::clock::Clock;
+use kira_core::oplog::{self, StatusFilter};
+use kira_core::text::t;
+use kira_i18n::Arg;
+use kira_i18n::messages::catalog::{common, space, studio, workbench};
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::forms::search_field;
+use kira_ui::mark::{mark, text};
+use kira_ui::overlay::menu::{MenuEntry, Row as MenuRow};
+use kira_ui::tokens::lengths;
+
+use super::{OpsPanel, words};
+
+impl OpsPanel {
+    /// Modules that have ops, then connections that have database ops.
+    fn facets(&self, cx: &Context<Self>) -> Vec<(String, String)> {
+        let Some(log) = &self.log else {
+            return Vec::new();
+        };
+        let mut modules: Vec<&str> = Vec::new();
+        let mut connections: Vec<&str> = Vec::new();
+        for record in &log.read(cx).records {
+            if record.module == "database" {
+                let id = record.connection_id.as_deref().unwrap_or_default();
+                if !connections.contains(&id) {
+                    connections.push(id);
+                }
+            } else if !modules.contains(&record.module.as_str()) {
+                modules.push(&record.module);
+            }
+        }
+        let held = self.connections.read(cx);
+        let modules = modules
+            .into_iter()
+            .map(|id| (id.to_owned(), words::module_name(id, cx)));
+        let connections = connections.into_iter().map(|id| {
+            let name = if id.is_empty() {
+                t(cx, studio::OPERATIONS_NO_CONNECTION_LABEL, &[])
+            } else {
+                words::connection_name(id, held).unwrap_or_else(|| "—".to_owned())
+            };
+            (format!("{}{id}", oplog::DB_FACET_PREFIX), name)
+        });
+        modules.chain(connections).collect()
+    }
+
+    pub(super) fn facet_entries(&self, cx: &mut Context<Self>) -> Vec<MenuEntry> {
+        let selected = self
+            .log
+            .as_ref()
+            .map(|log| log.read(cx).facet_values.clone())
+            .unwrap_or_default();
+        let mut row = MenuRow::new("facet-all", t(cx, common::STATE_ALL_OPTION, &[]));
+        row.test_id = Some("ops-facet-all".into());
+        let all = cx.listener(|this: &mut Self, (), _, cx| {
+            this.edit(cx, |log| log.facet_values.clear());
+        });
+        let mut entries = vec![
+            MenuEntry::item(row, move |w, cx| all(&(), w, cx)),
+            MenuEntry::Separator,
+        ];
+        for (value, label) in self.facets(cx) {
+            let mut row = MenuRow::new(format!("facet-{value}"), label);
+            row.test_id = Some(format!("ops-facet-{value}").into());
+            let checked = selected.contains(&value);
+            let toggle = cx.listener(move |this: &mut Self, (), _, cx| {
+                let value = value.clone();
+                this.edit(cx, |log| {
+                    if let Some(at) = log.facet_values.iter().position(|v| *v == value) {
+                        log.facet_values.remove(at);
+                    } else {
+                        log.facet_values.push(value);
+                    }
+                });
+            });
+            let mut entry = MenuEntry::checkbox(row, checked, move |w, cx| toggle(&(), w, cx));
+            if let MenuEntry::Checkbox { keep_open, .. } = &mut entry {
+                *keep_open = true;
+            }
+            entries.push(entry);
+        }
+        entries
+    }
+
+    fn tabs_bar(&self, status: StatusFilter, running: usize, cx: &mut Context<Self>) -> AnyElement {
+        let mut bar = div().flex().gap(px(2.0));
+        for (testid, value, label) in [
+            ("ops-tab-all", StatusFilter::All, common::STATE_ALL_OPTION),
+            (
+                "ops-tab-running",
+                StatusFilter::Running,
+                common::STATE_RUNNING_STATUS,
+            ),
+            (
+                "ops-tab-error",
+                StatusFilter::Error,
+                workbench::OP_LOG_ERRORS_OPTION,
+            ),
+        ] {
+            let mut words = t(cx, label, &[]);
+            if value == StatusFilter::Running && running > 0 {
+                words = format!("{words} {running}");
+            }
+            let pick = cx.listener(move |this: &mut Self, (), _, cx| {
+                this.edit(cx, |log| log.status_filter = value);
+            });
+            bar = bar.child(
+                action_button(testid)
+                    .label(words)
+                    .variant(ButtonVariant::Toolbar)
+                    .size(ButtonSize::Status)
+                    .pressed(status == value)
+                    .on_press(move |w, cx| pick(&(), w, cx)),
+            );
+        }
+        bar.into_any_element()
+    }
+
+    pub(super) fn toolbar(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let Some(log) = &self.log else {
+            return div().into_any_element();
+        };
+        let (status, running, selected, background, shown) = {
+            let log = log.read(cx);
+            (
+                log.status_filter,
+                log.running_count(),
+                log.facet_values.len(),
+                log.background_count(),
+                log.show_background,
+            )
+        };
+        let count = i64::try_from(background).unwrap_or(i64::MAX);
+        let background = if count > 0 {
+            let count = [("count", Arg::Count(count))];
+            t(cx, space::OPERATIONS_BACKGROUND_COUNT_LABEL, &count)
+        } else {
+            t(cx, space::OPERATIONS_BACKGROUND_LABEL, &[])
+        };
+        let show = cx.listener(move |this: &mut Self, (), _, cx| {
+            this.edit(cx, |log| log.show_background = !log.show_background);
+        });
+        let facet = div().on_mouse_down(
+            MouseButton::Left,
+            cx.listener(|this: &mut Self, event: &gpui::MouseDownEvent, _, cx| {
+                this.open_menu(None, event.position, cx);
+            }),
+        );
+        let mut facet_label = t(cx, space::OPERATIONS_MODULE_LABEL, &[]);
+        if selected > 0 {
+            facet_label.push(' ');
+        }
+        let facet = facet.child(
+            action_button("ops-facet")
+                .content(
+                    div()
+                        .flex()
+                        .gap(px(lengths::S_1))
+                        .child(text(facet_label))
+                        .children((selected > 0).then(|| {
+                            mark("ops-facet-count", div().child(text(selected.to_string())))
+                        })),
+                )
+                .icon("filter")
+                .variant(ButtonVariant::Toolbar)
+                .size(ButtonSize::Status),
+        );
+        let clear = cx.listener(|this: &mut Self, (), _, cx| {
+            let now = Clock::now(cx).as_millisecond();
+            this.edit(cx, |log| log.clear(now));
+        });
+        let filter = search_field(
+            "ops-filter",
+            &self.filter,
+            t(cx, workbench::OP_LOG_FILTER_ARIA, &[]),
+            t(cx, common::ACTION_CLEAR_LABEL, &[]),
+        );
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .gap(px(lengths::S_2))
+            .px(px(lengths::S_2))
+            .py(px(lengths::S_1))
+            .child(div().w(px(160.0)).flex_none().child(filter))
+            .child(self.tabs_bar(status, running, cx))
+            .child(facet)
+            .child(
+                action_button("ops-background")
+                    .label(background)
+                    .variant(ButtonVariant::Toolbar)
+                    .size(ButtonSize::Kira)
+                    .pressed(shown)
+                    .on_press(move |w, cx| show(&(), w, cx)),
+            )
+            .child(
+                div().ml_auto().child(
+                    action_button("ops-clear")
+                        .label(t(cx, common::ACTION_CLEAR_LABEL, &[]))
+                        .icon("clear-all")
+                        .variant(ButtonVariant::Toolbar)
+                        .size(ButtonSize::Kira)
+                        .on_press(move |w, cx| clear(&(), w, cx)),
+                ),
+            )
+            .id("ops-toolbar")
+            .into_any_element()
+    }
+}
