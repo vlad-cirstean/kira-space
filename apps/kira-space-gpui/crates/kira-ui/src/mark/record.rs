@@ -91,6 +91,11 @@ pub fn knows(line: &str) -> bool {
     with(|store| store.known.contains(line))
 }
 
+/// Whether some shown line holds `c`.
+pub fn shows(c: char) -> bool {
+    with(|store| store.known.iter().any(|line| line.contains(c)))
+}
+
 /// Counts `text` as shown to specs.
 pub(crate) fn note(text: &str) {
     with(|store| {

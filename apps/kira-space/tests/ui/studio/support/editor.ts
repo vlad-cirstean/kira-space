@@ -1,6 +1,6 @@
 import type { UiLocator, UiPage } from '@workbench/testing/ui/driver/api';
 import { part } from '@workbench/testing/ui/driver/parts';
-import { webLocator } from '@workbench/testing/ui/webOnly';
+import { wordPoint } from '@workbench/testing/ui/driver/web';
 
 // One shared copy of typeInto/hoverWord.
 
@@ -24,21 +24,8 @@ export async function typeInto(
  * this token" transition.
  */
 export async function hoverWord(page: UiPage, view: UiLocator, word: string): Promise<void> {
-  const point = await webLocator(view.locator(part('editor-lines'))).evaluate((el, w) => {
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const idx = (node.textContent ?? '').indexOf(w);
-      if (idx >= 0) {
-        const range = document.createRange();
-        range.setStart(node, idx);
-        range.setEnd(node, idx + w.length);
-        const rect = range.getBoundingClientRect();
-        return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-      }
-    }
-    return null;
-  }, word);
-  if (!point) throw new Error(`hoverWord: "${word}" not found in .view-lines`);
+  const point = await wordPoint(view.locator(part('editor-lines')), word);
+  if (!point) throw new Error(`hoverWord: "${word}" not found in the editor lines`);
   await page.mouse.move(0, 0);
   await page.mouse.move(point.x, point.y);
 }

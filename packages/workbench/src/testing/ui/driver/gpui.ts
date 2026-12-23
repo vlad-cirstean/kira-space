@@ -20,6 +20,7 @@ import {
   resolve,
   type Step,
   textContent,
+  textsOf,
   type Visibility,
   visibilityOf,
 } from './selectors.ts';
@@ -476,6 +477,15 @@ export class GpuiSession {
         return { ...mark.scroll, clientWidth: mark.box.w, clientHeight: mark.box.h };
       },
       scrollTo: (target, to) => locator(target).scrollTo(to),
+      // Advances are taken as equal, which holds for the monospace editor text this is for.
+      wordPoint: async (target, word) => {
+        const { mark } = await locator(target).one();
+        const line = textsOf(mark).find((node) => node.text.includes(word));
+        if (!line) return null;
+        const middle = line.text.indexOf(word) + word.length / 2;
+        const { x, y, w, h } = line.box;
+        return { x: x + (w * middle) / line.text.length, y: y + h / 2 };
+      },
       clipboardRead: async () => {
         const reply = await this.input('clipboard', {});
         return (reply.result as { text: string | null }).text ?? '';

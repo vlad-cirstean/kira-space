@@ -28,6 +28,8 @@ export interface UiDriverOps {
   style(locator: UiLocator, property: string): Promise<string>;
   scrollRead(locator: UiLocator): Promise<UiScrollState>;
   scrollTo(locator: UiLocator, to: { left?: number; top?: number }): Promise<void>;
+  /** The middle of the first `word` drawn inside `locator`, in window coordinates. */
+  wordPoint(locator: UiLocator, word: string): Promise<{ x: number; y: number } | null>;
   clipboardRead(page: UiPage): Promise<string>;
   clipboardWrite(page: UiPage, text: string): Promise<void>;
   /** Forgets what was copied, so a later read shows only a later copy. */
@@ -52,7 +54,7 @@ export interface UiDriverOps {
 /** What Playwright's pages need no registration for. */
 type WebOps = Pick<
   UiDriverOps,
-  'style' | 'scrollRead' | 'scrollTo' | 'clipboardRead' | 'clipboardWrite' | 'settle'
+  'style' | 'scrollRead' | 'scrollTo' | 'wordPoint' | 'clipboardRead' | 'clipboardWrite' | 'settle'
 >;
 
 const drivers = new WeakMap<UiPage, UiDriverOps>();
@@ -108,6 +110,21 @@ const webDriver: WebOps = {
       if (left !== undefined) el.scrollLeft = left;
       if (top !== undefined) el.scrollTop = top;
     }, to),
+  wordPoint: (locator, word) =>
+    asLocator(locator).evaluate((el, w) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const idx = (node.textContent ?? '').indexOf(w);
+        if (idx >= 0) {
+          const range = document.createRange();
+          range.setStart(node, idx);
+          range.setEnd(node, idx + w.length);
+          const rect = range.getBoundingClientRect();
+          return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+        }
+      }
+      return null;
+    }, word),
   // A clipboard spy (`__clipboard`) wins: WebKit refuses an ungestured `readText()`.
   clipboardRead: (page) =>
     asPage(page).evaluate(() => {
@@ -147,6 +164,11 @@ export function scroll(locator: UiLocator): {
     to: (to) => driver.scrollTo(locator, to),
   };
 }
+
+export const wordPoint = (
+  locator: UiLocator,
+  word: string,
+): Promise<{ x: number; y: number } | null> => driverOf(locator.page()).wordPoint(locator, word);
 
 export const clipboard = {
   read: (page: UiPage): Promise<string> => driverOf(page).clipboardRead(page),

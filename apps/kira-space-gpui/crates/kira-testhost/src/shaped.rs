@@ -9,6 +9,7 @@ use gpui::{
     Bounds, DevicePixels, Font, FontId, FontMetrics, FontRun, GlyphId, Hsla, LineLayout,
     MissingGlyphSink, Pixels, PlatformTextSystem, RenderGlyphParams, Size, TextRenderingMode,
 };
+use kira_ui::mark::record;
 
 /// gpui-component's text area shapes every printable ASCII character once to measure advances;
 /// nothing of it is drawn.
@@ -29,8 +30,19 @@ impl Shaped {
         let mut shaped = log.lock().unwrap_or_else(PoisonError::into_inner);
         let new = std::mem::take(&mut shaped.new);
         new.into_iter()
-            .filter(|text| text != ADVANCE_PROBE && !known(text))
+            .filter(|text| text != ADVANCE_PROBE && !known(text) && !width_probe(text))
             .collect()
+    }
+}
+
+/// gpui's line wrapper cuts a truncated text by measuring its characters one by one, and the
+/// ellipsis. A character of a recorded line is such a probe; so is the ellipsis.
+fn width_probe(text: &str) -> bool {
+    let mut chars = text.chars();
+    match (chars.next(), chars.next()) {
+        (Some('\u{2026}'), None) => true,
+        (Some(c), None) => record::shows(c),
+        _ => false,
     }
 }
 

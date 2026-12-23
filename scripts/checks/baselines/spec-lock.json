@@ -908,7 +908,7 @@
     "apps/kira-space-gpui/crates/kira-testhost/src/legacy.rs": "a2008627d94f82c434321564c7b8cb63aa12dcae",
     "apps/kira-space-gpui/crates/kira-testhost/src/main.rs": "452bf614a99a43db01aaa3ab02fa67d75eab39fe",
     "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "3085df3637d713a12431b07b873d93c1740008e9",
-    "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "b8d1c75404a2628bd5c27b0efe6efa81c3477ab9",
+    "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "038f7f25724cd0c37f85fbb023eefb7978dbfbe6",
     "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "65318a7cf0312a78ce1f7a311102e6db06fea82a",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "d6f7d3ebb7f6ed60d707d2b8d15b0c1349966754",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "2c5aad9adc34cbe1b251ded851d5227e86ccc563",
@@ -916,7 +916,7 @@
     "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "86dc24791fb68677951aa45808e182d6c0d9a17a",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "b2fe38cd6b86058a871ae9fd1d3ef4d955d39a3c",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "a0d67231b9d21d0dcedaae68f61748ced99021f6",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "8466fb9e1ab03d6eafb00dfdf0d24fd144e495d3",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/text.rs": "8b091e9fe8e6a09861cabc56e5b0c1b9019f0ab4",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/wrap.rs": "30763c024de02c37d2240598bd1f803f6d90803f",
     "apps/kira-space/playwright.gpui.config.ts": "1f1da14dc7d5eb9eb382050d9bc2c04fbe1b5d71",
@@ -1657,7 +1657,7 @@
     "apps/kira-space/tests/ui/studio/support/dialogs.ts": "dd276dc214c0e88239f85094bf74aaeb50f0d5e1",
     "apps/kira-space/tests/ui/studio/support/dockerFixture.ts": "8c65c08a800f22d22aaecc33030db12205effe92",
     "apps/kira-space/tests/ui/studio/support/e2eLeak.ts": "732a3c10f0f4873d6fc6e1fb84a9a35a84c1edab",
-    "apps/kira-space/tests/ui/studio/support/editor.ts": "c30e38b76c306f8c1fcee6f74a7883a2c53130d3",
+    "apps/kira-space/tests/ui/studio/support/editor.ts": "ef36c311672b6276ba06696bb5dae9e56ef2c3f6",
     "apps/kira-space/tests/ui/studio/support/editorText.ts": "adc3f2bdac0e20aa1258c79da1cacc1fa162916f",
     "apps/kira-space/tests/ui/studio/support/engineFixture.ts": "5205f94068e5cfefdd4cfb71e90297c3a7b31ac3",
     "apps/kira-space/tests/ui/studio/support/execPane.ts": "7207164979d2962ea4b06596c8ede07f226844c3",
@@ -1784,7 +1784,7 @@
     "packages/workbench/src/testing/ui/driver/gallery/pages/LogLivePage.vue": "d60e58f1d32b98a60e08e113091f15292df6a319",
     "packages/workbench/src/testing/ui/driver/gallery/pages/OverlayPage.vue": "c15d8b464463f8840542c62e51523d367ecd1fb6",
     "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue": "ecb35fd05b941766d373561887cd1b1e862d9256",
-    "packages/workbench/src/testing/ui/driver/gpui.ts": "575a3d3235f709b9a3e8d6840e09f596074f0d29",
+    "packages/workbench/src/testing/ui/driver/gpui.ts": "76ee16dd75186954c6a1e4666050c19fcaa54c92",
     "packages/workbench/src/testing/ui/driver/gpuiExpect.ts": "7c9330d1493b15659ac304e8cda309da9970bea4",
     "packages/workbench/src/testing/ui/driver/host.ts": "8116aed2c728825f00214a1b429b5047a2ca1952",
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
@@ -1794,7 +1794,7 @@
     "packages/workbench/src/testing/ui/driver/style.ts": "5d1ab6a6225c8e1b382cf2929668a1b4c2da77bc",
     "packages/workbench/src/testing/ui/driver/surface.ts": "e6f6697c96507de258c6f09b36956c87a5d2f987",
     "packages/workbench/src/testing/ui/driver/surfaceTypecheck.ts": "ffeb3106d9a33b318776e1c92c22ff652aa39268",
-    "packages/workbench/src/testing/ui/driver/web.ts": "1afe59f36823122b40df256b2f0224f1a444c70d",
+    "packages/workbench/src/testing/ui/driver/web.ts": "35116ffc847ad6c8c629173bcbd87bb571fe9feb",
     "packages/workbench/src/testing/ui/fixtures.ts": "7c45a9ec40734811d526f17f1119b693ad073038",
     "packages/workbench/src/testing/ui/heapProbe.ts": "f20b85c745eb057bada84effe77f31830765b48a",
     "packages/workbench/src/testing/ui/heapSnapshot.ts": "cd4f7e454c070a8a26027c346eb6bd7f37f01aab",
@@ -2407,6 +2407,36 @@
       "old": "24d8c741a7d2e7fd90dbfce40202d1d93a0ba017",
       "new": "86dc24791fb68677951aa45808e182d6c0d9a17a",
       "reason": "canvas widgets state the runs they paint and the colour of boxes only specs read"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs",
+      "old": "b8d1c75404a2628bd5c27b0efe6efa81c3477ab9",
+      "new": "038f7f25724cd0c37f85fbb023eefb7978dbfbe6",
+      "reason": "truncation width probes are not raw text; hovering a word asks the driver where it is"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs",
+      "old": "a0d67231b9d21d0dcedaae68f61748ced99021f6",
+      "new": "8466fb9e1ab03d6eafb00dfdf0d24fd144e495d3",
+      "reason": "truncation width probes are not raw text; hovering a word asks the driver where it is"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/support/editor.ts",
+      "old": "c30e38b76c306f8c1fcee6f74a7883a2c53130d3",
+      "new": "ef36c311672b6276ba06696bb5dae9e56ef2c3f6",
+      "reason": "truncation width probes are not raw text; hovering a word asks the driver where it is"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gpui.ts",
+      "old": "575a3d3235f709b9a3e8d6840e09f596074f0d29",
+      "new": "76ee16dd75186954c6a1e4666050c19fcaa54c92",
+      "reason": "truncation width probes are not raw text; hovering a word asks the driver where it is"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/web.ts",
+      "old": "1afe59f36823122b40df256b2f0224f1a444c70d",
+      "new": "35116ffc847ad6c8c629173bcbd87bb571fe9feb",
+      "reason": "truncation width probes are not raw text; hovering a word asks the driver where it is"
     }
   ]
 }
