@@ -23,7 +23,7 @@ use kira_ui::tokens::colours;
 
 use crate::edit::{self, Edit};
 use crate::find::{FindQuery, Walk};
-use crate::find_panel::{self, FindPanel, find_host, open_panel};
+use crate::find_panel::{self, FindHost as _, FindPanel, find_host, open_panel};
 use crate::highlight;
 use crate::lsp::{Completer, Hoverer};
 use crate::{CompletionSource, Diagnostics, EditorLanguage, HoverSource, Severity};
