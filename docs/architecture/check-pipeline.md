@@ -22,7 +22,7 @@ A check runs where its input is final, or where a late catch costs more than the
   sees it. A commit made with `--no-verify` meets every other check at push.
 - With no review in a wave, the wave gate follows the join and the combination check is dropped.
 - Clippy uses the gate's flags (`--locked --all-targets --all-features`); other feature flags make cargo build a second variant.
-- Shared target dir keeps member artefacts apart per worktree: one lasting join worktree per chapter avoids a full rebuild.
+- Shared target dir keeps member artefacts apart per worktree: joining in the main checkout each time avoids a full rebuild.
 - One gate at a time, through `scripts/build-gate.sh batch`: two at once slow each other.
 - CI runs no Rust check; local gates are the only net for Rust until a PR exists.
 

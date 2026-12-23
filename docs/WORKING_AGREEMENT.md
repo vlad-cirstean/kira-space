@@ -60,24 +60,23 @@ saving real tokens, not performing a style.
   section like a declined library. Planner and reviewer check this at feature level, not only helper level.
 - Planner and reviewer prompts restate the reuse-search and duplication rules, the shared-primitives
   lookup included; files on disk do not bind a subagent.
-- Once plan lands, spawn a Sonnet subagent (`model: "sonnet"`) to implement it. Default: one
-  sequential subagent for whole phase. Fresh subagent starts cold: its prompt carries plan and any
-  prior-phase context it needs; never assume it remembers anything.
-- Parallel subagents only when plan's work is genuinely independent (unrelated adapters,
-  non-overlapping fixes). Never split one continuous, order-dependent piece of work across them.
+- Once plan lands, spawn Sonnet writers (`model: "sonnet"`). Fresh subagent starts cold: its prompt
+  carries plan and any prior-phase context it needs; never assume it remembers anything.
+- Split a phase across up to 3 writers when it divides into file-disjoint streams (see Streams).
+  Never split one continuous, order-dependent piece of work: that phase gets one writer.
 
 ## Phase loop
 
-- Per phase: check for plan, spawn Opus to write one if missing, spawn Sonnet implementer(s) for
-  whole phase, wait. Phase is done only when planned, implemented and committed. Don't start next
-  phase's plan before then.
-- Execution order is `SPEC.md` table order, top to bottom, one phase at a time, unless user
-  explicitly says otherwise for that phase. Row order is not a suggestion to weigh against
-  convenience, in-flight subagent scope or perceived urgency. Never skip ahead or double back unasked.
-- Batch, only on user request: up to 3 phases concurrently, each its own stream (own worktree, own
-  Opus plan, own Sonnet implementer). Batch only phases with no ordering dependency and at most small
-  overlap (see Streams). Prefer batching whole phases over splitting one phase into parts. Batch
-  grouping lives in a plan file under `plans/`.
+- Per phase: check for plan, spawn Opus to write one if missing, spawn Sonnet writer(s) for whole
+  phase, wait. Phase is done only when planned, implemented and committed.
+- Parallel by default, no user request needed: up to 3 writers at once. They are streams of one
+  phase, streams of phases that do not depend on or overlap each other, or a mix. Fill free writer
+  slots with later independent phases when current phase cannot split.
+- A chapter spec may raise the cap.
+- `SPEC.md` table order sets priority. A later phase starts early only with no dependency on an
+  unlanded one and at most small overlap. Never reorder rows or drop a phase for convenience.
+- A dependent phase's plan starts once its prerequisite is built and only validation or fixes
+  remain, never during its implementation. Independent phases may be planned any time.
 - Multiple passes/iterations/rounds means repeat whole loop that many times; extras are not
   optional. Each pass plans against current tree (on top of what previous pass landed, never
   pre-phase state), re-reads current source instead of trusting previous pass's summary, and gets its
@@ -100,20 +99,25 @@ saving real tokens, not performing a style.
 
 ## Streams
 
-- Genuinely independent split runs as named streams (Stream A, Stream B, …), each its own git
-  worktree off same base commit. Pre-commit `conventions` check reads whole tree, so a shared
-  checkout fails implementers' commits on each other's half-done edits.
+- Independent work runs as named streams (Stream A, Stream B, …), each in its own git worktree off
+  same base commit. Pre-commit `conventions` check reads whole tree, so a shared checkout fails
+  writers' commits on each other's half-done edits.
+- Keep 3 persistent worktrees, `../wt-1` to `../wt-3`. Each writer or fixer takes a free one on a
+  new branch. Reuse needs the earlier work landed and the worktree clean; never discard unlanded
+  work. Persistent paths keep installed dependencies, code index and file times. Add worktrees only
+  when a chapter runs more writers, and remove the extra ones after.
+- Join runs in the main checkout, with no writer there.
 - Plan states split explicitly: per-stream file-ownership table naming each file's owner, plus
   confirmation of no ordering dependency between streams.
 - Small overlap allowed: a few shared files (registries, i18n catalogs, route tables, config lists)
   touched by more than one stream, each listed in table with each stream's edit, in additive hunks
   that rebase cleanly. Large or semantic overlap, or no confirmed absence of ordering dependency,
   means no split: one sequential implementer.
-- Cap concurrent streams at 3.
+- Cap concurrent writers at 3 unless the chapter spec raises it.
 - Landing: once every stream has its stream-end checks green (see Checks), first stream
   fast-forwards onto chapter branch, each other rebases onto it. Never cherry-pick: it runs the hook per
   commit, rebase and fast-forward run none. A one-stream wave is a plain `git merge --ff-only`. Resolve a conflict in a listed shared file; stop on any other (ownership
-  boundary was wrong). Remove worktrees, push.
+  boundary was wrong). Keep persistent worktrees, push.
 
 ## Verify before accepting
 
@@ -172,9 +176,8 @@ Each check runs once per content, as late as safe. Where each runs, stamp rule a
   with stamp lines. No lint per commit, no dependents, no `lint:all`, no confirming rerun.
 - Join runner: replay (rebase, or `--ff-only` for one stream; never cherry-pick), combination check
   (workspace `check`, `lint:rules`, typecheck when two streams touched TS) with `KIRA_CHECK_BASE`
-  exported as the chapter tip, wiring, pin tip. One
-  lasting join worktree per chapter. Wave gate runs once, after the fixer; with no review it
-  follows the join and the combination check is dropped.
+  exported as the chapter tip, wiring, pin tip. Runs in the main checkout. Wave gate runs once,
+  after the fixer; with no review it follows the join and the combination check is dropped.
 - Reviewer: reads diff and source. Never builds, lints or tests to confirm green; cargo only for
   seeded breaks. May start on the join's pinned tip while the runner wires; wiring commits go
   into its second read. Join and review stay separate steps.
@@ -185,6 +188,11 @@ Each check runs once per content, as late as safe. Where each runs, stamp rule a
   gate when its streams touch no file with an open important finding; it rebases onto the gated
   tip before its own join. Push once per wave, after the gate.
 - Gates run one at a time through `scripts/build-gate.sh batch`.
+- Never compile while tests run: compiles go through `scripts/cargo.sh` or `scripts/build-gate.sh
+  build`, timed test batches through `build-gate.sh batch`.
+- Writers share one build cache and run only `check` and their own specs. One runner builds once
+  after streams join and runs one grouped batch for all of them. Failures go back to the file's
+  owner. Timing-sensitive tests run with nothing else building.
 
 ## Testing
 
