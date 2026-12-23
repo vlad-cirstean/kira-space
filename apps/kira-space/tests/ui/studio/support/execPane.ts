@@ -1,5 +1,5 @@
 import type { UiPage } from '@workbench/testing/ui/driver/api';
-import { defaultSettings } from '../../../../frontend/src/state/settingsDomain';
+import { defaultSettings } from '../../../support/appConstants';
 import { IPC } from '../../support/ipcChannels';
 import { openSettings } from './settings';
 

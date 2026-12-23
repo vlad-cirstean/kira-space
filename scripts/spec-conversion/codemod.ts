@@ -443,10 +443,23 @@ function addImports(source: string, use: Uses): string {
   return `${source.slice(0, last.end)}\n${lines.join('\n')}${source.slice(last.end)}`;
 }
 
+const APP_MODULE =
+  /^((?:\.\.\/)+)\.\.\/frontend\/src\/(?:state\/(?:settings|tab)Domain|studio\/views\/shared\/page\/display)$/;
+
+/** App constants come through `tests/support`; `path` is relative to the file's own imports. */
+const appImports: Pass = (_source, ast) =>
+  (ast.body as Node[]).flatMap((node) => {
+    if (node.type !== 'ImportDeclaration') return [];
+    const up = APP_MODULE.exec(node.source.value)?.[1];
+    if (!up) return [];
+    const text = `'${up}support/appConstants'`;
+    return [{ start: node.source.start, end: node.source.end, text }];
+  });
+
 export function convert(source: string): string {
   const use = new Uses(parseTs(source));
   let out = source;
-  for (const pass of [importTypes, waits, parts, focus, reads]) {
+  for (const pass of [appImports, importTypes, waits, parts, focus, reads]) {
     // Again while something nested was behind an outer edit.
     for (let round = 0; round < 4; round++) {
       const edits = pass(out, parseTs(out), use);

@@ -1,6 +1,6 @@
 import { defaultLayout } from '@shared/domain/layout';
 import type { SecretStorageStatus } from '@shared/domain/secrets';
-import { defaultSettings } from '../../../frontend/src/state/settingsDomain';
+import { defaultSettings } from '../../support/appConstants';
 import { IPC } from './ipcChannels';
 import type { ControlSnapshot } from './types';
 
