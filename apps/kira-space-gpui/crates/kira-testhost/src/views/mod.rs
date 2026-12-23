@@ -1,5 +1,6 @@
 //! The views a spec can open by name.
 
+mod log_live;
 mod probe;
 
 use std::sync::Arc;
@@ -26,6 +27,7 @@ pub(crate) fn build(
     match name {
         "grid" => Some(grid::build(grid::parse_args(args), window, cx).into()),
         "probe" => Some(cx.new(|cx| probe::Probe::new(window, cx)).into()),
+        "gallery-log-live" => Some(cx.new(|_| log_live::LogLive::new()).into()),
         _ => gallery_page(name).map(|page| kira_gallery::build(page, window, cx)),
     }
 }
@@ -36,5 +38,5 @@ fn gallery_page(view: &str) -> Option<Page> {
 }
 
 pub(crate) fn is_built(view: &str) -> bool {
-    matches!(view, "grid" | "probe") || gallery_page(view).is_some()
+    matches!(view, "grid" | "probe" | "gallery-log-live") || gallery_page(view).is_some()
 }

@@ -910,7 +910,8 @@
     "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "56af7b08e359885c2544d12f95a63b63023a91f6",
     "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "e4acafb9cd936793d1fe0288a4ead7575eb89dec",
     "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "1331d5470a54a673524cb685513a9e7f3f990e42",
-    "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "d4094720cca59a40605659cb7ecb3e68193acc52",
+    "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "6593ebf2f7ed08d865bde8890cc60753f2165c0a",
+    "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "dcff645a9213940f37cf310854ff6fba9fae7ef6",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "671c52e0f6c853b597aec0a127b9bcc48311266a",
     "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "8db10e9282c0d4494f10e41847ed81378da3bf97",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "96dd1671e469250c50104a1c88c1e5f0e376f476",
@@ -1743,6 +1744,11 @@
     "apps/kira-space/tests/ui/ui-leftovers-git.spec.ts": "36596da74f42b9ada322ad782294058f94dfca15",
     "apps/kira-space/tests/ui/ui-leftovers.spec.ts": "20641a08d2c53407753699ba0699c753466929af",
     "apps/kira-space/tests/ui/update-dialog.spec.ts": "08c0d103a5fad45326d4e9f322b4381a0abe157d",
+    "apps/kira-space/tests/ui/widgets/fixtures.ts": "0582272af37382a3e95838cdeb84951041c21aa0",
+    "apps/kira-space/tests/ui/widgets/list.spec.ts": "f5e15bf42e3fdff0b6363597d9a03b6758669337",
+    "apps/kira-space/tests/ui/widgets/log.spec.ts": "cc1674a46ffb372ab88fbdf5263048e14af087fa",
+    "apps/kira-space/tests/ui/widgets/pickers.spec.ts": "446ca231ef9593d89ef8f5cb916c7a318aa8e2d9",
+    "apps/kira-space/tests/ui/widgets/tabs.spec.ts": "cea5bb59313187800543553187bf38db35e587b8",
     "apps/kira-space/tests/ui/window-chrome.spec.ts": "dc4f42f2a5d00650dc0804032c530a1e2d3e7534",
     "packages/workbench/src/testing/ui/approvals.ts": "3bc8ed898eba0192f1e2478871631580884e07b4",
     "packages/workbench/src/testing/ui/codeEditor.ts": "79ac34f9eab33fb1e6c4c85310f02b2196b0ead8",
@@ -1754,6 +1760,17 @@
     "packages/workbench/src/testing/ui/driver/contract/cases.ts": "3dbe555478656396c6600f43620e4cc684414672",
     "packages/workbench/src/testing/ui/driver/contract/probe/index.html": "58616973dec943954ae45e63698c5a00efdff6c1",
     "packages/workbench/src/testing/ui/driver/expect.ts": "cdfa34de4397492d02716b4707813ffa73d03ef2",
+    "packages/workbench/src/testing/ui/driver/gallery/build.ts": "ba64ec541fbd0ffa2fd47fa8fcd373700c377b28",
+    "packages/workbench/src/testing/ui/driver/gallery/components/GallerySection.vue": "b2a200426ea05ac61676df08679d910bd3b2e9e0",
+    "packages/workbench/src/testing/ui/driver/gallery/data.ts": "ccf0a14378d53005736535861995d462cd725d97",
+    "packages/workbench/src/testing/ui/driver/gallery/env.d.ts": "02768d162b7b5444c1d8cfa1d1724b217777670d",
+    "packages/workbench/src/testing/ui/driver/gallery/gallery.json": "6db6fe6f58eacd30ae704d20bb0730914038b9c7",
+    "packages/workbench/src/testing/ui/driver/gallery/index.html": "4ac651c47bf1504eae64e69427c3b1d1ad800436",
+    "packages/workbench/src/testing/ui/driver/gallery/main.ts": "33de979d39282734ba8ca0c2917158d6d265f321",
+    "packages/workbench/src/testing/ui/driver/gallery/pages.ts": "96b318f291e8a6e600162913d9e7db612b7ec3c9",
+    "packages/workbench/src/testing/ui/driver/gallery/pages/ListsPage.vue": "4ff033da652e7ac3f90e7ccef3a4b2075b7c5a48",
+    "packages/workbench/src/testing/ui/driver/gallery/pages/LogLivePage.vue": "b777c627a6a938bd98745b49aae356a691d35d9f",
+    "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue": "de87aba88b56228a617f61c14e5e6455c8d13452",
     "packages/workbench/src/testing/ui/driver/gpui.ts": "41e122babb8fc32b1d15af2e4d2637434f17d321",
     "packages/workbench/src/testing/ui/driver/gpuiExpect.ts": "7c9330d1493b15659ac304e8cda309da9970bea4",
     "packages/workbench/src/testing/ui/driver/host.ts": "d312b4e940917bba493e16cbd98c05d484fc630d",
@@ -1897,6 +1914,114 @@
       "old": "f6c6bdaaaf7b095894f102a3bddb839f1ddc0567",
       "new": "d4094720cca59a40605659cb7ecb3e68193acc52",
       "reason": "testhost opens the gallery pages as views gallery-<page>, built by kira-gallery, for the shared widget specs"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs",
+      "old": "d4094720cca59a40605659cb7ecb3e68193acc52",
+      "new": "dcff645a9213940f37cf310854ff6fba9fae7ef6",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs",
+      "old": null,
+      "new": "6593ebf2f7ed08d865bde8890cc60753f2165c0a",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/fixtures.ts",
+      "old": null,
+      "new": "0582272af37382a3e95838cdeb84951041c21aa0",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/list.spec.ts",
+      "old": null,
+      "new": "f5e15bf42e3fdff0b6363597d9a03b6758669337",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/log.spec.ts",
+      "old": null,
+      "new": "cc1674a46ffb372ab88fbdf5263048e14af087fa",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/pickers.spec.ts",
+      "old": null,
+      "new": "446ca231ef9593d89ef8f5cb916c7a318aa8e2d9",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/tabs.spec.ts",
+      "old": null,
+      "new": "cea5bb59313187800543553187bf38db35e587b8",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/build.ts",
+      "old": null,
+      "new": "ba64ec541fbd0ffa2fd47fa8fcd373700c377b28",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/components/GallerySection.vue",
+      "old": null,
+      "new": "b2a200426ea05ac61676df08679d910bd3b2e9e0",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/data.ts",
+      "old": null,
+      "new": "ccf0a14378d53005736535861995d462cd725d97",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/env.d.ts",
+      "old": null,
+      "new": "02768d162b7b5444c1d8cfa1d1724b217777670d",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/gallery.json",
+      "old": null,
+      "new": "6db6fe6f58eacd30ae704d20bb0730914038b9c7",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/index.html",
+      "old": null,
+      "new": "4ac651c47bf1504eae64e69427c3b1d1ad800436",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/main.ts",
+      "old": null,
+      "new": "33de979d39282734ba8ca0c2917158d6d265f321",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages.ts",
+      "old": null,
+      "new": "96b318f291e8a6e600162913d9e7db612b7ec3c9",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/ListsPage.vue",
+      "old": null,
+      "new": "4ff033da652e7ac3f90e7ccef3a4b2075b7c5a48",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/LogLivePage.vue",
+      "old": null,
+      "new": "b777c627a6a938bd98745b49aae356a691d35d9f",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue",
+      "old": null,
+      "new": "de87aba88b56228a617f61c14e5e6455c8d13452",
+      "reason": "shared widget specs of the lists and panels pages, their web twin pages and the test host's live log view"
     }
   ]
 }

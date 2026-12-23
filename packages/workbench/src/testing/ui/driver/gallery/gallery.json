@@ -1,0 +1,151 @@
+{
+  "list": {
+    "rows": 200,
+    "compactRows": 6,
+    "disabled": [2],
+    "label": "Item {n}"
+  },
+  "combobox": {
+    "options": 40,
+    "step": 5,
+    "placeholder": "Search",
+    "more": "Show more",
+    "custom": {
+      "label": "Use",
+      "maxLength": 12,
+      "tooLong": "Too long"
+    }
+  },
+  "projects": [
+    {
+      "id": "p1",
+      "name": "kira-space",
+      "path": "~/Work/kira-space",
+      "current": true
+    },
+    {
+      "id": "p2",
+      "name": "site",
+      "path": "~/Work/site",
+      "current": false
+    }
+  ],
+  "branches": [
+    {
+      "name": "main",
+      "current": true,
+      "remote": false
+    },
+    {
+      "name": "feature/login",
+      "current": false,
+      "remote": false
+    },
+    {
+      "name": "origin/main",
+      "current": false,
+      "remote": true
+    }
+  ],
+  "log": {
+    "lines": [
+      {
+        "id": 0,
+        "stream": "stdout",
+        "text": "plain line",
+        "ts": "12:00:00"
+      },
+      {
+        "id": 1,
+        "stream": "stdout",
+        "text": "\u001b[1;32mok\u001b[0m built in \u001b[2m1.2s\u001b[0m",
+        "ts": "12:00:01"
+      },
+      {
+        "id": 2,
+        "stream": "stderr",
+        "text": "stderr line",
+        "ts": "12:00:02"
+      },
+      {
+        "id": 3,
+        "stream": "event",
+        "text": "event line",
+        "ts": "12:00:03"
+      },
+      {
+        "id": 4,
+        "stream": "stdout",
+        "text": "WARN disk almost full",
+        "ts": "12:00:04"
+      },
+      {
+        "id": 5,
+        "stream": "stdout",
+        "text": "error: could not build",
+        "ts": "12:00:05"
+      },
+      {
+        "id": 6,
+        "stream": "stdout",
+        "text": "\u001b[38;2;230;120;20mtruecolour\u001b[0m",
+        "ts": "12:00:06"
+      }
+    ],
+    "many": 300,
+    "needle": "line"
+  },
+  "tabs": {
+    "specs": [
+      {
+        "id": "one",
+        "label": "One"
+      },
+      {
+        "id": "two",
+        "label": "Two"
+      },
+      {
+        "id": "three",
+        "label": "Three",
+        "disabled": true
+      }
+    ],
+    "selected": "two",
+    "strip": [
+      {
+        "id": "pin",
+        "title": "Home",
+        "icon": "home",
+        "pinned": true
+      },
+      {
+        "id": "a",
+        "title": "main.rs",
+        "active": true
+      },
+      {
+        "id": "b",
+        "title": "scratch",
+        "preview": true
+      },
+      {
+        "id": "c",
+        "title": "notes.md"
+      },
+      {
+        "id": "d",
+        "title": "term",
+        "badge": {
+          "icon": "warning",
+          "tip": "Needs attention"
+        }
+      }
+    ],
+    "crowded": {
+      "count": 30,
+      "active": 12,
+      "title": "document {n}"
+    }
+  }
+}
