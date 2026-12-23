@@ -11,7 +11,7 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_grid::{Pos, Selection};
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::studio;
+use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::search::{Query, Scan};
 use kira_ui::controls::{ActionButton, ButtonVariant, action_button};
 use kira_ui::forms::form_input;
@@ -215,7 +215,7 @@ impl DataView {
             Some(shown) => {
                 let args = [
                     ("shown", Arg::from(shown.len() as i64)),
-                    ("total", Arg::from(rows)),
+                    ("count", Arg::from(rows)),
                 ];
                 say_with(studio::SEARCH_SCOPE_FILTERED_ROWS_STATUS, &args, cx)
             }
@@ -244,7 +244,18 @@ impl DataView {
         let count = if total == 0 {
             "0/0".to_owned()
         } else {
-            format!("{}/{total}", self.find.current + 1)
+            let args = [
+                ("position", Arg::from((self.find.current + 1).to_string())),
+                ("total", Arg::from(total.to_string())),
+            ];
+            let mut line = say_with(common::MATCH_POSITION_STATUS, &args, cx);
+            if total > held {
+                line = format!(
+                    "{line} {}",
+                    counted(studio::SEARCH_CAPPED_STATUS, held as i64, cx)
+                );
+            }
+            line
         };
         let query = self.find.query.clone();
         let case = self.search_toggle(

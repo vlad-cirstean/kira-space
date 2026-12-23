@@ -15,6 +15,7 @@ use kira_wire::bridge::{
 use kira_wire::model::{self, MaskRule, MaskRuleFields};
 
 use super::DataView;
+use super::menu::on_view;
 use crate::view::say;
 
 /// Rules fold by column name over every table, the strictest winning.
@@ -247,15 +248,11 @@ impl DataView {
                     value: value.map(|kind| kind.0.to_string().into()),
                     rerun: false,
                     run: Rc::new(move |cx| {
-                        handle
-                            .update(cx, |_, _, cx| {
-                                view.update(cx, |view, cx| match picked.clone() {
-                                    Some(kind) => view.mark_column(&column, kind, cx),
-                                    None => view.clear_column(&column, cx),
-                                })
-                                .ok();
-                            })
-                            .ok();
+                        let (column, picked) = (column.clone(), picked.clone());
+                        on_view(view.clone(), handle, cx, move |view, _, cx| match picked {
+                            Some(kind) => view.mark_column(&column, kind, cx),
+                            None => view.clear_column(&column, cx),
+                        });
                     }),
                 }))
             };

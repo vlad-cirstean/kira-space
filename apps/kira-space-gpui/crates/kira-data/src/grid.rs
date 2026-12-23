@@ -8,6 +8,7 @@ mod history;
 mod menu;
 mod privacy;
 pub(crate) mod source;
+mod sql;
 mod tips;
 mod tools;
 

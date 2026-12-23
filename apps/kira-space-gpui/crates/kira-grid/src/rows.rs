@@ -30,13 +30,7 @@ impl GridView {
             ColumnKind::Temporal => colours::SYNTAX_CONTROL,
             ColumnKind::Text => colours::FG,
         };
-        let insert = state == RowState::Insert;
         if let Some(editor) = self.editor_at(at) {
-            let test = if insert {
-                "grid-cell-insert-input"
-            } else {
-                "grid-cell-input"
-            };
             let host = div()
                 .id(("cell", at.column))
                 .absolute()
@@ -46,8 +40,8 @@ impl GridView {
                 .h_full()
                 .border_1()
                 .border_color(colours::FOCUS)
-                .child(mark(test, div().size_full().child(editor)));
-            return mark("grid-cell", host)
+                .child(div().size_full().child(editor));
+            return mark(cell_mark(state), host)
                 .data("column", meta.key.clone())
                 .selected(true)
                 .into_any_element();
@@ -155,18 +149,11 @@ impl GridView {
             Some(tint) => cell.bg(tint),
             None => cell,
         };
-        let cell = mark(
-            if insert {
-                "grid-cell-insert"
-            } else {
-                "grid-cell"
-            },
-            cell,
-        )
-        .data("column", meta.key.clone())
-        .selected(selected)
-        .masked(value.masked)
-        .flag("pending", value.staged);
+        let cell = mark(cell_mark(state), cell)
+            .data("column", meta.key.clone())
+            .selected(selected)
+            .masked(value.masked)
+            .flag("pending", value.staged);
         match found {
             Match::None => cell.into_any_element(),
             Match::Found => cell.data("search", "match").into_any_element(),
@@ -278,5 +265,13 @@ impl GridView {
             .data("row", row.to_string())
             .data("pending", name)
             .into_any_element()
+    }
+}
+
+fn cell_mark(state: RowState) -> &'static str {
+    if state == RowState::Insert {
+        "grid-cell-insert"
+    } else {
+        "grid-cell"
     }
 }

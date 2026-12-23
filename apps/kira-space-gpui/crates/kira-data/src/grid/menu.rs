@@ -1,16 +1,17 @@
 //! The cell, row and header menus, their copy formats, and the command preview.
 
 use std::collections::HashSet;
+use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ClipboardItem, Context, IntoElement, ParentElement as _, Pixels, Point,
-    SharedString, Styled as _, Window, div, px,
+    AnyElement, AnyWindowHandle, App, ClipboardItem, Context, IntoElement, ParentElement as _,
+    Pixels, Point, SharedString, Styled as _, WeakEntity, Window, div, px,
 };
 use kira_core::announce::announce;
 use kira_core::dialogs::context_menu::{Entry, MenuItem};
 use kira_core::shortcuts::ShortcutId;
 use kira_core::view::overlays::OverlayRegistry;
-use kira_grid::{RowSnapshot, Selection, rows_to_csv, rows_to_json, rows_to_tsv};
+use kira_grid::{RowSnapshot, Selection, rows_to_csv, rows_to_insert, rows_to_json, rows_to_tsv};
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::page::TypeClass;
@@ -18,6 +19,7 @@ use kira_ui::controls::{ButtonVariant, action_button};
 use kira_ui::{mark, text};
 
 use super::DataView;
+use super::sql::qualified_name;
 use super::tools::sort_by;
 use crate::view::{counted, say};
 
@@ -49,6 +51,23 @@ fn danger(mut item: MenuItem) -> MenuItem {
         *danger = true;
     }
     item
+}
+
+/// Runs `work` on the view once the window's current update ended: a menu item and a dialog answer
+/// both arrive inside it. A closed window or view has nothing left to act on.
+pub(super) fn on_view(
+    view: WeakEntity<DataView>,
+    handle: AnyWindowHandle,
+    cx: &mut App,
+    work: impl FnOnce(&mut DataView, &mut Window, &mut Context<DataView>) + 'static,
+) {
+    cx.defer(move |cx| {
+        handle
+            .update(cx, |_, window, cx| {
+                view.update(cx, |view, cx| work(view, window, cx)).ok();
+            })
+            .ok();
+    });
 }
 
 /// Puts `text` on the clipboard and says so: a menu copy changes nothing on screen.
@@ -92,13 +111,12 @@ impl DataView {
     ) -> MenuItem {
         let view = cx.entity().downgrade();
         let handle = window.window_handle();
+        let run = Rc::new(run);
         item(id, label, move |cx| {
-            // A closed window or view has nothing left to act on.
-            handle
-                .update(cx, |_, window, cx| {
-                    view.update(cx, |view, cx| run(view, window, cx)).ok();
-                })
-                .ok();
+            let run = run.clone();
+            on_view(view.clone(), handle, cx, move |view, window, cx| {
+                run(view, window, cx);
+            });
         })
     }
 
@@ -259,6 +277,23 @@ impl DataView {
             danger(enabled(delete, self.can_delete(cx))),
             ShortcutId::GridDeleteRows,
         ));
+        let filter = self.value_filter(row, column, cx);
+        let ready = filter.is_some();
+        let narrow = self.action(
+            "filter-by-value",
+            say(studio::GRID_MENU_FILTER_BY_VALUE_LABEL, cx),
+            window,
+            cx,
+            move |view, window, cx| {
+                // Replaces the filter: a narrowing, not a growing AND chain.
+                if let Some(filter) = filter.clone() {
+                    let sort = view.sort.clone();
+                    view.set_query(Some(filter), sort, window, cx);
+                    view.revert_query(window, cx);
+                }
+            },
+        );
+        items.push(enabled(narrow, ready));
         items
     }
 
@@ -276,6 +311,9 @@ impl DataView {
             rows_to_csv(&snapshots),
             rows_to_json(&snapshots),
         );
+        let writer = self.sql_writer(cx);
+        let insert = rows_to_insert(&qualified_name(&self.path), &snapshots, &writer);
+        let insert_said = copied(&snapshots, studio::COPY_INSERT_ANNOUNCE, cx);
         let tsv_said = copied(&snapshots, studio::COPY_TSV_ANNOUNCE, cx);
         let csv_said = copied(&snapshots, studio::COPY_CSV_ANNOUNCE, cx);
         let json_said = copied(&snapshots, common::COPY_COPIED_JSON_ANNOUNCE, cx);
@@ -302,6 +340,13 @@ impl DataView {
                 say(common::COPY_FORMAT_JSON_LABEL, cx),
                 move |cx| {
                     write_clipboard(json.clone(), json_said.clone(), cx);
+                },
+            ),
+            item(
+                "copy-rows-insert",
+                say(studio::COPY_INSERT_LABEL, cx),
+                move |cx| {
+                    write_clipboard(insert.clone(), insert_said.clone(), cx);
                 },
             ),
         ];
@@ -432,7 +477,7 @@ impl DataView {
     }
 
     /// The value as the grid shows it: what may leave the app.
-    fn shown_at(&self, row: usize, column: usize) -> Option<String> {
+    pub(super) fn shown_at(&self, row: usize, column: usize) -> Option<String> {
         let value = self.value_at(row, column)?;
         let masks = self.privacy.masks.as_ref();
         let masked = masks.and_then(|m| m.apply(&self.column_name(column)?, &value));

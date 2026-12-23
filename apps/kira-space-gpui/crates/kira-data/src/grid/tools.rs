@@ -2,7 +2,7 @@
 
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, IntoElement, KeyDownEvent, ParentElement as _,
-    Pixels, Point, Styled as _, Subscription, Window, div, px,
+    Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{Input, InputEvent, InputState};
 use kira_core::view::hue::hue;
@@ -10,8 +10,7 @@ use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::view_op::{Move, Status};
 use kira_studio::{Connections, path};
 use kira_ui::controls::{BadgeVariant, ButtonVariant, action_button, badge};
-use kira_ui::forms::form_input;
-use kira_ui::overlay::point_popover;
+use kira_ui::forms::{ToggleItem, form_input, toggle_group};
 use kira_ui::{mark, text};
 use kira_wire::model::{SortSpec, SortTerm};
 use serde_json::json;
@@ -23,7 +22,6 @@ pub(crate) struct Filters {
     pub(crate) filter: Entity<InputState>,
     pub(crate) order_by: Entity<InputState>,
     pub(crate) search: Entity<InputState>,
-    pub(crate) sizes_at: Option<Point<Pixels>>,
 }
 
 /// The ORDER BY box shows typed text, never the sort the headers picked.
@@ -51,7 +49,6 @@ impl Filters {
             filter: input(filter.unwrap_or_default().to_owned(), "WHERE"),
             order_by: input(order_text(sort), "ORDER BY"),
             search: input(String::new(), ""),
-            sizes_at: None,
         }
     }
 
@@ -349,15 +346,7 @@ impl DataView {
                         view.go(to, window, cx);
                     })),
             )
-            .child(
-                action_button("page-size-picker")
-                    .label(size.to_string())
-                    .variant(ButtonVariant::Toolbar)
-                    .on_press(press(|view, window, cx| {
-                        view.filters.sizes_at = Some(window.mouse_position());
-                        cx.notify();
-                    })),
-            )
+            .child(self.page_sizes(size, cx))
             .child(
                 button(
                     "toolbar-count",
@@ -481,9 +470,6 @@ impl DataView {
         }
         let mut wrap = div().child(mark("data-toolbar", bar));
         wrap = wrap.children(self.columns_menu(cx));
-        if let Some(at) = self.filters.sizes_at {
-            wrap = wrap.child(self.sizes_menu(at, cx));
-        }
         if let Some(preview) = self.preview_panel(cx) {
             wrap = wrap.child(preview);
         }
@@ -513,30 +499,29 @@ impl DataView {
         rows.map(|r| self.data_row(r)).collect()
     }
 
-    fn sizes_menu(&self, at: Point<Pixels>, cx: &mut Context<Self>) -> AnyElement {
+    fn page_sizes(&self, size: i64, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let view = cx.entity();
-        let close = view.clone();
-        let mut popover = point_popover("page-size-menu", at).on_close(move |_, cx| {
-            close.update(cx, |view, cx| {
-                view.filters.sizes_at = None;
-                cx.notify();
-            });
-        });
-        for size in PAGE_SIZES {
-            let view = view.clone();
-            let row = action_button(format!("page-size-{size}"))
-                .label(size.to_string())
-                .variant(ButtonVariant::Toolbar)
-                .pressed(size == self.page_size)
-                .on_press(move |window, cx| {
-                    view.update(cx, |view, cx| {
-                        view.filters.sizes_at = None;
-                        view.set_page_size(size, window, cx);
-                    });
-                });
-            popover = popover.child(row);
-        }
-        popover.into_any_element()
+        let items = PAGE_SIZES
+            .iter()
+            .map(|&size| ToggleItem {
+                value: size.to_string().into(),
+                label: match size / 1000 {
+                    0 => size.to_string(),
+                    thousands => format!("{thousands}k"),
+                }
+                .into(),
+                icon: None,
+            })
+            .collect();
+        let group = toggle_group("page-size", items, vec![size.to_string().into()]).on_change(
+            move |chosen, window, cx| {
+                // Pressing the current size clears a toggle group; a page always has a size.
+                if let Some(size) = chosen.first().and_then(|v| v.parse().ok()) {
+                    view.update(cx, |view, cx| view.set_page_size(size, window, cx));
+                }
+            },
+        );
+        mark("page-size-picker", div().child(group))
     }
 
     pub(super) fn filter_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {

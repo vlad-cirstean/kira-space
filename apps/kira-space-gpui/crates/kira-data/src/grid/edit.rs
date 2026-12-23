@@ -6,7 +6,7 @@ use gpui::{
     AppContext as _, ClipboardItem, Context, Entity, EventEmitter, InteractiveElement as _,
     IntoElement, KeyDownEvent, ParentElement as _, Render, Styled as _, Subscription, Window, div,
 };
-use gpui_component::input::{Input, InputEvent, InputState};
+use gpui_component::input::{InputEvent, InputState};
 use kira_core::dialogs::confirm::{Choice, Question, Tone};
 use kira_core::view::overlays::OverlayRegistry;
 use kira_grid::{Pos, Selection, parse_delimited};
@@ -17,9 +17,11 @@ use kira_studio::data::{self, Scope};
 use kira_studio::engine::EngineError;
 use kira_studio::pending::{PasteTarget, RowIndex, Verdict};
 use kira_studio::view_op::Move;
+use kira_ui::forms::{InputAppearance, form_input};
 use kira_wire::model::MutationRowOp;
 
 use super::DataView;
+use super::menu::on_view;
 use super::source::column_order;
 use crate::view::{say, say_with};
 
@@ -31,6 +33,7 @@ pub(crate) enum Done {
 
 /// The input drawn over the edited cell.
 pub(crate) struct CellEditor {
+    testid: &'static str,
     input: Entity<InputState>,
     _subscription: Subscription,
 }
@@ -38,7 +41,7 @@ pub(crate) struct CellEditor {
 impl EventEmitter<Done> for CellEditor {}
 
 impl CellEditor {
-    fn new(value: &str, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(testid: &'static str, value: &str, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| InputState::new(window, cx).default_value(value.to_owned()));
         input.update(cx, |input, cx| input.focus(window, cx));
         let subscription = cx.subscribe(&input, |_, _, event, cx| {
@@ -47,6 +50,7 @@ impl CellEditor {
             }
         });
         Self {
+            testid,
             input,
             _subscription: subscription,
         }
@@ -63,7 +67,7 @@ impl Render for CellEditor {
                     cx.emit(Done::Cancel);
                 }
             }))
-            .child(Input::new(&self.input).appearance(false))
+            .child(form_input(self.testid, &self.input).appearance(InputAppearance::Inline))
     }
 }
 
@@ -185,7 +189,12 @@ impl DataView {
             return;
         }
         let value = self.value_at(row, column).unwrap_or_default();
-        let editor = cx.new(|cx| CellEditor::new(&value, window, cx));
+        let testid = if existing {
+            "grid-cell-input"
+        } else {
+            "grid-cell-insert-input"
+        };
+        let editor = cx.new(|cx| CellEditor::new(testid, &value, window, cx));
         let subscription = cx.subscribe_in(&editor, window, |view, _, done, window, cx| {
             view.end_edit(matches!(done, Done::Commit), window, cx);
         });
@@ -238,7 +247,7 @@ impl DataView {
     }
 
     /// The loaded rows and the page column drawn at `column`.
-    fn source_column(&self, column: usize) -> Option<(Rc<RowIndex>, usize)> {
+    pub(super) fn source_column(&self, column: usize) -> Option<(Rc<RowIndex>, usize)> {
         Some((self.rows.clone()?, *self.order().get(column)?))
     }
 
@@ -252,7 +261,7 @@ impl DataView {
             return;
         }
         if !described.nullable {
-            let args = [("column", Arg::from(described.name.as_str()))];
+            let args = [("columns", Arg::from(described.name.as_str()))];
             self.edit.error = Some(say_with(studio::GRID_SET_NULL_ERROR, &args, cx));
             cx.notify();
             return;
@@ -486,13 +495,9 @@ impl DataView {
         let view = cx.entity().downgrade();
         let reply = move |choice: Choice, cx: &mut gpui::App| {
             let yes = choice == Choice::Confirm;
-            // The window is gone when it cannot be updated: nothing is left to answer.
-            handle
-                .update(cx, |_, window, cx| {
-                    view.update(cx, |view, cx| answer(view, yes, window, cx))
-                        .ok();
-                })
-                .ok();
+            on_view(view, handle, cx, move |view, window, cx| {
+                answer(view, yes, window, cx);
+            });
         };
         overlays
             .confirm
