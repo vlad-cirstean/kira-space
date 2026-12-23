@@ -11,10 +11,10 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use gpui::{
     AnyView, AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, IntoElement,
-    KeyUpEvent, Keystroke, LeakDetectorSnapshot, Modifiers, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput, PlatformTextSystem, Point, Render,
-    ScrollDelta, ScrollEvent, TestAppContext, TestDispatcher, TouchPhase, Window, div, point, px,
-    size,
+    KeyUpEvent, Keystroke, LeakDetectorSnapshot, Modifiers, ModifiersChangedEvent, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput, PlatformTextSystem, Point,
+    Render, ScrollDelta, ScrollEvent, TestAppContext, TestDispatcher, TouchPhase, Window, div,
+    point, px, size,
 };
 use gpui_component::Root;
 use harness::{hook, keys};
@@ -273,11 +273,25 @@ impl ViewContext {
     /// Down and up: GPUI clicks a focused element when `enter` or `space` is released.
     fn press(&mut self, keystroke: Keystroke) -> Result<bool, Error> {
         self.with_window(|window, app| {
+            // A real keyboard reports its modifiers going down and up around the key.
+            let held = keystroke.modifiers;
+            let changed = |modifiers| {
+                PlatformInput::ModifiersChanged(ModifiersChangedEvent {
+                    modifiers,
+                    capslock: Default::default(),
+                })
+            };
+            if held.modified() {
+                window.dispatch_event(changed(held), app);
+            }
             let release = KeyUpEvent {
                 keystroke: keystroke.clone(),
             };
             let handled = window.dispatch_keystroke(keystroke, app);
             window.dispatch_event(PlatformInput::KeyUp(release), app);
+            if held.modified() {
+                window.dispatch_event(changed(Modifiers::default()), app);
+            }
             handled
         })
     }

@@ -903,7 +903,7 @@
   "files": {
     "apps/kira-space-gpui/crates/kira-backend/src/fake.rs": "97598e5bae657d54c4087a3bdf7afe7f971b643c",
     "apps/kira-space-gpui/crates/kira-testhost/Cargo.toml": "c7f9db842f687f711d89068258dd4de6857d8ea3",
-    "apps/kira-space-gpui/crates/kira-testhost/src/app.rs": "7d4c25ae7781b2d3b7e60e90e4655b07b9950512",
+    "apps/kira-space-gpui/crates/kira-testhost/src/app.rs": "b0ff9e53b6fc957c9a89fa80a6f87f4ccb859a18",
     "apps/kira-space-gpui/crates/kira-testhost/src/faults.rs": "c98b80337ada3988d9fe4ff59801c4f2c230f390",
     "apps/kira-space-gpui/crates/kira-testhost/src/legacy.rs": "a2008627d94f82c434321564c7b8cb63aa12dcae",
     "apps/kira-space-gpui/crates/kira-testhost/src/main.rs": "452bf614a99a43db01aaa3ab02fa67d75eab39fe",
@@ -2509,6 +2509,12 @@
       "old": "f02fe7c13546051fef164da7117a2006aca29189",
       "new": "0a73d3699a04aedadda2af55d2dd630508fbb8f8",
       "reason": "gpui harness: a role mark, and aria-busy read from data-busy"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/app.rs",
+      "old": "7d4c25ae7781b2d3b7e60e90e4655b07b9950512",
+      "new": "b0ff9e53b6fc957c9a89fa80a6f87f4ccb859a18",
+      "reason": "test host: a key press reports its modifiers going down and up"
     }
   ]
 }
