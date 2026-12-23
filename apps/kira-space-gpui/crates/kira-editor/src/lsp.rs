@@ -72,6 +72,8 @@ fn item(text: &Rope, replace: Range<usize>, at: usize, option: Completion) -> Co
             text.offset_to_position(range.end),
         )
     };
+    // The library's menu paints the label, and no mark records it.
+    kira_ui::mark::painted(&option.label);
     let end = replace.end;
     let insert = option.insert.unwrap_or_else(|| option.label.clone());
     let (insert, after) = match insert.split_once("$0") {

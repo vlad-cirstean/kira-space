@@ -322,6 +322,11 @@ impl Editor {
                 let state = state.read(cx);
                 let text = state.text();
                 let mut shown = Vec::new();
+                // The library sizes its gutter by shaping each digit alone, and checks the font
+                // is monospace by setting each printable character between a W and an i.
+                kira_ui::mark::painted("0123456789");
+                let pitch: String = (' '..='~').flat_map(|c| [c, 'W', c, 'i']).collect();
+                kira_ui::mark::painted(&pitch);
                 for row in 0..text.lines_len() {
                     let start = text.line_start_offset(row);
                     let Some(at) = state.range_to_bounds(&(start..start)) else {
@@ -606,6 +611,7 @@ impl Render for Editor {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let input = gpui_component::input::Editor::new(&self.state)
             .readonly(self.options.readonly)
+            .h(gpui::relative(1.))
             .appearance(!self.options.flush)
             .bordered(!self.options.flush);
         let probe = kira_ui::mark::RECORDING.then(|| self.line_probe());
