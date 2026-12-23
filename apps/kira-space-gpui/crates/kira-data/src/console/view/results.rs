@@ -17,7 +17,6 @@ use kira_i18n::Arg;
 use kira_i18n::message::Message;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_studio::connections::Connections;
-use kira_studio::page::Page;
 use kira_studio::pending::{Pending, RowIndex};
 use kira_studio::view_op::Status;
 use kira_ui::controls::{AlertVariant, ButtonVariant, action_button, alert};
@@ -49,8 +48,7 @@ fn copy(id: &'static str, label: Message, said: Message, value: String, cx: &App
 impl ConsoleView {
     /// Points the grid at the result the strip shows.
     pub(super) fn show_active(&mut self, cx: &mut Context<Self>) {
-        let page = self.run.results.active().map(|r| &r.page);
-        let Some(Body::Page(Page::Tabular(page))) = page else {
+        let Some(page) = self.run.results.active().and_then(|r| r.page.table()) else {
             self.grid
                 .update(cx, |grid, cx| grid.set_source(Rc::new(Empty), cx));
             cx.notify();
@@ -199,12 +197,13 @@ impl ConsoleView {
         if let Some(status) = status {
             strip = strip.child(mark("console-status", div().ml_auto().child(text(status))));
         }
-        let truncated = match self.run.results.active().map(|r| &r.page) {
-            Some(Body::Page(Page::Tabular(page))) if page.position.truncated => {
-                Some(page.row_count)
-            }
-            _ => None,
-        };
+        let truncated = self
+            .run
+            .results
+            .active()
+            .and_then(|r| r.page.table())
+            .filter(|page| page.position.truncated)
+            .map(|page| page.row_count);
         let truncated = truncated.map(|count| {
             let body = say_with(
                 studio::CONSOLE_RESULT_TRUNCATED_BODY,
@@ -268,9 +267,8 @@ impl ConsoleView {
             .filter_map(|&c| Some(source.columns().get(c)?.key.as_ref()))
             .collect();
         let names = disambiguate_names(&names);
-        let page = match self.run.results.active().map(|r| &r.page) {
-            Some(Body::Page(Page::Tabular(page))) => page,
-            _ => return Vec::new(),
+        let Some(page) = self.run.results.active().and_then(|r| r.page.table()) else {
+            return Vec::new();
         };
         rows.iter()
             .filter_map(|&row| usize::try_from(row).ok())

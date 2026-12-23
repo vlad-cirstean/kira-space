@@ -35,7 +35,7 @@ const UPDATE: Method<(Json,), SavedQuery> = Method::new(QUERIES_SERVICE_UPDATE.n
 /// What the name prompt is for.
 enum Naming {
     Current,
-    Renaming(SavedQuery),
+    Renaming(Box<SavedQuery>),
 }
 
 #[derive(Default)]
@@ -218,7 +218,7 @@ impl ConsoleView {
             return;
         }
         match of {
-            Naming::Renaming(entry) => self.update_saved(entry, Some(name), None, window, cx),
+            Naming::Renaming(entry) => self.update_saved(*entry, Some(name), None, window, cx),
             Naming::Current => {
                 let args = QueriesSaveConsoleArgs {
                     connection_id: self.connection_id.clone(),
@@ -287,7 +287,7 @@ impl ConsoleView {
                 .on_press(move |window, cx| {
                     let entry = renamed.clone();
                     rename.update(cx, |view, cx| {
-                        view.name_prompt(Naming::Renaming(entry), window, cx);
+                        view.name_prompt(Naming::Renaming(Box::new(entry)), window, cx);
                     });
                 }),
             )

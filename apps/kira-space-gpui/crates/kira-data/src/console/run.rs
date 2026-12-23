@@ -6,7 +6,7 @@ use std::rc::Rc;
 use gpui::{App, Task};
 use kira_studio::engine::{self, EngineError};
 use kira_studio::frame::{self, Frame, Payload, Transaction};
-use kira_studio::page::Page;
+use kira_studio::page::{Page, TabularPage};
 use kira_studio::sql::{LexOptions, RunOutcome, SqlDialect, split_statements, statement_at_cursor};
 use kira_studio::view_op::{Failed, PagedState, Status};
 use kira_wire::queryplan;
@@ -21,8 +21,20 @@ pub struct PlanResult {
 
 /// What a result set holds: a page of rows, or a plan.
 pub enum Body {
-    Page(Page),
+    Page(Box<Page>),
     Plan(Rc<PlanResult>),
+}
+
+impl Body {
+    pub(super) fn table(&self) -> Option<&TabularPage> {
+        match self {
+            Self::Page(page) => match &**page {
+                Page::Tabular(table) => Some(table),
+                _ => None,
+            },
+            Self::Plan(_) => None,
+        }
+    }
 }
 
 /// Result sets one tab keeps; only results of earlier runs are evicted for it.
@@ -252,7 +264,11 @@ impl ConsoleRun {
             Ok(executed) => {
                 self.state.op_id = None;
                 self.state.status = Status::Idle;
-                let pages = executed.pages.into_iter().map(Body::Page).collect();
+                let pages = executed
+                    .pages
+                    .into_iter()
+                    .map(|p| Body::Page(Box::new(p)))
+                    .collect();
                 self.results.push(pages, append);
                 Failed::Shown
             }

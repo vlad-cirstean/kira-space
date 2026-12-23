@@ -157,8 +157,12 @@ fn qualified_columns(
     (!in_schema.is_empty()).then_some(in_schema)
 }
 
-/// `relations` are the tree's table names, offered where a table is expected. `explicit`: the user
-/// asked, so a bare cursor offers too.
+/// Where the word under the caret starts.
+fn word_start(source: &str, offset: usize) -> Option<usize> {
+    let before = source.get(..offset)?;
+    Some(run_start(before, |b| word_byte(b) || !b.is_ascii()))
+}
+
 /// The dialect's keywords and types alone, for text with no schema to read names from.
 pub fn keyword_completion(
     dialect: SqlDialect,
@@ -166,14 +170,15 @@ pub fn keyword_completion(
     offset: usize,
     explicit: bool,
 ) -> Option<Candidates> {
-    let before = source.get(..offset)?;
-    let from = run_start(before, |b| word_byte(b) || !b.is_ascii());
+    let from = word_start(source, offset)?;
     (explicit || from < offset).then(|| Candidates {
         from,
         options: keywords(dialect),
     })
 }
 
+/// `relations` are the tree's table names, offered where a table is expected. `explicit`: the user
+/// asked, so a bare cursor offers too.
 pub fn sql_completion(
     dialect: SqlDialect,
     schema: &DdlSchema,
@@ -182,9 +187,8 @@ pub fn sql_completion(
     offset: usize,
     explicit: bool,
 ) -> Option<Candidates> {
-    let before = source.get(..offset)?;
-    let from = run_start(before, |b| word_byte(b) || !b.is_ascii());
-    let head = &before[..from];
+    let from = word_start(source, offset)?;
+    let head = &source[..from];
     let typed = from < offset;
     let has_schema = !schema.tables.is_empty();
 
