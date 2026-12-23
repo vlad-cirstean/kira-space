@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use super::display_order::local_topo_order;
 use crate::store::{CommitStore, UNRESOLVED_PARENT};
 
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TipRef {
     pub sha: String,
     pub key: String,
