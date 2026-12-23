@@ -69,6 +69,30 @@ pub fn rows_to_csv(rows: &[RowSnapshot]) -> String {
     joined(rows, csv_field, ",", "\r\n")
 }
 
+/// The rows as an array of objects, keys in column order.
+pub fn rows_to_json(rows: &[RowSnapshot]) -> String {
+    let quoted = |value: &str| serde_json::Value::from(value).to_string();
+    let objects: Vec<String> = rows
+        .iter()
+        .map(|row| {
+            let fields: Vec<String> = row
+                .columns
+                .iter()
+                .zip(&row.values)
+                .map(|(name, value)| {
+                    let value = value.as_deref().map_or_else(|| "null".into(), quoted);
+                    format!("    {}: {value}", quoted(name))
+                })
+                .collect();
+            format!("  {{\n{}\n  }}", fields.join(",\n"))
+        })
+        .collect();
+    if objects.is_empty() {
+        return "[]".to_owned();
+    }
+    format!("[\n{}\n]", objects.join(",\n"))
+}
+
 fn joined(rows: &[RowSnapshot], field: fn(&str) -> String, between: &str, end: &str) -> String {
     rows.iter()
         .map(|row| {

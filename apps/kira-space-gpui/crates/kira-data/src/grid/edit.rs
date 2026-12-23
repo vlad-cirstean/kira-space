@@ -1,0 +1,619 @@
+//! Staging, the in-cell editor, paste and the commit with its conflict and lost-reply paths.
+
+use gpui::{
+    AppContext as _, ClipboardItem, Context, Entity, EventEmitter, InteractiveElement as _,
+    IntoElement, KeyDownEvent, ParentElement as _, Render, Styled as _, Subscription, Window, div,
+};
+use gpui_component::input::{Input, InputEvent, InputState};
+use kira_core::dialogs::confirm::{Choice, Question, Tone};
+use kira_core::view::overlays::OverlayRegistry;
+use kira_grid::{Pos, Selection, parse_delimited};
+use kira_i18n::Arg;
+use kira_i18n::messages::catalog::{common, studio};
+use kira_studio::data::{self, Scope};
+use kira_studio::engine::EngineError;
+use kira_studio::gate;
+use kira_studio::pending::{PasteTarget, Verdict};
+use kira_studio::view_op::Move;
+use kira_wire::model::MutationRowOp;
+
+use super::DataView;
+use super::source::column_order;
+use crate::view::{say, say_with};
+
+#[derive(Clone, Copy)]
+pub(crate) enum Done {
+    Commit,
+    Cancel,
+}
+
+/// The input drawn over the edited cell.
+pub(crate) struct CellEditor {
+    input: Entity<InputState>,
+    _subscription: Subscription,
+}
+
+impl EventEmitter<Done> for CellEditor {}
+
+impl CellEditor {
+    fn new(value: &str, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let input = cx.new(|cx| InputState::new(window, cx).default_value(value.to_owned()));
+        input.update(cx, |input, cx| input.focus(window, cx));
+        let subscription = cx.subscribe(&input, |_, _, event, cx| {
+            if matches!(event, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+                cx.emit(Done::Commit);
+            }
+        });
+        Self {
+            input,
+            _subscription: subscription,
+        }
+    }
+}
+
+impl Render for CellEditor {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .size_full()
+            .capture_key_down(cx.listener(|_, event: &KeyDownEvent, _, cx| {
+                if event.keystroke.key == "escape" {
+                    cx.stop_propagation();
+                    cx.emit(Done::Cancel);
+                }
+            }))
+            .child(Input::new(&self.input).appearance(false))
+    }
+}
+
+struct Open {
+    row: usize,
+    column: usize,
+    editor: Entity<CellEditor>,
+    _subscription: Subscription,
+}
+
+#[derive(Default)]
+pub(crate) struct EditState {
+    open: Option<Open>,
+    /// The last refused action, shown over the grid.
+    pub(crate) error: Option<String>,
+    pub(crate) committing: bool,
+    /// The last commit may have applied: the next one settles the staged set first.
+    unreconciled: bool,
+    pub(crate) preview: Option<Vec<String>>,
+}
+
+impl EditState {
+    /// Drops an open editor: its row is gone.
+    pub(crate) fn clear(&mut self, grid: &Entity<kira_grid::GridView>, cx: &mut Context<DataView>) {
+        if self.open.take().is_some() {
+            grid.update(cx, |grid, cx| grid.set_editor(None, cx));
+        }
+    }
+}
+
+fn detail(error: &EngineError, flag: &str) -> bool {
+    error.details.as_ref().is_some_and(|d| d[flag] == true)
+}
+
+impl DataView {
+    pub(super) fn writable(&self, cx: &mut gpui::App) -> bool {
+        gate::can(&self.connection_id, "writable", cx) && !self.stale(cx)
+    }
+
+    pub(super) fn can_edit(&self, cx: &mut gpui::App) -> bool {
+        self.writable(cx)
+            && !self.edit.committing
+            && self.rows.as_ref().is_some_and(|r| r.has_primary_key())
+    }
+
+    pub(super) fn can_delete(&self, cx: &mut gpui::App) -> bool {
+        self.can_edit(cx) && gate::can(&self.connection_id, "canDelete", cx)
+    }
+
+    /// Display order to page column index.
+    pub(super) fn order(&self) -> Vec<usize> {
+        self.rows.as_ref().map_or_else(Vec::new, |rows| {
+            column_order(rows.page(), &self.column_order)
+        })
+    }
+
+    pub(super) fn page_rows(&self) -> usize {
+        self.rows.as_ref().map_or(0, |r| r.page().row_count)
+    }
+
+    pub(super) fn column_name(&self, column: usize) -> Option<String> {
+        let page = self.rows.as_ref()?.page();
+        let source = *self.order().get(column)?;
+        Some(page.columns.get(source)?.name.clone())
+    }
+
+    /// The staged or loaded value shown at a cell, `None` for NULL.
+    pub(super) fn value_at(&self, row: usize, column: usize) -> Option<String> {
+        let rows = self.rows.as_ref()?;
+        let page = rows.page();
+        let source = *self.order().get(column)?;
+        let name = &page.columns.get(source)?.name;
+        if let Some(at) = row.checked_sub(page.row_count) {
+            let insert = self.pending.inserts().get(at)?;
+            let found = insert.values.0.iter().find(|(n, _)| n == name);
+            return found.and_then(|(_, v)| v.clone());
+        }
+        if let Some(staged) = self.pending.staged(rows, row, name) {
+            return staged.clone();
+        }
+        let chunk = page.chunks.get(source)?;
+        (!chunk.is_null(row)).then(|| chunk.text(row).into_owned())
+    }
+
+    pub(super) fn begin_edit(
+        &mut self,
+        row: u64,
+        column: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (Ok(row), true) = (usize::try_from(row), self.can_edit(cx)) else {
+            return;
+        };
+        let Some(rows) = self.rows.clone() else {
+            return;
+        };
+        let Some(&source) = self.order().get(column) else {
+            return;
+        };
+        let described = &rows.page().columns[source];
+        let existing = row < rows.page().row_count;
+        if described.generated || (existing && self.pending.is_deleted(&rows, row)) {
+            return;
+        }
+        // A cut value would be written back as its prefix.
+        if existing && rows.page().chunks[source].is_truncated(row) {
+            self.edit.error = Some(say(studio::GRID_EDIT_NOT_STAGED_ERROR, cx).to_string());
+            cx.notify();
+            return;
+        }
+        let value = self.value_at(row, column).unwrap_or_default();
+        let editor = cx.new(|cx| CellEditor::new(&value, window, cx));
+        let subscription = cx.subscribe_in(&editor, window, |view, _, done, window, cx| {
+            view.end_edit(matches!(done, Done::Commit), window, cx);
+        });
+        let at = Pos {
+            row: row as u64,
+            column,
+        };
+        let view = editor.clone().into();
+        self.grid
+            .update(cx, |grid, cx| grid.set_editor(Some((at, view)), cx));
+        self.edit.open = Some(Open {
+            row,
+            column,
+            editor,
+            _subscription: subscription,
+        });
+        cx.notify();
+    }
+
+    pub(super) fn end_edit(&mut self, keep: bool, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(open) = self.edit.open.take() else {
+            return;
+        };
+        let typed = open.editor.read(cx).input.read(cx).value().to_string();
+        let grid = self.grid.clone();
+        grid.update(cx, |grid, cx| {
+            grid.set_editor(None, cx);
+            grid.focus(window, cx);
+        });
+        // An untouched NULL stays NULL rather than becoming the empty string.
+        let unchanged = typed.is_empty() && self.value_at(open.row, open.column).is_none();
+        if keep && !unchanged {
+            self.stage(open.row, open.column, Some(typed), cx);
+        }
+    }
+
+    fn stage(&mut self, row: usize, column: usize, value: Option<String>, cx: &mut Context<Self>) {
+        let (Some(rows), Some(name)) = (self.rows.clone(), self.column_name(column)) else {
+            return;
+        };
+        if let Some(at) = row.checked_sub(rows.page().row_count) {
+            if let Some(id) = self.pending.inserts().get(at).map(|i| i.id) {
+                self.pending.set_insert(id, &name, value);
+            }
+        } else {
+            self.pending.stage(&rows, row, &name, value);
+        }
+        self.edit.error = None;
+        self.redraw(true, cx);
+    }
+
+    /// Stages NULL in a cell, or says why the column refuses it.
+    pub(super) fn set_null(&mut self, row: usize, column: usize, cx: &mut Context<Self>) {
+        let Some(rows) = self.rows.clone() else {
+            return;
+        };
+        let Some(&source) = self.order().get(column) else {
+            return;
+        };
+        let described = &rows.page().columns[source];
+        if !self.can_edit(cx) || described.generated {
+            return;
+        }
+        if !described.nullable {
+            let args = [("column", Arg::from(described.name.as_str()))];
+            self.edit.error = Some(say_with(studio::GRID_SET_NULL_ERROR, &args, cx));
+            cx.notify();
+            return;
+        }
+        self.stage(row, column, None, cx);
+    }
+
+    /// Delete: whole rows are marked for delete, cells are set to NULL.
+    pub(super) fn clear_selection(&mut self, cx: &mut Context<Self>) {
+        let grid = self.grid.read(cx);
+        let count = grid.source().row_count();
+        let columns = grid.source().columns().len();
+        let selection = grid.selection().clone();
+        let rows: Vec<usize> = selection
+            .rows(count)
+            .into_iter()
+            .filter_map(|r| usize::try_from(r).ok())
+            .collect();
+        if matches!(selection, Selection::Rows { .. }) {
+            self.delete_rows(&rows, cx);
+            return;
+        }
+        let spanned = selection.columns(columns);
+        for row in rows {
+            for &column in &spanned {
+                self.set_null(row, column, cx);
+            }
+        }
+    }
+
+    /// Marks page rows for delete and discards inserted ones.
+    pub(super) fn delete_rows(&mut self, marked: &[usize], cx: &mut Context<Self>) {
+        let Some(rows) = self.rows.clone() else {
+            return;
+        };
+        let base = rows.page().row_count;
+        let inserted: Vec<u64> = marked
+            .iter()
+            .filter_map(|&r| r.checked_sub(base))
+            .filter_map(|at| self.pending.inserts().get(at).map(|i| i.id))
+            .collect();
+        for id in inserted {
+            self.pending.discard_insert(id);
+        }
+        if self.can_delete(cx) {
+            let existing: Vec<usize> = marked.iter().copied().filter(|&r| r < base).collect();
+            self.pending.delete(&rows, &existing);
+        }
+        self.redraw(true, cx);
+    }
+
+    pub(super) fn duplicate_rows(&mut self, marked: &[usize], cx: &mut Context<Self>) {
+        let Some(rows) = self.rows.clone() else {
+            return;
+        };
+        for &row in marked.iter().filter(|&&r| r < rows.page().row_count) {
+            self.pending.duplicate(&rows, row);
+        }
+        self.redraw(true, cx);
+    }
+
+    pub(super) fn revert_rows(&mut self, marked: &[usize], cx: &mut Context<Self>) {
+        let Some(rows) = self.rows.clone() else {
+            return;
+        };
+        for &row in marked {
+            self.pending.revert_row(&rows, row);
+        }
+        self.redraw(true, cx);
+    }
+
+    pub(super) fn add_row(&mut self, cx: &mut Context<Self>) {
+        let Some(rows) = self.rows.clone() else {
+            return;
+        };
+        let columns = rows.page().columns.iter().filter(|c| !c.generated);
+        self.pending.add_insert(columns.map(|c| c.name.as_str()));
+        self.redraw(true, cx);
+        let at = Pos {
+            row: (rows.page().row_count + self.pending.inserts().len() - 1) as u64,
+            column: 0,
+        };
+        self.grid.update(cx, |grid, cx| {
+            grid.select(Selection::cell(at), cx);
+            grid.show_cell(at, cx);
+        });
+    }
+
+    pub(super) fn paste(&mut self, cx: &mut Context<Self>) {
+        let Some(rows) = self.rows.clone() else {
+            return;
+        };
+        if !self.can_edit(cx) {
+            return;
+        }
+        let Some(pasted) = cx
+            .read_from_clipboard()
+            .and_then(|item: ClipboardItem| item.text())
+        else {
+            return;
+        };
+        let parsed = parse_delimited(&pasted);
+        let page_rows = rows.page().row_count;
+        let grid = self.grid.read(cx);
+        let count = grid.source().row_count();
+        let target = match grid.selection() {
+            selection @ Selection::Rows { .. } => {
+                let marked = selection.rows(count);
+                let marked = marked.into_iter().filter_map(|r| usize::try_from(r).ok());
+                PasteTarget::rows(marked.collect(), page_rows)
+            }
+            Selection::Cells { anchor, .. } => PasteTarget::block(
+                usize::try_from(anchor.row).unwrap_or(0),
+                anchor.column,
+                None,
+                page_rows,
+            ),
+            _ => PasteTarget::block(0, 0, None, page_rows),
+        };
+        let names: Vec<String> = self
+            .order()
+            .iter()
+            .map(|&c| rows.page().columns[c].name.clone())
+            .collect();
+        self.pending.paste(&rows, &names, &target, &parsed);
+        self.redraw(true, cx);
+    }
+
+    pub(super) fn discard(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.edit.committing {
+            return;
+        }
+        self.end_edit(false, window, cx);
+        self.pending = Default::default();
+        self.edit.unreconciled = false;
+        self.edit.error = None;
+        self.redraw(true, cx);
+    }
+
+    pub(super) fn toggle_preview(&mut self, cx: &mut Context<Self>) {
+        if self.edit.preview.take().is_some() {
+            cx.notify();
+            return;
+        }
+        let ops = self.pending.plan(false);
+        self.edit.preview = Some(Vec::new());
+        cx.notify();
+        if ops.is_empty() {
+            return;
+        }
+        let reply = data::preview(&self.connection_id, &self.path, &ops, cx);
+        cx.spawn(async move |this, cx| {
+            let reply = reply.await;
+            this.update(cx, |view, cx| {
+                if view.edit.preview.is_some() {
+                    match reply {
+                        Ok(statements) => view.edit.preview = Some(statements),
+                        Err(error) => view.edit.preview = Some(vec![error.message]),
+                    }
+                    cx.notify();
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    pub(super) fn commit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.edit.committing || self.stale(cx) {
+            return;
+        }
+        self.end_edit(true, window, cx);
+        if self.edit.unreconciled {
+            self.edit.committing = true;
+            self.reconcile(None, window, cx);
+            return;
+        }
+        let ops = self.pending.plan(true);
+        if ops.is_empty() {
+            return;
+        }
+        self.edit.committing = true;
+        self.edit.preview = None;
+        self.send(ops, window, cx);
+    }
+
+    fn send(&mut self, ops: Vec<MutationRowOp>, window: &mut Window, cx: &mut Context<Self>) {
+        let reply = data::mutate(&self.tab_id, &self.connection_id, &self.path, &ops, cx);
+        cx.notify();
+        cx.spawn_in(window, async move |this, cx| {
+            let reply = reply.await;
+            this.update_in(cx, |view, window, cx| match reply {
+                Ok(_) => view.committed(window, cx),
+                Err(error) if detail(&error, "outcomeUnknown") => {
+                    view.edit.unreconciled = true;
+                    view.reconcile(Some(error.message), window, cx);
+                }
+                Err(error) if error.code == "E_CONFLICT" && detail(&error, "changed") => {
+                    view.overwrite(&error.message, window, cx);
+                }
+                Err(error) => view.refused(error.message, cx),
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn refused(&mut self, message: String, cx: &mut Context<Self>) {
+        self.edit.committing = false;
+        self.edit.error = Some(message);
+        cx.notify();
+    }
+
+    fn ask(
+        &mut self,
+        question: Question,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        answer: impl FnOnce(&mut Self, bool, &mut Window, &mut Context<Self>) + 'static,
+    ) {
+        let handle = window.window_handle();
+        let Some(overlays) = OverlayRegistry::of(handle.window_id(), cx) else {
+            self.refused(question.message, cx);
+            return;
+        };
+        let view = cx.entity().downgrade();
+        let reply = move |choice: Choice, cx: &mut gpui::App| {
+            let yes = choice == Choice::Confirm;
+            // The window is gone when it cannot be updated: nothing is left to answer.
+            handle
+                .update(cx, |_, window, cx| {
+                    view.update(cx, |view, cx| answer(view, yes, window, cx))
+                        .ok();
+                })
+                .ok();
+        };
+        overlays
+            .confirm
+            .update(cx, |dialog, cx| dialog.ask(question, reply, cx));
+    }
+
+    /// The server saw a changed row: confirming resends without the guards.
+    fn overwrite(&mut self, detail: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let body = say(studio::COMMON_OVERWRITE_CONFIRM_BODY, cx);
+        let question = Question {
+            title: say(studio::COMMON_OVERWRITE_CONFIRM_TITLE, cx).to_string(),
+            message: format!("{detail} {body}"),
+            confirm_label: say(common::ACTION_OVERWRITE_LABEL, cx).to_string(),
+            tone: Tone::Danger,
+            secondary_label: String::new(),
+            run: None,
+        };
+        self.ask(question, window, cx, |view, yes, window, cx| {
+            let ops = view.pending.plan(false);
+            if yes && !ops.is_empty() {
+                view.send(ops, window, cx);
+            } else {
+                view.edit.committing = false;
+                cx.notify();
+            }
+        });
+    }
+
+    fn committed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.pending = Default::default();
+        self.edit.error = None;
+        self.reload_after_mutation(window, cx, |view, _, _, cx| {
+            view.edit.committing = false;
+            cx.notify();
+        });
+    }
+
+    /// Reads the page again, past the cached one. A page a delete emptied steps back one.
+    fn reload_after_mutation(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        then: impl FnOnce(&mut Self, bool, &mut Window, &mut Context<Self>) + 'static,
+    ) {
+        let dropped = data::invalidate(&self.connection_id, &self.path, Some(Scope::Pages), cx);
+        let handle = window.window_handle();
+        cx.spawn(async move |this, cx| {
+            // A failed invalidation shows as the read's own error.
+            dropped.await.ok();
+            this.update(cx, |view, cx| {
+                let at = Move::to(view.page_index, view.page_size);
+                let done = Box::new(move |view: &mut Self, landed, cx: &mut Context<Self>| {
+                    let emptied = landed && view.page_rows() == 0 && view.page_index > 0;
+                    if emptied {
+                        view.load(Move::to(view.page_index - 1, view.page_size), cx);
+                    }
+                    if view.state.count.is_some() {
+                        view.count(cx);
+                    }
+                    let entity = cx.entity();
+                    cx.defer(move |cx| {
+                        handle
+                            .update(cx, |_, window, cx| {
+                                entity.update(cx, |view, cx| then(view, landed, window, cx));
+                            })
+                            .ok();
+                    });
+                });
+                view.load_then(at, Some(done), cx);
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Settles the staged set against the table after a lost reply.
+    fn reconcile(&mut self, cause: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
+        self.reload_after_mutation(window, cx, move |view, landed, window, cx| {
+            let rows = view.rows.clone().filter(|_| landed);
+            let Some(rows) = rows else {
+                let error = view.state.error.as_ref().map_or_else(
+                    || say(studio::COMMON_CONNECTION_LOST_ERROR, cx).to_string(),
+                    |e| e.message.clone(),
+                );
+                let args = [("error", Arg::from(error.as_str()))];
+                let failed = say_with(studio::GRID_COMMIT_UNKNOWN_RELOAD_FAILED_ERROR, &args, cx);
+                view.refused(join(cause, failed), cx);
+                return;
+            };
+            let verdict = view.pending.settle(&rows);
+            match verdict.keep_unresolved() {
+                Some(keep) => view.settled(&verdict, keep, cause, cx),
+                None => view.ask_keep(verdict, cause, window, cx),
+            }
+        });
+    }
+
+    fn settled(
+        &mut self,
+        verdict: &Verdict,
+        keep: bool,
+        cause: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        if !keep {
+            self.pending.drop_unresolved(&verdict.unresolved);
+        }
+        self.edit.unreconciled = false;
+        self.edit.committing = false;
+        self.edit.error = cause;
+        self.redraw(true, cx);
+    }
+
+    fn ask_keep(
+        &mut self,
+        verdict: Verdict,
+        cause: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let count = [("count", Arg::from(verdict.unresolved.len() as i64))];
+        let question = Question {
+            title: say(studio::GRID_COMMIT_UNKNOWN_TITLE, cx).to_string(),
+            message: say_with(studio::GRID_COMMIT_UNKNOWN_BODY, &count, cx),
+            confirm_label: say(studio::GRID_COMMIT_UNKNOWN_CONFIRM, cx).to_string(),
+            tone: Tone::Danger,
+            secondary_label: String::new(),
+            run: None,
+        };
+        // Confirming discards.
+        self.ask(question, window, cx, move |view, yes, _, cx| {
+            view.settled(&verdict, !yes, cause, cx);
+        });
+    }
+}
+
+fn join(first: Option<String>, second: String) -> String {
+    match first {
+        Some(first) => format!("{first} {second}"),
+        None => second,
+    }
+}

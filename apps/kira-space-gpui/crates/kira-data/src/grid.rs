@@ -1,40 +1,44 @@
 //! The grid data view: the `data` tab of a table or view.
 
+mod edit;
+mod menu;
+mod source;
+mod tools;
+
 use std::rc::Rc;
 
 use gpui::{
     App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div, px,
+    ParentElement as _, Render, SharedString, Styled as _, Subscription, Task, Window, div,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::settings::SettingsStore;
 use kira_core::tabs::store::TabsStore;
 use kira_core::tabs::{TabIcon, TabKind};
-use kira_grid::{Cell, ColumnKind, GridColumn, GridView, RowSource};
-use kira_i18n::messages::catalog::{common, studio};
-use kira_studio::data::{self, Read};
+use kira_grid::{GridEvent, GridView, RowSource};
+use kira_i18n::messages::catalog::studio;
+use kira_query::client;
+use kira_studio::data::{self, Read, Scope};
 use kira_studio::engine::EngineError;
-use kira_studio::page::{Page, TabularPage, TypeClass};
+use kira_studio::page::{Page, TabularPage};
+use kira_studio::pending::{Pending, RowIndex};
 use kira_studio::view_op::{Failed, Move, PagedState, Status};
 use kira_studio::{gate, path};
 use kira_ui::controls::{
-    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, badge, empty_state,
+    AlertVariant, ButtonSize, ButtonVariant, action_button, alert, empty_state,
 };
-use kira_ui::forms::form_input;
-use kira_ui::tokens::{colours, lengths};
-use kira_ui::{KiraStyle as _, TextSize, mark, text};
+use kira_ui::{mark, text};
 use kira_wire::Json;
-use kira_wire::model::TabRecord;
+use kira_wire::bridge::{TREE_SERVICE_DESCRIBE, TreeDescribeArgs};
+use kira_wire::model::{ObjectMeta, SortSpec, TabRecord};
 use serde_json::json;
 
-use crate::view::{counted, say};
+use crate::view::say;
+use source::{Empty, Meta, PageSource, column_order};
 
 pub(crate) const KIND: &str = "data";
 
 const PAGE_SIZES: [i64; 4] = [10, 100, 1000, 10_000];
-
-/// A drawn cell reads no more of a value than this.
-const CELL_BYTES: usize = 8 * 1024;
 
 pub(crate) struct DataKind;
 
@@ -113,85 +117,8 @@ impl TabKind for DataKind {
     }
 }
 
-/// The rows of one page as the grid reads them.
-struct PageSource {
-    page: Rc<TabularPage>,
-    columns: Vec<GridColumn>,
-}
-
-impl PageSource {
-    fn new(page: Rc<TabularPage>) -> Self {
-        let columns = page
-            .columns
-            .iter()
-            .map(|column| GridColumn {
-                key: column.name.clone().into(),
-                title: column.name.clone().into(),
-                type_name: column.data_type.clone().into(),
-            })
-            .collect();
-        Self { page, columns }
-    }
-}
-
-impl RowSource for PageSource {
-    fn columns(&self) -> &[GridColumn] {
-        &self.columns
-    }
-
-    fn row_count(&self) -> u64 {
-        self.page.row_count as u64
-    }
-
-    fn cell(&self, row: u64, column: usize) -> Cell {
-        let (Ok(row), Some(chunk)) = (usize::try_from(row), self.page.chunks.get(column)) else {
-            return Cell::default();
-        };
-        if chunk.is_null(row) {
-            return Cell {
-                null: true,
-                ..Cell::default()
-            };
-        }
-        Cell {
-            text: chunk.prefix(row, CELL_BYTES).into_owned().into(),
-            truncated: chunk.is_truncated(row),
-            ..Cell::default()
-        }
-    }
-
-    /// The whole value: a drawn cell holds only a prefix.
-    fn copy_text(&self, row: u64, column: usize) -> Option<String> {
-        let row = usize::try_from(row).ok()?;
-        let chunk = self.page.chunks.get(column)?;
-        (!chunk.is_null(row)).then(|| chunk.text(row).into_owned())
-    }
-
-    fn kind(&self, column: usize) -> ColumnKind {
-        match self.page.columns.get(column).map(|c| c.type_class) {
-            Some(TypeClass::Number) => ColumnKind::Number,
-            Some(TypeClass::Boolean) => ColumnKind::Boolean,
-            Some(TypeClass::Temporal) => ColumnKind::Temporal,
-            _ => ColumnKind::Text,
-        }
-    }
-}
-
-struct Empty;
-
-impl RowSource for Empty {
-    fn columns(&self) -> &[GridColumn] {
-        &[]
-    }
-
-    fn row_count(&self) -> u64 {
-        0
-    }
-
-    fn cell(&self, _: u64, _: usize) -> Cell {
-        Cell::default()
-    }
-}
+/// What a finished load tells whoever asked for it: whether the page arrived.
+type Then = Box<dyn FnOnce(&mut DataView, bool, &mut Context<DataView>)>;
 
 pub(crate) struct DataView {
     tab_id: String,
@@ -200,14 +127,32 @@ pub(crate) struct DataView {
     tabs: Entity<TabsStore>,
     page_size: i64,
     page_index: i64,
+    filter: Option<String>,
+    sort: Option<SortSpec>,
+    projection: Option<Vec<String>>,
+    column_order: Vec<String>,
     state: PagedState,
-    page: Option<Rc<TabularPage>>,
+    rows: Option<Rc<RowIndex>>,
+    meta: Option<ObjectMeta>,
+    pending: Pending,
+    edit: edit::EditState,
     grid: Entity<GridView>,
     jump: Entity<InputState>,
+    filters: tools::Filters,
     reconnecting: bool,
     /// Dropping it stops waiting for the reply.
     loading: Option<Task<()>>,
+    counting: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
+}
+
+fn names(state: &Json, key: &str) -> Option<Vec<String>> {
+    let list = state.get(key)?.as_array()?;
+    Some(
+        list.iter()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect(),
+    )
 }
 
 impl DataView {
@@ -219,8 +164,22 @@ impl DataView {
     ) -> Self {
         let connections = gate::connections(cx);
         let jump = cx.new(|cx| InputState::new(window, cx));
-        let subscriptions = vec![
+        let grid = cx.new(|_| GridView::new(Rc::new(Empty)));
+        let filter = tab
+            .state
+            .get("filter")
+            .and_then(Json::as_str)
+            .map(str::to_owned);
+        let sort = tab
+            .state
+            .get("sort")
+            .and_then(|s| serde_json::from_value(s.clone()).ok());
+        let filters = tools::Filters::new(filter.as_deref(), sort.as_ref(), window, cx);
+        let mut subscriptions = vec![
             cx.observe(&connections, |view, _, cx| view.load_if_due(cx)),
+            cx.subscribe_in(&grid, window, |view, _, event, window, cx| {
+                view.on_grid(*event, window, cx);
+            }),
             cx.subscribe_in(&jump, window, |view, input, event, window, cx| {
                 if matches!(event, InputEvent::PressEnter { .. }) {
                     let typed = input.read(cx).value().trim().parse::<i64>().ok();
@@ -228,6 +187,7 @@ impl DataView {
                 }
             }),
         ];
+        subscriptions.extend(filters.subscribe(window, cx));
         let default = SettingsStore::get(cx).data.default_page_size;
         let mut view = Self {
             tab_id: tab.id.clone(),
@@ -236,12 +196,21 @@ impl DataView {
             tabs,
             page_size: page_size_of(&tab.state, default),
             page_index: page_index_of(&tab.state),
+            filter,
+            sort,
+            projection: names(&tab.state, "projection"),
+            column_order: names(&tab.state, "columnOrder").unwrap_or_default(),
             state: PagedState::default(),
-            page: None,
-            grid: cx.new(|_| GridView::new(Rc::new(Empty))),
+            rows: None,
+            meta: None,
+            pending: Pending::default(),
+            edit: edit::EditState::default(),
+            grid,
             jump,
+            filters,
             reconnecting: false,
             loading: None,
+            counting: None,
             _subscriptions: subscriptions,
         };
         view.sync_jump(window, cx);
@@ -253,17 +222,25 @@ impl DataView {
         gate::connections(cx).read(cx).status(&self.connection_id) == "connected"
     }
 
+    /// The shown page no longer reflects a live connection.
+    fn stale(&self, cx: &mut App) -> bool {
+        self.rows.is_some() && !self.connected(cx)
+    }
+
     /// The first load of a tab whose connection is up.
     fn load_if_due(&mut self, cx: &mut Context<Self>) {
         let idle = self.state.status == Status::Idle;
-        if idle && self.page.is_none() && self.connected(cx) {
-            let at = Move::to(self.page_index, self.page_size);
-            self.load(at, cx);
+        if idle && self.rows.is_none() && self.loading.is_none() && self.connected(cx) {
+            self.load(Move::to(self.page_index, self.page_size), cx);
         }
         cx.notify();
     }
 
     fn load(&mut self, to: Move, cx: &mut Context<Self>) {
+        self.load_then(to, None, cx);
+    }
+
+    fn load_then(&mut self, to: Move, then: Option<Then>, cx: &mut Context<Self>) {
         let before = self.page_index;
         self.page_index = to.page_index;
         let op_id = self.state.begin();
@@ -272,32 +249,41 @@ impl DataView {
             tab_id: self.tab_id.clone(),
             connection_id: self.connection_id.clone(),
             path: self.path.clone(),
-            projection: None,
-            filter: None,
-            sort: None,
+            projection: self.projection.clone(),
+            filter: self.filter.clone(),
+            sort: self.sort.clone(),
             page_size: self.page_size,
             cursor: to.cursor,
         };
         let reply = data::read(&read, cx);
         self.loading = Some(cx.spawn(async move |this, cx| {
             let reply = reply.await;
-            this.update(cx, |view, cx| view.landed(&op_id, before, reply, cx))
-                .ok();
+            this.update(cx, |view, cx| {
+                let landed = view.landed(&op_id, before, reply, cx);
+                view.loading = None;
+                if let Some(then) = then {
+                    then(view, landed, cx);
+                }
+            })
+            .ok();
         }));
         cx.notify();
     }
 
+    /// Whether the page arrived and shows.
     fn landed(
         &mut self,
         op_id: &str,
         before: i64,
         reply: Result<Page, EngineError>,
         cx: &mut Context<Self>,
-    ) {
+    ) -> bool {
+        let mut shown = false;
         let error = match reply {
             Ok(Page::Tabular(page)) => {
                 if self.state.apply(op_id, &page.position) {
                     self.show(page, cx);
+                    shown = true;
                 }
                 None
             }
@@ -316,21 +302,147 @@ impl DataView {
         }
         self.save_position(cx);
         cx.notify();
+        shown
     }
 
     fn show(&mut self, page: TabularPage, cx: &mut Context<Self>) {
-        let page = Rc::new(page);
-        self.page = Some(page.clone());
-        self.grid.update(cx, |grid, cx| {
-            grid.set_source(Rc::new(PageSource::new(page)), cx);
+        let key = self.meta.as_ref().map(|m| m.primary_key.as_slice());
+        self.rows = Some(Rc::new(RowIndex::new(Rc::new(page), key)));
+        self.edit.clear(&self.grid, cx);
+        self.redraw(false, cx);
+        if self.meta.is_none() {
+            self.describe(cx);
+        }
+    }
+
+    /// Rebuilds the grid's rows; `keep` holds scroll and selection over the same page.
+    fn redraw(&mut self, keep: bool, cx: &mut Context<Self>) {
+        let Some(rows) = self.rows.clone() else {
+            return;
+        };
+        let order = column_order(rows.page(), &self.column_order);
+        let foreign = self.meta.as_ref().map_or_else(Vec::new, |meta| {
+            let keys = meta.foreign_keys.iter().flat_map(|k| k.columns.clone());
+            keys.collect()
         });
+        let meta = Meta {
+            sort: self.sort.clone(),
+            foreign,
+        };
+        let empty = say(studio::COMMON_NO_MATCHING_ROWS_EMPTY, cx);
+        let source: Rc<dyn RowSource> = Rc::new(PageSource::new(
+            rows,
+            order,
+            self.pending.clone(),
+            meta,
+            empty,
+        ));
+        self.grid.update(cx, |grid, cx| {
+            if keep {
+                grid.replace_source(source, cx);
+            } else {
+                grid.set_source(source, cx);
+            }
+        });
+        cx.notify();
+    }
+
+    /// Keys for the grid: a failure leaves the badges and jump buttons out, rows still show.
+    fn describe(&mut self, cx: &mut Context<Self>) {
+        let args = TreeDescribeArgs {
+            connection_id: self.connection_id.clone(),
+            path: self.path.clone(),
+            tab_id: Some(self.tab_id.clone()),
+            ..TreeDescribeArgs::default()
+        };
+        let call = client::call(TREE_SERVICE_DESCRIBE, (args,), cx);
+        cx.spawn(async move |this, cx| {
+            let Ok(result) = call.wait().await else {
+                return;
+            };
+            this.update(cx, |view, cx| {
+                view.meta = Some(result.meta);
+                if let Some(rows) = view.rows.take() {
+                    let key = view.meta.as_ref().map(|m| m.primary_key.as_slice());
+                    view.rows = Some(Rc::new(RowIndex::new(rows.page().clone(), key)));
+                }
+                view.redraw(true, cx);
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn count(&mut self, cx: &mut Context<Self>) {
+        let (stamp, refresh) = self.state.begin_count();
+        let reply = data::count(
+            &self.tab_id,
+            &self.connection_id,
+            &self.path,
+            self.filter.as_deref(),
+            refresh,
+            cx,
+        );
+        self.counting = Some(cx.spawn(async move |this, cx| {
+            let reply = reply.await;
+            this.update(cx, |view, cx| {
+                view.state.apply_count(stamp, reply);
+                view.counting = None;
+                cx.notify();
+            })
+            .ok();
+        }));
+        cx.notify();
     }
 
     fn save_position(&self, cx: &mut Context<Self>) {
         let patch = json!({ "pageIndex": self.page_index, "pageSize": self.page_size });
+        self.save(patch, cx);
+    }
+
+    fn save(&self, patch: Json, cx: &mut Context<Self>) {
         self.tabs.update(cx, |tabs, cx| {
             tabs.patch_tab_state(&self.tab_id, KIND, &patch, true, cx);
         });
+    }
+
+    /// A state-changing control goes back to page one: the tokens of the old query are stale.
+    fn restart(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.state.reset_tokens();
+        self.load(Move::to(0, self.page_size), cx);
+        self.sync_jump(window, cx);
+    }
+
+    fn set_query(
+        &mut self,
+        filter: Option<String>,
+        sort: Option<SortSpec>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if filter != self.filter {
+            self.state.clear_count();
+        }
+        self.filter = filter;
+        self.sort = sort;
+        self.save(json!({ "filter": self.filter, "sort": self.sort }), cx);
+        self.restart(window, cx);
+    }
+
+    fn set_projection(
+        &mut self,
+        projection: Option<Vec<String>>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.projection = projection;
+        self.save(json!({ "projection": self.projection }), cx);
+        self.restart(window, cx);
+    }
+
+    fn set_page_size(&mut self, size: i64, window: &mut Window, cx: &mut Context<Self>) {
+        self.page_size = size;
+        self.restart(window, cx);
     }
 
     fn go(&mut self, to: Option<Move>, window: &mut Window, cx: &mut Context<Self>) {
@@ -360,7 +472,7 @@ impl DataView {
     /// Drops the cached results of this object, then reads the page again.
     fn refresh(&mut self, cx: &mut Context<Self>) {
         let at = Move::to(self.page_index, self.page_size);
-        let dropped = data::invalidate(&self.connection_id, &self.path, None, cx);
+        let dropped = data::invalidate(&self.connection_id, &self.path, None::<Scope>, cx);
         cx.spawn(async move |this, cx| {
             // A failed invalidation shows as the read's own error, or not at all.
             dropped.await.ok();
@@ -370,10 +482,9 @@ impl DataView {
     }
 
     fn stop(&mut self, cx: &mut Context<Self>) {
-        let Some(op_id) = self.state.op_id.clone() else {
-            return;
-        };
-        kira_studio::data::cancel(&op_id, cx);
+        if let Some(op_id) = self.state.op_id.clone() {
+            data::cancel(&op_id, cx);
+        }
     }
 
     fn reconnect(&mut self, cx: &mut Context<Self>) {
@@ -386,6 +497,7 @@ impl DataView {
                 match result {
                     Ok(()) => {
                         view.state.status = Status::Idle;
+                        view.rows = None;
                         view.load_if_due(cx);
                     }
                     Err(error) => {
@@ -405,144 +517,20 @@ impl DataView {
         cx.notify();
     }
 
-    fn head(&self, cx: &App) -> impl IntoElement {
-        let tail = path::tail(&self.path);
-        let title = tail
-            .as_ref()
-            .map_or_else(|| self.path.clone(), |(_, name)| name.clone());
-        let mut head = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(lengths::S_4))
-            .h(px(lengths::BAR_H))
-            .px(px(lengths::S_5))
-            .bg(colours::BG_CHROME.hsla())
-            .border_b_1()
-            .border_color(colours::BORDER)
-            .child(mark("grid-target", text(title)).heading(1));
-        if let Some((kind, _)) = tail {
-            head = head.child(badge("grid-kind-badge").label(kind.to_owned()));
+    fn on_grid(&mut self, event: GridEvent, window: &mut Window, cx: &mut Context<Self>) {
+        match event {
+            GridEvent::Activate { row, column } => self.begin_edit(row, column, window, cx),
+            GridEvent::Menu { row, column, at } => self.cell_menu(row, column, at, window, cx),
+            GridEvent::HeaderMenu { column, at } => self.header_menu(column, at, window, cx),
+            GridEvent::Sort { column, additive } => self.cycle_sort(column, additive, window, cx),
+            GridEvent::Reorder { from, to } => self.reorder(from, to, cx),
+            GridEvent::Clear => self.clear_selection(cx),
+            GridEvent::Paste => self.paste(cx),
+            GridEvent::Selection { .. }
+            | GridEvent::Nav { .. }
+            | GridEvent::Copied
+            | GridEvent::NearEnd => cx.notify(),
         }
-        if let Some(page) = &self.page {
-            let columns = page.columns.len() as i64;
-            let label = counted(studio::GRID_COLUMN_COUNT_STATUS, columns, cx);
-            head = head.child(badge("grid-column-count-badge").label(label));
-        }
-        if let Some(count) = self.state.count {
-            let label = counted(studio::GRID_ROW_COUNT_STATUS, count.value as i64, cx);
-            head = head.child(badge("grid-row-count-badge").label(label));
-        }
-        mark("view-head", head)
-    }
-
-    fn button(
-        &self,
-        testid: &'static str,
-        icon: &'static str,
-        label: SharedString,
-        enabled: bool,
-        cx: &mut Context<Self>,
-        press: fn(&mut Self, &mut Window, &mut Context<Self>),
-    ) -> impl IntoElement {
-        let view = cx.entity();
-        action_button(testid)
-            .icon(icon)
-            .tooltip(kira_ui::overlay::tooltip_card(label))
-            .variant(ButtonVariant::Toolbar)
-            .disabled(!enabled)
-            .on_press(move |window, cx| view.update(cx, |view, cx| press(view, window, cx)))
-    }
-
-    fn toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let running = self.state.op_id.is_some();
-        let has_more = self.state.has_more && !running;
-        let back = self.page_index > 0 && !running;
-        let last = self.state.last(self.page_size);
-        let total = last
-            .as_ref()
-            .map_or_else(|| "?".to_owned(), |m| (m.page_index + 1).to_string());
-        let pager = div()
-            .flex()
-            .items_center()
-            .gap(px(lengths::S_1))
-            .child(self.button(
-                "pager-first",
-                "chevron-left",
-                say(studio::PAGER_FIRST_PAGE_LABEL, cx),
-                back,
-                cx,
-                |view, window, cx| {
-                    view.go(Some(Move::to(0, view.page_size)), window, cx);
-                },
-            ))
-            .child(self.button(
-                "pager-prev",
-                "arrow-left",
-                say(common::ACTION_PREVIOUS_PAGE_LABEL, cx),
-                back,
-                cx,
-                |view, window, cx| {
-                    let to = view.state.previous(view.page_index, view.page_size);
-                    view.go(to, window, cx);
-                },
-            ))
-            .child(
-                div()
-                    .w(px(56.0))
-                    .child(form_input("pager-page-input", &self.jump)),
-            )
-            .child(text(format!("/ {total}")))
-            .child(self.button(
-                "pager-next",
-                "arrow-right",
-                say(common::ACTION_NEXT_PAGE_LABEL, cx),
-                has_more,
-                cx,
-                |view, window, cx| {
-                    let to = view.state.next(view.page_index, view.page_size);
-                    view.go(to, window, cx);
-                },
-            ))
-            .child(self.button(
-                "pager-last",
-                "chevron-right",
-                say(studio::PAGER_LAST_PAGE_LABEL, cx),
-                last.is_some() && !running,
-                cx,
-                |view, window, cx| {
-                    let to = view.state.last(view.page_size);
-                    view.go(to, window, cx);
-                },
-            ));
-        let bar = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .gap(px(lengths::S_2))
-            .h(px(lengths::BAR_H))
-            .px(px(lengths::S_4))
-            .border_b_1()
-            .border_color(colours::BORDER)
-            .text_scale(TextSize::Sm)
-            .child(self.button(
-                "toolbar-refresh",
-                "refresh",
-                say(common::ACTION_REFRESH_LABEL, cx),
-                !running,
-                cx,
-                |view, _, cx| view.refresh(cx),
-            ))
-            .child(self.button(
-                "toolbar-stop",
-                "debug-stop",
-                say(common::ACTION_STOP_LABEL, cx),
-                running,
-                cx,
-                |view, _, cx| view.stop(cx),
-            ))
-            .child(pager);
-        mark("data-toolbar", bar)
     }
 
     fn disconnected(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -568,16 +556,30 @@ impl Render for DataView {
             .flex()
             .flex_col()
             .min_h_0()
+            .on_key_down(cx.listener(Self::view_key))
             .child(self.head(cx))
-            .child(self.toolbar(cx));
-        if !self.connected(cx) && self.page.is_none() {
+            .child(self.toolbar(cx))
+            .child(self.filter_bar(cx));
+        if !self.connected(cx) && self.rows.is_none() {
             return root.child(self.disconnected(cx));
+        }
+        if self.stale(cx) {
+            let strip = alert(AlertVariant::Warn)
+                .strip(true)
+                .child(text(say(studio::COMMON_CONNECTION_LOST_DESCRIPTION, cx)));
+            root = root.child(mark("grid-stale", strip));
         }
         if let Some(error) = &self.state.error {
             let strip = alert(AlertVariant::Error)
                 .strip(true)
                 .child(text(error.message.clone()));
             root = root.child(mark("error-strip", strip));
+        }
+        if let Some(error) = &self.edit.error {
+            let strip = alert(AlertVariant::Error)
+                .strip(true)
+                .child(text(error.clone()));
+            root = root.child(mark("data-action-error", strip));
         }
         let grid = div().flex_1().min_h_0().child(self.grid.clone());
         root.child(mark("data-grid", grid))

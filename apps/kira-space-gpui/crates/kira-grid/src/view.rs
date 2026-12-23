@@ -175,6 +175,13 @@ impl GridView {
         self.reveal(at, cx);
     }
 
+    /// Takes the keys back, after an editor closes.
+    pub fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(focus) = &self.focus {
+            focus.focus(window, cx);
+        }
+    }
+
     /// The first page row in view.
     pub fn first_visible(&self) -> u64 {
         self.top.row

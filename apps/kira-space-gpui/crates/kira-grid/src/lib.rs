@@ -3,7 +3,6 @@
 // Declared ahead of their first use: Cargo denies an unused dependency.
 use kira_core as _;
 use kira_i18n as _;
-use serde_json as _;
 
 mod clipboard;
 mod header;
@@ -15,7 +14,7 @@ mod view;
 
 pub use clipboard::{
     RowSnapshot, SqlWriter, columns_to_tsv, disambiguate_names, parse_delimited, rows_to_csv,
-    rows_to_insert, rows_to_tsv, tsv_field,
+    rows_to_insert, rows_to_json, rows_to_tsv, tsv_field,
 };
 pub use selection::{Pos, Selection};
 pub use view::GridView;

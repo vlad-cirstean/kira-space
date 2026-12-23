@@ -1,0 +1,415 @@
+//! The cell, row and header menus, their copy formats, and the command preview.
+
+use std::collections::HashSet;
+
+use gpui::{
+    AnyElement, App, ClipboardItem, Context, IntoElement, ParentElement as _, Pixels, Point,
+    Styled as _, Window, div, px,
+};
+use kira_core::dialogs::context_menu::{Entry, MenuItem};
+use kira_core::shortcuts::ShortcutId;
+use kira_core::view::overlays::OverlayRegistry;
+use kira_grid::{RowSnapshot, Selection, rows_to_csv, rows_to_json, rows_to_tsv};
+use kira_i18n::messages::catalog::{common, studio};
+use kira_studio::page::TypeClass;
+use kira_ui::controls::{ButtonVariant, action_button};
+use kira_ui::{mark, text};
+
+use super::DataView;
+use super::tools::sort_by;
+use crate::view::{counted, say};
+
+fn item(id: &'static str, label: gpui::SharedString, run: impl Fn(&mut App) + 'static) -> MenuItem {
+    let entry = Entry {
+        id: id.into(),
+        label,
+        ..Entry::default()
+    };
+    MenuItem::item(entry, run)
+}
+
+fn with(mut item: MenuItem, shortcut: ShortcutId) -> MenuItem {
+    if let MenuItem::Item { shortcut: slot, .. } = &mut item {
+        *slot = Some(shortcut);
+    }
+    item
+}
+
+fn enabled(mut item: MenuItem, on: bool) -> MenuItem {
+    if let MenuItem::Item { entry, .. } = &mut item {
+        entry.disabled = !on;
+    }
+    item
+}
+
+fn danger(mut item: MenuItem) -> MenuItem {
+    if let MenuItem::Item { danger, .. } = &mut item {
+        *danger = true;
+    }
+    item
+}
+
+fn write_clipboard(text: String, cx: &mut App) {
+    cx.write_to_clipboard(ClipboardItem::new_string(text));
+}
+
+impl DataView {
+    /// A menu entry that runs on the view with its window.
+    fn action(
+        &self,
+        id: &'static str,
+        label: gpui::SharedString,
+        window: &Window,
+        cx: &mut Context<Self>,
+        run: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
+    ) -> MenuItem {
+        let view = cx.entity().downgrade();
+        let handle = window.window_handle();
+        item(id, label, move |cx| {
+            // A closed window or view has nothing left to act on.
+            handle
+                .update(cx, |_, window, cx| {
+                    view.update(cx, |view, cx| run(view, window, cx)).ok();
+                })
+                .ok();
+        })
+    }
+
+    fn open_menu(
+        &self,
+        at: Point<Pixels>,
+        items: Vec<MenuItem>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        let handle = window.window_handle();
+        if let Some(overlays) = OverlayRegistry::of(handle.window_id(), cx) {
+            overlays
+                .menu
+                .update(cx, |menu, cx| menu.open_at(at, items, None, cx));
+        }
+    }
+
+    /// The staged or loaded values of `rows`, in the `columns` shown.
+    fn snapshots(&self, rows: &[usize], columns: &[usize]) -> Vec<RowSnapshot> {
+        let Some(index) = &self.rows else {
+            return Vec::new();
+        };
+        let page = index.page();
+        let order = self.order();
+        let names: Vec<String> = columns
+            .iter()
+            .filter_map(|&c| Some(page.columns.get(*order.get(c)?)?.name.clone()))
+            .collect();
+        rows.iter()
+            .map(|&row| {
+                let mut truncated = HashSet::new();
+                let mut binary = HashSet::new();
+                let values = columns
+                    .iter()
+                    .filter_map(|&c| {
+                        let source = *order.get(c)?;
+                        let described = page.columns.get(source)?;
+                        if described.type_class == TypeClass::Binary {
+                            binary.insert(described.name.clone());
+                        }
+                        let cut =
+                            row < page.row_count && page.chunks.get(source)?.is_truncated(row);
+                        if cut {
+                            truncated.insert(described.name.clone());
+                        }
+                        Some(self.value_at(row, c))
+                    })
+                    .collect();
+                RowSnapshot {
+                    columns: names.clone(),
+                    values,
+                    truncated,
+                    binary,
+                }
+            })
+            .collect()
+    }
+
+    pub(super) fn cell_menu(
+        &mut self,
+        row: u64,
+        column: usize,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Ok(row) = usize::try_from(row) else {
+            return;
+        };
+        let items = if matches!(self.grid.read(cx).selection(), Selection::Rows { .. }) {
+            self.row_items(row, window, cx)
+        } else {
+            self.cell_items(row, column, window, cx)
+        };
+        self.open_menu(at, items, window, cx);
+    }
+
+    fn cell_items(
+        &mut self,
+        row: usize,
+        column: usize,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<MenuItem> {
+        let Some(name) = self.column_name(column) else {
+            return Vec::new();
+        };
+        let shown = self.value_at(row, column).unwrap_or_default();
+        let json = rows_to_json(&self.snapshots(&[row], &[column]));
+        let editable = self.can_edit(cx)
+            && self.rows.as_ref().is_some_and(|rows| {
+                let source = self.order().get(column).copied();
+                let generated = source
+                    .and_then(|c| rows.page().columns.get(c))
+                    .is_none_or(|c| c.generated);
+                let deleted = row < rows.page().row_count && self.pending.is_deleted(rows, row);
+                !generated && !deleted
+            });
+        let copy = shown.clone();
+        let headed = format!("{name}\n{shown}");
+        let mut items = vec![
+            with(
+                item("copy", say(common::ACTION_COPY_LABEL, cx), move |cx| {
+                    write_clipboard(copy.clone(), cx);
+                }),
+                ShortcutId::GridCopy,
+            ),
+            item(
+                "copy-with-header",
+                say(studio::COPY_WITH_HEADER_LABEL, cx),
+                move |cx| write_clipboard(headed.clone(), cx),
+            ),
+            item(
+                "copy-as-json",
+                say(common::ACTION_COPY_AS_JSON_LABEL, cx),
+                move |cx| write_clipboard(json.clone(), cx),
+            ),
+        ];
+        let paste = self.action(
+            "paste",
+            say(common::ACTION_PASTE_LABEL, cx),
+            window,
+            cx,
+            |view, _, cx| view.paste(cx),
+        );
+        items.push(with(
+            enabled(paste, self.can_edit(cx)),
+            ShortcutId::GridPaste,
+        ));
+        items.push(MenuItem::Separator);
+        let edit = self.action(
+            "edit",
+            say(common::ACTION_EDIT_LABEL, cx),
+            window,
+            cx,
+            move |view, window, cx| view.begin_edit(row as u64, column, window, cx),
+        );
+        items.push(with(enabled(edit, editable), ShortcutId::GridEdit));
+        let null = self.action(
+            "set-null",
+            say(studio::GRID_MENU_SET_NULL_LABEL, cx),
+            window,
+            cx,
+            move |view, _, cx| view.set_null(row, column, cx),
+        );
+        items.push(enabled(null, editable));
+        let delete = self.action(
+            "delete-row",
+            counted(studio::GRID_DELETE_ROWS_LABEL, 1, cx),
+            window,
+            cx,
+            move |view, _, cx| view.delete_rows(&[row], cx),
+        );
+        items.push(with(
+            danger(enabled(delete, self.can_delete(cx))),
+            ShortcutId::GridDeleteRows,
+        ));
+        items
+    }
+
+    fn row_items(&mut self, row: usize, window: &Window, cx: &mut Context<Self>) -> Vec<MenuItem> {
+        let selected = self.selected_rows(cx);
+        let marked = if selected.contains(&row) {
+            selected
+        } else {
+            vec![row]
+        };
+        let all: Vec<usize> = (0..self.order().len()).collect();
+        let snapshots = self.snapshots(&marked, &all);
+        let (tsv, csv, json) = (
+            rows_to_tsv(&snapshots),
+            rows_to_csv(&snapshots),
+            rows_to_json(&snapshots),
+        );
+        let formats = vec![
+            with(
+                item(
+                    "copy-rows-tsv",
+                    say(studio::COPY_FORMAT_TSV_LABEL, cx),
+                    move |cx| {
+                        write_clipboard(tsv.clone(), cx);
+                    },
+                ),
+                ShortcutId::GridCopy,
+            ),
+            item(
+                "copy-rows-csv",
+                say(studio::COPY_FORMAT_CSV_LABEL, cx),
+                move |cx| {
+                    write_clipboard(csv.clone(), cx);
+                },
+            ),
+            item(
+                "copy-rows-json",
+                say(common::COPY_FORMAT_JSON_LABEL, cx),
+                move |cx| {
+                    write_clipboard(json.clone(), cx);
+                },
+            ),
+        ];
+        let count = marked.len() as i64;
+        let editable = self.can_edit(cx);
+        let changed = !self.edit.committing
+            && self.rows.as_ref().is_some_and(|rows| {
+                marked
+                    .iter()
+                    .any(|&row| row >= rows.page().row_count || self.pending.row_changed(rows, row))
+            });
+        let rows = marked.clone();
+        let duplicate = self.action(
+            "duplicate-row",
+            counted(studio::GRID_MENU_DUPLICATE_ROWS_LABEL, count, cx),
+            window,
+            cx,
+            move |view, _, cx| view.duplicate_rows(&rows, cx),
+        );
+        let rows = marked.clone();
+        let revert = self.action(
+            "revert-row",
+            counted(studio::GRID_MENU_REVERT_ROWS_LABEL, count, cx),
+            window,
+            cx,
+            move |view, _, cx| view.revert_rows(&rows, cx),
+        );
+        let delete = self.action(
+            "delete-row",
+            counted(studio::GRID_DELETE_ROWS_LABEL, count, cx),
+            window,
+            cx,
+            move |view, _, cx| view.delete_rows(&marked, cx),
+        );
+        vec![
+            MenuItem::Submenu {
+                entry: Entry {
+                    id: "copy-rows".into(),
+                    label: say(studio::COPY_ROWS_LABEL, cx),
+                    ..Entry::default()
+                },
+                items: formats,
+            },
+            with(enabled(duplicate, editable), ShortcutId::GridDuplicateRows),
+            enabled(revert, changed),
+            with(
+                danger(enabled(delete, self.can_delete(cx))),
+                ShortcutId::GridDeleteRows,
+            ),
+        ]
+    }
+
+    pub(super) fn header_menu(
+        &mut self,
+        column: usize,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(name) = self.column_name(column) else {
+            return;
+        };
+        let mut items = Vec::new();
+        for (id, message, direction) in [
+            ("sort-asc", studio::GRID_MENU_SORT_ASC_LABEL, "asc"),
+            ("sort-desc", studio::GRID_MENU_SORT_DESC_LABEL, "desc"),
+        ] {
+            let by = name.clone();
+            items.push(
+                self.action(id, say(message, cx), window, cx, move |view, window, cx| {
+                    let term = kira_wire::model::SortTerm {
+                        column: by.clone(),
+                        direction: direction.to_owned(),
+                    };
+                    view.set_sort(sort_by(vec![term]), window, cx);
+                }),
+            );
+        }
+        let clear = self.action(
+            "clear-sort",
+            say(studio::GRID_MENU_CLEAR_SORT_LABEL, cx),
+            window,
+            cx,
+            |view, window, cx| view.set_sort(None, window, cx),
+        );
+        items.push(enabled(clear, self.sort.is_some()));
+        items.push(MenuItem::Separator);
+        let hidden = name.clone();
+        items.push(self.action(
+            "hide-column",
+            say(studio::GRID_MENU_HIDE_COLUMN_LABEL, cx),
+            window,
+            cx,
+            move |view, window, cx| view.toggle_column(&hidden, false, window, cx),
+        ));
+        items.push(self.action(
+            "show-all-columns",
+            say(studio::GRID_MENU_SHOW_ALL_COLUMNS_LABEL, cx),
+            window,
+            cx,
+            |view, window, cx| view.set_projection(None, window, cx),
+        ));
+        items.push(MenuItem::Separator);
+        let copied = name.clone();
+        items.push(item(
+            "copy-column-name",
+            say(studio::COPY_COLUMN_NAME_LABEL, cx),
+            move |cx| write_clipboard(copied.clone(), cx),
+        ));
+        let values: Vec<String> = (0..self.page_rows())
+            .map(|row| self.value_at(row, column).unwrap_or_default())
+            .collect();
+        let values = values.join("\n");
+        items.push(with(
+            item(
+                "copy-column-values",
+                say(studio::COPY_COLUMN_VALUES_LABEL, cx),
+                move |cx| write_clipboard(values.clone(), cx),
+            ),
+            ShortcutId::GridCopy,
+        ));
+        self.open_menu(at, items, window, cx);
+    }
+
+    pub(super) fn preview_panel(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let statements = self.edit.preview.as_ref()?;
+        let view = cx.entity();
+        let close = action_button("preview-command-close")
+            .icon("close")
+            .variant(ButtonVariant::Toolbar)
+            .on_press(move |_, cx| view.update(cx, |view, cx| view.toggle_preview(cx)));
+        let mut body = div().flex().flex_col().gap_1().p_2().max_h(px(240.0));
+        if statements.is_empty() {
+            let empty = say(studio::GRID_PREVIEW_COMMAND_EMPTY, cx);
+            body = body.child(text(empty));
+        }
+        for statement in statements {
+            body = body.child(text(statement.clone()));
+        }
+        let panel = div().flex().flex_col().child(close).child(body);
+        Some(mark("preview-command-panel", panel).into_any_element())
+    }
+}

@@ -14,3 +14,8 @@ pub(crate) fn say(message: Message, cx: &App) -> SharedString {
 pub(crate) fn counted(message: Message, count: i64, cx: &App) -> SharedString {
     t(cx, message, &[("count", Arg::from(count))]).into()
 }
+
+/// The catalog text of `message` with its parameters.
+pub(crate) fn say_with(message: Message, args: &[(&str, Arg)], cx: &App) -> String {
+    t(cx, message, args)
+}

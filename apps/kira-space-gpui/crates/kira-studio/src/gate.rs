@@ -55,3 +55,11 @@ impl ConnectionGate {
         !self.hydrated || !connected
     }
 }
+
+/// Whether the live connection reports `capability`.
+pub fn can(connection_id: &str, capability: &str, cx: &mut App) -> bool {
+    connections(cx)
+        .read(cx)
+        .state(connection_id)
+        .is_some_and(|state| state.caps[capability] == true)
+}
