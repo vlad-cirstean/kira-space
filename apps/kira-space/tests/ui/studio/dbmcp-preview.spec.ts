@@ -123,7 +123,9 @@ test('contract: a click expands a row in place and a second click collapses it',
   const note = first.locator('[data-col="1"]');
   await expect(first).toHaveAttribute('aria-expanded', 'false');
   expect(
-    await note.locator('span.truncate').evaluate((el) => el.scrollWidth > el.clientWidth),
+    await scroll(note.locator('span.truncate'))
+      .read()
+      .then((s) => s.width > s.clientWidth),
   ).toBe(true);
   const closed = (await first.boundingBox())?.height ?? 0;
   await note.click({ position: { x: 20, y: 6 } });
