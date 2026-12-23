@@ -20,7 +20,7 @@ const session = (over: object): Session =>
     lastActiveAt: 0,
     unseen: false,
     ...over,
-  }) as Session;
+  }) as unknown as Session;
 
 test('session state', () => {
   for (const c of cases.activity) expect(activityKind(session(c.session))).toBe(c.kind as never);
@@ -72,7 +72,7 @@ describe('needs you', () => {
           sessionId,
           ageMs,
         })),
-      ).toEqual(c.expect);
+      ).toEqual(c.expect as never);
     });
   }
 });
