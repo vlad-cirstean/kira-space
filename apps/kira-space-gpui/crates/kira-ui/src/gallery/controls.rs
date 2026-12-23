@@ -327,134 +327,148 @@ fn marks() -> impl IntoElement {
 impl Render for ControlsGallery {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let entity = cx.entity();
+        // Two columns keep every widget inside the window, as the web page is.
+        let column = || {
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w_0()
+                .gap(px(lengths::S_6))
+        };
         div()
             .flex()
-            .flex_col()
+            .items_start()
             .gap(px(lengths::S_6))
             .p(px(lengths::S_6))
             .bg(colours::BG.hsla())
             .text_color(colours::FG.hsla())
-            .child(buttons())
-            .child(marks())
-            .child(section(
-                "card",
-                [CardVariant::Inset, CardVariant::Section, CardVariant::List]
-                    .iter()
-                    .map(|variant| {
-                        div()
-                            .w(px(180.0))
-                            .child(card(*variant).child(text(variant.name())))
-                            .into_any_element()
-                    })
-                    .collect(),
-            ))
-            .child(section(
-                "alert",
-                [AlertVariant::Error, AlertVariant::Warn, AlertVariant::Info]
-                    .iter()
-                    .map(|variant| {
-                        div()
-                            .w(px(260.0))
-                            .child(alert(*variant).child(text(format!("{} alert", variant.name()))))
-                            .into_any_element()
-                    })
-                    .chain([div()
-                        .w(px(260.0))
-                        .child(
-                            alert(AlertVariant::Info)
-                                .no_icon()
-                                .strip(true)
-                                .child(text("Banner strip")),
-                        )
-                        .into_any_element()])
-                    .collect(),
-            ))
-            .child(section(
-                "empty_state",
-                vec![
-                    div()
-                        .w(px(240.0))
-                        .child(
-                            empty_state("No tasks yet")
-                                .icon("list-tree")
-                                .description("Create one to start.")
+            .child(column().child(buttons()).child(marks()))
+            .child(
+                column()
+                    .child(section(
+                        "card",
+                        [CardVariant::Inset, CardVariant::Section, CardVariant::List]
+                            .iter()
+                            .map(|variant| {
+                                div()
+                                    .w(px(180.0))
+                                    .child(card(*variant).child(text(variant.name())))
+                                    .into_any_element()
+                            })
+                            .collect(),
+                    ))
+                    .child(section(
+                        "alert",
+                        [AlertVariant::Error, AlertVariant::Warn, AlertVariant::Info]
+                            .iter()
+                            .map(|variant| {
+                                div()
+                                    .w(px(260.0))
+                                    .child(
+                                        alert(*variant)
+                                            .child(text(format!("{} alert", variant.name()))),
+                                    )
+                                    .into_any_element()
+                            })
+                            .chain([div()
+                                .w(px(260.0))
                                 .child(
-                                    action_button("empty-action")
-                                        .variant(ButtonVariant::Dialog)
-                                        .label("New task"),
-                                ),
-                        )
-                        .into_any_element(),
-                    div()
-                        .w(px(240.0))
-                        .child(empty_state("Loading").loading(true))
-                        .into_any_element(),
-                ],
-            ))
-            .child(section(
-                "inline_state",
-                [InlineKind::Loading, InlineKind::Empty, InlineKind::Error]
-                    .iter()
-                    .map(|kind| {
-                        inline_state(*kind)
-                            .child(text(kind.name()))
-                            .into_any_element()
-                    })
-                    .collect(),
-            ))
-            .child(section(
-                "disclosure",
-                vec![
-                    div()
-                        .w(px(220.0))
-                        .child(
-                            disclosure("gallery-disclosure")
-                                .label("Details")
-                                .open(self.open)
-                                .on_toggle(move |open, _, cx| {
-                                    entity.update(cx, |this, cx| {
-                                        this.open = open;
-                                        cx.notify();
-                                    });
-                                })
-                                .child(mark(
-                                    "gallery-disclosure-body",
-                                    text("Hidden until opened"),
-                                )),
-                        )
-                        .into_any_element(),
-                    div()
-                        .w(px(220.0))
-                        .child(
-                            disclosure("gallery-disclosure-meta")
-                                .label("Meta")
-                                .meta(true),
-                        )
-                        .into_any_element(),
-                ],
-            ))
-            .child(section(
-                "key_value_list",
-                vec![
-                    key_value_list(
-                        KeyValueDensity::Default,
-                        KeyValueColumns::Auto,
-                        [("Name", "kira"), ("Branch", "main")],
-                    )
-                    .into_any_element(),
-                    key_value_list(
-                        KeyValueDensity::Compact,
-                        KeyValueColumns::Fixed,
-                        [("Name", "kira"), ("Branch", "main")],
-                    )
-                    .into_any_element(),
-                    key_value_list(
-                        KeyValueDensity::Approval,
-                        KeyValueColumns::Approval,
-                        [("Command", "git push")],
-                    )
-                    .into_any_element(),
-                ],
-            ))
+                                    alert(AlertVariant::Info)
+                                        .no_icon()
+                                        .strip(true)
+                                        .child(text("Banner strip")),
+                                )
+                                .into_any_element()])
+                            .collect(),
+                    ))
+                    .child(section(
+                        "empty_state",
+                        vec![
+                            div()
+                                .w(px(240.0))
+                                .child(
+                                    empty_state("No tasks yet")
+                                        .icon("list-tree")
+                                        .description("Create one to start.")
+                                        .child(
+                                            action_button("empty-action")
+                                                .variant(ButtonVariant::Dialog)
+                                                .label("New task"),
+                                        ),
+                                )
+                                .into_any_element(),
+                            div()
+                                .w(px(240.0))
+                                .child(empty_state("Loading").loading(true))
+                                .into_any_element(),
+                        ],
+                    ))
+                    .child(section(
+                        "inline_state",
+                        [InlineKind::Loading, InlineKind::Empty, InlineKind::Error]
+                            .iter()
+                            .map(|kind| {
+                                inline_state(*kind)
+                                    .child(text(kind.name()))
+                                    .into_any_element()
+                            })
+                            .collect(),
+                    ))
+                    .child(section(
+                        "disclosure",
+                        vec![
+                            div()
+                                .w(px(220.0))
+                                .child(
+                                    disclosure("gallery-disclosure")
+                                        .label("Details")
+                                        .open(self.open)
+                                        .on_toggle(move |open, _, cx| {
+                                            entity.update(cx, |this, cx| {
+                                                this.open = open;
+                                                cx.notify();
+                                            });
+                                        })
+                                        .child(mark(
+                                            "gallery-disclosure-body",
+                                            text("Hidden until opened"),
+                                        )),
+                                )
+                                .into_any_element(),
+                            div()
+                                .w(px(220.0))
+                                .child(
+                                    disclosure("gallery-disclosure-meta")
+                                        .label("Meta")
+                                        .meta(true),
+                                )
+                                .into_any_element(),
+                        ],
+                    ))
+                    .child(section(
+                        "key_value_list",
+                        vec![
+                            key_value_list(
+                                KeyValueDensity::Default,
+                                KeyValueColumns::Auto,
+                                [("Name", "kira"), ("Branch", "main")],
+                            )
+                            .into_any_element(),
+                            key_value_list(
+                                KeyValueDensity::Compact,
+                                KeyValueColumns::Fixed,
+                                [("Name", "kira"), ("Branch", "main")],
+                            )
+                            .into_any_element(),
+                            key_value_list(
+                                KeyValueDensity::Approval,
+                                KeyValueColumns::Approval,
+                                [("Command", "git push")],
+                            )
+                            .into_any_element(),
+                        ],
+                    )),
+            )
     }
 }
