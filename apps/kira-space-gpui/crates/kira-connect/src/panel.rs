@@ -5,8 +5,8 @@ use std::time::Duration;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
-    MouseButton, ParentElement as _, Pixels, Point, Render, SharedString, Styled as _,
-    Subscription, TaskExt as _, Window, div, px,
+    MouseButton, ParentElement as _, Pixels, Point, Render, Styled as _, Subscription,
+    TaskExt as _, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
 use kira_core::commands::{Commands, Registration};
@@ -257,17 +257,7 @@ impl ProjectPanel {
     }
 
     fn background_menu(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
-        use kira_core::dialogs::context_menu::{Entry, MenuItem};
-        let entry = |id: &'static str, label: String, icon: &'static str| Entry {
-            id: id.into(),
-            test_id: None,
-            label: label.into(),
-            detail: None,
-            icon: Some(SharedString::new_static(icon)),
-            swatch: None,
-            hint: None,
-            disabled: false,
-        };
+        use kira_core::dialogs::context_menu::MenuItem;
         let dialogs = self.ctx.dialogs.clone();
         let (tree, connections) = (self.ctx.tree.clone(), self.ctx.connections.clone());
         let label = t(
@@ -277,13 +267,13 @@ impl ProjectPanel {
         );
         let items = vec![
             MenuItem::Item {
-                entry: entry("new-connection", label, "add"),
+                entry: menu::entry("new-connection", label, "add"),
                 danger: false,
                 shortcut: Some(ShortcutId::AppNew),
                 run: Rc::new(move |cx| dialogs.update(cx, |d, cx| d.open_new(cx))),
             },
             MenuItem::item(
-                entry(
+                menu::entry(
                     "refresh-all",
                     t(cx, common::REFRESH_ALL_LABEL, &[]),
                     "refresh",

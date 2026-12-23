@@ -1,6 +1,7 @@
 //! New connection: pick an engine, name it; the file is written with engine defaults. Everything
 //! else is edited in the file, which opens next.
 
+use crate::dialogs::Layered;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement,
@@ -68,13 +69,6 @@ impl NewDialog {
             create: AsyncAction::default(),
             top: true,
             _subscriptions: subscriptions,
-        }
-    }
-
-    pub(crate) fn set_top(&mut self, top: bool, cx: &mut Context<Self>) {
-        if self.top != top {
-            self.top = top;
-            cx.notify();
         }
     }
 
@@ -295,6 +289,12 @@ impl NewDialog {
             ));
         }
         view.into_any_element()
+    }
+}
+
+impl Layered for NewDialog {
+    fn top(&mut self) -> &mut bool {
+        &mut self.top
     }
 }
 

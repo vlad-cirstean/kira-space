@@ -61,7 +61,7 @@ impl At {
     }
 }
 
-fn entry(id: &'static str, label: String, icon: &'static str) -> Entry {
+pub(crate) fn entry(id: &'static str, label: String, icon: &'static str) -> Entry {
     Entry {
         id: id.into(),
         test_id: None,
@@ -151,9 +151,9 @@ fn qualified_name(path: &str) -> String {
         "collection",
     ];
     path.split('/')
-        .filter_map(|segment| segment.split_once(':'))
+        .filter_map(kira_studio::path::tail)
         .filter(|(kind, _)| QUALIFIED.contains(kind))
-        .map(|(_, name)| decode(name))
+        .map(|(_, name)| name)
         .collect::<Vec<_>>()
         .join(".")
 }
@@ -311,19 +311,24 @@ fn reveal_uri(at: At, name: String, confirmed: bool, cx: &mut App) {
     .detach();
 }
 
-fn confirm_reveal(at: At, name: String, cx: &mut App) {
+/// Asks in the window's confirm dialog and acts on a yes.
+fn ask(
+    at: At,
+    title: String,
+    message: String,
+    confirm_label: String,
+    tone: Tone,
+    yes: impl FnOnce(At, &mut App) + 'static,
+    cx: &mut App,
+) {
     let Some(dialog) = at.ctx.confirm.clone() else {
         return;
     };
     let question = Question {
-        title: t(cx, studio::PROJECT_URI_REVEAL_CONFIRM_TITLE, &[]),
-        message: t(
-            cx,
-            studio::PROJECT_URI_REVEAL_CONFIRM_BODY,
-            &[("name", name.clone().into())],
-        ),
-        confirm_label: t(cx, common::ACTION_REVEAL_LABEL, &[]),
-        tone: Tone::Primary,
+        title,
+        message,
+        confirm_label,
+        tone,
         secondary_label: String::new(),
         run: None,
     };
@@ -332,7 +337,7 @@ fn confirm_reveal(at: At, name: String, cx: &mut App) {
             question,
             move |choice, cx| {
                 if choice == Choice::Confirm {
-                    reveal_uri(at, name, true, cx);
+                    yes(at, cx);
                 }
             },
             cx,
@@ -340,36 +345,33 @@ fn confirm_reveal(at: At, name: String, cx: &mut App) {
     });
 }
 
+fn confirm_reveal(at: At, name: String, cx: &mut App) {
+    let title = t(cx, studio::PROJECT_URI_REVEAL_CONFIRM_TITLE, &[]);
+    let message = t(
+        cx,
+        studio::PROJECT_URI_REVEAL_CONFIRM_BODY,
+        &[("name", name.clone().into())],
+    );
+    let label = t(cx, common::ACTION_REVEAL_LABEL, &[]);
+    let reveal = move |at, cx: &mut App| reveal_uri(at, name, true, cx);
+    ask(at, title, message, label, Tone::Primary, reveal, cx);
+}
+
 fn confirm_delete(at: At, name: &str, cx: &mut App) {
-    let Some(dialog) = at.ctx.confirm.clone() else {
-        return;
-    };
     let body = t(
         cx,
         studio::PROJECT_DELETE_CONNECTION_CONFIRM_BODY,
         &[("name", name.to_owned().into())],
     );
-    let question = Question {
-        title: t(cx, studio::PROJECT_DELETE_CONNECTION_CONFIRM_TITLE, &[]),
-        message: format!("{body} {}", t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[])),
-        confirm_label: t(cx, common::ACTION_DELETE_LABEL, &[]),
-        tone: Tone::Danger,
-        secondary_label: String::new(),
-        run: None,
+    let title = t(cx, studio::PROJECT_DELETE_CONNECTION_CONFIRM_TITLE, &[]);
+    let message = format!("{body} {}", t(cx, common::CONFIRM_IRREVERSIBLE_BODY, &[]));
+    let label = t(cx, common::ACTION_DELETE_LABEL, &[]);
+    let delete = |at: At, cx: &mut App| {
+        let id = at.connection_id.clone();
+        let task = at.ctx.connections.update(cx, |c, cx| c.delete(&id, cx));
+        at.watch(task, cx);
     };
-    dialog.update(cx, |dialog, cx| {
-        dialog.ask(
-            question,
-            move |choice, cx| {
-                if choice == Choice::Confirm {
-                    let id = at.connection_id.clone();
-                    let task = at.ctx.connections.update(cx, |c, cx| c.delete(&id, cx));
-                    at.watch(task, cx);
-                }
-            },
-            cx,
-        );
-    });
+    ask(at, title, message, label, Tone::Danger, delete, cx);
 }
 
 fn connection_menu(at: &At, row: &TreeRow, cx: &App) -> Vec<MenuItem> {
@@ -524,32 +526,24 @@ pub(crate) fn for_row(ctx: &Ctx, row: &TreeRow, cx: &App) -> Vec<MenuItem> {
             items.extend(console(ctx, row, cx));
             items
         }
-        "table" | "view" | "matview" => {
-            let mut items = open_items(
-                ctx,
-                row,
-                "data",
-                ("open-data", "open-data-new-tab"),
-                t(cx, studio::PROJECT_MENU_OPEN_DATA_LABEL, &[]),
-                "table",
-                cx,
-            );
-            items.extend(definition(ctx, row, cx));
-            items.extend(console(ctx, row, cx));
-            items.push(object_refresh(cx));
-            items.extend(copy_name(row, true, cx));
-            items
-        }
-        "collection" => {
-            let mut items = open_items(
-                ctx,
-                row,
-                "document",
-                ("open-document", "open-document-new-tab"),
-                t(cx, common::ACTION_OPEN_LABEL, &[]),
-                "json",
-                cx,
-            );
+        "table" | "view" | "matview" | "collection" => {
+            let (tab, ids, label, icon) = if row.kind == "collection" {
+                (
+                    "document",
+                    ("open-document", "open-document-new-tab"),
+                    common::ACTION_OPEN_LABEL,
+                    "json",
+                )
+            } else {
+                (
+                    "data",
+                    ("open-data", "open-data-new-tab"),
+                    studio::PROJECT_MENU_OPEN_DATA_LABEL,
+                    "table",
+                )
+            };
+            let label = t(cx, label, &[]);
+            let mut items = open_items(ctx, row, tab, ids, label, icon, cx);
             items.extend(definition(ctx, row, cx));
             items.extend(console(ctx, row, cx));
             items.push(object_refresh(cx));

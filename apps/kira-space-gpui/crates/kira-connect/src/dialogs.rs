@@ -12,6 +12,17 @@ use kira_core::view::overlays::OverlayRegistry;
 use crate::file_dialog::FileDialog;
 use crate::new_dialog::NewDialog;
 
+/// A dialog view that answers Escape only while it is the top layer.
+pub(crate) trait Layered: Sized + 'static {
+    fn top(&mut self) -> &mut bool;
+
+    fn set_top(&mut self, top: bool, cx: &mut Context<Self>) {
+        if std::mem::replace(self.top(), top) != top {
+            cx.notify();
+        }
+    }
+}
+
 #[derive(Default)]
 struct Windows(HashMap<String, Entity<Dialogs>>);
 

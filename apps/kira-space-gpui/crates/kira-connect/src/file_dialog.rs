@@ -1,5 +1,6 @@
 //! One connection file. This is the create part: the written file and why it cannot be read.
 
+use crate::dialogs::Layered;
 use gpui::{
     App, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _, Render,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
@@ -43,12 +44,11 @@ impl FileDialog {
             _subscription: subscription,
         }
     }
+}
 
-    pub(crate) fn set_top(&mut self, top: bool, cx: &mut Context<Self>) {
-        if self.top != top {
-            self.top = top;
-            cx.notify();
-        }
+impl Layered for FileDialog {
+    fn top(&mut self) -> &mut bool {
+        &mut self.top
     }
 }
 
