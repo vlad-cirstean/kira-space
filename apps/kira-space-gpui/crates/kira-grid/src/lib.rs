@@ -6,7 +6,10 @@ use kira_i18n as _;
 use serde_json as _;
 
 mod clipboard;
+mod header;
 pub mod layout;
+mod rows;
+mod scrollbar;
 mod selection;
 mod view;
 
@@ -31,10 +34,49 @@ pub struct GridColumn {
 /// What one cell shows.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Cell {
-    /// Already masked when `masked`: the grid never holds the value behind a mask.
+    /// Already masked when `masked`: the grid never holds the value behind a mask. May be a
+    /// prefix of a long value.
     pub text: SharedString,
     pub null: bool,
     pub masked: bool,
+    /// The engine cut the value at its cell limit.
+    pub truncated: bool,
+    /// Holds a staged, unsent value.
+    pub staged: bool,
+}
+
+/// What a row's staged state is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum RowState {
+    #[default]
+    Clean,
+    Edited,
+    Deleted,
+    Insert,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KeyMark {
+    Primary,
+    Foreign,
+}
+
+/// What a column header shows beside its name.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Header {
+    pub sortable: bool,
+    /// `(descending, position among the sort terms when there are several)`.
+    pub sort: Option<(bool, Option<usize>)>,
+    pub key: Option<KeyMark>,
+}
+
+/// A cell's part in a search.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Match {
+    #[default]
+    None,
+    Found,
+    Current,
 }
 
 /// The rows a grid draws. Only rows in view are asked for.
@@ -42,6 +84,39 @@ pub trait RowSource {
     fn columns(&self) -> &[GridColumn];
     fn row_count(&self) -> u64;
     fn cell(&self, row: u64, column: usize) -> Cell;
+
+    /// The whole value a copy writes, `None` for NULL. Never the value behind a mask.
+    fn copy_text(&self, row: u64, column: usize) -> Option<String> {
+        let cell = self.cell(row, column);
+        (!cell.null).then(|| cell.text.to_string())
+    }
+
+    fn header(&self, _column: usize) -> Header {
+        Header::default()
+    }
+
+    fn row_state(&self, _row: u64) -> RowState {
+        RowState::Clean
+    }
+
+    /// The row number the gutter shows.
+    fn gutter(&self, row: u64) -> SharedString {
+        (row + 1).to_string().into()
+    }
+
+    /// The cell carries a jump to a related row.
+    fn has_nav(&self, _row: u64, _column: usize) -> bool {
+        false
+    }
+
+    fn matched(&self, _row: u64, _column: usize) -> Match {
+        Match::None
+    }
+
+    /// Text shown when there are no rows.
+    fn empty(&self) -> Option<SharedString> {
+        None
+    }
 
     /// How a column's values are coloured and aligned.
     fn kind(&self, _column: usize) -> ColumnKind {
@@ -73,6 +148,20 @@ pub enum GridEvent {
         column: usize,
         at: Point<Pixels>,
     },
+    /// The header's context menu.
+    HeaderMenu { column: usize, at: Point<Pixels> },
+    /// The header's sort control; `additive` keeps the other sort terms.
+    Sort { column: usize, additive: bool },
+    /// A header was dragged onto another.
+    Reorder { from: usize, to: usize },
+    /// The jump button of a cell.
+    Nav { row: u64, column: usize },
+    /// Delete or Backspace on the selection.
+    Clear,
+    /// The paste key: the host reads the clipboard.
+    Paste,
+    /// The selection went to the clipboard.
+    Copied,
     /// The last rows came into view.
     NearEnd,
 }

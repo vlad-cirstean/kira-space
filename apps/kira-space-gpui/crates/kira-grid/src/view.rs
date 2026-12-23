@@ -1,52 +1,63 @@
 //! The grid view: only the rows and columns in the viewport become elements.
 
 use std::collections::HashMap;
-use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable,
+    AnyElement, AnyView, ClipboardItem, Context, EventEmitter, FocusHandle, Focusable,
     InteractiveElement as _, IntoElement, KeyDownEvent, Modifiers, MouseButton, MouseDownEvent,
     MouseMoveEvent, ParentElement as _, Pixels, Render, ScrollEvent, SharedString, Styled as _,
     Window, canvas, div, px,
 };
 use kira_ui::tokens::{colours, lengths};
-use kira_ui::{Density, KiraStyle as _, TextSize, Truncate, mark, text};
+use kira_ui::{Density, KiraStyle as _, TextSize, mark, text};
 
 use crate::clipboard::columns_to_tsv;
 use crate::layout::{self, MIN_WIDTH, ScrollTop};
 use crate::selection::{Pos, Selection};
-use crate::{ColumnKind, GridEvent, RowSource};
+use crate::{GridEvent, RowSource, scrollbar};
 
-const GUTTER: f64 = 56.0;
+pub(crate) const GUTTER: f64 = 56.0;
 /// Advance of one mono character per point of font size.
 const ADVANCE: f64 = 0.6;
 /// How much of a cell measures its column.
 const MEASURE_CHARS: usize = 512;
 /// Characters a cell draws: the rest is beyond any column width.
-const DRAWN_CHARS: usize = 2000;
-const RESIZE_HANDLE: f32 = 6.0;
+pub(crate) const DRAWN_CHARS: usize = 2000;
 
 /// A column drag in progress.
 #[derive(Clone, Copy)]
-struct Resize {
-    column: usize,
-    from: Pixels,
-    width: f64,
+pub(crate) struct Resize {
+    pub(crate) column: usize,
+    pub(crate) from: Pixels,
+    pub(crate) width: f64,
+}
+
+/// A header drag that may become a column move.
+#[derive(Clone, Copy)]
+pub(crate) struct Drag {
+    pub(crate) from: usize,
+    pub(crate) x: Pixels,
+    pub(crate) over: Option<usize>,
+    pub(crate) moved: bool,
 }
 
 /// The grid over one row source.
 pub struct GridView {
-    source: Rc<dyn RowSource>,
-    widths: Vec<f64>,
+    pub(crate) source: Rc<dyn RowSource>,
+    pub(crate) widths: Vec<f64>,
     /// Widths the user dragged, by column key: they outlive a reload.
     dragged: HashMap<SharedString, f64>,
-    top: ScrollTop,
-    left: f64,
+    pub(crate) top: ScrollTop,
+    pub(crate) left: f64,
     /// Of the body, as last painted.
-    size: (f64, f64),
-    selection: Selection,
-    resize: Option<Resize>,
+    pub(crate) size: (f64, f64),
+    pub(crate) selection: Selection,
+    pub(crate) resize: Option<Resize>,
+    pub(crate) drag: Option<Drag>,
+    pub(crate) thumb: Option<scrollbar::Grab>,
+    /// The host's input, drawn over its cell.
+    editor: Option<(Pos, AnyView)>,
     /// The row count [`GridEvent::NearEnd`] was last sent for.
     ended_at: Option<u64>,
     focus: Option<FocusHandle>,
@@ -54,12 +65,12 @@ pub struct GridView {
 
 impl EventEmitter<GridEvent> for GridView {}
 
-fn row_height() -> f64 {
+pub(crate) fn row_height() -> f64 {
     f64::from(f32::from(Density::Comfortable.row_height()))
 }
 
 /// One drawn line: line breaks would grow the row.
-fn drawn(value: &str) -> SharedString {
+pub(crate) fn drawn(value: &str) -> SharedString {
     let mut out: String = value
         .chars()
         .take(DRAWN_CHARS)
@@ -100,6 +111,9 @@ impl GridView {
             size: (0.0, 0.0),
             selection: Selection::None,
             resize: None,
+            drag: None,
+            thumb: None,
+            editor: None,
             ended_at: None,
             focus: None,
         }
@@ -122,6 +136,79 @@ impl GridView {
         self.selection = Selection::None;
         self.ended_at = None;
         cx.notify();
+    }
+
+    /// Redraws the same rows from a new source, keeping scroll and selection: staged edits,
+    /// search marks and sort arrows.
+    pub fn replace_source(&mut self, source: Rc<dyn RowSource>, cx: &mut Context<Self>) {
+        if source.columns() != self.source.columns() {
+            self.widths = measured(source.as_ref());
+            for (width, column) in self.widths.iter_mut().zip(source.columns()) {
+                if let Some(dragged) = self.dragged.get(&column.key) {
+                    *width = *dragged;
+                }
+            }
+        }
+        self.source = source;
+        cx.notify();
+    }
+
+    /// Draws `editor` over `at` until the next call. The host owns the input and its keys.
+    pub fn set_editor(&mut self, editor: Option<(Pos, AnyView)>, cx: &mut Context<Self>) {
+        self.editor = editor;
+        if let Some((at, _)) = &self.editor {
+            let at = *at;
+            self.reveal(at, cx);
+        }
+        cx.notify();
+    }
+
+    pub(crate) fn editor_at(&self, at: Pos) -> Option<AnyView> {
+        self.editor
+            .as_ref()
+            .filter(|(pos, _)| *pos == at)
+            .map(|(_, view)| view.clone())
+    }
+
+    /// Scrolls `at` into view.
+    pub fn show_cell(&mut self, at: Pos, cx: &mut Context<Self>) {
+        self.reveal(at, cx);
+    }
+
+    /// The first page row in view.
+    pub fn first_visible(&self) -> u64 {
+        self.top.row
+    }
+
+    pub fn all_selected(&self) -> bool {
+        let rows = self.source.row_count();
+        let columns = self.source.columns().len();
+        rows > 0
+            && columns > 0
+            && self.selection
+                == Selection::Cells {
+                    anchor: Pos::default(),
+                    head: Pos {
+                        row: rows - 1,
+                        column: columns - 1,
+                    },
+                }
+    }
+
+    pub(crate) fn select_all(&mut self, cx: &mut Context<Self>) {
+        let rows = self.source.row_count();
+        let columns = self.source.columns().len();
+        if rows == 0 || columns == 0 {
+            return;
+        }
+        let all = Selection::Cells {
+            anchor: Pos::default(),
+            head: Pos {
+                row: rows - 1,
+                column: columns - 1,
+            },
+        };
+        self.select(all, cx);
     }
 
     pub fn selection(&self) -> &Selection {
@@ -150,12 +237,12 @@ impl GridView {
         cx.notify();
     }
 
-    fn total_width(&self) -> f64 {
+    pub(crate) fn total_width(&self) -> f64 {
         self.widths.iter().sum()
     }
 
     /// The width cells have beside the gutter.
-    fn body_width(&self) -> f64 {
+    pub(crate) fn body_width(&self) -> f64 {
         (self.size.0 - GUTTER).max(0.0)
     }
 
@@ -182,14 +269,14 @@ impl GridView {
         let rows = self.selection.rows(self.source.row_count());
         let columns = self.selection.columns(self.source.columns().len());
         Some(columns_to_tsv(rows, &columns, |row, column| {
-            let cell = self.source.cell(row, column);
-            (!cell.null).then(|| cell.text.to_string())
+            self.source.copy_text(row, column)
         }))
     }
 
     fn copy(&self, cx: &mut Context<Self>) {
         if let Some(tsv) = self.selection_tsv() {
             cx.write_to_clipboard(ClipboardItem::new_string(tsv));
+            cx.emit(GridEvent::Copied);
         }
     }
 
@@ -201,34 +288,39 @@ impl GridView {
             ..
         } = event.keystroke.modifiers;
         let command = platform || control;
+        // The editor's input has the keys.
+        if self.editor.is_some() {
+            return false;
+        }
         let rows = self.source.row_count();
         let columns = self.source.columns().len();
+        let key = event.keystroke.key.as_str();
+        // Pasting into an empty result adds rows.
+        if key == "v" && command && columns > 0 {
+            cx.emit(GridEvent::Paste);
+            return true;
+        }
         if rows == 0 || columns == 0 {
             return false;
         }
-        let key = event.keystroke.key.as_str();
         match key {
             "c" if command => {
                 self.copy(cx);
                 return true;
             }
             "a" if command => {
-                let end = Pos {
-                    row: rows - 1,
-                    column: columns - 1,
-                };
-                let all = Selection::Cells {
-                    anchor: Pos::default(),
-                    head: end,
-                };
-                self.select(all, cx);
+                self.select_all(cx);
+                return true;
+            }
+            "delete" | "backspace" if !self.selection.is_empty() => {
+                cx.emit(GridEvent::Clear);
                 return true;
             }
             "escape" => {
                 self.select(Selection::None, cx);
                 return true;
             }
-            "enter" => {
+            "enter" | "f2" => {
                 if let Some(at) = self.selection.head() {
                     cx.emit(GridEvent::Activate {
                         row: at.row,
@@ -279,7 +371,7 @@ impl GridView {
         true
     }
 
-    fn press_cell(&mut self, at: Pos, event: &MouseDownEvent, cx: &mut Context<Self>) {
+    pub(crate) fn press_cell(&mut self, at: Pos, event: &MouseDownEvent, cx: &mut Context<Self>) {
         match event.button {
             MouseButton::Right => {
                 if !self.selection.contains(at) {
@@ -304,14 +396,41 @@ impl GridView {
         }
     }
 
+    fn released(&mut self, cx: &mut Context<Self>) {
+        self.resize = None;
+        self.thumb = None;
+        if let Some(drag) = self.drag.take()
+            && drag.moved
+            && let Some(to) = drag.over
+            && to != drag.from
+        {
+            cx.emit(GridEvent::Reorder {
+                from: drag.from,
+                to,
+            });
+        }
+        cx.notify();
+    }
+
     fn moved(&mut self, event: &MouseMoveEvent, cx: &mut Context<Self>) {
+        if event.pressed_button != Some(MouseButton::Left) {
+            self.resize = None;
+            self.drag = None;
+            self.thumb = None;
+            return;
+        }
+        if let Some(drag) = &mut self.drag {
+            if f32::from(event.position.x - drag.x).abs() > 4.0 {
+                drag.moved = true;
+            }
+        }
+        if self.thumb.is_some() {
+            self.drag_thumb(event.position, cx);
+            return;
+        }
         let Some(resize) = self.resize else {
             return;
         };
-        if event.pressed_button != Some(MouseButton::Left) {
-            self.resize = None;
-            return;
-        }
         let delta = f64::from(f32::from(event.position.x - resize.from));
         let width = (resize.width + delta).max(MIN_WIDTH);
         if let (Some(slot), Some(column)) = (
@@ -324,228 +443,7 @@ impl GridView {
         }
     }
 
-    fn header(&self, shown: &Range<usize>, start: f64, cx: &mut Context<Self>) -> impl IntoElement {
-        let height = row_height() as f32;
-        let mut x = GUTTER + start - self.left;
-        let mut cells = Vec::with_capacity(shown.len());
-        for column in shown.clone() {
-            let meta = &self.source.columns()[column];
-            let width = self.widths[column];
-            let handle = div()
-                .id(("resize", column))
-                .absolute()
-                .top_0()
-                .right_0()
-                .h_full()
-                .w(px(RESIZE_HANDLE))
-                .cursor_col_resize()
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(move |grid, event: &MouseDownEvent, _, cx| {
-                        cx.stop_propagation();
-                        grid.resize = Some(Resize {
-                            column,
-                            from: event.position.x,
-                            width: grid.widths[column],
-                        });
-                    }),
-                );
-            let cell = div()
-                .id(("header", column))
-                .absolute()
-                .top_0()
-                .left(px(x as f32))
-                .w(px(width as f32))
-                .h(px(height))
-                .flex()
-                .items_center()
-                .px(px(lengths::S_4))
-                .border_r_1()
-                .border_color(colours::GRID_LINE)
-                .on_mouse_down(
-                    MouseButton::Left,
-                    cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
-                        grid.take_focus(window, cx);
-                        let next = grid.selection.click_column(
-                            column,
-                            event.modifiers.shift,
-                            event.modifiers.platform || event.modifiers.control,
-                        );
-                        grid.select(next, cx);
-                    }),
-                )
-                .child(
-                    div()
-                        .truncated(Truncate::End)
-                        .child(mark("grid-column-name", text(meta.title.clone()))),
-                )
-                .child(mark("grid-resize-handle", handle));
-            cells.push(mark("grid-header-column", cell).data("column", meta.key.clone()));
-            x += width;
-        }
-        div()
-            .relative()
-            .w_full()
-            .h(px(height))
-            .flex_none()
-            .overflow_hidden()
-            .bg(colours::BG_ELEVATED.hsla())
-            .border_b_1()
-            .border_color(colours::BORDER)
-            .text_scale(TextSize::Sm)
-            .children(cells)
-            .child(
-                div()
-                    .absolute()
-                    .top_0()
-                    .left_0()
-                    .w(px(GUTTER as f32))
-                    .h_full()
-                    .bg(colours::BG_ELEVATED.hsla())
-                    .border_r_1()
-                    .border_color(colours::BORDER),
-            )
-    }
-
-    fn cell(&self, at: Pos, x: f64, cx: &mut Context<Self>) -> AnyElement {
-        let meta = &self.source.columns()[at.column];
-        let value = self.source.cell(at.row, at.column);
-        let kind = self.source.kind(at.column);
-        let selected = self.selection.contains(at);
-        let head = self.selection.head() == Some(at);
-        let colour = match kind {
-            _ if value.null => colours::FG_SUBTLE,
-            ColumnKind::Number => colours::SYNTAX_NUMBER,
-            ColumnKind::Boolean => colours::SYNTAX_KEYWORD,
-            ColumnKind::Temporal => colours::SYNTAX_CONTROL,
-            ColumnKind::Text => colours::FG,
-        };
-        let content = if value.null {
-            mark("grid-null", text("NULL")).into_any_element()
-        } else {
-            text(drawn(&value.text)).into_any_element()
-        };
-        let cell = div()
-            .id(("cell", at.column))
-            .absolute()
-            .top_0()
-            .left(px(x as f32))
-            .w(px(self.widths[at.column] as f32))
-            .h_full()
-            .flex()
-            .items_center()
-            .px(px(lengths::S_4))
-            .border_r_1()
-            .border_color(colours::GRID_LINE)
-            .text_color(colour)
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
-                    grid.take_focus(window, cx);
-                    grid.press_cell(at, event, cx);
-                }),
-            )
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
-                    grid.take_focus(window, cx);
-                    grid.press_cell(at, event, cx);
-                }),
-            )
-            .on_mouse_move(cx.listener(move |grid, event: &MouseMoveEvent, _, cx| {
-                let dragging = event.pressed_button == Some(MouseButton::Left);
-                if dragging && grid.resize.is_none() {
-                    let next = grid.selection.move_to(at, true);
-                    grid.select(next, cx);
-                }
-            }))
-            .child(
-                div()
-                    .w_full()
-                    .truncated(Truncate::End)
-                    .when_right(kind == ColumnKind::Number)
-                    .child(content),
-            )
-            .children(head.then(|| {
-                mark(
-                    "grid-focus",
-                    div()
-                        .absolute()
-                        .inset_0()
-                        .border_1()
-                        .border_color(colours::FOCUS),
-                )
-            }));
-        let cell = if selected {
-            cell.bg(colours::SELECT.hsla())
-        } else {
-            cell
-        };
-        mark("grid-cell", cell)
-            .data("column", meta.key.clone())
-            .selected(selected)
-            .masked(value.masked)
-            .into_any_element()
-    }
-
-    fn row(
-        &self,
-        row: u64,
-        y: f64,
-        shown: &Range<usize>,
-        start: f64,
-        cx: &mut Context<Self>,
-    ) -> impl IntoElement {
-        let mut x = GUTTER + start - self.left;
-        let mut cells = Vec::with_capacity(shown.len());
-        for column in shown.clone() {
-            cells.push(self.cell(Pos { row, column }, x, cx));
-            x += self.widths[column];
-        }
-        // Drawn last: it covers cells scrolled under it.
-        let gutter = div()
-            .id("gutter")
-            .absolute()
-            .top_0()
-            .left_0()
-            .w(px(GUTTER as f32))
-            .h_full()
-            .flex()
-            .items_center()
-            .justify_end()
-            .px(px(lengths::S_3))
-            .bg(colours::BG_CHROME.hsla())
-            .border_r_1()
-            .border_color(colours::BORDER)
-            .text_color(colours::FG_SUBTLE)
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
-                    grid.take_focus(window, cx);
-                    let next = grid.selection.click_row(
-                        row,
-                        event.modifiers.shift,
-                        event.modifiers.platform || event.modifiers.control,
-                    );
-                    grid.select(next, cx);
-                }),
-            )
-            .child(text((row + 1).to_string()));
-        let line = div()
-            .id(("row", row))
-            .absolute()
-            .left_0()
-            .top(px(y as f32))
-            .w_full()
-            .h(px(row_height() as f32))
-            .border_b_1()
-            .border_color(colours::GRID_LINE)
-            .children(cells)
-            .child(mark("grid-gutter-cell", gutter));
-        mark("grid-row", line).data("row", row.to_string())
-    }
-
-    fn take_focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn take_focus(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         window.focus(&self.focus_handle(cx), cx);
     }
 
@@ -553,15 +451,6 @@ impl GridView {
         self.focus.get_or_insert_with(|| cx.focus_handle()).clone()
     }
 }
-
-/// Numbers line up on their last digit.
-trait AlignRight: gpui::Styled + Sized {
-    fn when_right(self, right: bool) -> Self {
-        if right { self.text_right() } else { self }
-    }
-}
-
-impl<E: gpui::Styled> AlignRight for E {}
 
 impl Focusable for GridView {
     /// The handle exists from the first draw or the first call of [`GridView::focus`].
@@ -585,7 +474,7 @@ impl Render for GridView {
         let lines: Vec<_> = visible
             .map(|row| {
                 let y = (row - self.top.row) as f64 * height - self.top.offset;
-                self.row(row, y, &shown, start, cx).into_any_element()
+                self.row(row, y, &shown, start, cx)
             })
             .collect();
         let grid = cx.entity();
@@ -630,7 +519,9 @@ impl Render for GridView {
                 cx.stop_propagation();
             }))
             .child(measure)
-            .children(lines);
+            .children(lines)
+            .children((rows == 0).then(|| self.empty_state()).flatten())
+            .children(self.scrollbars(cx));
         let host = div()
             .id("grid-host")
             .size_full()
@@ -642,11 +533,26 @@ impl Render for GridView {
             .on_mouse_move(cx.listener(|grid, event: &MouseMoveEvent, _, cx| grid.moved(event, cx)))
             .on_mouse_up(
                 MouseButton::Left,
-                cx.listener(|grid, _, _, _| grid.resize = None),
+                cx.listener(|grid, _, _, cx| grid.released(cx)),
             )
             .child(self.header(&shown, start, cx))
             .child(mark("grid-viewport", body).focus(&focus));
         mark("grid-host", host)
+    }
+}
+
+impl GridView {
+    fn empty_state(&self) -> Option<AnyElement> {
+        let message = self.source.empty()?;
+        let note = div()
+            .absolute()
+            .inset_0()
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_color(colours::FG_SUBTLE)
+            .child(text(message));
+        Some(mark("grid-no-rows", note).into_any_element())
     }
 }
 
@@ -672,7 +578,7 @@ mod tests {
             Cell {
                 text: format!("{row}:{column}").into(),
                 null: column == 1,
-                masked: false,
+                ..Cell::default()
             }
         }
     }

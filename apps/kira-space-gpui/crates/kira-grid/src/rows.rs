@@ -1,0 +1,278 @@
+//! The body rows in view: gutter and cells.
+
+use std::ops::Range;
+
+use gpui::{
+    AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
+    MouseMoveEvent, ParentElement as _, Styled as _, div, px,
+};
+use kira_ui::tokens::{colours, lengths};
+use kira_ui::{KiraStyle as _, Truncate, icon, mark, text};
+
+use crate::selection::Pos;
+use crate::view::{GUTTER, GridView, drawn, row_height};
+use crate::{ColumnKind, GridEvent, Match, RowState};
+
+/// How strong a state tint sits under a cell's text.
+const TINT: f32 = 0.16;
+
+impl GridView {
+    fn cell(&self, at: Pos, x: f64, state: RowState, cx: &mut Context<Self>) -> AnyElement {
+        let meta = &self.source.columns()[at.column];
+        let value = self.source.cell(at.row, at.column);
+        let kind = self.source.kind(at.column);
+        let found = self.source.matched(at.row, at.column);
+        let selected = self.selection.contains(at);
+        let head = self.selection.head() == Some(at);
+        let colour = match kind {
+            _ if value.null => colours::FG_SUBTLE,
+            ColumnKind::Number => colours::SYNTAX_NUMBER,
+            ColumnKind::Boolean => colours::SYNTAX_KEYWORD,
+            ColumnKind::Temporal => colours::SYNTAX_CONTROL,
+            ColumnKind::Text => colours::FG,
+        };
+        let insert = state == RowState::Insert;
+        if let Some(editor) = self.editor_at(at) {
+            let test = if insert {
+                "grid-cell-insert-input"
+            } else {
+                "grid-cell-input"
+            };
+            let host = div()
+                .id(("cell", at.column))
+                .absolute()
+                .top_0()
+                .left(px(x as f32))
+                .w(px(self.widths[at.column] as f32))
+                .h_full()
+                .border_1()
+                .border_color(colours::FOCUS)
+                .child(mark(test, div().size_full().child(editor)));
+            return mark("grid-cell", host)
+                .data("column", meta.key.clone())
+                .selected(true)
+                .into_any_element();
+        }
+        let content = if value.null {
+            mark("grid-null", text("NULL")).into_any_element()
+        } else {
+            text(drawn(&value.text)).into_any_element()
+        };
+        let nav = self.source.has_nav(at.row, at.column).then(|| {
+            let button = div()
+                .id(("nav", at.column))
+                .flex_none()
+                .text_color(colours::FG_SUBTLE)
+                .child(icon("arrow-right"))
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |_, _: &MouseDownEvent, _, cx| {
+                        cx.stop_propagation();
+                        cx.emit(GridEvent::Nav {
+                            row: at.row,
+                            column: at.column,
+                        });
+                    }),
+                );
+            mark("cell-nav-button", button)
+        });
+        let body = div()
+            .flex_1()
+            .min_w_0()
+            .truncated(Truncate::End)
+            .child(content);
+        let body = if kind == ColumnKind::Number {
+            body.text_right()
+        } else {
+            body
+        };
+        let tint = match () {
+            () if found == Match::Current => Some(colours::WARN.hsla().opacity(TINT * 3.0)),
+            () if found == Match::Found => Some(colours::WARN.hsla().opacity(TINT)),
+            () if selected => Some(colours::SELECT.hsla()),
+            () if value.staged => Some(colours::WARN.hsla().opacity(TINT)),
+            () => None,
+        };
+        let cell = div()
+            .id(("cell", at.column))
+            .absolute()
+            .top_0()
+            .left(px(x as f32))
+            .w(px(self.widths[at.column] as f32))
+            .h_full()
+            .flex()
+            .items_center()
+            .gap(px(lengths::S_2))
+            .px(px(lengths::S_4))
+            .border_r_1()
+            .border_color(colours::GRID_LINE)
+            .text_color(colour)
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
+                    grid.take_focus(window, cx);
+                    grid.press_cell(at, event, cx);
+                }),
+            )
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
+                    grid.take_focus(window, cx);
+                    grid.press_cell(at, event, cx);
+                }),
+            )
+            .on_mouse_move(cx.listener(move |grid, event: &MouseMoveEvent, _, cx| {
+                let dragging = event.pressed_button == Some(MouseButton::Left);
+                if dragging && grid.resize.is_none() && grid.drag.is_none() && grid.thumb.is_none()
+                {
+                    let next = grid.selection.move_to(at, true);
+                    grid.select(next, cx);
+                }
+            }))
+            .children(nav)
+            .child(body)
+            .children(value.truncated.then(|| {
+                mark(
+                    "grid-truncated",
+                    div().flex_none().text_color(colours::WARN).child(text("…")),
+                )
+            }))
+            .children(head.then(|| {
+                mark(
+                    "grid-focus",
+                    div()
+                        .absolute()
+                        .inset_0()
+                        .border_1()
+                        .border_color(colours::FOCUS),
+                )
+            }));
+        let cell = match tint {
+            Some(tint) => cell.bg(tint),
+            None => cell,
+        };
+        let cell = mark(
+            if insert {
+                "grid-cell-insert"
+            } else {
+                "grid-cell"
+            },
+            cell,
+        )
+        .data("column", meta.key.clone())
+        .selected(selected)
+        .masked(value.masked)
+        .flag("pending", value.staged);
+        match found {
+            Match::None => cell.into_any_element(),
+            Match::Found => cell.data("search", "match").into_any_element(),
+            Match::Current => cell.data("search", "current").into_any_element(),
+        }
+    }
+
+    pub(crate) fn row(
+        &self,
+        row: u64,
+        y: f64,
+        shown: &Range<usize>,
+        start: f64,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let state = self.source.row_state(row);
+        let mut x = GUTTER + start - self.left;
+        let mut cells = Vec::with_capacity(shown.len());
+        for column in shown.clone() {
+            cells.push(self.cell(Pos { row, column }, x, state, cx));
+            x += self.widths[column];
+        }
+        let edge = match state {
+            RowState::Clean => None,
+            RowState::Edited => Some(colours::WARN),
+            RowState::Deleted => Some(colours::ERROR),
+            RowState::Insert => Some(colours::OK),
+        };
+        // Drawn last: it covers cells scrolled under it.
+        let gutter = div()
+            .id("gutter")
+            .absolute()
+            .top_0()
+            .left_0()
+            .w(px(GUTTER as f32))
+            .h_full()
+            .flex()
+            .items_center()
+            .justify_end()
+            .px(px(lengths::S_3))
+            .bg(colours::BG_CHROME.hsla())
+            .border_r_1()
+            .border_color(colours::BORDER)
+            .text_color(colours::FG_SUBTLE)
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
+                    grid.take_focus(window, cx);
+                    let next = grid.selection.click_row(
+                        row,
+                        event.modifiers.shift,
+                        event.modifiers.platform || event.modifiers.control,
+                    );
+                    grid.select(next, cx);
+                }),
+            )
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |grid, event: &MouseDownEvent, window, cx| {
+                    grid.take_focus(window, cx);
+                    if !grid.selection.rows(grid.source.row_count()).contains(&row) {
+                        let next = grid.selection.click_row(row, false, false);
+                        grid.select(next, cx);
+                    }
+                    cx.emit(GridEvent::Menu {
+                        row,
+                        column: 0,
+                        at: event.position,
+                    });
+                }),
+            )
+            .children(edge.map(|colour| {
+                div()
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .h_full()
+                    .w(px(3.0))
+                    .bg(colour.hsla())
+            }))
+            .child(text(self.source.gutter(row)));
+        let line = div()
+            .id(("row", row))
+            .absolute()
+            .left_0()
+            .top(px(y as f32))
+            .w_full()
+            .h(px(row_height() as f32))
+            .border_b_1()
+            .border_color(colours::GRID_LINE);
+        let line = match state {
+            RowState::Deleted => line.bg(colours::ERROR.hsla().opacity(TINT)).line_through(),
+            RowState::Insert => line.bg(colours::OK.hsla().opacity(TINT)).italic(),
+            RowState::Clean | RowState::Edited => line,
+        };
+        let line = line.children(cells).child(mark("grid-gutter-cell", gutter));
+        let test = if state == RowState::Insert {
+            "grid-row-insert"
+        } else {
+            "grid-row"
+        };
+        let name = match state {
+            RowState::Clean => "clean",
+            RowState::Edited => "edited",
+            RowState::Deleted => "deleted",
+            RowState::Insert => "insert",
+        };
+        mark(test, line)
+            .data("row", row.to_string())
+            .data("pending", name)
+            .into_any_element()
+    }
+}

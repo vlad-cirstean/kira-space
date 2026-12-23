@@ -155,9 +155,16 @@ impl RowSource for PageSource {
         }
         Cell {
             text: chunk.prefix(row, CELL_BYTES).into_owned().into(),
-            null: false,
-            masked: false,
+            truncated: chunk.is_truncated(row),
+            ..Cell::default()
         }
+    }
+
+    /// The whole value: a drawn cell holds only a prefix.
+    fn copy_text(&self, row: u64, column: usize) -> Option<String> {
+        let row = usize::try_from(row).ok()?;
+        let chunk = self.page.chunks.get(column)?;
+        (!chunk.is_null(row)).then(|| chunk.text(row).into_owned())
     }
 
     fn kind(&self, column: usize) -> ColumnKind {
