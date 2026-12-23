@@ -44,14 +44,16 @@ mounts `UpdateView` in every window, popup windows included. Web keeps `dialogOp
 Failure: opening the dialog in one window puts a modal and a focus layer over all others.
 Fix: keep status and dismissal shared, move `dialog_open` and `check_requested` into a per-window state.
 
-### I5. Picker popup cannot be closed by a pick or by Escape (group picker)
+### I5. Picker popup stays open after a pick (group picker)
 
-`kira-ui/src/picker/popover.rs:16-68`, `picker/combobox.rs` `Keys::key_down`. Body closure gets no way to close the popup, and
-`PickerPopover` takes no `open` state. `Keys::key_down` captures Escape and stops it even without `on_close`, so
-gpui-component's `Popover` never sees it. Module doc claims both close it.
-Failure: every P961 to P964 picker stays open after a pick; only a click outside closes it.
-Fix: hand the body a close callback, or take `open` and `on_open_change`. Focus the search input on open in same change.
+`kira-ui/src/picker/popover.rs:16-68`. Body closure gets no way to close the popup, and `PickerPopover` takes no `open`
+state. Module doc claims a pick closes it. Proven with a scratch test: option clicked, `on_select` ran, popup still open.
+Failure: every P961 to P964 picker stays open after a pick; user must press Escape or click outside.
+Escape closes at once even with typed text: the popover's own key binding runs before `Keys::key_down`. Web clears the
+text first (`PickerCombobox.vue:93`), and module doc promises "Escape on an empty search".
+Fix: hand the body a close callback, or take `open` and `on_open_change`; let the combobox handle Escape first.
 Web `PickerPopover.vue` also has `disabled`, trigger detail, `align`, `footer`; add what consumers need.
+`tests/ui/widgets/pickers.spec.ts` has no popover case; add pick closes, Escape clears then closes.
 
 ### I6. Menus draw without a surface (group menu)
 
@@ -60,6 +62,7 @@ Root panel is a bare `div`; neither `ContextMenu` nor `kira-core/src/view/menu.r
 Failure: context menu and dropdown rows paint straight over the page behind them. Specs read marks, so they stay green.
 Fix: draw level 0 through `surface()` too. Add a max height with scroll in same change: long menus run off the window (web
 has `max-h` from available height and `overflow-y-auto`).
+Scratch test drew the open menu with one painted quad in the window. `menus.spec.ts` checks no background; add that.
 
 ### I7. Dialog body clips long content (group dialog)
 
@@ -73,6 +76,7 @@ Fix: give the body an id and `overflow_y_scroll`.
 open question. An answer callback may also ask again before a frame draws. `was_open` is keyed by test id
 `confirm-dialog`, so the dialog counts as already open and focus stays on Confirm. The rule "a destructive dialog opens
 on X" is skipped. Failure: key repeat or second Enter confirms the new, possibly destructive question.
+Scratch test: primary question clicked, danger question drawn next, focus still on Confirm, Enter confirmed.
 Fix: number the questions and key the dialog state by that number.
 
 ### I9. Disabled number stepper and read-only textarea stay editable (group forms)
@@ -80,7 +84,8 @@ Fix: number the questions and key the dialog state by that number.
 `kira-ui/src/forms/input.rs:652-667` (`NumberStepper`): `disabled` and `readonly` change only the look; `NumberInput` gets
 neither. `FormTextarea` passes `disabled` but drops `readonly`. `FormInput` passes both.
 Failure: greyed field still takes edits and steps; read-only text can be changed and saved.
-Fix: forward both flags in every `render_box!` caller.
+Scratch test: typing changed disabled `12` to `912` and read-only `keep` to `xkeep`.
+Fix: forward both flags in every `render_box!` caller. `forms.spec.ts` has neither case; add both.
 
 ### I10. Long log lines cannot be read (group log)
 
@@ -168,6 +173,7 @@ comparison fails and the dead session stays listed. Fix: compare by claim id.
 
 `kira-ui/src/panel/tab_strip.rs:104, 241-250`. GPUI's own scroll listener already turns a vertical wheel sideways when only
 x overflows. The custom `on_scroll` then adds the delta again. Fix: drop handler and `wheel_offset`.
+Scratch test: 30 px wheel moved the row 60 px. `tabs.spec.ts` wheel test passes at double speed; assert the distance.
 
 ### M14. Tab strip differs from web in what a user can do (group tabs)
 
@@ -228,6 +234,7 @@ phase that may reopen this file.
 
 `log/follow.rs:31`, `lines.rs:250`. `unseen` is "no lines seen yet". An empty log whose first batch exceeds the viewport
 counts as opening, then sees "not at end" and stops following. No `follow` input or output as web `v-model:follow`.
+`log.spec.ts` never starts empty and has no long line; add both.
 
 ### M24. Log escapes shown raw or misread (group log)
 
@@ -252,6 +259,42 @@ Fix: derive from the test id.
 combobox, find bar, log jump and `kira-core/src/view/update.rs` use the first pair, all else the second. Focus, tooltip and
 disabled rules are kept twice. No requirement is named. Fix: move callers to `controls` and `forms`, delete `widgets.rs`.
 
+### M28. Primary confirm opens without focus on Confirm (group dialog)
+
+`kira-ui/src/overlay/confirm.rs:121`, `controls/press.rs:14`. `focus_for` keys its handle by the id stack of the caller.
+`Confirm::render` calls it outside the dialog surface, the button inside it, so they hold two handles. Initial focus goes to
+a handle no element tracks. Scratch test: focus lands on the dialog, Enter runs nothing. Web focuses the confirm button.
+Fix: pass the handle to the button instead of looking it up twice. `focus_for` doc must state the scope rule.
+
+### M29. Token and vendor pushes run no Rust check (group hooks)
+
+`scripts/hook-scope.sh` `rust_targets`. `packages/theme/src/tokens.css` is read at build by `kira-ui/build.rs:8`; a renamed
+token breaks compile. `apps/kira-space-gpui/vendor/` holds the patched gpui-component. Both print no target, checked by
+running the function. CI runs no Rust check, so a push with only these files is never checked.
+Fix: map `tokens.css` to `kira-ui`, `vendor/` to all crates.
+
+### M30. Token guard refuses correct token use (group hooks)
+
+`scripts/check-tokens.sh:59-61`. Pattern `(rgb|rgba|hsl|hsla)\(` also matches `colours::X.hsla()`. `.bg()` needs that call,
+as `Colour` has no `Into<Fill>`. First view crate outside `kira-ui` that colours anything is refused.
+Fix: do not match the method call without arguments, and add a case for it.
+
+## Weak tests (seeded breaks that stayed green)
+
+Breaks of one crate ran together, then were reverted. A pushed fix for these is a test, not product code.
+
+- T1 (group query, minor). `kira-query/src/hub.rs`: `client::invalidate_all` removed from the lost-events path. No
+  test failed for it; `lost_events_mean_a_snapshot_again` covers only `hydrate`. Plain queries would
+  show stale data after dropped events. Add an open `Query` to that test. Removing `channels::renew` was caught.
+- T2 (group dialog, minor). `kira-core/src/view/confirm.rs:63`: `Tone::Danger` drawn as primary. 108 `kira-core` tests
+  passed. Every destructive question would lose its safe focus and red button. Test the mapping through the drawn host.
+- T3 (group repos, minor). `kira-core/src/repos.rs`: `reload` after a failed reorder removed. Green; list keeps an order
+  the backend refused.
+- T4 (group repos, minor). `kira-core/src/repos.rs` `reload`: sequence check disabled. Green; an older answer can replace
+  a newer list. Same test can hold two calls open and answer in reverse.
+- T5 (group update, minor). `kira-core/src/update.rs:187`: dismissal written under a wrong key. Green; dismissed update
+  returns after every restart. Test write, new `AppUpdate`, `load_dismissed`.
+
 ## Nit
 
 - N1 (group tidy). `kira-app/src/window.rs:373` comment cites a review finding id; `kira-app/src/host.rs:276-279` cites a
@@ -263,3 +306,46 @@ disabled rules are kept twice. No requirement is named. Fix: move callers to `co
   "Jump to latest". Catalog check cannot see them. Make labels required arguments.
 - N5 (group picker). `picker/rank.rs` `match_term`: a label whose lowercase has another byte length ("İ") matches no query.
 - N6 (group tidy). Empty `impl TextPrompt {}`, `impl Menu {}`, `impl EmptyState {}`.
+- N7 (group hooks). `docs/architecture/gpui-testing.md` table "Attributes without a mark field" says `aria-pressed`,
+  `aria-invalid` and `placeholder` are read as `data-*`. `driver/selectors.ts` now maps all three.
+- N8 (group tidy). `examples/terminal/src/view.rs:222`: doc comment of `cell_at` sits on `locked_cell`.
+- N9 (group tidy). `kira-ui/src/lib.rs:8`: `pub mod gallery` has no feature gate, so about 2,250 lines of gallery pages and
+  sample text compile into the production crate.
+- N10 (group tidy). `kira-gallery/src/coverage.rs` matches `{name}(` as a substring: `context_menu(` satisfies `menu(`. Needs
+  a word boundary.
+
+## Close before the freeze
+
+Already parked or in the handover, not counted as new. Freeze makes each one costlier.
+
+- W6. `settings.rs` `patch` returns `false` while a write is pending, so a quick second toggle is lost. `mode.rs` A, B, A
+  leaves the backend at B.
+- W4. Four reorder rules: `scripts.rs` `place_ordered`, `repos.rs` `move_id`, `tabs/store.rs` `move_block`, `kira-ui`
+  `tree/reorder.rs` `move_key`. Overlapping reorders flicker.
+- W3. Still open: `kira-app/src/main.rs:48-49` runs `backend.shutdown()` and exit code 5 after `run()`, which macOS never
+  reaches; `on_app_quit` (`:94`) only flushes `Persisted`.
+- W10. Hourly update poll closes a dialog the user opened by hand for a dismissed target.
+- W12. Fire-and-log write copied in `workspace.rs`, `update.rs`, `file_links.rs`, `external.rs`, `oplog.rs`, `agents.rs`,
+  `git_credential.rs`.
+- Handover gaps still true: no Tab loop in dialogs, no submenu flip, no pointer drag reorder, picker popover without input
+  focus on open, Shift+F10 on a tab unbound, `FrameParts` empty in `Shell`, `operations_visible` and palette command list
+  without a caller, 3 GPUI widget spec failures.
+
+## Nothing found
+
+`kira-i18n`, `kira-css`, `kira-backend` diff, `kira-testhost` diff, `kira-gallery` logic other than N10, `examples/grid`,
+example harness, `specs/compare.ts` and `specs/look` (pure split), lint stamp and lint runner changes, spec lock,
+`check-conventions`, `check-catalog`, dedup baseline (lowered 49 to 30), pre-commit and pre-push stamping, `primitives.md`.
+In `kira-ui`: nav, list keys, tooltip, surface colours, badge, tone, kbd, icon, style, tokens, fonts, marks, save bar.
+Diff holds no Go file.
+
+## Coverage
+
+- Read fully: `kira-backend` diff, `kira-query`, `kira-core`, `kira-app`, `kira-ui` outside `gallery/`, `kira-i18n`,
+  `kira-css`, `kira-gallery`, `kira-testhost` diff, example and harness diffs, scripts, hooks, widget specs, TS driver,
+  architecture docs diffs except `ui-conventions.md`.
+- Sampled: `kira-ui/src/gallery/`, web gallery twin pages, `gallery.json`, `spec-lock.json`, format case tables,
+  `ui-conventions.md`, `DEV_ENVIRONMENT.md` and `WORKING_AGREEMENT.md` diffs.
+- Skipped: running any UI spec; they were read only. `kira-wire` has no change in the diff.
+- Seeded: `kira-query` 2 breaks (1 caught), `kira-core` 4 (0 caught), `kira-ui` 5 scratch tests that prove I5, I6, I8, I9,
+  M13, M28. `kira-app` and `kira-backend` had no seed.
