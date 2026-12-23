@@ -17,7 +17,6 @@ async fn files_follow_the_selection(cx: &mut TestAppContext) {
     fake.on(bridge::GIT_SERVICE_WORKING_DETAIL, |_| {
         Ok(gitrpc::WorkingDetailResult {
             files: vec![FileChange::default()],
-            ..Default::default()
         })
     });
     let working = cx.update(|cx| {

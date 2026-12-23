@@ -2,6 +2,7 @@
 
 // Declared ahead of their first use: Cargo denies an unused dependency.
 
+pub mod change_requests;
 pub mod client;
 pub mod commit_detail;
 pub mod detail;
