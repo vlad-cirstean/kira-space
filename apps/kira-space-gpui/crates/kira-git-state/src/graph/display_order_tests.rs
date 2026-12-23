@@ -86,10 +86,10 @@ fn a_fork_parent_loaded_later_gives_the_one_page_order() {
 
 #[test]
 fn random_children_first_dags_stay_a_permutation_with_parents_below() {
-    let mut seed = 0x2f6e_2b1u32;
+    let mut seed = 0x02f6_e2b1_u32;
     let mut rand = move |below: u32| {
         seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-        (u64::from(seed) * u64::from(below) >> 32) as u32
+        ((u64::from(seed) * u64::from(below)) >> 32) as u32
     };
     for _ in 0..300 {
         let n = 1 + rand(60) as usize;

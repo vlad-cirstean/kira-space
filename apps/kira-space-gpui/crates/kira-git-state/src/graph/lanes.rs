@@ -272,8 +272,13 @@ pub fn layout_append(input: LayoutInput<'_>, frontier: &mut Frontier) -> LayoutC
                 Some(edges.append(row, first as u32, claimed, claimed, color));
         }
 
-        for slot in start + 1..end {
-            let parent = input.parent_rows[slot];
+        for (slot, &parent) in input
+            .parent_rows
+            .iter()
+            .enumerate()
+            .take(end)
+            .skip(start + 1)
+        {
             let lane = state.allocate_lane();
             let color = state.assign_color(lane);
             if parent < 0 {
