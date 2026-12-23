@@ -12,6 +12,7 @@ use super::palette::Palette;
 use super::toasts::Toasts;
 use crate::dialogs::confirm::ConfirmDialog;
 use crate::dialogs::context_menu::ContextMenu;
+use crate::update::UpdateDialog;
 
 /// One window's overlay models. Needs the `Persisted` global: the palette reads its recents.
 #[derive(Clone)]
@@ -21,11 +22,14 @@ pub struct WindowOverlays {
     pub menu: Entity<ContextMenu>,
     pub toasts: Entity<Toasts>,
     pub palette: Entity<Palette>,
+    pub update: Entity<UpdateDialog>,
 }
 
 impl WindowOverlays {
     pub fn new(cx: &mut App) -> Self {
+        let update = super::update::shared(cx);
         Self {
+            update: cx.new(|cx| UpdateDialog::new(update, cx)),
             layers: LayerStack::new(cx),
             confirm: cx.new(|_| ConfirmDialog::default()),
             menu: cx.new(|_| ContextMenu::default()),

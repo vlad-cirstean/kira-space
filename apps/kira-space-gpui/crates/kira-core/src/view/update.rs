@@ -1,9 +1,9 @@
 //! The app update's dialog: checking, up to date, a failed check, ready to install, installing and
-//! a failed install, from [`AppUpdate`].
+//! a failed install, from [`AppUpdate`] and the window's [`UpdateDialog`].
 
 use gpui::{
-    App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, SharedString,
-    Subscription, Window, div,
+    App, AppContext as _, Context, Entity, Global, IntoElement, ParentElement as _, Render,
+    SharedString, Subscription, Window, div,
 };
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::controls::{ButtonVariant, action_button};
@@ -14,9 +14,9 @@ use super::PRODUCT;
 use super::layers::{LayerSlot, LayerStack, follow};
 use crate::stores::Shared;
 use crate::text::t;
-use crate::update::AppUpdate;
+use crate::update::{AppUpdate, UpdateDialog};
 
-/// Where the dialog is, from the update's flags. Order is the web's.
+/// Where the dialog is, from the flags of both. Order is the web's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
     Installing,
@@ -27,14 +27,14 @@ pub enum Step {
     Ready,
 }
 
-pub fn step(update: &AppUpdate) -> Step {
+pub fn step(update: &AppUpdate, dialog: &UpdateDialog) -> Step {
     if update.installing() {
         Step::Installing
-    } else if update.checking() {
+    } else if dialog.checking() {
         Step::Checking
-    } else if update.check_error().is_some() {
+    } else if dialog.check_error().is_some() {
         Step::CheckFailed
-    } else if update.check_requested && !update.available() {
+    } else if dialog.check_requested() && !update.available() {
         Step::UpToDate
     } else if update.install_error().is_some() {
         Step::InstallFailed
@@ -44,7 +44,7 @@ pub fn step(update: &AppUpdate) -> Step {
 }
 
 pub struct UpdateView {
-    update: Entity<AppUpdate>,
+    dialog: Entity<UpdateDialog>,
     layers: Entity<LayerStack>,
     slot: LayerSlot,
     _subscriptions: Vec<Subscription>,
@@ -52,21 +52,21 @@ pub struct UpdateView {
 
 impl UpdateView {
     pub fn new(
-        update: Entity<AppUpdate>,
+        dialog: Entity<UpdateDialog>,
         layers: Entity<LayerStack>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let subscriptions = vec![
-            cx.observe_in(&update, window, |this, update, window, cx| {
-                let open = update.read(cx).dialog_open;
+            cx.observe_in(&dialog, window, |this, dialog, window, cx| {
+                let open = dialog.read(cx).is_open();
                 this.slot.sync(open, &this.layers, window, cx);
                 cx.notify();
             }),
             follow(&layers, cx),
         ];
         Self {
-            update,
+            dialog,
             layers,
             slot: LayerSlot::default(),
             _subscriptions: subscriptions,
@@ -80,12 +80,14 @@ fn line(id: &'static str, message: String) -> impl IntoElement {
 
 impl Render for UpdateView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let state = self.update.read(cx);
-        if !state.dialog_open {
+        let window_dialog = self.dialog.read(cx);
+        if !window_dialog.is_open() {
             return div().into_any_element();
         }
+        let update = window_dialog.update().clone();
+        let state = update.read(cx);
         let app = || ("app", PRODUCT.into());
-        let step = step(state);
+        let step = step(state, window_dialog);
         let (current, target) = (state.current_version().to_owned(), state.target_version());
         let log = state.install_log_path().to_owned();
         let title = t(cx, workbench::UPDATE_DIALOG_TITLE, &[app()]);
@@ -96,7 +98,7 @@ impl Render for UpdateView {
         )
         .size(DialogSize::Sm)
         .top(self.slot.is_top(&self.layers, cx));
-        let later = self.update.clone();
+        let later = self.dialog.clone();
         // Escape and the X mean Later, except while installing.
         if step != Step::Installing {
             view = view.on_close(move |_, cx| later.update(cx, |u, cx| u.later(cx)));
@@ -123,7 +125,7 @@ impl Render for UpdateView {
             Step::CheckFailed => vec![
                 line(
                     "update-dialog-check-error",
-                    state.check_error().unwrap_or_default().to_owned(),
+                    window_dialog.check_error().unwrap_or_default().to_owned(),
                 )
                 .into_any_element(),
             ],
@@ -197,7 +199,7 @@ impl Render for UpdateView {
         for part in body {
             view = view.body(part);
         }
-        let update = self.update.clone();
+        let dialog = self.dialog.clone();
         let button = |id: &'static str, label: SharedString, variant: ButtonVariant| {
             action_button(id).label(label).variant(variant)
         };
@@ -219,7 +221,7 @@ impl Render for UpdateView {
                         t(cx, common::ACTION_RETRY_LABEL, &[]).into(),
                         ButtonVariant::DialogPrimary,
                     )
-                    .on_press(move |_, cx| update.update(cx, |u, cx| u.check_for_updates(cx))),
+                    .on_press(move |_, cx| dialog.update(cx, |d, cx| d.check_for_updates(cx))),
                 );
             }
             Step::Checking | Step::UpToDate => {}
@@ -246,9 +248,13 @@ impl Render for UpdateView {
 /// How often the update status is read.
 const POLL: std::time::Duration = std::time::Duration::from_secs(3600);
 
-/// The app's update state, with its first read and hourly poll started: once, by the first main
-/// window. Later calls return the same entity.
-pub fn ensure_poll(cx: &mut App) -> Entity<AppUpdate> {
+/// Set once the first read and the hourly poll run.
+struct Polling;
+
+impl Global for Polling {}
+
+/// The app's update state: one entity, made on first use. Needs the `Persisted` global.
+pub fn shared(cx: &mut App) -> Entity<AppUpdate> {
     if let Some(update) = Shared::try_get(cx) {
         return update;
     }
@@ -257,8 +263,18 @@ pub fn ensure_poll(cx: &mut App) -> Entity<AppUpdate> {
         update.load_dismissed(cx);
         update
     });
-    update.update(cx, |update, cx| update.refresh_status(cx));
     Shared::install(update.clone(), cx);
+    update
+}
+
+/// [`shared`], with its first read and hourly poll started: once, by the first main window.
+pub fn ensure_poll(cx: &mut App) -> Entity<AppUpdate> {
+    let update = shared(cx);
+    if cx.has_global::<Polling>() {
+        return update;
+    }
+    cx.set_global(Polling);
+    update.update(cx, |update, cx| update.refresh_status(cx));
     let polled = update.clone();
     cx.spawn(async move |cx| {
         loop {

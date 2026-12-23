@@ -338,9 +338,10 @@ impl Shell {
             let toasts = overlays.toasts.clone();
             cx.new(|cx| ToastHost::new(toasts, cx))
         };
+        update::ensure_poll(cx);
         let update = {
-            let (update, layers) = (update::ensure_poll(cx), overlays.layers.clone());
-            cx.new(|cx| UpdateView::new(update, layers, window, cx))
+            let (dialog, layers) = (overlays.update.clone(), overlays.layers.clone());
+            cx.new(|cx| UpdateView::new(dialog, layers, window, cx))
         };
         vec![
             confirm.into(),

@@ -1,6 +1,9 @@
-//! The app update: the polled status, the dialog, the one popup per new target, and app info.
+//! The app update: the polled status, each window's dialog, the one popup per new target, and
+//! app info.
 
-use gpui::{App, Context};
+use std::collections::HashSet;
+
+use gpui::{App, Context, Entity, EntityId, EventEmitter, Subscription};
 use kira_backend::CallError;
 use kira_query::client;
 use kira_wire::bridge::{
@@ -27,16 +30,21 @@ pub enum Popup {
     CloseDialog,
 }
 
+/// What every window shares: the status, the dismissed target and the one install.
 #[derive(Default)]
 pub struct AppUpdate {
     /// The last good status; a failed poll keeps it.
     status: Option<UpdateStatus>,
-    pub dialog_open: bool,
-    pub check_requested: bool,
     dismissed: String,
     install: AsyncAction,
-    check: AsyncAction,
+    /// The windows whose dialog is open: no popup while one shows the update.
+    showing: HashSet<EntityId>,
 }
+
+/// The target is dismissed: every window closes its dialog.
+pub struct CloseDialogs;
+
+impl EventEmitter<CloseDialogs> for AppUpdate {}
 
 impl AppUpdate {
     pub fn load_dismissed(&mut self, cx: &App) {
@@ -86,14 +94,6 @@ impl AppUpdate {
         }
     }
 
-    pub fn checking(&self) -> bool {
-        self.check.pending()
-    }
-
-    pub fn check_error(&self) -> Option<&str> {
-        self.check.error()
-    }
-
     /// One popup per new target, in one window; skipped while installing so the dialog stays.
     /// Call when the status or the dismissal changes.
     pub fn popup(&self) -> Popup {
@@ -101,7 +101,7 @@ impl AppUpdate {
             return Popup::None;
         }
         let target = self.target_version();
-        if self.available() && target != self.dismissed && !self.dialog_open {
+        if self.available() && target != self.dismissed && self.showing.is_empty() {
             Popup::Raise(target.to_owned())
         } else if self.dismissed == target {
             Popup::CloseDialog
@@ -116,7 +116,7 @@ impl AppUpdate {
         match self.popup() {
             Popup::None => {}
             Popup::CloseDialog => {
-                self.dialog_open = false;
+                cx.emit(CloseDialogs);
                 cx.notify();
             }
             Popup::Raise(target) => fire(
@@ -147,43 +147,10 @@ impl AppUpdate {
         .detach();
     }
 
-    pub fn open_dialog(&mut self, cx: &mut Context<Self>) {
-        self.check.reset();
-        self.dialog_open = true;
-        cx.notify();
-    }
-
-    /// Asks for a fresh check and shows its outcome in the dialog.
-    pub fn check_for_updates(&mut self, cx: &mut Context<Self>) {
-        if self.installing() {
-            return;
-        }
-        self.check_requested = true;
-        self.dialog_open = true;
-        let call = client::call(UPDATE_SERVICE_CHECK, [], cx);
-        self.check.run(
-            cx,
-            |this: &mut Self| &mut this.check,
-            async move { call.wait().await },
-            |status, this, _| this.set_status(status),
-        );
-    }
-
-    /// Closes the dialog; with an update pending, silences this target everywhere.
-    pub fn later(&mut self, cx: &mut Context<Self>) {
-        if self.installing() {
-            return;
-        }
-        self.check.reset();
-        if !self.available() {
-            self.dialog_open = false;
-            self.check_requested = false;
-            cx.notify();
-            return;
-        }
+    /// Silences the current target and closes every window's dialog.
+    fn dismiss(&mut self, cx: &mut Context<Self>) {
         let target = self.target_version().to_owned();
         self.dismissed.clone_from(&target);
-        self.dialog_open = false;
         if let Err(error) = Persisted::write(DISMISSED_KEY, &self.dismissed, cx) {
             log::warn("appUpdate", "cannot save dismissal", Some(&error));
         }
@@ -195,16 +162,19 @@ impl AppUpdate {
             },),
             cx,
         );
+        cx.emit(CloseDialogs);
         cx.notify();
     }
 
     /// A successful install quits this process shortly after it replies.
     pub fn install(&mut self, cx: &mut Context<Self>) {
-        let call = client::call(UPDATE_SERVICE_INSTALL_UPDATE, [], cx);
         self.install.run(
             cx,
             |this: &mut Self| &mut this.install,
-            async move { call.wait().await },
+            |cx| {
+                let call = client::call(UPDATE_SERVICE_INSTALL_UPDATE, [], cx);
+                async move { call.wait().await }
+            },
             |(), _, _| {},
         );
     }
@@ -226,6 +196,115 @@ fn fire<A: serde::Serialize, R: serde::de::DeserializeOwned + 'static>(
         }
     })
     .detach();
+}
+
+/// One window's update dialog.
+pub struct UpdateDialog {
+    update: Entity<AppUpdate>,
+    open: bool,
+    /// The user asked for a check: an up-to-date answer is then worth showing.
+    check_requested: bool,
+    check: AsyncAction,
+    _subscriptions: [Subscription; 3],
+}
+
+impl UpdateDialog {
+    pub fn new(update: Entity<AppUpdate>, cx: &mut Context<Self>) -> Self {
+        let id = cx.entity_id();
+        let shared = update.downgrade();
+        let subscriptions = [
+            cx.observe(&update, |_, _, cx| cx.notify()),
+            cx.subscribe(&update, |this: &mut Self, _, _: &CloseDialogs, cx| {
+                this.show(false, cx);
+            }),
+            cx.on_release(move |_, cx| {
+                shared.update(cx, |u, _| u.showing.remove(&id)).ok();
+            }),
+        ];
+        Self {
+            update,
+            open: false,
+            check_requested: false,
+            check: AsyncAction::default(),
+            _subscriptions: subscriptions,
+        }
+    }
+
+    pub fn update(&self) -> &Entity<AppUpdate> {
+        &self.update
+    }
+
+    pub fn is_open(&self) -> bool {
+        self.open
+    }
+
+    pub fn check_requested(&self) -> bool {
+        self.check_requested
+    }
+
+    pub fn checking(&self) -> bool {
+        self.check.pending()
+    }
+
+    pub fn check_error(&self) -> Option<&str> {
+        self.check.error()
+    }
+
+    fn show(&mut self, open: bool, cx: &mut Context<Self>) {
+        self.open = open;
+        let id = cx.entity_id();
+        self.update.update(cx, |u, _| {
+            if open {
+                u.showing.insert(id);
+            } else {
+                u.showing.remove(&id);
+            }
+        });
+        cx.notify();
+    }
+
+    pub fn open_dialog(&mut self, cx: &mut Context<Self>) {
+        self.check.reset();
+        self.show(true, cx);
+    }
+
+    /// Asks for a fresh check and shows its outcome in the dialog.
+    pub fn check_for_updates(&mut self, cx: &mut Context<Self>) {
+        if self.update.read(cx).installing() {
+            return;
+        }
+        self.check_requested = true;
+        self.show(true, cx);
+        self.check.run(
+            cx,
+            |this: &mut Self| &mut this.check,
+            |cx| {
+                let call = client::call(UPDATE_SERVICE_CHECK, [], cx);
+                async move { call.wait().await }
+            },
+            |status, this, cx| {
+                this.update.update(cx, |u, cx| {
+                    u.set_status(status);
+                    cx.notify();
+                });
+            },
+        );
+    }
+
+    /// Closes the dialog; with an update pending, silences this target everywhere.
+    pub fn later(&mut self, cx: &mut Context<Self>) {
+        if self.update.read(cx).installing() {
+            return;
+        }
+        self.check.reset();
+        let available = self.update.read(cx).available();
+        self.show(false, cx);
+        if available {
+            self.update.update(cx, AppUpdate::dismiss);
+        } else {
+            self.check_requested = false;
+        }
+    }
 }
 
 /// Build and runtime info for About.
@@ -253,7 +332,42 @@ impl AppInfoState {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+    use std::rc::Rc;
+
+    use gpui::{AppContext as _, TestAppContext};
+    use kira_backend::fake::Fake;
+
     use super::*;
+    use crate::persisted::MemoryStorage;
+
+    #[gpui::test]
+    fn a_dismissal_closes_its_dialogs_only_and_outlives_the_app(cx: &mut TestAppContext) {
+        let fake = Fake::new();
+        fake.answer_later();
+        let (update, first, second) = cx.update(|cx| {
+            crate::testing::install_backend(&fake, cx);
+            cx.set_global(Persisted(Rc::new(MemoryStorage::new(BTreeMap::new()))));
+            let update = cx.new(|_| with(true, "1.2.0", ""));
+            let first = cx.new(|cx| UpdateDialog::new(update.clone(), cx));
+            let second = cx.new(|cx| UpdateDialog::new(update.clone(), cx));
+            (update, first, second)
+        });
+        first.update(cx, UpdateDialog::open_dialog);
+        assert!(!second.read_with(cx, |d, _| d.is_open()), "one window only");
+        assert_eq!(update.read_with(cx, |u, _| u.popup()), Popup::None);
+        second.update(cx, UpdateDialog::open_dialog);
+        second.update(cx, UpdateDialog::later);
+        cx.run_until_parked();
+        assert!(
+            !first.read_with(cx, |d, _| d.is_open()),
+            "Later in one closes all"
+        );
+
+        let mut restarted = with(true, "1.2.0", "");
+        cx.update(|cx| restarted.load_dismissed(cx));
+        assert_eq!(restarted.popup(), Popup::CloseDialog);
+    }
 
     fn with(available: bool, target: &str, dismissed: &str) -> AppUpdate {
         let mut update = AppUpdate::default();
@@ -280,7 +394,7 @@ mod tests {
         assert_eq!(with(true, "1.2.0", "1.2.0").popup(), Popup::CloseDialog);
         assert_eq!(with(false, "1.2.0", "1.0.0").popup(), Popup::None);
         let mut open = with(true, "1.2.0", "");
-        open.dialog_open = true;
+        open.showing.insert(EntityId::from(1u64));
         assert_eq!(open.popup(), Popup::None);
     }
 
