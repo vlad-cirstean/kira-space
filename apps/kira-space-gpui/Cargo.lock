@@ -3838,6 +3838,7 @@ dependencies = [
  "kira-backend",
  "kira-i18n",
  "kira-query",
+ "kira-ui",
  "kira-wire",
  "serde",
  "serde_json",
