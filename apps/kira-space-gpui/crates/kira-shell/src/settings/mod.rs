@@ -1,0 +1,334 @@
+//! The settings dialog of one window: the section list, the panes every slice contributes, and the
+//! footer that saves the draft once.
+
+mod about;
+mod agent;
+mod draft;
+
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use gpui::{
+    AnyElement, AnyView, App, AppContext as _, BorrowAppContext as _, Context, Entity, Global,
+    IntoElement, ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
+    px,
+};
+use kira_core::behaviour::action::AsyncAction;
+use kira_core::settings::{SECTIONS, SettingsDialog, SettingsStore};
+use kira_core::slices::{Contributions, SettingsDraft, SettingsPane};
+use kira_core::text::t;
+use kira_core::view::layers::{LayerSlot, LayerStack, follow};
+use kira_core::view::overlays::OverlayRegistry;
+use kira_i18n::messages::catalog::{common, llm_prompts, space, studio};
+use kira_query::client;
+use kira_query::hub;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::mark::{mark, text};
+use kira_ui::overlay::{DialogSize, dialog};
+use kira_ui::panel::{SettingsEntry, settings_frame};
+use kira_ui::tokens::{colours, lengths};
+use kira_wire::bridge::{SETTINGS_SERVICE_SET, SettingsSetArgs};
+use kira_wire::channels::MENU_OPEN_SETTINGS;
+use kira_wire::model::Settings;
+
+/// The panes of this slice.
+pub(crate) fn panes() -> Vec<SettingsPane> {
+    vec![
+        SettingsPane {
+            section: "Agent",
+            order: 0,
+            view: Rc::new(|draft, window, cx| {
+                cx.new(|cx| agent::AgentPane::new(draft, window, cx)).into()
+            }),
+        },
+        SettingsPane {
+            section: "About",
+            order: 0,
+            view: Rc::new(|_, _, cx| cx.new(about::AboutPane::new).into()),
+        },
+    ]
+}
+
+#[derive(Default)]
+struct Windows(HashMap<String, Entity<SettingsDialog>>);
+
+impl Global for Windows {}
+
+/// The dialog model of one window: what opens it, at a section or not.
+pub fn settings_dialog(window_key: &str, cx: &mut App) -> Entity<SettingsDialog> {
+    if let Some(found) = cx.try_global::<Windows>().and_then(|w| w.0.get(window_key)) {
+        return found.clone();
+    }
+    let model = cx.new(|_| SettingsDialog::default());
+    cx.default_global::<Windows>();
+    cx.update_global(|windows: &mut Windows, _| {
+        windows.0.insert(window_key.to_owned(), model.clone());
+    });
+    model
+}
+
+pub(crate) fn muted(value: String) -> impl IntoElement {
+    div()
+        .text_color(colours::FG_MUTED.hsla())
+        .child(text(value))
+}
+
+/// The button that puts one setting back to its default.
+pub(crate) fn reset_button(
+    testid: String,
+    at_default: bool,
+    cx: &App,
+    reset: impl Fn(&mut Window, &mut App) + 'static,
+) -> impl IntoElement {
+    action_button(testid)
+        .label(t(cx, common::ACTION_RESET_TO_DEFAULT_LABEL, &[]))
+        .icon("discard")
+        .variant(ButtonVariant::Ghost)
+        .size(ButtonSize::KiraIcon)
+        .disabled(at_default)
+        .on_press(reset)
+}
+
+fn section_label(section: &str, cx: &App) -> String {
+    let message = match section {
+        "Appearance" => common::APPEARANCE_LABEL,
+        "Git" => common::MODULE_GIT_LABEL,
+        "Shared config" => space::SETTINGS_NAV_SHARED_CONFIG_LABEL,
+        "CLI tools" => space::SETTINGS_NAV_CLI_TOOLS_LABEL,
+        "File types" => space::SETTINGS_NAV_FILE_TYPES_LABEL,
+        "Capture" => space::SETTINGS_NAV_CAPTURE_LABEL,
+        "Mobile access" => space::SETTINGS_NAV_MOBILE_ACCESS_LABEL,
+        "Hosts" => space::SETTINGS_NAV_HOSTS_LABEL,
+        "Data" => studio::SETTINGS_NAV_DATA_LABEL,
+        "Cache" => studio::SETTINGS_NAV_CACHE_LABEL,
+        "Api" => studio::MODE_API_LABEL,
+        "Studio MCP" => common::MODULE_STUDIO_MCP_LABEL,
+        "Studio MCP connections" => common::MODULE_CONNECTIONS_LABEL,
+        "Studio MCP scripts" => common::MODULE_SCRIPTS_LABEL,
+        "Studio MCP exec" => studio::SETTINGS_NAV_STUDIO_MCP_EXEC_LABEL,
+        "Studio MCP variables" => common::TEMPORARY_VARIABLES_LABEL,
+        "Prompts" => llm_prompts::NAV_LABEL,
+        "Advanced" => common::ADVANCED_LABEL,
+        "About" => space::SETTINGS_NAV_ABOUT_LABEL,
+        // The agent's product name is the label; its own pane shows it.
+        other => return other.to_owned(),
+    };
+    t(cx, message, &[])
+}
+
+/// One open dialog: its draft lives as long as it.
+struct SettingsView {
+    model: Entity<SettingsDialog>,
+    draft: Entity<SettingsDraft>,
+    /// The settings the dialog opened on.
+    base: Settings,
+    section: &'static str,
+    panes: Vec<(&'static str, AnyView)>,
+    saving: AsyncAction,
+    top: bool,
+    _subscription: Subscription,
+}
+
+impl SettingsView {
+    fn new(model: Entity<SettingsDialog>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let linked = model.update(cx, |m, _| m.take_section());
+        let draft = cx.new(|_| SettingsDraft::default());
+        let mut contributed = cx.global::<Contributions>().settings_panes.clone();
+        contributed.sort_by_key(|p| p.order);
+        let panes = contributed
+            .iter()
+            .map(|p| (p.section, (p.view)(draft.clone(), window, cx)))
+            .collect();
+        let subscription = cx.observe(&draft, |_, _, cx| cx.notify());
+        Self {
+            model,
+            draft,
+            base: SettingsStore::get(cx),
+            section: linked.unwrap_or(SECTIONS[0]),
+            panes,
+            saving: AsyncAction::default(),
+            top: true,
+            _subscription: subscription,
+        }
+    }
+
+    fn close(&mut self, cx: &mut Context<Self>) {
+        self.model.update(cx, |m, cx| m.close(cx));
+    }
+
+    fn save(&mut self, cx: &mut Context<Self>) {
+        let Some(patch) = draft::pending(&self.draft.read(cx).patch, &self.base) else {
+            self.close(cx);
+            return;
+        };
+        let call = client::call(SETTINGS_SERVICE_SET, (SettingsSetArgs { patch },), cx);
+        self.saving.run(
+            cx,
+            |this| &mut this.saving,
+            move |_| async move { call.wait().await.map(|_| ()) },
+            |(), this, cx| this.close(cx),
+        );
+    }
+
+    fn nav(&self, cx: &mut Context<Self>) -> AnyElement {
+        let entries = SECTIONS
+            .iter()
+            .map(|section| SettingsEntry {
+                id: SharedString::new_static(section),
+                label: section_label(section, cx).into(),
+                depth: usize::from(section.starts_with("Studio MCP ")),
+            })
+            .collect();
+        let weak = cx.weak_entity();
+        let content = div()
+            .flex()
+            .flex_col()
+            .gap(px(lengths::S_3))
+            .p(px(lengths::S_3))
+            .children(
+                self.panes
+                    .iter()
+                    .filter(|(section, _)| *section == self.section)
+                    .map(|(_, view)| view.clone()),
+            );
+        settings_frame("settings", entries, self.section)
+            .content(content)
+            .on_select(move |id, _, cx| {
+                let Some(section) = SECTIONS.iter().copied().find(|s| *s == id) else {
+                    return;
+                };
+                weak.update(cx, |this, cx| {
+                    this.section = section;
+                    cx.notify();
+                })
+                .ok();
+            })
+            .into_any_element()
+    }
+}
+
+impl Render for SettingsView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let dirty = draft::pending(&self.draft.read(cx).patch, &self.base).is_some();
+        let status = match self.saving.error() {
+            Some(error) => mark(
+                "settings-save-error",
+                div()
+                    .flex_1()
+                    .text_color(colours::ERROR.hsla())
+                    .child(text(error.to_owned())),
+            ),
+            None => mark(
+                "settings-footer-status",
+                div().flex_1().child(text(if dirty {
+                    t(cx, common::STATE_UNSAVED_CHANGES_STATUS, &[])
+                } else {
+                    String::new()
+                })),
+            ),
+        };
+        let weak = cx.weak_entity();
+        let close = move |_: &mut Window, cx: &mut App| {
+            weak.update(cx, |this, cx| this.close(cx)).ok();
+        };
+        let weak = cx.weak_entity();
+        let save = move |_: &mut Window, cx: &mut App| {
+            weak.update(cx, |this, cx| this.save(cx)).ok();
+        };
+        let cancel = close.clone();
+        dialog(
+            "settings-dialog",
+            t(cx, common::MODULE_SETTINGS_LABEL, &[]),
+            t(cx, common::ACTION_CLOSE_LABEL, &[]),
+        )
+        .size(DialogSize::Xxl)
+        .fixed_height(true)
+        .dirty(dirty)
+        .top(self.top)
+        .on_close(close)
+        .body(self.nav(cx))
+        .footer(status)
+        .footer(
+            action_button("settings-cancel")
+                .label(t(cx, common::ACTION_CANCEL_LABEL, &[]))
+                .variant(ButtonVariant::Dialog)
+                .size(ButtonSize::KiraLg)
+                .on_press(cancel),
+        )
+        .footer(
+            action_button("settings-save")
+                .label(t(cx, common::ACTION_SAVE_LABEL, &[]))
+                .variant(ButtonVariant::DialogPrimary)
+                .size(ButtonSize::KiraLg)
+                .disabled(self.saving.pending())
+                .on_press(save),
+        )
+    }
+}
+
+/// Holds the window's dialog while it is open, and opens it from the application menu.
+pub(crate) struct SettingsHost {
+    view: Option<Entity<SettingsView>>,
+    layer: LayerSlot,
+    layers: Option<Entity<LayerStack>>,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl SettingsHost {
+    pub(crate) fn new(window_key: &str, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let model = settings_dialog(window_key, cx);
+        let handle = window.window_handle();
+        let layers = OverlayRegistry::of(handle.window_id(), cx).map(|o| o.layers);
+        let mut subscriptions = vec![cx.observe_in(&model, window, Self::sync)];
+        if let Some(layers) = &layers {
+            subscriptions.push(follow(layers, cx));
+        }
+        let (key, opened) = (window_key.to_owned(), model.clone());
+        subscriptions.push(hub::subscribe(MENU_OPEN_SETTINGS, cx, move |push, cx| {
+            let ours = match &push.window {
+                Some(window) => *window == key,
+                None => cx.active_window() == Some(handle),
+            };
+            if ours {
+                opened.update(cx, |m, cx| m.open(cx));
+            }
+        }));
+        Self {
+            view: None,
+            layer: LayerSlot::default(),
+            layers,
+            _subscriptions: subscriptions,
+        }
+    }
+
+    fn sync(&mut self, model: Entity<SettingsDialog>, window: &mut Window, cx: &mut Context<Self>) {
+        match (model.read(cx).is_open(), self.view.is_some()) {
+            (true, false) => {
+                self.view = Some(cx.new(|cx| SettingsView::new(model, window, cx)));
+            }
+            (false, true) => self.view = None,
+            _ => {}
+        }
+        if let Some(layers) = &self.layers {
+            self.layer.sync(self.view.is_some(), layers, window, cx);
+        }
+        cx.notify();
+    }
+}
+
+impl Render for SettingsHost {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let top = self
+            .layers
+            .as_ref()
+            .is_some_and(|layers| self.layer.is_top(layers, cx));
+        // The dialog is the root: its absolute scrim would clip to nothing in a wrapping box.
+        match &self.view {
+            Some(view) => {
+                view.update(cx, |v, _| v.top = top);
+                view.clone().into_any_element()
+            }
+            None => gpui::Empty.into_any_element(),
+        }
+    }
+}
