@@ -1046,7 +1046,9 @@ test('P195 — a reload with very different data keeps the settled column widths
   await row.dblclick();
 
   const header = page.locator('[data-testid="grid-header-cell"][data-column="product_id"]');
-  await expect(header).toBeVisible();
+  // Table metadata arrives after the first rows and rebuilds the headers with their key badges; a
+  // width read before that comes from the replaced node.
+  await expect(header).toContainText('FK');
   const widthBefore = await header.evaluate((el) => el.getBoundingClientRect().width);
 
   await page.click('[data-testid="page-size-1000"]');
