@@ -17,7 +17,7 @@ pub use clipboard::{
     rows_to_insert, rows_to_json, rows_to_tsv, tsv_field,
 };
 pub use selection::{Pos, Selection};
-pub use view::{GridView, drawn};
+pub use view::{GridMarks, GridView, drawn};
 
 use gpui::{Pixels, Point, SharedString};
 

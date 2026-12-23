@@ -81,7 +81,7 @@ impl GridView {
                     .h_full();
                 let key = columns[column].key.clone();
                 cells.push(
-                    mark("grid-header-cell", cell)
+                    mark(self.marks.header, cell)
                         .data("column", key)
                         .into_any_element(),
                 );
@@ -223,7 +223,7 @@ impl GridView {
         } else {
             cell
         };
-        mark("grid-header-cell", cell)
+        mark(self.marks.header, cell)
             .data("column", meta.key.clone())
             .dragging(dragged.is_some_and(|d| d.from == column))
             .into_any_element()

@@ -13,7 +13,7 @@ use kira_ui::{KiraStyle as _, Truncate, icon, mark, text};
 
 use crate::selection::Pos;
 use crate::selection::Selection;
-use crate::view::{GUTTER, GridView, drawn, row_height};
+use crate::view::{GUTTER, GridMarks, GridView, drawn, row_height};
 use crate::{ColumnKind, GridEvent, Match, NavKind, RowState};
 
 impl GridView {
@@ -37,7 +37,7 @@ impl GridView {
                 .border_1()
                 .border_color(colours::FOCUS)
                 .child(div().size_full().child(editor));
-            return mark(cell_mark(state), host)
+            return mark(cell_mark(self.marks, state), host)
                 .data("column", meta.key.clone())
                 .selected(true)
                 .into_any_element();
@@ -150,8 +150,9 @@ impl GridView {
             Some(tint) => cell.bg(tint),
             None => cell,
         };
-        let cell = mark(cell_mark(state), cell)
+        let cell = mark(cell_mark(self.marks, state), cell)
             .data("column", meta.key.clone())
+            .data("col-index", at.column.to_string())
             .selected(selected)
             .masked(value.masked)
             .flag("active", head)
@@ -251,11 +252,11 @@ impl GridView {
             RowState::Insert => line.bg(tint(colours::OK, TINT)).italic(),
             RowState::Clean | RowState::Edited => line,
         };
-        let line = line.children(cells).child(mark("grid-gutter-cell", gutter));
+        let line = line.children(cells).child(mark(self.marks.gutter, gutter));
         let test = if state == RowState::Insert {
             "grid-row-insert"
         } else {
-            "grid-row"
+            self.marks.row
         };
         let name = match state {
             RowState::Clean => "clean",
@@ -273,11 +274,11 @@ impl GridView {
     }
 }
 
-fn cell_mark(state: RowState) -> &'static str {
+fn cell_mark(marks: GridMarks, state: RowState) -> &'static str {
     if state == RowState::Insert {
         "grid-cell-insert"
     } else {
-        "grid-cell"
+        marks.cell
     }
 }
 

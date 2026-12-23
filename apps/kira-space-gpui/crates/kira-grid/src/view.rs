@@ -42,8 +42,33 @@ pub(crate) struct Drag {
     pub(crate) moved: bool,
 }
 
+/// The names a grid's rows and cells are marked with; a driver tells two grids apart by them.
+#[derive(Clone, Copy)]
+pub struct GridMarks {
+    pub(crate) row: &'static str,
+    pub(crate) cell: &'static str,
+    pub(crate) header: &'static str,
+    pub(crate) gutter: &'static str,
+}
+
+impl GridMarks {
+    pub const DATA: Self = Self {
+        row: "grid-row",
+        cell: "grid-cell",
+        header: "grid-header-cell",
+        gutter: "grid-gutter-cell",
+    };
+    pub const CONSOLE_RESULT: Self = Self {
+        row: "console-result-row",
+        cell: "console-result-cell",
+        header: "console-result-header-cell",
+        gutter: "console-result-gutter-cell",
+    };
+}
+
 /// The grid over one row source.
 pub struct GridView {
+    pub(crate) marks: GridMarks,
     pub(crate) source: Rc<dyn RowSource>,
     pub(crate) widths: Vec<f64>,
     /// Widths the user dragged, by column key: they outlive a reload.
@@ -105,6 +130,7 @@ impl GridView {
     pub fn new(source: Rc<dyn RowSource>) -> Self {
         let widths = measured(source.as_ref());
         Self {
+            marks: GridMarks::DATA,
             source,
             widths,
             dragged: HashMap::new(),
@@ -120,6 +146,12 @@ impl GridView {
             coloured: true,
             focus: None,
         }
+    }
+
+    #[must_use]
+    pub fn with_marks(mut self, marks: GridMarks) -> Self {
+        self.marks = marks;
+        self
     }
 
     /// The widths the user set, by column key.
