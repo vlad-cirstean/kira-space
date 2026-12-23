@@ -6,15 +6,18 @@ use std::cell::RefCell;
 use std::ops::Range;
 use std::rc::Rc;
 
+use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, ElementId, Entity, FocusHandle, InteractiveElement as _, IntoElement,
-    KeyDownEvent, MouseButton, ParentElement as _, Pixels, Point, RenderOnce, Role, ScrollStrategy,
-    SharedString, StatefulInteractiveElement as _, Styled as _, UniformListScrollHandle, Window,
-    div, point, px, uniform_list,
+    AnyElement, App, AppContext as _, Context, ElementId, Entity, FocusHandle,
+    InteractiveElement as _, IntoElement, KeyDownEvent, MouseButton, ParentElement as _, Pixels,
+    Point, RenderOnce, Role, ScrollStrategy, SharedString, StatefulInteractiveElement as _,
+    Styled as _, UniformListScrollHandle, Window, div, point, px, uniform_list,
 };
 
 use super::keys::{NavAction, NavRow, Typeahead, navigate};
 use crate::mark::{Widget, mark};
+use crate::style::{KiraStyle as _, TextSize};
+use crate::tokens::{colours, lengths};
 
 /// What the keys and the marks read of one row.
 #[derive(Clone, Debug)]
@@ -144,6 +147,27 @@ struct ListState {
     visible: Range<usize>,
 }
 
+/// A row under the pointer; only its own list takes it.
+#[derive(Clone)]
+struct DraggedRow {
+    list: SharedString,
+    index: usize,
+    key: SharedString,
+    label: SharedString,
+}
+
+impl gpui::Render for DraggedRow {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .px(px(lengths::S_4))
+            .h(px(lengths::H_MD))
+            .bg(colours::BG_ELEVATED.hsla())
+            .text_color(colours::FG.hsla())
+            .text_scale(TextSize::Md)
+            .child(self.label.clone())
+    }
+}
+
 #[derive(IntoElement)]
 pub struct VirtualList {
     testid: SharedString,
@@ -239,7 +263,7 @@ impl VirtualList {
         self
     }
 
-    /// Alt+Up and Alt+Down: `(from, to)`, both row indices.
+    /// Alt+Up, Alt+Down and a drag of one row onto another: `(from, to)`, both row indices.
     #[must_use]
     pub fn on_reorder(mut self, f: impl Fn(usize, usize, &mut Window, &mut App) + 'static) -> Self {
         self.on_reorder = Some(Rc::new(f));
@@ -310,6 +334,7 @@ impl RenderOnce for VirtualList {
             };
             let (on_menu, on_visible) = (self.on_menu.clone(), self.on_visible.clone());
             let row_height = self.row_height;
+            let (on_reorder, testid) = (self.on_reorder.clone(), self.testid.clone());
             uniform_list(
                 ElementId::from((id.clone(), "rows")),
                 rows.len(),
@@ -338,6 +363,17 @@ impl RenderOnce for VirtualList {
                             let (report, menu) = (report.clone(), on_menu.clone());
                             let menu_state = (state.clone(), focus.clone(), key.clone());
                             let menu_report = report.clone();
+                            let drag = on_reorder.clone().filter(|_| !disabled).map(|f| {
+                                let row = &rows[index];
+                                let dragged = DraggedRow {
+                                    list: testid.clone(),
+                                    index,
+                                    key: row.key.clone(),
+                                    label: row.label.clone().unwrap_or_else(|| row.key.clone()),
+                                };
+                                (f, dragged)
+                            });
+                            let dropped = (state.clone(), report.clone(), testid.clone());
                             div()
                                 .id(ElementId::from((SharedString::from("row"), index)))
                                 .h(row_height)
@@ -374,6 +410,25 @@ impl RenderOnce for VirtualList {
                                     cx.stop_propagation();
                                 })
                                 .child(body)
+                                .when_some(drag, |row, (moved, dragged)| {
+                                    let (state, report, list) = dropped;
+                                    row.on_drag(dragged, |dragged, _, _, cx| {
+                                        cx.new(|_| dragged.clone())
+                                    })
+                                    .on_drop(
+                                        move |from: &DraggedRow, window, cx| {
+                                            if from.list != list || from.index == index {
+                                                return;
+                                            }
+                                            report.active(&from.key, window, cx);
+                                            state.update(cx, |s, cx| {
+                                                s.active = Some(from.key.clone());
+                                                cx.notify();
+                                            });
+                                            moved(from.index, index, window, cx);
+                                        },
+                                    )
+                                })
                         })
                         .collect()
                 },
@@ -475,7 +530,7 @@ impl KeyContext {
                 let bounds = handle.bounds();
                 let below = self.row_height * (index + 1) as f32 + handle.offset().y;
                 point(
-                    bounds.left() + px(crate::tokens::lengths::S_5),
+                    bounds.left() + px(lengths::S_5),
                     (bounds.top() + below).clamp(bounds.top(), bounds.bottom()),
                 )
             };

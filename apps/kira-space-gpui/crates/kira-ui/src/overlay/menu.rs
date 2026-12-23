@@ -11,11 +11,14 @@
 //!
 //! A submenu opens to the right of its row and does not flip at the window edge.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Entity, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
-    Pixels, Point, RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled,
-    Toggled, Window, anchored, deferred, div, px,
+    Pixels, Point, RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled, Toggled, Window, anchored, canvas, deferred, div, point, px,
 };
 
 use crate::icon::icon;
@@ -261,6 +264,8 @@ pub struct MenuState {
     open: Vec<usize>,
     /// The highlighted row of the deepest open level.
     cursor: Option<usize>,
+    /// A key moved the highlight: the next draw scrolls it into view.
+    reveal: bool,
 }
 
 impl MenuState {
@@ -360,6 +365,7 @@ impl MenuState {
 
     /// The pointer moved onto row `at` of level `depth`.
     fn hover(&mut self, root: &[MenuEntry], depth: usize, at: usize) {
+        self.reveal = false;
         if self.highlight(depth) == Some(at) && self.open.len() > depth {
             return;
         }
@@ -399,6 +405,9 @@ setters!(Menu {
 
 #[derive(Clone)]
 struct Ctx {
+    scrolls: Scrolls,
+    /// Level and row to bring into view in this draw.
+    reveal: Option<(usize, usize)>,
     testid: SharedString,
     items: std::rc::Rc<Vec<MenuEntry>>,
     state: Entity<MenuState>,
@@ -418,6 +427,44 @@ const SUB_OFFSET: f32 = 2.0;
 const MENU_MIN_WIDTH: f32 = 192.0;
 const SWATCH: f32 = 10.0;
 
+/// The scroll position of each open level.
+#[derive(Clone, Default)]
+struct Scrolls(Rc<RefCell<Vec<ScrollHandle>>>);
+
+impl Scrolls {
+    fn level(&self, depth: usize) -> ScrollHandle {
+        let mut levels = self.0.borrow_mut();
+        if levels.len() <= depth {
+            levels.resize_with(depth + 1, ScrollHandle::new);
+        }
+        levels[depth].clone()
+    }
+}
+
+/// An unseen child of a row that moves its level the least needed to show the row.
+fn bring_into_view(scroll: ScrollHandle) -> impl IntoElement {
+    canvas(
+        move |row, window, _| {
+            let view = scroll.bounds();
+            let by = if row.top() < view.top() {
+                view.top() - row.top()
+            } else if row.bottom() > view.bottom() {
+                view.bottom() - row.bottom()
+            } else {
+                return;
+            };
+            let offset = scroll.offset();
+            scroll.set_offset(point(offset.x, offset.y + by));
+            window.request_animation_frame();
+        },
+        |_, (), _, _| {},
+    )
+    .absolute()
+    .top_0()
+    .left_0()
+    .size_full()
+}
+
 impl RenderOnce for Menu {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let focus = open_focus(&self.testid, self.autofocus, window, cx);
@@ -426,7 +473,21 @@ impl RenderOnce for Menu {
             cx,
             |_, _| MenuState::default(),
         );
+        let scrolls = window.use_keyed_state(
+            SharedString::from(format!("{}:scrolls", self.testid)),
+            cx,
+            |_, _| Scrolls::default(),
+        );
+        let scrolls = scrolls.read(cx).clone();
+        // Taken without a notify, so a wheel scroll afterwards stays where it went.
+        let reveal = state.update(cx, |state, _| {
+            std::mem::take(&mut state.reveal)
+                .then(|| state.cursor.map(|at| (state.open.len(), at)))
+                .flatten()
+        });
         let ctx = Ctx {
+            scrolls: scrolls.clone(),
+            reveal,
             testid: self.testid.clone(),
             items: std::rc::Rc::new(self.items),
             snapshot: state.read(cx).clone(),
@@ -441,6 +502,7 @@ impl RenderOnce for Menu {
             .menu_surface()
             .max_h(max_height)
             .overflow_y_scroll()
+            .track_scroll(&scrolls.level(0))
             .track_focus(&focus)
             .on_key_down(move |event, window, cx| {
                 let Some(key) = plain_key(event).filter(|_| top) else {
@@ -448,6 +510,7 @@ impl RenderOnce for Menu {
                 };
                 let outcome = key_ctx.state.update(cx, |state, cx| {
                     let outcome = state.key(&key_ctx.items, key);
+                    state.reveal = true;
                     cx.notify();
                     outcome
                 });
@@ -660,6 +723,7 @@ fn surface(ctx: &Ctx, items: &[MenuEntry], depth: usize, max_height: Pixels) -> 
         .menu_surface()
         .max_h(max_height)
         .overflow_y_scroll()
+        .track_scroll(&ctx.scrolls.level(depth))
         .occlude()
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_mouse_down(MouseButton::Right, |_, _, cx| cx.stop_propagation())
@@ -788,6 +852,11 @@ fn row_el(ctx: &Ctx, cell: Cell<'_>) -> AnyElement {
         .children(shortcut)
         .children(trailing)
         .children(hint_text);
+    if ctx.reveal == Some((depth, at)) {
+        el = el
+            .relative()
+            .child(bring_into_view(ctx.scrolls.level(depth)));
+    }
     el = el.on_hover(move |hovered, _, cx| {
         if *hovered && !disabled {
             let items = hover_ctx.items.clone();

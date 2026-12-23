@@ -665,6 +665,7 @@ impl RenderOnce for NumberStepper {
                     .appearance(false)
                     .disabled(self.look.disabled)
                     .readonly(true)
+                    .when_some(self.label.clone(), |input, label| input.aria_label(label))
                     .into_any_element()
             } else {
                 NumberInput::new(&self.state)

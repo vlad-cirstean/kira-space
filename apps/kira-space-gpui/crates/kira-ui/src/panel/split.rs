@@ -143,7 +143,10 @@ impl RenderOnce for SplitPanes {
             })
             .collect();
         let asked: Vec<Option<f32>> = self.panes.iter().map(|pane| pane.size).collect();
-        let before = std::mem::replace(&mut sizes.as_mut(cx).asked, asked.clone());
+        // `update`, not `as_mut`: a mutable borrow notifies, which drew a second frame.
+        let before = sizes.update(cx, |sizes, _| {
+            std::mem::replace(&mut sizes.asked, asked.clone())
+        });
         for (index, size) in asked.iter().enumerate() {
             if let (Some(size), Some(Some(old))) = (*size, before.get(index))
                 && *old != size

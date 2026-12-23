@@ -6,12 +6,14 @@
 //! rail colour, badge nor a pinned slot, so the strip is written here; drag and drop and the
 //! scroll handle are gpui's.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, AppContext as _, Context, ElementId, FocusHandle, InteractiveElement as _,
     IntoElement, MouseButton, ParentElement as _, Pixels, Point, Render, RenderOnce, Role,
-    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Window, canvas, div,
+    px,
 };
 
 use crate::icon::icon;
@@ -117,6 +119,8 @@ struct StripState {
     focus: FocusHandle,
     /// The active tab the row was last scrolled to: a wheel moves the row until it changes.
     revealed: Option<SharedString>,
+    /// Where the active tab was last drawn, for its menu from the keyboard.
+    active_at: Rc<Cell<Point<Pixels>>>,
 }
 
 #[derive(Clone)]
@@ -198,11 +202,12 @@ impl TabStrip {
 impl RenderOnce for TabStrip {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let id = ElementId::Name(self.testid.clone());
-        let (scroll, focus) = {
+        let (scroll, focus, active_at) = {
             let state = window.use_keyed_state(id.clone(), cx, |_, cx| StripState {
                 scroll: ScrollHandle::new(),
                 focus: cx.focus_handle().tab_stop(true),
                 revealed: None,
+                active_at: Rc::default(),
             });
             let active = self.tabs.iter().find(|t| t.active && !t.pinned);
             state.update(cx, |s, _| {
@@ -218,10 +223,10 @@ impl RenderOnce for TabStrip {
                     }
                     s.revealed = at;
                 }
-                (s.scroll.clone(), s.focus.clone())
+                (s.scroll.clone(), s.focus.clone(), s.active_at.clone())
             })
         };
-        let make = |tab: &TabItem| self.tab(tab);
+        let make = |tab: &TabItem| self.tab(tab, &active_at);
         let pinned: Vec<_> = self.tabs.iter().filter(|t| t.pinned).map(make).collect();
         let loose: Vec<_> = self.tabs.iter().filter(|t| !t.pinned).map(make).collect();
         let row = div()
@@ -235,7 +240,16 @@ impl RenderOnce for TabStrip {
         let row = mark("tab-strip-row", row).scroll(&scroll);
         let keys = {
             let (tabs, activate) = (self.tabs.clone(), self.on_activate.clone());
+            let (menu, at) = (self.on_menu.clone(), active_at.clone());
             move |event: &gpui::KeyDownEvent, window: &mut Window, cx: &mut App| {
+                let stroke = &event.keystroke;
+                if stroke.key == "menu" || (stroke.key == "f10" && stroke.modifiers.shift) {
+                    if let (Some(tab), Some(f)) = (tabs.iter().find(|t| t.active), &menu) {
+                        f(&tab.id, at.get(), window, cx);
+                        cx.stop_propagation();
+                    }
+                    return;
+                }
                 let delta = match event.keystroke.key.as_str() {
                     "left" => -1,
                     "right" => 1,
@@ -271,7 +285,7 @@ impl RenderOnce for TabStrip {
 }
 
 impl TabStrip {
-    fn tab(&self, tab: &TabItem) -> AnyElement {
+    fn tab(&self, tab: &TabItem, active_at: &Rc<Cell<Point<Pixels>>>) -> AnyElement {
         let (activate, close, moved, menu) = (
             self.on_activate.clone(),
             self.on_close.clone(),
@@ -302,7 +316,12 @@ impl TabStrip {
                 gpui::transparent_black()
             });
         if tab.active {
-            body = body.bg(colours::BG.hsla());
+            let at = active_at.clone();
+            body = body.bg(colours::BG.hsla()).relative().child(
+                canvas(move |tab, _, _| at.set(tab.bottom_left()), |_, (), _, _| {})
+                    .absolute()
+                    .size_full(),
+            );
         }
         if let Some(rail) = tab.rail {
             body = body.relative().child(
