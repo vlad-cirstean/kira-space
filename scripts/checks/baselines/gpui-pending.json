@@ -1334,7 +1334,6 @@
     "stop-work.spec.ts › contract: the dialog lists the live work and Stop all stops it": 1,
     "stop-work.spec.ts › copy: the dialog text comes from the catalog": 1,
     "stop-work.spec.ts › nothing running: the dialog says so and Stop all is disabled": 1,
-    "stop-work.spec.ts › the command palette lists Stop all and asks for it": 1,
     "studio/api-agent-access.spec.ts › contract: Edit opens the dialog on Agent access": 1,
     "studio/api-agent-access.spec.ts › contract: a YAML edit sharing a variable shows in the form": 1,
     "studio/api-agent-access.spec.ts › contract: auto-approving reads edits the environment key": 1,
