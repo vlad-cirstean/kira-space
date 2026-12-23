@@ -11,7 +11,9 @@ use unicode_segmentation as _;
 
 pub mod connections;
 pub mod engine;
+pub mod frame;
 pub mod gate;
+pub mod page;
 pub mod page_store;
 pub mod sql;
 pub mod tree;
