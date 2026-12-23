@@ -7,4 +7,5 @@ pub mod hue;
 pub mod layers;
 pub mod menu;
 pub mod palette;
+pub mod tabs;
 pub mod toasts;
