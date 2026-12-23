@@ -4,7 +4,9 @@
 
 use std::rc::Rc;
 
-use gpui::{App, Context, Entity, IntoElement, Render, SharedString, Subscription, Window};
+use gpui::{
+    App, ClipboardItem, Context, Entity, IntoElement, Render, SharedString, Subscription, Window,
+};
 use kira_i18n::messages::catalog::{common, workbench};
 use kira_ui::panel::{TabItem, tab_strip};
 use kira_wire::model::TabRecord;
@@ -59,7 +61,8 @@ fn entry(id: &str, label: SharedString) -> Entry {
     }
 }
 
-/// The right-click menu of one tab: the closes, a copy, then what its kind adds.
+/// The right-click menu of one tab: the closes, a duplicate, a copy of the name, then what its
+/// kind adds. A pinned tab, which can be neither closed nor copied, has the name only.
 pub fn tab_menu(store: &Entity<TabsStore>, tab: &TabRecord, cx: &App) -> Vec<MenuItem> {
     let (id, key) = (tab.id.clone(), store.read(cx).key_of(tab));
     let say = |message, cx: &App| SharedString::from(t(cx, message, &[]));
@@ -71,6 +74,17 @@ pub fn tab_menu(store: &Entity<TabsStore>, tab: &TabRecord, cx: &App) -> Vec<Men
             store.update(cx, |s, cx| run(s, &id, &key, cx));
         })
     };
+    let kind = store.read(cx).kind(&tab.kind).cloned();
+    let name = kind
+        .as_ref()
+        .map_or_else(|| tab.kind.clone().into(), |k| k.title(tab, cx));
+    let copy_name = MenuItem::item(
+        entry("copy-name", say(common::ACTION_COPY_NAME_LABEL, cx)),
+        move |cx: &mut App| cx.write_to_clipboard(ClipboardItem::new_string(name.to_string())),
+    );
+    if kind.as_ref().is_some_and(|kind| kind.pinned()) {
+        return vec![copy_name];
+    }
     let mut items = vec![
         item(
             "close",
@@ -104,8 +118,9 @@ pub fn tab_menu(store: &Entity<TabsStore>, tab: &TabRecord, cx: &App) -> Vec<Men
                 s.duplicate(id, cx);
             },
         ),
+        copy_name,
     ];
-    if let Some(kind) = store.read(cx).kind(&tab.kind) {
+    if let Some(kind) = kind {
         let extras = kind.menu_extras(tab, cx);
         if !extras.is_empty() {
             items.push(MenuItem::Separator);
@@ -265,5 +280,19 @@ mod tests {
         );
         assert!(file.dirty && file.preview && !file.pinned);
         assert_eq!(file.title, "a.rs");
+        let ids = |kind: &str, cx: &mut TestAppContext| {
+            cx.update(|cx| {
+                let tab = store.read(cx).tabs().iter().find(|t| t.kind == kind);
+                tab_menu(&store, &tab.cloned().unwrap(), cx)
+                    .into_iter()
+                    .filter_map(|item| match item {
+                        MenuItem::Item { entry, .. } => Some(entry.id.to_string()),
+                        _ => None,
+                    })
+                    .collect::<Vec<_>>()
+            })
+        };
+        assert_eq!(ids("repo-graph", cx), ["copy-name"]);
+        assert!(ids("repo-file", cx).contains(&"duplicate".to_owned()));
     }
 }
