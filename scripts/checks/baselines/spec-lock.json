@@ -1750,7 +1750,7 @@
     "apps/kira-space/tests/ui/widgets/fixtures.ts": "3b7ec5ee495827cc41d323e4e96412a359ec8323",
     "apps/kira-space/tests/ui/widgets/forms.spec.ts": "906bd01404167499bddfdac22af624ff5192f5e5",
     "apps/kira-space/tests/ui/widgets/list.spec.ts": "f5e15bf42e3fdff0b6363597d9a03b6758669337",
-    "apps/kira-space/tests/ui/widgets/log.spec.ts": "cc1674a46ffb372ab88fbdf5263048e14af087fa",
+    "apps/kira-space/tests/ui/widgets/log.spec.ts": "f517b46ccaf41f3e9fd426cc227b59f7281de41d",
     "apps/kira-space/tests/ui/widgets/menus.spec.ts": "ad2038f9046c11e34271a10b4cf02ab7b5828c01",
     "apps/kira-space/tests/ui/widgets/pickers.spec.ts": "446ca231ef9593d89ef8f5cb916c7a318aa8e2d9",
     "apps/kira-space/tests/ui/widgets/splits.spec.ts": "1f20a3534727de50347185e862fb37c514cc0995",
@@ -2233,6 +2233,12 @@
       "old": "5d58ad394ebd178f8ea349e1831593065d81ab89",
       "new": "36270e89e98878e734a74b68c420bbca7a97e1a0",
       "reason": "refactor: test helper find shared by tests (record.rs), recorded output unchanged"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/widgets/log.spec.ts",
+      "old": "cc1674a46ffb372ab88fbdf5263048e14af087fa",
+      "new": "f517b46ccaf41f3e9fd426cc227b59f7281de41d",
+      "reason": "refactor: log specs share the scroll-to-end step, assertions unchanged"
     }
   ]
 }

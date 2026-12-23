@@ -49,11 +49,15 @@ test('a long log draws only the rows in view', async ({ kira }) => {
 const at = (page: UiPage, n: number) =>
   page.getByTestId('log-live-line').filter({ hasText: new RegExp(`^line ${n}$`) });
 
-logLiveTest('a log at its bottom follows new lines', async ({ kira }) => {
-  const page = kira.window;
+const scrolledToEnd = async (page: UiPage) => {
   await page.getByTestId('log-live').hover();
   await page.mouse.wheel(0, 100000);
   await expect(at(page, 59)).toBeVisible();
+};
+
+logLiveTest('a log at its bottom follows new lines', async ({ kira }) => {
+  const page = kira.window;
+  await scrolledToEnd(page);
   await page.getByTestId('log-live-append').click();
   await expect(at(page, 60)).toBeVisible();
   await page.getByTestId('log-live-append').click();
@@ -62,9 +66,7 @@ logLiveTest('a log at its bottom follows new lines', async ({ kira }) => {
 
 logLiveTest('scrolling up stops following until the bottom is reached again', async ({ kira }) => {
   const page = kira.window;
-  await page.getByTestId('log-live').hover();
-  await page.mouse.wheel(0, 100000);
-  await expect(at(page, 59)).toBeVisible();
+  await scrolledToEnd(page);
   await page.mouse.wheel(0, -100000);
   await expect(at(page, 0)).toBeVisible();
   await expect(at(page, 59)).toHaveCount(0);
