@@ -15,7 +15,7 @@ use crate::key::{Key, Prefix};
 /// What a view renders while a write runs.
 pub struct Status {
     in_flight: usize,
-    /// The last write's failure; cleared when the next write starts.
+    /// The last failure; cleared when the next write starts, not by another write's success.
     pub error: Option<CallError>,
 }
 
@@ -175,7 +175,9 @@ impl Mutation {
                 status
                     .update(cx, |status, cx| {
                         status.in_flight -= 1;
-                        status.error = result.as_ref().err().cloned();
+                        if let Err(error) = &result {
+                            status.error = Some(error.clone());
+                        }
                         cx.notify();
                     })
                     .ok();

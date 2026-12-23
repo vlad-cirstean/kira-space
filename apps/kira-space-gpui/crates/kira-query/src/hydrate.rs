@@ -98,11 +98,17 @@ where
         pushed: false,
         fetch: None,
     });
+    let refetch: Rc<dyn Fn(&mut App)> = {
+        let live = live.clone();
+        Rc::new(move |cx| fetch(&live, snapshot, args.clone(), cx))
+    };
     let weak = live.downgrade();
     let push = hub::subscribe(channel, cx, {
         let weak = weak.clone();
+        let refetch = refetch.clone();
         move |push, cx| {
-            weak.update(cx, |live, cx| {
+            let lost = push.payload.is_err();
+            let held = weak.update(cx, |live, cx| {
                 match push.payload {
                     Ok(value) => {
                         live.value = Some(value);
@@ -112,14 +118,14 @@ where
                     Err(error) => live.error = Some(CallError::Decode(error.to_string())),
                 }
                 cx.notify();
-            })
-            .ok();
+            });
+            // A state that cannot be read is newer than what is shown or on its way: read it
+            // again, which also drops the older call in flight.
+            if lost && held.is_ok() {
+                refetch(cx);
+            }
         }
     });
-    let refetch: Rc<dyn Fn(&mut App)> = {
-        let live = live.clone();
-        Rc::new(move |cx| fetch(&live, snapshot, args.clone(), cx))
-    };
     let signals = hub::on_signal(cx, {
         let refetch = refetch.clone();
         move |signal, cx| match signal {

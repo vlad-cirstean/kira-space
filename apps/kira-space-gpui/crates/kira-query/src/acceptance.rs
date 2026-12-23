@@ -256,9 +256,20 @@ fn a_second_write_is_refused_while_one_is_pending(cx: &mut TestAppContext) {
     assert!(run(cx, true));
     cx.run_until_parked();
     assert!(cx.read(|cx| mutation.status(cx).pending()));
-    open_all(&fake, "saved");
+    let ids = fake.open_calls();
+    let refused = WireError {
+        code: "E_X".into(),
+        ..WireError::default()
+    };
+    fake.answer(ids[0], Err(refused));
+    cx.run_until_parked();
+    fake.answer(ids[1], Ok(json!("saved")));
     cx.run_until_parked();
     assert!(!cx.read(|cx| mutation.status(cx).pending()));
+    assert!(
+        cx.read(|cx| mutation.status(cx).error.is_some()),
+        "the later success keeps the earlier failure"
+    );
     assert_eq!(results.borrow().len(), 2);
 }
 
@@ -429,15 +440,41 @@ fn a_hidden_window_misses_nothing(cx: &mut TestAppContext) {
 fn lost_events_mean_a_snapshot_again(cx: &mut TestAppContext) {
     let fake = setup(2, cx);
     fake.on(SNAPSHOT, |()| Ok("snapshot".to_owned()));
+    answer_with(&fake, GET, "g");
     let h = hydrated(cx);
+    let q = query(&key(GET, "a"), Keep::Idle, cx);
     cx.run_until_parked();
     assert_eq!(calls(&fake, "TestSvc.Snapshot"), 1);
+    assert_eq!(calls(&fake, "TestSvc.Get"), 1);
     for n in 0..10 {
         push(&fake, &n.to_string());
     }
     cx.run_until_parked();
     assert_eq!(calls(&fake, "TestSvc.Snapshot"), 2);
-    drop(h);
+    assert_eq!(calls(&fake, "TestSvc.Get"), 2);
+    drop((h, q));
+}
+
+#[gpui::test]
+fn an_unreadable_event_is_not_covered_by_an_older_snapshot(cx: &mut TestAppContext) {
+    let fake = setup(4096, cx);
+    fake.answer_later();
+    let h = hydrated(cx);
+    cx.run_until_parked();
+    let first = fake.open_calls();
+    fake.emit(Event {
+        channel: PUSHED.name().into(),
+        window: None,
+        focused: false,
+        payload: json!(5),
+    });
+    cx.run_until_parked();
+    fake.answer(first[0], Ok(json!("older")));
+    cx.run_until_parked();
+    assert_eq!(value(&h, cx), None);
+    open_all(&fake, "read again");
+    cx.run_until_parked();
+    assert_eq!(value(&h, cx).as_deref(), Some("read again"));
 }
 
 #[gpui::test]
