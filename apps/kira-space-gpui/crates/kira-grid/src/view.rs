@@ -70,7 +70,7 @@ pub(crate) fn row_height() -> f64 {
 }
 
 /// One drawn line: line breaks would grow the row.
-pub(crate) fn drawn(value: &str) -> SharedString {
+pub fn drawn(value: &str) -> SharedString {
     let mut out: String = value
         .chars()
         .take(DRAWN_CHARS)
@@ -135,12 +135,7 @@ impl GridView {
 
     /// Shows another page from its top; the horizontal position and dragged widths stay.
     pub fn set_source(&mut self, source: Rc<dyn RowSource>, cx: &mut Context<Self>) {
-        self.widths = measured(source.as_ref());
-        for (width, column) in self.widths.iter_mut().zip(source.columns()) {
-            if let Some(dragged) = self.dragged.get(&column.key) {
-                *width = *dragged;
-            }
-        }
+        self.widths = self.widths_for(source.as_ref());
         self.source = source;
         self.top = ScrollTop::default();
         self.selection = Selection::None;
@@ -152,15 +147,33 @@ impl GridView {
     /// search marks and sort arrows.
     pub fn replace_source(&mut self, source: Rc<dyn RowSource>, cx: &mut Context<Self>) {
         if source.columns() != self.source.columns() {
-            self.widths = measured(source.as_ref());
-            for (width, column) in self.widths.iter_mut().zip(source.columns()) {
-                if let Some(dragged) = self.dragged.get(&column.key) {
-                    *width = *dragged;
-                }
-            }
+            self.widths = self.widths_for(source.as_ref());
         }
         self.source = source;
         cx.notify();
+    }
+
+    /// Dragged widths win, then the width a column already settled at, so a reload does not
+    /// move columns; a new column is measured.
+    fn widths_for(&self, source: &dyn RowSource) -> Vec<f64> {
+        let settled: HashMap<&SharedString, f64> = self
+            .source
+            .columns()
+            .iter()
+            .map(|column| &column.key)
+            .zip(self.widths.iter().copied())
+            .collect();
+        let columns = source.columns();
+        let fresh = columns.iter().any(|c| !settled.contains_key(&c.key));
+        let measured = if fresh { measured(source) } else { Vec::new() };
+        columns
+            .iter()
+            .enumerate()
+            .map(|(at, column)| {
+                let kept = self.dragged.get(&column.key).or(settled.get(&column.key));
+                kept.copied().unwrap_or_else(|| measured[at])
+            })
+            .collect()
     }
 
     /// Draws `editor` over `at` until the next call. The host owns the input and its keys.

@@ -70,7 +70,7 @@ impl DataView {
     }
 
     /// Whether the cell holds only a prefix of its value.
-    fn is_cut(&self, row: usize, column: usize) -> bool {
+    pub(super) fn is_cut(&self, row: usize, column: usize) -> bool {
         let Some((rows, source)) = self.source_column(column) else {
             return false;
         };

@@ -4,6 +4,7 @@ mod columns;
 mod dirty;
 mod edit;
 mod find;
+mod fk;
 mod history;
 mod menu;
 mod privacy;
@@ -184,6 +185,7 @@ pub(crate) struct DataView {
     refresh_key: Option<Registration>,
     find_key: Option<Registration>,
     columns_key: Option<Registration>,
+    fk_preview: Option<fk::Preview>,
     /// Dropping it stops waiting for the reply.
     loading: Option<Task<()>>,
     counting: Option<Task<()>>,
@@ -274,6 +276,7 @@ impl DataView {
             refresh_key: None,
             find_key: None,
             columns_key: None,
+            fk_preview: None,
             loading: None,
             counting: None,
             _subscriptions: subscriptions,
@@ -394,6 +397,11 @@ impl DataView {
             let keys = meta.foreign_keys.iter().flat_map(|k| k.columns.clone());
             keys.collect()
         });
+        let referenced = self
+            .meta
+            .as_ref()
+            .filter(|meta| !meta.referenced_by.is_empty())
+            .map_or_else(Vec::new, |meta| meta.primary_key.clone());
         let next = self.find.filtered().map(Rc::new);
         // A changed filter moves records; the selection follows them.
         let selected = (next != self.shown).then(|| {
@@ -405,6 +413,11 @@ impl DataView {
             tips: self.column_tips(cx),
             sort: self.sort.clone(),
             foreign,
+            referenced,
+            badges: (
+                say(studio::DEFINITION_PRIMARY_KEY_LABEL, cx),
+                say(studio::DEFINITION_FOREIGN_KEY_LABEL, cx),
+            ),
             masks: self.privacy.masks.clone(),
             shown: self.shown.clone(),
             scan: self.find.scan.clone(),
@@ -651,7 +664,11 @@ impl DataView {
             }
             GridEvent::Paste => self.paste(cx),
             GridEvent::Copied => self.announce_selection(cx),
-            GridEvent::Selection { .. } | GridEvent::Nav { .. } | GridEvent::NearEnd => cx.notify(),
+            GridEvent::Nav { row, column, at } => {
+                let row = self.data_row(row);
+                self.follow(row, column, at, window, cx);
+            }
+            GridEvent::Selection { .. } | GridEvent::NearEnd => cx.notify(),
         }
     }
 
@@ -745,7 +762,12 @@ impl Render for DataView {
                 .child(text(error.clone()));
             root = root.child(mark("data-action-error", strip));
         }
+        // The described table allows editing, so a requested edit waits for it.
+        if self.meta.is_some() && self.rows.is_some() && fk::EditRequests::take(&self.tab_id, cx) {
+            cx.defer_in(window, |view, window, cx| view.edit_first_value(window, cx));
+        }
         let grid = div().flex_1().min_h_0().child(self.grid.clone());
         root.child(mark("data-grid", grid))
+            .children(self.fk_preview_popover(cx))
     }
 }

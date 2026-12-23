@@ -14,7 +14,7 @@ use kira_ui::{KiraStyle as _, Truncate, icon, mark, text};
 use crate::selection::Pos;
 use crate::selection::Selection;
 use crate::view::{GUTTER, GridView, drawn, row_height};
-use crate::{ColumnKind, GridEvent, Match, RowState};
+use crate::{ColumnKind, GridEvent, Match, NavKind, RowState};
 
 impl GridView {
     fn cell(&self, at: Pos, x: f64, state: RowState, cx: &mut Context<Self>) -> AnyElement {
@@ -52,23 +52,28 @@ impl GridView {
         } else {
             text(drawn(&value.text)).into_any_element()
         };
-        let nav = self.source.has_nav(at.row, at.column).then(|| {
+        let nav = self.source.nav(at.row, at.column).map(|kind| {
+            let (name, glyph) = match kind {
+                NavKind::Fk => ("fk", "arrow-right"),
+                NavKind::Pk => ("pk", "references"),
+            };
             let button = div()
                 .id(("nav", at.column))
                 .flex_none()
                 .text_color(colours::FG_SUBTLE)
-                .child(icon("arrow-right"))
+                .child(icon(glyph))
                 .on_mouse_down(
                     MouseButton::Left,
-                    cx.listener(move |_, _: &MouseDownEvent, _, cx| {
+                    cx.listener(move |_, event: &MouseDownEvent, _, cx| {
                         cx.stop_propagation();
                         cx.emit(GridEvent::Nav {
                             row: at.row,
                             column: at.column,
+                            at: event.position,
                         });
                     }),
                 );
-            mark("cell-nav-button", button)
+            mark("cell-nav-button", button).data("nav-kind", name)
         });
         let body = div()
             .flex_1()

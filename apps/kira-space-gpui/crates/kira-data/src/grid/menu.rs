@@ -120,7 +120,7 @@ impl DataView {
         })
     }
 
-    fn open_menu(
+    pub(super) fn open_menu(
         &self,
         at: Point<Pixels>,
         items: Vec<MenuItem>,
@@ -294,6 +294,11 @@ impl DataView {
             },
         );
         items.push(enabled(narrow, ready));
+        let jumps = self.nav_items(row, &name, window, cx);
+        if !jumps.is_empty() {
+            items.push(MenuItem::Separator);
+            items.extend(jumps);
+        }
         items
     }
 

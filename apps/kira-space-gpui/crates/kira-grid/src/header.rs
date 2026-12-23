@@ -120,20 +120,20 @@ impl GridView {
             .flex()
             .items_center()
             .gap(px(lengths::S_2))
-            .children(info.key.map(|key| {
-                let (flag, name, colour) = match key {
-                    KeyMark::Primary => ("pk", "key", colours::WARN),
-                    KeyMark::Foreign => ("fk", "references", colours::INFO),
-                };
-                let glyph = div().flex_none().text_color(colour).child(icon(name));
-                mark("grid-header-key", glyph).flag(flag, true)
-            }))
             .child(
                 div()
                     .min_w_0()
                     .truncated(Truncate::End)
                     .child(mark("grid-column-name", text(meta.title.clone()))),
             )
+            .children(info.key.map(|(key, label)| {
+                let (flag, colour) = match key {
+                    KeyMark::Primary => ("pk", colours::WARN),
+                    KeyMark::Foreign => ("fk", colours::INFO),
+                };
+                let badge = div().flex_none().text_color(colour).child(text(label));
+                mark("grid-header-key", badge).flag(flag, true)
+            }))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |grid, event: &MouseDownEvent, window, cx| {

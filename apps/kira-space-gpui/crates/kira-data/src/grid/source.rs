@@ -5,7 +5,9 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::SharedString;
-use kira_grid::{Cell, ColumnKind, GridColumn, Header, KeyMark, Match, RowSource, RowState};
+use kira_grid::{
+    Cell, ColumnKind, GridColumn, Header, KeyMark, Match, NavKind, RowSource, RowState,
+};
 use kira_studio::page::{TabularPage, TypeClass};
 use kira_studio::pending::{Pending, RowIndex};
 use kira_studio::search::Scan;
@@ -36,6 +38,10 @@ pub(crate) struct Meta {
     pub(crate) tips: HashMap<String, SharedString>,
     pub(crate) sort: Option<SortSpec>,
     pub(crate) foreign: Vec<String>,
+    /// The badge texts of a primary and a foreign key column.
+    pub(crate) badges: (SharedString, SharedString),
+    /// Key columns that other tables reference.
+    pub(crate) referenced: Vec<String>,
     pub(crate) masks: Option<Rc<Masks>>,
     /// The page rows shown, when a search filters them; inserted rows follow.
     pub(crate) shown: Option<Rc<Vec<usize>>>,
@@ -220,6 +226,21 @@ impl RowSource for PageSource {
         Some(self.masked(column, &value).unwrap_or(value))
     }
 
+    fn nav(&self, row: u64, column: usize) -> Option<NavKind> {
+        let name = self.name(column)?;
+        let foreign = self.meta.foreign.iter().any(|c| c == name);
+        if !foreign && !self.meta.referenced.iter().any(|c| c == name) {
+            return None;
+        }
+        let row = self.data_row(row)?;
+        if row >= self.page_rows() {
+            return None;
+        }
+        // A NULL links to nothing.
+        self.value(row, column)?;
+        Some(if foreign { NavKind::Fk } else { NavKind::Pk })
+    }
+
     fn kind(&self, column: usize) -> ColumnKind {
         match self.descriptor(column).map(|c| c.type_class) {
             Some(TypeClass::Number) => ColumnKind::Number,
@@ -245,12 +266,10 @@ impl RowSource for PageSource {
             sortable: true,
             sort,
             key: if described.is_primary_key {
-                Some(KeyMark::Primary)
+                Some((KeyMark::Primary, self.meta.badges.0.clone()))
             } else {
-                self.meta
-                    .foreign
-                    .contains(&described.name)
-                    .then_some(KeyMark::Foreign)
+                let foreign = self.meta.foreign.contains(&described.name);
+                foreign.then(|| (KeyMark::Foreign, self.meta.badges.1.clone()))
             },
         }
     }

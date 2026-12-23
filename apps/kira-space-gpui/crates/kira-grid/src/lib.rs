@@ -17,7 +17,7 @@ pub use clipboard::{
     rows_to_insert, rows_to_json, rows_to_tsv, tsv_field,
 };
 pub use selection::{Pos, Selection};
-pub use view::GridView;
+pub use view::{GridView, drawn};
 
 use gpui::{Pixels, Point, SharedString};
 
@@ -68,7 +68,8 @@ pub struct Header {
     pub sortable: bool,
     /// `(descending, position among the sort terms when there are several)`.
     pub sort: Option<(bool, Option<usize>)>,
-    pub key: Option<KeyMark>,
+    /// The key badge and its text.
+    pub key: Option<(KeyMark, SharedString)>,
 }
 
 /// A cell's part in a search.
@@ -111,8 +112,8 @@ pub trait RowSource {
     }
 
     /// The cell carries a jump to a related row.
-    fn has_nav(&self, _row: u64, _column: usize) -> bool {
-        false
+    fn nav(&self, _row: u64, _column: usize) -> Option<NavKind> {
+        None
     }
 
     fn matched(&self, _row: u64, _column: usize) -> Match {
@@ -128,6 +129,15 @@ pub trait RowSource {
     fn kind(&self, _column: usize) -> ColumnKind {
         ColumnKind::Text
     }
+}
+
+/// What the jump of a cell follows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NavKind {
+    /// A foreign key out of the row.
+    Fk,
+    /// References into the row's key.
+    Pk,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -163,7 +173,11 @@ pub enum GridEvent {
     /// A header was dragged onto another.
     Reorder { from: usize, to: usize },
     /// The jump button of a cell.
-    Nav { row: u64, column: usize },
+    Nav {
+        row: u64,
+        column: usize,
+        at: Point<Pixels>,
+    },
     /// Delete or Backspace on the selection.
     Clear,
     /// Cmd or Ctrl with Delete: the rows under the selection, whatever it spans.
