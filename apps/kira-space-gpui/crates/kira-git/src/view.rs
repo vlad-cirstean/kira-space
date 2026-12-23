@@ -5,11 +5,12 @@ use std::rc::Rc;
 use gpui::{
     AnyElement, App, AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _,
     IntoElement, KeyDownEvent, ParentElement as _, Pixels, Point, Render, ScrollStrategy, Size,
-    Styled as _, Subscription, Window, div, px,
+    Styled as _, Subscription, WeakEntity, Window, div, px,
 };
 use gpui_component::VirtualListScrollHandle;
 use kira_core::announce::announce;
 use kira_core::clock::Clock;
+use kira_core::layout::LayoutStore;
 use kira_core::repos::CodeRepos;
 use kira_core::stores::Shared;
 use kira_core::tabs::kinds::REPO_GRAPH;
@@ -32,6 +33,7 @@ use kira_ui::tokens::{colours, lengths};
 use kira_wire::model::TabRecord;
 use serde_json::json;
 
+use crate::columns;
 use crate::list::{Fit, fit_columns, graph_width, row_heights};
 
 /// The plan the row heights were built for, and the heights.
@@ -41,14 +43,16 @@ pub(crate) struct RepoGraphView {
     tab_id: String,
     code_repo_id: String,
     tabs: Entity<TabsStore>,
+    layout: Entity<LayoutStore>,
     repos: Entity<CodeRepos>,
     pub(crate) session: Entity<GitSession>,
     pub(crate) selection: Selection,
     pub(crate) view: ViewState,
     /// The graph column follows the lane count until a drag or a kept width says otherwise.
-    graph_auto: bool,
+    pub(crate) graph_auto: bool,
     pub(crate) fit: Fit,
-    width: f32,
+    pub(crate) width: f32,
+    column_focus: [FocusHandle; 3],
     pub(crate) translator: Translator,
     pub(crate) sizes: Sizes,
     pub(crate) scroll: VirtualListScrollHandle,
@@ -60,6 +64,8 @@ pub(crate) struct RepoGraphView {
     pending_scroll: Option<u32>,
     loading_from: Option<(Loading, u32)>,
     live: String,
+    /// The transport answered its first call.
+    connected: bool,
     dismissed: Option<FailureNotice>,
     reveal: Option<gpui::Task<()>>,
     _subscriptions: Vec<Subscription>,
@@ -80,6 +86,7 @@ impl RepoGraphView {
         tab: &TabRecord,
         window_key: &str,
         tabs: Entity<TabsStore>,
+        layout: Entity<LayoutStore>,
         window: &mut Window,
         cx: &mut App,
     ) -> Option<Entity<Self>> {
@@ -104,6 +111,7 @@ impl RepoGraphView {
                 )
             };
             let settings = session.read(cx).settings.clone();
+            let requests = session.read(cx).change_requests.clone();
             let subscriptions = vec![
                 cx.observe_in(&session, window, |this: &mut Self, _, window, cx| {
                     this.take_reveal(window, cx);
@@ -114,8 +122,24 @@ impl RepoGraphView {
                 cx.observe(&stashes, |this: &mut Self, _, cx| this.order_tips(cx)),
                 cx.observe(&ops, |_, _, cx| cx.notify()),
                 cx.observe(&settings, |_, _, cx| cx.notify()),
+                cx.observe(&requests, |_, _, cx| cx.notify()),
                 cx.observe(&repos, |_, _, cx| cx.notify()),
             ];
+            let ready = session
+                .read(cx)
+                .window()
+                .clone()
+                .update(cx, |window, cx| window.when_ready(cx));
+            cx.spawn(async move |this: WeakEntity<Self>, cx| {
+                if ready.await.is_ok() {
+                    this.update(cx, |this, cx| {
+                        this.connected = true;
+                        cx.notify();
+                    })
+                    .ok();
+                }
+            })
+            .detach();
             let collapse = view.collapse_branches;
             graph.update(cx, |g, cx| {
                 g.reorder(|order| order.set_collapse(collapse), cx)
@@ -124,6 +148,7 @@ impl RepoGraphView {
                 tab_id,
                 code_repo_id,
                 tabs,
+                layout,
                 repos,
                 session,
                 selection: Selection::default(),
@@ -131,6 +156,7 @@ impl RepoGraphView {
                 graph_auto,
                 fit: Fit::default(),
                 width: 0.0,
+                column_focus: std::array::from_fn(|_| cx.focus_handle()),
                 translator: Translator::new(Clock::locale(cx).clone()),
                 sizes: ((0, 0, 0, 0), Rc::default()),
                 scroll: VirtualListScrollHandle::new(),
@@ -140,6 +166,7 @@ impl RepoGraphView {
                 pending_scroll,
                 loading_from: None,
                 live: String::new(),
+                connected: false,
                 dismissed: None,
                 reveal: None,
                 _subscriptions: subscriptions,
@@ -475,10 +502,7 @@ impl RepoGraphView {
     }
 
     fn banner(&self, notice: FailureNotice, retry: bool, cx: &mut Context<Self>) -> AnyElement {
-        let mut hint = notice::say(cx, notice.hint);
-        if notice.logged {
-            hint = format!("{hint} {}", notice::say(cx, git::FAILURE_HINT_LOGGED_HINT));
-        }
+        let hint = notice::say(cx, notice.hint);
         let mut body = div().flex().flex_col().flex_1().min_w_0().child(
             div()
                 .text_color(colours::ERROR.hsla())
@@ -499,6 +523,18 @@ impl RepoGraphView {
                     .size(ButtonSize::Kira)
                     .label(t(cx, common::ACTION_RETRY_LABEL, &[]))
                     .on_press(press(cx, |this, _, cx| this.refresh(cx))),
+            );
+        }
+        if notice.logged {
+            actions = actions.child(
+                action_button("failure-banner-operations")
+                    .variant(ButtonVariant::Dialog)
+                    .size(ButtonSize::Kira)
+                    .label(t(cx, git::FAILURE_SHOW_OPERATIONS_LABEL, &[]))
+                    .on_press(press(cx, |this, _, cx| {
+                        this.layout
+                            .update(cx, |layout, cx| layout.show_operations_panel(cx));
+                    })),
             );
         }
         let dismissed = notice.clone();
@@ -644,7 +680,10 @@ impl RepoGraphView {
                 .flex_1()
                 .min_h_0()
                 .child(width)
-                .child(list),
+                .on_drag_move(cx.listener(|this, event, _, cx| this.column_dragged(event, cx)))
+                .child(columns::header())
+                .child(list)
+                .children(self.resize_handles(&self.column_focus, cx)),
         );
         let focus = self.focus.clone();
         let mut region = div()
@@ -666,6 +705,7 @@ impl Render for RepoGraphView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let session = self.session.read(cx);
         let (state, blocked, boot_error) = match session.opening() {
+            Opening::Running if self.connected => ("connected", None, None),
             Opening::Running => ("connecting", None, None),
             Opening::Answered(opened) => (
                 "connected",
@@ -680,7 +720,7 @@ impl Render for RepoGraphView {
             .head()
             .filter(|head| head.kind == "unborn")
             .map(|head| head.name.clone());
-        let ready = state == "connected" && blocked.is_none() && boot_error.is_none();
+        let ready = matches!(session.opening(), Opening::Answered(_)) && blocked.is_none();
 
         let mut root = div()
             .flex()

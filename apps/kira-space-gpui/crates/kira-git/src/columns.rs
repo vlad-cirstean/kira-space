@@ -1,0 +1,167 @@
+//! The column header marks and the three drag handles on the column boundaries.
+
+use gpui::{
+    AnyElement, App, AppContext as _, Context, DragMoveEvent, Empty, FocusHandle,
+    InteractiveElement as _, IntoElement as _, KeyDownEvent, ParentElement as _,
+    StatefulInteractiveElement as _, Styled as _, div, px,
+};
+use kira_core::text::t;
+use kira_i18n::messages::catalog::git;
+use kira_ui::mark::mark;
+use kira_ui::tokens::colours;
+
+use crate::list::{Fit, MIN_COLUMN, MIN_MESSAGE, graph_width};
+use crate::view::RepoGraphView;
+
+const MAX_COLUMN: f32 = 600.0;
+/// Pointer target; the line drawn inside it is 2px.
+const HIT: f32 = 8.0;
+const KEY_STEP: f32 = 10.0;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Column {
+    Graph,
+    Author,
+    Date,
+}
+
+impl Column {
+    const ALL: [Self; 3] = [Self::Graph, Self::Author, Self::Date];
+
+    fn index(self) -> usize {
+        match self {
+            Self::Graph => 0,
+            Self::Author => 1,
+            Self::Date => 2,
+        }
+    }
+
+    /// Where the handle sits: the column's edge toward the message.
+    fn boundary(self, fit: Fit) -> f32 {
+        match self {
+            Self::Graph => fit.graph,
+            Self::Author => fit.graph + fit.message,
+            Self::Date => fit.graph + fit.message + fit.author,
+        }
+    }
+
+    /// The width that puts the boundary at `x`.
+    fn width_at(self, x: f32, fit: Fit, available: f32) -> f32 {
+        match self {
+            Self::Graph => x,
+            Self::Author => available - fit.date - x,
+            Self::Date => available - x,
+        }
+    }
+
+    fn drawn(self, fit: Fit) -> f32 {
+        match self {
+            Self::Graph => fit.graph,
+            Self::Author => fit.author,
+            Self::Date => fit.date,
+        }
+    }
+}
+
+/// The hidden header: one mark per column, as the grid has no visible one.
+pub(crate) fn header() -> AnyElement {
+    let columns = ["graph", "message", "author", "date"]
+        .map(|id| mark("grid-header-column", div().size_0()).data("id", id));
+    div()
+        .absolute()
+        .size_0()
+        .children(columns)
+        .into_any_element()
+}
+
+impl RepoGraphView {
+    /// Sets a column's width within what the other columns and the message leave.
+    fn set_column(&mut self, column: Column, width: f32, cx: &mut Context<Self>) {
+        let fit = self.fit;
+        let lanes = self.session.read(cx).graph.read(cx).layout().lane_count();
+        let floor = match column {
+            Column::Graph => graph_width(0.0, lanes, true),
+            Column::Author | Column::Date => MIN_COLUMN,
+        };
+        let others = fit.graph + fit.author + fit.date - column.drawn(fit);
+        let limit = (self.width - MIN_MESSAGE - others).clamp(floor, MAX_COLUMN.max(floor));
+        let next = width.round().clamp(floor, limit);
+        let widths = &mut self.view.column_widths;
+        let stored = match column {
+            Column::Graph => &mut widths.graph,
+            Column::Author => &mut widths.author,
+            Column::Date => &mut widths.date,
+        };
+        if column == Column::Graph {
+            self.graph_auto = false;
+        }
+        if *stored != next {
+            *stored = next;
+            self.persist(cx);
+            cx.notify();
+        }
+    }
+
+    pub(crate) fn column_dragged(&mut self, event: &DragMoveEvent<Column>, cx: &mut Context<Self>) {
+        let column = *event.drag(cx);
+        let x = f32::from(event.event.position.x - event.bounds.origin.x);
+        let width = column.width_at(x, self.fit, self.width);
+        self.set_column(column, width, cx);
+    }
+
+    pub(crate) fn resize_handles(
+        &self,
+        focus: &[FocusHandle; 3],
+        cx: &Context<Self>,
+    ) -> Vec<AnyElement> {
+        Column::ALL
+            .into_iter()
+            .map(|column| self.resize_handle(column, &focus[column.index()], cx))
+            .collect()
+    }
+
+    fn resize_handle(&self, column: Column, focus: &FocusHandle, cx: &Context<Self>) -> AnyElement {
+        let app: &App = cx;
+        let label = match column {
+            Column::Graph => git::GRID_RESIZE_GRAPH_LABEL,
+            Column::Author => git::GRID_RESIZE_AUTHOR_LABEL,
+            Column::Date => git::GRID_RESIZE_DATE_LABEL,
+        };
+        // Dragging left widens a column that sits right of the message.
+        let sign = if column == Column::Graph { 1.0 } else { -1.0 };
+        let drawn = column.drawn(self.fit);
+        let handle = div()
+            .id(("column-resize", column.index()))
+            .role(gpui::Role::Splitter)
+            .aria_label(t(app, label, &[]))
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .left(px(column.boundary(self.fit) - HIT / 2.0))
+            .w(px(HIT))
+            .flex()
+            .justify_center()
+            .cursor_col_resize()
+            .track_focus(focus)
+            .on_drag(column, |_, _, _, cx| cx.new(|_| Empty))
+            .on_key_down(cx.listener(move |this, event: &KeyDownEvent, _, cx| {
+                let step = match event.keystroke.key.as_str() {
+                    "right" => sign * KEY_STEP,
+                    "left" => -sign * KEY_STEP,
+                    _ => return,
+                };
+                cx.stop_propagation();
+                this.set_column(column, drawn + step, cx);
+            }))
+            .child(
+                div()
+                    .w(px(2.0))
+                    .h_full()
+                    .group_hover("column-resize", |s| s.bg(colours::BORDER.hsla())),
+            )
+            .group("column-resize");
+        mark("grid-resize-handle", handle)
+            .focus(focus)
+            .into_any_element()
+    }
+}

@@ -19,13 +19,14 @@ use kira_i18n::format;
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
+use kira_wire::gitrpc::ChangeRequestRecord;
 
 use crate::badges::{ref_badges, row_label};
 use crate::view::RepoGraphView;
 
 const CELL_PADDING: f32 = lengths::S_4;
-const MIN_COLUMN: f32 = 40.0;
-const MIN_MESSAGE: f32 = 120.0;
+pub(crate) const MIN_COLUMN: f32 = 40.0;
+pub(crate) const MIN_MESSAGE: f32 = 120.0;
 
 /// Height of a row with one line, and of one with a badge line over it.
 pub(crate) fn row_heights() -> (f32, f32) {
@@ -86,10 +87,12 @@ pub(crate) fn graph_width(stored: f32, lanes: u32, auto: bool) -> f32 {
 impl RepoGraphView {
     /// The height of every display row, rebuilt when the plan or the decorations changed.
     pub(crate) fn row_sizes(&mut self, cx: &mut Context<Self>) -> Rc<Vec<Size<Pixels>>> {
-        let graph = self.session.read(cx).graph.read(cx);
+        let session = self.session.read(cx);
+        let graph = session.graph.read(cx);
         let plan = graph.order().plan();
+        let requests = session.change_requests.read(cx);
         let key = (
-            graph.generation(),
+            graph.generation() + requests.generation(),
             plan.revision(),
             plan.len(),
             graph.store().len(),
@@ -101,7 +104,8 @@ impl RepoGraphView {
                 .map(|row| {
                     let entry = plan.entry(row);
                     let badged = entry.kind == RowKind::Commit
-                        && !store.decorations(entry.store_row).is_empty();
+                        && (!store.decorations(entry.store_row).is_empty()
+                            || requests.headed_at(&store.sha(entry.store_row)).is_some());
                     size(px(0.0), px(if badged { tall } else { compact }))
                 })
                 .collect();
@@ -153,7 +157,16 @@ impl RepoGraphView {
         } else {
             store.decorations(entry.store_row).to_vec()
         };
-        let height = if decorations.is_empty() {
+        let requests: Vec<ChangeRequestRecord> = if collapsed {
+            Vec::new()
+        } else {
+            let found = session.change_requests.read(cx);
+            found
+                .headed_at(&store.sha(entry.store_row))
+                .unwrap_or_default()
+                .to_vec()
+        };
+        let height = if decorations.is_empty() && requests.is_empty() {
             compact
         } else {
             tall
@@ -190,7 +203,7 @@ impl RepoGraphView {
                 message,
             )
         } else {
-            self.commit_message(store, entry.store_row, &decorations, cx)
+            self.commit_message(store, entry.store_row, &decorations, &requests, cx)
         };
 
         let cell = |kind: &'static str, width: f32| {
@@ -261,6 +274,7 @@ impl RepoGraphView {
         store: &CommitStore,
         row: u32,
         decorations: &[DecorationRef],
+        requests: &[ChangeRequestRecord],
         cx: &Context<Self>,
     ) -> (AnyElement, String, String, String) {
         let subject = store.subject(row).to_owned();
@@ -276,7 +290,7 @@ impl RepoGraphView {
             line = line.italic();
         }
         let mut cell = div().flex().flex_col().min_w_0();
-        if let Some(badges) = ref_badges(decorations, cx) {
+        if let Some(badges) = ref_badges(decorations, requests, cx) {
             cell = cell.child(badges);
         }
         let cell = cell.child(mark("message-subject", line));

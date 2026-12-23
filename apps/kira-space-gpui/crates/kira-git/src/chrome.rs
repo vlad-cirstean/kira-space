@@ -1,6 +1,9 @@
 //! What frames the commit list: head, toolbar, and the panels shown instead of a graph.
 
-use gpui::{AnyElement, Context, IntoElement as _, ParentElement as _, Styled as _, div, px};
+use gpui::{
+    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement as _, Role,
+    StatefulInteractiveElement as _, Styled as _, div, px,
+};
 use kira_core::text::t;
 use kira_git_state::graph_view::Loading;
 use kira_i18n::Arg;
@@ -155,6 +158,8 @@ impl RepoGraphView {
         let ops = session.ops.read(cx);
         let (busy, remote_op) = (ops.busy(), ops.active_remote_op());
         let collapsed = self.view.collapse_branches;
+        let stopped = ops.auto_fetch().is_some();
+        let auto_remote = remote.clone();
 
         let mut bar = div()
             .flex()
@@ -187,7 +192,24 @@ impl RepoGraphView {
                     })),
             );
         }
-        bar = bar.child(div().flex_1()).child(
+        bar = bar.child(separator());
+        if stopped {
+            let remote = auto_remote.filter(|_| !busy);
+            bar = bar.child(
+                action_button("autofetch-stopped")
+                    .variant(ButtonVariant::Toolbar)
+                    .size(ButtonSize::Kira)
+                    .icon("warning")
+                    .label(t(cx, git::TOOLBAR_AUTO_FETCH_STOPPED_LABEL, &[]))
+                    .on_press(press(cx, move |this, _, cx| {
+                        if let Some(remote) = remote.clone() {
+                            let ops = this.session.read(cx).ops.clone();
+                            drop(ops.update(cx, |ops, cx| ops.run_fetch(remote, cx)));
+                        }
+                    })),
+            );
+        }
+        bar = bar.child(div().flex_1()).child(separator()).child(
             action_button("graph-collapse-toggle")
                 .size(ButtonSize::IconSm)
                 .icon("list-tree")
@@ -210,6 +232,15 @@ impl RepoGraphView {
                 ),
             ));
         }
+        let bar = bar.id("git-toolbar").role(Role::Toolbar);
         mark("git-toolbar", bar).into_any_element()
     }
+}
+
+/// The 1x14 gap between toolbar groups.
+fn separator() -> impl IntoElement {
+    mark(
+        "toolbar-separator",
+        div().flex_none().w(px(1.0)).h(px(14.0)),
+    )
 }

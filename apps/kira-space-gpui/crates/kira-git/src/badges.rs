@@ -6,10 +6,11 @@ use gpui::{
 use kira_core::text::t;
 use kira_git_state::store::DecorationRef;
 use kira_i18n::Arg;
-use kira_i18n::messages::catalog::git;
+use kira_i18n::messages::catalog::{common, git};
 use kira_ui::icon::icon;
 use kira_ui::mark::{mark, text};
 use kira_ui::tokens::{colours, lengths};
+use kira_wire::gitrpc::ChangeRequestRecord;
 
 /// Badges past this many fold into a `+N`.
 const MAX_VISIBLE: usize = 3;
@@ -101,9 +102,50 @@ fn badge(spec: Spec, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
-/// The badge line of a row; `None` for a row with no decoration.
-pub(crate) fn ref_badges(decorations: &[DecorationRef], cx: &App) -> Option<AnyElement> {
-    if decorations.is_empty() {
+/// One badge per commit: open, then draft, merged, closed, newest first within one.
+fn change_request_badge(requests: &[ChangeRequestRecord], cx: &App) -> Option<AnyElement> {
+    let precedence = |state: &str| match state {
+        "open" => 0,
+        "draft" => 1,
+        "merged" => 2,
+        _ => 3,
+    };
+    let best = requests
+        .iter()
+        .min_by_key(|r| (precedence(&r.state), -r.updated_at, r.number))?;
+    let (state, tone) = match best.state.as_str() {
+        "open" => (t(cx, common::ACTION_OPEN_LABEL, &[]), "info"),
+        "draft" => (t(cx, common::DRAFT_STATUS, &[]), "default"),
+        "merged" => (t(cx, common::MERGED_STATUS, &[]), "ok"),
+        "closed" => (t(cx, common::CLOSED_STATUS, &[]), "default"),
+        other => (other.to_owned(), "default"),
+    };
+    let mut tip = format!("{}\n{state}", best.title);
+    if requests.len() > 1 {
+        let count = Arg::Count((requests.len() - 1) as i64);
+        let more = t(
+            cx,
+            git::REF_BADGE_CHANGE_REQUEST_MORE_TOOLTIP,
+            &[("count", count)],
+        );
+        tip = format!("{tip}\n{more}");
+    }
+    let body = pill(tone_colour(tone)).child(text(format!("#{}", best.number)));
+    Some(
+        mark("badge-change-request", body)
+            .data("kira-tip", tip)
+            .data("change-request-number", best.number.to_string())
+            .into_any_element(),
+    )
+}
+
+/// The badge line of a row; `None` for a row with neither a ref nor a change request.
+pub(crate) fn ref_badges(
+    decorations: &[DecorationRef],
+    requests: &[ChangeRequestRecord],
+    cx: &App,
+) -> Option<AnyElement> {
+    if decorations.is_empty() && requests.is_empty() {
         return None;
     }
     let mut line = div().flex().items_center().gap(px(lengths::S_2)).min_w_0();
@@ -119,6 +161,7 @@ pub(crate) fn ref_badges(decorations: &[DecorationRef], cx: &App) -> Option<AnyE
         let overflow = pill(colours::FG_MUTED.hsla()).child(text(more));
         line = line.child(mark("badge", overflow).data("kira-tip", names.join(", ")));
     }
+    line = line.children(change_request_badge(requests, cx));
     Some(line.into_any_element())
 }
 

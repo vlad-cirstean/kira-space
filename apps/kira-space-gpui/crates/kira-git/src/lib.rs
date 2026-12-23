@@ -7,6 +7,7 @@ use serde as _;
 
 mod badges;
 mod chrome;
+mod columns;
 mod list;
 mod repo_list;
 mod view;
@@ -39,7 +40,8 @@ impl Slice for GitSlice {
             return None;
         }
         let tabs = win.stores.tabs.clone();
-        view::RepoGraphView::new(tab, &win.key, tabs, window, cx).map(Into::into)
+        let layout = win.stores.layout.clone();
+        view::RepoGraphView::new(tab, &win.key, tabs, layout, window, cx).map(Into::into)
     }
 
     fn modules(&self) -> Vec<ModuleDef> {

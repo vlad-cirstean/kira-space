@@ -1,6 +1,6 @@
 use gpui::{
-    BorderStyle, Bounds, IntoElement, PathBuilder, Pixels, Point, Rgba, Styled as _, Window,
-    canvas, div, fill, point, prelude::*, px, quad, size, transparent_black,
+    AnyElement, BorderStyle, Bounds, IntoElement, PathBuilder, Pixels, Point, Rgba, Styled as _,
+    Window, canvas, div, fill, point, prelude::*, px, quad, size, transparent_black,
 };
 use kira_git_state::graph::geometry::{
     COLLAPSED_DOT_GAP, COLLAPSED_DOT_RADIUS, HEAD_HALO_RADIUS, HEAD_RING_RADIUS, HEAD_RING_STROKE,
@@ -155,6 +155,54 @@ fn paint(
     }
 }
 
+/// Invisible boxes over what is painted: one per lane colour's edges, one for the node.
+fn parts(slice: &RowSlice, lanes: usize, row: u32, height: f32, node_y: f32) -> Vec<AnyElement> {
+    let area =
+        |x: f32, y: f32, w: f32, h: f32| div().absolute().left(px(x)).top(px(y)).w(px(w)).h(px(h));
+    let mut out = Vec::new();
+    for index in 0..lanes {
+        let ends = slice
+            .segments
+            .iter()
+            .filter(|e| e.color as usize % lanes == index)
+            .map(|edge| segment(edge, row, height, node_y));
+        let bounds = ends.fold(
+            None,
+            |all: Option<(f32, f32, f32, f32)>, (x0, x1, y0, y1)| {
+                let (left, right, top, bottom) = (x0.min(x1), x0.max(x1), y0, y1);
+                Some(match all {
+                    None => (left, right, top, bottom),
+                    Some(b) => (b.0.min(left), b.1.max(right), b.2.min(top), b.3.max(bottom)),
+                })
+            },
+        );
+        let Some((left, right, top, bottom)) = bounds else {
+            continue;
+        };
+        let edge = area(
+            left - STROKE_WIDTH / 2.0,
+            top,
+            right - left + STROKE_WIDTH,
+            bottom - top,
+        );
+        out.push(
+            mark("graph-edge", edge)
+                .data("dashed", "false")
+                .into_any_element(),
+        );
+    }
+    if let Some(lane) = slice.lane {
+        let node = area(
+            lane_x(lane) - NODE_RADIUS,
+            node_y - NODE_RADIUS,
+            NODE_RADIUS * 2.0,
+            NODE_RADIUS * 2.0,
+        );
+        out.push(mark("graph-node", node).into_any_element());
+    }
+    out
+}
+
 /// The graph cell of display row `row`, `width` by `height`. `node_y` is the node's centre: a row
 /// with a badge line is taller than its commit line.
 pub fn graph_cell(
@@ -172,6 +220,7 @@ pub fn graph_cell(
         NodeKind::Stash => "stash",
         NodeKind::Collapsed => "collapsed",
     };
+    let parts = parts(&slice, colors.lanes.len(), row, height, node_y);
     let painted = canvas(
         |_, _, _| {},
         move |bounds, (), window, _| {
@@ -179,7 +228,13 @@ pub fn graph_cell(
         },
     )
     .size_full();
-    mark("graph-svg", div().w(px(width)).h(px(height)).child(painted))
+    let cell = div()
+        .relative()
+        .w(px(width))
+        .h(px(height))
+        .child(painted)
+        .children(parts);
+    mark("graph-svg", cell)
         .data("lane", lane)
         .data("kind", kind)
 }
