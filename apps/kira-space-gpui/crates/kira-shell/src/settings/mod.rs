@@ -12,8 +12,8 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, AnyView, App, AppContext as _, BorrowAppContext as _, Context, Entity, Global,
-    IntoElement, ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div,
-    px,
+    InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollHandle, SharedString,
+    StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::settings::{SECTIONS, SettingsDialog, SettingsStore};
@@ -138,6 +138,8 @@ struct SettingsView {
     /// The contributed panes in order, each built when its section is first shown.
     panes: Vec<(SettingsPane, Option<AnyView>)>,
     saving: AsyncAction,
+    /// The shown section's scroll, marked so a control below the fold can be reached.
+    scroll: ScrollHandle,
     top: bool,
     _subscription: Subscription,
 }
@@ -157,6 +159,7 @@ impl SettingsView {
             section: SECTIONS[0],
             panes,
             saving: AsyncAction::default(),
+            scroll: ScrollHandle::new(),
             top: true,
             _subscription: subscription,
         };
@@ -165,6 +168,9 @@ impl SettingsView {
     }
 
     fn show(&mut self, section: &'static str, window: &mut Window, cx: &mut Context<Self>) {
+        if self.section != section {
+            self.scroll.set_offset(gpui::Point::default());
+        }
         self.section = section;
         for (pane, view) in &mut self.panes {
             if pane.section == section && view.is_none() {
@@ -203,6 +209,10 @@ impl SettingsView {
             .collect();
         let weak = cx.weak_entity();
         let content = div()
+            .id("settings-pane-scroll")
+            .h_full()
+            .overflow_y_scroll()
+            .track_scroll(&self.scroll)
             .flex()
             .flex_col()
             .gap(px(lengths::S_3))
@@ -213,6 +223,7 @@ impl SettingsView {
                     .filter(|(pane, _)| pane.section == self.section)
                     .filter_map(|(_, view)| view.clone()),
             );
+        let content = mark("settings-pane-scroll", content).scroll(&self.scroll);
         settings_frame("settings", entries, self.section)
             .content(content)
             .on_select(move |id, window, cx| {

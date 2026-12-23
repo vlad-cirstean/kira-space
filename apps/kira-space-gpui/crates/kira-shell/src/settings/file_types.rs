@@ -122,7 +122,6 @@ impl FileTypesPane {
                     div().child(muted(handler)),
                 )),
         )
-        .data("state", ext.state.clone())
         .into_any_element()
     }
 
