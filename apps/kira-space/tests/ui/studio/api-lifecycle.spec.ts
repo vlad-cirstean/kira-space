@@ -1,3 +1,4 @@
+import { isMacUserAgent } from '@workbench/testing/ui/webOnly';
 import type { ControlSnapshot } from '../../ipc/support/types';
 import { expect, studioTest as test, type UiPage } from '../fixtures';
 import { contract } from '../support/contract';
@@ -35,10 +36,8 @@ const twisty = (page: UiPage, id: string) =>
 const list = (...trees: Tree[]): ControlSnapshot[] =>
   trees.map((response) => ({ channel: IPC.collectionsList, response }));
 
-const primary = (page: UiPage) =>
-  page.evaluate(() =>
-    navigator.userAgent.includes('Mac') ? ('Meta' as const) : ('Control' as const),
-  );
+const primary = async (page: UiPage) =>
+  (await isMacUserAgent(page)) ? ('Meta' as const) : ('Control' as const);
 
 test('F2 renames a request in place: one call with the new name', async ({ relaunch }) => {
   const orders = idOf(seed.collections, 'Orders');
@@ -51,7 +50,7 @@ test('F2 renames a request in place: one call with the new name', async ({ relau
 
   await collectionRow(page, request).click();
   await page.keyboard.press('F2');
-  const input = page.locator('[data-testid="collection-row"] input');
+  const input = page.locator('[data-testid="collection-row"]').getByRole('textbox');
   await expect(input).toBeFocused();
   await input.fill('List all orders');
   await page.keyboard.press('Enter');
@@ -72,7 +71,7 @@ test('a collection renames from its menu', async ({ relaunch }) => {
 
   await collectionRow(page, orders).click({ button: 'right' });
   await menuItem(page, 'rename').click();
-  const input = page.locator('[data-testid="collection-row"] input');
+  const input = page.locator('[data-testid="collection-row"]').getByRole('textbox');
   await expect(input).toBeFocused();
   await input.fill('Orders v2');
   await page.keyboard.press('Enter');

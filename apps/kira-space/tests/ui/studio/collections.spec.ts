@@ -254,9 +254,9 @@ test('collections — import reports what it did, and no file contents cross the
   await expect(page.locator('[data-testid="import-report-summary"]')).toHaveText(
     'Imported “Orders API”: 2 requests, 1 folder.',
   );
-  await expect(strip.locator('li[data-kind="scripts_inert"]')).toContainText('are not run');
-  await expect(strip.locator('li[data-kind="auth_inert"]')).toContainText('not applied');
-  await expect(strip.locator('li[data-kind="graphql_body"]')).toContainText('JSON bodies');
+  await expect(strip.locator('[data-kind="scripts_inert"]')).toContainText('are not run');
+  await expect(strip.locator('[data-kind="auth_inert"]')).toContainText('not applied');
+  await expect(strip.locator('[data-kind="graphql_body"]')).toContainText('JSON bodies');
 
   const listCalls = control.log().filter((e) => e.channel === IPC.collectionsList);
   expect(listCalls.length).toBeGreaterThanOrEqual(2);
@@ -429,21 +429,21 @@ test('collections — Postman import of a collection, an environment and a bad f
   await expect(files).toHaveCount(4);
   await expect(files.nth(0)).toHaveAttribute('data-kind', 'collection');
   await expect(files.nth(0)).toContainText('Imported “Multi”: 2 requests, 0 folders.');
-  await expect(files.nth(0).locator('li[data-kind="empty_values"]')).toContainText(
+  await expect(files.nth(0).locator('[data-kind="empty_values"]')).toContainText(
     '1 variables were imported without a value. Postman exports only shared values; fill them in here.',
   );
-  await expect(files.nth(0).locator('li[data-kind="unnamed_variables"]')).toContainText(
+  await expect(files.nth(0).locator('[data-kind="unnamed_variables"]')).toContainText(
     '1 variables had no name and were imported as unnamed_1, unnamed_2 and so on.',
   );
-  await expect(files.nth(0).locator('li[data-kind="missing_request"]')).toContainText(
+  await expect(files.nth(0).locator('[data-kind="missing_request"]')).toContainText(
     '1 items had no request and were imported as empty GET requests.',
   );
   await expect(files.nth(1)).toHaveAttribute('data-kind', 'environment');
   await expect(files.nth(1)).toContainText('Imported environment “Staging”: 6 variables.');
-  await expect(files.nth(1).locator('li[data-kind="disabled_variables"]')).toContainText(
+  await expect(files.nth(1).locator('[data-kind="disabled_variables"]')).toContainText(
     '1 disabled variables were skipped.',
   );
-  await expect(files.nth(1).locator('li[data-kind="empty_values"]')).toContainText(
+  await expect(files.nth(1).locator('[data-kind="empty_values"]')).toContainText(
     '1 variables were imported without a value.',
   );
   await expect(files.nth(2)).toHaveAttribute('data-kind', 'failed');
@@ -452,10 +452,10 @@ test('collections — Postman import of a collection, an environment and a bad f
   );
   await expect(files.nth(3)).toHaveAttribute('data-kind', 'environment');
   await expect(files.nth(3)).toContainText('Imported environment “Wrapped”: 3 variables.');
-  await expect(files.nth(3).locator('li[data-kind="empty_values"]')).toContainText(
+  await expect(files.nth(3).locator('[data-kind="empty_values"]')).toContainText(
     '1 variables were imported without a value.',
   );
-  await expect(files.nth(3).locator('li[data-kind="unnamed_variables"]')).toContainText(
+  await expect(files.nth(3).locator('[data-kind="unnamed_variables"]')).toContainText(
     '1 variables had no name',
   );
   const importCalls = control.log().filter((e) => e.channel === IPC.collectionsImport);

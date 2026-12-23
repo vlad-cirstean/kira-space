@@ -106,7 +106,7 @@ test('the enforcement notes are collapsed until opened', async ({ relaunch }) =>
   const page = await openPrivacyTab(relaunch);
   const notes = page.locator('[data-testid="connection-privacy-enforce-masking"]');
   await expect(notes).toHaveCount(0);
-  await page.locator('[data-testid="connection-privacy-limits"] button').click();
+  await page.locator('[data-testid="connection-privacy-limits"]').getByRole('button').click();
   await expect(notes).toContainText('table is ignored');
   await expect(notes).toContainText('Best effort');
 });

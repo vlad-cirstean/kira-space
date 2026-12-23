@@ -52,17 +52,13 @@ function rootVar(page: UiPage, name: string): Promise<number> {
 }
 
 async function expectFocusRing(el: UiLocator): Promise<void> {
-  const readStyle = () =>
-    el.evaluate((node) => {
-      const cs = getComputedStyle(node);
-      return {
-        outlineStyle: cs.outlineStyle,
-        outlineWidth: cs.outlineWidth,
-        outlineOffset: cs.outlineOffset,
-        outlineColor: cs.outlineColor,
-        boxShadow: cs.boxShadow,
-      };
-    });
+  const readStyle = async () => ({
+    outlineStyle: await uiStyle(el, 'outline-style'),
+    outlineWidth: await uiStyle(el, 'outline-width'),
+    outlineOffset: await uiStyle(el, 'outline-offset'),
+    outlineColor: await uiStyle(el, 'outline-color'),
+    boxShadow: await uiStyle(el, 'box-shadow'),
+  });
   await expect.poll(async () => (await readStyle()).outlineColor).toBe('rgb(161, 161, 170)');
   const style = await readStyle();
   expect(style.outlineStyle).toBe('solid');
@@ -82,19 +78,16 @@ async function focusViaTabFrom(
   }
   for (let i = 0; i < maxTabs; i++) {
     await page.keyboard.press('Tab');
-    const active = await page.evaluate(
-      () => document.activeElement?.getAttribute('data-testid') ?? null,
-    );
-    if (active === targetTestid) return;
+    if ((await page.locator(`[data-testid="${targetTestid}"]:focus`).count()) > 0) return;
   }
   throw new Error(
     `could not reach [data-testid="${targetTestid}"] via Tab from [data-testid="${anchorTestid}"] within ${maxTabs} presses`,
   );
 }
 
-test('every control in the pager toolbar row is one height, equal to --kira-control-h', async ({
-  relaunch,
-}) => {
+test('every control in the pager toolbar row is one height, equal to --kira-control-h', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
@@ -122,9 +115,9 @@ test('every control in the pager toolbar row is one height, equal to --kira-cont
   expect(searchHeight).toBeCloseTo(controlH, 0);
 });
 
-test('the .md control family in SettingsDialog is one height, equal to --kira-control-h-lg', async ({
-  relaunch,
-}) => {
+test('the .md control family in SettingsDialog is one height, equal to --kira-control-h-lg', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await page.click('[data-testid="open-settings"]');
   await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
@@ -133,8 +126,9 @@ test('the .md control family in SettingsDialog is one height, equal to --kira-co
   expect(controlHLg).toBeGreaterThan(0);
 
   const fontSizeInputHeight = await page
-    .locator('[data-testid="settings-font-size"]')
-    .locator('xpath=ancestor::fieldset[@data-slot="input-group"][1]')
+    .locator('[data-slot="input-group"]')
+    .filter({ has: page.locator('[data-testid="settings-font-size"]') })
+    .last()
     .boundingBox()
     .then((b) => b?.height ?? Number.NaN);
   expect(fontSizeInputHeight).toBeCloseTo(controlHLg, 0);
@@ -179,9 +173,9 @@ test('the role layer changes no rendered control height at the default font size
   expect(pChipHeight).toBeCloseTo(18, 0);
 });
 
-test('the view-head band and the toolbar beneath it report the same height (F2(c) closed)', async ({
-  relaunch,
-}) => {
+test('the view-head band and the toolbar beneath it report the same height (F2(c) closed)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
@@ -189,8 +183,11 @@ test('the view-head band and the toolbar beneath it report the same height (F2(c
   expect(barH).toBeGreaterThan(0);
 
   const viewHeadHeight = await page
-    .locator('[data-testid="grid-target"]')
-    .evaluate((el) => el.closest('[data-testid="view-head"]')?.getBoundingClientRect().height);
+    .locator('[data-testid="view-head"]')
+    .filter({ has: page.locator('[data-testid="grid-target"]') })
+    .last()
+    .boundingBox()
+    .then((b) => b?.height);
   expect(viewHeadHeight).toBeCloseTo(barH, 0);
 
   const toolbarHeight = await page
@@ -200,7 +197,9 @@ test('the view-head band and the toolbar beneath it report the same height (F2(c
   expect(toolbarHeight).toBeCloseTo(barH, 0);
 });
 
-test('the HTTP request pane toggle sits at --kira-control-h (P117 A1)', async ({ relaunch }) => {
+test('the HTTP request pane toggle sits at --kira-control-h (P117 A1)', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch();
   await openHttpModeAndNewRequest(page);
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
@@ -215,9 +214,9 @@ test('the HTTP request pane toggle sits at --kira-control-h (P117 A1)', async ({
   expect(height).toBeCloseTo(controlH, 0);
 });
 
-test('the variables filter sits at --kira-control-h, and New environment never clips (P117 A2)', async ({
-  relaunch,
-}) => {
+test('the variables filter sits at --kira-control-h, and New environment never clips (P117 A2)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const ENVIRONMENTS = [
     {
       id: 'env-1',
@@ -239,8 +238,9 @@ test('the variables filter sits at --kira-control-h, and New environment never c
 
   const controlH = await rootVar(page, '--kira-control-h');
   const filterHeight = await page
-    .locator('[data-testid="variables-filter"]')
-    .locator('xpath=ancestor::fieldset[@data-slot="search-field"][1]')
+    .locator('[data-slot="search-field"]')
+    .filter({ has: page.locator('[data-testid="variables-filter"]') })
+    .last()
     .boundingBox()
     .then((b) => b?.height ?? Number.NaN);
   expect(filterHeight).toBeCloseTo(controlH, 0);
@@ -253,21 +253,24 @@ test('the variables filter sits at --kira-control-h, and New environment never c
   expect(newEnvBox.x + newEnvBox.width).toBeLessThanOrEqual(viewBox.x + viewBox.width + 1);
 });
 
-test('the SQL filter input renders the reference 1px focus ring (P122)', async ({ relaunch }) => {
+test('the SQL filter input renders the reference 1px focus ring (P122)', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
   await page.click('[data-testid="filter-where-input"]');
   await expectFocusRing(
     page
-      .locator('[data-testid="filter-where-input"]')
-      .locator('xpath=ancestor::fieldset[@data-slot="input-group"][1]'),
+      .locator('[data-slot="input-group"]')
+      .filter({ has: page.locator('[data-testid="filter-where-input"]') })
+      .last(),
   );
 });
 
-test('a stock Input renders the shared 1px focus ring, not the old halo (P122)', async ({
-  relaunch,
-}) => {
+test('a stock Input renders the shared 1px focus ring, not the old halo (P122)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
@@ -275,9 +278,9 @@ test('a stock Input renders the shared 1px focus ring, not the old halo (P122)',
   await expectFocusRing(page.locator('[data-testid="pager-page-input"]'));
 });
 
-test('the InputGroup default box renders the shared 1px focus ring, not the old halo (P122)', async ({
-  relaunch,
-}) => {
+test('the InputGroup default box renders the shared 1px focus ring, not the old halo (P122)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await page.click('[data-testid="open-settings"]');
   await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
@@ -285,14 +288,15 @@ test('the InputGroup default box renders the shared 1px focus ring, not the old 
   await page.click('[data-testid="settings-font-size"]');
   await expectFocusRing(
     page
-      .locator('[data-testid="settings-font-size"]')
-      .locator('xpath=ancestor::fieldset[@data-slot="input-group"][1]'),
+      .locator('[data-slot="input-group"]')
+      .filter({ has: page.locator('[data-testid="settings-font-size"]') })
+      .last(),
   );
 });
 
-test('a Button renders the shared 1px focus ring on keyboard focus, not the old halo (P122)', async ({
-  relaunch,
-}) => {
+test('a Button renders the shared 1px focus ring on keyboard focus, not the old halo (P122)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
@@ -300,9 +304,9 @@ test('a Button renders the shared 1px focus ring on keyboard focus, not the old 
   await expectFocusRing(page.locator('[data-testid="toolbar-search"]'));
 });
 
-test('a raw <button> with no outline utility renders the shared 1px focus ring (P122)', async ({
-  relaunch,
-}) => {
+test('a raw <button> with no outline utility renders the shared 1px focus ring (P122)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await page.click('[data-testid="open-settings"]');
   await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
@@ -313,9 +317,9 @@ test('a raw <button> with no outline utility renders the shared 1px focus ring (
   await expectFocusRing(page.locator('[data-testid="settings-section-Appearance"]'));
 });
 
-test('the page-size picker renders as one connected segmented row (P121 S23, P262)', async ({
-  relaunch,
-}) => {
+test('the page-size picker renders as one connected segmented row (P121 S23, P262)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
@@ -335,7 +339,9 @@ test('the page-size picker renders as one connected segmented row (P121 S23, P26
   expect(Math.abs(secondBox.x - (firstBox.x + firstBox.width))).toBeLessThanOrEqual(1);
 });
 
-test('the HTTP request pane toggle items are rounded, at 22px (P121 S14)', async ({ relaunch }) => {
+test('the HTTP request pane toggle items are rounded, at 22px (P121 S14)', { tag: '@web' }, async ({
+  relaunch,
+}) => {
   const { window: page } = await relaunch();
   await openHttpModeAndNewRequest(page);
   await expect(page.locator('[data-testid="http-request-view"]')).toBeVisible();
@@ -347,18 +353,18 @@ test('the HTTP request pane toggle items are rounded, at 22px (P121 S14)', async
     'http-request-pane-settings',
   ]) {
     const item = page.locator(`[data-testid="${testid}"]`);
-    const style = await item.evaluate((el) => ({
-      radius: getComputedStyle(el).borderRadius,
-      height: el.getBoundingClientRect().height,
-    }));
+    const style = {
+      radius: await uiStyle(item, 'border-radius'),
+      height: (await item.boundingBox())?.height,
+    };
     expect(style.radius).toBe('4px');
     expect(style.height).toBeCloseTo(22, 0);
   }
 });
 
-test('the row-density ToggleGroup keeps a connected outline with 4px outer corners (P121 S4)', async ({
-  relaunch,
-}) => {
+test('the row-density ToggleGroup keeps a connected outline with 4px outer corners (P121 S4)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch();
   await page.click('[data-testid="open-settings"]');
   await expect(page.locator('[data-testid="settings-dialog"]')).toBeVisible();
@@ -366,17 +372,17 @@ test('the row-density ToggleGroup keeps a connected outline with 4px outer corne
   const compact = page.locator('[data-testid="settings-appearance-rowDensity-compact"]');
   const comfortable = page.locator('[data-testid="settings-appearance-rowDensity-comfortable"]');
 
-  const compactRadii = await compact.evaluate((el) => {
-    const cs = getComputedStyle(el);
-    return { tl: cs.borderTopLeftRadius, tr: cs.borderTopRightRadius };
-  });
+  const compactRadii = {
+    tl: await uiStyle(compact, 'border-top-left-radius'),
+    tr: await uiStyle(compact, 'border-top-right-radius'),
+  };
   expect(compactRadii.tl).toBe('4px');
   expect(compactRadii.tr).toBe('0px');
 
-  const comfortableRadii = await comfortable.evaluate((el) => {
-    const cs = getComputedStyle(el);
-    return { tl: cs.borderTopLeftRadius, tr: cs.borderTopRightRadius };
-  });
+  const comfortableRadii = {
+    tl: await uiStyle(comfortable, 'border-top-left-radius'),
+    tr: await uiStyle(comfortable, 'border-top-right-radius'),
+  };
   expect(comfortableRadii.tl).toBe('0px');
   expect(comfortableRadii.tr).toBe('4px');
 
@@ -390,9 +396,9 @@ test('the row-density ToggleGroup keeps a connected outline with 4px outer corne
   expect(box?.height).toBeCloseTo(26, 0);
 });
 
-test('console result tabs render at tab-strip size, 2px strip gap (P121 T4)', async ({
-  relaunch,
-}) => {
+test('console result tabs render at tab-strip size, 2px strip gap (P121 T4)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const CONNECTION_ID = 'conn-p121-console';
   const CONNECTION_SUMMARY = postgresConnectionSummary(CONNECTION_ID, 'Console Sizing DB', 'blue');
   const CONSOLE_FIXTURE = orderItemsFixture(CONNECTION_ID);
@@ -420,10 +426,10 @@ test('console result tabs render at tab-strip size, 2px strip gap (P121 T4)', as
   const resultTabs = consoleView.locator('[data-testid="console-result-tab"]');
   await expect(resultTabs).toHaveCount(2);
 
-  const style = await resultTabs.nth(0).evaluate((el) => ({
-    height: el.getBoundingClientRect().height,
-    fontSize: getComputedStyle(el).fontSize,
-  }));
+  const style = {
+    height: (await resultTabs.nth(0).boundingBox())?.height,
+    fontSize: await uiStyle(resultTabs.nth(0), 'font-size'),
+  };
   expect(style.height).toBeCloseTo(26, 0);
   expect(style.fontSize).toBe('12px');
 
@@ -458,9 +464,9 @@ function computedFontSize(el: UiLocator): Promise<number> {
   return uiStyle(el, 'font-size').then(Number.parseFloat);
 }
 
-test('the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P123)', async ({
-  relaunch,
-}) => {
+test('the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P123)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: CONTROL, stream: FIXTURE.port });
   await connectAndOpenGrid(page);
 
@@ -484,7 +490,7 @@ test('the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P
   await expect(settingsDialog).toBeVisible();
 
   const labelSize = await computedFontSize(
-    settingsDialog.locator('label').filter({ hasText: 'Data font size' }),
+    settingsDialog.getByText('Data font size', { exact: true }),
   );
   expect(labelSize).toBeCloseTo(md, 1);
 
@@ -495,9 +501,9 @@ test('the chrome type scale renders --kira-t-sm/md/lg on their assigned roles (P
   await expect(settingsDialog).toHaveCount(0);
 });
 
-test('the SQL grid still tracks Data font size after the chrome scale lands (P123)', async ({
-  relaunch,
-}) => {
+test('the SQL grid still tracks Data font size after the chrome scale lands (P123)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const savedSettings = {
     ...defaultSettings,
     appearance: { ...spaceDefaults.appearance, fontSize: 16 },

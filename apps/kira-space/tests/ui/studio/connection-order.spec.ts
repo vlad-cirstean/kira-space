@@ -18,8 +18,10 @@ const B = postgresConnectionSummary('conn-b', 'Bravo DB', 'cyan');
 const C = postgresConnectionSummary('conn-c', 'Charlie DB', 'green');
 const LIST: ControlSnapshot = { channel: IPC.connectionsList, response: [A, B, C] };
 
-const orderOf = (page: UiPage) =>
-  connectionRow(page).evaluateAll((els) => els.map((el) => el.getAttribute('data-connection-id')));
+const orderOf = async (page: UiPage) => {
+  const found = await connectionRow(page).all();
+  return Promise.all(found.map((row) => row.getAttribute('data-connection-id')));
+};
 
 const reorderCalls = (control: { log(): { channel: string; args?: unknown }[] }) =>
   control.log().filter((e) => e.channel === IPC.connectionsReorder);

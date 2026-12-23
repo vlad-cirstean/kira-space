@@ -134,7 +134,9 @@ async function ownership(field: UiLocator): Promise<void> {
 }
 
 for (const kind of KINDS) {
-  test(`${kind.name}: native control owns glyphs and caret`, async ({ relaunch }) => {
+  test(`${kind.name}: native control owns glyphs and caret`, { tag: '@web' }, async ({
+    relaunch,
+  }) => {
     const { window: page } = await relaunch({ control: [] });
     await openHttpModeAndNewRequest(page);
     const field = await kind.open(page, kind.value);
@@ -144,9 +146,9 @@ for (const kind of KINDS) {
   });
 }
 
-test('grpc-target and grpc-metadata-value: native control owns glyphs and caret', async ({
-  relaunch,
-}) => {
+test('grpc-target and grpc-metadata-value: native control owns glyphs and caret', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: GRPC_CONTROL });
   for (const id of ['grpc-target', 'grpc-metadata-value']) {
     const field = page.locator(`[data-testid="${id}"]`).first();
@@ -157,9 +159,9 @@ test('grpc-target and grpc-metadata-value: native control owns glyphs and caret'
   }
 });
 
-test('multi-line cell keeps native Up/Down; one-line cell still steps rows', async ({
-  relaunch,
-}) => {
+test('multi-line cell keeps native Up/Down; one-line cell still steps rows', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: [] });
   await openHttpModeAndNewRequest(page);
   const field = await headerValue(page, 'a\nb');
@@ -184,7 +186,9 @@ test('a lone CR in a param value grows the box to two lines', async ({ relaunch 
   await page.fill('[data-testid="http-url"]', 'https://x.io/a?k=one%20{{x}}%0Dtwo%20words');
   const value = page.locator('[data-testid="http-param-value"]').first();
   await expect(value).toBeVisible();
-  const fits = await value.evaluate((el) => el.scrollHeight <= el.clientHeight);
+  const fits = await scroll(value)
+    .read()
+    .then((s) => s.height <= s.clientHeight);
   expect(fits).toBe(true);
   expect(
     await scroll(value)

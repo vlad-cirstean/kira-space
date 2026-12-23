@@ -402,16 +402,16 @@ test('20 environments keep a minimum column width and scroll sideways with Name 
     const box = await page.locator(`[data-testid="matrix-col-${envId(i)}"]`).boundingBox();
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(MIN_ENV_COL_PX - 1);
   }
-  const overflow = await scroller.evaluate((el) => el.scrollWidth - el.clientWidth);
+  const overflow = await scroll(scroller)
+    .read()
+    .then((s) => s.width - s.clientWidth);
   expect(overflow).toBeGreaterThan(0);
 
   const name = page.locator('[data-testid="matrix-name-token"]');
   const frame = await scroller.boundingBox();
   const before = await name.boundingBox();
   expect(before?.x).toBeCloseTo(frame?.x ?? -1, 0);
-  await scroller.evaluate((el) => {
-    el.scrollLeft = el.scrollWidth;
-  });
+  await scroll(scroller).to({ left: (await scroll(scroller).read()).width });
   await expect
     .poll(async () =>
       scroll(scroller)

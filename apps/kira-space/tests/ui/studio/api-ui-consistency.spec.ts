@@ -65,7 +65,9 @@ test('gRPC history row delete control is not nested inside a button (F20)', asyn
   await expect(deleteBtn).toBeVisible();
   // The delete control must never descend from a `<button>`: nested buttons are invalid HTML the
   // parser hoists out.
-  await expect(deleteBtn.locator('xpath=ancestor::button')).toHaveCount(0);
+  await expect(page.getByRole('button').locator('[data-testid="grpc-history-delete"]')).toHaveCount(
+    0,
+  );
 });
 
 test('gRPC history Clear tracks whether there is anything to clear (D12)', async ({ relaunch }) => {
@@ -114,19 +116,17 @@ test('gRPC history Clear tracks whether there is anything to clear (D12)', async
   await expect(withEntries.window.locator('[data-testid="grpc-history-clear"]')).toBeEnabled();
 });
 
-test('a disabled Call button dims via opacity, not an unreadable label on a full-strength fill (D3)', async ({
-  relaunch,
-}) => {
+test('a disabled Call button dims via opacity, not an unreadable label on a full-strength fill (D3)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({
     control: [{ channel: IPC.tabsList, response: [grpcTab({})] }],
   });
 
   const call = page.locator('[data-testid="grpc-call"]');
   await expect(call).toBeDisabled();
-  const { color, opacity } = await call.evaluate((el) => {
-    const style = getComputedStyle(el as HTMLElement);
-    return { color: style.color, opacity: style.opacity };
-  });
+  const color = await uiStyle(call, 'color');
+  const opacity = await uiStyle(call, 'opacity');
   // rgb(99, 99, 107) is --kira-fg-disabled, the full-accent-fill defect; the label stays
   // --kira-accent-fg and the control dims via opacity.
   expect(color).not.toBe('rgb(99, 99, 107)');
@@ -262,7 +262,7 @@ test('the URL field: typing {{ auto-closes, and accepting a suggestion produces 
 
   await url.pressSequentially('b');
   await expect(url).toHaveValue('{{b}}');
-  const suggestions = page.locator(`${part('completion-list')} li`);
+  const suggestions = page.locator(`${part('completion-list')} [role="option"]`);
   await expect(suggestions.filter({ hasText: 'base_url' })).toBeVisible();
 
   // Accepting yields `{{base_url}}`, not `{{base_url}}}}`: auto-close interacting with accept.
@@ -327,9 +327,9 @@ test('hovering a resolved reference shows its value; hovering a secret never doe
 
 // A resolved `{{variable}}` in the body editors must not share the JSON keys' colour
 // (`--kira-syntax-property`); guards own colour, hover and completion.
-test('the request body: a resolved {{variable}} has a colour of its own, hovers, and completes', async ({
-  relaunch,
-}) => {
+test('the request body: a resolved {{variable}} has a colour of its own, hovers, and completes', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const CONTROL: ControlSnapshot[] = [
     {
       channel: IPC.tabsList,
@@ -387,7 +387,7 @@ test('the request body: a resolved {{variable}} has a colour of its own, hovers,
     resolvedBox.x + resolvedBox.width / 2,
     resolvedBox.y + resolvedBox.height / 2,
   );
-  const hover = page.locator(`${part('editor-hover')}:not(.hidden)`);
+  const hover = page.locator(part('editor-hover')).filter({ visible: true });
   await expect(hover).toBeVisible();
   await expect(hover).toContainText('api.example.com');
 
@@ -395,16 +395,16 @@ test('the request body: a resolved {{variable}} has a colour of its own, hovers,
   await page.keyboard.press('End');
   await page.keyboard.press('End');
   await page.keyboard.type('"x": "{{base');
-  const tooltip = page.locator(`${part('suggest-widget')}.visible`);
+  const tooltip = page.locator(part('suggest-widget')).filter({ visible: true });
   await expect(tooltip).toBeVisible({ timeout: 5_000 });
   await expect(tooltip).toContainText('base_url');
 });
 
 // The `{{variable}}` hover tooltip must escape two `overflow: hidden` ancestors (`.monaco-host`,
 // `.request-pane`) and use the `--kira-z-*` ladder.
-test('the request body {{variable}} hover escapes the editor pane and adopts the coordinated z-index (G20 D7)', async ({
-  relaunch,
-}) => {
+test('the request body {{variable}} hover escapes the editor pane and adopts the coordinated z-index (G20 D7)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const CONTROL: ControlSnapshot[] = [
     {
       channel: IPC.tabsList,
@@ -426,7 +426,7 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
   const resolvedSpan = body.locator(part('editor-var'));
   await expect(resolvedSpan).toHaveCount(1);
   const resolvedBox = await stableBoundingBox(resolvedSpan);
-  const hover = page.locator(`${part('editor-hover')}:not(.hidden)`);
+  const hover = page.locator(part('editor-hover')).filter({ visible: true });
   await page.mouse.move(0, 0);
   await page.mouse.move(
     resolvedBox.x + resolvedBox.width / 2,
@@ -435,10 +435,24 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
   await expect(hover).toBeVisible({ timeout: 15_000 });
 
   const [escapesRequestPane, escapesMonacoHost, escapesAppRoot, isInBody] = await Promise.all([
-    hover.evaluate((el) => el.closest('.request-pane') === null),
-    hover.evaluate((el) => el.closest('.monaco-host') === null),
-    hover.evaluate((el) => el.closest('#app') === null),
-    hover.evaluate((el) => document.body.contains(el)),
+    body
+      .locator(part('editor-hover'))
+      .filter({ visible: true })
+      .count()
+      .then((n) => n === 0),
+    page
+      .locator(part('editor-host'))
+      .locator(part('editor-hover'))
+      .filter({ visible: true })
+      .count()
+      .then((n) => n === 0),
+    page
+      .locator('#app')
+      .locator(part('editor-hover'))
+      .filter({ visible: true })
+      .count()
+      .then((n) => n === 0),
+    hover.isVisible(),
   ]);
   expect(escapesRequestPane, 'must not be a descendant of .request-pane').toBe(true);
   expect(escapesMonacoHost, 'must not be a descendant of .monaco-host').toBe(true);
@@ -449,9 +463,7 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
   // not a library literal.
   const [tooltipZIndex, expectedZIndex] = await Promise.all([
     uiStyle(hover, 'z-index'),
-    page.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue('--kira-z-tooltip').trim(),
-    ),
+    uiStyle(page.locator(':root'), '--kira-z-tooltip').then((v) => v.trim()),
   ]);
   expect(tooltipZIndex).toBe(expectedZIndex);
 });
@@ -468,7 +480,7 @@ test('a header-name cell suggests Content-Type, and typing Content-T then accept
   const nameInput = page.locator('[data-testid="http-header-name"]').first();
   await nameInput.click();
   await nameInput.pressSequentially('cont');
-  const suggestions = page.locator(`${part('completion-list')} li`);
+  const suggestions = page.locator(`${part('completion-list')} [role="option"]`);
   await expect(suggestions.filter({ hasText: 'Content-Type' })).toBeVisible();
   await page.keyboard.press('Escape');
   await nameInput.fill('');
@@ -511,7 +523,7 @@ test('ArrowDown moves focus down a column, but not while the completion popup is
   await names.nth(0).click();
   await names.nth(0).fill('');
   await names.nth(0).pressSequentially('cont');
-  const suggestions = page.locator(`${part('completion-list')} li`);
+  const suggestions = page.locator(`${part('completion-list')} [role="option"]`);
   await expect(suggestions.filter({ hasText: 'Content-Type' })).toBeVisible();
   await page.keyboard.press('ArrowDown');
   await expect(names.nth(0)).toBeFocused();
@@ -526,16 +538,17 @@ test('http-method-select and http-url report the same height (D6)', async ({ rel
 
   const methodHeight = await page
     .locator('[data-testid="http-method-select"]')
-    .evaluate((el) => (el as HTMLElement).offsetHeight);
+    .boundingBox()
+    .then((b) => Math.round(b?.height ?? Number.NaN));
   const urlBoxHeight = await page
     .locator('.p-input:has([data-testid="http-url"])')
     .evaluate((el) => (el as HTMLElement).offsetHeight);
   expect(urlBoxHeight).toBe(methodHeight);
 });
 
-test('a placeholder is muted text, and the elapsed caption is secondary (muted) text, never disabled (D8/D9)', async ({
-  relaunch,
-}) => {
+test('a placeholder is muted text, and the elapsed caption is secondary (muted) text, never disabled (D8/D9)', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const RESPONSE = httpResponse({ finalUrl: 'https://api.example.com/' });
   const CONTROL: ControlSnapshot[] = [
     { channel: IPC.tabsList, response: [httpRequestTab('tab-1', 0, true, {})] },
@@ -706,7 +719,7 @@ test('typing "{{base_url | " in the URL field lists the six transforms, not the 
   await expect(url).toHaveValue('https://{{base_url | }}');
 
   await page.keyboard.press('Control+Space');
-  const suggestions = page.locator(`${part('completion-list')} li`);
+  const suggestions = page.locator(`${part('completion-list')} [role="option"]`);
   await expect(suggestions).toHaveCount(6);
   await expect(suggestions.filter({ hasText: 'base_url' })).toHaveCount(0);
   await expect(suggestions.filter({ hasText: 'base64 encode' })).toBeVisible();
@@ -825,10 +838,8 @@ test('a method is coloured text on a neutral ground, not a tinted fill (D7)', as
 
   for (const testid of ['http-method-select', 'http-method-chip']) {
     const el = page.locator(`[data-testid="${testid}"]`);
-    const { color, backgroundColor } = await el.evaluate((node) => {
-      const style = getComputedStyle(node as HTMLElement);
-      return { color: style.color, backgroundColor: style.backgroundColor };
-    });
+    const color = await uiStyle(el, 'color');
+    const backgroundColor = await uiStyle(el, 'background-color');
     expect(['rgba(0, 0, 0, 0)', 'rgb(39, 39, 44)']).toContain(backgroundColor);
     expect(color).not.toBe('rgba(0, 0, 0, 0)');
   }
@@ -1019,7 +1030,7 @@ test('a metadata name cell suggests grpc-timeout (P18 D12)', async ({ relaunch }
   const nameInput = page.locator('[data-testid="grpc-metadata-name"]').first();
   await nameInput.click();
   await nameInput.pressSequentially('grpc-time');
-  const suggestions = page.locator(`${part('completion-list')} li`);
+  const suggestions = page.locator(`${part('completion-list')} [role="option"]`);
   await expect(suggestions.filter({ hasText: 'grpc-timeout' })).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(nameInput).toHaveValue('grpc-timeout');
@@ -1057,7 +1068,7 @@ test('the environment select opens an app-drawn menu carrying each environmentâ€
   await expect(select).toBeVisible();
   await expect(select.locator('[data-testid="conn-dot"]')).toHaveCount(0);
 
-  const selectHeight = await select.evaluate((el) => (el as HTMLElement).offsetHeight);
+  const selectHeight = await select.boundingBox().then((b) => Math.round(b?.height ?? Number.NaN));
   const urlBoxHeight = await page
     .locator('.p-input:has([data-testid="http-url"])')
     .evaluate((el) => (el as HTMLElement).offsetHeight);
