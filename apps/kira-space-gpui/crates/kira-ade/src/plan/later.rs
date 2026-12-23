@@ -179,7 +179,13 @@ impl PlanView {
                 }),
             )
             .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))
-            .child(mark("ade-row-lead", div().flex_none().w_4()))
+            .child(mark(
+                "ade-row-lead",
+                div()
+                    .flex_none()
+                    .w_6()
+                    .child(self.sessions_indicator(card, cx)),
+            ))
             .child(mark(
                 "ade-shelf-title",
                 div()

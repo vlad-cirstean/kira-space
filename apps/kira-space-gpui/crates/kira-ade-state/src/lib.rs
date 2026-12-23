@@ -9,3 +9,4 @@ pub mod agents;
 pub mod board;
 pub mod links;
 pub mod sessions;
+pub mod task_sessions;

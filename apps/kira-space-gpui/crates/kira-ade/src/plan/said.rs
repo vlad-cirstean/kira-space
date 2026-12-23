@@ -1,0 +1,134 @@
+//! What a task's agents are doing and said last, as its card shows it.
+
+use gpui::{AnyElement, App, Context, IntoElement, ParentElement as _, Styled as _, div, px};
+use kira_ade_state::task_sessions::{TaskSessionState, TaskSessions};
+use kira_core::text::t;
+use kira_i18n::Arg;
+use kira_i18n::messages::catalog::space;
+use kira_ui::controls::{ButtonSize, ButtonVariant, action_button};
+use kira_ui::overlay::tooltip::tooltip_card;
+use kira_ui::tokens::colours;
+use kira_ui::{icon, mark, text};
+
+use super::PlanView;
+use super::model::Card;
+
+impl PlanView {
+    /// The lead slot's indicator; a press selects the task.
+    pub(super) fn sessions_indicator(&self, card: &Card, cx: &mut Context<Self>) -> AnyElement {
+        let TaskSessions { state, count } = card.sessions;
+        let tip = tip(card.sessions, cx);
+        let hint = match state {
+            TaskSessionState::Input => space::ADE_PLAN_CARD_SESSIONS_ANSWER_TOOLTIP,
+            TaskSessionState::Unseen => space::ADE_PLAN_CARD_SESSIONS_RESULT_TOOLTIP,
+            _ => space::ADE_PLAN_CARD_SESSIONS_LIST_TOOLTIP,
+        };
+        let counted =
+            count > 1 && matches!(state, TaskSessionState::Running | TaskSessionState::Open);
+        let content = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap_0p5()
+            .child(glyph(state))
+            .when_counted(counted, count);
+        let view = cx.entity();
+        let task_id = card.task_id.clone();
+        action_button("ade-card-sessions")
+            .focus_key(format!("ade-card-sessions-{}", card.task_id))
+            .content(content)
+            .name(tip.clone())
+            .variant(ButtonVariant::Toolbar)
+            .size(ButtonSize::KiraIcon)
+            .tooltip(tooltip_card(tip).hint(t(cx, hint, &[])))
+            .on_press(move |_, cx| {
+                view.update(cx, |this, cx| {
+                    this.selected = Some(task_id.clone());
+                    cx.notify();
+                });
+            })
+            .into_any_element()
+    }
+}
+
+trait Counted: gpui::ParentElement + Sized {
+    fn when_counted(self, counted: bool, count: usize) -> Self {
+        if counted {
+            self.child(mark(
+                "task-sessions-count",
+                div().child(text(count.to_string())),
+            ))
+        } else {
+            self
+        }
+    }
+}
+
+impl Counted for gpui::Div {}
+
+fn tip(sessions: TaskSessions, cx: &App) -> String {
+    let message = match sessions.state {
+        TaskSessionState::Input => space::ADE_PLAN_CARD_SESSIONS_INPUT_TOOLTIP,
+        TaskSessionState::Running => space::ADE_PLAN_CARD_SESSIONS_RUNNING_TOOLTIP,
+        TaskSessionState::Unseen => space::ADE_PLAN_CARD_SESSIONS_UNSEEN_TOOLTIP,
+        TaskSessionState::Open => space::ADE_PLAN_CARD_SESSIONS_OPEN_TOOLTIP,
+        TaskSessionState::None => space::ADE_PLAN_CARD_SESSIONS_NONE_TOOLTIP,
+    };
+    t(cx, message, &[("count", Arg::Count(sessions.count as i64))])
+}
+
+/// `!` needs input, a dot working or unseen, a check open and idle, a ring with no agent.
+fn glyph(state: TaskSessionState) -> impl IntoElement {
+    let dot = |colour: gpui::Hsla| div().size(px(8.)).rounded_full().bg(colour);
+    let (name, drawn) = match state {
+        TaskSessionState::Input => (
+            "input",
+            div()
+                .size(px(12.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded_full()
+                .bg(colours::WARN.hsla())
+                .text_color(colours::BG_CHROME.hsla())
+                .child(text("!"))
+                .into_any_element(),
+        ),
+        TaskSessionState::Running => ("working", dot(colours::OK.hsla()).into_any_element()),
+        TaskSessionState::Unseen => (
+            "unseen",
+            dot(colours::INFO.hsla())
+                .border_1()
+                .border_color(colours::INFO.hsla())
+                .into_any_element(),
+        ),
+        TaskSessionState::Open => (
+            "check",
+            div()
+                .text_color(colours::OK.hsla())
+                .child(icon("check"))
+                .into_any_element(),
+        ),
+        TaskSessionState::None => (
+            "circle",
+            div()
+                .text_color(colours::FG_SUBTLE.hsla())
+                .child(icon("circle-filled"))
+                .into_any_element(),
+        ),
+    };
+    mark("ade-sessions-glyph", div().child(drawn)).data("glyph", name)
+}
+
+/// The newest reply, two lines at most.
+pub(super) fn last_said(message: &str, cx: &App) -> impl IntoElement + use<> {
+    let label = t(cx, space::ADE_SESSION_LIST_LAST_SAID_LABEL, &[]);
+    mark(
+        "ade-card-last-said",
+        div()
+            .px_2()
+            .pb_1()
+            .line_clamp(2)
+            .child(text(format!("{label} {message}"))),
+    )
+}

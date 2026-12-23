@@ -11,6 +11,7 @@ mod later;
 mod menu;
 mod model;
 mod row;
+mod said;
 mod shell;
 
 use add::{AddForm, CardAdd};
@@ -23,7 +24,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::confirm::Confirm;
 use crate::ops::Ops;
-use gpui::{App, Entity, Pixels, Point};
+use gpui::{App, AppContext as _, Entity, Pixels, Point};
 use kira_ui::forms::InlineEdit;
 
 use gpui::{
@@ -31,8 +32,10 @@ use gpui::{
     SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window, WindowId,
     div, px,
 };
+use kira_ade_state::activity::{HookState, with_tui_activity};
 use kira_ade_state::board::calendar::LATER;
 use kira_ade_state::board::drop::DropTarget;
+use kira_core::agents::{AgentSessions, Phase};
 use kira_core::behaviour::action::AsyncAction;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
@@ -49,7 +52,7 @@ use kira_ui::tokens::colours;
 use kira_ui::{icon, mark, text};
 use kira_wire::adewire::{
     Board, ChangeRequestsResult, HistoryResult, RefreshArgs, RemoteOpError, Repo, ReposResult,
-    SessionsResult,
+    Session, SessionsResult,
 };
 use kira_wire::agentsvc::Info;
 use kira_wire::approvals::Item;
@@ -109,6 +112,7 @@ pub(crate) struct PlanView {
     /// Where the card menu last opened.
     menu_at: Point<Pixels>,
     queries: Option<Queries>,
+    hooks: Entity<AgentSessions>,
     selected: Option<String>,
     /// Tasks whose folded branch rows are open.
     unfolded: HashSet<String>,
@@ -125,7 +129,15 @@ impl PlanView {
         let queries = Queries::new(cx)
             .map_err(|error| kira_core::log::warn("ade", "plan reads", Some(&error)))
             .ok();
-        let mut subscriptions = vec![SettingsStore::observe(cx)];
+        let hooks = cx.new(|cx| {
+            let mut hooks = AgentSessions::default();
+            hooks.follow(cx);
+            hooks
+        });
+        let mut subscriptions = vec![
+            SettingsStore::observe(cx),
+            cx.observe(&hooks, |_, _, cx| cx.notify()),
+        ];
         if let Some(queries) = &queries {
             subscriptions.extend([
                 queries.board.observe(cx),
@@ -147,6 +159,7 @@ impl PlanView {
             card_add: None,
             card_repo: AsyncAction::default(),
             queries,
+            hooks,
             selected: None,
             unfolded: HashSet::new(),
             show_all: false,
@@ -163,6 +176,34 @@ impl PlanView {
             refresh: AsyncAction::default(),
             _subscriptions: subscriptions,
         }
+    }
+
+    /// The listed sessions, a terminal agent's activity taken from its hooks.
+    fn sessions(&self, cx: &App) -> Vec<Session> {
+        let Some(data) = self
+            .queries
+            .as_ref()
+            .and_then(|q| q.sessions.state(cx).data)
+        else {
+            return Vec::new();
+        };
+        let hooks = self.hooks.read(cx);
+        let mut sessions = data.sessions.clone();
+        for session in &mut sessions {
+            let hook = hooks.activity_for(&session.terminal_id).map(|a| HookState {
+                phase: match a.phase {
+                    Phase::Idle => "idle",
+                    Phase::Working => "working",
+                    Phase::Attention => "attention",
+                    Phase::Waiting => "waiting",
+                }
+                .to_string(),
+                background: a.background,
+                at: Some(a.at),
+            });
+            with_tui_activity(session, hook.as_ref());
+        }
+        sessions
     }
 
     /// The coding agent's name, as the app words it.
@@ -218,13 +259,10 @@ impl PlanView {
             .filter(|task| !task.is_empty())
             .collect();
         let requests = queries.change_requests.state(cx).data;
+        let sessions = self.sessions(cx);
         let inputs = Inputs {
             board,
-            sessions: queries
-                .sessions
-                .state(cx)
-                .data
-                .map_or(&[], |r| r.sessions.as_slice()),
+            sessions: &sessions,
             history: queries
                 .history
                 .state(cx)

@@ -15,6 +15,7 @@ use kira_ade_state::board::tags::TagInput;
 use kira_ade_state::board::timeline::{
     Band, HistoryItem, Timeline, TimelineInput, WINDOW_DAYS, build,
 };
+use kira_ade_state::task_sessions::{TaskSessions, last_said_of, task_sessions_of};
 use kira_core::clock::Clock;
 use kira_core::settings::SettingsStore;
 use kira_core::text::t;
@@ -42,6 +43,9 @@ pub(super) struct Card {
     pub(super) repos: Vec<String>,
     pub(super) notes: bool,
     pub(super) created: i64,
+    pub(super) sessions: TaskSessions,
+    /// The newest reply of the task's agents: the session state and the text.
+    pub(super) last_said: Option<String>,
     /// The step the agent is on, empty when it named none.
     pub(super) step: String,
     pub(super) parked: bool,
@@ -287,7 +291,10 @@ impl Cards<'_> {
                 repos.push(row.repo.clone());
             }
         }
+        let own = || self.inputs.sessions.iter().filter(|s| s.task_id == task_id);
         Some(Card {
+            sessions: task_sessions_of(own()),
+            last_said: last_said_of(own()).map(|s| s.last_message.clone()),
             task_id: task_id.to_string(),
             title: self.title(task_id, cx),
             key: self

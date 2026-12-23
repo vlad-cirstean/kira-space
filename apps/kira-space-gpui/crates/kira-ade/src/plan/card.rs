@@ -19,6 +19,7 @@ use super::drag::Dragged;
 use super::fold::FoldToggle;
 use super::model::{Card, more_label};
 use super::row;
+use super::said;
 use crate::text::keyed;
 
 impl PlanView {
@@ -27,6 +28,7 @@ impl PlanView {
         let selected = self.selected.as_deref() == Some(&task_id);
         let open = self.unfolded.contains(&task_id);
         let head = self.card_head(card, cx);
+        let said = card.last_said.as_deref().map(|m| said::last_said(m, cx));
         let rows = card
             .rows
             .iter()
@@ -56,6 +58,7 @@ impl PlanView {
             })
             .bg(colours::BG_ELEVATED.hsla())
             .child(head)
+            .children(said)
             .children(rows)
             .children(fold);
         let dragged = Dragged {
@@ -141,7 +144,13 @@ impl PlanView {
                 this.selected = Some(task_id.clone());
                 cx.notify();
             }))
-            .child(mark("ade-row-lead", div().flex_none().w(px(24.))))
+            .child(mark(
+                "ade-row-lead",
+                div()
+                    .flex_none()
+                    .w(px(24.))
+                    .child(self.sessions_indicator(card, cx)),
+            ))
             .child(
                 div()
                     .flex()
