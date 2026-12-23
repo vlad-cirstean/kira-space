@@ -35,6 +35,9 @@ Binding decisions, where they differ from the plan's defaults the line here wins
   failures go back to the file's owner. Writer count drops only when build queueing is measured to be the bottleneck.
 - Review runs per `plans/gpui-review-strategy.md` (owner adopted 2026-12-22). Reviewers are beyond the 6-stream cap. Departs from
   `docs/WORKING_AGREEMENT.md`'s single end-of-chapter review, for this chapter only. P957 predates it and is unchanged.
+- P960 runs in parallel with the rest of P959 (owner, 2026-12-23). Nothing from it merges before P959's test batch is done.
+  A next phase's plan starts only once the current phase is built and only validation or fixes remain.
+- Never compile while tests run.
 The "never close, no PR, no merge, no tag" rule below still holds.
 
 Environment facts (checked 2026-12-22 in the cloud container): default Rust 1.97 cannot build `gpui-macros` 0.3.0
