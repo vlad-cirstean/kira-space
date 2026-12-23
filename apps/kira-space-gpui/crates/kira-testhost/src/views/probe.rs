@@ -15,10 +15,12 @@ use gpui::{
 use gpui_component::input::{InputEvent, InputState};
 use kira_backend::Backend;
 use kira_core::timer::{Debounce, Interval};
-use kira_ui::{button, mark, text, text_input};
+use kira_ui::controls::action_button;
+use kira_ui::forms::{InputSize, form_input};
+use kira_ui::{mark, text};
 use kira_wire::Json;
 
-use super::Env;
+use super::{Env, press};
 
 actions!(probe, [FocusNext, FocusPrev]);
 
@@ -239,8 +241,9 @@ impl Probe {
         });
         div()
             .child(
-                at_xy(20., 240.).child(button("plain", "Plain").on_click(cx.listener(
-                    |this, _, _, cx| {
+                at_xy(20., 240.).child(action_button("plain").label("Plain").on_press(press(
+                    cx,
+                    |this, _, cx| {
                         this.plain += 1;
                         cx.notify();
                     },
@@ -250,7 +253,7 @@ impl Probe {
                 "plain-count",
                 at(130., 244., 60., 16.).child(text(self.plain.to_string())),
             ))
-            .child(at_xy(20., 270.).child(button("covered", "Covered")))
+            .child(at_xy(20., 270.).child(action_button("covered").label("Covered")))
             .child(mark(
                 "cover",
                 at(15., 266., 110., 32.)
@@ -258,17 +261,28 @@ impl Probe {
                     .bg(rgb(0xeeeeee))
                     .child(text("cover")),
             ))
-            .child(at_xy(20., 300.).child(button("disabled", "Disabled").disabled(true)))
-            .child(at_xy(20., 330.).child(button("arm", "Arm").on_click(
-                cx.listener(|_, _, _, cx| Self::later(cx, ARM, |this| this.later = true)),
-            )))
             .child(
-                at_xy(130., 330.).child(button("later", "Later").disabled(!self.later).on_click(
-                    cx.listener(|this, _, _, cx| {
-                        this.later_clicked = true;
-                        cx.notify();
-                    }),
-                )),
+                at_xy(20., 300.).child(action_button("disabled").label("Disabled").disabled(true)),
+            )
+            .child(
+                at_xy(20., 330.).child(
+                    action_button("arm")
+                        .label("Arm")
+                        .on_press(press(cx, |_, _, cx| {
+                            Self::later(cx, ARM, |this| this.later = true)
+                        })),
+                ),
+            )
+            .child(
+                at_xy(130., 330.).child(
+                    action_button("later")
+                        .label("Later")
+                        .disabled(!self.later)
+                        .on_press(press(cx, |this, _, cx| {
+                            this.later_clicked = true;
+                            cx.notify();
+                        })),
+                ),
             )
             .child(mark(
                 "later-result",
@@ -279,17 +293,18 @@ impl Probe {
                 })),
             ))
             .child(
-                at_xy(20., 360.).child(button("open-popup", "Open popup").on_click(cx.listener(
-                    |this, _, _, cx| {
+                at_xy(20., 360.).child(action_button("open-popup").label("Open popup").on_press(
+                    press(cx, |this, _, cx| {
                         this.popup = true;
                         cx.notify();
                         Self::later(cx, POPUP, |this| this.popup = false);
-                    },
-                ))),
+                    }),
+                )),
             )
             .child(
-                at_xy(130., 360.).child(button("under", "Under").on_click(cx.listener(
-                    |this, _, _, cx| {
+                at_xy(130., 360.).child(action_button("under").label("Under").on_press(press(
+                    cx,
+                    |this, _, cx| {
                         this.under += 1;
                         cx.notify();
                     },
@@ -352,8 +367,9 @@ impl Probe {
                 )
             }))
             .child(
-                at_xy(510., 196.).child(button("remove", "Remove").on_click(cx.listener(
-                    |this, _, _, cx| {
+                at_xy(510., 196.).child(action_button("remove").label("Remove").on_press(press(
+                    cx,
+                    |this, _, cx| {
                         this.removed = true;
                         cx.notify();
                     },
@@ -364,9 +380,10 @@ impl Probe {
     fn typing(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let input =
             |id: &'static str, label: &'static str, y: f32, state: &Option<Entity<InputState>>| {
-                state
-                    .as_ref()
-                    .map(|state| at(400., y, 200., 24.).child(text_input(id, state).label(label)))
+                state.as_ref().map(|state| {
+                    at(400., y, 200., 24.)
+                        .child(form_input(id, state).size(InputSize::Kira).label(label))
+                })
             };
         let toggled = if self.checked {
             Toggled::True
@@ -409,9 +426,13 @@ impl Probe {
             ))
             .children(checkbox)
             .child(
-                at_xy(400., 370.).child(button("copy", "Copy").on_click(cx.listener(
-                    |_, _, _, cx| cx.write_to_clipboard(ClipboardItem::new_string("copied".into())),
-                ))),
+                at_xy(400., 370.).child(
+                    action_button("copy")
+                        .label("Copy")
+                        .on_press(press(cx, |_, _, cx| {
+                            cx.write_to_clipboard(ClipboardItem::new_string("copied".into()))
+                        })),
+                ),
             )
             .children(input("debounce", "Debounce", 400., &self.debounce))
             .child(mark(
@@ -419,8 +440,9 @@ impl Probe {
                 at(400., 430., 200., 16.).child(text(self.debounced.clone())),
             ))
             .child(
-                at_xy(400., 450.).child(button("never", "Never").on_click(cx.listener(
-                    |this, _, _, cx| {
+                at_xy(400., 450.).child(action_button("never").label("Never").on_press(press(
+                    cx,
+                    |this, _, cx| {
                         this.never = Some(0);
                         this.ticking = Some(Interval::new(TICK, cx, |this: &mut Self, cx| {
                             this.never = this.never.map(|ticks| ticks + 1);
@@ -449,15 +471,17 @@ impl Probe {
                 "panel",
                 at(700., 60., 500., 60.)
                     .child(
-                        at_xy(0., 0.).child(button("call-held", "Call held").on_click(
-                            cx.listener(|this, _, _, cx| {
-                                this.held_call = Some(Self::info(
-                                    cx,
-                                    serde_json::json!({ "held": true }),
-                                    |this, answer| this.held_result = Some(answer),
-                                ));
-                            }),
-                        )),
+                        at_xy(0., 0.).child(
+                            action_button("call-held")
+                                .label("Call held")
+                                .on_press(press(cx, |this, _, cx| {
+                                    this.held_call = Some(Self::info(
+                                        cx,
+                                        serde_json::json!({ "held": true }),
+                                        |this, answer| this.held_result = Some(answer),
+                                    ));
+                                })),
+                        ),
                     )
                     .child(mark(
                         "held-result",
@@ -468,8 +492,9 @@ impl Probe {
         });
         div()
             .child(
-                at_xy(700., 20.).child(button("call", "Call").on_click(cx.listener(
-                    |this, _, _, cx| {
+                at_xy(700., 20.).child(action_button("call").label("Call").on_press(press(
+                    cx,
+                    |this, _, cx| {
                         this.calls
                             .push(Self::info(cx, serde_json::json!({}), |this, a| {
                                 this.call_result = a;
@@ -483,17 +508,17 @@ impl Probe {
             ))
             .children(panel)
             .child(
-                at_xy(700., 130.).child(button("close-panel", "Close").on_click(cx.listener(
-                    |this, _, _, cx| {
+                at_xy(700., 130.).child(action_button("close-panel").label("Close").on_press(
+                    press(cx, |this, _, cx| {
                         this.panel = false;
                         this.held_call = None;
                         cx.notify();
-                    },
-                ))),
+                    }),
+                )),
             )
             .child(
-                at_xy(700., 170.).child(button("call-two", "Call two").on_click(cx.listener(
-                    |this, _, _, cx| {
+                at_xy(700., 170.).child(action_button("call-two").label("Call two").on_press(
+                    press(cx, |this, _, cx| {
                         for n in 1..=2_usize {
                             this.calls.push(Self::info(
                                 cx,
@@ -501,8 +526,8 @@ impl Probe {
                                 move |this, a| this.answers.push((n, a)),
                             ));
                         }
-                    },
-                ))),
+                    }),
+                )),
             )
             .child(mark("answers", at(700., 200., 300., 60.).children(answers)))
     }
@@ -511,8 +536,9 @@ impl Probe {
         let open = self.open;
         div()
             .child(
-                at_xy(810., 270.).child(button("leak", "Leak").on_click(cx.listener(
-                    |_, _, _, cx| {
+                at_xy(810., 270.).child(action_button("leak").label("Leak").on_press(press(
+                    cx,
+                    |_, _, cx| {
                         let kept = cx.new(|_| ());
                         KEPT.with_borrow_mut(|all| all.push(kept));
                     },
@@ -520,13 +546,18 @@ impl Probe {
             )
             .child(
                 at_xy(700., 270.).child(
-                    button("log-error", "Log error")
-                        .on_click(cx.listener(|_, _, _, _| log::error!("probe logged error"))),
+                    action_button("log-error")
+                        .label("Log error")
+                        .on_press(press(cx, |_, _, _| log::error!("probe logged error"))),
                 ),
             )
-            .child(at_xy(700., 300.).child(
-                button("panic", "Panic").on_click(cx.listener(|_, _, _, _| panic!("probe panic"))),
-            ))
+            .child(
+                at_xy(700., 300.).child(
+                    action_button("panic")
+                        .label("Panic")
+                        .on_press(press(cx, |_, _, _| panic!("probe panic"))),
+                ),
+            )
             .child(mark(
                 "event",
                 at(700., 340., 300., 16.).child(text(
@@ -534,8 +565,9 @@ impl Probe {
                 )),
             ))
             .child(
-                at_xy(700., 370.).child(button("raw", "Raw").on_click(cx.listener(
-                    |this, _, _, cx| {
+                at_xy(700., 370.).child(action_button("raw").label("Raw").on_press(press(
+                    cx,
+                    |this, _, cx| {
                         this.raw = true;
                         cx.notify();
                     },

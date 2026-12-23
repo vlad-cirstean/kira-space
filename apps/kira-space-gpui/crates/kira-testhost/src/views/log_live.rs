@@ -1,9 +1,12 @@
 //! A log that grows by a click, for the follow-tail spec: the gallery pages are static.
 
 use gpui::{Context, IntoElement, ParentElement as _, Render, Styled as _, Window, div, px};
+use kira_ui::controls::action_button;
 use kira_ui::log::{LogLine, log_lines};
+use kira_ui::text;
 use kira_ui::tokens::colours;
-use kira_ui::{button, text};
+
+use super::press;
 
 /// Lines at the start; each click on `log-live-append` adds one.
 const FIRST: u64 = 60;
@@ -47,10 +50,12 @@ impl Render for LogLive {
             .bg(colours::BG.hsla())
             .text_color(colours::FG.hsla())
             .child(
-                button("log-live-append", "Append").on_click(cx.listener(|this, _, _, cx| {
-                    this.lines += 1;
-                    cx.notify();
-                })),
+                action_button("log-live-append")
+                    .label("Append")
+                    .on_press(press(cx, |this, _, cx| {
+                        this.lines += 1;
+                        cx.notify();
+                    })),
             )
             .child(div().w(px(520.0)).h(px(140.0)).child(log_lines(
                 "log-live",
@@ -60,10 +65,12 @@ impl Render for LogLive {
             )))
             .child(text(format!("{} lines", self.lines)))
             .child(
-                button("log-batch-load", "Load").on_click(cx.listener(|this, _, _, cx| {
-                    this.batch = BATCH;
-                    cx.notify();
-                })),
+                action_button("log-batch-load")
+                    .label("Load")
+                    .on_press(press(cx, |this, _, cx| {
+                        this.batch = BATCH;
+                        cx.notify();
+                    })),
             )
             .child(div().w(px(520.0)).h(px(140.0)).child(log_lines(
                 "log-batch",

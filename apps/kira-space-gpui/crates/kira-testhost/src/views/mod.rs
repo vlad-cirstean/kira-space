@@ -5,7 +5,7 @@ mod probe;
 
 use std::sync::Arc;
 
-use gpui::{AnyView, App, AppContext as _, Global, Window};
+use gpui::{AnyView, App, AppContext as _, Context, Global, Window};
 use kira_backend::fake::Fake;
 use kira_gallery::Page;
 
@@ -39,4 +39,13 @@ fn gallery_page(view: &str) -> Option<Page> {
 
 pub(crate) fn is_built(view: &str) -> bool {
     matches!(view, "grid" | "probe" | "gallery-log-live") || gallery_page(view).is_some()
+}
+
+/// `cx.listener` for a button press, which carries no event.
+fn press<V: 'static>(
+    cx: &Context<V>,
+    handler: impl Fn(&mut V, &mut Window, &mut Context<V>) + 'static,
+) -> impl Fn(&mut Window, &mut App) + 'static {
+    let view = cx.entity();
+    move |window, cx| view.update(cx, |this, cx| handler(this, window, cx))
 }

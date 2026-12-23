@@ -910,9 +910,9 @@
     "apps/kira-space-gpui/crates/kira-testhost/src/protocol.rs": "56af7b08e359885c2544d12f95a63b63023a91f6",
     "apps/kira-space-gpui/crates/kira-testhost/src/shaped.rs": "e4acafb9cd936793d1fe0288a4ead7575eb89dec",
     "apps/kira-space-gpui/crates/kira-testhost/src/tree.rs": "6c352d3a34e7ea7163c1be9adb11cb0701b978b1",
-    "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "38f5f79859a85bc0dc8f46bfe0e197dc25f0b083",
-    "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "dcff645a9213940f37cf310854ff6fba9fae7ef6",
-    "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "671c52e0f6c853b597aec0a127b9bcc48311266a",
+    "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "d6f7d3ebb7f6ed60d707d2b8d15b0c1349966754",
+    "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "5efbc4fe5535adee96a8125a213855fca202a62d",
+    "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "662cc365c43c3532bcfef2e6915c7ab3c240bb72",
     "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "24d8c741a7d2e7fd90dbfce40202d1d93a0ba017",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "1b45c4a5ae842524fd75bfdf70439dae87dac74b",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
@@ -2293,6 +2293,24 @@
       "old": "83cd836124a9d78e2716942398bef380ac8b1916",
       "new": "f65d37ba6eccb194de60c4ae2130e87aa49ad1e7",
       "reason": "lists page gains a popover picker with pick and Escape cases; the tab wheel case asserts the exact distance"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs",
+      "old": "38f5f79859a85bc0dc8f46bfe0e197dc25f0b083",
+      "new": "d6f7d3ebb7f6ed60d707d2b8d15b0c1349966754",
+      "reason": "testhost probe and log views move to the controls button and forms input, cases unchanged"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs",
+      "old": "dcff645a9213940f37cf310854ff6fba9fae7ef6",
+      "new": "5efbc4fe5535adee96a8125a213855fca202a62d",
+      "reason": "testhost probe and log views move to the controls button and forms input, cases unchanged"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs",
+      "old": "671c52e0f6c853b597aec0a127b9bcc48311266a",
+      "new": "662cc365c43c3532bcfef2e6915c7ab3c240bb72",
+      "reason": "testhost probe and log views move to the controls button and forms input, cases unchanged"
     }
   ]
 }
