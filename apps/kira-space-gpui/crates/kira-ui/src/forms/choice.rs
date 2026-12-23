@@ -302,6 +302,7 @@ pub struct FormSwitch {
     testid: SharedString,
     label: SharedString,
     checked: bool,
+    mixed: bool,
     disabled: bool,
     on_change: Option<Change>,
 }
@@ -311,6 +312,7 @@ pub fn form_switch(testid: impl Into<SharedString>, label: impl Into<SharedStrin
         testid: testid.into(),
         label: label.into(),
         checked: false,
+        mixed: false,
         disabled: false,
         on_change: None,
     }
@@ -318,6 +320,13 @@ pub fn form_switch(testid: impl Into<SharedString>, label: impl Into<SharedStrin
 
 impl FormSwitch {
     toggle_methods!();
+
+    /// The switch stands for a group that is partly on: `aria-checked="mixed"`, `data-mixed`.
+    #[must_use]
+    pub fn mixed(mut self, mixed: bool) -> Self {
+        self.mixed = mixed;
+        self
+    }
 }
 
 impl gpui::RenderOnce for FormSwitch {
@@ -329,17 +338,21 @@ impl gpui::RenderOnce for FormSwitch {
         if let Some(change) = self.on_change {
             switch = switch.on_click(move |checked, window, cx| change(*checked, window, cx));
         }
-        mark(self.testid, switch).widget(Widget {
-            disabled: self.disabled,
-            checked: Some(if self.checked {
-                Toggled::True
-            } else {
-                Toggled::False
-            }),
-            role: Some(Role::Switch),
-            label: Some(self.label),
-            ..Widget::default()
-        })
+        mark(self.testid, switch)
+            .flag("mixed", self.mixed)
+            .widget(Widget {
+                disabled: self.disabled,
+                checked: Some(if self.mixed {
+                    Toggled::Mixed
+                } else if self.checked {
+                    Toggled::True
+                } else {
+                    Toggled::False
+                }),
+                role: Some(Role::Switch),
+                label: Some(self.label),
+                ..Widget::default()
+            })
     }
 }
 

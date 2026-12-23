@@ -285,6 +285,7 @@ impl RenderOnce for Toast {
                 self.on_dismiss.unwrap_or_else(|| Rc::new(|_, _| {})),
             ));
         mark("toast", body)
+            .data("sonner-toast", "")
             .variant(kind.name())
             .flag("pending", pending)
             .widget(Widget {
