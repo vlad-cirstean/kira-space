@@ -13,7 +13,6 @@ use kira_core::text::t;
 use kira_i18n::messages::catalog::{common, studio};
 use kira_query::client;
 use kira_studio::Connections;
-use kira_studio::path::decode;
 use kira_studio::tree::{Tree, TreeRow, group_parent};
 use kira_wire::bridge::{CONNECTIONS_SERVICE_REVEAL, ConnectionsRevealArgs};
 use kira_wire::model::ConnectionSummary;
