@@ -3,19 +3,22 @@
 // test shows as a different selected cell, not only as a moved box.
 
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { type App, type HostKind, launch, type NodeInfo } from './driver';
+import { type App, launch, type NodeInfo } from './driver';
+import { launchTestHost, type TestHostApp } from './testhost';
 
 const BIG_ROWS = `${import.meta.dir}/../examples/grid/testdata/big-rows.json`;
 const BOX_TOLERANCE = 1;
 
 let windowApp: App;
-let inprocess: App;
+let inprocess: TestHostApp;
 let steps = 0;
 
-const start = (host: HostKind) =>
-  launch('grid', ['--fixture', BIG_ROWS], { KIRA_POC_WINDOW: '746x440', KIRA_POC_HOST: host });
+const ARGS = ['--fixture', BIG_ROWS];
 
-const both = async <T>(f: (app: App) => Promise<T>): Promise<[T, T]> => [
+/** What a scenario step drives, on either side. */
+type Driven = Pick<App, 'mouse' | 'wheel' | 'press' | 'type' | 'clipboard' | 'frame' | 'nodes'>;
+
+const both = async <T>(f: (app: Driven) => Promise<T>): Promise<[T, T]> => [
   await f(windowApp),
   await f(inprocess),
 ];
@@ -25,10 +28,17 @@ const ids = (nodes: NodeInfo[]) => nodes.map((n) => n.id);
 const selected = (nodes: NodeInfo[]) =>
   ids(nodes.filter((n) => n.selected && !n.id.endsWith('/text')));
 
+// The window hook also lists each text and the viewport on their own; the host's tree holds them
+// inside their cells.
+const cellsOf = (nodes: NodeInfo[]) =>
+  nodes
+    .filter((n) => !/\/(text|badge)$/.test(n.id) && n.id !== 'grid-viewport')
+    .sort((a, b) => a.id.localeCompare(b.id));
+
 // Compares everything a spec can read, and returns the window's picture of the state.
 const same = async (step: string): Promise<NodeInfo[]> => {
   steps += 1;
-  const [a, b] = await both((app) => app.nodes(''));
+  const [a, b] = (await both((app) => app.nodes(''))).map(cellsOf);
   expect({ step, ids: ids(b) }).toEqual({ step, ids: ids(a) });
   const moved = a.flatMap((n, i) => {
     const m = b[i];
@@ -64,12 +74,11 @@ const click = async ([x, y]: Point, clicks = 1) => {
 };
 
 beforeAll(async () => {
-  windowApp = await start('window');
-  inprocess = await start('inprocess');
-  await both(async (app) => {
-    await app.node('grid-cell:0:id').waitVisible();
-    await app.setClipboard('');
-  });
+  windowApp = await launch('grid', ARGS, { KIRA_POC_WINDOW: '746x440' });
+  inprocess = await launchTestHost('grid', ARGS, 746, 440);
+  await windowApp.node('grid-cell:0:id').waitVisible();
+  await windowApp.setClipboard('');
+  await inprocess.setClipboard('');
 }, 600_000);
 
 afterAll(async () => {

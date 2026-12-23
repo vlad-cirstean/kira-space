@@ -198,3 +198,28 @@ positions and sizes (window 1440 x 960, absolute boxes), with the same behaviour
   `clipper`'s content mask. `cover` lies over `covered`.
 - `toggle` flips its `expanded` and `tab`'s `selected`. `lying`: draws `Red`, colour `#cc0000` on `#dddddd`, with
   `data-label="Green"`.
+
+## Host internals
+
+`crates/kira-testhost`, layer `test`. One app context is a `TestAppContext` with the platform's own text system,
+the bundled Inter and JetBrains Mono, reduced motion and GPUI leak detection.
+
+Views: `grid` (arguments of `examples/grid`) and `probe` (no arguments), one case per driver contract item, in
+`src/views/probe.rs`. A new view is one arm in `src/views/mod.rs`. `storage`, `now` and `windowKey` are accepted and
+not read by either.
+
+Choices the wire leaves open:
+
+- `runs` offsets count UTF-16 units, as a JavaScript string does.
+- `key` and `text` send key down, then key up: GPUI clicks a focused element when `enter` or `space` is released.
+- `background` and `border` come from quads painted on a mark's exact box. Two elements on one box are not told
+  apart.
+- `top` of `hit` is the last node in paint order hovered at the point.
+
+`grid` marks through `harness/src/hook.rs`, not `kira_ui::mark`. The host rebuilds its node list into the web
+grid's shape (`data-grid`, `grid-header-cell`, `grid-viewport`, `grid-row`, `grid-gutter-cell`, `grid-cell`); the
+active cell carries `data-active`. For this view `rawText` is not reported, and `hit` is geometry, not a hitbox.
+`close` reports a leaked `TableState` and `SelectionEvents` for it: the table of `gpui-component` outlives its
+window once it has been drawn.
+
+`apps/kira-space-gpui/specs/parity.spec.ts` runs one grid scenario on a real window and on this host.

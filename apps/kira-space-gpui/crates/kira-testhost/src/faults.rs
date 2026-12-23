@@ -1,0 +1,60 @@
+//! What went wrong in the app since the last reply: logged errors and panics.
+
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+use serde::Serialize;
+
+#[derive(Clone, Debug, Serialize)]
+pub(crate) struct Fault {
+    pub(crate) kind: &'static str,
+    pub(crate) message: String,
+}
+
+static FAULTS: Mutex<Vec<Fault>> = Mutex::new(Vec::new());
+
+fn faults() -> MutexGuard<'static, Vec<Fault>> {
+    FAULTS.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+pub(crate) fn take() -> Vec<Fault> {
+    std::mem::take(&mut *faults())
+}
+
+struct Logger;
+
+impl log::Log for Logger {
+    fn enabled(&self, metadata: &log::Metadata) -> bool {
+        metadata.level() <= log::Level::Warn
+    }
+
+    fn log(&self, record: &log::Record) {
+        if !self.enabled(record.metadata()) {
+            return;
+        }
+        let message = format!("{}: {}", record.target(), record.args());
+        eprintln!("{}: {message}", record.level());
+        if record.level() == log::Level::Error {
+            faults().push(Fault {
+                kind: "log",
+                message,
+            });
+        }
+    }
+
+    fn flush(&self) {}
+}
+
+/// Collects error logs and panic messages from now on.
+pub(crate) fn install() {
+    if log::set_logger(&Logger).is_ok() {
+        log::set_max_level(log::LevelFilter::Warn);
+    }
+    let print = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        print(info);
+        faults().push(Fault {
+            kind: "panic",
+            message: info.to_string(),
+        });
+    }));
+}

@@ -1,0 +1,587 @@
+//! One app context: a view in a test window, its fake backend and what it has told the driver.
+
+use std::cell::RefCell;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::Duration;
+
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
+use gpui::{
+    AnyView, AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, IntoElement,
+    KeyUpEvent, Keystroke, LeakDetectorSnapshot, Modifiers, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput, PlatformTextSystem, Point, Render,
+    ScrollDelta, ScrollEvent, TestAppContext, TestDispatcher, TouchPhase, Window, div, point, px,
+    size,
+};
+use gpui_component::Root;
+use harness::{hook, keys};
+use kira_backend::fake::{Fake, FakeStream};
+use kira_backend::message::{Event, StreamName, WireError};
+use kira_ui::mark::record;
+use serde_json::{Value, json};
+
+use crate::faults;
+use crate::legacy;
+use crate::protocol::{
+    Button, Call, Command, Error, ErrorKind, MouseKind, Open, Reply, StreamEvent,
+};
+use crate::shaped::{self, Recording, Shaped};
+use crate::tree::{self, Target};
+use crate::views::{self, Env};
+
+/// Frames one command may take before it counts as an endless animation.
+const MAX_FRAMES: usize = 120;
+
+struct Framed(Option<AnyView>);
+
+impl Render for Framed {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        match &self.0 {
+            Some(view) => record::frame(view.clone()),
+            None => record::frame(div()),
+        }
+    }
+}
+
+fn platform_text_system() -> Arc<dyn PlatformTextSystem> {
+    #[cfg(target_os = "linux")]
+    {
+        // The same call as the Linux platform's, so glyph widths are the window's.
+        Arc::new(gpui_renderer_wgpu::CosmicTextSystem::new("IBM Plex Sans"))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        gpui_platform::current_platform(true).text_system()
+    }
+}
+
+/// Runs the pending next-frame callbacks of every window, as a platform frame would.
+fn next_frame(app: &mut App) -> usize {
+    app.windows()
+        .into_iter()
+        .map(|w| {
+            w.update(app, |_, window, app| window.simulate_next_frame(app))
+                .unwrap_or(0)
+        })
+        .sum()
+}
+
+fn modifiers(names: &[String]) -> Result<Modifiers, Error> {
+    let mut all = Modifiers::default();
+    for name in names {
+        match name.as_str() {
+            "shift" => all.shift = true,
+            "ctrl" => all.control = true,
+            "alt" => all.alt = true,
+            "cmd" => all.platform = true,
+            _ => return Err(Error::bad(format!("unknown modifier {name}"))),
+        }
+    }
+    Ok(all)
+}
+
+struct LiveStream {
+    id: u64,
+    stream: FakeStream,
+}
+
+pub(crate) struct ViewContext {
+    cx: TestAppContext,
+    dispatcher: TestDispatcher,
+    window: AnyWindowHandle,
+    fake: Arc<Fake>,
+    /// The mouse button held down.
+    pressed: Option<MouseButton>,
+    before_view: LeakDetectorSnapshot,
+    /// Views the harness hook marks instead of `kira_ui::mark`.
+    legacy: bool,
+    legacy_marks: Value,
+    streams: Vec<LiveStream>,
+    next_stream: u64,
+    shaped: shaped::Log,
+    targets: Vec<Target>,
+    sent: Option<Value>,
+}
+
+impl ViewContext {
+    /// `view` is `None` for the blank view.
+    pub(crate) fn open(open: Open, blank: bool) -> Result<Self, Error> {
+        if !blank && !views::BUILT.contains(&open.view.as_str()) {
+            return Err(Error::new(
+                ErrorKind::NotBuilt,
+                format!("not built: {}", open.view),
+            ));
+        }
+        record::reset();
+        let shaped = shaped::Log::default();
+        let text_system = Arc::new(Recording::new(platform_text_system(), shaped.clone()));
+        let dispatcher = TestDispatcher::new(0);
+        let mut cx = TestAppContext::build_with_text_system(dispatcher.clone(), None, text_system);
+        let fake = Fake::new();
+        fake.answer_later();
+        let env = Env {
+            backend: fake.clone(),
+        };
+        let before_view = cx.update(|app| {
+            if let Err(error) = app.text_system().add_fonts(kira_ui::fonts::all()) {
+                log::error!("fonts: {error:#}");
+            }
+            harness::init(app);
+            // Widget animations read the wall clock, not the test clock: how many frames one
+            // takes would depend on the machine.
+            app.set_reduce_motion(true);
+            app.set_global(env);
+            app.leak_detector_snapshot()
+        });
+        let name = open.view.clone();
+        let legacy = !blank && name == "grid";
+        let window = cx.open_window(size(px(open.width), px(open.height)), |window, cx| {
+            let view = (!blank)
+                .then(|| views::build(&name, open.args, window, cx))
+                .flatten();
+            let framed = cx.new(|_| Framed(view));
+            Root::new(framed, window, cx)
+        });
+        Ok(Self {
+            cx,
+            dispatcher,
+            window: window.into(),
+            fake,
+            pressed: None,
+            before_view,
+            legacy,
+            legacy_marks: Value::Null,
+            streams: Vec::new(),
+            next_stream: 1,
+            shaped,
+            targets: Vec::new(),
+            sent: None,
+        })
+    }
+
+    /// Runs tasks and next-frame callbacks until neither is left, and draws.
+    pub(crate) fn settle(&mut self) -> Result<(), Error> {
+        for _ in 0..MAX_FRAMES {
+            self.cx.run_until_parked();
+            if self.cx.update(next_frame) > 0 {
+                continue;
+            }
+            self.cx.update(|app| {
+                for window in app.windows() {
+                    window
+                        .update(app, |_, window, app| {
+                            window.refresh();
+                            window.draw(app).clear(app);
+                        })
+                        .ok();
+                }
+            });
+            self.cx.run_until_parked();
+            if self.cx.update(next_frame) == 0 {
+                return Ok(());
+            }
+        }
+        Err(Error::new(
+            ErrorKind::Animating,
+            format!("still animating after {MAX_FRAMES} frames"),
+        ))
+    }
+
+    fn with_window<R>(&mut self, run: impl FnOnce(&mut Window, &mut App) -> R) -> Result<R, Error> {
+        let window = self.window;
+        self.cx
+            .update(|app| window.update(app, |_, window, app| run(window, app)))
+            .map_err(|error| Error::new(ErrorKind::Closed, format!("window gone: {error:#}")))
+    }
+
+    fn send(&mut self, event: PlatformInput) -> Result<(), Error> {
+        self.with_window(|window, app| {
+            window.dispatch_event(event, app);
+        })
+    }
+
+    /// Down and up: GPUI clicks a focused element when `enter` or `space` is released.
+    fn press(&mut self, keystroke: Keystroke) -> Result<bool, Error> {
+        self.with_window(|window, app| {
+            let release = KeyUpEvent {
+                keystroke: keystroke.clone(),
+            };
+            let handled = window.dispatch_keystroke(keystroke, app);
+            window.dispatch_event(PlatformInput::KeyUp(release), app);
+            handled
+        })
+    }
+
+    /// Any command but `open` and `close`.
+    pub(crate) fn run(&mut self, command: Command) -> Result<Option<Value>, Error> {
+        match command {
+            Command::Mouse {
+                r#type,
+                x,
+                y,
+                button,
+                clicks,
+                modifiers: held,
+            } => self.mouse(
+                r#type,
+                point(px(x), px(y)),
+                button,
+                clicks,
+                modifiers(&held)?,
+            ),
+            Command::Wheel {
+                x,
+                y,
+                dx,
+                dy,
+                modifiers: held,
+            } => {
+                let event = ScrollEvent {
+                    position: point(px(x), px(y)),
+                    // DOM deltas point the other way.
+                    delta: ScrollDelta::Pixels(point(px(-dx), px(-dy))),
+                    modifiers: modifiers(&held)?,
+                    touch_phase: TouchPhase::Moved,
+                    ..ScrollEvent::default()
+                };
+                self.send(PlatformInput::Scroll(event))?;
+                Ok(None)
+            }
+            Command::Hit { node, x, y } => self.hit(node, point(px(x), px(y))),
+            Command::Key { key } => {
+                let stroke =
+                    keys::keystroke(&key).map_err(|error| Error::bad(format!("{error:#}")))?;
+                let handled = self.press(stroke)?;
+                Ok(Some(json!({ "handled": handled })))
+            }
+            Command::Text { text } => {
+                let steps = keys::text(&text).map_err(|error| Error::bad(format!("{error:#}")))?;
+                for (_, stroke) in steps {
+                    self.press(stroke)?;
+                    self.settle()?;
+                }
+                Ok(None)
+            }
+            Command::Resize { width, height } => {
+                self.cx
+                    .simulate_window_resize(self.window, size(px(width), px(height)));
+                Ok(None)
+            }
+            Command::Answer {
+                call,
+                result,
+                error,
+                delay_ms,
+            } => Ok(self.answer(call, error.map_or(Ok(result), Err), delay_ms)),
+            Command::Emit {
+                channel,
+                payload,
+                window,
+                focused,
+            } => {
+                self.fake.emit(Event {
+                    channel,
+                    window,
+                    focused,
+                    payload,
+                });
+                Ok(None)
+            }
+            Command::Stream {
+                stream,
+                data,
+                close,
+            } => self.stream(stream, data.as_deref(), close),
+            Command::Clock { advance, next } => self.clock(advance, next),
+            Command::Clipboard { text } => Ok(match text {
+                Some(text) => {
+                    self.cx.write_to_clipboard(ClipboardItem::new_string(text));
+                    None
+                }
+                None => {
+                    let text = self.cx.read_from_clipboard().and_then(|item| item.text());
+                    Some(json!({ "text": text }))
+                }
+            }),
+            Command::Open(_) | Command::Close => Err(Error::bad("handled by the caller")),
+        }
+    }
+
+    fn mouse(
+        &mut self,
+        kind: MouseKind,
+        position: Point<Pixels>,
+        button: Button,
+        clicks: Option<usize>,
+        modifiers: Modifiers,
+    ) -> Result<Option<Value>, Error> {
+        let button = match button {
+            Button::Left => MouseButton::Left,
+            Button::Right => MouseButton::Right,
+            Button::Middle => MouseButton::Middle,
+        };
+        let click_count = clicks.unwrap_or(1);
+        let event = match kind {
+            MouseKind::Move => PlatformInput::MouseMove(MouseMoveEvent {
+                position,
+                modifiers,
+                pressed_button: self.pressed,
+            }),
+            MouseKind::Down => {
+                self.pressed = Some(button);
+                PlatformInput::MouseDown(MouseDownEvent {
+                    button,
+                    position,
+                    modifiers,
+                    click_count,
+                    first_mouse: false,
+                })
+            }
+            MouseKind::Up => {
+                self.pressed = None;
+                PlatformInput::MouseUp(MouseUpEvent {
+                    button,
+                    position,
+                    modifiers,
+                    click_count,
+                })
+            }
+        };
+        self.send(event)?;
+        Ok(None)
+    }
+
+    fn hit(&mut self, node: usize, at: Point<Pixels>) -> Result<Option<Value>, Error> {
+        let targets = std::mem::take(&mut self.targets);
+        let outcome = self.with_window(|window, _| {
+            let under = |target: &Target| match target {
+                Target::Marked(hitbox) => hitbox.is_hovered_at(at, window),
+                Target::Legacy(shown) => shown.is_some_and(|b| b.contains(&at)),
+                Target::Root => true,
+            };
+            let hit = targets.get(node).map(under);
+            (hit, targets.iter().rposition(under))
+        });
+        self.targets = targets;
+        let (hit, top) = outcome?;
+        let hit = hit.ok_or_else(|| Error::bad(format!("no node {node}")))?;
+        Ok(Some(json!({ "hit": hit, "top": top })))
+    }
+
+    fn answer(
+        &mut self,
+        call: u64,
+        result: Result<Value, WireError>,
+        delay_ms: Option<u64>,
+    ) -> Option<Value> {
+        if !self.fake.open_calls().contains(&call) {
+            return Some(json!({ "cancelled": true }));
+        }
+        let fake = self.fake.clone();
+        match delay_ms {
+            None => {
+                fake.answer(call, result);
+            }
+            Some(ms) => self.cx.update(|app| {
+                let timer = app.background_executor().timer(Duration::from_millis(ms));
+                app.spawn(async move |_| {
+                    timer.await;
+                    fake.answer(call, result);
+                })
+                .detach();
+            }),
+        }
+        None
+    }
+
+    fn stream(&mut self, id: u64, data: Option<&str>, close: bool) -> Result<Option<Value>, Error> {
+        let at = self
+            .streams
+            .iter()
+            .position(|s| s.id == id)
+            .ok_or_else(|| Error::bad(format!("no stream {id}")))?;
+        if let Some(data) = data {
+            let bytes = STANDARD
+                .decode(data)
+                .map_err(|error| Error::bad(format!("data: {error}")))?;
+            self.streams[at]
+                .stream
+                .send(bytes)
+                .map_err(|error| Error::bad(format!("stream {id}: {error}")))?;
+        }
+        if close {
+            self.streams.remove(at);
+        }
+        Ok(None)
+    }
+
+    fn clock(&mut self, advance: Option<u64>, next: bool) -> Result<Option<Value>, Error> {
+        if let Some(ms) = advance {
+            self.cx.executor().advance_clock(Duration::from_millis(ms));
+            return Ok(None);
+        }
+        if !next {
+            return Err(Error::bad("clock takes advance or next"));
+        }
+        let before = self.cx.executor().now();
+        if !self.dispatcher.advance_clock_to_next_timer() {
+            return Ok(Some(Value::Null));
+        }
+        self.cx.executor().advance_clock(Duration::ZERO);
+        self.settle()?;
+        let advanced = self.cx.executor().now().saturating_duration_since(before);
+        Ok(Some(json!({ "advanced": advanced.as_millis() })))
+    }
+
+    fn read_legacy(&mut self) -> Result<(), Error> {
+        let slot = Rc::new(RefCell::new(None));
+        let out = slot.clone();
+        let window = self.window;
+        self.cx.update(|app| {
+            app.spawn(async move |cx| {
+                let request = json!({ "cmd": "nodes", "prefix": "" });
+                out.replace(Some(hook::command(window, cx, &request).await));
+            })
+            .detach();
+        });
+        self.settle()?;
+        match slot.take() {
+            Some(Ok(list)) => {
+                self.legacy_marks = list;
+                Ok(())
+            }
+            Some(Err(message)) => Err(Error::new(ErrorKind::Closed, message)),
+            None => Err(Error::new(ErrorKind::Closed, "the hook did not answer")),
+        }
+    }
+
+    /// Calls, streams, the tree and unrecorded text since the last reply.
+    pub(crate) fn report(&mut self, reply: &mut Reply) -> Result<(), Error> {
+        if self.legacy {
+            self.read_legacy()?;
+        }
+        reply.calls = self
+            .fake
+            .take_calls()
+            .into_iter()
+            .map(|call| Call {
+                id: call.id,
+                method: call.method,
+                args: call.args,
+            })
+            .collect();
+        reply.cancelled = self.fake.take_cancelled();
+        reply.streams = self.stream_events();
+
+        let children = record::tree();
+        let marks = &self.legacy_marks;
+        let window = self.window;
+        let built = self
+            .cx
+            .update(|app| {
+                window.update(app, |_, window, _| {
+                    tree::build(&children, window, |targets| {
+                        if marks.is_null() {
+                            Vec::new()
+                        } else {
+                            legacy::grid(marks, targets)
+                        }
+                    })
+                })
+            })
+            .map_err(|error| Error::new(ErrorKind::Closed, format!("window gone: {error:#}")))?;
+        self.targets = built.targets;
+        if self.sent.as_ref() != Some(&built.root) {
+            reply.tree = Some(built.root.clone());
+            self.sent = Some(built.root);
+        }
+
+        // The hook's view records no text shaping, only its own marks.
+        let raw = Shaped::unrecorded(&self.shaped, record::knows);
+        if !self.legacy {
+            reply.raw_text = raw;
+        }
+        Ok(())
+    }
+
+    fn stream_events(&mut self) -> Vec<StreamEvent> {
+        let mut events = Vec::new();
+        let opened: async_channel::Receiver<FakeStream> = self.fake.streams();
+        while let Ok(stream) = opened.try_recv() {
+            let id = self.next_stream;
+            self.next_stream += 1;
+            let opened = match stream.name {
+                StreamName::Engine => "engine",
+                StreamName::GitGraph => "gitgraph",
+            };
+            events.push(StreamEvent::Opened { stream: id, opened });
+            self.streams.push(LiveStream { id, stream });
+        }
+        self.streams.retain(|live| {
+            while let Ok(data) = live.stream.received.try_recv() {
+                events.push(StreamEvent::Data {
+                    stream: live.id,
+                    data: STANDARD.encode(data),
+                });
+            }
+            let closed = live.stream.received.is_closed();
+            if closed {
+                events.push(StreamEvent::Closed {
+                    stream: live.id,
+                    closed,
+                });
+            }
+            !closed
+        });
+        events
+    }
+
+    /// Ends the context; the result names leaked entities and calls still open.
+    pub(crate) fn close(mut self, reply: &mut Reply) -> Value {
+        let open = self.fake.open_calls();
+        let window = self.window;
+        self.cx.update(|app| {
+            window
+                .update(app, |_, window, _| window.remove_window())
+                .ok();
+        });
+        self.cx.run_until_parked();
+        // Releases what only the window's last frames held.
+        self.cx.update(|_| {});
+        self.cx.run_until_parked();
+        reply.cancelled = self.fake.take_cancelled();
+        self.streams.clear();
+        // Faults so far are the app's; the leak check below reports by panicking.
+        let app_faults = faults::take();
+        let snapshot = &self.before_view;
+        let cx = &mut self.cx;
+        let checked = catch_unwind(AssertUnwindSafe(|| {
+            cx.update(|app| app.assert_no_new_leaks(snapshot));
+        }));
+        faults::take();
+        reply.errors = app_faults;
+        let leaks: Vec<String> = match checked {
+            Ok(()) => Vec::new(),
+            Err(panic) => {
+                let message = panic
+                    .downcast_ref::<String>()
+                    .cloned()
+                    .unwrap_or_else(|| "leak check failed".into());
+                message
+                    .lines()
+                    .filter(|line| line.starts_with("Leaked handle"))
+                    .map(str::to_owned)
+                    .collect()
+            }
+        };
+        if leaks.is_empty() {
+            drop(self);
+        } else {
+            // Dropping a context with live handles panics again.
+            std::mem::forget(self);
+        }
+        json!({ "leaks": leaks, "open": open })
+    }
+}

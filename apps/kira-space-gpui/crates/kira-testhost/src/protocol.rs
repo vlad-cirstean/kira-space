@@ -1,0 +1,169 @@
+//! The wire of `docs/architecture/gpui-testing.md`: requests and replies.
+
+use kira_backend::message::WireError;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::faults::Fault;
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "cmd", rename_all = "lowercase")]
+pub(crate) enum Command {
+    Open(Open),
+    Close,
+    Mouse {
+        r#type: MouseKind,
+        x: f32,
+        y: f32,
+        #[serde(default)]
+        button: Button,
+        clicks: Option<usize>,
+        #[serde(default)]
+        modifiers: Vec<String>,
+    },
+    Wheel {
+        x: f32,
+        y: f32,
+        dx: f32,
+        dy: f32,
+        #[serde(default)]
+        modifiers: Vec<String>,
+    },
+    Hit {
+        node: usize,
+        x: f32,
+        y: f32,
+    },
+    Key {
+        key: String,
+    },
+    Text {
+        text: String,
+    },
+    Resize {
+        width: f32,
+        height: f32,
+    },
+    Answer {
+        call: u64,
+        #[serde(default)]
+        result: Value,
+        error: Option<WireError>,
+        #[serde(rename = "delayMs")]
+        delay_ms: Option<u64>,
+    },
+    Emit {
+        channel: String,
+        #[serde(default)]
+        payload: Value,
+        window: Option<String>,
+        #[serde(default)]
+        focused: bool,
+    },
+    Stream {
+        stream: u64,
+        data: Option<String>,
+        #[serde(default)]
+        close: bool,
+    },
+    Clock {
+        advance: Option<u64>,
+        #[serde(default)]
+        next: bool,
+    },
+    Clipboard {
+        text: Option<String>,
+    },
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct Open {
+    pub(crate) view: String,
+    #[serde(default)]
+    pub(crate) args: Vec<String>,
+    pub(crate) width: f32,
+    pub(crate) height: f32,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum MouseKind {
+    Move,
+    Down,
+    Up,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Button {
+    #[default]
+    Left,
+    Right,
+    Middle,
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub(crate) enum ErrorKind {
+    NotBuilt,
+    Panic,
+    Closed,
+    BadRequest,
+    Animating,
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct Error {
+    pub(crate) kind: ErrorKind,
+    pub(crate) message: String,
+}
+
+impl Error {
+    pub(crate) fn new(kind: ErrorKind, message: impl Into<String>) -> Self {
+        Self {
+            kind,
+            message: message.into(),
+        }
+    }
+
+    pub(crate) fn bad(message: impl Into<String>) -> Self {
+        Self::new(ErrorKind::BadRequest, message)
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct Call {
+    pub(crate) id: u64,
+    pub(crate) method: String,
+    pub(crate) args: Value,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+pub(crate) enum StreamEvent {
+    Opened { stream: u64, opened: &'static str },
+    Data { stream: u64, data: String },
+    Closed { stream: u64, closed: bool },
+}
+
+#[derive(Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Reply {
+    pub(crate) id: Value,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) result: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) error: Option<Error>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) calls: Vec<Call>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) cancelled: Vec<u64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) streams: Vec<StreamEvent>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) tree: Option<Value>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) errors: Vec<Fault>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) raw_text: Vec<String>,
+}
