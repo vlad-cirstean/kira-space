@@ -254,10 +254,15 @@ impl Editor {
             .iter()
             .enumerate()
             .map(|(at, range)| {
-                let alpha = if at == self.walk.current { 0.55 } else { 0.25 };
+                // The web mixes 25% for other matches; no token carries it, so they are framed.
+                let style = if at == self.walk.current {
+                    RangeDecorationStyle::Fill
+                } else {
+                    RangeDecorationStyle::Frame
+                };
                 RangeDecoration::new(range.clone())
-                    .with_style(RangeDecorationStyle::Fill)
-                    .with_color(colours::WARN.hsla().opacity(alpha))
+                    .with_style(style)
+                    .with_color(colours::SEARCH_MATCH_CURRENT.hsla())
             })
             .collect();
         self.found.set(decorations, cx);

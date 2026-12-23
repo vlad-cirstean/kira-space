@@ -208,11 +208,15 @@ impl DiffView {
             .iter()
             .enumerate()
             .filter_map(|(at, hit)| {
-                let alpha = if at == self.walk.current { 0.55 } else { 0.25 };
+                // No token carries the web's 25% match mix: the selection fill stands in.
+                let fill = if at == self.walk.current {
+                    colours::SEARCH_MATCH_CURRENT
+                } else {
+                    colours::SELECT_TEXT
+                };
                 let position = self.position(hit, cx)?;
                 Some(
-                    DiffSpanHighlight::new(position, hit.span.clone())
-                        .with_background(colours::WARN.hsla().opacity(alpha)),
+                    DiffSpanHighlight::new(position, hit.span.clone()).with_background(fill.hsla()),
                 )
             })
             .collect()

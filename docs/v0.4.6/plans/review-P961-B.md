@@ -1,6 +1,6 @@
 # P961 stream B review packets
 
-- B-1: base `81d6743f3`, tip `41b13bde9`, slices B1 and the parts of B2 and B3 that need no console view, tier High, web lines about 3600 ported (editor component in part). Left pending: all 70 stream specs, no key deleted from `gpui-pending.json`.
+- B-1: base `81d6743f3`, tip at the branch head, slices B1 and the parts of B2 and B3 that need no console view, tier High, web lines about 3600 ported (editor component in part). Left pending: all 70 stream specs, no key deleted from `gpui-pending.json`.
 
 ## Left in B1
 
@@ -22,6 +22,7 @@
 ## gpui-component editor gaps
 
 - Find is literal only. Closed in `kira-editor`: own bar with regex, case and word toggles; the diff view uses the same bar.
+- Match highlight: non-current matches are framed in the editor and filled with `SELECT_TEXT` in the diff, not filled with `--kira-search-match` (no token carries that mix; requested from the `kira-ui` owner).
 - No add-next-occurrence, comment toggle or line move; no ctrl-shift-z redo on Linux. Closed in `kira-editor`.
 - No snippet completions. `kira-editor` puts the text after `$0` in as a second edit.
 - Inlay hints are read again only after a text change (`gpui-base`, not vendored). Blame at line end is painted by `kira-editor` instead.
