@@ -253,7 +253,11 @@ export const FAMILIES: readonly Family[] = [
     id: 'natural-sort',
     go: { name: n('naturalcompare|collat') },
     ts: { name: n('naturalcompare|collat|localecompare'), body: /Intl\.Collator|localeCompare/ },
-    rs: { name: n('naturalcompare|naturalcmp|collat'), body: /Collator::try_new/ },
+    rs: {
+      name: n('naturalcompare|naturalcmp|collat'),
+      body: /Collator::try_new/,
+      notIn: /^apps\/kira-space-gpui\/crates\/kira-i18n\/src\/collate\.rs$/,
+    },
     lib: { rs: /\bicu_collator::/ },
   },
   {
