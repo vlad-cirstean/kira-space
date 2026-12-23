@@ -227,9 +227,10 @@ store or commands. JSON number and colour formatting is `hook::round2` and `hook
 `grid` marks through `harness/src/hook.rs`, not `kira_ui::mark`. The host rebuilds its node list into the web
 grid's shape (`data-grid`, `grid-header-cell`, `grid-viewport`, `grid-row`, `grid-gutter-cell`, `grid-cell`); the
 active cell carries `data-active`. For this view `rawText` is not reported, and `hit` is geometry, not a hitbox.
-`close` reports a leaked `TableState` and `SelectionEvents` for it. Cause, in `gpui-component` 1.1.0 and not in the
-view: a drawn `TableState` stores its context menu's trigger in `row_menu`, and that trigger holds the menu
-builder, which captures the table's own `Entity` (`table/state.rs` `context_menu`, `menu/context_menu.rs` paint). The
-cycle is never cut, so the table outlives its window.
+In `gpui-component` 1.1.0 (latest release) a drawn `TableState` stored its context menu trigger in `row_menu`, and
+that trigger holds the menu builder, which captured the table's own `Entity`: the table never dropped and `close`
+reported `TableState` and `SelectionEvents`. `apps/kira-space-gpui/vendor/gpui-component` is a copy of 1.1.0 wired in
+by `[patch.crates-io]`, with one hunk (`table/state.rs`: the builder holds a `WeakEntity`; see its `KIRA-PATCH.md`).
+Drop the copy and the patch entry when a release fixes it.
 
 `apps/kira-space-gpui/specs/parity.spec.ts` runs one grid scenario on a real window and on this host.

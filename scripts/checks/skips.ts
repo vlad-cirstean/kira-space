@@ -17,7 +17,7 @@ export type Hit =
 
 const EXT = /\.(?:go|rs|ts|mts|mjs|js|vue|sh|cjs)$/;
 const EXCLUDED =
-  /^(?:docs\/history\/|docs\/design\/|apps\/kira-space\/tests\/contract\/|packages\/shared\/protocol\/wire|packages\/git-ipc\/src\/generated\/|apps\/kira-space-gpui\/crates\/kira-wire\/src\/generated\/)|(?:^|\/)testdata\//;
+  /^(?:docs\/history\/|docs\/design\/|apps\/kira-space\/tests\/contract\/|packages\/shared\/protocol\/wire|packages\/git-ipc\/src\/generated\/|apps\/kira-space-gpui\/crates\/kira-wire\/src\/generated\/|apps\/kira-space-gpui\/vendor\/)|(?:^|\/)testdata\//;
 /** Files whose own pattern or cases contain the marker words. */
 const TODO_ALLOW = new Set([
   'site/scripts/docsRules.ts',
