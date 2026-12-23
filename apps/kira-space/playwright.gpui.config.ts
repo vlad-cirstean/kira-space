@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from '@playwright/test';
+import { WEB_TAG } from '../../scripts/checks/webTag';
 
 // The one switch of the driver: the fixtures read it, no spec does. No browser is launched.
 process.env.KIRA_UI_DRIVER = 'gpui';
@@ -29,7 +30,7 @@ function pending(): RegExp[] {
 export default defineConfig({
   testDir: './tests/ui',
   // `@web` tags a test that only a browser can run.
-  grepInvert: [/@web\b/, ...pending()],
+  grepInvert: [WEB_TAG, ...pending()],
   workers: '100%',
   fullyParallel: true,
   retries: 0,

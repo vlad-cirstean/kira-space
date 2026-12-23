@@ -9,9 +9,9 @@
  * test the run did not reach stays listed; `--full` drops it. A new key needs a spec lock row.
  */
 import { join } from 'node:path';
-import { ROOT, readJson } from '../dedup/config';
+import { git, gitOk, ROOT, readJson } from '../dedup/config';
 import { type Baseline, type Metrics, raisedMetrics, runRatchet } from './ratchet';
-import { LOCK_PATH, newRows, PENDING_PATH, readHead, readWorking, type SpecLock } from './specLock';
+import { LOCK_PATH, newRows, PENDING_PATH, readAt, readWorking, type SpecLock } from './specLock';
 
 export interface ReportSuite {
   title: string;
@@ -46,27 +46,45 @@ export function pendingAfter(listed: Metrics, run: Metrics, full: boolean): Metr
   return next;
 }
 
-/** Keys added since `HEAD` with no new lock row for their spec file. */
+/** Keys added since the base whose spec file has no new lock row naming the key, or how many
+ * keys that file gained (`<n> pending`). */
 export function unlistedAdditions(
-  head: Metrics,
+  base: Metrics,
   working: Metrics,
   rows: readonly { path: string; reason: string }[],
 ): string[] {
-  return raisedMetrics(head, working, { strictNew: true }).filter((key) => {
-    const path = `apps/kira-space/tests/ui/${key.split(KEY_SEPARATOR)[0]}`;
-    return !rows.some((r) => r.path === path && r.reason.trim() !== '');
+  const added = raisedMetrics(base, working, { strictNew: true });
+  const fileOf = (key: string): string => `apps/kira-space/tests/ui/${key.split(KEY_SEPARATOR)[0]}`;
+  return added.filter((key) => {
+    const count = added.filter((other) => fileOf(other) === fileOf(key)).length;
+    const counted = new RegExp(`(^|\\D)${count} pending`);
+    return !rows.some(
+      (r) => r.path === fileOf(key) && (r.reason.includes(key) || counted.test(r.reason)),
+    );
   });
 }
 
+/** What the list may not have grown past: the merge base in CI, where `HEAD` is the change
+ * itself, else `HEAD`. `undefined` when CI has no merge base to read. */
+function baseRef(): string | undefined {
+  const target = process.env.GITHUB_BASE_REF;
+  if (!target) return 'HEAD';
+  if (!gitOk(['merge-base', `origin/${target}`, 'HEAD'])) return undefined;
+  return git(['merge-base', `origin/${target}`, 'HEAD']).trim();
+}
+
 export function pendingHits(): string[] {
-  const head = readHead<Baseline>(PENDING_PATH);
   const working = readWorking<Baseline>(PENDING_PATH);
+  if (!working) return [];
+  const ref = baseRef();
+  if (!ref) return ['no merge base to compare the pending list with: check out with full history'];
+  const base = readAt<Baseline>(ref, PENDING_PATH);
   // The first list comes from a run; there is nothing to compare it with.
-  if (!head || !working) return [];
+  if (!base) return [];
   const lock = readWorking<SpecLock>(LOCK_PATH);
-  const rows = lock ? newRows(lock, readHead<SpecLock>(LOCK_PATH)) : [];
-  return unlistedAdditions(head.metrics, working.metrics, rows).map(
-    (key) => `new pending test without a spec lock row: ${key}`,
+  const rows = lock ? newRows(lock, readAt<SpecLock>(ref, LOCK_PATH)) : [];
+  return unlistedAdditions(base.metrics, working.metrics, rows).map(
+    (key) => `new pending test without a spec lock row naming it: ${key}`,
   );
 }
 

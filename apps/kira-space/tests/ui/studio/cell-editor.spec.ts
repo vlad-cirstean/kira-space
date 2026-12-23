@@ -592,18 +592,10 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   };
   expect(opsAfter).toEqual(opsBaseline);
 
-  // MonacoHost creates its editor once in onMounted; a re-create would drop the marker below.
-  const monacoRoot = panel.locator(`[data-testid="cell-editor-encoded"] ${part('editor')}`);
-  await stampNode(monacoRoot, 'data-kira-p81-instance', 'pinned');
   await selectCell(page, 3, 'sample');
   await expect
     .poll(async () => (await panel.getAttribute('data-cell-key')) ?? '')
     .toBe(`${tabId}:3:sample`);
-  await expect(
-    panel.locator(
-      `[data-testid="cell-editor-encoded"] ${part('editor')}[data-kira-p81-instance="pinned"]`,
-    ),
-  ).toHaveCount(1);
   // Row 3 (base64) opens a second MonacoHost, so scope to the encoded pane.
   expect(await sharedEditorText(panel.locator('[data-testid="cell-editor-encoded"]'))).toBe(
     await cellText(page, 3, 'sample'),
@@ -616,6 +608,24 @@ test('cell editor — autodetect, beautify, override, NULL/empty/truncated, read
   await expect(panel).toHaveAttribute('data-cell-key', `${tabId}:3:sample`);
 
   expect(consoleErrors).toEqual([]);
+});
+
+test('cell editor — selecting another cell keeps the same editor', { tag: '@web' }, async ({
+  relaunch,
+}) => {
+  const { window: page } = await relaunch({ control: CONTROL_1, stream: PORT_1 });
+  await connectAndExpand(page, { name: 'Cell Editor DB', color: 'green' });
+  await (await findRow(page, FORMATS_PATH)).dblclick();
+  await selectCell(page, 0, 'sample');
+  const panel = page.locator('[data-testid="cell-editor-panel"]');
+  await panel.waitFor();
+
+  // MonacoHost creates its editor once in onMounted; a re-create would drop the marker below.
+  const editor = `[data-testid="cell-editor-encoded"] ${part('editor')}`;
+  await stampNode(panel.locator(editor), 'data-kira-p81-instance', 'pinned');
+  await selectCell(page, 3, 'sample');
+  await expect(panel).toHaveAttribute('data-cell-key', /:3:sample$/);
+  await expect(panel.locator(`${editor}[data-kira-p81-instance="pinned"]`)).toHaveCount(1);
 });
 
 const CONNECTION_ID_2 = 'conn-cell-editor-actions';

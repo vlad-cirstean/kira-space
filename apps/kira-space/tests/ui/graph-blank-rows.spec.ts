@@ -32,7 +32,7 @@ import { trackErrors } from './support/pageErrors';
 
 const GRID = '[data-testid="commit-grid"]';
 const HOST = '[data-testid="grid-host"]';
-const VIEWPORT = `${HOST} .slick-viewport-top.slick-viewport-left`;
+const VIEWPORT = `${HOST} ${part('grid-viewport-left')}`;
 const HISTORY = historyRows(0, HISTORY_ROWS);
 
 const loadButton = (p: UiPage) =>

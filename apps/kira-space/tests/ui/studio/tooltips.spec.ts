@@ -209,6 +209,7 @@ async function injectHeaderTooltipTrigger(
       if (bottom !== null) relative.bottom = `${bottom - (window.innerHeight - rect.bottom)}px`;
       const btn = document.createElement('button');
       btn.id = 'g20-tooltip-trigger';
+      btn.dataset.testid = 'g20-tooltip-trigger';
       btn.textContent = 'x';
       btn.setAttribute('data-kira-tip', 'Geometry test tooltip');
       Object.assign(btn.style, {
@@ -221,7 +222,7 @@ async function injectHeaderTooltipTrigger(
     },
     style,
   );
-  return page.locator('#g20-tooltip-trigger');
+  return page.locator('[data-testid="g20-tooltip-trigger"]');
 }
 
 async function hoverInjectedTrigger(trigger: UiLocator): Promise<void> {

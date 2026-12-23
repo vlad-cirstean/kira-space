@@ -93,7 +93,7 @@ const MOCK_RESULTS = {
 };
 
 const GRID = '[data-testid="commit-grid"]';
-const VIEWPORT = `${GRID} .slick-viewport-top.slick-viewport-left`;
+const VIEWPORT = `${GRID} ${part('grid-viewport-left')}`;
 // The first viewport is the left pane's.
 const viewportOf = (p: UiPage) => p.locator(`${GRID} ${part('grid-viewport-top')}`).first();
 const rowAt = (p: UiPage, row: number) =>

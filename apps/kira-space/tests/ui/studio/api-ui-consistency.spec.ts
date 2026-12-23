@@ -1,13 +1,5 @@
 import type { ControlSnapshot } from '../../ipc/support/types';
-import {
-  codicon,
-  expect,
-  offsetHeight,
-  part,
-  apiTest as test,
-  style as uiStyle,
-  webEval,
-} from '../fixtures';
+import { codicon, expect, part, apiTest as test, style as uiStyle, webEval } from '../fixtures';
 import { hueBand } from '../support/adeV2';
 import { IPC } from '../support/ipcChannels';
 import {
@@ -455,7 +447,7 @@ test('the request body {{variable}} hover escapes the editor pane and adopts the
       .count()
       .then((n) => n === 0),
     page
-      .locator('#app')
+      .locator(part('app-root'))
       .locator(part('editor-hover'))
       .filter({ visible: true })
       .count()
@@ -548,9 +540,10 @@ test('http-method-select and http-url report the same height (D6)', async ({ rel
     .locator('[data-testid="http-method-select"]')
     .boundingBox()
     .then((b) => Math.round(b?.height ?? Number.NaN));
-  const urlBoxHeight = await offsetHeight(
-    page.locator(`${part('field-box')}:has([data-testid="http-url"])`),
-  );
+  const urlBoxHeight = await page
+    .locator(`${part('field-box')}:has([data-testid="http-url"])`)
+    .boundingBox()
+    .then((b) => Math.round(b?.height ?? Number.NaN));
   expect(urlBoxHeight).toBe(methodHeight);
 });
 
@@ -1083,9 +1076,10 @@ test('the environment select opens an app-drawn menu carrying each environmentâ€
   await expect(select.locator('[data-testid="conn-dot"]')).toHaveCount(0);
 
   const selectHeight = await select.boundingBox().then((b) => Math.round(b?.height ?? Number.NaN));
-  const urlBoxHeight = await offsetHeight(
-    page.locator(`${part('field-box')}:has([data-testid="http-url"])`),
-  );
+  const urlBoxHeight = await page
+    .locator(`${part('field-box')}:has([data-testid="http-url"])`)
+    .boundingBox()
+    .then((b) => Math.round(b?.height ?? Number.NaN));
   expect(selectHeight).toBe(urlBoxHeight);
 
   await select.click();

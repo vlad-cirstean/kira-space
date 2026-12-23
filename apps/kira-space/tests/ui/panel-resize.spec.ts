@@ -3,11 +3,11 @@ import {
   expectIdle,
   openDock,
 } from '../../../../packages/workbench/src/testing/ui/panelResize';
-import { expect, test, type UiPage, webEval } from './fixtures';
+import { expect, part, test, type UiPage, webEval } from './fixtures';
 import { openPlan, selectTask } from './support/adeV2';
 
-const PROJECT_HANDLE = '.workbench-shell [data-slot="resizable-handle"]';
-const DOCK_HANDLE = '.workbench-shell [role="separator"][aria-label="Resize operations panel"]';
+const PROJECT_HANDLE = `${part('workbench-shell')} [data-slot="resizable-handle"]`;
+const DOCK_HANDLE = `${part('workbench-shell')} [role="separator"][aria-label="Resize operations panel"]`;
 
 const releases: {
   name: string;

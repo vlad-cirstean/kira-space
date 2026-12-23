@@ -641,9 +641,9 @@ const charCentre = (wrap: UiLocator, charIndex: number) =>
 const selectionStartOf = (field: UiLocator) =>
   webEval(field, (el: HTMLTextAreaElement) => el.selectionStart ?? 0);
 
-test('Http request — a grow field wraps its textarea and overlay onto the same lines', async ({
-  relaunch,
-}) => {
+test('Http request — a grow field wraps its textarea and overlay onto the same lines', {
+  tag: '@web',
+}, async ({ relaunch }) => {
   const { window: page } = await relaunch({ control: [] });
   await openHttpModeAndNewRequest(page);
   await page.click('[data-testid="http-request-pane-headers"]');

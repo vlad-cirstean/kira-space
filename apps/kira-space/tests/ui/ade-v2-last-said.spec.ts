@@ -73,7 +73,7 @@ test('contract: the Main tab shows the stored reply under its session and follow
   await expect(said).toContainText(text('replaced'));
 });
 
-test('contract: the reply is phrasing content with an ellipsis, named apart from the tab button', async ({
+test('contract: a long reply ends with an ellipsis and holds no block element', async ({
   relaunch,
 }) => {
   const { window: page } = await openPlan(relaunch, [
@@ -82,10 +82,21 @@ test('contract: the reply is phrasing content with an ellipsis, named apart from
   await selectTask(page, TASK);
   const said = main(page).locator(t('ade-main-last-said'));
   await expect(said).toContainText('…');
-  expect(await tagName(said)).toBe('SPAN');
-  // Inside the button: no block element, and the reply stays out of its accessible name.
   const button = main(page).getByRole('button');
   expect(await button.getByRole('paragraph', { includeHidden: true }).count()).toBe(0);
+});
+
+test('the reply is phrasing content, named apart from the tab button', { tag: '@web' }, async ({
+  relaunch,
+}) => {
+  const { window: page } = await openPlan(relaunch, [
+    { channel: IPC.adeTaskSessions, response: sessionsAt('long') },
+  ]);
+  await selectTask(page, TASK);
+  const said = main(page).locator(t('ade-main-last-said'));
+  expect(await tagName(said)).toBe('SPAN');
+  // Inside the button: the reply stays out of its accessible name.
+  const button = main(page).getByRole('button');
   expect(await button.getAttribute('aria-label')).not.toContain('word');
   const describedBy = (await button.getAttribute('aria-describedby')) ?? '';
   await expect(page.locator(`#${describedBy}`)).toContainText('word');
