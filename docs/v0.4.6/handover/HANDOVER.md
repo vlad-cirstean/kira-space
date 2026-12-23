@@ -1,41 +1,19 @@
-# Handover, paused 2026-12-23
-
-Work stopped by the owner to resume on another machine. Nothing runs. Delete this directory once both patch sets are landed.
+# Handover, 2026-12-23
 
 Read `docs/WORKING_AGREEMENT.md`, `CLAUDE.md`, `../SPEC.md` (intro holds the chapter's owner decisions), then this file.
+Delete this directory when the items below are done.
 
 ## State
 
-- `chapter/v0.4.6` is the only pushed branch. P952 to P958 done.
-- P959 open. P960 open, started in parallel (owner).
-- Two streams sat on local branches the pre-push hook refuses. They are patch files here:
-
-| Dir | Base | Content | Verified | Applies on this tip |
-|---|---|---|---|---|
-| `p960/` (5) | `814c037f5` | P960 step 0 | `rust-check` passed, then one edit to `kira-core/src/timer.rs` checked by fmt, clippy, hooks | yes |
-| `p959-b/` (4) | `fe37d77ea` | P959 Rust test host | pre-commit hooks only; no Rust test, contract or scenario run | conflict in `docs/architecture/gpui-testing.md` only |
-
-Apply with `git am --3way docs/v0.4.6/handover/<dir>/*.patch`. In the doc conflict keep both sides' sections.
+- `chapter/v0.4.6`: P952 to P959 done. P959 shipped the driver-neutral specs, `kira-testhost`, the first GPUI pending
+  list (2,347) and the spec lock. The patch sets of P959 and P960 step 0 are landed and removed.
+- P960 open. Wave 1a streams wait in worktrees under `/Users/vlad/Work/kira-space-wt/` for landing: `stream/p960-q1`,
+  `stream/p960-l1`, `stream/p960-c1`.
 
 ## Next, in order
 
-1. Set up: `bun run setup`, `bun run build:test`, `bun run build:mobile`, `sh scripts/install-cargo-shear.sh`,
-   `scripts/codegraph-setup.sh`. Rust is pinned by the toolchain file.
-2. Apply `p960/`, run `sh scripts/rust-check.sh`. Apply `p959-b/`.
-3. P959 Rust host:
-   - Rewrite `crates/kira-testhost/src/views/probe.rs` to match
-     `packages/workbench/src/testing/ui/driver/contract/probe/index.html` (test ids differ almost everywhere; add `leak` button).
-   - Items in `../plans/P959-gpui-gaps.md`: `close` returns written `storage`, call ids unique per process, per-side borders,
-     heading `level`, state attributes on owner marks.
-   - `grid` view leaks `TableState<GridDelegate>` and `SelectionEvents` on close. Fix at the cause, never filter the report.
-   - Do the reuse search (skipped so far): `codegraph_explore` plus `docs/architecture/primitives.md`. Check
-     `kira-testhost/src/legacy.rs` against `harness/src/hook.rs`.
-4. `bun run test:ui:gpui` on the driver contract (42 cases), then with `--blank` (every case must fail), then GPUI grid and
-   gutter scenarios. Fix in Rust or the GPUI driver only.
-5. P959 step 3 rest (`../plans/P959.md`): H1 batch, first pending list, spec lock, remove `scripts/spec-conversion`, close row.
-   Full web UI suite last ran before the review fixes (2,506 passed, 1 failed then fixed, 1 skipped).
-6. P960 wave 1a (Q1, L1, C1), then 1b (C2, C3, A1), then review; wave 2 after P959 lands. See `../plans/P960.md`.
-7. P961 onwards per `../SPEC.md`.
+1. Land the three wave 1a streams (Q1, L1, C1), then wave 1b (C2, C3, A1), then review; wave 2 after. See `../plans/P960.md`.
+2. P961 onwards per `../SPEC.md`.
 
 ## P960 notes for wave 1
 
@@ -58,10 +36,5 @@ Apply with `git am --3way docs/v0.4.6/handover/<dir>/*.patch`. In the doc confli
 ## Open for the owner
 
 - Latency: with four 1 MiB reads in flight an empty call takes about 6 ms p95 against the 2 ms limit
-  (`docs/architecture/known-open-items.md`). The asserted one-read case also failed once under load (2.27 ms).
-
-## Box-specific, do not carry over
-
-Cloud box was Linux, 4 cores: `node_modules` overlay mounts for worktrees, Xvfb and lavapipe, shared cargo target in
-`~/.cache/kira-cargo-target`. On macOS: `bun install` per worktree, no Xvfb. Only one macOS build has ever run (CI run 1:
-window, table, editor); terminal, graph, Mermaid and global shortcut never built there.
+  (`docs/architecture/known-open-items.md`).
+- Licence reviews of the two darwin-only build-time packages are baselined (owner approved); nothing else pending.

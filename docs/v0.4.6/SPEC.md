@@ -65,7 +65,7 @@ Batch: P953 and P954 run as two parallel streams after P952 (own crates modules,
 | P956: Findings | `docs/v0.4.6/plans/gpui-findings.md`: what worked, feature gaps per area, lines reused against written, licences per crate, software-render screenshots, what needs real hardware and the exact commands for the owner to run, a go or no-go recommendation with the cost of the rest of the rewrite. Chapter stays open after this phase. | Done |
 | P957: Spikes and gate | Plan M1 (section 5.2): in-process host, terminal, git graph, macOS CI build, global shortcut, stdio latency, Mermaid renderer. Go/no-go per spike with fallback. | Done |
 | P958: Workspace, sidecar, types | Plan M2 (5.3): `apps/kira-space-gpui/` workspace with all dependencies, Go sidecar over stdio behind a `Backend` trait, generated wire types, guards. Rust guards of the review strategy, section 4. `kira-backend` reviewed. | Done |
-| P959: Specs on both drivers | Plan M3 (5.4): driver-neutral fixtures, web and GPUI adapters, codemod, per-directory conversion. Heavy batch H1. Harness review, conversion compare, blank-app run, spec lock after H1. | Open |
+| P959: Specs on both drivers | Plan M3 (5.4): driver-neutral fixtures, web and GPUI adapters, codemod, per-directory conversion. Heavy batch H1. Harness review, conversion compare, blank-app run, spec lock after H1. | Done |
 | P960: Core and shared widgets | Plan M4 (5.5). Full review before the freeze. | Open |
 | P961: Wave 1 | Plan M5 (5.6): heavy widgets, shell, board. Heavy batch H2. Rolling packet review; no important finding open at the heavy batch. | Open |
 | P962: Wave 2 | Plan M6 (5.7): all other screens. Heavy batch H3. Rolling packet review; no important finding open at the heavy batch. | Open |
@@ -212,3 +212,15 @@ Row Done. Chapter stays open.
 - Review found 4 important, 8 minor and 2 nit findings; all are fixed. The limit for four bulk results in flight is
   open: `docs/architecture/known-open-items.md`.
 
+### P959: Specs on both drivers
+
+- All 429 spec files speak the driver-neutral surface; none imports `@playwright/test`. N28 has no allow list. The
+  transitional surface, `examples/testhost`, `specs/facade` and `scripts/spec-conversion` are gone. `kira-testhost`,
+  `kira-ui` marks, the TypeScript GPUI driver and the call matcher are landed.
+- Web: 2,522 passed, 22 reds that are red on macOS before this phase too (`docs/DEV_ENVIRONMENT.md`), 5 flaky only at
+  8 workers, 1 skipped. Driver contract 42 of 42 on web and on GPUI. Driver time per test: median 87 ms.
+- Blank run: 19 passes, each with a written reason (`docs/architecture/gpui-testing.md`).
+- First pending list: 2,347 of 2,392 tests (2,182 `not built: app`, 156 other `not built` views, 9 `timezoneId` and
+  `locale`); 45 pass. The 4 grid copy specs wait on the `app` view. Spec lock: 898 files.
+- `gpui-component` 1.1.0 is vendored with one patch (table leak); the two darwin-only build-time licence reviews
+  (`sharp-libvips`, `lightningcss`) are baselined; the sidecar integration tests run on Linux only.

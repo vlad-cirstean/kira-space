@@ -188,6 +188,20 @@ row has no reason field, so the reasons live here, by failure line of that run:
 A test leaves the list when it passes; `--full` after a run drops it. Driver time per test, 42 contract cases, one
 worker, fresh context each: median 87 ms, p90 133 ms, min 52 ms (P957: 87 to 128 ms).
 
+### Blank run
+
+`test:ui:gpui -- --blank` over every test (2,392): 19 pass, 534 fail outside `expect`, 1,839 fail in `expect`. The 19
+passes, each with its reason:
+
+- 16 are absence claims (`toHaveCount(0)`, `toBeHidden`, "opens nothing") that an empty screen satisfies:
+  `ade-agent-port` restore cancelled; `ade-v2-git-exec` push raises no card; `ade-v2-kira-requests` no wait;
+  `ade-v2-review` other window boots the workbench and no uncommitted section; `ade-v2-status-glance`; `ade-v2-task-step`
+  no editor; `agent-usage` hidden; `host-offline` picker hidden; `module-actions` three "does nothing"; `repo-config-file`
+  no notice; `datagrip-import` cancel; `dbmcp-approval-mode` no mismatch tag; `mcp-prepare` other window. The same spec
+  or its neighbours hold a present claim on the same mark.
+- 3 are backend contract tests with no screen (`connection-explain-threshold`, `connection-mcp-expensive`,
+  `e2e-select-failures-db`); they pass on the real host too.
+
 ### Driver contract
 
 `driver/contract/cases.ts` holds the cases; `apps/kira-space/tests/ui/driver-contract.spec.ts` runs them. Web loads
