@@ -13,9 +13,18 @@ for arg in "$@"; do
   fi
 done
 
-sh scripts/cargo.sh build --locked -p kira-testhost@0.0.0
-KIRA_TESTHOST="$(sh scripts/cargo.sh target-dir)/debug/kira-testhost"
+# Every worktree links the binary to the same path of the shared target dir, so this one runs its
+# own link to it, taken before another build can replace it: the exclusive gate keeps builds out.
+KIRA_TESTHOST="$PWD/apps/kira-space-gpui/.wrappers/kira-testhost"
 export KIRA_TESTHOST
+# shellcheck disable=SC2016
+sh scripts/build-gate.sh batch sh -euc '
+  sh scripts/cargo.sh build --locked -p kira-testhost@0.0.0
+  built="$(sh scripts/cargo.sh target-dir)/debug/kira-testhost"
+  mkdir -p "$(dirname "$KIRA_TESTHOST")"
+  ln -f "$built" "$KIRA_TESTHOST.$$" 2>/dev/null || cp "$built" "$KIRA_TESTHOST.$$"
+  mv -f "$KIRA_TESTHOST.$$" "$KIRA_TESTHOST"
+'
 if [ "${KIRA_UI_BLANK:-}" != 1 ]; then
   exec node_modules/.bin/playwright test --config=apps/kira-space/playwright.gpui.config.ts "$@"
 fi
