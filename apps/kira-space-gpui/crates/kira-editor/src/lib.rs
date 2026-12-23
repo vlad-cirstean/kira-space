@@ -1,6 +1,17 @@
-//! The code editor over gpui-component's input and highlighter.
+//! The code editor over gpui-component's input and highlighter. Offsets are UTF-8 byte offsets.
+
+mod diff;
+mod service;
+mod view;
 
 use gpui_component::highlighter::Language;
+
+pub use diff::DiffView;
+pub use service::{
+    Completion, CompletionKind, CompletionSource, Completions, Diagnostic, Diagnostics, Formatter,
+    Hover, HoverSource, Severity,
+};
+pub use view::{Editor, EditorOptions};
 
 /// The languages a Kira editor highlights with a bundled grammar.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

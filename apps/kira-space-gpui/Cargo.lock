@@ -3815,6 +3815,12 @@ dependencies = [
 [[package]]
 name = "kira-ade-state"
 version = "0.0.0"
+dependencies = [
+ "gpui",
+ "kira-query",
+ "kira-wire",
+ "serde_json",
+]
 
 [[package]]
 name = "kira-app"
@@ -3890,6 +3896,7 @@ dependencies = [
 name = "kira-editor"
 version = "0.0.0"
 dependencies = [
+ "gpui",
  "gpui-component",
 ]
 
@@ -3922,6 +3929,9 @@ version = "0.0.0"
 [[package]]
 name = "kira-grid"
 version = "0.0.0"
+dependencies = [
+ "gpui",
+]
 
 [[package]]
 name = "kira-i18n"
@@ -3961,10 +3971,18 @@ dependencies = [
 [[package]]
 name = "kira-studio"
 version = "0.0.0"
+dependencies = [
+ "gpui",
+ "kira-wire",
+ "serde_json",
+]
 
 [[package]]
 name = "kira-terminal"
 version = "0.0.0"
+dependencies = [
+ "gpui",
+]
 
 [[package]]
 name = "kira-testhost"
