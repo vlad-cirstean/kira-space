@@ -437,6 +437,9 @@ It serves only its parent over stdin and stdout (`docs/architecture/gpui-backend
 `hello` frame and waits for one. Give it a temp `KIRA_SPACE_HOME`; a second instance on one home exits with an
 error. Logs go to stderr and the home's log dir. Closing stdin ends it.
 
+- The `kira-backend` sidecar integration tests (`tests/sidecar`) run on Linux only: the harness reads
+  `/proc/<pid>/environ`, and the macOS sidecar ignores `KIRA_INSECURE_SECRETS` and uses the Keychain, which the temp home lacks.
+
 ## Studio flow suites (P232)
 
 - Go flows: `bun run test:flows`. Complete suite: `bun run test:flows:complete`
