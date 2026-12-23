@@ -11,9 +11,13 @@ use gpui::{
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, RenderOnce,
     ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
+use gpui_component::dialog::Cancel;
 use gpui_component::input::InputState;
 
-use super::rank::{Capped, PickerGroup, PickerOption, Ranked, rank_options, sectionize};
+use super::rank::{
+    Capped, PickerGroup, PickerOption, Ranked, RankedOptions, rank_options, sectionize,
+};
+use crate::list::{NavAction, NavRow, navigate};
 use crate::mark::{Widget, mark, text};
 use crate::style::{KiraStyle as _, TextSize, Truncate};
 use crate::tokens::{colours, lengths};
@@ -32,6 +36,34 @@ struct ComboState {
     active: Option<usize>,
     scroll: ScrollHandle,
     focus: FocusHandle,
+    /// The last ranking, kept until the query or what it ranks changes.
+    ranked: Option<Ranking>,
+}
+
+struct Ranking {
+    options: Rc<Vec<PickerOption>>,
+    groups: Vec<PickerGroup>,
+    recent: Vec<SharedString>,
+    query: SharedString,
+    result: Rc<RankedOptions>,
+}
+
+/// Texts of the widget's own controls.
+#[derive(Clone, Debug)]
+pub struct ComboboxLabels {
+    /// The show-more row.
+    pub more: SharedString,
+    /// The badge of the current option.
+    pub current: SharedString,
+}
+
+impl ComboboxLabels {
+    pub fn new(more: impl Into<SharedString>, current: impl Into<SharedString>) -> Self {
+        Self {
+            more: more.into(),
+            current: current.into(),
+        }
+    }
 }
 
 #[derive(IntoElement)]
@@ -45,8 +77,7 @@ pub struct Combobox {
     loading: Option<SharedString>,
     error: Option<SharedString>,
     empty: SharedString,
-    more_label: SharedString,
-    current_label: SharedString,
+    labels: ComboboxLabels,
     custom_label: Option<SharedString>,
     validate: Option<Validate>,
     on_select: Option<OnValue>,
@@ -57,19 +88,24 @@ pub struct Combobox {
 /// A combobox over `options`. Its test id is the body's; rows are `<id>-option-<value>`, the search
 /// is `<id>-search`, the show-more row `<id>-more`, the empty line `<id>-empty` and a failed list
 /// `<id>-failed`.
-pub fn combobox(testid: impl Into<SharedString>, options: Vec<PickerOption>) -> Combobox {
+///
+/// Pass options as a shared `Rc` that changes only when they do: the ranking is kept per `Rc`.
+pub fn combobox(
+    testid: impl Into<SharedString>,
+    options: impl Into<Rc<Vec<PickerOption>>>,
+    labels: ComboboxLabels,
+) -> Combobox {
     Combobox {
         testid: testid.into(),
         placeholder: SharedString::default(),
-        options: Rc::new(options),
+        options: options.into(),
         groups: Vec::new(),
         recent: Vec::new(),
         step: 50,
         loading: None,
         error: None,
         empty: SharedString::default(),
-        more_label: "Show more".into(),
-        current_label: "Current".into(),
+        labels,
         custom_label: None,
         validate: None,
         on_select: None,
@@ -121,19 +157,6 @@ impl Combobox {
     #[must_use]
     pub fn empty(mut self, text: impl Into<SharedString>) -> Self {
         self.empty = text.into();
-        self
-    }
-
-    #[must_use]
-    pub fn more_label(mut self, text: impl Into<SharedString>) -> Self {
-        self.more_label = text.into();
-        self
-    }
-
-    /// The badge text of the current option.
-    #[must_use]
-    pub fn current_label(mut self, text: impl Into<SharedString>) -> Self {
-        self.current_label = text.into();
         self
     }
 
@@ -196,21 +219,43 @@ impl RenderOnce for Combobox {
                 active: None,
                 scroll: ScrollHandle::new(),
                 focus: cx.focus_handle(),
+                ranked: None,
             }
         });
         let (input, query) = {
             let s = state.read(cx);
             (s.input.clone(), s.input.read(cx).value())
         };
-        state.update(cx, |s, _| {
+        let ranked = state.update(cx, |s, _| {
             if s.query != query {
                 s.query = query.clone();
                 s.cap.reset();
                 s.active = (!query.trim().is_empty()).then_some(0);
             }
+            if let Some(kept) = &s.ranked
+                && Rc::ptr_eq(&kept.options, &self.options)
+                && kept.query == query
+                && kept.groups == self.groups
+                && kept.recent == self.recent
+            {
+                return kept.result.clone();
+            }
+            let result = Rc::new(rank_options(
+                &self.options,
+                &self.groups,
+                &query,
+                &self.recent,
+            ));
+            s.ranked = Some(Ranking {
+                options: self.options.clone(),
+                groups: self.groups.clone(),
+                recent: self.recent.clone(),
+                query: query.clone(),
+                result: result.clone(),
+            });
+            result
         });
         let typed = query.trim().to_owned();
-        let ranked = rank_options(&self.options, &self.groups, &query, &self.recent);
         let total = ranked.ordered.len();
         let (cap, active, scroll) = {
             let s = state.read(cx);
@@ -224,9 +269,24 @@ impl RenderOnce for Combobox {
             .as_ref()
             .filter(|_| show_custom)
             .and_then(|v| v(&typed));
-        // Keyboard order: the shown options, then the custom row.
-        let rows = shown.len() + usize::from(show_custom);
-        let active = active.filter(|_| rows > 0).map(|at| at.min(rows - 1));
+        // Keyboard order: the shown options, then the custom row. Keys skip a disabled option.
+        let mut order: Vec<NavRow> = shown
+            .iter()
+            .map(|r| NavRow {
+                disabled: self.options[r.index].disabled,
+                ..NavRow::default()
+            })
+            .collect();
+        order.extend(show_custom.then(NavRow::default));
+        let rows = order.len();
+        let active = active.filter(|_| rows > 0).map(|at| {
+            let at = at.min(rows - 1);
+            if order[at].disabled {
+                order.iter().position(|r| !r.disabled).unwrap_or(at)
+            } else {
+                at
+            }
+        });
 
         let options = self.options.clone();
         let pick: Pick = {
@@ -247,6 +307,8 @@ impl RenderOnce for Combobox {
             })
         };
 
+        // The list child each row is: group headings are children too.
+        let mut children = Vec::with_capacity(rows);
         let body = {
             let sections = sectionize(&shown, &options, &self.groups);
             let mut list = div()
@@ -258,6 +320,7 @@ impl RenderOnce for Combobox {
                 .overflow_y_scroll()
                 .track_scroll(&scroll);
             let mut at = 0;
+            let mut child = 0;
             for section in sections {
                 if let Some(label) = section.label.filter(|_| ranked.grouped) {
                     list = list.child(
@@ -268,11 +331,14 @@ impl RenderOnce for Combobox {
                             .text_color(colours::FG_SUBTLE.hsla())
                             .child(text(label)),
                     );
+                    child += 1;
                 }
                 for r in section.options {
                     let option = &options[r.index];
                     let index = at;
                     at += 1;
+                    children.push(child);
+                    child += 1;
                     let on = active == Some(index);
                     let pick = pick.clone();
                     let mut row = row_frame(ElementId::Name(
@@ -302,7 +368,7 @@ impl RenderOnce for Combobox {
                                 .flex_none()
                                 .text_scale(TextSize::Sm)
                                 .text_color(colours::FG_MUTED.hsla())
-                                .child(text(self.current_label.clone())),
+                                .child(text(self.labels.current.clone())),
                         );
                     }
                     if on {
@@ -327,6 +393,7 @@ impl RenderOnce for Combobox {
                 }
             }
             if show_custom {
+                children.push(child);
                 let on = active == Some(at);
                 let pick = pick.clone();
                 let index = at;
@@ -390,7 +457,7 @@ impl RenderOnce for Combobox {
             let more = state.clone();
             frame = frame.child(
                 div().p(px(lengths::S_3)).child(
-                    button(format!("{}-more", self.testid), self.more_label.clone())
+                    button(format!("{}-more", self.testid), self.labels.more.clone())
                         .data("hidden", hidden.to_string())
                         .on_click(move |_, _, cx| {
                             more.update(cx, |s, cx| {
@@ -404,16 +471,24 @@ impl RenderOnce for Combobox {
 
         let keys = Keys {
             state: state.clone(),
-            rows,
+            order,
+            children,
+            active,
             pick,
             query: typed.is_empty(),
             input: input.clone(),
             on_close: self.on_close.clone(),
         };
         let focus = state.read(cx).focus.clone();
+        let cancel = (!typed.is_empty()).then(|| input.clone());
         mark(
             self.testid.clone(),
             frame
+                // A popover or dialog binds Escape to `Cancel`: typed text goes first.
+                .on_action(move |_: &Cancel, window, cx| match &cancel {
+                    Some(input) => input.update(cx, |input, cx| input.set_value("", window, cx)),
+                    None => cx.propagate(),
+                })
                 .track_focus(&focus)
                 .capture_key_down(move |event, window, cx| keys.key_down(event, window, cx)),
         )
@@ -426,7 +501,9 @@ impl RenderOnce for Combobox {
 
 struct Keys {
     state: Entity<ComboState>,
-    rows: usize,
+    order: Vec<NavRow>,
+    children: Vec<usize>,
+    active: Option<usize>,
     pick: Pick,
     /// No text typed.
     query: bool,
@@ -441,23 +518,21 @@ impl Keys {
             return;
         }
         match stroke.key.as_str() {
-            "down" | "up" if self.rows > 0 => {
-                let down = stroke.key == "down";
-                self.state.update(cx, |s, cx| {
-                    let at = match (s.active, down) {
-                        (None, _) => 0,
-                        (Some(at), true) => (at + 1).min(self.rows - 1),
-                        (Some(at), false) => at.saturating_sub(1),
-                    };
-                    s.active = Some(at);
-                    s.scroll.scroll_to_item(at);
-                    cx.notify();
-                });
+            key @ ("down" | "up") if !self.order.is_empty() => {
+                if let NavAction::Move(to) = navigate(&self.order, self.active, key, false) {
+                    self.state.update(cx, |s, cx| {
+                        s.active = Some(to);
+                        // The first row brings its group heading into view.
+                        s.scroll
+                            .scroll_to_item(if to == 0 { 0 } else { self.children[to] });
+                        cx.notify();
+                    });
+                }
                 cx.stop_propagation();
             }
-            "enter" if self.rows > 0 => {
-                if let Some(at) = self.state.read(cx).active {
-                    (self.pick)(at.min(self.rows - 1), window, cx);
+            "enter" => {
+                if let Some(at) = self.active {
+                    (self.pick)(at, window, cx);
                     cx.stop_propagation();
                 }
             }

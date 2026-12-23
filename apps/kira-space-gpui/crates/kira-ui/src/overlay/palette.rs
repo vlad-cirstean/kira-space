@@ -10,7 +10,7 @@ use std::rc::Rc;
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     App, AppContext as _, Context, Entity, FontWeight, HighlightStyle, InteractiveElement as _,
-    IntoElement, ParentElement as _, RenderOnce, Role, SharedString,
+    IntoElement, ParentElement as _, RenderOnce, Role, ScrollHandle, SharedString,
     StatefulInteractiveElement as _, Styled as _, Subscription, Window, div, px,
 };
 use gpui_component::input::{InputEvent, InputState};
@@ -60,6 +60,7 @@ struct Selection {
     row: usize,
     /// The ids the row indexes; a different list starts over.
     ids: Vec<SharedString>,
+    scroll: ScrollHandle,
 }
 
 /// The palette's query field. A host holds one per palette, so it never names `gpui_component`.
@@ -156,10 +157,9 @@ impl RenderOnce for Palette {
         let ids: Vec<SharedString> = self.items.iter().map(|item| item.id.clone()).collect();
         if selection.read(cx).ids != ids {
             selection.update(cx, |s, _| {
-                *s = Selection {
-                    row: 0,
-                    ids: ids.clone(),
-                }
+                s.row = 0;
+                s.ids.clone_from(&ids);
+                s.scroll.scroll_to_item(0);
             });
         }
         let row = selection
@@ -186,6 +186,7 @@ impl RenderOnce for Palette {
                 if let Some(next) = step(&vec![true; key_ids.len()], Some(at), to) {
                     key_selection.update(cx, |s, cx| {
                         s.row = next;
+                        s.scroll.scroll_to_item(next);
                         cx.notify();
                     });
                 }
@@ -273,6 +274,7 @@ impl RenderOnce for Palette {
                 .p(px(lengths::S_1))
                 .max_h(px(LIST_MAX_H))
                 .overflow_y_scroll()
+                .track_scroll(&selection.read(cx).scroll)
                 .children(rows)
                 .into_any_element()
         };

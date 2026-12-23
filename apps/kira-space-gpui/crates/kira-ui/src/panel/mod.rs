@@ -11,8 +11,8 @@ mod tab_strip;
 mod tabs;
 
 pub use frames::{
-    FindBar, Panel, SettingsEntry, SettingsFrame, StatusBar, ViewBar, WorkbenchFrame, find_bar,
-    panel, settings_frame, status_bar, view_bar, workbench_frame,
+    FindBar, FindLabels, Panel, SettingsEntry, SettingsFrame, StatusBar, ViewBar, WorkbenchFrame,
+    find_bar, panel, settings_frame, status_bar, view_bar, workbench_frame,
 };
 pub use split::{SplitPane, SplitPanes, split_panes};
 pub use tab_strip::{TabItem, TabStrip, step_tab, tab_strip};

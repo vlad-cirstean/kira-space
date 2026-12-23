@@ -492,12 +492,32 @@ pub struct FindBar {
     testid: SharedString,
     input: gpui::Entity<gpui_component::input::InputState>,
     counter: SharedString,
-    previous: SharedString,
-    next: SharedString,
-    close: SharedString,
+    labels: FindLabels,
     on_next: Option<OnText>,
     on_previous: Option<OnText>,
     on_close: Option<OnText>,
+}
+
+/// Labels of the find bar's buttons.
+#[derive(Clone, Debug)]
+pub struct FindLabels {
+    pub previous: SharedString,
+    pub next: SharedString,
+    pub close: SharedString,
+}
+
+impl FindLabels {
+    pub fn new(
+        previous: impl Into<SharedString>,
+        next: impl Into<SharedString>,
+        close: impl Into<SharedString>,
+    ) -> Self {
+        Self {
+            previous: previous.into(),
+            next: next.into(),
+            close: close.into(),
+        }
+    }
 }
 
 /// The input state is the caller's, so it can read the query and set focus on open.
@@ -505,14 +525,13 @@ pub fn find_bar(
     testid: impl Into<SharedString>,
     input: &gpui::Entity<gpui_component::input::InputState>,
     counter: impl Into<SharedString>,
+    labels: FindLabels,
 ) -> FindBar {
     FindBar {
         testid: testid.into(),
         input: input.clone(),
         counter: counter.into(),
-        previous: "Previous".into(),
-        next: "Next".into(),
-        close: "Close".into(),
+        labels,
         on_next: None,
         on_previous: None,
         on_close: None,
@@ -520,20 +539,6 @@ pub fn find_bar(
 }
 
 impl FindBar {
-    /// Labels of the three buttons.
-    #[must_use]
-    pub fn labels(
-        mut self,
-        previous: impl Into<SharedString>,
-        next: impl Into<SharedString>,
-        close: impl Into<SharedString>,
-    ) -> Self {
-        self.previous = previous.into();
-        self.next = next.into();
-        self.close = close.into();
-        self
-    }
-
     /// Enter in the input and the next button.
     #[must_use]
     pub fn on_next(mut self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self {
@@ -615,15 +620,15 @@ impl RenderOnce for FindBar {
                         .child(mark(format!("{id}-count"), text(self.counter))),
                 )
                 .child(
-                    crate::widgets::button(format!("{id}-previous"), self.previous)
+                    crate::widgets::button(format!("{id}-previous"), self.labels.previous)
                         .on_click(call(&self.on_previous)),
                 )
                 .child(
-                    crate::widgets::button(format!("{id}-next"), self.next)
+                    crate::widgets::button(format!("{id}-next"), self.labels.next)
                         .on_click(call(&self.on_next)),
                 )
                 .child(
-                    crate::widgets::button(format!("{id}-close"), self.close)
+                    crate::widgets::button(format!("{id}-close"), self.labels.close)
                         .on_click(call(&self.on_close)),
                 ),
         )

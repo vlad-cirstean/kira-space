@@ -7,8 +7,8 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point,
-    RenderOnce, Role, SharedString, StatefulInteractiveElement as _, Styled as _, Window, anchored,
-    deferred, div, px,
+    RenderOnce, Role, ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _,
+    Window, anchored, deferred, div, px,
 };
 
 use crate::icon::icon;
@@ -124,8 +124,27 @@ impl Autocomplete {
     }
 }
 
+/// The list's scroller and the row it last brought into view.
+#[derive(Default)]
+struct Reveal {
+    scroll: ScrollHandle,
+    row: Option<usize>,
+}
+
 impl RenderOnce for Autocomplete {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let reveal = window.use_keyed_state("completion-list:scroll", cx, |_, _| Reveal::default());
+        // Only a change scrolls, so the wheel can move the list away from the highlight.
+        let selected = self.selected;
+        let scroll = reveal.update(cx, |reveal, _| {
+            if reveal.row != selected {
+                reveal.row = selected;
+                if let Some(row) = selected {
+                    reveal.scroll.scroll_to_item(row);
+                }
+            }
+            reveal.scroll.clone()
+        });
         let rows: Vec<AnyElement> = self
             .items
             .into_iter()
@@ -181,6 +200,7 @@ impl RenderOnce for Autocomplete {
                 .w(px(WIDTH))
                 .max_h(px(LIST_MAX_H))
                 .overflow_y_scroll()
+                .track_scroll(&scroll)
                 .p(px(lengths::S_1))
                 .floating_surface()
                 .text_scale(TextSize::Md)

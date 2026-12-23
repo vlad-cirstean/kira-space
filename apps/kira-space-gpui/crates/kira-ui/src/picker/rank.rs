@@ -41,7 +41,7 @@ impl PickerOption {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PickerGroup {
     pub id: SharedString,
     pub label: SharedString,
@@ -70,11 +70,22 @@ pub struct RankedOptions {
 /// Recent picks shown at the head of an empty-query list.
 const RECENT_SHOWN: usize = 5;
 
+/// `text` in lowercase, and per byte of it the byte range of the character it came from, since
+/// lowercasing may change a length.
+fn fold(text: &str) -> (String, Vec<Range<usize>>) {
+    let mut lower = String::with_capacity(text.len());
+    let mut from = Vec::with_capacity(text.len());
+    for (at, c) in text.char_indices() {
+        lower.extend(c.to_lowercase());
+        from.resize(lower.len(), at..at + c.len_utf8());
+    }
+    (lower, from)
+}
+
 /// Match of one term: its score (lower is better) and the matched ranges, or `None`.
 fn match_term(label: &str, term: &str) -> Option<(u8, Vec<Range<usize>>)> {
-    let (hay, pin) = (label.to_lowercase(), term.to_lowercase());
-    // Lowercasing that changes a length would shift the ranges.
-    if hay.len() != label.len() {
+    let ((hay, from), (pin, _)) = (fold(label), fold(term));
+    if pin.is_empty() {
         return None;
     }
     if let Some(at) = hay.find(&pin) {
@@ -85,10 +96,7 @@ fn match_term(label: &str, term: &str) -> Option<(u8, Vec<Range<usize>>)> {
         } else {
             2
         };
-        let found = Range {
-            start: at,
-            end: at + pin.len(),
-        };
+        let found = from[at].start..from[at + pin.len() - 1].end;
         return Some((score, Vec::from([found])));
     }
     let mut ranges: Vec<Range<usize>> = Vec::new();
@@ -97,10 +105,10 @@ fn match_term(label: &str, term: &str) -> Option<(u8, Vec<Range<usize>>)> {
         let Some(&want) = chars.peek() else { break };
         if c == want {
             chars.next();
-            let end = at + c.len_utf8();
+            let range = from[at].clone();
             match ranges.last_mut() {
-                Some(last) if last.end == at => last.end = end,
-                _ => ranges.push(at..end),
+                Some(last) if last.end >= range.start => last.end = last.end.max(range.end),
+                _ => ranges.push(range),
             }
         }
     }

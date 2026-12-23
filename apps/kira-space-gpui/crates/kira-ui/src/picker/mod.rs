@@ -9,9 +9,11 @@ mod popover;
 mod presets;
 mod rank;
 
-pub use combobox::{Combobox, combobox};
-pub use popover::{PickerPopover, picker_popover};
-pub use presets::{BranchItem, ProjectItem, branch_picker, project_picker};
+pub use combobox::{Combobox, ComboboxLabels, combobox};
+pub use popover::{PickerClose, PickerPopover, picker_popover};
+pub use presets::{
+    BranchItem, ProjectItem, branch_options, branch_picker, project_options, project_picker,
+};
 pub use rank::{
     Capped, PickerGroup, PickerOption, Ranked, RankedOptions, Section, rank_options, sectionize,
 };

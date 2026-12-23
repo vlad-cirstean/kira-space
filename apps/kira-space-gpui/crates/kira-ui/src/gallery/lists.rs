@@ -7,7 +7,8 @@ use gpui::{
 use crate::list::{ListRow, virtual_list};
 use crate::mark::{mark, text};
 use crate::picker::{
-    BranchItem, PickerOption, ProjectItem, branch_picker, combobox, picker_popover, project_picker,
+    BranchItem, ComboboxLabels, PickerOption, ProjectItem, branch_options, branch_picker, combobox,
+    picker_popover, project_options, project_picker,
 };
 use crate::style::Density;
 use crate::tokens::colours;
@@ -19,6 +20,10 @@ pub struct Lists;
 
 fn section(title: &'static str, body: impl IntoElement) -> impl IntoElement {
     super::framed(title, 300.0, 220.0, body)
+}
+
+fn labels() -> ComboboxLabels {
+    ComboboxLabels::new("Show more", "Current")
 }
 
 pub(crate) fn sample_rows(prefix: &str, count: usize) -> Vec<ListRow> {
@@ -102,27 +107,27 @@ impl RenderOnce for Lists {
                     "gallery-combobox",
                     (0..40)
                         .map(|i| PickerOption::new(format!("o{i}"), format!("Option {i}")))
-                        .collect(),
+                        .collect::<Vec<_>>(),
+                    labels(),
                 )
                 .step(5)
-                .placeholder("Search")
-                .more_label("Show more"),
+                .placeholder("Search"),
             ))
             .child(section(
                 "Combobox, loading",
-                combobox("gallery-combobox-loading", Vec::new())
+                combobox("gallery-combobox-loading", Vec::new(), labels())
                     .placeholder("Search")
                     .loading("Loading…"),
             ))
             .child(section(
                 "Combobox, error",
-                combobox("gallery-combobox-error", Vec::new())
+                combobox("gallery-combobox-error", Vec::new(), labels())
                     .placeholder("Search")
                     .error("Couldn’t load"),
             ))
             .child(section(
                 "Combobox, empty",
-                combobox("gallery-combobox-empty", Vec::new())
+                combobox("gallery-combobox-empty", Vec::new(), labels())
                     .placeholder("Search")
                     .empty("No options"),
             ))
@@ -134,6 +139,7 @@ impl RenderOnce for Lists {
                         PickerOption::new("a", "alpha").current(true),
                         PickerOption::new("b", "beta").disabled(true),
                     ],
+                    labels(),
                 )
                 .placeholder("Search")
                 .custom(
@@ -146,7 +152,7 @@ impl RenderOnce for Lists {
                 "Project picker",
                 project_picker(
                     "gallery-project-picker",
-                    &[
+                    project_options(&[
                         ProjectItem {
                             id: "p1".into(),
                             name: "kira-space".into(),
@@ -159,7 +165,8 @@ impl RenderOnce for Lists {
                             path: "~/Work/site".into(),
                             current: false,
                         },
-                    ],
+                    ]),
+                    labels(),
                 )
                 .placeholder("Search projects"),
             ))
@@ -167,7 +174,7 @@ impl RenderOnce for Lists {
                 "Branch picker",
                 branch_picker(
                     "gallery-branch-picker",
-                    &[
+                    branch_options(&[
                         BranchItem {
                             name: "main".into(),
                             current: true,
@@ -183,25 +190,34 @@ impl RenderOnce for Lists {
                             current: false,
                             remote: true,
                         },
-                    ],
+                    ]),
                     "Local",
                     "Remote",
+                    labels(),
                 )
                 .placeholder("Search branches")
                 .custom("Create branch", |_| None, |_, _, _| {}),
             ))
             .child(section(
                 "Picker popover",
-                picker_popover("gallery-picker-popover", "Choose a branch", |_, _| {
-                    combobox(
-                        "gallery-popover-body",
-                        vec![
-                            PickerOption::new("main", "main"),
-                            PickerOption::new("dev", "dev"),
-                        ],
-                    )
-                    .into_any_element()
-                }),
+                picker_popover(
+                    "gallery-picker-popover",
+                    "Choose a branch",
+                    |close, _, _| {
+                        let close = close.clone();
+                        combobox(
+                            "gallery-popover",
+                            vec![
+                                PickerOption::new("main", "main"),
+                                PickerOption::new("dev", "dev"),
+                            ],
+                            labels(),
+                        )
+                        .placeholder("Search")
+                        .on_select(move |_, window, cx| close.close(window, cx))
+                        .into_any_element()
+                    },
+                ),
             ))
             .child(section(
                 "Tree, compact density",

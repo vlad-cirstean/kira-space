@@ -1,39 +1,63 @@
 //! The popup around a picker body: gpui-component's popover with a button trigger, opened and
-//! closed by the trigger, by Escape on an empty search and by a pick.
+//! closed by the trigger, by Escape on an empty search and by a pick, which the body reports
+//! through [`PickerClose`].
 
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, IntoElement, ParentElement as _, RenderOnce, SharedString, Styled as _,
-    Window, div, px,
+    Anchor, AnyElement, App, ElementId, IntoElement, ParentElement as _, RenderOnce, SharedString,
+    Styled as _, Window, div, px,
 };
+use gpui_component::Disableable as _;
 use gpui_component::button::{Button, ButtonVariants as _};
 use gpui_component::popover::Popover;
 
-use crate::mark::{mark, text};
-use crate::tokens::lengths;
+use crate::mark::{Widget, mark, text};
+use crate::style::{KiraStyle as _, TextSize};
+use crate::tokens::{colours, lengths};
 
-type Body = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
+type OnOpen = Rc<dyn Fn(bool, &mut Window, &mut App)>;
+type Body = Rc<dyn Fn(&PickerClose, &mut Window, &mut App) -> AnyElement>;
+
+/// Closes the popup the body sits in: call it after a pick.
+#[derive(Clone)]
+pub struct PickerClose(OnOpen);
+
+impl PickerClose {
+    pub fn close(&self, window: &mut Window, cx: &mut App) {
+        (self.0)(false, window, cx);
+    }
+}
 
 /// A button that opens `body` under it.
 #[derive(IntoElement)]
 pub struct PickerPopover {
     testid: SharedString,
     label: SharedString,
+    detail: Option<SharedString>,
     body: Body,
     width: f32,
+    disabled: bool,
+    align_end: bool,
+    open: Option<bool>,
+    on_open_change: Option<OnOpen>,
 }
 
 pub fn picker_popover(
     testid: impl Into<SharedString>,
     label: impl Into<SharedString>,
-    body: impl Fn(&mut Window, &mut App) -> AnyElement + 'static,
+    body: impl Fn(&PickerClose, &mut Window, &mut App) -> AnyElement + 'static,
 ) -> PickerPopover {
     PickerPopover {
         testid: testid.into(),
         label: label.into(),
+        detail: None,
         body: Rc::new(body),
         width: 320.0,
+        disabled: false,
+        align_end: false,
+        open: None,
+        on_open_change: None,
     }
 }
 
@@ -43,26 +67,98 @@ impl PickerPopover {
         self.width = width;
         self
     }
+
+    /// Muted text after the trigger's label.
+    #[must_use]
+    pub fn detail(mut self, detail: impl Into<SharedString>) -> Self {
+        self.detail = Some(detail.into());
+        self
+    }
+
+    #[must_use]
+    pub fn disabled(mut self, disabled: bool) -> Self {
+        self.disabled = disabled;
+        self
+    }
+
+    /// Lines the popup up with the trigger's right edge.
+    #[must_use]
+    pub fn align_end(mut self) -> Self {
+        self.align_end = true;
+        self
+    }
+
+    /// The host owns whether the popup is open, and follows `on_open_change`.
+    #[must_use]
+    pub fn open(mut self, open: bool) -> Self {
+        self.open = Some(open);
+        self
+    }
+
+    #[must_use]
+    pub fn on_open_change(mut self, f: impl Fn(bool, &mut Window, &mut App) + 'static) -> Self {
+        self.on_open_change = Some(Rc::new(f));
+        self
+    }
 }
 
 impl RenderOnce for PickerPopover {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let own = window.use_keyed_state(
+            ElementId::Name(format!("{}-open", self.testid).into()),
+            cx,
+            |_, _| false,
+        );
+        let open = !self.disabled && self.open.unwrap_or(*own.read(cx));
+        let set: OnOpen = {
+            let (own, notify) = (own, self.on_open_change);
+            Rc::new(move |open, window, cx| {
+                own.update(cx, |own, cx| {
+                    *own = open;
+                    cx.notify();
+                });
+                if let Some(f) = &notify {
+                    f(open, window, cx);
+                }
+            })
+        };
         let body = self.body;
         let width = self.width;
-        let trigger = Button::new(SharedString::from(format!("{}-button", self.testid)))
+        let close = PickerClose(set.clone());
+        let mut trigger = Button::new(SharedString::from(format!("{}-button", self.testid)))
             .ghost()
+            .disabled(self.disabled)
             .child(text(self.label));
+        if let Some(detail) = self.detail {
+            trigger = trigger.child(
+                div()
+                    .text_scale(TextSize::Sm)
+                    .text_color(colours::FG_MUTED.hsla())
+                    .child(text(detail)),
+            );
+        }
         mark(
             self.testid.clone(),
             Popover::new(SharedString::from(format!("{}-popover", self.testid)))
+                .anchor(if self.align_end {
+                    Anchor::TopRight
+                } else {
+                    Anchor::TopLeft
+                })
                 .trigger(trigger)
+                .open(open)
+                .on_open_change(move |open, window, cx| set(*open, window, cx))
                 .content(move |_, window, cx| {
                     div()
                         .w(px(width))
                         .h(px(lengths::ROW_HEIGHT * 10.0))
-                        .child(body(window, cx))
+                        .child(body(&close, window, cx))
                 }),
         )
         .data("haspopup", "listbox")
+        .widget(Widget {
+            disabled: self.disabled,
+            ..Widget::default()
+        })
     }
 }

@@ -1,8 +1,10 @@
 //! The project and branch pickers: option lists for the two data shapes, over `combobox`.
 
+use std::rc::Rc;
+
 use gpui::SharedString;
 
-use super::combobox::{Combobox, combobox};
+use super::combobox::{Combobox, ComboboxLabels, combobox};
 use super::rank::{PickerGroup, PickerOption};
 
 #[derive(Clone, Debug)]
@@ -14,8 +16,8 @@ pub struct ProjectItem {
     pub current: bool,
 }
 
-/// Projects, the current one leading; the path is the detail.
-pub fn project_picker(testid: impl Into<SharedString>, projects: &[ProjectItem]) -> Combobox {
+/// The options of [`project_picker`]; build them when the projects change, not per frame.
+pub fn project_options(projects: &[ProjectItem]) -> Rc<Vec<PickerOption>> {
     let options = projects
         .iter()
         .map(|p| {
@@ -24,7 +26,16 @@ pub fn project_picker(testid: impl Into<SharedString>, projects: &[ProjectItem])
                 .current(p.current)
         })
         .collect();
-    combobox(testid, options)
+    Rc::new(options)
+}
+
+/// Projects, the current one leading; the path is the detail.
+pub fn project_picker(
+    testid: impl Into<SharedString>,
+    options: Rc<Vec<PickerOption>>,
+    labels: ComboboxLabels,
+) -> Combobox {
+    combobox(testid, options, labels)
 }
 
 #[derive(Clone, Debug)]
@@ -34,14 +45,8 @@ pub struct BranchItem {
     pub remote: bool,
 }
 
-/// Branches in a local and a remote group, the current one leading. The caller adds
-/// `.custom(..)` to create a branch from typed text.
-pub fn branch_picker(
-    testid: impl Into<SharedString>,
-    branches: &[BranchItem],
-    local_label: impl Into<SharedString>,
-    remote_label: impl Into<SharedString>,
-) -> Combobox {
+/// The options of [`branch_picker`]; build them when the branches change, not per frame.
+pub fn branch_options(branches: &[BranchItem]) -> Rc<Vec<PickerOption>> {
     let options = branches
         .iter()
         .map(|b| {
@@ -50,7 +55,19 @@ pub fn branch_picker(
                 .current(b.current)
         })
         .collect();
-    combobox(testid, options).groups(vec![
+    Rc::new(options)
+}
+
+/// Branches in a local and a remote group, the current one leading. The caller adds
+/// `.custom(..)` to create a branch from typed text.
+pub fn branch_picker(
+    testid: impl Into<SharedString>,
+    options: Rc<Vec<PickerOption>>,
+    local_label: impl Into<SharedString>,
+    remote_label: impl Into<SharedString>,
+    labels: ComboboxLabels,
+) -> Combobox {
+    combobox(testid, options, labels).groups(vec![
         PickerGroup {
             id: "local".into(),
             label: local_label.into(),
