@@ -913,7 +913,7 @@
     "apps/kira-space-gpui/crates/kira-testhost/src/views/log_live.rs": "d6f7d3ebb7f6ed60d707d2b8d15b0c1349966754",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/mod.rs": "2c5aad9adc34cbe1b251ded851d5227e86ccc563",
     "apps/kira-space-gpui/crates/kira-testhost/src/views/probe.rs": "662cc365c43c3532bcfef2e6915c7ab3c240bb72",
-    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "24d8c741a7d2e7fd90dbfce40202d1d93a0ba017",
+    "apps/kira-space-gpui/crates/kira-ui/src/mark.rs": "86dc24791fb68677951aa45808e182d6c0d9a17a",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/element.rs": "b2fe38cd6b86058a871ae9fd1d3ef4d955d39a3c",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/fade.rs": "b66bc0dc88a4bea3014336437ddf9a4faf59ad0a",
     "apps/kira-space-gpui/crates/kira-ui/src/mark/record.rs": "a0d67231b9d21d0dcedaae68f61748ced99021f6",
@@ -2401,6 +2401,12 @@
       "old": "2d04c04d0a50127d423b1e3ff907b5a4b4bca80a",
       "new": "b7d4ef7924736a231c15bf30c19eec6a6eeb3b59",
       "reason": "driver reads aria-level; connections asserts checked state and icon box, which a mark has"
+    },
+    {
+      "path": "apps/kira-space-gpui/crates/kira-ui/src/mark.rs",
+      "old": "24d8c741a7d2e7fd90dbfce40202d1d93a0ba017",
+      "new": "86dc24791fb68677951aa45808e182d6c0d9a17a",
+      "reason": "canvas widgets state the runs they paint and the colour of boxes only specs read"
     }
   ]
 }

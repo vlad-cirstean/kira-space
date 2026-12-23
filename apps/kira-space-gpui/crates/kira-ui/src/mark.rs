@@ -21,6 +21,23 @@ use gpui::{FocusHandle, HighlightStyle, IntoElement, ScrollHandle, SharedString,
 #[cfg(feature = "record")]
 pub use record::frame;
 
+/// Whether this build records marks: a view that draws boxes only for specs asks first.
+pub const RECORDING: bool = cfg!(feature = "record");
+
+/// The text colour of such a box: a canvas paints what it says.
+pub fn unseen() -> gpui::Hsla {
+    gpui::transparent_black()
+}
+
+/// States a run a canvas paints, whose line a mark carries, so it is not reported as text no spec
+/// can read.
+pub fn painted(run: &str) {
+    #[cfg(feature = "record")]
+    record::note(run);
+    #[cfg(not(feature = "record"))]
+    let _ = run;
+}
+
 /// What only a widget of this crate may state, each value from the field that drives the widget.
 #[derive(Default)]
 pub(crate) struct Widget {
