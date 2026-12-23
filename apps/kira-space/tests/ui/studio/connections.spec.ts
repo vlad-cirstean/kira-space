@@ -81,12 +81,9 @@ test('connection menu and lifecycle over files', async ({ relaunch }) => {
   const pgCard = page.locator('[data-testid="connection-kind-postgres"]');
   await expect(pgCard).toHaveAttribute('data-slot', 'radio-group-card');
   await expect(pgCard).toHaveAttribute('role', 'radio');
-  await expect(pgCard).toHaveAttribute('data-state', 'checked');
-  await expect(page.locator('[data-testid="connection-kind-mysql"]')).toHaveAttribute(
-    'data-state',
-    'unchecked',
-  );
-  await expect(pgCard.locator(`${part('kind-icon')}`)).toHaveAttribute('width', '16');
+  await expect(pgCard).toBeChecked();
+  await expect(page.locator('[data-testid="connection-kind-mysql"]')).not.toBeChecked();
+  expect((await pgCard.locator(`${part('kind-icon')}`).boundingBox())?.width).toBe(16);
   await pgCard.click();
   await page.fill('[data-testid="new-connection-name"]', 'Test PG');
   await page.click('[data-testid="new-connection-create"]');

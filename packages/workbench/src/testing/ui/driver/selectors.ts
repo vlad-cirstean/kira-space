@@ -25,6 +25,7 @@ const attribsOf = (node: MarkNode): Record<string, string> => {
   if (node.attrs?.['data-invalid'] === 'true') attribs['aria-invalid'] = 'true';
   if (node.selected !== undefined) attribs['aria-selected'] = String(node.selected);
   if (node.expanded !== undefined) attribs['aria-expanded'] = String(node.expanded);
+  if (node.level !== undefined) attribs['aria-level'] = String(node.level);
   // A toggled button is `aria-pressed` on the web; checkbox, switch and radio are `aria-checked`.
   if (node.checked !== undefined) {
     attribs[node.role === 'button' ? 'aria-pressed' : 'aria-checked'] = node.checked;
@@ -45,6 +46,7 @@ const ATTRIBUTES = new Set([
   'aria-label',
   'aria-selected',
   'aria-expanded',
+  'aria-level',
   'aria-checked',
   'aria-pressed',
   'aria-disabled',

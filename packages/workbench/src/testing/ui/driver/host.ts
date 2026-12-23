@@ -32,6 +32,7 @@ export interface MarkNode {
   placeholder?: string;
   selected?: boolean;
   expanded?: boolean;
+  level?: number;
   checked?: 'true' | 'false' | 'mixed';
   disabled?: boolean;
   focused?: boolean;

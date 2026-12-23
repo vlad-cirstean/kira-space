@@ -1513,7 +1513,7 @@
     "apps/kira-space/tests/ui/studio/connection-paste-credentials.spec.ts": "a3b10f7ef51e0999e7fb04b8d03b8bb4ed51bf13",
     "apps/kira-space/tests/ui/studio/connection-privacy.spec.ts": "9ab3bef724e35b8ec374797e13450dfdc4680914",
     "apps/kira-space/tests/ui/studio/connection-throttle.spec.ts": "d08c2f656687ee5dc2501f483bd56645fc7ba82b",
-    "apps/kira-space/tests/ui/studio/connections.spec.ts": "8675e9cd6b274326e03c6006d69dc0685f4371fe",
+    "apps/kira-space/tests/ui/studio/connections.spec.ts": "16c4c810566a2d3fcc7a8a796415c1c78cc7a64d",
     "apps/kira-space/tests/ui/studio/consistency-docker-automations.spec.ts": "e289ce06e96921087545c8c09e2114de3b97eb9c",
     "apps/kira-space/tests/ui/studio/console-copy-all.spec.ts": "ce263328fa833b12ac874cb9459df22fcb2db1e4",
     "apps/kira-space/tests/ui/studio/console-explain.spec.ts": "24c655cf4edc6fb3d4086166c0ec660de07eeea7",
@@ -1786,11 +1786,11 @@
     "packages/workbench/src/testing/ui/driver/gallery/pages/PanelsPage.vue": "ecb35fd05b941766d373561887cd1b1e862d9256",
     "packages/workbench/src/testing/ui/driver/gpui.ts": "575a3d3235f709b9a3e8d6840e09f596074f0d29",
     "packages/workbench/src/testing/ui/driver/gpuiExpect.ts": "7c9330d1493b15659ac304e8cda309da9970bea4",
-    "packages/workbench/src/testing/ui/driver/host.ts": "880483053f01ff68cb59ff01a3ef7777892ac965",
+    "packages/workbench/src/testing/ui/driver/host.ts": "8116aed2c728825f00214a1b429b5047a2ca1952",
     "packages/workbench/src/testing/ui/driver/parts.ts": "22cb13911ec9d75efbc3fe69f5c13e42f59b5dc5",
     "packages/workbench/src/testing/ui/driver/realm.ts": "26ae99472b613477b9f70764d443cee410d2c02d",
     "packages/workbench/src/testing/ui/driver/selectorSyntax.ts": "df954800e24c7ae9eca900bf45582de11feeca4f",
-    "packages/workbench/src/testing/ui/driver/selectors.ts": "2d04c04d0a50127d423b1e3ff907b5a4b4bca80a",
+    "packages/workbench/src/testing/ui/driver/selectors.ts": "b7d4ef7924736a231c15bf30c19eec6a6eeb3b59",
     "packages/workbench/src/testing/ui/driver/style.ts": "5d1ab6a6225c8e1b382cf2929668a1b4c2da77bc",
     "packages/workbench/src/testing/ui/driver/surface.ts": "e6f6697c96507de258c6f09b36956c87a5d2f987",
     "packages/workbench/src/testing/ui/driver/surfaceTypecheck.ts": "ffeb3106d9a33b318776e1c92c22ff652aa39268",
@@ -2383,6 +2383,24 @@
       "old": "41e122babb8fc32b1d15af2e4d2637434f17d321",
       "new": "575a3d3235f709b9a3e8d6840e09f596074f0d29",
       "reason": "the host focuses a mark without a click and ignores the text area's measuring string"
+    },
+    {
+      "path": "apps/kira-space/tests/ui/studio/connections.spec.ts",
+      "old": "8675e9cd6b274326e03c6006d69dc0685f4371fe",
+      "new": "16c4c810566a2d3fcc7a8a796415c1c78cc7a64d",
+      "reason": "driver reads aria-level; connections asserts checked state and icon box, which a mark has"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/host.ts",
+      "old": "880483053f01ff68cb59ff01a3ef7777892ac965",
+      "new": "8116aed2c728825f00214a1b429b5047a2ca1952",
+      "reason": "driver reads aria-level; connections asserts checked state and icon box, which a mark has"
+    },
+    {
+      "path": "packages/workbench/src/testing/ui/driver/selectors.ts",
+      "old": "2d04c04d0a50127d423b1e3ff907b5a4b4bca80a",
+      "new": "b7d4ef7924736a231c15bf30c19eec6a6eeb3b59",
+      "reason": "driver reads aria-level; connections asserts checked state and icon box, which a mark has"
     }
   ]
 }
