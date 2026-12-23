@@ -5,6 +5,7 @@ mod plan;
 mod results;
 mod saved;
 mod schema;
+pub(super) use schema::{Held, hold};
 
 use std::rc::Rc;
 
@@ -113,7 +114,7 @@ impl TabKind for ConsoleKind {
     }
 }
 
-fn editor_language(kind: &str) -> EditorLanguage {
+pub(super) fn editor_language(kind: &str) -> EditorLanguage {
     match kind {
         "mongodb" => EditorLanguage::Mongo,
         "redis" => EditorLanguage::Redis,

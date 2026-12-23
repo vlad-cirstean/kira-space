@@ -159,6 +159,21 @@ fn qualified_columns(
 
 /// `relations` are the tree's table names, offered where a table is expected. `explicit`: the user
 /// asked, so a bare cursor offers too.
+/// The dialect's keywords and types alone, for text with no schema to read names from.
+pub fn keyword_completion(
+    dialect: SqlDialect,
+    source: &str,
+    offset: usize,
+    explicit: bool,
+) -> Option<Candidates> {
+    let before = source.get(..offset)?;
+    let from = run_start(before, |b| word_byte(b) || !b.is_ascii());
+    (explicit || from < offset).then(|| Candidates {
+        from,
+        options: keywords(dialect),
+    })
+}
+
 pub fn sql_completion(
     dialect: SqlDialect,
     schema: &DdlSchema,

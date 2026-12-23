@@ -12,11 +12,13 @@ mod view;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use gpui::{AnyView, App, AppContext as _, Entity, Global, Window, WindowId};
+use gpui::{AnyView, App, AppContext as _, Entity, Global, WeakEntity, Window, WindowId};
+use kira_core::actions::Actions;
 use kira_core::commands::Registration;
 use kira_core::slices::{Slice, SliceWindow};
 use kira_core::tabs::TabKind;
 use kira_core::tabs::store::TabsStore;
+use kira_studio::sql::OpenSchema;
 use kira_wire::model::TabRecord;
 
 /// The tab store of each window, for the views a tab opens.
@@ -24,6 +26,12 @@ use kira_wire::model::TabRecord;
 struct Windows(HashMap<WindowId, Entity<TabsStore>>);
 
 impl Global for Windows {}
+
+/// Each window's "Schema (DDL)" holder, for the request to open it.
+#[derive(Default)]
+struct SchemaHosts(HashMap<WindowId, WeakEntity<console::SchemaHost>>);
+
+impl Global for SchemaHosts {}
 
 pub struct DataSlice;
 
@@ -47,7 +55,25 @@ impl Slice for DataSlice {
         cx.default_global::<Windows>()
             .0
             .insert(id, win.stores.tabs.clone());
-        Vec::new()
+        vec![Actions::serve::<OpenSchema>(
+            window,
+            move |action, window, cx| {
+                let host = cx.try_global::<SchemaHosts>().and_then(|h| h.0.get(&id));
+                if let Some(host) = host.and_then(WeakEntity::upgrade) {
+                    host.update(cx, |host, cx| host.open(action.connection_id, window, cx));
+                }
+            },
+            cx,
+        )]
+    }
+
+    fn window_hosts(&self, _: &SliceWindow, window: &mut Window, cx: &mut App) -> Vec<AnyView> {
+        let host = cx.new(|cx| console::SchemaHost::new(window, cx));
+        let id = window.window_handle().window_id();
+        cx.default_global::<SchemaHosts>()
+            .0
+            .insert(id, host.downgrade());
+        vec![host.into()]
     }
 
     fn tab_view(

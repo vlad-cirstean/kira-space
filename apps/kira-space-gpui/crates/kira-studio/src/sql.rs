@@ -32,7 +32,7 @@ impl kira_core::actions::Action for OpenSchema {
     const NAME: &'static str = "openSchema";
 }
 
-pub use complete::{Candidate, CandidateKind, Candidates, sql_completion};
+pub use complete::{Candidate, CandidateKind, Candidates, keyword_completion, sql_completion};
 pub use ddl::{DdlColumn, DdlSchema, DdlTable, parse_ddl};
 pub use diagnostics::ddl_problems;
 pub use dialect::{SqlDialect, ident_needs_quoting, quote_ident, quote_literal};

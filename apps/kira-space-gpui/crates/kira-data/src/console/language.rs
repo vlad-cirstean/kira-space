@@ -10,8 +10,9 @@ use kira_editor::{
 use kira_i18n::messages::catalog::{common, studio};
 use kira_i18n::{Arg, Translator};
 use kira_studio::sql::{
-    CandidateKind, DdlColumn, DdlSchema, DdlTable, Formatted, Problem, Reason, SqlDialect,
-    SqlHover, ddl_problems, format_script, format_sql, lexical_problems, sql_completion, sql_hover,
+    CandidateKind, Candidates, DdlColumn, DdlSchema, DdlTable, Formatted, Problem, Reason,
+    SqlDialect, SqlHover, ddl_problems, format_script, format_sql, keyword_completion,
+    lexical_problems, sql_completion, sql_hover,
 };
 use kira_wire::model::RelationColumns;
 
@@ -58,6 +59,8 @@ pub enum ConsoleLanguage {
         /// Table names from the tree.
         relations: Vec<String>,
     },
+    /// A DDL draft: the dialect's own words.
+    SqlKeywords(SqlDialect),
     Mongo(MongoNames),
     Redis,
 }
@@ -77,6 +80,30 @@ impl ConsoleLanguage {
     }
 }
 
+fn offered(found: Candidates) -> Completions {
+    let options = found
+        .options
+        .into_iter()
+        .map(|c| Completion {
+            label: c.label,
+            insert: c.insert,
+            detail: c.detail,
+            kind: Some(match c.kind {
+                CandidateKind::Table => CompletionKind::Class,
+                CandidateKind::Column => CompletionKind::Property,
+                CandidateKind::Keyword => CompletionKind::Keyword,
+            }),
+            boost: c.boost,
+            snippet: false,
+        })
+        .collect();
+    Completions {
+        from: found.from,
+        options,
+        incomplete: false,
+    }
+}
+
 impl CompletionSource for ConsoleService {
     fn complete(&self, text: &str, offset: usize, explicit: bool) -> Option<Completions> {
         match &self.language {
@@ -84,29 +111,9 @@ impl CompletionSource for ConsoleService {
                 dialect,
                 schema,
                 relations,
-            } => {
-                let found = sql_completion(*dialect, schema, relations, text, offset, explicit)?;
-                let options = found
-                    .options
-                    .into_iter()
-                    .map(|c| Completion {
-                        label: c.label,
-                        insert: c.insert,
-                        detail: c.detail,
-                        kind: Some(match c.kind {
-                            CandidateKind::Table => CompletionKind::Class,
-                            CandidateKind::Column => CompletionKind::Property,
-                            CandidateKind::Keyword => CompletionKind::Keyword,
-                        }),
-                        boost: c.boost,
-                        snippet: false,
-                    })
-                    .collect();
-                Some(Completions {
-                    from: found.from,
-                    options,
-                    incomplete: false,
-                })
+            } => sql_completion(*dialect, schema, relations, text, offset, explicit).map(offered),
+            ConsoleLanguage::SqlKeywords(dialect) => {
+                keyword_completion(*dialect, text, offset, explicit).map(offered)
             }
             ConsoleLanguage::Mongo(names) => {
                 mongo::completion(text, offset, &names.collections, |collection| {
@@ -131,6 +138,7 @@ impl Diagnostics for ConsoleService {
             ConsoleLanguage::Mongo(_) if text.trim().is_empty() => Vec::new(),
             ConsoleLanguage::Mongo(_) => mongo::problems(text),
             ConsoleLanguage::Redis => redis::problems(text),
+            ConsoleLanguage::SqlKeywords(_) => Vec::new(),
         };
         problems
             .into_iter()
@@ -202,7 +210,7 @@ pub fn format_console(language: &ConsoleLanguage, text: &str) -> Option<Formatte
             &mongo::lex_options(),
             |statement: &str| -> Result<String, Reason> { mongo::format_statement(statement) },
         )),
-        ConsoleLanguage::Redis => None,
+        ConsoleLanguage::SqlKeywords(_) | ConsoleLanguage::Redis => None,
     }
 }
 
